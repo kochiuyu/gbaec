@@ -1,0 +1,358 @@
+{
+  "id": "2027",
+  "slug": "2027",
+  "kind": "conference",
+  "year": 2027,
+  "startDate": "2027-03-08",
+  "endDate": "2027-03-10",
+  "navLabel": "2027",
+  "title": "Greater Bay Area Economics Conference 2027 (GBAEC 2027)",
+  "archiveTitle": "Greater Bay Area Economics Conference 2027",
+  "archiveLabel": "GBAEC 2027",
+  "archiveSummary": "8–10 March 2027 (Mon–Wed) · Room 928, Cheng Yu Tung Building, CUHK",
+  "heroDays": [
+    {
+      "day": "Day 1",
+      "date": "Monday, 8 March",
+      "label": "Conference"
+    },
+    {
+      "day": "Day 2",
+      "date": "Tuesday, 9 March",
+      "label": "Conference"
+    },
+    {
+      "day": "Day 3",
+      "date": "Wednesday, 10 March",
+      "label": "AI and Technology",
+      "accent": true
+    }
+  ],
+  "date": {
+    "lines": [
+      "Mar 8th (MON) - 10th (WED), 2027",
+      "(Hong Kong Time)"
+    ],
+    "days": [
+      {
+        "label": "Day 1",
+        "text": "Monday, 8 March 2027"
+      },
+      {
+        "label": "Day 2",
+        "text": "Tuesday, 9 March 2027"
+      },
+      {
+        "label": "Day 3",
+        "text": "Wednesday, 10 March 2027 — AI and Technology",
+        "accent": true
+      }
+    ]
+  },
+  "venue": {
+    "lines": [
+      "Room 928, Cheng Yu Tung Building",
+      "Chinese University of Hong Kong",
+      "Shatin, Hong Kong"
+    ],
+    "image": {
+      "src": "assets/img/2026/cheng-yu-tung-building.png",
+      "alt": "Cheng Yu Tung Building, CUHK Business School",
+      "width": 682,
+      "height": 522
+    }
+  },
+  "speakers": {
+    "placeholderGroups": [
+      {
+        "label": "Days 1–2: Monday 8 – Tuesday 9 March 2027",
+        "regions": [
+          "Mainland",
+          "Macau",
+          "Hong Kong"
+        ]
+      }
+    ],
+    "placeholderDay3": {
+      "label": "Day 3: Wednesday 10 March 2027 — AI and Technology",
+      "text": "Speakers to be announced."
+    }
+  },
+  "program": {
+    "placeholder": true,
+    "intro": "The program is to be announced. The outline below follows the 2026 time slots for Monday and Tuesday; speakers and paper titles are not yet confirmed.",
+    "days": [
+      {
+        "label": "Monday, 8 March 2027",
+        "items": [
+          {
+            "time": "10:00 ~ 10:40",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "10:40 ~ 11:20",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "11:20 ~ 12:00",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "1:40 ~ 2:20",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "2:20 ~ 3:00",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "3:00 ~ 3:40",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "4:00 ~ 4:40",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "4:40 ~ 5:20",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          }
+        ],
+        "tag": "Day 1"
+      },
+      {
+        "label": "Tuesday, 9 March 2027",
+        "items": [
+          {
+            "time": "10:00 ~ 10:40",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "10:40 ~ 11:20",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "11:20 ~ 12:00",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "1:40 ~ 2:20",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "2:20 ~ 3:00",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "3:00 ~ 3:40",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "4:00 ~ 4:40",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          },
+          {
+            "time": "4:40 ~ 5:20",
+            "placeholder": true,
+            "speaker": "Speaker to be announced",
+            "title": "Paper title to be announced"
+          }
+        ],
+        "tag": "Day 2"
+      },
+      {
+        "label": "Wednesday, 10 March 2027",
+        "tag": "Day 3 · AI and Technology",
+        "accent": true,
+        "dayNote": "New third day on AI and technology. The format, session types and times are to be announced; the slots below are a draft outline only.",
+        "items": [
+          {
+            "time": "Time to be announced",
+            "session": "Registration / welcome"
+          },
+          {
+            "time": "Time to be announced",
+            "session": "Opening remarks / introduction to the AI and Technology day"
+          },
+          {
+            "time": "Time to be announced",
+            "session": "Keynote or invited talk on AI and technology"
+          },
+          {
+            "time": "Time to be announced",
+            "session": "Session A: research talks on AI and technology"
+          },
+          {
+            "time": "Time to be announced",
+            "session": "Break"
+          },
+          {
+            "time": "Time to be announced",
+            "session": "Session B: research talks on AI and technology"
+          },
+          {
+            "time": "Time to be announced",
+            "session": "Lunch"
+          },
+          {
+            "time": "Time to be announced",
+            "session": "Session C: research talks on AI and technology"
+          },
+          {
+            "time": "Time to be announced",
+            "session": "Panel discussion / roundtable on AI and technology"
+          },
+          {
+            "time": "Time to be announced",
+            "session": "Break"
+          },
+          {
+            "time": "Time to be announced",
+            "session": "Session D: research talks or presentations"
+          },
+          {
+            "time": "Time to be announced",
+            "session": "Closing remarks"
+          }
+        ]
+      }
+    ]
+  },
+  "directions": {
+    "heading": "Direction",
+    "steps": [
+      {
+        "text": "Step 1) University Station to CUHK Business School Building (CYT)",
+        "video": {
+          "id": "L4axLBhOnk4",
+          "title": "University Station to CUHK business school"
+        }
+      },
+      {
+        "text": "Step 2) From CYT entrance to Lift Lobby and select 9/F floor",
+        "video": {
+          "id": "ONuqnSEsL64",
+          "title": "CYT entrance to lift lobby"
+        }
+      },
+      {
+        "text": "Step 3) From CYT 9/F floor lobby to Room 928",
+        "video": {
+          "id": "JqQtx1NpGFc",
+          "title": "CYT 9/F to CYT Room 928"
+        }
+      }
+    ],
+    "combinedVideo": {
+      "label": "Directions video: University Station to Room 928",
+      "title": "Combined 3D directions from University Station to Room 928, Cheng Yu Tung Building",
+      "src": "assets/video/gbaec-2027-directions-station-to-928.mp4"
+    }
+  },
+  "map": {
+    "heading": "Map",
+    "embed": "https://maps-api-ssl.google.com/maps?hl=en-US&ll=22.412636,114.21089&output=embed&q=22.412079,114.210722&z=18",
+    "embedTitle": "Map of the conference venue, Room 928, Cheng Yu Tung Building, CUHK",
+    "address": [
+      "Room 928, Cheng Yu Tung Building",
+      "Chinese University of Hong Kong",
+      "Shatin, Hong Kong"
+    ]
+  },
+  "transportation": {
+    "heading": "Transportation",
+    "taxi": {
+      "heading": "Taxi",
+      "text": "Taxis are the most accessible means of transportation to navigate around Hong Kong. Below is a list of taxi fares from various locations for your reference. Please note that taxi drivers only accept payment in HK dollars.",
+      "fares": [
+        {
+          "from": "Hong Kong International Airport",
+          "fare": "~ HK$420 (US$54)"
+        },
+        {
+          "from": "Hong Kong West Kowloon",
+          "fare": "~ HK$225 (US$29)"
+        },
+        {
+          "from": "Lo Wu/ Lok Ma Chau Control Point",
+          "fare": "~ HK$270 (US$35)"
+        }
+      ]
+    },
+    "mtr": {
+      "heading": "MTR – Hong Kong’s railway system",
+      "paragraphs": [
+        "Visiting CUHK by Mass Transit Railway (MTR) is quick and convenient. Alight at University Station (大學站) on the East Rail Line. Exit B is closest to the CUHK Cheng Yu Tung Building (CYT) (鄭裕彤樓).",
+        "MTR operates from approximately 5:30 AM to 1:00 AM daily. Fares can be paid using an Octopus card, contactless credit/debit cards, or mobile payment options like Apple Pay and Google Pay.",
+        "For detailed fare information and ticketing options, visit the official MTR website (www.mtr.com.hk). Select University Station on the East Rail Line as your destination for CUHK."
+      ],
+      "mtrUrl": "http://www.mtr.com.hk"
+    },
+    "diagram": {
+      "src": "assets/img/2026/mtr-route-diagram.png",
+      "alt": "MTR route diagram: from the Airport (about 59 mins), from High Speed Rail at Hong Kong West Kowloon (about 32 mins), and from Lo Wu Control Point / Lok Ma Chau Control Point (about 26 mins), all to University station",
+      "width": 1280,
+      "height": 817
+    }
+  },
+  "committee": {
+    "heading": "Organizing Committee",
+    "placeholder": "To be announced."
+  },
+  "sponsors": {
+    "placeholder": "To be announced."
+  },
+  "purpose": {
+    "source": "conference"
+  },
+  "registration": {
+    "placeholder": "To be announced."
+  },
+  "related": {
+    "heading": "GBA Economists",
+    "previousEvents": true,
+    "paragraphs": [
+      {
+        "parts": [
+          "For a list of economists in the Greater Bay Area, please visit our ",
+          {
+            "text": "GBA Economist website",
+            "external": "https://sites.google.com/view/gba-economist/home"
+          },
+          "."
+        ]
+      }
+    ]
+  },
+  "updated": "Updated on 16th Dec 2026"
+}

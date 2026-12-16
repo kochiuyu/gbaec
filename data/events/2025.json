@@ -1,0 +1,293 @@
+{
+  "id": "2025",
+  "slug": "2025",
+  "kind": "conference",
+  "year": 2025,
+  "startDate": "2025-03-06",
+  "endDate": "2025-03-07",
+  "navLabel": "2025",
+  "title": "Greater Bay Area Economics Conference 2025 (GBAEC 2025)",
+  "archiveTitle": "Greater Bay Area Economics Conference 2025",
+  "archiveLabel": "GBAEC 2025",
+  "archiveSummary": "6–7 March 2025 (Thu–Fri) · 201, Yasumoto International Academic Park (YIA), CUHK",
+  "originalSite": "https://sites.google.com/view/2025-gbaec/home",
+  "posterBeforeDate": true,
+  "date": {
+    "lines": [
+      "Mar 6th (THU) -7th (FRI), 2025",
+      "(Hong Kong Time)"
+    ]
+  },
+  "venue": {
+    "lines": [
+      "201, Yasumoto International Academic Park (YIA)",
+      "Chinese University of Hong Kong",
+      "Shatin, Hong Kong"
+    ]
+  },
+  "speakers": {
+    "groups": [
+      {
+        "label": "Mainland",
+        "people": [
+          {
+            "name": "Bo Chen",
+            "affiliation": "Shenzhen University"
+          },
+          {
+            "name": "Zhuoqiong Chen",
+            "affiliation": "The Harbin Institute of Technology, Shenzhen"
+          },
+          {
+            "name": "Manshu Khanna",
+            "affiliation": "Peking University HSBC Business School"
+          },
+          {
+            "name": "Xinyi Xu",
+            "affiliation": "Sun Yat-sen University"
+          },
+          {
+            "name": "Maoliang Ye",
+            "affiliation": "Southern University of Science and Technology"
+          },
+          {
+            "name": "Wanchang Zhang",
+            "affiliation": "The Chinese University of Hong Kong, Shenzhen"
+          }
+        ]
+      },
+      {
+        "label": "Macau",
+        "people": [
+          {
+            "name": "Inácio Bó",
+            "affiliation": "University of Macau",
+            "url": "https://www.inaciobo.com/"
+          }
+        ]
+      },
+      {
+        "label": "Hong Kong",
+        "people": [
+          {
+            "name": "Pak Hung Au",
+            "affiliation": "The Hong Kong University of Science and Technology"
+          },
+          {
+            "name": "Jiajia Cong",
+            "affiliation": "City University of Hong Kong"
+          },
+          {
+            "name": "Yangguang Huang",
+            "affiliation": "Hong Kong Baptist University"
+          },
+          {
+            "name": "Chiu Yu Ko",
+            "affiliation": "Chinese University of Hong Kong"
+          },
+          {
+            "name": "Benson Leung",
+            "affiliation": "Hong Kong Baptist University"
+          },
+          {
+            "name": "Wooyoung Lim",
+            "affiliation": "The Hong Kong University of Science and Technology"
+          },
+          {
+            "name": "Chen Zhao",
+            "affiliation": "The University of Hong Kong"
+          }
+        ]
+      }
+    ]
+  },
+  "program": {
+    "heading": "Program",
+    "poster": {
+      "src": "assets/img/2025/program-poster.jpg",
+      "alt": "Program poster of the Greater Bay Area Economics Conference 2025, 6–7 March 2025",
+      "width": 1280,
+      "height": 1978,
+      "caption": "Program poster"
+    },
+    "note": "Transcribed from the program poster. The 2025 site showed the poster under the page heading and had no “Program” heading.",
+    "days": [
+      {
+        "label": "6th MAR, 2025 (THU)",
+        "items": [
+          {
+            "time": "10:00 ~ 10:40",
+            "speaker": "Pak Hung Au",
+            "affiliation": "The Hong Kong University of Science and Technology",
+            "title": "Price Discrimination and Quality Signaling"
+          },
+          {
+            "time": "10:40 ~ 11:20",
+            "speaker": "Inácio Bó",
+            "affiliation": "The University of Macau",
+            "title": "Visibly Fair Mechanisms"
+          },
+          {
+            "time": "11:20 ~ 12:00",
+            "speaker": "Chiu Yu Ko",
+            "affiliation": "The Chinese University of Hong Kong",
+            "title": "Beyond the Herfindahl-Hirschman Index: Integrating Interactions into Concentration Analysis"
+          },
+          {
+            "time": "2:00 ~ 2:40",
+            "speaker": "Xinyi Xu",
+            "affiliation": "Sun Yat-sen University",
+            "title": "Optimal Linear-payment Auction Design with Aftermarket Collaboration"
+          },
+          {
+            "time": "2:40 ~ 3:20",
+            "speaker": "Jiajia Cong",
+            "affiliation": "City University of Hong Kong",
+            "title": "Real-time Monitoring and Relational Contracts in Usage-Based Insurance"
+          },
+          {
+            "time": "4:00 ~ 4:40",
+            "speaker": "Manshu Khanna",
+            "affiliation": "Peking University HSBC Business School",
+            "title": "Timely Negotiations",
+            "sourceNote": "The poster spells the name “Manshu Khana”; the 2025 Speakers list spells it “Manshu Khanna”."
+          },
+          {
+            "time": "4:40 ~ 5:20",
+            "speaker": "Maoliang Ye",
+            "affiliation": "Southern University of Science and Technology",
+            "title": "The Incentive of Disappointment in Moral Hazard under Limited Liability"
+          }
+        ]
+      },
+      {
+        "label": "7th MAR, 2025 (FRI)",
+        "items": [
+          {
+            "time": "10:00 ~ 10:40",
+            "speaker": "Chen Zhao",
+            "affiliation": "The University of Hong Kong",
+            "title": "Identifying Risk Attitude with Moment-Restricted Lotteries"
+          },
+          {
+            "time": "10:40 ~ 11:20",
+            "speaker": "Wooyoung Lim",
+            "affiliation": "The Hong Kong University of Science and Technology",
+            "title": "College Hierarchy: Laboratory Policy Experiments"
+          },
+          {
+            "time": "11:20 ~ 12:00",
+            "speaker": "Wanchang Zhang",
+            "affiliation": "The Chinese University of Hong Kong, Shenzhen",
+            "title": "Random Double Auction: A Robust Bilateral Trading Mechanism"
+          },
+          {
+            "time": "2:00 ~ 2:40",
+            "speaker": "Zhuoqiong Chen",
+            "affiliation": "The Harbin Institute of Technology, Shenzhen",
+            "title": "Multi-Prize All-Pay Auctions with Heterogeneous Players"
+          },
+          {
+            "time": "2:40 ~ 3:20",
+            "speaker": "Benson Tsz Kin Leung",
+            "affiliation": "Hong Kong Baptist University",
+            "title": "Distracted from Comparison: Product Design and Advertisement with Limited Attention"
+          },
+          {
+            "time": "4:00 ~ 4:40",
+            "speaker": "Bo Chen",
+            "affiliation": "Shenzhen University",
+            "title": "Optimal Discrimination-free Auctions"
+          },
+          {
+            "time": "4:40 ~ 5:20",
+            "speaker": "Yangguang Huang",
+            "affiliation": "Hong Kong Baptist University",
+            "title": "Multiple Prizes and Idea Diversity in Innovation Contests"
+          }
+        ]
+      }
+    ]
+  },
+  "directions": {
+    "heading": "Direction",
+    "steps": [
+      {
+        "text": "Step 1) From Train Station to YIA",
+        "video": {
+          "id": "m7s78I9eha8",
+          "title": "University Station Exit A,C to YIA (speed-up version) #CUHK #YIA"
+        }
+      },
+      {
+        "text": "Step 2) From YIA to YIA 201",
+        "video": {
+          "id": "Jt63krqjqpA",
+          "title": "YIA to YIA Room 201 (speedup) #cuhk #yia"
+        }
+      }
+    ]
+  },
+  "map": {
+    "heading": "Map",
+    "embed": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3688.338116501727!2d114.20849237518709!3d22.416296238681117!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3404089e5cf6120b%3A0xe7671b19de2290bc!2sYasumoto%20International%20Academic%20Park!5e0!3m2!1sen!2shk!4v1736948476902!5m2!1sen!2shk",
+    "embedTitle": "Map of Yasumoto International Academic Park, CUHK",
+    "image": {
+      "src": "assets/img/2025/map.png",
+      "alt": "Campus map showing the route from University Station (Train Station) to Yasumoto International Academic Park, the conference venue",
+      "width": 1280,
+      "height": 1075
+    },
+    "address": [
+      "201, Yasumoto International Academic Park (YIA)",
+      "Chinese University of Hong Kong",
+      "Shatin, Hong Kong"
+    ]
+  },
+  "committee": {
+    "heading": "Organizing Committee",
+    "groups": [
+      {
+        "people": [
+          {
+            "name": "Chiu Yu Ko",
+            "affiliation": "Chinese University of Hong Kong",
+            "url": "https://www.bschool.cuhk.edu.hk/staff/ko-chiu-yu/"
+          },
+          {
+            "name": "Yangyi Deng",
+            "affiliation": "Chinese University of Hong Kong",
+            "url": "https://grad.bschool.cuhk.edu.hk/students/deng-yangyi/"
+          },
+          {
+            "name": "Guohao Li",
+            "affiliation": "Chinese University of Hong Kong",
+            "url": "https://grad.bschool.cuhk.edu.hk/students/li-guohao/"
+          }
+        ]
+      }
+    ]
+  },
+  "sponsors": {
+    "text": [
+      "This workshop is sponsored by Guangdong-Hong Kong-Macau University Alliance (GHUMA) and CUHK Business School."
+    ],
+    "logos": [
+      {
+        "src": "assets/img/ghuma-logo.png",
+        "alt": "Guangdong-Hong Kong-Macao University Alliance (GHUMA)",
+        "width": 614,
+        "height": 83
+      }
+    ]
+  },
+  "purpose": {
+    "source": "conference"
+  },
+  "registration": {
+    "paragraphs": [
+      "There is no registration fee to participate. Due to budget and logistic constraint, pre-registration for workshop lunch/dinner is required for in-person participants."
+    ]
+  },
+  "updated": "Updated on 15th Jan 2025"
+}

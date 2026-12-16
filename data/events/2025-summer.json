@@ -1,0 +1,410 @@
+{
+  "id": "2025-summer",
+  "slug": "2025-summer",
+  "kind": "summer-workshop",
+  "year": 2025,
+  "startDate": "2025-06-10",
+  "endDate": "2025-06-10",
+  "navLabel": "2025 Summer",
+  "title": "Greater Bay Area Economics Summer Workshop 2025",
+  "subtitle": "GBAEsW 2025",
+  "archiveTitle": "Greater Bay Area Economics Summer Workshop 2025",
+  "archiveLabel": "GBAESW 2025",
+  "archiveSummary": "10 June 2025 (Tue), 9:00am–6:00pm · Lecture Theatre 2 (LT2), Cheng Yu Tung Building (CYT), CUHK",
+  "originalSite": "https://sites.google.com/view/2025-gbaesw",
+  "date": {
+    "lines": [
+      "June 10 (TUE), 2025 (Hong Kong Time)",
+      "9:00am-6:00pm"
+    ]
+  },
+  "venue": {
+    "lines": [
+      "Lecture Theatre 2 (LT2)",
+      "Cheng Yu Tung Building (CYT)",
+      "The Chinese University of Hong Kong (CUHK)",
+      "Shatin, Hong Kong"
+    ]
+  },
+  "speakers": {
+    "heading": "Speakers",
+    "groups": [
+      {
+        "people": [
+          {
+            "name": "Abraham Neyman",
+            "affiliation": "Hebrew University of Jerusalem",
+            "url": "https://mathematics.huji.ac.il/people/abraham-neyman"
+          },
+          {
+            "name": "Lester Chan",
+            "affiliation": "Southern University of Science and Technology",
+            "url": "https://www.sustech.edu.cn/en/faculties/lesterchan.html"
+          },
+          {
+            "name": "Ning Yu",
+            "affiliation": "Nanjing Audit University",
+            "url": "https://sites.google.com/site/neilningyu/"
+          },
+          {
+            "name": "Xiao Luo",
+            "affiliation": "National University of Singapore",
+            "url": "https://fass.nus.edu.sg/ecs/people/luo-xiao/"
+          },
+          {
+            "name": "Tony Ke",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://www.bschool.cuhk.edu.hk/staff/ke-tony/"
+          },
+          {
+            "name": "Jens Hougaard",
+            "affiliation": "University of Copenhagen",
+            "url": "https://ifro.ku.dk/english/staff/?pure=en/persons/115743"
+          },
+          {
+            "name": "Zhi Chen",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://www.bschool.cuhk.edu.hk/staff/chen-zhi/"
+          },
+          {
+            "name": "Chiu Yu Ko",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://www.bschool.cuhk.edu.hk/staff/ko-chiu-yu/"
+          }
+        ],
+        "note": "(The names are listed in the order of their presentations.)"
+      }
+    ],
+    "extraGroups": [
+      {
+        "label": "Session Chairs",
+        "people": [
+          {
+            "name": "Lin Zhou",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://www.bschool.cuhk.edu.hk/staff/zhou-lin/"
+          },
+          {
+            "name": "Luchuan Liu",
+            "affiliation": "Beijing Normal-Hong Kong Baptist University",
+            "url": "https://staff.uic.edu.cn/andylcliu/en"
+          },
+          {
+            "name": "Ning Sun",
+            "affiliation": "Southern University of Science and Technology",
+            "url": "https://www.sustech.edu.cn/en/faculties/ningsun.html"
+          },
+          {
+            "name": "Sean Zhou",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://www.bschool.cuhk.edu.hk/staff/zhou-sean-xiang/"
+          }
+        ],
+        "note": "(The names are listed in the order of the sessions.)"
+      }
+    ]
+  },
+  "program": {
+    "heading": "Program",
+    "documents": [
+      {
+        "label": "GBAESW-program.pdf",
+        "src": "assets/docs/GBAESW-program.pdf",
+        "preview": "assets/img/2025-summer/program.png",
+        "previewAlt": "Program of the Greater Bay Area Economics Summer Workshop 2025",
+        "previewWidth": 910,
+        "previewHeight": 1287
+      },
+      {
+        "label": "GBAESW-flyer.pdf",
+        "src": "assets/docs/GBAESW-flyer.pdf",
+        "preview": "assets/img/2025-summer/flyer.png",
+        "previewAlt": "Flyer of the Greater Bay Area Economics Summer Workshop 2025",
+        "previewWidth": 1210,
+        "previewHeight": 1870
+      }
+    ],
+    "note": "Transcribed from GBAESW-program.pdf.",
+    "sessions": [
+      {
+        "time": "8:45 – 8:55",
+        "label": "Registration"
+      },
+      {
+        "time": "8:55 – 9:00",
+        "label": "Opening Remarks"
+      },
+      {
+        "session": "Session 1—Chair: Lin Zhou (The Chinese University of Hong Kong)",
+        "items": [
+          {
+            "time": "9:00 – 10:30",
+            "speaker": "Abraham Neyman",
+            "affiliation": "Hebrew University of Jerusalem",
+            "title": "Robust Optimization in Stochastic Games"
+          }
+        ]
+      },
+      {
+        "time": "10:30 – 11:00",
+        "label": "Break"
+      },
+      {
+        "session": "Session 2—Chair: Luchuan Liu (Beijing Normal–Hong Kong Baptist University)",
+        "items": [
+          {
+            "time": "11:00 – 11:40",
+            "speaker": "Lester Chan",
+            "affiliation": "Southern University of Science and Technology",
+            "title": "Buying Votes to Maximize the Potential"
+          },
+          {
+            "time": "11:40 – 12:20",
+            "speaker": "Ning Yu",
+            "affiliation": "Nanjing Audit University",
+            "title": "Confucian Game Theory",
+            "sourceNote": "The program PDF text spells the affiliation “Nanjing Audit Uuniversity”; the flyer spells it “Nanjing Audit University”."
+          }
+        ]
+      },
+      {
+        "time": "12:20 – 12:25",
+        "label": "Group Photo-taking"
+      },
+      {
+        "label": "Lunch (for pre-registered participants)"
+      },
+      {
+        "session": "Session 3—Chair: Ning Sun (Southern University of Science and Technology)",
+        "items": [
+          {
+            "time": "14:10 – 14:50",
+            "speaker": "Xiao Luo",
+            "affiliation": "National University of Singapore",
+            "title": "The revelation principle on information networks"
+          },
+          {
+            "time": "14:50 – 15:30",
+            "speaker": "Tony Ke",
+            "affiliation": "The Chinese University of Hong Kong",
+            "title": "Information design of online platforms"
+          }
+        ]
+      },
+      {
+        "time": "15:30 – 16:00",
+        "label": "Break"
+      },
+      {
+        "session": "Session 4—Chair: Xiang Zhou (The Chinese University of Hong Kong)",
+        "items": [
+          {
+            "time": "16:00 – 16:40",
+            "speaker": "Jens Hougaard",
+            "affiliation": "University of Copenhagen",
+            "title": "Smart contracts and reaction-function games"
+          },
+          {
+            "time": "16:40 – 17:20",
+            "speaker": "Zhi Chen",
+            "affiliation": "The Chinese University of Hong Kong",
+            "title": "(Multi-Dimensional) Screening with Limited Information"
+          },
+          {
+            "time": "17:20 – 18:00",
+            "speaker": "Chiu Yu Ko",
+            "affiliation": "The Chinese University of Hong Kong",
+            "title": "Beyond the Herfindahl-Hirschman Index: Integrating Interactions into Concentration Analysis"
+          }
+        ]
+      },
+      {
+        "time": "18:00 – 18:05",
+        "label": "Closing Remarks"
+      },
+      {
+        "label": "Conference Dinner (for invited participants)"
+      }
+    ]
+  },
+  "directions": {
+    "heading": "Direction",
+    "steps": [
+      {
+        "text": "Step 1) University Station to CUHK Business School Building (CYT)",
+        "video": {
+          "id": "L4axLBhOnk4",
+          "title": "University Station to CUHK business school"
+        }
+      },
+      {
+        "text": "Step 2) Going to LT2 from the entrance of CYT",
+        "video": {
+          "id": "MWxWfH8OO9w",
+          "title": "CYT to CYT LT2"
+        }
+      }
+    ]
+  },
+  "map": {
+    "heading": "Map",
+    "embed": "https://maps-api-ssl.google.com/maps?hl=en-US&ll=22.412356,114.210574&output=embed&q=Cheng+Yu+Tung+Building,+12+Chak+Cheung+St,+Ma+Liu+Shui,+Hong+Kong+(Cheng+Yu+Tung+Building)&z=17",
+    "embedTitle": "Map, Cheng Yu Tung Building",
+    "address": [
+      "Lecture Theatre 2 (LT2)",
+      "Cheng Yu Tung Building (CYT)",
+      "The Chinese University of Hong Kong (CUHK)",
+      "Shatin, Hong Kong"
+    ]
+  },
+  "transportation": {
+    "heading": "Transportation",
+    "taxi": {
+      "heading": "Taxi",
+      "text": "Taxis are the most accessible means of transportation to navigate around Hong Kong. Below is a list of taxi fares from various locations for your reference. Please note that taxi drivers only accept payment in HK dollars.",
+      "fares": [
+        {
+          "from": "Hong Kong International Airport",
+          "fare": "~ HK$420 (US$54)"
+        },
+        {
+          "from": "Hong Kong West Kowloon",
+          "fare": "~ HK$225 (US$29)"
+        },
+        {
+          "from": "Lo Wu/ Lok Ma Chau Control Point",
+          "fare": "~ HK$270 (US$35)"
+        }
+      ]
+    },
+    "mtr": {
+      "heading": "MTR – Hong Kong’s railway system",
+      "paragraphs": [
+        "Visiting CUHK by Mass Transit Railway (MTR) is quick and convenient. Alight at University Station (大學站) on the East Rail Line. Exit B is closest to the CUHK Cheng Yu Tung Building (CYT) (鄭裕彤樓).",
+        "MTR operates from approximately 5:30 AM to 1:00 AM daily. Fares can be paid using an Octopus card, contactless credit/debit cards, or mobile payment options like Apple Pay and Google Pay.",
+        "For detailed fare information and ticketing options, visit the official MTR website (www.mtr.com.hk). Select University Station on the East Rail Line as your destination for CUHK."
+      ],
+      "mtrUrl": "http://www.mtr.com.hk"
+    },
+    "diagramMissing": "The route diagram shown on the summer workshop site could not be saved from the source (the image download returned an error)."
+  },
+  "committee": {
+    "heading": "Committee",
+    "groups": [
+      {
+        "label": "Program Committee",
+        "people": [
+          {
+            "name": "Lin Zhou",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://www.bschool.cuhk.edu.hk/staff/zhou-lin/"
+          },
+          {
+            "name": "Sean Zhou",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://www.bschool.cuhk.edu.hk/staff/zhou-sean-xiang/"
+          },
+          {
+            "name": "Ning Sun",
+            "affiliation": "Southern University of Science and Technology",
+            "url": "https://www.sustech.edu.cn/en/faculties/ningsun.html"
+          }
+        ]
+      },
+      {
+        "label": "Organizing Committee",
+        "people": [
+          {
+            "name": "Chiu Yu Ko",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://www.bschool.cuhk.edu.hk/staff/ko-chiu-yu/"
+          },
+          {
+            "name": "Yangyi Deng",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://grad.bschool.cuhk.edu.hk/students/deng-yangyi/"
+          },
+          {
+            "name": "Guohao Li",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://grad.bschool.cuhk.edu.hk/students/li-guohao/"
+          }
+        ]
+      },
+      {
+        "label": "Conference Secretary",
+        "people": [
+          {
+            "name": "Elaine Chiu",
+            "affiliation": "The Chinese University of Hong Kong"
+          },
+          {
+            "name": "Tiffany Leung",
+            "affiliation": "The Chinese University of Hong Kong"
+          },
+          {
+            "name": "Mandy Tam",
+            "affiliation": "The Chinese University of Hong Kong"
+          }
+        ]
+      },
+      {
+        "label": "Photographer",
+        "people": [
+          {
+            "name": "Guohao Li",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://grad.bschool.cuhk.edu.hk/students/li-guohao/"
+          }
+        ]
+      }
+    ]
+  },
+  "sponsors": {
+    "text": [
+      "This workshop is sponsored by",
+      "Department of Decisions, Operations and Technology, CUHK Business School",
+      "National Natural Science Foundation of China (Grant: 72394395)."
+    ],
+    "listAfterFirst": true
+  },
+  "purpose": {
+    "paragraphs": [
+      "This summer workshop seeks to strengthen collaboration and facilitate knowledge sharing among educational institutions in the Greater Bay Area. It aims to create a platform for discussing cutting-edge research in economics, a field increasingly relevant due to the region's economic integration and development.",
+      "By bringing together scholars and researchers, the program intends to foster idea exchange, disseminate best practices, and advance knowledge in key economic areas. As the region undergoes rapid transformation, aligning academic research with the practical challenges faced by businesses and policymakers is essential.",
+      "Participants will showcase their latest research, engage in meaningful discussions, and explore opportunities for joint projects and publications. The organizers hope these interactions will enhance intellectual connections, inform curriculum development, and contribute to the economic growth and competitiveness of the Greater Bay Area.",
+      "Ultimately, this program represents a strategic effort to harness the region's academic resources and expertise, generating insights that can guide effective policymaking, drive innovation, and bolster the Greater Bay Area's appeal as a global hub for business and talent."
+    ]
+  },
+  "registration": {
+    "paragraphs": [
+      "There is no registration fee for the workshop. To ensure proper arrangements, participants are required to pre-register for lunch and are cordially invited to join the conference dinner."
+    ]
+  },
+  "related": {
+    "heading": "GBA Economists",
+    "paragraphs": [
+      {
+        "parts": [
+          "This is our summer workshop in the summer that follows our successful ",
+          {
+            "text": "Greater Bay Area Economics Conference",
+            "external": "https://sites.google.com/view/gba-economics-conference/home"
+          },
+          " in March 2025."
+        ]
+      },
+      {
+        "parts": [
+          "For a list of economists in the Greater Bay Area, please visit our ",
+          {
+            "text": "GBA Economist website",
+            "external": "https://sites.google.com/view/gba-economist/home"
+          },
+          "."
+        ]
+      }
+    ]
+  },
+  "updated": "Updated on 23rd May 2025"
+}

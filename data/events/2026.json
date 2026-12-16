@@ -1,0 +1,378 @@
+{
+  "id": "2026",
+  "slug": "2026",
+  "kind": "conference",
+  "year": 2026,
+  "startDate": "2026-03-05",
+  "endDate": "2026-03-06",
+  "navLabel": "2026",
+  "title": "Greater Bay Area Economics Conference 2026 (GBAEC 2026)",
+  "archiveTitle": "Greater Bay Area Economics Conference 2026",
+  "archiveLabel": "GBAEC 2026",
+  "archiveSummary": "5–6 March 2026 (Thu–Fri) · Room 928, Cheng Yu Tung Building, CUHK",
+  "originalSite": "https://sites.google.com/view/2026-gbaec/home",
+  "date": {
+    "lines": [
+      "Mar 5th (THU) -6th (FRI), 2026",
+      "(Hong Kong Time)"
+    ]
+  },
+  "venue": {
+    "lines": [
+      "Room 928, Cheng Yu Tung Building",
+      "Chinese University of Hong Kong",
+      "Shatin, Hong Kong"
+    ],
+    "image": {
+      "src": "assets/img/2026/cheng-yu-tung-building.png",
+      "alt": "Cheng Yu Tung Building, CUHK Business School",
+      "width": 682,
+      "height": 522
+    }
+  },
+  "speakers": {
+    "groups": [
+      {
+        "label": "Mainland",
+        "people": [
+          {
+            "name": "Lester Chan",
+            "affiliation": "Southern University of Science and Technology"
+          },
+          {
+            "name": "Bo Chen",
+            "affiliation": "Shenzhen University"
+          },
+          {
+            "name": "Zheng Gong",
+            "affiliation": "The Chinese University of Hong Kong, Shenzhen"
+          },
+          {
+            "name": "Manshu Khanna",
+            "affiliation": "Peking University HSBC Business School"
+          },
+          {
+            "name": "Ning Neil Yu",
+            "affiliation": "Nanjing Audit University"
+          },
+          {
+            "name": "Fan Wu",
+            "affiliation": "Peking University HSBC Business School"
+          }
+        ]
+      },
+      {
+        "label": "Macau",
+        "people": [
+          {
+            "name": "Ernest Lai",
+            "affiliation": "University of Macau"
+          }
+        ]
+      },
+      {
+        "label": "Hong Kong",
+        "people": [
+          {
+            "name": "Pak Hung Au",
+            "affiliation": "The Hong Kong University of Science and Technology"
+          },
+          {
+            "name": "Jiajia Cong",
+            "affiliation": "City University of Hong Kong"
+          },
+          {
+            "name": "Tony Ke",
+            "affiliation": "The Chinese University of Hong Kong"
+          },
+          {
+            "name": "Benson Tsz Kin Leung",
+            "affiliation": "Hong Kong Baptist University"
+          },
+          {
+            "name": "King King Li",
+            "affiliation": "The Hang Seng University of Hong Kong"
+          },
+          {
+            "name": "Mingzi Niu",
+            "affiliation": "The Chinese University of Hong Kong"
+          },
+          {
+            "name": "Chen Zhao",
+            "affiliation": "The University of Hong Kong"
+          },
+          {
+            "name": "Tianle Zhang",
+            "affiliation": "Lingnan University"
+          }
+        ]
+      }
+    ]
+  },
+  "program": {
+    "poster": {
+      "src": "assets/img/2026/program-poster.jpg",
+      "alt": "Program poster of the Greater Bay Area Economics Conference 2026, 5–6 March 2026",
+      "width": 792,
+      "height": 1224,
+      "caption": "Program poster"
+    },
+    "note": "Transcribed from the program poster.",
+    "days": [
+      {
+        "label": "5th MAR, 2026 (THU)",
+        "items": [
+          {
+            "time": "10:00 ~ 10:40",
+            "speaker": "Benson Tsz Kin Leung",
+            "affiliation": "Hong Kong Baptist University",
+            "title": "Steering Price Comparison: Product Design and Information under Limited Attention"
+          },
+          {
+            "time": "10:40 ~ 11:20",
+            "speaker": "Ernest Lai",
+            "affiliation": "University of Macau",
+            "title": "Transparency and Verifiability in Communication with Endogenous Information Acquisition"
+          },
+          {
+            "time": "11:20 ~ 12:00",
+            "speaker": "Pak Hung Au",
+            "affiliation": "The Hong Kong University of Science and Technology",
+            "title": "A Theory of Involution"
+          },
+          {
+            "time": "1:40 ~ 2:20",
+            "speaker": "Tony Ke",
+            "affiliation": "The Chinese University of Hong Kong",
+            "title": "Designing Detection Algorithms for AI-Generated Content: Consumer Inference Creator Incentives and Platform Strategy"
+          },
+          {
+            "time": "2:20 ~ 3:00",
+            "speaker": "Tianle Zhang",
+            "affiliation": "Lingnan University",
+            "title": "Price Competition in Search Markets: The Role of Consumer Consideration Sets"
+          },
+          {
+            "time": "3:00 ~ 3:40",
+            "speaker": "Lester Chan",
+            "affiliation": "Southern University of Science and Technology",
+            "title": "Buying Votes to Maximize the Potential"
+          },
+          {
+            "time": "4:00 ~ 4:40",
+            "speaker": "Manshu Khanna",
+            "affiliation": "Peking University HSBC Business School",
+            "title": "Complexity Beyond Incentives: The Critical Role of Reporting Language"
+          },
+          {
+            "time": "4:40 ~ 5:20",
+            "speaker": "Ning Neil Yu",
+            "affiliation": "Nanjing Audit University",
+            "title": "Benevolent Provision of Public Goods"
+          }
+        ]
+      },
+      {
+        "label": "6th MAR, 2026 (FRI)",
+        "items": [
+          {
+            "time": "10:00 ~ 10:40",
+            "speaker": "Chen Zhao",
+            "affiliation": "The University of Hong Kong",
+            "title": "Modeling the Representativeness Heuristic"
+          },
+          {
+            "time": "10:40 ~ 11:20",
+            "speaker": "Zheng Gong",
+            "affiliation": "The Chinese University of Hong Kong, Shenzhen",
+            "title": "A Model of Two Learning Processes"
+          },
+          {
+            "time": "11:20 ~ 12:00",
+            "speaker": "Mingzi Niu",
+            "affiliation": "The Chinese University of Hong Kong",
+            "title": "Motivated Misperception"
+          },
+          {
+            "time": "1:40 ~ 2:20",
+            "speaker": "Fan Wu",
+            "affiliation": "Peking University HSBC Business School",
+            "title": "Estimating Nonseparable Selection Models: A Functional Contraction Approach"
+          },
+          {
+            "time": "2:20 ~ 3:00",
+            "speaker": "Bo Chen",
+            "affiliation": "Shenzhen University",
+            "title": "Affiliated Multi-Unit All-Pay Auctions: Equilibrium and Full Surplus Extraction"
+          },
+          {
+            "time": "3:00 ~ 3:40",
+            "speaker": "King King Li",
+            "affiliation": "The Hang Seng University of Hong Kong",
+            "title": "Pricing for Product Awareness in Social Network: An Experimental Study"
+          },
+          {
+            "time": "4:00 ~ 4:40",
+            "speaker": "Jiajia Cong",
+            "affiliation": "City University of Hong Kong",
+            "title": "Green Persuasion Meets Certification: Greenwashing, Brownwashing and Truth-Telling"
+          },
+          {
+            "time": "4:40 ~ 5:20",
+            "speaker": "Chiu Yu Ko",
+            "affiliation": "The Chinese University of Hong Kong",
+            "title": "Aggregating Partitioned Data"
+          }
+        ]
+      }
+    ]
+  },
+  "directions": {
+    "heading": "Direction",
+    "steps": [
+      {
+        "text": "Step 1) University Station to CUHK Business School Building (CYT)",
+        "video": {
+          "id": "L4axLBhOnk4",
+          "title": "University Station to CUHK business school"
+        }
+      },
+      {
+        "text": "Step 2) From CYT entrance to Lift Lobby and select 9/F floor",
+        "video": {
+          "id": "ONuqnSEsL64",
+          "title": "CYT entrance to lift lobby"
+        }
+      },
+      {
+        "text": "Step 3) From CYT 9/F floor lobby to Room 928",
+        "video": {
+          "id": "JqQtx1NpGFc",
+          "title": "CYT 9/F to CYT Room 928"
+        }
+      }
+    ]
+  },
+  "map": {
+    "heading": "Map",
+    "embed": "https://maps-api-ssl.google.com/maps?hl=en-US&ll=22.412636,114.21089&output=embed&q=22.412079,114.210722&z=18",
+    "embedTitle": "Map of the conference venue, Room 928, Cheng Yu Tung Building, CUHK",
+    "address": [
+      "Room 928, Cheng Yu Tung Building",
+      "Chinese University of Hong Kong",
+      "Shatin, Hong Kong"
+    ]
+  },
+  "transportation": {
+    "heading": "Transportation",
+    "taxi": {
+      "heading": "Taxi",
+      "text": "Taxis are the most accessible means of transportation to navigate around Hong Kong. Below is a list of taxi fares from various locations for your reference. Please note that taxi drivers only accept payment in HK dollars.",
+      "fares": [
+        {
+          "from": "Hong Kong International Airport",
+          "fare": "~ HK$420 (US$54)"
+        },
+        {
+          "from": "Hong Kong West Kowloon",
+          "fare": "~ HK$225 (US$29)"
+        },
+        {
+          "from": "Lo Wu/ Lok Ma Chau Control Point",
+          "fare": "~ HK$270 (US$35)"
+        }
+      ]
+    },
+    "mtr": {
+      "heading": "MTR – Hong Kong’s railway system",
+      "paragraphs": [
+        "Visiting CUHK by Mass Transit Railway (MTR) is quick and convenient. Alight at University Station (大學站) on the East Rail Line. Exit B is closest to the CUHK Cheng Yu Tung Building (CYT) (鄭裕彤樓).",
+        "MTR operates from approximately 5:30 AM to 1:00 AM daily. Fares can be paid using an Octopus card, contactless credit/debit cards, or mobile payment options like Apple Pay and Google Pay.",
+        "For detailed fare information and ticketing options, visit the official MTR website (www.mtr.com.hk). Select University Station on the East Rail Line as your destination for CUHK."
+      ],
+      "mtrUrl": "http://www.mtr.com.hk"
+    },
+    "diagram": {
+      "src": "assets/img/2026/mtr-route-diagram.png",
+      "alt": "MTR route diagram: from the Airport (about 59 mins), from High Speed Rail at Hong Kong West Kowloon (about 32 mins), and from Lo Wu Control Point / Lok Ma Chau Control Point (about 26 mins), all to University station",
+      "width": 1280,
+      "height": 817
+    }
+  },
+  "committee": {
+    "heading": "Organizing Committee",
+    "groups": [
+      {
+        "people": [
+          {
+            "name": "Chiu Yu Ko",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://www.bschool.cuhk.edu.hk/staff/ko-chiu-yu/"
+          },
+          {
+            "name": "Yangyi Deng",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://grad.bschool.cuhk.edu.hk/students/deng-yangyi/"
+          },
+          {
+            "name": "Guohao Li",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://grad.bschool.cuhk.edu.hk/students/li-guohao/"
+          }
+        ]
+      }
+    ]
+  },
+  "sponsors": {
+    "text": [
+      "This workshop is sponsored by Guangdong-Hong Kong-Macau University Alliance (GHUMA) and CUHK Business School."
+    ],
+    "logos": [
+      {
+        "src": "assets/img/ghuma-logo.png",
+        "alt": "Guangdong-Hong Kong-Macao University Alliance (GHUMA)",
+        "width": 614,
+        "height": 83
+      }
+    ]
+  },
+  "purpose": {
+    "source": "conference"
+  },
+  "registration": {
+    "paragraphs": [
+      "There is no registration fee for the workshop. However, due to budget constraints, conference lunch and dinner will be provided only to invited participants."
+    ]
+  },
+  "related": {
+    "heading": "GBA Economists",
+    "paragraphs": [
+      {
+        "parts": [
+          "This is our summer workshop in the summer that follows our successful ",
+          {
+            "text": "2025 Greater Bay Area Economics Conference",
+            "event": "2025"
+          },
+          " in March 2025, and ",
+          {
+            "text": "2025 Greater Bay Area Economics Summer Workshop",
+            "event": "2025-summer"
+          },
+          " in June 2025."
+        ]
+      },
+      {
+        "parts": [
+          "For a list of economists in the Greater Bay Area, please visit our ",
+          {
+            "text": "GBA Economist website",
+            "external": "https://sites.google.com/view/gba-economist/home"
+          },
+          "."
+        ]
+      }
+    ]
+  },
+  "updated": "Updated on 26th Feb 2026"
+}
