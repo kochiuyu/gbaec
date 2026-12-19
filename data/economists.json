@@ -70,7 +70,7 @@
         },
         {
           "name": "Wanchang Zhang",
-          "affiliation": "Chinese University of Hong Kong, Shenzhen",
+          "affiliation": "The Chinese University of Hong Kong, Shenzhen",
           "url": "https://sme.cuhk.edu.cn/en/teacher/2380"
         }
       ]
@@ -185,7 +185,7 @@
         },
         {
           "name": "Rui Tang",
-          "affiliation": "Hong Kong University of Science and Technology",
+          "affiliation": "The Hong Kong University of Science and Technology",
           "url": "https://econ.hkust.edu.hk/faculty-and-staff/directory/ruitang"
         },
         {
@@ -195,7 +195,7 @@
         },
         {
           "name": "Qinggong Wu",
-          "affiliation": "Hong Kong University of Science and Technology",
+          "affiliation": "The Hong Kong University of Science and Technology",
           "url": "https://econ.hkust.edu.hk/faculty-and-staff/directory/wqg"
         },
         {
@@ -222,6 +222,7 @@
     },
     {
       "label": "Guests Outside the Region",
+      "groupBySchool": false,
       "people": [
         {
           "name": "Yi Chen",

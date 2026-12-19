@@ -591,20 +591,46 @@ def archive_page(ctx):
                   "Previous Greater Bay Area Economics Conference events.")
 
 
+def _school_sort_key(name):
+    return re.sub(r"^the\s+", "", name.strip(), flags=re.I).lower()
+
+
+def _person_sort_key(p):
+    parts = p["name"].strip().split()
+    return (parts[-1].lower() if parts else "", p["name"].lower())
+
+
 def economists_page(ctx):
     ec = ctx.economists
     purpose_html = '<div class="prose">%s</div>' % "".join("<p>%s</p>" % esc(x) for x in ec.get("purpose", []))
-    people_html = '<div class="groups">%s</div>' % people_groups(ec.get("groups", []))
     body = [
         '<header class="hero hero--archive"><div class="wrap hero__inner">',
         '<p class="eyebrow">%s</p><h1>%s</h1>' % (esc(ctx.site["siteName"]), esc(ec["title"])),
         "</div></header>",
         '<div class="wrap content">',
         section("purpose", "Purpose", purpose_html),
-        section("people", "People", people_html),
-        "</div>",
     ]
-    subnav = [("purpose", "Purpose"), ("people", "People")]
+    subnav = [("purpose", "Purpose")]
+    for g in ec.get("groups", []):
+        label = g["label"]
+        sec_id = re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")
+        subnav.append((sec_id, label))
+        if g.get("groupBySchool", True):
+            by_school = {}
+            for p in g.get("people", []):
+                school = p.get("affiliation", "Other")
+                by_school.setdefault(school, []).append({"name": p["name"], "url": p.get("url")})
+            school_groups = [
+                {"label": school, "people": sorted(members, key=_person_sort_key)}
+                for school, members in sorted(by_school.items(), key=lambda kv: _school_sort_key(kv[0]))
+            ]
+            sec_body = '<div class="groups">%s</div>' % people_groups(school_groups)
+        else:
+            sec_body = '<div class="groups">%s</div>' % people_groups([
+                {"people": sorted(g.get("people", []), key=_person_sort_key)}
+            ])
+        body.append(section(sec_id, label, sec_body))
+    body.append("</div>")
     desc = ec["purpose"][0] if ec.get("purpose") else ec["title"]
     return layout(ctx, "%s | %s" % (ec["title"], ctx.site["siteName"]), "\n".join(body), "economists",
                   desc, ev=ec, section_nav=subnav)
