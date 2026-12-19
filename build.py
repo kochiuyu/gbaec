@@ -590,10 +590,9 @@ def economists_page(ctx):
         '<div class="wrap content">',
         section("purpose", "Purpose", purpose_html),
         section("people", "People", people_html),
-        section("activities", "Activities", event_cards(ctx, ctx.events)),
         "</div>",
     ]
-    subnav = [("purpose", "Purpose"), ("people", "People"), ("activities", "Activities")]
+    subnav = [("purpose", "Purpose"), ("people", "People")]
     desc = ec["purpose"][0] if ec.get("purpose") else ec["title"]
     return layout(ctx, "%s | %s" % (ec["title"], ctx.site["siteName"]), "\n".join(body), "economists",
                   desc, ev=ec, section_nav=subnav)

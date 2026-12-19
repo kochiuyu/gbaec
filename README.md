@@ -61,8 +61,7 @@ recommended so the embedded videos and map load normally.
 - Images: put the file in `assets/img/<event>/` and refer to it by its path from the site
   root, e.g. `"assets/img/2027/program-poster.jpg"`, with `width` and `height` in pixels.
 - GBA Economists directory: edit `data/economists.json` (grouped by region: Mainland, Macau,
-  Hong Kong) and run `python3 build.py --no-review-notes`. The Activities section on the
-  economists page is generated automatically from `data/events/*.json`.
+  Hong Kong) and run `python3 build.py --no-review-notes`.
 
 ## Add a future year (example: 2028)
 
