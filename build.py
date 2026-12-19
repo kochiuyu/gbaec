@@ -309,36 +309,40 @@ def sec_directions(ctx, ev):
         return ""
     if d.get("placeholder"):
         return section("direction", d.get("heading", "Direction"), placeholder(d["placeholder"]))
-    parts = []
+    cards = []
     cv = d.get("combinedVideo")
     if cv:
         src = ctx.url(cv["src"])
         label = esc(cv.get("label", "Directions video"))
         title = esc(cv.get("title", label))
-        parts.append(
-            '<div class="directions-combined">'
-            '<p class="directions-combined__label">%s</p>'
+        cards.append(
+            '<li class="video-card video-card--featured">'
+            '<div class="video-card__head"><p class="video-card__title">%s</p></div>'
             '<div class="embed embed--video embed--native">'
             '<video controls preload="metadata" playsinline title="%s">'
             '<source src="%s" type="video/mp4">'
             'Sorry, your browser does not support embedded video.'
-            '</video></div></div>' % (label, title, esc(src))
+            '</video></div></li>' % (label, title, esc(src))
         )
-    steps = []
-    for i, s in enumerate(d["steps"], 1):
-        item = '<li class="step"><p class="step__text">%s</p>' % esc(s["text"])
+    for s in d["steps"]:
         v = s.get("video")
         if v:
-            item += ('<div class="embed embed--video"><iframe src="https://www.youtube.com/embed/%s" '
-                     'title="%s" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" '
-                     'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
-                     '<p class="embed__fallback"><a href="https://www.youtube.com/watch?v=%s" rel="noopener" target="_blank">'
-                     'Watch “%s” on YouTube (external site)</a></p>'
-                     % (esc(v["id"]), esc("Video: " + v["title"]), esc(v["id"]), esc(v["title"])))
-        item += "</li>"
-        steps.append(item)
-    parts.append('<ol class="steps">%s</ol>' % "".join(steps))
-    body = "".join(parts)
+            cards.append(
+                '<li class="video-card">'
+                '<div class="video-card__head">'
+                '<p class="video-card__title">%s</p>'
+                '<a class="video-card__link" href="https://www.youtube.com/watch?v=%s" rel="noopener" target="_blank" '
+                'aria-label="Watch %s on YouTube">YouTube <span aria-hidden="true">&#8599;</span></a>'
+                '</div>'
+                '<div class="embed embed--video"><iframe src="https://www.youtube.com/embed/%s" '
+                'title="%s" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" '
+                'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
+                '</li>'
+                % (esc(s["text"]), esc(v["id"]), esc(v["title"]), esc(v["id"]), esc("Video: " + v["title"]))
+            )
+        else:
+            cards.append('<li class="video-card"><p class="video-card__title">%s</p></li>' % esc(s["text"]))
+    body = '<ol class="video-grid">%s</ol>' % "".join(cards)
     return section("direction", d.get("heading", "Direction"), body + review_note(ctx, d))
 
 

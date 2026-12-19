@@ -301,21 +301,21 @@
     "heading": "Direction",
     "steps": [
       {
-        "text": "Step 1) University Station to CUHK Business School Building (CYT)",
+        "text": "1. University Station to CYT Building",
         "video": {
           "id": "L4axLBhOnk4",
           "title": "University Station to CUHK business school"
         }
       },
       {
-        "text": "Step 2) From CYT entrance to Lift Lobby and select 9/F floor",
+        "text": "2. CYT Entrance to 9/F Lift Lobby",
         "video": {
           "id": "ONuqnSEsL64",
           "title": "CYT entrance to lift lobby"
         }
       },
       {
-        "text": "Step 3) From CYT 9/F floor lobby to Room 928",
+        "text": "3. 9/F Lift Lobby to Room 928",
         "video": {
           "id": "JqQtx1NpGFc",
           "title": "CYT 9/F to CYT Room 928"
@@ -323,7 +323,7 @@
       }
     ],
     "combinedVideo": {
-      "label": "Directions video: University Station to Room 928",
+      "label": "Full route: University Station to Room 928",
       "title": "Combined 3D directions from University Station to Room 928, Cheng Yu Tung Building",
       "src": "assets/video/gbaec-2027-directions-station-to-928.mp4"
     }
