@@ -1,0 +1,282 @@
+Revision 73 visual check against the real Cheng Yu Tung photos
+
+The deciding Astra call is rev73-9. It used reasoning effort high and recorded 133 reasoning tokens. Overall interior photographic likeness is FAIL.
+
+The requested interior changes are present in the review frames:
+- The ground-floor lobby floor is light grey stone with large square tiles, not dark charcoal tile.
+- The four lifts have warm wood surrounds, brushed stainless doors, small posters, and slim call panels. The light beige lobby doors stay.
+- The cabin has vertical wood, a stainless handrail, small posters, and the GBAEC 2027 map poster. The bench and the cartoon pictures are gone.
+- The lift panel has two columns of round buttons, floor 15 unlit with a pink ring, a yellow alarm beside 15, only floor 9 pink, and door buttons at the bottom.
+- The 9/F corridors have dark charcoal carpet, off-white walls, wood surrounds, closed flush doors, and no waist-high handrails.
+- Room 928 stays Room 928. The doorway sign is readable, and the stopped zoom shows the whole sign.
+- The seminar room keeps the wood slat ceiling, tables, and green chairs. Windows stay on the right of the room route.
+
+A visual comparison with the real photos still shows remaining gaps, so this review does not treat the interior as a photographic match:
+- The lift bank is still simpler than the real recessed stainless bank.
+- The lift panel still tapers because the panel camera stays fixed.
+- The corridor is still wider than the real corridor. The width and camera path stay so the Room 928 zoom stays.
+- The seminar furniture is still simpler than the real room. No new furniture was added.
+
+These Astra requests were not followed, because they conflict with the route photos or the revision rules:
+- Do not paint the green door bands. Those marks in the photos are reflections.
+- Do not light floor 15. Only floor 9 is pink.
+- Do not remove the lectern. The seminar photos show a wooden lectern.
+- Do not add people, restored signs, or new room numbers.
+- Do not move the camera, change the zooms, or change the station exterior.
+
+Station exterior, station logos, Exit B, the covered walk, revision 71 vehicles, the Cheng Yu Tung zoom, the plaque zoom, and the Room 928 zoom remain in the preservation frames.
+
+# Revision 73 — Visual review
+
+**Overall interior photographic likeness: FAIL**
+
+Revision 73 has corrected several of the previously identified problems. However, the real-route photographic comparisons still show material visual discrepancies, particularly in the lift bank, lift control panel, corridors and seminar room.
+
+This assessment is based on the supplied Revision 73 keyframes and real photographs, independently of earlier reviews.
+
+## 1. Interior items — PASS/FAIL
+
+| No. | Interior item | Verdict | Photographic assessment |
+|---|---|---|---|
+| 1 | Ground-floor lobby floor | **PASS** | The floor now reads as light grey stone with large square tiles, subtle joints and soft reflections. The dark charcoal appearance and dominant grid are gone. |
+| 2 | Four-lift bank | **FAIL** | The correct materials and objects are present, but the lift surrounds, door construction, metallic finishes and architectural detailing still differ visibly from the real lift bank. |
+| 3 | Inside the lift | **PASS** | The vertical wood panelling, pale floor, stainless handrail and small posters establish the correct cabin appearance. The bench and cartoon pictures are gone. The GBAEC 2027 map poster remains. |
+| 4 | Lift control panel | **FAIL** | The button arrangement has improved substantially, but the panel still reads as a separate, oversized, tapered silver plate rather than an integrated brushed stainless cabin wall. |
+| 5 | 9/F corridor and curved corridor | **FAIL** | The basic finishes are correct, but the corridor proportions, ceiling treatment, door detailing and spatial appearance remain noticeably different from the photographs. |
+| 6 | Room 928 identification and zoom | **PASS** | The correct room number is readable above the doorway, and the zoom peak includes the complete sign without cropping. |
+| 7 | Seminar room | **FAIL** | The appropriate furniture types, wood ceiling and right-hand windows are present, but the furniture proportions, arrangement, ceiling construction and overall room appearance do not sufficiently resemble the real room. |
+
+**Interior result: 3 PASS / 4 FAIL.**
+
+---
+
+## 2. Detailed photographic comparison
+
+### 1. Ground-floor lobby floor — PASS
+
+The revised floor is a credible representation of the photographed surface.
+
+- Light grey stone appearance.
+- Large square tiles.
+- Restrained grout lines.
+- Subtle surface variation.
+- Soft lighting reflections.
+- No dominant charcoal grid.
+
+The surrounding lobby is brighter and more simplified than the real photograph, but the requested **floor correction itself passes**.
+
+The glass entrance, staircase on the right and lift lobby on the left are also retained.
+
+### 2. Four lifts — FAIL
+
+**Correctly implemented:**
+
+- Four lifts retained in the wider walkthrough view.
+- Warm wood surrounds.
+- Metallic lift doors.
+- Posters mounted beside the doors.
+- Slim call panels.
+- Separate light beige lobby doors retained.
+
+**Remaining photographic mismatches:**
+
+- The real lift entrances have substantial, integrated stainless-steel reveals and overhead metal sections. The rendered entrances have comparatively thin, projecting metallic borders.
+- The rendered door faces look excessively dark and uniformly shaded compared with the reflective stainless doors in the photographs.
+- The real bank has more substantial differentiation between the wood columns and recessed lift entrances.
+- The green horizontal door markings visible in the real photographs are absent.
+- The posters are overly uniform and schematic compared with the varied notices on the real wood panels.
+- The lighting and metal reflections do not reproduce the real lift-bank appearance.
+
+The generic cream-door problem has been corrected, but the lift bank still does not achieve the required photographic likeness.
+
+**The University Station badge in the lift-bank review probe is not counted as a failure.** The timed lobby and lift keyframes display the appropriate ground-floor badge.
+
+### 3. Lift cabin — PASS
+
+The revised cabin now captures the principal characteristics of the real cabin photograph:
+
+- Warm vertical wood panels.
+- Horizontal panel joints.
+- Pale cabin floor visible through the open lift.
+- Stainless-steel handrail.
+- Small wall-mounted notices.
+- GBAEC 2027 Greater Bay Area map poster retained.
+- No bench.
+- No cartoon landscape or house pictures.
+
+The cabin is recognisably consistent with the photographed material and design arrangement.
+
+### 4. Lift control panel — FAIL
+
+The control logic and button arrangement are substantially improved.
+
+| Panel requirement | Result |
+|---|---|
+| Small round buttons | PASS |
+| Two columns | PASS |
+| Floor 15 at the top | PASS |
+| Floor 15 unlit with pink ring | PASS |
+| Only floor 9 filled pink | PASS |
+| Yellow alarm beside 15 | PASS |
+| Door controls at the bottom | PASS |
+| Integrated brushed stainless wall appearance | **FAIL** |
+| Elimination of the tapered silver slab appearance | **FAIL** |
+
+The real panel has a closely grouped button array integrated into a continuous, reflective metal wall.
+
+Revision 73 still shows:
+
+- A large, distinctly bounded silver faceplate.
+- A strongly tapered appearance.
+- Excessive empty metal space around the buttons.
+- A pale, comparatively flat metallic surface.
+- A prominent separation between the button plate and the darker surrounding steel.
+
+The panel therefore remains a **visual FAIL**, notwithstanding the corrected button configuration.
+
+**Floor 15 is not the reason for failure.** Its unlit centre and pink ring are correct. Floor 9 is correctly the only filled pink floor button.
+
+### 5. 9/F corridor and curved corridor — FAIL
+
+The requested surface changes have been implemented:
+
+- Dark charcoal carpet.
+- Off-white walls.
+- Wood door surrounds.
+- Closed flush doors.
+- No waist-high corridor handrails.
+- Curve leading toward Room 928.
+
+However, the photographic comparison still shows substantial architectural differences.
+
+| Feature | Real photographs | Revision 73 |
+|---|---|---|
+| Corridor proportions | Relatively narrow and enclosed | Considerably wider and more open-looking |
+| Ceiling | Detailed recessed ceiling treatment | Broad plain ceiling with isolated light rectangles |
+| Door surrounds | More integrated architectural framing | Simplified, repetitive rectangular frames |
+| Lighting | More continuous illumination | Pronounced isolated pools of light |
+| Corridor curve | Natural, relatively constrained passage | Broad, simplified sweeping bend |
+| Wall and floor junctions | Restrained detailing | Prominent continuous brown skirting |
+
+The result still resembles a generic rendered office corridor rather than the specific photographed Cheng Yu Tung corridor.
+
+Both the straight and curved sections need further visual work.
+
+### 6. Room 928 — PASS
+
+**Room 928 is still Room 928. It has not changed to Room 938.**
+
+The supplied frames confirm:
+
+- Room 928 is at the end of the corridor.
+- The sign is mounted above the actual doorway.
+- The sign reads **Room 928**.
+- The complete sign and white border remain visible at the zoom peak.
+- The entry frame retains the correct room number.
+- The lower walkthrough instruction also identifies Room 928.
+
+The zoom endpoint is preserved. The precise duration of the stopped hold cannot be independently measured from static keyframes.
+
+### 7. Seminar room — FAIL
+
+The real seminar furniture photograph supports the use of tables and green chairs. Their inclusion is therefore appropriate.
+
+**Correctly retained:**
+
+- Wood slat ceiling.
+- Light-coloured tables.
+- Green chairs.
+- Dark carpet.
+- Windows on the right of the room route.
+- Wall-mounted display.
+
+**Remaining photographic mismatches:**
+
+- The real ceiling has a denser, darker and more architecturally structured slat arrangement.
+- The rendered ceiling consists of comparatively sparse, simplified brown strips against a bright white surface.
+- The rendered green chairs have very block-like backs and seats, unlike the more detailed seminar chairs in the photograph.
+- The rendered table arrangement and spacing produce a different room composition.
+- The rendered window wall and surrounding architectural finishes are substantially simplified.
+- The prominent freestanding brown lectern is not clearly established in that position or form by the supplied photographs.
+
+The room contains the appropriate categories of objects, but their collective appearance is not yet sufficiently faithful.
+
+**The window orientation passes.** The windows are on the right relative to the room entry route. The camera turning toward them while stopped is not a failure.
+
+---
+
+## 3. Preservation checks
+
+| Feature | Result | Evidence |
+|---|---|---|
+| University Station exterior | **PRESERVED** | Station frontage, canopy, entrance and roadside composition remain visible. |
+| University Station exterior logo | **PRESERVED** | Maroon-and-white station logo remains on the elevated facade. |
+| Station entrance logo | **PRESERVED** | Logo remains beside the bilingual station name. |
+| Ticket-gate name band | **PRESERVED** | 大學站 University Station remains readable with the logo. |
+| Cheng Yu Tung building zoom | **PRESERVED** | Zoom peak shows the building identification. |
+| English building name | **PRESERVED** | CHENG YU TUNG BUILDING is readable. |
+| Chinese building name | **PRESERVED** | 鄭裕彤樓 remains visible vertically. |
+| Department plaque zoom | **PRESERVED** | Purple plaque and department name remain readable. |
+| Room 928 zoom | **PRESERVED** | Whole sign and border visible at zoom peak. |
+| Vehicles | **PRESERVED** | Double-decker buses remain visible on the approach. |
+| Exit B | **PRESERVED** | Exit B identification and directional board remain present. |
+| Covered walk | **PRESERVED** | Covered pedestrian route remains visible. |
+
+The exterior features are visibly retained in Revision 73. Exact frame-for-frame identity with Revision 71 cannot be established without its corresponding frames, but there is no apparent removal of the requested features.
+
+## 4. Removed signs and prohibited additions
+
+| Element | Revision 73 status |
+|---|---|
+| Hanging corridor Room 928 sign | Absent — correct |
+| DOT corridor sign | Absent — correct |
+| Corridor room-number plaques | Absent — correct |
+| 9/F Lobby sign | Absent — correct |
+| Exec Education sign | Absent — correct |
+| Executive Classrooms plate | Absent — correct |
+| Lift bench | Absent — correct |
+| Cartoon landscape and house pictures | Absent — correct |
+| Added people in the rendered walkthrough | None visible — correct |
+
+The required doorway-mounted Room 928 sign is correctly retained and is not confused with the removed hanging corridor sign.
+
+## 5. Interior route continuity
+
+| Route element | Result |
+|---|---|
+| Glass entrance | PASS |
+| Staircase on the right | PASS |
+| Lobby and lifts on the left | PASS |
+| Four lifts | PASS |
+| Floor 9 selected | PASS |
+| Arrival on 9/F | PASS |
+| Department plaque | PASS |
+| Glass doorway beside plaque | PASS |
+| Right-turn transition past glass door | Not independently shown in the supplied stills |
+| Corridor and curved approach | PASS |
+| Room 928 at corridor end | PASS |
+| Windows on the right inside Room 928 | PASS |
+
+The visible route remains consistent with the required sequence. The route itself is not the principal reason for rejection.
+
+---
+
+## 6. Final verdict
+
+| Assessment | Verdict |
+|---|---|
+| 1. Lobby floor | **PASS** |
+| 2. Four-lift photographic likeness | **FAIL** |
+| 3. Lift cabin | **PASS** |
+| 4. Lift control panel | **FAIL** |
+| 5. Straight and curved corridors | **FAIL** |
+| 6. Room 928 identification and zoom | **PASS** |
+| 7. Seminar room photographic likeness | **FAIL** |
+| Exterior and zoom preservation | **PASS** |
+| Room number remains 928 | **PASS** |
+| Removed signs remain absent | **PASS** |
+| **Overall interior photographic likeness** | **FAIL** |
+
+**Revision 73 should not receive final interior approval.**
+
+The next revision should concentrate on items **2, 4, 5 and 7**, preserving the successful lobby floor, cabin corrections, floor-selection behaviour, exterior features, route orientation, department plaque and complete Room 928 zoom. The remaining work is primarily photographic and architectural fidelity, not simply adding more requested objects.

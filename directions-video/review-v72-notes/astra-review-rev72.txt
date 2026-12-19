@@ -1,0 +1,308 @@
+# Revision 72 — Visual Review
+
+**Overall station exterior photographic likeness: FAIL.**
+
+Revision 72 preserves the correct revision 70 grouping and addresses several of the requested changes. However, the opening still does not sufficiently resemble the real road photograph. The main remaining problems are the canopy construction, entrance depth, architectural proportions and surrounding road environment.
+
+This assessment is based on the supplied keyframes and comparison frames only.
+
+## 1. Verdict summary
+
+| Item | Verdict | Assessment |
+|---|---|---|
+| Station exterior grouping | **PASS** | Correct left-to-right grouping retained. |
+| Station wall logo | **PASS** | Maroon oval, white symbol, projecting thickness and shadow are present. |
+| Station entrance name band | **PASS** | Correct bilingual name on one line. |
+| Ticket-gate logo | **PASS** | Complete oval and both upper arms visible. |
+| Medical Centre facade logo | **PASS** | Interlocking coloured mark and CUHK Medical Centre wordmark preserved. |
+| Medical Centre Jockey Club roof crest | **PASS** | Crest and bilingual Jockey Club Clinical Tower signage preserved. |
+| Cheng Yu Tung zoom | **PASS** | Both English and Chinese building names visible together. |
+| Room 928 zoom | **PASS** | Complete sign visible before entry, with the correct room number. |
+| Plaque zoom | **PASS** | Department logo and wording are visible and readable. |
+| Exit B | **PASS** | Exit identification and directional signage preserved. |
+| Covered walk | **PASS** | Covered pedestrian route preserved. |
+| Overall station exterior photographic likeness | **FAIL** | Significant visual differences remain despite the correct grouping. |
+
+## 2. Station exterior grouping
+
+**PASS — Revision 72 matches the required road-photo order.**
+
+Reading from screen left to screen right:
+
+| Required grouping | Revision 72 |
+|---|---|
+| Far-left silver-grey and pale-blue frontage | ✅ Present |
+| White upper wall carrying the maroon oval | ✅ Present |
+| Taller stair block immediately to the right of the oval wall | ✅ Present |
+| Long canopy mainly to the right of the stair block | ✅ Present |
+| Signed entrance beneath the right-hand canopy | ✅ Present |
+
+The opening has **not reverted to the revision 69 arrangement**.
+
+The stair block remains next to the oval wall rather than isolated at the far right, and the entrance remains beneath the right-hand canopy rather than near the centre.
+
+**Keep this grouping. Do not rearrange the building elements.**
+
+## 3. Assessment of the six requested photographic matches
+
+### 1. Far-left silver-grey frontage and pale-blue panels
+
+**PASS for the requested widening.**
+
+The frontage now occupies a substantial part of the left-hand building group.
+
+- The silver-grey upper frontage is broad.
+- The pale-blue lower panels extend across most of that frontage.
+- The covered walk no longer dominates the left side.
+- Trees no longer replace the main frontage in the composition.
+
+There are still differences in the architectural detailing. The real photograph has a more metallic, textured upper frontage, a distinct intermediate horizontal structure, doors and more varied lower panels. The model remains comparatively plain.
+
+The relationship between the frontage and the oval wall also differs: the model's oval wall starts considerably farther into the frontage than in the photograph.
+
+**The widening requirement passes, but the frontage is not yet a close photographic reproduction.**
+
+### 2. Maroon oval size, position, thickness and shadow
+
+**PASS.**
+
+The opening comparison shows that:
+
+- The oval is relatively small compared with the white wall.
+- It occupies the upper-left area of that wall.
+- There is substantial white wall remaining to its right.
+- The projecting thickness is visible.
+- A cast shadow is present.
+- The original white station symbol is retained.
+
+The real oval has a somewhat longer, stronger downward shadow, and the model's oval sits slightly closer to the wall's left edge. These are minor differences compared with the previous placement issue.
+
+**Retain this logo treatment.**
+
+### 3. Tall white stair block
+
+**FAIL — partially matched.**
+
+The correct position is preserved, and the block now has several of the required features:
+
+- A taller white rectangular upper section.
+- A visible vertical edge.
+- A narrow side face.
+- A rooftop railing.
+
+However, the model still does not reproduce the stair block's appearance in the road photograph.
+
+**Remaining mismatches:**
+
+- The stair block looks too narrow relative to the adjoining oval wall.
+- Its side face is insufficiently pronounced.
+- The front elevation is almost entirely blank.
+- The horizontal roof structure visually interrupts the rectangular block.
+- The rooftop railing is much more simplified than the fine metal railing in the photograph.
+- The real block has more visible architectural edges, joints and projecting details.
+
+The real station has a substantial, clearly defined white stair enclosure. The model still reads more like a tall, narrow white projection.
+
+**Correct its proportions and detailing without moving it.**
+
+### 4. Layered canopy construction
+
+**FAIL — significant improvement, but still a major mismatch.**
+
+Revision 72 has introduced several requested components:
+
+| Canopy component | Assessment |
+|---|---|
+| Thin projecting upper roof | Partially matched |
+| Exposed triangular metal trusses | Present, but insufficiently defined |
+| Lower transparent glass awning | Partially matched |
+| Repeated horizontal metal framing | Present |
+| Small suspended lights | Present |
+| Slight downward slope toward the right | Insufficiently evident |
+
+The canopy no longer appears to be just a single solid white slab. Nevertheless, it still looks substantially different from the real structure.
+
+**Remaining mismatches:**
+
+- The real canopy has clearly separated upper and lower roof layers.
+- Its triangular supports are larger, more distinct and structurally legible.
+- The model's trusses are too pale and visually merge with the surrounding roof.
+- The lower awning lacks the clear, slightly green-tinted glass appearance of the photograph.
+- The upper roof and lower glass awning do not have sufficiently distinct projecting edges.
+- The broad beige roof surface behind the framing remains visually dominant.
+- The real canopy's downward roofline toward the right is more apparent.
+- The model canopy extends beyond the right edge of the opening, whereas the photograph shows its termination and the adjoining lower structures.
+
+The real canopy has a lightweight, exposed metal-and-glass construction. The model still appears comparatively heavy, uniform and flat.
+
+**This remains one of the largest exterior likeness failures.**
+
+### 5. Entrance recess and ticket-gate depth
+
+**FAIL.**
+
+The entrance is correctly positioned under the right-hand canopy, and the name band is preserved.
+
+The dark entrance and lighter gate fronts are visible, but the recess still does not convincingly resemble the real entrance.
+
+| Feature | Revision 72 assessment |
+|---|---|
+| Correct entrance position | PASS |
+| Readable one-line name band | PASS |
+| Dark gate bodies | Partially matched |
+| Lighter metallic gate fronts | Partially matched |
+| Visible interior ceiling | FAIL |
+| Visible interior walls | FAIL |
+| Convincing interior depth | FAIL |
+| Wide pavement-to-entrance transition | FAIL |
+
+In the photograph, the entrance is a broad, recessed space with visible internal architecture, substantial ticket-gate units, floor surfaces, side walls, steps, railings and a transition into the station.
+
+In the model, it still resembles **a flat dark rectangular opening with a row of narrow, evenly spaced gate posts**.
+
+The close view reinforces this problem because the area behind the gates is almost uniformly dark, with little visible internal structure.
+
+The entrance needs substantially more three-dimensional depth and internal detail, not merely a darker opening.
+
+### 6. Road, zebra crossing, elevated structures and hillside
+
+**FAIL — foreground obstruction reduced, but the environment still does not match.**
+
+The requested reductions are evident:
+
+- The zebra crossing no longer dominates the opening.
+- The green elevated structures are less prominent.
+- Roadside railings are present.
+- The route remains intact.
+
+However, the overall road composition is still significantly different.
+
+**Remaining mismatches:**
+
+- The photograph contains a much broader expanse of asphalt in the foreground.
+- The model road remains too smooth and light, with insufficient asphalt texture.
+- The angular white foreground markings are more prominent than the corresponding markings in the photograph.
+- The model lacks the photograph's convincing road-edge geometry, traffic island and roadside details.
+- The background consists largely of oversized, rounded green tree forms.
+- The natural wooded hillside rising behind the left side of the station is missing.
+- Elevated structures and horizontal lines remain conspicuous behind the right-hand canopy.
+- The camera composition makes the station appear larger and closer than in the road photograph.
+
+The photograph has a more open, distant roadside view. Revision 72 still feels like a close architectural model viewed from a relatively narrow road.
+
+**Retain the route, but improve the road scale, camera composition and natural background.**
+
+### Six-change scorecard
+
+| Requested photographic change | Verdict |
+|---|---|
+| 1. Wider silver-grey and pale-blue frontage | **PASS** |
+| 2. Smaller upper-left projecting oval with shadow | **PASS** |
+| 3. Substantial rectangular stair block | **FAIL** |
+| 4. Layered metal-and-glass canopy | **FAIL** |
+| 5. Deep entrance recess and realistic gate bodies | **FAIL** |
+| 6. Road and hillside photographic composition | **FAIL** |
+
+**Result: 2 of 6 requested changes pass the visual criteria.** The other four show partial progress but remain visibly different from the photograph.
+
+## 4. Ticket-gate oval and upper arms
+
+**PASS — the gate comparison shows the complete oval and both upper arms.**
+
+The supplied ticket-gate comparison confirms:
+
+- ✅ Complete maroon oval.
+- ✅ Upper-left white arm visible.
+- ✅ Upper-right white arm visible.
+- ✅ Central vertical section visible.
+- ✅ Both lower arms visible.
+- ✅ No obvious clipping of the symbol.
+- ✅ Chinese and English station names remain on one line.
+
+The gate reads:
+
+**大學站 University Station**
+
+The precise logo proportions differ somewhat from the real sign, but the requested completeness and unclipped-symbol requirement passes.
+
+## 5. Zooms and preserved route elements
+
+### Cheng Yu Tung zoom — PASS
+
+At the supplied FOV 24 zoom peak, both names appear together:
+
+- **CHENG YU TUNG BUILDING**
+- **鄭裕彤樓**
+
+Both are fully visible and readable. The Chinese vertical sign is not cut off by the frame or the lower instruction overlay.
+
+### Room 928 zoom — PASS
+
+At the supplied FOV 30 zoom peak:
+
+- The entire dark-blue sign is visible.
+- The complete white border is visible.
+- The wording is fully readable.
+- The sign is shown before the entry frame.
+- The subsequent entry frame retains the correct sign above the doorway.
+
+The room remains **Room 928**.
+
+### Plaque zoom — PASS
+
+The purple plaque displays:
+
+- The white departmental emblem.
+- Department of Decisions, Operations and Technology.
+- CUHK Business School.
+
+The wording and emblem are readable. The plaque's extreme upper-left outer edge is slightly cropped, but the identification content is preserved.
+
+### Medical Centre logos — PASS
+
+The comparison frames confirm that the following remain present:
+
+- Purple and gold interlocking facade mark.
+- CUHK Medical Centre wordmark.
+- Jockey Club roof crest.
+- Bilingual Jockey Club Clinical Tower signage.
+
+No University Health Centre addition is evident in the supplied frames.
+
+### Exit B and covered walk — PASS
+
+Both route elements remain visible and identifiable. The wider pale-blue frontage has not removed the covered pedestrian route.
+
+## 6. Overall station exterior photographic likeness
+
+# **FAIL**
+
+Revision 72 passes the **grouping test**, but it does not pass the **photographic likeness test**.
+
+The most important remaining differences, in priority order, are:
+
+1. **Canopy:** insufficient separation and definition of the upper roof, triangular supports and lower glass awning.
+2. **Entrance:** a shallow-looking dark opening rather than a detailed recessed station interior.
+3. **Road composition:** insufficient foreground asphalt and an incorrect sense of camera distance.
+4. **Background:** rounded artificial tree masses instead of the wooded hillside and varied vegetation.
+5. **Stair block:** insufficient width, architectural definition and side-face visibility.
+6. **Frontage detailing:** overly plain materials and simplified relationships between architectural layers.
+
+### Preserve for the next revision
+
+- Revision 70/72 left-to-right grouping.
+- Existing stair-block position.
+- Right-hand entrance position.
+- Station wall oval and symbol.
+- One-line bilingual entrance name band.
+- Complete ticket-gate oval and both upper arms.
+- Medical Centre facade mark and Jockey Club roof crest.
+- Cheng Yu Tung bilingual zoom.
+- Room 928 sign zoom before entry.
+- Plaque zoom.
+- Exit B and the covered walk.
+- Existing route.
+
+Do not add University Health Centre. Do not change Room 928.
+
+**Final decision: Revision 72 is not ready for station exterior photographic approval. Keep the corrected grouping and preserved signage, and concentrate the next revision on architectural geometry, entrance depth, materials and road-photo composition.**

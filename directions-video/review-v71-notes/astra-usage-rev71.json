@@ -1,0 +1,63 @@
+{
+  "model": "gpt-6.3-astra",
+  "reasoning_effort": "high",
+  "deciding_call": "rev71-3",
+  "calls": [
+    {
+      "label": "rev71-1",
+      "api": "responses",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "high",
+      "prompt_tokens": 14227,
+      "completion_tokens": 2069,
+      "cached_tokens": 0,
+      "cache_write_tokens": 14224,
+      "plain_input_tokens": 3,
+      "reasoning_tokens": 57,
+      "usd": 0.225024,
+      "chars": 9722
+    },
+    {
+      "label": "rev71-2",
+      "api": "responses",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "high",
+      "prompt_tokens": 14290,
+      "completion_tokens": 1792,
+      "cached_tokens": 0,
+      "cache_write_tokens": 14287,
+      "plain_input_tokens": 3,
+      "reasoning_tokens": 204,
+      "usd": 0.214574,
+      "chars": 7684
+    },
+    {
+      "label": "rev71-3",
+      "api": "responses",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "high",
+      "prompt_tokens": 14273,
+      "completion_tokens": 1718,
+      "cached_tokens": 0,
+      "cache_write_tokens": 14270,
+      "plain_input_tokens": 3,
+      "reasoning_tokens": 20,
+      "usd": 0.211444,
+      "chars": 8109
+    }
+  ],
+  "totals": {
+    "plain_input_tokens": 9,
+    "cached_tokens": 0,
+    "cache_write_tokens": 42781,
+    "completion_tokens": 5579,
+    "reasoning_tokens": 281,
+    "usd": 0.651042
+  },
+  "rates": {
+    "cache_write_usd_per_m": 10,
+    "plain_input_usd_per_m": 8,
+    "cached_input_usd_per_m": 0.4,
+    "output_usd_per_m": 40
+  }
+}

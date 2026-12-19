@@ -1,0 +1,165 @@
+# Revision 71 — Visual review
+
+**Overall verdict: FAIL — further vehicle modelling is required.**
+
+Revision 71 improves on revision 66b, particularly in the roof curvature, window bands and vehicle colours. However, the latest close-ups still reveal substantial differences from the real University Station vehicles.
+
+I am judging the **vehicle shapes and proportions within the required cartoon 3D style**, not expecting photorealism.
+
+## 1. Vehicle verdicts
+
+| Vehicle | Verdict | Improved over 66b? | Looks like the real vehicle rather than a strange block? |
+|---|---|---|---|
+| Double-decker bus | **FAIL** | Yes | No — particularly the front |
+| Green public light minibus | **FAIL** | Yes | Partially, but still excessively blocky |
+| Red and green taxis | **FAIL** | Yes | No — incorrect sedan proportions |
+| Single-decker bus | **FAIL** | Somewhat | Still has the old boxy problem |
+| High interchange composition | **PASS** | Yes | All required elements remain visible |
+
+## 2. Individual vehicle assessment
+
+### A. Double-decker bus — FAIL
+
+**What has improved:**
+- More appropriate champagne body colour.
+- More continuous dark window bands on both decks.
+- Softer roof edges and corners.
+- Visible route numbers and wheels.
+- The bright green double-decker livery has been retained.
+
+**Remaining visual mismatches:**
+
+The most serious problem is the front of the bus.
+
+- There is one prominent dark rectangular windscreen, followed by a large blank champagne-coloured lower front.
+- The lower-deck driver's windscreen is effectively missing from the visible front.
+- The destination display looks like a separate board attached above the window rather than an integrated part of the bus.
+- The front remains excessively flat and featureless despite the rounded corners.
+- The rear surfaces visible behind the taxis are also unusually blank.
+
+The real KMB buses have a distinctive two-level glazed front, with a relatively small amount of exposed bodywork compared with Revision 71.
+
+**Evidence:**
+- *Revision 71 double-decker close-up* — particularly buses 289 and 272K.
+- *Comparison: double-decker beside the real interchange buses.*
+- *Real University Station interchange, pti.jpg.*
+- *Revision 71 red and green taxi close-up* — background bus ends.
+
+The green bus in the high interchange crop has the correct general colour, but its shape still shares the simplified block-like construction.
+
+**Conclusion:** Recognisable as a double-decker from its side, but the front still looks like a large beige block with a dark panel attached. It does not pass.
+
+---
+
+### B. Green public light minibus — FAIL
+
+**What has improved:**
+- Curved green roof instead of the previous flat roof slab.
+- Cream body and green lower band.
+- Visible destination sign reading 大學.
+- Larger front windscreen.
+- More rounded front corners.
+- Visible wheels.
+
+**Remaining visual mismatches:**
+
+The new roof is curved, but its proportions are substantially different from the real minibus.
+
+- The green roof is much too thick and bulky, resembling an oversized rounded cap.
+- The real minibuses have comparatively shallow mint-green roof sections.
+- The destination sign appears attached to the outside rather than recessed into the roof fascia.
+- The side windows are too small relative to the large areas of blank cream bodywork.
+- The front lacks the distinctive compact van-like nose, headlights, grille and lower fascia of the real public light buses.
+- The body still reads as a rectangular passenger box underneath a curved roof.
+
+**Evidence:**
+- *Revision 71 minibus close-up.*
+- *Comparison: minibus beside the real green public light buses.*
+- *Real University Station interchange, pti.jpg* — particularly the two nearest minibuses.
+- *Revision 71 high interchange crop* — the minibuses beside the Bus Terminus sign.
+
+The real photograph shows that the windows occupy a much greater proportion of the passenger body, while the roof is considerably slimmer.
+
+**Conclusion:** Clearly identifiable as an attempted Hong Kong green minibus and improved over 66b, but still too toy-like and geometrically inaccurate to pass.
+
+---
+
+### C. Red and green taxis — FAIL
+
+**What has improved:**
+- Correct red and green taxi colour distinction.
+- Light-coloured roofs.
+- Recognisable TAXI roof signs.
+- Visible headlights, grilles, bumpers and wheels.
+- More defined bonnets than Revision 66b.
+
+**Remaining visual mismatches:**
+
+The taxis still do not have the characteristic Hong Kong Toyota Comfort sedan silhouette.
+
+- The front windscreens are extremely shallow, resembling narrow horizontal viewing slots.
+- The passenger cabins are disproportionately tall and boxy.
+- The bonnets transition into the cabins through an unnatural extended slope.
+- The rear body drops away too abruptly, without a clearly defined sedan boot.
+- The side windows appear as separate dark rectangular panels rather than a convincing four-door passenger compartment.
+- The wheels and surrounding bodywork lack convincing wheel-arch integration.
+
+The real taxis have a clearly defined **bonnet–passenger cabin–boot** arrangement, with substantially larger glazed areas and more balanced body proportions.
+
+**Evidence:**
+- *Revision 71 red and green taxi close-up.*
+- *Comparison: taxis beside the real taxis at Cheng Yu Tung.*
+- *Real taxis beside Cheng Yu Tung and the Hyatt* — especially the green taxi in side profile at centre-right and the red taxi behind it.
+
+**Conclusion:** The colours and TAXI signs communicate what these vehicles are supposed to be, but their underlying geometry still looks like stylized blocks rather than Toyota Comfort sedans.
+
+## 3. Single-decker — Does it still have the old boxy problem?
+
+**Yes. FAIL.**
+
+The *Revision 71 single-decker close-up*, showing route 82K, makes this particularly apparent.
+
+Although it has a large windscreen, a destination display, headlights and slightly rounded upper corners, the front remains essentially a flat rectangular face.
+
+It still lacks:
+
+- A convincingly shaped bus nose.
+- An integrated destination display and surrounding glazing.
+- Properly modelled headlight clusters.
+- A defined lower front fascia and bumper.
+- Sufficient variation in the front surface depth.
+
+It is recognisable as a single-decker bus, but the old boxy modelling problem has not been resolved.
+
+## 4. High interchange view — PASS
+
+The original elevated interchange viewpoint has been preserved successfully.
+
+| Required element | Visible in Revision 71? |
+|---|---|
+| Covered bus bays | **Yes** |
+| Bilingual Bus Terminus sign | **Yes** |
+| Cream/champagne double-deckers | **Yes** |
+| Bright green double-decker | **Yes** |
+| Green-roofed minibuses | **Yes** |
+| Red urban taxis | **Yes** |
+| Green New Territories taxis | **Yes** |
+| Original 66b elevated viewpoint | **Yes** |
+
+**Evidence:** *Revision 71 high interchange view, old 66b viewpoint* and *Revision 71 high interchange crop.*
+
+The composition remains readable, and the essential transport interchange features have not been lost during the rebuild.
+
+However, the successful composition does not override the vehicle modelling failures.
+
+## 5. Priority corrections before approval
+
+| Priority | Vehicle | Essential correction |
+|---|---|---|
+| 1 | Double-decker | Restore clearly visible upper and lower front windscreens and eliminate the large blank front face. |
+| 2 | Taxi | Rebuild the silhouette around a genuine three-box sedan profile, with larger windscreens and a distinct boot. |
+| 3 | Minibus | Reduce roof thickness, enlarge side glazing and establish a proper rounded van front. |
+| 4 | Single-decker | Replace the flat rectangular front with a shaped, integrated bus fascia. |
+| 5 | All vehicles | Improve wheel arches, integrated lighting and transitions between body surfaces. |
+
+**Final recommendation: Do not approve Revision 71 as the resolution of Prof. Ko's vehicle complaint.** Retain the high interchange composition and cartoon rendering style, but revise the vehicle geometry again. The principal remaining problem is not insufficient detail or realism; it is the underlying shapes and proportions.

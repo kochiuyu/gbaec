@@ -1,0 +1,37 @@
+Revision 73 timeline
+
+The walkthrough still runs 80.8 seconds. Camera timing is unchanged from revision 72. The opening camera stays at [-1.2, 2.35, -10.2], looking at [-17.6, 3.3, -10.0], FOV 72. The University Station front, revision 71 vehicles, Exit B, the covered walk, the Cheng Yu Tung zoom, the plaque zoom, and the Room 928 zoom stay on the same timeline. Room 928 stays Room 928. University Health Centre was not added. The opening was not widened, and no stopped interchange shot was added.
+
+Revision 73 changes the Cheng Yu Tung interior only. The ground-floor lobby floor is light grey polished stone with large square tiles. The four lifts keep the light beige lobby doors and now read as a wood and brushed stainless bank. The lift cabin has vertical wood, a pale floor, a stainless handrail, small posters, and the GBAEC 2027 Greater Bay Area map poster. The bench and the cartoon pictures are gone. The lift panel is a stainless wall panel with two columns of round buttons, floor 15 unlit with a pink ring, a yellow alarm beside 15, only floor 9 pink, and door-open and door-close buttons at the bottom. The 9/F corridors have dark charcoal carpet, off-white walls, wood door surrounds, closed flush doors, and no waist-high handrails. The seminar room keeps the wood slat ceiling, tables, green chairs, and the lectern. Windows stay on the right of the room route.
+
+Review keyframes:
+
+0.70  01 University Station
+10.60 02 Exit B
+17.40 03 CYT building name, FOV 24
+21.00 04 Covered walk
+26.60 05 CYT entrance
+29.90 06 Entrance doors
+35.00 07 Lobby
+38.20 08 Four lifts
+46.00 09 Inside lift
+48.90 10 Lift panel
+57.70 11 Business school plaque, FOV 50
+62.00 12 Corridor
+66.30 13 Curved corridor
+70.60 14 Room 928, FOV 30
+79.20 15 Seminar room
+
+Cheng Yu Tung name: stopped at 14.60. Look reaches the name by 15.60 at FOV 60. FOV eases from 60 to 24 between 15.60 and 16.90, holds through 17.90, then eases back to 60 by 19.10. The camera turns toward the covered walk by 19.80, still stopped.
+
+Room 928: the stop is closer to the door, at curve position 0.88. From 68.10 the camera is stopped. It aims at the Room 928 sign and eases FOV from 60 to 30 between 69.00 and 70.20, holds through 71.10, then eases FOV back to 60 and returns the look to the path by 73.50. The walk through the doorway starts after that, so the sign is not cropped on entry.
+
+The 9/F plaque zoom stays at FOV 50. Camera rules are unchanged: one continuous shot, look straight ahead while moving, and turn or zoom only while stopped. FOV changes use smootherstep.
+
+Sign close views used for the preservation checks:
+- Station wall oval: camera [-12.4, 6.15, 2.02] looking at [-17.4, 6.22, 2.02], FOV 28. This is a review still, not a walkthrough camera.
+- Entrance name band: camera [-10.6, 2.15, -19.35] looking at [-17.4, 2.96, -19.35], FOV 34.
+- Ticket-gate name band: camera [-16.8, 2.95, -4.9] looking at [-18.72, 3.08, -4.6], FOV 38.
+- Lift bank close view: camera [4.6, 1.7, 56.2] looking at [8.1, 1.7, 60.4], FOV 48. This probe draws the opening HUD, so its badge may still say University Station. The timed lobby and lift keyframes show the ground-floor badge.
+
+Astra deciding call rev73-9: reasoning tokens 133. Lobby floor PASS, lift cabin PASS, Room 928 PASS, station and zooms PASS. Lift bank, lift panel, corridors, and seminar room FAIL on photographic likeness. Overall interior photographic likeness FAIL. A visual check against the real photos agrees that those remaining gaps are still visible. The corridor stays at the existing width so the Room 928 zoom stays. The lift panel camera stays fixed, so the panel still tapers in that frame. Floor 15 stays unlit. The green marks on the real lift doors are reflections and were not painted on. The seminar lectern stays because the room photos show it.

@@ -1,0 +1,91 @@
+{
+  "model": "gpt-6.3-astra",
+  "reasoning_effort": "high",
+  "deciding_call": "rev72-5",
+  "calls": [
+    {
+      "label": "rev72-1",
+      "api": "responses",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "high",
+      "prompt_tokens": 15194,
+      "completion_tokens": 2634,
+      "cached_tokens": 0,
+      "cache_write_tokens": 15191,
+      "plain_input_tokens": 3,
+      "reasoning_tokens": 263,
+      "usd": 0.257294,
+      "chars": 11773
+    },
+    {
+      "label": "rev72-2",
+      "api": "responses",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "high",
+      "prompt_tokens": 15194,
+      "completion_tokens": 2775,
+      "cached_tokens": 0,
+      "cache_write_tokens": 15191,
+      "plain_input_tokens": 3,
+      "reasoning_tokens": 178,
+      "usd": 0.262934,
+      "chars": 13089
+    },
+    {
+      "label": "rev72-3",
+      "api": "responses",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "high",
+      "prompt_tokens": 15194,
+      "completion_tokens": 2961,
+      "cached_tokens": 0,
+      "cache_write_tokens": 15191,
+      "plain_input_tokens": 3,
+      "reasoning_tokens": 189,
+      "usd": 0.270374,
+      "chars": 14179
+    },
+    {
+      "label": "rev72-4",
+      "api": "responses",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "high",
+      "prompt_tokens": 15194,
+      "completion_tokens": 2619,
+      "cached_tokens": 0,
+      "cache_write_tokens": 15191,
+      "plain_input_tokens": 3,
+      "reasoning_tokens": 132,
+      "usd": 0.256694,
+      "chars": 12433
+    },
+    {
+      "label": "rev72-5",
+      "api": "responses",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "high",
+      "prompt_tokens": 15194,
+      "completion_tokens": 2883,
+      "cached_tokens": 0,
+      "cache_write_tokens": 15191,
+      "plain_input_tokens": 3,
+      "reasoning_tokens": 155,
+      "usd": 0.267254,
+      "chars": 13646
+    }
+  ],
+  "totals": {
+    "plain_input_tokens": 15,
+    "cached_tokens": 0,
+    "cache_write_tokens": 75955,
+    "completion_tokens": 13872,
+    "reasoning_tokens": 917,
+    "usd": 1.31455
+  },
+  "rates": {
+    "cache_write_usd_per_m": 10,
+    "plain_input_usd_per_m": 8,
+    "cached_input_usd_per_m": 0.4,
+    "output_usd_per_m": 40
+  }
+}

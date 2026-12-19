@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>GBAEC 2027 directions walkthrough v2</title></head>
+<body>
+<script type="importmap">
+{ "imports": { "three": "../node_modules/three/build/three.module.js", "three/addons/": "../node_modules/three/examples/jsm/" } }
+</script>
+<script type="module">
+  import { init, renderAt, getMeta } from './walkthrough.js';
+  try {
+    const foot = await fetch('../lae-cyt-footprint.json').then(r => r.json());
+    await init(foot);
+    window.__frame = (t) => renderAt(t);
+    window.__meta = getMeta();
+    window.__ready = true;
+  } catch (e) {
+    console.error(e);
+    window.__error = String(e && e.stack || e);
+  }
+</script>
+</body>
+</html>
