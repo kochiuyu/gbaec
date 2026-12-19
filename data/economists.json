@@ -2,7 +2,7 @@
   "title": "Greater Bay Area Economists",
   "navLabel": "GBA Economists",
   "purpose": [
-    "This page gathers links to economists in the Greater Bay Area who have been involved in these GBA academic activities—whether they have presented, attended, or been invited—aiming to foster academic exchange."
+    "This page gathers links to economists in the Greater Bay Area—and guests outside the region—who have been involved in these GBA academic activities, whether they have presented, attended, or been invited, aiming to foster academic exchange."
   ],
   "groups": [
     {
@@ -217,6 +217,36 @@
           "name": "Sean Zhou",
           "affiliation": "The Chinese University of Hong Kong",
           "url": "https://www.bschool.cuhk.edu.hk/staff/zhou-sean-xiang/"
+        }
+      ]
+    },
+    {
+      "label": "Guests Outside the Region",
+      "people": [
+        {
+          "name": "Yi Chen",
+          "affiliation": "Cornell University",
+          "url": "https://apps.business.cornell.edu/faculty-research/faculty/vita/yc2535"
+        },
+        {
+          "name": "Jens Hougaard",
+          "affiliation": "University of Copenhagen",
+          "url": "https://ifro.ku.dk/english/staff/?pure=en/persons/115743"
+        },
+        {
+          "name": "Xiao Luo",
+          "affiliation": "National University of Singapore",
+          "url": "https://fass.nus.edu.sg/ecs/people/luo-xiao/"
+        },
+        {
+          "name": "Abraham Neyman",
+          "affiliation": "Hebrew University of Jerusalem",
+          "url": "https://mathematics.huji.ac.il/people/abraham-neyman"
+        },
+        {
+          "name": "Ning (Neil) Yu",
+          "affiliation": "Nanjing Audit University",
+          "url": "https://sites.google.com/site/neilningyu/"
         }
       ]
     }
