@@ -44,6 +44,16 @@
           "url": "https://myweb.cuhk.edu.cn/binliu"
         },
         {
+          "name": "Luchuan Liu",
+          "affiliation": "Beijing Normal-Hong Kong Baptist University",
+          "url": "https://staff.uic.edu.cn/andylcliu/en"
+        },
+        {
+          "name": "Ning Sun",
+          "affiliation": "Southern University of Science and Technology of China",
+          "url": "https://www.sustech.edu.cn/en/faculties/ningsun.html"
+        },
+        {
           "name": "Fan Wu",
           "affiliation": "Peking University, HSBC",
           "url": "https://english.phbs.pku.edu.cn/info/3812/47742.htm"
@@ -99,6 +109,11 @@
           "url": "https://econ.hkust.edu.hk/faculty-and-staff/directory/aupakhung"
         },
         {
+          "name": "Zhi Chen",
+          "affiliation": "The Chinese University of Hong Kong",
+          "url": "https://www.bschool.cuhk.edu.hk/staff/chen-zhi/"
+        },
+        {
           "name": "Jiajia Cong",
           "affiliation": "City University of Hong Kong",
           "url": "https://www.cb.cityu.edu.hk/staff/jiajcong/"
@@ -132,6 +147,11 @@
           "name": "Wing Tung Lam",
           "affiliation": "The University of Hong Kong",
           "url": "https://www.hkubs.hku.hk/people/wing-tung-lam/"
+        },
+        {
+          "name": "Guohao Li",
+          "affiliation": "The Chinese University of Hong Kong",
+          "url": "https://grad.bschool.cuhk.edu.hk/students/li-guohao/"
         },
         {
           "name": "King King Li",
@@ -187,6 +207,16 @@
           "name": "Chen Zhao",
           "affiliation": "The University of Hong Kong",
           "url": "https://www.hkubs.hku.hk/people/chen-zhao/"
+        },
+        {
+          "name": "Lin Zhou",
+          "affiliation": "The Chinese University of Hong Kong",
+          "url": "https://www.bschool.cuhk.edu.hk/staff/zhou-lin/"
+        },
+        {
+          "name": "Sean Zhou",
+          "affiliation": "The Chinese University of Hong Kong",
+          "url": "https://www.bschool.cuhk.edu.hk/staff/zhou-sean-xiang/"
         }
       ]
     }
