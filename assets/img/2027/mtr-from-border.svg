@@ -1,29 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 120" width="680" height="120" role="img" aria-label="Direct MTR route from Lo Wu or Lok Ma Chau Control Point to University Station, about 26 minutes">
-  <rect width="680" height="120" rx="10" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 134" width="560" height="134" role="img" aria-label="Direct MTR route from Lo Wu or Lok Ma Chau Control Point to University Station, about 26 minutes">
+  <rect width="560" height="134" rx="10" fill="#ffffff"/>
   <g font-family="Source Sans 3, Segoe UI, system-ui, -apple-system, sans-serif">
     <!-- Header -->
-    <text x="20" y="24" font-size="15" font-weight="700" fill="#1d1a2b">From Lo Wu / Lok Ma Chau</text>
-    <rect x="526" y="8" width="134" height="22" rx="11" fill="#f1eaf4"/>
-    <text x="593" y="23" font-size="12" font-weight="700" fill="#4a235a" text-anchor="middle">~26 mins · Direct</text>
+    <text x="18" y="27" font-size="17" font-weight="700" fill="#1d1a2b">From Lo Wu / Lok Ma Chau</text>
+    <rect x="396" y="9" width="146" height="24" rx="12" fill="#f1eaf4"/>
+    <text x="469" y="25" font-size="13.5" font-weight="700" fill="#4a235a" text-anchor="middle">~26 mins · Direct</text>
 
     <!-- Station names -->
-    <g font-size="12.5" font-weight="600" fill="#1d1a2b" text-anchor="middle">
-      <text x="112" y="55">Lo Wu / Lok Ma Chau</text>
-      <text x="568" y="55" fill="#1d5f8a" font-weight="700">University</text>
+    <g font-size="15" font-weight="600" fill="#1d1a2b" text-anchor="middle">
+      <text x="108" y="61">Lo Wu / Lok Ma Chau</text>
+      <text x="464" y="61" fill="#1d5f8a" font-weight="700">University</text>
     </g>
 
     <!-- Line segment -->
-    <line x1="112" y1="70" x2="568" y2="70" stroke="#53B7E8" stroke-width="4.5" stroke-linecap="round"/>
+    <line x1="108" y1="78" x2="464" y2="78" stroke="#53B7E8" stroke-width="5" stroke-linecap="round"/>
 
     <!-- Station markers -->
-    <circle cx="112" cy="70" r="5.5" fill="#ffffff" stroke="#53B7E8" stroke-width="3"/>
-    <circle cx="568" cy="70" r="7" fill="#53B7E8"/>
-    <circle cx="568" cy="70" r="3" fill="#ffffff"/>
+    <circle cx="108" cy="78" r="6" fill="#ffffff" stroke="#53B7E8" stroke-width="3.2"/>
+    <circle cx="464" cy="78" r="7.5" fill="#53B7E8"/>
+    <circle cx="464" cy="78" r="3.2" fill="#ffffff"/>
 
     <!-- Line badge -->
-    <g font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">
-      <rect x="260" y="89" width="160" height="20" rx="10" fill="#3B9ED6"/>
-      <text x="340" y="102.5">East Rail Line · No transfer</text>
+    <g font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">
+      <rect x="190" y="98" width="192" height="24" rx="12" fill="#3B9ED6"/>
+      <text x="286" y="114">East Rail Line · No transfer</text>
     </g>
   </g>
 </svg>

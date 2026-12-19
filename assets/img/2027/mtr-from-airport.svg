@@ -1,55 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 128" width="680" height="128" role="img" aria-label="MTR route from Airport to University Station, about 59 minutes">
-  <rect width="680" height="128" rx="10" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 146" width="600" height="146" role="img" aria-label="MTR route from Airport to University Station, about 59 minutes">
+  <rect width="600" height="146" rx="10" fill="#ffffff"/>
   <g font-family="Source Sans 3, Segoe UI, system-ui, -apple-system, sans-serif">
     <!-- Header -->
-    <text x="20" y="24" font-size="15" font-weight="700" fill="#1d1a2b">From Airport</text>
-    <rect x="576" y="8" width="84" height="22" rx="11" fill="#f1eaf4"/>
-    <text x="618" y="23" font-size="12" font-weight="700" fill="#4a235a" text-anchor="middle">~59 mins</text>
+    <text x="18" y="27" font-size="17" font-weight="700" fill="#1d1a2b">From Airport</text>
+    <rect x="492" y="9" width="90" height="24" rx="12" fill="#f1eaf4"/>
+    <text x="537" y="25" font-size="13.5" font-weight="700" fill="#4a235a" text-anchor="middle">~59 mins</text>
 
     <!-- Station names -->
-    <g font-size="12.5" font-weight="600" fill="#1d1a2b" text-anchor="middle">
-      <text x="52" y="61">Airport</text>
-      <text x="167" y="61">Tsing Yi</text>
-      <text x="282" y="61">Lai King</text>
-      <text x="398" y="47">Prince</text>
-      <text x="398" y="61">Edward</text>
-      <text x="513" y="47">Kowloon</text>
-      <text x="513" y="61">Tong</text>
-      <text x="628" y="61" fill="#1d5f8a" font-weight="700">University</text>
+    <g font-size="14" font-weight="600" fill="#1d1a2b" text-anchor="middle">
+      <text x="44" y="68">Airport</text>
+      <text x="148" y="68">Tsing Yi</text>
+      <text x="252" y="68">Lai King</text>
+      <text x="356" y="53">Prince</text>
+      <text x="356" y="68">Edward</text>
+      <text x="460" y="53">Kowloon</text>
+      <text x="460" y="68">Tong</text>
+      <text x="556" y="68" fill="#1d5f8a" font-weight="700">University</text>
     </g>
 
     <!-- Line segments -->
-    <line x1="52" y1="76" x2="167" y2="76" stroke="#007078" stroke-width="4.5" stroke-linecap="round"/>
-    <line x1="167" y1="76" x2="282" y2="76" stroke="#F38B00" stroke-width="4.5"/>
-    <line x1="282" y1="76" x2="398" y2="76" stroke="#D9272E" stroke-width="4.5"/>
-    <line x1="398" y1="76" x2="513" y2="76" stroke="#009E49" stroke-width="4.5"/>
-    <line x1="513" y1="76" x2="628" y2="76" stroke="#53B7E8" stroke-width="4.5" stroke-linecap="round"/>
+    <line x1="44" y1="86" x2="148" y2="86" stroke="#007078" stroke-width="5" stroke-linecap="round"/>
+    <line x1="148" y1="86" x2="252" y2="86" stroke="#F38B00" stroke-width="5"/>
+    <line x1="252" y1="86" x2="356" y2="86" stroke="#D9272E" stroke-width="5"/>
+    <line x1="356" y1="86" x2="460" y2="86" stroke="#009E49" stroke-width="5"/>
+    <line x1="460" y1="86" x2="556" y2="86" stroke="#53B7E8" stroke-width="5" stroke-linecap="round"/>
 
     <!-- Station markers -->
-    <circle cx="52" cy="76" r="5.5" fill="#ffffff" stroke="#007078" stroke-width="3"/>
-    <rect x="162" y="67" width="10" height="18" rx="5" fill="#ffffff" stroke="#1d1a2b" stroke-width="2.4"/>
-    <rect x="277" y="67" width="10" height="18" rx="5" fill="#ffffff" stroke="#1d1a2b" stroke-width="2.4"/>
-    <rect x="393" y="67" width="10" height="18" rx="5" fill="#ffffff" stroke="#1d1a2b" stroke-width="2.4"/>
-    <rect x="508" y="67" width="10" height="18" rx="5" fill="#ffffff" stroke="#1d1a2b" stroke-width="2.4"/>
-    <circle cx="628" cy="76" r="7" fill="#53B7E8"/>
-    <circle cx="628" cy="76" r="3" fill="#ffffff"/>
+    <circle cx="44" cy="86" r="6" fill="#ffffff" stroke="#007078" stroke-width="3.2"/>
+    <rect x="142.5" y="76" width="11" height="20" rx="5.5" fill="#ffffff" stroke="#1d1a2b" stroke-width="2.6"/>
+    <rect x="246.5" y="76" width="11" height="20" rx="5.5" fill="#ffffff" stroke="#1d1a2b" stroke-width="2.6"/>
+    <rect x="350.5" y="76" width="11" height="20" rx="5.5" fill="#ffffff" stroke="#1d1a2b" stroke-width="2.6"/>
+    <rect x="454.5" y="76" width="11" height="20" rx="5.5" fill="#ffffff" stroke="#1d1a2b" stroke-width="2.6"/>
+    <circle cx="556" cy="86" r="7.5" fill="#53B7E8"/>
+    <circle cx="556" cy="86" r="3.2" fill="#ffffff"/>
 
     <!-- Line badges under each segment -->
-    <g font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">
-      <rect x="61.5" y="96" width="96" height="20" rx="10" fill="#007078"/>
-      <text x="109.5" y="109.5">Airport Express</text>
+    <g font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">
+      <rect x="48" y="108" width="96" height="23" rx="11.5" fill="#007078"/>
+      <text x="96" y="123.5">Airport Express</text>
 
-      <rect x="183.5" y="96" width="82" height="20" rx="10" fill="#E07A00"/>
-      <text x="224.5" y="109.5">Tung Chung</text>
+      <rect x="157" y="108" width="86" height="23" rx="11.5" fill="#E07A00"/>
+      <text x="200" y="123.5">Tung Chung</text>
 
-      <rect x="302" y="96" width="76" height="20" rx="10" fill="#D9272E"/>
-      <text x="340" y="109.5">Tsuen Wan</text>
+      <rect x="263" y="108" width="82" height="23" rx="11.5" fill="#D9272E"/>
+      <text x="304" y="123.5">Tsuen Wan</text>
 
-      <rect x="416.5" y="96" width="78" height="20" rx="10" fill="#009E49"/>
-      <text x="455.5" y="109.5">Kwun Tong</text>
+      <rect x="366" y="108" width="84" height="23" rx="11.5" fill="#009E49"/>
+      <text x="408" y="123.5">Kwun Tong</text>
 
-      <rect x="536.5" y="96" width="68" height="20" rx="10" fill="#3B9ED6"/>
-      <text x="570.5" y="109.5">East Rail</text>
+      <rect x="471" y="108" width="74" height="23" rx="11.5" fill="#3B9ED6"/>
+      <text x="508" y="123.5">East Rail</text>
     </g>
   </g>
 </svg>

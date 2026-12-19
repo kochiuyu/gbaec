@@ -203,20 +203,20 @@
       {
         "src": "assets/img/2027/mtr-from-airport.svg",
         "alt": "MTR route from Airport to University Station (~59 mins): Airport → Tsing Yi (Airport Express) → Lai King (Tung Chung Line) → Prince Edward (Tsuen Wan Line) → Kowloon Tong (Kwun Tong Line) → University (East Rail Line)",
-        "width": 680,
-        "height": 128
+        "width": 600,
+        "height": 146
       },
       {
         "src": "assets/img/2027/mtr-from-hsr.svg",
         "alt": "MTR route from Hong Kong West Kowloon High Speed Rail to University Station (~32 mins): walk to Austin → Hung Hom (Tuen Ma Line) → University (East Rail Line)",
-        "width": 680,
-        "height": 128
+        "width": 560,
+        "height": 146
       },
       {
         "src": "assets/img/2027/mtr-from-border.svg",
         "alt": "Direct MTR route from Lo Wu or Lok Ma Chau Control Point to University Station (~26 mins, East Rail Line)",
-        "width": 680,
-        "height": 120
+        "width": 560,
+        "height": 134
       }
     ]
   },
