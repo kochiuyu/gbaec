@@ -368,17 +368,19 @@ def sec_transport(ctx, ev):
     if not t:
         return ""
     taxi, mtr = t["taxi"], t["mtr"]
-    body = '<h3 class="subhead">%s</h3><p>%s</p><ul class="fares">' % (esc(taxi["heading"]), esc(taxi["text"]))
+    taxi_card = '<div class="transport-card"><h3 class="group__label">%s</h3><p class="transport-card__text">%s</p><ul class="fares">' % (
+        esc(taxi["heading"]), esc(taxi["text"]))
     for f in taxi["fares"]:
-        body += '<li><span>%s</span> <span class="fare-arrow" aria-hidden="true">&rarr;</span> CUHK <strong>%s</strong></li>' % (
-            esc(f["from"]), esc(f["fare"]))
-    body += "</ul>"
-    body += '<h3 class="subhead">%s</h3>' % esc(mtr["heading"])
+        taxi_card += '<li><span>%s</span> <strong>%s</strong></li>' % (esc(f["from"]), esc(f["fare"]))
+    taxi_card += "</ul></div>"
+    mtr_card = '<div class="transport-card"><h3 class="group__label">%s</h3>' % esc(mtr["heading"])
     for para in mtr["paragraphs"]:
         txt = esc(para)
         if mtr.get("mtrUrl") and "www.mtr.com.hk" in para:
-            txt = txt.replace("(www.mtr.com.hk)", '(<a href="%s" rel="noopener">www.mtr.com.hk</a>)' % esc(mtr["mtrUrl"]))
-        body += "<p>%s</p>" % txt
+            txt = txt.replace("(www.mtr.com.hk)", '<a href="%s" rel="noopener">www.mtr.com.hk</a>' % esc(mtr["mtrUrl"]))
+        mtr_card += "<p>%s</p>" % txt
+    mtr_card += "</div>"
+    body = '<div class="transport-grid">%s%s</div>' % (taxi_card, mtr_card)
     if t.get("diagram"):
         body += '<figure class="figure figure--diagram">%s</figure>' % image(ctx, t["diagram"], "diagram-img")
     return section("transportation", t.get("heading", "Transportation"), body + review_note(ctx, t))

@@ -342,7 +342,7 @@
     "heading": "Transportation",
     "taxi": {
       "heading": "Taxi",
-      "text": "Taxis are the most accessible means of transportation to navigate around Hong Kong. Below is a list of taxi fares from various locations for your reference. Please note that taxi drivers only accept payment in HK dollars.",
+      "text": "Approximate fares to CUHK (cash in HKD):",
       "fares": [
         {
           "from": "Hong Kong International Airport",
@@ -353,17 +353,16 @@
           "fare": "~ HK$225 (US$29)"
         },
         {
-          "from": "Lo Wu/ Lok Ma Chau Control Point",
+          "from": "Lo Wu / Lok Ma Chau",
           "fare": "~ HK$270 (US$35)"
         }
       ]
     },
     "mtr": {
-      "heading": "MTR – Hong Kong’s railway system",
+      "heading": "MTR",
       "paragraphs": [
-        "Visiting CUHK by Mass Transit Railway (MTR) is quick and convenient. Alight at University Station (大學站) on the East Rail Line. Exit B is closest to the CUHK Cheng Yu Tung Building (CYT) (鄭裕彤樓).",
-        "MTR operates from approximately 5:30 AM to 1:00 AM daily. Fares can be paid using an Octopus card, contactless credit/debit cards, or mobile payment options like Apple Pay and Google Pay.",
-        "For detailed fare information and ticketing options, visit the official MTR website (www.mtr.com.hk). Select University Station on the East Rail Line as your destination for CUHK."
+        "Take the East Rail Line to University Station (大學站), Exit B—closest to Cheng Yu Tung Building (CYT).",
+        "Runs ~5:30 AM–1:00 AM daily. Pay with Octopus, contactless cards, Apple Pay, or Google Pay. Route planner: (www.mtr.com.hk)."
       ],
       "mtrUrl": "http://www.mtr.com.hk"
     },
