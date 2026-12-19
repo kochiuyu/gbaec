@@ -410,7 +410,10 @@
     "source": "conference"
   },
   "registration": {
-    "placeholder": "To be announced."
+    "paragraphs": [
+      "There is no registration fee for the conference. However, please let us know in advance if you plan to attend so we can guarantee a seat and arrange a larger venue if needed.",
+      "Due to budget constraints, conference lunch and dinner will be provided only to invited participants."
+    ]
   },
   "related": {
     "heading": "GBA Economists",
