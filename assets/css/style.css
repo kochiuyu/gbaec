@@ -167,7 +167,7 @@ address { font-style: normal; }
 .img-link { display: inline-block; border-radius: 10px; }
 .poster-img { width: min(100%, 620px); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); background: #fff; }
 .figure--top .poster-img { width: min(100%, 560px); margin-inline: auto; }
-.venue-img { width: min(100%, 560px); border-radius: 10px; box-shadow: var(--shadow); }
+.venue-img { width: min(100%, 360px); border-radius: 10px; box-shadow: var(--shadow); }
 .map-img { width: min(100%, 760px); border: 1px solid var(--line); border-radius: 10px; }
 .diagram-img { width: min(100%, 860px); border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 figcaption { color: var(--muted); font-size: .92rem; margin-top: .45rem; }
