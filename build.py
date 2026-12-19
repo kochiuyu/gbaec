@@ -275,6 +275,8 @@ def sec_program(ctx, ev):
     if not p:
         return ""
     body = ""
+    if isinstance(p.get("placeholder"), str):
+        body += placeholder(p["placeholder"])
     if p.get("intro"):
         body += '<p class="lead-sm">%s</p>' % esc(p["intro"])
     if p.get("poster"):
