@@ -228,6 +228,10 @@ tr.break-row td, tr.break-row th { color: var(--ink-soft); font-style: italic; }
 .fares li { padding: .35rem 0; border-bottom: 1px dashed var(--line); display: flex; flex-wrap: wrap; gap: .4rem; font-size: .96rem; }
 .fares li:last-child { border-bottom: 0; padding-bottom: 0; }
 .fares strong { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mtr-diagrams { display: grid; gap: .6rem; margin-top: .85rem; }
+.mtr-diagrams .figure--diagram { margin: 0; }
+.mtr-diagrams .img-link { display: block; }
+.mtr-diagrams .diagram-img { width: 100%; }
 @media (max-width: 720px) { .transport-grid { grid-template-columns: 1fr; } }
 .plain-list { margin: 0 0 1rem; padding-left: 1.2rem; }
 .logos { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; margin-top: .8rem; }

@@ -379,7 +379,12 @@ def sec_transport(ctx, ev):
         if mtr.get("mtrUrl") and "www.mtr.com.hk" in para:
             txt = txt.replace("(www.mtr.com.hk)", '<a href="%s" rel="noopener">www.mtr.com.hk</a>' % esc(mtr["mtrUrl"]))
         mtr_card += "<p>%s</p>" % txt
-    if t.get("diagram"):
+    if t.get("diagrams"):
+        mtr_card += '<div class="mtr-diagrams">%s</div>' % "".join(
+            '<figure class="figure figure--diagram">%s</figure>' % image(ctx, dg, "diagram-img")
+            for dg in t["diagrams"]
+        )
+    elif t.get("diagram"):
         mtr_card += '<figure class="figure figure--diagram">%s</figure>' % image(ctx, t["diagram"], "diagram-img")
     mtr_card += "</div>"
     body = '<div class="transport-grid">%s%s</div>' % (taxi_card, mtr_card)
