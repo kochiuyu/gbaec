@@ -163,17 +163,20 @@ def placeholder(text="To be announced."):
 
 
 # ---------------------------------------------------------------- sections
+def _hero_art(ctx):
+    return (
+        '<div class="hero__art" aria-hidden="true">'
+        '<img class="hero__map" src="%s" alt="" width="364" height="256" decoding="async">'
+        '<img class="hero__overlay" src="%s" alt="" width="364" height="256" decoding="async">'
+        '</div>' % (ctx.url("assets/img/gba-map-silhouette.png"), ctx.url("assets/img/gba-hero-overlay.svg"))
+    )
+
+
 def hero(ctx, ev, is_current):
     kind = "Summer workshop" if ev.get("kind") == "summer-workshop" else "Conference"
     eyebrow = "%s · %s" % (kind, ev["year"]) if not is_current else "%s %s" % (kind, ev["year"])
     out = ['<header class="hero%s">' % (" hero--home" if is_current else " hero--past")]
-    if is_current:
-        out.append(
-            '<div class="hero__art" aria-hidden="true">'
-            '<img class="hero__map" src="%s" alt="" width="364" height="256" decoding="async">'
-            '<img class="hero__overlay" src="%s" alt="" width="364" height="256" decoding="async">'
-            '</div>' % (ctx.url("assets/img/gba-map-silhouette.png"), ctx.url("assets/img/gba-hero-overlay.svg"))
-        )
+    out.append(_hero_art(ctx))
     out.append('<div class="wrap hero__inner">')
     if not is_current:
         out.append('<p class="hero__back"><a href="%s">&larr; All events</a></p>' % ctx.url("archive/index.html"))
@@ -649,7 +652,7 @@ def archive_page(ctx):
     gba_is_local = bool(g.get("path"))
     gba_href = ctx.url(g["path"]) if gba_is_local else g["url"]
     gba_rel = "" if gba_is_local else ' rel="noopener"'
-    body = ['<header class="hero hero--archive"><div class="wrap hero__inner">',
+    body = ['<header class="hero hero--archive">', _hero_art(ctx), '<div class="wrap hero__inner">',
             '<p class="eyebrow">%s</p><h1>Previous events</h1>' % esc(ctx.site["siteName"]),
             '<p class="hero__lead">Past and current Greater Bay Area Economics Conference events.</p>',
             "</div></header>", '<div class="wrap content">',
@@ -675,7 +678,9 @@ def economists_page(ctx):
     ec = ctx.economists
     purpose_html = '<div class="prose">%s</div>' % "".join("<p>%s</p>" % esc(x) for x in ec.get("purpose", []))
     body = [
-        '<header class="hero hero--archive"><div class="wrap hero__inner">',
+        '<header class="hero hero--archive">',
+        _hero_art(ctx),
+        '<div class="wrap hero__inner">',
         '<p class="eyebrow">%s</p><h1>%s</h1>' % (esc(ctx.site["siteName"]), esc(ec["title"])),
         "</div></header>",
         '<div class="wrap content">',
