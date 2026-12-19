@@ -3987,53 +3987,193 @@ function buildRoute(foot) {
   // v18 lift lobby: LARGER so all FOUR lifts read clearly together.
   // LIFTS on LEFT (+X), EXEC ahead (+Z), LT on RIGHT (-X). Open one bay for walk-in.
   const LZ = 61.0; // lobby depth centre
-  const wtex2 = veneerTex('#b88858');
-  wtex2.repeat.set(2.4, 3.2);
+  const wtex2 = veneerTex('#c48b48');
+  wtex2.repeat.set(2.2, 3.0);
   const woodWall = new THREE.MeshStandardMaterial({
-    map: wtex2, roughness: 0.5, emissive: 0x6a4520, emissiveIntensity: 0.015,
+    map: wtex2, roughness: 0.44, metalness: 0.04, emissive: 0x6a4520, emissiveIntensity: 0.018,
   });
   const cabinWoodTex = veneerTex('#8d5c38');
   cabinWoodTex.repeat.set(1.8, 2.6);
   const cabinWood = new THREE.MeshStandardMaterial({
     map: cabinWoodTex, roughness: 0.5, emissive: 0x5a3c22, emissiveIntensity: 0.008,
   });
-  // LEFT wall (+X): wood bank with FOUR lifts — wider / taller lobby volume
-  const LX = 8.2; // in front of cream side wall at x=9
-  const openZ = LZ - 1.8;
-  for (const [a, b] of [[LZ - 9, openZ - 1.15], [openZ + 1.15, LZ + 9]]) {
-    g.add(box(0.28, 6.8, b - a, woodWall, LX, 3.4, (a + b) / 2));
-  }
-  for (let z = LZ - 8.1; z <= LZ + 8.1; z += 2.7) {
-    const groove = mat(0xc4a06c, { roughness: 0.55 });
-    if (Math.abs(z - (LZ - 1.8)) < 1.05) {
-      g.add(box(0.012, 2.9, 0.016, groove, LX - 0.16, 5.05, z));
-      continue;
-    }
-    g.add(box(0.012, 6.5, 0.016, groove, LX - 0.16, 3.25, z));
-  }
-  // four lifts — spacing fits a pulled-back lobby view
+  // LEFT wall (+X): honey-wood piers alternating with deeply recessed full-height stainless lift bays
+  const LX = 8.2; // front plane of wood piers (x = LX - 0.14)
   const liftZs = [LZ - 5.4, LZ - 1.8, LZ + 1.8, LZ + 5.4];
+  const bayHalfW = 1.08; // half-width of each stainless portal opening
+  const bayRecess = 0.34; // deep architectural stainless reveal
+  const pierFrontX = LX - 0.14;
+  const doorPlaneX = pierFrontX + bayRecess;
+  // Wood piers between and outside the four recessed lift portals
+  const pierRanges = [
+    [LZ - 9.2, liftZs[0] - bayHalfW],
+    [liftZs[0] + bayHalfW, liftZs[1] - bayHalfW],
+    [liftZs[1] + bayHalfW, liftZs[2] - bayHalfW],
+    [liftZs[2] + bayHalfW, liftZs[3] - bayHalfW],
+    [liftZs[3] + bayHalfW, LZ + 9.2],
+  ];
+  const grooveMat = mat(0x9a6b35, { roughness: 0.55 });
+  const kickSteel = brushedMetalMat(0xc8cfd4, 0.24);
+  for (const [za, zb] of pierRanges) {
+    const len = zb - za;
+    const zc = (za + zb) / 2;
+    g.add(box(0.32, 6.6, len, woodWall, LX + 0.02, 3.3, zc));
+    // Horizontal wood panel joints matching the real CYT wood piers
+    for (const py of [1.45, 2.75, 4.15, 5.5]) {
+      g.add(box(0.012, 0.016, len - 0.04, grooveMat, pierFrontX - 0.005, py, zc));
+    }
+    // Brushed stainless baseboard / kickplate along each wood pier
+    g.add(box(0.03, 0.14, len, kickSteel, pierFrontX - 0.01, 0.07, zc));
+  }
+
+  // Brushed stainless steel materials for the recessed portals, headers, and reflective doors
+  const portalSteel = brushedMetalMat(0xcfd5da, 0.22);
+  const headerSteel = new THREE.MeshStandardMaterial({
+    map: brushedMetalTex(),
+    color: 0xd4dae0,
+    metalness: 0.86,
+    roughness: 0.2,
+    envMapIntensity: 1.55,
+  });
+  const doorLeafSteel = new THREE.MeshStandardMaterial({
+    map: brushedMetalTex(),
+    color: 0xd8dee3,
+    metalness: 0.82,
+    roughness: 0.24,
+    envMapIntensity: 1.45,
+  });
+  const revealShadow = mat(0x4b5258, { metalness: 0.72, roughness: 0.36 });
+
+  function drawLiftFloorLed(numStr) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#121518';
+    ctx.fillRect(0, 0, 256, 64);
+    ctx.fillStyle = '#23282e';
+    ctx.fillRect(0, 0, 256, 4);
+    ctx.fillRect(0, 60, 256, 4);
+    ctx.font = 'bold 34px monospace';
+    ctx.fillStyle = '#ff3b30';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(numStr, 128, 34);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  function drawCallPanelTex() {
+    const c = document.createElement('canvas');
+    c.width = 96;
+    c.height = 640;
+    const ctx = c.getContext('2d');
+    const grd = ctx.createLinearGradient(0, 0, 96, 0);
+    grd.addColorStop(0, '#9ea5ab');
+    grd.addColorStop(0.5, '#d4dade');
+    grd.addColorStop(1, '#969da3');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, 96, 640);
+    // Subtle dark bezel + round stainless call button near top
+    ctx.beginPath();
+    ctx.arc(48, 86, 18, 0, Math.PI * 2);
+    ctx.fillStyle = '#586068';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(48, 86, 13, 0, Math.PI * 2);
+    ctx.fillStyle = '#e0e6ea';
+    ctx.fill();
+    ctx.strokeStyle = '#6c747c';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Second lower call button
+    ctx.beginPath();
+    ctx.arc(48, 140, 18, 0, Math.PI * 2);
+    ctx.fillStyle = '#586068';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(48, 140, 13, 0, Math.PI * 2);
+    ctx.fillStyle = '#e0e6ea';
+    ctx.fill();
+    // Blue wheelchair accessibility sign mid-panel
+    ctx.fillStyle = '#18599e';
+    ctx.fillRect(14, 340, 68, 74);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(48, 358, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(46, 366);
+    ctx.lineTo(46, 384);
+    ctx.lineTo(62, 384);
+    ctx.lineTo(66, 400);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(44, 390, 12, 0.25 * Math.PI, 1.45 * Math.PI);
+    ctx.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+  const callPanelMat = new THREE.MeshStandardMaterial({
+    map: drawCallPanelTex(), metalness: 0.72, roughness: 0.28, envMapIntensity: 1.2,
+  });
+
+  const ledNums = ['G', 'G', '15', '1'];
   liftZs.forEach((z, i) => {
     const open = i === 1; // walk into this bay
+    const doorH = open ? 2.58 : 2.74;
+    const innerHalfW = bayHalfW - 0.14; // 0.94m half-width clear opening (1.88m wide)
+
+    // Wide flush stainless cheek trims on the pier edges (full height up to ceiling)
+    g.add(box(0.03, 6.6, 0.18, portalSteel, pierFrontX - 0.008, 3.3, z - bayHalfW + 0.04));
+    g.add(box(0.03, 6.6, 0.18, portalSteel, pierFrontX - 0.008, 3.3, z + bayHalfW - 0.04));
+
+    // Deep stainless side reveals returning inward from pierFrontX to doorPlaneX (full height)
+    g.add(box(bayRecess + 0.08, 6.6, 0.04, portalSteel, pierFrontX + bayRecess / 2, 3.3, z - innerHalfW));
+    g.add(box(bayRecess + 0.08, 6.6, 0.04, portalSteel, pierFrontX + bayRecess / 2, 3.3, z + innerHalfW));
+
+    // Recessed stainless soffit directly over the lift doorway
+    g.add(box(bayRecess + 0.06, 0.05, innerHalfW * 2, portalSteel, pierFrontX + bayRecess / 2, doorH + 0.025, z));
+
+    // Full-width dark transom indicator bar right above the door opening
+    const transomY = doorH + 0.14;
+    g.add(box(0.08, 0.19, innerHalfW * 2 + 0.04, mat(0x181b1e, { roughness: 0.35, metalness: 0.3 }), pierFrontX + 0.06, transomY, z));
+    const ledTex = drawLiftFloorLed(ledNums[i]);
+    const ledMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.46, 0.12),
+      new THREE.MeshStandardMaterial({
+        map: ledTex, emissive: 0xffffff, emissiveMap: ledTex, emissiveIntensity: 0.75, roughness: 0.3,
+      })
+    );
+    ledMesh.rotation.y = -Math.PI / 2;
+    ledMesh.position.set(pierFrontX + 0.015, transomY, z);
+    g.add(ledMesh);
+
+    // Tall brushed stainless overhead header panel extending from transom all the way to the ceiling
+    const hdrBottom = transomY + 0.10;
+    const hdrH = 6.6 - hdrBottom;
+    g.add(box(0.08, hdrH, innerHalfW * 2 + 0.02, headerSteel, pierFrontX + 0.12, hdrBottom + hdrH / 2, z));
+
     if (!open) {
-      const steelDoor = brushedMetalMat(0xb0b8be, 0.3);
-      g.add(box(0.06, 3.22, 2.08, steelDoor, LX - 0.14, 1.61, z));
-      g.add(box(0.02, 3.16, 0.018, mat(0x6a7278, { metalness: 0.78, roughness: 0.32 }), LX - 0.175, 1.58, z));
-      g.add(box(0.06, 3.36, 0.16, steelDoor, LX - 0.16, 1.68, z - 1.12));
-      g.add(box(0.06, 3.36, 0.16, steelDoor, LX - 0.16, 1.68, z + 1.12));
-      g.add(box(0.06, 0.22, 2.4, steelDoor, LX - 0.16, 3.3, z));
+      // Recessed double stainless steel lift doors
+      const leafW = innerHalfW - 0.015;
+      g.add(box(0.06, doorH, leafW, doorLeafSteel, doorPlaneX, doorH / 2, z - leafW / 2 - 0.01));
+      g.add(box(0.06, doorH, leafW, doorLeafSteel, doorPlaneX, doorH / 2, z + leafW / 2 + 0.01));
+      // Crisp dark center seam and threshold sill
+      g.add(box(0.04, doorH, 0.02, revealShadow, doorPlaneX - 0.018, doorH / 2, z));
+      g.add(box(0.18, 0.025, innerHalfW * 2, portalSteel, doorPlaneX - 0.04, 0.018, z));
     } else {
-      const steel = brushedMetalMat(0xb0b8be, 0.3);
-      g.add(box(0.28, 3.15, 2.3, woodWall, LX, 4.95, z));
-      // Close the open bay above the cabin so the surround stays wood, not a pale gap.
-      g.add(box(0.22, 0.74, 2.28, woodWall, LX + 0.04, 2.98, z));
-      g.add(box(0.06, 2.7, 0.16, steel, LX - 0.16, 1.45, z - 1.04));
-      g.add(box(0.06, 2.7, 0.16, steel, LX - 0.16, 1.45, z + 1.04));
-      const backX = LX + 1.75;
-      g.add(box(0.1, 2.55, 2.15, cabinWood, backX, 1.32, z));
-      g.add(box(1.6, 2.55, 0.08, cabinWood, LX + 0.9, 1.32, z - 1.05));
-      g.add(box(1.6, 2.55, 0.08, cabinWood, LX + 0.9, 1.32, z + 1.05));
-      g.add(box(1.7, 0.06, 2.15, mat(0xe4ddd0, { roughness: 0.42 }), LX + 0.9, 0.05, z));
+      // Open bay cabin interior (walk-in)
+      const backX = LX + 1.85;
+      g.add(box(0.1, 2.58, 2.05, cabinWood, backX, 1.32, z));
+      g.add(box(1.75, 2.58, 0.08, cabinWood, LX + 0.96, 1.32, z - 0.98));
+      g.add(box(1.75, 2.58, 0.08, cabinWood, LX + 0.96, 1.32, z + 0.98));
+      g.add(box(1.85, 0.06, 2.05, mat(0xe4ddd0, { roughness: 0.42 }), LX + 0.96, 0.05, z));
+      // Stainless threshold sill and parked open door edges
+      g.add(box(0.14, 0.025, innerHalfW * 2, portalSteel, doorPlaneX - 0.03, 0.018, z));
       const rail = mat(0xd5dbe0, { metalness: 0.86, roughness: 0.2 });
       const railBar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.55, 14), rail);
       railBar.rotation.x = Math.PI / 2;
@@ -4041,50 +4181,159 @@ function buildRoute(foot) {
       g.add(railBar);
       g.add(box(0.05, 0.05, 0.05, rail, backX - 0.08, 1.24, z - 0.55));
       g.add(box(0.05, 0.05, 0.05, rail, backX - 0.08, 1.24, z + 0.55));
-      const cabinLight = new THREE.PointLight(0xfff1dc, 4.5, 7, 2);
-      cabinLight.position.set(LX + 0.6, 2.15, z);
+      const cabinLight = new THREE.PointLight(0xfff1dc, 4.8, 7, 2);
+      cabinLight.position.set(LX + 0.65, 2.18, z);
       g.add(cabinLight);
       const poster = artMesh(drawConferencePoster(), 0.52);
       poster.rotation.y = -Math.PI / 2;
       poster.position.set(backX - 0.08, 1.72, z - 0.28);
       g.add(poster);
     }
-    const indY = open ? 3.18 : 3.48;
-    g.add(box(0.05, 0.18, 0.56, mat(0x1a1c1e, { roughness: 0.45 }), LX - 0.2, indY, z));
-    g.add(box(0.03, 0.06, 0.09, mat(0xc43a32, { emissive: 0x8a221c, emissiveIntensity: 0.55 }), LX - 0.24, indY, z));
-    const call = brushedMetalMat(0xc5ccd2, 0.24);
-    g.add(box(0.035, 1.85, 0.09, call, LX - 0.22, 0.96, z + 1.34));
-    g.add(box(0.012, 0.18, 0.055, mat(0x1a1e22, { roughness: 0.4 }), LX - 0.242, 1.62, z + 1.34));
-    g.add(box(0.01, 0.032, 0.032, mat(0xd5dbe0, { metalness: 0.65, roughness: 0.28 }), LX - 0.244, 1.32, z + 1.34));
-    g.add(box(0.01, 0.032, 0.032, mat(0xd5dbe0, { metalness: 0.65, roughness: 0.28 }), LX - 0.244, 1.22, z + 1.34));
-    g.add(box(0.01, 0.05, 0.05, mat(0x2a6aa8, { roughness: 0.4 }), LX - 0.244, 0.28, z + 1.34));
+
+    // Slim flush stainless call panel on the wood pier beside each lift (extending to floor)
+    const callZ = z + bayHalfW + 0.72;
+    if (callZ < LZ + 8.6) {
+      g.add(box(0.032, 1.48, 0.12, portalSteel, pierFrontX - 0.016, 0.74, callZ));
+      const callFace = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 1.46), callPanelMat);
+      callFace.rotation.y = -Math.PI / 2;
+      callFace.position.set(pierFrontX - 0.034, 0.74, callZ);
+      g.add(callFace);
+    }
   });
-  g.add(box(0.04, 0.12, 17.6, brushedMetalMat(0xb0b6bc, 0.32), LX - 0.16, 0.08, LZ));
-  const wait = mat(0xe7e4dc, { roughness: 0.55, emissive: 0xfff6e8, emissiveIntensity: 0.04 });
+
+  // White-outlined waiting zones in front of the lifts
+  const wait = mat(0xeae7e0, { roughness: 0.55, emissive: 0xfff6e8, emissiveIntensity: 0.04 });
   for (const z of liftZs) {
     const mx = LX - 1.85;
-    g.add(box(1.35, 0.012, 0.035, wait, mx, 0.055, z - 0.72));
-    g.add(box(1.35, 0.012, 0.035, wait, mx, 0.055, z + 0.72));
-    g.add(box(0.035, 0.012, 1.44, wait, mx - 0.66, 0.055, z));
-    g.add(box(0.035, 0.012, 1.44, wait, mx + 0.66, 0.055, z));
+    g.add(box(1.35, 0.012, 0.04, wait, mx, 0.055, z - 0.72));
+    g.add(box(1.35, 0.012, 0.04, wait, mx, 0.055, z + 0.72));
+    g.add(box(0.04, 0.012, 1.44, wait, mx - 0.66, 0.055, z));
+    g.add(box(0.04, 0.012, 1.44, wait, mx + 0.66, 0.055, z));
   }
-  function framedPoster(x, y, z, rot, canvas) {
-    const frame = new THREE.Group();
-    frame.add(box(0.34, 0.44, 0.01, mat(0xf4f1ea, { roughness: 0.55 }), 0, 0, 0));
-    const print = artMesh(canvas, 0.3);
-    print.position.z = 0.01;
-    frame.add(print);
-    frame.position.set(x, y, z);
-    frame.rotation.y = rot;
-    return frame;
+
+  // Varied colourful event posters + white notices mounted on the wood piers (matching 06-lift-bank.jpg)
+  function drawEventPoster(style) {
+    const c = document.createElement('canvas');
+    c.width = 360;
+    c.height = 500;
+    const ctx = c.getContext('2d');
+    if (style === 'festival') {
+      // Bright warm yellow / magenta event poster
+      const g1 = ctx.createLinearGradient(0, 0, 0, 500);
+      g1.addColorStop(0, '#f5e4b8');
+      g1.addColorStop(0.65, '#f2c15a');
+      g1.addColorStop(1, '#e8963c');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, 360, 500);
+      ctx.fillStyle = '#8b2468';
+      ctx.beginPath();
+      ctx.moveTo(0, 260); ctx.quadraticCurveTo(180, 390, 360, 220);
+      ctx.lineTo(360, 320); ctx.quadraticCurveTo(180, 440, 0, 330);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#24589c';
+      ctx.fillRect(92, 62, 176, 36);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(110, 74, 140, 12);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 452, 360, 48);
+    } else if (style === 'symposium') {
+      // Dark navy header over clean white schedule block
+      ctx.fillStyle = '#f6f7f9';
+      ctx.fillRect(0, 0, 360, 500);
+      ctx.fillStyle = '#182438';
+      ctx.fillRect(0, 0, 360, 250);
+      ctx.fillStyle = '#d4e0ec';
+      ctx.fillRect(42, 46, 276, 20);
+      ctx.fillRect(68, 82, 224, 16);
+      ctx.fillStyle = '#7e9ab8';
+      for (let r = 0; r < 5; r++) ctx.fillRect(36, 126 + r * 18, 288 - (r % 2) * 32, 8);
+      ctx.fillStyle = '#2d3748';
+      for (let r = 0; r < 4; r++) ctx.fillRect(32, 284 + r * 28, 190, 10);
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(268, 372, 62, 62);
+    } else if (style === 'concert') {
+      // Deep indigo/blue poster with warm gold horizon
+      const g2 = ctx.createLinearGradient(0, 0, 0, 500);
+      g2.addColorStop(0, '#3a4a7a');
+      g2.addColorStop(0.55, '#5b6c9e');
+      g2.addColorStop(1, '#3a352c');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, 360, 500);
+      ctx.fillStyle = '#f4ebd4';
+      ctx.beginPath(); ctx.arc(270, 95, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(110, 130, 140, 28);
+      ctx.fillStyle = '#c4a878';
+      ctx.fillRect(0, 360, 360, 90);
+    } else {
+      // Small white university notice card
+      ctx.fillStyle = '#f8f7f4';
+      ctx.fillRect(0, 0, 360, 500);
+      ctx.fillStyle = '#5c2d91';
+      ctx.fillRect(156, 28, 48, 34);
+      ctx.fillStyle = '#2d3136';
+      for (let r = 0; r < 7; r++) {
+        const w = 260 - (r % 3) * 36;
+        ctx.fillRect((360 - w) / 2, 92 + r * 44, w, 16);
+      }
+    }
+    return c;
   }
-  const posterKinds = ['light', 'warm', 'dark', 'cool'];
-  liftZs.forEach((z, i) => {
-    const kindA = posterKinds[i % posterKinds.length];
-    const kindB = posterKinds[(i + 1) % posterKinds.length];
-    g.add(framedPoster(LX - 0.2, 2.18, z + 1.18, -Math.PI / 2, drawNoticePoster(kindA)));
-    g.add(framedPoster(LX - 0.2, 2.18, z + 1.56, -Math.PI / 2, drawNoticePoster(kindB)));
-  });
+
+  function wallPoster(x, y, z, w, canvas) {
+    const m = artMesh(canvas, w);
+    m.rotation.y = -Math.PI / 2;
+    m.position.set(x, y, z);
+    return m;
+  }
+
+  // Pier before Lift 1 and between Lift 1 & Lift 2 (most visible in keyframe 08)
+  const posterPierZs = [
+    (liftZs[0] + liftZs[1]) / 2,
+    (liftZs[1] + liftZs[2]) / 2,
+    (liftZs[2] + liftZs[3]) / 2,
+  ];
+  // First pier (left of open bay): trio of colourful posters + small white notice above
+  g.add(wallPoster(pierFrontX - 0.012, 2.02, posterPierZs[0] - 0.42, 0.36, drawEventPoster('concert')));
+  g.add(wallPoster(pierFrontX - 0.012, 2.02, posterPierZs[0] - 0.02, 0.36, drawEventPoster('symposium')));
+  g.add(wallPoster(pierFrontX - 0.012, 2.02, posterPierZs[0] + 0.38, 0.36, drawEventPoster('festival')));
+  g.add(wallPoster(pierFrontX - 0.012, 2.52, posterPierZs[0] - 0.06, 0.24, drawEventPoster('notice')));
+  // Second pier (right of open bay): slim dark digital wall screen + small white notice above
+  g.add(box(0.04, 0.68, 0.34, mat(0x181c20, { roughness: 0.35 }), pierFrontX - 0.02, 1.98, posterPierZs[1] - 0.24));
+  g.add(box(0.01, 0.58, 0.26, mat(0x283440, { emissive: 0x1e2c3a, emissiveIntensity: 0.4, roughness: 0.2 }), pierFrontX - 0.042, 1.98, posterPierZs[1] - 0.24));
+  g.add(wallPoster(pierFrontX - 0.012, 2.52, posterPierZs[1] - 0.24, 0.22, drawEventPoster('notice')));
+  // Third pier: bright event poster
+  g.add(wallPoster(pierFrontX - 0.012, 2.02, posterPierZs[2] - 0.12, 0.36, drawEventPoster('festival')));
+
+  // Wood-slat lift lobby ceiling alternating with brushed metallic downlight strips (matching 05-lift-doors.jpg)
+  // Keep over the lift-lobby side (+X) so the tall open stairwell on -X stays unobstructed.
+  const lobbySlatWood = woodTex('#9b6c3e');
+  lobbySlatWood.repeat.set(1, 2);
+  const lobbySlatMat = new THREE.MeshStandardMaterial({ map: lobbySlatWood, roughness: 0.48 });
+  const lobbyCeilBack = box(7.6, 0.12, 20.4, mat(0x3a322c, { roughness: 0.85 }), 4.6, 6.66, LZ);
+  lobbyCeilBack.userData.noCast = true;
+  g.add(lobbyCeilBack);
+  for (let z = LZ - 8.8; z <= LZ + 8.8; z += 0.24) {
+    // Leave metallic recessed lighting bands aligned with the lift bays
+    const inLightBand = liftZs.some((lz) => Math.abs(z - lz) < 0.52);
+    if (inLightBand) continue;
+    const s = box(7.4, 0.07, 0.11, lobbySlatMat, 4.6, 6.56, z);
+    s.userData.noCast = true;
+    g.add(s);
+  }
+  for (const lz of liftZs) {
+    const band = box(7.4, 0.05, 0.96, portalSteel, 4.6, 6.59, lz);
+    band.userData.noCast = true;
+    g.add(band);
+    for (const dx of [6.8, 4.8, 2.8]) {
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.09, 0.03, 12),
+        mat(0xfff5e0, { emissive: 0xffe4b0, emissiveIntensity: 0.95 })
+      );
+      pot.position.set(dx, 6.55, lz);
+      pot.userData.noCast = true;
+      g.add(pot);
+    }
+  }
   function infoKiosk(x, z) {
     const k = new THREE.Group();
     k.add(box(0.16, 0.85, 0.16, mat(0x8a8e92, { metalness: 0.45, roughness: 0.4 }), 0, 0.42, 0));
@@ -4205,23 +4454,63 @@ function buildLiftInterior() {
   g.add(box(2.6, 0.1, 0.08, steel, 0, 2.5, 1.48));
   g.add(box(0.08, 2.55, 0.08, steel, -1.28, 1.28, 1.48));
   g.add(box(0.08, 2.55, 0.08, steel, 1.28, 1.28, 1.48));
-  // Stainless panel set into the cabin wall. Height stays inside the fixed panel camera.
-  g.add(box(0.012, 2.52, 1.48, brushedMetalMat(0xb7bdc2, 0.2), -1.164, 1.28, 0.35));
+  // Continuous full-height warm brushed stainless cabin wall bay (no separate floating grey slab)
+  const liftWallSteelTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 1024;
+    const ctx = c.getContext('2d');
+    const grd = ctx.createLinearGradient(0, 0, 512, 0);
+    grd.addColorStop(0, '#8d877f');
+    grd.addColorStop(0.28, '#aba59c');
+    grd.addColorStop(0.54, '#c2bcb2');
+    grd.addColorStop(0.82, '#9d978e');
+    grd.addColorStop(1, '#7e7870');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, 512, 1024);
+    // Warm horizontal reflection band like the real stainless lift wall
+    const sheen = ctx.createLinearGradient(0, 260, 0, 740);
+    sheen.addColorStop(0, 'rgba(255,248,236,0)');
+    sheen.addColorStop(0.35, 'rgba(255,248,236,0.16)');
+    sheen.addColorStop(0.65, 'rgba(255,244,228,0.08)');
+    sheen.addColorStop(1, 'rgba(30,26,22,0.12)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 260, 512, 480);
+    // Subtle horizontal brushed stainless grain
+    for (let y = 0; y < 1024; y += 2) {
+      ctx.fillStyle = y % 4 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(20,18,16,0.04)';
+      ctx.fillRect(0, y, 512, 1);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  })();
+  const liftWallSteel = new THREE.MeshStandardMaterial({
+    map: liftWallSteelTex,
+    metalness: 0.84,
+    roughness: 0.24,
+    envMapIntensity: 1.45,
+  });
+  g.add(box(0.022, 2.54, 1.56, liftWallSteel, -1.158, 1.28, 0.35));
+  // Crisp vertical architectural panel seam to the screen-left (+Z) of the button column
+  g.add(box(0.024, 2.54, 0.009, mat(0x22201e, { roughness: 0.6 }), -1.155, 1.28, 0.66));
+  const panelMaps = drawLiftPanelCanvases();
   const panel = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.94, 1.28),
+    new THREE.PlaneGeometry(0.64, 1.28),
     new THREE.MeshStandardMaterial({
-      map: drawLiftPanelCanvas(),
+      map: panelMaps.color,
       emissive: 0xffffff,
-      emissiveMap: drawLiftPanelCanvas(),
-      emissiveIntensity: 0.18,
-      metalness: 0.86,
-      roughness: 0.24,
-      envMapIntensity: 1.7,
+      emissiveMap: panelMaps.emissive,
+      emissiveIntensity: 0.85,
+      metalness: 0.55,
+      roughness: 0.28,
+      transparent: true,
+      alphaTest: 0.02,
       side: THREE.FrontSide,
     })
   );
   // On the -X wall, facing into the cabin (+X), so both columns read unmirrored.
-  panel.position.set(-1.154, 1.28, 0.35);
+  panel.position.set(-1.145, 1.28, 0.35);
   panel.rotation.y = Math.PI / 2;
   g.add(panel);
   const pl = new THREE.PointLight(0xfff3e4, 3.5, 7, 2);
@@ -4281,121 +4570,171 @@ function buildLiftInterior() {
   return g;
 }
 
-function drawLiftPanelCanvas() {
+function drawLiftPanelCanvases() {
+  const W = 640;
+  const H = 1320;
   const c = document.createElement('canvas');
-  c.width = 940;
-  c.height = 1280;
+  c.width = W;
+  c.height = H;
   const ctx = c.getContext('2d');
-  const grd = ctx.createLinearGradient(0, 0, 940, 0);
-  grd.addColorStop(0, '#8e9498');
-  grd.addColorStop(0.35, '#c4c9cc');
-  grd.addColorStop(0.65, '#a8aeb2');
-  grd.addColorStop(1, '#7c8286');
-  ctx.fillStyle = grd;
-  ctx.fillRect(0, 0, 940, 1280);
-  for (let y = 0; y < 1280; y += 2) {
-    ctx.fillStyle = y % 4 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(20,24,28,0.06)';
-    ctx.fillRect(0, y, 940, 1);
-  }
-  const left = [['15', 'ring'], ['13', ''], ['11', ''], ['9', 'pink'], ['7', ''], ['5', ''], ['3', ''], ['1', ''], ['open', 'door']];
+  ctx.clearRect(0, 0, W, H);
+
+  const em = document.createElement('canvas');
+  em.width = W;
+  em.height = H;
+  const ectx = em.getContext('2d');
+  ectx.fillStyle = '#000000';
+  ectx.fillRect(0, 0, W, H);
+
+  // Floor 15 uses normal unlit styling; only floor 9 is highlighted pink.
+  const left = [['15', ''], ['13', ''], ['11', ''], ['9', 'pink'], ['7', ''], ['5', ''], ['3', ''], ['1', ''], ['open', 'door']];
   const right = [['', 'alarm'], ['14', ''], ['12', ''], ['10', ''], ['8', ''], ['6', ''], ['4', ''], ['2', ''], ['close', 'door']];
+
+  function drawDoorGlyph(gctx, label, x, y) {
+    gctx.fillStyle = '#eef3f6';
+    gctx.strokeStyle = '#eef3f6';
+    gctx.lineWidth = 3.5;
+    // Vertical centre bar
+    gctx.beginPath();
+    gctx.moveTo(x, y - 13);
+    gctx.lineTo(x, y + 13);
+    gctx.stroke();
+    if (label === 'open') {
+      // Door OPEN: <| | |> (triangles pointing OUTWARD)
+      gctx.beginPath();
+      gctx.moveTo(x - 21, y);
+      gctx.lineTo(x - 8, y - 12);
+      gctx.lineTo(x - 8, y + 12);
+      gctx.closePath();
+      gctx.fill();
+      gctx.beginPath();
+      gctx.moveTo(x + 21, y);
+      gctx.lineTo(x + 8, y - 12);
+      gctx.lineTo(x + 8, y + 12);
+      gctx.closePath();
+      gctx.fill();
+    } else {
+      // Door CLOSE: |> | <| (triangles pointing INWARD)
+      gctx.beginPath();
+      gctx.moveTo(x - 7, y);
+      gctx.lineTo(x - 20, y - 12);
+      gctx.lineTo(x - 20, y + 12);
+      gctx.closePath();
+      gctx.fill();
+      gctx.beginPath();
+      gctx.moveTo(x + 7, y);
+      gctx.lineTo(x + 20, y - 12);
+      gctx.lineTo(x + 20, y + 12);
+      gctx.closePath();
+      gctx.fill();
+    }
+  }
+
   function button(label, kind, x, y) {
     if (!label && kind !== 'alarm') return;
+    // Subtle dark recess shadow ring on stainless wall
+    ctx.beginPath();
+    ctx.arc(x, y, 52, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(28, 26, 24, 0.55)';
+    ctx.fill();
+
     if (kind === 'alarm') {
       ctx.beginPath();
-      ctx.arc(x, y, 26, 0, Math.PI * 2);
-      ctx.fillStyle = '#efc20a';
+      ctx.arc(x, y, 47, 0, Math.PI * 2);
+      ctx.fillStyle = '#c8c4bc';
       ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#c9a000';
+      ctx.beginPath();
+      ctx.arc(x, y, 40, 0, Math.PI * 2);
+      ctx.fillStyle = '#f2c310';
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#b88d00';
       ctx.stroke();
-      ctx.fillStyle = '#3a2a00';
+      // Emissive glow for yellow alarm button
+      ectx.beginPath();
+      ectx.arc(x, y, 39, 0, Math.PI * 2);
+      ectx.fillStyle = '#5a4604';
+      ectx.fill();
+      // Bell icon
+      ctx.fillStyle = '#2d2200';
       ctx.beginPath();
-      ctx.arc(x, y - 2, 7, Math.PI, 0);
+      ctx.arc(x, y - 4, 12, Math.PI, 0);
       ctx.fill();
-      ctx.fillRect(x - 8, y - 2, 16, 7);
+      ctx.fillRect(x - 13, y - 4, 26, 12);
+      ctx.fillRect(x - 17, y + 7, 34, 4);
       ctx.beginPath();
-      ctx.arc(x, y + 8, 2.4, 0, Math.PI * 2);
+      ctx.arc(x, y + 14, 4, 0, Math.PI * 2);
       ctx.fill();
       return;
     }
+
+    // Brushed metallic outer bezel
+    const rim = ctx.createLinearGradient(x - 47, y - 47, x + 47, y + 47);
+    rim.addColorStop(0, '#dde1e4');
+    rim.addColorStop(0.5, '#9ea4a8');
+    rim.addColorStop(1, '#c8cdd0');
     ctx.beginPath();
-    ctx.arc(x, y, 28, 0, Math.PI * 2);
-    ctx.fillStyle = '#c5ced4';
+    ctx.arc(x, y, 47, 0, Math.PI * 2);
+    ctx.fillStyle = rim;
     ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#8e979e';
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(x, y, 20, 0, Math.PI * 2);
+
     if (kind === 'pink') {
+      // Floor 9: glowing magenta/pink ring AND filled pink centre
       ctx.beginPath();
-      ctx.arc(x, y, 31, 0, Math.PI * 2);
-      ctx.strokeStyle = '#ff4d96';
-      ctx.lineWidth = 5;
+      ctx.arc(x, y, 47, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ff2e88';
+      ctx.lineWidth = 8;
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(x, y, 20, 0, Math.PI * 2);
-      ctx.fillStyle = '#ff4d96';
+      ctx.arc(x, y, 36, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff388c';
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-    } else if (kind === 'ring') {
-      ctx.beginPath();
-      ctx.arc(x, y, 31, 0, Math.PI * 2);
-      ctx.strokeStyle = '#ff4d96';
-      ctx.lineWidth = 5;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, y, 20, 0, Math.PI * 2);
-      ctx.fillStyle = '#2a3036';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#9aa3aa';
-      ctx.stroke();
-      ctx.fillStyle = '#d5dbe0';
+      ectx.beginPath();
+      ectx.arc(x, y, 47, 0, Math.PI * 2);
+      ectx.strokeStyle = '#ff2e88';
+      ectx.lineWidth = 9;
+      ectx.stroke();
+      ectx.beginPath();
+      ectx.arc(x, y, 36, 0, Math.PI * 2);
+      ectx.fillStyle = '#ff388c';
+      ectx.fill();
     } else {
-      ctx.fillStyle = '#2c3238';
+      // Standard dark metallic push-button with crisp light inner ring
+      ctx.beginPath();
+      ctx.arc(x, y, 36, 0, Math.PI * 2);
+      ctx.fillStyle = '#262b31';
       ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#d5dde3';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#cfd6dc';
       ctx.stroke();
-      ctx.fillStyle = '#eef3f6';
+      ctx.fillStyle = '#f0f4f7';
     }
-    ctx.font = 'bold 20px sans-serif';
+
+    ctx.font = 'bold 34px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if (kind === 'door') {
-      ctx.strokeStyle = '#f4f7f8';
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      if (label === 'open') {
-        ctx.beginPath();
-        ctx.moveTo(x - 10, y - 8);
-        ctx.lineTo(x - 3, y);
-        ctx.lineTo(x - 10, y + 8);
-        ctx.moveTo(x + 10, y - 8);
-        ctx.lineTo(x + 3, y);
-        ctx.lineTo(x + 10, y + 8);
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(x - 3, y - 8);
-        ctx.lineTo(x - 10, y);
-        ctx.lineTo(x - 3, y + 8);
-        ctx.moveTo(x + 3, y - 8);
-        ctx.lineTo(x + 10, y);
-        ctx.lineTo(x + 3, y + 8);
-        ctx.stroke();
-      }
+      drawDoorGlyph(ctx, label, x, y);
+      drawDoorGlyph(ectx, label, x, y);
     } else {
       ctx.fillText(label, x, y + 1);
+      ectx.font = 'bold 34px sans-serif';
+      ectx.textAlign = 'center';
+      ectx.textBaseline = 'middle';
+      ectx.fillStyle = kind === 'pink' ? '#ffffff' : '#6c747c';
+      ectx.fillText(label, x, y + 1);
     }
   }
-  left.forEach((b, i) => button(b[0], b[1], 360, 62 + i * 132));
-  right.forEach((b, i) => button(b[0], b[1], 580, 62 + i * 132));
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+
+  left.forEach((b, i) => button(b[0], b[1], 215, 92 + i * 141));
+  right.forEach((b, i) => button(b[0], b[1], 425, 92 + i * 141));
+
+  const color = new THREE.CanvasTexture(c);
+  color.colorSpace = THREE.SRGBColorSpace;
+  const emissive = new THREE.CanvasTexture(em);
+  emissive.colorSpace = THREE.SRGBColorSpace;
+  return { color, emissive };
 }
 
 function buildCorridor() {
@@ -4501,12 +4840,27 @@ function buildCorridor() {
   // Straight hall beyond the right-hand door. The curved corridor continues this
   // direction. There is no second corner.
   const connCarpMat = corridorFloorMat(12, 3);
-  const connWall = plasterMat(0xf7f6f3);
-  const connDoor = mat(0xb08a5c, { roughness: 0.62 });
-  const connFrm = mat(0xc4a070, { roughness: 0.68 });
+  const connWall = plasterMat(0xf5f4f0);
+  const slimSkirtMat = mat(0x3c3e42, { roughness: 0.72 });
+  const corrCeilMat = mat(0xf0f1f2, { roughness: 0.82 });
+  const corrGridMat = mat(0xd8dadf, { roughness: 0.65 });
+  const corrStripLight = mat(0xfaf8f2, { emissive: 0xfff8e8, emissiveIntensity: 0.92, roughness: 0.25 });
+  const corrCoveShadow = mat(0xcfd2d6, { roughness: 0.75 });
+  const connFrm = new THREE.MeshStandardMaterial({
+    map: veneerTex('#8f673e'), roughness: 0.56, metalness: 0.02,
+  });
+  const doorWoodMat = new THREE.MeshStandardMaterial({
+    map: paintedDoorTex('#9f754a', { panels: false }),
+    roughness: 0.54,
+    metalness: 0.02,
+  });
+  const doorEdgeMat = mat(0x7c5936, { roughness: 0.58 });
+  const doorRevealMat = mat(0x4a3520, { roughness: 0.65 });
+  const leverHandleMat = mat(0xcad0d6, { metalness: 0.82, roughness: 0.24 });
+
   g.add(box(24.4, 0.05, 3.7, connCarpMat, -15.9, 0.02, -1.2));
-  g.add(floorShadowStrip(24.2, 0.42, -15.9, 0.04, -2.75));
-  g.add(floorShadowStrip(24.2, 0.42, -15.9, 0.04, 0.38));
+  g.add(floorShadowStrip(24.2, 0.36, -15.9, 0.04, -2.78));
+  g.add(floorShadowStrip(24.2, 0.36, -15.9, 0.04, 0.40));
   // Long walls do not receive the sun shadow map. A raking outdoor light
   // drew diagonal acne bands across them in revision 52. Floors, doors, and
   // frames still receive shadows.
@@ -4516,36 +4870,53 @@ function buildCorridor() {
   const northWall = box(24.4, 3.2, 0.14, connWall, -15.9, 1.6, 0.65);
   northWall.userData.noReceive = true;
   g.add(northWall);
-  const connCeil = box(24.4, 0.1, 3.7, mat(0xf4f5f6, { roughness: 0.78 }), -15.9, 3.25, -1.2);
+  // Restrained slim dark-charcoal skirting (matching real CYT 9/F carpet-to-wall junction)
+  g.add(box(24.2, 0.075, 0.03, slimSkirtMat, -15.9, 0.075, -2.965));
+  g.add(box(24.2, 0.075, 0.03, slimSkirtMat, -15.9, 0.075, 0.565));
+
+  // Detailed recessed acoustic ceiling with perimeter cove trim and continuous linear light troughs
+  const connCeil = box(24.4, 0.1, 3.7, corrCeilMat, -15.9, 3.25, -1.2);
   connCeil.userData.noCast = true;
   connCeil.userData.noReceive = true;
   g.add(connCeil);
-  g.add(box(24.2, 0.12, 0.08, mat(0xb08960, { roughness: 0.7 }), -15.9, 0.1, -2.88));
-  g.add(box(24.2, 0.12, 0.08, mat(0xb08960, { roughness: 0.7 }), -15.9, 0.1, 0.50));
-  const hallDoorXs = [-8.2, -12.8, -17.4, -22.0];
-  for (const zx of [-6.2, -9.4, -12.6, -15.8, -19.0, -22.2, -25.2]) {
-    const lamp = box(0.42, 0.03, 0.18, mat(0xf7f8f6, { emissive: 0xf4f1e6, emissiveIntensity: 0.7, roughness: 0.35 }), zx, 3.16, -1.2);
-    lamp.userData.noCast = true;
-    g.add(lamp);
+  // Perimeter ceiling shadow trim + transverse acoustic tile grid joints
+  for (const cz of [-2.92, 0.52]) {
+    const trim = box(24.2, 0.035, 0.05, corrCoveShadow, -15.9, 3.185, cz);
+    trim.userData.noCast = true;
+    g.add(trim);
   }
-  const doorWoodMat = new THREE.MeshStandardMaterial({
-    map: paintedDoorTex('#b08a5c', { panels: false }),
-    roughness: 0.58,
-    metalness: 0,
-  });
-  const doorEdgeMat = mat(0xb08a5c, { roughness: 0.62 });
+  for (let gx = -4.6; gx >= -27.4; gx -= 1.2) {
+    const rib = box(0.025, 0.015, 3.44, corrGridMat, gx, 3.192, -1.2);
+    rib.userData.noCast = true;
+    g.add(rib);
+  }
+  // Paired continuous recessed linear ceiling light strips (smooth illumination, no isolated squares)
+  for (const lz of [-1.72, -0.68]) {
+    const trough = box(23.6, 0.024, 0.13, corrGridMat, -15.9, 3.19, lz);
+    trough.userData.noCast = true;
+    g.add(trough);
+    const strip = box(23.5, 0.016, 0.085, corrStripLight, -15.9, 3.178, lz);
+    strip.userData.noCast = true;
+    g.add(strip);
+  }
+
+  const hallDoorXs = [-8.2, -12.8, -17.4, -22.0];
   hallDoorXs.forEach((zx) => {
-    g.add(doorSlab(1.04, 2.2, 0.04, doorWoodMat, doorEdgeMat, zx, 1.16, -2.978));
-    g.add(doorSlab(1.04, 2.2, 0.04, doorWoodMat, doorEdgeMat, zx, 1.16, 0.578));
-    for (const z of [-2.95, 0.55]) {
-      g.add(box(0.08, 2.34, 0.05, connFrm, zx - 0.56, 1.18, z));
-      g.add(box(0.08, 2.34, 0.05, connFrm, zx + 0.56, 1.18, z));
-      g.add(box(1.2, 0.08, 0.05, connFrm, zx, 2.33, z));
+    for (const [zFace, dir] of [[-2.978, 1], [0.578, -1]]) {
+      // Flush wood door leaf set inside slim mitered wood architrave
+      g.add(doorSlab(1.02, 2.24, 0.036, doorWoodMat, doorEdgeMat, zx, 1.15, zFace));
+      g.add(box(0.055, 2.34, 0.048, connFrm, zx - 0.545, 1.18, zFace + dir * 0.02));
+      g.add(box(0.055, 2.34, 0.048, connFrm, zx + 0.545, 1.18, zFace + dir * 0.02));
+      g.add(box(1.145, 0.055, 0.048, connFrm, zx, 2.325, zFace + dir * 0.02));
+      // Brushed stainless lever handle
+      g.add(box(0.025, 0.055, 0.022, leverHandleMat, zx + 0.36, 1.04, zFace + dir * 0.026));
+      g.add(box(0.11, 0.02, 0.02, leverHandleMat, zx + 0.31, 1.04, zFace + dir * 0.048));
     }
   });
-  for (const lx of [-6.5, -12, -17.5, -23]) {
-    const lampLight = new THREE.PointLight(0xf4f1ea, 1.8, 8, 2);
-    lampLight.position.set(lx, 2.65, -1.2);
+  // Even, continuous warm-neutral fill illumination along straight hall
+  for (const lx of [-5.5, -9.5, -13.5, -17.5, -21.5, -25.5]) {
+    const lampLight = new THREE.PointLight(0xf6f3ec, 1.35, 10, 2);
+    lampLight.position.set(lx, 2.75, -1.2);
     g.add(lampLight);
   }
 
@@ -4563,11 +4934,9 @@ function buildCorridor() {
   const CURVE_X0 = -8.2; // offset curve into connector exit
   const HALF_W = 1.85;
   const carpMat = corridorFloorMat(1, 2);
-  const wallMat = plasterMat(0xf7f6f3);
-  const ceilMat = mat(0xf4f5f6, { roughness: 0.78 });
-  const doorMat = mat(0xb08a5c, { roughness: 0.62 });
-  const frameMat = mat(0xc4a070, { roughness: 0.68 });
-  const baseMat = mat(0xc4a070, { roughness: 0.7 });
+  const wallMat = plasterMat(0xf5f4f0);
+  const frameMat = connFrm;
+  const baseMat = slimSkirtMat;
   const segs = 16;
   for (let i = 0; i < segs; i++) {
     const a0 = (i / segs) * CURVE_A;
@@ -4586,26 +4955,48 @@ function buildCorridor() {
     wallR.userData.noReceive = true;
     seg.add(wallL);
     seg.add(wallR);
-    seg.add(box(0.1, 0.14, segLen, baseMat, -HALF_W + 0.08, 0.12, 0));
-    seg.add(box(0.1, 0.14, segLen, baseMat, HALF_W - 0.08, 0.12, 0));
+    // Slim restrained dark-charcoal skirting
+    seg.add(box(0.03, 0.075, segLen, baseMat, -HALF_W + 0.085, 0.075, 0));
+    seg.add(box(0.03, 0.075, segLen, baseMat, HALF_W - 0.085, 0.075, 0));
     const doorHere = i % 2 === 0 && i < segs - 2;
-    seg.add(floorShadowStrip(segLen, 0.32, -HALF_W + 0.22, 0.04, 0));
-    seg.add(floorShadowStrip(segLen, 0.32, HALF_W - 0.22, 0.04, 0));
-    const segCeil = box(HALF_W * 2, 0.1, segLen, ceilMat, 0, 3.28, 0);
+    seg.add(floorShadowStrip(segLen, 0.3, -HALF_W + 0.2, 0.04, 0));
+    seg.add(floorShadowStrip(segLen, 0.3, HALF_W - 0.2, 0.04, 0));
+    // Acoustic panel ceiling with perimeter cove trim, transverse joint, and continuous paired linear lights
+    const segCeil = box(HALF_W * 2, 0.1, segLen, corrCeilMat, 0, 3.28, 0);
     segCeil.userData.noCast = true;
     seg.add(segCeil);
-    const segLamp = box(0.36, 0.03, Math.min(0.28, segLen * 0.4), mat(0xf7f8f6, { emissive: 0xf4f1e6, emissiveIntensity: 0.65, roughness: 0.35 }), 0, 3.18, 0);
-    segLamp.userData.noCast = true;
-    seg.add(segLamp);
+    for (const sx of [-HALF_W + 0.12, HALF_W - 0.12]) {
+      const cTrim = box(0.05, 0.035, segLen, corrCoveShadow, sx, 3.215, 0);
+      cTrim.userData.noCast = true;
+      seg.add(cTrim);
+    }
+    const cRib = box(HALF_W * 2 - 0.24, 0.015, 0.025, corrGridMat, 0, 3.222, 0);
+    cRib.userData.noCast = true;
+    seg.add(cRib);
+    for (const lx of [-0.52, 0.52]) {
+      const sTrough = box(0.13, 0.024, segLen, corrGridMat, lx, 3.22, 0);
+      sTrough.userData.noCast = true;
+      seg.add(sTrough);
+      const sStrip = box(0.085, 0.016, segLen, corrStripLight, lx, 3.208, 0);
+      sStrip.userData.noCast = true;
+      seg.add(sStrip);
+    }
     if (doorHere) {
-      const handle = mat(0x555555, { metalness: 0.55, roughness: 0.4 });
       for (const s of [-1, 1]) {
-        seg.add(doorSlab(0.04, 2.2, 1.04, doorWoodMat, doorEdgeMat, s * (HALF_W - 0.075), 1.16, 0));
-        seg.add(box(0.05, 2.34, 0.08, frameMat, s * (HALF_W - 0.1), 1.18, -0.56));
-        seg.add(box(0.05, 2.34, 0.08, frameMat, s * (HALF_W - 0.1), 1.18, 0.56));
-        seg.add(box(0.05, 0.08, 1.2, frameMat, s * (HALF_W - 0.1), 2.33, 0));
-        seg.add(box(0.03, 0.035, 0.11, handle, s * (HALF_W - 0.12), 1.05, 0.24));
+        const xFace = s * (HALF_W - 0.075);
+        seg.add(doorSlab(0.036, 2.24, 1.02, doorWoodMat, doorEdgeMat, xFace, 1.15, 0));
+        seg.add(box(0.048, 2.34, 0.055, frameMat, xFace - s * 0.02, 1.18, -0.545));
+        seg.add(box(0.048, 2.34, 0.055, frameMat, xFace - s * 0.02, 1.18, 0.545));
+        seg.add(box(0.048, 0.055, 1.145, frameMat, xFace - s * 0.02, 2.325, 0));
+        // Brushed stainless lever handle
+        seg.add(box(0.022, 0.055, 0.025, leverHandleMat, xFace - s * 0.026, 1.04, 0.36));
+        seg.add(box(0.02, 0.02, 0.11, leverHandleMat, xFace - s * 0.048, 1.04, 0.31));
       }
+    }
+    if (i % 4 === 2) {
+      const curveLight = new THREE.PointLight(0xf6f3ec, 1.25, 10, 2);
+      curveLight.position.set(0, 2.78, 0);
+      seg.add(curveLight);
     }
     wing.add(seg);
   }
@@ -4621,17 +5012,17 @@ function buildCorridor() {
   const sideW = HALF_W - doorHalf;
   endCap.add(box(sideW, 3.3, 1.1, wallMat, -(doorHalf + sideW / 2), 1.65, -0.2));
   endCap.add(box(sideW, 3.3, 1.1, wallMat, doorHalf + sideW / 2, 1.65, -0.2));
-  endCap.add(box(sideW, 0.14, 1.1, baseMat, -(doorHalf + sideW / 2), 0.1, -0.2));
-  endCap.add(box(sideW, 0.14, 1.1, baseMat, doorHalf + sideW / 2, 0.1, -0.2));
+  endCap.add(box(sideW, 0.075, 1.12, baseMat, -(doorHalf + sideW / 2), 0.075, -0.2));
+  endCap.add(box(sideW, 0.075, 1.12, baseMat, doorHalf + sideW / 2, 0.075, -0.2));
   endCap.add(box(doorHalf * 2, 0.72, 0.16, wallMat, 0, 2.95, 0.18));
   const jambMat = new THREE.MeshStandardMaterial({
-    map: paintedDoorTex('#c9ad88', { panels: false }),
-    roughness: 0.6,
+    map: paintedDoorTex('#b8956a', { panels: false }),
+    roughness: 0.56,
     metalness: 0,
   });
-  endCap.add(box(0.12, 2.55, 0.14, jambMat, -doorHalf, 1.28, 0.26));
-  endCap.add(box(0.12, 2.55, 0.14, jambMat, doorHalf, 1.28, 0.26));
-  endCap.add(box(doorHalf * 2 + 0.16, 0.12, 0.14, jambMat, 0, 2.55, 0.26));
+  endCap.add(box(0.11, 2.55, 0.14, jambMat, -doorHalf, 1.28, 0.26));
+  endCap.add(box(0.11, 2.55, 0.14, jambMat, doorHalf, 1.28, 0.26));
+  endCap.add(box(doorHalf * 2 + 0.16, 0.11, 0.14, jambMat, 0, 2.55, 0.26));
   endCap.add(box(HALF_W * 2 + 0.6, 0.05, 2.0, carpMat, 0, 0.02, 0.35));
   const door928 = signPlane('Room 928', 1.18, { bg: '#10243a', canvasWidth: 1100, canvasHeight: 200 });
   door928.position.set(0, 2.58, -0.22);
@@ -4671,82 +5062,149 @@ function buildCorridor() {
   room.rotation.y = newYaw;
   const xOuter = (z) => xNear + (xFar - xNear) * ((z - z0) / (z1 - z0));
   const trap = [[xS, z0], [xS, z1], [xFar, z1], [xNear, z0]];
-  room.add(extrudeFootprint(trap, 0, 0.04, 0x55595d, { roughness: 0.96 }));
+  room.add(extrudeFootprint(trap, 0, 0.04, 0x45494d, { roughness: 0.96 }));
   const roomCarp = carpetTex();
   roomCarp.repeat.set(3, 5);
   const roomCarpMat = new THREE.MeshStandardMaterial({ map: roomCarp, color: 0xffffff, roughness: 0.96, metalness: 0, envMapIntensity: 0 });
   room.add(box(6.4, 0.02, 13.2, roomCarpMat, xS + 3.05, 0.05, (z0 + z1) / 2));
-  const tableTop = mat(0xd8d3c8, { roughness: 0.55 });
-  const tableLeg = mat(0x242424, { metalness: 0.35, roughness: 0.5 });
-  const seat = mat(0x6f9a38, { roughness: 0.58 });
-  const chairBlk = mat(0x1a1a1a, { roughness: 0.5 });
+
+  // Modular warm-oak seminar tables with dark edge trim, recessed modesty panel, T-legs & power strip
+  const tableWoodTex = veneerTex('#dcd1be');
+  tableWoodTex.repeat.set(1.2, 3.2);
+  const tableTop = new THREE.MeshStandardMaterial({ map: tableWoodTex, roughness: 0.44, metalness: 0.03 });
+  const tableTrim = mat(0x524c44, { roughness: 0.52 });
+  const tableModesty = mat(0x88847c, { roughness: 0.62 });
+  const tableLeg = mat(0x282b2e, { metalness: 0.45, roughness: 0.42 });
+  const grommetMat = mat(0xa8a39a, { metalness: 0.35, roughness: 0.45 });
+
+  // Contoured olive-green ergonomic seminar chair materials
+  const seatGreen = mat(0x608834, { roughness: 0.56 });
+  const seatTrim = mat(0x4b6e26, { roughness: 0.62 });
+  const chairMetal = mat(0x24272a, { metalness: 0.55, roughness: 0.38 });
+  const chairPad = mat(0x2d3034, { roughness: 0.52 });
+
   function seminarTable(x, z, len) {
-    room.add(box(1.22, 0.05, len, mat(0x6a6258, { roughness: 0.45 }), x, 0.70, z));
-    room.add(box(1.15, 0.045, len - 0.08, tableTop, x, 0.76, z));
-    room.add(box(1.05, 0.08, len - 0.3, mat(0xc8c2b6, { roughness: 0.6 }), x, 0.66, z));
-    for (const dz of [-len / 2 + 0.35, len / 2 - 0.35]) {
-      room.add(box(0.05, 0.64, 0.05, tableLeg, x - 0.45, 0.34, z + dz));
-      room.add(box(0.05, 0.64, 0.05, tableLeg, x + 0.45, 0.34, z + dz));
+    // Tabletop with chamfered dark under-edge
+    room.add(box(1.16, 0.032, len, tableTrim, x, 0.722, z));
+    room.add(box(1.12, 0.028, len - 0.04, tableTop, x, 0.748, z));
+    // Subtle slim brushed power/data channel
+    room.add(box(0.045, 0.006, len - 1.1, grommetMat, x, 0.763, z));
+    // Recessed under-table modesty apron
+    room.add(box(0.04, 0.24, len - 0.4, tableModesty, x, 0.57, z));
+    // Sleek dark metal T-legs with floor glides
+    const numLegs = Math.max(2, Math.round(len / 2.2) + 1);
+    for (let k = 0; k < numLegs; k++) {
+      const dz = -len / 2 + 0.35 + (k / (numLegs - 1)) * (len - 0.7);
+      // Horizontal floor foot bar
+      room.add(box(0.86, 0.032, 0.055, tableLeg, x, 0.042, z + dz));
+      // Twin upright columns
+      room.add(box(0.045, 0.66, 0.045, tableLeg, x - 0.32, 0.38, z + dz));
+      room.add(box(0.045, 0.66, 0.045, tableLeg, x + 0.32, 0.38, z + dz));
+      // Upper cross-beam
+      room.add(box(0.92, 0.04, 0.045, tableLeg, x, 0.69, z + dz));
     }
   }
+
   function seminarChair(x, z, rot) {
     const c = new THREE.Group();
-    const pan = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.055, 0.38), seat);
-    pan.position.y = 0.46;
+    // Contoured rounded seat pan with waterfall front
+    const pan = new THREE.Mesh(new RoundedBoxGeometry(0.43, 0.055, 0.41, 2, 0.02), seatGreen);
+    pan.position.set(0, 0.455, 0.01);
+    pan.rotation.x = -0.04;
     pan.castShadow = true;
     c.add(pan);
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.32), chairBlk);
-    pad.position.y = 0.42;
-    c.add(pad);
-    for (const sx of [-0.15, 0.15]) for (const sz of [-0.13, 0.13]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.42, 8), chairBlk);
-      leg.position.set(sx, 0.21, sz);
-      leg.castShadow = true;
-      c.add(leg);
+    // Dark molded under-seat shell
+    const under = new THREE.Mesh(new RoundedBoxGeometry(0.39, 0.028, 0.36, 2, 0.01), chairPad);
+    under.position.set(0, 0.422, 0.0);
+    c.add(under);
+    // Slightly splayed tubular steel 4-leg frame
+    for (const sx of [-0.175, 0.175]) {
+      for (const [sz, tiltX] of [[-0.16, 0.07], [0.16, -0.07]]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.43, 8), chairMetal);
+        leg.position.set(sx, 0.215, sz);
+        leg.rotation.x = tiltX;
+        leg.castShadow = true;
+        c.add(leg);
+      }
+      // Side armrest & back support loop
+      const armPost = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.013, 0.24, 8), chairMetal);
+      armPost.position.set(sx * 1.12, 0.55, -0.04);
+      c.add(armPost);
+      const armRest = new THREE.Mesh(new RoundedBoxGeometry(0.036, 0.022, 0.24, 2, 0.008), chairPad);
+      armRest.position.set(sx * 1.12, 0.665, 0.0);
+      c.add(armRest);
+      // Curved backrest support spine
+      const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.38, 8), chairMetal);
+      spine.position.set(sx * 0.72, 0.61, -0.175);
+      spine.rotation.x = -0.14;
+      c.add(spine);
     }
-    for (const sx of [-0.15, 0.15]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.46, 8), chairBlk);
-      post.position.set(sx, 0.72, -0.15);
-      post.castShadow = true;
-      c.add(post);
-    }
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.32, 0.03), seat);
-    back.position.set(0, 0.74, -0.145);
+    // Ergonomic slightly reclined rounded backrest with dark rear shell
+    const back = new THREE.Mesh(new RoundedBoxGeometry(0.41, 0.34, 0.045, 2, 0.02), seatGreen);
+    back.position.set(0, 0.74, -0.175);
+    back.rotation.x = -0.14;
+    back.castShadow = true;
     c.add(back);
-    const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.04, 0.035), mat(0x6f9a38, { roughness: 0.52 }));
-    topRail.position.set(0, 0.96, -0.15);
-    c.add(topRail);
+    const backShell = new THREE.Mesh(new RoundedBoxGeometry(0.39, 0.32, 0.018, 2, 0.012), seatTrim);
+    backShell.position.set(0, 0.74, -0.194);
+    backShell.rotation.x = -0.14;
+    c.add(backShell);
     c.position.set(x, 0, z);
     c.rotation.y = rot;
     room.add(c);
   }
-  seminarTable(xS + 2.15, 0.6, 6.2);
-  seminarTable(xS + 3.85, 2.2, 6.8);
-  for (let i = 0; i < 5; i++) {
-    const z = -1.8 + i * 1.25;
-    seminarChair(xS + 1.35, z, Math.PI / 2);
-    seminarChair(xS + 2.95, z, -Math.PI / 2);
-    seminarChair(xS + 4.65, z + 0.6, -Math.PI / 2);
+
+  // Two long modular seminar table rows cleanly aligned with the room axis, leaving a clear right-hand window aisle
+  seminarTable(xS + 1.95, 1.4, 7.0);
+  seminarTable(xS + 3.95, 1.9, 7.0);
+  for (let i = 0; i < 6; i++) {
+    const zLeft = -1.6 + i * 1.12;
+    const zRight = -1.1 + i * 1.12;
+    seminarChair(xS + 1.18, zLeft, Math.PI / 2);
+    seminarChair(xS + 2.74, zLeft, -Math.PI / 2);
+    seminarChair(xS + 4.74, zRight, -Math.PI / 2);
   }
-  room.add(box(0.7, 0.06, 0.52, mat(0x3a2814, { roughness: 0.7 }), xS + 5.15, 0.05, -0.4));
-  room.add(box(0.52, 0.42, 0.38, mat(0x5c3a1e, { roughness: 0.65 }), xS + 5.15, 0.32, -0.4));
-  room.add(box(0.42, 0.4, 0.3, mat(0x7a5230, { roughness: 0.58 }), xS + 5.15, 0.72, -0.4));
-  room.add(box(0.66, 0.045, 0.5, mat(0x3a2814, { roughness: 0.55 }), xS + 5.15, 0.96, -0.38));
-  const podiumTop = box(0.6, 0.06, 0.44, mat(0x8b5a2b, { roughness: 0.48 }), xS + 5.15, 1.04, -0.36);
-  podiumTop.rotation.x = -0.12;
+
+  // Refined modern walnut wooden lectern (kept per standing rule)
+  const lecWoodTex = veneerTex('#7a4f2d');
+  const lecWood = new THREE.MeshStandardMaterial({ map: lecWoodTex, roughness: 0.46 });
+  const lecDark = mat(0x2d2219, { roughness: 0.55 });
+  const lecX = xS + 5.15;
+  const lecZ = -0.65;
+  room.add(box(0.68, 0.05, 0.5, lecDark, lecX, 0.045, lecZ));
+  room.add(box(0.56, 0.92, 0.4, lecWood, lecX, 0.52, lecZ));
+  room.add(box(0.46, 0.78, 0.03, mat(0x5b391f, { roughness: 0.52 }), lecX, 0.53, lecZ + 0.195));
+  const podiumTop = box(0.66, 0.045, 0.48, lecWood, lecX, 1.02, lecZ + 0.02);
+  podiumTop.rotation.x = -0.16;
   room.add(podiumTop);
+  const podiumLip = box(0.64, 0.035, 0.025, lecDark, lecX, 0.995, lecZ + 0.24);
+  room.add(podiumLip);
+  // Slim gooseneck microphone on lectern
+  const micStem = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.19, 8), chairMetal);
+  micStem.position.set(lecX - 0.18, 1.11, lecZ + 0.06);
+  micStem.rotation.x = 0.22;
+  room.add(micStem);
+  const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), mat(0x181a1c, { roughness: 0.7 }));
+  micHead.position.set(lecX - 0.18, 1.20, lecZ + 0.08);
+  room.add(micHead);
+
   // Whiteboard stays off the entrance wall so the Room 928 doorway opens into the room.
-  room.add(box(0.05, 1.15, 2.2, mat(0xc8c2b4, { roughness: 0.6 }), xS + 0.12, 1.6, 1.4));
-  room.add(box(0.03, 0.95, 2.0, mat(0xf7f7f5, { roughness: 0.35 }), xS + 0.16, 1.6, 1.4));
-  room.add(box(1.55, 0.9, 0.06, mat(0x1a1a1a, { roughness: 0.45 }), xS + 2.3, 1.75, z1 - 0.1));
-  room.add(box(1.28, 0.68, 0.03, mat(0x12324e, { emissive: 0x1a4a72, emissiveIntensity: 0.4, roughness: 0.3 }), xS + 2.3, 1.78, z1 - 0.14));
-  const roomWall = plasterMat(0xf3eee4);
-  const mullion = mat(0xc8c2b4, { roughness: 0.45, metalness: 0.08 });
+  room.add(box(0.04, 1.24, 2.6, mat(0xc4bfb2, { roughness: 0.5 }), xS + 0.11, 1.62, 1.5));
+  room.add(box(0.025, 1.12, 2.48, mat(0xf7f8f6, { roughness: 0.28 }), xS + 0.14, 1.62, 1.5));
+  // Sleek 16:9 wall-mounted conference display on front wall (z1)
+  room.add(box(2.16, 1.22, 0.055, mat(0x16181a, { roughness: 0.35 }), xS + 2.8, 1.78, z1 - 0.1));
+  room.add(box(2.04, 1.12, 0.025, mat(0x132b42, { emissive: 0x1a3e5e, emissiveIntensity: 0.35, roughness: 0.22 }), xS + 2.8, 1.78, z1 - 0.13));
+
+  const roomWall = plasterMat(0xf2eee5);
+  const mullion = mat(0x524e47, { roughness: 0.38, metalness: 0.35 });
+  const sillLedgeMat = mat(0xe6e1d6, { roughness: 0.45 });
+  const roomSkirt = mat(0x3a3c40, { roughness: 0.72 });
   function quiet(mesh) {
     mesh.userData.noReceive = true;
     return mesh;
   }
   room.add(quiet(box(0.16, 3.35, z1 - z0, roomWall, xS, 1.68, (z0 + z1) / 2)));
+  room.add(box(0.03, 0.08, z1 - z0, roomSkirt, xS + 0.09, 0.08, (z0 + z1) / 2));
   room.add(doorSlab(0.05, 2.45, 0.96, doorWoodMat, doorEdgeMat, xS + 0.03, 1.25, 5.1));
   const end0 = xNear - xS;
   const end1 = xFar - xS;
@@ -4758,60 +5216,86 @@ function buildCorridor() {
   room.add(quiet(box(rightW, 3.35, 0.16, roomWall, doorCx + roomDoorHalf + rightW / 2, 1.68, z0)));
   room.add(quiet(box(roomDoorHalf * 2, 0.7, 0.16, roomWall, doorCx, 3.0, z0)));
   room.add(quiet(box(end1, 3.35, 0.16, roomWall, xS + end1 / 2, 1.68, z1)));
-  for (let s = 0; s < 5; s++) {
-    room.add(box(0.72, 0.16, 0.28, mat(0xd7d2c8, { roughness: 0.7 }), xS + 0.85, 0.16 + s * 0.16, 3.6 + s * 0.28));
-  }
+  room.add(box(end1, 0.08, 0.03, roomSkirt, xS + end1 / 2, 0.08, z1 - 0.09));
+
+  // Right-hand panoramic window wall with crisp dark champagne-bronze mullions, sill ledge & blind valance
   const dx = xFar - xNear;
   const dz = z1 - z0;
   const wallLen = Math.hypot(dx, dz);
   const yaw = Math.atan2(dx, dz);
-  const panes = 4;
+  const panes = 5;
   for (let i = 0; i < panes; i++) {
     const u0 = i / panes;
     const u1 = (i + 1) / panes;
     const um = (u0 + u1) / 2;
     const px = xNear + dx * um;
     const pz = z0 + dz * um;
-    const seg = wallLen / panes - 0.12;
-    const pane = box(0.04, 2.2, seg, glassMat({ color: 0xb7d7e6, opacity: 0.34, envMapIntensity: 1.7, extra: { roughness: 0.05, metalness: 0.22 } }), px, 1.7, pz);
+    const seg = wallLen / panes - 0.08;
+    const pane = box(0.04, 2.24, seg, glassMat({ color: 0xb7d7e6, opacity: 0.32, envMapIntensity: 1.7, extra: { roughness: 0.05, metalness: 0.22 } }), px, 1.72, pz);
     pane.rotation.y = yaw;
     room.add(pane);
-    const sheen = box(0.02, 2.05, seg * 0.92, glassMat({ color: 0xf4fbff, opacity: 0.12, envMapIntensity: 1.8, extra: { roughness: 0.02, metalness: 0.05 } }), px - 0.04, 1.78, pz);
+    const sheen = box(0.02, 2.08, seg * 0.92, glassMat({ color: 0xf4fbff, opacity: 0.11, envMapIntensity: 1.8, extra: { roughness: 0.02, metalness: 0.05 } }), px - 0.04, 1.78, pz);
     sheen.rotation.y = yaw;
     sheen.userData.noCast = true;
     room.add(sheen);
-    const mull = box(0.12, 2.7, 0.1, mullion, xNear + dx * u0, 1.7, z0 + dz * u0);
+    const mull = box(0.11, 2.66, 0.085, mullion, xNear + dx * u0, 1.72, z0 + dz * u0);
     mull.rotation.y = yaw;
     room.add(mull);
-    const transom = box(0.1, 0.08, seg, mullion, px, 2.85, pz);
+    const transom = box(0.09, 0.07, seg, mullion, px, 2.86, pz);
     transom.rotation.y = yaw;
     room.add(transom);
-    const mid = box(0.08, 0.06, seg, mullion, px, 1.55, pz);
+    const mid = box(0.07, 0.055, seg, mullion, px, 1.56, pz);
     mid.rotation.y = yaw;
     room.add(mid);
   }
-  const sill = box(0.16, 0.42, wallLen, roomWall, (xNear + xFar) / 2, 0.28, (z0 + z1) / 2);
+  const sill = box(0.18, 0.46, wallLen, roomWall, (xNear + xFar) / 2, 0.25, (z0 + z1) / 2);
   sill.rotation.y = yaw;
   room.add(sill);
-  const head = box(0.16, 0.55, wallLen, roomWall, (xNear + xFar) / 2, 3.15, (z0 + z1) / 2);
+  const sillCap = box(0.28, 0.05, wallLen, sillLedgeMat, (xNear + xFar) / 2 - 0.05, 0.50, (z0 + z1) / 2);
+  sillCap.rotation.y = yaw;
+  room.add(sillCap);
+  const head = box(0.24, 0.48, wallLen, roomWall, (xNear + xFar) / 2 - 0.04, 3.12, (z0 + z1) / 2);
   head.rotation.y = yaw;
   room.add(head);
-  const roomCeil = extrudeFootprint(trap, 3.28, 3.36, 0xf4f1ea, { roughness: 0.8 });
-  roomCeil.userData.noCast = true;
-  room.add(roomCeil);
-  const slatWood = woodTex('#a67c52');
+
+  // Ceiling matching Prof. Ko's R928A/B blueprint (cyt-r928-user.jpg) and real photo (11-seminar-room.jpg):
+  // Dark acoustic plenum backing + dense deep walnut slats + 3 longitudinal supply-air/LED channels
+  const roomCeilDark = extrudeFootprint(trap, 3.28, 3.36, 0x2a2622, { roughness: 0.92 });
+  roomCeilDark.userData.noCast = true;
+  room.add(roomCeilDark);
+  // White perimeter soffit bulkhead along window wall
+  const winSoffit = box(1.05, 0.14, wallLen, roomWall, (xNear + xFar) / 2 - 0.45, 3.22, (z0 + z1) / 2);
+  winSoffit.rotation.y = yaw;
+  winSoffit.userData.noCast = true;
+  room.add(winSoffit);
+  // Dense medium-dark walnut vertical ceiling baffles
+  const slatWood = woodTex('#6d4a2d');
   slatWood.repeat.set(1, 3);
-  const slatMat = new THREE.MeshStandardMaterial({ map: slatWood, roughness: 0.5 });
-  for (let z = z0 + 0.45; z < z1 - 0.35; z += 0.36) {
-    const span = Math.min(xOuter(z) - xS - 0.7, 7.2);
-    const slat = box(span, 0.045, 0.14, slatMat, xS + 0.45 + span / 2, 3.2, z);
+  const slatMat = new THREE.MeshStandardMaterial({ map: slatWood, roughness: 0.52 });
+  for (let z = z0 + 0.32; z < z1 - 0.24; z += 0.16) {
+    const span = Math.max(1.2, xOuter(z) - xS - 1.05);
+    const slat = box(span, 0.088, 0.048, slatMat, xS + 0.18 + span / 2, 3.20, z);
     slat.userData.noCast = true;
     room.add(slat);
   }
-  for (const lz of [-2.2, 0.4, 3.0, 5.6]) {
-    const down = box(1.1, 0.03, 0.28, mat(0xfff6e4, { emissive: 0xffe8c0, emissiveIntensity: 0.75, roughness: 0.35 }), xS + 2.4, 3.16, lz);
-    down.userData.noCast = true;
-    room.add(down);
+  // 3 longitudinal supply-air louver channels + recessed linear LED light tubes matching the floor plan
+  const ductChanMat = mat(0xdcd8d0, { roughness: 0.58 });
+  const ledTubeMat = mat(0xfffaf0, { emissive: 0xfff2d6, emissiveIntensity: 0.95, roughness: 0.25 });
+  for (const cx of [xS + 1.75, xS + 3.55, xS + 5.35]) {
+    const zMin = z0 + 0.35;
+    const zMax = z1 - 0.35;
+    if (cx < xOuter(zMin) - 0.85) {
+      const chanLen = zMax - zMin;
+      const chan = box(0.22, 0.095, chanLen, ductChanMat, cx, 3.195, (zMin + zMax) / 2);
+      chan.userData.noCast = true;
+      room.add(chan);
+      // Recessed 1000mm LED linear tubes integrated along the bays
+      for (const lz of [-2.4, 0.1, 2.6, 5.1, 7.4]) {
+        const tube = box(0.08, 0.025, 1.15, ledTubeMat, cx - 0.42, 3.155, lz);
+        tube.userData.noCast = true;
+        room.add(tube);
+      }
+    }
   }
   // Hillside campus beyond the slanted wall: cream blocks, a tiled roof, slopes, trees, harbour.
   const campus = new THREE.Group();
