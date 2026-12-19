@@ -39,6 +39,11 @@ def load():
     return site, events, economists
 
 
+def _norm_name(s):
+    s = re.sub(r"\([^)]*\)", " ", s)
+    return " ".join(s.lower().split())
+
+
 class Ctx:
     def __init__(self, site, events, economists, depth, show_review):
         self.site = site
@@ -49,6 +54,28 @@ class Ctx:
         self.depth = depth
         self.prefix = "../" * depth
         self.show_review = show_review
+        self.person_urls = {}
+        for g in economists.get("groups", []):
+            for p in g.get("people", []):
+                if p.get("url"):
+                    self.person_urls[p["name"].lower()] = p["url"]
+                    norm = _norm_name(p["name"])
+                    self.person_urls[norm] = p["url"]
+                    parts = norm.split()
+                    if len(parts) >= 2:
+                        self.person_urls[parts[0] + " " + parts[-1]] = p["url"]
+
+    def lookup_url(self, name):
+        key = name.lower()
+        if key in self.person_urls:
+            return self.person_urls[key]
+        norm = _norm_name(name)
+        if norm in self.person_urls:
+            return self.person_urls[norm]
+        parts = norm.split()
+        if len(parts) >= 2:
+            return self.person_urls.get(parts[0] + " " + parts[-1])
+        return None
 
     def url(self, path):
         return self.prefix + path
@@ -70,21 +97,22 @@ def review_note(ctx, obj):
         re.sub(r"^Review note:\s*", "", note))
 
 
-def person(p):
+def person(p, ctx=None):
     name = esc(p["name"])
-    if p.get("url"):
-        name = '<a href="%s" rel="noopener">%s</a>' % (esc(p["url"]), name)
+    url = p.get("url") or (ctx.lookup_url(p["name"]) if ctx else None)
+    if url:
+        name = '<a href="%s" rel="noopener">%s</a>' % (esc(url), name)
     aff = ' <span class="aff">(%s)</span>' % esc(p["affiliation"]) if p.get("affiliation") else ""
     return "<li>%s%s</li>" % (name, aff)
 
 
-def people_groups(groups):
+def people_groups(groups, ctx=None):
     out = []
     for g in groups:
         out.append('<div class="group">')
         if g.get("label"):
             out.append('<h4 class="group__label">%s</h4>' % esc(g["label"]))
-        out.append('<ul class="people">%s</ul>' % "".join(person(p) for p in g.get("people", [])))
+        out.append('<ul class="people">%s</ul>' % "".join(person(p, ctx) for p in g.get("people", [])))
         if g.get("note"):
             out.append('<p class="note">%s</p>' % esc(g["note"]))
         out.append("</div>")
@@ -114,6 +142,8 @@ def paragraphs_with_links(ctx, paras):
                 parts.append('<a href="%s">%s</a>' % (ctx.event_url(part["event"]), esc(part["text"])))
             elif "internal" in part:
                 parts.append('<a href="%s">%s</a>' % (ctx.url(part["internal"]), esc(part["text"])))
+            elif "mailto" in part:
+                parts.append('<a href="mailto:%s">%s</a>' % (esc(part["mailto"]), esc(part["text"])))
             else:
                 parts.append('<a href="%s" rel="noopener">%s</a>' % (esc(part["external"]), esc(part["text"])))
         out.append("<p>%s</p>" % "".join(parts))
@@ -169,6 +199,8 @@ def hero(ctx, ev, is_current):
 
 def sec_date(ctx, ev):
     d = ev["date"]
+    if d.get("hideSection"):
+        return ""
     body = '<p class="lead">%s</p>' % "<br>".join(esc(x) for x in d["lines"])
     if d.get("days"):
         body += '<ul class="daylist">' + "".join(
@@ -177,14 +209,32 @@ def sec_date(ctx, ev):
     return section("date", "Date", body + review_note(ctx, d))
 
 
+def _map_media(ctx, m):
+    parts = []
+    if m.get("embed"):
+        parts.append('<div class="embed embed--map"><iframe src="%s" title="%s" loading="lazy" allowfullscreen '
+                     'referrerpolicy="no-referrer-when-downgrade"></iframe></div>'
+                     % (esc(m["embed"]), esc(m.get("embedTitle", "Map"))))
+    if m.get("image"):
+        parts.append('<figure class="figure figure--map">%s</figure>' % image(ctx, m["image"], "map-img"))
+    return "".join(parts)
+
+
 def sec_venue(ctx, ev):
     v = ev["venue"]
-    body = '<address class="venue">%s</address>' % "<br>".join(esc(x) for x in v["lines"])
+    m = ev.get("map")
+    info = '<address class="venue">%s</address>' % "<br>".join(esc(x) for x in v["lines"])
     if v.get("placeholder"):
-        body = placeholder(v["placeholder"])
+        info = placeholder(v["placeholder"])
     if v.get("image"):
-        body += '<figure class="figure figure--venue">%s</figure>' % image(ctx, v["image"], "venue-img")
-    return section("venue", "Venue", body + review_note(ctx, v))
+        info += '<figure class="figure figure--venue">%s</figure>' % image(ctx, v["image"], "venue-img")
+    if m and not m.get("placeholder") and (m.get("embed") or m.get("image")):
+        body = ('<div class="venue-grid">'
+                '<div class="venue-grid__info">%s</div>'
+                '<div class="venue-grid__map">%s</div>'
+                '</div>' % (info, _map_media(ctx, m)))
+        return section("venue", "Venue & Map", body + review_note(ctx, v) + review_note(ctx, m))
+    return section("venue", "Venue", info + review_note(ctx, v))
 
 
 def sec_speakers(ctx, ev):
@@ -195,14 +245,14 @@ def sec_speakers(ctx, ev):
     if s.get("groups"):
         if s.get("groupsHeading"):
             body += '<h3 class="subhead">%s</h3>' % esc(s["groupsHeading"])
-        body += '<div class="groups">%s</div>' % people_groups(s["groups"])
+        body += '<div class="groups">%s</div>' % people_groups(s["groups"], ctx)
         if s.get("groupsNote"):
             body += '<p class="note">%s</p>' % esc(s["groupsNote"])
     for g in s.get("extraGroups", []):
         body += '<div class="groups groups--extra">'
         if g.get("label"):
             body += '<h3 class="subhead">%s</h3>' % esc(g["label"])
-        body += people_groups([dict(g, label=None)])
+        body += people_groups([dict(g, label=None)], ctx)
         body += "</div>"
     for g in s.get("placeholderGroups", []):
         body += '<h3 class="subhead">%s</h3><div class="groups">' % esc(g["label"])
@@ -214,7 +264,7 @@ def sec_speakers(ctx, ev):
         d3 = s["day3"]
         body += '<div class="day3-box"><h3 class="subhead subhead--accent">%s</h3>' % esc(d3["label"])
         if d3.get("people"):
-            body += '<div class="groups">%s</div>' % people_groups([{"people": d3["people"], "note": d3.get("note")}])
+            body += '<div class="groups">%s</div>' % people_groups([{"people": d3["people"], "note": d3.get("note")}], ctx)
         elif d3.get("text"):
             body += placeholder(d3["text"])
         body += "</div>"
@@ -352,14 +402,12 @@ def sec_map(ctx, ev):
     m = ev.get("map")
     if not m:
         return ""
+    if ev.get("venue") and not m.get("placeholder") and (m.get("embed") or m.get("image")):
+        return ""
     body = ""
     if m.get("address"):
         body += '<address class="venue venue--map">%s</address>' % "<br>".join(esc(x) for x in m["address"])
-    if m.get("embed"):
-        body += ('<div class="embed embed--map"><iframe src="%s" title="%s" loading="lazy" allowfullscreen '
-                 'referrerpolicy="no-referrer-when-downgrade"></iframe></div>' % (esc(m["embed"]), esc(m.get("embedTitle", "Map"))))
-    if m.get("image"):
-        body += '<figure class="figure figure--map">%s</figure>' % image(ctx, m["image"], "map-img")
+    body += _map_media(ctx, m)
     if m.get("placeholder"):
         body += placeholder(m["placeholder"])
     return section("map", m.get("heading", "Map"), body + review_note(ctx, m))
@@ -400,7 +448,7 @@ def sec_committee(ctx, ev):
     if c.get("placeholder"):
         body = placeholder(c["placeholder"])
     else:
-        body = '<div class="groups groups--committee">%s</div>' % people_groups(c["groups"])
+        body = '<div class="groups groups--committee">%s</div>' % people_groups(c["groups"], ctx)
     return section("committee", c.get("heading", "Organizing Committee"), body + review_note(ctx, c))
 
 
@@ -440,7 +488,7 @@ def sec_registration(ctx, ev):
     if r.get("placeholder"):
         body = placeholder(r["placeholder"])
     else:
-        body = "".join("<p>%s</p>" % esc(x) for x in r["paragraphs"])
+        body = paragraphs_with_links(ctx, r["paragraphs"])
     return section("registration", "Registration", body + review_note(ctx, r))
 
 
@@ -520,6 +568,9 @@ def layout(ctx, title, body, page, description, ev=None, section_nav=None):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%(title)s</title>
 <meta name="description" content="%(desc)s">
+<meta property="og:type" content="website">
+<meta property="og:title" content="%(title)s">
+<meta property="og:description" content="%(desc)s">
 <link rel="icon" href="%(p)sassets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="%(p)sassets/css/style.css">
 <script src="%(p)sassets/js/main.js" defer></script>

@@ -386,10 +386,10 @@
     "paragraphs": [
       {
         "parts": [
-          "This is our summer workshop in the summer that follows our successful ",
+          "This is our summer workshop following our successful ",
           {
             "text": "Greater Bay Area Economics Conference",
-            "external": "https://sites.google.com/view/gba-economics-conference/home"
+            "event": "2025"
           },
           " in March 2025."
         ]

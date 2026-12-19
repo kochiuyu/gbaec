@@ -14,12 +14,12 @@
     {
       "day": "Day 1",
       "date": "Monday, 8 March",
-      "label": "Conference"
+      "label": "Economic Theory"
     },
     {
       "day": "Day 2",
       "date": "Tuesday, 9 March",
-      "label": "Conference"
+      "label": "Economic Theory"
     },
     {
       "day": "Day 3",
@@ -29,6 +29,7 @@
     }
   ],
   "date": {
+    "hideSection": true,
     "lines": [
       "Mar 8th (MON) - 10th (WED), 2027",
       "(Hong Kong Time)"
@@ -202,7 +203,7 @@
         "Take the East Rail Line to University Station (大學站), Exit B—closest to Cheng Yu Tung Building (CYT).",
         "Runs ~5:30 AM–1:00 AM daily. Pay with Octopus, contactless cards, Apple Pay, or Google Pay. Route planner: (www.mtr.com.hk)."
       ],
-      "mtrUrl": "http://www.mtr.com.hk"
+      "mtrUrl": "https://www.mtr.com.hk"
     },
     "diagrams": [
       {
@@ -262,12 +263,26 @@
   },
   "registration": {
     "paragraphs": [
-      "There is no registration fee for the conference. However, please let us know in advance if you plan to attend so we can guarantee a seat and arrange a larger venue if needed.",
+      {
+        "parts": [
+          "There is no registration fee for the conference. However, please contact ",
+          {
+            "text": "Chiu Yu Ko",
+            "mailto": "chiuyuko@cuhk.edu.hk"
+          },
+          " or ",
+          {
+            "text": "Yangyi Deng",
+            "mailto": "dengyangyi@link.cuhk.edu.hk"
+          },
+          " in advance if you plan to attend so we can guarantee a seat and arrange a larger venue if needed."
+        ]
+      },
       "Due to budget constraints, conference lunch and dinner will be provided only to invited participants."
     ]
   },
   "related": {
-    "heading": "GBA Economists",
+    "heading": "Previous Events & Directory",
     "previousEvents": true,
     "paragraphs": [
       {

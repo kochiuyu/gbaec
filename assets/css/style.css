@@ -128,6 +128,10 @@ address { font-style: normal; }
 .note { color: var(--muted); font-size: .93rem; }
 .venue { font-size: 1.15rem; line-height: 1.55; }
 .venue--map { margin-bottom: 1rem; }
+.venue-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.25rem; align-items: start; }
+.venue-grid__info .figure { margin-top: .9rem; }
+.venue-grid__map .embed--map { width: 100%; }
+@media (max-width: 720px) { .venue-grid { grid-template-columns: 1fr; } }
 
 .daylist { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .4rem; }
 .daylist li { display: flex; gap: .8rem; align-items: baseline; }
