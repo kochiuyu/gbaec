@@ -3188,246 +3188,426 @@ function buildRoute(foot) {
     group.add(mesh);
     return mesh;
   }
-  // KMB champagne double-decker, or the bright green decker beside Cheng Yu Tung.
-  // Local +Z is the front. Rounded nose, domed roof, two window decks, destination blind.
+  function addWheelArches(group, halfW, wheelZs, radius) {
+    const archMat = mat(0x16191c, { roughness: 0.85 });
+    const archGeo = new THREE.CylinderGeometry(radius + 0.08, radius + 0.08, 0.08, 16, 1, false, 0, Math.PI);
+    archGeo.rotateZ(Math.PI / 2);
+    for (const wz of wheelZs) {
+      for (const sx of [-1, 1]) {
+        const arch = new THREE.Mesh(archGeo, archMat);
+        arch.position.set(sx * (halfW - 0.01), radius + 0.02, wz);
+        arch.userData.noCast = true;
+        group.add(arch);
+      }
+    }
+  }
+  function addPlate(group, w, h, x, y, z, yellow = false, flip = false) {
+    const m = box(w, h, 0.02, mat(yellow ? 0xf2c938 : 0xf4f5f2, { roughness: 0.4 }), x, y, z);
+    if (flip) m.rotation.y = Math.PI;
+    m.userData.noCast = true;
+    group.add(m);
+  }
+
+  // KMB champagne double-decker (Enviro500 / B9TL), or the bright green decker beside Cheng Yu Tung.
+  // Local +Z is the front. Flush two-level glazed front, integrated amber destination blind, 3 axles.
   function makeDeckBus(route, livery) {
     const bus = new THREE.Group();
     const green = livery === 'green';
-    const paint = mat(green ? 0x2fbf55 : 0xe6d09a, { roughness: 0.38, metalness: 0.08 });
-    const roofPaint = mat(green ? 0x3dcc62 : 0xf0e0b4, { roughness: 0.4, metalness: 0.05 });
-    const skirt = mat(0x1a1e22, { roughness: 0.72 });
-    const frame = mat(0x1c2830, { roughness: 0.36, metalness: 0.3 });
-    const cream = mat(0xf6efe0, { roughness: 0.42 });
-    const bumper = mat(0x2a3036, { roughness: 0.45, metalness: 0.25 });
+    const paint = mat(green ? 0x28b850 : 0xcfb98b, { roughness: 0.38, metalness: 0.1 });
+    const roofPaint = mat(green ? 0x38c960 : 0xdccaa2, { roughness: 0.42, metalness: 0.06 });
+    const skirt = mat(0x202428, { roughness: 0.72 });
+    const frame = mat(0x141a20, { roughness: 0.34, metalness: 0.28 });
+    const trim = mat(green ? 0xeef6ee : 0xebe1cc, { roughness: 0.42 });
+    const bumper = mat(0x282d32, { roughness: 0.48, metalness: 0.2 });
+    const grille = mat(0x181c20, { roughness: 0.55 });
+    const amber = mat(0xf59e0b, { emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.3 });
     const tint = busGlass();
     const L = 10.8;
-    const W = 2.42;
-    const front = L / 2;
+    const W = 2.44;
+    const front = L / 2; // 5.40
+
+    // Main body shell: keep front nose flush & clean (accounting for 0.06 bevel -> front surface ~front+0.02)
     const shell = new THREE.Shape();
-    shell.moveTo(-front + 0.22, 0.48);
-    shell.lineTo(front - 0.7, 0.48);
-    shell.quadraticCurveTo(front + 0.04, 0.54, front + 0.08, 1.15);
-    shell.lineTo(front + 0.06, 2.05);
-    shell.quadraticCurveTo(front + 0.02, 2.28, front - 0.18, 2.42);
-    shell.lineTo(front - 0.22, 3.55);
-    shell.quadraticCurveTo(front - 0.28, 4.12, front - 0.85, 4.28);
-    shell.quadraticCurveTo(0.1, 4.42, -front + 0.85, 4.26);
-    shell.quadraticCurveTo(-front + 0.08, 4.1, -front + 0.02, 3.4);
-    shell.lineTo(-front + 0.02, 1.05);
-    shell.quadraticCurveTo(-front + 0.05, 0.52, -front + 0.22, 0.48);
-    bus.add(bodyFromProfile(shell, W, paint, 0, 0, 0, 0.08));
-    const roof = box(W - 0.22, 0.08, L - 1.7, roofPaint, 0, 4.32, -0.08);
+    shell.moveTo(-front + 0.16, 0.46);
+    shell.lineTo(front - 0.28, 0.46);
+    shell.quadraticCurveTo(front - 0.04, 0.5, front - 0.04, 0.92);
+    shell.lineTo(front - 0.06, 2.25);
+    shell.lineTo(front - 0.14, 3.85);
+    shell.quadraticCurveTo(front - 0.2, 4.24, front - 0.65, 4.28);
+    shell.lineTo(-front + 0.55, 4.28);
+    shell.quadraticCurveTo(-front + 0.06, 4.22, -front + 0.02, 3.8);
+    shell.lineTo(-front + 0.02, 0.85);
+    shell.quadraticCurveTo(-front + 0.04, 0.5, -front + 0.16, 0.46);
+    bus.add(bodyFromProfile(shell, W, paint, 0, 0, 0, 0.06));
+
+    // Roof panel + compact roof AC pod
+    const roof = box(W - 0.28, 0.06, L - 1.3, roofPaint, 0, 4.35, -0.06);
     roof.userData.noCast = true;
     bus.add(roof);
-    const band = box(W + 0.04, 0.28, L - 1.2, skirt, 0, 0.64, -0.04);
+    const acPod = box(W - 0.72, 0.18, 2.8, mat(0xd8d2c4, { roughness: 0.5 }), 0, 4.44, -0.4);
+    acPod.userData.noCast = true;
+    bus.add(acPod);
+
+    // Lower dark skirt & subtle mid-deck beltline
+    const band = box(W + 0.02, 0.24, L - 0.6, skirt, 0, 0.58, -0.04);
     band.userData.noCast = true;
     bus.add(band);
-    const belt = box(W + 0.05, 0.1, L - 1.4, cream, 0, 2.28, -0.06);
+    const belt = box(W + 0.04, 0.08, L - 0.5, trim, 0, 2.34, -0.04);
     belt.userData.noCast = true;
     bus.add(belt);
-    sidePanes(bus, 1.55, 1.08, -3.7, 3.35, 0.92, W / 2, tint, frame, 0.9);
-    sidePanes(bus, 3.22, 1.18, -3.75, 2.7, 0.92, W / 2, tint, frame, 0.9);
-    pane(bus, W - 0.16, 1.28, 0.06, tint, 0, 1.58, front + 0.1, -0.06);
-    pane(bus, W - 0.18, 1.38, 0.06, tint, 0, 3.08, front + 0.04, -0.08);
-    pane(bus, W - 0.28, 1.15, 0.05, tint, 0, 3.18, -front - 0.03);
-    pane(bus, W - 0.32, 0.88, 0.05, tint, 0, 1.58, -front - 0.03);
-    const dest = fleetLabel(route, 1.55, '#14110c', '#ffb020');
-    dest.position.set(0, 3.95, front - 0.02);
-    dest.rotation.x = -0.04;
+
+    // Continuous flush dark window bands on both decks (wrap close to front & rear)
+    sidePanes(bus, 1.62, 1.06, -4.15, 3.95, 0.9, W / 2, tint, frame, 0.92);
+    sidePanes(bus, 3.24, 1.18, -4.15, 3.95, 0.9, W / 2, tint, frame, 0.92);
+
+    // FRONT: Two-level glazed KMB face clearly proud of the shell (bevel front is ~front+0.02 lower, front-0.06 upper)
+    // Lower-deck driver windscreen + dark surround + twin wipers
+    pane(bus, W - 0.12, 1.18, 0.05, frame, 0, 1.66, front + 0.015, -0.04);
+    pane(bus, W - 0.22, 1.06, 0.04, tint, 0, 1.66, front + 0.032, -0.04);
+    pane(bus, 0.68, 0.025, 0.03, frame, -0.35, 1.18, front + 0.062, 0);
+    pane(bus, 0.68, 0.025, 0.03, frame, 0.35, 1.18, front + 0.062, 0);
+
+    // Upper-deck panoramic windscreen + integrated black destination blind housing at bottom of upper glass
+    pane(bus, W - 0.12, 1.52, 0.05, frame, 0, 3.26, front - 0.045, -0.05);
+    pane(bus, W - 0.22, 1.02, 0.04, tint, 0, 3.44, front - 0.025, -0.05);
+    const dest = fleetLabel(route, 1.56, '#101214', '#ffb820');
+    dest.position.set(0, 2.74, front + 0.015);
+    dest.rotation.x = -0.05;
     bus.add(dest);
-    const destRear = fleetLabel(route, 0.95, '#14110c', '#ffb020');
-    destRear.position.set(0, 3.62, -front - 0.05);
-    destRear.rotation.y = Math.PI;
-    bus.add(destRear);
-    pane(bus, W - 0.2, 0.16, 0.12, bumper, 0, 0.52, front + 0.02);
+
+    // Shaped lower front fascia: bumper, recessed grille slats, headlight clusters, indicators, plate
+    pane(bus, W - 0.04, 0.18, 0.12, bumper, 0, 0.54, front + 0.04);
+    pane(bus, 1.12, 0.24, 0.04, grille, 0, 0.84, front + 0.03);
+    for (const gy of [0.78, 0.84, 0.9]) {
+      pane(bus, 1.04, 0.02, 0.03, mat(0x50565c, { roughness: 0.4 }), 0, gy, front + 0.045);
+    }
+    addPlate(bus, 0.46, 0.11, 0, 0.58, front + 0.105, false);
     const lamp = lampMat();
     const tail = mat(0xe53935, { emissive: 0xb71c1c, emissiveIntensity: 0.45 });
-    for (const sx of [-0.82, 0.82]) {
-      pane(bus, 0.36, 0.18, 0.06, lamp, sx, 0.86, front + 0.1);
-      pane(bus, 0.26, 0.16, 0.05, tail, sx, 0.92, -front - 0.02);
+    for (const sx of [-1, 1]) {
+      // Sculpted headlight housing + lamp + amber turn indicator
+      pane(bus, 0.44, 0.2, 0.05, frame, sx * 0.84, 0.86, front + 0.03);
+      pane(bus, 0.26, 0.13, 0.04, lamp, sx * 0.78, 0.86, front + 0.05);
+      pane(bus, 0.11, 0.12, 0.04, amber, sx * 0.98, 0.86, front + 0.05);
+      // High-mounted bus wing mirrors on stalks
+      bus.add(box(0.04, 0.04, 0.26, frame, sx * (W / 2 + 0.08), 2.18, front - 0.08));
+      bus.add(box(0.11, 0.38, 0.14, frame, sx * (W / 2 + 0.12), 2.02, front + 0.04));
+      // Rear vertical tail-light cluster (red brake + amber indicator + reverse)
+      pane(bus, 0.16, 0.52, 0.04, frame, sx * 0.96, 1.08, -front - 0.04);
+      pane(bus, 0.11, 0.22, 0.04, tail, sx * 0.96, 1.18, -front - 0.055);
+      pane(bus, 0.11, 0.14, 0.04, amber, sx * 0.96, 0.96, -front - 0.055);
     }
-    bus.add(box(0.1, 0.42, 0.16, frame, -W / 2 - 0.06, 1.92, front - 0.62));
-    bus.add(box(0.1, 0.42, 0.16, frame, W / 2 + 0.06, 1.92, front - 0.62));
-    addAxles(bus, [-W / 2 - 0.04, W / 2 + 0.04], [front - 1.9, -front + 1.75], 0.5, 0.26);
-    const shade = contactDisc(1.35, 4.7);
-    shade.position.y = 0.1;
+
+    // REAR: upper window, integrated rear route display, engine louvres, rear bumper & yellow HK plate
+    pane(bus, W - 0.24, 1.06, 0.05, frame, 0, 3.24, -front - 0.04);
+    pane(bus, W - 0.34, 0.94, 0.04, tint, 0, 3.24, -front - 0.055);
+    const destRear = fleetLabel(route, 0.92, '#101214', '#ffb820');
+    destRear.position.set(0, 3.92, -front - 0.06);
+    destRear.rotation.y = Math.PI;
+    bus.add(destRear);
+    pane(bus, W - 0.6, 0.55, 0.04, grille, 0, 1.28, -front - 0.04);
+    pane(bus, W - 0.06, 0.18, 0.1, bumper, 0, 0.54, -front - 0.04);
+    addPlate(bus, 0.46, 0.11, 0, 0.72, -front - 0.06, true, true);
+
+    // Iconic 3-axle KMB double-decker wheels + wheel arches
+    const axleZs = [front - 1.85, -front + 2.55, -front + 1.35];
+    addWheelArches(bus, W / 2, axleZs, 0.5);
+    addAxles(bus, [-W / 2 - 0.02, W / 2 + 0.02], axleZs, 0.48, 0.24);
+    const shade = contactDisc(1.38, 4.9);
+    shade.position.y = 0.08;
     bus.add(shade);
     return bus;
   }
-  // Champagne single-decker, same rounded family as the KMB doubles.
+
+  // Champagne single-decker (Enviro200 / 272A): shaped bus fascia, integrated destination blind, large glazing.
   function makeSingleBus(route) {
     const bus = new THREE.Group();
-    const paint = mat(0xe6d09a, { roughness: 0.38, metalness: 0.08 });
-    const roofPaint = mat(0xf0e0b4, { roughness: 0.4 });
-    const skirt = mat(0x1a1e22, { roughness: 0.72 });
-    const frame = mat(0x1c2830, { roughness: 0.36, metalness: 0.3 });
-    const bumper = mat(0x2a3036, { roughness: 0.45, metalness: 0.25 });
+    const paint = mat(0xcfb98b, { roughness: 0.38, metalness: 0.1 });
+    const roofPaint = mat(0xdccaa2, { roughness: 0.42 });
+    const skirt = mat(0x202428, { roughness: 0.72 });
+    const frame = mat(0x141a20, { roughness: 0.34, metalness: 0.28 });
+    const bumper = mat(0x282d32, { roughness: 0.48, metalness: 0.2 });
+    const grille = mat(0x181c20, { roughness: 0.55 });
+    const amber = mat(0xf59e0b, { emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.3 });
     const tint = busGlass();
     const L = 8.6;
-    const W = 2.36;
-    const front = L / 2;
+    const W = 2.38;
+    const front = L / 2; // 4.30
+
     const shell = new THREE.Shape();
-    shell.moveTo(-front + 0.18, 0.44);
-    shell.lineTo(front - 0.55, 0.44);
-    shell.quadraticCurveTo(front + 0.04, 0.5, front + 0.06, 1.05);
-    shell.lineTo(front + 0.04, 2.15);
-    shell.quadraticCurveTo(front - 0.02, 2.85, front - 0.55, 3.05);
-    shell.quadraticCurveTo(0.05, 3.16, -front + 0.55, 3.04);
-    shell.quadraticCurveTo(-front + 0.06, 2.9, -front + 0.02, 2.2);
-    shell.lineTo(-front + 0.02, 0.95);
-    shell.quadraticCurveTo(-front + 0.04, 0.48, -front + 0.18, 0.44);
-    bus.add(bodyFromProfile(shell, W, paint, 0, 0, 0, 0.07));
-    const roof = box(W - 0.2, 0.07, L - 1.35, roofPaint, 0, 3.08, -0.06);
+    shell.moveTo(-front + 0.16, 0.44);
+    shell.lineTo(front - 0.24, 0.44);
+    shell.quadraticCurveTo(front - 0.04, 0.48, front - 0.04, 0.92);
+    shell.lineTo(front - 0.12, 2.65);
+    shell.quadraticCurveTo(front - 0.18, 2.98, front - 0.56, 3.04);
+    shell.lineTo(-front + 0.46, 3.04);
+    shell.quadraticCurveTo(-front + 0.06, 2.98, -front + 0.02, 2.55);
+    shell.lineTo(-front + 0.02, 0.85);
+    shell.quadraticCurveTo(-front + 0.04, 0.48, -front + 0.16, 0.44);
+    bus.add(bodyFromProfile(shell, W, paint, 0, 0, 0, 0.06));
+
+    // Roof + compact AC pod
+    const roof = box(W - 0.26, 0.06, L - 1.1, roofPaint, 0, 3.1, -0.04);
     roof.userData.noCast = true;
     bus.add(roof);
-    const band = box(W + 0.03, 0.24, L - 1.05, skirt, 0, 0.58, -0.03);
+    const acPod = box(W - 0.76, 0.16, 2.2, mat(0xd8d2c4, { roughness: 0.5 }), 0, 3.18, -0.35);
+    acPod.userData.noCast = true;
+    bus.add(acPod);
+
+    const band = box(W + 0.02, 0.22, L - 0.5, skirt, 0, 0.56, -0.02);
     band.userData.noCast = true;
     bus.add(band);
-    sidePanes(bus, 1.78, 1.08, -2.85, 2.4, 0.9, W / 2, tint, frame, 0.9);
-    pane(bus, W - 0.16, 1.32, 0.06, tint, 0, 1.62, front + 0.1, -0.05);
-    pane(bus, W - 0.36, 0.85, 0.05, tint, 0, 1.68, -front - 0.03);
-    const dest = fleetLabel(route, 1.35, '#14110c', '#ffb020');
-    dest.position.set(0, 2.52, front + 0.12);
-    dest.rotation.x = -0.03;
+
+    // Large continuous side glazing
+    sidePanes(bus, 1.84, 1.12, -3.15, 2.95, 0.88, W / 2, tint, frame, 0.92);
+
+    // Integrated front windscreen + flush top destination display (matching 272A in pti.jpg)
+    pane(bus, W - 0.12, 1.64, 0.05, frame, 0, 1.94, front - 0.02, -0.06);
+    pane(bus, W - 0.22, 1.14, 0.04, tint, 0, 1.74, front + 0.005, -0.06);
+    const dest = fleetLabel(route, 1.44, '#101214', '#ffb820');
+    dest.position.set(0, 2.52, front - 0.025);
+    dest.rotation.x = -0.06;
     bus.add(dest);
-    pane(bus, W - 0.18, 0.14, 0.1, bumper, 0, 0.5, front + 0.02);
+    pane(bus, 0.64, 0.024, 0.03, frame, -0.34, 1.22, front + 0.05, 0);
+    pane(bus, 0.64, 0.024, 0.03, frame, 0.34, 1.22, front + 0.05, 0);
+
+    // Shaped lower front fascia, grille, headlight clusters, bumper & plate
+    pane(bus, W - 0.04, 0.16, 0.12, bumper, 0, 0.52, front + 0.04);
+    pane(bus, 1.02, 0.22, 0.04, grille, 0, 0.82, front + 0.03);
+    addPlate(bus, 0.44, 0.1, 0, 0.55, front + 0.105, false);
     const lamp = lampMat();
-    for (const sx of [-0.74, 0.74]) pane(bus, 0.32, 0.16, 0.05, lamp, sx, 0.8, front + 0.06);
-    addAxles(bus, [-W / 2 - 0.03, W / 2 + 0.03], [front - 1.7, -front + 1.55], 0.46, 0.24);
-    const shade = contactDisc(1.25, 3.7);
-    shade.position.y = 0.1;
+    const tail = mat(0xe53935, { emissive: 0xb71c1c, emissiveIntensity: 0.45 });
+    for (const sx of [-1, 1]) {
+      pane(bus, 0.42, 0.18, 0.05, frame, sx * 0.82, 0.84, front + 0.03);
+      pane(bus, 0.25, 0.12, 0.04, lamp, sx * 0.76, 0.84, front + 0.05);
+      pane(bus, 0.1, 0.11, 0.04, amber, sx * 0.96, 0.84, front + 0.05);
+      bus.add(box(0.04, 0.04, 0.22, frame, sx * (W / 2 + 0.07), 2.1, front - 0.08));
+      bus.add(box(0.1, 0.34, 0.12, frame, sx * (W / 2 + 0.11), 1.96, front + 0.02));
+      pane(bus, 0.15, 0.44, 0.04, frame, sx * 0.94, 1.0, -front - 0.04);
+      pane(bus, 0.1, 0.2, 0.04, tail, sx * 0.94, 1.08, -front - 0.055);
+      pane(bus, 0.1, 0.12, 0.04, amber, sx * 0.94, 0.88, -front - 0.055);
+    }
+
+    // Rear window, engine grille & yellow plate
+    pane(bus, W - 0.28, 0.9, 0.05, frame, 0, 1.88, -front - 0.04);
+    pane(bus, W - 0.38, 0.8, 0.04, tint, 0, 1.88, -front - 0.055);
+    pane(bus, W - 0.06, 0.16, 0.1, bumper, 0, 0.52, -front - 0.04);
+    addPlate(bus, 0.44, 0.1, 0, 0.68, -front - 0.06, true, true);
+
+    const axleZs = [front - 1.65, -front + 1.55];
+    addWheelArches(bus, W / 2, axleZs, 0.47);
+    addAxles(bus, [-W / 2 - 0.02, W / 2 + 0.02], axleZs, 0.45, 0.22);
+    const shade = contactDisc(1.28, 3.85);
+    shade.position.y = 0.08;
     bus.add(shade);
     return bus;
   }
-  // Green public light bus: pale body, mint roof, green lower band, rounded van front.
+
+  // Hong Kong Green Public Light Bus (Toyota Coaster): cream body, shallow emerald-green roof dome,
+  // large panoramic side windows, compact rounded van nose, recessed destination sign.
   function makeMinibus() {
     const van = new THREE.Group();
-    const cream = mat(0xf7f4ec, { roughness: 0.42 });
-    const green = mat(0x45c474, { roughness: 0.36 });
-    const greenDark = mat(0x1f8a45, { roughness: 0.4 });
-    const frame = mat(0x243028, { roughness: 0.45, metalness: 0.2 });
+    const cream = mat(0xf5f2e9, { roughness: 0.4 });
+    const green = mat(0x1ea866, { roughness: 0.36, metalness: 0.06 });
+    const greenBand = mat(0x198f54, { roughness: 0.4 });
+    const frame = mat(0x1a2420, { roughness: 0.38, metalness: 0.22 });
+    const grilleMat = mat(0x464e4a, { roughness: 0.45, metalness: 0.3 });
+    const amber = mat(0xf59e0b, { emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.3 });
     const tint = busGlass();
-    const L = 6.15;
-    const W = 1.98;
-    const front = L / 2;
+    const L = 6.2;
+    const W = 2.0;
+    const front = L / 2; // 3.10
+
+    // Main cream body from sill (0.42) up to upper window header (2.02) — true Toyota Coaster height
     const shell = new THREE.Shape();
-    shell.moveTo(-front + 0.14, 0.4);
-    shell.lineTo(front - 0.85, 0.4);
-    shell.quadraticCurveTo(front - 0.12, 0.44, front + 0.04, 0.72);
-    shell.lineTo(front + 0.02, 1.05);
-    shell.quadraticCurveTo(front - 0.02, 1.42, front - 0.28, 1.62);
-    shell.lineTo(-front + 0.22, 1.66);
-    shell.quadraticCurveTo(-front + 0.04, 1.58, -front + 0.02, 1.22);
-    shell.lineTo(-front + 0.02, 0.82);
-    shell.quadraticCurveTo(-front + 0.04, 0.44, -front + 0.14, 0.4);
-    van.add(bodyFromProfile(shell, W, cream, 0, 0, 0, 0.05));
+    shell.moveTo(-front + 0.14, 0.42);
+    shell.lineTo(front - 0.22, 0.42);
+    shell.quadraticCurveTo(front - 0.02, 0.46, front - 0.02, 0.88);
+    shell.lineTo(front - 0.06, 1.12);
+    shell.lineTo(front - 0.34, 2.02);
+    shell.lineTo(-front + 0.14, 2.02);
+    shell.quadraticCurveTo(-front + 0.02, 1.94, -front + 0.02, 1.65);
+    shell.lineTo(-front + 0.02, 0.78);
+    shell.quadraticCurveTo(-front + 0.04, 0.46, -front + 0.14, 0.42);
+    van.add(bodyFromProfile(shell, W, cream, 0, 0, 0, 0.045));
+
+    // Shallow, sleek emerald-green roof dome (y = 2.00..2.40 — ~0.40m tall, matching pti.jpg!)
     const roofShape = new THREE.Shape();
-    roofShape.moveTo(-front + 0.18, 1.58);
-    roofShape.lineTo(front - 0.55, 1.58);
-    roofShape.quadraticCurveTo(front - 0.18, 1.62, front - 0.12, 1.92);
-    roofShape.quadraticCurveTo(front - 0.22, 2.28, front - 0.7, 2.38);
-    roofShape.quadraticCurveTo(-0.1, 2.48, -front + 0.45, 2.34);
-    roofShape.quadraticCurveTo(-front + 0.08, 2.22, -front + 0.04, 1.88);
-    roofShape.lineTo(-front + 0.18, 1.58);
+    roofShape.moveTo(-front + 0.12, 1.98);
+    roofShape.lineTo(front - 0.32, 1.98);
+    roofShape.quadraticCurveTo(front - 0.36, 2.34, front - 0.78, 2.38);
+    roofShape.lineTo(-front + 0.46, 2.38);
+    roofShape.quadraticCurveTo(-front + 0.08, 2.34, -front + 0.06, 2.06);
+    roofShape.lineTo(-front + 0.12, 1.98);
     van.add(bodyFromProfile(roofShape, W - 0.04, green, 0, 0, 0, 0.04));
-    const skirt = box(W + 0.03, 0.3, L - 0.75, greenDark, 0, 0.56, -0.02);
+
+    // Green lower sill stripe & green front/rear bumpers
+    const skirt = box(W + 0.02, 0.18, L - 0.4, greenBand, 0, 0.51, -0.02);
     skirt.userData.noCast = true;
     van.add(skirt);
-    const bumper = box(W - 0.1, 0.16, 0.14, greenDark, 0, 0.48, front + 0.02);
-    bumper.userData.noCast = true;
-    van.add(bumper);
-    sidePanes(van, 1.28, 0.48, -1.75, 0.45, 0.64, W / 2 - 0.01, tint, frame, 0.88);
-    pane(van, W - 0.2, 0.78, 0.06, tint, 0, 1.22, front + 0.02, -0.28);
-    pane(van, W - 0.34, 0.5, 0.04, tint, 0, 1.28, -front - 0.03);
-    const dest = fleetLabel('大學', 0.95, '#123f24', '#f4f7f2');
-    dest.position.set(0, 1.88, front + 0.06);
-    dest.rotation.x = -0.12;
+    const frontBumper = box(W + 0.02, 0.18, 0.14, greenBand, 0, 0.51, front - 0.01);
+    frontBumper.userData.noCast = true;
+    van.add(frontBumper);
+    const rearBumper = box(W + 0.02, 0.18, 0.12, greenBand, 0, 0.51, -front + 0.01);
+    rearBumper.userData.noCast = true;
+    van.add(rearBumper);
+
+    // Large panoramic side windows (h = 0.78, y = 1.54 — dominating the upper body like real Coasters!)
+    sidePanes(van, 1.54, 0.78, -2.25, 1.85, 0.78, W / 2 - 0.005, tint, frame, 0.92);
+
+    // Sloped wide front windshield flush with the raked A-pillars
+    pane(van, W - 0.14, 0.88, 0.05, frame, 0, 1.56, front - 0.17, -0.28);
+    pane(van, W - 0.24, 0.78, 0.04, tint, 0, 1.56, front - 0.15, -0.28);
+
+    // Recessed destination sign tucked cleanly into the mint-green forehead
+    pane(van, 1.14, 0.26, 0.05, frame, 0, 2.18, front - 0.30, -0.22);
+    const dest = fleetLabel('807A 大學', 1.04, '#141a16', '#f7f7f2');
+    dest.position.set(0, 2.18, front - 0.265);
+    dest.rotation.x = -0.22;
     van.add(dest);
+
+    // Compact Toyota Coaster nose: silver/dark horizontal grille, rectangular headlights + amber indicators, plate
+    pane(van, 0.86, 0.16, 0.04, grilleMat, 0, 0.82, front + 0.02);
+    pane(van, 0.78, 0.024, 0.03, mat(0xd0d6d2, { metalness: 0.4, roughness: 0.3 }), 0, 0.82, front + 0.038);
+    addPlate(van, 0.38, 0.09, 0, 0.53, front + 0.068, false);
     const lamp = lampMat();
-    const tail = mat(0xd32f2f, { emissive: 0x8a1818, emissiveIntensity: 0.4 });
-    for (const sx of [-0.62, 0.62]) {
-      pane(van, 0.26, 0.14, 0.05, lamp, sx, 0.78, front + 0.02);
-      pane(van, 0.18, 0.12, 0.04, tail, sx, 0.78, -front - 0.02);
+    const tail = mat(0xd32f2f, { emissive: 0x8a1818, emissiveIntensity: 0.45 });
+    for (const sx of [-1, 1]) {
+      pane(van, 0.34, 0.16, 0.05, frame, sx * 0.68, 0.82, front + 0.015);
+      pane(van, 0.21, 0.12, 0.04, lamp, sx * 0.63, 0.82, front + 0.035);
+      pane(van, 0.09, 0.11, 0.04, amber, sx * 0.79, 0.82, front + 0.035);
+      // Coaster wing mirrors on slim stalks
+      van.add(box(0.03, 0.03, 0.18, frame, sx * (W / 2 + 0.06), 1.62, front - 0.45));
+      van.add(box(0.08, 0.26, 0.1, frame, sx * (W / 2 + 0.1), 1.48, front - 0.36));
+      // Rear vertical tail-lights
+      pane(van, 0.14, 0.36, 0.04, frame, sx * 0.8, 0.92, -front - 0.025);
+      pane(van, 0.1, 0.18, 0.04, tail, sx * 0.8, 0.98, -front - 0.04);
+      pane(van, 0.1, 0.1, 0.04, amber, sx * 0.8, 0.82, -front - 0.04);
     }
-    van.add(box(0.08, 0.28, 0.12, frame, -W / 2 - 0.04, 1.55, front - 0.7));
-    van.add(box(0.08, 0.28, 0.12, frame, W / 2 + 0.04, 1.55, front - 0.7));
-    addAxles(van, [-0.9, 0.9], [front - 1.2, -front + 1.05], 0.38, 0.2);
-    const shade = contactDisc(1.1, 2.7);
-    shade.position.y = 0.1;
+
+    // Rear window & yellow HK rear plate
+    pane(van, W - 0.26, 0.66, 0.05, frame, 0, 1.54, -front - 0.025);
+    pane(van, W - 0.36, 0.56, 0.04, tint, 0, 1.54, -front - 0.04);
+    addPlate(van, 0.38, 0.09, 0, 0.72, -front - 0.04, true, true);
+
+    const axleZs = [front - 1.25, -front + 1.15];
+    addWheelArches(van, W / 2, axleZs, 0.4);
+    addAxles(van, [-W / 2 + 0.04, W / 2 - 0.04], axleZs, 0.38, 0.2);
+    const shade = contactDisc(1.12, 2.8);
+    shade.position.y = 0.08;
     van.add(shade);
     return van;
   }
-  // Hong Kong taxi, Toyota Comfort sedan: long bonnet, glazed cabin, silver roof.
+
+  // Hong Kong Toyota Crown Comfort taxi: true 3-box sedan (distinct flat bonnet, tall glazed
+  // 4-door greenhouse with silver roof & TAXI sign, distinct rear boot).
   function makeTaxi(isGreen) {
     const taxi = new THREE.Group();
-    const paint = mat(isGreen ? 0x1c9a42 : 0xd01820, { roughness: 0.3, metalness: 0.14 });
-    const silver = mat(0xe7eef3, { roughness: 0.24, metalness: 0.5 });
-    const bumper = mat(0xd8e0e6, { roughness: 0.26, metalness: 0.58 });
-    const grille = mat(0x2a3034, { roughness: 0.4, metalness: 0.35 });
-    const frame = mat(0x1c2428, { roughness: 0.4, metalness: 0.25 });
+    const paint = mat(isGreen ? 0x168a46 : 0xc81e24, { roughness: 0.3, metalness: 0.14 });
+    const silver = mat(0xe2e8ec, { roughness: 0.24, metalness: 0.48 });
+    const chrome = mat(0xd8e0e6, { roughness: 0.2, metalness: 0.65 });
+    const grille = mat(0x202528, { roughness: 0.42, metalness: 0.3 });
+    const frame = mat(0x161c20, { roughness: 0.38, metalness: 0.25 });
+    const amber = mat(0xf59e0b, { emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.3 });
     const tint = busGlass();
-    const W = 1.7;
-    const front = 2.32;
-    const sedan = new THREE.Shape();
-    sedan.moveTo(front - 0.16, 0.3);
-    sedan.lineTo(front - 0.02, 0.4);
-    sedan.quadraticCurveTo(front + 0.05, 0.5, front - 0.04, 0.64);
-    sedan.lineTo(front - 0.2, 0.72);
-    sedan.lineTo(1.35, 0.76);
-    sedan.lineTo(1.02, 0.84);
-    sedan.quadraticCurveTo(0.72, 0.98, 0.52, 1.28);
-    sedan.lineTo(0.28, 1.5);
-    sedan.lineTo(-1.28, 1.52);
-    sedan.lineTo(-1.55, 1.22);
-    sedan.lineTo(-1.82, 0.9);
-    sedan.lineTo(-front + 0.16, 0.78);
-    sedan.quadraticCurveTo(-front + 0.02, 0.66, -front + 0.04, 0.46);
-    sedan.lineTo(-front + 0.14, 0.3);
-    sedan.lineTo(front - 0.16, 0.3);
-    taxi.add(bodyFromProfile(sedan, W, paint, 0, 0, 0, 0.04));
-    const roof = box(W - 0.08, 0.07, 1.62, silver, 0, 1.54, -0.48);
-    roof.userData.noCast = true;
-    taxi.add(roof);
-    for (const sx of [1, -1]) {
-      pane(taxi, 0.045, 0.46, 0.58, tint, sx * (W / 2 + 0.02), 1.18, 0.02);
-      pane(taxi, 0.045, 0.46, 0.62, tint, sx * (W / 2 + 0.02), 1.18, -0.78);
-      pane(taxi, 0.05, 0.5, 0.04, frame, sx * (W / 2 + 0.025), 1.18, -0.36);
-      taxi.add(box(0.12, 0.08, 0.16, paint, sx * (W / 2 + 0.08), 1.02, 0.48));
+    const W = 1.72;
+    const front = 2.30; // L = 4.60
+
+    // 1. Lower 3-box sedan body ONLY (y = 0.30..0.90): clear horizontal bonnet + cabin waist + rear boot
+    const lowerBody = new THREE.Shape();
+    lowerBody.moveTo(-front + 0.14, 0.30);
+    lowerBody.lineTo(front - 0.14, 0.30);
+    lowerBody.quadraticCurveTo(front - 0.02, 0.34, front - 0.02, 0.66);
+    lowerBody.quadraticCurveTo(front - 0.04, 0.80, front - 0.18, 0.82); // nose brow
+    lowerBody.lineTo(0.84, 0.89); // long flat bonnet back to windscreen cowl
+    lowerBody.lineTo(-1.38, 0.90); // cabin waist beltline
+    lowerBody.lineTo(-front + 0.14, 0.86); // distinct rear boot deck
+    lowerBody.quadraticCurveTo(-front + 0.02, 0.82, -front + 0.02, 0.64);
+    lowerBody.lineTo(-front + 0.04, 0.38);
+    lowerBody.quadraticCurveTo(-front + 0.06, 0.31, -front + 0.14, 0.30);
+    taxi.add(bodyFromProfile(lowerBody, W, paint, 0, 0, 0, 0.035));
+
+    // 2. Separate tapered 4-door passenger cabin greenhouse (y = 0.88..1.48, narrower than lower body)
+    const cabinW = W - 0.22; // 1.50m wide greenhouse
+    const cabinShape = new THREE.Shape();
+    cabinShape.moveTo(-1.36, 0.86);
+    cabinShape.lineTo(0.82, 0.86);
+    cabinShape.lineTo(0.42, 1.46); // crisp raked front A-pillar
+    cabinShape.lineTo(-1.02, 1.46); // flat Crown Comfort roofline
+    cabinShape.lineTo(-1.36, 0.86); // crisp raked rear C-pillar
+    taxi.add(bodyFromProfile(cabinShape, cabinW, frame, 0, 0, 0, 0.025));
+
+    // Silver roof panel + painted silver A/C-pillar roof crown (iconic HK taxi two-tone look)
+    const roofCap = box(cabinW - 0.02, 0.065, 1.48, silver, 0, 1.495, -0.30);
+    roofCap.userData.noCast = true;
+    taxi.add(roofCap);
+
+    // Large, unmistakable front windshield & rear backlight sitting cleanly on the raked greenhouse
+    pane(taxi, cabinW - 0.12, 0.66, 0.04, tint, 0, 1.18, 0.64, -0.58);
+    pane(taxi, cabinW - 0.14, 0.62, 0.04, tint, 0, 1.18, -1.21, 0.52);
+
+    // Tall 4-door side glazing with slim B-pillar, front/rear door separation & side mirrors
+    for (const sx of [-1, 1]) {
+      // Front & rear side windows flush on greenhouse sides
+      pane(taxi, 0.04, 0.48, 0.68, tint, sx * (cabinW / 2 + 0.018), 1.17, 0.05);
+      pane(taxi, 0.04, 0.48, 0.72, tint, sx * (cabinW / 2 + 0.018), 1.17, -0.68);
+      // Slim B-pillar divider & door seam line
+      pane(taxi, 0.045, 0.52, 0.055, frame, sx * (cabinW / 2 + 0.022), 1.17, -0.31);
+      // Classic HK Crown Comfort side mirrors
+      taxi.add(box(0.12, 0.075, 0.13, frame, sx * (W / 2 + 0.04), 0.98, 0.62));
+      // Subtle chrome door handles
+      pane(taxi, 0.025, 0.025, 0.12, chrome, sx * (W / 2 + 0.015), 0.78, 0.02);
+      pane(taxi, 0.025, 0.025, 0.12, chrome, sx * (W / 2 + 0.015), 0.78, -0.68);
     }
-    pane(taxi, W - 0.2, 0.58, 0.05, tint, 0, 1.16, 0.62, -0.48);
-    pane(taxi, W - 0.26, 0.42, 0.05, tint, 0, 1.16, -1.42, 0.48);
-    pane(taxi, W - 0.04, 0.15, 0.16, bumper, 0, 0.4, front + 0.02);
-    pane(taxi, W - 0.04, 0.13, 0.14, bumper, 0, 0.4, -front + 0.04);
-    pane(taxi, 0.62, 0.18, 0.05, grille, 0, 0.58, front + 0.04);
+
+    // Chrome/silver front & rear bumpers, radiator grille, headlights, indicators, taillights & plates
+    pane(taxi, W + 0.02, 0.14, 0.14, chrome, 0, 0.42, front + 0.02);
+    pane(taxi, W + 0.02, 0.14, 0.12, chrome, 0, 0.42, -front - 0.01);
+    pane(taxi, 0.72, 0.2, 0.04, chrome, 0, 0.64, front + 0.02);
+    pane(taxi, 0.64, 0.15, 0.04, grille, 0, 0.64, front + 0.032);
+    addPlate(taxi, 0.36, 0.085, 0, 0.43, front + 0.095, false);
+    addPlate(taxi, 0.36, 0.085, 0, 0.62, -front - 0.035, true, true);
+
+    const lamp = lampMat();
+    const tail = mat(0xe53935, { emissive: 0xb71c1c, emissiveIntensity: 0.5 });
+    for (const sx of [-1, 1]) {
+      // Rectangular Crown Comfort headlight + amber outer indicator
+      pane(taxi, 0.34, 0.16, 0.04, frame, sx * 0.58, 0.64, front + 0.02);
+      pane(taxi, 0.22, 0.12, 0.04, lamp, sx * 0.54, 0.64, front + 0.035);
+      pane(taxi, 0.09, 0.12, 0.04, amber, sx * 0.70, 0.64, front + 0.035);
+      // Horizontal rear tail-light cluster
+      pane(taxi, 0.34, 0.14, 0.04, frame, sx * 0.58, 0.66, -front - 0.02);
+      pane(taxi, 0.22, 0.11, 0.04, tail, sx * 0.54, 0.66, -front - 0.035);
+      pane(taxi, 0.09, 0.11, 0.04, amber, sx * 0.70, 0.66, -front - 0.035);
+    }
+
+    // Illuminated white TAXI roof sign
     const signCanvas = document.createElement('canvas');
     signCanvas.width = 256;
     signCanvas.height = 96;
     const signCtx = signCanvas.getContext('2d');
-    signCtx.fillStyle = '#f7f7f4';
+    signCtx.fillStyle = '#f8f8f5';
     signCtx.fillRect(0, 0, 256, 96);
-    signCtx.fillStyle = '#1a1a1a';
+    signCtx.fillStyle = '#181818';
     signCtx.textAlign = 'center';
     signCtx.textBaseline = 'middle';
     signCtx.font = 'bold 64px ' + FONT;
-    signCtx.fillText('TAXI', 128, 50);
+    signCtx.fillText('TAXI', 128, 52);
     const signTex = new THREE.CanvasTexture(signCanvas);
     signTex.colorSpace = THREE.SRGBColorSpace;
     const roofSign = new THREE.Mesh(
-      new THREE.BoxGeometry(0.58, 0.15, 0.2),
+      new THREE.BoxGeometry(0.54, 0.14, 0.18),
       new THREE.MeshBasicMaterial({ map: signTex, toneMapped: false })
     );
-    roofSign.position.set(0, 1.72, -0.28);
+    roofSign.position.set(0, 1.59, -0.24);
     roofSign.userData.noCast = true;
     taxi.add(roofSign);
-    const lamp = lampMat();
-    const tail = mat(0xe53935, { emissive: 0xb71c1c, emissiveIntensity: 0.45 });
-    for (const sx of [-0.55, 0.55]) {
-      pane(taxi, 0.28, 0.14, 0.05, lamp, sx, 0.6, front + 0.05);
-      pane(taxi, 0.2, 0.1, 0.04, tail, sx, 0.64, -front + 0.02);
-    }
-    addAxles(taxi, [-0.78, 0.78], [1.38, -1.38], 0.32, 0.17);
+
+    const axleZs = [1.38, -1.36];
+    addWheelArches(taxi, W / 2, axleZs, 0.33);
+    addAxles(taxi, [-W / 2 + 0.06, W / 2 - 0.06], axleZs, 0.31, 0.17);
     const shade = contactDisc(0.95, 2.05);
-    shade.position.y = 0.1;
+    shade.position.y = 0.08;
     taxi.add(shade);
     return taxi;
   }
@@ -6050,4 +6230,15 @@ export function renderAt(tSec) {
   renderer.render(scene, camera);
   drawHud(tSec);
   return recordCanvas.toDataURL('image/png');
+}
+
+export function renderProbe(pos, look, fov = 50, sceneKey = 'route') {
+  setVisible(sceneKey);
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+  camera.position.set(pos[0], pos[1], pos[2]);
+  camera.lookAt(look[0], look[1], look[2]);
+  updateSunShadow();
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/jpeg', 0.92);
 }
