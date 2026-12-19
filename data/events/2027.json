@@ -376,7 +376,22 @@
   },
   "committee": {
     "heading": "Organizing Committee",
-    "placeholder": "To be announced."
+    "groups": [
+      {
+        "people": [
+          {
+            "name": "Chiu Yu Ko",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://www.bschool.cuhk.edu.hk/staff/ko-chiu-yu/"
+          },
+          {
+            "name": "Yangyi Deng",
+            "affiliation": "The Chinese University of Hong Kong",
+            "url": "https://grad.bschool.cuhk.edu.hk/students/deng-yangyi/"
+          }
+        ]
+      }
+    ]
   },
   "sponsors": {
     "placeholder": "To be announced."
