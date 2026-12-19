@@ -3,8 +3,8 @@
   "shortName": "GBAEC",
   "currentEvent": "2027",
   "gbaEconomist": {
-    "url": "https://sites.google.com/view/gba-economist/home",
-    "label": "GBA Economist website"
+    "path": "economists/index.html",
+    "label": "GBA Economists"
   },
   "purposeConference": [
     "This conference seeks to strengthen collaboration and facilitate knowledge sharing among educational institutions in the Greater Bay Area. It aims to create a platform for discussing cutting-edge research in economics, a field increasingly relevant due to the region's economic integration and development.",

@@ -1,0 +1,195 @@
+{
+  "title": "Greater Bay Area Economists",
+  "navLabel": "GBA Economists",
+  "purpose": [
+    "This website gathers links to economists in the Greater Bay Area and related academic activities, aiming to foster academic exchange."
+  ],
+  "groups": [
+    {
+      "label": "Mainland",
+      "people": [
+        {
+          "name": "Lester Chan",
+          "affiliation": "Southern University of Science and Technology of China",
+          "url": "https://sustech.edu.cn/en/faculties/lesterchan.html"
+        },
+        {
+          "name": "Bo Chen",
+          "affiliation": "Shenzhen University",
+          "url": "https://bs.szu.edu.cn/teachers/profile0a7f.html?Info116.html"
+        },
+        {
+          "name": "Zhuoqiong Chen",
+          "affiliation": "Harbin Institute of Technology, Shenzhen",
+          "url": "https://faculty.hitsz.edu.cn/chenzhuoqiong"
+        },
+        {
+          "name": "Zheng Gong",
+          "affiliation": "The Chinese University of Hong Kong, Shenzhen",
+          "url": "https://myweb.cuhk.edu.cn/gongzheng"
+        },
+        {
+          "name": "Manshu Khanna",
+          "affiliation": "Peking University, HSBC",
+          "url": "https://english.phbs.pku.edu.cn/info/3812/44222.htm"
+        },
+        {
+          "name": "Dai Liang",
+          "affiliation": "The Chinese University of Hong Kong, Shenzhen",
+          "url": "https://myweb.cuhk.edu.cn/dailiang/Home"
+        },
+        {
+          "name": "Bin Liu",
+          "affiliation": "The Chinese University of Hong Kong, Shenzhen",
+          "url": "https://myweb.cuhk.edu.cn/binliu"
+        },
+        {
+          "name": "Fan Wu",
+          "affiliation": "Peking University, HSBC",
+          "url": "https://english.phbs.pku.edu.cn/info/3812/47742.htm"
+        },
+        {
+          "name": "Xinyi Xu",
+          "affiliation": "Sun Yat-sen University",
+          "url": "https://lingnan.sysu.edu.cn/faculty/XuXinyi"
+        },
+        {
+          "name": "Maoliang Ye",
+          "affiliation": "Southern University of Science and Technology of China",
+          "url": "https://www.sustech.edu.cn/en/faculties/yemaoliang.html"
+        },
+        {
+          "name": "Wanchang Zhang",
+          "affiliation": "Chinese University of Hong Kong, Shenzhen",
+          "url": "https://sme.cuhk.edu.cn/en/teacher/2380"
+        }
+      ]
+    },
+    {
+      "label": "Macau",
+      "people": [
+        {
+          "name": "Inácio Bó",
+          "affiliation": "University of Macau",
+          "url": "https://fss.um.edu.mo/inacio-bo/"
+        },
+        {
+          "name": "Yangguang (Sunny) Huang",
+          "affiliation": "University of Macau",
+          "url": "https://fba.um.edu.mo/faculty/huangsunny/"
+        },
+        {
+          "name": "Ernest Lai",
+          "affiliation": "University of Macau",
+          "url": "https://fss.um.edu.mo/ernest-kong-wah-lai-%E8%B3%B4%E6%B8%AF%E8%8F%AF/"
+        },
+        {
+          "name": "Shanglyu Deng",
+          "affiliation": "University of Macau",
+          "url": "https://econ.fss.um.edu.mo/avada_portfolio/shanglyu-deng/"
+        }
+      ]
+    },
+    {
+      "label": "Hong Kong",
+      "people": [
+        {
+          "name": "Pak Hung Au",
+          "affiliation": "The Hong Kong University of Science and Technology",
+          "url": "https://econ.hkust.edu.hk/faculty-and-staff/directory/aupakhung"
+        },
+        {
+          "name": "Jiajia Cong",
+          "affiliation": "City University of Hong Kong",
+          "url": "https://www.cb.cityu.edu.hk/staff/jiajcong/"
+        },
+        {
+          "name": "Yangyi Deng",
+          "affiliation": "The Chinese University of Hong Kong",
+          "url": "https://grad.bschool.cuhk.edu.hk/students/deng-yangyi/"
+        },
+        {
+          "name": "Wei He",
+          "affiliation": "The Chinese University of Hong Kong",
+          "url": "https://www.econ.cuhk.edu.hk/en/about/people/faculty/regular-faculty-members/prof-he-wei/"
+        },
+        {
+          "name": "Peicong (Keri) Hu",
+          "affiliation": "The University of Hong Kong",
+          "url": "https://www.hkubs.hku.hk/people/keri-peicong-hu/"
+        },
+        {
+          "name": "Tony Ke",
+          "affiliation": "The Chinese University of Hong Kong",
+          "url": "https://www.bschool.cuhk.edu.hk/staff/ke-tony/"
+        },
+        {
+          "name": "Chiu Yu Ko",
+          "affiliation": "The Chinese University of Hong Kong",
+          "url": "https://www.bschool.cuhk.edu.hk/staff/ko-chiu-yu/"
+        },
+        {
+          "name": "Wing Tung Lam",
+          "affiliation": "The University of Hong Kong",
+          "url": "https://www.hkubs.hku.hk/people/wing-tung-lam/"
+        },
+        {
+          "name": "King King Li",
+          "affiliation": "The Hang Seng University of Hong Kong",
+          "url": "https://sbus.hsu.edu.hk/biography/dr-li-king-king/"
+        },
+        {
+          "name": "Benson Leung",
+          "affiliation": "Hong Kong Baptist University",
+          "url": "https://aef.hkbu.edu.hk/faculty-members/tsz-kin-leung.html"
+        },
+        {
+          "name": "Wooyoung Lim",
+          "affiliation": "The Hong Kong University of Science and Technology",
+          "url": "https://econ.hkust.edu.hk/faculty-and-staff/directory/wooyoung"
+        },
+        {
+          "name": "Mingzi Niu",
+          "affiliation": "The Chinese University of Hong Kong",
+          "url": "https://www.bschool.cuhk.edu.hk/staff/niu-mingzi/"
+        },
+        {
+          "name": "Jinge Liu",
+          "affiliation": "City University of Hong Kong",
+          "url": "https://www.cb.cityu.edu.hk/staff/jingeliu/"
+        },
+        {
+          "name": "Ce (Mathew) Shi",
+          "affiliation": "The Chinese University of Hong Kong",
+          "url": "https://www.econ.cuhk.edu.hk/en/about/people/faculty/regular-faculty-members/prof-shi-ce-matthew/"
+        },
+        {
+          "name": "Rui Tang",
+          "affiliation": "Hong Kong University of Science and Technology",
+          "url": "https://econ.hkust.edu.hk/faculty-and-staff/directory/ruitang"
+        },
+        {
+          "name": "Adam Wong",
+          "affiliation": "Lingnan University",
+          "url": "https://www.ln.edu.hk/econ/people/faculty-economics/professor-wong-chi-leung-adam"
+        },
+        {
+          "name": "Qinggong Wu",
+          "affiliation": "Hong Kong University of Science and Technology",
+          "url": "https://econ.hkust.edu.hk/faculty-and-staff/directory/wqg"
+        },
+        {
+          "name": "Tianle Zhang",
+          "affiliation": "Lingnan University",
+          "url": "https://www.ln.edu.hk/econ/people/faculty-economics/professor-zhang-tianle"
+        },
+        {
+          "name": "Chen Zhao",
+          "affiliation": "The University of Hong Kong",
+          "url": "https://www.hkubs.hku.hk/people/chen-zhao/"
+        }
+      ]
+    }
+  ],
+  "updated": "Updated on 19th Dec 2026"
+}

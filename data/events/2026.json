@@ -364,10 +364,10 @@
       },
       {
         "parts": [
-          "For a list of economists in the Greater Bay Area, please visit our ",
+          "For a list of economists in the Greater Bay Area, please see our ",
           {
-            "text": "GBA Economist website",
-            "external": "https://sites.google.com/view/gba-economist/home"
+            "text": "GBA Economists directory",
+            "internal": "economists/index.html"
           },
           "."
         ]

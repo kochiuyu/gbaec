@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build the Greater Bay Area Economics Conference static site.
 
-Reads data/site.json and every data/events/*.json, and writes plain HTML:
+Reads data/site.json, data/economists.json, and every data/events/*.json, and writes plain HTML:
   index.html                  current event (data/site.json -> "currentEvent")
   archive/index.html          all events, newest first
+  economists/index.html       Greater Bay Area Economists directory
   events/<slug>/index.html    every other event
 Only the Python standard library is needed.  Run:  python3 build.py
 Use --no-review-notes to leave out the yellow "Review note" boxes.
@@ -26,6 +27,7 @@ def esc(s):
 
 def load():
     site = json.loads((DATA / "site.json").read_text(encoding="utf-8"))
+    economists = json.loads((DATA / "economists.json").read_text(encoding="utf-8"))
     events = []
     for p in sorted((DATA / "events").glob("*.json")):
         ev = json.loads(p.read_text(encoding="utf-8"))
@@ -34,13 +36,14 @@ def load():
         ev["_file"] = p.name
         events.append(ev)
     events.sort(key=lambda e: (e.get("startDate", ""), e["slug"]), reverse=True)
-    return site, events
+    return site, events, economists
 
 
 class Ctx:
-    def __init__(self, site, events, depth, show_review):
+    def __init__(self, site, events, economists, depth, show_review):
         self.site = site
         self.events = events
+        self.economists = economists
         self.by_id = {e["id"]: e for e in events}
         self.current = self.by_id[site["currentEvent"]]
         self.depth = depth
@@ -109,6 +112,8 @@ def paragraphs_with_links(ctx, paras):
                 parts.append(esc(part))
             elif "event" in part:
                 parts.append('<a href="%s">%s</a>' % (ctx.event_url(part["event"]), esc(part["text"])))
+            elif "internal" in part:
+                parts.append('<a href="%s">%s</a>' % (ctx.url(part["internal"]), esc(part["text"])))
             else:
                 parts.append('<a href="%s" rel="noopener">%s</a>' % (esc(part["external"]), esc(part["text"])))
         out.append("<p>%s</p>" % "".join(parts))
@@ -458,7 +463,14 @@ def layout(ctx, title, body, page, description, ev=None, section_nav=None):
     nav.append('<li><a href="%s"%s>Previous events</a></li>' % (ctx.url("archive/index.html"),
                                                              ' aria-current="page"' if page == "archive" else ""))
     g = ctx.site["gbaEconomist"]
-    nav.append('<li><a href="%s" rel="noopener">%s <span aria-hidden="true">&#8599;</span></a></li>' % (esc(g["url"]), esc(g["label"])))
+    gba_is_local = bool(g.get("path"))
+    gba_href = ctx.url(g["path"]) if gba_is_local else g["url"]
+    if gba_is_local:
+        nav.append('<li><a href="%s"%s>%s</a></li>' % (
+            esc(gba_href), ' aria-current="page"' if page == "economists" else "", esc(g["label"])))
+    else:
+        nav.append('<li><a href="%s" rel="noopener">%s <span aria-hidden="true">&#8599;</span></a></li>' % (
+            esc(gba_href), esc(g["label"])))
     draft = ""
     if ctx.show_review and ctx.site.get("draftNotice"):
         draft = '<div class="draft-banner" role="note">%s</div>' % esc(ctx.site["draftNotice"])
@@ -470,6 +482,7 @@ def layout(ctx, title, body, page, description, ev=None, section_nav=None):
     past = [e for e in ctx.events if e["id"] != cur["id"]]
     footer_events = "".join('<li><a href="%s">%s</a></li>' % (ctx.event_url(e), esc(e.get("archiveLabel", e["title"])))
                             for e in past)
+    footer_gba_rel = "" if gba_is_local else ' rel="noopener"'
     updated = '<p class="footer__updated">%s</p>' % esc(ev["updated"]) if ev and ev.get("updated") else ""
     original = ""
     if ev and ev.get("originalSite"):
@@ -505,7 +518,7 @@ def layout(ctx, title, body, page, description, ev=None, section_nav=None):
   <div class="wrap site-footer__inner">
     <div><p class="footer__title">%(site)s</p>%(updated)s%(original)s</div>
     <nav aria-label="Events"><p class="footer__title">Events</p><ul><li><a href="%(p)sindex.html">%(curlabel)s</a></li>%(events)s<li><a href="%(p)sarchive/index.html">All previous events</a></li></ul></nav>
-    <div><p class="footer__title">Links</p><ul><li><a href="%(gba)s" rel="noopener">%(gbalabel)s</a></li></ul></div>
+    <div><p class="footer__title">Links</p><ul><li><a href="%(gba)s"%(gbarel)s>%(gbalabel)s</a></li></ul></div>
   </div>
 </footer>
 </body>
@@ -515,7 +528,7 @@ def layout(ctx, title, body, page, description, ev=None, section_nav=None):
         "draft": draft, "nav": "".join(nav), "subnav": subnav, "body": body,
         "site": esc(ctx.site["siteName"]), "updated": updated, "original": original,
         "events": footer_events, "curlabel": esc(cur.get("archiveLabel", cur["title"])),
-        "gba": esc(g["url"]), "gbalabel": esc(g["label"]),
+        "gba": esc(gba_href), "gbarel": footer_gba_rel, "gbalabel": esc(g["label"]),
     }
 
 
@@ -549,17 +562,41 @@ def event_page(ctx, ev, is_current):
 
 
 def archive_page(ctx):
+    g = ctx.site["gbaEconomist"]
+    gba_is_local = bool(g.get("path"))
+    gba_href = ctx.url(g["path"]) if gba_is_local else g["url"]
+    gba_rel = "" if gba_is_local else ' rel="noopener"'
     body = ['<header class="hero hero--archive"><div class="wrap hero__inner">',
             '<p class="eyebrow">%s</p><h1>Previous events</h1>' % esc(ctx.site["siteName"]),
             '<p class="hero__lead">Past and current Greater Bay Area Economics Conference events.</p>',
             "</div></header>", '<div class="wrap content">',
             event_cards(ctx, ctx.events),
-            '<section class="section" id="gba-economists"><div class="section__head"><h2>GBA Economist website</h2></div>'
-            '<div class="section__body"><p>For a list of economists in the Greater Bay Area, please visit our '
-            '<a href="%s" rel="noopener">GBA Economist website</a>.</p></div></section>' % esc(ctx.site["gbaEconomist"]["url"]),
+            '<section class="section" id="gba-economists"><div class="section__head"><h2>GBA Economists</h2></div>'
+            '<div class="section__body"><p>For a list of economists in the Greater Bay Area, please see our '
+            '<a href="%s"%s>%s directory</a>.</p></div></section>' % (esc(gba_href), gba_rel, esc(g["label"])),
             "</div>"]
     return layout(ctx, "Previous events | %s" % ctx.site["siteName"], "\n".join(body), "archive",
                   "Previous Greater Bay Area Economics Conference events.")
+
+
+def economists_page(ctx):
+    ec = ctx.economists
+    purpose_html = '<div class="prose">%s</div>' % "".join("<p>%s</p>" % esc(x) for x in ec.get("purpose", []))
+    people_html = '<div class="groups">%s</div>' % people_groups(ec.get("groups", []))
+    body = [
+        '<header class="hero hero--archive"><div class="wrap hero__inner">',
+        '<p class="eyebrow">%s</p><h1>%s</h1>' % (esc(ctx.site["siteName"]), esc(ec["title"])),
+        "</div></header>",
+        '<div class="wrap content">',
+        section("purpose", "Purpose", purpose_html),
+        section("people", "People", people_html),
+        section("activities", "Activities", event_cards(ctx, ctx.events)),
+        "</div>",
+    ]
+    subnav = [("purpose", "Purpose"), ("people", "People"), ("activities", "Activities")]
+    desc = ec["purpose"][0] if ec.get("purpose") else ec["title"]
+    return layout(ctx, "%s | %s" % (ec["title"], ctx.site["siteName"]), "\n".join(body), "economists",
+                  desc, ev=ec, section_nav=subnav)
 
 
 def write(path, text):
@@ -583,19 +620,21 @@ def clean_generated():
 
 def main():
     show_review = "--no-review-notes" not in sys.argv
-    site, events = load()
+    site, events, economists = load()
     ids = [e["id"] for e in events]
     if site["currentEvent"] not in ids:
         sys.exit("site.json currentEvent %r not found among events: %s" % (site["currentEvent"], ids))
     clean_generated()
     cur = next(e for e in events if e["id"] == site["currentEvent"])
-    write(ROOT / "index.html", event_page(Ctx(site, events, 0, show_review), cur, True))
+    write(ROOT / "index.html", event_page(Ctx(site, events, economists, 0, show_review), cur, True))
     for e in events:
         if e["id"] != cur["id"]:
-            write(ROOT / "events" / e["slug"] / "index.html", event_page(Ctx(site, events, 2, show_review), e, False))
-    write(ROOT / "archive" / "index.html", archive_page(Ctx(site, events, 1, show_review)))
+            write(ROOT / "events" / e["slug"] / "index.html",
+                  event_page(Ctx(site, events, economists, 2, show_review), e, False))
+    write(ROOT / "archive" / "index.html", archive_page(Ctx(site, events, economists, 1, show_review)))
+    write(ROOT / "economists" / "index.html", economists_page(Ctx(site, events, economists, 1, show_review)))
     (ROOT / ".nojekyll").write_text("", encoding="utf-8")
-    print("Built: index.html (%s), archive/index.html, %d past event page(s)" % (
+    print("Built: index.html (%s), archive/index.html, economists/index.html, %d past event page(s)" % (
         cur["id"], len(events) - 1))
 
 
