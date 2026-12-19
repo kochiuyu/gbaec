@@ -166,9 +166,8 @@ def placeholder(text="To be announced."):
 def _hero_art(ctx):
     return (
         '<div class="hero__art" aria-hidden="true">'
-        '<img class="hero__map" src="%s" alt="" width="364" height="256" decoding="async">'
-        '<img class="hero__overlay" src="%s" alt="" width="364" height="256" decoding="async">'
-        '</div>' % (ctx.url("assets/img/gba-map-silhouette.png"), ctx.url("assets/img/gba-hero-overlay.svg"))
+        '<img class="hero__svg" src="%s" alt="" width="364" height="256" decoding="async">'
+        '</div>' % ctx.url("assets/img/gba-hero.svg")
     )
 
 
