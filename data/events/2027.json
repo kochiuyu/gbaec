@@ -394,7 +394,17 @@
     ]
   },
   "sponsors": {
-    "placeholder": "To be announced."
+    "text": [
+      "This conference is sponsored by Guangdong-Hong Kong-Macau University Alliance (GHUMA) and CUHK Business School."
+    ],
+    "logos": [
+      {
+        "src": "assets/img/ghuma-logo.png",
+        "alt": "Guangdong-Hong Kong-Macao University Alliance (GHUMA)",
+        "width": 614,
+        "height": 83
+      }
+    ]
   },
   "purpose": {
     "source": "conference"
