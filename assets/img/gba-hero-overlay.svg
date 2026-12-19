@@ -1,43 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 364 256" width="364" height="256" fill="none">
   <defs>
     <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#f6d3aa" stop-opacity="0.95"/>
+      <stop offset="0%" stop-color="#f6d3aa" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#f6d3aa" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hostGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#f6d3aa" stop-opacity="0.45"/>
       <stop offset="100%" stop-color="#f6d3aa" stop-opacity="0"/>
     </radialGradient>
   </defs>
 
-  <!-- Subtle economic coordinate axes & equilibrium curves -->
-  <g stroke="#f0c89a" stroke-opacity="0.22" stroke-width="1">
-    <line x1="36" y1="232" x2="340" y2="232" stroke-dasharray="3 5"/>
-    <line x1="36" y1="24" x2="36" y2="232" stroke-dasharray="3 5"/>
-  </g>
-  <!-- Rising supply / growth curve -->
-  <path d="M 48 214 Q 158 192, 239 132 T 334 44" stroke="#f0c89a" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round"/>
-  <!-- Falling demand / indifference curve -->
-  <path d="M 88 52 Q 170 158, 326 218" stroke="#ffffff" stroke-opacity="0.26" stroke-width="1.3" stroke-dasharray="4 4" stroke-linecap="round"/>
-
-  <!-- Network arcs connecting the four GBA academic hubs (Guangzhou, Shenzhen, Hong Kong, Macau) -->
-  <g stroke="#f6d3aa" stroke-opacity="0.65" stroke-width="1.4" stroke-linecap="round">
-    <path d="M 179 108 Q 214 132, 239 168"/>
-    <path d="M 179 108 Q 178 160, 199 206"/>
-    <path d="M 239 168 L 252 195"/>
-    <path d="M 199 206 Q 226 196, 252 195"/>
-    <path d="M 199 206 Q 224 185, 239 168" stroke-opacity="0.4" stroke-dasharray="3 3"/>
+  <!-- Network arcs connecting the four GBA hubs (Guangzhou, Shenzhen, Hong Kong, Macau) -->
+  <g stroke="#f6d3aa" stroke-linecap="round">
+    <path d="M 179 108 Q 214 132, 239 168" stroke-opacity="0.72" stroke-width="1.6"/>
+    <path d="M 179 108 Q 178 160, 199 206" stroke-opacity="0.65" stroke-width="1.5"/>
+    <path d="M 239 168 L 252 195" stroke-opacity="0.85" stroke-width="1.8"/>
+    <path d="M 199 206 Q 226 196, 252 195" stroke-opacity="0.75" stroke-width="1.6"/>
+    <path d="M 179 108 Q 220 152, 252 195" stroke-opacity="0.38" stroke-width="1.2"/>
+    <path d="M 199 206 Q 222 186, 239 168" stroke-opacity="0.38" stroke-width="1.2"/>
   </g>
 
   <!-- Glowing city nodes -->
   <g>
     <!-- Guangzhou -->
-    <circle cx="179" cy="108" r="11" fill="url(#nodeGlow)"/>
-    <circle cx="179" cy="108" r="3.6" fill="#f6d3aa" stroke="#2e1539" stroke-width="1.2"/>
+    <circle cx="179" cy="108" r="12" fill="url(#nodeGlow)"/>
+    <circle cx="179" cy="108" r="3.8" fill="#f6d3aa" stroke="#2e1539" stroke-width="1.2"/>
     <!-- Shenzhen -->
-    <circle cx="239" cy="168" r="11" fill="url(#nodeGlow)"/>
-    <circle cx="239" cy="168" r="3.6" fill="#f6d3aa" stroke="#2e1539" stroke-width="1.2"/>
-    <!-- Hong Kong (CUHK host) -->
-    <circle cx="252" cy="195" r="14" fill="url(#nodeGlow)"/>
-    <circle cx="252" cy="195" r="4.6" fill="#ffffff" stroke="#b5651d" stroke-width="1.6"/>
+    <circle cx="239" cy="168" r="12" fill="url(#nodeGlow)"/>
+    <circle cx="239" cy="168" r="3.8" fill="#f6d3aa" stroke="#2e1539" stroke-width="1.2"/>
     <!-- Macau -->
-    <circle cx="199" cy="206" r="11" fill="url(#nodeGlow)"/>
-    <circle cx="199" cy="206" r="3.6" fill="#f6d3aa" stroke="#2e1539" stroke-width="1.2"/>
+    <circle cx="199" cy="206" r="12" fill="url(#nodeGlow)"/>
+    <circle cx="199" cy="206" r="3.8" fill="#f6d3aa" stroke="#2e1539" stroke-width="1.2"/>
+    <!-- Hong Kong (CUHK host) -->
+    <circle cx="252" cy="195" r="17" fill="url(#hostGlow)"/>
+    <circle cx="252" cy="195" r="9.5" stroke="#f6d3aa" stroke-opacity="0.45" stroke-width="1"/>
+    <circle cx="252" cy="195" r="4.6" fill="#ffffff" stroke="#b5651d" stroke-width="1.6"/>
   </g>
 </svg>
