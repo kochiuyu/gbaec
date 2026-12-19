@@ -166,7 +166,14 @@ def placeholder(text="To be announced."):
 def hero(ctx, ev, is_current):
     kind = "Summer workshop" if ev.get("kind") == "summer-workshop" else "Conference"
     eyebrow = "%s · %s" % (kind, ev["year"]) if not is_current else "%s %s" % (kind, ev["year"])
-    out = ['<header class="hero%s">' % (" hero--past" if not is_current else "")]
+    out = ['<header class="hero%s">' % (" hero--home" if is_current else " hero--past")]
+    if is_current:
+        out.append(
+            '<div class="hero__art" aria-hidden="true">'
+            '<img class="hero__map" src="%s" alt="" width="364" height="256" decoding="async">'
+            '<img class="hero__overlay" src="%s" alt="" width="364" height="256" decoding="async">'
+            '</div>' % (ctx.url("assets/img/gba-map-silhouette.png"), ctx.url("assets/img/gba-hero-overlay.svg"))
+        )
     out.append('<div class="wrap hero__inner">')
     if not is_current:
         out.append('<p class="hero__back"><a href="%s">&larr; All events</a></p>' % ctx.url("archive/index.html"))
@@ -581,7 +588,7 @@ def layout(ctx, title, body, page, description, ev=None, section_nav=None):
 %(draft)s
 <header class="site-header">
   <div class="wrap site-header__inner">
-    <a class="brand" href="%(p)sindex.html"><span class="brand__mark" aria-hidden="true">GBA</span><span class="brand__text">Greater Bay Area <span>Economics Conference</span></span></a>
+    <a class="brand" href="%(p)sindex.html"><img class="brand__mark" src="%(p)sassets/img/favicon.svg" alt="" width="40" height="40"><span class="brand__text">Greater Bay Area <span>Economics Conference</span></span></a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" hidden>Menu</button>
     <nav class="site-nav" id="site-nav" aria-label="Main"><ul>%(nav)s</ul></nav>
   </div>
