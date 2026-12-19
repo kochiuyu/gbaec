@@ -193,7 +193,11 @@ def sec_speakers(ctx, ev):
         return ""
     body = ""
     if s.get("groups"):
+        if s.get("groupsHeading"):
+            body += '<h3 class="subhead">%s</h3>' % esc(s["groupsHeading"])
         body += '<div class="groups">%s</div>' % people_groups(s["groups"])
+        if s.get("groupsNote"):
+            body += '<p class="note">%s</p>' % esc(s["groupsNote"])
     for g in s.get("extraGroups", []):
         body += '<div class="groups groups--extra">'
         if g.get("label"):
@@ -205,6 +209,14 @@ def sec_speakers(ctx, ev):
         for r in g["regions"]:
             body += ('<div class="group"><h4 class="group__label">%s</h4>'
                      '<p class="tba tba--inline"><span class="tba__badge">To be announced</span></p></div>' % esc(r))
+        body += "</div>"
+    if s.get("day3"):
+        d3 = s["day3"]
+        body += '<div class="day3-box"><h3 class="subhead subhead--accent">%s</h3>' % esc(d3["label"])
+        if d3.get("people"):
+            body += '<div class="groups">%s</div>' % people_groups([{"people": d3["people"], "note": d3.get("note")}])
+        elif d3.get("text"):
+            body += placeholder(d3["text"])
         body += "</div>"
     if s.get("placeholderDay3"):
         d3 = s["placeholderDay3"]

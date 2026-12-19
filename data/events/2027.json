@@ -63,20 +63,69 @@
     }
   },
   "speakers": {
-    "placeholderGroups": [
+    "groups": [
       {
-        "label": "Days 1–2: Monday 8 – Tuesday 9 March 2027",
-        "regions": [
-          "Mainland",
-          "Macau",
-          "Hong Kong"
+        "label": "Mainland",
+        "people": [
+          {
+            "name": "Bo Chen",
+            "affiliation": "Shenzhen University",
+            "url": "https://bs.szu.edu.cn/teachers/profile0a7f.html?Info116.html"
+          },
+          {
+            "name": "Zheng Gong",
+            "affiliation": "The Chinese University of Hong Kong, Shenzhen",
+            "url": "https://myweb.cuhk.edu.cn/gongzheng"
+          }
+        ]
+      },
+      {
+        "label": "Macau",
+        "people": [
+          {
+            "name": "Shanglyu Deng",
+            "affiliation": "University of Macau",
+            "url": "https://econ.fss.um.edu.mo/avada_portfolio/shanglyu-deng/"
+          },
+          {
+            "name": "Yangguang (Sunny) Huang",
+            "affiliation": "University of Macau",
+            "url": "https://fba.um.edu.mo/faculty/huangsunny/"
+          }
+        ]
+      },
+      {
+        "label": "Hong Kong",
+        "people": [
+          {
+            "name": "Jiajia Cong",
+            "affiliation": "City University of Hong Kong",
+            "url": "https://www.cb.cityu.edu.hk/staff/jiajcong/"
+          },
+          {
+            "name": "Peicong (Keri) Hu",
+            "affiliation": "The University of Hong Kong",
+            "url": "https://www.hkubs.hku.hk/people/keri-peicong-hu/"
+          },
+          {
+            "name": "Rui Tang",
+            "affiliation": "Hong Kong University of Science and Technology",
+            "url": "https://econ.hkust.edu.hk/faculty-and-staff/directory/ruitang"
+          }
+        ]
+      },
+      {
+        "label": "Guests Outside the Region",
+        "people": [
+          {
+            "name": "Yi Chen",
+            "affiliation": "Cornell University",
+            "url": "https://apps.business.cornell.edu/faculty-research/faculty/vita/yc2535"
+          }
         ]
       }
     ],
-    "placeholderDay3": {
-      "label": "Day 3: Wednesday 10 March 2027 — AI and Technology",
-      "text": "Speakers to be announced."
-    }
+    "groupsNote": "Confirmed speakers so far; additional speakers to be announced."
   },
   "program": {
     "placeholder": true,
@@ -354,5 +403,5 @@
       }
     ]
   },
-  "updated": "Updated on 16th Dec 2026"
+  "updated": "Updated on 19th Dec 2026"
 }
