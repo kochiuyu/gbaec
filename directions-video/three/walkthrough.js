@@ -1,5 +1,5 @@
 /**
- * GBAEC 2027 directions walkthrough, revision 73.
+ * GBAEC 2027 directions walkthrough, revision 80.
  * University Station and CUHK Medical Centre matched to the reference photos.
  * Eased camera, University Station start, and push-in zooms on the CYT name, the 9/F plaque, and Room 928.
  * Floor 15 on the lift panel is unlit. Only floor 9 is lit, because the lift goes to 9/F.
@@ -28,9 +28,10 @@ let footprint = null;
 let renderer, scene, camera, sun, skyDome;
 let recordCanvas, recordCtx;
 let route, lift, corridor;
+const landingLights = [];
 
 export function getMeta() {
-  return { W, H, FPS, DURATION, STEPS, aspect: '16:9', revision: '73' };
+  return { W, H, FPS, DURATION, STEPS, aspect: '16:9', revision: '80' };
 }
 
 const FONT = '"WenQuanYi Micro Hei", "Droid Sans Fallback", "Noto Sans CJK HK", "Noto Sans", sans-serif';
@@ -1910,9 +1911,8 @@ function tallLobbyStair() {
   const g = new THREE.Group();
   const stone = mat(0xc8cacd, { roughness: 0.55 });
   const treadTop = mat(0xe6e7e9, { roughness: 0.42 });
-  const riserMat = mat(0xb7babd, { roughness: 0.62 });
+  const riserMat = mat(0x58267e, { roughness: 0.62 });
   const noseMat = mat(0xd5d7db, { roughness: 0.38, metalness: 0.08 });
-  const purple = mat(0x6f2da8, { roughness: 0.7 });
   const railGlass = () => glassMat({
     color: 0xa9c9d6,
     opacity: 0.2,
@@ -1948,10 +1948,9 @@ function tallLobbyStair() {
     for (let i = 0; i < n; i++) {
       const h = rise * (i + 1);
       const z = dir * (i * run + run / 2);
-      const front = dir * (i + 1) * run;
+      const front = dir * i * run;
       f.add(box(W1, 0.07, run, stone, 0, base + h - 0.035, z));
       f.add(box(W1, rise, 0.05, riserMat, 0, base + h - rise / 2 - 0.02, dir * (i * run) + dir * 0.02));
-      f.add(box(W1 * 0.92, 0.02, 0.035, purple, 0, base + h - 0.006, front - dir * 0.02));
       f.add(box(W1 + 0.02, 0.04, run - 0.04, treadTop, 0, base + h + 0.018, z));
       const lip = box(W1 * 0.98, 0.032, 0.05, noseMat, 0, base + h + 0.02, front - dir * 0.008);
       f.add(lip);
@@ -1961,6 +1960,9 @@ function tallLobbyStair() {
     }
     const ang = Math.atan2(rise, run);
     const slopeLen = Math.hypot(fl, fh) + 0.1;
+    const soffit = box(W1, 0.24, slopeLen, stone, 0, base + fh / 2 - 0.12, dir * fl / 2);
+    soffit.rotation.x = -dir * ang;
+    f.add(soffit);
     for (const s of [-1, 1]) {
       const gx = s * (W1 / 2 + 0.06);
       const panel = box(0.025, 0.92, slopeLen, railGlass(), gx, base + fh / 2 + 0.52, dir * fl / 2);
@@ -2011,9 +2013,8 @@ function tallLobbyStair() {
   g.add(addFlight(0, fl1 + LAND, fh1, N2, +1));
   const topZ = fl1 + LAND + fl2 + LAND / 2;
   g.add(landing(0, topZ, fh1 + fh2, LAND, W1 + 0.4));
-  // Cream stringer under the lower flight. The old full-height purple slab
-  // faced the lobby and read as a blank wall.
-  g.add(box(0.18, fh1 * 0.72, fl1 * 0.96, mat(0xe7e2d8, { roughness: 0.72 }), -W1 / 2 - 0.16, fh1 * 0.32, fl1 * 0.48));
+  // Support the landing at the stairwell wall, clear of the approach to the lifts.
+  g.add(box(W1, fh1, LAND, stone, 0, fh1 / 2, midZ));
   g.userData.top = fh1 + fh2;
   g.userData.fh1 = fh1;
   return g;
@@ -4825,35 +4826,67 @@ function buildRoute(foot) {
   g.add(box(8.6, 0.18, 0.12, mat(0xc8b89a, { roughness: 0.62 }), 0, 0.12, autoZ + 0.2));
   g.add(box(6.2, 0.025, 1.7, mat(0x2e3236, { roughness: 0.92 }), 1.5, 0.167, FZ - 1.05));
   // The building name is the white band on the curved front, not a purple plate.
-  // lobby floor: light grey polished stone, large square tiles
+  // One continuous stone grid from the mat to the lift thresholds.
   const tiles = stoneTileTex();
-  tiles.repeat.set(4.6, 6.6);
-  const lobbyFloor = new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.42, metalness: 0.03, envMapIntensity: 0.22 });
-  g.add(box(18, 0.05, 27, lobbyFloor, 0, 0.02, 50));
-  g.add(box(0.3, 12.5, 18, plasterMat(0xf2f0ea), 9, 6.25, 44)); // v18: stop before lift bank
-  g.add(box(0.08, 0.18, 16.4, mat(0xb08960, { roughness: 0.62 }), 8.8, 0.14, 44));
-  const wallJoint = mat(0xcfc6b8, { roughness: 0.72 });
-  for (const z of [36, 40, 44, 48, 52]) {
-    g.add(box(0.02, 2.95, 0.04, wallJoint, 8.835, 1.72, z));
+  tiles.repeat.set(10, 17.5);
+  const lobbyFloor = mat(0xc6cdd5, {
+    map: tiles, roughness: 0.26, metalness: 0.08, envMapIntensity: 0.28,
+  });
+  g.add(box(20, 0.05, 35, lobbyFloor, 0, 0.025, 53.5));
+  // The entrance opens into a narrower aisle before the recessed lift bank.
+  const ceilingHeight = 3.48;
+  const aisleLeft = 7.35;
+  const aisleRight = 0.85;
+  const stairReturn = 42.4;
+  const bankStart = 51.8;
+  const landingEnd = 54;
+  const wallFinish = plasterMat(0xedeae4);
+  g.add(box(0.3, 12.5, 18, wallFinish, 9, 6.25, 44));
+  g.add(box(20, 6.8, 0.28, wallFinish, 0, 3.4, 71));
+  g.add(box(0.28, 6.8, 20, wallFinish, -9.4, 3.4, 61));
+  const stoneBase = mat(0x746e67, { roughness: 0.48 });
+  const panelJoint = mat(0xb0a899);
+  const aisleWood = mat(0xffffff, { map: veneerTex('#a77b52'), roughness: 0.54 });
+  function aisleWall(x, side, start, end, finish, spacing) {
+    const depth = end - start;
+    const center = (start + end) / 2;
+    g.add(box(0.24, ceilingHeight, depth, finish, x - side * 0.12, ceilingHeight / 2, center));
+    g.add(box(0.035, 0.14, depth, stoneBase, x, 0.12, center));
+    g.add(floorShadowStrip(depth, 0.48, x + side * 0.24, 0.053, center, side * Math.PI / 2));
+    for (let z = start + spacing; z < end - 0.05; z += spacing) {
+      g.add(box(0.012, ceilingHeight - 0.2, 0.012, panelJoint, x, ceilingHeight / 2 + 0.1, z));
+    }
   }
-  g.add(box(0.02, 0.04, 16.0, wallJoint, 8.835, 1.18, 44));
-  g.add(box(0.02, 0.04, 16.0, wallJoint, 8.835, 3.18, 44));
-  // wood-slat ceiling + warm linear lights
-  const wtex = woodTex('#8b5e3c');
-  wtex.repeat.set(1, 8);
-  const woodCeil = new THREE.MeshStandardMaterial({ map: wtex, roughness: 0.52 });
-  for (let z = 37; z < 62; z += 0.55) {
-    // v16: ceiling only over the lobby side; stairwell on the right is open and tall
-    g.add(box(9.6, 0.07, 0.32, woodCeil, 4.2, 6.05, z));
-  }
-  // high ceiling over the stairwell
-  g.add(box(9.0, 0.12, 26, mat(0xe9e4da, { roughness: 0.75 }), -4.6, 12.4, 50));
-  // upper-floor gallery edge above lobby side, to show height
-  g.add(box(9.6, 0.5, 0.3, mat(0xe2ded6, { roughness: 0.7 }), 4.2, 6.35, 44));
-  for (let z = 37.6; z < 62; z += 1.55) {
-    const bar = box(7.4, 0.035, 0.1, mat(0xffe2b0, { emissive: 0xffc56a, emissiveIntensity: 1.15, roughness: 0.35 }), 3.4, 5.92, z);
-    bar.userData.noCast = true;
-    g.add(bar);
+  aisleWall(aisleLeft, -1, FZ, bankStart, wallFinish, 1.6);
+  g.add(box(1.5, ceilingHeight, 0.24, wallFinish, aisleLeft + 0.75, ceilingHeight / 2, bankStart));
+  // The stair remains visible from the glass doors. The wing wall screens the
+  // open volume beneath its landing once the camera turns toward the lifts.
+  g.add(box(1.9, ceilingHeight, 0.24, wallFinish, aisleRight - 0.95, ceilingHeight / 2, stairReturn));
+  g.add(box(1.9, 0.14, 0.05, stoneBase, aisleRight - 0.95, 0.12, stairReturn - 0.12));
+  aisleWall(aisleRight, 1, stairReturn, landingEnd, aisleWood, 1.16);
+  // Suspended timber ceiling over the entrance aisle. Keep the double-height
+  // stairwell open on the right until the upper landing clears the lift hall.
+  const ceilingBack = mat(0x392b22, { roughness: 0.86 });
+  const slatWood = mat(0xffffff, { map: woodTex('#895634'), roughness: 0.56 });
+  const warmStrip = mat(0xffedcd, { emissive: 0xffc279, emissiveIntensity: 1.55 });
+  const atriumWhite = plasterMat(0xf1eee9);
+  g.add(box(9, 0.12, 26, atriumWhite, -4.6, 12.4, 50));
+  const aisleLength = landingEnd - FZ;
+  const aisleCenter = FZ + aisleLength / 2;
+  g.add(box(9.6, 0.16, aisleLength, ceilingBack, 4.2, ceilingHeight + 0.08, aisleCenter));
+  g.add(box(9.6, 1.05, 0.24, atriumWhite, 4.2, ceilingHeight + 0.48, 36));
+  g.add(box(0.16, 1.05, aisleLength, atriumWhite, -0.6, ceilingHeight + 0.48, aisleCenter));
+  g.add(box(8.4, 2.6, 0.16, atriumWhite, -4.8, ceilingHeight + 1.25, landingEnd));
+  for (let i = 0; i < aisleLength / 0.2; i++) {
+    const z = FZ + 0.1 + i * 0.2;
+    const slat = box(9.4, 0.11, 0.145, slatWood, 4.2, ceilingHeight - 0.05, z);
+    slat.userData.noCast = true;
+    g.add(slat);
+    if (i % 8 === 4) {
+      for (const x of [1.45, 5.35]) {
+        g.add(box(2.75, 0.03, 0.095, warmStrip, x, ceilingHeight - 0.12, z));
+      }
+    }
   }
   // v17: removed freestanding interior round columns (x=±6 at z=42/50/56).
   // Source lift lobby (step2-08/13) has wood panels between lifts, no freestanding
@@ -4871,18 +4904,12 @@ function buildRoute(foot) {
   // (HUD hint covers lobby-left / stairs-right cue)
 
 
-  // v18 lift lobby: LARGER so all FOUR lifts read clearly together.
-  // LIFTS on LEFT (+X), EXEC ahead (+Z), LT on RIGHT (-X). Open one bay for walk-in.
+  // Four lifts on the left. Keep the second bay open for the walk-in.
   const LZ = 61.0; // lobby depth centre
   const wtex2 = veneerTex('#c48b48');
   wtex2.repeat.set(2.2, 3.0);
   const woodWall = new THREE.MeshStandardMaterial({
     map: wtex2, roughness: 0.44, metalness: 0.04, emissive: 0x6a4520, emissiveIntensity: 0.018,
-  });
-  const cabinWoodTex = veneerTex('#8d5c38');
-  cabinWoodTex.repeat.set(1.8, 2.6);
-  const cabinWood = new THREE.MeshStandardMaterial({
-    map: cabinWoodTex, roughness: 0.5, emissive: 0x5a3c22, emissiveIntensity: 0.008,
   });
   // LEFT wall (+X): honey-wood piers alternating with deeply recessed full-height stainless lift bays
   const LX = 8.2; // front plane of wood piers (x = LX - 0.14)
@@ -5052,29 +5079,6 @@ function buildRoute(foot) {
       // Crisp dark center seam and threshold sill
       g.add(box(0.04, doorH, 0.02, revealShadow, doorPlaneX - 0.018, doorH / 2, z));
       g.add(box(0.18, 0.025, innerHalfW * 2, portalSteel, doorPlaneX - 0.04, 0.018, z));
-    } else {
-      // Open bay cabin interior (walk-in)
-      const backX = LX + 1.85;
-      g.add(box(0.1, 2.58, 2.05, cabinWood, backX, 1.32, z));
-      g.add(box(1.75, 2.58, 0.08, cabinWood, LX + 0.96, 1.32, z - 0.98));
-      g.add(box(1.75, 2.58, 0.08, cabinWood, LX + 0.96, 1.32, z + 0.98));
-      g.add(box(1.85, 0.06, 2.05, mat(0xe4ddd0, { roughness: 0.42 }), LX + 0.96, 0.05, z));
-      // Stainless threshold sill and parked open door edges
-      g.add(box(0.14, 0.025, innerHalfW * 2, portalSteel, doorPlaneX - 0.03, 0.018, z));
-      const rail = mat(0xd5dbe0, { metalness: 0.86, roughness: 0.2 });
-      const railBar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.55, 14), rail);
-      railBar.rotation.x = Math.PI / 2;
-      railBar.position.set(backX - 0.12, 1.24, z);
-      g.add(railBar);
-      g.add(box(0.05, 0.05, 0.05, rail, backX - 0.08, 1.24, z - 0.55));
-      g.add(box(0.05, 0.05, 0.05, rail, backX - 0.08, 1.24, z + 0.55));
-      const cabinLight = new THREE.PointLight(0xfff1dc, 4.8, 7, 2);
-      cabinLight.position.set(LX + 0.65, 2.18, z);
-      g.add(cabinLight);
-      const poster = artMesh(drawConferencePoster(), 0.52);
-      poster.rotation.y = -Math.PI / 2;
-      poster.position.set(backX - 0.08, 1.72, z - 0.28);
-      g.add(poster);
     }
 
     // Slim flush stainless call panel on the wood pier beside each lift (extending to floor)
@@ -5191,34 +5195,27 @@ function buildRoute(foot) {
   // Third pier: bright event poster
   g.add(wallPoster(pierFrontX - 0.012, 2.02, posterPierZs[2] - 0.12, 0.36, drawEventPoster('festival')));
 
-  // Wood-slat lift lobby ceiling alternating with brushed metallic downlight strips (matching 05-lift-doors.jpg)
-  // Keep over the lift-lobby side (+X) so the tall open stairwell on -X stays unobstructed.
-  const lobbySlatWood = woodTex('#9b6c3e');
-  lobbySlatWood.repeat.set(1, 2);
-  const lobbySlatMat = new THREE.MeshStandardMaterial({ map: lobbySlatWood, roughness: 0.48 });
-  const lobbyCeilBack = box(7.6, 0.12, 20.4, mat(0x3a322c, { roughness: 0.85 }), 4.6, 6.66, LZ);
-  lobbyCeilBack.userData.noCast = true;
-  g.add(lobbyCeilBack);
-  for (let z = LZ - 8.8; z <= LZ + 8.8; z += 0.24) {
-    // Leave metallic recessed lighting bands aligned with the lift bays
-    const inLightBand = liftZs.some((lz) => Math.abs(z - lz) < 0.52);
-    if (inLightBand) continue;
-    const s = box(7.4, 0.07, 0.11, lobbySlatMat, 4.6, 6.56, z);
-    s.userData.noCast = true;
-    g.add(s);
+  // Brushed metal lighting channels line up with the four recessed portals.
+  const hallLength = LZ + 10 - landingEnd;
+  g.add(box(18, 0.16, hallLength, ceilingBack, 0, ceilingHeight + 0.08, landingEnd + hallLength / 2));
+  const lamp = mat(0xfff5e0, { emissive: 0xffebca, emissiveIntensity: 1.8 });
+  for (let i = 0; i < hallLength / 0.2; i++) {
+    const z = landingEnd + 0.1 + 0.2 * i;
+    const inChannel = liftZs.some(center => Math.abs(z - center) < 0.4);
+    const slat = box(inChannel ? 11 : 17.1, 0.11, 0.145, slatWood,
+      inChannel ? -3.5 : -0.45, ceilingHeight - 0.05, z);
+    slat.userData.noCast = true;
+    g.add(slat);
+    if (i % 8 === 4) g.add(box(3.3, 0.03, 0.095, warmStrip, -0.15, ceilingHeight - 0.12, z));
   }
-  for (const lz of liftZs) {
-    const band = box(7.4, 0.05, 0.96, portalSteel, 4.6, 6.59, lz);
-    band.userData.noCast = true;
-    g.add(band);
-    for (const dx of [6.8, 4.8, 2.8]) {
-      const pot = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.09, 0.09, 0.03, 12),
-        mat(0xfff5e0, { emissive: 0xffe4b0, emissiveIntensity: 0.95 })
-      );
-      pot.position.set(dx, 6.55, lz);
-      pot.userData.noCast = true;
-      g.add(pot);
+  for (const z of liftZs) {
+    g.add(box(6.1, 0.08, 0.8, portalSteel, 5.05, ceilingHeight - 0.06, z));
+    for (const x of [3.1, 5.1, 7.1]) {
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.025, 20), revealShadow);
+      ring.position.set(x, ceilingHeight - 0.11, z);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.018, 20), lamp);
+      lens.position.set(x, ceilingHeight - 0.125, z);
+      g.add(ring, lens);
     }
   }
   function infoKiosk(x, z) {
@@ -5227,54 +5224,40 @@ function buildRoute(foot) {
     k.add(box(0.62, 1.15, 0.1, mat(0x1a1e22, { roughness: 0.4 }), 0, 1.35, 0));
     k.add(box(0.5, 0.72, 0.03, mat(0x14365c, { emissive: 0x1d4e89, emissiveIntensity: 0.55, roughness: 0.25 }), 0, 1.42, 0.06));
     k.position.set(x, 0, z);
-    k.rotation.y = -Math.PI / 2;
+    k.add(box(0.84, 0.08, 0.5, portalSteel, 0, 0.09, 0));
+    k.rotation.y = -Math.PI * 0.8;
     return k;
   }
-  g.add(infoKiosk(5.6, 47.5));
-  g.add(infoKiosk(5.4, 54.5));
+  const entranceKiosk = infoKiosk(-0.05, stairReturn - 0.54);
+  entranceKiosk.rotation.y = Math.PI * 0.9;
+  g.add(entranceKiosk);
+  g.add(floorShadowStrip(1.9, 0.42, aisleRight - 0.95, 0.053, stairReturn - 0.33, Math.PI));
+  g.add(infoKiosk(3.1, 65.8));
 
-  // FRONT of lobby (+Z): executive classrooms — wider to match larger lobby
-  const FZLobby = LZ + 10.0;
-  g.add(box(20.0, 6.8, 0.28, plasterMat(0xe8e4dc), 0, 3.4, FZLobby));
-  const lobbyDoorMat = new THREE.MeshStandardMaterial({
-    map: paintedDoorTex('#d5c4a1', { panel: '#e4d4b6', line: 'rgba(156, 122, 74, 0.5)' }),
-    roughness: 0.6,
-    metalness: 0,
-  });
-  const lobbyEdge = mat(0x8a7050, { roughness: 0.55 });
-  for (const x of [-6.0, -2.0, 2.0, 6.0]) {
-    g.add(doorSlab(2.6, 2.9, 0.08, lobbyDoorMat, lobbyEdge, x, 1.55, FZLobby - 0.12));
-    g.add(box(0.08, 2.9, 0.08, lobbyEdge, x - 1.25, 1.55, FZLobby - 0.16));
-    g.add(box(0.08, 2.9, 0.08, lobbyEdge, x + 1.25, 1.55, FZLobby - 0.16));
+  // The pale end wall and glazed return frame the far end of the lift hall.
+  const endWallZ = LZ + 8.1;
+  const hallRight = 0.35;
+  aisleWall(hallRight, 1, landingEnd, endWallZ, aisleWood, 1.25);
+  g.add(box(aisleRight - hallRight, ceilingHeight, 0.18, aisleWood,
+    (aisleRight + hallRight) / 2, ceilingHeight / 2, landingEnd));
+  const endWidth = pierFrontX - hallRight;
+  const endCenter = (hallRight + pierFrontX) / 2;
+  g.add(box(endWidth, ceilingHeight, 0.24, wallFinish, endCenter, ceilingHeight / 2, endWallZ));
+  g.add(box(endWidth, 0.14, 0.04, kickSteel, endCenter, 0.12, endWallZ - 0.13));
+  g.add(floorShadowStrip(endWidth, 0.5, endCenter, 0.053, endWallZ - 0.38, Math.PI));
+  const darkGlass = mat(0x465254, { metalness: 0.38, roughness: 0.19 });
+  for (const x of [1.14, 2.28]) {
+    g.add(box(1.14, 2.8, 0.1, portalSteel, x, 1.45, endWallZ - 0.18));
+    g.add(box(1.04, 2.6, 0.04, darkGlass, x, 1.45, endWallZ - 0.25));
+    g.add(box(0.035, 0.7, 0.06, kickSteel, x + Math.sign(1.71 - x) * 0.44, 1.14, endWallZ - 0.3));
   }
-  // RIGHT of lobby (-X): lecture theatres
-  const RX = -9.4;
-  g.add(box(0.28, 6.8, 20.0, plasterMat(0xe8e4dc), RX, 3.4, LZ));
-  for (const z of [LZ - 6.0, LZ - 2.0, LZ + 2.0, LZ + 6.0]) {
-    g.add(box(0.08, 2.9, 2.8, mat(0xc9b89a, { roughness: 0.6 }), RX + 0.12, 1.55, z));
-    g.add(box(0.06, 0.9, 0.06, mat(0x333333, { metalness: 0.5 }), RX + 0.18, 1.4, z + 1.0));
+
+  g.add(floorShadowStrip(18, 0.5, 7.81, 0.053, LZ, -Math.PI / 2));
+  for (const [x, z] of [[3.8, 40], [4.5, 48], [5.8, 55.6], [5.8, 62.8], [4.4, 66.2]]) {
+    const pool = new THREE.PointLight(0xffd8a6, 8, 9, 2);
+    pool.position.set(x, ceilingHeight - 0.4, z);
+    g.add(pool);
   }
-  const lectSign = signPlane(['Lecture Theatres', '演講廳'], 5.5, { bg: '#5b2a86' });
-  lectSign.rotation.y = Math.PI / 2;
-  lectSign.position.set(RX + 0.22, 5.0, LZ);
-  g.add(lectSign);
-  const ltDoor = signPlane('LT →', 1.8, { bg: '#3d1f5c' });
-  ltDoor.rotation.y = Math.PI / 2;
-  ltDoor.position.set(RX + 0.22, 3.3, LZ - 6.0);
-  g.add(ltDoor);
-
-  // larger lobby floor plate — all four lifts readable together
-  const lobbyFloor2 = stoneTileTex();
-  lobbyFloor2.repeat.set(5.2, 5.4);
-  g.add(box(20.0, 0.05, 21.0, new THREE.MeshStandardMaterial({ map: lobbyFloor2, roughness: 0.28, metalness: 0.08, envMapIntensity: 0.48 }), 0, 0.025, LZ));
-  g.add(floorShadowStrip(18, 0.5, 7.7, 0.045, LZ, Math.PI / 2));
-
-  const lobbyLight = new THREE.PointLight(0xffd19a, 16, 34, 2);
-  lobbyLight.position.set(2.4, 5.3, 49);
-  g.add(lobbyLight);
-  const lobbyLightB = new THREE.PointLight(0xffe0b0, 12, 26, 2);
-  lobbyLightB.position.set(3.2, 5.1, 60);
-  g.add(lobbyLightB);
 
   return g;
 }
@@ -5288,17 +5271,11 @@ function buildLiftInterior() {
   });
   const steel = brushedMetalMat(0xb0b8be, 0.3);
   const floorMat = mat(0xe4ddd0, { roughness: 0.4 });
-  // Short lobby apron so the camera can look in through the doorway.
-  const apron = stoneTileTex();
-  apron.repeat.set(2.2, 1.6);
-  g.add(box(4.2, 0.06, 2.2, new THREE.MeshStandardMaterial({ map: apron, roughness: 0.42, metalness: 0.03, envMapIntensity: 0.22 }), 0, 0.02, 2.5));
-  g.add(box(0.16, 3.2, 2.2, wood, -1.7, 1.6, 2.45));
-  g.add(box(0.16, 3.2, 2.2, wood, 1.7, 1.6, 2.45));
   // Cabin. Door plane is z = 1.48. Back wall is the wood wall you see from the doorway.
   g.add(box(2.5, 0.08, 2.7, floorMat, 0, 0.04, 0.05));
   g.add(box(2.45, 2.55, 0.1, wood, 0, 1.3, -1.28));
-  g.add(box(0.1, 2.55, 2.45, wood, -1.22, 1.3, 0.05));
-  g.add(box(0.1, 2.55, 2.45, wood, 1.22, 1.3, 0.05));
+  g.add(box(0.1, 2.55, 2.74, wood, -1.22, 1.3, 0.05));
+  g.add(box(0.1, 2.55, 2.74, wood, 1.22, 1.3, 0.05));
   const seam = mat(0x8a6844, { roughness: 0.55 });
   for (let i = -2; i <= 2; i++) {
     g.add(box(0.006, 2.42, 0.006, seam, i * 0.46, 1.28, -1.22));
@@ -5335,12 +5312,20 @@ function buildLiftInterior() {
   const noticeB = artMesh(drawNoticePoster('dark'), 0.24);
   noticeB.position.set(0.56, 1.72, -1.21);
   g.add(noticeB);
-  // Brushed stainless doors, parked open on either side of the doorway.
-  g.add(box(0.62, 2.45, 0.05, steel, -0.95, 1.25, 1.46));
-  g.add(box(0.62, 2.45, 0.05, steel, 0.95, 1.25, 1.46));
-  g.add(box(2.6, 0.1, 0.08, steel, 0, 2.5, 1.48));
-  g.add(box(0.08, 2.55, 0.08, steel, -1.28, 1.28, 1.48));
-  g.add(box(0.08, 2.55, 0.08, steel, 1.28, 1.28, 1.48));
+  // Sill, tracks and sliding leaves travel with the same cabin at both landings.
+  g.add(box(2.48, 0.07, 0.44, steel, 0, 0.043, 1.61));
+  for (const z of [1.47, 1.55, 1.63]) {
+    g.add(box(1.9, 0.006, 0.012, mat(0x393839), 0, 0.079, z));
+  }
+  g.userData.doors = [];
+  for (const side of [-1, 1]) {
+    g.add(box(0.53, 2.54, 0.16, steel, side * 0.97, 1.27, 1.35));
+    const leaf = box(0.72, 2.46, 0.06, steel, side * 1.06, 1.27, 1.47);
+    leaf.userData.side = side;
+    g.userData.doors.push(leaf);
+    g.add(leaf);
+  }
+  g.add(box(2.6, 0.18, 0.28, steel, 0, 2.53, 1.45));
   // Continuous full-height warm brushed stainless cabin wall bay (no separate floating grey slab)
   const liftWallSteelTex = (() => {
     const c = document.createElement('canvas');
@@ -5403,57 +5388,6 @@ function buildLiftInterior() {
   const pl = new THREE.PointLight(0xfff3e4, 3.5, 7, 2);
   pl.position.set(0, 2.35, 0.1);
   g.add(pl);
-  // The cabin door opens onto the 9/F lobby, so the exit look continues into the same room the corridor model shows.
-  const lobbyTiles = tileTex();
-  lobbyTiles.repeat.set(4, 4);
-  const lobbyFloor = new THREE.MeshStandardMaterial({ map: lobbyTiles, roughness: 0.32, metalness: 0.12, envMapIntensity: 0.7 });
-  g.add(box(8.5, 0.05, 8.2, lobbyFloor, 0, 0.02, 5.7));
-  const lobbyCeil = box(8.2, 0.08, 8.0, mat(0xf6f1e8, { roughness: 0.8 }), 0, 3.28, 5.6);
-  lobbyCeil.userData.noCast = true;
-  g.add(lobbyCeil);
-  for (const [x, z] of [[-2.2, 3.6], [1.6, 3.6], [-2.2, 6.6], [1.6, 6.6], [0, 5.0]]) {
-    const lamp = box(0.85, 0.04, 0.55, mat(0xfff0cc, { emissive: 0xffd090, emissiveIntensity: 0.9, roughness: 0.35 }), x, 3.2, z);
-    lamp.userData.noCast = true;
-    g.add(lamp);
-  }
-  const lobbyLight = new THREE.PointLight(0xffd7a0, 11, 16, 2);
-  lobbyLight.position.set(0.4, 2.7, 5.6);
-  g.add(lobbyLight);
-  const lobbyWall = plasterMat(0xeeeae2);
-  // Open side door on -X, placed so the exit stand frames the same lobby the corridor camera shows.
-  g.add(box(0.2, 3.4, 2.3, lobbyWall, -3.7, 1.7, 3.10));
-  g.add(box(0.2, 3.4, 2.5, lobbyWall, -3.7, 1.7, 8.80));
-  g.add(box(0.2, 0.65, 2.2, lobbyWall, -3.7, 3.08, 6.75));
-  g.add(box(0.2, 3.4, 8.2, lobbyWall, 3.7, 1.7, 5.6));
-  const exitDoor = mat(0xb08960, { roughness: 0.55 });
-  g.add(box(0.14, 2.6, 0.14, exitDoor, -3.62, 1.3, 5.70));
-  g.add(box(0.14, 2.6, 0.14, exitDoor, -3.62, 1.3, 7.80));
-  g.add(box(0.14, 0.14, 2.2, exitDoor, -3.62, 2.62, 6.75));
-  const exitLeaf = new THREE.Group();
-  exitLeaf.add(box(0.04, 2.4, 1.05, glassMat({ color: 0xe8f6fc, opacity: 0.22, extra: { side: THREE.DoubleSide } }), 0, 1.2, 0));
-  exitLeaf.add(box(0.05, 2.45, 0.05, mat(0x2a2e32, { metalness: 0.5 }), 0, 1.2, -0.52));
-  exitLeaf.add(box(0.05, 2.45, 0.05, mat(0x2a2e32, { metalness: 0.5 }), 0, 1.2, 0.52));
-  exitLeaf.add(box(0.05, 0.05, 1.05, mat(0x2a2e32, { metalness: 0.5 }), 0, 2.4, 0));
-  exitLeaf.add(box(0.04, 1.1, 0.04, mat(0x1a1a1a, { metalness: 0.7 }), 0.06, 1.25, 0.25));
-  exitLeaf.position.set(-3.35, 0, 7.60);
-  exitLeaf.rotation.y = 0.95;
-  g.add(exitLeaf);
-  const farZ = 8.73;
-  g.add(box(3.15, 3.4, 0.16, lobbyWall, -2.05, 1.7, farZ));
-  g.add(box(1.15, 3.4, 0.16, lobbyWall, 2.95, 1.7, farZ));
-  const lobbyPane = glassMat({ color: 0xb7d4e2, opacity: 0.46, envMapIntensity: 2.2, extra: { roughness: 0.04, metalness: 0.4 } });
-  const doorFrame = mat(0x2a2e32, { metalness: 0.55, roughness: 0.4 });
-  for (const x of [0.65, 1.65]) {
-    g.add(box(0.85, 2.55, 0.04, lobbyPane, x, 1.3, farZ));
-  }
-  for (const x of [0.15, 1.15, 2.15]) {
-    g.add(box(0.07, 2.65, 0.07, doorFrame, x, 1.32, farZ));
-  }
-  g.add(box(2.1, 0.1, 0.08, doorFrame, 1.15, 2.65, farZ));
-  const exitPlaque = artMesh(drawDeptPlaque(), 2.05);
-  exitPlaque.rotation.y = Math.PI;
-  exitPlaque.position.set(-1.45, 1.78, farZ - 0.12);
-  g.add(exitPlaque);
   return g;
 }
 
@@ -5730,9 +5664,9 @@ function buildCorridor() {
   const connWall = plasterMat(0xf5f4f0);
   const slimSkirtMat = mat(0x3c3e42, { roughness: 0.72 });
   const corrCeilMat = mat(0xf0f1f2, { roughness: 0.82 });
-  const corrGridMat = mat(0xd8dadf, { roughness: 0.65 });
+  const corrGridMat = mat(0xaeb1b4, { roughness: 0.65 });
   const corrStripLight = mat(0xfaf8f2, { emissive: 0xfff8e8, emissiveIntensity: 0.92, roughness: 0.25 });
-  const corrCoveShadow = mat(0xcfd2d6, { roughness: 0.75 });
+  const corrCoveShadow = mat(0x676b70, { roughness: 0.75 });
   const connFrm = new THREE.MeshStandardMaterial({
     map: veneerTex('#8f673e'), roughness: 0.56, metalness: 0.02,
   });
@@ -5746,8 +5680,8 @@ function buildCorridor() {
   const leverHandleMat = mat(0xcad0d6, { metalness: 0.82, roughness: 0.24 });
 
   g.add(box(24.4, 0.05, 3.7, connCarpMat, -15.9, 0.02, -1.2));
-  g.add(floorShadowStrip(24.2, 0.36, -15.9, 0.04, -2.78));
-  g.add(floorShadowStrip(24.2, 0.36, -15.9, 0.04, 0.40));
+  g.add(floorShadowStrip(24.2, 0.36, -15.9, 0.048, -2.78, Math.PI));
+  g.add(floorShadowStrip(24.2, 0.36, -15.9, 0.048, 0.40));
   // Long walls do not receive the sun shadow map. A raking outdoor light
   // drew diagonal acne bands across them in revision 52. Floors, doors, and
   // frames still receive shadows.
@@ -5788,8 +5722,11 @@ function buildCorridor() {
   }
 
   const hallDoorXs = [-8.2, -12.8, -17.4, -22.0];
-  hallDoorXs.forEach((zx) => {
+  hallDoorXs.forEach((zx, index) => {
     for (const [zFace, dir] of [[-2.978, 1], [0.578, -1]]) {
+      // Leave the long painted wall opposite the office doors visible.
+      if (dir === 1 && index !== 2) continue;
+      g.add(box(1.05, 2.3, 0.018, doorRevealMat, zx, 1.18, zFace));
       // Flush wood door leaf set inside slim mitered wood architrave
       g.add(doorSlab(1.02, 2.24, 0.036, doorWoodMat, doorEdgeMat, zx, 1.15, zFace));
       g.add(box(0.055, 2.34, 0.048, connFrm, zx - 0.545, 1.18, zFace + dir * 0.02));
@@ -5845,9 +5782,9 @@ function buildCorridor() {
     // Slim restrained dark-charcoal skirting
     seg.add(box(0.03, 0.075, segLen, baseMat, -HALF_W + 0.085, 0.075, 0));
     seg.add(box(0.03, 0.075, segLen, baseMat, HALF_W - 0.085, 0.075, 0));
-    const doorHere = i % 2 === 0 && i < segs - 2;
-    seg.add(floorShadowStrip(segLen, 0.3, -HALF_W + 0.2, 0.04, 0));
-    seg.add(floorShadowStrip(segLen, 0.3, HALF_W - 0.2, 0.04, 0));
+    const doorHere = i % 3 === 1 && i < segs - 2;
+    seg.add(floorShadowStrip(segLen, 0.3, -HALF_W + 0.22, 0.048, 0, -Math.PI / 2));
+    seg.add(floorShadowStrip(segLen, 0.3, HALF_W - 0.22, 0.048, 0, Math.PI / 2));
     // Acoustic panel ceiling with perimeter cove trim, transverse joint, and continuous paired linear lights
     const segCeil = box(HALF_W * 2, 0.1, segLen, corrCeilMat, 0, 3.28, 0);
     segCeil.userData.noCast = true;
@@ -5870,7 +5807,9 @@ function buildCorridor() {
     }
     if (doorHere) {
       for (const s of [-1, 1]) {
+        if (s === 1 && i !== 7) continue;
         const xFace = s * (HALF_W - 0.075);
+        seg.add(box(0.018, 2.3, 1.05, doorRevealMat, xFace, 1.18, 0));
         seg.add(doorSlab(0.036, 2.24, 1.02, doorWoodMat, doorEdgeMat, xFace, 1.15, 0));
         seg.add(box(0.048, 2.34, 0.055, frameMat, xFace - s * 0.02, 1.18, -0.545));
         seg.add(box(0.048, 2.34, 0.055, frameMat, xFace - s * 0.02, 1.18, 0.545));
@@ -5974,6 +5913,14 @@ function buildCorridor() {
     // Tabletop with chamfered dark under-edge
     room.add(box(1.16, 0.032, len, tableTrim, x, 0.722, z));
     room.add(box(1.12, 0.028, len - 0.04, tableTop, x, 0.748, z));
+    // Modular tops have narrow joints and recessed cable covers.
+    for (const offset of [-len / 4, 0, len / 4]) {
+      room.add(box(1.11, 0.002, 0.008, tableTrim, x, 0.762, z + offset));
+    }
+    for (const offset of [-2.6, -0.87, 0.87, 2.6]) {
+      room.add(box(0.13, 0.009, 0.29, tableLeg, x, 0.765, z + offset));
+      room.add(box(0.11, 0.008, 0.255, grommetMat, x, 0.77, z + offset));
+    }
     // Subtle slim brushed power/data channel
     room.add(box(0.045, 0.006, len - 1.1, grommetMat, x, 0.763, z));
     // Recessed under-table modesty apron
@@ -6078,11 +6025,19 @@ function buildCorridor() {
   // Whiteboard stays off the entrance wall so the Room 928 doorway opens into the room.
   room.add(box(0.04, 1.24, 2.6, mat(0xc4bfb2, { roughness: 0.5 }), xS + 0.11, 1.62, 1.5));
   room.add(box(0.025, 1.12, 2.48, mat(0xf7f8f6, { roughness: 0.28 }), xS + 0.14, 1.62, 1.5));
+  // Flush writing panels flank the display on the teaching wall.
+  const boardFace = mat(0xf4fafb, { roughness: 0.26, envMapIntensity: 0.25 });
+  const boardTrim = mat(0xb1babd, { metalness: 0.45, roughness: 0.34 });
+  for (const [center, width] of [[0.95, 1.48], [4.7, 1.48], [6.22, 1.48]]) {
+    room.add(box(width + 0.035, 1.32, 0.035, boardTrim, xS + center, 1.78, z1 - 0.11));
+    room.add(box(width, 1.28, 0.018, boardFace, xS + center, 1.78, z1 - 0.135));
+    room.add(box(width, 0.026, 0.09, boardTrim, xS + center, 1.115, z1 - 0.15));
+  }
   // Sleek 16:9 wall-mounted conference display on front wall (z1)
   room.add(box(2.16, 1.22, 0.055, mat(0x16181a, { roughness: 0.35 }), xS + 2.8, 1.78, z1 - 0.1));
-  room.add(box(2.04, 1.12, 0.025, mat(0x132b42, { emissive: 0x1a3e5e, emissiveIntensity: 0.35, roughness: 0.22 }), xS + 2.8, 1.78, z1 - 0.13));
+  room.add(box(2.048, 1.152, 0.025, mat(0x132b42, { emissive: 0x1a3e5e, emissiveIntensity: 0.35, roughness: 0.22 }), xS + 2.8, 1.78, z1 - 0.13));
 
-  const roomWall = plasterMat(0xf2eee5);
+  const roomWall = plasterMat(0xf2f4f6);
   const mullion = mat(0x524e47, { roughness: 0.38, metalness: 0.35 });
   const sillLedgeMat = mat(0xe6e1d6, { roughness: 0.45 });
   const roomSkirt = mat(0x3a3c40, { roughness: 0.72 });
@@ -6110,6 +6065,7 @@ function buildCorridor() {
   const dz = z1 - z0;
   const wallLen = Math.hypot(dx, dz);
   const yaw = Math.atan2(dx, dz);
+  const blindFabric = mat(0xe7e9e8, { roughness: 0.92 });
   const panes = 5;
   for (let i = 0; i < panes; i++) {
     const u0 = i / panes;
@@ -6125,6 +6081,10 @@ function buildCorridor() {
     sheen.rotation.y = yaw;
     sheen.userData.noCast = true;
     room.add(sheen);
+    const shade = box(0.025, 0.36, seg, blindFabric, px - 0.105, 2.69, pz);
+    const hem = box(0.035, 0.027, seg, boardTrim, px - 0.105, 2.51, pz);
+    shade.rotation.y = hem.rotation.y = yaw;
+    room.add(shade, hem);
     const mull = box(0.11, 2.66, 0.085, mullion, xNear + dx * u0, 1.72, z0 + dz * u0);
     mull.rotation.y = yaw;
     room.add(mull);
@@ -6231,10 +6191,10 @@ function buildCorridor() {
   }
   campus.add(box(36, 0.25, 16, mat(0x7eafc4, { roughness: 0.22, metalness: 0.12 }), 46, 0.4, 3));
   room.add(campus);
-  const winLight = new THREE.PointLight(0xfff6e4, 18, 28, 2);
+  const winLight = new THREE.PointLight(0xd7ecff, 24, 28, 2);
   winLight.position.set((xNear + xFar) / 2 - 1.2, 2.4, (z0 + z1) / 2);
   room.add(winLight);
-  const fillRm = new THREE.PointLight(0xffe4c0, 5, 16, 2);
+  const fillRm = new THREE.PointLight(0xfff4e3, 8, 16, 2);
   fillRm.position.set(xS + 3, 2.8, 2);
   room.add(fillRm);
 
@@ -6352,15 +6312,16 @@ const LIFT_STAGE = [5.05, 1.60, 56.30];
 const LIFT_DOOR = [7.35, 1.58, 59.20];
 const LOBBY_PAUSE = [2.37, 1.64, 36.90];
 const DOOR_FACE = [1.70, 2.05, 36.20];
-const LIFT_IN = [0.00, 1.56, 0.70];
-const LIFT_STOP = [0.00, 1.56, 0.70];
-const LIFT_EXIT = [0.00, 1.62, 2.35];
-const FLOOR9_IN = [0.00, 1.62, -5.60];
+// Rotate local +Z towards -X at G/F. On 9/F the door faces +Z.
+const CABIN_X = 8.40 + 1.48;
+const CABIN_Z = -6.47 - 1.48;
+const GROUND_STOP = [CABIN_X - 0.70, 1.56, LIFT_DOOR[2]];
+const LIFT_STOP = [0, 1.56, CABIN_Z + 0.70];
+const FLOOR9_IN = [0, 1.62, -5.60];
 const PLAQUE_STOP = [0.00, 1.62, -1.20];
 const HALL_END = [-28.0, 1.62, -1.20];
 const STAIRS = [-3.4, 1.40, 39.2];
-const POSTER = [0.00, 1.64, -1.20];
-const PANEL = [-1.12, 1.28, 0.35];
+const PANEL = [-1.12, 1.28, CABIN_Z + 0.35];
 const PLAQUE = [-1.45, 1.78, 0.73];
 
 let built = null;
@@ -6485,11 +6446,9 @@ function ensurePath() {
   const entryDir = dirBetween(FRONT, LOBBY_PAUSE);
   const lobbyLook = slerpDir(dirBetween(LOBBY_PAUSE, STAIRS), entryDir, 0.48);
   const stageDir = dirBetween(LOBBY_PAUSE, LIFT_STAGE);
-  const bayDir = dirBetween(LIFT_DOOR, [9.87, 1.64, 59.20]);
-  const liftDoorDir = dirBetween(LIFT_IN, POSTER);
-  const liftInDir = dirBetween(LIFT_STOP, POSTER);
+  const bayDir = V(1, 0, 0);
+  const liftInDir = V(0, 0, -1);
   const liftOutDir = V(0, 0, 1);
-  const liftExitDir = dirBetween(LIFT_EXIT, [0.00, 1.58, 6.40]);
   const outDir = dirBetween(FLOOR9_IN, PLAQUE_STOP);
   const plaqueDir = dirBetween(PLAQUE_STOP, PLAQUE_LOOK);
   const hallDir = dirBetween(PLAQUE_STOP, HALL_END);
@@ -6564,15 +6523,15 @@ function ensurePath() {
     { t: 41.80, dir: liftArrive },
     { t: 43.40, dir: bayDir },
   ]);
-  hold(43.40, 46.40, LIFT_STOP, liftInDir, 'lift');
-  turn(46.40, 51.20, LIFT_STOP, 'lift', [
+  move(43.40, 46.40, [LIFT_DOOR, GROUND_STOP], 'route', bayDir, bayDir);
+  turn(46.40, 51.20, LIFT_STOP, 'corridor', [
     { t: 46.40, dir: liftInDir },
     { t: 47.20, dir: liftInDir },
     { t: 48.50, dir: dirBetween(LIFT_STOP, PANEL) },
     { t: 49.30, dir: dirBetween(LIFT_STOP, PANEL) },
     { t: 51.20, dir: liftOutDir },
   ]);
-  move(51.20, 53.20, [LIFT_STOP, LIFT_EXIT], 'lift', null, null, 0.2);
+  move(51.20, 53.20, [LIFT_STOP, FLOOR9_IN], 'corridor', liftOutDir, liftOutDir, 0.2);
   move(53.20, 55.30, [FLOOR9_IN, PLAQUE_STOP], 'corridor', null, null, 0.3);
   turn(55.30, 59.70, PLAQUE_STOP, 'corridor', [
     { t: 55.30, dir: outDir },
@@ -6720,10 +6679,18 @@ function currentStep(tSec) {
   return STEPS.find((s) => tSec >= s.t0 && tSec < s.t1) || STEPS[STEPS.length - 1];
 }
 
-function setVisible(key) {
+function setVisible(key, t = 0) {
   route.visible = key === 'route';
-  lift.visible = key === 'lift';
-  corridor.visible = key === 'corridor';
+  corridor.visible = !route.visible;
+  // Transfer the cabin while stationary, facing the rear wall.
+  lift.rotation.y = route.visible ? -Math.PI / 2 : 0;
+  if (route.visible) lift.position.set(CABIN_X, 0, LIFT_DOOR[2]);
+  else lift.position.set(0, 0, CABIN_Z);
+  const opening = route.visible ? 1 - smoother((t - 45.3) / 1.1) :
+    smoother((t - 49.8) / 1.3);
+  for (const door of lift.userData.doors) {
+    door.position.x = door.userData.side * (0.36 + 0.70 * opening);
+  }
   if (skyDome) skyDome.visible = key === 'route';
   if (key === 'route') {
     sunOffset = SUN_OFFSET;
@@ -6735,16 +6702,6 @@ function setVisible(key) {
     sun.intensity = 2.05;
     sun.color.setHex(0xffc27a);
     scene.environmentIntensity = 0.72;
-  } else if (key === 'lift') {
-    sunOffset = INTERIOR_SUN;
-    sun.shadow.bias = -0.00045;
-    sun.shadow.normalBias = 0.06;
-    sun.shadow.radius = 3;
-    scene.background = new THREE.Color(0xd7c4a8);
-    scene.fog = null;
-    sun.intensity = 0.42;
-    sun.color.setHex(0xffe0b8);
-    scene.environmentIntensity = 0.55;
   } else {
     sunOffset = INTERIOR_SUN;
     sun.shadow.bias = -0.00045;
@@ -6756,6 +6713,13 @@ function setVisible(key) {
     sun.color.setHex(0xffe2c0);
     scene.environmentIntensity = 0.4;
   }
+  // Fade landing spill as the doors shut. Keep cabin light and reflections
+  // constant across the change of coordinate systems at 46.40 s.
+  const enclosed = smoother((t - 45.3) / 1.1) * (1 - smoother((t - 46.4) / 0.8));
+  for (const [light, intensity] of landingLights) light.intensity = intensity * (1 - enclosed);
+  sun.intensity *= 1 - enclosed;
+  scene.environmentIntensity = THREE.MathUtils.lerp(scene.environmentIntensity, 0.4, enclosed);
+  scene.environmentRotation.y = lift.rotation.y * enclosed;
 }
 
 function gradeFrame(ctx) {
@@ -6877,7 +6841,14 @@ export async function init(footprintData) {
   route = buildRoute(footprint);
   lift = buildLiftInterior();
   corridor = buildCorridor();
-  scene.add(route, lift, corridor);
+  scene.add(route, corridor);
+  landingLights.length = 0;
+  scene.traverse(obj => {
+    if (obj.isPointLight || (obj.isDirectionalLight && obj !== sun)) {
+      landingLights.push([obj, obj.intensity]);
+    }
+  });
+  scene.add(lift);
   scene.traverse((obj) => {
     if (!obj.isMesh) return;
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -6928,7 +6899,7 @@ export const REVIEW_KEYS = [
 
 export function renderAt(tSec) {
   const p = pose(Math.min(tSec, DURATION - 0.001));
-  setVisible(p.key);
+  setVisible(p.key, tSec);
   camera.fov = p.fov || 60;
   camera.updateProjectionMatrix();
   camera.position.copy(p.pos);
@@ -6940,11 +6911,13 @@ export function renderAt(tSec) {
 }
 
 export function renderProbe(pos, look, fov = 50, sceneKey = 'route') {
-  setVisible(sceneKey);
+  // Lift probes use cabin-local coordinates.
+  const dz = sceneKey === 'lift' ? CABIN_Z : 0;
+  setVisible(sceneKey === 'lift' ? 'corridor' : sceneKey, 51.2);
   camera.fov = fov;
   camera.updateProjectionMatrix();
-  camera.position.set(pos[0], pos[1], pos[2]);
-  camera.lookAt(look[0], look[1], look[2]);
+  camera.position.set(pos[0], pos[1], pos[2] + dz);
+  camera.lookAt(look[0], look[1], look[2] + dz);
   updateSunShadow();
   renderer.render(scene, camera);
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
