@@ -1,5 +1,5 @@
 /**
- * GBAEC 2027 directions walkthrough, revision 82.
+ * GBAEC 2027 directions walkthrough, revision 88.
  * University Station and CUHK Medical Centre matched to the reference photos.
  * Eased camera, University Station start, and push-in zooms on the CYT name, the 9/F plaque, and Room 928.
  * Floor 15 on the lift panel is unlit. Only floor 9 is lit, because the lift goes to 9/F.
@@ -31,7 +31,7 @@ let route, lift, corridor;
 const landingLights = [];
 
 export function getMeta() {
-  return { W, H, FPS, DURATION, STEPS, aspect: '16:9', revision: '82' };
+  return { W, H, FPS, DURATION, STEPS, aspect: '16:9', revision: '88' };
 }
 
 const FONT = '"WenQuanYi Micro Hei", "Droid Sans Fallback", "Noto Sans CJK HK", "Noto Sans", sans-serif';
@@ -5649,6 +5649,7 @@ function buildCorridor() {
   endCap.add(box(doorHalf * 2 + 0.16, 0.11, 0.14, jambMat, 0, 2.55, 0.26));
   endCap.add(box(HALF_W * 2 + 0.6, 0.05, 2.0, carpMat, 0, 0.02, 0.35));
   const door928 = signPlane('Room 928', 1.18, { bg: '#10243a', canvasWidth: 1100, canvasHeight: 200 });
+  door928.material.side = THREE.FrontSide; // Lettering faces the corridor only.
   door928.position.set(0, 2.58, -0.22);
   endCap.add(door928);
   wing.add(endCap);
@@ -5666,7 +5667,7 @@ function buildCorridor() {
   // The room uses its original local datum, independent of the corridor width.
   const roomOffset = 1.85;
   const xS = roomOffset;
-  const xNear = roomOffset + 6.4;
+  const xNear = roomOffset + 7.8;
   const xFar = roomOffset + 12.6;
   // Turn the room so the doorway stays on the corridor end and the glass sits on the right.
   const oldYaw = -endA - Math.PI / 2;
@@ -5679,7 +5680,12 @@ function buildCorridor() {
     return [x * c + z * s, -x * s + z * c];
   };
   const oldDoor = yawPoint(xS, 0, oldYaw);
-  const newDoor = yawPoint(xS + 3.2, -z0, newYaw);
+  // Keep the corridor and zoom fixed. Register the room by the southeast
+  // entrance, leaving only a short return before the east window wall.
+  const roomDoorHalf = 1.0;
+  const eastReturn = 0.5;
+  const doorCx = xNear - eastReturn - roomDoorHalf;
+  const newDoor = yawPoint(doorCx, -z0, newYaw);
   room.position.set(
     oldPosX + oldDoor[0] - newDoor[0],
     0,
@@ -5690,9 +5696,32 @@ function buildCorridor() {
   const trap = [[xS, z0], [xS, z1], [xFar, z1], [xNear, z0]];
   room.add(extrudeFootprint(trap, 0, 0.04, 0x45494d, { roughness: 0.96 }));
   const roomCarp = carpetTex();
-  roomCarp.repeat.set(3, 5);
-  const roomCarpMat = new THREE.MeshStandardMaterial({ map: roomCarp, color: 0xffffff, roughness: 0.96, metalness: 0, envMapIntensity: 0 });
-  room.add(box(6.4, 0.02, 13.2, roomCarpMat, xS + 3.05, 0.05, (z0 + z1) / 2));
+  // Carry the same carpet right up to the diagonal window sill.
+  const carpet = new THREE.BufferGeometry();
+  carpet.setAttribute('position', new THREE.Float32BufferAttribute(trap.flatMap(([x, z]) => [x, 0.042, z]), 3));
+  carpet.setAttribute('uv', new THREE.Float32BufferAttribute(trap.flatMap(([x, z]) => [(x - xS) / 2, (z - z0) / 2]), 2));
+  carpet.setIndex([0, 1, 2, 0, 2, 3]);
+  carpet.computeVertexNormals();
+  room.add(new THREE.Mesh(carpet, new THREE.MeshStandardMaterial({ map: roomCarp, roughness: 0.96 })));
+
+  // Soft contact shadows keep the furniture grounded in diffuse window light.
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = shadowCanvas.height = 128;
+  const shadowCtx = shadowCanvas.getContext('2d');
+  const falloff = shadowCtx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  falloff.addColorStop(0, 'rgba(15,20,29,0.48)');
+  falloff.addColorStop(1, 'rgba(15,20,29,0)');
+  shadowCtx.fillStyle = falloff;
+  shadowCtx.fillRect(0, 0, 128, 128);
+  const contact = new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false,
+  });
+  function floorContact(x, z, w, d) {
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(w, d), contact);
+    patch.rotation.x = -Math.PI / 2;
+    patch.position.set(x, 0.046, z);
+    room.add(patch);
+  }
 
   // Modular warm-oak seminar tables with dark edge trim, recessed modesty panel, T-legs & power strip
   const tableWoodTex = veneerTex('#dcd1be');
@@ -5710,6 +5739,7 @@ function buildCorridor() {
   const chairPad = mat(0x2d3034, { roughness: 0.52 });
 
   function seminarTable(x, z, len) {
+    floorContact(x, z, 2.1, len + 1.25);
     // Tabletop with chamfered dark under-edge
     room.add(box(1.16, 0.032, len, tableTrim, x, 0.722, z));
     room.add(box(1.12, 0.028, len - 0.04, tableTop, x, 0.748, z));
@@ -5717,7 +5747,7 @@ function buildCorridor() {
     for (const offset of [-len / 4, 0, len / 4]) {
       room.add(box(1.11, 0.002, 0.008, tableTrim, x, 0.762, z + offset));
     }
-    for (const offset of [-2.6, -0.87, 0.87, 2.6]) {
+    for (const offset of [-3, -1, 1, 3].map(i => i * len / 8)) {
       room.add(box(0.13, 0.009, 0.29, tableLeg, x, 0.765, z + offset));
       room.add(box(0.11, 0.008, 0.255, grommetMat, x, 0.77, z + offset));
     }
@@ -5730,7 +5760,7 @@ function buildCorridor() {
     for (let k = 0; k < numLegs; k++) {
       const dz = -len / 2 + 0.35 + (k / (numLegs - 1)) * (len - 0.7);
       // Horizontal floor foot bar
-      room.add(box(0.86, 0.032, 0.055, tableLeg, x, 0.042, z + dz));
+      room.add(box(0.86, 0.032, 0.055, tableLeg, x, 0.059, z + dz));
       // Twin upright columns
       room.add(box(0.045, 0.66, 0.045, tableLeg, x - 0.32, 0.38, z + dz));
       room.add(box(0.045, 0.66, 0.045, tableLeg, x + 0.32, 0.38, z + dz));
@@ -5783,49 +5813,63 @@ function buildCorridor() {
     backShell.position.set(0, 0.74, -0.194);
     backShell.rotation.x = -0.14;
     c.add(backShell);
-    c.position.set(x, 0, z);
+    floorContact(x, z, 0.96, 0.88);
+    c.position.set(x, 0.042, z);
     c.rotation.y = rot;
     room.add(c);
   }
 
-  // Two long modular seminar table rows cleanly aligned with the room axis, leaving a clear right-hand window aisle
-  seminarTable(xS + 1.95, 1.4, 7.0);
-  seminarTable(xS + 3.95, 1.9, 7.0);
-  for (let i = 0; i < 6; i++) {
-    const zLeft = -1.6 + i * 1.12;
-    const zRight = -1.1 + i * 1.12;
-    seminarChair(xS + 1.18, zLeft, Math.PI / 2);
-    seminarChair(xS + 2.74, zLeft, -Math.PI / 2);
-    seminarChair(xS + 4.74, zRight, -Math.PI / 2);
+  // Centre the pair across the usable width at mid-room, reserving the
+  // outer 0.9 m for window seating along the sloping east wall.
+  const tableMidZ = (z0 + z1) / 2;
+  const aisleX = (xS + xOuter(tableMidZ) - 0.9) / 2;
+  const count = 8;
+  const pitch = 0.85;
+  const length = count * pitch;
+  const start = tableMidZ - length / 2;
+  for (const x of [aisleX - 1.55, aisleX + 1.55]) {
+    seminarTable(x, tableMidZ, length);
+    for (let i = 0; i < count; i++) {
+      const z = start + (i + 0.5) * pitch;
+      seminarChair(x - 0.81, z, Math.PI / 2);
+      seminarChair(x + 0.81, z, -Math.PI / 2);
+    }
+  }
+  // Follow the east glazing, leaving the entrance and north cupboard clear.
+  const windowYaw = Math.atan2(xFar - xNear, z1 - z0);
+  const windowSeats = 16;
+  for (let i = 0; i < windowSeats; i++) {
+    const z = z0 + 1.4 + i * 0.68;
+    seminarChair(xOuter(z) - 0.62, z, windowYaw - Math.PI / 2);
   }
 
   // Refined modern walnut wooden lectern (kept per standing rule)
   const lecWoodTex = veneerTex('#7a4f2d');
   const lecWood = new THREE.MeshStandardMaterial({ map: lecWoodTex, roughness: 0.46 });
   const lecDark = mat(0x2d2219, { roughness: 0.55 });
-  const lecX = xS + 5.15;
-  const lecZ = -0.65;
-  room.add(box(0.68, 0.05, 0.5, lecDark, lecX, 0.045, lecZ));
+  // Room-local south is the entrance wall (z0), west is xS. The speaker
+  // stands behind the southwest lectern, facing north toward the tables.
+  const lecX = xS + 0.78;
+  const lecZ = z0 + 1.47;
+  floorContact(lecX, lecZ, 1.32, 1.1);
+  room.add(box(0.68, 0.05, 0.5, lecDark, lecX, 0.068, lecZ));
   room.add(box(0.56, 0.92, 0.4, lecWood, lecX, 0.52, lecZ));
-  room.add(box(0.46, 0.78, 0.03, mat(0x5b391f, { roughness: 0.52 }), lecX, 0.53, lecZ + 0.195));
-  const podiumTop = box(0.66, 0.045, 0.48, lecWood, lecX, 1.02, lecZ + 0.02);
-  podiumTop.rotation.x = -0.16;
+  room.add(box(0.46, 0.78, 0.03, mat(0x5b391f, { roughness: 0.52 }), lecX, 0.53, lecZ - 0.195));
+  const podiumTop = box(0.66, 0.045, 0.48, lecWood, lecX, 1.02, lecZ - 0.02);
+  podiumTop.rotation.x = 0.16;
   room.add(podiumTop);
-  const podiumLip = box(0.64, 0.035, 0.025, lecDark, lecX, 0.995, lecZ + 0.24);
+  const podiumLip = box(0.64, 0.035, 0.025, lecDark, lecX, 0.995, lecZ - 0.24);
   room.add(podiumLip);
   // Slim gooseneck microphone on lectern
   const micStem = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.19, 8), chairMetal);
-  micStem.position.set(lecX - 0.18, 1.11, lecZ + 0.06);
-  micStem.rotation.x = 0.22;
+  micStem.position.set(lecX + 0.18, 1.11, lecZ - 0.06);
+  micStem.rotation.x = -0.22;
   room.add(micStem);
   const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), mat(0x181a1c, { roughness: 0.7 }));
-  micHead.position.set(lecX - 0.18, 1.20, lecZ + 0.08);
+  micHead.position.set(lecX + 0.18, 1.20, lecZ - 0.08);
   room.add(micHead);
 
-  // Whiteboard stays off the entrance wall so the Room 928 doorway opens into the room.
-  room.add(box(0.04, 1.24, 2.6, mat(0xc4bfb2, { roughness: 0.5 }), xS + 0.11, 1.62, 1.5));
-  room.add(box(0.025, 1.12, 2.48, mat(0xf7f8f6, { roughness: 0.28 }), xS + 0.14, 1.62, 1.5));
-  // Flush writing panels flank the display on the teaching wall.
+  // Flush writing panels flank the display on the north wall.
   const boardFace = mat(0xf4fafb, { roughness: 0.26, envMapIntensity: 0.25 });
   const boardTrim = mat(0xb1babd, { metalness: 0.45, roughness: 0.34 });
   for (const [center, width] of [[0.95, 1.48], [4.7, 1.48], [6.22, 1.48]]) {
@@ -5833,7 +5877,7 @@ function buildCorridor() {
     room.add(box(width, 1.28, 0.018, boardFace, xS + center, 1.78, z1 - 0.135));
     room.add(box(width, 0.026, 0.09, boardTrim, xS + center, 1.115, z1 - 0.15));
   }
-  // Sleek 16:9 wall-mounted conference display on front wall (z1)
+  // Sleek 16:9 wall-mounted conference display opposite the larger south screen
   room.add(box(2.16, 1.22, 0.055, mat(0x16181a, { roughness: 0.35 }), xS + 2.8, 1.78, z1 - 0.1));
   room.add(box(2.048, 1.152, 0.025, mat(0x132b42, { emissive: 0x1a3e5e, emissiveIntensity: 0.35, roughness: 0.22 }), xS + 2.8, 1.78, z1 - 0.13));
 
@@ -5845,13 +5889,32 @@ function buildCorridor() {
     mesh.userData.noReceive = true;
     return mesh;
   }
-  room.add(quiet(box(0.16, 3.35, z1 - z0, roomWall, xS, 1.68, (z0 + z1) / 2)));
-  room.add(box(0.03, 0.08, z1 - z0, roomSkirt, xS + 0.09, 0.08, (z0 + z1) / 2));
-  room.add(doorSlab(0.05, 2.45, 0.96, doorWoodMat, doorEdgeMat, xS + 0.03, 1.25, 5.1));
-  const end0 = xNear - xS;
+  // West glazing is shaded throughout. Recess each pane behind its roller
+  // blind, keeping the lower rails, sill and vertical reveals visible.
+  const blindFabric = mat(0xe7e9e8, { roughness: 0.92 });
+  const westGlass = mat(0xc2d6df, { emissive: 0x9dbccb, roughness: 0.25 });
+  const westShade = mat(0xe8e6dd, { emissive: 0x373b3c, roughness: 0.95 });
+  const westLength = z1 - z0;
+  const westMid = (z0 + z1) / 2;
+  room.add(quiet(box(0.16, 0.6, westLength, roomWall, xS, 0.3, westMid)));
+  room.add(quiet(box(0.16, 0.48, westLength, roomWall, xS, 3.11, westMid)));
+  room.add(box(0.03, 0.08, westLength, roomSkirt, xS + 0.09, 0.08, westMid));
+  room.add(box(0.24, 0.045, westLength, sillLedgeMat, xS + 0.055, 0.6, westMid));
+  room.add(box(0.25, 0.16, westLength, blindFabric, xS + 0.06, 2.87, westMid));
+  const westBays = 6;
+  const bay = (westLength - 0.6) / westBays;
+  for (const end of [z0 + 0.15, z1 - 0.15]) {
+    room.add(quiet(box(0.16, 2.3, 0.3, roomWall, xS, 1.74, end)));
+  }
+  for (let i = 0; i < westBays; i++) {
+    const z = z0 + 0.3 + (i + 0.5) * bay;
+    const hem = 0.68 + (i % 3) * 0.012;
+    room.add(box(0.04, 2.29, bay, westGlass, xS, 1.74, z));
+    room.add(box(0.09, 2.29, 0.055, mullion, xS + 0.03, 1.74, z - bay / 2));
+    room.add(quiet(box(0.02, 2.84 - hem, bay - 0.018, westShade, xS + 0.105, (2.84 + hem) / 2, z)));
+    room.add(box(0.035, 0.032, bay - 0.018, boardTrim, xS + 0.105, hem, z));
+  }
   const end1 = xFar - xS;
-  const doorCx = xS + 3.2;
-  const roomDoorHalf = 1.0;
   const leftW = doorCx - roomDoorHalf - xS;
   const rightW = xNear - (doorCx + roomDoorHalf);
   room.add(quiet(box(leftW, 3.35, 0.16, roomWall, xS + leftW / 2, 1.68, z0)));
@@ -5860,12 +5923,42 @@ function buildCorridor() {
   room.add(quiet(box(end1, 3.35, 0.16, roomWall, xS + end1 / 2, 1.68, z1)));
   room.add(box(end1, 0.08, 0.03, roomSkirt, xS + end1 / 2, 0.08, z1 - 0.09));
 
+  // Low cupboard below the north display and boards. Leave clearance at
+  // both ends for the blind rails and the sloping east window sill.
+  const cupboardWidth = end1 - 1.1;
+  const cupboardX = xS + 0.35 + cupboardWidth / 2;
+  const cupboardWood = new THREE.MeshStandardMaterial({
+    map: veneerTex('#b18259'), roughness: 0.56,
+  });
+  const cupboardReveal = mat(0x4c3526, { roughness: 0.7 });
+  const cupboardTop = mat(0xd5c6ae, { roughness: 0.4 });
+  room.add(box(cupboardWidth - 0.1, 0.12, 0.42, roomSkirt, cupboardX, 0.1, z1 - 0.31));
+  room.add(box(cupboardWidth, 0.71, 0.48, cupboardReveal, cupboardX, 0.515, z1 - 0.34));
+  room.add(box(cupboardWidth + 0.04, 0.043, 0.57, cupboardTop, cupboardX, 0.89, z1 - 0.375));
+  const pairs = 10;
+  const leafWidth = cupboardWidth / (2 * pairs);
+  for (let i = 0; i < pairs; i++) {
+    const seam = cupboardX - cupboardWidth / 2 + (2 * i + 1) * leafWidth;
+    for (const side of [-1, 1]) {
+      room.add(box(leafWidth - 0.009, 0.692, 0.027, cupboardWood,
+        seam + side * leafWidth / 2, 0.514, z1 - 0.592));
+      room.add(box(0.014, 0.13, 0.026, boardTrim,
+        seam + side * 0.045, 0.72, z1 - 0.617));
+    }
+  }
+  room.add(floorShadowStrip(cupboardWidth, 0.32, cupboardX, 0.045, z1 - 0.68));
+
+  // Large 16:9 screen on the south wall, clear of the entrance jamb.
+  const screenW = Math.min(3.36, leftW - 0.5);
+  const screenX = xS + leftW / 2 + 0.3; // Offset clear of the southwest lectern.
+  const screenH = screenW * 9 / 16;
+  room.add(box(screenW + 0.075, screenH + 0.075, 0.07, mat(0x16181a, { roughness: 0.35 }), screenX, 1.96, z0 + 0.13));
+  room.add(box(screenW, screenH, 0.015, mat(0x132b42, { emissive: 0x1a3e5e, emissiveIntensity: 0.35, roughness: 0.35 }), screenX, 1.96, z0 + 0.17));
+
   // Right-hand panoramic window wall with crisp dark champagne-bronze mullions, sill ledge & blind valance
   const dx = xFar - xNear;
   const dz = z1 - z0;
   const wallLen = Math.hypot(dx, dz);
-  const yaw = Math.atan2(dx, dz);
-  const blindFabric = mat(0xe7e9e8, { roughness: 0.92 });
   const panes = 5;
   for (let i = 0; i < panes; i++) {
     const u0 = i / panes;
@@ -5874,35 +5967,34 @@ function buildCorridor() {
     const px = xNear + dx * um;
     const pz = z0 + dz * um;
     const seg = wallLen / panes - 0.08;
-    const pane = box(0.04, 2.24, seg, glassMat({ color: 0xb7d7e6, opacity: 0.32, envMapIntensity: 1.7, extra: { roughness: 0.05, metalness: 0.22 } }), px, 1.72, pz);
-    pane.rotation.y = yaw;
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(seg, 2.36),
+      new THREE.MeshBasicMaterial({ color: 0xd3efff, transparent: true, opacity: 0.46, depthWrite: false }));
+    pane.position.set(px, 1.7, pz);
+    pane.rotation.y = windowYaw - Math.PI / 2;
     room.add(pane);
-    const sheen = box(0.02, 2.08, seg * 0.92, glassMat({ color: 0xf4fbff, opacity: 0.11, envMapIntensity: 1.8, extra: { roughness: 0.02, metalness: 0.05 } }), px - 0.04, 1.78, pz);
-    sheen.rotation.y = yaw;
-    sheen.userData.noCast = true;
-    room.add(sheen);
-    const shade = box(0.025, 0.36, seg, blindFabric, px - 0.105, 2.69, pz);
-    const hem = box(0.035, 0.027, seg, boardTrim, px - 0.105, 2.51, pz);
-    shade.rotation.y = hem.rotation.y = yaw;
+    const drop = [0.34, 0.42, 0.36, 0.48, 0.46][i];
+    const shade = box(0.025, drop, seg, blindFabric, px - 0.105, 2.87 - drop / 2, pz);
+    const hem = box(0.035, 0.027, seg, boardTrim, px - 0.105, 2.87 - drop, pz);
+    shade.rotation.y = hem.rotation.y = windowYaw;
     room.add(shade, hem);
     const mull = box(0.11, 2.66, 0.085, mullion, xNear + dx * u0, 1.72, z0 + dz * u0);
-    mull.rotation.y = yaw;
+    mull.rotation.y = windowYaw;
     room.add(mull);
     const transom = box(0.09, 0.07, seg, mullion, px, 2.86, pz);
-    transom.rotation.y = yaw;
+    transom.rotation.y = windowYaw;
     room.add(transom);
     const mid = box(0.07, 0.055, seg, mullion, px, 1.56, pz);
-    mid.rotation.y = yaw;
+    mid.rotation.y = windowYaw;
     room.add(mid);
   }
   const sill = box(0.18, 0.46, wallLen, roomWall, (xNear + xFar) / 2, 0.25, (z0 + z1) / 2);
-  sill.rotation.y = yaw;
+  sill.rotation.y = windowYaw;
   room.add(sill);
   const sillCap = box(0.28, 0.05, wallLen, sillLedgeMat, (xNear + xFar) / 2 - 0.05, 0.50, (z0 + z1) / 2);
-  sillCap.rotation.y = yaw;
+  sillCap.rotation.y = windowYaw;
   room.add(sillCap);
   const head = box(0.24, 0.48, wallLen, roomWall, (xNear + xFar) / 2 - 0.04, 3.12, (z0 + z1) / 2);
-  head.rotation.y = yaw;
+  head.rotation.y = windowYaw;
   room.add(head);
 
   // Ceiling matching Prof. Ko's R928A/B blueprint (cyt-r928-user.jpg) and real photo (11-seminar-room.jpg):
@@ -5912,7 +6004,7 @@ function buildCorridor() {
   room.add(roomCeilDark);
   // White perimeter soffit bulkhead along window wall
   const winSoffit = box(1.05, 0.14, wallLen, roomWall, (xNear + xFar) / 2 - 0.45, 3.22, (z0 + z1) / 2);
-  winSoffit.rotation.y = yaw;
+  winSoffit.rotation.y = windowYaw;
   winSoffit.userData.noCast = true;
   room.add(winSoffit);
   // Dense medium-dark walnut vertical ceiling baffles
@@ -5948,13 +6040,23 @@ function buildCorridor() {
   const campus = new THREE.Group();
   const mx = (xNear + xFar) / 2 + 18;
   const mz = (z0 + z1) / 2;
-  campus.position.set(mx, -6.5, mz);
+  campus.position.set(mx, -10.5, mz);
+  // Cover grazing sightlines through the far panes from the entrance as well.
+  const daylightSky = makeNoiseCanvas(16, 256, (ctx, w, h) => {
+    const gradient = ctx.createLinearGradient(0, 0, 0, h);
+    gradient.addColorStop(0, '#78b7ed');
+    gradient.addColorStop(0.46, '#c0e5ff');
+    gradient.addColorStop(0.58, '#f4fbff');
+    gradient.addColorStop(1, '#cddfe3');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, h);
+  });
   const sky = new THREE.Mesh(
-    new THREE.PlaneGeometry(120, 48),
-    new THREE.MeshBasicMaterial({ map: skyGradientTex(), side: THREE.DoubleSide, toneMapped: false, fog: false })
+    new THREE.PlaneGeometry(360, 48),
+    new THREE.MeshBasicMaterial({ map: daylightSky, side: THREE.DoubleSide, toneMapped: false, fog: false })
   );
   sky.rotation.y = Math.PI / 2;
-  sky.position.set(36, 16, 2);
+  sky.position.set(36, 12, 2);
   campus.add(sky);
   campus.add(box(70, 0.45, 56, grassMat(0xcfe0b4), 14, 0.2, 0));
   campus.add(box(36, 2.2, 28, grassMat(0xb7d09a), 28, 1.2, 2));
@@ -5991,15 +6093,19 @@ function buildCorridor() {
   }
   campus.add(box(36, 0.25, 16, mat(0x7eafc4, { roughness: 0.22, metalness: 0.12 }), 46, 0.4, 3));
   room.add(campus);
-  const winLight = new THREE.PointLight(0xd7ecff, 24, 28, 2);
-  winLight.position.set((xNear + xFar) / 2 - 1.2, 2.4, (z0 + z1) / 2);
-  room.add(winLight);
+  // Distribute cool daylight along the glazing, with short falloff to keep
+  // it confined to the seminar room and away from the corridor.
+  for (const z of [-2.6, 1.85, 6.35]) {
+    const daylight = new THREE.PointLight(0xc2e3ff, 24, 10, 2);
+    daylight.position.set(xOuter(z) - 0.78, 2.32, z);
+    room.add(daylight);
+  }
   const fillRm = new THREE.PointLight(0xfff4e3, 8, 16, 2);
   fillRm.position.set(xS + 3, 2.8, 2);
   room.add(fillRm);
 
   // Mirror the trapezoid, then the room yaw above puts the campus glass on the
-  // right when looking into Room 928 from the doorway. One window wall only.
+  // right when looking into Room 928 from the doorway.
   const roomFlip = new THREE.Group();
   roomFlip.name = 'room-z-mirror';
   while (room.children.length) roomFlip.add(room.children[0]);
