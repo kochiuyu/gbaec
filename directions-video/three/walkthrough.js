@@ -3444,139 +3444,95 @@ function buildRoute(foot) {
     }
   }
 
-  // Covered walk: one curve from the station exit to the CYT door, beside the bus road.
-  // Columns and the canopy are on the outer side. The road side stays open.
-  const WALK = [
-    [-15.3, 0.6], [-15.7, 3.2], [-16.27, 6.13], [-18.94, 11.14],
-    [-20.1, 16.82], [-19.23, 22.74], [-16.54, 27.79], [-11.91, 30.48], [-6.1, 32.65],
-    [1.4, 33.85], [5.6, 34.02],
-  ];
-  g.add(box(2.4, 0.05, 8.2, mat(0xd5d8db, { roughness: 0.86 }), -14.7, 0.04, -3.4));
-  const islandPivot = [4, 18];
-  function outwardAt(x, z) {
-    let ox = x - islandPivot[0];
-    let oz = z - islandPivot[1];
-    const len = Math.hypot(ox, oz) || 1;
-    return [ox / len, oz / len];
+  // The walking line is shared with the camera. Positive offsets face the bus lane.
+  const walk = densify([[-14.16, 1.83, 0.4], CYT_POS, WALK_A, WALK_B, WALK_C, WALK_D, FRONT, [5.6, 1.66, 34.2]], 3.4);
+  const walkPoints = walk.samples.map(({ x, z }) => [x, z]);
+  const walkLen = polyLen(walkPoints);
+  function walkPoint(distance, offset, height) {
+    const { x, z, yaw } = samplePoly(walkPoints, distance);
+    return new THREE.Vector3(x + offset * Math.cos(yaw), height, z - offset * Math.sin(yaw));
   }
-  function addOffsetRibbon(pts, y, a, b, material, normalY = 1) {
-    const length = polyLen(pts);
-    const segments = 80;
-    const positions = [];
-    const indices = [];
-    for (let i = 0; i <= segments; i++) {
-      const p = samplePoly(pts, length * (i / segments));
-      const [ox, oz] = outwardAt(p.x, p.z);
-      positions.push(p.x + ox * a, y, p.z + oz * a, p.x + ox * b, y, p.z + oz * b);
-      if (i < segments) {
-        const j = i * 2;
-        indices.push(j, j + 2, j + 1, j + 1, j + 2, j + 3);
+
+  const paving = pavingSlabTex();
+  paving.repeat.set(1, walkLen / 3.2);
+  const slab = mat(0xf4efe7, { map: paving, roughness: 0.92 });
+  const kerb = mat(0xd8d5ca);
+  const edgePaint = mat(0xffc32c, { roughness: 0.72 });
+  const drain = makeNoiseCanvas(64, 256, (ctx) => {
+    ctx.fillStyle = '#687075';
+    ctx.fillRect(0, 0, 64, 256);
+    ctx.fillStyle = '#222930';
+    for (let y = 0; y < 256; y += 16) ctx.fillRect(6, y, 52, 9);
+  });
+  drain.repeat.y = walkLen / 0.9;
+  const deckY = 0.17;
+  g.add(makePathStrip(walkPoints, -1.75, 1.42, deckY, slab));
+  g.add(makePathStrip(walkPoints, 1.42, 1.59, deckY, kerb));
+  g.add(makePathStrip(walkPoints, 0.97, 1.06, deckY + 0.005, edgePaint));
+  g.add(makePathStrip(walkPoints, 1.15, 1.32, deckY + 0.004, mat(0xffffff, { map: drain })));
+
+  // Framed glazing over the station walk, opening into the white CYT colonnade.
+  const frame = mat(0xa2b1b8, { metalness: 0.42, roughness: 0.36 });
+  const white = mat(0xf5f6f3, { metalness: 0.12, roughness: 0.4 });
+  const glazing = glassMat({ color: 0xb3d4cf, opacity: 0.58, roughness: 0.3, envMapIntensity: 0.5 });
+  const light = mat(0xfff9e5, { emissive: 0xfff7de, emissiveIntensity: 0.65 });
+  g.add(makePathStrip(walkPoints, -1.78, 1.55, 3.42, glazing));
+  const bayCount = Math.ceil(walkLen / 3.8);
+  const bayLength = walkLen / bayCount;
+  for (let i = 0; i <= bayCount; i++) {
+    const distance = i * bayLength;
+    const bay = new THREE.Group();
+    placeOnPath(bay, walkPoints, distance, 0);
+    g.add(bay);
+    const atCyt = bay.position.z > 25;
+    const finish = atCyt ? white : frame;
+    const postX = -1.24;
+    // Leave the full double-door opening clear.
+    if (bay.position.z < 31 || Math.abs(bay.position.x) > 3.8) {
+      const radius = atCyt ? 0.15 : 0.11;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 3.1, 20), finish);
+      post.position.set(postX, deckY + 1.55, 0);
+      bay.add(post);
+      bay.add(box(0.38, 0.12, 0.38, frame, postX, deckY + 0.06, 0));
+      if (!atCyt) {
+        bay.add(rodBetween(V(postX, 2.63, 0), V(0.12, 3.26, 0), 0.055, frame));
       }
     }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setIndex(indices);
-    const normals = [];
-    for (let i = 0; i < positions.length; i += 3) normals.push(0, normalY, 0);
-    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.receiveShadow = true;
-    return mesh;
+    bay.add(box(3.36, 0.15, 0.14, finish, -0.115, 3.29, 0));
+    bay.add(box(0.88, 0.035, 0.105, light, -0.12, 3.2, 0));
+    if (i === bayCount) break;
+    const mid = new THREE.Group();
+    placeOnPath(mid, walkPoints, distance + bayLength / 2, 0);
+    mid.add(box(3.34, 0.065, 0.065, finish, -0.115, 3.38, 0));
+    g.add(mid);
   }
-  const walkMat = mat(0xc9cfd4, { roughness: 0.88 });
-  const roofGlaze = glassMat({
-    color: 0xd5e3cc, opacity: 0.94, envMapIntensity: 0.2,
-    extra: { roughness: 0.42, depthWrite: true, shadowSide: THREE.DoubleSide },
-  });
-  const steel = mat(0x8d969c, { metalness: 0.62, roughness: 0.34 });
-  g.add(addOffsetRibbon(WALK, 0.055, -1.35, 1.2, walkMat));
-  g.add(addOffsetRibbon(WALK, 0.08, -1.48, -1.02, mat(0xf0c400, { roughness: 0.4, emissive: 0xc9a000, emissiveIntensity: 0.35 })));
-  const roof = addOffsetRibbon(WALK, 3.4, -1.5, 1.35, roofGlaze, 1);
-  roof.userData.roof = true;
-  g.add(roof);
-  const roofUnder = glassMat({
-    color: 0x5f7d58, opacity: 0.82, envMapIntensity: 0.12,
-    extra: { roughness: 0.4, depthWrite: true, side: THREE.FrontSide },
-  });
-  const roofShade = addOffsetRibbon(WALK, 3.3, -1.46, 1.3, roofUnder, -1);
-  roofShade.userData.noCast = true;
-  g.add(roofShade);
-  g.add(addOffsetRibbon(WALK, 3.48, 1.15, 1.42, mat(0xd5dbe2, { roughness: 0.45, metalness: 0.2 })));
-  const colMat = mat(0xf3f5f6, { metalness: 0.2, roughness: 0.38 });
-  const walkLen = polyLen(WALK);
-  for (let s = 2.2; s < walkLen - 1.2; s += 4.5) {
-    const p = samplePoly(WALK, s);
-    const [ox, oz] = outwardAt(p.x, p.z);
-    const cx = p.x + ox * 0.95;
-    const cz = p.z + oz * 0.95;
-    if (cz > 33.6 && cx > -4) continue;
-    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.128, 3.08, 20), colMat);
-    column.position.set(cx, 1.62, cz);
-    column.castShadow = true;
-    g.add(column);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.1, 18), colMat);
-    base.position.set(cx, 0.08, cz);
-    base.castShadow = true;
-    g.add(base);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.08, 18), colMat);
-    cap.position.set(cx, 3.18, cz);
-    g.add(cap);
-    const foot = contactDisc(0.42);
-    foot.position.set(cx, 0.07, cz);
-    g.add(foot);
-  }
-  for (let s = 2.4; s < walkLen - 1.5; s += 2.8) {
-    const p = samplePoly(WALK, s);
-    const [ox, oz] = outwardAt(p.x, p.z);
-    const beam = box(2.55, 0.1, 0.14, steel, p.x + ox * 0.05, 3.18, p.z + oz * 0.05);
-    beam.rotation.y = Math.atan2(-oz, ox);
-    beam.userData.noCast = true;
-    g.add(beam);
-  }
-  const walkRail = mat(0xdfe4e8, { metalness: 0.82, roughness: 0.2, envMapIntensity: 1.15 });
-  for (let s = 8; s < 26; s += 2.6) {
-    const p = samplePoly(WALK, s);
-    const [ox, oz] = outwardAt(p.x, p.z);
-    const rx = p.x - ox * 1.55;
-    const rz = p.z - oz * 1.55;
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.86, 12), walkRail);
-    post.position.set(rx, 0.46, rz);
-    post.castShadow = true;
-    g.add(post);
-    const q = samplePoly(WALK, Math.min(s + 2.6, 26));
-    const [qx, qz] = outwardAt(q.x, q.z);
-    const x2 = q.x - qx * 1.55;
-    const z2 = q.z - qz * 1.55;
-    const dx = x2 - rx;
-    const dz = z2 - rz;
-    const len = Math.hypot(dx, dz) || 0.001;
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, len, 10), walkRail);
-    bar.position.set((rx + x2) / 2, 0.9, (rz + z2) / 2);
-    bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, 0, dz / len));
-    bar.castShadow = true;
-    g.add(bar);
-  }
-  for (let s = 1.4; s < walkLen - 1.4; s += 2.15) {
-    const p = samplePoly(WALK, s);
-    const [ox, oz] = outwardAt(p.x, p.z);
-    const rib = box(0.055, 0.07, 2.65, steel, p.x - ox * 0.05, 3.28, p.z - oz * 0.05);
-    rib.rotation.y = Math.atan2(ox, oz);
-    rib.userData.noCast = true;
-    g.add(rib);
-    const down = box(0.42, 0.035, 0.16, mat(0xfff4d8, { emissive: 0xffe2a8, emissiveIntensity: 0.7, roughness: 0.4 }), p.x - ox * 0.15, 3.18, p.z - oz * 0.15);
-    down.userData.noCast = true;
-    g.add(down);
-    const long = box(0.06, 0.06, 2.05, steel, p.x + ox * 0.95, 3.32, p.z + oz * 0.95);
-    long.rotation.y = p.yaw;
-    long.userData.noCast = true;
-    g.add(long);
+
+  // Follow the bend in short sections so rails stay outside the walking line.
+  const rail = mat(0xc7d1d6, { metalness: 0.68, roughness: 0.26 });
+  const sections = Math.ceil(walkLen / 1.35);
+  for (let i = 0; i < sections; i++) {
+    const start = walkLen * i / sections;
+    const end = walkLen * (i + 1) / sections;
+    const finish = walkPoint(start, 0, 0).z > 25 ? white : frame;
+    for (const offset of [-1.75, -0.65, 0.45, 1.52]) {
+      const radius = Math.abs(offset) > 1 ? 0.065 : 0.032;
+      g.add(rodBetween(walkPoint(start, offset, 3.39), walkPoint(end, offset, 3.39), radius, finish));
+    }
+    if (start < 1.5 || (start > 15 && start < 26)) continue;
+    for (const height of [0.63, 1.08]) {
+      g.add(rodBetween(walkPoint(start, 1.43, height), walkPoint(end, 1.43, height), 0.025, rail));
+    }
+    g.add(rodBetween(walkPoint(start, 1.43, deckY), walkPoint(start, 1.43, 1.08), 0.033, rail));
+    if (i === sections - 1 || (start <= 15 && end > 15)) {
+      g.add(rodBetween(walkPoint(end, 1.43, deckY), walkPoint(end, 1.43, 1.08), 0.033, rail));
+    }
   }
   g.add(cartoonTree(-24.8, 0, 15.6, 1.05));
   g.add(cartoonTree(-24.2, 0, 18.4, 0.72));
   g.add(cartoonTree(-23.4, 0, 16.4, 1.1));
-  g.add(cartoonTree(-21.6, 0, 19.2, 0.8));
+  g.add(cartoonTree(-23.1, 0, 19.2, 0.8));
   g.add(cartoonTree(-22.4, 0, 22.2, 0.95));
-  g.add(cartoonTree(-18.2, 0, 29.2, 0.85));
+  g.add(cartoonTree(-19.6, 0, 30.2, 0.85));
   g.add(cartoonTree(-26.5, 0, -1.5, 1.35));
   g.add(cartoonTree(-27.2, 0, 4.2, 1.15));
   const hill = grassMat(0xc8d8ae);
@@ -4867,26 +4823,8 @@ function buildRoute(foot) {
     g.add(rib);
   }
   g.add(box(8.6, 0.18, 0.12, mat(0xc8b89a, { roughness: 0.62 }), 0, 0.12, autoZ + 0.2));
-  g.add(box(6.2, 0.025, 1.7, mat(0x2e3236, { roughness: 0.92 }), 1.5, 0.045, FZ - 1.05));
+  g.add(box(6.2, 0.025, 1.7, mat(0x2e3236, { roughness: 0.92 }), 1.5, 0.167, FZ - 1.05));
   // The building name is the white band on the curved front, not a purple plate.
-  // Metal pedestrian rail beside the entrance approach. Stays off the doorway.
-  const hand = mat(0xe4e8ec, { metalness: 0.84, roughness: 0.18, envMapIntensity: 1.2 });
-  for (let i = 0; i < 8; i++) {
-    const rz = FZ - 4.2 - i * 1.05;
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.95, 12), hand);
-    post.position.set(-5.15, 0.5, rz);
-    post.castShadow = true;
-    g.add(post);
-  }
-  const railTop = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 8.2, 12), hand);
-  railTop.rotation.x = Math.PI / 2;
-  railTop.position.set(-5.15, 0.98, FZ - 7.8);
-  g.add(railTop);
-  const railMid = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 8.2, 10), hand);
-  railMid.rotation.x = Math.PI / 2;
-  railMid.position.set(-5.15, 0.55, FZ - 7.8);
-  g.add(railMid);
-
   // lobby floor: light grey polished stone, large square tiles
   const tiles = stoneTileTex();
   tiles.repeat.set(4.6, 6.6);
