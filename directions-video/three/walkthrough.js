@@ -315,23 +315,182 @@ function grassMat(tint = 0xffffff) {
 }
 
 function asphaltTex() {
-  return makeNoiseCanvas(256, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#c2c6c8';
+  return makeNoiseCanvas(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#686d73';
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i++) {
-      const v = 120 + Math.floor(Math.random() * 28);
-      ctx.fillStyle = `rgba(${v},${v},${v + 2},${0.08 + Math.random() * 0.1})`;
-      ctx.fillRect(Math.random() * w, Math.random() * h, 10 + Math.random() * 28, 4 + Math.random() * 10);
+    // Subtle longitudinal tire-wear paths.
+    for (const wx of [0.26, 0.74]) {
+      const grad = ctx.createLinearGradient(w * (wx - 0.14), 0, w * (wx + 0.14), 0);
+      grad.addColorStop(0, 'rgba(70, 74, 80, 0)');
+      grad.addColorStop(0.5, 'rgba(58, 62, 68, 0.18)');
+      grad.addColorStop(1, 'rgba(70, 74, 80, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(w * (wx - 0.14), 0, w * 0.28, h);
     }
+    for (let i = 0; i < 160; i++) {
+      const v = 76 + Math.floor(Math.random() * 26);
+      ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},${0.06 + Math.random() * 0.08})`;
+      ctx.fillRect(Math.random() * w, Math.random() * h, 14 + Math.random() * 38, 6 + Math.random() * 18);
+    }
+    // Fine mineral aggregate speckles (#52565c, #7c8188, #464a50).
+    const specks = ['#52565c', '#7c8188', '#464a50', '#8d9298'];
+    for (let i = 0; i < 14000; i++) {
+      ctx.fillStyle = specks[i % specks.length];
+      ctx.globalAlpha = 0.24 + (i % 5) * 0.08;
+      const sz = (i % 7 === 0) ? 2 : 1;
+      ctx.fillRect(Math.random() * w, Math.random() * h, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+  });
+}
+
+function stationCladTex() {
+  return makeNoiseCanvas(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#a8b3ba';
+    ctx.fillRect(0, 0, w, h);
+    const panelW = 64;
+    for (let x = 0; x < w; x += panelW) {
+      const d = ((x / panelW) * 7 % 5) - 2;
+      const r = 168 + d * 4;
+      const g = 179 + d * 4;
+      const b = 186 + d * 4;
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(x, 0, panelW, h);
+      // Light vertical weathering streaks.
+      for (let i = 0; i < 18; i++) {
+        const sx = x + Math.random() * panelW;
+        ctx.fillStyle = i % 2 ? 'rgba(218, 226, 232, 0.08)' : 'rgba(92, 102, 110, 0.09)';
+        ctx.fillRect(sx, 0, 1 + Math.random() * 2, h);
+      }
+      // Subtle top shadow below coping.
+      const topG = ctx.createLinearGradient(0, 0, 0, 26);
+      topG.addColorStop(0, 'rgba(66, 74, 82, 0.24)');
+      topG.addColorStop(1, 'rgba(66, 74, 82, 0)');
+      ctx.fillStyle = topG;
+      ctx.fillRect(x, 0, panelW, 26);
+      // Vertical panel seam.
+      ctx.fillStyle = 'rgba(72, 82, 90, 0.42)';
+      ctx.fillRect(x, 0, 2, h);
+      ctx.fillStyle = 'rgba(228, 236, 240, 0.24)';
+      ctx.fillRect(x + 2, 0, 1, h);
+    }
+    // Fine horizontal brushed grain.
     for (let y = 0; y < h; y += 3) {
-      ctx.fillStyle = `rgba(70, 74, 76, ${0.02 + (y % 5) * 0.006})`;
+      ctx.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(50,60,68,0.03)';
       ctx.fillRect(0, y, w, 1);
     }
-    for (let i = 0; i < 1600; i++) {
-      const v = 140 + Math.floor(Math.random() * 40);
-      ctx.fillStyle = `rgba(${v},${v},${v},${0.12 + Math.random() * 0.18})`;
+  });
+}
+
+function stationBlueWallTex() {
+  return makeNoiseCanvas(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#82b6d0';
+    ctx.fillRect(0, 0, w, h);
+    // Subtle matte plaster noise.
+    for (let i = 0; i < 6500; i++) {
+      const dark = i % 2 === 0;
+      ctx.fillStyle = dark ? 'rgba(62, 106, 130, 0.08)' : 'rgba(182, 218, 236, 0.08)';
+      ctx.fillRect(Math.random() * w, Math.random() * h, 2 + (i % 3), 2 + (i % 4));
+    }
+    // Subtle bottom weathering near plinth.
+    const bot = ctx.createLinearGradient(0, h - 38, 0, h);
+    bot.addColorStop(0, 'rgba(42, 74, 92, 0)');
+    bot.addColorStop(1, 'rgba(42, 74, 92, 0.22)');
+    ctx.fillStyle = bot;
+    ctx.fillRect(0, h - 38, w, 38);
+    // Faint thin darker-blue vertical expansion joints every 96 px.
+    for (let x = 0; x < w; x += 96) {
+      ctx.fillStyle = 'rgba(54, 96, 122, 0.34)';
+      ctx.fillRect(x, 0, 2, h);
+      ctx.fillStyle = 'rgba(176, 214, 234, 0.16)';
+      ctx.fillRect(x + 2, 0, 1, h);
+    }
+  });
+}
+
+function stationConcretePanelTex() {
+  return makeNoiseCanvas(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#e4ebf2';
+    ctx.fillRect(0, 0, w, h);
+    // Subtle plaster texture.
+    for (let i = 0; i < 5500; i++) {
+      const d = (i % 3 === 0) ? -10 : 6;
+      ctx.fillStyle = `rgba(${222 + d},${229 + d},${236 + d},0.16)`;
       ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
     }
+    const cols = 4;
+    const rows = 4;
+    const pw = w / cols;
+    const ph = h / rows;
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        const delta = ((i * 5 + j * 3) % 5) - 2;
+        ctx.fillStyle = `rgba(${226 + delta * 3},${233 + delta * 3},${240 + delta * 3},0.35)`;
+        ctx.fillRect(i * pw + 2, j * ph + 2, pw - 4, ph - 4);
+      }
+    }
+    ctx.fillStyle = 'rgba(138, 148, 158, 0.38)';
+    for (let x = 0; x <= w; x += pw) ctx.fillRect(x, 0, 2, h);
+    for (let y = 0; y <= h; y += ph) ctx.fillRect(0, y, w, 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    for (let x = 2; x < w; x += pw) ctx.fillRect(x, 0, 1, h);
+    for (let y = 2; y < h; y += ph) ctx.fillRect(0, y, w, 1);
+  });
+}
+
+function pavingSlabTex() {
+  return makeNoiseCanvas(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#aeb3b7';
+    ctx.fillRect(0, 0, w, h);
+    const n = 8;
+    const s = w / n;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const shade = 190 + ((i * 7 + j * 11) % 16) - 8;
+        ctx.fillStyle = `rgb(${shade},${shade + 2},${shade + 4})`;
+        ctx.fillRect(i * s + 1.5, j * s + 1.5, s - 3, s - 3);
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.fillRect(i * s + 1.5, j * s + 1.5, s - 3, 2);
+        ctx.fillStyle = 'rgba(70,76,82,0.10)';
+        ctx.fillRect(i * s + 1.5, j * s + s - 3.5, s - 3, 2);
+      }
+    }
+    for (let i = 0; i < 4000; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(90,94,98,0.08)' : 'rgba(240,242,244,0.08)';
+      ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
+  });
+}
+
+function woodedHillTex() {
+  return makeNoiseCanvas(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#2d4a2c';
+    ctx.fillRect(0, 0, w, h);
+    const palette = ['#162918', '#1e3620', '#2d4a2c', '#385a33', '#4a6b3a', '#5b7942'];
+    // Dense organic mottled crown clusters wrapping across tile edges.
+    for (let i = 0; i < 950; i++) {
+      const cx = Math.random() * w;
+      const cy = Math.random() * h;
+      const rx = 8 + Math.random() * 24;
+      const ry = 7 + Math.random() * 19;
+      ctx.fillStyle = palette[Math.floor(Math.random() * palette.length)];
+      ctx.globalAlpha = 0.65 + Math.random() * 0.35;
+      for (const ox of [-w, 0, w]) {
+        for (const oy of [-h, 0, h]) {
+          if (cx + ox + rx < 0 || cx + ox - rx > w || cy + oy + ry < 0 || cy + oy - ry > h) continue;
+          ctx.beginPath();
+          ctx.ellipse(cx + ox, cy + oy, rx, ry, (Math.random() - 0.5) * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    // Fine leaf texture highlights and crevices.
+    for (let i = 0; i < 4200; i++) {
+      ctx.fillStyle = i % 3 === 0 ? '#69864c' : (i % 3 === 1 ? '#182b18' : '#3d6136');
+      ctx.globalAlpha = 0.35;
+      ctx.fillRect(Math.random() * w, Math.random() * h, 2 + (i % 3), 2 + (i % 2));
+    }
+    ctx.globalAlpha = 1;
   });
 }
 
@@ -2435,7 +2594,7 @@ function buildRoute(foot) {
   }
   const train = new THREE.Group();
   // Further north along the rail, beside the Medical Centre, not at the bus interchange.
-  const trainP = samplePoly(RAIL, polyLen(RAIL) * 0.32);
+  const trainP = samplePoly(RAIL, polyLen(RAIL) * 0.84);
   const yaw = trainP.yaw;
   train.position.set(trainP.x + Math.cos(yaw) * 1.45, 0.72, trainP.z - Math.sin(yaw) * 1.45);
   train.rotation.y = yaw;
@@ -2449,11 +2608,11 @@ function buildRoute(foot) {
   train.add(box(2.02, 1.5, 0.35, mat(0xe7eef2), 0, 1.15, 12.05));
   train.add(box(2.02, 1.5, 0.35, mat(0xe7eef2), 0, 1.15, -12.05));
   railGroup.add(train);
-  railGroup.position.y = 4.7;
+  railGroup.position.y = 3.2;
   const geo = new THREE.Group();
   geo.add(railGroup);
   for (let i = 0; i < RAIL.length; i += 2) {
-    geo.add(box(0.85, 4.7, 0.85, mat(0xd5d8dc, { roughness: 0.7 }), RAIL[i][0], 2.35, RAIL[i][1]));
+    geo.add(box(0.85, 3.2, 0.85, mat(0xd5d8dc, { roughness: 0.7 }), RAIL[i][0], 1.6, RAIL[i][1]));
   }
 
   // University Station beside the railway, exit facing the interchange (+X).
@@ -2461,31 +2620,121 @@ function buildRoute(foot) {
   const station = new THREE.Group();
   station.name = 'University Station';
   station.position.set(-19.2, 0, -8.2);
-  const stationWhite = mat(0xc9c5bd, { roughness: 0.86 });
-  const stationRoadGrey = new THREE.MeshBasicMaterial({ color: 0x8a8680 });
-  const stationBlue = mat(0xb7b3ab, { roughness: 0.84 });
-  const stationGrey = mat(0xd5d2cb, { roughness: 0.62, metalness: 0.04 });
-  const stationPale = new THREE.MeshBasicMaterial({ color: 0xf3f1ec });
-  const stationConcrete = mat(0x8d8982, { roughness: 0.9 });
-  const canopySteel = mat(0xd5dde0, { metalness: 0.38, roughness: 0.32 });
+
+  // Crisp flat-edge box helper for architectural panels, fascias, and steelwork.
+  function fbox(w, h, d, material, x, y, z, cast = true) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    m.position.set(x, y, z);
+    m.castShadow = cast;
+    m.receiveShadow = true;
+    if (!cast) m.userData.noCast = true;
+    return m;
+  }
+  function rodBetween(a, b, r, material, cast = false) {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    if (len < 1e-4) return new THREE.Group();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), material);
+    m.position.copy(a).addScaledVector(dir, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    m.castShadow = cast;
+    m.receiveShadow = true;
+    if (!cast) m.userData.noCast = true;
+    return m;
+  }
+
+  // Cool-tinted daylight concrete materials counteract the warm golden sun while keeping real face shading.
+  const panelTex = stationConcretePanelTex();
+  const panelTexTall = panelTex.clone();
+  panelTexTall.needsUpdate = true;
+  panelTexTall.repeat.set(1.4, 2.2);
+  const panelTexOval = panelTex.clone();
+  panelTexOval.needsUpdate = true;
+  panelTexOval.repeat.set(2.2, 0.8);
+  const panelTexWing = panelTex.clone();
+  panelTexWing.needsUpdate = true;
+  panelTexWing.repeat.set(2.8, 0.6);
+
+  const stWhite = mat(0xe4edf6, { roughness: 0.78, metalness: 0.02, emissive: 0xc8d6e4, emissiveIntensity: 0.15 });
+  const stWhitePanel = new THREE.MeshStandardMaterial({
+    map: panelTex, color: 0xe8f0f7, roughness: 0.76, metalness: 0.02,
+    emissive: 0xc8d6e4, emissiveIntensity: 0.15,
+  });
+  const stTowerPanel = new THREE.MeshStandardMaterial({
+    map: panelTexTall, color: 0xe8f0f7, roughness: 0.74, metalness: 0.03,
+    emissive: 0xc4d3e2, emissiveIntensity: 0.14,
+  });
+  const stOvalPanel = new THREE.MeshStandardMaterial({
+    map: panelTexOval, color: 0xeaf1f8, roughness: 0.74, metalness: 0.02,
+    emissive: 0xc8d6e4, emissiveIntensity: 0.16,
+  });
+  const stWingPanel = new THREE.MeshStandardMaterial({
+    map: panelTexWing, color: 0xe4edf6, roughness: 0.76, metalness: 0.03,
+    emissive: 0xc6d4e2, emissiveIntensity: 0.15,
+  });
+  const stGreyWall = mat(0xaeb8c0, { roughness: 0.82, emissive: 0x6c7680, emissiveIntensity: 0.08 });
+  const stDarkConcrete = mat(0x768088, { roughness: 0.90 });
+  const stSoffit = mat(0x9ea8b0, { roughness: 0.72, metalness: 0.12, emissive: 0x76828e, emissiveIntensity: 0.14 });
+  const stFascia = mat(0xe6eef6, { roughness: 0.56, metalness: 0.06, emissive: 0xcad6e2, emissiveIntensity: 0.18 });
+  const stCoping = mat(0xd8e0e8, { roughness: 0.58, metalness: 0.12, emissive: 0x9aa6b2, emissiveIntensity: 0.12 });
+  const canopySteel = mat(0xc4ced4, { metalness: 0.52, roughness: 0.34, emissive: 0x727e88, emissiveIntensity: 0.10 });
+  const beamSteel = mat(0xc6d0d6, { metalness: 0.44, roughness: 0.38, emissive: 0x86929c, emissiveIntensity: 0.14 });
+  const darkSteel = mat(0x363e44, { metalness: 0.55, roughness: 0.44 });
+  const railSilver = mat(0xbec8ce, { metalness: 0.62, roughness: 0.34, emissive: 0x7c868e, emissiveIntensity: 0.08 });
   const exitSteel = mat(0xc5ced2, { metalness: 0.48, roughness: 0.34 });
   const doorZ = 4.35;
-  // The south faces stay put, so Exit B and the keyframe 03 roof do not move.
-  // The hall, base, and plain roof extend north alongside the Medical Centre.
-  station.add(box(3.4, 5.2, 28.1, stationWhite, -2.7, 3.1, -5.95));
-  station.add(box(3.6, 1.1, 28.5, stationBlue, -2.7, 0.55, -5.95));
-  // Roof edge stays behind the road wall so it cannot cross the MTR oval.
-  station.add(box(5.5, 0.18, 29.0, stationGrey, -1.55, 6.92, -5.9));
-  station.add(box(7.4, 0.14, 6.4, stationGrey, -6.2, 5.35, 0.4));
-  // Gate-side upper wall stays behind the oval wall and stops at the stair junction.
-  // The old full-height road walls hid the new frontage.
-  station.add(box(0.5, 1.9, 3.5, stationWhite, 1.15, 4.75, 5.7));
-  station.add(box(0.5, 1.05, 2.2, stationBlue, 1.2, 0.52, 10.2));
+
+  // --- 3A. Main station mass split around the deep 6 m entrance recess (lz = -15.0..-7.2) ---
+  // Left/south hall block (lz = -7.2..+8.2), leaving room around doorZ=4.35 for the gate hall.
+  station.add(fbox(4.6, 5.2, 15.4, stGreyWall, -3.5, 2.6, 0.5));
+  station.add(fbox(4.8, 1.0, 15.6, stDarkConcrete, -3.5, 0.5, 0.5));
+  // Lower rear terrace roof behind the left wing (kept low so it stays hidden behind oval wall).
+  station.add(fbox(7.4, 0.14, 6.4, stGreyWall, -6.2, 5.15, 0.4));
+  // Gate-side upper fill wall behind oval wall and stopping at the stair junction.
+  station.add(fbox(0.5, 1.65, 3.5, stWhite, 1.12, 4.35, 5.7));
+  station.add(fbox(0.5, 1.05, 2.2, stDarkConcrete, 1.2, 0.52, 10.2));
+  // Back concourse block behind the entrance (lx = -9.0..-4.6, lz = -15.2..-7.2).
+  // Leaves lx = -4.6..+1.6, lz = -15.0..-7.2 completely hollow for the recessed entrance!
+  station.add(fbox(4.4, 4.9, 8.0, stDarkConcrete, -6.8, 2.45, -11.2));
+  // Right/north low wing core (lz = -25.0..-15.0, height 3.85).
+  station.add(fbox(6.4, 3.85, 10.0, stGreyWall, -1.75, 1.925, -20.0));
+  // Side wing backing behind the far-left frontage (lz = +8.2..+18.95).
+  station.add(fbox(4.6, 4.5, 10.8, stDarkConcrete, -1.1, 2.25, 13.6));
+
+  // Real sloped white concrete roof gable behind the stair block's right flank.
+  {
+    const gableShape = new THREE.Shape();
+    // Shape X = local +Z (left edge at stair right flank = -0.35, slopes down to -6.8).
+    gableShape.moveTo(-6.8, 4.4);
+    gableShape.lineTo(-0.35, 4.4);
+    gableShape.lineTo(-0.35, 7.75);
+    gableShape.lineTo(-6.8, 5.65);
+    gableShape.closePath();
+    const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 4.7, bevelEnabled: false });
+    // Map shape X -> +Z, shape Y -> +Y, extrude Z (0..4.7) -> +X (-3.8..+0.9).
+    gableGeo.rotateY(-Math.PI / 2);
+    gableGeo.translate(0.9, 0, 0);
+    gableGeo.computeVertexNormals();
+    const gable = new THREE.Mesh(gableGeo, stWhitePanel);
+    gable.castShadow = true;
+    gable.receiveShadow = true;
+    station.add(gable);
+    // Crisp parapet trim along the sloped top edge.
+    const trim = rodBetween(
+      new THREE.Vector3(0.92, 7.77, -0.35),
+      new THREE.Vector3(0.92, 5.67, -6.8),
+      0.06, stCoping, true
+    );
+    station.add(trim);
+    // Subtle dark architectural window/slot strip on the gable face behind the canopy roof.
+    station.add(fbox(0.08, 0.24, 5.6, darkSteel, 0.92, 5.55, -3.55, false));
+  }
+
+  // --- Exit B hall interior (kept behind gateBand so oval & upper arms stay clear) ---
   const hallFloor = mat(0xd8d6d0, { roughness: 0.72 });
   const hallWall = mat(0xe8e6e0, { roughness: 0.62 });
   const hallLight = mat(0xfff4dc, { emissive: 0xffefc4, emissiveIntensity: 0.9, roughness: 0.35 });
   station.add(box(3.4, 0.06, 8.6, hallFloor, -0.15, 0.1, 3.6));
-  // Keep the hall ceiling behind the gate name band so the oval and both upper arms stay clear.
   station.add(box(1.85, 0.05, 7.4, hallLight, -0.62, 3.42, 3.6));
   station.add(box(0.16, 2.9, 8.4, hallWall, -1.55, 1.6, 3.6));
   station.add(box(2.6, 2.4, 0.12, hallWall, -0.4, 1.7, -0.4));
@@ -2500,214 +2749,545 @@ function buildRoute(foot) {
   station.add(box(0.06, 2.20, 1.55, doorGlass, 0.35, 1.28, doorZ - 0.85));
   station.add(box(0.06, 2.20, 1.55, doorGlass, 0.35, 1.28, doorZ + 0.85));
   for (const tz of [doorZ - 1.7, doorZ, doorZ + 1.7]) {
-    // Stop below the gate name band so the posts do not cross 大學站.
     station.add(box(0.06, 2.30, 0.06, exitSteel, 0.38, 1.25, tz));
   }
-  const canopy = glassMat({ color: 0xd5e7ea, opacity: 0.34, extra: { roughness: 0.05, depthWrite: false } });
-  // Road photo: one projecting canopy starts just right of the stair block and slopes down toward the right.
-  // Screen right is local -Z. The oval wall and the stair stay clear of the canopy.
-  // Layered canopy: thin upper roof, exposed triangular trusses, glass awning, horizontal framing, suspended lights.
-  const canopyLen = 17.0;
-  const canopyZ = -7.85;
-  const canopyY = 4.40;
-  const canopySlope = -0.034;
-  const glassDrop = 0.72;
-  function canopyRoofY(z) {
-    return canopyY - (z - canopyZ) * canopySlope;
+
+  // --- 3B. Far-left frontage (silver-grey metallic cladding + muted powder-blue wall) & white oval wall ---
+  const cladTex = stationCladTex();
+  cladTex.repeat.set(3.2, 1.0);
+  const silverClad = new THREE.MeshStandardMaterial({
+    map: cladTex, color: 0xc2ccd2, metalness: 0.34, roughness: 0.46,
+    emissive: 0x62707a, emissiveIntensity: 0.08,
+  });
+  const blueTex = stationBlueWallTex();
+  blueTex.repeat.set(2.4, 1.0);
+  const paleBlue = new THREE.MeshStandardMaterial({
+    map: blueTex, color: 0xaad4e6, roughness: 0.80,
+    emissive: 0x5c8fa8, emissiveIntensity: 0.14,
+  });
+  const plinthMat = mat(0x626b72, { roughness: 0.88 });
+  const leftFrontZ = 12.15;
+  const leftFrontSpan = 13.6; // lz = 5.35..18.95 (clears WALK curve at lz = 19.34).
+  // Upper silver-grey metallic band (y = 2.68..4.72).
+  station.add(fbox(0.44, 2.04, leftFrontSpan, silverClad, 1.48, 3.70, leftFrontZ));
+  station.add(fbox(0.50, 0.08, leftFrontSpan + 0.06, stCoping, 1.50, 4.74, leftFrontZ));
+  // Tight horizontal metallic rain-drip ledge (lx = 1.65..2.08, clear of exitB & WALK).
+  station.add(fbox(0.44, 0.08, leftFrontSpan, canopySteel, 1.86, 2.66, leftFrontZ));
+  station.add(fbox(0.05, 0.11, leftFrontSpan + 0.02, stCoping, 2.08, 2.67, leftFrontZ));
+  // Lower powder-blue painted concrete wall (y = 0.08..2.65), no loud white stripes.
+  station.add(fbox(0.22, 2.57, leftFrontSpan - 0.08, paleBlue, 1.62, 1.365, leftFrontZ));
+  station.add(fbox(0.24, 0.20, leftFrontSpan - 0.04, plinthMat, 1.65, 0.18, leftFrontZ));
+  // Recessed brushed-stainless service door (lz = 9.2, y = 0.28..2.22, w = 0.92).
+  station.add(fbox(0.08, 2.02, 1.06, darkSteel, 1.72, 1.25, 9.2, false));
+  station.add(fbox(0.05, 1.92, 0.92, brushedMetalMat(0xbcc6cc, 0.36), 1.735, 1.24, 9.2, false));
+  station.add(fbox(0.05, 0.04, 0.14, darkSteel, 1.765, 1.18, 8.9, false));
+  station.add(fbox(0.04, 0.28, 0.04, stCoping, 1.76, 1.86, 9.48, false));
+  // Small wall conduit pipe & inspection box detail near lz = 13.0.
+  station.add(rodBetween(new THREE.Vector3(1.76, 0.28, 13.05), new THREE.Vector3(1.76, 2.62, 13.05), 0.028, canopySteel, false));
+  station.add(fbox(0.09, 0.34, 0.24, stGreyWall, 1.76, 1.56, 13.28, false));
+  // Subtle lower wall behind oval beside left frontage, kept behind gateBand (lx = 0.48) so oval stays unclipped.
+  station.add(fbox(0.24, 3.15, 3.2, stGreyWall, 0.20, 1.62, 5.2));
+  // Recessed dark horizontal gallery slot directly under the white oval wall.
+  station.add(fbox(0.45, 0.50, 7.85, mat(0x232a30, { roughness: 0.92 }), 1.02, 4.91, 7.825, false));
+  station.add(fbox(0.56, 0.07, 7.85, stSoffit, 1.24, 4.92, 7.825, false));
+  station.add(fbox(0.60, 0.09, 7.88, stCoping, 1.32, 4.71, 7.825, false));
+  // White oval parapet wall (lz = 3.90..11.75, y = 5.14..7.38).
+  station.add(fbox(0.24, 2.24, 7.85, stOvalPanel, 1.36, 6.26, 7.825));
+  station.add(fbox(0.32, 0.10, 7.92, stCoping, 1.38, 7.40, 7.825));
+  // White return closing oval wall onto stair shoulder.
+  station.add(fbox(0.36, 2.26, 0.32, stWhite, 1.22, 6.26, 3.92));
+
+  // --- 3C. Substantial rectangular white stair/lift block ---
+  // Widened to stairW = 4.40 (lz = -0.35..+4.05), center stairZ = 1.85.
+  // Lower front face (y = 0..4.00) stays at lx <= 0.34 so gateBand at lx = 0.48 stays unclipped.
+  const stairZ = 1.85;
+  const stairW = 4.40;
+  station.add(fbox(3.36, 4.00, stairW, stWhite, -1.34, 2.00, stairZ));
+  // Back tower core (lx = -3.02..+0.34, full height 9.75).
+  station.add(fbox(3.36, 5.75, 3.45, stTowerPanel, -1.34, 6.875, 1.375));
+  // Upper forward-projecting concrete tower (y = 4.00..9.75, lx = -0.30..+1.38, lz = -0.35..+3.10).
+  station.add(fbox(1.68, 5.75, 3.45, stTowerPanel, 0.54, 6.875, 1.375));
+  // Stepped left shoulder (lz = +3.10..+4.05, y = 4.00..8.85, lx = -3.02..+1.38).
+  station.add(fbox(4.40, 4.85, 0.95, stWhitePanel, -0.82, 6.425, 3.575));
+  station.add(fbox(4.52, 0.14, 1.05, stCoping, -0.82, 8.86, 3.575));
+  // Projecting horizontal concrete stringcourse ledge at y = 7.35 across front and right side.
+  station.add(fbox(1.82, 0.14, 4.54, stCoping, 0.54, 7.35, 1.85));
+  // Crisp top parapet coping on main tower mass.
+  station.add(fbox(4.52, 0.16, 3.60, stCoping, -0.82, 9.76, 1.375));
+  // Subtle recessed architectural panel reveals on the upper front tower face.
+  const stReveal = mat(0xc6cfd6, { roughness: 0.80, emissive: 0x9aa4ae, emissiveIntensity: 0.12 });
+  station.add(fbox(0.02, 0.03, 3.25, stReveal, 1.385, 8.55, 1.375, false));
+  station.add(fbox(0.02, 0.03, 3.25, stReveal, 1.385, 5.75, 1.375, false));
+  station.add(fbox(0.02, 5.45, 0.03, stReveal, 1.385, 6.88, 1.38, false));
+  // Vertical metallic louver vent column along the right edge (lz = -0.45, lx = 1.25, y = 0.2..5.9).
+  station.add(fbox(0.32, 5.70, 0.26, darkSteel, 1.25, 3.05, -0.45));
+  for (let ly = 0.34; ly <= 5.78; ly += 0.18) {
+    station.add(fbox(0.36, 0.05, 0.29, canopySteel, 1.27, ly, -0.45, false));
   }
-  const canopyRoofMat = mat(0xf4f2ec, { roughness: 0.38, metalness: 0.05 });
-  // Thin projecting upper roof only at the front edge, so the opening sees trusses and glass rather than a solid slab.
-  const canopyRoof = box(1.25, 0.032, canopyLen, canopyRoofMat, 6.82, canopyY, canopyZ);
-  canopyRoof.rotation.x = canopySlope;
-  station.add(canopyRoof);
-  const canopyRear = box(0.48, 0.036, canopyLen, canopyRoofMat, 1.42, canopyY + 0.01, canopyZ);
-  canopyRear.rotation.x = canopySlope;
-  station.add(canopyRear);
-  const canopyFascia = box(0.045, 0.07, canopyLen, canopyRoofMat, 7.46, canopyY - 0.03, canopyZ);
-  canopyFascia.rotation.x = canopySlope;
-  station.add(canopyFascia);
-  const canopyGlass = box(6.2, 0.022, canopyLen - 0.25, canopy, 4.05, canopyY - glassDrop, canopyZ);
-  canopyGlass.rotation.x = canopySlope;
-  canopyGlass.userData.noCast = true;
-  station.add(canopyGlass);
-  const trussMat = mat(0xc5d0d4, { metalness: 0.55, roughness: 0.3 });
-  const lightMat = mat(0xf7f4ea, { emissive: 0xfff1cc, emissiveIntensity: 0.85, roughness: 0.32 });
-  // Upper and lower chords, repeated horizontal framing, and triangular trusses along the canopy.
-  for (const tx of [1.7, 3.55, 5.4, 6.9]) {
-    const upper = box(0.07, 0.07, canopyLen - 0.15, trussMat, tx, canopyY - 0.10, canopyZ);
-    upper.rotation.x = canopySlope;
-    upper.userData.noCast = true;
-    station.add(upper);
-    const lower = box(0.06, 0.06, canopyLen - 0.3, trussMat, tx, canopyY - glassDrop + 0.05, canopyZ);
-    lower.rotation.x = canopySlope;
-    lower.userData.noCast = true;
-    station.add(lower);
+  // Subtle rooftop conduit/access ladder stub on left upper corner.
+  station.add(rodBetween(new THREE.Vector3(1.12, 8.86, 3.72), new THREE.Vector3(1.12, 10.35, 3.72), 0.025, railSilver, false));
+  station.add(rodBetween(new THREE.Vector3(1.12, 8.86, 3.38), new THREE.Vector3(1.12, 10.35, 3.38), 0.025, railSilver, false));
+  for (let ry = 9.05; ry <= 10.15; ry += 0.28) {
+    station.add(rodBetween(new THREE.Vector3(1.12, ry, 3.38), new THREE.Vector3(1.12, ry, 3.72), 0.016, railSilver, false));
   }
-  for (let i = 0; i < 12; i++) {
-    const tz = -15.7 + i * 1.42;
-    const yRoof = canopyRoofY(tz);
-    const overBand = tz > -13.15 && tz < -9.15;
-    const cross = box(5.4, 0.045, 0.045, trussMat, 4.15, yRoof - 0.11, tz);
-    cross.userData.noCast = true;
-    station.add(cross);
-    const glassBar = box(6.1, 0.04, 0.05, trussMat, 4.0, yRoof - glassDrop - 0.01, tz);
-    glassBar.userData.noCast = true;
-    station.add(glassBar);
-    // Triangular brackets stay at the front edge, above the entrance name band.
-    if (!overBand) {
-      const diag = box(0.045, 1.05, 0.045, trussMat, 6.45, yRoof - 0.40, tz);
-      diag.rotation.x = (i % 2 === 0) ? 0.72 : -0.72;
-      diag.userData.noCast = true;
-      station.add(diag);
-      const web = box(0.04, 0.58, 0.04, trussMat, 5.15, yRoof - 0.40, tz);
-      web.userData.noCast = true;
-      station.add(web);
-      const lamp = box(0.10, 0.12, 0.10, lightMat, 4.7, yRoof - glassDrop - 0.20, tz);
-      lamp.userData.noCast = true;
-      station.add(lamp);
-      const drop = box(0.016, 0.14, 0.016, trussMat, 4.7, yRoof - glassDrop - 0.09, tz);
-      drop.userData.noCast = true;
-      station.add(drop);
+  // Fine multi-picket galvanized steel rooftop guardrail (y = 9.76..10.72).
+  {
+    const ry0 = 9.76, ry1 = 10.72, rym = 10.24;
+    const rxFront = 1.36, rxBack = -2.85;
+    const rzR = -0.35, rzL = 3.08;
+    // Front (+X) rails + 16 slim balusters.
+    station.add(rodBetween(new THREE.Vector3(rxFront, ry1, rzR), new THREE.Vector3(rxFront, ry1, rzL), 0.028, railSilver, false));
+    station.add(rodBetween(new THREE.Vector3(rxFront, rym, rzR), new THREE.Vector3(rxFront, rym, rzL), 0.022, railSilver, false));
+    for (let i = 0; i <= 15; i++) {
+      const bz = rzR + (rzL - rzR) * (i / 15);
+      station.add(rodBetween(new THREE.Vector3(rxFront, ry0, bz), new THREE.Vector3(rxFront, ry1, bz), 0.020, railSilver, false));
     }
-  }
-  for (let i = 0; i < 14; i++) {
-    const tz = -15.5 + i * 1.15;
-    const bar = box(6.0, 0.028, 0.034, trussMat, 4.05, canopyRoofY(tz) - glassDrop - 0.012, tz);
-    bar.userData.noCast = true;
-    station.add(bar);
-  }
-  for (const tz of [doorZ - 1.8, doorZ, doorZ + 1.8]) {
-    // These drops sit on the gate name band. The photo fascia is uninterrupted.
-    if (tz > 0.7 && tz < 6.5) continue;
-    station.add(box(2.4, 0.045, 0.045, exitSteel, 2.5, 3.12, tz));
-    station.add(box(0.045, 0.55, 0.045, exitSteel, 1.4, 3.0, tz));
-    station.add(box(0.045, 0.42, 0.045, exitSteel, 3.55, 3.05, tz));
-  }
-  // Window grid on the blank wings beside Exit B, and a fascia on the canopy.
-  function stationWindows(faceX, zCenter, spanZ, yCenter, spanY, cols, rows) {
-    const gw = spanZ / cols;
-    const gh = spanY / rows;
-    const paneMat = glassMat({ color: 0x7eacbc, opacity: 0.78, extra: { roughness: 0.1, depthWrite: true, metalness: 0.18 } });
-    const frameM = mat(0xf7f4ee, { roughness: 0.42 });
-    for (let i = 0; i < cols; i++) {
-      for (let j = 0; j < rows; j++) {
-        const zz = zCenter - spanZ / 2 + gw * (i + 0.5);
-        const yy = yCenter - spanY / 2 + gh * (j + 0.5);
-        const frm = box(0.045, gh * 0.8, gw * 0.78, frameM, faceX, yy, zz);
-        frm.userData.noCast = true;
-        station.add(frm);
-        const pane = box(0.03, gh * 0.62, gw * 0.58, paneMat, faceX + 0.025, yy, zz);
-        pane.userData.noCast = true;
-        station.add(pane);
+    // Right (-Z) and left (+Z) side rails + 10 balusters each.
+    for (const sz of [rzR, rzL]) {
+      station.add(rodBetween(new THREE.Vector3(rxFront, ry1, sz), new THREE.Vector3(rxBack, ry1, sz), 0.028, railSilver, false));
+      station.add(rodBetween(new THREE.Vector3(rxFront, rym, sz), new THREE.Vector3(rxBack, rym, sz), 0.022, railSilver, false));
+      for (let i = 1; i <= 10; i++) {
+        const bx = rxFront + (rxBack - rxFront) * (i / 10);
+        station.add(rodBetween(new THREE.Vector3(bx, ry0, sz), new THREE.Vector3(bx, ry1, sz), 0.020, railSilver, false));
       }
     }
   }
-  station.add(box(0.16, 0.14, 6.1, stationGrey, 1.5, 5.42, -4.9));
-  // Pale concrete body, white upper wall, and the taller stair/lift block.
-  station.add(box(8.6, 4.15, 27.6, stationConcrete, -4.7, 2.08, -5.85));
-  // Far-left frontage covers most of the left-hand building group: silver-grey above pale-blue panels.
-  // The covered walk stays on its own curve, clear of this road face.
-  const silverClad = new THREE.MeshBasicMaterial({ color: 0xb7bfc3 });
-  const paleBlue = new THREE.MeshBasicMaterial({ color: 0x8ec4d4 });
-  const jointBlue = new THREE.MeshBasicMaterial({ color: 0xd5e4ea });
-  // Cover most of the left-hand building group, from the far left up to the oval wall.
-  const leftFrontZ = 12.15;
-  const leftFrontSpan = 13.6;
-  station.add(box(0.46, 2.35, leftFrontSpan, silverClad, 1.48, 3.55, leftFrontZ));
-  station.add(box(0.22, 2.55, leftFrontSpan - 0.08, paleBlue, 1.62, 1.30, leftFrontZ));
-  for (let mz = leftFrontZ - leftFrontSpan / 2 + 0.7; mz < leftFrontZ + leftFrontSpan / 2 - 0.3; mz += 1.15) {
-    station.add(box(0.04, 2.38, 0.045, jointBlue, 1.74, 1.30, mz));
+
+  // --- 3D. Two-layer metal-and-glass canopy + grounded columns + low right wing ---
+  const canopyLen = 15.75; // lz = +0.55..-15.20
+  const canopyZ = -7.325;
+  const canopyY = 5.56;
+  const canopySlope = -0.072; // Higher on screen left (+Z), slopes cleanly down toward screen right (-Z).
+  function canopyRoofY(z) {
+    return canopyY - (z - canopyZ) * canopySlope;
   }
-  station.add(box(0.05, 0.07, leftFrontSpan - 0.1, stationPale, 1.74, 2.52, leftFrontZ));
-  // Lower wall under the oval, then the white oval wall itself.
-  station.add(box(0.24, 3.15, 6.6, stationRoadGrey, 1.30, 1.62, 7.7));
-  const roadGlass = glassMat({ color: 0x8eb4c4, opacity: 0.55, extra: { roughness: 0.08, depthWrite: true } });
-  const roadFrame = new THREE.MeshBasicMaterial({ color: 0xe7e4dc });
-  for (const gz of [6.15, 8.05]) {
-    station.add(box(0.05, 2.05, 1.45, roadFrame, 1.44, 1.70, gz));
-    station.add(box(0.04, 1.82, 1.22, roadGlass, 1.48, 1.70, gz));
+  // Upper structural roof deck: cool-white top + medium-grey soffit underside.
+  const upperDeck = fbox(5.25, 0.07, canopyLen, stFascia, 3.025, canopyY + 0.035, canopyZ, true);
+  upperDeck.rotation.x = canopySlope;
+  station.add(upperDeck);
+  const upperSoffit = fbox(5.20, 0.07, canopyLen, stSoffit, 3.00, canopyY - 0.035, canopyZ, false);
+  upperSoffit.rotation.x = canopySlope;
+  station.add(upperSoffit);
+  // Crisp overhanging front fascia + right end cap fascia.
+  const upperFascia = fbox(0.09, 0.24, canopyLen + 0.12, stFascia, 5.68, canopyY - 0.04, canopyZ, true);
+  upperFascia.rotation.x = canopySlope;
+  station.add(upperFascia);
+  station.add(fbox(5.32, 0.24, 0.10, stFascia, 3.04, canopyRoofY(-15.20) - 0.04, -15.22, true));
+  // Slim light-steel longitudinal purlins beneath upper roof deck.
+  for (const px of [2.1, 3.3, 4.5, 5.42]) {
+    const purlin = fbox(0.05, 0.06, canopyLen - 0.2, canopySteel, px, canopyY - 0.10, canopyZ, false);
+    purlin.rotation.x = canopySlope;
+    station.add(purlin);
   }
-  // White oval wall stays in place. The left frontage now reads as the wide silver and blue group beside it.
-  station.add(box(0.22, 2.55, 7.4, stationPale, 1.36, 5.55, 7.6));
-  // Lower station body under the right-hand canopy, with a gap at the entrance.
-  station.add(box(0.24, 3.35, 7.6, stationRoadGrey, 1.30, 1.72, -4.55));
-  station.add(box(0.24, 3.35, 3.3, stationRoadGrey, 1.30, 1.72, -15.15));
-  // Open colonnade under the road canopy, clear of the Exit B pier and the entrance.
-  for (const tz of [-15.4, -6.6, -4.4, -2.2, 8.6]) {
-    station.add(box(0.28, 3.15, 0.28, stationPale, 6.35, 1.58, tz));
+  // 6 bold tapered structural steel cantilever beams with recessed circular lightening-hole discs.
+  const beamHoleMat = mat(0x3a434a, { roughness: 0.8 });
+  const beamZs = [-0.2, -3.2, -6.2, -9.2, -12.2, -15.0];
+  for (const bz of beamZs) {
+    const yr = canopyRoofY(bz);
+    const beamShape = new THREE.Shape();
+    // Shape X = local +X (wall lx=1.2 to nose lx=5.62). Y measured below yr.
+    beamShape.moveTo(1.2, -0.07);
+    beamShape.lineTo(5.62, -0.07);
+    beamShape.lineTo(5.62, -0.35);
+    beamShape.lineTo(1.2, -0.62);
+    beamShape.closePath();
+    const beamGeo = new THREE.ExtrudeGeometry(beamShape, { depth: 0.16, bevelEnabled: false });
+    beamGeo.translate(0, 0, -0.08);
+    const beamMesh = new THREE.Mesh(beamGeo, beamSteel);
+    beamMesh.position.set(0, yr, bz);
+    beamMesh.castShadow = true;
+    beamMesh.receiveShadow = true;
+    station.add(beamMesh);
+    // Bottom flange lip for crisp architectural steel I-beam look.
+    const flangeLen = Math.hypot(4.42, 0.27);
+    const flange = fbox(flangeLen, 0.045, 0.24, darkSteel, 3.41, yr - 0.485, bz, false);
+    flange.rotation.z = Math.atan2(0.27, 4.42);
+    station.add(flange);
+    // 3 dark-grey recessed circular lightening-hole discs on both sides of the web.
+    for (const [hx, hy, hr] of [[2.25, -0.32, 0.115], [3.35, -0.29, 0.10], [4.45, -0.24, 0.082]]) {
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(hr, hr, 0.18, 16), beamHoleMat);
+      hole.rotation.x = Math.PI / 2;
+      hole.position.set(hx, yr + hy, bz);
+      hole.userData.noCast = true;
+      station.add(hole);
+    }
   }
-  // Stair/lift block stands immediately right of the oval wall, forming the left-hand group.
-  // Its road face stays behind the gate name band so the ticket-gate oval remains visible.
-  const stairZ = 2.20;
-  const stairW = 3.40;
-  const stairFace = new THREE.MeshBasicMaterial({ color: 0xf8f7f3 });
-  const stairSide = new THREE.MeshBasicMaterial({ color: 0xd5d2cb });
-  const stairEdge = new THREE.MeshBasicMaterial({ color: 0x8f8b84 });
-  station.add(box(2.55, 9.7, stairW, stairFace, -0.86, 4.85, stairZ));
-  // Continuous white road face, kept behind the ticket-gate name band.
-  station.add(box(0.08, 9.55, stairW - 0.12, stairFace, 0.30, 4.82, stairZ - 0.08));
-  // Side face and vertical edge, so the block reads as a tall rectangle from the road.
-  station.add(box(2.85, 9.62, 0.42, stairSide, -0.08, 4.84, stairZ - stairW / 2 - 0.16));
-  station.add(box(0.12, 9.7, 0.12, stairEdge, 0.34, 4.86, stairZ - stairW / 2 + 0.02));
-  station.add(box(0.07, 9.66, 0.07, stairEdge, 0.16, 4.84, stairZ + stairW / 2 - 0.10));
-  station.add(box(2.7, 0.16, stairW + 0.16, stairFace, -0.86, 9.78, stairZ));
-  for (const rz of [-1.35, -0.75, -0.15, 0.45, 1.05, 1.45]) {
-    station.add(box(0.07, 0.92, 0.07, canopySteel, 0.40, 10.32, stairZ + rz));
+  // Dark clerestory & horizontal louver frieze behind the beams (lz = +0.35..-6.2).
+  station.add(fbox(0.45, 1.25, 6.55, darkSteel, 1.56, 4.25, -2.925, false));
+  for (let ly = 3.72; ly <= 4.82; ly += 0.16) {
+    station.add(fbox(0.10, 0.055, 6.5, stGreyWall, 1.82, ly, -2.925, false));
   }
-  station.add(box(0.07, 0.07, stairW - 0.05, canopySteel, 0.40, 10.74, stairZ));
-  station.add(box(0.06, 0.06, stairW - 0.05, canopySteel, 0.40, 10.28, stairZ));
-  station.add(box(1.85, 0.06, 0.06, canopySteel, -0.25, 10.74, stairZ - stairW / 2 + 0.08));
-  station.add(box(1.85, 0.06, 0.06, canopySteel, -0.25, 10.74, stairZ + stairW / 2 - 0.08));
-  // White return closes the oval wall onto the stair, still behind the gate band.
-  station.add(box(0.36, 2.55, 0.32, stationPale, 0.22, 5.55, 3.82));
-  // Entrance under the right-hand canopy: one-line name band over a recess with visible depth.
+  // Open dark-steel X-braced truss panel above the louver frieze (y = 4.85..5.65).
+  station.add(fbox(0.08, 0.07, 6.55, darkSteel, 1.82, 4.88, -2.925, false));
+  station.add(fbox(0.08, 0.07, 6.55, darkSteel, 1.82, 5.58, -2.925, false));
+  for (let i = 0; i < 4; i++) {
+    const z0 = 0.25 - i * 1.6;
+    const z1 = z0 - 1.6;
+    const y0 = 4.88, y1 = Math.min(5.58, canopyRoofY((z0 + z1) / 2) - 0.18);
+    station.add(rodBetween(new THREE.Vector3(1.82, y0, z0), new THREE.Vector3(1.82, y1, z0), 0.03, darkSteel, false));
+    station.add(rodBetween(new THREE.Vector3(1.82, y0, z0), new THREE.Vector3(1.82, y1, z1), 0.025, canopySteel, false));
+    station.add(rodBetween(new THREE.Vector3(1.82, y1, z0), new THREE.Vector3(1.82, y0, z1), 0.025, canopySteel, false));
+  }
+
+  // Lower projecting green-tinted glass entrance awning (lz = -6.0..-15.6, lx = 1.90..7.55).
+  const awningLen = 9.6;
+  const awningZ = -10.8;
+  const awningDrop = 1.35;
+  function yAwning(z) { return canopyRoofY(z) - awningDrop; }
+  const awningGlassMat = glassMat({
+    color: 0x8fd2c8, opacity: 0.44, roughness: 0.06, metalness: 0.18,
+    extra: { depthWrite: false },
+  });
+  const awningGlass = fbox(5.65, 0.035, awningLen, awningGlassMat, 4.725, yAwning(awningZ), awningZ, false);
+  awningGlass.rotation.x = canopySlope;
+  station.add(awningGlass);
+  // Crisp brushed-silver front edge tube and side perimeter rails.
+  station.add(rodBetween(
+    new THREE.Vector3(7.55, yAwning(-6.0), -6.0),
+    new THREE.Vector3(7.55, yAwning(-15.6), -15.6),
+    0.055, canopySteel, false
+  ));
+  for (const lzEnd of [-6.0, -15.6]) {
+    station.add(rodBetween(
+      new THREE.Vector3(1.90, yAwning(lzEnd), lzEnd),
+      new THREE.Vector3(7.55, yAwning(lzEnd), lzEnd),
+      0.048, canopySteel, false
+    ));
+  }
+  // Longitudinal purlins under glass awning.
+  for (const px of [3.2, 5.2, 7.1]) {
+    const ap = fbox(0.055, 0.06, awningLen - 0.08, canopySteel, px, yAwning(awningZ) - 0.035, awningZ, false);
+    ap.rotation.x = canopySlope;
+    station.add(ap);
+  }
+  // Repeated slim silver cross-rafters every ~0.95 m.
+  for (let i = 0; i <= 10; i++) {
+    const rz = -6.0 - i * 0.96;
+    station.add(fbox(5.62, 0.055, 0.045, canopySteel, 4.72, yAwning(rz) - 0.03, rz, false));
+  }
+  // White cylindrical pendant lights on short vertical stems (kept clear of entrance nameBand sightline).
+  const pendantMat = mat(0xf6f8fa, { emissive: 0xfff5dc, emissiveIntensity: 0.65, roughness: 0.35 });
+  for (const lz of [-7.0, -8.9, -10.4, -12.0, -13.6, -15.0]) {
+    for (const px of [3.6, 5.8]) {
+      const ya = yAwning(lz);
+      station.add(rodBetween(new THREE.Vector3(px, ya - 0.02, lz), new THREE.Vector3(px, ya - 0.24, lz), 0.014, canopySteel, false));
+      const pLight = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.14, 12), pendantMat);
+      pLight.position.set(px, ya - 0.28, lz);
+      pLight.userData.noCast = true;
+      station.add(pLight);
+    }
+  }
+  // Bold diagonal steel triangular struts connecting upper beam noses to the glass awning front edge.
+  for (const bz of [-6.2, -9.2, -12.2, -15.0]) {
+    const topFront = new THREE.Vector3(5.50, canopyRoofY(bz) - 0.24, bz);
+    const botFront = new THREE.Vector3(7.48, yAwning(bz) + 0.04, bz);
+    const topRear = new THREE.Vector3(3.80, canopyRoofY(bz) - 0.35, bz);
+    const midAwning = new THREE.Vector3(4.95, yAwning(bz) + 0.04, bz);
+    station.add(rodBetween(topFront, botFront, 0.048, canopySteel, true));
+    station.add(rodBetween(topFront, topRear, 0.036, darkSteel, false));
+    station.add(rodBetween(topRear, midAwning, 0.034, canopySteel, false));
+    station.add(fbox(0.14, 0.12, 0.14, darkSteel, topFront.x, topFront.y, bz, false));
+    station.add(fbox(0.12, 0.10, 0.12, darkSteel, botFront.x, botFront.y, bz, false));
+  }
+
+  // Mid-section translucent glass/metal walkway awning (lz = +0.55..-6.0, lx = 2.0..6.7, y = 3.55).
+  const midAwningGlass = fbox(4.7, 0.03, 6.55, awningGlassMat, 4.35, 3.55, -2.725, false);
+  station.add(midAwningGlass);
+  station.add(rodBetween(new THREE.Vector3(6.70, 3.55, 0.55), new THREE.Vector3(6.70, 3.55, -6.0), 0.048, canopySteel, false));
+  for (const px of [3.2, 4.95, 6.45]) {
+    station.add(fbox(0.05, 0.055, 6.55, canopySteel, px, 3.51, -2.725, false));
+  }
+  for (let mz = 0.4; mz >= -5.9; mz -= 1.05) {
+    station.add(fbox(4.7, 0.045, 0.045, canopySteel, 4.35, 3.51, mz, false));
+  }
+
+  // 4 grounded galvanized round steel columns meeting the structural beams directly.
+  for (const cz of [-0.2, -3.2, -6.2, -15.0]) {
+    const colTop = canopyRoofY(cz) - 0.28;
+    const colH = colTop - 0.16;
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.115, colH, 16), canopySteel);
+    col.position.set(5.35, 0.16 + colH / 2, cz);
+    col.castShadow = true;
+    col.receiveShadow = true;
+    station.add(col);
+    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.08, 16), darkSteel);
+    flange.position.set(5.35, 0.20, cz);
+    station.add(flange);
+    station.add(fbox(0.32, 0.14, 0.26, darkSteel, 5.35, colTop + 0.02, cz, false));
+  }
+
+  // Adjoining low right station wing (lz = -15.1..-25.0): white parapet fascia, dark commercial bays (no signs), rooftop fence.
+  station.add(fbox(0.42, 1.03, 9.9, stWingPanel, 1.56, 3.365, -20.05));
+  station.add(fbox(0.50, 0.10, 9.96, stCoping, 1.58, 3.90, -20.05));
+  station.add(fbox(0.28, 0.07, 9.9, darkSteel, 1.88, 2.86, -20.05, false));
+  // Small awning light fixtures across the low wing fascia.
+  for (let wz = -16.2; wz >= -23.8; wz -= 2.5) {
+    station.add(fbox(0.18, 0.06, 0.22, darkSteel, 1.82, 3.55, wz, false));
+  }
+  // Dark recessed commercial glass bays (y = 0.16..2.85), no brand logos or text.
+  const shopDarkGlass = glassMat({ color: 0x1a2832, opacity: 0.88, roughness: 0.12, metalness: 0.28, extra: { depthWrite: true } });
+  station.add(fbox(0.18, 2.68, 9.7, mat(0x161c22, { roughness: 0.9 }), 1.25, 1.50, -20.05, false));
+  station.add(fbox(0.06, 2.58, 9.5, shopDarkGlass, 1.56, 1.48, -20.05, false));
+  for (let wz = -15.3; wz >= -24.8; wz -= 1.58) {
+    station.add(fbox(0.12, 2.68, 0.08, railSilver, 1.60, 1.50, wz, false));
+  }
+  station.add(fbox(0.10, 0.08, 9.6, railSilver, 1.60, 2.28, -20.05, false));
+  station.add(fbox(0.24, 0.22, 9.8, plinthMat, 1.56, 0.27, -20.05, false));
+  // Fine galvanized rooftop security fence along the low right wing (y = 3.88..4.55).
+  station.add(rodBetween(new THREE.Vector3(1.74, 4.55, -15.15), new THREE.Vector3(1.74, 4.55, -24.95), 0.024, railSilver, false));
+  station.add(rodBetween(new THREE.Vector3(1.74, 4.22, -15.15), new THREE.Vector3(1.74, 4.22, -24.95), 0.018, railSilver, false));
+  for (let wz = -15.15; wz >= -24.95; wz -= 0.70) {
+    station.add(rodBetween(new THREE.Vector3(1.74, 3.88, wz), new THREE.Vector3(1.74, 4.55, wz), 0.018, railSilver, false));
+  }
+
+  // --- 3E. Mid-facade glazed screen + deep 6 m recessed entrance concourse + 9 MTR ticket gates ---
+  // Mid-facade left of entrance (lz = -4.2..-7.2): bright glazed concourse screen wall.
+  const screenGlass = glassMat({ color: 0x8fbcc4, opacity: 0.62, roughness: 0.08, metalness: 0.22, extra: { depthWrite: true } });
+  station.add(fbox(0.28, 3.20, 3.0, mat(0x28363e, { roughness: 0.85 }), 1.28, 1.76, -5.7, false));
+  station.add(fbox(0.06, 2.75, 2.9, screenGlass, 1.55, 1.76, -5.7, false));
+  station.add(fbox(0.24, 0.24, 3.05, plinthMat, 1.52, 0.28, -5.7, false));
+  station.add(fbox(0.22, 0.24, 3.05, stWhite, 1.52, 3.25, -5.7, false));
+  for (const gz of [-4.25, -5.20, -6.15, -7.12]) {
+    station.add(fbox(0.10, 2.90, 0.07, darkSteel, 1.58, 1.76, gz, false));
+  }
+  // Mid-facade (lz = -0.4..-4.2): clad concrete piers flanking recessed side concourse doorway alcove.
+  station.add(fbox(0.50, 3.35, 0.80, stWhitePanel, 1.38, 1.835, -0.80));
+  station.add(fbox(0.50, 3.35, 0.72, stWhitePanel, 1.38, 1.835, -3.86));
+  station.add(fbox(1.10, 3.05, 2.40, mat(0x3a444c, { roughness: 0.85, emissive: 0x1e262c, emissiveIntensity: 0.25 }), 0.72, 1.68, -2.35, false));
+  station.add(fbox(0.08, 2.15, 1.72, mat(0x52606a, { roughness: 0.6, metalness: 0.28, emissive: 0x26323a, emissiveIntensity: 0.2 }), 1.28, 1.26, -2.35, false));
+  for (const dz of [-3.22, -2.35, -1.48]) {
+    station.add(fbox(0.10, 2.20, 0.06, railSilver, 1.32, 1.26, dz, false));
+  }
+  station.add(fbox(0.10, 0.06, 1.82, railSilver, 1.32, 2.34, -2.35, false));
+  station.add(fbox(0.45, 0.55, 2.45, stWhite, 1.40, 3.22, -2.35, false));
+  station.add(fbox(0.75, 0.06, 2.20, mat(0xfff4dc, { emissive: 0xffecc4, emissiveIntensity: 0.65 }), 1.15, 2.82, -2.35, false));
+
+  // Entrance fascia & side piers (entranceZ = -11.15).
   const entranceZ = -11.15;
-  station.add(box(0.16, 0.72, 7.1, stationPale, 1.64, 2.96, entranceZ));
-  const recessDark = new THREE.MeshBasicMaterial({ color: 0x243038 });
-  const recessWall = new THREE.MeshBasicMaterial({ color: 0x7d8b94 });
-  const recessFloor = new THREE.MeshBasicMaterial({ color: 0x5c6460 });
-  const recessCeil = new THREE.MeshBasicMaterial({ color: 0x9aa6ae });
-  const threshold = mat(0xd2cec4, { roughness: 0.78 });
-  // Wider paved transition from the pavement into the gate hall.
-  station.add(box(4.2, 0.05, 8.0, threshold, 2.15, 0.08, entranceZ));
-  station.add(box(2.3, 0.06, 7.2, recessFloor, 0.28, 0.11, entranceZ));
-  station.add(box(2.2, 0.08, 7.2, recessCeil, 0.30, 2.48, entranceZ));
-  // Back wall stays in front of the concrete body so the recess reads from the road.
-  station.add(box(0.12, 2.32, 7.2, recessDark, -0.30, 1.20, entranceZ));
-  station.add(box(2.15, 2.28, 0.10, recessWall, 0.55, 1.18, entranceZ - 3.55));
-  station.add(box(2.15, 2.28, 0.10, recessWall, 0.55, 1.18, entranceZ + 3.55));
-  station.add(box(0.08, 2.12, 6.6, recessDark, -0.16, 1.16, entranceZ));
-  const gateBody = mat(0x1c2329, { roughness: 0.38, metalness: 0.34 });
-  const gateFront = mat(0xe4eef2, { roughness: 0.2, metalness: 0.7 });
-  const gateTop = mat(0xf4f8fa, { roughness: 0.24, metalness: 0.45 });
-  for (const tz of [-2.7, -1.8, -0.9, 0.0, 0.9, 1.8, 2.7]) {
-    station.add(box(0.62, 1.28, 0.28, gateBody, 0.18, 0.72, entranceZ + tz));
-    station.add(box(0.08, 1.08, 0.24, gateFront, 0.52, 0.70, entranceZ + tz));
-    station.add(box(0.66, 0.08, 0.30, gateTop, 0.20, 1.38, entranceZ + tz));
-    station.add(box(0.12, 0.82, 0.34, gateBody, 0.42, 0.54, entranceZ + tz));
+  station.add(fbox(0.24, 0.72, 7.5, stWhite, 1.64, 2.96, entranceZ, true));
+  // Slate-blue recessed spandrel band directly above fascia.
+  station.add(fbox(0.22, 0.60, 7.5, mat(0x597082, { roughness: 0.72, emissive: 0x354858, emissiveIntensity: 0.14 }), 1.48, 3.62, entranceZ, false));
+  // Solid light-grey clad side piers.
+  station.add(fbox(0.52, 3.85, 0.42, stWhitePanel, 1.65, 2.085, -7.35));
+  station.add(fbox(0.52, 3.85, 0.42, stWhitePanel, 1.65, 2.085, -14.95));
+
+  // True 6 m deep 3D recessed concourse hall (lx = +1.5 back to -4.5, lz = -14.8..-7.5).
+  const concPaveTex = pavingSlabTex();
+  concPaveTex.repeat.set(3.0, 3.4);
+  const concFloorMat = new THREE.MeshStandardMaterial({
+    map: concPaveTex, color: 0xcfd4d8, roughness: 0.68, emissive: 0x4a5056, emissiveIntensity: 0.14,
+  });
+  const concCeilMat = new THREE.MeshStandardMaterial({
+    color: 0xb8c0c6, roughness: 0.74, emissive: 0x707880, emissiveIntensity: 0.22,
+  });
+  const concWallTex = whiteTileMat().map;
+  const concWallMat = new THREE.MeshStandardMaterial({
+    map: concWallTex, color: 0x9ea8b0, roughness: 0.72, emissive: 0x4a525a, emissiveIntensity: 0.25,
+  });
+  const concLedMat = mat(0xfff5de, { emissive: 0xfff3d8, emissiveIntensity: 1.0, roughness: 0.25 });
+  const tactileMat = mat(0xd8b434, { roughness: 0.75 });
+  // Concourse floor & yellow tactile guide bands extending from forecourt through gate line.
+  station.add(fbox(6.1, 0.08, 7.3, concFloorMat, -1.5, 0.12, entranceZ, false));
+  for (const tz of [-1.5, 0.0, 1.5]) {
+    station.add(fbox(7.7, 0.015, 0.22, tactileMat, -0.35, 0.165, entranceZ + tz, false));
   }
+  // Concourse ceiling + 3 glowing LED linear troffers + interior white drop fascia beam.
+  station.add(fbox(6.1, 0.10, 7.3, concCeilMat, -1.5, 2.65, entranceZ, false));
+  for (const lx of [0.4, -1.3, -3.0]) {
+    station.add(fbox(0.24, 0.04, 6.2, concLedMat, lx, 2.59, entranceZ, false));
+  }
+  station.add(fbox(0.18, 0.42, 7.1, stWhite, -1.1, 2.40, entranceZ, false));
+  // Concourse side walls & back wall with believable interior architectural detail.
+  station.add(fbox(6.1, 2.56, 0.12, concWallMat, -1.5, 1.40, -14.75, false));
+  station.add(fbox(6.1, 2.56, 0.12, concWallMat, -1.5, 1.40, -7.55, false));
+  station.add(fbox(0.16, 2.56, 7.3, concWallMat, -4.35, 1.40, entranceZ, false));
+  // Recessed stainless hallway/lift openings + generic backlit navy interior wayfinding stripes (no forbidden text).
+  for (const oz of [-2.1, 2.0]) {
+    station.add(fbox(0.12, 2.05, 1.35, mat(0x283036, { roughness: 0.7 }), -4.24, 1.16, entranceZ + oz, false));
+    station.add(fbox(0.06, 2.00, 0.10, railSilver, -4.18, 1.16, entranceZ + oz - 0.68, false));
+    station.add(fbox(0.06, 2.00, 0.10, railSilver, -4.18, 1.16, entranceZ + oz + 0.68, false));
+  }
+  station.add(fbox(0.08, 0.24, 2.8, mat(0x162b44, { emissive: 0x0c1b2e, emissiveIntensity: 0.35 }), -4.22, 2.22, entranceZ, false));
+  station.add(fbox(0.09, 0.06, 2.1, mat(0x52a8d4, { emissive: 0x3b8bb6, emissiveIntensity: 0.35 }), -4.21, 2.22, entranceZ, false));
+  for (const pz of [-2.8, 0.0, 2.8]) {
+    station.add(fbox(0.26, 2.54, 0.26, railSilver, -2.55, 1.40, entranceZ + pz, false));
+  }
+  // Suspended overhead gate-lane indicator boxes hung on slim rods.
+  const indBoxMat = mat(0x222930, { roughness: 0.45, metalness: 0.35 });
+  const indGreen = mat(0x2ec46a, { emissive: 0x2ec46a, emissiveIntensity: 0.8 });
+  const indRed = mat(0xd83b3b, { emissive: 0xd83b3b, emissiveIntensity: 0.8 });
+  for (const iz of [-2.25, -0.75, 0.75, 2.25]) {
+    station.add(fbox(0.18, 0.20, 0.92, indBoxMat, 0.12, 2.22, entranceZ + iz, false));
+    station.add(rodBetween(new THREE.Vector3(0.12, 2.32, entranceZ + iz - 0.34), new THREE.Vector3(0.12, 2.62, entranceZ + iz - 0.34), 0.014, railSilver, false));
+    station.add(rodBetween(new THREE.Vector3(0.12, 2.32, entranceZ + iz + 0.34), new THREE.Vector3(0.12, 2.62, entranceZ + iz + 0.34), 0.014, railSilver, false));
+    station.add(fbox(0.04, 0.08, 0.12, iz < 0 ? indGreen : indRed, 0.22, 2.22, entranceZ + iz, false));
+  }
+
+  // 9 realistic waist-high MTR ticket-gate consoles (tz = -3.0..+3.0 step 0.75, lx = -0.45).
+  const gateBody = mat(0x222a30, { roughness: 0.40, metalness: 0.38 });
+  const gateTop = mat(0xd2dce2, { roughness: 0.24, metalness: 0.68 });
+  const gateFront = mat(0xc8d4da, { roughness: 0.26, metalness: 0.62 });
+  const gateTeal = mat(0x2d8a9c, { roughness: 0.42, metalness: 0.22 });
+  const readerPad = mat(0x1f629e, { roughness: 0.36 });
+  const readerYellow = mat(0xe6be32, { roughness: 0.42 });
+  const flapMat = glassMat({ color: 0xc84b4b, opacity: 0.55, roughness: 0.18, metalness: 0.15, extra: { depthWrite: false } });
+  for (let gi = 0; gi < 9; gi++) {
+    const tz = -3.0 + gi * 0.75;
+    const gz = entranceZ + tz;
+    // Main dark charcoal body.
+    station.add(fbox(1.30, 0.94, 0.22, gateBody, -0.45, 0.59, gz, true));
+    // Brushed stainless top deck + slanted Octopus reader pad.
+    station.add(fbox(1.32, 0.045, 0.24, gateTop, -0.45, 1.07, gz, false));
+    const pad = fbox(0.22, 0.04, 0.16, readerPad, 0.08, 1.09, gz, false);
+    pad.rotation.z = -0.32;
+    station.add(pad);
+    station.add(fbox(0.08, 0.025, 0.10, readerYellow, 0.09, 1.11, gz, false));
+    // Brushed stainless & teal-trimmed front console face + status dot.
+    station.add(fbox(0.05, 0.86, 0.21, gateFront, 0.21, 0.59, gz, false));
+    station.add(fbox(0.06, 0.74, 0.04, gateTeal, 0.22, 0.59, gz - 0.085, false));
+    station.add(fbox(0.06, 0.74, 0.04, gateTeal, 0.22, 0.59, gz + 0.085, false));
+    station.add(fbox(0.04, 0.16, 0.12, indBoxMat, 0.23, 0.80, gz, false));
+    station.add(fbox(0.03, 0.06, 0.06, gi % 2 === 0 ? indGreen : indRed, 0.245, 0.80, gz, false));
+    // Retractable gate flap wing between adjacent consoles.
+    if (gi < 8) {
+      station.add(fbox(0.06, 0.54, 0.24, flapMat, -0.45, 0.56, gz + 0.23, false));
+      station.add(fbox(0.06, 0.54, 0.24, flapMat, -0.45, 0.56, gz + 0.52, false));
+    }
+  }
+
+  // Entrance forecourt transition (lx = +1.6..+6.8): paving apron, drain grating, stainless handrail, pale-blue planter.
+  const apronTex = pavingSlabTex();
+  apronTex.repeat.set(2.4, 3.6);
+  const apronMat = new THREE.MeshStandardMaterial({ map: apronTex, color: 0xcad0d4, roughness: 0.80 });
+  station.add(fbox(5.2, 0.04, 8.2, apronMat, 4.2, 0.145, entranceZ, false));
+  station.add(fbox(0.18, 0.02, 8.0, darkSteel, 3.2, 0.166, entranceZ, false));
+  // Slim stainless-steel tubular approach handrail on left side (lz = -7.6..-9.2).
+  station.add(rodBetween(new THREE.Vector3(2.4, 0.95, -7.8), new THREE.Vector3(3.8, 0.95, -7.8), 0.028, railSilver, false));
+  station.add(rodBetween(new THREE.Vector3(2.4, 0.56, -7.8), new THREE.Vector3(3.8, 0.56, -7.8), 0.020, railSilver, false));
+  for (const hx of [2.4, 3.1, 3.8]) {
+    station.add(rodBetween(new THREE.Vector3(hx, 0.16, -7.8), new THREE.Vector3(hx, 0.95, -7.8), 0.024, railSilver, false));
+  }
+  // Signature low pale-blue concrete planter box with clipped dark-green shrubs.
+  station.add(fbox(1.0, 0.62, 1.8, mat(0x7eaac4, { roughness: 0.78 }), 3.5, 0.47, -14.1, true));
+  station.add(fbox(1.06, 0.08, 1.86, mat(0x98bdd4, { roughness: 0.74 }), 3.5, 0.76, -14.1, false));
+  const shrubCols = [0x2a562d, 0x366a35, 0x224826, 0x42783d];
+  for (let si = 0; si < 7; si++) {
+    const sm = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.28 + (si % 3) * 0.04, 1),
+      mat(shrubCols[si % shrubCols.length], { roughness: 0.88 })
+    );
+    sm.scale.set(1.15, 0.78, 1.05);
+    sm.position.set(3.4 + ((si % 2) - 0.5) * 0.24, 0.96 + (si % 3) * 0.05, -14.7 + si * 0.20);
+    sm.castShadow = true;
+    station.add(sm);
+  }
+
+  // Entrance name band (exact preserved position & width).
   const nameBand = stationNameBand(5.4);
   nameBand.rotation.y = Math.PI / 2;
   nameBand.position.set(1.80, 2.96, entranceZ);
   nameBand.material.side = THREE.DoubleSide;
   station.add(nameBand);
-  // Roadside railings along the station front.
-  const roadRail = mat(0xc5ced2, { metalness: 0.42, roughness: 0.36 });
-  station.add(box(0.09, 0.09, 26.5, roadRail, 8.85, 0.98, -2.4));
-  station.add(box(0.08, 0.08, 26.5, roadRail, 8.85, 0.56, -2.4));
-  for (let i = 0; i < 28; i++) {
-    station.add(box(0.08, 1.05, 0.08, roadRail, 8.85, 0.53, -15.4 + i * 0.98));
+
+  // --- Slim galvanized Hong Kong roadside railings, crossing beacons & foreground-right traffic island ---
+  {
+    const railX = 8.95; // world x = -10.25
+    const spans = [[-15.6, -11.8], [-8.2, -1.2], [0.4, 10.6]];
+    for (const [z0, z1] of spans) {
+      station.add(rodBetween(new THREE.Vector3(railX, 0.96, z0), new THREE.Vector3(railX, 0.96, z1), 0.022, railSilver, false));
+      station.add(rodBetween(new THREE.Vector3(railX, 0.24, z0), new THREE.Vector3(railX, 0.24, z1), 0.018, railSilver, false));
+      station.add(rodBetween(new THREE.Vector3(railX, 0.82, z0), new THREE.Vector3(railX, 0.82, z1), 0.016, railSilver, false));
+      const len = z1 - z0;
+      const nPosts = Math.max(2, Math.round(len / 1.6));
+      for (let i = 0; i <= nPosts; i++) {
+        const pz = z0 + len * (i / nPosts);
+        station.add(rodBetween(new THREE.Vector3(railX, 0.16, pz), new THREE.Vector3(railX, 0.97, pz), 0.024, railSilver, false));
+      }
+      for (let bz = z0 + 0.25; bz < z1 - 0.15; bz += 0.30) {
+        station.add(rodBetween(new THREE.Vector3(railX, 0.24, bz), new THREE.Vector3(railX, 0.82, bz), 0.010, railSilver, false));
+      }
+    }
+    // Two slim black-and-white striped HK pedestrian crossing beacon poles with pale globe tops.
+    const poleWhite = mat(0xf0f2f4, { roughness: 0.45 });
+    const poleBlack = mat(0x202428, { roughness: 0.55 });
+    const globeMat = mat(0xf8f6e8, { emissive: 0xffecc0, emissiveIntensity: 0.45, roughness: 0.35 });
+    for (const [bx, bz] of [[8.75, -5.4], [11.2, -9.1]]) {
+      for (let si = 0; si < 8; si++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.30, 12), si % 2 === 0 ? poleBlack : poleWhite);
+        seg.position.set(bx, 0.31 + si * 0.30, bz);
+        station.add(seg);
+      }
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), globeMat);
+      globe.position.set(bx, 2.70, bz);
+      station.add(globe);
+    }
+    // Foreground-right Hong Kong pedestrian refuge traffic island (local lx = 10.8..13.2, lz = -6.0..-10.0).
+    const islandShape = new THREE.Shape();
+    // Rounded kerb slab in XZ plane.
+    islandShape.moveTo(11.15, -6.0);
+    islandShape.lineTo(12.85, -6.0);
+    islandShape.quadraticCurveTo(13.2, -6.0, 13.2, -6.35);
+    islandShape.lineTo(13.2, -9.65);
+    islandShape.quadraticCurveTo(13.2, -10.0, 12.85, -10.0);
+    islandShape.lineTo(11.15, -10.0);
+    islandShape.quadraticCurveTo(10.8, -10.0, 10.8, -9.65);
+    islandShape.lineTo(10.8, -6.35);
+    islandShape.quadraticCurveTo(10.8, -6.0, 11.15, -6.0);
+    const islandGeo = new THREE.ExtrudeGeometry(islandShape, { depth: 0.08, bevelEnabled: false });
+    islandGeo.rotateX(Math.PI / 2);
+    const islandMesh = new THREE.Mesh(islandGeo, mat(0xc4ccd2, { roughness: 0.86 }));
+    islandMesh.position.y = 0.17;
+    islandMesh.receiveShadow = true;
+    station.add(islandMesh);
+    const islandKerbGeo = new THREE.ExtrudeGeometry(islandShape, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.06, bevelSegments: 2 });
+    islandKerbGeo.rotateX(Math.PI / 2);
+    const islandKerb = new THREE.Mesh(islandKerbGeo, mat(0x7e878e, { roughness: 0.88 }));
+    islandKerb.position.y = 0.148;
+    islandKerb.receiveShadow = true;
+    station.add(islandKerb);
+    // Slim silver tubular perimeter guardrails on island (clear of opening walk path).
+    for (const [ax, az, bx, bz] of [
+      [10.95, -6.8, 10.95, -9.2],
+      [13.05, -6.8, 13.05, -9.2],
+      [11.35, -9.85, 12.65, -9.85],
+    ]) {
+      station.add(rodBetween(new THREE.Vector3(ax, 0.98, az), new THREE.Vector3(bx, 0.98, bz), 0.022, railSilver, false));
+      station.add(rodBetween(new THREE.Vector3(ax, 0.56, az), new THREE.Vector3(bx, 0.56, bz), 0.018, railSilver, false));
+      station.add(rodBetween(new THREE.Vector3(ax, 0.16, az), new THREE.Vector3(ax, 1.00, az), 0.024, railSilver, false));
+      station.add(rodBetween(new THREE.Vector3(bx, 0.16, bz), new THREE.Vector3(bx, 1.00, bz), 0.024, railSilver, false));
+    }
+    // Iconic HK yellow keep-left bollard at nose (11.4, -6.2).
+    const bollardMat = mat(0xe8b91e, { roughness: 0.42 });
+    station.add(fbox(0.24, 0.92, 0.30, bollardMat, 11.4, 0.62, -6.2, true));
+    station.add(fbox(0.28, 0.10, 0.34, poleBlack, 11.4, 0.21, -6.2, false));
+    const bSign = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 16), mat(0x1f629e, { roughness: 0.4 }));
+    bSign.rotation.z = Math.PI / 2;
+    bSign.position.set(11.53, 0.84, -6.2);
+    station.add(bSign);
+    // Iconic HK bright orange cylindrical public litter bin at (11.6, -9.2).
+    const binOrange = mat(0xd85820, { roughness: 0.48 });
+    const binBody = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.24, 0.72, 18), binOrange);
+    binBody.position.set(11.6, 0.52, -9.2);
+    binBody.castShadow = true;
+    station.add(binBody);
+    const binCap = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.18, 18), binOrange);
+    binCap.position.set(11.6, 0.96, -9.2);
+    station.add(binCap);
+    station.add(fbox(0.08, 0.14, 0.22, poleBlack, 11.81, 0.93, -9.2, false));
   }
+
+  // Ticket-gate name band (exact preserved position & width).
   const gateBand = stationNameBand(4.2, true);
   gateBand.rotation.y = Math.PI / 2;
   gateBand.position.set(0.48, 3.08, 3.6);
   station.add(gateBand);
-  // Wall-mounted Exit B directory. The pier stands on the pavement and the
-  // plaques sit on its face, under the canopy the Exit B camera looks at.
+
+  // Wall-mounted Exit B directory (exact preserved position).
   const exitB = exitWall();
   exitB.position.set(3.72, 0, doorZ);
   station.add(exitB);
-  // Smaller oval, toward the upper-left of the white wall, with thickness and a cast shadow.
+
+  // Smaller maroon oval toward upper-left of white wall (exact preserved position).
   const logo = mtrRoundel();
   logo.scale.setScalar(0.66);
   logo.rotation.y = Math.PI / 2;
@@ -2731,43 +3311,137 @@ function buildRoute(foot) {
   ovalRim.scale.set(0.38, 1, 0.60);
   ovalRim.position.set(1.90, 6.22, 10.22);
   ovalRim.castShadow = true;
+  ovalRim.receiveShadow = true;
   station.add(ovalRim);
   const ovalShadow = new THREE.Mesh(
     new THREE.CylinderGeometry(1, 1, 0.02, 40),
-    new THREE.MeshBasicMaterial({ color: 0x6d675f, transparent: true, opacity: 0.38 })
+    new THREE.MeshBasicMaterial({ color: 0x5c646c, transparent: true, opacity: 0.30 })
   );
   ovalShadow.rotation.z = Math.PI / 2;
   ovalShadow.scale.set(0.34, 1, 0.54);
-  ovalShadow.position.set(1.52, 5.96, 10.34);
+  ovalShadow.position.set(1.50, 5.96, 10.34);
   ovalShadow.userData.noCast = true;
   station.add(ovalShadow);
   geo.add(station);
   geo.add(box(10, 0.05, 8, mat(0xc5c9c6, { roughness: 0.9 }), -12, 0.03, -4));
-  // Trees and a wooded hillside behind the station, rising toward screen left.
-  const slopeMat = mat(0x4a7348, { roughness: 0.96 });
-  const slopeDark = mat(0x3a5e3c, { roughness: 0.96 });
-  for (let i = 0; i < 16; i++) {
-    const z = -24 + i * 2.7;
-    const rise = Math.max(0.6, (z + 10) * 0.42);
-    const mound = new THREE.Mesh(
-      new THREE.SphereGeometry(3.6, 12, 8),
-      i % 2 ? slopeMat : slopeDark
+  // Sculpted wooded hillside rising toward upper-left (+Z), leaving open sky above stair block & canopy.
+  {
+    const hillTex = woodedHillTex();
+    hillTex.repeat.set(4.5, 5.5);
+    const hillSlopeMat = new THREE.MeshStandardMaterial({
+      map: hillTex, color: 0xb8ccb2, roughness: 0.96, metalness: 0.0,
+      emissive: 0x1a2819, emissiveIntensity: 0.14, side: THREE.DoubleSide,
+    });
+    function hillsideHeight(x, z) {
+      const tx = THREE.MathUtils.clamp((-x - 31) / 18, 0, 1);
+      const xRise = Math.pow(tx, 0.80);
+      const tZ = THREE.MathUtils.clamp((z + 4) / 52, 0, 1);
+      const diag = 4.0 + Math.pow(tZ, 0.82) * 34.0;
+      const undul = (
+        Math.sin(x * 0.14 + z * 0.09) * 1.4 +
+        Math.cos(x * 0.27 - z * 0.19) * 0.8 +
+        Math.sin(z * 0.31 + 1.2) * 0.65
+      ) * Math.min(1, tx * 1.35);
+      // Taper softly at the far rear/right edges so no hard vertical wall appears.
+      const edgeFade = Math.min(1, Math.max(0, (z + 48) / 10));
+      return Math.max(0, (diag * xRise + undul) * (0.35 + 0.65 * edgeFade));
+    }
+    const nx = 32, nz = 44;
+    const x0 = -82, x1 = -31;
+    const z0 = -48, z1 = 52;
+    const pos = [], uvs = [], idx = [];
+    for (let iz = 0; iz <= nz; iz++) {
+      const vz = iz / nz;
+      const z = z0 + (z1 - z0) * vz;
+      for (let ix = 0; ix <= nx; ix++) {
+        const vx = ix / nx;
+        const x = x0 + (x1 - x0) * vx;
+        pos.push(x, hillsideHeight(x, z), z);
+        uvs.push(vx, vz);
+      }
+    }
+    const row = nx + 1;
+    for (let iz = 0; iz < nz; iz++) {
+      for (let ix = 0; ix < nx; ix++) {
+        const a = iz * row + ix;
+        const b = a + 1;
+        const c = a + row;
+        const d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+    }
+    const hillGeo = new THREE.BufferGeometry();
+    hillGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    hillGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    hillGeo.setIndex(idx);
+    hillGeo.computeVertexNormals();
+    const hillMesh = new THREE.Mesh(hillGeo, hillSlopeMat);
+    hillMesh.userData.noCast = true;
+    hillMesh.receiveShadow = false;
+    geo.add(hillMesh);
+
+    const clusterMats = [0x254225, 0x31522e, 0x416337, 0x1e361f, 0x4e703d, 0x375831].map((c) =>
+      mat(c, { roughness: 0.94, metalness: 0, emissive: c, emissiveIntensity: 0.08 })
     );
-    mound.scale.set(1.7, 0.55 + rise * 0.12, 1.25);
-    mound.position.set(-42.5 - (i % 3) * 1.2, 1.4 + rise, z);
-    mound.userData.noCast = true;
-    geo.add(mound);
-  }
-  for (const [tx, tz, ts] of [
-    [-32.2, -20.0, 6.4], [-34.0, -15.2, 6.8], [-31.8, -10.4, 6.2],
-    [-33.6, -5.4, 6.7], [-32.0, -0.4, 6.3], [-34.2, 4.6, 6.9],
-    [-31.8, 9.2, 6.0], [-34.8, -24.0, 6.5], [-33.2, 13.6, 6.4],
-    [-36.6, -12.0, 7.2], [-36.2, -2.0, 7.0], [-36.8, 7.0, 6.9],
-    [-35.4, 16.5, 6.6], [-36.2, 20.5, 6.2], [-34.4, -27.5, 6.3],
-    [-38.5, -8.0, 7.4], [-39.0, 2.0, 7.6], [-38.8, 12.0, 7.2],
-    [-40.2, 18.5, 7.0], [-39.6, -18.0, 6.8],
-  ]) {
-    geo.add(cartoonTree(tx, 0, tz, ts));
+    function hillsideCluster(cx, cy, cz, rx, ry, rz, seed = 1) {
+      const grp = new THREE.Group();
+      const nLobes = 5 + (seed % 3);
+      for (let i = 0; i < nLobes; i++) {
+        const a = seed * 1.7 + i * 2.18;
+        const rad = 0.58 + ((seed * 3 + i * 5) % 7) * 0.07;
+        const lobe = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(rad, 2),
+          clusterMats[(seed + i) % clusterMats.length]
+        );
+        const spread = (i === 0) ? 0 : 0.42 + (i % 2) * 0.22;
+        lobe.position.set(
+          Math.cos(a) * rx * spread,
+          (i === 0 ? 0.14 : -0.05 + (i % 3) * 0.14) * ry,
+          Math.sin(a) * rz * spread
+        );
+        lobe.scale.set(rx * (0.9 + (i % 2) * 0.18), ry * (0.72 + (i % 3) * 0.10), rz * (0.88 + ((i + 1) % 2) * 0.18));
+        lobe.rotation.set((seed + i) * 0.4, a, (i % 2) * 0.3);
+        lobe.userData.noCast = true;
+        grp.add(lobe);
+      }
+      grp.position.set(cx, cy, cz);
+      return grp;
+    }
+
+    // Leafy treetops breaking up the upper-left diagonal mountain ridge.
+    for (let i = 0; i < 20; i++) {
+      const tz = 0 + i * 2.55;
+      const tx = -42 - (i % 4) * 3.8;
+      const ty = hillsideHeight(tx, tz) + 0.3;
+      geo.add(hillsideCluster(tx, ty, tz, 2.8 + (i % 3) * 0.9, 1.9 + (i % 2) * 0.6, 2.6 + (i % 3) * 0.8, i + 1));
+    }
+    // Lower slope organic bush texture behind oval & left wing.
+    for (let i = 0; i < 12; i++) {
+      const tz = 3 + i * 3.4;
+      const tx = -35 - (i % 3) * 2.6;
+      const ty = hillsideHeight(tx, tz) + 0.4;
+      geo.add(hillsideCluster(tx, ty, tz, 2.3 + (i % 2) * 0.7, 1.6 + (i % 3) * 0.4, 2.2 + (i % 2) * 0.6, 31 + i));
+    }
+    // Signature mid-canopy dark-green tree clump right behind center of station canopy (tops y ~ 7.2..9.5).
+    for (const [cx, cy, cz, rx, ry, rz, s] of [
+      [-26.5, 6.2, -13.2, 2.4, 1.7, 2.6, 51],
+      [-28.2, 7.1, -10.8, 2.9, 2.0, 2.9, 52],
+      [-26.0, 5.9, -9.0, 2.1, 1.5, 2.3, 53],
+      [-30.5, 6.8, -14.2, 2.6, 1.9, 2.5, 54],
+      [-30.8, 6.4, -7.8, 2.2, 1.6, 2.4, 55],
+    ]) {
+      geo.add(hillsideCluster(cx, cy, cz, rx, ry, rz, s));
+    }
+    // Lower right-side tree line behind right end of canopy and low right wing (tops y ~ 5.5..8.4).
+    for (const [cx, cy, cz, rx, ry, rz, s] of [
+      [-27.5, 4.9, -22.5, 2.8, 1.9, 2.9, 61],
+      [-29.0, 5.4, -26.8, 3.0, 2.0, 3.1, 62],
+      [-26.8, 4.8, -31.2, 2.7, 1.8, 2.8, 63],
+      [-31.2, 5.8, -35.0, 3.2, 2.1, 3.0, 64],
+      [-33.5, 5.2, -20.2, 2.6, 1.7, 2.6, 65],
+    ]) {
+      geo.add(hillsideCluster(cx, cy, cz, rx, ry, rz, s));
+    }
   }
 
   // Covered walk: one curve from the station exit to the CYT door, beside the bus road.
@@ -2911,8 +3585,8 @@ function buildRoute(foot) {
   g.add(box(40, 3.2, 28, hill, -92, 1.3, -14));
   g.add(box(36, 0.6, 18, hill, 6, 0.2, -72));
   for (const [tx, tz, sc] of [
-    [-36, -4, 2.4], [-44, 4, 2.8], [-38, 14, 2.2], [-46, 22, 2.6], [-36, 30, 2.0],
-    [-52, -10, 3.1], [-56, 10, 2.7], [-48, 28, 2.4], [-32, -18, 2.2], [-30, 36, 1.9],
+    [-44, 4, 2.8], [-38, 14, 2.2], [-46, 22, 2.6], [-36, 30, 2.0],
+    [-52, -10, 3.1], [-56, 10, 2.7], [-48, 28, 2.4], [-30, 36, 1.9],
     [-6, -62, 2.4], [8, -68, 2.2], [18, -70, 2.0],
   ]) g.add(cartoonTree(tx, 0.6, tz, sc));
 
@@ -2934,15 +3608,35 @@ function buildRoute(foot) {
 
   const asphalt = asphaltTex();
   asphalt.repeat.set(2, 28);
-  const roadMat = new THREE.MeshStandardMaterial({ map: asphalt, color: 0xf2f3f4, roughness: 0.92, side: THREE.DoubleSide });
+  const roadMat = new THREE.MeshStandardMaterial({ map: asphalt, color: 0xdce0e3, roughness: 0.94, side: THREE.DoubleSide });
   const curbMat = new THREE.MeshStandardMaterial({ color: 0xe7e9ea, roughness: 0.8, side: THREE.DoubleSide });
   const laneMat = mat(0xf7f8f4, { roughness: 0.7 });
-  function addCarriageway(pts, half, quiet) {
+  function slicePathFrom(pts, startS) {
+    if (!startS || startS <= 0) return pts;
+    let remain = startS;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dx = pts[i + 1][0] - pts[i][0];
+      const dz = pts[i + 1][1] - pts[i][1];
+      const len = Math.hypot(dx, dz) || 1e-6;
+      if (remain < len) {
+        const u = Math.max(0, remain / len);
+        return [[pts[i][0] + dx * u, pts[i][1] + dz * u], ...pts.slice(i + 1)];
+      }
+      remain -= len;
+    }
+    return [pts[pts.length - 1]];
+  }
+  function addCarriageway(pts, half, quiet, opts = {}) {
     geo.add(makePathStrip(pts, -half, half, 0.1, roadMat));
     geo.add(makePathStrip(pts, -half - 0.28, -half + 0.02, 0.14, curbMat));
-    geo.add(makePathStrip(pts, half - 0.02, half + 0.28, 0.14, curbMat));
+    const skipPos = opts.skipPosCurbBefore || 0;
+    const posPts = slicePathFrom(pts, skipPos);
+    if (posPts.length >= 2) {
+      geo.add(makePathStrip(posPts, half - 0.02, half + 0.28, 0.14, curbMat));
+    }
     const length = polyLen(pts);
     for (let s = 1.4; s < length - 1.2; s += 3.2) {
+      if (s < skipPos) continue;
       const p = samplePoly(pts, s);
       if (quiet && quiet.some((q) => Math.hypot(p.x - q[0], p.z - q[1]) < q[2])) continue;
       const dash = box(0.16, 0.025, 1.45, laneMat, p.x, 0.135, p.z);
@@ -2960,7 +3654,82 @@ function buildRoute(foot) {
   const southZebra = samplePoly(BUS_LOOP, busLen * 0.142);
   const zebraSpots = [[westZebra.x, westZebra.z, 2.6], [southZebra.x, southZebra.z, 2.6]];
   const roadLen = addCarriageway(BUS_LOOP, 2.15, [zebraSpots[1]]);
-  addCarriageway(CHAK, 2.05, [zebraSpots[0]]);
+  addCarriageway(CHAK, 2.05, [zebraSpots[0]], { skipPosCurbBefore: 32 });
+
+  // --- Broad station-front asphalt roadway, raised pedestrian sidewalk, kerb & HK road markings ---
+  {
+    const frontAsphalt = asphaltTex();
+    frontAsphalt.repeat.set(2.2, 7.2);
+    const frontRoadMat = new THREE.MeshStandardMaterial({
+      map: frontAsphalt, color: 0xdce0e3, roughness: 0.94, side: THREE.DoubleSide,
+    });
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.02, 27.5), frontRoadMat);
+    slab.position.set(-6.60, 0.092, -11.25); // x in [-10.10, -3.10], z in [-25.0, +2.5]
+    slab.receiveShadow = true;
+    slab.userData.noCast = true;
+    geo.add(slab);
+
+    // Continuous raised light-grey paved station sidewalk (x = -17.9..-10.10, z = -30.0..+2.0).
+    const swTex = pavingSlabTex();
+    swTex.repeat.set(4.0, 14.0);
+    const swMat = new THREE.MeshStandardMaterial({ map: swTex, color: 0xc8cdd0, roughness: 0.84 });
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.08, 32.0), swMat);
+    sw.position.set(-14.0, 0.12, -14.0); // top y = 0.16
+    sw.receiveShadow = true;
+    sw.userData.noCast = true;
+    geo.add(sw);
+    // Crisp bevelled light-stone kerb block edge at x = -10.10 (y = 0.09..0.17).
+    const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 32.0), mat(0xb8bec2, { roughness: 0.82 }));
+    kerb.position.set(-10.10, 0.13, -14.0);
+    kerb.receiveShadow = true;
+    kerb.userData.noCast = true;
+    geo.add(kerb);
+
+    // Authentic Hong Kong road markings (y = 0.118, noCast).
+    const hkYellow = mat(0xd8b434, { roughness: 0.72 });
+    const hkWhite = mat(0xf0f2ee, { roughness: 0.74 });
+    function roadMark(w, d, x, z, material, rotY = 0) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.014, d), material);
+      m.position.set(x, 0.118, z);
+      m.rotation.y = rotY;
+      m.userData.noCast = true;
+      geo.add(m);
+    }
+    // Double yellow kerb lines along x = -9.78 and -9.60 (z = -24..+1).
+    roadMark(0.11, 25.0, -9.78, -11.5, hkYellow);
+    roadMark(0.11, 25.0, -9.60, -11.5, hkYellow);
+    // Dashed white kerb-side bus-bay edge line at x = -9.28.
+    for (let z = -23.2; z <= 0.6; z += 2.2) {
+      roadMark(0.11, 1.15, -9.28, z, hkWhite);
+    }
+    // Dashed white lane divider at x = -6.85.
+    for (let z = -22.5; z <= 0.5; z += 3.6) {
+      roadMark(0.14, 1.85, -6.85, z, hkWhite);
+    }
+    // Crisp white painted directional lane arrows (x = -8.1, z = -6.0 and -12.5).
+    for (const az of [-6.0, -12.5]) {
+      roadMark(0.18, 2.2, -8.10, az, hkWhite);
+      const tri = new THREE.Shape();
+      tri.moveTo(0, -0.75);
+      tri.lineTo(0.42, 0.2);
+      tri.lineTo(-0.42, 0.2);
+      tri.closePath();
+      const arrowGeo = new THREE.ShapeGeometry(tri);
+      arrowGeo.rotateX(-Math.PI / 2);
+      const arrow = new THREE.Mesh(arrowGeo, hkWhite);
+      arrow.position.set(-8.10, 0.126, az - 1.25);
+      arrow.userData.noCast = true;
+      geo.add(arrow);
+    }
+    // Angled white channelization/give-way lines approaching right-hand traffic island (x = -6.2..-8.6, z = -12.0..-16.5).
+    roadMark(0.14, 3.2, -7.25, -13.6, hkWhite, 0.48);
+    roadMark(0.14, 2.8, -6.45, -15.4, hkWhite, -0.35);
+    roadMark(0.16, 1.1, -7.8, -14.1, hkWhite, 0.05);
+    // Neat white pedestrian crossing bars (x = -9.9..-8.6, z = -15.6..-18.4), clear of traffic island nose.
+    for (let pz = -15.7; pz >= -18.3; pz -= 0.56) {
+      roadMark(1.30, 0.28, -9.25, pz, hkWhite);
+    }
+  }
   // Pavement on the podium side of the detour: wall, then this strip, then the kerb.
   {
     const segs = 36;
