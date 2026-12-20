@@ -1,5 +1,5 @@
 /**
- * GBAEC 2027 directions walkthrough, revision 81.
+ * GBAEC 2027 directions walkthrough, revision 82.
  * University Station and CUHK Medical Centre matched to the reference photos.
  * Eased camera, University Station start, and push-in zooms on the CYT name, the 9/F plaque, and Room 928.
  * Floor 15 on the lift panel is unlit. Only floor 9 is lit, because the lift goes to 9/F.
@@ -31,7 +31,7 @@ let route, lift, corridor;
 const landingLights = [];
 
 export function getMeta() {
-  return { W, H, FPS, DURATION, STEPS, aspect: '16:9', revision: '81' };
+  return { W, H, FPS, DURATION, STEPS, aspect: '16:9', revision: '82' };
 }
 
 const FONT = '"WenQuanYi Micro Hei", "Droid Sans Fallback", "Noto Sans CJK HK", "Noto Sans", sans-serif';
@@ -5328,16 +5328,45 @@ function drawLiftPanelCanvases() {
 
 function buildCorridor() {
   const g = new THREE.Group();
-  const tiles = tileTex();
-  tiles.repeat.set(6, 6);
-  g.add(box(8.5, 0.05, 8.5, new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.32, metalness: 0.12, envMapIntensity: 0.7 }), 0, 0.02, -2.5));
-  const vestCeil = box(8.2, 0.08, 8.0, mat(0xf6f1e8, { roughness: 0.8 }), 0, 3.28, -2.4);
+  // Stone field with a dark perimeter and a lighter inset on the lift axis.
+  const tiles = stoneTileTex();
+  tiles.repeat.set(5, 5);
+  const stone = new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.38 });
+  const border = mat(0x514438, { roughness: 0.36 });
+  const brass = mat(0xcaa674, { metalness: 0.45, roughness: 0.34 });
+  g.add(box(7.4, 0.05, 7.6, stone, 0, 0.02, -2.95));
+  const inset = stone.clone();
+  inset.map = tiles.clone();
+  inset.map.repeat.set(2, 2);
+  inset.emissive.setHex(0x41382d);
+  g.add(box(3.1, 0.006, 2.4, inset, 0, 0.046, -2.9));
+  for (const side of [-1, 1]) {
+    g.add(box(0.42, 0.006, 7.1, border, side * 3.39, 0.046, -2.8));
+    g.add(box(6.36, 0.006, 0.42, border, 0, 0.046, -2.8 + side * 3.34));
+    g.add(box(0.08, 0.006, 2.56, border, side * 1.59, 0.046, -2.9));
+    g.add(box(3.1, 0.006, 0.08, border, 0, 0.046, -2.9 + side * 1.24));
+  }
+  // Recessed ceiling with warm light at the edge of the timber fascia.
+  const ivory = mat(0xfff3dd, { roughness: 0.8 });
+  const glow = mat(0xffe5af, { emissive: 0xffbc62, emissiveIntensity: 1.6 });
+  const oak = new THREE.MeshStandardMaterial({ map: veneerTex('#af7846'), roughness: 0.48 });
+  const vestCeil = box(8.2, 0.08, 8, ivory, 0, 3.28, -2.4);
   vestCeil.userData.noCast = true;
   g.add(vestCeil);
-  for (const [x, z] of [[-2.2, -4.2], [1.6, -4.2], [-2.2, -1.2], [1.6, -1.2], [0, -2.8]]) {
-    const lamp = box(0.85, 0.04, 0.55, mat(0xfff0cc, { emissive: 0xffd090, emissiveIntensity: 0.9, roughness: 0.35 }), x, 3.2, z);
-    lamp.userData.noCast = true;
-    g.add(lamp);
+  for (const side of [-1, 1]) {
+    for (const alongX of [true, false]) {
+      const soffit = new THREE.Group();
+      soffit.position.set(0, 0, -2.8);
+      soffit.rotation.y = alongX ? 0 : Math.PI / 2;
+      const len = alongX ? 7.2 : 5.4;
+      soffit.add(box(len, 0.26, 0.9, ivory, 0, 2.91, side * 3.15));
+      soffit.add(box(len, 0.16, 0.05, oak, 0, 2.86, side * 2.7));
+      soffit.add(box(len, 0.08, 0.05, glow, 0, 3, side * 2.7));
+      g.add(soffit);
+    }
+    for (const z of [-4.35, -2.8, -1.25]) {
+      g.add(box(1.05, 0.04, 0.36, glow, side * 1.18, 3.21, z));
+    }
   }
   const lobby9 = new THREE.PointLight(0xffd7a0, 11, 16, 2);
   lobby9.position.set(0.4, 2.7, -2.2);
@@ -5360,20 +5389,30 @@ function buildCorridor() {
   nineBig.position.set(3.2, 2.15, -6.25);
   g.add(nineBig);
 
-  // right wall (-X): wider opening for the SECOND door (path — not unused glass)
-  g.add(box(0.2, 3.4, 2.3, plasterMat(0xeeeae2), -3.7, 1.7, -4.85));
-  g.add(box(0.2, 3.4, 2.5, plasterMat(0xeeeae2), -3.7, 1.7, 0.85));
-  g.add(box(0.2, 0.65, 2.2, plasterMat(0xeeeae2), -3.7, 3.08, -1.2)); // header
-  // left wall (+X) continuous (no logo here in v18 — logo moved to front-right)
-  g.add(box(0.2, 3.4, 8.5, plasterMat(0xeeeae2), 3.7, 1.7, -2.5));
-
-  // Glass door ahead, shifted to screen-left so the front-right wall can carry the logo.
-  // The route does not go through this door.
+  // Close both returns against the oak jambs. The opening is centred on z = -1.2.
+  const landingWall = plasterMat(0xf2ebdd);
+  for (const [x, start, end] of [[-3.7, -6.5, -2.25], [-3.7, -0.15, 0.85], [3.7, -6.5, 0.85]]) {
+    const mid = (start + end) / 2;
+    const len = end - start;
+    g.add(box(0.2, 3.4, len, landingWall, x, 1.7, mid));
+    const face = Math.sign(x) * 3.57;
+    g.add(box(0.06, 1.04, len, oak, face, 0.55, mid));
+    g.add(box(0.09, 0.025, len, brass, face, 1.08, mid));
+    g.add(box(0.09, 0.12, len, border, face, 0.09, mid));
+  }
+  g.add(box(0.2, 0.8, 2.1, landingWall, -3.7, 3, -1.2));
   const GZ = 0.85;
-  const frame = mat(0x2a2e32, { metalness: 0.55, roughness: 0.4 });
-  const logoWall = plasterMat(0xeeeae2);
-  g.add(box(3.15, 3.4, 0.16, logoWall, -2.05, 1.7, GZ));
-  g.add(box(1.15, 3.4, 0.16, logoWall, 2.95, 1.7, GZ));
+  const frame = mat(0x41372e, { metalness: 0.55, roughness: 0.4 });
+  // Panel joints and bronze base below the department plaque.
+  for (const [start, end, count] of [[-3.6, 0.15, 5], [2.15, 3.6, 2]]) {
+    const width = (end - start) / count;
+    g.add(box(end - start, 3.4, 0.08, border, (start + end) / 2, 1.7, GZ));
+    for (let i = 0; i < count; i++) {
+      g.add(box(width - 0.012, 2.7, 0.06, oak, start + width * (i + 0.5), 1.47, GZ - 0.06));
+    }
+    g.add(box(end - start, 0.14, 0.12, border, (start + end) / 2, 0.105, GZ - 0.04));
+  }
+  g.add(box(2.05, 0.75, 0.16, oak, 1.15, 3.025, GZ));
   const glassX = 1.15;
   const lobbyPane = glassMat({ color: 0xb7d4e2, opacity: 0.46, envMapIntensity: 2.2, extra: { roughness: 0.04, metalness: 0.4 } });
   const lobbySheen = glassMat({ color: 0xf4fbff, opacity: 0.28, envMapIntensity: 1.6, extra: { roughness: 0.02, metalness: 0.08, depthWrite: false } });
@@ -5428,6 +5467,8 @@ function buildCorridor() {
 
   // Straight hall beyond the right-hand door. The curved corridor continues this
   // direction. There is no second corner.
+  const HALF_W = 1.55;
+  const hallZ = -1.2;
   const connCarpMat = corridorFloorMat(12, 3);
   const connWall = plasterMat(0xf5f4f0);
   const slimSkirtMat = mat(0x3c3e42, { roughness: 0.72 });
@@ -5436,10 +5477,10 @@ function buildCorridor() {
   const corrStripLight = mat(0xfaf8f2, { emissive: 0xfff8e8, emissiveIntensity: 0.92, roughness: 0.25 });
   const corrCoveShadow = mat(0x676b70, { roughness: 0.75 });
   const connFrm = new THREE.MeshStandardMaterial({
-    map: veneerTex('#8f673e'), roughness: 0.56, metalness: 0.02,
+    map: veneerTex('#c39a68'), roughness: 0.56, metalness: 0.02,
   });
   const doorWoodMat = new THREE.MeshStandardMaterial({
-    map: paintedDoorTex('#9f754a', { panels: false }),
+    map: paintedDoorTex('#c69f73', { panels: false }),
     roughness: 0.54,
     metalness: 0.02,
   });
@@ -5447,35 +5488,24 @@ function buildCorridor() {
   const doorRevealMat = mat(0x4a3520, { roughness: 0.65 });
   const leverHandleMat = mat(0xcad0d6, { metalness: 0.82, roughness: 0.24 });
 
-  g.add(box(24.4, 0.05, 3.7, connCarpMat, -15.9, 0.02, -1.2));
-  g.add(floorShadowStrip(24.2, 0.36, -15.9, 0.048, -2.78, Math.PI));
-  g.add(floorShadowStrip(24.2, 0.36, -15.9, 0.048, 0.40));
-  // Long walls do not receive the sun shadow map. A raking outdoor light
-  // drew diagonal acne bands across them in revision 52. Floors, doors, and
-  // frames still receive shadows.
-  const southWall = box(24.4, 3.2, 0.14, connWall, -15.9, 1.6, -3.05);
-  southWall.userData.noReceive = true;
-  g.add(southWall);
-  const northWall = box(24.4, 3.2, 0.14, connWall, -15.9, 1.6, 0.65);
-  northWall.userData.noReceive = true;
-  g.add(northWall);
-  // Restrained slim dark-charcoal skirting (matching real CYT 9/F carpet-to-wall junction)
-  g.add(box(24.2, 0.075, 0.03, slimSkirtMat, -15.9, 0.075, -2.965));
-  g.add(box(24.2, 0.075, 0.03, slimSkirtMat, -15.9, 0.075, 0.565));
-
-  // Detailed recessed acoustic ceiling with perimeter cove trim and continuous linear light troughs
-  const connCeil = box(24.4, 0.1, 3.7, corrCeilMat, -15.9, 3.25, -1.2);
+  g.add(box(24.4, 0.05, HALF_W * 2, connCarpMat, -15.9, 0.02, hallZ));
+  const connCeil = box(24.4, 0.1, HALF_W * 2, corrCeilMat, -15.9, 3.25, hallZ);
   connCeil.userData.noCast = true;
   connCeil.userData.noReceive = true;
   g.add(connCeil);
-  // Perimeter ceiling shadow trim + transverse acoustic tile grid joints
-  for (const cz of [-2.92, 0.52]) {
-    const trim = box(24.2, 0.035, 0.05, corrCoveShadow, -15.9, 3.185, cz);
+  for (const side of [-1, 1]) {
+    const wallZ = hallZ + side * HALF_W;
+    const wall = box(24.4, 3.2, 0.14, connWall, -15.9, 1.6, wallZ);
+    wall.userData.noReceive = true;
+    g.add(wall);
+    g.add(floorShadowStrip(24.2, 0.36, -15.9, 0.048, wallZ - side * 0.25, side < 0 ? Math.PI : 0));
+    g.add(box(24.2, 0.075, 0.03, slimSkirtMat, -15.9, 0.075, wallZ - side * 0.085));
+    const trim = box(24.2, 0.035, 0.05, corrCoveShadow, -15.9, 3.185, wallZ - side * 0.12);
     trim.userData.noCast = true;
     g.add(trim);
   }
   for (let gx = -4.6; gx >= -27.4; gx -= 1.2) {
-    const rib = box(0.025, 0.015, 3.44, corrGridMat, gx, 3.192, -1.2);
+    const rib = box(0.025, 0.015, HALF_W * 2 - 0.24, corrGridMat, gx, 3.192, -1.2);
     rib.userData.noCast = true;
     g.add(rib);
   }
@@ -5491,7 +5521,8 @@ function buildCorridor() {
 
   const hallDoorXs = [-8.2, -12.8, -17.4, -22.0];
   hallDoorXs.forEach((zx, index) => {
-    for (const [zFace, dir] of [[-2.978, 1], [0.578, -1]]) {
+    for (const dir of [-1, 1]) {
+      const zFace = hallZ - dir * (HALF_W - 0.072);
       // Leave the long painted wall opposite the office doors visible.
       if (dir === 1 && index !== 2) continue;
       g.add(box(1.05, 2.3, 0.018, doorRevealMat, zx, 1.18, zFace));
@@ -5507,7 +5538,7 @@ function buildCorridor() {
   });
   // Even, continuous warm-neutral fill illumination along straight hall
   for (const lx of [-5.5, -9.5, -13.5, -17.5, -21.5, -25.5]) {
-    const lampLight = new THREE.PointLight(0xf6f3ec, 1.35, 10, 2);
+    const lampLight = new THREE.PointLight(0xfffbf3, 2.65, 10, 2);
     lampLight.position.set(lx, 2.75, -1.2);
     g.add(lampLight);
   }
@@ -5524,7 +5555,6 @@ function buildCorridor() {
   const CURVE_A = 0.92; // radians (~53°) left bend
   const START_Z = 3.2;
   const CURVE_X0 = -8.2; // offset curve into connector exit
-  const HALF_W = 1.85;
   const carpMat = corridorFloorMat(1, 2);
   const wallMat = plasterMat(0xf5f4f0);
   const frameMat = connFrm;
@@ -5534,7 +5564,7 @@ function buildCorridor() {
     const a0 = (i / segs) * CURVE_A;
     const a1 = ((i + 1) / segs) * CURVE_A;
     const am = (a0 + a1) / 2;
-    const segLen = CURVE_R * (a1 - a0) + 0.06;
+    const segLen = (CURVE_R + HALF_W) * (a1 - a0) + 0.025;
     const cx = CURVE_X0 - CURVE_R * (1 - Math.cos(am));
     const cz = START_Z + CURVE_R * Math.sin(am);
     const seg = new THREE.Group();
@@ -5588,7 +5618,7 @@ function buildCorridor() {
       }
     }
     if (i % 4 === 2) {
-      const curveLight = new THREE.PointLight(0xf6f3ec, 1.25, 10, 2);
+      const curveLight = new THREE.PointLight(0xfffbf3, 2.65, 10, 2);
       curveLight.position.set(0, 2.78, 0);
       seg.add(curveLight);
     }
@@ -5633,14 +5663,16 @@ function buildCorridor() {
   // Facing along the room (+Z), the slanted glass is on the right (+X).
   const z0 = -4.6;
   const z1 = 9.0;
-  const xS = HALF_W;
-  const xNear = HALF_W + 6.4;
-  const xFar = HALF_W + 12.6;
+  // The room uses its original local datum, independent of the corridor width.
+  const roomOffset = 1.85;
+  const xS = roomOffset;
+  const xNear = roomOffset + 6.4;
+  const xFar = roomOffset + 12.6;
   // Turn the room so the doorway stays on the corridor end and the glass sits on the right.
   const oldYaw = -endA - Math.PI / 2;
   const newYaw = oldYaw - Math.PI / 2;
-  const oldPosX = endX + travelX * (doorAdvance - HALF_W);
-  const oldPosZ = endZ + travelZ * (doorAdvance - HALF_W);
+  const oldPosX = endX + travelX * (doorAdvance - roomOffset);
+  const oldPosZ = endZ + travelZ * (doorAdvance - roomOffset);
   const yawPoint = (x, z, yaw) => {
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
