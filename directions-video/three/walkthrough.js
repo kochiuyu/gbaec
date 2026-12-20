@@ -1,5 +1,5 @@
 /**
- * GBAEC 2027 directions walkthrough, revision 88.
+ * GBAEC 2027 directions walkthrough, revision 89.
  * University Station and CUHK Medical Centre matched to the reference photos.
  * Eased camera, University Station start, and push-in zooms on the CYT name, the 9/F plaque, and Room 928.
  * Floor 15 on the lift panel is unlit. Only floor 9 is lit, because the lift goes to 9/F.
@@ -14,9 +14,9 @@ const W = 1920;
 const H = 1080;
 const FPS = 30;
 const DURATION = 80.8;
-// Badge changes when the camera enters CYT (front door) and when it exits onto 9/F.
+// Badge changes when the camera enters CYT (front door) and when the 9/F lobby comes into view.
 const T_ENTER_CYT = 31.20;
-const T_ENTER_9F = 53.20;
+const T_ENTER_9F = 50.80;
 
 const STEPS = [
   { id: 1, t0: 0, t1: T_ENTER_CYT, badge: 'University Station', label: 'Step 1) University Station to CUHK Business School Building (CYT)' },
@@ -31,7 +31,7 @@ let route, lift, corridor;
 const landingLights = [];
 
 export function getMeta() {
-  return { W, H, FPS, DURATION, STEPS, aspect: '16:9', revision: '88' };
+  return { W, H, FPS, DURATION, STEPS, aspect: '16:9', revision: '89' };
 }
 
 const FONT = '"WenQuanYi Micro Hei", "Droid Sans Fallback", "Noto Sans CJK HK", "Noto Sans", sans-serif';
