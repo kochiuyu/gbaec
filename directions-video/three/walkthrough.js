@@ -1,5 +1,5 @@
 /**
- * GBAEC 2027 directions walkthrough, revision 89.
+ * GBAEC 2027 directions walkthrough, revision 91.
  * University Station and CUHK Medical Centre matched to the reference photos.
  * Eased camera, University Station start, and push-in zooms on the CYT name, the 9/F plaque, and Room 928.
  * Floor 15 on the lift panel is unlit. Only floor 9 is lit, because the lift goes to 9/F.
@@ -13,7 +13,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 const W = 1920;
 const H = 1080;
 const FPS = 30;
-const DURATION = 80.8;
+const ROOM_TURN = 80.8;
+const SCREEN_HOLD = 86.8;
+const DURATION = 90;
 // Badge changes when the camera enters CYT (front door) and when the 9/F lobby comes into view.
 const T_ENTER_CYT = 31.20;
 const T_ENTER_9F = 50.80;
@@ -31,7 +33,7 @@ let route, lift, corridor;
 const landingLights = [];
 
 export function getMeta() {
-  return { W, H, FPS, DURATION, STEPS, aspect: '16:9', revision: '89' };
+  return { W, H, FPS, DURATION, STEPS, aspect: '16:9', revision: '91' };
 }
 
 const FONT = '"WenQuanYi Micro Hei", "Droid Sans Fallback", "Noto Sans CJK HK", "Noto Sans", sans-serif';
@@ -1399,6 +1401,30 @@ function trackedText(ctx, text, x, y, tracking) {
 
 // Local copy of assets/img/gba-hero.svg for the standalone video server.
 let conferenceArt;
+
+function drawWelcomeSlide() {
+  const c = document.createElement('canvas');
+  c.width = 1920;
+  c.height = 1080;
+  const ctx = c.getContext('2d');
+  const plum = ctx.createLinearGradient(0, 0, 1920, 1080);
+  plum.addColorStop(0, '#301539');
+  plum.addColorStop(0.55, '#572a69');
+  plum.addColorStop(1, '#31193e');
+  ctx.fillStyle = plum;
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = '#f6d3aa';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(38, 38, 1844, 1004);
+  ctx.drawImage(conferenceArt, 633, 58, 654, 460);
+  ctx.fillStyle = '#fffaf5';
+  ctx.font = 'bold 250px ' + FONT;
+  trackedText(ctx, 'GBAEC', 960, 640, 12);
+  ctx.fillStyle = '#f6d3aa';
+  ctx.font = 'bold 168px ' + FONT;
+  trackedText(ctx, '2027', 960, 875, 20);
+  return c;
+}
 
 function drawConferencePoster() {
   const c = document.createElement('canvas');
@@ -5954,6 +5980,10 @@ function buildCorridor() {
   const screenH = screenW * 9 / 16;
   room.add(box(screenW + 0.075, screenH + 0.075, 0.07, mat(0x16181a, { roughness: 0.35 }), screenX, 1.96, z0 + 0.13));
   room.add(box(screenW, screenH, 0.015, mat(0x132b42, { emissive: 0x1a3e5e, emissiveIntensity: 0.35, roughness: 0.35 }), screenX, 1.96, z0 + 0.17));
+  const welcome = artMesh(drawWelcomeSlide(), screenW);
+  welcome.position.set(screenX, 1.96, z0 + 0.18);
+  room.add(welcome);
+  g.userData.welcome = welcome;
 
   // Right-hand panoramic window wall with crisp dark champagne-bronze mullions, sill ledge & blind valance
   const dx = xFar - xNear;
@@ -6375,6 +6405,15 @@ function ensurePath() {
   const cytLeave = tangentAt(toCyt, 0);
   const cytArrive = tangentAt(toCyt, toCyt.length);
   const toFront = densify([CYT_POS, WALK_A, WALK_B, WALK_C, WALK_D, FRONT], 3.4);
+  // Ease toward the rail around the blue wall's end (world z = 10.71).
+  // Keep the original distance schedule so the rest of the shot stays in sync.
+  // tangentAt follows the adjusted samples while the pavement stays fixed.
+  toFront.samples.forEach((point, i) => {
+    const d = toFront.dist[i];
+    const approach = smoother((d - 0.6) / 9.4);
+    const departure = smoother((d - 10) / 12.5);
+    point.x += approach - departure;
+  });
   const frontLeave = tangentAt(toFront, 0);
   const frontArrive = tangentAt(toFront, toFront.length);
   const toLift = densify([LOBBY_PAUSE, LIFT_STAGE, LIFT_DOOR], 1.8);
@@ -6474,7 +6513,18 @@ function ensurePath() {
     { t: 76.70, dir: fwd.clone() },
     { t: 78.50, dir: pan.clone() },
   ]);
-  hold(78.50, 80.80, stand, pan, 'corridor');
+  hold(78.50, ROOM_TURN, stand, pan, 'corridor');
+  // Stay in the aisle and turn back across the tables toward the south screen.
+  const screenDir = corridor.userData.welcome.getWorldPosition(new THREE.Vector3()).sub(stand).normalize();
+  turn(ROOM_TURN, SCREEN_HOLD, stand, 'corridor', [
+    { t: ROOM_TURN, dir: pan },
+    { t: SCREEN_HOLD, dir: screenDir },
+  ], [
+    { t: ROOM_TURN, fov: 60 },
+    { t: SCREEN_HOLD - 2, fov: 60 },
+    { t: SCREEN_HOLD, fov: 50 },
+  ]);
+  hold(SCREEN_HOLD, DURATION, stand, screenDir, 'corridor', 50);
   built = segs;
   return built;
 }
@@ -6675,6 +6725,9 @@ function drawHud(tSec) {
   recordCtx.clearRect(0, 0, W, H);
   recordCtx.drawImage(renderer.domElement, 0, 0, W, H);
   gradeFrame(recordCtx);
+  // Let the welcome slide take over from the route instructions.
+  recordCtx.save();
+  recordCtx.globalAlpha = 1 - smoother((tSec - ROOM_TURN) / 0.8);
   const badgeText = step.badge || step.label;
   recordCtx.font = 'bold ' + Math.round(20 * s) + 'px ' + FONT;
   const badgeW = Math.max(190 * s, Math.min(460 * s, recordCtx.measureText(badgeText).width + 44 * s));
@@ -6691,6 +6744,7 @@ function drawHud(tSec) {
   recordCtx.fillStyle = '#fff';
   recordCtx.font = 'bold ' + Math.round(30 * s) + 'px ' + FONT;
   recordCtx.fillText(step.label, 48 * s, H - 58 * s);
+  recordCtx.restore();
 }
 
 export async function init(footprintData) {
@@ -6802,6 +6856,7 @@ export const REVIEW_KEYS = [
   { t: 66.3, name: '13-curved-corridor' },
   { t: 70.6, name: '14-room-928' },
   { t: 79.2, name: '15-seminar-room' },
+  { t: 88, name: '16-gbaec-welcome' },
 ];
 
 export function renderAt(tSec) {
