@@ -1,180 +1,101 @@
-# GBAEC 2027 directions video: handoff at Revision 73
+# GBAEC 2027 directions video — Rev 91
 
-This folder holds the working files for the GBAEC 2027 directions video, saved at
-**Revision 73** so another agent can continue the work. It lives on the branch
-`directions-video-handoff` of https://github.com/kochiuyu/gbaec. It is **not** on
-`main`, and nothing here has been published to the live site.
+**Approved and published.** Rev 91 is a continuous 90-second Three.js walkthrough from MTR University Station via Exit B to Room 928 in the Cheng Yu Tung Building (CYT), CUHK. It ends on the GBAEC 2027 welcome screen for the Greater Bay Area Economics Conference, 8–10 March 2027.
 
-## 1. Project overview
-
-- A stylized 3D walkthrough made in Three.js (cartoon style) for the
-  **2027 Greater Bay Area Economics Conference (GBAEC 2027), 8–10 March 2027**.
-- Route: from **MTR University Station** (station front, Exit B, the bus/minibus/taxi
-  interchange) along the covered walk to **Cheng Yu Tung Building (CYT), CUHK**,
-  through the ground-floor entrance and lobby, up the lift to 9/F, then along the
-  9/F corridor to **Room 928**.
-- Output format: 1920×1080, 30 fps, 80.8 s, one continuous shot, with step badges and a
-  bottom caption bar (Step 1 / Step 2 / Step 3).
-- The live site video on `main`, `assets/video/gbaec-2027-directions-station-to-928.mp4`,
-  is **Revision 66b**. Revisions 67–73 are later working revisions that have not been published.
-
-## 2. Files
-
-| Path | What it is |
+| Item | Location |
 |---|---|
-| `three/walkthrough.js` | The scene and camera code, Revision 73 (same file as `review-v73/walkthrough.js`). All modelling lives here. |
-| `three/index.html` | Page wrapper. Loads Three.js through an import map, fetches `lae-cyt-footprint.json`, calls `init()`, and exposes `window.__frame(t)`, `window.__meta`, `window.__ready`. |
-| `three/cuhk-bschool-logo.jpg` | Texture that `walkthrough.js` loads (CUHK Business School press artwork; the phoenix mark is cut out of it). Copied from `logo-refs/press-4e93c75fa0f57.jpg`. |
-| `three/mtr-oval.png`, `three/mc-crest.png`, `three/mc-facade-mark.png` | Textures that `walkthrough.js` loads (MTR oval, Jockey Club roof crest, CUHK Medical Centre facade mark). **See the note in section 3.** |
-| `lae-cyt-footprint.json` | CYT plan footprint rings, loaded by `index.html`. |
-| `render_frames.mjs` | Headless Chrome (puppeteer-core) renderer. Writes JPEG frames. |
-| `package.json`, `package-lock.json` | Dependencies: `puppeteer-core` and `three@0.170`. `three` was added here because the original `package.json` did not list it. |
-| `review-v73/` | Revision 73 notes: `timeline-rev73.txt`, `astra-review-rev73.txt`, `astra-usage-rev73.json`, the Revision 73 `walkthrough.js`, and `keyframes-jpeg/` (38 JPEG keyframes, comparisons and zoom stills, unpacked from `review-v73-jpeg.zip`). |
-| `review-v71-notes/`, `review-v72-notes/` | Review notes for the vehicle revision (71) and the station-front revision (72). |
-| `references/real-photos/` | Real photos of the station, the interchange (`pti.jpg`), CYT, the Hyatt and CUHK Medical Centre. |
-| `references/station-health-photos/` | Station exterior, logo and name-band photos, plus the `send/` set used for the station checks. Includes University Health Centre photos, kept only as reference (see rules). |
-| `references/vehicles-66b-high.jpg` | High view of the interchange used to check the vehicles. |
-| `references/cyt-interior-youtube/` | Real CYT interior keyframes from the YouTube route videos (entrance to lift, lift interior, 9/F to Room 928), the set used for Revision 73. |
-| `references/youtube-route-selected/` | Selected keyframes from all three YouTube route videos. |
-| `references/floor-plans/` | CYT Level 9 plans and the Room 928 drawing supplied by Prof. Ko (converted to JPEG). |
-| `references/gba-map-poster/` | Greater Bay Area map used on the lift poster (gold on maroon). |
-| `references/logo-refs/` | CUHK Business School logo source artwork. |
+| Editable source | [directions-video-handoff](https://github.com/kochiuyu/gbaec/tree/directions-video-handoff/directions-video), scene commit [f5a204f](https://github.com/kochiuyu/gbaec/commit/f5a204f) |
+| Published MP4 | [main commit 55ad9eb](https://github.com/kochiuyu/gbaec/commit/55ad9eb) at `assets/video/gbaec-2027-directions-station-to-928.mp4` |
+| Website | [Directions](https://kochiuyu.github.io/gbaec/#direction) · [Video](https://kochiuyu.github.io/gbaec/assets/video/gbaec-2027-directions-station-to-928.mp4?rev=91) |
+| Format | 1920 × 1080, 30 fps, 2,700 frames, H.264, yuv420p, silent |
+| Published MP4 SHA-256 | `b7e809fdd9a89d3c25990e7dad040fb3d8d1c3d9e76e74f8d50013b97fdaac32` |
 
-Large reference images were recompressed or converted to JPEG to keep the branch small.
-The content is the same.
-
-## 3. Note on the texture files
-
-`walkthrough.js` loads four images from its own folder: `cuhk-bschool-logo.jpg`,
-`mtr-oval.png`, `mc-facade-mark.png` and `mc-crest.png`. If any of them is missing,
-`init()` fails with "Could not load ...".
-
-- `cuhk-bschool-logo.jpg`: the original file was not on the box. The background-colour
-  model in `phoenixMarkCanvas()` matches `logo-refs/press-4e93c75fa0f57.jpg`, so that file
-  was copied under this name.
-- `mtr-oval.png`, `mc-crest.png`, `mc-facade-mark.png`: the originals were not found
-  anywhere on the box. They were **rebuilt by cutting the logos out of the Revision 73
-  review stills** (`16-station-logo`, `21-medical-centre-roof`, `20-medical-centre-facade-mark`)
-  and making the background transparent.
-
-Check: 10 Revision 73 keyframe times were re-rendered from this folder and compared with
-the saved Revision 73 PNGs. They match visually. The mean pixel difference is 2–5 out of
-255, and it sits mostly on text edges, which is consistent with JPEG/PNG and font differences.
-If the original texture files turn up, compare them with these copies.
-
-Two small setup fixes were also needed to make the folder run:
-- `three/index.html` gained the import-map entry `"three/addons/": "../node_modules/three/examples/jsm/"`,
-  because `walkthrough.js` imports `three/addons/geometries/RoundedBoxGeometry.js`.
-- `render_frames.mjs` reads an optional `PORT` environment variable (default 8765).
-
-## 4. How to run and render
-
-Requirements: Node.js, Google Chrome at `/usr/bin/google-chrome` (change
-`executablePath` in `render_frames.mjs` if yours is elsewhere), `ffmpeg`, Python 3 for the
-static server, and a CJK font. The code asks for "WenQuanYi Micro Hei" and falls back to
-"Noto Sans CJK HK" and others.
+GitHub Pages reported a successful deployment. The file on main matched the approved render. The cloud network returned HTTP 403 for direct playback verification. To recover the exact release without rendering again, run these commands from the repository root.
 
 ```bash
-cd directions-video
-npm install
-
-# terminal 1: serve this folder
-python3 -m http.server 8765 --bind 127.0.0.1
-# (or use another port and set PORT=<port> for the renderer)
-
-# terminal 2: review keyframes at chosen times (seconds)
-node render_frames.mjs review-v74/keyframes 30 0.70,10.60,17.40,21.00,26.60,29.90,35.00,38.20,46.00,48.90,57.70,62.00,66.30,70.60,79.20
-
-# full video: every frame at 30 fps (about 2424 frames), then encode
-node render_frames.mjs render/v74-frames 30
-ffmpeg -y -framerate 30 -i render/v74-frames/f-%05d.jpg -c:v libx264 -pix_fmt yuv420p -movflags +faststart -crf 20 -an render/gbaec-2027-directions-rev74.mp4
+git fetch origin main
+mkdir -p directions-video/render
+git show 55ad9eb:assets/video/gbaec-2027-directions-station-to-928.mp4 > directions-video/render/published-rev91.mp4
+sha256sum directions-video/render/published-rev91.mp4
 ```
 
-Revision 73 keyframe times (`review-v73/timeline-rev73.txt`):
-0.70 University Station · 10.60 Exit B · 17.40 CYT building name (FOV 24) · 21.00 covered walk ·
-26.60 CYT entrance · 29.90 entrance doors · 35.00 lobby · 38.20 four lifts · 46.00 inside lift ·
-48.90 lift panel · 57.70 Business School plaque (FOV 50) · 62.00 corridor · 66.30 curved corridor ·
-70.60 Room 928 (FOV 30) · 79.20 seminar room.
+## Start here
 
-Extra review stills (not walkthrough camera positions) are listed in the timeline file:
-station wall oval, entrance name band, ticket-gate name band, and lift bank close view.
+Work on `directions-video-handoff`. Check `git status -sb` and `git log -5 --oneline` before editing. The website files on this branch may lag behind main. Keep the scene source and publication history separate. No further changes are pending for Rev 91.
 
-Always look at the rendered frames next to the reference photos before calling a change an improvement.
+- [three/walkthrough.js](three/walkthrough.js) contains the geometry, materials, signs, camera path, captions and review times. Start with `ensurePath()`, `cameraSample(t)`, `STEPS` and `REVIEW_KEYS`.
+- [three/index.html](three/index.html) loads Three.js and [the CYT footprint](lae-cyt-footprint.json). It exposes `window.__ready`, `__meta`, `__frame(seconds)` and `__probe(position, look, fov, sceneKey)`. Probe views are for inspection only.
+- Keep all five images in `three/`. The lift poster and closing slide use `gba-hero.svg`. The Business School mark comes from `cuhk-bschool-logo.jpg`. The original handoff reconstructed `mtr-oval.png`, `mc-crest.png` and `mc-facade-mark.png` from Rev 73 review stills. Missing artwork prevents initialization.
+- Use `references/real-photos/`, `references/station-health-photos/` and `references/vehicles-66b-high.jpg` for the exterior. Use `references/youtube-route-selected/`, `references/cyt-interior-youtube/` and `references/floor-plans/` for the route and room. Older artwork is in `references/logo-refs/` and `references/gba-map-poster/`.
+- The `review-v71-notes/`, `review-v72-notes/` and `review-v73/` folders are historical. In particular, the archived Rev 73 script and timing notes predate the approved route and ending.
 
-## 5. Current state (Revision 73)
+## Approved changes and review points
 
-**Station front (Revision 72).** The left-to-right grouping matches the real road photo:
-far-left silver-grey and pale-blue frontage, white wall with the maroon oval, taller stair
-block right beside it, long canopy mainly to the right, and the signed entrance under the
-right-hand canopy. Astra still **failed overall photographic likeness**. The remaining gaps
-are the canopy construction, entrance depth, stair-block mass and proportions, the road,
-and the hillside.
+| Revisions | Commit | What to preserve |
+|---|---|---|
+| 74–76 | `1eef6b1`, `bfdc89b`, `cb2df30` | Recessed stainless lifts, corrected panel, rebuilt buses and taxis, station canopy, recessed gates, silver and blue frontage, hillside, crossing and railings. Check the MTR oval, both station name bands and Exit B. |
+| 77 | `9b3fc59` | Covered walk, paving and railings aligned with the approach to CYT. |
+| 78–80 | `0984c54` | Compact ground-floor lobby with stairs on the right. Continuous lift entry and exit. Check the cabin alignment at 46.37–46.40 s. |
+| 81–82 | `43577fd`, `112e2de` | Homepage artwork on the lift poster, refined ninth-floor lobby and narrower corridor with the Room 928 zoom intact. |
+| 83–88 | `11c05ae` | Enter at the southeast corner. Keep two centered long tables, no short rows, 16 chairs along the east windows on the right, west blinds, north cupboard, screens on both end walls and the southwest lectern. |
+| 89 | `459bdb4` | The badge and Step 3 caption switch when the ninth-floor lobby appears at 50.80 s. The camera crosses the threshold later. |
+| 90–91 | `f5a204f` | The camera clears the blue wall near 22.5 s. After the original room view, the camera turns in place toward the south screen and holds on GBAEC 2027. |
 
-**Interchange vehicles (Revision 71).** `makeDeckBus`, `makeSingleBus`, `makeMinibus` and
-`makeTaxi(isGreen)` got better colours, roof curves and window bands, but Astra still
-**failed** them: the fronts and proportions look strange or blocky compared with the real
-double-decker, single-decker, green minibus and red/green taxis. They need another rebuild.
-See `review-v71-notes/`.
+### Timeline in seconds
 
-**CYT interior (Revision 73).** A big improvement:
-- ground-floor lobby floor is light grey polished stone with large square tiles;
-- the four lifts read as a wood and brushed-stainless bank;
-- the lift cabin has vertical wood, a pale floor, a stainless handrail, small posters and the
-  maroon GBAEC 2027 Greater Bay Area map poster (the bench and cartoon pictures are gone);
-- the lift panel is brushed stainless with two columns of round buttons, floor 15 unlit with a
-  pink ring, a yellow alarm beside 15, only floor 9 lit pink, and door buttons at the bottom;
-- the 9/F corridors have dark charcoal carpet, off-white walls, wood door surrounds, closed
-  flush doors and no waist-high handrails;
-- Room 928 is the doorway at the end of the curved corridor, and the seminar room windows are on the right.
+- **0–31.20** — University Station at 0.70, Exit B at 10.60, bilingual CYT name at 17.40 (24° field of view), covered walk at 21.00, blue wall at 22.40–22.80, entrance approach at 26.60 and doors at 29.90.
+- **31.20–50.80** — Lobby at 35.00, lift bank at 38.20, lift entry at 43.40, cabin at 46.00 and panel at 48.90. Only floor 9 lights pink. Keep 15 unlit without a pink ring, door-open on the left and door-close on the right. The green reflections in the photos are not painted bands.
+- **50.80–80.80** — Exit onto 9/F, stop for the department plaque at 57.70 (50°), turn right through the glass doorway, follow the corridor at 62.00 and bend at 66.30. Room 928 is straight ahead. Preserve the sign zoom at 70.60 (30°), entry at 75.30 and window view at 79.20.
+- **80.80–90.00** — Fade the directions over 0.8 s. Turn in place for six seconds, finishing at 50° with the screen and lectern in view. Hold from 86.80 to the end.
 
-Astra passed the lobby floor, lift cabin and Room 928, but **failed overall interior
-photographic likeness**. Remaining gaps:
-- the lift bank is simpler than the real recessed stainless bank;
-- the lift panel still looks tapered because the panel camera is fixed, and the open/close
-  door icons at the bottom are swapped;
-- the corridor is wider than the real one (the width was kept so the Room 928 zoom still works);
-- the seminar room furniture is simpler than the real room.
+## Render from a fresh checkout
 
-Astra suggestions that were **not** followed, because they conflict with the photos or the rules:
-do not paint the green door bands (they are reflections), do not light floor 15, do not remove
-the lectern, do not add people, signs or room numbers, and do not change the camera, zooms or station exterior.
+Use Node.js with npm, Python 3, Chrome or Chromium with WebGL, FFmpeg with libx264, ffprobe and a CJK font such as WenQuanYi Micro Hei. Run both terminals in `directions-video/`. The server defaults to port 8765. Set `PORT` in the second terminal if using another port.
 
-## 6. Standing rules (must follow)
+```bash
+# Terminal 1
+npm ci
+python3 -m http.server 8765 --bind 127.0.0.1
+```
 
-1. The conference room is **Room 928**, never Room 938. Room 938 is Prof. Ko's office.
-2. Do not restore signs that were removed with Prof. Ko's agreement, and do not add the
-   University Health Centre. Do not add people.
-3. Camera rules:
-   - one continuous shot with no cuts;
-   - while moving, walk straight and look straight ahead;
-   - stop before turning the head to look around or zooming;
-   - turn only where the route itself turns.
-   Keep the existing zooms: CYT name, 9/F plaque, and Room 928.
-4. The route, as given by Prof. Ko: start at University Station, pass the bus station, enter
-   the glass entrance (staircase on the right, lobby on the left), go to the lift, exit the
-   lift and see the department plaque, turn right past the glass door ahead to another door,
-   follow the corridor, and reach Room 928 straight ahead at the end of the corridor.
-   The Room 928 windows are on the right-hand side.
-5. Keep the cartoon style, but match the real landmarks as closely as possible. Distances do
-   not need to be real.
-6. Do not replace or publish over the live video on `main`
-   (`assets/video/gbaec-2027-directions-station-to-928.mp4`, Revision 66b), do not push to
-   `main`, and do not open a pull request, unless Prof. Ko explicitly asks.
-7. Work on this branch (or a new branch). Keep commits small and leave out `node_modules`,
-   full-frame dumps and large archives.
+The tracked [renderer](render_frames.mjs) expects Google Chrome at `/usr/bin/google-chrome`. This Linux workspace used Chromium and longer timeouts for software rendering. The following commands create an ignored local copy for that environment. Adjust the browser path for other systems.
 
-## 7. Remaining tasks
+```bash
+# Terminal 2
+mkdir -p render
+sed -e 's|/usr/bin/google-chrome|/usr/bin/chromium|' \
+    -e '/headless:/a\  protocolTimeout: 1800000,' \
+    -e 's/timeout: 120000/timeout: 600000/g' \
+    render_frames.mjs > render/local.mjs
 
-1. **CYT interior:** make the lift bank look like the real recessed stainless bank; fix the
-   swapped open/close door icons on the lift panel and reduce the tapered look of the panel;
-   bring the corridor proportions, ceiling and door details closer to the photos (check with
-   Prof. Ko before narrowing the corridor, because the Room 928 zoom depends on the width);
-   make the seminar room furniture, arrangement and ceiling closer to the real room.
-2. **Station front:** improve the canopy construction, entrance depth, stair-block mass and
-   proportions, the road and the hillside, while keeping the Revision 72 grouping.
-3. **Vehicles:** rebuild the double-decker, single-decker, minibus and taxi models so they
-   read as the real vehicles in cartoon style.
-4. After each revision, render the keyframes, compare them side by side with the references,
-   and check that earlier passes (logos, Exit B, covered walk, zooms, Room 928) are unchanged.
-5. Only when Prof. Ko approves a revision: render the full MP4 for his review. Publishing to
-   the live site needs his explicit request.
+# Review keyframes first
+node render/local.mjs render/review91 30 0.70,10.60,17.40,21.00,22.40,22.50,22.57,22.80,24.00,26.60,29.90,35.00,38.20,43.40,46.00,46.40,48.90,50.77,50.80,53.20,57.70,62.00,66.30,70.60,75.30,79.20,80.80,83.80,86.80,88.00
+```
+
+For an approved full render, use a new output directory. The renderer writes PNG data with legacy `.jpg` names, so specify PNG for FFmpeg input. Expect 2,700 frames numbered 00000 through 02699. Software rendering can take many hours.
+
+```bash
+node render/local.mjs render/rebuild91 30
+ffmpeg -xerror -framerate 30 -c:v png -i render/rebuild91/f-%05d.jpg \
+  -c:v libx264 -pix_fmt yuv420p -movflags +faststart -crf 20 -an render/rebuild91.mp4
+ffprobe -v error -count_frames -show_entries stream=codec_name,width,height,pix_fmt,r_frame_rate,nb_read_frames,duration render/rebuild91.mp4
+```
+
+### Partial renders
+
+The published Rev 91 reused 2,321 unchanged Rev 89 frames. These are zero-based frame indices at 30 fps, inclusive.
+
+| Frames | Rev 91 source |
+|---|---|
+| 0–616 and 720–2423 | Original Rev 89 frames |
+| 617–719 | 103 replacement frames for the blue-wall correction |
+| 2424–2604 | New turn through the first stationary welcome frame |
+| 2605–2699 | Copies of frame 2604 for the rest of the still hold |
+
+The tracked renderer renders the entire sequence by default. The partial render used local scripts and cached frames under ignored `render/`. A new checkout needs a full render to recreate that cache. For future partial renders, compare camera samples and visible scene changes, render at exact times `i / 30`, check both sides of each join and encode the complete sequence. Never overwrite the approved source frames.
+
+## Future changes
+
+Keep one continuous stylized shot. Look along the path while walking and stop for deliberate turns or zooms. Preserve the approved landmarks and timing unless Prof. Ko requests a change. Use **Room 928**, never Room 938. Do not add people, commercial signs, removed signs or University Health Centre.
+
+Compare changed keyframes with the real references and check earlier landmarks before requesting approval. Render the full MP4 for review after approval. Publishing a new video, pushing to main or opening a PR requires an explicit request. Keep commits small and exclude dependencies, render outputs, frame dumps and large archives from this branch.
