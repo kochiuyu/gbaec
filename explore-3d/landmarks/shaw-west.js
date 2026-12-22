@@ -406,7 +406,7 @@ function makePalette(THREE) {
     bronze: mat(THREE, 0x5a4634, { roughness: 0.48, metalness: 0.28 }),
     sage: mat(THREE, 0x7d9470, { roughness: 0.74 }),
     sageDeep: mat(THREE, 0x5d7354, { roughness: 0.76 }),
-    flute: mat(THREE, 0xc5c8c4, { roughness: 0.7 }),
+    flute: mat(THREE, 0x9aa3a6, { roughness: 0.68 }),
     shawHallWhite: mat(THREE, 0xf6f4ee, { roughness: 0.58 }),
     shawTile: mat(THREE, 0xb7c2c6, { roughness: 0.62 }),
     cwcCharcoal: mat(THREE, 0x5c6468, { roughness: 0.68 }),
@@ -938,7 +938,7 @@ function buildSirRunRunShawHall(THREE, mats, getGroundY) {
   box(THREE, g, 7.4, 0.62, 0.08, mats.stoneDark, -1.6, 2.85, d * 0.445, false);
 
   // Fluted concrete mid-band under the cantilever, as in the Commons photo.
-  addFlutedBand(THREE, g, mats, w * 0.9, 3.05, 4.55, d * 0.4, 22, mats.flute);
+  addFlutedBand(THREE, g, mats, w * 0.9, 3.15, 4.55, d * 0.4, 24, mats.flute);
   box(THREE, g, 0.12, 3.05, d * 0.7, mats.flute, w * 0.47, 4.55, -0.2, false);
   for (let i = 0; i < 12; i++) {
     const z = -d * 0.32 + (d * 0.64 * (i + 0.5)) / 12;
@@ -947,15 +947,15 @@ function buildSirRunRunShawHall(THREE, mats, getGroundY) {
 
   // Cantilevered auditorium box with vertical panel joints and a flat coping.
   const upperY = 8.05;
-  box(THREE, g, w + 0.5, 5.7, d * 0.8, mats.shawHallWhite, 0, upperY, 0.7);
+  box(THREE, g, w + 0.5, 5.7, d * 0.86, mats.shawHallWhite, 0, upperY, 1.35);
   for (let i = 0; i < 15; i++) {
     const x = -w / 2 + (w * (i + 0.5)) / 15;
-    box(THREE, g, 0.05, 5.45, 0.06, mats.flute, x, upperY, 0.7 + d * 0.4 + 0.04, false);
+    box(THREE, g, 0.06, 5.45, 0.07, mats.flute, x, upperY, 1.35 + d * 0.43 + 0.04, false);
   }
-  box(THREE, g, w + 0.85, 0.22, d * 0.84, mats.coping, 0, upperY + 2.96, 0.7, false);
-  box(THREE, g, w * 0.94, 0.26, 3.6, mats.shawHallWhite, 0, 6.28, d * 0.4 + 1.15, false);
+  box(THREE, g, w + 0.85, 0.22, d * 0.9, mats.coping, 0, upperY + 2.96, 1.35, false);
+  box(THREE, g, w * 0.94, 0.26, 4.4, mats.shawHallWhite, 0, 6.28, d * 0.4 + 1.7, false);
   for (const sx of [-8.4, 0, 8.4]) {
-    box(THREE, g, 0.72, 1.55, 2.7, mats.shawHallWhite, sx, 6.85, d * 0.4 + 0.55);
+    box(THREE, g, 0.72, 1.55, 3.2, mats.shawHallWhite, sx, 6.85, d * 0.4 + 1.05);
   }
 
   // Stair / service tower on the east flank.
