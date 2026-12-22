@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CUHK Central &amp; Upper Campus landmarks · preview</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../vendor/three.module.min.js",
+      "three/addons/": "../vendor/addons/"
+    }
+  }
+  </script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #f0d4b4; overflow: hidden; font-family: "Source Sans 3", "Segoe UI", sans-serif; }
+    #viewport { position: absolute; inset: 0; }
+    #viewport canvas { display: block; width: 100%; height: 100%; }
+    #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .pill {
+      position: absolute;
+      transform: translate(-50%, -120%);
+      padding: .28rem .7rem;
+      border-radius: 999px;
+      background: rgba(46, 21, 57, .88);
+      color: #fff;
+      font: 600 .78rem/1.2 sans-serif;
+      white-space: nowrap;
+    }
+    #hud {
+      position: absolute; top: .7rem; left: .7rem; z-index: 4;
+      display: flex; gap: .4rem; flex-wrap: wrap;
+    }
+    #hud button {
+      border: 0; border-radius: 999px; padding: .38rem .8rem;
+      background: #4a235a; color: #fff; font-weight: 700; cursor: pointer;
+    }
+    #status {
+      position: absolute; left: .75rem; bottom: .5rem; z-index: 4;
+      color: #fff; text-shadow: 0 1px 8px rgba(20,10,24,.7); font-size: .88rem;
+    }
+    #loading {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      background: rgba(247,246,243,.88); color: #2e1539; font-weight: 600; z-index: 8;
+    }
+    #loading.is-done { display: none; }
+  </style>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div id="labels"></div>
+  <div id="hud">
+    <button type="button" data-view="mall">Central Campus</button>
+    <button type="button" data-view="upper">Upper Campus</button>
+  </div>
+  <p id="status">Loading CUHK Central &amp; Upper Campus landmarks…</p>
+  <div id="loading">Loading preview…</div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import {
+      createCentralUpperLandmarks,
+      CENTRAL_UPPER_EXCLUSIONS,
+      CENTRAL_UPPER_LABELS,
+      surveyToScene,
+      pointInExclusion,
+    } from './central-upper.js';
+
+    const SCALE = 0.55;
+    const DATUM = 12;
+    const errors = [];
+    window.__preview = { ready: false, errors, view: 'mall' };
+
+    function hash2(x, z) {
+      const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+      return n - Math.floor(n);
+    }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function makeSampler(terrain, datum) {
+      const { east0, south0, step, cols, rows, elev, water } = terrain;
+      function at(grid, i, j) {
+        const ii = Math.max(0, Math.min(cols - 1, i));
+        const jj = Math.max(0, Math.min(rows - 1, j));
+        return grid[jj * cols + ii];
+      }
+      function sample(east, south) {
+        const u = (east - east0) / step;
+        const v = (south - south0) / step;
+        const i = Math.floor(u);
+        const j = Math.floor(v);
+        const fu = u - i;
+        const fv = v - j;
+        const h = lerp(lerp(at(elev, i, j), at(elev, i + 1, j), fu), lerp(at(elev, i, j + 1), at(elev, i + 1, j + 1), fu), fv);
+        const w = lerp(lerp(at(water, i, j), at(water, i + 1, j), fu), lerp(at(water, i, j + 1), at(water, i + 1, j + 1), fu), fv);
+        return { elev: h, water: w };
+      }
+      function sceneHeight(east, south) {
+        const { elev: h, water: w } = sample(east, south);
+        if (w > 0.55) return -0.55;
+        return (h - datum) * SCALE;
+      }
+      return { sample, sceneHeight };
+    }
+
+    function shapeFromRing(ring) {
+      const shape = new THREE.Shape();
+      ring.forEach((p, i) => {
+        const [x, z] = surveyToScene(p[0], p[1]);
+        if (i === 0) shape.moveTo(x, -z);
+        else shape.lineTo(x, -z);
+      });
+      shape.closePath();
+      return shape;
+    }
+
+    function buildingColor(height, east, south) {
+      const t = hash2(east, south);
+      if (height >= 40) return t > 0.5 ? 0xd9cfc0 : 0xcfc6b8;
+      if (height >= 24) return t > 0.55 ? 0xe4ddd0 : 0xd5cbbd;
+      if (south < 1650) return t > 0.5 ? 0xd7ddd4 : 0xcfd6cc;
+      return t > 0.5 ? 0xe6e0d4 : 0xd8d1c4;
+    }
+
+    function centroid(ring) {
+      return [
+        ring.reduce((s, p) => s + p[0], 0) / ring.length,
+        ring.reduce((s, p) => s + p[1], 0) / ring.length,
+      ];
+    }
+
+    function buildContext(data, sampler) {
+      const group = new THREE.Group();
+      group.name = 'preview-campus-context';
+      const t = data.terrain;
+      const up = 2;
+      const cols = (t.cols - 1) * up + 1;
+      const rows = (t.rows - 1) * up + 1;
+      const positions = [];
+      const colors = [];
+      const indices = [];
+      const land = new THREE.Color(0xc5d4a8);
+      const hill = new THREE.Color(0xb7c99a);
+      const shore = new THREE.Color(0xd9c7a4);
+      const waterCol = new THREE.Color(0x6aa3b4);
+      for (let j = 0; j < rows; j++) {
+        const south = t.south0 + (j / up) * t.step;
+        for (let i = 0; i < cols; i++) {
+          const east = t.east0 + (i / up) * t.step;
+          const [x, z] = surveyToScene(east, south);
+          const sample = sampler.sample(east, south);
+          positions.push(x, sampler.sceneHeight(east, south), z);
+          const c = sample.water > 0.55 ? waterCol : sample.elev < 8 ? shore : sample.elev > 90 ? hill : land;
+          colors.push(c.r, c.g, c.b);
+        }
+      }
+      for (let j = 0; j < rows - 1; j++) {
+        for (let i = 0; i < cols - 1; i++) {
+          const a = j * cols + i;
+          indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94 }));
+      terrain.receiveShadow = true;
+      group.add(terrain);
+
+      const hideTower = new Set();
+      for (const item of CENTRAL_UPPER_EXCLUSIONS) {
+        for (const id of item.hideTowers || []) hideTower.add(id);
+      }
+
+      for (const b of data.buildings || []) {
+        if (!b.r || b.r.length < 3) continue;
+        const [e, s] = centroid(b.r);
+        if (pointInExclusion(e, s)) continue;
+        const height = Math.max(3.2, b.h * SCALE);
+        const geoB = new THREE.ExtrudeGeometry(shapeFromRing(b.r), { depth: height, bevelEnabled: false });
+        geoB.rotateX(-Math.PI / 2);
+        const y = sampler.sceneHeight(e, s);
+        const mesh = new THREE.Mesh(geoB, new THREE.MeshStandardMaterial({ color: buildingColor(b.h, e, s), roughness: 0.72 }));
+        mesh.position.y = y;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+      }
+
+      for (const tower of data.towers || []) {
+        if (hideTower.has(tower.id)) continue;
+        const [x, z] = surveyToScene(tower.e, tower.s);
+        const y = sampler.sceneHeight(tower.e, tower.s);
+        const h = tower.h * SCALE;
+        const shaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.7, 1.9, h, 12),
+          new THREE.MeshStandardMaterial({ color: 0xd9d3c6, roughness: 0.7 }),
+        );
+        shaft.position.set(x, y + h / 2, z);
+        group.add(shaft);
+      }
+      return group;
+    }
+
+    const VIEWS = {
+      mall: {
+        pos: [-100, 100, -345],
+        look: [-250, 54, -385],
+        fov: 52,
+        status: 'University Mall, Gate of Wisdom, University Library and Science Centre',
+      },
+      upper: {
+        pos: [30, 96, -530],
+        look: [-40, 62, -500],
+        fov: 50,
+        status: 'Pavilion of Harmony and hilltop water towers overlooking campus and Tolo Harbour',
+      },
+    };
+
+    const viewport = document.getElementById('viewport');
+    const labelsEl = document.getElementById('labels');
+    const statusEl = document.getElementById('status');
+    const loadingEl = document.getElementById('loading');
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    viewport.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf0d4b4);
+    scene.fog = new THREE.Fog(0xf0d4b4, 220, 1600);
+    scene.add(new THREE.HemisphereLight(0xfff1df, 0x8d7860, 0.5));
+    const sun = new THREE.DirectionalLight(0xffc27a, 2.05);
+    sun.position.set(80, 120, -40);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 10;
+    sun.shadow.camera.far = 520;
+    sun.shadow.camera.left = -220;
+    sun.shadow.camera.right = 220;
+    sun.shadow.camera.top = 220;
+    sun.shadow.camera.bottom = -220;
+    scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xe7d7c4, 0.18);
+    fill.position.set(-60, 40, 80);
+    scene.add(fill);
+
+    const camera = new THREE.PerspectiveCamera(46, 1, 0.2, 2400);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI * 0.48;
+
+    function resize() {
+      const w = Math.max(1, viewport.clientWidth || window.innerWidth);
+      const h = Math.max(1, viewport.clientHeight || window.innerHeight);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+
+    function applyView(name) {
+      const view = VIEWS[name] || VIEWS.mall;
+      window.__preview.view = name;
+      camera.fov = view.fov;
+      camera.position.set(...view.pos);
+      camera.lookAt(...view.look);
+      controls.target.set(...view.look);
+      controls.update();
+      camera.updateProjectionMatrix();
+      statusEl.textContent = view.status;
+    }
+
+    function placeLabels(labelData) {
+      labelsEl.innerHTML = '';
+      for (const label of labelData) {
+        const btn = document.createElement('div');
+        btn.className = 'pill';
+        btn.textContent = label.text;
+        btn.dataset.pos = label.pos.join(',');
+        labelsEl.appendChild(btn);
+      }
+    }
+
+    function updateLabels() {
+      const canvas = renderer.domElement;
+      const rect = canvas.getBoundingClientRect();
+      const tmp = new THREE.Vector3();
+      for (const el of labelsEl.children) {
+        const [x, y, z] = el.dataset.pos.split(',').map(Number);
+        tmp.set(x, y, z).project(camera);
+        const visible = tmp.z > -1 && tmp.z < 1 && Math.abs(tmp.x) < 1.15 && Math.abs(tmp.y) < 1.15;
+        el.hidden = !visible;
+        if (!visible) continue;
+        el.style.left = ((tmp.x * 0.5 + 0.5) * rect.width) + 'px';
+        el.style.top = ((-tmp.y * 0.5 + 0.5) * rect.height) + 'px';
+      }
+    }
+
+    async function boot() {
+      const campusData = await fetch('../data/cuhk-campus.json').then((r) => {
+        if (!r.ok) throw new Error('Could not load CUHK campus data');
+        return r.json();
+      });
+      const sampler = makeSampler(campusData.terrain, campusData.hero?.datumElevM ?? DATUM);
+      const getGroundY = (x, z) => {
+        const east = 636 + x / SCALE;
+        const south = 2529 + (z - 50) / SCALE;
+        return sampler.sceneHeight(east, south);
+      };
+      scene.add(buildContext(campusData, sampler));
+      const landmarks = createCentralUpperLandmarks(THREE, { getGroundY, campusData, sampler });
+      scene.add(landmarks);
+      placeLabels(landmarks.userData.labels || CENTRAL_UPPER_LABELS);
+      const params = new URLSearchParams(location.search);
+      applyView(params.get('view') === 'upper' ? 'upper' : 'mall');
+      resize();
+      loadingEl.classList.add('is-done');
+      window.__preview.ready = true;
+      window.__preview.exclusions = CENTRAL_UPPER_EXCLUSIONS.map((e) => e.id);
+      window.__preview.setView = applyView;
+      window.__preview.setCamera = (pos, look, fov = 48) => {
+        camera.fov = fov;
+        camera.position.set(...pos);
+        camera.lookAt(...look);
+        controls.target.set(...look);
+        controls.update();
+        camera.updateProjectionMatrix();
+      };
+      window.__ready = true;
+    }
+
+    document.querySelectorAll('#hud button').forEach((btn) => {
+      btn.addEventListener('click', () => applyView(btn.dataset.view));
+    });
+    window.addEventListener('resize', resize);
+    window.addEventListener('error', (ev) => errors.push(String(ev.message || ev.error)));
+    window.addEventListener('unhandledrejection', (ev) => errors.push(String(ev.reason)));
+
+    function tick() {
+      controls.update();
+      renderer.render(scene, camera);
+      updateLabels();
+      requestAnimationFrame(tick);
+    }
+
+    boot().catch((err) => {
+      console.error(err);
+      errors.push(String(err && err.stack || err));
+      window.__error = String(err && err.stack || err);
+      loadingEl.innerHTML = '<p>Preview could not start. Serve this folder over HTTP.</p>';
+    }).then(() => requestAnimationFrame(tick));
+  </script>
+</body>
+</html>
