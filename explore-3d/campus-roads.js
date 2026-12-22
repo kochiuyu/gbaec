@@ -1,0 +1,764 @@
+/**
+ * Terrain-conforming CUHK campus roads, sidewalks, junctions, markings,
+ * shuttle shelters, East Rail tracks and Tolo Highway.
+ *
+ * Survey metres match campus.js / Rev 91:
+ *   scene_x = (east - 636) * 0.55
+ *   scene_z = 50 + (south - 2529) * 0.55
+ */
+import * as THREE from 'three';
+import { surveyToScene, sceneToSurvey } from './campus.js';
+
+const SCALE = 0.55;
+const STEP_M = 5;
+const HERO = { east0: 575, east1: 790, south0: 2388, south1: 2720 };
+const STATION_CORE = { east0: 548, east1: 640, south0: 2368, south1: 2568 };
+
+// Harbour-dispatch Tolo Highway centrelines clipped to the CUHK survey window.
+const TOLO_CARRIAGEWAYS = [
+  { lanes: 4, points: [[119, 821], [260, 914], [591, 1145], [708, 1235], [760, 1285], [809, 1339], [860, 1414], [900, 1496], [918, 1546], [931, 1597], [945, 1660], [951, 1707], [957, 1757], [959, 1797], [957, 1864], [954, 1899], [936, 1998], [934, 2004], [877, 2315], [861, 2399], [852, 2452], [846, 2476], [838, 2517], [837, 2524], [790, 2769], [786, 2787]] },
+  { lanes: 4, points: [[935, 1809], [934, 1734], [929, 1689], [926, 1663], [903, 1564], [876, 1487], [824, 1392], [781, 1335], [721, 1273], [686, 1242], [580, 1162], [340, 993], [109, 839]] },
+  { lanes: 4, points: [[894, 2111], [926, 1942], [928, 1931], [934, 1886], [935, 1847]] },
+  { lanes: 3, points: [[848, 2364], [868, 2260], [878, 2194], [882, 2177], [894, 2111]] },
+];
+
+// East Rail twin tracks past University Station, explorer east/south metres.
+const EAST_RAIL_TRACKS = [
+  [[677, 1266], [706, 1293], [734, 1321], [774, 1367], [805, 1411], [842, 1475], [872, 1545], [900, 1645], [910, 1727], [911, 1809], [907, 1855], [896, 1913], [881, 1962], [856, 2015], [823, 2066], [784, 2111], [735, 2157], [688, 2202], [649, 2243], [623, 2277], [600, 2320], [582, 2369], [577, 2390], [572, 2416], [569, 2459], [571, 2497], [577, 2535], [594, 2594], [609, 2630]],
+  [[675, 1270], [703, 1295], [731, 1324], [768, 1367], [803, 1413], [838, 1475], [869, 1546], [895, 1645], [906, 1727], [907, 1792], [903, 1849], [892, 1913], [877, 1962], [852, 2014], [820, 2064], [780, 2108], [733, 2153], [685, 2199], [656, 2229], [633, 2257], [606, 2298], [590, 2332], [578, 2368], [573, 2389], [568, 2415], [566, 2445], [566, 2480], [572, 2532], [583, 2574], [605, 2629]],
+];
+
+const CROSSINGS = [
+  { id: 'yia', e: 667.5, s: 2104 },
+  { id: 'chung-chi', e: 390, s: 2148 },
+  { id: 'mall', e: 191, s: 1738 },
+  { id: 'shaw-hall', e: 257, s: 1667 },
+  { id: 'library', e: 70, s: 1740 },
+  { id: 'new-asia', e: 427, s: 1604 },
+  { id: 'united', e: 78, s: 1592 },
+  { id: 'shaw', e: -200, s: 1458 },
+  { id: 'lake', e: 530, s: 2168 },
+];
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function hypot2(ax, az, bx, bz) {
+  return Math.hypot(bx - ax, bz - az);
+}
+
+function pathLength(line) {
+  let len = 0;
+  for (let i = 0; i < line.length - 1; i++) {
+    len += hypot2(line[i][0], line[i][1], line[i + 1][0], line[i + 1][1]);
+  }
+  return len;
+}
+
+function distToSegment(px, pz, a, b) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len2 = dx * dx + dz * dz || 1;
+  const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / len2));
+  return {
+    d: Math.hypot(px - (a[0] + dx * t), pz - (a[1] + dz * t)),
+    t,
+    x: a[0] + dx * t,
+    z: a[1] + dz * t,
+  };
+}
+
+function nearestOnLines(east, south, lines) {
+  let best = { d: Infinity, x: east, z: south, tx: 1, tz: 0, line: null };
+  for (const line of lines) {
+    for (let i = 0; i < line.length - 1; i++) {
+      const hit = distToSegment(east, south, line[i], line[i + 1]);
+      if (hit.d < best.d) {
+        const dx = line[i + 1][0] - line[i][0];
+        const dz = line[i + 1][1] - line[i][1];
+        const len = Math.hypot(dx, dz) || 1;
+        best = { d: hit.d, x: hit.x, z: hit.z, tx: dx / len, tz: dz / len, line };
+      }
+    }
+  }
+  return best;
+}
+
+function inHero(east, south, pad = 0) {
+  return east >= HERO.east0 - pad && east <= HERO.east1 + pad
+    && south >= HERO.south0 - pad && south <= HERO.south1 + pad;
+}
+
+function inStationCore(east, south) {
+  return east >= STATION_CORE.east0 && east <= STATION_CORE.east1
+    && south >= STATION_CORE.south0 && south <= STATION_CORE.south1;
+}
+
+function catmullRom(p0, p1, p2, p3, t) {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return [
+    0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+    0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
+  ];
+}
+
+function dedupe(line, eps = 0.4) {
+  const out = [];
+  for (const p of line) {
+    if (!out.length || hypot2(out[out.length - 1][0], out[out.length - 1][1], p[0], p[1]) >= eps) {
+      out.push([p[0], p[1]]);
+    }
+  }
+  return out;
+}
+
+function isClosed(line) {
+  return line.length > 3 && hypot2(line[0][0], line[0][1], line[line.length - 1][0], line[line.length - 1][1]) < 2.5;
+}
+
+function smoothResample(line, step = STEP_M) {
+  const pts = dedupe(line);
+  if (pts.length < 2) return pts;
+  const closed = isClosed(pts);
+  const src = closed ? pts.slice(0, -1) : pts;
+  if (src.length === 2) {
+    const len = hypot2(src[0][0], src[0][1], src[1][0], src[1][1]);
+    const n = Math.max(1, Math.round(len / step));
+    const out = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      out.push([lerp(src[0][0], src[1][0], t), lerp(src[0][1], src[1][1], t)]);
+    }
+    return out;
+  }
+  const dense = [];
+  const count = src.length;
+  const last = closed ? count : count - 1;
+  for (let i = 0; i < last; i++) {
+    const p0 = src[(i - 1 + count) % count];
+    const p1 = src[i];
+    const p2 = src[(i + 1) % count];
+    const p3 = src[(i + 2) % count];
+    const a = closed || i > 0 ? p0 : p1;
+    const d = closed || i < last - 1 ? p3 : p2;
+    const segLen = hypot2(p1[0], p1[1], p2[0], p2[1]);
+    const n = Math.max(2, Math.ceil(segLen / Math.max(1.6, step * 0.45)));
+    for (let k = 0; k < n; k++) dense.push(catmullRom(a, p1, p2, d, k / n));
+  }
+  dense.push(closed ? src[0] : src[src.length - 1]);
+  const out = [dense[0]];
+  let acc = 0;
+  for (let i = 1; i < dense.length; i++) {
+    acc += hypot2(dense[i - 1][0], dense[i - 1][1], dense[i][0], dense[i][1]);
+    if (acc >= step || i === dense.length - 1) {
+      out.push(dense[i]);
+      acc = 0;
+    }
+  }
+  out[0] = closed ? src[0] : pts[0];
+  out[out.length - 1] = closed ? src[0] : pts[pts.length - 1];
+  return dedupe(out, 0.25);
+}
+
+function splitAtHero(line) {
+  const pieces = [];
+  let cur = [];
+  for (const p of line) {
+    if (inHero(p[0], p[1], 2)) {
+      if (cur.length >= 2) pieces.push(cur);
+      cur = [];
+    } else {
+      cur.push(p);
+    }
+  }
+  if (cur.length >= 2) pieces.push(cur);
+  return pieces;
+}
+
+function makeCanvasTexture(draw, w = 256, h = 256) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  draw(ctx, w, h);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeAsphaltTexture() {
+  return makeCanvasTexture((ctx, w, h) => {
+    ctx.fillStyle = '#4a4f55';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1800; i++) {
+      const x = (i * 73) % w;
+      const y = (i * 149) % h;
+      const g = 62 + ((i * 17) % 28);
+      ctx.fillStyle = `rgba(${g},${g + 2},${g + 4},${0.18 + ((i * 13) % 20) / 80})`;
+      ctx.fillRect(x, y, 1 + (i % 2), 1 + ((i >> 2) % 2));
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+    for (let y = 0; y < h; y += 18) ctx.fillRect(0, y, w, 1);
+  }, 256, 256);
+}
+
+function makeBallastTexture() {
+  return makeCanvasTexture((ctx, w, h) => {
+    ctx.fillStyle = '#8d8478';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      const x = (i * 47) % w;
+      const y = (i * 91) % h;
+      const c = 110 + (i % 40);
+      ctx.fillStyle = `rgb(${c},${c - 8},${c - 18})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  });
+}
+
+class MeshBuf {
+  constructor() {
+    this.pos = [];
+    this.uv = [];
+    this.idx = [];
+  }
+  vert(x, y, z, u, v) {
+    this.pos.push(x, y, z);
+    this.uv.push(u, v);
+    return this.pos.length / 3 - 1;
+  }
+  quad(a, b, c, d) {
+    this.idx.push(a, b, c, a, c, d);
+  }
+  tri(a, b, c) {
+    this.idx.push(a, b, c);
+  }
+  geometry() {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    geo.setIndex(this.idx);
+    geo.computeVertexNormals();
+    return geo;
+  }
+}
+
+function addMesh(group, buf, material, name) {
+  if (!buf.idx.length) return null;
+  const mesh = new THREE.Mesh(buf.geometry(), material);
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  mesh.userData.noCast = true;
+  mesh.name = name;
+  group.add(mesh);
+  return mesh;
+}
+
+function framesFromSurvey(line) {
+  const scene = line.map((p) => {
+    const [x, z] = surveyToScene(p[0], p[1]);
+    return { e: p[0], s: p[1], x, z };
+  });
+  const frames = [];
+  let dist = 0;
+  for (let i = 0; i < scene.length; i++) {
+    const prev = scene[Math.max(0, i - 1)];
+    const next = scene[Math.min(scene.length - 1, i + 1)];
+    let tx = next.x - prev.x;
+    let tz = next.z - prev.z;
+    const len = Math.hypot(tx, tz) || 1;
+    tx /= len;
+    tz /= len;
+    if (i) dist += Math.hypot(scene[i].x - scene[i - 1].x, scene[i].z - scene[i - 1].z);
+    frames.push({
+      ...scene[i],
+      tx,
+      tz,
+      nx: -tz,
+      nz: tx,
+      dist,
+    });
+  }
+  return frames;
+}
+
+function offsetPoint(frame, lateral) {
+  return [frame.x + frame.nx * lateral, frame.z + frame.nz * lateral];
+}
+
+function roadDeckY(getGroundY, frame, half) {
+  const [lx, lz] = offsetPoint(frame, -half);
+  const [rx, rz] = offsetPoint(frame, half);
+  const hL = getGroundY(lx, lz);
+  const hC = getGroundY(frame.x, frame.z);
+  const hR = getGroundY(rx, rz);
+  return {
+    hL,
+    hC,
+    hR,
+    deck: Math.max(hC, (hL + hR) * 0.5) + 0.08,
+  };
+}
+
+function emitStrip(buf, frames, lat0, lat1, y0fn, y1fn, u0, u1) {
+  let prev = null;
+  for (const frame of frames) {
+    const [x0, z0] = offsetPoint(frame, lat0);
+    const [x1, z1] = offsetPoint(frame, lat1);
+    const y0 = y0fn(frame);
+    const y1 = y1fn(frame);
+    const a = buf.vert(x0, y0, z0, u0, frame.dist * 0.18);
+    const b = buf.vert(x1, y1, z1, u1, frame.dist * 0.18);
+    if (prev) buf.quad(prev[0], prev[1], b, a);
+    prev = [a, b];
+  }
+}
+
+function emitWall(buf, frames, lateral, yTopFn, yBotFn, u) {
+  let prev = null;
+  for (const frame of frames) {
+    const [x, z] = offsetPoint(frame, lateral);
+    const top = buf.vert(x, yTopFn(frame), z, u, frame.dist * 0.18);
+    const bot = buf.vert(x, yBotFn(frame), z, u + 0.2, frame.dist * 0.18);
+    if (prev) buf.quad(prev[0], top, bot, prev[1]);
+    prev = [top, bot];
+  }
+}
+
+function emitSkirt(buf, frames, getGroundY, half, side, deckFn) {
+  let prev = null;
+  for (const frame of frames) {
+    const lat = side * half;
+    const [x, z] = offsetPoint(frame, lat);
+    const deck = deckFn(frame);
+    const ground = getGroundY(x, z);
+    const gap = deck - ground;
+    if (gap < 0.18) {
+      prev = null;
+      continue;
+    }
+    const drop = Math.min(2.6, Math.max(1.1, gap + 0.55));
+    const toeLat = lat + side * 0.55;
+    const [tx, tz] = offsetPoint(frame, toeLat);
+    const toeY = Math.min(ground - 0.08, deck - drop);
+    const top = buf.vert(x, deck - 0.01, z, 0, frame.dist * 0.12);
+    const bot = buf.vert(tx, toeY, tz, 1, frame.dist * 0.12);
+    if (prev) buf.quad(prev[0], top, bot, prev[1]);
+    prev = [top, bot];
+  }
+}
+
+function classifyPath(line) {
+  const len = pathLength(line);
+  return {
+    len,
+    road: len >= 90,
+    sidewalk: len >= 90,
+  };
+}
+
+function collectJunctions(roads) {
+  const hits = [];
+  for (let i = 0; i < roads.length; i++) {
+    const a = roads[i];
+    hits.push({ e: a[0][0], s: a[0][1], i });
+    hits.push({ e: a[a.length - 1][0], s: a[a.length - 1][1], i });
+    for (let k = 1; k < a.length - 1; k += 2) hits.push({ e: a[k][0], s: a[k][1], i, mid: true });
+  }
+  const clusters = [];
+  for (const hit of hits) {
+    let found = null;
+    for (const c of clusters) {
+      if (hypot2(c.e, c.s, hit.e, hit.s) < 11) {
+        found = c;
+        break;
+      }
+    }
+    if (!found) {
+      found = { e: hit.e, s: hit.s, ids: new Set(), n: 0 };
+      clusters.push(found);
+    }
+    found.ids.add(hit.i);
+    found.n += 1;
+    found.e = (found.e * (found.n - 1) + hit.e) / found.n;
+    found.s = (found.s * (found.n - 1) + hit.s) / found.n;
+  }
+  return clusters.filter((c) => c.ids.size >= 2 && !inHero(c.e, c.s, 4));
+}
+
+function pinJunctions(line, junctions) {
+  if (line.length < 2) return line;
+  const out = line.map((p) => [p[0], p[1]]);
+  for (const j of junctions) {
+    for (const idx of [0, out.length - 1]) {
+      if (hypot2(out[idx][0], out[idx][1], j.e, j.s) < 12) {
+        out[idx] = [j.e, j.s];
+      }
+    }
+  }
+  return out;
+}
+
+function buildRoad(buffers, frames, getGroundY, opts) {
+  const half = opts.half;
+  const sidewalk = opts.sidewalk;
+  const walkW = sidewalk ? 1.15 : 0;
+  const curbW = sidewalk ? 0.16 : 0.08;
+  const samples = frames.map((frame) => ({ frame, h: roadDeckY(getGroundY, frame, half + walkW) }));
+  const deckOf = (frame) => samples.find((s) => s.frame === frame).h.deck;
+
+  emitStrip(
+    buffers.asphalt,
+    frames,
+    -half,
+    half,
+    deckOf,
+    deckOf,
+    0.08,
+    0.92
+  );
+  emitWall(buffers.curb, frames, -half, deckOf, (f) => deckOf(f) - 0.1, 0);
+  emitWall(buffers.curb, frames, half, deckOf, (f) => deckOf(f) - 0.1, 1);
+  emitSkirt(buffers.skirt, frames, getGroundY, half + walkW + 0.05, -1, deckOf);
+  emitSkirt(buffers.skirt, frames, getGroundY, half + walkW + 0.05, 1, deckOf);
+
+  if (sidewalk) {
+    const walkY = (f) => deckOf(f) + 0.11;
+    emitStrip(buffers.walk, frames, -half - curbW - walkW, -half - curbW, walkY, walkY, 0, 1);
+    emitStrip(buffers.walk, frames, half + curbW, half + curbW + walkW, walkY, walkY, 0, 1);
+    emitStrip(buffers.curb, frames, -half - curbW, -half, (f) => deckOf(f) + 0.12, deckOf, 0, 1);
+    emitStrip(buffers.curb, frames, half, half + curbW, deckOf, (f) => deckOf(f) + 0.12, 0, 1);
+    emitWall(buffers.curb, frames, -half - curbW, (f) => deckOf(f) + 0.12, deckOf, 0);
+    emitWall(buffers.curb, frames, half + curbW, (f) => deckOf(f) + 0.12, deckOf, 1);
+  } else {
+    emitStrip(buffers.curb, frames, -half - 0.1, -half, (f) => deckOf(f) + 0.05, deckOf, 0, 1);
+    emitStrip(buffers.curb, frames, half, half + 0.1, deckOf, (f) => deckOf(f) + 0.05, 0, 1);
+  }
+
+  if (opts.markings) {
+    emitCentreDashes(buffers.white, frames, deckOf);
+    emitDoubleYellow(buffers.yellow, frames, half, deckOf);
+  }
+  if (opts.laneMarks) {
+    emitCentreDashes(buffers.white, frames, deckOf, 0.55);
+  }
+  return samples;
+}
+
+function emitCentreDashes(buf, frames, deckOf, halfWidth = 0.11) {
+  for (let i = 0; i < frames.length - 1; i++) {
+    const a = frames[i];
+    const b = frames[i + 1];
+    const mid = (a.dist + b.dist) * 0.5;
+    if (Math.floor(mid / 4.2) % 2 === 1) continue;
+    const y = Math.max(deckOf(a), deckOf(b)) + 0.018;
+    const a0 = buf.vert(a.x + a.nx * -halfWidth, y, a.z + a.nz * -halfWidth, 0, 0);
+    const a1 = buf.vert(a.x + a.nx * halfWidth, y, a.z + a.nz * halfWidth, 1, 0);
+    const b0 = buf.vert(b.x + b.nx * -halfWidth, y, b.z + b.nz * -halfWidth, 0, 1);
+    const b1 = buf.vert(b.x + b.nx * halfWidth, y, b.z + b.nz * halfWidth, 1, 1);
+    buf.quad(a0, a1, b1, b0);
+  }
+}
+
+function emitDoubleYellow(buf, frames, half, deckOf) {
+  const offsets = [half - 0.22, half - 0.34];
+  for (const side of [-1, 1]) {
+    for (const off of offsets) {
+      let prev = null;
+      for (const frame of frames) {
+        const lat = side * off;
+        const y = deckOf(frame) + 0.016;
+        const a = buf.vert(frame.x + frame.nx * (lat - 0.035), y, frame.z + frame.nz * (lat - 0.035), 0, frame.dist);
+        const b = buf.vert(frame.x + frame.nx * (lat + 0.035), y, frame.z + frame.nz * (lat + 0.035), 1, frame.dist);
+        if (prev) buf.quad(prev[0], prev[1], b, a);
+        prev = [a, b];
+      }
+    }
+  }
+}
+
+function emitZebra(buf, frame, half, y) {
+  const along = 1.55;
+  const bars = 7;
+  for (let i = 0; i < bars; i++) {
+    const t = (i / (bars - 1) - 0.5) * (half * 1.7);
+    const cx = frame.x + frame.nx * t;
+    const cz = frame.z + frame.nz * t;
+    const hx = frame.tx * along * 0.5;
+    const hz = frame.tz * along * 0.5;
+    const wx = frame.nx * 0.16;
+    const wz = frame.nz * 0.16;
+    const a = buf.vert(cx - hx - wx, y, cz - hz - wz, 0, 0);
+    const b = buf.vert(cx - hx + wx, y, cz - hz + wz, 1, 0);
+    const c = buf.vert(cx + hx + wx, y, cz + hz + wz, 1, 1);
+    const d = buf.vert(cx + hx - wx, y, cz + hz - wz, 0, 1);
+    buf.quad(a, b, c, d);
+  }
+}
+
+function emitApron(buf, getGroundY, east, south, radius) {
+  const [cx, cz] = surveyToScene(east, south);
+  const y = getGroundY(cx, cz) + 0.12;
+  const segs = 22;
+  const centre = buf.vert(cx, y, cz, 0.5, 0.5);
+  const ring = [];
+  for (let i = 0; i <= segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const x = cx + Math.cos(a) * radius;
+    const z = cz + Math.sin(a) * radius;
+    const yy = Math.max(y, getGroundY(x, z) + 0.1);
+    ring.push(buf.vert(x, yy, z, 0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5));
+  }
+  for (let i = 0; i < segs; i++) buf.tri(centre, ring[i], ring[i + 1]);
+}
+
+function addShelter(group, getGroundY, east, south, yaw, label) {
+  const [x, z] = surveyToScene(east, south);
+  const y = getGroundY(x, z);
+  const shelter = new THREE.Group();
+  shelter.name = 'shuttle-stop-' + label;
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(3.4, 0.1, 1.5),
+    new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: 0.55, metalness: 0.12 })
+  );
+  roof.position.set(0, 2.35, 0);
+  const back = new THREE.Mesh(
+    new THREE.BoxGeometry(3.3, 1.7, 0.08),
+    new THREE.MeshStandardMaterial({ color: 0xc5ccd1, roughness: 0.62 })
+  );
+  back.position.set(0, 1.4, -0.68);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x8d949a, roughness: 0.45, metalness: 0.2 });
+  for (const px of [-1.5, 1.5]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 8), postMat);
+    post.position.set(px, 1.15, 0.55);
+    shelter.add(post);
+  }
+  const bench = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 0.08, 0.38),
+    new THREE.MeshStandardMaterial({ color: 0xb08958, roughness: 0.7 })
+  );
+  bench.position.set(0, 0.48, -0.28);
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8),
+    new THREE.MeshStandardMaterial({ color: 0xf2f2f0, roughness: 0.4 })
+  );
+  pole.position.set(1.85, 1.3, 0.2);
+  const sign = new THREE.Mesh(
+    new THREE.BoxGeometry(0.55, 0.7, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.45 })
+  );
+  sign.position.set(1.85, 2.35, 0.2);
+  const pad = new THREE.Mesh(
+    new THREE.BoxGeometry(4.2, 0.08, 2.1),
+    new THREE.MeshStandardMaterial({ color: 0xd4d6d8, roughness: 0.86 })
+  );
+  pad.position.set(0, 0.04, 0);
+  shelter.add(roof, back, bench, pole, sign, pad);
+  shelter.position.set(x, y, z);
+  shelter.rotation.y = yaw;
+  group.add(shelter);
+}
+
+function addLayby(buffers, frames, getGroundY, east, south) {
+  const hit = nearestOnLines(east, south, [frames.map((f) => [f.e, f.s])]);
+  if (hit.d > 28) return;
+  const [x, z] = surveyToScene(hit.x, hit.z);
+  const nx = -hit.tz;
+  const nz = hit.tx;
+  const y = getGroundY(x, z) + 0.11;
+  const len = 7.2;
+  const wid = 2.3;
+  const corners = [
+    [x + hit.tx * -len + nx * 1.7, z + hit.tz * -len + nz * 1.7],
+    [x + hit.tx * len + nx * 1.7, z + hit.tz * len + nz * 1.7],
+    [x + hit.tx * len + nx * (1.7 + wid), z + hit.tz * len + nz * (1.7 + wid)],
+    [x + hit.tx * -len + nx * (1.7 + wid), z + hit.tz * -len + nz * (1.7 + wid)],
+  ];
+  const ids = corners.map((p, i) => buffers.asphalt.vert(p[0], y, p[1], i % 2, i > 1 ? 1 : 0));
+  buffers.asphalt.quad(ids[0], ids[1], ids[2], ids[3]);
+}
+
+/**
+ * Build the campus road network.
+ * @param {typeof THREE} THREE
+ * @param {{ campusData: object, routesData?: object, getGroundY: Function }} options
+ */
+export function createCampusRoads(THREE, options) {
+  const { campusData, routesData, getGroundY } = options;
+  const group = new THREE.Group();
+  group.name = 'cuhk-campus-roads';
+
+  const asphaltTex = makeAsphaltTexture();
+  const ballastTex = makeBallastTexture();
+  const mats = {
+    asphalt: new THREE.MeshStandardMaterial({
+      map: asphaltTex,
+      color: 0xffffff,
+      roughness: 0.82,
+      metalness: 0.03,
+      emissive: 0x3a3f45,
+      emissiveIntensity: 0.22,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+    walk: new THREE.MeshStandardMaterial({ color: 0xd4d6d8, roughness: 0.9, side: THREE.DoubleSide }),
+    curb: new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.78, side: THREE.DoubleSide }),
+    skirt: new THREE.MeshStandardMaterial({ color: 0xc4bfb4, roughness: 0.94, side: THREE.DoubleSide }),
+    white: new THREE.MeshStandardMaterial({ color: 0xf4f6f7, roughness: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    yellow: new THREE.MeshStandardMaterial({ color: 0xe0b423, roughness: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    ballast: new THREE.MeshStandardMaterial({ map: ballastTex, color: 0x9a9184, roughness: 0.95 }),
+    rail: new THREE.MeshStandardMaterial({ color: 0x5c656c, roughness: 0.35, metalness: 0.55 }),
+    highway: new THREE.MeshStandardMaterial({
+      map: asphaltTex,
+      color: 0xffffff,
+      roughness: 0.86,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+  };
+
+  const buffers = {
+    asphalt: new MeshBuf(),
+    walk: new MeshBuf(),
+    curb: new MeshBuf(),
+    skirt: new MeshBuf(),
+    white: new MeshBuf(),
+    yellow: new MeshBuf(),
+    highway: new MeshBuf(),
+    ballast: new MeshBuf(),
+    rail: new MeshBuf(),
+    path: new MeshBuf(),
+  };
+
+  const rawRoads = [];
+  const rawWalks = [];
+  for (const line of campusData.paths || []) {
+    if (!line || line.length < 2) continue;
+    const kind = classifyPath(line);
+    const pieces = splitAtHero(dedupe(line));
+    for (const piece of pieces) {
+      if (pathLength(piece) < 8) continue;
+      if (kind.road) rawRoads.push(piece);
+      else rawWalks.push(piece);
+    }
+  }
+
+  const junctions = collectJunctions(rawRoads);
+  const smoothedRoads = rawRoads.map((line) => smoothResample(pinJunctions(line, junctions), STEP_M));
+  const roadFrames = [];
+
+  for (const line of smoothedRoads) {
+    const frames = framesFromSurvey(line).filter((f) => !inHero(f.e, f.s, 1));
+    if (frames.length < 2) continue;
+    roadFrames.push(frames);
+    buildRoad(buffers, frames, getGroundY, {
+      half: 1.85,
+      sidewalk: true,
+      markings: true,
+    });
+  }
+
+  for (const line of rawWalks) {
+    const smooth = smoothResample(line, 4.5);
+    const frames = framesFromSurvey(smooth).filter((f) => !inHero(f.e, f.s, 1));
+    if (frames.length < 2) continue;
+    const deckOf = (frame) => getGroundY(frame.x, frame.z) + 0.07;
+    emitStrip(buffers.path, frames, -0.62, 0.62, deckOf, deckOf, 0, 1);
+  }
+
+  for (const j of junctions) {
+    emitApron(buffers.asphalt, getGroundY, j.e, j.s, 4.15);
+  }
+
+  const surveyRoads = smoothedRoads;
+  for (const cross of CROSSINGS) {
+    const hit = nearestOnLines(cross.e, cross.s, surveyRoads);
+    if (hit.d > 22) continue;
+    const [x, z] = surveyToScene(hit.x, hit.z);
+    const frame = {
+      x,
+      z,
+      tx: hit.tx * SCALE,
+      tz: hit.tz * SCALE,
+      nx: -hit.tz,
+      nz: hit.tx,
+    };
+    const fl = Math.hypot(frame.tx, frame.tz) || 1;
+    frame.tx /= fl;
+    frame.tz /= fl;
+    frame.nx = -frame.tz;
+    frame.nz = frame.tx;
+    emitZebra(buffers.white, frame, 1.85, getGroundY(x, z) + 0.13);
+  }
+
+  for (const carriage of TOLO_CARRIAGEWAYS) {
+    const smooth = smoothResample(carriage.points, 8);
+    const frames = framesFromSurvey(smooth);
+    if (frames.length < 2) continue;
+    const half = 1.55 + carriage.lanes * 0.42;
+    buildRoad(buffers, frames, getGroundY, {
+      half,
+      sidewalk: false,
+      markings: false,
+      laneMarks: true,
+    });
+  }
+
+  for (const track of EAST_RAIL_TRACKS) {
+    const smooth = smoothResample(track, 6);
+    const frames = framesFromSurvey(smooth).filter((f) => !inStationCore(f.e, f.s));
+    if (frames.length < 2) continue;
+    const deckOf = (frame) => getGroundY(frame.x, frame.z) + 0.16;
+    emitStrip(buffers.ballast, frames, -1.55, 1.55, deckOf, deckOf, 0, 1);
+    emitWall(buffers.ballast, frames, -1.55, deckOf, (f) => deckOf(f) - 0.22, 0);
+    emitWall(buffers.ballast, frames, 1.55, deckOf, (f) => deckOf(f) - 0.22, 1);
+    const railY = (f) => deckOf(f) + 0.08;
+    emitStrip(buffers.rail, frames, -0.78, -0.68, railY, railY, 0, 1);
+    emitStrip(buffers.rail, frames, 0.68, 0.78, railY, railY, 0, 1);
+  }
+
+  const shuttleStops = (routesData && routesData.stops ? routesData.stops : []).filter((stop) => {
+    const kind = stop.kind || '';
+    return kind === 'shuttle' || kind === 'both';
+  });
+  for (const stop of shuttleStops) {
+    const survey = stop.survey || sceneToSurvey(stop.pos[0], stop.pos[2]);
+    if (inHero(survey[0], survey[1], 6) || inStationCore(survey[0], survey[1])) continue;
+    const hit = nearestOnLines(survey[0], survey[1], surveyRoads);
+    const nx = -hit.tz;
+    const nz = hit.tx;
+    const side = 7.4;
+    const east = hit.x + nx * side;
+    const south = hit.z + nz * side;
+    const yaw = Math.atan2(hit.tx, hit.tz);
+    addShelter(group, getGroundY, east, south, yaw, stop.id);
+    const nearFrames = roadFrames.find((frames) => nearestOnLines(survey[0], survey[1], [frames.map((f) => [f.e, f.s])]).d < 24);
+    if (nearFrames) addLayby(buffers, nearFrames, getGroundY, survey[0], survey[1]);
+  }
+
+  addMesh(group, buffers.skirt, mats.skirt, 'campus-road-skirts');
+  addMesh(group, buffers.asphalt, mats.asphalt, 'campus-roads');
+  addMesh(group, buffers.path, mats.walk, 'campus-footpaths');
+  addMesh(group, buffers.walk, mats.walk, 'campus-sidewalks');
+  addMesh(group, buffers.curb, mats.curb, 'campus-curbs');
+  addMesh(group, buffers.white, mats.white, 'campus-road-white');
+  addMesh(group, buffers.yellow, mats.yellow, 'campus-road-yellow');
+  addMesh(group, buffers.ballast, mats.ballast, 'east-rail-ballast');
+  addMesh(group, buffers.rail, mats.rail, 'east-rail-tracks');
+
+  group.userData.roadCount = smoothedRoads.length;
+  group.userData.junctionCount = junctions.length;
+  group.userData.stopCount = shuttleStops.length;
+  return group;
+}
+
+export default createCampusRoads;

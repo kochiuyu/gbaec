@@ -774,7 +774,7 @@ export function buildCampus(data) {
   group.add(heroPad);
 
   addHarbour(group);
-  addRoads(group, data, sampler, flatten);
+  // Campus roads are rebuilt by campus-roads.js so hillside decks stay smooth.
 
   const wallBuckets = new Map();
   const roofBuckets = new Map();

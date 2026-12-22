@@ -19,6 +19,7 @@ import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
+import { createCampusRoads } from './campus-roads.js';
 
 const EYE = 1.62;
 const GUIDE_END = 90;
@@ -1154,6 +1155,12 @@ async function boot() {
   campusSampler = campusRoot.userData.sampler;
   runtime.scene.add(campusRoot);
   const getGroundY = campusRoot.userData.getGroundY;
+  const campusRoads = createCampusRoads(THREE, {
+    campusData,
+    routesData,
+    getGroundY,
+  });
+  runtime.scene.add(campusRoads);
   const lower = createLowerCampusLandmarks(THREE, {
     campusData,
     getGroundY,
