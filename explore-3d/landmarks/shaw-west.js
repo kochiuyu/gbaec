@@ -17,7 +17,8 @@
  *   Wu Yee Sun — charcoal frame, white window field, cantilevered Sunny Terrace
  *   C.W. Chu — charcoal/white stepped blocks, green-roof terraces, pale sunscreens
  *   S.H. Ho — white courtyard halls, recessed window boxes, louvred podium
- *   Morningside — terracotta tower, grey-green slab, recessed dining terrace
+ *   Morningside — Maurice R. Greenberg High Block (warm brick-and-glass),
+ *     curvilinear Low Block, glass dining-hall terrace over Tolo Harbour
  *   PGH / I-House — cream, ochre and grey hostel towers with balcony recesses
  *
  * Hyatt Regency Sha Tin and CUHK Medical Centre are drawn here on their
@@ -414,7 +415,11 @@ function makePalette(THREE) {
     cwcPale: mat(THREE, 0xd8d6d0, { roughness: 0.66 }),
     greenRoof: mat(THREE, 0x6a8a52, { roughness: 0.9 }),
     coping: mat(THREE, 0xe8e2d6, { roughness: 0.62 }),
-    msTerracotta: mat(THREE, 0xb85a3c, { roughness: 0.7 }),
+    msTerracotta: mat(THREE, 0x9a5340, { roughness: 0.74 }),
+    msBrick: mat(THREE, 0x8d4a38, { roughness: 0.76 }),
+    msBrickLite: mat(THREE, 0xa8624c, { roughness: 0.72 }),
+    msConcrete: mat(THREE, 0x8a8680, { roughness: 0.7 }),
+    msFrame: mat(THREE, 0x6f6a64, { roughness: 0.68 }),
     shawBlue: mat(THREE, 0xb7c6cc, { roughness: 0.62 }),
     shawBlueDeep: mat(THREE, 0x8ea3ab, { roughness: 0.58 }),
     wysDark: mat(THREE, 0x5c564e, { roughness: 0.74 }),
@@ -480,12 +485,20 @@ function makePalette(THREE) {
       floors: 8, cols: 8, recess: 0.16, ac: true,
     }),
     msTowerFacade: facadeMat(THREE, {
-      wall: '#b85a3c', glass: '#4e6d78', band: '#c86a48', mullion: '#8a4030',
-      floors: 12, cols: 5, recess: 0.16, ac: true,
+      wall: '#9a5340', glass: '#4a6a78', band: '#a8624c', mullion: '#6e4034',
+      floors: 11, cols: 6, recess: 0.2, ac: true,
+    }),
+    msHighFacade: facadeMat(THREE, {
+      wall: '#8f8a84', glass: '#4a6874', band: '#9c9892', mullion: '#6a6660',
+      floors: 11, cols: 6, recess: 0.22, ac: true,
     }),
     msSlabFacade: facadeMat(THREE, {
-      wall: '#7d8a82', glass: '#4d6d78', band: '#8d9a90', mullion: '#c5c0b6',
-      floors: 8, cols: 10, recess: 0.16, ac: true,
+      wall: '#7a8680', glass: '#4d6d78', band: '#8b9690', mullion: '#c5c0b6',
+      floors: 4, cols: 10, recess: 0.18, ac: true,
+    }),
+    msBrickFacade: facadeMat(THREE, {
+      wall: '#8d4a38', glass: '#4a6874', band: '#9a5644', mullion: '#6a382c',
+      floors: 11, cols: 3, recess: 0.18,
     }),
     shhoFacade: facadeMat(THREE, {
       wall: '#f4f0e8', glass: '#5d7e8c', band: '#e8e4dc', mullion: '#b7b3aa',
@@ -1141,6 +1154,29 @@ function buildCwChu(THREE, mats, getGroundY) {
   return root;
 }
 
+function addMsRecessedBays(THREE, parent, mats, w, d, y0, floors, cols, pitch, glassMat = mats.glassDeep) {
+  const fw = (w * 0.84) / cols;
+  for (let j = 0; j < floors; j++) {
+    const y = y0 + j * pitch;
+    box(THREE, parent, w * 0.92, 0.1, 0.16, mats.msConcrete, 0, y + pitch * 0.92, d / 2 + 0.04, false);
+    box(THREE, parent, w * 0.92, 0.1, 0.16, mats.msConcrete, 0, y + pitch * 0.92, -d / 2 - 0.04, false);
+    for (let i = 0; i < cols; i++) {
+      const x = -w * 0.42 + fw * (i + 0.5);
+      box(THREE, parent, fw * 0.72, pitch * 0.52, 0.1, mats.msFrame, x, y + pitch * 0.48, d / 2 + 0.02, false);
+      box(THREE, parent, fw * 0.58, pitch * 0.4, 0.06, glassMat, x, y + pitch * 0.48, d / 2 + 0.08, false);
+      box(THREE, parent, fw * 0.72, pitch * 0.52, 0.1, mats.msFrame, x, y + pitch * 0.48, -d / 2 - 0.02, false);
+      box(THREE, parent, fw * 0.58, pitch * 0.4, 0.06, glassMat, x, y + pitch * 0.48, -d / 2 - 0.08, false);
+    }
+  }
+}
+
+function addMsBrickLouvers(THREE, parent, mats, w, h, x, y, z, slats = 14) {
+  box(THREE, parent, w, h, 0.1, mats.msBrick, x, y, z, false);
+  for (let i = 0; i < slats; i++) {
+    box(THREE, parent, w * 0.94, 0.045, 0.14, mats.msBrickLite, x, y - h / 2 + (i + 0.5) * (h / slats), z + 0.08, false);
+  }
+}
+
 function buildMorningside(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'morningside-college';
@@ -1148,33 +1184,86 @@ function buildMorningside(THREE, mats, getGroundY) {
   root.position.set(x, footprintY(getGroundY, 612, 1786, 80, 56), z);
   root.rotation.y = -7.4 * Math.PI / 180;
 
-  box(THREE, root, 42, 1.3, 28, mats.stone, 0, 0.65, 0);
-  const slab = detailedBlock(THREE, mats, {
-    wM: 52, dM: 18, hM: 25.1, floors: 7, facade: mats.msSlabFacade, fins: 12, plant: true,
-  });
-  slab.position.set(0, 1.3, 2);
-  addParapetCoping(THREE, slab, mats, 52 * SCALE, 18 * SCALE, 0.55 + 25.1 * SCALE + 0.22);
-  root.add(slab);
+  // Hillside plinth and landscape deck linking High Block, Low Block and dining hall.
+  box(THREE, root, 44, 1.35, 30, mats.stone, 0, 0.68, 0);
+  box(THREE, root, 40.4, 0.14, 26.4, mats.paveLite, 0.4, 1.42, 0.6, false);
+  addCourtyard(THREE, root, mats, 16.8, 9.4, 1.52);
 
+  // Low Block: 4-storey curvilinear Maurice R. Greenberg wing hugging the contour.
+  const low = new THREE.Group();
+  low.name = 'morningside-low-block';
+  const lowH = 14.2;
+  const segs = 5;
+  for (let i = 0; i < segs; i++) {
+    const t = i / (segs - 1) - 0.5;
+    const sx = t * 26.8;
+    const sz = 1.8 + 2.8 * Math.cos(t * Math.PI);
+    const yaw = -t * 0.32;
+    const seg = new THREE.Group();
+    seg.position.set(sx, 1.4, sz);
+    seg.rotation.y = yaw;
+    box(THREE, seg, 6.4, lowH, 9.6, mats.msSlabFacade, 0, lowH / 2, 0);
+    addMsRecessedBays(THREE, seg, mats, 6.4, 9.6, 0.55, 4, 2, lowH / 4, mats.glass);
+    addParapetCoping(THREE, seg, mats, 6.4, 9.6, lowH + 0.08);
+    low.add(seg);
+  }
+  box(THREE, low, 8.6, 3.2, 6.4, mats.msGreen, 16.8, 3.0, 4.4);
+  box(THREE, low, 7.8, 2.2, 0.12, mats.glassLite, 16.8, 3.1, 7.7, false);
+  root.add(low);
+
+  // High Block: 11-storey brick-and-glass tower at the surveyed 50.9 m roof,
+  // matching neighbouring S.H. Ho College height scale.
   const high = new THREE.Group();
+  high.name = 'morningside-high-block';
   const [hx, hz] = surveyToScene(603.5, 1809.5);
   high.position.set(hx - x, footprintY(getGroundY, 603.5, 1809.5, 22, 24) - root.position.y, hz - z);
-  high.add(detailedBlock(THREE, mats, {
-    wM: 14, dM: 16, hM: 50.9, floors: 14, facade: mats.msTowerFacade,
-    balconies: true, core: true, plant: true,
-  }));
-  box(THREE, high, 3.6, 48.4, 16.4, mats.msTerracotta, -6.2, 25.6, 0);
-  box(THREE, high, 2.4, 46.4, 0.16, mats.glassDeep, 6.4, 24.8, 8.2, false);
-  box(THREE, high, 8.4, 1.4, 6.2, mats.msTerracotta, 0, 51.6, 0);
+  const highW = 13.6;
+  const highD = 15.2;
+  const highH = 50.9 * SCALE;
+  const podiumH = 1.15;
+  box(THREE, high, highW + 0.7, podiumH, highD + 0.7, mats.stone, 0, podiumH / 2, 0);
+  box(THREE, high, highW, highH, highD, mats.msTowerFacade, 0, podiumH + highH / 2, 0);
+  addMsRecessedBays(THREE, high, mats, highW, highD, podiumH + 0.35, 11, 5, highH / 11);
+  // Warm terracotta stair / service bay with recessed windows — photo-accurate, not a blank slab.
+  const brickW = 3.35;
+  const brickH = highH * 0.98;
+  box(THREE, high, brickW, brickH, highD + 0.18, mats.msBrickFacade, -highW / 2 - brickW / 2 + 0.15, podiumH + brickH / 2, 0);
+  for (let j = 0; j < 11; j++) {
+    const y = podiumH + 0.55 + j * (brickH / 11);
+    box(THREE, high, 1.15, 1.05, 0.08, mats.glassDeep, -highW / 2 - brickW / 2 + 0.15, y, highD / 2 + 0.16, false);
+    box(THREE, high, 1.15, 1.05, 0.08, mats.glassDeep, -highW / 2 - brickW / 2 + 0.15, y, -highD / 2 - 0.16, false);
+  }
+  addMsBrickLouvers(THREE, high, mats, 2.6, brickH * 0.72, -highW / 2 - brickW - 0.08, podiumH + brickH * 0.52, 0, 16);
+  // Glass curtain on the harbour / sports-field face.
+  box(THREE, high, 4.6, highH * 0.9, 0.14, mats.glassDeep, 3.4, podiumH + highH * 0.48, highD / 2 + 0.1, false);
+  for (let i = 0; i < 6; i++) {
+    box(THREE, high, 0.07, highH * 0.9, 0.16, mats.metal, 1.3 + i * 0.84, podiumH + highH * 0.48, highD / 2 + 0.18, false);
+  }
+  addParapetCoping(THREE, high, mats, highW, highD, podiumH + highH + 0.08);
+  box(THREE, high, 4.8, 1.15, 3.6, mats.msConcrete, 1.6, podiumH + highH + 0.85, -1.2);
+  box(THREE, high, 2.2, highH + 0.6, 2.4, mats.msFrame, highW * 0.38, podiumH + (highH + 0.6) / 2, -highD * 0.28);
   root.add(high);
 
-  // Recessed dining-hall terrace with white colonnade, as in the overview photo.
-  box(THREE, root, 36, 4.4, 10, mats.white, 2, 3.4, 14);
-  addColonnade(THREE, root, mats, 32, 2.1, 18.2, 9);
-  box(THREE, root, 34, 2.6, 0.14, mats.glassLite, 2, 3.6, 19.1, false);
-  box(THREE, root, 36.4, 0.18, 10.4, mats.trim, 2, 5.7, 14, false);
-  box(THREE, root, 32.4, 0.12, 6.4, mats.paveLite, 2, 5.86, 16.4, false);
-  addCourtyard(THREE, root, mats, 14.4, 8.2, 1.42);
+  // Bridge link at 1/F forming the college gateway between High and Low Blocks.
+  box(THREE, root, 8.4, 0.28, 3.2, mats.msConcrete, -6.4, 5.55, 8.6);
+  box(THREE, root, 8.2, 1.55, 0.1, mats.glassLite, -6.4, 6.45, 10.15, false);
+  box(THREE, root, 8.2, 1.55, 0.1, mats.glassLite, -6.4, 6.45, 7.05, false);
+
+  // Glass-walled dining hall terrace overlooking Tolo Harbour / Haddon-Cave Field.
+  box(THREE, root, 34.8, 4.6, 10.6, mats.white, 1.6, 3.55, 14.2);
+  box(THREE, root, 33.6, 3.15, 0.12, mats.glassLite, 1.6, 3.45, 19.55, false);
+  box(THREE, root, 0.12, 3.15, 9.6, mats.glassLite, 18.9, 3.45, 14.2, false);
+  box(THREE, root, 0.12, 3.15, 9.6, mats.glassLite, -15.7, 3.45, 14.2, false);
+  for (let i = -6; i <= 6; i++) {
+    box(THREE, root, 0.08, 3.15, 0.1, mats.metal, 1.6 + i * 2.45, 3.45, 19.62, false);
+  }
+  addColonnade(THREE, root, mats, 32, 2.15, 18.55, 9);
+  box(THREE, root, 36.2, 0.18, 11.2, mats.trim, 1.6, 5.95, 14.2, false);
+  box(THREE, root, 33.4, 0.12, 6.8, mats.paveLite, 1.6, 6.12, 16.6, false);
+  box(THREE, root, 32.6, 0.08, 0.08, mats.rail, 1.6, 6.55, 19.85, false);
+  for (let i = 0; i < 8; i++) {
+    box(THREE, root, 7.2, 0.16, 0.62, mats.step, 12.4, 0.22 + i * 0.2, 20.6 - i * 0.58, false);
+  }
   return root;
 }
 
