@@ -11,8 +11,9 @@ import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
 import { pointInHighwayCorridor } from './campus-highways.js';
-import { inScienceParkFootprint } from './landmarks/science-park.js';
+import { inScienceParkFootprint, scienceParkBuildingExcluded } from './landmarks/science-park.js';
 import { pointOnCycleTrack } from './campus-cycle-track.js';
+import { harbourExclusionHit } from './landmarks/harbour-exteriors.js';
 
 const SCALE = 0.55;
 
@@ -26,9 +27,9 @@ const STADIUM_RING = [
   [461.7, 2181.4], [460.2, 2187.4],
 ];
 
-const FOLIAGE = [0x1a381c, 0x244820, 0x2d5428, 0x3a6230, 0x1e3e1e];
-const FOREST_LO = new THREE.Color(0x284624);
-const FOREST_HI = new THREE.Color(0x3a5b2e);
+const FOLIAGE = [0x16351c, 0x1f4a24, 0x2c5a28, 0x3d6a32, 0x4a7434, 0x245028, 0x355e2c, 0x1b4020];
+const FOREST_LO = new THREE.Color(0x244422);
+const FOREST_HI = new THREE.Color(0x3f6430);
 const CUT_ROCK = new THREE.Color(0x7d776b);
 const PLAZA = new THREE.Color(0xc8ccd0);
 const LAKE_RUSSET = new THREE.Color(0x6b502a);
@@ -45,7 +46,12 @@ const atmosphereState = {
   originalMap: null,
   campusMap: null,
   active: false,
+  lights: null,
 };
+
+const HK_SKY = 0xb7d4e8;
+const HK_FOG_FAR = 0xc5d8e4;
+const HK_FOG_NEAR = 0xc9dce8;
 
 function hash2(x, z) {
   const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
@@ -128,6 +134,12 @@ function buildingExcluded(ring) {
   for (const item of [...CHUNG_CHI_ACADEMIC_EXCLUSIONS, ...NA_UC_EXCLUSIONS, ...SHAW_WEST_EXCLUSIONS]) {
     if (exclusionHit(east, south, ring, item)) return true;
   }
+  if (harbourExclusionHit(east, south, ring)) return true;
+  if (typeof scienceParkBuildingExcluded === 'function' && scienceParkBuildingExcluded(ring)) return true;
+  if (inScienceParkFootprint(east, south, 8)) return true;
+  if (ring.some((p) => inScienceParkFootprint(p[0], p[1], 4))) return true;
+  if (pointOnCycleTrack(east, south, 4)) return true;
+  if (ring.some((p) => pointOnCycleTrack(p[0], p[1], 4))) return true;
   return false;
 }
 
@@ -240,29 +252,33 @@ function paintConcreteNoise(ctx, size, base) {
 function makeFacadeAtlas() {
   return {
     modernistWhiteGrid: makeCanvasTexture((ctx, size) => {
-      paintConcreteNoise(ctx, size, '#e6e8ea');
+      paintConcreteNoise(ctx, size, '#ddd8cc');
       const cols = 4;
       const rows = 5;
       const cw = size / cols;
       const rh = size / rows;
       for (let r = 0; r < rows; r++) {
-        ctx.fillStyle = '#eceee9';
-        ctx.fillRect(0, r * rh, size, 7);
+        ctx.fillStyle = '#ece6d8';
+        ctx.fillRect(0, r * rh, size, 8);
+        ctx.fillStyle = '#cfc6b4';
+        ctx.fillRect(0, r * rh + rh - 6, size, 6);
         for (let c = 0; c < cols; c++) {
-          const x = c * cw + cw * 0.18;
+          const x = c * cw + cw * 0.16;
           const y = r * rh + rh * 0.22;
-          const w = cw * 0.64;
-          const h = rh * 0.52;
-          ctx.fillStyle = '#1c242c';
+          const w = cw * 0.68;
+          const h = rh * 0.54;
+          ctx.fillStyle = '#1a242c';
           ctx.fillRect(x - 3, y - 3, w + 6, h + 8);
-          ctx.fillStyle = '#283440';
+          ctx.fillStyle = '#2a3c48';
           ctx.fillRect(x, y, w, h);
-          ctx.fillStyle = '#344656';
+          ctx.fillStyle = '#3a5464';
           ctx.fillRect(x + 2, y + 2, w * 0.46, h - 4);
-          ctx.fillStyle = 'rgba(186, 206, 218, 0.18)';
+          ctx.fillStyle = 'rgba(198, 220, 230, 0.28)';
           ctx.fillRect(x + 2, y + 2, w * 0.28, h - 4);
-          ctx.fillStyle = '#cfd5db';
+          ctx.fillStyle = '#d8d0c0';
           ctx.fillRect(x - 2, y + h, w + 4, 5);
+          ctx.fillStyle = '#b7c0c6';
+          ctx.fillRect(c * cw + cw * 0.5 - 1.5, r * rh + 8, 3, rh - 14);
         }
       }
     }),
@@ -390,22 +406,24 @@ function makeCampusSkyTex() {
   c.height = 512;
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#3d7eb8');
-  g.addColorStop(0.28, '#6eadd4');
-  g.addColorStop(0.52, '#a9cce0');
-  g.addColorStop(0.7, '#d3e3ee');
-  g.addColorStop(1, '#c5d5de');
+  g.addColorStop(0, '#2f74b4');
+  g.addColorStop(0.22, '#5aa0d0');
+  g.addColorStop(0.46, '#8fc0de');
+  g.addColorStop(0.64, '#c5dcea');
+  g.addColorStop(0.8, '#e4e4d8');
+  g.addColorStop(1, '#d5ddd8');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 1024, 512);
-  const sx = 0.62 * 1024;
-  const sy = 0.34 * 512;
-  const glow = ctx.createRadialGradient(sx, sy, 8, sx, sy, 220);
-  glow.addColorStop(0, 'rgba(255, 252, 244, 0.9)');
-  glow.addColorStop(0.16, 'rgba(255, 244, 220, 0.28)');
-  glow.addColorStop(1, 'rgba(255, 244, 220, 0)');
+  const sx = 0.64 * 1024;
+  const sy = 0.30 * 512;
+  const glow = ctx.createRadialGradient(sx, sy, 6, sx, sy, 250);
+  glow.addColorStop(0, 'rgba(255, 250, 236, 0.96)');
+  glow.addColorStop(0.12, 'rgba(255, 232, 186, 0.42)');
+  glow.addColorStop(0.38, 'rgba(255, 220, 170, 0.12)');
+  glow.addColorStop(1, 'rgba(255, 220, 170, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, 1024, 512);
-  ctx.fillStyle = 'rgba(255,255,255,0.38)';
+  ctx.fillStyle = 'rgba(255,255,255,0.42)';
   const clouds = [
     [140, 108, 86, 20], [280, 92, 64, 16], [430, 124, 98, 22],
     [610, 88, 72, 16], [760, 118, 90, 20], [900, 140, 58, 14],
@@ -415,12 +433,12 @@ function makeCampusSkyTex() {
     ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  const haze = ctx.createLinearGradient(0, 250, 0, 390);
+  const haze = ctx.createLinearGradient(0, 250, 0, 400);
   haze.addColorStop(0, 'rgba(214, 228, 236, 0)');
-  haze.addColorStop(0.55, 'rgba(206, 222, 232, 0.38)');
-  haze.addColorStop(1, 'rgba(186, 206, 216, 0)');
+  haze.addColorStop(0.5, 'rgba(198, 214, 220, 0.34)');
+  haze.addColorStop(1, 'rgba(176, 196, 204, 0.08)');
   ctx.fillStyle = haze;
-  ctx.fillRect(0, 240, 1024, 160);
+  ctx.fillRect(0, 240, 1024, 170);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
@@ -665,10 +683,10 @@ function addForestCanopy(group, data, sampler, flatten) {
         crownGeo,
         new THREE.MeshStandardMaterial({
           color,
-          roughness: 0.96,
+          roughness: 0.94,
           metalness: 0,
-          emissive: 0x0c180c,
-          emissiveIntensity: 0.04,
+          emissive: 0x102010,
+          emissiveIntensity: 0.035,
         }),
         items.length
       );
@@ -873,19 +891,19 @@ function rebuildFacades(group, data, sampler, flatten) {
 
   const facadeMats = {
     modernistWhiteGrid: new THREE.MeshStandardMaterial({
-      map: textures.modernistWhiteGrid, color: 0xffffff, roughness: 0.64,
+      map: textures.modernistWhiteGrid, color: 0xf3eee4, roughness: 0.62,
     }),
     concreteRibbon: new THREE.MeshStandardMaterial({
-      map: textures.concreteRibbon, color: 0xf4f6f7, roughness: 0.62,
+      map: textures.concreteRibbon, color: 0xe8ecec, roughness: 0.58,
     }),
     glassCurtain: new THREE.MeshStandardMaterial({
-      map: textures.glassCurtain, color: 0xd5e4ea, roughness: 0.28, metalness: 0.22,
+      map: textures.glassCurtain, color: 0xc5dce4, roughness: 0.24, metalness: 0.28,
     }),
     dormBalcony: new THREE.MeshStandardMaterial({
-      map: textures.dormBalcony, color: 0xf0f2f1, roughness: 0.7,
+      map: textures.dormBalcony, color: 0xefe6d6, roughness: 0.68,
     }),
     warmStoneAccent: new THREE.MeshStandardMaterial({
-      map: textures.warmStoneAccent, color: 0xd8d3c8, roughness: 0.76,
+      map: textures.warmStoneAccent, color: 0xd8cbb4, roughness: 0.74,
     }),
   };
 
@@ -989,10 +1007,70 @@ export function applyCampusEnvironment(campusRoot, data) {
   campusRoot.userData.environment = 'cuhk-photo-match';
   const scene = campusRoot.parent;
   if (scene) {
-    scene.background = new THREE.Color(0xc5d8e6);
-    scene.fog = new THREE.Fog(0xc5d8e6, 860, 3300);
+    scene.background = new THREE.Color(HK_SKY);
+    scene.fog = new THREE.Fog(HK_FOG_FAR, 1480, 4300);
   }
   return campusRoot;
+}
+
+function captureLightState(scene) {
+  if (atmosphereState.lights) return atmosphereState.lights;
+  const lights = { hemi: null, sun: null, fill: null };
+  scene.traverse((obj) => {
+    if (obj.isHemisphereLight && !lights.hemi) lights.hemi = obj;
+    if (obj.isDirectionalLight) {
+      if (obj.castShadow && !lights.sun) lights.sun = obj;
+      else if (!lights.fill) lights.fill = obj;
+    }
+  });
+  atmosphereState.lights = {
+    hemi: lights.hemi,
+    sun: lights.sun,
+    fill: lights.fill,
+    hemiSky: lights.hemi ? lights.hemi.color.getHex() : 0xfff1df,
+    hemiGround: lights.hemi ? lights.hemi.groundColor.getHex() : 0x8d7860,
+    hemiIntensity: lights.hemi ? lights.hemi.intensity : 0.42,
+    sunColor: lights.sun ? lights.sun.color.getHex() : 0xffc27a,
+    sunIntensity: lights.sun ? lights.sun.intensity : 2.05,
+    fillColor: lights.fill ? lights.fill.color.getHex() : 0xe7d7c4,
+    fillIntensity: lights.fill ? lights.fill.intensity : 0.16,
+  };
+  return atmosphereState.lights;
+}
+
+function applyHongKongDaylight(scene, on) {
+  const stored = captureLightState(scene);
+  if (on) {
+    if (stored.hemi) {
+      stored.hemi.color.setHex(0xc5def0);
+      stored.hemi.groundColor.setHex(0x8f7d58);
+      stored.hemi.intensity = 0.62;
+    }
+    if (stored.sun) {
+      stored.sun.color.setHex(0xffe0b0);
+      stored.sun.intensity = 2.42;
+    }
+    if (stored.fill) {
+      stored.fill.color.setHex(0xc5d8ea);
+      stored.fill.intensity = 0.3;
+    }
+    if (scene.environmentIntensity != null) scene.environmentIntensity = 0.84;
+  } else {
+    if (stored.hemi) {
+      stored.hemi.color.setHex(stored.hemiSky);
+      stored.hemi.groundColor.setHex(stored.hemiGround);
+      stored.hemi.intensity = stored.hemiIntensity;
+    }
+    if (stored.sun) {
+      stored.sun.color.setHex(stored.sunColor);
+      stored.sun.intensity = stored.sunIntensity;
+    }
+    if (stored.fill) {
+      stored.fill.color.setHex(stored.fillColor);
+      stored.fill.intensity = stored.fillIntensity;
+    }
+    if (scene.environmentIntensity != null) scene.environmentIntensity = 0.72;
+  }
 }
 
 function findSkyDome(scene) {
@@ -1004,6 +1082,69 @@ function findSkyDome(scene) {
     }
   });
   return found;
+}
+
+function addFacadeBox(parent, w, h, d, material, x, y, z) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function articulateArtMuseum(scene) {
+  if (!scene || scene.userData.w4dMuseumArticulated) return;
+  const museum = scene.getObjectByName('art-museum');
+  if (!museum) return;
+  scene.userData.w4dMuseumArticulated = true;
+  const wall = new THREE.MeshStandardMaterial({ color: 0xe8e4da, roughness: 0.62 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.56 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x24343c, roughness: 0.22, metalness: 0.28 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x9aa3a8, roughness: 0.36, metalness: 0.48 });
+  const plinth = new THREE.MeshStandardMaterial({ color: 0x8d918c, roughness: 0.7 });
+  const mw = 22 * SCALE;
+  const md = 35 * SCALE;
+  addFacadeBox(museum, mw + 0.35, 1.15, md + 0.35, plinth, 0, 0.58, 0);
+  for (let f = 0; f < 3; f++) {
+    const y = 4.55 + f * 2.15;
+    addFacadeBox(museum, mw - 1.1, 1.05, 0.08, glass, 0, y, md / 2 + 0.08);
+    addFacadeBox(museum, mw - 1.1, 1.05, 0.08, glass, 0, y, -md / 2 - 0.08);
+    addFacadeBox(museum, 0.08, 1.05, md - 2.4, glass, mw / 2 + 0.08, y, 0);
+    addFacadeBox(museum, 0.08, 1.05, md - 2.4, glass, -mw / 2 - 0.08, y, 0);
+    addFacadeBox(museum, mw + 0.2, 0.1, 0.18, trim, 0, y + 0.68, md / 2 + 0.16);
+    addFacadeBox(museum, mw + 0.2, 0.1, 0.18, trim, 0, y + 0.68, -md / 2 - 0.16);
+  }
+  const fins = 8;
+  for (let i = 0; i <= fins; i++) {
+    const x = -mw / 2 + (i / fins) * mw;
+    addFacadeBox(museum, 0.1, 6.2, 0.28, wall, x, 7.5, md / 2 + 0.22);
+    addFacadeBox(museum, 0.1, 6.2, 0.28, wall, x, 7.5, -md / 2 - 0.22);
+  }
+  addFacadeBox(museum, mw + 2.0, 0.22, md - 1.6, metal, 0, 11.05, 0);
+  addFacadeBox(museum, 3.4, 1.15, 2.4, trim, -2.2, 11.7, -2.4);
+  addFacadeBox(museum, 2.2, 0.55, 1.5, metal, 2.6, 11.45, 1.6);
+}
+
+function articulateLadyShaw(scene) {
+  if (!scene || scene.userData.w4dLadyShawArticulated) return;
+  const lady = scene.getObjectByName('lady-shaw-building');
+  if (!lady) return;
+  scene.userData.w4dLadyShawArticulated = true;
+  const trim = new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.58 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x2a3c46, roughness: 0.24, metalness: 0.26 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0xa0a8ac, roughness: 0.38, metalness: 0.44 });
+  const w = 62 * SCALE;
+  const d = 59 * SCALE;
+  const h = 16.0 * SCALE;
+  for (let f = 0; f < 5; f++) {
+    const y = 2.2 + f * ((h - 1.2) / 5);
+    addFacadeBox(lady, 0.08, 0.92, d - 2.2, glass, w / 2 + 0.1, y, 0);
+    addFacadeBox(lady, 0.08, 0.92, d - 2.2, glass, -w / 2 - 0.1, y, 0);
+    addFacadeBox(lady, w + 0.25, 0.08, 0.2, trim, 0, y + 0.58, d / 2 + 0.18);
+  }
+  addFacadeBox(lady, w + 0.4, 0.2, d + 0.4, metal, 0, 1.3 + h + 0.28, 0);
+  addFacadeBox(lady, 4.8, 1.2, 3.2, trim, 6.2, 1.3 + h + 0.85, -4.4);
 }
 
 function campusAtmosphereWanted(sceneKey, mode, waypointId) {
@@ -1022,6 +1163,8 @@ export function updateCampusAtmosphere(runtime, view) {
   const wanted = campusAtmosphereWanted(view.sceneKey, view.mode, view.waypointId);
 
   if (!atmosphereState.skyDome) atmosphereState.skyDome = findSkyDome(scene);
+  articulateArtMuseum(scene);
+  articulateLadyShaw(scene);
   const dome = atmosphereState.skyDome;
   if (dome && dome.material) {
     if (!atmosphereState.originalMap) atmosphereState.originalMap = dome.material.map;
@@ -1030,13 +1173,14 @@ export function updateCampusAtmosphere(runtime, view) {
 
   if (wanted) {
     const far = cameraY > 70 || String(view.waypointId || '').startsWith('cuhk')
-      || ['yia', 'chungchi', 'mall', 'colleges'].includes(view.waypointId);
-    scene.fog = new THREE.Fog(far ? 0xc5d8e6 : 0xc9dbe8, far ? 860 : 160, far ? 3300 : 1080);
-    scene.background = new THREE.Color(0xc5d8e6);
+      || ['yia', 'chungchi', 'mall', 'colleges', 'science-eng', 'new-asia', 'united-shaw', 'science-park', 'tolo-cycle'].includes(view.waypointId);
+    scene.fog = new THREE.Fog(far ? HK_FOG_FAR : HK_FOG_NEAR, far ? 1520 : 220, far ? 4400 : 1280);
+    scene.background = new THREE.Color(HK_SKY);
     if (dome && atmosphereState.campusMap) {
       dome.material.map = atmosphereState.campusMap;
       dome.material.needsUpdate = true;
     }
+    applyHongKongDaylight(scene, true);
     atmosphereState.active = true;
   } else if (atmosphereState.active) {
     if (view.sceneKey === 'route' && view.mode !== 'guide') {
@@ -1045,6 +1189,9 @@ export function updateCampusAtmosphere(runtime, view) {
     if (dome && atmosphereState.originalMap) {
       dome.material.map = atmosphereState.originalMap;
       dome.material.needsUpdate = true;
+    }
+    if (view.sceneKey === 'route' && view.mode !== 'guide') {
+      applyHongKongDaylight(scene, false);
     }
     atmosphereState.active = false;
   } else if (view.sceneKey === 'route' && view.mode !== 'guide') {
