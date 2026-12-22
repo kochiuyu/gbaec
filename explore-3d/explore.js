@@ -13,6 +13,9 @@ import {
   renderExplore,
 } from '../directions-video/three/walkthrough.js';
 import { buildCampus, campusExtent, surveyToScene } from './campus.js';
+import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
+import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
+import { createCampusRoutesLayer } from './routes-layer.js';
 
 const EYE = 1.62;
 const GUIDE_END = 90;
@@ -187,6 +190,8 @@ const state = {
   waypointId: 'overview',
   labelsOn: true,
   routeOn: true,
+  walkingOn: false,
+  shuttleOn: false,
   playing: false,
   guideT: 0,
   flying: false,
@@ -204,6 +209,8 @@ let routeLine = null;
 let corridorLine = null;
 let campusRoot = null;
 let campusSampler = null;
+let landmarkRoot = null;
+let campusRoutes = null;
 let fly = null;
 const EXTENT = campusExtent();
 const raycaster = new THREE.Raycaster();
@@ -222,6 +229,10 @@ const els = {
   help: document.getElementById('mode-help'),
   labelsBtn: document.getElementById('toggle-labels'),
   routeBtn: document.getElementById('toggle-route'),
+  walkingBtn: document.getElementById('toggle-walking'),
+  shuttleBtn: document.getElementById('toggle-shuttle'),
+  drawerWalkingBtn: document.getElementById('drawer-toggle-walking'),
+  drawerShuttleBtn: document.getElementById('drawer-toggle-shuttle'),
   guideBar: document.getElementById('guide-bar'),
   playBtn: document.getElementById('guide-play'),
   scrub: document.getElementById('guide-time'),
@@ -286,7 +297,36 @@ function applyScene(key, t) {
   if (routeLine) routeLine.visible = state.routeOn && key === 'route';
   if (corridorLine) corridorLine.visible = state.routeOn && key === 'corridor';
   if (campusRoot) campusRoot.visible = key === 'route';
+  if (landmarkRoot) landmarkRoot.visible = key === 'route';
+  syncCampusRoutes();
   updateCampusFog();
+}
+
+function syncCampusRoutes() {
+  if (!campusRoutes) return;
+  const onRoute = state.sceneKey === 'route';
+  campusRoutes.setTypeVisible('walking', onRoute && state.walkingOn);
+  campusRoutes.setTypeVisible('shuttle', onRoute && state.shuttleOn);
+  campusRoutes.setStopsVisible(onRoute && (state.walkingOn || state.shuttleOn));
+  campusRoutes.group.visible = onRoute && (state.walkingOn || state.shuttleOn);
+}
+
+function setRouteType(type, on) {
+  if (type === 'walking') state.walkingOn = !!on;
+  if (type === 'shuttle') state.shuttleOn = !!on;
+  const walkingOn = state.walkingOn;
+  const shuttleOn = state.shuttleOn;
+  [
+    [els.walkingBtn, walkingOn],
+    [els.drawerWalkingBtn, walkingOn],
+    [els.shuttleBtn, shuttleOn],
+    [els.drawerShuttleBtn, shuttleOn],
+  ].forEach(([btn, active]) => {
+    if (!btn) return;
+    btn.classList.toggle('is-on', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  syncCampusRoutes();
 }
 
 function updateCampusFog() {
@@ -479,44 +519,95 @@ function buildLabels() {
   }
 }
 
+function shortCampusLabel(text) {
+  return String(text || '')
+    .replace(/\s*[·•].*$/, '')
+    .replace('YIA', 'YIA')
+    .trim();
+}
+
+function campusJumpId(id) {
+  const map = {
+    yia: 'yia',
+    lake: 'chungchi',
+    pavilion: 'chungchi',
+    arch: 'chungchi',
+    crooked: 'chungchi',
+    chapel: 'chungchi',
+    stadium: 'yia',
+    mall: 'mall',
+    gate: 'mall',
+    library: 'mall',
+    science: 'mall',
+    lsk: 'mall',
+    harmony: 'colleges',
+    'new-asia-water-tower': 'colleges',
+    'united-water-tower': 'colleges',
+    chungchi: 'chungchi',
+    colleges: 'colleges',
+    'cuhk-overview': 'cuhk-overview',
+  };
+  return map[id] || 'cuhk-overview';
+}
+
+function addCampusLabel(label) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'map-label';
+  btn.textContent = shortCampusLabel(label.text);
+  btn.dataset.scene = 'route';
+  btn.dataset.id = campusJumpId(label.id);
+  btn.dataset.pos = label.pos.join(',');
+  btn.dataset.aerial = '1';
+  btn.dataset.interior = '0';
+  btn.dataset.campus = '1';
+  btn.dataset.band = label.band || 'mid';
+  btn.dataset.priority = String(label.priority || 20);
+  btn.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    jumpTo(btn.dataset.id);
+  });
+  els.labels.appendChild(btn);
+}
+
 function buildCampusLabels() {
   if (!campusRoot) return;
-  const labels = [
-    { id: 'yia', text: 'YIA', pos: surveyToScene(679.5, 2092), band: 'mid', priority: 2 },
-    { id: 'chungchi', text: 'Lake Ad Excellentiam', pos: surveyToScene(516, 2178), band: 'mid', priority: 3 },
-    { id: 'mall', text: 'University Mall', pos: surveyToScene(191, 1738), band: 'mid', priority: 4 },
-    { id: 'mall', text: 'University Library', pos: surveyToScene(44.5, 1739.5), band: 'mid', priority: 5 },
-    { id: 'colleges', text: 'New Asia College', pos: surveyToScene(427, 1604.5), band: 'far', priority: 6 },
-    { id: 'colleges', text: 'United College', pos: surveyToScene(77.5, 1591.5), band: 'far', priority: 7 },
-    { id: 'colleges', text: 'Shaw College', pos: surveyToScene(-190.5, 1445), band: 'far', priority: 8 },
-    { id: 'cuhk-overview', text: 'Tolo Harbour', pos: surveyToScene(1180, 2360), band: 'far', priority: 9 },
-    { id: 'mall', text: 'Science Centre', pos: surveyToScene(353, 1743), band: 'mid', priority: 10 },
-    { id: 'mall', text: 'Lee Shau Kee Building', pos: surveyToScene(-56.9, 1734.2), band: 'mid', priority: 11 },
+  const extras = [
+    { id: 'chungchi', text: 'Chung Chi College', survey: [376, 2140], lift: 12, band: 'mid', priority: 12 },
+    { id: 'colleges', text: 'New Asia College', survey: [427, 1604.5], lift: 14, band: 'far', priority: 13 },
+    { id: 'colleges', text: 'United College', survey: [77.5, 1591.5], lift: 14, band: 'far', priority: 14 },
+    { id: 'colleges', text: 'Shaw College', survey: [-190.5, 1445], lift: 12, band: 'far', priority: 15 },
+    { id: 'cuhk-overview', text: 'Tolo Harbour', survey: [1180, 2360], lift: 8, band: 'far', priority: 16 },
   ];
-  for (const label of labels) {
-    const east = 636 + label.pos[0] / 0.55;
-    const south = 2529 + (label.pos[1] - 50) / 0.55;
-    const ground = campusSampler
-      ? campusSampler.sceneHeight(east, south, { east: [575, 790], south: [2388, 2720] })
-      : 8;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'map-label';
-    btn.textContent = label.text;
-    btn.dataset.scene = 'route';
-    btn.dataset.id = label.id;
-    btn.dataset.pos = [label.pos[0], ground + 10, label.pos[1]].join(',');
-    btn.dataset.aerial = '1';
-    btn.dataset.interior = '0';
-    btn.dataset.campus = '1';
-    btn.dataset.band = label.band;
-    btn.dataset.priority = String(label.priority);
-    btn.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      jumpTo(label.id);
+  const merged = [];
+  const seen = new Set();
+  const push = (label) => {
+    const key = shortCampusLabel(label.text).toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    merged.push(label);
+  };
+  for (const label of (landmarkRoot && landmarkRoot.userData.labels) || []) {
+    push({
+      id: label.id,
+      text: label.text,
+      pos: label.pos,
+      band: label.band || (label.priority >= 6 ? 'far' : 'mid'),
+      priority: label.priority || 8,
     });
-    els.labels.appendChild(btn);
   }
+  for (const label of extras) {
+    const [x, z] = surveyToScene(label.survey[0], label.survey[1]);
+    const ground = campusRoot.userData.getGroundY ? campusRoot.userData.getGroundY(x, z) : 8;
+    push({
+      id: label.id,
+      text: label.text,
+      pos: [x, ground + label.lift, z],
+      band: label.band,
+      priority: label.priority,
+    });
+  }
+  merged.forEach(addCampusLabel);
 }
 
 function aerialOverview() {
@@ -579,21 +670,33 @@ function updateLabels() {
     btn.hidden = false;
     btn.style.left = left + 'px';
     btn.style.top = top + 'px';
-    const rect = btn.getBoundingClientRect();
-    const overlaps = (r) => placed.some((p) => !(r.right < p.left || r.left > p.right || r.bottom < p.top || r.top > p.bottom));
-    let tries = 0;
-    const maxTries = btn.dataset.campus === '1' ? 1 : 4;
-    while (overlaps(btn.getBoundingClientRect()) && tries < maxTries) {
-      top -= 22;
-      btn.style.top = top + 'px';
-      tries += 1;
+    const overlaps = (r) => placed.some((p) => !(r.right + 8 < p.left || r.left - 8 > p.right || r.bottom + 6 < p.top || r.top - 6 > p.bottom));
+    const offsets = btn.dataset.campus === '1'
+      ? [[0, 0], [0, -26], [0, 26], [0, -52], [42, -20], [-42, -20], [0, 52], [56, 18], [-56, 18], [0, -78], [70, -40], [-70, -40]]
+      : [[0, 0], [0, -22], [0, -44], [0, 22]];
+    let placedOk = false;
+    for (const [dx, dy] of offsets) {
+      btn.style.left = (left + dx) + 'px';
+      btn.style.top = (top + dy) + 'px';
+      if (!overlaps(btn.getBoundingClientRect())) {
+        placedOk = true;
+        break;
+      }
     }
-    const finalRect = btn.getBoundingClientRect();
-    if (overlaps(finalRect)) {
+    if (!placedOk) {
       btn.hidden = true;
       return;
     }
-    placed.push(finalRect);
+    const placedRect = btn.getBoundingClientRect();
+    const half = placedRect.width / 2;
+    const clampedLeft = Math.max(half + 8, Math.min(layerRect.width - half - 8, parseFloat(btn.style.left)));
+    btn.style.left = clampedLeft + 'px';
+    const clampedRect = btn.getBoundingClientRect();
+    if (overlaps(clampedRect)) {
+      btn.hidden = true;
+      return;
+    }
+    placed.push(clampedRect);
   });
 }
 
@@ -859,6 +962,17 @@ function bindUi() {
     if (routeLine) routeLine.visible = state.routeOn && state.sceneKey === 'route';
     if (corridorLine) corridorLine.visible = state.routeOn && state.sceneKey === 'corridor';
   });
+  const bindRouteToggle = (btn, type) => {
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const next = type === 'walking' ? !state.walkingOn : !state.shuttleOn;
+      setRouteType(type, next);
+    });
+  };
+  bindRouteToggle(els.walkingBtn, 'walking');
+  bindRouteToggle(els.shuttleBtn, 'shuttle');
+  bindRouteToggle(els.drawerWalkingBtn, 'walking');
+  bindRouteToggle(els.drawerShuttleBtn, 'shuttle');
   const setDrawer = (open) => {
     els.drawer.classList.toggle('is-open', open);
     els.drawerToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -1003,6 +1117,10 @@ async function boot() {
     if (!r.ok) throw new Error('Could not load CUHK campus data');
     return r.json();
   });
+  const routesData = await fetch('./data/cuhk-routes.json').then((r) => {
+    if (!r.ok) throw new Error('Could not load CUHK campus routes');
+    return r.json();
+  });
   await init(foot);
   runtime = getExploreRuntime();
   runtime.renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -1010,6 +1128,39 @@ async function boot() {
   campusRoot = buildCampus(campusData);
   campusSampler = campusRoot.userData.sampler;
   runtime.scene.add(campusRoot);
+  const getGroundY = campusRoot.userData.getGroundY;
+  const lower = createLowerCampusLandmarks(THREE, {
+    campusData,
+    getGroundY,
+    surveyToScene,
+  });
+  const central = createCentralUpperLandmarks(THREE, {
+    campusData,
+    getGroundY,
+    sampler: campusSampler,
+  });
+  const lakeEdge = lower.getObjectByName('lake-ad-excellentiam-edge');
+  if (lakeEdge) {
+    lakeEdge.traverse((obj) => {
+      if (obj.isMesh && obj.material && obj.material.transparent && obj.material.opacity < 0.95) {
+        obj.visible = false;
+      }
+    });
+  }
+  landmarkRoot = new THREE.Group();
+  landmarkRoot.name = 'cuhk-hero-landmarks';
+  landmarkRoot.add(lower, central);
+  landmarkRoot.userData.labels = [...(lower.userData.labels || []), ...(central.userData.labels || [])];
+  runtime.scene.add(landmarkRoot);
+  campusRoutes = createCampusRoutesLayer(THREE, routesData, {
+    walkingRadius: 1.15,
+    shuttleRadius: 1.55,
+    walkingLift: 0.55,
+    shuttleLift: 0.72,
+  });
+  runtime.scene.add(campusRoutes.group);
+  setRouteType('walking', false);
+  setRouteType('shuttle', false);
   hideRev91Fillers(runtime.route);
   runtime.scene.traverse((obj) => {
     if (obj.isMesh && obj.geometry && obj.geometry.type === 'SphereGeometry' && obj.geometry.parameters && obj.geometry.parameters.radius >= 400) {
@@ -1042,6 +1193,10 @@ async function boot() {
       playing: state.playing,
       labelsOn: state.labelsOn,
       routeOn: state.routeOn,
+      walkingOn: state.walkingOn,
+      shuttleOn: state.shuttleOn,
+      buildings: campusRoot && campusRoot.userData.buildingStats,
+      trees: campusRoot && campusRoot.userData.treeCount,
       camera: runtime.camera.position.toArray(),
       canvas: (() => {
         const canvas = runtime.renderer.domElement;
@@ -1060,6 +1215,14 @@ async function boot() {
     applyGuideTime,
     play: () => { if (!state.playing) els.playBtn.click(); },
     pause: () => { if (state.playing) els.playBtn.click(); },
+    setCampusRoutes: (opts = {}) => {
+      if (opts.walking != null) setRouteType('walking', opts.walking);
+      if (opts.shuttle != null) setRouteType('shuttle', opts.shuttle);
+    },
+    lookAt: (pos, look, fov = 48) => {
+      setCameraPose({ pos, look, fov });
+      configureOrbit();
+    },
   };
   window.__ready = true;
   requestAnimationFrame(tick);

@@ -49,6 +49,8 @@
       <div class="hud-toggles">
         <button type="button" id="toggle-labels" class="chip is-on" aria-pressed="true">Labels</button>
         <button type="button" id="toggle-route" class="chip is-on" aria-pressed="true">Route line</button>
+        <button type="button" id="toggle-walking" class="chip" aria-pressed="false">Walking</button>
+        <button type="button" id="toggle-shuttle" class="chip" aria-pressed="false">Shuttles</button>
         <button type="button" id="drawer-toggle" class="chip" aria-expanded="true" aria-controls="control-drawer">Places</button>
       </div>
     </div>
@@ -59,6 +61,13 @@
         <button type="button" id="drawer-close" class="icon-btn" aria-label="Close landmark list">×</button>
       </div>
       <ol id="waypoint-list" class="waypoint-list"></ol>
+      <div class="drawer-routes" aria-label="Campus routes">
+        <p class="waypoint-group">Campus routes</p>
+        <div class="drawer-route-toggles">
+          <button type="button" id="drawer-toggle-walking" class="chip" aria-pressed="false">Walking routes</button>
+          <button type="button" id="drawer-toggle-shuttle" class="chip" aria-pressed="false">Shuttle 1A·1B, 2, 3</button>
+        </div>
+      </div>
       <p class="drawer-help" id="mode-help">Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan.</p>
     </aside>
 
