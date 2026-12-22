@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CUHK campus routes pack · preview</title>
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light; }
+    html, body { margin: 0; height: 100%; background: #1a1220; font-family: "Segoe UI", sans-serif; }
+    #viewport { position: absolute; inset: 0; }
+    #hud {
+      position: absolute; top: 12px; left: 12px; z-index: 2;
+      width: min(360px, calc(100vw - 24px));
+      background: rgba(255,255,255,.94); color: #2a2030;
+      border-radius: 14px; padding: 12px 14px 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.22);
+    }
+    h1 { font-size: 15px; margin: 0 0 4px; }
+    .sub { margin: 0 0 10px; font-size: 12px; color: #5b4d63; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    button {
+      border: 0; border-radius: 999px; padding: 5px 10px;
+      background: #efe6f2; color: #2a2030; cursor: pointer; font-size: 12px;
+    }
+    button.is-on { background: #5b2d6e; color: #fff; }
+    #route-list { max-height: 42vh; overflow: auto; font-size: 12px; }
+    .route {
+      display: grid; grid-template-columns: 12px 1fr auto; gap: 8px;
+      align-items: start; padding: 6px 0; border-top: 1px solid #eadfed;
+    }
+    .swatch { width: 12px; height: 12px; border-radius: 50%; margin-top: 3px; }
+    .meta { color: #5b4d63; }
+    #status {
+      position: absolute; left: 12px; bottom: 12px; z-index: 2;
+      background: rgba(26,18,32,.72); color: #fff; padding: 6px 10px;
+      border-radius: 8px; font-size: 12px;
+    }
+    #loading {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      background: #1a1220; color: #f4efe6; z-index: 3;
+    }
+    #loading.is-done { display: none; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.min.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div id="loading">Loading CUHK campus routes preview…</div>
+  <aside id="hud">
+    <h1>CUHK walking &amp; shuttle routes</h1>
+    <p class="sub">Standalone overlay preview. Does not load explore.js.</p>
+    <div class="row">
+      <button type="button" data-view="overview" class="is-on">Overview</button>
+      <button type="button" data-view="lower">Lower campus</button>
+      <button type="button" id="toggle-walk" class="is-on">Walking</button>
+      <button type="button" id="toggle-shuttle" class="is-on">Shuttle</button>
+      <button type="button" id="toggle-stops" class="is-on">Stops</button>
+    </div>
+    <div id="route-list"></div>
+  </aside>
+  <div id="status">Booting…</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { buildCampus } from './campus.js';
+    import { createCampusRoutesLayer } from './routes-layer.js';
+
+    const VIEWS = {
+      overview: { pos: [310, 455, 95], look: [-175, 42, -310], fov: 50 },
+      lower: { pos: [128, 148, 128], look: [-12, 8, -70], fov: 50 },
+    };
+
+    const els = {
+      viewport: document.getElementById('viewport'),
+      loading: document.getElementById('loading'),
+      list: document.getElementById('route-list'),
+      status: document.getElementById('status'),
+    };
+
+    const errors = [];
+    window.addEventListener('error', (ev) => errors.push(String(ev.message || ev.error || 'error')));
+
+    function setStatus(text) { els.status.textContent = text; }
+
+    async function loadJson(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Could not load ' + url + ' (' + res.status + ')');
+      return res.json();
+    }
+
+    function surveyFromScene(x, z) {
+      return [636 + x / 0.55, 2529 + (z - 50) / 0.55];
+    }
+
+    function verifyRoutes(campusData, routesData, sampler) {
+      const flatten = campusData.hero?.flatten;
+      const issues = [];
+      let minClear = Infinity;
+      let maxClear = -Infinity;
+      let points = 0;
+      for (const route of routesData.routes) {
+        if (!route.points || route.points.length < 2) issues.push(route.id + ' has too few points');
+        for (const p of route.points || []) {
+          points += 1;
+          if (!p || p.length < 3 || p.some((v) => typeof v !== 'number' || !Number.isFinite(v))) {
+            issues.push(route.id + ' has a non-finite point');
+            continue;
+          }
+          const [east, south] = surveyFromScene(p[0], p[2]);
+          const ground = sampler.sceneHeight(east, south, flatten);
+          const clear = p[1] - ground;
+          minClear = Math.min(minClear, clear);
+          maxClear = Math.max(maxClear, clear);
+          if (clear < 0.12) issues.push(route.id + ' sinks into terrain');
+        }
+      }
+      return { issues, minClear, maxClear, points };
+    }
+
+    async function boot() {
+      const campusData = await loadJson('./data/cuhk-campus.json');
+      const routesData = await loadJson('./data/cuhk-routes.json');
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      els.viewport.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf0d4b4);
+      scene.fog = new THREE.Fog(0xf0d4b4, 420, 2200);
+
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 2800);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.maxPolarAngle = Math.PI * 0.48;
+      controls.maxDistance = 1200;
+
+      scene.add(new THREE.HemisphereLight(0xfff1dc, 0x8aa06a, 1.05));
+      const sun = new THREE.DirectionalLight(0xfff4e0, 1.15);
+      sun.position.set(180, 260, 90);
+      sun.castShadow = true;
+      scene.add(sun);
+
+      const campusRoot = buildCampus(campusData);
+      scene.add(campusRoot);
+      const sampler = campusRoot.userData.sampler;
+      const check = verifyRoutes(campusData, routesData, sampler);
+
+      const layer = createCampusRoutesLayer(THREE, routesData, {
+        walkingRadius: 1.15,
+        shuttleRadius: 1.55,
+      });
+      scene.add(layer.group);
+      const cleanShot = new URLSearchParams(location.search).has('clean');
+      if (cleanShot) document.getElementById('hud').style.display = 'none';
+
+      const state = { view: 'overview', walking: true, shuttle: true, stops: true };
+
+      function applyView(name) {
+        const view = VIEWS[name] || VIEWS.overview;
+        state.view = name;
+        camera.fov = view.fov;
+        camera.updateProjectionMatrix();
+        camera.position.set(...view.pos);
+        controls.target.set(...view.look);
+        camera.lookAt(...view.look);
+        controls.update();
+        document.querySelectorAll('[data-view]').forEach((btn) => {
+          btn.classList.toggle('is-on', btn.dataset.view === name);
+        });
+        setStatus((name === 'lower' ? 'Lower campus' : 'Campus overview') +
+          ' · clearance ' + check.minClear.toFixed(2) + '–' + check.maxClear.toFixed(2));
+      }
+
+      function syncToggles() {
+        layer.setTypeVisible('walking', state.walking);
+        layer.setTypeVisible('shuttle', state.shuttle);
+        layer.setStopsVisible(state.stops);
+        document.getElementById('toggle-walk').classList.toggle('is-on', state.walking);
+        document.getElementById('toggle-shuttle').classList.toggle('is-on', state.shuttle);
+        document.getElementById('toggle-stops').classList.toggle('is-on', state.stops);
+      }
+
+      els.list.innerHTML = layer.routes.map((route) => (
+        '<div class="route">' +
+          '<span class="swatch" style="background:' + route.color + '"></span>' +
+          '<div><strong>' + route.shortName + '</strong> · ' + route.type +
+          '<div class="meta">' + route.name + '</div>' +
+          '<div class="meta">' + route.distanceM + ' m · ' + route.minutes + ' min · ' +
+          (route.stops || []).length + ' stops</div></div>' +
+          '<button type="button" data-route="' + route.id + '" class="is-on">On</button>' +
+        '</div>'
+      )).join('');
+
+      document.querySelectorAll('[data-view]').forEach((btn) => {
+        btn.addEventListener('click', () => applyView(btn.dataset.view));
+      });
+      document.getElementById('toggle-walk').addEventListener('click', () => {
+        state.walking = !state.walking; syncToggles();
+      });
+      document.getElementById('toggle-shuttle').addEventListener('click', () => {
+        state.shuttle = !state.shuttle; syncToggles();
+      });
+      document.getElementById('toggle-stops').addEventListener('click', () => {
+        state.stops = !state.stops; syncToggles();
+      });
+      els.list.querySelectorAll('[data-route]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.route;
+          const holder = layer.group.getObjectByName('route-' + id);
+          const next = !(holder && holder.visible);
+          layer.setRouteVisible(id, next);
+          btn.classList.toggle('is-on', next);
+          btn.textContent = next ? 'On' : 'Off';
+        });
+      });
+
+      function resize() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        renderer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      window.addEventListener('resize', resize);
+
+      applyView('overview');
+      syncToggles();
+      els.loading.classList.add('is-done');
+
+      function tick() {
+        controls.update();
+        renderer.render(scene, camera);
+        requestAnimationFrame(tick);
+      }
+      tick();
+
+      window.__routesPreview = {
+        ready: true,
+        errors,
+        issues: check.issues,
+        minClear: check.minClear,
+        maxClear: check.maxClear,
+        points: check.points,
+        routeCount: layer.routes.length,
+        stopCount: layer.stops.length,
+        jsonBytes: JSON.stringify(routesData).length,
+        routes: layer.routes,
+        stops: layer.stops.map((s) => ({ id: s.id, name: s.name, pos: s.pos, routes: s.routes })),
+        setView: applyView,
+        getState: () => ({ ...state, camera: camera.position.toArray() }),
+      };
+      window.__ready = true;
+    }
+
+    boot().catch((err) => {
+      console.error(err);
+      window.__error = String(err && err.stack || err);
+      els.loading.textContent = 'Preview failed: ' + (err && err.message || err);
+    });
+  </script>
+</body>
+</html>
