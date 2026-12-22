@@ -393,14 +393,6 @@ function placeAt(group, east, south, getGroundY) {
   return { x, y, z };
 }
 
-function windowPane(THREE, parent, mats, w, h, x, y, z, axis, sign, deep = true) {
-  if (axis === 'z') {
-    box(THREE, parent, w, h, 0.07, deep ? mats.glassDeep : mats.glass, x, y, z + sign * 0.02, false);
-  } else {
-    box(THREE, parent, 0.07, h, w, deep ? mats.glassDeep : mats.glass, x + sign * 0.02, y, z, false);
-  }
-}
-
 function ribbonFace(THREE, parent, mats, span, y, faceZ, paneH = 0.72, inset = 0.08) {
   box(THREE, parent, span * 0.92, paneH, 0.08, mats.glassDeep, 0, y, faceZ + Math.sign(faceZ) * inset, false);
 }
