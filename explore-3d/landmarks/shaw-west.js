@@ -17,9 +17,10 @@
  *   Morningside — brick/grey tower, grey-green slab, white colonnade
  *   PGH / I-House — cream, ochre and grey hostel towers with AC bays
  *
- * Hyatt Regency Sha Tin and CUHK Medical Centre already stand as the
- * photo-matched Rev 91 models in scene/walkthrough.js, so this module
- * records their surveyed exclusions and labels without drawing a second copy.
+ * Hyatt Regency Sha Tin and CUHK Medical Centre are drawn here on their
+ * surveyed Chak Cheung Street footprints, east and north-east of University
+ * Station. The Rev 91 walkthrough copies sit beside CYT for the Room 928
+ * film, so this module hides those misplaced shells once the map is live.
  *
  * Note: the baked campus landmark pin labelled "Shaw College" sits on the
  * Wu Yee Sun College footprint. These models follow OSM / Lands footprints.
@@ -203,9 +204,31 @@ export const SHAW_WEST_LABELS = [
   labelAt('shho', 'S.H. Ho College · 善衡書院', 568, 1862, 42, { band: 'far', priority: 15 }),
   labelAt('pgh', 'Postgraduate Halls · 研究生宿舍', 40, 1240, 32, { band: 'far', priority: 16 }),
   labelAt('ihouse', 'International House · 國際生舍堂', -12, 1304, 32, { band: 'far', priority: 16 }),
-  labelAt('hyatt', 'Hyatt Regency Sha Tin · 凱悅酒店', 692, 2597, 62, { band: 'far', priority: 7 }),
-  labelAt('cuhkmc', 'CUHK Medical Centre · 中大醫院', 703, 2404, 50, { band: 'far', priority: 7 }),
+  // Anchors are the Lands Department / OSM roof centroids, not the Rev 91 film props.
+  labelAt('hyatt', 'Hyatt Regency Sha Tin · 凱悅酒店', 685.71, 2603.48, 78, { band: 'far', priority: 7 }),
+  labelAt('cuhkmc', 'CUHK Medical Centre · 中大醫院', 703.03, 2403.18, 58, { band: 'far', priority: 7 }),
 ];
+
+/** Surveyed roof rings used to seat the hero models. */
+export const HYATT_SHA_TIN = {
+  east: 685.71,
+  south: 2603.48,
+  heightM: 96,
+  ring: [
+    [678.9, 2641.6], [685.5, 2640.2], [687.1, 2649.9], [722.7, 2645.2], [720.9, 2633.7],
+    [717.9, 2622.1], [715.0, 2613.5], [711.5, 2604.9], [713.6, 2603.9], [706.1, 2589.5],
+    [697.3, 2576.8], [687.4, 2565.6], [677.3, 2556.6], [664.9, 2572.6], [667.9, 2575.0],
+    [660.8, 2583.5], [663.3, 2585.6], [657.9, 2592.1], [660.6, 2596.1], [665.8, 2601.4],
+    [668.4, 2606.9], [671.2, 2611.2], [669.4, 2612.2],
+  ],
+};
+
+export const CUHK_MEDICAL_CENTRE = {
+  east: 703.03,
+  south: 2403.18,
+  heightM: 52,
+  ring: [[655.0, 2357.0], [639.5, 2421.4], [750.7, 2449.5], [766.9, 2384.8]],
+};
 
 function lerp(a, b, t) {
   return a + (b - a) * t;
@@ -466,6 +489,23 @@ function makePalette(THREE) {
       wall: '#d8dad4', glass: '#547383', band: '#eceee8', mullion: '#c4c8c2',
       floors: 9, cols: 6, recess: 0.18, ac: true, balcony: true,
     }),
+    hyattCream: mat(THREE, 0xe7dcc4, { roughness: 0.62 }),
+    hyattBand: mat(THREE, 0xf0e6d2, { roughness: 0.55 }),
+    hyattTeal: glass(THREE, 0x2f6f78, 0.9),
+    hyattGlass: glass(THREE, 0x3d7f88, 0.86),
+    hyattCrown: mat(THREE, 0xd7efe8, { roughness: 0.42 }),
+    hyattPodium: mat(THREE, 0xf3efe6, { roughness: 0.7 }),
+    hyattStone: mat(THREE, 0xcbbba4, { roughness: 0.84 }),
+    pool: mat(THREE, 0x2aa8b8, { roughness: 0.12, metalness: 0.18, emissive: 0x147888, emissiveIntensity: 0.22 }),
+    poolDeck: mat(THREE, 0xe8e2d4, { roughness: 0.78 }),
+    mcWhite: mat(THREE, 0xf4f6f7, { roughness: 0.48 }),
+    mcSilver: mat(THREE, 0xc5ced4, { roughness: 0.34, metalness: 0.42 }),
+    mcFin: mat(THREE, 0xe8eef1, { roughness: 0.32, metalness: 0.28 }),
+    mcGlass: glass(THREE, 0x3a7f96, 0.88),
+    mcGlassDeep: glass(THREE, 0x24586c, 0.92),
+    mcCrown: mat(THREE, 0x1c2730, { roughness: 0.46 }),
+    mcPodium: mat(THREE, 0xb7bec3, { roughness: 0.72 }),
+    helipad: mat(THREE, 0x3d4a42, { roughness: 0.7 }),
   };
 }
 
@@ -1037,6 +1077,299 @@ function buildPostgraduateAndIHouse(THREE, mats, getGroundY) {
   return root;
 }
 
+function canvasSign(THREE, text, opts = {}) {
+  const c = document.createElement('canvas');
+  c.width = opts.width || 1024;
+  c.height = opts.height || 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = opts.bg || '#d7efe8';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = opts.color || '#14302c';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `bold ${opts.font || 120}px sans-serif`;
+  ctx.fillText(text, c.width / 2, c.height / 2 + 4);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.42,
+    metalness: 0.08,
+  });
+}
+
+function ringYaw(ring) {
+  let best = 0;
+  let bestLen = -1;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const de = b[0] - a[0];
+    const ds = b[1] - a[1];
+    const len = Math.hypot(de, ds);
+    if (len > bestLen) {
+      bestLen = len;
+      best = Math.atan2(ds, de);
+    }
+  }
+  // Scene +Z is south, so a survey heading of atan2(ds, de) maps to yaw = -heading.
+  return -best;
+}
+
+function curvedHotelShape(THREE, halfLen, depth, bow) {
+  const shape = new THREE.Shape();
+  const steps = 22;
+  shape.moveTo(-halfLen, -depth * 0.5);
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const x = -halfLen + u * halfLen * 2;
+    const z = -depth * 0.5 - bow * Math.sin(u * Math.PI);
+    shape.lineTo(x, z);
+  }
+  shape.lineTo(halfLen, depth * 0.42);
+  for (let i = steps; i >= 0; i--) {
+    const u = i / steps;
+    const x = -halfLen + u * halfLen * 2;
+    const z = depth * 0.42 + bow * 0.28 * Math.sin(u * Math.PI);
+    shape.lineTo(x, z);
+  }
+  shape.closePath();
+  return shape;
+}
+
+function extrudeShape(THREE, shape, height, material, y0) {
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 18 });
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.y = y0;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function hideMisplacedRev91Landmarks(anchor) {
+  let root = anchor;
+  while (root && root.parent) root = root.parent;
+  if (!root || typeof root.getObjectByName !== 'function') return false;
+  const filmHyatt = root.getObjectByName('Hyatt Regency Hong Kong Sha Tin');
+  if (filmHyatt) filmHyatt.visible = false;
+  const corner = root.getObjectByName('mc-podium-corner');
+  const entrance = root.getObjectByName('mc-podium-entrance');
+  const geo = (corner && corner.parent) || (entrance && entrance.parent);
+  if (geo && !geo.userData.w2cMedicalHidden) {
+    geo.userData.w2cMedicalHidden = true;
+    for (const child of geo.children) {
+      if (child.name === 'University Station') continue;
+      const x = child.position.x;
+      const z = child.position.z;
+      if (x > 5.5 && x < 52 && z > -46 && z < -7.2) child.visible = false;
+    }
+  }
+  return !!(filmHyatt || geo);
+}
+
+function buildHyattRegency(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'hyatt-regency-sha-tin';
+  const east = HYATT_SHA_TIN.east;
+  const south = HYATT_SHA_TIN.south;
+  const [x, z] = surveyToScene(east, south);
+  const y = footprintY(getGroundY, east, south, 62, 88);
+  g.position.set(x, y, z);
+  // Long axis of the OSM hotel slab runs north-east; curve faces Chak Cheung / CYT.
+  g.rotation.y = ringYaw(HYATT_SHA_TIN.ring) + Math.PI * 0.5;
+
+  const podiumH = 4.6;
+  const towerH = HYATT_SHA_TIN.heightM * SCALE;
+  const halfLen = 16.4;
+  const depth = 7.4;
+  const bow = 2.35;
+
+  box(THREE, g, 38.5, 0.28, 28.5, mats.hyattStone, 0.4, 0.12, 1.2, false);
+  const podium = extrudeShape(THREE, curvedHotelShape(THREE, halfLen + 2.4, depth + 4.8, bow + 0.4), podiumH, mats.hyattPodium, 0.18);
+  g.add(podium);
+  box(THREE, g, 34.8, 2.35, 0.18, mats.hyattGlass, 0, 2.55, -depth * 0.5 - bow - 1.55, false);
+  box(THREE, g, 18.6, 2.15, 8.4, mats.hyattPodium, 11.4, 1.2, 6.8);
+  box(THREE, g, 17.8, 1.7, 0.12, mats.hyattTeal, 11.4, 1.55, 11.05, false);
+
+  const shaft = extrudeShape(
+    THREE,
+    curvedHotelShape(THREE, halfLen, depth, bow),
+    towerH - podiumH,
+    mats.hyattCream,
+    podiumH,
+  );
+  g.add(shaft);
+
+  const floors = 24;
+  const floorH = (towerH - podiumH - 2.4) / floors;
+  for (let f = 0; f < floors; f++) {
+    const fy = podiumH + 0.28 + f * floorH;
+    const band = extrudeShape(
+      THREE,
+      curvedHotelShape(THREE, halfLen + 0.22, depth + 0.28, bow + 0.1),
+      0.22,
+      mats.hyattBand,
+      fy,
+    );
+    band.castShadow = false;
+    g.add(band);
+    const glassBand = extrudeShape(
+      THREE,
+      curvedHotelShape(THREE, halfLen + 0.08, depth + 0.12, bow + 0.04),
+      floorH * 0.52,
+      f % 3 === 0 ? mats.hyattTeal : mats.hyattGlass,
+      fy + 0.24,
+    );
+    glassBand.castShadow = false;
+    g.add(glassBand);
+  }
+
+  // Vertical champagne bay ribs on the curved guest-room face.
+  for (let i = 0; i < 13; i++) {
+    const u = i / 12;
+    const lx = -halfLen + u * halfLen * 2;
+    const lz = -depth * 0.5 - bow * Math.sin(u * Math.PI) - 0.12;
+    box(THREE, g, 0.16, towerH - podiumH - 1.6, 0.22, mats.hyattCream, lx, podiumH + (towerH - podiumH) / 2, lz, false);
+  }
+
+  // Stepped north wing, shorter than the main curve, as in the harbour photos.
+  box(THREE, g, 7.2, towerH * 0.62, 6.4, mats.hyattGlass, -halfLen - 2.4, podiumH + towerH * 0.31, 1.1);
+  box(THREE, g, 7.5, 0.22, 6.7, mats.hyattCream, -halfLen - 2.4, podiumH + towerH * 0.62, 1.1, false);
+  box(THREE, g, 5.4, towerH * 0.38, 5.2, mats.hyattTeal, -halfLen - 3.1, podiumH + towerH * 0.81, 1.4);
+
+  const crown = extrudeShape(
+    THREE,
+    curvedHotelShape(THREE, halfLen + 0.35, depth + 0.4, bow + 0.1),
+    2.15,
+    mats.hyattCrown,
+    towerH - 2.05,
+  );
+  g.add(crown);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 1.7), canvasSign(THREE, 'HYATT', {
+    bg: '#d7efe8', color: '#14302c', font: 150,
+  }));
+  sign.position.set(0.2, towerH - 1.05, -depth * 0.5 - bow - 0.28);
+  g.add(sign);
+
+  // Porte-cochere on the Chak Cheung / station approach.
+  box(THREE, g, 9.4, 0.18, 5.6, mats.hyattCrown, -2.2, 3.55, -depth * 0.5 - bow - 3.6, false);
+  for (const px of [-6.2, 1.8]) {
+    cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px, 1.7, -depth * 0.5 - bow - 5.6, 10);
+  }
+  box(THREE, g, 8.6, 0.08, 6.4, mats.pave, -2.2, 0.08, -depth * 0.5 - bow - 4.4, false);
+
+  // Turquoise pool terrace on the railway / podium deck side.
+  box(THREE, g, 16.8, 0.16, 11.4, mats.poolDeck, 8.6, 0.22, 10.6, false);
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.18, 28), mats.pool);
+  pool.scale.set(1.35, 1, 0.92);
+  pool.position.set(8.6, 0.34, 10.6);
+  pool.receiveShadow = true;
+  g.add(pool);
+  box(THREE, g, 3.2, 1.8, 3.2, mats.hyattPodium, 14.8, 1.05, 13.4);
+  for (const [lx, lz] of [[3.4, 14.2], [6.2, 14.6], [11.4, 14.6], [14.2, 13.8]]) {
+    box(THREE, g, 1.5, 0.12, 0.55, mats.hyattCream, lx, 0.42, lz, false);
+  }
+
+  g.userData.anchor = [x, y + towerH + 2, z];
+  return g;
+}
+
+function addHospitalFins(THREE, parent, mats, w, h, d, y, x, z, alongX) {
+  const span = alongX ? w : d;
+  const count = Math.max(8, Math.round(span / 0.72));
+  for (let i = 0; i <= count; i++) {
+    const t = -span / 2 + (i / count) * span;
+    if (alongX) box(THREE, parent, 0.14, h, 0.28, mats.mcFin, x + t, y, z + d / 2 + 0.16, false);
+    else box(THREE, parent, 0.28, h, 0.14, mats.mcFin, x + w / 2 + 0.16, y, z + t, false);
+  }
+}
+
+function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'cuhk-medical-centre';
+  const east = CUHK_MEDICAL_CENTRE.east;
+  const south = CUHK_MEDICAL_CENTRE.south;
+  const [x, z] = surveyToScene(east, south);
+  const y = footprintY(getGroundY, east, south, 110, 64);
+  g.position.set(x, y, z);
+  g.rotation.y = ringYaw(CUHK_MEDICAL_CENTRE.ring);
+
+  const podiumH = 6.4;
+  const towerH = CUHK_MEDICAL_CENTRE.heightM * SCALE;
+  const long = 58.5;
+  const deep = 28.4;
+
+  box(THREE, g, long + 4.2, 0.22, deep + 5.4, mats.mcPodium, 0, 0.1, 0.4, false);
+  box(THREE, g, long + 1.6, podiumH, deep + 2.2, mats.mcPodium, 0, podiumH / 2, 0);
+  // Broad glazed atrium podium facing University Station / Chak Cheung Street.
+  box(THREE, g, long * 0.72, podiumH - 1.3, 0.16, mats.mcGlassDeep, -2.4, podiumH * 0.52, deep / 2 + 1.18, false);
+  box(THREE, g, 10.5, podiumH - 1.6, 0.14, mats.mcGlass, 16.8, podiumH * 0.5, deep / 2 + 1.2, false);
+  const corner = new THREE.Mesh(
+    new THREE.CylinderGeometry(7.4, 7.4, podiumH, 28, 1, false, Math.PI * 0.85, Math.PI * 0.7),
+    mats.mcPodium,
+  );
+  corner.position.set(-long / 2 + 4.2, podiumH / 2, deep / 2 - 2.4);
+  corner.castShadow = true;
+  g.add(corner);
+  box(THREE, g, 8.6, 3.4, 0.12, mats.mcGlassDeep, -long / 2 + 6.4, 2.1, deep / 2 + 1.22, false);
+
+  // Two stepped clinical wings: Jockey Club Clinical Tower and Li Ka Shing Medical Tower.
+  const wingH = towerH - podiumH - 2.6;
+  const leftW = 27.6;
+  const rightW = 24.8;
+  box(THREE, g, leftW, wingH, 16.8, mats.mcWhite, -12.4, podiumH + wingH / 2, -2.2);
+  box(THREE, g, leftW - 0.4, wingH - 0.5, 16.95, mats.mcGlass, -12.4, podiumH + wingH / 2, -2.2, false);
+  box(THREE, g, rightW, wingH * 0.92, 15.6, mats.mcSilver, 14.6, podiumH + wingH * 0.46, 1.4);
+  box(THREE, g, rightW - 0.4, wingH * 0.92 - 0.5, 15.75, mats.mcGlassDeep, 14.6, podiumH + wingH * 0.46, 1.4, false);
+  box(THREE, g, 8.4, wingH * 0.78, 12.4, mats.mcGlass, 1.2, podiumH + wingH * 0.39, -1.1);
+  addHospitalFins(THREE, g, mats, leftW, wingH - 0.6, 16.8, podiumH + wingH / 2, -12.4, -2.2, true);
+  addHospitalFins(THREE, g, mats, rightW, wingH * 0.92 - 0.6, 15.6, podiumH + wingH * 0.46, 14.6, 1.4, true);
+  addHospitalFins(THREE, g, mats, leftW, wingH - 0.6, 16.8, podiumH + wingH / 2, -12.4, -2.2, false);
+  addHospitalFins(THREE, g, mats, rightW, wingH * 0.92 - 0.6, 15.6, podiumH + wingH * 0.46, 14.6, 1.4, false);
+
+  // Horizontal silver ribbon bands between the glass floors.
+  for (let i = 0; i < 9; i++) {
+    const yy = podiumH + 1.4 + i * (wingH / 9);
+    box(THREE, g, leftW + 0.3, 0.14, 17.05, mats.mcSilver, -12.4, yy, -2.2, false);
+    box(THREE, g, rightW + 0.3, 0.14, 15.85, mats.mcWhite, 14.6, yy * 0.98, 1.4, false);
+  }
+
+  box(THREE, g, leftW + 0.6, 2.15, 17.2, mats.mcCrown, -12.4, towerH - 1.15, -2.2);
+  box(THREE, g, rightW + 0.6, 2.05, 16.0, mats.mcCrown, 14.6, podiumH + wingH * 0.92 + 0.7, 1.4);
+  const leftSign = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 1.35), canvasSign(THREE, 'Jockey Club Clinical Tower', {
+    bg: '#1c2730', color: '#f4f7f8', font: 64, width: 1400, height: 180,
+  }));
+  leftSign.position.set(-12.4, towerH - 1.15, 6.5);
+  g.add(leftSign);
+  const rightSign = new THREE.Mesh(new THREE.PlaneGeometry(15.2, 1.3), canvasSign(THREE, 'Li Ka Shing Medical Tower', {
+    bg: '#1c2730', color: '#f4f7f8', font: 62, width: 1400, height: 180,
+  }));
+  rightSign.position.set(14.6, podiumH + wingH * 0.92 + 0.7, 9.5);
+  g.add(rightSign);
+
+  // Rooftop mechanical crown and helipad.
+  box(THREE, g, 9.6, 1.5, 6.4, mats.mcSilver, -8.2, towerH + 0.55, -3.4);
+  box(THREE, g, 6.2, 1.2, 4.4, mats.mcWhite, 12.8, towerH - 1.4, 0.2);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 0.12, 28), mats.helipad);
+  pad.position.set(14.6, towerH - 0.15, 1.4);
+  g.add(pad);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.45, 28), mats.mcWhite);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(14.6, towerH - 0.07, 1.4);
+  g.add(ring);
+  const hMark = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), canvasSign(THREE, 'H', {
+    bg: '#3d4a42', color: '#f4f1e8', font: 180, width: 256, height: 256,
+  }));
+  hMark.rotation.x = -Math.PI / 2;
+  hMark.position.set(14.6, towerH - 0.05, 1.4);
+  g.add(hMark);
+
+  g.userData.anchor = [x, y + towerH + 3, z];
+  return g;
+}
+
 function resolveLabelPositions(getGroundY) {
   return SHAW_WEST_LABELS.map((label) => {
     const [x, , z] = label.pos;
@@ -1062,6 +1395,20 @@ export function createShawWestLandmarks(THREE, helpers = {}) {
   root.add(buildMorningside(THREE, mats, getGroundY));
   root.add(buildShHo(THREE, mats, getGroundY));
   root.add(buildPostgraduateAndIHouse(THREE, mats, getGroundY));
+  root.add(buildHyattRegency(THREE, mats, getGroundY));
+  root.add(buildCuhkMedicalCentre(THREE, mats, getGroundY));
+
+  const hook = new THREE.Mesh(
+    new THREE.BoxGeometry(0.02, 0.02, 0.02),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+  );
+  hook.name = 'w2c-rev91-dedupe';
+  hook.frustumCulled = false;
+  hook.onBeforeRender = () => {
+    if (hook.userData.done) return;
+    if (hideMisplacedRev91Landmarks(hook)) hook.userData.done = true;
+  };
+  root.add(hook);
 
   addCanopyGrove(THREE, root, mats, getGroundY, [
     [-210, 1488, 1.2, true], [-160, 1470, 1.05, false], [-140, 1408, 1.15, true],
