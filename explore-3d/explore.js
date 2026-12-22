@@ -286,10 +286,56 @@ function applyScene(key, t) {
   if (routeLine) routeLine.visible = state.routeOn && key === 'route';
   if (corridorLine) corridorLine.visible = state.routeOn && key === 'corridor';
   if (campusRoot) campusRoot.visible = key === 'route';
-  if (runtime && runtime.scene && key === 'route' && state.mode !== 'guide') {
-    const farCampus = runtime.camera.position.y > 40 || state.waypointId.startsWith('cuhk') || ['yia', 'chungchi', 'mall', 'colleges'].includes(state.waypointId);
-    runtime.scene.fog = new THREE.Fog(0xf0d4b4, farCampus ? 220 : 90, farCampus ? 1600 : 720);
+  updateCampusFog();
+}
+
+function updateCampusFog() {
+  if (!runtime || !runtime.scene || state.sceneKey !== 'route' || state.mode === 'guide') return;
+  const y = runtime.camera.position.y;
+  const farCampus = y > 36 || state.waypointId.startsWith('cuhk') || ['yia', 'chungchi', 'mall', 'colleges'].includes(state.waypointId);
+  if (farCampus || y > 70) {
+    runtime.scene.fog = new THREE.Fog(0xf0d4b4, 920, 3400);
+  } else {
+    runtime.scene.fog = new THREE.Fog(0xf0d4b4, 140, 980);
   }
+}
+
+function hideRev91Fillers(root) {
+  if (!root) return;
+  const pads = [
+    [0, 30, 320, 360],
+    [0, -112, 300, 58],
+    [10, 158, 280, 64],
+    [-132, 16, 64, 160],
+    [124, 20, 58, 150],
+    [-108, 8, 60, 160],
+    [-122, -16, 34, 80],
+    [100, 58, 16, 11],
+    [-6, 108, 12, 9],
+    [46, -74, 14, 10],
+  ];
+  const trees = [[98, 36], [108, 14], [86, 6], [-104, -16], [18, 112], [-16, -82], [52, -72], [112, 48]];
+  root.traverse((obj) => {
+    if (obj.parent !== root) return;
+    const x = obj.position.x;
+    const z = obj.position.z;
+    if (obj.isMesh) {
+      if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+      const bb = obj.geometry.boundingBox;
+      const w = bb.max.x - bb.min.x;
+      const d = bb.max.z - bb.min.z;
+      for (const [px, pz, pw, pd] of pads) {
+        if (Math.abs(x - px) < 0.25 && Math.abs(z - pz) < 0.25 && Math.abs(w - pw) < 0.6 && Math.abs(d - pd) < 0.6) {
+          obj.visible = false;
+        }
+      }
+    }
+    if (obj.isGroup) {
+      for (const [tx, tz] of trees) {
+        if (Math.abs(x - tx) < 0.2 && Math.abs(z - tz) < 0.2) obj.visible = false;
+      }
+    }
+  });
 }
 
 function resize() {
@@ -436,7 +482,6 @@ function buildLabels() {
 function buildCampusLabels() {
   if (!campusRoot) return;
   const labels = [
-    { id: 'cuhk-overview', text: 'CUHK campus', pos: surveyToScene(191, 1743), band: 'far', priority: 1 },
     { id: 'yia', text: 'YIA', pos: surveyToScene(679.5, 2092), band: 'mid', priority: 2 },
     { id: 'chungchi', text: 'Lake Ad Excellentiam', pos: surveyToScene(516, 2178), band: 'mid', priority: 3 },
     { id: 'mall', text: 'University Mall', pos: surveyToScene(191, 1738), band: 'mid', priority: 4 },
@@ -487,7 +532,8 @@ function updateLabels() {
   const canvas = renderer.domElement;
   const canvasRect = canvas.getBoundingClientRect();
   const layerRect = els.labels.getBoundingClientRect();
-  const show = state.labelsOn && state.mode !== 'guide';
+  const drawerOpen = els.drawer.classList.contains('is-open');
+  const show = state.labelsOn && state.mode !== 'guide' && !(drawerOpen && window.matchMedia('(max-width: 760px)').matches);
   els.labels.style.display = show ? 'block' : 'none';
   if (!show) return;
   const aerial = aerialOverview();
@@ -941,6 +987,7 @@ function tick(ts) {
     controls.update();
     clampOrbitTarget();
   }
+  updateCampusFog();
   stepWalk(dt);
   renderExplore();
   updateLabels();
@@ -963,6 +1010,7 @@ async function boot() {
   campusRoot = buildCampus(campusData);
   campusSampler = campusRoot.userData.sampler;
   runtime.scene.add(campusRoot);
+  hideRev91Fillers(runtime.route);
   runtime.scene.traverse((obj) => {
     if (obj.isMesh && obj.geometry && obj.geometry.type === 'SphereGeometry' && obj.geometry.parameters && obj.geometry.parameters.radius >= 400) {
       obj.scale.setScalar(4.2);

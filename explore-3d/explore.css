@@ -66,6 +66,7 @@
 .label-layer {
   position: absolute;
   inset: 0;
+  z-index: 6;
   pointer-events: none;
   overflow: hidden;
 }
@@ -103,7 +104,7 @@
   top: .75rem;
   left: .75rem;
   right: .75rem;
-  z-index: 8;
+  z-index: 12;
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;
@@ -146,12 +147,12 @@
   position: absolute;
   top: 4.1rem;
   right: .75rem;
-  z-index: 9;
+  z-index: 20;
   width: min(20.5rem, calc(100vw - 1.5rem));
   max-height: calc(100% - 8.5rem);
   overflow: auto;
   padding: .9rem 1rem 1rem;
-  background: rgba(255,255,255,.95);
+  background: #fff;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);

@@ -49,7 +49,7 @@ function makeTerrainSampler(terrain, datum) {
   }
   function sceneHeight(east, south, flatten) {
     const { elev: h, water: w } = sample(east, south);
-    if (w > 0.55) return -0.55;
+    if (w > 0.55) return -0.72;
     let y = (h - datum) * SCALE;
     if (flatten) {
       const [e0, e1] = flatten.east;
@@ -58,12 +58,87 @@ function makeTerrainSampler(terrain, datum) {
       const dx = east < e0 ? e0 - east : east > e1 ? east - e1 : 0;
       const dz = south < s0 ? s0 - south : south > s1 ? south - s1 : 0;
       const d = Math.hypot(dx, dz);
-      if (d <= 0) y = -0.06;
-      else if (d < pad) y = lerp(-0.06, y, d / pad);
+      if (d <= 0) y = -0.28;
+      else if (d < pad) y = lerp(-0.28, y, d / pad);
+    }
+    // Recess only the compact Station–CYT–Hyatt–Medical core.
+    const [x, z] = surveyToScene(east, south);
+    if (x > -48 && x < 72 && z > -52 && z < 82) {
+      const edge = Math.min(x + 48, 72 - x, z + 52, 82 - z);
+      const recess = -0.18;
+      y = edge >= 10 ? recess : lerp(y, recess, Math.max(0, edge) / 10);
     }
     return y;
   }
   return { sample, sceneHeight };
+}
+
+function pointInRing(east, south, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[i];
+    const [bx, bz] = ring[j];
+    if ((az > south) !== (bz > south) && east < ((bx - ax) * (south - az)) / ((bz - az) || 1e-12) + ax) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function distToRing(east, south, ring) {
+  let best = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, az] = ring[i];
+    const [bx, bz] = ring[(i + 1) % ring.length];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((east - ax) * dx + (south - az) * dz) / len2));
+    best = Math.min(best, Math.hypot(east - (ax + dx * t), south - (az + dz * t)));
+  }
+  return best;
+}
+
+function mergeGeometries(geometries) {
+  const merged = new THREE.BufferGeometry();
+  let vertCount = 0;
+  let indexCount = 0;
+  for (const geo of geometries) {
+    vertCount += geo.getAttribute('position').count;
+    indexCount += geo.index ? geo.index.count : geo.getAttribute('position').count;
+  }
+  const positions = new Float32Array(vertCount * 3);
+  const normals = new Float32Array(vertCount * 3);
+  const indices = vertCount > 65535 ? new Uint32Array(indexCount) : new Uint16Array(indexCount);
+  let vOffset = 0;
+  let iOffset = 0;
+  for (const geo of geometries) {
+    const pos = geo.getAttribute('position');
+    const nor = geo.getAttribute('normal');
+    positions.set(pos.array, vOffset * 3);
+    if (nor) normals.set(nor.array, vOffset * 3);
+    if (geo.index) {
+      for (let i = 0; i < geo.index.count; i++) indices[iOffset + i] = geo.index.array[i] + vOffset;
+      iOffset += geo.index.count;
+    } else {
+      for (let i = 0; i < pos.count; i++) indices[iOffset + i] = vOffset + i;
+      iOffset += pos.count;
+    }
+    vOffset += pos.count;
+    geo.dispose();
+  }
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  merged.setIndex(new THREE.BufferAttribute(indices, 1));
+  if (!geometries.length) return merged;
+  merged.computeVertexNormals();
+  return merged;
+}
+
+function scaleRing(ring, factor) {
+  const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
+  const cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+  return ring.map((p) => [cx + (p[0] - cx) * factor, cz + (p[1] - cz) * factor]);
 }
 
 function shapeFromRing(ring) {
@@ -77,45 +152,57 @@ function shapeFromRing(ring) {
   return shape;
 }
 
-function buildingColor(height, east, south) {
+function buildingStyle(height, east, south) {
   const t = hash2(east, south);
-  if (height >= 40) return t > 0.5 ? 0xd9cfc0 : 0xcfc6b8;
-  if (height >= 24) return t > 0.55 ? 0xe4ddd0 : 0xd5cbbd;
-  if (south > 2000 && east > 200) return t > 0.5 ? 0xe7d3c4 : 0xdcc4b4; // Chung Chi warmer brick
-  if (south < 1650) return t > 0.5 ? 0xd7ddd4 : 0xcfd6cc; // hill colleges cooler
-  return t > 0.5 ? 0xe6e0d4 : 0xd8d1c4;
+  const near = (lmE, lmS, r = 42) => Math.hypot(east - lmE, south - lmS) < r;
+  if (near(679.5, 2092, 55)) return { wall: 0x8eafc0, roof: 0xd5e2e8, accent: true };
+  if (near(353, 1743, 70)) return { wall: 0x9aafc0, roof: 0xd7e0e6, accent: true };
+  if (near(44.5, 1739.5, 55)) return { wall: 0xcbb89a, roof: 0xe6dcc8, accent: true };
+  if (near(-56.9, 1734.2, 48)) return { wall: 0xd2b48c, roof: 0xeadcc4, accent: true };
+  if (height >= 40) return { wall: t > 0.5 ? 0xd9cfc0 : 0xcfc6b8, roof: 0xe8e0d4 };
+  if (south > 2000 && east > 200) return { wall: t > 0.5 ? 0xd7b39a : 0xc99278, roof: 0xe8d2c2 };
+  if (south < 1650) return { wall: t > 0.5 ? 0xe4dccb : 0xd5cbb8, roof: 0xefe6d6 };
+  if (height >= 24) return { wall: t > 0.55 ? 0xe8dcc8 : 0xd9cbb6, roof: 0xf0e6d6 };
+  return { wall: t > 0.5 ? 0xeadfce : 0xdccfbe, roof: 0xf2eadc };
 }
 
-function addLake(group, lake, sampler, datum, flatten) {
+function lakeLevel(lake, sampler, flatten) {
+  const ring = lake[0];
+  let sum = 0;
+  for (const p of ring) sum += sampler.sceneHeight(p[0], p[1], flatten);
+  return Math.max(0.18, sum / ring.length + 0.22);
+}
+
+function addLake(group, lake, waterY) {
   if (!lake || !lake[0] || lake[0].length < 3) return;
-  const shape = shapeFromRing(lake[0]);
-  const geo = new THREE.ShapeGeometry(shape);
-  geo.rotateX(-Math.PI / 2);
+  const shore = new THREE.Mesh(
+    new THREE.ShapeGeometry(shapeFromRing(scaleRing(lake[0], 1.08))),
+    new THREE.MeshStandardMaterial({ color: 0xc5d4a8, roughness: 0.92 })
+  );
+  shore.rotateX(-Math.PI / 2);
+  shore.position.y = waterY - 0.03;
+  shore.receiveShadow = true;
+  shore.userData.noCast = true;
+  shore.name = 'lake-shore';
+  group.add(shore);
+
   const mesh = new THREE.Mesh(
-    geo,
+    new THREE.ShapeGeometry(shapeFromRing(lake[0])),
     new THREE.MeshStandardMaterial({
-      color: 0x6aa8b8,
-      roughness: 0.22,
+      color: 0x5ea0b2,
+      roughness: 0.18,
       metalness: 0.08,
-      transparent: true,
-      opacity: 0.88,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     })
   );
-  const [cx, cz] = surveyToScene(
-    lake[0].reduce((s, p) => s + p[0], 0) / lake[0].length,
-    lake[0].reduce((s, p) => s + p[1], 0) / lake[0].length
-  );
-  const y = Math.max(0.04, sampler.sceneHeight(
-    lake[0].reduce((s, p) => s + p[0], 0) / lake[0].length,
-    lake[0].reduce((s, p) => s + p[1], 0) / lake[0].length,
-    flatten
-  ) + 0.08);
-  mesh.position.y = y;
+  mesh.rotateX(-Math.PI / 2);
+  mesh.position.y = waterY;
   mesh.receiveShadow = true;
   mesh.name = 'lake-ad-excellentiam';
   mesh.userData.noCast = true;
   group.add(mesh);
-  void cx; void cz; void datum;
 }
 
 function addPavilion(group, lakeside, sampler, flatten) {
@@ -223,11 +310,13 @@ export function buildCampus(data) {
   const flatten = data.hero?.flatten;
   const sampler = makeTerrainSampler(data.terrain, datum);
   const t = data.terrain;
+  const waterY = data.lake ? lakeLevel(data.lake, sampler, flatten) : 0.2;
 
   // Upsample the baked 40 m survey grid so the hillside reads as a continuous slope.
   const up = 2;
-  const cols = (t.cols - 1) * up + 1;
-  const rows = (t.rows - 1) * up + 1;
+  const border = 3;
+  const cols = (t.cols - 1) * up + 1 + border * 2;
+  const rows = (t.rows - 1) * up + 1 + border * 2;
   const positions = [];
   const colors = [];
   const indices = [];
@@ -236,21 +325,29 @@ export function buildCampus(data) {
   const shore = new THREE.Color(0xd9c7a4);
   const waterCol = new THREE.Color(0x6aa3b4);
   for (let j = 0; j < rows; j++) {
-    const south = t.south0 + (j / up) * t.step;
+    const south = t.south0 + ((j - border) / up) * t.step;
     for (let i = 0; i < cols; i++) {
-      const east = t.east0 + (i / up) * t.step;
+      const east = t.east0 + ((i - border) / up) * t.step;
       const [x, z] = surveyToScene(east, south);
       const sample = sampler.sample(east, south);
-      const y = sampler.sceneHeight(east, south, flatten);
+      let y = sampler.sceneHeight(east, south, flatten);
+      const lakeRing = data.lake && data.lake[0];
+      if (lakeRing && (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 10)) {
+        y = Math.min(y, waterY - 0.42);
+      }
+      const rim = Math.min(i, cols - 1 - i, j, rows - 1 - j);
+      if (rim < border) y -= (border - rim) * 0.55;
       positions.push(x, y, z);
-      const c = sample.water > 0.55 ? waterCol : sample.elev < 8 ? shore : sample.elev > 90 ? hill : land;
+      const edgeFade = Math.min(i, cols - 1 - i, j, rows - 1 - j) / 4;
+      let c = sample.water > 0.55 ? waterCol : sample.elev < 8 ? shore : sample.elev > 90 ? hill : land;
+      if (edgeFade < 1) c = c.clone().lerp(sample.water > 0.35 || east > 980 ? waterCol : shore, 1 - Math.max(0, edgeFade));
       colors.push(c.r, c.g, c.b);
     }
   }
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
-      const east = t.east0 + ((i + 0.5) / up) * t.step;
-      const south = t.south0 + ((j + 0.5) / up) * t.step;
+      const east = t.east0 + ((i - border + 0.5) / up) * t.step;
+      const south = t.south0 + ((j - border + 0.5) / up) * t.step;
       const a = j * cols + i;
       indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
     }
@@ -262,7 +359,14 @@ export function buildCampus(data) {
   terrainGeo.computeVertexNormals();
   const terrainMesh = new THREE.Mesh(
     terrainGeo,
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 })
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.94,
+      metalness: 0,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    })
   );
   terrainMesh.receiveShadow = true;
   terrainMesh.name = 'cuhk-terrain';
@@ -283,7 +387,7 @@ export function buildCampus(data) {
     const x0 = positions[i0 * 3], y0 = positions[i0 * 3 + 1], z0 = positions[i0 * 3 + 2];
     const x1 = positions[i1 * 3], y1 = positions[i1 * 3 + 1], z1 = positions[i1 * 3 + 2];
     const base = skirtPos.length / 3;
-    skirtPos.push(x0, y0, z0, x1, y1, z1, x1, -8, z1, x0, -8, z0);
+    skirtPos.push(x0, y0, z0, x1, y1, z1, x1, y1 - 1.4, z1, x0, y0 - 1.4, z0);
     skirtIdx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   const skirtGeo = new THREE.BufferGeometry();
@@ -297,7 +401,32 @@ export function buildCampus(data) {
   skirt.userData.noCast = true;
   group.add(skirt);
 
-  addLake(group, data.lake, sampler, datum, flatten);
+  addLake(group, data.lake, waterY);
+
+  // Compact hero pad replaces the oversized Rev 91 concrete sheet in the explorer.
+  const heroPad = new THREE.Mesh(
+    new THREE.PlaneGeometry(118, 132),
+    new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: 0.92 })
+  );
+  heroPad.rotateX(-Math.PI / 2);
+  heroPad.position.set(10, -0.015, 16);
+  heroPad.receiveShadow = true;
+  heroPad.userData.noCast = true;
+  heroPad.name = 'hero-pad';
+  group.add(heroPad);
+
+  // Harbour water only, so the upper campus stays hillside rather than a flooded horizon.
+  const tolo = new THREE.Mesh(
+    new THREE.PlaneGeometry(280, 420),
+    new THREE.MeshStandardMaterial({ color: 0x5e9aab, roughness: 0.24, metalness: 0.05 })
+  );
+  tolo.rotateX(-Math.PI / 2);
+  const [tx, tz] = surveyToScene(1280, 2280);
+  tolo.position.set(tx, -0.78, tz);
+  tolo.name = 'tolo-harbour';
+  tolo.userData.noCast = true;
+  group.add(tolo);
+
   addPavilion(group, data.lakeside, sampler, flatten);
   if (data.lakeside) {
     addBridge(group, data.lakeside.arch, sampler, flatten);
@@ -329,30 +458,48 @@ export function buildCampus(data) {
     }
   }
 
+  const wallBuckets = new Map();
+  const roofBuckets = new Map();
   for (const b of data.buildings || []) {
     if (!b.r || b.r.length < 3) continue;
     const height = Math.max(3.2, b.h * SCALE);
-    const geo = new THREE.ExtrudeGeometry(shapeFromRing(b.r), { depth: height, bevelEnabled: false });
-    geo.rotateX(-Math.PI / 2);
     const e = b.r.reduce((s, p) => s + p[0], 0) / b.r.length;
     const s = b.r.reduce((s0, p) => s0 + p[1], 0) / b.r.length;
     const y = sampler.sceneHeight(e, s, flatten);
+    const style = buildingStyle(b.h, e, s);
+    const wallGeo = new THREE.ExtrudeGeometry(shapeFromRing(b.r), { depth: height, bevelEnabled: false });
+    wallGeo.rotateX(-Math.PI / 2);
+    wallGeo.translate(0, y, 0);
+    if (!wallBuckets.has(style.wall)) wallBuckets.set(style.wall, []);
+    wallBuckets.get(style.wall).push(wallGeo);
+
+    const capH = style.accent ? 0.55 : 0.38;
+    const capGeo = new THREE.ExtrudeGeometry(shapeFromRing(scaleRing(b.r, 1.045)), { depth: capH, bevelEnabled: false });
+    capGeo.rotateX(-Math.PI / 2);
+    capGeo.translate(0, y + height - 0.04, 0);
+    if (!roofBuckets.has(style.roof)) roofBuckets.set(style.roof, []);
+    roofBuckets.get(style.roof).push(capGeo);
+  }
+  for (const [color, geos] of wallBuckets) {
     const mesh = new THREE.Mesh(
-      geo,
-      new THREE.MeshStandardMaterial({ color: buildingColor(b.h, e, s), roughness: 0.72 })
+      mergeGeometries(geos),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.7 })
     );
-    mesh.position.y = y;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    mesh.name = 'campus-buildings';
     group.add(mesh);
-    const roof = new THREE.Mesh(
-      new THREE.ShapeGeometry(shapeFromRing(b.r)),
-      new THREE.MeshStandardMaterial({ color: 0xcfc6b8, roughness: 0.8 })
+  }
+  for (const [color, geos] of roofBuckets) {
+    const mesh = new THREE.Mesh(
+      mergeGeometries(geos),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.78 })
     );
-    roof.rotateX(-Math.PI / 2);
-    roof.position.y = y + height + 0.02;
-    roof.userData.noCast = true;
-    group.add(roof);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.noCast = false;
+    mesh.name = 'campus-roofs';
+    group.add(mesh);
   }
 
   for (const tower of data.towers || []) addTower(group, tower, sampler, flatten);
