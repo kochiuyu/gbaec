@@ -9,7 +9,14 @@ import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
 import { harbourExclusionHit } from './landmarks/harbour-exteriors.js';
-import { scienceParkBuildingExcluded } from './landmarks/science-park.js';
+import * as ScienceParkModule from './landmarks/science-park.js';
+import * as CycleTrackModule from './campus-cycle-track.js';
+
+const SCIENCE_PARK_EXCLUSIONS = ScienceParkModule.SCIENCE_PARK_EXCLUSIONS || [];
+const CYCLE_TRACK_EXCLUSIONS = CycleTrackModule.CYCLE_TRACK_EXCLUSIONS || [];
+const scienceParkBuildingExcluded = ScienceParkModule.scienceParkBuildingExcluded;
+const inScienceParkFootprint = ScienceParkModule.inScienceParkFootprint;
+const pointOnCycleTrack = CycleTrackModule.pointOnCycleTrack;
 
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
@@ -201,10 +208,52 @@ function inSurveyBox(east, south, box, pad = 1.6) {
 }
 
 function exclusionHit(east, south, ring, item) {
+  if (!item) return false;
   if (item.surveyBox && inSurveyBox(east, south, item.surveyBox, 1.8)) return true;
   const surveyRing = item.ring || item.surveyRing;
-  if (surveyRing && (pointInRing(east, south, surveyRing) || ring.some((p) => pointInRing(p[0], p[1], surveyRing)))) {
+  if (surveyRing && (pointInRing(east, south, surveyRing) || (ring && ring.some((p) => pointInRing(p[0], p[1], surveyRing))))) {
     return true;
+  }
+  const track = item.points || item.survey;
+  if (track && track.length >= 2) {
+    const half = (item.halfWidthM || 9.5) + 1.6;
+    if (distToPolyline(east, south, track) <= half) return true;
+    if (ring && ring.some((p) => distToPolyline(p[0], p[1], track) <= half)) return true;
+  }
+  return false;
+}
+
+function distToPolyline(east, south, line) {
+  let best = Infinity;
+  for (let i = 0; i < line.length - 1; i++) {
+    best = Math.min(best, distToSegment(east, south, line[i], line[i + 1]));
+  }
+  return best;
+}
+
+function zoneExclusionLists() {
+  return [
+    CENTRAL_UPPER_EXCLUSIONS,
+    LOWER_CAMPUS_EXCLUSIONS,
+    CHUNG_CHI_ACADEMIC_EXCLUSIONS,
+    NA_UC_EXCLUSIONS,
+    SHAW_WEST_EXCLUSIONS,
+    SCIENCE_PARK_EXCLUSIONS,
+    CYCLE_TRACK_EXCLUSIONS,
+  ];
+}
+
+function pointInCampusClearance(east, south, ring) {
+  if (typeof inScienceParkFootprint === 'function' && inScienceParkFootprint(east, south, 8)) return true;
+  if (typeof pointOnCycleTrack === 'function' && pointOnCycleTrack(east, south, 4)) return true;
+  if (pointInRing(east, south, STADIUM_RING) || distToRing(east, south, STADIUM_RING) < 10) return true;
+  if (Math.hypot(east - 652, south - 1906) < 78) return true;
+  if (ring && ring.some((p) => Math.hypot(p[0] - 652, p[1] - 1906) < 70)) return true;
+  if (east > 455 && east < 560 && south > 2175 && south < 2340) return true;
+  for (const list of zoneExclusionLists()) {
+    for (const item of list || []) {
+      if (exclusionHit(east, south, ring, item)) return true;
+    }
   }
   return false;
 }
@@ -226,9 +275,8 @@ function buildingExcluded(ring) {
     if (exclusionHit(east, south, ring, item)) return true;
   }
   if (harbourExclusionHit(east, south, ring)) return true;
-  if (scienceParkBuildingExcluded(ring)) return true;
-  if (Math.hypot(east - 652, south - 1906) < 78) return true;
-  if (ring.some((p) => Math.hypot(p[0] - 652, p[1] - 1906) < 70)) return true;
+  if (typeof scienceParkBuildingExcluded === 'function' && scienceParkBuildingExcluded(ring)) return true;
+  if (pointInCampusClearance(east, south, ring)) return true;
   return false;
 }
 
@@ -578,8 +626,10 @@ function addTrees(group, data, sampler, flatten) {
       if (hx > 248) continue;
       if (lakeRing && (pointInRing(e, s, lakeRing) || distToRing(e, s, lakeRing) < 12)) continue;
       if (pointInRing(e, s, STADIUM_RING) || distToRing(e, s, STADIUM_RING) < 8) continue;
+      if (pointInCampusClearance(e, s)) continue;
       const ee = e + (n - 0.5) * 10;
       const ss = s + (hash2(s, e) - 0.5) * 10;
+      if (pointInCampusClearance(ee, ss)) continue;
       if (nearBuilding(ee, ss, buildings, 6)) continue;
       if (nearPath(ee, ss, paths, 4.2)) continue;
       const [x, z] = surveyToScene(ee, ss);

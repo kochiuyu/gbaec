@@ -5,6 +5,13 @@
  *   scene_z = 50 + (south - 2529) * 0.55
  */
 import harbourData from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
+import * as ScienceParkModule from './science-park.js';
+import * as CycleTrackModule from '../campus-cycle-track.js';
+
+const SCIENCE_PARK_EXCLUSIONS = ScienceParkModule.SCIENCE_PARK_EXCLUSIONS || [];
+const CYCLE_TRACK_EXCLUSIONS = CycleTrackModule.CYCLE_TRACK_EXCLUSIONS || [];
+const inScienceParkFootprint = ScienceParkModule.inScienceParkFootprint;
+const pointOnCycleTrack = CycleTrackModule.pointOnCycleTrack;
 
 const SCALE = 0.55;
 const ANCHOR_E = 636;
@@ -181,13 +188,60 @@ function flushBuckets(THREE, group, buckets, materialFor, name) {
   }
 }
 
+function distToSegment(east, south, a, b) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len2 = dx * dx + dz * dz || 1;
+  const t = Math.max(0, Math.min(1, ((east - a[0]) * dx + (south - a[1]) * dz) / len2));
+  return Math.hypot(east - (a[0] + dx * t), south - (a[1] + dz * t));
+}
+
+function distToPolyline(east, south, line) {
+  let best = Infinity;
+  for (let i = 0; i < line.length - 1; i++) {
+    best = Math.min(best, distToSegment(east, south, line[i], line[i + 1]));
+  }
+  return best;
+}
+
+function exclusionItemHit(east, south, item) {
+  if (!item) return false;
+  const box = item.surveyBox;
+  if (box && east >= Math.min(box[0], box[2]) && east <= Math.max(box[0], box[2])
+    && south >= Math.min(box[1], box[3]) && south <= Math.max(box[1], box[3])) {
+    return true;
+  }
+  const ring = item.ring || item.surveyRing;
+  if (ring && pointInRing(east, south, ring)) return true;
+  const track = item.points || item.survey;
+  if (track && track.length >= 2) {
+    const half = (item.halfWidthM || 9.5) + 1.2;
+    if (distToPolyline(east, south, track) <= half) return true;
+  }
+  return false;
+}
+
+function inClearedCampusZone(east, south) {
+  if (typeof inScienceParkFootprint === 'function' && inScienceParkFootprint(east, south, 10)) return true;
+  if (typeof pointOnCycleTrack === 'function' && pointOnCycleTrack(east, south, 4)) return true;
+  if (east >= 548 && east <= 730 && south >= 1808 && south <= 2032) return true;
+  if (east > 455 && east < 560 && south > 2175 && south < 2340) return true;
+  for (const item of SCIENCE_PARK_EXCLUSIONS) {
+    if (exclusionItemHit(east, south, item)) return true;
+  }
+  for (const item of CYCLE_TRACK_EXCLUSIONS) {
+    if (exclusionItemHit(east, south, item)) return true;
+  }
+  return false;
+}
+
 function shouldSkip(building, excludeIds) {
   if (excludeIds && excludeIds.has(building.id)) return true;
   const [east, south] = building.anchor;
   if (inHeroZone(east, south)) return true;
-  if (east >= 548 && east <= 730 && south >= 1808 && south <= 2032) return true;
+  if (inClearedCampusZone(east, south)) return true;
+  if ((building.roofSurvey || []).some((p) => inClearedCampusZone(p[0], p[1]))) return true;
   if ((building.roofSurvey || []).some((p) => p[0] >= 548 && p[0] <= 730 && p[1] >= 1808 && p[1] <= 2032)) return true;
-  if (east > 455 && east < 560 && south > 2175 && south < 2340) return true;
   return false;
 }
 
@@ -376,16 +430,19 @@ export function createHarbourCuhkExteriors(THREE, terrainHeightAt, excludeIds = 
 
 export function harbourIdsCoveredByExclusions(exclusions = []) {
   const ids = [];
+  const lists = [
+    ...(exclusions || []),
+    ...SCIENCE_PARK_EXCLUSIONS,
+    ...CYCLE_TRACK_EXCLUSIONS,
+  ];
   for (const building of harbourData.buildings || []) {
     const [east, south] = building.anchor;
-    for (const item of exclusions) {
-      const box = item.surveyBox;
-      if (box && east >= box[0] && east <= box[2] && south >= box[1] && south <= box[3]) {
-        ids.push(building.id);
-        break;
-      }
-      const ring = item.ring || item.surveyRing;
-      if (ring && pointInRing(east, south, ring)) {
+    if (inClearedCampusZone(east, south)) {
+      ids.push(building.id);
+      continue;
+    }
+    for (const item of lists) {
+      if (exclusionItemHit(east, south, item)) {
         ids.push(building.id);
         break;
       }
@@ -395,6 +452,8 @@ export function harbourIdsCoveredByExclusions(exclusions = []) {
 }
 
 export function harbourExclusionHit(east, south, ring) {
+  if (inClearedCampusZone(east, south)) return true;
+  if (ring && ring.some((p) => inClearedCampusZone(p[0], p[1]))) return true;
   for (const item of HARBOUR_EXTERIOR_EXCLUSIONS) {
     const box = item.surveyBox;
     if (box && east >= box[0] && east <= box[2] && south >= box[1] && south <= box[3]) return true;
@@ -402,6 +461,10 @@ export function harbourExclusionHit(east, south, ring) {
       || (ring && ring.some((p) => pointInRing(p[0], p[1], item.surveyRing))))) {
       return true;
     }
+  }
+  for (const item of [...SCIENCE_PARK_EXCLUSIONS, ...CYCLE_TRACK_EXCLUSIONS]) {
+    if (exclusionItemHit(east, south, item)) return true;
+    if (ring && ring.some((p) => exclusionItemHit(p[0], p[1], item))) return true;
   }
   return false;
 }
