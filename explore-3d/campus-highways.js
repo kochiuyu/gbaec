@@ -326,13 +326,13 @@ function makeCanvasTexture(THREE, draw, w = 256, h = 256) {
 
 function makeAsphaltTexture(THREE) {
   return makeCanvasTexture(THREE, (ctx, w, h) => {
-    ctx.fillStyle = '#3f444a';
+    ctx.fillStyle = '#2a2e33';
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2200; i++) {
+    for (let i = 0; i < 2600; i++) {
       const x = (i * 73) % w;
       const y = (i * 149) % h;
-      const g = 58 + ((i * 17) % 30);
-      ctx.fillStyle = `rgba(${g},${g + 2},${g + 5},${0.16 + ((i * 13) % 18) / 90})`;
+      const g = 38 + ((i * 17) % 28);
+      ctx.fillStyle = `rgba(${g},${g + 2},${g + 4},${0.18 + ((i * 13) % 18) / 90})`;
       ctx.fillRect(x, y, 1 + (i % 2), 1 + ((i >> 2) % 2));
     }
   });
@@ -343,17 +343,25 @@ function makeSignTexture(THREE, lines) {
   canvas.width = 1024;
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#0b6b3a';
+  ctx.fillStyle = '#0a6a38';
   ctx.fillRect(0, 0, 1024, 512);
   ctx.strokeStyle = '#f4f7f2';
-  ctx.lineWidth = 18;
-  ctx.strokeRect(16, 16, 992, 480);
+  ctx.lineWidth = 16;
+  ctx.strokeRect(18, 18, 988, 476);
+  ctx.fillStyle = '#f7fbf6';
+  ctx.fillRect(70, 392, 884, 18);
+  ctx.beginPath();
+  ctx.moveTo(512, 448);
+  ctx.lineTo(468, 392);
+  ctx.lineTo(556, 392);
+  ctx.closePath();
+  ctx.fill();
   ctx.fillStyle = '#f7fbf6';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   lines.forEach((line, i) => {
-    ctx.font = i === 0 ? 'bold 92px sans-serif' : 'bold 64px sans-serif';
-    ctx.fillText(line, 512, 150 + i * 110);
+    ctx.font = i === 0 ? 'bold 86px sans-serif' : 'bold 58px sans-serif';
+    ctx.fillText(line, 512, 118 + i * 92);
   });
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -450,19 +458,20 @@ function addChevronZone(buf, frames, yLift) {
 
 function addJersey(THREE, group, frames, material) {
   const buf = new MeshBuf();
-  const half = 0.28;
-  emitStrip(buf, frames, -half, half, (f) => f.deck + 0.92, (f) => f.deck + 0.92);
-  emitWall(buf, frames, -half, (f) => f.deck + 0.92, (f) => f.deck + 0.02);
-  emitWall(buf, frames, half, (f) => f.deck + 0.92, (f) => f.deck + 0.02);
+  const half = 0.32;
+  emitStrip(buf, frames, -half, half, (f) => f.deck + 0.98, (f) => f.deck + 0.98);
+  emitWall(buf, frames, -half, (f) => f.deck + 0.98, (f) => f.deck + 0.02);
+  emitWall(buf, frames, half, (f) => f.deck + 0.98, (f) => f.deck + 0.02);
+  emitStrip(buf, frames, -0.18, 0.18, (f) => f.deck + 1.04, (f) => f.deck + 1.04);
   addMesh(THREE, group, buf, material, 'tolo-jersey-median');
 }
 
 function addMedianLamps(THREE, group, frames) {
   const poleMat = new THREE.MeshStandardMaterial({ color: 0xc5c8cc, roughness: 0.42, metalness: 0.35 });
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xf3efe0, roughness: 0.35, emissive: 0xfff1c2, emissiveIntensity: 0.35 });
-  const poleGeo = new THREE.CylinderGeometry(0.07, 0.09, 4.6, 8);
-  const armGeo = new THREE.BoxGeometry(1.5, 0.07, 0.07);
-  const headGeo = new THREE.BoxGeometry(0.42, 0.12, 0.22);
+  const poleGeo = new THREE.CylinderGeometry(0.08, 0.11, 5.15, 8);
+  const armGeo = new THREE.BoxGeometry(1.85, 0.07, 0.07);
+  const headGeo = new THREE.BoxGeometry(0.48, 0.12, 0.24);
   let next = 18;
   for (const frame of frames) {
     if (frame.dist < next) continue;
@@ -470,12 +479,15 @@ function addMedianLamps(THREE, group, frames) {
     if (inStationCore(frame.e, frame.s)) continue;
     const lamp = new THREE.Group();
     const pole = new THREE.Mesh(poleGeo, poleMat);
-    pole.position.y = 2.3;
-    const arm = new THREE.Mesh(armGeo, poleMat);
-    arm.position.set(0.55, 4.45, 0);
-    const head = new THREE.Mesh(headGeo, lampMat);
-    head.position.set(1.2, 4.32, 0);
-    lamp.add(pole, arm, head);
+    pole.position.y = 2.58;
+    lamp.add(pole);
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Mesh(armGeo, poleMat);
+      arm.position.set(side * 0.78, 5.02, 0);
+      const head = new THREE.Mesh(headGeo, lampMat);
+      head.position.set(side * 1.62, 4.88, 0);
+      lamp.add(arm, head);
+    }
     lamp.position.set(frame.x, frame.deck, frame.z);
     lamp.rotation.y = Math.atan2(frame.tx, frame.tz);
     lamp.name = 'tolo-median-lamp';
@@ -487,25 +499,220 @@ function addGantry(THREE, group, frame, span, signTex, name) {
   const steel = new THREE.MeshStandardMaterial({ color: 0x8d949b, roughness: 0.38, metalness: 0.55 });
   const gantry = new THREE.Group();
   gantry.name = name;
-  const postH = 6.4;
+  const postH = 6.6;
+  const yawN = Math.atan2(frame.nx, frame.nz);
   for (const side of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, postH, 0.28), steel);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, postH, 0.32), steel);
     const [x, z] = offsetPoint(frame, side * span);
     post.position.set(x, frame.deck + postH * 0.5, z);
     gantry.add(post);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.7), steel);
+    foot.position.set(x, frame.deck + 0.09, z);
+    gantry.add(foot);
   }
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(span * 2 + 0.4, 0.32, 0.32), steel);
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(span * 2 + 0.5, 0.22, 0.22), steel);
   beam.position.set(frame.x, frame.deck + postH, frame.z);
-  beam.rotation.y = Math.atan2(frame.nx, frame.nz);
+  beam.rotation.y = yawN;
   gantry.add(beam);
-  const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(Math.min(11.2, span * 1.7), 2.9),
-    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.55, side: THREE.DoubleSide })
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(span * 2 + 0.5, 0.16, 0.16), steel);
+  lower.position.set(frame.x, frame.deck + postH - 0.72, frame.z);
+  lower.rotation.y = yawN;
+  gantry.add(lower);
+  const braceCount = 8;
+  for (let i = 0; i < braceCount; i++) {
+    const t = (i + 0.5) / braceCount;
+    const lat = lerp(-span, span, t);
+    const [x, z] = offsetPoint(frame, lat);
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.92, 0.07), steel);
+    brace.position.set(x, frame.deck + postH - 0.36, z);
+    brace.rotation.z = (i % 2 === 0 ? 0.55 : -0.55);
+    brace.rotation.y = yawN;
+    gantry.add(brace);
+  }
+  const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5, side: THREE.FrontSide });
+  const signA = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(11.4, span * 1.55), 2.85), signMat);
+  signA.position.set(
+    frame.x + frame.tx * 0.08,
+    frame.deck + postH - 1.85,
+    frame.z + frame.tz * 0.08,
   );
-  sign.position.set(frame.x, frame.deck + postH - 1.7, frame.z);
-  sign.rotation.y = Math.atan2(frame.tx, frame.tz);
-  gantry.add(sign);
+  signA.rotation.y = Math.atan2(frame.tx, frame.tz);
+  gantry.add(signA);
+  const signB = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(11.4, span * 1.55), 2.85), signMat);
+  signB.position.set(
+    frame.x - frame.tx * 0.08,
+    frame.deck + postH - 1.85,
+    frame.z - frame.tz * 0.08,
+  );
+  signB.rotation.y = Math.atan2(frame.tx, frame.tz) + Math.PI;
+  gantry.add(signB);
   group.add(gantry);
+}
+
+function noiseBarrierStretch(frames, south0, south1) {
+  return frames.filter((f) => f.s >= south0 && f.s <= south1);
+}
+
+function addAcousticBarriers(THREE, group, frames, lateral, curved) {
+  if (frames.length < 2) return;
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xe4eaee, roughness: 0.42, metalness: 0.22 });
+  const panelMat = new THREE.MeshStandardMaterial({
+    color: 0x4eaea8, roughness: 0.16, metalness: 0.1, transparent: true, opacity: 0.74, side: THREE.DoubleSide,
+  });
+  const paleMat = new THREE.MeshStandardMaterial({
+    color: 0xb7c8c6, roughness: 0.2, metalness: 0.08, transparent: true, opacity: 0.62, side: THREE.DoubleSide,
+  });
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0xb7b1a6, roughness: 0.86, side: THREE.DoubleSide });
+  const base = new MeshBuf();
+  const panel = new MeshBuf();
+  const pale = new MeshBuf();
+  emitWall(base, frames, lateral, (f) => f.deck + 0.85, (f) => f.deck + 0.02);
+  emitWall(panel, frames, lateral, (f) => f.deck + 3.15, (f) => f.deck + 0.85);
+  emitWall(pale, frames, lateral, (f) => f.deck + 4.35, (f) => f.deck + 3.15);
+  addMesh(THREE, group, base, baseMat, 'tolo-noise-barrier-base');
+  addMesh(THREE, group, panel, panelMat, 'tolo-noise-barrier');
+  addMesh(THREE, group, pale, paleMat, 'tolo-noise-barrier-pale');
+  if (curved) {
+    const lip = new MeshBuf();
+    emitStrip(
+      lip,
+      frames,
+      lateral,
+      lateral + Math.sign(lateral || 1) * 1.15,
+      (f) => f.deck + 4.35,
+      (f) => f.deck + 5.15,
+    );
+    addMesh(THREE, group, lip, panelMat, 'tolo-noise-barrier-curve');
+  }
+  const postGeo = new THREE.BoxGeometry(0.14, 4.4, 0.14);
+  let next = frames[0].dist;
+  for (const frame of frames) {
+    if (frame.dist < next) continue;
+    next += 3.2;
+    const [x, z] = offsetPoint(frame, lateral);
+    const post = new THREE.Mesh(postGeo, postMat);
+    post.position.set(x, frame.deck + 2.22, z);
+    post.name = 'tolo-noise-barrier-post';
+    group.add(post);
+  }
+}
+
+function makeVehicle(THREE, kind) {
+  const g = new THREE.Group();
+  const palette = {
+    car: [0xd8dde2, 0x2c3338, 0xc4283a, 0x1f4f86, 0xe8e2d4, 0x3d6b4a],
+    bus: [0xc4283a, 0xd4a017, 0x1f4f86],
+    truck: [0xe8eef2, 0x4a5560, 0xc45a28],
+  };
+  const colors = palette[kind] || palette.car;
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.18 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1a2830, roughness: 0.18, metalness: 0.2 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1e22, roughness: 0.7 });
+  if (kind === 'bus') {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.55, 5.6), bodyMat);
+    body.position.y = 1.05;
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.55, 4.6), glassMat);
+    glass.position.y = 1.42;
+    g.add(body, glass);
+  } else if (kind === 'truck') {
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.35, 1.5), bodyMat);
+    cab.position.set(0, 0.95, 1.55);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.55, 3.3), bodyMat);
+    box.position.set(0, 1.15, -0.7);
+    g.add(cab, box);
+  } else {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.62, 2.35), bodyMat);
+    body.position.y = 0.52;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.48, 1.15), glassMat);
+    cabin.position.set(0, 0.98, -0.08);
+    g.add(body, cabin);
+  }
+  for (const z of kind === 'car' ? [-0.7, 0.7] : [-1.6, 1.5]) {
+    for (const x of [-0.52, 0.52]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 8), darkMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(x, 0.22, z);
+      g.add(wheel);
+    }
+  }
+  g.userData.kind = kind;
+  g.scale.setScalar(1.28);
+  g.traverse((obj) => {
+    if (obj.isMesh) {
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+    }
+  });
+  return g;
+}
+
+function sampleHighwayFrame(frames, dist) {
+  const last = frames[frames.length - 1].dist;
+  const target = ((dist % last) + last) % last;
+  let lo = 0;
+  let hi = frames.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (frames[mid].dist <= target) lo = mid;
+    else hi = mid;
+  }
+  const a = frames[lo];
+  const b = frames[hi];
+  const span = (b.dist - a.dist) || 1e-6;
+  const u = (target - a.dist) / span;
+  return {
+    x: lerp(a.x, b.x, u),
+    z: lerp(a.z, b.z, u),
+    tx: lerp(a.tx, b.tx, u),
+    tz: lerp(a.tz, b.tz, u),
+    nx: lerp(a.nx, b.nx, u),
+    nz: lerp(a.nz, b.nz, u),
+    deck: lerp(a.deck, b.deck, u),
+  };
+}
+
+function addHighwayTraffic(THREE, group, coastal, inland) {
+  const fleet = [];
+  const specs = [
+    { frames: coastal, dir: 1, lanes: [-2.15, 0, 2.15], count: 9 },
+    { frames: inland, dir: -1, lanes: [-2.15, 0, 2.15], count: 9 },
+  ];
+  const kinds = ['car', 'car', 'car', 'bus', 'truck', 'car', 'car', 'bus', 'truck'];
+  specs.forEach((spec, si) => {
+    const last = spec.frames[spec.frames.length - 1].dist;
+    for (let i = 0; i < spec.count; i++) {
+      const kind = kinds[i % kinds.length];
+      const mesh = makeVehicle(THREE, kind);
+      mesh.name = `tolo-traffic-${si}-${i}`;
+      const lane = spec.lanes[i % spec.lanes.length];
+      const dist = (last * (i + 0.35 + si * 0.17)) / spec.count;
+      const speed = (kind === 'bus' ? 7.2 : kind === 'truck' ? 6.4 : 9.1) * spec.dir;
+      fleet.push({ mesh, frames: spec.frames, lane, dist, speed });
+      group.add(mesh);
+    }
+  });
+  const place = (item) => {
+    const f = sampleHighwayFrame(item.frames, item.dist);
+    const nlen = Math.hypot(f.nx, f.nz) || 1;
+    item.mesh.position.set(f.x + (f.nx / nlen) * item.lane, f.deck + 0.02, f.z + (f.nz / nlen) * item.lane);
+    item.mesh.rotation.y = Math.atan2(f.tx * Math.sign(item.speed || 1), f.tz * Math.sign(item.speed || 1));
+  };
+  fleet.forEach(place);
+  let lastTs = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (group.visible !== false) {
+      for (const item of fleet) {
+        const last = item.frames[item.frames.length - 1].dist;
+        item.dist = ((item.dist + item.speed * dt) % last + last) % last;
+        place(item);
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 function addPiers(THREE, group, frames, getGroundY, every = 16) {
@@ -682,8 +889,8 @@ function drawCarriageway(buffers, frames, half, opts) {
   }
   if (opts.lanes === 3) {
     const lane = (half - 0.7) / 3;
-    addDashedLane(buffers.white, frames, -lane, 0.045, 3.4, 2.2, 0.11);
-    addDashedLane(buffers.white, frames, lane, 0.045, 3.4, 2.2, 0.11);
+    addDashedLane(buffers.white, frames, -lane, 0.048, 3.6, 2.15, 0.12);
+    addDashedLane(buffers.white, frames, lane, 0.048, 3.6, 2.15, 0.12);
   } else if (opts.centerDash) {
     addDashedLane(buffers.yellow, frames, 0, 0.035, 2.6, 2.2, 0.06);
   }
@@ -714,7 +921,7 @@ export function createCampusHighways(THREE, options) {
   const asphaltTex = makeAsphaltTexture(THREE);
   const mats = {
     asphalt: new THREE.MeshStandardMaterial({
-      map: asphaltTex, color: 0xffffff, roughness: 0.84, metalness: 0.03,
+      map: asphaltTex, color: 0xffffff, roughness: 0.9, metalness: 0.02,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, side: THREE.DoubleSide,
     }),
     red: new THREE.MeshStandardMaterial({ color: 0x8d3a32, roughness: 0.8, side: THREE.DoubleSide }),
@@ -730,7 +937,7 @@ export function createCampusHighways(THREE, options) {
       color: 0xe0b423, roughness: 0.48, side: THREE.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     }),
-    jersey: new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.82, side: THREE.DoubleSide }),
+    jersey: new THREE.MeshStandardMaterial({ color: 0xcfcbc2, roughness: 0.86, side: THREE.DoubleSide }),
     seawall: new THREE.MeshStandardMaterial({ color: 0xb9b3a6, roughness: 0.9, side: THREE.DoubleSide }),
     promenade: new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: 0.88, side: THREE.DoubleSide }),
   };
@@ -772,6 +979,11 @@ export function createCampusHighways(THREE, options) {
   addJersey(THREE, group, median, mats.jersey);
   addMedianLamps(THREE, group, median);
 
+  const inlandBarrier = noiseBarrierStretch(inland, 1380, 2520);
+  const coastalBarrier = noiseBarrierStretch(coastal, 1680, 2280);
+  addAcousticBarriers(THREE, group, inlandBarrier, -(toloHalf + 0.85), true);
+  addAcousticBarriers(THREE, group, coastalBarrier, toloHalf + 0.85, false);
+
   const exitFrames = coastal.filter((f) => f.s > 1860 && f.s < 2140);
   if (exitFrames.length > 4) addChevronZone(buffers.red, exitFrames, 0.04);
 
@@ -782,8 +994,10 @@ export function createCampusHighways(THREE, options) {
   ];
   gantrySpecs.forEach((spec, i) => {
     const frame = median.reduce((best, f) => (Math.abs(f.s - spec.south) < Math.abs(best.s - spec.south) ? f : best), median[0]);
-    addGantry(THREE, group, frame, 8.4, makeSignTexture(THREE, spec.lines), `tolo-gantry-${i + 1}`);
+    addGantry(THREE, group, frame, 9.2, makeSignTexture(THREE, spec.lines), `tolo-gantry-${i + 1}`);
   });
+
+  addHighwayTraffic(THREE, group, coastal, inland);
 
   for (const ramp of RAMPS) {
     const frames = prepareFrames(ramp.points, surveyToScene, getGroundY, 1.7, ramp.elevate ? 0.2 : 0.14, 5);
