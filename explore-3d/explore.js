@@ -19,6 +19,7 @@ import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
+import { createCampusRailway } from './campus-railway.js';
 
 const EYE = 1.62;
 const GUIDE_END = 90;
@@ -214,6 +215,7 @@ let campusRoot = null;
 let campusSampler = null;
 let landmarkRoot = null;
 let campusRoutes = null;
+let campusRailway = null;
 let fly = null;
 const EXTENT = campusExtent();
 const raycaster = new THREE.Raycaster();
@@ -301,6 +303,7 @@ function applyScene(key, t) {
   if (corridorLine) corridorLine.visible = state.routeOn && key === 'corridor';
   if (campusRoot) campusRoot.visible = key === 'route';
   if (landmarkRoot) landmarkRoot.visible = key === 'route';
+  if (campusRailway) campusRailway.group.visible = key === 'route';
   syncCampusRoutes();
   updateCampusFog();
 }
@@ -1205,6 +1208,12 @@ async function boot() {
     shuttleLift: 0.72,
   });
   runtime.scene.add(campusRoutes.group);
+  campusRailway = createCampusRailway(THREE, {
+    campusData,
+    getGroundY,
+    surveyToScene,
+  });
+  runtime.scene.add(campusRailway.group);
   setRouteType('walking', false);
   setRouteType('shuttle', false);
   hideRev91Fillers(runtime.route);
