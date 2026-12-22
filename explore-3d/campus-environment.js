@@ -1,0 +1,1043 @@
+/**
+ * Photo-matched CUHK campus environment: subtropical forest canopy,
+ * modernist concrete facades, cut-slope rock, Tolo Harbour, and daylight.
+ * Applied on top of campus.js so landmark modules can stay untouched.
+ */
+import * as THREE from 'three';
+import { surveyToScene, sceneToSurvey } from './campus.js';
+import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
+import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
+import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
+import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
+import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
+import { pointInHighwayCorridor } from './campus-highways.js';
+
+const SCALE = 0.55;
+
+const STADIUM_RING = [
+  [459.3, 2193.5], [461.1, 2246.0], [463.1, 2295.3], [465.6, 2305.9], [467.9, 2312.1],
+  [471.3, 2318.4], [477.3, 2325.2], [485.0, 2328.9], [494.6, 2332.8], [508.6, 2334.1],
+  [519.9, 2332.0], [532.2, 2327.0], [537.6, 2323.2], [544.7, 2316.2], [548.0, 2308.7],
+  [549.5, 2302.7], [550.5, 2293.5], [548.4, 2243.2], [546.8, 2190.9], [545.9, 2183.5],
+  [543.6, 2177.3], [540.2, 2171.0], [533.1, 2162.8], [524.6, 2156.7], [514.9, 2152.8],
+  [501.6, 2151.4], [489.5, 2153.6], [477.9, 2159.5], [470.5, 2166.1], [464.9, 2174.1],
+  [461.7, 2181.4], [460.2, 2187.4],
+];
+
+const FOLIAGE = [0x1a381c, 0x244820, 0x2d5428, 0x3a6230, 0x1e3e1e];
+const FOREST_LO = new THREE.Color(0x284624);
+const FOREST_HI = new THREE.Color(0x3a5b2e);
+const CUT_ROCK = new THREE.Color(0x7d776b);
+const PLAZA = new THREE.Color(0xc8ccd0);
+const LAKE_RUSSET = new THREE.Color(0x6b502a);
+const SHORE_ROCK = new THREE.Color(0x8a8478);
+const WATER_DEEP = new THREE.Color(0x2c5d78);
+const WATER_NEAR = new THREE.Color(0x3a7391);
+
+const REV91_WAYPOINTS = new Set([
+  'overview', 'station', 'interchange', 'walk', 'lobby', 'lift', 'floor9', 'room928',
+]);
+
+const atmosphereState = {
+  skyDome: null,
+  originalMap: null,
+  campusMap: null,
+  active: false,
+};
+
+function hash2(x, z) {
+  const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function pointInRing(east, south, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[i];
+    const [bx, bz] = ring[j];
+    if ((az > south) !== (bz > south) && east < ((bx - ax) * (south - az)) / ((bz - az) || 1e-12) + ax) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function distToRing(east, south, ring) {
+  let best = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, az] = ring[i];
+    const [bx, bz] = ring[(i + 1) % ring.length];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((east - ax) * dx + (south - az) * dz) / len2));
+    best = Math.min(best, Math.hypot(east - (ax + dx * t), south - (az + dz * t)));
+  }
+  return best;
+}
+
+function distToSegment(east, south, a, b) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len2 = dx * dx + dz * dz || 1;
+  const t = Math.max(0, Math.min(1, ((east - a[0]) * dx + (south - a[1]) * dz) / len2));
+  return Math.hypot(east - (a[0] + dx * t), south - (a[1] + dz * t));
+}
+
+function ringCentroid(ring) {
+  return [
+    ring.reduce((s, p) => s + p[0], 0) / ring.length,
+    ring.reduce((s, p) => s + p[1], 0) / ring.length,
+  ];
+}
+
+function inSurveyBox(east, south, box, pad = 1.6) {
+  const [e0, s0, e1, s1] = box;
+  return east >= Math.min(e0, e1) - pad && east <= Math.max(e0, e1) + pad
+    && south >= Math.min(s0, s1) - pad && south <= Math.max(s0, s1) + pad;
+}
+
+function exclusionHit(east, south, ring, item) {
+  if (item.surveyBox && inSurveyBox(east, south, item.surveyBox, 1.8)) return true;
+  const surveyRing = item.ring || item.surveyRing;
+  if (surveyRing && (pointInRing(east, south, surveyRing) || ring.some((p) => pointInRing(p[0], p[1], surveyRing)))) {
+    return true;
+  }
+  return false;
+}
+
+function buildingExcluded(ring) {
+  const [east, south] = ringCentroid(ring);
+  if (pointInExclusion(east, south, 1.8)) return true;
+  for (const item of CENTRAL_UPPER_EXCLUSIONS) {
+    if (pointInRing(east, south, item.ring)) return true;
+    if (ring.some((p) => pointInRing(p[0], p[1], item.ring))) return true;
+  }
+  for (const item of LOWER_CAMPUS_EXCLUSIONS) {
+    if (inSurveyBox(east, south, item.surveyBox, 1.8)) return true;
+    if (item.surveyRing && (pointInRing(east, south, item.surveyRing) || ring.some((p) => pointInRing(p[0], p[1], item.surveyRing)))) {
+      return true;
+    }
+  }
+  for (const item of [...CHUNG_CHI_ACADEMIC_EXCLUSIONS, ...NA_UC_EXCLUSIONS, ...SHAW_WEST_EXCLUSIONS]) {
+    if (exclusionHit(east, south, ring, item)) return true;
+  }
+  return false;
+}
+
+function inHeroCore(x, z) {
+  return x > -52 && x < 78 && z > -56 && z < 88;
+}
+
+function mergeGeometries(geometries) {
+  const merged = new THREE.BufferGeometry();
+  let vertCount = 0;
+  let indexCount = 0;
+  for (const geo of geometries) {
+    vertCount += geo.getAttribute('position').count;
+    indexCount += geo.index ? geo.index.count : geo.getAttribute('position').count;
+  }
+  const positions = new Float32Array(vertCount * 3);
+  const normals = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+  const indices = new Uint32Array(indexCount);
+  let vOffset = 0;
+  let iOffset = 0;
+  for (const geo of geometries) {
+    const pos = geo.getAttribute('position');
+    const nor = geo.getAttribute('normal');
+    const uv = geo.getAttribute('uv');
+    positions.set(pos.array, vOffset * 3);
+    if (nor) normals.set(nor.array, vOffset * 3);
+    if (uv) uvs.set(uv.array, vOffset * 2);
+    if (geo.index) {
+      for (let i = 0; i < geo.index.count; i++) indices[iOffset + i] = geo.index.array[i] + vOffset;
+      iOffset += geo.index.count;
+    } else {
+      for (let i = 0; i < pos.count; i++) indices[iOffset + i] = vOffset + i;
+      iOffset += pos.count;
+    }
+    vOffset += pos.count;
+    geo.dispose();
+  }
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  merged.setIndex(new THREE.BufferAttribute(indices, 1));
+  return merged;
+}
+
+function scaleRing(ring, factor) {
+  const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
+  const cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+  return ring.map((p) => [cx + (p[0] - cx) * factor, cz + (p[1] - cz) * factor]);
+}
+
+function shapeFromRing(ring) {
+  const shape = new THREE.Shape();
+  ring.forEach((p, i) => {
+    const [x, z] = surveyToScene(p[0], p[1]);
+    if (i === 0) shape.moveTo(x, -z);
+    else shape.lineTo(x, -z);
+  });
+  shape.closePath();
+  return shape;
+}
+
+function applyFacadeUVs(geo, tileW, tileH) {
+  geo.computeVertexNormals();
+  const pos = geo.getAttribute('position');
+  const nor = geo.getAttribute('normal');
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const ny = Math.abs(nor.getY(i));
+    if (ny > 0.65) {
+      uv[i * 2] = x / (tileW * 2.2);
+      uv[i * 2 + 1] = z / (tileH * 2.2);
+    } else {
+      const along = Math.abs(nor.getX(i)) > Math.abs(nor.getZ(i)) ? z : x;
+      uv[i * 2] = along / tileW;
+      uv[i * 2 + 1] = y / tileH;
+    }
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
+function makeCanvasTexture(draw, size = 512) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  draw(ctx, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function paintConcreteNoise(ctx, size, base) {
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 900; i++) {
+    const x = hash2(i, 3.1) * size;
+    const y = hash2(i, 7.7) * size;
+    const a = 0.025 + hash2(i, 1.9) * 0.04;
+    ctx.fillStyle = hash2(i, 4.4) > 0.5 ? `rgba(255,255,255,${a})` : `rgba(40,48,56,${a})`;
+    ctx.fillRect(x, y, 1.4, 1.4);
+  }
+}
+
+function makeFacadeAtlas() {
+  return {
+    modernistWhiteGrid: makeCanvasTexture((ctx, size) => {
+      paintConcreteNoise(ctx, size, '#e6e8ea');
+      const cols = 4;
+      const rows = 5;
+      const cw = size / cols;
+      const rh = size / rows;
+      for (let r = 0; r < rows; r++) {
+        ctx.fillStyle = '#eceee9';
+        ctx.fillRect(0, r * rh, size, 7);
+        for (let c = 0; c < cols; c++) {
+          const x = c * cw + cw * 0.18;
+          const y = r * rh + rh * 0.22;
+          const w = cw * 0.64;
+          const h = rh * 0.52;
+          ctx.fillStyle = '#1c242c';
+          ctx.fillRect(x - 3, y - 3, w + 6, h + 8);
+          ctx.fillStyle = '#283440';
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = '#344656';
+          ctx.fillRect(x + 2, y + 2, w * 0.46, h - 4);
+          ctx.fillStyle = 'rgba(186, 206, 218, 0.18)';
+          ctx.fillRect(x + 2, y + 2, w * 0.28, h - 4);
+          ctx.fillStyle = '#cfd5db';
+          ctx.fillRect(x - 2, y + h, w + 4, 5);
+        }
+      }
+    }),
+    concreteRibbon: makeCanvasTexture((ctx, size) => {
+      paintConcreteNoise(ctx, size, '#d7dce0');
+      const rows = 6;
+      const rh = size / rows;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh;
+        ctx.fillStyle = '#eceee9';
+        ctx.fillRect(0, y, size, rh * 0.34);
+        ctx.fillStyle = '#cfd5db';
+        ctx.fillRect(0, y + rh * 0.34, size, 4);
+        ctx.fillStyle = '#1b242c';
+        ctx.fillRect(0, y + rh * 0.40, size, rh * 0.46);
+        ctx.fillStyle = '#283440';
+        ctx.fillRect(0, y + rh * 0.43, size, rh * 0.38);
+        ctx.fillStyle = 'rgba(170, 196, 210, 0.16)';
+        ctx.fillRect(0, y + rh * 0.43, size, rh * 0.12);
+        ctx.fillStyle = '#c8ced4';
+        for (let c = 0; c <= 8; c++) {
+          ctx.fillRect(c * (size / 8) - 2, y + rh * 0.38, 4, rh * 0.5);
+        }
+      }
+    }),
+    glassCurtain: makeCanvasTexture((ctx, size) => {
+      const g = ctx.createLinearGradient(0, 0, size, size);
+      g.addColorStop(0, '#7f9eaa');
+      g.addColorStop(0.45, '#6d919c');
+      g.addColorStop(1, '#5d818c');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      const cols = 7;
+      const rows = 9;
+      const cw = size / cols;
+      const rh = size / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = (r + c) % 2 ? '#6a8f9a' : '#789eaa';
+          ctx.fillRect(c * cw + 2, r * rh + 2, cw - 4, rh - 4);
+          ctx.fillStyle = 'rgba(226, 238, 242, 0.2)';
+          ctx.fillRect(c * cw + 3, r * rh + 3, (cw - 6) * 0.34, rh - 6);
+        }
+      }
+      ctx.strokeStyle = '#d7dee3';
+      ctx.lineWidth = 2.4;
+      for (let c = 0; c <= cols; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * cw, 0);
+        ctx.lineTo(c * cw, size);
+        ctx.stroke();
+      }
+      for (let r = 0; r <= rows; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * rh);
+        ctx.lineTo(size, r * rh);
+        ctx.stroke();
+      }
+    }),
+    dormBalcony: makeCanvasTexture((ctx, size) => {
+      paintConcreteNoise(ctx, size, '#eceee9');
+      const rows = 6;
+      const cols = 4;
+      const rh = size / rows;
+      const cw = size / cols;
+      for (let r = 0; r < rows; r++) {
+        ctx.fillStyle = '#d7dce0';
+        ctx.fillRect(0, r * rh, size, 6);
+        for (let c = 0; c < cols; c++) {
+          const x = c * cw + 8;
+          const y = r * rh + 12;
+          const w = cw - 16;
+          const h = rh - 22;
+          ctx.fillStyle = '#2a333c';
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = '#344656';
+          ctx.fillRect(x + 4, y + 4, w - 8, h * 0.58);
+          ctx.fillStyle = '#cfd5db';
+          ctx.fillRect(x, y + h - 7, w, 7);
+          ctx.fillStyle = '#9aa3ab';
+          ctx.fillRect(x + 3, y + h - 11, w - 6, 2);
+        }
+      }
+    }),
+    warmStoneAccent: makeCanvasTexture((ctx, size) => {
+      paintConcreteNoise(ctx, size, '#c4bfb4');
+      ctx.fillStyle = 'rgba(168, 160, 148, 0.22)';
+      for (let i = 0; i < 18; i++) {
+        ctx.fillRect(0, i * (size / 18), size, 2);
+      }
+      const cols = 4;
+      const rows = 4;
+      const cw = size / cols;
+      const rh = size / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = c * cw + cw * 0.2;
+          const y = r * rh + rh * 0.22;
+          const w = cw * 0.6;
+          const h = rh * 0.5;
+          ctx.fillStyle = '#3a4148';
+          ctx.fillRect(x - 2, y - 2, w + 4, h + 5);
+          ctx.fillStyle = '#2c3844';
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = '#b7b1a6';
+          ctx.fillRect(x - 1, y + h, w + 2, 4);
+        }
+      }
+    }),
+  };
+}
+
+function facadeKind(heightM, east, south) {
+  const t = hash2(east, south);
+  if (heightM >= 36 && t > 0.28) return 'glassCurtain';
+  if (heightM >= 30 && t > 0.48) return 'dormBalcony';
+  if (heightM >= 22) return t > 0.42 ? 'concreteRibbon' : 'modernistWhiteGrid';
+  if (heightM < 14 && t > 0.88) return 'warmStoneAccent';
+  return t > 0.34 ? 'modernistWhiteGrid' : 'concreteRibbon';
+}
+
+function makeCampusSkyTex() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#3d7eb8');
+  g.addColorStop(0.28, '#6eadd4');
+  g.addColorStop(0.52, '#a9cce0');
+  g.addColorStop(0.7, '#d3e3ee');
+  g.addColorStop(1, '#c5d5de');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 512);
+  const sx = 0.62 * 1024;
+  const sy = 0.34 * 512;
+  const glow = ctx.createRadialGradient(sx, sy, 8, sx, sy, 220);
+  glow.addColorStop(0, 'rgba(255, 252, 244, 0.9)');
+  glow.addColorStop(0.16, 'rgba(255, 244, 220, 0.28)');
+  glow.addColorStop(1, 'rgba(255, 244, 220, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 1024, 512);
+  ctx.fillStyle = 'rgba(255,255,255,0.38)';
+  const clouds = [
+    [140, 108, 86, 20], [280, 92, 64, 16], [430, 124, 98, 22],
+    [610, 88, 72, 16], [760, 118, 90, 20], [900, 140, 58, 14],
+  ];
+  for (const [x, y, rx, ry] of clouds) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const haze = ctx.createLinearGradient(0, 250, 0, 390);
+  haze.addColorStop(0, 'rgba(214, 228, 236, 0)');
+  haze.addColorStop(0.55, 'rgba(206, 222, 232, 0.38)');
+  haze.addColorStop(1, 'rgba(186, 206, 216, 0)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, 240, 1024, 160);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function hideByPrefix(root, prefixes) {
+  const hidden = [];
+  root.traverse((obj) => {
+    if (!obj.name) return;
+    if (prefixes.some((p) => obj.name === p || obj.name.startsWith(p))) {
+      obj.visible = false;
+      hidden.push(obj.name);
+    }
+  });
+  return hidden;
+}
+
+function slopeAt(sampler, east, south) {
+  const y = sampler.sample(east, south).elev;
+  const yE = sampler.sample(east + 14, south).elev;
+  const yS = sampler.sample(east, south + 14).elev;
+  return Math.hypot(yE - y, yS - y) / 14;
+}
+
+function makeOccupancy(data) {
+  const buildings = data.buildings || [];
+  const paths = data.paths || [];
+  const lakeRing = data.lake && data.lake[0];
+  const t = data.terrain;
+  const cell = 8;
+  const cols = Math.ceil((t.cols * t.step + 80) / cell);
+  const rows = Math.ceil((t.rows * t.step + 80) / cell);
+  const east0 = t.east0 - 40;
+  const south0 = t.south0 - 40;
+  const blockedCells = new Uint8Array(cols * rows);
+  const buildingCells = new Uint8Array(cols * rows);
+  const plazaCells = new Uint8Array(cols * rows);
+  const pathCells = new Uint8Array(cols * rows);
+
+  function mark(east, south, radius, grid) {
+    const i0 = Math.max(0, Math.floor((east - radius - east0) / cell));
+    const i1 = Math.min(cols - 1, Math.floor((east + radius - east0) / cell));
+    const j0 = Math.max(0, Math.floor((south - radius - south0) / cell));
+    const j1 = Math.min(rows - 1, Math.floor((south + radius - south0) / cell));
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) grid[j * cols + i] = 1;
+    }
+  }
+
+  function marked(east, south, grid) {
+    const i = Math.floor((east - east0) / cell);
+    const j = Math.floor((south - south0) / cell);
+    if (i < 0 || j < 0 || i >= cols || j >= rows) return true;
+    return grid[j * cols + i] === 1;
+  }
+
+  for (const b of buildings) {
+    if (!b.r || b.r.length < 3) continue;
+    let minE = Infinity;
+    let maxE = -Infinity;
+    let minS = Infinity;
+    let maxS = -Infinity;
+    for (const [e, s] of b.r) {
+      minE = Math.min(minE, e);
+      maxE = Math.max(maxE, e);
+      minS = Math.min(minS, s);
+      maxS = Math.max(maxS, s);
+      mark(e, s, 11, buildingCells);
+      mark(e, s, 11, blockedCells);
+      mark(e, s, 5, plazaCells);
+    }
+    for (let s = minS - 8; s <= maxS + 8; s += cell) {
+      for (let e = minE - 8; e <= maxE + 8; e += cell) {
+        mark(e, s, 6, buildingCells);
+        mark(e, s, 6, blockedCells);
+      }
+    }
+    for (let s = minS - 3; s <= maxS + 3; s += cell) {
+      for (let e = minE - 3; e <= maxE + 3; e += cell) {
+        mark(e, s, 3, plazaCells);
+      }
+    }
+  }
+  for (const item of [
+    ...CENTRAL_UPPER_EXCLUSIONS,
+    ...LOWER_CAMPUS_EXCLUSIONS,
+    ...CHUNG_CHI_ACADEMIC_EXCLUSIONS,
+    ...NA_UC_EXCLUSIONS,
+    ...SHAW_WEST_EXCLUSIONS,
+  ]) {
+    const ring = item.ring || item.surveyRing;
+    if (ring) {
+      for (const [e, s] of ring) {
+        mark(e, s, 12, buildingCells);
+        mark(e, s, 12, blockedCells);
+      }
+    }
+    if (item.surveyBox) {
+      const [e0, s0, e1, s1] = item.surveyBox;
+      mark((e0 + e1) / 2, (s0 + s1) / 2, Math.hypot(e1 - e0, s1 - s0) * 0.5 + 12, buildingCells);
+      mark((e0 + e1) / 2, (s0 + s1) / 2, Math.hypot(e1 - e0, s1 - s0) * 0.5 + 12, blockedCells);
+    }
+  }
+  // University Mall avenue and flanking beds.
+  for (let east = 60; east <= 320; east += 8) {
+    mark(east, 1738, 16, buildingCells);
+    mark(east, 1738, 16, blockedCells);
+  }
+  for (const line of paths) {
+    for (const [e, s] of line) {
+      mark(e, s, 9.5, pathCells);
+      mark(e, s, 9.5, blockedCells);
+    }
+  }
+
+  function nearBuilding(east, south) {
+    return marked(east, south, plazaCells);
+  }
+
+  function nearPath(east, south) {
+    return marked(east, south, pathCells);
+  }
+
+  function blocked(east, south, sampler) {
+    const sample = sampler.sample(east, south);
+    if (sample.water > 0.22 || sample.elev < 7) return true;
+    if (east > 1040) return true;
+    const [x, z] = surveyToScene(east, south);
+    if (x > 248) return true;
+    if (inHeroCore(x, z)) return true;
+    if (east > 575 && east < 790 && south > 2388 && south < 2720) return true;
+    if (lakeRing && (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 18)) return true;
+    if (pointInRing(east, south, STADIUM_RING) || distToRing(east, south, STADIUM_RING) < 16) return true;
+    if (Math.hypot(east - 652, south - 1906) < 62) return true;
+    if (pointInHighwayCorridor(east, south, 10)) return true;
+    if (east > 540 && east < 640 && south > 1260 && south < 2640) return true;
+    if (east > 612 && east < 788 && south > 1990 && south < 2148) return true;
+    if (marked(east, south, blockedCells)) return true;
+    return false;
+  }
+
+  return { blocked, nearBuilding, nearPath, lakeRing };
+}
+
+function recolorTerrain(campusRoot, data, sampler) {
+  const mesh = campusRoot.getObjectByName('cuhk-terrain');
+  if (!mesh) return;
+  const pos = mesh.geometry.getAttribute('position');
+  const colors = [];
+  const lakeRing = data.lake && data.lake[0];
+  const occ = makeOccupancy(data);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const [east, south] = sceneToSurvey(x, z);
+    const sample = sampler.sample(east, south);
+    const slope = slopeAt(sampler, east, south);
+    const n = hash2(east * 0.07, south * 0.07);
+    let c;
+    if (sample.water > 0.55) {
+      c = WATER_DEEP.clone().lerp(WATER_NEAR, 0.35);
+    } else if (sample.elev < 8 || east > 1020) {
+      c = SHORE_ROCK.clone().lerp(FOREST_LO, 0.18);
+    } else if (inHeroCore(x, z) || (east > 575 && east < 790 && south > 2388 && south < 2720)) {
+      c = PLAZA.clone().lerp(FOREST_LO, 0.08);
+    } else if (occ.nearBuilding(east, south)) {
+      c = PLAZA.clone().lerp(FOREST_LO, 0.38);
+    } else if (slope > 0.42 && occ.nearPath(east, south)) {
+      c = CUT_ROCK.clone().lerp(FOREST_LO, 0.18 + n * 0.12);
+    } else if (slope > 0.62) {
+      c = CUT_ROCK.clone().lerp(FOREST_HI, 0.28);
+    } else {
+      c = FOREST_LO.clone().lerp(FOREST_HI, 0.12 + n * 0.35);
+      if (sample.elev > 40) c.lerp(FOREST_LO, 0.22);
+    }
+    if (lakeRing && distToRing(east, south, lakeRing) < 28 && distToRing(east, south, lakeRing) > 8) {
+      c.lerp(LAKE_RUSSET, 0.22 + n * 0.12);
+    }
+    colors.push(c.r, c.g, c.b);
+  }
+  mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  mesh.material.vertexColors = true;
+  mesh.material.needsUpdate = true;
+
+  campusRoot.traverse((obj) => {
+    if (obj.isMesh && obj.material && obj.material.color && !obj.name && obj.geometry && obj.geometry.type === 'BufferGeometry') {
+      const col = obj.material.color.getHex();
+      if (col === 0xb7a48a) obj.material.color.setHex(0x4a5340);
+    }
+  });
+}
+
+function addForestCanopy(group, data, sampler, flatten) {
+  const terrain = data.terrain;
+  const occ = makeOccupancy(data);
+
+  const crowns = [[], [], []];
+  const autumn = [];
+  const trunks = [];
+  function plantCrown(east, south, n, sizeClass) {
+    if (occ.blocked(east, south, sampler)) return;
+    const [x, z] = surveyToScene(east, south);
+    const y = sampler.sceneHeight(east, south, flatten);
+    const hillside = sampler.sample(east, south).elev > 24;
+    const item = {
+      x, y, z, n,
+      scale: (hillside ? 2.35 : 1.95) + sizeClass * 0.42 + n * 0.5,
+      shade: Math.floor(hash2(east + 1.7, south - 2.2) * FOLIAGE.length),
+    };
+    if (occ.lakeRing && distToRing(east, south, occ.lakeRing) < 36 && n > 0.9) autumn.push(item);
+    else crowns[sizeClass].push(item);
+    trunks.push({ x, y, z, sc: 0.85 + n * 0.35 });
+  }
+
+  const groveStep = 16.8;
+  for (let s = terrain.south0 + 20; s < terrain.south0 + terrain.rows * terrain.step - 20; s += groveStep) {
+    for (let e = terrain.east0 + 20; e < terrain.east0 + terrain.cols * terrain.step - 20; e += groveStep) {
+      const n = hash2(e, s);
+      const hillside = sampler.sample(e, s).elev > 24;
+      if (n < (hillside ? 0.14 : 0.34)) continue;
+      const ge = e + (n - 0.5) * groveStep * 0.7;
+      const gs = s + (hash2(s, e) - 0.5) * groveStep * 0.7;
+      plantCrown(ge, gs, n, Math.min(2, Math.floor(hash2(ge, gs) * 3)));
+      if (hillside && n > 0.58) {
+        const a = hash2(gs, ge) * Math.PI * 2;
+        plantCrown(ge + Math.cos(a) * 5.2, gs + Math.sin(a) * 5.2, hash2(ge + 3, gs), Math.min(2, Math.floor(n * 3)));
+      }
+    }
+  }
+
+  const dummy = new THREE.Object3D();
+  const crownGeo = new THREE.IcosahedronGeometry(1, 1);
+  let canopyCount = 0;
+  crowns.forEach((bucket, sizeClass) => {
+    FOLIAGE.forEach((color, shade) => {
+      const items = bucket.filter((item) => item.shade === shade);
+      if (!items.length) return;
+      const mesh = new THREE.InstancedMesh(
+        crownGeo,
+        new THREE.MeshStandardMaterial({
+          color,
+          roughness: 0.96,
+          metalness: 0,
+          emissive: 0x0c180c,
+          emissiveIntensity: 0.04,
+        }),
+        items.length
+      );
+      items.forEach((item, i) => {
+        dummy.position.set(item.x, item.y + 1.85 + item.scale * 0.22, item.z);
+        dummy.scale.set(item.scale * 1.05, item.scale * 0.31, item.scale * 1.00);
+        dummy.rotation.set(item.n * 0.2, item.n * Math.PI * 2, item.n * 0.15);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.castShadow = false;
+      mesh.frustumCulled = false;
+      mesh.name = `campus-forest-crown-${sizeClass}-${shade}`;
+      group.add(mesh);
+      canopyCount += items.length;
+    });
+  });
+
+  if (autumn.length) {
+    const mesh = new THREE.InstancedMesh(
+      crownGeo,
+      new THREE.MeshStandardMaterial({ color: 0x6b502a, roughness: 0.9 }),
+      autumn.length
+    );
+    autumn.forEach((item, i) => {
+      dummy.position.set(item.x, item.y + 1.8, item.z);
+      dummy.scale.set(item.scale * 0.94, item.scale * 0.30, item.scale * 0.9);
+      dummy.rotation.set(0.1, item.n * 2.2, 0.05);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.frustumCulled = false;
+    mesh.name = 'campus-forest-autumn';
+    group.add(mesh);
+    canopyCount += autumn.length;
+  }
+
+  if (trunks.length) {
+    const trunkMesh = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.08, 0.14, 1.35, 5),
+      new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 0.94 }),
+      trunks.length
+    );
+    trunks.forEach((trunk, i) => {
+      dummy.position.set(trunk.x, trunk.y + 0.68 * trunk.sc, trunk.z);
+      dummy.scale.setScalar(trunk.sc);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      trunkMesh.setMatrixAt(i, dummy.matrix);
+    });
+    trunkMesh.instanceMatrix.needsUpdate = true;
+    trunkMesh.frustumCulled = false;
+    trunkMesh.name = 'campus-forest-trunks';
+    group.add(trunkMesh);
+  }
+
+  group.userData.treeCount = canopyCount;
+  group.userData.canopyCount = canopyCount;
+}
+
+function addCutSlopeWalls(group, data, sampler, flatten) {
+  const walls = [];
+  for (const line of data.paths || []) {
+    for (let i = 0; i < line.length - 1; i++) {
+      const [e0, s0] = line[i];
+      const [e1, s1] = line[i + 1];
+      if (e0 > 575 && e0 < 790 && s0 > 2388 && s0 < 2720) continue;
+      const midE = (e0 + e1) / 2;
+      const midS = (s0 + s1) / 2;
+      const slope = slopeAt(sampler, midE, midS);
+      if (slope < 0.38) continue;
+      const sample = sampler.sample(midE, midS);
+      if (sample.water > 0.4) continue;
+      const [x0, z0] = surveyToScene(e0, s0);
+      const [x1, z1] = surveyToScene(e1, s1);
+      if (inHeroCore((x0 + x1) / 2, (z0 + z1) / 2)) continue;
+      const y0 = sampler.sceneHeight(e0, s0, flatten);
+      const y1 = sampler.sceneHeight(e1, s1, flatten);
+      const dx = x1 - x0;
+      const dz = z1 - z0;
+      const len = Math.hypot(dx, dz);
+      if (len < 1.2 || len > 70) continue;
+      const yaw = Math.atan2(dx, dz);
+      const nx = Math.cos(yaw);
+      const nz = -Math.sin(yaw);
+      const yL = sampler.sceneHeight(midE + 10, midS, flatten);
+      const yR = sampler.sceneHeight(midE - 10, midS, flatten);
+      const side = yL > yR ? 1 : -1;
+      const h = Math.min(3.4, 1.1 + slope * 3.2);
+      walls.push({
+        x: (x0 + x1) / 2 + nx * 1.7 * side,
+        y: (y0 + y1) / 2 + h * 0.42,
+        z: (z0 + z1) / 2 + nz * 1.7 * side,
+        yaw,
+        len,
+        h,
+      });
+    }
+  }
+  if (!walls.length) return;
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ color: 0x7d776b, roughness: 0.92 }),
+    walls.length
+  );
+  const dummy = new THREE.Object3D();
+  walls.forEach((wall, i) => {
+    dummy.position.set(wall.x, wall.y, wall.z);
+    dummy.scale.set(0.38, wall.h, wall.len);
+    dummy.rotation.set(0, wall.yaw, 0);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.castShadow = false;
+  mesh.receiveShadow = true;
+  mesh.name = 'campus-cutslope-walls';
+  group.add(mesh);
+}
+
+function rebuildFacades(group, data, sampler, flatten) {
+  hideByPrefix(group, [
+    'campus-buildings-',
+    'campus-roofs',
+    'campus-parapets',
+    'campus-penthouses',
+  ]);
+
+  const textures = makeFacadeAtlas();
+  const wallBuckets = new Map();
+  const roofGeos = [];
+  const parapetGeos = [];
+  const penthouses = [];
+  const cores = [];
+  const hvac = [];
+  let kept = 0;
+
+  for (const b of data.buildings || []) {
+    if (!b.r || b.r.length < 3) continue;
+    if (buildingExcluded(b.r)) continue;
+    kept += 1;
+    const height = Math.max(3.2, b.h * SCALE);
+    const e = b.r.reduce((s, p) => s + p[0], 0) / b.r.length;
+    const s = b.r.reduce((s0, p) => s0 + p[1], 0) / b.r.length;
+    const y = sampler.sceneHeight(e, s, flatten);
+    const kind = facadeKind(b.h, e, s);
+    const wallGeo = new THREE.ExtrudeGeometry(shapeFromRing(b.r), { depth: height, bevelEnabled: false });
+    wallGeo.rotateX(-Math.PI / 2);
+    wallGeo.translate(0, y, 0);
+    applyFacadeUVs(wallGeo, kind === 'glassCurtain' ? 2.1 : 2.6, kind === 'dormBalcony' ? 2.4 : 2.7);
+    if (!wallBuckets.has(kind)) wallBuckets.set(kind, []);
+    wallBuckets.get(kind).push(wallGeo);
+
+    const capH = 0.34;
+    const capGeo = new THREE.ExtrudeGeometry(shapeFromRing(scaleRing(b.r, 1.02)), { depth: capH, bevelEnabled: false });
+    capGeo.rotateX(-Math.PI / 2);
+    capGeo.translate(0, y + height - 0.02, 0);
+    roofGeos.push(capGeo);
+
+    const parapetGeo = new THREE.ExtrudeGeometry(shapeFromRing(scaleRing(b.r, 1.055)), { depth: 0.26, bevelEnabled: false });
+    parapetGeo.rotateX(-Math.PI / 2);
+    parapetGeo.translate(0, y + height + capH - 0.08, 0);
+    parapetGeos.push(parapetGeo);
+
+    const [x, z] = surveyToScene(e, s);
+    if (b.h >= 20) {
+      penthouses.push({
+        x: x + (hash2(e, s) - 0.5) * 1.4,
+        y: y + height + capH + 0.72,
+        z: z + (hash2(s, e) - 0.5) * 1.4,
+        w: 2.2 + hash2(e, s) * 1.8,
+        h: 1.25 + hash2(s, e) * 0.7,
+        d: 1.9 + hash2(e + 9, s) * 1.3,
+        yaw: hash2(e, s + 4) * Math.PI,
+      });
+    }
+    if (b.h >= 24) {
+      cores.push({
+        x: x + 1.1,
+        y: y + height * 0.5,
+        z: z - 0.8,
+        w: 1.15,
+        h: height * 0.92,
+        d: 1.35,
+        yaw: hash2(e + 2, s) * 0.6,
+      });
+    }
+    if (b.h >= 18) {
+      hvac.push({
+        x: x - 1.3,
+        y: y + height + capH + 0.38,
+        z: z + 1.1,
+        w: 1.3 + hash2(e, s + 2) * 0.8,
+        h: 0.55,
+        d: 1.05,
+        yaw: hash2(s, e) * Math.PI,
+      });
+    }
+  }
+
+  const facadeMats = {
+    modernistWhiteGrid: new THREE.MeshStandardMaterial({
+      map: textures.modernistWhiteGrid, color: 0xffffff, roughness: 0.64,
+    }),
+    concreteRibbon: new THREE.MeshStandardMaterial({
+      map: textures.concreteRibbon, color: 0xf4f6f7, roughness: 0.62,
+    }),
+    glassCurtain: new THREE.MeshStandardMaterial({
+      map: textures.glassCurtain, color: 0xd5e4ea, roughness: 0.28, metalness: 0.22,
+    }),
+    dormBalcony: new THREE.MeshStandardMaterial({
+      map: textures.dormBalcony, color: 0xf0f2f1, roughness: 0.7,
+    }),
+    warmStoneAccent: new THREE.MeshStandardMaterial({
+      map: textures.warmStoneAccent, color: 0xd8d3c8, roughness: 0.76,
+    }),
+  };
+
+  for (const [kind, geos] of wallBuckets) {
+    const mesh = new THREE.Mesh(mergeGeometries(geos), facadeMats[kind] || facadeMats.modernistWhiteGrid);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = 'campus-facade-' + kind;
+    group.add(mesh);
+  }
+  if (roofGeos.length) {
+    const roofs = new THREE.Mesh(
+      mergeGeometries(roofGeos),
+      new THREE.MeshStandardMaterial({ color: 0xc5ccd1, roughness: 0.8 })
+    );
+    roofs.castShadow = true;
+    roofs.receiveShadow = true;
+    roofs.name = 'campus-concrete-roofs';
+    group.add(roofs);
+  }
+  if (parapetGeos.length) {
+    const parapets = new THREE.Mesh(
+      mergeGeometries(parapetGeos),
+      new THREE.MeshStandardMaterial({ color: 0xe6e8ea, roughness: 0.7 })
+    );
+    parapets.castShadow = true;
+    parapets.name = 'campus-concrete-parapets';
+    group.add(parapets);
+  }
+
+  function addBoxes(items, color, name, roughness = 0.62) {
+    if (!items.length) return;
+    const mesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ color, roughness }),
+      items.length
+    );
+    const dummy = new THREE.Object3D();
+    items.forEach((item, i) => {
+      dummy.position.set(item.x, item.y, item.z);
+      dummy.scale.set(item.w, item.h, item.d);
+      dummy.rotation.set(0, item.yaw, 0);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.name = name;
+    group.add(mesh);
+  }
+
+  addBoxes(penthouses, 0xb7bec4, 'campus-mechanical-penthouses', 0.58);
+  addBoxes(hvac, 0x8d959c, 'campus-rooftop-hvac', 0.5);
+  addBoxes(cores, 0x3f444a, 'campus-service-cores', 0.72);
+  group.userData.facadeBuildings = kept;
+}
+
+function upgradeHarbour(group) {
+  const water = group.getObjectByName('tolo-harbour');
+  if (water && water.material) {
+    water.material.color.setHex(0x2c5d78);
+    water.material.emissive.setHex(0x163544);
+    water.material.emissiveIntensity = 0.1;
+    water.material.roughness = 0.12;
+    water.material.metalness = 0.28;
+    const geo = water.geometry;
+    if (geo && geo.getAttribute('position')) {
+      const pos = geo.getAttribute('position');
+      const colors = [];
+      for (let i = 0; i < pos.count; i++) {
+        const t = THREE.MathUtils.clamp((pos.getX(i) + 120) / 240, 0, 1);
+        const c = WATER_NEAR.clone().lerp(WATER_DEEP, t);
+        colors.push(c.r, c.g, c.b);
+      }
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      water.material.vertexColors = true;
+      water.material.needsUpdate = true;
+    }
+  }
+  group.traverse((obj) => {
+    if (obj.name === 'tolo-shore' && obj.material) {
+      obj.material.color.setHex(0x8d877c);
+      obj.material.opacity = 0.82;
+    }
+    if (obj.name === 'lake-shore' && obj.material) {
+      obj.material.color.setHex(0x6a6248);
+    }
+  });
+}
+
+export function applyCampusEnvironment(campusRoot, data) {
+  if (!campusRoot || !data) return campusRoot;
+  const sampler = campusRoot.userData.sampler;
+  const flatten = campusRoot.userData.flatten;
+  hideByPrefix(campusRoot, ['campus-trunks', 'campus-canopy-']);
+  recolorTerrain(campusRoot, data, sampler);
+  addForestCanopy(campusRoot, data, sampler, flatten);
+  addCutSlopeWalls(campusRoot, data, sampler, flatten);
+  rebuildFacades(campusRoot, data, sampler, flatten);
+  upgradeHarbour(campusRoot);
+  campusRoot.userData.environment = 'cuhk-photo-match';
+  return campusRoot;
+}
+
+function findSkyDome(scene) {
+  let found = null;
+  scene.traverse((obj) => {
+    if (found || !obj.isMesh || !obj.geometry) return;
+    if (obj.geometry.type === 'SphereGeometry' && obj.geometry.parameters && obj.geometry.parameters.radius >= 400) {
+      found = obj;
+    }
+  });
+  return found;
+}
+
+function campusAtmosphereWanted(sceneKey, mode, waypointId) {
+  if (sceneKey !== 'route' || mode === 'guide') return false;
+  if (REV91_WAYPOINTS.has(waypointId)) return false;
+  return String(waypointId || '').startsWith('cuhk')
+    || ['yia', 'chungchi', 'mall', 'colleges'].includes(waypointId);
+}
+
+export function updateCampusAtmosphere(runtime, view) {
+  if (!runtime || !runtime.scene) return;
+  const scene = runtime.scene;
+  const cameraY = view.cameraY ?? runtime.camera.position.y;
+  const wanted = campusAtmosphereWanted(view.sceneKey, view.mode, view.waypointId);
+
+  if (!atmosphereState.skyDome) atmosphereState.skyDome = findSkyDome(scene);
+  const dome = atmosphereState.skyDome;
+  if (dome && dome.material) {
+    if (!atmosphereState.originalMap) atmosphereState.originalMap = dome.material.map;
+    if (!atmosphereState.campusMap) atmosphereState.campusMap = makeCampusSkyTex();
+  }
+
+  if (wanted) {
+    const far = cameraY > 70 || String(view.waypointId || '').startsWith('cuhk')
+      || ['yia', 'chungchi', 'mall', 'colleges'].includes(view.waypointId);
+    scene.fog = new THREE.Fog(far ? 0xc5d8e6 : 0xc9dbe8, far ? 860 : 160, far ? 3300 : 1080);
+    scene.background = new THREE.Color(0xc5d8e6);
+    if (dome && atmosphereState.campusMap) {
+      dome.material.map = atmosphereState.campusMap;
+      dome.material.needsUpdate = true;
+    }
+    atmosphereState.active = true;
+  } else if (atmosphereState.active) {
+    if (view.sceneKey === 'route' && view.mode !== 'guide') {
+      scene.fog = new THREE.Fog(0xf0d4b4, cameraY > 36 ? 920 : 140, cameraY > 36 ? 3400 : 980);
+    }
+    if (dome && atmosphereState.originalMap) {
+      dome.material.map = atmosphereState.originalMap;
+      dome.material.needsUpdate = true;
+    }
+    atmosphereState.active = false;
+  } else if (view.sceneKey === 'route' && view.mode !== 'guide') {
+    const farCampus = cameraY > 36;
+    scene.fog = new THREE.Fog(0xf0d4b4, farCampus || cameraY > 70 ? 920 : 140, farCampus || cameraY > 70 ? 3400 : 980);
+  }
+}

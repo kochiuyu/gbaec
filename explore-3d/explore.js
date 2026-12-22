@@ -19,6 +19,19 @@ import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
+import { applyCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
+import { createCampusRoads } from './campus-roads.js';
+import { createCampusRailway } from './campus-railway.js';
+import { createCampusHighways } from './campus-highways.js';
+import {
+  createHarbourCuhkExteriors,
+  harbourIdsCoveredByExclusions,
+} from './landmarks/harbour-exteriors.js';
+import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
+import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js';
+import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
+import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
+import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
 
 const EYE = 1.62;
 const GUIDE_END = 90;
@@ -214,6 +227,10 @@ let campusRoot = null;
 let campusSampler = null;
 let landmarkRoot = null;
 let campusRoutes = null;
+let harbourRoot = null;
+let campusRoads = null;
+let campusRailway = null;
+let highwayRoot = null;
 let fly = null;
 const EXTENT = campusExtent();
 const raycaster = new THREE.Raycaster();
@@ -301,6 +318,10 @@ function applyScene(key, t) {
   if (corridorLine) corridorLine.visible = state.routeOn && key === 'corridor';
   if (campusRoot) campusRoot.visible = key === 'route';
   if (landmarkRoot) landmarkRoot.visible = key === 'route';
+  if (harbourRoot) harbourRoot.visible = key === 'route';
+  if (campusRoads) campusRoads.visible = key === 'route';
+  if (campusRailway) campusRailway.group.visible = key === 'route';
+  if (highwayRoot) highwayRoot.visible = key === 'route';
   syncCampusRoutes();
   updateCampusFog();
 }
@@ -333,14 +354,13 @@ function setRouteType(type, on) {
 }
 
 function updateCampusFog() {
-  if (!runtime || !runtime.scene || state.sceneKey !== 'route' || state.mode === 'guide') return;
-  const y = runtime.camera.position.y;
-  const farCampus = y > 36 || state.waypointId.startsWith('cuhk') || ['yia', 'chungchi', 'mall', 'colleges'].includes(state.waypointId);
-  if (farCampus || y > 70) {
-    runtime.scene.fog = new THREE.Fog(0xf0d4b4, 920, 3400);
-  } else {
-    runtime.scene.fog = new THREE.Fog(0xf0d4b4, 140, 980);
-  }
+  if (!runtime || !runtime.scene) return;
+  updateCampusAtmosphere(runtime, {
+    sceneKey: state.sceneKey,
+    mode: state.mode,
+    waypointId: state.waypointId,
+    cameraY: runtime.camera.position.y,
+  });
 }
 
 function hideRev91Fillers(root) {
@@ -1152,7 +1172,12 @@ async function boot() {
   els.viewport.appendChild(runtime.renderer.domElement);
   campusRoot = buildCampus(campusData);
   campusSampler = campusRoot.userData.sampler;
+  applyCampusEnvironment(campusRoot, campusData);
   runtime.scene.add(campusRoot);
+  const lakeMesh = campusRoot.getObjectByName('lake-ad-excellentiam');
+  const lakeShore = campusRoot.getObjectByName('lake-shore');
+  if (lakeMesh) lakeMesh.visible = false;
+  if (lakeShore) lakeShore.visible = false;
   const getGroundY = campusRoot.userData.getGroundY;
   const lower = createLowerCampusLandmarks(THREE, {
     campusData,
@@ -1198,6 +1223,29 @@ async function boot() {
     ...(shawWest.userData.labels || []),
   ];
   runtime.scene.add(landmarkRoot);
+  harbourRoot = createHarbourCuhkExteriors(THREE, getGroundY, [
+    'cuhk-yasumoto',
+    'cuhk-chapel',
+    'cuhk-cheng-yu-tung',
+    'cuhk-hyatt-sha-tin',
+    'cuhk-medical-centre',
+    'cuhk-sports-centre',
+    'cuhk-kwok-sports',
+    ...harbourIdsCoveredByExclusions([
+      ...LOWER_CAMPUS_EXCLUSIONS,
+      ...CENTRAL_UPPER_EXCLUSIONS,
+      ...CHUNG_CHI_ACADEMIC_EXCLUSIONS,
+      ...NA_UC_EXCLUSIONS,
+      ...SHAW_WEST_EXCLUSIONS,
+    ]),
+  ]);
+  runtime.scene.add(harbourRoot);
+  campusRoads = createCampusRoads(THREE, { campusData, routesData, getGroundY });
+  runtime.scene.add(campusRoads);
+  campusRailway = createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
+  runtime.scene.add(campusRailway.group);
+  highwayRoot = createCampusHighways(THREE, { campusData, getGroundY, surveyToScene });
+  runtime.scene.add(highwayRoot);
   campusRoutes = createCampusRoutesLayer(THREE, routesData, {
     walkingRadius: 1.15,
     shuttleRadius: 1.55,
@@ -1242,7 +1290,8 @@ async function boot() {
       walkingOn: state.walkingOn,
       shuttleOn: state.shuttleOn,
       buildings: campusRoot && campusRoot.userData.buildingStats,
-      trees: campusRoot && campusRoot.userData.treeCount,
+      trees: campusRoot && (campusRoot.userData.canopyCount || campusRoot.userData.treeCount),
+      harbourExteriors: harbourRoot && harbourRoot.userData.stats,
       camera: runtime.camera.position.toArray(),
       canvas: (() => {
         const canvas = runtime.renderer.domElement;
