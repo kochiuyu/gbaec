@@ -12,6 +12,7 @@ import {
   cameraPose,
   renderExplore,
 } from '../directions-video/three/walkthrough.js';
+import { buildCampus, campusExtent, surveyToScene } from './campus.js';
 
 const EYE = 1.62;
 const GUIDE_END = 90;
@@ -100,6 +101,66 @@ const WAYPOINTS = [
   },
 ];
 
+const CAMPUS_WAYPOINTS = [
+  {
+    id: 'cuhk-overview',
+    kicker: 'Campus',
+    title: 'Full CUHK Campus Overview',
+    help: 'Aerial view from Tolo Harbour up the CUHK hillside campus.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [430, 310, 210], look: [-160, 28, -280], fov: 48 },
+    walk: { pos: [210, 18, 40], look: [-80, 22, -180] },
+  },
+  {
+    id: 'yia',
+    kicker: 'Campus',
+    title: 'Yasumoto International Academic Park',
+    help: 'YIA, the 2025 GBAEC venue, on the lower campus above University Station.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [128, 138, 96], look: [-8, 10, -88], fov: 50 },
+    walk: { pos: [48, 16, -150], look: [24, 14, -190] },
+  },
+  {
+    id: 'chungchi',
+    kicker: 'Campus',
+    title: 'Chung Chi College & Lake Ad Excellentiam',
+    help: 'Chung Chi College around Lake Ad Excellentiam (未圓湖).',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [8, 72, -92], look: [-70, 12, -176], fov: 50 },
+    walk: { pos: [-40, 10, -140], look: [-70, 8, -172] },
+  },
+  {
+    id: 'mall',
+    kicker: 'Campus',
+    title: 'Central Campus / University Mall & Library',
+    help: 'University Mall running west to the University Library on the central hillside.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [-120, 128, -292], look: [-268, 52, -386], fov: 48 },
+    walk: { pos: [-220, 58, -350], look: [-280, 52, -386] },
+  },
+  {
+    id: 'colleges',
+    kicker: 'Campus',
+    title: 'New Asia / United / Shaw viewpoints',
+    help: 'Hilltop colleges: New Asia, United College and Shaw College.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [-168, 168, -360], look: [-250, 78, -500], fov: 50 },
+    walk: { pos: [-150, 82, -450], look: [-200, 76, -490] },
+  },
+];
+
+const ALL_WAYPOINTS = WAYPOINTS.concat(CAMPUS_WAYPOINTS);
+
 const LABELS = {
   route: [
     // Anchors follow the Rev 91 structures in walkthrough.js.
@@ -141,7 +202,10 @@ let runtime = null;
 let controls = null;
 let routeLine = null;
 let corridorLine = null;
+let campusRoot = null;
+let campusSampler = null;
 let fly = null;
+const EXTENT = campusExtent();
 const raycaster = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
 const tmpV = new THREE.Vector3();
@@ -168,7 +232,7 @@ const els = {
 };
 
 function waypointById(id) {
-  return WAYPOINTS.find((w) => w.id === id) || WAYPOINTS[0];
+  return ALL_WAYPOINTS.find((w) => w.id === id) || WAYPOINTS[0];
 }
 
 function poseFromSpec(spec, fallbackT, sceneHint) {
@@ -221,6 +285,11 @@ function applyScene(key, t) {
   applyExploreScene(key, t);
   if (routeLine) routeLine.visible = state.routeOn && key === 'route';
   if (corridorLine) corridorLine.visible = state.routeOn && key === 'corridor';
+  if (campusRoot) campusRoot.visible = key === 'route';
+  if (runtime && runtime.scene && key === 'route' && state.mode !== 'guide') {
+    const farCampus = runtime.camera.position.y > 40 || state.waypointId.startsWith('cuhk') || ['yia', 'chungchi', 'mall', 'colleges'].includes(state.waypointId);
+    runtime.scene.fog = new THREE.Fog(0xf0d4b4, farCampus ? 220 : 90, farCampus ? 1600 : 720);
+  }
 }
 
 function resize() {
@@ -239,7 +308,7 @@ function setCameraPose(pose, { updateControls = true } = {}) {
   const { camera } = runtime;
   camera.fov = pose.fov || 60;
   camera.near = 0.05;
-  camera.far = 560;
+  camera.far = 2400;
   camera.updateProjectionMatrix();
   camera.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
   camera.lookAt(pose.look[0], pose.look[1], pose.look[2]);
@@ -269,9 +338,9 @@ function clampOrbitTarget() {
   if (!controls) return;
   const t = controls.target;
   if (state.sceneKey === 'route') {
-    t.x = THREE.MathUtils.clamp(t.x, -36, 36);
-    t.y = THREE.MathUtils.clamp(t.y, 0.4, 22);
-    t.z = THREE.MathUtils.clamp(t.z, -28, 78);
+    t.x = THREE.MathUtils.clamp(t.x, EXTENT.minX + 20, EXTENT.maxX - 20);
+    t.y = THREE.MathUtils.clamp(t.y, 0.4, 90);
+    t.z = THREE.MathUtils.clamp(t.z, EXTENT.minZ + 20, EXTENT.maxZ - 20);
     runtime.camera.position.y = Math.max(runtime.camera.position.y, 0.7);
   } else {
     t.x = THREE.MathUtils.clamp(t.x, -52, 18);
@@ -294,7 +363,7 @@ function configureOrbit() {
   controls.enablePan = true;
   controls.screenSpacePanning = true;
   controls.minDistance = interior ? 0.8 : 6;
-  controls.maxDistance = interior ? 16 : 240;
+  controls.maxDistance = interior ? 16 : 980;
   controls.minPolarAngle = interior ? 0.08 : 0.12;
   controls.maxPolarAngle = interior ? Math.PI * 0.92 : Math.PI * 0.47;
   // Keep the orbit target free to sit on CYT / the lift, which lie well away from the origin.
@@ -352,6 +421,8 @@ function buildLabels() {
       btn.dataset.pos = resolveLabelPos(label).join(',');
       btn.dataset.aerial = label.aerial ? '1' : '0';
       btn.dataset.interior = label.interior ? '1' : '0';
+      btn.dataset.campus = '0';
+      btn.dataset.band = 'hero';
       btn.dataset.priority = String(label.priority || 10);
       btn.addEventListener('click', (ev) => {
         ev.preventDefault();
@@ -362,8 +433,53 @@ function buildLabels() {
   }
 }
 
+function buildCampusLabels() {
+  if (!campusRoot) return;
+  const labels = [
+    { id: 'cuhk-overview', text: 'CUHK campus', pos: surveyToScene(191, 1743), band: 'far', priority: 1 },
+    { id: 'yia', text: 'YIA', pos: surveyToScene(679.5, 2092), band: 'mid', priority: 2 },
+    { id: 'chungchi', text: 'Lake Ad Excellentiam', pos: surveyToScene(516, 2178), band: 'mid', priority: 3 },
+    { id: 'mall', text: 'University Mall', pos: surveyToScene(191, 1738), band: 'mid', priority: 4 },
+    { id: 'mall', text: 'University Library', pos: surveyToScene(44.5, 1739.5), band: 'mid', priority: 5 },
+    { id: 'colleges', text: 'New Asia College', pos: surveyToScene(427, 1604.5), band: 'far', priority: 6 },
+    { id: 'colleges', text: 'United College', pos: surveyToScene(77.5, 1591.5), band: 'far', priority: 7 },
+    { id: 'colleges', text: 'Shaw College', pos: surveyToScene(-190.5, 1445), band: 'far', priority: 8 },
+    { id: 'cuhk-overview', text: 'Tolo Harbour', pos: surveyToScene(1180, 2360), band: 'far', priority: 9 },
+    { id: 'mall', text: 'Science Centre', pos: surveyToScene(353, 1743), band: 'mid', priority: 10 },
+    { id: 'mall', text: 'Lee Shau Kee Building', pos: surveyToScene(-56.9, 1734.2), band: 'mid', priority: 11 },
+  ];
+  for (const label of labels) {
+    const east = 636 + label.pos[0] / 0.55;
+    const south = 2529 + (label.pos[1] - 50) / 0.55;
+    const ground = campusSampler
+      ? campusSampler.sceneHeight(east, south, { east: [575, 790], south: [2388, 2720] })
+      : 8;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'map-label';
+    btn.textContent = label.text;
+    btn.dataset.scene = 'route';
+    btn.dataset.id = label.id;
+    btn.dataset.pos = [label.pos[0], ground + 10, label.pos[1]].join(',');
+    btn.dataset.aerial = '1';
+    btn.dataset.interior = '0';
+    btn.dataset.campus = '1';
+    btn.dataset.band = label.band;
+    btn.dataset.priority = String(label.priority);
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      jumpTo(label.id);
+    });
+    els.labels.appendChild(btn);
+  }
+}
+
 function aerialOverview() {
   return state.mode === 'orbit' && state.sceneKey === 'route' && runtime.camera.position.y > 18;
+}
+
+function campusAerial() {
+  return state.mode === 'orbit' && state.sceneKey === 'route' && runtime.camera.position.y > 70;
 }
 
 function updateLabels() {
@@ -388,10 +504,25 @@ function updateLabels() {
       btn.hidden = true;
       return;
     }
+    if (btn.dataset.campus === '1' && state.sceneKey === 'route') {
+      const far = campusAerial();
+      if (btn.dataset.band === 'far' && !far && runtime.camera.position.y < 36) {
+        btn.hidden = true;
+        return;
+      }
+      if (btn.dataset.band === 'mid' && runtime.camera.position.y < 22) {
+        btn.hidden = true;
+        return;
+      }
+    }
+    if (btn.dataset.campus !== '1' && campusAerial()) {
+      btn.hidden = true;
+      return;
+    }
     const [x, y, z] = btn.dataset.pos.split(',').map(Number);
     tmpV.set(x, y, z).project(camera);
     const dist = camera.position.distanceTo(tmpV2.set(x, y, z));
-    const maxDist = state.sceneKey === 'corridor' ? 16 : (btn.dataset.interior === '1' ? 42 : 220);
+    const maxDist = state.sceneKey === 'corridor' ? 16 : (btn.dataset.campus === '1' ? 1400 : (btn.dataset.interior === '1' ? 42 : 220));
     const visible = dist < maxDist && tmpV.z > -1 && tmpV.z < 1 && Math.abs(tmpV.x) < 1.12 && Math.abs(tmpV.y) < 1.12;
     if (!visible) {
       btn.hidden = true;
@@ -405,7 +536,8 @@ function updateLabels() {
     const rect = btn.getBoundingClientRect();
     const overlaps = (r) => placed.some((p) => !(r.right < p.left || r.left > p.right || r.bottom < p.top || r.top > p.bottom));
     let tries = 0;
-    while (overlaps(btn.getBoundingClientRect()) && tries < 4) {
+    const maxTries = btn.dataset.campus === '1' ? 1 : 4;
+    while (overlaps(btn.getBoundingClientRect()) && tries < maxTries) {
       top -= 22;
       btn.style.top = top + 'px';
       tries += 1;
@@ -491,6 +623,11 @@ function jumpTo(id, { instant = false } = {}) {
     pose.pos = [22, 138, -34];
     pose.look = [-6, 0, 18];
   }
+  if (wp.id === 'cuhk-overview' && runtime.camera.aspect < 1 && !useWalk) {
+    pose.fov = 68;
+    pose.pos = [280, 420, 260];
+    pose.look = [-150, 30, -260];
+  }
   const sceneKey = wp.scene || pose.key;
   const sceneT = (spec && spec.t != null) ? spec.t : wp.t;
   if (state.mode === 'guide') state.mode = useWalk ? 'walk' : 'orbit';
@@ -549,10 +686,21 @@ function setMode(mode) {
 
 function floorHeight(x, z, yHint) {
   const root = state.sceneKey === 'route' ? runtime.route : runtime.corridor;
-  raycaster.set(new THREE.Vector3(x, yHint + 3.2, z), down);
-  raycaster.far = 8;
-  const hits = raycaster.intersectObject(root, true).filter((h) => h.face && h.point.y <= yHint + 1.4);
-  if (!hits.length) return state.sceneKey === 'corridor' ? 0.04 : 0.02;
+  raycaster.set(new THREE.Vector3(x, yHint + 8.2, z), down);
+  raycaster.far = 24;
+  const hits = raycaster.intersectObject(root, true).filter((h) => h.face && h.point.y <= yHint + 2.4);
+  if (campusRoot && state.sceneKey === 'route') {
+    hits.push(...raycaster.intersectObject(campusRoot, true).filter((h) => h.face && h.point.y <= yHint + 2.4));
+    hits.sort((a, b) => a.distance - b.distance);
+  }
+  if (!hits.length) {
+    if (campusSampler && state.sceneKey === 'route') {
+      const east = 636 + x / 0.55;
+      const south = 2529 + (z - 50) / 0.55;
+      return campusSampler.sceneHeight(east, south, { east: [575, 790], south: [2388, 2720] });
+    }
+    return state.sceneKey === 'corridor' ? 0.04 : 0.02;
+  }
   return hits[0].point.y;
 }
 
@@ -579,8 +727,8 @@ function blocked(from, to) {
 
 function walkBounds(pos) {
   if (state.sceneKey === 'route') {
-    pos.x = THREE.MathUtils.clamp(pos.x, -34, 34);
-    pos.z = THREE.MathUtils.clamp(pos.z, -24, 72);
+    pos.x = THREE.MathUtils.clamp(pos.x, EXTENT.minX + 8, EXTENT.maxX - 8);
+    pos.z = THREE.MathUtils.clamp(pos.z, EXTENT.minZ + 8, EXTENT.maxZ - 8);
   } else {
     pos.x = THREE.MathUtils.clamp(pos.x, -34, 14);
     pos.z = THREE.MathUtils.clamp(pos.z, -10, 12);
@@ -643,8 +791,9 @@ function maybeLiftTransfer() {
 }
 
 function advanceWaypoint() {
-  const i = WAYPOINTS.findIndex((w) => w.id === state.waypointId);
-  const next = WAYPOINTS[Math.min(WAYPOINTS.length - 1, i + 1)];
+  const list = WAYPOINTS.some((w) => w.id === state.waypointId) ? WAYPOINTS : CAMPUS_WAYPOINTS;
+  const i = list.findIndex((w) => w.id === state.waypointId);
+  const next = list[Math.min(list.length - 1, Math.max(0, i) + 1)];
   jumpTo(next.id);
 }
 
@@ -672,16 +821,24 @@ function bindUi() {
   els.drawerClose.addEventListener('click', () => setDrawer(false));
   setDrawer(false);
 
-  WAYPOINTS.forEach((wp) => {
-    const li = document.createElement('li');
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.dataset.id = wp.id;
-    btn.innerHTML = '<span class="wp-kicker">' + wp.kicker + '</span>' + wp.title;
-    btn.addEventListener('click', () => jumpTo(wp.id));
-    li.appendChild(btn);
-    els.list.appendChild(li);
-  });
+  const addGroup = (title, items) => {
+    const heading = document.createElement('li');
+    heading.className = 'waypoint-group';
+    heading.textContent = title;
+    els.list.appendChild(heading);
+    items.forEach((wp) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.id = wp.id;
+      btn.innerHTML = '<span class="wp-kicker">' + wp.kicker + '</span>' + wp.title;
+      btn.addEventListener('click', () => jumpTo(wp.id));
+      li.appendChild(btn);
+      els.list.appendChild(li);
+    });
+  };
+  addGroup('Conference Route (Station → Room 928)', WAYPOINTS);
+  addGroup('CUHK Campus Landmarks', CAMPUS_WAYPOINTS);
 
   els.playBtn.addEventListener('click', () => {
     if (state.mode !== 'guide') setMode('guide');
@@ -795,16 +952,29 @@ async function boot() {
     if (!r.ok) throw new Error('Could not load CYT footprint');
     return r.json();
   });
+  const campusData = await fetch('./data/cuhk-campus.json').then((r) => {
+    if (!r.ok) throw new Error('Could not load CUHK campus data');
+    return r.json();
+  });
   await init(foot);
   runtime = getExploreRuntime();
   runtime.renderer.domElement.setAttribute('aria-hidden', 'true');
   els.viewport.appendChild(runtime.renderer.domElement);
+  campusRoot = buildCampus(campusData);
+  campusSampler = campusRoot.userData.sampler;
+  runtime.scene.add(campusRoot);
+  runtime.scene.traverse((obj) => {
+    if (obj.isMesh && obj.geometry && obj.geometry.type === 'SphereGeometry' && obj.geometry.parameters && obj.geometry.parameters.radius >= 400) {
+      obj.scale.setScalar(4.2);
+    }
+  });
   resize();
 
   controls = new OrbitControls(runtime.camera, runtime.renderer.domElement);
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
   buildRouteLines();
   buildLabels();
+  buildCampusLabels();
   bindUi();
   bindInput();
   jumpTo('overview', { instant: true });
@@ -814,7 +984,8 @@ async function boot() {
   window.__explore = {
     ready: true,
     meta,
-    waypoints: WAYPOINTS.map((w) => w.id),
+    waypoints: ALL_WAYPOINTS.map((w) => w.id),
+    campus: true,
     getState: () => ({
       mode: state.mode,
       sceneKey: state.sceneKey,

@@ -201,6 +201,14 @@
   border-color: var(--plum);
   background: var(--plum-soft);
 }
+.waypoint-list .waypoint-group {
+  margin: .55rem 0 .15rem;
+  font-size: .72rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
 .waypoint-list .wp-kicker {
   display: block;
   font-size: .72rem;
@@ -303,10 +311,14 @@
     right: 0;
     left: 0;
     width: auto;
-    max-height: 46%;
+    max-height: 78%;
     border-radius: 16px 16px 0 0;
     transform: translateY(110%);
   }
+  .waypoint-list { gap: .22rem; }
+  .waypoint-list button { padding: .28rem .6rem; }
+  .waypoint-list .wp-kicker { font-size: .66rem; }
+  .waypoint-list .waypoint-group { margin: .35rem 0 .05rem; }
   .control-drawer.is-open { transform: none; }
   .guide-bar, .walk-pad { bottom: 2.1rem; }
   .status-line { display: none; }
