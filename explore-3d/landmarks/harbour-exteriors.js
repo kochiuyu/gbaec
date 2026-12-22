@@ -245,72 +245,135 @@ function shouldSkip(building, excludeIds) {
   return false;
 }
 
-function detailBuilding(THREE, building, ring, baseY, height, buckets) {
-  const floors = Math.max(1, building.floors || 1);
-  const pitch = height / floors;
-  const wallKey = building.wall || '#d8d0c0';
-  const trimKey = building.trim || '#f0eadc';
-  const glassKey = '#24343c';
+function hash2(x, z) {
+  const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+const PALETTES = {
+  sandstone: { wall: '#cbb89a', trim: '#e8dcc4', plinth: '#8a7860', glass: '#24343c', metal: '#9aa3a8' },
+  concrete: { wall: '#d4d7d4', trim: '#eef0ee', plinth: '#8b918e', glass: '#22343c', metal: '#a8b0b4' },
+  creamBrick: { wall: '#e2d0b4', trim: '#f3ead8', plinth: '#a08a70', glass: '#2a3840', metal: '#9aa0a4' },
+  bronzeGlass: { wall: '#6f7d76', trim: '#c8b89a', plinth: '#4a5550', glass: '#1c3036', metal: '#8d9690' },
+  tealGlass: { wall: '#7b9aa0', trim: '#d4e0e2', plinth: '#4d6468', glass: '#1a323a', metal: '#9aabae' },
+};
+
+function paletteFor(building) {
   const model = building.model || 'block';
+  const [east, south] = building.anchor || [0, 0];
+  const t = hash2(east, south);
+  if (GLASS_MODELS.has(model) || model === 'bio' || model === 'A8' || model === 'A9') {
+    return t > 0.5 ? PALETTES.tealGlass : PALETTES.bronzeGlass;
+  }
+  if (model === 'museum' || model === 'clock' || model === 'health' || model === 'H40a') return PALETTES.concrete;
+  if (BALCONY_MODELS.has(model) || /^R\d/.test(model) || model === 'U7' || model === 'U9') {
+    return t > 0.45 ? PALETTES.creamBrick : PALETTES.sandstone;
+  }
+  if (model === 'chiang' || model === 'H11' || model === 'C41a' || model === 'wong' || model === 'inno') {
+    return PALETTES.concrete;
+  }
+  if (t > 0.72) return PALETTES.sandstone;
+  if (t > 0.42) return PALETTES.concrete;
+  if (t > 0.18) return PALETTES.creamBrick;
+  return PALETTES.sandstone;
+}
+
+function detailBuilding(THREE, building, ring, baseY, height, buckets) {
+  const floors = Math.max(1, building.floors || Math.max(1, Math.round((building.h || 8) / 3.4)));
+  const pitch = height / floors;
+  const palette = paletteFor(building);
+  const wallKey = palette.wall;
+  const trimKey = palette.trim;
+  const glassKey = palette.glass;
+  const metalKey = palette.metal;
+  const model = building.model || 'block';
+  const glassTower = GLASS_MODELS.has(model);
+  const useFins = FIN_MODELS.has(model) || glassTower || height > 14;
+  const useBrise = !useFins || BALCONY_MODELS.has(model);
+  const plinthH = Math.min(1.55, Math.max(0.72, pitch * 0.62));
+
+  addBucket(buckets.wall, palette.plinth, extrudeRing(THREE, ring, plinthH + 0.08, baseY - 0.04));
 
   for (let e = 0; e < ring.length; e++) {
     const frame = edgeFrame(ring, e);
-    if (frame.length < 1.6) continue;
+    if (frame.length < 1.35) continue;
     const sign = outwardSign(ring, frame);
     const nx = frame.nx * sign;
     const nz = frame.nz * sign;
-    const principal = e === building.front || e === building.side;
-    const bays = Math.max(1, Math.round(frame.length / (principal ? 1.85 : 2.15)));
+    const mx = (frame.a[0] + frame.b[0]) * 0.5;
+    const mz = (frame.a[1] + frame.b[1]) * 0.5;
+    const bays = Math.max(1, Math.round(frame.length / (glassTower ? 1.55 : 1.78)));
     const bay = frame.length / bays;
+
+    addBucket(buckets.glass, glassKey, boxAt(
+      THREE, mx + nx * 0.07, baseY + plinthH * 0.58, mz + nz * 0.07,
+      frame.length * 0.86, Math.max(0.7, plinthH * 0.62), 0.1, frame.yaw,
+    ));
+
     for (let f = 0; f < floors; f++) {
-      const y = baseY + f * pitch + pitch * 0.52;
+      const y = baseY + Math.max(plinthH, f * pitch) + pitch * (f === 0 ? 0.58 : 0.52);
+      const winH = Math.min(pitch * (glassTower ? 0.62 : 0.5), glassTower ? 1.45 : 1.22);
       for (let b = 0; b < bays; b++) {
         const t = (b + 0.5) / bays;
-        const x = frame.a[0] + frame.dx * t + nx * 0.06;
-        const z = frame.a[1] + frame.dz * t + nz * 0.06;
-        const w = Math.min(bay * 0.62, 1.15);
-        const h = Math.min(pitch * 0.48, 1.15);
-        addBucket(buckets.glass, glassKey, boxAt(THREE, x, y, z, w, h, 0.08, frame.yaw));
-      }
-      if (principal) {
-        const mx = (frame.a[0] + frame.b[0]) * 0.5 + nx * 0.08;
-        const mz = (frame.a[1] + frame.b[1]) * 0.5 + nz * 0.08;
-        addBucket(buckets.trim, trimKey, boxAt(
-          THREE, mx, baseY + (f + 1) * pitch - 0.06, mz, frame.length * 0.98, 0.08, 0.12, frame.yaw,
+        const x = frame.a[0] + frame.dx * t + nx * 0.07;
+        const z = frame.a[1] + frame.dz * t + nz * 0.07;
+        const w = Math.min(bay * (glassTower ? 0.78 : 0.66), glassTower ? 1.35 : 1.22);
+        addBucket(buckets.glass, glassKey, boxAt(THREE, x, y, z, w, winH, 0.09, frame.yaw));
+        addBucket(buckets.metal, metalKey, boxAt(
+          THREE, x + nx * 0.02, y, z + nz * 0.02, w + 0.06, winH + 0.06, 0.04, frame.yaw,
         ));
       }
-    }
-
-    if (FIN_MODELS.has(model) && principal) {
-      const fins = Math.max(3, Math.round(frame.length / 1.7));
-      for (let i = 0; i <= fins; i++) {
-        const t = i / fins;
-        const x = frame.a[0] + frame.dx * t + nx * 0.16;
-        const z = frame.a[1] + frame.dz * t + nz * 0.16;
-        addBucket(buckets.trim, trimKey, boxAt(
-          THREE, x, baseY + height * 0.5, z, 0.08, height * 0.92, 0.28, frame.yaw,
+      for (let b = 0; b <= bays; b++) {
+        const t = b / bays;
+        const x = frame.a[0] + frame.dx * t + nx * 0.09;
+        const z = frame.a[1] + frame.dz * t + nz * 0.09;
+        addBucket(buckets.metal, metalKey, boxAt(
+          THREE, x, y, z, 0.055, winH + 0.08, 0.07, frame.yaw,
         ));
       }
-    }
-    if (SCREEN_MODELS.has(model) && principal) {
-      const mx = (frame.a[0] + frame.b[0]) * 0.5 + nx * 0.12;
-      const mz = (frame.a[1] + frame.b[1]) * 0.5 + nz * 0.12;
       addBucket(buckets.trim, trimKey, boxAt(
-        THREE, mx, baseY + height * 0.55, mz, frame.length * 0.92, height * 0.72, 0.06, frame.yaw,
+        THREE, mx + nx * 0.1, baseY + (f + 1) * pitch - 0.05, mz + nz * 0.1,
+        frame.length * 0.98, 0.09, 0.16, frame.yaw,
       ));
     }
-    if (BALCONY_MODELS.has(model) && principal) {
-      for (let f = 1; f < floors; f++) {
-        const mx = (frame.a[0] + frame.b[0]) * 0.5 + nx * 0.28;
-        const mz = (frame.a[1] + frame.b[1]) * 0.5 + nz * 0.28;
+
+    if (useFins && frame.length > 2.4) {
+      const fins = Math.max(3, Math.round(frame.length / 1.65));
+      for (let i = 0; i <= fins; i++) {
+        const t = i / fins;
+        const x = frame.a[0] + frame.dx * t + nx * 0.18;
+        const z = frame.a[1] + frame.dz * t + nz * 0.18;
         addBucket(buckets.trim, trimKey, boxAt(
-          THREE, mx, baseY + f * pitch, mz, frame.length * 0.9, 0.08, 0.42, frame.yaw,
+          THREE, x, baseY + plinthH + (height - plinthH) * 0.5, z,
+          0.09, Math.max(1.2, height - plinthH - 0.2), 0.3, frame.yaw,
+        ));
+      }
+    }
+    if (useBrise && frame.length > 2.2) {
+      for (let f = 1; f < floors; f++) {
+        addBucket(buckets.trim, trimKey, boxAt(
+          THREE, mx + nx * 0.26, baseY + f * pitch, mz + nz * 0.26,
+          frame.length * 0.94, 0.08, 0.4, frame.yaw,
+        ));
+      }
+    }
+    if (SCREEN_MODELS.has(model) && frame.length > 2.4) {
+      addBucket(buckets.trim, trimKey, boxAt(
+        THREE, mx + nx * 0.14, baseY + height * 0.55, mz + nz * 0.14,
+        frame.length * 0.9, height * 0.68, 0.06, frame.yaw,
+      ));
+    }
+    if (BALCONY_MODELS.has(model)) {
+      for (let f = 1; f < floors; f++) {
+        addBucket(buckets.trim, trimKey, boxAt(
+          THREE, mx + nx * 0.3, baseY + f * pitch, mz + nz * 0.3,
+          frame.length * 0.9, 0.08, 0.46, frame.yaw,
         ));
       }
     }
   }
 
-  const front = edgeFrame(ring, building.front % ring.length);
+  const front = edgeFrame(ring, (building.front || 0) % ring.length);
   const sign = outwardSign(ring, front);
   const nx = front.nx * sign;
   const nz = front.nz * sign;
@@ -329,8 +392,8 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets) {
     addBucket(buckets.trim, trimKey, boxAt(
       THREE, mx + nx * 0.7, baseY + 2.35, mz + nz * 0.7, canopyW, 0.16, 1.3, front.yaw,
     ));
-  } else if (GLASS_MODELS.has(model)) {
-    addBucket(buckets.glass, '#3d5c68', boxAt(
+  } else if (glassTower) {
+    addBucket(buckets.glass, glassKey, boxAt(
       THREE, mx + nx * 0.18, baseY + 1.35, mz + nz * 0.18, canopyW, 2.5, 0.12, front.yaw,
     ));
     addBucket(buckets.trim, trimKey, boxAt(
@@ -340,20 +403,40 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets) {
     addBucket(buckets.trim, trimKey, boxAt(
       THREE, mx + nx * 0.7, baseY + 2.45, mz + nz * 0.7, canopyW, 0.12, 1.25, front.yaw,
     ));
-    addBucket(buckets.glass, '#314850', boxAt(
+    addBucket(buckets.glass, glassKey, boxAt(
       THREE, mx + nx * 0.1, baseY + 1.15, mz + nz * 0.1, Math.min(canopyW * 0.55, 2.4), 2.1, 0.1, front.yaw,
     ));
   }
 
-  // Roof parapet and trim band.
-  addBucket(buckets.trim, trimKey, extrudeRing(THREE, ring, 0.18, baseY + height - 0.02));
-  addBucket(buckets.wall, wallKey, extrudeRing(THREE, ring, 0.08, baseY + height * 0.18));
+  addBucket(buckets.trim, trimKey, extrudeRing(THREE, ring, 0.22, baseY + height - 0.02));
+  addBucket(buckets.metal, metalKey, extrudeRing(THREE, ring, 0.08, baseY + height + 0.18));
+  addBucket(buckets.wall, wallKey, extrudeRing(THREE, ring, 0.1, baseY + height * 0.18));
 
-  if (building.h >= 22) {
-    const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
-    const cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
-    addBucket(buckets.trim, '#cfc6b6', boxAt(
-      THREE, cx, baseY + height + 0.7, cz, 1.6, 1.2, 1.3, 0.2,
+  const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
+  const cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+  const [east, south] = building.anchor || [cx, cz];
+  if ((building.h || 0) >= 12) {
+    addBucket(buckets.trim, trimKey, boxAt(
+      THREE,
+      cx + (hash2(east, south) - 0.5) * 1.2,
+      baseY + height + 0.78,
+      cz + (hash2(south, east) - 0.5) * 1.2,
+      1.7 + hash2(east, south) * 1.4,
+      1.15 + hash2(south, east) * 0.55,
+      1.35 + hash2(east + 4, south) * 0.9,
+      hash2(east, south + 3) * Math.PI,
+    ));
+  }
+  if ((building.h || 0) >= 16) {
+    addBucket(buckets.metal, metalKey, boxAt(
+      THREE,
+      cx - 1.15,
+      baseY + height + 0.42,
+      cz + 0.95,
+      1.25 + hash2(east, south + 2) * 0.6,
+      0.52,
+      0.95,
+      hash2(south, east) * Math.PI,
     ));
   }
 }
@@ -375,6 +458,7 @@ export function createHarbourCuhkExteriors(THREE, terrainHeightAt, excludeIds = 
     trim: new Map(),
     glass: new Map(),
     roof: new Map(),
+    metal: new Map(),
   };
   let drawn = 0;
   let skipped = 0;
@@ -393,8 +477,9 @@ export function createHarbourCuhkExteriors(THREE, terrainHeightAt, excludeIds = 
     const ground = typeof terrainHeightAt === 'function' ? terrainHeightAt(cx, cz) : 0;
     const baseY = Number.isFinite(ground) ? ground : 0;
     const height = Math.max(1.6, (building.h || 8) * SCALE);
-    const wallKey = building.wall || '#d8d0c0';
-    const trimKey = building.trim || '#efe6d6';
+    const palette = paletteFor(building);
+    const wallKey = palette.wall;
+    const trimKey = palette.trim;
 
     addBucket(buckets.wall, wallKey, extrudeRing(THREE, ring, height + SKIRT, baseY - SKIRT));
     addBucket(buckets.roof, trimKey, extrudeRing(THREE, ring, 0.22, baseY + height - 0.04));
@@ -404,24 +489,30 @@ export function createHarbourCuhkExteriors(THREE, terrainHeightAt, excludeIds = 
 
   const wallMat = (key) => new THREE.MeshStandardMaterial({
     color: hexColor(THREE, key),
-    roughness: 0.74,
-    metalness: 0.04,
+    roughness: 0.7,
+    metalness: 0.05,
   });
   const trimMat = (key) => new THREE.MeshStandardMaterial({
     color: hexColor(THREE, key, 0xefe6d6),
-    roughness: 0.62,
-    metalness: 0.06,
+    roughness: 0.58,
+    metalness: 0.08,
   });
   const glassMat = (key) => new THREE.MeshStandardMaterial({
     color: hexColor(THREE, key, 0x24343c),
-    roughness: 0.28,
-    metalness: 0.18,
+    roughness: 0.22,
+    metalness: 0.32,
+  });
+  const metalMat = (key) => new THREE.MeshStandardMaterial({
+    color: hexColor(THREE, key, 0x9aa3a8),
+    roughness: 0.38,
+    metalness: 0.46,
   });
 
   flushBuckets(THREE, group, buckets.wall, wallMat, 'harbour-wall');
   flushBuckets(THREE, group, buckets.roof, trimMat, 'harbour-roof');
   flushBuckets(THREE, group, buckets.trim, trimMat, 'harbour-trim');
   flushBuckets(THREE, group, buckets.glass, glassMat, 'harbour-glass');
+  flushBuckets(THREE, group, buckets.metal, metalMat, 'harbour-metal');
 
   group.userData.stats = { drawn, skipped, total: (data.buildings || []).length };
   group.userData.exclusions = HARBOUR_EXTERIOR_EXCLUSIONS;
