@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CUHK Lower Campus landmarks · preview</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #f0d4b4; font-family: "Segoe UI", sans-serif; }
+    #viewport { position: absolute; inset: 0; }
+    #viewport canvas { display: block; width: 100%; height: 100%; }
+    #labels { position: absolute; inset: 0; pointer-events: none; }
+    .pill {
+      position: absolute;
+      transform: translate(-50%, -120%);
+      background: rgba(46, 21, 57, .88);
+      color: #fff;
+      border-radius: 999px;
+      padding: .28rem .7rem;
+      font: 600 .78rem/1.2 sans-serif;
+      white-space: nowrap;
+    }
+    #hud {
+      position: absolute; left: 12px; top: 12px; z-index: 4;
+      background: rgba(255,255,255,.9); padding: 8px 12px; border-radius: 10px;
+      color: #2e1539; font-size: 13px;
+    }
+    #hud button { margin-right: 6px; }
+    #status { position: absolute; left: 12px; bottom: 12px; color: #2e1539; font-size: 12px; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../vendor/three.module.min.js",
+      "three/addons/": "../vendor/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div id="labels"></div>
+  <div id="hud">
+    <strong>Lower Campus preview</strong>
+    <div>
+      <button type="button" data-shot="yia">YIA + Stadium</button>
+      <button type="button" data-shot="lake">Lake + Chung Chi</button>
+    </div>
+  </div>
+  <div id="status">Loading campus packet…</div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import {
+      createLowerCampusLandmarks,
+      LOWER_CAMPUS_EXCLUSIONS,
+      LOWER_CAMPUS_LABELS,
+      lowerCampusSurveyToScene,
+    } from './lower-campus.js';
+
+    const SCALE = 0.55;
+    const statusEl = document.getElementById('status');
+    const labelsEl = document.getElementById('labels');
+    const viewport = document.getElementById('viewport');
+
+    function surveyToScene(east, south) {
+      return lowerCampusSurveyToScene(east, south);
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function makeSampler(data) {
+      const t = data.terrain;
+      const datum = data.hero?.datumElevM ?? 12;
+      const flatten = data.hero?.flatten;
+      function at(grid, i, j) {
+        const ii = Math.max(0, Math.min(t.cols - 1, i));
+        const jj = Math.max(0, Math.min(t.rows - 1, j));
+        return grid[jj * t.cols + ii];
+      }
+      function sample(east, south) {
+        const u = (east - t.east0) / t.step;
+        const v = (south - t.south0) / t.step;
+        const i = Math.floor(u);
+        const j = Math.floor(v);
+        const fu = u - i;
+        const fv = v - j;
+        const h = lerp(lerp(at(t.elev, i, j), at(t.elev, i + 1, j), fu), lerp(at(t.elev, i, j + 1), at(t.elev, i + 1, j + 1), fu), fv);
+        const w = lerp(lerp(at(t.water, i, j), at(t.water, i + 1, j), fu), lerp(at(t.water, i, j + 1), at(t.water, i + 1, j + 1), fu), fv);
+        return { elev: h, water: w };
+      }
+      function sceneHeight(east, south) {
+        const { elev: h, water: w } = sample(east, south);
+        if (w > 0.55) return -0.55;
+        let y = (h - datum) * SCALE;
+        if (flatten) {
+          const [e0, e1] = flatten.east;
+          const [s0, s1] = flatten.south;
+          const pad = 90;
+          const dx = east < e0 ? e0 - east : east > e1 ? east - e1 : 0;
+          const dz = south < s0 ? s0 - south : south > s1 ? south - s1 : 0;
+          const d = Math.hypot(dx, dz);
+          if (d <= 0) y = -0.06;
+          else if (d < pad) y = lerp(-0.06, y, d / pad);
+        }
+        return y;
+      }
+      return { sample, sceneHeight };
+    }
+
+    function pointInBox(east, south, box) {
+      const [e0, s0, e1, s1] = box;
+      return east >= Math.min(e0, e1) && east <= Math.max(e0, e1)
+        && south >= Math.min(s0, s1) && south <= Math.max(s0, s1);
+    }
+
+    function excluded(east, south) {
+      return LOWER_CAMPUS_EXCLUSIONS.some((ex) => pointInBox(east, south, ex.surveyBox));
+    }
+
+    function shapeFromRing(ring) {
+      const shape = new THREE.Shape();
+      ring.forEach((p, i) => {
+        const [x, z] = surveyToScene(p[0], p[1]);
+        if (i === 0) shape.moveTo(x, -z);
+        else shape.lineTo(x, -z);
+      });
+      shape.closePath();
+      return shape;
+    }
+
+    const SHOTS = {
+      yia: { pos: [8, 50, -52], look: [-24, 11, -156], fov: 47 },
+      lake: { pos: [-248, 78, -112], look: [-140, 8, -170], fov: 48 },
+    };
+
+    async function boot() {
+      const data = await fetch('../data/cuhk-campus.json').then((r) => {
+        if (!r.ok) throw new Error('Could not load cuhk-campus.json');
+        return r.json();
+      });
+      const sampler = makeSampler(data);
+      const getGroundY = (x, z) => {
+        const east = 636 + x / SCALE;
+        const south = 2529 + (z - 50) / SCALE;
+        return sampler.sceneHeight(east, south);
+      };
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf0d4b4);
+      scene.fog = new THREE.Fog(0xf0d4b4, 220, 980);
+
+      const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 2400);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      viewport.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xfff1df, 0x8d7860, 0.5));
+      const sun = new THREE.DirectionalLight(0xffc27a, 2.05);
+      sun.position.set(48, 72, -30);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.near = 1;
+      sun.shadow.camera.far = 420;
+      sun.shadow.camera.left = -180;
+      sun.shadow.camera.right = 180;
+      sun.shadow.camera.top = 180;
+      sun.shadow.camera.bottom = -180;
+      scene.add(sun);
+      scene.add(sun.target);
+      const fill = new THREE.DirectionalLight(0xe7d7c4, 0.18);
+      fill.position.set(-30, 24, 36);
+      scene.add(fill);
+
+      const t = data.terrain;
+      const up = 2;
+      const cols = (t.cols - 1) * up + 1;
+      const rows = (t.rows - 1) * up + 1;
+      const positions = [];
+      const colors = [];
+      const indices = [];
+      const land = new THREE.Color(0xc5d4a8);
+      const hill = new THREE.Color(0xb7c99a);
+      const shore = new THREE.Color(0xd9c7a4);
+      const waterCol = new THREE.Color(0x6aa3b4);
+      for (let j = 0; j < rows; j++) {
+        const south = t.south0 + (j / up) * t.step;
+        for (let i = 0; i < cols; i++) {
+          const east = t.east0 + (i / up) * t.step;
+          const [x, z] = surveyToScene(east, south);
+          const sample = sampler.sample(east, south);
+          positions.push(x, sampler.sceneHeight(east, south), z);
+          const c = sample.water > 0.55 ? waterCol : sample.elev < 8 ? shore : sample.elev > 90 ? hill : land;
+          colors.push(c.r, c.g, c.b);
+        }
+      }
+      for (let j = 0; j < rows - 1; j++) {
+        for (let i = 0; i < cols - 1; i++) {
+          const a = j * cols + i;
+          indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
+        }
+      }
+      const terrainGeo = new THREE.BufferGeometry();
+      terrainGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      terrainGeo.setIndex(indices);
+      terrainGeo.computeVertexNormals();
+      const terrain = new THREE.Mesh(
+        terrainGeo,
+        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94 })
+      );
+      terrain.receiveShadow = true;
+      scene.add(terrain);
+
+      const buildingMat = new THREE.MeshStandardMaterial({ color: 0xdcc4b4, roughness: 0.74 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0xcfc6b8, roughness: 0.8 });
+      for (const b of data.buildings || []) {
+        if (!b.r || b.r.length < 3) continue;
+        const e = b.r.reduce((s, p) => s + p[0], 0) / b.r.length;
+        const s = b.r.reduce((s0, p) => s0 + p[1], 0) / b.r.length;
+        if (e < 180 || e > 820 || s < 1960 || s > 2420) continue;
+        if (excluded(e, s)) continue;
+        const height = Math.max(3.2, b.h * SCALE);
+        const geo = new THREE.ExtrudeGeometry(shapeFromRing(b.r), { depth: height, bevelEnabled: false });
+        geo.rotateX(-Math.PI / 2);
+        const mesh = new THREE.Mesh(geo, buildingMat);
+        mesh.position.y = sampler.sceneHeight(e, s);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        const roof = new THREE.Mesh(new THREE.ShapeGeometry(shapeFromRing(b.r)), roofMat);
+        roof.rotateX(-Math.PI / 2);
+        roof.position.y = mesh.position.y + height + 0.03;
+        scene.add(roof);
+      }
+
+      const landmarks = createLowerCampusLandmarks(THREE, {
+        getGroundY,
+        campusData: data,
+        surveyToScene,
+      });
+      scene.add(landmarks);
+
+      const pills = (landmarks.userData.labels || LOWER_CAMPUS_LABELS).map((label) => {
+        const el = document.createElement('div');
+        el.className = 'pill';
+        el.textContent = label.text;
+        labelsEl.appendChild(el);
+        return { el, pos: label.pos };
+      });
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      const params = new URLSearchParams(location.search);
+      const shotName = params.get('shot') || 'yia';
+      if (params.get('clean') === '1') {
+        document.getElementById('hud').style.display = 'none';
+        statusEl.style.display = 'none';
+      }
+      function applyShot(name) {
+        const shot = SHOTS[name] || SHOTS.yia;
+        camera.fov = shot.fov;
+        camera.position.set(...shot.pos);
+        controls.target.set(...shot.look);
+        camera.lookAt(...shot.look);
+        camera.updateProjectionMatrix();
+        controls.update();
+        sun.target.position.set(...shot.look);
+      }
+      applyShot(shotName);
+      document.querySelectorAll('#hud button').forEach((btn) => {
+        btn.addEventListener('click', () => applyShot(btn.dataset.shot));
+      });
+
+      function resize() {
+        const w = Math.max(1, viewport.clientWidth);
+        const h = Math.max(1, viewport.clientHeight);
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      const tmp = new THREE.Vector3();
+      function drawLabels() {
+        const w = viewport.clientWidth;
+        const h = viewport.clientHeight;
+        for (const pill of pills) {
+          tmp.set(pill.pos[0], pill.pos[1], pill.pos[2]).project(camera);
+          const x = (tmp.x * 0.5 + 0.5) * w;
+          const y = (-tmp.y * 0.5 + 0.5) * h;
+          const visible = tmp.z > -1 && tmp.z < 1 && x > 0 && y > 0 && x < w && y < h;
+          pill.el.style.display = visible ? 'block' : 'none';
+          pill.el.style.left = x + 'px';
+          pill.el.style.top = y + 'px';
+        }
+      }
+
+      function tick() {
+        controls.update();
+        renderer.render(scene, camera);
+        drawLabels();
+        requestAnimationFrame(tick);
+      }
+      tick();
+      statusEl.textContent = 'Lower Campus landmarks ready';
+      window.__PREVIEW_READY = true;
+      window.__PREVIEW = { scene, camera, renderer, applyShot, landmarks };
+    }
+
+    boot().catch((err) => {
+      console.error(err);
+      statusEl.textContent = String(err);
+      window.__PREVIEW_ERROR = String(err);
+    });
+  </script>
+</body>
+</html>
