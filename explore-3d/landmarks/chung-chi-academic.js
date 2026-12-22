@@ -1,9 +1,14 @@
 /**
- * Cartoon-3D hero landmarks for the CUHK Chung Chi Academic & Engineering Corridor.
+ * Photo-accurate cartoon-3D landmarks for CUHK Chung Chi College.
  * Standalone Three.js ES module. Scene frame matches Rev 91 / campus.js:
  *   scene_x = (east - 636) * 0.55
  *   scene_z = 50 + (south - 2529) * 0.55
  * Survey coordinates are LAE/Explorer east-south metres.
+ *
+ * Architecture follows CUHK / Wikimedia photographs: Lake Ad Excellentiam
+ * jade water, Lions Pavilion glazed roof, Crooked and Arched bridges,
+ * Chung Chi Chapel gable and cross tower, Ho Tim, Esther Lee, Pommerenke,
+ * Sino Building, Elisabeth Luce Moore Library, Theology and Administration.
  */
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
@@ -388,6 +393,45 @@ function makePalette(THREE) {
     glassDark: glass(THREE, 0x2c4450, 0.88),
     lkkPale: mat(THREE, 0xd6ddda, { roughness: 0.7 }),
     lkkGreen: mat(THREE, 0x407463, { roughness: 0.62 }),
+    jade: new THREE.MeshStandardMaterial({
+      color: 0x1f7a72,
+      roughness: 0.16,
+      metalness: 0.18,
+      emissive: 0x145850,
+      emissiveIntensity: 0.28,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+    jadeDeep: new THREE.MeshStandardMaterial({
+      color: 0x17645e,
+      roughness: 0.2,
+      metalness: 0.14,
+      emissive: 0x0e3e3a,
+      emissiveIntensity: 0.18,
+    }),
+    shoreStone: mat(THREE, 0xb7b1a4, { roughness: 0.86 }),
+    shoreLite: mat(THREE, 0xd4cfc4, { roughness: 0.82 }),
+    vermilion: mat(THREE, 0xb4332c, { roughness: 0.48 }),
+    glaze: mat(THREE, 0x2f8a52, { roughness: 0.38, metalness: 0.12, emissive: 0x163d24, emissiveIntensity: 0.1 }),
+    glazeDeep: mat(THREE, 0x246b40, { roughness: 0.44 }),
+    chapelStone: mat(THREE, 0x8a8174, { roughness: 0.88 }),
+    chapelWhite: mat(THREE, 0xf1f3f4, { roughness: 0.58 }),
+    stained: new THREE.MeshStandardMaterial({
+      color: 0x6aa0c8,
+      roughness: 0.18,
+      metalness: 0.08,
+      emissive: 0x3d6f9a,
+      emissiveIntensity: 0.22,
+      transparent: true,
+      opacity: 0.88,
+    }),
+    willow: mat(THREE, 0x3d6a38, { roughness: 0.88 }),
+    willowLite: mat(THREE, 0x5a8a4a, { roughness: 0.86 }),
+    banyan: mat(THREE, 0x4a7340, { roughness: 0.86 }),
+    hedge: mat(THREE, 0x4d7a3c, { roughness: 0.9 }),
+    mosaicBlue: mat(THREE, 0x6d8eaa, { roughness: 0.52 }),
+    finCream: mat(THREE, 0xddd4c4, { roughness: 0.7 }),
   };
 }
 
@@ -400,6 +444,44 @@ function addTree(THREE, parent, mats, x, y, z, scale = 1) {
   leaf.position.set(x, y + 1.72 * scale, z);
   leaf.scale.set(1, 0.86, 1);
   addMesh(parent, leaf, true);
+}
+
+function addWillow(THREE, parent, mats, x, y, z, scale = 1) {
+  const tree = new THREE.Group();
+  tree.position.set(x, y, z);
+  tree.scale.setScalar(scale);
+  cyl(THREE, tree, 0.09, 0.16, 1.7, mats.bark, 0, 0.85, 0, 7);
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(1.15, 8, 6), mats.willowLite);
+  crown.position.y = 2.15;
+  crown.scale.set(1.28, 0.52, 1.28);
+  addMesh(tree, crown);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const hang = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 5), i % 2 ? mats.willow : mats.willowLite);
+    hang.position.set(Math.cos(a) * 0.95, 1.15, Math.sin(a) * 0.95);
+    hang.scale.set(0.5, 2.15, 0.5);
+    addMesh(tree, hang, false);
+  }
+  parent.add(tree);
+}
+
+function addBanyan(THREE, parent, mats, x, y, z, scale = 1) {
+  const tree = new THREE.Group();
+  tree.position.set(x, y, z);
+  tree.scale.setScalar(scale);
+  cyl(THREE, tree, 0.16, 0.28, 1.55, mats.bark, 0, 0.78, 0, 8);
+  for (const [ox, oz] of [[0.42, 0.18], [-0.38, 0.22], [0.12, -0.4]]) {
+    cyl(THREE, tree, 0.05, 0.07, 1.15, mats.bark, ox, 0.55, oz, 6, false);
+  }
+  const canopy = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 0), mats.banyan);
+  canopy.position.y = 2.05;
+  canopy.scale.set(1.35, 0.78, 1.28);
+  addMesh(tree, canopy);
+  const canopy2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 0), mats.leafDark);
+  canopy2.position.set(0.55, 1.85, -0.35);
+  canopy2.scale.set(1.1, 0.7, 1.05);
+  addMesh(tree, canopy2);
+  parent.add(tree);
 }
 
 function centroid(ring) {
@@ -465,6 +547,51 @@ function addRoofCap(THREE, parent, local, y, mats) {
   const trim = extrudeLocal(THREE, local.map(([x, z]) => [x * 1.03, z * 1.03]), 0.16, mats.trim);
   trim.position.y = y - 0.04;
   parent.add(trim);
+}
+
+function addParapetCoping(THREE, parent, local, y, mats, material) {
+  const coping = extrudeLocal(THREE, local.map(([x, z]) => [x * 1.045, z * 1.045]), 0.22, material || mats.trim);
+  coping.position.y = y;
+  parent.add(coping);
+  const cap = new THREE.Mesh(new THREE.ShapeGeometry(shapeFromLocal(THREE, local.map(([x, z]) => [x * 1.02, z * 1.02]))), mats.roof);
+  cap.rotateX(-Math.PI / 2);
+  cap.position.y = y + 0.24;
+  addMesh(parent, cap, false);
+}
+
+function addSunFins(THREE, parent, local, material, y0, height, spacing = 1.28) {
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i];
+    const b = local[(i + 1) % local.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 2.4) continue;
+    const yaw = Math.atan2(dx, dz);
+    const nx = Math.cos(yaw);
+    const nz = -Math.sin(yaw);
+    const cols = Math.max(2, Math.round(len / spacing));
+    for (let c = 0; c <= cols; c++) {
+      const t = c / cols;
+      const fin = box(
+        THREE, parent, 0.12, height, 0.38, material,
+        a[0] + dx * t + nx * 0.22, y0 + height / 2, a[1] + dz * t + nz * 0.22, false,
+      );
+      fin.rotation.y = yaw;
+    }
+  }
+}
+
+function addRecessedLobby(THREE, parent, mats, x, y, z, w, h, d, yaw = 0) {
+  const lobby = new THREE.Group();
+  lobby.position.set(x, y, z);
+  lobby.rotation.y = yaw;
+  box(THREE, lobby, w, h, 0.18, mats.glassLite, 0, h / 2, d / 2, false);
+  box(THREE, lobby, w + 0.4, 0.16, d + 0.5, mats.canopy, 0, h + 0.08, 0.15);
+  box(THREE, lobby, 0.18, h, d, mats.cream, -w / 2, h / 2, 0);
+  box(THREE, lobby, 0.18, h, d, mats.cream, w / 2, h / 2, 0);
+  parent.add(lobby);
+  return lobby;
 }
 
 function addEdgeWindows(THREE, parent, local, opts) {
@@ -759,21 +886,34 @@ function buildEstherLee(THREE, mats, getGroundY) {
   hall.name = 'esther-lee-block';
   const placed = placeGroup(getGroundY, RINGS.estherLee);
   hall.position.set(placed.x, placed.y, placed.z);
-  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.08, z * 1.08]), 3.4, mats.tileGrey);
+  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.08, z * 1.08]), 3.4, mats.stone);
   hall.add(podium);
   addPhotoFacade(THREE, hall, placed.local, {
     y0: 0.35, floors: 2, floorH: 1.45, glassMat: mats.glassDark, mullionMat: mats.tileWhite,
-    bandMat: mats.railBlue, wallMat: mats.tileGrey, balcony: true, railMat: mats.railBlue,
+    bandMat: mats.railBlue, wallMat: mats.stone, balcony: true, railMat: mats.railBlue,
   });
   const body = extrudeLocal(THREE, placed.local, 16.4, mats.tileWhite);
   body.position.y = 3.4;
   hall.add(body);
   addRoofCap(THREE, hall, placed.local, 19.9, mats);
+  addParapetCoping(THREE, hall, placed.local, 19.92, mats, mats.tileWhite);
   addPhotoFacade(THREE, hall, placed.local, {
     y0: 3.7, floors: 8, floorH: 1.9, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
     bandMat: mats.tileGrey, wallMat: mats.tileWhite, balcony: true, railMat: mats.railBlue, louver: true,
   });
+  addSunFins(THREE, hall, placed.local, mats.tileWhite, 3.8, 15.4, 1.35);
   addPenthouses(THREE, hall, mats, [[0.4, -1.2, 3.4, 2.6, 1.2]], 19.9);
+
+  // Photo: stepped hillside teaching slab with glass-and-stone bands overlooking Chung Chi.
+  for (let i = 0; i < 4; i++) {
+    box(THREE, hall, 7.6 - i * 0.55, 0.22, 3.2, mats.tileWhite, -2.4, 4.4 + i * 3.7, 5.6 - i * 0.35, false);
+    box(THREE, hall, 7.2 - i * 0.55, 1.15, 0.08, mats.glassLite, -2.4, 5.15 + i * 3.7, 7.15 - i * 0.35, false);
+  }
+  const curve = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, 8.6, 18, 1, false, 0, Math.PI * 0.72), mats.tileWhite);
+  curve.position.set(4.8, 8.2, -3.4);
+  curve.rotation.y = 0.55;
+  addMesh(hall, curve);
+  box(THREE, hall, 3.6, 7.8, 0.1, mats.glassDeep, 6.4, 8.2, -1.6, false);
 
   // Photo: white stair tower with stacked circular blue-rail balconies.
   const [tx, tz] = surveyToScene(428.4, 2394.2);
@@ -844,10 +984,13 @@ function buildPommerenke(THREE, mats, getGroundY) {
   mass.position.y = 2.4;
   body.add(mass);
   addRoofCap(THREE, body, placed.local, 14.3, mats);
+  addParapetCoping(THREE, body, placed.local, 14.32, mats, mats.tileWhite);
   addPhotoFacade(THREE, body, placed.local, {
     y0: 2.7, floors: 6, floorH: 1.8, glassMat: mats.glassLite, mullionMat: mats.tileWhite,
     bandMat: mats.sandstone, wallMat: mats.warm, balcony: true, railMat: mats.metal,
   });
+  addSunFins(THREE, body, placed.local, mats.finCream, 2.8, 11.2, 1.4);
+  addRecessedLobby(THREE, body, mats, 0.4, 2.4, 5.6, 5.4, 2.6, 1.8, 0.2);
   for (let i = 0; i < 4; i++) {
     box(THREE, body, 9.4 - i * 0.4, 0.16, 3.4, mats.tileWhite, 1.2, 4.6 + i * 1.85, 6.4, false);
     box(THREE, body, 9.2 - i * 0.4, 0.08, 0.08, mats.metal, 1.2, 5.15 + i * 1.85, 8.05, false);
@@ -888,11 +1031,14 @@ function buildElmLibrary(THREE, mats, getGroundY) {
   lBody.position.y = 2.6;
   lib.add(lBody);
   addRoofCap(THREE, lib, lPlace.local, 9.1, mats);
+  addParapetCoping(THREE, lib, lPlace.local, 9.12, mats, mats.libraryGrey);
   addEggCrate(THREE, lib, lPlace.local, mats, 2.9, 3, 1.9);
   addPhotoFacade(THREE, lib, lPlace.local, {
     y0: 0.35, floors: 1, floorH: 2.1, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
     bandMat: mats.libraryGrey, wallMat: mats.libraryGrey,
   });
+  addSunFins(THREE, lib, lPlace.local, mats.ribGrey, 2.85, 5.9, 1.15);
+  addRecessedLobby(THREE, lib, mats, 0.2, 0.1, 5.4, 6.2, 2.5, 1.6, 0);
 
   const [cx, cz] = surveyToScene(448.0, 2084.0);
   const canopy = box(THREE, lib, 8.4, 0.22, 5.6, mats.tileWhite, cx - lPlace.x, 3.15, cz - lPlace.z);
@@ -1001,11 +1147,18 @@ function buildSinoBuilding(THREE, mats, getGroundY) {
   body.position.y = 2.2;
   g.add(body);
   addRoofCap(THREE, g, placed.local, 16.5, mats);
+  addParapetCoping(THREE, g, placed.local, 16.52, mats, mats.tileWhite);
   addPhotoFacade(THREE, g, placed.local, {
     y0: 2.5, floors: 8, floorH: 1.65, glassMat: mats.glassDeep, mullionMat: mats.tileGrey,
     bandMat: mats.maroon, wallMat: mats.tileWhite, louver: true,
   });
+  addSunFins(THREE, g, placed.local, mats.tileWhite, 2.6, 13.4, 1.22);
+  for (let i = 0; i < 8; i++) {
+    box(THREE, g, 6.8, 0.12, 0.08, mats.mosaicBlue, 0.1, 3.15 + i * 1.65, 3.55, false);
+  }
   box(THREE, g, 2.6, 15.4, 2.2, mats.glassLite, 0.2, 9.4, 0.4, false);
+  addRecessedLobby(THREE, g, mats, 0.1, 0.15, 4.4, 6.6, 2.35, 1.7, 0);
+  box(THREE, g, 5.4, 0.55, 0.12, mats.tileGrey, 0.1, 2.85, 5.15, false);
   addPenthouses(THREE, g, mats, [[0.2, -0.4, 3.2, 2.4, 1.35], [2.4, 1.6, 1.8, 1.6, 0.9]], 16.5);
   return g;
 }
@@ -1015,20 +1168,26 @@ function buildHoTimBuilding(THREE, mats, getGroundY) {
   g.name = 'ho-tim-building';
   const placed = placeGroup(getGroundY, RINGS.hoTim);
   g.position.set(placed.x, placed.y, placed.z);
-  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.05, z * 1.05]), 1.6, mats.tileGrey);
+  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.05, z * 1.05]), 1.6, mats.brick);
   g.add(podium);
-  const body = extrudeLocal(THREE, placed.local, 12.8, mats.tileWhite);
+  const body = extrudeLocal(THREE, placed.local, 12.8, mats.cream);
   body.position.y = 1.6;
   g.add(body);
   addRoofCap(THREE, g, placed.local, 14.5, mats);
+  addParapetCoping(THREE, g, placed.local, 14.52, mats, mats.warm);
   addPhotoFacade(THREE, g, placed.local, {
-    y0: 1.9, floors: 7, floorH: 1.7, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
-    bandMat: mats.pinkBand, wallMat: mats.tileWhite,
+    y0: 1.9, floors: 7, floorH: 1.7, glassMat: mats.glassDeep, mullionMat: mats.cream,
+    bandMat: mats.pinkBand, wallMat: mats.cream,
   });
-  // Photo: cylindrical white-tiled stair core and overhanging floor plates.
+  addSunFins(THREE, g, placed.local, mats.warm, 1.85, 12.2, 1.3);
+  // Photo: cream/brick teaching wings, recessed horizontal bands, sheltered ground colonnade.
+  addColonnade(THREE, g, mats, 0.2, 4.6, 6, 1.85, 2.35, 'x');
+  box(THREE, g, 11.4, 0.16, 2.6, mats.canopy, 0.2, 2.55, 4.7);
+  addRecessedLobby(THREE, g, mats, 0.2, 0.1, 4.2, 4.8, 2.2, 1.5, 0);
   cyl(THREE, g, 1.55, 1.65, 13.6, mats.tileWhite, 4.6, 8.2, -1.4, 16);
   for (let i = 0; i < 7; i++) {
     box(THREE, g, 0.9, 0.55, 0.08, mats.glassDeep, 4.6, 2.6 + i * 1.7, -2.95, false);
+    box(THREE, g, 8.4, 0.14, 0.1, mats.pinkBand, -0.6, 2.55 + i * 1.7, 3.7, false);
   }
   box(THREE, g, 8.8, 0.18, 2.2, mats.tileWhite, -1.2, 14.7, 3.4, false);
   addPenthouses(THREE, g, mats, [[-1.4, 0.6, 2.6, 2.1, 1.05]], 14.5);
@@ -1086,11 +1245,15 @@ function buildChungChiAdmin(THREE, mats, getGroundY) {
   body.position.y = 1.3;
   g.add(body);
   addRoofCap(THREE, g, placed.local, 9.6, mats);
+  addParapetCoping(THREE, g, placed.local, 9.62, mats, mats.warm);
   addPhotoFacade(THREE, g, placed.local, {
     y0: 1.6, floors: 4, floorH: 1.85, glassMat: mats.glassDeep, mullionMat: mats.mullion,
     bandMat: mats.terracotta, wallMat: mats.cream, louver: true,
   });
+  addSunFins(THREE, g, placed.local, mats.warm, 1.55, 7.6, 1.25);
+  addRecessedLobby(THREE, g, mats, 0.4, 0.1, 4.0, 4.6, 2.4, 1.6, 0);
   box(THREE, g, 6.4, 0.16, 2.8, mats.canopy, 0.4, 3.3, 4.2);
+  addColonnade(THREE, g, mats, 0.4, 5.1, 4, 1.7, 3.05, 'x');
   return g;
 }
 
@@ -1117,10 +1280,13 @@ function buildTheologyBuilding(THREE, mats, getGroundY) {
   const body = extrudeLocal(THREE, placed.local, 11.2, mats.tileWhite);
   g.add(body);
   addRoofCap(THREE, g, placed.local, 11.3, mats);
+  addParapetCoping(THREE, g, placed.local, 11.32, mats, mats.tileWhite);
   addPhotoFacade(THREE, g, placed.local, {
     y0: 0.5, floors: 5, floorH: 2.0, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
     bandMat: mats.tileGrey, wallMat: mats.tileWhite,
   });
+  addSunFins(THREE, g, placed.local, mats.tileWhite, 0.6, 10.2, 1.2);
+  addRecessedLobby(THREE, g, mats, 0.2, 0.08, 4.6, 4.2, 2.3, 1.5, 0.4);
   box(THREE, g, 0.18, 8.4, 3.6, mats.tileGrey, 3.4, 6.4, 0.2, false);
   box(THREE, g, 1.6, 1.8, 0.08, mats.maroon, 3.55, 8.6, 1.6, false);
   return g;
@@ -1189,6 +1355,420 @@ function buildAcademicCore(THREE, mats, getGroundY) {
   return g;
 }
 
+const LAKE_RING = [
+  [463, 2120], [460, 2128], [459, 2130], [449, 2123], [454, 2118], [458, 2114],
+  [463, 2109], [466, 2104], [470, 2100], [475, 2097], [481, 2095], [486, 2094],
+  [492, 2094], [536, 2095], [542, 2096], [551, 2098], [562, 2103], [575, 2112],
+  [586, 2120], [594, 2127], [595, 2139], [590, 2150], [581, 2165], [579, 2174],
+  [583, 2184], [581, 2194], [577, 2201], [575, 2207], [576, 2217], [578, 2226],
+  [580, 2241], [580, 2257], [566, 2256], [565, 2242], [565, 2221], [563, 2191],
+  [561, 2179], [553, 2168], [540, 2158], [525, 2150], [506, 2146], [487, 2147],
+  [454, 2154], [446, 2152], [438, 2146], [436, 2138], [441, 2130], [449, 2128],
+  [457, 2132], [461, 2135], [493, 2133], [499, 2134], [504, 2133], [507, 2128],
+  [509, 2124], [510, 2116], [509, 2112], [508, 2111], [505, 2108], [499, 2107],
+  [495, 2106], [489, 2106], [484, 2106], [478, 2107], [473, 2109], [469, 2112],
+  [465, 2116],
+];
+const PAVILION = { e: 496.62, s: 2120.83 };
+const ARCH = [[474, 2133], [474, 2150]];
+const CROOKED = [[551, 2168], [562, 2165], [569, 2162], [571, 2151], [573, 2141], [584, 2137], [595, 2133]];
+const CHAPEL = { e: 259.0, s: 2128.5, angle: 6.5 };
+const LEGACY_LAKESIDE = [
+  'lake-ad-excellentiam-edge',
+  'lakeside-willows',
+  'arched-bridge',
+  'crooked-bridge',
+  'lions-pavilion',
+  'chung-chi-chapel',
+];
+
+function lakeRingFromHelpers(helpers) {
+  const data = helpers.campusData || helpers.data || helpers.campus || null;
+  const ring = data && data.lake && data.lake[0];
+  return ring && ring.length >= 3 ? ring : LAKE_RING;
+}
+
+function lakeWaterY(getGroundY, ring) {
+  const [cx, cz] = surveyToScene(516, 2148);
+  const interior = getGroundY(cx, cz);
+  const pavilion = getGroundY(...surveyToScene(PAVILION.e, PAVILION.s));
+  let shoreMin = Infinity;
+  for (const [e, s] of ring) {
+    const [x, z] = surveyToScene(e, s);
+    shoreMin = Math.min(shoreMin, getGroundY(x, z));
+  }
+  const bed = Number.isFinite(interior) ? interior : shoreMin;
+  const waterY = Math.max(0.18, bed + 0.42);
+  return Math.min(waterY, pavilion - 0.08);
+}
+
+function pavilionRoofGeometry(THREE, radius, rise, kick, sides = 18) {
+  const positions = [];
+  const indices = [];
+  const rings = 8;
+  for (let r = 0; r <= rings; r++) {
+    const t = r / rings;
+    const rad = radius * t;
+    const y = rise * (1 - t) + kick * Math.pow(t, 2.8);
+    for (let s = 0; s <= sides; s++) {
+      const a = (s / sides) * Math.PI * 2;
+      const corner = s % 3 === 0;
+      const rr = rad * (1 + 0.05 * t);
+      positions.push(Math.cos(a) * rr, y + (corner ? kick * 0.28 * t : 0), Math.sin(a) * rr);
+    }
+  }
+  const stride = sides + 1;
+  for (let r = 0; r < rings; r++) {
+    for (let s = 0; s < sides; s++) {
+      const a = r * stride + s;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function addStoneBalustrade(THREE, parent, mats, x0, z0, x1, z1, y, width) {
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  const yaw = Math.atan2(dx, dz);
+  for (const side of [-1, 1]) {
+    const ox = Math.cos(yaw) * side * width;
+    const oz = -Math.sin(yaw) * side * width;
+    const rail = box(THREE, parent, 0.12, 0.1, len, mats.shoreLite, (x0 + x1) / 2 + ox, y + 0.82, (z0 + z1) / 2 + oz, false);
+    rail.rotation.y = yaw;
+    const posts = Math.max(2, Math.round(len / 0.95));
+    for (let i = 0; i <= posts; i++) {
+      const t = i / posts;
+      box(THREE, parent, 0.14, 0.86, 0.14, mats.shoreStone, x0 + dx * t + ox, y + 0.44, z0 + dz * t + oz, false);
+    }
+  }
+}
+
+function buildLakeAdExcellentiam(THREE, mats, getGroundY, helpers) {
+  const g = new THREE.Group();
+  g.name = 'w4a-lake-ad-excellentiam';
+  const ring = lakeRingFromHelpers(helpers);
+  const waterY = lakeWaterY(getGroundY, ring);
+  let cx = 0;
+  let cz = 0;
+  const sceneRing = ring.map(([e, s]) => {
+    const [x, z] = surveyToScene(e, s);
+    cx += x;
+    cz += z;
+    return [x, z];
+  });
+  cx /= sceneRing.length;
+  cz /= sceneRing.length;
+
+  const shape = new THREE.Shape();
+  sceneRing.forEach((p, i) => {
+    if (i === 0) shape.moveTo(p[0], -p[1]);
+    else shape.lineTo(p[0], -p[1]);
+  });
+  shape.closePath();
+  const water = new THREE.Mesh(new THREE.ShapeGeometry(shape), mats.jade);
+  water.rotateX(-Math.PI / 2);
+  water.position.y = waterY + 0.14;
+  water.receiveShadow = true;
+  water.userData.noCast = true;
+  g.add(water);
+
+  const inner = new THREE.Mesh(new THREE.CircleGeometry(4.6, 24), mats.jadeDeep);
+  inner.rotateX(-Math.PI / 2);
+  inner.position.set(cx, waterY + 0.16, cz);
+  addMesh(g, inner, false);
+  cyl(THREE, g, 0.08, 0.12, 1.15, mats.shoreLite, cx, waterY + 0.7, cz, 8, false);
+  const spray = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), mats.glassLite);
+  spray.position.set(cx, waterY + 1.35, cz);
+  spray.scale.set(1.4, 0.45, 1.4);
+  addMesh(g, spray, false);
+
+  for (let i = 0; i < sceneRing.length; i++) {
+    const a = sceneRing[i];
+    const b = sceneRing[(i + 1) % sceneRing.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 0.18) continue;
+    const yaw = Math.atan2(dx, dz);
+    const mx = (a[0] + b[0]) / 2;
+    const mz = (a[1] + b[1]) / 2;
+    const nx = Math.cos(yaw);
+    const nz = -Math.sin(yaw);
+    const outward = ((mx - cx) * nx + (mz - cz) * nz) >= 0 ? 1 : -1;
+    const ground = Math.max(getGroundY(mx, mz), waterY);
+    const wall = box(THREE, g, 0.48, 0.62, len + 0.06, mats.shoreStone, mx, waterY + 0.16, mz, false);
+    wall.rotation.y = yaw;
+    const coping = box(THREE, g, 0.7, 0.12, len + 0.08, mats.shoreLite, mx, Math.max(ground, waterY) + 0.32, mz, false);
+    coping.rotation.y = yaw;
+    const walk = box(
+      THREE, g, 1.45, 0.07, len + 0.04, mats.paveLite,
+      mx + nx * outward * 1.05, Math.max(ground, waterY) + 0.4, mz + nz * outward * 1.05, false,
+    );
+    walk.rotation.y = yaw;
+    if (i % 3 === 0) {
+      const step = box(
+        THREE, g, 1.15, 0.12, 0.55, mats.step,
+        mx + nx * outward * 1.85, Math.max(ground, waterY) + 0.28, mz + nz * outward * 1.85, false,
+      );
+      step.rotation.y = yaw;
+    }
+    if (i % 4 === 0) {
+      box(
+        THREE, g, 0.55, 0.42, Math.min(1.6, len), mats.hedge,
+        mx + nx * outward * 2.15, Math.max(ground, waterY) + 0.58, mz + nz * outward * 2.15, false,
+      ).rotation.y = yaw;
+    }
+  }
+  g.userData.waterY = waterY;
+  return g;
+}
+
+function buildLionsPavilion(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'w4a-lions-pavilion';
+  const [x, z] = surveyToScene(PAVILION.e, PAVILION.s);
+  const y = getGroundY(x, z) + 0.12;
+  g.position.set(x, y, z);
+  g.scale.setScalar(1.22);
+
+  cyl(THREE, g, 3.95, 4.15, 0.46, mats.shoreStone, 0.12, 0.2, 0.28, 20);
+  cyl(THREE, g, 2.95, 2.95, 0.12, mats.paveLite, 0, 0.4, 0, 20, false);
+  box(THREE, g, 4.4, 0.2, 2.5, mats.shoreLite, 1.95, 0.2, 1.75, false);
+  for (let i = 0; i < 4; i++) {
+    box(THREE, g, 2.7, 0.12, 0.55, mats.step, 2.6, 0.08 + i * 0.1, 2.6 + i * 0.42, false);
+  }
+
+  const colR = 1.92;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    cyl(THREE, g, 0.15, 0.17, 2.45, mats.vermilion, Math.cos(a) * colR, 1.58, Math.sin(a) * colR, 12);
+    box(THREE, g, 0.22, 0.18, 0.22, mats.vermilion, Math.cos(a) * colR, 2.84, Math.sin(a) * colR, false);
+  }
+  cyl(THREE, g, 2.28, 2.36, 0.16, mats.vermilion, 0, 2.9, 0, 18, false);
+  cyl(THREE, g, 2.72, 2.78, 0.12, mats.glazeDeep, 0, 3.04, 0, 18, false);
+
+  const roof = new THREE.Mesh(pavilionRoofGeometry(THREE, 3.28, 1.95, 0.72, 18), mats.glaze);
+  roof.position.y = 3.08;
+  roof.castShadow = true;
+  roof.receiveShadow = true;
+  g.add(roof);
+  const under = new THREE.Mesh(pavilionRoofGeometry(THREE, 3.08, 1.72, 0.56, 18), mats.vermilion);
+  under.position.y = 2.98;
+  addMesh(g, under, false);
+
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + Math.PI / 8;
+    const tip = box(THREE, g, 0.26, 0.12, 1.05, mats.glaze, Math.cos(a) * 3.12, 3.22, Math.sin(a) * 3.12, false);
+    tip.rotation.y = -a + Math.PI / 2;
+    tip.rotation.x = -0.78;
+    const ridge = box(THREE, g, 0.1, 0.08, 2.85, mats.glazeDeep, Math.cos(a) * 1.42, 4.05, Math.sin(a) * 1.42, false);
+    ridge.rotation.y = -a;
+    ridge.rotation.x = -0.5;
+  }
+  cyl(THREE, g, 0.1, 0.16, 0.58, mats.glazeDeep, 0, 5.18, 0, 8);
+  cyl(THREE, g, 0.24, 0.24, 0.14, mats.vermilion, 0, 5.52, 0, 8, false);
+  return g;
+}
+
+function buildArchedBridge(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'w4a-arched-bridge';
+  const [x0, z0] = surveyToScene(ARCH[0][0], ARCH[0][1]);
+  const [x1, z1] = surveyToScene(ARCH[1][0], ARCH[1][1]);
+  const y0 = getGroundY(x0, z0);
+  const y1 = getGroundY(x1, z1);
+  const waterY = lakeWaterY(getGroundY, LAKE_RING);
+  const base = Math.max(y0, y1, waterY + 0.08);
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  const yaw = Math.atan2(dx, dz);
+  const segs = 24;
+  for (let i = 0; i < segs; i++) {
+    const tm = (i + 0.5) / segs;
+    const rise = 1.55 * Math.sin(Math.PI * tm);
+    const slab = box(THREE, g, 2.35, 0.16, len / segs + 0.05, mats.shoreLite, 0, 0, 0);
+    slab.position.set(x0 + dx * tm, base + 0.62 + rise, z0 + dz * tm);
+    slab.rotation.y = yaw;
+    const soffit = box(THREE, g, 2.1, 0.22, len / segs + 0.03, mats.shoreStone, 0, 0, 0, false);
+    soffit.position.set(x0 + dx * tm, base + 0.28 + rise * 0.32, z0 + dz * tm);
+    soffit.rotation.y = yaw;
+  }
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(len * 0.46, 0.24, 10, 28, Math.PI), mats.shoreLite);
+  arch.position.set((x0 + x1) / 2, base + 0.14, (z0 + z1) / 2);
+  arch.rotation.y = yaw + Math.PI / 2;
+  arch.rotation.z = Math.PI;
+  addMesh(g, arch);
+  addStoneBalustrade(THREE, g, mats, x0, z0, x1, z1, base + 1.28, 1.12);
+  return g;
+}
+
+function buildCrookedBridge(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'w4a-crooked-bridge';
+  for (let i = 0; i < CROOKED.length - 1; i++) {
+    const [x0, z0] = surveyToScene(CROOKED[i][0], CROOKED[i][1]);
+    const [x1, z1] = surveyToScene(CROOKED[i + 1][0], CROOKED[i + 1][1]);
+    const waterY = lakeWaterY(getGroundY, LAKE_RING);
+    const y = Math.max(getGroundY(x0, z0), getGroundY(x1, z1), waterY) + 0.72;
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len = Math.hypot(dx, dz);
+    const yaw = Math.atan2(dx, dz);
+    const deck = box(THREE, g, 2.05, 0.14, len, mats.shoreLite, (x0 + x1) / 2, y, (z0 + z1) / 2);
+    deck.rotation.y = yaw;
+    const wall = box(THREE, g, 2.2, 0.28, len, mats.shoreStone, (x0 + x1) / 2, y - 0.16, (z0 + z1) / 2, false);
+    wall.rotation.y = yaw;
+    addStoneBalustrade(THREE, g, mats, x0, z0, x1, z1, y, 0.96);
+    if (i > 0) {
+      box(THREE, g, 2.85, 0.14, 2.85, mats.shoreLite, x0, y, z0);
+      cyl(THREE, g, 0.28, 0.32, 0.68, mats.shoreStone, x0, y - 0.4, z0, 8);
+    }
+  }
+  return g;
+}
+
+function buildLakesideAccents(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'w4a-lakeside-accents';
+  const willows = [
+    [448, 2148, 0.92], [470, 2102, 0.86], [520, 2098, 0.95], [568, 2110, 0.9],
+    [590, 2148, 0.84], [500, 2156, 0.96], [442, 2134, 0.8], [455, 2168, 0.88],
+    [478, 2118, 0.82], [545, 2106, 0.9], [530, 2144, 0.78],
+  ];
+  const banyans = [
+    [512, 2092, 0.95], [584, 2128, 0.88], [460, 2178, 0.84], [598, 2188, 0.92],
+    [488, 2108, 0.8], [536, 2168, 0.86],
+  ];
+  for (const [e, s, sc] of willows) {
+    const [x, z] = surveyToScene(e, s);
+    addWillow(THREE, g, mats, x, getGroundY(x, z), z, sc * 1.15);
+  }
+  for (const [e, s, sc] of banyans) {
+    const [x, z] = surveyToScene(e, s);
+    addBanyan(THREE, g, mats, x, getGroundY(x, z), z, sc * 1.12);
+  }
+  return g;
+}
+
+function buildChungChiChapel(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'w4a-chung-chi-chapel';
+  const ring = [[278.8, 2126.2], [241.3, 2115.6], [238.7, 2136.5], [275.3, 2140.7]];
+  const y = footprintGround(getGroundY, ring);
+  const [x, z] = surveyToScene(CHAPEL.e, CHAPEL.s);
+  g.position.set(x, y, z);
+  g.rotation.y = THREE.MathUtils.degToRad(CHAPEL.angle);
+
+  box(THREE, g, 15.6, 0.22, 23.8, mats.pave, 0, 0.1, 0.4, false);
+  box(THREE, g, 12.2, 2.6, 21.4, mats.cream, 0, 1.4, 0);
+  box(THREE, g, 12.4, 2.6, 21.0, mats.chapelWhite, 0, 4.1, 0);
+  for (const pz of [-8.4, -4.2, 0, 4.2, 8.4]) {
+    cyl(THREE, g, 0.26, 0.28, 2.55, mats.chapelWhite, 5.55, 1.38, pz, 12);
+    cyl(THREE, g, 0.26, 0.28, 2.55, mats.chapelWhite, -5.55, 1.38, pz, 12);
+    box(THREE, g, 0.9, 1.2, 0.08, mats.glassLite, 5.72, 1.42, pz, false);
+  }
+  box(THREE, g, 12.6, 0.18, 21.6, mats.chapelWhite, 0, 2.78, 0, false);
+  box(THREE, g, 13.2, 0.16, 22.2, mats.chapelWhite, 0.1, 5.48, 0, false);
+  for (const side of [-1, 1]) {
+    box(THREE, g, 0.08, 0.08, 21.2, mats.railBlue, side * 6.35, 3.55, 0, false);
+    box(THREE, g, 0.08, 0.08, 21.2, mats.railBlue, side * 6.35, 6.15, 0, false);
+    for (let i = 0; i < 18; i++) {
+      box(THREE, g, 0.06, 0.92, 0.06, mats.railBlue, side * 6.35, 3.18, -10.1 + i * 1.18, false);
+      box(THREE, g, 0.06, 0.92, 0.06, mats.railBlue, side * 6.35, 5.78, -10.1 + i * 1.18, false);
+    }
+  }
+
+  for (let i = 0; i < 16; i++) {
+    box(THREE, g, 1.85, 0.16, 0.44, mats.step, 6.35, 0.16 + i * 0.26, 9.6 - i * 0.34, false);
+  }
+  box(THREE, g, 0.08, 1.05, 5.8, mats.railBlue, 7.28, 2.45, 6.7, false);
+  box(THREE, g, 0.08, 1.05, 5.8, mats.railBlue, 5.42, 2.45, 6.7, false);
+
+  box(THREE, g, 9.6, 8.4, 0.62, mats.chapelStone, 0, 9.85, 10.35);
+  box(THREE, g, 3.15, 7.35, 0.16, mats.stained, 0, 9.9, 10.7, false);
+  box(THREE, g, 0.16, 7.15, 0.2, mats.chapelWhite, 0, 9.95, 10.8, false);
+  for (let i = 0; i < 7; i++) {
+    box(THREE, g, 3.0, 0.08, 0.12, mats.chapelWhite, 0, 6.55 + i * 1.05, 10.8, false);
+  }
+  box(THREE, g, 3.5, 0.18, 1.55, mats.chapelWhite, 0, 6.2, 11.0, false);
+  for (const sx of [-3.55, 3.55]) {
+    for (let r = 0; r < 6; r++) {
+      for (let c = 0; c < 3; c++) {
+        box(THREE, g, 0.42, 0.42, 0.1, mats.sand, sx - 0.5 + c * 0.5, 7.15 + r * 0.7, 10.72, false);
+      }
+    }
+  }
+
+  box(THREE, g, 11.4, 7.4, 20.4, mats.cream, 0, 9.25, -0.15);
+  for (const side of [-1, 1]) {
+    box(THREE, g, 0.14, 3.6, 18.6, mats.sand, side * 5.78, 7.6, 0, false);
+    for (let i = 0; i < 12; i++) {
+      box(THREE, g, 0.08, 0.58, 0.58, mats.chapelWhite, side * 5.88, 7.6, -8.4 + i * 1.52, false);
+    }
+    box(THREE, g, 0.12, 1.45, 18.8, mats.glassLite, side * 5.68, 11.05, 0, false);
+    for (let i = 0; i < 12; i++) {
+      box(THREE, g, 0.1, 1.45, 0.12, mats.chapelWhite, side * 5.74, 11.05, -8.5 + i * 1.55, false);
+    }
+  }
+
+  const roofShape = new THREE.Shape();
+  roofShape.moveTo(-8.15, 0);
+  roofShape.lineTo(-2.55, 2.55);
+  roofShape.lineTo(0, 5.35);
+  roofShape.lineTo(2.55, 2.55);
+  roofShape.lineTo(8.15, 0);
+  roofShape.lineTo(8.15, -0.32);
+  roofShape.lineTo(0, 4.92);
+  roofShape.lineTo(-8.15, -0.32);
+  roofShape.closePath();
+  const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 24.2, bevelEnabled: false });
+  roofGeo.translate(0, 0, -12.1);
+  const roofMesh = new THREE.Mesh(roofGeo, mats.chapelWhite);
+  roofMesh.position.set(0, 12.85, 0);
+  addMesh(g, roofMesh);
+  box(THREE, g, 0.22, 0.72, 23.4, mats.stained, 0, 17.55, 0, false);
+  box(THREE, g, 8.4, 0.12, 23.6, mats.glassLite, 0, 13.55, 0, false);
+
+  // Tall slender white concrete cross bell-tower.
+  box(THREE, g, 1.72, 15.6, 1.72, mats.chapelWhite, 0, 20.7, 8.55);
+  box(THREE, g, 2.05, 0.32, 2.05, mats.chapelWhite, 0, 28.6, 8.55, false);
+  box(THREE, g, 0.32, 3.4, 0.32, mats.chapelWhite, 0, 30.45, 8.55, false);
+  box(THREE, g, 1.75, 0.32, 0.32, mats.chapelWhite, 0, 31.05, 8.55, false);
+  box(THREE, g, 0.78, 1.15, 0.12, mats.stained, 0.62, 22.4, 9.42, false);
+  box(THREE, g, 0.78, 1.15, 0.12, mats.stained, -0.62, 22.4, 9.42, false);
+  return g;
+}
+
+function hideLegacyLakeside(root) {
+  const apply = () => {
+    if (!root.parent) return false;
+    let scene = root;
+    while (scene.parent) scene = scene.parent;
+    scene.traverse((obj) => {
+      if (LEGACY_LAKESIDE.includes(obj.name)) obj.visible = false;
+    });
+    return true;
+  };
+  let tries = 0;
+  const tick = () => {
+    tries += 1;
+    if (apply() || tries > 50) return;
+    if (typeof setTimeout === 'function') setTimeout(tick, 40);
+  };
+  tick();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+}
+
 function resolveLabelPositions(getGroundY) {
   return CHUNG_CHI_ACADEMIC_LABELS.map((label) => {
     const [x, , z] = label.pos;
@@ -1215,6 +1795,13 @@ export function createChungChiAcademicLandmarks(THREE, helpers = {}) {
   root.add(buildElmLibrary(THREE, mats, getGroundY));
   root.add(buildShawHall(THREE, mats, getGroundY));
   root.add(buildAcademicCore(THREE, mats, getGroundY));
+  root.add(buildLakeAdExcellentiam(THREE, mats, getGroundY, helpers));
+  root.add(buildLionsPavilion(THREE, mats, getGroundY));
+  root.add(buildArchedBridge(THREE, mats, getGroundY));
+  root.add(buildCrookedBridge(THREE, mats, getGroundY));
+  root.add(buildLakesideAccents(THREE, mats, getGroundY));
+  root.add(buildChungChiChapel(THREE, mats, getGroundY));
+  hideLegacyLakeside(root);
   root.userData.exclusions = CHUNG_CHI_ACADEMIC_EXCLUSIONS;
   root.userData.labels = resolveLabelPositions(getGroundY);
   root.userData.getGroundY = getGroundY;
