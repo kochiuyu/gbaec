@@ -9,7 +9,11 @@
  * and sit inside the explore camera far-plane / fog band:
  *   Ma On Shan 702 m saddle + Ngau Ngak Shan (The Hunch Backs) — east
  *   Pat Sin Leng eight-peak ridge — north-northeast
+ *   Plover Cove / Tai Po hills — north and west across Tolo Harbour
  *   Sha Tin / Fo Tan horizon — south along the Shing Mun River mouth
+ *   Lion Rock / Sha Tin ridge — south-southwest
+ * Harbour water continues as a radial ocean to the far clip so wide aerial
+ * orbits never show a rectangular water-plane edge against the sky.
  */
 import * as THREE from 'three';
 
@@ -23,13 +27,20 @@ const WATER_SHALLOW = new THREE.Color(0x3f9aa3);
 const WATER_MID = new THREE.Color(0x1c5474);
 const WATER_DEEP = new THREE.Color(0x164864);
 const WATER_HORIZON = new THREE.Color(0x8aafc0);
-const WATER_FOG = new THREE.Color(0x9eb9c8);
+const WATER_FOG = new THREE.Color(0xc5d6de);
 const PROMENADE_Y = 0.32;
 const SEAWALL_TOP = 0.62;
 const SEAWALL_BOT = -1.02;
-const CAMERA_FAR_KEEP = 9200;
+const CAMERA_FAR_KEEP = 16800;
 const SHALLOW_INNER = 3.2;
 const SHALLOW_OUTER = 26;
+const OCEAN_CX = 480;
+const OCEAN_CZ = -220;
+const HARBOUR_WATER_R = 3480;
+const HARBOUR_FADE_INNER = 2680;
+const HORIZON_OCEAN_INNER = 12;
+const HORIZON_OCEAN_OUTER = 14200;
+const MAX_SHORE_SEG = 72;
 
 export function surveyToScene(east, south) {
   return [(east - ANCHOR_E) * SCALE, CYT_Z + (south - ANCHOR_S) * SCALE];
@@ -169,6 +180,8 @@ function distToPolyline(x, z, line) {
     const bz = line[i + 1][1];
     const dx = bx - ax;
     const dz = bz - az;
+    // Skip survey jumps that would paint a false shallow band across open harbour.
+    if (dx * dx + dz * dz > MAX_SHORE_SEG * MAX_SHORE_SEG) continue;
     const len2 = dx * dx + dz * dz || 1;
     const t = clamp(((x - ax) * dx + (z - az) * dz) / len2, 0, 1);
     best = Math.min(best, Math.hypot(x - (ax + dx * t), z - (az + dz * t)));
@@ -201,13 +214,44 @@ function closestOnPolyline(x, z, line) {
   return { d: best, x: px, z: pz };
 }
 
+function makeWaterMaterial({ fade = false } = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+    vertexColors: true,
+    fog: true,
+    transparent: fade,
+    depthWrite: true,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec4 vWaterColor;
+      #include <common>
+      #include <fog_pars_vertex>
+      void main() {
+        vWaterColor = color;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: `
+      varying vec4 vWaterColor;
+      #include <common>
+      #include <fog_pars_fragment>
+      void main() {
+        if (vWaterColor.a < 0.012) discard;
+        gl_FragColor = vWaterColor;
+        #include <fog_fragment>
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
 function makeMaterials() {
   return {
-    water: new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      fog: true,
-    }),
+    water: makeWaterMaterial({ fade: true }),
+    ocean: makeWaterMaterial({ fade: false }),
     concrete: new THREE.MeshStandardMaterial({ color: 0xc8c3b8, roughness: 0.84 }),
     seawall: new THREE.MeshStandardMaterial({ color: 0x8f8a82, roughness: 0.92 }),
     coping: new THREE.MeshStandardMaterial({ color: 0xe2dcd0, roughness: 0.62 }),
@@ -258,6 +302,14 @@ function makeMaterials() {
       fog: true,
     }),
     farShore: new THREE.MeshStandardMaterial({ color: 0x6f8b62, roughness: 0.96, fog: true }),
+    landShelf: new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.98,
+      metalness: 0,
+      vertexColors: true,
+      fog: true,
+      side: THREE.DoubleSide,
+    }),
     farShoreDeep: new THREE.MeshStandardMaterial({ color: 0x5d7a58, roughness: 0.97, fog: true }),
     reclamation: new THREE.MeshStandardMaterial({ color: 0xb7b09a, roughness: 0.9, fog: true }),
     mosSeawall: new THREE.MeshStandardMaterial({ color: 0x9a958c, roughness: 0.9, fog: true }),
@@ -309,7 +361,7 @@ function box(w, h, d, mat, x, y, z, yaw = 0) {
 function keepHorizonVisible(mesh) {
   mesh.frustumCulled = false;
   mesh.onBeforeRender = (_renderer, _scene, camera) => {
-    if (camera && camera.isPerspectiveCamera && camera.far < CAMERA_FAR_KEEP) {
+    if (camera && camera.isPerspectiveCamera && camera.far !== CAMERA_FAR_KEEP) {
       camera.far = CAMERA_FAR_KEEP;
       camera.updateProjectionMatrix();
     }
@@ -718,8 +770,47 @@ function waterColorAt(shoreDist, horizonT, wave, target) {
   target.copy(WATER_MID).lerp(WATER_DEEP, deep * 0.78);
   target.lerp(WATER_SHALLOW, shallow);
   target.offsetHSL(0, 0, (wave - 0.5) * 0.028);
-  target.lerp(WATER_FOG, smoothstep(0.58, 1, horizonT) * 0.72);
+  // Keep Tolo Harbour cerulean; FogExp2 carries the distant sea into haze so
+  // the inner-water rim never prints a hard disk against paler ocean.
+  const haze = smoothstep(0.64, 1.0, horizonT);
+  target.lerp(WATER_HORIZON, haze * 0.16);
+  target.lerp(WATER_FOG, haze * 0.34);
   return target;
+}
+
+function harbourFadeAlpha(radius) {
+  return 1 - smoothstep(HARBOUR_FADE_INNER, HARBOUR_WATER_R, radius);
+}
+
+function oceanColorAt(radius, wave, target) {
+  target.copy(WATER_MID).lerp(WATER_DEEP, 0.62);
+  target.offsetHSL(0, 0, (wave - 0.5) * 0.012);
+  const haze = smoothstep(2200, 9800, radius);
+  target.lerp(WATER_HORIZON, haze * 0.28);
+  target.lerp(WATER_FOG, haze * 0.58);
+  return target;
+}
+
+function oceanRadius(x, z) {
+  return Math.hypot(x - OCEAN_CX, z - OCEAN_CZ);
+}
+
+function westCoastXAtZ(shoreByZ, z) {
+  const zNorth = shoreByZ[0][1];
+  const zSouth = shoreByZ[shoreByZ.length - 1][1];
+  if (z >= zNorth && z <= zSouth) return shoreXAtZ(shoreByZ, z);
+  if (z < zNorth) {
+    const x0 = shoreByZ[0][0];
+    const wobble = Math.sin(z * 0.011) * 38 + Math.sin(z * 0.027 + 1.7) * 16;
+    return x0 - Math.min(2600, (zNorth - z) * 0.42) + wobble;
+  }
+  const x1 = shoreByZ[shoreByZ.length - 1][0];
+  const wobble = Math.sin(z * 0.01) * 34 + Math.sin(z * 0.024 - 0.8) * 14;
+  return x1 - Math.min(2800, (z - zSouth) * 0.46) + wobble;
+}
+
+function harbourWaterAllowed(x, z, shoreByZ, zNorth, zSouth) {
+  return x >= westCoastXAtZ(shoreByZ, z) - 1.6;
 }
 
 function buildUnifiedWater(shoreScene, farShores) {
@@ -744,14 +835,9 @@ function buildUnifiedWater(shoreScene, farShores) {
       let x = minX + i * step;
       let z = minZ + j * step;
       const id = j * cols + i;
+      if (!harbourWaterAllowed(x, z, shoreByZ, zNorth, zSouth)) continue;
+      if (oceanRadius(x, z) > HARBOUR_WATER_R) continue;
       const shoreX = shoreXAtZ(shoreByZ, clamp(z, zNorth, zSouth));
-      if (z >= zNorth && z <= zSouth) {
-        if (x < shoreX - 1.6) continue;
-      } else if (z < zNorth) {
-        if (x < -2400) continue;
-      } else if (x < -1800) {
-        continue;
-      }
       const hit = closestOnPolyline(x, z, shoreScene);
       if (z >= zNorth && z <= zSouth && hit.d < step * 1.35 && x < shoreX + step * 2.4) {
         x = hit.x + 0.7;
@@ -759,11 +845,7 @@ function buildUnifiedWater(shoreScene, farShores) {
       }
       let shoreDist = Infinity;
       for (const line of shoreLines) shoreDist = Math.min(shoreDist, distToPolyline(x, z, line));
-      const horizonT =
-        clamp((x - 220) / 2400, 0, 1) * 0.42 +
-        clamp((-z - 280) / 1800, 0, 1) * 0.34 +
-        clamp((z - 480) / 1600, 0, 1) * 0.18 +
-        clamp((-x - 400) / 1600, 0, 1) * 0.22;
+      const horizonT = clamp((oceanRadius(x, z) - 2400) / 10800, 0, 1);
       const wave =
         0.5 +
         0.5 * Math.sin(x * 0.085 + z * 0.047) * Math.cos(x * 0.031 - z * 0.062) +
@@ -772,7 +854,150 @@ function buildUnifiedWater(shoreScene, farShores) {
       indexOf[id] = positions.length / 3;
       positions.push(x, y, z);
       waterColorAt(shoreDist, horizonT, wave, tint);
-      colors.push(tint.r, tint.g, tint.b);
+      colors.push(tint.r, tint.g, tint.b, harbourFadeAlpha(oceanRadius(x, z)));
+    }
+  }
+
+  const idx = [];
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < cols - 1; i++) {
+      const a = j * cols + i;
+      const b = a + 1;
+      const c = a + cols;
+      const d = c + 1;
+      const ia = indexOf[a];
+      const ib = indexOf[b];
+      const ic = indexOf[c];
+      const id = indexOf[d];
+      if (ia >= 0 && ib >= 0 && ic >= 0) idx.push(ia, ic, ib);
+      if (ib >= 0 && id >= 0 && ic >= 0) idx.push(ib, ic, id);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function oceanVertexOnLand(x, z, shoreByZ) {
+  return x < westCoastXAtZ(shoreByZ, z) - 2.4;
+}
+
+function buildHorizonOcean(shoreScene, farShores) {
+  const shoreLines = [shoreScene, ...farShores];
+  const shoreByZ = shoreScene.map((p) => p.slice()).sort((a, b) => a[1] - b[1]);
+  const rings = 96;
+  const segs = 256;
+  const positions = [];
+  const colors = [];
+  const land = [];
+  const indexOf = [];
+  const tint = new THREE.Color();
+
+  for (let j = 0; j <= rings; j++) {
+    const t = j / rings;
+    // Bias rings toward the near harbour so the filled sea stays continuous
+    // under the detailed water disc and out to the fogged horizon.
+    const radius = lerp(HORIZON_OCEAN_INNER, HORIZON_OCEAN_OUTER, t * t * 0.38 + t * 0.62);
+    const row = [];
+    for (let i = 0; i <= segs; i++) {
+      const ang = (i / segs) * Math.PI * 2;
+      let x = OCEAN_CX + Math.cos(ang) * radius;
+      const z = OCEAN_CZ + Math.sin(ang) * radius;
+      const coastX = westCoastXAtZ(shoreByZ, z);
+      let onLand = 0;
+      if (x < coastX - 2.4) {
+        if (coastX - x < 220) x = coastX - 1.1;
+        else onLand = 1;
+      }
+      const wave =
+        0.5 +
+        0.5 * Math.sin(x * 0.045 + z * 0.027) * Math.cos(x * 0.018 - z * 0.033);
+      const y = WATER_Y - 0.04 + (wave - 0.5) * 0.018;
+      row.push(positions.length / 3);
+      positions.push(x, y, z);
+      oceanColorAt(radius, wave, tint);
+      colors.push(tint.r, tint.g, tint.b, 1);
+      land.push(onLand);
+    }
+    indexOf.push(row);
+  }
+
+  const idx = [];
+  for (let j = 0; j < rings; j++) {
+    for (let i = 0; i < segs; i++) {
+      const ia = indexOf[j][i];
+      const ib = indexOf[j][i + 1];
+      const ic = indexOf[j + 1][i];
+      const id = indexOf[j + 1][i + 1];
+      // Keep the polar sea on the harbour side of the west coast so inland
+      // never floods and distant hills stay silhouetted against sky haze.
+      if (land[ia] && land[ib] && land[ic] && land[id]) continue;
+      // Polar winding must face +Y so aerial cameras see the ocean, not a culled underside.
+      if (!(land[ia] || land[ib] || land[ic])) idx.push(ia, ib, ic);
+      if (!(land[ib] || land[id] || land[ic])) idx.push(ib, id, ic);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function landwardHeight(x, z, coastX) {
+  const inland = Math.max(0, coastX - x);
+  const n = hash2(x * 0.011, z * 0.013);
+  const n2 = hash2(x * 0.029 + 2.1, z * 0.027 - 1.4);
+  const ridge = Math.sin(x * 0.0034 + z * 0.0021) * 0.5 + 0.5;
+  const roll = Math.sin(x * 0.0017 - z * 0.0013) * 0.5 + 0.5;
+  // Keep the inland carpet low so Tai Po, Needle Hill, and Lion Rock still
+  // silhouette above it instead of reading as pale sliced slabs.
+  let y = 0.72 + Math.min(4.8, inland * 0.0034) + n * 1.35 + n2 * 0.7 + ridge * 1.05 + roll * 0.62;
+  const dist = Math.hypot(x - OCEAN_CX, z - OCEAN_CZ);
+  y = lerp(y, 0.08, smoothstep(5600, 11800, dist));
+  // Keep the coastal lip below harbour water so the grid edge never sawtooths into the sea.
+  y = lerp(WATER_Y - 0.18, y, smoothstep(22, 190, inland));
+  return y;
+}
+
+function buildLandwardShelf(shoreScene) {
+  const shoreByZ = shoreScene.map((p) => p.slice()).sort((a, b) => a[1] - b[1]);
+  const minX = -12400;
+  const maxX = 1600;
+  const minZ = -12400;
+  const maxZ = 12400;
+  const step = 40;
+  const cols = Math.ceil((maxX - minX) / step) + 1;
+  const rows = Math.ceil((maxZ - minZ) / step) + 1;
+  const positions = [];
+  const colors = [];
+  const indexOf = new Int32Array(cols * rows).fill(-1);
+  const near = new THREE.Color(0x314f2c);
+  const mid = new THREE.Color(0x4d6a42);
+  const haze = new THREE.Color(0xb7c6c0);
+  const tmp = new THREE.Color();
+
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      let x = minX + i * step;
+      const z = minZ + j * step;
+      const coastX = westCoastXAtZ(shoreByZ, z);
+      const inCampus = x > -620 && x < 340 && z > -960 && z < 220;
+      if (inCampus || x > coastX - 4) continue;
+      if (x > coastX - 36) x = coastX - 6;
+      const dist = Math.hypot(x - OCEAN_CX, z - OCEAN_CZ);
+      const fade = smoothstep(1200, 4200, dist);
+      tmp.copy(near).lerp(mid, smoothstep(600, 2200, dist)).lerp(haze, Math.min(1, fade * 1.35));
+      tmp.offsetHSL(0, 0, (hash2(x * 0.02, z * 0.02) - 0.5) * 0.03);
+      indexOf[j * cols + i] = positions.length / 3;
+      positions.push(x, landwardHeight(x, z, coastX), z);
+      colors.push(tmp.r, tmp.g, tmp.b);
     }
   }
 
@@ -833,6 +1058,7 @@ function buildMassif(peaks, bounds, step, palette, clip) {
   const valley = new THREE.Color(palette.valley || palette.near);
   const tmp = new THREE.Color();
   const heights = [];
+  const minH = palette.minH ?? 0.2;
 
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
@@ -867,7 +1093,7 @@ function buildMassif(peaks, bounds, step, palette, clip) {
       const b = a + 1;
       const c = a + cols;
       const d = c + 1;
-      if (heights[a] < 0.2 && heights[b] < 0.2 && heights[c] < 0.2 && heights[d] < 0.2) continue;
+      if (Math.max(heights[a], heights[b], heights[c], heights[d]) < minH) continue;
       idx.push(a, c, b, b, c, d);
     }
   }
@@ -1132,7 +1358,7 @@ function addHorizon(group, mats, data) {
     ],
     { e0: 2380, e1: 3920, s0: 520, s1: 2420 },
     24,
-    { near: 0x456848, valley: 0x3a5a40, peak: 0x6f8678, haze: 0x8aa0aa, hazeAmt: 0.22 },
+    { near: 0x456848, valley: 0x3a5a40, peak: 0x6f8678, haze: 0x8aa0aa, hazeAmt: 0.22, minH: 14 },
     (east, south) => smoothstep(shoreEastAtSouth(eastShore, south) + 80, shoreEastAtSouth(eastShore, south) + 280, east)
   );
   keepHorizonVisible(addMesh(group, mos, mats.hillNear, 'ma-on-shan-massif'));
@@ -1145,7 +1371,7 @@ function addHorizon(group, mats, data) {
     ],
     { e0: 3180, e1: 4040, s0: 700, s1: 2160 },
     32,
-    { near: 0x5a7480, valley: 0x4e6870, peak: 0x8aa0aa, haze: 0x9aafb8, hazeAmt: 0.5 }
+    { near: 0x4e6a74, valley: 0x456068, peak: 0x7e96a0, haze: 0x8aa0aa, hazeAmt: 0.26, minH: 14 }
   );
   keepHorizonVisible(addMesh(group, mosBack, mats.hillFar, 'ma-on-shan-back-ridge'));
 
@@ -1176,13 +1402,13 @@ function addHorizon(group, mats, data) {
     pslPeaks,
     { e0: -40, e1: 2280, s0: -1420, s1: 500 },
     22,
-    { near: 0x4d6e62, valley: 0x3f5c52, peak: 0x7a9188, haze: 0x8ea4ae, hazeAmt: 0.34 },
+    { near: 0x45685c, valley: 0x3a564c, peak: 0x6f8a80, haze: 0x849aa4, hazeAmt: 0.18, minH: 16 },
     (east, south) => 1 - smoothstep(shoreSouthAtEast(northShore, east) - 110, shoreSouthAtEast(northShore, east) - 24, south)
   );
   keepHorizonVisible(addMesh(group, psl, mats.hillFar, 'pat-sin-leng-ridge'));
 
-  const southShore = (data.southShore || []).filter((p) => p[1] >= 2560 && p[0] >= -200);
-  const farSouth = addFarBank(group, mats, southShore.slice(0, 18), 220, 'shing-mun-south-shore', 'south');
+  const southShore = (data.southShore || []).filter((p) => p[1] >= 2560 && p[1] <= 3280 && p[0] >= 1200);
+  const farSouth = addFarBank(group, mats, southShore, 220, 'shing-mun-south-shore', 'south');
 
   const shaTin = buildMassif(
     [
@@ -1192,9 +1418,63 @@ function addHorizon(group, mats, data) {
     ],
     { e0: -480, e1: 1580, s0: 3220, s1: 4380 },
     36,
-    { near: 0x62786c, valley: 0x55685e, peak: 0x8b9aa0, haze: 0x9aadb4, hazeAmt: 0.46 }
+    { near: 0x4e6a60, valley: 0x456056, peak: 0x748890, haze: 0x849aa2, hazeAmt: 0.18, minH: 16 }
   );
   keepHorizonVisible(addMesh(group, shaTin, mats.hillFar, 'sha-tin-fo-tan-horizon'));
+
+  const plover = buildMassif(
+    [
+      { e: 2140, s: -620, h: 286, base: 22, rx: 420, rz: 280 },
+      { e: 2480, s: -480, h: 248, base: 20, rx: 380, rz: 260 },
+      { e: 2760, s: -220, h: 196, base: 18, rx: 340, rz: 240 },
+      { e: 1980, s: -180, h: 124, base: 16, rx: 300, rz: 220 },
+    ],
+    { e0: 1680, e1: 3280, s0: -980, s1: 180 },
+    28,
+    { near: 0x45685a, valley: 0x3c5a4e, peak: 0x6b8880, haze: 0x7f96a0, hazeAmt: 0.16, minH: 16 }
+  );
+  keepHorizonVisible(addMesh(group, plover, mats.hillFar, 'plover-cove-hills'));
+
+  const taiPo = buildMassif(
+    [
+      { e: -1680, s: -420, h: 368, base: 28, rx: 520, rz: 380 },
+      { e: -2140, s: 80, h: 318, base: 24, rx: 480, rz: 360 },
+      { e: -1280, s: -860, h: 274, base: 22, rx: 440, rz: 300 },
+      { e: -2460, s: 520, h: 228, base: 18, rx: 400, rz: 320 },
+    ],
+    { e0: -3120, e1: -720, s0: -1280, s1: 980 },
+    36,
+    { near: 0x3f6248, valley: 0x35563e, peak: 0x6a8660, haze: 0x7d9488, hazeAmt: 0.12, minH: 22 }
+  );
+  keepHorizonVisible(addMesh(group, taiPo, mats.hillFar, 'tai-po-cloudy-hill'));
+
+  const lionRock = buildMassif(
+    [
+      { e: -1680, s: 8680, h: 495, base: 42, rx: 520, rz: 380 },
+      { e: -1280, s: 8920, h: 452, base: 36, rx: 460, rz: 340 },
+      { e: -2080, s: 8440, h: 368, base: 30, rx: 420, rz: 320 },
+      { e: -820, s: 8360, h: 318, base: 26, rx: 400, rz: 300 },
+      { e: -240, s: 8120, h: 246, base: 22, rx: 480, rz: 280 },
+      { e: 420, s: 7880, h: 188, base: 18, rx: 520, rz: 260 },
+    ],
+    { e0: -2860, e1: 980, s0: 7420, s1: 9680 },
+    40,
+    { near: 0x4a6870, valley: 0x415e66, peak: 0x769098, haze: 0x849aa4, hazeAmt: 0.22, minH: 20 }
+  );
+  keepHorizonVisible(addMesh(group, lionRock, mats.hillFar, 'lion-rock-sha-tin-ridge'));
+
+  const westRidge = buildMassif(
+    [
+      { e: -980, s: 2140, h: 228, base: 22, rx: 420, rz: 520 },
+      { e: -1420, s: 2680, h: 256, base: 20, rx: 460, rz: 480 },
+      { e: -1760, s: 3320, h: 206, base: 18, rx: 400, rz: 420 },
+      { e: -860, s: 1560, h: 176, base: 16, rx: 340, rz: 380 },
+    ],
+    { e0: -2360, e1: -420, s0: 1120, s1: 3920 },
+    40,
+    { near: 0x3f6248, valley: 0x35563e, peak: 0x6b8660, haze: 0x7d9488, hazeAmt: 0.12, minH: 20 }
+  );
+  keepHorizonVisible(addMesh(group, westRidge, mats.hillFar, 'needle-hill-west-ridge'));
 
   return { farEast, farNorth, farSouth };
 }
@@ -1271,13 +1551,31 @@ export function createCampusCoastline(data, opts = {}) {
 
   const horizon = addHorizon(group, mats, data);
   const westWaterShore = toSceneLine(harbourFacingWestShore(data));
-  const waterGeo = buildUnifiedWater(westWaterShore.length > 2 ? westWaterShore : shore, [
+  const landShelf = addMesh(
+    group,
+    buildLandwardShelf(westWaterShore.length > 2 ? westWaterShore : shore),
+    mats.landShelf,
+    'tolo-landward-shelf'
+  );
+  keepHorizonVisible(landShelf);
+  landShelf.renderOrder = 0;
+  const farShoreLines = [
     horizon.farEast,
     horizon.farNorth,
     horizon.farSouth,
-  ].filter((l) => l && l.length));
+  ].filter((l) => l && l.length).map((line) => densify(line, 18));
+  const waterGeo = buildUnifiedWater(westWaterShore.length > 2 ? westWaterShore : shore, farShoreLines);
   const water = addMesh(group, waterGeo, mats.water, 'tolo-harbour-water');
+  water.renderOrder = 2;
   keepHorizonVisible(water);
+  const horizonOcean = addMesh(
+    group,
+    buildHorizonOcean(westWaterShore.length > 2 ? westWaterShore : shore, farShoreLines),
+    mats.ocean,
+    'tolo-horizon-ocean'
+  );
+  horizonOcean.renderOrder = 1;
+  keepHorizonVisible(horizonOcean);
 
   addCoveredPier(group, mats, data.piers.maLiuShuiFerryPier, 'ma-liu-shui-ferry-pier');
   addNewPier(group, mats, data.piers.maLiuShuiNewFerryPier, data.piers.landingNo1);
