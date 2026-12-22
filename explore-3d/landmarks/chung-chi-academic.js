@@ -136,6 +136,35 @@ const RINGS = {
     [418, 1789], [370, 1786], [349, 1795], [319, 1820], [314, 1828], [323, 1844],
     [355, 1820], [378, 1810], [420, 1807], [420, 1798],
   ],
+  leungKauKui: [
+    [-155.0, 1647.0], [-164.0, 1641.0], [-167.0, 1648.0], [-169.0, 1647.0], [-171.0, 1651.0],
+    [-169.0, 1652.0], [-174.0, 1667.0], [-179.0, 1678.0], [-180.0, 1683.0], [-180.0, 1692.0],
+    [-181.0, 1692.0], [-180.0, 1706.0], [-182.0, 1708.0], [-181.0, 1710.0], [-182.0, 1711.0],
+    [-181.0, 1712.0], [-183.0, 1713.0], [-179.0, 1720.0], [-169.0, 1720.0], [-169.0, 1718.0],
+    [-166.0, 1713.0], [-167.0, 1712.0], [-166.0, 1708.0], [-169.0, 1706.0], [-169.0, 1684.0],
+  ],
+  chungChiAdmin: [
+    [378.0, 2270.0], [368.0, 2276.0], [367.0, 2275.0], [367.0, 2276.0], [364.0, 2278.0],
+    [364.0, 2283.0], [365.0, 2283.0], [366.0, 2286.0], [368.0, 2285.0], [372.0, 2292.0],
+    [366.0, 2295.0], [376.0, 2313.0], [377.0, 2312.0], [378.0, 2314.0], [377.0, 2316.0],
+    [376.0, 2316.0], [377.0, 2318.0], [379.0, 2318.0], [386.0, 2314.0], [385.0, 2312.0],
+    [388.0, 2310.0], [377.0, 2290.0], [386.0, 2285.0],
+  ],
+  wenLinTang: [
+    [346.0, 2444.0], [352.0, 2439.0], [347.0, 2433.0], [349.0, 2430.0], [344.0, 2425.0],
+    [342.0, 2426.0], [338.0, 2422.0], [340.0, 2420.0], [329.0, 2409.0], [321.0, 2417.0],
+    [322.0, 2418.0], [321.0, 2419.0], [328.0, 2426.0], [327.0, 2427.0], [328.0, 2430.0],
+    [330.0, 2430.0], [332.0, 2428.0], [340.0, 2439.0],
+  ],
+  theology: [
+    [172.0, 2004.0], [175.0, 2008.0], [179.0, 2004.0], [182.0, 2006.0], [180.0, 2008.0],
+    [182.0, 2010.0], [184.0, 2008.0], [186.0, 2010.0], [188.0, 2008.0], [186.0, 2006.0],
+    [188.0, 2004.0], [186.0, 2002.0], [184.0, 2004.0], [181.0, 2000.0], [180.0, 2000.0],
+    [221.0, 1954.0], [213.0, 1947.0], [210.0, 1949.0], [211.0, 1950.0], [207.0, 1954.0],
+    [205.0, 1952.0], [206.0, 1950.0], [204.0, 1948.0], [203.0, 1950.0], [202.0, 1949.0],
+    [199.0, 1952.0], [204.0, 1957.0], [184.0, 1980.0], [185.0, 1981.0], [168.0, 1999.0],
+    [172.0, 2003.0], [173.0, 2002.0],
+  ],
 };
 
 /**
@@ -166,6 +195,10 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   exclusion('lady-shaw-building', 'Lady Shaw Building', ringBox(215, 1768, 290, 1843), RINGS.ladyShaw),
   exclusion('academic-building-1', 'Academic Building No. 1', ringBox(274, 1951, 316, 1984), RINGS.academic1),
   exclusion('run-run-shaw-science', 'Run Run Shaw Science Building', ringBox(312, 1784, 422, 1846), RINGS.runRunShawScience),
+  exclusion('leung-kau-kui', 'Leung Kau Kui Building', ringBox(-186, 1638, -152, 1724), RINGS.leungKauKui),
+  exclusion('chung-chi-admin', 'Chung Chi College Administration Building', ringBox(360, 2266, 392, 2322), RINGS.chungChiAdmin),
+  exclusion('wen-lin-tang', 'Wen Lin Tang', ringBox(318, 2406, 356, 2448), RINGS.wenLinTang),
+  exclusion('theology-building', 'Theology Building', ringBox(164, 1944, 224, 2014), RINGS.theology),
 ];
 
 function labelAt(id, text, east, south, heightM, extra = {}) {
@@ -190,8 +223,12 @@ export const CHUNG_CHI_ACADEMIC_LABELS = [
   labelAt('sino', 'Sino Building', 278.9, 2172.6, 34, { band: 'mid', priority: 6 }),
   labelAt('hui-yeung-shing', 'Hui Yeung Shing Building', 340.9, 2269.5, 38, { band: 'mid', priority: 7 }),
   labelAt('ho-tim', 'Ho Tim Building', 355.1, 2210.1, 30, { band: 'mid', priority: 8 }),
-  labelAt('elm-library', 'Elisabeth Luce Moore Library', 456.3, 2060.7, 20, { band: 'mid', priority: 9 }),
+  labelAt('elm-library', 'Elisabeth Luce Moore Library', 438.5, 2065.0, 20, { band: 'mid', priority: 9 }),
   labelAt('lady-shaw', 'Lady Shaw Building', 258.2, 1793.2, 32, { band: 'mid', priority: 10 }),
+  labelAt('chung-chi-admin', 'Chung Chi College Administration', 376.09, 2292.97, 22, { band: 'mid', priority: 11 }),
+  labelAt('wen-lin-tang', 'Wen Lin Tang', 336.18, 2426.19, 14, { band: 'mid', priority: 12 }),
+  labelAt('theology', 'Theology Building', 194.23, 1976.99, 24, { band: 'mid', priority: 13 }),
+  labelAt('leung-kau-kui', 'Leung Kau Kui Building', -170.91, 1682.56, 28, { band: 'mid', priority: 14 }),
 ];
 
 function lerp(a, b, t) {
@@ -337,6 +374,20 @@ function makePalette(THREE) {
     concrete: mat(THREE, 0xc9c3b6, { roughness: 0.8 }),
     metal: mat(THREE, 0xc5ccd2, { roughness: 0.38, metalness: 0.28 }),
     canopy: mat(THREE, 0xe8dcc4, { roughness: 0.55 }),
+    tileWhite: mat(THREE, 0xe8eaee, { roughness: 0.62 }),
+    tileGrey: mat(THREE, 0xb7bdc4, { roughness: 0.7 }),
+    tileBlue: mat(THREE, 0x7f97a8, { roughness: 0.58 }),
+    maroon: mat(THREE, 0x7a3038, { roughness: 0.62 }),
+    pinkBand: mat(THREE, 0xc9898a, { roughness: 0.66 }),
+    salmon: mat(THREE, 0xd7a08c, { roughness: 0.7 }),
+    stoneRubble: mat(THREE, 0x8d8680, { roughness: 0.88 }),
+    libraryGrey: mat(THREE, 0xb7aa96, { roughness: 0.78 }),
+    ribGrey: mat(THREE, 0xa89c8c, { roughness: 0.8 }),
+    hostelPink: mat(THREE, 0xc98978, { roughness: 0.72 }),
+    railBlue: mat(THREE, 0x4f8fbf, { roughness: 0.4, metalness: 0.18 }),
+    glassDark: glass(THREE, 0x2c4450, 0.88),
+    lkkPale: mat(THREE, 0xd6ddda, { roughness: 0.7 }),
+    lkkGreen: mat(THREE, 0x407463, { roughness: 0.62 }),
   };
 }
 
@@ -463,6 +514,91 @@ function addColonnade(THREE, parent, mats, x, z, count, spacing, height, axis = 
     const ox = axis === 'x' ? (i - (count - 1) / 2) * spacing : 0;
     const oz = axis === 'z' ? (i - (count - 1) / 2) * spacing : 0;
     cyl(THREE, parent, 0.16, 0.18, height, mats.stone, x + ox, height / 2, z + oz, 8);
+  }
+}
+
+function addPhotoFacade(THREE, parent, local, opts) {
+  const {
+    y0, floors, floorH = 1.55, glassMat, mullionMat, bandMat, wallMat,
+    inset = 0.12, recess = 0.16, louver = false, balcony = false, railMat,
+  } = opts;
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i];
+    const b = local[(i + 1) % local.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 1.6) continue;
+    const yaw = Math.atan2(dx, dz);
+    const nx = Math.cos(yaw);
+    const nz = -Math.sin(yaw);
+    const mx = (a[0] + b[0]) / 2;
+    const mz = (a[1] + b[1]) / 2;
+    for (let f = 0; f < floors; f++) {
+      const y = y0 + f * floorH + floorH * 0.5;
+      if (wallMat) {
+        const recessBox = box(THREE, parent, 0.1, floorH * 0.62, Math.max(0.8, len - inset * 2), wallMat, mx + nx * 0.02, y, mz + nz * 0.02, false);
+        recessBox.rotation.y = yaw;
+      }
+      const pane = box(
+        THREE, parent, 0.06, floorH * 0.48, Math.max(0.7, len - inset * 2.4),
+        glassMat, mx + nx * (0.04 - recess), y, mz + nz * (0.04 - recess), false,
+      );
+      pane.rotation.y = yaw;
+      if (bandMat) {
+        const band = box(THREE, parent, 0.18, 0.16, len + 0.08, bandMat, mx + nx * 0.1, y + floorH * 0.42, mz + nz * 0.1, false);
+        band.rotation.y = yaw;
+      }
+      if (louver) {
+        for (let k = 0; k < 3; k++) {
+          const lv = box(THREE, parent, 0.08, 0.05, Math.max(0.7, len - inset * 2.2), bandMat || mullionMat, mx + nx * 0.14, y - 0.18 + k * 0.16, mz + nz * 0.14, false);
+          lv.rotation.y = yaw;
+        }
+      }
+      if (balcony && f > 0) {
+        const slab = box(THREE, parent, 0.42, 0.08, len * 0.92, bandMat || mullionMat, mx + nx * 0.28, y - floorH * 0.28, mz + nz * 0.28, false);
+        slab.rotation.y = yaw;
+        if (railMat) {
+          const rail = box(THREE, parent, 0.05, 0.28, len * 0.9, railMat, mx + nx * 0.46, y - floorH * 0.12, mz + nz * 0.46, false);
+          rail.rotation.y = yaw;
+        }
+      }
+      const cols = Math.max(1, Math.round(len / 1.25));
+      for (let c = 0; c <= cols; c++) {
+        const t = c / cols;
+        const px = a[0] + dx * t + nx * 0.08;
+        const pz = a[1] + dz * t + nz * 0.08;
+        box(THREE, parent, 0.08, floorH * 0.7, 0.08, mullionMat, px, y, pz, false);
+      }
+    }
+  }
+}
+
+function addEggCrate(THREE, parent, local, mats, y0, floors, floorH) {
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i];
+    const b = local[(i + 1) % local.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 2.2) continue;
+    const yaw = Math.atan2(dx, dz);
+    const nx = Math.cos(yaw);
+    const nz = -Math.sin(yaw);
+    const cols = Math.max(2, Math.round(len / 1.15));
+    for (let f = 0; f < floors; f++) {
+      const y = y0 + f * floorH + floorH * 0.5;
+      for (let c = 0; c < cols; c++) {
+        const t = (c + 0.5) / cols;
+        const px = a[0] + dx * t + nx * 0.05;
+        const pz = a[1] + dz * t + nz * 0.05;
+        const pane = box(THREE, parent, 0.05, floorH * 0.42, 0.72, mats.glassDark, px - nx * 0.12, y, pz - nz * 0.12, false);
+        pane.rotation.y = yaw;
+        box(THREE, parent, 0.16, floorH * 0.7, 0.1, mats.ribGrey, a[0] + dx * (c / cols) + nx * 0.1, y, a[1] + dz * (c / cols) + nz * 0.1, false);
+      }
+      const band = box(THREE, parent, 0.22, 0.18, len + 0.06, mats.libraryGrey, (a[0] + b[0]) / 2 + nx * 0.12, y + floorH * 0.42, (a[1] + b[1]) / 2 + nz * 0.12, false);
+      band.rotation.y = yaw;
+    }
   }
 }
 
@@ -623,21 +759,38 @@ function buildEstherLee(THREE, mats, getGroundY) {
   hall.name = 'esther-lee-block';
   const placed = placeGroup(getGroundY, RINGS.estherLee);
   hall.position.set(placed.x, placed.y, placed.z);
-  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.06, z * 1.06]), 1.8, mats.sandstone);
+  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.08, z * 1.08]), 3.4, mats.tileGrey);
   hall.add(podium);
-  const body = extrudeLocal(THREE, placed.local, 11.4, mats.warm);
-  body.position.y = 1.8;
-  hall.add(body);
-  addRoofCap(THREE, hall, placed.local, 13.3, mats);
-  addEdgeWindows(THREE, hall, placed.local, {
-    y0: 2.2,
-    floors: 6,
-    floorH: 1.7,
-    glassMat: mats.glassDeep,
-    mullionMat: mats.mullion,
-    bandMat: mats.cream,
+  addPhotoFacade(THREE, hall, placed.local, {
+    y0: 0.35, floors: 2, floorH: 1.45, glassMat: mats.glassDark, mullionMat: mats.tileWhite,
+    bandMat: mats.railBlue, wallMat: mats.tileGrey, balcony: true, railMat: mats.railBlue,
   });
-  addPenthouses(THREE, hall, mats, [[0.4, -1.2, 3.4, 2.6, 1.2]], 13.3);
+  const body = extrudeLocal(THREE, placed.local, 16.4, mats.tileWhite);
+  body.position.y = 3.4;
+  hall.add(body);
+  addRoofCap(THREE, hall, placed.local, 19.9, mats);
+  addPhotoFacade(THREE, hall, placed.local, {
+    y0: 3.7, floors: 8, floorH: 1.9, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
+    bandMat: mats.tileGrey, wallMat: mats.tileWhite, balcony: true, railMat: mats.railBlue, louver: true,
+  });
+  addPenthouses(THREE, hall, mats, [[0.4, -1.2, 3.4, 2.6, 1.2]], 19.9);
+
+  // Photo: white stair tower with stacked circular blue-rail balconies.
+  const [tx, tz] = surveyToScene(428.4, 2394.2);
+  const stair = new THREE.Group();
+  stair.position.set(tx - placed.x, 0, tz - placed.z);
+  box(THREE, stair, 2.4, 18.6, 2.6, mats.tileWhite, 0, 9.4, 0);
+  box(THREE, stair, 1.5, 3.4, 0.18, mats.tileWhite, 0, 20.2, 0);
+  box(THREE, stair, 0.18, 3.4, 1.6, mats.tileWhite, 0.7, 20.2, 0);
+  for (let i = 0; i < 8; i++) {
+    const y = 4.2 + i * 1.85;
+    cyl(THREE, stair, 1.55, 1.55, 0.12, mats.tileWhite, 1.55, y, 0, 16, false);
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.05, 6, 18, Math.PI * 1.15), mats.railBlue);
+    rail.rotation.x = Math.PI / 2;
+    rail.position.set(1.55, y + 0.42, 0);
+    addMesh(stair, rail, false);
+  }
+  hall.add(stair);
   g.add(hall);
 
   const concert = new THREE.Group();
@@ -682,41 +835,34 @@ function buildPommerenke(THREE, mats, getGroundY) {
   const placed = placeGroup(getGroundY, RINGS.pommerenke);
   const body = new THREE.Group();
   body.position.set(placed.x, placed.y, placed.z);
-  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.05, z * 1.05]), 2.1, mats.sandstone);
+
+  // Photo: renovated lakeside student hub with glass curtain, beige tile wings,
+  // cantilevered terraces, stone retaining wall and a covered entrance bridge.
+  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.06, z * 1.06]), 2.4, mats.stoneRubble);
   body.add(podium);
-  const mass = extrudeLocal(THREE, placed.local, 10.6, mats.cream);
-  mass.position.y = 2.1;
+  const mass = extrudeLocal(THREE, placed.local, 11.8, mats.tileWhite);
+  mass.position.y = 2.4;
   body.add(mass);
-  addRoofCap(THREE, body, placed.local, 12.8, mats);
-  addEdgeWindows(THREE, body, placed.local, {
-    y0: 2.5,
-    floors: 5,
-    floorH: 1.85,
-    glassMat: mats.glass,
-    mullionMat: mats.mullion,
-    bandMat: mats.warm,
+  addRoofCap(THREE, body, placed.local, 14.3, mats);
+  addPhotoFacade(THREE, body, placed.local, {
+    y0: 2.7, floors: 6, floorH: 1.8, glassMat: mats.glassLite, mullionMat: mats.tileWhite,
+    bandMat: mats.sandstone, wallMat: mats.warm, balcony: true, railMat: mats.metal,
   });
-  addPenthouses(THREE, body, mats, [[-2.2, 1.4, 3.8, 2.8, 1.25], [3.4, -2.0, 2.4, 2.2, 1.0]], 12.8);
+  for (let i = 0; i < 4; i++) {
+    box(THREE, body, 9.4 - i * 0.4, 0.16, 3.4, mats.tileWhite, 1.2, 4.6 + i * 1.85, 6.4, false);
+    box(THREE, body, 9.2 - i * 0.4, 0.08, 0.08, mats.metal, 1.2, 5.15 + i * 1.85, 8.05, false);
+  }
+  addPenthouses(THREE, body, mats, [[-2.2, 1.4, 3.8, 2.8, 1.25], [3.4, -2.0, 2.4, 2.2, 1.0]], 14.3);
   g.add(body);
 
-  const lib = new THREE.Group();
-  lib.name = 'elm-library';
-  const lPlace = placeGroup(getGroundY, RINGS.elmLibrary);
-  lib.position.set(lPlace.x, lPlace.y, lPlace.z);
-  const lBody = extrudeLocal(THREE, lPlace.local, 8.4, mats.sand);
-  lib.add(lBody);
-  addRoofCap(THREE, lib, lPlace.local, 8.5, mats);
-  addEdgeWindows(THREE, lib, lPlace.local, {
-    y0: 1.0,
-    floors: 3,
-    floorH: 2.2,
-    glassMat: mats.glassDeep,
-    mullionMat: mats.mullion,
-    bandMat: mats.trim,
-  });
-  g.add(lib);
+  const [bx, bz] = surveyToScene(448.5, 2028.5);
+  const by = getGroundY(bx, bz);
+  box(THREE, g, 8.6, 0.16, 3.2, mats.glassLite, bx, by + 4.4, bz, false);
+  box(THREE, g, 8.8, 0.12, 3.4, mats.tileWhite, bx, by + 5.55, bz);
+  for (const ox of [-3.4, 3.4]) {
+    cyl(THREE, g, 0.16, 0.18, 4.3, mats.metal, bx + ox, by + 2.2, bz + 1.2, 8);
+  }
 
-  // Plaza, colonnade and steps beside the Chung Chi / Pond Crescent bus hub.
   const [px, pz] = surveyToScene(456, 2040);
   const py = getGroundY(px, pz);
   box(THREE, g, 28, 0.12, 18, mats.paveLite, px, py + 0.08, pz, false);
@@ -726,6 +872,34 @@ function buildPommerenke(THREE, mats, getGroundY) {
     box(THREE, g, 15.4, 0.16, 1.05, i % 2 ? mats.step : mats.pave, px - 1.5, py + 0.1 + i * 0.15, pz + 10.2 + i * 0.8, false);
   }
   return g;
+}
+
+function buildElmLibrary(THREE, mats, getGroundY) {
+  const lib = new THREE.Group();
+  lib.name = 'elm-library';
+  const lPlace = placeGroup(getGroundY, RINGS.elmLibrary);
+  lib.position.set(lPlace.x, lPlace.y, lPlace.z);
+
+  // Photo: brutalist Chung Chi library — grey ribbed concrete, egg-crate windows,
+  // white entrance canopy, shaded ground colonnade facing Lake Ad Excellentiam.
+  const podium = extrudeLocal(THREE, lPlace.local.map(([x, z]) => [x * 1.04, z * 1.04]), 2.6, mats.libraryGrey);
+  lib.add(podium);
+  const lBody = extrudeLocal(THREE, lPlace.local, 6.4, mats.ribGrey);
+  lBody.position.y = 2.6;
+  lib.add(lBody);
+  addRoofCap(THREE, lib, lPlace.local, 9.1, mats);
+  addEggCrate(THREE, lib, lPlace.local, mats, 2.9, 3, 1.9);
+  addPhotoFacade(THREE, lib, lPlace.local, {
+    y0: 0.35, floors: 1, floorH: 2.1, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
+    bandMat: mats.libraryGrey, wallMat: mats.libraryGrey,
+  });
+
+  const [cx, cz] = surveyToScene(448.0, 2084.0);
+  const canopy = box(THREE, lib, 8.4, 0.22, 5.6, mats.tileWhite, cx - lPlace.x, 3.15, cz - lPlace.z);
+  canopy.rotation.y = THREE.MathUtils.degToRad(-25.5);
+  cyl(THREE, lib, 0.28, 0.32, 3.0, mats.concrete, cx - lPlace.x - 2.4, 1.55, cz - lPlace.z + 1.4, 10);
+  addColonnade(THREE, lib, mats, 0, 4.6, 8, 2.4, 2.5, 'x');
+  return lib;
 }
 
 function buildShawHall(THREE, mats, getGroundY) {
@@ -816,21 +990,155 @@ function buildAcademicBlock(THREE, mats, getGroundY, spec) {
   return g;
 }
 
+function buildSinoBuilding(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'sino-building';
+  const placed = placeGroup(getGroundY, RINGS.sino);
+  g.position.set(placed.x, placed.y, placed.z);
+  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.05, z * 1.05]), 2.2, mats.tileBlue);
+  g.add(podium);
+  const body = extrudeLocal(THREE, placed.local, 14.2, mats.tileWhite);
+  body.position.y = 2.2;
+  g.add(body);
+  addRoofCap(THREE, g, placed.local, 16.5, mats);
+  addPhotoFacade(THREE, g, placed.local, {
+    y0: 2.5, floors: 8, floorH: 1.65, glassMat: mats.glassDeep, mullionMat: mats.tileGrey,
+    bandMat: mats.maroon, wallMat: mats.tileWhite, louver: true,
+  });
+  box(THREE, g, 2.6, 15.4, 2.2, mats.glassLite, 0.2, 9.4, 0.4, false);
+  addPenthouses(THREE, g, mats, [[0.2, -0.4, 3.2, 2.4, 1.35], [2.4, 1.6, 1.8, 1.6, 0.9]], 16.5);
+  return g;
+}
+
+function buildHoTimBuilding(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'ho-tim-building';
+  const placed = placeGroup(getGroundY, RINGS.hoTim);
+  g.position.set(placed.x, placed.y, placed.z);
+  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.05, z * 1.05]), 1.6, mats.tileGrey);
+  g.add(podium);
+  const body = extrudeLocal(THREE, placed.local, 12.8, mats.tileWhite);
+  body.position.y = 1.6;
+  g.add(body);
+  addRoofCap(THREE, g, placed.local, 14.5, mats);
+  addPhotoFacade(THREE, g, placed.local, {
+    y0: 1.9, floors: 7, floorH: 1.7, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
+    bandMat: mats.pinkBand, wallMat: mats.tileWhite,
+  });
+  // Photo: cylindrical white-tiled stair core and overhanging floor plates.
+  cyl(THREE, g, 1.55, 1.65, 13.6, mats.tileWhite, 4.6, 8.2, -1.4, 16);
+  for (let i = 0; i < 7; i++) {
+    box(THREE, g, 0.9, 0.55, 0.08, mats.glassDeep, 4.6, 2.6 + i * 1.7, -2.95, false);
+  }
+  box(THREE, g, 8.8, 0.18, 2.2, mats.tileWhite, -1.2, 14.7, 3.4, false);
+  addPenthouses(THREE, g, mats, [[-1.4, 0.6, 2.6, 2.1, 1.05]], 14.5);
+  return g;
+}
+
+function buildHuiYeungShing(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'hui-yeung-shing-building';
+  const placed = placeGroup(getGroundY, RINGS.huiYeungShing);
+  g.position.set(placed.x, placed.y, placed.z);
+  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.08, z * 1.08]), 3.6, mats.tileGrey);
+  g.add(podium);
+  const body = extrudeLocal(THREE, placed.local, 14.8, mats.tileWhite);
+  body.position.y = 3.6;
+  g.add(body);
+  addRoofCap(THREE, g, placed.local, 18.5, mats);
+  addPhotoFacade(THREE, g, placed.local, {
+    y0: 3.9, floors: 8, floorH: 1.7, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
+    bandMat: mats.pinkBand, wallMat: mats.tileWhite, balcony: true, railMat: mats.metal,
+  });
+  box(THREE, g, 3.4, 8.2, 2.6, mats.tileGrey, -3.8, 4.2, 2.2);
+  box(THREE, g, 2.2, 18.2, 0.18, mats.pinkBand, 2.8, 9.2, 3.6, false);
+  addPenthouses(THREE, g, mats, [[0.4, -0.8, 3.0, 2.2, 1.15]], 18.5);
+  return g;
+}
+
+function buildLeungKauKui(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'leung-kau-kui-building';
+  const placed = placeGroup(getGroundY, RINGS.leungKauKui);
+  g.position.set(placed.x, placed.y, placed.z);
+  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.04, z * 1.04]), 1.8, mats.lkkPale);
+  g.add(podium);
+  const body = extrudeLocal(THREE, placed.local, 12.0, mats.lkkPale);
+  body.position.y = 1.8;
+  g.add(body);
+  addRoofCap(THREE, g, placed.local, 13.9, mats);
+  addPhotoFacade(THREE, g, placed.local, {
+    y0: 2.1, floors: 6, floorH: 1.85, glassMat: mats.glassDeep, mullionMat: mats.lkkPale,
+    bandMat: mats.lkkGreen, wallMat: mats.lkkPale, louver: true,
+  });
+  addPenthouses(THREE, g, mats, [[0.3, -0.5, 2.8, 2.2, 1.1]], 13.9);
+  return g;
+}
+
+function buildChungChiAdmin(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'chung-chi-admin';
+  const placed = placeGroup(getGroundY, RINGS.chungChiAdmin);
+  g.position.set(placed.x, placed.y, placed.z);
+  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.04, z * 1.04]), 1.3, mats.stone);
+  g.add(podium);
+  const body = extrudeLocal(THREE, placed.local, 8.2, mats.cream);
+  body.position.y = 1.3;
+  g.add(body);
+  addRoofCap(THREE, g, placed.local, 9.6, mats);
+  addPhotoFacade(THREE, g, placed.local, {
+    y0: 1.6, floors: 4, floorH: 1.85, glassMat: mats.glassDeep, mullionMat: mats.mullion,
+    bandMat: mats.terracotta, wallMat: mats.cream, louver: true,
+  });
+  box(THREE, g, 6.4, 0.16, 2.8, mats.canopy, 0.4, 3.3, 4.2);
+  return g;
+}
+
+function buildWenLinTang(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'wen-lin-tang';
+  const placed = placeGroup(getGroundY, RINGS.wenLinTang);
+  g.position.set(placed.x, placed.y, placed.z);
+  const body = extrudeLocal(THREE, placed.local, 5.2, mats.tileWhite);
+  g.add(body);
+  addRoofCap(THREE, g, placed.local, 5.3, mats);
+  addPhotoFacade(THREE, g, placed.local, {
+    y0: 0.4, floors: 3, floorH: 1.5, glassMat: mats.glassDark, mullionMat: mats.tileWhite,
+    bandMat: mats.tileGrey, wallMat: mats.tileWhite, balcony: true, railMat: mats.core || mats.slate,
+  });
+  return g;
+}
+
+function buildTheologyBuilding(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'theology-building';
+  const placed = placeGroup(getGroundY, RINGS.theology);
+  g.position.set(placed.x, placed.y, placed.z);
+  const body = extrudeLocal(THREE, placed.local, 11.2, mats.tileWhite);
+  g.add(body);
+  addRoofCap(THREE, g, placed.local, 11.3, mats);
+  addPhotoFacade(THREE, g, placed.local, {
+    y0: 0.5, floors: 5, floorH: 2.0, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
+    bandMat: mats.tileGrey, wallMat: mats.tileWhite,
+  });
+  box(THREE, g, 0.18, 8.4, 3.6, mats.tileGrey, 3.4, 6.4, 0.2, false);
+  box(THREE, g, 1.6, 1.8, 0.08, mats.maroon, 3.55, 8.6, 1.6, false);
+  return g;
+}
+
 function buildAcademicCore(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'chung-chi-academic-core';
-  g.add(buildAcademicBlock(THREE, mats, getGroundY, {
-    name: 'sino-building', ring: RINGS.sino, heightM: 29.9, floors: 8, wall: mats.warm,
-  }));
+  g.add(buildSinoBuilding(THREE, mats, getGroundY));
   g.add(buildAcademicBlock(THREE, mats, getGroundY, {
     name: 'chen-kou-bun-building', ring: RINGS.chenKouBun, heightM: 34.3, floors: 9, wall: mats.sand,
   }));
-  g.add(buildAcademicBlock(THREE, mats, getGroundY, {
-    name: 'ho-tim-building', ring: RINGS.hoTim, heightM: 26.5, floors: 6, wall: mats.cream,
-  }));
-  g.add(buildAcademicBlock(THREE, mats, getGroundY, {
-    name: 'hui-yeung-shing-building', ring: RINGS.huiYeungShing, heightM: 34.0, floors: 9, wall: mats.sandstone,
-  }));
+  g.add(buildHoTimBuilding(THREE, mats, getGroundY));
+  g.add(buildHuiYeungShing(THREE, mats, getGroundY));
+  g.add(buildLeungKauKui(THREE, mats, getGroundY));
+  g.add(buildChungChiAdmin(THREE, mats, getGroundY));
+  g.add(buildWenLinTang(THREE, mats, getGroundY));
+  g.add(buildTheologyBuilding(THREE, mats, getGroundY));
   g.add(buildAcademicBlock(THREE, mats, getGroundY, {
     name: 'li-wai-chun-building', ring: RINGS.liWaiChun, heightM: 10.2, floors: 3, wall: mats.warm, penthouse: false,
   }));
@@ -904,6 +1212,7 @@ export function createChungChiAcademicLandmarks(THREE, helpers = {}) {
   root.add(buildEngineeringBridge(THREE, mats, getGroundY));
   root.add(buildEstherLee(THREE, mats, getGroundY));
   root.add(buildPommerenke(THREE, mats, getGroundY));
+  root.add(buildElmLibrary(THREE, mats, getGroundY));
   root.add(buildShawHall(THREE, mats, getGroundY));
   root.add(buildAcademicCore(THREE, mats, getGroundY));
   root.userData.exclusions = CHUNG_CHI_ACADEMIC_EXCLUSIONS;
