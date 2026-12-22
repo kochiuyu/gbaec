@@ -3,8 +3,9 @@
  * Geometry is ported from harbour-dispatch TechTour sites (dist/campuses.js):
  * Lands Department footprints, podium bases, heights and facade styles.
  * Exterior language follows Wikimedia Commons photos of the Golden Egg,
- * Phase 2 lawn, Green 18, Central Lake, and the Tolo Harbour waterfront,
- * plus Prof. Ko's LAE Science-Park.png aerial.
+ * Phase 1–3 silver-white aluminium and sky-blue glass towers, Green 18,
+ * Central Lake, and the Tolo Harbour waterfront, plus Prof. Ko's
+ * LAE Science-Park.png aerial.
  *
  * Scene transform matches Rev 91 / campus.js:
  *   scene_x = (east - 636) * 0.55
@@ -254,24 +255,64 @@ function drawCurtainWall(ctx, size, glassA, glassB, band, mullion) {
   for (let r = 0; r < rows; r++) {
     ctx.fillStyle = band;
     ctx.fillRect(0, r * rh, size, Math.max(5, rh * 0.12));
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.fillRect(0, r * rh + Math.max(5, rh * 0.12), size, 1.5);
     for (let c = 0; c < cols; c++) {
       const x = c * cw + 2;
-      const y = r * rh + rh * 0.24;
+      const y = r * rh + rh * 0.18;
       const w = cw - 4;
-      const h = rh * 0.7;
+      const h = rh * 0.76;
       ctx.fillStyle = (r + c) % 2 ? glassA : glassB;
       ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = 'rgba(168, 206, 224, 0.18)';
-      ctx.fillRect(x, y, w * 0.28, h);
+      const sky = ctx.createLinearGradient(x, y, x + w, y + h);
+      sky.addColorStop(0, 'rgba(232, 246, 255, 0.42)');
+      sky.addColorStop(0.45, 'rgba(168, 214, 232, 0.12)');
+      sky.addColorStop(1, 'rgba(86, 156, 184, 0.18)');
+      ctx.fillStyle = sky;
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.fillRect(x, y, w * 0.22, h);
     }
   }
   ctx.strokeStyle = mullion;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.2;
   for (let c = 0; c <= cols; c++) {
     ctx.beginPath();
     ctx.moveTo(c * cw, 0);
     ctx.lineTo(c * cw, size);
     ctx.stroke();
+  }
+}
+
+function drawSilverCladding(ctx, size) {
+  ctx.fillStyle = '#eef2f4';
+  ctx.fillRect(0, 0, size, size);
+  const rows = 12;
+  const rh = size / rows;
+  for (let r = 0; r < rows; r++) {
+    ctx.fillStyle = r % 2 ? '#f4f7f8' : '#e6ecef';
+    ctx.fillRect(0, r * rh, size, rh * 0.2);
+    ctx.fillStyle = r % 3 ? '#5eafc8' : '#78c0d4';
+    ctx.fillRect(0, r * rh + rh * 0.22, size, rh * 0.74);
+    ctx.fillStyle = 'rgba(232, 246, 255, 0.32)';
+    ctx.fillRect(0, r * rh + rh * 0.22, size, rh * 0.18);
+  }
+  ctx.strokeStyle = 'rgba(214, 222, 226, 0.9)';
+  ctx.lineWidth = 2;
+  const cols = 10;
+  for (let c = 0; c <= cols; c++) {
+    ctx.beginPath();
+    ctx.moveTo((c * size) / cols, 0);
+    ctx.lineTo((c * size) / cols, size);
+    ctx.stroke();
+  }
+}
+
+function drawFinnedGlass(ctx, size) {
+  drawCurtainWall(ctx, size, '#6eb4c6', '#8ac8d4', '#f4f7f8', '#e8eef0');
+  ctx.fillStyle = 'rgba(244, 247, 248, 0.92)';
+  for (let i = 0; i < 16; i++) {
+    ctx.fillRect(i * (size / 16) + 2, 0, 3.2, size);
   }
 }
 
@@ -346,14 +387,14 @@ function drawBrushedGold(ctx, size) {
 
 function makePalette(THREE) {
   const navy = makeCanvasTexture(THREE, (ctx, size) => {
-    drawCurtainWall(ctx, size, '#1d3247', '#28435e', '#f4f1ea', '#e8e4da');
+    drawCurtainWall(ctx, size, '#4ea4c0', '#73bdd2', '#f4f7f8', '#e4ecef');
   });
   const jade = makeCanvasTexture(THREE, (ctx, size) => {
-    drawCurtainWall(ctx, size, '#1c4a46', '#2a6a5c', '#eef4ef', '#d5e6de');
+    drawCurtainWall(ctx, size, '#3d9aaa', '#62b8c2', '#f3f8f7', '#dcecea');
   });
   const lattice = makeCanvasTexture(THREE, (ctx, size) => {
-    drawCurtainWall(ctx, size, '#24384c', '#31485e', '#f7f4ee', '#f0ebe2');
-    ctx.strokeStyle = 'rgba(244, 241, 234, 0.85)';
+    drawCurtainWall(ctx, size, '#5aadc4', '#86c6d6', '#f7f9fa', '#eef2f4');
+    ctx.strokeStyle = 'rgba(244, 247, 248, 0.9)';
     ctx.lineWidth = 3;
     for (let i = 0; i < 8; i++) {
       ctx.beginPath();
@@ -362,16 +403,18 @@ function makePalette(THREE) {
       ctx.stroke();
     }
   });
+  const silverTex = makeCanvasTexture(THREE, drawSilverCladding);
+  const finTex = makeCanvasTexture(THREE, drawFinnedGlass);
   const carpark = makeCanvasTexture(THREE, (ctx, size) => {
-    ctx.fillStyle = '#d5d1c8';
+    ctx.fillStyle = '#e8ecee';
     ctx.fillRect(0, 0, size, size);
     const rows = 9;
     const rh = size / rows;
     for (let r = 0; r < rows; r++) {
-      ctx.fillStyle = '#c2bdb2';
-      ctx.fillRect(0, r * rh, size, 7);
-      ctx.fillStyle = '#1d3247';
-      ctx.fillRect(8, r * rh + 11, size - 16, rh - 20);
+      ctx.fillStyle = '#f4f7f8';
+      ctx.fillRect(0, r * rh, size, 8);
+      ctx.fillStyle = '#6aafc4';
+      ctx.fillRect(8, r * rh + 12, size - 16, rh - 22);
     }
   });
   const goldTex = makeCanvasTexture(THREE, drawBrushedGold, 512);
@@ -393,40 +436,77 @@ function makePalette(THREE) {
   return {
     curtain: new THREE.MeshStandardMaterial({
       map: navy,
-      color: 0x9eb4c6,
-      roughness: 0.2,
-      metalness: 0.38,
+      color: 0xf4fbff,
+      roughness: 0.12,
+      metalness: 0.46,
+      envMapIntensity: 1.35,
+      emissive: 0x6aa8be,
+      emissiveIntensity: 0.08,
     }),
     jade: new THREE.MeshStandardMaterial({
       map: jade,
-      color: 0xd7ebe4,
-      roughness: 0.22,
-      metalness: 0.3,
+      color: 0xf2fcfb,
+      roughness: 0.13,
+      metalness: 0.4,
+      envMapIntensity: 1.28,
+      emissive: 0x4a9aaa,
+      emissiveIntensity: 0.07,
     }),
     lattice: new THREE.MeshStandardMaterial({
       map: lattice,
-      color: 0xd5e2ee,
-      roughness: 0.22,
-      metalness: 0.3,
+      color: 0xf7fcff,
+      roughness: 0.13,
+      metalness: 0.42,
+      envMapIntensity: 1.3,
+      emissive: 0x6aadc0,
+      emissiveIntensity: 0.07,
+    }),
+    silverGlass: new THREE.MeshStandardMaterial({
+      map: silverTex,
+      color: 0xffffff,
+      roughness: 0.18,
+      metalness: 0.38,
+      envMapIntensity: 1.22,
+      emissive: 0x7aa8b8,
+      emissiveIntensity: 0.05,
+    }),
+    finned: new THREE.MeshStandardMaterial({
+      map: finTex,
+      color: 0xf6fcfd,
+      roughness: 0.14,
+      metalness: 0.4,
+      envMapIntensity: 1.26,
     }),
     louvre: new THREE.MeshStandardMaterial({
       map: carpark,
       color: 0xffffff,
-      roughness: 0.55,
-      metalness: 0.08,
+      roughness: 0.42,
+      metalness: 0.18,
     }),
-    glass: mat(THREE, 0x6aa3a8, { roughness: 0.14, metalness: 0.24, extra: { transparent: true, opacity: 0.78 } }),
-    lobby: mat(THREE, 0x152838, { roughness: 0.18, metalness: 0.32 }),
-    teal: mat(THREE, 0x3d9aa2, { roughness: 0.14, metalness: 0.22, extra: { transparent: true, opacity: 0.7 } }),
-    tealDeep: mat(THREE, 0x2d7d86, { roughness: 0.16, metalness: 0.2, extra: { transparent: true, opacity: 0.55 } }),
-    aluminium: mat(THREE, 0xf3f0e8, { roughness: 0.32, metalness: 0.24 }),
-    wall: mat(THREE, 0xf6f3ec, { roughness: 0.58 }),
-    podium: mat(THREE, 0xe8e2d6, { roughness: 0.74 }),
-    roof: mat(THREE, 0xaeb6bb, { roughness: 0.62, metalness: 0.12 }),
-    parapet: mat(THREE, 0xb7c0c6, { roughness: 0.32, metalness: 0.58 }),
-    coping: mat(THREE, 0xc9d0d4, { roughness: 0.26, metalness: 0.66 }),
-    penthouse: mat(THREE, 0x8f989e, { roughness: 0.46, metalness: 0.28 }),
-    screen: mat(THREE, 0x7d868c, { roughness: 0.4, metalness: 0.42 }),
+    glass: mat(THREE, 0x9fd4de, { roughness: 0.1, metalness: 0.32, extra: { transparent: true, opacity: 0.62, envMapIntensity: 1.3 } }),
+    lobby: mat(THREE, 0x8ec8d4, { roughness: 0.12, metalness: 0.28, extra: { transparent: true, opacity: 0.7 } }),
+    atrium: mat(THREE, 0xa8dce8, {
+      roughness: 0.08,
+      metalness: 0.34,
+      extra: { transparent: true, opacity: 0.48, side: THREE.DoubleSide, envMapIntensity: 1.4 },
+    }),
+    teal: mat(THREE, 0x5eb8c0, { roughness: 0.12, metalness: 0.26, extra: { transparent: true, opacity: 0.62 } }),
+    tealDeep: mat(THREE, 0x3d9aa4, { roughness: 0.14, metalness: 0.22, extra: { transparent: true, opacity: 0.5 } }),
+    aluminium: mat(THREE, 0xf6f8f8, { roughness: 0.26, metalness: 0.42, extra: { envMapIntensity: 1.15 } }),
+    silver: mat(THREE, 0xe8eef1, { roughness: 0.28, metalness: 0.52, extra: { envMapIntensity: 1.2 } }),
+    wall: mat(THREE, 0xf7f6f2, { roughness: 0.52 }),
+    podium: mat(THREE, 0xe4eaed, { roughness: 0.58, metalness: 0.16 }),
+    roof: mat(THREE, 0xb4c2c8, { roughness: 0.42, metalness: 0.34 }),
+    parapet: mat(THREE, 0xe8eef1, { roughness: 0.28, metalness: 0.58 }),
+    coping: mat(THREE, 0xf2f5f6, { roughness: 0.22, metalness: 0.62 }),
+    penthouse: mat(THREE, 0xc5d0d6, { roughness: 0.38, metalness: 0.4 }),
+    screen: mat(THREE, 0xd0d8dc, { roughness: 0.34, metalness: 0.48 }),
+    canopy: mat(THREE, 0xf8fafb, { roughness: 0.24, metalness: 0.46, extra: { envMapIntensity: 1.18 } }),
+    skyGarden: mat(THREE, 0x5a9a48, { roughness: 0.88, metalness: 0.02 }),
+    planter: mat(THREE, 0xd8d2c6, { roughness: 0.72, metalness: 0.06 }),
+    palmTrunk: mat(THREE, 0x8a6a42, { roughness: 0.86 }),
+    palmLeaf: mat(THREE, 0x3f7a38, { roughness: 0.82 }),
+    walk: mat(THREE, 0xe8e2d4, { roughness: 0.76, metalness: 0.04 }),
     skylight: mat(THREE, 0xa9cdd6, { roughness: 0.12, metalness: 0.26, extra: { transparent: true, opacity: 0.8 } }),
     solar: mat(THREE, 0x15263c, { roughness: 0.26, metalness: 0.4 }),
     solarFrame: mat(THREE, 0x8b949a, { roughness: 0.34, metalness: 0.5 }),
@@ -524,7 +604,7 @@ function makePalette(THREE) {
     wood: mat(THREE, 0x8a6840, { roughness: 0.7 }),
     stone: mat(THREE, 0xc4bfb4, { roughness: 0.76 }),
     highway: mat(THREE, 0x5f656c, { roughness: 0.84 }),
-    ink: mat(THREE, 0x1d3247, { roughness: 0.5 }),
+    ink: mat(THREE, 0x6a7c88, { roughness: 0.42, metalness: 0.28 }),
     bridge: mat(THREE, 0x8a6840, { roughness: 0.68 }),
     fountain: mat(THREE, 0xd7eef2, { roughness: 0.12, metalness: 0.18, extra: { transparent: true, opacity: 0.7 } }),
   };
@@ -645,7 +725,16 @@ function facadeMaterial(mats, site) {
   if (site.kind === '3w') return mats.louvre;
   if (site.style === 'jade' || site.kind === '18e' || site.kind === '18w') return mats.jade;
   if (site.style === 'lattice') return mats.lattice;
+  if (site.style === 'fins') return mats.finned;
+  if (site.style === 'silver' || site.style === 'grid') return mats.silverGlass;
   return mats.curtain;
+}
+
+function sitePhase(site) {
+  if (inSurveyBox(site.east, site.south, SCIENCE_PARK_PHASE_BOXES.phase1)) return 1;
+  if (inSurveyBox(site.east, site.south, SCIENCE_PARK_PHASE_BOXES.phase3)) return 3;
+  if (inSurveyBox(site.east, site.south, SCIENCE_PARK_PHASE_BOXES.phase2)) return 2;
+  return 2;
 }
 
 function scaleRing(ring, factor) {
@@ -676,6 +765,7 @@ function addFlushBands(THREE, group, ring, y0, height, mats) {
   const floorH = height / floors;
   for (let f = 1; f < floors; f++) {
     const y = y0 + f * floorH;
+    const addLouvre = f % 2 === 0;
     for (let j = 0; j < ring.length; j++) {
       const a = ring[j];
       const b = ring[(j + 1) % ring.length];
@@ -697,12 +787,21 @@ function addFlushBands(THREE, group, ring, y0, height, mats) {
         nz = -nz;
       }
       const band = new THREE.Mesh(
-        new THREE.BoxGeometry(0.04, 0.07, usable),
+        new THREE.BoxGeometry(0.06, 0.08, usable),
         mats.aluminium,
       );
-      band.position.set(mx + nx * 0.035, y, mz + nz * 0.035);
+      band.position.set(mx + nx * 0.04, y, mz + nz * 0.04);
       band.rotation.y = Math.atan2(dx, dz);
       addMesh(group, band, false);
+      if (addLouvre) {
+        const fin = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.035, usable * 0.94),
+          mats.canopy,
+        );
+        fin.position.set(mx + nx * 0.18, y + 0.07, mz + nz * 0.18);
+        fin.rotation.y = Math.atan2(dx, dz);
+        addMesh(group, fin, false);
+      }
     }
   }
 }
@@ -715,8 +814,8 @@ function addRecessedLobby(THREE, group, ring, y0, mats) {
   );
   addMesh(group, lobby, false);
   const canopy = new THREE.Mesh(
-    extrudeRing(THREE, scaleRing(ring, 1.08), [], 0.11, y0 + 1.72),
-    mats.aluminium,
+    extrudeRing(THREE, scaleRing(ring, 1.12), [], 0.12, y0 + 1.72),
+    mats.canopy,
   );
   addMesh(group, canopy, false);
   const canopyLip = new THREE.Mesh(
@@ -797,9 +896,16 @@ function addRoofDetail(THREE, group, site, yTop, mats) {
   sky2.position.set(x + 1.8, yTop + 0.28, z + 0.9);
   addMesh(group, sky2, false);
 
-  const duct = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.38, 1.05), mats.ink);
+  const duct = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.38, 1.05), mats.silver);
   duct.position.set(x - 1.7, yTop + 0.42, z + 0.85);
   addMesh(group, duct, false);
+
+  const house2 = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.72, 1.8), mats.silver);
+  house2.position.set(x - 1.55, yTop + 0.58, z - 1.15);
+  addMesh(group, house2);
+  const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.55, 8), mats.aluminium);
+  vent.position.set(x - 1.55, yTop + 1.12, z - 1.15);
+  addMesh(group, vent, false);
 
   if (site.heightM >= 26 || ecoRoof(site)) {
     const cols = ecoRoof(site) || site.heightM >= 42 ? 5 : 3;
@@ -815,6 +921,133 @@ function addRoofDetail(THREE, group, site, yTop, mats) {
         panel.rotation.x = -0.22;
         addMesh(group, panel, false);
       }
+    }
+  }
+}
+
+function addRoofCanopy(THREE, group, site, yTop, mats) {
+  if (site.podium) return;
+  const ring = site.ring;
+  const canopy = new THREE.Mesh(
+    extrudeRing(THREE, scaleRing(ring, 1.18), site.holes, 0.13, yTop + 0.62),
+    mats.canopy,
+  );
+  addMesh(group, canopy, false);
+  const lip = new THREE.Mesh(
+    extrudeRing(THREE, scaleRing(ring, 1.2), site.holes, 0.06, yTop + 0.73),
+    mats.silver,
+  );
+  addMesh(group, lip, false);
+  const soffit = new THREE.Mesh(
+    extrudeRing(THREE, scaleRing(ring, 1.12), site.holes, 0.04, yTop + 0.52),
+    mats.silver,
+  );
+  addMesh(group, soffit, false);
+
+  const [ce, cs] = ringCentroid(ring);
+  const [cx, cz] = surveyToScene(ce, cs);
+  const phase = sitePhase(site);
+  const pergolaCount = phase === 1 ? 7 : 5;
+  for (let i = 0; i < pergolaCount; i++) {
+    const t = (i + 0.5) / pergolaCount - 0.5;
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 5.6), mats.aluminium);
+    beam.position.set(cx + t * 6.4, yTop + 1.08, cz);
+    addMesh(group, beam, false);
+  }
+  for (const side of [-2.6, 2.6]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.07, 0.08), mats.aluminium);
+    rail.position.set(cx, yTop + 1.08, cz + side);
+    addMesh(group, rail, false);
+  }
+  if (site.heightM >= 28) {
+    for (let i = 0; i < 4; i++) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.05, 1.05), mats.solar);
+      panel.position.set(cx - 2.4 + i * 1.55, yTop + 1.14, cz + 1.7);
+      panel.rotation.x = -0.18;
+      addMesh(group, panel, false);
+    }
+  }
+}
+
+function addCornerAtrium(THREE, group, site, y0, bodyH, mats) {
+  if (site.podium || bodyH < 8) return;
+  const ring = site.ring;
+  const [ce, cs] = ringCentroid(ring);
+  let best = ring[0];
+  let bestD = -1;
+  for (const p of ring) {
+    const d = Math.hypot(p[0] - ce, p[1] - cs);
+    if (d > bestD) {
+      bestD = d;
+      best = p;
+    }
+  }
+  if (Math.hypot(best[0] - EGG_EAST, best[1] - EGG_SOUTH) < EGG_KEEP_OUT_M + 4) return;
+  const [x, z] = surveyToScene(best[0], best[1]);
+  const [cx, cz] = surveyToScene(ce, cs);
+  const yaw = Math.atan2(x - cx, z - cz);
+  const h = Math.min(bodyH * 0.78, 13.2);
+  const atrium = new THREE.Mesh(new THREE.BoxGeometry(3.1, h, 3.1), mats.atrium);
+  atrium.position.set(x + Math.sin(yaw) * 0.85, y0 + h * 0.5 + 1.4, z + Math.cos(yaw) * 0.85);
+  atrium.rotation.y = yaw + 0.48;
+  addMesh(group, atrium, false);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.12, 3.25), mats.aluminium);
+  frame.position.set(atrium.position.x, y0 + h + 1.45, atrium.position.z);
+  frame.rotation.y = atrium.rotation.y;
+  addMesh(group, frame, false);
+}
+
+function addSkyGarden(THREE, group, site, y0, bodyH, mats) {
+  if (site.podium || site.heightM < 34) return;
+  const ring = site.ring;
+  const terraceY = y0 + bodyH * 0.46;
+  const shelf = new THREE.Mesh(
+    extrudeRing(THREE, scaleRing(ring, 1.045), site.holes, 0.16, terraceY),
+    mats.canopy,
+  );
+  addMesh(group, shelf, false);
+  const garden = new THREE.Mesh(
+    extrudeRing(THREE, scaleRing(ring, 1.02), site.holes, 0.1, terraceY + 0.16),
+    mats.skyGarden,
+  );
+  addMesh(group, garden, false);
+  const hedge = new THREE.Mesh(
+    extrudeRing(THREE, scaleRing(ring, 1.05), site.holes, 0.22, terraceY + 0.18),
+    mats.hedge,
+  );
+  addMesh(group, hedge, false);
+}
+
+function addVerticalFins(THREE, group, site, y0, bodyH, mats) {
+  if (site.podium) return;
+  if (!(site.style === 'jade' || site.style === 'fins' || site.kind === '18e' || site.kind === '18w')) return;
+  const ring = site.ring;
+  const [ce, cs] = ringCentroid(ring);
+  const [cx, cz] = surveyToScene(ce, cs);
+  for (let j = 0; j < ring.length; j++) {
+    const a = ring[j];
+    const b = ring[(j + 1) % ring.length];
+    const [x0, z0] = surveyToScene(a[0], a[1]);
+    const [x1, z1] = surveyToScene(b[0], b[1]);
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len = Math.hypot(dx, dz);
+    if (len < 3.4) continue;
+    const mx = (x0 + x1) / 2;
+    const mz = (z0 + z1) / 2;
+    let nx = -dz / len;
+    let nz = dx / len;
+    if ((mx - cx) * nx + (mz - cz) * nz < 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    const count = Math.max(2, Math.min(8, Math.round(len / 1.7)));
+    for (let c = 0; c < count; c++) {
+      const t = (c + 0.5) / count;
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.07, bodyH * 0.86, 0.16), mats.aluminium);
+      fin.position.set(x0 + dx * t + nx * 0.12, y0 + bodyH * 0.52, z0 + dz * t + nz * 0.12);
+      fin.rotation.y = Math.atan2(dx, dz);
+      addMesh(group, fin, false);
     }
   }
 }
@@ -857,14 +1090,21 @@ function buildSurveyedMass(THREE, site, mats, getGroundY, podiumY) {
   if (!site.podium) {
     addRecessedLobby(THREE, group, ring, y0 + baseH, mats);
     addFlushBands(THREE, group, ring, y0 + baseH + 1.7, bodyH - 1.9, mats);
+    addVerticalFins(THREE, group, { ...site, ring }, y0 + baseH, bodyH, mats);
+    addCornerAtrium(THREE, group, { ...site, ring }, y0 + baseH, bodyH, mats);
+    addSkyGarden(THREE, group, { ...site, ring }, y0 + baseH, bodyH, mats);
     addRoofDetail(THREE, group, { ...site, ring }, y0 + totalH + 0.2, mats);
+    addRoofCanopy(THREE, group, { ...site, ring }, y0 + totalH + 0.2, mats);
   }
 
   if (site.kind === 'innocell') {
     const [x, z] = surveyToScene(site.east, site.south);
-    const crown = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.6, 6.2), mats.ink);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.6, 6.2), mats.silver);
     crown.position.set(x, y0 + totalH + 1.15, z);
     addMesh(group, crown);
+    const crownGlass = new THREE.Mesh(new THREE.BoxGeometry(8.1, 1.15, 0.08), mats.atrium);
+    crownGlass.position.set(x, y0 + totalH + 1.15, z + 3.12);
+    addMesh(group, crownGlass, false);
   }
 
   group.userData.groundY = y;
@@ -1321,6 +1561,145 @@ function addParkTree(THREE, parent, mats, east, south, y, scale = 1.9) {
   addMesh(parent, canopy, true);
 }
 
+function addPalmTree(THREE, parent, mats, east, south, y, scale = 1.7) {
+  const [x, z] = surveyToScene(east, south);
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08 * scale, 0.13 * scale, 2.5 * scale, 7),
+    mats.palmTrunk,
+  );
+  trunk.position.set(x, y + 1.25 * scale, z);
+  addMesh(parent, trunk, true);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const frond = new THREE.Mesh(new THREE.BoxGeometry(0.16 * scale, 0.05 * scale, 1.35 * scale), mats.palmLeaf);
+    frond.position.set(
+      x + Math.cos(a) * 0.55 * scale,
+      y + 2.45 * scale,
+      z + Math.sin(a) * 0.55 * scale,
+    );
+    frond.rotation.y = a;
+    frond.rotation.x = 0.55;
+    addMesh(parent, frond, false);
+  }
+}
+
+function addPlanterBed(THREE, parent, mats, east, south, y, w = 3.4, d = 1.5) {
+  const [x, z] = surveyToScene(east, south);
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(w, 0.28, d), mats.planter);
+  bed.position.set(x, y + 0.16, z);
+  addMesh(parent, bed, false);
+  const soil = new THREE.Mesh(new THREE.BoxGeometry(w - 0.22, 0.08, d - 0.22), mats.hedge);
+  soil.position.set(x, y + 0.32, z);
+  addMesh(parent, soil, false);
+}
+
+function addDropOffCanopy(THREE, parent, mats, east, south, y, yaw = 0.6) {
+  const [x, z] = surveyToScene(east, south);
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 3.2), mats.canopy);
+  slab.position.set(x, y + 2.35, z);
+  slab.rotation.y = yaw;
+  addMesh(parent, slab, false);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.06, 3.35), mats.silver);
+  lip.position.set(x, y + 2.44, z);
+  lip.rotation.y = yaw;
+  addMesh(parent, lip, false);
+  for (const side of [-2.4, 2.4]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 2.3, 8), mats.aluminium);
+    col.position.set(x + Math.cos(yaw) * side, y + 1.15, z - Math.sin(yaw) * side);
+    addMesh(parent, col, false);
+  }
+}
+
+function addArcadeWalk(THREE, parent, mats, a, b, y, width = 3.6) {
+  const [x0, z0] = surveyToScene(a[0], a[1]);
+  const [x1, z1] = surveyToScene(b[0], b[1]);
+  const len = Math.hypot(x1 - x0, z1 - z0);
+  if (len < 1.4) return;
+  const yaw = Math.atan2(x1 - x0, z1 - z0);
+  const walk = new THREE.Mesh(new THREE.BoxGeometry(width, 0.06, len), mats.walk);
+  walk.position.set((x0 + x1) / 2, y + 0.05, (z0 + z1) / 2);
+  walk.rotation.y = yaw;
+  addMesh(parent, walk, false);
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(width + 0.5, 0.1, len), mats.canopy);
+  canopy.position.set((x0 + x1) / 2, y + 2.15, (z0 + z1) / 2);
+  canopy.rotation.y = yaw;
+  addMesh(parent, canopy, false);
+  const cols = Math.max(2, Math.round(len / 2.6));
+  for (let i = 0; i <= cols; i++) {
+    const t = i / cols;
+    const px = x0 + (x1 - x0) * t;
+    const pz = z0 + (z1 - z0) * t;
+    for (const side of [-(width * 0.38), width * 0.38]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.1, 8), mats.aluminium);
+      col.position.set(px + Math.cos(yaw) * side, y + 1.05, pz - Math.sin(yaw) * side);
+      addMesh(parent, col, false);
+    }
+  }
+}
+
+function buildCampusPlazas(THREE, data, mats, podiumY) {
+  const group = new THREE.Group();
+  group.name = 'science-park-campus-plazas';
+  const sites = data.sites || [];
+  const y = podiumY + 0.22;
+
+  const walks = [
+    [[700, 1004], [742, 978]],
+    [[648, 968], [612, 948]],
+    [[548, 848], [572, 868]],
+    [[868, 1088], [902, 1116]],
+    [[792, 1096], [828, 1124]],
+    [[500, 860], [528, 888]],
+    [[470, 930], [498, 958]],
+  ];
+  for (const [a, b] of walks) {
+    if (inLakeOrPool((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, data, 8)) continue;
+    addArcadeWalk(THREE, group, mats, a, b, y, 3.4);
+  }
+
+  const dropOffs = [
+    [748, 1048, 0.72],
+    [598, 968, 0.55],
+    [538, 868, 0.2],
+    [858, 1148, 0.85],
+    [812, 1168, 0.7],
+    [468, 812, 0.1],
+    [430, 980, 0.4],
+  ];
+  for (const [east, south, yaw] of dropOffs) {
+    if (!inScienceParkFootprint(east, south, 0)) continue;
+    if (occupiesBuilding(east, south, sites, 3) || inLakeOrPool(east, south, data, 8)) continue;
+    addDropOffCanopy(THREE, group, mats, east, south, y, yaw);
+  }
+
+  const planters = [
+    [708, 1036], [736, 1048], [612, 978], [588, 958],
+    [548, 852], [568, 828], [860, 1136], [888, 1072],
+    [808, 1148], [492, 848], [456, 908], [418, 962],
+    [640, 888], [760, 890], [820, 1048], [900, 1188],
+  ];
+  for (const [east, south] of planters) {
+    if (!inScienceParkFootprint(east, south, 0)) continue;
+    if (occupiesBuilding(east, south, sites, 3.5) || inLakeOrPool(east, south, data, 6)) continue;
+    addPlanterBed(THREE, group, mats, east, south, y, 3.2, 1.4);
+  }
+
+  const palms = [
+    [702, 1042, 1.65], [728, 1056, 1.72], [616, 986, 1.68],
+    [586, 964, 1.6], [542, 846, 1.7], [566, 822, 1.62],
+    [852, 1142, 1.74], [892, 1064, 1.66], [814, 1156, 1.7],
+    [486, 838, 1.68], [448, 898, 1.64], [412, 954, 1.72],
+    [648, 876, 1.58], [768, 878, 1.6], [836, 1036, 1.66],
+    [918, 1204, 1.7], [980, 1168, 1.62], [1004, 1248, 1.68],
+  ];
+  for (const [east, south, scale] of palms) {
+    if (!inScienceParkFootprint(east, south, 0)) continue;
+    if (occupiesBuilding(east, south, sites, 4) || inLakeOrPool(east, south, data, 5)) continue;
+    addPalmTree(THREE, group, mats, east, south, y, scale);
+  }
+  return group;
+}
+
 function addHedgeRun(THREE, parent, mats, a, b, y) {
   const [x0, z0] = surveyToScene(a[0], a[1]);
   const [x1, z1] = surveyToScene(b[0], b[1]);
@@ -1760,6 +2139,7 @@ export async function createScienceParkLandmarks(THREE, helpers = {}) {
   root.add(buildWaterfront(THREE, mats, podiumY));
   root.add(buildLakes(THREE, data, mats, podiumY));
   root.add(buildLandscape(THREE, data, mats, podiumY));
+  root.add(buildCampusPlazas(THREE, data, mats, podiumY));
   root.add(buildWaterfrontPavilion(THREE, mats, podiumY));
   root.add(buildTerracottaPlaza(THREE, mats, podiumY));
 
