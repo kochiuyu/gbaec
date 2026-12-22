@@ -102,19 +102,20 @@ const WAYPOINTS = [
 
 const LABELS = {
   route: [
-    { id: 'station', text: 'University Station', pos: [-19.2, 8.4, -8.2] },
-    { id: 'station', text: 'Exit B', pos: [-12.4, 4.6, -7.6] },
-    { id: 'interchange', text: 'Bus / minibus / taxi', pos: [4.5, 5.2, 12.5] },
-    { id: 'walk', text: 'Covered walk', pos: [-18.2, 4.8, 18.4] },
-    { id: 'lobby', text: 'CYT entrance', pos: [-1.2, 8.2, 32.4] },
-    { id: 'lobby', text: 'G/F lobby', pos: [6.6, 6.4, 42.8] },
-    { id: 'lift', text: 'Lift lobby', pos: [6.4, 4.2, 57.4] },
-    { id: 'overview', text: 'Cheng Yu Tung Building', pos: [0, 24, 50] },
+    // Anchors follow the Rev 91 structures in walkthrough.js.
+    { id: 'overview', text: 'Cheng Yu Tung Building', pos: [-2.1, 24.8, 56.3], aerial: true, priority: 1 },
+    { id: 'station', text: 'University Station', pos: [-18.3, 9.8, -11.7], aerial: true, priority: 2 },
+    { id: 'station', text: 'Exit B', pos: [-15.48, 5.6, -3.85], aerial: true, priority: 3 },
+    { id: 'interchange', text: 'Bus / minibus / taxi', pos: [1.2, 6.2, 17.4], aerial: true, priority: 4 },
+    { id: 'walk', text: 'Covered walk', pos: [-18.4, 5.2, 22.2], aerial: true, priority: 5 },
+    { id: 'lobby', text: 'CYT entrance', pos: [1.2, 7.6, 33.6], aerial: true, priority: 6 },
+    { id: 'lobby', text: 'G/F lobby', pos: [2.4, 4.6, 37.2], interior: true, priority: 8 },
+    { id: 'lift', text: 'Lift lobby', pos: [5.1, 4.4, 56.3], interior: true, priority: 9 },
   ],
   corridor: [
-    { id: 'floor9', text: '9/F lobby', pos: [0, 3.1, -2.4] },
-    { id: 'floor9', text: 'Corridor', pos: [-14, 2.8, -1.2] },
-    { id: 'room928', text: 'Room 928', pos: null, fromT: 70.6 },
+    { id: 'floor9', text: '9/F lobby', pos: [0, 3.1, -2.4], interior: true, priority: 2 },
+    { id: 'floor9', text: 'Corridor', pos: [-14, 2.8, -1.2], interior: true, priority: 3 },
+    { id: 'room928', text: 'Room 928', pos: null, fromT: 70.6, interior: true, priority: 1 },
   ],
 };
 
@@ -223,12 +224,14 @@ function applyScene(key, t) {
 }
 
 function resize() {
+  if (!runtime) return;
   const { renderer, camera } = runtime;
-  const w = els.viewport.clientWidth || window.innerWidth;
-  const h = els.viewport.clientHeight || window.innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-  renderer.setSize(w, h, false);
-  camera.aspect = w / Math.max(h, 1);
+  const w = Math.max(1, Math.floor(els.viewport.clientWidth || window.innerWidth));
+  const h = Math.max(1, Math.floor(els.viewport.clientHeight || window.innerHeight));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // updateStyle=true replaces the 1920×1080 CSS size left by the video renderer init.
+  renderer.setSize(w, h, true);
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
 
@@ -347,6 +350,9 @@ function buildLabels() {
       btn.dataset.scene = sceneKey;
       btn.dataset.id = label.id;
       btn.dataset.pos = resolveLabelPos(label).join(',');
+      btn.dataset.aerial = label.aerial ? '1' : '0';
+      btn.dataset.interior = label.interior ? '1' : '0';
+      btn.dataset.priority = String(label.priority || 10);
       btn.addEventListener('click', (ev) => {
         ev.preventDefault();
         jumpTo(label.id);
@@ -356,27 +362,60 @@ function buildLabels() {
   }
 }
 
+function aerialOverview() {
+  return state.mode === 'orbit' && state.sceneKey === 'route' && runtime.camera.position.y > 18;
+}
+
 function updateLabels() {
-  const { camera } = runtime;
-  const w = els.viewport.clientWidth;
-  const h = els.viewport.clientHeight;
+  const { camera, renderer } = runtime;
+  const canvas = renderer.domElement;
+  const canvasRect = canvas.getBoundingClientRect();
+  const layerRect = els.labels.getBoundingClientRect();
   const show = state.labelsOn && state.mode !== 'guide';
   els.labels.style.display = show ? 'block' : 'none';
   if (!show) return;
-  els.labels.querySelectorAll('.map-label').forEach((btn) => {
+  const aerial = aerialOverview();
+  const placed = [];
+  const buttons = [...els.labels.querySelectorAll('.map-label')].sort(
+    (a, b) => Number(a.dataset.priority) - Number(b.dataset.priority)
+  );
+  buttons.forEach((btn) => {
     if (btn.dataset.scene !== state.sceneKey) {
+      btn.hidden = true;
+      return;
+    }
+    if (aerial && btn.dataset.interior === '1') {
       btn.hidden = true;
       return;
     }
     const [x, y, z] = btn.dataset.pos.split(',').map(Number);
     tmpV.set(x, y, z).project(camera);
     const dist = camera.position.distanceTo(tmpV2.set(x, y, z));
-    const maxDist = state.sceneKey === 'corridor' ? 16 : 190;
-    const visible = dist < maxDist && tmpV.z > -1 && tmpV.z < 1 && Math.abs(tmpV.x) < 1.15 && Math.abs(tmpV.y) < 1.15;
-    btn.hidden = !visible;
-    if (!visible) return;
-    btn.style.left = ((tmpV.x * 0.5 + 0.5) * w) + 'px';
-    btn.style.top = ((-tmpV.y * 0.5 + 0.5) * h) + 'px';
+    const maxDist = state.sceneKey === 'corridor' ? 16 : (btn.dataset.interior === '1' ? 42 : 220);
+    const visible = dist < maxDist && tmpV.z > -1 && tmpV.z < 1 && Math.abs(tmpV.x) < 1.12 && Math.abs(tmpV.y) < 1.12;
+    if (!visible) {
+      btn.hidden = true;
+      return;
+    }
+    const left = (canvasRect.left - layerRect.left) + (tmpV.x * 0.5 + 0.5) * canvasRect.width;
+    let top = (canvasRect.top - layerRect.top) + (-tmpV.y * 0.5 + 0.5) * canvasRect.height;
+    btn.hidden = false;
+    btn.style.left = left + 'px';
+    btn.style.top = top + 'px';
+    const rect = btn.getBoundingClientRect();
+    const overlaps = (r) => placed.some((p) => !(r.right < p.left || r.left > p.right || r.bottom < p.top || r.top > p.bottom));
+    let tries = 0;
+    while (overlaps(btn.getBoundingClientRect()) && tries < 4) {
+      top -= 22;
+      btn.style.top = top + 'px';
+      tries += 1;
+    }
+    const finalRect = btn.getBoundingClientRect();
+    if (overlaps(finalRect)) {
+      btn.hidden = true;
+      return;
+    }
+    placed.push(finalRect);
   });
 }
 
@@ -719,6 +758,10 @@ function bindInput() {
   });
   window.addEventListener('keyup', (ev) => state.keys.delete(ev.code));
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => resize()).observe(els.viewport);
+  }
 }
 
 function tick(ts) {
@@ -781,6 +824,17 @@ async function boot() {
       labelsOn: state.labelsOn,
       routeOn: state.routeOn,
       camera: runtime.camera.position.toArray(),
+      canvas: (() => {
+        const canvas = runtime.renderer.domElement;
+        const rect = canvas.getBoundingClientRect();
+        return {
+          buffer: [canvas.width, canvas.height],
+          css: [canvas.style.width, canvas.style.height],
+          display: [rect.width, rect.height],
+          aspect: runtime.camera.aspect,
+          pixelRatio: runtime.renderer.getPixelRatio(),
+        };
+      })(),
     }),
     setMode,
     jumpTo,

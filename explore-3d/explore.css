@@ -51,13 +51,17 @@
   overflow: hidden;
 }
 
-.explore-viewport,
+.explore-viewport {
+  position: absolute;
+  inset: 0;
+  outline: none;
+  background: #d9c4aa;
+}
 .explore-viewport canvas {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 100% !important;
+  height: 100% !important;
 }
-.explore-viewport { outline: none; background: #d9c4aa; }
 
 .label-layer {
   position: absolute;
