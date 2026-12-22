@@ -50,8 +50,11 @@ const atmosphereState = {
 };
 
 const HK_SKY = 0xb7d4e8;
-const HK_FOG_FAR = 0xc5d8e4;
+const HK_FOG_FAR = 0xc7d6dc;
 const HK_FOG_NEAR = 0xc9dce8;
+const HK_HAZE = 0xd5ddd8;
+const SKY_DOME_SCALE = 34;
+const CAMERA_FAR_KEEP = 16800;
 
 function hash2(x, z) {
   const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
@@ -408,10 +411,12 @@ function makeCampusSkyTex() {
   const g = ctx.createLinearGradient(0, 0, 0, 512);
   g.addColorStop(0, '#2f74b4');
   g.addColorStop(0.22, '#5aa0d0');
-  g.addColorStop(0.46, '#8fc0de');
-  g.addColorStop(0.64, '#c5dcea');
-  g.addColorStop(0.8, '#e4e4d8');
-  g.addColorStop(1, '#d5ddd8');
+  g.addColorStop(0.42, '#8fc0de');
+  g.addColorStop(0.5, '#c5d6de');
+  g.addColorStop(0.56, '#d7ddd4');
+  g.addColorStop(0.64, '#c9d4d0');
+  g.addColorStop(0.8, '#d5ddd8');
+  g.addColorStop(1, '#cfd8d4');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 1024, 512);
   const sx = 0.64 * 1024;
@@ -433,12 +438,13 @@ function makeCampusSkyTex() {
     ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  const haze = ctx.createLinearGradient(0, 250, 0, 400);
+  const haze = ctx.createLinearGradient(0, 220, 0, 340);
   haze.addColorStop(0, 'rgba(214, 228, 236, 0)');
-  haze.addColorStop(0.5, 'rgba(198, 214, 220, 0.34)');
-  haze.addColorStop(1, 'rgba(176, 196, 204, 0.08)');
+  haze.addColorStop(0.42, 'rgba(214, 220, 214, 0.28)');
+  haze.addColorStop(0.72, 'rgba(213, 221, 216, 0.62)');
+  haze.addColorStop(1, 'rgba(197, 214, 220, 0.18)');
   ctx.fillStyle = haze;
-  ctx.fillRect(0, 240, 1024, 170);
+  ctx.fillRect(0, 214, 1024, 140);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
@@ -1007,8 +1013,9 @@ export function applyCampusEnvironment(campusRoot, data) {
   campusRoot.userData.environment = 'cuhk-photo-match';
   const scene = campusRoot.parent;
   if (scene) {
-    scene.background = new THREE.Color(HK_SKY);
-    scene.fog = new THREE.Fog(HK_FOG_FAR, 1480, 4300);
+    scene.background = new THREE.Color(HK_HAZE);
+    scene.fog = new THREE.FogExp2(HK_FOG_FAR, 0.000145);
+    expandSkyDome(findSkyDome(scene), null);
   }
   return campusRoot;
 }
@@ -1082,6 +1089,17 @@ function findSkyDome(scene) {
     }
   });
   return found;
+}
+
+function expandSkyDome(dome, camera) {
+  if (camera && camera.isPerspectiveCamera) {
+    camera.far = CAMERA_FAR_KEEP;
+    camera.updateProjectionMatrix();
+  }
+  if (!dome) return;
+  dome.scale.setScalar(SKY_DOME_SCALE);
+  dome.frustumCulled = false;
+  if (camera) dome.position.copy(camera.position);
 }
 
 function addFacadeBox(parent, w, h, d, material, x, y, z) {
@@ -1174,12 +1192,14 @@ export function updateCampusAtmosphere(runtime, view) {
   if (wanted) {
     const far = cameraY > 70 || String(view.waypointId || '').startsWith('cuhk')
       || ['yia', 'chungchi', 'mall', 'colleges', 'science-eng', 'new-asia', 'united-shaw', 'science-park', 'tolo-cycle'].includes(view.waypointId);
-    scene.fog = new THREE.Fog(far ? HK_FOG_FAR : HK_FOG_NEAR, far ? 1520 : 220, far ? 4400 : 1280);
-    scene.background = new THREE.Color(HK_SKY);
+    if (far) scene.fog = new THREE.FogExp2(HK_FOG_FAR, cameraY > 180 ? 0.000145 : 0.00019);
+    else scene.fog = new THREE.Fog(HK_FOG_NEAR, 220, 1280);
+    scene.background = new THREE.Color(far ? HK_HAZE : HK_SKY);
     if (dome && atmosphereState.campusMap) {
       dome.material.map = atmosphereState.campusMap;
       dome.material.needsUpdate = true;
     }
+    expandSkyDome(dome, runtime.camera);
     applyHongKongDaylight(scene, true);
     atmosphereState.active = true;
   } else if (atmosphereState.active) {
@@ -1189,6 +1209,10 @@ export function updateCampusAtmosphere(runtime, view) {
     if (dome && atmosphereState.originalMap) {
       dome.material.map = atmosphereState.originalMap;
       dome.material.needsUpdate = true;
+    }
+    if (dome) {
+      dome.scale.setScalar(4.2);
+      dome.position.set(0, 0, 0);
     }
     if (view.sceneKey === 'route' && view.mode !== 'guide') {
       applyHongKongDaylight(scene, false);
