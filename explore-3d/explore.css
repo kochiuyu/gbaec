@@ -78,12 +78,13 @@
   border: 0;
   border-radius: 999px;
   padding: .28rem .7rem;
-  background: rgba(46, 21, 57, .88);
+  background: rgba(46, 21, 57, .9);
   color: #fff;
   font: 600 .78rem/1.2 var(--sans);
-  box-shadow: var(--shadow);
+  box-shadow: 0 1px 2px rgba(20, 10, 24, .18), 0 6px 16px rgba(20, 10, 24, .16);
   cursor: pointer;
   white-space: nowrap;
+  z-index: 1;
 }
 .map-label:hover, .map-label:focus-visible { background: var(--accent); }
 
@@ -145,19 +146,21 @@
 
 .control-drawer {
   position: absolute;
-  top: 4.1rem;
+  top: 4.55rem;
   right: .75rem;
-  z-index: 20;
-  width: min(20.5rem, calc(100vw - 1.5rem));
-  max-height: calc(100% - 8.5rem);
+  z-index: 18;
+  width: min(22.4rem, calc(100vw - 1.5rem));
+  max-height: calc(100% - 6.4rem);
   overflow: auto;
-  padding: .9rem 1rem 1rem;
-  background: #fff;
+  padding: .85rem .95rem 1rem;
+  background: rgba(255,255,255,.97);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(30, 20, 40, .14);
   transform: translateX(120%);
   transition: transform .22s ease;
+  overscroll-behavior: contain;
+  backdrop-filter: blur(10px);
 }
 .control-drawer.is-open { transform: none; }
 
@@ -198,7 +201,18 @@
   font: inherit;
   cursor: pointer;
 }
+.waypoint-list button[data-preset="1"] {
+  border-color: #e4d3b0;
+  background: linear-gradient(180deg, #fffdf8 0%, #f7f0e4 100%);
+  box-shadow: inset 3px 0 0 var(--accent);
+  line-height: 1.28;
+}
 .waypoint-list button:hover, .waypoint-list button.is-active {
+  border-color: var(--plum);
+  background: var(--plum-soft);
+}
+.waypoint-list button[data-preset="1"]:hover,
+.waypoint-list button[data-preset="1"].is-active {
   border-color: var(--plum);
   background: var(--plum-soft);
 }
@@ -338,15 +352,23 @@
     right: 0;
     left: 0;
     width: auto;
-    max-height: 78%;
+    max-height: min(68%, calc(100% - 5.6rem));
     border-radius: 16px 16px 0 0;
     transform: translateY(110%);
+    z-index: 18;
   }
   .waypoint-list { gap: .22rem; }
-  .waypoint-list button { padding: .28rem .6rem; }
+  .waypoint-list button { padding: .34rem .62rem; }
   .waypoint-list .wp-kicker { font-size: .66rem; }
   .waypoint-list .waypoint-group { margin: .35rem 0 .05rem; }
   .control-drawer.is-open { transform: none; }
   .guide-bar, .walk-pad { bottom: 2.1rem; }
   .status-line { display: none; }
+}
+
+@media (max-width: 980px) and (min-width: 761px) {
+  .control-drawer {
+    width: min(18.6rem, calc(100vw - 1.4rem));
+    max-height: calc(100% - 6.8rem);
+  }
 }

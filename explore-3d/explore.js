@@ -128,27 +128,40 @@ const WAYPOINTS = [
   },
 ];
 
+const SCENIC_PRESET_IDS = [
+  'cuhk-overview',
+  'station-cyt',
+  'chungchi',
+  'mall',
+  'new-asia',
+  'sports',
+  'science-park',
+  'tolo-cycle',
+];
+
 const CAMPUS_WAYPOINTS = [
   {
     id: 'cuhk-overview',
-    kicker: 'Campus',
-    title: 'Full CUHK Campus Overview',
-    help: 'Aerial view from Tolo Harbour up the CUHK hillside campus.',
+    kicker: 'Scenic',
+    title: 'Full CUHK & Tolo Overview',
+    help: 'Photo view from Tolo Harbour up the CUHK hillside, with Ma On Shan on the far shore.',
     scene: 'route',
     t: 0.7,
     campus: true,
-    orbit: { pos: [430, 310, 210], look: [-160, 28, -280], fov: 48 },
+    scenic: true,
+    orbit: { pos: [560, 360, 160], look: [40, 10, -280], fov: 46 },
     walk: { pos: [210, 18, 40], look: [-80, 22, -180] },
   },
   {
     id: 'station-cyt',
-    kicker: 'Campus',
-    title: 'Station → CYT (Room 928)',
+    kicker: 'Scenic',
+    title: 'MTR University Station → CYT (Room 928)',
     help: 'University Station, Exit B, and Cheng Yu Tung Building (CYT), venue of Room 928.',
     scene: 'route',
     t: 0.7,
     campus: true,
-    orbit: { pos: [92, 108, -48], look: [-4, 2, 16], fov: 50 },
+    scenic: true,
+    orbit: { pos: [58, 62, -18], look: [-10, 6, 14], fov: 46 },
     walk: { t: 10.6 },
   },
   {
@@ -164,35 +177,38 @@ const CAMPUS_WAYPOINTS = [
   },
   {
     id: 'chungchi',
-    kicker: 'Campus',
-    title: 'Chung Chi & Lake Ad Excellentiam',
-    help: 'Chung Chi College around Lake Ad Excellentiam (未圓湖).',
+    kicker: 'Scenic',
+    title: 'Lake Ad Excellentiam & Chung Chi',
+    help: 'Lake Ad Excellentiam (未圓湖) framed with Chung Chi College, chapel, and lakeside pavilions.',
     scene: 'route',
     t: 0.7,
     campus: true,
-    orbit: { pos: [8, 72, -92], look: [-70, 12, -176], fov: 50 },
+    scenic: true,
+    orbit: { pos: [22, 64, -78], look: [-82, 9, -168], fov: 47 },
     walk: { pos: [-40, 10, -140], look: [-70, 8, -172] },
   },
   {
     id: 'sports',
-    kicker: 'Campus',
-    title: 'Lingnan & Haddon-Cave Sports',
-    help: 'Lingnan Stadium and Sir Philip Haddon-Cave Sports Field.',
+    kicker: 'Scenic',
+    title: 'Haddon-Cave & Lingnan Sports Fields',
+    help: 'Lingnan Stadium and Sir Philip Haddon-Cave Sports Field on the lower campus.',
     scene: 'route',
     t: 0.7,
     campus: true,
-    orbit: { pos: [78, 124, -62], look: [-30, 18, -214], fov: 50 },
+    scenic: true,
+    orbit: { pos: [48, 132, 18], look: [-24, 10, -196], fov: 47 },
     walk: { pos: [-48, 12, -96], look: [-72, 10, -118] },
   },
   {
     id: 'mall',
-    kicker: 'Campus',
-    title: 'University Mall & Library',
-    help: 'University Mall running west to the University Library on the central hillside.',
+    kicker: 'Scenic',
+    title: 'University Mall & Gate of Wisdom',
+    help: 'University Mall running west through the Gate of Wisdom to the University Library.',
     scene: 'route',
     t: 0.7,
     campus: true,
-    orbit: { pos: [-120, 128, -292], look: [-268, 52, -386], fov: 48 },
+    scenic: true,
+    orbit: { pos: [-168, 92, -400], look: [-300, 52, -384], fov: 46 },
     walk: { pos: [-220, 58, -350], look: [-280, 52, -386] },
   },
   {
@@ -208,14 +224,15 @@ const CAMPUS_WAYPOINTS = [
   },
   {
     id: 'new-asia',
-    kicker: 'Campus',
+    kicker: 'Scenic',
     title: 'New Asia & Pavilion of Harmony',
     help: 'New Asia College hillside, water tower, and Pavilion of Harmony.',
     scene: 'route',
     t: 0.7,
     campus: true,
-    orbit: { pos: [36, 152, -392], look: [-88, 74, -498], fov: 50 },
-    walk: { pos: [-70, 78, -470], look: [-110, 74, -500] },
+    scenic: true,
+    orbit: { pos: [-18, 124, -398], look: [-98, 72, -492], fov: 46 },
+    walk: { pos: [-78, 78, -468], look: [-108, 74, -498] },
   },
   {
     id: 'united-shaw',
@@ -241,25 +258,27 @@ const CAMPUS_WAYPOINTS = [
   },
   {
     id: 'science-park',
-    kicker: 'Campus',
-    title: 'Hong Kong Science Park (Golden Egg)',
+    kicker: 'Scenic',
+    title: 'Science Park & Golden Egg',
     help: 'Hong Kong Science Park waterfront and the Golden Egg auditorium.',
     scene: 'route',
     t: 0.7,
     campus: true,
-    orbit: { pos: [168, 96, -668], look: [46, 12, -798], fov: 50 },
+    scenic: true,
+    orbit: { pos: [88, 58, -860], look: [27.5, 11, -810], fov: 44 },
     walk: { pos: [70, 10, -760], look: [28, 12, -810] },
   },
   {
     id: 'tolo-cycle',
-    kicker: 'Campus',
-    title: 'Tolo Harbour & Cycling Track',
-    help: 'Tolo Harbour shoreline and the waterfront cycling track.',
+    kicker: 'Scenic',
+    title: 'Tolo Harbour Cycling Track & Ma On Shan',
+    help: 'Tolo Harbour cycling track looking across the water to Ma On Shan.',
     scene: 'route',
     t: 0.7,
     campus: true,
-    orbit: { pos: [368, 92, -72], look: [228, 6, -228], fov: 50 },
-    walk: { pos: [250, 6, -180], look: [230, 4, -240] },
+    scenic: true,
+    orbit: { pos: [175, 20, -275], look: [255, 5, -345], fov: 54 },
+    walk: { pos: [188, 6, -292], look: [248, 4, -338] },
   },
 ];
 
@@ -308,6 +327,8 @@ let runtime = null;
 let controls = null;
 let routeLine = null;
 let corridorLine = null;
+let routeRibbon = null;
+let corridorRibbon = null;
 let campusRoot = null;
 let campusSampler = null;
 let landmarkRoot = null;
@@ -318,6 +339,9 @@ let campusRailway = null;
 let highwayRoot = null;
 let coastlineRoot = null;
 let cycleTrackRoot = null;
+let campusFootprints = [];
+let landmarkBoxes = [];
+let campusRoadLines = [];
 let fly = null;
 const EXTENT = campusExtent();
 const raycaster = new THREE.Raycaster();
@@ -401,8 +425,10 @@ function applyScene(key, t) {
   state.sceneKey = key;
   state.sceneT = t;
   applyExploreScene(key, t);
-  if (routeLine) routeLine.visible = state.routeOn && key === 'route';
-  if (corridorLine) corridorLine.visible = state.routeOn && key === 'corridor';
+  if (routeLine) routeLine.visible = false;
+  if (corridorLine) corridorLine.visible = false;
+  if (routeRibbon) routeRibbon.visible = state.routeOn && key === 'route';
+  if (corridorRibbon) corridorRibbon.visible = state.routeOn && key === 'corridor';
   if (campusRoot) campusRoot.visible = key === 'route';
   if (landmarkRoot) landmarkRoot.visible = key === 'route';
   if (harbourRoot) harbourRoot.visible = key === 'route';
@@ -577,6 +603,35 @@ function makeLine(points, color) {
   return line;
 }
 
+function dedupePoints(points, minDist = 0.12) {
+  const out = [];
+  for (const p of points) {
+    if (!out.length || out[out.length - 1].distanceTo(p) >= minDist) out.push(p);
+  }
+  return out;
+}
+
+function makeRouteRibbon(points, color, radius, name) {
+  const cleaned = dedupePoints(points);
+  const curve = new THREE.CatmullRomCurve3(cleaned, false, 'catmullrom', 0.12);
+  const tubular = Math.max(24, Math.min(cleaned.length * 2, 420));
+  const geo = new THREE.TubeGeometry(curve, tubular, radius, 8, false);
+  const mat = new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity: 0.94,
+    depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = name;
+  mesh.renderOrder = 6;
+  mesh.frustumCulled = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.userData.curve = curve;
+  return mesh;
+}
+
 function samplePath(t0, t1, step, yLift) {
   const pts = [];
   for (let t = t0; t <= t1 + 1e-6; t += step) {
@@ -586,15 +641,305 @@ function samplePath(t0, t1, step, yLift) {
   return pts;
 }
 
+function floorUnderPath(x, z, eyeY, sceneKey) {
+  const root = sceneKey === 'route' ? runtime.route : runtime.corridor;
+  raycaster.set(new THREE.Vector3(x, eyeY + 0.35, z), down);
+  raycaster.far = 8;
+  const hits = raycaster.intersectObject(root, true)
+    .filter((h) => h.face && h.point.y <= eyeY - 0.35);
+  if (campusRoot && sceneKey === 'route') {
+    hits.push(...raycaster.intersectObject(campusRoot, true)
+      .filter((h) => h.face && h.point.y <= eyeY - 0.35));
+  }
+  const expected = eyeY - 1.62;
+  const usable = hits.filter((h) => h.point.y <= eyeY - 0.85);
+  usable.sort((a, b) => Math.abs(a.point.y - expected) - Math.abs(b.point.y - expected));
+  if (usable.length) return usable[0].point.y;
+  return expected;
+}
+
+function drapePathOnFloor(points, sceneKey, lift) {
+  return points.map((p) => new THREE.Vector3(p.x, floorUnderPath(p.x, p.z, p.y, sceneKey) + lift, p.z));
+}
+
+function pointInRing(x, z, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0];
+    const zi = ring[i][1];
+    const xj = ring[j][0];
+    const zj = ring[j][1];
+    const intersect = ((zi > z) !== (zj > z)) && (x < ((xj - xi) * (z - zi)) / ((zj - zi) || 1e-9) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function distToRing(x, z, ring) {
+  let best = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len2 = dx * dx + dz * dz || 1e-9;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / len2));
+    best = Math.min(best, Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t)));
+  }
+  return best;
+}
+
+function buildCampusRoadLines(data) {
+  campusRoadLines = [];
+  for (const line of data.paths || []) {
+    if (!line || line.length < 2) continue;
+    let len = 0;
+    for (let i = 1; i < line.length; i++) {
+      len += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+    }
+    // campus-roads.js treats paths of 90 m or longer as carriageways.
+    if (len < 90) continue;
+    campusRoadLines.push(line.map(([east, south]) => surveyToScene(east, south)));
+  }
+}
+
+function nearestRoadPoint(x, z) {
+  let best = null;
+  let bestD = Infinity;
+  for (const line of campusRoadLines) {
+    for (let i = 0; i < line.length - 1; i++) {
+      const a = line[i];
+      const b = line[i + 1];
+      const dx = b[0] - a[0];
+      const dz = b[1] - a[1];
+      const len2 = dx * dx + dz * dz || 1e-9;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / len2));
+      const px = a[0] + dx * t;
+      const pz = a[1] + dz * t;
+      const d = Math.hypot(x - px, z - pz);
+      if (d < bestD) {
+        const len = Math.hypot(dx, dz) || 1;
+        bestD = d;
+        best = { x: px, z: pz, d, tx: dx / len, tz: dz / len };
+      }
+    }
+  }
+  return best;
+}
+
+function inStationHero(x, z) {
+  const east = 636 + x / 0.55;
+  const south = 2529 + (z - 50) / 0.55;
+  return east >= 560 && east <= 810 && south >= 2340 && south <= 2740;
+}
+
+function buildCampusFootprints(data) {
+  campusFootprints = [];
+  for (const building of data.buildings || []) {
+    if (!building.r || building.r.length < 3) continue;
+    const ring = building.r.map(([east, south]) => surveyToScene(east, south));
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const [x, z] of ring) {
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
+    }
+    campusFootprints.push({ ring, minX, maxX, minZ, maxZ });
+  }
+}
+
+function collectLandmarkBoxes() {
+  landmarkBoxes = [];
+  const roots = [landmarkRoot, harbourRoot, campusRailway && campusRailway.group, runtime && runtime.route];
+  for (const root of roots) {
+    if (!root) continue;
+    root.updateMatrixWorld(true);
+    root.traverse((obj) => {
+      if (!obj.isMesh || !obj.geometry) return;
+      if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+      const box = obj.geometry.boundingBox.clone().applyMatrix4(obj.matrixWorld);
+      const height = box.max.y - box.min.y;
+      const width = box.max.x - box.min.x;
+      const depth = box.max.z - box.min.z;
+      // Keep building-sized landmark masses. Merged campus batches report
+      // AABBs hundreds of metres across and would mark every road blocked.
+      if (height < 2.2) return;
+      if ((width > 100 && depth > 100) || width > 180 || depth > 180) return;
+      landmarkBoxes.push(box);
+    });
+  }
+}
+
+function roadSurfaceY(x, z, hintY) {
+  if (campusRoot && campusRoot.userData.getGroundY) {
+    const ground = campusRoot.userData.getGroundY(x, z);
+    // Match campus-roads deck height, including the raised station / hero pad.
+    let deck = ground + 0.1;
+    if (ground < -0.04) deck = Math.max(deck, 0.13);
+    return deck;
+  }
+  return Number.isFinite(hintY) ? hintY : 0;
+}
+
+function boxBlocksShuttle(box, x, z, y, pad) {
+  const spanX = box.max.x - box.min.x;
+  const spanZ = box.max.z - box.min.z;
+  if ((spanX > 100 && spanZ > 100) || spanX > 180 || spanZ > 180) return false;
+  // Lamps and thin posts only block a sample that sits on the post itself.
+  const thin = spanX < 0.85 && spanZ < 0.85;
+  const usePad = thin ? 0.2 : pad;
+  if (x < box.min.x - usePad || x > box.max.x + usePad || z < box.min.z - usePad || z > box.max.z + usePad) {
+    return false;
+  }
+  if (y > box.max.y - 0.15) return false;
+  // Canopies, covered walks, and tree crowns sit above the shuttle roof.
+  if (box.min.y > y + 2.65) return false;
+  return true;
+}
+
+function shuttleBlocked(x, z, y = 0) {
+  const pad = 1.65;
+  for (const footprint of campusFootprints) {
+    if (x < footprint.minX - pad || x > footprint.maxX + pad || z < footprint.minZ - pad || z > footprint.maxZ + pad) {
+      continue;
+    }
+    if (pointInRing(x, z, footprint.ring) || distToRing(x, z, footprint.ring) < pad) return true;
+  }
+  for (const box of landmarkBoxes) {
+    if (boxBlocksShuttle(box, x, z, y, pad)) return true;
+  }
+  return false;
+}
+
+function shuttleOccupies(x, z, y, tx, tz) {
+  // Station canopies sit close to the authored roads, so keep the hero pad on
+  // a centre-point test and use the full bus body only on campus roads.
+  if (inStationHero(x, z)) return shuttleBlocked(x, z, y);
+  const len = Math.hypot(tx, tz) || 1;
+  const fx = tx / len;
+  const fz = tz / len;
+  const px = -fz;
+  const pz = fx;
+  // Cover the scaled bus body: about 8.4 m long and 2.3 m wide.
+  const samples = [
+    [0, 0],
+    [3.4, 0],
+    [-3.4, 0],
+    [1.7, 0],
+    [-1.7, 0],
+    [0, 1.15],
+    [0, -1.15],
+    [3.0, 1.0],
+    [3.0, -1.0],
+    [-3.0, 1.0],
+    [-3.0, -1.0],
+  ];
+  for (const [along, side] of samples) {
+    const sx = x + fx * along + px * side;
+    const sz = z + fz * along + pz * side;
+    if (shuttleBlocked(sx, sz, y)) return true;
+  }
+  return false;
+}
+
+function stationRoadX(z) {
+  // Centreline of the open carriageway east of the Exit B canopy.
+  const keys = [[8, -6.4], [-8, -5.7], [-20, -3.8], [-32, -2.0], [-44, -1.4]];
+  if (z >= keys[0][0]) return keys[0][1];
+  if (z <= keys[keys.length - 1][0]) return keys[keys.length - 1][1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [z0, x0] = keys[i];
+    const [z1, x1] = keys[i + 1];
+    if (z <= z0 && z >= z1) {
+      const t = (z0 - z) / (z0 - z1);
+      return x0 + (x1 - x0) * t;
+    }
+  }
+  return -5.7;
+}
+
+function stationOpenRoad(x, z) {
+  // The authored station loop runs under the Exit B canopy and the elevated
+  // platform. Shift that stretch onto the open carriageway just east of it.
+  if (x >= -4.4 || x <= -40 || z <= -44 || z >= 8) return null;
+  const edge = Math.min((-4.4 - x) / 3.2, (x + 40) / 4, (z + 44) / 6, (8 - z) / 6, 1);
+  const w = Math.max(0, Math.min(1, edge));
+  if (w <= 0) return null;
+  const roadX = stationRoadX(z);
+  return { x: x + (roadX - x) * w, z };
+}
+
+function clearShuttlePath(x, y, z, tx, tz) {
+  const heading = Math.hypot(tx, tz) || 1;
+  const hx = tx / heading;
+  const hz = tz / heading;
+  const openRoad = stationOpenRoad(x, z);
+  if (openRoad) return openRoad;
+  // Pull campus-road samples back onto the carriageway. The station hero pad
+  // uses Rev 91 roads, so leave those samples on their authored alignment.
+  if (!inStationHero(x, z)) {
+    const road = nearestRoadPoint(x, z);
+    // Only a short snap belongs on the carriageway. A distant OSM segment
+    // would pull the authored shuttle loop off its campus road.
+    if (road && road.d > 0.85 && road.d < 6.5) {
+      const align = Math.abs(road.tx * hx + road.tz * hz);
+      const ry = roadSurfaceY(road.x, road.z, y);
+      if (align > 0.35 && !shuttleOccupies(road.x, road.z, ry, road.tx, road.tz)) {
+        return { x: road.x, z: road.z };
+      }
+    }
+  }
+  if (!shuttleOccupies(x, z, y, hx, hz)) return { x, z };
+  // A blocked sample steps sideways only far enough to clear a wall or corner.
+  const px = -hz;
+  const pz = hx;
+  const tryPoint = (nx, nz) => {
+    const ny = roadSurfaceY(nx, nz, y);
+    if (shuttleOccupies(nx, nz, ny, hx, hz)) return null;
+    if (!inStationHero(nx, nz)) {
+      const road = nearestRoadPoint(nx, nz);
+      if (road && road.d > 7.5) return null;
+    }
+    return { x: nx, z: nz };
+  };
+  for (const dist of [1.6, 2.6, 3.6, 4.8, 6.2, 7.6]) {
+    for (const sign of [1, -1]) {
+      const hit = tryPoint(x + px * dist * sign, z + pz * dist * sign);
+      if (hit) return hit;
+    }
+  }
+  return { x, z };
+}
+
 function buildRouteLines() {
-  const routePts = samplePath(0, 46.2, 0.35, -1.15);
-  const hallPts = samplePath(51.2, 80.6, 0.28, -1.18);
+  const routePts = dedupePoints(drapePathOnFloor(samplePath(0, 46.2, 0.35, 0), 'route', 0.18));
+  const hallPts = dedupePoints(drapePathOnFloor(samplePath(51.2, 80.6, 0.28, 0), 'corridor', 0.12));
   routeLine = makeLine(routePts, 0xb5651d);
   corridorLine = makeLine(hallPts, 0xb5651d);
   routeLine.name = 'explore-route-line';
   corridorLine.name = 'explore-corridor-line';
+  routeRibbon = makeRouteRibbon(routePts, 0xe08a32, 0.15, 'explore-route-ribbon');
+  corridorRibbon = makeRouteRibbon(hallPts, 0xe08a32, 0.12, 'explore-corridor-ribbon');
+  routeLine.visible = false;
+  corridorLine.visible = false;
   runtime.scene.add(routeLine);
   runtime.scene.add(corridorLine);
+  runtime.scene.add(routeRibbon);
+  runtime.scene.add(corridorRibbon);
+}
+
+function updateRouteRibbon(now) {
+  const camY = runtime && runtime.camera ? runtime.camera.position.y : 40;
+  const wideAerial = camY > 168;
+  const pulse = 0.86 + 0.1 * (0.5 + 0.5 * Math.sin(now * 0.0036));
+  [routeRibbon, corridorRibbon].forEach((mesh) => {
+    if (!mesh || !mesh.material) return;
+    mesh.material.opacity = (wideAerial ? 0.5 : 0.94) * pulse;
+  });
 }
 
 function resolveLabelPos(label) {
@@ -865,6 +1210,30 @@ function buildCampusLabels() {
   merged.forEach(addCampusLabel);
 }
 
+function chromeRects() {
+  const rects = [];
+  const hud = document.querySelector('.explore-hud');
+  const top = document.querySelector('.explore-top');
+  if (top) rects.push(top.getBoundingClientRect());
+  if (hud) rects.push(hud.getBoundingClientRect());
+  if (els.drawer && els.drawer.classList.contains('is-open') && !window.matchMedia('(max-width: 760px)').matches) {
+    rects.push(els.drawer.getBoundingClientRect());
+  }
+  return rects;
+}
+
+function labelHitsChrome(rect) {
+  const top = document.querySelector('.explore-top');
+  const hud = document.querySelector('.explore-hud');
+  const ceiling = Math.max(
+    top ? top.getBoundingClientRect().bottom : 0,
+    hud ? hud.getBoundingClientRect().bottom : 0
+  );
+  if (rect.top < ceiling + 4) return true;
+  const pad = 6;
+  return chromeRects().some((chrome) => rectsOverlap(rect, chrome, pad, pad));
+}
+
 function aerialOverview() {
   return state.mode === 'orbit' && state.sceneKey === 'route' && runtime.camera.position.y > 18;
 }
@@ -938,6 +1307,10 @@ function updateLabels() {
       hide();
       return;
     }
+    if (btn.dataset.campus !== '1' && state.waypointId === 'science-park') {
+      hide();
+      return;
+    }
     if (btn.dataset.core === '1' && !campusAerial()) {
       hide();
       return;
@@ -960,6 +1333,10 @@ function updateLabels() {
     const clampedLeft = Math.max(half + 8, Math.min(layerRect.width - half - 8, left));
     btn.style.left = clampedLeft + 'px';
     const rect = btn.getBoundingClientRect();
+    if (labelHitsChrome(rect)) {
+      hideLabelNow(btn);
+      return;
+    }
     if (placed.some((p) => rectsOverlap(rect, p))) {
       hideLabelNow(btn);
       return;
@@ -970,10 +1347,10 @@ function updateLabels() {
 }
 
 function ease(t) {
-  return t * t * (3 - 2 * t);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function startFly(pose, sceneKey, sceneT, duration = 0.95) {
+function startFly(pose, sceneKey, sceneT, duration = 1.12) {
   const { camera } = runtime;
   const fromLook = controls && state.mode === 'orbit'
     ? [controls.target.x, controls.target.y, controls.target.z]
@@ -1043,8 +1420,11 @@ function jumpTo(id, { instant = false } = {}) {
   }
   if (wp.id === 'cuhk-overview' && runtime.camera.aspect < 1 && !useWalk) {
     pose.fov = 68;
-    pose.pos = [280, 420, 260];
-    pose.look = [-150, 30, -260];
+    pose.pos = [320, 430, 220];
+    pose.look = [-120, 28, -250];
+  }
+  if (wp.scenic && runtime.camera.aspect < 1 && !useWalk && wp.id !== 'cuhk-overview') {
+    pose.fov = Math.max(pose.fov || 50, 58);
   }
   const sceneKey = wp.scene || pose.key;
   const sceneT = (spec && spec.t != null) ? spec.t : wp.t;
@@ -1060,7 +1440,7 @@ function jumpTo(id, { instant = false } = {}) {
     setCameraPose(pose);
     configureOrbit();
   } else {
-    startFly(pose, sceneKey, sceneT);
+    startFly(pose, sceneKey, sceneT, wp.scenic ? 1.48 : 1.12);
   }
 }
 
@@ -1140,6 +1520,7 @@ function blocked(from, to) {
     const glassy = mats.some((m) => m && m.transparent && m.opacity < 0.85);
     if (glassy) continue;
     if (hit.object === routeLine || hit.object === corridorLine) continue;
+    if (hit.object === routeRibbon || hit.object === corridorRibbon) continue;
     if (hit.face && Math.abs(hit.face.normal.y) > 0.72) continue;
     return true;
   }
@@ -1231,8 +1612,10 @@ function bindUi() {
     state.routeOn = !state.routeOn;
     els.routeBtn.classList.toggle('is-on', state.routeOn);
     els.routeBtn.setAttribute('aria-pressed', state.routeOn ? 'true' : 'false');
-    if (routeLine) routeLine.visible = state.routeOn && state.sceneKey === 'route';
-    if (corridorLine) corridorLine.visible = state.routeOn && state.sceneKey === 'corridor';
+    if (routeLine) routeLine.visible = false;
+    if (corridorLine) corridorLine.visible = false;
+    if (routeRibbon) routeRibbon.visible = state.routeOn && state.sceneKey === 'route';
+    if (corridorRibbon) corridorRibbon.visible = state.routeOn && state.sceneKey === 'corridor';
   });
   const bindRouteToggle = (btn, type) => {
     if (!btn) return;
@@ -1264,13 +1647,20 @@ function bindUi() {
       btn.type = 'button';
       btn.dataset.id = wp.id;
       btn.innerHTML = '<span class="wp-kicker">' + wp.kicker + '</span>' + wp.title;
-      btn.addEventListener('click', () => jumpTo(wp.id));
+      btn.dataset.preset = wp.scenic ? '1' : '0';
+      btn.addEventListener('click', () => {
+        jumpTo(wp.id);
+        if (wp.scenic || window.matchMedia('(max-width: 760px)').matches) setDrawer(false);
+      });
       li.appendChild(btn);
       els.list.appendChild(li);
     });
   };
+  const drawerTitle = els.drawer.querySelector('h2');
+  if (drawerTitle) drawerTitle.textContent = 'Places';
+  addGroup('Photo presets', SCENIC_PRESET_IDS.map((id) => waypointById(id)));
   addGroup('Conference Route (Station → Room 928)', WAYPOINTS);
-  addGroup('Campus zones', CAMPUS_WAYPOINTS.filter((wp) => wp.id !== 'colleges'));
+  addGroup('More campus', CAMPUS_WAYPOINTS.filter((wp) => !wp.scenic && wp.id !== 'colleges'));
 
   els.playBtn.addEventListener('click', () => {
     if (state.mode !== 'guide') setMode('guide');
@@ -1375,6 +1765,13 @@ function tick(ts) {
   }
   updateCampusFog();
   stepWalk(dt);
+  if (campusRoutes && campusRoutes.update) {
+    campusRoutes.update(dt, {
+      time: ts,
+      cameraY: runtime.camera.position.y,
+    });
+  }
+  updateRouteRibbon(ts);
   renderExplore();
   // applyExploreScene paints the Rev 91 beige sky; restore campus daylight after it.
   updateCampusFog();
@@ -1391,6 +1788,8 @@ async function boot() {
     if (!r.ok) throw new Error('Could not load CUHK campus data');
     return r.json();
   });
+  buildCampusFootprints(campusData);
+  buildCampusRoadLines(campusData);
   const routesData = await fetch('./data/cuhk-routes.json').then((r) => {
     if (!r.ok) throw new Error('Could not load CUHK campus routes');
     return r.json();
@@ -1502,11 +1901,21 @@ async function boot() {
     surveyToScene,
   });
   runtime.scene.add(cycleTrackRoot);
+  runtime.scene.updateMatrixWorld(true);
+  collectLandmarkBoxes();
   campusRoutes = createCampusRoutesLayer(THREE, routesData, {
-    walkingRadius: 1.15,
-    shuttleRadius: 1.55,
-    walkingLift: 0.55,
-    shuttleLift: 0.72,
+    walkingRadius: 0.28,
+    shuttleRadius: 0.2,
+    walkingLift: 0.16,
+    shuttleLift: 0.1,
+    busCountPerRoute: 2,
+    busSpeed: 5.6,
+    groundAt: roadSurfaceY,
+    clearPath: clearShuttlePath,
+    roadAt: (x, z) => {
+      const road = nearestRoadPoint(x, z);
+      return road && road.d < 5.2 ? road : null;
+    },
   });
   runtime.scene.add(campusRoutes.group);
   setRouteType('walking', false);
@@ -1574,6 +1983,26 @@ async function boot() {
       setCameraPose({ pos, look, fov });
       configureOrbit();
     },
+    debugPath: () => {
+      routeRibbon.geometry.computeBoundingBox();
+      const bb = routeRibbon.geometry.boundingBox;
+      const pts = [];
+      for (const t of [0, 5, 10.6, 12.4, 21, 28, 35]) {
+        const p = cameraPose(t);
+        pts.push({ t, eye: p.pos, floor: floorUnderPath(p.pos[0], p.pos[2], p.pos[1], 'route') });
+      }
+      return { bb: { min: bb.min.toArray(), max: bb.max.toArray() }, pts };
+    },
+    getShuttleFleet: () => (campusRoutes && campusRoutes.fleet ? campusRoutes.fleet.map((entry) => {
+      const nose = new THREE.Vector3(0, 0, -1).applyQuaternion(entry.mesh.quaternion);
+      return {
+        routeId: entry.mesh.userData.routeId,
+        visible: entry.mesh.visible && entry.mesh.parent && entry.mesh.parent.visible,
+        pos: entry.mesh.position.toArray(),
+        progress: entry.progress,
+        nose: nose.toArray(),
+      };
+    }) : []),
     getVisibleLabels: () => [...els.labels.querySelectorAll('.map-label')]
       .filter((btn) => !btn.hidden && Number(btn.dataset.opacity || btn.style.opacity || 0) > 0.45)
       .map((btn) => {
