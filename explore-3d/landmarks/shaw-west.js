@@ -406,7 +406,8 @@ function makePalette(THREE) {
     bronze: mat(THREE, 0x5a4634, { roughness: 0.48, metalness: 0.28 }),
     sage: mat(THREE, 0x7d9470, { roughness: 0.74 }),
     sageDeep: mat(THREE, 0x5d7354, { roughness: 0.76 }),
-    flute: mat(THREE, 0x9aa3a6, { roughness: 0.68 }),
+    flute: mat(THREE, 0xd5d8d4, { roughness: 0.62 }),
+    fluteDeep: mat(THREE, 0x7f888c, { roughness: 0.74 }),
     shawHallWhite: mat(THREE, 0xf6f4ee, { roughness: 0.58 }),
     shawTile: mat(THREE, 0xb7c2c6, { roughness: 0.62 }),
     cwcCharcoal: mat(THREE, 0x5c6468, { roughness: 0.68 }),
@@ -705,10 +706,10 @@ function addParapetCoping(THREE, parent, mats, w, d, y, coping = mats.coping) {
 }
 
 function addFlutedBand(THREE, parent, mats, w, h, y, z, count = 18, fluteMat = mats.flute) {
-  box(THREE, parent, w, h, 0.12, mats.flute, 0, y, z, false);
+  box(THREE, parent, w, h, 0.16, mats.fluteDeep || mats.flute, 0, y, z, false);
   for (let i = 0; i < count; i++) {
     const x = -w / 2 + (w * (i + 0.5)) / count;
-    box(THREE, parent, 0.08, h * 0.96, 0.1, fluteMat, x, y, z + 0.08, false);
+    box(THREE, parent, 0.11, h * 0.96, 0.16, fluteMat, x, y, z + 0.12, false);
   }
 }
 
@@ -939,10 +940,10 @@ function buildSirRunRunShawHall(THREE, mats, getGroundY) {
 
   // Fluted concrete mid-band under the cantilever, as in the Commons photo.
   addFlutedBand(THREE, g, mats, w * 0.9, 3.15, 4.55, d * 0.4, 24, mats.flute);
-  box(THREE, g, 0.12, 3.05, d * 0.7, mats.flute, w * 0.47, 4.55, -0.2, false);
+  box(THREE, g, 0.16, 3.05, d * 0.7, mats.fluteDeep, w * 0.47, 4.55, -0.2, false);
   for (let i = 0; i < 12; i++) {
     const z = -d * 0.32 + (d * 0.64 * (i + 0.5)) / 12;
-    box(THREE, g, 0.1, 2.92, 0.08, mats.flute, w * 0.47 + 0.08, 4.55, z, false);
+    box(THREE, g, 0.16, 2.92, 0.11, mats.flute, w * 0.47 + 0.12, 4.55, z, false);
   }
 
   // Cantilevered auditorium box with vertical panel joints and a flat coping.
