@@ -207,12 +207,23 @@ function inSurveyBox(east, south, box, pad = 1.6) {
     && south >= Math.min(s0, s1) - pad && south <= Math.max(s0, s1) + pad;
 }
 
-function exclusionHit(east, south, ring, item) {
+function exclusionHit(east, south, ring, item, buildingIndex) {
   if (!item) return false;
-  if (item.surveyBox && inSurveyBox(east, south, item.surveyBox, 1.8)) return true;
+  if (buildingIndex != null) {
+    if (Array.isArray(item.osmIds) && item.osmIds.includes(buildingIndex)) return true;
+    if (Array.isArray(item.buildingIds) && item.buildingIds.includes(buildingIndex)) return true;
+  }
+  if (item.surveyBox && inSurveyBox(east, south, item.surveyBox, 2.4)) return true;
   const surveyRing = item.ring || item.surveyRing;
   if (surveyRing && (pointInRing(east, south, surveyRing) || (ring && ring.some((p) => pointInRing(p[0], p[1], surveyRing))))) {
     return true;
+  }
+  if (item.radius) {
+    const centre = item.anchor || (surveyRing ? ringCentroid(surveyRing) : null);
+    if (centre) {
+      if (Math.hypot(east - centre[0], south - centre[1]) <= item.radius + 1.2) return true;
+      if (ring && ring.some((p) => Math.hypot(p[0] - centre[0], p[1] - centre[1]) <= item.radius)) return true;
+    }
   }
   const track = item.points || item.survey;
   if (track && track.length >= 2) {
@@ -243,44 +254,72 @@ function zoneExclusionLists() {
   ];
 }
 
-function pointInCampusClearance(east, south, ring) {
+const LANDMARK_CLEARANCE = [
+  { name: 'New Asia Water Tower', east: 427.0, south: 1604.5, radius: 14 },
+  { name: 'United College Water Tower', east: 77.5, south: 1591.5, radius: 14 },
+  { name: 'Pavilion of Harmony', east: 564.0, south: 1518.0, radius: 18 },
+  { name: 'University Mall', east: 191.0, south: 1738.0, radius: 16 },
+  { name: 'Gate of Wisdom', east: 91.0, south: 1740.0, radius: 14 },
+  { name: 'Lake Ad Excellentiam', east: 516.0, south: 2178.0, radius: 42 },
+  { name: 'Haddon-Cave grandstand', east: 652.0, south: 1906.0, radius: 82 },
+  { name: 'Lingnan Stadium', east: 504.9, south: 2242.8, radius: 58 },
+  { name: 'Hyatt Regency Sha Tin', east: 690.3, south: 2603.2, radius: 52 },
+  { name: 'CUHK Medical Centre', east: 703.2, south: 2403.2, radius: 62 },
+];
+
+function landmarkClearanceHit(east, south, ring) {
+  for (const pad of LANDMARK_CLEARANCE) {
+    if (Math.hypot(east - pad.east, south - pad.south) <= pad.radius) return true;
+    if (ring && ring.some((p) => Math.hypot(p[0] - pad.east, p[1] - pad.south) <= pad.radius * 0.82)) return true;
+  }
+  return false;
+}
+
+function pointInCampusClearance(east, south, ring, buildingIndex) {
   if (typeof inScienceParkFootprint === 'function' && inScienceParkFootprint(east, south, 8)) return true;
+  if (ring && ring.some((p) => typeof inScienceParkFootprint === 'function' && inScienceParkFootprint(p[0], p[1], 4))) return true;
   if (typeof pointOnCycleTrack === 'function' && pointOnCycleTrack(east, south, 4)) return true;
+  if (ring && ring.some((p) => typeof pointOnCycleTrack === 'function' && pointOnCycleTrack(p[0], p[1], 4))) return true;
   if (pointInRing(east, south, STADIUM_RING) || distToRing(east, south, STADIUM_RING) < 10) return true;
   if (Math.hypot(east - 652, south - 1906) < 78) return true;
   if (ring && ring.some((p) => Math.hypot(p[0] - 652, p[1] - 1906) < 70)) return true;
   if (east > 455 && east < 560 && south > 2175 && south < 2340) return true;
+  if (landmarkClearanceHit(east, south, ring)) return true;
   for (const list of zoneExclusionLists()) {
     for (const item of list || []) {
-      if (exclusionHit(east, south, ring, item)) return true;
+      if (exclusionHit(east, south, ring, item, buildingIndex)) return true;
     }
   }
   return false;
 }
 
-function buildingExcluded(ring) {
+function buildingExcluded(ring, buildingIndex, lakeRing) {
   const [east, south] = ringCentroid(ring);
-  if (pointInExclusion(east, south, 1.8)) return true;
+  if (pointInExclusion(east, south, 2.2)) return true;
+  if (lakeRing && (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 10)) return true;
+  if (lakeRing && ring.some((p) => pointInRing(p[0], p[1], lakeRing) || distToRing(p[0], p[1], lakeRing) < 6)) return true;
   for (const item of CENTRAL_UPPER_EXCLUSIONS) {
+    if (exclusionHit(east, south, ring, item, buildingIndex)) return true;
     if (pointInRing(east, south, item.ring)) return true;
     if (ring.some((p) => pointInRing(p[0], p[1], item.ring))) return true;
   }
   for (const item of LOWER_CAMPUS_EXCLUSIONS) {
-    if (inSurveyBox(east, south, item.surveyBox, 1.8)) return true;
+    if (exclusionHit(east, south, ring, item, buildingIndex)) return true;
+    if (inSurveyBox(east, south, item.surveyBox, 2.2)) return true;
     if (item.surveyRing && (pointInRing(east, south, item.surveyRing) || ring.some((p) => pointInRing(p[0], p[1], item.surveyRing)))) {
       return true;
     }
   }
   for (const item of [...CHUNG_CHI_ACADEMIC_EXCLUSIONS, ...NA_UC_EXCLUSIONS, ...SHAW_WEST_EXCLUSIONS]) {
-    if (exclusionHit(east, south, ring, item)) return true;
+    if (exclusionHit(east, south, ring, item, buildingIndex)) return true;
   }
   if (harbourExclusionHit(east, south, ring)) return true;
   if (typeof scienceParkBuildingExcluded === 'function' && scienceParkBuildingExcluded(ring)) return true;
-  if (pointInCampusClearance(east, south, ring)) return true;
+  if (pointInCampusClearance(east, south, ring, buildingIndex)) return true;
   return false;
 }
 
-function makeCanvasTexture(draw, size = 256) {
+function makeCanvasTexture(draw, size = 512) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
@@ -288,135 +327,283 @@ function makeCanvasTexture(draw, size = 256) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   return tex;
 }
 
-function drawWindowGrid(ctx, size, wall, glass, frame, cols, rows, inset = 0.18) {
-  ctx.fillStyle = wall;
+const FACADE_PALETTES = {
+  sandstone: {
+    wall: '#d8c09a',
+    wallShade: '#c9ae86',
+    slab: '#b08962',
+    frame: '#8d7356',
+    glass: '#1d3340',
+    glassHi: '#3d6274',
+    sill: '#efe4cc',
+    plinth: 0x6f5b45,
+    roof: 0xcbb89a,
+    parapet: 0xe7dcc6,
+    penthouse: 0x9aa3a8,
+  },
+  cream: {
+    wall: '#eadcc4',
+    wallShade: '#dcccb0',
+    slab: '#c4b089',
+    frame: '#9a8a70',
+    glass: '#1c303a',
+    glassHi: '#3a5c6c',
+    sill: '#f4ecdc',
+    plinth: 0x8a7860,
+    roof: 0xd9cbb4,
+    parapet: 0xf0e6d4,
+    penthouse: 0xa8b0b4,
+  },
+  precast: {
+    wall: '#d5d8d6',
+    wallShade: '#c5c9c8',
+    slab: '#9aa19f',
+    frame: '#6f7778',
+    glass: '#1a2c34',
+    glassHi: '#355868',
+    sill: '#eef1f0',
+    plinth: 0x6d7472,
+    roof: 0xc5ccce,
+    parapet: 0xe4e8ea,
+    penthouse: 0x8d959c,
+  },
+  ochre: {
+    wall: '#d7b08a',
+    wallShade: '#c89a72',
+    slab: '#a86a48',
+    frame: '#8a5438',
+    glass: '#1d3038',
+    glassHi: '#3d5c68',
+    sill: '#f0dcc4',
+    plinth: 0x7a4e38,
+    roof: 0xc98462,
+    parapet: 0xe8c8ae,
+    penthouse: 0x9aa0a4,
+  },
+};
+
+function paintStoreyFacade(ctx, size, palette) {
+  ctx.fillStyle = palette.wall;
   ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 700; i++) {
+    const x = hash2(i, 2.7) * size;
+    const y = hash2(i, 8.1) * size;
+    const a = 0.03 + hash2(i, 4.4) * 0.05;
+    ctx.fillStyle = hash2(i, 1.3) > 0.5 ? `rgba(255,255,255,${a})` : `rgba(48,40,32,${a})`;
+    ctx.fillRect(x, y, 1.6, 1.6);
+  }
+  ctx.fillStyle = palette.slab;
+  ctx.fillRect(0, size - 54, size, 54);
+  ctx.fillStyle = palette.wallShade;
+  ctx.fillRect(0, 0, size, 28);
+  const cols = 4;
   const cw = size / cols;
-  const rh = size / rows;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const x = c * cw + cw * inset;
-      const y = r * rh + rh * (inset + 0.06);
-      const w = cw * (1 - inset * 2);
-      const h = rh * (1 - inset * 2 - 0.08);
-      ctx.fillStyle = frame;
-      ctx.fillRect(x - 1.5, y - 1.5, w + 3, h + 3);
-      ctx.fillStyle = glass;
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = 'rgba(255,255,255,0.18)';
-      ctx.fillRect(x, y, w * 0.42, h);
-    }
+  for (let c = 0; c < cols; c++) {
+    const x = c * cw + cw * 0.16;
+    const y = 78;
+    const w = cw * 0.68;
+    const h = 268;
+    ctx.fillStyle = palette.frame;
+    ctx.fillRect(x - 8, y - 8, w + 16, h + 22);
+    ctx.fillStyle = palette.glass;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = palette.glassHi;
+    ctx.fillRect(x + 6, y + 6, w * 0.42, h - 12);
+    ctx.fillStyle = 'rgba(214,232,240,0.28)';
+    ctx.fillRect(x + 8, y + 8, w * 0.22, h - 16);
+    ctx.fillStyle = palette.frame;
+    ctx.fillRect(x + w * 0.5 - 3, y, 6, h);
+    ctx.fillRect(x, y + h * 0.48, w, 5);
+    ctx.fillStyle = palette.sill;
+    ctx.fillRect(x - 10, y + h + 4, w + 20, 16);
+    ctx.fillStyle = palette.frame;
+    ctx.fillRect(c * cw + cw * 0.5 - 4, 28, 8, size - 82);
   }
 }
 
 function makeFacadeTextures() {
-  return {
-    sandstone: makeCanvasTexture((ctx, size) => {
-      drawWindowGrid(ctx, size, '#e6d3b4', '#6d8ea3', '#c4b08e', 4, 4, 0.2);
-      ctx.fillStyle = 'rgba(168, 132, 92, 0.18)';
-      ctx.fillRect(0, size - 10, size, 10);
-    }),
-    glass: makeCanvasTexture((ctx, size) => {
-      ctx.fillStyle = '#8aa4b4';
-      ctx.fillRect(0, 0, size, size);
-      const cols = 6;
-      const rows = 8;
-      const cw = size / cols;
-      const rh = size / rows;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          ctx.fillStyle = r % 2 ? '#6f93a8' : '#7ea0b4';
-          ctx.fillRect(c * cw + 2, r * rh + 2, cw - 4, rh - 4);
-          ctx.fillStyle = 'rgba(230,242,248,0.22)';
-          ctx.fillRect(c * cw + 3, r * rh + 3, (cw - 6) * 0.38, rh - 6);
-        }
-      }
-      ctx.strokeStyle = '#d7e2e8';
-      ctx.lineWidth = 2;
-      for (let c = 0; c <= cols; c++) {
-        ctx.beginPath();
-        ctx.moveTo(c * cw, 0);
-        ctx.lineTo(c * cw, size);
-        ctx.stroke();
-      }
-      for (let r = 0; r <= rows; r++) {
-        ctx.beginPath();
-        ctx.moveTo(0, r * rh);
-        ctx.lineTo(size, r * rh);
-        ctx.stroke();
-      }
-    }),
-    residential: makeCanvasTexture((ctx, size) => {
-      ctx.fillStyle = '#e8dcc8';
-      ctx.fillRect(0, 0, size, size);
-      const rows = 5;
-      const rh = size / rows;
-      for (let r = 0; r < rows; r++) {
-        ctx.fillStyle = '#d7c4a8';
-        ctx.fillRect(0, r * rh, size, 7);
-        ctx.fillStyle = '#c9b496';
-        ctx.fillRect(0, r * rh + rh - 9, size, 9);
-        for (let c = 0; c < 4; c++) {
-          const x = 10 + c * 62;
-          ctx.fillStyle = '#5f7f90';
-          ctx.fillRect(x, r * rh + 14, 28, 26);
-          ctx.fillStyle = 'rgba(255,255,255,0.16)';
-          ctx.fillRect(x, r * rh + 14, 12, 26);
-        }
-      }
-    }),
-    terracotta: makeCanvasTexture((ctx, size) => {
-      drawWindowGrid(ctx, size, '#d7b39a', '#5d7d8c', '#c49278', 4, 4, 0.22);
-      ctx.fillStyle = '#b56a4a';
-      ctx.fillRect(0, size - 28, size, 28);
-      ctx.fillStyle = '#c98462';
-      ctx.fillRect(0, 0, size, 8);
-    }),
-  };
+  const textures = {};
+  for (const [kind, palette] of Object.entries(FACADE_PALETTES)) {
+    textures[kind] = makeCanvasTexture((ctx, size) => paintStoreyFacade(ctx, size, palette));
+  }
+  return textures;
 }
 
-function facadeKind(height, east, south) {
-  const t = hash2(east, south);
-  if (height >= 36 || (height >= 28 && t > 0.72)) return 'glass';
-  if (south > 2000 && east > 180) return t > 0.45 ? 'terracotta' : 'residential';
-  if (south < 1650) return t > 0.4 ? 'residential' : 'sandstone';
-  if (height >= 22) return t > 0.55 ? 'sandstone' : 'glass';
-  return t > 0.5 ? 'sandstone' : 'terracotta';
+function buildingSeed(index, east, south, name) {
+  const label = String(name || '');
+  let n = (index + 1) * 19.17 + east * 0.13 + south * 0.07;
+  for (let i = 0; i < label.length; i++) n += label.charCodeAt(i) * (i + 3);
+  return hash2(n, east + south + index);
 }
 
-function buildingStyle(height, east, south) {
-  const kind = facadeKind(height, east, south);
-  if (kind === 'glass') return { kind, wall: 0xd5e2e8, roof: 0xc5d0d6, accent: true };
-  if (kind === 'residential') return { kind, wall: 0xeadfce, roof: 0xd9cbb6, accent: false };
-  if (kind === 'terracotta') return { kind, wall: 0xe4c4ae, roof: 0xc98462, accent: true };
-  return { kind, wall: 0xf0e2cc, roof: 0xd8c8ae, accent: height >= 24 };
+function facadeKind(index, height, east, south, name) {
+  const t = buildingSeed(index, east, south, name);
+  if (height >= 34 && t > 0.62) return 'precast';
+  if (t > 0.74) return 'ochre';
+  if (t > 0.48) return 'sandstone';
+  if (t > 0.22) return 'cream';
+  return 'precast';
 }
 
-function applyFacadeUVs(geo, tileW, tileH) {
-  geo.computeVertexNormals();
-  const pos = geo.getAttribute('position');
-  const nor = geo.getAttribute('normal');
-  const uv = new Float32Array(pos.count * 2);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const ny = Math.abs(nor.getY(i));
-    if (ny > 0.65) {
-      uv[i * 2] = x / (tileW * 2.2);
-      uv[i * 2 + 1] = z / (tileH * 2.2);
-    } else {
-      const along = Math.abs(nor.getX(i)) > Math.abs(nor.getZ(i)) ? z : x;
-      uv[i * 2] = along / tileW;
-      uv[i * 2 + 1] = y / tileH;
+function buildingStyle(index, height, east, south, name) {
+  const kind = facadeKind(index, height, east, south, name);
+  const palette = FACADE_PALETTES[kind];
+  return { kind, palette, accent: height >= 18 };
+}
+
+function ringScenePoints(ring) {
+  return ring.map((p) => surveyToScene(p[0], p[1]));
+}
+
+function ringSignedAreaXZ(sceneRing) {
+  let area = 0;
+  for (let i = 0; i < sceneRing.length; i++) {
+    const p = sceneRing[i];
+    const q = sceneRing[(i + 1) % sceneRing.length];
+    area += p[0] * q[1] - q[0] * p[1];
+  }
+  return area;
+}
+
+function makeFacadeOverlayGeometry(sceneRing, height, baseY, bayW, storeyH, plinthH) {
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+  const ccw = ringSignedAreaXZ(sceneRing) > 0;
+  let along = 0;
+  const y0 = baseY + plinthH * 0.08;
+  const y1 = baseY + height - 0.04;
+  const v0 = 0.04;
+  const v1 = Math.max(1, (height - plinthH) / storeyH);
+  for (let i = 0; i < sceneRing.length; i++) {
+    const a = sceneRing[i];
+    const b = sceneRing[(i + 1) % sceneRing.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 0.12) {
+      along += len;
+      continue;
+    }
+    let nx = dz / len;
+    let nz = -dx / len;
+    if (!ccw) {
+      nx = -nx;
+      nz = -nz;
+    }
+    const ox = nx * 0.035;
+    const oz = nz * 0.035;
+    const u0 = along / bayW;
+    const u1 = (along + len) / bayW;
+    const base = positions.length / 3;
+    positions.push(
+      a[0] + ox, y0, a[1] + oz,
+      b[0] + ox, y0, b[1] + oz,
+      b[0] + ox, y1, b[1] + oz,
+      a[0] + ox, y1, a[1] + oz,
+    );
+    for (let k = 0; k < 4; k++) normals.push(nx, 0, nz);
+    uvs.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    along += len;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  return geo;
+}
+
+function makeFloorWindowBands(sceneRing, floors, height, baseY, plinthH, storeyH) {
+  const glass = [];
+  const frames = [];
+  const ccw = ringSignedAreaXZ(sceneRing) > 0;
+  for (let i = 0; i < sceneRing.length; i++) {
+    const a = sceneRing[i];
+    const b = sceneRing[(i + 1) % sceneRing.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 1.15) continue;
+    let nx = dz / len;
+    let nz = -dx / len;
+    if (!ccw) {
+      nx = -nx;
+      nz = -nz;
+    }
+    const yaw = Math.atan2(dx, dz);
+    const mx = (a[0] + b[0]) * 0.5 + nx * 0.06;
+    const mz = (a[1] + b[1]) * 0.5 + nz * 0.06;
+    const bays = Math.max(1, Math.round(len / 1.85));
+    const bay = len / bays;
+    for (let f = 0; f < floors; f++) {
+      const y = baseY + Math.max(plinthH, f * storeyH) + storeyH * 0.52;
+      if (y > baseY + height - 0.28) continue;
+      const winH = Math.min(storeyH * 0.52, 1.18);
+      for (let bayIndex = 0; bayIndex < bays; bayIndex++) {
+        const t = (bayIndex + 0.5) / bays;
+        const x = a[0] + dx * t + nx * 0.07;
+        const z = a[1] + dz * t + nz * 0.07;
+        const w = Math.min(bay * 0.62, 1.18);
+        const pane = new THREE.BoxGeometry(0.08, winH, w);
+        pane.rotateY(yaw);
+        pane.translate(x, y, z);
+        glass.push(pane);
+        const frame = new THREE.BoxGeometry(0.04, winH + 0.08, w + 0.08);
+        frame.rotateY(yaw);
+        frame.translate(x + nx * 0.01, y, z + nz * 0.01);
+        frames.push(frame);
+      }
+      const band = new THREE.BoxGeometry(0.12, 0.07, len * 0.96);
+      band.rotateY(yaw);
+      band.translate(mx, baseY + (f + 1) * storeyH - 0.04, mz);
+      frames.push(band);
     }
   }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return { glass, frames };
+}
+
+function claimArticulatedOsmFacades(group) {
+  const hideExact = new Set([
+    'campus-roofs',
+    'campus-parapets',
+    'campus-penthouses',
+    'campus-concrete-roofs',
+    'campus-concrete-parapets',
+    'campus-mechanical-penthouses',
+    'campus-rooftop-hvac',
+    'campus-service-cores',
+  ]);
+  const hidePrefix = ['campus-buildings-', 'campus-facade-'];
+  const claim = () => {
+    group.traverse((obj) => {
+      if (!obj.name) return;
+      if (hideExact.has(obj.name) || hidePrefix.some((p) => obj.name.startsWith(p))) {
+        obj.visible = false;
+      }
+      if (obj.name.startsWith('osm-articulated-')) obj.visible = true;
+    });
+  };
+  queueMicrotask(claim);
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      claim();
+      requestAnimationFrame(claim);
+    });
+  }
+  setTimeout(claim, 40);
+  setTimeout(claim, 240);
+  setTimeout(claim, 800);
 }
 
 function lakeLevel(lake, sampler, flatten) {
@@ -704,7 +891,11 @@ function addTrees(group, data, sampler, flatten) {
 function addPenthouses(group, houses) {
   if (!houses.length) return;
   const geo = new THREE.BoxGeometry(1, 1, 1);
-  const mat = new THREE.MeshStandardMaterial({ color: 0xcfc6b8, roughness: 0.7 });
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x9aa3a8,
+    roughness: 0.42,
+    metalness: 0.38,
+  });
   const mesh = new THREE.InstancedMesh(geo, mat, houses.length);
   const dummy = new THREE.Object3D();
   houses.forEach((h, i) => {
@@ -715,7 +906,7 @@ function addPenthouses(group, houses) {
     mesh.setMatrixAt(i, dummy.matrix);
   });
   mesh.castShadow = true;
-  mesh.name = 'campus-penthouses';
+  mesh.name = 'osm-articulated-penthouses';
   group.add(mesh);
 }
 
@@ -833,69 +1024,145 @@ export function buildCampus(data) {
   // Campus roads, East Rail and highways are drawn by the dedicated corridor modules.
 
   const wallBuckets = new Map();
+  const overlayBuckets = new Map();
+  const plinthBuckets = new Map();
   const roofBuckets = new Map();
   const parapetBuckets = new Map();
+  const glassGeos = [];
+  const frameGeos = [];
   const penthouses = [];
+  const lakeRing = data.lake && data.lake[0];
   let kept = 0;
   let skipped = 0;
-  for (const b of data.buildings || []) {
-    if (!b.r || b.r.length < 3) continue;
-    if (buildingExcluded(b.r)) {
+  (data.buildings || []).forEach((b, index) => {
+    if (!b.r || b.r.length < 3) return;
+    if (buildingExcluded(b.r, index, lakeRing)) {
       skipped += 1;
-      continue;
+      return;
     }
     kept += 1;
     const height = Math.max(3.2, b.h * SCALE);
     const e = b.r.reduce((s, p) => s + p[0], 0) / b.r.length;
     const s = b.r.reduce((s0, p) => s0 + p[1], 0) / b.r.length;
     const y = sampler.sceneHeight(e, s, flatten);
-    const style = buildingStyle(b.h, e, s);
+    const style = buildingStyle(index, b.h, e, s, b.n || b.name);
+    const floors = Math.max(1, Math.round(b.h / 3.35));
+    const storeyH = height / floors;
+    const plinthH = Math.min(storeyH * 0.92, Math.max(0.72, storeyH * 0.78));
+    const sceneRing = ringScenePoints(b.r);
+    const bayW = 1.85;
+
     const wallGeo = new THREE.ExtrudeGeometry(shapeFromRing(b.r), { depth: height, bevelEnabled: false });
     wallGeo.rotateX(-Math.PI / 2);
     wallGeo.translate(0, y, 0);
-    applyFacadeUVs(wallGeo, style.kind === 'glass' ? 2.4 : 3.3, style.kind === 'residential' ? 3.1 : 3.5);
     if (!wallBuckets.has(style.kind)) wallBuckets.set(style.kind, []);
     wallBuckets.get(style.kind).push(wallGeo);
 
-    const capH = style.accent ? 0.42 : 0.32;
-    const capGeo = new THREE.ExtrudeGeometry(shapeFromRing(scaleRing(b.r, 1.02)), { depth: capH, bevelEnabled: false });
+    const overlayGeo = makeFacadeOverlayGeometry(sceneRing, height, y, bayW, storeyH, plinthH);
+    if (!overlayBuckets.has(style.kind)) overlayBuckets.set(style.kind, []);
+    overlayBuckets.get(style.kind).push(overlayGeo);
+
+    const windows = makeFloorWindowBands(sceneRing, floors, height, y, plinthH, storeyH);
+    glassGeos.push(...windows.glass);
+    frameGeos.push(...windows.frames);
+
+    const plinthGeo = new THREE.ExtrudeGeometry(shapeFromRing(scaleRing(b.r, 1.035)), {
+      depth: plinthH,
+      bevelEnabled: false,
+    });
+    plinthGeo.rotateX(-Math.PI / 2);
+    plinthGeo.translate(0, y - 0.02, 0);
+    if (!plinthBuckets.has(style.palette.plinth)) plinthBuckets.set(style.palette.plinth, []);
+    plinthBuckets.get(style.palette.plinth).push(plinthGeo);
+
+    const capH = style.accent ? 0.38 : 0.28;
+    const capGeo = new THREE.ExtrudeGeometry(shapeFromRing(scaleRing(b.r, 1.015)), { depth: capH, bevelEnabled: false });
     capGeo.rotateX(-Math.PI / 2);
     capGeo.translate(0, y + height - 0.02, 0);
-    if (!roofBuckets.has(style.roof)) roofBuckets.set(style.roof, []);
-    roofBuckets.get(style.roof).push(capGeo);
+    if (!roofBuckets.has(style.palette.roof)) roofBuckets.set(style.palette.roof, []);
+    roofBuckets.get(style.palette.roof).push(capGeo);
 
-    const parapetGeo = new THREE.ExtrudeGeometry(shapeFromRing(scaleRing(b.r, 1.055)), { depth: 0.22, bevelEnabled: false });
+    const parapetGeo = new THREE.ExtrudeGeometry(shapeFromRing(scaleRing(b.r, 1.06)), { depth: 0.2, bevelEnabled: false });
     parapetGeo.rotateX(-Math.PI / 2);
-    parapetGeo.translate(0, y + height + capH - 0.08, 0);
-    const parapetColor = style.kind === 'terracotta' ? 0xc98462 : 0xe8dfd0;
-    if (!parapetBuckets.has(parapetColor)) parapetBuckets.set(parapetColor, []);
-    parapetBuckets.get(parapetColor).push(parapetGeo);
+    parapetGeo.translate(0, y + height + capH - 0.06, 0);
+    if (!parapetBuckets.has(style.palette.parapet)) parapetBuckets.set(style.palette.parapet, []);
+    parapetBuckets.get(style.palette.parapet).push(parapetGeo);
 
-    if (b.h >= 26) {
+    if (b.h >= 16) {
       const [x, z] = surveyToScene(e, s);
       penthouses.push({
-        x,
-        y: y + height + capH + 0.85,
-        z,
-        w: 2.4 + hash2(e, s) * 1.8,
-        h: 1.5 + hash2(s, e) * 0.8,
-        d: 2.1 + hash2(e + 9, s) * 1.4,
-        yaw: hash2(e, s + 4) * Math.PI,
+        x: x + (buildingSeed(index, e, s) - 0.5) * 1.3,
+        y: y + height + capH + 0.78,
+        z: z + (buildingSeed(index + 3, s, e) - 0.5) * 1.3,
+        w: 2.1 + buildingSeed(index, e, s) * 1.7,
+        h: 1.15 + buildingSeed(index, s, e) * 0.7,
+        d: 1.8 + buildingSeed(index, e + 9, s) * 1.3,
+        yaw: buildingSeed(index, e, s + 4) * Math.PI,
       });
     }
-  }
+  });
 
-  const facadeMats = {
-    sandstone: new THREE.MeshStandardMaterial({ map: textures.sandstone, color: 0xf3e6d2, roughness: 0.72 }),
-    glass: new THREE.MeshStandardMaterial({ map: textures.glass, color: 0xd7e6ee, roughness: 0.38, metalness: 0.12 }),
-    residential: new THREE.MeshStandardMaterial({ map: textures.residential, color: 0xf0e6d6, roughness: 0.74 }),
-    terracotta: new THREE.MeshStandardMaterial({ map: textures.terracotta, color: 0xf0d2be, roughness: 0.7 }),
-  };
+  const coreMats = {};
+  const facadeMats = {};
+  for (const [kind, palette] of Object.entries(FACADE_PALETTES)) {
+    coreMats[kind] = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(palette.wall),
+      roughness: 0.74,
+      metalness: 0.03,
+    });
+    facadeMats[kind] = new THREE.MeshStandardMaterial({
+      map: textures[kind],
+      color: 0xffffff,
+      roughness: 0.64,
+      metalness: 0.04,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+  }
   for (const [kind, geos] of wallBuckets) {
-    const mesh = new THREE.Mesh(mergeGeometries(geos), facadeMats[kind] || facadeMats.sandstone);
+    const mesh = new THREE.Mesh(mergeGeometries(geos), coreMats[kind] || coreMats.cream);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    mesh.name = 'campus-buildings-' + kind;
+    mesh.name = 'osm-articulated-walls-' + kind;
+    group.add(mesh);
+  }
+  for (const [kind, geos] of overlayBuckets) {
+    const mesh = new THREE.Mesh(mergeGeometries(geos), facadeMats[kind] || facadeMats.cream);
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    mesh.name = 'osm-articulated-facade-' + kind;
+    group.add(mesh);
+  }
+  if (glassGeos.length) {
+    const glass = new THREE.Mesh(
+      mergeGeometries(glassGeos),
+      new THREE.MeshStandardMaterial({ color: 0x1c3340, roughness: 0.22, metalness: 0.34 })
+    );
+    glass.castShadow = false;
+    glass.receiveShadow = true;
+    glass.name = 'osm-articulated-windows';
+    group.add(glass);
+  }
+  if (frameGeos.length) {
+    const frames = new THREE.Mesh(
+      mergeGeometries(frameGeos),
+      new THREE.MeshStandardMaterial({ color: 0xd8d0c2, roughness: 0.48, metalness: 0.16 })
+    );
+    frames.castShadow = false;
+    frames.receiveShadow = true;
+    frames.name = 'osm-articulated-mullions';
+    group.add(frames);
+  }
+  for (const [color, geos] of plinthBuckets) {
+    const mesh = new THREE.Mesh(
+      mergeGeometries(geos),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.86, metalness: 0.04 })
+    );
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = 'osm-articulated-plinths';
     group.add(mesh);
   }
   for (const [color, geos] of roofBuckets) {
@@ -905,21 +1172,22 @@ export function buildCampus(data) {
     );
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    mesh.name = 'campus-roofs';
+    mesh.name = 'osm-articulated-roofs';
     group.add(mesh);
   }
   for (const [color, geos] of parapetBuckets) {
     const mesh = new THREE.Mesh(
       mergeGeometries(geos),
-      new THREE.MeshStandardMaterial({ color, roughness: 0.7 })
+      new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.08 })
     );
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    mesh.name = 'campus-parapets';
+    mesh.name = 'osm-articulated-parapets';
     group.add(mesh);
   }
   addPenthouses(group, penthouses);
   addTrees(group, data, sampler, flatten);
+  claimArticulatedOsmFacades(group);
 
   group.userData.sampler = sampler;
   group.userData.flatten = flatten;
