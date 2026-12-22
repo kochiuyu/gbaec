@@ -66,6 +66,7 @@
 .label-layer {
   position: absolute;
   inset: 0;
+  z-index: 6;
   pointer-events: none;
   overflow: hidden;
 }
@@ -103,7 +104,7 @@
   top: .75rem;
   left: .75rem;
   right: .75rem;
-  z-index: 8;
+  z-index: 12;
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;
@@ -146,12 +147,12 @@
   position: absolute;
   top: 4.1rem;
   right: .75rem;
-  z-index: 9;
+  z-index: 20;
   width: min(20.5rem, calc(100vw - 1.5rem));
   max-height: calc(100% - 8.5rem);
   overflow: auto;
   padding: .9rem 1rem 1rem;
-  background: rgba(255,255,255,.95);
+  background: #fff;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -201,6 +202,14 @@
   border-color: var(--plum);
   background: var(--plum-soft);
 }
+.waypoint-list .waypoint-group {
+  margin: .55rem 0 .15rem;
+  font-size: .72rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
 .waypoint-list .wp-kicker {
   display: block;
   font-size: .72rem;
@@ -213,6 +222,17 @@
   margin: .8rem 0 0;
   color: var(--ink-soft);
   font-size: .88rem;
+}
+
+.drawer-routes { margin-top: .85rem; }
+.drawer-route-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.drawer-route-toggles .chip {
+  border: 1px solid var(--line);
+  background: var(--bg);
 }
 
 .guide-bar[hidden],
@@ -292,6 +312,21 @@
   clip: rect(0 0 0 0);
 }
 
+@media (max-width: 520px) {
+  .explore-hud { gap: .35rem; }
+  .mode-switch, .hud-toggles {
+    flex-wrap: nowrap;
+    gap: .16rem;
+    padding: .18rem;
+    border-radius: 14px;
+  }
+  .mode-btn, .chip {
+    padding: .28rem .42rem;
+    font-size: .72rem;
+  }
+  .hud-toggles .chip { white-space: nowrap; }
+}
+
 @media (max-width: 760px) {
   .explore-top { gap: .6rem; padding: .45rem .7rem; }
   .explore-top .brand__text { display: none; }
@@ -303,10 +338,14 @@
     right: 0;
     left: 0;
     width: auto;
-    max-height: 46%;
+    max-height: 78%;
     border-radius: 16px 16px 0 0;
     transform: translateY(110%);
   }
+  .waypoint-list { gap: .22rem; }
+  .waypoint-list button { padding: .28rem .6rem; }
+  .waypoint-list .wp-kicker { font-size: .66rem; }
+  .waypoint-list .waypoint-group { margin: .35rem 0 .05rem; }
   .control-drawer.is-open { transform: none; }
   .guide-bar, .walk-pad { bottom: 2.1rem; }
   .status-line { display: none; }
