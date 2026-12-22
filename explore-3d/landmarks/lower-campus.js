@@ -395,6 +395,14 @@ function makeMaterials(THREE) {
     canopyWhite: mat(THREE, 0xf3f1ea, { roughness: 0.52, side: THREE.DoubleSide }),
     canopyUnder: mat(THREE, 0xe8e4da, { roughness: 0.62, side: THREE.DoubleSide }),
     seatGrey: mat(THREE, 0xb7b3aa, { roughness: 0.78 }),
+    warmGranite: mat(THREE, 0xd4b48a, { roughness: 0.78, polygonOffset: true }),
+    lawn: mat(THREE, 0x5a9a46, { map: grassMap, roughness: 0.92, polygonOffset: true }),
+    pool: mat(THREE, 0x2aa8b8, {
+      roughness: 0.12, metalness: 0.18, emissive: 0x147888, emissiveIntensity: 0.22, polygonOffset: true,
+    }),
+    poolDeck: mat(THREE, 0xe8e2d4, { roughness: 0.78 }),
+    ambulance: mat(THREE, 0x3d4348, { roughness: 0.88, polygonOffset: true }),
+    canopyWalk: mat(THREE, 0xd9d3c6, { roughness: 0.7 }),
   };
 }
 
@@ -1158,8 +1166,33 @@ function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
   const padLift = 1.85;
   g.position.set(x, y + padLift, z);
 
-  addMesh(g, box(THREE, 100, 1.7, 58, mats.concrete, 0, -0.95, 0), false);
-  addMesh(g, box(THREE, 102, 0.12, 60, mats.paving, 0, -0.02, 0), false);
+  // Oval apron follows the 400 m track so the west curve stays clear.
+  const apron = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.7, 64), mats.concrete);
+  apron.scale.set(50.4, 1, 26.6);
+  apron.position.y = -0.95;
+  addMesh(g, apron, false);
+  const apronTop = new THREE.Mesh(new THREE.CircleGeometry(1, 64), mats.paving);
+  apronTop.scale.set(51.2, 27.2, 1);
+  apronTop.rotateX(-Math.PI / 2);
+  apronTop.position.y = -0.02;
+  apronTop.receiveShadow = true;
+  g.add(apronTop);
+  const vergeRing = new THREE.Mesh(new THREE.RingGeometry(1, 1.12, 64), mats.lawn);
+  vergeRing.scale.set(51.4, 27.4, 1);
+  vergeRing.rotateX(-Math.PI / 2);
+  vergeRing.position.y = -0.01;
+  vergeRing.receiveShadow = true;
+  g.add(vergeRing);
+
+  // West retaining terrace and covered walkway sit outside the outer lane.
+  addMesh(g, box(THREE, 3.6, 1.7, 30.2, mats.stone, -54.2, -0.48, 0.2), false);
+  addMesh(g, box(THREE, 4.4, 0.12, 30.8, mats.paving, -54.0, 0.42, 0.2), false);
+  addMesh(g, box(THREE, 4.8, 0.12, 31.2, mats.canopyWalk, -54.0, 2.72, 0.2), false);
+  addMesh(g, box(THREE, 0.12, 0.55, 31.0, mats.hedge, -56.3, 0.78, 0.2), false);
+  for (const zz of [-13.2, -6.6, 0.2, 6.8, 13.4]) {
+    addMesh(g, cyl(THREE, 0.09, 0.1, 2.45, mats.metal, -52.1, 1.48, zz, 8), false);
+    addMesh(g, cyl(THREE, 0.09, 0.1, 2.45, mats.metal, -55.9, 1.48, zz, 8), false);
+  }
 
   const band = (rx, rz, thick, yy, material) => {
     const shape = new THREE.Shape();
@@ -1221,6 +1254,122 @@ function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
 
   g.userData.anchor = [x, y + padLift + 12, z];
   return g;
+}
+
+function addCampusTree(THREE, mats, group, x, y, z, scale = 1, palm = false) {
+  addMesh(group, cyl(THREE, palm ? 0.08 * scale : 0.1 * scale, palm ? 0.12 * scale : 0.15 * scale, (palm ? 3.2 : 1.7) * scale, mats.trunk, x, y + (palm ? 1.6 : 0.85) * scale, z, 7));
+  if (palm) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const frond = new THREE.Mesh(new THREE.ConeGeometry(0.2 * scale, 1.55 * scale, 5), mats.willowLite);
+      frond.position.set(x + Math.cos(a) * 0.5 * scale, y + 3.2 * scale, z + Math.sin(a) * 0.5 * scale);
+      frond.rotation.z = Math.cos(a) * 0.85;
+      frond.rotation.x = Math.sin(a) * 0.85;
+      addMesh(group, frond, true);
+    }
+  } else {
+    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05 * scale, 0), mats.willow);
+    leaf.position.set(x, y + 2.2 * scale, z);
+    leaf.scale.set(1.05, 0.86, 1.05);
+    addMesh(group, leaf, true);
+  }
+}
+
+function buildCytArrivalPlaza(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'cyt-arrival-plaza';
+  // Sit the warm granite plaza on the University Station approach, north of
+  // the CYT entrance facade (scene z ≈ 36), so the steps read from Exit B.
+  const [x, z] = toScene(636, 2486);
+  // Lift above the Rev 91 walkthrough beige ground (top ≈ -0.01).
+  g.position.set(x, Math.max(0.06, getGroundY(x, z) + 0.24), z);
+  addMesh(g, box(THREE, 28.4, 0.12, 11.6, mats.warmGranite, 0.4, 0.08, 0), false);
+  addMesh(g, box(THREE, 29.2, 0.06, 0.42, mats.stonePale, 0.4, 0.14, -5.7), false);
+  for (let i = 0; i < 6; i++) {
+    addMesh(g, box(THREE, 12.6 - i * 0.1, 0.14, 0.7, mats.stonePale, 0.3, 0.16 + i * 0.12, 3.6 + i * 0.62), false);
+  }
+  addMesh(g, box(THREE, 7.4, 0.16, 2.8, mats.lawn, -9.2, 0.16, -2.4), false);
+  addMesh(g, box(THREE, 7.4, 0.16, 2.8, mats.lawn, 9.6, 0.16, -2.4), false);
+  addMesh(g, box(THREE, 6.8, 0.5, 2.2, mats.hedge, -9.2, 0.46, -2.4), false);
+  addMesh(g, box(THREE, 6.8, 0.5, 2.2, mats.hedge, 9.6, 0.46, -2.4), false);
+  addCampusTree(THREE, mats, g, -12.4, 0.1, -3.6, 1.08, true);
+  addCampusTree(THREE, mats, g, 12.8, 0.1, -3.6, 1.08, true);
+  addCampusTree(THREE, mats, g, -11.6, 0.1, 2.2, 0.98, false);
+  addCampusTree(THREE, mats, g, 12.2, 0.1, 2.2, 0.98, false);
+  return g;
+}
+
+function buildCuhkmcApron(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'cuhkmc-ambulance-apron';
+  const [x, z] = toScene(703, 2446);
+  g.position.set(x, Math.max(0.05, getGroundY(x, z) + 0.22), z);
+  addMesh(g, box(THREE, 22.4, 0.1, 10.6, mats.ambulance, 0, 0.07, 0), false);
+  addMesh(g, box(THREE, 24.2, 0.08, 1.3, mats.warmGranite, 0, 0.08, 5.6), false);
+  addMesh(g, box(THREE, 24.2, 0.08, 1.3, mats.warmGranite, 0, 0.08, -5.6), false);
+  // Porte-cochère canopy over the ambulance drop-off.
+  addMesh(g, box(THREE, 12.8, 0.16, 6.4, mats.white, -1.2, 3.55, 0.2), false);
+  for (const px of [-6.4, 4.0]) {
+    addMesh(g, cyl(THREE, 0.14, 0.16, 3.4, mats.metal, px, 1.7, -2.4, 10));
+    addMesh(g, cyl(THREE, 0.14, 0.16, 3.4, mats.metal, px, 1.7, 2.8, 10));
+  }
+  addMesh(g, box(THREE, 6.8, 0.16, 2.4, mats.lawn, -10.4, 0.16, 6.8), false);
+  addMesh(g, box(THREE, 6.8, 0.16, 2.4, mats.lawn, 10.4, 0.16, 6.8), false);
+  addCampusTree(THREE, mats, g, -12.6, 0.1, -6.4, 1.0, false);
+  addCampusTree(THREE, mats, g, 12.6, 0.1, -6.4, 1.0, true);
+  return g;
+}
+
+function buildHyattGardenTerrace(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'hyatt-garden-terrace';
+  const [x, z] = toScene(678, 2578);
+  g.position.set(x, Math.max(0.05, getGroundY(x, z) + 0.22), z);
+  addMesh(g, box(THREE, 28.8, 0.12, 20.2, mats.lawn, 0.4, 0.07, 0), false);
+  addMesh(g, box(THREE, 20.6, 0.1, 13.4, mats.poolDeck, 2.4, 0.14, 1.2), false);
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 0.18, 28), mats.pool);
+  pool.scale.set(1.42, 1, 0.92);
+  pool.position.set(2.4, 0.26, 1.2);
+  pool.receiveShadow = true;
+  g.add(pool);
+  addMesh(g, box(THREE, 22.4, 0.42, 1.1, mats.hedge, 0.2, 0.32, -8.2), false);
+  addMesh(g, box(THREE, 1.1, 0.42, 14.6, mats.hedge, -12.2, 0.32, 0.2), false);
+  addMesh(g, box(THREE, 1.1, 0.42, 14.6, mats.hedge, 12.6, 0.32, 0.2), false);
+  const palms = [[-9.4, -6.2], [-9.6, 6.4], [10.8, -6.0], [11.0, 6.2], [-4.2, 7.4], [8.4, 7.6]];
+  for (const [px, pz] of palms) addCampusTree(THREE, mats, g, px, 0.1, pz, 1.05, true);
+  addCampusTree(THREE, mats, g, -6.8, 0.1, 0.2, 0.95, false);
+  addCampusTree(THREE, mats, g, 9.2, 0.1, -1.6, 0.9, false);
+  return g;
+}
+
+function clearHaddonWestOverlap(root) {
+  let tries = 0;
+  const tick = () => {
+    tries += 1;
+    const scene = root.parent && root.parent.parent;
+    const shho = scene && scene.getObjectByName('sh-ho-college');
+    if (!shho) {
+      if (tries < 90) requestAnimationFrame(tick);
+      return;
+    }
+    if (shho.userData.w6cWestCleared) return;
+    shho.userData.w6cWestCleared = true;
+    shho.traverse((obj) => {
+      if (!obj.isMesh || !obj.geometry || obj.geometry.type !== 'BoxGeometry') return;
+      const p = obj.geometry.parameters || {};
+      const terrace = Math.abs((p.width || 0) - 48) < 0.05
+        && Math.abs((p.height || 0) - 2.4) < 0.05
+        && Math.abs((p.depth || 0) - 3.2) < 0.05;
+      const step = Math.abs((p.width || 0) - 6.4) < 0.05
+        && Math.abs((p.height || 0) - 0.18) < 0.05
+        && Math.abs((p.depth || 0) - 0.7) < 0.05;
+      if (!terrace && !step) return;
+      // Slide the S.H. Ho retaining terrace and steps west, clear of the oval.
+      obj.position.x -= 36.5;
+      obj.position.z -= 4.4;
+    });
+  };
+  requestAnimationFrame(tick);
 }
 
 function buildUniversitySportsCentre(THREE, mats, toScene, getGroundY) {
@@ -1456,6 +1605,10 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildHaddonCaveField(THREE, mats, toScene, getGroundY));
   root.add(buildUniversitySportsCentre(THREE, mats, toScene, getGroundY));
   root.add(buildLowerCampusHostels(THREE, mats, toScene, getGroundY));
+  root.add(buildCytArrivalPlaza(THREE, mats, toScene, getGroundY));
+  root.add(buildCuhkmcApron(THREE, mats, toScene, getGroundY));
+  root.add(buildHyattGardenTerrace(THREE, mats, toScene, getGroundY));
+  clearHaddonWestOverlap(root);
 
   const labels = LOWER_CAMPUS_LABELS.map((label) => {
     const x = label.pos[0];
