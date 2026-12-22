@@ -19,6 +19,7 @@ import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
+import { createCampusCoastline } from './campus-coastline.js';
 
 const EYE = 1.62;
 const GUIDE_END = 90;
@@ -214,6 +215,7 @@ let campusRoot = null;
 let campusSampler = null;
 let landmarkRoot = null;
 let campusRoutes = null;
+let coastlineRoot = null;
 let fly = null;
 const EXTENT = campusExtent();
 const raycaster = new THREE.Raycaster();
@@ -301,6 +303,7 @@ function applyScene(key, t) {
   if (corridorLine) corridorLine.visible = state.routeOn && key === 'corridor';
   if (campusRoot) campusRoot.visible = key === 'route';
   if (landmarkRoot) landmarkRoot.visible = key === 'route';
+  if (coastlineRoot) coastlineRoot.visible = key === 'route';
   syncCampusRoutes();
   updateCampusFog();
 }
@@ -1146,6 +1149,10 @@ async function boot() {
     if (!r.ok) throw new Error('Could not load CUHK campus routes');
     return r.json();
   });
+  const coastData = await fetch('./data/tolo-coastline.json').then((r) => {
+    if (!r.ok) throw new Error('Could not load Tolo Harbour coastline');
+    return r.json();
+  });
   await init(foot);
   runtime = getExploreRuntime();
   runtime.renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -1205,6 +1212,11 @@ async function boot() {
     shuttleLift: 0.72,
   });
   runtime.scene.add(campusRoutes.group);
+  coastlineRoot = createCampusCoastline(coastData, {
+    campusRoot,
+    getGroundY,
+  });
+  runtime.scene.add(coastlineRoot);
   setRouteType('walking', false);
   setRouteType('shuttle', false);
   hideRev91Fillers(runtime.route);
