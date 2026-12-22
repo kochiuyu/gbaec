@@ -13,6 +13,7 @@ import {
   renderExplore,
 } from './scene/walkthrough.js';
 import { buildCampus, campusExtent, surveyToScene } from './campus.js';
+import { applyCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js';
@@ -333,14 +334,13 @@ function setRouteType(type, on) {
 }
 
 function updateCampusFog() {
-  if (!runtime || !runtime.scene || state.sceneKey !== 'route' || state.mode === 'guide') return;
-  const y = runtime.camera.position.y;
-  const farCampus = y > 36 || state.waypointId.startsWith('cuhk') || ['yia', 'chungchi', 'mall', 'colleges'].includes(state.waypointId);
-  if (farCampus || y > 70) {
-    runtime.scene.fog = new THREE.Fog(0xf0d4b4, 920, 3400);
-  } else {
-    runtime.scene.fog = new THREE.Fog(0xf0d4b4, 140, 980);
-  }
+  if (!runtime || !runtime.scene) return;
+  updateCampusAtmosphere(runtime, {
+    sceneKey: state.sceneKey,
+    mode: state.mode,
+    waypointId: state.waypointId,
+    cameraY: runtime.camera.position.y,
+  });
 }
 
 function hideRev91Fillers(root) {
@@ -1151,6 +1151,7 @@ async function boot() {
   runtime.renderer.domElement.setAttribute('aria-hidden', 'true');
   els.viewport.appendChild(runtime.renderer.domElement);
   campusRoot = buildCampus(campusData);
+  applyCampusEnvironment(campusRoot, campusData);
   campusSampler = campusRoot.userData.sampler;
   runtime.scene.add(campusRoot);
   const getGroundY = campusRoot.userData.getGroundY;
@@ -1243,6 +1244,9 @@ async function boot() {
       shuttleOn: state.shuttleOn,
       buildings: campusRoot && campusRoot.userData.buildingStats,
       trees: campusRoot && campusRoot.userData.treeCount,
+      canopy: campusRoot && campusRoot.userData.canopyCount,
+      facadeBuildings: campusRoot && campusRoot.userData.facadeBuildings,
+      environment: campusRoot && campusRoot.userData.environment,
       camera: runtime.camera.position.toArray(),
       canvas: (() => {
         const canvas = runtime.renderer.domElement;
