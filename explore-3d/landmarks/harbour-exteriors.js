@@ -185,8 +185,8 @@ function shouldSkip(building, excludeIds) {
   if (excludeIds && excludeIds.has(building.id)) return true;
   const [east, south] = building.anchor;
   if (inHeroZone(east, south)) return true;
-  if (Math.hypot(east - 652, south - 1906) < 88) return true;
-  if ((building.roofSurvey || []).some((p) => Math.hypot(p[0] - 652, p[1] - 1906) < 72)) return true;
+  if (east >= 548 && east <= 730 && south >= 1808 && south <= 2032) return true;
+  if ((building.roofSurvey || []).some((p) => p[0] >= 548 && p[0] <= 730 && p[1] >= 1808 && p[1] <= 2032)) return true;
   if (east > 455 && east < 560 && south > 2175 && south < 2340) return true;
   return false;
 }

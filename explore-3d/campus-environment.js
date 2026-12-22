@@ -11,6 +11,8 @@ import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
 import { pointInHighwayCorridor } from './campus-highways.js';
+import { inScienceParkFootprint } from './landmarks/science-park.js';
+import { pointOnCycleTrack } from './campus-cycle-track.js';
 
 const SCALE = 0.55;
 
@@ -553,7 +555,9 @@ function makeOccupancy(data) {
     if (east > 575 && east < 790 && south > 2388 && south < 2720) return true;
     if (lakeRing && (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 18)) return true;
     if (pointInRing(east, south, STADIUM_RING) || distToRing(east, south, STADIUM_RING) < 16) return true;
-    if (Math.hypot(east - 652, south - 1906) < 62) return true;
+    if (Math.hypot(east - 652, south - 1906) < 68) return true;
+    if (inScienceParkFootprint(east, south, 10)) return true;
+    if (pointOnCycleTrack(east, south, 4)) return true;
     if (pointInHighwayCorridor(east, south, 10)) return true;
     if (east > 540 && east < 640 && south > 1260 && south < 2640) return true;
     if (east > 612 && east < 788 && south > 1990 && south < 2148) return true;
@@ -983,6 +987,11 @@ export function applyCampusEnvironment(campusRoot, data) {
   rebuildFacades(campusRoot, data, sampler, flatten);
   upgradeHarbour(campusRoot);
   campusRoot.userData.environment = 'cuhk-photo-match';
+  const scene = campusRoot.parent;
+  if (scene) {
+    scene.background = new THREE.Color(0xc5d8e6);
+    scene.fog = new THREE.Fog(0xc5d8e6, 860, 3300);
+  }
   return campusRoot;
 }
 
@@ -999,9 +1008,11 @@ function findSkyDome(scene) {
 
 function campusAtmosphereWanted(sceneKey, mode, waypointId) {
   if (sceneKey !== 'route' || mode === 'guide') return false;
+  // The default overview is a campus aerial, so it uses Hong Kong daylight.
+  // Close Rev 91 station and Room 928 waypoints keep the walkthrough sky.
+  if (waypointId === 'overview') return true;
   if (REV91_WAYPOINTS.has(waypointId)) return false;
-  return String(waypointId || '').startsWith('cuhk')
-    || ['yia', 'chungchi', 'mall', 'colleges'].includes(waypointId);
+  return true;
 }
 
 export function updateCampusAtmosphere(runtime, view) {

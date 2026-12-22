@@ -32,6 +32,9 @@ import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
+import { createScienceParkLandmarks } from './landmarks/science-park.js';
+import { createCampusCoastline } from './campus-coastline.js';
+import { createCampusCycleTrack } from './campus-cycle-track.js';
 
 const EYE = 1.62;
 const GUIDE_END = 90;
@@ -231,6 +234,8 @@ let harbourRoot = null;
 let campusRoads = null;
 let campusRailway = null;
 let highwayRoot = null;
+let coastlineRoot = null;
+let cycleTrackRoot = null;
 let fly = null;
 const EXTENT = campusExtent();
 const raycaster = new THREE.Raycaster();
@@ -322,6 +327,8 @@ function applyScene(key, t) {
   if (campusRoads) campusRoads.visible = key === 'route';
   if (campusRailway) campusRailway.group.visible = key === 'route';
   if (highwayRoot) highwayRoot.visible = key === 'route';
+  if (coastlineRoot) coastlineRoot.visible = key === 'route';
+  if (cycleTrackRoot) cycleTrackRoot.visible = key === 'route';
   syncCampusRoutes();
   updateCampusFog();
 }
@@ -1149,6 +1156,8 @@ function tick(ts) {
   updateCampusFog();
   stepWalk(dt);
   renderExplore();
+  // applyExploreScene paints the Rev 91 beige sky; restore campus daylight after it.
+  updateCampusFog();
   updateLabels();
   requestAnimationFrame(tick);
 }
@@ -1166,14 +1175,18 @@ async function boot() {
     if (!r.ok) throw new Error('Could not load CUHK campus routes');
     return r.json();
   });
+  const coastData = await fetch('./data/tolo-coastline.json').then((r) => {
+    if (!r.ok) throw new Error('Could not load Tolo Harbour coastline');
+    return r.json();
+  });
   await init(foot);
   runtime = getExploreRuntime();
   runtime.renderer.domElement.setAttribute('aria-hidden', 'true');
   els.viewport.appendChild(runtime.renderer.domElement);
   campusRoot = buildCampus(campusData);
   campusSampler = campusRoot.userData.sampler;
-  applyCampusEnvironment(campusRoot, campusData);
   runtime.scene.add(campusRoot);
+  applyCampusEnvironment(campusRoot, campusData);
   const lakeMesh = campusRoot.getObjectByName('lake-ad-excellentiam');
   const lakeShore = campusRoot.getObjectByName('lake-shore');
   if (lakeMesh) lakeMesh.visible = false;
@@ -1204,6 +1217,11 @@ async function boot() {
     getGroundY,
     sampler: campusSampler,
   });
+  const sciencePark = await createScienceParkLandmarks(THREE, {
+    campusData,
+    getGroundY,
+    sampler: campusSampler,
+  });
   const lakeEdge = lower.getObjectByName('lake-ad-excellentiam-edge');
   if (lakeEdge) {
     lakeEdge.traverse((obj) => {
@@ -1214,14 +1232,16 @@ async function boot() {
   }
   landmarkRoot = new THREE.Group();
   landmarkRoot.name = 'cuhk-hero-landmarks';
-  landmarkRoot.add(lower, central, chungChi, naUc, shawWest);
+  landmarkRoot.add(lower, central, chungChi, naUc, shawWest, sciencePark);
   landmarkRoot.userData.labels = [
     ...(lower.userData.labels || []),
     ...(central.userData.labels || []),
     ...(chungChi.userData.labels || []),
     ...(naUc.userData.labels || []),
     ...(shawWest.userData.labels || []),
+    ...(sciencePark.userData.labels || []),
   ];
+  landmarkRoot.userData.scienceParkBuildings = sciencePark.userData.buildingCount;
   runtime.scene.add(landmarkRoot);
   harbourRoot = createHarbourCuhkExteriors(THREE, getGroundY, [
     'cuhk-yasumoto',
@@ -1246,6 +1266,20 @@ async function boot() {
   runtime.scene.add(campusRailway.group);
   highwayRoot = createCampusHighways(THREE, { campusData, getGroundY, surveyToScene });
   runtime.scene.add(highwayRoot);
+  // Coastline and cycle-track modules own the waterfront; hide the highway copies so they cannot Z-fight.
+  for (const name of ['tolo-cycle-track', 'tolo-promenade', 'tolo-seawall']) {
+    const mesh = highwayRoot.getObjectByName(name);
+    if (mesh) mesh.visible = false;
+  }
+  coastlineRoot = createCampusCoastline(coastData, { campusRoot, getGroundY });
+  runtime.scene.add(coastlineRoot);
+  cycleTrackRoot = createCampusCycleTrack({
+    coastData,
+    coastlineRoot,
+    getGroundY,
+    surveyToScene,
+  });
+  runtime.scene.add(cycleTrackRoot);
   campusRoutes = createCampusRoutesLayer(THREE, routesData, {
     walkingRadius: 1.15,
     shuttleRadius: 1.55,

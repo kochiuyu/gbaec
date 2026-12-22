@@ -9,6 +9,7 @@ import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
 import { harbourExclusionHit } from './landmarks/harbour-exteriors.js';
+import { scienceParkBuildingExcluded } from './landmarks/science-park.js';
 
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
@@ -225,6 +226,7 @@ function buildingExcluded(ring) {
     if (exclusionHit(east, south, ring, item)) return true;
   }
   if (harbourExclusionHit(east, south, ring)) return true;
+  if (scienceParkBuildingExcluded(ring)) return true;
   if (Math.hypot(east - 652, south - 1906) < 78) return true;
   if (ring.some((p) => Math.hypot(p[0] - 652, p[1] - 1906) < 70)) return true;
   return false;
