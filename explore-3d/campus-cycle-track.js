@@ -56,6 +56,33 @@ export function surveyToScene(east, south) {
   return [(east - ANCHOR_E) * SCALE, CYT_Z + (south - ANCHOR_S) * SCALE];
 }
 
+function sceneToSurvey(x, z) {
+  return [ANCHOR_E + x / SCALE, ANCHOR_S + (z - CYT_Z) / SCALE];
+}
+
+const TOLO_COASTAL = [
+  [119, 821], [260, 914], [591, 1145], [708, 1235], [760, 1285], [809, 1339],
+  [860, 1414], [900, 1496], [918, 1546], [931, 1597], [945, 1660], [951, 1707],
+  [957, 1757], [959, 1797], [957, 1864], [954, 1899], [936, 1998], [934, 2004],
+  [877, 2315], [861, 2399], [852, 2452], [846, 2476], [838, 2517], [837, 2524],
+  [790, 2769], [786, 2787],
+];
+
+const SCIENCE_PARK_FOOTPRINT = [
+  [318.0, 668.0], [392.0, 648.0], [478.0, 642.0], [562.0, 646.0], [638.0, 728.0],
+  [718.0, 778.0], [802.0, 818.0], [868.0, 852.0], [938.0, 902.0], [992.0, 972.0],
+  [1032.0, 1054.0], [1062.0, 1154.0], [1066.0, 1254.0], [1042.0, 1332.0],
+  [986.0, 1358.0], [868.0, 1352.0], [806.0, 1274.0], [746.0, 1214.0],
+  [684.0, 1154.0], [622.0, 1114.0], [542.0, 1094.0], [468.0, 1034.0],
+  [426.0, 974.0], [394.0, 934.0], [328.0, 896.0], [312.0, 812.0],
+  [348.0, 742.0], [392.0, 698.0],
+];
+
+const VERGE_RAMPS = [
+  [[954, 1899], [954, 1938], [949, 2001], [948, 2006], [947, 2022], [926, 2183], [918, 2237], [907, 2316], [907, 2324], [914, 2344]],
+  [[935, 1847], [915, 1929], [902, 1979], [875, 2058], [832, 2254], [811, 2285], [780, 2309], [772, 2320]],
+];
+
 function lerp(a, b, t) {
   return a + (b - a) * t;
 }
@@ -417,6 +444,27 @@ function makeMaterials() {
     shrub: new THREE.MeshStandardMaterial({ color: 0x4f7a3c, roughness: 0.9 }),
     palmTrunk: new THREE.MeshStandardMaterial({ color: 0x8a6a45, roughness: 0.86 }),
     palmLeaf: new THREE.MeshStandardMaterial({ color: 0x3f7a38, roughness: 0.78, side: THREE.DoubleSide }),
+    verge: new THREE.MeshStandardMaterial({
+      color: 0x5f9a42,
+      map: makeLawnTexture(),
+      roughness: 0.95,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+      side: THREE.DoubleSide,
+    }),
+    slope: new THREE.MeshStandardMaterial({ color: 0x4e8638, roughness: 0.96, side: THREE.DoubleSide }),
+    path: new THREE.MeshStandardMaterial({
+      color: 0xd2cdc2,
+      map: makeWalkTexture(),
+      roughness: 0.88,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+      side: THREE.DoubleSide,
+    }),
+    trunk: new THREE.MeshStandardMaterial({ color: 0x6d5438, roughness: 0.88 }),
+    canopy: new THREE.MeshStandardMaterial({ color: 0x3a6e34, roughness: 0.82 }),
   };
 }
 
@@ -866,6 +914,150 @@ function distToLine(east, south, line) {
   return best;
 }
 
+function pointInRing(east, south, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[i];
+    const [bx, bz] = ring[j];
+    if ((az > south) !== (bz > south) && east < ((bx - ax) * (south - az)) / ((bz - az) || 1e-12) + ax) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function nearFerryPier(east, south) {
+  const oldPier = east > 978 && east < 1062 && south > 1972 && south < 2032;
+  const newPier = east > 1038 && south > 2228 && south < 2286;
+  return oldPier || newPier;
+}
+
+function nearScienceParkEntrance(east, south) {
+  return south > 1288 && south < 1388 && east > 860 && east < 1010;
+}
+
+function vergeBlocked(east, south) {
+  if (nearFerryPier(east, south) || nearScienceParkEntrance(east, south)) return true;
+  if (pointInRing(east, south, SCIENCE_PARK_FOOTPRINT)) return true;
+  if (distToLine(east, south, TOLO_COASTAL) < 7.55) return true;
+  for (const ramp of VERGE_RAMPS) {
+    if (distToLine(east, south, ramp) < 2.7) return true;
+  }
+  return false;
+}
+
+function vergeWidthScene(lawnPt, frame) {
+  const maxExtra = 118 * SCALE;
+  let extra = 0;
+  for (let d = 1.6; d <= 118; d += 1.6) {
+    const x = lawnPt[0] + frame.lx * d * SCALE;
+    const z = lawnPt[1] + frame.lz * d * SCALE;
+    const [east, south] = sceneToSurvey(x, z);
+    if (vergeBlocked(east, south)) break;
+    extra = d * SCALE;
+  }
+  if (extra < 0.35) return 0;
+  return Math.min(extra, maxExtra);
+}
+
+function emitRuns(group, mats, inner, outer, keep, yFn, mat, name) {
+  let start = -1;
+  const flush = (end) => {
+    if (start < 0 || end - start < 1) {
+      start = -1;
+      return;
+    }
+    addMesh(
+      group,
+      ribbonGeometry(inner.slice(start, end + 1), outer.slice(start, end + 1), yFn, yFn, 7),
+      mat,
+      name,
+      1,
+    );
+    start = -1;
+  };
+  for (let i = 0; i < keep.length; i++) {
+    if (keep[i]) {
+      if (start < 0) start = i;
+    } else if (start >= 0) {
+      flush(i - 1);
+    }
+  }
+  if (start >= 0) flush(keep.length - 1);
+}
+
+function addVergeTrees(group, mats, inland, lawnLand, keep, getGroundY) {
+  const trunkGeo = new THREE.CylinderGeometry(0.08, 0.12, 1.7, 6);
+  const crownGeo = new THREE.SphereGeometry(0.72, 7, 6);
+  const palmTrunk = new THREE.CylinderGeometry(0.07, 0.11, 2.35, 7);
+  let n = 0;
+  const last = Math.min(lawnLand.length, inland.length, keep.length);
+  for (let i = 4; i < last - 4; i += 7) {
+    if (!keep[i]) continue;
+    const a = lawnLand[i];
+    const b = inland[i];
+    const span = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (span < 2.4) continue;
+    const t = 0.38 + (n % 3) * 0.16;
+    const x = lerp(a[0], b[0], t);
+    const z = lerp(a[1], b[1], t);
+    const y = surfaceY(getGroundY, x, z, 0.05);
+    if (n % 4 === 0) {
+      const trunk = new THREE.Mesh(palmTrunk, mats.palmTrunk);
+      trunk.position.set(x, y + 1.18, z);
+      trunk.castShadow = true;
+      trunk.name = 'waterfront-verge-palm';
+      group.add(trunk);
+      for (let k = 0; k < 8; k++) {
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.03, 1.42), mats.palmLeaf);
+        const ang = (k / 8) * Math.PI * 2 + hash2(x, z);
+        leaf.position.set(x + Math.cos(ang) * 0.62, y + 2.36, z + Math.sin(ang) * 0.62);
+        leaf.rotation.set(0.7, ang, 0.05);
+        group.add(leaf);
+      }
+    } else {
+      const trunk = new THREE.Mesh(trunkGeo, mats.trunk);
+      trunk.position.set(x, y + 0.85, z);
+      trunk.castShadow = true;
+      trunk.name = 'waterfront-verge-tree';
+      group.add(trunk);
+      const crown = new THREE.Mesh(crownGeo, mats.canopy);
+      const s = 0.85 + hash2(x, z) * 0.35;
+      crown.scale.set(s, s * 0.82, s);
+      crown.position.set(x, y + 1.85, z);
+      crown.castShadow = true;
+      group.add(crown);
+    }
+    n += 1;
+  }
+}
+
+function addWaterfrontParkVerge(group, mats, shore, lawnLand, getGroundY) {
+  const inland = [];
+  const keep = [];
+  const pathInner = [];
+  const pathOuter = [];
+  const slopeInner = [];
+  const n = Math.min(shore.length, lawnLand.length);
+  for (let i = 0; i < n; i++) {
+    const p = lawnLand[i];
+    const f = frameAt(shore, i);
+    const extra = vergeWidthScene(p, f);
+    const q = [p[0] + f.lx * extra, p[1] + f.lz * extra];
+    inland.push(q);
+    keep.push(extra > 0.55);
+    const pathW = Math.min(1.15, extra * 0.28);
+    pathInner.push([p[0] + f.lx * pathW, p[1] + f.lz * pathW]);
+    pathOuter.push(p);
+    const slopeW = Math.min(2.4, extra * 0.22);
+    slopeInner.push([q[0] - f.lx * slopeW, q[1] - f.lz * slopeW]);
+  }
+  emitRuns(group, mats, inland, lawnLand, keep, lawnY(getGroundY), mats.verge, 'waterfront-park-verge');
+  emitRuns(group, mats, pathInner, pathOuter, keep, walkY(getGroundY), mats.path, 'waterfront-park-path');
+  emitRuns(group, mats, inland, slopeInner, keep, lawnY(getGroundY), mats.slope, 'waterfront-park-slope');
+  addVergeTrees(group, mats, inland, lawnLand, keep, getGroundY);
+}
+
 const MAIN_SURVEY_FALLBACK = [
   [880, 889], [917, 924], [972, 976], [1038, 1061], [1074, 1139], [1092, 1217],
   [1099, 1291], [1098, 1334], [1087, 1403], [1058, 1479], [1036, 1524], [1039, 1634],
@@ -911,6 +1103,7 @@ export function createCampusCycleTrack(context = {}) {
   addLampsBenches(group, mats, bundle.planterCentre, getGroundY);
   addSeawallRailings(group, mats, shore, getGroundY);
   addLawnPalms(group, mats, bundle.lawnCentre, getGroundY);
+  addWaterfrontParkVerge(group, mats, shore, bundle.lawnLand, getGroundY);
 
   const distArr = cumulative(bundle.lawnCentre);
   const total = distArr[distArr.length - 1];
