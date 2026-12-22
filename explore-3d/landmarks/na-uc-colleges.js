@@ -196,6 +196,7 @@ export const NA_UC_LABELS = [
   labelAt('united', 'United College', 70, 1568, 18, { band: 'far', priority: 7 }),
   labelAt('tc-cheng', 'T.C. Cheng Building', 20.52, 1546.59, 18, { band: 'far', priority: 18 }),
   labelAt('wu-chung', 'Wu Chung Library', 32, 1585, 16, { band: 'far', priority: 19 }),
+  labelAt('tsang-shiu-tim', 'Tsang Shiu Tim Building', 6.86, 1630.07, 16, { band: 'far', priority: 19 }),
   labelAt('cheung-chuk-shan', 'Cheung Chuk Shan Amenities', 121.41, 1574.96, 16, { band: 'far', priority: 20 }),
   labelAt('si-yuan', 'Si Yuan Amenities Centre', 10, 1562, 8, { band: 'far', priority: 21 }),
   labelAt('uc-plaza', 'United College Plaza', 52, 1518, 8, { band: 'far', priority: 22 }),
@@ -333,10 +334,19 @@ function makePalette(THREE) {
     bark: mat(THREE, 0x6b4a2e, { roughness: 0.9 }),
     bamboo: mat(THREE, 0x7a9a4a, { roughness: 0.8 }),
     concrete: mat(THREE, 0xc9c3b6, { roughness: 0.8 }),
-    rawTower: mat(THREE, 0xa8a297, { roughness: 0.86 }),
-    rawTowerLite: mat(THREE, 0xbdb7ab, { roughness: 0.82 }),
-    rawTowerDark: mat(THREE, 0x7d7972, { roughness: 0.88 }),
-    ladyTower: mat(THREE, 0x7a7670, { roughness: 0.9 }),
+    rawTower: mat(THREE, 0xcfc6b4, { roughness: 0.78 }),
+    rawTowerLite: mat(THREE, 0xddd4c4, { roughness: 0.72 }),
+    rawTowerDark: mat(THREE, 0x9e9688, { roughness: 0.84 }),
+    ladyTower: mat(THREE, 0x5a564f, { roughness: 0.9 }),
+    timber: mat(THREE, 0x3d2a1c, { roughness: 0.68 }),
+    pine: mat(THREE, 0x1f4a2c, { roughness: 0.88 }),
+    skyMirror: new THREE.MeshStandardMaterial({
+      color: 0x6eb8cc,
+      roughness: 0.03,
+      metalness: 0.55,
+      transparent: true,
+      opacity: 0.9,
+    }),
     bronze: mat(THREE, 0x8b6746, { roughness: 0.42, metalness: 0.38 }),
     plaque: mat(THREE, 0xd8c48a, { roughness: 0.4, metalness: 0.28 }),
     metal: mat(THREE, 0xc5c0b4, { roughness: 0.38, metalness: 0.42 }),
@@ -364,6 +374,15 @@ function addTree(THREE, parent, mats, x, y, z, scale = 1) {
   leaf.position.set(x, y + 1.72 * scale, z);
   leaf.scale.set(1, 0.86, 1);
   addMesh(parent, leaf, true);
+}
+
+function addPine(THREE, parent, mats, x, y, z, scale = 1.4) {
+  cyl(THREE, parent, 0.08 * scale, 0.15 * scale, 2.5 * scale, mats.bark, x, y + 1.25 * scale, z, 7);
+  for (let i = 0; i < 3; i++) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry((1.2 - i * 0.24) * scale, 1.4 * scale, 8), mats.pine);
+    cone.position.set(x + (i === 1 ? 0.12 : 0), y + (2.2 + i * 0.9) * scale, z);
+    addMesh(parent, cone, true);
+  }
 }
 
 function addBanyan(THREE, parent, mats, x, y, z, scale = 1.6) {
@@ -465,24 +484,31 @@ function buildNewAsiaWaterTower(THREE, mats, getGroundY) {
   placeAt(g, 427.0, 1604.5, getGroundY);
   const h = 34.7 * SCALE;
 
-  // Gentleman Tower: raw-concrete rectangular shaft, twin cylindrical pipes, T-tank.
-  box(THREE, g, 3.15, h - 6.2, 3.7, mats.rawTower, 0, (h - 6.2) / 2, 0);
-  box(THREE, g, 1.45, h - 7.0, 0.18, mats.rawTowerDark, 0, (h - 7.0) / 2, 1.9, false);
-  for (const yy of [6.4, 10.2, 14.0]) {
-    box(THREE, g, 0.95, 1.25, 0.1, mats.glassDeep, 0, yy, 1.96, false);
+  // Gentleman Tower: board-formed T-shaft, twin front pipes, hollow stair slots, rigid tank.
+  box(THREE, g, 3.15, h - 7.2, 3.55, mats.rawTower, 0, (h - 7.2) / 2, 0);
+  box(THREE, g, 1.55, h - 8.0, 0.22, mats.rawTowerDark, 0, (h - 8.0) / 2, 1.82, false);
+  for (const yy of [4.6, 8.2, 11.8, 15.4]) {
+    box(THREE, g, 1.05, 1.35, 0.12, mats.glassDeep, 0, yy, 1.9, false);
   }
-  cyl(THREE, g, 0.46, 0.5, h - 4.6, mats.rawTowerLite, -1.28, (h - 4.6) / 2, 1.78, 14);
-  cyl(THREE, g, 0.46, 0.5, h - 4.6, mats.rawTowerLite, 1.28, (h - 4.6) / 2, 1.78, 14);
-  box(THREE, g, 7.4, 5.1, 5.6, mats.rawTower, 0, h - 2.55, 0);
-  box(THREE, g, 7.6, 0.16, 5.8, mats.rawTowerLite, 0, h + 0.1, 0, false);
-  box(THREE, g, 6.4, 0.08, 0.08, mats.metal, 0, h + 0.42, 2.55, false);
-  box(THREE, g, 6.4, 0.08, 0.08, mats.metal, 0, h + 0.42, -2.55, false);
-  box(THREE, g, 0.08, 0.55, 0.08, mats.metal, -3.1, h + 0.28, 2.55, false);
-  box(THREE, g, 0.08, 0.55, 0.08, mats.metal, 3.1, h + 0.28, 2.55, false);
-  cyl(THREE, g, 0.05, 0.05, 2.4, mats.metal, 0, h + 1.3, 0, 6, false);
+  cyl(THREE, g, 0.62, 0.68, h - 4.4, mats.rawTowerLite, -1.18, (h - 4.4) / 2, 1.78, 16);
+  cyl(THREE, g, 0.62, 0.68, h - 4.4, mats.rawTowerLite, 1.18, (h - 4.4) / 2, 1.78, 16);
+  box(THREE, g, 10.6, 6.2, 6.8, mats.rawTower, 0, h - 3.05, 0);
+  const chamfer = box(THREE, g, 9.4, 1.15, 6.2, mats.rawTowerDark, 0, h - 6.35, 0, false);
+  chamfer.rotation.x = 0.18;
+  box(THREE, g, 10.9, 0.22, 7.1, mats.rawTowerLite, 0, h + 0.16, 0, false);
+  box(THREE, g, 10.7, 0.42, 0.16, mats.rawTowerDark, 0, h - 0.2, 3.42, false);
+  box(THREE, g, 10.7, 0.42, 0.16, mats.rawTowerDark, 0, h - 0.2, -3.42, false);
+  box(THREE, g, 8.2, 0.08, 0.08, mats.metal, 0, h + 0.52, 3.05, false);
+  box(THREE, g, 8.2, 0.08, 0.08, mats.metal, 0, h + 0.52, -3.05, false);
+  for (const sx of [-4.0, 4.0]) {
+    box(THREE, g, 0.08, 0.62, 0.08, mats.metal, sx, h + 0.34, 3.05, false);
+    box(THREE, g, 0.08, 0.62, 0.08, mats.metal, sx, h + 0.34, -3.05, false);
+  }
+  cyl(THREE, g, 0.05, 0.05, 2.6, mats.metal, 0, h + 1.45, 0, 6, false);
 
-  box(THREE, g, 4.6, 0.28, 4.8, mats.stone, 0, 0.14, 0, false);
-  box(THREE, g, 0.7, 1.55, 0.42, mats.bronze, 2.4, 0.95, 2.6);
+  box(THREE, g, 5.4, 0.3, 5.6, mats.stone, 0, 0.15, 0, false);
+  box(THREE, g, 0.7, 1.55, 0.42, mats.bronze, 2.6, 0.95, 2.8);
+  addPine(THREE, g, mats, -3.6, 0.2, 3.0, 1.15);
   return g;
 }
 
@@ -492,23 +518,24 @@ function buildUnitedWaterTower(THREE, mats, getGroundY) {
   placeAt(g, 77.5, 1591.5, getGroundY);
   const h = 32.8 * SCALE;
 
-  // Lady Tower: board-formed shaft with vertical grooves and curved shoulders.
-  box(THREE, g, 3.2, h - 6.8, 3.8, mats.ladyTower, 0, (h - 6.8) / 2, 0);
-  box(THREE, g, 0.18, h - 7.6, 0.48, mats.rawTowerDark, -0.62, (h - 7.6) / 2, 1.96, false);
-  box(THREE, g, 0.18, h - 7.6, 0.48, mats.rawTowerDark, 0.62, (h - 7.6) / 2, 1.96, false);
-  const left = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 1.35, 3.2, 18, 1, false, 0, Math.PI), mats.ladyTower);
+  // Lady Tower: darker board-formed shaft with vertical grooves and curved shoulders.
+  box(THREE, g, 3.15, h - 7.6, 3.65, mats.ladyTower, 0, (h - 7.6) / 2, 0);
+  box(THREE, g, 0.18, h - 8.4, 0.5, mats.rawTowerDark, -0.7, (h - 8.4) / 2, 1.88, false);
+  box(THREE, g, 0.18, h - 8.4, 0.5, mats.rawTowerDark, 0.7, (h - 8.4) / 2, 1.88, false);
+  box(THREE, g, 0.14, h - 8.6, 0.42, mats.rawTowerDark, 0, (h - 8.6) / 2, 1.9, false);
+  const left = new THREE.Mesh(new THREE.CylinderGeometry(3.05, 1.7, 4.2, 24, 1, false, 0, Math.PI), mats.ladyTower);
   left.rotation.z = Math.PI / 2;
-  left.position.set(-1.85, h - 5.15, 0);
+  left.position.set(-2.55, h - 5.75, 0);
   addMesh(g, left, true);
   const right = left.clone();
-  right.position.x = 1.85;
+  right.position.x = 2.55;
   right.rotation.z = -Math.PI / 2;
   addMesh(g, right, true);
-  box(THREE, g, 7.5, 4.35, 5.05, mats.ladyTower, 0, h - 2.18, 0);
-  box(THREE, g, 7.7, 0.16, 5.25, mats.rawTowerLite, 0, h + 0.1, 0, false);
-  box(THREE, g, 6.5, 0.08, 0.08, mats.metal, 0, h + 0.4, 2.28, false);
-  box(THREE, g, 6.5, 0.08, 0.08, mats.metal, 0, h + 0.4, -2.28, false);
-  box(THREE, g, 4.4, 0.26, 4.6, mats.stone, 0, 0.13, 0, false);
+  box(THREE, g, 9.8, 5.15, 6.05, mats.ladyTower, 0, h - 2.52, 0);
+  box(THREE, g, 10.1, 0.22, 6.35, mats.rawTowerLite, 0, h + 0.14, 0, false);
+  box(THREE, g, 7.4, 0.08, 0.08, mats.metal, 0, h + 0.48, 2.7, false);
+  box(THREE, g, 7.4, 0.08, 0.08, mats.metal, 0, h + 0.48, -2.7, false);
+  box(THREE, g, 4.8, 0.28, 5.0, mats.stone, 0, 0.14, 0, false);
   return g;
 }
 
@@ -518,49 +545,54 @@ function buildPavilion(THREE, mats, getGroundY) {
   placeAt(g, 564.0, 1518.0, getGroundY);
   g.rotation.y = 0.12;
 
-  // Raised deck, four steps up, crescent infinity pool facing Tolo Harbour (+X).
-  box(THREE, g, 26.4, 0.48, 22.2, mats.poolDeck, 0.4, 0.24, 0);
-  stairFlight(THREE, g, mats, 6.4, 4, -11.2, 7.6, -1);
-  box(THREE, g, 22.4, 0.2, 16.8, mats.poolRim, 1.1, 0.56, -0.4, false);
+  // Cliff-edge terrace, stone steps, crescent infinity pool facing Tolo Harbour (+X).
+  box(THREE, g, 30.4, 0.56, 25.2, mats.poolDeck, 0.4, 0.28, 0);
+  stairFlight(THREE, g, mats, 8.0, 7, -13.2, 9.0, -1);
+  box(THREE, g, 25.4, 0.24, 19.2, mats.poolRim, 1.4, 0.64, -0.4, false);
 
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(8.8, 40), mats.poolWater);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(12.2, 56), mats.skyMirror);
   pool.rotation.x = -Math.PI / 2;
-  pool.scale.set(1.22, 0.84, 1);
-  pool.position.set(1.8, 0.7, -0.6);
+  pool.scale.set(1.38, 0.86, 1);
+  pool.position.set(2.4, 0.86, -0.7);
   addMesh(g, pool, false);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(8.85, 0.16, 8, 40), mats.poolRim);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(12.25, 0.22, 8, 56), mats.poolRim);
   rim.rotation.x = Math.PI / 2;
-  rim.scale.set(1.22, 0.84, 1);
-  rim.position.set(1.8, 0.72, -0.6);
+  rim.scale.set(1.38, 0.86, 1);
+  rim.position.set(2.4, 0.86, -0.7);
   addMesh(g, rim, false);
-  cyl(THREE, g, 1.55, 1.55, 0.22, mats.poolDeck, -1.4, 0.7, 0.4, 20, false);
-  addBanyan(THREE, g, mats, -1.4, 0.72, 0.4, 1.35);
+  cyl(THREE, g, 1.85, 1.85, 0.26, mats.poolDeck, -1.6, 0.82, 0.35, 20, false);
+  addBanyan(THREE, g, mats, -1.6, 0.84, 0.35, 1.7);
 
-  // Infinity lip on the harbour edge.
-  box(THREE, g, 0.18, 0.08, 11.6, mats.poolRim, 9.55, 0.62, -0.6, false);
+  // Infinity lip on the harbour edge so the water reads as a sky mirror.
+  box(THREE, g, 0.22, 0.12, 13.6, mats.poolRim, 11.35, 0.74, -0.55, false);
+  box(THREE, g, 0.1, 0.05, 13.2, mats.skyMirror, 11.5, 0.82, -0.55, false);
 
-  // Glass-canopy pavilion: transparent roof, open harbour face, stone bench.
-  for (const sx of [-5.4, 5.4]) {
-    box(THREE, g, 0.12, 2.7, 0.12, mats.metal, sx, 2.05, 6.4);
-    box(THREE, g, 0.12, 2.7, 0.12, mats.metal, sx, 2.05, 8.6);
+  // Dark-timber / grey-stone pavilion with the glass canopy of the real 合一亭.
+  box(THREE, g, 13.6, 0.46, 8.0, mats.stone, 0.2, 1.02, 8.4);
+  for (const sx of [-5.6, 5.6]) {
+    box(THREE, g, 0.36, 3.9, 0.36, mats.timber, sx, 3.05, 6.4);
+    box(THREE, g, 0.36, 3.9, 0.36, mats.timber, sx, 3.05, 10.4);
   }
-  box(THREE, g, 11.4, 0.06, 3.4, mats.glassRoof, 0, 3.48, 7.5, false);
-  box(THREE, g, 11.6, 2.35, 0.06, mats.glassLite, 0, 1.9, 8.85, false);
-  box(THREE, g, 6.8, 0.42, 0.7, mats.stone, 0, 0.92, 7.3);
-  for (let i = 0; i < 10; i++) {
-    cyl(THREE, g, 0.04, 0.05, 3.4, mats.bamboo, -6.4, 2.3, 5.6 + i * 0.32, 5, false);
-    cyl(THREE, g, 0.04, 0.05, 3.4, mats.bamboo, 6.4, 2.3, 5.6 + i * 0.32, 5, false);
+  box(THREE, g, 14.0, 0.3, 8.4, mats.timber, 0.2, 5.1, 8.4, false);
+  const roof = box(THREE, g, 14.8, 0.12, 9.2, mats.glassRoof, 0.2, 5.42, 8.4, false);
+  roof.rotation.x = -0.04;
+  box(THREE, g, 12.6, 0.16, 7.2, mats.timber, 0.2, 4.78, 8.4, false);
+  box(THREE, g, 6.8, 0.4, 0.9, mats.stone, 0.2, 1.22, 8.2);
+  addPine(THREE, g, mats, 9.2, 0.58, 7.6, 1.55);
+  addPine(THREE, g, mats, -10.0, 0.58, 7.0, 1.35);
+  for (let i = 0; i < 6; i++) {
+    cyl(THREE, g, 0.07, 0.09, 3.4, mats.bamboo, 7.4, 2.3, 5.2 + i * 0.55, 6, false);
   }
 
   // Calligraphy plaque wall along the approach ramp.
-  box(THREE, g, 0.22, 1.7, 8.4, mats.poolDeck, -10.4, 1.15, 1.2);
-  box(THREE, g, 0.06, 0.85, 7.6, mats.plaque, -10.26, 1.25, 1.2, false);
+  box(THREE, g, 0.24, 1.85, 9.0, mats.poolDeck, -12.0, 1.28, 1.2);
+  box(THREE, g, 0.06, 0.95, 8.2, mats.plaque, -11.84, 1.38, 1.2, false);
 
   const trees = [
-    [-8.8, -6.4, 1.35], [8.6, -7.2, 1.42], [-10.2, 4.8, 1.2],
-    [9.4, 5.6, 1.28], [3.2, -8.4, 1.5], [-4.6, -8.8, 1.22],
+    [-9.6, -7.2, 1.45], [9.6, -8.0, 1.52], [-11.2, 4.6, 1.28],
+    [10.4, 5.4, 1.35], [3.6, -9.6, 1.6], [-5.2, -9.8, 1.32],
   ];
-  for (const [tx, tz, sc] of trees) addTree(THREE, g, mats, tx, 0.2, tz, sc);
+  for (const [tx, tz, sc] of trees) addTree(THREE, g, mats, tx, 0.22, tz, sc);
   return g;
 }
 
@@ -572,7 +604,7 @@ function buildChengMing(THREE, mats, getGroundY) {
   const d = 13.0 * SCALE;
   const h = 11.6 * SCALE;
   box(THREE, g, w + 0.5, 0.7, d + 0.5, mats.stone, 0, 0.35, 0);
-  box(THREE, g, w, h, d, mats.white, 0, 0.7 + h / 2, 0);
+  box(THREE, g, w, h, d, mats.ivory, 0, 0.7 + h / 2, 0);
 
   // Vertical white fins and stacked window bands facing the amphitheatre.
   for (let i = 0; i < 3; i++) {
@@ -581,8 +613,12 @@ function buildChengMing(THREE, mats, getGroundY) {
     ribbonFace(THREE, g, mats, w, yy, -d / 2, 0.7);
     box(THREE, g, w + 0.12, 0.1, 0.22, mats.trim, 0, yy + 0.52, d / 2 + 0.12, false);
   }
-  finRow(THREE, g, mats, w, h * 0.92, 0.7 + h / 2, d / 2, 12, 0.18, 0.34);
-  finRow(THREE, g, mats, w, h * 0.92, 0.7 + h / 2, -d / 2, 12, 0.16, 0.28);
+  finRow(THREE, g, mats, w, h * 0.98, 0.7 + h / 2, d / 2, 18, 0.24, 0.52);
+  finRow(THREE, g, mats, w, h * 0.98, 0.7 + h / 2, -d / 2, 18, 0.2, 0.4);
+  for (let i = 0; i < 14; i++) {
+    const tx = -w / 2 + 1.4 + i * ((w - 2.8) / 13);
+    cyl(THREE, g, 0.28, 0.34, 3.4, mats.leafDark, tx, 1.9, d / 2 + 3.6, 7);
+  }
 
   // Cantilevered west corner and roof plant.
   box(THREE, g, 3.4, 2.4, d + 0.8, mats.ivory, -w / 2 + 1.2, h + 0.4, 0);
@@ -604,20 +640,29 @@ function buildChienMuLibrary(THREE, mats, getGroundY) {
   const d = 31.5 * SCALE;
   box(THREE, g, w + 0.6, 0.85, d + 0.6, mats.stone, 0, 0.42, 0);
   box(THREE, g, w, 6.6, d, mats.white, 0, 4.15, 0);
+  for (const sx of [-1, 1]) {
+    for (let i = -2; i <= 2; i++) {
+      box(THREE, g, 0.42, 5.4, 0.42, mats.ivory, sx * (w / 2 - 1.4), 3.4, i * 2.4);
+    }
+  }
 
-  // Cantilevered upper reading mass with square openings.
-  box(THREE, g, w + 1.8, 3.15, d + 1.6, mats.ivory, 0, 8.55, 0);
-  box(THREE, g, 1.15, 1.15, 0.12, mats.glassDeep, -4.2, 8.7, (d + 1.6) / 2 + 0.06, false);
-  box(THREE, g, 1.15, 1.15, 0.12, mats.glassDeep, 4.2, 8.7, (d + 1.6) / 2 + 0.06, false);
+  // Cantilevered upper reading mass with square window grids.
+  box(THREE, g, w + 3.0, 3.55, d + 2.5, mats.ivory, 0, 8.75, 0);
+  for (let row = 0; row < 2; row++) {
+    for (let i = -3; i <= 3; i++) {
+      box(THREE, g, 1.15, 1.15, 0.12, mats.glassDeep, i * 2.15, 8.15 + row * 1.35, (d + 2.5) / 2 + 0.06, false);
+      box(THREE, g, 1.15, 1.15, 0.12, mats.glassDeep, i * 2.15, 8.15 + row * 1.35, -(d + 2.5) / 2 - 0.06, false);
+    }
+  }
   for (const yy of [2.35, 4.35, 6.25]) {
     ribbonFace(THREE, g, mats, w, yy, d / 2, 0.7);
     ribbonFace(THREE, g, mats, w, yy, -d / 2, 0.66);
     box(THREE, g, 0.08, 0.66, d * 0.86, mats.glass, w / 2 + 0.05, yy, 0, false);
     box(THREE, g, 0.08, 0.66, d * 0.86, mats.glass, -w / 2 - 0.05, yy, 0, false);
   }
-  ribbonFace(THREE, g, mats, w + 1.4, 8.55, (d + 1.6) / 2, 0.82);
-  finRow(THREE, g, mats, w + 1.2, 2.6, 8.55, (d + 1.6) / 2, 8, 0.12, 0.26);
-  roofTrim(THREE, g, mats, w + 1.8, d + 1.6, 10.25);
+  ribbonFace(THREE, g, mats, w + 1.6, 8.65, (d + 1.9) / 2, 0.82);
+  finRow(THREE, g, mats, w + 1.4, 2.8, 8.65, (d + 1.9) / 2, 10, 0.14, 0.28);
+  roofTrim(THREE, g, mats, w + 2.2, d + 1.9, 10.45);
   box(THREE, g, 5.4, 1.05, 4.2, mats.roof, 3.4, 11.0, -2.2);
 
   box(THREE, g, 8.6, 2.8, 0.12, mats.glassLite, 0, 1.85, d / 2 + 0.08, false);
@@ -643,10 +688,17 @@ function buildHumanities(THREE, mats, getGroundY) {
     ribbonFace(THREE, g, mats, 46.8, yy, 6.25, 0.78);
     box(THREE, g, 47.2, 0.22, 0.55, mats.trim, -6.2, yy + 0.62, 6.45, false);
     ribbonFace(THREE, g, mats, 16.2, yy, -6.35, 0.7);
+    box(THREE, g, 46.4, 0.08, 0.08, mats.slate, -6.2, yy + 0.42, 6.32, false);
   }
   box(THREE, g, 8.4, 0.18, 3.4, mats.trim, 14.6, 4.15, 6.8);
   box(THREE, g, 6.2, 2.5, 0.1, mats.glassLite, 8.4, 1.85, 6.25, false);
   stairFlight(THREE, g, mats, 7.6, 6, 14.2, 9.4, 1);
+  box(THREE, g, 22 * SCALE, 0.14, 10 * SCALE, mats.lawn, -8.4, 0.14, 11.2, false);
+  box(THREE, g, 14 * SCALE, 0.14, 7.2 * SCALE, mats.lawnLite, 10.2, 0.14, 11.8, false);
+  box(THREE, g, 16 * SCALE, 0.1, 4.2 * SCALE, mats.paveLite, 0.4, 0.1, 14.6, false);
+  addTree(THREE, g, mats, -10.4, 0.16, 11.8, 1.35);
+  addTree(THREE, g, mats, 8.6, 0.16, 12.4, 1.25);
+  addTree(THREE, g, mats, -2.2, 0.16, 13.4, 1.15);
   roofTrim(THREE, g, mats, 47.6, 11.6, 0.7 + h + 0.08);
   return g;
 }
@@ -828,21 +880,33 @@ function buildWuChungLibrary(THREE, mats, getGroundY) {
 
   // Stacked cantilevered slabs with chamfered white fascias and ribbon glass.
   box(THREE, g, w, 3.3, d, mats.white, 0, 2.55, 0);
-  box(THREE, g, w + 2.4, 2.55, d + 1.4, mats.ivory, 0, 5.55, 0);
-  box(THREE, g, w + 3.4, 2.45, d + 2.0, mats.white, 0, 8.15, 0);
-  box(THREE, g, w + 1.8, 0.28, d + 2.2, mats.trim, 0, 4.15, 0, false);
-  box(THREE, g, w + 2.8, 0.28, d + 2.6, mats.trim, 0, 6.85, 0, false);
-  box(THREE, g, w + 3.6, 0.2, d + 2.2, mats.roof, 0, 9.5, 0, false);
-  for (const [yy, span, depth] of [[2.55, w, d / 2], [5.55, w + 2.2, d / 2 + 0.7], [8.15, w + 3.1, d / 2 + 1.0]]) {
+  box(THREE, g, w + 3.2, 2.7, d + 2.0, mats.ivory, 0, 5.6, 0);
+  box(THREE, g, w + 4.4, 2.6, d + 2.8, mats.white, 0, 8.25, 0);
+  box(THREE, g, w + 2.4, 0.36, d + 2.8, mats.trim, 0, 4.2, 0, false);
+  box(THREE, g, w + 3.6, 0.36, d + 3.2, mats.trim, 0, 6.95, 0, false);
+  box(THREE, g, w + 4.6, 0.24, d + 3.0, mats.roof, 0, 9.65, 0, false);
+  for (const [yy, span] of [[5.6, w + 3.2], [8.25, w + 4.4]]) {
+    const chamfer = box(THREE, g, span * 0.98, 0.42, 0.55, mats.ivory, 0, yy + 1.15, (d + 2.8) / 2 + 0.15, false);
+    chamfer.rotation.x = -0.35;
+  }
+  for (const [yy, span, depth] of [[2.55, w, d / 2], [5.55, w + 2.4, d / 2 + 0.8], [8.15, w + 3.3, d / 2 + 1.1]]) {
     ribbonFace(THREE, g, mats, span, yy, depth, 0.62);
     ribbonFace(THREE, g, mats, span, yy, -depth, 0.58);
+    box(THREE, g, span * 0.92, 0.55, 0.42, mats.ivory, 0, yy + 0.72, depth + 0.28, false);
+    box(THREE, g, span * 0.92, 0.55, 0.42, mats.ivory, 0, yy + 0.72, -depth - 0.28, false);
   }
 
-  // Twin rounded stair / service towers.
-  cyl(THREE, g, 1.85, 1.95, 11.2, mats.concrete, -3.6, 5.9, 2.4, 18);
-  cyl(THREE, g, 1.85, 1.95, 11.2, mats.concrete, 3.6, 5.9, 2.4, 18);
-  box(THREE, g, 0.18, 8.6, 0.7, mats.glass, -3.4, 5.4, 3.85, false);
-  box(THREE, g, 0.18, 8.6, 0.7, mats.glass, 3.4, 5.4, 3.85, false);
+  // Twin rounded board-formed stair / service towers.
+  cyl(THREE, g, 2.15, 2.25, 13.4, mats.concrete, -3.6, 7.0, 2.55, 22);
+  cyl(THREE, g, 2.15, 2.25, 13.4, mats.concrete, 3.6, 7.0, 2.55, 22);
+  for (let i = 0; i < 10; i++) {
+    box(THREE, g, 0.08, 12.2, 0.08, mats.rawTowerDark, -3.6, 6.6, 4.7, false);
+    box(THREE, g, 0.08, 12.2, 0.08, mats.rawTowerDark, 3.6, 6.6, 4.7, false);
+  }
+  box(THREE, g, 0.18, 10.2, 0.7, mats.glass, -3.4, 6.2, 4.15, false);
+  box(THREE, g, 0.18, 10.2, 0.7, mats.glass, 3.4, 6.2, 4.15, false);
+  box(THREE, g, 2.4, 0.22, 2.4, mats.roof, -3.6, 13.8, 2.55, false);
+  box(THREE, g, 2.4, 0.22, 2.4, mats.roof, 3.6, 13.8, 2.55, false);
 
   colonnade(THREE, g, mats, 12.6, -d / 2 - 1.5, 0.9, 2.5, 6);
   box(THREE, g, 8.2, 2.4, 0.1, mats.glassLite, 0, 1.7, -d / 2 - 0.08, false);
@@ -927,11 +991,17 @@ function buildTsangShiuTim(THREE, mats, getGroundY) {
     const yy = 1.7 + i * 1.85;
     ribbonFace(THREE, g, mats, w, yy, d / 2, 0.7);
     ribbonFace(THREE, g, mats, w, yy, -d / 2, 0.66);
+    box(THREE, g, w + 0.2, 0.12, 0.28, mats.trim, 0, yy + 0.48, d / 2 + 0.16, false);
   }
-  finRow(THREE, g, mats, w, h * 0.92, 0.7 + h / 2, -d / 2, 16, 0.14, 0.3);
-  colonnade(THREE, g, mats, w * 0.86, -d / 2 - 1.2, 0.7, 2.4, 10);
+  finRow(THREE, g, mats, w, h * 0.96, 0.7 + h / 2, -d / 2, 20, 0.2, 0.46);
+  finRow(THREE, g, mats, w, h * 0.74, 0.7 + h * 0.55, d / 2, 16, 0.14, 0.3);
+  colonnade(THREE, g, mats, w * 0.86, -d / 2 - 1.2, 0.7, 2.4, 12);
+  box(THREE, g, w * 0.7, 0.12, 2.4, mats.lawn, 0, 0.7 + h + 0.22, 0, false);
   roofTrim(THREE, g, mats, w, d, 0.7 + h + 0.08);
-  stairFlight(THREE, g, mats, 9.2, 6, 0, -d / 2 - 4.0, -1);
+  stairFlight(THREE, g, mats, 10.4, 7, 0, -d / 2 - 4.2, -1);
+  box(THREE, g, 22, 0.14, 8.2, mats.pave, 0, 0.1, -d / 2 - 8.0, false);
+  box(THREE, g, 14, 0.12, 5.4, mats.lawnLite, -8.4, 0.16, -d / 2 - 12.4, false);
+  box(THREE, g, 12, 0.12, 5.0, mats.lawn, 8.6, 0.16, -d / 2 - 12.2, false);
   return g;
 }
 
@@ -939,11 +1009,18 @@ function buildAdamSchall(THREE, mats, getGroundY) {
   const g = hostelTower(
     THREE, mats, 'adam-schall-residence', 118.37, 1481.97, 52, 28, 11.5, 3, getGroundY, mats.white, mats.trim,
   );
-  // Ivy-covered cylindrical stair towers.
+  // Ivy-covered cylindrical stair towers and hillside lawn terraces.
   for (const sx of [-8.4, 8.4]) {
-    cyl(THREE, g, 1.35, 1.45, 8.4, mats.ivy, sx, 4.6, 6.4, 14);
-    cyl(THREE, g, 1.15, 1.2, 8.2, mats.concrete, sx, 4.5, 6.4, 12);
+    cyl(THREE, g, 1.65, 1.75, 9.4, mats.ivy, sx, 5.1, 6.8, 16);
+    cyl(THREE, g, 1.28, 1.32, 9.1, mats.concrete, sx, 4.95, 6.8, 12);
   }
+  const d = 28 * SCALE;
+  for (let i = 0; i < 4; i++) {
+    box(THREE, g, 24 - i * 1.5, 0.18, 4.6, i % 2 ? mats.lawn : mats.lawnLite, 0, 0.12 + i * 0.2, d / 2 + 3.6 + i * 1.7, false);
+  }
+  box(THREE, g, 18, 0.1, 3.2, mats.paveLite, 0, 0.1, d / 2 + 11.4, false);
+  addTree(THREE, g, mats, -12.4, 0.2, 8.8, 1.2);
+  addTree(THREE, g, mats, 12.8, 0.2, 9.2, 1.15);
   return g;
 }
 
