@@ -24,8 +24,10 @@ const DATA_URL = new URL('../data/science-park-exteriors.json', import.meta.url)
 
 const EGG_EAST = 686;
 const EGG_SOUTH = 966;
-const EGG_KEEP_OUT_M = 36;
-const EGG_POOL_RADIUS_M = 17.2;
+const EGG_KEEP_OUT_M = 54;
+const EGG_POOL_RADIUS_M = 22.4;
+const EGG_YAW = Math.atan2(0.6, 0.8);
+const EGG_TILT = 0.13;
 
 export const SCIENCE_PARK_FRAME = {
   scale: SCALE,
@@ -310,6 +312,38 @@ function drawLawn(ctx, size) {
   }
 }
 
+function drawBrushedGold(ctx, size) {
+  const grad = ctx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, '#c8963a');
+  grad.addColorStop(0.35, '#e8c36a');
+  grad.addColorStop(0.62, '#f0d48a');
+  grad.addColorStop(1, '#b8842c');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 220; i++) {
+    const y = (i * 17) % size;
+    ctx.strokeStyle = `rgba(255, 236, 186, ${0.05 + (i % 5) * 0.018})`;
+    ctx.lineWidth = 1 + (i % 3);
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(size, y + ((i % 7) - 3));
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(92, 58, 16, 0.28)';
+  ctx.lineWidth = 1.4;
+  const step = size / 10;
+  for (let i = 0; i <= 10; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * step, 0);
+    ctx.lineTo(i * step, size);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i * step);
+    ctx.lineTo(size, i * step);
+    ctx.stroke();
+  }
+}
+
 function makePalette(THREE) {
   const navy = makeCanvasTexture(THREE, (ctx, size) => {
     drawCurtainWall(ctx, size, '#1d3247', '#28435e', '#f4f1ea', '#e8e4da');
@@ -340,10 +374,17 @@ function makePalette(THREE) {
       ctx.fillRect(8, r * rh + 11, size - 16, rh - 20);
     }
   });
-  const goldFacet = (color, metal = 0.62) => mat(THREE, color, {
-    roughness: 0.12,
+  const goldTex = makeCanvasTexture(THREE, drawBrushedGold, 512);
+  goldTex.repeat.set(2.4, 1.6);
+  const goldFacet = (color, metal = 0.74, roughness = 0.2) => new THREE.MeshStandardMaterial({
+    map: goldTex,
+    color,
+    roughness,
     metalness: metal,
-    extra: { emissive: 0x8a5a12, emissiveIntensity: 0.11, side: THREE.DoubleSide },
+    emissive: 0x8a5814,
+    emissiveIntensity: 0.26,
+    envMapIntensity: 1.45,
+    side: THREE.DoubleSide,
   });
   const graniteTex = makeCanvasTexture(THREE, drawGranite, 512);
   graniteTex.repeat.set(10, 10);
@@ -389,11 +430,28 @@ function makePalette(THREE) {
     skylight: mat(THREE, 0xa9cdd6, { roughness: 0.12, metalness: 0.26, extra: { transparent: true, opacity: 0.8 } }),
     solar: mat(THREE, 0x15263c, { roughness: 0.26, metalness: 0.4 }),
     solarFrame: mat(THREE, 0x8b949a, { roughness: 0.34, metalness: 0.5 }),
-    gold: goldFacet(0xf0c45a, 0.7),
-    goldLite: goldFacet(0xffe09a, 0.64),
-    goldDeep: goldFacet(0xd9a43a, 0.72),
-    seam: mat(THREE, 0x8a5c14, { roughness: 0.34, metalness: 0.48, extra: { side: THREE.DoubleSide } }),
-    leg: mat(THREE, 0xf7f8f8, { roughness: 0.28, metalness: 0.16 }),
+    gold: goldFacet(0xf0c45c, 0.7, 0.16),
+    goldLite: goldFacet(0xffe3a0, 0.64, 0.14),
+    goldDeep: goldFacet(0xd4a03a, 0.74, 0.2),
+    goldUnder: goldFacet(0xa67c2c, 0.62, 0.28),
+    seam: mat(THREE, 0x3d2a12, { roughness: 0.42, metalness: 0.38, extra: { side: THREE.DoubleSide } }),
+    rib: mat(THREE, 0x2c2114, { roughness: 0.38, metalness: 0.46 }),
+    leg: mat(THREE, 0xd9d6ce, { roughness: 0.46, metalness: 0.12 }),
+    pier: mat(THREE, 0xcfcabe, { roughness: 0.58, metalness: 0.08 }),
+    pierDark: mat(THREE, 0xb7b1a4, { roughness: 0.62, metalness: 0.08 }),
+    skyGlass: mat(THREE, 0x8ec4d4, {
+      roughness: 0.08,
+      metalness: 0.28,
+      extra: { transparent: true, opacity: 0.42, side: THREE.DoubleSide, envMapIntensity: 1.2 },
+    }),
+    skySteel: mat(THREE, 0xd5dbe0, { roughness: 0.28, metalness: 0.72, extra: { envMapIntensity: 1.15 } }),
+    amphitheatre: mat(THREE, 0xd5d2c8, { roughness: 0.7, metalness: 0.06 }),
+    copingLite: mat(THREE, 0xd4d7d4, { roughness: 0.42, metalness: 0.12 }),
+    ripple: mat(THREE, 0xd7f3f6, {
+      roughness: 0.08,
+      metalness: 0.18,
+      extra: { transparent: true, opacity: 0.38 },
+    }),
     pavilion: mat(THREE, 0xf7f5ef, { roughness: 0.38, metalness: 0.1 }),
     terracotta: mat(THREE, 0xc4784a, {
       roughness: 0.78,
@@ -410,9 +468,12 @@ function makePalette(THREE) {
       polygonOffsetUnits: -2,
     }),
     lake: new THREE.MeshStandardMaterial({
-      color: 0x3f97a8,
-      roughness: 0.1,
-      metalness: 0.22,
+      color: 0x2f8496,
+      roughness: 0.07,
+      metalness: 0.34,
+      emissive: 0x123844,
+      emissiveIntensity: 0.08,
+      envMapIntensity: 1.15,
       polygonOffset: true,
       polygonOffsetFactor: -3,
       polygonOffsetUnits: -3,
@@ -832,15 +893,50 @@ function meshFromPositions(THREE, positions, material) {
   return new THREE.Mesh(geo, material);
 }
 
-function eggShellPoint(site, i, j, segsU, segsV) {
-  const theta = (i / segsU) * Math.PI * 2;
-  const phi = (j / segsV) * Math.PI;
-  const taper = 0.9 + 0.1 * Math.cos(theta);
-  const u = 21.4 * Math.sin(phi) * Math.cos(theta) * taper;
-  const v = 13.2 * Math.sin(phi) * Math.sin(theta);
-  const height = 14.6 + 9.1 * Math.cos(phi);
-  const [east, , south] = eggLocal(site.east, site.south, u, height, v);
-  return { east, height, south, u, v };
+function addBeam(THREE, parent, material, a, b, radiusA, radiusB = radiusA, segs = 8) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const dz = b[2] - a[2];
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 0.04) return null;
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusB, radiusA, len, segs), material);
+  mesh.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  mesh.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    new THREE.Vector3(dx, dy, dz).normalize(),
+  );
+  return addMesh(parent, mesh, true);
+}
+
+function eggShellLocal(theta, phi, scale = 1) {
+  const eggTaper = 0.86 + 0.14 * (0.5 + 0.5 * Math.cos(theta));
+  const belly = 0.96 + 0.08 * Math.sin(phi);
+  const u = 29.6 * Math.sin(phi) * Math.cos(theta) * eggTaper * belly * scale;
+  const v = 14.8 * Math.sin(phi) * Math.sin(theta) * (0.94 + 0.06 * Math.cos(theta)) * scale;
+  const h = 8.7 * Math.cos(phi) * scale;
+  const tilt = EGG_TILT;
+  const u2 = u * Math.cos(tilt) - h * Math.sin(tilt);
+  const h2 = u * Math.sin(tilt) + h * Math.cos(tilt);
+  return { u: u2, v, h: h2 };
+}
+
+function eggWorldPoint(site, theta, phi, y0, centreH, scale = 1) {
+  const local = eggShellLocal(theta, phi, scale);
+  const [east, , south] = eggLocal(site.east, site.south, local.u, centreH + local.h, local.v);
+  return surveyPointToScene(east, centreH + local.h, south, y0);
+}
+
+function shrinkFacet(quad, amount = 0.1) {
+  const mid = [
+    (quad[0][0] + quad[1][0] + quad[2][0] + quad[3][0]) / 4,
+    (quad[0][1] + quad[1][1] + quad[2][1] + quad[3][1]) / 4,
+    (quad[0][2] + quad[1][2] + quad[2][2] + quad[3][2]) / 4,
+  ];
+  return quad.map((p) => [
+    p[0] + (mid[0] - p[0]) * amount,
+    p[1] + (mid[1] - p[1]) * amount,
+    p[2] + (mid[2] - p[2]) * amount,
+  ]);
 }
 
 function buildGoldenEgg(THREE, site, mats, getGroundY, podiumY) {
@@ -848,126 +944,156 @@ function buildGoldenEgg(THREE, site, mats, getGroundY, podiumY) {
   group.name = 'golden-egg';
   const [x, z] = surveyToScene(site.east, site.south);
   const y = Math.max(podiumY, getGroundY(x, z)) + 0.14;
+  const centreH = 18.8;
 
-  const plazaR = 20.4 * SCALE;
+  const plazaR = 26.8 * SCALE;
   const poolR = EGG_POOL_RADIUS_M * SCALE;
-  const lawnRing = new THREE.Mesh(new THREE.CylinderGeometry(plazaR + 3.4, plazaR + 3.8, 0.08, 36), mats.lawn);
+  const lawnRing = new THREE.Mesh(new THREE.CylinderGeometry(plazaR + 4.2, plazaR + 4.6, 0.08, 40), mats.lawn);
   lawnRing.position.set(x, y + 0.04, z);
   addMesh(group, lawnRing, false);
-  const plaza = new THREE.Mesh(new THREE.CylinderGeometry(plazaR, plazaR + 0.35, 0.16, 40), mats.granite);
+  const plaza = new THREE.Mesh(new THREE.CylinderGeometry(plazaR, plazaR + 0.4, 0.16, 44), mats.granite);
   plaza.position.set(x, y + 0.1, z);
   addMesh(group, plaza, false);
-  const plazaRim = new THREE.Mesh(new THREE.TorusGeometry(plazaR - 0.08, 0.09, 8, 40), mats.stone);
+  const plazaRim = new THREE.Mesh(new THREE.TorusGeometry(plazaR - 0.1, 0.1, 8, 44), mats.copingLite);
   plazaRim.rotation.x = Math.PI / 2;
   plazaRim.position.set(x, y + 0.2, z);
   addMesh(group, plazaRim, false);
 
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(poolR, poolR + 0.18, 0.1, 40), mats.pool);
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(poolR, poolR + 0.22, 0.12, 44), mats.pool);
   pool.position.set(x, y + 0.2, z);
   addMesh(group, pool, false);
-  const poolCoping = new THREE.Mesh(new THREE.TorusGeometry(poolR + 0.08, 0.14, 8, 40), mats.granite);
+  const poolCoping = new THREE.Mesh(new THREE.TorusGeometry(poolR + 0.12, 0.16, 8, 44), mats.copingLite);
   poolCoping.rotation.x = Math.PI / 2;
-  poolCoping.position.set(x, y + 0.26, z);
+  poolCoping.position.set(x, y + 0.28, z);
   addMesh(group, poolCoping, false);
 
-  const stepRadii = [13.4, 11.8, 10.2, 8.6].map((radius) => radius * SCALE);
-  stepRadii.forEach((radius, i) => {
-    const step = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius, radius + 0.2, 0.24, 36),
-      mats.wall,
-    );
-    step.position.set(x, y + 0.32 + i * 0.24, z);
-    addMesh(group, step);
-  });
+  for (let i = 0; i < 4; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(poolR * (0.28 + i * 0.16), 0.035, 6, 36), mats.ripple);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(x, y + 0.28, z);
+    addMesh(group, ring, false);
+  }
 
-  const lobby = new THREE.Mesh(new THREE.CylinderGeometry(5.4 * SCALE, 5.6 * SCALE, 2.35, 20), mats.glass);
-  lobby.position.set(x, y + 2.15, z);
+  const podium = new THREE.Mesh(new THREE.CylinderGeometry(8.6 * SCALE, 10.4 * SCALE, 1.55, 28), mats.pier);
+  podium.position.set(x, y + 0.95, z);
+  addMesh(group, podium);
+  const podiumLip = new THREE.Mesh(new THREE.TorusGeometry(8.8 * SCALE, 0.12, 8, 28), mats.copingLite);
+  podiumLip.rotation.x = Math.PI / 2;
+  podiumLip.position.set(x, y + 1.74, z);
+  addMesh(group, podiumLip, false);
+
+  const lobby = new THREE.Mesh(new THREE.CylinderGeometry(5.8 * SCALE, 6.2 * SCALE, 3.4, 22), mats.glass);
+  lobby.position.set(x, y + 3.35, z);
   addMesh(group, lobby, false);
+  const lobbyRing = new THREE.Mesh(new THREE.TorusGeometry(6.05 * SCALE, 0.08, 8, 22), mats.skySteel);
+  lobbyRing.rotation.x = Math.PI / 2;
+  lobbyRing.position.set(x, y + 5.05, z);
+  addMesh(group, lobbyRing, false);
 
-  const segsU = 28;
-  const segsV = 16;
+  const segsU = 32;
+  const segsV = 18;
   const goldPos = [];
   const litePos = [];
   const deepPos = [];
-  const seamPos = [];
-  const facetLift = 0.045;
-  const shell = (i, j) => {
-    const p = eggShellPoint(site, i, j, segsU, segsV);
-    return surveyPointToScene(p.east, p.height, p.south, y);
-  };
+  const underPos = [];
+  const innerPos = [];
+  const shell = (i, j, scale = 1) => eggWorldPoint(
+    site,
+    (i / segsU) * Math.PI * 2,
+    (j / segsV) * Math.PI,
+    y,
+    centreH,
+    scale,
+  );
   for (let i = 0; i < segsU; i++) {
     for (let j = 1; j < segsV - 1; j++) {
       const quad = [shell(i, j), shell(i + 1, j), shell(i + 1, j + 1), shell(i, j + 1)];
-      const bucket = j < 4 ? deepPos : ((i + j) % 2 === 0 ? litePos : goldPos);
-      const mid = [
-        (quad[0][0] + quad[1][0] + quad[2][0] + quad[3][0]) / 4,
-        (quad[0][1] + quad[1][1] + quad[2][1] + quad[3][1]) / 4,
-        (quad[0][2] + quad[1][2] + quad[2][2] + quad[3][2]) / 4,
-      ];
-      const outward = [mid[0] - x, mid[1] - (y + 8), mid[2] - z];
-      const olen = Math.hypot(outward[0], outward[1], outward[2]) || 1;
-      const lift = facetLift * ((i + j) % 2 === 0 ? 1 : -0.35);
-      const bump = (p) => [p[0] + outward[0] / olen * lift, p[1] + outward[1] / olen * lift, p[2] + outward[2] / olen * lift];
-      const q = quad.map(bump);
-      pushTri(bucket, q[0], q[2], q[1]);
-      pushTri(bucket, q[0], q[3], q[2]);
-      if ((i + j) % 2 === 0) {
-        const a = quad[0];
-        const b = quad[1];
-        seamPos.push(a[0], a[1], a[2], b[0], b[1], b[2]);
-      }
+      const inner = [shell(i, j, 0.965), shell(i + 1, j, 0.965), shell(i + 1, j + 1, 0.965), shell(i, j + 1, 0.965)];
+      const facet = shrinkFacet(quad, 0.07);
+      const midY = (quad[0][1] + quad[1][1] + quad[2][1] + quad[3][1]) / 4;
+      const bucket = midY < y + centreH * SCALE - 1.4
+        ? underPos
+        : (j < 5 ? deepPos : ((i + j) % 2 === 0 ? litePos : goldPos));
+      pushTri(bucket, facet[0], facet[2], facet[1]);
+      pushTri(bucket, facet[0], facet[3], facet[2]);
+      pushTri(innerPos, inner[0], inner[1], inner[2]);
+      pushTri(innerPos, inner[0], inner[2], inner[3]);
     }
   }
+  addMesh(group, meshFromPositions(THREE, innerPos, mats.seam));
   addMesh(group, meshFromPositions(THREE, goldPos, mats.gold));
   addMesh(group, meshFromPositions(THREE, litePos, mats.goldLite));
   addMesh(group, meshFromPositions(THREE, deepPos, mats.goldDeep));
-  if (seamPos.length) {
-    const seamGeo = new THREE.BufferGeometry();
-    seamGeo.setAttribute('position', new THREE.Float32BufferAttribute(seamPos, 3));
-    const seams = new THREE.LineSegments(seamGeo, new THREE.LineBasicMaterial({ color: 0x8a5c14 }));
-    group.add(seams);
+  addMesh(group, meshFromPositions(THREE, underPos, mats.goldUnder));
+
+  for (let i = 0; i < segsU; i += 2) {
+    for (let j = 2; j < segsV - 2; j += 1) {
+      addBeam(THREE, group, mats.rib, shell(i, j, 1.004), shell(i + 1, j + 1, 1.004), 0.016, 0.016, 4);
+      addBeam(THREE, group, mats.rib, shell(i + 1, j, 1.004), shell(i, j + 1, 1.004), 0.016, 0.016, 4);
+    }
   }
 
-  const legSpecs = [
-    [-1, -1],
-    [-1, 1],
-    [1, -1],
-    [1, 1],
-  ];
-  for (const [iu, iv] of legSpecs) {
-    const top = eggLocal(site.east, site.south, iu * 11.2, 8.4, iv * 7.4);
-    const foot = eggLocal(site.east, site.south, iu * 15.6, 1.15, iv * 10.8);
-    const [tx, tz] = surveyToScene(top[0], top[2]);
-    const [fx, fz] = surveyToScene(foot[0], foot[2]);
-    const topY = y + top[1] * SCALE;
-    const footY = y + foot[1] * SCALE;
-    const dx = tx - fx;
-    const dy = topY - footY;
-    const dz = tz - fz;
-    const len = Math.hypot(dx, dy, dz);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.92, len, 12), mats.leg);
-    leg.position.set((tx + fx) / 2, (topY + footY) / 2, (tz + fz) / 2);
-    leg.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      new THREE.Vector3(dx, dy, dz).normalize(),
-    );
-    addMesh(group, leg);
+  const equator = [];
+  for (let i = 0; i <= segsU; i++) {
+    equator.push(eggWorldPoint(site, (i / segsU) * Math.PI * 2, Math.PI * 0.5, y, centreH, 1.01));
+  }
+  for (let i = 0; i < segsU; i++) {
+    addBeam(THREE, group, mats.rib, equator[i], equator[i + 1], 0.045, 0.045, 6);
   }
 
-  const annex = eggLocal(site.east, site.south, 15.6, 0, 12.4);
+  const crown = eggWorldPoint(site, 0, 0.02, y, centreH, 1.02);
+  const keel = eggWorldPoint(site, 0, Math.PI - 0.02, y, centreH, 1.02);
+  const crownCap = new THREE.Mesh(new THREE.SphereGeometry(1.55, 16, 10), mats.goldLite);
+  crownCap.position.set(crown[0], crown[1], crown[2]);
+  crownCap.scale.set(1.15, 0.55, 1.15);
+  addMesh(group, crownCap, false);
+  const keelCap = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 10), mats.gold);
+  keelCap.position.set(keel[0], keel[1], keel[2]);
+  keelCap.scale.set(1.1, 0.5, 1.1);
+  addMesh(group, keelCap, false);
+
+  const pierCount = 8;
+  for (let i = 0; i < pierCount; i++) {
+    const theta = (i / pierCount) * Math.PI * 2 + 0.18;
+    const local = eggShellLocal(theta, Math.PI * 0.72, 0.78);
+    const [topE, , topS] = eggLocal(site.east, site.south, local.u, 0, local.v);
+    const footLocal = eggShellLocal(theta, Math.PI * 0.78, 1.18);
+    const [footE, , footS] = eggLocal(site.east, site.south, footLocal.u * 1.08, 0, footLocal.v * 1.08);
+    const [tx, tz] = surveyToScene(topE, topS);
+    const [fx, fz] = surveyToScene(footE, footS);
+    const topY = y + (centreH + local.h - 0.4) * SCALE;
+    const footY = y + 0.22;
+    addBeam(THREE, group, i % 2 ? mats.pier : mats.leg, [fx, footY, fz], [tx, topY, tz], 0.78, 0.52, 12);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.05, 0.28, 12), mats.pierDark);
+    collar.position.set(fx, y + 0.28, fz);
+    addMesh(group, collar, false);
+    const capital = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.22, 10), mats.pierDark);
+    capital.position.set(tx, topY + 0.04, tz);
+    addMesh(group, capital, false);
+  }
+
+  const annex = eggLocal(site.east, site.south, 18.4, 0, 13.6);
   const [ax, az] = surveyToScene(annex[0], annex[2]);
-  const box = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.5, 2.4), mats.wall);
-  box.position.set(ax, y + 1.55, az);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.4, 3.2), mats.wall);
+  box.position.set(ax, y + 2.05, az);
+  box.rotation.y = EGG_YAW;
   addMesh(group, box);
-  const annexRoof = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.12, 2.7), mats.coping);
-  annexRoof.position.set(ax, y + 2.86, az);
+  const annexGlass = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 0.08), mats.skyGlass);
+  annexGlass.position.set(ax + Math.cos(EGG_YAW) * 1.62, y + 2.15, az - Math.sin(EGG_YAW) * 1.62);
+  annexGlass.rotation.y = EGG_YAW;
+  addMesh(group, annexGlass, false);
+  const annexRoof = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.14, 3.5), mats.copingLite);
+  annexRoof.position.set(ax, y + 3.82, az);
+  annexRoof.rotation.y = EGG_YAW;
   addMesh(group, annexRoof, false);
-  const stair = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.8, 2.6), mats.aluminium);
-  stair.position.set(ax + 1.8, y + 1.05, az);
-  stair.rotation.z = -0.42;
+  const stair = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.4, 3.1), mats.aluminium);
+  stair.position.set(ax + 2.3, y + 1.35, az);
+  stair.rotation.z = -0.46;
+  stair.rotation.y = EGG_YAW;
   addMesh(group, stair, false);
 
   group.userData.groundY = y;
+  group.userData.height = (centreH + 10.2) * SCALE;
   return group;
 }
 
@@ -1388,68 +1514,161 @@ function buildWaterfront(THREE, mats, podiumY) {
   return group;
 }
 
+function addBoardwalk(THREE, group, mats, a, b, lakeY, width = 3.4) {
+  const [x0, z0] = surveyToScene(a[0], a[1]);
+  const [x1, z1] = surveyToScene(b[0], b[1]);
+  const len = Math.hypot(x1 - x0, z1 - z0);
+  if (len < 0.6) return;
+  const yaw = Math.atan2(x1 - x0, z1 - z0);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.14, len), mats.wood);
+  deck.position.set((x0 + x1) / 2, lakeY + 0.28, (z0 + z1) / 2);
+  deck.rotation.y = yaw;
+  addMesh(group, deck, false);
+  const stone = new THREE.Mesh(new THREE.BoxGeometry(width - 0.45, 0.08, len + 0.25), mats.copingLite);
+  stone.position.set((x0 + x1) / 2, lakeY + 0.18, (z0 + z1) / 2);
+  stone.rotation.y = yaw;
+  addMesh(group, stone, false);
+  for (const end of [[x0, z0], [x1, z1]]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(width - 0.3, 0.4, 1.15), mats.stone);
+    pier.position.set(end[0], lakeY + 0.16, end[1]);
+    pier.rotation.y = yaw;
+    addMesh(group, pier, false);
+  }
+  for (const side of [-(width * 0.42), width * 0.42]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.4, len), mats.aluminium);
+    rail.position.set(
+      (x0 + x1) / 2 + Math.cos(yaw) * side,
+      lakeY + 0.52,
+      (z0 + z1) / 2 - Math.sin(yaw) * side,
+    );
+    rail.rotation.y = yaw;
+    addMesh(group, rail, false);
+  }
+}
+
+function buildAmphitheatre(THREE, group, mats, lakeY) {
+  const [cx, cz] = surveyToScene(722, 998);
+  const yaw = 2.35;
+  for (let i = 0; i < 6; i++) {
+    const radius = (9.4 + i * 2.05) * SCALE;
+    const step = new THREE.Mesh(
+      new THREE.TorusGeometry(radius, 0.34, 7, 28, Math.PI * 1.22),
+      i % 2 ? mats.amphitheatre : mats.copingLite,
+    );
+    step.rotation.x = Math.PI / 2;
+    step.rotation.z = yaw;
+    step.position.set(cx, lakeY + 0.18 + i * 0.16, cz);
+    addMesh(group, step, false);
+    const tread = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius + 0.18, radius + 0.28, 0.1, 24, 1, false, yaw, Math.PI * 1.18),
+      mats.amphitheatre,
+    );
+    tread.position.set(cx, lakeY + 0.12 + i * 0.16, cz);
+    addMesh(group, tread, false);
+  }
+}
+
 function buildLakes(THREE, data, mats, podiumY) {
   const group = new THREE.Group();
   group.name = 'science-park-lakes';
   const lakeY = podiumY + 0.26;
   if (data.centralLake) {
-    const shoreRing = expandRing(data.centralLake, 1.12);
-    const copingOuter = expandRing(data.centralLake, 1.08);
+    const shoreRing = expandRing(data.centralLake, 1.16);
+    const copingOuter = expandRing(data.centralLake, 1.1);
     group.add(waterMesh(THREE, shoreRing, lakeY - 0.02, mats.lawn, 'central-lake-shore'));
     const coping = new THREE.Mesh(
-      extrudeRing(THREE, copingOuter, [data.centralLake], 0.12, lakeY - 0.02),
-      mats.granite,
+      extrudeRing(THREE, copingOuter, [data.centralLake], 0.14, lakeY - 0.02),
+      mats.copingLite,
     );
     coping.name = 'central-lake-coping';
     addMesh(group, coping, false);
+    const copingLip = new THREE.Mesh(
+      extrudeRing(THREE, expandRing(data.centralLake, 1.035), [data.centralLake], 0.06, lakeY + 0.1),
+      mats.granite,
+    );
+    addMesh(group, copingLip, false);
     group.add(waterMesh(THREE, data.centralLake, lakeY + 0.02, mats.lake, 'central-lake'));
+
+    const boardwalk = expandRing(data.centralLake, 1.18);
+    for (let i = 0; i < boardwalk.length; i++) {
+      const a = boardwalk[i];
+      const b = boardwalk[(i + 1) % boardwalk.length];
+      const midE = (a[0] + b[0]) / 2;
+      const midS = (a[1] + b[1]) / 2;
+      if (Math.hypot(midE - EGG_EAST, midS - EGG_SOUTH) < 26) continue;
+      addBoardwalk(THREE, group, mats, a, b, lakeY, 2.8);
+    }
 
     const bridges = [
       [[692, 948], [748, 936]],
       [[708, 992], [756, 978]],
+      [[734, 918], [768, 942]],
     ];
-    for (const [a, b] of bridges) {
-      const [x0, z0] = surveyToScene(a[0], a[1]);
-      const [x1, z1] = surveyToScene(b[0], b[1]);
-      const len = Math.hypot(x1 - x0, z1 - z0);
-      const yaw = Math.atan2(x1 - x0, z1 - z0);
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.16, len), mats.wood);
-      deck.position.set((x0 + x1) / 2, lakeY + 0.3, (z0 + z1) / 2);
-      deck.rotation.y = yaw;
-      addMesh(group, deck, false);
-      const stone = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.08, len + 0.3), mats.stone);
-      stone.position.set((x0 + x1) / 2, lakeY + 0.2, (z0 + z1) / 2);
-      stone.rotation.y = yaw;
-      addMesh(group, stone, false);
-      for (const end of [[x0, z0], [x1, z1]]) {
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 1.1), mats.stone);
-        pier.position.set(end[0], lakeY + 0.18, end[1]);
-        pier.rotation.y = yaw;
-        addMesh(group, pier, false);
-      }
-      for (const side of [-1.18, 1.18]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, len), mats.aluminium);
-        rail.position.set(
-          (x0 + x1) / 2 + Math.cos(yaw) * side,
-          lakeY + 0.54,
-          (z0 + z1) / 2 - Math.sin(yaw) * side,
-        );
-        rail.rotation.y = yaw;
-        addMesh(group, rail, false);
-      }
-    }
+    for (const [a, b] of bridges) addBoardwalk(THREE, group, mats, a, b, lakeY, 3.3);
 
-    for (const [east, south] of [[724, 956], [746, 970], [712, 978]]) {
+    buildAmphitheatre(THREE, group, mats, lakeY);
+
+    const jets = [[724, 956], [746, 970], [712, 978], [736, 948], [758, 962]];
+    for (const [east, south] of jets) {
       const [fx, fz] = surveyToScene(east, south);
-      const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 1.6, 8), mats.fountain);
-      jet.position.set(fx, lakeY + 0.9, fz);
+      const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 1.7, 8), mats.fountain);
+      jet.position.set(fx, lakeY + 0.95, fz);
       addMesh(group, jet, false);
-      const spray = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), mats.fountain);
-      spray.position.set(fx, lakeY + 1.75, fz);
+      const spray = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), mats.fountain);
+      spray.position.set(fx, lakeY + 1.85, fz);
       addMesh(group, spray, false);
+      for (let r = 1; r <= 3; r++) {
+        const ripple = new THREE.Mesh(new THREE.TorusGeometry(0.55 * r, 0.03, 6, 20), mats.ripple);
+        ripple.rotation.x = Math.PI / 2;
+        ripple.position.set(fx, lakeY + 0.08, fz);
+        addMesh(group, ripple, false);
+      }
     }
   }
   return group;
+}
+
+function addGlassSkybridge(THREE, group, mats, a, b, y, span = 0.78) {
+  const [x0, z0] = surveyToScene(a[0], a[1]);
+  const [x1, z1] = surveyToScene(b[0], b[1]);
+  const len = Math.hypot(x1 - x0, z1 - z0) * span;
+  if (len < 2.2) return;
+  const yaw = Math.atan2(x1 - x0, z1 - z0);
+  const mx = (x0 + x1) / 2;
+  const mz = (z0 + z1) / 2;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.05, 0.2, len), mats.skySteel);
+  deck.position.set(mx, y, mz);
+  deck.rotation.y = yaw;
+  addMesh(group, deck, false);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.07, len - 0.2), mats.skyGlass);
+  floor.position.set(mx, y + 0.12, mz);
+  floor.rotation.y = yaw;
+  addMesh(group, floor, false);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, len), mats.skySteel);
+  roof.position.set(mx, y + 1.28, mz);
+  roof.rotation.y = yaw;
+  addMesh(group, roof, false);
+  for (const side of [-1.48, 1.48]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.22, len - 0.15), mats.skyGlass);
+    wall.position.set(mx + Math.cos(yaw) * side, y + 0.72, mz - Math.sin(yaw) * side);
+    wall.rotation.y = yaw;
+    addMesh(group, wall, false);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, len), mats.skySteel);
+    rail.position.set(mx + Math.cos(yaw) * side, y + 1.28, mz - Math.sin(yaw) * side);
+    rail.rotation.y = yaw;
+    addMesh(group, rail, false);
+  }
+  const posts = Math.max(2, Math.round(len / 4.2));
+  for (let i = 0; i <= posts; i++) {
+    const t = i / posts - 0.5;
+    const px = mx + Math.sin(yaw) * t * len;
+    const pz = mz + Math.cos(yaw) * t * len;
+    for (const side of [-1.48, 1.48]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.32, 0.1), mats.skySteel);
+      post.position.set(px + Math.cos(yaw) * side, y + 0.72, pz - Math.sin(yaw) * side);
+      addMesh(group, post, false);
+    }
+  }
 }
 
 function buildSkybridges(THREE, sites, mats, podiumY) {
@@ -1465,31 +1684,36 @@ function buildSkybridges(THREE, sites, mats, podiumY) {
     ['tech-15w', 'tech-18w'],
     ['tech-12w', 'tech-16w'],
     ['tech-8w', 'tech-10w'],
+    ['tech-8w', 'tech-5w'],
+    ['tech-10w', 'tech-18w'],
+    ['tech-12e', 'tech-6e'],
+    ['tech-16e', 'tech-12e'],
   ];
   for (const [aId, bId] of pairs) {
     const a = byId.get(aId);
     const b = byId.get(bId);
     if (!a || !b) continue;
     const dist = Math.hypot(a.east - b.east, a.south - b.south);
-    if (dist > 78) continue;
-    const nearEgg = [0, 0.25, 0.5, 0.75, 1].some((t) => {
+    if (dist > 96) continue;
+    const crossesEgg = [0.2, 0.35, 0.5, 0.65, 0.8].some((t) => {
       const east = a.east + (b.east - a.east) * t;
       const south = a.south + (b.south - a.south) * t;
-      return Math.hypot(east - EGG_EAST, south - EGG_SOUTH) < 58;
+      return Math.hypot(east - EGG_EAST, south - EGG_SOUTH) < 30;
     });
-    if (nearEgg) continue;
-    const [x0, z0] = surveyToScene(a.east, a.south);
-    const [x1, z1] = surveyToScene(b.east, b.south);
-    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (crossesEgg) continue;
     const y = podiumY + Math.min(a.heightM, b.heightM) * SCALE * 0.42;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.28, len * 0.72), mats.glass);
-    deck.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
-    deck.rotation.y = Math.atan2(x1 - x0, z1 - z0);
-    addMesh(group, deck, false);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.1, len * 0.72), mats.aluminium);
-    roof.position.set((x0 + x1) / 2, y + 1.15, (z0 + z1) / 2);
-    roof.rotation.y = Math.atan2(x1 - x0, z1 - z0);
-    addMesh(group, roof, false);
+    addGlassSkybridge(THREE, group, mats, [a.east, a.south], [b.east, b.south], y, 0.74);
+  }
+
+  const plazaLinks = [
+    [[628, 936], [652, 948], podiumY + 9.6],
+    [[724, 992], [758, 980], podiumY + 9.8],
+    [[648, 908], [702, 904], podiumY + 10.6],
+    [[756, 1016], [804, 1042], podiumY + 10.1],
+    [[608, 986], [646, 1012], podiumY + 9.0],
+  ];
+  for (const [a, b, y] of plazaLinks) {
+    addGlassSkybridge(THREE, group, mats, a, b, y, 1);
   }
   return group;
 }
@@ -1508,7 +1732,7 @@ function labelAt(id, text, east, south, heightM, extra = {}) {
 
 export const SCIENCE_PARK_LABELS = [
   labelAt('science-park', 'Hong Kong Science Park', 760, 1040, 18, { band: 'far', priority: 9 }),
-  labelAt('golden-egg', 'Golden Egg · Charles K. Kao Auditorium', 686, 966, 16, { band: 'mid', priority: 7 }),
+  labelAt('golden-egg', 'Golden Egg · Charles K. Kao Auditorium', 686, 966, 28, { band: 'mid', priority: 7 }),
   labelAt('grand-plaza', 'Grand Plaza', 555, 833, 8, { band: 'far', priority: 12 }),
 ];
 
