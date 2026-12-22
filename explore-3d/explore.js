@@ -20,6 +20,7 @@ import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
 import { createCampusCoastline } from './campus-coastline.js';
+import { createCampusCycleTrack } from './campus-cycle-track.js';
 
 const EYE = 1.62;
 const GUIDE_END = 90;
@@ -216,6 +217,7 @@ let campusSampler = null;
 let landmarkRoot = null;
 let campusRoutes = null;
 let coastlineRoot = null;
+let cycleTrackRoot = null;
 let fly = null;
 const EXTENT = campusExtent();
 const raycaster = new THREE.Raycaster();
@@ -304,6 +306,7 @@ function applyScene(key, t) {
   if (campusRoot) campusRoot.visible = key === 'route';
   if (landmarkRoot) landmarkRoot.visible = key === 'route';
   if (coastlineRoot) coastlineRoot.visible = key === 'route';
+  if (cycleTrackRoot) cycleTrackRoot.visible = key === 'route';
   syncCampusRoutes();
   updateCampusFog();
 }
@@ -1217,6 +1220,13 @@ async function boot() {
     getGroundY,
   });
   runtime.scene.add(coastlineRoot);
+  cycleTrackRoot = createCampusCycleTrack({
+    coastData,
+    coastlineRoot,
+    getGroundY,
+    surveyToScene,
+  });
+  runtime.scene.add(cycleTrackRoot);
   setRouteType('walking', false);
   setRouteType('shuttle', false);
   hideRev91Fillers(runtime.route);
