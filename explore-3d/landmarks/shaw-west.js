@@ -17,8 +17,9 @@
  *   Wu Yee Sun — charcoal frame, white window field, cantilevered Sunny Terrace
  *   C.W. Chu — charcoal/white stepped blocks, green-roof terraces, pale sunscreens
  *   S.H. Ho — white courtyard halls, recessed window boxes, louvred podium
- *   Morningside — Maurice R. Greenberg High Block (warm brick-and-glass),
- *     curvilinear Low Block, glass dining-hall terrace over Tolo Harbour
+ *   Morningside — Maurice R. Greenberg High Block (grey concrete grid,
+ *     warm terracotta brick bay and glass curtain), curvilinear Low Block,
+ *     white colonnade dining-hall terrace over Tolo Harbour
  *   PGH / I-House — cream, ochre and grey hostel towers with balcony recesses
  *
  * Hyatt Regency Sha Tin and CUHK Medical Centre are drawn here on their
@@ -1211,8 +1212,8 @@ function buildMorningside(THREE, mats, getGroundY) {
   box(THREE, low, 7.8, 2.2, 0.12, mats.glassLite, 16.8, 3.1, 7.7, false);
   root.add(low);
 
-  // High Block: 11-storey brick-and-glass tower at the surveyed 50.9 m roof,
-  // matching neighbouring S.H. Ho College height scale.
+  // High Block: 11-storey grey concrete grid with a warm terracotta brick bay,
+  // matching the Maurice R. Greenberg Tower and neighbouring S.H. Ho height.
   const high = new THREE.Group();
   high.name = 'morningside-high-block';
   const [hx, hz] = surveyToScene(603.5, 1809.5);
@@ -1222,26 +1223,27 @@ function buildMorningside(THREE, mats, getGroundY) {
   const highH = 50.9 * SCALE;
   const podiumH = 1.15;
   box(THREE, high, highW + 0.7, podiumH, highD + 0.7, mats.stone, 0, podiumH / 2, 0);
-  box(THREE, high, highW, highH, highD, mats.msTowerFacade, 0, podiumH + highH / 2, 0);
+  box(THREE, high, highW, highH, highD, mats.msHighFacade, 0, podiumH + highH / 2, 0);
   addMsRecessedBays(THREE, high, mats, highW, highD, podiumH + 0.35, 11, 5, highH / 11);
-  // Warm terracotta stair / service bay with recessed windows — photo-accurate, not a blank slab.
-  const brickW = 3.35;
+  // Warm terracotta stair / service bay with recessed windows and louvers.
+  const brickW = 3.55;
   const brickH = highH * 0.98;
-  box(THREE, high, brickW, brickH, highD + 0.18, mats.msBrickFacade, -highW / 2 - brickW / 2 + 0.15, podiumH + brickH / 2, 0);
+  const brickX = -highW / 2 - brickW / 2 + 0.12;
+  box(THREE, high, brickW, brickH, highD + 0.22, mats.msBrickFacade, brickX, podiumH + brickH / 2, 0);
   for (let j = 0; j < 11; j++) {
     const y = podiumH + 0.55 + j * (brickH / 11);
-    box(THREE, high, 1.15, 1.05, 0.08, mats.glassDeep, -highW / 2 - brickW / 2 + 0.15, y, highD / 2 + 0.16, false);
-    box(THREE, high, 1.15, 1.05, 0.08, mats.glassDeep, -highW / 2 - brickW / 2 + 0.15, y, -highD / 2 - 0.16, false);
+    box(THREE, high, 1.2, 1.08, 0.08, mats.glassDeep, brickX, y, highD / 2 + 0.18, false);
+    box(THREE, high, 1.2, 1.08, 0.08, mats.glassDeep, brickX, y, -highD / 2 - 0.18, false);
+    box(THREE, high, 0.08, 1.08, 1.2, mats.glassDeep, brickX - brickW / 2 - 0.06, y, 0, false);
   }
-  addMsBrickLouvers(THREE, high, mats, 2.6, brickH * 0.72, -highW / 2 - brickW - 0.08, podiumH + brickH * 0.52, 0, 16);
+  addMsBrickLouvers(THREE, high, mats, 2.7, brickH * 0.7, brickX - brickW / 2 - 0.12, podiumH + brickH * 0.52, 0, 16);
   // Glass curtain on the harbour / sports-field face.
-  box(THREE, high, 4.6, highH * 0.9, 0.14, mats.glassDeep, 3.4, podiumH + highH * 0.48, highD / 2 + 0.1, false);
+  box(THREE, high, 4.4, highH * 0.9, 0.14, mats.glassDeep, 2.8, podiumH + highH * 0.48, highD / 2 + 0.1, false);
   for (let i = 0; i < 6; i++) {
-    box(THREE, high, 0.07, highH * 0.9, 0.16, mats.metal, 1.3 + i * 0.84, podiumH + highH * 0.48, highD / 2 + 0.18, false);
+    box(THREE, high, 0.07, highH * 0.9, 0.16, mats.metal, 0.8 + i * 0.8, podiumH + highH * 0.48, highD / 2 + 0.18, false);
   }
-  addParapetCoping(THREE, high, mats, highW, highD, podiumH + highH + 0.08);
+  addParapetCoping(THREE, high, mats, highW + brickW * 0.4, highD, podiumH + highH + 0.08);
   box(THREE, high, 4.8, 1.15, 3.6, mats.msConcrete, 1.6, podiumH + highH + 0.85, -1.2);
-  box(THREE, high, 2.2, highH + 0.6, 2.4, mats.msFrame, highW * 0.38, podiumH + (highH + 0.6) / 2, -highD * 0.28);
   root.add(high);
 
   // Bridge link at 1/F forming the college gateway between High and Low Blocks.
@@ -1249,20 +1251,22 @@ function buildMorningside(THREE, mats, getGroundY) {
   box(THREE, root, 8.2, 1.55, 0.1, mats.glassLite, -6.4, 6.45, 10.15, false);
   box(THREE, root, 8.2, 1.55, 0.1, mats.glassLite, -6.4, 6.45, 7.05, false);
 
-  // Glass-walled dining hall terrace overlooking Tolo Harbour / Haddon-Cave Field.
-  box(THREE, root, 34.8, 4.6, 10.6, mats.white, 1.6, 3.55, 14.2);
-  box(THREE, root, 33.6, 3.15, 0.12, mats.glassLite, 1.6, 3.45, 19.55, false);
-  box(THREE, root, 0.12, 3.15, 9.6, mats.glassLite, 18.9, 3.45, 14.2, false);
-  box(THREE, root, 0.12, 3.15, 9.6, mats.glassLite, -15.7, 3.45, 14.2, false);
+  // White colonnade dining hall grounded on the terrace overlooking Tolo Harbour.
+  box(THREE, root, 35.6, 2.2, 12.6, mats.stone, 1.6, 1.1, 13.6);
+  box(THREE, root, 33.8, 3.15, 10.4, mats.white, 1.6, 3.55, 13.4);
+  box(THREE, root, 32.8, 2.35, 0.12, mats.glassLite, 1.6, 3.45, 18.65, false);
+  box(THREE, root, 0.12, 2.35, 9.6, mats.glassLite, 18.4, 3.45, 13.4, false);
+  box(THREE, root, 0.12, 2.35, 9.6, mats.glassLite, -15.2, 3.45, 13.4, false);
   for (let i = -6; i <= 6; i++) {
-    box(THREE, root, 0.08, 3.15, 0.1, mats.metal, 1.6 + i * 2.45, 3.45, 19.62, false);
+    box(THREE, root, 0.08, 2.35, 0.1, mats.metal, 1.6 + i * 2.4, 3.45, 18.72, false);
   }
-  addColonnade(THREE, root, mats, 32, 2.15, 18.55, 9);
-  box(THREE, root, 36.2, 0.18, 11.2, mats.trim, 1.6, 5.95, 14.2, false);
-  box(THREE, root, 33.4, 0.12, 6.8, mats.paveLite, 1.6, 6.12, 16.6, false);
-  box(THREE, root, 32.6, 0.08, 0.08, mats.rail, 1.6, 6.55, 19.85, false);
+  addColonnade(THREE, root, mats, 32, 2.15, 17.95, 9);
+  box(THREE, root, 36.6, 0.22, 12.0, mats.white, 1.6, 5.25, 13.5, false);
+  box(THREE, root, 34.4, 0.12, 7.4, mats.paveLite, 1.6, 5.42, 15.6, false);
+  box(THREE, root, 33.4, 0.08, 0.08, mats.rail, 1.6, 5.82, 19.15, false);
+  box(THREE, root, 10.4, 2.2, 5.2, mats.white, -12.6, 2.4, 9.6);
   for (let i = 0; i < 8; i++) {
-    box(THREE, root, 7.2, 0.16, 0.62, mats.step, 12.4, 0.22 + i * 0.2, 20.6 - i * 0.58, false);
+    box(THREE, root, 7.2, 0.16, 0.62, mats.step, 12.4, 0.22 + i * 0.2, 20.9 - i * 0.58, false);
   }
   return root;
 }

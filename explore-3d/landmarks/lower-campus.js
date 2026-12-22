@@ -390,7 +390,8 @@ function makeMaterials(THREE) {
     courtBlue: mat(THREE, 0x2f6fad, { roughness: 0.42, metalness: 0.2 }),
     maroon: mat(THREE, 0x6e2430, { roughness: 0.7 }),
     archBrown: mat(THREE, 0x4a2e22, { roughness: 0.58 }),
-    archBronze: mat(THREE, 0x5c3a28, { roughness: 0.46, metalness: 0.22 }),
+    archBronze: mat(THREE, 0x4a2e22, { roughness: 0.52, metalness: 0.12 }),
+    canopyBronze: mat(THREE, 0x5a3828, { roughness: 0.5, metalness: 0.1, side: THREE.DoubleSide }),
     canopyWhite: mat(THREE, 0xf3f1ea, { roughness: 0.52, side: THREE.DoubleSide }),
     canopyUnder: mat(THREE, 0xe8e4da, { roughness: 0.62, side: THREE.DoubleSide }),
     seatGrey: mat(THREE, 0xb7b3aa, { roughness: 0.78 }),
@@ -944,22 +945,22 @@ function addFloodlight(THREE, mats, group, x, z, height = 13.8) {
 
 function cArchCurvePoints(THREE, radiusScale = 1, yLift = 0, zShift = 0) {
   const pts = [];
-  for (let i = 0; i <= 28; i++) {
-    const t = i / 28;
+  for (let i = 0; i <= 32; i++) {
+    const t = i / 32;
     // Sweep from the rear foot, over the crown, to the cantilevered lip facing the track (+Z).
-    const a = Math.PI * (0.94 - t * 0.86);
+    const a = Math.PI * (0.92 - t * 0.72);
     pts.push(new THREE.Vector3(
       0,
-      0.55 + yLift + Math.sin(a) * 6.35 * radiusScale,
-      -1.15 + zShift + Math.cos(a) * 5.85 * radiusScale,
+      1.55 + yLift + Math.sin(a) * 5.15 * radiusScale,
+      -0.35 + zShift + Math.cos(a) * 5.55 * radiusScale,
     ));
   }
   return pts;
 }
 
-function makeCArch(THREE, material, x, y, z, radius = 0.46) {
+function makeCArch(THREE, material, x, y, z, radius = 0.62) {
   const curve = new THREE.CatmullRomCurve3(cArchCurvePoints(THREE));
-  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, radius, 12, false), material);
+  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, radius, 12, false), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -967,23 +968,23 @@ function makeCArch(THREE, material, x, y, z, radius = 0.46) {
 }
 
 function addCurvedCanopy(THREE, stand, mats, width) {
-  const outer = cArchCurvePoints(THREE, 1.0, 0.22, 0);
-  const inner = cArchCurvePoints(THREE, 0.9, -0.18, 0.06);
+  const outer = cArchCurvePoints(THREE, 1.02, 0.28, 0);
+  const inner = cArchCurvePoints(THREE, 0.9, -0.22, 0.08);
   for (let i = 0; i < outer.length - 1; i++) {
     const a = outer[i];
     const b = outer[i + 1];
     const dy = b.y - a.y;
     const dz = b.z - a.z;
-    const len = Math.hypot(dy, dz) + 0.04;
-    const roof = box(THREE, width, 0.2, len, mats.canopyWhite, 0, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    const len = Math.hypot(dy, dz) + 0.05;
+    const roof = box(THREE, width, 0.22, len, mats.canopyBronze, 0, (a.y + b.y) / 2, (a.z + b.z) / 2);
     roof.rotation.x = Math.atan2(dy, dz);
     addMesh(stand, roof, true);
     const ia = inner[i];
     const ib = inner[i + 1];
     const idy = ib.y - ia.y;
     const idz = ib.z - ia.z;
-    const ilen = Math.hypot(idy, idz) + 0.03;
-    const under = box(THREE, width - 0.8, 0.08, ilen, mats.canopyUnder, 0, (ia.y + ib.y) / 2, (ia.z + ib.z) / 2);
+    const ilen = Math.hypot(idy, idz) + 0.04;
+    const under = box(THREE, width - 0.7, 0.1, ilen, mats.canopyWhite, 0, (ia.y + ib.y) / 2, (ia.z + ib.z) / 2);
     under.rotation.x = Math.atan2(idy, idz);
     addMesh(stand, under, false);
   }
@@ -1187,31 +1188,31 @@ function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
   addPitchMarkings(THREE, mats, g);
 
   // Photo: cantilevered grandstand faces the oval from the sports-centre side.
-  // Sweeping dark-bronze C-arch concrete ribs carry a curved white canopy.
+  // Sweeping dark-bronze C-arch concrete ribs carry a curved canopy.
   const stand = new THREE.Group();
-  stand.position.set(12.5, 0, -24.8);
-  stand.rotation.y = THREE.MathUtils.degToRad(8);
-  addMesh(stand, box(THREE, 50.4, 0.55, 14.6, mats.concrete, 0, 0.18, -1.4), false);
+  stand.position.set(10.2, 0, -27.4);
+  stand.rotation.y = THREE.MathUtils.degToRad(6);
+  addMesh(stand, box(THREE, 50.4, 0.55, 13.2, mats.concrete, 0, 0.18, -1.1), false);
   for (let i = 0; i < 13; i++) {
     const rowW = 48.8 - i * 0.06;
-    const rowZ = 2.05 - i * 0.86;
-    addMesh(stand, box(THREE, rowW, 0.38, 0.92, mats.seatGrey, 0, 0.28 + i * 0.4, rowZ));
-    addMesh(stand, box(THREE, rowW + 0.12, 0.06, 0.92, mats.concreteLite, 0, 0.5 + i * 0.4, rowZ), false);
+    const rowZ = 4.55 - i * 0.78;
+    addMesh(stand, box(THREE, rowW, 0.36, 0.84, mats.seatGrey, 0, 0.28 + i * 0.38, rowZ));
+    addMesh(stand, box(THREE, rowW + 0.12, 0.06, 0.84, mats.concreteLite, 0, 0.48 + i * 0.38, rowZ), false);
   }
   for (const ax of [-18.6, -9.3, 0, 9.3, 18.6]) {
-    addMesh(stand, box(THREE, 0.72, 0.08, 12.4, mats.concrete, ax, 2.55, -2.6), false);
+    addMesh(stand, box(THREE, 0.55, 0.08, 11.2, mats.concrete, ax, 2.45, -2.2), false);
   }
   const canopy = new THREE.Group();
-  canopy.position.set(0, 0.1, -6.55);
+  canopy.position.set(0, 0.05, -1.15);
   addCurvedCanopy(THREE, canopy, mats, 52.8);
   stand.add(canopy);
   const archXs = [-22.4, -16.8, -11.2, -5.6, 0, 5.6, 11.2, 16.8, 22.4];
   for (const xx of archXs) {
-    stand.add(makeCArch(THREE, mats.archBronze, xx, 0.08, -6.55, 0.52));
-    stand.add(makeCArch(THREE, mats.canopyWhite, xx, -0.06, -6.42, 0.15));
+    stand.add(makeCArch(THREE, mats.archBronze, xx, 0.02, -1.15, 0.64));
+    stand.add(makeCArch(THREE, mats.canopyWhite, xx, -0.12, -1.02, 0.16));
   }
-  addMesh(stand, box(THREE, 51.6, 1.35, 0.48, mats.archBronze, 0, 1.15, -12.15), false);
-  addMesh(stand, box(THREE, 52.6, 0.2, 0.42, mats.canopyWhite, 0, 2.35, 4.55), false);
+  addMesh(stand, box(THREE, 51.6, 1.55, 0.48, mats.archBronze, 0, 1.35, -8.55), false);
+  addMesh(stand, box(THREE, 52.6, 0.18, 0.38, mats.canopyWhite, 0, 3.15, 5.35), false);
   g.add(stand);
 
   for (const [fx, fz] of [[-36, -38], [36, -38], [-36, 38], [36, 38], [0, -40], [0, 40]]) {
@@ -1230,24 +1231,23 @@ function buildUniversitySportsCentre(THREE, mats, toScene, getGroundY) {
   ];
   const pad = footprintGround(toScene, getGroundY, ring);
   const [x, z] = toScene(681.03, 1841.13);
-  // Keep the hall immediately behind the C-arch canopy so the ribbed white mass reads in the field photos.
-  g.position.set(x + 1.2, pad.y, z - 6.2);
+  // Sit the hall immediately behind the C-arch canopy, clear of the seating bowl.
+  g.position.set(x - 1.4, pad.y, z - 8.4);
 
-  // Photo: crisp white vertically ribbed sports hall directly behind the C-arch grandstand.
-  addMesh(g, box(THREE, 15.6, 16.8, 29.2, mats.white, 0, 8.4, 0));
-  for (let i = -11; i <= 11; i++) {
-    addMesh(g, box(THREE, 0.32, 16.0, 0.38, mats.whiteSoft, 7.98, 8.2, i * 1.22), false);
-    addMesh(g, box(THREE, 0.32, 16.0, 0.38, mats.whiteSoft, -7.98, 8.2, i * 1.22), false);
-    addMesh(g, box(THREE, 0.34, 15.8, 0.36, mats.concreteLite, i * 0.62, 8.15, 14.72), false);
-    addMesh(g, box(THREE, 0.34, 15.8, 0.36, mats.whiteSoft, i * 0.62, 8.15, -14.72), false);
+  // Photo: crisp white scalloped sports hall directly behind the C-arch grandstand.
+  addMesh(g, box(THREE, 28.4, 16.4, 16.8, mats.white, 0, 8.2, 0));
+  for (let i = -10; i <= 10; i++) {
+    const fx = i * 1.28;
+    addMesh(g, box(THREE, 0.42, 15.6, 0.55, mats.whiteSoft, fx, 8.0, 8.55), false);
+    addMesh(g, box(THREE, 0.55, 0.42, 1.15, mats.white, fx, 15.85, 8.85), false);
+    addMesh(g, box(THREE, 0.42, 15.6, 0.42, mats.concreteLite, fx, 8.0, -8.55), false);
   }
-  addMesh(g, box(THREE, 16.2, 0.38, 29.8, mats.roofWhite, 0, 16.95, 0), false);
-  // Crisp longitudinal roof ribs matching the field-side photograph.
-  for (let i = -7; i <= 7; i++) {
-    addMesh(g, box(THREE, 15.8, 0.42, 0.28, mats.whiteSoft, 0, 17.28, i * 1.85), false);
+  addMesh(g, box(THREE, 29.0, 0.38, 17.4, mats.roofWhite, 0, 16.55, 0), false);
+  for (let i = -6; i <= 6; i++) {
+    addMesh(g, box(THREE, 28.2, 0.38, 0.28, mats.whiteSoft, 0, 16.88, i * 1.22), false);
   }
-  addMesh(g, box(THREE, 9.2, 2.8, 0.14, mats.glassClear, 0, 3.6, 14.7), false);
-  addMesh(g, box(THREE, 10.0, 0.18, 2.6, mats.white, 0, 5.15, 15.85), false);
+  addMesh(g, box(THREE, 10.4, 2.8, 0.14, mats.glassClear, 0, 3.5, 8.5), false);
+  addMesh(g, box(THREE, 11.2, 0.18, 2.2, mats.white, 0, 5.05, 9.45), false);
   g.userData.anchor = [x, pad.y + 14, z];
   return g;
 }
