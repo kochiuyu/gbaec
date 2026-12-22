@@ -221,6 +221,30 @@ function exclusionItemHit(east, south, item) {
   return false;
 }
 
+const LAKE_RING = [
+  [463, 2120], [460, 2128], [449, 2123], [458, 2114], [470, 2100], [486, 2094],
+  [536, 2095], [562, 2103], [586, 2120], [595, 2139], [581, 2165], [583, 2184],
+  [575, 2207], [580, 2241], [580, 2257], [565, 2242], [561, 2179], [540, 2158],
+  [506, 2146], [454, 2154], [436, 2138], [449, 2128], [461, 2135], [507, 2128],
+  [509, 2112], [484, 2106], [465, 2116],
+];
+const STADIUM_RING = [
+  [459.3, 2193.5], [461.1, 2246.0], [463.1, 2295.3], [471.3, 2318.4], [494.6, 2332.8],
+  [519.9, 2332.0], [544.7, 2316.2], [550.5, 2293.5], [548.4, 2243.2], [545.9, 2183.5],
+  [533.1, 2162.8], [501.6, 2151.4], [477.9, 2159.5], [461.7, 2181.4],
+];
+const MALL_RING = [[78, 1722], [248, 1722], [248, 1754], [78, 1754]];
+
+function inLandmarkClearance(east, south) {
+  if (pointInRing(east, south, LAKE_RING)) return true;
+  if (pointInRing(east, south, STADIUM_RING)) return true;
+  if (pointInRing(east, south, MALL_RING)) return true;
+  if (Math.hypot(east - 516, south - 2178) <= 44) return true;
+  if (Math.hypot(east - 504.9, south - 2242.8) <= 64) return true;
+  if (Math.hypot(east - 191, south - 1738) <= 20) return true;
+  return false;
+}
+
 function inClearedCampusZone(east, south) {
   if (typeof inScienceParkFootprint === 'function' && inScienceParkFootprint(east, south, 10)) return true;
   if (typeof pointOnCycleTrack === 'function' && pointOnCycleTrack(east, south, 4)) return true;
@@ -239,8 +263,8 @@ function shouldSkip(building, excludeIds) {
   if (excludeIds && excludeIds.has(building.id)) return true;
   const [east, south] = building.anchor;
   if (inHeroZone(east, south)) return true;
-  if (inClearedCampusZone(east, south)) return true;
-  if ((building.roofSurvey || []).some((p) => inClearedCampusZone(p[0], p[1]))) return true;
+  if (inClearedCampusZone(east, south) || inLandmarkClearance(east, south)) return true;
+  if ((building.roofSurvey || []).some((p) => inClearedCampusZone(p[0], p[1]) || inLandmarkClearance(p[0], p[1]))) return true;
   if ((building.roofSurvey || []).some((p) => p[0] >= 548 && p[0] <= 730 && p[1] >= 1808 && p[1] <= 2032)) return true;
   return false;
 }
@@ -251,48 +275,83 @@ function hash2(x, z) {
 }
 
 const PALETTES = {
-  sandstone: { wall: '#cbb89a', trim: '#e8dcc4', plinth: '#8a7860', glass: '#24343c', metal: '#9aa3a8' },
-  concrete: { wall: '#d4d7d4', trim: '#eef0ee', plinth: '#8b918e', glass: '#22343c', metal: '#a8b0b4' },
-  creamBrick: { wall: '#e2d0b4', trim: '#f3ead8', plinth: '#a08a70', glass: '#2a3840', metal: '#9aa0a4' },
-  bronzeGlass: { wall: '#6f7d76', trim: '#c8b89a', plinth: '#4a5550', glass: '#1c3036', metal: '#8d9690' },
-  tealGlass: { wall: '#7b9aa0', trim: '#d4e0e2', plinth: '#4d6468', glass: '#1a323a', metal: '#9aabae' },
+  yiaLimestone: { wall: '#e6e0d4', trim: '#d5dce0', plinth: '#8f8a80', glass: '#2c4654', metal: '#c5ced2', fin: '#d8d2c6', roof: '#cfc8ba' },
+  engineeringPrecast: { wall: '#d4cbb8', trim: '#c3b7a4', plinth: '#8a7f6e', glass: '#243844', metal: '#9aa3a8', fin: '#b7ad9c', roof: '#b7b1a6' },
+  mongPrecast: { wall: '#e4e0d6', trim: '#c8d0d4', plinth: '#7d868a', glass: '#2a4a5c', metal: '#b0b8bc', fin: '#d5dbe0', roof: '#c5ccd0' },
+  biomedicalGlass: { wall: '#5d7680', trim: '#d5dee2', plinth: '#4a585e', glass: '#1a3844', metal: '#dce4e8', fin: '#eef3f5', roof: '#6d8088' },
+  academicPrecast: { wall: '#d0c6b4', trim: '#c2b8a6', plinth: '#7d7466', glass: '#24343c', metal: '#9aa3a8', fin: '#bdb4a4', roof: '#b3aa9c' },
+  medicalPrecast: { wall: '#ddd8cc', trim: '#c5ced0', plinth: '#747c7e', glass: '#243c46', metal: '#a8b0b4', fin: '#d0d6d8', roof: '#b8bebc' },
+  hostelConcrete: { wall: '#d2c6b2', trim: '#efe6d4', plinth: '#7f7262', glass: '#24343c', metal: '#8f989c', fin: '#c4b8a4', roof: '#b7ad9e' },
+  hostelTile: { wall: '#cbbba4', trim: '#eadfcb', plinth: '#7a6856', glass: '#25343c', metal: '#8d9698', fin: '#bbae98', roof: '#b0a492' },
+  sandstone: { wall: '#d4c6ae', trim: '#e8dcc4', plinth: '#8a7860', glass: '#24343c', metal: '#9aa3a8', fin: '#cbb89a', roof: '#c4b8a2' },
+  concrete: { wall: '#d5d8d6', trim: '#e6eae8', plinth: '#7e8684', glass: '#22343c', metal: '#a8b0b4', fin: '#c5c9c8', roof: '#b8bebc' },
+  creamStone: { wall: '#e0d6c4', trim: '#f0e8d8', plinth: '#8f806c', glass: '#2a3840', metal: '#9aa0a4', fin: '#d4c8b4', roof: '#cfc4b0' },
 };
 
-function paletteFor(building) {
+const HOSTEL_MODELS = new Set([
+  ...BALCONY_MODELS,
+  'R3', 'R10', 'R11', 'R12', 'R13', 'R14', 'R15', 'R16', 'R17',
+  'U7', 'U9', 'U11', 'C16', 'C17', 'C25', 'C34a', 'C34b',
+  'H12', 'H15', 'H17', 'H17a', 'H20a', 'S1', 'S2', 'S3', 'S6', 'S7', 'S8',
+  'lee', 'madam', 'ming', 'C24',
+]);
+const BIOMED_MODELS = new Set(['A8', 'A9', 'bio', 'E2', 'E3', 'E5', 'H23a', 'library', 'esther', 'medical', 'C3d']);
+const ENGINEERING_MODELS = new Set(['ho', 'mong']);
+const ACADEMIC_MODELS = new Set([
+  'H11', 'H23', 'H40a', 'chiang', 'C41a', 'C5a', 'wong', 'inno', 'science',
+  'H10.K', 'H10a', 'tin', 'shaw-science', 'architecture', 'mong-science',
+]);
+
+function familyFor(building) {
   const model = building.model || 'block';
+  const name = `${building.name || ''} ${building.id || ''}`.toLowerCase();
+  if (model === 'yasumoto' || name.includes('yasumoto')) return 'yia';
+  if (ENGINEERING_MODELS.has(model) || name.includes('engineering')) return model === 'mong' ? 'mong' : 'engineering';
+  if (BIOMED_MODELS.has(model) || GLASS_MODELS.has(model) || /biomedical|research laboratory|biotechnology/.test(name)) {
+    return 'biomedical';
+  }
+  if (model === 'H11' || /medical science|health centre/.test(name)) return 'medical';
+  if (ACADEMIC_MODELS.has(model) || FIN_MODELS.has(model)) return 'academic';
+  if (HOSTEL_MODELS.has(model) || /^R\d/.test(model) || /hostel|residence|hall|quarters|lodge|house/.test(name)) {
+    return 'hostel';
+  }
+  return 'campus';
+}
+
+function paletteFor(building) {
+  const family = familyFor(building);
   const [east, south] = building.anchor || [0, 0];
   const t = hash2(east, south);
-  if (GLASS_MODELS.has(model) || model === 'bio' || model === 'A8' || model === 'A9') {
-    return t > 0.5 ? PALETTES.tealGlass : PALETTES.bronzeGlass;
-  }
-  if (model === 'museum' || model === 'clock' || model === 'health' || model === 'H40a') return PALETTES.concrete;
-  if (BALCONY_MODELS.has(model) || /^R\d/.test(model) || model === 'U7' || model === 'U9') {
-    return t > 0.45 ? PALETTES.creamBrick : PALETTES.sandstone;
-  }
-  if (model === 'chiang' || model === 'H11' || model === 'C41a' || model === 'wong' || model === 'inno') {
-    return PALETTES.concrete;
-  }
-  if (t > 0.72) return PALETTES.sandstone;
-  if (t > 0.42) return PALETTES.concrete;
-  if (t > 0.18) return PALETTES.creamBrick;
-  return PALETTES.sandstone;
+  if (family === 'yia') return PALETTES.yiaLimestone;
+  if (family === 'engineering') return PALETTES.engineeringPrecast;
+  if (family === 'mong') return PALETTES.mongPrecast;
+  if (family === 'biomedical') return PALETTES.biomedicalGlass;
+  if (family === 'medical') return PALETTES.medicalPrecast;
+  if (family === 'academic') return PALETTES.academicPrecast;
+  if (family === 'hostel') return t > 0.5 ? PALETTES.hostelTile : PALETTES.hostelConcrete;
+  if (building.model === 'clock' || building.model === 'museum' || building.model === 'health') return PALETTES.concrete;
+  if (t > 0.62) return PALETTES.sandstone;
+  if (t > 0.28) return PALETTES.concrete;
+  return PALETTES.creamStone;
 }
 
 function detailBuilding(THREE, building, ring, baseY, height, buckets) {
   const floors = Math.max(1, building.floors || Math.max(1, Math.round((building.h || 8) / 3.4)));
   const pitch = height / floors;
   const palette = paletteFor(building);
+  const family = familyFor(building);
   const wallKey = palette.wall;
   const trimKey = palette.trim;
   const glassKey = palette.glass;
   const metalKey = palette.metal;
+  const finKey = palette.fin || palette.trim;
   const model = building.model || 'block';
-  const glassTower = GLASS_MODELS.has(model);
-  const useFins = FIN_MODELS.has(model) || glassTower || height > 14;
-  const useBrise = !useFins || BALCONY_MODELS.has(model);
-  const plinthH = Math.min(1.55, Math.max(0.72, pitch * 0.62));
+  const glassTower = family === 'biomedical' || family === 'yia';
+  const hostel = family === 'hostel';
+  const engineering = family === 'engineering' || family === 'mong' || family === 'academic' || family === 'medical';
+  const plinthH = Math.min(1.7, Math.max(0.78, pitch * 0.64));
 
-  addBucket(buckets.wall, palette.plinth, extrudeRing(THREE, ring, plinthH + 0.08, baseY - 0.04));
+  addBucket(buckets.wall, palette.plinth, extrudeRing(THREE, ring, plinthH + 0.1, baseY - 0.04));
 
   for (let e = 0; e < ring.length; e++) {
     const frame = edgeFrame(ring, e);
@@ -302,74 +361,94 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets) {
     const nz = frame.nz * sign;
     const mx = (frame.a[0] + frame.b[0]) * 0.5;
     const mz = (frame.a[1] + frame.b[1]) * 0.5;
-    const bays = Math.max(1, Math.round(frame.length / (glassTower ? 1.55 : 1.78)));
+    const bayPitch = glassTower ? 1.42 : hostel ? 1.86 : 1.7;
+    const bays = Math.max(1, Math.round(frame.length / bayPitch));
     const bay = frame.length / bays;
+    const glassOut = glassTower ? 0.05 : hostel ? 0.03 : 0.06;
 
     addBucket(buckets.glass, glassKey, boxAt(
-      THREE, mx + nx * 0.07, baseY + plinthH * 0.58, mz + nz * 0.07,
-      frame.length * 0.86, Math.max(0.7, plinthH * 0.62), 0.1, frame.yaw,
+      THREE, mx + nx * 0.06, baseY + plinthH * 0.56, mz + nz * 0.06,
+      frame.length * 0.88, Math.max(0.78, plinthH * 0.64), 0.1, frame.yaw,
+    ));
+    addBucket(buckets.trim, trimKey, boxAt(
+      THREE, mx + nx * 0.08, baseY + plinthH + 0.04, mz + nz * 0.08,
+      frame.length * 0.98, 0.1, 0.14, frame.yaw,
     ));
 
     for (let f = 0; f < floors; f++) {
       const y = baseY + Math.max(plinthH, f * pitch) + pitch * (f === 0 ? 0.58 : 0.52);
-      const winH = Math.min(pitch * (glassTower ? 0.62 : 0.5), glassTower ? 1.45 : 1.22);
+      const winH = Math.min(pitch * (glassTower ? 0.78 : hostel ? 0.48 : 0.52), glassTower ? 1.85 : 1.18);
       for (let b = 0; b < bays; b++) {
         const t = (b + 0.5) / bays;
-        const x = frame.a[0] + frame.dx * t + nx * 0.07;
-        const z = frame.a[1] + frame.dz * t + nz * 0.07;
-        const w = Math.min(bay * (glassTower ? 0.78 : 0.66), glassTower ? 1.35 : 1.22);
-        addBucket(buckets.glass, glassKey, boxAt(THREE, x, y, z, w, winH, 0.09, frame.yaw));
+        const x = frame.a[0] + frame.dx * t + nx * glassOut;
+        const z = frame.a[1] + frame.dz * t + nz * glassOut;
+        const w = Math.min(bay * (glassTower ? 0.94 : hostel ? 0.62 : 0.68), glassTower ? 1.72 : 1.16);
+        addBucket(buckets.glass, glassKey, boxAt(THREE, x, y, z, w, winH, 0.08, frame.yaw));
         addBucket(buckets.metal, metalKey, boxAt(
-          THREE, x + nx * 0.02, y, z + nz * 0.02, w + 0.06, winH + 0.06, 0.04, frame.yaw,
+          THREE, x + nx * 0.015, y, z + nz * 0.015, w + 0.05, winH + 0.05, 0.035, frame.yaw,
         ));
+        if (hostel && f > 0) {
+          addBucket(buckets.trim, trimKey, boxAt(
+            THREE, x + nx * 0.16, y - winH * 0.52, z + nz * 0.16, w + 0.18, 0.07, 0.28, frame.yaw,
+          ));
+        }
       }
       for (let b = 0; b <= bays; b++) {
         const t = b / bays;
-        const x = frame.a[0] + frame.dx * t + nx * 0.09;
-        const z = frame.a[1] + frame.dz * t + nz * 0.09;
+        const x = frame.a[0] + frame.dx * t + nx * 0.08;
+        const z = frame.a[1] + frame.dz * t + nz * 0.08;
         addBucket(buckets.metal, metalKey, boxAt(
-          THREE, x, y, z, 0.055, winH + 0.08, 0.07, frame.yaw,
+          THREE, x, y, z, 0.05, winH + 0.07, 0.06, frame.yaw,
         ));
       }
+      const bandH = engineering || glassTower ? 0.14 : 0.09;
+      const bandD = engineering ? 0.2 : 0.15;
       addBucket(buckets.trim, trimKey, boxAt(
-        THREE, mx + nx * 0.1, baseY + (f + 1) * pitch - 0.05, mz + nz * 0.1,
-        frame.length * 0.98, 0.09, 0.16, frame.yaw,
+        THREE, mx + nx * 0.1, baseY + (f + 1) * pitch - 0.04, mz + nz * 0.1,
+        frame.length * 0.985, bandH, bandD, frame.yaw,
       ));
     }
 
-    if (useFins && frame.length > 2.4) {
-      const fins = Math.max(3, Math.round(frame.length / 1.65));
+    if ((glassTower || family === 'yia') && frame.length > 2.2) {
+      const spacing = family === 'yia' ? 0.92 : 1.28;
+      const fins = Math.max(3, Math.round(frame.length / spacing));
+      const finH = Math.max(1.2, height - plinthH - 0.28);
+      const finY = baseY + plinthH + finH * 0.5;
       for (let i = 0; i <= fins; i++) {
         const t = i / fins;
-        const x = frame.a[0] + frame.dx * t + nx * 0.18;
-        const z = frame.a[1] + frame.dz * t + nz * 0.18;
-        addBucket(buckets.trim, trimKey, boxAt(
-          THREE, x, baseY + plinthH + (height - plinthH) * 0.5, z,
-          0.09, Math.max(1.2, height - plinthH - 0.2), 0.3, frame.yaw,
+        const x = frame.a[0] + frame.dx * t + nx * 0.12;
+        const z = frame.a[1] + frame.dz * t + nz * 0.12;
+        addBucket(buckets.metal, finKey, boxAt(
+          THREE, x, finY, z, family === 'yia' ? 0.055 : 0.07, finH, family === 'yia' ? 0.16 : 0.18, frame.yaw,
         ));
       }
     }
-    if (useBrise && frame.length > 2.2) {
+
+    if (hostel && frame.length > 2.2) {
       for (let f = 1; f < floors; f++) {
         addBucket(buckets.trim, trimKey, boxAt(
-          THREE, mx + nx * 0.26, baseY + f * pitch, mz + nz * 0.26,
-          frame.length * 0.94, 0.08, 0.4, frame.yaw,
+          THREE, mx + nx * 0.18, baseY + f * pitch, mz + nz * 0.18,
+          frame.length * 0.94, 0.08, 0.3, frame.yaw,
+        ));
+        addBucket(buckets.trim, palette.plinth, boxAt(
+          THREE, mx + nx * 0.3, baseY + f * pitch + 0.26, mz + nz * 0.3,
+          frame.length * 0.92, 0.4, 0.05, frame.yaw,
+        ));
+      }
+    } else if (!glassTower && frame.length > 2.2) {
+      for (let f = 1; f < floors; f++) {
+        addBucket(buckets.trim, trimKey, boxAt(
+          THREE, mx + nx * 0.2, baseY + f * pitch + pitch * 0.08, mz + nz * 0.2,
+          frame.length * 0.94, 0.07, 0.28, frame.yaw,
         ));
       }
     }
+
     if (SCREEN_MODELS.has(model) && frame.length > 2.4) {
       addBucket(buckets.trim, trimKey, boxAt(
-        THREE, mx + nx * 0.14, baseY + height * 0.55, mz + nz * 0.14,
-        frame.length * 0.9, height * 0.68, 0.06, frame.yaw,
+        THREE, mx + nx * 0.12, baseY + height * 0.55, mz + nz * 0.12,
+        frame.length * 0.9, height * 0.62, 0.05, frame.yaw,
       ));
-    }
-    if (BALCONY_MODELS.has(model)) {
-      for (let f = 1; f < floors; f++) {
-        addBucket(buckets.trim, trimKey, boxAt(
-          THREE, mx + nx * 0.3, baseY + f * pitch, mz + nz * 0.3,
-          frame.length * 0.9, 0.08, 0.46, frame.yaw,
-        ));
-      }
     }
   }
 
@@ -394,48 +473,51 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets) {
     ));
   } else if (glassTower) {
     addBucket(buckets.glass, glassKey, boxAt(
-      THREE, mx + nx * 0.18, baseY + 1.35, mz + nz * 0.18, canopyW, 2.5, 0.12, front.yaw,
+      THREE, mx + nx * 0.16, baseY + 1.35, mz + nz * 0.16, canopyW, 2.5, 0.12, front.yaw,
     ));
-    addBucket(buckets.trim, trimKey, boxAt(
-      THREE, mx + nx * 0.85, baseY + 2.7, mz + nz * 0.85, canopyW + 0.6, 0.14, 1.5, front.yaw,
+    addBucket(buckets.metal, metalKey, boxAt(
+      THREE, mx + nx * 0.82, baseY + 2.7, mz + nz * 0.82, canopyW + 0.6, 0.12, 1.45, front.yaw,
     ));
   } else {
     addBucket(buckets.trim, trimKey, boxAt(
-      THREE, mx + nx * 0.7, baseY + 2.45, mz + nz * 0.7, canopyW, 0.12, 1.25, front.yaw,
+      THREE, mx + nx * 0.68, baseY + 2.42, mz + nz * 0.68, canopyW, 0.12, 1.22, front.yaw,
     ));
     addBucket(buckets.glass, glassKey, boxAt(
       THREE, mx + nx * 0.1, baseY + 1.15, mz + nz * 0.1, Math.min(canopyW * 0.55, 2.4), 2.1, 0.1, front.yaw,
     ));
+    addBucket(buckets.wall, palette.plinth, boxAt(
+      THREE, mx + nx * 0.22, baseY + 0.18, mz + nz * 0.22, Math.min(canopyW * 0.7, 3.2), 0.28, 0.7, front.yaw,
+    ));
   }
 
-  addBucket(buckets.trim, trimKey, extrudeRing(THREE, ring, 0.22, baseY + height - 0.02));
-  addBucket(buckets.metal, metalKey, extrudeRing(THREE, ring, 0.08, baseY + height + 0.18));
-  addBucket(buckets.wall, wallKey, extrudeRing(THREE, ring, 0.1, baseY + height * 0.18));
+  addBucket(buckets.trim, trimKey, extrudeRing(THREE, ring, 0.26, baseY + height - 0.02));
+  addBucket(buckets.metal, metalKey, extrudeRing(THREE, ring, 0.1, baseY + height + 0.22));
+  addBucket(buckets.wall, palette.roof || trimKey, extrudeRing(THREE, ring, 0.08, baseY + height + 0.02));
 
   const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
   const cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
   const [east, south] = building.anchor || [cx, cz];
   if ((building.h || 0) >= 12) {
-    addBucket(buckets.trim, trimKey, boxAt(
+    addBucket(buckets.wall, palette.roof || trimKey, boxAt(
       THREE,
-      cx + (hash2(east, south) - 0.5) * 1.2,
-      baseY + height + 0.78,
-      cz + (hash2(south, east) - 0.5) * 1.2,
-      1.7 + hash2(east, south) * 1.4,
-      1.15 + hash2(south, east) * 0.55,
-      1.35 + hash2(east + 4, south) * 0.9,
+      cx + (hash2(east, south) - 0.5) * 1.1,
+      baseY + height + 0.82,
+      cz + (hash2(south, east) - 0.5) * 1.1,
+      2.1 + hash2(east, south) * 1.6,
+      1.25 + hash2(south, east) * 0.5,
+      1.55 + hash2(east + 4, south) * 0.8,
       hash2(east, south + 3) * Math.PI,
     ));
   }
-  if ((building.h || 0) >= 16) {
+  if ((building.h || 0) >= 16 || engineering) {
     addBucket(buckets.metal, metalKey, boxAt(
       THREE,
-      cx - 1.15,
-      baseY + height + 0.42,
-      cz + 0.95,
-      1.25 + hash2(east, south + 2) * 0.6,
-      0.52,
-      0.95,
+      cx - 1.2,
+      baseY + height + 0.48,
+      cz + 0.9,
+      1.45 + hash2(east, south + 2) * 0.55,
+      0.58,
+      1.05,
       hash2(south, east) * Math.PI,
     ));
   }
@@ -479,33 +561,33 @@ export function createHarbourCuhkExteriors(THREE, terrainHeightAt, excludeIds = 
     const height = Math.max(1.6, (building.h || 8) * SCALE);
     const palette = paletteFor(building);
     const wallKey = palette.wall;
-    const trimKey = palette.trim;
+    const roofKey = palette.roof || palette.trim;
 
     addBucket(buckets.wall, wallKey, extrudeRing(THREE, ring, height + SKIRT, baseY - SKIRT));
-    addBucket(buckets.roof, trimKey, extrudeRing(THREE, ring, 0.22, baseY + height - 0.04));
+    addBucket(buckets.roof, roofKey, extrudeRing(THREE, ring, 0.22, baseY + height - 0.04));
     detailBuilding(THREE, building, ring, baseY, height, buckets);
     drawn += 1;
   }
 
   const wallMat = (key) => new THREE.MeshStandardMaterial({
     color: hexColor(THREE, key),
-    roughness: 0.7,
-    metalness: 0.05,
+    roughness: key === PALETTES.biomedicalGlass.wall ? 0.26 : 0.74,
+    metalness: key === PALETTES.biomedicalGlass.wall ? 0.32 : 0.04,
   });
   const trimMat = (key) => new THREE.MeshStandardMaterial({
     color: hexColor(THREE, key, 0xefe6d6),
-    roughness: 0.58,
+    roughness: 0.6,
     metalness: 0.08,
   });
   const glassMat = (key) => new THREE.MeshStandardMaterial({
-    color: hexColor(THREE, key, 0x24343c),
-    roughness: 0.22,
-    metalness: 0.32,
+    color: hexColor(THREE, key, 0x2a4552),
+    roughness: 0.16,
+    metalness: 0.42,
   });
   const metalMat = (key) => new THREE.MeshStandardMaterial({
-    color: hexColor(THREE, key, 0x9aa3a8),
-    roughness: 0.38,
-    metalness: 0.46,
+    color: hexColor(THREE, key, 0xb7c2c6),
+    roughness: 0.34,
+    metalness: 0.52,
   });
 
   flushBuckets(THREE, group, buckets.wall, wallMat, 'harbour-wall');
