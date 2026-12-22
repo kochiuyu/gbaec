@@ -442,20 +442,6 @@ function addDashedLane(buf, frames, lateral, yLift, dash = 3.2, gap = 2.4, halfW
   }
 }
 
-function addChevronZone(buf, frames, yLift) {
-  for (let i = 2; i < frames.length - 2; i += 5) {
-    const frame = frames[i];
-    const y = frame.deck + yLift;
-    const tip = offsetPoint(frame, 0);
-    const left = offsetPoint({ ...frame, x: frame.x - frame.tx * 1.6, z: frame.z - frame.tz * 1.6 }, -1.15);
-    const right = offsetPoint({ ...frame, x: frame.x - frame.tx * 1.6, z: frame.z - frame.tz * 1.6 }, 1.15);
-    const a = buf.vert(left[0], y, left[1], 0, 0);
-    const b = buf.vert(tip[0], y, tip[1], 0.5, 1);
-    const c = buf.vert(right[0], y, right[1], 1, 0);
-    buf.tri(a, b, c);
-  }
-}
-
 function addJersey(THREE, group, frames, material) {
   const buf = new MeshBuf();
   const half = 0.32;
@@ -495,57 +481,102 @@ function addMedianLamps(THREE, group, frames) {
   }
 }
 
-function addGantry(THREE, group, frame, span, signTex, name) {
+function nearestFrameBySouth(frames, south) {
+  return frames.reduce((best, f) => (Math.abs(f.s - south) < Math.abs(best.s - south) ? f : best), frames[0]);
+}
+
+function outerShoulderPoint(frame, other, lateral) {
+  const plus = offsetPoint(frame, lateral);
+  const minus = offsetPoint(frame, -lateral);
+  const dPlus = Math.hypot(plus[0] - other.x, plus[1] - other.z);
+  const dMinus = Math.hypot(minus[0] - other.x, minus[1] - other.z);
+  return dPlus >= dMinus ? plus : minus;
+}
+
+function addGantry(THREE, group, coastalFrame, inlandFrame, signTex, name) {
   const steel = new THREE.MeshStandardMaterial({ color: 0x8d949b, roughness: 0.38, metalness: 0.55 });
+  const concrete = new THREE.MeshStandardMaterial({ color: 0xc8c2b6, roughness: 0.88 });
   const gantry = new THREE.Group();
   gantry.name = name;
-  const postH = 6.6;
-  const yawN = Math.atan2(frame.nx, frame.nz);
-  for (const side of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, postH, 0.32), steel);
-    const [x, z] = offsetPoint(frame, side * span);
-    post.position.set(x, frame.deck + postH * 0.5, z);
+  const postH = 7.65;
+  const chordDrop = 1.08;
+  const shoulder = 5.28;
+  const left = outerShoulderPoint(inlandFrame, coastalFrame, shoulder);
+  const right = outerShoulderPoint(coastalFrame, inlandFrame, shoulder);
+  const deck = Math.max(coastalFrame.deck, inlandFrame.deck);
+  const dx = right[0] - left[0];
+  const dz = right[1] - left[1];
+  const span = Math.hypot(dx, dz) || 1;
+  const yawSpan = Math.atan2(dx, dz);
+  const mx = (left[0] + right[0]) * 0.5;
+  const mz = (left[1] + right[1]) * 0.5;
+  const tx = coastalFrame.tx;
+  const tz = coastalFrame.tz;
+  for (const [x, z] of [left, right]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, postH, 0.34), steel);
+    post.position.set(x, deck + postH * 0.5, z);
     gantry.add(post);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.7), steel);
-    foot.position.set(x, frame.deck + 0.09, z);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.92), concrete);
+    foot.position.set(x, deck + 0.11, z);
     gantry.add(foot);
   }
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(span * 2 + 0.5, 0.22, 0.22), steel);
-  beam.position.set(frame.x, frame.deck + postH, frame.z);
-  beam.rotation.y = yawN;
-  gantry.add(beam);
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(span * 2 + 0.5, 0.16, 0.16), steel);
-  lower.position.set(frame.x, frame.deck + postH - 0.72, frame.z);
-  lower.rotation.y = yawN;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, span + 0.42), steel);
+  top.position.set(mx, deck + postH, mz);
+  top.rotation.y = yawSpan;
+  gantry.add(top);
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, span + 0.42), steel);
+  lower.position.set(mx, deck + postH - chordDrop, mz);
+  lower.rotation.y = yawSpan;
   gantry.add(lower);
-  const braceCount = 8;
-  for (let i = 0; i < braceCount; i++) {
-    const t = (i + 0.5) / braceCount;
-    const lat = lerp(-span, span, t);
-    const [x, z] = offsetPoint(frame, lat);
-    const brace = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.92, 0.07), steel);
-    brace.position.set(x, frame.deck + postH - 0.36, z);
-    brace.rotation.z = (i % 2 === 0 ? 0.55 : -0.55);
-    brace.rotation.y = yawN;
-    gantry.add(brace);
+  const braceCount = 10;
+  for (let i = 0; i <= braceCount; i++) {
+    const t = i / braceCount;
+    const x = lerp(left[0], right[0], t);
+    const z = lerp(left[1], right[1], t);
+    const upright = new THREE.Mesh(new THREE.BoxGeometry(0.07, chordDrop, 0.07), steel);
+    upright.position.set(x, deck + postH - chordDrop * 0.5, z);
+    gantry.add(upright);
+    if (i < braceCount) {
+      const nx = lerp(left[0], right[0], (i + 0.5) / braceCount);
+      const nz = lerp(left[1], right[1], (i + 0.5) / braceCount);
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.06, chordDrop * 1.18, 0.06), steel);
+      brace.position.set(nx, deck + postH - chordDrop * 0.5, nz);
+      brace.rotation.z = (i % 2 === 0 ? 0.62 : -0.62);
+      brace.rotation.y = yawSpan;
+      gantry.add(brace);
+    }
   }
-  const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5, side: THREE.FrontSide });
-  const signA = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(11.4, span * 1.55), 2.85), signMat);
-  signA.position.set(
-    frame.x + frame.tx * 0.08,
-    frame.deck + postH - 1.85,
-    frame.z + frame.tz * 0.08,
-  );
-  signA.rotation.y = Math.atan2(frame.tx, frame.tz);
-  gantry.add(signA);
-  const signB = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(11.4, span * 1.55), 2.85), signMat);
-  signB.position.set(
-    frame.x - frame.tx * 0.08,
-    frame.deck + postH - 1.85,
-    frame.z - frame.tz * 0.08,
-  );
-  signB.rotation.y = Math.atan2(frame.tx, frame.tz) + Math.PI;
-  gantry.add(signB);
+  const signW = 10.6;
+  const signH = 2.62;
+  const signTop = postH - chordDrop - 0.28;
+  const signY = deck + signTop - signH * 0.5;
+  const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.48, side: THREE.FrontSide });
+  const hangers = [-3.4, 3.4];
+  const boards = [
+    { frame: coastalFrame, dir: 1 },
+    { frame: inlandFrame, dir: -1 },
+  ];
+  for (const board of boards) {
+    const along = 0.78 * board.dir;
+    const sx = board.frame.x + tx * along;
+    const sz = board.frame.z + tz * along;
+    const yaw = Math.atan2(tx, tz) + (board.dir < 0 ? Math.PI : 0);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), signMat);
+    sign.position.set(sx, signY, sz);
+    sign.rotation.y = yaw;
+    gantry.add(sign);
+    const signBack = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), signMat);
+    signBack.position.set(sx - tx * 0.04 * board.dir, signY, sz - tz * 0.04 * board.dir);
+    signBack.rotation.y = yaw + Math.PI;
+    gantry.add(signBack);
+    for (const lat of hangers) {
+      const hx = sx + Math.cos(yaw) * lat;
+      const hz = sz - Math.sin(yaw) * lat;
+      const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 0.06), steel);
+      hanger.position.set(hx, deck + signTop + 0.12, hz);
+      gantry.add(hanger);
+    }
+  }
   group.add(gantry);
 }
 
@@ -555,12 +586,13 @@ function noiseBarrierStretch(frames, south0, south1) {
 
 function addAcousticBarriers(THREE, group, frames, lateral, curved) {
   if (frames.length < 2) return;
-  const postMat = new THREE.MeshStandardMaterial({ color: 0xe4eaee, roughness: 0.42, metalness: 0.22 });
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x8ebfbb, roughness: 0.34, metalness: 0.38 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0xc5ddd9, roughness: 0.3, metalness: 0.42 });
   const panelMat = new THREE.MeshStandardMaterial({
-    color: 0x4eaea8, roughness: 0.16, metalness: 0.1, transparent: true, opacity: 0.74, side: THREE.DoubleSide,
+    color: 0x3eaaa4, roughness: 0.12, metalness: 0.12, transparent: true, opacity: 0.68, side: THREE.DoubleSide,
   });
   const paleMat = new THREE.MeshStandardMaterial({
-    color: 0xb7c8c6, roughness: 0.2, metalness: 0.08, transparent: true, opacity: 0.62, side: THREE.DoubleSide,
+    color: 0xa9d4d0, roughness: 0.16, metalness: 0.1, transparent: true, opacity: 0.52, side: THREE.DoubleSide,
   });
   const baseMat = new THREE.MeshStandardMaterial({ color: 0xb7b1a6, roughness: 0.86, side: THREE.DoubleSide });
   const base = new MeshBuf();
@@ -572,6 +604,9 @@ function addAcousticBarriers(THREE, group, frames, lateral, curved) {
   addMesh(THREE, group, base, baseMat, 'tolo-noise-barrier-base');
   addMesh(THREE, group, panel, panelMat, 'tolo-noise-barrier');
   addMesh(THREE, group, pale, paleMat, 'tolo-noise-barrier-pale');
+  const rail = new MeshBuf();
+  emitStrip(rail, frames, lateral - 0.05, lateral + 0.05, (f) => f.deck + 4.42, (f) => f.deck + 4.42);
+  addMesh(THREE, group, rail, railMat, 'tolo-noise-barrier-rail');
   if (curved) {
     const lip = new MeshBuf();
     emitStrip(
@@ -584,16 +619,20 @@ function addAcousticBarriers(THREE, group, frames, lateral, curved) {
     );
     addMesh(THREE, group, lip, panelMat, 'tolo-noise-barrier-curve');
   }
-  const postGeo = new THREE.BoxGeometry(0.14, 4.4, 0.14);
+  const postGeo = new THREE.CylinderGeometry(0.07, 0.08, 4.48, 8);
+  const capGeo = new THREE.BoxGeometry(0.2, 0.08, 0.2);
   let next = frames[0].dist;
   for (const frame of frames) {
     if (frame.dist < next) continue;
-    next += 3.2;
+    next += 3.05;
     const [x, z] = offsetPoint(frame, lateral);
     const post = new THREE.Mesh(postGeo, postMat);
-    post.position.set(x, frame.deck + 2.22, z);
+    post.position.set(x, frame.deck + 2.26, z);
     post.name = 'tolo-noise-barrier-post';
     group.add(post);
+    const cap = new THREE.Mesh(capGeo, railMat);
+    cap.position.set(x, frame.deck + 4.5, z);
+    group.add(cap);
   }
 }
 
@@ -605,10 +644,12 @@ function makeVehicle(THREE, kind) {
     truck: [0xe8eef2, 0x4a5560, 0xc45a28],
   };
   const colors = palette[kind] || palette.car;
-  const color = colors[Math.floor(Math.random() * colors.length)];
+  const color = colors[Math.abs(Math.floor((kind.length * 17 + colors.length * 3) % colors.length))];
   const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.18 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x1a2830, roughness: 0.18, metalness: 0.2 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1e22, roughness: 0.7 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0xf4f1d8, roughness: 0.28, emissive: 0xfff3c4, emissiveIntensity: 0.45 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0x8a1c1c, roughness: 0.32, emissive: 0x6a1010, emissiveIntensity: 0.35 });
   if (kind === 'bus') {
     const body = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.55, 5.6), bodyMat);
     body.position.y = 1.05;
@@ -628,6 +669,16 @@ function makeVehicle(THREE, kind) {
     cabin.position.set(0, 0.98, -0.08);
     g.add(body, cabin);
   }
+  const nose = kind === 'bus' ? 2.78 : kind === 'truck' ? 2.28 : 1.16;
+  const tail = kind === 'bus' ? -2.78 : kind === 'truck' ? -2.32 : -1.16;
+  for (const x of [-0.38, 0.38]) {
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.06), lampMat);
+    head.position.set(x, kind === 'car' ? 0.52 : 0.72, nose);
+    g.add(head);
+    const rear = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.05), tailMat);
+    rear.position.set(x, kind === 'car' ? 0.5 : 0.7, tail);
+    g.add(rear);
+  }
   for (const z of kind === 'car' ? [-0.7, 0.7] : [-1.6, 1.5]) {
     for (const x of [-0.52, 0.52]) {
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 8), darkMat);
@@ -637,7 +688,7 @@ function makeVehicle(THREE, kind) {
     }
   }
   g.userData.kind = kind;
-  g.scale.setScalar(1.28);
+  g.scale.setScalar(1.18);
   g.traverse((obj) => {
     if (obj.isMesh) {
       obj.castShadow = true;
@@ -684,6 +735,10 @@ function addHighwayTraffic(THREE, group, coastal, inland) {
     for (let i = 0; i < spec.count; i++) {
       const kind = kinds[i % kinds.length];
       const mesh = makeVehicle(THREE, kind);
+      const tint = [0xd8dde2, 0x2c3338, 0xc4283a, 0x1f4f86, 0xe8e2d4, 0x3d6b4a, 0xd4a017][(i + si * 3) % 7];
+      mesh.traverse((obj) => {
+        if (obj.isMesh && obj.material && obj.material.metalness === 0.18) obj.material.color.setHex(tint);
+      });
       mesh.name = `tolo-traffic-${si}-${i}`;
       const lane = spec.lanes[i % spec.lanes.length];
       const dist = (last * (i + 0.35 + si * 0.17)) / spec.count;
@@ -907,6 +962,31 @@ function drawSidewalk(buffers, frames, inner, outer) {
   emitWall(buffers.curb, frames, inner, (f) => f.deck + 0.12, (f) => f.deck);
 }
 
+function addCoastalShoulderGrass(THREE, group, frames, getGroundY) {
+  if (frames.length < 2) return;
+  const grass = new THREE.MeshStandardMaterial({ color: 0x5b9740, roughness: 0.95, side: THREE.DoubleSide });
+  const buf = new MeshBuf();
+  const open = frames.filter((f) => !(f.s > 1968 && f.s < 2034) && !(f.s > 2226 && f.s < 2288));
+  const use = open.length > 2 ? open : frames;
+  const lat0 = 3.72;
+  const lat1 = 13.8;
+  let prev = null;
+  for (const frame of use) {
+    const plus = offsetPoint(frame, lat1);
+    const minus = offsetPoint(frame, -lat1);
+    const harbour = Math.hypot(plus[0] - frame.x, plus[1] - frame.z) && (plus[0] > minus[0] ? 1 : -1);
+    const inner = offsetPoint(frame, harbour * lat0);
+    const outer = offsetPoint(frame, harbour * lat1);
+    const y0 = Math.max(frame.deck - 0.02, getGroundY(inner[0], inner[1]) + 0.04);
+    const y1 = getGroundY(outer[0], outer[1]) + 0.05;
+    const a = buf.vert(inner[0], y0, inner[1], 0, frame.dist * 0.12);
+    const b = buf.vert(outer[0], y1, outer[1], 1, frame.dist * 0.12);
+    if (prev) buf.quad(prev[0], prev[1], b, a);
+    prev = [a, b];
+  }
+  addMesh(THREE, group, buf, grass, 'tolo-coastal-shoulder-grass');
+}
+
 /**
  * Build Tolo Highway, the Ma Liu Shui interchange, Tai Po Road and the two roadside gates.
  * @param {typeof import('three')} THREE
@@ -924,7 +1004,6 @@ export function createCampusHighways(THREE, options) {
       map: asphaltTex, color: 0xffffff, roughness: 0.9, metalness: 0.02,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, side: THREE.DoubleSide,
     }),
-    red: new THREE.MeshStandardMaterial({ color: 0x8d3a32, roughness: 0.8, side: THREE.DoubleSide }),
     cycle: new THREE.MeshStandardMaterial({ color: 0xb85a3c, roughness: 0.78, side: THREE.DoubleSide }),
     walk: new THREE.MeshStandardMaterial({ color: 0xd5d1c8, roughness: 0.9, side: THREE.DoubleSide }),
     curb: new THREE.MeshStandardMaterial({ color: 0xc2c6c8, roughness: 0.76, side: THREE.DoubleSide }),
@@ -944,7 +1023,6 @@ export function createCampusHighways(THREE, options) {
 
   const buffers = {
     asphalt: new MeshBuf(),
-    red: new MeshBuf(),
     cycle: new MeshBuf(),
     walk: new MeshBuf(),
     curb: new MeshBuf(),
@@ -983,9 +1061,7 @@ export function createCampusHighways(THREE, options) {
   const coastalBarrier = noiseBarrierStretch(coastal, 1680, 2280);
   addAcousticBarriers(THREE, group, inlandBarrier, -(toloHalf + 0.85), true);
   addAcousticBarriers(THREE, group, coastalBarrier, toloHalf + 0.85, false);
-
-  const exitFrames = coastal.filter((f) => f.s > 1860 && f.s < 2140);
-  if (exitFrames.length > 4) addChevronZone(buffers.red, exitFrames, 0.04);
+  addCoastalShoulderGrass(THREE, group, coastal, getGroundY);
 
   const gantrySpecs = [
     { south: 1480, lines: ['吐露港公路', 'TOLO HIGHWAY', 'ROUTE 9'] },
@@ -993,8 +1069,14 @@ export function createCampusHighways(THREE, options) {
     { south: 2488, lines: ['沙田', 'SHA TIN', '吐露港公路'] },
   ];
   gantrySpecs.forEach((spec, i) => {
-    const frame = median.reduce((best, f) => (Math.abs(f.s - spec.south) < Math.abs(best.s - spec.south) ? f : best), median[0]);
-    addGantry(THREE, group, frame, 9.2, makeSignTexture(THREE, spec.lines), `tolo-gantry-${i + 1}`);
+    addGantry(
+      THREE,
+      group,
+      nearestFrameBySouth(coastal, spec.south),
+      nearestFrameBySouth(inland, spec.south),
+      makeSignTexture(THREE, spec.lines),
+      `tolo-gantry-${i + 1}`,
+    );
   });
 
   addHighwayTraffic(THREE, group, coastal, inland);
@@ -1069,7 +1151,6 @@ export function createCampusHighways(THREE, options) {
 
   addMesh(THREE, group, buffers.skirt, mats.skirt, 'highway-skirts');
   addMesh(THREE, group, buffers.asphalt, mats.asphalt, 'highway-asphalt');
-  addMesh(THREE, group, buffers.red, mats.red, 'highway-exit-chevrons');
   addMesh(THREE, group, buffers.cycle, mats.cycle, 'tolo-cycle-track');
   addMesh(THREE, group, buffers.promenade, mats.promenade, 'tolo-promenade');
   addMesh(THREE, group, buffers.seawall, mats.seawall, 'tolo-seawall');
