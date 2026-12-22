@@ -36,6 +36,34 @@ export function getMeta() {
   return { W, H, FPS, DURATION, STEPS, aspect: '16:9', revision: '91' };
 }
 
+/** Interactive explorer hooks. Video rendering still uses init / renderAt / renderProbe. */
+export function getExploreRuntime() {
+  if (!renderer || !scene || !camera) return null;
+  return { renderer, scene, camera, route, corridor, lift };
+}
+
+export function applyExploreScene(key, tSec = 0) {
+  setVisible(key, tSec);
+  updateSunShadow();
+}
+
+export function cameraPose(tSec) {
+  const t = Math.max(0, Math.min(Number(tSec) || 0, DURATION - 0.001));
+  const p = pose(t);
+  return {
+    t,
+    key: p.key,
+    fov: p.fov || 60,
+    pos: [p.pos.x, p.pos.y, p.pos.z],
+    look: [p.look.x, p.look.y, p.look.z],
+  };
+}
+
+export function renderExplore() {
+  updateSunShadow();
+  renderer.render(scene, camera);
+}
+
 const FONT = '"WenQuanYi Micro Hei", "Droid Sans Fallback", "Noto Sans CJK HK", "Noto Sans", sans-serif';
 
 function makeNoiseCanvas(w, h, paint) {

@@ -1,0 +1,799 @@
+/**
+ * Interactive explorer for the approved Rev 91 GBAEC 2027 walkthrough world.
+ * Reuses directions-video/three/walkthrough.js; video rendering stays on renderAt().
+ */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  init,
+  getMeta,
+  getExploreRuntime,
+  applyExploreScene,
+  cameraPose,
+  renderExplore,
+} from '../directions-video/three/walkthrough.js';
+
+const EYE = 1.62;
+const GUIDE_END = 90;
+const LIFT_SWITCH_T = 46.4;
+
+const WAYPOINTS = [
+  {
+    id: 'overview',
+    kicker: 'Map',
+    title: 'Overview',
+    help: 'Aerial view of MTR University Station to Cheng Yu Tung Building.',
+    scene: 'route',
+    t: 0.7,
+    orbit: { pos: [92, 108, -48], look: [-4, 2, 16], fov: 50 },
+    walk: { t: 0.7 },
+  },
+  {
+    id: 'station',
+    kicker: 'Step 1',
+    title: 'University Station & Exit B',
+    help: 'MTR University Station and Exit B, facing the interchange.',
+    scene: 'route',
+    t: 10.6,
+    orbit: { pos: [10, 14, -24], look: [-16, 3.2, -8], fov: 50 },
+    walk: { t: 10.6 },
+  },
+  {
+    id: 'interchange',
+    kicker: 'Step 1',
+    title: 'Bus / Minibus / Taxi Interchange',
+    help: 'Covered interchange between Exit B and the walk to CYT.',
+    scene: 'route',
+    t: 12.4,
+    orbit: { pos: [18, 18, -2], look: [-6, 2, 10], fov: 50 },
+    walk: { t: 12.4 },
+  },
+  {
+    id: 'walk',
+    kicker: 'Step 1',
+    title: 'Covered Walk to CYT',
+    help: 'Covered walk from the interchange toward the CYT entrance.',
+    scene: 'route',
+    t: 21.0,
+    orbit: { pos: [2, 14, 8], look: [-16, 2, 22], fov: 52 },
+    walk: { t: 21.0 },
+  },
+  {
+    id: 'lobby',
+    kicker: 'Step 2',
+    title: 'CYT Entrance & Ground-Floor Lobby',
+    help: 'Cheng Yu Tung Building entrance and compact ground-floor lobby.',
+    scene: 'route',
+    t: 35.0,
+    orbit: { t: 35.0 },
+    walk: { t: 35.0 },
+  },
+  {
+    id: 'lift',
+    kicker: 'Step 2',
+    title: 'Lift Lobby & Cabin',
+    help: 'Lift lobby and cabin. The lift goes to 9/F; only floor 9 is lit.',
+    scene: 'route',
+    t: 46.0,
+    orbit: { t: 46.0 },
+    walk: { t: 46.0 },
+  },
+  {
+    id: 'floor9',
+    kicker: 'Step 3',
+    title: '9/F Lobby & Corridor',
+    help: 'Ninth-floor lobby, department plaque, and corridor toward Room 928.',
+    scene: 'corridor',
+    t: 53.2,
+    orbit: { t: 53.2 },
+    walk: { t: 53.2 },
+  },
+  {
+    id: 'room928',
+    kicker: 'Venue',
+    title: 'Room 928',
+    help: 'Conference venue: Room 928, Cheng Yu Tung Building.',
+    scene: 'corridor',
+    t: 79.2,
+    orbit: { t: 79.2 },
+    walk: { t: 79.2 },
+  },
+];
+
+const LABELS = {
+  route: [
+    { id: 'station', text: 'University Station', pos: [-19.2, 8.4, -8.2] },
+    { id: 'station', text: 'Exit B', pos: [-12.4, 4.6, -7.6] },
+    { id: 'interchange', text: 'Bus / minibus / taxi', pos: [4.5, 5.2, 12.5] },
+    { id: 'walk', text: 'Covered walk', pos: [-18.2, 4.8, 18.4] },
+    { id: 'lobby', text: 'CYT entrance', pos: [-1.2, 8.2, 32.4] },
+    { id: 'lobby', text: 'G/F lobby', pos: [6.6, 6.4, 42.8] },
+    { id: 'lift', text: 'Lift lobby', pos: [6.4, 4.2, 57.4] },
+    { id: 'overview', text: 'Cheng Yu Tung Building', pos: [0, 24, 50] },
+  ],
+  corridor: [
+    { id: 'floor9', text: '9/F lobby', pos: [0, 3.1, -2.4] },
+    { id: 'floor9', text: 'Corridor', pos: [-14, 2.8, -1.2] },
+    { id: 'room928', text: 'Room 928', pos: null, fromT: 70.6 },
+  ],
+};
+
+const state = {
+  mode: 'orbit',
+  sceneKey: 'route',
+  sceneT: 0.7,
+  waypointId: 'overview',
+  labelsOn: true,
+  routeOn: true,
+  playing: false,
+  guideT: 0,
+  flying: false,
+  yaw: 0,
+  pitch: 0,
+  keys: new Set(),
+  walkHold: null,
+  pointer: null,
+  lastTs: 0,
+};
+
+let runtime = null;
+let controls = null;
+let routeLine = null;
+let corridorLine = null;
+let fly = null;
+const raycaster = new THREE.Raycaster();
+const down = new THREE.Vector3(0, -1, 0);
+const tmpV = new THREE.Vector3();
+const tmpV2 = new THREE.Vector3();
+
+const els = {
+  viewport: document.getElementById('viewport'),
+  labels: document.getElementById('label-layer'),
+  loading: document.getElementById('loading'),
+  drawer: document.getElementById('control-drawer'),
+  drawerToggle: document.getElementById('drawer-toggle'),
+  drawerClose: document.getElementById('drawer-close'),
+  list: document.getElementById('waypoint-list'),
+  help: document.getElementById('mode-help'),
+  labelsBtn: document.getElementById('toggle-labels'),
+  routeBtn: document.getElementById('toggle-route'),
+  guideBar: document.getElementById('guide-bar'),
+  playBtn: document.getElementById('guide-play'),
+  scrub: document.getElementById('guide-time'),
+  clock: document.getElementById('guide-clock'),
+  walkPad: document.getElementById('walk-pad'),
+  advance: document.getElementById('walk-advance'),
+  status: document.getElementById('status-line'),
+};
+
+function waypointById(id) {
+  return WAYPOINTS.find((w) => w.id === id) || WAYPOINTS[0];
+}
+
+function poseFromSpec(spec, fallbackT, sceneHint) {
+  if (spec && spec.pos && spec.look) {
+    return {
+      key: spec.scene || sceneHint || state.sceneKey,
+      fov: spec.fov || 55,
+      pos: spec.pos.slice(),
+      look: spec.look.slice(),
+    };
+  }
+  const sample = cameraPose(spec && spec.t != null ? spec.t : fallbackT);
+  return { key: sample.key, fov: sample.fov, pos: sample.pos, look: sample.look };
+}
+
+function setStatus(text) {
+  els.status.textContent = text;
+}
+
+function formatClock(t) {
+  const s = Math.max(0, Math.min(GUIDE_END, t));
+  const m = Math.floor(s / 60);
+  const r = Math.floor(s % 60);
+  return m + ':' + String(r).padStart(2, '0');
+}
+
+function currentHelp() {
+  if (state.mode === 'orbit') return 'Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan.';
+  if (state.mode === 'walk') return 'Drag to look around. WASD or arrows to walk. On a phone, use the pad or Next landmark.';
+  return 'Play or scrub the approved Rev 91 walkthrough. Drag or pick a landmark to take control.';
+}
+
+function syncModeUi() {
+  document.querySelectorAll('.mode-btn').forEach((btn) => {
+    const on = btn.dataset.mode === state.mode;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  els.guideBar.hidden = state.mode !== 'guide';
+  els.walkPad.hidden = state.mode !== 'walk';
+  els.help.textContent = currentHelp();
+  document.querySelectorAll('.waypoint-list button').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.id === state.waypointId);
+  });
+}
+
+function applyScene(key, t) {
+  state.sceneKey = key;
+  state.sceneT = t;
+  applyExploreScene(key, t);
+  if (routeLine) routeLine.visible = state.routeOn && key === 'route';
+  if (corridorLine) corridorLine.visible = state.routeOn && key === 'corridor';
+}
+
+function resize() {
+  const { renderer, camera } = runtime;
+  const w = els.viewport.clientWidth || window.innerWidth;
+  const h = els.viewport.clientHeight || window.innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(h, 1);
+  camera.updateProjectionMatrix();
+}
+
+function setCameraPose(pose, { updateControls = true } = {}) {
+  const { camera } = runtime;
+  camera.fov = pose.fov || 60;
+  camera.near = 0.05;
+  camera.far = 560;
+  camera.updateProjectionMatrix();
+  camera.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
+  camera.lookAt(pose.look[0], pose.look[1], pose.look[2]);
+  const dir = tmpV.set(pose.look[0] - pose.pos[0], pose.look[1] - pose.pos[1], pose.look[2] - pose.pos[2]).normalize();
+  state.yaw = Math.atan2(dir.x, dir.z);
+  state.pitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.95, 0.95));
+  if (controls && updateControls) syncControls(pose.look);
+}
+
+function syncControls(look) {
+  if (!controls) return;
+  controls.target.set(look[0], look[1], look[2]);
+  const damping = controls.enableDamping;
+  controls.enableDamping = false;
+  controls.update();
+  controls.enableDamping = damping;
+}
+
+function lookFromYawPitch() {
+  const { camera } = runtime;
+  const cp = Math.cos(state.pitch);
+  tmpV.set(Math.sin(state.yaw) * cp, Math.sin(state.pitch), Math.cos(state.yaw) * cp);
+  camera.lookAt(camera.position.clone().add(tmpV));
+}
+
+function clampOrbitTarget() {
+  if (!controls) return;
+  const t = controls.target;
+  if (state.sceneKey === 'route') {
+    t.x = THREE.MathUtils.clamp(t.x, -36, 36);
+    t.y = THREE.MathUtils.clamp(t.y, 0.4, 22);
+    t.z = THREE.MathUtils.clamp(t.z, -28, 78);
+    runtime.camera.position.y = Math.max(runtime.camera.position.y, 0.7);
+  } else {
+    t.x = THREE.MathUtils.clamp(t.x, -52, 18);
+    t.y = THREE.MathUtils.clamp(t.y, 0.6, 3.4);
+    t.z = THREE.MathUtils.clamp(t.z, -16, 16);
+    runtime.camera.position.y = THREE.MathUtils.clamp(runtime.camera.position.y, 0.7, 8);
+  }
+}
+
+function isInteriorView() {
+  return state.sceneKey === 'corridor' || state.waypointId === 'lobby' || state.waypointId === 'lift';
+}
+
+function configureOrbit() {
+  if (!controls) return;
+  const interior = isInteriorView();
+  controls.enabled = state.mode === 'orbit' && !state.flying;
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.enablePan = true;
+  controls.screenSpacePanning = true;
+  controls.minDistance = interior ? 0.8 : 6;
+  controls.maxDistance = interior ? 16 : 240;
+  controls.minPolarAngle = interior ? 0.08 : 0.12;
+  controls.maxPolarAngle = interior ? Math.PI * 0.92 : Math.PI * 0.47;
+  // Keep the orbit target free to sit on CYT / the lift, which lie well away from the origin.
+  controls.maxTargetRadius = Infinity;
+}
+
+function makeLine(points, color) {
+  const geo = new THREE.BufferGeometry().setFromPoints(points);
+  const mat = new THREE.LineBasicMaterial({ color, linewidth: 2, depthTest: true });
+  const line = new THREE.Line(geo, mat);
+  line.renderOrder = 2;
+  line.frustumCulled = false;
+  return line;
+}
+
+function samplePath(t0, t1, step, yLift) {
+  const pts = [];
+  for (let t = t0; t <= t1 + 1e-6; t += step) {
+    const p = cameraPose(Math.min(t, t1));
+    pts.push(new THREE.Vector3(p.pos[0], p.pos[1] + yLift, p.pos[2]));
+  }
+  return pts;
+}
+
+function buildRouteLines() {
+  const routePts = samplePath(0, 46.2, 0.35, -1.15);
+  const hallPts = samplePath(51.2, 80.6, 0.28, -1.18);
+  routeLine = makeLine(routePts, 0xb5651d);
+  corridorLine = makeLine(hallPts, 0xb5651d);
+  routeLine.name = 'explore-route-line';
+  corridorLine.name = 'explore-corridor-line';
+  runtime.scene.add(routeLine);
+  runtime.scene.add(corridorLine);
+}
+
+function resolveLabelPos(label) {
+  if (label.pos) return label.pos;
+  if (label.fromT != null) {
+    const p = cameraPose(label.fromT);
+    return [p.look[0], p.look[1] + 0.7, p.look[2]];
+  }
+  return [0, 2, 0];
+}
+
+function buildLabels() {
+  els.labels.innerHTML = '';
+  for (const sceneKey of ['route', 'corridor']) {
+    for (const label of LABELS[sceneKey]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'map-label';
+      btn.textContent = label.text;
+      btn.dataset.scene = sceneKey;
+      btn.dataset.id = label.id;
+      btn.dataset.pos = resolveLabelPos(label).join(',');
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        jumpTo(label.id);
+      });
+      els.labels.appendChild(btn);
+    }
+  }
+}
+
+function updateLabels() {
+  const { camera } = runtime;
+  const w = els.viewport.clientWidth;
+  const h = els.viewport.clientHeight;
+  const show = state.labelsOn && state.mode !== 'guide';
+  els.labels.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  els.labels.querySelectorAll('.map-label').forEach((btn) => {
+    if (btn.dataset.scene !== state.sceneKey) {
+      btn.hidden = true;
+      return;
+    }
+    const [x, y, z] = btn.dataset.pos.split(',').map(Number);
+    tmpV.set(x, y, z).project(camera);
+    const dist = camera.position.distanceTo(tmpV2.set(x, y, z));
+    const maxDist = state.sceneKey === 'corridor' ? 16 : 190;
+    const visible = dist < maxDist && tmpV.z > -1 && tmpV.z < 1 && Math.abs(tmpV.x) < 1.15 && Math.abs(tmpV.y) < 1.15;
+    btn.hidden = !visible;
+    if (!visible) return;
+    btn.style.left = ((tmpV.x * 0.5 + 0.5) * w) + 'px';
+    btn.style.top = ((-tmpV.y * 0.5 + 0.5) * h) + 'px';
+  });
+}
+
+function ease(t) {
+  return t * t * (3 - 2 * t);
+}
+
+function startFly(pose, sceneKey, sceneT, duration = 0.95) {
+  const { camera } = runtime;
+  const fromLook = controls && state.mode === 'orbit'
+    ? [controls.target.x, controls.target.y, controls.target.z]
+    : camera.position.clone().add(camera.getWorldDirection(tmpV2).multiplyScalar(4)).toArray();
+  fly = {
+    t0: performance.now(),
+    duration: duration * 1000,
+    fromPos: camera.position.toArray(),
+    toPos: pose.pos.slice(),
+    fromLook,
+    toLook: pose.look.slice(),
+    fromFov: camera.fov,
+    toFov: pose.fov || 55,
+    sceneKey,
+    sceneT,
+  };
+  state.flying = true;
+  if (controls) controls.enabled = false;
+  applyScene(sceneKey, sceneT);
+}
+
+function updateFly(now) {
+  if (!fly) return false;
+  const u = Math.min(1, (now - fly.t0) / fly.duration);
+  const k = ease(u);
+  const pose = {
+    fov: fly.fromFov + (fly.toFov - fly.fromFov) * k,
+    pos: fly.fromPos.map((v, i) => v + (fly.toPos[i] - v) * k),
+    look: fly.fromLook.map((v, i) => v + (fly.toLook[i] - v) * k),
+  };
+  setCameraPose(pose);
+  if (u >= 1) {
+    fly = null;
+    state.flying = false;
+    syncControls(pose.look);
+    configureOrbit();
+    return false;
+  }
+  return true;
+}
+
+function takeControl(nextMode) {
+  if (state.mode === 'guide') {
+    state.playing = false;
+    els.playBtn.textContent = 'Play';
+  }
+  if (nextMode) state.mode = nextMode;
+  else if (state.mode === 'guide') state.mode = runtime.camera.position.y > 6 ? 'orbit' : 'walk';
+  syncModeUi();
+  configureOrbit();
+}
+
+function jumpTo(id, { instant = false } = {}) {
+  fly = null;
+  state.flying = false;
+  const wp = waypointById(id);
+  state.waypointId = wp.id;
+  state.playing = false;
+  els.playBtn.textContent = 'Play';
+  const useWalk = state.mode === 'walk';
+  const spec = useWalk ? wp.walk : (wp.orbit || wp.walk);
+  const pose = poseFromSpec(spec, wp.t, wp.scene);
+  if (wp.id === 'overview' && runtime.camera.aspect < 1 && !useWalk) {
+    pose.fov = 72;
+    pose.pos = [22, 138, -34];
+    pose.look = [-6, 0, 18];
+  }
+  const sceneKey = wp.scene || pose.key;
+  const sceneT = (spec && spec.t != null) ? spec.t : wp.t;
+  if (state.mode === 'guide') state.mode = useWalk ? 'walk' : 'orbit';
+  if (state.mode === 'guide') applyGuideTime(wp.t);
+  setStatus(wp.help);
+  syncModeUi();
+  if (instant) {
+    applyScene(sceneKey, sceneT);
+    setCameraPose(pose);
+    configureOrbit();
+  } else {
+    startFly(pose, sceneKey, sceneT);
+  }
+}
+
+function applyGuideTime(t) {
+  const sample = cameraPose(t);
+  state.guideT = t;
+  applyScene(sample.key, t);
+  setCameraPose({ fov: sample.fov, pos: sample.pos, look: sample.look }, { updateControls: false });
+  els.scrub.value = String(t);
+  els.clock.textContent = formatClock(t);
+}
+
+function setMode(mode) {
+  if (mode === state.mode) return;
+  if (state.mode === 'guide') {
+    state.playing = false;
+    els.playBtn.textContent = 'Play';
+  }
+  state.mode = mode;
+  if (mode === 'guide') {
+    applyGuideTime(state.guideT || waypointById(state.waypointId).t || 0);
+    setStatus('Guided walkthrough along the approved Rev 91 route.');
+  } else if (mode === 'walk') {
+    const cam = runtime.camera;
+    if (cam.position.y > 4.5) {
+      const wp = waypointById(state.waypointId);
+      jumpTo(wp.id, { instant: true });
+    } else {
+      const dir = cam.getWorldDirection(tmpV);
+      state.yaw = Math.atan2(dir.x, dir.z);
+      state.pitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.95, 0.95));
+    }
+    els.viewport.focus();
+    setStatus('Eye-level exploration. Drag to look, walk with WASD or the on-screen pad.');
+  } else {
+    if (runtime.camera.position.y < 5 && state.sceneKey === 'route') {
+      jumpTo(state.waypointId === 'overview' ? 'overview' : state.waypointId);
+    }
+    setStatus(waypointById(state.waypointId).help);
+  }
+  syncModeUi();
+  configureOrbit();
+}
+
+function floorHeight(x, z, yHint) {
+  const root = state.sceneKey === 'route' ? runtime.route : runtime.corridor;
+  raycaster.set(new THREE.Vector3(x, yHint + 3.2, z), down);
+  raycaster.far = 8;
+  const hits = raycaster.intersectObject(root, true).filter((h) => h.face && h.point.y <= yHint + 1.4);
+  if (!hits.length) return state.sceneKey === 'corridor' ? 0.04 : 0.02;
+  return hits[0].point.y;
+}
+
+function blocked(from, to) {
+  tmpV.copy(to).sub(from);
+  const dist = tmpV.length();
+  if (dist < 1e-4) return false;
+  tmpV.multiplyScalar(1 / dist);
+  const root = state.sceneKey === 'route' ? runtime.route : runtime.corridor;
+  raycaster.set(from, tmpV);
+  raycaster.far = dist + 0.38;
+  const hits = raycaster.intersectObject(root, true);
+  for (const hit of hits) {
+    const mat = hit.object.material;
+    const mats = Array.isArray(mat) ? mat : [mat];
+    const glassy = mats.some((m) => m && m.transparent && m.opacity < 0.85);
+    if (glassy) continue;
+    if (hit.object === routeLine || hit.object === corridorLine) continue;
+    if (hit.face && Math.abs(hit.face.normal.y) > 0.72) continue;
+    return true;
+  }
+  return false;
+}
+
+function walkBounds(pos) {
+  if (state.sceneKey === 'route') {
+    pos.x = THREE.MathUtils.clamp(pos.x, -34, 34);
+    pos.z = THREE.MathUtils.clamp(pos.z, -24, 72);
+  } else {
+    pos.x = THREE.MathUtils.clamp(pos.x, -34, 14);
+    pos.z = THREE.MathUtils.clamp(pos.z, -10, 12);
+  }
+}
+
+function stepWalk(dt) {
+  if (state.mode !== 'walk' || state.flying) return;
+  const { camera } = runtime;
+  let ix = 0;
+  let iz = 0;
+  if (state.keys.has('KeyW') || state.keys.has('ArrowUp') || state.walkHold === 'forward') iz += 1;
+  if (state.keys.has('KeyS') || state.keys.has('ArrowDown') || state.walkHold === 'back') iz -= 1;
+  if (state.keys.has('KeyA') || state.keys.has('ArrowLeft') || state.walkHold === 'left') ix -= 1;
+  if (state.keys.has('KeyD') || state.keys.has('ArrowRight') || state.walkHold === 'right') ix += 1;
+  if (!ix && !iz) {
+    const floor = floorHeight(camera.position.x, camera.position.z, camera.position.y);
+    camera.position.y += ((floor + EYE) - camera.position.y) * Math.min(1, dt * 8);
+    return;
+  }
+  const speed = 3.4;
+  const sin = Math.sin(state.yaw);
+  const cos = Math.cos(state.yaw);
+  const dx = (sin * iz + cos * ix) * speed * dt;
+  const dz = (cos * iz - sin * ix) * speed * dt;
+  const next = camera.position.clone();
+  next.x += dx;
+  next.z += dz;
+  walkBounds(next);
+  const eye = camera.position.clone();
+  if (!blocked(eye, new THREE.Vector3(next.x, eye.y, next.z))) {
+    camera.position.x = next.x;
+    camera.position.z = next.z;
+  } else if (!blocked(eye, new THREE.Vector3(next.x, eye.y, eye.z))) {
+    camera.position.x = next.x;
+  } else if (!blocked(eye, new THREE.Vector3(eye.x, eye.y, next.z))) {
+    camera.position.z = next.z;
+  }
+  const floor = floorHeight(camera.position.x, camera.position.z, camera.position.y);
+  camera.position.y = floor + EYE;
+  lookFromYawPitch();
+  maybeLiftTransfer();
+}
+
+function maybeLiftTransfer() {
+  const { camera } = runtime;
+  if (state.sceneKey === 'route') {
+    const inCabin = camera.position.x > 8.3 && camera.position.x < 11.4 && camera.position.z > 57.6 && camera.position.z < 61.2;
+    if (inCabin) {
+      applyScene('corridor', 51.2);
+      camera.position.set(0, EYE, -7.2);
+      state.yaw = 0;
+      state.pitch = 0;
+      lookFromYawPitch();
+      state.waypointId = 'floor9';
+      setStatus('Arrived on 9/F. Follow the corridor to Room 928.');
+      syncModeUi();
+    }
+  }
+}
+
+function advanceWaypoint() {
+  const i = WAYPOINTS.findIndex((w) => w.id === state.waypointId);
+  const next = WAYPOINTS[Math.min(WAYPOINTS.length - 1, i + 1)];
+  jumpTo(next.id);
+}
+
+function bindUi() {
+  document.querySelectorAll('.mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setMode(btn.dataset.mode));
+  });
+  els.labelsBtn.addEventListener('click', () => {
+    state.labelsOn = !state.labelsOn;
+    els.labelsBtn.classList.toggle('is-on', state.labelsOn);
+    els.labelsBtn.setAttribute('aria-pressed', state.labelsOn ? 'true' : 'false');
+  });
+  els.routeBtn.addEventListener('click', () => {
+    state.routeOn = !state.routeOn;
+    els.routeBtn.classList.toggle('is-on', state.routeOn);
+    els.routeBtn.setAttribute('aria-pressed', state.routeOn ? 'true' : 'false');
+    if (routeLine) routeLine.visible = state.routeOn && state.sceneKey === 'route';
+    if (corridorLine) corridorLine.visible = state.routeOn && state.sceneKey === 'corridor';
+  });
+  const setDrawer = (open) => {
+    els.drawer.classList.toggle('is-open', open);
+    els.drawerToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  els.drawerToggle.addEventListener('click', () => setDrawer(!els.drawer.classList.contains('is-open')));
+  els.drawerClose.addEventListener('click', () => setDrawer(false));
+  setDrawer(false);
+
+  WAYPOINTS.forEach((wp) => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.id = wp.id;
+    btn.innerHTML = '<span class="wp-kicker">' + wp.kicker + '</span>' + wp.title;
+    btn.addEventListener('click', () => jumpTo(wp.id));
+    li.appendChild(btn);
+    els.list.appendChild(li);
+  });
+
+  els.playBtn.addEventListener('click', () => {
+    if (state.mode !== 'guide') setMode('guide');
+    state.playing = !state.playing;
+    state.guideClock = performance.now();
+    if (state.playing && state.guideT >= GUIDE_END - 0.05) applyGuideTime(0);
+    els.playBtn.textContent = state.playing ? 'Pause' : 'Play';
+  });
+  els.scrub.addEventListener('input', () => {
+    if (state.mode !== 'guide') setMode('guide');
+    state.playing = false;
+    els.playBtn.textContent = 'Play';
+    applyGuideTime(Number(els.scrub.value));
+  });
+  els.advance.addEventListener('click', advanceWaypoint);
+
+  els.walkPad.querySelectorAll('[data-walk]').forEach((btn) => {
+    const start = (ev) => { ev.preventDefault(); state.walkHold = btn.dataset.walk; };
+    const end = () => { if (state.walkHold === btn.dataset.walk) state.walkHold = null; };
+    btn.addEventListener('pointerdown', start);
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointerleave', end);
+    btn.addEventListener('pointercancel', end);
+  });
+}
+
+function bindInput() {
+  const canvasHost = els.viewport;
+  canvasHost.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest && ev.target.closest('button')) return;
+    canvasHost.focus();
+    state.pointer = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, dragged: false, mode: state.mode };
+    if (state.mode === 'guide') {
+      state.playing = false;
+      els.playBtn.textContent = 'Play';
+    }
+  });
+  window.addEventListener('pointermove', (ev) => {
+    if (!state.pointer || ev.pointerId !== state.pointer.id) return;
+    const dx = ev.clientX - state.pointer.x;
+    const dy = ev.clientY - state.pointer.y;
+    if (Math.hypot(dx, dy) > 3) state.pointer.dragged = true;
+    if (state.mode === 'walk' || (state.pointer.mode === 'guide' && state.pointer.dragged)) {
+      if (state.pointer.mode === 'guide' && state.pointer.dragged) takeControl('walk');
+      if (state.mode === 'walk') {
+        state.yaw -= dx * 0.005;
+        state.pitch = THREE.MathUtils.clamp(state.pitch - dy * 0.004, -1.15, 1.15);
+        lookFromYawPitch();
+      }
+    } else if (state.mode === 'orbit' && state.pointer.dragged && state.flying) {
+      fly = null;
+      state.flying = false;
+      configureOrbit();
+    }
+    state.pointer.x = ev.clientX;
+    state.pointer.y = ev.clientY;
+  });
+  window.addEventListener('pointerup', (ev) => {
+    if (!state.pointer || ev.pointerId !== state.pointer.id) return;
+    const tap = !state.pointer.dragged;
+    const wasGuide = state.pointer.mode === 'guide';
+    state.pointer = null;
+    if (tap && wasGuide) takeControl(runtime.camera.position.y > 6 ? 'orbit' : 'walk');
+    if (tap && state.mode === 'walk' && window.matchMedia('(pointer: coarse)').matches) advanceWaypoint();
+  });
+
+  window.addEventListener('keydown', (ev) => {
+    if (['INPUT', 'TEXTAREA'].includes(ev.target.tagName)) return;
+    state.keys.add(ev.code);
+    if (ev.code === 'Space' && state.mode === 'guide') {
+      ev.preventDefault();
+      els.playBtn.click();
+    }
+  });
+  window.addEventListener('keyup', (ev) => state.keys.delete(ev.code));
+  window.addEventListener('resize', resize);
+}
+
+function tick(ts) {
+  const dt = Math.min(0.05, (ts - (state.lastTs || ts)) / 1000);
+  state.lastTs = ts;
+  updateFly(ts);
+  if (state.mode === 'guide' && state.playing && !state.flying) {
+    const now = ts;
+    const guideDt = Math.min(1, Math.max(0, (now - (state.guideClock || now)) / 1000));
+    state.guideClock = now;
+    applyGuideTime(Math.min(GUIDE_END, state.guideT + guideDt));
+    if (state.guideT >= GUIDE_END) {
+      state.playing = false;
+      els.playBtn.textContent = 'Play';
+    }
+  } else {
+    state.guideClock = ts;
+  }
+  if (state.mode === 'orbit' && controls && !state.flying) {
+    controls.update();
+    clampOrbitTarget();
+  }
+  stepWalk(dt);
+  renderExplore();
+  updateLabels();
+  requestAnimationFrame(tick);
+}
+
+async function boot() {
+  const foot = await fetch('../directions-video/lae-cyt-footprint.json').then((r) => {
+    if (!r.ok) throw new Error('Could not load CYT footprint');
+    return r.json();
+  });
+  await init(foot);
+  runtime = getExploreRuntime();
+  runtime.renderer.domElement.setAttribute('aria-hidden', 'true');
+  els.viewport.appendChild(runtime.renderer.domElement);
+  resize();
+
+  controls = new OrbitControls(runtime.camera, runtime.renderer.domElement);
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+  buildRouteLines();
+  buildLabels();
+  bindUi();
+  bindInput();
+  jumpTo('overview', { instant: true });
+  els.loading.classList.add('is-done');
+
+  const meta = getMeta();
+  window.__explore = {
+    ready: true,
+    meta,
+    waypoints: WAYPOINTS.map((w) => w.id),
+    getState: () => ({
+      mode: state.mode,
+      sceneKey: state.sceneKey,
+      waypointId: state.waypointId,
+      guideT: state.guideT,
+      playing: state.playing,
+      labelsOn: state.labelsOn,
+      routeOn: state.routeOn,
+      camera: runtime.camera.position.toArray(),
+    }),
+    setMode,
+    jumpTo,
+    applyGuideTime,
+    play: () => { if (!state.playing) els.playBtn.click(); },
+    pause: () => { if (state.playing) els.playBtn.click(); },
+  };
+  window.__ready = true;
+  requestAnimationFrame(tick);
+}
+
+boot().catch((err) => {
+  console.error(err);
+  window.__error = String(err && err.stack || err);
+  els.loading.innerHTML = '<p>The 3D map could not start. Serve this folder over HTTP and reload.</p>';
+});
