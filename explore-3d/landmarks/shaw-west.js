@@ -205,15 +205,15 @@ export const SHAW_WEST_LABELS = [
   labelAt('pgh', 'Postgraduate Halls · 研究生宿舍', 40, 1240, 32, { band: 'far', priority: 16 }),
   labelAt('ihouse', 'International House · 國際生舍堂', -12, 1304, 32, { band: 'far', priority: 16 }),
   // Anchors are the Lands Department / OSM roof centroids, not the Rev 91 film props.
-  labelAt('hyatt', 'Hyatt Regency Sha Tin · 凱悅酒店', 685.71, 2603.48, 78, { band: 'far', priority: 7 }),
-  labelAt('cuhkmc', 'CUHK Medical Centre · 中大醫院', 703.03, 2403.18, 58, { band: 'far', priority: 7 }),
+  labelAt('hyatt', 'Hyatt Regency Sha Tin · 凱悅酒店', 685.71, 2603.48, 82, { band: 'far', priority: 7 }),
+  labelAt('cuhkmc', 'CUHK Medical Centre · 中大醫院', 703.03, 2403.18, 56, { band: 'far', priority: 7 }),
 ];
 
 /** Surveyed roof rings used to seat the hero models. */
 export const HYATT_SHA_TIN = {
   east: 685.71,
   south: 2603.48,
-  heightM: 96,
+  heightM: 78,
   ring: [
     [678.9, 2641.6], [685.5, 2640.2], [687.1, 2649.9], [722.7, 2645.2], [720.9, 2633.7],
     [717.9, 2622.1], [715.0, 2613.5], [711.5, 2604.9], [713.6, 2603.9], [706.1, 2589.5],
@@ -489,13 +489,14 @@ function makePalette(THREE) {
       wall: '#d8dad4', glass: '#547383', band: '#eceee8', mullion: '#c4c8c2',
       floors: 9, cols: 6, recess: 0.18, ac: true, balcony: true,
     }),
-    hyattCream: mat(THREE, 0xe7dcc4, { roughness: 0.62 }),
-    hyattBand: mat(THREE, 0xf0e6d2, { roughness: 0.55 }),
-    hyattTeal: glass(THREE, 0x2f6f78, 0.9),
-    hyattGlass: glass(THREE, 0x3d7f88, 0.86),
-    hyattCrown: mat(THREE, 0xd7efe8, { roughness: 0.42 }),
-    hyattPodium: mat(THREE, 0xf3efe6, { roughness: 0.7 }),
+    hyattCream: mat(THREE, 0xe4d7bc, { roughness: 0.58 }),
+    hyattBand: mat(THREE, 0xf3ead6, { roughness: 0.5 }),
+    hyattTeal: glass(THREE, 0x3d8a84, 0.92),
+    hyattGlass: glass(THREE, 0x4a9a96, 0.9),
+    hyattCrown: mat(THREE, 0xcfe6dc, { roughness: 0.4 }),
+    hyattPodium: mat(THREE, 0xf4f1ea, { roughness: 0.68 }),
     hyattStone: mat(THREE, 0xcbbba4, { roughness: 0.84 }),
+    hyattEnd: mat(THREE, 0x7eaea4, { roughness: 0.38, metalness: 0.12 }),
     pool: mat(THREE, 0x2aa8b8, { roughness: 0.12, metalness: 0.18, emissive: 0x147888, emissiveIntensity: 0.22 }),
     poolDeck: mat(THREE, 0xe8e2d4, { roughness: 0.78 }),
     mcWhite: mat(THREE, 0xf4f6f7, { roughness: 0.48 }),
@@ -1177,112 +1178,132 @@ function buildHyattRegency(THREE, mats, getGroundY) {
   const [x, z] = surveyToScene(east, south);
   const y = footprintY(getGroundY, east, south, 62, 88);
   g.position.set(x, y, z);
-  // Long axis of the OSM hotel slab runs north-east; curve faces Chak Cheung / CYT.
+  // Long axis of the OSM hotel slab runs north-east; the curved guest-room face looks toward Chak Cheung / CYT.
   g.rotation.y = ringYaw(HYATT_SHA_TIN.ring) + Math.PI * 0.5;
 
-  const podiumH = 4.6;
+  const podiumH = 5.2;
   const towerH = HYATT_SHA_TIN.heightM * SCALE;
-  const halfLen = 16.4;
-  const depth = 7.4;
-  const bow = 2.35;
+  const halfLen = 17.2;
+  const depth = 7.8;
+  const bow = 3.55;
 
-  box(THREE, g, 38.5, 0.28, 28.5, mats.hyattStone, 0.4, 0.12, 1.2, false);
-  const podium = extrudeShape(THREE, curvedHotelShape(THREE, halfLen + 2.4, depth + 4.8, bow + 0.4), podiumH, mats.hyattPodium, 0.18);
+  box(THREE, g, 42.5, 0.32, 32.5, mats.hyattStone, 0.2, 0.14, 1.4, false);
+  const podium = extrudeShape(
+    THREE,
+    curvedHotelShape(THREE, halfLen + 3.1, depth + 6.2, bow + 0.55),
+    podiumH,
+    mats.hyattPodium,
+    0.18,
+  );
   g.add(podium);
-  box(THREE, g, 34.8, 2.35, 0.18, mats.hyattGlass, 0, 2.55, -depth * 0.5 - bow - 1.55, false);
-  box(THREE, g, 18.6, 2.15, 8.4, mats.hyattPodium, 11.4, 1.2, 6.8);
-  box(THREE, g, 17.8, 1.7, 0.12, mats.hyattTeal, 11.4, 1.55, 11.05, false);
+  box(THREE, g, 36.4, 2.7, 0.2, mats.hyattGlass, 0, 2.7, -depth * 0.5 - bow - 2.15, false);
+  box(THREE, g, 20.4, 2.4, 9.2, mats.hyattPodium, 12.2, 1.35, 8.1);
+  box(THREE, g, 19.6, 1.85, 0.14, mats.hyattTeal, 12.2, 1.7, 12.75, false);
 
   const shaft = extrudeShape(
     THREE,
     curvedHotelShape(THREE, halfLen, depth, bow),
-    towerH - podiumH,
+    towerH - podiumH - 2.6,
     mats.hyattCream,
     podiumH,
   );
   g.add(shaft);
 
-  const floors = 24;
-  const floorH = (towerH - podiumH - 2.4) / floors;
+  const floors = 20;
+  const floorH = (towerH - podiumH - 3.1) / floors;
   for (let f = 0; f < floors; f++) {
-    const fy = podiumH + 0.28 + f * floorH;
+    const fy = podiumH + 0.18 + f * floorH;
+    const glassBand = extrudeShape(
+      THREE,
+      curvedHotelShape(THREE, halfLen + 0.12, depth + 0.16, bow + 0.06),
+      floorH * 0.58,
+      f % 2 === 0 ? mats.hyattGlass : mats.hyattTeal,
+      fy + 0.3,
+    );
+    glassBand.castShadow = false;
+    g.add(glassBand);
     const band = extrudeShape(
       THREE,
-      curvedHotelShape(THREE, halfLen + 0.22, depth + 0.28, bow + 0.1),
-      0.22,
+      curvedHotelShape(THREE, halfLen + 0.42, depth + 0.46, bow + 0.18),
+      0.26,
       mats.hyattBand,
       fy,
     );
     band.castShadow = false;
     g.add(band);
-    const glassBand = extrudeShape(
-      THREE,
-      curvedHotelShape(THREE, halfLen + 0.08, depth + 0.12, bow + 0.04),
-      floorH * 0.52,
-      f % 3 === 0 ? mats.hyattTeal : mats.hyattGlass,
-      fy + 0.24,
-    );
-    glassBand.castShadow = false;
-    g.add(glassBand);
   }
 
-  // Vertical champagne bay ribs on the curved guest-room face.
-  for (let i = 0; i < 13; i++) {
-    const u = i / 12;
+  // Bold vertical champagne bays on the curved guest-room face.
+  for (let i = 0; i < 15; i++) {
+    const u = i / 14;
     const lx = -halfLen + u * halfLen * 2;
-    const lz = -depth * 0.5 - bow * Math.sin(u * Math.PI) - 0.12;
-    box(THREE, g, 0.16, towerH - podiumH - 1.6, 0.22, mats.hyattCream, lx, podiumH + (towerH - podiumH) / 2, lz, false);
+    const lz = -depth * 0.5 - bow * Math.sin(u * Math.PI) - 0.18;
+    box(THREE, g, 0.22, towerH - podiumH - 3.2, 0.28, mats.hyattCream, lx, podiumH + (towerH - podiumH) / 2 - 0.4, lz, false);
   }
 
-  // Stepped north wing, shorter than the main curve, as in the harbour photos.
-  box(THREE, g, 7.2, towerH * 0.62, 6.4, mats.hyattGlass, -halfLen - 2.4, podiumH + towerH * 0.31, 1.1);
-  box(THREE, g, 7.5, 0.22, 6.7, mats.hyattCream, -halfLen - 2.4, podiumH + towerH * 0.62, 1.1, false);
-  box(THREE, g, 5.4, towerH * 0.38, 5.2, mats.hyattTeal, -halfLen - 3.1, podiumH + towerH * 0.81, 1.4);
+  // Solid teal-green end pier, as in the Chak Cheung Street photographs.
+  box(THREE, g, 4.6, towerH - podiumH - 1.2, depth + 1.4, mats.hyattEnd, halfLen + 1.5, podiumH + (towerH - podiumH) / 2 - 0.4, 0.15);
+  for (let f = 0; f < 16; f++) {
+    box(THREE, g, 1.15, 0.72, 0.12, mats.hyattGlass, halfLen + 3.85, podiumH + 1.4 + f * 2.15, -1.6, false);
+  }
+
+  // Stepped crown wing.
+  box(THREE, g, 6.4, towerH * 0.22, 6.2, mats.hyattTeal, -halfLen - 1.6, towerH - towerH * 0.11, 0.8);
 
   const crown = extrudeShape(
     THREE,
-    curvedHotelShape(THREE, halfLen + 0.35, depth + 0.4, bow + 0.1),
-    2.15,
+    curvedHotelShape(THREE, halfLen + 0.45, depth + 0.5, bow + 0.12),
+    2.55,
     mats.hyattCrown,
-    towerH - 2.05,
+    towerH - 2.45,
   );
   g.add(crown);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 1.7), canvasSign(THREE, 'HYATT', {
-    bg: '#d7efe8', color: '#14302c', font: 150,
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(13.4, 2.05), canvasSign(THREE, 'HYATT', {
+    bg: '#cfe6dc', color: '#1a3330', font: 168,
   }));
-  sign.position.set(0.2, towerH - 1.05, -depth * 0.5 - bow - 0.28);
+  sign.position.set(-0.4, towerH - 1.15, -depth * 0.5 - bow - 0.42);
   g.add(sign);
 
   // Porte-cochere on the Chak Cheung / station approach.
-  box(THREE, g, 9.4, 0.18, 5.6, mats.hyattCrown, -2.2, 3.55, -depth * 0.5 - bow - 3.6, false);
-  for (const px of [-6.2, 1.8]) {
-    cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px, 1.7, -depth * 0.5 - bow - 5.6, 10);
+  const canopy = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.4, 0.22, 24, 1, false, 0, Math.PI), mats.hyattCrown);
+  canopy.rotation.z = Math.PI / 2;
+  canopy.rotation.y = Math.PI / 2;
+  canopy.position.set(-1.6, 3.85, -depth * 0.5 - bow - 4.3);
+  g.add(canopy);
+  box(THREE, g, 11.2, 0.16, 6.4, mats.hyattPodium, -1.6, 3.72, -depth * 0.5 - bow - 4.1, false);
+  for (const px of [-6.4, 3.2]) {
+    cyl(THREE, g, 0.18, 0.2, 3.55, mats.metal, px, 1.78, -depth * 0.5 - bow - 6.5, 10);
   }
-  box(THREE, g, 8.6, 0.08, 6.4, mats.pave, -2.2, 0.08, -depth * 0.5 - bow - 4.4, false);
+  box(THREE, g, 10.4, 0.08, 7.2, mats.pave, -1.6, 0.08, -depth * 0.5 - bow - 5.2, false);
 
-  // Turquoise pool terrace on the railway / podium deck side.
-  box(THREE, g, 16.8, 0.16, 11.4, mats.poolDeck, 8.6, 0.22, 10.6, false);
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.18, 28), mats.pool);
-  pool.scale.set(1.35, 1, 0.92);
-  pool.position.set(8.6, 0.34, 10.6);
+  // Turquoise outdoor pool terrace on the railway side.
+  box(THREE, g, 18.6, 0.18, 13.2, mats.poolDeck, 9.2, 0.24, 12.2, false);
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(5.3, 5.3, 0.2, 32), mats.pool);
+  pool.scale.set(1.42, 1, 0.95);
+  pool.position.set(9.2, 0.38, 12.2);
   pool.receiveShadow = true;
   g.add(pool);
-  box(THREE, g, 3.2, 1.8, 3.2, mats.hyattPodium, 14.8, 1.05, 13.4);
-  for (const [lx, lz] of [[3.4, 14.2], [6.2, 14.6], [11.4, 14.6], [14.2, 13.8]]) {
-    box(THREE, g, 1.5, 0.12, 0.55, mats.hyattCream, lx, 0.42, lz, false);
+  box(THREE, g, 3.4, 2.1, 3.4, mats.hyattPodium, 16.2, 1.2, 15.4);
+  for (const [lx, lz] of [[3.2, 16.4], [6.4, 16.8], [12.2, 16.8], [15.4, 15.8]]) {
+    box(THREE, g, 1.7, 0.12, 0.58, mats.hyattCream, lx, 0.46, lz, false);
   }
 
   g.userData.anchor = [x, y + towerH + 2, z];
   return g;
 }
 
-function addHospitalFins(THREE, parent, mats, w, h, d, y, x, z, alongX) {
-  const span = alongX ? w : d;
-  const count = Math.max(8, Math.round(span / 0.72));
-  for (let i = 0; i <= count; i++) {
-    const t = -span / 2 + (i / count) * span;
-    if (alongX) box(THREE, parent, 0.14, h, 0.28, mats.mcFin, x + t, y, z + d / 2 + 0.16, false);
-    else box(THREE, parent, 0.28, h, 0.14, mats.mcFin, x + w / 2 + 0.16, y, z + t, false);
+function addHospitalFins(THREE, parent, mats, w, h, d, y, x, z) {
+  const countX = Math.max(12, Math.round(w / 0.58));
+  const countZ = Math.max(8, Math.round(d / 0.58));
+  for (let i = 0; i <= countX; i++) {
+    const t = -w / 2 + (i / countX) * w;
+    box(THREE, parent, 0.16, h, 0.42, mats.mcFin, x + t, y, z + d / 2 + 0.22, false);
+    box(THREE, parent, 0.16, h, 0.42, mats.mcFin, x + t, y, z - d / 2 - 0.22, false);
+  }
+  for (let i = 0; i <= countZ; i++) {
+    const t = -d / 2 + (i / countZ) * d;
+    box(THREE, parent, 0.42, h, 0.16, mats.mcFin, x + w / 2 + 0.22, y, z + t, false);
+    box(THREE, parent, 0.42, h, 0.16, mats.mcFin, x - w / 2 - 0.22, y, z + t, false);
   }
 }
 
@@ -1296,74 +1317,81 @@ function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
   g.position.set(x, y, z);
   g.rotation.y = ringYaw(CUHK_MEDICAL_CENTRE.ring);
 
-  const podiumH = 6.4;
+  const podiumH = 7.1;
   const towerH = CUHK_MEDICAL_CENTRE.heightM * SCALE;
-  const long = 58.5;
-  const deep = 28.4;
+  const long = 60.5;
+  const deep = 30.2;
 
-  box(THREE, g, long + 4.2, 0.22, deep + 5.4, mats.mcPodium, 0, 0.1, 0.4, false);
-  box(THREE, g, long + 1.6, podiumH, deep + 2.2, mats.mcPodium, 0, podiumH / 2, 0);
-  // Broad glazed atrium podium facing University Station / Chak Cheung Street.
-  box(THREE, g, long * 0.72, podiumH - 1.3, 0.16, mats.mcGlassDeep, -2.4, podiumH * 0.52, deep / 2 + 1.18, false);
-  box(THREE, g, 10.5, podiumH - 1.6, 0.14, mats.mcGlass, 16.8, podiumH * 0.5, deep / 2 + 1.2, false);
+  box(THREE, g, long + 5.4, 0.24, deep + 6.2, mats.mcPodium, 0, 0.1, 0.3, false);
+  box(THREE, g, long + 2.2, podiumH, deep + 2.8, mats.mcSilver, 0, podiumH / 2, 0);
+  // Broad glazed atrium podium and curved street corner facing Chak Cheung Street.
+  box(THREE, g, long * 0.78, podiumH - 1.5, 0.18, mats.mcGlass, -1.6, podiumH * 0.5, deep / 2 + 1.48, false);
+  box(THREE, g, 12.2, podiumH - 1.8, 0.16, mats.mcGlassDeep, 18.4, podiumH * 0.48, deep / 2 + 1.5, false);
   const corner = new THREE.Mesh(
-    new THREE.CylinderGeometry(7.4, 7.4, podiumH, 28, 1, false, Math.PI * 0.85, Math.PI * 0.7),
-    mats.mcPodium,
+    new THREE.CylinderGeometry(8.6, 8.6, podiumH + 0.4, 32, 1, false, Math.PI * 0.72, Math.PI * 0.78),
+    mats.mcWhite,
   );
-  corner.position.set(-long / 2 + 4.2, podiumH / 2, deep / 2 - 2.4);
+  corner.position.set(-long / 2 + 5.1, podiumH / 2, deep / 2 - 2.8);
   corner.castShadow = true;
   g.add(corner);
-  box(THREE, g, 8.6, 3.4, 0.12, mats.mcGlassDeep, -long / 2 + 6.4, 2.1, deep / 2 + 1.22, false);
+  const cornerGlass = new THREE.Mesh(
+    new THREE.CylinderGeometry(8.15, 8.15, podiumH - 1.6, 28, 1, false, Math.PI * 0.78, Math.PI * 0.62),
+    mats.mcGlass,
+  );
+  cornerGlass.position.set(-long / 2 + 5.1, podiumH * 0.48, deep / 2 - 2.8);
+  g.add(cornerGlass);
+  box(THREE, g, long * 0.55, 0.28, 2.4, mats.mcWhite, -2.2, podiumH + 0.2, deep / 2 + 0.4, false);
 
   // Two stepped clinical wings: Jockey Club Clinical Tower and Li Ka Shing Medical Tower.
-  const wingH = towerH - podiumH - 2.6;
-  const leftW = 27.6;
-  const rightW = 24.8;
-  box(THREE, g, leftW, wingH, 16.8, mats.mcWhite, -12.4, podiumH + wingH / 2, -2.2);
-  box(THREE, g, leftW - 0.4, wingH - 0.5, 16.95, mats.mcGlass, -12.4, podiumH + wingH / 2, -2.2, false);
-  box(THREE, g, rightW, wingH * 0.92, 15.6, mats.mcSilver, 14.6, podiumH + wingH * 0.46, 1.4);
-  box(THREE, g, rightW - 0.4, wingH * 0.92 - 0.5, 15.75, mats.mcGlassDeep, 14.6, podiumH + wingH * 0.46, 1.4, false);
-  box(THREE, g, 8.4, wingH * 0.78, 12.4, mats.mcGlass, 1.2, podiumH + wingH * 0.39, -1.1);
-  addHospitalFins(THREE, g, mats, leftW, wingH - 0.6, 16.8, podiumH + wingH / 2, -12.4, -2.2, true);
-  addHospitalFins(THREE, g, mats, rightW, wingH * 0.92 - 0.6, 15.6, podiumH + wingH * 0.46, 14.6, 1.4, true);
-  addHospitalFins(THREE, g, mats, leftW, wingH - 0.6, 16.8, podiumH + wingH / 2, -12.4, -2.2, false);
-  addHospitalFins(THREE, g, mats, rightW, wingH * 0.92 - 0.6, 15.6, podiumH + wingH * 0.46, 14.6, 1.4, false);
+  const wingH = towerH - podiumH - 2.8;
+  const leftW = 28.8;
+  const rightW = 25.6;
+  box(THREE, g, leftW, wingH, 17.4, mats.mcGlassDeep, -12.8, podiumH + wingH / 2, -2.4);
+  box(THREE, g, rightW, wingH * 0.9, 16.2, mats.mcGlass, 15.1, podiumH + wingH * 0.45, 1.6);
+  box(THREE, g, 8.8, wingH * 0.74, 12.8, mats.mcGlassDeep, 1.4, podiumH + wingH * 0.37, -0.8);
+  addHospitalFins(THREE, g, mats, leftW, wingH - 0.4, 17.4, podiumH + wingH / 2, -12.8, -2.4);
+  addHospitalFins(THREE, g, mats, rightW, wingH * 0.9 - 0.4, 16.2, podiumH + wingH * 0.45, 15.1, 1.6);
 
-  // Horizontal silver ribbon bands between the glass floors.
-  for (let i = 0; i < 9; i++) {
-    const yy = podiumH + 1.4 + i * (wingH / 9);
-    box(THREE, g, leftW + 0.3, 0.14, 17.05, mats.mcSilver, -12.4, yy, -2.2, false);
-    box(THREE, g, rightW + 0.3, 0.14, 15.85, mats.mcWhite, 14.6, yy * 0.98, 1.4, false);
+  // Horizontal silver ribbon bands across the finned glass.
+  for (let i = 0; i < 8; i++) {
+    const yy = podiumH + 1.6 + i * (wingH / 8);
+    box(THREE, g, leftW + 0.55, 0.16, 17.7, mats.mcSilver, -12.8, yy, -2.4, false);
+    box(THREE, g, rightW + 0.55, 0.16, 16.5, mats.mcWhite, 15.1, podiumH + 1.5 + i * (wingH * 0.9 / 8), 1.6, false);
   }
 
-  box(THREE, g, leftW + 0.6, 2.15, 17.2, mats.mcCrown, -12.4, towerH - 1.15, -2.2);
-  box(THREE, g, rightW + 0.6, 2.05, 16.0, mats.mcCrown, 14.6, podiumH + wingH * 0.92 + 0.7, 1.4);
-  const leftSign = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 1.35), canvasSign(THREE, 'Jockey Club Clinical Tower', {
+  box(THREE, g, leftW + 0.8, 2.45, 17.8, mats.mcCrown, -12.8, towerH - 1.25, -2.4);
+  box(THREE, g, rightW + 0.8, 2.25, 16.6, mats.mcCrown, 15.1, podiumH + wingH * 0.9 + 0.85, 1.6);
+  const leftSign = new THREE.Mesh(new THREE.PlaneGeometry(18.2, 1.55), canvasSign(THREE, 'Jockey Club Clinical Tower', {
     bg: '#1c2730', color: '#f4f7f8', font: 64, width: 1400, height: 180,
   }));
-  leftSign.position.set(-12.4, towerH - 1.15, 6.5);
+  leftSign.position.set(-12.8, towerH - 1.25, 6.6);
   g.add(leftSign);
-  const rightSign = new THREE.Mesh(new THREE.PlaneGeometry(15.2, 1.3), canvasSign(THREE, 'Li Ka Shing Medical Tower', {
+  const rightSign = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 1.45), canvasSign(THREE, 'Li Ka Shing Medical Tower', {
     bg: '#1c2730', color: '#f4f7f8', font: 62, width: 1400, height: 180,
   }));
-  rightSign.position.set(14.6, podiumH + wingH * 0.92 + 0.7, 9.5);
+  rightSign.position.set(15.1, podiumH + wingH * 0.9 + 0.85, 9.85);
   g.add(rightSign);
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.7), canvasSign(THREE, 'CUHK Medical Centre', {
+    bg: '#d7e4ea', color: '#6b2d78', font: 72, width: 1200, height: 220,
+  }));
+  logo.position.set(8.6, podiumH * 0.62, deep / 2 + 1.62);
+  g.add(logo);
 
   // Rooftop mechanical crown and helipad.
-  box(THREE, g, 9.6, 1.5, 6.4, mats.mcSilver, -8.2, towerH + 0.55, -3.4);
-  box(THREE, g, 6.2, 1.2, 4.4, mats.mcWhite, 12.8, towerH - 1.4, 0.2);
-  const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 0.12, 28), mats.helipad);
-  pad.position.set(14.6, towerH - 0.15, 1.4);
+  box(THREE, g, 10.4, 1.7, 7.1, mats.mcSilver, -8.6, towerH + 0.7, -3.6);
+  box(THREE, g, 6.6, 1.35, 4.8, mats.mcWhite, 4.2, towerH - 0.4, -1.2);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.1, 0.14, 32), mats.helipad);
+  pad.position.set(15.1, towerH + 0.15, 1.6);
   g.add(pad);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.45, 28), mats.mcWhite);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.45, 2.85, 32), mats.mcWhite);
   ring.rotation.x = -Math.PI / 2;
-  ring.position.set(14.6, towerH - 0.07, 1.4);
+  ring.position.set(15.1, towerH + 0.24, 1.6);
   g.add(ring);
-  const hMark = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), canvasSign(THREE, 'H', {
+  const hMark = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), canvasSign(THREE, 'H', {
     bg: '#3d4a42', color: '#f4f1e8', font: 180, width: 256, height: 256,
   }));
   hMark.rotation.x = -Math.PI / 2;
-  hMark.position.set(14.6, towerH - 0.05, 1.4);
+  hMark.position.set(15.1, towerH + 0.26, 1.6);
   g.add(hMark);
 
   g.userData.anchor = [x, y + towerH + 3, z];

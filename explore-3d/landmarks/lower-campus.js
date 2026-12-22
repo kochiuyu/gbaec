@@ -939,15 +939,18 @@ function addFloodlight(THREE, mats, group, x, z, height = 13.8) {
 }
 
 function makeCArch(THREE, material, x, y, z) {
-  const pts = [];
-  for (let i = 0; i <= 28; i++) {
-    const t = i / 28;
-    const a = Math.PI * 0.12 + t * Math.PI * 1.22;
-    // C opens toward the track (+Z): foot at the back, crown over the seats, lip toward the field.
-    pts.push(new THREE.Vector3(0, 0.4 + Math.sin(a) * 6.35, -1.2 + Math.cos(a) * 5.4));
-  }
+  // Photo: dark-brown C. Back foot, rising crown, then a forward hook over the seats toward the track (+Z).
+  const pts = [
+    new THREE.Vector3(0, 0.4, -3.8),
+    new THREE.Vector3(0, 2.8, -4.3),
+    new THREE.Vector3(0, 5.8, -3.4),
+    new THREE.Vector3(0, 8.0, -1.2),
+    new THREE.Vector3(0, 8.7, 1.6),
+    new THREE.Vector3(0, 8.15, 4.2),
+    new THREE.Vector3(0, 6.4, 5.8),
+  ];
   const curve = new THREE.CatmullRomCurve3(pts);
-  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.68, 10, false), material);
+  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.78, 10, false), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -1017,31 +1020,34 @@ function buildStadium(THREE, mats, toScene, getGroundY) {
 
   // Northwest hillside grandstand: white cantilever roof, maroon 崇基 panels, stepped seating.
   const stand = new THREE.Group();
-  stand.position.set(-24.8, 0, -18.6);
-  stand.rotation.y = THREE.MathUtils.degToRad(38);
-  for (let i = 0; i < 11; i++) {
-    addMesh(stand, box(THREE, 2.05, 0.36, 36.4 - i * 0.08, mats.concreteLite, -i * 0.96, 0.24 + i * 0.4, 0));
-    addMesh(stand, box(THREE, 2.05, 0.06, 36.5 - i * 0.08, mats.concrete, -i * 0.96, 0.44 + i * 0.4, 0), false);
+  stand.position.set(-23.4, 0, -16.8);
+  stand.rotation.y = THREE.MathUtils.degToRad(42);
+  for (let i = 0; i < 13; i++) {
+    addMesh(stand, box(THREE, 2.15, 0.38, 40.2 - i * 0.06, mats.concreteLite, 1.4 - i * 1.02, 0.26 + i * 0.42, 0));
+    addMesh(stand, box(THREE, 2.15, 0.07, 40.3 - i * 0.06, mats.concrete, 1.4 - i * 1.02, 0.48 + i * 0.42, 0), false);
   }
-  addMesh(stand, box(THREE, 13.6, 0.28, 38.8, mats.white, -4.6, 5.35, 0));
-  addMesh(stand, box(THREE, 14.0, 0.12, 39.2, mats.whiteSoft, -4.4, 5.56, 0), false);
-  addMesh(stand, box(THREE, 0.22, 1.55, 38.4, mats.maroon, -11.15, 4.72, 0), false);
+  // Cantilevered white roof oversails the top rows toward the pitch (+X).
+  addMesh(stand, box(THREE, 16.8, 0.34, 42.6, mats.white, -3.2, 6.55, 0));
+  addMesh(stand, box(THREE, 17.4, 0.12, 43.1, mats.whiteSoft, -2.9, 6.78, 0), false);
+  addMesh(stand, box(THREE, 0.28, 1.15, 42.2, mats.white, 5.05, 6.15, 0), false);
+  addMesh(stand, box(THREE, 0.28, 2.4, 41.6, mats.maroon, -11.55, 5.45, 0), false);
   const chong = makeChongSign(THREE);
-  for (const [zz, glyph] of [[-11.4, '崇'], [0, ''], [11.4, '基']]) {
-    addMesh(stand, box(THREE, 0.18, 2.35, 6.4, mats.maroon, -11.05, 3.55, zz), false);
+  // Maroon 崇基 panels face the pitch, matching the Lingnan Stadium photographs.
+  for (const [zz, glyph] of [[-12.6, '崇'], [0, ''], [12.6, '基']]) {
+    addMesh(stand, box(THREE, 0.28, 4.2, 10.2, mats.maroon, 5.35, 4.35, zz), false);
     if (glyph) {
-      const plate = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.1), chong[glyph]);
-      plate.position.set(-10.94, 3.55, zz);
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.4), chong[glyph]);
+      plate.position.set(5.52, 4.35, zz);
       plate.rotation.y = Math.PI / 2;
       stand.add(plate);
     } else {
-      addMesh(stand, box(THREE, 0.08, 1.5, 1.5, mats.white, -10.94, 3.55, zz), false);
+      addMesh(stand, box(THREE, 0.12, 2.2, 2.2, mats.white, 5.52, 4.35, zz), false);
     }
   }
-  addMesh(stand, box(THREE, 4.2, 2.55, 5.2, mats.white, -0.4, 1.35, 0));
-  addMesh(stand, box(THREE, 3.6, 1.5, 0.1, mats.glassClear, 1.75, 1.55, 0), false);
-  for (const zz of [-16.4, -8.2, 8.2, 16.4]) {
-    addMesh(stand, cyl(THREE, 0.16, 0.18, 5.15, mats.concreteLite, -10.4, 2.55, zz, 10));
+  addMesh(stand, box(THREE, 4.6, 2.7, 5.6, mats.white, 0.2, 1.45, 0));
+  addMesh(stand, box(THREE, 3.8, 1.55, 0.1, mats.glassClear, 2.55, 1.6, 0), false);
+  for (const zz of [-18.2, -9.1, 9.1, 18.2]) {
+    addMesh(stand, cyl(THREE, 0.2, 0.22, 6.35, mats.concreteLite, -10.6, 3.15, zz, 10));
   }
   g.add(stand);
 
@@ -1115,28 +1121,31 @@ function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
   addMesh(g, box(THREE, 48.0, 0.02, 0.12, mats.line, 0, 0.2, 0), false);
   addMesh(g, box(THREE, 0.12, 0.02, 22.0, mats.line, 0, 0.2, 0), false);
 
-  // Photo: cantilevered grandstand faces the oval from the sports-centre side.
-  // Bold dark-brown C-arches carry the sweeping white concrete canopy.
+  // Photo: cantilevered grandstand faces the oval. Bold dark-brown C-arches
+  // stand in front of a dark recess and carry the sweeping white roof.
   const stand = new THREE.Group();
-  stand.position.set(12.5, 0, -24.8);
-  stand.rotation.y = THREE.MathUtils.degToRad(8);
-  for (let i = 0; i < 12; i++) {
-    addMesh(stand, box(THREE, 48.5 - i * 0.08, 0.4, 2.15, mats.concreteLite, 0, 0.26 + i * 0.42, 1.6 - i * 0.92));
-    addMesh(stand, box(THREE, 48.7 - i * 0.08, 0.07, 2.15, mats.concrete, 0, 0.48 + i * 0.42, 1.6 - i * 0.92), false);
+  stand.position.set(11.2, 0, -23.6);
+  stand.rotation.y = THREE.MathUtils.degToRad(6);
+  addMesh(stand, box(THREE, 50.4, 7.4, 1.1, mats.core, 0, 3.7, -6.55));
+  for (let i = 0; i < 14; i++) {
+    addMesh(stand, box(THREE, 49.2 - i * 0.05, 0.42, 2.05, mats.concreteLite, 0, 0.28 + i * 0.4, 3.4 - i * 0.78));
+    addMesh(stand, box(THREE, 49.4 - i * 0.05, 0.07, 2.05, mats.concrete, 0, 0.52 + i * 0.4, 3.4 - i * 0.78), false);
   }
-  // Sweeping white canopy oversails the seating toward the track.
-  addMesh(stand, box(THREE, 52.2, 0.62, 16.4, mats.white, 0, 7.15, -2.4));
-  addMesh(stand, box(THREE, 52.8, 0.18, 16.8, mats.whiteSoft, 0, 7.54, -2.3), false);
-  addMesh(stand, box(THREE, 52.4, 0.28, 0.34, mats.concreteLite, 0, 6.92, 5.7), false);
-  const archXs = [-21.5, -14.4, -7.2, 0, 7.2, 14.4, 21.5];
+  const archXs = [-22.4, -16.0, -9.6, -3.2, 3.2, 9.6, 16.0, 22.4];
   for (const xx of archXs) {
-    stand.add(makeCArch(THREE, mats.archBrown, xx, 0.2, -7.6));
+    stand.add(makeCArch(THREE, mats.archBrown, xx, 0.15, -1.15));
+    addMesh(stand, box(THREE, 1.55, 0.42, 1.7, mats.archBrown, xx, 0.36, -5.55), false);
   }
-  addMesh(stand, box(THREE, 50.8, 0.34, 0.5, mats.archBrown, 0, 6.55, -8.4), false);
+  addMesh(stand, box(THREE, 51.6, 0.38, 0.55, mats.archBrown, 0, 8.7, -4.4), false);
+  // White canopy sits behind the C hooks so the brown arches stay in front of the roof.
+  addMesh(stand, box(THREE, 54.2, 0.46, 9.2, mats.white, 0, 9.35, -2.6));
+  addMesh(stand, box(THREE, 54.8, 0.16, 9.7, mats.roofWhite, 0, 9.66, -2.5), false);
+  addMesh(stand, box(THREE, 54.4, 0.26, 0.3, mats.white, 0, 9.08, 1.9), false);
+  addMesh(stand, box(THREE, 53.4, 0.12, 8.6, mats.core, 0, 9.08, -2.7), false);
   g.add(stand);
 
-  for (const [fx, fz] of [[-34, -36], [34, -36], [-34, 36], [34, 36]]) {
-    addFloodlight(THREE, mats, g, fx, fz, 16.4);
+  for (const [fx, fz] of [[-30, -32], [30, -32], [-34, 32], [34, 32]]) {
+    addFloodlight(THREE, mats, g, fx, fz, 18.8);
   }
 
   g.userData.anchor = [x, y + padLift + 12, z];
@@ -1151,21 +1160,23 @@ function buildUniversitySportsCentre(THREE, mats, toScene, getGroundY) {
   ];
   const pad = footprintGround(toScene, getGroundY, ring);
   const [x, z] = toScene(681.03, 1841.13);
-  // Keep the hall immediately behind the C-arch canopy so the ribbed white mass reads in the field photos.
-  g.position.set(x + 1.2, pad.y, z - 6.2);
+  // Surveyed hall sits directly behind the C-arch canopy.
+  g.position.set(x, pad.y, z);
 
-  // Photo: crisp white vertically ribbed sports hall directly behind the C-arch grandstand.
-  addMesh(g, box(THREE, 15.6, 16.8, 29.2, mats.white, 0, 8.4, 0));
-  for (let i = -11; i <= 11; i++) {
-    addMesh(g, box(THREE, 0.32, 16.0, 0.38, mats.whiteSoft, 7.98, 8.2, i * 1.22), false);
-    addMesh(g, box(THREE, 0.32, 16.0, 0.38, mats.whiteSoft, -7.98, 8.2, i * 1.22), false);
-    addMesh(g, box(THREE, 0.34, 15.8, 0.36, mats.concreteLite, i * 0.62, 8.15, 14.72), false);
-    addMesh(g, box(THREE, 0.34, 15.8, 0.36, mats.whiteSoft, i * 0.62, 8.15, -14.72), false);
+  // Photo: crisp white vertically ribbed sports hall, taller than the grandstand roof.
+  addMesh(g, box(THREE, 15.8, 18.6, 29.4, mats.white, 0, 9.3, 0));
+  for (let i = -12; i <= 12; i++) {
+    addMesh(g, box(THREE, 0.42, 17.6, 0.55, mats.roofWhite, 8.12, 9.05, i * 1.12), false);
+    addMesh(g, box(THREE, 0.42, 17.6, 0.55, mats.roofWhite, -8.12, 9.05, i * 1.12), false);
   }
-  addMesh(g, box(THREE, 16.2, 0.38, 29.8, mats.roofWhite, 0, 16.95, 0), false);
-  addMesh(g, box(THREE, 9.2, 2.8, 0.14, mats.glassClear, 0, 3.6, 14.7), false);
-  addMesh(g, box(THREE, 10.0, 0.18, 2.6, mats.white, 0, 5.15, 15.85), false);
-  g.userData.anchor = [x, pad.y + 14, z];
+  for (let i = -10; i <= 10; i++) {
+    addMesh(g, box(THREE, 0.48, 17.4, 0.58, mats.roofWhite, i * 0.7, 8.95, 14.92), false);
+    addMesh(g, box(THREE, 0.48, 17.4, 0.58, mats.whiteSoft, i * 0.7, 8.95, -14.92), false);
+  }
+  addMesh(g, box(THREE, 16.6, 0.42, 30.1, mats.roofWhite, 0, 18.85, 0), false);
+  addMesh(g, box(THREE, 9.4, 3.0, 0.16, mats.glassClear, 0, 3.7, 14.85), false);
+  addMesh(g, box(THREE, 10.2, 0.2, 2.8, mats.white, 0, 5.35, 16.05), false);
+  g.userData.anchor = [x, pad.y + 16, z];
   return g;
 }
 
@@ -1350,7 +1361,7 @@ export const LOWER_CAMPUS_LABELS = [
   labelAt('chapel', 'Chung Chi College Chapel', 259.0, 2128.5, 28.1, 6),
   labelAt('stadium', 'Lingnan Stadium', 504.9, 2242.8, 9.0, 7),
   labelAt('haddon-cave', 'Haddon-Cave Sports Field', 652, 1906, 8.0, 8),
-  labelAt('sports-centre', 'University Sports Centre', 683.2, 1829.8, 18.0, 9),
+  labelAt('sports-centre', 'University Sports Centre', 681.03, 1841.13, 20.0, 9),
   labelAt('ming-hua', 'Ming Hua Tang', 608.38, 1970.5, 16.0, 10),
   labelAt('chung-chi-tang', 'Chung Chi Tang', 542.5, 2053.5, 10.0, 11),
 ];
