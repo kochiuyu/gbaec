@@ -19,6 +19,7 @@ import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
+import { createCampusHighways } from './campus-highways.js';
 
 const EYE = 1.62;
 const GUIDE_END = 90;
@@ -214,6 +215,7 @@ let campusRoot = null;
 let campusSampler = null;
 let landmarkRoot = null;
 let campusRoutes = null;
+let highwayRoot = null;
 let fly = null;
 const EXTENT = campusExtent();
 const raycaster = new THREE.Raycaster();
@@ -301,6 +303,7 @@ function applyScene(key, t) {
   if (corridorLine) corridorLine.visible = state.routeOn && key === 'corridor';
   if (campusRoot) campusRoot.visible = key === 'route';
   if (landmarkRoot) landmarkRoot.visible = key === 'route';
+  if (highwayRoot) highwayRoot.visible = key === 'route';
   syncCampusRoutes();
   updateCampusFog();
 }
@@ -865,6 +868,9 @@ function floorHeight(x, z, yHint) {
   const hits = raycaster.intersectObject(root, true).filter((h) => h.face && h.point.y <= yHint + 2.4);
   if (campusRoot && state.sceneKey === 'route') {
     hits.push(...raycaster.intersectObject(campusRoot, true).filter((h) => h.face && h.point.y <= yHint + 2.4));
+    if (highwayRoot) {
+      hits.push(...raycaster.intersectObject(highwayRoot, true).filter((h) => h.face && h.point.y <= yHint + 2.4));
+    }
     hits.sort((a, b) => a.distance - b.distance);
   }
   if (!hits.length) {
@@ -1154,6 +1160,12 @@ async function boot() {
   campusSampler = campusRoot.userData.sampler;
   runtime.scene.add(campusRoot);
   const getGroundY = campusRoot.userData.getGroundY;
+  highwayRoot = createCampusHighways(THREE, {
+    campusData,
+    getGroundY,
+    surveyToScene,
+  });
+  runtime.scene.add(highwayRoot);
   const lower = createLowerCampusLandmarks(THREE, {
     campusData,
     getGroundY,
@@ -1243,6 +1255,11 @@ async function boot() {
       shuttleOn: state.shuttleOn,
       buildings: campusRoot && campusRoot.userData.buildingStats,
       trees: campusRoot && campusRoot.userData.treeCount,
+      highways: highwayRoot && {
+        toloFrames: highwayRoot.userData.toloFrames,
+        taiPoFrames: highwayRoot.userData.taiPoFrames,
+        children: highwayRoot.children.length,
+      },
       camera: runtime.camera.position.toArray(),
       canvas: (() => {
         const canvas = runtime.renderer.domElement;

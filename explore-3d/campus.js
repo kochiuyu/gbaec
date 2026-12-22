@@ -8,6 +8,7 @@ import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
+import { pointInHighwayCorridor } from './campus-highways.js';
 
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
@@ -468,6 +469,7 @@ function addRoads(group, data, sampler, flatten) {
       const [e0, s0] = line[i];
       const [e1, s1] = line[i + 1];
       if (e0 > 575 && e0 < 790 && s0 > 2388 && s0 < 2720) continue;
+      if (pointInHighwayCorridor((e0 + e1) / 2, (s0 + s1) / 2, 2)) continue;
       const sample = sampler.sample((e0 + e1) / 2, (s0 + s1) / 2);
       if (sample.water > 0.6) continue;
       const [x0, z0] = surveyToScene(e0, s0);
@@ -565,6 +567,7 @@ function addTrees(group, data, sampler, flatten) {
       const hillside = sampler.sample(e, s).elev > 28;
       if (n < (hillside ? 0.22 : 0.48)) continue;
       if (e > 575 && e < 790 && s > 2388 && s < 2720) continue;
+      if (pointInHighwayCorridor(e, s, 4)) continue;
       const sample = sampler.sample(e, s);
       if (sample.water > 0.22 || sample.elev < 7) continue;
       if (e > 1040) continue;
@@ -576,6 +579,7 @@ function addTrees(group, data, sampler, flatten) {
       const ss = s + (hash2(s, e) - 0.5) * 10;
       if (nearBuilding(ee, ss, buildings, 6)) continue;
       if (nearPath(ee, ss, paths, 4.2)) continue;
+      if (pointInHighwayCorridor(ee, ss, 6)) continue;
       const [x, z] = surveyToScene(ee, ss);
       if (x > -52 && x < 78 && z > -56 && z < 88) continue;
       const y = sampler.sceneHeight(ee, ss, flatten);
