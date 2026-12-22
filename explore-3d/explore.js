@@ -13,11 +13,12 @@ import {
   renderExplore,
 } from '../directions-video/three/walkthrough.js';
 import { buildCampus, campusExtent, surveyToScene } from './campus.js';
-import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
-import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
-import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js';
-import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
-import { createShawWestLandmarks } from './landmarks/shaw-west.js';
+import { createLowerCampusLandmarks, LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
+import { createCentralUpperLandmarks, CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js';
+import { createChungChiAcademicLandmarks, CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
+import { createNaUcLandmarks, NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
+import { createShawWestLandmarks, SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
+import { createHarbourCuhkExteriors, harbourIdsCoveredByExclusions } from './landmarks/harbour-exteriors.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
 
 const EYE = 1.62;
@@ -213,6 +214,7 @@ let corridorLine = null;
 let campusRoot = null;
 let campusSampler = null;
 let landmarkRoot = null;
+let harbourRoot = null;
 let campusRoutes = null;
 let fly = null;
 const EXTENT = campusExtent();
@@ -301,6 +303,7 @@ function applyScene(key, t) {
   if (corridorLine) corridorLine.visible = state.routeOn && key === 'corridor';
   if (campusRoot) campusRoot.visible = key === 'route';
   if (landmarkRoot) landmarkRoot.visible = key === 'route';
+  if (harbourRoot) harbourRoot.visible = key === 'route';
   syncCampusRoutes();
   updateCampusFog();
 }
@@ -1187,6 +1190,21 @@ async function boot() {
       }
     });
   }
+  harbourRoot = createHarbourCuhkExteriors(THREE, getGroundY, [
+    'cuhk-yasumoto',
+    'cuhk-chapel',
+    'cuhk-cheng-yu-tung',
+    'cuhk-hyatt-sha-tin',
+    'cuhk-medical-centre',
+    ...harbourIdsCoveredByExclusions([
+      ...LOWER_CAMPUS_EXCLUSIONS,
+      ...CENTRAL_UPPER_EXCLUSIONS,
+      ...CHUNG_CHI_ACADEMIC_EXCLUSIONS,
+      ...NA_UC_EXCLUSIONS,
+      ...SHAW_WEST_EXCLUSIONS,
+    ]),
+  ]);
+  runtime.scene.add(harbourRoot);
   landmarkRoot = new THREE.Group();
   landmarkRoot.name = 'cuhk-hero-landmarks';
   landmarkRoot.add(lower, central, chungChi, naUc, shawWest);
@@ -1242,6 +1260,7 @@ async function boot() {
       walkingOn: state.walkingOn,
       shuttleOn: state.shuttleOn,
       buildings: campusRoot && campusRoot.userData.buildingStats,
+      harbourExteriors: harbourRoot && harbourRoot.userData.stats,
       trees: campusRoot && campusRoot.userData.treeCount,
       camera: runtime.camera.position.toArray(),
       canvas: (() => {
