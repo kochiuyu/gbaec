@@ -248,6 +248,58 @@ function shapeFromRing(ring) {
   return shape;
 }
 
+function shapeFromSceneRing(sceneRing) {
+  const shape = new THREE.Shape();
+  sceneRing.forEach((p, i) => {
+    if (i === 0) shape.moveTo(p[0], -p[1]);
+    else shape.lineTo(p[0], -p[1]);
+  });
+  shape.closePath();
+  return shape;
+}
+
+function outwardEdgeNormal(a, b, ccw) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len = Math.hypot(dx, dz) || 1e-9;
+  let nx = dz / len;
+  let nz = -dx / len;
+  if (!ccw) {
+    nx = -nx;
+    nz = -nz;
+  }
+  return [nx, nz, len, dx, dz];
+}
+
+function offsetSceneRing(sceneRing, dist) {
+  const n = sceneRing.length;
+  if (n < 3 || !dist) return sceneRing.map((p) => [p[0], p[1]]);
+  const ccw = ringSignedAreaXZ(sceneRing) > 0;
+  const maxMiter = Math.abs(dist) * 1.85;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const prev = sceneRing[(i - 1 + n) % n];
+    const curr = sceneRing[i];
+    const next = sceneRing[(i + 1) % n];
+    const [n1x, n1z] = outwardEdgeNormal(prev, curr, ccw);
+    const [n2x, n2z] = outwardEdgeNormal(curr, next, ccw);
+    let mx = n1x + n2x;
+    let mz = n1z + n2z;
+    const ml = Math.hypot(mx, mz);
+    if (ml < 1e-6) {
+      out.push([curr[0] + n2x * dist, curr[1] + n2z * dist]);
+      continue;
+    }
+    mx /= ml;
+    mz /= ml;
+    const denom = mx * n2x + mz * n2z;
+    let scale = Math.abs(denom) > 0.22 ? dist / denom : dist;
+    if (Math.abs(scale) > maxMiter) scale = Math.sign(scale || 1) * maxMiter;
+    out.push([curr[0] + mx * scale, curr[1] + mz * scale]);
+  }
+  return out;
+}
+
 function ringCentroid(ring) {
   return [
     ring.reduce((s, p) => s + p[0], 0) / ring.length,
@@ -680,6 +732,10 @@ function ringSignedAreaXZ(sceneRing) {
   return area;
 }
 
+const FACADE_EDGE_INSET = 0.35;
+const FACADE_MIN_EDGE = 2.5;
+const FACADE_OUTSET = 0.045;
+
 function makeFacadeOverlayGeometry(sceneRing, height, baseY, bayW, storeyH, plinthH) {
   const positions = [];
   const normals = [];
@@ -694,29 +750,33 @@ function makeFacadeOverlayGeometry(sceneRing, height, baseY, bayW, storeyH, plin
   for (let i = 0; i < sceneRing.length; i++) {
     const a = sceneRing[i];
     const b = sceneRing[(i + 1) % sceneRing.length];
-    const dx = b[0] - a[0];
-    const dz = b[1] - a[1];
-    const len = Math.hypot(dx, dz);
-    if (len < 0.12) {
+    const [nx, nz, len, dx, dz] = outwardEdgeNormal(a, b, ccw);
+    if (len < FACADE_MIN_EDGE) {
       along += len;
       continue;
     }
-    let nx = dz / len;
-    let nz = -dx / len;
-    if (!ccw) {
-      nx = -nx;
-      nz = -nz;
+    const inset = FACADE_EDGE_INSET;
+    const usable = len - inset * 2;
+    if (usable < 0.55) {
+      along += len;
+      continue;
     }
-    const ox = nx * 0.035;
-    const oz = nz * 0.035;
-    const u0 = along / bayW;
-    const u1 = (along + len) / bayW;
+    const tx = dx / len;
+    const tz = dz / len;
+    const ax = a[0] + tx * inset;
+    const az = a[1] + tz * inset;
+    const bx = b[0] - tx * inset;
+    const bz = b[1] - tz * inset;
+    const ox = nx * Math.min(FACADE_OUTSET, 0.06);
+    const oz = nz * Math.min(FACADE_OUTSET, 0.06);
+    const u0 = (along + inset) / bayW;
+    const u1 = (along + len - inset) / bayW;
     const base = positions.length / 3;
     positions.push(
-      a[0] + ox, y0, a[1] + oz,
-      b[0] + ox, y0, b[1] + oz,
-      b[0] + ox, y1, b[1] + oz,
-      a[0] + ox, y1, a[1] + oz,
+      ax + ox, y0, az + oz,
+      bx + ox, y0, bz + oz,
+      bx + ox, y1, bz + oz,
+      ax + ox, y1, az + oz,
     );
     for (let k = 0; k < 4; k++) normals.push(nx, 0, nz);
     uvs.push(u0, v0, u1, v0, u1, v1, u0, v1);
@@ -735,46 +795,50 @@ function makeFloorWindowBands(sceneRing, floors, height, baseY, plinthH, storeyH
   const glass = [];
   const frames = [];
   const ccw = ringSignedAreaXZ(sceneRing) > 0;
+  const outset = 0.032;
   for (let i = 0; i < sceneRing.length; i++) {
     const a = sceneRing[i];
     const b = sceneRing[(i + 1) % sceneRing.length];
-    const dx = b[0] - a[0];
-    const dz = b[1] - a[1];
-    const len = Math.hypot(dx, dz);
-    if (len < 1.15) continue;
-    let nx = dz / len;
-    let nz = -dx / len;
-    if (!ccw) {
-      nx = -nx;
-      nz = -nz;
-    }
+    const [nx, nz, len, dx, dz] = outwardEdgeNormal(a, b, ccw);
+    if (len < FACADE_MIN_EDGE) continue;
+    const inset = FACADE_EDGE_INSET;
+    const usable = len - inset * 2;
+    if (usable < 0.7) continue;
+    const tx = dx / len;
+    const tz = dz / len;
     const yaw = Math.atan2(dx, dz);
-    const mx = (a[0] + b[0]) * 0.5 + nx * 0.06;
-    const mz = (a[1] + b[1]) * 0.5 + nz * 0.06;
-    const bays = Math.max(1, Math.round(len / 1.85));
-    const bay = len / bays;
+    const mx = a[0] + tx * (len * 0.5) + nx * outset;
+    const mz = a[1] + tz * (len * 0.5) + nz * outset;
+    const bays = Math.max(1, Math.round(usable / 1.85));
+    const bay = usable / bays;
     for (let f = 0; f < floors; f++) {
       const y = baseY + Math.max(plinthH, f * storeyH) + storeyH * 0.52;
       if (y > baseY + height - 0.28) continue;
       const winH = Math.min(storeyH * 0.52, 1.18);
       for (let bayIndex = 0; bayIndex < bays; bayIndex++) {
-        const t = (bayIndex + 0.5) / bays;
-        const x = a[0] + dx * t + nx * 0.07;
-        const z = a[1] + dz * t + nz * 0.07;
-        const w = Math.min(bay * 0.62, 1.18);
-        const pane = new THREE.BoxGeometry(0.08, winH, w);
+        const along = inset + (bayIndex + 0.5) * bay;
+        const x = a[0] + tx * along + nx * outset;
+        const z = a[1] + tz * along + nz * outset;
+        const room = Math.min(along - inset, len - inset - along);
+        const w = Math.min(bay * 0.62, 1.18, Math.max(0.28, room * 1.7));
+        if (w < 0.28) continue;
+        const pane = new THREE.BoxGeometry(0.04, winH, w);
         pane.rotateY(yaw);
         pane.translate(x, y, z);
         glass.push(pane);
-        const frame = new THREE.BoxGeometry(0.04, winH + 0.08, w + 0.08);
+        const frameW = Math.min(w + 0.06, room * 1.85);
+        const frame = new THREE.BoxGeometry(0.024, winH + 0.08, frameW);
         frame.rotateY(yaw);
-        frame.translate(x + nx * 0.01, y, z + nz * 0.01);
+        frame.translate(x + nx * 0.006, y, z + nz * 0.006);
         frames.push(frame);
       }
-      const band = new THREE.BoxGeometry(0.12, 0.07, len * 0.96);
-      band.rotateY(yaw);
-      band.translate(mx, baseY + (f + 1) * storeyH - 0.04, mz);
-      frames.push(band);
+      const bandLen = Math.min(usable, len - FACADE_EDGE_INSET * 2);
+      if (bandLen > 0.55) {
+        const band = new THREE.BoxGeometry(0.036, 0.07, bandLen);
+        band.rotateY(yaw);
+        band.translate(mx, baseY + (f + 1) * storeyH - 0.04, mz);
+        frames.push(band);
+      }
     }
   }
   return { glass, frames };
@@ -811,6 +875,163 @@ function claimArticulatedOsmFacades(group) {
   setTimeout(claim, 40);
   setTimeout(claim, 240);
   setTimeout(claim, 800);
+}
+
+function makePathIndex(paths, cell = 16) {
+  const buckets = new Map();
+  const key = (i, j) => i + ',' + j;
+  for (const line of paths || []) {
+    for (let s = 0; s < line.length - 1; s++) {
+      const a = line[s];
+      const b = line[s + 1];
+      const minE = Math.min(a[0], b[0]) - 5;
+      const maxE = Math.max(a[0], b[0]) + 5;
+      const minS = Math.min(a[1], b[1]) - 5;
+      const maxS = Math.max(a[1], b[1]) + 5;
+      const i0 = Math.floor(minE / cell);
+      const i1 = Math.floor(maxE / cell);
+      const j0 = Math.floor(minS / cell);
+      const j1 = Math.floor(maxS / cell);
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const k = key(i, j);
+          if (!buckets.has(k)) buckets.set(k, []);
+          buckets.get(k).push([a, b]);
+        }
+      }
+    }
+  }
+  return {
+    dist(east, south) {
+      const segs = buckets.get(key(Math.floor(east / cell), Math.floor(south / cell)));
+      if (!segs) return Infinity;
+      let best = Infinity;
+      for (const [a, b] of segs) best = Math.min(best, distToSegment(east, south, a, b));
+      return best;
+    },
+  };
+}
+
+function makeBuildingPadIndex(buildings, cell = 18) {
+  const buckets = new Map();
+  const key = (i, j) => i + ',' + j;
+  (buildings || []).forEach((b, index) => {
+    if (!b.r || b.r.length < 3) return;
+    let minE = Infinity;
+    let maxE = -Infinity;
+    let minS = Infinity;
+    let maxS = -Infinity;
+    for (const [e, s] of b.r) {
+      minE = Math.min(minE, e);
+      maxE = Math.max(maxE, e);
+      minS = Math.min(minS, s);
+      maxS = Math.max(maxS, s);
+    }
+    const i0 = Math.floor((minE - 4) / cell);
+    const i1 = Math.floor((maxE + 4) / cell);
+    const j0 = Math.floor((minS - 4) / cell);
+    const j1 = Math.floor((maxS + 4) / cell);
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = key(i, j);
+        if (!buckets.has(k)) buckets.set(k, []);
+        buckets.get(k).push(index);
+      }
+    }
+  });
+  return {
+    query(east, south) {
+      return buckets.get(key(Math.floor(east / cell), Math.floor(south / cell))) || [];
+    },
+  };
+}
+
+function restoreLushHillsideTerrain(group, data) {
+  const mesh = group.getObjectByName('cuhk-terrain');
+  if (!mesh || !mesh.geometry || !data) return false;
+  const pos = mesh.geometry.getAttribute('position');
+  if (!pos) return false;
+  const sampler = group.userData.sampler;
+  const buildings = data.buildings || [];
+  const paths = data.paths || [];
+  const lakeRing = data.lake && data.lake[0];
+  const padIndex = makeBuildingPadIndex(buildings);
+  const pathIndex = makePathIndex(paths);
+  const forestLo = new THREE.Color(0x3f8a38);
+  const forestHi = new THREE.Color(0x62b04c);
+  const lawn = new THREE.Color(0x6fba54);
+  const hillGreen = new THREE.Color(0x4a9a40);
+  const stone = new THREE.Color(0xc2b49a);
+  const slate = new THREE.Color(0x8d8880);
+  const shore = new THREE.Color(0xcbb892);
+  const waterCol = new THREE.Color(0x4f93a6);
+  const colors = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const [east, south] = sceneToSurvey(x, z);
+    const sample = sampler ? sampler.sample(east, south) : { elev: 20, water: 0 };
+    const n = hash2(east * 0.07, south * 0.07);
+    let c;
+    if (sample.water > 0.55) {
+      c = waterCol.clone();
+    } else if (sample.elev < 8 || east > 1020) {
+      c = shore.clone().lerp(forestLo, 0.22);
+    } else if (x > -48 && x < 72 && z > -52 && z < 82) {
+      c = stone.clone();
+    } else if (east > 575 && east < 790 && south > 2388 && south < 2720) {
+      c = stone.clone().lerp(lawn, 0.12);
+    } else {
+      let onPad = false;
+      const nearby = padIndex.query(east, south);
+      for (const idx of nearby) {
+        const ring = buildings[idx].r;
+        if (pointInRing(east, south, ring) || distToRing(east, south, ring) < 1.7) {
+          onPad = true;
+          break;
+        }
+      }
+      const pathD = pathIndex.dist(east, south);
+      const mall = east >= 92 && east <= 252 && south >= 1718 && south <= 1758;
+      if (onPad) {
+        c = stone.clone().lerp(forestLo, 0.16);
+      } else if (mall) {
+        c = stone.clone().lerp(lawn, 0.18);
+      } else if (pathD < 3.4) {
+        c = slate.clone().lerp(forestLo, 0.22);
+      } else if (sample.elev > 48) {
+        c = hillGreen.clone().lerp(forestHi, 0.18 + n * 0.28);
+      } else if (sample.elev > 22) {
+        c = forestLo.clone().lerp(forestHi, 0.28 + n * 0.42);
+      } else {
+        c = lawn.clone().lerp(forestHi, 0.16 + n * 0.3);
+      }
+      if (lakeRing && distToRing(east, south, lakeRing) < 9 && distToRing(east, south, lakeRing) > 2.4) {
+        c.lerp(forestLo, 0.18);
+      }
+    }
+    colors.push(c.r, c.g, c.b);
+  }
+  mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  mesh.material.vertexColors = true;
+  mesh.material.needsUpdate = true;
+  group.userData.hillsideRestored = true;
+  return true;
+}
+
+function scheduleLushHillsideTerrain(group, data) {
+  const run = () => restoreLushHillsideTerrain(group, data);
+  queueMicrotask(run);
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      run();
+      requestAnimationFrame(run);
+    });
+  }
+  setTimeout(run, 40);
+  setTimeout(run, 240);
+  setTimeout(run, 800);
+  setTimeout(run, 1600);
 }
 
 function lakeLevel(lake, sampler, flatten) {
@@ -1135,8 +1356,8 @@ export function buildCampus(data) {
   const positions = [];
   const colors = [];
   const indices = [];
-  const land = new THREE.Color(0xb7c99a);
-  const hill = new THREE.Color(0x8eae78);
+  const land = new THREE.Color(0x5ea24a);
+  const hill = new THREE.Color(0x4b8f3e);
   const shore = new THREE.Color(0xd9c7a4);
   const waterCol = new THREE.Color(0x6aa3b4);
   for (let j = 0; j < rows; j++) {
@@ -1273,7 +1494,7 @@ export function buildCampus(data) {
     glassGeos.push(...windows.glass);
     frameGeos.push(...windows.frames);
 
-    const plinthGeo = new THREE.ExtrudeGeometry(shapeFromRing(scaleRing(b.r, 1.035)), {
+    const plinthGeo = new THREE.ExtrudeGeometry(shapeFromSceneRing(offsetSceneRing(sceneRing, 0.08)), {
       depth: plinthH,
       bevelEnabled: false,
     });
@@ -1283,13 +1504,13 @@ export function buildCampus(data) {
     plinthBuckets.get(style.palette.plinth).push(plinthGeo);
 
     const capH = style.accent ? 0.38 : 0.28;
-    const capGeo = new THREE.ExtrudeGeometry(shapeFromRing(scaleRing(b.r, 1.015)), { depth: capH, bevelEnabled: false });
+    const capGeo = new THREE.ExtrudeGeometry(shapeFromSceneRing(offsetSceneRing(sceneRing, 0.03)), { depth: capH, bevelEnabled: false });
     capGeo.rotateX(-Math.PI / 2);
     capGeo.translate(0, y + height - 0.02, 0);
     if (!roofBuckets.has(style.palette.roof)) roofBuckets.set(style.palette.roof, []);
     roofBuckets.get(style.palette.roof).push(capGeo);
 
-    const parapetGeo = new THREE.ExtrudeGeometry(shapeFromRing(scaleRing(b.r, 1.06)), { depth: 0.2, bevelEnabled: false });
+    const parapetGeo = new THREE.ExtrudeGeometry(shapeFromSceneRing(offsetSceneRing(sceneRing, 0.06)), { depth: 0.2, bevelEnabled: false });
     parapetGeo.rotateX(-Math.PI / 2);
     parapetGeo.translate(0, y + height + capH - 0.06, 0);
     if (!parapetBuckets.has(style.palette.parapet)) parapetBuckets.set(style.palette.parapet, []);
@@ -1396,9 +1617,12 @@ export function buildCampus(data) {
   addTrees(group, data, sampler, flatten);
   claimArticulatedOsmFacades(group);
   scheduleHaddonCaveSceneClearance(group);
+  scheduleLushHillsideTerrain(group, data);
 
   group.userData.sampler = sampler;
   group.userData.flatten = flatten;
+  group.userData.campusData = data;
+  if (typeof window !== 'undefined') window.__cuhkCampusRoot = group;
   group.userData.buildingStats = { kept, skipped };
   group.userData.getGroundY = (x, z) => {
     const [east, south] = sceneToSurvey(x, z);
