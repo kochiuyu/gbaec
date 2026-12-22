@@ -45,6 +45,36 @@ const CROSSINGS = [
   { id: 'united', e: 78, s: 1592 },
   { id: 'shaw', e: -200, s: 1458 },
   { id: 'lake', e: 530, s: 2168 },
+  { id: 'chak-cheung-station', e: 612, s: 2472 },
+  { id: 'chak-cheung-hyatt', e: 688, s: 2496 },
+  { id: 'university-road-mall', e: 140, s: 1746 },
+  { id: 'residence-pond', e: 527, s: 2073 },
+];
+
+const TAI_PO_ROAD = [
+  [-414, 1759], [-390, 1778], [-321, 1834], [-269, 1875], [-238, 1893], [-217, 1900],
+  [-194, 1905], [-159, 1914], [-126, 1930], [-103, 1948], [-59, 1992], [205, 2242],
+  [256, 2292], [334, 2383], [428, 2466], [501, 2525], [522, 2542], [529, 2551],
+  [541, 2572], [548, 2594], [559, 2692], [561, 2697], [567, 2709], [574, 2723],
+  [641, 2810],
+];
+const UNIVERSITY_ROAD = [
+  [-153, 1902], [-120, 1868], [-70, 1824], [-10, 1788], [60, 1762], [140, 1746], [191, 1738],
+];
+const CHUNG_CHI_ROAD = [
+  [437, 2453], [418, 2388], [400, 2310], [388, 2236], [376, 2140],
+];
+const CENTRAL_AVENUE = [
+  [40, 1869], [90, 1848], [140, 1806], [191, 1738], [257, 1667], [308, 1697], [353, 1743],
+];
+const RESIDENCE_ROAD = [
+  [568, 2283], [560, 2313], [545, 2338], [492, 2364], [453, 2332], [400, 2287],
+  [380, 2229], [384, 2175], [398, 2136], [431, 2098], [489, 2075], [568, 2079],
+  [611, 2099], [658, 2145], [612, 2209], [580, 2272], [568, 2283],
+];
+const CHAK_CHEUNG_STREET = [
+  [781, 2528], [748, 2512], [712, 2498], [676, 2488], [640, 2480], [612, 2472],
+  [586, 2458], [562, 2436], [548, 2408], [541, 2376],
 ];
 
 function lerp(a, b, t) {
@@ -200,18 +230,75 @@ function makeCanvasTexture(draw, w = 256, h = 256) {
 
 function makeAsphaltTexture() {
   return makeCanvasTexture((ctx, w, h) => {
-    ctx.fillStyle = '#4a4f55';
+    ctx.fillStyle = '#2f3338';
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1800; i++) {
+    for (let i = 0; i < 2200; i++) {
       const x = (i * 73) % w;
       const y = (i * 149) % h;
-      const g = 62 + ((i * 17) % 28);
-      ctx.fillStyle = `rgba(${g},${g + 2},${g + 4},${0.18 + ((i * 13) % 20) / 80})`;
+      const g = 42 + ((i * 17) % 26);
+      ctx.fillStyle = `rgba(${g},${g + 2},${g + 5},${0.2 + ((i * 13) % 20) / 80})`;
       ctx.fillRect(x, y, 1 + (i % 2), 1 + ((i >> 2) % 2));
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+    ctx.fillStyle = 'rgba(255,255,255,0.028)';
     for (let y = 0; y < h; y += 18) ctx.fillRect(0, y, w, 1);
   }, 256, 256);
+}
+
+function makeWalkTexture() {
+  return makeCanvasTexture((ctx, w, h) => {
+    ctx.fillStyle = '#cfd2d4';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(150,154,158,0.45)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= w; i += 16) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, h);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(w, i);
+      ctx.stroke();
+    }
+  }, 128, 128);
+}
+
+function makeGraniteTexture() {
+  return makeCanvasTexture((ctx, w, h) => {
+    ctx.fillStyle = '#9aa0a4';
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 16) {
+      for (let x = 0; x < w; x += 16) {
+        const n = 168 + ((x * 13 + y * 7) % 18);
+        ctx.fillStyle = `rgb(${n},${n + 2},${n + 4})`;
+        ctx.fillRect(x + 1, y + 1, 14, 14);
+      }
+    }
+    ctx.strokeStyle = 'rgba(92,98,102,0.42)';
+    for (let i = 0; i <= w; i += 16) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, h);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(w, i);
+      ctx.stroke();
+    }
+  }, 144, 144);
+}
+
+function makeGrassTexture() {
+  return makeCanvasTexture((ctx, w, h) => {
+    ctx.fillStyle = '#5f8d45';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 700; i++) {
+      const x = (i * 47) % w;
+      const y = (i * 91) % h;
+      ctx.fillStyle = i % 2 ? 'rgba(78,130,52,0.45)' : 'rgba(112,158,72,0.35)';
+      ctx.fillRect(x, y, 2, 3);
+    }
+  }, 128, 128);
 }
 
 function makeBallastTexture() {
@@ -298,17 +385,20 @@ function offsetPoint(frame, lateral) {
   return [frame.x + frame.nx * lateral, frame.z + frame.nz * lateral];
 }
 
-function roadDeckY(getGroundY, frame, half) {
+function roadDeckY(getGroundY, frame, half, extraLift = 0) {
   const [lx, lz] = offsetPoint(frame, -half);
   const [rx, rz] = offsetPoint(frame, half);
   const hL = getGroundY(lx, lz);
   const hC = getGroundY(frame.x, frame.z);
   const hR = getGroundY(rx, rz);
+  let deck = Math.max(hC, (hL + hR) * 0.5) + 0.08 + (Math.abs(hL - hR) > 0.28 ? 0.08 : 0) + extraLift;
+  // Hero pad sits near y = -0.015; keep interchange roads above the plaza overlay.
+  if (hC < -0.04) deck = Math.max(deck, 0.11 + extraLift);
   return {
     hL,
     hC,
     hR,
-    deck: Math.max(hC, (hL + hR) * 0.5) + 0.08 + (Math.abs(hL - hR) > 0.28 ? 0.08 : 0),
+    deck,
   };
 }
 
@@ -414,9 +504,10 @@ function pinJunctions(line, junctions) {
 function buildRoad(buffers, frames, getGroundY, opts) {
   const half = opts.half;
   const sidewalk = opts.sidewalk;
-  const walkW = sidewalk ? 1.15 : 0;
-  const curbW = sidewalk ? 0.16 : 0.08;
-  const samples = frames.map((frame) => ({ frame, h: roadDeckY(getGroundY, frame, half + walkW) }));
+  const walkW = sidewalk ? 1.28 : 0;
+  const curbW = sidewalk ? 0.18 : 0.08;
+  const vergeW = sidewalk ? 0.72 : 0;
+  const samples = frames.map((frame) => ({ frame, h: roadDeckY(getGroundY, frame, half + walkW, opts.deckLift || 0) }));
   const deckOf = (frame) => samples.find((s) => s.frame === frame).h.deck;
 
   emitStrip(
@@ -442,19 +533,61 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     emitStrip(buffers.curb, frames, half, half + curbW, deckOf, (f) => deckOf(f) + 0.12, 0, 1);
     emitWall(buffers.curb, frames, -half - curbW, (f) => deckOf(f) + 0.12, deckOf, 0);
     emitWall(buffers.curb, frames, half + curbW, (f) => deckOf(f) + 0.12, deckOf, 1);
+    if (vergeW && buffers.verge) {
+      const vergeY = (f) => deckOf(f) + 0.04;
+      emitStrip(buffers.verge, frames, -half - curbW - walkW - vergeW, -half - curbW - walkW, vergeY, vergeY, 0, 1);
+      emitStrip(buffers.verge, frames, half + curbW + walkW, half + curbW + walkW + vergeW, vergeY, vergeY, 0, 1);
+    }
   } else {
     emitStrip(buffers.curb, frames, -half - 0.1, -half, (f) => deckOf(f) + 0.05, deckOf, 0, 1);
     emitStrip(buffers.curb, frames, half, half + 0.1, deckOf, (f) => deckOf(f) + 0.05, 0, 1);
   }
 
   if (opts.markings) {
-    emitCentreDashes(buffers.white, frames, deckOf);
+    emitCentreDashes(buffers.white, frames, deckOf, 0.09);
+    emitLaneDashes(buffers.white, frames, deckOf, half);
+    emitEdgeLines(buffers.white, frames, half, deckOf);
     emitDoubleYellow(buffers.yellow, frames, half, deckOf);
   }
   if (opts.laneMarks) {
     emitCentreDashes(buffers.white, frames, deckOf, 0.55);
   }
   return samples;
+}
+
+function emitLaneDashes(buf, frames, deckOf, half) {
+  if (half < 1.7) return;
+  emitCentreDashesOffset(buf, frames, deckOf, -half * 0.48, 0.055);
+  emitCentreDashesOffset(buf, frames, deckOf, half * 0.48, 0.055);
+}
+
+function emitEdgeLines(buf, frames, half, deckOf) {
+  for (const side of [-1, 1]) {
+    let prev = null;
+    for (const frame of frames) {
+      const lat = side * (half - 0.12);
+      const y = deckOf(frame) + 0.017;
+      const a = buf.vert(frame.x + frame.nx * (lat - 0.035), y, frame.z + frame.nz * (lat - 0.035), 0, frame.dist);
+      const b = buf.vert(frame.x + frame.nx * (lat + 0.035), y, frame.z + frame.nz * (lat + 0.035), 1, frame.dist);
+      if (prev) buf.quad(prev[0], prev[1], b, a);
+      prev = [a, b];
+    }
+  }
+}
+
+function emitCentreDashesOffset(buf, frames, deckOf, offset, halfWidth) {
+  for (let i = 0; i < frames.length - 1; i++) {
+    const a = frames[i];
+    const b = frames[i + 1];
+    const mid = (a.dist + b.dist) * 0.5;
+    if (Math.floor(mid / 4.2) % 2 === 1) continue;
+    const y = Math.max(deckOf(a), deckOf(b)) + 0.018;
+    const a0 = buf.vert(a.x + a.nx * (offset - halfWidth), y, a.z + a.nz * (offset - halfWidth), 0, 0);
+    const a1 = buf.vert(a.x + a.nx * (offset + halfWidth), y, a.z + a.nz * (offset + halfWidth), 1, 0);
+    const b0 = buf.vert(b.x + b.nx * (offset - halfWidth), y, b.z + b.nz * (offset - halfWidth), 0, 1);
+    const b1 = buf.vert(b.x + b.nx * (offset + halfWidth), y, b.z + b.nz * (offset + halfWidth), 1, 1);
+    buf.quad(a0, a1, b1, b0);
+  }
 }
 
 function emitCentreDashes(buf, frames, deckOf, halfWidth = 0.11) {
@@ -530,13 +663,13 @@ function addShelter(group, getGroundY, east, south, yaw, label) {
   const shelter = new THREE.Group();
   shelter.name = 'shuttle-stop-' + label;
   const roof = new THREE.Mesh(
-    new THREE.BoxGeometry(3.4, 0.1, 1.5),
-    new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: 0.55, metalness: 0.12 })
+    new THREE.BoxGeometry(3.6, 0.1, 1.7),
+    new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.48, metalness: 0.12 })
   );
-  roof.position.set(0, 2.35, 0);
+  roof.position.set(0, 2.42, 0);
   const back = new THREE.Mesh(
-    new THREE.BoxGeometry(3.3, 1.7, 0.08),
-    new THREE.MeshStandardMaterial({ color: 0xc5ccd1, roughness: 0.62 })
+    new THREE.BoxGeometry(3.5, 1.78, 0.08),
+    new THREE.MeshStandardMaterial({ color: 0xd5dbe0, roughness: 0.55 })
   );
   back.position.set(0, 1.4, -0.68);
   const postMat = new THREE.MeshStandardMaterial({ color: 0x8d949a, roughness: 0.45, metalness: 0.2 });
@@ -590,6 +723,142 @@ function addLayby(buffers, frames, getGroundY, east, south) {
   buffers.asphalt.quad(ids[0], ids[1], ids[2], ids[3]);
 }
 
+function inCytKeepClear(east, south) {
+  return east >= 604 && east <= 664 && south >= 2486 && south <= 2582;
+}
+
+function inStationKeepClear(east, south) {
+  // Station hall / Exit B floor only; bus bays and taxi stand stay paved.
+  return east >= 594 && east <= 616 && south >= 2402 && south <= 2434;
+}
+
+function plazaY(getGroundY, x, z) {
+  // Sit above the Rev 91 walkthrough beige ground (y = -0.03) and the hero pad,
+  // and below the detailed station carriageways.
+  return Math.max(0.018, getGroundY(x, z) + 0.07);
+}
+
+function inWalkthroughStationCore(east, south) {
+  return east >= 588 && east <= 648 && south >= 2388 && south <= 2478;
+}
+
+function addRoadLamps(group, frames, getGroundY, lateral) {
+  if (!frames || frames.length < 3) return;
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xd5dbe0, roughness: 0.38, metalness: 0.4 });
+  const headMat = new THREE.MeshStandardMaterial({
+    color: 0xf3efe4,
+    roughness: 0.28,
+    emissive: 0xf0e2b8,
+    emissiveIntensity: 0.22,
+  });
+  const poleGeo = new THREE.CylinderGeometry(0.045, 0.055, 2.7, 7);
+  const headGeo = new THREE.CylinderGeometry(0.22, 0.26, 0.07, 10);
+  let next = 8;
+  for (const frame of frames) {
+    if (frame.dist < next) continue;
+    next = frame.dist + 26;
+    const side = Math.floor(frame.dist / 26) % 2 === 0 ? 1 : -1;
+    const x = frame.x + frame.nx * lateral * side;
+    const z = frame.z + frame.nz * lateral * side;
+    const y = getGroundY(x, z);
+    const pole = new THREE.Mesh(poleGeo, poleMat);
+    pole.position.set(x, y + 1.35, z);
+    pole.castShadow = true;
+    pole.name = 'campus-streetlamp';
+    group.add(pole);
+    const head = new THREE.Mesh(headGeo, headMat);
+    head.position.set(x, y + 2.72, z);
+    group.add(head);
+  }
+}
+
+function drawNamedAvenue(group, buffers, getGroundY, points, half, overlayLift) {
+  const frames = framesFromSurvey(smoothResample(points, STEP_M)).filter(
+    (f) => !inSportsField(f.e, f.s) && !inCytKeepClear(f.e, f.s) && !inWalkthroughStationCore(f.e, f.s)
+  );
+  if (frames.length < 2) return;
+  buildRoad(buffers, frames, getGroundY, {
+    half,
+    sidewalk: true,
+    markings: true,
+    deckLift: overlayLift || 0,
+  });
+  addRoadLamps(group, frames, getGroundY, half + 1.7);
+}
+
+function addNamedAvenues(group, buffers, getGroundY) {
+  drawNamedAvenue(group, buffers, getGroundY, TAI_PO_ROAD, 3.35, 0.045);
+  drawNamedAvenue(group, buffers, getGroundY, UNIVERSITY_ROAD, 2.6, 0.04);
+  drawNamedAvenue(group, buffers, getGroundY, CHUNG_CHI_ROAD, 2.4, 0.04);
+  drawNamedAvenue(group, buffers, getGroundY, CENTRAL_AVENUE, 2.15, 0);
+  drawNamedAvenue(group, buffers, getGroundY, RESIDENCE_ROAD, 2.1, 0);
+}
+
+function emitPlazaGrid(buf, getGroundY, east0, east1, south0, south1, step) {
+  for (let south = south0; south < south1; south += step) {
+    for (let east = east0; east < east1; east += step) {
+      const e1 = Math.min(east1, east + step);
+      const s1 = Math.min(south1, south + step);
+      const ce = (east + e1) * 0.5;
+      const cs = (south + s1) * 0.5;
+      if (inCytKeepClear(ce, cs) || inStationKeepClear(ce, cs)) continue;
+      const corners = [
+        surveyToScene(east, south),
+        surveyToScene(e1, south),
+        surveyToScene(e1, s1),
+        surveyToScene(east, s1),
+      ];
+      const ids = corners.map((p, i) => {
+        const y = plazaY(getGroundY, p[0], p[1]);
+        return buf.vert(p[0], y, p[1], i % 2, i > 1 ? 1 : 0);
+      });
+      buf.quad(ids[0], ids[1], ids[2], ids[3]);
+    }
+  }
+}
+
+function addStationInterchange(group, buffers, getGroundY) {
+  emitPlazaGrid(buffers.granite, getGroundY, 528, 804, 2344, 2704, 8);
+
+  const chak = framesFromSurvey(smoothResample(CHAK_CHEUNG_STREET, 4)).filter(
+    (f) => !inCytKeepClear(f.e, f.s)
+  );
+  if (chak.length >= 2) {
+    buildRoad(buffers, chak, getGroundY, { half: 2.35, sidewalk: true, markings: true, deckLift: 0.02 });
+    addRoadLamps(group, chak, getGroundY, 3.4);
+    const mid = chak[Math.floor(chak.length * 0.42)];
+    emitZebra(buffers.white, mid, 2.35, roadDeckY(getGroundY, mid, 2.35, 0.02).deck + 0.02);
+    const mid2 = chak[Math.floor(chak.length * 0.68)];
+    emitZebra(buffers.white, mid2, 2.35, roadDeckY(getGroundY, mid2, 2.35, 0.02).deck + 0.02);
+  }
+
+  // Green median islands beside Chak Cheung Street, clear of CYT and the station hall.
+  const medianPts = [
+    [628, 2462, 2.6, 1.05],
+    [668, 2474, 3.4, 1.15],
+    [704, 2486, 3.4, 1.15],
+    [742, 2500, 3.6, 1.2],
+    [652, 2448, 2.2, 1.4],
+    [598, 2468, 2.4, 1.1],
+  ];
+  for (const [east, south, hl, hw] of medianPts) {
+    if (inCytKeepClear(east, south) || inStationKeepClear(east, south)) continue;
+    const [x, z] = surveyToScene(east, south);
+    const y = plazaY(getGroundY, x, z) + 0.05;
+    const island = buffers.verge;
+    const ids = [
+      island.vert(x - hl, y, z - hw, 0, 0),
+      island.vert(x + hl, y, z - hw, 1, 0),
+      island.vert(x + hl, y, z + hw, 1, 1),
+      island.vert(x - hl, y, z + hw, 0, 1),
+    ];
+    island.quad(ids[0], ids[1], ids[2], ids[3]);
+  }
+
+  addShelter(group, getGroundY, 656, 2476, 1.15, 'chak-cheung-stop');
+  addShelter(group, getGroundY, 708, 2494, 1.15, 'hyatt-chak-cheung-stop');
+}
+
 /**
  * Build the campus road network.
  * @param {typeof THREE} THREE
@@ -601,24 +870,37 @@ export function createCampusRoads(THREE, options) {
   group.name = 'cuhk-campus-roads';
 
   const asphaltTex = makeAsphaltTexture();
+  const walkTex = makeWalkTexture();
+  const graniteTex = makeGraniteTexture();
+  const grassTex = makeGrassTexture();
   const ballastTex = makeBallastTexture();
   const mats = {
     asphalt: new THREE.MeshStandardMaterial({
       map: asphaltTex,
       color: 0xffffff,
-      roughness: 0.82,
-      metalness: 0.03,
-      emissive: 0x3a3f45,
-      emissiveIntensity: 0.22,
+      roughness: 0.88,
+      metalness: 0.02,
+      emissive: 0x1c2024,
+      emissiveIntensity: 0.06,
       side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     }),
-    walk: new THREE.MeshStandardMaterial({ color: 0xd4d6d8, roughness: 0.9, side: THREE.DoubleSide }),
-    curb: new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.78, side: THREE.DoubleSide }),
-    skirt: new THREE.MeshStandardMaterial({ color: 0xc4bfb4, roughness: 0.94, side: THREE.DoubleSide }),
-    white: new THREE.MeshStandardMaterial({ color: 0xf4f6f7, roughness: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    walk: new THREE.MeshStandardMaterial({ map: walkTex, color: 0xd8dbdd, roughness: 0.86, side: THREE.DoubleSide }),
+    curb: new THREE.MeshStandardMaterial({ color: 0xc5c9cc, roughness: 0.74, side: THREE.DoubleSide }),
+    skirt: new THREE.MeshStandardMaterial({ color: 0xb7b1a6, roughness: 0.94, side: THREE.DoubleSide }),
+    verge: new THREE.MeshStandardMaterial({ map: grassTex, color: 0x6aa34c, roughness: 0.95, side: THREE.DoubleSide }),
+    granite: new THREE.MeshStandardMaterial({
+      map: graniteTex,
+      color: 0xd5d8da,
+      roughness: 0.78,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+    white: new THREE.MeshStandardMaterial({ color: 0xf7f8f6, roughness: 0.42, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     yellow: new THREE.MeshStandardMaterial({ color: 0xe0b423, roughness: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     ballast: new THREE.MeshStandardMaterial({ map: ballastTex, color: 0x9a9184, roughness: 0.95 }),
     rail: new THREE.MeshStandardMaterial({ color: 0x5c656c, roughness: 0.35, metalness: 0.55 }),
@@ -644,6 +926,8 @@ export function createCampusRoads(THREE, options) {
     ballast: new MeshBuf(),
     rail: new MeshBuf(),
     path: new MeshBuf(),
+    verge: new MeshBuf(),
+    granite: new MeshBuf(),
   };
 
   const rawRoads = [];
@@ -668,10 +952,11 @@ export function createCampusRoads(THREE, options) {
     if (frames.length < 2) continue;
     roadFrames.push(frames);
     buildRoad(buffers, frames, getGroundY, {
-      half: 1.85,
+      half: 1.95,
       sidewalk: true,
       markings: true,
     });
+    addRoadLamps(group, frames, getGroundY, 2.55);
   }
 
   for (const line of rawWalks) {
@@ -728,7 +1013,13 @@ export function createCampusRoads(THREE, options) {
     if (nearFrames) addLayby(buffers, nearFrames, getGroundY, survey[0], survey[1]);
   }
 
+  addNamedAvenues(group, buffers, getGroundY);
+  addStationInterchange(group, buffers, getGroundY);
+
   addMesh(group, buffers.skirt, mats.skirt, 'campus-road-skirts');
+  addMesh(group, buffers.verge, mats.verge, 'campus-road-verges');
+  const plazaMesh = addMesh(group, buffers.granite, mats.granite, 'university-station-plaza');
+  if (plazaMesh) plazaMesh.renderOrder = 1;
   addMesh(group, buffers.asphalt, mats.asphalt, 'campus-roads');
   addMesh(group, buffers.path, mats.walk, 'campus-footpaths');
   addMesh(group, buffers.walk, mats.walk, 'campus-sidewalks');

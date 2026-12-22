@@ -1,7 +1,8 @@
 /**
  * Tolo Harbour Cycling Track along the CUHK / Pak Shek Kok waterfront.
- * Standalone module: red two-way cycle track, seaside promenade, planter kerb,
- * lamps, benches, rest pavilions, and Ma Liu Shui bicycle racks.
+ * Standalone module: terracotta two-way cycle track, pale-stone promenade,
+ * Pak Shek Kok lawns, seawall railings, lamps, benches, rest pavilions,
+ * and Ma Liu Shui bicycle racks.
  *
  * Scene transform matches Rev 91 / campus.js / campus-coastline.js:
  *   scene_x = (east - 636) * 0.55
@@ -22,9 +23,11 @@ const TRACK_LIFT = 0.1;
 const MARK_LIFT = 0.016;
 
 const TRACK_WIDTH_M = 3.8;
-const WALK_WIDTH_M = 3.1;
-const PLANTER_WIDTH_M = 0.85;
+const WALK_WIDTH_M = 3.4;
+const PLANTER_WIDTH_M = 1.05;
 const KERB_WIDTH_M = 0.22;
+const LAWN_WIDTH_M = 38.0;
+const SEAWALL_STRIP_M = 0.72;
 
 const TRACK_WIDTH = TRACK_WIDTH_M * SCALE;
 const WALK_WIDTH = WALK_WIDTH_M * SCALE;
@@ -32,18 +35,22 @@ const PLANTER_WIDTH = PLANTER_WIDTH_M * SCALE;
 const KERB_WIDTH = KERB_WIDTH_M * SCALE;
 
 // Inland offsets from the seawall crest, in survey metres.
-const WALK_SEA_M = 0.55;
+const WALK_SEA_M = 0.42;
 const WALK_LAND_M = WALK_SEA_M + WALK_WIDTH_M;
 const PLANTER_LAND_M = WALK_LAND_M + PLANTER_WIDTH_M;
 const TRACK_SEA_M = PLANTER_LAND_M + KERB_WIDTH_M;
 const TRACK_LAND_M = TRACK_SEA_M + TRACK_WIDTH_M;
 const TRACK_CENTRE_M = (TRACK_SEA_M + TRACK_LAND_M) * 0.5;
+const LAWN_LAND_M = TRACK_LAND_M + LAWN_WIDTH_M;
 
-const CYCLE_RED = 0xb5523d;
-const CYCLE_RED_DARK = 0xa94a38;
-const WALK_GREY = 0xc9c3b8;
-const PLANTER_GREEN = 0x6d8a4e;
-const KERB_STONE = 0xd5d0c6;
+const CYCLE_RED = 0xc24a32;
+const CYCLE_RED_DARK = 0xa33c28;
+const WALK_GREY = 0xd4cfc4;
+const PLANTER_GREEN = 0x5f8a42;
+const LAWN_GREEN = 0x6aa34a;
+const LAWN_GREEN_DARK = 0x4f8a3c;
+const KERB_STONE = 0xd8d3c8;
+const RAIL_STEEL = 0xc5ced6;
 
 export function surveyToScene(east, south) {
   return [(east - ANCHOR_E) * SCALE, CYT_Z + (south - ANCHOR_S) * SCALE];
@@ -202,44 +209,14 @@ function wallGeometry(line, yTop, yBot) {
   return geo;
 }
 
-function makeAsphaltTexture() {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const g = c.getContext('2d');
-  const img = g.createImageData(256, 256);
-  for (let y = 0; y < 256; y++) {
-    for (let x = 0; x < 256; x++) {
-      const n =
-        0.78 +
-        0.1 * Math.sin(x * 0.37 + y * 0.19) +
-        0.07 * hash2(x * 0.13, y * 0.17) +
-        0.05 * Math.sin((x - y) * 0.51);
-      const v = Math.max(0, Math.min(255, Math.round(n * 255)));
-      const i = (y * 256 + x) * 4;
-      img.data[i] = v;
-      img.data[i + 1] = Math.round(v * 0.92);
-      img.data[i + 2] = Math.round(v * 0.88);
-      img.data[i + 3] = 255;
-    }
-  }
-  g.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 function makeWalkTexture() {
   const c = document.createElement('canvas');
   c.width = 128;
   c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#c9c3b8';
+  g.fillStyle = '#d5d0c6';
   g.fillRect(0, 0, 128, 128);
-  g.strokeStyle = 'rgba(150,144,134,0.35)';
+  g.strokeStyle = 'rgba(156,150,140,0.42)';
   g.lineWidth = 1;
   for (let i = 0; i <= 128; i += 16) {
     g.beginPath();
@@ -251,10 +228,74 @@ function makeWalkTexture() {
     g.lineTo(128, i);
     g.stroke();
   }
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 37) % 128;
+    const y = (i * 53) % 128;
+    g.fillStyle = `rgba(170,164,154,${0.08 + (i % 5) * 0.02})`;
+    g.fillRect(x, y, 2, 2);
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2.4, 2.4);
+  tex.repeat.set(2.6, 2.6);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeLawnTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const img = g.createImageData(128, 128);
+  for (let y = 0; y < 128; y++) {
+    for (let x = 0; x < 128; x++) {
+      const n =
+        0.62 +
+        0.16 * Math.sin(x * 0.41 + y * 0.17) +
+        0.12 * hash2(x * 0.21, y * 0.19) +
+        0.08 * Math.sin((x + y) * 0.33);
+      const i = (y * 128 + x) * 4;
+      img.data[i] = Math.round(70 + n * 48);
+      img.data[i + 1] = Math.round(118 + n * 62);
+      img.data[i + 2] = Math.round(52 + n * 28);
+      img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3.2, 3.2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeCycleTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  const img = g.createImageData(256, 256);
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      const n =
+        0.82 +
+        0.08 * Math.sin(x * 0.29 + y * 0.17) +
+        0.06 * hash2(x * 0.11, y * 0.15) +
+        0.04 * Math.sin((x - y) * 0.47);
+      const i = (y * 256 + x) * 4;
+      img.data[i] = Math.round(168 + n * 42);
+      img.data[i + 1] = Math.round(62 + n * 22);
+      img.data[i + 2] = Math.round(42 + n * 16);
+      img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
 }
@@ -313,12 +354,11 @@ function makeBikeDecal(flip) {
 }
 
 function makeMaterials() {
-  const asphalt = makeAsphaltTexture();
   return {
     track: new THREE.MeshStandardMaterial({
-      color: CYCLE_RED,
-      map: asphalt,
-      roughness: 0.86,
+      color: 0xffffff,
+      map: makeCycleTexture(),
+      roughness: 0.78,
       metalness: 0.02,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -327,42 +367,56 @@ function makeMaterials() {
     }),
     trackDark: new THREE.MeshStandardMaterial({
       color: CYCLE_RED_DARK,
-      roughness: 0.88,
+      roughness: 0.84,
       side: THREE.DoubleSide,
     }),
     walk: new THREE.MeshStandardMaterial({
       color: WALK_GREY,
       map: makeWalkTexture(),
-      roughness: 0.9,
+      roughness: 0.88,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
       side: THREE.DoubleSide,
     }),
     planter: new THREE.MeshStandardMaterial({ color: PLANTER_GREEN, roughness: 0.94, side: THREE.DoubleSide }),
+    lawn: new THREE.MeshStandardMaterial({
+      color: LAWN_GREEN,
+      map: makeLawnTexture(),
+      roughness: 0.95,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+      side: THREE.DoubleSide,
+    }),
+    lawnDark: new THREE.MeshStandardMaterial({ color: LAWN_GREEN_DARK, roughness: 0.96, side: THREE.DoubleSide }),
     kerb: new THREE.MeshStandardMaterial({ color: KERB_STONE, roughness: 0.78 }),
     white: new THREE.MeshStandardMaterial({
-      color: 0xf4f6f7,
-      roughness: 0.48,
+      color: 0xf7f8f6,
+      roughness: 0.42,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
       side: THREE.DoubleSide,
     }),
+    rail: new THREE.MeshStandardMaterial({ color: RAIL_STEEL, roughness: 0.32, metalness: 0.62 }),
     lamp: new THREE.MeshStandardMaterial({ color: 0xd5dbe0, roughness: 0.38, metalness: 0.42 }),
     lampHead: new THREE.MeshStandardMaterial({
       color: 0xf3efe4,
       roughness: 0.28,
       metalness: 0.1,
       emissive: 0xf0e2b8,
-      emissiveIntensity: 0.2,
+      emissiveIntensity: 0.28,
     }),
     bench: new THREE.MeshStandardMaterial({ color: 0x8a6240, roughness: 0.72 }),
     benchMetal: new THREE.MeshStandardMaterial({ color: 0x6d7378, roughness: 0.4, metalness: 0.45 }),
     pavilion: new THREE.MeshStandardMaterial({ color: 0xece8df, roughness: 0.5 }),
-    pavilionRoof: new THREE.MeshStandardMaterial({ color: 0xd9c4a4, roughness: 0.62 }),
+    pavilionRoof: new THREE.MeshStandardMaterial({ color: 0xc4b49a, roughness: 0.58 }),
+    pavilionTrim: new THREE.MeshStandardMaterial({ color: 0x8d9398, roughness: 0.4, metalness: 0.28 }),
     rack: new THREE.MeshStandardMaterial({ color: 0xb7c0c6, roughness: 0.34, metalness: 0.58 }),
     shrub: new THREE.MeshStandardMaterial({ color: 0x4f7a3c, roughness: 0.9 }),
+    palmTrunk: new THREE.MeshStandardMaterial({ color: 0x8a6a45, roughness: 0.86 }),
+    palmLeaf: new THREE.MeshStandardMaterial({ color: 0x3f7a38, roughness: 0.78, side: THREE.DoubleSide }),
   };
 }
 
@@ -402,6 +456,10 @@ function planterY(getGroundY) {
   return (pt) => surfaceY(getGroundY, pt[0], pt[1], 0.07);
 }
 
+function lawnY(getGroundY) {
+  return (pt) => surfaceY(getGroundY, pt[0], pt[1], 0.05);
+}
+
 function buildShoreSurvey(coastData) {
   const raw = (coastData && coastData.cuhkShore) || [];
   return chaikin(
@@ -416,9 +474,9 @@ function buildShoreSurvey(coastData) {
 function addDashes(group, mats, centre, getGroundY) {
   const distArr = cumulative(centre);
   const total = distArr[distArr.length - 1];
-  const dash = 1.15 * SCALE;
-  const gap = 2.35 * SCALE;
-  const halfW = 0.055 * SCALE;
+  const dash = 1.55 * SCALE;
+  const gap = 1.85 * SCALE;
+  const halfW = 0.09 * SCALE;
   let t = 2.2 * SCALE;
   const geos = [];
   while (t + dash < total - 1) {
@@ -477,7 +535,7 @@ function mergeSimple(geometries) {
 }
 
 function addEdgeLines(group, mats, seaEdge, landEdge, getGroundY) {
-  const half = 0.07 * SCALE;
+  const half = 0.11 * SCALE;
   const seaInner = offsetAlong(seaEdge, half, true);
   const seaOuter = offsetAlong(seaEdge, half, false);
   const landInner = offsetAlong(landEdge, half, true);
@@ -498,7 +556,7 @@ function offsetAlong(line, distScene, towardLand) {
 function addBikeDecals(group, centre, getGroundY) {
   const distArr = cumulative(centre);
   const total = distArr[distArr.length - 1];
-  const step = 28 * SCALE;
+  const step = 22 * SCALE;
   const lane = TRACK_WIDTH * 0.24;
   const texA = makeBikeDecal(false);
   const texB = makeBikeDecal(true);
@@ -569,62 +627,156 @@ function addPlanterShrubs(group, mats, planterCentre) {
 function addLampsBenches(group, mats, planterCentre, getGroundY) {
   const distArr = cumulative(planterCentre);
   const total = distArr[distArr.length - 1];
-  const lampPole = new THREE.CylinderGeometry(0.055, 0.065, 2.55, 8);
-  const lampHead = new THREE.CylinderGeometry(0.34, 0.34, 0.07, 14);
-  let t = 10 * SCALE;
+  const lampPole = new THREE.CylinderGeometry(0.05, 0.062, 3.15, 8);
+  const lampArm = new THREE.BoxGeometry(0.08, 0.06, 0.72);
+  const lampHead = new THREE.CylinderGeometry(0.28, 0.32, 0.08, 14);
+  let t = 8 * SCALE;
   let lampI = 0;
   while (t < total - 6 * SCALE) {
     const p = pointAtDistance(planterCentre, distArr, t);
     const y = surfaceY(getGroundY, p.x, p.z, 0.08);
     const pole = new THREE.Mesh(lampPole, mats.lamp);
-    pole.position.set(p.x, y + 1.28, p.z);
+    pole.position.set(p.x, y + 1.58, p.z);
     pole.castShadow = true;
     pole.name = 'cycle-track-lamp';
     group.add(pole);
+    const arm = new THREE.Mesh(lampArm, mats.lamp);
+    arm.position.set(p.x - p.lx * 0.28, y + 3.12, p.z - p.lz * 0.28);
+    arm.rotation.y = p.yaw;
+    group.add(arm);
     const head = new THREE.Mesh(lampHead, mats.lampHead);
-    head.position.set(p.x, y + 2.56, p.z);
+    head.position.set(p.x - p.lx * 0.52, y + 3.08, p.z - p.lz * 0.52);
     group.add(head);
-    if (lampI % 3 === 1) {
-      const bx = p.x + p.lx * 0.15;
-      const bz = p.z + p.lz * 0.15;
-      const seat = box(0.42, 0.07, 1.15, mats.bench, bx, y + 0.28, bz, p.yaw);
+    if (lampI % 2 === 1) {
+      const bx = p.x + p.lx * 1.55;
+      const bz = p.z + p.lz * 1.55;
+      const by = surfaceY(getGroundY, bx, bz, 0.08);
+      const seat = box(0.46, 0.07, 1.28, mats.bench, bx, by + 0.28, bz, p.yaw);
+      seat.name = 'promenade-bench';
       group.add(seat);
-      const back = box(0.06, 0.32, 1.15, mats.bench, bx + p.lx * 0.18, y + 0.46, bz + p.lz * 0.18, p.yaw);
+      const back = box(0.06, 0.34, 1.28, mats.bench, bx + p.lx * 0.2, by + 0.48, bz + p.lz * 0.2, p.yaw);
       group.add(back);
-      for (const along of [-0.42, 0.42]) {
-        const leg = box(0.08, 0.26, 0.08, mats.benchMetal, bx + p.tx * along, y + 0.13, bz + p.tz * along, p.yaw);
+      for (const along of [-0.46, 0.46]) {
+        const leg = box(0.08, 0.26, 0.08, mats.benchMetal, bx + p.tx * along, by + 0.13, bz + p.tz * along, p.yaw);
         group.add(leg);
       }
     }
-    t += 26 * SCALE;
+    t += 22 * SCALE;
     lampI += 1;
   }
 }
 
-function addPavilion(group, mats, planterCentre, getGroundY, targetDist, name) {
-  const distArr = cumulative(planterCentre);
-  const p = pointAtDistance(planterCentre, distArr, targetDist);
+function addPavilion(group, mats, lawnCentre, getGroundY, targetDist, name) {
+  const distArr = cumulative(lawnCentre);
+  const p = pointAtDistance(lawnCentre, distArr, targetDist);
   const y = surfaceY(getGroundY, p.x, p.z, 0.08);
   const pav = new THREE.Group();
   pav.name = name;
-  const roof = box(2.6, 0.1, 2.1, mats.pavilionRoof, p.x, y + 2.15, p.z, p.yaw);
+  const deck = box(3.4, 0.08, 2.8, mats.walk, p.x, y + 0.06, p.z, p.yaw);
+  pav.add(deck);
+  const roof = box(3.55, 0.12, 2.95, mats.pavilionRoof, p.x, y + 2.42, p.z, p.yaw);
   pav.add(roof);
+  const fascia = box(3.62, 0.08, 3.02, mats.pavilionTrim, p.x, y + 2.32, p.z, p.yaw);
+  pav.add(fascia);
   for (const [dx, dz] of [
-    [-1.05, -0.82],
-    [1.05, -0.82],
-    [-1.05, 0.82],
-    [1.05, 0.82],
+    [-1.42, -1.12],
+    [1.42, -1.12],
+    [-1.42, 1.12],
+    [1.42, 1.12],
   ]) {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.05, 8), mats.pavilion);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.28, 8), mats.pavilion);
     const ox = Math.cos(p.yaw) * dx + Math.sin(p.yaw) * dz;
     const oz = -Math.sin(p.yaw) * dx + Math.cos(p.yaw) * dz;
-    col.position.set(p.x + ox, y + 1.05, p.z + oz);
+    col.position.set(p.x + ox, y + 1.18, p.z + oz);
     col.castShadow = true;
     pav.add(col);
   }
-  const bench = box(1.5, 0.08, 0.38, mats.bench, p.x, y + 0.32, p.z, p.yaw);
-  pav.add(bench);
+  for (const side of [-0.72, 0.72]) {
+    const bx = p.x + p.lx * side * 0.15;
+    const bz = p.z + p.lz * side * 0.15;
+    const bench = box(1.7, 0.08, 0.4, mats.bench, p.x + p.tx * side, y + 0.34, p.z + p.tz * side, p.yaw);
+    pav.add(bench);
+    const back = box(1.7, 0.32, 0.06, mats.bench, p.x + p.tx * side - p.lx * 0.18, y + 0.52, p.z + p.tz * side - p.lz * 0.18, p.yaw);
+    pav.add(back);
+  }
   group.add(pav);
+}
+
+function addSeawallRailings(group, mats, shore, getGroundY) {
+  const railLine = offsetLine(shore, 0.18 * SCALE, 'land');
+  const distArr = cumulative(railLine);
+  const total = distArr[distArr.length - 1];
+  const postGeo = new THREE.CylinderGeometry(0.028, 0.03, 0.92, 6);
+  const railGeo = new THREE.BoxGeometry(0.035, 0.035, 1);
+  let t = 0;
+  const posts = [];
+  while (t <= total) {
+    posts.push(pointAtDistance(railLine, distArr, t));
+    t += 1.35 * SCALE;
+  }
+  const postMesh = new THREE.InstancedMesh(postGeo, mats.rail, posts.length);
+  const dummy = new THREE.Object3D();
+  posts.forEach((p, i) => {
+    const y = surfaceY(getGroundY, p.x, p.z, 0.04);
+    dummy.position.set(p.x, y + 0.46, p.z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    postMesh.setMatrixAt(i, dummy.matrix);
+  });
+  postMesh.castShadow = true;
+  postMesh.name = 'promenade-rail-posts';
+  group.add(postMesh);
+  for (let i = 0; i < posts.length - 1; i++) {
+    const a = posts[i];
+    const b = posts[i + 1];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    if (len < 0.15 || len > 3.2) continue;
+    const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+    const y = surfaceY(getGroundY, (a.x + b.x) * 0.5, (a.z + b.z) * 0.5, 0.04);
+    for (const hy of [0.34, 0.78]) {
+      const rail = new THREE.Mesh(railGeo, mats.rail);
+      rail.scale.set(1, 1, len);
+      rail.rotation.y = yaw;
+      rail.position.set((a.x + b.x) * 0.5, y + hy, (a.z + b.z) * 0.5);
+      rail.name = 'promenade-rail';
+      group.add(rail);
+    }
+  }
+}
+
+function addLawnPalms(group, mats, lawnCentre, getGroundY) {
+  const distArr = cumulative(lawnCentre);
+  const total = distArr[distArr.length - 1];
+  const trunkGeo = new THREE.CylinderGeometry(0.07, 0.11, 2.4, 7);
+  let t = 14 * SCALE;
+  let n = 0;
+  while (t < total - 10 * SCALE) {
+    const p = pointAtDistance(lawnCentre, distArr, t);
+    const side = n % 2 === 0 ? 0.35 : -0.55;
+    const x = p.x + p.lx * side;
+    const z = p.z + p.lz * side;
+    const y = surfaceY(getGroundY, x, z, 0.06);
+    const trunk = new THREE.Mesh(trunkGeo, mats.palmTrunk);
+    trunk.position.set(x, y + 1.2, z);
+    trunk.rotation.z = (hash2(x, z) - 0.5) * 0.12;
+    trunk.castShadow = true;
+    trunk.name = 'promenade-palm';
+    group.add(trunk);
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.22, 7, 6), mats.palmLeaf);
+    crown.position.set(x, y + 2.38, z);
+    group.add(crown);
+    for (let k = 0; k < 9; k++) {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 1.55), mats.palmLeaf);
+      const ang = (k / 9) * Math.PI * 2 + hash2(x, z);
+      leaf.position.set(x + Math.cos(ang) * 0.68, y + 2.42, z + Math.sin(ang) * 0.68);
+      leaf.rotation.set(0.72, ang, 0.06);
+      leaf.castShadow = true;
+      group.add(leaf);
+    }
+    t += 36 * SCALE;
+    n += 1;
+  }
 }
 
 function addBikeRacks(group, mats, east, south, getGroundY, name) {
@@ -652,23 +804,29 @@ function addBikeRacks(group, mats, east, south, getGroundY, name) {
 }
 
 function emitTrackBundle(group, mats, shore, getGroundY, prefix) {
+  const seawallLand = offsetLine(shore, SEAWALL_STRIP_M * SCALE, 'land');
   const walkSea = offsetLine(shore, WALK_SEA_M * SCALE, 'land');
   const walkLand = offsetLine(shore, WALK_LAND_M * SCALE, 'land');
   const planterLand = offsetLine(shore, PLANTER_LAND_M * SCALE, 'land');
   const trackSea = offsetLine(shore, TRACK_SEA_M * SCALE, 'land');
   const trackLand = offsetLine(shore, TRACK_LAND_M * SCALE, 'land');
+  const lawnLand = offsetLine(shore, LAWN_LAND_M * SCALE, 'land');
   const centre = offsetLine(shore, TRACK_CENTRE_M * SCALE, 'land');
   const planterCentre = offsetLine(shore, ((WALK_LAND_M + PLANTER_LAND_M) * 0.5) * SCALE, 'land');
+  const lawnCentre = offsetLine(shore, ((TRACK_LAND_M + LAWN_LAND_M) * 0.5) * SCALE, 'land');
 
+  addMesh(group, ribbonGeometry(lawnLand, trackLand, lawnY(getGroundY), lawnY(getGroundY), 7), mats.lawn, prefix + '-park-lawn', 1);
+  addMesh(group, ribbonGeometry(seawallLand, shore, walkY(getGroundY), walkY(getGroundY), 5), mats.walk, prefix + '-seawall-strip', 1);
   addMesh(group, ribbonGeometry(walkLand, walkSea, walkY(getGroundY), walkY(getGroundY), 5), mats.walk, prefix + '-promenade', 1);
   addMesh(group, ribbonGeometry(planterLand, walkLand, planterY(getGroundY), planterY(getGroundY), 5), mats.planter, prefix + '-planter', 1);
   addMesh(group, ribbonGeometry(trackLand, trackSea, trackY(getGroundY), trackY(getGroundY), 6), mats.track, prefix + '-surface', 2);
   addKerbWall(group, mats, walkLand, getGroundY, prefix + '-kerb-sea');
   addKerbWall(group, mats, trackSea, getGroundY, prefix + '-kerb-track');
+  addKerbWall(group, mats, trackLand, getGroundY, prefix + '-kerb-lawn');
   addEdgeLines(group, mats, trackSea, trackLand, getGroundY);
   addDashes(group, mats, centre, getGroundY);
   addBikeDecals(group, centre, getGroundY);
-  return { centre, planterCentre, trackSea, trackLand };
+  return { centre, planterCentre, lawnCentre, trackSea, trackLand, lawnLand };
 }
 
 function spurShoreFromSurvey(points) {
@@ -751,12 +909,14 @@ export function createCampusCycleTrack(context = {}) {
   const bundle = emitTrackBundle(group, mats, shore, getGroundY, 'tolo-cycle-track');
   addPlanterShrubs(group, mats, bundle.planterCentre);
   addLampsBenches(group, mats, bundle.planterCentre, getGroundY);
+  addSeawallRailings(group, mats, shore, getGroundY);
+  addLawnPalms(group, mats, bundle.lawnCentre, getGroundY);
 
-  const distArr = cumulative(bundle.planterCentre);
+  const distArr = cumulative(bundle.lawnCentre);
   const total = distArr[distArr.length - 1];
-  addPavilion(group, mats, bundle.planterCentre, getGroundY, total * 0.18, 'pak-shek-kok-rest-pavilion');
-  addPavilion(group, mats, bundle.planterCentre, getGroundY, total * 0.52, 'ma-liu-shui-rest-pavilion');
-  addPavilion(group, mats, bundle.planterCentre, getGroundY, total * 0.78, 'university-station-rest-pavilion');
+  addPavilion(group, mats, bundle.lawnCentre, getGroundY, total * 0.16, 'pak-shek-kok-rest-pavilion');
+  addPavilion(group, mats, bundle.lawnCentre, getGroundY, total * 0.48, 'ma-liu-shui-rest-pavilion');
+  addPavilion(group, mats, bundle.lawnCentre, getGroundY, total * 0.76, 'cuhk-waterfront-rest-pavilion');
 
   // Short connector spurs: Ma Liu Shui pier landing, and inland toward Chak Cheung /
   // University Station, stopping seaward of the Tolo Highway corridor.
