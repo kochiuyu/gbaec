@@ -431,15 +431,15 @@ function makePalette(THREE) {
     chevronTex,
     white: mat(THREE, 0xedf0f2, { roughness: 0.62 }),
     whiteConcrete: mat(THREE, 0xe4e7ea, { roughness: 0.7 }),
-    libraryWhite: mat(THREE, 0xe8dcc8, { roughness: 0.62 }),
-    librarySand: mat(THREE, 0xdccfb8, { roughness: 0.7 }),
+    libraryWhite: mat(THREE, 0xf1eee6, { roughness: 0.58 }),
+    librarySand: mat(THREE, 0xe4dccb, { roughness: 0.66 }),
     waffle: mat(THREE, 0xffffff, { roughness: 0.64, map: waffleTex }),
     concrete: mat(THREE, 0xc5c2bb, { roughness: 0.78 }),
-    concreteDark: mat(THREE, 0x9a9892, { roughness: 0.8 }),
+    concreteDark: mat(THREE, 0x6f6c66, { roughness: 0.82 }),
     warmGrey: mat(THREE, 0xb7b3aa, { roughness: 0.8 }),
     ribbed: mat(THREE, 0xcfc6b4, { roughness: 0.8 }),
-    scienceCream: mat(THREE, 0xd9d0c0, { roughness: 0.76 }),
-    scienceGrey: mat(THREE, 0xb8b3a8, { roughness: 0.8 }),
+    scienceCream: mat(THREE, 0xb7b3aa, { roughness: 0.76 }),
+    scienceGrey: mat(THREE, 0x8a8680, { roughness: 0.82 }),
     rawTower: mat(THREE, 0xcfc8bc, { roughness: 0.84 }),
     rawTowerLite: mat(THREE, 0xd8d2c6, { roughness: 0.8 }),
     slate: mat(THREE, 0x3a4046, { roughness: 0.58, metalness: 0.08 }),
@@ -453,16 +453,38 @@ function makePalette(THREE) {
     leafDark: mat(THREE, 0x244828, { roughness: 0.88 }),
     pine: mat(THREE, 0x1f4a2c, { roughness: 0.88 }),
     bark: mat(THREE, 0x5a3d28, { roughness: 0.9 }),
-    bronze: mat(THREE, 0x4a3b2e, { roughness: 0.4, metalness: 0.5 }),
-    bronzeLite: mat(THREE, 0x5d4a38, { roughness: 0.38, metalness: 0.46 }),
+    bronze: mat(THREE, 0x1a1512, { roughness: 0.28, metalness: 0.72 }),
+    bronzeLite: mat(THREE, 0x3a2e24, { roughness: 0.26, metalness: 0.66 }),
     pinkGranite: mat(THREE, 0xc4a090, { roughness: 0.7 }),
-    reflect: new THREE.MeshStandardMaterial({
-      color: 0x7ec4d4,
+    limestone: mat(THREE, 0xe6dcc8, { roughness: 0.58 }),
+    limestoneLite: mat(THREE, 0xf0e8d8, { roughness: 0.54 }),
+    icsWhite: mat(THREE, 0xf2efe8, { roughness: 0.6 }),
+    tileRoof: mat(THREE, 0x2c3840, { roughness: 0.46, metalness: 0.12 }),
+    lotus: mat(THREE, 0x2f6b3c, { roughness: 0.72 }),
+    lotusBloom: mat(THREE, 0xe8a0b4, { roughness: 0.48 }),
+    lotusWater: new THREE.MeshStandardMaterial({
+      color: 0x2f7f78,
       roughness: 0.04,
-      metalness: 0.55,
+      metalness: 0.52,
       transparent: true,
-      opacity: 0.92,
-      envMapIntensity: 1.7,
+      opacity: 0.94,
+      envMapIntensity: 2.4,
+    }),
+    darkWater: new THREE.MeshStandardMaterial({
+      color: 0x071016,
+      roughness: 0.012,
+      metalness: 0.86,
+      transparent: false,
+      opacity: 1,
+      envMapIntensity: 2.8,
+    }),
+    reflect: new THREE.MeshStandardMaterial({
+      color: 0x1e333c,
+      roughness: 0.03,
+      metalness: 0.64,
+      transparent: true,
+      opacity: 0.94,
+      envMapIntensity: 1.85,
     }),
     gold: mat(THREE, 0xc4a15a, { roughness: 0.36, metalness: 0.46 }),
     purple: mat(THREE, 0x5b2d82, { roughness: 0.48 }),
@@ -555,6 +577,55 @@ function addVerticalFins(THREE, parent, mats, count, span, y, h, z, finW = 0.16,
   }
 }
 
+function addWindowGrid(THREE, parent, mats, w, d, floors, cols, y0, pitch, glassMat = mats.glassDeep) {
+  const paneH = Math.min(0.72, pitch * 0.42);
+  const paneW = Math.max(0.28, (w - 1.2) / Math.max(2, cols) * 0.62);
+  for (let f = 0; f < floors; f++) {
+    const yy = y0 + f * pitch;
+    for (let c = 0; c < cols; c++) {
+      const xx = -w / 2 + 0.7 + (c + 0.5) * ((w - 1.4) / cols);
+      box(THREE, parent, paneW, paneH, 0.07, glassMat, xx, yy, d / 2 + 0.04, false);
+      box(THREE, parent, paneW, paneH, 0.07, glassMat, xx, yy, -d / 2 - 0.04, false);
+    }
+    const sideCols = Math.max(2, Math.round(cols * (d / Math.max(w, 0.1))));
+    const sideW = Math.max(0.24, (d - 1.2) / sideCols * 0.58);
+    for (let c = 0; c < sideCols; c++) {
+      const zz = -d / 2 + 0.7 + (c + 0.5) * ((d - 1.4) / sideCols);
+      box(THREE, parent, 0.07, paneH, sideW, glassMat, w / 2 + 0.04, yy, zz, false);
+      box(THREE, parent, 0.07, paneH, sideW, glassMat, -w / 2 - 0.04, yy, zz, false);
+    }
+    box(THREE, parent, w + 0.1, 0.08, d + 0.1, mats.whiteConcrete, 0, yy + pitch * 0.34, 0, false);
+  }
+}
+
+function addMallColonnade(THREE, parent, mats, x, y, z, span, alongX = true) {
+  const n = Math.max(4, Math.round(span / 2.4));
+  for (let i = 0; i < n; i++) {
+    const t = -span / 2 + (span * (i + 0.5)) / n;
+    if (alongX) box(THREE, parent, 0.28, 2.55, 0.28, mats.white, x + t, y + 1.28, z);
+    else box(THREE, parent, 0.28, 2.55, 0.28, mats.white, x, y + 1.28, z + t);
+  }
+  if (alongX) {
+    box(THREE, parent, span + 0.5, 0.16, 1.55, mats.limestoneLite, x, y + 2.64, z, false);
+    box(THREE, parent, span + 0.7, 0.08, 1.72, mats.tileRoof, x, y + 2.76, z, false);
+  } else {
+    box(THREE, parent, 1.55, 0.16, span + 0.5, mats.limestoneLite, x, y + 2.64, z, false);
+    box(THREE, parent, 1.72, 0.08, span + 0.7, mats.tileRoof, x, y + 2.76, z, false);
+  }
+}
+
+function addLotusPads(THREE, parent, mats, x, y, z, count = 7) {
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    const r = 1.35 + (i % 5) * 0.72;
+    const pad = cyl(THREE, parent, 0.82, 0.82, 0.07, mats.lotus, x + Math.cos(a) * r, y, z + Math.sin(a) * r * 0.78, 16, false);
+    pad.rotation.y = a;
+    if (i % 2 === 0) {
+      cyl(THREE, parent, 0.2, 0.26, 0.34, mats.lotusBloom, x + Math.cos(a) * r, y + 0.2, z + Math.sin(a) * r * 0.78, 8, false);
+    }
+  }
+}
+
 function addSpiralStair(THREE, parent, mats, x, y, z, radius, height) {
   cyl(THREE, parent, radius, radius * 1.04, height, mats.concrete, x, y + height / 2, z, 20);
   cyl(THREE, parent, radius * 0.22, radius * 0.22, height * 0.96, mats.concreteDark, x, y + height / 2, z, 10);
@@ -577,19 +648,38 @@ function scienceWing(THREE, mats, name, east, south, wM, dM, hM, getGroundY) {
   const h = hM * SCALE;
   box(THREE, g, w, 0.45, d, mats.scienceGrey, 0, 0.22, 0);
   box(THREE, g, w - 0.12, h, d - 0.12, mats.scienceCream, 0, 0.45 + h / 2, 0);
+  // Recessed charcoal wall so the sun-breakers cast a readable brutalist rhythm.
+  box(THREE, g, w - 0.4, h - 0.4, 0.08, mats.concreteDark, 0, 0.45 + h / 2, d / 2 + 0.02, false);
+  box(THREE, g, w - 0.4, h - 0.4, 0.08, mats.concreteDark, 0, 0.45 + h / 2, -d / 2 - 0.02, false);
+  box(THREE, g, 0.08, h - 0.4, d - 0.4, mats.concreteDark, w / 2 + 0.02, 0.45 + h / 2, 0, false);
+  box(THREE, g, 0.08, h - 0.4, d - 0.4, mats.concreteDark, -w / 2 - 0.02, 0.45 + h / 2, 0, false);
   const floors = Math.max(3, Math.round(hM / 3.6));
   const pitch = (h - 1.1) / floors;
   for (let i = 0; i < floors; i++) {
     const yy = 1.15 + i * pitch + pitch * 0.42;
-    box(THREE, g, w - 1.5, pitch * 0.38, 0.08, mats.glassDeep, 0, yy, d / 2 + 0.02, false);
-    box(THREE, g, w - 1.5, pitch * 0.38, 0.08, mats.glassDeep, 0, yy, -d / 2 - 0.02, false);
-    box(THREE, g, w + 0.18, 0.16, d + 0.18, mats.scienceGrey, 0, yy + pitch * 0.28, 0, false);
+    box(THREE, g, w - 1.5, pitch * 0.38, 0.08, mats.glassDeep, 0, yy, d / 2 + 0.08, false);
+    box(THREE, g, w - 1.5, pitch * 0.38, 0.08, mats.glassDeep, 0, yy, -d / 2 - 0.08, false);
   }
-  const fins = Math.max(10, Math.round(wM / 3.4));
-  for (let c = 0; c <= fins; c++) {
-    const mx = -w / 2 + 0.4 + (c / fins) * (w - 0.8);
-    box(THREE, g, 0.16, h * 0.94, 0.48, mats.scienceGrey, mx, 0.45 + h / 2, d / 2 + 0.22, true);
-    box(THREE, g, 0.16, h * 0.94, 0.48, mats.scienceGrey, mx, 0.45 + h / 2, -d / 2 - 0.22, true);
+  // Signature brutalist horizontal concrete sun-shading ribs.
+  const ribs = Math.max(18, Math.round(hM / 0.55));
+  for (let i = 0; i < ribs; i++) {
+    const yy = 1.05 + i * ((h - 1.4) / Math.max(1, ribs - 1));
+    box(THREE, g, w + 1.7, 0.28, 2.05, mats.scienceCream, 0, yy, d / 2 + 0.98, true);
+    box(THREE, g, w + 1.7, 0.28, 2.05, mats.scienceCream, 0, yy, -d / 2 - 0.98, true);
+    box(THREE, g, 2.05, 0.28, d + 1.7, mats.scienceCream, w / 2 + 0.98, yy, 0, true);
+    box(THREE, g, 2.05, 0.28, d + 1.7, mats.scienceCream, -w / 2 - 0.98, yy, 0, true);
+    box(THREE, g, w + 1.35, 0.12, 1.82, mats.concreteDark, 0, yy - 0.2, d / 2 + 0.86, false);
+    box(THREE, g, w + 1.35, 0.12, 1.82, mats.concreteDark, 0, yy - 0.2, -d / 2 - 0.86, false);
+    box(THREE, g, 1.82, 0.12, d + 1.35, mats.concreteDark, w / 2 + 0.86, yy - 0.2, 0, false);
+    box(THREE, g, 1.82, 0.12, d + 1.35, mats.concreteDark, -w / 2 - 0.86, yy - 0.2, 0, false);
+    box(THREE, g, w + 1.18, 0.1, 0.42, mats.whiteConcrete, 0, yy + 0.18, d / 2 + 1.82, false);
+    box(THREE, g, w + 1.18, 0.1, 0.42, mats.whiteConcrete, 0, yy + 0.18, -d / 2 - 1.82, false);
+  }
+  const cols = Math.max(8, Math.round(wM / 4.2));
+  for (let c = 0; c <= cols; c++) {
+    const mx = -w / 2 + 0.5 + (c / cols) * (w - 1.0);
+    box(THREE, g, 0.12, h * 0.9, 0.1, mats.concreteDark, mx, 0.45 + h / 2, d / 2 + 0.08, false);
+    box(THREE, g, 0.12, h * 0.9, 0.1, mats.concreteDark, mx, 0.45 + h / 2, -d / 2 - 0.08, false);
   }
   box(THREE, g, w + 0.2, 0.22, d + 0.2, mats.concreteDark, 0, h + 0.55, 0, false);
   for (const sx of [-1, 1]) {
@@ -610,47 +700,67 @@ function buildScienceCentre(THREE, mats, getGroundY) {
   g.add(scienceWing(THREE, mats, 'science-centre-east-block', 441.5, 1775.5, 19, 39, 32.0, getGroundY));
 
   const hall = placeGroup(THREE, 'science-centre-auditorium', 353.0, 1743.0, getGroundY);
-  box(THREE, hall, 32.4, 0.28, 24.8, mats.granite, 0, 0.14, 0, false);
-  box(THREE, hall, 9.2, 4.8, 11.0, mats.scienceGrey, 5.6, 2.4, 0);
+  box(THREE, hall, 34.2, 0.32, 26.4, mats.granite, 0, 0.16, 0, false);
+  box(THREE, hall, 10.4, 5.2, 12.2, mats.scienceGrey, 5.6, 2.6, 0);
   for (const sz of [-1, 1]) {
-    cyl(THREE, hall, 0.82, 0.88, 7.0, mats.scienceGrey, -10.2, 3.5, sz * 8.8, 16);
-    cyl(THREE, hall, 0.82, 0.88, 7.0, mats.scienceGrey, 9.6, 3.5, sz * 8.8, 16);
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2;
-      box(THREE, hall, 0.08, 6.2, 0.08, mats.concreteDark, -10.2 + Math.cos(a) * 0.78, 3.5, sz * 8.8 + Math.sin(a) * 0.78, false);
+    cyl(THREE, hall, 0.92, 0.98, 7.4, mats.scienceGrey, -10.2, 3.7, sz * 8.8, 18);
+    cyl(THREE, hall, 0.92, 0.98, 7.4, mats.scienceGrey, 9.6, 3.7, sz * 8.8, 18);
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      box(THREE, hall, 0.07, 6.6, 0.07, mats.concreteDark, -10.2 + Math.cos(a) * 0.88, 3.7, sz * 8.8 + Math.sin(a) * 0.88, false);
+      box(THREE, hall, 0.07, 6.6, 0.07, mats.concreteDark, 9.6 + Math.cos(a) * 0.88, 3.7, sz * 8.8 + Math.sin(a) * 0.88, false);
     }
   }
-  // Cantilevered lecture-theatre wing facing University Mall, with the CUHK crest.
-  const drum = box(THREE, hall, 31.6, 9.2, 23.4, mats.scienceCream, -3.4, 9.7, 0);
+  // Cantilevered lecture-theatre "mushroom" facing University Mall, with the CUHK crest.
+  const drum = box(THREE, hall, 36.4, 11.2, 27.4, mats.scienceGrey, -4.2, 10.45, 0);
   drum.rotation.y = 0.02;
-  box(THREE, hall, 32.6, 0.46, 24.2, mats.scienceGrey, -3.4, 14.45, 0, false);
-  box(THREE, hall, 22.4, 2.6, 0.42, mats.concreteDark, -3.4, 9.7, 11.85, false);
-  box(THREE, hall, 18.6, 1.15, 3.4, mats.scienceGrey, -8.8, 5.55, 0, false);
-  for (let i = -9; i <= 9; i++) {
-    box(THREE, hall, 29.4, 0.38, 0.42, mats.scienceGrey, -3.4, 5.25, i * 1.22, true);
+  box(THREE, hall, 37.6, 0.62, 28.6, mats.concreteDark, -4.2, 16.2, 0, false);
+  box(THREE, hall, 26.2, 3.4, 0.62, mats.concreteDark, -4.2, 10.45, 13.85, false);
+  box(THREE, hall, 22.2, 1.45, 4.2, mats.scienceGrey, -9.4, 5.95, 0, false);
+  for (let i = -14; i <= 14; i++) {
+    box(THREE, hall, 35.2, 0.42, 0.62, mats.scienceCream, -4.2, 5.55, i * 0.92, true);
+    box(THREE, hall, 34.8, 0.1, 0.5, mats.concreteDark, -4.2, 5.28, i * 0.92, false);
+  }
+  for (let i = 0; i < 11; i++) {
+    box(THREE, hall, 35.8, 0.18, 27.6, mats.concreteDark, -4.2, 6.15 + i * 0.92, 0, false);
+    box(THREE, hall, 36.2, 0.32, 0.48, mats.scienceCream, -4.2, 6.38 + i * 0.92, 13.85, false);
+    box(THREE, hall, 36.2, 0.32, 0.48, mats.scienceCream, -4.2, 6.38 + i * 0.92, -13.85, false);
   }
   for (const sz of [-1, 1]) {
-    for (let i = 0; i < 8; i++) {
-      box(THREE, hall, 0.18, 8.4, 0.42, mats.scienceGrey, -3.4 - 12.4 + i * 3.4, 9.7, sz * 11.85, true);
+    for (let i = 0; i < 13; i++) {
+      box(THREE, hall, 0.2, 10.2, 0.58, mats.scienceGrey, -4.2 - 15.2 + i * 2.45, 10.45, sz * 13.85, true);
     }
   }
-  addSpiralStair(THREE, hall, mats, -12.2, 0.2, -9.1, 2.35, 9.1);
-  addSpiralStair(THREE, hall, mats, -12.2, 0.2, 9.1, 2.35, 9.1);
-  box(THREE, hall, 0.62, 9.4, 15.2, mats.scienceCream, -19.35, 9.85, 0);
-  const crest = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), mats.crest);
-  crest.position.set(-19.72, 10.15, 0);
+  addSpiralStair(THREE, hall, mats, -13.0, 0.2, -9.4, 2.55, 9.8);
+  addSpiralStair(THREE, hall, mats, -13.0, 0.2, 9.4, 2.55, 9.8);
+  box(THREE, hall, 0.85, 10.6, 16.8, mats.scienceCream, -21.15, 10.35, 0);
+  box(THREE, hall, 0.32, 10.0, 10.0, mats.whiteConcrete, -21.85, 10.75, 0, false);
+  const crest = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.6), mats.crest);
+  crest.position.set(-22.05, 10.75, 0);
   crest.rotation.y = -Math.PI / 2;
   addMesh(hall, crest, false);
+  for (let i = 0; i < 10; i++) {
+    box(THREE, hall, 0.48, 0.32, 26.2, mats.scienceCream, -22.25, 6.35 + i * 0.92, 0, true);
+  }
+  box(THREE, hall, 8.4, 0.22, 18.6, mats.graniteLite, -24.6, 0.22, 0, false);
+  for (let i = 0; i < 6; i++) {
+    box(THREE, hall, 1.15, 0.14, 16.8, i % 2 ? mats.granite : mats.graniteLite, -26.4 - i * 0.42, 0.1 + i * 0.12, 0, false);
+  }
   g.add(hall);
 
   const court = placeGroup(THREE, 'science-centre-courtyard', 353.0, 1738.0, getGroundY);
-  box(THREE, court, 26 * SCALE, 0.1, 22 * SCALE, mats.graniteLite, 0, 0.08, 0, false);
-  box(THREE, court, 12 * SCALE, 0.12, 9 * SCALE, mats.lawn, -3.4, 0.16, 1.6, false);
-  box(THREE, court, 9 * SCALE, 0.12, 7.2 * SCALE, mats.lawnLite, 4.8, 0.16, -2.4, false);
-  addCanopyTree(THREE, court, mats, -5.2, 0.18, 2.4, 1.28);
-  addCanopyTree(THREE, court, mats, 5.6, 0.18, -2.8, 1.18);
-  addTree(THREE, court, mats, 1.4, 0.18, 4.8, 1.28);
-  addTree(THREE, court, mats, -1.6, 0.18, -4.2, 1.15);
+  box(THREE, court, 28 * SCALE, 0.12, 24 * SCALE, mats.graniteLite, 0, 0.08, 0, false);
+  box(THREE, court, 26.4 * SCALE, 0.08, 22.4 * SCALE, mats.granite, 0, 0.16, 0, false);
+  box(THREE, court, 12 * SCALE, 0.14, 9 * SCALE, mats.lawn, -3.4, 0.22, 1.6, false);
+  box(THREE, court, 9 * SCALE, 0.14, 7.2 * SCALE, mats.lawnLite, 4.8, 0.22, -2.4, false);
+  box(THREE, court, 8.4 * SCALE, 0.1, 3.2 * SCALE, mats.graniteLite, 0.4, 0.2, 8.4 * SCALE, false);
+  for (let i = 0; i < 5; i++) {
+    box(THREE, court, 10.4, 0.12, 0.62, mats.graniteLite, 0, 0.08 + i * 0.12, 11.2 - i * 0.42, false);
+  }
+  addCanopyTree(THREE, court, mats, -5.2, 0.22, 2.4, 1.28);
+  addCanopyTree(THREE, court, mats, 5.6, 0.22, -2.8, 1.18);
+  addTree(THREE, court, mats, 1.4, 0.22, 4.8, 1.28);
+  addTree(THREE, court, mats, -1.6, 0.22, -4.2, 1.15);
   g.add(court);
   return g;
 }
@@ -660,7 +770,7 @@ function buildMall(THREE, mats, getGroundY) {
   g.name = 'university-mall';
   const yMall = getGroundY(...surveyToScene(191, 1738));
 
-  for (let east = 108; east <= 312; east += 7.2) {
+  for (let east = 138; east <= 312; east += 7.2) {
     const south = 1738.2 + (east - 106) * 0.003;
     const [x, z] = surveyToScene(east + 3.4, south);
     const y = getGroundY(x, z);
@@ -673,31 +783,46 @@ function buildMall(THREE, mats, getGroundY) {
     box(THREE, g, 7.3 * SCALE, 0.04, 1.35 * SCALE, mats.graniteLite, x, y + 0.18, z + 9.2 * SCALE, false);
   }
 
-  for (let i = 0; i < 10; i++) {
-    const east = 64 + i * 4.6;
+  for (let i = 0; i < 12; i++) {
+    const east = 62 + i * 4.2;
     const [x, z] = surveyToScene(east, 1740);
     const y = getGroundY(x, z);
-    box(THREE, g, 4.5 * SCALE, 0.16, 32 * SCALE, i % 2 ? mats.graniteLite : mats.granite, x, y + 0.1 + i * 0.07, z, false);
+    box(THREE, g, 4.15 * SCALE, 0.15, 34 * SCALE, i % 2 ? mats.graniteLite : mats.granite, x, y + 0.08 + i * 0.075, z, false);
+    box(THREE, g, 4.15 * SCALE, 0.04, 0.18, mats.graniteDark, x, y + 0.16 + i * 0.075, z - 16.6 * SCALE, false);
+    box(THREE, g, 4.15 * SCALE, 0.04, 0.18, mats.graniteDark, x, y + 0.16 + i * 0.075, z + 16.6 * SCALE, false);
   }
   const [px, pz] = surveyToScene(86, 1740);
   const py = getGroundY(px, pz);
-  box(THREE, g, 26 * SCALE, 0.16, 36 * SCALE, mats.graniteLite, px, py + 0.22, pz, false);
+  box(THREE, g, 28 * SCALE, 0.18, 38 * SCALE, mats.graniteLite, px, py + 0.24, pz, false);
+  box(THREE, g, 24 * SCALE, 0.08, 34 * SCALE, mats.granite, px, py + 0.36, pz, false);
 
-  // Terraced lawns and a long reflecting pool along the mall axis.
+  // Dark reflecting basins flanking the Beacon / Gate of Wisdom plaza.
+  for (const side of [-1, 1]) {
+    const [bx, bz] = surveyToScene(108, 1740 + side * 11.4);
+    const by = getGroundY(bx, bz);
+    box(THREE, g, 16.8 * SCALE, 0.2, 6.4 * SCALE, mats.stoneRim, bx, by + 0.58, bz, false);
+    const beaconPool = box(THREE, g, 15.4 * SCALE, 0.1, 5.2 * SCALE, mats.darkWater, bx, by + 0.74, bz, false);
+    beaconPool.receiveShadow = true;
+    box(THREE, g, 15.8 * SCALE, 0.05, 0.16, mats.graniteLite, bx, by + 0.46, bz - 2.7 * SCALE, false);
+    box(THREE, g, 15.8 * SCALE, 0.05, 0.16, mats.graniteLite, bx, by + 0.46, bz + 2.7 * SCALE, false);
+  }
+
+  // Terraced lawn planters and a long reflecting pool along the mall axis.
   for (const side of [-1, 1]) {
     for (let east = 118; east <= 292; east += 22) {
       const south = 1738.2 + (east - 106) * 0.003 + side * 16.8;
       const [x, z] = surveyToScene(east, south);
       const y = getGroundY(x, z);
-      box(THREE, g, 20 * SCALE, 0.14, 8.4 * SCALE, mats.lawn, x, y + 0.2, z, false);
-      box(THREE, g, 18.4 * SCALE, 0.1, 6.6 * SCALE, mats.lawnLite, x, y + 0.3, z, false);
+      box(THREE, g, 20.4 * SCALE, 0.22, 8.8 * SCALE, mats.graniteDark, x, y + 0.16, z, false);
+      box(THREE, g, 19.2 * SCALE, 0.14, 7.6 * SCALE, mats.lawn, x, y + 0.3, z, false);
+      box(THREE, g, 17.6 * SCALE, 0.1, 6.2 * SCALE, mats.lawnLite, x, y + 0.4, z, false);
     }
   }
 
   const [rx, rz] = surveyToScene(176, 1738.4);
   const ry = getGroundY(rx, rz);
   box(THREE, g, 46 * SCALE, 0.26, 8.4 * SCALE, mats.stoneRim, rx, ry + 0.3, rz, false);
-  const pool = box(THREE, g, 44.2 * SCALE, 0.14, 7.1 * SCALE, mats.reflect, rx, ry + 0.48, rz, false);
+  const pool = box(THREE, g, 44.2 * SCALE, 0.14, 7.1 * SCALE, mats.darkWater, rx, ry + 0.48, rz, false);
   pool.receiveShadow = true;
   box(THREE, g, 44.6 * SCALE, 0.07, 0.22, mats.graniteLite, rx, ry + 0.56, rz - 3.45 * SCALE, false);
   box(THREE, g, 44.6 * SCALE, 0.07, 0.22, mats.graniteLite, rx, ry + 0.56, rz + 3.45 * SCALE, false);
@@ -717,9 +842,39 @@ function buildMall(THREE, mats, getGroundY) {
       const south = 1738.2 + (east - 106) * 0.003 + side * 13.8;
       const [x, z] = surveyToScene(east, south);
       const y = getGroundY(x, z);
-      box(THREE, g, 6.8 * SCALE, 0.16, 6.8 * SCALE, mats.graniteDark, x, y + 0.1, z, false);
-      box(THREE, g, 6.0 * SCALE, 0.14, 6.0 * SCALE, mats.lawn, x, y + 0.22, z, false);
-      addCanopyTree(THREE, g, mats, x, y + 0.28, z, 1.55);
+      box(THREE, g, 6.8 * SCALE, 0.18, 6.8 * SCALE, mats.graniteDark, x, y + 0.12, z, false);
+      box(THREE, g, 6.0 * SCALE, 0.14, 6.0 * SCALE, mats.lawn, x, y + 0.26, z, false);
+      addCanopyTree(THREE, g, mats, x, y + 0.32, z, 1.55);
+    }
+  }
+
+  // Shaded colonnade bays along the full length of University Mall.
+  for (const side of [-1, 1]) {
+    for (let east = 116; east <= 304; east += 18) {
+      const south = 1738.2 + (east - 106) * 0.003 + side * 12.15;
+      const [x, z] = surveyToScene(east, south);
+      const y = getGroundY(x, z);
+      addMallColonnade(THREE, g, mats, x, y + 0.18, z, 16.4 * SCALE, true);
+    }
+  }
+
+  // Dark Beacon reflecting basin on the mall axis, readable from aerial shots.
+  const [gx, gz] = surveyToScene(118.5, 1740);
+  const gy = getGroundY(gx, gz);
+  box(THREE, g, 22.4 * SCALE, 0.22, 14.8 * SCALE, mats.graniteLite, gx, gy + 0.42, gz, false);
+  box(THREE, g, 20.6 * SCALE, 0.16, 13.2 * SCALE, mats.stoneRim, gx, gy + 0.58, gz, false);
+  const mallGatePool = box(THREE, g, 19.2 * SCALE, 0.14, 11.8 * SCALE, mats.darkWater, gx, gy + 0.72, gz, false);
+  mallGatePool.receiveShadow = true;
+  box(THREE, g, 19.6 * SCALE, 0.06, 0.22, mats.white, gx, gy + 0.8, gz - 6.05 * SCALE, false);
+  box(THREE, g, 19.6 * SCALE, 0.06, 0.22, mats.white, gx, gy + 0.8, gz + 6.05 * SCALE, false);
+
+  // Extra granite stair flights stepping the Mall toward the Science Centre.
+  for (const east of [148, 214, 278]) {
+    const [x, z] = surveyToScene(east, 1738.2);
+    const y = getGroundY(x, z);
+    for (let i = 0; i < 4; i++) {
+      box(THREE, g, 8.4 * SCALE, 0.12, 1.15, mats.graniteLite, x, y + 0.42 + i * 0.1, z + 11.4 * SCALE + i * 0.28, false);
+      box(THREE, g, 8.4 * SCALE, 0.12, 1.15, mats.graniteLite, x, y + 0.42 + i * 0.1, z - 11.4 * SCALE - i * 0.28, false);
     }
   }
 
@@ -731,96 +886,123 @@ function buildGateOfWisdom(THREE, mats, getGroundY) {
   const g = placeGroup(THREE, 'gate-of-wisdom', 91, 1740, getGroundY);
   g.rotation.y = Math.PI / 2;
 
-  // Grey granite steps on four sides, pink granite plates on the plinth.
-  for (let i = 0; i < 4; i++) {
-    box(THREE, g, 18.6 - i * 1.05, 0.18, 13.8 - i * 0.74, mats.graniteLite, 0, 0.09 + i * 0.17, 0, false);
+  // Grey granite Beacon plaza and library steps, with a dark reflecting basin.
+  for (let i = 0; i < 8; i++) {
+    box(THREE, g, 18.4 - i * 0.72, 0.14, 14.6 - i * 0.48, i % 2 ? mats.granite : mats.graniteLite, 0, 0.07 + i * 0.13, 0, false);
   }
-  box(THREE, g, 13.4, 0.2, 9.6, mats.granite, 0, 0.84, 0, false);
-  box(THREE, g, 11.4, 0.09, 7.8, mats.pinkGranite, 0, 0.98, 0, false);
+  box(THREE, g, 12.8, 0.18, 9.4, mats.granite, 0, 1.16, 0, false);
+  box(THREE, g, 11.2, 0.08, 8.0, mats.pinkGranite, 0, 1.28, 0, false);
+  box(THREE, g, 12.2, 0.04, 8.8, mats.graniteLite, 0, 1.34, 0, false);
 
-  // Ju Ming twin-arch: two monumental bronze masses leaning into a hollow gate.
-  const left = new THREE.Group();
-  left.position.set(-3.15, 1.02, 0.08);
-  const leftFoot = box(THREE, left, 2.55, 2.85, 2.35, mats.bronze, 0, 1.42, 0);
+  // Ju Ming Gate of Wisdom: two carved bronze masses, walk-through arch, split lintel.
+  const leftPier = box(THREE, g, 1.72, 4.15, 1.62, mats.bronze, -3.55, 3.42, 0.02);
+  leftPier.rotation.z = 0.02;
+  const leftFoot = box(THREE, g, 2.15, 1.15, 1.85, mats.bronzeLite, -3.72, 1.92, 0.06);
   leftFoot.rotation.z = 0.04;
-  const leftHip = box(THREE, left, 2.85, 1.55, 2.15, mats.bronzeLite, 0.18, 3.15, 0.06);
-  leftHip.rotation.z = -0.28;
-  const leftShoulder = box(THREE, left, 3.35, 1.85, 2.05, mats.bronze, -0.42, 4.55, 0.02);
-  leftShoulder.rotation.z = 0.22;
-  leftShoulder.rotation.y = 0.12;
-  const leftCrown = box(THREE, left, 2.55, 1.7, 1.85, mats.bronze, -1.05, 5.85, 0.1);
-  leftCrown.rotation.z = 0.48;
-  leftCrown.rotation.y = 0.2;
-  const leftBeam = box(THREE, left, 5.6, 1.35, 1.7, mats.bronze, 2.15, 6.35, 0);
-  leftBeam.rotation.z = 0.08;
-  g.add(left);
+  const leftWing = box(THREE, g, 2.35, 1.55, 1.42, mats.bronze, -4.85, 4.55, 0.18);
+  leftWing.rotation.z = 0.42;
+  leftWing.rotation.y = 0.18;
+  const leftHaunch = box(THREE, g, 2.55, 1.22, 1.48, mats.bronzeLite, -3.95, 5.55, 0.08);
+  leftHaunch.rotation.z = 0.22;
+  const leftBeam = box(THREE, g, 5.35, 1.28, 1.38, mats.bronze, -1.05, 6.28, 0);
+  leftBeam.rotation.z = 0.04;
+  const leftRidge = box(THREE, g, 4.55, 0.32, 1.12, mats.bronzeLite, -0.95, 7.02, 0.02);
+  leftRidge.rotation.z = 0.03;
+  const leftNose = box(THREE, g, 0.95, 0.88, 1.05, mats.bronze, -2.15, 5.72, 0.1);
+  leftNose.rotation.z = -0.22;
 
-  const right = new THREE.Group();
-  right.position.set(3.05, 1.02, -0.1);
-  const rightFoot = box(THREE, right, 2.45, 3.05, 2.4, mats.bronze, 0, 1.52, 0);
-  rightFoot.rotation.z = -0.06;
-  const hollow = box(THREE, right, 1.15, 1.55, 1.35, mats.bronzeLite, 0.42, 1.55, 0.55, false);
-  hollow.rotation.z = -0.18;
-  const rightHip = box(THREE, right, 2.55, 1.45, 2.05, mats.bronzeLite, -0.16, 3.35, -0.06);
-  rightHip.rotation.z = 0.3;
-  const rightShoulder = box(THREE, right, 2.95, 1.75, 1.95, mats.bronze, 0.38, 4.75, -0.04);
-  rightShoulder.rotation.z = -0.26;
-  rightShoulder.rotation.y = -0.16;
-  const rightCrown = box(THREE, right, 2.15, 1.85, 1.75, mats.bronze, 0.95, 6.15, -0.08);
-  rightCrown.rotation.z = -0.58;
-  rightCrown.rotation.y = -0.24;
-  const rightBeam = box(THREE, right, 5.2, 1.28, 1.62, mats.bronze, -2.05, 6.55, 0);
-  rightBeam.rotation.z = -0.06;
-  g.add(right);
+  const rightPier = box(THREE, g, 1.82, 4.25, 1.72, mats.bronze, 3.48, 3.48, -0.04);
+  rightPier.rotation.z = -0.03;
+  const cavity = box(THREE, g, 0.78, 1.55, 0.62, mats.charcoal, 3.92, 2.55, 0.62, false);
+  cavity.rotation.z = -0.1;
+  const rightHaunch = box(THREE, g, 2.35, 1.35, 1.52, mats.bronzeLite, 3.95, 5.62, -0.06);
+  rightHaunch.rotation.z = -0.28;
+  const rightHead = box(THREE, g, 1.85, 1.72, 1.42, mats.bronze, 4.35, 6.85, -0.08);
+  rightHead.rotation.z = -0.48;
+  rightHead.rotation.y = -0.16;
+  const rightBeam = box(THREE, g, 4.65, 1.18, 1.32, mats.bronze, 1.15, 6.42, 0);
+  rightBeam.rotation.z = -0.03;
+  const rightNose = box(THREE, g, 0.92, 0.95, 1.02, mats.bronze, 2.15, 5.82, -0.05);
+  rightNose.rotation.z = 0.18;
 
-  const lintel = box(THREE, g, 7.4, 1.28, 1.85, mats.bronze, 0.04, 7.35, 0);
-  lintel.rotation.z = 0.04;
-  const lintelCap = box(THREE, g, 6.4, 0.48, 1.52, mats.bronzeLite, 0.12, 8.12, 0.03);
-  lintelCap.rotation.z = -0.03;
-  const peak = box(THREE, g, 2.05, 1.15, 1.4, mats.bronze, 2.55, 8.22, -0.06);
-  peak.rotation.z = -0.46;
-  peak.rotation.y = -0.16;
-  box(THREE, g, 0.18, 1.55, 1.55, mats.bronzeLite, 0.08, 7.55, 0, false);
+  // Signature split in the lintel so the two Ju Ming masses stay readable.
+  box(THREE, g, 0.12, 1.42, 1.22, mats.bronzeLite, 0.04, 6.38, 0, false);
 
-  // Fountain basins flanking the plinth, as on the Library terrace.
-  for (const side of [-1, 1]) {
-    box(THREE, g, 3.1, 0.24, 2.0, mats.graniteLite, side * 7.6, 0.2, 5.1, false);
-    box(THREE, g, 2.6, 0.07, 1.5, mats.reflect, side * 7.6, 0.34, 5.1, false);
+  for (const [fx, fy, fz, rw, rh, rd, rz, ry] of [
+    [-4.55, 4.15, 0.78, 0.88, 1.45, 0.42, 0.16, 0.12],
+    [-2.95, 5.85, -0.58, 1.12, 0.78, 0.48, -0.14, -0.08],
+    [-5.15, 5.55, 0.22, 0.78, 0.95, 0.55, 0.28, 0.16],
+    [4.45, 4.25, 0.72, 0.88, 1.28, 0.44, -0.2, -0.12],
+    [2.85, 5.95, -0.55, 1.05, 0.72, 0.44, 0.12, 0.08],
+    [4.85, 5.85, -0.16, 0.72, 1.05, 0.5, -0.26, -0.14],
+  ]) {
+    const facet = box(THREE, g, rw, rh, rd, mats.bronzeLite, fx, fy, fz, true);
+    facet.rotation.z = rz;
+    facet.rotation.y = ry;
   }
-  g.scale.setScalar(1.42);
+
+  // Reflecting pool on the mall side of the Beacon, catching the bronze silhouette.
+  box(THREE, g, 28.8, 0.28, 16.4, mats.graniteLite, 0, 0.62, 18.6, false);
+  box(THREE, g, 27.2, 0.2, 14.8, mats.stoneRim, 0, 0.82, 18.6, false);
+  const plazaPool = box(THREE, g, 25.6, 0.18, 13.2, mats.darkWater, 0, 1.02, 18.6, false);
+  plazaPool.receiveShadow = true;
+  box(THREE, g, 26.4, 0.08, 0.28, mats.white, 0, 1.14, 11.85, false);
+  box(THREE, g, 26.4, 0.08, 0.28, mats.white, 0, 1.14, 25.35, false);
+  box(THREE, g, 0.28, 0.08, 13.6, mats.white, -13.15, 1.14, 18.6, false);
+  box(THREE, g, 0.28, 0.08, 13.6, mats.white, 13.15, 1.14, 18.6, false);
+  for (let i = 0; i < 8; i++) {
+    box(THREE, g, 22.8 - i * 0.28, 0.13, 1.25, i % 2 ? mats.granite : mats.graniteLite, 0, 0.08 + i * 0.12, 26.6 + i * 0.46, false);
+  }
+  // Library-side reflecting strip so the Gate reads from the Beacon steps.
+  box(THREE, g, 18.6, 0.2, 7.4, mats.graniteLite, 0, 0.42, -12.8, false);
+  box(THREE, g, 17.2, 0.12, 6.2, mats.darkWater, 0, 0.58, -12.8, false);
+  for (const side of [-1, 1]) {
+    box(THREE, g, 4.6, 0.22, 3.6, mats.graniteLite, side * 12.4, 0.62, 11.6, false);
+    box(THREE, g, 3.9, 0.1, 2.9, mats.darkWater, side * 12.4, 0.8, 11.6, false);
+  }
   return g;
 }
 
 function libraryFins(THREE, parent, mats, w, d, y0, h) {
-  const n = 22;
+  const n = 28;
   for (let i = 0; i < n; i++) {
-    const x = -w / 2 + 0.55 + i * ((w - 1.1) / (n - 1));
+    const x = -w / 2 + 0.42 + i * ((w - 0.84) / (n - 1));
     for (const face of [1, -1]) {
-      const z = face * (d / 2 + 0.18);
+      const z = face * (d / 2 + 0.28);
       const fin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.42, 0.42, h, 10, 1, false, face > 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI),
-        mats.librarySand,
+        new THREE.CylinderGeometry(0.52, 0.52, h, 16, 1, false, face > 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI),
+        mats.libraryWhite,
       );
       fin.position.set(x, y0 + h / 2, z);
       addMesh(parent, fin, true);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8, 0, Math.PI), mats.libraryWhite);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 10, 0, Math.PI), mats.limestoneLite);
       cap.position.set(x, y0 + h, z);
       cap.rotation.y = face > 0 ? 0 : Math.PI;
+      cap.scale.set(1, 0.72, 1);
       addMesh(parent, cap, true);
-      box(THREE, parent, 0.1, h * 0.78, 0.05, mats.glassDeep, x, y0 + h / 2, z + face * 0.36, false);
+      box(THREE, parent, 0.09, h * 0.84, 0.05, mats.glassDeep, x, y0 + h / 2, z + face * 0.4, false);
+      // Stepped concrete sun-breaker shelves between the cylindrical fins.
+      for (let s = 0; s < 4; s++) {
+        box(THREE, parent, 0.58, 0.08, 0.34, mats.librarySand, x, y0 + h * (0.16 + s * 0.22), z + face * 0.28, false);
+      }
     }
   }
-  const m = 16;
+  const m = 20;
   for (let i = 0; i < m; i++) {
-    const z = -d / 2 + 0.7 + i * ((d - 1.4) / (m - 1));
+    const z = -d / 2 + 0.55 + i * ((d - 1.1) / (m - 1));
     for (const face of [1, -1]) {
-      const x = face * (w / 2 + 0.18);
+      const x = face * (w / 2 + 0.28);
       const fin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.4, 0.4, h, 10, 1, false, face > 0 ? 0 : Math.PI, Math.PI),
-        mats.librarySand,
+        new THREE.CylinderGeometry(0.44, 0.44, h, 14, 1, false, face > 0 ? 0 : Math.PI, Math.PI),
+        mats.libraryWhite,
       );
       fin.position.set(x, y0 + h / 2, z);
       addMesh(parent, fin, true);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 8, 0, Math.PI), mats.limestoneLite);
+      cap.position.set(x, y0 + h, z);
+      cap.rotation.y = face > 0 ? Math.PI / 2 : -Math.PI / 2;
+      cap.scale.set(1, 0.72, 1);
+      addMesh(parent, cap, true);
     }
   }
 }
@@ -835,16 +1017,19 @@ function buildLibrary(THREE, mats, getGroundY) {
   const podiumH = 7.4 * SCALE;
   box(THREE, main, mw, 0.55, md, mats.librarySand, 0, 0.28, 0);
   box(THREE, main, mw - 0.3, podiumH, md - 0.3, mats.libraryWhite, 0, 0.55 + podiumH / 2, 0);
-  for (const zz of [-md * 0.28, 0, md * 0.28]) {
-    box(THREE, main, 0.08, podiumH * 0.72, 0.22, mats.glassDeep, mw / 2 + 0.04, 0.7 + podiumH * 0.42, zz, false);
+  for (const zz of [-md * 0.32, -md * 0.16, 0, md * 0.16, md * 0.32]) {
+    box(THREE, main, 0.08, podiumH * 0.78, 0.18, mats.glassDeep, mw / 2 + 0.04, 0.7 + podiumH * 0.42, zz, false);
+    box(THREE, main, 0.08, podiumH * 0.78, 0.18, mats.glassDeep, -mw / 2 - 0.04, 0.7 + podiumH * 0.42, zz, false);
   }
-  for (let i = -5; i <= 5; i++) {
-    box(THREE, main, 0.16, podiumH * 0.7, 0.08, mats.glassDeep, i * 1.85, 0.7 + podiumH * 0.42, -md / 2 - 0.04, false);
-    box(THREE, main, 0.16, podiumH * 0.7, 0.08, mats.glassDeep, i * 1.85, 0.7 + podiumH * 0.42, md / 2 + 0.04, false);
+  for (let i = -6; i <= 6; i++) {
+    box(THREE, main, 0.14, podiumH * 0.74, 0.08, mats.glassDeep, i * 1.55, 0.7 + podiumH * 0.42, -md / 2 - 0.04, false);
+    box(THREE, main, 0.14, podiumH * 0.74, 0.08, mats.glassDeep, i * 1.55, 0.7 + podiumH * 0.42, md / 2 + 0.04, false);
   }
-  box(THREE, main, mw + 0.9, 1.55, md + 0.9, mats.chevron, 0, 0.55 + podiumH + 0.78, 0);
+  box(THREE, main, mw + 1.35, 2.15, md + 1.35, mats.chevron, 0, 0.55 + podiumH + 1.08, 0);
+  box(THREE, main, mw + 1.25, 0.14, md + 1.25, mats.librarySand, 0, 0.55 + podiumH + 0.08, 0, false);
+  box(THREE, main, mw + 1.25, 0.14, md + 1.25, mats.librarySand, 0, 0.55 + podiumH + 2.08, 0, false);
   const finH = 8.4 * SCALE;
-  const finY = 0.55 + podiumH + 1.55;
+  const finY = 0.55 + podiumH + 2.22;
   box(THREE, main, mw + 1.15, finH, md + 1.15, mats.waffle, 0, finY + finH / 2, 0);
   libraryFins(THREE, main, mats, mw + 1.15, md + 1.15, finY, finH);
   box(THREE, main, mw + 1.5, 0.22, md + 1.5, mats.librarySand, 0, finY + finH + 0.12, 0, false);
@@ -867,35 +1052,56 @@ function buildLibrary(THREE, mats, getGroundY) {
   for (let i = -6; i <= 6; i++) {
     box(THREE, tower, 0.16, 4.4 * SCALE, 0.08, mats.glassDeep, i * 0.72, 3.2 * SCALE, td / 2 + 0.38, false);
   }
-  // North extension: glass curtain over a stone shaft, cantilevered toward the Mall.
-  box(THREE, tower, tw, shaftH, td, mats.librarySand, 0, 6.2 * SCALE + shaftH / 2, 0);
-  box(THREE, tower, tw + 1.8, shaftH * 0.92, 1.15, mats.glassLite, 0, 6.2 * SCALE + shaftH * 0.5, td / 2 + 0.7, false);
-  box(THREE, tower, tw + 2.1, 0.22, 1.45, mats.libraryWhite, 0, 6.2 * SCALE + shaftH * 0.96, td / 2 + 0.78, false);
-  for (let yy = 8.2 * SCALE; yy <= 36.5 * SCALE; yy += 2.15 * SCALE) {
-    box(THREE, tower, tw - 0.8, 0.55, 0.07, mats.glassLite, 0, yy, td / 2 + 1.22, false);
-    box(THREE, tower, tw - 0.8, 0.55, 0.07, mats.glassDeep, 0, yy, -td / 2 - 0.03, false);
-    box(THREE, tower, 0.07, 0.55, td - 0.8, mats.glassLite, tw / 2 + 0.03, yy, 0, false);
-    box(THREE, tower, 0.07, 0.55, td - 0.8, mats.glassLite, -tw / 2 - 0.03, yy, 0, false);
-    box(THREE, tower, tw + 0.18, 0.1, 0.18, mats.silver, 0, yy + 0.42, td / 2 + 1.28, false);
+  // Glass-and-limestone atrium extension: limestone piers, glass curtain, crisp mullions.
+  const shaftMat = mat(THREE, 0x7f8a90, { roughness: 0.56 });
+  box(THREE, tower, tw, shaftH, td, shaftMat, 0, 6.2 * SCALE + shaftH / 2, 0);
+  box(THREE, tower, tw + 2.6, shaftH * 0.94, 1.55, mats.glassBlue, 0, 6.2 * SCALE + shaftH * 0.5, td / 2 + 0.92, false);
+  box(THREE, tower, tw + 2.8, 0.22, 1.75, mats.limestoneLite, 0, 6.2 * SCALE + shaftH * 0.97, td / 2 + 0.98, false);
+  const pierN = 8;
+  for (let i = 0; i <= pierN; i++) {
+    const px = -tw / 2 + (tw * i) / pierN;
+    box(THREE, tower, 0.34, shaftH * 0.94, 0.52, mats.limestoneLite, px, 6.2 * SCALE + shaftH * 0.5, td / 2 + 1.58, true);
+    box(THREE, tower, 0.28, shaftH * 0.9, 0.36, mats.limestoneLite, px, 6.2 * SCALE + shaftH * 0.5, -td / 2 - 0.28, true);
   }
+  for (let yy = 8.2 * SCALE; yy <= 36.5 * SCALE; yy += 2.05 * SCALE) {
+    box(THREE, tower, tw - 0.4, 0.78, 0.08, mats.glassDeep, 0, yy, td / 2 + 1.64, false);
+    box(THREE, tower, tw - 0.4, 0.78, 0.08, mats.glassDeep, 0, yy, -td / 2 - 0.06, false);
+    box(THREE, tower, 0.08, 0.78, td - 0.6, mats.glassDeep, tw / 2 + 0.05, yy, 0, false);
+    box(THREE, tower, 0.08, 0.78, td - 0.6, mats.glassDeep, -tw / 2 - 0.05, yy, 0, false);
+    box(THREE, tower, tw + 0.35, 0.1, 0.18, mats.silver, 0, yy + 0.5, td / 2 + 1.7, false);
+    box(THREE, tower, tw + 0.2, 0.08, 0.14, mats.silver, 0, yy + 0.5, -td / 2 - 0.12, false);
+    for (let m = -4; m <= 4; m++) {
+      box(THREE, tower, 0.06, 0.78, 0.09, mats.silver, m * 1.15, yy, td / 2 + 1.68, false);
+      box(THREE, tower, 0.06, 0.78, 0.09, mats.silver, m * 1.15, yy, -td / 2 - 0.1, false);
+    }
+  }
+  // Connecting atrium volume between the 1972 library and Tin Ka Ping shaft.
+  box(THREE, tower, tw + 4.6, 8.4 * SCALE, 6.4, mats.glassLite, tw / 2 + 3.4, 6.2 * SCALE + 4.2 * SCALE, 0, false);
+  box(THREE, tower, tw + 4.8, 0.18, 6.6, mats.limestoneLite, tw / 2 + 3.4, 6.2 * SCALE + 8.5 * SCALE, 0, false);
   const crownH = 6.4 * SCALE;
   const crownY = 6.2 * SCALE + shaftH;
-  box(THREE, tower, tw + 0.7, crownH, td + 0.7, mats.libraryWhite, 0, crownY + crownH / 2, 0);
-  addVerticalFins(THREE, tower, mats, 16, tw + 0.2, crownY + crownH / 2, crownH - 0.2, td / 2 + 0.42, 0.14, 0.22);
-  addVerticalFins(THREE, tower, mats, 16, tw + 0.2, crownY + crownH / 2, crownH - 0.2, -td / 2 - 0.42, 0.14, 0.22);
+  box(THREE, tower, tw + 0.9, crownH, td + 0.9, mats.libraryWhite, 0, crownY + crownH / 2, 0);
+  addVerticalFins(THREE, tower, mats, 18, tw + 0.4, crownY + crownH / 2, crownH - 0.15, td / 2 + 0.52, 0.16, 0.28);
+  addVerticalFins(THREE, tower, mats, 18, tw + 0.4, crownY + crownH / 2, crownH - 0.15, -td / 2 - 0.52, 0.16, 0.28);
+  for (let i = -7; i <= 7; i++) {
+    box(THREE, tower, 0.42, crownH * 0.62, 0.08, mats.glassDeep, i * 0.72, crownY + crownH * 0.48, td / 2 + 0.58, false);
+  }
   box(THREE, tower, tw + 0.9, 0.18, td + 0.9, mats.white, 0, crownY + crownH + 0.1, 0, false);
   g.add(tower);
 
   const entry = placeGroup(THREE, 'library-entrance', 70.6, 1740.4, getGroundY);
-  for (let i = 0; i < 7; i++) {
-    box(THREE, entry, 10.2 * SCALE, 0.16, 13.4 * SCALE - i * 0.12, mats.graniteLite, 0.35 + i * 0.16, 0.1 + i * 0.15, 0, false);
+  for (let i = 0; i < 16; i++) {
+    box(THREE, entry, 18.6 * SCALE, 0.14, 26.8 * SCALE - i * 0.1, i % 2 ? mats.granite : mats.graniteLite, -0.4 + i * 0.26, 0.08 + i * 0.13, 0, false);
   }
-  box(THREE, entry, 7.2 * SCALE, 3.6, 9.4 * SCALE, mats.libraryWhite, -0.6, 2.65, 0);
-  for (const sz of [-3.4, -1.15, 1.15, 3.4]) {
-    box(THREE, entry, 0.32, 3.2, 0.32, mats.librarySand, 3.15, 2.35, sz);
+  box(THREE, entry, 7.4, 0.22, 16.8 * SCALE, mats.graniteLite, 3.6, 2.18, 0, false);
+  box(THREE, entry, 4.8, 4.35, 13.6 * SCALE, mats.libraryWhite, -1.15, 4.35, 0);
+  box(THREE, entry, 0.14, 3.65, 10.8 * SCALE, mats.glassDeep, 1.35, 4.15, 0, false);
+  for (const sz of [-5.8, -2.9, 0, 2.9, 5.8]) {
+    box(THREE, entry, 0.5, 4.15, 0.5, mats.limestoneLite, 3.85, 4.25, sz);
   }
-  box(THREE, entry, 0.1, 2.7, 7.2 * SCALE, mats.glassDeep, 6.4 * SCALE / 2 - 0.35, 2.35, 0, false);
-  box(THREE, entry, 5.0, 0.18, 10.2 * SCALE, mats.librarySand, 2.05, 4.5, 0);
+  box(THREE, entry, 9.4, 0.32, 16.6 * SCALE, mats.libraryWhite, 2.15, 6.55, 0);
+  box(THREE, entry, 9.8, 0.12, 17.0 * SCALE, mats.white, 2.15, 6.78, 0, false);
+  box(THREE, entry, 7.2, 0.1, 5.4, mats.limestoneLite, 1.55, 6.28, 0, false);
   g.add(entry);
   return g;
 }
@@ -1119,7 +1325,10 @@ function buildAdminBuilding(THREE, mats, getGroundY) {
     box(THREE, g, 6.8, 0.14, 0.7, mats.graniteLite, 0, 0.08 + i * 0.14, d / 2 + 2.6 - i * 0.28, false);
   }
   box(THREE, g, 0.55, h - 1.4, d * 0.42, mats.librarySand, w / 2 + 0.2, 1.1 + (h - 1.4) / 2, d * 0.18);
+  addWindowGrid(THREE, g, mats, w, d, 3, 11, 2.55, 2.25, mats.glassDeep);
+  addMallColonnade(THREE, g, mats, 0, 0.2, d / 2 + 2.4, w * 0.78, true);
   box(THREE, g, w + 0.25, 0.22, d + 0.25, mats.whiteConcrete, 0, h + 0.05, 0, false);
+  box(THREE, g, w + 0.4, 0.1, d + 0.4, mats.tileRoof, 0, h + 0.2, 0, false);
   return g;
 }
 
@@ -1153,24 +1362,134 @@ function buildMallWings(THREE, mats, getGroundY) {
   const ics = placeGroup(THREE, 'institute-of-chinese-studies', 139.0, 1771.0, getGroundY);
   const iw = 47.9 * SCALE;
   const id = 31.7 * SCALE;
-  const ih = 22.8 * SCALE;
-  box(THREE, ics, iw, ih, id, mats.cream, 0, ih / 2, 0);
-  box(THREE, ics, iw * 0.42, ih * 0.55, id * 0.42, mats.lawn, 0, 0.2, 0, false);
-  box(THREE, ics, iw - 1.2, 1.1, 0.08, mats.glassDeep, 0, ih * 0.62, id / 2 + 0.04, false);
-  box(THREE, ics, 8.4, 2.6, 0.12, mats.glassDeep, 0, 1.6, id / 2 + 0.06, false);
-  box(THREE, ics, iw + 0.3, 0.2, id + 0.3, mats.whiteConcrete, 0, ih + 0.1, 0, false);
+  const ih = 11.4 * SCALE;
+  // Chinese-modernist siheyuan: white ranges around an open lotus courtyard.
+  box(THREE, ics, iw + 1.4, 0.22, id + 1.2, mats.graniteLite, 0, 0.12, 0, false);
+  box(THREE, ics, iw, ih, 3.15, mats.icsWhite, 0, ih / 2, -id / 2 + 1.58);
+  box(THREE, ics, iw, ih, 3.15, mats.icsWhite, 0, ih / 2, id / 2 - 1.58);
+  box(THREE, ics, 3.15, ih, id - 6.3, mats.icsWhite, -iw / 2 + 1.58, ih / 2, 0);
+  box(THREE, ics, 3.15, ih, id - 6.3, mats.icsWhite, iw / 2 - 1.58, ih / 2, 0);
+  for (let f = 0; f < 2; f++) {
+    const yy = 2.05 + f * 2.25;
+    for (let i = -8; i <= 8; i++) {
+      box(THREE, ics, 0.68, 0.82, 0.07, mats.glassDeep, i * 1.32, yy, -id / 2 - 0.04, false);
+      box(THREE, ics, 0.68, 0.82, 0.07, mats.glassDeep, i * 1.32, yy, id / 2 + 0.04, false);
+    }
+    for (let i = -4; i <= 4; i++) {
+      box(THREE, ics, 0.07, 0.82, 0.68, mats.glassDeep, -iw / 2 - 0.04, yy, i * 1.5, false);
+      box(THREE, ics, 0.07, 0.82, 0.68, mats.glassDeep, iw / 2 + 0.04, yy, i * 1.5, false);
+    }
+  }
+  for (const sz of [-1, 1]) {
+    box(THREE, ics, iw + 4.4, 0.42, 7.4, mats.tileRoof, 0, ih + 0.38, sz * (id / 2 - 1.35), false);
+    box(THREE, ics, iw + 4.7, 0.2, 0.95, mats.slate, 0, ih + 0.08, sz * (id / 2 + 1.05), false);
+    box(THREE, ics, iw + 4.35, 0.14, 0.46, mats.icsWhite, 0, ih + 0.64, sz * (id / 2 + 1.28), false);
+    box(THREE, ics, iw * 0.78, 0.18, 0.48, mats.slate, 0, ih + 0.72, sz * (id / 2 - 1.35), false);
+    for (let t = -12; t <= 12; t++) {
+      box(THREE, ics, 0.14, 0.12, 6.8, mats.slate, t * 1.05, ih + 0.62, sz * (id / 2 - 1.35), false);
+    }
+    for (const sx of [-1, 1]) {
+      const eave = box(THREE, ics, 3.15, 0.26, 2.35, mats.tileRoof, sx * (iw / 2 + 1.45), ih + 0.92, sz * (id / 2 + 0.95), false);
+      eave.rotation.z = sx * -0.52;
+      eave.rotation.x = sz * 0.18;
+    }
+  }
+  for (const sx of [-1, 1]) {
+    box(THREE, ics, 7.4, 0.42, id + 3.6, mats.tileRoof, sx * (iw / 2 - 1.35), ih + 0.38, 0, false);
+    box(THREE, ics, 0.95, 0.2, id + 3.85, mats.slate, sx * (iw / 2 + 1.05), ih + 0.08, 0, false);
+    box(THREE, ics, 0.46, 0.14, id + 3.55, mats.icsWhite, sx * (iw / 2 + 1.28), ih + 0.64, 0, false);
+    box(THREE, ics, 0.48, 0.18, id * 0.78, mats.slate, sx * (iw / 2 - 1.35), ih + 0.72, 0, false);
+  }
+  box(THREE, ics, iw * 0.48, 0.28, 1.75, mats.tileRoof, 0, ih + 0.95, -id / 2 + 1.15, false);
+  for (let f = 0; f < 2; f++) {
+    const yy = 2.05 + f * 2.25;
+    box(THREE, ics, iw - 7.2, 0.16, 0.12, mats.slate, 0, yy + 0.62, -id / 2 + 3.22, false);
+    box(THREE, ics, iw - 7.2, 0.16, 0.12, mats.slate, 0, yy + 0.62, id / 2 - 3.22, false);
+  }
+  // Covered gallery colonnade around the open courtyard.
+  for (const sz of [-id / 2 + 3.55, id / 2 - 3.55]) {
+    for (let i = -7; i <= 7; i++) {
+      box(THREE, ics, 0.2, 2.45, 0.2, mats.icsWhite, i * 1.72, 1.38, sz);
+    }
+    box(THREE, ics, iw - 7.4, 0.12, 1.05, mats.limestoneLite, 0, 2.68, sz, false);
+  }
+  box(THREE, ics, iw * 0.7, 0.08, id * 0.62, mats.limestoneLite, 0, 0.2, 0, false);
+  box(THREE, ics, 18.4, 0.22, 13.6, mats.stoneRim, 0.15, 0.34, 0.05, false);
+  const lotusPond = box(THREE, ics, 17.2, 0.14, 12.4, mats.lotusWater, 0.15, 0.52, 0.05, false);
+  lotusPond.receiveShadow = true;
+  addLotusPads(THREE, ics, mats, 0.15, 0.62, 0.05, 36);
+  box(THREE, ics, 1.55, 0.1, 9.4, mats.graniteLite, 0.15, 0.62, 0.05, false);
+  box(THREE, ics, 10.2, 0.1, 1.45, mats.graniteLite, 0.15, 0.62, 0.05, false);
+  box(THREE, ics, 0.7, 1.15, 0.55, mats.bronze, -4.2, 0.92, 2.4);
+  addCanopyTree(THREE, ics, mats, -8.6, 0.22, -5.4, 0.72);
+  addCanopyTree(THREE, ics, mats, 8.4, 0.22, -4.8, 0.7);
+  // Moon-gate opening on the south range facing the Mall.
+  const moon = new THREE.Mesh(new THREE.TorusGeometry(3.15, 0.32, 14, 40), mats.icsWhite);
+  moon.position.set(0, 3.15, id / 2 + 0.22);
+  addMesh(ics, moon, false);
+  const moonInner = new THREE.Mesh(new THREE.CircleGeometry(2.82, 32), mats.glassDeep);
+  moonInner.position.set(0, 3.15, id / 2 + 0.08);
+  addMesh(ics, moonInner, false);
+  box(THREE, ics, 7.4, 0.18, 0.22, mats.slate, 0, 6.45, id / 2 + 0.16, false);
+  box(THREE, ics, 12.4, 0.18, 4.2, mats.limestoneLite, 0, 3.55, id / 2 + 1.85, false);
+  for (let i = 0; i < 5; i++) {
+    box(THREE, ics, 8.6, 0.12, 0.72, mats.graniteLite, 0, 0.08 + i * 0.12, id / 2 + 3.4 - i * 0.28, false);
+  }
   g.add(ics);
 
   const museum = placeGroup(THREE, 'art-museum', 173.0, 1772.0, getGroundY);
   const mw = 22 * SCALE;
   const md = 35 * SCALE;
-  box(THREE, museum, mw, 4.2, md, mats.concreteDark, 0, 2.1, 0);
-  box(THREE, museum, mw + 1.6, 6.4, md - 2.2, mats.white, 0, 7.6, 0);
-  box(THREE, museum, mw - 1.4, 1.3, 0.08, mats.glassDeep, 0, 7.4, md / 2 - 0.9, false);
-  box(THREE, museum, mw - 1.4, 1.3, 0.08, mats.glassDeep, 0, 9.2, md / 2 - 0.9, false);
-  const pavilion = box(THREE, museum, mw + 2.4, 3.2, 8.4, mats.white, 0, 12.4, md / 2 - 3.2);
-  pavilion.rotation.x = -0.04;
-  box(THREE, museum, 6.2, 2.4, 0.1, mats.glassDeep, 0, 1.5, md / 2 + 0.06, false);
+  box(THREE, museum, mw + 1.4, 0.24, md + 1.2, mats.graniteLite, 0, 0.12, 0, false);
+  box(THREE, museum, mw, 4.6, md, mats.slate, 0, 2.4, 0);
+  box(THREE, museum, mw + 1.9, 6.8, md - 1.6, mats.icsWhite, 0, 8.05, 0);
+  box(THREE, museum, mw + 2.2, 0.22, md - 1.2, mats.tileRoof, 0, 11.55, 0, false);
+  box(THREE, museum, mw + 2.55, 0.14, 0.48, mats.slate, 0, 11.38, md / 2 - 0.55, false);
+  box(THREE, museum, mw + 2.55, 0.14, 0.48, mats.slate, 0, 11.38, -md / 2 + 0.55, false);
+  addWindowGrid(THREE, museum, mats, mw + 1.5, md - 1.8, 3, 6, 5.7, 1.85, mats.glassDeep);
+  for (const yy of [6.45, 8.35, 10.25]) {
+    box(THREE, museum, mw + 0.5, 0.95, 0.08, mats.glassDeep, 0, yy, md / 2 - 0.72, false);
+    box(THREE, museum, mw + 0.5, 0.95, 0.08, mats.glassDeep, 0, yy, -md / 2 + 0.72, false);
+    for (let i = -3; i <= 3; i++) {
+      box(THREE, museum, 0.12, 1.08, 0.12, mats.icsWhite, i * 1.55, yy, md / 2 - 0.66, false);
+      box(THREE, museum, 0.12, 1.08, 0.12, mats.icsWhite, i * 1.55, yy, -md / 2 + 0.66, false);
+    }
+  }
+  // Glass cylinder pavilion on the mall-facing street facade.
+  const cylX = -mw / 2 - 1.55;
+  const cylZ = -md / 2 + 6.2;
+  cyl(THREE, museum, 5.85, 5.95, 14.6, mats.glassLite, cylX, 7.4, cylZ, 36, false);
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    box(
+      THREE, museum, 0.1, 14.0, 0.1, mats.silver,
+      cylX + Math.cos(a) * 5.92, 7.4, cylZ + Math.sin(a) * 5.92, false,
+    );
+  }
+  for (const yy of [2.4, 5.4, 8.4, 11.4]) {
+    cyl(THREE, museum, 5.98, 5.98, 0.09, mats.silver, cylX, yy, cylZ, 36, false);
+  }
+  cyl(THREE, museum, 6.15, 6.15, 0.28, mats.slate, cylX, 14.85, cylZ, 36, false);
+  const pavilion = box(THREE, museum, mw + 2.4, 3.4, 8.6, mats.icsWhite, 0.4, 13.15, -md / 2 + 3.4);
+  pavilion.rotation.x = 0.04;
+  box(THREE, museum, mw + 3.2, 0.22, 9.4, mats.tileRoof, 0.4, 14.95, -md / 2 + 3.4, false);
+  box(THREE, museum, mw + 3.6, 0.14, 0.7, mats.slate, 0.4, 14.72, -md / 2 - 1.15, false);
+  box(THREE, museum, mw + 3.4, 0.1, 0.32, mats.icsWhite, 0.4, 15.12, -md / 2 - 1.32, false);
+  for (const sx of [-1, 1]) {
+    const eave = box(THREE, museum, 1.55, 0.18, 1.35, mats.tileRoof, sx * (mw / 2 + 1.95), 15.22, -md / 2 - 1.05, false);
+    eave.rotation.z = sx * -0.4;
+  }
+  box(THREE, museum, 6.8, 2.7, 0.1, mats.glassDeep, 0.4, 1.6, -md / 2 - 0.06, false);
+  box(THREE, museum, 8.6, 0.16, 3.4, mats.limestoneLite, 0.4, 3.15, -md / 2 - 1.5, false);
+  for (let i = 0; i < 5; i++) {
+    box(THREE, museum, 7.6, 0.12, 0.7, mats.graniteLite, 0.4, 0.08 + i * 0.12, -md / 2 - 2.7 + i * 0.28, false);
+  }
+  // Shared lotus court linking the Institute and the Art Museum.
+  box(THREE, museum, 8.4, 0.12, 10.6, mats.limestoneLite, -mw / 2 - 5.4, 0.16, 0.2, false);
+  box(THREE, museum, 6.6, 0.16, 8.2, mats.stoneRim, -mw / 2 - 5.4, 0.28, 0.2, false);
+  const museumPond = box(THREE, museum, 5.8, 0.1, 7.4, mats.lotusWater, -mw / 2 - 5.4, 0.4, 0.2, false);
+  museumPond.receiveShadow = true;
+  addLotusPads(THREE, museum, mats, -mw / 2 - 5.4, 0.48, 0.2, 12);
   g.add(museum);
   return g;
 }
@@ -1186,7 +1505,10 @@ function buildBfcAndFulton(THREE, mats, getGroundY) {
   box(THREE, bfc, bw - 0.2, bh * 0.55, bd - 0.2, mats.white, 0, 0.6 + bh * 0.28, 0);
   box(THREE, bfc, bw * 0.72, bh * 0.42, bd * 0.78, mats.white, -bw * 0.08, 0.6 + bh * 0.76, 0);
   addRibbonWindows(THREE, bfc, mats, bw, bd, 4, 1.8, 2.05);
+  addWindowGrid(THREE, bfc, mats, bw, bd, 4, 14, 1.8, 2.05, mats.glassDeep);
+  box(THREE, bfc, bw + 0.4, 0.16, 0.32, mats.limestone, 0, 5.55, bd / 2 + 0.2, false);
   box(THREE, bfc, bw * 0.5, 0.16, 6.4, mats.whiteConcrete, 2, 5.4, bd / 2 + 2.4, false);
+  addMallColonnade(THREE, bfc, mats, 0, 0.15, -bd / 2 - 1.6, bw * 0.86, true);
   box(THREE, bfc, bw + 0.2, 0.18, bd + 0.2, mats.roof, 0, bh + 0.7, 0, false);
   g.add(bfc);
 
@@ -1203,8 +1525,11 @@ function buildBfcAndFulton(THREE, mats, getGroundY) {
     box(THREE, fulton, fw + 0.4, 0.18, 0.38, mats.librarySand, 0, yy + 0.68, fd / 2 + 0.2, false);
     box(THREE, fulton, fw + 0.4, 0.18, 0.38, mats.librarySand, 0, yy + 0.68, -fd / 2 - 0.2, false);
   }
+  addWindowGrid(THREE, fulton, mats, fw, fd, 4, 9, 2.35, 2.15, mats.glassDeep);
+  box(THREE, fulton, fw + 0.3, 0.14, 0.28, mats.limestone, 0, 4.55, fd / 2 + 0.18, false);
   box(THREE, fulton, 10.4, 0.28, 4.8, mats.white, 0, 3.5, fd / 2 + 2.1);
   box(THREE, fulton, 7.2, 2.4, 0.1, mats.glassDeep, 0, 1.5, fd / 2 + 0.06, false);
+  addMallColonnade(THREE, fulton, mats, 0, 0.15, fd / 2 + 2.6, fw * 0.78, true);
   box(THREE, fulton, fw + 0.2, 0.18, fd + 0.2, mats.roof, 0, fh + 0.1, 0, false);
   box(THREE, fulton, 4.2, 1.4, 3.2, mats.slate, -4.2, fh + 0.85, -2.2);
   g.add(fulton);
@@ -1284,14 +1609,17 @@ function buildNewAsiaTower(THREE, mats, getGroundY) {
   const g = placeGroup(THREE, 'new-asia-water-tower', 427, 1604.5, getGroundY);
   const h = 36.6 * SCALE;
   const shaft = mat(THREE, 0xd8d2c6, { roughness: 0.78 });
-  box(THREE, g, 2.7, h - 4.6, 3.3, shaft, 0, (h - 4.6) / 2, 0);
-  box(THREE, g, 1.2, h - 5.4, 0.18, mats.concreteDark, 0, (h - 5.4) / 2, 1.7, false);
-  cyl(THREE, g, 0.44, 0.48, h - 3.8, mats.rawTowerLite, -1.12, (h - 3.8) / 2, 1.62, 12);
-  cyl(THREE, g, 0.44, 0.48, h - 3.8, mats.rawTowerLite, 1.12, (h - 3.8) / 2, 1.62, 12);
-  box(THREE, g, 7.1, 4.6, 5.5, shaft, 0, h - 2.3, 0);
-  box(THREE, g, 7.3, 0.18, 5.7, mats.rawTowerLite, 0, h + 0.1, 0, false);
-  box(THREE, g, 6.6, 0.08, 0.08, mats.concreteDark, 0, h + 0.46, 2.7, false);
-  box(THREE, g, 6.6, 0.08, 0.08, mats.concreteDark, 0, h + 0.46, -2.7, false);
+  box(THREE, g, 2.85, h - 4.8, 3.45, shaft, 0, (h - 4.8) / 2, 0);
+  for (let i = -3; i <= 3; i++) {
+    box(THREE, g, 0.08, h - 5.6, 0.12, mats.concreteDark, i * 0.38, (h - 5.6) / 2, 1.78, false);
+  }
+  box(THREE, g, 1.25, h - 5.6, 0.18, mats.concreteDark, 0, (h - 5.6) / 2, 1.78, false);
+  cyl(THREE, g, 0.5, 0.54, h - 3.6, mats.rawTowerLite, -1.18, (h - 3.6) / 2, 1.7, 14);
+  cyl(THREE, g, 0.5, 0.54, h - 3.6, mats.rawTowerLite, 1.18, (h - 3.6) / 2, 1.7, 14);
+  box(THREE, g, 8.4, 5.2, 6.2, shaft, 0, h - 2.5, 0);
+  box(THREE, g, 8.7, 0.2, 6.5, mats.rawTowerLite, 0, h + 0.18, 0, false);
+  box(THREE, g, 7.6, 0.08, 0.08, mats.concreteDark, 0, h + 0.52, 3.05, false);
+  box(THREE, g, 7.6, 0.08, 0.08, mats.concreteDark, 0, h + 0.52, -3.05, false);
   return g;
 }
 
@@ -1299,7 +1627,10 @@ function buildUnitedTower(THREE, mats, getGroundY) {
   const g = placeGroup(THREE, 'united-water-tower', 77.5, 1591.5, getGroundY);
   const h = 34.8 * SCALE;
   const lady = mat(THREE, 0x8a8680, { roughness: 0.86 });
-  box(THREE, g, 2.85, h - 5.8, 3.45, lady, 0, (h - 5.8) / 2, 0);
+  box(THREE, g, 2.95, h - 5.8, 3.55, lady, 0, (h - 5.8) / 2, 0);
+  for (const sx of [-0.7, 0, 0.7]) {
+    box(THREE, g, 0.12, h - 6.8, 0.42, mats.concreteDark, sx, (h - 6.8) / 2, 1.82, false);
+  }
   box(THREE, g, 0.18, h - 6.6, 0.55, mats.concreteDark, 0, (h - 6.6) / 2, 1.78, false);
   const leftShoulder = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.2, 2.8, 18, 1, false, 0, Math.PI), lady);
   leftShoulder.rotation.z = Math.PI / 2;
@@ -1309,8 +1640,11 @@ function buildUnitedTower(THREE, mats, getGroundY) {
   rightShoulder.position.x = 1.7;
   rightShoulder.rotation.z = -Math.PI / 2;
   addMesh(g, rightShoulder, true);
-  box(THREE, g, 7.1, 4.05, 4.7, lady, 0, h - 2.02, 0);
-  box(THREE, g, 7.3, 0.16, 4.9, mats.rawTowerLite, 0, h + 0.1, 0, false);
+  box(THREE, g, 7.4, 4.25, 4.9, lady, 0, h - 2.12, 0);
+  box(THREE, g, 7.6, 0.16, 5.1, mats.rawTowerLite, 0, h + 0.12, 0, false);
+  for (let i = 0; i < 5; i++) {
+    box(THREE, g, 3.4 - i * 0.2, 0.1, 1.1, mats.water, 2.8, 0.2 + i * 0.18, 3.4 + i * 0.55, false);
+  }
   return g;
 }
 
@@ -1366,9 +1700,7 @@ export function createCentralUpperLandmarks(THREE, helpers = {}) {
   root.add(buildShawHall(THREE, mats, getGroundY));
   root.add(buildBfcAndFulton(THREE, mats, getGroundY));
   root.add(buildSwimmingPool(THREE, mats, getGroundY));
-  root.add(buildPavilion(THREE, mats, getGroundY));
-  root.add(buildNewAsiaTower(THREE, mats, getGroundY));
-  root.add(buildUnitedTower(THREE, mats, getGroundY));
+  // Pavilion of Harmony and the college water towers are owned by na-uc-colleges.js.
   root.userData.exclusions = CENTRAL_UPPER_EXCLUSIONS;
   root.userData.labels = resolveLabelPositions(getGroundY);
   root.userData.getGroundY = getGroundY;
