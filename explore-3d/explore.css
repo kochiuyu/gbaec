@@ -312,6 +312,21 @@
   clip: rect(0 0 0 0);
 }
 
+@media (max-width: 520px) {
+  .explore-hud { gap: .35rem; }
+  .mode-switch, .hud-toggles {
+    flex-wrap: nowrap;
+    gap: .16rem;
+    padding: .18rem;
+    border-radius: 14px;
+  }
+  .mode-btn, .chip {
+    padding: .28rem .42rem;
+    font-size: .72rem;
+  }
+  .hud-toggles .chip { white-space: nowrap; }
+}
+
 @media (max-width: 760px) {
   .explore-top { gap: .6rem; padding: .45rem .7rem; }
   .explore-top .brand__text { display: none; }

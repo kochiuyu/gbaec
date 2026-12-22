@@ -5,6 +5,9 @@
 import * as THREE from 'three';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
+import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
+import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
+import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
 
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
@@ -195,6 +198,15 @@ function inSurveyBox(east, south, box, pad = 1.6) {
     && south >= Math.min(s0, s1) - pad && south <= Math.max(s0, s1) + pad;
 }
 
+function exclusionHit(east, south, ring, item) {
+  if (item.surveyBox && inSurveyBox(east, south, item.surveyBox, 1.8)) return true;
+  const surveyRing = item.ring || item.surveyRing;
+  if (surveyRing && (pointInRing(east, south, surveyRing) || ring.some((p) => pointInRing(p[0], p[1], surveyRing)))) {
+    return true;
+  }
+  return false;
+}
+
 function buildingExcluded(ring) {
   const [east, south] = ringCentroid(ring);
   if (pointInExclusion(east, south, 1.8)) return true;
@@ -207,6 +219,9 @@ function buildingExcluded(ring) {
     if (item.surveyRing && (pointInRing(east, south, item.surveyRing) || ring.some((p) => pointInRing(p[0], p[1], item.surveyRing)))) {
       return true;
     }
+  }
+  for (const item of [...CHUNG_CHI_ACADEMIC_EXCLUSIONS, ...NA_UC_EXCLUSIONS, ...SHAW_WEST_EXCLUSIONS]) {
+    if (exclusionHit(east, south, ring, item)) return true;
   }
   return false;
 }

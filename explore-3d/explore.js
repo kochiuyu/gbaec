@@ -15,6 +15,9 @@ import {
 import { buildCampus, campusExtent, surveyToScene } from './campus.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
+import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js';
+import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
+import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
 
 const EYE = 1.62;
@@ -157,8 +160,8 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route',
     t: 0.7,
     campus: true,
-    orbit: { pos: [-168, 168, -360], look: [-250, 78, -500], fov: 50 },
-    walk: { pos: [-150, 82, -450], look: [-200, 76, -490] },
+    orbit: { pos: [-210, 176, -390], look: [-360, 72, -560], fov: 50 },
+    walk: { pos: [-300, 78, -520], look: [-360, 74, -588] },
   },
 ];
 
@@ -545,6 +548,21 @@ function campusJumpId(id) {
     'united-water-tower': 'colleges',
     chungchi: 'chungchi',
     colleges: 'colleges',
+    shaw: 'colleges',
+    'kuo-mou': 'colleges',
+    'wen-lan': 'colleges',
+    'shaw-lt': 'colleges',
+    wys: 'colleges',
+    lws: 'colleges',
+    morningside: 'yia',
+    shho: 'chungchi',
+    'esther-lee': 'chungchi',
+    pommerenke: 'chungchi',
+    'shaw-hall': 'mall',
+    sino: 'chungchi',
+    'ho-sin-hang': 'mall',
+    'new-asia': 'colleges',
+    united: 'colleges',
     'cuhk-overview': 'cuhk-overview',
   };
   return map[id] || 'cuhk-overview';
@@ -563,6 +581,7 @@ function addCampusLabel(label) {
   btn.dataset.campus = '1';
   btn.dataset.band = label.band || 'mid';
   btn.dataset.priority = String(label.priority || 20);
+  btn.dataset.minor = label.minor ? '1' : '0';
   btn.addEventListener('click', (ev) => {
     ev.preventDefault();
     jumpTo(btn.dataset.id);
@@ -576,7 +595,7 @@ function buildCampusLabels() {
     { id: 'chungchi', text: 'Chung Chi College', survey: [376, 2140], lift: 12, band: 'mid', priority: 12 },
     { id: 'colleges', text: 'New Asia College', survey: [427, 1604.5], lift: 14, band: 'far', priority: 13 },
     { id: 'colleges', text: 'United College', survey: [77.5, 1591.5], lift: 14, band: 'far', priority: 14 },
-    { id: 'colleges', text: 'Shaw College', survey: [-190.5, 1445], lift: 12, band: 'far', priority: 15 },
+    { id: 'shaw', text: 'Shaw College', survey: [-320, 1368], lift: 16, band: 'far', priority: 8 },
     { id: 'cuhk-overview', text: 'Tolo Harbour', survey: [1180, 2360], lift: 8, band: 'far', priority: 16 },
   ];
   const merged = [];
@@ -588,12 +607,14 @@ function buildCampusLabels() {
     merged.push(label);
   };
   for (const label of (landmarkRoot && landmarkRoot.userData.labels) || []) {
+    const minorIds = new Set(['arch', 'crooked', 'pavilion']);
     push({
       id: label.id,
       text: label.text,
       pos: label.pos,
       band: label.band || (label.priority >= 6 ? 'far' : 'mid'),
       priority: label.priority || 8,
+      minor: minorIds.has(label.id) || (label.priority || 0) >= 9,
     });
   }
   for (const label of extras) {
@@ -643,6 +664,10 @@ function updateLabels() {
     }
     if (btn.dataset.campus === '1' && state.sceneKey === 'route') {
       const far = campusAerial();
+      if (btn.dataset.minor === '1' && runtime.camera.position.y > 150) {
+        btn.hidden = true;
+        return;
+      }
       if (btn.dataset.band === 'far' && !far && runtime.camera.position.y < 36) {
         btn.hidden = true;
         return;
@@ -1139,6 +1164,21 @@ async function boot() {
     getGroundY,
     sampler: campusSampler,
   });
+  const chungChi = createChungChiAcademicLandmarks(THREE, {
+    campusData,
+    getGroundY,
+    sampler: campusSampler,
+  });
+  const naUc = createNaUcLandmarks(THREE, {
+    campusData,
+    getGroundY,
+    sampler: campusSampler,
+  });
+  const shawWest = createShawWestLandmarks(THREE, {
+    campusData,
+    getGroundY,
+    sampler: campusSampler,
+  });
   const lakeEdge = lower.getObjectByName('lake-ad-excellentiam-edge');
   if (lakeEdge) {
     lakeEdge.traverse((obj) => {
@@ -1149,8 +1189,14 @@ async function boot() {
   }
   landmarkRoot = new THREE.Group();
   landmarkRoot.name = 'cuhk-hero-landmarks';
-  landmarkRoot.add(lower, central);
-  landmarkRoot.userData.labels = [...(lower.userData.labels || []), ...(central.userData.labels || [])];
+  landmarkRoot.add(lower, central, chungChi, naUc, shawWest);
+  landmarkRoot.userData.labels = [
+    ...(lower.userData.labels || []),
+    ...(central.userData.labels || []),
+    ...(chungChi.userData.labels || []),
+    ...(naUc.userData.labels || []),
+    ...(shawWest.userData.labels || []),
+  ];
   runtime.scene.add(landmarkRoot);
   campusRoutes = createCampusRoutesLayer(THREE, routesData, {
     walkingRadius: 1.15,
