@@ -11,8 +11,8 @@
  * Facades follow Wikimedia Commons / CUHK photographs:
  *   Shaw College — white tiled hillside slabs, recessed balcony bands, Kuo Mou
  *     high/low blocks, Wen Lan Tang steps, Ya Qun Lodge, glass-portal lecture theatre
- *   Sir Run Run Shaw Hall — cantilevered white auditorium box, fluted mid-band,
- *     sweeping curved roof and grand entrance terrace on University Mall
+ *   Sir Run Run Shaw Hall — cantilevered white auditorium box, fluted concrete
+ *     mid-band, vertical panel joints and grand entrance terrace on University Mall
  *   Lee Woo Sing — beige harbour slabs on pilotis, tall hostel tower, sky-gardens
  *   Wu Yee Sun — charcoal frame, white window field, cantilevered Sunny Terrace
  *   C.W. Chu — charcoal/white stepped blocks, green-roof terraces, pale sunscreens
@@ -754,16 +754,6 @@ function addHorizontalLouvers(THREE, parent, mats, w, h, x, y, z, slats = 10, lo
   }
 }
 
-function curvedRoof(THREE, parent, material, w, radius, y, z = 0) {
-  const mesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius, radius, w, 22, 1, false, 0, Math.PI),
-    material,
-  );
-  mesh.rotation.z = Math.PI / 2;
-  mesh.position.set(0, y, z);
-  return addMesh(parent, mesh, true);
-}
-
 function buildShawCollege(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'shaw-college';
@@ -800,6 +790,8 @@ function buildShawCollege(THREE, mats, getGroundY) {
   });
   high.position.set(-6.2, 1.5, -7.4);
   addParapetCoping(THREE, high, mats, 28 * SCALE, 16 * SCALE, 1.5 + 40.8 * SCALE + 0.22);
+  box(THREE, high, 28 * SCALE * 0.9, 0.12, 0.18, mats.timber, 0, 8.4, 16 * SCALE / 2 + 0.58, false);
+  box(THREE, high, 28 * SCALE * 0.9, 0.12, 0.18, mats.terracotta, 0, 14.2, 16 * SCALE / 2 + 0.58, false);
   kuo.add(high);
   const low = detailedBlock(THREE, mats, {
     wM: 34, dM: 14, hM: 23.8, floors: 7, facade: mats.shawFacade,
@@ -925,27 +917,58 @@ function buildShawCollege(THREE, mats, getGroundY) {
 }
 
 function buildSirRunRunShawHall(THREE, mats, getGroundY) {
-  const g = placeAt(THREE, getGroundY, 273.0, 1667.0, 0.08);
+  const g = placeAt(THREE, getGroundY, 273.0, 1667.0, 0.12);
   g.name = 'w4b-sir-run-run-shaw-hall';
   g.position.y = footprintY(getGroundY, 273.0, 1667.0, 52, 38);
-  const w = 46 * SCALE;
-  const d = 32 * SCALE;
+  const w = 48 * SCALE;
+  const d = 34 * SCALE;
 
-  box(THREE, g, w + 2.4, 0.22, d + 6.4, mats.pave, 0, 0.1, 2.4, false);
-  for (let i = 0; i < 8; i++) {
-    box(THREE, g, 18.4, 0.16, 0.85, mats.step, 0, 0.12 + i * 0.16, d / 2 + 5.4 - i * 0.72, false);
+  // Grand entrance terrace and brick-paved steps facing University Mall.
+  box(THREE, g, w + 7.2, 0.18, d + 11.4, mats.pave, 0, 0.08, 3.8, false);
+  box(THREE, g, w + 2.2, 0.1, 4.6, mats.paveLite, 0, 0.2, d / 2 + 3.4, false);
+  for (let i = 0; i < 9; i++) {
+    box(THREE, g, 20.8, 0.14, 0.72, mats.step, 0, 0.1 + i * 0.14, d / 2 + 7.4 - i * 0.68, false);
   }
-  box(THREE, g, w, 4.6, d, mats.shawHallWhite, 0, 2.4, 0);
-  addFlutedBand(THREE, g, mats, w * 0.92, 3.4, 5.5, d / 2 + 0.08, 20);
-  box(THREE, g, w * 0.72, 1.7, 0.12, mats.glassDeep, 0, 2.15, d / 2 + 0.08, false);
-  box(THREE, g, w + 0.6, 5.8, d * 0.78, mats.shawHallWhite, 0, 8.4, -0.8);
-  curvedRoof(THREE, g, mats.shawHallWhite, w * 0.96, d * 0.42, 10.6, -0.6);
-  box(THREE, g, w * 0.88, 0.28, 7.6, mats.shawHallWhite, 0, 7.35, d / 2 + 2.6);
-  for (const sx of [-1, 1]) {
-    box(THREE, g, 0.55, 3.6, 0.55, mats.shawHallWhite, sx * 8.6, 5.3, d / 2 + 2.2);
+
+  // Recessed white foyer with dark entrance openings.
+  box(THREE, g, w * 0.94, 3.15, d * 0.88, mats.shawHallWhite, 0, 1.68, -0.45);
+  box(THREE, g, 9.2, 1.7, 0.12, mats.glassDeep, 0, 1.55, d * 0.44, false);
+  box(THREE, g, 2.1, 2.35, 0.1, mats.glassDeep, -7.2, 1.4, d * 0.44, false);
+  box(THREE, g, 2.1, 2.35, 0.1, mats.glassDeep, 7.2, 1.4, d * 0.44, false);
+  box(THREE, g, 7.4, 0.62, 0.08, mats.stoneDark, -1.6, 2.85, d * 0.445, false);
+
+  // Fluted concrete mid-band under the cantilever, as in the Commons photo.
+  addFlutedBand(THREE, g, mats, w * 0.9, 3.05, 4.55, d * 0.4, 22, mats.flute);
+  box(THREE, g, 0.12, 3.05, d * 0.7, mats.flute, w * 0.47, 4.55, -0.2, false);
+  for (let i = 0; i < 12; i++) {
+    const z = -d * 0.32 + (d * 0.64 * (i + 0.5)) / 12;
+    box(THREE, g, 0.1, 2.92, 0.08, mats.flute, w * 0.47 + 0.08, 4.55, z, false);
   }
-  box(THREE, g, 10.6, 7.2, 8.4, mats.shawHallWhite, w * 0.28, 9.4, -d * 0.22);
-  box(THREE, g, 6.4, 1.15, 0.08, mats.stoneDark, 0, 3.55, d / 2 + 0.16, false);
+
+  // Cantilevered auditorium box with vertical panel joints and a flat coping.
+  const upperY = 8.05;
+  box(THREE, g, w + 0.5, 5.7, d * 0.8, mats.shawHallWhite, 0, upperY, 0.7);
+  for (let i = 0; i < 15; i++) {
+    const x = -w / 2 + (w * (i + 0.5)) / 15;
+    box(THREE, g, 0.05, 5.45, 0.06, mats.flute, x, upperY, 0.7 + d * 0.4 + 0.04, false);
+  }
+  box(THREE, g, w + 0.85, 0.22, d * 0.84, mats.coping, 0, upperY + 2.96, 0.7, false);
+  box(THREE, g, w * 0.94, 0.26, 3.6, mats.shawHallWhite, 0, 6.28, d * 0.4 + 1.15, false);
+  for (const sx of [-8.4, 0, 8.4]) {
+    box(THREE, g, 0.72, 1.55, 2.7, mats.shawHallWhite, sx, 6.85, d * 0.4 + 0.55);
+  }
+
+  // Stair / service tower on the east flank.
+  box(THREE, g, 5.6, 9.8, 6.4, mats.shawHallWhite, w * 0.34, 6.5, -d * 0.26);
+  box(THREE, g, 3.4, 2.5, 4.2, mats.shawHallWhite, w * 0.44, 11.7, -d * 0.2);
+  box(THREE, g, 1.6, 1.1, 0.08, mats.glassDeep, w * 0.44, 11.7, -d * 0.2 + 2.15, false);
+
+  for (const [px, pz, sc] of [[-9.2, d / 2 + 3.1, 0.72], [9.4, d / 2 + 3.3, 0.68], [-12.1, d / 2 + 1.4, 0.62]]) {
+    cyl(THREE, g, 0.12 * sc, 0.18 * sc, 2.4 * sc, mats.bark, px, 1.2 * sc, pz, 6);
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(1.15 * sc, 1.5 * sc, 7), mats.leaf);
+    crown.position.set(px, 2.55 * sc, pz);
+    addMesh(g, crown, true);
+  }
   return g;
 }
 
@@ -1604,8 +1627,9 @@ export function createShawWestLandmarks(THREE, helpers = {}) {
   hook.onBeforeRender = () => {
     if (hook.userData.done) return;
     const hiddenFilm = hideMisplacedRev91Landmarks(hook);
-    hideSimplerShawHallCopies(hook);
-    if (hiddenFilm) hook.userData.done = true;
+    const hiddenHall = hideSimplerShawHallCopies(hook);
+    hook.userData.tries = (hook.userData.tries || 0) + 1;
+    if ((hiddenFilm && hiddenHall) || hook.userData.tries > 240) hook.userData.done = true;
   };
   root.add(hook);
 
