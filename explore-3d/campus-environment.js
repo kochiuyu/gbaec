@@ -455,6 +455,7 @@ function makeOccupancy(data) {
   const south0 = t.south0 - 40;
   const blockedCells = new Uint8Array(cols * rows);
   const buildingCells = new Uint8Array(cols * rows);
+  const plazaCells = new Uint8Array(cols * rows);
   const pathCells = new Uint8Array(cols * rows);
 
   function mark(east, south, radius, grid) {
@@ -485,25 +486,56 @@ function makeOccupancy(data) {
       maxE = Math.max(maxE, e);
       minS = Math.min(minS, s);
       maxS = Math.max(maxS, s);
-      mark(e, s, 4.2, buildingCells);
-      mark(e, s, 4.2, blockedCells);
+      mark(e, s, 11, buildingCells);
+      mark(e, s, 11, blockedCells);
+      mark(e, s, 5, plazaCells);
+    }
+    for (let s = minS - 8; s <= maxS + 8; s += cell) {
+      for (let e = minE - 8; e <= maxE + 8; e += cell) {
+        mark(e, s, 6, buildingCells);
+        mark(e, s, 6, blockedCells);
+      }
     }
     for (let s = minS - 3; s <= maxS + 3; s += cell) {
       for (let e = minE - 3; e <= maxE + 3; e += cell) {
-        mark(e, s, 2.4, buildingCells);
-        mark(e, s, 2.4, blockedCells);
+        mark(e, s, 3, plazaCells);
       }
     }
   }
+  for (const item of [
+    ...CENTRAL_UPPER_EXCLUSIONS,
+    ...LOWER_CAMPUS_EXCLUSIONS,
+    ...CHUNG_CHI_ACADEMIC_EXCLUSIONS,
+    ...NA_UC_EXCLUSIONS,
+    ...SHAW_WEST_EXCLUSIONS,
+  ]) {
+    const ring = item.ring || item.surveyRing;
+    if (ring) {
+      for (const [e, s] of ring) {
+        mark(e, s, 12, buildingCells);
+        mark(e, s, 12, blockedCells);
+      }
+    }
+    if (item.surveyBox) {
+      const [e0, s0, e1, s1] = item.surveyBox;
+      mark((e0 + e1) / 2, (s0 + s1) / 2, Math.hypot(e1 - e0, s1 - s0) * 0.5 + 12, buildingCells);
+      mark((e0 + e1) / 2, (s0 + s1) / 2, Math.hypot(e1 - e0, s1 - s0) * 0.5 + 12, blockedCells);
+    }
+  }
+  // University Mall avenue and flanking beds.
+  for (let east = 60; east <= 320; east += 8) {
+    mark(east, 1738, 16, buildingCells);
+    mark(east, 1738, 16, blockedCells);
+  }
   for (const line of paths) {
     for (const [e, s] of line) {
-      mark(e, s, 5.2, pathCells);
-      mark(e, s, 5.2, blockedCells);
+      mark(e, s, 9.5, pathCells);
+      mark(e, s, 9.5, blockedCells);
     }
   }
 
   function nearBuilding(east, south) {
-    return marked(east, south, buildingCells);
+    return marked(east, south, plazaCells);
   }
 
   function nearPath(east, south) {
@@ -518,8 +550,9 @@ function makeOccupancy(data) {
     if (x > 248) return true;
     if (inHeroCore(x, z)) return true;
     if (east > 575 && east < 790 && south > 2388 && south < 2720) return true;
-    if (lakeRing && (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 11)) return true;
-    if (pointInRing(east, south, STADIUM_RING) || distToRing(east, south, STADIUM_RING) < 8) return true;
+    if (lakeRing && (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 18)) return true;
+    if (pointInRing(east, south, STADIUM_RING) || distToRing(east, south, STADIUM_RING) < 16) return true;
+    if (east > 612 && east < 788 && south > 1990 && south < 2148) return true;
     if (marked(east, south, blockedCells)) return true;
     return false;
   }
@@ -575,78 +608,13 @@ function recolorTerrain(campusRoot, data, sampler) {
   });
 }
 
-function forestWeight(east, south, sampler, occ) {
-  if (occ.blocked(east, south, sampler)) return 0;
-  const sample = sampler.sample(east, south);
-  if (sample.elev < 10) return 0;
-  return sample.elev > 24 ? 1 : 0.72;
-}
-
-function addCanopyShell(group, data, sampler, flatten, occ) {
-  const t = data.terrain;
-  const up = 2;
-  const cols = (t.cols - 1) * up + 1;
-  const rows = (t.rows - 1) * up + 1;
-  const positions = [];
-  const colors = [];
-  const weights = [];
-  for (let j = 0; j < rows; j++) {
-    const south = t.south0 + (j / up) * t.step;
-    for (let i = 0; i < cols; i++) {
-      const east = t.east0 + (i / up) * t.step;
-      const [x, z] = surveyToScene(east, south);
-      const y0 = sampler.sceneHeight(east, south, flatten);
-      const w = forestWeight(east, south, sampler, occ);
-      const n = hash2(east * 0.11, south * 0.11);
-      const billow = 4.2 + n * 3.4 + Math.sin(east * 0.045) * 0.8 + Math.cos(south * 0.038) * 0.65;
-      positions.push(x, y0 + (w > 0 ? billow * w : -1.8), z);
-      const c = FOREST_LO.clone().lerp(FOREST_HI, 0.2 + n * 0.55);
-      if (occ.lakeRing && distToRing(east, south, occ.lakeRing) < 30) c.lerp(LAKE_RUSSET, 0.16);
-      colors.push(c.r, c.g, c.b);
-      weights.push(w);
-    }
-  }
-  const indices = [];
-  for (let j = 0; j < rows - 1; j++) {
-    for (let i = 0; i < cols - 1; i++) {
-      const a = j * cols + i;
-      const b = a + 1;
-      const c = a + cols;
-      const d = c + 1;
-      if (weights[a] + weights[b] + weights[c] + weights[d] < 0.8) continue;
-      indices.push(a, c, b, b, c, d);
-    }
-  }
-  if (!indices.length) return;
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(
-    geo,
-    new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.95,
-      metalness: 0,
-      emissive: 0x102010,
-      emissiveIntensity: 0.05,
-    })
-  );
-  mesh.receiveShadow = true;
-  mesh.castShadow = false;
-  mesh.name = 'campus-canopy-shell';
-  mesh.userData.noCast = true;
-  group.add(mesh);
-}
-
 function addForestCanopy(group, data, sampler, flatten) {
   const terrain = data.terrain;
   const occ = makeOccupancy(data);
-  addCanopyShell(group, data, sampler, flatten, occ);
 
   const crowns = [[], [], []];
   const autumn = [];
+  const trunks = [];
   function plantCrown(east, south, n, sizeClass) {
     if (occ.blocked(east, south, sampler)) return;
     const [x, z] = surveyToScene(east, south);
@@ -654,24 +622,26 @@ function addForestCanopy(group, data, sampler, flatten) {
     const hillside = sampler.sample(east, south).elev > 24;
     const item = {
       x, y, z, n,
-      scale: (hillside ? 2.6 : 2.1) + sizeClass * 0.55 + n * 0.7,
+      scale: (hillside ? 2.35 : 1.95) + sizeClass * 0.42 + n * 0.5,
       shade: Math.floor(hash2(east + 1.7, south - 2.2) * FOLIAGE.length),
     };
-    if (occ.lakeRing && distToRing(east, south, occ.lakeRing) < 32 && n > 0.88) autumn.push(item);
+    if (occ.lakeRing && distToRing(east, south, occ.lakeRing) < 36 && n > 0.9) autumn.push(item);
     else crowns[sizeClass].push(item);
+    trunks.push({ x, y, z, sc: 0.85 + n * 0.35 });
   }
 
-  const groveStep = 12.2;
-  for (let s = terrain.south0 + 18; s < terrain.south0 + terrain.rows * terrain.step - 18; s += groveStep) {
-    for (let e = terrain.east0 + 18; e < terrain.east0 + terrain.cols * terrain.step - 18; e += groveStep) {
+  const groveStep = 16.8;
+  for (let s = terrain.south0 + 20; s < terrain.south0 + terrain.rows * terrain.step - 20; s += groveStep) {
+    for (let e = terrain.east0 + 20; e < terrain.east0 + terrain.cols * terrain.step - 20; e += groveStep) {
       const n = hash2(e, s);
-      if (n < 0.1) continue;
-      const ge = e + (n - 0.5) * groveStep * 0.9;
-      const gs = s + (hash2(s, e) - 0.5) * groveStep * 0.9;
+      const hillside = sampler.sample(e, s).elev > 24;
+      if (n < (hillside ? 0.14 : 0.34)) continue;
+      const ge = e + (n - 0.5) * groveStep * 0.7;
+      const gs = s + (hash2(s, e) - 0.5) * groveStep * 0.7;
       plantCrown(ge, gs, n, Math.min(2, Math.floor(hash2(ge, gs) * 3)));
-      if (n > 0.55) {
+      if (hillside && n > 0.58) {
         const a = hash2(gs, ge) * Math.PI * 2;
-        plantCrown(ge + Math.cos(a) * 5.8, gs + Math.sin(a) * 5.8, hash2(ge + 3, gs), Math.min(2, Math.floor(n * 3)));
+        plantCrown(ge + Math.cos(a) * 5.2, gs + Math.sin(a) * 5.2, hash2(ge + 3, gs), Math.min(2, Math.floor(n * 3)));
       }
     }
   }
@@ -695,8 +665,8 @@ function addForestCanopy(group, data, sampler, flatten) {
         items.length
       );
       items.forEach((item, i) => {
-        dummy.position.set(item.x, item.y + 2.6 + item.scale * 0.28, item.z);
-        dummy.scale.set(item.scale * 1.95, item.scale * 0.58, item.scale * 1.88);
+        dummy.position.set(item.x, item.y + 1.85 + item.scale * 0.22, item.z);
+        dummy.scale.set(item.scale * 1.05, item.scale * 0.31, item.scale * 1.00);
         dummy.rotation.set(item.n * 0.2, item.n * Math.PI * 2, item.n * 0.15);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
@@ -717,8 +687,8 @@ function addForestCanopy(group, data, sampler, flatten) {
       autumn.length
     );
     autumn.forEach((item, i) => {
-      dummy.position.set(item.x, item.y + 3.0, item.z);
-      dummy.scale.set(item.scale * 1.2, item.scale * 0.72, item.scale * 1.15);
+      dummy.position.set(item.x, item.y + 1.8, item.z);
+      dummy.scale.set(item.scale * 0.94, item.scale * 0.30, item.scale * 0.9);
       dummy.rotation.set(0.1, item.n * 2.2, 0.05);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -728,6 +698,25 @@ function addForestCanopy(group, data, sampler, flatten) {
     mesh.name = 'campus-forest-autumn';
     group.add(mesh);
     canopyCount += autumn.length;
+  }
+
+  if (trunks.length) {
+    const trunkMesh = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.08, 0.14, 1.35, 5),
+      new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 0.94 }),
+      trunks.length
+    );
+    trunks.forEach((trunk, i) => {
+      dummy.position.set(trunk.x, trunk.y + 0.68 * trunk.sc, trunk.z);
+      dummy.scale.setScalar(trunk.sc);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      trunkMesh.setMatrixAt(i, dummy.matrix);
+    });
+    trunkMesh.instanceMatrix.needsUpdate = true;
+    trunkMesh.frustumCulled = false;
+    trunkMesh.name = 'campus-forest-trunks';
+    group.add(trunkMesh);
   }
 
   group.userData.treeCount = canopyCount;
