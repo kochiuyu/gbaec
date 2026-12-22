@@ -18,6 +18,7 @@ import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
+import { createScienceParkLandmarks } from './landmarks/science-park.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
 
 const EYE = 1.62;
@@ -1179,6 +1180,11 @@ async function boot() {
     getGroundY,
     sampler: campusSampler,
   });
+  const sciencePark = await createScienceParkLandmarks(THREE, {
+    campusData,
+    getGroundY,
+    sampler: campusSampler,
+  });
   const lakeEdge = lower.getObjectByName('lake-ad-excellentiam-edge');
   if (lakeEdge) {
     lakeEdge.traverse((obj) => {
@@ -1189,14 +1195,16 @@ async function boot() {
   }
   landmarkRoot = new THREE.Group();
   landmarkRoot.name = 'cuhk-hero-landmarks';
-  landmarkRoot.add(lower, central, chungChi, naUc, shawWest);
+  landmarkRoot.add(lower, central, chungChi, naUc, shawWest, sciencePark);
   landmarkRoot.userData.labels = [
     ...(lower.userData.labels || []),
     ...(central.userData.labels || []),
     ...(chungChi.userData.labels || []),
     ...(naUc.userData.labels || []),
     ...(shawWest.userData.labels || []),
+    ...(sciencePark.userData.labels || []),
   ];
+  landmarkRoot.userData.scienceParkBuildings = sciencePark.userData.buildingCount;
   runtime.scene.add(landmarkRoot);
   campusRoutes = createCampusRoutesLayer(THREE, routesData, {
     walkingRadius: 1.15,
@@ -1242,6 +1250,7 @@ async function boot() {
       walkingOn: state.walkingOn,
       shuttleOn: state.shuttleOn,
       buildings: campusRoot && campusRoot.userData.buildingStats,
+      scienceParkBuildings: landmarkRoot && landmarkRoot.userData.scienceParkBuildings,
       trees: campusRoot && campusRoot.userData.treeCount,
       camera: runtime.camera.position.toArray(),
       canvas: (() => {

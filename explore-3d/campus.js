@@ -8,6 +8,7 @@ import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
+import { scienceParkBuildingExcluded, inScienceParkFootprint } from './landmarks/science-park.js';
 
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
@@ -223,6 +224,7 @@ function buildingExcluded(ring) {
   for (const item of [...CHUNG_CHI_ACADEMIC_EXCLUSIONS, ...NA_UC_EXCLUSIONS, ...SHAW_WEST_EXCLUSIONS]) {
     if (exclusionHit(east, south, ring, item)) return true;
   }
+  if (scienceParkBuildingExcluded(ring)) return true;
   return false;
 }
 
@@ -565,6 +567,7 @@ function addTrees(group, data, sampler, flatten) {
       const hillside = sampler.sample(e, s).elev > 28;
       if (n < (hillside ? 0.22 : 0.48)) continue;
       if (e > 575 && e < 790 && s > 2388 && s < 2720) continue;
+      if (inScienceParkFootprint(e, s, 8)) continue;
       const sample = sampler.sample(e, s);
       if (sample.water > 0.22 || sample.elev < 7) continue;
       if (e > 1040) continue;
