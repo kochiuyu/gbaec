@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GBAEC 2027 · 3D route map</title>
+  <meta name="description" content="Explorable 3D map from MTR University Station, Exit B, to Room 928, Cheng Yu Tung Building, for the Greater Bay Area Economics Conference 2027.">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="./explore.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.min.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+</head>
+<body class="explore-body">
+  <a class="skip" href="#map-stage">Skip to 3D map</a>
+
+  <header class="explore-top">
+    <a class="brand" href="../index.html">
+      <img class="brand__mark" src="../assets/img/favicon.svg" alt="" width="40" height="40">
+      <span class="brand__text">Greater Bay Area <span>Economics Conference</span></span>
+    </a>
+    <div class="explore-top__meta">
+      <p class="explore-kicker">GBAEC 2027 · 8–10 March</p>
+      <h1>Station to Room 928</h1>
+    </div>
+    <a class="explore-back" href="../index.html#direction">Directions</a>
+  </header>
+
+  <main id="map-stage" class="explore-stage">
+    <div id="viewport" class="explore-viewport" tabindex="0" aria-label="Interactive 3D conference route"></div>
+    <div id="label-layer" class="label-layer" aria-hidden="true"></div>
+
+    <div id="loading" class="explore-loading" role="status">
+      <p>Loading the Rev 91 conference route…</p>
+    </div>
+
+    <div class="explore-hud">
+      <div class="mode-switch" role="tablist" aria-label="Map mode">
+        <button type="button" class="mode-btn is-active" data-mode="orbit" aria-pressed="true">Aerial map</button>
+        <button type="button" class="mode-btn" data-mode="walk" aria-pressed="false">Eye level</button>
+        <button type="button" class="mode-btn" data-mode="guide" aria-pressed="false">Guided walk</button>
+      </div>
+      <div class="hud-toggles">
+        <button type="button" id="toggle-labels" class="chip is-on" aria-pressed="true">Labels</button>
+        <button type="button" id="toggle-route" class="chip is-on" aria-pressed="true">Route line</button>
+        <button type="button" id="drawer-toggle" class="chip" aria-expanded="true" aria-controls="control-drawer">Places</button>
+      </div>
+    </div>
+
+    <aside id="control-drawer" class="control-drawer is-open" aria-label="Landmarks and controls">
+      <div class="drawer-head">
+        <h2>Jump to a landmark</h2>
+        <button type="button" id="drawer-close" class="icon-btn" aria-label="Close landmark list">×</button>
+      </div>
+      <ol id="waypoint-list" class="waypoint-list"></ol>
+      <p class="drawer-help" id="mode-help">Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan.</p>
+    </aside>
+
+    <div id="guide-bar" class="guide-bar" hidden>
+      <button type="button" id="guide-play" class="guide-play" aria-label="Play guided walkthrough">Play</button>
+      <label class="guide-scrub">
+        <span class="sr-only">Walkthrough time</span>
+        <input id="guide-time" type="range" min="0" max="90" step="0.05" value="0">
+      </label>
+      <span id="guide-clock" class="guide-clock">0:00</span>
+    </div>
+
+    <div id="walk-pad" class="walk-pad" hidden>
+      <button type="button" data-walk="forward" aria-label="Walk forward">▲</button>
+      <div class="walk-pad__row">
+        <button type="button" data-walk="left" aria-label="Step left">◀</button>
+        <button type="button" data-walk="back" aria-label="Walk back">▼</button>
+        <button type="button" data-walk="right" aria-label="Step right">▶</button>
+      </div>
+      <button type="button" id="walk-advance" class="walk-advance">Next landmark</button>
+    </div>
+
+    <p id="status-line" class="status-line">Aerial overview of University Station to Cheng Yu Tung Building</p>
+  </main>
+
+  <script type="module" src="./explore.js"></script>
+</body>
+</html>
