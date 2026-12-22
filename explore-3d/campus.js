@@ -32,6 +32,60 @@ const STADIUM_RING = [
   [461.7, 2181.4], [460.2, 2187.4],
 ];
 
+// Drawn Haddon-Cave apron is an ellipse in scene units (rx 51.4, rz 27.4).
+// Converted with SCALE so the northwest / southeast curves stay inside the pad.
+const HADDON_CAVE = {
+  east: 652,
+  south: 1906,
+  rx: 53.2 / SCALE,
+  rz: 29.2 / SCALE,
+};
+const HADDON_GRANDSTAND_BOX = [616, 1834, 726, 1878];
+const HADDON_SPORTS_CENTRE_BOX = [658, 1806, 704, 1878];
+
+const EAST_RAIL_SURVEY = [
+  [-170, 684], [-85, 780], [85, 868], [408, 1077], [577, 1197], [675, 1270],
+  [721, 1312], [768, 1367], [803, 1413], [838, 1475], [869, 1546], [890, 1620],
+  [900, 1670], [906, 1727], [907, 1810], [903, 1849], [892, 1913], [877, 1962],
+  [867, 1986], [842, 2031], [820, 2064], [794, 2094], [685, 2199], [643, 2243],
+  [615, 2282], [590, 2332], [578, 2368], [568, 2415], [565, 2462], [566, 2493],
+  [569, 2519], [578, 2561], [590, 2596], [605, 2629], [620, 2666], [628, 2685],
+  [639, 2710], [664, 2770], [672, 2796], [682, 2844],
+];
+const TOLO_COASTAL = [
+  [119, 821], [260, 914], [591, 1145], [708, 1235], [760, 1285], [809, 1339],
+  [860, 1414], [900, 1496], [918, 1546], [931, 1597], [945, 1660], [951, 1707],
+  [957, 1757], [959, 1797], [957, 1864], [954, 1899], [936, 1998], [934, 2004],
+  [877, 2315], [861, 2399], [852, 2452], [846, 2476], [838, 2517], [837, 2524],
+  [790, 2769], [786, 2787],
+];
+const TOLO_INLAND = [
+  [109, 839], [340, 993], [580, 1162], [686, 1242], [721, 1273], [781, 1335],
+  [824, 1392], [876, 1487], [903, 1564], [926, 1663], [929, 1689], [934, 1734],
+  [935, 1809], [935, 1847], [934, 1886], [928, 1931], [926, 1942], [894, 2111],
+  [882, 2177], [878, 2194], [868, 2260], [850, 2365], [770, 2780],
+];
+const TOLO_HIGHWAY_SURVEY = TOLO_COASTAL.map((p, i) => {
+  const q = TOLO_INLAND[Math.min(i, TOLO_INLAND.length - 1)];
+  return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+});
+
+const LANDMARK_FOOTPRINTS = [
+  { name: 'University Mall lawn', ring: [[96, 1722], [248, 1722], [248, 1754], [96, 1754]] },
+  { name: 'University Mall reflecting pool', ring: [[150, 1732], [202, 1732], [202, 1745], [150, 1745]] },
+  { name: 'Gate of Wisdom', ring: [[78, 1726], [112, 1726], [112, 1754], [78, 1754]] },
+  { name: 'Lions Pavilion', ring: [[488, 2112], [506, 2112], [506, 2130], [488, 2130]] },
+  { name: 'Arched Bridge', ring: [[464, 2132], [486, 2132], [486, 2152], [464, 2152]] },
+  { name: 'Crooked Bridge', ring: [[556, 2140], [588, 2140], [588, 2164], [556, 2164]] },
+  { name: 'Pavilion of Harmony', ring: [[546, 1500], [582, 1500], [582, 1536], [546, 1536]] },
+  { name: 'University Station platforms', ring: [[548, 2368], [612, 2368], [612, 2478], [548, 2478]] },
+  { name: 'University Station bus terminus', ring: [[578, 2412], [640, 2412], [640, 2476], [578, 2476]] },
+  { name: 'Cheng Yu Tung Building', ring: [[612, 2496], [670, 2496], [670, 2574], [612, 2574]] },
+  { name: 'Hyatt Regency Sha Tin', ring: [[655.5, 2554.2], [725.1, 2554.2], [725.1, 2652.3], [655.5, 2652.3]] },
+  { name: 'CUHK Medical Centre', ring: [[637.1, 2354.6], [769.3, 2354.6], [769.3, 2451.9], [637.1, 2451.9]] },
+  { name: 'Golden Egg plaza', ring: [[638, 918], [742, 918], [742, 1018], [638, 1018]] },
+];
+
 export function surveyToScene(east, south) {
   return [
     CYT_SCENE[0] + (east - ANCHOR[0]) * SCALE,
@@ -255,22 +309,93 @@ function zoneExclusionLists() {
 }
 
 const LANDMARK_CLEARANCE = [
-  { name: 'New Asia Water Tower', east: 427.0, south: 1604.5, radius: 14 },
-  { name: 'United College Water Tower', east: 77.5, south: 1591.5, radius: 14 },
-  { name: 'Pavilion of Harmony', east: 564.0, south: 1518.0, radius: 18 },
-  { name: 'University Mall', east: 191.0, south: 1738.0, radius: 16 },
-  { name: 'Gate of Wisdom', east: 91.0, south: 1740.0, radius: 14 },
+  { name: 'New Asia Water Tower', east: 427.0, south: 1604.5, radius: 16 },
+  { name: 'United College Water Tower', east: 77.5, south: 1591.5, radius: 16 },
+  { name: 'Pavilion of Harmony', east: 564.0, south: 1518.0, radius: 22 },
+  { name: 'University Mall', east: 191.0, south: 1738.0, radius: 18 },
+  { name: 'Gate of Wisdom', east: 91.0, south: 1740.0, radius: 16 },
   { name: 'Lake Ad Excellentiam', east: 516.0, south: 2178.0, radius: 42 },
-  { name: 'Haddon-Cave grandstand', east: 652.0, south: 1906.0, radius: 82 },
-  { name: 'Lingnan Stadium', east: 504.9, south: 2242.8, radius: 58 },
-  { name: 'Hyatt Regency Sha Tin', east: 690.3, south: 2603.2, radius: 52 },
-  { name: 'CUHK Medical Centre', east: 703.2, south: 2403.2, radius: 62 },
+  { name: 'Lingnan Stadium', east: 504.9, south: 2242.8, radius: 62 },
+  { name: 'Hyatt Regency Sha Tin', east: 690.3, south: 2603.2, radius: 54 },
+  { name: 'CUHK Medical Centre', east: 703.2, south: 2403.2, radius: 64 },
+  { name: 'Golden Egg', east: 686.0, south: 966.0, radius: 32 },
 ];
+
+function inHaddonEllipse(east, south, pad = 0) {
+  const dx = (east - HADDON_CAVE.east) / (HADDON_CAVE.rx + pad);
+  const dz = (south - HADDON_CAVE.south) / (HADDON_CAVE.rz + pad);
+  return dx * dx + dz * dz <= 1;
+}
+
+function ringHitsEllipse(ring, pad = 0) {
+  if (!ring || ring.length < 3) return false;
+  const [east, south] = ringCentroid(ring);
+  if (inHaddonEllipse(east, south, pad)) return true;
+  if (ring.some((p) => inHaddonEllipse(p[0], p[1], pad))) return true;
+  if (pointInRing(HADDON_CAVE.east, HADDON_CAVE.south, ring)) return true;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    for (const t of [0.25, 0.5, 0.75]) {
+      if (inHaddonEllipse(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, pad)) return true;
+    }
+  }
+  return false;
+}
+
+function ringHitsSurveyBox(ring, box, pad = 1.2) {
+  if (!ring || ring.length < 3) return false;
+  const [east, south] = ringCentroid(ring);
+  if (inSurveyBox(east, south, box, pad)) return true;
+  if (ring.some((p) => inSurveyBox(p[0], p[1], box, pad))) return true;
+  const [e0, s0, e1, s1] = box;
+  const corners = [[e0, s0], [e1, s0], [e1, s1], [e0, s1]];
+  return corners.some((p) => pointInRing(p[0], p[1], ring));
+}
+
+function ringHitsFootprint(ring, footprint, pad = 1.4) {
+  if (!ring || ring.length < 3) return false;
+  const [east, south] = ringCentroid(ring);
+  if (pointInRing(east, south, footprint) || distToRing(east, south, footprint) < pad) return true;
+  if (ring.some((p) => pointInRing(p[0], p[1], footprint) || distToRing(p[0], p[1], footprint) < pad)) return true;
+  return footprint.some((p) => pointInRing(p[0], p[1], ring));
+}
+
+function ringHitsCorridor(ring, line, halfWidth) {
+  if (!ring || ring.length < 3) return false;
+  const [east, south] = ringCentroid(ring);
+  if (distToPolyline(east, south, line) <= halfWidth) return true;
+  if (ring.some((p) => distToPolyline(p[0], p[1], line) <= halfWidth)) return true;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    for (const t of [0.25, 0.5, 0.75]) {
+      if (distToPolyline(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, line) <= halfWidth) return true;
+    }
+  }
+  return false;
+}
+
+function haddonCaveHit(east, south, ring) {
+  if (inHaddonEllipse(east, south, 1.6)) return true;
+  if (inSurveyBox(east, south, HADDON_GRANDSTAND_BOX, 1.6)) return true;
+  if (inSurveyBox(east, south, HADDON_SPORTS_CENTRE_BOX, 1.6)) return true;
+  if (!ring) return false;
+  if (ringHitsEllipse(ring, 1.2)) return true;
+  if (ringHitsSurveyBox(ring, HADDON_GRANDSTAND_BOX, 1.2)) return true;
+  if (ringHitsSurveyBox(ring, HADDON_SPORTS_CENTRE_BOX, 1.2)) return true;
+  return false;
+}
 
 function landmarkClearanceHit(east, south, ring) {
   for (const pad of LANDMARK_CLEARANCE) {
     if (Math.hypot(east - pad.east, south - pad.south) <= pad.radius) return true;
     if (ring && ring.some((p) => Math.hypot(p[0] - pad.east, p[1] - pad.south) <= pad.radius * 0.82)) return true;
+    if (ring && distToRing(pad.east, pad.south, ring) <= pad.radius * 0.72) return true;
+  }
+  for (const item of LANDMARK_FOOTPRINTS) {
+    if (pointInRing(east, south, item.ring) || distToRing(east, south, item.ring) < 1.6) return true;
+    if (ring && ringHitsFootprint(ring, item.ring, 1.2)) return true;
   }
   return false;
 }
@@ -281,9 +406,14 @@ function pointInCampusClearance(east, south, ring, buildingIndex) {
   if (typeof pointOnCycleTrack === 'function' && pointOnCycleTrack(east, south, 4)) return true;
   if (ring && ring.some((p) => typeof pointOnCycleTrack === 'function' && pointOnCycleTrack(p[0], p[1], 4))) return true;
   if (pointInRing(east, south, STADIUM_RING) || distToRing(east, south, STADIUM_RING) < 10) return true;
-  if (Math.hypot(east - 652, south - 1906) < 78) return true;
-  if (ring && ring.some((p) => Math.hypot(p[0] - 652, p[1] - 1906) < 70)) return true;
+  if (ring && (ringHitsFootprint(ring, STADIUM_RING, 8) || ring.some((p) => distToRing(p[0], p[1], STADIUM_RING) < 8))) return true;
+  if (haddonCaveHit(east, south, ring)) return true;
   if (east > 455 && east < 560 && south > 2175 && south < 2340) return true;
+  if (ring && ring.some((p) => p[0] > 455 && p[0] < 560 && p[1] > 2175 && p[1] < 2340)) return true;
+  if (distToPolyline(east, south, EAST_RAIL_SURVEY) <= 7.4) return true;
+  if (ring && ringHitsCorridor(ring, EAST_RAIL_SURVEY, 6.8)) return true;
+  if (distToPolyline(east, south, TOLO_HIGHWAY_SURVEY) <= 18) return true;
+  if (ring && ringHitsCorridor(ring, TOLO_HIGHWAY_SURVEY, 16.5)) return true;
   if (landmarkClearanceHit(east, south, ring)) return true;
   for (const list of zoneExclusionLists()) {
     for (const item of list || []) {
@@ -291,6 +421,83 @@ function pointInCampusClearance(east, south, ring, buildingIndex) {
     }
   }
   return false;
+}
+
+function scenePointInHaddonApron(x, z, pad = 0.6) {
+  const [east, south] = sceneToSurvey(x, z);
+  return inHaddonEllipse(east, south, pad);
+}
+
+function objectOverlapsHaddonApron(obj) {
+  let hit = false;
+  obj.updateWorldMatrix(true, true);
+  obj.traverse((child) => {
+    if (hit || !child.isMesh || !child.geometry) return;
+    const pos = child.geometry.getAttribute('position');
+    if (!pos) return;
+    const step = Math.max(1, Math.floor(pos.count / 240));
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i += step) {
+      v.fromBufferAttribute(pos, i);
+      child.localToWorld(v);
+      if (v.y < 0.4) continue;
+      if (scenePointInHaddonApron(v.x, v.z, 0.8)) {
+        hit = true;
+        return;
+      }
+    }
+  });
+  return hit;
+}
+
+function clearHaddonCaveSceneIntrusions(campusGroup) {
+  const scene = campusGroup && campusGroup.parent;
+  if (!scene) return false;
+  const shho = scene.getObjectByName('sh-ho-college');
+  if (!shho) return false;
+  if (!shho.userData.w7aHaddonCleared) {
+    for (const child of shho.children) {
+      if (!objectOverlapsHaddonApron(child)) continue;
+      let guard = 0;
+      while (objectOverlapsHaddonApron(child) && guard < 48) {
+        child.position.x -= 0.85;
+        child.updateWorldMatrix(true, true);
+        guard += 1;
+      }
+    }
+    shho.userData.w7aHaddonCleared = true;
+  }
+  const shaw = scene.getObjectByName('cuhk-shaw-west-landmarks');
+  if (shaw) {
+    shaw.traverse((obj) => {
+      if (!obj.isMesh || obj.userData.w7aHaddonTreeHidden) return;
+      const parentName = obj.parent && obj.parent.name;
+      if (parentName && parentName !== 'cuhk-shaw-west-landmarks') return;
+      const geo = obj.geometry;
+      if (!geo || (geo.type !== 'CylinderGeometry' && geo.type !== 'IcosahedronGeometry')) return;
+      const wp = new THREE.Vector3();
+      obj.getWorldPosition(wp);
+      if (scenePointInHaddonApron(wp.x, wp.z, 1.4)) {
+        obj.visible = false;
+        obj.userData.w7aHaddonTreeHidden = true;
+      }
+    });
+  }
+  return true;
+}
+
+function scheduleHaddonCaveSceneClearance(campusGroup) {
+  let tries = 0;
+  const tick = () => {
+    tries += 1;
+    const done = clearHaddonCaveSceneIntrusions(campusGroup);
+    if (!done && tries < 120) requestAnimationFrame(tick);
+    else if (done && tries < 8) requestAnimationFrame(tick);
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+  setTimeout(() => clearHaddonCaveSceneIntrusions(campusGroup), 240);
+  setTimeout(() => clearHaddonCaveSceneIntrusions(campusGroup), 900);
+  setTimeout(() => clearHaddonCaveSceneIntrusions(campusGroup), 1800);
 }
 
 function buildingExcluded(ring, buildingIndex, lakeRing) {
@@ -1188,6 +1395,7 @@ export function buildCampus(data) {
   addPenthouses(group, penthouses);
   addTrees(group, data, sampler, flatten);
   claimArticulatedOsmFacades(group);
+  scheduleHaddonCaveSceneClearance(group);
 
   group.userData.sampler = sampler;
   group.userData.flatten = flatten;
