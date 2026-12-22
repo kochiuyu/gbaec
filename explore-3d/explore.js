@@ -33,8 +33,13 @@ import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
 import { createScienceParkLandmarks } from './landmarks/science-park.js';
+import * as ScienceParkModule from './landmarks/science-park.js';
 import { createCampusCoastline } from './campus-coastline.js';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
+import * as CycleTrackModule from './campus-cycle-track.js';
+
+const SCIENCE_PARK_EXCLUSIONS = ScienceParkModule.SCIENCE_PARK_EXCLUSIONS || [];
+const CYCLE_TRACK_EXCLUSIONS = CycleTrackModule.CYCLE_TRACK_EXCLUSIONS || [];
 
 const EYE = 1.62;
 const GUIDE_END = 90;
@@ -136,6 +141,17 @@ const CAMPUS_WAYPOINTS = [
     walk: { pos: [210, 18, 40], look: [-80, 22, -180] },
   },
   {
+    id: 'station-cyt',
+    kicker: 'Campus',
+    title: 'Station → CYT (Room 928)',
+    help: 'University Station, Exit B, and Cheng Yu Tung Building (CYT), venue of Room 928.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [92, 108, -48], look: [-4, 2, 16], fov: 50 },
+    walk: { t: 10.6 },
+  },
+  {
     id: 'yia',
     kicker: 'Campus',
     title: 'Yasumoto International Academic Park',
@@ -149,7 +165,7 @@ const CAMPUS_WAYPOINTS = [
   {
     id: 'chungchi',
     kicker: 'Campus',
-    title: 'Chung Chi College & Lake Ad Excellentiam',
+    title: 'Chung Chi & Lake Ad Excellentiam',
     help: 'Chung Chi College around Lake Ad Excellentiam (未圓湖).',
     scene: 'route',
     t: 0.7,
@@ -158,15 +174,59 @@ const CAMPUS_WAYPOINTS = [
     walk: { pos: [-40, 10, -140], look: [-70, 8, -172] },
   },
   {
+    id: 'sports',
+    kicker: 'Campus',
+    title: 'Lingnan & Haddon-Cave Sports',
+    help: 'Lingnan Stadium and Sir Philip Haddon-Cave Sports Field.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [78, 124, -62], look: [-30, 18, -214], fov: 50 },
+    walk: { pos: [-48, 12, -96], look: [-72, 10, -118] },
+  },
+  {
     id: 'mall',
     kicker: 'Campus',
-    title: 'Central Campus / University Mall & Library',
+    title: 'University Mall & Library',
     help: 'University Mall running west to the University Library on the central hillside.',
     scene: 'route',
     t: 0.7,
     campus: true,
     orbit: { pos: [-120, 128, -292], look: [-268, 52, -386], fov: 48 },
     walk: { pos: [-220, 58, -350], look: [-280, 52, -386] },
+  },
+  {
+    id: 'science-eng',
+    kicker: 'Campus',
+    title: 'Science Centre & Engineering',
+    help: 'Science Centre courtyard with Ho Sin-Hang and William M.W. Mong Engineering.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [-48, 132, -228], look: [-168, 54, -338], fov: 48 },
+    walk: { pos: [-150, 56, -300], look: [-168, 52, -338] },
+  },
+  {
+    id: 'new-asia',
+    kicker: 'Campus',
+    title: 'New Asia & Pavilion of Harmony',
+    help: 'New Asia College hillside, water tower, and Pavilion of Harmony.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [36, 152, -392], look: [-88, 74, -498], fov: 50 },
+    walk: { pos: [-70, 78, -470], look: [-110, 74, -500] },
+  },
+  {
+    id: 'united-shaw',
+    kicker: 'Campus',
+    title: 'United & Shaw Colleges',
+    help: 'United College and Shaw College on the western hilltops.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [-248, 172, -392], look: [-418, 76, -538], fov: 50 },
+    walk: { pos: [-320, 78, -500], look: [-400, 74, -540] },
   },
   {
     id: 'colleges',
@@ -179,6 +239,28 @@ const CAMPUS_WAYPOINTS = [
     orbit: { pos: [-210, 176, -390], look: [-360, 72, -560], fov: 50 },
     walk: { pos: [-300, 78, -520], look: [-360, 74, -588] },
   },
+  {
+    id: 'science-park',
+    kicker: 'Campus',
+    title: 'Hong Kong Science Park (Golden Egg)',
+    help: 'Hong Kong Science Park waterfront and the Golden Egg auditorium.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [168, 96, -668], look: [46, 12, -798], fov: 50 },
+    walk: { pos: [70, 10, -760], look: [28, 12, -810] },
+  },
+  {
+    id: 'tolo-cycle',
+    kicker: 'Campus',
+    title: 'Tolo Harbour & Cycling Track',
+    help: 'Tolo Harbour shoreline and the waterfront cycling track.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [368, 92, -72], look: [228, 6, -228], fov: 50 },
+    walk: { pos: [250, 6, -180], look: [230, 4, -240] },
+  },
 ];
 
 const ALL_WAYPOINTS = WAYPOINTS.concat(CAMPUS_WAYPOINTS);
@@ -186,8 +268,8 @@ const ALL_WAYPOINTS = WAYPOINTS.concat(CAMPUS_WAYPOINTS);
 const LABELS = {
   route: [
     // Anchors follow the Rev 91 structures in walkthrough.js.
-    { id: 'overview', text: 'Cheng Yu Tung Building', pos: [-2.1, 24.8, 56.3], aerial: true, priority: 1 },
-    { id: 'station', text: 'University Station', pos: [-18.3, 9.8, -11.7], aerial: true, priority: 2 },
+    { id: 'overview', text: 'Cheng Yu Tung Building (CYT)', pos: [-2.1, 24.8, 56.3], aerial: true, priority: 1, tier: 1 },
+    { id: 'station', text: 'University Station', pos: [-18.3, 9.8, -11.7], aerial: true, priority: 2, tier: 1 },
     { id: 'station', text: 'Exit B', pos: [-15.48, 5.6, -3.85], aerial: true, priority: 3 },
     { id: 'interchange', text: 'Bus / minibus / taxi', pos: [1.2, 6.2, 17.4], aerial: true, priority: 4 },
     { id: 'walk', text: 'Covered walk', pos: [-18.4, 5.2, 22.2], aerial: true, priority: 5 },
@@ -540,6 +622,10 @@ function buildLabels() {
       btn.dataset.campus = '0';
       btn.dataset.band = 'hero';
       btn.dataset.priority = String(label.priority || 10);
+      btn.dataset.tier = String(label.tier || (label.interior ? 3 : 2));
+      btn.dataset.key = canonicalLabelKey(label.id, label.text);
+      btn.style.opacity = '0';
+      btn.dataset.opacity = '0';
       btn.addEventListener('click', (ev) => {
         ev.preventDefault();
         jumpTo(label.id);
@@ -549,11 +635,98 @@ function buildLabels() {
   }
 }
 
+const LABEL_TEXT_CANON = {
+  'ho sin-hang engineering building': 'Ho Sin-Hang Engineering',
+  'ho sin-hang engineering': 'Ho Sin-Hang Engineering',
+  'mong engineering building': 'William M.W. Mong Engineering',
+  'william m.w. mong engineering building': 'William M.W. Mong Engineering',
+  'william m.w. mong engineering': 'William M.W. Mong Engineering',
+  'cheng yu tung building': 'Cheng Yu Tung Building (CYT)',
+  'cheng yu tung building (cyt)': 'Cheng Yu Tung Building (CYT)',
+  'university science centre': 'Science Centre',
+  'science centre': 'Science Centre',
+  'hyatt regency sha tin': 'Hyatt Regency',
+  'hyatt regency': 'Hyatt Regency',
+  'cuhk medical centre': 'CUHK Medical Centre',
+  'golden egg': 'Golden Egg',
+  'hong kong science park': 'Hong Kong Science Park',
+  yia: 'YIA',
+  'lake ad excellentiam': 'Lake Ad Excellentiam',
+  'haddon-cave sports field': 'Haddon-Cave Sports Field',
+  'sir philip haddon-cave sports field': 'Haddon-Cave Sports Field',
+};
+
+const LABEL_ID_CANON = {
+  'mong-engineering': 'mong-eng',
+  'mong-eng': 'mong-eng',
+  'ho-sin-hang': 'ho-sin-hang',
+  newasia: 'new-asia',
+  colleges: 'new-asia',
+  overview: 'cyt',
+  cyt: 'cyt',
+};
+
+const TIER1_IDS = new Set([
+  'overview', 'cyt', 'station', 'room928', 'mall', 'library', 'science', 'lake',
+  'stadium', 'haddon-cave', 'harmony', 'golden-egg', 'science-park', 'hyatt', 'cuhkmc',
+]);
+
+const TIER1_TEXT = [
+  'cheng yu tung building (cyt)',
+  'university station',
+  'room 928',
+  'university mall',
+  'university library',
+  'science centre',
+  'lake ad excellentiam',
+  'lingnan stadium',
+  'haddon-cave sports field',
+  'pavilion of harmony',
+  'golden egg',
+  'hong kong science park',
+  'hyatt regency',
+  'cuhk medical centre',
+];
+
+const TIER3_IDS = new Set([
+  'arch', 'crooked', 'pavilion', 'pool', 'new-asia-water-tower', 'united-water-tower',
+  'shaw-lt', 'pgh', 'ihouse', 'xuesi', 'chih-hsing', 'mei-yun', 'adam-schall',
+  'uc-tennis', 'si-yuan', 'uc-plaza', 'na-plaza', 'cheung-chuk-shan', 'sports-centre',
+  'ming-hua', 'chung-chi-tang', 'wen-lin-tang', 'grand-plaza', 'tin-ka-ping',
+  'fulton', 'uab', 'art-museum', 'ics', 'kao',
+]);
+
 function shortCampusLabel(text) {
   return String(text || '')
     .replace(/\s*[·•].*$/, '')
-    .replace('YIA', 'YIA')
+    .replace(/\s+Building$/i, (match, offset, full) => (
+      /engineering/i.test(full) ? '' : match
+    ))
     .trim();
+}
+
+function canonicalLabelText(text) {
+  const stripped = shortCampusLabel(text);
+  return LABEL_TEXT_CANON[stripped.toLowerCase()] || stripped;
+}
+
+function canonicalLabelId(id) {
+  return LABEL_ID_CANON[id] || id;
+}
+
+function canonicalLabelKey(id, text) {
+  return canonicalLabelId(id) + '|' + canonicalLabelText(text).toLowerCase();
+}
+
+function classifyLabelTier(id, text) {
+  const canonId = canonicalLabelId(id);
+  const canonText = canonicalLabelText(text).toLowerCase();
+  if (TIER1_IDS.has(id) || TIER1_IDS.has(canonId) || TIER1_TEXT.includes(canonText)) return 1;
+  if (TIER3_IDS.has(id) || TIER3_IDS.has(canonId)) return 3;
+  if (/\b(hall|hostel|house|residence|tang)\b/i.test(canonText) && !/shaw hall|concert/i.test(canonText)) {
+    return 3;
+  }
+  return 2;
 }
 
 function campusJumpId(id) {
@@ -564,33 +737,48 @@ function campusJumpId(id) {
     arch: 'chungchi',
     crooked: 'chungchi',
     chapel: 'chungchi',
-    stadium: 'yia',
+    stadium: 'sports',
+    'haddon-cave': 'sports',
     mall: 'mall',
     gate: 'mall',
     library: 'mall',
-    science: 'mall',
+    science: 'science-eng',
     lsk: 'mall',
-    harmony: 'colleges',
-    'new-asia-water-tower': 'colleges',
-    'united-water-tower': 'colleges',
+    kao: 'science-eng',
+    rrs: 'science-eng',
+    'lady-shaw': 'science-eng',
+    mmw: 'science-eng',
+    harmony: 'new-asia',
+    'new-asia-water-tower': 'new-asia',
+    'united-water-tower': 'united-shaw',
     chungchi: 'chungchi',
-    colleges: 'colleges',
-    shaw: 'colleges',
-    'kuo-mou': 'colleges',
-    'wen-lan': 'colleges',
-    'shaw-lt': 'colleges',
-    wys: 'colleges',
-    lws: 'colleges',
-    morningside: 'yia',
-    shho: 'chungchi',
+    colleges: 'new-asia',
+    shaw: 'united-shaw',
+    'kuo-mou': 'united-shaw',
+    'wen-lan': 'united-shaw',
+    'shaw-lt': 'united-shaw',
+    wys: 'united-shaw',
+    lws: 'united-shaw',
+    cwc: 'science-park',
+    morningside: 'sports',
+    shho: 'sports',
     'esther-lee': 'chungchi',
     pommerenke: 'chungchi',
     'shaw-hall': 'mall',
     sino: 'chungchi',
-    'ho-sin-hang': 'mall',
-    'new-asia': 'colleges',
-    united: 'colleges',
+    'ho-sin-hang': 'science-eng',
+    'mong-eng': 'science-eng',
+    'mong-engineering': 'science-eng',
+    'new-asia': 'new-asia',
+    united: 'united-shaw',
+    hyatt: 'station-cyt',
+    cuhkmc: 'station-cyt',
+    'golden-egg': 'science-park',
+    'science-park': 'science-park',
+    'grand-plaza': 'science-park',
     'cuhk-overview': 'cuhk-overview',
+    tolo: 'tolo-cycle',
+    'cycle-track': 'tolo-cycle',
   };
   return map[id] || 'cuhk-overview';
 }
@@ -599,7 +787,7 @@ function addCampusLabel(label) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'map-label';
-  btn.textContent = shortCampusLabel(label.text);
+  btn.textContent = canonicalLabelText(label.text);
   btn.dataset.scene = 'route';
   btn.dataset.id = campusJumpId(label.id);
   btn.dataset.pos = label.pos.join(',');
@@ -608,7 +796,12 @@ function addCampusLabel(label) {
   btn.dataset.campus = '1';
   btn.dataset.band = label.band || 'mid';
   btn.dataset.priority = String(label.priority || 20);
+  btn.dataset.tier = String(label.tier || classifyLabelTier(label.id, label.text));
+  btn.dataset.key = canonicalLabelKey(label.id, label.text);
   btn.dataset.minor = label.minor ? '1' : '0';
+  btn.dataset.core = label.core ? '1' : '0';
+  btn.style.opacity = '0';
+  btn.dataset.opacity = '0';
   btn.addEventListener('click', (ev) => {
     ev.preventDefault();
     jumpTo(btn.dataset.id);
@@ -620,18 +813,30 @@ function buildCampusLabels() {
   if (!campusRoot) return;
   const extras = [
     { id: 'chungchi', text: 'Chung Chi College', survey: [376, 2140], lift: 12, band: 'mid', priority: 12 },
-    { id: 'colleges', text: 'New Asia College', survey: [427, 1604.5], lift: 14, band: 'far', priority: 13 },
-    { id: 'colleges', text: 'United College', survey: [77.5, 1591.5], lift: 14, band: 'far', priority: 14 },
+    { id: 'new-asia', text: 'New Asia College', survey: [427, 1604.5], lift: 14, band: 'far', priority: 13 },
+    { id: 'united', text: 'United College', survey: [77.5, 1591.5], lift: 14, band: 'far', priority: 14 },
     { id: 'shaw', text: 'Shaw College', survey: [-320, 1368], lift: 16, band: 'far', priority: 8 },
-    { id: 'cuhk-overview', text: 'Tolo Harbour', survey: [1180, 2360], lift: 8, band: 'far', priority: 16 },
+    { id: 'tolo', text: 'Tolo Harbour', survey: [1180, 2360], lift: 8, band: 'far', priority: 16 },
+    { id: 'cycle-track', text: 'Tolo Harbour Cycling Track', survey: [1040, 1864], lift: 8, band: 'far', priority: 11 },
+    { id: 'cyt', text: 'Cheng Yu Tung Building (CYT)', survey: [636, 2529], lift: 26, band: 'mid', priority: 1 },
+    { id: 'station', text: 'University Station', survey: [603, 2417], lift: 12, band: 'mid', priority: 2 },
   ];
   const merged = [];
-  const seen = new Set();
+  const seenText = new Set();
+  const seenId = new Set();
   const push = (label) => {
-    const key = shortCampusLabel(label.text).toLowerCase();
-    if (seen.has(key)) return;
-    seen.add(key);
-    merged.push(label);
+    const text = canonicalLabelText(label.text);
+    const id = canonicalLabelId(label.id);
+    const textKey = text.toLowerCase();
+    if (seenText.has(textKey) || seenId.has(id)) return;
+    seenText.add(textKey);
+    seenId.add(id);
+    merged.push({
+      ...label,
+      id: label.id,
+      text,
+      tier: label.tier || classifyLabelTier(label.id, text),
+    });
   };
   for (const label of (landmarkRoot && landmarkRoot.userData.labels) || []) {
     const minorIds = new Set(['arch', 'crooked', 'pavilion']);
@@ -653,8 +858,10 @@ function buildCampusLabels() {
       pos: [x, ground + label.lift, z],
       band: label.band,
       priority: label.priority,
+      core: label.id === 'cyt' || label.id === 'station',
     });
   }
+  merged.sort((a, b) => (a.tier - b.tier) || ((a.priority || 20) - (b.priority || 20)));
   merged.forEach(addCampusLabel);
 }
 
@@ -664,6 +871,31 @@ function aerialOverview() {
 
 function campusAerial() {
   return state.mode === 'orbit' && state.sceneKey === 'route' && runtime.camera.position.y > 70;
+}
+
+function rectsOverlap(a, b, padX = 8, padY = 6) {
+  return !(a.right + padX < b.left || a.left - padX > b.right || a.bottom + padY < b.top || a.top - padY > b.bottom);
+}
+
+function fadeLabel(btn, target, dt = 0.05) {
+  const goal = Math.max(0, Math.min(1, target));
+  const current = Number(btn.dataset.opacity || btn.style.opacity || 0);
+  const rate = goal > current ? 7.5 : 14;
+  const next = current + (goal - current) * Math.min(1, rate * dt);
+  const snapped = Math.abs(goal - next) < 0.03 ? goal : next;
+  btn.dataset.opacity = String(snapped);
+  btn.style.opacity = String(snapped);
+  btn.style.pointerEvents = snapped > 0.45 ? 'auto' : 'none';
+  btn.hidden = snapped < 0.02;
+  btn.setAttribute('aria-hidden', snapped < 0.02 ? 'true' : 'false');
+}
+
+function hideLabelNow(btn) {
+  btn.dataset.opacity = '0';
+  btn.style.opacity = '0';
+  btn.style.pointerEvents = 'none';
+  btn.hidden = true;
+  btn.setAttribute('aria-hidden', 'true');
 }
 
 function updateLabels() {
@@ -676,36 +908,38 @@ function updateLabels() {
   els.labels.style.display = show ? 'block' : 'none';
   if (!show) return;
   const aerial = aerialOverview();
+  const camY = runtime.camera.position.y;
+  const closeZoom = camY < 78;
+  const now = performance.now();
+  const dt = Math.min(0.05, Math.max(0.008, (now - (updateLabels.lastTs || now)) / 1000));
+  updateLabels.lastTs = now;
   const placed = [];
-  const buttons = [...els.labels.querySelectorAll('.map-label')].sort(
-    (a, b) => Number(a.dataset.priority) - Number(b.dataset.priority)
-  );
+  const buttons = [...els.labels.querySelectorAll('.map-label')].sort((a, b) => {
+    const tier = Number(a.dataset.tier || 2) - Number(b.dataset.tier || 2);
+    if (tier) return tier;
+    return Number(a.dataset.priority) - Number(b.dataset.priority);
+  });
   buttons.forEach((btn) => {
+    const hide = () => fadeLabel(btn, 0, dt);
     if (btn.dataset.scene !== state.sceneKey) {
-      btn.hidden = true;
+      hide();
       return;
     }
     if (aerial && btn.dataset.interior === '1') {
-      btn.hidden = true;
+      hide();
       return;
     }
-    if (btn.dataset.campus === '1' && state.sceneKey === 'route') {
-      const far = campusAerial();
-      if (btn.dataset.minor === '1' && runtime.camera.position.y > 150) {
-        btn.hidden = true;
-        return;
-      }
-      if (btn.dataset.band === 'far' && !far && runtime.camera.position.y < 36) {
-        btn.hidden = true;
-        return;
-      }
-      if (btn.dataset.band === 'mid' && runtime.camera.position.y < 22) {
-        btn.hidden = true;
-        return;
-      }
+    const tier = Number(btn.dataset.tier || 2);
+    if (btn.dataset.campus === '1' && state.sceneKey === 'route' && tier >= 3 && !closeZoom) {
+      hide();
+      return;
     }
     if (btn.dataset.campus !== '1' && campusAerial()) {
-      btn.hidden = true;
+      hide();
+      return;
+    }
+    if (btn.dataset.core === '1' && !campusAerial()) {
+      hide();
       return;
     }
     const [x, y, z] = btn.dataset.pos.split(',').map(Number);
@@ -714,41 +948,24 @@ function updateLabels() {
     const maxDist = state.sceneKey === 'corridor' ? 16 : (btn.dataset.campus === '1' ? 1400 : (btn.dataset.interior === '1' ? 42 : 220));
     const visible = dist < maxDist && tmpV.z > -1 && tmpV.z < 1 && Math.abs(tmpV.x) < 1.12 && Math.abs(tmpV.y) < 1.12;
     if (!visible) {
-      btn.hidden = true;
+      hide();
       return;
     }
     const left = (canvasRect.left - layerRect.left) + (tmpV.x * 0.5 + 0.5) * canvasRect.width;
-    let top = (canvasRect.top - layerRect.top) + (-tmpV.y * 0.5 + 0.5) * canvasRect.height;
+    const top = (canvasRect.top - layerRect.top) + (-tmpV.y * 0.5 + 0.5) * canvasRect.height;
     btn.hidden = false;
     btn.style.left = left + 'px';
     btn.style.top = top + 'px';
-    const overlaps = (r) => placed.some((p) => !(r.right + 8 < p.left || r.left - 8 > p.right || r.bottom + 6 < p.top || r.top - 6 > p.bottom));
-    const offsets = btn.dataset.campus === '1'
-      ? [[0, 0], [0, -26], [0, 26], [0, -52], [42, -20], [-42, -20], [0, 52], [56, 18], [-56, 18], [0, -78], [70, -40], [-70, -40]]
-      : [[0, 0], [0, -22], [0, -44], [0, 22]];
-    let placedOk = false;
-    for (const [dx, dy] of offsets) {
-      btn.style.left = (left + dx) + 'px';
-      btn.style.top = (top + dy) + 'px';
-      if (!overlaps(btn.getBoundingClientRect())) {
-        placedOk = true;
-        break;
-      }
-    }
-    if (!placedOk) {
-      btn.hidden = true;
-      return;
-    }
-    const placedRect = btn.getBoundingClientRect();
-    const half = placedRect.width / 2;
-    const clampedLeft = Math.max(half + 8, Math.min(layerRect.width - half - 8, parseFloat(btn.style.left)));
+    const half = Math.max(18, btn.getBoundingClientRect().width / 2);
+    const clampedLeft = Math.max(half + 8, Math.min(layerRect.width - half - 8, left));
     btn.style.left = clampedLeft + 'px';
-    const clampedRect = btn.getBoundingClientRect();
-    if (overlaps(clampedRect)) {
-      btn.hidden = true;
+    const rect = btn.getBoundingClientRect();
+    if (placed.some((p) => rectsOverlap(rect, p))) {
+      hideLabelNow(btn);
       return;
     }
-    placed.push(clampedRect);
+    placed.push(rect);
+    fadeLabel(btn, 1, dt);
   });
 }
 
@@ -837,6 +1054,9 @@ function jumpTo(id, { instant = false } = {}) {
   syncModeUi();
   if (instant) {
     applyScene(sceneKey, sceneT);
+    // Raise orbit limits before placing the camera so a jump out of Room 928
+    // is not clamped by the interior maxDistance left from the corridor.
+    configureOrbit();
     setCameraPose(pose);
     configureOrbit();
   } else {
@@ -876,7 +1096,7 @@ function setMode(mode) {
     els.viewport.focus();
     setStatus('Eye-level exploration. Drag to look, walk with WASD or the on-screen pad.');
   } else {
-    if (runtime.camera.position.y < 5 && state.sceneKey === 'route') {
+    if (state.sceneKey === 'corridor' || (runtime.camera.position.y < 5 && state.sceneKey === 'route')) {
       jumpTo(state.waypointId === 'overview' ? 'overview' : state.waypointId);
     }
     setStatus(waypointById(state.waypointId).help);
@@ -1050,7 +1270,7 @@ function bindUi() {
     });
   };
   addGroup('Conference Route (Station → Room 928)', WAYPOINTS);
-  addGroup('CUHK Campus Landmarks', CAMPUS_WAYPOINTS);
+  addGroup('Campus zones', CAMPUS_WAYPOINTS.filter((wp) => wp.id !== 'colleges'));
 
   els.playBtn.addEventListener('click', () => {
     if (state.mode !== 'guide') setMode('guide');
@@ -1257,6 +1477,8 @@ async function boot() {
       ...CHUNG_CHI_ACADEMIC_EXCLUSIONS,
       ...NA_UC_EXCLUSIONS,
       ...SHAW_WEST_EXCLUSIONS,
+      ...SCIENCE_PARK_EXCLUSIONS,
+      ...CYCLE_TRACK_EXCLUSIONS,
     ]),
   ]);
   runtime.scene.add(harbourRoot);
@@ -1352,6 +1574,17 @@ async function boot() {
       setCameraPose({ pos, look, fov });
       configureOrbit();
     },
+    getVisibleLabels: () => [...els.labels.querySelectorAll('.map-label')]
+      .filter((btn) => !btn.hidden && Number(btn.dataset.opacity || btn.style.opacity || 0) > 0.45)
+      .map((btn) => {
+        const r = btn.getBoundingClientRect();
+        return {
+          text: btn.textContent,
+          tier: Number(btn.dataset.tier || 2),
+          key: btn.dataset.key,
+          rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+        };
+      }),
   };
   window.__ready = true;
   requestAnimationFrame(tick);
