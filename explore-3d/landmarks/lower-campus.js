@@ -1,0 +1,1330 @@
+/**
+ * Photomatched hero landmarks for CUHK Lower Campus and Chung Chi College.
+ * Standalone Three.js ES module. Scene transform matches Rev 91 / campus.js:
+ *   scene_x = (east - 636) * 0.55
+ *   scene_z = 50 + (south - 2529) * 0.55
+ */
+
+const SCALE = 0.55;
+const ANCHOR_E = 636;
+const ANCHOR_S = 2529;
+const CYT_Z = 50;
+const DATUM = 12;
+const FLATTEN = { east: [575, 790], south: [2388, 2720] };
+
+const LAKE_RING = [
+  [463, 2120], [460, 2128], [459, 2130], [449, 2123], [454, 2118], [458, 2114],
+  [463, 2109], [466, 2104], [470, 2100], [475, 2097], [481, 2095], [486, 2094],
+  [492, 2094], [536, 2095], [542, 2096], [551, 2098], [562, 2103], [575, 2112],
+  [586, 2120], [594, 2127], [595, 2139], [590, 2150], [581, 2165], [579, 2174],
+  [583, 2184], [581, 2194], [577, 2201], [575, 2207], [576, 2217], [578, 2226],
+  [580, 2241], [580, 2257], [566, 2256], [565, 2242], [565, 2221], [563, 2191],
+  [561, 2179], [553, 2168], [540, 2158], [525, 2150], [506, 2146], [487, 2147],
+  [454, 2154], [446, 2152], [438, 2146], [436, 2138], [441, 2130], [449, 2128],
+  [457, 2132], [461, 2135], [493, 2133], [499, 2134], [504, 2133], [507, 2128],
+  [509, 2124], [510, 2116], [509, 2112], [508, 2111], [505, 2108], [499, 2107],
+  [495, 2106], [489, 2106], [484, 2106], [478, 2107], [473, 2109], [469, 2112],
+  [465, 2116],
+];
+
+const TRACK_RING = [
+  [459.3, 2193.5], [461.1, 2246.0], [463.1, 2295.3], [465.6, 2305.9], [467.9, 2312.1],
+  [471.3, 2318.4], [477.3, 2325.2], [485.0, 2328.9], [494.6, 2332.8], [508.6, 2334.1],
+  [519.9, 2332.0], [532.2, 2327.0], [537.6, 2323.2], [544.7, 2316.2], [548.0, 2308.7],
+  [549.5, 2302.7], [550.5, 2293.5], [548.4, 2243.2], [546.8, 2190.9], [545.9, 2183.5],
+  [543.6, 2177.3], [540.2, 2171.0], [533.1, 2162.8], [524.6, 2156.7], [514.9, 2152.8],
+  [501.6, 2151.4], [489.5, 2153.6], [477.9, 2159.5], [470.5, 2166.1], [464.9, 2174.1],
+  [461.7, 2181.4], [460.2, 2187.4],
+];
+
+const YIA = { e: 679.5, s: 2092.0, angle: -21 };
+const CHAPEL = { e: 259.0, s: 2128.5, angle: 6.5 };
+const PAVILION = { e: 496.62, s: 2120.83 };
+const ARCH = [[474, 2133], [474, 2150]];
+const CROOKED = [[551, 2168], [569, 2162], [573, 2141], [595, 2133]];
+const STADIUM = { e: 504.9, s: 2242.8 };
+const HALL = { e: 436.2, s: 2248.0 };
+
+function surveyToScene(east, south) {
+  return [
+    (east - ANCHOR_E) * SCALE,
+    CYT_Z + (south - ANCHOR_S) * SCALE,
+  ];
+}
+
+function sceneToSurvey(x, z) {
+  return [
+    ANCHOR_E + x / SCALE,
+    ANCHOR_S + (z - CYT_Z) / SCALE,
+  ];
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function makeTerrainSampler(terrain, datum = DATUM, flatten = FLATTEN) {
+  const { east0, south0, step, cols, rows, elev, water } = terrain;
+  function at(grid, i, j) {
+    const ii = Math.max(0, Math.min(cols - 1, i));
+    const jj = Math.max(0, Math.min(rows - 1, j));
+    return grid[jj * cols + ii];
+  }
+  function sample(east, south) {
+    const u = (east - east0) / step;
+    const v = (south - south0) / step;
+    const i = Math.floor(u);
+    const j = Math.floor(v);
+    const fu = u - i;
+    const fv = v - j;
+    const h = lerp(lerp(at(elev, i, j), at(elev, i + 1, j), fu), lerp(at(elev, i, j + 1), at(elev, i + 1, j + 1), fu), fv);
+    const w = lerp(lerp(at(water, i, j), at(water, i + 1, j), fu), lerp(at(water, i, j + 1), at(water, i + 1, j + 1), fu), fv);
+    return { elev: h, water: w };
+  }
+  function sceneHeight(east, south) {
+    const { elev: h, water: w } = sample(east, south);
+    if (w > 0.55) return -0.55;
+    let y = (h - datum) * SCALE;
+    if (flatten) {
+      const [e0, e1] = flatten.east;
+      const [s0, s1] = flatten.south;
+      const pad = 90;
+      const dx = east < e0 ? e0 - east : east > e1 ? east - e1 : 0;
+      const dz = south < s0 ? s0 - south : south > s1 ? south - s1 : 0;
+      const d = Math.hypot(dx, dz);
+      if (d <= 0) y = -0.06;
+      else if (d < pad) y = lerp(-0.06, y, d / pad);
+    }
+    return y;
+  }
+  return { sample, sceneHeight };
+}
+
+function resolveHelpers(helpers = {}) {
+  const campus = helpers.campusData || helpers.data || helpers.campus || null;
+  const toScene = typeof helpers.surveyToScene === 'function' ? helpers.surveyToScene : surveyToScene;
+  let sampler = null;
+  if (campus && campus.terrain) {
+    sampler = makeTerrainSampler(
+      campus.terrain,
+      campus.hero?.datumElevM ?? DATUM,
+      campus.hero?.flatten ?? FLATTEN
+    );
+  }
+  const getGroundY = (x, z) => {
+    if (typeof helpers.getGroundY === 'function') {
+      const y = helpers.getGroundY(x, z);
+      if (Number.isFinite(y)) return y;
+    }
+    if (sampler) {
+      const [east, south] = sceneToSurvey(x, z);
+      return sampler.sceneHeight(east, south);
+    }
+    return 0;
+  };
+  const lake = (campus && campus.lake && campus.lake[0]) || LAKE_RING;
+  return { campus, toScene, getGroundY, sampler, lake };
+}
+
+function mat(THREE, color, opts = {}) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    map: opts.map || null,
+    roughness: opts.roughness ?? 0.78,
+    metalness: opts.metalness ?? 0.04,
+    transparent: !!opts.transparent,
+    opacity: opts.opacity ?? 1,
+    depthWrite: opts.depthWrite ?? true,
+    side: opts.side ?? THREE.FrontSide,
+    polygonOffset: !!opts.polygonOffset,
+    polygonOffsetFactor: opts.polygonOffsetFactor ?? -1,
+    polygonOffsetUnits: opts.polygonOffsetUnits ?? -1,
+    emissive: opts.emissive ?? 0x000000,
+    emissiveIntensity: opts.emissiveIntensity ?? 0,
+    alphaTest: opts.alphaTest ?? 0,
+  });
+}
+
+function canvasTex(THREE, w, h, paint, repeat) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  paint(c.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  if (repeat) tex.repeat.set(repeat[0], repeat[1]);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function addMesh(group, mesh, cast = true) {
+  mesh.castShadow = cast;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  return mesh;
+}
+
+function box(THREE, w, h, d, material, x, y, z) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
+function cyl(THREE, rTop, rBot, h, material, x, y, z, segs = 16) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, segs), material);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
+function plane(THREE, w, h, material, x, y, z, rx = 0, ry = 0) {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+  mesh.position.set(x, y, z);
+  mesh.rotation.set(rx, ry, 0);
+  return mesh;
+}
+
+function placeSurvey(group, toScene, getGroundY, east, south, yLift = 0) {
+  const [x, z] = toScene(east, south);
+  group.position.set(x, getGroundY(x, z) + yLift, z);
+  return [x, z];
+}
+
+function footprintGround(toScene, getGroundY, points) {
+  let maxY = -Infinity;
+  let sx = 0;
+  let sz = 0;
+  for (const [e, s] of points) {
+    const [x, z] = toScene(e, s);
+    maxY = Math.max(maxY, getGroundY(x, z));
+    sx += x;
+    sz += z;
+  }
+  const n = Math.max(1, points.length);
+  const [cx, cz] = toScene(
+    points.reduce((a, p) => a + p[0], 0) / n,
+    points.reduce((a, p) => a + p[1], 0) / n
+  );
+  maxY = Math.max(maxY, getGroundY(cx, cz));
+  return { y: Number.isFinite(maxY) ? maxY : 0, x: sx / n, z: sz / n };
+}
+
+function makeStoneTexture(THREE) {
+  return canvasTex(THREE, 512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#7b7770';
+    ctx.fillRect(0, 0, w, h);
+    const tones = ['#6a665f', '#8a847b', '#5f5b55', '#918a80', '#736e66', '#847e74', '#5a564f'];
+    for (let i = 0; i < 420; i++) {
+      const x = (i * 97) % w;
+      const y = (i * 53) % h;
+      const rw = 10 + (i * 13) % 22;
+      const rh = 8 + (i * 7) % 16;
+      ctx.fillStyle = tones[i % tones.length];
+      ctx.beginPath();
+      ctx.moveTo(x, y + 2);
+      ctx.lineTo(x + rw * 0.7, y);
+      ctx.lineTo(x + rw, y + rh * 0.45);
+      ctx.lineTo(x + rw * 0.55, y + rh);
+      ctx.lineTo(x + 1, y + rh * 0.7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(48,44,40,0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }, [2.4, 2.2]);
+}
+
+function makeLatticeTexture(THREE) {
+  return canvasTex(THREE, 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#d8cfbc';
+    ctx.fillRect(0, 0, w, h);
+    const cell = 32;
+    for (let y = 0; y < h; y += cell) {
+      for (let x = 0; x < w; x += cell) {
+        ctx.fillStyle = '#cfc4ae';
+        ctx.fillRect(x, y, cell, cell);
+        ctx.fillStyle = '#8d8678';
+        ctx.fillRect(x + 7, y + 7, cell - 14, cell - 14);
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.fillRect(x + 1, y + 1, cell - 2, 2);
+      }
+    }
+  }, [6, 3]);
+}
+
+function makeStainedGlassTexture(THREE) {
+  return canvasTex(THREE, 256, 512, (ctx, w, h) => {
+    const panes = ['#7eb7c9', '#d9c56a', '#c96b5a', '#6aa37a', '#8aa0d4', '#e8dcc0', '#5f8f9c'];
+    const cols = 4;
+    const rows = 10;
+    const pw = w / cols;
+    const ph = h / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        ctx.fillStyle = panes[(r * 3 + c * 5) % panes.length];
+        ctx.fillRect(c * pw + 2, r * ph + 2, pw - 4, ph - 4);
+      }
+    }
+    ctx.strokeStyle = '#ece7dc';
+    ctx.lineWidth = 3;
+    for (let c = 0; c <= cols; c++) {
+      ctx.beginPath();
+      ctx.moveTo(c * pw, 0);
+      ctx.lineTo(c * pw, h);
+      ctx.stroke();
+    }
+    for (let r = 0; r <= rows; r++) {
+      ctx.beginPath();
+      ctx.moveTo(0, r * ph);
+      ctx.lineTo(w, r * ph);
+      ctx.stroke();
+    }
+  });
+}
+
+function makeTileTexture(THREE) {
+  return canvasTex(THREE, 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#2d6a45';
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 10) {
+      for (let x = 0; x < w; x += 12) {
+        const ox = (Math.floor(y / 10) % 2) * 6;
+        ctx.fillStyle = y % 20 === 0 ? '#3a7d54' : '#2f704a';
+        ctx.beginPath();
+        ctx.ellipse(x + ox + 6, y + 5, 6, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(12,28,18,0.35)';
+        ctx.stroke();
+      }
+    }
+  }, [4, 3]);
+}
+
+function makeWaterTexture(THREE) {
+  return canvasTex(THREE, 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#3a6e6a';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 80; i++) {
+      ctx.strokeStyle = `rgba(190, 220, 210, ${0.08 + (i % 5) * 0.025})`;
+      ctx.beginPath();
+      const y = (i * 17) % h;
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(w * 0.3, y + 4, w * 0.6, y - 3, w, y + 1);
+      ctx.stroke();
+    }
+  }, [6, 6]);
+}
+
+function makeGrassTexture(THREE) {
+  return canvasTex(THREE, 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#5a9a48';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      ctx.fillStyle = i % 3 === 0 ? '#6aaa52' : i % 3 === 1 ? '#4e8a3e' : '#5f9c4a';
+      ctx.fillRect((i * 37) % w, (i * 19) % h, 2, 3);
+    }
+  }, [8, 12]);
+}
+
+function makeTrackTexture(THREE) {
+  return canvasTex(THREE, 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#b55238';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = `rgba(90, 30, 20, ${0.04 + (i % 4) * 0.02})`;
+      ctx.fillRect(0, i * 6, w, 2);
+    }
+  }, [4, 10]);
+}
+
+function makeMaterials(THREE) {
+  const stoneMap = makeStoneTexture(THREE);
+  const latticeMap = makeLatticeTexture(THREE);
+  const glassMap = makeStainedGlassTexture(THREE);
+  const tileMap = makeTileTexture(THREE);
+  const waterMap = makeWaterTexture(THREE);
+  const grassMap = makeGrassTexture(THREE);
+  const trackMap = makeTrackTexture(THREE);
+  return {
+    white: mat(THREE, 0xf2f4f5, { roughness: 0.62 }),
+    whiteSoft: mat(THREE, 0xe8ecee, { roughness: 0.7 }),
+    core: mat(THREE, 0x3d3c3b, { roughness: 0.78 }),
+    glassDark: mat(THREE, 0x1c2a33, { roughness: 0.12, metalness: 0.42, transparent: true, opacity: 0.88 }),
+    glassDeep: mat(THREE, 0x243844, { roughness: 0.14, metalness: 0.38, transparent: true, opacity: 0.86 }),
+    glassClear: mat(THREE, 0x8fb4c4, { roughness: 0.1, metalness: 0.28, transparent: true, opacity: 0.55, depthWrite: false }),
+    silver: mat(THREE, 0xc5ccd2, { roughness: 0.28, metalness: 0.72 }),
+    silverLite: mat(THREE, 0xd5dbe0, { roughness: 0.32, metalness: 0.64 }),
+    stone: mat(THREE, 0x7b7770, { map: stoneMap, roughness: 0.9 }),
+    chapelGranite: mat(THREE, 0x7a766e, { roughness: 0.86 }),
+    stonePale: mat(THREE, 0xc8c4ba, { roughness: 0.82 }),
+    stoneDark: mat(THREE, 0x5c5852, { roughness: 0.88 }),
+    lattice: mat(THREE, 0xd8cfbc, { map: latticeMap, roughness: 0.86 }),
+    cream: mat(THREE, 0xe8e0d0, { roughness: 0.74 }),
+    stained: mat(THREE, 0xffffff, { map: glassMap, roughness: 0.22, metalness: 0.08, transparent: true, opacity: 0.92 }),
+    blueRail: mat(THREE, 0x2b5f9a, { roughness: 0.42, metalness: 0.28 }),
+    roofWhite: mat(THREE, 0xf4f6f7, { roughness: 0.58 }),
+    water: mat(THREE, 0x2f5d5a, {
+      roughness: 0.18, metalness: 0.16, emissive: 0x2a5854, emissiveIntensity: 0.32, polygonOffset: true,
+    }),
+    willow: mat(THREE, 0x2e5429, { roughness: 0.88 }),
+    willowLite: mat(THREE, 0x3d6a34, { roughness: 0.88 }),
+    cypress: mat(THREE, 0x7c4627, { roughness: 0.86 }),
+    cypressDeep: mat(THREE, 0x5c341c, { roughness: 0.88 }),
+    trunk: mat(THREE, 0x5a3c28, { roughness: 0.92 }),
+    vermilion: mat(THREE, 0x9e2a25, { roughness: 0.5 }),
+    tile: mat(THREE, 0x3d8a58, { map: tileMap, roughness: 0.42, metalness: 0.08, emissive: 0x1a3d28, emissiveIntensity: 0.12 }),
+    tileDeep: mat(THREE, 0x2f6a45, { roughness: 0.48 }),
+    grass: mat(THREE, 0x6aaf52, { roughness: 0.88, polygonOffset: true }),
+    track: mat(THREE, 0xb55238, { map: trackMap, roughness: 0.78, polygonOffset: true }),
+    courtRed: mat(THREE, 0xb44532, { roughness: 0.74, polygonOffset: true }),
+    courtGreen: mat(THREE, 0x3d7a45, { roughness: 0.74, polygonOffset: true }),
+    line: mat(THREE, 0xf4f1e8, { roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    paving: mat(THREE, 0xd8d4cc, { roughness: 0.86 }),
+    concrete: mat(THREE, 0xc5c2ba, { roughness: 0.8 }),
+    concreteLite: mat(THREE, 0xd9d6ce, { roughness: 0.76 }),
+    hedge: mat(THREE, 0x3a6234, { roughness: 0.9 }),
+    lamp: mat(THREE, 0xe8edf0, { roughness: 0.35, metalness: 0.2, emissive: 0xf2f0d8, emissiveIntensity: 0.18 }),
+    metal: mat(THREE, 0x9aa3aa, { roughness: 0.38, metalness: 0.45 }),
+    courtBlue: mat(THREE, 0x2f6fad, { roughness: 0.42, metalness: 0.2 }),
+    maroon: mat(THREE, 0x6e2430, { roughness: 0.7 }),
+    archBrown: mat(THREE, 0x5a3a28, { roughness: 0.62 }),
+  };
+}
+
+function addWindowGrid(THREE, group, mats, opts) {
+  const {
+    bays, floors, bayW, floorH, originX, originY, originZ, face = 1, depth = 0.38,
+  } = opts;
+  const width = bays * bayW;
+  const height = floors * floorH;
+  const glassZ = originZ - face * depth;
+  addMesh(
+    group,
+    box(THREE, width + 0.2, height + 0.2, 0.08, mats.glassDark, originX, originY + height / 2, glassZ),
+    false
+  );
+  addMesh(group, box(THREE, width + 1.05, 0.34, 0.42, mats.white, originX, originY + height + 0.12, originZ), false);
+  addMesh(group, box(THREE, width + 1.05, 0.34, 0.42, mats.white, originX, originY - 0.12, originZ), false);
+  addMesh(group, box(THREE, 0.34, height + 0.5, 0.42, mats.white, originX - width / 2 - 0.28, originY + height / 2, originZ), false);
+  addMesh(group, box(THREE, 0.34, height + 0.5, 0.42, mats.white, originX + width / 2 + 0.28, originY + height / 2, originZ), false);
+  for (let f = 0; f <= floors; f++) {
+    const y = originY + f * floorH;
+    addMesh(group, box(THREE, width + 0.85, 0.28, 0.78, mats.white, originX, y, originZ + face * 0.2), false);
+  }
+  for (let b = 0; b <= bays; b++) {
+    const x = originX - width / 2 + b * bayW;
+    addMesh(group, box(THREE, 0.18, height + 0.12, 0.56, mats.white, x, originY + height / 2, originZ + face * 0.14), false);
+  }
+  for (let f = 0; f < floors; f++) {
+    for (let b = 0; b < bays; b++) {
+      const x = originX - width / 2 + (b + 0.5) * bayW;
+      const y = originY + (f + 0.52) * floorH;
+      addMesh(
+        group,
+        box(THREE, bayW - 0.32, floorH - 0.4, 0.05, mats.glassDeep, x, y, glassZ + face * 0.03),
+        false
+      );
+    }
+  }
+}
+
+function buildYIA(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'yia-yasumoto';
+  const pad = footprintGround(toScene, getGroundY, [
+    [633, 2092], [745, 2010], [768, 2032], [681, 2128], [640, 2114],
+  ]);
+  const [x, z] = toScene(YIA.e, YIA.s);
+  g.position.set(x, pad.y, z);
+  g.rotation.y = THREE.MathUtils.degToRad(YIA.angle);
+
+  addMesh(g, box(THREE, 54, 0.22, 42, mats.paving, 0, 0.11, 2), false);
+  addMesh(g, box(THREE, 18, 0.08, 12, mats.grass, 16, 0.26, 12), false);
+  addMesh(g, box(THREE, 14, 0.08, 10, mats.grass, -16, 0.26, 11), false);
+
+  // Photo: cylindrical pilotis, glazed podium, terraced garden steps.
+  const podiumH = 4.8;
+  addMesh(g, box(THREE, 28.8, 0.32, 17.2, mats.white, 1.2, podiumH + 0.08, -0.4), false);
+  addMesh(g, box(THREE, 26.8, 3.5, 0.12, mats.glassClear, 1.2, 1.95, 7.95), false);
+  addMesh(g, box(THREE, 26.8, 3.5, 0.12, mats.glassClear, 1.2, 1.95, -8.65), false);
+  addMesh(g, box(THREE, 0.12, 3.5, 15.8, mats.glassClear, 15.05, 1.95, -0.4), false);
+  addMesh(g, box(THREE, 18.8, 3.7, 10.8, mats.whiteSoft, 1.2, 1.95, -0.6));
+  const pilotis = [
+    [-10.4, 6.4], [-5.2, 6.4], [0.0, 6.4], [5.2, 6.4], [10.4, 6.4],
+    [-10.4, -6.6], [-5.2, -6.6], [5.2, -6.6], [10.4, -6.6],
+  ];
+  for (const [px, pz] of pilotis) {
+    addMesh(g, cyl(THREE, 0.74, 0.8, podiumH, mats.white, px + 1.2, podiumH / 2, pz, 18));
+  }
+
+  // Photo: tall white/pale-grey grid tower with recessed dark window bays.
+  const towerW = 17.8;
+  const towerD = 11.6;
+  const floors = 15;
+  const bays = 10;
+  const floorH = 2.12;
+  const bayW = 1.52;
+  const towerH = floors * floorH;
+  const towerY = podiumH + 0.22;
+  addMesh(g, box(THREE, towerW - 0.7, towerH, towerD - 0.7, mats.glassDark, 1.4, towerY + towerH / 2, -0.6));
+  addMesh(g, box(THREE, 0.22, towerH, towerD + 0.2, mats.silverLite, 1.4 - towerW / 2 - 0.05, towerY + towerH / 2, -0.6), false);
+  addMesh(g, box(THREE, towerW + 0.4, 0.46, towerD + 0.4, mats.white, 1.4, towerY + towerH + 0.2, -0.6), false);
+
+  addWindowGrid(THREE, g, mats, {
+    bays, floors, bayW, floorH,
+    originX: 1.4, originY: towerY, originZ: -0.6 + towerD / 2, face: 1,
+  });
+  addWindowGrid(THREE, g, mats, {
+    bays, floors, bayW, floorH,
+    originX: 1.4, originY: towerY, originZ: -0.6 - towerD / 2, face: -1,
+  });
+  const eastGrid = new THREE.Group();
+  eastGrid.position.set(1.4 + towerW / 2, 0, -0.6);
+  eastGrid.rotation.y = Math.PI / 2;
+  addWindowGrid(THREE, eastGrid, mats, {
+    bays: 6, floors, bayW: 1.5, floorH,
+    originX: 0, originY: towerY, originZ: 0, face: 1,
+  });
+  g.add(eastGrid);
+  const westGrid = new THREE.Group();
+  westGrid.position.set(1.4 - towerW / 2, 0, -0.6);
+  westGrid.rotation.y = -Math.PI / 2;
+  addWindowGrid(THREE, westGrid, mats, {
+    bays: 6, floors, bayW: 1.5, floorH,
+    originX: 0, originY: towerY, originZ: 0, face: 1,
+  });
+  g.add(westGrid);
+
+  // Rooftop mechanical crown.
+  addMesh(g, box(THREE, 6.2, 2.4, 4.4, mats.whiteSoft, -1.6, towerY + towerH + 1.45, -1.4));
+  addMesh(g, box(THREE, 3.4, 1.6, 2.8, mats.silver, 3.2, towerY + towerH + 1.05, 1.2));
+  addMesh(g, box(THREE, 4.6, towerH + 3.6, 7.6, mats.core, 8.7, towerY + (towerH + 3.6) / 2 - 0.3, -4.8));
+  addMesh(g, box(THREE, 4.8, 0.28, 7.8, mats.core, 8.7, towerY + towerH + 3.35, -4.8), false);
+
+  // Photo: curved lecture-theatre drum with dark glass, horizontal louvres and vertical fins.
+  const drum = new THREE.Group();
+  drum.position.set(-10.2, 0, 9.4);
+  addMesh(drum, cyl(THREE, 6.55, 6.75, 12.2, mats.glassDark, 0, 6.3, 0, 36));
+  addMesh(drum, cyl(THREE, 6.2, 6.35, 11.8, mats.glassDeep, 0, 6.3, 0, 32), false);
+  for (let i = 0; i < 16; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(6.86, 0.065, 8, 40), mats.silver);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.65 + i * 0.72;
+    addMesh(drum, ring, false);
+  }
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    const fin = box(THREE, 0.07, 11.4, 0.16, mats.silverLite, Math.cos(a) * 6.92, 6.3, Math.sin(a) * 6.92);
+    fin.rotation.y = -a;
+    addMesh(drum, fin, false);
+  }
+  addMesh(drum, cyl(THREE, 7.05, 7.05, 0.3, mats.silverLite, 0, 12.5, 0, 32));
+  addMesh(drum, cyl(THREE, 6.95, 6.95, 0.18, mats.white, 0, 0.22, 0, 32), false);
+  g.add(drum);
+
+  addMesh(g, box(THREE, 16.8, 8.6, 12.4, mats.whiteSoft, -12.6, 4.5, -5.4));
+  for (let i = 0; i < 4; i++) {
+    addMesh(g, box(THREE, 15.6, 1.35, 0.08, mats.glassClear, -12.6, 1.55 + i * 1.9, 0.85), false);
+  }
+  addMesh(g, box(THREE, 17.0, 0.22, 12.6, mats.white, -12.6, 8.9, -5.4), false);
+
+  addMesh(g, box(THREE, 11.8, 0.18, 5.6, mats.white, -1.2, podiumH + 0.22, 12.5));
+  addMesh(g, box(THREE, 10.6, 2.5, 0.08, mats.glassClear, -1.2, 1.55, 10.7), false);
+  for (let i = 0; i < 8; i++) {
+    addMesh(g, box(THREE, 11.2, 0.18, 0.78, mats.stonePale, -1.2, 0.12 + i * 0.22, 17.0 - i * 0.55), false);
+  }
+
+  g.userData.anchor = [x, pad.y + 42, z];
+  return g;
+}
+
+function addBlueRail(THREE, group, mats, x0, z0, x1, z1, y) {
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  const yaw = Math.atan2(dx, dz);
+  const rail = box(THREE, 0.06, 0.06, len, mats.blueRail, (x0 + x1) / 2, y + 0.92, (z0 + z1) / 2);
+  rail.rotation.y = yaw;
+  addMesh(group, rail, false);
+  const mid = box(THREE, 0.04, 0.04, len, mats.blueRail, (x0 + x1) / 2, y + 0.5, (z0 + z1) / 2);
+  mid.rotation.y = yaw;
+  addMesh(group, mid, false);
+  const posts = Math.max(2, Math.round(len / 0.85));
+  for (let i = 0; i <= posts; i++) {
+    const t = i / posts;
+    addMesh(group, box(THREE, 0.05, 0.95, 0.05, mats.blueRail, x0 + dx * t, y + 0.48, z0 + dz * t), false);
+  }
+}
+
+function buildChapel(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'chung-chi-chapel';
+  const ring = [[278.8, 2126.2], [241.3, 2115.6], [238.7, 2136.5], [275.3, 2140.7]];
+  const pad = footprintGround(toScene, getGroundY, ring);
+  const [x, z] = toScene(CHAPEL.e, CHAPEL.s);
+  g.position.set(x, pad.y, z);
+  g.rotation.y = THREE.MathUtils.degToRad(CHAPEL.angle);
+
+  // Photo: hillside chapel with two lower floors, rubble-stone front, glass wall,
+  // breeze-block side screens, folded white roof and a slim spire.
+  addMesh(g, box(THREE, 14.6, 0.22, 22.8, mats.paving, 0, 0.1, 0.4), false);
+  addMesh(g, box(THREE, 11.6, 2.55, 20.8, mats.cream, 0, 1.38, 0));
+  addMesh(g, box(THREE, 11.8, 2.55, 20.4, mats.whiteSoft, 0, 4.05, 0));
+  for (const pz of [-8.4, -4.2, 0, 4.2, 8.4]) {
+    addMesh(g, cyl(THREE, 0.26, 0.28, 2.5, mats.white, 5.4, 1.35, pz, 12));
+    addMesh(g, cyl(THREE, 0.26, 0.28, 2.5, mats.white, -5.4, 1.35, pz, 12));
+    addMesh(g, box(THREE, 0.9, 1.15, 0.08, mats.glassClear, 5.55, 1.4, pz, false), false);
+  }
+  addMesh(g, box(THREE, 12.0, 0.2, 21.0, mats.white, 0, 2.72, 0), false);
+  addMesh(g, box(THREE, 12.8, 0.18, 21.6, mats.white, 0.15, 5.4, 0), false);
+  addBlueRail(THREE, g, mats, 6.2, -10.5, 6.2, 10.5, 2.72);
+  addBlueRail(THREE, g, mats, -6.1, -10.5, -6.1, 10.5, 2.72);
+  addBlueRail(THREE, g, mats, 6.25, -10.5, 6.25, 10.5, 5.4);
+  addBlueRail(THREE, g, mats, -6.15, -10.5, -6.15, 10.5, 5.4);
+
+  const stair = new THREE.Group();
+  stair.position.set(5.6, 0, 8.8);
+  for (let i = 0; i < 14; i++) {
+    addMesh(stair, box(THREE, 1.55, 0.16, 0.42, mats.concreteLite, 0, 0.18 + i * 0.28, 1.9 - i * 0.36), false);
+  }
+  addBlueRail(THREE, stair, mats, 0.82, 2.1, 0.82, -2.6, 0.2);
+  addBlueRail(THREE, stair, mats, -0.82, 2.1, -0.82, -2.6, 0.2);
+  g.add(stair);
+
+  addMesh(g, box(THREE, 8.8, 7.6, 0.48, mats.stone, 0, 9.4, 10.1));
+  addMesh(g, box(THREE, 2.7, 6.7, 0.16, mats.glassClear, 0, 9.5, 10.38), false);
+  addMesh(g, box(THREE, 0.18, 6.5, 0.2, mats.white, 0, 9.55, 10.5), false);
+  for (let i = 0; i < 5; i++) {
+    addMesh(g, box(THREE, 2.55, 0.08, 0.12, mats.white, 0, 6.6 + i * 1.25, 10.5), false);
+  }
+  addMesh(g, box(THREE, 3.1, 0.18, 1.4, mats.white, 0, 6.05, 10.7), false);
+
+  addMesh(g, box(THREE, 10.8, 6.8, 19.8, mats.cream, 0, 8.95, -0.2));
+  for (const side of [-1, 1]) {
+    addMesh(g, plane(THREE, 18.6, 3.6, mats.lattice, side * 5.52, 7.5, 0, 0, side > 0 ? Math.PI / 2 : -Math.PI / 2), false);
+    addMesh(g, box(THREE, 0.08, 1.4, 18.6, mats.glassClear, side * 5.48, 10.6, 0), false);
+    for (let i = 0; i < 12; i++) {
+      addMesh(g, box(THREE, 0.1, 1.4, 0.12, mats.white, side * 5.54, 10.6, -8.5 + i * 1.55), false);
+    }
+    addMesh(g, plane(THREE, 6.4, 2.4, mats.lattice, side * 5.7, 4.15, 7.4, 0, side > 0 ? Math.PI / 2 : -Math.PI / 2), false);
+  }
+
+  const roof = new THREE.Group();
+  const roofShape = new THREE.Shape();
+  roofShape.moveTo(-7.4, 0);
+  roofShape.lineTo(-2.2, 1.55);
+  roofShape.lineTo(0, 2.55);
+  roofShape.lineTo(2.2, 1.55);
+  roofShape.lineTo(7.4, 0);
+  roofShape.lineTo(7.4, -0.24);
+  roofShape.lineTo(0, 2.22);
+  roofShape.lineTo(-7.4, -0.24);
+  roofShape.closePath();
+  const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 22.8, bevelEnabled: false });
+  roofGeo.translate(0, 0, -11.4);
+  const roofMesh = new THREE.Mesh(roofGeo, mats.roofWhite);
+  roofMesh.position.set(0, 12.2, 0);
+  addMesh(roof, roofMesh);
+  g.add(roof);
+
+  addMesh(g, cyl(THREE, 0.09, 0.14, 5.4, mats.white, 0, 17.05, 8.1, 8));
+  addMesh(g, cyl(THREE, 0.025, 0.09, 1.25, mats.white, 0, 20.25, 8.1, 8), false);
+
+  g.userData.anchor = [x, pad.y + 19.2, z];
+  return g;
+}
+
+function hexRoofGeometry(THREE, radius, rise, kick) {
+  const positions = [];
+  const indices = [];
+  const rings = 7;
+  const sides = 6;
+  for (let r = 0; r <= rings; r++) {
+    const t = r / rings;
+    const rad = radius * t;
+    const y = rise * (1 - t) + kick * Math.pow(t, 3.2);
+    for (let s = 0; s <= sides; s++) {
+      const a = (s / sides) * Math.PI * 2 - Math.PI / 6;
+      const corner = s % 1 === 0;
+      const rr = rad * (1 + 0.04 * t);
+      positions.push(Math.cos(a) * rr, y + (corner ? kick * 0.15 * t : 0), Math.sin(a) * rr);
+    }
+  }
+  const stride = sides + 1;
+  for (let r = 0; r < rings; r++) {
+    for (let s = 0; s < sides; s++) {
+      const a = r * stride + s;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildPavilion(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'lions-pavilion';
+  placeSurvey(g, toScene, getGroundY, PAVILION.e, PAVILION.s, 0.04);
+
+  addMesh(g, cyl(THREE, 3.15, 3.25, 0.28, mats.stonePale, 0.4, 0.12, 0.8, 6));
+  addMesh(g, cyl(THREE, 2.55, 2.55, 0.12, mats.paving, 0, 0.3, 0, 6), false);
+  addMesh(g, box(THREE, 3.4, 0.22, 2.2, mats.stonePale, 1.6, 0.18, 1.5), false);
+
+  const colR = 1.72;
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    addMesh(g, cyl(THREE, 0.13, 0.15, 2.15, mats.vermilion, Math.cos(a) * colR, 1.38, Math.sin(a) * colR, 12));
+  }
+  addMesh(g, cyl(THREE, 2.05, 2.12, 0.16, mats.vermilion, 0, 2.5, 0, 6));
+  const eave = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.62, 0.16, 6), mats.tile);
+  eave.position.y = 2.68;
+  eave.rotation.y = Math.PI / 6;
+  addMesh(g, eave, false);
+
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.72, 1.72, 6), mats.tile);
+  roof.position.y = 3.42;
+  roof.rotation.y = Math.PI / 6;
+  roof.castShadow = true;
+  roof.receiveShadow = true;
+  g.add(roof);
+  const under = new THREE.Mesh(new THREE.ConeGeometry(2.55, 1.5, 6), mats.vermilion);
+  under.position.y = 3.28;
+  under.rotation.y = Math.PI / 6;
+  addMesh(g, under, false);
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    const tip = box(THREE, 0.22, 0.12, 0.72, mats.tile, Math.cos(a) * 2.55, 2.78, Math.sin(a) * 2.55);
+    tip.rotation.y = -a + Math.PI / 2;
+    tip.rotation.x = -0.55;
+    addMesh(g, tip, false);
+  }
+  addMesh(g, cyl(THREE, 0.08, 0.12, 0.48, mats.tileDeep, 0, 4.42, 0, 8));
+  addMesh(g, cyl(THREE, 0.18, 0.18, 0.12, mats.vermilion, 0, 4.7, 0, 8), false);
+
+  const [x, z] = toScene(PAVILION.e, PAVILION.s);
+  g.userData.anchor = [x, g.position.y + 6.2, z];
+  return g;
+}
+
+function addStoneRail(THREE, group, mats, x0, z0, x1, z1, y, width) {
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  const yaw = Math.atan2(dx, dz);
+  for (const side of [-1, 1]) {
+    const ox = Math.cos(yaw) * side * width;
+    const oz = -Math.sin(yaw) * side * width;
+    const rail = box(THREE, 0.1, 0.1, len, mats.stonePale, (x0 + x1) / 2 + ox, y + 0.78, (z0 + z1) / 2 + oz);
+    rail.rotation.y = yaw;
+    addMesh(group, rail, false);
+    const posts = Math.max(2, Math.round(len / 1.15));
+    for (let i = 0; i <= posts; i++) {
+      const t = i / posts;
+      addMesh(
+        group,
+        box(THREE, 0.14, 0.82, 0.14, mats.stonePale, x0 + dx * t + ox, y + 0.42, z0 + dz * t + oz),
+        false
+      );
+    }
+  }
+}
+
+function buildArchBridge(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'arched-bridge';
+  const [e0, s0] = ARCH[0];
+  const [e1, s1] = ARCH[1];
+  const [x0, z0] = toScene(e0, s0);
+  const [x1, z1] = toScene(e1, s1);
+  const y0 = getGroundY(x0, z0);
+  const y1 = getGroundY(x1, z1);
+  const base = Math.max(y0, y1, 0.18);
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  const yaw = Math.atan2(dx, dz);
+  const segs = 22;
+  for (let i = 0; i < segs; i++) {
+    const t0 = i / segs;
+    const t1 = (i + 1) / segs;
+    const tm = (t0 + t1) / 2;
+    const rise = 1.35 * Math.sin(Math.PI * tm);
+    const slab = box(THREE, 2.15, 0.16, len / segs + 0.04, mats.stonePale, 0, 0, 0);
+    slab.position.set(x0 + dx * tm, base + 0.55 + rise, z0 + dz * tm);
+    slab.rotation.y = yaw;
+    addMesh(g, slab);
+    const soffit = box(THREE, 1.95, 0.2, len / segs + 0.02, mats.stonePale, 0, 0, 0);
+    soffit.position.set(x0 + dx * tm, base + 0.22 + rise * 0.28, z0 + dz * tm);
+    soffit.rotation.y = yaw;
+    addMesh(g, soffit, false);
+  }
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(len * 0.46, 0.2, 10, 24, Math.PI), mats.stonePale);
+  arch.position.set((x0 + x1) / 2, base + 0.12, (z0 + z1) / 2);
+  arch.rotation.y = yaw + Math.PI / 2;
+  arch.rotation.z = Math.PI;
+  addMesh(g, arch);
+  addStoneRail(THREE, g, mats, x0, z0, x1, z1, base + 1.15, 1.02);
+  g.userData.anchor = [(x0 + x1) / 2, base + 3.4, (z0 + z1) / 2];
+  return g;
+}
+
+function buildCrookedBridge(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'crooked-bridge';
+  let maxY = 0;
+  for (let i = 0; i < CROOKED.length - 1; i++) {
+    const [x0, z0] = toScene(CROOKED[i][0], CROOKED[i][1]);
+    const [x1, z1] = toScene(CROOKED[i + 1][0], CROOKED[i + 1][1]);
+    const y = Math.max(getGroundY(x0, z0), getGroundY(x1, z1), 0.22) + 0.58;
+    maxY = Math.max(maxY, y);
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len = Math.hypot(dx, dz);
+    const yaw = Math.atan2(dx, dz);
+    const deck = box(THREE, 1.85, 0.14, len, mats.stonePale, (x0 + x1) / 2, y, (z0 + z1) / 2);
+    deck.rotation.y = yaw;
+    addMesh(g, deck);
+    const wall = box(THREE, 2.0, 0.26, len, mats.stoneDark, (x0 + x1) / 2, y - 0.16, (z0 + z1) / 2);
+    wall.rotation.y = yaw;
+    addMesh(g, wall, false);
+    addStoneRail(THREE, g, mats, x0, z0, x1, z1, y, 0.88);
+    if (i > 0) {
+      addMesh(g, box(THREE, 2.7, 0.14, 2.7, mats.stonePale, x0, y, z0));
+      addMesh(g, cyl(THREE, 0.26, 0.3, 0.62, mats.stoneDark, x0, y - 0.38, z0, 8));
+    }
+  }
+  const mid = CROOKED[1];
+  const [mx, mz] = toScene(mid[0], mid[1]);
+  g.userData.anchor = [mx, maxY + 2.4, mz];
+  return g;
+}
+
+function buildLakeEdge(THREE, mats, toScene, getGroundY, lake) {
+  const g = new THREE.Group();
+  g.name = 'lake-ad-excellentiam-edge';
+  const ring = lake && lake.length >= 3 ? lake : LAKE_RING;
+  let waterY = -0.2;
+  let cx = 0;
+  let cz = 0;
+  for (const [e, s] of ring) {
+    const [x, z] = toScene(e, s);
+    waterY = Math.max(waterY, getGroundY(x, z));
+    cx += x;
+    cz += z;
+  }
+  waterY = Math.max(0.16, waterY + 0.2);
+  cx /= ring.length;
+  cz /= ring.length;
+
+  const shape = new THREE.Shape();
+  ring.forEach((p, i) => {
+    const [x, z] = toScene(p[0], p[1]);
+    if (i === 0) shape.moveTo(x, -z);
+    else shape.lineTo(x, -z);
+  });
+  shape.closePath();
+  const water = new THREE.Mesh(new THREE.ShapeGeometry(shape), mats.water);
+  water.rotateX(-Math.PI / 2);
+  water.position.y = waterY + 0.12;
+  water.receiveShadow = true;
+  water.userData.noCast = true;
+  g.add(water);
+
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const [x0, z0] = toScene(a[0], a[1]);
+    const [x1, z1] = toScene(b[0], b[1]);
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.2) continue;
+    const yaw = Math.atan2(dx, dz);
+    const mx = (x0 + x1) / 2;
+    const mz = (z0 + z1) / 2;
+    const ground = Math.max(getGroundY(mx, mz), waterY);
+    const wall = box(THREE, 0.42, 0.55, len + 0.05, mats.stoneDark, mx, waterY + 0.12, mz);
+    wall.rotation.y = yaw;
+    addMesh(g, wall, false);
+    const coping = box(THREE, 0.62, 0.12, len + 0.06, mats.stonePale, mx, Math.max(ground, waterY) + 0.28, mz);
+    coping.rotation.y = yaw;
+    addMesh(g, coping, false);
+    const walk = box(THREE, 1.2, 0.06, len + 0.03, mats.paving, mx, Math.max(ground, waterY) + 0.36, mz);
+    walk.rotation.y = yaw;
+    addMesh(g, walk, false);
+  }
+  g.userData.anchor = [cx, waterY + 4.5, cz];
+  g.userData.waterY = waterY;
+  return g;
+}
+
+function addWillow(THREE, mats, group, x, y, z, scale = 1) {
+  const tree = new THREE.Group();
+  tree.position.set(x, y, z);
+  tree.scale.setScalar(scale);
+  addMesh(tree, cyl(THREE, 0.11, 0.2, 1.85, mats.trunk, 0, 0.92, 0, 7));
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(1.35, 8, 6), mats.willowLite);
+  crown.position.y = 2.45;
+  crown.scale.set(1.35, 0.55, 1.35);
+  addMesh(tree, crown);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const hang = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), i % 2 ? mats.willow : mats.willowLite);
+    hang.position.set(Math.cos(a) * 1.15, 1.25, Math.sin(a) * 1.15);
+    hang.scale.set(0.55, 2.4, 0.55);
+    addMesh(tree, hang, false);
+  }
+  group.add(tree);
+}
+
+function addCypress(THREE, mats, group, x, y, z, scale = 1) {
+  const tree = new THREE.Group();
+  tree.position.set(x, y, z);
+  tree.scale.setScalar(scale);
+  addMesh(tree, cyl(THREE, 0.1, 0.18, 2.6, mats.trunk, 0, 1.3, 0, 7));
+  for (let i = 0; i < 6; i++) {
+    const puff = new THREE.Mesh(
+      new THREE.SphereGeometry(0.72 - i * 0.07, 7, 6),
+      i % 2 ? mats.cypress : mats.cypressDeep
+    );
+    puff.position.y = 1.85 + i * 0.62;
+    puff.scale.set(1.05, 0.85, 1.05);
+    addMesh(tree, puff);
+  }
+  group.add(tree);
+}
+
+function buildLakesideTrees(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'lakeside-willows';
+  const willows = [
+    [448, 2148, 1.05], [470, 2102, 0.95], [520, 2098, 1.1], [568, 2110, 1.0],
+    [590, 2148, 0.92], [588, 2208, 1.08], [500, 2156, 1.12], [442, 2134, 0.88],
+    [530, 2144, 0.86], [455, 2168, 1.0], [478, 2118, 0.9], [545, 2106, 1.02],
+  ];
+  const cypress = [
+    [572, 2250, 1.05], [548, 2164, 0.95], [512, 2092, 1.1], [584, 2128, 0.98],
+    [460, 2178, 0.92], [536, 2168, 1.0], [598, 2188, 1.08], [488, 2108, 0.9],
+  ];
+  for (const [e, s, sc] of willows) {
+    const [x, z] = toScene(e, s);
+    addWillow(THREE, mats, g, x, getGroundY(x, z), z, sc);
+  }
+  for (const [e, s, sc] of cypress) {
+    const [x, z] = toScene(e, s);
+    addCypress(THREE, mats, g, x, getGroundY(x, z), z, sc);
+  }
+  return g;
+}
+
+function ringCentroid(ring) {
+  return [
+    ring.reduce((s, p) => s + p[0], 0) / ring.length,
+    ring.reduce((s, p) => s + p[1], 0) / ring.length,
+  ];
+}
+
+function addFloodlight(THREE, mats, group, x, z) {
+  addMesh(group, cyl(THREE, 0.14, 0.2, 13.8, mats.metal, x, 6.9, z, 8));
+  addMesh(group, box(THREE, 1.55, 0.22, 0.7, mats.metal, x, 13.85, z), false);
+  addMesh(group, box(THREE, 1.35, 0.38, 0.28, mats.lamp, x, 13.95, z + 0.22), false);
+}
+
+function addCourt(THREE, mats, group, x, z, w, d) {
+  addMesh(group, box(THREE, w, 0.06, d, mats.courtRed, x, 0.08, z), false);
+  addMesh(group, box(THREE, w * 0.42, 0.04, d * 0.38, mats.courtGreen, x, 0.12, z), false);
+  addMesh(group, box(THREE, w - 0.3, 0.02, 0.06, mats.line, x, 0.14, z - d / 2 + 0.2), false);
+  addMesh(group, box(THREE, w - 0.3, 0.02, 0.06, mats.line, x, 0.14, z + d / 2 - 0.2), false);
+  addMesh(group, box(THREE, 0.06, 0.02, d - 0.3, mats.line, x - w / 2 + 0.2, 0.14, z), false);
+  addMesh(group, box(THREE, 0.06, 0.02, d - 0.3, mats.line, x + w / 2 - 0.2, 0.14, z), false);
+  addMesh(group, cyl(THREE, 0.06, 0.06, 2.4, mats.metal, x, 1.3, z - d / 2 + 0.35, 8), false);
+  addMesh(group, cyl(THREE, 0.06, 0.06, 2.4, mats.metal, x, 1.3, z + d / 2 - 0.35, 8), false);
+}
+
+function addHoop(THREE, mats, group, x, z, facing) {
+  addMesh(group, cyl(THREE, 0.07, 0.08, 2.7, mats.courtBlue, x, 1.4, z, 8), false);
+  addMesh(group, box(THREE, 1.15, 0.78, 0.06, mats.white, x, 2.55, z + facing * 0.18), false);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 6, 14), mats.courtBlue);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.set(x, 2.28, z + facing * 0.38);
+  group.add(rim);
+}
+
+function buildStadium(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'lingnan-stadium';
+  const pad = footprintGround(toScene, getGroundY, TRACK_RING);
+  const [ce, cs] = ringCentroid(TRACK_RING);
+  const [x, z] = toScene(ce, cs);
+  g.position.set(x, pad.y + 0.06, z);
+
+  // Real Lingnan Stadium is a grass football pitch, not a 400 m running track.
+  addMesh(g, box(THREE, 46.5, 0.08, 78.0, mats.grass, 1.4, 0.08, 0.2), false);
+  addMesh(g, box(THREE, 40.2, 0.03, 0.14, mats.line, 1.4, 0.14, 0.2), false);
+  addMesh(g, box(THREE, 0.14, 0.03, 68.0, mats.line, 1.4, 0.14, 0.2), false);
+  addMesh(g, box(THREE, 40.2, 0.03, 0.12, mats.line, 1.4, 0.14, 34.0), false);
+  addMesh(g, box(THREE, 40.2, 0.03, 0.12, mats.line, 1.4, 0.14, -33.6), false);
+  const circle = new THREE.Mesh(new THREE.RingGeometry(4.6, 4.82, 32), mats.line);
+  circle.rotateX(-Math.PI / 2);
+  circle.position.set(1.4, 0.15, 0.2);
+  g.add(circle);
+  addMesh(g, box(THREE, 14.2, 0.03, 0.12, mats.line, 1.4, 0.15, 26.4), false);
+  addMesh(g, box(THREE, 14.2, 0.03, 0.12, mats.line, 1.4, 0.15, -26.0), false);
+
+  // Northwest hillside grandstand facing the pitch, away from the lake.
+  const stand = new THREE.Group();
+  stand.position.set(-28.6, 0, -1.4);
+  for (let i = 0; i < 8; i++) {
+    addMesh(stand, box(THREE, 2.15, 0.38, 34.8 - i * 0.12, mats.concreteLite, -i * 1.02, 0.26 + i * 0.42, 0));
+    addMesh(stand, box(THREE, 2.15, 0.07, 34.9 - i * 0.12, mats.concrete, -i * 1.02, 0.48 + i * 0.42, 0), false);
+  }
+  addMesh(stand, box(THREE, 10.8, 0.22, 36.6, mats.white, -3.8, 4.55, 0));
+  addMesh(stand, box(THREE, 11.0, 0.1, 36.8, mats.whiteSoft, -3.8, 4.72, 0), false);
+  addMesh(stand, box(THREE, 0.16, 1.15, 36.4, mats.maroon, -9.15, 4.05, 0), false);
+  addMesh(stand, box(THREE, 3.6, 2.35, 4.4, mats.white, -1.1, 1.25, 0));
+  for (const zz of [-15.6, -7.8, 7.8, 15.6]) {
+    addMesh(stand, cyl(THREE, 0.14, 0.16, 4.3, mats.concreteLite, -8.6, 2.2, zz, 10));
+  }
+  g.add(stand);
+
+  // Red-and-green basketball courts on the east / south end, with blue posts.
+  const courts = [[22.8, 28.5], [22.8, 12.5], [22.8, -4.5]];
+  for (const [cx, cz] of courts) {
+    addMesh(g, box(THREE, 8.8, 0.06, 14.4, mats.courtRed, cx, 0.08, cz), false);
+    addMesh(g, box(THREE, 4.0, 0.04, 5.6, mats.courtGreen, cx, 0.12, cz), false);
+    addMesh(g, box(THREE, 8.4, 0.02, 0.06, mats.line, cx, 0.14, cz - 7.0), false);
+    addMesh(g, box(THREE, 8.4, 0.02, 0.06, mats.line, cx, 0.14, cz + 7.0), false);
+    addHoop(THREE, mats, g, cx, cz - 6.5, -1);
+    addHoop(THREE, mats, g, cx, cz + 6.5, 1);
+  }
+
+  const hall = new THREE.Group();
+  const [hx, hz] = toScene(HALL.e, HALL.s);
+  hall.position.set(hx - x, getGroundY(hx, hz) - g.position.y, hz - z);
+  addMesh(hall, box(THREE, 9.2, 5.4, 16.6, mats.concrete, 0, 2.7, 0));
+  addMesh(hall, box(THREE, 9.6, 0.28, 17.0, mats.white, 0, 5.5, 0));
+  addMesh(hall, box(THREE, 8.4, 1.6, 0.1, mats.glassClear, 0, 3.4, 8.35), false);
+  g.add(hall);
+
+  g.userData.anchor = [x, pad.y + 10.5, z];
+  return g;
+}
+
+function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'haddon-cave-sports-field';
+  const [x, z] = toScene(652, 1906);
+  let y = getGroundY(x, z);
+  for (const [dx, dz] of [[-52, 0], [52, 0], [0, -34], [0, 34], [-38, -24], [38, 24], [18, -28], [-18, 28]]) {
+    y = Math.max(y, getGroundY(x + dx, z + dz));
+  }
+  // Raise the 400 m oval cleanly above the local slope so terrain never cuts the track.
+  const padLift = 1.85;
+  g.position.set(x, y + padLift, z);
+
+  addMesh(g, box(THREE, 100, 1.7, 58, mats.concrete, 0, -0.95, 0), false);
+  addMesh(g, box(THREE, 102, 0.12, 60, mats.paving, 0, -0.02, 0), false);
+
+  const band = (rx, rz, thick, yy, material) => {
+    const shape = new THREE.Shape();
+    shape.absellipse(0, 0, rx, rz, 0, Math.PI * 2, false, 0);
+    const hole = new THREE.Path();
+    hole.absellipse(0, 0, Math.max(1, rx - thick), Math.max(1, rz - thick), 0, Math.PI * 2, true, 0);
+    shape.holes.push(hole);
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 64), material);
+    mesh.rotateX(-Math.PI / 2);
+    mesh.position.y = yy;
+    mesh.receiveShadow = true;
+    g.add(mesh);
+  };
+  band(46.0, 22.0, 8.4, 0.16, mats.track);
+  for (let lane = 1; lane < 8; lane++) {
+    band(46.0 - lane * 1.05, 22.0 - lane * 1.05, 0.12, 0.19, mats.line);
+  }
+  const infield = new THREE.Mesh(new THREE.CircleGeometry(1, 56), mats.grass);
+  infield.scale.set(36.8, 13.2, 1);
+  infield.rotateX(-Math.PI / 2);
+  infield.position.y = 0.15;
+  infield.receiveShadow = true;
+  g.add(infield);
+  addMesh(g, box(THREE, 48.0, 0.02, 0.12, mats.line, 0, 0.2, 0), false);
+  addMesh(g, box(THREE, 0.12, 0.02, 22.0, mats.line, 0, 0.2, 0), false);
+
+  // Photo: hillside grandstand faces the oval from the sports-centre side (north-east).
+  const stand = new THREE.Group();
+  stand.position.set(14.0, 0, -31.5);
+  stand.rotation.y = THREE.MathUtils.degToRad(12);
+  for (let i = 0; i < 8; i++) {
+    addMesh(stand, box(THREE, 42 - i * 0.15, 0.38, 2.05, mats.concreteLite, 0, 0.28 + i * 0.44, -i * 0.98));
+    addMesh(stand, box(THREE, 42.2 - i * 0.15, 0.07, 2.05, mats.concrete, 0, 0.5 + i * 0.44, -i * 0.98), false);
+  }
+  addMesh(stand, box(THREE, 44.2, 0.22, 11.4, mats.concrete, 0, 4.55, -3.8));
+  addMesh(stand, box(THREE, 44.6, 0.1, 11.6, mats.whiteSoft, 0, 4.72, -3.8), false);
+  for (const xx of [-16, -8, 0, 8, 16]) {
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.3, 8, 20, Math.PI), mats.archBrown);
+    arch.rotation.z = Math.PI;
+    arch.position.set(xx, 2.55, -8.2);
+    stand.add(arch);
+    addMesh(stand, box(THREE, 0.42, 2.4, 0.42, mats.archBrown, xx, 1.2, -8.2));
+  }
+  g.add(stand);
+
+  for (const [fx, fz] of [[-30, -38], [30, -38], [-30, 38], [30, 38], [0, -46], [0, 46]]) {
+    addFloodlight(THREE, mats, g, fx, fz);
+  }
+
+  g.userData.anchor = [x, y + padLift + 12, z];
+  return g;
+}
+
+function buildUniversitySportsCentre(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'university-sports-centre';
+  const ring = [
+    [669.0, 1866.0], [694.0, 1865.0], [693.0, 1816.0], [669.0, 1816.0],
+  ];
+  const pad = footprintGround(toScene, getGroundY, ring);
+  const [x, z] = toScene(681.03, 1841.13);
+  g.position.set(x, pad.y, z);
+
+  // Photo: white vertically ribbed sports hall behind the C-arch grandstand.
+  addMesh(g, box(THREE, 14.2, 9.6, 27.8, mats.white, 0, 4.8, 0));
+  for (let i = -9; i <= 9; i++) {
+    addMesh(g, box(THREE, 0.16, 9.0, 0.22, mats.whiteSoft, 7.2, 4.7, i * 1.42), false);
+    addMesh(g, box(THREE, 0.16, 9.0, 0.22, mats.whiteSoft, -7.2, 4.7, i * 1.42), false);
+  }
+  addMesh(g, box(THREE, 14.8, 0.32, 28.4, mats.concreteLite, 0, 9.75, 0), false);
+  addMesh(g, box(THREE, 8.4, 2.4, 0.12, mats.glassClear, 0, 3.3, 14.05), false);
+  addMesh(g, box(THREE, 9.2, 0.16, 2.4, mats.white, 0, 4.7, 15.1), false);
+  g.userData.anchor = [x, pad.y + 12, z];
+  return g;
+}
+
+function addHostelWindows(THREE, mats, group, w, d, floors, floorH, wallMat) {
+  for (let f = 0; f < floors; f++) {
+    const y = 0.7 + f * floorH;
+    addMesh(group, box(THREE, w * 0.86, floorH * 0.42, 0.08, mats.glassDeep, 0, y, d / 2 + 0.05), false);
+    addMesh(group, box(THREE, w * 0.86, floorH * 0.42, 0.08, mats.glassDeep, 0, y, -d / 2 - 0.05), false);
+    addMesh(group, box(THREE, w + 0.12, 0.12, d + 0.12, wallMat, 0, y + floorH * 0.42, 0), false);
+  }
+}
+
+function buildLowerCampusHostel(THREE, mats, toScene, getGroundY, spec) {
+  const g = new THREE.Group();
+  g.name = spec.id;
+  const pad = footprintGround(toScene, getGroundY, spec.ring);
+  const [ce, cs] = ringCentroid(spec.ring);
+  const [x, z] = toScene(ce, cs);
+  g.position.set(x, pad.y, z);
+  const h = spec.heightM * 0.55;
+  addMesh(g, box(THREE, spec.w, h, spec.d, spec.wall, 0, h / 2, 0));
+  addMesh(g, box(THREE, spec.w + 0.3, 0.18, spec.d + 0.3, mats.roofWhite, 0, h + 0.08, 0), false);
+  if (spec.pitch) {
+    const roof = box(THREE, spec.w + 0.5, 0.16, spec.d * 0.62, mats.tileDeep, 0, h + 0.85, 0);
+    roof.rotation.x = 0.18;
+    addMesh(g, roof);
+  }
+  addHostelWindows(THREE, mats, g, spec.w, spec.d, spec.floors, h / spec.floors, spec.trim || mats.white);
+  if (spec.balconies) {
+    for (let f = 1; f < spec.floors; f++) {
+      addMesh(g, box(THREE, spec.w * 0.9, 0.08, 0.55, mats.concreteLite, 0, f * (h / spec.floors), spec.d / 2 + 0.28), false);
+    }
+  }
+  g.userData.anchor = [x, pad.y + h + 3, z];
+  return g;
+}
+
+function buildLowerCampusHostels(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'chung-chi-lower-hostels';
+  const specs = [
+    {
+      id: 'ming-hua-tang', ring: [
+        [634.0, 1982.0], [638.0, 1973.0], [620.0, 1965.0], [582.0, 1968.0], [582.0, 1979.0], [604.0, 1973.0],
+      ],
+      w: 28.5, d: 9.4, heightM: 14.4, floors: 4, wall: mats.cream, trim: mats.whiteSoft, balconies: true, pitch: true,
+    },
+    {
+      id: 'ying-lin-tang', ring: [
+        [638.0, 2055.0], [617.0, 2050.0], [616.0, 2061.0], [638.0, 2065.0], [666.0, 2065.0], [668.0, 2054.0], [644.0, 2049.0],
+      ],
+      w: 26.8, d: 8.6, heightM: 12.6, floors: 4, wall: mat(THREE, 0xc98978, { roughness: 0.72 }), trim: mats.concreteLite, balconies: true,
+    },
+    {
+      id: 'hua-lien-tang', ring: [
+        [529.0, 1993.0], [504.0, 1991.0], [500.0, 1995.0], [522.0, 2004.0], [554.0, 1993.0], [550.0, 1984.0],
+      ],
+      w: 26.4, d: 9.2, heightM: 9.7, floors: 3, wall: mats.stone, trim: mats.stonePale, pitch: true,
+    },
+    {
+      id: 'chung-chi-tang', ring: [
+        [564.8, 2069.6], [572.4, 2047.4], [520.3, 2037.2], [513.3, 2059.7], [517.6, 2064.8],
+      ],
+      w: 30.5, d: 16.4, heightM: 8.4, floors: 3, wall: mats.concreteLite, trim: mats.white, pitch: true,
+    },
+  ];
+  for (const spec of specs) g.add(buildLowerCampusHostel(THREE, mats, toScene, getGroundY, spec));
+  return g;
+}
+
+function sceneBoxFromSurvey(boxSurvey) {
+  const [e0, s0, e1, s1] = boxSurvey;
+  const a = surveyToScene(e0, s0);
+  const b = surveyToScene(e1, s1);
+  return {
+    minX: Math.min(a[0], b[0]),
+    maxX: Math.max(a[0], b[0]),
+    minZ: Math.min(a[1], b[1]),
+    maxZ: Math.max(a[1], b[1]),
+  };
+}
+
+function labelAt(id, text, east, south, height, priority) {
+  const [x, z] = surveyToScene(east, south);
+  return {
+    id,
+    text,
+    survey: [east, south],
+    pos: [x, height, z],
+    priority,
+  };
+}
+
+export const LOWER_CAMPUS_EXCLUSIONS = [
+  {
+    id: 'yia',
+    name: 'Yasumoto International Academic Park',
+    surveyBox: [628, 2006, 772, 2132],
+    surveyRing: [
+      [633, 2092], [682, 2061], [745, 2010], [768, 2032], [730, 2071],
+      [681, 2124], [640, 2114], [632, 2092],
+    ],
+    sceneBox: sceneBoxFromSurvey([628, 2006, 772, 2132]),
+  },
+  {
+    id: 'chapel',
+    name: 'Chung Chi College Chapel',
+    surveyBox: [228, 2104, 292, 2154],
+    surveyRing: [[278.8, 2126.2], [241.3, 2115.6], [238.7, 2136.5], [275.3, 2140.7]],
+    sceneBox: sceneBoxFromSurvey([236, 2112, 282, 2144]),
+  },
+  {
+    id: 'lions-pavilion',
+    name: 'Lions Pavilion',
+    surveyBox: [490, 2114, 504, 2128],
+    surveyRing: [[500, 2123], [494, 2124], [493, 2119], [496, 2117], [499, 2118]],
+    sceneBox: sceneBoxFromSurvey([490, 2114, 504, 2128]),
+  },
+  {
+    id: 'lingnan-hall',
+    name: 'Lingnan Stadium indoor hall',
+    surveyBox: [424, 2228, 448, 2268],
+    surveyRing: [[429.1, 2263.6], [444.3, 2263.0], [443.1, 2232.6], [427.9, 2233.2]],
+    sceneBox: sceneBoxFromSurvey([424, 2228, 448, 2268]),
+  },
+  {
+    id: 'haddon-cave-field',
+    name: 'Sir Philip Haddon-Cave Sports Field',
+    surveyBox: [548, 1808, 730, 2032],
+    surveyRing: [
+      [600, 1868], [612, 1848], [640, 1836], [668, 1810], [700, 1810],
+      [708, 1868], [704, 1918], [688, 1968], [652, 1998], [612, 1988],
+      [586, 1954], [578, 1906],
+    ],
+    sceneBox: sceneBoxFromSurvey([548, 1808, 730, 2032]),
+  },
+  {
+    id: 'university-sports-centre',
+    name: 'University Sports Centre',
+    surveyBox: [662, 1810, 700, 1872],
+    surveyRing: [[669.0, 1866.0], [694.0, 1865.0], [693.0, 1816.0], [669.0, 1816.0]],
+    sceneBox: sceneBoxFromSurvey([662, 1810, 700, 1872]),
+  },
+  {
+    id: 'kwok-sports',
+    name: 'Kwok Sports Building',
+    surveyBox: [624, 1826, 664, 1862],
+    sceneBox: sceneBoxFromSurvey([624, 1826, 664, 1862]),
+  },
+  {
+    id: 'ming-hua-tang',
+    name: 'Ming Hua Tang',
+    surveyBox: [576, 1954, 644, 1988],
+    sceneBox: sceneBoxFromSurvey([576, 1954, 644, 1988]),
+  },
+  {
+    id: 'ying-lin-tang',
+    name: 'Ying Lin Tang',
+    surveyBox: [612, 2044, 672, 2072],
+    sceneBox: sceneBoxFromSurvey([612, 2044, 672, 2072]),
+  },
+  {
+    id: 'hua-lien-tang',
+    name: 'Hua Lien Tang',
+    surveyBox: [496, 1980, 558, 2008],
+    sceneBox: sceneBoxFromSurvey([496, 1980, 558, 2008]),
+  },
+  {
+    id: 'chung-chi-tang',
+    name: 'Chung Chi Tang',
+    surveyBox: [510, 2034, 576, 2074],
+    sceneBox: sceneBoxFromSurvey([510, 2034, 576, 2074]),
+  },
+];
+
+export const LOWER_CAMPUS_LABELS = [
+  labelAt('yia', 'YIA · 康本國際學術園', 679.5, 2092.0, 46.0, 1),
+  labelAt('lake', 'Lake Ad Excellentiam · 未圓湖', 516.0, 2142.0, 4.7, 2),
+  labelAt('pavilion', 'Lions Pavilion · 獅子亭', 496.62, 2120.83, 6.4, 3),
+  labelAt('arch', 'Arched Bridge', 474.0, 2141.5, 5.9, 4),
+  labelAt('crooked', 'Crooked Bridge · 九曲橋', 572.0, 2152.0, 5.0, 5),
+  labelAt('chapel', 'Chung Chi College Chapel', 259.0, 2128.5, 28.1, 6),
+  labelAt('stadium', 'Lingnan Stadium', 504.9, 2242.8, 9.0, 7),
+  labelAt('haddon-cave', 'Haddon-Cave Sports Field', 652, 1906, 8.0, 8),
+  labelAt('sports-centre', 'University Sports Centre', 681.03, 1841.13, 12.0, 9),
+  labelAt('ming-hua', 'Ming Hua Tang', 608.38, 1970.5, 16.0, 10),
+  labelAt('chung-chi-tang', 'Chung Chi Tang', 542.5, 2053.5, 10.0, 11),
+];
+
+export function createLowerCampusLandmarks(THREE, helpers = {}) {
+  const { toScene, getGroundY, lake } = resolveHelpers(helpers);
+  const mats = makeMaterials(THREE);
+  const root = new THREE.Group();
+  root.name = 'cuhk-lower-campus-landmarks';
+
+  const lakeEdge = buildLakeEdge(THREE, mats, toScene, getGroundY, lake);
+  root.add(lakeEdge);
+  root.add(buildLakesideTrees(THREE, mats, toScene, getGroundY));
+  root.add(buildArchBridge(THREE, mats, toScene, getGroundY));
+  root.add(buildCrookedBridge(THREE, mats, toScene, getGroundY));
+  root.add(buildPavilion(THREE, mats, toScene, getGroundY));
+  root.add(buildChapel(THREE, mats, toScene, getGroundY));
+  root.add(buildYIA(THREE, mats, toScene, getGroundY));
+  root.add(buildStadium(THREE, mats, toScene, getGroundY));
+  root.add(buildHaddonCaveField(THREE, mats, toScene, getGroundY));
+  root.add(buildUniversitySportsCentre(THREE, mats, toScene, getGroundY));
+  root.add(buildLowerCampusHostels(THREE, mats, toScene, getGroundY));
+
+  const labels = LOWER_CAMPUS_LABELS.map((label) => {
+    const x = label.pos[0];
+    const z = label.pos[2];
+    const ground = getGroundY(x, z);
+    const lift = label.id === 'yia' ? 40 : label.id === 'chapel' ? 16 : label.id === 'stadium' ? 10 : 6;
+    return { ...label, pos: [x, ground + lift, z] };
+  });
+
+  root.userData.labels = labels;
+  root.userData.exclusions = LOWER_CAMPUS_EXCLUSIONS;
+  root.userData.getGroundY = getGroundY;
+  return root;
+}
+
+export { surveyToScene as lowerCampusSurveyToScene };

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>GBAEC 2027 · 3D route map</title>
-  <meta name="description" content="Explorable 3D map from MTR University Station, Exit B, to Room 928, Cheng Yu Tung Building, for the Greater Bay Area Economics Conference 2027.">
+  <title>GBAEC 2027 · 3D campus map</title>
+  <meta name="description" content="Explorable 3D map of the CUHK campus, from Tolo Harbour and University Station to Room 928, Cheng Yu Tung Building, for the Greater Bay Area Economics Conference 2027.">
   <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
   <link rel="stylesheet" href="./explore.css">
@@ -27,7 +27,7 @@
     </a>
     <div class="explore-top__meta">
       <p class="explore-kicker">GBAEC 2027 · 8–10 March</p>
-      <h1>Station to Room 928</h1>
+      <h1>CUHK campus · Station to Room 928</h1>
     </div>
     <a class="explore-back" href="../index.html#direction">Directions</a>
   </header>
@@ -37,7 +37,7 @@
     <div id="label-layer" class="label-layer" aria-hidden="true"></div>
 
     <div id="loading" class="explore-loading" role="status">
-      <p>Loading the Rev 91 conference route…</p>
+      <p>Loading the CUHK campus and Rev 91 conference route…</p>
     </div>
 
     <div class="explore-hud">
@@ -49,6 +49,8 @@
       <div class="hud-toggles">
         <button type="button" id="toggle-labels" class="chip is-on" aria-pressed="true">Labels</button>
         <button type="button" id="toggle-route" class="chip is-on" aria-pressed="true">Route line</button>
+        <button type="button" id="toggle-walking" class="chip" aria-pressed="false">Walking</button>
+        <button type="button" id="toggle-shuttle" class="chip" aria-pressed="false">Shuttles</button>
         <button type="button" id="drawer-toggle" class="chip" aria-expanded="true" aria-controls="control-drawer">Places</button>
       </div>
     </div>
@@ -59,6 +61,13 @@
         <button type="button" id="drawer-close" class="icon-btn" aria-label="Close landmark list">×</button>
       </div>
       <ol id="waypoint-list" class="waypoint-list"></ol>
+      <div class="drawer-routes" aria-label="Campus routes">
+        <p class="waypoint-group">Campus routes</p>
+        <div class="drawer-route-toggles">
+          <button type="button" id="drawer-toggle-walking" class="chip" aria-pressed="false">Walking routes</button>
+          <button type="button" id="drawer-toggle-shuttle" class="chip" aria-pressed="false">Shuttle 1A·1B, 2, 3</button>
+        </div>
+      </div>
       <p class="drawer-help" id="mode-help">Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan.</p>
     </aside>
 
@@ -81,7 +90,7 @@
       <button type="button" id="walk-advance" class="walk-advance">Next landmark</button>
     </div>
 
-    <p id="status-line" class="status-line">Aerial overview of University Station to Cheng Yu Tung Building</p>
+    <p id="status-line" class="status-line">Aerial overview of the CUHK campus and University Station</p>
   </main>
 
   <script type="module" src="./explore.js"></script>
