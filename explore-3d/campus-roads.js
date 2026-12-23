@@ -218,6 +218,10 @@ function scienceParkPodiumY(getGroundY) {
   return Number.isFinite(top) ? top + 0.18 : 0.18;
 }
 
+// Plaza pads top out near landmark podiumY + 0.22 and lake lawns near +0.24.
+// Lift the Science Park road ground so carriageways, kerbs and markings clear those surfaces.
+const SCIENCE_PARK_SURFACE_LIFT = 0.28;
+
 function catmullRom(p0, p1, p2, p3, t) {
   const t2 = t * t;
   const t3 = t2 * t;
@@ -1415,7 +1419,7 @@ export function createCampusRoads(THREE, options) {
   const getGroundY = (x, z) => {
     const y = options.getGroundY(x, z);
     const [east, south] = sceneToSurvey(x, z);
-    if (inScienceParkFootprint(east, south, 2)) return Math.max(y, podiumY);
+    if (inScienceParkFootprint(east, south, 2)) return Math.max(y, podiumY + SCIENCE_PARK_SURFACE_LIFT);
     return y;
   };
   const group = new THREE.Group();
@@ -1541,7 +1545,7 @@ export function createCampusRoads(THREE, options) {
     const frames = framesFromSurvey(line);
     const runs = contiguousRuns(
       frames,
-      (f) => inHero(f.e, f.s, 1) || inSportsField(f.e, f.s)
+      (f) => inHero(f.e, f.s, 1)
     );
     for (const run of runs) {
       roadFrames.push(run);
