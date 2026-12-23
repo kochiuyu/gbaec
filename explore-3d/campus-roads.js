@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { surveyToScene, sceneToSurvey } from './campus.js';
 import { pointInHighwayCorridor } from './campus-highways.js';
+import { inScienceParkFootprint } from './landmarks/science-park.js';
 
 const SCALE = 0.55;
 const STEP_M = 3.4;
@@ -202,6 +203,19 @@ function inHero(east, south, pad = 0) {
 function inStationCore(east, south) {
   return east >= STATION_CORE.east0 && east <= STATION_CORE.east1
     && south >= STATION_CORE.south0 && south <= STATION_CORE.south1;
+}
+
+function scienceParkPodiumY(getGroundY) {
+  let top = -Infinity;
+  for (let east = 340; east <= 1040; east += 40) {
+    for (let south = 680; south <= 1340; south += 40) {
+      if (!inScienceParkFootprint(east, south, 0)) continue;
+      const [x, z] = surveyToScene(east, south);
+      const y = getGroundY(x, z);
+      if (Number.isFinite(y) && y > -4 && y < 4) top = Math.max(top, y);
+    }
+  }
+  return Number.isFinite(top) ? top + 0.18 : 0.18;
 }
 
 function catmullRom(p0, p1, p2, p3, t) {
@@ -637,28 +651,18 @@ function emitCoping(buf, frames, half, side, deckFn) {
   }
 }
 
-function classifyPath(line) {
-  const len = pathLength(line);
-  return {
-    len,
-    road: len >= 90,
-    sidewalk: len >= 90,
-  };
-}
-
-function collectJunctions(roads) {
+function collectJunctions(roads, joinM = 3.2) {
   const hits = [];
   for (let i = 0; i < roads.length; i++) {
     const a = roads[i];
     hits.push({ e: a[0][0], s: a[0][1], i });
     hits.push({ e: a[a.length - 1][0], s: a[a.length - 1][1], i });
-    for (let k = 1; k < a.length - 1; k += 2) hits.push({ e: a[k][0], s: a[k][1], i, mid: true });
   }
   const clusters = [];
   for (const hit of hits) {
     let found = null;
     for (const c of clusters) {
-      if (hypot2(c.e, c.s, hit.e, hit.s) < 11) {
+      if (hypot2(c.e, c.s, hit.e, hit.s) < joinM) {
         found = c;
         break;
       }
@@ -675,17 +679,43 @@ function collectJunctions(roads) {
   return clusters.filter((c) => c.ids.size >= 2 && !inHero(c.e, c.s, 4));
 }
 
-function pinJunctions(line, junctions) {
+function pinJunctions(line, junctions, joinM = 1.6) {
   if (line.length < 2) return line;
   const out = line.map((p) => [p[0], p[1]]);
   for (const j of junctions) {
     for (const idx of [0, out.length - 1]) {
-      if (hypot2(out[idx][0], out[idx][1], j.e, j.s) < 12) {
+      if (hypot2(out[idx][0], out[idx][1], j.e, j.s) < joinM) {
         out[idx] = [j.e, j.s];
       }
     }
   }
   return out;
+}
+
+function nearSurveyRoads(east, south, roads, radius) {
+  return nearestOnLines(east, south, roads).d <= radius;
+}
+
+function addOsmOverlay(group, roads, getGroundY) {
+  const positions = [];
+  for (const road of roads) {
+    const line = road.points || road;
+    for (let i = 0; i < line.length - 1; i++) {
+      const [x0, z0] = surveyToScene(line[i][0], line[i][1]);
+      const [x1, z1] = surveyToScene(line[i + 1][0], line[i + 1][1]);
+      positions.push(x0, getGroundY(x0, z0) + 1.15, z0, x1, getGroundY(x1, z1) + 1.15, z1);
+    }
+  }
+  if (!positions.length) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const lines = new THREE.LineSegments(
+    geo,
+    new THREE.LineBasicMaterial({ color: 0xc026d3, depthTest: false, transparent: true, opacity: 0.92 })
+  );
+  lines.name = 'osm-road-overlay';
+  lines.renderOrder = 8;
+  group.add(lines);
 }
 
 function buildRoad(buffers, frames, getGroundY, opts) {
@@ -1085,11 +1115,8 @@ function drawNamedAvenue(group, buffers, getGroundY, points, half, overlayLift) 
 }
 
 function addNamedAvenues(group, buffers, getGroundY) {
-  drawNamedAvenue(group, buffers, getGroundY, TAI_PO_ROAD, 3.35, 0.045);
-  drawNamedAvenue(group, buffers, getGroundY, UNIVERSITY_ROAD, 2.6, 0.04);
-  drawNamedAvenue(group, buffers, getGroundY, CHUNG_CHI_ROAD, 2.4, 0.04);
-  drawNamedAvenue(group, buffers, getGroundY, CENTRAL_AVENUE, 2.15, 0);
-  drawNamedAvenue(group, buffers, getGroundY, RESIDENCE_ROAD, 2.1, 0);
+  // Tai Po Road, University Avenue and Chung Chi Road approaches stay with
+  // campus-highways.js. Campus carriageways now follow the OSM packet.
 }
 
 function emitPlazaGrid(buf, getGroundY, east0, east1, south0, south1, step) {
@@ -1383,7 +1410,14 @@ function addStationInterchange(group, buffers, getGroundY) {
  * @param {{ campusData: object, routesData?: object, getGroundY: Function }} options
  */
 export function createCampusRoads(THREE, options) {
-  const { campusData, routesData, getGroundY } = options;
+  const { campusData, routesData, osmRoads, osmOverlay } = options;
+  const podiumY = scienceParkPodiumY(options.getGroundY);
+  const getGroundY = (x, z) => {
+    const y = options.getGroundY(x, z);
+    const [east, south] = sceneToSurvey(x, z);
+    if (inScienceParkFootprint(east, south, 2)) return Math.max(y, podiumY);
+    return y;
+  };
   const group = new THREE.Group();
   group.name = 'cuhk-campus-roads';
 
@@ -1477,16 +1511,23 @@ export function createCampusRoads(THREE, options) {
     warm: new MeshBuf(),
   };
 
+  const osmList = (osmRoads && osmRoads.roads) || [];
   const rawRoads = [];
+  const roadHalves = [];
+  for (const road of osmList) {
+    const line = dedupe(road.points || []);
+    if (line.length < 2 || pathLength(line) < 6) continue;
+    rawRoads.push(line);
+    roadHalves.push(road.half || 2.1);
+  }
+
   const rawWalks = [];
   for (const line of campusData.paths || []) {
     if (!line || line.length < 2) continue;
-    const kind = classifyPath(line);
     const pieces = splitAtHero(dedupe(line));
     for (const piece of pieces) {
       if (pathLength(piece) < 8) continue;
-      if (kind.road) rawRoads.push(piece);
-      else rawWalks.push(piece);
+      rawWalks.push(piece);
     }
   }
 
@@ -1494,30 +1535,38 @@ export function createCampusRoads(THREE, options) {
   const smoothedRoads = rawRoads.map((line) => smoothResample(pinJunctions(line, junctions), STEP_M));
   const roadFrames = [];
 
-  for (const line of smoothedRoads) {
+  for (let i = 0; i < smoothedRoads.length; i++) {
+    const line = smoothedRoads[i];
+    const half = roadHalves[i];
     const frames = framesFromSurvey(line);
     const runs = contiguousRuns(
       frames,
-      (f) => inHero(f.e, f.s, 1) || pointInHighwayCorridor(f.e, f.s, 2) || inSportsField(f.e, f.s)
+      (f) => inHero(f.e, f.s, 1) || inSportsField(f.e, f.s)
     );
     for (const run of runs) {
       roadFrames.push(run);
       buildRoad(buffers, run, getGroundY, {
-        half: 1.95,
-        sidewalk: true,
+        half,
+        sidewalk: half >= 2.0,
         markings: true,
         hillside: true,
       });
-      addRoadLamps(group, run, getGroundY, 2.7);
+      addRoadLamps(group, run, getGroundY, half + 0.75);
     }
   }
 
   for (const line of rawWalks) {
     const smooth = smoothResample(line, 4.5);
-    const frames = framesFromSurvey(smooth).filter((f) => !inHero(f.e, f.s, 1) && !inSportsField(f.e, f.s));
-    if (frames.length < 2) continue;
-    const deckOf = (frame) => getGroundY(frame.x, frame.z) + 0.07;
-    emitStrip(buffers.path, frames, -0.62, 0.62, deckOf, deckOf, 0, 1);
+    const frames = framesFromSurvey(smooth);
+    const runs = contiguousRuns(
+      frames,
+      (f) => inHero(f.e, f.s, 1) || inSportsField(f.e, f.s) || nearSurveyRoads(f.e, f.s, smoothedRoads, 4.6)
+    );
+    for (const run of runs) {
+      if (run.length < 2) continue;
+      const deckOf = (frame) => getGroundY(frame.x, frame.z) + 0.07;
+      emitStrip(buffers.path, run, -0.62, 0.62, deckOf, deckOf, 0, 1);
+    }
   }
 
   for (const j of junctions) {
@@ -1579,6 +1628,7 @@ export function createCampusRoads(THREE, options) {
 
   addNamedAvenues(group, buffers, getGroundY);
   addStationInterchange(group, buffers, getGroundY);
+  if (osmOverlay) addOsmOverlay(group, osmList, getGroundY);
 
   addMesh(group, buffers.skirt, mats.skirt, 'campus-road-skirts');
   addMesh(group, buffers.retain, mats.retain, 'campus-retaining-walls');
@@ -1601,6 +1651,7 @@ export function createCampusRoads(THREE, options) {
   group.userData.roadCount = smoothedRoads.length;
   group.userData.junctionCount = junctions.length;
   group.userData.stopCount = shuttleStops.length;
+  group.userData.surveyRoads = smoothedRoads;
   return group;
 }
 
