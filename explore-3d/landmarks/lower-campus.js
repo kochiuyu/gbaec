@@ -37,7 +37,8 @@ const TRACK_RING = [
   [461.7, 2181.4], [460.2, 2187.4],
 ];
 
-const YIA = { e: 679.5, s: 2092.0, angle: -21 };
+// OSM way 201907981 is a slim slab: long axis ~20° east of south, entrance face toward Station Road.
+const YIA = { e: 679.5, s: 2092.0, angle: 20 };
 const ARCHITECTURE = { e: 751.5, s: 2099.7, heightM: 26.2, floors: 7 };
 const ARCHITECTURE_RING = [
   [765.6, 2082.9], [769.6, 2079.2], [764.4, 2073.8], [765.2, 2073.0], [759.9, 2067.8],
@@ -45,7 +46,8 @@ const ARCHITECTURE_RING = [
   [732.7, 2132.3], [778.5, 2089.1], [770.8, 2080.9], [767.1, 2084.4],
 ];
 const YIA_PLAZA_LOCAL = [
-  [-17.6, -7.2], [6.4, -7.2], [6.4, 4.8], [2.4, 12.8], [-4.2, 19.2], [-17.6, 17.2],
+  [-8.4, -15.6], [5.4, -15.2], [5.8, -6.0], [5.6, 8.2], [3.0, 12.2],
+      [-2.6, 13.6], [-8.0, 13.4], [-9.4, 6.2], [-9.2, -8.2],
 ];
 const CHAPEL = { e: 259.0, s: 2128.5, angle: 6.5 };
 const PAVILION = { e: 496.62, s: 2120.83 };
@@ -417,6 +419,13 @@ function makeMaterials(THREE) {
     porticoGlow: mat(THREE, 0xf3ead2, { roughness: 0.32, emissive: 0xf0d9a0, emissiveIntensity: 0.42 }),
     yiaCurve: mat(THREE, 0xe8ecee, { roughness: 0.58 }),
     yiaGlass: mat(THREE, 0x2a4452, { roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0.84 }),
+    yiaCharcoal: mat(THREE, 0x3c4044, { roughness: 0.72 }),
+    yiaLouver: mat(THREE, 0x4a5158, { roughness: 0.46, metalness: 0.22 }),
+    yiaFin: mat(THREE, 0x2c3338, { roughness: 0.4, metalness: 0.28 }),
+    yiaCanopy: mat(THREE, 0x7ec8c4, { roughness: 0.18, metalness: 0.22, transparent: true, opacity: 0.62, depthWrite: false }),
+    yiaRed: mat(THREE, 0xc42832, { roughness: 0.42 }),
+    yiaRedDeep: mat(THREE, 0x8e1c28, { roughness: 0.5 }),
+    yiaSoffit: mat(THREE, 0xc4a46a, { roughness: 0.7 }),
     helipad: mat(THREE, 0x3a4740, { roughness: 0.68, polygonOffset: true }),
     heliMark: mat(THREE, 0xf4f1e8, { roughness: 0.46, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     archConcrete: mat(THREE, 0xb7b3aa, { map: makeArchitectureConcreteTexture(THREE), roughness: 0.9 }),
@@ -569,13 +578,6 @@ function addWindowGrid(THREE, group, mats, opts) {
   }
 }
 
-function yiaCurvePoint(halfLen, bow, t, face = 1) {
-  const x = -halfLen + t * halfLen * 2;
-  const z = face * (6.15 + bow * Math.sin(t * Math.PI));
-  const yaw = Math.atan2(bow * Math.PI * Math.cos(t * Math.PI) * face, halfLen * 2);
-  return { x, z, yaw };
-}
-
 function yiaPlazaSurveyRing(toScene) {
   const [x, z] = toScene(YIA.e, YIA.s);
   const ang = THREE_YIA_ANGLE;
@@ -588,7 +590,58 @@ function yiaPlazaSurveyRing(toScene) {
   });
 }
 
-const THREE_YIA_ANGLE = (-21 * Math.PI) / 180;
+const THREE_YIA_ANGLE = (20 * Math.PI) / 180;
+
+function addYiaTowerFace(THREE, group, mats, opts) {
+  const {
+    face, originX, originZ, width, y0, floors, floorH, framedFrom,
+  } = opts;
+  const glassX = originX + face * 0.08;
+  addMesh(
+    group,
+    box(THREE, 0.1, floors * floorH, width, mats.glassDeep, glassX, y0 + (floors * floorH) / 2, originZ),
+    false
+  );
+  const bayW = width / 8;
+  for (let f = 0; f < floors; f++) {
+    const y = y0 + f * floorH;
+    const framed = f >= framedFrom;
+    addMesh(
+      group,
+      box(THREE, 0.22, 0.28, width + 0.18, mats.white, originX + face * 0.16, y + floorH - 0.08, originZ),
+      false
+    );
+    if (!framed) {
+      addMesh(
+        group,
+        box(THREE, 0.08, 0.07, width - 0.35, mats.yiaLouver, originX + face * 0.28, y + floorH * 0.62, originZ),
+        false
+      );
+    }
+    for (let b = 0; b < 8; b++) {
+      const z = originZ - width / 2 + (b + 0.5) * bayW;
+      addMesh(
+        group,
+        box(THREE, 0.06, floorH - 0.42, bayW - 0.28, mats.yiaGlass, originX + face * 0.14, y + floorH * 0.46, z),
+        false
+      );
+    }
+  }
+  for (let b = 0; b <= 8; b++) {
+    const z = originZ - width / 2 + b * bayW;
+    addMesh(
+      group,
+      box(THREE, 0.2, floors * floorH, 0.16, mats.white, originX + face * 0.18, y0 + (floors * floorH) / 2, z),
+      false
+    );
+  }
+  const frameH = (floors - framedFrom) * floorH;
+  const frameY = y0 + framedFrom * floorH + frameH / 2;
+  addMesh(group, box(THREE, 0.55, 0.7, width + 1.15, mats.white, originX + face * 0.38, y0 + framedFrom * floorH, originZ), false);
+  addMesh(group, box(THREE, 0.55, 0.7, width + 1.15, mats.white, originX + face * 0.38, y0 + floors * floorH, originZ), false);
+  addMesh(group, box(THREE, 0.55, frameH + 0.7, 0.7, mats.white, originX + face * 0.38, frameY, originZ - width / 2 - 0.22), false);
+  addMesh(group, box(THREE, 0.55, frameH + 0.7, 0.7, mats.white, originX + face * 0.38, frameY, originZ + width / 2 + 0.22), false);
+}
 
 function buildYIA(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
@@ -599,99 +652,125 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
   g.position.set(x, pad.y, z);
   g.rotation.y = THREE.MathUtils.degToRad(YIA.angle);
 
-  // Courtyard plaza follows the YIA podium and stays off Station Road, Pond Crescent and the service roads.
-  addMesh(g, extrudeLocalRing(THREE, YIA_PLAZA_LOCAL, 0.2, 0.0, mats.paving), false);
-  addMesh(g, box(THREE, 8.6, 0.08, 6.4, mats.lawn, 1.8, 0.24, 9.4), false);
-  addMesh(g, box(THREE, 9.4, 0.08, 6.8, mats.lawn, -12.6, 0.24, 8.8), false);
-  addMesh(g, box(THREE, 14.8, 0.1, 6.2, mats.warmGranite, -2.2, 0.18, 14.6), false);
-
-  const podiumH = 5.05;
-  // East end is shortened so the tower, roof, colonnade and canopy stay off Station Road and its sidewalk.
-  const halfLen = 12.8;
-  const bow = 3.15;
-  addMesh(g, box(THREE, 29.0, podiumH, 12.4, mats.white, -1.6, podiumH / 2 + 0.12, -0.6));
-  addMesh(g, box(THREE, 27.2, 3.45, 0.12, mats.atriumGlass, -1.6, 2.05, 6.55), false);
-
-  // Ground-level colonnade wrapping the curved academic face.
-  for (let i = 0; i < 13; i++) {
-    const t = i / 12;
-    const front = yiaCurvePoint(halfLen, bow, t, 1);
-    addMesh(g, cyl(THREE, 0.4, 0.46, podiumH, mats.white, front.x, podiumH / 2 + 0.08, front.z + 1.05, 16));
-    addMesh(g, cyl(THREE, 0.36, 0.4, podiumH, mats.white, front.x * 0.94, podiumH / 2 + 0.08, -7.15, 14));
-  }
-  addMesh(g, box(THREE, 26.4, 0.22, 2.4, mats.white, -2.5, podiumH + 0.18, 6.85), false);
-
-  // Signature curved academic facade: 14 teaching floors with pale bands and dark glass.
+  // OSM centroid sits slightly east/north of the harbour anchor; shift the slab onto that footprint
+  // and keep the Station Road face inside the kerb clearance.
+  const towerX = -0.55;
+  const towerZ = -1.35;
+  const towerLen = 25.8;
+  const towerDepth = 8.4;
+  const wingH = 6.35;
+  const towerBase = 9.05;
   const floors = 14;
-  const floorH = 2.18;
+  const floorH = 1.96;
   const towerH = floors * floorH;
-  const towerY = podiumH + 0.22;
-  addMesh(g, box(THREE, 27.6, towerH, 11.4, mats.yiaCurve, -1.3, towerY + towerH / 2, -0.55));
-  const segs = 16;
-  for (let i = 0; i < segs; i++) {
-    const t = (i + 0.5) / segs;
-    const front = yiaCurvePoint(halfLen, bow, t, 1);
-    const back = yiaCurvePoint(halfLen, bow * 0.35, t, -1);
-    const w = (halfLen * 2) / segs + 0.12;
-    const core = box(THREE, w, towerH, 1.15, mats.whiteSoft, front.x, towerY + towerH / 2, front.z - 0.35);
-    core.rotation.y = front.yaw;
-    addMesh(g, core);
-    const rear = box(THREE, w, towerH, 0.7, mats.white, back.x, towerY + towerH / 2, back.z + 0.2);
-    rear.rotation.y = back.yaw;
-    addMesh(g, rear, false);
-    for (let f = 0; f < floors; f++) {
-      const fy = towerY + 0.28 + f * floorH;
-      const glass = box(THREE, w - 0.18, floorH * 0.52, 0.08, f % 2 === 0 ? mats.yiaGlass : mats.glassDeep, front.x, fy + floorH * 0.42, front.z + 0.28);
-      glass.rotation.y = front.yaw;
-      addMesh(g, glass, false);
-      const band = box(THREE, w + 0.04, 0.16, 0.22, mats.white, front.x, fy + floorH - 0.08, front.z + 0.22);
-      band.rotation.y = front.yaw;
-      addMesh(g, band, false);
-      const louver = box(THREE, w - 0.28, 0.06, 0.16, mats.bronzeLouver, front.x, fy + floorH * 0.72, front.z + 0.36);
-      louver.rotation.y = front.yaw;
-      addMesh(g, louver, false);
-    }
-  }
-  addMesh(g, box(THREE, 28.2, 0.42, 12.2, mats.white, -1.4, towerY + towerH + 0.18, -0.35), false);
-  addMesh(g, box(THREE, 6.4, 2.2, 4.6, mats.whiteSoft, -2.2, towerY + towerH + 1.35, -1.2));
-  addMesh(g, box(THREE, 3.6, 1.5, 2.8, mats.silver, 3.4, towerY + towerH + 1.0, 1.1));
-  addMesh(g, box(THREE, 4.4, towerH + 2.8, 7.2, mats.core, 9.6, towerY + (towerH + 2.8) / 2 - 0.2, -4.6));
 
-  // Lecture-theatre drum and podium beside the station approach.
-  const drum = new THREE.Group();
-  drum.position.set(-11.4, 0, 10.2);
-  addMesh(drum, cyl(THREE, 6.7, 6.95, 12.6, mats.glassDark, 0, 6.5, 0, 40));
-  addMesh(drum, cyl(THREE, 6.28, 6.42, 12.1, mats.glassDeep, 0, 6.5, 0, 36), false);
-  for (let i = 0; i < 18; i++) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(7.02, 0.06, 8, 42), mats.silver);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.62 + i * 0.66;
-    addMesh(drum, ring, false);
+  // Entrance plaza faces Station Road (+X) and stays inside the kerb line.
+  addMesh(g, extrudeLocalRing(THREE, YIA_PLAZA_LOCAL, 0.18, 0.0, mats.paving), false);
+  addMesh(g, box(THREE, 2.6, 0.08, 9.4, mats.warmGranite, 4.55, 0.2, 0.1), false);
+
+  // South / Pond Crescent wing: dark-framed glass, horizontal louvres, turquoise canopies, green roof.
+  const wingX = -2.15;
+  const southZ = 10.15;
+  addMesh(g, box(THREE, 10.2, wingH, 6.6, mats.whiteSoft, wingX, wingH / 2, southZ));
+  addMesh(g, box(THREE, 10.4, 0.22, 6.8, mats.white, wingX, wingH + 0.08, southZ), false);
+  addMesh(g, box(THREE, 9.0, 0.1, 5.6, mats.lawn, wingX, wingH + 0.24, southZ), false);
+  for (let f = 0; f < 3; f++) {
+    const y = 1.15 + f * 1.9;
+    addMesh(g, box(THREE, 0.08, 1.35, 6.0, mats.glassDark, wingX + 5.12, y, southZ), false);
+    addMesh(g, box(THREE, 9.3, 1.35, 0.08, mats.glassDark, wingX, y, southZ + 3.32), false);
+    addMesh(g, box(THREE, 9.4, 0.08, 0.18, mats.yiaLouver, wingX, y + 0.78, southZ + 3.44), false);
+    addMesh(g, box(THREE, 0.18, 0.08, 6.1, mats.yiaLouver, wingX + 5.24, y + 0.78, southZ), false);
   }
-  for (let i = 0; i < 32; i++) {
-    const a = (i / 32) * Math.PI * 2;
-    const fin = box(THREE, 0.07, 11.8, 0.16, mats.silverLite, Math.cos(a) * 7.08, 6.5, Math.sin(a) * 7.08);
+  for (const cz of [southZ - 1.6, southZ + 0.2, southZ + 1.8]) {
+    addMesh(g, box(THREE, 1.25, 0.08, 1.6, mats.yiaCanopy, wingX + 5.7, 2.55, cz), false);
+  }
+  addMesh(g, box(THREE, 0.1, 2.4, 2.6, mats.atriumGlass, wingX + 5.18, 1.35, southZ - 1.2), false);
+
+  // North curved drum: vertical fins, and the red tilted atrium pod behind the glass.
+  const drum = new THREE.Group();
+  drum.position.set(0.85, 0, -11.15);
+  const drumR = 5.15;
+  const drumH = 8.4;
+  addMesh(drum, cyl(THREE, drumR - 0.18, drumR, drumH, mats.glassClear, 0, drumH / 2, 0, 36), false);
+  for (let i = 0; i < 28; i++) {
+    const a = -Math.PI * 0.15 + (i / 27) * Math.PI * 1.35;
+    const fin = box(THREE, 0.08, drumH - 0.4, 0.14, mats.yiaFin, Math.cos(a) * (drumR + 0.06), drumH / 2, Math.sin(a) * (drumR + 0.06));
     fin.rotation.y = -a;
     addMesh(drum, fin, false);
   }
-  addMesh(drum, cyl(THREE, 7.2, 7.2, 0.28, mats.silverLite, 0, 12.85, 0, 36));
-  addMesh(drum, cyl(THREE, 7.05, 7.05, 0.16, mats.white, 0, 0.22, 0, 36), false);
+  for (let i = 0; i < 5; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(drumR + 0.02, 0.045, 6, 36), mats.silverLite);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 1.15 + i * 1.45;
+    addMesh(drum, ring, false);
+  }
+  addMesh(drum, cyl(THREE, drumR + 0.12, drumR + 0.12, 0.22, mats.white, 0, drumH + 0.08, 0, 28), false);
+  const pod = new THREE.Group();
+  pod.position.set(0.55, 4.7, 0.85);
+  pod.rotation.z = 0.48;
+  pod.rotation.x = -0.22;
+  addMesh(pod, cyl(THREE, 2.35, 3.15, 5.1, mats.yiaRed, 0, 0, 0, 22));
+  addMesh(pod, cyl(THREE, 2.9, 2.9, 0.16, mats.yiaSoffit, 0, -2.28, 0, 20), false);
+  addMesh(pod, box(THREE, 1.5, 0.7, 0.12, mats.yiaSoffit, 1.7, 0.4, 1.6), false);
+  drum.add(pod);
+  for (const [px, pz] of [[-1.3, -0.8], [1.1, -0.6], [0.2, 1.3]]) {
+    addMesh(drum, cyl(THREE, 0.16, 0.18, 2.3, mats.white, px, 1.15, pz, 10));
+  }
   g.add(drum);
 
-  // Keep the north podium wing inside the Lands Department YIA footprint and off service road 201907992.
-  addMesh(g, box(THREE, 14.0, 8.8, 12.2, mats.whiteSoft, -10.0, 4.6, -5.6));
-  for (let i = 0; i < 5; i++) {
-    addMesh(g, box(THREE, 12.8, 1.22, 0.08, mats.atriumGlass, -10.0, 1.45 + i * 1.7, 0.58), false);
-    addMesh(g, box(THREE, 13.0, 0.08, 0.18, mats.bronzeLouver, -10.0, 2.05 + i * 1.7, 0.68), false);
+  // Grand stair canyon from the Station Road plaza, with an escalator on the south side.
+  const stairW = 7.4;
+  for (let i = 0; i < 18; i++) {
+    const t = i / 17;
+    addMesh(
+      g,
+      box(THREE, 0.62, 0.16, stairW, mats.stonePale, 5.15 - i * 0.40, 0.14 + i * 0.34, 0.15),
+      false
+    );
   }
-  addMesh(g, box(THREE, 14.2, 0.22, 12.4, mats.white, -10.0, 9.1, -5.6), false);
+  const escalator = box(THREE, 7.2, 0.12, 1.15, mats.metal, 1.85, 3.15, 4.15);
+  escalator.rotation.z = -0.62;
+  addMesh(g, escalator, false);
+  addMesh(g, box(THREE, 7.4, 0.08, 0.08, mats.silver, 1.85, 3.7, 4.7), false);
 
-  // Grand stair from the cultural plaza up to the lecture-theatre podium.
-  addMesh(g, box(THREE, 12.4, 0.18, 5.8, mats.white, -1.4, podiumH + 0.2, 13.2));
-  addMesh(g, box(THREE, 11.2, 2.55, 0.08, mats.atriumGlass, -1.4, 1.62, 11.15), false);
-  for (let i = 0; i < 10; i++) {
-    addMesh(g, box(THREE, 12.0, 0.16, 0.72, mats.stonePale, -1.4, 0.12 + i * 0.2, 18.4 - i * 0.52), false);
+  // Skybridge linking the two podium wings above the stair landing.
+  addMesh(g, box(THREE, 2.4, 0.22, 10.6, mats.white, 2.15, wingH + 0.85, 0.2), false);
+  addMesh(g, box(THREE, 1.8, 1.35, 10.2, mats.atriumGlass, 2.15, wingH + 1.6, 0.2), false);
+  addMesh(g, box(THREE, 2.5, 0.14, 10.7, mats.white, 2.15, wingH + 2.35, 0.2), false);
+
+  // Lifted tower on a giant concrete column and clean pilotis, open breezeway below.
+  addMesh(g, cyl(THREE, 0.92, 1.02, towerBase, mats.concreteLite, 2.35, towerBase / 2, 0.15, 20));
+  for (const [px, pz] of [[-2.6, -8.4], [-2.6, 7.6], [2.4, -8.2], [2.4, 7.4], [-2.4, 0.2]]) {
+    addMesh(g, cyl(THREE, 0.34, 0.38, towerBase, mats.white, towerX + px, towerBase / 2, towerZ + pz, 12));
   }
+  addMesh(g, box(THREE, towerDepth - 0.4, 0.28, towerLen - 0.4, mats.white, towerX, towerBase - 0.05, towerZ), false);
+
+  // 14-storey white slab with charcoal end walls and framed upper glazing.
+  addMesh(g, box(THREE, towerDepth, towerH, towerLen, mats.whiteSoft, towerX, towerBase + towerH / 2, towerZ));
+  addMesh(g, box(THREE, towerDepth + 0.18, towerH + 0.3, 1.15, mats.yiaCharcoal, towerX, towerBase + towerH / 2, towerZ - towerLen / 2 - 0.2));
+  addMesh(g, box(THREE, towerDepth + 0.18, towerH + 0.3, 1.15, mats.yiaCharcoal, towerX, towerBase + towerH / 2, towerZ + towerLen / 2 + 0.2));
+  addYiaTowerFace(THREE, g, mats, {
+    face: 1,
+    originX: towerX + towerDepth / 2,
+    originZ: towerZ,
+    width: towerLen - 1.3,
+    y0: towerBase,
+    floors,
+    floorH,
+    framedFrom: 12,
+  });
+  addYiaTowerFace(THREE, g, mats, {
+    face: -1,
+    originX: towerX - towerDepth / 2,
+    originZ: towerZ,
+    width: towerLen - 1.3,
+    y0: towerBase,
+    floors,
+    floorH,
+    framedFrom: 12,
+  });
+  addMesh(g, box(THREE, towerDepth + 0.5, 0.38, towerLen + 0.7, mats.white, towerX, towerBase + towerH + 0.16, towerZ), false);
+  addMesh(g, box(THREE, 3.4, 1.15, 4.2, mats.whiteSoft, towerX - 0.6, towerBase + towerH + 0.85, towerZ - 2.4));
 
   g.userData.anchor = [x, pad.y + 42, z];
   return g;
@@ -1929,9 +2008,9 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
     name: 'Yasumoto International Academic Park',
     surveyBox: [636, 2058, 700, 2128],
     surveyRing: [
-      [654.3, 2068.3], [695.1, 2083.9], [687.2, 2104.3],
-      [675.2, 2115.3], [659.9, 2121.9], [638.4, 2109.7],
-      [663.0, 2075.0], [679.0, 2061.0], [696.0, 2105.0], [681.0, 2124.0],
+      [662.4, 2066.8], [679.8, 2060.6], [694.6, 2078.4], [697.2, 2096.8],
+      [693.4, 2112.6], [682.6, 2123.4], [668.8, 2118.2], [660.6, 2098.4],
+      [659.8, 2082.6],
     ],
     sceneBox: sceneBoxFromSurvey([636, 2058, 700, 2128]),
   },
