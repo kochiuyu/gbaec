@@ -968,30 +968,36 @@ function inlandTerrainRim(east, south, terrain, pad = 78) {
   return east < b.east0 + pad || east > b.east1 - pad || south < b.south0 + pad || south > b.south1 - pad;
 }
 
+function inlandRimFactor(east, south, terrain, pad = 64) {
+  const b = terrainSurveyBounds(terrain);
+  const d = Math.min(east - b.east0, b.east1 - east, south - b.south0, b.south1 - south);
+  return 1 - Math.max(0, Math.min(1, d / pad));
+}
+
 function hillsideEdgeGreen(east, south, elev, n) {
-  const campusHill = new THREE.Color(0x4f9a42);
-  const campusLawn = new THREE.Color(0x62b04c);
-  const forestHi = new THREE.Color(0x6fba54);
-  const hillside = new THREE.Color(0x4a8a40);
+  const campusHill = new THREE.Color(0x4a8f40);
+  const campusLawn = new THREE.Color(0x5aa848);
+  const forestHi = new THREE.Color(0x63b04e);
+  const hillside = new THREE.Color(0x3f6a42);
   let c;
-  if (elev > 48) c = campusHill.clone().lerp(forestHi, 0.22 + n * 0.28);
-  else if (elev > 22) c = campusHill.clone().lerp(campusLawn, 0.34 + n * 0.32);
-  else c = campusLawn.clone().lerp(forestHi, 0.18 + n * 0.24);
-  c.lerp(hillside, 0.08 + n * 0.08);
-  c.offsetHSL(0, 0.01, (hash2(east * 0.11, south * 0.09) - 0.5) * 0.028);
+  if (elev > 48) c = campusHill.clone().lerp(forestHi, 0.2 + n * 0.24);
+  else if (elev > 22) c = campusHill.clone().lerp(campusLawn, 0.28 + n * 0.26);
+  else c = campusLawn.clone().lerp(forestHi, 0.16 + n * 0.2);
+  c.lerp(hillside, 0.16 + n * 0.1);
+  c.offsetHSL(0, 0.006, (hash2(east * 0.11, south * 0.09) - 0.5) * 0.018);
   return c;
 }
 
 function hillsideApronGrade(east, south, elev, n, t) {
   const join = hillsideEdgeGreen(east, south, elev, n);
-  const mid = new THREE.Color(0x3f6e38);
-  const shelf = new THREE.Color(0x365c34);
-  const grove = new THREE.Color(0x2f5a30);
+  const mid = new THREE.Color(0x3a6244);
+  const shelf = new THREE.Color(0x35563e);
+  const grove = new THREE.Color(0x2f5534);
   const u = Math.max(0, Math.min(1, t));
-  const c = join.lerp(mid, u * 0.48).lerp(shelf, u * u * 0.5);
-  if (n > 0.6) c.lerp(grove, 0.16 + n * 0.12);
-  if (u > 0.58) c.lerp(grove, (u - 0.58) * 0.22);
-  c.offsetHSL(0, 0.01, (n - 0.5) * 0.034);
+  const c = join.lerp(mid, Math.min(1, u * 1.45)).lerp(shelf, Math.min(1, u * u * 1.5));
+  if (n > 0.62) c.lerp(grove, 0.08 + n * 0.06);
+  if (u > 0.42) c.lerp(shelf, (u - 0.42) * 0.78);
+  c.offsetHSL(0, 0.005, (n - 0.5) * 0.014);
   return c;
 }
 
@@ -1021,7 +1027,7 @@ function restoreLushHillsideTerrain(group, data) {
     const sample = sampler ? sampler.sample(east, south) : { elev: 20, water: 0 };
     const n = hash2(east * 0.07, south * 0.07);
     const harbour = harbourTerrainSample(east, south, sample);
-    const rim = data.terrain ? inlandTerrainRim(east, south, data.terrain, 128) : false;
+    const rim = data.terrain ? inlandTerrainRim(east, south, data.terrain, 176) : false;
     let c;
     if (sample.water > 0.55 && harbour) {
       c = waterCol.clone();
@@ -1035,8 +1041,15 @@ function restoreLushHillsideTerrain(group, data) {
       const grove = hash2(east * 0.045 + 2.4, south * 0.041 - 1.1);
       if (grove > 0.57) c.lerp(new THREE.Color(0x2f5a30), 0.16 + grove * 0.14);
       else if (grove < 0.32) c.lerp(forestHi, 0.12);
-      const outerRim = data.terrain ? inlandTerrainRim(east, south, data.terrain, 36) : false;
-      if (outerRim) c.lerp(hillsideEdgeGreen(east, south, Math.max(sample.elev, 16), n), 0.28);
+      const rimNoise = (hash2(east * 0.041, south * 0.037) - 0.5) * 0.28;
+      const rimT = data.terrain ? Math.max(0, Math.min(1, inlandRimFactor(east, south, data.terrain, 156) + rimNoise)) : 0;
+      if (rimT > 0) {
+        c.lerp(hillsideEdgeGreen(east, south, Math.max(sample.elev, 16), n), 0.28 + rimT * 0.34);
+        const westRim = data.terrain && east < data.terrain.east0 + 188;
+        const southRim = data.terrain && south > data.terrain.south0 + (data.terrain.rows - 1) * data.terrain.step - 188;
+        const edgeGreen = westRim || southRim ? 0x35563e : 0x3f6a42;
+        c.lerp(new THREE.Color(edgeGreen), (westRim || southRim ? 0.42 : 0.16) + rimT * (westRim || southRim ? 0.38 : 0.22));
+      }
     } else {
       if (sample.elev > 48) c = hillGreen.clone().lerp(forestHi, 0.18 + n * 0.28);
       else if (sample.elev > 22) c = forestLo.clone().lerp(forestHi, 0.28 + n * 0.42);
@@ -1570,9 +1583,29 @@ export function buildCampus(data) {
       if (rim < border) {
         if (harbour) y -= (border - rim) * 0.18;
         else {
-          const dropT = (border - rim) / border;
-          const outerY = 2.4 + hash2(east, south) * 1.4;
-          y = lerp(y, Math.min(y, outerY + (y - outerY) * 0.58), dropT * 0.42);
+          // The sampler clamps outside the survey window, which would leave a
+          // flat shelf. Continue the inland slope across the outer rings so the
+          // hillside meets the surrounding mountains without a cliff or pad.
+          const east1 = t.east0 + (t.cols - 1) * t.step;
+          const south1 = t.south0 + (t.rows - 1) * t.step;
+          const edgeEast = Math.max(t.east0, Math.min(east1, east));
+          const edgeSouth = Math.max(t.south0, Math.min(south1, south));
+          const yEdge = sampler.sceneHeight(edgeEast, edgeSouth, flatten);
+          const inlandEast = east < t.east0
+            ? Math.min(east1, t.east0 + t.step)
+            : east > east1
+              ? Math.max(t.east0, east1 - t.step)
+              : edgeEast;
+          const inlandSouth = south < t.south0
+            ? Math.min(south1, t.south0 + t.step)
+            : south > south1
+              ? Math.max(t.south0, south1 - t.step)
+              : edgeSouth;
+          const yIn = sampler.sceneHeight(inlandEast, inlandSouth, flatten);
+          const dist = Math.hypot(east - edgeEast, south - edgeSouth);
+          const inlandDist = Math.hypot(inlandEast - edgeEast, inlandSouth - edgeSouth) || t.step;
+          const delta = (yEdge - yIn) * (dist / inlandDist);
+          y = yEdge + Math.max(-12, Math.min(12, delta));
         }
       }
       positions.push(x, y, z);
