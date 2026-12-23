@@ -1900,7 +1900,7 @@ function extrudeFootprint(pts, y0, y1, color, opts = {}) {
 
 // Hyatt tower, OSM way 185253514, in LAE survey metres. Placed with the same
 // 0.55 anchor as CYT. No eastward nudge.
-const HYATT_TOWER = [[690.55, 2650.55], [722.99, 2643.42], [722.47, 2632.00], [720.10, 2623.42], [717.35, 2613.83], [713.18, 2604.72], [716.91, 2602.52], [708.85, 2587.90], [700.68, 2576.81], [695.51, 2569.17], [688.61, 2562.99], [681.10, 2557.34], [679.47, 2556.05], [674.20, 2562.40], [668.40, 2572.80], [663.80, 2584.60], [660.80, 2594.22], [662.40, 2606.40], [666.80, 2618.80], [673.40, 2632.40], [681.54, 2640.83], [686.40, 2646.40]];
+const HYATT_TOWER = [[690.55, 2650.55], [722.99, 2643.42], [722.47, 2632.00], [720.10, 2623.42], [717.35, 2613.83], [713.18, 2604.72], [716.91, 2602.52], [708.85, 2587.90], [700.68, 2576.81], [695.51, 2569.17], [688.61, 2562.99], [681.10, 2557.34], [679.47, 2556.05], [667.24, 2574.31], [670.31, 2576.37], [663.57, 2583.15], [667.51, 2586.24], [660.80, 2594.22], [666.91, 2599.43], [673.92, 2607.81], [670.09, 2610.80], [681.54, 2640.83], [687.60, 2640.16]];
 
 function hyattWindowMat() {
   const map = makeNoiseCanvas(256, 512, (ctx, w, h) => {
@@ -2076,10 +2076,12 @@ const CYT_OSM_RING = [
 ];
 
 function addCytShell(g) {
-  // Closed crescent on OSM way 185266979. Upper walls and the white roof follow
-  // every ring edge. Ground-floor lobby, stairs, lifts, 9/F and Room 928 stay
-  // where the walkthrough placed them, so the street-level wall opens only
-  // where the guided walk crosses the crescent.
+  // Closed crescent on OSM way 185266979. The roof stays on that ring.
+  // Dark glass bays, white fins and floor bands sit proud of the outer wall
+  // so the cartoon facade reads from the aerial and from eye level.
+  // Ground-floor lobby, stairs, lifts, 9/F and Room 928 stay where the
+  // walkthrough placed them, so the street-level wall opens only where the
+  // guided walk crosses the crescent.
   const H = 25.4;
   const y0 = 6.35;
   const white = mat(0xf7f6f2, { roughness: 0.46 });
@@ -2095,15 +2097,28 @@ function addCytShell(g) {
   g.add(parapet);
 
   const sceneRing = CYT_OSM_RING.map(([e, s]) => surveyToScene(e, s));
+  const cx = sceneRing.reduce((sum, p) => sum + p[0], 0) / sceneRing.length;
+  const cz = sceneRing.reduce((sum, p) => sum + p[1], 0) / sceneRing.length;
   const floors = 12;
   const y1 = H - 1.15;
   const fh = (y1 - y0) / floors;
-  const addWallRun = (mx, mz, len, yaw, yA, yB, thick, material) => {
-    const wall = box(thick, yB - yA, len + 0.06, material, mx, (yA + yB) / 2, mz);
-    wall.rotation.y = yaw;
-    g.add(wall);
-    return wall;
+  const outward = (mx, mz, dx, dz, len) => {
+    let nx = -dz / len;
+    let nz = dx / len;
+    if ((mx - cx) * nx + (mz - cz) * nz < 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    return [nx, nz];
   };
+  const addRun = (thick, height, len, material, mx, mz, y, yaw, noCast) => {
+    const mesh = box(thick, height, len, material, mx, y, mz);
+    mesh.rotation.y = yaw;
+    if (noCast) mesh.userData.noCast = true;
+    g.add(mesh);
+    return mesh;
+  };
+  let north = null;
   for (let i = 0; i < sceneRing.length; i++) {
     const a = sceneRing[i];
     const b = sceneRing[(i + 1) % sceneRing.length];
@@ -2114,41 +2129,48 @@ function addCytShell(g) {
     const mx = (a[0] + b[0]) / 2;
     const mz = (a[1] + b[1]) / 2;
     const yaw = Math.atan2(dx, dz);
-    addWallRun(mx, mz, len, yaw, y0, H, 0.46, white);
-    const pane = box(0.12, y1 - y0, Math.max(0.35, len - 0.16), glass, mx, (y0 + y1) / 2, mz);
-    pane.rotation.y = yaw;
-    pane.userData.noCast = true;
-    g.add(pane);
-    for (let f = 0; f <= floors; f += 2) {
-      const band = box(0.16, 0.08, len, whiteSoft, mx, y0 + f * fh, mz);
-      band.rotation.y = yaw;
-      band.userData.noCast = true;
-      g.add(band);
+    const [nx, nz] = outward(mx, mz, dx, dz, len);
+    if (!north || mz < north.mz) north = { mx, mz, nx, nz, yaw, len };
+    // White shell sits just inside the surveyed ring. Glass, fins and bands
+    // stand outside that shell so they are not buried in the wall.
+    addRun(0.36, H - y0, len + 0.04, white, mx - nx * 0.2, mz - nz * 0.2, (y0 + H) / 2, yaw, false);
+    const bays = Math.max(1, Math.round(len / 1.42));
+    for (let k = 0; k < bays; k++) {
+      const t = (k + 0.5) / bays;
+      const bx = a[0] + dx * t;
+      const bz = a[1] + dz * t;
+      const blen = len / bays;
+      addRun(0.1, y1 - y0, Math.max(0.28, blen * 0.72), glass, bx + nx * 0.06, bz + nz * 0.06, (y0 + y1) / 2, yaw, true);
+      for (let f = 0; f <= floors; f += 2) {
+        addRun(0.14, 0.09, blen * 0.94, whiteSoft, bx + nx * 0.1, bz + nz * 0.1, y0 + f * fh, yaw, true);
+      }
+      const edgeT = k / bays;
+      const fx = a[0] + dx * edgeT;
+      const fz = a[1] + dz * edgeT;
+      addRun(0.28, y1 - y0 - 0.28, 0.34, fin, fx + nx * 0.16, fz + nz * 0.16, (y0 + y1) / 2, yaw, false);
     }
-    if (len > 1.4) {
-      const blade = box(0.26, y1 - y0 - 0.4, 0.38, fin, mx, (y0 + y1) / 2, mz);
-      blade.rotation.y = yaw;
-      g.add(blade);
-    }
+    addRun(0.3, y1 - y0 - 0.28, 0.34, fin, b[0] + nx * 0.16, b[1] + nz * 0.16, (y0 + y1) / 2, yaw, false);
     // Ground-floor walls follow the OSM crescent. The guided walk crosses
     // the north curve and continues along the inner east edge, below the
     // upper wall band, so only those street-level bays stay open.
     const walkGap = (mx > 2.4 && mx < 8.8 && mz > 48.4 && mz < 63.2)
       || (mx > -0.4 && mx < 6.0 && mz > 45.6 && mz < 51.0);
-    if (!walkGap) addWallRun(mx, mz, len, yaw, 0.08, y0, 0.5, white);
+    if (!walkGap) addRun(0.46, y0 - 0.08, len + 0.04, white, mx - nx * 0.08, mz - nz * 0.08, (0.08 + y0) / 2, yaw, false);
   }
 
-  // Name and entrance glass sit on the OSM north curve, inside the crescent.
-  const northZ = 44.72;
-  const eng = cytWordSign('CHENG YU TUNG BUILDING', 6.6, 0.58);
-  eng.position.set(-8.6, 14.15, northZ - 0.28);
-  eng.rotation.y = Math.PI;
+  // Full name sits outside the OSM north face so the last letters stay readable.
+  const face = north || { mx: -8.6, mz: 44.3, nx: 0, nz: -1, yaw: Math.PI, len: 6.6 };
+  const signW = Math.min(5.6, Math.max(4.8, face.len * 0.78));
+  const eng = cytWordSign('CHENG YU TUNG BUILDING', signW, 0.52);
+  eng.position.set(face.mx + face.nx * 0.42, 14.15, face.mz + face.nz * 0.42);
+  eng.rotation.y = Math.atan2(face.nx, face.nz);
   g.add(eng);
   const chi = cytVerticalSign('鄭裕彤樓', 0.62, 3.15);
-  chi.position.set(-12.15, 7.6, northZ - 0.22);
-  chi.rotation.y = Math.PI;
+  chi.position.set(face.mx + face.nx * 0.4 - 2.4, 7.6, face.mz + face.nz * 0.4);
+  chi.rotation.y = Math.atan2(face.nx, face.nz);
   g.add(chi);
-  const upper = box(4.6, 5.8, 0.12, curtain, -8.4, 17.6, northZ + 0.18);
+  const upper = box(4.6, 5.8, 0.12, curtain, face.mx + face.nx * 0.18, 17.6, face.mz + face.nz * 0.18);
+  upper.rotation.y = face.yaw;
   upper.userData.noCast = true;
   g.add(upper);
 }

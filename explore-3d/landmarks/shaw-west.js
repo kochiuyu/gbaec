@@ -220,16 +220,16 @@ export const HYATT_SHA_TIN = {
   east: 691.9,
   south: 2603.3,
   heightM: 96,
-  // OSM way 185253514, the hotel building. East edge follows the surveyed
-  // nodes. The west edge is the smooth crescent of that outline, held to the
-  // OSM building bbox E 660.8-723.0, S 2556.0-2650.5, not the larger grounds.
+  // OSM way 185253514, the hotel building, including the jagged west edge.
+  // Survey east/south nodes in order. Bbox E 660.8-723.0, S 2556.0-2650.5.
+  // The larger hotel-grounds polygon is not used.
   ring: [
     [690.55, 2650.55], [722.99, 2643.42], [722.47, 2632.00], [720.10, 2623.42],
     [717.35, 2613.83], [713.18, 2604.72], [716.91, 2602.52], [708.85, 2587.90],
     [700.68, 2576.81], [695.51, 2569.17], [688.61, 2562.99], [681.10, 2557.34],
-    [679.47, 2556.05], [674.20, 2562.40], [668.40, 2572.80], [663.80, 2584.60],
-    [660.80, 2594.22], [662.40, 2606.40], [666.80, 2618.80], [673.40, 2632.40],
-    [681.54, 2640.83], [686.40, 2646.40],
+    [679.47, 2556.05], [667.24, 2574.31], [670.31, 2576.37], [663.57, 2583.15],
+    [667.51, 2586.24], [660.80, 2594.22], [666.91, 2599.43], [673.92, 2607.81],
+    [670.09, 2610.80], [681.54, 2640.83], [687.60, 2640.16],
   ],
 };
 
@@ -1550,13 +1550,17 @@ function buildHyattRegency(THREE, mats, getGroundY) {
 
   const podiumH = 4.6;
   const towerH = HYATT_SHA_TIN.heightM * SCALE;
+  // Cream shaft sits just inside the OSM ring. Teal and cream floor bands
+  // sit on the ring so the striped facade reads and the roof outline stays
+  // on the surveyed nodes.
+  const shaftRing = insetSurveyRing(ring, 0.972);
   g.add(extrudeSurveyRing(THREE, ring, podiumH, mats.hyattPodium, 0.12));
-  g.add(extrudeSurveyRing(THREE, ring, towerH - podiumH, mats.hyattCream, podiumH));
+  g.add(extrudeSurveyRing(THREE, shaftRing, towerH - podiumH, mats.hyattCream, podiumH));
 
   const floors = 24;
   const floorH = (towerH - podiumH - 2.4) / floors;
-  const bandRing = insetSurveyRing(ring, 0.992);
-  const glassRing = insetSurveyRing(ring, 0.986);
+  const bandRing = ring;
+  const glassRing = insetSurveyRing(ring, 0.99);
   for (let f = 0; f < floors; f++) {
     const fy = podiumH + 0.28 + f * floorH;
     const band = extrudeSurveyRing(THREE, bandRing, 0.22, mats.hyattBand, fy);
@@ -1573,30 +1577,44 @@ function buildHyattRegency(THREE, mats, getGroundY) {
     g.add(glassBand);
   }
 
-  const crown = extrudeSurveyRing(THREE, insetSurveyRing(ring, 0.994), 2.15, mats.hyattCrown, towerH - 2.05);
+  const roof = extrudeSurveyRing(THREE, ring, 0.34, mats.hyattCream, towerH - 0.34);
+  roof.userData.roof = true;
+  g.add(roof);
+  const crown = extrudeSurveyRing(THREE, ring, 2.15, mats.hyattCrown, towerH - 2.05);
   g.add(crown);
 
   const sceneRing = ring.map(([e, s]) => surveyToScene(e, s));
+  const [rcx, rcz] = ringCentroid(sceneRing);
   for (let i = 0; i < sceneRing.length; i++) {
     const a = sceneRing[i];
     const b = sceneRing[(i + 1) % sceneRing.length];
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (len < 2.2) continue;
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 1.6) continue;
     const mx = (a[0] + b[0]) / 2;
     const mz = (a[1] + b[1]) / 2;
-    const rib = box(THREE, g, 0.16, towerH - podiumH - 1.6, 0.22, mats.hyattCream, mx, podiumH + (towerH - podiumH) / 2, mz, false);
-    rib.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
+    let nx = -dz / len;
+    let nz = dx / len;
+    if ((mx - rcx) * nx + (mz - rcz) * nz < 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    const rib = box(THREE, g, 0.16, towerH - podiumH - 1.6, 0.22, mats.hyattCream, mx + nx * 0.08, podiumH + (towerH - podiumH) / 2, mz + nz * 0.08, false);
+    rib.rotation.y = Math.atan2(dx, dz);
   }
 
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 1.7), canvasSign(THREE, 'HYATT', {
     bg: '#d7efe8', color: '#14302c', font: 150,
   }));
-  const [signX, signZ] = surveyToScene(676.8, 2562.6);
+  // North face of OSM way 185253514, toward Cheng Yu Tung. The sign and
+  // porte-cochère sit outside that edge so the crown does not hide them.
+  const [signX, signZ] = surveyToScene(692.0, 2563.6);
   sign.position.set(signX, towerH - 1.05, signZ);
-  sign.rotation.y = Math.PI * 0.92;
+  sign.rotation.y = Math.PI;
   g.add(sign);
 
-  const [px, pz] = surveyToScene(678.2, 2560.4);
+  const [px, pz] = surveyToScene(692.0, 2562.2);
   box(THREE, g, 8.2, 0.18, 4.6, mats.hyattCrown, px, 3.55, pz, false);
   cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px - 2.8, 1.7, pz - 1.2, 10);
   cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px + 2.8, 1.7, pz - 1.2, 10);
@@ -1620,6 +1638,45 @@ function addHospitalFins(THREE, parent, mats, w, h, d, y, x, z, alongX) {
     const t = -span / 2 + (i / count) * span;
     if (alongX) box(THREE, parent, 0.14, h, 0.28, mats.mcFin, x + t, y, z + d / 2 + 0.16, false);
     else box(THREE, parent, 0.28, h, 0.14, mats.mcFin, x + w / 2 + 0.16, y, z + t, false);
+  }
+}
+
+function addWingFins(THREE, parent, mats, ring, height, y) {
+  const sceneRing = ring.map(([e, s]) => surveyToScene(e, s));
+  const cx = sceneRing.reduce((sum, p) => sum + p[0], 0) / sceneRing.length;
+  const cz = sceneRing.reduce((sum, p) => sum + p[1], 0) / sceneRing.length;
+  for (let i = 0; i < sceneRing.length; i++) {
+    const a = sceneRing[i];
+    const b = sceneRing[(i + 1) % sceneRing.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 0.8) continue;
+    let nx = -dz / len;
+    let nz = dx / len;
+    const mx = (a[0] + b[0]) / 2;
+    const mz = (a[1] + b[1]) / 2;
+    if ((mx - cx) * nx + (mz - cz) * nz < 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    const count = Math.max(4, Math.round(len / 0.72));
+    for (let k = 0; k <= count; k++) {
+      const t = k / count;
+      const fin = box(
+        THREE,
+        parent,
+        0.14,
+        height,
+        0.28,
+        mats.mcFin,
+        a[0] + dx * t + nx * 0.04,
+        y,
+        a[1] + dz * t + nz * 0.04,
+        false,
+      );
+      fin.rotation.y = Math.atan2(dx, dz);
+    }
   }
 }
 
@@ -1660,8 +1717,13 @@ function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
       band.castShadow = false;
       g.add(band);
     }
-    g.add(extrudeSurveyRing(THREE, insetSurveyRing(wing.ring, 1.012), 1.5, mats.mcCrown, podiumH + wing.h - 1.4));
-    g.add(extrudeSurveyRing(THREE, wing.ring, 0.22, mats.mcWhite, podiumH + wing.h));
+    addWingFins(THREE, g, mats, wing.ring, wing.h - 0.6, podiumH + wing.h / 2);
+    g.add(extrudeSurveyRing(THREE, wing.ring, 1.5, mats.mcCrown, podiumH + wing.h - 1.4));
+    // Dark roof cap, matching the main-branch crown. The outer footprint
+    // stays on OSM way 1080920665.
+    const roof = extrudeSurveyRing(THREE, wing.ring, 0.28, mats.mcCrown, podiumH + wing.h);
+    roof.userData.roof = true;
+    g.add(roof);
   }
 
   const [southX, southZ] = surveyToScene(700.2, 2454.6);
