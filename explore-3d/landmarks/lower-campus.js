@@ -38,6 +38,15 @@ const TRACK_RING = [
 ];
 
 const YIA = { e: 679.5, s: 2092.0, angle: -21 };
+const ARCHITECTURE = { e: 751.5, s: 2099.7, heightM: 26.2, floors: 7 };
+const ARCHITECTURE_RING = [
+  [765.6, 2082.9], [769.6, 2079.2], [764.4, 2073.8], [765.2, 2073.0], [759.9, 2067.8],
+  [725.1, 2102.2], [730.6, 2108.0], [725.3, 2113.3], [730.3, 2118.5], [724.8, 2123.9],
+  [732.7, 2132.3], [778.5, 2089.1], [770.8, 2080.9], [767.1, 2084.4],
+];
+const YIA_PLAZA_LOCAL = [
+  [-17.6, -7.2], [6.4, -7.2], [6.4, 4.8], [2.4, 12.8], [-4.2, 19.2], [-17.6, 17.2],
+];
 const CHAPEL = { e: 259.0, s: 2128.5, angle: 6.5 };
 const PAVILION = { e: 496.62, s: 2120.83 };
 const ARCH = [[474, 2133], [474, 2150]];
@@ -410,7 +419,117 @@ function makeMaterials(THREE) {
     yiaGlass: mat(THREE, 0x2a4452, { roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0.84 }),
     helipad: mat(THREE, 0x3a4740, { roughness: 0.68, polygonOffset: true }),
     heliMark: mat(THREE, 0xf4f1e8, { roughness: 0.46, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    archConcrete: mat(THREE, 0xb7b3aa, { map: makeArchitectureConcreteTexture(THREE), roughness: 0.9 }),
+    archConcreteLite: mat(THREE, 0xc9c5bc, { roughness: 0.86 }),
+    archWhite: mat(THREE, 0xe8e6e0, { roughness: 0.62 }),
+    archMetal: mat(THREE, 0xc5c2ba, { roughness: 0.38, metalness: 0.42 }),
+    archRed: mat(THREE, 0xc4122f, { roughness: 0.48 }),
+    archGarden: mat(THREE, 0x5a9a46, { map: grassMap, roughness: 0.92, polygonOffset: true }),
+    archGlass: mat(THREE, 0x2a3c46, { roughness: 0.14, metalness: 0.36, transparent: true, opacity: 0.82 }),
   };
+}
+
+function makeArchitectureConcreteTexture(THREE) {
+  return canvasTex(THREE, 512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#b3afa6';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1800; i++) {
+      const n = (i * 47) % 19;
+      ctx.fillStyle = n < 7 ? 'rgba(150,146,138,0.28)' : n < 13 ? 'rgba(176,172,164,0.22)' : 'rgba(132,128,120,0.18)';
+      ctx.fillRect((i * 37) % w, (i * 19) % h, 2 + (i % 3), 2 + (i % 2));
+    }
+    ctx.strokeStyle = 'rgba(92,88,82,0.28)';
+    ctx.lineWidth = 1;
+    for (let y = 0; y <= h; y += 64) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    for (let x = 0; x <= w; x += 64) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let y = 32; y < h; y += 64) {
+      for (let x = 32; x < w; x += 64) {
+        ctx.fillStyle = '#6f6b64';
+        ctx.beginPath();
+        ctx.arc(x, y, 3.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#8d8982';
+        ctx.beginPath();
+        ctx.arc(x - 0.6, y - 0.6, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }, [3.2, 2.4]);
+}
+
+function extrudeLocalRing(THREE, ring, depth, y, material) {
+  const shape = new THREE.Shape();
+  ring.forEach((p, i) => {
+    if (i === 0) shape.moveTo(p[0], -p[1]);
+    else shape.lineTo(p[0], -p[1]);
+  });
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, steps: 1 });
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, y, 0);
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, material);
+}
+
+function extrudeSurveyRing(THREE, toScene, ring, depth, y, material) {
+  const local = ring.map(([e, s]) => toScene(e, s));
+  return extrudeLocalRing(THREE, local, depth, y, material);
+}
+
+function makeArchitectureSign(THREE) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#b7b3aa';
+  ctx.fillRect(0, 0, 1024, 256);
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = '600 54px sans-serif';
+  ctx.fillText('李兆基建築學大樓', 48, 108);
+  ctx.font = '500 36px sans-serif';
+  ctx.fillText('Lee Shau Kee Architecture Building', 48, 168);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78, side: THREE.FrontSide });
+}
+
+function makeArchitectureBanner(THREE) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 768;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#c4122f';
+  ctx.fillRect(0, 0, 256, 768);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(78, 36, 100, 100);
+  ctx.fillStyle = '#c4122f';
+  ctx.textAlign = 'center';
+  ctx.font = '700 28px sans-serif';
+  ctx.fillText('中大', 128, 78);
+  ctx.fillText('建築', 128, 114);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 28px sans-serif';
+  ctx.fillText('School of', 128, 190);
+  ctx.fillText('Architecture', 128, 226);
+  ctx.font = '500 16px sans-serif';
+  ctx.fillText('THE CHINESE UNIVERSITY', 128, 268);
+  ctx.fillText('OF HONG KONG', 128, 292);
+  ctx.font = '700 42px sans-serif';
+  ctx.fillText('建築', 128, 400);
+  ctx.fillText('學院', 128, 456);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, side: THREE.FrontSide });
 }
 
 function addWindowGrid(THREE, group, mats, opts) {
@@ -457,27 +576,40 @@ function yiaCurvePoint(halfLen, bow, t, face = 1) {
   return { x, z, yaw };
 }
 
+function yiaPlazaSurveyRing(toScene) {
+  const [x, z] = toScene(YIA.e, YIA.s);
+  const ang = THREE_YIA_ANGLE;
+  const ca = Math.cos(ang);
+  const sa = Math.sin(ang);
+  return YIA_PLAZA_LOCAL.map(([lx, lz]) => {
+    const sx = x + lx * ca + lz * sa;
+    const sz = z - lx * sa + lz * ca;
+    return sceneToSurvey(sx, sz);
+  });
+}
+
+const THREE_YIA_ANGLE = (-21 * Math.PI) / 180;
+
 function buildYIA(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'yia-yasumoto';
-  const pad = footprintGround(toScene, getGroundY, [
-    [633, 2092], [745, 2010], [768, 2032], [681, 2128], [640, 2114],
-  ]);
+  const plazaSurvey = yiaPlazaSurveyRing(toScene);
+  const pad = footprintGround(toScene, getGroundY, plazaSurvey);
   const [x, z] = toScene(YIA.e, YIA.s);
   g.position.set(x, pad.y, z);
   g.rotation.y = THREE.MathUtils.degToRad(YIA.angle);
 
-  // Cultural plaza and landscaped podium facing University Station Exit A/D.
-  addMesh(g, box(THREE, 56.4, 0.2, 44.2, mats.paving, 0.4, 0.1, 2.2), false);
-  addMesh(g, box(THREE, 18.4, 0.08, 11.2, mats.lawn, 16.2, 0.24, 12.4), false);
-  addMesh(g, box(THREE, 14.6, 0.08, 10.2, mats.lawn, -16.4, 0.24, 11.6), false);
-  addMesh(g, box(THREE, 22.8, 0.1, 8.4, mats.warmGranite, -1.4, 0.18, 16.6), false);
+  // Courtyard plaza follows the YIA podium and stays off Station Road, Pond Crescent and the service roads.
+  addMesh(g, extrudeLocalRing(THREE, YIA_PLAZA_LOCAL, 0.2, 0.0, mats.paving), false);
+  addMesh(g, box(THREE, 8.6, 0.08, 6.4, mats.lawn, 1.8, 0.24, 9.4), false);
+  addMesh(g, box(THREE, 9.4, 0.08, 6.8, mats.lawn, -12.6, 0.24, 8.8), false);
+  addMesh(g, box(THREE, 14.8, 0.1, 6.2, mats.warmGranite, -2.2, 0.18, 14.6), false);
 
   const podiumH = 5.05;
   const halfLen = 15.6;
   const bow = 3.15;
-  addMesh(g, box(THREE, 33.8, podiumH, 13.6, mats.white, 0.2, podiumH / 2 + 0.12, -0.4));
-  addMesh(g, box(THREE, 31.6, 3.45, 0.12, mats.atriumGlass, 0.2, 2.05, 7.55), false);
+  addMesh(g, box(THREE, 29.0, podiumH, 12.4, mats.white, -1.6, podiumH / 2 + 0.12, -0.6));
+  addMesh(g, box(THREE, 27.2, 3.45, 0.12, mats.atriumGlass, -1.6, 2.05, 6.55), false);
 
   // Ground-level colonnade wrapping the curved academic face.
   for (let i = 0; i < 13; i++) {
@@ -486,7 +618,7 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
     addMesh(g, cyl(THREE, 0.4, 0.46, podiumH, mats.white, front.x, podiumH / 2 + 0.08, front.z + 1.05, 16));
     addMesh(g, cyl(THREE, 0.36, 0.4, podiumH, mats.white, front.x * 0.94, podiumH / 2 + 0.08, -7.15, 14));
   }
-  addMesh(g, box(THREE, 33.2, 0.22, 2.6, mats.white, 0.1, podiumH + 0.18, 7.85), false);
+  addMesh(g, box(THREE, 28.6, 0.22, 2.4, mats.white, -1.4, podiumH + 0.18, 6.85), false);
 
   // Signature curved academic facade: 14 teaching floors with pale bands and dark glass.
   const floors = 14;
@@ -545,12 +677,13 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
   addMesh(drum, cyl(THREE, 7.05, 7.05, 0.16, mats.white, 0, 0.22, 0, 36), false);
   g.add(drum);
 
-  addMesh(g, box(THREE, 17.2, 8.8, 12.6, mats.whiteSoft, -13.2, 4.6, -5.6));
+  // Keep the north podium wing inside the Lands Department YIA footprint and off service road 201907992.
+  addMesh(g, box(THREE, 14.0, 8.8, 12.2, mats.whiteSoft, -10.0, 4.6, -5.6));
   for (let i = 0; i < 5; i++) {
-    addMesh(g, box(THREE, 16.0, 1.22, 0.08, mats.atriumGlass, -13.2, 1.45 + i * 1.7, 0.78), false);
-    addMesh(g, box(THREE, 16.2, 0.08, 0.18, mats.bronzeLouver, -13.2, 2.05 + i * 1.7, 0.88), false);
+    addMesh(g, box(THREE, 12.8, 1.22, 0.08, mats.atriumGlass, -10.0, 1.45 + i * 1.7, 0.58), false);
+    addMesh(g, box(THREE, 13.0, 0.08, 0.18, mats.bronzeLouver, -10.0, 2.05 + i * 1.7, 0.68), false);
   }
-  addMesh(g, box(THREE, 17.4, 0.22, 12.8, mats.white, -13.2, 9.1, -5.6), false);
+  addMesh(g, box(THREE, 14.2, 0.22, 12.4, mats.white, -10.0, 9.1, -5.6), false);
 
   // Grand stair from the cultural plaza up to the lecture-theatre podium.
   addMesh(g, box(THREE, 12.4, 0.18, 5.8, mats.white, -1.4, podiumH + 0.2, 13.2));
@@ -560,6 +693,128 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
   }
 
   g.userData.anchor = [x, pad.y + 42, z];
+  return g;
+}
+
+function buildArchitectureBuilding(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'lee-shau-kee-architecture';
+  const pad = footprintGround(toScene, getGroundY, ARCHITECTURE_RING);
+  g.position.set(0, pad.y, 0);
+
+  const height = ARCHITECTURE.heightM * SCALE;
+  const floors = ARCHITECTURE.floors;
+  const floorH = height / floors;
+  const podiumH = floorH * 2.05;
+  addMesh(g, extrudeSurveyRing(THREE, toScene, ARCHITECTURE_RING, height, 0, mats.archConcrete));
+  addMesh(g, extrudeSurveyRing(THREE, toScene, ARCHITECTURE_RING, 0.22, height - 0.02, mats.archConcreteLite), false);
+
+  const sceneRing = ARCHITECTURE_RING.map(([e, s]) => toScene(e, s));
+  const cx = sceneRing.reduce((s, p) => s + p[0], 0) / sceneRing.length;
+  const cz = sceneRing.reduce((s, p) => s + p[1], 0) / sceneRing.length;
+  const [yiaX, yiaZ] = toScene(YIA.e, YIA.s);
+  let identity = null;
+  for (let i = 0; i < sceneRing.length; i++) {
+    const a = sceneRing[i];
+    const b = sceneRing[(i + 1) % sceneRing.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 2.2) continue;
+    const mx = (a[0] + b[0]) / 2;
+    const mz = (a[1] + b[1]) / 2;
+    const nx = dz / len;
+    const nz = -dx / len;
+    const outward = ((mx - cx) * nx + (mz - cz) * nz) >= 0 ? 1 : -1;
+    const ox = nx * outward;
+    const oz = nz * outward;
+    const towardYia = (yiaX - mx) * ox + (yiaZ - mz) * oz;
+    if (!identity || (len > 18 && towardYia > identity.towardYia)) {
+      identity = { mx, mz, ox, oz, faceYaw: Math.atan2(ox, oz), len, towardYia };
+    }
+  }
+
+  for (let i = 0; i < sceneRing.length; i++) {
+    const a = sceneRing[i];
+    const b = sceneRing[(i + 1) % sceneRing.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 2.2) continue;
+    const yaw = Math.atan2(dx, dz);
+    const mx = (a[0] + b[0]) / 2;
+    const mz = (a[1] + b[1]) / 2;
+    const nx = dz / len;
+    const nz = -dx / len;
+    const outward = ((mx - cx) * nx + (mz - cz) * nz) >= 0 ? 1 : -1;
+    const ox = nx * outward;
+    const oz = nz * outward;
+
+    const bays = Math.max(1, Math.round(len / 2.15));
+    for (let f = 0; f < floors; f++) {
+      const y = 0.72 + f * floorH + floorH * 0.48;
+      for (let bay = 0; bay < bays; bay++) {
+        const t = (bay + 0.5) / bays;
+        const wx = a[0] + dx * t + ox * 0.07;
+        const wz = a[1] + dz * t + oz * 0.07;
+        if (identity && f < 2 && Math.hypot(wx - identity.mx, wz - identity.mz) < 4.2) continue;
+        const win = box(THREE, Math.min(1.15, len / bays * 0.62), floorH * 0.38, 0.07, mats.archGlass, wx, y, wz);
+        win.rotation.y = yaw;
+        addMesh(g, win, false);
+      }
+    }
+
+    if (len > 16) {
+      const fins = Math.max(8, Math.round(len / 1.15));
+      for (let k = 0; k <= fins; k++) {
+        const t = k / fins;
+        const fx = a[0] + dx * t + ox * 0.16;
+        const fz = a[1] + dz * t + oz * 0.16;
+        if (identity && Math.hypot(fx - identity.mx, fz - identity.mz) < 4.4) continue;
+        const fin = box(
+          THREE, 0.08, height - podiumH - 0.35, 0.28, mats.archMetal,
+          fx,
+          podiumH + (height - podiumH) * 0.5,
+          fz
+        );
+        fin.rotation.y = yaw;
+        addMesh(g, fin, false);
+      }
+    }
+  }
+
+  addMesh(g, box(THREE, 10.4, 0.1, 7.2, mats.archGarden, cx, height + 0.28, cz), false);
+
+  const [ax, az] = toScene(ARCHITECTURE.e, ARCHITECTURE.s);
+  addMesh(g, box(THREE, 6.8, 1.05, 4.6, mats.archConcreteLite, ax + 1.4, height + 0.95, az - 0.8));
+  addMesh(g, box(THREE, 7.2, 0.14, 5.0, mats.core, ax + 1.4, height + 1.54, az - 0.8), false);
+
+  if (identity) {
+    const tx = Math.cos(identity.faceYaw);
+    const tz = -Math.sin(identity.faceYaw);
+    const door = box(
+      THREE, 3.4, 2.7, 0.08, mats.archGlass,
+      identity.mx + identity.ox * 0.1 - tx * 4.6,
+      1.45,
+      identity.mz + identity.oz * 0.1 - tz * 4.6
+    );
+    door.rotation.y = identity.faceYaw;
+    addMesh(g, door, false);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.7), makeArchitectureSign(THREE));
+    sign.position.set(identity.mx + identity.ox * 0.28, 2.55, identity.mz + identity.oz * 0.28);
+    sign.rotation.y = identity.faceYaw;
+    g.add(sign);
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 4.6), makeArchitectureBanner(THREE));
+    banner.position.set(
+      identity.mx + identity.ox * 0.3 + tx * 3.6,
+      2.7,
+      identity.mz + identity.oz * 0.3 + tz * 3.6
+    );
+    banner.rotation.y = identity.faceYaw;
+    g.add(banner);
+  }
+
+  g.userData.anchor = [ax, pad.y + height + 4, az];
   return g;
 }
 
@@ -1560,6 +1815,90 @@ function buildLowerCampusHostels(THREE, mats, toScene, getGroundY) {
   return g;
 }
 
+const LEE_SHU_PUI_RING = [
+  [649.0, 1997.0], [649.0, 1998.0], [647.0, 2009.0], [652.0, 2010.0], [664.0, 2012.0],
+  [664.0, 2014.0], [673.0, 2016.0], [672.0, 2019.0], [681.0, 2021.0], [682.0, 2017.0],
+  [695.0, 2019.0], [696.0, 2015.0], [697.0, 2007.0], [682.0, 2004.0], [682.0, 2003.0],
+  [680.0, 2003.0], [679.0, 2004.0], [679.0, 2005.0], [667.0, 2002.0], [667.0, 2000.0],
+  [665.0, 1999.0], [664.0, 2000.0],
+];
+const STAFF_QUARTERS_S_RING = [
+  [719.0, 2027.0], [722.0, 2018.0], [700.0, 2013.0], [699.0, 2016.0], [700.0, 2016.0], [699.0, 2024.0],
+];
+
+function buildSurveyResidence(THREE, mats, toScene, getGroundY, spec) {
+  const g = new THREE.Group();
+  g.name = spec.id;
+  const pad = footprintGround(toScene, getGroundY, spec.ring);
+  g.position.set(0, pad.y, 0);
+  const height = spec.heightM * SCALE;
+  const floorH = height / spec.floors;
+  addMesh(g, extrudeSurveyRing(THREE, toScene, spec.ring, height, 0, spec.wall));
+  addMesh(g, extrudeSurveyRing(THREE, toScene, spec.ring, 0.18, height - 0.02, mats.roofWhite), false);
+
+  const sceneRing = spec.ring.map(([e, s]) => toScene(e, s));
+  const cx = sceneRing.reduce((s, p) => s + p[0], 0) / sceneRing.length;
+  const cz = sceneRing.reduce((s, p) => s + p[1], 0) / sceneRing.length;
+  for (let i = 0; i < sceneRing.length; i++) {
+    const a = sceneRing[i];
+    const b = sceneRing[(i + 1) % sceneRing.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 2.4) continue;
+    const yaw = Math.atan2(dx, dz);
+    const mx = (a[0] + b[0]) / 2;
+    const mz = (a[1] + b[1]) / 2;
+    const nx = dz / len;
+    const nz = -dx / len;
+    const outward = ((mx - cx) * nx + (mz - cz) * nz) >= 0 ? 1 : -1;
+    const ox = nx * outward;
+    const oz = nz * outward;
+    const bays = Math.max(1, Math.round(len / 2.3));
+    for (let f = 0; f < spec.floors; f++) {
+      const y = 0.85 + f * floorH + floorH * 0.42;
+      for (let bay = 0; bay < bays; bay++) {
+        const t = (bay + 0.5) / bays;
+        const win = box(
+          THREE, Math.min(1.05, (len / bays) * 0.55), floorH * 0.4, 0.06, mats.glassDeep,
+          a[0] + dx * t + ox * 0.06,
+          y,
+          a[1] + dz * t + oz * 0.06
+        );
+        win.rotation.y = yaw;
+        addMesh(g, win, false);
+      }
+    }
+  }
+  const [ax, az] = toScene(spec.e, spec.s);
+  g.userData.anchor = [ax, pad.y + height + 3, az];
+  return g;
+}
+
+function buildYiaNeighbours(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'yia-north-neighbours';
+  g.add(buildSurveyResidence(THREE, mats, toScene, getGroundY, {
+    id: 'lee-shu-pui-hall',
+    ring: LEE_SHU_PUI_RING,
+    e: 672.47,
+    s: 2008.96,
+    heightM: 29.7,
+    floors: 8,
+    wall: mats.cream,
+  }));
+  g.add(buildSurveyResidence(THREE, mats, toScene, getGroundY, {
+    id: 'chung-chi-staff-quarters-s',
+    ring: STAFF_QUARTERS_S_RING,
+    e: 709.75,
+    s: 2020.32,
+    heightM: 12.5,
+    floors: 4,
+    wall: mats.concreteLite,
+  }));
+  return g;
+}
+
 function sceneBoxFromSurvey(boxSurvey) {
   const [e0, s0, e1, s1] = boxSurvey;
   const a = surveyToScene(e0, s0);
@@ -1587,12 +1926,26 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
   {
     id: 'yia',
     name: 'Yasumoto International Academic Park',
-    surveyBox: [628, 2006, 772, 2132],
+    surveyBox: [636, 2058, 700, 2128],
     surveyRing: [
-      [633, 2092], [682, 2061], [745, 2010], [768, 2032], [730, 2071],
-      [681, 2124], [640, 2114], [632, 2092],
+      [654.3, 2068.3], [695.1, 2083.9], [687.2, 2104.3],
+      [675.2, 2115.3], [659.9, 2121.9], [638.4, 2109.7],
+      [663.0, 2075.0], [679.0, 2061.0], [696.0, 2105.0], [681.0, 2124.0],
     ],
-    sceneBox: sceneBoxFromSurvey([628, 2006, 772, 2132]),
+    sceneBox: sceneBoxFromSurvey([636, 2058, 700, 2128]),
+  },
+  {
+    id: 'architecture',
+    name: 'Lee Shau Kee Architecture Building',
+    surveyBox: [722, 2065, 781, 2135],
+    surveyRing: ARCHITECTURE_RING,
+    sceneBox: sceneBoxFromSurvey([722, 2065, 781, 2135]),
+  },
+  {
+    id: 'yia-canopy-east',
+    name: 'YIA east canopy clearance',
+    surveyBox: [804.5, 1972.3, 812.5, 1980.3],
+    sceneBox: sceneBoxFromSurvey([804.5, 1972.3, 812.5, 1980.3]),
   },
   {
     id: 'chapel',
@@ -1667,6 +2020,9 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
 
 export const LOWER_CAMPUS_LABELS = [
   labelAt('yia', 'YIA · 康本國際學術園', 679.5, 2092.0, 46.0, 1),
+  labelAt('architecture', 'Lee Shau Kee Architecture Building · 李兆基建築學大樓', 751.5, 2099.7, 22.0, 2),
+  labelAt('lee-shu-pui', 'Lee Shu Pui Hall · 利樹培堂', 672.47, 2008.96, 29.7, 3),
+  labelAt('staff-quarters-s', 'Chung Chi Staff Quarters S', 709.75, 2020.32, 12.5, 4),
   labelAt('lake', 'Lake Ad Excellentiam · 未圓湖', 516.0, 2142.0, 4.7, 2),
   labelAt('pavilion', 'Lions Pavilion · 獅子亭', 496.62, 2120.83, 6.4, 3),
   labelAt('arch', 'Arched Bridge', 474.0, 2141.5, 5.9, 4),
@@ -1693,6 +2049,8 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildPavilion(THREE, mats, toScene, getGroundY));
   root.add(buildChapel(THREE, mats, toScene, getGroundY));
   root.add(buildYIA(THREE, mats, toScene, getGroundY));
+  root.add(buildArchitectureBuilding(THREE, mats, toScene, getGroundY));
+  root.add(buildYiaNeighbours(THREE, mats, toScene, getGroundY));
   root.add(buildStadium(THREE, mats, toScene, getGroundY));
   root.add(buildHaddonCaveField(THREE, mats, toScene, getGroundY));
   root.add(buildUniversitySportsCentre(THREE, mats, toScene, getGroundY));
@@ -1708,7 +2066,13 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
     const x = label.pos[0];
     const z = label.pos[2];
     const ground = getGroundY(x, z);
-    const lift = label.id === 'yia' ? 40 : label.id === 'chapel' ? 16 : label.id === 'stadium' ? 10 : 6;
+    const lift = label.id === 'yia' ? 40
+      : label.id === 'architecture' ? 20
+      : label.id === 'lee-shu-pui' ? 20
+      : label.id === 'staff-quarters-s' ? 10
+      : label.id === 'chapel' ? 16
+      : label.id === 'stadium' ? 10
+      : 6;
     return { ...label, pos: [x, ground + lift, z] };
   });
 

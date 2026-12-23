@@ -1869,6 +1869,7 @@ async function boot() {
   runtime.scene.add(landmarkRoot);
   harbourRoot = createHarbourCuhkExteriors(THREE, getGroundY, [
     'cuhk-yasumoto',
+    'cuhk-architecture',
     'cuhk-chapel',
     'cuhk-cheng-yu-tung',
     'cuhk-hyatt-sha-tin',

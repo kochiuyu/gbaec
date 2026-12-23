@@ -1066,6 +1066,43 @@ function lawnY(getGroundY, x, z) {
   return Math.max(0.012, getGroundY(x, z) + 0.045);
 }
 
+// Survey rings for buildings restored beside Station Road. Road lamps stay on the
+// carriageway verge and are omitted where a pole would stand inside these footprints.
+const LAMP_CLEAR_RINGS = [
+  [
+    [765.6, 2082.9], [769.6, 2079.2], [764.4, 2073.8], [765.2, 2073.0], [759.9, 2067.8],
+    [725.1, 2102.2], [730.6, 2108.0], [725.3, 2113.3], [730.3, 2118.5], [724.8, 2123.9],
+    [732.7, 2132.3], [778.5, 2089.1], [770.8, 2080.9], [767.1, 2084.4],
+  ],
+  [
+    [649.0, 1997.0], [649.0, 1998.0], [647.0, 2009.0], [652.0, 2010.0], [664.0, 2012.0],
+    [664.0, 2014.0], [673.0, 2016.0], [672.0, 2019.0], [681.0, 2021.0], [682.0, 2017.0],
+    [695.0, 2019.0], [696.0, 2015.0], [697.0, 2007.0], [682.0, 2004.0], [682.0, 2003.0],
+    [680.0, 2003.0], [679.0, 2004.0], [679.0, 2005.0], [667.0, 2002.0], [667.0, 2000.0],
+    [665.0, 1999.0], [664.0, 2000.0],
+  ],
+  [[719.0, 2027.0], [722.0, 2018.0], [700.0, 2013.0], [699.0, 2016.0], [700.0, 2016.0], [699.0, 2024.0]],
+];
+
+function distToSurveyRing(east, south, ring) {
+  let best = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len2 = dx * dx + dy * dy || 1e-12;
+    const t = Math.max(0, Math.min(1, ((east - a[0]) * dx + (south - a[1]) * dy) / len2));
+    best = Math.min(best, Math.hypot(east - (a[0] + dx * t), south - (a[1] + dy * t)));
+  }
+  return best;
+}
+
+function lampInsideRestoredBuilding(x, z) {
+  const [east, south] = sceneToSurvey(x, z);
+  return LAMP_CLEAR_RINGS.some((ring) => pointInSurveyRing(east, south, ring) || distToSurveyRing(east, south, ring) < 2.4);
+}
+
 function addRoadLamps(group, frames, getGroundY, lateral) {
   if (!frames || frames.length < 3) return;
   const poleMat = new THREE.MeshStandardMaterial({ color: 0xcfd5d8, roughness: 0.34, metalness: 0.48 });
@@ -1086,6 +1123,7 @@ function addRoadLamps(group, frames, getGroundY, lateral) {
     const side = Math.floor(frame.dist / 22) % 2 === 0 ? 1 : -1;
     const x = frame.x + frame.nx * lateral * side;
     const z = frame.z + frame.nz * lateral * side;
+    if (lampInsideRestoredBuilding(x, z)) continue;
     const y = getGroundY(x, z);
     const lamp = new THREE.Group();
     lamp.name = 'campus-streetlamp';
