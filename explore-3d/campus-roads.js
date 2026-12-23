@@ -19,7 +19,9 @@ const STATION_CORE = { east0: 548, east1: 640, south0: 2368, south1: 2568 };
 
 function inSportsField(east, south) {
   if (east > 455 && east < 560 && south > 2175 && south < 2340) return true;
-  if (east > 548 && east < 710 && south > 1855 && south < 2025) return true;
+  // OSM Haddon-Cave stadium 386952421. Invented paths stay off the oval;
+  // surveyed vehicle roads that run beside it are drawn through this box.
+  if (east > 711 && east < 845 && south > 1729 && south < 1937) return true;
   return false;
 }
 
@@ -218,9 +220,10 @@ function scienceParkPodiumY(getGroundY) {
   return Number.isFinite(top) ? top + 0.18 : 0.18;
 }
 
-// Plaza pads top out near landmark podiumY + 0.22 and lake lawns near +0.24.
-// Lift the Science Park road ground so carriageways, kerbs and markings clear those surfaces.
-const SCIENCE_PARK_SURFACE_LIFT = 0.28;
+// Plaza pads start at landmark podiumY + 0.15. extrudeRing enforces a 0.20 m
+// minimum depth, so the granite top is about podiumY + 0.35. Lift the Science
+// Park road ground so carriageways, kerbs and markings sit visibly above that.
+const SCIENCE_PARK_SURFACE_LIFT = 0.40;
 
 function catmullRom(p0, p1, p2, p3, t) {
   const t2 = t * t;

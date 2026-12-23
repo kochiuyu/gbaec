@@ -1169,41 +1169,43 @@ function buildStadium(THREE, mats, toScene, getGroundY) {
 function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'haddon-cave-sports-field';
-  const [x, z] = toScene(652, 1906);
+  // OSM running track 955764585 sits east of University Sports Centre, long axis north-south.
+  // University Avenue runs south of that oval; keep the raised pad off the carriageway.
+  const [x, z] = toScene(770.95, 1819.36);
   let y = getGroundY(x, z);
-  for (const [dx, dz] of [[-52, 0], [52, 0], [0, -34], [0, 34], [-38, -24], [38, 24], [18, -28], [-18, 28]]) {
+  for (const [dx, dz] of [[-34, 0], [34, 0], [0, -52], [0, 52], [-24, -38], [24, 38], [18, -28], [-18, 28]]) {
     y = Math.max(y, getGroundY(x + dx, z + dz));
   }
   // Raise the 400 m oval cleanly above the local slope so terrain never cuts the track.
   const padLift = 1.85;
   g.position.set(x, y + padLift, z);
 
-  // Oval apron follows the 400 m track so the west curve stays clear.
+  // Oval apron follows the 400 m track, short axis east-west and long axis north-south.
   const apron = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.7, 64), mats.concrete);
-  apron.scale.set(50.4, 1, 26.6);
+  apron.scale.set(26.6, 1, 50.4);
   apron.position.y = -0.95;
   addMesh(g, apron, false);
   const apronTop = new THREE.Mesh(new THREE.CircleGeometry(1, 64), mats.paving);
-  apronTop.scale.set(51.2, 27.2, 1);
+  apronTop.scale.set(27.2, 51.2, 1);
   apronTop.rotateX(-Math.PI / 2);
   apronTop.position.y = -0.02;
   apronTop.receiveShadow = true;
   g.add(apronTop);
   const vergeRing = new THREE.Mesh(new THREE.RingGeometry(1, 1.12, 64), mats.lawn);
-  vergeRing.scale.set(51.4, 27.4, 1);
+  vergeRing.scale.set(27.4, 51.4, 1);
   vergeRing.rotateX(-Math.PI / 2);
   vergeRing.position.y = -0.01;
   vergeRing.receiveShadow = true;
   g.add(vergeRing);
 
-  // West retaining terrace and covered walkway sit outside the outer lane.
-  addMesh(g, box(THREE, 3.6, 1.7, 30.2, mats.stone, -54.2, -0.48, 0.2), false);
-  addMesh(g, box(THREE, 4.4, 0.12, 30.8, mats.paving, -54.0, 0.42, 0.2), false);
-  addMesh(g, box(THREE, 4.8, 0.12, 31.2, mats.canopyWalk, -54.0, 2.72, 0.2), false);
-  addMesh(g, box(THREE, 0.12, 0.55, 31.0, mats.hedge, -56.3, 0.78, 0.2), false);
-  for (const zz of [-13.2, -6.6, 0.2, 6.8, 13.4]) {
-    addMesh(g, cyl(THREE, 0.09, 0.1, 2.45, mats.metal, -52.1, 1.48, zz, 8), false);
-    addMesh(g, cyl(THREE, 0.09, 0.1, 2.45, mats.metal, -55.9, 1.48, zz, 8), false);
+  // West retaining terrace and covered walkway sit outside the outer lane, toward the sports centre.
+  addMesh(g, box(THREE, 3.6, 1.7, 46.0, mats.stone, -30.4, -0.48, 0.2), false);
+  addMesh(g, box(THREE, 4.4, 0.12, 46.6, mats.paving, -30.2, 0.42, 0.2), false);
+  addMesh(g, box(THREE, 4.8, 0.12, 47.0, mats.canopyWalk, -30.2, 2.72, 0.2), false);
+  addMesh(g, box(THREE, 0.12, 0.55, 46.8, mats.hedge, -32.5, 0.78, 0.2), false);
+  for (const zz of [-18.4, -9.2, 0.2, 9.6, 18.8]) {
+    addMesh(g, cyl(THREE, 0.09, 0.1, 2.45, mats.metal, -28.3, 1.48, zz, 8), false);
+    addMesh(g, cyl(THREE, 0.09, 0.1, 2.45, mats.metal, -32.1, 1.48, zz, 8), false);
   }
 
   const band = (rx, rz, thick, yy, material) => {
@@ -1218,25 +1220,28 @@ function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
     mesh.receiveShadow = true;
     g.add(mesh);
   };
-  band(46.0, 22.0, 8.4, 0.16, mats.track);
-  band(46.15, 22.15, 0.18, 0.175, mats.line);
-  band(37.7, 13.7, 0.16, 0.185, mats.line);
+  band(22.0, 46.0, 8.4, 0.16, mats.track);
+  band(22.15, 46.15, 0.18, 0.175, mats.line);
+  band(13.7, 37.7, 0.16, 0.185, mats.line);
   for (let lane = 1; lane < 8; lane++) {
-    band(46.0 - lane * 1.05, 22.0 - lane * 1.05, 0.11, 0.195, mats.line);
+    band(22.0 - lane * 1.05, 46.0 - lane * 1.05, 0.11, 0.195, mats.line);
   }
   const infield = new THREE.Mesh(new THREE.CircleGeometry(1, 56), mats.grass);
-  infield.scale.set(36.8, 13.2, 1);
+  infield.scale.set(13.2, 36.8, 1);
   infield.rotateX(-Math.PI / 2);
   infield.position.y = 0.15;
   infield.receiveShadow = true;
   g.add(infield);
-  addPitchMarkings(THREE, mats, g);
+  const pitch = new THREE.Group();
+  pitch.rotation.y = Math.PI / 2;
+  addPitchMarkings(THREE, mats, pitch);
+  g.add(pitch);
 
   // Photo: cantilevered grandstand faces the oval from the sports-centre side.
   // Sweeping dark-bronze C-arch concrete ribs carry a curved canopy.
   const stand = new THREE.Group();
-  stand.position.set(10.2, 0, -27.4);
-  stand.rotation.y = THREE.MathUtils.degToRad(6);
+  stand.position.set(-36.2, 0, 0);
+  stand.rotation.y = Math.PI / 2;
   addMesh(stand, box(THREE, 50.4, 0.55, 13.2, mats.concrete, 0, 0.18, -1.1), false);
   for (let i = 0; i < 13; i++) {
     const rowW = 48.8 - i * 0.06;
@@ -1260,7 +1265,7 @@ function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
   addMesh(stand, box(THREE, 52.6, 0.18, 0.38, mats.canopyWhite, 0, 3.15, 5.35), false);
   g.add(stand);
 
-  for (const [fx, fz] of [[-36, -38], [36, -38], [-36, 38], [36, 38], [0, -40], [0, 40]]) {
+  for (const [fx, fz] of [[-30, -42], [30, -42], [-30, 42], [30, 42], [-32, 0], [32, 0]]) {
     addFloodlight(THREE, mats, g, fx, fz, 18.6);
   }
 
@@ -1668,7 +1673,7 @@ export const LOWER_CAMPUS_LABELS = [
   labelAt('crooked', 'Crooked Bridge · 九曲橋', 572.0, 2152.0, 5.0, 5),
   labelAt('chapel', 'Chung Chi College Chapel', 259.0, 2128.5, 28.1, 6),
   labelAt('stadium', 'Lingnan Stadium', 504.9, 2242.8, 9.0, 7),
-  labelAt('haddon-cave', 'Haddon-Cave Sports Field', 652, 1906, 8.0, 8),
+  labelAt('haddon-cave', 'Haddon-Cave Sports Field', 770.95, 1819.36, 8.0, 8),
   labelAt('sports-centre', 'University Sports Centre', 683.2, 1829.8, 18.0, 9),
   labelAt('ming-hua', 'Ming Hua Tang', 608.38, 1970.5, 16.0, 10),
   labelAt('chung-chi-tang', 'Chung Chi Tang', 542.5, 2053.5, 10.0, 11),
