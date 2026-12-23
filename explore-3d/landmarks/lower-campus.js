@@ -606,7 +606,8 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
   addMesh(g, box(THREE, 14.8, 0.1, 6.2, mats.warmGranite, -2.2, 0.18, 14.6), false);
 
   const podiumH = 5.05;
-  const halfLen = 15.6;
+  // East end is shortened so the tower, roof, colonnade and canopy stay off Station Road and its sidewalk.
+  const halfLen = 12.8;
   const bow = 3.15;
   addMesh(g, box(THREE, 29.0, podiumH, 12.4, mats.white, -1.6, podiumH / 2 + 0.12, -0.6));
   addMesh(g, box(THREE, 27.2, 3.45, 0.12, mats.atriumGlass, -1.6, 2.05, 6.55), false);
@@ -618,14 +619,14 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
     addMesh(g, cyl(THREE, 0.4, 0.46, podiumH, mats.white, front.x, podiumH / 2 + 0.08, front.z + 1.05, 16));
     addMesh(g, cyl(THREE, 0.36, 0.4, podiumH, mats.white, front.x * 0.94, podiumH / 2 + 0.08, -7.15, 14));
   }
-  addMesh(g, box(THREE, 28.6, 0.22, 2.4, mats.white, -1.4, podiumH + 0.18, 6.85), false);
+  addMesh(g, box(THREE, 26.4, 0.22, 2.4, mats.white, -2.5, podiumH + 0.18, 6.85), false);
 
   // Signature curved academic facade: 14 teaching floors with pale bands and dark glass.
   const floors = 14;
   const floorH = 2.18;
   const towerH = floors * floorH;
   const towerY = podiumH + 0.22;
-  addMesh(g, box(THREE, 30.6, towerH, 11.4, mats.yiaCurve, 0.2, towerY + towerH / 2, -0.55));
+  addMesh(g, box(THREE, 27.6, towerH, 11.4, mats.yiaCurve, -1.3, towerY + towerH / 2, -0.55));
   const segs = 16;
   for (let i = 0; i < segs; i++) {
     const t = (i + 0.5) / segs;
@@ -651,7 +652,7 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
       addMesh(g, louver, false);
     }
   }
-  addMesh(g, box(THREE, 31.4, 0.42, 12.2, mats.white, 0.2, towerY + towerH + 0.18, -0.35), false);
+  addMesh(g, box(THREE, 28.2, 0.42, 12.2, mats.white, -1.4, towerY + towerH + 0.18, -0.35), false);
   addMesh(g, box(THREE, 6.4, 2.2, 4.6, mats.whiteSoft, -2.2, towerY + towerH + 1.35, -1.2));
   addMesh(g, box(THREE, 3.6, 1.5, 2.8, mats.silver, 3.4, towerY + towerH + 1.0, 1.1));
   addMesh(g, box(THREE, 4.4, towerH + 2.8, 7.2, mats.core, 9.6, towerY + (towerH + 2.8) / 2 - 0.2, -4.6));
