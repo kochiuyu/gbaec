@@ -65,6 +65,15 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
+function clamp(v, a, b) {
+  return Math.max(a, Math.min(b, v));
+}
+
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / ((e1 - e0) || 1e-9), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
 function pointInRing(east, south, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -606,19 +615,30 @@ function recolorTerrain(campusRoot, data, sampler) {
     const sample = sampler.sample(east, south);
     const slope = slopeAt(sampler, east, south);
     const n = hash2(east * 0.07, south * 0.07);
+    const harbour = sample.water > 0.35 || east > 980 || (east > 900 && sample.elev < 10);
+    const t = data.terrain;
+    const rim = t && (
+      east < t.east0 + 78
+      || east > t.east0 + (t.cols - 1) * t.step - 78
+      || south < t.south0 + 78
+      || south > t.south0 + (t.rows - 1) * t.step - 78
+    );
     let c;
-    if (sample.water > 0.55) {
+    if (sample.water > 0.55 && harbour) {
       c = WATER_DEEP.clone().lerp(WATER_NEAR, 0.35);
-    } else if (sample.elev < 8 || east > 1020) {
+    } else if (rim && !harbour) {
+      c = new THREE.Color(0x3d6a40).lerp(new THREE.Color(0x35563e), 0.38 + n * 0.22);
+      if (slope > 0.35) c.lerp(new THREE.Color(0x314f2c), 0.16);
+    } else if ((sample.elev < 8 || east > 1020) && harbour) {
       c = SHORE_ROCK.clone().lerp(FOREST_LO, 0.18);
     } else if (inHeroCore(x, z) || (east > 575 && east < 790 && south > 2388 && south < 2720)) {
-      c = PLAZA.clone().lerp(FOREST_LO, 0.08);
+      c = FOREST_HI.clone().lerp(FOREST_LO, 0.18 + n * 0.12);
     } else if (occ.nearBuilding(east, south)) {
-      c = PLAZA.clone().lerp(FOREST_LO, 0.38);
+      c = FOREST_LO.clone().lerp(FOREST_HI, 0.34 + n * 0.2);
     } else if (slope > 0.42 && occ.nearPath(east, south)) {
-      c = CUT_ROCK.clone().lerp(FOREST_LO, 0.18 + n * 0.12);
+      c = FOREST_LO.clone().lerp(FOREST_HI, 0.22 + n * 0.18);
     } else if (slope > 0.62) {
-      c = CUT_ROCK.clone().lerp(FOREST_HI, 0.28);
+      c = FOREST_LO.clone().lerp(FOREST_HI, 0.26 + n * 0.16);
     } else {
       c = FOREST_LO.clone().lerp(FOREST_HI, 0.12 + n * 0.35);
       if (sample.elev > 40) c.lerp(FOREST_LO, 0.22);
@@ -632,12 +652,1560 @@ function recolorTerrain(campusRoot, data, sampler) {
   mesh.material.vertexColors = true;
   mesh.material.needsUpdate = true;
 
-  campusRoot.traverse((obj) => {
-    if (obj.isMesh && obj.material && obj.material.color && !obj.name && obj.geometry && obj.geometry.type === 'BufferGeometry') {
-      const col = obj.material.color.getHex();
-      if (col === 0xb7a48a) obj.material.color.setHex(0x4a5340);
+  const skirt = campusRoot.getObjectByName('cuhk-terrain-skirt');
+  if (skirt && skirt.geometry) {
+    const spos = skirt.geometry.getAttribute('position');
+    const scolors = [];
+    for (let i = 0; i < spos.count; i++) {
+      const x = spos.getX(i);
+      const y = spos.getY(i);
+      const z = spos.getZ(i);
+      const [east, south] = sceneToSurvey(x, z);
+      const n = hash2(east * 0.08, south * 0.08);
+      const harbour = east > 980 || y < -0.35;
+      const c = harbour
+        ? WATER_NEAR.clone().lerp(new THREE.Color(0x4f9a42), 0.22)
+        : new THREE.Color(0x4c9440).lerp(new THREE.Color(0x5eaa48), 0.2 + n * 0.26);
+      if (!harbour && y > 18) c.lerp(new THREE.Color(0x4f9a42), 0.12);
+      if (!harbour) c.lerp(new THREE.Color(0x3f6e38), Math.max(0, Math.min(0.62, (22 - y) / 26)));
+      if (!harbour) c.lerp(new THREE.Color(0x314f2c), Math.max(0, Math.min(0.28, (8 - y) / 18)));
+      scolors.push(c.r, c.g, c.b);
     }
+    skirt.geometry.setAttribute('color', new THREE.Float32BufferAttribute(scolors, 3));
+    if (skirt.material) {
+      skirt.material.vertexColors = true;
+      skirt.material.color.setHex(0xffffff);
+      skirt.material.needsUpdate = true;
+    }
+  }
+}
+
+function hillsideApronColor(rimColor, groundColor, t, n, slope) {
+  const hill = new THREE.Color(0x35563e);
+  const u = Math.max(0, Math.min(1, t));
+  const c = (rimColor || hill).clone();
+  if (groundColor) c.lerp(groundColor, smoothstep(0.04, 0.7, u));
+  else c.lerp(hill, smoothstep(0.06, 0.62, u) * 0.78);
+  if (u >= 0.78 && groundColor) c.copy(groundColor);
+  if (slope > 0.55) c.offsetHSL(0, 0, -0.004);
+  c.offsetHSL(0, 0.001, (n - 0.5) * 0.006);
+  return c;
+}
+
+function shelfHeightApprox(x, z) {
+  const n = hash2(x * 0.011, z * 0.013);
+  const n2 = hash2(x * 0.029 + 2.1, z * 0.027 - 1.4);
+  const ridge = Math.sin(x * 0.0034 + z * 0.0021) * 0.5 + 0.5;
+  const roll = Math.sin(x * 0.0017 - z * 0.0013) * 0.5 + 0.5;
+  return 0.72 + 2.4 + n * 1.35 + n2 * 0.7 + ridge * 1.05 + roll * 0.62;
+}
+
+function makeShelfSampler(scene) {
+  const shelf = scene && scene.getObjectByName('tolo-landward-shelf');
+  if (!shelf || !shelf.geometry) return null;
+  return makeMeshHeightSampler(shelf, 40, 72);
+}
+
+function makeMeshCoverProbe(mesh, cell = 10, limit = null) {
+  if (!mesh || !mesh.geometry) return null;
+  const pos = mesh.geometry.getAttribute('position');
+  const index = mesh.geometry.index;
+  if (!pos) return null;
+  const buckets = new Map();
+  const key = (i, j) => i + ',' + j;
+  const triCount = index ? index.count : pos.count;
+  for (let t = 0; t < triCount; t += 3) {
+    const ia = index ? index.getX(t) : t;
+    const ib = index ? index.getX(t + 1) : t + 1;
+    const ic = index ? index.getX(t + 2) : t + 2;
+    const ax = pos.getX(ia);
+    const az = pos.getZ(ia);
+    const bx = pos.getX(ib);
+    const bz = pos.getZ(ib);
+    const cx = pos.getX(ic);
+    const cz = pos.getZ(ic);
+    if (limit) {
+      const minX = Math.min(ax, bx, cx);
+      const maxX = Math.max(ax, bx, cx);
+      const minZ = Math.min(az, bz, cz);
+      const maxZ = Math.max(az, bz, cz);
+      if (maxX < limit.minX || minX > limit.maxX || maxZ < limit.minZ || minZ > limit.maxZ) continue;
+    }
+    const i0 = Math.floor(Math.min(ax, bx, cx) / cell);
+    const i1 = Math.floor(Math.max(ax, bx, cx) / cell);
+    const j0 = Math.floor(Math.min(az, bz, cz) / cell);
+    const j1 = Math.floor(Math.max(az, bz, cz) / cell);
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = key(i, j);
+        if (!buckets.has(k)) buckets.set(k, []);
+        buckets.get(k).push(ia, ib, ic);
+      }
+    }
+  }
+  const inside = (px, pz, ia, ib, ic) => {
+    const ax = pos.getX(ia);
+    const az = pos.getZ(ia);
+    const bx = pos.getX(ib);
+    const bz = pos.getZ(ib);
+    const cx = pos.getX(ic);
+    const cz = pos.getZ(ic);
+    const v0x = cx - ax;
+    const v0z = cz - az;
+    const v1x = bx - ax;
+    const v1z = bz - az;
+    const v2x = px - ax;
+    const v2z = pz - az;
+    const dot00 = v0x * v0x + v0z * v0z;
+    const dot01 = v0x * v1x + v0z * v1z;
+    const dot02 = v0x * v2x + v0z * v2z;
+    const dot11 = v1x * v1x + v1z * v1z;
+    const dot12 = v1x * v2x + v1z * v2z;
+    const denom = dot00 * dot11 - dot01 * dot01;
+    if (Math.abs(denom) < 1e-8) return false;
+    const inv = 1 / denom;
+    const u = (dot11 * dot02 - dot01 * dot12) * inv;
+    const v = (dot00 * dot12 - dot01 * dot02) * inv;
+    return u >= -0.002 && v >= -0.002 && u + v <= 1.002;
+  };
+  return (x, z) => {
+    const list = buckets.get(key(Math.floor(x / cell), Math.floor(z / cell)));
+    if (!list) return false;
+    for (let n = 0; n < list.length; n += 3) {
+      if (inside(x, z, list[n], list[n + 1], list[n + 2])) return true;
+    }
+    return false;
+  };
+}
+
+function makeMeshHeightSampler(mesh, cell = 28, maxDist = 48) {
+  if (!mesh || !mesh.geometry) return null;
+  const pos = mesh.geometry.getAttribute('position');
+  if (!pos) return null;
+  const col = mesh.geometry.getAttribute('color');
+  const buckets = new Map();
+  const key = (i, j) => i + ',' + j;
+  for (let i = 0; i < pos.count; i++) {
+    const k = key(Math.floor(pos.getX(i) / cell), Math.floor(pos.getZ(i) / cell));
+    if (!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k).push(i);
+  }
+  const maxD2 = maxDist * maxDist;
+  const sample = (x, z) => {
+    const i0 = Math.floor(x / cell);
+    const j0 = Math.floor(z / cell);
+    let wSum = 0;
+    let ySum = 0;
+    let rSum = 0;
+    let gSum = 0;
+    let bSum = 0;
+    let best = Infinity;
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        const list = buckets.get(key(i0 + di, j0 + dj));
+        if (!list) continue;
+        for (const idx of list) {
+          const dx = pos.getX(idx) - x;
+          const dz = pos.getZ(idx) - z;
+          const d = dx * dx + dz * dz;
+          if (d < best) best = d;
+          if (d > maxD2) continue;
+          const w = 1 / Math.max(0.35, d);
+          wSum += w;
+          ySum += pos.getY(idx) * w;
+          if (col) {
+            rSum += col.getX(idx) * w;
+            gSum += col.getY(idx) * w;
+            bSum += col.getZ(idx) * w;
+          }
+        }
+      }
+    }
+    if (wSum <= 0 || best > maxD2) return null;
+    return {
+      y: ySum / wSum,
+      color: col ? new THREE.Color(rSum / wSum, gSum / wSum, bSum / wSum) : null,
+    };
+  };
+  sample.height = (x, z) => {
+    const hit = sample(x, z);
+    return hit ? hit.y : null;
+  };
+  return sample;
+}
+
+function makeMeshNormalSampler(mesh, cell = 28, maxDist = 56) {
+  if (!mesh || !mesh.geometry) return null;
+  if (!mesh.geometry.getAttribute('normal')) mesh.geometry.computeVertexNormals();
+  const pos = mesh.geometry.getAttribute('position');
+  const nrm = mesh.geometry.getAttribute('normal');
+  if (!pos || !nrm) return null;
+  const buckets = new Map();
+  const key = (i, j) => i + ',' + j;
+  for (let i = 0; i < pos.count; i++) {
+    const k = key(Math.floor(pos.getX(i) / cell), Math.floor(pos.getZ(i) / cell));
+    if (!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k).push(i);
+  }
+  const maxD2 = maxDist * maxDist;
+  return (x, z) => {
+    const i0 = Math.floor(x / cell);
+    const j0 = Math.floor(z / cell);
+    let best = Infinity;
+    let idx = -1;
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        const list = buckets.get(key(i0 + di, j0 + dj));
+        if (!list) continue;
+        for (const vi of list) {
+          const dx = pos.getX(vi) - x;
+          const dz = pos.getZ(vi) - z;
+          const d = dx * dx + dz * dz;
+          if (d < best) {
+            best = d;
+            idx = vi;
+          }
+        }
+      }
+    }
+    if (idx < 0 || best > maxD2) return null;
+    return { x: nrm.getX(idx), y: nrm.getY(idx), z: nrm.getZ(idx) };
+  };
+}
+
+function makeTerrainHeightSampler(pos) {
+  const cell = 28;
+  const buckets = new Map();
+  const key = (i, j) => i + ',' + j;
+  for (let i = 0; i < pos.count; i++) {
+    const k = key(Math.floor(pos.getX(i) / cell), Math.floor(pos.getZ(i) / cell));
+    if (!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k).push(i);
+  }
+  return (x, z, fallback = 2) => {
+    const i0 = Math.floor(x / cell);
+    const j0 = Math.floor(z / cell);
+    let best = Infinity;
+    let y = fallback;
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        const list = buckets.get(key(i0 + di, j0 + dj));
+        if (!list) continue;
+        for (const idx of list) {
+          const dx = pos.getX(idx) - x;
+          const dz = pos.getZ(idx) - z;
+          const d = dx * dx + dz * dz;
+          if (d < best) {
+            best = d;
+            y = pos.getY(idx);
+          }
+        }
+      }
+    }
+    return y;
+  };
+}
+
+function blendCampusHillsideApron(campusRoot, data) {
+  if (!campusRoot) return;
+  const scene = campusRoot.parent;
+  const shelfSample = makeShelfSampler(scene);
+  const needleMesh = scene && scene.getObjectByName('needle-hill-west-ridge');
+  const shelfMesh = scene && scene.getObjectByName('tolo-landward-shelf');
+  const needleSample = makeMeshHeightSampler(needleMesh);
+  const needleNormal = makeMeshNormalSampler(needleMesh);
+  const shelfNormal = makeMeshNormalSampler(shelfMesh, 40, 72);
+  const coverLimit = { minX: -820, maxX: 560, minZ: -1140, maxZ: 420 };
+  if (!campusRoot.userData.w8dShelfProbe) campusRoot.userData.w8dShelfProbe = makeMeshCoverProbe(shelfMesh, 8, coverLimit);
+  if (!campusRoot.userData.w8dNeedleProbe) campusRoot.userData.w8dNeedleProbe = makeMeshCoverProbe(needleMesh, 8, coverLimit);
+  const shelfProbe = campusRoot.userData.w8dShelfProbe;
+  const needleProbe = campusRoot.userData.w8dNeedleProbe;
+  const existing = campusRoot.getObjectByName('cuhk-hillside-apron');
+  if (existing) {
+    campusRoot.remove(existing);
+    if (existing.geometry) existing.geometry.dispose();
+  }
+  const terrain = campusRoot.getObjectByName('cuhk-terrain');
+  if (!terrain || !terrain.geometry) return;
+  const pos = terrain.geometry.getAttribute('position');
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    minX = Math.min(minX, pos.getX(i));
+    maxX = Math.max(maxX, pos.getX(i));
+    minZ = Math.min(minZ, pos.getZ(i));
+    maxZ = Math.max(maxZ, pos.getZ(i));
+  }
+  const sampler = campusRoot.userData.sampler;
+  const rimVerts = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    if (Math.abs(x - minX) < 0.08 || Math.abs(x - maxX) < 0.08 || Math.abs(z - minZ) < 0.08 || Math.abs(z - maxZ) < 0.08) {
+      rimVerts.push([x, pos.getY(i), z]);
+    }
+  }
+
+  function rimHeight(x, z) {
+    let best = Infinity;
+    let y = 2;
+    for (const v of rimVerts) {
+      const d = (v[0] - x) * (v[0] - x) + (v[2] - z) * (v[2] - z);
+      if (d < best) {
+        best = d;
+        y = v[1];
+      }
+    }
+    return y;
+  }
+
+  const terrainHeight = makeTerrainHeightSampler(pos);
+  const terrainSample = makeMeshHeightSampler(terrain, 18, 36);
+  const shelfGreen = new THREE.Color(0x3a6244);
+  const needleGreen = new THREE.Color(0x3f6a42);
+
+  function distOutside(x, z) {
+    const dx = x < minX ? minX - x : x > maxX ? x - maxX : 0;
+    const dz = z < minZ ? minZ - z : z > maxZ ? z - maxZ : 0;
+    if (dx === 0 && dz === 0) {
+      return -Math.min(x - minX, maxX - x, z - minZ, maxZ - z);
+    }
+    return Math.hypot(dx, dz);
+  }
+
+  const pad = 280;
+  const step = 3;
+  const x0 = minX - pad;
+  const z0 = minZ - pad;
+  const cols = Math.ceil((maxX - minX + pad * 2) / step) + 1;
+  const rows = Math.ceil((maxZ - minZ + pad * 2) / step) + 1;
+  const positions = [];
+  const colors = [];
+  const vertMeta = [];
+  const indexOf = new Int32Array(cols * rows).fill(-1);
+
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      let x = x0 + i * step;
+      let z = z0 + j * step;
+      const [east0, south0] = sceneToSurvey(x, z);
+      const wobble = (hash2(east0 * 0.04, south0 * 0.037) - 0.5) * 3.2;
+      const lobe = Math.sin(east0 * 0.018 + south0 * 0.015) * 0.5 + 0.5;
+      const outside0 = distOutside(x, z);
+      if (outside0 > 40 && outside0 < 70) {
+        x += wobble * 0.35;
+        z += wobble * 0.25;
+      }
+      const outside = distOutside(x, z);
+      const [east, south] = sceneToSurvey(x, z);
+      const sample = sampler ? sampler.sample(east, south) : { elev: 16, water: 0 };
+      const wet = sample.water > 0.42;
+      const eastShore = x > maxX + 4 || (east > 1120 && sample.elev < 6);
+      const harbour = wet || eastShore;
+      const openWater = sample.water > 0.72;
+      const inland = !harbour && !openWater;
+      // Overlap inland under the campus rim so the terrain edge cannot open a pale crack.
+      // Landward joins that already meet Needle Hill or the shelf only need a hairline tuck.
+      const landwardRim = inland
+        ? Math.min(x - minX, maxZ - z, z - minZ) <= (maxX - x)
+        : (x < minX + 10 || z > maxZ - 10 || z < minZ + 10);
+      if (outside < (inland ? (landwardRim ? -2.4 : -16) : -1.15)) continue;
+      const shelfHit = shelfSample ? shelfSample(x, z) : null;
+      const shelfY = shelfHit ? shelfHit.y : shelfHeightApprox(x, z);
+      const shelfColor = shelfHit && shelfHit.color ? shelfHit.color : shelfGreen;
+      const needleHit = needleSample ? needleSample(x, z) : null;
+      const needleY = needleHit ? needleHit.y : null;
+      const needleCovers = !!(needleProbe && needleProbe(x, z) && needleY != null && needleY > 0.2);
+      const shelfCovers = !!(shelfProbe && shelfProbe(x, z));
+      const onNeedle = needleCovers && (!shelfCovers || needleY >= shelfY - 1.2);
+      const coastGap = !shelfCovers && !onNeedle && x > 200 && z > 190;
+      let groundY = onNeedle ? needleY : (coastGap ? -0.18 : shelfY);
+      const groundColor = onNeedle
+        ? (needleHit.color || needleGreen)
+        : (coastGap ? shelfGreen : shelfColor);
+      // Buried needle or shelf vertices under the survey mesh sit far below the
+      // rim. Sample the hillside just outside the edge so the apron follows it.
+      if (x < minX + 10 && needleSample) {
+        const hill = needleSample(Math.min(x, minX - 18), z);
+        if (hill && hill.y > groundY + 1.5) groundY = hill.y;
+      }
+      if (z > maxZ - 10 && shelfSample) {
+        const lip = shelfSample(x, Math.max(z, maxZ + 20));
+        if (lip && lip.y > groundY + 1.5) groundY = lip.y;
+      }
+      const shelfSolid = !!(shelfCovers && shelfHit && shelfY > -0.8);
+      const westNeedle = x < minX + 8 && (onNeedle || (needleProbe && needleProbe(x, z) && needleY != null && needleY > -0.4));
+      if (openWater && outside > 28 && shelfSolid) continue;
+      if (harbour && outside > 78 && shelfSolid) continue;
+      const rimX = clamp(x, minX, maxX);
+      const rimZ = clamp(z, minZ, maxZ);
+      const terrainHit = terrainSample ? terrainSample(outside < 0 ? x : rimX, outside < 0 ? z : rimZ) : null;
+      const rimY = terrainHit ? terrainHit.y : terrainHeight(rimX, rimZ, rimHeight(rimX, rimZ));
+      const rimColor = terrainHit && terrainHit.color
+        ? terrainHit.color
+        : (terrainSample ? (terrainSample(rimX, rimZ) || {}).color : null);
+      const dropH = rimY - groundY;
+      const groundCovered = onNeedle || shelfSolid;
+      const westOrSouth = x < minX + 12 || z > maxZ - 12;
+      // Where the mountain or shelf already meets the survey rim, a visible apron
+      // reads as a darker jagged band. Leave those joins to the stitched hillside.
+      if (landwardRim && groundCovered && !harbour) continue;
+      // Compare the rim with the hillside just outside the edge. Sampling the
+      // tapered slope farther out made the apron keep a wide band.
+      let rimHillY = null;
+      if (x < minX + 12 && needleSample) {
+        const hill = needleSample(minX - 18, clamp(z, minZ, maxZ));
+        if (hill) rimHillY = hill.y;
+      }
+      if (z > maxZ - 12 && shelfSample) {
+        const lip = shelfSample(clamp(x, minX, maxX), maxZ + 20);
+        if (lip && (rimHillY == null || lip.y >= rimHillY - 1.2)) rimHillY = lip.y;
+      }
+      const hillMeetsRim = westOrSouth && rimHillY != null && Math.abs(rimY - rimHillY) < 3.2;
+      // A short drop reads as a dark cliff. Carry the slope far enough that the rim meets the hillside.
+      const span = hillMeetsRim
+        ? 6
+        : harbour
+          ? 28
+          : clamp(36 + Math.max(0, dropH) * 1.65, 42, 148);
+      // Keep the outer cutoff past the seat, and vary it so the join is not a
+      // rectangle parallel to the survey grid. The pad must stay larger than
+      // this reach, otherwise the mesh boundary itself becomes the straight seam.
+      const overlap = coastGap ? 22 : 16;
+      const seatAt = span + overlap;
+      const joinLobe = hash2(east * 0.0075, south * 0.0068);
+      const joinWave = 0.5 + 0.5 * Math.sin(east * 0.013 + south * 0.011);
+      const extra = (westNeedle || onNeedle)
+        ? 10 + joinLobe * 16
+        : westOrSouth
+          ? 18 + joinLobe * 36 + joinWave * 14
+          : 10 + joinLobe * 20 + joinWave * 6;
+      const join = coastGap
+        ? Math.max(136, seatAt + extra * 0.45)
+        : (groundCovered || westNeedle ? seatAt + extra : seatAt + extra * 0.7);
+      if (outside > Math.min(pad - 18, join)) continue;
+      const meetCap = 0.6 + joinLobe * 0.8 + joinWave * 0.4;
+      if (hillMeetsRim && outside > meetCap) continue;
+      if (groundCovered && westOrSouth && Math.abs(rimY - groundY) < 2.4 && outside > 3.2) continue;
+      if ((westNeedle || onNeedle) && outside > (hillMeetsRim ? 1.6 : span + 18)) continue;
+      const t = clamp(Math.max(0, outside) / span, 0, 1);
+      const ridge = (hash2(x * 0.021, z * 0.019) - 0.5) * (harbour ? 0.015 : 0.035) * Math.sin(Math.max(t, 0.05) * Math.PI) * (1 - t);
+      let y;
+      let seated = false;
+      if (outside < 0 && inland) {
+        // Tuck under the survey lip so the apron cannot draw a raised seam.
+        y = rimY - 0.04;
+      } else if (outside <= 0.01) {
+        y = rimY - 0.01;
+      } else {
+        const slopeY = lerp(rimY, groundY + 0.04, smoothstep(0, span, outside)) + ridge;
+        y = slopeY;
+        seated = outside >= span * 0.88 || (groundCovered && slopeY <= groundY + 0.45);
+      }
+      if (outside >= span) {
+        y = groundY + 0.008;
+        seated = true;
+      }
+      if ((westNeedle || onNeedle) && outside >= 0) {
+        const hillY = groundY;
+        y = Math.max(y, hillY + 0.012);
+        if (outside >= span * 0.72 || hillMeetsRim) {
+          y = hillY + 0.012;
+          seated = true;
+        }
+      }
+      if (shelfSolid && outside >= 0) y = Math.max(y, Math.max(shelfY, groundY) + 0.01);
+      // Ease onto the hillside instead of snapping, which drew a straight seat line.
+      if (groundCovered && outside > 1 && y < groundY + 1.4) {
+        const seatT = smoothstep(groundY + 1.4, groundY + 0.12, y);
+        y = lerp(y, groundY + 0.008, seatT);
+        if (seatT > 0.92) seated = true;
+      }
+      const n = hash2(x * 0.05, z * 0.05);
+      let c;
+      if (outside <= 0.6 && rimColor) {
+        c = rimColor.clone().lerp(groundColor, 0.35);
+      } else if (outside < 10 && rimColor) {
+        c = rimColor.clone().lerp(groundColor, smoothstep(0.6, 10, outside));
+      } else {
+        c = groundColor.clone();
+      }
+      if (seated || outside > 1.2) c = groundColor.clone();
+      c.offsetHSL(0, 0.004, (n - 0.5) * 0.004);
+      indexOf[j * cols + i] = positions.length / 3;
+      positions.push(x, y, z);
+      colors.push(c.r, c.g, c.b);
+      vertMeta.push({ x, z, outside, span, seated, onNeedle, groundCovered, join });
+    }
+  }
+
+  // Drop isolated apron islands. A ragged cutoff otherwise leaves speckles
+  // sitting on Needle Hill and reads as a jagged join.
+  const keep = new Uint8Array(cols * rows);
+  const stack = [];
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const idx = indexOf[j * cols + i];
+      if (idx < 0) continue;
+      if (vertMeta[idx].outside <= 4) {
+        keep[j * cols + i] = 1;
+        stack.push(i, j);
+      }
+    }
+  }
+  while (stack.length) {
+    const j = stack.pop();
+    const i = stack.pop();
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = i + di;
+      const nj = j + dj;
+      if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue;
+      const cell = nj * cols + ni;
+      if (keep[cell] || indexOf[cell] < 0) continue;
+      keep[cell] = 1;
+      stack.push(ni, nj);
+    }
+  }
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      if (!keep[j * cols + i]) indexOf[j * cols + i] = -1;
+    }
+  }
+
+  const indices = [];
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < cols - 1; i++) {
+      const a = indexOf[j * cols + i];
+      const b = indexOf[j * cols + i + 1];
+      const c = indexOf[(j + 1) * cols + i];
+      const d = indexOf[(j + 1) * cols + i + 1];
+      if (a >= 0 && b >= 0 && c >= 0) indices.push(a, c, b);
+      if (b >= 0 && d >= 0 && c >= 0) indices.push(b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  // Match hillside shading so the apron does not read as a darker rectangular band.
+  const apronNormals = geo.getAttribute('normal');
+  if (apronNormals) {
+    for (let i = 0; i < apronNormals.count; i++) {
+      const meta = vertMeta[i];
+      let nx = apronNormals.getX(i);
+      let ny = apronNormals.getY(i);
+      let nz = apronNormals.getZ(i);
+      const groundN = meta
+        ? (meta.onNeedle && needleNormal ? needleNormal(meta.x, meta.z) : null)
+          || (shelfNormal ? shelfNormal(meta.x, meta.z) : null)
+        : null;
+      if (groundN && meta && meta.outside >= -2) {
+        // The drop faces away from the sun and reads as a dark band unless it
+        // shades like the hillside it is seating onto.
+        const w = meta.seated ? 1 : 0.9;
+        nx = lerp(nx, groundN.x, w);
+        ny = lerp(ny, groundN.y, w);
+        nz = lerp(nz, groundN.z, w);
+      } else if (groundN) {
+        nx = lerp(nx, groundN.x, 0.7);
+        ny = lerp(ny, groundN.y, 0.7);
+        nz = lerp(nz, groundN.z, 0.7);
+      } else {
+        nx *= 0.18;
+        nz *= 0.18;
+        ny = ny * 0.18 + 0.82;
+      }
+      const len = Math.hypot(nx, ny, nz) || 1;
+      apronNormals.setXYZ(i, nx / len, ny / len, nz / len);
+    }
+    apronNormals.needsUpdate = true;
+  }
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.94,
+      metalness: 0,
+      fog: true,
+      side: THREE.FrontSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 2,
+      polygonOffsetUnits: 2,
+    })
+  );
+  mesh.receiveShadow = true;
+  mesh.userData.noCast = true;
+  mesh.name = 'cuhk-hillside-apron';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 0;
+  campusRoot.add(mesh);
+  const skirt = campusRoot.getObjectByName('cuhk-terrain-skirt');
+  if (skirt) skirt.visible = false;
+  campusRoot.userData.w8dHillsideApron = true;
+  if (shelfSample) campusRoot.userData.w8dApronShelf = true;
+  sealSoutheastCoastGap(campusRoot, data);
+}
+
+function sealSoutheastCoastGap(campusRoot, data) {
+  const existing = campusRoot.getObjectByName('cuhk-coast-seal');
+  if (existing) {
+    campusRoot.remove(existing);
+    if (existing.geometry) existing.geometry.dispose();
+  }
+  const sampler = campusRoot.userData.sampler;
+  const step = 3;
+  const x0 = 236;
+  const x1 = 392;
+  const z0 = 214;
+  const z1 = 332;
+  const cols = Math.round((x1 - x0) / step) + 1;
+  const rows = Math.round((z1 - z0) / step) + 1;
+  const positions = [];
+  const colors = [];
+  const indexOf = new Int32Array(cols * rows).fill(-1);
+  const deep = new THREE.Color(0x2c4a2a);
+  const hill = new THREE.Color(0x314f2c);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const x = x0 + i * step;
+      const z = z0 + j * step;
+      const [east, south] = sceneToSurvey(x, z);
+      const sample = sampler ? sampler.sample(east, south) : { elev: 4, water: 0 };
+      const gapFill = x >= 268 && x <= 348 && z >= 248 && z <= 304;
+      if (sample.water > 0.48 && !gapFill) continue;
+      const n = hash2(x * 0.04, z * 0.037);
+      const c = deep.clone().lerp(hill, 0.35 + n * 0.3);
+      indexOf[j * cols + i] = positions.length / 3;
+      positions.push(x, (gapFill ? 0.02 : -0.08) + n * 0.04, z);
+      colors.push(c.r, c.g, c.b);
+    }
+  }
+  const indices = [];
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < cols - 1; i++) {
+      const a = indexOf[j * cols + i];
+      const b = indexOf[j * cols + i + 1];
+      const c = indexOf[(j + 1) * cols + i];
+      const d = indexOf[(j + 1) * cols + i + 1];
+      if (a >= 0 && b >= 0 && c >= 0) indices.push(a, c, b);
+      if (b >= 0 && d >= 0 && c >= 0) indices.push(b, c, d);
+    }
+  }
+  if (!indices.length) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.97,
+      metalness: 0,
+      fog: true,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    })
+  );
+  mesh.receiveShadow = true;
+  mesh.userData.noCast = true;
+  mesh.name = 'cuhk-coast-seal';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  campusRoot.add(mesh);
+}
+
+function ridgePalette(name) {
+  if (name === 'pat-sin-leng-ridge') {
+    return {
+      valley: 0x243f2c, forest: 0x3a6438, olive: 0x6e8c40, sunlit: 0x92aa4c, crest: 0xa88852,
+      haze: 0x8ea4ae, hazeAmt: 0.12, hazeNear: 780, hazeFar: 2200,
+    };
+  }
+  if (name === 'ma-on-shan-massif') {
+    return {
+      valley: 0x223f2c, forest: 0x38643c, olive: 0x6c8a42, sunlit: 0x90a84e, crest: 0xa68650,
+      haze: 0x8aa0aa, hazeAmt: 0.11, hazeNear: 900, hazeFar: 2500,
+    };
+  }
+  if (name === 'ma-on-shan-back-ridge') {
+    return {
+      valley: 0x34545a, forest: 0x4a6c62, olive: 0x6a8470, sunlit: 0x86a07c, crest: 0x948868,
+      haze: 0x8aa0aa, hazeAmt: 0.22, hazeNear: 1100, hazeFar: 2800,
+    };
+  }
+  if (name === 'lion-rock-sha-tin-ridge' || name === 'sha-tin-fo-tan-horizon') {
+    return {
+      valley: 0x2a4634, forest: 0x426844, olive: 0x6e8846, sunlit: 0x8ca050, crest: 0xa08454,
+      haze: 0x849aa4, hazeAmt: 0.16, hazeNear: 980, hazeFar: 2700,
+    };
+  }
+  if (name === 'needle-hill-west-ridge' || name === 'tai-po-cloudy-hill') {
+    return {
+      valley: 0x3a6244, forest: 0x45704a, olive: 0x4e7a52, sunlit: 0x5a8658, crest: 0x6a8e62,
+      haze: 0x7d9488, hazeAmt: 0.1, hazeNear: 860, hazeFar: 2400, muted: true,
+    };
+  }
+  return {
+    valley: 0x2a4c34, forest: 0x406844, olive: 0x6c8a44, sunlit: 0x8aa04e, crest: 0xa08454,
+    haze: 0x7d9488, hazeAmt: 0.1, hazeNear: 860, hazeFar: 2400,
+  };
+}
+
+function recolorRidgeMesh(mesh) {
+  if (!mesh || !mesh.geometry || mesh.userData.w8dShaded) return;
+  const pos = mesh.geometry.getAttribute('position');
+  if (!pos) return;
+  mesh.geometry.computeVertexNormals();
+  const nrm = mesh.geometry.getAttribute('normal');
+  const pal = ridgePalette(mesh.name);
+  const valley = new THREE.Color(pal.valley);
+  const forest = new THREE.Color(pal.forest);
+  const olive = new THREE.Color(pal.olive);
+  const sunlit = new THREE.Color(pal.sunlit);
+  const crest = new THREE.Color(pal.crest);
+  const haze = new THREE.Color(pal.haze);
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    minY = Math.min(minY, pos.getY(i));
+    maxY = Math.max(maxY, pos.getY(i));
+  }
+  const span = Math.max(1, maxY - minY);
+  const colors = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const t = (y - minY) / span;
+    const ny = nrm ? nrm.getY(i) : 1;
+    const nx = nrm ? nrm.getX(i) : 0;
+    const nz = nrm ? nrm.getZ(i) : 0;
+    const slope = 1 - Math.max(0, Math.min(1, ny));
+    const sun = Math.max(0, nx * 0.42 + nz * -0.18 + ny * 0.62);
+    const n = hash2(x * 0.017, z * 0.019);
+    let c = valley.clone().lerp(forest, smoothstep(0.03, 0.28, t));
+    if (pal.muted) {
+      c.lerp(olive, smoothstep(0.18, 0.62, t) * (0.42 + sun * 0.16));
+      c.lerp(sunlit, smoothstep(0.46, 0.88, t) * (0.22 + sun * 0.12));
+      if (t > 0.72) c.lerp(crest, ((t - 0.72) / 0.28) * 0.28);
+      c.lerp(valley, slope * 0.46);
+    } else {
+      c.lerp(olive, smoothstep(0.16, 0.54, t) * (0.62 + sun * 0.34));
+      c.lerp(sunlit, smoothstep(0.3, 0.78, t) * (0.52 + sun * 0.46));
+      if (t > 0.62) c.lerp(crest, ((t - 0.62) / 0.38) * 0.58);
+      c.lerp(valley, slope * 0.52);
+      if (sun > 0.62 && t > 0.28) c.lerp(sunlit, 0.16);
+    }
+    c.offsetHSL(0, pal.muted ? 0.006 : 0.014, (n - 0.5) * (pal.muted ? 0.022 : 0.045));
+    const dist = Math.hypot(x, z);
+    c.lerp(haze, pal.hazeAmt * (0.38 + smoothstep(pal.hazeNear, pal.hazeFar, dist) * 0.7));
+    colors.push(c.r, c.g, c.b);
+  }
+  mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  if (mesh.material) {
+    mesh.material.vertexColors = true;
+    mesh.material.fog = true;
+    mesh.material.needsUpdate = true;
+  }
+  mesh.userData.w8dShaded = true;
+}
+
+function varyMaOnShanSkyline(scene) {
+  const town = scene.getObjectByName('ma-on-shan-waterfront');
+  if (!town || town.userData.w8dSkyline) return;
+  const ivory = [0xf6eedf, 0xefe2cc, 0xf3e6d0, 0xe8d8bc];
+  const sandstone = [0xd2b48a, 0xc4a274, 0xddc19a, 0xb99268];
+  const glass = [0xd5e6ee, 0xb9d4e0, 0xcfe0e8, 0xa9c8d6];
+  const crown = [0xf3ead8, 0xdcc9a4, 0xcbb892, 0xe8dcc4];
+  let i = 0;
+  town.traverse((obj) => {
+    if (!obj.isMesh || !obj.material || !obj.material.color) return;
+    const hex = obj.material.color.getHex();
+    const h = obj.geometry && obj.geometry.parameters ? obj.geometry.parameters.height : 0;
+    const isTower = hex === 0xe4d8c4 || hex === 0xd7c4a6 || hex === 0xc5d4dc || hex === 0xe8e4dc || hex === 0xc9896c || hex === 0x8aa8b6;
+    const isCrown = hex === 0xb7c0b0 && h > 0 && h < 1.2;
+    if (!isTower && !isCrown) return;
+    const mat = obj.material.clone();
+    mat.fog = true;
+    if (isCrown) {
+      mat.color.setHex(crown[i % crown.length]);
+      mat.roughness = 0.72;
+    } else if (hex === 0x8aa8b6 || hex === 0xc5d4dc) {
+      mat.color.setHex(glass[i % glass.length]);
+      mat.roughness = 0.3;
+      mat.metalness = 0.18;
+    } else if (hex === 0xd7c4a6 || hex === 0xc9896c) {
+      mat.color.setHex(sandstone[i % sandstone.length]);
+      mat.roughness = 0.68;
+    } else {
+      mat.color.setHex(ivory[i % ivory.length]);
+      mat.roughness = 0.62;
+    }
+    obj.material = mat;
+    i += 1;
   });
+  town.userData.w8dSkyline = true;
+}
+
+function saveMeshBaseColors(mesh, key) {
+  if (!mesh || !mesh.geometry || mesh.userData[key]) return;
+  const col = mesh.geometry.getAttribute('color');
+  if (!col) return;
+  mesh.userData[key] = Float32Array.from({ length: col.count * 3 }, (_, i) => {
+    const vi = Math.floor(i / 3);
+    const ch = i % 3;
+    return ch === 0 ? col.getX(vi) : ch === 1 ? col.getY(vi) : col.getZ(vi);
+  });
+}
+
+function saveHorizonBaseColors(campusRoot) {
+  const scene = campusRoot && campusRoot.parent;
+  if (!scene) return;
+  saveMeshBaseColors(scene.getObjectByName('needle-hill-west-ridge'), 'w8dNeedleBaseColor');
+  saveMeshBaseColors(scene.getObjectByName('tolo-landward-shelf'), 'w8dShelfBaseColor');
+}
+
+function upgradeHongKongRidges(campusRoot) {
+  const scene = campusRoot && campusRoot.parent;
+  if (!scene) return;
+  const names = [
+    'pat-sin-leng-ridge',
+    'ma-on-shan-massif',
+    'ma-on-shan-back-ridge',
+    'lion-rock-sha-tin-ridge',
+    'sha-tin-fo-tan-horizon',
+    'tai-po-cloudy-hill',
+    'plover-cove-hills',
+  ];
+  let found = 0;
+  for (const name of names) {
+    const mesh = scene.getObjectByName(name);
+    if (mesh) {
+      recolorRidgeMesh(mesh);
+      found += 1;
+    }
+  }
+  varyMaOnShanSkyline(scene);
+  if (found) campusRoot.userData.w8dRidges = found;
+}
+
+function blendLandwardShelfNearCampus(campusRoot) {
+  const scene = campusRoot && campusRoot.parent;
+  const shelf = scene && scene.getObjectByName('tolo-landward-shelf');
+  const terrain = campusRoot && campusRoot.getObjectByName('cuhk-terrain');
+  if (!shelf || !shelf.geometry || !terrain || !terrain.geometry) return;
+  const spos = shelf.geometry.getAttribute('position');
+  const scol = shelf.geometry.getAttribute('color');
+  const tpos = terrain.geometry.getAttribute('position');
+  if (!spos || !scol || !tpos) return;
+  saveMeshBaseColors(shelf, 'w8dShelfBaseColor');
+  const base = shelf.userData.w8dShelfBaseColor;
+  if (!base) return;
+  if (!shelf.userData.w8dShelfBaseY) {
+    shelf.userData.w8dShelfBaseY = Float32Array.from({ length: spos.count }, (_, i) => spos.getY(i));
+  }
+  if (!shelf.userData.w8dShelfBaseX) {
+    shelf.userData.w8dShelfBaseX = Float32Array.from({ length: spos.count }, (_, i) => spos.getX(i));
+    shelf.userData.w8dShelfBaseZ = Float32Array.from({ length: spos.count }, (_, i) => spos.getZ(i));
+  }
+  const shelfBaseY = shelf.userData.w8dShelfBaseY;
+  const shelfBaseX = shelf.userData.w8dShelfBaseX;
+  const shelfBaseZ = shelf.userData.w8dShelfBaseZ;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < tpos.count; i++) {
+    minX = Math.min(minX, tpos.getX(i));
+    maxX = Math.max(maxX, tpos.getX(i));
+    minZ = Math.min(minZ, tpos.getZ(i));
+    maxZ = Math.max(maxZ, tpos.getZ(i));
+  }
+  const deep = new THREE.Color(0x35563e);
+  const hill = new THREE.Color(0x3f6a42);
+  const near = new THREE.Color(0x45704a);
+  for (let i = 0; i < spos.count; i++) {
+    const x = shelfBaseX[i];
+    const z = shelfBaseZ[i];
+    const dx = x < minX ? minX - x : x > maxX ? x - maxX : 0;
+    const dz = z < minZ ? minZ - z : z > maxZ ? z - maxZ : 0;
+    const outside = Math.hypot(dx, dz);
+    // Cover the west and south shelf the review cameras actually see. The old
+    // west falloff died between x=-2500 and x=-900 and left a pale haze band.
+    const westBand = smoothstep(-5400, -4000, x) * (1 - smoothstep(minX - 30, minX + 90, x))
+      * smoothstep(-2800, -1700, z) * (1 - smoothstep(3400, 4400, z));
+    const southBand = smoothstep(maxZ - 70, maxZ + 30, z) * (1 - smoothstep(maxZ + 2400, maxZ + 3600, z))
+      * smoothstep(minX - 3000, minX - 1700, x) * (1 - smoothstep(maxX + 60, maxX + 480, x));
+    const harbourSide = x > 40 && z < maxZ - 30;
+    const nearBand = harbourSide ? 0 : 1 - smoothstep(60, 1280, outside);
+    const cover = Math.max(nearBand, westBand, southBand);
+    if (cover < 0.02) continue;
+    const n = hash2(x * 0.03, z * 0.027);
+    const n2 = hash2(x * 0.017 + 1.7, z * 0.015 - 0.8);
+    const target = deep.clone().lerp(hill, 0.42 + n * 0.32).lerp(near, n2 * 0.2);
+    const bi = i * 3;
+    const pale = base[bi + 1] > 0.18 || (base[bi] > 0.14 && base[bi + 1] < base[bi] + 0.2);
+    const blend = Math.min(0.98, cover * (pale ? 0.97 : 0.9));
+    let r = lerp(base[bi], target.r, blend);
+    let g = lerp(base[bi + 1], target.g, blend);
+    let b = lerp(base[bi + 2], target.b, blend);
+    if (cover > 0.55 && (r > 0.12 || (g > r + 0.16 && r > 0.1))) {
+      r = lerp(r, target.r, 0.82);
+      g = lerp(g, target.g, 0.82);
+      b = lerp(b, target.b, 0.82);
+    }
+    scol.setXYZ(i, r, g, b);
+  }
+  // Restore the authored shelf, then lift the south lip toward the campus
+  // rim. The first shelf row sits ~19 m south of the survey edge, so hold that
+  // row at rim height and ease out along a noisy contour.
+  const needleSample = makeMeshHeightSampler(scene.getObjectByName('needle-hill-west-ridge'), 28, 56);
+  const terrainSample = makeMeshHeightSampler(terrain, 18, 36);
+  const southRim = [];
+  for (let i = 0; i < tpos.count; i++) {
+    if (Math.abs(tpos.getZ(i) - maxZ) < 0.25) {
+      southRim.push({ x: tpos.getX(i), y: tpos.getY(i) });
+    }
+  }
+  southRim.sort((a, b) => a.x - b.x);
+  const southRimY = (x) => {
+    if (!southRim.length) return 4;
+    if (x <= southRim[0].x) return southRim[0].y;
+    if (x >= southRim[southRim.length - 1].x) return southRim[southRim.length - 1].y;
+    let lo = 0;
+    let hi = southRim.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (southRim[mid].x < x) lo = mid;
+      else hi = mid;
+    }
+    const a = southRim[lo];
+    const b = southRim[hi];
+    const t = (x - a.x) / Math.max(1e-4, b.x - a.x);
+    return lerp(a.y, b.y, t);
+  };
+  const northRim = [];
+  const westRim = [];
+  for (let i = 0; i < tpos.count; i++) {
+    if (Math.abs(tpos.getZ(i) - minZ) < 0.25) northRim.push({ x: tpos.getX(i), y: tpos.getY(i) });
+    if (Math.abs(tpos.getX(i) - minX) < 0.25) westRim.push({ z: tpos.getZ(i), y: tpos.getY(i) });
+  }
+  northRim.sort((a, b) => a.x - b.x);
+  westRim.sort((a, b) => a.z - b.z);
+  const rimAlong = (pts, key, value, fallback = 2) => {
+    if (!pts.length) return fallback;
+    if (value <= pts[0][key]) return pts[0].y;
+    if (value >= pts[pts.length - 1][key]) return pts[pts.length - 1].y;
+    let lo = 0;
+    let hi = pts.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (pts[mid][key] < value) lo = mid;
+      else hi = mid;
+    }
+    const a = pts[lo];
+    const b = pts[hi];
+    const t = (value - a[key]) / Math.max(1e-4, b[key] - a[key]);
+    return lerp(a.y, b.y, t);
+  };
+  const northRimY = (x) => rimAlong(northRim, 'x', x, 0);
+  const westRimY = (z) => rimAlong(westRim, 'z', z, 2);
+  let shelfDirty = false;
+  for (let i = 0; i < spos.count; i++) {
+    const y0 = shelfBaseY[i];
+    let y = y0;
+    let x = shelfBaseX[i];
+    let z = shelfBaseZ[i];
+    // The shelf grid skips the campus rectangle, so the first live row sits
+    // 15–21 m off the survey rim. Pull that lip onto the rim; otherwise the
+    // hole reads as a straight rectangular trench.
+    const southEdge = Math.abs(z - 240) < 1.2 && x >= minX - 88 && x <= 220;
+    const northEdge = Math.abs(z + 960) < 1.2 && x >= minX - 88 && x <= 140;
+    const westEdge = Math.abs(x + 640) < 1.2 && z >= minZ - 24 && z <= -700;
+    if (southEdge) {
+      const rimY = southRimY(clamp(x, minX, maxX));
+      z = maxZ - 1.35;
+      if (rimY > 1.2) y = rimY - 0.08;
+    } else if (northEdge) {
+      const rimY = northRimY(clamp(x, minX, maxX));
+      z = minZ + 1.35;
+      if (Math.abs(rimY - y0) < 10) y = rimY - 0.08;
+    } else if (westEdge) {
+      const rimY = westRimY(clamp(z, minZ, maxZ));
+      x = minX + 1.35;
+      y = rimY - 0.08;
+    }
+    // Ease the first shelf rows outside the rim onto the campus lip so the
+    // southwest corner cannot keep a rectangular height step.
+    if (!southEdge && !northEdge && !westEdge && y0 > -0.35) {
+      if (z > maxZ && z < maxZ + 56 && x >= minX - 48 && x <= maxX - 20) {
+        const rimY = southRimY(clamp(x, minX, maxX));
+        if (rimY > 2) {
+          const t = smoothstep(0, 56, z - maxZ);
+          y = lerp(rimY - 0.06, y, t);
+        }
+      } else if (x < minX && x > minX - 56 && z >= minZ - 20 && z <= maxZ + 20) {
+        const rimY = westRimY(clamp(z, minZ, maxZ));
+        if (rimY > 2) {
+          const t = smoothstep(0, 56, minX - x);
+          y = lerp(rimY - 0.06, y, t);
+        }
+      }
+    }
+    if (z >= maxZ - 48 && z <= maxZ + 168 && x >= minX - 88 && x <= maxX - 28 && y0 > -0.35) {
+      const rimY = southRimY(clamp(x, minX, maxX));
+      if (rimY > 4) {
+        const dist = z - maxZ;
+        const lobe = hash2(x * 0.012, z * 0.014);
+        const wave = 0.5 + 0.5 * Math.sin(x * 0.016 - z * 0.011);
+        const hold = 24 + lobe * 8;
+        const reach = hold + 52 + lobe * 42 + wave * 16;
+        let target = y;
+        if (dist <= 0) {
+          const inland = terrainSample
+            ? terrainSample(clamp(x, minX + 1, maxX - 1), clamp(z, minZ, maxZ))
+            : null;
+          const needleHit = needleSample ? needleSample(x, z) : null;
+          if (x < minX + 2) {
+            target = Math.max(y0, rimY - 0.1);
+            if (needleHit && needleHit.y > 1) target = Math.min(target, needleHit.y - 0.14);
+          } else {
+            const ty = inland ? inland.y : rimY;
+            target = Math.max(y0, Math.min(ty - 0.2, rimY - 0.1));
+          }
+        } else if (dist <= hold) {
+          target = Math.max(y, rimY - 0.08);
+          if (x < minX - 8) {
+            const needleHit = needleSample ? needleSample(x, z) : null;
+            if (needleHit && needleHit.y > 1) target = Math.max(y, Math.min(target, needleHit.y - 0.12));
+          }
+        } else {
+          const t = smoothstep(hold, reach, dist);
+          target = lerp(rimY - 0.08, y0, t);
+        }
+        if (target > y) y = target;
+      }
+    }
+    if (
+      Math.abs(spos.getX(i) - x) > 0.015
+      || Math.abs(spos.getY(i) - y) > 0.015
+      || Math.abs(spos.getZ(i) - z) > 0.015
+    ) {
+      spos.setXYZ(i, x, y, z);
+      shelfDirty = true;
+    }
+  }
+  scol.needsUpdate = true;
+  if (shelfDirty) {
+    spos.needsUpdate = true;
+    shelf.geometry.computeVertexNormals();
+    shelf.geometry.computeBoundingBox();
+    shelf.geometry.computeBoundingSphere();
+    campusRoot.userData.w8dShelfProbe = null;
+  }
+  shelf.userData.w8dShelfBlended = true;
+}
+
+function stitchNeedleHillToCampus(campusRoot) {
+  const scene = campusRoot && campusRoot.parent;
+  const needle = scene && scene.getObjectByName('needle-hill-west-ridge');
+  const terrain = campusRoot && campusRoot.getObjectByName('cuhk-terrain');
+  if (!needle || !needle.geometry || !terrain || !terrain.geometry) return;
+  const npos = needle.geometry.getAttribute('position');
+  const tpos = terrain.geometry.getAttribute('position');
+  const ncol = needle.geometry.getAttribute('color');
+  const tcol = terrain.geometry.getAttribute('color');
+  if (!npos || !tpos) return;
+  if (!needle.userData.w8dNeedleBaseY) {
+    needle.userData.w8dNeedleBaseY = Float32Array.from({ length: npos.count }, (_, i) => npos.getY(i));
+  }
+  const base = needle.userData.w8dNeedleBaseY;
+  let minX = Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < tpos.count; i++) {
+    minX = Math.min(minX, tpos.getX(i));
+    minZ = Math.min(minZ, tpos.getZ(i));
+    maxZ = Math.max(maxZ, tpos.getZ(i));
+  }
+  const rim = [];
+  for (let i = 0; i < tpos.count; i++) {
+    if (Math.abs(tpos.getX(i) - minX) < 0.2) {
+      rim.push({
+        z: tpos.getZ(i),
+        y: tpos.getY(i),
+        color: tcol ? new THREE.Color(tcol.getX(i), tcol.getY(i), tcol.getZ(i)) : null,
+      });
+    }
+  }
+  rim.sort((a, b) => a.z - b.z);
+  if (rim.length < 2) return;
+  const rimAt = (z) => {
+    if (z <= rim[0].z) return rim[0];
+    if (z >= rim[rim.length - 1].z) return rim[rim.length - 1];
+    let lo = 0;
+    let hi = rim.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (rim[mid].z < z) lo = mid;
+      else hi = mid;
+    }
+    const a = rim[lo];
+    const b = rim[hi];
+    const t = (z - a.z) / Math.max(1e-4, b.z - a.z);
+    return {
+      y: lerp(a.y, b.y, t),
+      color: a.color && b.color ? a.color.clone().lerp(b.color, t) : (a.color || b.color),
+    };
+  };
+  const terrainSample = makeMeshHeightSampler(terrain, 18, 36);
+  let dirty = false;
+  for (let i = 0; i < npos.count; i++) {
+    const x = npos.getX(i);
+    const z = npos.getZ(i);
+    const y0 = base[i];
+    let target = y0;
+    const underCampus = z >= minZ - 1.5 && z <= maxZ + 1.5;
+    if (x > minX - 2 && underCampus) {
+      const inland = terrainSample ? terrainSample(x, z) : null;
+      const hit = rimAt(clamp(z, minZ, maxZ));
+      const ty = inland ? inland.y : hit.y;
+      // The west needle column sits just inside the survey rim. Leaving it
+      // buried pulls the visible hillside into a cliff; raising it to the
+      // inland survey height lets the coarse triangle poke through the rim.
+      if (x < minX + 36) target = Math.min(ty - 0.18, hit.y - 0.05);
+      else target = y0 > ty - 0.16 ? ty - 0.16 : y0;
+    } else if (x >= minX - 28 && underCampus) {
+      const hit = rimAt(clamp(z, minZ, maxZ));
+      target = Math.max(y0, hit.y - 0.03);
+    }
+    if (Math.abs(npos.getY(i) - target) > 0.015) {
+      npos.setY(i, target);
+      dirty = true;
+    }
+  }
+  // Lift the west hillside up to the campus rim, then ease back to the natural
+  // ridge. Hold the first needle row so the coarse grid cannot open a step.
+  for (let i = 0; i < npos.count; i++) {
+    const x = npos.getX(i);
+    const z = npos.getZ(i);
+    if (x > minX + 28 || z < minZ - 48 || z > maxZ + 48) continue;
+    if (x > minX - 2 && z >= minZ - 1.5 && z <= maxZ + 1.5) continue;
+    const y0 = npos.getY(i);
+    const hit = rimAt(clamp(z, minZ, maxZ));
+    if (!hit) continue;
+    const dist = Math.max(0, minX - x);
+    const lobe = hash2(x * 0.011, z * 0.013);
+    const wave = 0.5 + 0.5 * Math.sin(z * 0.017 + x * 0.009);
+    const hold = 20 + lobe * 6;
+    const reach = hold + 68 + lobe * 52 + wave * 22;
+    const t = dist <= hold ? 0 : smoothstep(hold, reach, dist);
+    const rimTarget = Math.max(hit.y - 0.04, base[i]);
+    const target = lerp(rimTarget, base[i], t);
+    if (target > y0 + 0.02) {
+      npos.setY(i, target);
+      dirty = true;
+    }
+  }
+  if (!dirty && !ncol) return;
+  npos.needsUpdate = true;
+  needle.geometry.computeVertexNormals();
+  needle.geometry.computeBoundingBox();
+  needle.geometry.computeBoundingSphere();
+  if (needle.material) {
+    needle.material.roughness = 0.94;
+    needle.material.polygonOffset = false;
+    needle.material.needsUpdate = true;
+  }
+  needle.userData.w8dNeedleStitched = true;
+}
+
+function recolorNeedleHillContinuous(campusRoot) {
+  const scene = campusRoot && campusRoot.parent;
+  const needle = scene && scene.getObjectByName('needle-hill-west-ridge');
+  const terrain = campusRoot && campusRoot.getObjectByName('cuhk-terrain');
+  if (!needle || !needle.geometry || !terrain || !terrain.geometry) return;
+  const npos = needle.geometry.getAttribute('position');
+  const ncol = needle.geometry.getAttribute('color');
+  const tpos = terrain.geometry.getAttribute('position');
+  const tcol = terrain.geometry.getAttribute('color');
+  if (!npos || !ncol || !tpos) return;
+  saveMeshBaseColors(needle, 'w8dNeedleBaseColor');
+  const base = needle.userData.w8dNeedleBaseColor;
+  if (!base) return;
+  let minX = Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < tpos.count; i++) {
+    minX = Math.min(minX, tpos.getX(i));
+    minZ = Math.min(minZ, tpos.getZ(i));
+    maxZ = Math.max(maxZ, tpos.getZ(i));
+  }
+  const rim = [];
+  for (let i = 0; i < tpos.count; i++) {
+    if (Math.abs(tpos.getX(i) - minX) < 0.2) {
+      rim.push({
+        z: tpos.getZ(i),
+        color: tcol ? new THREE.Color(tcol.getX(i), tcol.getY(i), tcol.getZ(i)) : null,
+      });
+    }
+  }
+  rim.sort((a, b) => a.z - b.z);
+  const rimColorAt = (z) => {
+    if (!rim.length) return null;
+    if (z <= rim[0].z) return rim[0].color;
+    if (z >= rim[rim.length - 1].z) return rim[rim.length - 1].color;
+    let lo = 0;
+    let hi = rim.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (rim[mid].z < z) lo = mid;
+      else hi = mid;
+    }
+    const a = rim[lo];
+    const b = rim[hi];
+    if (!a.color || !b.color) return a.color || b.color;
+    const t = (z - a.z) / Math.max(1e-4, b.z - a.z);
+    return a.color.clone().lerp(b.color, t);
+  };
+  const hill = new THREE.Color(0x35563e);
+  for (let i = 0; i < npos.count; i++) {
+    const x = npos.getX(i);
+    const z = npos.getZ(i);
+    const bi = i * 3;
+    const c = new THREE.Color(base[bi], base[bi + 1], base[bi + 2]);
+    // Keep the original muted west hillside. Only ease the campus-facing rim.
+    if (x > minX - 240 && x < minX + 56 && z > minZ - 40 && z < maxZ + 40) {
+      const rimC = rimColorAt(clamp(z, minZ, maxZ));
+      const u = smoothstep(minX - 240, minX - 8, Math.min(x, minX - 8));
+      const n = hash2(x * 0.021, z * 0.019);
+      if (rimC) c.lerp(rimC, (0.12 + u * 0.42) * (0.86 + n * 0.14));
+      c.lerp(hill, (1 - u) * 0.08);
+    }
+    ncol.setXYZ(i, c.r, c.g, c.b);
+  }
+  ncol.needsUpdate = true;
+  needle.userData.w8dNeedleContinuous = true;
+}
+
+function gradeWestTerrainRim(campusRoot) {
+  const mesh = campusRoot && campusRoot.getObjectByName('cuhk-terrain');
+  if (!mesh || !mesh.geometry) return;
+  const pos = mesh.geometry.getAttribute('position');
+  if (!pos) return;
+  const scene = campusRoot.parent;
+  const needleSample = makeMeshHeightSampler(scene && scene.getObjectByName('needle-hill-west-ridge'));
+  const shelfSample = makeShelfSampler(scene);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    minX = Math.min(minX, pos.getX(i));
+    maxX = Math.max(maxX, pos.getX(i));
+    minZ = Math.min(minZ, pos.getZ(i));
+    maxZ = Math.max(maxZ, pos.getZ(i));
+  }
+  const band = 44;
+  if (!mesh.userData.w8dWestRimBase) {
+    mesh.userData.w8dWestRimBase = Float32Array.from({ length: pos.count }, (_, i) => pos.getY(i));
+  }
+  const base = mesh.userData.w8dWestRimBase;
+  let dirty = false;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const y0 = base[i];
+    const west = x - minX;
+    const south = maxZ - z;
+    const north = z - minZ;
+    const onWest = west >= -0.2 && west <= band && z >= minZ - 0.2 && z <= maxZ + 0.2;
+    const onSouth = south >= -0.2 && south <= band && x >= minX - 0.2 && x <= maxX + 0.2;
+    const onNorth = north >= -0.2 && north <= band && x >= minX - 0.2 && x <= maxX + 0.2;
+    if (!onWest && !onSouth && !onNorth) continue;
+    let hill = null;
+    let edgeDist = band;
+    if (onWest && needleSample) {
+      hill = needleSample(minX - 16, z) || needleSample(minX - 6, z);
+      edgeDist = Math.min(edgeDist, west);
+    }
+    if (onSouth && shelfSample) {
+      const lip = shelfSample(x, maxZ + 18) || shelfSample(x, maxZ + 8);
+      if (lip && (!hill || lip.y >= (hill.y || 0) - 1.4)) hill = lip;
+      edgeDist = Math.min(edgeDist, south);
+    }
+    if (onNorth && shelfSample) {
+      const lip = shelfSample(x, minZ - 18) || shelfSample(x, minZ - 8);
+      if (lip && (!hill || lip.y >= (hill.y || 0) - 1.4)) hill = lip;
+      edgeDist = Math.min(edgeDist, north);
+    }
+    if (!hill || hill.y < 0.2) continue;
+    // Keep the inland slope. Only ease a small leftover lip so the rim meets
+    // the hillside without flattening the west or south faces into a pad.
+    if (Math.abs(y0 - hill.y) > 8) continue;
+    const t = 1 - clamp(edgeDist / band, 0, 1);
+    const w = smoothstep(0, 1, t);
+    const target = hill.y + 0.05;
+    const next = lerp(y0, target, w * 0.42);
+    if (Math.abs(pos.getY(i) - next) > 0.01) {
+      pos.setY(i, next);
+      dirty = true;
+    }
+  }
+  if (!dirty) return;
+  pos.needsUpdate = true;
+  mesh.geometry.computeVertexNormals();
+  campusRoot.userData.w8dWestRimGraded = true;
+}
+
+function matchTerrainRimNormals(campusRoot) {
+  const mesh = campusRoot && campusRoot.getObjectByName('cuhk-terrain');
+  if (!mesh || !mesh.geometry) return;
+  const pos = mesh.geometry.getAttribute('position');
+  const nor = mesh.geometry.getAttribute('normal');
+  if (!pos || !nor) return;
+  const scene = campusRoot.parent;
+  const needleNormal = makeMeshNormalSampler(scene && scene.getObjectByName('needle-hill-west-ridge'));
+  const shelfNormal = makeMeshNormalSampler(scene && scene.getObjectByName('tolo-landward-shelf'), 40, 72);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    minX = Math.min(minX, pos.getX(i));
+    maxX = Math.max(maxX, pos.getX(i));
+    minZ = Math.min(minZ, pos.getZ(i));
+    maxZ = Math.max(maxZ, pos.getZ(i));
+  }
+  const band = 36;
+  let dirty = false;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const west = x - minX;
+    const south = maxZ - z;
+    const north = z - minZ;
+    const edge = Math.min(west, south, north, maxX - x);
+    if (edge > band) continue;
+    let groundN = null;
+    if (west <= band && needleNormal) groundN = needleNormal(minX - 14, z) || needleNormal(x, z);
+    if (!groundN && shelfNormal) groundN = shelfNormal(x, z > maxZ - band ? maxZ + 16 : z < minZ + band ? minZ - 16 : z);
+    if (!groundN) continue;
+    const w = 0.55 + 0.4 * (1 - clamp(edge / band, 0, 1));
+    const nx = lerp(nor.getX(i), groundN.x, w);
+    const ny = lerp(nor.getY(i), groundN.y, w);
+    const nz = lerp(nor.getZ(i), groundN.z, w);
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nor.setXYZ(i, nx / len, ny / len, nz / len);
+    dirty = true;
+  }
+  if (dirty) nor.needsUpdate = true;
+}
+
+function paintContinuousHillside(campusRoot, data) {
+  const mesh = campusRoot && campusRoot.getObjectByName('cuhk-terrain');
+  if (!mesh || !mesh.geometry || !data) return;
+  const pos = mesh.geometry.getAttribute('position');
+  const col = mesh.geometry.getAttribute('color');
+  if (!pos || !col) return;
+  const sampler = campusRoot.userData.sampler;
+  const scene = campusRoot.parent;
+  const shelfSample = makeShelfSampler(scene);
+  const needleSample = makeMeshHeightSampler(scene && scene.getObjectByName('needle-hill-west-ridge'));
+  const forestLo = new THREE.Color(0x3f8a38);
+  const forestHi = new THREE.Color(0x62b04c);
+  const lawn = new THREE.Color(0x6fba54);
+  const hillGreen = new THREE.Color(0x4f9a42);
+  const needleGreen = new THREE.Color(0x3f6a42);
+  const shelfGreen = new THREE.Color(0x3a6244);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    minX = Math.min(minX, pos.getX(i));
+    maxX = Math.max(maxX, pos.getX(i));
+    minZ = Math.min(minZ, pos.getZ(i));
+    maxZ = Math.max(maxZ, pos.getZ(i));
+  }
+  let dirty = false;
+  for (let i = 0; i < pos.count; i++) {
+    const r = col.getX(i);
+    const g = col.getY(i);
+    const b = col.getZ(i);
+    const pale = r > 0.28 && g < r + 0.14;
+    const washed = r > 0.22 && g > 0.22 && b > 0.18 && Math.abs(r - g) < 0.08;
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const [east, south] = sceneToSurvey(x, z);
+    const sample = sampler ? sampler.sample(east, south) : { elev: 20, water: 0 };
+    if (sample.water > 0.45 || east > 1000) continue;
+    const harbour = sample.water > 0.35 || east > 980 || (east > 900 && sample.elev < 10);
+    const n = hash2(east * 0.07, south * 0.07);
+    const t = data.terrain;
+    const westHillEarly = x < minX + 220;
+    const southHillEarly = z > maxZ - 220;
+    const northHillEarly = z < minZ + 180;
+    const rimPad = westHillEarly || southHillEarly ? 220 : (northHillEarly ? 180 : 112);
+    const rim = !harbour && t && (
+      east < t.east0 + rimPad
+      || east > t.east0 + (t.cols - 1) * t.step - rimPad
+      || south < t.south0 + rimPad
+      || south > t.south0 + (t.rows - 1) * t.step - rimPad
+    );
+    if (!pale && !washed && !rim) continue;
+    let c;
+    if (rim) {
+      const bnds = t;
+      const edgeJitter = (hash2(east * 0.029, south * 0.026) - 0.5) * ((westHillEarly || southHillEarly) ? 56 : 18);
+      const edge = Math.min(
+        east - bnds.east0,
+        bnds.east0 + (bnds.cols - 1) * bnds.step - east,
+        south - bnds.south0,
+        bnds.south0 + (bnds.rows - 1) * bnds.step - south
+      ) + edgeJitter;
+      const rimT = 1 - Math.max(0, Math.min(1, edge / rimPad));
+      if (sample.elev > 48) c = hillGreen.clone().lerp(forestHi, 0.12 + n * 0.14);
+      else if (sample.elev > 22) c = forestLo.clone().lerp(forestHi, 0.16 + n * 0.18);
+      else c = lawn.clone().lerp(forestHi, 0.1 + n * 0.14);
+      // Sample the hillside just outside the survey rim. Sampling under the
+      // campus itself picked up buried mountain colours and left a bright pad.
+      const westHill = x < minX + 220;
+      const southHill = z > maxZ - 220;
+      const northHill = z < minZ + 180;
+      const needleHit = needleSample
+        ? needleSample(westHill ? minX - 28 : x, z)
+        : null;
+      const shelfHit = shelfSample
+        ? shelfSample(x, southHill ? maxZ + 28 : northHill ? minZ - 28 : z)
+        : null;
+      const neighbor = westHill
+        ? ((needleHit && needleHit.color) || needleGreen).clone()
+        : (needleHit && needleHit.y > 0.4 && needleHit.y >= ((shelfHit && shelfHit.y) || 0) - 1.2
+          ? (needleHit.color || needleGreen)
+          : ((shelfHit && shelfHit.color) || shelfGreen)).clone();
+      const rimNoise = (hash2(east * 0.053, south * 0.049) - 0.5) * 0.22;
+      const rimMix = Math.max(0, Math.min(1, rimT + rimNoise));
+      const landward = westHill || southHill || northHill;
+      c.lerp(neighbor, (landward ? 0.46 : 0.16) + rimMix * (landward ? 0.42 : 0.36));
+      if (rimMix > (landward ? 0.12 : 0.66)) {
+        c.lerp(neighbor, 0.5 + (rimMix - (landward ? 0.12 : 0.66)) * 0.7);
+      }
+      if (southHill) c.lerp(neighbor, 0.28 + rimMix * 0.42);
+      if (westHill && rimMix > 0.04) c.lerp(neighbor, 0.5 + (rimMix - 0.04) * 0.7);
+      if (southHill && rimMix > 0.04) c.lerp(neighbor, 0.42 + (rimMix - 0.04) * 0.64);
+      if (northHill && rimMix > 0.08) c.lerp(neighbor, 0.28 + (rimMix - 0.08) * 0.5);
+    } else if (sample.elev > 48) c = hillGreen.clone().lerp(forestHi, 0.2 + n * 0.3);
+    else if (sample.elev > 22) c = forestLo.clone().lerp(forestHi, 0.3 + n * 0.4);
+    else c = lawn.clone().lerp(forestHi, 0.18 + n * 0.28);
+    col.setXYZ(i, c.r, c.g, c.b);
+    dirty = true;
+  }
+  if (dirty) col.needsUpdate = true;
+}
+
+function buryShaTinToeUnderShelf(campusRoot) {
+  const scene = campusRoot && campusRoot.parent;
+  const sha = scene && scene.getObjectByName('sha-tin-fo-tan-horizon');
+  const shelfSample = makeShelfSampler(scene);
+  if (!sha || !sha.geometry || !shelfSample) return;
+  const pos = sha.geometry.getAttribute('position');
+  const col = sha.geometry.getAttribute('color');
+  if (!pos) return;
+  if (!sha.userData.w8dShaTinBaseY) {
+    sha.userData.w8dShaTinBaseY = Float32Array.from({ length: pos.count }, (_, i) => pos.getY(i));
+  }
+  if (col && !sha.userData.w8dShaTinBaseColor) {
+    sha.userData.w8dShaTinBaseColor = Float32Array.from({ length: pos.count * 3 }, (_, i) => {
+      const vi = Math.floor(i / 3);
+      const ch = i % 3;
+      return ch === 0 ? col.getX(vi) : ch === 1 ? col.getY(vi) : col.getZ(vi);
+    });
+  }
+  const base = sha.userData.w8dShaTinBaseY;
+  const baseColor = sha.userData.w8dShaTinBaseColor;
+  const shelfGreen = new THREE.Color(0x3a6244);
+  let dirty = false;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const y0 = base[i];
+    const hit = shelfSample(x, z);
+    if (!hit) {
+      if (pos.getY(i) !== y0) {
+        pos.setY(i, y0);
+        dirty = true;
+      }
+      continue;
+    }
+    // The near toe of Sha Tin rises through the shelf and reads as a pale triangular wedge.
+    // Keep it under the shelf through the south overview cameras, then ease back into the ridge.
+    const fade = smoothstep(780, 1180, z);
+    const buried = Math.min(y0, hit.y - 0.72);
+    let target = lerp(buried, y0, fade);
+    if (z < 800) target = Math.min(target, hit.y - 0.55);
+    if (Math.abs(pos.getY(i) - target) > 0.01) {
+      pos.setY(i, target);
+      dirty = true;
+    }
+    if (col && baseColor && fade < 0.92) {
+      const c = shelfGreen.clone();
+      if (hit.color) c.lerp(hit.color, 0.62);
+      const u = (1 - fade) * 0.9;
+      const bi = i * 3;
+      col.setXYZ(
+        i,
+        lerp(baseColor[bi], c.r, u),
+        lerp(baseColor[bi + 1], c.g, u),
+        lerp(baseColor[bi + 2], c.b, u)
+      );
+    }
+  }
+  if (!dirty && !col) return;
+  pos.needsUpdate = true;
+  if (col) col.needsUpdate = true;
+  sha.geometry.computeVertexNormals();
+  sha.userData.w8dShaTinBuried = true;
+}
+
+function scheduleWave8dHorizonBlend(campusRoot, data) {
+  const run = () => {
+    saveHorizonBaseColors(campusRoot);
+    upgradeHongKongRidges(campusRoot);
+    gradeWestTerrainRim(campusRoot);
+    stitchNeedleHillToCampus(campusRoot);
+    recolorNeedleHillContinuous(campusRoot);
+    blendLandwardShelfNearCampus(campusRoot);
+    buryShaTinToeUnderShelf(campusRoot);
+    paintContinuousHillside(campusRoot, data);
+    recolorNeedleHillContinuous(campusRoot);
+    matchTerrainRimNormals(campusRoot);
+    blendCampusHillsideApron(campusRoot, data);
+  };
+  queueMicrotask(run);
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      run();
+      requestAnimationFrame(run);
+    });
+  }
+  setTimeout(run, 40);
+  setTimeout(run, 240);
+  setTimeout(run, 800);
+  setTimeout(run, 1600);
+  setTimeout(run, 2400);
+  setTimeout(run, 3200);
+  setTimeout(run, 4200);
 }
 
 function addForestCanopy(group, data, sampler, flatten) {
@@ -1017,6 +2585,7 @@ export function applyCampusEnvironment(campusRoot, data) {
     scene.fog = new THREE.FogExp2(HK_FOG_FAR, 0.000145);
     expandSkyDome(findSkyDome(scene), null);
   }
+  scheduleWave8dHorizonBlend(campusRoot, data);
   return campusRoot;
 }
 

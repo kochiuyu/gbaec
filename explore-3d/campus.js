@@ -946,6 +946,61 @@ function makeBuildingPadIndex(buildings, cell = 18) {
   };
 }
 
+function terrainSurveyBounds(terrain) {
+  return {
+    east0: terrain.east0,
+    south0: terrain.south0,
+    east1: terrain.east0 + (terrain.cols - 1) * terrain.step,
+    south1: terrain.south0 + (terrain.rows - 1) * terrain.step,
+  };
+}
+
+function harbourTerrainSample(east, south, sample) {
+  if (!sample) return east > 980;
+  if (sample.water > 0.35 || east > 980) return true;
+  if (east > 900 && sample.elev < 10) return true;
+  if (south > 2680 && east > 860 && sample.elev < 12) return true;
+  return false;
+}
+
+function inlandTerrainRim(east, south, terrain, pad = 78) {
+  const b = terrainSurveyBounds(terrain);
+  return east < b.east0 + pad || east > b.east1 - pad || south < b.south0 + pad || south > b.south1 - pad;
+}
+
+function inlandRimFactor(east, south, terrain, pad = 64) {
+  const b = terrainSurveyBounds(terrain);
+  const d = Math.min(east - b.east0, b.east1 - east, south - b.south0, b.south1 - south);
+  return 1 - Math.max(0, Math.min(1, d / pad));
+}
+
+function hillsideEdgeGreen(east, south, elev, n) {
+  const campusHill = new THREE.Color(0x4a8f40);
+  const campusLawn = new THREE.Color(0x5aa848);
+  const forestHi = new THREE.Color(0x63b04e);
+  const hillside = new THREE.Color(0x3f6a42);
+  let c;
+  if (elev > 48) c = campusHill.clone().lerp(forestHi, 0.2 + n * 0.24);
+  else if (elev > 22) c = campusHill.clone().lerp(campusLawn, 0.28 + n * 0.26);
+  else c = campusLawn.clone().lerp(forestHi, 0.16 + n * 0.2);
+  c.lerp(hillside, 0.16 + n * 0.1);
+  c.offsetHSL(0, 0.006, (hash2(east * 0.11, south * 0.09) - 0.5) * 0.018);
+  return c;
+}
+
+function hillsideApronGrade(east, south, elev, n, t) {
+  const join = hillsideEdgeGreen(east, south, elev, n);
+  const mid = new THREE.Color(0x3a6244);
+  const shelf = new THREE.Color(0x35563e);
+  const grove = new THREE.Color(0x2f5534);
+  const u = Math.max(0, Math.min(1, t));
+  const c = join.lerp(mid, Math.min(1, u * 1.45)).lerp(shelf, Math.min(1, u * u * 1.5));
+  if (n > 0.62) c.lerp(grove, 0.08 + n * 0.06);
+  if (u > 0.42) c.lerp(shelf, (u - 0.42) * 0.78);
+  c.offsetHSL(0, 0.005, (n - 0.5) * 0.014);
+  return c;
+}
+
 function restoreLushHillsideTerrain(group, data) {
   const mesh = group.getObjectByName('cuhk-terrain');
   if (!mesh || !mesh.geometry || !data) return false;
@@ -961,9 +1016,8 @@ function restoreLushHillsideTerrain(group, data) {
   const forestHi = new THREE.Color(0x62b04c);
   const lawn = new THREE.Color(0x6fba54);
   const hillGreen = new THREE.Color(0x4a9a40);
-  const stone = new THREE.Color(0xc2b49a);
-  const slate = new THREE.Color(0x8d8880);
-  const shore = new THREE.Color(0xcbb892);
+  const earth = new THREE.Color(0x6d8a48);
+  const shore = new THREE.Color(0x6f9a58);
   const waterCol = new THREE.Color(0x4f93a6);
   const colors = [];
   for (let i = 0; i < pos.count; i++) {
@@ -972,16 +1026,35 @@ function restoreLushHillsideTerrain(group, data) {
     const [east, south] = sceneToSurvey(x, z);
     const sample = sampler ? sampler.sample(east, south) : { elev: 20, water: 0 };
     const n = hash2(east * 0.07, south * 0.07);
+    const harbour = harbourTerrainSample(east, south, sample);
+    const rim = data.terrain ? inlandTerrainRim(east, south, data.terrain, 176) : false;
     let c;
-    if (sample.water > 0.55) {
+    if (sample.water > 0.55 && harbour) {
       c = waterCol.clone();
-    } else if (sample.elev < 8 || east > 1020) {
-      c = shore.clone().lerp(forestLo, 0.22);
-    } else if (x > -48 && x < 72 && z > -52 && z < 82) {
-      c = stone.clone();
-    } else if (east > 575 && east < 790 && south > 2388 && south < 2720) {
-      c = stone.clone().lerp(lawn, 0.12);
+    } else if ((sample.elev < 8 || east > 1020) && harbour) {
+      c = shore.clone().lerp(forestLo, 0.38);
+    } else if (rim && !harbour) {
+      if (sample.elev > 48) c = hillGreen.clone().lerp(forestHi, 0.22 + n * 0.3);
+      else if (sample.elev > 22) c = forestLo.clone().lerp(forestHi, 0.32 + n * 0.38);
+      else c = lawn.clone().lerp(forestHi, 0.2 + n * 0.26);
+      c.lerp(hillsideEdgeGreen(east, south, Math.max(sample.elev, 18), n), 0.55);
+      const grove = hash2(east * 0.045 + 2.4, south * 0.041 - 1.1);
+      if (grove > 0.57) c.lerp(new THREE.Color(0x2f5a30), 0.16 + grove * 0.14);
+      else if (grove < 0.32) c.lerp(forestHi, 0.12);
+      const rimNoise = (hash2(east * 0.041, south * 0.037) - 0.5) * 0.28;
+      const rimT = data.terrain ? Math.max(0, Math.min(1, inlandRimFactor(east, south, data.terrain, 156) + rimNoise)) : 0;
+      if (rimT > 0) {
+        c.lerp(hillsideEdgeGreen(east, south, Math.max(sample.elev, 16), n), 0.28 + rimT * 0.34);
+        const westRim = data.terrain && east < data.terrain.east0 + 188;
+        const southRim = data.terrain && south > data.terrain.south0 + (data.terrain.rows - 1) * data.terrain.step - 188;
+        const edgeGreen = westRim || southRim ? 0x35563e : 0x3f6a42;
+        c.lerp(new THREE.Color(edgeGreen), (westRim || southRim ? 0.42 : 0.16) + rimT * (westRim || southRim ? 0.38 : 0.22));
+      }
     } else {
+      if (sample.elev > 48) c = hillGreen.clone().lerp(forestHi, 0.18 + n * 0.28);
+      else if (sample.elev > 22) c = forestLo.clone().lerp(forestHi, 0.28 + n * 0.42);
+      else c = lawn.clone().lerp(forestHi, 0.16 + n * 0.3);
+
       let onPad = false;
       const nearby = padIndex.query(east, south);
       for (const idx of nearby) {
@@ -993,18 +1066,17 @@ function restoreLushHillsideTerrain(group, data) {
       }
       const pathD = pathIndex.dist(east, south);
       const mall = east >= 92 && east <= 252 && south >= 1718 && south <= 1758;
-      if (onPad) {
-        c = stone.clone().lerp(forestLo, 0.16);
+      if (x > -48 && x < 72 && z > -52 && z < 82) {
+        c.lerp(earth, 0.16);
+      } else if (east > 575 && east < 790 && south > 2388 && south < 2720) {
+        c = lawn.clone().lerp(forestHi, 0.18 + n * 0.16);
+        c.lerp(earth, 0.1);
+      } else if (onPad) {
+        c.lerp(earth, 0.14);
       } else if (mall) {
-        c = stone.clone().lerp(lawn, 0.18);
+        c = lawn.clone().lerp(forestHi, 0.2);
       } else if (pathD < 3.4) {
-        c = slate.clone().lerp(forestLo, 0.22);
-      } else if (sample.elev > 48) {
-        c = hillGreen.clone().lerp(forestHi, 0.18 + n * 0.28);
-      } else if (sample.elev > 22) {
-        c = forestLo.clone().lerp(forestHi, 0.28 + n * 0.42);
-      } else {
-        c = lawn.clone().lerp(forestHi, 0.16 + n * 0.3);
+        c.lerp(earth, 0.1);
       }
       if (lakeRing && distToRing(east, south, lakeRing) < 9 && distToRing(east, south, lakeRing) > 2.4) {
         c.lerp(forestLo, 0.18);
@@ -1015,8 +1087,143 @@ function restoreLushHillsideTerrain(group, data) {
   mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   mesh.material.vertexColors = true;
   mesh.material.needsUpdate = true;
+  paintTerrainSkirt(group);
   group.userData.hillsideRestored = true;
   return true;
+}
+
+function paintTerrainSkirt(group) {
+  const skirt = group.getObjectByName('cuhk-terrain-skirt');
+  const terrain = group.getObjectByName('cuhk-terrain');
+  if (!skirt || !skirt.geometry || !terrain || !terrain.geometry) return;
+  const pos = skirt.geometry.getAttribute('position');
+  const tpos = terrain.geometry.getAttribute('position');
+  if (!pos || !tpos) return;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < tpos.count; i++) {
+    minX = Math.min(minX, tpos.getX(i));
+    maxX = Math.max(maxX, tpos.getX(i));
+    minZ = Math.min(minZ, tpos.getZ(i));
+    maxZ = Math.max(maxZ, tpos.getZ(i));
+  }
+  const colors = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const [east, south] = sceneToSurvey(x, z);
+    const n = hash2(east * 0.08, south * 0.08);
+    const harbour = east > 980 || y < -0.35;
+    const dx = x < minX ? minX - x : x > maxX ? x - maxX : 0;
+    const dz = z < minZ ? minZ - z : z > maxZ ? z - maxZ : 0;
+    const t = Math.max(0, Math.min(1, Math.hypot(dx, dz) / 228));
+    const c = harbour
+      ? new THREE.Color(0x6f8f78).lerp(new THREE.Color(0x4f93a6), y < -0.8 ? 0.45 : 0.12)
+      : hillsideApronGrade(east, south, Math.max(16, 18 + y * 0.42), n, t);
+    colors.push(c.r, c.g, c.b);
+  }
+  skirt.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  if (skirt.material) {
+    skirt.material.vertexColors = true;
+    skirt.material.color.setHex(0xffffff);
+    skirt.material.needsUpdate = true;
+  }
+}
+
+function addTerrainHillsideSkirt(group, positions, cols, rows, sampler) {
+  const edge = [];
+  for (let i = 0; i < cols; i++) edge.push(i);
+  for (let j = 1; j < rows; j++) edge.push(j * cols + (cols - 1));
+  for (let i = cols - 2; i >= 0; i--) edge.push((rows - 1) * cols + i);
+  for (let j = rows - 2; j > 0; j--) edge.push(j * cols);
+
+  let cx = 0;
+  let cz = 0;
+  for (let k = 0; k < edge.length; k++) {
+    cx += positions[edge[k] * 3];
+    cz += positions[edge[k] * 3 + 2];
+  }
+  cx /= edge.length;
+  cz /= edge.length;
+
+  const rings = 12;
+  const skirtPos = [];
+  const skirtCol = [];
+  const skirtIdx = [];
+  const ringIndex = [];
+
+  for (let k = 0; k < edge.length; k++) {
+    const i0 = edge[k];
+    const x0 = positions[i0 * 3];
+    const y0 = positions[i0 * 3 + 1];
+    const z0 = positions[i0 * 3 + 2];
+    let ox = x0 - cx;
+    let oz = z0 - cz;
+    const olen = Math.hypot(ox, oz) || 1;
+    ox /= olen;
+    oz /= olen;
+    const [east, south] = sceneToSurvey(x0, z0);
+    const sample = sampler ? sampler.sample(east, south) : { elev: 20, water: 0 };
+    const harbour = harbourTerrainSample(east, south, sample) || y0 < -0.2;
+    const lobe = Math.sin(east * 0.019 + south * 0.016) * 0.5 + 0.5;
+    const reach = harbour ? 12 : 168 + lobe * 72 + hash2(east, south) * 54 + Math.sin((east + south) * 0.037) * 28;
+    const outerY = harbour ? Math.min(y0 - 0.35, -0.62) : 1.55 + hash2(south, east) * 1.55 + Math.min(5.2, Math.max(0, y0) * 0.028);
+    const row = [];
+    for (let r = 0; r <= rings; r++) {
+      const t = r / rings;
+      const ease = t * t * (3 - 2 * t);
+      const dist = reach * ease;
+      const x = x0 + ox * dist;
+      const z = z0 + oz * dist;
+      const shoulder = harbour ? ease : Math.pow(ease, 1.12);
+      const y = lerp(y0, outerY, shoulder) - Math.sin(t * Math.PI) * (harbour ? 0.04 : 0.42) + (hash2(x * 0.04, z * 0.04) - 0.5) * (harbour ? 0.03 : 1.15) * t;
+      const [e, s] = sceneToSurvey(x, z);
+      const n = hash2(e * 0.08, s * 0.08);
+      const c = harbour
+        ? new THREE.Color(0x6d8d76).lerp(new THREE.Color(0x4f93a6), 0.18 + t * 0.28)
+        : hillsideApronGrade(e, s, Math.max(14, sample.elev * (1 - t * 0.38)), n, t);
+      row.push(skirtPos.length / 3);
+      skirtPos.push(x, y, z);
+      skirtCol.push(c.r, c.g, c.b);
+    }
+    ringIndex.push(row);
+  }
+
+  for (let k = 0; k < edge.length; k++) {
+    const a = ringIndex[k];
+    const b = ringIndex[(k + 1) % edge.length];
+    for (let r = 0; r < rings; r++) {
+      skirtIdx.push(a[r], b[r], a[r + 1], b[r], b[r + 1], a[r + 1]);
+    }
+  }
+
+  const skirtGeo = new THREE.BufferGeometry();
+  skirtGeo.setAttribute('position', new THREE.Float32BufferAttribute(skirtPos, 3));
+  skirtGeo.setAttribute('color', new THREE.Float32BufferAttribute(skirtCol, 3));
+  skirtGeo.setIndex(skirtIdx);
+  skirtGeo.computeVertexNormals();
+  const skirt = new THREE.Mesh(
+    skirtGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.95,
+      metalness: 0,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    })
+  );
+  skirt.receiveShadow = true;
+  skirt.userData.noCast = true;
+  skirt.name = 'cuhk-terrain-skirt';
+  skirt.renderOrder = 0;
+  group.add(skirt);
+  return skirt;
 }
 
 function scheduleLushHillsideTerrain(group, data) {
@@ -1358,7 +1565,7 @@ export function buildCampus(data) {
   const indices = [];
   const land = new THREE.Color(0x5ea24a);
   const hill = new THREE.Color(0x4b8f3e);
-  const shore = new THREE.Color(0xd9c7a4);
+  const shore = new THREE.Color(0x6f9a58);
   const waterCol = new THREE.Color(0x6aa3b4);
   for (let j = 0; j < rows; j++) {
     const south = t.south0 + ((j - border) / up) * t.step;
@@ -1372,11 +1579,44 @@ export function buildCampus(data) {
         y = Math.min(y, waterY - 0.42);
       }
       const rim = Math.min(i, cols - 1 - i, j, rows - 1 - j);
-      if (rim < border) y -= (border - rim) * 0.55;
+      const harbour = harbourTerrainSample(east, south, sample);
+      if (rim < border) {
+        if (harbour) y -= (border - rim) * 0.18;
+        else {
+          // The sampler clamps outside the survey window, which would leave a
+          // flat shelf. Continue the inland slope across the outer rings so the
+          // hillside meets the surrounding mountains without a cliff or pad.
+          const east1 = t.east0 + (t.cols - 1) * t.step;
+          const south1 = t.south0 + (t.rows - 1) * t.step;
+          const edgeEast = Math.max(t.east0, Math.min(east1, east));
+          const edgeSouth = Math.max(t.south0, Math.min(south1, south));
+          const yEdge = sampler.sceneHeight(edgeEast, edgeSouth, flatten);
+          const inlandEast = east < t.east0
+            ? Math.min(east1, t.east0 + t.step)
+            : east > east1
+              ? Math.max(t.east0, east1 - t.step)
+              : edgeEast;
+          const inlandSouth = south < t.south0
+            ? Math.min(south1, t.south0 + t.step)
+            : south > south1
+              ? Math.max(t.south0, south1 - t.step)
+              : edgeSouth;
+          const yIn = sampler.sceneHeight(inlandEast, inlandSouth, flatten);
+          const dist = Math.hypot(east - edgeEast, south - edgeSouth);
+          const inlandDist = Math.hypot(inlandEast - edgeEast, inlandSouth - edgeSouth) || t.step;
+          const delta = (yEdge - yIn) * (dist / inlandDist);
+          y = yEdge + Math.max(-12, Math.min(12, delta));
+        }
+      }
       positions.push(x, y, z);
-      const edgeFade = Math.min(i, cols - 1 - i, j, rows - 1 - j) / 4;
-      let c = sample.water > 0.55 ? waterCol : sample.elev < 8 ? shore : sample.elev > 70 ? hill : land;
-      if (edgeFade < 1) c = c.clone().lerp(sample.water > 0.35 || east > 980 ? waterCol : shore, 1 - Math.max(0, edgeFade));
+      const n = hash2(east * 0.07, south * 0.07);
+      let c = sample.water > 0.55 && harbour ? waterCol : sample.elev > 70 ? hill : land;
+      if (!harbour && (rim < 5 || sample.elev < 8)) c = hillsideEdgeGreen(east, south, Math.max(sample.elev, 18), n);
+      else if (harbour && sample.elev < 8) c = shore.clone().lerp(waterCol, sample.water > 0.35 ? 0.45 : 0.12);
+      if (rim < 8 && !harbour) {
+        const feather = (8 - rim) / 8;
+        c = c.clone().lerp(hillsideEdgeGreen(east, south, Math.max(sample.elev, 16), n), 0.48 + feather * 0.28);
+      }
       colors.push(c.r, c.g, c.b);
     }
   }
@@ -1407,33 +1647,9 @@ export function buildCampus(data) {
   terrainMesh.userData.noCast = true;
   group.add(terrainMesh);
 
-  // Skirt the cropped survey window so the hillside does not read as a floating slab.
-  const skirtPos = [];
-  const skirtIdx = [];
-  const edge = [];
-  for (let i = 0; i < cols; i++) edge.push(i);
-  for (let j = 1; j < rows; j++) edge.push(j * cols + (cols - 1));
-  for (let i = cols - 2; i >= 0; i--) edge.push((rows - 1) * cols + i);
-  for (let j = rows - 2; j > 0; j--) edge.push(j * cols);
-  for (let k = 0; k < edge.length; k++) {
-    const i0 = edge[k];
-    const i1 = edge[(k + 1) % edge.length];
-    const x0 = positions[i0 * 3], y0 = positions[i0 * 3 + 1], z0 = positions[i0 * 3 + 2];
-    const x1 = positions[i1 * 3], y1 = positions[i1 * 3 + 1], z1 = positions[i1 * 3 + 2];
-    const base = skirtPos.length / 3;
-    skirtPos.push(x0, y0, z0, x1, y1, z1, x1, y1 - 1.4, z1, x0, y0 - 1.4, z0);
-    skirtIdx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  }
-  const skirtGeo = new THREE.BufferGeometry();
-  skirtGeo.setAttribute('position', new THREE.Float32BufferAttribute(skirtPos, 3));
-  skirtGeo.setIndex(skirtIdx);
-  skirtGeo.computeVertexNormals();
-  const skirt = new THREE.Mesh(
-    skirtGeo,
-    new THREE.MeshStandardMaterial({ color: 0xb7a48a, roughness: 0.95, side: THREE.DoubleSide })
-  );
-  skirt.userData.noCast = true;
-  group.add(skirt);
+  // Feather the cropped survey window into the surrounding hills so the campus
+  // sits in the Tai Po / Sha Tin basin instead of ending as a pale rectangular slab.
+  addTerrainHillsideSkirt(group, positions, cols, rows, sampler);
 
   addLake(group, data.lake, waterY);
 
