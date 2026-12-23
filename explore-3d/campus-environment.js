@@ -65,6 +65,15 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
+function clamp(v, a, b) {
+  return Math.max(a, Math.min(b, v));
+}
+
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / ((e1 - e0) || 1e-9), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
 function pointInRing(east, south, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -606,19 +615,30 @@ function recolorTerrain(campusRoot, data, sampler) {
     const sample = sampler.sample(east, south);
     const slope = slopeAt(sampler, east, south);
     const n = hash2(east * 0.07, south * 0.07);
+    const harbour = sample.water > 0.35 || east > 980 || (east > 900 && sample.elev < 10);
+    const t = data.terrain;
+    const rim = t && (
+      east < t.east0 + 78
+      || east > t.east0 + (t.cols - 1) * t.step - 78
+      || south < t.south0 + 78
+      || south > t.south0 + (t.rows - 1) * t.step - 78
+    );
     let c;
-    if (sample.water > 0.55) {
+    if (sample.water > 0.55 && harbour) {
       c = WATER_DEEP.clone().lerp(WATER_NEAR, 0.35);
-    } else if (sample.elev < 8 || east > 1020) {
+    } else if (rim && !harbour) {
+      c = new THREE.Color(0x4f9a42).lerp(new THREE.Color(0x62b04c), 0.28 + n * 0.34);
+      if (slope > 0.35) c.lerp(new THREE.Color(0x4a8a40), 0.12);
+    } else if ((sample.elev < 8 || east > 1020) && harbour) {
       c = SHORE_ROCK.clone().lerp(FOREST_LO, 0.18);
     } else if (inHeroCore(x, z) || (east > 575 && east < 790 && south > 2388 && south < 2720)) {
-      c = PLAZA.clone().lerp(FOREST_LO, 0.08);
+      c = FOREST_HI.clone().lerp(FOREST_LO, 0.18 + n * 0.12);
     } else if (occ.nearBuilding(east, south)) {
-      c = PLAZA.clone().lerp(FOREST_LO, 0.38);
+      c = FOREST_LO.clone().lerp(FOREST_HI, 0.34 + n * 0.2);
     } else if (slope > 0.42 && occ.nearPath(east, south)) {
-      c = CUT_ROCK.clone().lerp(FOREST_LO, 0.18 + n * 0.12);
+      c = FOREST_LO.clone().lerp(FOREST_HI, 0.22 + n * 0.18);
     } else if (slope > 0.62) {
-      c = CUT_ROCK.clone().lerp(FOREST_HI, 0.28);
+      c = FOREST_LO.clone().lerp(FOREST_HI, 0.26 + n * 0.16);
     } else {
       c = FOREST_LO.clone().lerp(FOREST_HI, 0.12 + n * 0.35);
       if (sample.elev > 40) c.lerp(FOREST_LO, 0.22);
@@ -632,12 +652,496 @@ function recolorTerrain(campusRoot, data, sampler) {
   mesh.material.vertexColors = true;
   mesh.material.needsUpdate = true;
 
-  campusRoot.traverse((obj) => {
-    if (obj.isMesh && obj.material && obj.material.color && !obj.name && obj.geometry && obj.geometry.type === 'BufferGeometry') {
-      const col = obj.material.color.getHex();
-      if (col === 0xb7a48a) obj.material.color.setHex(0x4a5340);
+  const skirt = campusRoot.getObjectByName('cuhk-terrain-skirt');
+  if (skirt && skirt.geometry) {
+    const spos = skirt.geometry.getAttribute('position');
+    const scolors = [];
+    for (let i = 0; i < spos.count; i++) {
+      const x = spos.getX(i);
+      const y = spos.getY(i);
+      const z = spos.getZ(i);
+      const [east, south] = sceneToSurvey(x, z);
+      const n = hash2(east * 0.08, south * 0.08);
+      const harbour = east > 980 || y < -0.35;
+      const c = harbour
+        ? WATER_NEAR.clone().lerp(new THREE.Color(0x4f9a42), 0.22)
+        : new THREE.Color(0x4c9440).lerp(new THREE.Color(0x5eaa48), 0.2 + n * 0.26);
+      if (!harbour && y > 18) c.lerp(new THREE.Color(0x4f9a42), 0.12);
+      if (!harbour) c.lerp(new THREE.Color(0x3f6e38), Math.max(0, Math.min(0.62, (22 - y) / 26)));
+      if (!harbour) c.lerp(new THREE.Color(0x314f2c), Math.max(0, Math.min(0.28, (8 - y) / 18)));
+      scolors.push(c.r, c.g, c.b);
     }
+    skirt.geometry.setAttribute('color', new THREE.Float32BufferAttribute(scolors, 3));
+    if (skirt.material) {
+      skirt.material.vertexColors = true;
+      skirt.material.color.setHex(0xffffff);
+      skirt.material.needsUpdate = true;
+    }
+  }
+}
+
+function hillsideApronColor(x, y, z, slope, n, t = 0) {
+  const campus = new THREE.Color(0x4c9440);
+  const sunlit = new THREE.Color(0x5eaa48);
+  const lawn = new THREE.Color(0x62b04c);
+  const hillside = new THREE.Color(0x457c3a);
+  const grove = new THREE.Color(0x2f5a30);
+  const mid = new THREE.Color(0x3f6e38);
+  const shelf = new THREE.Color(0x3a5c34);
+  const outer = new THREE.Color(0x314f2c);
+  const shelfMid = new THREE.Color(0x4d6a42);
+  const n2 = hash2(x * 0.031 + 1.7, z * 0.029 - 0.8);
+  const u = Math.max(0, Math.min(1, t));
+  let c = campus.clone().lerp(sunlit, 0.22 + n * 0.22);
+  if (y > 24) c.lerp(lawn, 0.14 + n * 0.1);
+  c.lerp(hillside, 0.06 + u * 0.26);
+  c.lerp(mid, u * u * 0.36);
+  c.lerp(shelf, Math.pow(u, 1.45) * 0.42);
+  if (u > 0.55) c.lerp(shelfMid, (u - 0.55) * 0.28);
+  if (u > 0.74) c.lerp(outer, (u - 0.74) * 0.72);
+  if (n2 > 0.52) c.lerp(grove, 0.12 + n2 * 0.16);
+  if (n < 0.22) c.lerp(sunlit, 0.1);
+  if (u < 0.28) c.lerp(grove, 0.06 + n2 * 0.08);
+  if (slope > 0.34) c.lerp(grove, Math.min(0.18, slope * 0.22));
+  if (y < 4 && u > 0.45) c.lerp(outer, 0.12 + u * 0.16);
+  c.offsetHSL(0, 0.012, (n - 0.5) * 0.036);
+  return c;
+}
+
+function shelfHeightApprox(x, z) {
+  const n = hash2(x * 0.011, z * 0.013);
+  const n2 = hash2(x * 0.029 + 2.1, z * 0.027 - 1.4);
+  const ridge = Math.sin(x * 0.0034 + z * 0.0021) * 0.5 + 0.5;
+  const roll = Math.sin(x * 0.0017 - z * 0.0013) * 0.5 + 0.5;
+  return 0.72 + 2.4 + n * 1.35 + n2 * 0.7 + ridge * 1.05 + roll * 0.62;
+}
+
+function makeShelfSampler(scene) {
+  const shelf = scene && scene.getObjectByName('tolo-landward-shelf');
+  if (!shelf || !shelf.geometry) return null;
+  const pos = shelf.geometry.getAttribute('position');
+  if (!pos) return null;
+  const cell = 48;
+  const buckets = new Map();
+  const key = (i, j) => i + ',' + j;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const k = key(Math.floor(x / cell), Math.floor(z / cell));
+    if (!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k).push(i);
+  }
+  return (x, z) => {
+    const i0 = Math.floor(x / cell);
+    const j0 = Math.floor(z / cell);
+    let best = Infinity;
+    let y = shelfHeightApprox(x, z);
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        const list = buckets.get(key(i0 + di, j0 + dj));
+        if (!list) continue;
+        for (const idx of list) {
+          const dx = pos.getX(idx) - x;
+          const dz = pos.getZ(idx) - z;
+          const d = dx * dx + dz * dz;
+          if (d < best) {
+            best = d;
+            y = pos.getY(idx);
+          }
+        }
+      }
+    }
+    return y;
+  };
+}
+
+function makeTerrainHeightSampler(pos) {
+  const cell = 28;
+  const buckets = new Map();
+  const key = (i, j) => i + ',' + j;
+  for (let i = 0; i < pos.count; i++) {
+    const k = key(Math.floor(pos.getX(i) / cell), Math.floor(pos.getZ(i) / cell));
+    if (!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k).push(i);
+  }
+  return (x, z, fallback = 2) => {
+    const i0 = Math.floor(x / cell);
+    const j0 = Math.floor(z / cell);
+    let best = Infinity;
+    let y = fallback;
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        const list = buckets.get(key(i0 + di, j0 + dj));
+        if (!list) continue;
+        for (const idx of list) {
+          const dx = pos.getX(idx) - x;
+          const dz = pos.getZ(idx) - z;
+          const d = dx * dx + dz * dz;
+          if (d < best) {
+            best = d;
+            y = pos.getY(idx);
+          }
+        }
+      }
+    }
+    return y;
+  };
+}
+
+function blendCampusHillsideApron(campusRoot, data) {
+  if (!campusRoot) return;
+  const scene = campusRoot.parent;
+  const shelfSample = makeShelfSampler(scene);
+  if (campusRoot.userData.w8dHillsideApron && (campusRoot.userData.w8dApronShelf || !shelfSample)) return;
+  const existing = campusRoot.getObjectByName('cuhk-hillside-apron');
+  if (existing) {
+    campusRoot.remove(existing);
+    if (existing.geometry) existing.geometry.dispose();
+  }
+  const terrain = campusRoot.getObjectByName('cuhk-terrain');
+  if (!terrain || !terrain.geometry) return;
+  const pos = terrain.geometry.getAttribute('position');
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    minX = Math.min(minX, pos.getX(i));
+    maxX = Math.max(maxX, pos.getX(i));
+    minZ = Math.min(minZ, pos.getZ(i));
+    maxZ = Math.max(maxZ, pos.getZ(i));
+  }
+  const sampler = campusRoot.userData.sampler;
+  const rimVerts = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    if (Math.abs(x - minX) < 0.08 || Math.abs(x - maxX) < 0.08 || Math.abs(z - minZ) < 0.08 || Math.abs(z - maxZ) < 0.08) {
+      rimVerts.push([x, pos.getY(i), z]);
+    }
+  }
+
+  function rimHeight(x, z) {
+    let best = Infinity;
+    let y = 2;
+    for (const v of rimVerts) {
+      const d = (v[0] - x) * (v[0] - x) + (v[2] - z) * (v[2] - z);
+      if (d < best) {
+        best = d;
+        y = v[1];
+      }
+    }
+    return y;
+  }
+
+  const terrainHeight = makeTerrainHeightSampler(pos);
+
+  function distOutside(x, z) {
+    const dx = x < minX ? minX - x : x > maxX ? x - maxX : 0;
+    const dz = z < minZ ? minZ - z : z > maxZ ? z - maxZ : 0;
+    if (dx === 0 && dz === 0) {
+      return -Math.min(x - minX, maxX - x, z - minZ, maxZ - z);
+    }
+    return Math.hypot(dx, dz);
+  }
+
+  const pad = 420;
+  const step = 8;
+  const x0 = minX - pad;
+  const z0 = minZ - pad;
+  const cols = Math.ceil((maxX - minX + pad * 2) / step) + 1;
+  const rows = Math.ceil((maxZ - minZ + pad * 2) / step) + 1;
+  const positions = [];
+  const colors = [];
+  const indexOf = new Int32Array(cols * rows).fill(-1);
+
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      let x = x0 + i * step;
+      let z = z0 + j * step;
+      const [east0, south0] = sceneToSurvey(x, z);
+      const wobble = (hash2(east0 * 0.04, south0 * 0.037) - 0.5) * 7;
+      const lobe = Math.sin(east0 * 0.018 + south0 * 0.015) * 0.5 + 0.5;
+      x += wobble * 0.42;
+      z += wobble * 0.34;
+      const outside = distOutside(x, z);
+      const westNorth = x < minX + 14 || z < minZ + 14;
+      const overlap = westNorth
+        ? 22 + hash2(east0 * 0.05, south0 * 0.045) * 10 + lobe * 8
+        : 10 + hash2(east0 * 0.05, south0 * 0.045) * 8;
+      if (outside < -overlap) continue;
+      const [east, south] = sceneToSurvey(x, z);
+      const sample = sampler ? sampler.sample(east, south) : { elev: 16, water: 0 };
+      const harbour = sample.water > 0.35 || east > 980 || (east > 900 && sample.elev < 10) || x > maxX + 18;
+      if (harbour && outside < 0) continue;
+      if (harbour && outside > 28) continue;
+      const reach = harbour
+        ? 22
+        : 248 + lobe * 86 + hash2(east * 0.012, south * 0.011) * 64 + Math.sin(east * 0.016 + south * 0.014) * 42;
+      const t = clamp(Math.max(0, outside) / reach, 0, 1);
+      const innerY = outside <= 0
+        ? terrainHeight(x, z, rimHeight(x, z))
+        : rimHeight(clamp(x, minX, maxX), clamp(z, minZ, maxZ));
+      const shelfY = shelfSample ? shelfSample(x, z) : shelfHeightApprox(x, z);
+      const outerY = harbour ? Math.min(innerY - 0.25, -0.58) : shelfY;
+      const hold = harbour ? 1 - (t * t * (3 - 2 * t)) : 1 - smoothstep(0.02, 1.0, t);
+      const ridge = (hash2(x * 0.021, z * 0.019) - 0.42) * (harbour ? 0.04 : 2.4) * Math.sin(Math.max(t, 0.06) * Math.PI) * (1 - t);
+      let y = lerp(outerY, innerY, hold) + ridge;
+      if (outside <= 0) y = innerY + 0.03;
+      else if (!harbour && t < 0.1) y = lerp(y, innerY + 0.01, 0.62);
+      if (!harbour && t >= 1) y = shelfY + 0.02;
+      const slope = Math.abs(innerY - outerY) / Math.max(16, reach);
+      const n = hash2(x * 0.05, z * 0.05);
+      const c = harbour
+        ? new THREE.Color(0x4d7a62).lerp(WATER_NEAR, 0.22 + t * 0.2)
+        : hillsideApronColor(x, y, z, slope, n, t);
+      indexOf[j * cols + i] = positions.length / 3;
+      positions.push(x, y, z);
+      colors.push(c.r, c.g, c.b);
+    }
+  }
+
+  const indices = [];
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < cols - 1; i++) {
+      const a = indexOf[j * cols + i];
+      const b = indexOf[j * cols + i + 1];
+      const c = indexOf[(j + 1) * cols + i];
+      const d = indexOf[(j + 1) * cols + i + 1];
+      if (a >= 0 && b >= 0 && c >= 0) indices.push(a, c, b);
+      if (b >= 0 && d >= 0 && c >= 0) indices.push(b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.96,
+      metalness: 0,
+      side: THREE.DoubleSide,
+      fog: true,
+      polygonOffset: true,
+      polygonOffsetFactor: 2,
+      polygonOffsetUnits: 2,
+    })
+  );
+  mesh.receiveShadow = true;
+  mesh.userData.noCast = true;
+  mesh.name = 'cuhk-hillside-apron';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1;
+  campusRoot.add(mesh);
+  const skirt = campusRoot.getObjectByName('cuhk-terrain-skirt');
+  if (skirt) skirt.visible = false;
+  campusRoot.userData.w8dHillsideApron = true;
+  if (shelfSample) campusRoot.userData.w8dApronShelf = true;
+}
+
+function ridgePalette(name) {
+  if (name === 'pat-sin-leng-ridge') {
+    return {
+      valley: 0x243f2c, forest: 0x3a6438, olive: 0x6e8c40, sunlit: 0x92aa4c, crest: 0xa88852,
+      haze: 0x8ea4ae, hazeAmt: 0.12, hazeNear: 780, hazeFar: 2200,
+    };
+  }
+  if (name === 'ma-on-shan-massif') {
+    return {
+      valley: 0x223f2c, forest: 0x38643c, olive: 0x6c8a42, sunlit: 0x90a84e, crest: 0xa68650,
+      haze: 0x8aa0aa, hazeAmt: 0.11, hazeNear: 900, hazeFar: 2500,
+    };
+  }
+  if (name === 'ma-on-shan-back-ridge') {
+    return {
+      valley: 0x34545a, forest: 0x4a6c62, olive: 0x6a8470, sunlit: 0x86a07c, crest: 0x948868,
+      haze: 0x8aa0aa, hazeAmt: 0.22, hazeNear: 1100, hazeFar: 2800,
+    };
+  }
+  if (name === 'lion-rock-sha-tin-ridge' || name === 'sha-tin-fo-tan-horizon') {
+    return {
+      valley: 0x2a4634, forest: 0x426844, olive: 0x6e8846, sunlit: 0x8ca050, crest: 0xa08454,
+      haze: 0x849aa4, hazeAmt: 0.16, hazeNear: 980, hazeFar: 2700,
+    };
+  }
+  return {
+    valley: 0x2a4c34, forest: 0x406844, olive: 0x6c8a44, sunlit: 0x8aa04e, crest: 0xa08454,
+    haze: 0x7d9488, hazeAmt: 0.1, hazeNear: 860, hazeFar: 2400,
+  };
+}
+
+function recolorRidgeMesh(mesh) {
+  if (!mesh || !mesh.geometry || mesh.userData.w8dShaded) return;
+  const pos = mesh.geometry.getAttribute('position');
+  if (!pos) return;
+  mesh.geometry.computeVertexNormals();
+  const nrm = mesh.geometry.getAttribute('normal');
+  const pal = ridgePalette(mesh.name);
+  const valley = new THREE.Color(pal.valley);
+  const forest = new THREE.Color(pal.forest);
+  const olive = new THREE.Color(pal.olive);
+  const sunlit = new THREE.Color(pal.sunlit);
+  const crest = new THREE.Color(pal.crest);
+  const haze = new THREE.Color(pal.haze);
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    minY = Math.min(minY, pos.getY(i));
+    maxY = Math.max(maxY, pos.getY(i));
+  }
+  const span = Math.max(1, maxY - minY);
+  const colors = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const t = (y - minY) / span;
+    const ny = nrm ? nrm.getY(i) : 1;
+    const nx = nrm ? nrm.getX(i) : 0;
+    const nz = nrm ? nrm.getZ(i) : 0;
+    const slope = 1 - Math.max(0, Math.min(1, ny));
+    const sun = Math.max(0, nx * 0.42 + nz * -0.18 + ny * 0.62);
+    const n = hash2(x * 0.017, z * 0.019);
+    let c = valley.clone().lerp(forest, smoothstep(0.03, 0.28, t));
+    c.lerp(olive, smoothstep(0.16, 0.54, t) * (0.62 + sun * 0.34));
+    c.lerp(sunlit, smoothstep(0.3, 0.78, t) * (0.52 + sun * 0.46));
+    if (t > 0.62) c.lerp(crest, ((t - 0.62) / 0.38) * 0.58);
+    c.lerp(valley, slope * 0.52);
+    if (sun > 0.62 && t > 0.28) c.lerp(sunlit, 0.16);
+    c.offsetHSL(0, 0.014, (n - 0.5) * 0.045);
+    const dist = Math.hypot(x, z);
+    c.lerp(haze, pal.hazeAmt * (0.38 + smoothstep(pal.hazeNear, pal.hazeFar, dist) * 0.7));
+    colors.push(c.r, c.g, c.b);
+  }
+  mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  if (mesh.material) {
+    mesh.material.vertexColors = true;
+    mesh.material.fog = true;
+    mesh.material.needsUpdate = true;
+  }
+  mesh.userData.w8dShaded = true;
+}
+
+function varyMaOnShanSkyline(scene) {
+  const town = scene.getObjectByName('ma-on-shan-waterfront');
+  if (!town || town.userData.w8dSkyline) return;
+  const ivory = [0xf6eedf, 0xefe2cc, 0xf3e6d0, 0xe8d8bc];
+  const sandstone = [0xd2b48a, 0xc4a274, 0xddc19a, 0xb99268];
+  const glass = [0xd5e6ee, 0xb9d4e0, 0xcfe0e8, 0xa9c8d6];
+  const crown = [0xf3ead8, 0xdcc9a4, 0xcbb892, 0xe8dcc4];
+  let i = 0;
+  town.traverse((obj) => {
+    if (!obj.isMesh || !obj.material || !obj.material.color) return;
+    const hex = obj.material.color.getHex();
+    const h = obj.geometry && obj.geometry.parameters ? obj.geometry.parameters.height : 0;
+    const isTower = hex === 0xe4d8c4 || hex === 0xd7c4a6 || hex === 0xc5d4dc || hex === 0xe8e4dc || hex === 0xc9896c || hex === 0x8aa8b6;
+    const isCrown = hex === 0xb7c0b0 && h > 0 && h < 1.2;
+    if (!isTower && !isCrown) return;
+    const mat = obj.material.clone();
+    mat.fog = true;
+    if (isCrown) {
+      mat.color.setHex(crown[i % crown.length]);
+      mat.roughness = 0.72;
+    } else if (hex === 0x8aa8b6 || hex === 0xc5d4dc) {
+      mat.color.setHex(glass[i % glass.length]);
+      mat.roughness = 0.3;
+      mat.metalness = 0.18;
+    } else if (hex === 0xd7c4a6 || hex === 0xc9896c) {
+      mat.color.setHex(sandstone[i % sandstone.length]);
+      mat.roughness = 0.68;
+    } else {
+      mat.color.setHex(ivory[i % ivory.length]);
+      mat.roughness = 0.62;
+    }
+    obj.material = mat;
+    i += 1;
   });
+  town.userData.w8dSkyline = true;
+}
+
+function upgradeHongKongRidges(campusRoot) {
+  const scene = campusRoot && campusRoot.parent;
+  if (!scene) return;
+  const names = [
+    'pat-sin-leng-ridge',
+    'ma-on-shan-massif',
+    'ma-on-shan-back-ridge',
+    'lion-rock-sha-tin-ridge',
+    'sha-tin-fo-tan-horizon',
+    'needle-hill-west-ridge',
+    'tai-po-cloudy-hill',
+    'plover-cove-hills',
+  ];
+  let found = 0;
+  for (const name of names) {
+    const mesh = scene.getObjectByName(name);
+    if (mesh) {
+      recolorRidgeMesh(mesh);
+      found += 1;
+    }
+  }
+  varyMaOnShanSkyline(scene);
+  if (found) campusRoot.userData.w8dRidges = found;
+}
+
+function paintContinuousHillside(campusRoot, data) {
+  const mesh = campusRoot && campusRoot.getObjectByName('cuhk-terrain');
+  if (!mesh || !mesh.geometry || !data) return;
+  const pos = mesh.geometry.getAttribute('position');
+  const col = mesh.geometry.getAttribute('color');
+  if (!pos || !col) return;
+  const sampler = campusRoot.userData.sampler;
+  const forestLo = new THREE.Color(0x3f8a38);
+  const forestHi = new THREE.Color(0x62b04c);
+  const lawn = new THREE.Color(0x6fba54);
+  const hillGreen = new THREE.Color(0x4f9a42);
+  let dirty = false;
+  for (let i = 0; i < pos.count; i++) {
+    const r = col.getX(i);
+    const g = col.getY(i);
+    const b = col.getZ(i);
+    const pale = r > 0.28 && g < r + 0.14;
+    const washed = r > 0.22 && g > 0.22 && b > 0.18 && Math.abs(r - g) < 0.08;
+    if (!pale && !washed) continue;
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const [east, south] = sceneToSurvey(x, z);
+    const sample = sampler ? sampler.sample(east, south) : { elev: 20, water: 0 };
+    if (sample.water > 0.45 || east > 1000) continue;
+    const n = hash2(east * 0.07, south * 0.07);
+    let c;
+    if (sample.elev > 48) c = hillGreen.clone().lerp(forestHi, 0.2 + n * 0.3);
+    else if (sample.elev > 22) c = forestLo.clone().lerp(forestHi, 0.3 + n * 0.4);
+    else c = lawn.clone().lerp(forestHi, 0.18 + n * 0.28);
+    col.setXYZ(i, c.r, c.g, c.b);
+    dirty = true;
+  }
+  if (dirty) col.needsUpdate = true;
+}
+
+function scheduleWave8dHorizonBlend(campusRoot, data) {
+  const run = () => {
+    blendCampusHillsideApron(campusRoot, data);
+    upgradeHongKongRidges(campusRoot);
+    paintContinuousHillside(campusRoot, data);
+  };
+  queueMicrotask(run);
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      run();
+      requestAnimationFrame(run);
+    });
+  }
+  setTimeout(run, 40);
+  setTimeout(run, 240);
+  setTimeout(run, 800);
+  setTimeout(run, 1600);
+  setTimeout(run, 2400);
 }
 
 function addForestCanopy(group, data, sampler, flatten) {
@@ -1017,6 +1521,7 @@ export function applyCampusEnvironment(campusRoot, data) {
     scene.fog = new THREE.FogExp2(HK_FOG_FAR, 0.000145);
     expandSkyDome(findSkyDome(scene), null);
   }
+  scheduleWave8dHorizonBlend(campusRoot, data);
   return campusRoot;
 }
 
