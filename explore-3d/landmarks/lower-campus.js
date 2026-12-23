@@ -1339,7 +1339,7 @@ function buildCytArrivalPlaza(THREE, mats, toScene, getGroundY) {
 function buildCuhkmcApron(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'cuhkmc-ambulance-apron';
-  const [x, z] = toScene(703, 2446);
+  const [x, z] = toScene(700, 2474);
   g.position.set(x, Math.max(0.05, getGroundY(x, z) + 0.22), z);
   addMesh(g, box(THREE, 22.4, 0.1, 10.6, mats.ambulance, 0, 0.07, 0), false);
   addMesh(g, box(THREE, 24.2, 0.08, 1.3, mats.warmGranite, 0, 0.08, 5.6), false);
@@ -1365,7 +1365,7 @@ function buildCuhkmcApron(THREE, mats, toScene, getGroundY) {
 function buildCuhkmcHelipadMarks(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'cuhkmc-helipad-marks';
-  const [x, z] = toScene(717.6, 2404.6);
+  const [x, z] = toScene(748.8, 2412.6);
   const ground = getGroundY(x, z);
   // Overlay crisp H / ring markings on the CUHKMC clinical-tower roof.
   g.position.set(x, ground + 27.85, z);
@@ -1386,7 +1386,7 @@ function buildCuhkmcHelipadMarks(THREE, mats, toScene, getGroundY) {
 function buildHyattGardenTerrace(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'hyatt-garden-terrace';
-  const [x, z] = toScene(678, 2578);
+  const [x, z] = toScene(658, 2616);
   g.position.set(x, Math.max(0.05, getGroundY(x, z) + 0.22), z);
   addMesh(g, box(THREE, 30.4, 0.12, 21.4, mats.lawn, 0.4, 0.07, 0), false);
   addMesh(g, box(THREE, 21.4, 0.1, 14.0, mats.poolDeck, 2.4, 0.14, 1.2), false);

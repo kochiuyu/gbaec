@@ -211,8 +211,8 @@ export const SHAW_WEST_LABELS = [
   labelAt('pgh', 'Postgraduate Halls · 研究生宿舍', 40, 1240, 32, { band: 'far', priority: 16 }),
   labelAt('ihouse', 'International House · 國際生舍堂', -12, 1304, 32, { band: 'far', priority: 16 }),
   // Anchors are the Lands Department / OSM roof centroids, not the Rev 91 film props.
-  labelAt('hyatt', 'Hyatt Regency Sha Tin · 凱悅酒店', 685.71, 2603.48, 78, { band: 'far', priority: 7 }),
-  labelAt('cuhkmc', 'CUHK Medical Centre · 中大醫院', 703.03, 2403.18, 58, { band: 'far', priority: 7 }),
+  labelAt('hyatt', 'Hyatt Regency Sha Tin · 凱悅酒店', 689.88, 2599.74, 78, { band: 'far', priority: 7 }),
+  labelAt('cuhkmc', 'CUHK Medical Centre · 中大醫院', 698.60, 2415.08, 58, { band: 'far', priority: 7 }),
 ];
 
 /** Surveyed roof rings used to seat the hero models. */
@@ -229,11 +229,19 @@ export const HYATT_SHA_TIN = {
   ],
 };
 
+const CUHK_MEDICAL_CENTRE_RING = [
+  [629.87, 2427.83], [630.70, 2420.29], [632.66, 2412.16], [643.92, 2357.75],
+  [650.02, 2349.29], [663.72, 2341.63], [769.35, 2367.10], [779.01, 2376.84],
+  [781.64, 2382.34], [781.65, 2389.19], [764.54, 2453.29], [762.33, 2458.85],
+  [757.64, 2462.10], [750.71, 2461.94], [695.61, 2448.51], [690.11, 2447.19],
+  [683.41, 2445.63], [639.54, 2435.59], [633.42, 2432.96], [632.17, 2431.16],
+];
+
 export const CUHK_MEDICAL_CENTRE = {
-  east: 703.03,
-  south: 2403.18,
+  east: 698.60,
+  south: 2415.08,
   heightM: 52,
-  ring: [[655.0, 2357.0], [639.5, 2421.4], [750.7, 2449.5], [766.9, 2384.8]],
+  ring: CUHK_MEDICAL_CENTRE_RING,
 };
 
 function lerp(a, b, t) {
@@ -1478,6 +1486,34 @@ function extrudeShape(THREE, shape, height, material, y0) {
   return mesh;
 }
 
+function shapeFromSurveyRing(THREE, ring) {
+  const shape = new THREE.Shape();
+  ring.forEach((pt, i) => {
+    const [x, z] = surveyToScene(pt[0], pt[1]);
+    if (i === 0) shape.moveTo(x, -z);
+    else shape.lineTo(x, -z);
+  });
+  shape.closePath();
+  return shape;
+}
+
+function extrudeSurveyRing(THREE, ring, height, material, y0) {
+  return extrudeShape(THREE, shapeFromSurveyRing(THREE, ring), height, material, y0);
+}
+
+function insetSurveyRing(ring, scale) {
+  const east = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+  const south = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+  return ring.map(([e, s]) => [east + (e - east) * scale, south + (s - south) * scale]);
+}
+
+function ringCentroid(ring) {
+  return [
+    ring.reduce((sum, p) => sum + p[0], 0) / ring.length,
+    ring.reduce((sum, p) => sum + p[1], 0) / ring.length,
+  ];
+}
+
 function hideMisplacedRev91Landmarks(anchor) {
   let root = anchor;
   while (root && root.parent) root = root.parent;
@@ -1502,52 +1538,30 @@ function hideMisplacedRev91Landmarks(anchor) {
 function buildHyattRegency(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'hyatt-regency-sha-tin';
-  const east = HYATT_SHA_TIN.east;
-  const south = HYATT_SHA_TIN.south;
+  const ring = HYATT_SHA_TIN.ring;
+  const [east, south] = ringCentroid(ring);
   const [x, z] = surveyToScene(east, south);
-  const y = footprintY(getGroundY, east, south, 62, 88);
-  g.position.set(x, y, z);
-  // Long axis of the OSM hotel slab runs north-east; curve faces Chak Cheung / CYT.
-  g.rotation.y = ringYaw(HYATT_SHA_TIN.ring) + Math.PI * 0.5;
+  const y = footprintY(getGroundY, east, south, 98, 96);
+  g.position.set(0, y, 0);
 
   const podiumH = 4.6;
   const towerH = HYATT_SHA_TIN.heightM * SCALE;
-  const halfLen = 16.4;
-  const depth = 7.4;
-  const bow = 2.35;
-
-  box(THREE, g, 38.5, 0.28, 28.5, mats.hyattStone, 0.4, 0.12, 1.2, false);
-  const podium = extrudeShape(THREE, curvedHotelShape(THREE, halfLen + 2.4, depth + 4.8, bow + 0.4), podiumH, mats.hyattPodium, 0.18);
-  g.add(podium);
-  box(THREE, g, 34.8, 2.35, 0.18, mats.hyattGlass, 0, 2.55, -depth * 0.5 - bow - 1.55, false);
-  box(THREE, g, 18.6, 2.15, 8.4, mats.hyattPodium, 11.4, 1.2, 6.8);
-  box(THREE, g, 17.8, 1.7, 0.12, mats.hyattTeal, 11.4, 1.55, 11.05, false);
-
-  const shaft = extrudeShape(
-    THREE,
-    curvedHotelShape(THREE, halfLen, depth, bow),
-    towerH - podiumH,
-    mats.hyattCream,
-    podiumH,
-  );
-  g.add(shaft);
+  const podiumRing = insetSurveyRing(ring, 1.02);
+  g.add(extrudeSurveyRing(THREE, podiumRing, podiumH, mats.hyattPodium, 0.12));
+  g.add(extrudeSurveyRing(THREE, ring, towerH - podiumH, mats.hyattCream, podiumH));
 
   const floors = 24;
   const floorH = (towerH - podiumH - 2.4) / floors;
+  const bandRing = insetSurveyRing(ring, 1.012);
+  const glassRing = insetSurveyRing(ring, 1.006);
   for (let f = 0; f < floors; f++) {
     const fy = podiumH + 0.28 + f * floorH;
-    const band = extrudeShape(
-      THREE,
-      curvedHotelShape(THREE, halfLen + 0.22, depth + 0.28, bow + 0.1),
-      0.22,
-      mats.hyattBand,
-      fy,
-    );
+    const band = extrudeSurveyRing(THREE, bandRing, 0.22, mats.hyattBand, fy);
     band.castShadow = false;
     g.add(band);
-    const glassBand = extrudeShape(
+    const glassBand = extrudeSurveyRing(
       THREE,
-      curvedHotelShape(THREE, halfLen + 0.08, depth + 0.12, bow + 0.04),
+      glassRing,
       floorH * 0.52,
       f % 3 === 0 ? mats.hyattTeal : mats.hyattGlass,
       fy + 0.24,
@@ -1556,51 +1570,41 @@ function buildHyattRegency(THREE, mats, getGroundY) {
     g.add(glassBand);
   }
 
-  // Vertical champagne bay ribs on the curved guest-room face.
-  for (let i = 0; i < 13; i++) {
-    const u = i / 12;
-    const lx = -halfLen + u * halfLen * 2;
-    const lz = -depth * 0.5 - bow * Math.sin(u * Math.PI) - 0.12;
-    box(THREE, g, 0.16, towerH - podiumH - 1.6, 0.22, mats.hyattCream, lx, podiumH + (towerH - podiumH) / 2, lz, false);
+  const crown = extrudeSurveyRing(THREE, insetSurveyRing(ring, 1.015), 2.15, mats.hyattCrown, towerH - 2.05);
+  g.add(crown);
+
+  const sceneRing = ring.map(([e, s]) => surveyToScene(e, s));
+  for (let i = 0; i < sceneRing.length; i++) {
+    const a = sceneRing[i];
+    const b = sceneRing[(i + 1) % sceneRing.length];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 2.2) continue;
+    const mx = (a[0] + b[0]) / 2;
+    const mz = (a[1] + b[1]) / 2;
+    const rib = box(THREE, g, 0.16, towerH - podiumH - 1.6, 0.22, mats.hyattCream, mx, podiumH + (towerH - podiumH) / 2, mz, false);
+    rib.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
   }
 
-  // Stepped north wing, shorter than the main curve, as in the harbour photos.
-  box(THREE, g, 7.2, towerH * 0.62, 6.4, mats.hyattGlass, -halfLen - 2.4, podiumH + towerH * 0.31, 1.1);
-  box(THREE, g, 7.5, 0.22, 6.7, mats.hyattCream, -halfLen - 2.4, podiumH + towerH * 0.62, 1.1, false);
-  box(THREE, g, 5.4, towerH * 0.38, 5.2, mats.hyattTeal, -halfLen - 3.1, podiumH + towerH * 0.81, 1.4);
-
-  const crown = extrudeShape(
-    THREE,
-    curvedHotelShape(THREE, halfLen + 0.35, depth + 0.4, bow + 0.1),
-    2.15,
-    mats.hyattCrown,
-    towerH - 2.05,
-  );
-  g.add(crown);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 1.7), canvasSign(THREE, 'HYATT', {
     bg: '#d7efe8', color: '#14302c', font: 150,
   }));
-  sign.position.set(0.2, towerH - 1.05, -depth * 0.5 - bow - 0.28);
+  const [signX, signZ] = surveyToScene(678.4, 2564.8);
+  sign.position.set(signX, towerH - 1.05, signZ);
+  sign.rotation.y = Math.PI * 0.92;
   g.add(sign);
 
-  // Porte-cochere on the Chak Cheung / station approach.
-  box(THREE, g, 9.4, 0.18, 5.6, mats.hyattCrown, -2.2, 3.55, -depth * 0.5 - bow - 3.6, false);
-  for (const px of [-6.2, 1.8]) {
-    cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px, 1.7, -depth * 0.5 - bow - 5.6, 10);
-  }
-  box(THREE, g, 8.6, 0.08, 6.4, mats.pave, -2.2, 0.08, -depth * 0.5 - bow - 4.4, false);
+  const [px, pz] = surveyToScene(676.5, 2562.4);
+  box(THREE, g, 9.4, 0.18, 5.6, mats.hyattCrown, px, 3.55, pz, false);
+  cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px - 3.4, 1.7, pz - 1.6, 10);
+  cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px + 3.4, 1.7, pz - 1.6, 10);
 
-  // Turquoise pool terrace on the railway / podium deck side.
-  box(THREE, g, 16.8, 0.16, 11.4, mats.poolDeck, 8.6, 0.22, 10.6, false);
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.18, 28), mats.pool);
-  pool.scale.set(1.35, 1, 0.92);
-  pool.position.set(8.6, 0.34, 10.6);
+  const [poolX, poolZ] = surveyToScene(672.4, 2612.6);
+  box(THREE, g, 8.6, 0.16, 6.4, mats.poolDeck, poolX, 0.22, poolZ, false);
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.18, 28), mats.pool);
+  pool.scale.set(1.22, 1, 0.9);
+  pool.position.set(poolX, 0.34, poolZ);
   pool.receiveShadow = true;
   g.add(pool);
-  box(THREE, g, 3.2, 1.8, 3.2, mats.hyattPodium, 14.8, 1.05, 13.4);
-  for (const [lx, lz] of [[3.4, 14.2], [6.2, 14.6], [11.4, 14.6], [14.2, 13.8]]) {
-    box(THREE, g, 1.5, 0.12, 0.55, mats.hyattCream, lx, 0.42, lz, false);
-  }
 
   g.userData.anchor = [x, y + towerH + 2, z];
   return g;
@@ -1619,81 +1623,76 @@ function addHospitalFins(THREE, parent, mats, w, h, d, y, x, z, alongX) {
 function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'cuhk-medical-centre';
+  const ring = CUHK_MEDICAL_CENTRE.ring;
   const east = CUHK_MEDICAL_CENTRE.east;
   const south = CUHK_MEDICAL_CENTRE.south;
   const [x, z] = surveyToScene(east, south);
-  const y = footprintY(getGroundY, east, south, 110, 64);
-  g.position.set(x, y, z);
-  g.rotation.y = ringYaw(CUHK_MEDICAL_CENTRE.ring);
+  const y = footprintY(getGroundY, east, south, 152, 122);
+  g.position.set(0, y, 0);
 
   const podiumH = 6.4;
   const towerH = CUHK_MEDICAL_CENTRE.heightM * SCALE;
-  const long = 58.5;
-  const deep = 28.4;
+  const court = insetSurveyRing(ring, 0.40);
+  g.add(extrudeSurveyRing(THREE, ring, podiumH, mats.mcPodium, 0.08));
+  const courtMesh = extrudeSurveyRing(THREE, court, 0.18, mats.lawn || mats.sage, podiumH - 0.12);
+  g.add(courtMesh);
 
-  box(THREE, g, long + 4.2, 0.22, deep + 5.4, mats.mcPodium, 0, 0.1, 0.4, false);
-  box(THREE, g, long + 1.6, podiumH, deep + 2.2, mats.mcPodium, 0, podiumH / 2, 0);
-  // Broad glazed atrium podium facing University Station / Chak Cheung Street.
-  box(THREE, g, long * 0.72, podiumH - 1.3, 0.16, mats.mcGlassDeep, -2.4, podiumH * 0.52, deep / 2 + 1.18, false);
-  box(THREE, g, 10.5, podiumH - 1.6, 0.14, mats.mcGlass, 16.8, podiumH * 0.5, deep / 2 + 1.2, false);
-  const corner = new THREE.Mesh(
-    new THREE.CylinderGeometry(7.4, 7.4, podiumH, 28, 1, false, Math.PI * 0.85, Math.PI * 0.7),
-    mats.mcPodium,
-  );
-  corner.position.set(-long / 2 + 4.2, podiumH / 2, deep / 2 - 2.4);
-  corner.castShadow = true;
-  g.add(corner);
-  box(THREE, g, 8.6, 3.4, 0.12, mats.mcGlassDeep, -long / 2 + 6.4, 2.1, deep / 2 + 1.22, false);
-
-  // Two stepped clinical wings: Jockey Club Clinical Tower and Li Ka Shing Medical Tower.
   const wingH = towerH - podiumH - 2.6;
-  const leftW = 27.6;
-  const rightW = 24.8;
-  box(THREE, g, leftW, wingH, 16.8, mats.mcWhite, -12.4, podiumH + wingH / 2, -2.2);
-  box(THREE, g, leftW - 0.4, wingH - 0.5, 16.95, mats.mcGlass, -12.4, podiumH + wingH / 2, -2.2, false);
-  box(THREE, g, rightW, wingH * 0.92, 15.6, mats.mcSilver, 14.6, podiumH + wingH * 0.46, 1.4);
-  box(THREE, g, rightW - 0.4, wingH * 0.92 - 0.5, 15.75, mats.mcGlassDeep, 14.6, podiumH + wingH * 0.46, 1.4, false);
-  box(THREE, g, 8.4, wingH * 0.78, 12.4, mats.mcGlass, 1.2, podiumH + wingH * 0.39, -1.1);
-  addHospitalFins(THREE, g, mats, leftW, wingH - 0.6, 16.8, podiumH + wingH / 2, -12.4, -2.2, true);
-  addHospitalFins(THREE, g, mats, rightW, wingH * 0.92 - 0.6, 15.6, podiumH + wingH * 0.46, 14.6, 1.4, true);
-  addHospitalFins(THREE, g, mats, leftW, wingH - 0.6, 16.8, podiumH + wingH / 2, -12.4, -2.2, false);
-  addHospitalFins(THREE, g, mats, rightW, wingH * 0.92 - 0.6, 15.6, podiumH + wingH * 0.46, 14.6, 1.4, false);
-
-  // Horizontal silver ribbon bands between the glass floors.
-  for (let i = 0; i < 9; i++) {
-    const yy = podiumH + 1.4 + i * (wingH / 9);
-    box(THREE, g, leftW + 0.3, 0.14, 17.05, mats.mcSilver, -12.4, yy, -2.2, false);
-    box(THREE, g, rightW + 0.3, 0.14, 15.85, mats.mcWhite, 14.6, yy * 0.98, 1.4, false);
+  const wings = [
+    { ring: [[643.9, 2357.8], [663.7, 2341.6], [710.4, 2353.2], [698.8, 2394.6], [652.4, 2384.2]], mat: mats.mcWhite, glass: mats.mcGlass, h: wingH },
+    { ring: [[710.4, 2353.2], [769.4, 2367.1], [781.6, 2389.2], [764.5, 2453.3], [728.6, 2443.8], [742.2, 2392.4]], mat: mats.mcSilver, glass: mats.mcGlassDeep, h: wingH * 0.92 },
+    { ring: [[632.7, 2412.2], [652.4, 2384.2], [698.8, 2394.6], [683.4, 2445.6], [639.5, 2435.6]], mat: mats.mcWhite, glass: mats.mcGlass, h: wingH * 0.86 },
+    { ring: [[698.8, 2394.6], [742.2, 2392.4], [728.6, 2443.8], [695.6, 2448.5], [683.4, 2445.6]], mat: mats.mcSilver, glass: mats.mcGlassDeep, h: wingH * 0.78 },
+  ];
+  for (const wing of wings) {
+    g.add(extrudeSurveyRing(THREE, wing.ring, wing.h, wing.mat, podiumH));
+    for (let i = 0; i < 8; i++) {
+      const band = extrudeSurveyRing(
+        THREE,
+        insetSurveyRing(wing.ring, 1.008),
+        0.55,
+        i % 2 === 0 ? wing.glass : mats.mcSilver,
+        podiumH + 1.1 + i * ((wing.h - 3.2) / 8),
+      );
+      band.castShadow = false;
+      g.add(band);
+    }
+    g.add(extrudeSurveyRing(THREE, insetSurveyRing(wing.ring, 1.012), 1.5, mats.mcCrown, podiumH + wing.h - 1.4));
+    g.add(extrudeSurveyRing(THREE, wing.ring, 0.22, mats.mcWhite, podiumH + wing.h));
   }
 
-  box(THREE, g, leftW + 0.6, 2.15, 17.2, mats.mcCrown, -12.4, towerH - 1.15, -2.2);
-  box(THREE, g, rightW + 0.6, 2.05, 16.0, mats.mcCrown, 14.6, podiumH + wingH * 0.92 + 0.7, 1.4);
+  const [southX, southZ] = surveyToScene(700.2, 2454.6);
+  box(THREE, g, 28.4, podiumH - 1.4, 0.18, mats.mcGlassDeep, southX, podiumH * 0.52, southZ, false);
+
   const leftSign = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 1.35), canvasSign(THREE, 'Jockey Club Clinical Tower', {
     bg: '#1c2730', color: '#f4f7f8', font: 64, width: 1400, height: 180,
   }));
-  leftSign.position.set(-12.4, towerH - 1.15, 6.5);
+  const [lsx, lsz] = surveyToScene(668.4, 2362.8);
+  leftSign.position.set(lsx, towerH - 1.15, lsz);
+  leftSign.rotation.y = Math.PI * 0.18;
   g.add(leftSign);
   const rightSign = new THREE.Mesh(new THREE.PlaneGeometry(15.2, 1.3), canvasSign(THREE, 'Li Ka Shing Medical Tower', {
     bg: '#1c2730', color: '#f4f7f8', font: 62, width: 1400, height: 180,
   }));
-  rightSign.position.set(14.6, podiumH + wingH * 0.92 + 0.7, 9.5);
+  const [rsx, rsz] = surveyToScene(748.6, 2384.2);
+  rightSign.position.set(rsx, podiumH + wingH * 0.92 + 0.7, rsz);
+  rightSign.rotation.y = Math.PI * 0.18;
   g.add(rightSign);
 
-  // Rooftop mechanical crown and helipad.
-  box(THREE, g, 9.6, 1.5, 6.4, mats.mcSilver, -8.2, towerH + 0.55, -3.4);
-  box(THREE, g, 6.2, 1.2, 4.4, mats.mcWhite, 12.8, towerH - 1.4, 0.2);
+  const [padX, padZ] = surveyToScene(748.8, 2412.6);
+  box(THREE, g, 9.6, 1.5, 6.4, mats.mcSilver, padX - 8.4, towerH + 0.55, padZ - 6.2);
   const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 0.12, 28), mats.helipad);
-  pad.position.set(14.6, towerH - 0.15, 1.4);
+  pad.position.set(padX, towerH - 0.15, padZ);
   g.add(pad);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.45, 28), mats.mcWhite);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(14.6, towerH - 0.07, 1.4);
-  g.add(ring);
+  const heliRing = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.45, 28), mats.mcWhite);
+  heliRing.rotation.x = -Math.PI / 2;
+  heliRing.position.set(padX, towerH - 0.07, padZ);
+  g.add(heliRing);
   const hMark = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), canvasSign(THREE, 'H', {
     bg: '#3d4a42', color: '#f4f1e8', font: 180, width: 256, height: 256,
   }));
   hMark.rotation.x = -Math.PI / 2;
-  hMark.position.set(14.6, towerH - 0.05, 1.4);
+  hMark.position.set(padX, towerH - 0.05, padZ);
   g.add(hMark);
 
   g.userData.anchor = [x, y + towerH + 3, z];

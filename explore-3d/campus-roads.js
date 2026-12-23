@@ -46,8 +46,8 @@ const CROSSINGS = [
   { id: 'united', e: 78, s: 1592 },
   { id: 'shaw', e: -200, s: 1458 },
   { id: 'lake', e: 530, s: 2168 },
-  { id: 'chak-cheung-station', e: 612, s: 2472 },
-  { id: 'chak-cheung-hyatt', e: 688, s: 2496 },
+  { id: 'chak-cheung-station', e: 619, s: 2415 },
+  { id: 'chak-cheung-hyatt', e: 688, s: 2456 },
   { id: 'university-road-mall', e: 140, s: 1746 },
   { id: 'residence-pond', e: 527, s: 2073 },
   { id: 'university-station-a', e: 648, s: 2148 },
@@ -80,20 +80,36 @@ const RESIDENCE_ROAD = [
   [380, 2229], [384, 2175], [398, 2136], [431, 2098], [489, 2075], [568, 2079],
   [611, 2099], [658, 2145], [612, 2209], [580, 2272], [568, 2283],
 ];
+// OSM Chak Cheung Street: west of the Medical Centre, then north and east
+// toward Tolo Highway. The station terminus is a separate service-road loop.
 const CHAK_CHEUNG_STREET = [
-  [781, 2528], [748, 2512], [712, 2498], [676, 2488], [640, 2480], [612, 2472],
-  [586, 2458], [562, 2436], [548, 2408], [541, 2376],
+  [541, 2376], [548, 2408], [562, 2436], [586, 2458], [609.1, 2451.4],
+  [618.9, 2414.7], [631.5, 2368.1], [645.6, 2342.7], [668.8, 2327.4],
+  [684.9, 2324.0], [714.0, 2328.6], [750.2, 2339.9], [760.7, 2342.7],
+  [789.1, 2344.7], [818.4, 2346.6],
 ];
-// Surveyed Wave 2C Chak Cheung Street stays the spine. These extra Ma Liu Shui
-// alignments complete the station loop, Hyatt turn-in and Medical Centre apron.
-const CHAK_CHEUNG_HYATT_LINK = [
-  [748, 2512], [754, 2528], [746, 2544],
+const STATION_TERMINUS_NORTH = [
+  [630.2, 2441.8], [639.4, 2444.5], [687.5, 2456.3], [698.6, 2458.9],
+  [706.4, 2464.7], [708.5, 2476.1], [703.1, 2487.3], [721.8, 2492.3], [740.7, 2497.2],
 ];
-const CHAK_CHEUNG_HYATT_TURN = [
-  [746, 2544], [730, 2566], [708, 2580], [688, 2586],
+const STATION_TERMINUS_SOUTH = [
+  [623.1, 2468.5], [647.1, 2454.9], [675.2, 2461.7], [683.2, 2476.3],
+  [690.3, 2484.2], [703.1, 2487.3],
+];
+const STATION_TERMINUS_LOOP = [
+  [623.7, 2500.4], [656.1, 2516.1], [680.2, 2512.7], [695.1, 2519.7],
+  [710.8, 2525.0], [731.2, 2528.7], [740.7, 2497.2],
+];
+const CYT_HYATT_LOOP = [
+  [695.4, 2543.0], [710.0, 2544.3], [727.6, 2549.6], [741.5, 2567.1],
+  [743.0, 2573.2], [736.5, 2596.7], [724.8, 2598.8], [710.7, 2572.6],
+  [698.6, 2565.4], [689.2, 2574.5], [682.7, 2555.2],
+];
+const HYATT_SOUTH_DRIVE = [
+  [724.8, 2598.8], [731.7, 2639.7], [729.6, 2655.1], [722.9, 2661.1],
 ];
 const CHAK_CHEUNG_MC_TURN = [
-  [676, 2488], [688, 2462], [704, 2444], [722, 2436],
+  [687.5, 2456.3], [690.1, 2447.2], [695.6, 2448.5],
 ];
 const TOLO_WEST_BUFFER = [
   [812, 2368], [808, 2424], [802, 2488], [794, 2556], [786, 2628], [778, 2708],
@@ -889,9 +905,85 @@ function inWalkthroughStationCore(east, south) {
 }
 
 function inBuildingPad(east, south) {
-  // Keep lawn off the station hall only; Hyatt / CUHKMC / CYT sit on lawn edges.
   if (east >= 594 && east <= 620 && south >= 2400 && south <= 2438) return true;
+  if (east >= 609 && east <= 664 && south >= 2517 && south <= 2567) return true;
+  if (east >= 658 && east <= 725 && south >= 2554 && south <= 2652) return true;
+  if (east >= 628 && east <= 784 && south >= 2340 && south <= 2464) return true;
   return false;
+}
+
+function pointInSurveyRing(east, south, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[i];
+    const [bx, bz] = ring[j];
+    if ((az > south) !== (bz > south) && east < ((bx - ax) * (south - az)) / ((bz - az) || 1e-12) + ax) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+const TERMINUS_PAVE = [
+  [612, 2438], [628, 2436], [688, 2448], [748, 2468], [752, 2508],
+  [732, 2536], [688, 2528], [640, 2518], [612, 2496], [604, 2464],
+];
+const PRECINCT_PLANTED = [
+  [548, 2368, 572, 2428],
+  [548, 2528, 604, 2688],
+  [668, 2668, 748, 2712],
+  [756, 2368, 812, 2488],
+  [768, 2528, 812, 2688],
+  [792, 2488, 824, 2568],
+];
+
+function inPlantedBed(east, south) {
+  return PRECINCT_PLANTED.some(([e0, s0, e1, s1]) => east >= e0 && east <= e1 && south >= s0 && south <= s1);
+}
+
+function emitSurveyFan(buf, getGroundY, ring, yLift) {
+  const east = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+  const south = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+  const [cx, cz] = surveyToScene(east, south);
+  const cy = plazaY(getGroundY, cx, cz) + yLift;
+  const centre = buf.vert(cx, cy, cz, 0.5, 0.5);
+  const ids = ring.map(([e, s], i) => {
+    const [x, z] = surveyToScene(e, s);
+    const y = plazaY(getGroundY, x, z) + yLift;
+    return buf.vert(x, y, z, i % 2, i > ring.length / 2 ? 1 : 0);
+  });
+  for (let i = 0; i < ids.length; i++) {
+    buf.tri(centre, ids[i], ids[(i + 1) % ids.length]);
+  }
+}
+
+function emitPrecinctGround(buffers, getGroundY) {
+  // Full precinct cover so the old pale slab never shows, with paving on the
+  // terminus and lawn only on the planted edges.
+  for (let south = 2344; south < 2712; south += 7.5) {
+    for (let east = 528; east < 824; east += 7.5) {
+      const e1 = Math.min(824, east + 7.5);
+      const s1 = Math.min(2712, south + 7.5);
+      const ce = (east + e1) * 0.5;
+      const cs = (south + s1) * 0.5;
+      if (pointInHighwayCorridor(ce, cs, 1.5)) continue;
+      const paved = pointInSurveyRing(ce, cs, TERMINUS_PAVE);
+      const planted = !paved && !inBuildingPad(ce, cs);
+      const buf = planted ? buffers.lawn : (paved ? buffers.asphalt : buffers.granite);
+      const corners = [
+        surveyToScene(east, south),
+        surveyToScene(e1, south),
+        surveyToScene(e1, s1),
+        surveyToScene(east, s1),
+      ];
+      const ids = corners.map((p, i) => {
+        const y = planted ? lawnY(getGroundY, p[0], p[1]) : plazaY(getGroundY, p[0], p[1]);
+        return buf.vert(p[0], y, p[1], i % 2, i > 1 ? 1 : 0);
+      });
+      buf.quad(ids[0], ids[1], ids[2], ids[3]);
+    }
+  }
+  emitSurveyFan(buffers.asphalt, getGroundY, TERMINUS_PAVE, 0.03);
 }
 
 function nearToloHighway(east, south) {
@@ -982,29 +1074,6 @@ function emitPlazaGrid(buf, getGroundY, east0, east1, south0, south1, step) {
       const ids = corners.map((p, i) => {
         const y = plazaY(getGroundY, p[0], p[1]);
         return buf.vert(p[0], y, p[1], i % 2, i > 1 ? 1 : 0);
-      });
-      buf.quad(ids[0], ids[1], ids[2], ids[3]);
-    }
-  }
-}
-
-function emitLawnGrid(buf, getGroundY, east0, east1, south0, south1, step) {
-  for (let south = south0; south < south1; south += step) {
-    for (let east = east0; east < east1; east += step) {
-      const e1 = Math.min(east1, east + step);
-      const s1 = Math.min(south1, south + step);
-      const ce = (east + e1) * 0.5;
-      const cs = (south + s1) * 0.5;
-      if (inBuildingPad(ce, cs) || pointInHighwayCorridor(ce, cs, 1.5)) continue;
-      const corners = [
-        surveyToScene(east, south),
-        surveyToScene(e1, south),
-        surveyToScene(e1, s1),
-        surveyToScene(east, s1),
-      ];
-      const ids = corners.map((p, i) => {
-        const y = lawnY(getGroundY, p[0], p[1]);
-        return buf.vert(p[0], y, p[1], p[0] * 0.045, p[1] * 0.045);
       });
       buf.quad(ids[0], ids[1], ids[2], ids[3]);
     }
@@ -1165,23 +1234,20 @@ function addPlanterIsland(group, buffers, getGroundY, east, south, hl, hw, yaw =
 }
 
 function addStationInterchange(group, buffers, getGroundY) {
-  // Cover the former pale-grey station slab with Ma Liu Shui lawn, then draw
-  // Chak Cheung Street, granite walks and planted buffers on top.
-  emitLawnGrid(buffers.lawn, getGroundY, 528, 824, 2344, 2712, 7.5);
+  // Ground follows the paved terminus, service roads and planted edges.
+  emitPrecinctGround(buffers, getGroundY);
   emitSurveyRect(buffers.warm, getGroundY, 636, 2486, 12.8, 6.4, 0.09, 0.02);
-  emitSurveyRect(buffers.warm, getGroundY, 703, 2448, 12.6, 5.4, 0.07, 0.18);
-  emitSurveyRect(buffers.warm, getGroundY, 686, 2574, 8.8, 5.6, 0.07, 0.22);
+  emitSurveyRect(buffers.warm, getGroundY, 700, 2472, 14.6, 6.2, 0.07, 0.18);
+  emitSurveyRect(buffers.warm, getGroundY, 676, 2568, 8.8, 5.6, 0.07, 0.22);
   emitSurveyRect(buffers.granite, getGroundY, 668, 2468, 18.5, 3.4, 0.06, 0.16);
-  emitSurveyRect(buffers.granite, getGroundY, 742, 2506, 14.2, 3.1, 0.06, 0.14);
   emitSurveyRect(buffers.granite, getGroundY, 628, 2462, 4.6, 11.8, 0.07, 0.08);
-  emitSurveyRect(buffers.granite, getGroundY, 690, 2438, 10.4, 3.2, 0.06, 0.2);
-  emitSurveyRect(buffers.granite, getGroundY, 704, 2568, 9.6, 2.8, 0.06, 0.24);
+  emitSurveyRect(buffers.granite, getGroundY, 690, 2456, 10.4, 3.2, 0.06, 0.2);
   const lawnBeds = [
     [560, 2488, 7.4, 4.6, 0.2],
     [588, 2588, 8.2, 5.0, -0.15],
     [624, 2624, 7.6, 4.4, 0.1],
-    [668, 2648, 8.0, 4.8, 0.18],
-    [724, 2636, 7.2, 4.2, -0.12],
+    [668, 2678, 8.0, 4.8, 0.18],
+    [724, 2688, 7.2, 4.2, -0.12],
     [776, 2608, 6.8, 4.0, 0.22],
     [792, 2368, 6.4, 3.8, 0.08],
     [548, 2396, 6.2, 3.6, -0.2],
@@ -1191,12 +1257,15 @@ function addStationInterchange(group, buffers, getGroundY) {
   }
 
   const chak = drawChakRoad(group, buffers, getGroundY, CHAK_CHEUNG_STREET, 2.55);
-  drawChakRoad(group, buffers, getGroundY, CHAK_CHEUNG_HYATT_LINK, 2.15);
-  drawChakRoad(group, buffers, getGroundY, CHAK_CHEUNG_HYATT_TURN, 2.05);
+  drawChakRoad(group, buffers, getGroundY, STATION_TERMINUS_NORTH, 2.15);
+  drawChakRoad(group, buffers, getGroundY, STATION_TERMINUS_SOUTH, 2.05);
+  drawChakRoad(group, buffers, getGroundY, STATION_TERMINUS_LOOP, 2.15);
+  drawChakRoad(group, buffers, getGroundY, CYT_HYATT_LOOP, 2.05);
+  drawChakRoad(group, buffers, getGroundY, HYATT_SOUTH_DRIVE, 2.05);
   drawChakRoad(group, buffers, getGroundY, CHAK_CHEUNG_MC_TURN, 2.15);
 
-  addRoundabout(buffers, getGroundY, 612, 2472, 5.6);
-  addRoundabout(buffers, getGroundY, 748, 2512, 4.8);
+  addRoundabout(buffers, getGroundY, 708.4, 2563.8, 5.06);
+  addRoundabout(buffers, getGroundY, 722.9, 2661.1, 4.95);
 
   if (chak.length >= 2) {
     const zebraAt = [0.22, 0.4, 0.58, 0.76];
@@ -1228,9 +1297,9 @@ function addStationInterchange(group, buffers, getGroundY) {
   }
 
   // Covered taxi / minibus / KMB bays outside University Station Exit B.
-  addCoveredBay(group, getGroundY, 624, 2456, 1.18, 'kmb', 0xc9a227);
-  addCoveredBay(group, getGroundY, 636, 2466, 1.18, 'minibus', 0x2f6f4a);
-  addCoveredBay(group, getGroundY, 648, 2474, 1.15, 'taxi', 0xc4283a);
+  addCoveredBay(group, getGroundY, 646, 2462, 1.18, 'kmb', 0xc9a227);
+  addCoveredBay(group, getGroundY, 662, 2468, 1.18, 'minibus', 0x2f6f4a);
+  addCoveredBay(group, getGroundY, 678, 2474, 1.15, 'taxi', 0xc4283a);
   addShelter(group, getGroundY, 656, 2476, 1.15, 'chak-cheung-stop');
   addShelter(group, getGroundY, 708, 2494, 1.15, 'hyatt-chak-cheung-stop');
 
@@ -1444,8 +1513,8 @@ export function createCampusRoads(THREE, options) {
   emitNamedCrossing(buffers, getGroundY, RESIDENCE_ROAD, 527, 2073, 2.1);
   emitNamedCrossing(buffers, getGroundY, RESIDENCE_ROAD, 431, 2098, 2.1);
   emitNamedCrossing(buffers, getGroundY, TAI_PO_ROAD, 205, 2242, 3.35);
-  emitNamedCrossing(buffers, getGroundY, CHAK_CHEUNG_STREET, 612, 2472, 2.55);
-  emitNamedCrossing(buffers, getGroundY, CHAK_CHEUNG_STREET, 688, 2496, 2.55);
+  emitNamedCrossing(buffers, getGroundY, CHAK_CHEUNG_STREET, 619, 2415, 2.55);
+  emitNamedCrossing(buffers, getGroundY, STATION_TERMINUS_NORTH, 688, 2456, 2.15);
 
   // East Rail and Tolo Highway / Tai Po Road are owned by campus-railway.js and campus-highways.js.
 
