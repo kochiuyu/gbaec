@@ -266,17 +266,23 @@ function makeMaterials() {
       emissive: 0xf0e2b8,
       emissiveIntensity: 0.18,
     }),
-    pierDeck: new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.7 }),
-    pierRoof: new THREE.MeshStandardMaterial({ color: 0xf4f7f8, roughness: 0.42 }),
-    pierBlue: new THREE.MeshStandardMaterial({ color: 0x2f6f9a, roughness: 0.46, metalness: 0.08 }),
-    pierCol: new THREE.MeshStandardMaterial({ color: 0xe8eef2, roughness: 0.4, metalness: 0.12 }),
+    pierDeck: new THREE.MeshStandardMaterial({ color: 0xe4e0d6, roughness: 0.68 }),
+    pierRoof: new THREE.MeshStandardMaterial({ color: 0xf7fafb, roughness: 0.38 }),
+    pierBlue: new THREE.MeshStandardMaterial({ color: 0x2a6f9c, roughness: 0.42, metalness: 0.1 }),
+    pierWhite: new THREE.MeshStandardMaterial({ color: 0xf4f7f8, roughness: 0.4, metalness: 0.06 }),
+    pierCol: new THREE.MeshStandardMaterial({ color: 0xeef3f6, roughness: 0.36, metalness: 0.14 }),
     pierSign: new THREE.MeshStandardMaterial({ color: 0x1f5f8a, roughness: 0.48 }),
-    steel: new THREE.MeshStandardMaterial({ color: 0xd5dbe0, roughness: 0.32, metalness: 0.62 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0xd5dbe0, roughness: 0.28, metalness: 0.68 }),
+    timber: new THREE.MeshStandardMaterial({ color: 0x8d6842, roughness: 0.78 }),
+    fender: new THREE.MeshStandardMaterial({ color: 0x2c3033, roughness: 0.72 }),
+    foam: new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.78, depthWrite: false,
+    }),
     floatDeck: new THREE.MeshStandardMaterial({ color: 0xb7c0c4, roughness: 0.52, metalness: 0.16 }),
     canopy: new THREE.MeshStandardMaterial({ color: 0xf7f5ef, roughness: 0.4 }),
-    hull: new THREE.MeshStandardMaterial({ color: 0xf3f6f7, roughness: 0.38, metalness: 0.08 }),
-    hullStripe: new THREE.MeshStandardMaterial({ color: 0x2a6d96, roughness: 0.4 }),
-    cabin: new THREE.MeshStandardMaterial({ color: 0xe8eef1, roughness: 0.36 }),
+    hull: new THREE.MeshStandardMaterial({ color: 0xf6f8f9, roughness: 0.34, metalness: 0.1 }),
+    hullStripe: new THREE.MeshStandardMaterial({ color: 0x1f6a9a, roughness: 0.38 }),
+    cabin: new THREE.MeshStandardMaterial({ color: 0xeef3f6, roughness: 0.34 }),
     window: new THREE.MeshStandardMaterial({
       color: 0x7aa0b4,
       roughness: 0.18,
@@ -416,31 +422,70 @@ function ringAxes(ring) {
 }
 
 function addBollard(group, mats, x, y, z) {
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.62, 8), mats.bollard);
-  post.position.set(x, y + 0.31, z);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.68, 10), mats.steel);
+  post.position.set(x, y + 0.34, z);
   post.castShadow = true;
   group.add(post);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), mats.bollard);
-  cap.position.set(x, y + 0.66, z);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), mats.steel);
+  cap.position.set(x, y + 0.72, z);
   group.add(cap);
+}
+
+function makePierSignTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#1f5f8a';
+  ctx.fillRect(0, 0, 1024, 256);
+  ctx.strokeStyle = '#f4f8fb';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(12, 12, 1000, 232);
+  ctx.fillStyle = '#f7fbfe';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 78px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif';
+  ctx.fillText('馬料水碼頭', 512, 92);
+  ctx.font = 'bold 42px "Noto Sans", "WenQuanYi Micro Hei", sans-serif';
+  ctx.fillText('MA LIU SHUI PIER', 512, 176);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function pierLocal(ax, lx, t) {
+  return [
+    ax.x + Math.cos(ax.yaw) * lx + Math.sin(ax.yaw) * t,
+    ax.z - Math.sin(ax.yaw) * lx + Math.cos(ax.yaw) * t,
+  ];
 }
 
 function addCoveredPier(group, mats, ring, title) {
   const pier = new THREE.Group();
   pier.name = title;
   const ax = ringAxes(ring);
-  const deckLen = Math.max(ax.len, 18) + 7;
-  const deckWid = Math.max(ax.wid, 4.6);
-  pier.add(box(deckWid, 0.22, deckLen, mats.pierDeck, ax.x, WATER_Y + 0.8, ax.z, ax.yaw));
-  const roofY = WATER_Y + 2.68;
-  pier.add(box(deckWid + 0.86, 0.08, deckLen - 0.4, mats.pierBlue, ax.x, roofY - 0.12, ax.z, ax.yaw));
-  pier.add(box(deckWid + 0.62, 0.1, deckLen - 0.7, mats.pierRoof, ax.x, roofY, ax.z, ax.yaw));
-  pier.add(box(deckWid * 0.42, 0.16, deckLen - 1.4, mats.pierRoof, ax.x, roofY + 0.12, ax.z, ax.yaw));
+  const deckLen = Math.max(ax.len, 20) + 8;
+  const deckWid = Math.max(ax.wid, 5.4);
+  pier.add(box(deckWid, 0.24, deckLen, mats.pierDeck, ax.x, WATER_Y + 0.82, ax.z, ax.yaw));
+  pier.add(box(deckWid + 0.08, 0.18, deckLen + 0.08, mats.pierBlue, ax.x, WATER_Y + 0.62, ax.z, ax.yaw));
+  pier.add(box(deckWid + 0.02, 0.08, deckLen + 0.02, mats.pierWhite, ax.x, WATER_Y + 0.74, ax.z, ax.yaw));
+
+  const roofY = WATER_Y + 2.78;
+  const bayW = deckWid * 0.42;
+  for (const side of [-1, 1]) {
+    const [bx, bz] = pierLocal(ax, side * deckWid * 0.28, 0);
+    pier.add(box(bayW + 0.42, 0.12, deckLen - 0.35, mats.pierBlue, bx, roofY - 0.16, bz, ax.yaw));
+    pier.add(box(bayW + 0.22, 0.12, deckLen - 0.7, mats.pierRoof, bx, roofY, bz, ax.yaw));
+    pier.add(box(bayW * 0.5, 0.14, deckLen - 1.5, mats.pierWhite, bx, roofY + 0.14, bz, ax.yaw));
+  }
+
   pier.add(
     box(
-      4.4,
+      4.6,
       0.18,
-      10.4,
+      10.8,
       mats.promenade,
       ax.x - Math.sin(ax.yaw) * (deckLen * 0.48),
       PROMENADE_Y + 0.12,
@@ -448,64 +493,71 @@ function addCoveredPier(group, mats, ring, title) {
       ax.yaw
     )
   );
-  const cols = 8;
+
+  const cols = 9;
   for (let i = 0; i < cols; i++) {
-    const t = (i / (cols - 1) - 0.5) * (deckLen - 1.1);
+    const t = (i / (cols - 1) - 0.5) * (deckLen - 1.2);
     for (const side of [-1, 1]) {
-      const lx = side * (deckWid * 0.42);
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.86, 8), mats.pierCol);
-      const ox = Math.cos(ax.yaw) * lx + Math.sin(ax.yaw) * t;
-      const oz = -Math.sin(ax.yaw) * lx + Math.cos(ax.yaw) * t;
-      col.position.set(ax.x + ox, WATER_Y + 1.66, ax.z + oz);
+      const [cx, cz] = pierLocal(ax, side * (deckWid * 0.44), t);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.92, 10), mats.pierCol);
+      col.position.set(cx, WATER_Y + 1.7, cz);
       col.castShadow = true;
       pier.add(col);
     }
   }
-  const sign = box(deckWid * 0.88, 0.38, 0.07, mats.pierSign, ax.x, WATER_Y + 2.28, ax.z, ax.yaw);
+
+  const signMat = new THREE.MeshStandardMaterial({
+    map: makePierSignTexture(), roughness: 0.42, metalness: 0.04,
+  });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(deckWid * 0.92, 0.62), signMat);
+  const [sx, sz] = pierLocal(ax, 0, deckLen * 0.42);
+  sign.position.set(sx, WATER_Y + 2.32, sz);
+  sign.rotation.y = ax.yaw;
   pier.add(sign);
+  const signBack = sign.clone();
+  signBack.rotation.y = ax.yaw + Math.PI;
+  pier.add(signBack);
+
   for (const side of [-1, 1]) {
-    const rail = box(0.05, 0.46, deckLen - 0.4, mats.steel, 0, 0, 0, ax.yaw);
-    const lx = side * (deckWid * 0.48);
-    rail.position.set(ax.x + Math.cos(ax.yaw) * lx, WATER_Y + 1.12, ax.z - Math.sin(ax.yaw) * lx);
+    const rail = box(0.05, 0.5, deckLen - 0.35, mats.steel, 0, 0, 0, ax.yaw);
+    const [rx, rz] = pierLocal(ax, side * (deckWid * 0.49), 0);
+    rail.position.set(rx, WATER_Y + 1.16, rz);
     pier.add(rail);
-    for (let i = 0; i < 7; i++) {
-      const t = (i / 6 - 0.5) * (deckLen - 1.4);
-      addBollard(
-        pier,
-        mats,
-        ax.x + Math.cos(ax.yaw) * side * (deckWid * 0.38) + Math.sin(ax.yaw) * t,
-        WATER_Y + 0.9,
-        ax.z - Math.sin(ax.yaw) * side * (deckWid * 0.38) + Math.cos(ax.yaw) * t
-      );
+    for (let i = 0; i < 8; i++) {
+      const t = (i / 7 - 0.5) * (deckLen - 1.5);
+      const [bx, bz] = pierLocal(ax, side * (deckWid * 0.4), t);
+      addBollard(pier, mats, bx, WATER_Y + 0.92, bz);
+    }
+    for (let i = 0; i < 10; i++) {
+      const t = (i / 9 - 0.5) * (deckLen - 0.6);
+      const [fx, fz] = pierLocal(ax, side * (deckWid * 0.52 + 0.08), t);
+      const timber = box(0.12, 0.42, 0.55, mats.timber, fx, WATER_Y + 0.52, fz, ax.yaw);
+      pier.add(timber);
+      const rubber = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.38, 10), mats.fender);
+      rubber.rotation.z = Math.PI / 2;
+      rubber.rotation.y = ax.yaw;
+      rubber.position.set(fx + Math.cos(ax.yaw) * side * 0.12, WATER_Y + 0.28, fz - Math.sin(ax.yaw) * side * 0.12);
+      pier.add(rubber);
     }
   }
-  for (let i = 0; i < 6; i++) {
-    const t = (i / 5 - 0.5) * (deckLen - 0.8);
-    for (const side of [-0.36, 0.36]) {
-      const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.55, 7), mats.concrete);
-      pile.position.set(
-        ax.x + Math.sin(ax.yaw) * t + Math.cos(ax.yaw) * side * deckWid,
-        WATER_Y - 0.12,
-        ax.z + Math.cos(ax.yaw) * t - Math.sin(ax.yaw) * side * deckWid
-      );
+
+  for (let i = 0; i < 7; i++) {
+    const t = (i / 6 - 0.5) * (deckLen - 0.8);
+    for (const side of [-0.38, 0.38]) {
+      const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.62, 8), mats.concrete);
+      const [px, pz] = pierLocal(ax, side * deckWid, t);
+      pile.position.set(px, WATER_Y - 0.1, pz);
       pier.add(pile);
     }
   }
+
   for (const side of [-1, 1]) {
-    const berth = box(1.7, 0.14, 5.6, mats.floatDeck, 0, 0, 0, ax.yaw);
-    const lx = side * (deckWid * 0.5 + 1.2);
-    berth.position.set(
-      ax.x + Math.cos(ax.yaw) * lx + Math.sin(ax.yaw) * 1.4,
-      WATER_Y + 0.2,
-      ax.z - Math.sin(ax.yaw) * lx + Math.cos(ax.yaw) * 1.4
-    );
+    const lx = side * (deckWid * 0.5 + 1.25);
+    const [bx, bz] = pierLocal(ax, lx, 1.2);
+    const berth = box(1.75, 0.12, 6.2, mats.floatDeck, bx, WATER_Y + 0.18, bz, ax.yaw);
     pier.add(berth);
-    const gang = box(0.7, 0.08, 2.4, mats.canopy, 0, 0, 0, ax.yaw);
-    gang.position.set(
-      ax.x + Math.cos(ax.yaw) * (lx * 0.52) + Math.sin(ax.yaw) * 1.4,
-      WATER_Y + 0.52,
-      ax.z - Math.sin(ax.yaw) * (lx * 0.52) + Math.cos(ax.yaw) * 1.4
-    );
+    const [gx, gz] = pierLocal(ax, lx * 0.52, 1.2);
+    const gang = box(0.72, 0.08, 2.5, mats.canopy, gx, WATER_Y + 0.52, gz, ax.yaw);
     gang.rotation.z = side * 0.16;
     pier.add(gang);
   }
@@ -566,52 +618,59 @@ function addNewPier(group, mats, ring, landing) {
 function makeKaito(mats, name) {
   const boat = new THREE.Group();
   boat.name = name;
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.78, 9.2), mats.hull);
-  hull.position.y = 0.18;
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.72, 9.6), mats.hull);
+  hull.position.y = 0.08;
   hull.castShadow = true;
   boat.add(hull);
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.35, 2.6, 4), mats.hull);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.42, 2.7, 5), mats.hull);
   bow.rotation.x = Math.PI / 2;
   bow.rotation.y = Math.PI / 4;
-  bow.position.set(0, 0.22, 5.6);
+  bow.position.set(0, 0.1, 5.85);
   boat.add(bow);
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.76, 0.14, 8.8), mats.hullStripe);
-  stripe.position.y = 0.34;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.16, 9.1), mats.hullStripe);
+  stripe.position.y = 0.22;
   boat.add(stripe);
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.28, 3.8), mats.cabin);
-  cabin.position.set(0, 1.18, -0.4);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.22, 4.1), mats.cabin);
+  cabin.position.set(0, 1.08, -0.35);
   cabin.castShadow = true;
   boat.add(cabin);
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.46, 2.9), mats.window);
-  glass.position.set(0, 1.34, -0.22);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.44, 3.15), mats.window);
+  glass.position.set(0, 1.22, -0.18);
   boat.add(glass);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.1, 3.9), mats.pierBlue);
-  roof.position.set(0, 1.86, -0.4);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.1, 4.2), mats.pierBlue);
+  roof.position.set(0, 1.74, -0.35);
   boat.add(roof);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.05, 8.6), mats.steel);
+  rail.position.y = 0.5;
+  boat.add(rail);
   boat.userData.bob = hash2(name.length, 3.1) * Math.PI * 2;
+  boat.userData.draft = 0.1;
+  boat.scale.setScalar(1.28);
   return boat;
 }
 
 function makeSailboat(mats, name) {
   const boat = new THREE.Group();
   boat.name = name;
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.52, 5.8), mats.hull);
-  hull.position.y = 0.16;
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.42, 5.4), mats.hull);
+  hull.position.y = 0.08;
   hull.castShadow = true;
   boat.add(hull);
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.86, 1.7, 4), mats.hull);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.78, 1.55, 4), mats.hull);
   bow.rotation.x = Math.PI / 2;
   bow.rotation.y = Math.PI / 4;
-  bow.position.set(0, 0.16, 3.5);
+  bow.position.set(0, 0.08, 3.25);
   boat.add(bow);
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 5.6, 6), mats.mast);
-  mast.position.set(0, 2.9, 0.15);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 5.8, 6), mats.mast);
+  mast.position.set(0, 2.95, 0.12);
   boat.add(mast);
-  const sail = new THREE.Mesh(new THREE.ConeGeometry(1.7, 4.2, 3), mats.sail);
-  sail.position.set(0.22, 2.7, 0.05);
+  const sail = new THREE.Mesh(new THREE.ConeGeometry(1.55, 4.4, 3), mats.sail);
+  sail.position.set(0.18, 2.75, 0.02);
   sail.rotation.z = 0.08;
   boat.add(sail);
   boat.userData.bob = hash2(name.length + 2, 1.7) * Math.PI * 2;
+  boat.userData.draft = 0.05;
+  boat.scale.setScalar(1.35);
   return boat;
 }
 
@@ -619,40 +678,72 @@ function addFerries(group, mats, pierRing) {
   const ax = ringAxes(pierRing);
   const fleet = new THREE.Group();
   fleet.name = 'ma-liu-shui-kaito-ferries';
-  const specs = [
-    { kind: 'kaito', name: 'kaito-moored-north', along: -5.4, sea: 8.2, yaw: ax.yaw + 0.08, speed: 0.0 },
-    { kind: 'kaito', name: 'kaito-moored-south', along: 6.0, sea: 8.6, yaw: ax.yaw - 0.04, speed: 0.0 },
-    { kind: 'kaito', name: 'kaito-gliding', along: 16, sea: 24, yaw: ax.yaw + 1.15, speed: 0.045 },
-    { kind: 'sail', name: 'sailboat-harbour-a', along: 28, sea: 38, yaw: ax.yaw + 0.7, speed: 0.02 },
-    { kind: 'sail', name: 'sailboat-harbour-b', along: -18, sea: 42, yaw: ax.yaw - 0.9, speed: 0.018 },
+  const kaito = makeKaito(mats, 'kaito-moored-pier');
+  const berth = Math.max(ax.wid, 5.4) * 0.5 + 5.8;
+  const [kx, kz] = pierLocal(ax, berth, 0.6);
+  kaito.position.set(kx, WATER_Y + 0.1, kz);
+  kaito.rotation.y = ax.yaw;
+  kaito.userData.base = [kx, kz, kaito.rotation.y];
+  kaito.userData.speed = 0;
+  fleet.add(kaito);
+
+  const sailSpecs = [
+    { name: 'sailboat-harbour-a', east: 1188, south: 1188, yaw: 0.55 },
+    { name: 'sailboat-harbour-b', east: 1264, south: 1328, yaw: -0.35 },
+    { name: 'sailboat-harbour-c', east: 1348, south: 1588, yaw: 0.95 },
+    { name: 'sailboat-harbour-d', east: 1420, south: 1868, yaw: -0.7 },
+    { name: 'sailboat-harbour-e', east: 1288, south: 2088, yaw: 0.28 },
   ];
-  const boats = [];
-  specs.forEach((spec) => {
-    const boat = spec.kind === 'sail' ? makeSailboat(mats, spec.name) : makeKaito(mats, spec.name);
-    const x = ax.x + Math.sin(ax.yaw) * spec.along + Math.cos(ax.yaw) * spec.sea;
-    const z = ax.z + Math.cos(ax.yaw) * spec.along - Math.sin(ax.yaw) * spec.sea;
-    boat.position.set(x, WATER_Y + 0.12, z);
+  const boats = [kaito];
+  sailSpecs.forEach((spec) => {
+    const boat = makeSailboat(mats, spec.name);
+    const [x, z] = surveyToScene(spec.east, spec.south);
+    boat.position.set(x, WATER_Y + 0.04, z);
     boat.rotation.y = spec.yaw;
     boat.userData.base = [x, z, spec.yaw];
-    boat.userData.speed = spec.speed;
+    boat.userData.speed = 0.012;
     fleet.add(boat);
     boats.push(boat);
   });
   fleet.onBeforeRender = () => {
     const t = performance.now() * 0.001;
     boats.forEach((boat) => {
-      const bob = Math.sin(t * 1.15 + boat.userData.bob) * 0.035;
-      boat.position.y = WATER_Y + 0.12 + bob;
-      boat.rotation.z = Math.sin(t * 0.9 + boat.userData.bob) * 0.02;
+      const bob = Math.sin(t * 1.15 + boat.userData.bob) * 0.028;
+      boat.position.y = WATER_Y + (boat.userData.draft || 0.05) + bob;
+      boat.rotation.z = Math.sin(t * 0.9 + boat.userData.bob) * 0.018;
       if (boat.userData.speed) {
         const [bx, bz, yaw] = boat.userData.base;
-        const drift = Math.sin(t * boat.userData.speed * 8) * 6.5;
+        const drift = Math.sin(t * boat.userData.speed * 8) * 4.2;
         boat.position.x = bx + Math.sin(yaw) * drift;
         boat.position.z = bz + Math.cos(yaw) * drift;
       }
     });
   };
   group.add(fleet);
+}
+
+function addShoreFoam(group, mats, toe) {
+  const geo = new THREE.SphereGeometry(0.28, 6, 5);
+  const mesh = new THREE.InstancedMesh(geo, mats.foam, toe.length * 2);
+  const dummy = new THREE.Object3D();
+  let n = 0;
+  toe.forEach((p, i) => {
+    if (i % 2) return;
+    const f = frameAt(toe, i);
+    for (let k = 0; k < 2; k++) {
+      const sea = 1.15 + k * 0.55 + hash2(p[0], p[1] + k) * 0.22;
+      dummy.position.set(p[0] + f.sx * sea, WATER_Y + 0.16, p[1] + f.sz * sea);
+      dummy.rotation.set(0, hash2(i, k) * 3, 0);
+      const s = 0.95 + hash2(p[1], k) * 0.85;
+      dummy.scale.set(s * 2.1, 0.28, s * 1.35);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(n++, dummy.matrix);
+    }
+  });
+  mesh.count = n;
+  mesh.name = 'coast-sea-foam';
+  mesh.renderOrder = 3;
+  group.add(mesh);
 }
 
 function addLandingSteps(group, mats, east, south, name) {
@@ -1547,6 +1638,7 @@ export function createCampusCoastline(data, opts = {}) {
   addMesh(group, wallGeometry(wallBack, SEAWALL_TOP, WATER_Y + 0.02), mats.concrete, 'coast-seawall-face');
   addMesh(group, ribbonGeometry(toe, riprap, SEAWALL_BOT + 0.22, WATER_Y - 0.12), mats.granite, 'coast-riprap-apron');
   addRiprap(group, mats, toe);
+  addShoreFoam(group, mats, toe);
   addRailingsAndLamps(group, mats, crest);
 
   const horizon = addHorizon(group, mats, data);
