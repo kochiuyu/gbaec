@@ -88,28 +88,62 @@ const CHAK_CHEUNG_STREET = [
   [684.9, 2324.0], [714.0, 2328.6], [750.2, 2339.9], [760.7, 2342.7],
   [789.1, 2344.7], [818.4, 2346.6],
 ];
+// OSM service roads around University Station, CYT and the Hyatt.
 const STATION_TERMINUS_NORTH = [
-  [630.2, 2441.8], [639.4, 2444.5], [687.5, 2456.3], [698.6, 2458.9],
-  [706.4, 2464.7], [708.5, 2476.1], [703.1, 2487.3], [721.8, 2492.3], [740.7, 2497.2],
+  [630.2, 2441.8], [633.0, 2442.9], [637.9, 2444.2], [639.4, 2444.5],
+  [687.5, 2456.3], [698.6, 2458.9], [702.7, 2460.8], [706.4, 2464.7],
+  [708.2, 2469.1], [708.5, 2476.1], [706.7, 2481.5], [703.1, 2487.3],
+  [712.1, 2489.9], [721.8, 2492.3], [740.7, 2497.2],
 ];
 const STATION_TERMINUS_SOUTH = [
-  [623.1, 2468.5], [647.1, 2454.9], [675.2, 2461.7], [683.2, 2476.3],
-  [690.3, 2484.2], [703.1, 2487.3],
+  [623.1, 2468.5], [627.9, 2467.4], [634.0, 2464.1], [639.1, 2459.4],
+  [647.1, 2454.9], [675.2, 2461.7], [677.9, 2463.5], [680.7, 2469.4],
+  [683.2, 2476.3], [686.6, 2481.3], [690.3, 2484.2], [703.1, 2487.3],
+];
+const STATION_BAY_INNER = [
+  [639.1, 2459.4], [646.9, 2461.4], [680.7, 2469.4],
+];
+const STATION_BAY_OUTER = [
+  [634.0, 2464.1], [642.3, 2466.3], [683.2, 2476.3],
 ];
 const STATION_TERMINUS_LOOP = [
-  [623.7, 2500.4], [656.1, 2516.1], [680.2, 2512.7], [695.1, 2519.7],
-  [710.8, 2525.0], [731.2, 2528.7], [740.7, 2497.2],
+  [694.8, 2499.3], [690.9, 2504.0], [686.0, 2508.8], [680.2, 2512.7],
+  [675.0, 2515.1], [672.7, 2515.8], [664.8, 2516.8], [656.1, 2516.1],
+  [634.9, 2511.3], [619.7, 2507.8], [613.4, 2504.5], [608.9, 2500.5],
+  [606.2, 2497.2], [602.5, 2489.5], [600.5, 2483.6], [599.4, 2479.2],
+  [600.1, 2471.0], [603.9, 2459.9], [607.7, 2456.0],
 ];
-const CYT_HYATT_LOOP = [
-  [695.4, 2543.0], [710.0, 2544.3], [727.6, 2549.6], [741.5, 2567.1],
-  [743.0, 2573.2], [736.5, 2596.7], [724.8, 2598.8], [710.7, 2572.6],
-  [698.6, 2565.4], [689.2, 2574.5], [682.7, 2555.2],
+const STATION_TO_CYT = [
+  [703.1, 2487.3], [706.3, 2495.4], [705.3, 2499.0], [701.0, 2515.1],
+  [700.3, 2520.5], [695.1, 2519.7], [693.2, 2521.7], [690.7, 2527.8],
+  [689.4, 2532.4], [690.2, 2538.1], [695.4, 2543.0],
+];
+const CYT_EAST_LOOP = [
+  [695.4, 2543.0], [710.0, 2544.3], [719.1, 2545.8], [727.6, 2549.6],
+  [735.3, 2556.6], [741.5, 2567.1], [743.0, 2573.2], [742.7, 2584.5],
+  [739.1, 2594.2], [732.9, 2598.7], [724.8, 2598.8], [718.4, 2593.0],
+  [713.3, 2580.8], [710.7, 2572.6],
+];
+const CYT_WEST_LOOP = [
+  [690.2, 2538.1], [683.2, 2541.2], [679.8, 2536.7], [674.4, 2535.0],
+  [668.5, 2537.1], [665.3, 2542.5], [665.3, 2545.7], [668.4, 2551.1],
+  [674.2, 2553.4], [680.0, 2551.5], [682.7, 2555.2],
+];
+// OSM way 804319426, the service loop on the north side of the Hyatt.
+// Several surveyed nodes fall inside the hotel ring, so those vertices are
+// held just outside the OSM building outline and the loop stays on the road.
+const HYATT_NORTH_DRIVE = [
+  [742.9, 2554.5], [734.2, 2562.9], [725.4, 2571.3], [722.0, 2576.7],
+  [719.7, 2583.1], [718.3, 2590.8], [715.7, 2595.7], [714.8, 2588.5],
+  [711.6, 2582.4], [706.4, 2576.2], [700.6, 2570.4], [694.8, 2565.2],
+  [689.2, 2560.6], [684.4, 2557.2], [682.7, 2555.2],
 ];
 const HYATT_SOUTH_DRIVE = [
-  [724.8, 2598.8], [731.7, 2639.7], [729.6, 2655.1], [722.9, 2661.1],
+  [724.8, 2598.8], [724.6, 2605.2], [725.5, 2611.8], [731.7, 2639.7],
+  [732.0, 2647.7], [729.6, 2655.1], [723.31, 2660.93],
 ];
 const CHAK_CHEUNG_MC_TURN = [
-  [687.5, 2456.3], [690.1, 2447.2], [695.6, 2448.5],
+  [687.5, 2456.3], [689.1, 2451.2], [690.1, 2447.2],
 ];
 const TOLO_WEST_BUFFER = [
   [812, 2368], [808, 2424], [802, 2488], [794, 2556], [786, 2628], [778, 2708],
@@ -925,8 +959,9 @@ function pointInSurveyRing(east, south, ring) {
 }
 
 const TERMINUS_PAVE = [
-  [612, 2438], [628, 2436], [688, 2448], [748, 2468], [752, 2508],
-  [732, 2536], [688, 2528], [640, 2518], [612, 2496], [604, 2464],
+  [604, 2440], [630, 2438], [688, 2448], [746, 2466], [748, 2504],
+  [736, 2532], [700, 2528], [656, 2520], [620, 2512], [600, 2488],
+  [598, 2462],
 ];
 const PRECINCT_PLANTED = [
   [548, 2368, 572, 2428],
@@ -1259,13 +1294,18 @@ function addStationInterchange(group, buffers, getGroundY) {
   const chak = drawChakRoad(group, buffers, getGroundY, CHAK_CHEUNG_STREET, 2.55);
   drawChakRoad(group, buffers, getGroundY, STATION_TERMINUS_NORTH, 2.15);
   drawChakRoad(group, buffers, getGroundY, STATION_TERMINUS_SOUTH, 2.05);
-  drawChakRoad(group, buffers, getGroundY, STATION_TERMINUS_LOOP, 2.15);
-  drawChakRoad(group, buffers, getGroundY, CYT_HYATT_LOOP, 2.05);
+  drawChakRoad(group, buffers, getGroundY, STATION_BAY_INNER, 1.55);
+  drawChakRoad(group, buffers, getGroundY, STATION_BAY_OUTER, 1.55);
+  drawChakRoad(group, buffers, getGroundY, STATION_TERMINUS_LOOP, 1.85);
+  drawChakRoad(group, buffers, getGroundY, STATION_TO_CYT, 1.95);
+  drawChakRoad(group, buffers, getGroundY, CYT_EAST_LOOP, 2.05);
+  drawChakRoad(group, buffers, getGroundY, CYT_WEST_LOOP, 1.85);
+  drawChakRoad(group, buffers, getGroundY, HYATT_NORTH_DRIVE, 1.75);
   drawChakRoad(group, buffers, getGroundY, HYATT_SOUTH_DRIVE, 2.05);
   drawChakRoad(group, buffers, getGroundY, CHAK_CHEUNG_MC_TURN, 2.15);
 
-  addRoundabout(buffers, getGroundY, 708.4, 2563.8, 5.06);
-  addRoundabout(buffers, getGroundY, 722.9, 2661.1, 4.95);
+  addRoundabout(buffers, getGroundY, 708.66, 2563.51, 5.06);
+  addRoundabout(buffers, getGroundY, 723.31, 2660.93, 4.95);
 
   if (chak.length >= 2) {
     const zebraAt = [0.22, 0.4, 0.58, 0.76];
@@ -1297,11 +1337,11 @@ function addStationInterchange(group, buffers, getGroundY) {
   }
 
   // Covered taxi / minibus / KMB bays outside University Station Exit B.
-  addCoveredBay(group, getGroundY, 646, 2462, 1.18, 'kmb', 0xc9a227);
-  addCoveredBay(group, getGroundY, 662, 2468, 1.18, 'minibus', 0x2f6f4a);
-  addCoveredBay(group, getGroundY, 678, 2474, 1.15, 'taxi', 0xc4283a);
-  addShelter(group, getGroundY, 656, 2476, 1.15, 'chak-cheung-stop');
-  addShelter(group, getGroundY, 708, 2494, 1.15, 'hyatt-chak-cheung-stop');
+  addCoveredBay(group, getGroundY, 648, 2458, 1.32, 'kmb', 0xc9a227);
+  addCoveredBay(group, getGroundY, 664, 2464, 1.32, 'minibus', 0x2f6f4a);
+  addCoveredBay(group, getGroundY, 678, 2472, 1.28, 'taxi', 0xc4283a);
+  addShelter(group, getGroundY, 656, 2470, 1.28, 'chak-cheung-stop');
+  addShelter(group, getGroundY, 712, 2492, 1.22, 'hyatt-chak-cheung-stop');
 
   const trees = [
     [618, 2492, 1.0, false], [646, 2504, 1.05, true], [678, 2518, 0.98, false],

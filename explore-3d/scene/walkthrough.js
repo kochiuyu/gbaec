@@ -1900,7 +1900,7 @@ function extrudeFootprint(pts, y0, y1, color, opts = {}) {
 
 // Hyatt tower, OSM way 185253514, in LAE survey metres. Placed with the same
 // 0.55 anchor as CYT. No eastward nudge.
-const HYATT_TOWER = [[678.9, 2641.6], [685.5, 2640.2], [687.1, 2649.9], [722.7, 2645.2], [720.9, 2633.7], [717.9, 2622.1], [715.0, 2613.5], [711.5, 2604.9], [713.6, 2603.9], [706.1, 2589.5], [697.3, 2576.8], [687.4, 2565.6], [677.3, 2556.6], [664.9, 2572.6], [667.9, 2575.0], [660.8, 2583.5], [663.3, 2585.6], [657.9, 2592.1], [660.6, 2596.1], [665.8, 2601.4], [668.4, 2606.9], [671.2, 2611.2], [669.4, 2612.2]];
+const HYATT_TOWER = [[690.55, 2650.55], [722.99, 2643.42], [722.47, 2632.00], [720.10, 2623.42], [717.35, 2613.83], [713.18, 2604.72], [716.91, 2602.52], [708.85, 2587.90], [700.68, 2576.81], [695.51, 2569.17], [688.61, 2562.99], [681.10, 2557.34], [679.47, 2556.05], [674.20, 2562.40], [668.40, 2572.80], [663.80, 2584.60], [660.80, 2594.22], [662.40, 2606.40], [666.80, 2618.80], [673.40, 2632.40], [681.54, 2640.83], [686.40, 2646.40]];
 
 function hyattWindowMat() {
   const map = makeNoiseCanvas(256, 512, (ctx, w, h) => {
@@ -2076,10 +2076,10 @@ const CYT_OSM_RING = [
 ];
 
 function addCytShell(g) {
-  // Hollow crescent shell on the OSM / LAE roof ring. Upper walls and the roof
-  // follow the surveyed outline. Ground-floor lobby, stairs, lifts, 9/F and
-  // Room 928 stay where the walkthrough placed them, so the ring is not
-  // extruded through z 36-62.
+  // Closed crescent on OSM way 185266979. Upper walls and the white roof follow
+  // every ring edge. Ground-floor lobby, stairs, lifts, 9/F and Room 928 stay
+  // where the walkthrough placed them, so the street-level wall opens only
+  // where the guided walk crosses the crescent.
   const H = 25.4;
   const y0 = 6.35;
   const white = mat(0xf7f6f2, { roughness: 0.46 });
@@ -2087,14 +2087,9 @@ function addCytShell(g) {
   const fin = mat(0xf4f2ec, { roughness: 0.3 });
   const glass = mat(0x3a4f5e, { roughness: 0.08, metalness: 0.5, envMapIntensity: 1.12 });
   const curtain = mat(0x6a808e, { roughness: 0.12, metalness: 0.4, envMapIntensity: 1.05 });
-  const atrium = mat(0x8eafbe, { roughness: 0.06, metalness: 0.32, envMapIntensity: 1.15 });
-  const mullion = mat(0xe6e2d8, { roughness: 0.4 });
-  const roof = extrudeSurvey(CYT_OSM_RING, H - 0.28, H, 0xf7f6f2, { roughness: 0.42 });
+  const roof = extrudeSurvey(CYT_OSM_RING, H - 0.42, H, 0xf7f6f2, { roughness: 0.42 });
   roof.userData.roof = true;
   g.add(roof);
-  // White porch roof over the walkthrough entrance so the lobby ceiling does
-  // not read as a brown rear block north of the OSM crescent.
-  g.add(box(22.4, 0.22, 9.2, whiteSoft, -0.4, 6.15, 39.6));
   const parapet = extrudeSurvey(CYT_OSM_RING, H, H + 0.38, 0xfbfaf6, { roughness: 0.36 });
   parapet.userData.noCast = true;
   g.add(parapet);
@@ -2103,78 +2098,59 @@ function addCytShell(g) {
   const floors = 12;
   const y1 = H - 1.15;
   const fh = (y1 - y0) / floors;
+  const addWallRun = (mx, mz, len, yaw, yA, yB, thick, material) => {
+    const wall = box(thick, yB - yA, len + 0.06, material, mx, (yA + yB) / 2, mz);
+    wall.rotation.y = yaw;
+    g.add(wall);
+    return wall;
+  };
   for (let i = 0; i < sceneRing.length; i++) {
     const a = sceneRing[i];
     const b = sceneRing[(i + 1) % sceneRing.length];
     const dx = b[0] - a[0];
     const dz = b[1] - a[1];
     const len = Math.hypot(dx, dz);
-    if (len < 0.35) continue;
+    if (len < 0.28) continue;
     const mx = (a[0] + b[0]) / 2;
     const mz = (a[1] + b[1]) / 2;
-    // Keep upper walls off the lobby, stair and lift volume.
-    if (mx > -10.2 && mx < 10.2 && mz > 36.2 && mz < 71.2) continue;
     const yaw = Math.atan2(dx, dz);
-    const wall = box(0.42, H - y0, len + 0.08, white, mx, (H + y0) / 2, mz);
-    wall.rotation.y = yaw;
-    g.add(wall);
-    const pane = box(0.12, y1 - y0, Math.max(0.4, len - 0.18), glass, mx, (y0 + y1) / 2, mz);
+    addWallRun(mx, mz, len, yaw, y0, H, 0.46, white);
+    const pane = box(0.12, y1 - y0, Math.max(0.35, len - 0.16), glass, mx, (y0 + y1) / 2, mz);
     pane.rotation.y = yaw;
     pane.userData.noCast = true;
     g.add(pane);
     for (let f = 0; f <= floors; f += 2) {
-      const band = box(0.18, 0.08, len, whiteSoft, mx, y0 + f * fh, mz);
+      const band = box(0.16, 0.08, len, whiteSoft, mx, y0 + f * fh, mz);
       band.rotation.y = yaw;
       band.userData.noCast = true;
       g.add(band);
     }
     if (len > 1.4) {
-      const blade = box(0.28, y1 - y0 - 0.4, 0.42, fin, mx, (y0 + y1) / 2, mz);
+      const blade = box(0.26, y1 - y0 - 0.4, 0.38, fin, mx, (y0 + y1) / 2, mz);
       blade.rotation.y = yaw;
       g.add(blade);
     }
+    // Ground-floor walls follow the OSM crescent. The guided walk crosses
+    // the north curve and continues along the inner east edge, below the
+    // upper wall band, so only those street-level bays stay open.
+    const walkGap = (mx > 2.4 && mx < 8.8 && mz > 48.4 && mz < 63.2)
+      || (mx > -0.4 && mx < 6.0 && mz > 45.6 && mz < 51.0);
+    if (!walkGap) addWallRun(mx, mz, len, yaw, 0.08, y0, 0.5, white);
   }
 
-  // North crescent face toward the station: keep the name, glass and west
-  // portal the guided walk reads, seated on the OSM north curve.
-  const northZ = 44.55;
-  const shellTop = H;
-  g.add(box(1.45, shellTop, 1.25, white, -13.55, shellTop / 2, northZ + 0.2));
-  g.add(box(0.55, shellTop, 0.7, white, -6.95, shellTop / 2, northZ + 0.15));
-  const beamY = shellTop - 0.48;
-  g.add(box(8.7, 0.95, 1.35, white, -10.55, beamY, northZ));
-  const upper = box(5.15, 6.4, 0.14, curtain, -9.35, 18.4, northZ + 0.42);
-  upper.userData.noCast = true;
-  g.add(upper);
-  const atriumH = 13.05;
-  const hall = box(6.5, atriumH, 0.12, atrium, -10.05, 0.4 + atriumH / 2, 36.72);
-  hall.userData.noCast = true;
-  g.add(hall);
-  for (let x = -12.8; x <= -7.5; x += 1.32) {
-    const bar = box(0.07, atriumH, 0.07, mullion, x, 0.4 + atriumH / 2, 36.6);
-    bar.userData.noCast = true;
-    g.add(bar);
-  }
+  // Name and entrance glass sit on the OSM north curve, inside the crescent.
+  const northZ = 44.72;
   const eng = cytWordSign('CHENG YU TUNG BUILDING', 6.6, 0.58);
-  eng.position.set(-10.45, 14.15, northZ - 0.38);
+  eng.position.set(-8.6, 14.15, northZ - 0.28);
   eng.rotation.y = Math.PI;
   g.add(eng);
   const chi = cytVerticalSign('鄭裕彤樓', 0.62, 3.15);
-  chi.position.set(-13.35, 7.6, northZ - 0.42);
+  chi.position.set(-12.15, 7.6, northZ - 0.22);
   chi.rotation.y = Math.PI;
   g.add(chi);
-
-  // Windowed back face behind the classroom doors, so the lobby stays open.
-  const cytBack = facadeMat({
-    wall: '#f7f5f1', glass: '#3e5966', glassAlt: '#314854', band: '#ffffff', mullion: '#f3f1ec',
-    floors: 2, cols: 6, roughness: 0.42, metalness: 0.06,
-  });
-  g.add(box(28, 7, 0.55, cytBack, -1.4, 10.5, 72));
-  const wingShade = box(7.2, 20, 18, new THREE.MeshStandardMaterial({
-    colorWrite: false, depthWrite: false,
-  }), 15.2, 11.4, 38);
-  wingShade.userData.noReceive = true;
-  g.add(wingShade);
+  const upper = box(4.6, 5.8, 0.12, curtain, -8.4, 17.6, northZ + 0.18);
+  upper.userData.noCast = true;
+  g.add(upper);
 }
 
 function buildRoute(foot) {
@@ -4535,6 +4511,7 @@ function buildRoute(foot) {
   // exterior shell instead so the lobby interior stays clear.
   addCytShell(g);
   addHyatt(g);
+  const cytInteriorFrom = g.children.length;
 
   const FZ = 36;
   const GROUND = 5.7;
@@ -5032,6 +5009,23 @@ function buildRoute(foot) {
     pool.position.set(x, ceilingHeight - 0.4, z);
     g.add(pool);
   }
+
+  // The lobby, stairs, lifts and entrance porch stay intact for the walk,
+  // which never climbs above y 40. From the aerial and top-down cameras they
+  // would otherwise read as a brown roof and a rectangular porch outside the
+  // OSM crescent, so those walkthrough pieces hide while the camera is high.
+  const cytInterior = g.children.slice(cytInteriorFrom);
+  const aerialGate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.02, 0.02, 0.02),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+  );
+  aerialGate.frustumCulled = false;
+  aerialGate.position.set(0, 2, 52);
+  aerialGate.onBeforeRender = (_renderer, _scene, camera) => {
+    const showInterior = camera.position.y < 40;
+    for (const child of cytInterior) child.visible = showInterior;
+  };
+  g.add(aerialGate);
 
   return g;
 }

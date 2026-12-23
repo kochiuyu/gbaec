@@ -1386,39 +1386,27 @@ function buildCuhkmcHelipadMarks(THREE, mats, toScene, getGroundY) {
 function buildHyattGardenTerrace(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'hyatt-garden-terrace';
-  const [x, z] = toScene(658, 2616);
+  const [x, z] = toScene(652.4, 2612.8);
   g.position.set(x, Math.max(0.05, getGroundY(x, z) + 0.22), z);
-  addMesh(g, box(THREE, 30.4, 0.12, 21.4, mats.lawn, 0.4, 0.07, 0), false);
-  addMesh(g, box(THREE, 21.4, 0.1, 14.0, mats.poolDeck, 2.4, 0.14, 1.2), false);
-  addMesh(g, box(THREE, 22.2, 0.08, 14.6, mats.warmGranite, 2.4, 0.1, 1.2), false);
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 0.18, 32), mats.pool);
-  pool.scale.set(1.42, 1, 0.92);
-  pool.position.set(2.4, 0.26, 1.2);
+  addMesh(g, box(THREE, 16.8, 0.12, 14.6, mats.lawn, 0.2, 0.07, 0), false);
+  addMesh(g, box(THREE, 12.4, 0.1, 9.6, mats.poolDeck, 1.2, 0.14, 0.6), false);
+  addMesh(g, box(THREE, 12.8, 0.08, 10.0, mats.warmGranite, 1.2, 0.1, 0.6), false);
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.18, 32), mats.pool);
+  pool.scale.set(1.28, 1, 0.9);
+  pool.position.set(1.2, 0.26, 0.6);
   pool.receiveShadow = true;
   g.add(pool);
-  const coping = new THREE.Mesh(new THREE.TorusGeometry(6.55, 0.16, 8, 32), mats.stonePale);
+  const coping = new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.14, 8, 32), mats.stonePale);
   coping.rotation.x = Math.PI / 2;
-  coping.scale.set(1.42, 0.92, 1);
-  coping.position.set(2.4, 0.34, 1.2);
+  coping.scale.set(1.28, 0.9, 1);
+  coping.position.set(1.2, 0.34, 0.6);
   g.add(coping);
-  addMesh(g, box(THREE, 23.2, 0.42, 1.1, mats.hedge, 0.2, 0.32, -8.6), false);
-  addMesh(g, box(THREE, 1.1, 0.42, 15.2, mats.hedge, -12.6, 0.32, 0.2), false);
-  addMesh(g, box(THREE, 1.1, 0.42, 15.2, mats.hedge, 13.0, 0.32, 0.2), false);
-  addMesh(g, box(THREE, 24.6, 0.55, 0.38, mats.stonePale, 0.4, 0.38, 10.4), false);
-  // Landscaped porte-cochère canopy on the Chak Cheung / CYT approach.
-  addMesh(g, box(THREE, 10.2, 0.14, 5.8, mats.silverLite, -1.6, 3.62, -11.4), false);
-  addMesh(g, box(THREE, 9.8, 0.05, 5.5, mats.canopyUnder, -1.6, 3.52, -11.4), false);
-  for (const px of [-5.6, 2.4]) {
-    addMesh(g, cyl(THREE, 0.14, 0.16, 3.5, mats.silver, px, 1.75, -13.4, 12));
-    addMesh(g, cyl(THREE, 0.14, 0.16, 3.5, mats.silver, px, 1.75, -9.4, 12));
-  }
-  for (const lx of [-3.8, -1.6, 0.6]) {
-    addMesh(g, cyl(THREE, 0.1, 0.1, 0.05, mats.porticoGlow, lx, 3.48, -11.4, 10), false);
-  }
-  const palms = [[-9.4, -6.2], [-9.6, 6.4], [10.8, -6.0], [11.0, 6.2], [-4.2, 7.4], [8.4, 7.6]];
-  for (const [px, pz] of palms) addCampusTree(THREE, mats, g, px, 0.1, pz, 1.05, true);
-  addCampusTree(THREE, mats, g, -6.8, 0.1, 0.2, 0.95, false);
-  addCampusTree(THREE, mats, g, 9.2, 0.1, -1.6, 0.9, false);
+  addMesh(g, box(THREE, 14.6, 0.42, 0.8, mats.hedge, 0.2, 0.32, -6.4), false);
+  addMesh(g, box(THREE, 0.8, 0.42, 12.4, mats.hedge, -7.6, 0.32, 0.2), false);
+  addMesh(g, box(THREE, 0.8, 0.42, 12.4, mats.hedge, 8.0, 0.32, 0.2), false);
+  addMesh(g, box(THREE, 15.2, 0.4, 0.32, mats.stonePale, 0.2, 0.32, 6.8), false);
+  const palms = [[-5.6, -4.4], [-5.8, 4.6], [6.4, -4.2], [6.6, 4.4]];
+  for (const [px, pz] of palms) addCampusTree(THREE, mats, g, px, 0.1, pz, 0.95, true);
   return g;
 }
 

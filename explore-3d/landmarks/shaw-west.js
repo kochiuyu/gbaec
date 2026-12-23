@@ -217,15 +217,19 @@ export const SHAW_WEST_LABELS = [
 
 /** Surveyed roof rings used to seat the hero models. */
 export const HYATT_SHA_TIN = {
-  east: 685.71,
-  south: 2603.48,
+  east: 691.9,
+  south: 2603.3,
   heightM: 96,
+  // OSM way 185253514, the hotel building. East edge follows the surveyed
+  // nodes. The west edge is the smooth crescent of that outline, held to the
+  // OSM building bbox E 660.8-723.0, S 2556.0-2650.5, not the larger grounds.
   ring: [
-    [678.9, 2641.6], [685.5, 2640.2], [687.1, 2649.9], [722.7, 2645.2], [720.9, 2633.7],
-    [717.9, 2622.1], [715.0, 2613.5], [711.5, 2604.9], [713.6, 2603.9], [706.1, 2589.5],
-    [697.3, 2576.8], [687.4, 2565.6], [677.3, 2556.6], [664.9, 2572.6], [667.9, 2575.0],
-    [660.8, 2583.5], [663.3, 2585.6], [657.9, 2592.1], [660.6, 2596.1], [665.8, 2601.4],
-    [668.4, 2606.9], [671.2, 2611.2], [669.4, 2612.2],
+    [690.55, 2650.55], [722.99, 2643.42], [722.47, 2632.00], [720.10, 2623.42],
+    [717.35, 2613.83], [713.18, 2604.72], [716.91, 2602.52], [708.85, 2587.90],
+    [700.68, 2576.81], [695.51, 2569.17], [688.61, 2562.99], [681.10, 2557.34],
+    [679.47, 2556.05], [674.20, 2562.40], [668.40, 2572.80], [663.80, 2584.60],
+    [660.80, 2594.22], [662.40, 2606.40], [666.80, 2618.80], [673.40, 2632.40],
+    [681.54, 2640.83], [686.40, 2646.40],
   ],
 };
 
@@ -1546,14 +1550,13 @@ function buildHyattRegency(THREE, mats, getGroundY) {
 
   const podiumH = 4.6;
   const towerH = HYATT_SHA_TIN.heightM * SCALE;
-  const podiumRing = insetSurveyRing(ring, 1.02);
-  g.add(extrudeSurveyRing(THREE, podiumRing, podiumH, mats.hyattPodium, 0.12));
+  g.add(extrudeSurveyRing(THREE, ring, podiumH, mats.hyattPodium, 0.12));
   g.add(extrudeSurveyRing(THREE, ring, towerH - podiumH, mats.hyattCream, podiumH));
 
   const floors = 24;
   const floorH = (towerH - podiumH - 2.4) / floors;
-  const bandRing = insetSurveyRing(ring, 1.012);
-  const glassRing = insetSurveyRing(ring, 1.006);
+  const bandRing = insetSurveyRing(ring, 0.992);
+  const glassRing = insetSurveyRing(ring, 0.986);
   for (let f = 0; f < floors; f++) {
     const fy = podiumH + 0.28 + f * floorH;
     const band = extrudeSurveyRing(THREE, bandRing, 0.22, mats.hyattBand, fy);
@@ -1570,7 +1573,7 @@ function buildHyattRegency(THREE, mats, getGroundY) {
     g.add(glassBand);
   }
 
-  const crown = extrudeSurveyRing(THREE, insetSurveyRing(ring, 1.015), 2.15, mats.hyattCrown, towerH - 2.05);
+  const crown = extrudeSurveyRing(THREE, insetSurveyRing(ring, 0.994), 2.15, mats.hyattCrown, towerH - 2.05);
   g.add(crown);
 
   const sceneRing = ring.map(([e, s]) => surveyToScene(e, s));
@@ -1588,20 +1591,20 @@ function buildHyattRegency(THREE, mats, getGroundY) {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 1.7), canvasSign(THREE, 'HYATT', {
     bg: '#d7efe8', color: '#14302c', font: 150,
   }));
-  const [signX, signZ] = surveyToScene(678.4, 2564.8);
+  const [signX, signZ] = surveyToScene(676.8, 2562.6);
   sign.position.set(signX, towerH - 1.05, signZ);
   sign.rotation.y = Math.PI * 0.92;
   g.add(sign);
 
-  const [px, pz] = surveyToScene(676.5, 2562.4);
-  box(THREE, g, 9.4, 0.18, 5.6, mats.hyattCrown, px, 3.55, pz, false);
-  cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px - 3.4, 1.7, pz - 1.6, 10);
-  cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px + 3.4, 1.7, pz - 1.6, 10);
+  const [px, pz] = surveyToScene(678.2, 2560.4);
+  box(THREE, g, 8.2, 0.18, 4.6, mats.hyattCrown, px, 3.55, pz, false);
+  cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px - 2.8, 1.7, pz - 1.2, 10);
+  cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px + 2.8, 1.7, pz - 1.2, 10);
 
-  const [poolX, poolZ] = surveyToScene(672.4, 2612.6);
-  box(THREE, g, 8.6, 0.16, 6.4, mats.poolDeck, poolX, 0.22, poolZ, false);
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.18, 28), mats.pool);
-  pool.scale.set(1.22, 1, 0.9);
+  const [poolX, poolZ] = surveyToScene(684.2, 2616.4);
+  box(THREE, g, 6.4, 0.16, 4.8, mats.poolDeck, poolX, 0.22, poolZ, false);
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.18, 28), mats.pool);
+  pool.scale.set(1.15, 1, 0.9);
   pool.position.set(poolX, 0.34, poolZ);
   pool.receiveShadow = true;
   g.add(pool);
