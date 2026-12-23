@@ -1604,14 +1604,28 @@ function buildHyattRegency(THREE, mats, getGroundY) {
     rib.rotation.y = Math.atan2(dx, dz);
   }
 
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 1.7), canvasSign(THREE, 'HYATT', {
+  // North parapet chord toward Cheng Yu Tung, OSM nodes
+  // [695.51, 2569.17] to [688.61, 2562.99]. The board follows that chord,
+  // stays inside the corners, and is wide enough for the full HYATT name.
+  const chordA = surveyToScene(695.51, 2569.17);
+  const chordB = surveyToScene(688.61, 2562.99);
+  const chordDx = chordB[0] - chordA[0];
+  const chordDz = chordB[1] - chordA[1];
+  const chordLen = Math.hypot(chordDx, chordDz);
+  let outX = -chordDz / chordLen;
+  let outZ = chordDx / chordLen;
+  const [rcxScene, rczScene] = ringCentroid(sceneRing);
+  const chordMx = (chordA[0] + chordB[0]) / 2;
+  const chordMz = (chordA[1] + chordB[1]) / 2;
+  if ((chordMx - rcxScene) * outX + (chordMz - rczScene) * outZ < 0) {
+    outX = -outX;
+    outZ = -outZ;
+  }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(4.35, chordLen - 0.7), 1.15), canvasSign(THREE, 'HYATT', {
     bg: '#d7efe8', color: '#14302c', font: 150,
   }));
-  // North face of OSM way 185253514, toward Cheng Yu Tung. The sign and
-  // porte-cochère sit outside that edge so the crown does not hide them.
-  const [signX, signZ] = surveyToScene(692.0, 2563.6);
-  sign.position.set(signX, towerH - 1.05, signZ);
-  sign.rotation.y = Math.PI;
+  sign.position.set(chordMx + outX * 0.08, towerH - 1.02, chordMz + outZ * 0.08);
+  sign.rotation.y = Math.atan2(outX, outZ);
   g.add(sign);
 
   const [px, pz] = surveyToScene(692.0, 2562.2);
@@ -1745,19 +1759,23 @@ function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
   g.add(rightSign);
 
   const [padX, padZ] = surveyToScene(748.8, 2412.6);
-  box(THREE, g, 9.6, 1.5, 6.4, mats.mcSilver, padX - 8.4, towerH + 0.55, padZ - 6.2);
+  // Helipad sits on the east wing roof; the mechanical box sits on the
+  // lower central wing. Both rest on those dark roof caps.
+  const heliRoofY = podiumH + wingH * 0.92 + 0.28;
+  const plantRoofY = podiumH + wingH * 0.78 + 0.28;
+  box(THREE, g, 9.6, 1.5, 6.4, mats.mcSilver, padX - 8.4, plantRoofY + 0.75, padZ - 6.2);
   const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 0.12, 28), mats.helipad);
-  pad.position.set(padX, towerH - 0.15, padZ);
+  pad.position.set(padX, heliRoofY + 0.06, padZ);
   g.add(pad);
   const heliRing = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.45, 28), mats.mcWhite);
   heliRing.rotation.x = -Math.PI / 2;
-  heliRing.position.set(padX, towerH - 0.07, padZ);
+  heliRing.position.set(padX, heliRoofY + 0.13, padZ);
   g.add(heliRing);
   const hMark = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), canvasSign(THREE, 'H', {
     bg: '#3d4a42', color: '#f4f1e8', font: 180, width: 256, height: 256,
   }));
   hMark.rotation.x = -Math.PI / 2;
-  hMark.position.set(padX, towerH - 0.05, padZ);
+  hMark.position.set(padX, heliRoofY + 0.14, padZ);
   g.add(hMark);
 
   g.userData.anchor = [x, y + towerH + 3, z];
