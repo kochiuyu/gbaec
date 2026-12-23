@@ -11,7 +11,8 @@ import { surveyToScene, sceneToSurvey } from './campus.js';
 import { pointInHighwayCorridor } from './campus-highways.js';
 
 const SCALE = 0.55;
-const STEP_M = 5;
+const STEP_M = 3.4;
+const NAMED_STEP_M = 3.0;
 const HERO = { east0: 575, east1: 790, south0: 2388, south1: 2720 };
 const STATION_CORE = { east0: 548, east1: 640, south0: 2368, south1: 2568 };
 
@@ -49,6 +50,13 @@ const CROSSINGS = [
   { id: 'chak-cheung-hyatt', e: 688, s: 2496 },
   { id: 'university-road-mall', e: 140, s: 1746 },
   { id: 'residence-pond', e: 527, s: 2073 },
+  { id: 'university-station-a', e: 648, s: 2148 },
+  { id: 'central-avenue', e: 191, s: 1738 },
+  { id: 'central-library', e: 90, s: 1848 },
+  { id: 'pond-crescent-west', e: 431, s: 2098 },
+  { id: 'pond-crescent-east', e: 568, s: 2079 },
+  { id: 'tai-po-chung-chi', e: 205, s: 2242 },
+  { id: 'university-road-central', e: 60, s: 1762 },
 ];
 
 const TAI_PO_ROAD = [
@@ -487,6 +495,37 @@ function emitWall(buf, frames, lateral, yTopFn, yBotFn, u) {
   }
 }
 
+function contiguousRuns(frames, blocked) {
+  const runs = [];
+  let cur = [];
+  for (const frame of frames) {
+    if (blocked(frame)) {
+      if (cur.length >= 2) runs.push(cur);
+      cur = [];
+    } else {
+      cur.push(frame);
+    }
+  }
+  if (cur.length >= 2) runs.push(cur);
+  return runs;
+}
+
+function smoothDeckSamples(samples, radius = 2) {
+  const raw = samples.map((s) => s.h.deck);
+  for (let i = 0; i < samples.length; i++) {
+    let sum = 0;
+    let n = 0;
+    for (let k = i - radius; k <= i + radius; k++) {
+      if (k < 0 || k >= samples.length) continue;
+      sum += raw[k];
+      n += 1;
+    }
+    const floor = samples[i].h.hC + 0.075;
+    samples[i].h.deck = Math.max(floor, sum / Math.max(1, n));
+  }
+  return samples;
+}
+
 function emitSkirt(buf, frames, getGroundY, half, side, deckFn) {
   let prev = null;
   for (const frame of frames) {
@@ -495,18 +534,56 @@ function emitSkirt(buf, frames, getGroundY, half, side, deckFn) {
     const deck = deckFn(frame);
     const ground = getGroundY(x, z);
     const gap = deck - ground;
-    if (gap < 0.18) {
+    if (gap < 0.08) {
       prev = null;
       continue;
     }
-    const drop = Math.min(2.6, Math.max(1.1, gap + 0.55));
-    const toeLat = lat + side * 0.55;
+    const drop = Math.min(3.4, Math.max(0.55, gap + 0.42));
+    const toeLat = lat + side * (gap > 0.7 ? 0.22 : 0.48);
     const [tx, tz] = offsetPoint(frame, toeLat);
-    const toeY = Math.min(ground - 0.08, deck - drop);
-    const top = buf.vert(x, deck - 0.01, z, 0, frame.dist * 0.12);
+    const toeY = Math.min(ground - 0.06, deck - drop);
+    const top = buf.vert(x, deck - 0.012, z, 0, frame.dist * 0.12);
     const bot = buf.vert(tx, toeY, tz, 1, frame.dist * 0.12);
     if (prev) buf.quad(prev[0], top, bot, prev[1]);
     prev = [top, bot];
+  }
+}
+
+function emitRetainingWall(buf, frames, getGroundY, half, side, deckFn) {
+  let prev = null;
+  for (const frame of frames) {
+    const lat = side * half;
+    const [x, z] = offsetPoint(frame, lat);
+    const deck = deckFn(frame);
+    const ground = getGroundY(x, z);
+    const gap = deck - ground;
+    const slope = Math.abs(deckFn(frame) - getGroundY(frame.x, frame.z));
+    if (gap < 0.28 && slope < 0.26) {
+      prev = null;
+      continue;
+    }
+    const wallH = Math.min(4.2, Math.max(0.95, gap + 0.28));
+    const topY = deck + 0.22;
+    const botY = Math.min(ground - 0.04, topY - wallH);
+    const top = buf.vert(x, topY, z, 0, frame.dist * 0.1);
+    const bot = buf.vert(x, botY, z, 1, frame.dist * 0.1);
+    if (prev) buf.quad(prev[0], top, bot, prev[1]);
+    prev = [top, bot];
+  }
+}
+
+function emitCoping(buf, frames, half, side, deckFn) {
+  let prev = null;
+  for (const frame of frames) {
+    const inner = side * half;
+    const outer = side * (half + 0.28);
+    const y = deckFn(frame) + 0.18;
+    const [x0, z0] = offsetPoint(frame, inner);
+    const [x1, z1] = offsetPoint(frame, outer);
+    const a = buf.vert(x0, y, z0, 0, frame.dist * 0.16);
+    const b = buf.vert(x1, y + 0.02, z1, 1, frame.dist * 0.16);
+    if (prev) buf.quad(prev[0], prev[1], b, a);
+    prev = [a, b];
   }
 }
 
@@ -568,7 +645,9 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   const curbW = sidewalk ? 0.18 : 0.08;
   const vergeW = sidewalk ? 0.72 : 0;
   const samples = frames.map((frame) => ({ frame, h: roadDeckY(getGroundY, frame, half + walkW, opts.deckLift || 0) }));
-  const deckOf = (frame) => samples.find((s) => s.frame === frame).h.deck;
+  smoothDeckSamples(samples, opts.smoothRadius ?? 2);
+  const deckLookup = new Map(samples.map((s) => [s.frame, s.h.deck]));
+  const deckOf = (frame) => deckLookup.get(frame);
 
   emitStrip(
     buffers.asphalt,
@@ -580,10 +659,17 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     0.08,
     0.92
   );
-  emitWall(buffers.curb, frames, -half, deckOf, (f) => deckOf(f) - 0.1, 0);
-  emitWall(buffers.curb, frames, half, deckOf, (f) => deckOf(f) - 0.1, 1);
+  emitWall(buffers.curb, frames, -half, deckOf, (f) => deckOf(f) - 0.12, 0);
+  emitWall(buffers.curb, frames, half, deckOf, (f) => deckOf(f) - 0.12, 1);
   emitSkirt(buffers.skirt, frames, getGroundY, half + walkW + 0.05, -1, deckOf);
   emitSkirt(buffers.skirt, frames, getGroundY, half + walkW + 0.05, 1, deckOf);
+  if (buffers.retain) {
+    const retainHalf = half + walkW + curbW + 0.08;
+    emitRetainingWall(buffers.retain, frames, getGroundY, retainHalf, -1, deckOf);
+    emitRetainingWall(buffers.retain, frames, getGroundY, retainHalf, 1, deckOf);
+    emitCoping(buffers.curb, frames, retainHalf, -1, deckOf);
+    emitCoping(buffers.curb, frames, retainHalf, 1, deckOf);
+  }
 
   if (sidewalk) {
     const walkY = (f) => deckOf(f) + 0.11;
@@ -683,16 +769,16 @@ function emitDoubleYellow(buf, frames, half, deckOf) {
 }
 
 function emitZebra(buf, frame, half, y) {
-  const along = 1.55;
-  const bars = 7;
+  const along = 2.55;
+  const bars = 11;
   for (let i = 0; i < bars; i++) {
-    const t = (i / (bars - 1) - 0.5) * (half * 1.7);
+    const t = (i / (bars - 1) - 0.5) * (half * 1.82);
     const cx = frame.x + frame.nx * t;
     const cz = frame.z + frame.nz * t;
     const hx = frame.tx * along * 0.5;
     const hz = frame.tz * along * 0.5;
-    const wx = frame.nx * 0.16;
-    const wz = frame.nz * 0.16;
+    const wx = frame.nx * 0.2;
+    const wz = frame.nz * 0.2;
     const a = buf.vert(cx - hx - wx, y, cz - hz - wz, 0, 0);
     const b = buf.vert(cx - hx + wx, y, cz - hz + wz, 1, 0);
     const c = buf.vert(cx + hx + wx, y, cz + hz + wz, 1, 1);
@@ -818,46 +904,57 @@ function lawnY(getGroundY, x, z) {
 
 function addRoadLamps(group, frames, getGroundY, lateral) {
   if (!frames || frames.length < 3) return;
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0xd5dbe0, roughness: 0.38, metalness: 0.4 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xcfd5d8, roughness: 0.34, metalness: 0.48 });
+  const armMat = new THREE.MeshStandardMaterial({ color: 0xb7bfc4, roughness: 0.36, metalness: 0.42 });
   const headMat = new THREE.MeshStandardMaterial({
-    color: 0xf3efe4,
-    roughness: 0.28,
+    color: 0xf4efe0,
+    roughness: 0.26,
     emissive: 0xf0e2b8,
-    emissiveIntensity: 0.22,
+    emissiveIntensity: 0.28,
   });
-  const poleGeo = new THREE.CylinderGeometry(0.045, 0.055, 2.7, 7);
-  const headGeo = new THREE.CylinderGeometry(0.22, 0.26, 0.07, 10);
-  let next = 8;
+  const poleGeo = new THREE.CylinderGeometry(0.038, 0.062, 3.35, 8);
+  const armGeo = new THREE.BoxGeometry(0.92, 0.055, 0.055);
+  const headGeo = new THREE.BoxGeometry(0.42, 0.1, 0.22);
+  let next = 7;
   for (const frame of frames) {
     if (frame.dist < next) continue;
-    next = frame.dist + 26;
-    const side = Math.floor(frame.dist / 26) % 2 === 0 ? 1 : -1;
+    next = frame.dist + 22;
+    const side = Math.floor(frame.dist / 22) % 2 === 0 ? 1 : -1;
     const x = frame.x + frame.nx * lateral * side;
     const z = frame.z + frame.nz * lateral * side;
     const y = getGroundY(x, z);
+    const lamp = new THREE.Group();
+    lamp.name = 'campus-streetlamp';
+    lamp.position.set(x, y, z);
+    lamp.rotation.y = Math.atan2(-frame.nx * side, -frame.nz * side);
     const pole = new THREE.Mesh(poleGeo, poleMat);
-    pole.position.set(x, y + 1.35, z);
+    pole.position.set(0, 1.68, 0);
     pole.castShadow = true;
-    pole.name = 'campus-streetlamp';
-    group.add(pole);
+    const arm = new THREE.Mesh(armGeo, armMat);
+    arm.position.set(0.42, 3.28, 0);
     const head = new THREE.Mesh(headGeo, headMat);
-    head.position.set(x, y + 2.72, z);
-    group.add(head);
+    head.position.set(0.82, 3.2, 0);
+    lamp.add(pole, arm, head);
+    group.add(lamp);
   }
 }
 
 function drawNamedAvenue(group, buffers, getGroundY, points, half, overlayLift) {
-  const frames = framesFromSurvey(smoothResample(points, STEP_M)).filter(
-    (f) => !inSportsField(f.e, f.s) && !inCytKeepClear(f.e, f.s) && !inWalkthroughStationCore(f.e, f.s)
+  const frames = framesFromSurvey(smoothResample(points, NAMED_STEP_M));
+  const runs = contiguousRuns(
+    frames,
+    (f) => inSportsField(f.e, f.s) || inCytKeepClear(f.e, f.s) || inWalkthroughStationCore(f.e, f.s)
   );
-  if (frames.length < 2) return;
-  buildRoad(buffers, frames, getGroundY, {
-    half,
-    sidewalk: true,
-    markings: true,
-    deckLift: overlayLift || 0,
-  });
-  addRoadLamps(group, frames, getGroundY, half + 1.7);
+  for (const run of runs) {
+    buildRoad(buffers, run, getGroundY, {
+      half,
+      sidewalk: true,
+      markings: true,
+      deckLift: overlayLift || 0,
+      hillside: true,
+    });
+    addRoadLamps(group, run, getGroundY, half + 1.85);
+  }
 }
 
 function addNamedAvenues(group, buffers, getGroundY) {
@@ -927,7 +1024,7 @@ function emitSurveyRect(buf, getGroundY, east, south, halfE, halfS, yLift, yaw =
 }
 
 function drawChakRoad(group, buffers, getGroundY, points, half = 2.55) {
-  const frames = framesFromSurvey(smoothResample(points, 3.6));
+  const frames = framesFromSurvey(smoothResample(points, 3.0));
   if (frames.length < 2) return frames;
   buildRoad(buffers, frames, getGroundY, {
     half,
@@ -935,8 +1032,21 @@ function drawChakRoad(group, buffers, getGroundY, points, half = 2.55) {
     markings: true,
     deckLift: 0.045,
   });
-  addRoadLamps(group, frames, getGroundY, half + 1.55);
+  addRoadLamps(group, frames, getGroundY, half + 1.7);
   return frames;
+}
+
+function emitNamedCrossing(buffers, getGroundY, points, east, south, half) {
+  const frames = framesFromSurvey(smoothResample(points, NAMED_STEP_M));
+  if (frames.length < 2) return;
+  let best = { d: Infinity, frame: frames[0] };
+  for (const frame of frames) {
+    const d = hypot2(frame.e, frame.s, east, south);
+    if (d < best.d) best = { d, frame };
+  }
+  if (best.d > 28) return;
+  const deck = roadDeckY(getGroundY, best.frame, half, 0.04).deck;
+  emitZebra(buffers.white, best.frame, half, deck + 0.03);
 }
 
 function addRoundabout(buffers, getGroundY, east, south, radius = 5.4) {
@@ -1092,7 +1202,7 @@ function addStationInterchange(group, buffers, getGroundY) {
     const zebraAt = [0.22, 0.4, 0.58, 0.76];
     for (const t of zebraAt) {
       const frame = chak[Math.min(chak.length - 1, Math.floor(chak.length * t))];
-      emitZebra(buffers.white, frame, 2.55, roadDeckY(getGroundY, frame, 2.55, 0.045).deck + 0.02);
+      emitZebra(buffers.white, frame, 2.55, roadDeckY(getGroundY, frame, 2.55, 0.045).deck + 0.032);
     }
   }
 
@@ -1189,8 +1299,14 @@ export function createCampusRoads(THREE, options) {
       polygonOffsetUnits: -1,
     }),
     walk: new THREE.MeshStandardMaterial({ map: walkTex, color: 0xd8dbdd, roughness: 0.86, side: THREE.DoubleSide }),
-    curb: new THREE.MeshStandardMaterial({ color: 0xc5c9cc, roughness: 0.74, side: THREE.DoubleSide }),
+    curb: new THREE.MeshStandardMaterial({ color: 0xcfc6b6, roughness: 0.78, side: THREE.DoubleSide }),
     skirt: new THREE.MeshStandardMaterial({ color: 0xb7b1a6, roughness: 0.94, side: THREE.DoubleSide }),
+    retain: new THREE.MeshStandardMaterial({
+      map: graniteTex,
+      color: 0x9c9488,
+      roughness: 0.92,
+      side: THREE.DoubleSide,
+    }),
     verge: new THREE.MeshStandardMaterial({ map: grassTex, color: 0x6aa34c, roughness: 0.95, side: THREE.DoubleSide }),
     lawn: new THREE.MeshStandardMaterial({
       map: lawnTex,
@@ -1239,6 +1355,7 @@ export function createCampusRoads(THREE, options) {
     walk: new MeshBuf(),
     curb: new MeshBuf(),
     skirt: new MeshBuf(),
+    retain: new MeshBuf(),
     white: new MeshBuf(),
     yellow: new MeshBuf(),
     highway: new MeshBuf(),
@@ -1269,15 +1386,21 @@ export function createCampusRoads(THREE, options) {
   const roadFrames = [];
 
   for (const line of smoothedRoads) {
-    const frames = framesFromSurvey(line).filter((f) => !inHero(f.e, f.s, 1) && !pointInHighwayCorridor(f.e, f.s, 2) && !inSportsField(f.e, f.s));
-    if (frames.length < 2) continue;
-    roadFrames.push(frames);
-    buildRoad(buffers, frames, getGroundY, {
-      half: 1.95,
-      sidewalk: true,
-      markings: true,
-    });
-    addRoadLamps(group, frames, getGroundY, 2.55);
+    const frames = framesFromSurvey(line);
+    const runs = contiguousRuns(
+      frames,
+      (f) => inHero(f.e, f.s, 1) || pointInHighwayCorridor(f.e, f.s, 2) || inSportsField(f.e, f.s)
+    );
+    for (const run of runs) {
+      roadFrames.push(run);
+      buildRoad(buffers, run, getGroundY, {
+        half: 1.95,
+        sidewalk: true,
+        markings: true,
+        hillside: true,
+      });
+      addRoadLamps(group, run, getGroundY, 2.7);
+    }
   }
 
   for (const line of rawWalks) {
@@ -1310,8 +1433,19 @@ export function createCampusRoads(THREE, options) {
     frame.tz /= fl;
     frame.nx = -frame.tz;
     frame.nz = frame.tx;
-    emitZebra(buffers.white, frame, 1.85, getGroundY(x, z) + 0.13);
+    emitZebra(buffers.white, frame, 1.95, getGroundY(x, z) + 0.16);
   }
+
+  emitNamedCrossing(buffers, getGroundY, UNIVERSITY_ROAD, 140, 1746, 2.6);
+  emitNamedCrossing(buffers, getGroundY, UNIVERSITY_ROAD, 60, 1762, 2.6);
+  emitNamedCrossing(buffers, getGroundY, CENTRAL_AVENUE, 191, 1738, 2.15);
+  emitNamedCrossing(buffers, getGroundY, CENTRAL_AVENUE, 90, 1848, 2.15);
+  emitNamedCrossing(buffers, getGroundY, RESIDENCE_ROAD, 530, 2168, 2.1);
+  emitNamedCrossing(buffers, getGroundY, RESIDENCE_ROAD, 527, 2073, 2.1);
+  emitNamedCrossing(buffers, getGroundY, RESIDENCE_ROAD, 431, 2098, 2.1);
+  emitNamedCrossing(buffers, getGroundY, TAI_PO_ROAD, 205, 2242, 3.35);
+  emitNamedCrossing(buffers, getGroundY, CHAK_CHEUNG_STREET, 612, 2472, 2.55);
+  emitNamedCrossing(buffers, getGroundY, CHAK_CHEUNG_STREET, 688, 2496, 2.55);
 
   // East Rail and Tolo Highway / Tai Po Road are owned by campus-railway.js and campus-highways.js.
 
@@ -1338,6 +1472,7 @@ export function createCampusRoads(THREE, options) {
   addStationInterchange(group, buffers, getGroundY);
 
   addMesh(group, buffers.skirt, mats.skirt, 'campus-road-skirts');
+  addMesh(group, buffers.retain, mats.retain, 'campus-retaining-walls');
   const lawnMesh = addMesh(group, buffers.lawn, mats.lawn, 'chak-cheung-lawn');
   if (lawnMesh) lawnMesh.renderOrder = 0;
   addMesh(group, buffers.verge, mats.verge, 'campus-road-verges');
