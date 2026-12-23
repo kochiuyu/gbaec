@@ -1624,7 +1624,9 @@ function buildHyattRegency(THREE, mats, getGroundY) {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(4.35, chordLen - 0.7), 1.15), canvasSign(THREE, 'HYATT', {
     bg: '#d7efe8', color: '#14302c', font: 150,
   }));
-  sign.position.set(chordMx + outX * 0.08, towerH - 1.02, chordMz + outZ * 0.08);
+  // Ribs stand 0.16 scene units off the ring. Hold the board in front of
+  // that face so no fin crosses a letter, without sliding it past the corners.
+  sign.position.set(chordMx + outX * 0.26, towerH - 1.02, chordMz + outZ * 0.26);
   sign.rotation.y = Math.atan2(outX, outZ);
   g.add(sign);
 
