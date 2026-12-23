@@ -159,7 +159,9 @@ function edgeFrame(ring, index) {
   // Outward normal for a clockwise/counter-clockwise ring: use centroid later if needed.
   const nx = tz;
   const nz = -tx;
-  return { a, b, dx, dz, length, tx, tz, nx, nz, yaw: Math.atan2(dx, dz) };
+  // BoxGeometry width is local X. This yaw lays that width along the facade edge
+  // so floor bands, windows and fins stay on the wall instead of projecting out.
+  return { a, b, dx, dz, length, tx, tz, nx, nz, yaw: Math.atan2(-dz, dx) };
 }
 
 function outwardSign(ring, frame) {
