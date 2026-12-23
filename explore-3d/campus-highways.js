@@ -338,33 +338,57 @@ function makeAsphaltTexture(THREE) {
   });
 }
 
-function makeSignTexture(THREE, lines) {
+const SIGN_FONT_CJK = '"WenQuanYi Micro Hei", "Droid Sans Fallback", "Noto Sans CJK TC", sans-serif';
+const SIGN_FONT_LATIN = '"Noto Sans", "WenQuanYi Micro Hei", Arial, sans-serif';
+
+function makeSignTexture(THREE, spec) {
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 512;
+  canvas.width = 1536;
+  canvas.height = 768;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#0a6a38';
-  ctx.fillRect(0, 0, 1024, 512);
+  ctx.fillStyle = '#00703c';
+  ctx.fillRect(0, 0, 1536, 768);
   ctx.strokeStyle = '#f4f7f2';
-  ctx.lineWidth = 16;
-  ctx.strokeRect(18, 18, 988, 476);
-  ctx.fillStyle = '#f7fbf6';
-  ctx.fillRect(70, 392, 884, 18);
-  ctx.beginPath();
-  ctx.moveTo(512, 448);
-  ctx.lineTo(468, 392);
-  ctx.lineTo(556, 392);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#f7fbf6';
-  ctx.textAlign = 'center';
+  ctx.lineWidth = 22;
+  ctx.strokeRect(22, 22, 1492, 724);
+  ctx.strokeStyle = '#d7eadc';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(46, 46, 1444, 676);
+
+  const rows = spec.rows || [];
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  lines.forEach((line, i) => {
-    ctx.font = i === 0 ? 'bold 86px sans-serif' : 'bold 58px sans-serif';
-    ctx.fillText(line, 512, 118 + i * 92);
+  rows.forEach((row, i) => {
+    const y = 168 + i * 168;
+    ctx.fillStyle = '#f7fbf6';
+    ctx.font = `bold 92px ${SIGN_FONT_CJK}`;
+    ctx.fillText(row.zh, 92, y - 28);
+    ctx.font = `bold 54px ${SIGN_FONT_LATIN}`;
+    ctx.fillText(row.en, 96, y + 48);
+    ctx.beginPath();
+    ctx.moveTo(1288, y);
+    ctx.lineTo(1398, y);
+    ctx.lineTo(1398, y - 22);
+    ctx.lineTo(1468, y + 18);
+    ctx.lineTo(1398, y + 58);
+    ctx.lineTo(1398, y + 36);
+    ctx.lineTo(1288, y + 36);
+    ctx.closePath();
+    ctx.fill();
   });
+
+  if (spec.route) {
+    ctx.fillStyle = '#f7fbf6';
+    ctx.fillRect(92, 78, 118, 62);
+    ctx.fillStyle = '#00703c';
+    ctx.font = `bold 42px ${SIGN_FONT_LATIN}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(spec.route, 151, 110);
+  }
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
 }
@@ -413,65 +437,140 @@ function prepareFrames(line, surveyToScene, getGroundY, half, lift, step) {
   return frames;
 }
 
-function addDashedLane(buf, frames, lateral, yLift, dash = 3.2, gap = 2.4, halfW = 0.07) {
-  let drawing = true;
-  let remain = dash;
+function lerpLaneFrame(a, b, u) {
+  const nx = lerp(a.nx, b.nx, u);
+  const nz = lerp(a.nz, b.nz, u);
+  const nlen = Math.hypot(nx, nz) || 1;
+  return {
+    x: lerp(a.x, b.x, u),
+    z: lerp(a.z, b.z, u),
+    nx: nx / nlen,
+    nz: nz / nlen,
+    deck: lerp(a.deck, b.deck, u),
+    dist: lerp(a.dist, b.dist, u),
+  };
+}
+
+function addDashedLane(buf, frames, lateral, yLift, dash = 3.8, gap = 2.8, halfW = 0.09) {
+  if (!frames || frames.length < 2) return;
+  const period = dash + gap;
+  const step = 0.38;
   let prev = null;
-  for (let i = 0; i < frames.length; i++) {
-    const frame = frames[i];
-    if (i) {
-      const step = frame.dist - frames[i - 1].dist;
-      remain -= step;
-      if (remain <= 0) {
-        drawing = !drawing;
-        remain += drawing ? dash : gap;
-        prev = null;
-      }
-    }
+  let prevDrawing = false;
+  const emit = (frame) => {
+    const phase = ((frame.dist % period) + period) % period;
+    const drawing = phase < dash;
     if (!drawing) {
       prev = null;
-      continue;
+      prevDrawing = false;
+      return;
     }
     const y = frame.deck + yLift;
     const [x0, z0] = offsetPoint(frame, lateral - halfW);
     const [x1, z1] = offsetPoint(frame, lateral + halfW);
     const a = buf.vert(x0, y, z0, 0, frame.dist);
     const b = buf.vert(x1, y, z1, 1, frame.dist);
-    if (prev) buf.quad(prev[0], prev[1], b, a);
+    if (prev && prevDrawing) buf.quad(prev[0], prev[1], b, a);
     prev = [a, b];
+    prevDrawing = true;
+  };
+  emit(frames[0]);
+  for (let i = 0; i < frames.length - 1; i++) {
+    const a = frames[i];
+    const b = frames[i + 1];
+    const span = Math.max(1e-6, b.dist - a.dist);
+    const n = Math.max(1, Math.ceil(span / step));
+    for (let k = 1; k <= n; k++) emit(lerpLaneFrame(a, b, k / n));
   }
 }
 
-function addJersey(THREE, group, frames, material) {
-  const buf = new MeshBuf();
-  const half = 0.32;
-  emitStrip(buf, frames, -half, half, (f) => f.deck + 0.98, (f) => f.deck + 0.98);
-  emitWall(buf, frames, -half, (f) => f.deck + 0.98, (f) => f.deck + 0.02);
-  emitWall(buf, frames, half, (f) => f.deck + 0.98, (f) => f.deck + 0.02);
-  emitStrip(buf, frames, -0.18, 0.18, (f) => f.deck + 1.04, (f) => f.deck + 1.04);
-  addMesh(THREE, group, buf, material, 'tolo-jersey-median');
+function addWBeamBarrier(THREE, group, frames, lateral, name) {
+  if (!frames || frames.length < 2) return;
+  const steel = new THREE.MeshStandardMaterial({
+    color: 0xe4eaee, roughness: 0.22, metalness: 0.82, side: THREE.DoubleSide,
+  });
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xc5ced4, roughness: 0.28, metalness: 0.74 });
+  const rubMat = new THREE.MeshStandardMaterial({ color: 0x3a4046, roughness: 0.55, metalness: 0.2, side: THREE.DoubleSide });
+  const rail = new MeshBuf();
+  emitStrip(rail, frames, lateral - 0.11, lateral + 0.11, (f) => f.deck + 0.76, (f) => f.deck + 0.76);
+  emitStrip(rail, frames, lateral - 0.1, lateral + 0.1, (f) => f.deck + 0.5, (f) => f.deck + 0.5);
+  emitWall(rail, frames, lateral - 0.11, (f) => f.deck + 0.84, (f) => f.deck + 0.4);
+  emitWall(rail, frames, lateral + 0.11, (f) => f.deck + 0.84, (f) => f.deck + 0.4);
+  addMesh(THREE, group, rail, steel, name);
+  const rub = new MeshBuf();
+  emitStrip(rub, frames, lateral - 0.12, lateral + 0.12, (f) => f.deck + 0.38, (f) => f.deck + 0.38);
+  addMesh(THREE, group, rub, rubMat, name + '-rub');
+  const postGeo = new THREE.BoxGeometry(0.09, 0.78, 0.09);
+  const capGeo = new THREE.BoxGeometry(0.16, 0.05, 0.12);
+  let next = frames[0].dist;
+  for (const frame of frames) {
+    if (frame.dist < next) continue;
+    next += 3.4;
+    const [x, z] = offsetPoint(frame, lateral);
+    const post = new THREE.Mesh(postGeo, postMat);
+    post.position.set(x, frame.deck + 0.39, z);
+    post.castShadow = true;
+    group.add(post);
+    const cap = new THREE.Mesh(capGeo, steel);
+    cap.position.set(x, frame.deck + 0.78, z);
+    group.add(cap);
+  }
+}
+
+function addMedianCrashBarrier(THREE, group, frames) {
+  addWBeamBarrier(THREE, group, frames, -0.22, 'tolo-median-crash-barrier-a');
+  addWBeamBarrier(THREE, group, frames, 0.22, 'tolo-median-crash-barrier-b');
+  const steel = new THREE.MeshStandardMaterial({ color: 0xd5dbe0, roughness: 0.24, metalness: 0.8 });
+  const cap = new MeshBuf();
+  emitStrip(cap, frames, -0.28, 0.28, (f) => f.deck + 0.82, (f) => f.deck + 0.82);
+  addMesh(THREE, group, cap, steel, 'tolo-median-crash-cap');
+}
+
+function outerLateralSign(frame, other, half) {
+  const plus = offsetPoint(frame, half);
+  const minus = offsetPoint(frame, -half);
+  const dPlus = Math.hypot(plus[0] - other.x, plus[1] - other.z);
+  const dMinus = Math.hypot(minus[0] - other.x, minus[1] - other.z);
+  return dPlus >= dMinus ? 1 : -1;
+}
+
+function addOuterCrashBarrier(THREE, group, frames, otherFrames, half, name) {
+  if (!frames.length || !otherFrames.length) return;
+  const shifted = frames.map((frame, i) => {
+    const other = otherFrames[Math.min(otherFrames.length - 1, Math.round((i / Math.max(1, frames.length - 1)) * (otherFrames.length - 1)))];
+    const sign = outerLateralSign(frame, other, half + 0.28);
+    const [x, z] = offsetPoint(frame, sign * (half + 0.28));
+    return { ...frame, x, z };
+  });
+  addWBeamBarrier(THREE, group, shifted, 0, name);
 }
 
 function addMedianLamps(THREE, group, frames) {
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0xc5c8cc, roughness: 0.42, metalness: 0.35 });
-  const lampMat = new THREE.MeshStandardMaterial({ color: 0xf3efe0, roughness: 0.35, emissive: 0xfff1c2, emissiveIntensity: 0.35 });
-  const poleGeo = new THREE.CylinderGeometry(0.08, 0.11, 5.15, 8);
-  const armGeo = new THREE.BoxGeometry(1.85, 0.07, 0.07);
-  const headGeo = new THREE.BoxGeometry(0.48, 0.12, 0.24);
-  let next = 18;
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xcfd4d8, roughness: 0.28, metalness: 0.62 });
+  const lampMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f0e2, roughness: 0.28, metalness: 0.08, emissive: 0xfff1c2, emissiveIntensity: 0.42,
+  });
+  const poleGeo = new THREE.CylinderGeometry(0.07, 0.1, 6.35, 10);
+  const armGeo = new THREE.BoxGeometry(2.15, 0.06, 0.06);
+  const headGeo = new THREE.BoxGeometry(0.62, 0.1, 0.28);
+  let next = 16;
   for (const frame of frames) {
     if (frame.dist < next) continue;
-    next += 28;
+    next += 26;
     if (inStationCore(frame.e, frame.s)) continue;
     const lamp = new THREE.Group();
     const pole = new THREE.Mesh(poleGeo, poleMat);
-    pole.position.y = 2.58;
+    pole.position.y = 3.18;
+    pole.castShadow = true;
     lamp.add(pole);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 10), poleMat);
+    collar.position.y = 6.28;
+    lamp.add(collar);
     for (const side of [-1, 1]) {
       const arm = new THREE.Mesh(armGeo, poleMat);
-      arm.position.set(side * 0.78, 5.02, 0);
+      arm.position.set(side * 0.92, 6.18, 0);
       const head = new THREE.Mesh(headGeo, lampMat);
-      head.position.set(side * 1.62, 4.88, 0);
+      head.position.set(side * 1.92, 6.04, 0);
       lamp.add(arm, head);
     }
     lamp.position.set(frame.x, frame.deck, frame.z);
@@ -550,7 +649,7 @@ function addGantry(THREE, group, coastalFrame, inlandFrame, signTex, name) {
   const signH = 2.62;
   const signTop = postH - chordDrop - 0.28;
   const signY = deck + signTop - signH * 0.5;
-  const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.48, side: THREE.FrontSide });
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex, side: THREE.FrontSide });
   const hangers = [-3.4, 3.4];
   const boards = [
     { frame: coastalFrame, dir: 1 },
@@ -638,57 +737,84 @@ function addAcousticBarriers(THREE, group, frames, lateral, curved) {
 
 function makeVehicle(THREE, kind) {
   const g = new THREE.Group();
-  const palette = {
-    car: [0xd8dde2, 0x2c3338, 0xc4283a, 0x1f4f86, 0xe8e2d4, 0x3d6b4a],
-    bus: [0xc4283a, 0xd4a017, 0x1f4f86],
-    truck: [0xe8eef2, 0x4a5560, 0xc45a28],
+  const paint = {
+    'silver-car': 0xcfd5da,
+    'white-car': 0xf2f4f6,
+    'red-car': 0xb42332,
+    taxi: 0xc4162a,
+    kmb: 0xc8102e,
+    truck: 0xe8eef2,
   };
-  const colors = palette[kind] || palette.car;
-  const color = colors[Math.abs(Math.floor((kind.length * 17 + colors.length * 3) % colors.length))];
-  const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.18 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1a2830, roughness: 0.18, metalness: 0.2 });
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: paint[kind] || 0xd8dde2, roughness: 0.38, metalness: 0.22,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1a2830, roughness: 0.16, metalness: 0.24 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1e22, roughness: 0.7 });
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xf4f1d8, roughness: 0.28, emissive: 0xfff3c4, emissiveIntensity: 0.45 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x8a1c1c, roughness: 0.32, emissive: 0x6a1010, emissiveIntensity: 0.35 });
-  if (kind === 'bus') {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.55, 5.6), bodyMat);
-    body.position.y = 1.05;
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.55, 4.6), glassMat);
-    glass.position.y = 1.42;
-    g.add(body, glass);
+  const creamMat = new THREE.MeshStandardMaterial({ color: 0xf0e2b8, roughness: 0.42, metalness: 0.08 });
+  const silverRoof = new THREE.MeshStandardMaterial({ color: 0xd9dee3, roughness: 0.34, metalness: 0.28 });
+  const isBus = kind === 'kmb';
+  const isCar = kind !== 'kmb' && kind !== 'truck';
+  if (isBus) {
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.92, 5.7), bodyMat);
+    lower.position.y = 0.78;
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.86, 5.55), bodyMat);
+    upper.position.y = 1.68;
+    const band = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 5.62), creamMat);
+    band.position.y = 1.22;
+    const glassLo = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.38, 4.7), glassMat);
+    glassLo.position.y = 0.92;
+    const glassHi = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 4.7), glassMat);
+    glassHi.position.y = 1.78;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.08, 5.4), creamMat);
+    roof.position.y = 2.14;
+    g.add(lower, upper, band, glassLo, glassHi, roof);
   } else if (kind === 'truck') {
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.35, 1.5), bodyMat);
-    cab.position.set(0, 0.95, 1.55);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.55, 3.3), bodyMat);
-    box.position.set(0, 1.15, -0.7);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.28, 1.45), bodyMat);
+    cab.position.set(0, 0.92, 1.5);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.48, 3.15), bodyMat);
+    box.position.set(0, 1.12, -0.68);
     g.add(cab, box);
   } else {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.62, 2.35), bodyMat);
-    body.position.y = 0.52;
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.48, 1.15), glassMat);
-    cabin.position.set(0, 0.98, -0.08);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.52, 2.28), bodyMat);
+    body.position.y = 0.48;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.44, 1.12), glassMat);
+    cabin.position.set(0, 0.92, -0.06);
     g.add(body, cabin);
+    if (kind === 'taxi') {
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 1.16), silverRoof);
+      roof.position.set(0, 1.16, -0.06);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.16), creamMat);
+      lamp.position.set(0, 1.24, -0.06);
+      g.add(roof, lamp);
+    }
   }
-  const nose = kind === 'bus' ? 2.78 : kind === 'truck' ? 2.28 : 1.16;
-  const tail = kind === 'bus' ? -2.78 : kind === 'truck' ? -2.32 : -1.16;
-  for (const x of [-0.38, 0.38]) {
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.06), lampMat);
-    head.position.set(x, kind === 'car' ? 0.52 : 0.72, nose);
+  const nose = isBus ? 2.82 : kind === 'truck' ? 2.22 : 1.12;
+  const tail = isBus ? -2.82 : kind === 'truck' ? -2.22 : -1.12;
+  const lampY = isCar ? 0.5 : 0.7;
+  for (const x of [-0.36, 0.36]) {
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.06), lampMat);
+    head.position.set(x, lampY, nose);
     g.add(head);
-    const rear = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.05), tailMat);
-    rear.position.set(x, kind === 'car' ? 0.5 : 0.7, tail);
+    const rear = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.08, 0.05), tailMat);
+    rear.position.set(x, lampY, tail);
     g.add(rear);
   }
-  for (const z of kind === 'car' ? [-0.7, 0.7] : [-1.6, 1.5]) {
-    for (const x of [-0.52, 0.52]) {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 8), darkMat);
+  const wheelR = 0.2;
+  const axleZ = isCar ? [-0.68, 0.68] : [-1.7, 1.55];
+  const axleX = isBus ? 0.5 : 0.48;
+  for (const z of axleZ) {
+    for (const x of [-axleX, axleX]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(wheelR, wheelR, 0.15, 10), darkMat);
       wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(x, 0.22, z);
+      wheel.position.set(x, wheelR, z);
       g.add(wheel);
     }
   }
   g.userData.kind = kind;
-  g.scale.setScalar(1.18);
+  g.userData.halfWidth = isBus ? 0.7 : kind === 'truck' ? 0.68 : 0.58;
+  g.scale.setScalar(1.08);
   g.traverse((obj) => {
     if (obj.isMesh) {
       obj.castShadow = true;
@@ -726,23 +852,19 @@ function sampleHighwayFrame(frames, dist) {
 function addHighwayTraffic(THREE, group, coastal, inland) {
   const fleet = [];
   const specs = [
-    { frames: coastal, dir: 1, lanes: [-2.15, 0, 2.15], count: 9 },
-    { frames: inland, dir: -1, lanes: [-2.15, 0, 2.15], count: 9 },
+    { frames: coastal, dir: 1, lanes: [-2.05, 0, 2.05], count: 14 },
+    { frames: inland, dir: -1, lanes: [-2.05, 0, 2.05], count: 14 },
   ];
-  const kinds = ['car', 'car', 'car', 'bus', 'truck', 'car', 'car', 'bus', 'truck'];
+  const kinds = ['white-car', 'silver-car', 'taxi', 'kmb', 'red-car', 'silver-car', 'white-car', 'kmb', 'taxi'];
   specs.forEach((spec, si) => {
     const last = spec.frames[spec.frames.length - 1].dist;
     for (let i = 0; i < spec.count; i++) {
-      const kind = kinds[i % kinds.length];
+      const kind = kinds[(i + si) % kinds.length];
       const mesh = makeVehicle(THREE, kind);
-      const tint = [0xd8dde2, 0x2c3338, 0xc4283a, 0x1f4f86, 0xe8e2d4, 0x3d6b4a, 0xd4a017][(i + si * 3) % 7];
-      mesh.traverse((obj) => {
-        if (obj.isMesh && obj.material && obj.material.metalness === 0.18) obj.material.color.setHex(tint);
-      });
       mesh.name = `tolo-traffic-${si}-${i}`;
       const lane = spec.lanes[i % spec.lanes.length];
       const dist = (last * (i + 0.35 + si * 0.17)) / spec.count;
-      const speed = (kind === 'bus' ? 7.2 : kind === 'truck' ? 6.4 : 9.1) * spec.dir;
+      const speed = (kind === 'kmb' ? 7.0 : kind === 'taxi' ? 8.6 : 9.1) * spec.dir;
       fleet.push({ mesh, frames: spec.frames, lane, dist, speed });
       group.add(mesh);
     }
@@ -750,8 +872,10 @@ function addHighwayTraffic(THREE, group, coastal, inland) {
   const place = (item) => {
     const f = sampleHighwayFrame(item.frames, item.dist);
     const nlen = Math.hypot(f.nx, f.nz) || 1;
-    item.mesh.position.set(f.x + (f.nx / nlen) * item.lane, f.deck + 0.02, f.z + (f.nz / nlen) * item.lane);
+    item.mesh.position.set(f.x + (f.nx / nlen) * item.lane, f.deck + 0.012, f.z + (f.nz / nlen) * item.lane);
     item.mesh.rotation.y = Math.atan2(f.tx * Math.sign(item.speed || 1), f.tz * Math.sign(item.speed || 1));
+    item.mesh.rotation.x = 0;
+    item.mesh.rotation.z = 0;
   };
   fleet.forEach(place);
   let lastTs = performance.now();
@@ -939,13 +1063,13 @@ function drawCarriageway(buffers, frames, half, opts) {
     emitWall(buffers.skirt, frames, half, deckOf, (f) => Math.min(f.deck - 0.08, f.hR - 0.02));
   }
   if (opts.edge) {
-    emitStrip(buffers.white, frames, -half + 0.1, -half + 0.28, (f) => f.deck + 0.04, (f) => f.deck + 0.04);
-    emitStrip(buffers.white, frames, half - 0.28, half - 0.1, (f) => f.deck + 0.04, (f) => f.deck + 0.04);
+    emitStrip(buffers.white, frames, -half + 0.06, -half + 0.28, (f) => f.deck + 0.055, (f) => f.deck + 0.055);
+    emitStrip(buffers.white, frames, half - 0.28, half - 0.06, (f) => f.deck + 0.055, (f) => f.deck + 0.055);
   }
   if (opts.lanes === 3) {
-    const lane = (half - 0.7) / 3;
-    addDashedLane(buffers.white, frames, -lane, 0.048, 3.6, 2.15, 0.12);
-    addDashedLane(buffers.white, frames, lane, 0.048, 3.6, 2.15, 0.12);
+    const lane = (half - 0.62) / 3;
+    addDashedLane(buffers.white, frames, -lane, 0.062, 4.4, 2.2, 0.16);
+    addDashedLane(buffers.white, frames, lane, 0.062, 4.4, 2.2, 0.16);
   } else if (opts.centerDash) {
     addDashedLane(buffers.yellow, frames, 0, 0.035, 2.6, 2.2, 0.06);
   }
@@ -1008,15 +1132,14 @@ export function createCampusHighways(THREE, options) {
     walk: new THREE.MeshStandardMaterial({ color: 0xd5d1c8, roughness: 0.9, side: THREE.DoubleSide }),
     curb: new THREE.MeshStandardMaterial({ color: 0xc2c6c8, roughness: 0.76, side: THREE.DoubleSide }),
     skirt: new THREE.MeshStandardMaterial({ color: 0xb7b1a6, roughness: 0.92, side: THREE.DoubleSide }),
-    white: new THREE.MeshStandardMaterial({
-      color: 0xf4f6f7, roughness: 0.5, side: THREE.DoubleSide,
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    white: new THREE.MeshBasicMaterial({
+      color: 0xf8fafb, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
     }),
     yellow: new THREE.MeshStandardMaterial({
       color: 0xe0b423, roughness: 0.48, side: THREE.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     }),
-    jersey: new THREE.MeshStandardMaterial({ color: 0xcfcbc2, roughness: 0.86, side: THREE.DoubleSide }),
     seawall: new THREE.MeshStandardMaterial({ color: 0xb9b3a6, roughness: 0.9, side: THREE.DoubleSide }),
     promenade: new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: 0.88, side: THREE.DoubleSide }),
   };
@@ -1054,8 +1177,10 @@ export function createCampusHighways(THREE, options) {
       hL: a.hL, hC: a.hC, hR: a.hR,
     });
   }
-  addJersey(THREE, group, median, mats.jersey);
+  addMedianCrashBarrier(THREE, group, median);
   addMedianLamps(THREE, group, median);
+  addOuterCrashBarrier(THREE, group, coastal, inland, toloHalf, 'tolo-coastal-crash-barrier');
+  addOuterCrashBarrier(THREE, group, inland, coastal, toloHalf, 'tolo-inland-crash-barrier');
 
   const inlandBarrier = noiseBarrierStretch(inland, 1380, 2520);
   const coastalBarrier = noiseBarrierStretch(coastal, 1680, 2280);
@@ -1064,9 +1189,30 @@ export function createCampusHighways(THREE, options) {
   addCoastalShoulderGrass(THREE, group, coastal, getGroundY);
 
   const gantrySpecs = [
-    { south: 1480, lines: ['吐露港公路', 'TOLO HIGHWAY', 'ROUTE 9'] },
-    { south: 1988, lines: ['馬料水', 'MA LIU SHUI', '科學園 SCIENCE PARK'] },
-    { south: 2488, lines: ['沙田', 'SHA TIN', '吐露港公路'] },
+    {
+      south: 1480,
+      route: '9',
+      rows: [
+        { zh: '大埔', en: 'TAI PO' },
+        { zh: '馬料水', en: 'MA LIU SHUI' },
+      ],
+    },
+    {
+      south: 1988,
+      route: '9',
+      rows: [
+        { zh: '馬料水', en: 'MA LIU SHUI' },
+        { zh: '大埔', en: 'TAI PO' },
+      ],
+    },
+    {
+      south: 2488,
+      route: '9',
+      rows: [
+        { zh: '沙田', en: 'SHA TIN' },
+        { zh: '馬料水', en: 'MA LIU SHUI' },
+      ],
+    },
   ];
   gantrySpecs.forEach((spec, i) => {
     addGantry(
@@ -1074,7 +1220,7 @@ export function createCampusHighways(THREE, options) {
       group,
       nearestFrameBySouth(coastal, spec.south),
       nearestFrameBySouth(inland, spec.south),
-      makeSignTexture(THREE, spec.lines),
+      makeSignTexture(THREE, spec),
       `tolo-gantry-${i + 1}`,
     );
   });
