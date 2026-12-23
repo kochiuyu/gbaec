@@ -689,16 +689,11 @@ function distToRing(x, z, ring) {
   return best;
 }
 
-function buildCampusRoadLines(data) {
+function buildCampusRoadLines(osmRoads) {
   campusRoadLines = [];
-  for (const line of data.paths || []) {
+  for (const road of (osmRoads && osmRoads.roads) || []) {
+    const line = road.points || road;
     if (!line || line.length < 2) continue;
-    let len = 0;
-    for (let i = 1; i < line.length; i++) {
-      len += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
-    }
-    // campus-roads.js treats paths of 90 m or longer as carriageways.
-    if (len < 90) continue;
     campusRoadLines.push(line.map(([east, south]) => surveyToScene(east, south)));
   }
 }
@@ -1788,8 +1783,12 @@ async function boot() {
     if (!r.ok) throw new Error('Could not load CUHK campus data');
     return r.json();
   });
+  const osmRoads = await fetch('./data/cuhk-osm-roads.json').then((r) => {
+    if (!r.ok) throw new Error('Could not load OSM campus roads');
+    return r.json();
+  });
   buildCampusFootprints(campusData);
-  buildCampusRoadLines(campusData);
+  buildCampusRoadLines(osmRoads);
   const routesData = await fetch('./data/cuhk-routes.json').then((r) => {
     if (!r.ok) throw new Error('Could not load CUHK campus routes');
     return r.json();
@@ -1805,6 +1804,12 @@ async function boot() {
   campusRoot = buildCampus(campusData);
   campusSampler = campusRoot.userData.sampler;
   runtime.scene.add(campusRoot);
+  // campus.js still paints long harbour-dispatch paths as grey carriageways.
+  // The OSM vehicle network in campus-roads.js replaces those strips.
+  for (const name of ['campus-roads', 'campus-curbs']) {
+    const mesh = campusRoot.getObjectByName(name);
+    if (mesh) mesh.visible = false;
+  }
   applyCampusEnvironment(campusRoot, campusData);
   const lakeMesh = campusRoot.getObjectByName('lake-ad-excellentiam');
   const lakeShore = campusRoot.getObjectByName('lake-shore');
@@ -1864,6 +1869,7 @@ async function boot() {
   runtime.scene.add(landmarkRoot);
   harbourRoot = createHarbourCuhkExteriors(THREE, getGroundY, [
     'cuhk-yasumoto',
+    'cuhk-architecture',
     'cuhk-chapel',
     'cuhk-cheng-yu-tung',
     'cuhk-hyatt-sha-tin',
@@ -1881,7 +1887,13 @@ async function boot() {
     ]),
   ]);
   runtime.scene.add(harbourRoot);
-  campusRoads = createCampusRoads(THREE, { campusData, routesData, getGroundY });
+  campusRoads = createCampusRoads(THREE, {
+    campusData,
+    routesData,
+    getGroundY,
+    osmRoads,
+    osmOverlay: new URLSearchParams(location.search).has('osm'),
+  });
   runtime.scene.add(campusRoads);
   campusRailway = createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
   runtime.scene.add(campusRailway.group);
