@@ -372,3 +372,75 @@
     max-height: calc(100% - 6.8rem);
   }
 }
+
+@media (max-width: 640px) {
+  /* Size the viewport from the actual header height, including safe areas. */
+  .explore-body {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  .explore-top {
+    flex: 0 0 auto;
+    padding-top: max(.45rem, env(safe-area-inset-top, 0px));
+    padding-left: max(.7rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.7rem, env(safe-area-inset-right, 0px));
+  }
+  .explore-stage {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+    --hud-left: max(.625rem, env(safe-area-inset-left, 0px));
+    --hud-right: max(.625rem, env(safe-area-inset-right, 0px));
+    --hud-bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  .explore-hud {
+    top: .625rem;
+    left: var(--hud-left);
+    right: var(--hud-right);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: .375rem;
+  }
+  .explore-hud .mode-switch,
+  .explore-hud .hud-toggles {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .2rem;
+    padding: .2rem;
+    border-radius: 14px;
+  }
+  .explore-hud .mode-btn,
+  .explore-hud .chip {
+    min-height: 2rem;
+    padding: .3rem .45rem;
+    font-size: clamp(.72rem, 3.05vw, .8rem);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .guide-bar {
+    left: var(--hud-left);
+    right: var(--hud-right);
+    bottom: var(--hud-bottom);
+    gap: .45rem;
+    padding: .45rem .6rem;
+  }
+  .guide-scrub,
+  .guide-scrub input { min-width: 0; }
+  .guide-scrub input { display: block; margin: 0; }
+  .guide-play,
+  .guide-clock { flex-shrink: 0; }
+  .walk-pad {
+    left: var(--hud-left);
+    bottom: var(--hud-bottom);
+  }
+  .control-drawer {
+    box-sizing: border-box;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    max-height: min(68%, calc(100% - 7.5rem));
+  }
+}

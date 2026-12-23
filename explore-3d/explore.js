@@ -63,7 +63,7 @@ const WAYPOINTS = [
     help: 'MTR University Station and Exit B, facing the interchange.',
     scene: 'route',
     t: 10.6,
-    orbit: { pos: [10, 14, -24], look: [-16, 3.2, -8], fov: 50 },
+    orbit: { pos: [-36, 22, 18], look: [-8, 4, -10], fov: 50 },
     walk: { t: 10.6 },
   },
   {
@@ -73,7 +73,7 @@ const WAYPOINTS = [
     help: 'Covered interchange between Exit B and the walk to CYT.',
     scene: 'route',
     t: 12.4,
-    orbit: { pos: [18, 18, -2], look: [-6, 2, 10], fov: 50 },
+    orbit: { pos: [-42, 26, 36], look: [-8, 4, 16], fov: 50 },
     walk: { t: 12.4 },
   },
   {
@@ -83,7 +83,7 @@ const WAYPOINTS = [
     help: 'Covered walk from the interchange toward the CYT entrance.',
     scene: 'route',
     t: 21.0,
-    orbit: { pos: [2, 14, 8], look: [-16, 2, 22], fov: 52 },
+    orbit: { pos: [-33, 19, 24], look: [-5, 5, 29], fov: 52 },
     walk: { t: 21.0 },
   },
   {
@@ -172,7 +172,7 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route',
     t: 0.7,
     campus: true,
-    orbit: { pos: [128, 138, 96], look: [-8, 10, -88], fov: 50 },
+    orbit: { pos: [-95, 58, -10], look: [-35, 14, -85], fov: 46 },
     walk: { pos: [48, 16, -150], look: [24, 14, -190] },
   },
   {
@@ -516,20 +516,66 @@ function hideRev91Fillers(root) {
   });
 }
 
+// Keep the authored and portrait frames separate so resizing never compounds FOV.
+// Only explicit exterior orbit presets receive a portrait frame.
+let activeOrbitFrame = null;
+
+function mixExplorePose(a, b, k) {
+  return {
+    pos: a.pos.map((v, i) => v + (b.pos[i] - v) * k),
+    look: a.look.map((v, i) => v + (b.look[i] - v) * k),
+    fov: a.fov + (b.fov - a.fov) * k,
+  };
+}
+
+function resolveOrbitFrame(frame, aspect) {
+  if (!frame.portrait || aspect >= 0.85) return frame;
+  const amount = 1 - THREE.MathUtils.smoothstep(aspect, 0.5, 0.85);
+  return mixExplorePose(frame, frame.portrait, amount);
+}
+
+function captureCameraFrame() {
+  const { camera } = runtime;
+  const pos = camera.position.toArray();
+  const look = controls && state.mode === 'orbit'
+    ? controls.target.toArray()
+    : camera.position.clone().add(camera.getWorldDirection(tmpV2).multiplyScalar(4)).toArray();
+  if (!activeOrbitFrame || state.mode !== 'orbit') {
+    return { pos, look, fov: camera.fov };
+  }
+
+  const expected = resolveOrbitFrame(activeOrbitFrame, camera.aspect);
+  const matches = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.001);
+  if (matches(pos, expected.pos) && matches(look, expected.look)) {
+    return activeOrbitFrame;
+  }
+
+  // Respect a manually rotated, panned or zoomed camera on orientation changes.
+  // Retain only the responsive lens adjustment after the user leaves a preset.
+  return {
+    pos, look, fov: activeOrbitFrame.fov,
+    portrait: { pos, look, fov: activeOrbitFrame.portrait.fov },
+  };
+}
+
 function resize() {
   if (!runtime) return;
   const { renderer, camera } = runtime;
+  const frame = activeOrbitFrame && state.mode === 'orbit' ? captureCameraFrame() : null;
   const w = Math.max(1, Math.floor(els.viewport.clientWidth || window.innerWidth));
   const h = Math.max(1, Math.floor(els.viewport.clientHeight || window.innerHeight));
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   // updateStyle=true replaces the 1920×1080 CSS size left by the video renderer init.
   renderer.setSize(w, h, true);
   camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+  if (frame) setCameraPose(frame);
+  else camera.updateProjectionMatrix();
 }
 
 function setCameraPose(pose, { updateControls = true } = {}) {
   const { camera } = runtime;
+  activeOrbitFrame = state.mode === 'orbit' && pose.portrait ? pose : null;
+  if (activeOrbitFrame) pose = resolveOrbitFrame(activeOrbitFrame, camera.aspect);
   camera.fov = pose.fov || 60;
   camera.near = 0.05;
   camera.far = 2400;
@@ -1346,19 +1392,11 @@ function ease(t) {
 }
 
 function startFly(pose, sceneKey, sceneT, duration = 1.12) {
-  const { camera } = runtime;
-  const fromLook = controls && state.mode === 'orbit'
-    ? [controls.target.x, controls.target.y, controls.target.z]
-    : camera.position.clone().add(camera.getWorldDirection(tmpV2).multiplyScalar(4)).toArray();
   fly = {
     t0: performance.now(),
-    duration: duration * 1000,
-    fromPos: camera.position.toArray(),
-    toPos: pose.pos.slice(),
-    fromLook,
-    toLook: pose.look.slice(),
-    fromFov: camera.fov,
-    toFov: pose.fov || 55,
+    duration: Math.max(1, duration * 1000),
+    from: captureCameraFrame(),
+    to: { ...pose, pos: pose.pos.slice(), look: pose.look.slice(), fov: pose.fov || 55 },
     sceneKey,
     sceneT,
   };
@@ -1369,18 +1407,20 @@ function startFly(pose, sceneKey, sceneT, duration = 1.12) {
 
 function updateFly(now) {
   if (!fly) return false;
-  const u = Math.min(1, (now - fly.t0) / fly.duration);
+  const u = THREE.MathUtils.clamp((now - fly.t0) / fly.duration, 0, 1);
   const k = ease(u);
-  const pose = {
-    fov: fly.fromFov + (fly.toFov - fly.fromFov) * k,
-    pos: fly.fromPos.map((v, i) => v + (fly.toPos[i] - v) * k),
-    look: fly.fromLook.map((v, i) => v + (fly.toLook[i] - v) * k),
-  };
+  const { from, to } = fly;
+  const pose = u >= 1 ? to : mixExplorePose(from, to, k);
+  // Interpolate both frames before resolving the current viewport aspect. This
+  // also fades portrait compensation away smoothly when entering an interior.
+  if (u < 1 && (from.portrait || to.portrait)) {
+    pose.portrait = mixExplorePose(from.portrait || from, to.portrait || to, k);
+  }
   setCameraPose(pose);
   if (u >= 1) {
     fly = null;
     state.flying = false;
-    syncControls(pose.look);
+    // setCameraPose already synchronized the aspect-corrected orbit target.
     configureOrbit();
     return false;
   }
@@ -1394,6 +1434,11 @@ function takeControl(nextMode) {
   }
   if (nextMode) state.mode = nextMode;
   else if (state.mode === 'guide') state.mode = runtime.camera.position.y > 6 ? 'orbit' : 'walk';
+  if (state.mode !== 'orbit' && activeOrbitFrame) {
+    runtime.camera.fov = activeOrbitFrame.fov;
+    runtime.camera.updateProjectionMatrix();
+    activeOrbitFrame = null;
+  }
   syncModeUi();
   configureOrbit();
 }
@@ -1407,16 +1452,23 @@ function jumpTo(id, { instant = false } = {}) {
   els.playBtn.textContent = 'Play';
   const useWalk = state.mode === 'walk';
   const spec = useWalk ? wp.walk : (wp.orbit || wp.walk);
-  const pose = poseFromSpec(spec, wp.t, wp.scene);
-  if (wp.id === 'overview' && runtime.camera.aspect < 1 && !useWalk) {
-    pose.fov = 72;
-    pose.pos = [22, 138, -34];
-    pose.look = [-6, 0, 18];
-  }
-  if (wp.id === 'cuhk-overview' && runtime.camera.aspect < 1 && !useWalk) {
-    pose.fov = 68;
-    pose.pos = [320, 430, 220];
-    pose.look = [-120, 28, -250];
+  const pose = { ...poseFromSpec(spec, wp.t, wp.scene) };
+  // Authored orbit coordinates identify exterior views. Time-based indoor
+  // cameras and all walking/guide poses retain their original projection.
+  if (!useWalk && wp.orbit?.pos) {
+    pose.fov = pose.fov || wp.orbit.fov || 50;
+    pose.portrait = {
+      pos: pose.pos.slice(),
+      look: pose.look.slice(),
+      fov: Math.min(68, pose.fov + 16),
+    };
+    if (wp.id === 'overview') {
+      // Align the station-to-CYT axis with the tall screen and reduce the
+      // medical centre roof in the foreground without losing the east side.
+      pose.portrait = { pos: [-6, 156, -42], look: [2, 3, 22], fov: 66 };
+    } else if (wp.id === 'cuhk-overview') {
+      pose.portrait = { pos: [320, 430, 220], look: [-120, 28, -250], fov: 68 };
+    }
   }
   if (wp.scenic && runtime.camera.aspect < 1 && !useWalk && wp.id !== 'cuhk-overview') {
     pose.fov = Math.max(pose.fov || 50, 58);

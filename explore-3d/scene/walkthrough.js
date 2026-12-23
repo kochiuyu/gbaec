@@ -2075,6 +2075,72 @@ const CYT_OSM_RING = [
   [639.48, 2538.83], [644.06, 2542.26], [646.51, 2547.00], [648.96, 2554.06],
 ];
 
+function addCytRoofExtension(g, ring, base) {
+  // Offset adjacent edges inward rather than scaling the crescent about its
+  // centroid, which would push the concave edge beyond the surveyed roof.
+  const points = ring.map(([x, z]) => new THREE.Vector2(x, z));
+  const winding = THREE.ShapeUtils.isClockWise(points) ? 1 : -1;
+  const normals = points.map((p, i) => {
+    const q = points[(i + 1) % points.length];
+    return new THREE.Vector2(q.y - p.y, p.x - q.x).normalize().multiplyScalar(winding);
+  });
+  const inset = (distance) => points.map((p, i) => {
+    const a = normals[(i + points.length - 1) % points.length];
+    const b = normals[i];
+    const scale = distance / Math.max(0.25, 1 + a.dot(b));
+    return [p.x + (a.x + b.x) * scale, p.y + (a.y + b.y) * scale];
+  });
+  const crown = new THREE.Group();
+  crown.name = 'CYT stepped rooftop architectural enclosure';
+  const course = (setback, bottom, top, color, roughness = 0.48, metalness = 0.08) => {
+    const mesh = extrudeFootprint(inset(setback), base + bottom, base + top, color, { roughness, metalness });
+    mesh.userData.roof = true;
+    mesh.userData.noCast = true;
+    mesh.castShadow = false;
+    crown.add(mesh);
+  };
+  // A low architectural plinth, a recessed upper storey and a continuous
+  // ventilated ribbon. All courses begin above the existing roof and parapet.
+  course(0.72, 0, 0.83, 0xc8cfd4);
+  course(0.65, 0.83, 0.95, 0xe8e4dc);
+  course(1.42, 0.95, 1.43, 0xd9dde0);
+  course(1.48, 1.43, 2.17, 0x354b59, 0.17, 0.42);
+  for (let i = 0; i < 4; i++) {
+    const y = 1.51 + i * 0.17;
+    course(1.36, y, y + 0.055, 0x657783, 0.3, 0.32);
+  }
+  course(1.42, 2.17, 2.48, 0xd9dde0);
+  course(1.33, 2.48, 2.59, 0xf4f2ec);
+  course(1.56, 2.59, 2.65, 0xc8cfd4);
+  g.add(crown);
+}
+
+function isCytLobbyOpening(x, z) {
+  return (x > 2.4 && x < 8.8 && z > 48.4 && z < 63.2)
+    || (x > -0.4 && x < 6.0 && z > 45.6 && z < 51.0);
+}
+
+function addCytClerestory(g, mx, mz, nx, nz, width, top, stone, glazing) {
+  const trim = new THREE.Group();
+  trim.name = 'CYT exterior clerestory return';
+  trim.position.set(mx, top, mz);
+  trim.rotation.y = Math.atan2(nx, nz);
+  const piece = (w, h, d, material, x, y, z) => {
+    const mesh = box(w, h, d, material, x, y, z);
+    mesh.userData.noCast = true;
+    mesh.castShadow = false;
+    trim.add(mesh);
+  };
+  piece(width + 0.04, 0.19, 0.22, stone, 0, -0.095, 0.055);
+  piece(width, 0.82, 0.055, glazing, 0, -0.6, 0.035);
+  piece(width + 0.02, 0.1, 0.16, stone, 0, -1.06, 0.045);
+  const bays = Math.max(1, Math.round(width / 1.32));
+  for (let i = 0; i <= bays; i++) {
+    piece(0.065, 0.84, 0.105, stone, width * (i / bays - 0.5), -0.6, 0.062);
+  }
+  g.add(trim);
+}
+
 function addCytShell(g) {
   // Closed crescent on OSM way 185266979. The roof stays on that ring.
   // Dark glass bays, white fins and floor bands sit proud of the outer wall
@@ -2092,11 +2158,13 @@ function addCytShell(g) {
   const roof = extrudeSurvey(CYT_OSM_RING, H - 0.42, H, 0xf7f6f2, { roughness: 0.42 });
   roof.userData.roof = true;
   g.add(roof);
-  const parapet = extrudeSurvey(CYT_OSM_RING, H, H + 0.38, 0xfbfaf6, { roughness: 0.36 });
+  const parapet = extrudeSurvey(CYT_OSM_RING, H, H + 0.38, 0xf4f2ec, { roughness: 0.36 });
   parapet.userData.noCast = true;
   g.add(parapet);
 
   const sceneRing = CYT_OSM_RING.map(([e, s]) => surveyToScene(e, s));
+  addCytRoofExtension(g, sceneRing, H + 0.38);
+  const lobbyStone = mat(0xe8e4dc, { roughness: 0.52 });
   const cx = sceneRing.reduce((sum, p) => sum + p[0], 0) / sceneRing.length;
   const cz = sceneRing.reduce((sum, p) => sum + p[1], 0) / sceneRing.length;
   const floors = 12;
@@ -2153,9 +2221,16 @@ function addCytShell(g) {
     // Ground-floor walls follow the OSM crescent. The guided walk crosses
     // the north curve and continues along the inner east edge, below the
     // upper wall band, so only those street-level bays stay open.
-    const walkGap = (mx > 2.4 && mx < 8.8 && mz > 48.4 && mz < 63.2)
-      || (mx > -0.4 && mx < 6.0 && mz > 45.6 && mz < 51.0);
-    if (!walkGap) addRun(0.46, y0 - 0.08, len + 0.04, white, mx - nx * 0.08, mz - nz * 0.08, (0.08 + y0) / 2, yaw, false);
+    const walkGap = isCytLobbyOpening(mx, mz);
+    if (!walkGap) {
+      // Finish only the existing solid returns adjoining the lobby opening.
+      // The entrance and the entire ground-level walking gap remain open.
+      const lobbyReturn = isCytLobbyOpening(a[0], a[1]) || isCytLobbyOpening(b[0], b[1]);
+      addRun(0.46, y0 - 0.08, len + 0.04, lobbyReturn ? lobbyStone : white, mx - nx * 0.08, mz - nz * 0.08, (0.08 + y0) / 2, yaw, false);
+      if (lobbyReturn) {
+        addCytClerestory(g, mx + nx * 0.15, mz + nz * 0.15, nx, nz, len, y0, fin, curtain);
+      }
+    }
   }
 
   // Full name sits outside the OSM north face so the last letters stay readable.
@@ -2169,14 +2244,112 @@ function addCytShell(g) {
   chi.position.set(face.mx + face.nx * 0.4 - 2.4, 7.6, face.mz + face.nz * 0.4);
   chi.rotation.y = Math.atan2(face.nx, face.nz);
   g.add(chi);
-  const upper = box(4.6, 5.8, 0.12, curtain, face.mx + face.nx * 0.18, 17.6, face.mz + face.nz * 0.18);
-  upper.rotation.y = face.yaw;
+  // Local Z is the panel thickness, so align it with the facade normal.
+  // The outer glass surface is at 0.20 m, behind both signs (0.40/0.42 m).
+  const upper = box(4.6, 5.8, 0.12, curtain, face.mx + face.nx * 0.14, 17.6, face.mz + face.nz * 0.14);
+  upper.rotation.y = Math.atan2(face.nx, face.nz);
   upper.userData.noCast = true;
   g.add(upper);
 }
 
+function finishCytLobbyExterior(g) {
+  // Fit the exterior finish to the existing horizontal G/F lobby lid after
+  // route assembly. Never replace, move or resize a lobby or interior mesh.
+  const ring = CYT_OSM_RING.map(([e, s]) => surveyToScene(e, s));
+  const outsideShell = (x, z) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [ax, az] = ring[i];
+      const [bx, bz] = ring[j];
+      if ((az > z) !== (bz > z) && x < ax + (bx - ax) * (z - az) / (bz - az)) inside = !inside;
+    }
+    return !inside;
+  };
+  g.updateWorldMatrix(true, true);
+  const inverse = g.matrixWorld.clone().invert();
+  const local = new THREE.Matrix4();
+  let lid = null;
+  g.traverse((mesh) => {
+    if (!mesh.isMesh || mesh.isInstancedMesh || !mesh.visible) return;
+    const geo = mesh.geometry;
+    const plane = geo.type === 'PlaneGeometry';
+    if (!plane && geo.type !== 'BoxGeometry') return;
+    if (!geo.parameters || mesh.userData.roof) return;
+    local.multiplyMatrices(inverse, mesh.matrixWorld);
+    const e = local.elements;
+    const x = e[12];
+    const z = e[14];
+    if (!isCytLobbyOpening(x, z) || e[13] < 3.2 || e[13] > 6.55) return;
+    // Preserve the actual slab orientation, including rotated lobby boxes.
+    const k = plane ? 4 : 8;
+    if (Math.abs(e[1]) > 0.0001 || Math.abs(e[k + 1]) > 0.0001) return;
+    const w = geo.parameters.width;
+    const d = plane ? geo.parameters.height : geo.parameters.depth;
+    const height = plane ? 0 : Math.abs(e[5]) * geo.parameters.height;
+    const width = Math.hypot(e[0], e[2]) * w;
+    const depth = Math.hypot(e[k], e[k + 2]) * d;
+    const top = e[13] + height / 2;
+    if (height > 0.7 || top < 3.5 || top > 6.7) return;
+    if (Math.min(width, depth) < 2.5 || Math.max(width, depth) > 22) return;
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [
+      x + (u * w * e[0] + v * d * e[k]) / 2,
+      z + (u * w * e[2] + v * d * e[k + 2]) / 2,
+    ]);
+    if (!corners.some(([px, pz]) => outsideShell(px, pz))) return;
+    const area = width * depth;
+    if (!lid || area > lid.area) lid = { corners, top, area, x, z };
+  });
+  if (!lid) return;
+
+  const exterior = new THREE.Group();
+  exterior.name = 'CYT ground-floor lobby exterior finish';
+  const stone = mat(0xf4f2ec, { roughness: 0.42 });
+  const glazing = mat(0x587383, { roughness: 0.14, metalness: 0.38, envMapIntensity: 1.05 });
+  const cap = extrudeFootprint(lid.corners, lid.top + 0.005, lid.top + 0.115, 0xe8e4dc, { roughness: 0.55 });
+  cap.userData.noCast = true;
+  cap.castShadow = false;
+  exterior.add(cap);
+  for (let i = 0; i < lid.corners.length; i++) {
+    const a = lid.corners[i];
+    const b = lid.corners[(i + 1) % lid.corners.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 0.1) continue;
+    let nx = -dz / len;
+    let nz = dx / len;
+    if ((a[0] - lid.x) * nx + (a[1] - lid.z) * nz < 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    // Split at bay scale so returns stop as the lid enters the main shell.
+    const bays = Math.max(1, Math.ceil(len / 1.35));
+    let start = -1;
+    for (let j = 0; j <= bays; j++) {
+      const t = (j + 0.5) / bays;
+      const exposed = j < bays && outsideShell(a[0] + dx * t, a[1] + dz * t);
+      if (exposed && start < 0) start = j;
+      if (!exposed && start >= 0) {
+        const mid = (start + j) / (2 * bays);
+        const mx = a[0] + dx * mid;
+        const mz = a[1] + dz * mid;
+        const width = len * (j - start) / bays;
+        addCytClerestory(exterior, mx, mz, nx, nz, width, lid.top + 0.115, stone, glazing);
+        start = -1;
+      }
+    }
+  }
+  g.add(exterior);
+}
+
 function buildRoute(foot) {
   const g = new THREE.Group();
+  const result = buildRouteContents(g, foot);
+  finishCytLobbyExterior(g);
+  return result;
+}
+
+function buildRouteContents(g, foot) {
   const conc = concreteTex();
   conc.repeat.set(18, 22);
   const groundMat = new THREE.MeshStandardMaterial({ map: conc, roughness: 0.92 });
@@ -4617,6 +4790,30 @@ function buildRoute(foot) {
   g.add(box(0.3, 12.5, 18, wallFinish, 9, 6.25, 44));
   g.add(box(20, 6.8, 0.28, wallFinish, 0, 3.4, 71));
   g.add(box(0.28, 6.8, 20, wallFinish, -9.4, 3.4, 61));
+
+  // Exterior G/F lift-hall roof, independent of the interior suspended ceiling.
+  {
+    const roofStone = plasterMat(0xe6e2da);
+    const roofCoping = plasterMat(0xf4f2ec);
+    const clerestoryGlass = new THREE.MeshStandardMaterial({
+      color: 0x9eb5b9,
+      roughness: 0.28,
+      metalness: 0.12
+    });
+
+    // Slight overhang closes the wall heads from oblique aerial views.
+    g.add(box(18.72, 0.24, 20.32, roofStone, -0.2, 6.72, 61));
+
+    // Raised warm-stone perimeter coping with flush corner joints.
+    g.add(box(18.84, 0.22, 0.32, roofCoping, -0.2, 6.95, 51));
+    g.add(box(18.84, 0.22, 0.32, roofCoping, -0.2, 6.95, 71));
+    g.add(box(0.32, 0.22, 19.68, roofCoping, -9.46, 6.95, 61));
+    g.add(box(0.32, 0.22, 19.68, roofCoping, 9.06, 6.95, 61));
+
+    // Recessed-looking glazed bands beneath the west and south roof edges.
+    g.add(box(0.045, 0.26, 19.4, clerestoryGlass, -9.565, 6.39, 61));
+    g.add(box(17.8, 0.26, 0.045, clerestoryGlass, -0.2, 6.39, 71.165));
+  }
   const stoneBase = mat(0x746e67, { roughness: 0.48 });
   const panelJoint = mat(0xb0a899);
   const aisleWood = mat(0xffffff, { map: veneerTex('#a77b52'), roughness: 0.54 });

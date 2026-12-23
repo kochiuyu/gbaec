@@ -8,6 +8,9 @@
 const DEFAULTS = {
   walkingRadius: 0.28,
   shuttleRadius: 0.2,
+  aerialRadiusScale: 6,
+  aerialStartY: 20,
+  aerialFullY: 315,
   stopRadius: 1.05,
   tubeSegments: 10,
   radialSegments: 8,
@@ -45,6 +48,16 @@ function makeTube(THREE, points, color, radius, options, extras = {}) {
   const curve = makeCurve(THREE, points, closed);
   const tubular = Math.max(12, Math.min(options.tubeSegments * points.length, 720));
   const geo = new THREE.TubeGeometry(curve, tubular, radius, options.radialSegments, closed);
+  // TubeGeometry normals point radially away from each sampled centreline.
+  // A relative morph widens only the cross-section, never the route coordinates.
+  // Allocate once; subsequent altitude updates change a single GPU influence.
+  const radialExpansion = geo.getAttribute('normal').clone();
+  const extraRadius = radius * (Math.max(1, options.aerialRadiusScale) - 1);
+  for (let i = 0; i < radialExpansion.array.length; i++) {
+    radialExpansion.array[i] *= extraRadius;
+  }
+  geo.morphTargetsRelative = true;
+  geo.morphAttributes.position = [radialExpansion];
   const mat = new THREE.MeshStandardMaterial({
     color,
     roughness: extras.walking ? 0.34 : 0.4,
@@ -94,7 +107,8 @@ function makeStopMarker(THREE, stop, color) {
   ring.position.set(x, y + 0.12, z);
   group.add(pole, head, ring);
   group.userData.stop = stop;
-  return group;
+  // Keep references to the symbols so scaling never moves their world anchors.
+  return { group, head, ring };
 }
 
 function addBox(THREE, parent, w, h, d, color, x, y, z, extras = {}) {
@@ -370,7 +384,7 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
       0xc46b2c
     );
     const marker = makeStopMarker(THREE, stop, color);
-    stopRoot.add(marker);
+    stopRoot.add(marker.group);
     stopGroups.set(stop.id, marker);
   }
   group.add(stopRoot);
@@ -443,19 +457,27 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
 
   function update(dt, view = {}) {
     const t = view.time || 0;
-    const camY = view.cameraY || 40;
-    const aerial = camY > 88;
+    const camY = Number.isFinite(view.cameraY) ? view.cameraY : 0;
+    const aerial = THREE.MathUtils.smoothstep(camY, opts.aerialStartY, opts.aerialFullY);
     const walkPulse = 0.18 + 0.1 * (0.5 + 0.5 * Math.sin(t * 0.0034));
+    const shuttlePulse = 0.1 + 0.06 * (0.5 + 0.5 * Math.sin(t * 0.0022));
     walkingTubes.forEach((tube) => {
-      if (!tube.material) return;
-      tube.material.emissiveIntensity = walkPulse;
-      tube.material.opacity = aerial ? 0.62 : 0.94;
+      tube.morphTargetInfluences[0] = aerial;
+      tube.material.emissiveIntensity = walkPulse + 0.38 * aerial;
+      tube.material.opacity = 0.94 + 0.06 * aerial;
     });
     shuttleTubes.forEach((tube) => {
-      if (!tube.material) return;
-      tube.material.opacity = aerial ? 0.42 : 0.72;
-      tube.material.emissiveIntensity = 0.1 + 0.06 * (0.5 + 0.5 * Math.sin(t * 0.0022));
+      tube.morphTargetInfluences[0] = aerial;
+      tube.material.opacity = 0.72 + 0.24 * aerial;
+      tube.material.emissiveIntensity = shuttlePulse + 0.44 * aerial;
     });
+    if (stopRoot.visible) {
+      for (const { head, ring } of stopGroups.values()) {
+        head.scale.setScalar(1 + 2.5 * aerial);
+        head.material.emissiveIntensity = 0.18 + 0.4 * aerial;
+        ring.scale.setScalar(1 + 1.3 * aerial);
+      }
+    }
     if (!fleetRoot.visible) return;
     const step = Math.max(0, Math.min(0.05, dt || 0.016));
     for (const entry of shuttleFleet) {

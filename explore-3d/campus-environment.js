@@ -906,9 +906,128 @@ function makeTerrainHeightSampler(pos) {
   };
 }
 
+function makeCampusShoreLimit(campusRoot) {
+  const scene = campusRoot.parent;
+  const coast = scene && scene.getObjectByName('cuhk-tolo-coastline');
+  const line = (coast && coast.userData.shore) || campusRoot.userData.toloShore;
+  if (!line || line.length < 2) return null;
+  const segments = [];
+  let north = Infinity;
+  let south = -Infinity;
+  let northX = 0;
+  let southX = 0;
+  for (let i = 0; i < line.length; i++) {
+    const p = line[i];
+    if (p[1] < north) { north = p[1]; northX = p[0]; }
+    if (p[1] > south) { south = p[1]; southX = p[0]; }
+    if (i) {
+      const a = line[i - 1];
+      segments.push({ a, b: p, lo: Math.min(a[1], p[1]), hi: Math.max(a[1], p[1]) });
+    }
+  }
+  const cache = new Map();
+  return (z) => {
+    if (z <= north) return northX;
+    if (z >= south) return southX;
+    if (cache.has(z)) return cache.get(z);
+    let edge = -Infinity;
+    for (const seg of segments) {
+      if (z < seg.lo || z > seg.hi) continue;
+      const dz = seg.b[1] - seg.a[1];
+      const x = Math.abs(dz) < 1e-7
+        ? Math.max(seg.a[0], seg.b[0])
+        : lerp(seg.a[0], seg.b[0], (z - seg.a[1]) / dz);
+      edge = Math.max(edge, x);
+    }
+    if (!Number.isFinite(edge)) edge = lerp(northX, southX, (z - north) / (south - north));
+    if (cache.size < 16384) cache.set(z, edge);
+    return edge;
+  };
+}
+
+function addPakShekKokGround(campusRoot, terrain, minX, maxX, minZ, shoreLimit) {
+  const previous = campusRoot.getObjectByName('cuhk-pak-shek-kok-ground');
+  if (previous) {
+    campusRoot.remove(previous);
+    previous.geometry.dispose();
+    previous.material.dispose();
+  }
+  if (!shoreLimit) return;
+  const source = terrain.geometry.getAttribute('position');
+  const sourceColor = terrain.geometry.getAttribute('color');
+  const rim = [];
+  for (let i = 0; i < source.count; i++) {
+    if (Math.abs(source.getZ(i) - minZ) > 0.08) continue;
+    rim.push({
+      x: source.getX(i),
+      y: source.getY(i),
+      color: sourceColor
+        ? new THREE.Color(sourceColor.getX(i), sourceColor.getY(i), sourceColor.getZ(i))
+        : new THREE.Color(0x3f6a42),
+    });
+  }
+  rim.sort((a, b) => a.x - b.x);
+  if (rim.length < 2) return;
+  const northZ = Math.min(-1140, minZ - 48);
+  const rows = Math.ceil((minZ + 4 - northZ) / 6) + 1;
+  const positions = [];
+  const colors = [];
+  const indices = [];
+  const green = new THREE.Color(0x416b45);
+  const park = new THREE.Color(0x54774d);
+  const cols = Math.max(2, Math.ceil((maxX - minX) / 7) + 1);
+  for (let j = 0; j < rows; j++) {
+    const z = lerp(northZ, minZ + 4, j / (rows - 1));
+    const edgeX = shoreLimit(z) - 0.8;
+    const distance = Math.max(0, minZ - z);
+    const blend = smoothstep(0, 52, distance);
+    let k = 0;
+    for (let i = 0; i < cols; i++) {
+      const x = lerp(minX, Math.max(minX + 1, edgeX), i / (cols - 1));
+      while (k + 2 < rim.length && rim[k + 1].x < x) k++;
+      const a = rim[k];
+      const b = rim[k + 1];
+      const u = clamp((x - a.x) / Math.max(1e-6, b.x - a.x), 0, 1);
+      const rimY = lerp(a.y, b.y, u);
+      const coastT = 1 - smoothstep(6, 72, edgeX - x);
+      const roll = Math.sin(x * 0.022 + z * 0.009) * 0.22 + Math.sin(z * 0.031) * 0.14;
+      const inlandY = clamp(rimY, 1.7, 8.5) + roll;
+      const targetY = lerp(inlandY, 0.78, coastT);
+      const y = lerp(rimY - 0.085, targetY, blend);
+      const c = a.color.clone().lerp(b.color, u);
+      c.lerp(green.clone().lerp(park, coastT), blend);
+      positions.push(x, y, z);
+      colors.push(c.r, c.g, c.b);
+      if (i && j) {
+        const d = j * cols + i;
+        const a0 = d - cols - 1;
+        indices.push(a0, d - 1, d - cols, d - cols, d - 1, d);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.96,
+    polygonOffset: true,
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 3,
+  }));
+  mesh.name = 'cuhk-pak-shek-kok-ground';
+  mesh.receiveShadow = true;
+  mesh.userData.noCast = true;
+  campusRoot.add(mesh);
+}
+
 function blendCampusHillsideApron(campusRoot, data) {
   if (!campusRoot) return;
   const scene = campusRoot.parent;
+  const shoreLimit = makeCampusShoreLimit(campusRoot);
   const shelfSample = makeShelfSampler(scene);
   const needleMesh = scene && scene.getObjectByName('needle-hill-west-ridge');
   const shelfMesh = scene && scene.getObjectByName('tolo-landward-shelf');
@@ -924,6 +1043,7 @@ function blendCampusHillsideApron(campusRoot, data) {
   if (existing) {
     campusRoot.remove(existing);
     if (existing.geometry) existing.geometry.dispose();
+    if (existing.material) existing.material.dispose();
   }
   const terrain = campusRoot.getObjectByName('cuhk-terrain');
   if (!terrain || !terrain.geometry) return;
@@ -975,12 +1095,22 @@ function blendCampusHillsideApron(campusRoot, data) {
     return Math.hypot(dx, dz);
   }
 
+  addPakShekKokGround(campusRoot, terrain, minX, maxX, minZ, shoreLimit);
+  // Keep every survey boundary on a grid line. The coarse outer grid costs
+  // roughly 14% of the former 3-unit grid at equal coverage.
   const pad = 280;
-  const step = 3;
-  const x0 = minX - pad;
-  const z0 = minZ - pad;
-  const cols = Math.ceil((maxX - minX + pad * 2) / step) + 1;
-  const rows = Math.ceil((maxZ - minZ + pad * 2) / step) + 1;
+  const step = 8;
+  const padCells = pad / step;
+  const innerCols = Math.max(1, Math.ceil((maxX - minX) / step));
+  const innerRows = Math.max(1, Math.ceil((maxZ - minZ) / step));
+  const cols = innerCols + padCells * 2 + 1;
+  const rows = innerRows + padCells * 2 + 1;
+  const gridCoord = (i, lo, hi, count) => {
+    const k = i - padCells;
+    if (k < 0) return lo + k * step;
+    if (k > count) return hi + (k - count) * step;
+    return lerp(lo, hi, k / count);
+  };
   const positions = [];
   const colors = [];
   const vertMeta = [];
@@ -988,12 +1118,15 @@ function blendCampusHillsideApron(campusRoot, data) {
 
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
-      let x = x0 + i * step;
-      let z = z0 + j * step;
+      let x = gridCoord(i, minX, maxX, innerCols);
+      let z = gridCoord(j, minZ, maxZ, innerRows);
+      const outside0 = distOutside(x, z);
+      if (outside0 < -16 || outside0 > pad - 16) continue;
+      // The northern extension owns this strip; do not stack a second
+      // independently sampled hillside across its surface.
+      if (shoreLimit && z < minZ && x >= minX - 0.01) continue;
       const [east0, south0] = sceneToSurvey(x, z);
       const wobble = (hash2(east0 * 0.04, south0 * 0.037) - 0.5) * 3.2;
-      const lobe = Math.sin(east0 * 0.018 + south0 * 0.015) * 0.5 + 0.5;
-      const outside0 = distOutside(x, z);
       if (outside0 > 40 && outside0 < 70) {
         x += wobble * 0.35;
         z += wobble * 0.25;
@@ -1005,13 +1138,17 @@ function blendCampusHillsideApron(campusRoot, data) {
       const eastShore = x > maxX + 4 || (east > 1120 && sample.elev < 6);
       const harbour = wet || eastShore;
       const openWater = sample.water > 0.72;
-      const inland = !harbour && !openWater;
+      // The shelf is not a water mask. Its absence must never authorize
+      // green geometry over the harbour, even outside the baked survey.
+      if (shoreLimit && x >= shoreLimit(z) - 0.55) continue;
+      if (openWater || harbour) continue;
+      const inland = true;
       // Overlap inland under the campus rim so the terrain edge cannot open a pale crack.
       // Landward joins that already meet Needle Hill or the shelf only need a hairline tuck.
       const landwardRim = inland
         ? Math.min(x - minX, maxZ - z, z - minZ) <= (maxX - x)
         : (x < minX + 10 || z > maxZ - 10 || z < minZ + 10);
-      if (outside < (inland ? (landwardRim ? -2.4 : -16) : -1.15)) continue;
+      if (outside < (landwardRim ? -step - 0.1 : -16)) continue;
       const shelfHit = shelfSample ? shelfSample(x, z) : null;
       const shelfY = shelfHit ? shelfHit.y : shelfHeightApprox(x, z);
       const shelfColor = shelfHit && shelfHit.color ? shelfHit.color : shelfGreen;
@@ -1037,8 +1174,6 @@ function blendCampusHillsideApron(campusRoot, data) {
       }
       const shelfSolid = !!(shelfCovers && shelfHit && shelfY > -0.8);
       const westNeedle = x < minX + 8 && (onNeedle || (needleProbe && needleProbe(x, z) && needleY != null && needleY > -0.4));
-      if (openWater && outside > 28 && shelfSolid) continue;
-      if (harbour && outside > 78 && shelfSolid) continue;
       const rimX = clamp(x, minX, maxX);
       const rimZ = clamp(z, minZ, maxZ);
       const terrainHit = terrainSample ? terrainSample(outside < 0 ? x : rimX, outside < 0 ? z : rimZ) : null;
@@ -1051,7 +1186,7 @@ function blendCampusHillsideApron(campusRoot, data) {
       const westOrSouth = x < minX + 12 || z > maxZ - 12;
       // Where the mountain or shelf already meets the survey rim, a visible apron
       // reads as a darker jagged band. Leave those joins to the stitched hillside.
-      if (landwardRim && groundCovered && !harbour) continue;
+      if (landwardRim && groundCovered && outside > step + 0.1) continue;
       // Compare the rim with the hillside just outside the edge. Sampling the
       // tapered slope farther out made the apron keep a wide band.
       let rimHillY = null;
@@ -1087,18 +1222,19 @@ function blendCampusHillsideApron(campusRoot, data) {
         : (groundCovered || westNeedle ? seatAt + extra : seatAt + extra * 0.7);
       if (outside > Math.min(pad - 18, join)) continue;
       const meetCap = 0.6 + joinLobe * 0.8 + joinWave * 0.4;
-      if (hillMeetsRim && outside > meetCap) continue;
-      if (groundCovered && westOrSouth && Math.abs(rimY - groundY) < 2.4 && outside > 3.2) continue;
-      if ((westNeedle || onNeedle) && outside > (hillMeetsRim ? 1.6 : span + 18)) continue;
+      if (hillMeetsRim && outside > Math.max(step + 0.1, meetCap)) continue;
+      if (groundCovered && westOrSouth && Math.abs(rimY - groundY) < 2.4 && outside > step + 0.1) continue;
+      if ((westNeedle || onNeedle) && outside > (hillMeetsRim ? step + 0.1 : span + 18)) continue;
       const t = clamp(Math.max(0, outside) / span, 0, 1);
       const ridge = (hash2(x * 0.021, z * 0.019) - 0.5) * (harbour ? 0.015 : 0.035) * Math.sin(Math.max(t, 0.05) * Math.PI) * (1 - t);
       let y;
       let seated = false;
       if (outside < 0 && inland) {
-        // Tuck under the survey lip so the apron cannot draw a raised seam.
-        y = rimY - 0.04;
+        // Keep the overlap physically below the survey, especially along
+        // the shallow viewing angles of the Tolo cycle track.
+        y = rimY - 0.09 - 0.09 * smoothstep(0, step, -outside);
       } else if (outside <= 0.01) {
-        y = rimY - 0.01;
+        y = rimY - 0.035;
       } else {
         const slopeY = lerp(rimY, groundY + 0.04, smoothstep(0, span, outside)) + ridge;
         y = slopeY;
@@ -1108,7 +1244,7 @@ function blendCampusHillsideApron(campusRoot, data) {
         y = groundY + 0.008;
         seated = true;
       }
-      if ((westNeedle || onNeedle) && outside >= 0) {
+      if ((westNeedle || onNeedle) && outside > 0.01) {
         const hillY = groundY;
         y = Math.max(y, hillY + 0.012);
         if (outside >= span * 0.72 || hillMeetsRim) {
@@ -1116,7 +1252,7 @@ function blendCampusHillsideApron(campusRoot, data) {
           seated = true;
         }
       }
-      if (shelfSolid && outside >= 0) y = Math.max(y, Math.max(shelfY, groundY) + 0.01);
+      if (shelfSolid && outside > 0.01) y = Math.max(y, Math.max(shelfY, groundY) + 0.01);
       // Ease onto the hillside instead of snapping, which drew a straight seat line.
       if (groundCovered && outside > 1 && y < groundY + 1.4) {
         const seatT = smoothstep(groundY + 1.4, groundY + 0.12, y);
@@ -1149,7 +1285,7 @@ function blendCampusHillsideApron(campusRoot, data) {
     for (let i = 0; i < cols; i++) {
       const idx = indexOf[j * cols + i];
       if (idx < 0) continue;
-      if (vertMeta[idx].outside <= 4) {
+      if (vertMeta[idx].outside <= step + 0.1) {
         keep[j * cols + i] = 1;
         stack.push(i, j);
       }
@@ -1175,14 +1311,30 @@ function blendCampusHillsideApron(campusRoot, data) {
   }
 
   const indices = [];
+  const emitApronTriangle = (a, b, c) => {
+    if (a < 0 || b < 0 || c < 0) return;
+    if (shoreLimit) {
+      const pa = vertMeta[a];
+      const pb = vertMeta[b];
+      const pc = vertMeta[c];
+      // Do not bridge a concave section of seawall with a coarse diagonal.
+      for (const [p, q] of [[pa, pb], [pb, pc], [pc, pa]]) {
+        for (const t of [0.25, 0.5, 0.75]) {
+          const z = lerp(p.z, q.z, t);
+          if (lerp(p.x, q.x, t) >= shoreLimit(z) - 0.45) return;
+        }
+      }
+    }
+    indices.push(a, b, c);
+  };
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
       const a = indexOf[j * cols + i];
       const b = indexOf[j * cols + i + 1];
       const c = indexOf[(j + 1) * cols + i];
       const d = indexOf[(j + 1) * cols + i + 1];
-      if (a >= 0 && b >= 0 && c >= 0) indices.push(a, c, b);
-      if (b >= 0 && d >= 0 && c >= 0) indices.push(b, c, d);
+      emitApronTriangle(a, c, b);
+      emitApronTriangle(b, c, d);
     }
   }
 
@@ -1203,17 +1355,17 @@ function blendCampusHillsideApron(campusRoot, data) {
         ? (meta.onNeedle && needleNormal ? needleNormal(meta.x, meta.z) : null)
           || (shelfNormal ? shelfNormal(meta.x, meta.z) : null)
         : null;
-      if (groundN && meta && meta.outside >= -2) {
-        // The drop faces away from the sun and reads as a dark band unless it
-        // shades like the hillside it is seating onto.
-        const w = meta.seated ? 1 : 0.9;
+      if (groundN && meta && meta.groundCovered && meta.outside >= -2 && groundN.y > 0.05) {
+        // Ease into the shelf normal instead of snapping to its nearest
+        // vertex at the survey edge.
+        const w = meta.seated ? 0.92 : 0.35 + 0.5 * smoothstep(0, 18, meta.outside);
         nx = lerp(nx, groundN.x, w);
         ny = lerp(ny, groundN.y, w);
         nz = lerp(nz, groundN.z, w);
-      } else if (groundN) {
-        nx = lerp(nx, groundN.x, 0.7);
-        ny = lerp(ny, groundN.y, 0.7);
-        nz = lerp(nz, groundN.z, 0.7);
+      } else if (groundN && meta && meta.groundCovered && groundN.y > 0.05) {
+        nx = lerp(nx, groundN.x, 0.35);
+        ny = lerp(ny, groundN.y, 0.35);
+        nz = lerp(nz, groundN.z, 0.35);
       } else {
         nx *= 0.18;
         nz *= 0.18;
@@ -1234,12 +1386,14 @@ function blendCampusHillsideApron(campusRoot, data) {
       fog: true,
       side: THREE.FrontSide,
       polygonOffset: true,
-      polygonOffsetFactor: 2,
-      polygonOffsetUnits: 2,
+      polygonOffsetFactor: 2.5,
+      polygonOffsetUnits: 4,
     })
   );
   mesh.receiveShadow = true;
   mesh.userData.noCast = true;
+  mesh.userData.triangleCount = indices.length / 3;
+  mesh.userData.gridStep = step;
   mesh.name = 'cuhk-hillside-apron';
   mesh.frustumCulled = false;
   mesh.renderOrder = 0;
@@ -1258,6 +1412,7 @@ function sealSoutheastCoastGap(campusRoot, data) {
     if (existing.geometry) existing.geometry.dispose();
   }
   const sampler = campusRoot.userData.sampler;
+  const shoreLimit = makeCampusShoreLimit(campusRoot);
   const step = 3;
   const x0 = 236;
   const x1 = 392;
@@ -1277,7 +1432,9 @@ function sealSoutheastCoastGap(campusRoot, data) {
       const [east, south] = sceneToSurvey(x, z);
       const sample = sampler ? sampler.sample(east, south) : { elev: 4, water: 0 };
       const gapFill = x >= 268 && x <= 348 && z >= 248 && z <= 304;
-      if (sample.water > 0.48 && !gapFill) continue;
+      // The southeast seal must obey the same shoreline as the apron.
+      if (shoreLimit && x >= shoreLimit(z) - 0.55) continue;
+      if (sample.water > 0.72 || (sample.water > 0.48 && !gapFill)) continue;
       const n = hash2(x * 0.04, z * 0.037);
       const c = deep.clone().lerp(hill, 0.35 + n * 0.3);
       indexOf[j * cols + i] = positions.length / 3;

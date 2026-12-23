@@ -746,16 +746,25 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     0.08,
     0.92
   );
-  emitWall(buffers.curb, frames, -half, deckOf, (f) => deckOf(f) - 0.12, 0);
-  emitWall(buffers.curb, frames, half, deckOf, (f) => deckOf(f) - 0.12, 1);
-  emitSkirt(buffers.skirt, frames, getGroundY, half + walkW + 0.05, -1, deckOf);
-  emitSkirt(buffers.skirt, frames, getGroundY, half + walkW + 0.05, 1, deckOf);
+  // Keep the asphalt continuous through the T, but open its kerbs and
+  // retaining edges at the branch mouth. Do not resample across that gap.
+  const edgeRuns = opts.junctions
+    ? contiguousRuns(frames, (f) => opts.junctions.some(([e, s]) => hypot2(f.e, f.s, e, s) < 6.5))
+    : [frames];
+  for (const edge of edgeRuns) {
+    emitWall(buffers.curb, edge, -half, deckOf, (f) => deckOf(f) - 0.12, 0);
+    emitWall(buffers.curb, edge, half, deckOf, (f) => deckOf(f) - 0.12, 1);
+    emitSkirt(buffers.skirt, edge, getGroundY, half + walkW + 0.05, -1, deckOf);
+    emitSkirt(buffers.skirt, edge, getGroundY, half + walkW + 0.05, 1, deckOf);
+  }
   if (buffers.retain) {
     const retainHalf = half + walkW + curbW + 0.08;
-    emitRetainingWall(buffers.retain, frames, getGroundY, retainHalf, -1, deckOf);
-    emitRetainingWall(buffers.retain, frames, getGroundY, retainHalf, 1, deckOf);
-    emitCoping(buffers.curb, frames, retainHalf, -1, deckOf);
-    emitCoping(buffers.curb, frames, retainHalf, 1, deckOf);
+    for (const edge of edgeRuns) {
+      emitRetainingWall(buffers.retain, edge, getGroundY, retainHalf, -1, deckOf);
+      emitRetainingWall(buffers.retain, edge, getGroundY, retainHalf, 1, deckOf);
+      emitCoping(buffers.curb, edge, retainHalf, -1, deckOf);
+      emitCoping(buffers.curb, edge, retainHalf, 1, deckOf);
+    }
   }
 
   if (sidewalk) {
@@ -772,8 +781,10 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       emitStrip(buffers.verge, frames, half + curbW + walkW, half + curbW + walkW + vergeW, vergeY, vergeY, 0, 1);
     }
   } else {
-    emitStrip(buffers.curb, frames, -half - 0.1, -half, (f) => deckOf(f) + 0.05, deckOf, 0, 1);
-    emitStrip(buffers.curb, frames, half, half + 0.1, deckOf, (f) => deckOf(f) + 0.05, 0, 1);
+    for (const edge of edgeRuns) {
+      emitStrip(buffers.curb, edge, -half - 0.1, -half, (f) => deckOf(f) + 0.05, deckOf, 0, 1);
+      emitStrip(buffers.curb, edge, half, half + 0.1, deckOf, (f) => deckOf(f) + 0.05, 0, 1);
+    }
   }
 
   if (opts.markings) {
@@ -891,6 +902,8 @@ function emitApron(buf, getGroundY, east, south, radius) {
 }
 
 function addShelter(group, getGroundY, east, south, yaw, label) {
+  // The complete pad and sign must clear the pedestrian corridor at any yaw.
+  if (!reserveRoadCanopy(group, east, south, Math.hypot(2.15, 1.05) / SCALE)) return false;
   const [x, z] = surveyToScene(east, south);
   const y = getGroundY(x, z);
   const shelter = new THREE.Group();
@@ -935,6 +948,7 @@ function addShelter(group, getGroundY, east, south, yaw, label) {
   shelter.position.set(x, y, z);
   shelter.rotation.y = yaw;
   group.add(shelter);
+  return true;
 }
 
 function addLayby(buffers, frames, getGroundY, east, south) {
@@ -946,6 +960,9 @@ function addLayby(buffers, frames, getGroundY, east, south) {
   const y = getGroundY(x, z) + 0.11;
   const len = 7.2;
   const wid = 2.3;
+  // A layby is wider and longer than the road sample that anchors it.
+  const reach = Math.hypot(len, 1.7 + wid) / SCALE;
+  if (inRoadKeepClear(hit.x, hit.z, reach) || buffers.inBuilding(hit.x, hit.z, reach)) return;
   const corners = [
     [x + hit.tx * -len + nx * 1.7, z + hit.tz * -len + nz * 1.7],
     [x + hit.tx * len + nx * 1.7, z + hit.tz * len + nz * 1.7],
@@ -956,13 +973,16 @@ function addLayby(buffers, frames, getGroundY, east, south) {
   buffers.asphalt.quad(ids[0], ids[1], ids[2], ids[3]);
 }
 
-function inCytKeepClear(east, south) {
-  return east >= 604 && east <= 664 && south >= 2486 && south <= 2582;
+// Survey metres. Protect the complete crescent and its lobby, not just the
+// rectangular podium. The pedestrian link overlaps both protected ends.
+function inCytKeepClear(east, south, pad = 0) {
+  return east >= 600 - pad && east <= 682 + pad
+    && south >= 2484 - pad && south <= 2586 + pad;
 }
 
-function inStationKeepClear(east, south) {
-  // Station hall / Exit B floor only; bus bays and taxi stand stay paved.
-  return east >= 594 && east <= 616 && south >= 2402 && south <= 2434;
+function inStationKeepClear(east, south, pad = 0) {
+  return east >= 584 - pad && east <= 632 + pad
+    && south >= 2396 - pad && south <= 2452 + pad;
 }
 
 function plazaY(getGroundY, x, z) {
@@ -971,8 +991,144 @@ function plazaY(getGroundY, x, z) {
   return Math.max(0.018, getGroundY(x, z) + 0.07);
 }
 
-function inWalkthroughStationCore(east, south) {
-  return east >= 588 && east <= 648 && south >= 2388 && south <= 2478;
+function inWalkthroughStationCore(east, south, pad = 0) {
+  return east >= 588 - pad && east <= 648 + pad
+    && south >= 2388 - pad && south <= 2496 + pad;
+}
+
+function inRoadKeepClear(east, south, pad = 0) {
+  return inCytKeepClear(east, south, pad)
+    || inStationKeepClear(east, south, pad)
+    || inWalkthroughStationCore(east, south, pad);
+}
+
+// All lateral dimensions passed to buildRoad are scene units. Include the
+// outer verge, coping and skirt toe when testing against pedestrian space.
+function roadEnvelopeM(half, sidewalk) {
+  return (half + (sidewalk ? 2.18 : 0.53)) / SCALE;
+}
+
+// Reject entire edges rather than merely deleting individual vertices. The
+// bounding disc of an edge includes both cross-sections, even on tight bends.
+// Preserve original frame distances so dash and lamp spacing survive cuts.
+function clearRoadRuns(frames, half, sidewalk, blockedEdge) {
+  const runs = [];
+  const radius = roadEnvelopeM(half, sidewalk);
+  let run = [];
+  for (let i = 1; i < frames.length; i++) {
+    const a = frames[i - 1];
+    const b = frames[i];
+    const e = (a.e + b.e) * 0.5;
+    const s = (a.s + b.s) * 0.5;
+    const reach = radius + Math.hypot(b.e - a.e, b.s - a.s) * 0.5;
+    if (inRoadKeepClear(e, s, reach) || (blockedEdge && blockedEdge(a, b, e, s, reach))) {
+      if (run.length >= 2) runs.push(run);
+      run = [];
+      continue;
+    }
+    if (!run.length) run.push(a);
+    run.push(b);
+  }
+  if (run.length >= 2) runs.push(run);
+  return runs;
+}
+
+// Per-build spatial index, in survey metres. Accept the campus ring format
+// as well as nested Polygon/MultiPolygon coordinate arrays. Outer rings are
+// sufficient here: a courtyard is not a through-road.
+function makeBuildingClearance(buildings) {
+  const cell = 48;
+  const grid = new Map();
+  const key = (x, z) => `${x}:${z}`;
+  const indexRing = (source) => {
+    if (!Array.isArray(source) || source.length < 3) return;
+    const ring = [];
+    let minE = Infinity, minS = Infinity, maxE = -Infinity, maxS = -Infinity;
+    for (const p of source) {
+      if (!p) continue;
+      const e = p[0] ?? p.east ?? p.e ?? p.x;
+      const s = p[1] ?? p.south ?? p.s ?? p.z;
+      if (!Number.isFinite(e) || !Number.isFinite(s)) continue;
+      ring.push([e, s]);
+      minE = Math.min(minE, e);
+      maxE = Math.max(maxE, e);
+      minS = Math.min(minS, s);
+      maxS = Math.max(maxS, s);
+    }
+    if (ring.length < 3 || minE === maxE || minS === maxS) return;
+    const entry = { ring, minE, minS, maxE, maxS };
+    for (let x = Math.floor(minE / cell); x <= Math.floor(maxE / cell); x++) {
+      for (let z = Math.floor(minS / cell); z <= Math.floor(maxS / cell); z++) {
+        const k = key(x, z);
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push(entry);
+      }
+    }
+  };
+  const addCoordinates = (coords) => {
+    if (!Array.isArray(coords) || !coords.length) return;
+    if (typeof coords[0] === 'number') {
+      const ring = [];
+      for (let i = 0; i + 1 < coords.length; i += 2) ring.push([coords[i], coords[i + 1]]);
+      indexRing(ring);
+    } else if (Array.isArray(coords[0]) && Array.isArray(coords[0][0])) {
+      for (const child of coords) addCoordinates(child);
+    } else {
+      indexRing(coords);
+    }
+  };
+  const list = Array.isArray(buildings) ? buildings : Object.values(buildings || {});
+  for (const building of list) {
+    if (!building) continue;
+    const shape = Array.isArray(building) ? building :
+      (building.ring || building.footprint || building.polygon || building.poly || building.outline
+        || building.points || building.pts || building.rings || building.geometry || building.coordinates);
+    if (!shape) continue;
+    if (shape.type === 'Polygon') addCoordinates(shape.coordinates?.[0]);
+    else if (shape.type === 'MultiPolygon') {
+      for (const polygon of shape.coordinates || []) addCoordinates(polygon[0]);
+    } else addCoordinates(shape.coordinates || shape.outer || shape);
+  }
+  return (east, south, pad = 0) => {
+    const x0 = Math.floor((east - pad) / cell);
+    const x1 = Math.floor((east + pad) / cell);
+    const z0 = Math.floor((south - pad) / cell);
+    const z1 = Math.floor((south + pad) / cell);
+    for (let x = x0; x <= x1; x++) {
+      for (let z = z0; z <= z1; z++) {
+        const entries = grid.get(key(x, z));
+        if (!entries) continue;
+        for (const b of entries) {
+          if (east < b.minE - pad || east > b.maxE + pad
+            || south < b.minS - pad || south > b.maxS + pad) continue;
+          if (pointInSurveyRing(east, south, b.ring)
+            || distToSurveyRing(east, south, b.ring) <= pad) return true;
+        }
+      }
+    }
+    return false;
+  };
+}
+
+// Fixture state is scoped to the owning road group, never shared between
+// scene rebuilds. Only immutable lamp resources are shared across groups.
+const ROAD_FIXTURES = new WeakMap();
+
+function roadFixtureBlocked(group, east, south, radius = 0) {
+  if (inRoadKeepClear(east, south, radius)) return true;
+  const state = ROAD_FIXTURES.get(group);
+  return !!state && state.inBuilding(east, south, radius);
+}
+
+function reserveRoadCanopy(group, east, south, radius) {
+  if (roadFixtureBlocked(group, east, south, radius)) return false;
+  const state = ROAD_FIXTURES.get(group);
+  if (!state) return true;
+  for (const other of state.canopies) {
+    if (hypot2(east, south, other.e, other.s) < radius + other.radius + 1.2) return false;
+  }
+  state.canopies.push({ e: east, s: south, radius });
+  return true;
 }
 
 function inBuildingPad(east, south) {
@@ -1039,7 +1195,12 @@ function emitPrecinctGround(buffers, getGroundY) {
       const ce = (east + e1) * 0.5;
       const cs = (south + s1) * 0.5;
       if (pointInHighwayCorridor(ce, cs, 1.5)) continue;
-      const paved = pointInSurveyRing(ce, cs, TERMINUS_PAVE);
+      // A centre-only test lets the corners of a 7.5 m tile enter the lobby.
+      // Leave protected tiles to the walkthrough's own floor geometry.
+      const tileReach = Math.max(e1 - east, s1 - south) * 0.5;
+      if (inRoadKeepClear(ce, cs, tileReach)) continue;
+      const paved = pointInSurveyRing(ce, cs, TERMINUS_PAVE)
+        && !buffers.inBuilding(ce, cs, Math.hypot(e1 - east, s1 - south) * 0.5);
       const planted = !paved && !inBuildingPad(ce, cs);
       const buf = planted ? buffers.lawn : (paved ? buffers.asphalt : buffers.granite);
       const corners = [
@@ -1055,7 +1216,8 @@ function emitPrecinctGround(buffers, getGroundY) {
       buf.quad(ids[0], ids[1], ids[2], ids[3]);
     }
   }
-  emitSurveyFan(buffers.asphalt, getGroundY, TERMINUS_PAVE, 0.03);
+  // Do not restore the old uncut asphalt fan: it bridged every protected
+  // grid opening and ran underneath the CYT lobby and Exit B.
 }
 
 function nearToloHighway(east, south) {
@@ -1103,27 +1265,35 @@ function lampInsideRestoredBuilding(x, z) {
   return LAMP_CLEAR_RINGS.some((ring) => pointInSurveyRing(east, south, ring) || distToSurveyRing(east, south, ring) < 2.4);
 }
 
-function addRoadLamps(group, frames, getGroundY, lateral) {
-  if (!frames || frames.length < 3) return;
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0xcfd5d8, roughness: 0.34, metalness: 0.48 });
-  const armMat = new THREE.MeshStandardMaterial({ color: 0xb7bfc4, roughness: 0.36, metalness: 0.42 });
-  const headMat = new THREE.MeshStandardMaterial({
+const ROAD_LAMP_RESOURCES = {
+  poleMat: new THREE.MeshStandardMaterial({ color: 0xcfd5d8, roughness: 0.34, metalness: 0.48 }),
+  armMat: new THREE.MeshStandardMaterial({ color: 0xb7bfc4, roughness: 0.36, metalness: 0.42 }),
+  headMat: new THREE.MeshStandardMaterial({
     color: 0xf4efe0,
     roughness: 0.26,
     emissive: 0xf0e2b8,
     emissiveIntensity: 0.28,
-  });
-  const poleGeo = new THREE.CylinderGeometry(0.038, 0.062, 3.35, 8);
-  const armGeo = new THREE.BoxGeometry(0.92, 0.055, 0.055);
-  const headGeo = new THREE.BoxGeometry(0.42, 0.1, 0.22);
-  let next = 7;
+  }),
+  poleGeo: new THREE.CylinderGeometry(0.038, 0.062, 3.35, 8),
+  armGeo: new THREE.BoxGeometry(0.92, 0.055, 0.055),
+  headGeo: new THREE.BoxGeometry(0.42, 0.1, 0.22),
+};
+
+function addRoadLamps(group, frames, getGroundY, lateral) {
+  if (!frames || frames.length < 3) return;
+  const { poleMat, armMat, headMat, poleGeo, armGeo, headGeo } = ROAD_LAMP_RESOURCES;
+  let next = frames[0].dist + 7;
   for (const frame of frames) {
     if (frame.dist < next) continue;
     next = frame.dist + 22;
     const side = Math.floor(frame.dist / 22) % 2 === 0 ? 1 : -1;
     const x = frame.x + frame.nx * lateral * side;
     const z = frame.z + frame.nz * lateral * side;
-    if (lampInsideRestoredBuilding(x, z)) continue;
+    // Test the actual offset pole, not the centreline. Include the arm and
+    // luminaire, which reach just over one scene unit from the pole axis.
+    const [east, south] = sceneToSurvey(x, z);
+    if (roadFixtureBlocked(group, east, south, 1.05 / SCALE)
+      || lampInsideRestoredBuilding(x, z)) continue;
     const y = getGroundY(x, z);
     const lamp = new THREE.Group();
     lamp.name = 'campus-streetlamp';
@@ -1143,9 +1313,8 @@ function addRoadLamps(group, frames, getGroundY, lateral) {
 
 function drawNamedAvenue(group, buffers, getGroundY, points, half, overlayLift) {
   const frames = framesFromSurvey(smoothResample(points, NAMED_STEP_M));
-  const runs = contiguousRuns(
-    frames,
-    (f) => inSportsField(f.e, f.s) || inCytKeepClear(f.e, f.s) || inWalkthroughStationCore(f.e, f.s)
+  const runs = clearRoadRuns(frames, half, true, (a, b, e, s) =>
+    inSportsField(a.e, a.s) || inSportsField(b.e, b.s) || inSportsField(e, s)
   );
   for (const run of runs) {
     buildRoad(buffers, run, getGroundY, {
@@ -1171,7 +1340,7 @@ function emitPlazaGrid(buf, getGroundY, east0, east1, south0, south1, step) {
       const s1 = Math.min(south1, south + step);
       const ce = (east + e1) * 0.5;
       const cs = (south + s1) * 0.5;
-      if (inCytKeepClear(ce, cs) || inStationKeepClear(ce, cs)) continue;
+      if (inRoadKeepClear(ce, cs, Math.max(e1 - east, s1 - south) * 0.5)) continue;
       const corners = [
         surveyToScene(east, south),
         surveyToScene(e1, south),
@@ -1199,17 +1368,47 @@ function emitSurveyRect(buf, getGroundY, east, south, halfE, halfS, yLift, yaw =
   buf.quad(ids[0], ids[1], ids[2], ids[3]);
 }
 
-function drawChakRoad(group, buffers, getGroundY, points, half = 2.55) {
+// One continuous service spine replaces the intersecting station bay loops,
+// CYT west loop and the two competing Hyatt return lanes. The eastern station
+// spur and hotel entrance meet this spine once each, as unmarked T arms.
+const INTERCHANGE_SPINE = [
+  ...STATION_TERMINUS_NORTH.slice(0, 11),
+  [707.0, 2489.0], [705.3, 2499.0], [701.0, 2515.1],
+  [699.0, 2524.0], [698.0, 2534.0],
+  ...CYT_EAST_LOOP.slice(0, 11),
+  ...HYATT_SOUTH_DRIVE.slice(1),
+];
+const INTERCHANGE_EAST_ARM = [
+  [711.0, 2489.9], [721.8, 2492.3], [740.7, 2497.2],
+];
+const HYATT_ENTRANCE_ARM = [
+  [721.0, 2596.0], [715.7, 2590.0], [711.6, 2582.4],
+  [706.4, 2576.2], [700.6, 2570.4], [694.8, 2565.2],
+];
+const INTERCHANGE_JUNCTIONS = [[707.0, 2489.0], [724.8, 2598.8]];
+
+function drawChakRoad(group, buffers, getGroundY, points, half = 2.55, service = false) {
   const frames = framesFromSurvey(smoothResample(points, 3.0));
-  if (frames.length < 2) return frames;
-  buildRoad(buffers, frames, getGroundY, {
-    half,
-    sidewalk: true,
-    markings: true,
-    deckLift: 0.045,
+  const sidewalk = !service;
+  const runs = clearRoadRuns(frames, half, sidewalk, (a, b, e, s) => {
+    // Include the whole asphalt band and the intervening edge, not only its
+    // sampled centre. The static zones also cover landmark-only buildings.
+    const reach = half / SCALE + 0.4 + Math.hypot(b.e - a.e, b.s - a.s) * 0.5;
+    return buffers.inBuilding(e, s, reach);
   });
-  addRoadLamps(group, frames, getGroundY, half + 1.7);
-  return frames;
+  for (const run of runs) {
+    buildRoad(buffers, run, getGroundY, {
+      half,
+      sidewalk,
+      markings: !service,
+      deckLift: 0.045,
+      junctions: service ? INTERCHANGE_JUNCTIONS : null,
+    });
+    if (!service || points === INTERCHANGE_SPINE) {
+      addRoadLamps(group, run, getGroundY, half + (service ? 0.75 : 1.7));
+    }
+  }
+  return runs;
 }
 
 function emitNamedCrossing(buffers, getGroundY, points, east, south, half) {
@@ -1221,11 +1420,16 @@ function emitNamedCrossing(buffers, getGroundY, points, east, south, half) {
     if (d < best.d) best = { d, frame };
   }
   if (best.d > 28) return;
+  const reach = Math.hypot(half * 0.91 + 0.2, 1.275) / SCALE;
+  if (inRoadKeepClear(best.frame.e, best.frame.s, reach)
+    || buffers.inBuilding(best.frame.e, best.frame.s, reach)) return;
   const deck = roadDeckY(getGroundY, best.frame, half, 0.04).deck;
   emitZebra(buffers.white, best.frame, half, deck + 0.03);
 }
 
 function addRoundabout(buffers, getGroundY, east, south, radius = 5.4) {
+  if (inRoadKeepClear(east, south, radius / SCALE)
+    || buffers.inBuilding(east, south, radius / SCALE)) return;
   emitApron(buffers.asphalt, (x, z) => Math.max(0.12, getGroundY(x, z) + 0.13), east, south, radius);
   emitApron(buffers.verge, (x, z) => Math.max(0.14, getGroundY(x, z) + 0.16), east, south, radius * 0.42);
   const [cx, cz] = surveyToScene(east, south);
@@ -1250,6 +1454,8 @@ function addRoundabout(buffers, getGroundY, east, south, radius = 5.4) {
 }
 
 function addCoveredBay(group, getGroundY, east, south, yaw, label, tint) {
+  // The dark pad extends beyond the canopy; test its full rotated envelope.
+  if (!reserveRoadCanopy(group, east, south, Math.hypot(4.6, 1.9) / SCALE)) return false;
   const [x, z] = surveyToScene(east, south);
   const y = getGroundY(x, z);
   const bay = new THREE.Group();
@@ -1288,6 +1494,7 @@ function addCoveredBay(group, getGroundY, east, south, yaw, label, tint) {
   bay.position.set(x, y, z);
   bay.rotation.y = yaw;
   group.add(bay);
+  return true;
 }
 
 function addStreetTree(group, getGroundY, east, south, scale = 1, palm = false) {
@@ -1343,11 +1550,9 @@ function addPlanterIsland(group, buffers, getGroundY, east, south, hl, hw, yaw =
 function addStationInterchange(group, buffers, getGroundY) {
   // Ground follows the paved terminus, service roads and planted edges.
   emitPrecinctGround(buffers, getGroundY);
-  emitSurveyRect(buffers.warm, getGroundY, 636, 2486, 12.8, 6.4, 0.09, 0.02);
+  // Keep decorative paving off the walkthrough-owned floor and lobby.
   emitSurveyRect(buffers.warm, getGroundY, 700, 2472, 14.6, 6.2, 0.07, 0.18);
-  emitSurveyRect(buffers.warm, getGroundY, 676, 2568, 8.8, 5.6, 0.07, 0.22);
-  emitSurveyRect(buffers.granite, getGroundY, 668, 2468, 18.5, 3.4, 0.06, 0.16);
-  emitSurveyRect(buffers.granite, getGroundY, 628, 2462, 4.6, 11.8, 0.07, 0.08);
+  emitSurveyRect(buffers.granite, getGroundY, 674, 2468, 11.0, 3.4, 0.06, 0.16);
   emitSurveyRect(buffers.granite, getGroundY, 690, 2456, 10.4, 3.2, 0.06, 0.2);
   const lawnBeds = [
     [560, 2488, 7.4, 4.6, 0.2],
@@ -1363,26 +1568,26 @@ function addStationInterchange(group, buffers, getGroundY) {
     emitSurveyRect(buffers.verge, getGroundY, east, south, hl, hw, 0.03, yaw);
   }
 
-  const chak = drawChakRoad(group, buffers, getGroundY, CHAK_CHEUNG_STREET, 2.55);
-  drawChakRoad(group, buffers, getGroundY, STATION_TERMINUS_NORTH, 2.15);
-  drawChakRoad(group, buffers, getGroundY, STATION_TERMINUS_SOUTH, 2.05);
-  drawChakRoad(group, buffers, getGroundY, STATION_BAY_INNER, 1.55);
-  drawChakRoad(group, buffers, getGroundY, STATION_BAY_OUTER, 1.55);
-  drawChakRoad(group, buffers, getGroundY, STATION_TERMINUS_LOOP, 1.85);
-  drawChakRoad(group, buffers, getGroundY, STATION_TO_CYT, 1.95);
-  drawChakRoad(group, buffers, getGroundY, CYT_EAST_LOOP, 2.05);
-  drawChakRoad(group, buffers, getGroundY, CYT_WEST_LOOP, 1.85);
-  drawChakRoad(group, buffers, getGroundY, HYATT_NORTH_DRIVE, 1.75);
-  drawChakRoad(group, buffers, getGroundY, HYATT_SOUTH_DRIVE, 2.05);
-  drawChakRoad(group, buffers, getGroundY, CHAK_CHEUNG_MC_TURN, 2.15);
-
-  addRoundabout(buffers, getGroundY, 708.66, 2563.51, 5.06);
+  const chakRuns = drawChakRoad(group, buffers, getGroundY, CHAK_CHEUNG_STREET, 2.55);
+  // The paved terminus already supplies the bus manoeuvring surface. Do not
+  // stack independent marked roads on each individual bay or return loop.
+  drawChakRoad(group, buffers, getGroundY, INTERCHANGE_SPINE, 2.05, true);
+  drawChakRoad(group, buffers, getGroundY, INTERCHANGE_EAST_ARM, 1.75, true);
+  drawChakRoad(group, buffers, getGroundY, HYATT_ENTRANCE_ARM, 1.75, true);
   addRoundabout(buffers, getGroundY, 723.31, 2660.93, 4.95);
 
-  if (chak.length >= 2) {
-    const zebraAt = [0.22, 0.4, 0.58, 0.76];
-    for (const t of zebraAt) {
-      const frame = chak[Math.min(chak.length - 1, Math.floor(chak.length * t))];
+  // Select crossings only from intact main-road runs, never from a frame
+  // that was discarded at the station or a building boundary.
+  for (const chak of chakRuns) {
+    if (chak.length < 8) continue;
+    const start = chak[0].dist;
+    const length = chak[chak.length - 1].dist - start;
+    let next = start + 12;
+    for (const frame of chak) {
+      if (frame.dist < next || frame.dist > start + length - 6) continue;
+      next = frame.dist + 32;
+      const reach = Math.hypot(2.55 * 0.91 + 0.2, 1.275) / SCALE;
+      if (inRoadKeepClear(frame.e, frame.s, reach) || buffers.inBuilding(frame.e, frame.s, reach)) continue;
       emitZebra(buffers.white, frame, 2.55, roadDeckY(getGroundY, frame, 2.55, 0.045).deck + 0.032);
     }
   }
@@ -1403,17 +1608,19 @@ function addStationInterchange(group, buffers, getGroundY) {
     [584, 2528, 2.8, 1.3, 0.1],
     [776, 2442, 3.2, 1.25, -0.16],
   ];
+  const serviceLines = [INTERCHANGE_SPINE, INTERCHANGE_EAST_ARM, HYATT_ENTRANCE_ARM];
   for (const [east, south, hl, hw, yaw] of medianPts) {
-    if (inStationKeepClear(east, south)) continue;
+    const reach = Math.hypot(hl + 0.18, hw + 0.18) / SCALE;
+    if (roadFixtureBlocked(group, east, south, reach)
+      || nearSurveyRoads(east, south, serviceLines, reach + 4.0)) continue;
     addPlanterIsland(group, buffers, getGroundY, east, south, hl, hw, yaw);
   }
 
-  // Covered taxi / minibus / KMB bays outside University Station Exit B.
-  addCoveredBay(group, getGroundY, 648, 2458, 1.32, 'kmb', 0xc9a227);
-  addCoveredBay(group, getGroundY, 664, 2464, 1.32, 'minibus', 0x2f6f4a);
-  addCoveredBay(group, getGroundY, 678, 2472, 1.28, 'taxi', 0xc4283a);
-  addShelter(group, getGroundY, 656, 2470, 1.28, 'chak-cheung-stop');
-  addShelter(group, getGroundY, 712, 2492, 1.22, 'hyatt-chak-cheung-stop');
+  // Two distinct, parallel boarding canopies on the paved side of Exit B.
+  // No second shuttle shelter is stacked on either boarding platform.
+  addCoveredBay(group, getGroundY, 660, 2470, -0.24, 'kmb', 0xc9a227);
+  addCoveredBay(group, getGroundY, 681, 2474, -0.24, 'minibus', 0x2f6f4a);
+  addShelter(group, getGroundY, 732, 2485, -0.24, 'hyatt-chak-cheung-stop');
 
   const trees = [
     [618, 2492, 1.0, false], [646, 2504, 1.05, true], [678, 2518, 0.98, false],
@@ -1432,7 +1639,8 @@ function addStationInterchange(group, buffers, getGroundY) {
     [590, 2544, 1.0, false], [812, 2480, 1.12, true], [816, 2588, 1.04, false],
   ];
   for (const [east, south, sc, palm] of trees) {
-    if (inBuildingPad(east, south) || inWalkthroughStationCore(east, south)) continue;
+    if (inBuildingPad(east, south) || inRoadKeepClear(east, south, 1.5)
+      || nearSurveyRoads(east, south, serviceLines, 4.5)) continue;
     addStreetTree(group, getGroundY, east, south, sc, palm);
   }
 
@@ -1465,6 +1673,8 @@ export function createCampusRoads(THREE, options) {
   };
   const group = new THREE.Group();
   group.name = 'cuhk-campus-roads';
+  const inBuilding = makeBuildingClearance(campusData.buildings || []);
+  ROAD_FIXTURES.set(group, { inBuilding, canopies: [] });
 
   const asphaltTex = makeAsphaltTexture();
   const walkTex = makeWalkTexture();
@@ -1539,6 +1749,7 @@ export function createCampusRoads(THREE, options) {
   };
 
   const buffers = {
+    inBuilding,
     asphalt: new MeshBuf(),
     walk: new MeshBuf(),
     curb: new MeshBuf(),
@@ -1559,11 +1770,19 @@ export function createCampusRoads(THREE, options) {
   const osmList = (osmRoads && osmRoads.roads) || [];
   const rawRoads = [];
   const roadHalves = [];
+  const roadMargins = [];
   for (const road of osmList) {
+    // Remove the isolated north-lake spur before junction collection as well
+    // as rendering. Keep the neighbouring surveyed access road unless clipped.
+    const id = String(road.id ?? road.osmId ?? road.osm_id ?? '').replace(/^way\//, '');
+    if (id === '201907985') continue;
     const line = dedupe(road.points || []);
     if (line.length < 2 || pathLength(line) < 6) continue;
+    const kind = String(road.highway ?? road.tags?.highway ?? road.kind ?? road.type ?? '').toLowerCase();
     rawRoads.push(line);
     roadHalves.push(road.half || 2.1);
+    // Packets without highway tags still receive the service-road clearance.
+    roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
   }
 
   const rawWalks = [];
@@ -1579,20 +1798,32 @@ export function createCampusRoads(THREE, options) {
   const junctions = collectJunctions(rawRoads);
   const smoothedRoads = rawRoads.map((line) => smoothResample(pinJunctions(line, junctions), STEP_M));
   const roadFrames = [];
+  const surveyRoads = [];
+  let renderedRoadCount = 0;
 
   for (let i = 0; i < smoothedRoads.length; i++) {
     const line = smoothedRoads[i];
     const half = roadHalves[i];
+    const sidewalk = half >= 2.0;
     const frames = framesFromSurvey(line);
-    const runs = contiguousRuns(
-      frames,
-      (f) => inHero(f.e, f.s, 1)
-    );
+    const margin = roadMargins[i];
+    const runs = clearRoadRuns(frames, half, sidewalk, (a, b, e, s, reach) => {
+      // Clip after smoothing: Catmull-Rom may enter a footprint even when
+      // every original OSM node was outside it. The three overlapping discs
+      // cover the full edge, so a narrow wall cannot hide between samples.
+      if (inHero(e, s, reach)) return true;
+      const quarter = Math.hypot(b.e - a.e, b.s - a.s) * 0.25;
+      const radius = half / SCALE + margin + quarter;
+      return inBuilding(a.e, a.s, radius) || inBuilding(e, s, radius)
+        || inBuilding(b.e, b.s, radius);
+    });
+    if (runs.length) renderedRoadCount++;
     for (const run of runs) {
       roadFrames.push(run);
+      surveyRoads.push(run.map((f) => [f.e, f.s]));
       buildRoad(buffers, run, getGroundY, {
         half,
-        sidewalk: half >= 2.0,
+        sidewalk,
         markings: true,
         hillside: true,
       });
@@ -1605,7 +1836,7 @@ export function createCampusRoads(THREE, options) {
     const frames = framesFromSurvey(smooth);
     const runs = contiguousRuns(
       frames,
-      (f) => inHero(f.e, f.s, 1) || inSportsField(f.e, f.s) || nearSurveyRoads(f.e, f.s, smoothedRoads, 4.6)
+      (f) => inHero(f.e, f.s, 1) || inSportsField(f.e, f.s) || nearSurveyRoads(f.e, f.s, surveyRoads, 4.6)
     );
     for (const run of runs) {
       if (run.length < 2) continue;
@@ -1614,14 +1845,30 @@ export function createCampusRoads(THREE, options) {
     }
   }
 
+  let renderedJunctionCount = 0;
   for (const j of junctions) {
+    const reach = 4.15 / SCALE;
+    if (inHero(j.e, j.s, reach) || inRoadKeepClear(j.e, j.s, reach)
+      || inBuilding(j.e, j.s, reach + 0.8)) continue;
+    // A clipped-away endpoint must not leave an isolated asphalt disc.
+    let connected = 0;
+    for (const line of surveyRoads) {
+      const a = line[0];
+      const b = line[line.length - 1];
+      if (hypot2(j.e, j.s, a[0], a[1]) < 3.2 || hypot2(j.e, j.s, b[0], b[1]) < 3.2) connected++;
+      if (connected >= 2) break;
+    }
+    if (connected < 2) continue;
     emitApron(buffers.asphalt, (x, z) => getGroundY(x, z) + 0.08, j.e, j.s, 4.15);
+    renderedJunctionCount++;
   }
 
-  const surveyRoads = smoothedRoads;
   for (const cross of CROSSINGS) {
+    if (inHero(cross.e, cross.s, 1) || inRoadKeepClear(cross.e, cross.s)) continue;
     const hit = nearestOnLines(cross.e, cross.s, surveyRoads);
-    if (hit.d > 22) continue;
+    const reach = Math.hypot(1.95 * 0.91 + 0.2, 1.275) / SCALE;
+    if (hit.d > 22 || inRoadKeepClear(hit.x, hit.z, reach)
+      || inBuilding(hit.x, hit.z, reach)) continue;
     const [x, z] = surveyToScene(hit.x, hit.z);
     const frame = {
       x,
@@ -1647,8 +1894,8 @@ export function createCampusRoads(THREE, options) {
   emitNamedCrossing(buffers, getGroundY, RESIDENCE_ROAD, 527, 2073, 2.1);
   emitNamedCrossing(buffers, getGroundY, RESIDENCE_ROAD, 431, 2098, 2.1);
   emitNamedCrossing(buffers, getGroundY, TAI_PO_ROAD, 205, 2242, 3.35);
-  emitNamedCrossing(buffers, getGroundY, CHAK_CHEUNG_STREET, 619, 2415, 2.55);
-  emitNamedCrossing(buffers, getGroundY, STATION_TERMINUS_NORTH, 688, 2456, 2.15);
+  // Interchange crossings are emitted only from surviving Chak Cheung runs.
+  // The former Exit B and terminus markers were anchored to unclipped lines.
 
   // East Rail and Tolo Highway / Tai Po Road are owned by campus-railway.js and campus-highways.js.
 
@@ -1660,20 +1907,23 @@ export function createCampusRoads(THREE, options) {
     const survey = stop.survey || sceneToSurvey(stop.pos[0], stop.pos[2]);
     if (inHero(survey[0], survey[1], 6) || inStationCore(survey[0], survey[1])) continue;
     const hit = nearestOnLines(survey[0], survey[1], surveyRoads);
+    if (!hit.line || hit.d > 24) continue;
     const nx = -hit.tz;
     const nz = hit.tx;
     const side = 7.4;
     const east = hit.x + nx * side;
     const south = hit.z + nz * side;
     const yaw = Math.atan2(hit.tx, hit.tz);
-    addShelter(group, getGroundY, east, south, yaw, stop.id);
-    const nearFrames = roadFrames.find((frames) => nearestOnLines(survey[0], survey[1], [frames.map((f) => [f.e, f.s])]).d < 24);
+    if (inHero(east, south, 6) || !addShelter(group, getGroundY, east, south, yaw, stop.id)) continue;
+    // surveyRoads and roadFrames have matching indices and contain only
+    // surviving runs. Do not project the layby onto a neighbouring street.
+    const nearFrames = roadFrames[surveyRoads.indexOf(hit.line)];
     if (nearFrames) addLayby(buffers, nearFrames, getGroundY, survey[0], survey[1]);
   }
 
   addNamedAvenues(group, buffers, getGroundY);
   addStationInterchange(group, buffers, getGroundY);
-  if (osmOverlay) addOsmOverlay(group, osmList, getGroundY);
+  if (osmOverlay) addOsmOverlay(group, surveyRoads, getGroundY);
 
   addMesh(group, buffers.skirt, mats.skirt, 'campus-road-skirts');
   addMesh(group, buffers.retain, mats.retain, 'campus-retaining-walls');
@@ -1693,10 +1943,10 @@ export function createCampusRoads(THREE, options) {
   addMesh(group, buffers.ballast, mats.ballast, 'east-rail-ballast');
   addMesh(group, buffers.rail, mats.rail, 'east-rail-tracks');
 
-  group.userData.roadCount = smoothedRoads.length;
-  group.userData.junctionCount = junctions.length;
-  group.userData.stopCount = shuttleStops.length;
-  group.userData.surveyRoads = smoothedRoads;
+  group.userData.roadCount = renderedRoadCount;
+  group.userData.junctionCount = renderedJunctionCount;
+  group.userData.stopCount = group.children.filter((child) => child.name.startsWith('shuttle-stop-')).length;
+  group.userData.surveyRoads = surveyRoads;
   return group;
 }
 

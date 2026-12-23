@@ -1169,17 +1169,22 @@ function addTerrainHillsideSkirt(group, positions, cols, rows, sampler) {
     const sample = sampler ? sampler.sample(east, south) : { elev: 20, water: 0 };
     const harbour = harbourTerrainSample(east, south, sample) || y0 < -0.2;
     const lobe = Math.sin(east * 0.019 + south * 0.016) * 0.5 + 0.5;
-    const reach = harbour ? 12 : 168 + lobe * 72 + hash2(east, south) * 54 + Math.sin((east + south) * 0.037) * 28;
-    const outerY = harbour ? Math.min(y0 - 0.35, -0.62) : 1.55 + hash2(south, east) * 1.55 + Math.min(5.2, Math.max(0, y0) * 0.028);
+    // The surveyed harbour edge is not a land-extension direction. Keep
+    // the fallback skirt submerged there until the coastline takes over.
+    const northLand = !harbour && south < 810 && oz < -0.35;
+    const naturalReach = 168 + lobe * 72 + hash2(east, south) * 54 + Math.sin((east + south) * 0.037) * 28;
+    const northReach = northLand ? Math.max(0, (z0 + 1130) / Math.max(0.35, -oz)) : 0;
+    const reach = harbour ? 3.5 : Math.max(naturalReach, northReach);
+    const outerY = harbour ? Math.min(y0 - 0.35, -1.85) : 1.55 + hash2(south, east) * 1.55 + Math.min(5.2, Math.max(0, y0) * 0.028);
     const row = [];
     for (let r = 0; r <= rings; r++) {
       const t = r / rings;
       const ease = t * t * (3 - 2 * t);
       const dist = reach * ease;
-      const x = x0 + ox * dist;
+      const x = x0 + ox * dist * (northLand && ox > 0 ? 0.08 : 1);
       const z = z0 + oz * dist;
       const shoulder = harbour ? ease : Math.pow(ease, 1.12);
-      const y = lerp(y0, outerY, shoulder) - Math.sin(t * Math.PI) * (harbour ? 0.04 : 0.42) + (hash2(x * 0.04, z * 0.04) - 0.5) * (harbour ? 0.03 : 1.15) * t;
+      const y = lerp(y0, outerY, shoulder) - Math.sin(t * Math.PI) * (harbour ? 0.04 : 0.42) + (hash2(x * 0.04, z * 0.04) - 0.5) * (harbour ? 0.03 : northLand ? 0.24 : 1.15) * t;
       const [e, s] = sceneToSurvey(x, z);
       const n = hash2(e * 0.08, s * 0.08);
       const c = harbour

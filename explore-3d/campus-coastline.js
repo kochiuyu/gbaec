@@ -901,7 +901,7 @@ function westCoastXAtZ(shoreByZ, z) {
 }
 
 function harbourWaterAllowed(x, z, shoreByZ, zNorth, zSouth) {
-  return x >= westCoastXAtZ(shoreByZ, z) - 1.6;
+  return x >= westCoastXAtZ(shoreByZ, z) - 24;
 }
 
 function buildUnifiedWater(shoreScene, farShores) {
@@ -1079,7 +1079,7 @@ function buildLandwardShelf(shoreScene) {
       let x = minX + i * step;
       const z = minZ + j * step;
       const coastX = westCoastXAtZ(shoreByZ, z);
-      const inCampus = x > -620 && x < 340 && z > -960 && z < 220;
+      const inCampus = x > -620 && x < 340 && z > -896 && z < 220;
       if (inCampus || x > coastX - 4) continue;
       if (x > coastX - 36) x = coastX - 6;
       const dist = Math.hypot(x - OCEAN_CX, z - OCEAN_CZ);
@@ -1150,6 +1150,10 @@ function buildMassif(peaks, bounds, step, palette, clip) {
   const tmp = new THREE.Color();
   const heights = [];
   const minH = palette.minH ?? 0.2;
+  const centerE = (e0 + e1) * 0.5;
+  const centerS = (s0 + s1) * 0.5;
+  const radiusE = Math.max(1, (e1 - e0) * 0.5);
+  const radiusS = Math.max(1, (s1 - s0) * 0.5);
 
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
@@ -1160,16 +1164,26 @@ function buildMassif(peaks, bounds, step, palette, clip) {
         (hash2(east * 0.035, south * 0.035) - 0.5) * 9 +
         (hash2(east * 0.09, south * 0.07) - 0.5) * 3.5;
       hM = Math.max(0, hM + (hM > 18 ? n : 0));
-      const fade =
-        smoothstep(e0, e0 + 180, east) *
-        smoothstep(e1, e1 - 180, east) *
-        smoothstep(s0, s0 + 180, south) *
-        smoothstep(s1, s1 - 180, south);
-      hM *= fade;
-      if (clip) hM *= clip(east, south);
+      // An elliptical, gently irregular toe avoids the four planar faces
+      // produced by independently fading the rectangular grid boundaries.
+      const u = (east - centerE) / radiusE;
+      const v = (south - centerS) / radiusS;
+      const angle = Math.atan2(v, u);
+      const contour = 0.945
+        + 0.026 * Math.sin(angle * 3 + 0.65)
+        + 0.017 * Math.sin(angle * 5 - 1.15)
+        + 0.009 * Math.cos(angle * 7 + 0.4);
+      const radial = Math.hypot(u, v) / contour;
+      const fade = 1 - smoothstep(0.60, 1, radial);
+      const coastFade = clip ? clamp(clip(east, south), 0, 1) : 1;
+      const envelope = fade * coastFade;
+      hM *= envelope;
       heights.push(hM);
       const [x, z] = surveyToScene(east, south);
-      const y = WATER_Y - 0.42 + hM * SCALE * 0.56;
+      // Sink the terminal rings beneath the shelf and harbour rather than
+      // cutting the mountain mesh off at a visible positive elevation.
+      const toeDepth = lerp(1.65, 0.42, smoothstep(0, 0.32, envelope));
+      const y = WATER_Y - toeDepth + hM * SCALE * 0.56;
       pos.push(x, y, z);
       const t = clamp(hM / 640, 0, 1);
       tmp.copy(valley).lerp(near, smoothstep(0.04, 0.28, t)).lerp(peak, smoothstep(0.28, 0.78, t));
@@ -1184,7 +1198,9 @@ function buildMassif(peaks, bounds, step, palette, clip) {
       const b = a + 1;
       const c = a + cols;
       const d = c + 1;
-      if (Math.max(heights[a], heights[b], heights[c], heights[d]) < minH) continue;
+      // Retain the submerged transition cells. The former 14–22 m
+      // threshold exposed an elevated cut edge around several massifs.
+      if (Math.max(heights[a], heights[b], heights[c], heights[d]) < Math.min(minH, 0.025)) continue;
       idx.push(a, c, b, b, c, d);
     }
   }
@@ -1206,6 +1222,7 @@ function shiftSurvey(p, distM, axis) {
 function addFarBank(group, mats, surveyLine, inlandM, name, axis = 'east') {
   if (!surveyLine || surveyLine.length < 2) return [];
   const shore = densify(chaikin(surveyLine, 1), 16);
+  const isMaOnShan = name === 'ma-on-shan-shore' && axis === 'east';
   const sea = shore.map((p) => surveyToScene(...shiftSurvey(p, -22, axis)));
   const toe = shore.map((p) => surveyToScene(...shiftSurvey(p, -4, axis)));
   const crest = shore.map((p) => surveyToScene(...shiftSurvey(p, 6, axis)));
@@ -1220,8 +1237,16 @@ function addFarBank(group, mats, surveyLine, inlandM, name, axis = 'east') {
   addMesh(group, ribbonGeometry(sea, toe, WATER_Y + 0.02, 0.22), mats.reclamation, name + '-reclamation');
   addMesh(group, wallGeometry(toe, 1.18, WATER_Y - 0.08), mats.mosSeawall, name + '-seawall');
   addMesh(group, ribbonGeometry(toe, crest, 1.18, 1.32), mats.mosCoping, name + '-coping');
-  addMesh(group, ribbonGeometry(crest, park, 1.32, 1.55), mats.farShore, name);
-  addMesh(group, ribbonGeometry(park, inland, 1.55, 4.4), mats.farShoreDeep, name + '-foothill');
+  if (isMaOnShan) {
+    // The town supplies one continuous deck from the coping to the
+    // reclaimed inland edge. Start the foothill beyond that deck.
+    const deckEdge = shore.map((p) => surveyToScene(...shiftSurvey(p, 204, axis)));
+    const backSlope = shore.map((p) => surveyToScene(...shiftSurvey(p, Math.max(300, inlandM + 60), axis)));
+    addMesh(group, ribbonGeometry(deckEdge, backSlope, 1.2, 4.4), mats.farShoreDeep, name + '-foothill');
+  } else {
+    addMesh(group, ribbonGeometry(crest, park, 1.32, 1.55), mats.farShore, name);
+    addMesh(group, ribbonGeometry(park, inland, 1.55, 4.4), mats.farShoreDeep, name + '-foothill');
+  }
   return shore.map((p) => surveyToScene(p[0], p[1]));
 }
 
@@ -1274,22 +1299,33 @@ function addEstateTower(town, mats, spec) {
 }
 
 function addMaOnShanTown(group, mats, eastShore) {
+  if (!eastShore || eastShore.length < 2) return;
   const town = new THREE.Group();
   town.name = 'ma-on-shan-waterfront';
-  const shore = densify(eastShore, 18);
-  const parkInner = shore.map((p) => surveyToScene(p[0] + 12, p[1]));
-  const parkOuter = shore.map((p) => surveyToScene(p[0] + 78, p[1]));
-  addMesh(town, ribbonGeometry(parkInner, parkOuter, 1.28, 1.48), mats.mosPark, 'ma-on-shan-promenade-park');
-  const promenade = shore.map((p) => surveyToScene(p[0] + 10, p[1]));
-  addMesh(town, ribbonGeometry(
-    shore.map((p) => surveyToScene(p[0] + 6.4, p[1])),
-    promenade,
-    1.22,
-    1.3
-  ), mats.mosPromenade, 'ma-on-shan-promenade');
-  const podiumInner = shore.map((p) => surveyToScene(p[0] + 48, p[1]));
-  const podiumOuter = shore.map((p) => surveyToScene(p[0] + 92, p[1]));
-  addMesh(town, ribbonGeometry(podiumInner, podiumOuter, 1.5, 2.15), mats.mosPodium, 'ma-on-shan-podium');
+  // Use the same smoothed survey and spacing as addFarBank so the coping,
+  // promenade, park and reclaimed podium share their boundary vertices.
+  const shore = densify(chaikin(eastShore, 1), 16);
+  const strip = (offset) => shore.map((p) => surveyToScene(p[0] + offset, p[1]));
+  const promenade = strip(6);
+  const parkInner = strip(16);
+  const parkOuter = strip(54);
+  const podiumOuter = strip(204);
+  addMesh(town, ribbonGeometry(promenade, parkInner, 1.32, 1.42), mats.mosPromenade, 'ma-on-shan-promenade');
+  addMesh(town, ribbonGeometry(parkInner, parkOuter, 1.42, 1.42), mats.mosPark, 'ma-on-shan-promenade-park');
+  const podiumInner = strip(64);
+  addMesh(town, ribbonGeometry(parkOuter, podiumInner, 1.42, 1.2), mats.mosCoping, 'ma-on-shan-podium-transition');
+  // Tower podiums begin at y=1.2. Cover their whole inland range, including
+  // jitter, alternating rows and rotated footprint overhangs.
+  addMesh(town, ribbonGeometry(podiumInner, podiumOuter, 1.2, 1.2), mats.mosPodium, 'ma-on-shan-podium');
+  addMesh(town, wallGeometry(podiumOuter, 1.2, WATER_Y - 1.35), mats.mosSeawall, 'ma-on-shan-reclamation-back');
+  const deckLines = [promenade, parkInner, parkOuter, podiumInner, podiumOuter];
+  const deckHeights = [1.32, 1.42, 1.42, 1.2, 1.2];
+  for (const end of [0, shore.length - 1]) {
+    for (let i = 0; i < deckLines.length - 1; i++) {
+      const cap = [deckLines[i][end], deckLines[i + 1][end]];
+      addMesh(town, wallGeometry(cap, Math.min(deckHeights[i], deckHeights[i + 1]), WATER_Y - 1.35), mats.mosSeawall, 'ma-on-shan-reclamation-cap-' + end + '-' + i);
+    }
+  }
 
   for (let i = 2; i < shore.length - 2; i += 3) {
     const p = shore[i];
@@ -1320,14 +1356,15 @@ function addMaOnShanTown(group, mats, eastShore) {
     for (let k = 0; k < cluster.n; k++) {
       const t = cluster.n === 1 ? 0.5 : k / (cluster.n - 1);
       const south = lerp(cluster.s0, cluster.s1, t) + (hash2(ci, k) - 0.5) * 10;
-      let shoreEast = eastShore[0][0];
-      let best = Infinity;
-      for (const p of eastShore) {
-        const d = Math.abs(p[1] - south);
-        if (d < best) {
-          best = d;
-          shoreEast = p[0];
-        }
+      let shoreEast = shoreEastAtSouth(shore, south);
+      for (let si = 1; si < shore.length; si++) {
+        const a = shore[si - 1];
+        const b = shore[si];
+        if (south < Math.min(a[1], b[1]) || south > Math.max(a[1], b[1])) continue;
+        const ds = b[1] - a[1];
+        if (Math.abs(ds) < 1e-7) continue;
+        shoreEast = lerp(a[0], b[0], (south - a[1]) / ds);
+        break;
       }
       const inland = cluster.inland + hash2(k, ci + 3) * 24 + (k % 2) * 16;
       const east = shoreEast + inland;
@@ -1356,7 +1393,7 @@ function addMaOnShanTown(group, mats, eastShore) {
       }
       if (k % 2 === 0) {
         const [tx, tz] = surveyToScene(east - 18, south + 10);
-        addTree(town, mats, tx, 1.48, tz, 1.35);
+        addTree(town, mats, tx, 1.2, tz, 1.35);
       }
     }
   });
@@ -1364,10 +1401,36 @@ function addMaOnShanTown(group, mats, eastShore) {
   group.add(town);
 }
 
+function extendPakShekKokShore(line) {
+  if (!line || line.length < 2) return line || [];
+  const result = line.map((p) => [p[0], p[1]]);
+  const reverse = result[0][1] > result[result.length - 1][1];
+  if (reverse) result.reverse();
+  const first = result[0];
+  // Continue the surveyed coast north of the Science Park footprint.
+  // Preserve authored points wherever they exist and only extrapolate the
+  // missing northern section, with a bounded tangent rather than a diagonal.
+  if (first[1] > 360) {
+    const next = result.find((p) => p[1] >= first[1] + 32) || result[1];
+    const ds = next[1] - first[1];
+    const slope = Math.abs(ds) > 1e-6 ? clamp((next[0] - first[0]) / ds, -0.28, 0.28) : 0;
+    const extension = [];
+    for (const s of [360, 410, 460, 510, 550, 600, 650, 700, 750]) {
+      if (s >= first[1] - 0.01) continue;
+      const distance = first[1] - s;
+      const e = first[0] - slope * Math.min(distance, 150);
+      extension.push([e, s]);
+    }
+    result.unshift(...extension);
+  }
+  if (reverse) result.reverse();
+  return result;
+}
+
 function harbourFacingWestShore(data) {
   return chaikin(
     densify(
-      stripPierJut(data.cuhkShore || []).filter((p) => p[1] >= 520 && p[1] <= 3020 && p[0] >= 780),
+      extendPakShekKokShore(stripPierJut(data.cuhkShore || []).filter((p) => p[1] >= 360 && p[1] <= 3020 && p[0] >= 780)),
       10
     ),
     1
@@ -1378,12 +1441,8 @@ function northFarShore() {
   // Plover Cove / Pat Sin Leng coast, kept north of Pak Shek Kok so shallows
   // hug the far shoreline instead of cutting a band across open harbour.
   return [
-    [180, 500],
-    [520, 470],
-    [820, 448],
-    [1088, 430],
-    [1240, 180],
-    [1480, -40],
+    [1180, 120],
+    [1420, -60],
     [1780, -220],
     [2140, -340],
     [2520, -300],
@@ -1426,7 +1485,7 @@ function shoreEastAtSouth(line, south) {
 function addHorizon(group, mats, data) {
   const eastShore = (data.oppositeShore || []).filter((p) => p[1] >= 620 && p[1] <= 1760);
   const farEast = addFarBank(group, mats, eastShore, 280, 'ma-on-shan-shore', 'east');
-  addMaOnShanTown(group, mats, densify(eastShore, 20));
+  addMaOnShanTown(group, mats, eastShore);
 
   const mos = buildMassif(
     [
@@ -1602,11 +1661,36 @@ export function hideCrudeHarbour(campusRoot) {
 function buildShoreSurvey(data) {
   return chaikin(
     densify(
-      stripPierJut(data.cuhkShore).filter((p) => p[1] >= 800 && p[1] <= 2920),
+      extendPakShekKokShore(stripPierJut(data.cuhkShore || []).filter((p) => p[1] >= 360 && p[1] <= 2920)),
       7
     ),
     1
   );
+}
+
+function ensureNorthernHarbourExtent(geometry, targetZ) {
+  const pos = geometry && geometry.getAttribute('position');
+  if (!pos || !pos.count) return;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i);
+    minZ = Math.min(minZ, z);
+    maxZ = Math.max(maxZ, z);
+  }
+  if (minZ <= targetZ || maxZ - minZ < 1) return;
+  // Extend the existing indexed surface rather than overlaying a differently
+  // coloured plane. Keep all colour attributes and shared triangle edges.
+  const anchor = Math.min(maxZ, minZ + Math.max(180, (maxZ - minZ) * 0.28));
+  const factor = (anchor - targetZ) / (anchor - minZ);
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i);
+    if (z < anchor) pos.setZ(i, anchor - (anchor - z) * factor);
+  }
+  pos.needsUpdate = true;
+  geometry.computeVertexNormals();
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
 }
 
 export function createCampusCoastline(data, opts = {}) {
@@ -1619,6 +1703,9 @@ export function createCampusCoastline(data, opts = {}) {
 
   const shoreSurvey = buildShoreSurvey(data);
   const shore = toSceneLine(shoreSurvey);
+  // Publish the physical seawall before the environment's deferred rebuilds.
+  group.userData.shore = shore;
+  if (opts.campusRoot) opts.campusRoot.userData.toloShore = shore;
   const land = offsetLine(shore, 4.6, 'land');
   const crest = offsetLine(shore, 0.12, 'sea');
   const toe = offsetLine(shore, 1.35, 'sea');
@@ -1628,6 +1715,7 @@ export function createCampusCoastline(data, opts = {}) {
   const shelfY = (pt) => {
     if (!getGroundY) return PROMENADE_Y;
     const g = getGroundY(pt[0], pt[1]);
+    if (!Number.isFinite(g)) return PROMENADE_Y;
     return Math.max(PROMENADE_Y, g + 0.05);
   };
 
@@ -1657,6 +1745,7 @@ export function createCampusCoastline(data, opts = {}) {
     horizon.farSouth,
   ].filter((l) => l && l.length).map((line) => densify(line, 18));
   const waterGeo = buildUnifiedWater(westWaterShore.length > 2 ? westWaterShore : shore, farShoreLines);
+  ensureNorthernHarbourExtent(waterGeo, -1220);
   const water = addMesh(group, waterGeo, mats.water, 'tolo-harbour-water');
   water.renderOrder = 2;
   keepHorizonVisible(water);
@@ -1666,6 +1755,7 @@ export function createCampusCoastline(data, opts = {}) {
     mats.ocean,
     'tolo-horizon-ocean'
   );
+  ensureNorthernHarbourExtent(horizonOcean.geometry, -1420);
   horizonOcean.renderOrder = 1;
   keepHorizonVisible(horizonOcean);
 
