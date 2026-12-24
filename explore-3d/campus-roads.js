@@ -751,7 +751,15 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   const edgeRuns = opts.junctions
     ? contiguousRuns(frames, (f) => opts.junctions.some(([e, s]) => hypot2(f.e, f.s, e, s) < 6.5))
     : [frames];
-  for (const edge of edgeRuns) {
+  // Sidewalks, verges and retaining walls are wider than the carriageway.
+  // Drop those strips where the outer edge would enter a surveyed hall.
+  const envelopeM = (half + (sidewalk ? curbW + walkW + vergeW : 0.12)) / SCALE + 0.25;
+  const clearSideRuns = (runs) => runs.flatMap((run) => contiguousRuns(
+    run,
+    (f) => buffers.inBuilding && buffers.inBuilding(f.e, f.s, envelopeM),
+  ));
+  const sideEdgeRuns = clearSideRuns(edgeRuns);
+  for (const edge of sideEdgeRuns) {
     emitWall(buffers.curb, edge, -half, deckOf, (f) => deckOf(f) - 0.12, 0);
     emitWall(buffers.curb, edge, half, deckOf, (f) => deckOf(f) - 0.12, 1);
     emitSkirt(buffers.skirt, edge, getGroundY, half + walkW + 0.05, -1, deckOf);
@@ -759,7 +767,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   }
   if (buffers.retain) {
     const retainHalf = half + walkW + curbW + 0.08;
-    for (const edge of edgeRuns) {
+    for (const edge of sideEdgeRuns) {
       emitRetainingWall(buffers.retain, edge, getGroundY, retainHalf, -1, deckOf);
       emitRetainingWall(buffers.retain, edge, getGroundY, retainHalf, 1, deckOf);
       emitCoping(buffers.curb, edge, retainHalf, -1, deckOf);
@@ -769,19 +777,21 @@ function buildRoad(buffers, frames, getGroundY, opts) {
 
   if (sidewalk) {
     const walkY = (f) => deckOf(f) + 0.11;
-    emitStrip(buffers.walk, frames, -half - curbW - walkW, -half - curbW, walkY, walkY, 0, 1);
-    emitStrip(buffers.walk, frames, half + curbW, half + curbW + walkW, walkY, walkY, 0, 1);
-    emitStrip(buffers.curb, frames, -half - curbW, -half, (f) => deckOf(f) + 0.12, deckOf, 0, 1);
-    emitStrip(buffers.curb, frames, half, half + curbW, deckOf, (f) => deckOf(f) + 0.12, 0, 1);
-    emitWall(buffers.curb, frames, -half - curbW, (f) => deckOf(f) + 0.12, deckOf, 0);
-    emitWall(buffers.curb, frames, half + curbW, (f) => deckOf(f) + 0.12, deckOf, 1);
-    if (vergeW && buffers.verge) {
-      const vergeY = (f) => deckOf(f) + 0.04;
-      emitStrip(buffers.verge, frames, -half - curbW - walkW - vergeW, -half - curbW - walkW, vergeY, vergeY, 0, 1);
-      emitStrip(buffers.verge, frames, half + curbW + walkW, half + curbW + walkW + vergeW, vergeY, vergeY, 0, 1);
+    for (const run of clearSideRuns([frames])) {
+      emitStrip(buffers.walk, run, -half - curbW - walkW, -half - curbW, walkY, walkY, 0, 1);
+      emitStrip(buffers.walk, run, half + curbW, half + curbW + walkW, walkY, walkY, 0, 1);
+      emitStrip(buffers.curb, run, -half - curbW, -half, (f) => deckOf(f) + 0.12, deckOf, 0, 1);
+      emitStrip(buffers.curb, run, half, half + curbW, deckOf, (f) => deckOf(f) + 0.12, 0, 1);
+      emitWall(buffers.curb, run, -half - curbW, (f) => deckOf(f) + 0.12, deckOf, 0);
+      emitWall(buffers.curb, run, half + curbW, (f) => deckOf(f) + 0.12, deckOf, 1);
+      if (vergeW && buffers.verge) {
+        const vergeY = (f) => deckOf(f) + 0.04;
+        emitStrip(buffers.verge, run, -half - curbW - walkW - vergeW, -half - curbW - walkW, vergeY, vergeY, 0, 1);
+        emitStrip(buffers.verge, run, half + curbW + walkW, half + curbW + walkW + vergeW, vergeY, vergeY, 0, 1);
+      }
     }
   } else {
-    for (const edge of edgeRuns) {
+    for (const edge of sideEdgeRuns) {
       emitStrip(buffers.curb, edge, -half - 0.1, -half, (f) => deckOf(f) + 0.05, deckOf, 0, 1);
       emitStrip(buffers.curb, edge, half, half + 0.1, deckOf, (f) => deckOf(f) + 0.05, 0, 1);
     }
@@ -1081,7 +1091,7 @@ function makeBuildingClearance(buildings) {
   for (const building of list) {
     if (!building) continue;
     const shape = Array.isArray(building) ? building :
-      (building.ring || building.footprint || building.polygon || building.poly || building.outline
+      (building.r || building.ring || building.footprint || building.polygon || building.poly || building.outline
         || building.points || building.pts || building.rings || building.geometry || building.coordinates);
     if (!shape) continue;
     if (shape.type === 'Polygon') addCoordinates(shape.coordinates?.[0]);
@@ -1254,6 +1264,8 @@ const LAMP_CLEAR_RINGS = [
     [732.0, 2025.0], [740.0, 2016.0], [745.0, 2010.0], [754.0, 2023.0], [746.0, 2026.0],
     [733.0, 2044.0], [729.0, 2074.0], [719.0, 2082.0], [696.0, 2105.0], [690.0, 2090.0],
   ],
+  [[579, 1762], [668, 1762], [668, 1823], [579, 1823]],
+  [[532, 1831], [616, 1831], [616, 1902.4], [572, 1902.4], [548.5, 1898.4], [532, 1892.2]],
 ];
 
 function distToSurveyRing(east, south, ring) {

@@ -1944,47 +1944,32 @@ function buildHyattGardenTerrace(THREE, mats, toScene, getGroundY) {
 function buildMorningsideSurrounds(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'morningside-surrounds';
-  const [x, z] = toScene(612, 1786);
-  g.position.set(x, getGroundY(x, z) + 0.04, z);
-  addMesh(g, box(THREE, 46.4, 0.16, 3.2, mats.stone, 0.2, 0.12, 16.8), false);
-  addMesh(g, box(THREE, 46.8, 0.08, 3.5, mats.paving, 0.2, 0.22, 16.8), false);
-  addGranitePlanter(THREE, mats, g, -16.4, 18.4, 6.2, 1.8);
-  addGranitePlanter(THREE, mats, g, 16.8, 18.4, 6.2, 1.8);
-  addCampusTree(THREE, mats, g, -20.6, 0.08, 14.2, 1.05, false);
-  addCampusTree(THREE, mats, g, 21.2, 0.08, 14.6, 1.02, false);
-  addCampusTree(THREE, mats, g, -8.4, 0.08, 19.6, 0.92, false);
-  addCampusTree(THREE, mats, g, 9.2, 0.08, 19.8, 0.94, false);
-  return g;
-}
-
-function clearHaddonWestOverlap(root) {
-  let tries = 0;
-  const tick = () => {
-    tries += 1;
-    const scene = root.parent && root.parent.parent;
-    const shho = scene && scene.getObjectByName('sh-ho-college');
-    if (!shho) {
-      if (tries < 90) requestAnimationFrame(tick);
-      return;
+  // East dining terrace overlooks the sports field; seat each piece on the slope.
+  const spots = [
+    { kind: 'pave', east: 652.4, south: 1794.8, w: 8.6, d: 3.4 },
+    { kind: 'pave', east: 644.8, south: 1804.6, w: 7.2, d: 3.1 },
+    { kind: 'planter', east: 656.8, south: 1788.4, w: 3.4, d: 1.5 },
+    { kind: 'planter', east: 648.2, south: 1809.2, w: 3.2, d: 1.5 },
+    { kind: 'tree', east: 658.6, south: 1799.6, sc: 1.02 },
+    { kind: 'tree', east: 641.5, south: 1812.4, sc: 0.96 },
+    { kind: 'tree', east: 654.0, south: 1774.8, sc: 0.94 },
+    { kind: 'tree', east: 628.4, south: 1818.6, sc: 0.98 },
+  ];
+  for (const spot of spots) {
+    const [x, z] = toScene(spot.east, spot.south);
+    const y = getGroundY(x, z);
+    if (spot.kind === 'pave') {
+      addMesh(g, box(THREE, spot.w, 0.12, spot.d, mats.stone, x, y + 0.08, z), false);
+      addMesh(g, box(THREE, spot.w + 0.3, 0.06, spot.d + 0.3, mats.paving, x, y + 0.16, z), false);
+    } else if (spot.kind === 'planter') {
+      const before = g.children.length;
+      addGranitePlanter(THREE, mats, g, x, z, spot.w, spot.d);
+      for (let i = before; i < g.children.length; i++) g.children[i].position.y += y;
+    } else {
+      addCampusTree(THREE, mats, g, x, y + 0.04, z, spot.sc, false);
     }
-    if (shho.userData.w6cWestCleared) return;
-    shho.userData.w6cWestCleared = true;
-    shho.traverse((obj) => {
-      if (!obj.isMesh || !obj.geometry || obj.geometry.type !== 'BoxGeometry') return;
-      const p = obj.geometry.parameters || {};
-      const terrace = Math.abs((p.width || 0) - 48) < 0.05
-        && Math.abs((p.height || 0) - 2.4) < 0.05
-        && Math.abs((p.depth || 0) - 3.2) < 0.05;
-      const step = Math.abs((p.width || 0) - 6.4) < 0.05
-        && Math.abs((p.height || 0) - 0.18) < 0.05
-        && Math.abs((p.depth || 0) - 0.7) < 0.05;
-      if (!terrace && !step) return;
-      // Slide the S.H. Ho retaining terrace and steps west, clear of the oval.
-      obj.position.x -= 36.5;
-      obj.position.z -= 4.4;
-    });
-  };
-  requestAnimationFrame(tick);
+  }
+  return g;
 }
 
 function buildUniversitySportsCentre(THREE, mats, toScene, getGroundY) {
@@ -2238,13 +2223,12 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
   {
     id: 'haddon-cave-field',
     name: 'Sir Philip Haddon-Cave Sports Field',
-    surveyBox: [548, 1808, 730, 2032],
+    surveyBox: [712, 1724, 826, 1918],
     surveyRing: [
-      [600, 1868], [612, 1848], [640, 1836], [668, 1810], [700, 1810],
-      [708, 1868], [704, 1918], [688, 1968], [652, 1998], [612, 1988],
-      [586, 1954], [578, 1906],
+      [770.95, 1725.9], [806.4, 1746.2], [820.8, 1819.4], [806.4, 1892.5],
+      [770.95, 1912.8], [735.5, 1892.5], [721.1, 1819.4], [735.5, 1746.2],
     ],
-    sceneBox: sceneBoxFromSurvey([548, 1808, 730, 2032]),
+    sceneBox: sceneBoxFromSurvey([712, 1724, 826, 1918]),
   },
   {
     id: 'university-sports-centre',
@@ -2327,7 +2311,6 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildCuhkmcApron(THREE, mats, toScene, getGroundY));
   root.add(buildHyattGardenTerrace(THREE, mats, toScene, getGroundY));
   root.add(buildMorningsideSurrounds(THREE, mats, toScene, getGroundY));
-  clearHaddonWestOverlap(root);
 
   const labels = LOWER_CAMPUS_LABELS.map((label) => {
     const x = label.pos[0];
