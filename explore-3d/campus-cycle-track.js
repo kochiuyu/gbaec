@@ -1332,31 +1332,30 @@ export function createCampusCycleTrack(context = {}) {
   addLawnPalms(group, mats, bundle.lawnCentre, getGroundY, context.blocked, bundle.trackLand);
   addWaterfrontParkVerge(group, mats, bundle.centre, bundle.lawnLand, bundle.inland, getGroundY);
 
+  // Distances in metres along the relevant line from its southern end.
+  // Extending the coast north should not move the fixtures at the piers.
   const distArr = cumulative(bundle.furnitureCentre);
-  const total = distArr[distArr.length - 1];
-  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.16, 'ma-liu-shui-rest-pavilion');
-  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.32, 'cuhk-waterfront-rest-pavilion');
-  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.48, 'science-park-pergola');
-  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.76, 'pak-shek-kok-rest-pavilion');
+  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, 484 * SCALE, 'ma-liu-shui-rest-pavilion');
+  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, 968 * SCALE, 'cuhk-waterfront-rest-pavilion');
+  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, 1452 * SCALE, 'science-park-pergola');
+  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, 2299 * SCALE, 'pak-shek-kok-rest-pavilion');
 
-  const shoreDist = cumulative(shore);
-  const shoreTotal = shoreDist[shoreDist.length - 1];
-  addViewingDeck(group, mats, shore, getGroundY, shoreTotal * 0.18, 'pak-shek-kok-viewing-deck');
-  addViewingDeck(group, mats, shore, getGroundY, shoreTotal * 0.41, 'science-park-viewing-deck');
-  addViewingDeck(group, mats, shore, getGroundY, shoreTotal * 0.63, 'ma-liu-shui-viewing-deck');
-  addViewingDeck(group, mats, shore, getGroundY, shoreTotal * 0.82, 'cuhk-waterfront-viewing-deck');
+  addViewingDeck(group, mats, shore, getGroundY, 554 * SCALE, 'ma-liu-shui-viewing-deck');
+  addViewingDeck(group, mats, shore, getGroundY, 1261 * SCALE, 'cuhk-waterfront-viewing-deck');
+  addViewingDeck(group, mats, shore, getGroundY, 1938 * SCALE, 'science-park-viewing-deck');
+  addViewingDeck(group, mats, shore, getGroundY, 2522 * SCALE, 'pak-shek-kok-viewing-deck');
 
   // The mapped cycleway follows the quay here (OSM way 540207137).
   // Keep the racks on the grass beside it. Pier access is on foot.
-  for (const [frac, name] of [
-    [0.143, 'cycle-racks-university-station'],
-    [0.196, 'cycle-racks-ma-liu-shui-pier'],
-    [0.244, 'cycle-racks-ma-liu-shui-promenade'],
-    [0.392, 'cycle-racks-cuhk-waterfront'],
-    [0.58, 'cycle-racks-science-park'],
-    [0.72, 'cycle-racks-pak-shek-kok'],
+  for (const [metres, name] of [
+    [433, 'cycle-racks-university-station'],
+    [593, 'cycle-racks-ma-liu-shui-pier'],
+    [738, 'cycle-racks-ma-liu-shui-promenade'],
+    [1186, 'cycle-racks-cuhk-waterfront'],
+    [1755, 'cycle-racks-science-park'],
+    [2178, 'cycle-racks-pak-shek-kok'],
   ]) {
-    const p = pointAtDistance(bundle.furnitureCentre, distArr, total * frac);
+    const p = pointAtDistance(bundle.furnitureCentre, distArr, metres * SCALE);
     addBikeRacksAt(group, mats, p.x, p.z, p.yaw, getGroundY, name);
   }
 

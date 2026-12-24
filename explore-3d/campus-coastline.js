@@ -921,27 +921,52 @@ function buildUnifiedWater(shoreScene, farShores) {
   const colors = [];
   const indexOf = new Int32Array(cols * rows).fill(-1);
   const tint = new THREE.Color();
-  const shoreLines = [shoreScene, ...farShores];
+  // The shallow-water tint and wave damping are constant beyond 220
+  // scene units. Limit distance checks to nearby sections, especially
+  // now that the northern shoreline is part of the water mesh.
+  const shoreLines = [];
+  for (const line of [shoreScene, ...farShores]) {
+    for (let i = 0; i < line.length - 1; i += 24) {
+      const points = line.slice(i, i + 25);
+      const xs = points.map((p) => p[0]);
+      const zs = points.map((p) => p[1]);
+      shoreLines.push({ points, left: Math.min(...xs) - 220, right: Math.max(...xs) + 220,
+        top: Math.min(...zs) - 220, bottom: Math.max(...zs) + 220 });
+    }
+  }
   const zNorth = shoreByZ[0][1];
   const zSouth = shoreByZ[shoreByZ.length - 1][1];
 
+  const pakSouth = surveyToScene(0, 950)[1];
   for (let j = 0; j < rows; j++) {
+    const z = minZ + j * step;
+    const nearby = shoreLines.filter((line) => z >= line.top && z <= line.bottom);
+    // On the diagonal north bank, the wall moves more than a grid cell
+    // between rows. Cover the westernmost point of both adjoining strips
+    // on each row so there is always a complete cell under the seawall.
+    const northBank = z >= zNorth - step && z <= pakSouth;
+    let west = Infinity;
+    if (northBank) {
+      west = Math.min(shoreXAtZ(shoreByZ, z - step), shoreXAtZ(shoreByZ, z + step));
+      for (const [sx, sz] of shoreByZ) if (Math.abs(sz - z) <= step) west = Math.min(west, sx);
+    }
     for (let i = 0; i < cols; i++) {
       let x = minX + i * step;
-      let z = minZ + j * step;
       const id = j * cols + i;
-      if (!harbourWaterAllowed(x, z, shoreByZ, zNorth, zSouth)) continue;
+      if (northBank ? x < west - step - 2.4 : !harbourWaterAllowed(x, z, shoreByZ, zNorth, zSouth)) continue;
       if (oceanRadius(x, z) > HARBOUR_WATER_R) continue;
       // Align the first grid column with the west coast without collapsing
       // neighbouring vertices onto the same point or folding adjacent rows.
-      if (z >= zNorth && z <= zSouth) {
+      if (!northBank && z >= zNorth && z <= zSouth) {
         const shoreX = shoreXAtZ(shoreByZ, z);
         const firstX = minX + Math.ceil((shoreX - 24 - minX) / step) * step;
         const offset = shoreX - 2.4 - firstX;
         x += offset * (1 - smoothstep(0, step * 5, x - firstX));
       }
       let shoreDist = Infinity;
-      for (const line of shoreLines) shoreDist = Math.min(shoreDist, distToPolyline(x, z, line));
+      for (const line of nearby) {
+        if (x >= line.left && x <= line.right) shoreDist = Math.min(shoreDist, distToPolyline(x, z, line.points));
+      }
       const horizonT = clamp((oceanRadius(x, z) - 2400) / 10800, 0, 1);
       const wave =
         0.5 +
@@ -1426,40 +1451,14 @@ function addMaOnShanTown(group, mats, eastShore) {
   group.add(town);
 }
 
-function extendPakShekKokShore(line) {
-  if (!line || line.length < 2) return line || [];
-  const result = line.map((p) => [p[0], p[1]]);
-  const reverse = result[0][1] > result[result.length - 1][1];
-  if (reverse) result.reverse();
-  const first = result[0];
-  // Continue the surveyed coast north of the Science Park footprint.
-  // Preserve authored points wherever they exist and only extrapolate the
-  // missing northern section, with a bounded tangent rather than a diagonal.
-  if (first[1] > 360) {
-    const next = result.find((p) => p[1] >= first[1] + 32) || result[1];
-    const ds = next[1] - first[1];
-    const slope = Math.abs(ds) > 1e-6 ? clamp((next[0] - first[0]) / ds, -0.28, 0.28) : 0;
-    const extension = [];
-    for (const s of [360, 410, 460, 510, 550, 600, 650, 700, 750]) {
-      if (s >= first[1] - 0.01) continue;
-      const distance = first[1] - s;
-      const e = first[0] - slope * Math.min(distance, 150);
-      extension.push([e, s]);
-    }
-    result.unshift(...extension);
-  }
-  if (reverse) result.reverse();
-  return result;
+// Keep the complete north bank. The wall, sea and distant shelf must
+// all include the observations west of the Science Park podium.
+function westShore(data, southLimit) {
+  return stripPierJut(data.cuhkShore || []).filter((p) => p[1] <= southLimit);
 }
 
 function harbourFacingWestShore(data) {
-  return chaikin(
-    densify(
-      extendPakShekKokShore(stripPierJut(data.cuhkShore || []).filter((p) => p[1] >= 360 && p[1] <= 3020 && p[0] >= 780)),
-      10
-    ),
-    1
-  );
+  return chaikin(densify(westShore(data, 3020), 10), 1);
 }
 
 function northFarShore() {
@@ -1684,13 +1683,7 @@ export function hideCrudeHarbour(campusRoot) {
 }
 
 function buildShoreSurvey(data) {
-  return chaikin(
-    densify(
-      extendPakShekKokShore(stripPierJut(data.cuhkShore || []).filter((p) => p[1] >= 360 && p[1] <= 2920)),
-      7
-    ),
-    1
-  );
+  return chaikin(densify(westShore(data, 2920), 7), 1);
 }
 
 function ensureNorthernHarbourExtent(geometry, targetZ) {

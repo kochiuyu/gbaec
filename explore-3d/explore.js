@@ -102,7 +102,7 @@ function collectRoadClearanceRings() {
     });
   }
   for (const s of scienceParkExteriors.sites || []) {
-    push(s.id, s.ring);
+    push(s.id, s.ring, { blocksWalks: s.id === 'tech-20e' || s.id === 'tech-22e' });
   }
 
   push('hyatt-sha-tin', HYATT_SHA_TIN?.ring, { force: true });
