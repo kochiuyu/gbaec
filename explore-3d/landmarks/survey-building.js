@@ -115,8 +115,11 @@ export function extrudeLocalRing(THREE, local, height, material, cast = true, co
   return mesh;
 }
 
-export function seatSurveyMass(THREE, getGroundY, ring, step) {
+export function seatSurveyMass(THREE, getGroundY, ring, step, terraceY = -Infinity) {
   const ground = surveyRingGround(getGroundY, ring, step);
+  // Wings sharing a raised court must clear both the hillside and the
+  // paving. Keep the measured low point for the foundation depth.
+  ground.maxY = Math.max(ground.maxY, terraceY);
   const group = new THREE.Group();
   const [x, z] = surveyToScene(ground.east, ground.south);
   group.position.set(x, ground.maxY, z);
@@ -139,8 +142,8 @@ export function addSurveySkirt(THREE, group, mats, local, ground, scale = 1.025)
 
 // Survey coordinates already include the rotation of each wing. Fit the
 // window panels in a local frame along each edge, with +Z facing outside.
-export function buildHillsideHall(THREE, mats, getGroundY, site, wall, facade) {
-  const hall = seatSurveyMass(THREE, getGroundY, site.roofSurvey, 2);
+export function buildHillsideHall(THREE, mats, getGroundY, site, wall, facade, terraceY) {
+  const hall = seatSurveyMass(THREE, getGroundY, site.roofSurvey, 2, terraceY);
   hall.name = site.id;
   const { ground, local } = hall.userData;
   const h = site.h * SCALE;

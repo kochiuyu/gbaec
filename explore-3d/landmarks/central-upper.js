@@ -11,7 +11,7 @@
  * Run Run Shaw rainbow fins, Mong Man Wai lime shaft, Lee Shau Kee,
  * Benjamin Franklin Centre and the 50 m pool.
  */
-import { harbourSite, buildHillsideHall, roofFrame } from './survey-building.js';
+import { harbourSite, buildHillsideHall, roofFrame, seatSurveyMass, addSurveySkirt, extrudeLocalRing } from './survey-building.js';
 
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
@@ -82,10 +82,52 @@ function exclusion(id, ring, extra = {}) {
 
 function surveyedExclusion(site) {
   return exclusion(site.id, site.roofSurvey, {
-    buildingIds: site.buildingIds, name: site.name, replacesRoadMask: true,
+    buildingIds: site.buildingIds, name: site.name, replacesRoadMask: true, blocksWalks: true,
   });
 }
 
+const CHARLES_KAO = harbourSite('charles-kuen-kao-building', 'charles-kuen-kao-building', [55, 273]);
+const SCIENCE_EAST = harbourSite('science-centre-east-block', 'science-centre-east-block', [88, 687]);
+const RC_LEE = harbourSite('science-centre-lecture-hall', 'science-centre', [126, 276]);
+// The north entrances in the lecture hall survey project into Charles
+// Kuen Kao. Follow the party wall at the two intersections, preserving
+// the union of the two surveys. The remaining curved bays are unchanged.
+const LECTURE_DRUM = {
+  ...RC_LEE,
+  roofSurvey: [
+    ...RC_LEE.roofSurvey.slice(0, 4),
+    [359, 1724], [364, 1724], [364, 1729], [367 + 4 / 7, 1724],
+    [372, 1724], [373, 1725], [373 + 2 / 3, 1725],
+    ...RC_LEE.roofSurvey.slice(9),
+  ],
+};
+// Campus 89 follows the notches on the courtyard side of the south wing.
+const SCIENCE_SOUTH = {
+  id: 'science-centre-south-block', name: 'Science Centre South Block',
+  buildingIds: [89, 682], h: 18.9, floors: 5,
+  roofSurvey: [
+    [418, 1757], [403, 1755], [403, 1757], [397, 1757], [395, 1755], [375, 1757],
+    [373, 1755], [372, 1757], [345, 1757], [343, 1755], [342, 1757], [323, 1757],
+    [323, 1755], [321, 1755], [320, 1757], [314, 1757], [312, 1755], [310, 1757],
+    [310, 1774], [422, 1774], [422, 1757], [420, 1755],
+  ],
+};
+// Campus 152 spans the open court below R.C. Lee. Trim its small overlaps
+// with the north and south laboratories at their shared corners.
+const SCIENCE_COURT = {
+  id: 'science-centre-courtyard', name: 'Science Centre courtyard', buildingIds: [152],
+  roofSurvey: [
+    [310, 1757], [312, 1755], [314, 1757], [320, 1757], [321, 1755], [323, 1755],
+    [323, 1757], [342, 1757], [343, 1755], [345, 1757], [372, 1757], [373, 1755],
+    [375, 1757], [395, 1755], [397, 1757], [403, 1757], [403, 1755], [408, 1755 + 2 / 3],
+    [408, 1754], [411 + 4 / 7, 1756 + 1 / 7], [413, 1756 + 1 / 3], [413, 1754],
+    [434, 1754], [434, 1756], [438, 1756], [438, 1754], [442, 1754], [442, 1751],
+    [406, 1751], [406, 1730], [435, 1730], [435, 1725], [419, 1725], [403, 1725],
+    [396, 1725], [394, 1725], [375, 1725], [373, 1725], [342, 1725], [324, 1725],
+    [322, 1725], [314, 1725], [312, 1725], [311.5, 1724], [311, 1724], [311, 1723],
+    [303, 1722], [303, 1758], [310, 1758],
+  ],
+};
 const MONG_MAN_WAI = harbourSite('mong-man-wai-building', 'mong-man-wai', [196, 277]);
 /**
  * Generic OSM / survey extrusions the main map should hide so these hero
@@ -108,16 +150,11 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
     [-56.4, 1763.0], [-68.0, 1763.0], [-68.0, 1720.2], [-123.0, 1720.2],
   ]),
   exclusion('fung-king-hey-building', ringBox(-160.0, 1730.0, -80.0, 1750.0)),
-  exclusion('science-centre-south-wing', [
-    [302.6, 1721.6], [442.4, 1721.6], [442.4, 1758.4], [302.6, 1758.4],
-  ]),
-  exclusion('science-centre-north-wing', ringBox(309.6, 1704.6, 427.4, 1725.4)),
-  exclusion('charles-kuen-kao-building', ringBox(310.4, 1703.4, 422.6, 1725.6)),
-  exclusion('science-centre-south-block', ringBox(309.6, 1754.6, 422.4, 1774.4)),
-  exclusion('science-centre-lecture-hall', [
-    [341.6, 1720.6], [377.4, 1720.6], [377.4, 1753.4], [341.6, 1753.4],
-  ]),
-  exclusion('science-centre-east-block', ringBox(431.4, 1755.4, 451.6, 1795.6)),
+  surveyedExclusion(CHARLES_KAO),
+  surveyedExclusion(LECTURE_DRUM),
+  surveyedExclusion(SCIENCE_EAST),
+  surveyedExclusion(SCIENCE_SOUTH),
+  surveyedExclusion(SCIENCE_COURT),
   exclusion('run-run-shaw-science', [
     [418, 1789], [370, 1786], [349, 1795], [319, 1820], [314, 1828], [323, 1844],
     [355, 1820], [378, 1810], [420, 1807], [420, 1798],
@@ -628,143 +665,133 @@ function addLotusPads(THREE, parent, mats, x, y, z, count = 7) {
   }
 }
 
-function addSpiralStair(THREE, parent, mats, x, y, z, radius, height) {
-  cyl(THREE, parent, radius, radius * 1.04, height, mats.concrete, x, y + height / 2, z, 20);
-  cyl(THREE, parent, radius * 0.22, radius * 0.22, height * 0.96, mats.concreteDark, x, y + height / 2, z, 10);
-  const steps = 22;
-  for (let i = 0; i < steps; i++) {
-    const t = i / steps;
-    const a = t * Math.PI * 3.2;
-    const yy = y + 0.35 + t * (height - 0.7);
-    const sx = x + Math.cos(a) * radius * 0.62;
-    const sz = z + Math.sin(a) * radius * 0.62;
-    const tread = box(THREE, parent, radius * 0.95, 0.12, 0.42, mats.whiteConcrete, sx, yy, sz, false);
-    tread.rotation.y = -a;
-  }
+function scienceWing(THREE, mats, getGroundY, site, terraceY) {
+  const east = site === SCIENCE_EAST;
+  const north = site === CHARLES_KAO;
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.scienceCream, (face, span, h, i) => {
+    const pitch = (h - 0.16) / site.floors;
+    const bays = Math.max(1, Math.round((span - 0.26) / 2.25));
+    const w = span - 0.28;
+    const towardCourt = !east && (north ? i >= 29 || i < 3 : i < 17);
+    const shade = towardCourt ? 0.44 : 0.28;
+    // Leave the two link doors free of projecting window frames.
+    if (north && i === 40) return;
+    for (let j = 0; j < site.floors; j++) {
+      const y = j * pitch;
+      box(THREE, face, w, pitch * 0.62, 0.08, mats.glassDeep, 0, y + pitch / 2, 0.06, false);
+      box(THREE, face, span, 0.2, shade, mats.scienceCream, 0, y + pitch - 0.24, shade / 2);
+      box(THREE, face, span, 0.08, shade - 0.02, mats.concreteDark, 0, y + pitch - 0.38, shade / 2, false);
+      for (let k = 0; k <= bays; k++) {
+        const x = (w - 0.16) * (k / bays - 0.5);
+        box(THREE, face, 0.16, pitch - 0.25, 0.19, mats.scienceCream, x, y + pitch * 0.46, 0.1, false);
+      }
+    }
+    if (east && i === site.front) {
+      box(THREE, face, 3.4, h - 0.42, 0.31, mats.tealGlass, 0, h / 2, 0.33);
+      for (const x of [-1.76, 1.76]) {
+        box(THREE, face, 0.24, h, 0.64, mats.whiteConcrete, x, h / 2, 0.31);
+      }
+    }
+  }, terraceY);
 }
 
-function scienceWing(THREE, mats, name, east, south, wM, dM, hM, getGroundY) {
-  const g = placeGroup(THREE, name, east, south, getGroundY);
-  const w = wM * SCALE;
-  const d = dM * SCALE;
-  const h = hM * SCALE;
-  box(THREE, g, w, 0.45, d, mats.scienceGrey, 0, 0.22, 0);
-  box(THREE, g, w - 0.12, h, d - 0.12, mats.scienceCream, 0, 0.45 + h / 2, 0);
-  // Recessed charcoal wall so the sun-breakers cast a readable brutalist rhythm.
-  box(THREE, g, w - 0.4, h - 0.4, 0.08, mats.concreteDark, 0, 0.45 + h / 2, d / 2 + 0.02, false);
-  box(THREE, g, w - 0.4, h - 0.4, 0.08, mats.concreteDark, 0, 0.45 + h / 2, -d / 2 - 0.02, false);
-  box(THREE, g, 0.08, h - 0.4, d - 0.4, mats.concreteDark, w / 2 + 0.02, 0.45 + h / 2, 0, false);
-  box(THREE, g, 0.08, h - 0.4, d - 0.4, mats.concreteDark, -w / 2 - 0.02, 0.45 + h / 2, 0, false);
-  const floors = Math.max(3, Math.round(hM / 3.6));
-  const pitch = (h - 1.1) / floors;
-  for (let i = 0; i < floors; i++) {
-    const yy = 1.15 + i * pitch + pitch * 0.42;
-    box(THREE, g, w - 1.5, pitch * 0.38, 0.08, mats.glassDeep, 0, yy, d / 2 + 0.08, false);
-    box(THREE, g, w - 1.5, pitch * 0.38, 0.08, mats.glassDeep, 0, yy, -d / 2 - 0.08, false);
+function buildLectureHall(THREE, mats, getGroundY, terraceY) {
+  const hall = seatSurveyMass(THREE, getGroundY, LECTURE_DRUM.roofSurvey, 1, terraceY);
+  hall.name = LECTURE_DRUM.id;
+  const { local, ground } = hall.userData;
+  const h = LECTURE_DRUM.h * SCALE;
+  addSurveySkirt(THREE, hall, mats, local, ground, 1);
+  const point = (east, south) => [(east - ground.east) * SCALE, (south - ground.south) * SCALE];
+  const base = 3.82;
+  const [coreX, coreZ] = point(361, 1737);
+  box(THREE, hall, 6.8, base, 5.3, mats.scienceGrey, coreX, base / 2, coreZ);
+  for (const [e, s] of [[347, 1731], [347, 1742], [372, 1731], [372, 1742]]) {
+    const [x, z] = point(e, s);
+    cyl(THREE, hall, 0.6, 0.72, base, mats.concrete, x, base / 2, z, 16);
   }
-  // Signature brutalist horizontal concrete sun-shading ribs.
-  const ribs = Math.max(18, Math.round(hM / 0.55));
-  for (let i = 0; i < ribs; i++) {
-    const yy = 1.05 + i * ((h - 1.4) / Math.max(1, ribs - 1));
-    box(THREE, g, w + 1.7, 0.28, 2.05, mats.scienceCream, 0, yy, d / 2 + 0.98, true);
-    box(THREE, g, w + 1.7, 0.28, 2.05, mats.scienceCream, 0, yy, -d / 2 - 0.98, true);
-    box(THREE, g, 2.05, 0.28, d + 1.7, mats.scienceCream, w / 2 + 0.98, yy, 0, true);
-    box(THREE, g, 2.05, 0.28, d + 1.7, mats.scienceCream, -w / 2 - 0.98, yy, 0, true);
-    box(THREE, g, w + 1.35, 0.12, 1.82, mats.concreteDark, 0, yy - 0.2, d / 2 + 0.86, false);
-    box(THREE, g, w + 1.35, 0.12, 1.82, mats.concreteDark, 0, yy - 0.2, -d / 2 - 0.86, false);
-    box(THREE, g, 1.82, 0.12, d + 1.35, mats.concreteDark, w / 2 + 0.86, yy - 0.2, 0, false);
-    box(THREE, g, 1.82, 0.12, d + 1.35, mats.concreteDark, -w / 2 - 0.86, yy - 0.2, 0, false);
-    box(THREE, g, w + 1.18, 0.1, 0.42, mats.whiteConcrete, 0, yy + 0.18, d / 2 + 1.82, false);
-    box(THREE, g, w + 1.18, 0.1, 0.42, mats.whiteConcrete, 0, yy + 0.18, -d / 2 - 1.82, false);
-  }
-  const cols = Math.max(8, Math.round(wM / 4.2));
-  for (let c = 0; c <= cols; c++) {
-    const mx = -w / 2 + 0.5 + (c / cols) * (w - 1.0);
-    box(THREE, g, 0.12, h * 0.9, 0.1, mats.concreteDark, mx, 0.45 + h / 2, d / 2 + 0.08, false);
-    box(THREE, g, 0.12, h * 0.9, 0.1, mats.concreteDark, mx, 0.45 + h / 2, -d / 2 - 0.08, false);
-  }
-  box(THREE, g, w + 0.2, 0.22, d + 0.2, mats.concreteDark, 0, h + 0.55, 0, false);
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      cyl(THREE, g, 1.05, 1.12, h + 0.7, mats.scienceGrey, sx * (w / 2 - 0.35), (h + 0.7) / 2, sz * (d / 2 - 0.25), 16);
+  const drum = extrudeLocalRing(THREE, local, h - base - 0.2, mats.concreteDark);
+  drum.position.y = base;
+  hall.add(drum);
+  const roof = extrudeLocalRing(THREE, local, 0.2, mats.roof);
+  roof.name = hall.name + '-roof';
+  roof.position.y = h - 0.2;
+  hall.add(roof);
+  // The lecture theatre is raised over the pedestrian court. Follow the
+  // curved bays with paired concrete ribs and centre the crest on the west.
+  for (let i = 0; i < local.length; i++) {
+    if (i >= 3 && i <= 9) continue;
+    const [x, z] = local[i];
+    const [u, v] = local[(i + 1) % local.length];
+    const span = Math.hypot(u - x, v - z);
+    const face = new THREE.Group();
+    face.position.set((x + u) / 2, base, (z + v) / 2);
+    face.rotation.y = Math.atan2(v - z, x - u);
+    hall.add(face);
+    const rise = h - base;
+    for (const y of [0.21, rise - 0.28]) {
+      box(THREE, face, span, 0.44, 0.35, mats.scienceCream, 0, y, 0.13);
+    }
+    for (const sx of [-1, 1]) {
+      box(THREE, face, 0.31, rise - 0.18, 0.4, mats.scienceCream, sx * (span / 2 - 0.15), rise / 2, 0.14);
+    }
+    if (i === 0) {
+      box(THREE, face, 3.1, 4.3, 0.22, mats.whiteConcrete, 0, 3.1, 0.24);
+      const crest = new THREE.Mesh(new THREE.PlaneGeometry(2.85, 2.85), mats.crest);
+      crest.position.set(0, 3.13, 0.36);
+      addMesh(face, crest, false);
+    } else {
+      for (const y of [1.7, 3.1, 4.5]) {
+        box(THREE, face, span, 0.16, 0.17, mats.scienceGrey, 0, y, 0.08, false);
+      }
     }
   }
-  return g;
+  return hall;
 }
 
 function buildScienceCentre(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'science-centre';
-  // Charles Kuen Kao Building is the north laboratory wing of the courtyard.
-  g.add(scienceWing(THREE, mats, 'charles-kuen-kao-building', 366.5, 1715.0, 111, 21, 19.2, getGroundY));
-  g.add(scienceWing(THREE, mats, 'science-south-wing', 384.5, 1751.5, 112, 28, 18.9, getGroundY));
-  g.add(scienceWing(THREE, mats, 'science-south-block', 366.0, 1764.5, 112, 19, 18.9, getGroundY));
-  g.add(scienceWing(THREE, mats, 'science-centre-east-block', 441.5, 1775.5, 19, 39, 32.0, getGroundY));
+  const group = new THREE.Group();
+  group.name = 'science-centre';
+  // Cut a stair into the west face. The outer site boundary still
+  // reserves the whole approach, including the stair, in the road mask.
+  const westStart = SCIENCE_COURT.roofSurvey.findIndex(([e, s]) => e === 303 && s === 1722);
+  const courtRing = SCIENCE_COURT.roofSurvey.slice();
+  courtRing.splice(westStart + 1, 0, [303, 1733], [318, 1733], [318, 1746], [303, 1746]);
+  const court = seatSurveyMass(THREE, getGroundY, courtRing, 1);
+  court.name = SCIENCE_COURT.id;
+  const { local, ground } = court.userData;
+  addSurveySkirt(THREE, court, mats, local, ground, 1);
+  const paving = extrudeLocalRing(THREE, local, 0.08, mats.graniteLite, false);
+  paving.name = court.name + '-roof';
+  paving.position.y = 0.14;
+  court.add(paving);
+  const terraceY = ground.maxY + 0.22;
+  group.add(court);
+  const steps = new THREE.Group();
+  steps.name = 'science-centre-court-steps';
+  const startY = getGroundY(...surveyToScene(303, 1739.5));
+  const bottom = ground.minY - 0.7;
+  const count = Math.max(1, Math.ceil((terraceY - startY) / 0.13));
+  const run = 15 / count;
+  for (let i = 0; i < count; i++) {
+    const [x, z] = surveyToScene(303 + (i + 0.5) * run, 1739.5);
+    const top = startY + (terraceY - startY) * (i + 1) / count;
+    box(THREE, steps, run * SCALE, top - bottom, 13 * SCALE,
+      i % 2 ? mats.granite : mats.graniteLite, x, (top + bottom) / 2, z);
+  }
+  group.add(steps);
+  group.add(scienceWing(THREE, mats, getGroundY, CHARLES_KAO, terraceY));
+  group.add(scienceWing(THREE, mats, getGroundY, SCIENCE_SOUTH, terraceY));
+  group.add(scienceWing(THREE, mats, getGroundY, SCIENCE_EAST));
+  group.add(buildLectureHall(THREE, mats, getGroundY, terraceY));
 
-  const hall = placeGroup(THREE, 'science-centre-auditorium', 353.0, 1743.0, getGroundY);
-  box(THREE, hall, 34.2, 0.32, 26.4, mats.granite, 0, 0.16, 0, false);
-  box(THREE, hall, 10.4, 5.2, 12.2, mats.scienceGrey, 5.6, 2.6, 0);
-  for (const sz of [-1, 1]) {
-    cyl(THREE, hall, 0.92, 0.98, 7.4, mats.scienceGrey, -10.2, 3.7, sz * 8.8, 18);
-    cyl(THREE, hall, 0.92, 0.98, 7.4, mats.scienceGrey, 9.6, 3.7, sz * 8.8, 18);
-    for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * Math.PI * 2;
-      box(THREE, hall, 0.07, 6.6, 0.07, mats.concreteDark, -10.2 + Math.cos(a) * 0.88, 3.7, sz * 8.8 + Math.sin(a) * 0.88, false);
-      box(THREE, hall, 0.07, 6.6, 0.07, mats.concreteDark, 9.6 + Math.cos(a) * 0.88, 3.7, sz * 8.8 + Math.sin(a) * 0.88, false);
-    }
+  // Leave a paved approach to the raised hall, framed by planted strips.
+  for (const [e, s, w] of [[322, 1730, 29], [322, 1749, 29], [392, 1730, 22], [392, 1749, 22]]) {
+    const [x, z] = surveyToScene(e, s);
+    box(THREE, group, w * SCALE, 0.16, 2.65, mats.granite, x, terraceY + 0.08, z);
+    box(THREE, group, w * SCALE - 0.36, 0.12, 2.3, mats.lawn, x, terraceY + 0.19, z);
+    addCanopyTree(THREE, group, mats, x, terraceY + 0.25, z, 1.16);
   }
-  // Cantilevered lecture-theatre "mushroom" facing University Mall, with the CUHK crest.
-  const drum = box(THREE, hall, 36.4, 11.2, 27.4, mats.scienceGrey, -4.2, 10.45, 0);
-  drum.rotation.y = 0.02;
-  box(THREE, hall, 37.6, 0.62, 28.6, mats.concreteDark, -4.2, 16.2, 0, false);
-  box(THREE, hall, 26.2, 3.4, 0.62, mats.concreteDark, -4.2, 10.45, 13.85, false);
-  box(THREE, hall, 22.2, 1.45, 4.2, mats.scienceGrey, -9.4, 5.95, 0, false);
-  for (let i = -14; i <= 14; i++) {
-    box(THREE, hall, 35.2, 0.42, 0.62, mats.scienceCream, -4.2, 5.55, i * 0.92, true);
-    box(THREE, hall, 34.8, 0.1, 0.5, mats.concreteDark, -4.2, 5.28, i * 0.92, false);
-  }
-  for (let i = 0; i < 11; i++) {
-    box(THREE, hall, 35.8, 0.18, 27.6, mats.concreteDark, -4.2, 6.15 + i * 0.92, 0, false);
-    box(THREE, hall, 36.2, 0.32, 0.48, mats.scienceCream, -4.2, 6.38 + i * 0.92, 13.85, false);
-    box(THREE, hall, 36.2, 0.32, 0.48, mats.scienceCream, -4.2, 6.38 + i * 0.92, -13.85, false);
-  }
-  for (const sz of [-1, 1]) {
-    for (let i = 0; i < 13; i++) {
-      box(THREE, hall, 0.2, 10.2, 0.58, mats.scienceGrey, -4.2 - 15.2 + i * 2.45, 10.45, sz * 13.85, true);
-    }
-  }
-  addSpiralStair(THREE, hall, mats, -13.0, 0.2, -9.4, 2.55, 9.8);
-  addSpiralStair(THREE, hall, mats, -13.0, 0.2, 9.4, 2.55, 9.8);
-  box(THREE, hall, 0.85, 10.6, 16.8, mats.scienceCream, -21.15, 10.35, 0);
-  box(THREE, hall, 0.32, 10.0, 10.0, mats.whiteConcrete, -21.85, 10.75, 0, false);
-  const crest = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.6), mats.crest);
-  crest.position.set(-22.05, 10.75, 0);
-  crest.rotation.y = -Math.PI / 2;
-  addMesh(hall, crest, false);
-  for (let i = 0; i < 10; i++) {
-    box(THREE, hall, 0.48, 0.32, 26.2, mats.scienceCream, -22.25, 6.35 + i * 0.92, 0, true);
-  }
-  box(THREE, hall, 8.4, 0.22, 18.6, mats.graniteLite, -24.6, 0.22, 0, false);
-  for (let i = 0; i < 6; i++) {
-    box(THREE, hall, 1.15, 0.14, 16.8, i % 2 ? mats.granite : mats.graniteLite, -26.4 - i * 0.42, 0.1 + i * 0.12, 0, false);
-  }
-  g.add(hall);
-
-  const court = placeGroup(THREE, 'science-centre-courtyard', 353.0, 1738.0, getGroundY);
-  box(THREE, court, 28 * SCALE, 0.12, 24 * SCALE, mats.graniteLite, 0, 0.08, 0, false);
-  box(THREE, court, 26.4 * SCALE, 0.08, 22.4 * SCALE, mats.granite, 0, 0.16, 0, false);
-  box(THREE, court, 12 * SCALE, 0.14, 9 * SCALE, mats.lawn, -3.4, 0.22, 1.6, false);
-  box(THREE, court, 9 * SCALE, 0.14, 7.2 * SCALE, mats.lawnLite, 4.8, 0.22, -2.4, false);
-  box(THREE, court, 8.4 * SCALE, 0.1, 3.2 * SCALE, mats.graniteLite, 0.4, 0.2, 8.4 * SCALE, false);
-  for (let i = 0; i < 5; i++) {
-    box(THREE, court, 10.4, 0.12, 0.62, mats.graniteLite, 0, 0.08 + i * 0.12, 11.2 - i * 0.42, false);
-  }
-  addCanopyTree(THREE, court, mats, -5.2, 0.22, 2.4, 1.28);
-  addCanopyTree(THREE, court, mats, 5.6, 0.22, -2.8, 1.18);
-  addTree(THREE, court, mats, 1.4, 0.22, 4.8, 1.28);
-  addTree(THREE, court, mats, -1.6, 0.22, -4.2, 1.15);
-  g.add(court);
-  return g;
+  return group;
 }
 
 function mallTerraceGrade(getGroundY) {
