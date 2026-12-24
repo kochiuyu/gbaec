@@ -145,7 +145,7 @@ const RESIDENCES = [
   harbourSite('ih-2', 'international-house-2', [38, 299], [-6, 1279]),
   harbourSite('ih-3', 'international-house-3', [188, 285], [581, 1681]),
   harbourSite('ih-4', 'international-house-4', [170], [541, 1707]),
-  harbourSite('ih-5', 'international-house-5', [150, 172], [522, 1716]),
+  harbourSite('ih-5', 'international-house-5', [172], [522, 1716]),
 ];
 
 export const SHAW_WEST_EXCLUSIONS = [
