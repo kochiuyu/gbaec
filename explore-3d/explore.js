@@ -1277,7 +1277,7 @@ function buildCampusLabels() {
   if (!campusRoot) return;
   const extras = [
     { id: 'chungchi', text: 'Chung Chi College', survey: [376, 2140], lift: 12, band: 'mid', priority: 12 },
-    { id: 'new-asia', text: 'New Asia College', survey: [427, 1604.5], lift: 14, band: 'far', priority: 13 },
+    { id: 'new-asia', text: 'New Asia College', survey: [400, 1548], lift: 14, band: 'far', priority: 13 },
     { id: 'united', text: 'United College', survey: [77.5, 1591.5], lift: 14, band: 'far', priority: 14 },
     { id: 'shaw', text: 'Shaw College', survey: [-320, 1368], lift: 16, band: 'far', priority: 8 },
     { id: 'tolo', text: 'Tolo Harbour', survey: [1180, 2360], lift: 8, band: 'far', priority: 16 },
