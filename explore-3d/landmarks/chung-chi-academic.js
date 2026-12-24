@@ -1492,7 +1492,7 @@ const LAKE_RING = [
 const PAVILION = { e: 496.62, s: 2120.83 };
 const ARCH = [[474, 2133], [474, 2150]];
 const CROOKED = [[551, 2168], [562, 2165], [569, 2162], [571, 2151], [573, 2141], [584, 2137], [595, 2133]];
-const CHAPEL = { e: 261.0, s: 2127.5, angle: 83.3 };
+const CHAPEL = { e: 264.5, s: 2127.0, angle: 83.3 };
 const LEGACY_LAKESIDE = [
   'lake-ad-excellentiam-edge',
   'lakeside-willows',
@@ -1783,50 +1783,50 @@ function buildLakesideAccents(THREE, mats, getGroundY) {
 function buildChungChiChapel(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'w4a-chung-chi-chapel';
-  const eastRing = [[277.8, 2120.0], [278.8, 2126.2], [277.9, 2134.5], [275.3, 2140.7]];
-  const fullRing = [...eastRing, [241.3, 2115.6], [238.7, 2136.5]];
+  const [x, z] = surveyToScene(CHAPEL.e, CHAPEL.s);
+  const yaw = THREE.MathUtils.degToRad(CHAPEL.angle);
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+  const groundLocal = (lx, lz) => getGroundY(x + lx * cosY + lz * sinY, z - lx * sinY + lz * cosY);
   let eastY = -Infinity;
   let minY = Infinity;
-  for (const [e, s] of eastRing) {
-    const [px, pz] = surveyToScene(e, s);
-    eastY = Math.max(eastY, getGroundY(px, pz));
+  for (const lx of [-7.3, -3.5, 0, 3.5, 7.3]) {
+    eastY = Math.max(eastY, groundLocal(lx, 11.2));
+    for (const lz of [-9.8, 0, 11.4]) {
+      minY = Math.min(minY, groundLocal(lx, lz));
+    }
   }
-  for (const [e, s] of fullRing) {
-    const [px, pz] = surveyToScene(e, s);
-    minY = Math.min(minY, getGroundY(px, pz));
-  }
-  const y = Number.isFinite(eastY) ? eastY : footprintGround(getGroundY, fullRing);
+  const y = Number.isFinite(eastY) ? eastY : getGroundY(x, z);
   const skirtBot = (Number.isFinite(minY) ? minY - y : 0) - 2.2;
-  const [x, z] = surveyToScene(CHAPEL.e, CHAPEL.s);
   g.position.set(x, y, z);
-  g.rotation.y = THREE.MathUtils.degToRad(CHAPEL.angle);
+  g.rotation.y = yaw;
 
   // Photo: hillside chapel on two lower floors, white colonnade, blue rails,
   // Ngo Tau Shek gable, tall glass wall, folded white roof and slim spire.
   // East (+Z) faces downhill toward Lake Ad Excellentiam & Tolo Harbour;
   // West (-Z) meets the uphill hillside beside Chapel Road.
   const plinthH = 0.26 - skirtBot;
-  box(THREE, g, 16.4, plinthH, 20.1, mats.chapelStone, 0, 0.26 - plinthH / 2, 2.05, false);
+  box(THREE, g, 14.2, plinthH, 18.8, mats.chapelStone, 0, 0.26 - plinthH / 2, 1.6, false);
   const southApronH = 0.18 - skirtBot;
-  box(THREE, g, 3.4, southApronH, 4.6, mats.chapelStone, -7.4, 0.18 - southApronH / 2, 9.5, false);
-  box(THREE, g, 12.6, 2.7, 20.6, mats.cream, 0, 1.5, 0.5);
-  box(THREE, g, 12.8, 2.7, 20.6, mats.chapelWhite, 0, 4.25, 0.4);
+  box(THREE, g, 2.6, southApronH, 4.4, mats.chapelStone, -6.9, 0.18 - southApronH / 2, 9.2, false);
+  box(THREE, g, 12.6, 2.7, 20.0, mats.cream, 0, 1.5, 0.7);
+  box(THREE, g, 12.8, 2.7, 20.0, mats.chapelWhite, 0, 4.25, 0.6);
   for (const pz of [-8.6, -4.3, 0, 4.3, 8.6]) {
     cyl(THREE, g, 0.28, 0.3, 2.65, mats.chapelWhite, 5.7, 1.45, pz, 12);
     cyl(THREE, g, 0.28, 0.3, 2.65, mats.chapelWhite, -5.7, 1.45, pz, 12);
     box(THREE, g, 0.95, 1.25, 0.08, mats.glassLite, 5.88, 1.48, pz, false);
     box(THREE, g, 0.95, 1.25, 0.08, mats.glassLite, -5.88, 4.28, pz, false);
   }
-  box(THREE, g, 13.0, 0.18, 20.8, mats.chapelWhite, 0, 2.88, 0.5, false);
-  box(THREE, g, 13.6, 0.16, 21.2, mats.chapelWhite, 0.1, 5.62, 0.5, false);
+  box(THREE, g, 13.0, 0.18, 20.4, mats.chapelWhite, 0, 2.88, 0.6, false);
+  box(THREE, g, 13.6, 0.16, 20.8, mats.chapelWhite, 0.1, 5.62, 0.6, false);
   for (const side of [-1, 1]) {
     box(THREE, g, 0.08, 0.08, 14.8, mats.railBlue, side * 6.5, 3.62, 3.2, false);
-    box(THREE, g, 0.08, 0.08, 20.4, mats.railBlue, side * 6.5, 6.28, 0.4, false);
+    box(THREE, g, 0.08, 0.08, 20.0, mats.railBlue, side * 6.5, 6.28, 0.6, false);
     for (let i = 0; i < 13; i++) {
       box(THREE, g, 0.06, 0.95, 0.06, mats.railBlue, side * 6.5, 3.22, -3.8 + i * 1.2, false);
     }
-    for (let i = 0; i < 18; i++) {
-      box(THREE, g, 0.06, 0.95, 0.06, mats.railBlue, side * 6.5, 5.88, -9.8 + i * 1.2, false);
+    for (let i = 0; i < 17; i++) {
+      box(THREE, g, 0.06, 0.95, 0.06, mats.railBlue, side * 6.5, 5.88, -9.0 + i * 1.2, false);
     }
   }
 
@@ -1837,7 +1837,7 @@ function buildChungChiChapel(THREE, mats, getGroundY) {
   box(THREE, g, 0.08, 1.1, 6.2, mats.railBlue, 7.55, 2.55, 6.85, false);
   box(THREE, g, 0.08, 1.1, 6.2, mats.railBlue, 5.55, 2.55, 6.85, false);
   for (let i = 0; i < 8; i++) {
-    box(THREE, g, 3.4, 0.14, 0.7, mats.step, -7.4, 0.12 + i * 0.18, 11.4 - i * 0.55, false);
+    box(THREE, g, 2.6, 0.14, 0.7, mats.step, -6.9, 0.12 + i * 0.18, 11.1 - i * 0.55, false);
   }
 
   // Stone gable piers flanking the tall glazed lancet.
@@ -1863,7 +1863,7 @@ function buildChungChiChapel(THREE, mats, getGroundY) {
     }
   }
 
-  box(THREE, g, 11.6, 7.6, 20.6, mats.chapelWhite, 0, 9.45, 0.05);
+  box(THREE, g, 11.6, 7.6, 19.8, mats.chapelWhite, 0, 9.45, 0.4);
   for (const side of [-1, 1]) {
     box(THREE, g, 0.16, 3.7, 18.8, mats.breeze, side * 5.88, 7.75, 0, false);
     for (let i = 0; i < 13; i++) {
@@ -1877,30 +1877,30 @@ function buildChungChiChapel(THREE, mats, getGroundY) {
 
   // Crisp white ribbed A-frame / pitched sanctuary roof.
   const roofShape = new THREE.Shape();
-  roofShape.moveTo(-8.35, 0);
-  roofShape.lineTo(-2.45, 2.85);
+  roofShape.moveTo(-7.0, 0);
+  roofShape.lineTo(-2.3, 2.75);
   roofShape.lineTo(0, 5.85);
-  roofShape.lineTo(2.45, 2.85);
-  roofShape.lineTo(8.35, 0);
-  roofShape.lineTo(8.35, -0.28);
+  roofShape.lineTo(2.3, 2.75);
+  roofShape.lineTo(7.0, 0);
+  roofShape.lineTo(7.0, -0.28);
   roofShape.lineTo(0, 5.42);
-  roofShape.lineTo(-8.35, -0.28);
+  roofShape.lineTo(-7.0, -0.28);
   roofShape.closePath();
-  const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 23.1, bevelEnabled: false });
-  roofGeo.translate(0, 0, -10.8);
+  const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 21.2, bevelEnabled: false });
+  roofGeo.translate(0, 0, -9.8);
   const roofMesh = new THREE.Mesh(roofGeo, mats.chapelWhite);
   roofMesh.position.set(0, 13.05, 0);
   addMesh(g, roofMesh);
-  for (let i = -5; i <= 7; i++) {
+  for (let i = -4; i <= 6; i++) {
     const rib = box(THREE, g, 0.1, 0.16, 8.6, mats.tileWhite, 0, 16.15, i * 1.12, false);
     rib.rotation.z = 0.62;
     const ribR = box(THREE, g, 0.1, 0.16, 8.6, mats.tileWhite, 0, 16.15, i * 1.12, false);
     ribR.rotation.z = -0.62;
   }
-  box(THREE, g, 0.28, 0.62, 22.8, mats.chapelWhite, 0, 18.62, 0.75, false);
-  box(THREE, g, 8.6, 0.12, 22.4, mats.glassLite, 0, 13.75, 0.75, false);
-  box(THREE, g, 0.16, 0.16, 22.6, mats.tileGrey, -2.5, 16.55, 0.75, false);
-  box(THREE, g, 0.16, 0.16, 22.6, mats.tileGrey, 2.5, 16.55, 0.75, false);
+  box(THREE, g, 0.28, 0.62, 20.8, mats.chapelWhite, 0, 18.62, 0.8, false);
+  box(THREE, g, 8.6, 0.12, 20.4, mats.glassLite, 0, 13.75, 0.8, false);
+  box(THREE, g, 0.16, 0.16, 20.6, mats.tileGrey, -2.5, 16.55, 0.8, false);
+  box(THREE, g, 0.16, 0.16, 20.6, mats.tileGrey, 2.5, 16.55, 0.8, false);
 
   // Slender white bell tower with open belfry and cross.
   box(THREE, g, 1.55, 16.4, 1.55, mats.chapelWhite, 0, 21.35, 8.7);
