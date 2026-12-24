@@ -172,7 +172,14 @@ function unitedSite(id, surveyId, osmIds, floors, wall, accent, core) {
 const UNITED_SITES = [
   unitedSite('tc-cheng-building', 'tc-cheng', [192, 357, 163, 76, 214], 5, 'white', 'trim', [34.1, 1546.6]),
   unitedSite('wu-chung-library', 'wu-chung', [291, 162], 3, 'white', 'ivory', [32, 1582.1]),
-  unitedSite('cheung-chuk-shan-amenities', 'cheung-chuk-shan-amenities-building', [292, 111, 136], 3, 'white', 'ivory', [136.6, 1573]),
+  unitedSite('cheung-chuk-shan-amenities', 'cheung-chuk-shan-amenities-building', [292, 111], 3, 'white', 'ivory', [136.6, 1573]),
+  // Campus 136 and the east end of 292 agree on the court-side wing.
+  // The surveyed block ends at the adjoining west wall.
+  {
+    id: 'cheung-chuk-shan-east', name: 'Cheung Chuk Shan east wing', osmIds: [136],
+    ring: [[172, 1560], [147, 1560], [148, 1592], [172, 1592]],
+    h: 15.4, floors: 3, wall: 'white', accent: 'ivory', core: [162, 1577], blocksWalks: true,
+  },
   unitedSite('tsang-shiu-tim-building', 'tsang-shiu-tim', [289, 52], 4, 'ivory', 'white', [-5, 1630.2]),
   {
     ...unitedSite('adam-schall-residence', 'adam-schall-residence', [348, 94], 3, 'white', 'trim', [119, 1482.3]),
@@ -214,7 +221,7 @@ export const NA_UC_EXCLUSIONS = [
   exclusion('chih-hsing-hall', NA_CHIH_HSING_RING, { osmIds: [114, 263], name: 'Chih Hsing Hall' }),
   exclusion('grace-tien-hall', NA_GRACE_TIEN_RING, { osmIds: [132, 231, 271], name: 'Grace Tien Hall' }),
   exclusion('daisy-li-hall', NA_DAISY_LI_RING, { osmIds: [78, 208, 269], name: 'Daisy Li Hall' }),
-  ...UNITED_SITES.map(({ id, ring, osmIds, name }) => exclusion(id, ring, { osmIds, name })),
+  ...UNITED_SITES.map(({ id, ring, osmIds, name, blocksWalks }) => exclusion(id, ring, { osmIds, name, blocksWalks })),
   exclusion('united-water-tower', ringBox(70.5, 1585.5, 84.5, 1597.5), {
     osmIds: [169], name: 'United College Water Tower', radius: 8,
   }),
@@ -1120,7 +1127,7 @@ function buildUnitedSite(THREE, mats, getGroundY, site) {
     }
   } else {
     slab(local, 0, h, mats[site.wall]);
-    if (site.id === 'cheung-chuk-shan-amenities') {
+    if (site.id === 'cheung-chuk-shan-amenities' || site.id === 'cheung-chuk-shan-east') {
       // Glazed gym above the lower ribbon windows.
       addRingRibbons(THREE, g, mats, local, 0, pitch * 2, 2, 0.8);
       addRingRibbons(THREE, g, mats, local, pitch * 2, pitch, 1, 1.65);
