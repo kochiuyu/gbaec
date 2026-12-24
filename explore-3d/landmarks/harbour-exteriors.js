@@ -5,6 +5,7 @@
  *   scene_z = 50 + (south - 2529) * 0.55
  */
 import harbourData from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
+import { surveyRingGround } from './survey-building.js';
 import * as ScienceParkModule from './science-park.js';
 import * as CycleTrackModule from '../campus-cycle-track.js';
 
@@ -17,7 +18,6 @@ const SCALE = 0.55;
 const ANCHOR_E = 636;
 const ANCHOR_S = 2529;
 const CYT_Z = 50;
-const SKIRT = 4.2;
 const HERO_BOX = { east: [575, 790], south: [2388, 2720] };
 
 const FIN_MODELS = new Set([
@@ -554,18 +554,18 @@ export function createHarbourCuhkExteriors(THREE, terrainHeightAt, excludeIds = 
       continue;
     }
     const ring = building.roof;
-    const [cx, cz] = building.anchorScene || [
-      ring.reduce((s, p) => s + p[0], 0) / ring.length,
-      ring.reduce((s, p) => s + p[1], 0) / ring.length,
-    ];
-    const ground = typeof terrainHeightAt === 'function' ? terrainHeightAt(cx, cz) : 0;
-    const baseY = Number.isFinite(ground) ? ground : 0;
+    // Keep windows above the uphill edge and extend the wall beneath
+    // the lowest return. A fixed depth left the medical teaching wing
+    // suspended above the ground on its downhill side.
+    const perimeter = building.roofSurvey || ring.map(([x, z]) => sceneToSurvey(x, z));
+    const { minY, maxY: baseY } = surveyRingGround(terrainHeightAt || (() => 0), perimeter, 1);
+    const skirt = baseY - minY + 0.7;
     const height = Math.max(1.6, (building.h || 8) * SCALE);
     const palette = paletteFor(building);
     const wallKey = palette.wall;
     const roofKey = palette.roof || palette.trim;
 
-    addBucket(buckets.wall, wallKey, extrudeRing(THREE, ring, height + SKIRT, baseY - SKIRT));
+    addBucket(buckets.wall, wallKey, extrudeRing(THREE, ring, height + skirt, baseY - skirt));
     addBucket(buckets.roof, roofKey, extrudeRing(THREE, ring, 0.22, baseY + height - 0.04));
     detailBuilding(THREE, building, ring, baseY, height, buckets);
     drawn += 1;
