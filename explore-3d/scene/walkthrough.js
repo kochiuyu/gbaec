@@ -5233,7 +5233,20 @@ function buildRouteContents(g, foot) {
   // which never climbs above y 40. From the aerial and top-down cameras they
   // would otherwise read as a brown roof and a rectangular porch outside the
   // OSM crescent, so those walkthrough pieces hide while the camera is high.
+  // Wave 12 Pass 2: isolate the camera-gated interior behind a stable
+  // visibility boundary. Route-level batching must not absorb its meshes;
+  // its static contents are batched separately in interior-local space.
   const cytInterior = g.children.slice(cytInteriorFrom);
+  const cytInteriorGroup = new THREE.Group();
+  cytInteriorGroup.name = 'cyt-walkthrough-interior';
+  cytInteriorGroup.userData.noBatch = true;
+  // The new group has an identity transform beneath the original parent,
+  // so reparenting preserves every child's local and world placement.
+  for (const child of cytInterior) cytInteriorGroup.add(child);
+  g.add(cytInteriorGroup);
+
+  // Keep the callback mesh outside the gated group so it continues to run
+  // when the interior is hidden. The batcher preserves custom render hooks.
   const aerialGate = new THREE.Mesh(
     new THREE.BoxGeometry(0.02, 0.02, 0.02),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
@@ -5242,7 +5255,7 @@ function buildRouteContents(g, foot) {
   aerialGate.position.set(0, 2, 52);
   aerialGate.onBeforeRender = (_renderer, _scene, camera) => {
     const showInterior = camera.position.y < 40;
-    for (const child of cytInterior) child.visible = showInterior;
+    cytInteriorGroup.visible = showInterior;
   };
   g.add(aerialGate);
 

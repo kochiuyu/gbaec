@@ -37,6 +37,7 @@ import * as ScienceParkModule from './landmarks/science-park.js';
 import { createCampusCoastline } from './campus-coastline.js';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
+import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
 
 const SCIENCE_PARK_EXCLUSIONS = ScienceParkModule.SCIENCE_PARK_EXCLUSIONS || [];
 const CYCLE_TRACK_EXCLUSIONS = CycleTrackModule.CYCLE_TRACK_EXCLUSIONS || [];
@@ -332,6 +333,7 @@ let corridorRibbon = null;
 let campusRoot = null;
 let campusSampler = null;
 let landmarkRoot = null;
+let staticBatchRoot = null;
 let campusRoutes = null;
 let harbourRoot = null;
 let campusRoads = null;
@@ -431,6 +433,7 @@ function applyScene(key, t) {
   if (corridorRibbon) corridorRibbon.visible = state.routeOn && key === 'corridor';
   if (campusRoot) campusRoot.visible = key === 'route';
   if (landmarkRoot) landmarkRoot.visible = key === 'route';
+  if (staticBatchRoot) staticBatchRoot.visible = key === 'route';
   if (harbourRoot) harbourRoot.visible = key === 'route';
   if (campusRoads) campusRoads.visible = key === 'route';
   if (campusRailway) campusRailway.group.visible = key === 'route';
@@ -1990,6 +1993,87 @@ async function boot() {
       obj.scale.setScalar(4.2);
     }
   });
+
+  // Wave 12: let all one-shot post-add landmark and waterfront clearances
+  // finish before discovering visible static geometry. Hidden legacy meshes
+  // must remain outside the batches so they cannot reappear.
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  runtime.scene.updateMatrixWorld(true);
+
+  // Wave 12 Pass 3: all eight static outdoor layers share the route-only
+  // visibility lifecycle. Consolidate them into one cross-root material pool
+  // while retaining campusRoot (terrain, merged OSM buildings and 4,061
+  // compact trees) and the toggleable campus routes unchanged.
+  // Moving vehicles, train cars and the gated CYT interior remain independent
+  // local coordinate systems with their original animation/visibility roots.
+  const batchStats = [];
+  {
+    const trains = campusRailway.group.userData.trains;
+    const trainRoots = new Set([trains?.north, trains?.south].filter(Boolean));
+    const isTrafficObject = (obj) =>
+      typeof obj.name === 'string' && obj.name.startsWith('tolo-traffic-');
+
+    // Snapshot moving and gated roots before any hierarchy mutations. Never
+    // batch while traversing an Object3D's live children array.
+    const vehicles = [];
+    highwayRoot.traverse((obj) => {
+      if (obj.isGroup && isTrafficObject(obj)) vehicles.push(obj);
+    });
+
+    const cytInteriorGroup = runtime.route.getObjectByName('cyt-walkthrough-interior');
+
+    staticBatchRoot = new THREE.Group();
+    staticBatchRoot.name = 'cuhk-static-batches';
+    staticBatchRoot.visible = state.sceneKey === 'route';
+    runtime.scene.add(staticBatchRoot);
+
+    // Protect independently animated and user-toggleable objects even when
+    // they are currently visible and otherwise eligible for static batching.
+    const skipObjects = new Set(trainRoots);
+    for (const obj of [routeLine, corridorLine, routeRibbon, corridorRibbon]) {
+      if (obj) skipObjects.add(obj);
+    }
+    const shouldSkip = (obj) =>
+      isTrafficObject(obj) || obj.name === 'cyt-walkthrough-interior';
+
+    batchStats.push(batchStaticRoots(THREE, staticBatchRoot, [
+      landmarkRoot,
+      harbourRoot,
+      campusRoads,
+      campusRailway.group,
+      highwayRoot,
+      coastlineRoot,
+      cycleTrackRoot,
+      runtime.route,
+    ], { skipObjects, shouldSkip }));
+
+    // The explicit exclusion and noBatch boundary protect the interior from
+    // cross-root batching. It remains the visibility target even if the aerial
+    // gate has already hidden it. Hidden descendants stay excluded.
+    if (cytInteriorGroup) {
+      batchStats.push(batchStaticGroup(THREE, cytInteriorGroup, {
+        includeHiddenRoot: true,
+      }));
+    }
+
+    // Keep each vehicle's identity, parent, transforms and animation data.
+    for (const vehicle of vehicles) {
+      batchStats.push(batchStaticGroup(THREE, vehicle));
+    }
+
+    // Cars move independently along the railway curves. Never merge across
+    // car boundaries or replace the Object3Ds referenced by the animator.
+    for (const train of trainRoots) {
+      for (const car of train.userData.cars ?? []) {
+        if (car?.isObject3D) {
+          batchStats.push(batchStaticGroup(THREE, car));
+        }
+      }
+    }
+  }
+
+  runtime.scene.updateMatrixWorld(true);
+
   resize();
 
   controls = new OrbitControls(runtime.camera, runtime.renderer.domElement);
@@ -2008,6 +2092,11 @@ async function boot() {
     meta,
     waypoints: ALL_WAYPOINTS.map((w) => w.id),
     campus: true,
+    getBatchStats: () => batchStats,
+    getRendererInfo: () => ({
+      render: { ...runtime.renderer.info.render },
+      memory: { ...runtime.renderer.info.memory },
+    }),
     getState: () => ({
       mode: state.mode,
       sceneKey: state.sceneKey,
