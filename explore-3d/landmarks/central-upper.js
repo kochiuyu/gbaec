@@ -131,6 +131,17 @@ const SCIENCE_COURT = {
 const MONG_MAN_WAI = harbourSite('mong-man-wai-building', 'mong-man-wai', [196, 277]);
 const PI_CHIU = harbourSite('pi-chiu-building', 'pi-chiu', [83, 259]);
 const SUI_LOONG_PAO = harbourSite('sui-loong-pao-building', 'sui-loong-pao', [117, 261]);
+// CUHK campus map, Central Campus 50. The Harbour Dispatch plan places
+// the 50 m pool east of John Fulton Centre, south of Benjamin Franklin.
+const POOL_DECK = ringBox(69, 1894, 125, 1918);
+
+// Moving the pool exposes two copies of the same roof beside the
+// museum drive. Campus 212 and 672 differ only in the starting corner.
+const MUSEUM_ANNEX = {
+  id: 'museum-drive-annex', name: 'Museum drive annex', buildingIds: [212, 672], h: 4.7,
+  roofSurvey: [[158, 1810], [176, 1810], [176, 1802], [158, 1802]],
+};
+
 /**
  * Generic OSM / survey extrusions the main map should hide so these hero
  * models stay unique. Rings are survey east-south metres. `scene` is the
@@ -169,7 +180,8 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   exclusion('art-museum', ringBox(161.4, 1753.4, 184.6, 1789.6)),
   exclusion('benjamin-franklin-centre', ringBox(35.4, 1839.4, 125.6, 1881.6)),
   exclusion('john-fulton-centre', ringBox(-0.6, 1864.4, 36.6, 1899.6)),
-  exclusion('university-swimming-pool', ringBox(118.0, 1794.0, 186.0, 1828.0)),
+  surveyedExclusion(MUSEUM_ANNEX),
+  exclusion('university-swimming-pool', POOL_DECK, { blocksWalks: true }),
   exclusion('new-asia-water-tower-pad', ringBox(422.6, 1600.6, 431.4, 1608.4), {
     hideTowers: ['new-asia'],
   }),
@@ -200,7 +212,7 @@ export const CENTRAL_UPPER_LABELS = [
   labelAt('kao', 'Charles Kuen Kao Building', 366.5, 1715, 20, { band: 'mid', priority: 15 }),
   labelAt('rrs', 'Run Run Shaw Science Building', 365, 1804, 32, { band: 'mid', priority: 9 }),
   labelAt('mmw', 'Mong Man Wai Building', 484, 1678, 32, { band: 'mid', priority: 12 }),
-  labelAt('pool', 'University Swimming Pool', 148, 1812, 6, { band: 'mid', priority: 13 }),
+  labelAt('pool', 'University Swimming Pool', 97, 1906, 6, { band: 'mid', priority: 13 }),
   labelAt('bfc', 'Benjamin Franklin Centre', 78.3, 1862.7, 18, { band: 'mid', priority: 19 }),
   labelAt('fulton', 'John Fulton Centre', 14.6, 1878.6, 18, { band: 'mid', priority: 20 }),
   labelAt('uab', 'University Administration Building', 86.4, 1795.2, 14, { band: 'mid', priority: 21 }),
@@ -2100,6 +2112,15 @@ function buildNorthMallWing(THREE, mats, getGroundY, site, mallY) {
 function buildMallWings(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'university-mall-wings';
+  g.add(buildHillsideHall(THREE, mats, getGroundY, MUSEUM_ANNEX, mats.limestone, (face, span, h, i) => {
+    if (i === 1) return; // facing the pavilion across a narrow joint
+    box(THREE, face, span - 0.48, 1.28, 0.09, mats.glassDeep, 0, h / 2, 0.055, false);
+    const bays = Math.ceil(span / 1.25);
+    for (let j = 1; j < bays; j++) {
+      box(THREE, face, 0.1, 1.36, 0.15, mats.librarySand, (j / bays - 0.5) * span, h / 2, 0.12);
+    }
+    box(THREE, face, span, 0.18, 0.28, mats.limestoneLite, 0, h - 0.13, 0.12);
+  }));
   g.add(academicSlab(THREE, mats, 'fung-king-hey-building', -117.25, 1738.13, 72, 18, 21.8, 6, getGroundY, mats.white));
   g.add(academicSlab(THREE, mats, 'cho-yiu-conference-hall', 50.24, 1787.4, 21, 15, 7.7, 2, getGroundY, mats.cream));
   const mallY = mallTerraceGrade(getGroundY).top;
@@ -2284,32 +2305,26 @@ function buildBfcAndFulton(THREE, mats, getGroundY) {
 }
 
 function buildSwimmingPool(THREE, mats, getGroundY) {
-  const g = placeGroup(THREE, 'university-swimming-pool', 148, 1812, getGroundY);
-  const len = 50 * SCALE;
-  const wid = 18.2 * SCALE;
-  box(THREE, g, len + 8.4, 0.22, wid + 8.0, mats.poolDeck, 0, 0.12, 0, false);
-  box(THREE, g, len + 0.6, 0.55, wid + 0.6, mats.whiteConcrete, 0, 0.18, 0);
-  const water = box(THREE, g, len, 0.12, wid, mats.poolWater, 0, 0.48, 0, false);
-  water.receiveShadow = true;
-  for (let i = 1; i < 8; i++) {
-    box(THREE, g, len - 0.4, 0.02, 0.06, mats.white, 0, 0.56, -wid / 2 + (wid / 8) * i, false);
-  }
-  for (let i = 0; i < 6; i++) {
-    box(THREE, g, 0.7, 0.08, 0.7, mats.white, -len / 2 + 1.2, 0.58, -wid / 2 + 1.1 + i * ((wid - 2.2) / 5), false);
-  }
+  const pool = seatSurveyMass(THREE, getGroundY, POOL_DECK, 2);
+  pool.name = 'university-swimming-pool';
+  const { local, ground } = pool.userData;
+  addSurveySkirt(THREE, pool, mats, local, ground, 1);
+  const deck = extrudeLocalRing(THREE, local, 0.12, mats.poolDeck);
+  deck.name = 'university-swimming-pool-deck';
+  deck.position.y = 0.14;
+  pool.add(deck);
 
-  const pav = new THREE.Group();
-  pav.position.set(len / 2 + 6.4, 0, -wid / 2 - 3.2);
-  cyl(THREE, pav, 3.4, 3.5, 0.28, mats.poolDeck, 0, 0.2, 0, 20, false);
+  const length = 50 * SCALE;
+  const width = 20 * SCALE;
+  box(THREE, pool, length + 0.6, 0.18, width + 0.6, mats.whiteConcrete, 0, 0.35, 0);
+  box(THREE, pool, length, 0.12, width, mats.poolWater, 0, 0.47, 0, false);
   for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    cyl(THREE, pav, 0.12, 0.14, 2.8, mats.whiteConcrete, Math.cos(a) * 2.7, 1.6, Math.sin(a) * 2.7, 8);
+    const z = width * ((i + 0.5) / 8 - 0.5);
+    box(THREE, pool, 0.54, 0.34, 0.5, mats.white, -length / 2 - 0.4, 0.43, z);
+    box(THREE, pool, 0.63, 0.06, 0.6, mats.glassDeep, -length / 2 - 0.4, 0.63, z);
+    if (i > 0) box(THREE, pool, length, 0.025, 0.06, mats.white, 0, 0.55, z - width / 16, false);
   }
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(4.15, 2.5, 20), mats.pavilionGreen);
-  roof.position.y = 4.15;
-  addMesh(pav, roof, true);
-  g.add(pav);
-  return g;
+  return pool;
 }
 
 function buildPavilion(THREE, mats, getGroundY) {
