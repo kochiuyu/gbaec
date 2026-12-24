@@ -72,6 +72,11 @@ function exclusion(id, name, surveyBox, ring) {
   };
 }
 
+const SINO = harbourSite('sino-building', 'sino-building', [69, 229, 344], [271, 2174]);
+const CHEN = harbourSite('chen-kou-bun', 'chen-kou-bun-building', [228, 343, 345], [291, 2209]);
+const LI = harbourSite('li-wai-chun', 'li-wai-chun-building', [227], [292, 2265]);
+const HO_TIM = harbourSite('ho-tim-building', 'ho-tim-building', [193, 681], [346, 2209]);
+const ORCHID = harbourSite('orchid-lodge', 'orchid-lodge', [65]);
 const ADMIN = harbourSite('chung-chi-admin', 'chung-chi-college-administration-building', [165, 728], [375, 2281]);
 const HUI = harbourSite('hui-yeung-shing-building', 'hui-yeung-shing', [197, 727], [333, 2262]);
 
@@ -123,22 +128,6 @@ const RINGS = {
     [257.3, 1649.8], [267.5, 1649.8], [267.5, 1646.4], [293.3, 1646.5], [293.2, 1658.4],
     [300.9, 1658.4], [300.7, 1676.1], [296.8, 1676.1], [296.7, 1687.1], [247.2, 1686.8],
     [247.3, 1675], [253.4, 1675], [253.5, 1671.2], [257.1, 1671.2],
-  ],
-  sino: [
-    [272, 2196], [291, 2186], [289, 2183], [286, 2185], [280, 2175], [295, 2166],
-    [289, 2156], [279, 2162], [276, 2161], [271, 2160], [257, 2168], [270, 2189],
-  ],
-  chenKouBun: [
-    [272, 2196], [276, 2200], [293, 2231], [312, 2221], [316, 2202], [310, 2191],
-    [299, 2197], [294, 2201], [289, 2192], [291, 2186],
-  ],
-  hoTim: [
-    [353, 2231], [365, 2223], [368, 2217], [362, 2207], [357, 2210], [348, 2195],
-    [375, 2180], [368, 2169], [326, 2193], [341, 2220], [349, 2229], [352, 2228],
-  ],
-  liWaiChun: [
-    [273, 2234], [239, 2175], [229, 2181], [264, 2240], [269, 2237], [289, 2274],
-    [300, 2267], [279, 2231],
   ],
   ladyShaw: [
     [219.6, 1840], [278.9, 1840.9], [278.7, 1830.2], [278.1, 1789.4], [288.1, 1783.7],
@@ -195,11 +184,12 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   exclusion('elm-library', 'Elisabeth Luce Moore Library', ringBox(400, 2039, 477, 2091), RINGS.elmLibrary),
   exclusion('sir-run-run-shaw-hall', 'Sir Run Run Shaw Hall', ringBox(245, 1644, 303, 1690), RINGS.shawHall),
   exclusion('shaw-hall-west-annex', 'Shaw Hall west annex', ringBox(246, 1645, 257, 1675)),
-  exclusion('sino-building', 'Sino Building', ringBox(255, 2154, 301, 2198), RINGS.sino),
-  exclusion('chen-kou-bun', 'Chen Kou Bun Building', ringBox(270, 2184, 322, 2233), RINGS.chenKouBun),
-  exclusion('ho-tim-building', 'Ho Tim Building', ringBox(324, 2167, 377, 2233), RINGS.hoTim),
+  surveyedExclusion(SINO),
+  surveyedExclusion(CHEN),
+  surveyedExclusion(HO_TIM),
+  surveyedExclusion(ORCHID),
   surveyedExclusion(HUI),
-  exclusion('li-wai-chun', 'Li Wai Chun Building', ringBox(227, 2173, 302, 2276), RINGS.liWaiChun),
+  surveyedExclusion(LI),
   exclusion('chung-chi-admin-annex', 'Chung Chi academic annex', ringBox(251, 2187, 280, 2216)),
   exclusion('lady-shaw-building', 'Lady Shaw Building', ringBox(215, 1768, 290, 1843), RINGS.ladyShaw),
   exclusion('academic-building-1', 'Academic Building No. 1', ringBox(274, 1951, 316, 1984), RINGS.academic1),
@@ -1243,73 +1233,83 @@ function buildAcademicBlock(THREE, mats, getGroundY, spec) {
 }
 
 function buildSinoBuilding(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'sino-building';
-  const placed = placeGroup(getGroundY, RINGS.sino);
-  g.position.set(placed.x, placed.y, placed.z);
-  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.05, z * 1.05]), 2.2, mats.tileBlue);
-  g.add(podium);
-  const body = extrudeLocal(THREE, placed.local, 14.2, mats.tileWhite);
-  body.position.y = 2.2;
-  g.add(body);
-  addRoofCap(THREE, g, placed.local, 16.5, mats);
-  addParapetCoping(THREE, g, placed.local, 16.52, mats, mats.tileWhite);
-  addPhotoFacade(THREE, g, placed.local, {
-    y0: 2.5, floors: 8, floorH: 1.65, glassMat: mats.glassDeep, mullionMat: mats.tileGrey,
-    bandMat: mats.maroon, wallMat: mats.tileWhite, louver: true,
+  const site = SINO;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face, span, h, i) => {
+    if (i === 0) return; // Party wall with Chen Kou Bun.
+    academicFront(THREE, face, mats, span, h, site.floors, mats.maroon, mats.tileWhite, { fins: true });
+    if (i !== site.front) return;
+    box(THREE, face, 2.75, h - 2, 0.44, mats.tileGrey, 0, h / 2 + 0.95, 0.37);
+    box(THREE, face, 2.42, h - 2.15, 0.08, mats.glassLite, 0, h / 2 + 0.95, 0.62);
+    for (let j = 1; j < site.floors; j++) {
+      box(THREE, face, 2.6, 0.12, 0.09, mats.mosaicBlue, 0, j * h / site.floors, 0.68, false);
+    }
+    box(THREE, face, 5, 0.18, 0.76, mats.canopy, 0, 1.95, 0.39);
   });
-  addSunFins(THREE, g, placed.local, mats.tileWhite, 2.6, 13.4, 1.22);
-  for (let i = 0; i < 8; i++) {
-    box(THREE, g, 6.8, 0.12, 0.08, mats.mosaicBlue, 0.1, 3.15 + i * 1.65, 3.55, false);
-  }
-  box(THREE, g, 3.4, 15.8, 1.15, mats.tileGrey, 0.15, 9.5, 3.15);
-  box(THREE, g, 2.7, 14.6, 0.16, mats.glassLite, 0.15, 9.4, 3.78, false);
-  for (let i = 0; i < 8; i++) {
-    box(THREE, g, 3.1, 0.12, 0.18, mats.maroon, 0.15, 2.7 + i * 1.65, 3.82, false);
-  }
-  addRecessedLobby(THREE, g, mats, 0.1, 0.15, 4.4, 6.6, 2.35, 1.7, 0);
-  box(THREE, g, 5.4, 0.55, 0.12, mats.tileGrey, 0.1, 2.85, 5.15, false);
-  addCantileverCanopy(THREE, g, mats, 8.6, 3.2, 0.1, 2.95, 5.6);
-  box(THREE, g, 2.8, 15.8, 1.6, mats.tileWhite, 0.15, 9.6, 2.55);
-  for (let i = 0; i < 8; i++) {
-    box(THREE, g, 2.2, 0.85, 0.08, mats.glassLite, 0.15, 3.3 + i * 1.65, 3.4, false);
-    box(THREE, g, 2.4, 0.1, 0.12, mats.tileGrey, 0.15, 3.85 + i * 1.65, 3.42, false);
-  }
-  box(THREE, g, 2.6, 1.4, 1.8, mats.tileWhite, 0.15, 17.4, 2.4);
-  addWindowGrid(THREE, g, mats, 7.2, 12.8, 5.4, 9.2, mats.glassDeep, 5, 8);
-  addPenthouses(THREE, g, mats, [[0.2, -0.4, 3.2, 2.4, 1.35], [2.4, 1.6, 1.8, 1.6, 0.9]], 16.5);
-  return g;
+  return academicRoof(THREE, hall, mats, site);
 }
 
 function buildHoTimBuilding(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'ho-tim-building';
-  const placed = placeGroup(getGroundY, RINGS.hoTim);
-  g.position.set(placed.x, placed.y, placed.z);
-  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.05, z * 1.05]), 1.6, mats.brick);
-  g.add(podium);
-  const body = extrudeLocal(THREE, placed.local, 12.8, mats.cream);
-  body.position.y = 1.6;
-  g.add(body);
-  addRoofCap(THREE, g, placed.local, 14.4, mats);
-  addAcademicElevations(THREE, g, placed.local, mats, 1.84, 7, 1.74, 14.4, mats.warm, mats.glassDeep);
-  addSunFins(THREE, g, placed.local, mats.cream, 1.88, 12.1, 2.7);
-  // Photo: cream/brick teaching wings, recessed horizontal bands, sheltered ground colonnade.
-  addColonnade(THREE, g, mats, 0.2, 4.6, 6, 1.85, 2.35, 'x');
-  box(THREE, g, 11.4, 0.16, 2.6, mats.canopy, 0.2, 2.55, 4.7);
-  addRecessedLobby(THREE, g, mats, 0.2, 0.1, 4.2, 4.8, 2.2, 1.5, 0);
-  cyl(THREE, g, 1.55, 1.65, 13.6, mats.tileWhite, 4.6, 8.2, -1.4, 16);
-  for (let i = 0; i < 7; i++) {
-    box(THREE, g, 0.9, 0.55, 0.08, mats.glassDeep, 4.6, 2.6 + i * 1.7, -2.95, false);
-    box(THREE, g, 8.4, 0.14, 0.1, mats.pinkBand, -0.6, 2.55 + i * 1.7, 3.7, false);
-  }
-  box(THREE, g, 8.8, 0.18, 2.2, mats.tileWhite, -1.2, 14.7, 3.4, false);
-  addWindowGrid(THREE, g, mats, 8.6, 11.4, 5.2, 8.4, mats.glassDeep, 6, 7);
-  addCantileverCanopy(THREE, g, mats, 7.4, 2.8, 0.2, 2.7, 5.3);
-  box(THREE, g, 2.2, 13.8, 2.4, mats.cream, -4.4, 8.2, -0.6);
-  box(THREE, g, 1.2, 11.6, 0.08, mats.glassDeep, -4.4, 8.0, 0.68, false);
-  addPenthouses(THREE, g, mats, [[-1.4, 0.6, 2.6, 2.1, 1.05], [2.2, -1.4, 1.8, 1.6, 0.85]], 14.5);
-  return g;
+  const site = HO_TIM;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.cream, (face, span, h, i) => {
+    const front = i === site.front;
+    academicFront(THREE, face, mats, span, h, site.floors, mats.pinkBand, mats.cream, { fins: front });
+    if (i === 9) {
+      // A cylindrical white stair core rises from the recessed court.
+      cyl(THREE, face, 1.22, 1.22, h, mats.tileWhite, 0, h / 2, 0.45, 18);
+      for (let j = 0; j < site.floors; j++) {
+        box(THREE, face, 0.8, 0.5, 0.14, mats.glassDeep, 0, h * (j + 0.5) / site.floors, 1.62);
+      }
+    }
+    if (!front) return;
+    box(THREE, face, 6, 0.16, 0.61, mats.canopy, 0, 2, 0.31);
+    for (const x of [-2.8, -1.4, 1.4, 2.8]) {
+      box(THREE, face, 0.2, 2, 0.2, mats.tileWhite, x, 1, 0.51);
+    }
+  });
+  return academicRoof(THREE, hall, mats, site);
+}
+
+function buildChenKouBun(THREE, mats, getGroundY) {
+  const site = CHEN;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.sand, (face, span, h, i) => {
+    if (i === 0 || i === 24) return;
+    academicFront(THREE, face, mats, span, h, site.floors, mats.tileGrey, mats.cream);
+    if (i !== site.front) return;
+    const x = span * 0.28;
+    box(THREE, face, 2.6, h, 0.86, mats.tileWhite, x, h / 2, 0.46);
+    for (let j = 0; j < site.floors; j++) {
+      box(THREE, face, 1.45, 0.48, 0.08, mats.glassDark, x, h * (j + 0.55) / site.floors, 0.91, false);
+    }
+    box(THREE, face, 4.5, 0.2, 1.1, mats.slate, -x, 1.87, 0.56);
+    box(THREE, face, 3.2, 1.67, 0.16, mats.glassDeep, -x, 0.94, 0.28);
+  });
+  return academicRoof(THREE, hall, mats, site);
+}
+
+function buildLiWaiChun(THREE, mats, getGroundY) {
+  const site = LI;
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.warm, (face, span, h, i) => {
+    academicFront(THREE, face, mats, span, h, site.floors, mats.warm, mats.cream);
+    for (let j = 1; j <= site.floors; j++) {
+      box(THREE, face, span, 0.16, 0.48, mats.cream, 0, j * (h - 0.3) / site.floors, 0.23);
+    }
+    if (i !== site.front) return;
+    box(THREE, face, 4.8, 0.18, 1.3, mats.terracotta, 0, 1.82, 0.66);
+    box(THREE, face, 3.6, 1.58, 0.17, mats.glassDark, 0, 0.87, 0.28);
+  });
+}
+
+function buildOrchidLodge(THREE, mats, getGroundY) {
+  const site = ORCHID;
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.cream, (face, span, h, i) => {
+    academicFront(THREE, face, mats, span, h, site.floors, mats.cream, mats.sand);
+    box(THREE, face, span + 0.68, 0.16, 0.52, mats.slate, 0, h - 0.17, 0.25);
+    if (i !== site.front) return;
+    box(THREE, face, 2.7, 0.16, 1.25, mats.terracotta, 0, 1.97, 0.62);
+    for (const x of [-1.15, 1.15]) {
+      box(THREE, face, 0.16, 1.9, 0.16, mats.cream, x, 0.95, 1.08);
+    }
+  });
 }
 
 // Local +Z points out of the wall. The surveyed edges set the direction
@@ -1443,18 +1443,15 @@ function buildAcademicCore(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'chung-chi-academic-core';
   g.add(buildSinoBuilding(THREE, mats, getGroundY));
-  g.add(buildAcademicBlock(THREE, mats, getGroundY, {
-    name: 'chen-kou-bun-building', ring: RINGS.chenKouBun, heightM: 34.3, floors: 9, wall: mats.sand,
-  }));
+  g.add(buildChenKouBun(THREE, mats, getGroundY));
+  g.add(buildOrchidLodge(THREE, mats, getGroundY));
   g.add(buildHoTimBuilding(THREE, mats, getGroundY));
   g.add(buildHuiYeungShing(THREE, mats, getGroundY));
   g.add(buildLeungKauKui(THREE, mats, getGroundY));
   g.add(buildChungChiAdmin(THREE, mats, getGroundY));
   g.add(buildWenLinTang(THREE, mats, getGroundY));
   g.add(buildTheologyBuilding(THREE, mats, getGroundY));
-  g.add(buildAcademicBlock(THREE, mats, getGroundY, {
-    name: 'li-wai-chun-building', ring: RINGS.liWaiChun, heightM: 10.2, floors: 3, wall: mats.warm, penthouse: false,
-  }));
+  g.add(buildLiWaiChun(THREE, mats, getGroundY));
   g.add(buildAcademicBlock(THREE, mats, getGroundY, {
     name: 'lady-shaw-building', ring: RINGS.ladyShaw, heightM: 29.0, floors: 7, wall: mats.cream,
   }));
@@ -1467,7 +1464,6 @@ function buildAcademicCore(THREE, mats, getGroundY) {
 
   // Hillside walk paving and cartoon trees framing Chung Chi academic core.
   const walk = [
-    [268, 2148], [292, 2188], [318, 2224],
     [430, 2088], [448, 2048], [468, 2010], [400, 2320], [418, 2368],
     [286, 1868], [330, 1854], [360, 1828], [270, 1704],
   ];
@@ -1489,7 +1485,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
   const trees = [
     [262, 2148, 1.15], [248, 2188, 1.05], [317, 2157, 1.2], [318, 2198, 1.1],
     [338, 2175, 1.25], [367, 2202, 1.05], [312, 2278, 1.18], [358, 2272, 1.08],
-    [366, 2244, 1.12], [286, 2238, 1.0], [248, 2210, 1.22], [404, 2054, 1.16],
+    [366, 2244, 1.12], [286, 2238, 1.0], [237, 2214, 1.22], [404, 2054, 1.16],
     [482, 2038, 1.1], [438, 1988, 1.04], [404, 2308, 1.2], [448, 2347, 1.08],
     [372, 2388, 1.14], [268, 1872, 1.18], [322, 1864, 1.06], [358, 1928, 1.22],
     [292, 1948, 1.1], [236, 1688, 1.16], [308, 1672, 1.24], [262, 1718, 1.08],
