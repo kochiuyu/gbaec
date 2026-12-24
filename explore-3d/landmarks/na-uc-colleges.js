@@ -10,6 +10,7 @@
  * cantilevered library, Humanities ribbon bands, college hostels, Tsang Shiu Tim
  * arcade, Wu Chung stacked slabs, T.C. Cheng walkway, and United tennis courts.
  */
+import { extrudeLocalRing, shapeFromLocalXZ, surveyRingGround } from './survey-building.js';
 import harbourData from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
 
 const SCALE = 0.55;
@@ -164,11 +165,23 @@ const UNITED_SITES = [
   unitedSite('wu-chung-library', 'wu-chung', [291, 162], 3, 'white', 'ivory', [32, 1582.1]),
   unitedSite('cheung-chuk-shan-amenities', 'cheung-chuk-shan-amenities-building', [292, 111, 136], 3, 'white', 'ivory', [136.6, 1573]),
   unitedSite('tsang-shiu-tim-building', 'tsang-shiu-tim', [289, 52], 4, 'ivory', 'white', [-5, 1630.2]),
-  unitedSite('adam-schall-residence', 'adam-schall-residence', [348, 94], 3, 'white', 'trim', [119, 1482.3]),
+  {
+    ...unitedSite('adam-schall-residence', 'adam-schall-residence', [348, 94], 3, 'white', 'trim', [119, 1482.3]),
+    // Harbour Dispatch U5, survey 82943. Both light wells reach the podium.
+    courts: [
+      [[125, 1489], [125, 1485], [127, 1485], [127, 1472], [139, 1472], [139, 1489]],
+      [[113, 1489], [99, 1489], [99, 1472], [111, 1472], [111, 1485], [113, 1485]],
+    ],
+  },
   unitedSite('bethlehem-hall', 'bethlehem-hall', [288, 70], 5, 'mint', 'mintDeep', [179.6, 1530.4]),
   unitedSite('chan-chun-ha-hostel', 'chan-chun-ha-hostel', [37, 43, 290], 9, 'ivory', 'white', [41, 1474.4]),
   unitedSite('hang-seng-hall', 'hang-seng', [293, 238], 6, 'ivory', 'mintDeep', [51.5, 1366.1]),
 ];
+
+// Working extents for the plaza between the mapped paths and residences.
+const PLAZA_LOWER = [[19, 1496], [46, 1496], [46, 1510], [63, 1510], [63, 1519], [19, 1519]];
+const PLAZA_UPPER = ringBox(19, 1526, 63, 1535);
+const UC_PLAZA = [...PLAZA_LOWER.slice(0, 4), ...PLAZA_UPPER.slice(2)];
 
 export const NA_UC_EXCLUSIONS = [
   exclusion('humanities-building', NA_HUMANITIES_RING, { osmIds: [10, 266], name: 'Humanities Building' }),
@@ -196,7 +209,7 @@ export const NA_UC_EXCLUSIONS = [
   exclusion('united-water-tower', ringBox(70.5, 1585.5, 84.5, 1597.5), {
     osmIds: [169], name: 'United College Water Tower', radius: 8,
   }),
-  exclusion('united-college-plaza', ringBox(18.0, 1478.0, 92.0, 1564.0), {
+  exclusion('united-college-plaza', UC_PLAZA, {
     osmIds: [51], name: 'United College plaza / Si Yuan Amphitheatre',
   }),
   exclusion('si-yuan-amenities-centre', ringBox(-8.0, 1554.0, 28.0, 1572.0), {
@@ -482,69 +495,12 @@ function placeAt(group, east, south, getGroundY) {
   return { x, y, z };
 }
 
-function surveyRingCentroid(ring) {
-  let east = 0;
-  let south = 0;
-  for (const [e, s] of ring) {
-    east += e;
-    south += s;
-  }
-  return [east / ring.length, south / ring.length];
-}
-
-function surveyRingGround(getGroundY, ring) {
-  const [ce, cs] = surveyRingCentroid(ring);
-  const samples = ring.concat([[ce, cs]]);
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    samples.push([(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]);
-  }
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const [east, south] of samples) {
-    const [x, z] = surveyToScene(east, south);
-    const y = getGroundY(x, z);
-    minY = Math.min(minY, y);
-    maxY = Math.max(maxY, y);
-  }
-  return {
-    east: ce,
-    south: cs,
-    minY: Number.isFinite(minY) ? minY : 0,
-    maxY: Number.isFinite(maxY) ? maxY : 0,
-  };
-}
-
 function localRingFromSurvey(ring, east, south) {
   const [cx, cz] = surveyToScene(east, south);
   return ring.map(([e, s]) => {
     const [x, z] = surveyToScene(e, s);
     return [x - cx, z - cz];
   });
-}
-
-function shapeFromLocalXZ(THREE, ring) {
-  const shape = new THREE.Shape();
-  ring.forEach((p, i) => {
-    if (i === 0) shape.moveTo(p[0], -p[1]);
-    else shape.lineTo(p[0], -p[1]);
-  });
-  shape.closePath();
-  return shape;
-}
-
-function extrudeLocalRing(THREE, local, height, material, cast = true) {
-  const geo = new THREE.ExtrudeGeometry(shapeFromLocalXZ(THREE, local), {
-    depth: Math.max(0.04, height),
-    bevelEnabled: false,
-    steps: 1,
-  });
-  geo.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geo, material);
-  mesh.castShadow = cast;
-  mesh.receiveShadow = true;
-  return mesh;
 }
 
 function insetLocalRing(local, scale) {
@@ -1157,8 +1113,10 @@ function buildUnitedSite(THREE, mats, getGroundY, site) {
   const pitch = h / site.floors;
   addSurveySkirt(THREE, g, mats, local, ground);
 
+  const courts = (site.courts || []).map((ring) => localRingFromSurvey(ring, ground.east, ground.south));
   function slab(ring, y, depth, material) {
-    const mesh = extrudeLocalRing(THREE, ring, depth, material);
+    const mesh = extrudeLocalRing(THREE, ring, depth, material, true, courts);
+    if (material === mats.roof) mesh.name = site.id + '-roof';
     mesh.position.y = y;
     g.add(mesh);
   }
@@ -1186,6 +1144,15 @@ function buildUnitedSite(THREE, mats, getGroundY, site) {
       addRingColonnade(THREE, g, mats, local, pitch / 2, false);
     } else {
       addRingWindows(THREE, g, local, 0, h, site.floors, mats.glassDeep, mats[site.accent]);
+      for (const court of courts) {
+        const inside = new THREE.Group();
+        inside.userData.winding = -Math.sign(court.reduce((sum, [x, z], i) => {
+          const [u, v] = court[(i + 1) % court.length];
+          return sum + x * v - z * u;
+        }, 0));
+        g.add(inside);
+        addRingWindows(THREE, inside, court, 0, h, site.floors, mats.glassDeep, mats[site.accent]);
+      }
       for (let i = 1; i < site.floors; i++) {
         slab(insetLocalRing(local, 1.01), i * pitch, 0.11, mats[site.accent]);
       }
@@ -1224,43 +1191,70 @@ function buildSiYuanAmenities(THREE, mats, getGroundY) {
 }
 
 function buildUnitedPlaza(THREE, mats, getGroundY) {
+  // The plaza climbs towards T.C. Cheng. Keep the amphitheatre on the
+  // lower landing, clear of the path around Chan Chun Ha and Adam Schall.
   const g = new THREE.Group();
   g.name = 'united-college-plaza';
-  placeAt(g, 52, 1518, getGroundY);
+  const lower = surveyRingGround(getGroundY, PLAZA_LOWER, 1);
+  const upper = surveyRingGround(getGroundY, PLAZA_UPPER, 1);
+  const floor = lower.maxY + 0.12;
+  const rise = upper.maxY + 0.12 - floor;
+  const [x, z] = surveyToScene(41, 1519);
+  g.position.set(x, floor, z);
 
-  box(THREE, g, 42, 0.16, 36, mats.pave, 0, 0.08, 0, false);
-  box(THREE, g, 16.8, 0.12, 12.6, mats.lawnLite, -9.2, 0.18, 7.0, false);
-  box(THREE, g, 13.0, 0.12, 11.0, mats.lawn, 11.2, 0.18, -8.0, false);
+  function landing(ring, top, minY, material) {
+    const local = localRingFromSurvey(ring, 41, 1519);
+    const bottom = minY - floor - 0.65;
+    const wall = extrudeLocalRing(THREE, local, top - bottom, mats.stone);
+    wall.position.y = bottom;
+    g.add(wall);
+    const cap = extrudeLocalRing(THREE, local, 0.12, material, false);
+    cap.position.y = top;
+    g.add(cap);
+  }
+  landing(PLAZA_LOWER, 0, lower.minY, mats.pave);
+  landing(PLAZA_UPPER, rise, upper.minY, mats.paveLite);
 
-  for (let i = 0; i < 10; i++) {
-    box(
-      THREE, g, 20.2 - i * 0.12, 0.22, 1.18,
-      i % 2 ? mats.step : mats.terracotta,
-      -1.2, 0.2 + i * 0.22, 13.6 - i * 1.05, false,
-    );
+  const width = 44 * SCALE;
+  const count = Math.max(5, Math.ceil(rise / 0.15));
+  const run = 7 * SCALE;
+  // Support the full stair and planter strip on the cross slope.
+  const foundation = floor - lower.minY + 0.65;
+  box(THREE, g, width, foundation + 0.12, run, mats.stone, 0, (0.12 - foundation) / 2, run / 2);
+  for (let j = 0; j < count; j++) {
+    const height = rise * (j + 1) / count;
+    box(THREE, g, 10.4, height, run / count, j % 2 ? mats.step : mats.terracotta,
+      0, 0.12 + height / 2, (j + 0.5) * run / count, false);
+  }
+  for (const side of [-1, 1]) {
+    const bed = (width - 10.4) / 2;
+    const centre = side * (10.4 + bed) / 2;
+    box(THREE, g, bed, rise + 0.16, run, mats.stone, centre, 0.2 + rise / 2, run / 2);
+    box(THREE, g, bed - 0.3, 0.08, run - 0.3, mats.lawn, centre, rise + 0.32, run / 2, false);
+    for (const dz of [1.1, 2.85]) addTree(THREE, g, mats, centre + side * (dz - 2), rise + 0.36, dz, 1.04);
   }
 
+  const bench = new THREE.Group();
+  bench.position.set(-8.5 * SCALE, 0.12, -11.5 * SCALE);
+  bench.scale.setScalar(0.47);
+  g.add(bench);
   for (let i = 0; i < 7; i++) {
     const r = 5.8 + i * 1.05;
     const seat = new THREE.Mesh(
-      new THREE.CylinderGeometry(r, r + 0.08, 0.24, 24, 1, false, Math.PI * 1.02, Math.PI * 0.96),
+      new THREE.CylinderGeometry(r, r + 0.08, 0.24 + i * 0.22, 24, 1, false, Math.PI * 1.02, Math.PI * 0.96),
       i % 2 ? mats.paveLite : mats.step,
     );
-    seat.position.set(2.4, 0.24 + i * 0.22, -9.2);
-    addMesh(g, seat, false);
+    seat.position.y = 0.12 + i * 0.11;
+    addMesh(bench, seat, false);
   }
   const wall = new THREE.Mesh(
     new THREE.CylinderGeometry(12.4, 12.4, 2.05, 24, 1, true, Math.PI * 1.05, Math.PI * 0.9),
     mats.stone,
   );
-  wall.position.set(2.4, 1.28, -9.2);
-  addMesh(g, wall, true);
-
-  const trees = [
-    [-16, -10, 1.2], [16.4, -11, 1.15], [-17.2, 8, 1.05],
-    [13.75, 11, 1.22], [-4, 14.2, 1.0], [8.2, 13.6, 1.12],
-  ];
-  for (const [tx, tz, sc] of trees) addTree(THREE, g, mats, tx, 0.12, tz, sc);
+  wall.position.y = 1.025;
+  addMesh(bench, wall, true);
+  box(THREE, g, 7.8, 0.09, 3.5, mats.lawnLite, 7.1, 0.165, -2.5, false);
+  for (const tx of [4.6, 9.4]) addTree(THREE, g, mats, tx, 0.21, -2.5, 1.14);
   return g;
 }
 

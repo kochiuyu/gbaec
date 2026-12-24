@@ -130,7 +130,7 @@ function exclusionHit(east, south, ring, item) {
   return false;
 }
 
-function buildingExcluded(ring) {
+function buildingExcluded(ring, index) {
   const [east, south] = ringCentroid(ring);
   if (pointInExclusion(east, south, 1.8)) return true;
   for (const item of CENTRAL_UPPER_EXCLUSIONS) {
@@ -145,6 +145,10 @@ function buildingExcluded(ring) {
   }
   for (const item of [...CHUNG_CHI_ACADEMIC_EXCLUSIONS, ...NA_UC_EXCLUSIONS, ...SHAW_WEST_EXCLUSIONS]) {
     if (exclusionHit(east, south, ring, item)) return true;
+    // Campus 357 wraps the T.C. Cheng wing. The combined outline's
+    // centroid and corners all fall outside the surveyed building.
+    // Check the reverse direction for explicitly associated outlines.
+    if (item.osmIds?.includes(index) && item.ring?.some(([x, y]) => pointInRing(x, y, ring))) return true;
   }
   if (harbourExclusionHit(east, south, ring)) return true;
   if (typeof scienceParkBuildingExcluded === 'function' && scienceParkBuildingExcluded(ring)) return true;
@@ -2557,9 +2561,9 @@ function rebuildFacades(group, data, sampler, flatten) {
   const hvac = [];
   let kept = 0;
 
-  for (const b of data.buildings || []) {
+  for (const [index, b] of (data.buildings || []).entries()) {
     if (!b.r || b.r.length < 3) continue;
-    if (buildingExcluded(b.r)) continue;
+    if (buildingExcluded(b.r, index)) continue;
     kept += 1;
     const height = Math.max(3.2, b.h * SCALE);
     const e = b.r.reduce((s, p) => s + p[0], 0) / b.r.length;
