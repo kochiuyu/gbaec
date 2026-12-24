@@ -1916,6 +1916,17 @@ export function createCampusRoads(THREE, options) {
     const line = dedupe(road.points || []);
     if (line.length < 2 || pathLength(line) < 6) continue;
     const kind = String(road.highway ?? road.tags?.highway ?? road.kind ?? road.type ?? '').toLowerCase();
+    if (id === '561528296') {
+      // Only a narrow road without sidewalks fits the 13 m channel
+      // between Lee Woo Sing and Chan Chun Ha Hostel.
+      const bend = line.findIndex(([e, s]) => e === 11 && s === 1361.7);
+      if (bend > 0) {
+        rawRoads.push(line.slice(0, bend + 1));
+        roadHalves.push(1.85);
+        roadMargins.push(0.8);
+        line.splice(0, bend);
+      }
+    }
     rawRoads.push(fitCampusRoad(id, line));
     roadHalves.push(id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH ? SINGLE_LANE_HALF : (road.half || 2.1));
     // Packets without highway tags still receive the service-road clearance.
@@ -1976,6 +1987,8 @@ export function createCampusRoads(THREE, options) {
       (f) => inHero(f.e, f.s, 1) || inSportsField(f.e, f.s) || nearSurveyRoads(f.e, f.s, surveyRoads, 4.6)
         // The path from Residence Lane 1 starts inside Shaw Lecture Theatre.
         || (f.e > -320 && f.e < -279 && f.s > 1408 && f.s < 1446 && inBuilding(f.e, f.s, 0.62 / SCALE))
+        // Several recorded walks run through the Lee Woo Sing podium.
+        || (f.e > -70 && f.e < 29 && f.s > 1362 && f.s < 1459 && inBuilding(f.e, f.s, 2))
     );
     for (const run of runs) {
       if (run.length < 2) continue;

@@ -129,6 +129,7 @@ const SUNNY = {
   ],
 };
 
+const LWS = harbourSite('lee-woo-sing-college', 'lee-woo-sing', [85, 99, 100, 101, 206, 359, 361, 385]);
 const RESIDENCES = [
   harbourSite('ih-3', 'international-house-3', [188, 285], [581, 1681]),
   harbourSite('ih-4', 'international-house-4', [170], [541, 1707]),
@@ -136,11 +137,8 @@ const RESIDENCES = [
 ];
 
 export const SHAW_WEST_EXCLUSIONS = [
-  ...[...SHAW_SITES, WYS, SUNNY, ...RESIDENCES].map(({ id, roofSurvey, buildingIds, name }) =>
+  ...[...SHAW_SITES, WYS, SUNNY, LWS, ...RESIDENCES].map(({ id, roofSurvey, buildingIds, name }) =>
     exclusion(id, roofSurvey, { buildingIds, name, replacesRoadMask: true })),
-  exclusion('lee-woo-sing-college', [
-    [-65, 1366], [26, 1366], [26, 1456], [-65, 1456],
-  ], { buildingIds: [85, 99, 100, 101, 206, 359, 361, 385], name: 'Lee Woo Sing College' }),
   exclusion('morningside-college', [
     [579, 1762], [668, 1762], [668, 1823], [579, 1823],
   ], { buildingIds: [25, 179, 217, 700, 705, 715], name: 'Morningside College' }),
@@ -1013,6 +1011,7 @@ function buildHillsideHall(THREE, mats, getGroundY, site, wall, facade) {
     const [u, v] = local[(i + 1) % local.length];
     const span = Math.hypot(u - x, v - z);
     if (span < 1.2) return;
+    if (site.corners && site.corners[(i + 1) % local.length] !== (site.corners[i] + 1) % site.perimeter) return;
     const face = new THREE.Group();
     face.position.set((x + u) / 2, 0, (z + v) / 2);
     face.rotation.y = Math.atan2(winding * (v - z), winding * (x - u));
@@ -1105,70 +1104,68 @@ function buildWuYeeSun(THREE, mats, getGroundY) {
   return root;
 }
 
+// Split a contiguous survey only at existing corners. Internal seams are
+// party walls, not extra facades. Each wing follows its own hillside grade.
+function surveyWing(site, name, h, corners) {
+  return {
+    id: site.id + '/' + name, h,
+    roofSurvey: corners.map((i) => site.roofSurvey[i]),
+    corners, perimeter: site.roofSurvey.length,
+  };
+}
+
 function buildLeeWooSing(THREE, mats, getGroundY) {
   const root = new THREE.Group();
-  root.name = 'lee-woo-sing-college';
-  const [x, z] = surveyToScene(-22.5, 1406.5);
-  root.position.set(x, footprintY(getGroundY, -22.5, 1406.5, 70, 66), z);
-  root.rotation.y = 0.04;
-  addRetainingSkirt(THREE, root, mats, getGroundY, -22.5, 1406.5, 70, 66);
-
-  box(THREE, root, 39, 1.5, 36, mats.stone, 0, 0.75, 0);
-  const wing = detailedBlock(THREE, mats, {
-    wM: 52, dM: 16, hM: 22, floors: 7, facade: mats.lwsSageFacade, fins: 10, balconies: true,
-  });
-  wing.position.set(-2, 1.5, 8);
-  addHorizontalLouvers(THREE, wing, mats, 18.4, 4.6, -6, 8.4, 16 * SCALE / 2 + 0.2, 12, mats.sage);
-  addSkyGarden(THREE, wing, mats, 12.4, 5.6, 0.55 + 22 * SCALE + 0.22);
-  addBalconyStacks(THREE, wing, mats, 52 * SCALE, 16 * SCALE, 0.7, 7, (22 * SCALE) / 7, mats.glassLite);
-  root.add(wing);
-
-  const tower = detailedBlock(THREE, mats, {
-    wM: 16, dM: 18, hM: 29, floors: 9, facade: mats.lwsFacade,
-    core: true, plant: true, glassCore: true,
-  });
-  tower.position.set(13.5, 1.5, -7);
-  addParapetCoping(THREE, tower, mats, 16 * SCALE, 18 * SCALE, 0.55 + 29 * SCALE + 0.28);
-  addSkyGarden(THREE, tower, mats, 6.4, 4.2, 0.55 + 29 * SCALE * 0.48);
-  root.add(tower);
-  box(THREE, root, 2.2, 26, 2.4, mats.lwsDark, 13.5, 15.2, 1.6);
-
-  // Hillside pilotis under the south wing, matching the harbour-facing photo.
-  for (const px of [-16, -8, 0, 8]) {
-    cyl(THREE, root, 0.42, 0.48, 5.2, mats.lwsCream, px, 2.6, 16.4, 8);
-    box(THREE, root, 0.28, 5.0, 0.28, mats.lwsBeige, px + 2.4, 2.5, 16.4);
+  root.name = LWS.id;
+  // Campus roofs 361 and 359 give the west and north wing heights.
+  // The lower return wraps around the teardrop-shaped entrance court.
+  const west = surveyWing(LWS, 'west', 16.7, [0, 1, 2, 3, 42]);
+  const centre = surveyWing(LWS, 'centre', LWS.h, [3, 4, 5, 12, 42]);
+  const north = surveyWing(LWS, 'north', 25.2, [5, 6, 7, 8, 9, 10, 11, 12]);
+  const entrance = surveyWing(LWS, 'entrance', 9.2, [
+    12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42,
+  ]);
+  for (const wing of [west, centre, north, entrance]) {
+    const hall = buildHillsideHall(THREE, mats, getGroundY, wing, mats.lwsCream, (face, span, h) => {
+      const width = span - 0.55;
+      const sill = wing === entrance ? 0.28 : Math.min(h * 0.28, 3);
+      if (wing === entrance || wing === west) {
+        const count = wing === entrance ? 2 : 4;
+        for (let i = 0; i < count; i++) {
+          const y = sill + (i + 0.5) * (h - sill) / count;
+          box(THREE, face, width, (h - sill) * 0.6 / count, 0.12, mats.glassDeep, 0, y, 0.07);
+          box(THREE, face, span, 0.14, 0.48, mats.lwsBeige, 0, y + 0.67, 0.2);
+        }
+      } else {
+        const glazing = wing === north ? mats.lwsFacade : mats.lwsSageFacade;
+        box(THREE, face, width, h - sill - 0.6, 0.12, glazing, 0, (h + sill - 0.6) / 2, 0.07, false);
+      }
+      if (wing === entrance) return;
+      box(THREE, face, width, sill - 0.2, 0.1, mats.lwsDark, 0, sill / 2, 0.06);
+      const bays = Math.max(1, Math.round(width / 2.7));
+      for (let i = 0; i <= bays; i++) {
+        cyl(THREE, face, 0.18, 0.21, sill, mats.lwsBeige, (width - 0.4) * (i / bays - 0.5), sill / 2, 0.21, 8);
+      }
+      box(THREE, face, span, 0.18, 0.65, mats.lwsBeige, 0, sill, 0.31);
+    });
+    if (wing === centre || wing === north) {
+      const garden = wing === centre
+        ? roofFrame(THREE, hall, wing, -22, 1421, 1)
+        : roofFrame(THREE, hall, wing, -8, 1389, 0);
+      addSkyGarden(THREE, garden, mats, 8.4, 3.8, 0.08);
+    }
+    root.add(hall);
   }
-
-  box(THREE, root, 18.4, 5.2, 12.6, mats.lwsCream, -10, 4.2, -12);
-  box(THREE, root, 17.6, 3.8, 0.16, mats.glassLite, -10, 4.3, -5.6, false);
-  for (let i = -3; i <= 3; i++) {
-    box(THREE, root, 0.08, 3.8, 0.1, mats.metal, -10 + i * 2.4, 4.3, -5.5, false);
-  }
-  box(THREE, root, 19.2, 0.16, 13.2, mats.trim, -10, 6.95, -12, false);
-  addSkyGarden(THREE, root, mats, 10.4, 6.4, 7.12, -12);
-  addCourtyard(THREE, root, mats, 16, 12, 1.62);
-
-  // Curved beige entrance ramp from the entrance photograph.
-  for (let i = 0; i < 8; i++) {
-    const a = -0.6 + i * 0.16;
-    box(THREE, root, 3.4, 0.16, 1.1, mats.lwsCream, Math.sin(a) * 8, 0.4 + i * 0.12, 13.5 + Math.cos(a) * 3, false);
-  }
-
-  const north = new THREE.Group();
-  const [nx, nz] = surveyToScene(-8.2, 1394.3);
-  north.position.set(nx - x, footprintY(getGroundY, -8.2, 1394.3, 16, 50) - root.position.y, nz - z);
-  north.add(detailedBlock(THREE, mats, {
-    wM: 12, dM: 42, hM: 25.2, floors: 8, facade: mats.lwsFacade, balconies: true, core: true,
-  }));
-  root.add(north);
-
-  const koo = new THREE.Group();
-  const [kx, kz] = surveyToScene(-37.7, 1437.7);
-  koo.position.set(kx - x, footprintY(getGroundY, -37.7, 1437.7, 48, 14) - root.position.y, kz - z);
-  koo.add(detailedBlock(THREE, mats, {
-    wM: 42, dM: 12, hM: 16.7, floors: 5, facade: mats.lwsFacade, fins: 8,
-  }));
-  root.add(koo);
+  const green = seatSurveyMass(THREE, getGroundY, [
+    [-47, 1415], [-44, 1392], [-16, 1387], [-16, 1408],
+  ], 2);
+  addSurveySkirt(THREE, green, mats, green.userData.local, green.userData.ground, 1);
+  const court = new THREE.Group();
+  court.rotation.y = Math.atan2(7, 35);
+  addCourtyard(THREE, court, mats, 13, 8, 0.19);
+  green.add(court);
+  root.add(green);
   return root;
 }
 
@@ -2153,7 +2150,7 @@ export function createShawWestLandmarks(THREE, helpers = {}) {
 
   addCanopyGrove(THREE, root, mats, getGroundY, [
     [-210, 1488, 1.2, true], [-160, 1470, 1.05, false], [-140, 1408, 1.15, true],
-    [-70, 1468, 1.1, false], [20, 1400, 1.2, true], [-50, 1380, 0.95, false],
+    [-70, 1468, 1.1, false], [7, 1394, 1.2, true], [-50, 1380, 0.95, false],
     [560, 1768, 1.15, true], [640, 1828, 1.05, false], [500, 1890, 1.2, true],
     [530, 1818, 1.0, false], [544, 1824, 1.1, true],
     [170, 1088, 1.1, true], [230, 1120, 1.0, false], [160, 980, 1.15, true],
