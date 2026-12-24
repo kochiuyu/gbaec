@@ -41,7 +41,6 @@ const PLANTER_LAND_M = WALK_LAND_M + PLANTER_WIDTH_M;
 const TRACK_SEA_M = PLANTER_LAND_M + KERB_WIDTH_M;
 const TRACK_LAND_M = TRACK_SEA_M + TRACK_WIDTH_M;
 const TRACK_CENTRE_M = (TRACK_SEA_M + TRACK_LAND_M) * 0.5;
-const LAWN_LAND_M = TRACK_LAND_M + LAWN_WIDTH_M;
 
 const CYCLE_RED = 0xc24a32;
 const CYCLE_RED_DARK = 0xa33c28;
@@ -937,7 +936,7 @@ function addSeawallRailings(group, mats, shore, getGroundY) {
   }
 }
 
-function addLawnPalms(group, mats, lawnCentre, getGroundY) {
+function addLawnPalms(group, mats, lawnCentre, getGroundY, blocked, trackLand) {
   const distArr = cumulative(lawnCentre);
   const total = distArr[distArr.length - 1];
   const trunkGeo = new THREE.CylinderGeometry(0.07, 0.11, 2.4, 7);
@@ -948,6 +947,10 @@ function addLawnPalms(group, mats, lawnCentre, getGroundY) {
     const side = n % 2 === 0 ? 0.35 : -0.55;
     const x = p.x + p.lx * side;
     const z = p.z + p.lz * side;
+    if (blocked?.(...sceneToSurvey(x, z), 2.3) || distToLine(x, z, trackLand) < 1.6) {
+      t += 36 * SCALE;
+      continue;
+    }
     const y = surfaceY(getGroundY, x, z, 0.06);
     const trunk = new THREE.Mesh(trunkGeo, mats.palmTrunk);
     trunk.position.set(x, y + 1.2, z);
@@ -1023,17 +1026,17 @@ function addBikeRacks(group, mats, east, south, getGroundY, name) {
   addBikeRacksAt(group, mats, x, z, 0.12, getGroundY, name);
 }
 
-function emitTrackBundle(group, mats, shore, getGroundY, prefix) {
+function emitTrackBundle(group, mats, shore, getGroundY, prefix, blocked) {
   const seawallLand = offsetLine(shore, SEAWALL_STRIP_M * SCALE, 'land');
   const walkSea = offsetLine(shore, WALK_SEA_M * SCALE, 'land');
   const walkLand = offsetLine(shore, WALK_LAND_M * SCALE, 'land');
   const planterLand = offsetLine(shore, PLANTER_LAND_M * SCALE, 'land');
   const trackSea = offsetLine(shore, TRACK_SEA_M * SCALE, 'land');
   const trackLand = offsetLine(shore, TRACK_LAND_M * SCALE, 'land');
-  const lawnLand = offsetLine(shore, LAWN_LAND_M * SCALE, 'land');
+  const { lawnLand, inland } = parkLimits(shore, trackLand, blocked);
   const centre = offsetLine(shore, TRACK_CENTRE_M * SCALE, 'land');
   const planterCentre = offsetLine(shore, ((WALK_LAND_M + PLANTER_LAND_M) * 0.5) * SCALE, 'land');
-  const lawnCentre = offsetLine(shore, ((TRACK_LAND_M + LAWN_LAND_M) * 0.5) * SCALE, 'land');
+  const lawnCentre = lawnLand.map(([x, z], i) => [(x + trackLand[i][0]) / 2, (z + trackLand[i][1]) / 2]);
   const furnitureCentre = offsetLine(shore, (TRACK_LAND_M + 2.6) * SCALE, 'land');
 
   addMesh(group, ribbonGeometry(lawnLand, trackLand, lawnY(getGroundY), lawnY(getGroundY), 7), mats.lawn, prefix + '-park-lawn', 1);
@@ -1052,7 +1055,7 @@ function emitTrackBundle(group, mats, shore, getGroundY, prefix) {
   addDashes(group, mats, centre, getGroundY);
   addBikeDecals(group, centre, getGroundY);
   addPromenadeBollards(group, mats, walkLand, getGroundY);
-  return { centre, planterCentre, lawnCentre, furnitureCentre, trackSea, trackLand, lawnLand, walkLand };
+  return { centre, planterCentre, lawnCentre, furnitureCentre, trackSea, trackLand, lawnLand, walkLand, inland };
 }
 
 function spurShoreFromSurvey(points) {
@@ -1124,18 +1127,38 @@ function vergeBlocked(east, south) {
   return false;
 }
 
-function vergeWidthScene(lawnPt, frame) {
-  const maxExtra = 118 * SCALE;
-  let extra = 0;
-  for (let d = 1.6; d <= 118; d += 1.6) {
-    const x = lawnPt[0] + frame.lx * d * SCALE;
-    const z = lawnPt[1] + frame.lz * d * SCALE;
-    const [east, south] = sceneToSurvey(x, z);
-    if (vergeBlocked(east, south)) break;
-    extra = d * SCALE;
+// The park shares a narrow strip with Science Park Road and the laboratory
+// buildings. Work inland from the cycle track in survey metres. Test discs
+// spanning each pair of neighbouring cross-sections, including the corners
+// of the strip between them. Point tests alone miss the bends at the piers.
+function parkLimits(shore, trackLand, blocked) {
+  const maxWidth = LAWN_WIDTH_M + 118;
+  const widths = new Array(shore.length).fill(maxWidth);
+  const normals = shore.map((_, i) => frameAt(shore, i));
+  const at = (i, d) => [trackLand[i][0] + normals[i].lx * d * SCALE,
+    trackLand[i][1] + normals[i].lz * d * SCALE];
+
+  for (let i = 1; i < shore.length; i++) {
+    let width = 0;
+    for (let d = 1; d < maxWidth; d += 2) {
+      const a = at(i - 1, d);
+      const b = at(i, d);
+      const [e, s] = sceneToSurvey((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      const radius = dist(a, b) / (2 * SCALE) + 1;
+      if (blocked?.(e, s, radius + 1.5)) break;
+      if (d > LAWN_WIDTH_M && vergeBlocked(e, s)) break;
+      width = d + 1;
+    }
+    widths[i - 1] = Math.min(widths[i - 1], width);
+    widths[i] = Math.min(widths[i], width);
   }
-  if (extra < 0.35) return 0;
-  return Math.min(extra, maxExtra);
+  // Taper toward a constrained edge without widening any tested section.
+  for (let i = 1; i < widths.length; i++) widths[i] = Math.min(widths[i], widths[i - 1] + 3);
+  for (let i = widths.length - 2; i >= 0; i--) widths[i] = Math.min(widths[i], widths[i + 1] + 3);
+  return {
+    lawnLand: widths.map((w, i) => at(i, Math.min(w, LAWN_WIDTH_M))),
+    inland: widths.map((w, i) => at(i, w)),
+  };
 }
 
 function emitRuns(group, mats, inner, outer, keep, yFn, mat, name) {
@@ -1210,8 +1233,7 @@ function addVergeTrees(group, mats, inland, lawnLand, keep, getGroundY) {
   }
 }
 
-function addWaterfrontParkVerge(group, mats, shore, lawnLand, getGroundY) {
-  const inland = [];
+function addWaterfrontParkVerge(group, mats, shore, lawnLand, inland, getGroundY) {
   const keep = [];
   const pathInner = [];
   const pathOuter = [];
@@ -1220,9 +1242,8 @@ function addWaterfrontParkVerge(group, mats, shore, lawnLand, getGroundY) {
   for (let i = 0; i < n; i++) {
     const p = lawnLand[i];
     const f = frameAt(shore, i);
-    const extra = vergeWidthScene(p, f);
-    const q = [p[0] + f.lx * extra, p[1] + f.lz * extra];
-    inland.push(q);
+    const q = inland[i];
+    const extra = dist(p, q);
     keep.push(extra > 0.55);
     const pathW = Math.min(1.15, extra * 0.28);
     pathInner.push([p[0] + f.lx * pathW, p[1] + f.lz * pathW]);
@@ -1260,6 +1281,7 @@ export function pointOnCycleTrack(east, south, pad = 0) {
 
 /**
  * @param {{
+ *   blocked?: (east: number, south: number, pad: number) => boolean,
  *   coastData?: object,
  *   coastlineRoot?: THREE.Object3D,
  *   getGroundY?: Function,
@@ -1276,12 +1298,12 @@ export function createCampusCycleTrack(context = {}) {
     (context.coastlineRoot && context.coastlineRoot.userData && context.coastlineRoot.userData.shore) ||
     toSceneLine(buildShoreSurvey(coastData || { cuhkShore: MAIN_SURVEY_FALLBACK }));
 
-  const bundle = emitTrackBundle(group, mats, shore, getGroundY, 'tolo-cycle-track');
+  const bundle = emitTrackBundle(group, mats, shore, getGroundY, 'tolo-cycle-track', context.blocked);
   addPlanterShrubs(group, mats, bundle.planterCentre);
   addLampsBenches(group, mats, bundle.planterCentre, getGroundY);
   addSeawallRailings(group, mats, shore, getGroundY);
-  addLawnPalms(group, mats, bundle.lawnCentre, getGroundY);
-  addWaterfrontParkVerge(group, mats, shore, bundle.lawnLand, getGroundY);
+  addLawnPalms(group, mats, bundle.lawnCentre, getGroundY, context.blocked, bundle.trackLand);
+  addWaterfrontParkVerge(group, mats, shore, bundle.lawnLand, bundle.inland, getGroundY);
 
   const distArr = cumulative(bundle.furnitureCentre);
   const total = distArr[distArr.length - 1];
