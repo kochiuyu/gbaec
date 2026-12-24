@@ -5,6 +5,10 @@
  *   scene_z = 50 + (south - 2529) * 0.55
  */
 
+import { harbourSite, buildHillsideHall, roofFrame, box as panel } from './survey-building.js';
+
+const HUA_LIEN = harbourSite('hua-lien-tang', 'hua-lien', [58, 690]);
+const TANG = harbourSite('chung-chi-tang', 'chung-chi-tang', [62, 691]);
 const SCALE = 0.55;
 const ANCHOR_E = 636;
 const ANCHOR_S = 2529;
@@ -395,6 +399,8 @@ function makeMaterials(THREE) {
     cream: mat(THREE, 0xe8e0d0, { roughness: 0.74 }),
     stained: mat(THREE, 0xffffff, { map: glassMap, roughness: 0.22, metalness: 0.08, transparent: true, opacity: 0.92 }),
     blueRail: mat(THREE, 0x2b5f9a, { roughness: 0.42, metalness: 0.28 }),
+    coping: mat(THREE, 0xeeeae3),
+    roof: mat(THREE, 0xbab4ad),
     roofWhite: mat(THREE, 0xf4f6f7, { roughness: 0.58 }),
     water: mat(THREE, 0x2f5d5a, {
       roughness: 0.18, metalness: 0.16, emissive: 0x2a5854, emissiveIntensity: 0.32, polygonOffset: true,
@@ -2004,6 +2010,73 @@ function buildUniversitySportsCentre(THREE, mats, toScene, getGroundY) {
   return g;
 }
 
+function lowerExclusion(site) {
+  const east = site.roofSurvey.map(([e]) => e);
+  const south = site.roofSurvey.map(([, s]) => s);
+  const surveyBox = [Math.min(...east), Math.min(...south), Math.max(...east), Math.max(...south)];
+  return {
+    id: site.id, name: site.name, ring: site.roofSurvey, surveyBox,
+    sceneBox: sceneBoxFromSurvey(surveyBox), buildingIds: site.buildingIds, replacesRoadMask: true,
+  };
+}
+
+function buildHuaLien(THREE, mats, getGroundY) {
+  const site = HUA_LIEN;
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.stone, (face, span, h, i) => {
+    const count = Math.max(1, Math.round((span - 0.3) / 1.66));
+    const pitch = (span - 0.32) / count;
+    const w = Math.min(1.08, pitch - 0.16);
+    for (let j = 0; j < count; j++) {
+      const x = pitch * (j - (count - 1) / 2);
+      for (let f = 0; f < site.floors; f++) {
+        const y = h * (f + 0.55) / site.floors;
+        panel(THREE, face, w, w, 0.15, mats.stonePale, x, y, 0.08);
+        panel(THREE, face, w - 0.16, w - 0.16, 0.06, mats.glassDeep, x, y, 0.17, false);
+      }
+    }
+    if (i === site.front || i === site.side) {
+      panel(THREE, face, 0.39, h, 0.25, mats.whiteSoft, pitch * (count % 2) / 2, h / 2, 0.13);
+    }
+    if (i !== site.front) return;
+    panel(THREE, face, 2.1, 1.6, 0.15, mats.glassDark, -2.1, 0.88, 0.29);
+    panel(THREE, face, 3.6, 0.15, 1.17, mats.concreteLite, -2.1, 1.79, 0.59);
+  });
+}
+
+function buildChungChiTang(THREE, mats, getGroundY) {
+  const site = TANG;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.concreteLite, (face, span, h, i) => {
+    const bays = i === 5 || i === 11 ? 9 : Math.max(1, Math.round(span / 2.2));
+    panel(THREE, face, span - 0.27, h - 0.9, 0.08, mats.glassDeep, 0, h / 2, 0.06);
+    panel(THREE, face, span, 0.17, 0.37, mats.white, 0, h - 0.28, 0.17);
+    for (let j = 0; j <= bays; j++) {
+      const x = (span - 0.23) * (j / bays - 0.5);
+      panel(THREE, face, 0.22, h, 0.36, mats.whiteSoft, x, h / 2, 0.18);
+    }
+    if (i === 11) panel(THREE, face, 7.9, 0.2, 1.53, mats.white, 0, 2.4, 0.77);
+  });
+
+  // The ridge is parallel to the long lake frontage. The rectangular
+  // gable sits between two short flat-roofed wings at the ends.
+  const roof = roofFrame(THREE, hall, site, 542.55, 2053.4, 11);
+  const run = 7.6;
+  const rise = 2.56;
+  const slope = Math.atan2(rise, run);
+  const length = Math.hypot(rise, run);
+  for (const side of [-1, 1]) {
+    const z = side * run / 2;
+    const plane = panel(THREE, roof, 25.9, 0.16, length, mats.tileDeep, 0, rise / 2 + 0.15, z);
+    plane.rotation.x = side * slope;
+    for (let j = 0; j <= 9; j++) {
+      const rib = panel(THREE, roof, 0.21, 0.26, length, mats.whiteSoft,
+        25.74 * (j / 9 - 0.5), rise / 2 + 0.26, z);
+      rib.rotation.x = side * slope;
+    }
+  }
+  panel(THREE, roof, 26.04, 0.17, 0.2, mats.concreteLite, 0, rise + 0.31, 0);
+  return hall;
+}
+
 function addHostelWindows(THREE, mats, group, w, d, floors, floorH, wallMat) {
   for (let f = 0; f < floors; f++) {
     const y = 0.7 + f * floorH;
@@ -2054,20 +2127,10 @@ function buildLowerCampusHostels(THREE, mats, toScene, getGroundY) {
       ],
       w: 26.8, d: 8.6, heightM: 12.6, floors: 4, wall: mat(THREE, 0xc98978, { roughness: 0.72 }), trim: mats.concreteLite, balconies: true,
     },
-    {
-      id: 'hua-lien-tang', ring: [
-        [529.0, 1993.0], [504.0, 1991.0], [500.0, 1995.0], [522.0, 2004.0], [554.0, 1993.0], [550.0, 1984.0],
-      ],
-      w: 26.4, d: 9.2, heightM: 9.7, floors: 3, wall: mats.stone, trim: mats.stonePale, pitch: true,
-    },
-    {
-      id: 'chung-chi-tang', ring: [
-        [564.8, 2069.6], [572.4, 2047.4], [520.3, 2037.2], [513.3, 2059.7], [517.6, 2064.8],
-      ],
-      w: 30.5, d: 16.4, heightM: 8.4, floors: 3, wall: mats.concreteLite, trim: mats.white, pitch: true,
-    },
   ];
   for (const spec of specs) g.add(buildLowerCampusHostel(THREE, mats, toScene, getGroundY, spec));
+  g.add(buildHuaLien(THREE, mats, getGroundY));
+  g.add(buildChungChiTang(THREE, mats, getGroundY));
   return g;
 }
 
@@ -2255,18 +2318,8 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
     surveyBox: [612, 2044, 672, 2072],
     sceneBox: sceneBoxFromSurvey([612, 2044, 672, 2072]),
   },
-  {
-    id: 'hua-lien-tang',
-    name: 'Hua Lien Tang',
-    surveyBox: [496, 1980, 558, 2008],
-    sceneBox: sceneBoxFromSurvey([496, 1980, 558, 2008]),
-  },
-  {
-    id: 'chung-chi-tang',
-    name: 'Chung Chi Tang',
-    surveyBox: [510, 2034, 576, 2074],
-    sceneBox: sceneBoxFromSurvey([510, 2034, 576, 2074]),
-  },
+  lowerExclusion(HUA_LIEN),
+  lowerExclusion(TANG),
 ];
 
 export const LOWER_CAMPUS_LABELS = [
