@@ -16,6 +16,8 @@ const STAFF_S = harbourSite('chung-chi-staff-quarters-s', 'chung-chi-staff-quart
 const WEN_CHIH = harbourSite('wen-chih-tang', 'wen-chih-tang', [15, 279], [733, 1969]);
 const MADAM_HO = harbourSite('madam-ho', 'madam-ho', [16, 281], [709, 1963]);
 const ARCH_SCHOOL = harbourSite('architecture', 'architecture', [186, 710], [749, 2099]);
+const SPORTS = harbourSite('university-sports-centre', 'sports-centre', [177, 708]);
+const KWOK = harbourSite('kwok-sports', 'kwok-sports', [176, 704]);
 const SCALE = 0.55;
 const ANCHOR_E = 636;
 const ANCHOR_S = 2529;
@@ -1343,7 +1345,7 @@ function addCurvedCanopy(THREE, stand, mats, width) {
     const dz = b.z - a.z;
     const len = Math.hypot(dy, dz) + 0.05;
     const roof = box(THREE, width, 0.22, len, mats.canopyBronze, 0, (a.y + b.y) / 2, (a.z + b.z) / 2);
-    roof.rotation.x = Math.atan2(dy, dz);
+    roof.rotation.x = -Math.atan2(dy, dz);
     addMesh(stand, roof, true);
     const ia = inner[i];
     const ib = inner[i + 1];
@@ -1351,7 +1353,7 @@ function addCurvedCanopy(THREE, stand, mats, width) {
     const idz = ib.z - ia.z;
     const ilen = Math.hypot(idy, idz) + 0.04;
     const under = box(THREE, width - 0.7, 0.1, ilen, mats.canopyWhite, 0, (ia.y + ib.y) / 2, (ia.z + ib.z) / 2);
-    under.rotation.x = Math.atan2(idy, idz);
+    under.rotation.x = -Math.atan2(idy, idz);
     addMesh(stand, under, false);
   }
 }
@@ -1643,8 +1645,21 @@ function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
   // Photo: cantilevered grandstand faces the oval from the sports-centre side.
   // Sweeping dark-bronze C-arch concrete ribs carry a curved canopy.
   const stand = new THREE.Group();
-  stand.position.set(-36.2, 0, 0);
+  // Campus 244 runs from 1814 to 1863 m south. Its western edge
+  // overlaps the hall by a metre, so keep the seats on the track side.
+  const [sx, sz] = toScene(704.1, 1838.5);
+  stand.name = 'haddon-cave-grandstand';
+  stand.position.set(sx - x, 0, sz - z);
+  stand.scale.set(49 * SCALE / 52.8, 1, 14 * SCALE / 14.33);
   stand.rotation.y = Math.PI / 2;
+  let bottom = Infinity;
+  for (let e = 696; e <= 710; e += 2) {
+    for (let s = 1814; s <= 1864; s += 2) {
+      bottom = Math.min(bottom, getGroundY(...toScene(e, s)));
+    }
+  }
+  const drop = Math.max(1, g.position.y - bottom + 0.6);
+  addMesh(stand, box(THREE, 50.4, drop, 13.2, mats.stone, 0, -drop / 2, -1.1), false);
   addMesh(stand, box(THREE, 50.4, 0.55, 13.2, mats.concrete, 0, 0.18, -1.1), false);
   for (let i = 0; i < 13; i++) {
     const rowW = 48.8 - i * 0.06;
@@ -1661,6 +1676,7 @@ function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
   stand.add(canopy);
   const archXs = [-22.4, -16.8, -11.2, -5.6, 0, 5.6, 11.2, 16.8, 22.4];
   for (const xx of archXs) {
+    addMesh(stand, box(THREE, 0.48, 2.75, 0.68, mats.archBronze, xx, 1.42, -6.86));
     stand.add(makeCArch(THREE, mats.archBronze, xx, 0.02, -1.15, 0.64));
     stand.add(makeCArch(THREE, mats.canopyWhite, xx, -0.12, -1.02, 0.16));
   }
@@ -1841,36 +1857,55 @@ function buildMorningsideSurrounds(THREE, mats, toScene, getGroundY) {
   return g;
 }
 
-function buildUniversitySportsCentre(THREE, mats, toScene, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'university-sports-centre';
-  const ring = [
-    [669.0, 1866.0], [694.0, 1865.0], [693.0, 1816.0], [669.0, 1816.0],
-  ];
-  const pad = footprintGround(toScene, getGroundY, ring);
-  const [x, z] = toScene(681.03, 1841.13);
-  // Sit the hall immediately behind the C-arch canopy, clear of the seating bowl.
-  g.position.set(x - 1.4, pad.y, z - 8.4);
+function buildUniversitySportsCentre(THREE, mats, getGroundY) {
+  const group = new THREE.Group();
+  group.name = 'university-sports-complex';
+  const hall = buildHillsideHall(THREE, mats, getGroundY, SPORTS, mats.white, (face, span, h, i) => {
+    const bays = Math.ceil(span / 1.4);
+    // The high clerestory and white scalloped fins turn along the oval.
+    panel(THREE, face, span - 0.26, 0.93, 0.08, mats.glassClear, 0, h - 1.14, 0.05, false);
+    for (let j = 0; j <= bays; j++) {
+      const x = (span - 0.26) * (j / bays - 0.5);
+      const door = i === SPORTS.front && Math.abs(x) < 3.7;
+      const base = door ? 2.72 : 0.16;
+      panel(THREE, face, 0.23, h - base, 0.35, mats.whiteSoft, x, (h + base) / 2, 0.17);
+      panel(THREE, face, 0.29, 0.24, 0.56, mats.white, x, h - 0.23, 0.27);
+    }
+    if (i !== SPORTS.front) return;
+    panel(THREE, face, 7.12, 2.35, 0.14, mats.glassDeep, 0, 1.32, 0.1);
+    for (let j = -3; j <= 3; j++) {
+      panel(THREE, face, 0.09, 2.35, 0.13, mats.silverLite, 1.16 * j, 1.32, 0.21);
+    }
+    panel(THREE, face, 8.1, 0.2, 1.02, mats.white, 0, 2.6, 0.51);
+  });
+  const roof = roofFrame(THREE, hall, SPORTS, 681.45, 1840.8, 1);
+  for (let j = -5; j <= 5; j++) {
+    panel(THREE, roof, 25.68, 0.15, 0.18, mats.roofWhite, 0, 0.08, j * 1.18);
+  }
+  group.add(hall);
 
-  // Photo: crisp white scalloped sports hall directly behind the C-arch grandstand.
-  addMesh(g, box(THREE, 28.4, 16.4, 16.8, mats.white, 0, 8.2, 0));
-  for (let i = -10; i <= 10; i++) {
-    const fx = i * 1.28;
-    addMesh(g, box(THREE, 0.42, 15.6, 0.55, mats.whiteSoft, fx, 8.0, 8.55), false);
-    addMesh(g, box(THREE, 0.55, 0.42, 1.15, mats.white, fx, 15.85, 8.85), false);
-    addMesh(g, box(THREE, 0.42, 15.6, 0.42, mats.concreteLite, fx, 8.0, -8.55), false);
-  }
-  addMesh(g, box(THREE, 29.0, 0.38, 17.4, mats.roofWhite, 0, 16.55, 0), false);
-  for (let i = -6; i <= 6; i++) {
-    addMesh(g, box(THREE, 28.2, 0.38, 0.28, mats.whiteSoft, 0, 16.88, i * 1.22), false);
-  }
-  addMesh(g, box(THREE, 10.4, 2.8, 0.14, mats.glassClear, 0, 3.5, 8.5), false);
-  addMesh(g, box(THREE, 11.2, 0.18, 2.2, mats.white, 0, 5.05, 9.45), false);
-  for (let i = -10; i <= 10; i++) {
-    addMesh(g, box(THREE, 0.18, 15.2, 0.22, mats.silverLite, i * 1.28, 8.0, 8.82), false);
-  }
-  g.userData.anchor = [x, pad.y + 14, z];
-  return g;
+  // The three-storey squash building is a separate structure. Narrow
+  // windows above the courts leave the ground-floor playing walls solid.
+  const squash = buildHillsideHall(THREE, mats, getGroundY, KWOK, mats.cream, (face, span, h, i) => {
+    const bays = Math.max(1, Math.round(span / 1.96));
+    const step = (span - 0.28) / bays;
+    for (let f = 1; f < KWOK.floors; f++) {
+      const y = h * f / KWOK.floors;
+      panel(THREE, face, span, 0.12, 0.31, mats.whiteSoft, 0, y, 0.15);
+      for (let j = 0; j < bays; j++) {
+        panel(THREE, face, step * 0.78, 0.62, 0.08, mats.glassDeep, step * (j - (bays - 1) / 2), y + 0.9, 0.06);
+      }
+    }
+    if (i === KWOK.front) {
+      panel(THREE, face, 3.8, 1.5, 0.18, mats.glassDark, 0, 0.87, 0.12);
+      panel(THREE, face, 5.2, 0.18, 1.34, mats.white, 0, 1.75, 0.68);
+    }
+  });
+  const plant = roofFrame(THREE, squash, KWOK, 643, 1842, 0);
+  panel(THREE, plant, 4.5, 0.78, 2.1, mats.concreteLite, 0, 0.39, 0);
+  panel(THREE, plant, 4.7, 0.12, 2.3, mats.white, 0, 0.84, 0);
+  group.add(squash);
+  return group;
 }
 
 function lowerExclusion(site) {
@@ -2119,19 +2154,8 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
     ],
     sceneBox: sceneBoxFromSurvey([712, 1724, 826, 1918]),
   },
-  {
-    id: 'university-sports-centre',
-    name: 'University Sports Centre',
-    surveyBox: [662, 1810, 700, 1872],
-    surveyRing: [[669.0, 1866.0], [694.0, 1865.0], [693.0, 1816.0], [669.0, 1816.0]],
-    sceneBox: sceneBoxFromSurvey([662, 1810, 700, 1872]),
-  },
-  {
-    id: 'kwok-sports',
-    name: 'Kwok Sports Building',
-    surveyBox: [624, 1826, 664, 1862],
-    sceneBox: sceneBoxFromSurvey([624, 1826, 664, 1862]),
-  },
+  lowerExclusion(SPORTS),
+  lowerExclusion(KWOK),
   lowerExclusion(MING),
   lowerExclusion(YING),
   lowerExclusion(HUA_LIEN),
@@ -2150,7 +2174,7 @@ export const LOWER_CAMPUS_LABELS = [
   labelAt('chapel', 'Chung Chi College Chapel', 259.0, 2128.5, 28.1, 6),
   labelAt('stadium', 'Lingnan Stadium', 504.9, 2242.8, 9.0, 7),
   labelAt('haddon-cave', 'Haddon-Cave Sports Field', 770.95, 1819.36, 8.0, 8),
-  labelAt('sports-centre', 'University Sports Centre', 683.2, 1829.8, 18.0, 9),
+  labelAt('sports-centre', 'University Sports Centre', 681, 1841, 11.0, 9),
   labelAt('ming-hua', 'Ming Hua Tang', 608.38, 1970.5, 16.0, 10),
   labelAt('chung-chi-tang', 'Chung Chi Tang', 542.5, 2053.5, 10.0, 11),
 ];
@@ -2174,7 +2198,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildYiaNeighbours(THREE, mats, getGroundY));
   root.add(buildStadium(THREE, mats, toScene, getGroundY));
   root.add(buildHaddonCaveField(THREE, mats, toScene, getGroundY));
-  root.add(buildUniversitySportsCentre(THREE, mats, toScene, getGroundY));
+  root.add(buildUniversitySportsCentre(THREE, mats, getGroundY));
   root.add(buildLowerCampusHostels(THREE, mats, getGroundY));
   root.add(buildCytArrivalPlaza(THREE, mats, toScene, getGroundY));
   root.add(buildCuhkmcApron(THREE, mats, toScene, getGroundY));
