@@ -37,8 +37,28 @@ const TRACK_RING = [
   [461.7, 2181.4], [460.2, 2187.4],
 ];
 
-// OSM way 201907981 is a slim slab: long axis ~20° east of south, entrance face toward Station Road.
-const YIA = { e: 679.5, s: 2092.0, angle: 20 };
+// 2D tower ring (campus 362 / harbour cuhk-yasumoto): long axis ~21.2° east of south.
+const YIA = { e: 679.5, s: 2092.0, angle: 21.2 };
+// Podium wings from campus buildings 147 / 363. The west ring follows that
+// footprint and sits back from Pond Crescent, including the sidewalk verge.
+const YIA_WEST_WING_RING = [
+  [637.5, 2094.0], [644.0, 2088.0], [654.0, 2082.0], [663.0, 2075.0],
+  [668.0, 2089.0], [667.0, 2100.0], [662.0, 2104.0], [657.0, 2105.5],
+  [652.0, 2107.0], [647.0, 2108.0], [643.5, 2109.0],
+];
+// East podium and the connecting block that joins Wu Ho Man Yuen. The ring
+// overlaps that building's near face and stops short of its anchor.
+const YIA_WU_LINK_RING = [
+  [688.0, 2066.0], [707.0, 2060.0], [714.0, 2054.0], [720.0, 2044.0], [726.0, 2035.0],
+  [732.0, 2025.0], [740.0, 2016.0], [745.0, 2010.0], [754.0, 2023.0], [746.0, 2026.0],
+  [733.0, 2044.0], [729.0, 2074.0], [719.0, 2082.0], [696.0, 2105.0], [690.0, 2090.0],
+];
+const YIA_COMPLEX_RING = [
+  [637.5, 2094.0], [643.5, 2109.0], [657.0, 2105.5], [668.0, 2121.0], [676.0, 2128.0],
+  [684.0, 2117.0], [690.0, 2112.0], [719.0, 2082.0], [730.0, 2071.0],
+  [746.0, 2026.0], [754.0, 2023.0], [745.0, 2010.0], [732.0, 2025.0],
+  [714.0, 2054.0], [688.0, 2066.0], [679.0, 2061.0], [663.0, 2075.0],
+];
 const ARCHITECTURE = { e: 751.5, s: 2099.7, heightM: 26.2, floors: 7 };
 const ARCHITECTURE_RING = [
   [765.6, 2082.9], [769.6, 2079.2], [764.4, 2073.8], [765.2, 2073.0], [759.9, 2067.8],
@@ -588,7 +608,7 @@ function yiaPlazaSurveyRing(toScene) {
   });
 }
 
-const THREE_YIA_ANGLE = (20 * Math.PI) / 180;
+const THREE_YIA_ANGLE = (YIA.angle * Math.PI) / 180;
 
 function addYiaTowerFace(THREE, group, mats, opts) {
   const {
@@ -650,12 +670,11 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
   g.position.set(x, pad.y, z);
   g.rotation.y = THREE.MathUtils.degToRad(YIA.angle);
 
-  // OSM centroid sits slightly east/north of the harbour anchor; shift the slab onto that footprint
-  // and keep the Station Road face inside the kerb clearance.
-  const towerX = -0.55;
-  const towerZ = -1.35;
-  const towerLen = 25.8;
-  const towerDepth = 8.4;
+  // Align the slab with the 2D tower ring and keep the Station Road face off the kerb.
+  const towerX = 0.40;
+  const towerZ = -0.80;
+  const towerLen = 28.4;
+  const towerDepth = 8.6;
   const wingH = 6.35;
   const towerBase = 9.05;
   const floors = 14;
@@ -676,8 +695,8 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
   addMesh(g, extrudeLocalRing(THREE, entranceLanding, 0.06, 0.16, mats.warmGranite), false);
 
   // South / Pond Crescent wing: dark-framed glass, horizontal louvres, turquoise canopies, green roof.
-  const wingX = -2.15;
-  const southZ = 10.15;
+  const wingX = -1.20;
+  const southZ = 10.20;
   addMesh(g, box(THREE, 10.2, wingH, 6.6, mats.whiteSoft, wingX, wingH / 2, southZ));
   addMesh(g, box(THREE, 10.4, 0.22, 6.8, mats.white, wingX, wingH + 0.08, southZ), false);
   addMesh(g, box(THREE, 9.0, 0.1, 5.6, mats.lawn, wingX, wingH + 0.24, southZ), false);
@@ -710,7 +729,7 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
 
   // North curved drum: vertical fins, and the red tilted atrium pod behind the glass.
   const drum = new THREE.Group();
-  drum.position.set(0.85, 0, -11.15);
+  drum.position.set(0.95, 0, -12.15);
   const drumR = 5.15;
   const drumH = 8.4;
   addMesh(drum, cyl(THREE, drumR - 0.18, drumR, drumH, mats.glassClear, 0, drumH / 2, 0, 36), false);
@@ -795,6 +814,60 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
   addMesh(g, box(THREE, 3.4, 1.15, 4.2, mats.whiteSoft, towerX - 0.6, towerBase + towerH + 0.85, towerZ - 2.4));
 
   g.userData.anchor = [x, pad.y + 42, z];
+  return g;
+}
+
+function addYiaWingFacade(THREE, group, mats, toScene, ring, height) {
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const [ax, az] = toScene(a[0], a[1]);
+    const [bx, bz] = toScene(b[0], b[1]);
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len = Math.hypot(dx, dz);
+    if (len < 3.2) continue;
+    const mx = (ax + bx) / 2;
+    const mz = (az + bz) / 2;
+    const yaw = Math.atan2(-dz, dx);
+    const floors = Math.max(3, Math.round(height / 1.85));
+    const floorH = height / floors;
+    for (let f = 0; f < floors; f++) {
+      const glass = box(THREE, len - 0.35, floorH * 0.52, 0.08, mats.yiaGlass, mx, 0.7 + f * floorH + floorH * 0.42, mz);
+      glass.rotation.y = yaw;
+      addMesh(group, glass, false);
+      const louver = box(THREE, len - 0.2, 0.07, 0.12, mats.yiaLouver, mx, 0.7 + (f + 1) * floorH - 0.12, mz);
+      louver.rotation.y = yaw;
+      addMesh(group, louver, false);
+    }
+  }
+}
+
+function buildYiaWings(THREE, mats, toScene, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'yia-wings-and-wu-link';
+  const podiumH = 25 * SCALE;
+  const rings = [
+    { ring: YIA_WEST_WING_RING, roof: true },
+    { ring: YIA_WU_LINK_RING, roof: true },
+  ];
+  let maxY = 0;
+  for (const item of rings) {
+    const pad = footprintGround(toScene, getGroundY, item.ring);
+    maxY = Math.max(maxY, pad.y);
+  }
+  g.position.set(0, maxY, 0);
+  for (const item of rings) {
+    addMesh(g, extrudeSurveyRing(THREE, toScene, item.ring, podiumH, 0, mats.whiteSoft));
+    addMesh(g, extrudeSurveyRing(THREE, toScene, item.ring, 0.22, podiumH - 0.02, mats.white), false);
+    if (item.roof) {
+      const cx = item.ring.reduce((sum, p) => sum + p[0], 0) / item.ring.length;
+      const cs = item.ring.reduce((sum, p) => sum + p[1], 0) / item.ring.length;
+      const inset = item.ring.map(([e, s]) => [cx + (e - cx) * 0.86, cs + (s - cs) * 0.86]);
+      addMesh(g, extrudeSurveyRing(THREE, toScene, inset, 0.08, podiumH + 0.18, mats.lawn), false);
+    }
+    addYiaWingFacade(THREE, g, mats, toScene, item.ring, podiumH);
+  }
   return g;
 }
 
@@ -2124,13 +2197,9 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
   {
     id: 'yia',
     name: 'Yasumoto International Academic Park',
-    surveyBox: [636, 2058, 700, 2128],
-    surveyRing: [
-      [662.4, 2066.8], [679.8, 2060.6], [694.6, 2078.4], [697.2, 2096.8],
-      [693.4, 2112.6], [682.6, 2123.4], [668.8, 2118.2], [660.6, 2098.4],
-      [659.8, 2082.6],
-    ],
-    sceneBox: sceneBoxFromSurvey([636, 2058, 700, 2128]),
+    surveyBox: [630, 2056, 712, 2130],
+    surveyRing: YIA_COMPLEX_RING,
+    sceneBox: sceneBoxFromSurvey([630, 2056, 712, 2130]),
   },
   {
     id: 'architecture',
@@ -2247,6 +2316,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildPavilion(THREE, mats, toScene, getGroundY));
   root.add(buildChapel(THREE, mats, toScene, getGroundY));
   root.add(buildYIA(THREE, mats, toScene, getGroundY));
+  root.add(buildYiaWings(THREE, mats, toScene, getGroundY));
   root.add(buildArchitectureBuilding(THREE, mats, toScene, getGroundY));
   root.add(buildYiaNeighbours(THREE, mats, toScene, getGroundY));
   root.add(buildStadium(THREE, mats, toScene, getGroundY));
