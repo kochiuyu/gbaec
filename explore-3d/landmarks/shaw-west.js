@@ -563,7 +563,10 @@ function makePalette(THREE) {
     mcFin: mat(THREE, 0xe8eef1, { roughness: 0.32, metalness: 0.28 }),
     mcGlass: glass(THREE, 0x3a7f96, 0.88),
     mcGlassDeep: glass(THREE, 0x24586c, 0.92),
-    mcCrown: mat(THREE, 0x1c2730, { roughness: 0.46 }),
+    mcCrown: mat(THREE, 0xd2d5d3, { roughness: 0.84 }),
+    mcCoping: mat(THREE, 0xe5e8e6, { roughness: 0.56, metalness: 0.12 }),
+    mcSkylight: glass(THREE, 0x83b6c5, 0.88),
+    mcGarden: mat(THREE, 0x789b61, { roughness: 0.94 }),
     mcPodium: mat(THREE, 0xb7bec3, { roughness: 0.72 }),
     helipad: mat(THREE, 0x3d4a42, { roughness: 0.7 }),
   };
@@ -1677,8 +1680,8 @@ function addWingFins(THREE, parent, mats, ring, height, y) {
       nz = -nz;
     }
     const count = Math.max(4, Math.round(len / 0.72));
-    for (let k = 0; k <= count; k++) {
-      const t = k / count;
+    for (let k = 0; k < count; k++) {
+      const t = (k + 0.5) / count;
       const fin = box(
         THREE,
         parent,
@@ -1691,9 +1694,53 @@ function addWingFins(THREE, parent, mats, ring, height, y) {
         a[1] + dz * t + nz * 0.04,
         false,
       );
-      fin.rotation.y = Math.atan2(dx, dz);
+      fin.rotation.y = Math.atan2(nx, nz);
     }
   }
+}
+
+function addMedicalRoofCoping(THREE, parent, mats, ring, roofY) {
+  const points = ring.map(([e, s]) => surveyToScene(e, s));
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 0.1) continue;
+    const mx = (a[0] + b[0]) / 2;
+    const mz = (a[1] + b[1]) / 2;
+    const yaw = Math.atan2(-dz, dx);
+    const parapet = box(THREE, parent, len + 0.04, 0.32, 0.16, mats.mcSilver, mx, roofY + 0.15, mz, false);
+    parapet.rotation.y = yaw;
+    const coping = box(THREE, parent, len + 0.12, 0.08, 0.24, mats.mcCoping, mx, roofY + 0.34, mz, false);
+    coping.rotation.y = yaw;
+  }
+}
+
+function mountMedicalFasciaSign(THREE, parent, mats, wing, edge, topY, sign) {
+  const points = wing.ring.map(([e, s]) => surveyToScene(e, s));
+  const a = points[edge];
+  const b = points[(edge + 1) % points.length];
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len = Math.hypot(dx, dz);
+  const mx = (a[0] + b[0]) / 2;
+  const mz = (a[1] + b[1]) / 2;
+  const cx = points.reduce((sum, p) => sum + p[0], 0) / points.length;
+  const cz = points.reduce((sum, p) => sum + p[1], 0) / points.length;
+  const side = (mx - cx) * dz - (mz - cz) * dx >= 0 ? 1 : -1;
+  const nx = side * dz / len;
+  const nz = -side * dx / len;
+  const yaw = Math.atan2(nx, nz);
+  const width = Math.min(sign.geometry.parameters.width, len * 0.86);
+  const sy = topY - 0.91;
+  const backing = box(THREE, parent, width + 0.24, 1.58, 0.12, mats.mcGlassDeep, mx + nx * 0.055, sy, mz + nz * 0.055, false);
+  backing.rotation.y = yaw;
+  sign.scale.x = width / sign.geometry.parameters.width;
+  sign.position.set(mx + nx * 0.124, sy, mz + nz * 0.124);
+  sign.rotation.y = yaw;
+  parent.add(sign);
 }
 
 function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
@@ -1708,10 +1755,13 @@ function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
 
   const podiumH = 6.4;
   const towerH = CUHK_MEDICAL_CENTRE.heightM * SCALE;
-  const court = insetSurveyRing(ring, 0.40);
+  const court = [[710.4, 2353.2], [742.2, 2392.4], [698.8, 2394.6]];
   g.add(extrudeSurveyRing(THREE, ring, podiumH, mats.mcPodium, 0.08));
-  const courtMesh = extrudeSurveyRing(THREE, court, 0.18, mats.lawn || mats.sage, podiumH - 0.12);
-  g.add(courtMesh);
+  // The opening between the three clinical wings is a planted podium terrace.
+  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.96), 0.12, mats.mcCoping, podiumH + 0.08));
+  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.82), 0.13, mats.mcGarden, podiumH + 0.2));
+  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.52), 0.1, mats.mcCoping, podiumH + 0.33));
+  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.43), 0.14, mats.mcSkylight, podiumH + 0.43));
 
   const wingH = towerH - podiumH - 2.6;
   const wings = [
@@ -1733,13 +1783,18 @@ function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
       band.castShadow = false;
       g.add(band);
     }
-    addWingFins(THREE, g, mats, wing.ring, wing.h - 0.6, podiumH + wing.h / 2);
-    g.add(extrudeSurveyRing(THREE, wing.ring, 1.5, mats.mcCrown, podiumH + wing.h - 1.4));
-    // Dark roof cap, matching the main-branch crown. The outer footprint
-    // stays on OSM way 1080920665.
-    const roof = extrudeSurveyRing(THREE, wing.ring, 0.28, mats.mcCrown, podiumH + wing.h);
+    const topY = podiumH + wing.h;
+    const finBase = podiumH + 0.42;
+    const finTop = topY - 1.94;
+    if (finTop > finBase) {
+      addWingFins(THREE, g, mats, wing.ring, finTop - finBase, (finBase + finTop) / 2);
+    }
+    // A continuous upper fascia separates the fins from the concrete roof.
+    g.add(extrudeSurveyRing(THREE, insetSurveyRing(wing.ring, 1.003), 1.8, mats.mcSilver, topY - 1.8));
+    const roof = extrudeSurveyRing(THREE, wing.ring, 0.28, mats.mcCrown, topY);
     roof.userData.roof = true;
     g.add(roof);
+    addMedicalRoofCoping(THREE, g, mats, wing.ring, topY + 0.28);
   }
 
   const [southX, southZ] = surveyToScene(700.2, 2454.6);
@@ -1748,37 +1803,45 @@ function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
   const leftSign = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 1.35), canvasSign(THREE, 'Jockey Club Clinical Tower', {
     bg: '#1c2730', color: '#f4f7f8', font: 64, width: 1400, height: 180,
   }));
-  const [lsx, lsz] = surveyToScene(668.4, 2362.8);
-  leftSign.position.set(lsx, towerH - 1.15, lsz);
-  leftSign.rotation.y = Math.PI * 0.18;
-  g.add(leftSign);
+  mountMedicalFasciaSign(THREE, g, mats, wings[2], 3, podiumH + wings[2].h, leftSign);
   const rightSign = new THREE.Mesh(new THREE.PlaneGeometry(15.2, 1.3), canvasSign(THREE, 'Li Ka Shing Medical Tower', {
     bg: '#1c2730', color: '#f4f7f8', font: 62, width: 1400, height: 180,
   }));
-  const [rsx, rsz] = surveyToScene(748.6, 2384.2);
-  rightSign.position.set(rsx, podiumH + wingH * 0.92 + 0.7, rsz);
-  rightSign.rotation.y = Math.PI * 0.18;
-  g.add(rightSign);
+  mountMedicalFasciaSign(THREE, g, mats, wings[1], 2, podiumH + wings[1].h, rightSign);
 
-  const [padX, padZ] = surveyToScene(748.8, 2412.6);
-  // Helipad sits on the east wing roof; the mechanical box sits on the
-  // lower central wing. Both rest on those dark roof caps.
-  const heliRoofY = podiumH + wingH * 0.92 + 0.28;
-  const plantRoofY = podiumH + wingH * 0.78 + 0.28;
-  box(THREE, g, 9.6, 1.5, 6.4, mats.mcSilver, padX - 8.4, plantRoofY + 0.75, padZ - 6.2);
-  const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 0.12, 28), mats.helipad);
+  const [padX, padZ] = surveyToScene(753.6, 2418.2);
+  const heliRoofY = podiumH + wings[1].h + 0.28;
+  const plantRoofY = podiumH + wings[3].h + 0.28;
+  // Framed atrium lantern and planted strips follow the lower central wing.
+  const lantern = new THREE.Group();
+  const [atriumX, atriumZ] = surveyToScene(712.5, 2419.2);
+  const [edgeX0, edgeZ0] = surveyToScene(...wings[3].ring[0]);
+  const [edgeX1, edgeZ1] = surveyToScene(...wings[3].ring[1]);
+  lantern.position.set(atriumX, plantRoofY, atriumZ);
+  lantern.rotation.y = Math.atan2(edgeZ0 - edgeZ1, edgeX1 - edgeX0);
+  g.add(lantern);
+  box(THREE, lantern, 8.2, 0.34, 5.6, mats.mcCoping, 0, 0.17, 0, false);
+  box(THREE, lantern, 7.8, 0.24, 5.2, mats.mcSkylight, 0, 0.46, 0, false);
+  for (let i = -3; i <= 3; i++) {
+    box(THREE, lantern, 0.07, 0.08, 5.24, mats.mcSilver, i * 1.28, 0.61, 0, false);
+  }
+  for (const side of [-1, 1]) {
+    box(THREE, lantern, 7.9, 0.08, 0.08, mats.mcSilver, 0, 0.61, side * 2.58, false);
+    box(THREE, lantern, 7.6, 0.18, 1.45, mats.mcCoping, 0, 0.09, side * 4.25, false);
+    box(THREE, lantern, 7.32, 0.13, 1.18, mats.mcGarden, 0, 0.245, side * 4.25, false);
+  }
+  box(THREE, lantern, 7.9, 0.08, 0.07, mats.mcSilver, 0, 0.61, 0, false);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 0.12, 56), mats.helipad);
   pad.position.set(padX, heliRoofY + 0.06, padZ);
   g.add(pad);
-  const heliRing = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.45, 28), mats.mcWhite);
+  const heliRing = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.45, 64), mats.mcWhite);
   heliRing.rotation.x = -Math.PI / 2;
-  heliRing.position.set(padX, heliRoofY + 0.13, padZ);
+  heliRing.position.set(padX, heliRoofY + 0.135, padZ);
   g.add(heliRing);
-  const hMark = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), canvasSign(THREE, 'H', {
-    bg: '#3d4a42', color: '#f4f1e8', font: 180, width: 256, height: 256,
-  }));
-  hMark.rotation.x = -Math.PI / 2;
-  hMark.position.set(padX, heliRoofY + 0.14, padZ);
-  g.add(hMark);
+  for (const side of [-1, 1]) {
+    box(THREE, g, 0.28, 0.025, 1.78, mats.mcWhite, padX + side * 0.52, heliRoofY + 0.14, padZ, false);
+  }
+  box(THREE, g, 0.78, 0.025, 0.28, mats.mcWhite, padX, heliRoofY + 0.14, padZ, false);
 
   g.userData.anchor = [x, y + towerH + 3, z];
   return g;

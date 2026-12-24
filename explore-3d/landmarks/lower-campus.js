@@ -426,8 +426,6 @@ function makeMaterials(THREE) {
     yiaRed: mat(THREE, 0xc42832, { roughness: 0.42 }),
     yiaRedDeep: mat(THREE, 0x8e1c28, { roughness: 0.5 }),
     yiaSoffit: mat(THREE, 0xc4a46a, { roughness: 0.7 }),
-    helipad: mat(THREE, 0x3a4740, { roughness: 0.68, polygonOffset: true }),
-    heliMark: mat(THREE, 0xf4f1e8, { roughness: 0.46, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     archConcrete: mat(THREE, 0xb7b3aa, { map: makeArchitectureConcreteTexture(THREE), roughness: 0.9 }),
     archConcreteLite: mat(THREE, 0xc9c5bc, { roughness: 0.86 }),
     archWhite: mat(THREE, 0xe8e6e0, { roughness: 0.62 }),
@@ -664,9 +662,18 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
   const floorH = 1.96;
   const towerH = floors * floorH;
 
-  // Entrance plaza faces Station Road (+X) and stays inside the kerb line.
+  // Keep the plaza and its inset finish on the same surveyed kerb boundary.
   addMesh(g, extrudeLocalRing(THREE, YIA_PLAZA_LOCAL, 0.18, 0.0, mats.paving), false);
-  addMesh(g, box(THREE, 2.6, 0.08, 9.4, mats.warmGranite, 4.55, 0.2, 0.1), false);
+  const plazaCX = YIA_PLAZA_LOCAL.reduce((sum, p) => sum + p[0], 0) / YIA_PLAZA_LOCAL.length;
+  const plazaCZ = YIA_PLAZA_LOCAL.reduce((sum, p) => sum + p[1], 0) / YIA_PLAZA_LOCAL.length;
+  const plazaInset = YIA_PLAZA_LOCAL.map(([px, pz]) => [
+    plazaCX + (px - plazaCX) * 0.97,
+    plazaCZ + (pz - plazaCZ) * 0.985,
+  ]);
+  addMesh(g, extrudeLocalRing(THREE, plazaInset, 0.035, 0.18, mats.warmGranite), false);
+  // A tapered landing joins the stair foot and the south-wing entrance.
+  const entranceLanding = [[2.88, 3.45], [5.44, 3.45], [5.24, 5.25], [4.54, 7.1], [4.14, 10.52], [2.88, 10.52]];
+  addMesh(g, extrudeLocalRing(THREE, entranceLanding, 0.06, 0.16, mats.warmGranite), false);
 
   // South / Pond Crescent wing: dark-framed glass, horizontal louvres, turquoise canopies, green roof.
   const wingX = -2.15;
@@ -680,6 +687,21 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
     addMesh(g, box(THREE, 9.3, 1.35, 0.08, mats.glassDark, wingX, y, southZ + 3.32), false);
     addMesh(g, box(THREE, 9.4, 0.08, 0.18, mats.yiaLouver, wingX, y + 0.78, southZ + 3.44), false);
     addMesh(g, box(THREE, 0.18, 0.08, 6.1, mats.yiaLouver, wingX + 5.24, y + 0.78, southZ), false);
+    // Return the curtain wall around the Station Road rear and stair-facing elevations.
+    addMesh(g, box(THREE, 0.08, 1.35, 6.0, mats.yiaGlass, wingX - 5.13, y, southZ), false);
+    addMesh(g, box(THREE, 9.3, 1.35, 0.08, mats.yiaGlass, wingX, y, southZ - 3.33), false);
+    for (const lift of [0.48, 0.78]) {
+      addMesh(g, box(THREE, 0.24, 0.065, 6.12, mats.yiaLouver, wingX - 5.22, y + lift, southZ), false);
+      addMesh(g, box(THREE, 9.42, 0.065, 0.24, mats.yiaLouver, wingX, y + lift, southZ - 3.42), false);
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i <= 6; i++) {
+      addMesh(g, box(THREE, 0.13, 5.56, 0.065, mats.yiaFin, wingX + side * 5.18, 3.08, southZ - 3 + i), false);
+    }
+    for (let i = 0; i <= 10; i++) {
+      addMesh(g, box(THREE, 0.065, 5.56, 0.13, mats.yiaFin, wingX - 4.65 + i * 0.93, 3.08, southZ + side * 3.38), false);
+    }
   }
   for (const cz of [southZ - 1.6, southZ + 0.2, southZ + 1.8]) {
     addMesh(g, box(THREE, 1.25, 0.08, 1.6, mats.yiaCanopy, wingX + 5.7, 2.55, cz), false);
@@ -821,7 +843,7 @@ function buildArchitectureBuilding(THREE, mats, toScene, getGroundY) {
     const dz = b[1] - a[1];
     const len = Math.hypot(dx, dz);
     if (len < 2.2) continue;
-    const yaw = Math.atan2(dx, dz);
+    const yaw = Math.atan2(-dz, dx);
     const mx = (a[0] + b[0]) / 2;
     const mz = (a[1] + b[1]) / 2;
     const nx = dz / len;
@@ -863,11 +885,49 @@ function buildArchitectureBuilding(THREE, mats, toScene, getGroundY) {
     }
   }
 
-  addMesh(g, box(THREE, 10.4, 0.1, 7.2, mats.archGarden, cx, height + 0.28, cz), false);
-
   const [ax, az] = toScene(ARCHITECTURE.e, ARCHITECTURE.s);
-  addMesh(g, box(THREE, 6.8, 1.05, 4.6, mats.archConcreteLite, ax + 1.4, height + 0.95, az - 0.8));
-  addMesh(g, box(THREE, 7.2, 0.14, 5.0, mats.core, ax + 1.4, height + 1.54, az - 0.8), false);
+  // Derive both the planted roof and lantern from the surveyed roof outline.
+  const roofInset = (factor) => sceneRing.map(([px, pz]) => [
+    cx + (px - cx) * factor,
+    cz + (pz - cz) * factor,
+  ]);
+  addMesh(g, extrudeLocalRing(THREE, roofInset(0.94), 0.09, height + 0.2, mats.archWhite), false);
+  addMesh(g, extrudeLocalRing(THREE, roofInset(0.86), 0.08, height + 0.29, mats.archGarden), false);
+  addMesh(g, extrudeLocalRing(THREE, roofInset(0.58), 0.055, height + 0.37, mats.archConcreteLite), false);
+  let roofYaw = 0;
+  let longestEdge = 0;
+  let roofClearance = Infinity;
+  for (let i = 0; i < sceneRing.length; i++) {
+    const a = sceneRing[i];
+    const b = sceneRing[(i + 1) % sceneRing.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 0.01) continue;
+    if (len > longestEdge) {
+      longestEdge = len;
+      roofYaw = Math.atan2(-dz, dx);
+    }
+    const t = Math.max(0, Math.min(1, ((cx - a[0]) * dx + (cz - a[1]) * dz) / (len * len)));
+    roofClearance = Math.min(roofClearance, Math.hypot(cx - a[0] - t * dx, cz - a[1] - t * dz));
+    const rim = box(THREE, len + 0.04, 0.22, 0.15, mats.archMetal, (a[0] + b[0]) / 2, height + 0.3, (a[1] + b[1]) / 2);
+    rim.rotation.y = Math.atan2(-dz, dx);
+    addMesh(g, rim, false);
+  }
+  const lantern = new THREE.Group();
+  lantern.position.set(cx, height + 0.425, cz);
+  lantern.rotation.y = roofYaw;
+  const lanternW = Math.min(8.4, roofClearance * 0.92);
+  const lanternD = Math.min(4.8, roofClearance * 0.54);
+  addMesh(lantern, box(THREE, lanternW, 0.36, lanternD, mats.archWhite, 0, 0.18, 0), false);
+  addMesh(lantern, box(THREE, lanternW - 0.18, 0.2, lanternD - 0.18, mats.yiaCanopy, 0, 0.46, 0), false);
+  for (let i = 0; i <= 6; i++) {
+    addMesh(lantern, box(THREE, 0.065, 0.07, lanternD, mats.archMetal, (i / 6 - 0.5) * (lanternW - 0.1), 0.59, 0), false);
+  }
+  for (const side of [-1, 1]) {
+    addMesh(lantern, box(THREE, lanternW, 0.08, 0.09, mats.archMetal, 0, 0.59, side * (lanternD / 2 - 0.045)), false);
+  }
+  g.add(lantern);
 
   if (identity) {
     const tx = Math.cos(identity.faceYaw);
@@ -1431,7 +1491,9 @@ function buildStadium(THREE, mats, toScene, getGroundY) {
   // Real Lingnan Stadium is a grass football pitch, not a 400 m running track.
   addMesh(g, box(THREE, 46.5, 0.08, 78.0, mats.grass, 1.4, 0.08, 0.2), false);
   addMesh(g, box(THREE, 40.2, 0.03, 0.14, mats.line, 1.4, 0.14, 0.2), false);
-  addMesh(g, box(THREE, 0.14, 0.03, 68.0, mats.line, 1.4, 0.14, 0.2), false);
+  for (const side of [-1, 1]) {
+    addMesh(g, box(THREE, 0.14, 0.025, 67.6, mats.line, 1.4 + side * 20.1, 0.138, 0.2), false);
+  }
   addMesh(g, box(THREE, 40.2, 0.03, 0.12, mats.line, 1.4, 0.14, 34.0), false);
   addMesh(g, box(THREE, 40.2, 0.03, 0.12, mats.line, 1.4, 0.14, -33.6), false);
   const circle = new THREE.Mesh(new THREE.RingGeometry(4.6, 4.82, 32), mats.line);
@@ -1465,14 +1527,45 @@ function buildStadium(THREE, mats, toScene, getGroundY) {
     }
   }
   addMesh(stand, box(THREE, 4.2, 2.55, 5.2, mats.white, -0.4, 1.35, 0));
-  addMesh(stand, box(THREE, 3.6, 1.5, 0.1, mats.glassClear, 1.75, 1.55, 0), false);
+  addMesh(stand, box(THREE, 0.1, 1.5, 4.7, mats.glassDark, 1.74, 1.55, 0), false);
+  for (const side of [-1, 1]) {
+    addMesh(stand, box(THREE, 3.6, 1.4, 0.08, mats.glassDark, -0.4, 1.55, side * 2.63), false);
+    for (let i = 0; i < 3; i++) {
+      addMesh(stand, box(THREE, 3.8, 0.065, 0.18, mats.yiaLouver, -0.4, 1.75 + i * 0.28, side * 2.69), false);
+    }
+  }
+  for (const zz of [-2.3, -1.15, 0, 1.15, 2.3]) {
+    addMesh(stand, box(THREE, 0.13, 1.65, 0.07, mats.silverLite, 1.82, 1.55, zz), false);
+  }
+  // Continuous rear service elevation with recessed glazing and sun-shading blades.
+  addMesh(stand, box(THREE, 0.3, 3.95, 36.8, mats.concreteLite, -11.02, 2.02, 0), false);
+  addMesh(stand, box(THREE, 0.08, 1.82, 36.2, mats.glassDark, -11.21, 2.25, 0), false);
+  for (let i = 0; i < 5; i++) {
+    addMesh(stand, box(THREE, 0.26, 0.075, 36.5, mats.yiaLouver, -11.31, 1.55 + i * 0.37, 0), false);
+  }
+  for (let i = 0; i <= 12; i++) {
+    const zz = -18 + i * 3;
+    addMesh(stand, box(THREE, 0.28, 5.22, 0.16, mats.concreteLite, -11.43, 2.65, zz), false);
+    addMesh(stand, box(THREE, 13.94, 0.15, 0.13, mats.silver, -4.4, 5.685, zz), false);
+    addMesh(stand, box(THREE, 13.4, 0.18, 0.16, mats.concreteLite, -4.65, 5.13, zz), false);
+  }
+  addMesh(stand, box(THREE, 0.2, 0.25, 39.2, mats.silverLite, 2.55, 5.55, 0), false);
   for (const zz of [-16.4, -8.2, 8.2, 16.4]) {
     addMesh(stand, cyl(THREE, 0.16, 0.18, 5.15, mats.concreteLite, -10.4, 2.55, zz, 10));
   }
   g.add(stand);
 
-  // Red-and-green basketball courts on the east / south end, with blue posts.
-  const courts = [[22.8, 28.5], [22.8, 12.5], [22.8, -4.5]];
+  // Separate the court apron from the pitch's east touchline and grass runoff.
+  const courtX = 30.55;
+  const courts = [[courtX, 28.5], [courtX, 12.1], [courtX, -4.3]];
+  addMesh(g, box(THREE, 10.7, 0.08, 49.1, mats.paving, courtX, 0.005, 12.1), false);
+  for (const side of [-1, 1]) {
+    addMesh(g, box(THREE, 0.16, 0.14, 49.1, mats.concreteLite, courtX + side * 5.27, 0.09, 12.1), false);
+    addMesh(g, box(THREE, 10.4, 0.14, 0.16, mats.concreteLite, courtX, 0.09, 12.1 + side * 24.47), false);
+  }
+  for (const dividerZ of [3.9, 20.3]) {
+    addMesh(g, box(THREE, 10.36, 0.06, 0.18, mats.stonePale, courtX, 0.075, dividerZ), false);
+  }
   for (const [cx, cz] of courts) {
     addMesh(g, box(THREE, 9.2, 0.06, 15.0, mats.courtRed, cx, 0.08, cz), false);
     addMesh(g, box(THREE, 4.2, 0.04, 5.8, mats.courtGreen, cx, 0.12, cz), false);
@@ -1494,7 +1587,31 @@ function buildStadium(THREE, mats, toScene, getGroundY) {
   hall.position.set(hx - x, getGroundY(hx, hz) - g.position.y, hz - z);
   addMesh(hall, box(THREE, 9.2, 5.4, 16.6, mats.concrete, 0, 2.7, 0));
   addMesh(hall, box(THREE, 9.6, 0.28, 17.0, mats.white, 0, 5.5, 0));
-  addMesh(hall, box(THREE, 8.4, 1.6, 0.1, mats.glassClear, 0, 3.4, 8.35), false);
+  // Wrap the high-level windows and louvers around both lake-facing returns.
+  for (const side of [-1, 1]) {
+    addMesh(hall, box(THREE, 8.4, 1.6, 0.1, mats.glassDark, 0, 3.4, side * 8.35), false);
+    addMesh(hall, box(THREE, 0.1, 1.85, 15.8, mats.glassDark, side * 4.65, 3.42, 0), false);
+    addMesh(hall, box(THREE, 0.12, 0.48, 16.55, mats.maroon, side * 4.66, 4.94, 0), false);
+    addMesh(hall, box(THREE, 9.18, 0.48, 0.12, mats.maroon, 0, 4.94, side * 8.36), false);
+    for (let i = 0; i < 4; i++) {
+      const yy = 2.84 + i * 0.42;
+      addMesh(hall, box(THREE, 0.29, 0.075, 16.0, mats.yiaLouver, side * 4.76, yy, 0), false);
+      addMesh(hall, box(THREE, 8.6, 0.075, 0.28, mats.yiaLouver, 0, yy, side * 8.46), false);
+    }
+    for (let i = 0; i <= 4; i++) {
+      addMesh(hall, box(THREE, 0.13, 4.95, 0.2, mats.concreteLite, -4.1 + i * 2.05, 2.65, side * 8.49), false);
+    }
+  }
+  for (let i = 0; i <= 8; i++) {
+    const zz = -8 + i * 2;
+    for (const side of [-1, 1]) {
+      addMesh(hall, box(THREE, 0.22, 5.25, 0.15, mats.concreteLite, side * 4.86, 2.73, zz), false);
+    }
+    addMesh(hall, box(THREE, 9.6, 0.14, 0.15, mats.silver, 0, 5.71, zz), false);
+  }
+  for (const side of [-1, 1]) {
+    addMesh(hall, box(THREE, 0.18, 0.17, 17.0, mats.silverLite, side * 4.72, 5.72, 0), false);
+  }
   g.add(hall);
 
   g.userData.anchor = [x, pad.y + 10.5, z];
@@ -1636,24 +1753,24 @@ function addGranitePlanter(THREE, mats, group, x, z, w, d) {
 function buildCytArrivalPlaza(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'cyt-arrival-plaza';
-  // Sit the warm granite plaza on the University Station approach, north of
-  // the CYT entrance facade (scene z ≈ 36), so the steps read from Exit B.
+  // Preserve the CYT door and guided-walk coordinates. Keep all arrival
+  // paving on the entrance side rather than extending toward the interchange.
   const [x, z] = toScene(636, 2486);
-  // Lift above the Rev 91 walkthrough beige ground (top ≈ -0.01).
   g.position.set(x, Math.max(0.06, getGroundY(x, z) + 0.24), z);
-  addMesh(g, box(THREE, 28.4, 0.12, 11.6, mats.warmGranite, 0.4, 0.08, 0), false);
-  addMesh(g, box(THREE, 29.2, 0.06, 0.42, mats.stonePale, 0.4, 0.14, -5.7), false);
+  const landing = [[-12.5, 5.55], [-11.65, 4.8], [11.95, 4.8], [12.8, 5.55], [12.8, 8.32], [-12.5, 8.32]];
+  addMesh(g, extrudeLocalRing(THREE, landing, 0.12, 0.02, mats.warmGranite), false);
+  addMesh(g, box(THREE, 23.5, 0.045, 0.18, mats.stonePale, 0.15, 0.16, 4.91), false);
   for (let i = 0; i < 6; i++) {
-    addMesh(g, box(THREE, 12.6 - i * 0.1, 0.14, 0.7, mats.stonePale, 0.3, 0.16 + i * 0.12, 3.6 + i * 0.62), false);
+    addMesh(g, box(THREE, 11.8 - i * 0.1, 0.14, 0.42, mats.stonePale, 0.3, 0.16 + i * 0.12, 5.17 + i * 0.38), false);
   }
-  addGranitePlanter(THREE, mats, g, -9.2, -2.4, 7.2, 2.6);
-  addGranitePlanter(THREE, mats, g, 9.6, -2.4, 7.2, 2.6);
-  addGranitePlanter(THREE, mats, g, -10.4, 2.4, 4.6, 1.8);
-  addGranitePlanter(THREE, mats, g, 10.8, 2.4, 4.6, 1.8);
-  addCampusTree(THREE, mats, g, -12.4, 0.1, -3.6, 1.08, true);
-  addCampusTree(THREE, mats, g, 12.8, 0.1, -3.6, 1.08, true);
-  addCampusTree(THREE, mats, g, -11.6, 0.1, 2.2, 0.98, false);
-  addCampusTree(THREE, mats, g, 12.2, 0.1, 2.2, 0.98, false);
+  addGranitePlanter(THREE, mats, g, -8.0, 5.68, 2.7, 1.04);
+  addGranitePlanter(THREE, mats, g, 8.4, 5.68, 2.7, 1.04);
+  addGranitePlanter(THREE, mats, g, -10.85, 5.91, 2.22, 1.12);
+  addGranitePlanter(THREE, mats, g, 11.25, 5.91, 2.22, 1.12);
+  addCampusTree(THREE, mats, g, -8.0, 0.1, 5.68, 1.08, true);
+  addCampusTree(THREE, mats, g, 8.4, 0.1, 5.68, 1.08, true);
+  addCampusTree(THREE, mats, g, -10.85, 0.1, 5.91, 0.98, false);
+  addCampusTree(THREE, mats, g, 11.25, 0.1, 5.91, 0.98, false);
 
   // Glass-and-stone atrium wings flanking the CYT doors. Centre |x|<4.4 stays
   // open so the guided walk into Room 928 is unchanged.
@@ -1679,47 +1796,39 @@ function buildCytArrivalPlaza(THREE, mats, toScene, getGroundY) {
 function buildCuhkmcApron(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'cuhkmc-ambulance-apron';
-  const [x, z] = toScene(700, 2474);
-  g.position.set(x, Math.max(0.05, getGroundY(x, z) + 0.22), z);
-  addMesh(g, box(THREE, 22.4, 0.1, 10.6, mats.ambulance, 0, 0.07, 0), false);
-  addMesh(g, box(THREE, 24.2, 0.08, 1.3, mats.warmGranite, 0, 0.08, 5.6), false);
-  addMesh(g, box(THREE, 24.2, 0.08, 1.3, mats.warmGranite, 0, 0.08, -5.6), false);
-  addMesh(g, box(THREE, 18.6, 0.04, 0.18, mats.line, 0, 0.14, 0), false);
-  // White-and-glass ambulance bay canopy with a landscaped podium edge.
-  addMesh(g, box(THREE, 13.6, 0.14, 6.8, mats.white, -1.2, 3.62, 0.2), false);
-  addMesh(g, box(THREE, 13.2, 0.42, 0.1, mats.atriumGlass, -1.2, 3.38, 3.52), false);
-  addMesh(g, box(THREE, 13.2, 0.42, 0.1, mats.atriumGlass, -1.2, 3.38, -3.12), false);
-  for (const px of [-6.6, 4.2]) {
-    addMesh(g, cyl(THREE, 0.15, 0.17, 3.48, mats.white, px, 1.74, -2.5, 12));
-    addMesh(g, cyl(THREE, 0.15, 0.17, 3.48, mats.white, px, 1.74, 2.9, 12));
+  // Register the bay directly against the surveyed northeast hospital edge.
+  // Local +Z points into the building; the entire apron lies on its north side.
+  const [ax, az] = toScene(710.4, 2353.2);
+  const [bx, bz] = toScene(769.4, 2367.1);
+  const dx = bx - ax;
+  const dz = bz - az;
+  const len = Math.hypot(dx, dz);
+  const x = ax + dx * 0.59 + dz / len * 2.72;
+  const z = az + dz * 0.59 - dx / len * 2.72;
+  g.position.set(x, Math.max(0.05, getGroundY(x, z) + 0.12), z);
+  g.rotation.y = Math.atan2(-dz, dx);
+  const bayW = Math.min(15.4, len * 0.72);
+  addMesh(g, box(THREE, bayW, 0.12, 5.24, mats.ambulance, 0, 0.06, 0), false);
+  addMesh(g, box(THREE, bayW, 0.14, 0.62, mats.warmGranite, 0, 0.09, 2.39), false);
+  for (const laneZ of [-1.95, 1.72]) {
+    addMesh(g, box(THREE, bayW - 0.65, 0.018, 0.095, mats.line, 0, 0.132, laneZ), false);
   }
-  addMesh(g, box(THREE, 7.2, 0.16, 2.5, mats.lawn, -10.6, 0.16, 6.9), false);
-  addMesh(g, box(THREE, 7.2, 0.16, 2.5, mats.lawn, 10.6, 0.16, 6.9), false);
-  addGranitePlanter(THREE, mats, g, -10.6, 6.9, 6.4, 2.1);
-  addGranitePlanter(THREE, mats, g, 10.6, 6.9, 6.4, 2.1);
-  addCampusTree(THREE, mats, g, -12.6, 0.1, -6.4, 1.0, false);
-  addCampusTree(THREE, mats, g, 12.6, 0.1, -6.4, 1.0, true);
-  return g;
-}
-
-function buildCuhkmcHelipadMarks(THREE, mats, toScene, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'cuhkmc-helipad-marks';
-  const [x, z] = toScene(748.8, 2412.6);
-  const ground = getGroundY(x, z);
-  // Overlay crisp H / ring markings on the CUHKMC clinical-tower roof.
-  g.position.set(x, ground + 27.85, z);
-  const pad = new THREE.Mesh(new THREE.CircleGeometry(3.35, 28), mats.helipad);
-  pad.rotation.x = -Math.PI / 2;
-  pad.position.y = 0.02;
-  g.add(pad);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.05, 2.38, 28), mats.heliMark);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.04;
-  g.add(ring);
-  addMesh(g, box(THREE, 0.28, 0.03, 1.55, mats.heliMark, -0.42, 0.05, 0), false);
-  addMesh(g, box(THREE, 0.28, 0.03, 1.55, mats.heliMark, 0.42, 0.05, 0), false);
-  addMesh(g, box(THREE, 0.84, 0.03, 0.26, mats.heliMark, 0, 0.05, 0), false);
+  for (const px of [-bayW * 0.28, 0, bayW * 0.28]) {
+    addMesh(g, box(THREE, 0.09, 0.018, 3.63, mats.line, px, 0.133, -0.115), false);
+  }
+  const canopyW = bayW * 0.73;
+  addMesh(g, box(THREE, canopyW, 0.16, 4.54, mats.white, 0, 3.24, 0.39), false);
+  addMesh(g, box(THREE, canopyW - 0.18, 0.35, 0.09, mats.atriumGlass, 0, 3.015, -1.85), false);
+  addMesh(g, box(THREE, canopyW - 0.28, 0.06, 4.24, mats.canopyUnder, 0, 3.125, 0.39), false);
+  for (const side of [-1, 1]) {
+    const px = side * (canopyW / 2 - 0.28);
+    for (const pz of [-1.67, 2.22]) {
+      addMesh(g, cyl(THREE, 0.105, 0.13, 3.06, mats.white, px, 1.65, pz, 12));
+    }
+    addGranitePlanter(THREE, mats, g, side * (bayW / 2 - 0.87), 1.99, 1.42, 1.0);
+  }
+  addCampusTree(THREE, mats, g, -bayW / 2 + 0.87, 0.1, 1.99, 1.0, false);
+  addCampusTree(THREE, mats, g, bayW / 2 - 0.87, 0.1, 1.99, 1.0, true);
   return g;
 }
 
@@ -2137,7 +2246,6 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildLowerCampusHostels(THREE, mats, toScene, getGroundY));
   root.add(buildCytArrivalPlaza(THREE, mats, toScene, getGroundY));
   root.add(buildCuhkmcApron(THREE, mats, toScene, getGroundY));
-  root.add(buildCuhkmcHelipadMarks(THREE, mats, toScene, getGroundY));
   root.add(buildHyattGardenTerrace(THREE, mats, toScene, getGroundY));
   root.add(buildMorningsideSurrounds(THREE, mats, toScene, getGroundY));
   clearHaddonWestOverlap(root);

@@ -765,16 +765,68 @@ function buildScienceCentre(THREE, mats, getGroundY) {
   return g;
 }
 
+function mallTerraceGrade(getGroundY) {
+  // Sample the complete terrace footprint, not individual paving modules.
+  let high = -Infinity;
+  let low = Infinity;
+  for (let east = 64; east <= 206; east += 1) {
+    for (let south = 1721; south <= 1757; south += 1) {
+      const y = getGroundY(...surveyToScene(east, south));
+      high = Math.max(high, y);
+      low = Math.min(low, y);
+    }
+  }
+  return { top: high + 0.34, bottom: low - 0.24 };
+}
+
+function addMallBasin(THREE, parent, mats, x, z, width, depth, grade) {
+  const rim = 0.42 * SCALE;
+  const innerW = width - 2 * rim;
+  const innerD = depth - 2 * rim;
+  // A solid bed starts at the paving datum; the water stays below all four lips.
+  box(THREE, parent, width, 0.09, depth, mats.stoneRim, x, grade + 0.045, z, false);
+  const water = box(THREE, parent, innerW, 0.055, innerD, mats.darkWater, x, grade + 0.1175, z, false);
+  water.receiveShadow = true;
+  for (const side of [-1, 1]) {
+    box(THREE, parent, width, 0.105, rim, mats.graniteLite, x, grade + 0.1425, z + side * (depth - rim) / 2, false);
+    box(THREE, parent, rim, 0.105, innerD, mats.graniteLite, x + side * (width - rim) / 2, grade + 0.1425, z, false);
+  }
+}
+
 function buildMall(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'university-mall';
-  const yMall = getGroundY(...surveyToScene(191, 1738));
+  const grade = mallTerraceGrade(getGroundY);
+  const yMall = grade.top;
+  const [deckX, deckZ] = surveyToScene(135, 1739);
+  const foundationH = grade.top - grade.bottom - 0.16;
+  box(THREE, g, 142 * SCALE, foundationH, 36 * SCALE, mats.graniteDark, deckX, grade.bottom + foundationH / 2, deckZ, false);
+  box(THREE, g, 142 * SCALE, 0.16, 36 * SCALE, mats.granite, deckX, yMall - 0.08, deckZ, false);
+  for (const side of [-1, 1]) {
+    box(THREE, g, 142 * SCALE, 0.022, 0.48 * SCALE, mats.graniteLite, deckX, yMall + 0.011, deckZ + side * 16.9 * SCALE, false);
+  }
 
-  for (let east = 138; east <= 312; east += 7.2) {
+  // Solid, adjoining treads meet the terrace at its two transverse edges.
+  for (const [edge, direction, run] of [[64, -1, 6], [206, 1, 4]]) {
+    const endEast = edge + direction * run;
+    const endY = direction > 0
+      ? getGroundY(...surveyToScene(213.6, 1738.512)) + 0.47
+      : getGroundY(...surveyToScene(endEast, 1739)) + 0.08;
+    const count = Math.max(4, Math.ceil(Math.abs(yMall - endY) / 0.16));
+    const tread = run / count;
+    const baseY = Math.min(grade.bottom, endY - 0.24);
+    for (let i = 0; i < count; i++) {
+      const [x, z] = surveyToScene(edge + direction * (i + 0.5) * tread, 1739);
+      const top = yMall + (endY - yMall) * (i + 1) / count;
+      box(THREE, g, tread * SCALE, top - baseY, 26.4 * SCALE, i % 2 ? mats.granite : mats.graniteLite, x, (top + baseY) / 2, z, false);
+    }
+  }
+
+  for (let east = 210; east <= 312; east += 7.2) {
     const south = 1738.2 + (east - 106) * 0.003;
-    const [x, z] = surveyToScene(east + 3.4, south);
+    const [x, z] = surveyToScene(east + 3.6, south);
     const y = getGroundY(x, z);
-    const slab = box(THREE, g, 7.3 * SCALE + 0.08, 0.18, 26.4 * SCALE, mats.granite, x, y + 0.38, z, false);
+    const slab = box(THREE, g, 7.2 * SCALE, 0.18, 26.4 * SCALE, mats.granite, x, y + 0.38, z, false);
     slab.material.polygonOffset = true;
     slab.material.polygonOffsetFactor = -1;
     slab.material.polygonOffsetUnits = -1;
@@ -783,36 +835,23 @@ function buildMall(THREE, mats, getGroundY) {
     box(THREE, g, 7.3 * SCALE, 0.04, 1.35 * SCALE, mats.graniteLite, x, y + 0.18, z + 9.2 * SCALE, false);
   }
 
-  for (let i = 0; i < 12; i++) {
-    const east = 62 + i * 4.2;
-    const [x, z] = surveyToScene(east, 1740);
-    const y = getGroundY(x, z);
-    box(THREE, g, 4.15 * SCALE, 0.15, 34 * SCALE, i % 2 ? mats.graniteLite : mats.granite, x, y + 0.08 + i * 0.075, z, false);
-    box(THREE, g, 4.15 * SCALE, 0.04, 0.18, mats.graniteDark, x, y + 0.16 + i * 0.075, z - 16.6 * SCALE, false);
-    box(THREE, g, 4.15 * SCALE, 0.04, 0.18, mats.graniteDark, x, y + 0.16 + i * 0.075, z + 16.6 * SCALE, false);
-  }
   const [px, pz] = surveyToScene(86, 1740);
-  const py = getGroundY(px, pz);
-  box(THREE, g, 28 * SCALE, 0.18, 38 * SCALE, mats.graniteLite, px, py + 0.24, pz, false);
-  box(THREE, g, 24 * SCALE, 0.08, 34 * SCALE, mats.granite, px, py + 0.36, pz, false);
+  const py = yMall - 0.2;
 
-  // Dark reflecting basins flanking the Beacon / Gate of Wisdom plaza.
+  // The plaza and all reflecting basins share the same finished paving level.
   for (const side of [-1, 1]) {
-    const [bx, bz] = surveyToScene(108, 1740 + side * 11.4);
-    const by = getGroundY(bx, bz);
-    box(THREE, g, 16.8 * SCALE, 0.2, 6.4 * SCALE, mats.stoneRim, bx, by + 0.58, bz, false);
-    const beaconPool = box(THREE, g, 15.4 * SCALE, 0.1, 5.2 * SCALE, mats.darkWater, bx, by + 0.74, bz, false);
-    beaconPool.receiveShadow = true;
-    box(THREE, g, 15.8 * SCALE, 0.05, 0.16, mats.graniteLite, bx, by + 0.46, bz - 2.7 * SCALE, false);
-    box(THREE, g, 15.8 * SCALE, 0.05, 0.16, mats.graniteLite, bx, by + 0.46, bz + 2.7 * SCALE, false);
+    const [bx, bz] = surveyToScene(106, 1739 + side * 11.4);
+    addMallBasin(THREE, g, mats, bx, bz, 15.6 * SCALE, 5.8 * SCALE, yMall);
   }
+  const [libraryX, libraryZ] = surveyToScene(76, 1740);
+  addMallBasin(THREE, g, mats, libraryX, libraryZ, 6.4 * SCALE, 18 * SCALE, yMall);
 
   // Terraced lawn planters and a long reflecting pool along the mall axis.
   for (const side of [-1, 1]) {
-    for (let east = 118; east <= 292; east += 22) {
+    for (let east = 140; east <= 292; east += 22) {
       const south = 1738.2 + (east - 106) * 0.003 + side * 16.8;
       const [x, z] = surveyToScene(east, south);
-      const y = getGroundY(x, z);
+      const y = east <= 206 ? yMall - 0.05 : getGroundY(x, z);
       box(THREE, g, 20.4 * SCALE, 0.22, 8.8 * SCALE, mats.graniteDark, x, y + 0.16, z, false);
       box(THREE, g, 19.2 * SCALE, 0.14, 7.6 * SCALE, mats.lawn, x, y + 0.3, z, false);
       box(THREE, g, 17.6 * SCALE, 0.1, 6.2 * SCALE, mats.lawnLite, x, y + 0.4, z, false);
@@ -820,17 +859,7 @@ function buildMall(THREE, mats, getGroundY) {
   }
 
   const [rx, rz] = surveyToScene(176, 1738.4);
-  const ry = getGroundY(rx, rz);
-  box(THREE, g, 46 * SCALE, 0.26, 8.4 * SCALE, mats.stoneRim, rx, ry + 0.3, rz, false);
-  const pool = box(THREE, g, 44.2 * SCALE, 0.14, 7.1 * SCALE, mats.darkWater, rx, ry + 0.48, rz, false);
-  pool.receiveShadow = true;
-  box(THREE, g, 44.6 * SCALE, 0.07, 0.22, mats.graniteLite, rx, ry + 0.56, rz - 3.45 * SCALE, false);
-  box(THREE, g, 44.6 * SCALE, 0.07, 0.22, mats.graniteLite, rx, ry + 0.56, rz + 3.45 * SCALE, false);
-
-  const [lx, lz] = surveyToScene(104, 1740);
-  const ly = getGroundY(lx, lz);
-  box(THREE, g, 18 * SCALE, 0.12, 10 * SCALE, mats.lawn, lx, ly + 0.18, lz - 12.2 * SCALE, false);
-  box(THREE, g, 18 * SCALE, 0.12, 10 * SCALE, mats.lawn, lx, ly + 0.18, lz + 12.2 * SCALE, false);
+  addMallBasin(THREE, g, mats, rx, rz, 46 * SCALE, 8.4 * SCALE, yMall);
 
   for (const side of [-1, 1]) {
     cyl(THREE, g, 0.07, 0.09, 7.4, mats.silver, px + side * 4.6, py + 3.9, pz - 8.8, 10);
@@ -839,9 +868,10 @@ function buildMall(THREE, mats, getGroundY) {
 
   for (const side of [-1, 1]) {
     for (let east = 112; east <= 304; east += 14) {
-      const south = 1738.2 + (east - 106) * 0.003 + side * 13.8;
-      const [x, z] = surveyToScene(east, south);
-      const y = getGroundY(x, z);
+      const treeEast = east === 112 ? 118 : east;
+      const south = 1738.2 + (treeEast - 106) * 0.003 + side * 13.8;
+      const [x, z] = surveyToScene(treeEast, south);
+      const y = treeEast <= 206 ? yMall - 0.03 : getGroundY(x, z);
       box(THREE, g, 6.8 * SCALE, 0.18, 6.8 * SCALE, mats.graniteDark, x, y + 0.12, z, false);
       box(THREE, g, 6.0 * SCALE, 0.14, 6.0 * SCALE, mats.lawn, x, y + 0.26, z, false);
       addCanopyTree(THREE, g, mats, x, y + 0.32, z, 1.55);
@@ -851,25 +881,20 @@ function buildMall(THREE, mats, getGroundY) {
   // Shaded colonnade bays along the full length of University Mall.
   for (const side of [-1, 1]) {
     for (let east = 116; east <= 304; east += 18) {
-      const south = 1738.2 + (east - 106) * 0.003 + side * 12.15;
-      const [x, z] = surveyToScene(east, south);
-      const y = getGroundY(x, z);
-      addMallColonnade(THREE, g, mats, x, y + 0.18, z, 16.4 * SCALE, true);
+      const bayEast = east === 116 ? 123 : east;
+      const south = 1738.2 + (bayEast - 106) * 0.003 + side * 12.15;
+      const [x, z] = surveyToScene(bayEast, south);
+      const y = bayEast <= 206 ? yMall : getGroundY(x, z) + 0.18;
+      addMallColonnade(THREE, g, mats, x, y, z, (east === 116 ? 9.6 : 16.4) * SCALE, true);
     }
   }
 
-  // Dark Beacon reflecting basin on the mall axis, readable from aerial shots.
+  // A single axial Beacon basin replaces the overlapping plaza pool meshes.
   const [gx, gz] = surveyToScene(118.5, 1740);
-  const gy = getGroundY(gx, gz);
-  box(THREE, g, 22.4 * SCALE, 0.22, 14.8 * SCALE, mats.graniteLite, gx, gy + 0.42, gz, false);
-  box(THREE, g, 20.6 * SCALE, 0.16, 13.2 * SCALE, mats.stoneRim, gx, gy + 0.58, gz, false);
-  const mallGatePool = box(THREE, g, 19.2 * SCALE, 0.14, 11.8 * SCALE, mats.darkWater, gx, gy + 0.72, gz, false);
-  mallGatePool.receiveShadow = true;
-  box(THREE, g, 19.6 * SCALE, 0.06, 0.22, mats.white, gx, gy + 0.8, gz - 6.05 * SCALE, false);
-  box(THREE, g, 19.6 * SCALE, 0.06, 0.22, mats.white, gx, gy + 0.8, gz + 6.05 * SCALE, false);
+  addMallBasin(THREE, g, mats, gx, gz, 22.4 * SCALE, 13.2 * SCALE, yMall);
 
-  // Extra granite stair flights stepping the Mall toward the Science Centre.
-  for (const east of [148, 214, 278]) {
+  // Keep secondary flights beyond the level reflecting-pool terrace.
+  for (const east of [214, 278]) {
     const [x, z] = surveyToScene(east, 1738.2);
     const y = getGroundY(x, z);
     for (let i = 0; i < 4; i++) {
@@ -885,14 +910,12 @@ function buildMall(THREE, mats, getGroundY) {
 function buildGateOfWisdom(THREE, mats, getGroundY) {
   const g = placeGroup(THREE, 'gate-of-wisdom', 91, 1740, getGroundY);
   g.rotation.y = Math.PI / 2;
-
-  // Grey granite Beacon plaza and library steps, with a dark reflecting basin.
-  for (let i = 0; i < 8; i++) {
-    box(THREE, g, 18.4 - i * 0.72, 0.14, 14.6 - i * 0.48, i % 2 ? mats.granite : mats.graniteLite, 0, 0.07 + i * 0.13, 0, false);
-  }
-  box(THREE, g, 12.8, 0.18, 9.4, mats.granite, 0, 1.16, 0, false);
-  box(THREE, g, 11.2, 0.08, 8.0, mats.pinkGranite, 0, 1.28, 0, false);
-  box(THREE, g, 12.2, 0.04, 8.8, mats.graniteLite, 0, 1.34, 0, false);
+  const grade = mallTerraceGrade(getGroundY);
+  // Preserve the sculptor's local coordinates while seating the bronze on the deck.
+  g.position.y = grade.top - 1.28;
+  g.userData.groundY = grade.top;
+  box(THREE, g, 12.8, 0.045, 9.4, mats.graniteLite, 0, 1.3025, 0, false);
+  box(THREE, g, 11.2, 0.025, 8.0, mats.pinkGranite, 0, 1.3375, 0, false);
 
   // Ju Ming Gate of Wisdom: two carved bronze masses, walk-through arch, split lintel.
   const leftPier = box(THREE, g, 1.72, 4.15, 1.62, mats.bronze, -3.55, 3.42, 0.02);
@@ -941,25 +964,7 @@ function buildGateOfWisdom(THREE, mats, getGroundY) {
     facet.rotation.y = ry;
   }
 
-  // Reflecting pool on the mall side of the Beacon, catching the bronze silhouette.
-  box(THREE, g, 28.8, 0.28, 16.4, mats.graniteLite, 0, 0.62, 18.6, false);
-  box(THREE, g, 27.2, 0.2, 14.8, mats.stoneRim, 0, 0.82, 18.6, false);
-  const plazaPool = box(THREE, g, 25.6, 0.18, 13.2, mats.darkWater, 0, 1.02, 18.6, false);
-  plazaPool.receiveShadow = true;
-  box(THREE, g, 26.4, 0.08, 0.28, mats.white, 0, 1.14, 11.85, false);
-  box(THREE, g, 26.4, 0.08, 0.28, mats.white, 0, 1.14, 25.35, false);
-  box(THREE, g, 0.28, 0.08, 13.6, mats.white, -13.15, 1.14, 18.6, false);
-  box(THREE, g, 0.28, 0.08, 13.6, mats.white, 13.15, 1.14, 18.6, false);
-  for (let i = 0; i < 8; i++) {
-    box(THREE, g, 22.8 - i * 0.28, 0.13, 1.25, i % 2 ? mats.granite : mats.graniteLite, 0, 0.08 + i * 0.12, 26.6 + i * 0.46, false);
-  }
-  // Library-side reflecting strip so the Gate reads from the Beacon steps.
-  box(THREE, g, 18.6, 0.2, 7.4, mats.graniteLite, 0, 0.42, -12.8, false);
-  box(THREE, g, 17.2, 0.12, 6.2, mats.darkWater, 0, 0.58, -12.8, false);
-  for (const side of [-1, 1]) {
-    box(THREE, g, 4.6, 0.22, 3.6, mats.graniteLite, side * 12.4, 0.62, 11.6, false);
-    box(THREE, g, 3.9, 0.1, 2.9, mats.darkWater, side * 12.4, 0.8, 11.6, false);
-  }
+  // Basin geometry belongs to buildMall so the rotated sculpture cannot duplicate it.
   return g;
 }
 
@@ -1143,31 +1148,59 @@ function buildRunRunShaw(THREE, mats, getGroundY) {
   const w = 96 * SCALE;
   const d = 42 * SCALE;
   const h = 40.4 * SCALE;
-  box(THREE, g, w + 2.4, 3.1, d + 2.2, mats.whiteConcrete, 0, 1.55, 0.4);
-  box(THREE, g, w * 0.18, h, d * 0.78, mats.charcoal, -w * 0.4, 3.1 + h / 2, -0.6);
-  box(THREE, g, w * 0.16, h * 0.92, d * 0.7, mats.charcoal, w * 0.4, 3.1 + h * 0.46, -0.8);
-  box(THREE, g, w * 0.62, h - 1.2, d * 0.62, mats.charcoal, 0.4, 3.1 + (h - 1.2) / 2, -1.4);
-
-  const facadeY = 3.1 + (h - 2.4) / 2;
-  const stripeColors = [0xc43b3b, 0xe07a2f, 0xe2c23a, 0x2f9a62, 0x2aa3a0, 0x3d8ec4, 0x5a4ea8, 0x7a3d9a];
-  const stripeMats = stripeColors.map((color) => mat(THREE, color, { roughness: 0.26, metalness: 0.18 }));
-  const stripes = 52;
+  const concrete = mat(THREE, 0xb8bfc2, { roughness: 0.69, metalness: 0.08 });
+  const base = 3.1;
+  const front = d / 2;
+  const recess = 0.48;
   const frameW = w * 0.78;
+  const wingW = (w - frameW) / 2;
+  const facadeY = base + h / 2;
+  const roofY = base + h;
+  box(THREE, g, w + 0.42, base, d + 0.42, mats.whiteConcrete, 0, base / 2, 0);
+  // The continuous rear volume ends exactly at the back of the glazing reveal.
+  box(THREE, g, w, h, d - recess, concrete, 0, facadeY, -recess / 2);
+  for (const side of [-1, 1]) {
+    const x = side * (frameW + wingW) / 2;
+    box(THREE, g, wingW, h, recess, concrete, x, facadeY, front - recess / 2);
+    box(THREE, g, 0.26, h, recess, mats.silver, side * (frameW / 2 - 0.13), facadeY, front - recess / 2);
+  }
+  const sill = 0.62;
+  const clearH = h - 2 * sill;
+  const clearW = frameW - 0.52;
+  for (const y of [base + sill / 2, roofY - sill / 2]) {
+    box(THREE, g, clearW, sill, recess, mats.silver, 0, y, front - recess / 2);
+  }
+  box(THREE, g, clearW, clearH, 0.08, mats.glassDeep, 0, facadeY, front - recess + 0.04, false);
+  const stripeColors = [0xb75d59, 0xc98b5c, 0xc5ad62, 0x649880, 0x559b9c, 0x5987a5, 0x747ca3, 0x926e96];
+  const stripeMats = stripeColors.map((color) => glass(THREE, color, 0.82));
+  const stripes = 52;
+  const pitch = clearW / stripes;
   for (let i = 0; i < stripes; i++) {
-    const t = (i / (stripes - 1) - 0.5) * 1.18;
-    const sx = ((i / (stripes - 1)) - 0.5) * frameW;
-    const sz = d / 2 + 1.15 + Math.cos(t) * 3.6;
-    const panel = box(THREE, g, frameW / stripes + 0.06, h - 4.4, 0.2, stripeMats[i % stripeMats.length], sx, facadeY, sz, false);
-    panel.rotation.y = t * 0.38;
+    const sx = -clearW / 2 + (i + 0.5) * pitch;
+    const tint = stripeMats[(Math.floor(i / 2) + Math.floor(i / 13)) % stripeMats.length];
+    // Each louver bears on the backing pane, behind the outer aluminium frame.
+    box(THREE, g, pitch * 0.84, clearH, 0.18, tint, sx, facadeY, front - recess + 0.17, false);
+    if (i > 0 && i % 2 === 0) {
+      box(THREE, g, 0.055, clearH, 0.31, mats.silver, sx - pitch / 2, facadeY, front - recess + 0.235, false);
+    }
   }
-  box(THREE, g, w * 0.82, 0.9, 2.4, mats.charcoal, 0.2, 3.1 + h - 0.4, d / 2 + 0.7);
-  box(THREE, g, w * 0.82, 0.7, 2.4, mats.charcoal, 0.2, 3.35, d / 2 + 0.7);
-  for (let i = 0; i < 6; i++) {
-    box(THREE, g, w * 0.74, 0.12, 0.18, mats.silver, 0.2, 5.4 + i * ((h - 8) / 6), d / 2 + 1.85, false);
+  const floors = 8;
+  for (let i = 0; i < floors; i++) {
+    const yy = base + sill + (i + 0.5) * clearH / floors;
+    const windowH = clearH / floors * 0.57;
+    box(THREE, g, w - 1.2, windowH, 0.09, mats.glassDeep, 0, yy, -front - 0.035, false);
+    for (const side of [-1, 1]) {
+      box(THREE, g, 0.09, windowH, d - 1.4, mats.glass, side * (w / 2 + 0.035), yy, -0.12, false);
+      box(THREE, g, wingW * 0.72, windowH, 0.09, mats.glassDeep, side * (frameW + wingW) / 2, yy, front + 0.035, false);
+    }
+    if (i > 0) {
+      box(THREE, g, clearW, 0.13, recess, mats.silver, 0, base + sill + i * clearH / floors, front - recess / 2, false);
+    }
   }
-  box(THREE, g, w + 0.5, 0.35, d + 0.5, mats.slate, 0, 3.1 + h + 0.15, 0.2, false);
-  box(THREE, g, 9.2, 2.4, 6.4, mats.charcoal, -6, 3.1 + h + 1.4, -2.2);
-  box(THREE, g, 4.6, 1.6, 3.2, mats.slate, 8.4, 3.1 + h + 1.0, -1.4);
+  box(THREE, g, w + 0.24, 0.28, d + 0.24, mats.silver, 0, roofY + 0.14, 0, false);
+  box(THREE, g, w - 0.48, 0.08, d - 0.48, mats.roof, 0, roofY + 0.32, 0, false);
+  box(THREE, g, 9.2, 2.4, 6.4, concrete, -6, roofY + 1.56, -2.2);
+  box(THREE, g, 4.6, 1.6, 3.2, mats.greyShaft, 8.4, roofY + 1.16, -1.4);
   return g;
 }
 
@@ -1264,7 +1297,9 @@ function buildMongEngineering(THREE, mats, getGroundY) {
   const w = 34 * SCALE;
   const d = 43 * SCALE;
   const h = 54.5 * SCALE;
-  box(THREE, g, w + 2.2, 3.4, d + 1.8, mats.silver, 0, 1.7, 0);
+  // Recess the ground floor on all four sides, including the road frontage.
+  box(THREE, g, w - 0.64, 3.2, d - 0.88, mats.silver, 0, 1.6, 0);
+  box(THREE, g, w - 0.16, 0.2, d - 0.16, mats.whiteConcrete, 0, 3.3, 0);
   box(THREE, g, w, h, d, mats.white, 0, 3.4 + h / 2, 0);
   const floors = 12;
   for (let i = 0; i < floors; i++) {
@@ -1275,8 +1310,8 @@ function buildMongEngineering(THREE, mats, getGroundY) {
     box(THREE, g, w + 0.55, 0.08, 0.42, mats.silver, 0, yy + 0.72, d / 2 + 0.22, false);
     box(THREE, g, w + 0.55, 0.08, 0.42, mats.silver, 0, yy + 0.72, -d / 2 - 0.22, false);
   }
-  box(THREE, g, 8.6, 4.2, 0.16, mats.glassDeep, 0, 2.3, d / 2 + 0.9, false);
-  box(THREE, g, 12.4, 0.22, 4.6, mats.silver, 0, 4.5, d / 2 + 1.8, false);
+  box(THREE, g, Math.min(8.6, w - 1.2), 2.85, 0.12, mats.glassDeep, 0, 1.625, d / 2 - 0.39, false);
+  box(THREE, g, Math.min(12.4, w - 0.8), 0.14, 0.48, mats.silver, 0, 3.12, d / 2 - 0.26, false);
   box(THREE, g, w + 0.3, 0.24, d + 0.3, mats.slate, 0, 3.4 + h + 0.12, 0, false);
   box(THREE, g, 7.2, 1.8, 5.4, mats.charcoal, -3, 3.4 + h + 1.05, 0);
   return g;
@@ -1339,8 +1374,35 @@ function academicSlab(THREE, mats, name, east, south, wM, dM, hM, floors, getGro
   const h = hM * SCALE;
   box(THREE, g, w, 0.5, d, mats.whiteConcrete, 0, 0.25, 0);
   box(THREE, g, w - 0.15, h, d - 0.15, wall, 0, 0.5 + h / 2, 0);
-  addRibbonWindows(THREE, g, mats, w, d, floors, 1.5, Math.max(1.4, (h - 1.2) / floors));
-  box(THREE, g, w + 0.2, 0.18, d + 0.2, mats.roof, 0, 0.5 + h + 0.1, 0, false);
+  const floorH = h / floors;
+  const roofY = 0.5 + h;
+  // Local facade coordinates give the short returns the same bay rhythm.
+  for (let face = 0; face < 4; face++) {
+    const elevation = new THREE.Group();
+    const span = face % 2 ? d : w;
+    const offset = (face % 2 ? w : d) / 2 - 0.075;
+    const yaw = face * Math.PI / 2;
+    elevation.rotation.y = yaw;
+    elevation.position.set(Math.sin(yaw) * offset, 0, Math.cos(yaw) * offset);
+    g.add(elevation);
+    const clear = span - 1.05;
+    const bays = Math.max(3, Math.round(clear / 1.85));
+    for (let f = 0; f < floors; f++) {
+      const yy = 0.5 + (f + 0.53) * floorH;
+      box(THREE, elevation, clear, floorH * 0.56, 0.09, f === 0 ? mats.glassBlue : mats.glassDeep, 0, yy, 0.04, false);
+      box(THREE, elevation, clear + 0.16, 0.09, 0.21, mats.silver, 0, yy - floorH * 0.28, 0.095, false);
+      box(THREE, elevation, span - 0.16, 0.13, 0.35, mats.whiteConcrete, 0, yy + floorH * 0.32, 0.165, false);
+    }
+    for (let k = 0; k <= bays; k++) {
+      const major = k % 4 === 0 || k === bays;
+      const xx = clear * (k / bays - 0.5);
+      box(THREE, elevation, major ? 0.16 : 0.065, h - 0.12, major ? 0.26 : 0.14, major ? mats.whiteConcrete : mats.silver, xx, 0.5 + h / 2, major ? 0.12 : 0.06, false);
+    }
+    const parapetSpan = face % 2 ? span - 0.52 : span - 0.15;
+    box(THREE, elevation, parapetSpan, 0.38, 0.19, mats.whiteConcrete, 0, roofY + 0.19, -0.095, false);
+    box(THREE, elevation, parapetSpan + 0.05, 0.085, 0.27, mats.silver, 0, roofY + 0.4225, -0.095, false);
+  }
+  box(THREE, g, w - 0.52, 0.12, d - 0.52, mats.roof, 0, roofY + 0.06, 0, false);
   return g;
 }
 

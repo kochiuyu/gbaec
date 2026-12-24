@@ -779,12 +779,10 @@ function buildEngineeringTower(THREE, mats, getGroundY, spec) {
   g.position.set(placed.x, placed.y, placed.z);
   const h = spec.heightM * SCALE;
   const podiumH = spec.podiumH ?? 2.4;
-  const podium = extrudeLocal(
-    THREE,
-    placed.local.map(([x, z]) => [x * 1.08, z * 1.08]),
-    podiumH,
-    mats.sandstone,
-  );
+  const podiumRing = spec.ring === RINGS.mong
+    ? placed.local
+    : placed.local.map(([x, z]) => [x * 1.08, z * 1.08]);
+  const podium = extrudeLocal(THREE, podiumRing, podiumH, mats.sandstone);
   g.add(podium);
   const shaft = extrudeLocal(THREE, placed.local, h - podiumH, spec.wall || mats.sand);
   shaft.position.y = podiumH;
@@ -859,30 +857,19 @@ function buildMongEngineering(THREE, mats, getGroundY) {
   });
   g.add(tower);
 
+  // The tower's own surveyed ring is the only ground-floor solid. Do not
+  // extrude the separate triangular approach polygon over University Avenue.
   const podium = new THREE.Group();
   podium.name = 'mong-engineering-podium';
-  const placed = placeGroup(getGroundY, RINGS.mongPodium);
-  podium.position.set(placed.x, placed.y, placed.z);
-  const slab = extrudeLocal(THREE, placed.local, 2.2, mats.sandstone);
-  podium.add(slab);
-  addRoofCap(THREE, podium, placed.local, 2.2, mats);
-  addEdgeWindows(THREE, podium, placed.local, {
-    y0: 0.35,
+  tower.add(podium);
+  addEdgeWindows(THREE, podium, localRing(RINGS.mong), {
+    y0: 0.28,
     floors: 1,
-    floorH: 1.6,
-    glassMat: mats.glassLite,
-    mullionMat: mats.mullion,
+    floorH: 2.48,
+    glassMat: mats.glassDeep,
+    mullionMat: mats.metal,
     bandMat: mats.trim,
   });
-  g.add(podium);
-
-  // Glazed curtain accent on the University Avenue face.
-  const [gx, gz] = surveyToScene(351, 1876);
-  const gy = getGroundY(gx, gz);
-  box(THREE, g, 12.4, 18.5, 0.16, mats.glassLite, gx, gy + 12.4, gz, false);
-  for (let i = -5; i <= 5; i++) {
-    box(THREE, g, 0.08, 18.2, 0.1, mats.mullion, gx + i * 1.1, gy + 12.4, gz - 0.08, false);
-  }
   return g;
 }
 
@@ -1017,6 +1004,53 @@ function buildEstherLee(THREE, mats, getGroundY) {
   return g;
 }
 
+function addAcademicElevations(THREE, parent, ring, mats, base, floors, floorH, roofY, trim, glazing) {
+  // Compute outward normals from the actual survey winding, including returns.
+  let area = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    area += a[0] * b[1] - b[0] * a[1];
+  }
+  const outward = area >= 0 ? -1 : 1;
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, az] = ring[i];
+    const [bx, bz] = ring[(i + 1) % ring.length];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.18) continue;
+    const face = new THREE.Group();
+    face.position.set((ax + bx) / 2, 0, (az + bz) / 2);
+    face.rotation.y = -Math.atan2(dz, dx);
+    parent.add(face);
+    const edge = (width, height, depth, material, x, y, projection) => {
+      box(THREE, face, width, height, depth, material, x, y, outward * projection, false);
+    };
+    // A narrow metal weather cap and a darker reveal finish every roof edge.
+    edge(len, 0.12, 0.18, mats.ribGrey, 0, roofY + 0.06, 0.005);
+    edge(len, 0.25, 0.16, trim, 0, roofY + 0.245, -0.005);
+    edge(len + 0.035, 0.075, 0.245, mats.metal, 0, roofY + 0.4075, 0.005);
+    if (len < 1.05) continue;
+    const clear = len - 0.42;
+    const bays = Math.max(1, Math.round(clear / 1.5));
+    const pitch = clear / bays;
+    for (let f = 0; f < floors; f++) {
+      const yy = base + (f + 0.52) * floorH;
+      const glassH = floorH * 0.59;
+      edge(clear, glassH, 0.1, glazing, 0, yy, 0.045);
+      edge(clear + 0.08, 0.075, 0.19, mats.metal, 0, yy - glassH / 2, 0.085);
+      edge(len - 0.06, 0.12, 0.3, trim, 0, yy + glassH / 2 + 0.075, 0.14);
+      edge(clear, 0.045, 0.12, mats.mullion, 0, yy + glassH * 0.19, 0.085);
+    }
+    for (let k = 0; k <= bays; k++) {
+      const pier = k === 0 || k === bays || k % 4 === 0;
+      const xx = -clear / 2 + k * pitch;
+      edge(pier ? 0.14 : 0.06, floors * floorH - 0.06, pier ? 0.26 : 0.15, pier ? trim : mats.mullion, xx, base + floors * floorH / 2, pier ? 0.12 : 0.07);
+    }
+  }
+}
+
 function buildPommerenke(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'pommerenke-student-centre';
@@ -1031,13 +1065,10 @@ function buildPommerenke(THREE, mats, getGroundY) {
   const mass = extrudeLocal(THREE, placed.local, 11.8, mats.tileWhite);
   mass.position.y = 2.4;
   body.add(mass);
-  addRoofCap(THREE, body, placed.local, 14.3, mats);
-  addParapetCoping(THREE, body, placed.local, 14.32, mats, mats.tileWhite);
-  addPhotoFacade(THREE, body, placed.local, {
-    y0: 2.7, floors: 6, floorH: 1.8, glassMat: mats.glassLite, mullionMat: mats.tileWhite,
-    bandMat: mats.sandstone, wallMat: mats.warm, balcony: true, railMat: mats.metal,
-  });
-  addSunFins(THREE, body, placed.local, mats.finCream, 2.8, 11.2, 1.4);
+  addRoofCap(THREE, body, placed.local, 14.2, mats);
+  addAcademicElevations(THREE, body, placed.local, mats, 2.65, 6, 1.86, 14.2, mats.tileWhite, mats.glassDeep);
+  // Warm tile spandrels contrast with the blue-grey curtain wall and white fins.
+  addSunFins(THREE, body, placed.local, mats.sandstone, 2.68, 11.1, 2.9);
   addRecessedLobby(THREE, body, mats, 0.4, 2.4, 5.6, 5.4, 2.6, 1.8, 0.2);
   for (let i = 0; i < 4; i++) {
     box(THREE, body, 9.4 - i * 0.4, 0.16, 3.4, mats.tileWhite, 1.2, 4.6 + i * 1.85, 6.4, false);
@@ -1254,13 +1285,9 @@ function buildHoTimBuilding(THREE, mats, getGroundY) {
   const body = extrudeLocal(THREE, placed.local, 12.8, mats.cream);
   body.position.y = 1.6;
   g.add(body);
-  addRoofCap(THREE, g, placed.local, 14.5, mats);
-  addParapetCoping(THREE, g, placed.local, 14.52, mats, mats.warm);
-  addPhotoFacade(THREE, g, placed.local, {
-    y0: 1.9, floors: 7, floorH: 1.7, glassMat: mats.glassDeep, mullionMat: mats.cream,
-    bandMat: mats.pinkBand, wallMat: mats.cream,
-  });
-  addSunFins(THREE, g, placed.local, mats.warm, 1.85, 12.2, 1.3);
+  addRoofCap(THREE, g, placed.local, 14.4, mats);
+  addAcademicElevations(THREE, g, placed.local, mats, 1.84, 7, 1.74, 14.4, mats.warm, mats.glassDeep);
+  addSunFins(THREE, g, placed.local, mats.cream, 1.88, 12.1, 2.7);
   // Photo: cream/brick teaching wings, recessed horizontal bands, sheltered ground colonnade.
   addColonnade(THREE, g, mats, 0.2, 4.6, 6, 1.85, 2.35, 'x');
   box(THREE, g, 11.4, 0.16, 2.6, mats.canopy, 0.2, 2.55, 4.7);

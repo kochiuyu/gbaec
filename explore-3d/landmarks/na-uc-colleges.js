@@ -337,7 +337,9 @@ function makePalette(THREE) {
     rawTower: mat(THREE, 0xcfc6b4, { roughness: 0.78 }),
     rawTowerLite: mat(THREE, 0xddd4c4, { roughness: 0.72 }),
     rawTowerDark: mat(THREE, 0x9e9688, { roughness: 0.84 }),
-    ladyTower: mat(THREE, 0x3f3c38, { roughness: 0.88 }),
+    ladyTower: mat(THREE, 0xc4beb4, { roughness: 0.88 }),
+    ladyTowerBand: mat(THREE, 0xb5afa5, { roughness: 0.9 }),
+    recessedGlass: glass(THREE, 0x304d5b, 1),
     timber: mat(THREE, 0x3d2a1c, { roughness: 0.68 }),
     pine: mat(THREE, 0x1f4a2c, { roughness: 0.88 }),
     skyMirror: new THREE.MeshStandardMaterial({
@@ -460,6 +462,40 @@ function finRow(THREE, parent, mats, span, h, y, faceZ, count, finW = 0.16, finD
   }
 }
 
+// Four outward-facing elevations, measured from the actual opaque wall faces.
+// Glass projects just beyond the wall but sits behind the fins and sill noses.
+function framedElevations(THREE, parent, mats, w, d, levels, paneH, baysX, baysZ, opts = {}) {
+  const { x = 0, z = 0, finW = 0.14, projection = 0.3, sillH = 0.16,
+    frame = mats.fin, sill = mats.trim, glazing = mats.recessedGlass,
+    margin = 0.58, continuous = false } = opts;
+  for (let side = 0; side < 4; side++) {
+    const lateral = side % 2 === 1;
+    const span = (lateral ? d : w) - 2 * margin;
+    const depth = (lateral ? w : d) / 2;
+    const bays = lateral ? baysZ : baysX;
+    const face = new THREE.Group();
+    face.position.set(x, 0, z);
+    face.rotation.y = side * Math.PI / 2;
+    parent.add(face);
+    for (const yy of levels) {
+      box(THREE, face, span, paneH, 0.08, glazing, 0, yy, depth + 0.045, false);
+      box(THREE, face, span + finW, sillH, projection + 0.08, sill,
+        0, yy - paneH / 2 - sillH / 2, depth + projection / 2 - 0.02, false);
+      box(THREE, face, span + finW, 0.1, projection, frame,
+        0, yy + paneH / 2 + 0.05, depth + projection / 2 - 0.02, false);
+      if (!continuous) finRow(THREE, face, mats, span, paneH + 0.12, yy, depth, bays, finW, projection);
+    }
+    if (continuous) {
+      const bottom = levels[0] - paneH / 2 - sillH;
+      const top = levels[levels.length - 1] + paneH / 2 + 0.1;
+      for (let i = 0; i <= bays; i++) {
+        box(THREE, face, finW, top - bottom, projection, frame,
+          -span / 2 + i * span / bays, (bottom + top) / 2, depth + projection * 0.35, false);
+      }
+    }
+  }
+}
+
 function colonnade(THREE, parent, mats, span, z, y0, h, count) {
   const n = Math.max(3, count);
   for (let i = 0; i < n; i++) {
@@ -481,11 +517,39 @@ function stairFlight(THREE, parent, mats, w, steps, x, z0, dir = 1) {
 
 function hideLegacyCollegeHeroes(root) {
   const names = new Set(['pavilion-of-harmony', 'new-asia-water-tower', 'united-water-tower']);
+  // The roadside arch is supplied by the host map, not constructed by this module.
+  // Move only explicitly named gate groups; never translate road or sign meshes.
+  const gateNames = new Set([
+    'new-asia-gate', 'new-asia-stone-gate', 'new-asia-road-gate',
+    'new-asia-entrance-gate', 'new-asia-entrance-arch', 'new-asia-college-gate',
+  ]);
+  const relocatedGates = new WeakSet();
+  const [gateX, gateZ] = surveyToScene(410.0, 1574.0);
   const hide = () => {
     const host = root.parent;
     if (!host) return false;
     let found = false;
     host.traverse((obj) => {
+      const gateKey = (obj.name || '').trim().toLowerCase().replace(/[ _]+/g, '-');
+      if (obj.isGroup && gateNames.has(gateKey) && !relocatedGates.has(obj)) {
+        // The eastern Round Square verge is beyond the amphitheatre's outer
+        // radius. Preserve the original arch heading and local ground clearance.
+        let ancestor = obj.parent;
+        while (ancestor && ancestor !== root && !relocatedGates.has(ancestor)) ancestor = ancestor.parent;
+        if (!ancestor && obj.parent) {
+          const oldPos = obj.position.clone();
+          obj.parent.localToWorld(oldPos);
+          root.worldToLocal(oldPos);
+          const ground = root.userData.getGroundY;
+          const clearance = Math.max(0, Math.min(1.5, oldPos.y - ground(oldPos.x, oldPos.z)));
+          const target = oldPos.clone().set(gateX, ground(gateX, gateZ) + clearance, gateZ);
+          root.localToWorld(target);
+          obj.parent.worldToLocal(target);
+          obj.position.copy(target);
+          obj.updateMatrix();
+          relocatedGates.add(obj);
+        }
+      }
       if (!names.has(obj.name)) return;
       let p = obj;
       let ours = false;
@@ -568,8 +632,11 @@ function buildUnitedWaterTower(THREE, mats, getGroundY) {
   placeAt(g, 77.5, 1591.5, getGroundY);
   const h = 36.4 * SCALE;
 
-  // Lady Tower: darker board-formed shaft with vertical grooves and curved shoulders.
+  // Lady Tower: weathered warm-grey concrete, with shallow horizontal formwork joints.
   box(THREE, g, 3.35, h - 8.6, 3.85, mats.ladyTower, 0, (h - 8.6) / 2, 0);
+  for (let yy = 0.82; yy < h - 9.0; yy += 0.76) {
+    box(THREE, g, 3.41, 0.045, 3.91, mats.ladyTowerBand, 0, yy, 0, false);
+  }
   for (const sx of [-0.95, -0.48, 0, 0.48, 0.95]) {
     box(THREE, g, 0.12, h - 9.0, 0.52, mats.rawTowerDark, sx, (h - 9.0) / 2, 1.9, false);
     box(THREE, g, 0.12, h - 9.0, 0.52, mats.rawTowerDark, sx, (h - 9.0) / 2, -1.9, false);
@@ -583,6 +650,11 @@ function buildUnitedWaterTower(THREE, mats, getGroundY) {
   right.rotation.z = -Math.PI / 2;
   addMesh(g, right, true);
   box(THREE, g, 13.4, 6.25, 7.25, mats.ladyTower, 0, h - 2.85, 0);
+  // Narrow casting lifts wrap the tank without obscuring the curved shoulders.
+  for (let i = 0; i < 8; i++) {
+    box(THREE, g, 13.48, 0.055, 7.33, mats.ladyTowerBand, 0, h - 5.55 + i * 0.74, 0, false);
+  }
+  box(THREE, g, 13.56, 0.16, 7.41, mats.concrete, 0, h + 0.19, 0, false);
   box(THREE, g, 12.6, 0.26, 7.25, mats.rawTowerLite, 0, h + 0.22, 0, false);
   box(THREE, g, 8.2, 0.08, 0.08, mats.metal, 0, h + 0.56, 3.05, false);
   box(THREE, g, 8.2, 0.08, 0.08, mats.metal, 0, h + 0.56, -3.05, false);
@@ -603,10 +675,15 @@ function buildUnitedWaterTower(THREE, mats, getGroundY) {
 function buildPavilion(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'pavilion-of-harmony';
-  placeAt(g, 564.0, 1518.0, getGroundY);
-  g.rotation.y = 0.12;
+  // Keep the terrace north of Chih Hsing and west of Grace Tien. The pool's
+  // local +X axis points northeast in the east/south survey coordinate frame.
+  placeAt(g, 574.0, 1507.0, getGroundY);
+  g.rotation.y = Math.PI / 4;
+  // The original deck dimensions are metre-sized, unlike the surrounding hostels.
+  // Bring the complete ensemble into campus scale without removing any planting.
+  g.scale.setScalar(SCALE * 0.94);
 
-  // Cliff-edge terrace, stone steps, crescent infinity pool facing Tolo Harbour (+X).
+  // Cliff-edge terrace, stone steps and crescent infinity pool facing Tolo Harbour.
   box(THREE, g, 38.4, 0.62, 32.2, mats.poolDeck, 1.4, 0.3, 0);
   stairFlight(THREE, g, mats, 8.8, 8, -15.0, 10.2, -1);
   box(THREE, g, 31.6, 0.22, 24.8, mats.poolRim, 2.4, 0.68, -0.45, false);
@@ -624,10 +701,13 @@ function buildPavilion(THREE, mats, getGroundY) {
   pool.scale.set(1.42, 0.7, 1);
   pool.position.set(4.6, 0.98, -1.4);
   addMesh(g, pool, false);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(13.9, 0.34, 12, 96), mats.poolRim);
+  // Leave the harbour-facing arc open: no raised stone ring across the infinity edge.
+  const rimGeo = new THREE.TorusGeometry(13.9, 0.24, 10, 80, Math.PI * 1.46);
+  rimGeo.rotateZ(Math.PI * 0.27);
+  const rim = new THREE.Mesh(rimGeo, mats.poolRim);
   rim.rotation.x = Math.PI / 2;
   rim.scale.set(1.42, 0.7, 1);
-  rim.position.set(4.6, 0.98, -1.4);
+  rim.position.set(4.6, 0.94, -1.4);
   addMesh(g, rim, false);
 
   // Iconic banyan rising from a stone island in the crescent pool.
@@ -637,11 +717,11 @@ function buildPavilion(THREE, mats, getGroundY) {
   addPine(THREE, g, mats, -14.2, 1.18, 3.6, 1.55);
 
   // Infinity lip on the harbour edge so the water reads as a sky mirror.
-  box(THREE, g, 0.18, 0.08, 20.2, mats.poolRim, 16.15, 0.9, -1.3, false);
-  box(THREE, g, 2.15, 0.05, 19.6, mats.skyMirror, 17.15, 0.99, -1.3, false);
-  box(THREE, g, 7.2, 0.04, 19.2, mats.skyMirror, 19.55, 0.95, -1.3, false);
-  box(THREE, g, 0.16, 1.05, 20.4, mats.poolDeck, 21.35, 0.28, -1.3, false);
-  box(THREE, g, 8.4, 0.08, 20.8, mats.stone, 19.8, 0.18, -1.3, false);
+  box(THREE, g, 7.35, 0.05, 17.8, mats.skyMirror, 19.55, 0.965, -1.4, false);
+  box(THREE, g, 0.14, 0.08, 17.9, mats.poolRim, 23.24, 0.92, -1.4, false);
+  box(THREE, g, 0.12, 0.84, 17.8, mats.cascade, 23.32, 0.54, -1.4, false);
+  box(THREE, g, 0.16, 1.05, 18.2, mats.poolDeck, 23.12, 0.28, -1.4, false);
+  box(THREE, g, 8.4, 0.08, 19.2, mats.stone, 19.4, 0.18, -1.4, false);
 
   // Floating dark-timber pavilion deck with glass canopy.
   box(THREE, g, 22.6, 0.22, 13.2, mats.timber, 0.4, 1.42, 9.4);
@@ -663,7 +743,7 @@ function buildPavilion(THREE, mats, getGroundY) {
   box(THREE, g, 8.8, 0.38, 1.3, mats.stone, 0.1, 1.38, 9.2);
   addPine(THREE, g, mats, 10.2, 0.58, 10.2, 1.72);
   addPine(THREE, g, mats, -12.4, 0.58, 9.4, 1.58);
-  addPine(THREE, g, mats, 12.0, 0.5, -10.2, 1.42);
+  addPine(THREE, g, mats, 9.4, 0.5, -14.0, 1.42);
   addPine(THREE, g, mats, -11.6, 0.5, -10.4, 1.5);
   addPine(THREE, g, mats, 6.8, 0.5, -11.8, 1.35);
   addPine(THREE, g, mats, -4.2, 0.5, -12.2, 1.28);
@@ -675,9 +755,9 @@ function buildPavilion(THREE, mats, getGroundY) {
   box(THREE, g, 0.06, 1.05, 9.0, mats.plaque, -13.84, 1.42, 1.2, false);
 
   const trees = [
-    [-12.6, -9.4, 1.48], [10.2, -11.0, 1.55], [-13.6, 6.4, 1.35],
-    [13.0, 7.4, 1.38], [2.8, -12.4, 1.58], [-7.6, -12.0, 1.36],
-    [15.0, 4.8, 1.26], [-14.4, -2.6, 1.24], [0.4, 13.2, 1.22],
+    [-12.6, -9.4, 1.48], [5.2, -14.2, 1.55], [-13.6, 6.4, 1.35],
+    [13.0, 12.4, 1.38], [2.8, -12.4, 1.58], [-7.6, -12.0, 1.36],
+    [15.4, 10.2, 1.26], [-14.4, -2.6, 1.24], [0.4, 13.2, 1.22],
   ];
   for (const [tx, tz, sc] of trees) addTree(THREE, g, mats, tx, 0.22, tz, sc);
   return g;
@@ -740,25 +820,21 @@ function buildChienMuLibrary(THREE, mats, getGroundY) {
 
   // Cantilevered upper reading mass with square window grids.
   box(THREE, g, w + 3.0, 3.55, d + 2.5, mats.ivory, 0, 8.75, 0);
-  for (let row = 0; row < 2; row++) {
-    for (let i = -3; i <= 3; i++) {
-      box(THREE, g, 1.15, 1.15, 0.12, mats.glassDeep, i * 2.15, 8.15 + row * 1.35, (d + 2.5) / 2 + 0.06, false);
-      box(THREE, g, 1.15, 1.15, 0.12, mats.glassDeep, i * 2.15, 8.15 + row * 1.35, -(d + 2.5) / 2 - 0.06, false);
-    }
-  }
-  for (const yy of [2.35, 4.35, 6.25]) {
-    ribbonFace(THREE, g, mats, w, yy, d / 2, 0.7);
-    ribbonFace(THREE, g, mats, w, yy, -d / 2, 0.66);
-    box(THREE, g, 0.08, 0.66, d * 0.86, mats.glass, w / 2 + 0.05, yy, 0, false);
-    box(THREE, g, 0.08, 0.66, d * 0.86, mats.glass, -w / 2 - 0.05, yy, 0, false);
-  }
-  ribbonFace(THREE, g, mats, w + 1.6, 8.65, (d + 1.9) / 2, 0.82);
-  finRow(THREE, g, mats, w + 1.4, 2.8, 8.65, (d + 1.9) / 2, 10, 0.14, 0.28);
-  windowGrid(THREE, g, mats, w + 2.4, d + 2.0, 2, 8, 8.15, 1.35, mats.glassDeep);
-  roofTrim(THREE, g, mats, w + 2.2, d + 1.9, 10.45);
+  // The cantilever is wider than the podium. Frame its true outer faces,
+  // including the formerly blank east and west reading-room elevations.
+  framedElevations(THREE, g, mats, w + 3.0, d + 2.5, [8.05, 9.46], 1.02, 10, 10, {
+    finW: 0.32, projection: 0.4, sillH: 0.21, frame: mats.ivory,
+    sill: mats.limestone, margin: 0.78, continuous: true,
+  });
+  framedElevations(THREE, g, mats, w, d, [2.35, 4.35, 6.16], 0.84, 8, 8, {
+    finW: 0.2, projection: 0.34, sillH: 0.2, frame: mats.white,
+    sill: mats.stone, margin: 0.66, continuous: true,
+  });
+  box(THREE, g, w + 3.18, 0.18, d + 2.68, mats.limestone, 0, 7.06, 0, false);
+  roofTrim(THREE, g, mats, w + 3.0, d + 2.5, 10.59);
   box(THREE, g, 5.4, 1.05, 4.2, mats.roof, 3.4, 11.0, -2.2);
 
-  box(THREE, g, 8.6, 2.8, 0.12, mats.glassLite, 0, 1.85, d / 2 + 0.08, false);
+  box(THREE, g, 8.6, 2.8, 0.12, mats.glassLite, 0, 1.85, d / 2 + 0.39, false);
   box(THREE, g, 10.2, 0.16, 3.2, mats.trim, 0, 3.4, d / 2 + 1.4);
   stairFlight(THREE, g, mats, 10.4, 6, 0, d / 2 + 4.2, 1);
   // Courtyard paving between Ch'ien Mu Library, Cheng Ming and New Asia Circle.
@@ -981,32 +1057,40 @@ function buildWuChungLibrary(THREE, mats, getGroundY) {
   const d = 35.3 * SCALE;
   box(THREE, g, w + 0.5, 0.9, d + 0.5, mats.stone, 0, 0.45, 0);
 
-  // Stacked cantilevered slabs with chamfered white fascias and ribbon glass.
-  box(THREE, g, w, 3.3, d, mats.white, 0, 2.55, 0);
-  box(THREE, g, w + 7.2, 2.95, d + 4.6, mats.ivory, 0, 5.65, 0);
-  box(THREE, g, w + 9.6, 2.85, d + 6.0, mats.white, 0, 8.4, 0);
-  box(THREE, g, w + 4.8, 0.42, d + 4.6, mats.trim, 0, 4.22, 0, false);
-  box(THREE, g, w + 7.4, 0.42, d + 5.6, mats.trim, 0, 7.08, 0, false);
-  box(THREE, g, w + 8.8, 0.2, d + 5.2, mats.ivory, 0, 9.82, 0, false);
-  box(THREE, g, w + 9.2, 0.14, d + 5.6, mats.limestone, 0, 9.98, 0, false);
-  box(THREE, g, w + 7.4, 0.18, 0.48, mats.limestone, 0, 9.42, (d + 4.4) / 2 + 0.2, false);
-  for (const [yy, span, depth] of [[5.6, w + 4.0, d + 3.2], [8.25, w + 5.6, d + 4.4]]) {
-    const chamfer = box(THREE, g, span * 0.98, 0.48, 0.62, mats.ivory, 0, yy + 1.18, depth / 2 + 0.18, false);
-    chamfer.rotation.x = -0.38;
-    const chamferN = box(THREE, g, span * 0.98, 0.48, 0.62, mats.ivory, 0, yy + 1.18, -depth / 2 - 0.18, false);
-    chamferN.rotation.x = 0.38;
+  // Slab dimensions are shared by the concrete, glazing and exterior waffle
+  // frames so even the deepest cantilever cannot bury its window ribbons.
+  const tiers = [
+    { sw: w, sd: d, height: 3.3, cy: 2.55, wy: 2.52, ph: 1.1, nx: 8, nz: 10, wall: mats.white },
+    { sw: w + 7.2, sd: d + 4.6, height: 2.95, cy: 5.65, wy: 5.59, ph: 1.14, nx: 12, nz: 13, wall: mats.ivory },
+    { sw: w + 9.6, sd: d + 6.0, height: 2.85, cy: 8.4, wy: 8.28, ph: 1.12, nx: 13, nz: 14, wall: mats.white },
+  ];
+  for (const { sw, sd, height, cy, wy, ph, nx, nz, wall } of tiers) {
+    box(THREE, g, sw, height, sd, wall, 0, cy, 0);
+    framedElevations(THREE, g, mats, sw, sd, [wy], ph, nx, nz, {
+      finW: 0.17, projection: 0.46, sillH: 0.22, margin: 0.48,
+      frame: mats.white, sill: mats.ivory, glazing: mats.recessedGlass, continuous: true,
+    });
+    // Projecting horizontal eyebrows leave a shadow reveal above the dark glass.
+    box(THREE, g, sw + 0.94, 0.22, sd + 0.94, mats.ivory, 0, wy + ph / 2 + 0.21, 0, false);
+    box(THREE, g, sw + 0.68, 0.14, sd + 0.68, mats.trim, 0, cy - height / 2 + 0.08, 0, false);
   }
-  for (const [yy, span, depth] of [[2.55, w, d / 2], [5.55, w + 3.2, d / 2 + 1.2], [8.15, w + 4.6, d / 2 + 1.6]]) {
-    ribbonFace(THREE, g, mats, span, yy, depth, 0.62);
-    ribbonFace(THREE, g, mats, span, yy, -depth, 0.58);
-    box(THREE, g, span * 0.92, 0.55, 0.42, mats.ivory, 0, yy + 0.72, depth + 0.28, false);
-    box(THREE, g, span * 0.92, 0.55, 0.42, mats.ivory, 0, yy + 0.72, -depth - 0.28, false);
-    const cols = 10;
-    for (let c = 0; c < cols; c++) {
-      const xx = -span / 2 + 0.8 + (c + 0.5) * ((span - 1.6) / cols);
-      box(THREE, g, 0.08, 0.62, 0.08, mats.trim, xx, yy, depth + 0.08, false);
+  for (const { sw, sd, wy, ph } of tiers.slice(1)) {
+    for (const sign of [-1, 1]) {
+      const bevel = box(THREE, g, sw + 0.48, 0.26, 0.45, mats.ivory,
+        0, wy + ph / 2 + 0.4, sign * (sd / 2 + 0.18), false);
+      bevel.rotation.x = -sign * 0.36;
+      const sideBevel = box(THREE, g, 0.45, 0.26, sd + 0.48, mats.ivory,
+        sign * (sw / 2 + 0.18), wy + ph / 2 + 0.4, 0, false);
+      sideBevel.rotation.z = sign * 0.36;
     }
   }
+  // Continuous dark clerestory below a thin, contrasting concrete roof coping.
+  const topW = tiers[2].sw;
+  const topD = tiers[2].sd;
+  box(THREE, g, topW + 0.54, 0.18, topD + 0.54, mats.limestone, 0, 9.79, 0, false);
+  box(THREE, g, topW - 0.34, 0.55, topD - 0.34, mats.recessedGlass, 0, 10.14, 0, false);
+  box(THREE, g, topW + 0.26, 0.14, topD + 0.26, mats.slate, 0, 10.47, 0, false);
+  box(THREE, g, topW + 0.58, 0.16, topD + 0.58, mats.ivory, 0, 10.61, 0, false);
 
   // Twin board-formed stair towers with rounded crowns, matching the Wu Chung photo.
   for (const sx of [-3.55, 3.55]) {
@@ -1029,7 +1113,7 @@ function buildWuChungLibrary(THREE, mats, getGroundY) {
   }
 
   colonnade(THREE, g, mats, 12.6, -d / 2 - 1.5, 0.9, 2.5, 6);
-  box(THREE, g, 8.2, 2.4, 0.1, mats.glassLite, 0, 1.7, -d / 2 - 0.08, false);
+  box(THREE, g, 8.2, 2.4, 0.1, mats.glassLite, 0, 1.7, -d / 2 - 0.46, false);
   stairFlight(THREE, g, mats, 10.4, 5, 0, -d / 2 - 4.4, -1);
   return g;
 }
@@ -1043,15 +1127,24 @@ function buildTCCheng(THREE, mats, getGroundY) {
   const h = 18.0 * SCALE;
   box(THREE, g, w + 0.5, 0.8, d + 0.5, mats.stone, 0, 0.4, 0);
   box(THREE, g, w, h, d, mats.white, 0, 0.8 + h / 2, 0);
-  // West teaching return from OSM wings.
-  box(THREE, g, 22 * SCALE, 16.4 * SCALE, 18 * SCALE, mats.ivory, -w / 2 - 6.4, 0.8 + 8.2 * SCALE, -4.2);
-
-  for (let i = 0; i < 5; i++) {
-    const yy = 1.9 + i * 1.85;
-    ribbonFace(THREE, g, mats, w, yy, d / 2, 0.7);
-    ribbonFace(THREE, g, mats, w, yy, -d / 2, 0.66);
-  }
-  finRow(THREE, g, mats, w, h * 0.9, 0.8 + h / 2, d / 2, 14, 0.14, 0.26);
+  // West teaching return from OSM wings, with its own facade origin and roof.
+  const wing = new THREE.Group();
+  wing.position.set(-w / 2 - 6.4, 0, -4.2);
+  g.add(wing);
+  const wingW = 22 * SCALE;
+  const wingD = 18 * SCALE;
+  const wingH = 16.4 * SCALE;
+  box(THREE, wing, wingW + 0.38, 0.8, wingD + 0.38, mats.stone, 0, 0.4, 0);
+  box(THREE, wing, wingW, wingH, wingD, mats.ivory, 0, 0.8 + wingH / 2, 0);
+  framedElevations(THREE, g, mats, w, d, [1.9, 3.75, 5.6, 7.45, 9.3], 0.86, 14, 4, {
+    finW: 0.19, projection: 0.34, sillH: 0.23, frame: mats.white,
+    sill: mats.stone, margin: 0.52, continuous: true,
+  });
+  framedElevations(THREE, wing, mats, wingW, wingD, [1.84, 3.58, 5.32, 7.06, 8.8], 0.8, 6, 5, {
+    finW: 0.2, projection: 0.32, sillH: 0.22, frame: mats.ivory,
+    sill: mats.trim, margin: 0.54, continuous: true,
+  });
+  roofTrim(THREE, wing, mats, wingW, wingD, 0.8 + wingH + 0.08);
   roofTrim(THREE, g, mats, w, d, 0.8 + h + 0.08);
 
   // Covered walkway along United Road.

@@ -510,6 +510,7 @@ function makePalette(THREE) {
     skylight: mat(THREE, 0xa9cdd6, { roughness: 0.12, metalness: 0.26, extra: { transparent: true, opacity: 0.8 } }),
     solar: mat(THREE, 0x15263c, { roughness: 0.26, metalness: 0.4 }),
     solarFrame: mat(THREE, 0x8b949a, { roughness: 0.34, metalness: 0.5 }),
+    boardwalkRail: mat(THREE, 0x51483e, { roughness: 0.46, metalness: 0.58 }),
     gold: goldFacet(0xf0c45c, 0.7, 0.16),
     goldLite: goldFacet(0xffe3a0, 0.64, 0.14),
     goldDeep: goldFacet(0xd4a03a, 0.74, 0.2),
@@ -862,6 +863,44 @@ function ecoRoof(site) {
     || site.kind === '22e' || site.style === 'jade';
 }
 
+// Test the complete rack footprint, including its setback, against roof edges
+// and courtyards. Corner-only tests miss concave parapets and narrow notches.
+function roofRackClearance(site, outerRing) {
+  const rings = [site.ring, outerRing, ...(site.holes || [])].map(ring =>
+    ring.map(([east, south]) => surveyToScene(east, south)),
+  );
+  return (cx, cz, halfX, halfZ, setback = 0.24) => {
+    const hx = halfX + setback;
+    const hz = halfZ + setback;
+    for (let r = 0; r < rings.length; r++) {
+      const ring = rings[r];
+      if (ring.length < 3) {
+        if (r < 2) return false;
+        continue;
+      }
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const ax = ring[j][0] - cx;
+        const az = ring[j][1] - cz;
+        const bx = ring[i][0] - cx;
+        const bz = ring[i][1] - cz;
+        if ((az > 0) !== (bz > 0) && ax + (bx - ax) * (-az) / (bz - az) > 0) {
+          inside = !inside;
+        }
+        if (Math.min(ax, bx) > hx || Math.max(ax, bx) < -hx
+          || Math.min(az, bz) > hz || Math.max(az, bz) < -hz) continue;
+        const dx = bx - ax;
+        const dz = bz - az;
+        if (Math.abs(dx * az - dz * ax) <= Math.abs(dx) * hz + Math.abs(dz) * hx) {
+          return false;
+        }
+      }
+      if (r < 2 ? !inside : inside) return false;
+    }
+    return true;
+  };
+}
+
 function addRoofDetail(THREE, group, site, yTop, mats) {
   if (site.podium) return;
   const parapetRing = scaleRing(site.ring, 0.97);
@@ -871,7 +910,7 @@ function addRoofDetail(THREE, group, site, yTop, mats) {
   );
   addMesh(group, parapet);
   const coping = new THREE.Mesh(
-    extrudeRing(THREE, scaleRing(site.ring, 0.985), site.holes, 0.07, yTop + 0.36),
+    extrudeRing(THREE, scaleRing(site.ring, 0.978), site.holes, 0.055, yTop + 0.36),
     mats.coping,
   );
   addMesh(group, coping, false);
@@ -910,16 +949,28 @@ function addRoofDetail(THREE, group, site, yTop, mats) {
   if (site.heightM >= 26 || ecoRoof(site)) {
     const cols = ecoRoof(site) || site.heightM >= 42 ? 5 : 3;
     const rows = ecoRoof(site) ? 2 : 1;
+    const fits = roofRackClearance(site, parapetRing);
+    const [ce, cs] = ringCentroid(parapetRing);
+    const [cx, cz] = surveyToScene(ce, cs);
     for (let r = 0; r < rows; r++) {
       for (let i = 0; i < cols; i++) {
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.05, 1.08), mats.solarFrame);
-        frame.position.set(x - 3.1 + i * 1.55, yTop + 0.24, z + 1.35 + r * 1.2);
-        frame.rotation.x = -0.22;
+        const px = cx + (i - (cols - 1) / 2) * 1.55;
+        const pz = cz + 1.86 + r * 1.08;
+        if (!fits(px, pz, 0.745, 0.51)) continue;
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.49, 0.045, 0.98), mats.solarFrame);
+        frame.position.set(px, yTop + 0.56, pz);
+        frame.rotation.x = -0.18;
         addMesh(group, frame, false);
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.07, 1.08), mats.solar);
-        panel.position.set(x - 3.1 + i * 1.55, yTop + 0.28, z + 1.35 + r * 1.2);
-        panel.rotation.x = -0.22;
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.43, 0.04, 0.92), mats.solar);
+        panel.position.set(px, yTop + 0.604, pz);
+        panel.rotation.x = -0.18;
         addMesh(group, panel, false);
+        for (const side of [-0.34, 0.34]) {
+          const rackH = 0.145 + side * Math.tan(0.18);
+          const rack = new THREE.Mesh(new THREE.BoxGeometry(1.28, rackH, 0.045), mats.solarFrame);
+          rack.position.set(px, yTop + 0.415 + rackH / 2, pz + side);
+          addMesh(group, rack, false);
+        }
       }
     }
   }
@@ -928,18 +979,19 @@ function addRoofDetail(THREE, group, site, yTop, mats) {
 function addRoofCanopy(THREE, group, site, yTop, mats) {
   if (site.podium) return;
   const ring = site.ring;
+  const canopyRing = scaleRing(ring, 0.93);
   const canopy = new THREE.Mesh(
-    extrudeRing(THREE, scaleRing(ring, 1.18), site.holes, 0.13, yTop + 0.62),
+    extrudeRing(THREE, canopyRing, site.holes, 0.13, yTop + 0.62),
     mats.canopy,
   );
   addMesh(group, canopy, false);
   const lip = new THREE.Mesh(
-    extrudeRing(THREE, scaleRing(ring, 1.2), site.holes, 0.06, yTop + 0.73),
-    mats.silver,
+    extrudeRing(THREE, scaleRing(ring, 0.945), site.holes, 0.045, yTop + 0.75),
+    mats.coping,
   );
   addMesh(group, lip, false);
   const soffit = new THREE.Mesh(
-    extrudeRing(THREE, scaleRing(ring, 1.12), site.holes, 0.04, yTop + 0.52),
+    extrudeRing(THREE, scaleRing(ring, 0.91), site.holes, 0.06, yTop + 0.56),
     mats.silver,
   );
   addMesh(group, soffit, false);
@@ -948,23 +1000,42 @@ function addRoofCanopy(THREE, group, site, yTop, mats) {
   const [cx, cz] = surveyToScene(ce, cs);
   const phase = sitePhase(site);
   const pergolaCount = phase === 1 ? 7 : 5;
+  const fits = roofRackClearance(site, canopyRing);
+  let rackScale = 1;
+  while (rackScale >= 0.45 && !fits(cx, cz, 3.3 * rackScale, 2.8 * rackScale)) {
+    rackScale -= 0.05;
+  }
+  if (rackScale < 0.45) return;
   for (let i = 0; i < pergolaCount; i++) {
     const t = (i + 0.5) / pergolaCount - 0.5;
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 5.6), mats.aluminium);
-    beam.position.set(cx + t * 6.4, yTop + 1.08, cz);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 5.6 * rackScale), mats.solarFrame);
+    beam.position.set(cx + t * 6.4 * rackScale, yTop + 0.98, cz);
     addMesh(group, beam, false);
   }
   for (const side of [-2.6, 2.6]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.07, 0.08), mats.aluminium);
-    rail.position.set(cx, yTop + 1.08, cz + side);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(6.6 * rackScale, 0.07, 0.07), mats.solarFrame);
+    rail.position.set(cx, yTop + 0.92, cz + side * rackScale);
     addMesh(group, rail, false);
+    for (const end of [-2.8, 2.8]) {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.13, 0.075), mats.solarFrame);
+      foot.position.set(cx + end * rackScale, yTop + 0.855, cz + side * rackScale);
+      addMesh(group, foot, false);
+    }
   }
   if (site.heightM >= 28) {
     for (let i = 0; i < 4; i++) {
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.05, 1.05), mats.solar);
-      panel.position.set(cx - 2.4 + i * 1.55, yTop + 1.14, cz + 1.7);
+      const px = cx + (i - 1.5) * 1.55 * rackScale;
+      const pz = cz + 1.7 * rackScale;
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(1.45 * rackScale, 0.05, 1.05 * rackScale), mats.solar);
+      panel.position.set(px, yTop + 1.045 + 0.095 * rackScale, pz);
       panel.rotation.x = -0.18;
       addMesh(group, panel, false);
+      for (const side of [-0.4, 0.4]) {
+        const rackH = 0.01 + (0.095 + side * Math.tan(0.18)) * rackScale;
+        const support = new THREE.Mesh(new THREE.BoxGeometry(1.4 * rackScale, rackH, 0.045), mats.solarFrame);
+        support.position.set(px, yTop + 1.01 + rackH / 2, pz + side * rackScale);
+        addMesh(group, support, false);
+      }
     }
   }
 }
@@ -1326,12 +1397,7 @@ function buildGoldenEgg(THREE, site, mats, getGroundY, podiumY) {
   annexRoof.position.set(ax, y + 3.82, az);
   annexRoof.rotation.y = EGG_YAW;
   addMesh(group, annexRoof, false);
-  const stair = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.4, 3.1), mats.aluminium);
-  stair.position.set(ax + 2.3, y + 1.35, az);
-  stair.rotation.z = -0.46;
-  stair.rotation.y = EGG_YAW;
-  addMesh(group, stair, false);
-
+  // Keep the annex circulation inside its envelope, clear of the reflection plaza.
   group.userData.groundY = y;
   group.userData.height = (centreH + 10.2) * SCALE;
   return group;
@@ -1890,6 +1956,39 @@ function buildWaterfront(THREE, mats, podiumY) {
     lawn.rotation.y = yaw;
     addMesh(group, lawn, false);
   }
+
+  // Close the northern podium return at the actual footprint boundary rather
+  // than extending the waterfront apron across the harbour or planting strips.
+  const northSouth = 650;
+  let eastEnd = null;
+  for (let east = shore[0][0]; east >= 0; east -= 1) {
+    if (inScienceParkFootprint(east, northSouth + 0.5, 0)) {
+      eastEnd = east;
+      break;
+    }
+  }
+  if (eastEnd !== null) {
+    let westEnd = eastEnd;
+    while (westEnd > 0 && inScienceParkFootprint(westEnd - 1, northSouth + 0.5, 0)) {
+      westEnd -= 1;
+    }
+    const [x0, z0] = surveyToScene(westEnd, northSouth);
+    const [x1, z1] = surveyToScene(eastEnd, northSouth);
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len > 0.4) {
+      const yaw = Math.atan2(x1 - x0, z1 - z0);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.72, 3.2, len + 0.12), mats.seawall);
+      wall.name = 'pak-shek-kok-north-seawall';
+      wall.position.set((x0 + x1) / 2, podiumY - 1.44, (z0 + z1) / 2);
+      wall.rotation.y = yaw;
+      addMesh(group, wall, false);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.12, len + 0.2), mats.copingLite);
+      cap.name = 'pak-shek-kok-north-coping';
+      cap.position.set((x0 + x1) / 2, podiumY + 0.21, (z0 + z1) / 2);
+      cap.rotation.y = yaw;
+      addMesh(group, cap, false);
+    }
+  }
   return group;
 }
 
@@ -1898,7 +1997,17 @@ function addBoardwalk(THREE, group, mats, a, b, lakeY, width = 3.4) {
   const [x1, z1] = surveyToScene(b[0], b[1]);
   const len = Math.hypot(x1 - x0, z1 - z0);
   if (len < 0.6) return;
-  const yaw = Math.atan2(x1 - x0, z1 - z0);
+  // Reject any span whose swept deck or end piers enter the Golden Egg plaza.
+  // Checking the nearest point also catches long chords with distant midpoints.
+  const [eggX, eggZ] = surveyToScene(EGG_EAST, EGG_SOUTH);
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const nearest = Math.max(0, Math.min(1,
+    ((eggX - x0) * dx + (eggZ - z0) * dz) / (len * len),
+  ));
+  const clearance = Math.max(EGG_POOL_RADIUS_M, 26.8) * SCALE + width / 2 + 0.65;
+  if (Math.hypot(x0 + nearest * dx - eggX, z0 + nearest * dz - eggZ) < clearance) return;
+  const yaw = Math.atan2(dx, dz);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.14, len), mats.wood);
   deck.position.set((x0 + x1) / 2, lakeY + 0.28, (z0 + z1) / 2);
   deck.rotation.y = yaw;
@@ -1907,21 +2016,44 @@ function addBoardwalk(THREE, group, mats, a, b, lakeY, width = 3.4) {
   stone.position.set((x0 + x1) / 2, lakeY + 0.18, (z0 + z1) / 2);
   stone.rotation.y = yaw;
   addMesh(group, stone, false);
-  for (const end of [[x0, z0], [x1, z1]]) {
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(width - 0.3, 0.4, 1.15), mats.stone);
-    pier.position.set(end[0], lakeY + 0.16, end[1]);
+  const pierBottom = lakeY - 2.4;
+  const pierTop = lakeY + 0.19;
+  const bays = Math.max(1, Math.ceil(len / 9));
+  for (let i = 0; i <= bays; i++) {
+    const t = i / bays;
+    const px = x0 + dx * t;
+    const pz = z0 + dz * t;
+    const pier = new THREE.Mesh(
+      new THREE.BoxGeometry(width - 0.54, pierTop - pierBottom, 0.62),
+      mats.pierDark,
+    );
+    pier.position.set(px, (pierTop + pierBottom) / 2, pz);
     pier.rotation.y = yaw;
     addMesh(group, pier, false);
   }
-  for (const side of [-(width * 0.42), width * 0.42]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.4, len), mats.aluminium);
-    rail.position.set(
-      (x0 + x1) / 2 + Math.cos(yaw) * side,
-      lakeY + 0.52,
-      (z0 + z1) / 2 - Math.sin(yaw) * side,
+  const postCount = Math.max(1, Math.ceil(len / 2.4));
+  for (const side of [-(width * 0.44), width * 0.44]) {
+    const ox = Math.cos(yaw) * side;
+    const oz = -Math.sin(yaw) * side;
+    for (const height of [0.62, 0.91]) {
+      const profile = height > 0.8 ? 0.045 : 0.025;
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(profile, profile, len), mats.boardwalkRail);
+      rail.position.set((x0 + x1) / 2 + ox, lakeY + height, (z0 + z1) / 2 + oz);
+      rail.rotation.y = yaw;
+      addMesh(group, rail, false);
+    }
+    const posts = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.042, 0.58, 0.042), mats.boardwalkRail, postCount + 1,
     );
-    rail.rotation.y = yaw;
-    addMesh(group, rail, false);
+    const matrix = new THREE.Matrix4();
+    for (let i = 0; i <= postCount; i++) {
+      const t = i / postCount;
+      matrix.makeRotationY(yaw);
+      matrix.setPosition(x0 + dx * t + ox, lakeY + 0.63, z0 + dz * t + oz);
+      posts.setMatrixAt(i, matrix);
+    }
+    posts.instanceMatrix.needsUpdate = true;
+    group.add(posts);
   }
 }
 
@@ -1972,18 +2104,12 @@ function buildLakes(THREE, data, mats, podiumY) {
     for (let i = 0; i < boardwalk.length; i++) {
       const a = boardwalk[i];
       const b = boardwalk[(i + 1) % boardwalk.length];
-      const midE = (a[0] + b[0]) / 2;
-      const midS = (a[1] + b[1]) / 2;
-      if (Math.hypot(midE - EGG_EAST, midS - EGG_SOUTH) < 26) continue;
       addBoardwalk(THREE, group, mats, a, b, lakeY, 2.8);
     }
 
-    const bridges = [
-      [[692, 948], [748, 936]],
-      [[708, 992], [756, 978]],
-      [[734, 918], [768, 942]],
-    ];
-    for (const [a, b] of bridges) addBoardwalk(THREE, group, mats, a, b, lakeY, 3.3);
+    // Retain the southern pedestrian crossing only. The northern diagonal
+    // chords compete with the reflection basin and interrupt the open water.
+    addBoardwalk(THREE, group, mats, [708, 992], [756, 978], lakeY, 3.3);
 
     buildAmphitheatre(THREE, group, mats, lakeY);
 
