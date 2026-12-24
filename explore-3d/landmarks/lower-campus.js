@@ -9,6 +9,8 @@ import { harbourSite, buildHillsideHall, roofFrame, box as panel } from './surve
 
 const HUA_LIEN = harbourSite('hua-lien-tang', 'hua-lien', [58, 690]);
 const TANG = harbourSite('chung-chi-tang', 'chung-chi-tang', [62, 691]);
+const MING = harbourSite('ming-hua-tang', 'ming-hua', [13, 280], [611, 1966]);
+const YING = harbourSite('ying-lin-tang', 'ying-lin', [67, 702], [662, 2058]);
 const SCALE = 0.55;
 const ANCHOR_E = 636;
 const ANCHOR_S = 2529;
@@ -2077,58 +2079,52 @@ function buildChungChiTang(THREE, mats, getGroundY) {
   return hall;
 }
 
-function addHostelWindows(THREE, mats, group, w, d, floors, floorH, wallMat) {
+// Each window row starts and ends on a single wall. This keeps the
+// horizontal bands on the two arms of the hostel aligned at the elbow.
+function hostelBays(THREE, face, mats, span, h, floors, trim, balcony = false) {
+  const count = Math.max(1, Math.round((span - 0.22) / 1.82));
+  const step = (span - 0.25) / count;
+  const pitch = (h - 0.18) / floors;
   for (let f = 0; f < floors; f++) {
-    const y = 0.7 + f * floorH;
-    addMesh(group, box(THREE, w * 0.86, floorH * 0.42, 0.08, mats.glassDeep, 0, y, d / 2 + 0.05), false);
-    addMesh(group, box(THREE, w * 0.86, floorH * 0.42, 0.08, mats.glassDeep, 0, y, -d / 2 - 0.05), false);
-    addMesh(group, box(THREE, w + 0.12, 0.12, d + 0.12, wallMat, 0, y + floorH * 0.42, 0), false);
-  }
-}
-
-function buildLowerCampusHostel(THREE, mats, toScene, getGroundY, spec) {
-  const g = new THREE.Group();
-  g.name = spec.id;
-  const pad = footprintGround(toScene, getGroundY, spec.ring);
-  const [ce, cs] = ringCentroid(spec.ring);
-  const [x, z] = toScene(ce, cs);
-  g.position.set(x, pad.y, z);
-  const h = spec.heightM * 0.55;
-  addMesh(g, box(THREE, spec.w, h, spec.d, spec.wall, 0, h / 2, 0));
-  addMesh(g, box(THREE, spec.w + 0.3, 0.18, spec.d + 0.3, mats.roofWhite, 0, h + 0.08, 0), false);
-  if (spec.pitch) {
-    const roof = box(THREE, spec.w + 0.5, 0.16, spec.d * 0.62, mats.tileDeep, 0, h + 0.85, 0);
-    roof.rotation.x = 0.18;
-    addMesh(g, roof);
-  }
-  addHostelWindows(THREE, mats, g, spec.w, spec.d, spec.floors, h / spec.floors, spec.trim || mats.white);
-  if (spec.balconies) {
-    for (let f = 1; f < spec.floors; f++) {
-      addMesh(g, box(THREE, spec.w * 0.9, 0.08, 0.55, mats.concreteLite, 0, f * (h / spec.floors), spec.d / 2 + 0.28), false);
+    const y = 0.16 + f * pitch;
+    for (let j = 0; j < count; j++) {
+      const x = (j - (count - 1) / 2) * step;
+      panel(THREE, face, step * 0.76, pitch * 0.61, 0.08, trim, x, y + pitch * 0.51, 0.04, false);
+      panel(THREE, face, step * 0.68, pitch * 0.51, 0.07, mats.glassDeep, x, y + pitch * 0.51, 0.1, false);
+      panel(THREE, face, 0.065, pitch * 0.54, 0.08, trim, x, y + pitch * 0.51, 0.13, false);
+    }
+    if (balcony && f > 0) {
+      panel(THREE, face, span - 0.16, 0.12, 0.61, trim, 0, y, 0.31);
+      panel(THREE, face, span - 0.22, 0.34, 0.08, mats.whiteSoft, 0, y + 0.21, 0.57);
+      panel(THREE, face, span - 0.22, 0.06, 0.07, mats.metal, 0, y + 0.51, 0.57);
+    } else {
+      panel(THREE, face, span - 0.19, 0.08, 0.21, trim, 0, y + pitch * 0.17, 0.11, false);
     }
   }
-  g.userData.anchor = [x, pad.y + h + 3, z];
-  return g;
 }
 
-function buildLowerCampusHostels(THREE, mats, toScene, getGroundY) {
+function buildLowerCampusHostels(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'chung-chi-lower-hostels';
-  const specs = [
-    {
-      id: 'ming-hua-tang', ring: [
-        [634.0, 1976.0], [638.0, 1967.0], [620.0, 1959.0], [582.0, 1962.0], [582.0, 1973.0], [604.0, 1967.0],
-      ],
-      w: 28.5, d: 9.4, heightM: 14.4, floors: 4, wall: mats.cream, trim: mats.whiteSoft, balconies: true, pitch: true,
-    },
-    {
-      id: 'ying-lin-tang', ring: [
-        [638.0, 2055.0], [617.0, 2050.0], [616.0, 2061.0], [638.0, 2065.0], [666.0, 2065.0], [668.0, 2054.0], [644.0, 2049.0],
-      ],
-      w: 26.8, d: 8.6, heightM: 12.6, floors: 4, wall: mat(THREE, 0xc98978, { roughness: 0.72 }), trim: mats.concreteLite, balconies: true,
-    },
-  ];
-  for (const spec of specs) g.add(buildLowerCampusHostel(THREE, mats, toScene, getGroundY, spec));
+  const peach = mat(THREE, 0xe8b397);
+  const rose = mat(THREE, 0xc98978);
+  for (const site of [MING, YING]) {
+    const ming = site === MING;
+    const block = buildHillsideHall(THREE, mats, getGroundY, site, ming ? peach : rose, (face, span, h, i) => {
+      const front = i === site.front;
+      hostelBays(THREE, face, mats, span, h, site.floors, mats.whiteSoft, front || i === site.side);
+      if (!front) return;
+      panel(THREE, face, 2.36, 1.6, 0.12, mats.glassDark, 0, 0.88, 0.25);
+      panel(THREE, face, 3.7, 0.16, 1.08, mats.white, 0, 1.72, 0.56);
+      for (const x of [-1.63, 1.63]) {
+        panel(THREE, face, 0.18, 1.66, 0.18, mats.cream, x, 0.84, 0.93);
+      }
+    });
+    const core = roofFrame(THREE, block, site, ...site.core, site.front);
+    panel(THREE, core, 2.9, 0.84, 1.9, mats.cream, 0, 0.42, 0);
+    panel(THREE, core, 3.12, 0.12, 2.1, mats.white, 0, 0.89, 0);
+    g.add(block);
+  }
   g.add(buildHuaLien(THREE, mats, getGroundY));
   g.add(buildChungChiTang(THREE, mats, getGroundY));
   return g;
@@ -2306,18 +2302,8 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
     surveyBox: [624, 1826, 664, 1862],
     sceneBox: sceneBoxFromSurvey([624, 1826, 664, 1862]),
   },
-  {
-    id: 'ming-hua-tang',
-    name: 'Ming Hua Tang',
-    surveyBox: [576, 1954, 644, 1988],
-    sceneBox: sceneBoxFromSurvey([576, 1954, 644, 1988]),
-  },
-  {
-    id: 'ying-lin-tang',
-    name: 'Ying Lin Tang',
-    surveyBox: [612, 2044, 672, 2072],
-    sceneBox: sceneBoxFromSurvey([612, 2044, 672, 2072]),
-  },
+  lowerExclusion(MING),
+  lowerExclusion(YING),
   lowerExclusion(HUA_LIEN),
   lowerExclusion(TANG),
 ];
@@ -2359,7 +2345,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildStadium(THREE, mats, toScene, getGroundY));
   root.add(buildHaddonCaveField(THREE, mats, toScene, getGroundY));
   root.add(buildUniversitySportsCentre(THREE, mats, toScene, getGroundY));
-  root.add(buildLowerCampusHostels(THREE, mats, toScene, getGroundY));
+  root.add(buildLowerCampusHostels(THREE, mats, getGroundY));
   root.add(buildCytArrivalPlaza(THREE, mats, toScene, getGroundY));
   root.add(buildCuhkmcApron(THREE, mats, toScene, getGroundY));
   root.add(buildHyattGardenTerrace(THREE, mats, toScene, getGroundY));
