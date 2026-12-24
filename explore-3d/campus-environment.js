@@ -2744,7 +2744,14 @@ export function applyCampusEnvironment(campusRoot, data, onRoad) {
   recolorTerrain(campusRoot, data, sampler);
   addForestCanopy(campusRoot, data, sampler, flatten, onRoad);
   addCutSlopeWalls(campusRoot, data, sampler, flatten);
-  rebuildFacades(campusRoot, data, sampler, flatten);
+  // campus.js already builds articulated walls and roofs using the active
+  // landmark exclusions. A second shell can briefly bring back excluded
+  // footprints (including the detached block beside Hall 4) before it hides.
+  if (campusRoot.getObjectByName('osm-articulated-roofs')) {
+    campusRoot.userData.facadeBuildings = campusRoot.userData.buildingStats.kept;
+  } else {
+    rebuildFacades(campusRoot, data, sampler, flatten);
+  }
   upgradeHarbour(campusRoot);
   campusRoot.userData.environment = 'cuhk-photo-match';
   const scene = campusRoot.parent;

@@ -251,6 +251,8 @@ function isClosed(line) {
 // Keep the existing junctions. The dormitory access lane must pass through
 // an 8 m gap beneath the footbridge, then turn north of Yat Sen Hall.
 const SHAW_HOSTEL_ACCESS = '230172684';
+const HALL_FOUR_LOOP = '746662492';
+const RESIDENCE_LANE_TWO = '135264403';
 const VILLAGE_PATH = '135191013';
 const SINGLE_LANE_HALF = 1.05;
 
@@ -502,19 +504,21 @@ function fitCampusRoad(id, line) {
     // Turn between the two International House stair bays.
     return [[-14, 1302], [-5, 1303], [4.5, 1308], ...line.slice(1)];
   }
-  if (id === '746662492') {
+  if (id === HALL_FOUR_LOOP) {
     // Hall 4 has a projecting west stair bay. Keep its access loop
     // joined at both ends and tangent to the long east wall.
     const junction = [19.1, 1256.3];
     return [
-      [14, 1260], junction, [20, 1265], [24, 1273], [35, 1282],
-      [44, 1284], [55, 1281], [59, 1277], [55, 1256], [48, 1237],
-      [39.2, 1235.6], [31, 1239], junction,
+      [14, 1260], junction, [21.7, 1263.2], [25, 1271], [35.5, 1280],
+      [45, 1282], [54, 1279.5], [56.5, 1276], [55.6, 1270], [48.5, 1248],
+      [44, 1238], [41, 1235.9], [37, 1236.5], [34.5, 1238.7], junction,
     ];
   }
-  if (id === '135264403') {
+  if (id === RESIDENCE_LANE_TWO) {
     // Keep the shared junction on Residence Lane 2 clear of House 2.
     return line.flatMap(([e, s]) => {
+      if (e === 60.7 && s === 1306.8) return [[61.2, 1309.3], [e, s], [59.5, 1304.6]];
+      if (e === 53.3 && s === 1300.9) return [[55.7, 1301.5], [e, s], [48, 1300.3]];
       if (e === 11.4 && s === 1261.1) return [[14, 1260]];
       if (e === 22.1 && s === 1286.2) return [[17.8, 1285.8], [16, 1276]];
       return [[e, s]];
@@ -1095,6 +1099,11 @@ function inWaterfrontJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (e > 0 && e < 78 && s > 1242 && s < 1334) {
+    // Keep the hostel loop and House 1 feeder clear at Residence Lane 2.
+    return hypot2(e, s, 16, 1258) < 10 || hypot2(e, s, 33.3, 1298.7) < 10
+      || hypot2(e, s, 61.4, 1319.1) < 12;
+  }
   return inUnitedJunction(e, s) || inWaterfrontJunction(e, s);
 }
 
@@ -2330,13 +2339,14 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
+    if (id === HALL_FOUR_LOOP || id === RESIDENCE_LANE_TWO) bendSteps.set(rawRoads.length, 0.55);
     if (EAST_SERVICE.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (id === WATER_SPORTS_ACCESS) bendSteps.set(rawRoads.length, 0.72);
     const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE || id === EAST_BLOCK_DRIVE;
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
+    const single = id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.65 m lanes per direction, with separate inner kerbs.
     const width = SCIENCE_PARK_PAIR.has(id) ? 3.65 * SCALE
