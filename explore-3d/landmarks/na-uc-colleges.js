@@ -170,7 +170,22 @@ function unitedSite(id, surveyId, osmIds, floors, wall, accent, core) {
 }
 
 const UNITED_SITES = [
-  unitedSite('tc-cheng-building', 'tc-cheng', [192, 357, 163, 76, 214], 5, 'white', 'trim', [34.1, 1546.6]),
+  unitedSite('tc-cheng-building', 'tc-cheng', [76], 5, 'white', 'trim', [34.1, 1546.6]),
+  // Campus 357 is the combined outline. Stop at the end of the
+  // surveyed teaching block and retain the curved west elevation.
+  // Inner court © OpenStreetMap contributors, relation 3086286.
+  {
+    id: 'tc-cheng-west', name: 'T.C. Cheng west wing', osmIds: [192, 357, 163, 214],
+    ring: [
+      [-42, 1539], [-42, 1537], [-42, 1535], [-41, 1533], [-40, 1530], [-39, 1528],
+      [-38, 1526], [-35, 1523], [-33, 1522], [-31, 1520], [-28, 1518], [-23, 1517],
+      [-19, 1516], [-15, 1515], [-11, 1515], [-10, 1517], [-7, 1517], [-7, 1523],
+      [6, 1523], [6, 1530], [10, 1530], [10, 1539], [-3, 1539], [-3, 1541],
+      [-6, 1541], [-6, 1556.3375], [-33, 1556], [-34, 1539],
+    ],
+    courts: [[[-20.29, 1541.93], [-20.29, 1548.18], [-10.8, 1548.19], [-10.8, 1541.93]]],
+    h: 21, floors: 6, wall: 'white', accent: 'trim', core: [-23, 1529], blocksWalks: true,
+  },
   unitedSite('wu-chung-library', 'wu-chung', [291, 162], 3, 'white', 'ivory', [32, 1582.1]),
   unitedSite('cheung-chuk-shan-amenities', 'cheung-chuk-shan-amenities-building', [292, 111], 3, 'white', 'ivory', [136.6, 1573]),
   // Campus 136 and the east end of 292 agree on the court-side wing.
@@ -572,13 +587,13 @@ function addRingWindows(THREE, parent, local, y0, height, floors, glassMat, fram
   }
 }
 
-function addRingRibbons(THREE, parent, mats, local, y0, height, floors, paneH = 0.62) {
+function addRingRibbons(THREE, parent, mats, local, y0, height, floors, paneH = 0.62, minLen = 4.2) {
   const pitch = height / Math.max(1, floors);
   for (let i = 0; i < local.length; i++) {
     const a = local[i];
     const b = local[(i + 1) % local.length];
     const [nx, nz, len] = outwardNormal(local, a, b, parent.userData.winding);
-    if (len < 4.2) continue;
+    if (len < minLen) continue;
     const yaw = Math.atan2(nx, nz);
     const mx = (a[0] + b[0]) * 0.5 + nx * 0.06;
     const mz = (a[1] + b[1]) * 0.5 + nz * 0.06;
@@ -1105,7 +1120,9 @@ function buildUnitedSite(THREE, mats, getGroundY, site) {
   }, 0));
   const h = site.h * SCALE;
   const pitch = h / site.floors;
-  addSurveySkirt(THREE, g, mats, local, ground);
+  // Keep party walls flush where a surveyed wing meets its extension.
+  const attached = site.id.startsWith('tc-cheng-') || site.id.startsWith('cheung-chuk-shan-');
+  addSurveySkirt(THREE, g, mats, local, ground, attached ? 1 : undefined);
 
   const courts = (site.courts || []).map((ring) => localRingFromSurvey(ring, ground.east, ground.south));
   function slab(ring, y, depth, material) {
@@ -1132,6 +1149,15 @@ function buildUnitedSite(THREE, mats, getGroundY, site) {
       addRingRibbons(THREE, g, mats, local, 0, pitch * 2, 2, 0.8);
       addRingRibbons(THREE, g, mats, local, pitch * 2, pitch, 1, 1.65);
       addRingFins(THREE, g, mats, local, h - pitch / 2, pitch, 6, 2.1);
+    } else if (site.id === 'tc-cheng-west') {
+      // The short facets around the curved end form a continuous
+      // run of narrow panes, without a column at every vertex.
+      addRingRibbons(THREE, g, mats, local, 0, h, site.floors, 0.84, 0.9);
+      addRingFins(THREE, g, mats, local, h / 2, h, 4.1, 1.8);
+      const inner = new THREE.Group();
+      inner.userData.winding = g.userData.winding;
+      g.add(inner);
+      addRingRibbons(THREE, inner, mats, courts[0], 0, h, site.floors, 0.84, 2);
     } else if (site.id === 'tc-cheng-building' || site.id === 'tsang-shiu-tim-building') {
       addRingRibbons(THREE, g, mats, local, 0, h, site.floors, 0.84);
       addRingFins(THREE, g, mats, local, h / 2, h, 5, 1.8);
