@@ -8,8 +8,8 @@
  * Architecture follows Wikimedia Commons / CUHK photographs: University
  * Library finned reading floors, Tin Ka Ping crown, Gate of Wisdom,
  * University Mall granite paving, Science Centre courtyard and crest drum,
- * Run Run Shaw rainbow fins, Lady Shaw circular windows, Ho Sin-Hang and
- * Mong engineering towers, Mong Man Wai lime shaft, Lee Shau Kee,
+ * Run Run Shaw rainbow fins, Lady Shaw circular windows,
+ * Mong Man Wai lime shaft, Lee Shau Kee,
  * Sir Run Run Shaw Hall, Benjamin Franklin Centre and the 50 m pool.
  */
 const SCALE = 0.55;
@@ -119,8 +119,6 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   exclusion('mong-man-wai-building', [
     [457, 1636], [506, 1636], [506, 1690], [500, 1690], [500, 1719], [457, 1719],
   ]),
-  exclusion('ho-sin-hang-engineering', ringBox(268.4, 1878.4, 315.6, 1938.6)),
-  exclusion('william-mong-engineering', ringBox(333.4, 1873.4, 368.6, 1917.6)),
   exclusion('sir-run-run-shaw-hall', ringBox(246.4, 1646.4, 301.6, 1688.6)),
   exclusion('university-administration-building', ringBox(57.4, 1785.4, 109.6, 1814.6)),
   exclusion('cho-yiu-conference-hall', ringBox(40.4, 1779.4, 62.6, 1795.6)),
@@ -162,8 +160,6 @@ export const CENTRAL_UPPER_LABELS = [
   labelAt('rrs', 'Run Run Shaw Science Building', 365, 1804, 32, { band: 'mid', priority: 9 }),
   labelAt('lady-shaw', 'Lady Shaw Building', 248.2, 1803.9, 18, { band: 'mid', priority: 16 }),
   labelAt('mmw', 'Mong Man Wai Building', 484, 1678, 32, { band: 'mid', priority: 12 }),
-  labelAt('ho-sin-hang', 'Ho Sin-Hang Engineering Building', 290, 1906, 40, { band: 'mid', priority: 17 }),
-  labelAt('mong-eng', 'William M.W. Mong Engineering Building', 352, 1896, 40, { band: 'mid', priority: 18 }),
   labelAt('pool', 'University Swimming Pool', 148, 1812, 6, { band: 'mid', priority: 13 }),
   labelAt('bfc', 'Benjamin Franklin Centre', 78.3, 1862.7, 18, { band: 'mid', priority: 19 }),
   labelAt('fulton', 'John Fulton Centre', 14.6, 1878.6, 18, { band: 'mid', priority: 20 }),
@@ -1924,55 +1920,6 @@ function buildLadyShaw(THREE, mats, getGroundY) {
   return g;
 }
 
-function buildHoSinHang(THREE, mats, getGroundY) {
-  const g = placeGroup(THREE, 'ho-sin-hang-engineering', 290.0, 1906.0, getGroundY);
-  const w = 36 * SCALE;
-  const d = 48 * SCALE;
-  const h = 55.7 * SCALE;
-  box(THREE, g, w + 1.4, 2.2, d + 1.2, mats.sandstone, 0, 1.1, 0);
-  box(THREE, g, w, h, d, mats.sandstone, 0, 2.2 + h / 2, 0);
-  const floors = 13;
-  for (let i = 0; i < floors; i++) {
-    const yy = 3.4 + i * ((h - 2.2) / floors);
-    box(THREE, g, w - 1.4, 1.15, 0.08, mats.glassDeep, 0, yy, d / 2 + 0.03, false);
-    box(THREE, g, w - 1.4, 1.15, 0.08, mats.glassDeep, 0, yy, -d / 2 - 0.03, false);
-    box(THREE, g, 0.08, 1.15, d - 1.4, mats.glassDeep, w / 2 + 0.03, yy, 0, false);
-    box(THREE, g, w + 0.16, 0.14, d + 0.16, mats.sand, 0, yy + 0.78, 0, false);
-  }
-  for (const sx of [-1, 1]) {
-    box(THREE, g, 3.4, h - 2.4, 4.2, mats.sand, sx * (w / 2 + 0.6), 2.2 + (h - 2.4) / 2, -d * 0.18);
-    box(THREE, g, 2.6, h - 6.2, 3.4, mats.sandstone, sx * (w / 2 + 1.5), 2.2 + (h - 6.2) / 2, d * 0.22);
-  }
-  box(THREE, g, w + 1.8, 2.6, d + 1.4, mats.sand, 0, 2.2 + h + 1.2, 0);
-  box(THREE, g, 8.4, 1.8, 6.2, mats.slate, 2.2, 2.2 + h + 3.3, -1.4);
-  return g;
-}
-
-function buildMongEngineering(THREE, mats, getGroundY) {
-  const g = placeGroup(THREE, 'william-mong-engineering', 352.0, 1896.0, getGroundY);
-  const w = 34 * SCALE;
-  const d = 43 * SCALE;
-  const h = 54.5 * SCALE;
-  // Recess the ground floor on all four sides, including the road frontage.
-  box(THREE, g, w - 0.64, 3.2, d - 0.88, mats.silver, 0, 1.6, 0);
-  box(THREE, g, w - 0.16, 0.2, d - 0.16, mats.whiteConcrete, 0, 3.3, 0);
-  box(THREE, g, w, h, d, mats.white, 0, 3.4 + h / 2, 0);
-  const floors = 12;
-  for (let i = 0; i < floors; i++) {
-    const yy = 4.6 + i * ((h - 2.4) / floors);
-    box(THREE, g, w - 0.9, 1.2, 0.08, mats.glassBlue, 0, yy, d / 2 + 0.03, false);
-    box(THREE, g, w - 0.9, 1.2, 0.08, mats.glassBlue, 0, yy, -d / 2 - 0.03, false);
-    box(THREE, g, 0.08, 1.2, d - 0.9, mats.glassBlue, w / 2 + 0.03, yy, 0, false);
-    box(THREE, g, w + 0.55, 0.08, 0.42, mats.silver, 0, yy + 0.72, d / 2 + 0.22, false);
-    box(THREE, g, w + 0.55, 0.08, 0.42, mats.silver, 0, yy + 0.72, -d / 2 - 0.22, false);
-  }
-  box(THREE, g, Math.min(8.6, w - 1.2), 2.85, 0.12, mats.glassDeep, 0, 1.625, d / 2 - 0.39, false);
-  box(THREE, g, Math.min(12.4, w - 0.8), 0.14, 0.48, mats.silver, 0, 3.12, d / 2 - 0.26, false);
-  box(THREE, g, w + 0.3, 0.24, d + 0.3, mats.slate, 0, 3.4 + h + 0.12, 0, false);
-  box(THREE, g, 7.2, 1.8, 5.4, mats.charcoal, -3, 3.4 + h + 1.05, 0);
-  return g;
-}
-
 function buildShawHall(THREE, mats, getGroundY) {
   const g = placeGroup(THREE, 'sir-run-run-shaw-hall', 273.0, 1667.0, getGroundY);
   const w = 48 * SCALE;
@@ -2413,8 +2360,6 @@ export function createCentralUpperLandmarks(THREE, helpers = {}) {
   root.add(buildRunRunShaw(THREE, mats, getGroundY));
   root.add(buildLadyShaw(THREE, mats, getGroundY));
   root.add(buildMongManWai(THREE, mats, getGroundY));
-  root.add(buildHoSinHang(THREE, mats, getGroundY));
-  root.add(buildMongEngineering(THREE, mats, getGroundY));
   root.add(buildShawHall(THREE, mats, getGroundY));
   root.add(buildBfcAndFulton(THREE, mats, getGroundY));
   root.add(buildSwimmingPool(THREE, mats, getGroundY));
