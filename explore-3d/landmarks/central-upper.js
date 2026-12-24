@@ -671,7 +671,9 @@ function scienceWing(THREE, mats, getGroundY, site, terraceY) {
   return buildHillsideHall(THREE, mats, getGroundY, site, mats.scienceCream, (face, span, h, i) => {
     const pitch = (h - 0.16) / site.floors;
     const bays = Math.max(1, Math.round((span - 0.26) / 2.25));
-    const w = span - 0.28;
+    // Set the shade ends back at the tight service-lane corner.
+    const shadeSpan = site === SCIENCE_SOUTH && (i === 17 || i === 18) ? span - 1.3 : span;
+    const w = shadeSpan - 0.28;
     const towardCourt = !east && (north ? i >= 29 || i < 3 : i < 17);
     const shade = towardCourt ? 0.44 : 0.28;
     // Leave the two link doors free of projecting window frames.
@@ -679,8 +681,8 @@ function scienceWing(THREE, mats, getGroundY, site, terraceY) {
     for (let j = 0; j < site.floors; j++) {
       const y = j * pitch;
       box(THREE, face, w, pitch * 0.62, 0.08, mats.glassDeep, 0, y + pitch / 2, 0.06, false);
-      box(THREE, face, span, 0.2, shade, mats.scienceCream, 0, y + pitch - 0.24, shade / 2);
-      box(THREE, face, span, 0.08, shade - 0.02, mats.concreteDark, 0, y + pitch - 0.38, shade / 2, false);
+      box(THREE, face, shadeSpan, 0.2, shade, mats.scienceCream, 0, y + pitch - 0.24, shade / 2);
+      box(THREE, face, shadeSpan, 0.08, shade - 0.02, mats.concreteDark, 0, y + pitch - 0.38, shade / 2, false);
       for (let k = 0; k <= bays; k++) {
         const x = (w - 0.16) * (k / bays - 0.5);
         box(THREE, face, 0.16, pitch - 0.25, 0.19, mats.scienceCream, x, y + pitch * 0.46, 0.1, false);

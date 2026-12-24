@@ -254,6 +254,7 @@ const SHAW_HOSTEL_ACCESS = '230172684';
 const VILLAGE_PATH = '135191013';
 const SINGLE_LANE_HALF = 1.05;
 
+const SCIENCE_SERVICE = '135265605';
 const ENGINEERING_SERVICE = '135312911';
 const CHUNG_CHI_HOSTELS = '201907992';
 const HUA_LIEN_TURN = [568.3, 1996.6];
@@ -261,6 +262,16 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === SCIENCE_SERVICE) {
+    // Keep the turn north of Lady Shaw and pass between the corners of
+    // the service buildings and the south wing of the Science Centre.
+    return [
+      line[0], [208.6, 1784], [209, 1776], [212.5, 1771.6], [218.3, 1768.8],
+      [254, 1767], [272, 1765], [288, 1765], [299, 1770.5], [305, 1774.4],
+      [308.5, 1776.5], [312, 1778.6], [317, 1779], [330, 1778.5],
+      [340, 1778.7], [407, 1779.8], [425, 1780],
+    ];
+  }
   if (id === ENGINEERING_SERVICE) {
     // Follow the gap between Mong Engineering and Leung Fung Yee,
     // then use the narrow channel just south of the service podium.
@@ -2000,7 +2011,7 @@ export function createCampusRoads(THREE, options) {
 
   const osmList = (osmRoads && osmRoads.roads) || [];
   const rawRoads = [];
-  let engineeringLane = -1;
+  const bendSteps = new Map();
   const roadHalves = [];
   const roadMargins = [];
   for (const road of osmList) {
@@ -2030,10 +2041,11 @@ export function createCampusRoads(THREE, options) {
         line.splice(0, bend);
       }
     }
-    if (id === ENGINEERING_SERVICE) engineeringLane = rawRoads.length;
+    const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE;
+    if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     rawRoads.push(fitCampusRoad(id, line));
     const single = id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
-      || id === CHUNG_CHI_HOSTELS || id === ENGINEERING_SERVICE;
+      || id === CHUNG_CHI_HOSTELS || narrowBend;
     roadHalves.push(single ? SINGLE_LANE_HALF : (road.half || 2.1));
     // Packets without highway tags still receive the service-road clearance.
     roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
@@ -2050,10 +2062,10 @@ export function createCampusRoads(THREE, options) {
   }
 
   const junctions = collectJunctions(rawRoads);
-  // In the six-metre slot, sample more densely to keep the quarter-edge
+  // In six-metre gaps, sample more densely to keep the quarter-edge
   // clearance discs inside the channel without reducing their margins.
   const smoothedRoads = rawRoads.map((line, i) =>
-    smoothResample(pinJunctions(line, junctions), i === engineeringLane ? 0.58 : STEP_M));
+    smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M));
   const roadFrames = [];
   const surveyRoads = [];
   let renderedRoadCount = 0;
