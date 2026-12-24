@@ -99,33 +99,39 @@ function exclusion(id, ring, extra = {}) {
 
 // The roof, the OSM replacement and the road mask share one survey.
 // Keep the two Kuo Mou blocks separate even though OSM 339 spans both.
-function shawSite(id, surveyId, buildingIds, core) {
+function harbourSite(id, surveyId, buildingIds, core) {
   const site = harbourData.buildings.find((b) => b.id === 'cuhk-' + surveyId);
-  if (!site) throw new Error('Missing Shaw survey: ' + surveyId);
+  if (!site) throw new Error('Missing campus survey: ' + surveyId);
   return { ...site, id, buildingIds, core };
 }
 
 const SHAW_SITES = [
-  shawSite('kuo-mou-hall', 'kuo-mou-hall-high-block', [151, 339], [-374, 1425]),
-  shawSite('kuo-mou-low', 'kuo-mou-hall-low-block', [105, 108], [-375, 1405]),
-  shawSite('shaw-lecture-theatre', 'shaw-lecture', [109, 338]),
-  shawSite('wen-lan-tang', 'wen-lan-tang', [107, 337], [-281, 1331]),
-  shawSite('ya-qun-lodge', 'ya-qun', [155, 379]),
-  shawSite('huen-wing-ming', 'huen-wing-ming-building', [154, 380]),
-  shawSite('yat-sen-hall', 'yat-sen-hall', [241, 335], [-343, 1309]),
-  shawSite('shaw-hostel-ii-low', 'student-hostel-ii-low-block', [106, 336], [-342, 1273]),
-  shawSite('mona-shaw-hall', 'mona-shaw-hall', [201], [-289, 1276]),
+  harbourSite('kuo-mou-hall', 'kuo-mou-hall-high-block', [151, 339], [-374, 1425]),
+  harbourSite('kuo-mou-low', 'kuo-mou-hall-low-block', [105, 108], [-375, 1405]),
+  harbourSite('shaw-lecture-theatre', 'shaw-lecture', [109, 338]),
+  harbourSite('wen-lan-tang', 'wen-lan-tang', [107, 337], [-281, 1331]),
+  harbourSite('ya-qun-lodge', 'ya-qun', [155, 379]),
+  harbourSite('huen-wing-ming', 'huen-wing-ming-building', [154, 380]),
+  harbourSite('yat-sen-hall', 'yat-sen-hall', [241, 335], [-343, 1309]),
+  harbourSite('shaw-hostel-ii-low', 'student-hostel-ii-low-block', [106, 336], [-342, 1273]),
+  harbourSite('mona-shaw-hall', 'mona-shaw-hall', [201], [-289, 1276]),
 ];
 
+const WYS = harbourSite('wu-yee-sun', 'wu-yee-sun', [104, 207, 360]);
+// Extra surveyed roof 378 in cuhk-campus.json. The estate outline at
+// index 79 is a second copy offset to the south.
+const SUNNY = {
+  id: 'house-of-sunny-living', name: 'House of Sunny Living', h: 12.2, buildingIds: [79, 378],
+  roofSurvey: [
+    [-195, 1426], [-192, 1412], [-186, 1413], [-186, 1411], [-182, 1412], [-180, 1404],
+    [-166, 1408], [-169, 1419], [-173, 1417], [-175, 1423], [-172, 1424], [-174, 1431],
+    [-180, 1430], [-179, 1427], [-184, 1426], [-184, 1424], [-187, 1423], [-188, 1427],
+  ],
+};
+
 export const SHAW_WEST_EXCLUSIONS = [
-  ...SHAW_SITES.map(({ id, roofSurvey, buildingIds, name }) =>
+  ...[...SHAW_SITES, WYS, SUNNY].map(({ id, roofSurvey, buildingIds, name }) =>
     exclusion(id, roofSurvey, { buildingIds, name, replacesRoadMask: true })),
-  exclusion('wu-yee-sun-college', [
-    [-232, 1397], [-153, 1397], [-153, 1481], [-232, 1481],
-  ], { buildingIds: [104, 207, 360], name: 'Wu Yee Sun College' }),
-  exclusion('house-of-sunny-living', [
-    [-197, 1402], [-164, 1402], [-164, 1436], [-197, 1436],
-  ], { buildingIds: [79, 378], name: 'House of Sunny Living' }),
   exclusion('lee-woo-sing-college', [
     [-65, 1366], [26, 1366], [26, 1456], [-65, 1456],
   ], { buildingIds: [85, 99, 100, 101, 206, 359, 361, 385], name: 'Lee Woo Sing College' }),
@@ -434,7 +440,6 @@ function makePalette(THREE) {
     wysDark: mat(THREE, 0x5c564e, { roughness: 0.74 }),
     wysMid: mat(THREE, 0x7a746c, { roughness: 0.72 }),
     wysWhite: mat(THREE, 0xeceae4, { roughness: 0.66 }),
-    wysGreen: mat(THREE, 0x3f8a58, { roughness: 0.62 }),
     wysGreenDeep: mat(THREE, 0x2f6d44, { roughness: 0.64 }),
     lwsBeige: mat(THREE, 0xd4c4a8, { roughness: 0.72 }),
     lwsCream: mat(THREE, 0xe0d2b8, { roughness: 0.7 }),
@@ -989,66 +994,116 @@ function buildSirRunRunShawHall(THREE, mats, getGroundY) {
   return g;
 }
 
+// Survey coordinates already include the rotation of each wing. Fit the
+// window panels in a local frame along each edge, with +Z facing outside.
+function buildHillsideHall(THREE, mats, getGroundY, site, wall, facade) {
+  const hall = seatSurveyMass(THREE, getGroundY, site.roofSurvey, 2);
+  hall.name = site.id;
+  const { ground, local } = hall.userData;
+  const h = site.h * SCALE;
+  addSurveySkirt(THREE, hall, mats, local, ground, 1);
+  hall.add(extrudeLocalRing(THREE, local, h - 0.16, wall));
+  const roof = extrudeLocalRing(THREE, local, 0.16, mats.roof);
+  roof.name = site.id + '-roof';
+  roof.position.y = h - 0.16;
+  hall.add(roof);
+
+  const winding = Math.sign(local.reduce((sum, [x, z], i) => {
+    const [u, v] = local[(i + 1) % local.length];
+    return sum + x * v - z * u;
+  }, 0));
+  local.forEach(([x, z], i) => {
+    const [u, v] = local[(i + 1) % local.length];
+    const span = Math.hypot(u - x, v - z);
+    if (span < 1.2) return;
+    const face = new THREE.Group();
+    face.position.set((x + u) / 2, 0, (z + v) / 2);
+    face.rotation.y = Math.atan2(winding * (v - z), winding * (x - u));
+    hall.add(face);
+    box(THREE, face, span, 0.22, 0.14, mats.coping, 0, h + 0.1, -0.07, false);
+    // Break up exposed foundations on the downhill side.
+    const base = getGroundY(hall.position.x + face.position.x, hall.position.z + face.position.z);
+    for (let y = -1.6; y > base - ground.maxY; y -= 1.6) {
+      box(THREE, face, span, 0.1, 0.14, mats.stone, 0, y, 0.05, false);
+    }
+    if (span >= 2.2) facade(face, span, h, i);
+  });
+  return hall;
+}
+
+// Offset roof details into a specific wing, clear of courtyard cutouts.
+function roofFrame(THREE, hall, site, east, south, edge) {
+  const [x, z] = surveyToScene(east, south);
+  const a = site.roofSurvey[edge];
+  const b = site.roofSurvey[(edge + 1) % site.roofSurvey.length];
+  const frame = new THREE.Group();
+  frame.position.set(x - hall.position.x, site.h * SCALE, z - hall.position.z);
+  frame.rotation.y = Math.atan2(a[1] - b[1], b[0] - a[0]);
+  hall.add(frame);
+  return frame;
+}
+
 function buildWuYeeSun(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'wu-yee-sun-college';
-  const [x, z] = surveyToScene(-190.5, 1437.0);
-  root.position.set(x, footprintY(getGroundY, -190.5, 1437.0, 70, 62), z);
-  root.rotation.y = 14.5 * Math.PI / 180;
-  addRetainingSkirt(THREE, root, mats, getGroundY, -190.5, 1437.0, 70, 62);
-
-  box(THREE, root, 38, 1.6, 34, mats.wysMid, 0, 0.8, 0);
-  box(THREE, root, 34, 1.2, 14, mats.paveLite, 2, 2.1, 9.5, false);
-  for (let i = 0; i < 6; i++) {
-    box(THREE, root, 14, 0.2, 1.05, mats.step, 2, 0.3 + i * 0.2, 16.5 - i * 1.05, false);
+  const main = buildHillsideHall(THREE, mats, getGroundY, WYS, mats.wysDark, (face, span, h, edge) => {
+    const court = edge === 4 || edge === 5 || edge === 6;
+    const inset = Math.min(1.25, span * 0.12);
+    const w = span - 2 * inset;
+    const sill = court ? 5.2 : 2.1;
+    const panelH = h - sill - 1.15;
+    const glazing = edge === 4 ? mats.wysGreenFacade : mats.wysFacade;
+    box(THREE, face, w, panelH, 0.12, glazing, 0, sill + panelH / 2, 0.07, false);
+    box(THREE, face, w + 0.2, 0.18, 0.34, mats.wysMid, 0, sill, 0.15);
+    if (span > 6) {
+      box(THREE, face, w, sill - 0.65, 0.12, mats.glassDeep, 0, sill / 2, 0.08);
+      for (let j = 0; j <= Math.round(w / 2); j++) {
+        const x = w * (j / Math.round(w / 2) - 0.5);
+        box(THREE, face, 0.13, sill, 0.22, mats.wysWhite, x, sill / 2, 0.2);
+      }
+    }
+    if (edge !== 5) return;
+    // Sunny Terrace projects into the open court between the two wings.
+    box(THREE, face, w, 0.25, 3.8, mats.wysWhite, 0, 4.95, 1.92);
+    box(THREE, face, w, 0.68, 0.07, mats.glassLite, 0, 5.41, 3.76, false);
+    box(THREE, face, w, 0.07, 0.1, mats.rail, 0, 5.78, 3.76, false);
+    for (const f of [-0.45, -0.15, 0.15, 0.45]) {
+      cyl(THREE, face, 0.24, 0.27, 4.9, mats.wysMid, w * f, 2.45, 3.2, 10);
+    }
+  });
+  for (const [east, south, edge] of [[-218, 1446, 0], [-168, 1443, 10]]) {
+    const core = roofFrame(THREE, main, WYS, east, south, edge);
+    box(THREE, core, 5.2, 1.02, 2.4, mats.wysMid, 0, 0.51, 0);
+    box(THREE, core, 5.4, 0.16, 2.6, mats.wysWhite, 0, 1.1, 0);
+    addLouvreScreen(THREE, core, mats, 4.4, 0.74, 0, 0.52, 1.23, 6);
   }
+  root.add(main);
 
-  // Dark charcoal frame around a white window field, as in the Commons photos.
-  box(THREE, root, 34.5, 22.4, 16.8, mats.wysDark, -1.2, 13.2, -6.4);
-  box(THREE, root, 26.4, 18.6, 0.28, mats.wysFacade, -1.2, 13.4, 2.15);
-  box(THREE, root, 4.6, 22.6, 17.2, mats.wysMid, 16.4, 13.3, -6.4);
-  box(THREE, root, 4.2, 22.6, 17.2, mats.wysDark, -18.6, 13.3, -6.4);
-  for (let row = 0; row < 9; row++) {
-    box(THREE, root, 0.12, 1.2, 12.4, mats.glass, 18.8, 5.4 + row * 2.2, -6.4, false);
-  }
-  addParapetCoping(THREE, root, mats, 34.5, 16.8, 24.6);
-  box(THREE, root, 8.4, 1.1, 4.2, mats.roof, 4.2, 25.4, -6.4);
-  // Second U-wing of the hostel, matching the 2018 harbour photograph.
-  box(THREE, root, 14.8, 18.6, 12.4, mats.wysDark, -16.8, 11.4, 4.2);
-  box(THREE, root, 12.2, 15.4, 0.22, mats.wysFacade, -16.8, 11.6, 10.5);
+  const court = seatSurveyMass(THREE, getGroundY, [
+    [-212, 1452], [-207, 1433], [-174, 1442], [-179, 1461],
+  ], 2);
+  court.name = 'sunny-terrace-courtyard';
+  // Match the south wing floor so the colonnade lands on the terrace.
+  court.position.y = main.position.y;
+  addSurveySkirt(THREE, court, mats, court.userData.local, {
+    ...court.userData.ground, maxY: court.position.y,
+  }, 1);
+  court.add(extrudeLocalRing(THREE, court.userData.local, 0.17, mats.paveLite));
+  const garden = new THREE.Group();
+  garden.rotation.y = -Math.atan2(9, 33);
+  garden.position.z = -1.55;
+  addCourtyard(THREE, garden, mats, 13.5, 4.3, 0.22);
+  court.add(garden);
+  root.add(court);
 
-  // Cantilevered Sunny Terrace on columns, overlooking Tolo Harbour.
-  box(THREE, root, 24.8, 4.8, 12.4, mats.wysDark, 1.4, 5.0, 13.4);
-  box(THREE, root, 24.2, 3.6, 0.16, mats.glassLite, 1.4, 5.1, 19.7, false);
-  for (let i = -5; i <= 5; i++) {
-    box(THREE, root, 0.08, 3.6, 0.1, mats.metal, 1.4 + i * 2.15, 5.1, 19.82, false);
-  }
-  box(THREE, root, 25.6, 0.18, 13.2, mats.wysWhite, 1.4, 7.55, 13.4, false);
-  box(THREE, root, 24.8, 0.08, 0.08, mats.rail, 1.4, 8.05, 19.9, false);
-  for (const px of [-9.2, -3.0, 3.2, 9.4]) {
-    cyl(THREE, root, 0.42, 0.48, 5.0, mats.wysMid, px, 2.5, 18.2, 8);
-  }
-  for (let i = 0; i < 7; i++) {
-    box(THREE, root, 8.4, 0.16, 0.7, mats.step, 10.6, 0.22 + i * 0.18, 20.4 - i * 0.55, false);
-  }
-
-  // Green courtyard wing and cloistered court from the courtyard photographs.
-  box(THREE, root, 16.8, 10.4, 8.6, mats.wysGreenFacade, -8.2, 7.4, 7.6);
-  box(THREE, root, 17.2, 0.16, 9.0, mats.wysGreenDeep, -8.2, 12.7, 7.6, false);
-  addCourtyard(THREE, root, mats, 12.4, 9.2, 1.75);
-  cyl(THREE, root, 5.2, 5.6, 0.18, mats.lawn, -8, 1.75, 8, 16, false);
-  addSkyGarden(THREE, root, mats, 10.4, 5.6, 13.0, 7.6);
-  box(THREE, root, 12.6, 0.08, 0.08, mats.glassLite, -8.2, 13.35, 12.2, false);
-
-  const sunny = new THREE.Group();
-  sunny.name = 'house-of-sunny-living';
-  const [sx, sz] = surveyToScene(-180.7, 1419.8);
-  sunny.position.set(sx - x, footprintY(getGroundY, -180.7, 1419.8, 30, 28) - root.position.y, sz - z);
-  sunny.add(detailedBlock(THREE, mats, {
-    wM: 24, dM: 18, hM: 12.2, floors: 3, facade: mats.wysFacade,
-  }));
-  box(THREE, sunny, 10.4, 2.8, 0.14, mats.glassDeep, 0, 2.4, 5.2, false);
-  box(THREE, sunny, 8.6, 0.16, 5.4, mats.paveLite, 0, 0.7, 6.4, false);
+  // Independent hillside seat. This lodge is not a child of a rotated wing.
+  const sunny = buildHillsideHall(THREE, mats, getGroundY, SUNNY, mats.wysWhite, (face, w, h) => {
+    for (let floor = 0; floor < 3; floor++) {
+      const y = (floor + 0.5) * h / 3;
+      box(THREE, face, w * 0.86, 1.12, 0.1, mats.glassDeep, 0, y, 0.06);
+      box(THREE, face, w, 0.14, 0.38, mats.wysGreenDeep, 0, y + 0.67, 0.16);
+    }
+  });
   root.add(sunny);
   return root;
 }

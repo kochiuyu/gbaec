@@ -253,7 +253,12 @@ function isClosed(line) {
 const SHAW_HOSTEL_ACCESS = '230172684';
 const SINGLE_LANE_HALF = 1.05;
 
-function fitShawRoad(id, line) {
+function fitWesternCampusRoad(id, line) {
+  if (id === '33412129') {
+    // Ease Residence Lane 1 around the southwest corner of Wu Yee Sun.
+    return line.flatMap(([e, s]) => e === -229.8 && s === 1468.1
+      ? [[-181, 1483], [-212, 1475], [-230, 1471], [-246, 1468]] : [[e, s]]);
+  }
   if (id === SHAW_HOSTEL_ACCESS) {
     return [
       line[0], [-295, 1295.6], [-313.5, 1284.3], [-319.7, 1282.1],
@@ -1897,7 +1902,7 @@ export function createCampusRoads(THREE, options) {
     const line = dedupe(road.points || []);
     if (line.length < 2 || pathLength(line) < 6) continue;
     const kind = String(road.highway ?? road.tags?.highway ?? road.kind ?? road.type ?? '').toLowerCase();
-    rawRoads.push(fitShawRoad(id, line));
+    rawRoads.push(fitWesternCampusRoad(id, line));
     roadHalves.push(id === SHAW_HOSTEL_ACCESS ? SINGLE_LANE_HALF : (road.half || 2.1));
     // Packets without highway tags still receive the service-road clearance.
     roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
