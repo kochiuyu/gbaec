@@ -254,6 +254,9 @@ const SHAW_HOSTEL_ACCESS = '230172684';
 const VILLAGE_PATH = '135191013';
 const SINGLE_LANE_HALF = 1.05;
 
+const CENTRAL_AVENUE_EAST = '893061087';
+const EAST_BLOCK_DRIVE = '696387733';
+const SCIENCE_JUNCTION = [427.6, 1780];
 const SCIENCE_SERVICE = '135265605';
 const ENGINEERING_SERVICE = '135312911';
 const CHUNG_CHI_HOSTELS = '201907992';
@@ -262,6 +265,18 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === CENTRAL_AVENUE_EAST) {
+    // Round the foot of the crescent without cutting across the podium.
+    return [line[0], line[1], [364.8, 1824.3], [369.6, 1821.8], [386, 1819.6], ...line.slice(4)];
+  }
+  if (id === EAST_BLOCK_DRIVE) {
+    return [[427.2, 1758.8], [427.2, 1769], SCIENCE_JUNCTION, line.at(-1)];
+  }
+  if (id === '230129215') {
+    // The mapped spur starts inside the science building. Stop outside
+    // the east wall and keep its original junction with Central Avenue.
+    return [[425.9, 1802.7], ...line.slice(2)];
+  }
   if (id === SCIENCE_SERVICE) {
     // Keep the turn north of Lady Shaw and pass between the corners of
     // the service buildings and the south wing of the Science Centre.
@@ -269,7 +284,7 @@ function fitCampusRoad(id, line) {
       line[0], [208.6, 1784], [209, 1776], [212.5, 1771.6], [218.3, 1768.8],
       [254, 1767], [272, 1765], [288, 1765], [299, 1770.5], [305, 1774.4],
       [308.5, 1776.5], [312, 1778.6], [317, 1779], [330, 1778.5],
-      [340, 1778.7], [407, 1779.8], [425, 1780],
+      [340, 1778.7], [407, 1779.8], SCIENCE_JUNCTION,
     ];
   }
   if (id === ENGINEERING_SERVICE) {
@@ -2041,7 +2056,8 @@ export function createCampusRoads(THREE, options) {
         line.splice(0, bend);
       }
     }
-    const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE;
+    if (id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
+    const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE || id === EAST_BLOCK_DRIVE;
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     rawRoads.push(fitCampusRoad(id, line));
     const single = id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH

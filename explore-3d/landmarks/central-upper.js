@@ -158,7 +158,7 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   exclusion('run-run-shaw-science', [
     [418, 1789], [370, 1786], [349, 1795], [319, 1820], [314, 1828], [323, 1844],
     [355, 1820], [378, 1810], [420, 1807], [420, 1798],
-  ]),
+  ], { blocksWalks: true, replacesRoadMask: true, buildingIds: [110, 713] }),
   exclusion('university-administration-building', ringBox(57.4, 1785.4, 109.6, 1814.6)),
   exclusion('cho-yiu-conference-hall', ringBox(40.4, 1779.4, 62.6, 1795.6)),
   exclusion('sui-loong-pao-building', ringBox(120.4, 1701.4, 146.6, 1724.6)),
@@ -2338,25 +2338,6 @@ function buildUnitedTower(THREE, mats, getGroundY) {
   return g;
 }
 
-function hideGenericRunRunShaw(root) {
-  const hide = () => {
-    const host = root.parent;
-    if (!host) return false;
-    host.traverse((obj) => {
-      if (obj.name === 'run-run-shaw-science') obj.visible = false;
-    });
-    return true;
-  };
-  if (hide()) return;
-  let tries = 0;
-  const tick = () => {
-    tries += 1;
-    if (hide() || tries > 180) return;
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-
 function resolveLabelPositions(getGroundY) {
   return CENTRAL_UPPER_LABELS.map((label) => {
     const [x, , z] = label.pos;
@@ -2390,7 +2371,6 @@ export function createCentralUpperLandmarks(THREE, helpers = {}) {
   root.userData.exclusions = CENTRAL_UPPER_EXCLUSIONS;
   root.userData.labels = resolveLabelPositions(getGroundY);
   root.userData.getGroundY = getGroundY;
-  hideGenericRunRunShaw(root);
   return root;
 }
 
