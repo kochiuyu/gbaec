@@ -110,7 +110,10 @@ function collectRoadClearanceRings() {
   ]) {
     if (!item) continue;
     const ring = item.surveyRing || item.ring;
-    if (ring) push(item.id, ring, { replaces: item.replacesRoadMask ? item.buildingIds : undefined });
+    if (ring) push(item.id, ring, {
+      replaces: item.replacesRoadMask ? item.buildingIds : undefined,
+      blocksWalks: item.blocksWalks,
+    });
     else if (item.surveyBox && item.surveyBox.length === 4) {
       const [e0, s0, e1, s1] = item.surveyBox;
       push(item.id, [[e0, s0], [e1, s0], [e1, s1], [e0, s1]]);
