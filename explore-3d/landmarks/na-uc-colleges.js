@@ -1119,7 +1119,7 @@ function buildNewAsiaHostels(THREE, mats, getGroundY) {
   const plantings = [
     [508, 1542, 1.2], [548, 1540, 1.05], [560, 1574, 1.15],
     [604, 1524, 1.1], [608, 1578, 1.22], [658, 1524, 1.08],
-    [470, 1548, 1.18], [452, 1502, 1.0],
+    [470, 1548, 1.18], [455, 1497, 1.0],
   ];
   for (const [e, s, sc] of plantings) {
     const [x, z] = surveyToScene(e, s);
@@ -1258,7 +1258,7 @@ function buildUnitedPlaza(THREE, mats, getGroundY) {
 
   const trees = [
     [-16, -10, 1.2], [16.4, -11, 1.15], [-17.2, 8, 1.05],
-    [15.8, 9.4, 1.22], [-4, 14.2, 1.0], [8.2, 13.6, 1.12],
+    [13.75, 11, 1.22], [-4, 14.2, 1.0], [8.2, 13.6, 1.12],
   ];
   for (const [tx, tz, sc] of trees) addTree(THREE, g, mats, tx, 0.12, tz, sc);
   return g;

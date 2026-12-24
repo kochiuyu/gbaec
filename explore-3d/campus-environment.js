@@ -2365,7 +2365,7 @@ function scheduleWave8dHorizonBlend(campusRoot, data) {
   setTimeout(run, 4200);
 }
 
-function addForestCanopy(group, data, sampler, flatten) {
+function addForestCanopy(group, data, sampler, flatten, onRoad) {
   const terrain = data.terrain;
   const occ = makeOccupancy(data);
 
@@ -2373,7 +2373,7 @@ function addForestCanopy(group, data, sampler, flatten) {
   const autumn = [];
   const trunks = [];
   function plantCrown(east, south, n, sizeClass) {
-    if (occ.blocked(east, south, sampler)) return;
+    if (occ.blocked(east, south, sampler) || onRoad?.(east, south, 0.55)) return;
     const [x, z] = surveyToScene(east, south);
     const y = sampler.sceneHeight(east, south, flatten);
     const hillside = sampler.sample(east, south).elev > 24;
@@ -2725,13 +2725,13 @@ function upgradeHarbour(group) {
   });
 }
 
-export function applyCampusEnvironment(campusRoot, data) {
+export function applyCampusEnvironment(campusRoot, data, onRoad) {
   if (!campusRoot || !data) return campusRoot;
   const sampler = campusRoot.userData.sampler;
   const flatten = campusRoot.userData.flatten;
   hideByPrefix(campusRoot, ['campus-trunks', 'campus-canopy-']);
   recolorTerrain(campusRoot, data, sampler);
-  addForestCanopy(campusRoot, data, sampler, flatten);
+  addForestCanopy(campusRoot, data, sampler, flatten, onRoad);
   addCutSlopeWalls(campusRoot, data, sampler, flatten);
   rebuildFacades(campusRoot, data, sampler, flatten);
   upgradeHarbour(campusRoot);

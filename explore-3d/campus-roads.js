@@ -1101,6 +1101,24 @@ function clearRoadRuns(frames, half, sidewalk, blockedEdge) {
   return runs;
 }
 
+// Test planting points against the actual smoothed and clipped decks,
+// including junction aprons. Keep the index only while planting the forest.
+export function roadSurfaceClearance(group) {
+  const triangles = [];
+  for (const name of ['campus-roads', 'campus-sidewalks', 'campus-footpaths']) {
+    const geometry = group.getObjectByName(name)?.geometry;
+    if (!geometry) continue;
+    const { position } = geometry.attributes;
+    const points = Array.from({ length: position.count }, (_, i) =>
+      sceneToSurvey(position.getX(i), position.getZ(i)));
+    const index = geometry.index.array;
+    for (let i = 0; i < index.length; i += 3) {
+      triangles.push([points[index[i]], points[index[i + 1]], points[index[i + 2]]]);
+    }
+  }
+  return makeBuildingClearance(triangles);
+}
+
 // Per-build spatial index, in survey metres. Accept the campus ring format
 // as well as nested Polygon/MultiPolygon coordinate arrays. Outer rings are
 // sufficient here: a courtyard is not a through-road.
