@@ -86,11 +86,13 @@ function collectRoadClearanceRings() {
     // Skip park-scale / sports-field boxes that would wipe legitimate roads.
     // Explicit landmark build rings (Hyatt, CUHKMC) may exceed the soft cap.
     if (!opts.force && ringAreaM2(ring) > 12000) return;
-    rings.push({ id: id || 'clearance', r: ring, replaces: opts.replaces });
+    rings.push({ id: id || 'clearance', r: ring, replaces: opts.replaces, blocksWalks: opts.blocksWalks });
   };
 
   for (const b of HARBOUR_EXTERIOR_DATA.buildings || []) {
-    push(b.id, b.roofSurvey);
+    // Use the roofs and raised terraces for pedestrian clearance. A
+    // selection box can include public walkways and open courtyards.
+    push(b.id, b.roofSurvey, { blocksWalks: b.id !== 'cuhk-health-centre' });
   }
   for (const s of scienceParkExteriors.sites || []) {
     push(s.id, s.ring);
