@@ -129,12 +129,16 @@ const SCIENCE_COURT = {
   ],
 };
 const MONG_MAN_WAI = harbourSite('mong-man-wai-building', 'mong-man-wai', [196, 277]);
+const PI_CHIU = harbourSite('pi-chiu-building', 'pi-chiu', [83, 259]);
+const SUI_LOONG_PAO = harbourSite('sui-loong-pao-building', 'sui-loong-pao', [117, 261]);
 /**
  * Generic OSM / survey extrusions the main map should hide so these hero
  * models stay unique. Rings are survey east-south metres. `scene` is the
  * matching axis-aligned box in Rev 91 scene units.
  */
 export const CENTRAL_UPPER_EXCLUSIONS = [
+  surveyedExclusion(SUI_LOONG_PAO),
+  surveyedExclusion(PI_CHIU),
   surveyedExclusion(MONG_MAN_WAI),
   exclusion('university-library-main', [
     [23.0, 1721.6], [66.4, 1721.6], [66.4, 1757.7], [23.0, 1757.7],
@@ -161,8 +165,6 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   ], { blocksWalks: true, replacesRoadMask: true, buildingIds: [110, 713] }),
   exclusion('university-administration-building', ringBox(57.4, 1785.4, 109.6, 1814.6)),
   exclusion('cho-yiu-conference-hall', ringBox(40.4, 1779.4, 62.6, 1795.6)),
-  exclusion('sui-loong-pao-building', ringBox(120.4, 1701.4, 146.6, 1724.6)),
-  exclusion('pi-chiu-building', ringBox(150.4, 1703.4, 246.6, 1724.6)),
   exclusion('institute-of-chinese-studies', ringBox(114.0, 1754.8, 163.0, 1787.6)),
   exclusion('art-museum', ringBox(161.4, 1753.4, 184.6, 1789.6)),
   exclusion('benjamin-franklin-centre', ringBox(35.4, 1839.4, 125.6, 1881.6)),
@@ -877,9 +879,22 @@ function buildMall(THREE, mats, getGroundY) {
   const [libraryX, libraryZ] = surveyToScene(76, 1740);
   addMallBasin(THREE, g, mats, libraryX, libraryZ, 6.4 * SCALE, 18 * SCALE, yMall);
 
+  // Narrow beds between the north walk and the basin. Leave gaps at
+  // the crossing paths and at the change in grade beyond the terrace.
+  const northRow = 1732.35;
+  for (const [start, end] of [[130, 150], [152, 166], [170, 194], [196, 205], [207, 215], [219, 239], [241, 255]]) {
+    const east = (start + end) / 2;
+    const [x, z] = surveyToScene(east, northRow);
+    const y = east <= 206 ? yMall : getGroundY(x, z);
+    const width = (end - start) * SCALE;
+    box(THREE, g, width, 0.15, 1.02, mats.graniteDark, x, y + 0.08, z, false);
+    box(THREE, g, width - 0.24, 0.09, 0.8, mats.lawnLite, x, y + 0.19, z, false);
+  }
+
   // Terraced lawn planters and a long reflecting pool along the mall axis.
   for (const side of [-1, 1]) {
     for (let east = 140; east <= 292; east += 22) {
+      if (side < 0 && east <= 250) continue;
       const south = 1738.2 + (east - 106) * 0.003 + side * 16.8;
       const [x, z] = surveyToScene(east, south);
       const y = east <= 206 ? yMall - 0.05 : getGroundY(x, z);
@@ -900,6 +915,14 @@ function buildMall(THREE, mats, getGroundY) {
   for (const side of [-1, 1]) {
     for (let east = 112; east <= 304; east += 14) {
       const treeEast = east === 112 ? 118 : east;
+      if (side < 0 && treeEast <= 252) {
+        const [x, z] = surveyToScene(treeEast === 168 ? 164 : treeEast, northRow);
+        const y = treeEast <= 206 ? yMall : getGroundY(x, z);
+        box(THREE, g, 1.1, 0.31, 1.1, mats.graniteDark, x, y + 0.15, z);
+        box(THREE, g, 0.95, 0.08, 0.95, mats.lawn, x, y + 0.34, z);
+        addCanopyTree(THREE, g, mats, x, y + 0.38, z, 0.94);
+        continue;
+      }
       const south = 1738.2 + (treeEast - 106) * 0.003 + side * 13.8;
       const [x, z] = surveyToScene(treeEast, south);
       const y = treeEast <= 206 ? yMall - 0.03 : getGroundY(x, z);
@@ -913,7 +936,8 @@ function buildMall(THREE, mats, getGroundY) {
   for (const side of [-1, 1]) {
     for (let east = 116; east <= 304; east += 18) {
       const bayEast = east === 116 ? 123 : east;
-      const south = 1738.2 + (bayEast - 106) * 0.003 + side * 12.15;
+      const south = side < 0 && bayEast <= 250
+        ? 1726.6 : 1738.2 + (bayEast - 106) * 0.003 + side * 12.15;
       const [x, z] = surveyToScene(bayEast, south);
       const y = bayEast <= 206 ? yMall : getGroundY(x, z) + 0.18;
       addMallColonnade(THREE, g, mats, x, y, z, (east === 116 ? 9.6 : 16.4) * SCALE, true);
@@ -2034,20 +2058,53 @@ function academicSlab(THREE, mats, name, east, south, wM, dM, hM, floors, getGro
   return g;
 }
 
+function buildNorthMallWing(THREE, mats, getGroundY, site, mallY) {
+  const pao = site === SUI_LOONG_PAO;
+  const wall = pao ? mats.stone : mats.whiteConcrete;
+  const wing = buildHillsideHall(THREE, mats, getGroundY, site, wall, (face, span, h, i) => {
+    const w = span - 0.32;
+    const frames = Math.max(1, Math.round(w / (pao ? 2.2 : 1.94)));
+    const pitch = (h - 0.22) / site.floors;
+    const doorway = i === (pao ? 0 : 15);
+    for (let level = 0; level < site.floors; level++) {
+      const y = level * pitch;
+      box(THREE, face, w, pitch * 0.72, 0.08, mats.glassDeep, 0, y + pitch * 0.5, 0.055, false);
+      box(THREE, face, span, 0.19, 0.34, wall, 0, y + 0.12, 0.16);
+      if (pao && i === 0 && level === 1) {
+        for (let j = 0; j < frames; j++) {
+          const x = (w - 0.22) * ((j + 0.5) / frames - 0.5);
+          box(THREE, face, 0.6, 0.72, 0.48, mats.whiteConcrete, x, y + pitch * 0.53, 0.22);
+        }
+      }
+    }
+    for (let j = 0; j <= frames; j++) {
+      const x = (w - 0.2) * (j / frames - 0.5);
+      const sill = doorway && Math.abs(x) < 1.76 ? pitch : 0;
+      box(THREE, face, pao ? 0.2 : 0.16, h - sill - 0.24, pao ? 0.4 : 0.54,
+        wall, x, (sill + h - 0.24) / 2, 0.18);
+    }
+    if (!doorway) return;
+    box(THREE, face, 3.52, 1.95, 0.13, mats.tealGlass, 0, 1.06, 0.19);
+    box(THREE, face, 0.12, 1.95, 0.13, mats.white, 0, 1.06, 0.29);
+    box(THREE, face, 4.61, 0.15, 1.1, mats.limestoneLite, 0, 2.08, 0.55);
+    if (!pao) return;
+    const rise = face.parent.position.y - mallY;
+    for (let k = 0; k < 6; k++) {
+      const stepH = rise * (6 - k) / 6;
+      box(THREE, face, 3.58, stepH, 0.21, mats.graniteLite, 0, -rise + stepH / 2, 0.11 + 0.21 * k);
+    }
+  }, mallY);
+  return wing;
+}
+
 function buildMallWings(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'university-mall-wings';
   g.add(academicSlab(THREE, mats, 'fung-king-hey-building', -117.25, 1738.13, 72, 18, 21.8, 6, getGroundY, mats.white));
   g.add(academicSlab(THREE, mats, 'cho-yiu-conference-hall', 50.24, 1787.4, 21, 15, 7.7, 2, getGroundY, mats.cream));
-  g.add(academicSlab(THREE, mats, 'sui-loong-pao-building', 133.35, 1712.68, 25, 22, 15.3, 4, getGroundY, mats.stone));
-  g.add(academicSlab(THREE, mats, 'pi-chiu-building', 198.67, 1713.95, 90, 20, 14.7, 4, getGroundY, mats.concrete));
-
-  const pao = g.getObjectByName('sui-loong-pao-building');
-  if (pao) {
-    for (let i = 0; i < 8; i++) {
-      box(THREE, pao, 0.55, 0.7, 0.7, mats.whiteConcrete, -4.2 + i * 1.15, 3.4, 11.2 * SCALE, false);
-    }
-  }
+  const mallY = mallTerraceGrade(getGroundY).top;
+  g.add(buildNorthMallWing(THREE, mats, getGroundY, SUI_LOONG_PAO, mallY));
+  g.add(buildNorthMallWing(THREE, mats, getGroundY, PI_CHIU, mallY));
 
   const ics = placeGroup(THREE, 'institute-of-chinese-studies', 139.0, 1771.0, getGroundY);
   const iw = 47.9 * SCALE;
