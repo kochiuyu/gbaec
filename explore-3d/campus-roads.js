@@ -2376,11 +2376,17 @@ export function createCampusRoads(THREE, options) {
   for (const line of rawWalks) {
     // The north edge of University Mall has a row of raised planters.
     // Keep the paved walk on their inner side and clear its west turn.
-    const walk = line.map(([e, s]) => {
+    let walk = line.map(([e, s]) => {
       if ((e === 135 || e === 300) && s === 1724) return [e, 1730];
       if (e === 117 && s === 1728) return [111, 1729];
       return [e, s];
     });
+    // The simplified Waterfront Avenue chord cuts through the canopy.
+    // Follow the outside of its east supports to the 6E entrance.
+    if (line.length === 2 && line[0][0] === 846 && line[0][1] === 922
+      && line[1][0] === 862 && line[1][1] === 950) {
+      walk = [[846, 922], [857, 930], [863, 937], [864, 944], [862, 950]];
+    }
     const smooth = smoothResample(walk, 4.5);
     const frames = framesFromSurvey(smooth);
     const runs = contiguousRuns(

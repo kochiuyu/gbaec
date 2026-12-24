@@ -102,9 +102,12 @@ function collectRoadClearanceRings() {
     });
   }
   for (const s of scienceParkExteriors.sites || []) {
-    push(s.id, s.ring, { blocksWalks: s.id === 'tech-20e' || s.id === 'tech-22e' });
+    // East waterfront offices and their solid podiums occupy the
+    // full footprint at grade. Leave elevated links and public plazas open.
+    push(s.id, s.ring, { blocksWalks: /^tech-(base)?[0-9]+e$/.test(s.id) });
   }
 
+  push('hkstp-amphitheatre', ScienceParkModule.AMPHITHEATRE_ROOF, { replaces: [392], blocksWalks: true });
   push('hyatt-sha-tin', HYATT_SHA_TIN?.ring, { force: true });
   push('cuhk-medical-centre', CUHK_MEDICAL_CENTRE?.ring, { force: true });
 
@@ -1994,6 +1997,7 @@ async function boot() {
     sampler: campusSampler,
   });
   const sciencePark = await createScienceParkLandmarks(THREE, {
+    onRoad,
     campusData,
     getGroundY,
     sampler: campusSampler,
