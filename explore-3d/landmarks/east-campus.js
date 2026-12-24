@@ -14,7 +14,10 @@ const BIOTECH_ANNEX = {
   ],
 };
 
-export const EAST_CAMPUS_SITES = [ACADEMIC_TWO, BIOTECHNOLOGY, BIOTECH_ANNEX];
+const MARINE_LAB = harbourSite('simon-f-s-li-marine-science-laboratory',
+  'simon-f-s-li-marine-science-laboratory', [249, 368]);
+
+export const EAST_CAMPUS_SITES = [ACADEMIC_TWO, BIOTECHNOLOGY, BIOTECH_ANNEX, MARINE_LAB];
 
 function academicBuilding(THREE, mats, getGroundY, level) {
   const site = ACADEMIC_TWO;
@@ -95,6 +98,55 @@ function lowerWing(THREE, mats, getGroundY, level) {
   }, level);
 }
 
+function marineLaboratory(THREE, mats, getGroundY, level) {
+  const site = MARINE_LAB;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteConcrete, (face, span, h, i) => {
+    const pitch = h / site.floors;
+    // The entrance faces the road. The pale screen wraps an inset bay,
+    // with a shallow canopy above the doors and a separate strip of slots.
+    if (i === 1 || i === 21) {
+      box(THREE, face, span, h, 0.08, mats.stone, 0, h / 2, 0.04);
+      for (let j = 0; j < site.floors; j++) {
+        const y = pitch * (j + 0.48);
+        const width = i === 21 ? span * 0.61 : span * 0.54;
+        box(THREE, face, width, pitch - 0.48, 0.1, mats.glassDeep, -0.19, y, 0.1, false);
+        for (const sign of [-1, 1]) {
+          box(THREE, face, 0.07, pitch - 0.48, 0.1, mats.silver, -0.19 + sign * width / 6, y, 0.16);
+        }
+        box(THREE, face, span, 0.065, 0.16, mats.limestoneLite, 0, y + 0.86, 0.14);
+        box(THREE, face, 0.23, 0.29, 0.1, mats.glassDeep, span * 0.38, y, 0.09);
+      }
+      if (i === 21) {
+        box(THREE, face, span, 0.23, 1.14, mats.cream, 0, pitch + 0.08, 0.57);
+        box(THREE, face, span, 0.07, 1.18, mats.silver, 0, pitch + 0.22, 0.58);
+        for (const sign of [-1, 1]) {
+          box(THREE, face, 0.25, pitch, 0.25, mats.limestone, sign * (span / 2 - 0.27), pitch / 2, 0.94);
+        }
+      }
+      return;
+    }
+    // Sea-facing bands turn the north-east corner into the long side.
+    const glass = i === 12 || i === 13;
+    const bays = Math.ceil(span / 1.22);
+    for (let j = 0; j < site.floors; j++) {
+      const y = pitch * (j + 0.51);
+      const windowH = glass && j < 3 ? 1.19 : 0.66;
+      box(THREE, face, span - 0.28, windowH, 0.09, mats.glassDeep, 0, y, 0.055, false);
+      for (let k = 1; k < bays; k++) {
+        box(THREE, face, 0.055, windowH, 0.12, mats.silver, span * (k / bays - 0.5), y, 0.09);
+      }
+      box(THREE, face, span, 0.16, 0.32, mats.whiteConcrete, 0, y + windowH / 2 + 0.08, 0.14);
+    }
+    if (glass) {
+      box(THREE, face, 0.28, h, 0.29, mats.whiteConcrete, -span * 0.23, h / 2, 0.14);
+    }
+  }, level);
+  const core = roofFrame(THREE, hall, site, 1013, 1430, site.front);
+  box(THREE, core, 3.2, 0.94, 2.6, mats.whiteConcrete, 0, 0.47, 0);
+  box(THREE, core, 3.36, 0.12, 2.76, mats.roof, 0, 0.98, 0);
+  return hall;
+}
+
 export function buildEastCampus(THREE, mats, getGroundY) {
   const group = new THREE.Group();
   group.name = 'east-campus';
@@ -104,5 +156,6 @@ export function buildEastCampus(THREE, mats, getGroundY) {
   group.add(academicBuilding(THREE, mats, getGroundY, level));
   group.add(biotechnology(THREE, mats, getGroundY, level));
   group.add(lowerWing(THREE, mats, getGroundY, level));
+  group.add(marineLaboratory(THREE, mats, getGroundY, level));
   return group;
 }
