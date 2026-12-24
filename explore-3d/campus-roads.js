@@ -264,6 +264,12 @@ const LEUNG_KAU_KUI_LOOP = '544782538';
 const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
 const LIBRARY_RETURN = '135266017';
+const STATION_ROAD = '135097861';
+const STATION_RETURN = '135097860';
+const STATION_CIRCLES = new Map([
+  ['195668869', [571.2, 2295.7]],
+  ['205165368', [808.5, 1952.5]],
+]);
 // These ways split a single carriageway around the traffic islands.
 // Giving each its own pair of sidewalks closes the adjoining lanes.
 const CHAK_CENTRE = [900, 2551];
@@ -504,6 +510,12 @@ function fitCampusRoad(id, line) {
   if (id === '230172681') {
     // Turn between the two International House stair bays.
     return [[-14, 1302], [-5, 1303], [4.5, 1308], ...line.slice(1)];
+  }
+  if (id === STATION_ROAD) {
+    // Hold the inside bend off the projecting end of Fong Shu Chuen.
+    return [line[0], [600.9, 2241.7], line[1], [622, 2204.5], line[2],
+      line[3], [706.8, 2110.1], [757, 2059], [789, 2026.6],
+      line[4], line[5], line[6], [811, 1977], line.at(-1)];
   }
   if (id === BETHLEHEM_DRIVE) {
     // The long chord is tangent to the hostel stair projection. Hold
@@ -1107,7 +1119,19 @@ function inWaterfrontJunction(e, s) {
   return inChakJunction(e, s) || inBiotechJunction(e, s) || inScienceParkCrossing(e, s);
 }
 
+function inStationJunction(e, s) {
+  if (s < 1930 || s > 2314 || e < 550 || e > 833) return false;
+  return hypot2(e, s, 571.2, 2295.7) < 18
+    || hypot2(e, s, 600.9, 2241.7) < 14
+    || hypot2(e, s, 650.5, 2168.7) < 11
+    || hypot2(e, s, 667.8, 2149.7) < 11
+    || hypot2(e, s, 706.8, 2110.1) < 11
+    || hypot2(e, s, 722.5, 2138.9) < 9
+    || hypot2(e, s, 808.5, 1952.5) < 19;
+}
+
 function inOpenJunction(e, s) {
+  if (inStationJunction(e, s)) return true;
   if (hypot2(e, s, 195.1, 1598.5) < 12) return true;
   if (e > 0 && e < 78 && s > 1242 && s < 1334) {
     // Keep the hostel loop and House 1 feeder clear at Residence Lane 2.
@@ -1148,7 +1172,9 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     : approaches;
   // Sidewalks, verges and retaining walls are wider than the carriageway.
   // Drop those strips where the outer edge would enter a surveyed hall.
-  const envelopeM = (half + (sidewalk ? curbW + walkW + vergeW : 0.12)) / SCALE + 0.25;
+  // The Architecture School's projecting fins overhang its wall ring.
+  const setbackM = opts.stationRoad ? 1.25 : 0.25;
+  const envelopeM = (half + (sidewalk ? curbW + walkW + vergeW : 0.12)) / SCALE + setbackM;
   const clearSideRuns = (runs) => runs.flatMap((run) => contiguousRuns(
     run,
     (f) => buffers.inBuilding && buffers.inBuilding(f.e, f.s, envelopeM),
@@ -1199,10 +1225,10 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     emitSkirt(buffers.skirt, frames, getGroundY, half, 1, deckOf);
   }
   if (opts.circle) {
-    // All three arcs run clockwise. Keep the continuous inner kerb
+    // These arcs run clockwise. Keep the continuous inner kerb
     // and just the lane divider through the open branch mouths.
     emitStrip(buffers.curb, frames, half, half + 0.23, deckOf, (f) => deckOf(f) + 0.1, 0, 1);
-    const [cx, cz] = surveyToScene(...CHAK_CENTRE);
+    const [cx, cz] = surveyToScene(...opts.circle);
     const turf = buffers.verge;
     const centre = turf.vert(cx, Math.max(getGroundY(cx, cz) + 0.2, 0.21), cz, 0.5, 0.5);
     let prev;
@@ -2349,6 +2375,9 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
+    if (id === STATION_ROAD || STATION_CIRCLES.has(id) || id === STATION_RETURN) {
+      bendSteps.set(rawRoads.length, 0.85);
+    }
     if (id === BETHLEHEM_DRIVE) bendSteps.set(rawRoads.length, 0.66);
     if (id === VILLAGE_PATH) bendSteps.set(rawRoads.length, 0.7);
     if (id === HALL_FOUR_LOOP || id === RESIDENCE_LANE_TWO) bendSteps.set(rawRoads.length, 0.55);
@@ -2358,7 +2387,7 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
+    const single = id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.65 m lanes per direction, with separate inner kerbs.
     const width = SCIENCE_PARK_PAIR.has(id) ? 3.65 * SCALE
@@ -2401,14 +2430,14 @@ export function createCampusRoads(THREE, options) {
         f.nz = dx / length;
       }
     }
-    if (CHAK_CIRCLE.has(roadIds[i]) || roadIds[i] === BIOTECHNOLOGY_AVENUE) {
+    const circle = CHAK_CIRCLE.has(roadIds[i]) ? CHAK_CENTRE : STATION_CIRCLES.get(roadIds[i]);
+    if (circle || roadIds[i] === BIOTECHNOLOGY_AVENUE) {
       // Use a common normal at the ends of adjacent arcs. The short
       // Biotechnology Avenue loop continues directly into the drive.
-      const chak = CHAK_CIRCLE.has(roadIds[i]);
-      const [cx, cz] = chak ? CHAK_CENTRE : [914.4, 1365.9];
+      const [cx, cz] = circle || [914.4, 1365.9];
       for (const f of frames) {
         const radius = hypot2(f.e, f.s, cx, cz);
-        if (!chak && radius > 11) break;
+        if (!circle && radius > 11) break;
         f.nx = (cx - f.e) / radius;
         f.nz = (cz - f.s) / radius;
       }
@@ -2433,7 +2462,8 @@ export function createCampusRoads(THREE, options) {
         sidewalk,
         markings: half > SINGLE_LANE_HALF,
         divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
-        circle: CHAK_CIRCLE.has(roadIds[i]),
+        stationRoad: roadIds[i] === STATION_ROAD,
+        circle,
         bypass: roadIds[i] === SUI_CHEUNG_STREET,
         junction: run.some((f) => inOpenJunction(f.e, f.s)),
         hillside: true,
@@ -2468,10 +2498,12 @@ export function createCampusRoads(THREE, options) {
     }
     const smooth = smoothResample(walk, 4.5);
     const frames = framesFromSurvey(smooth);
-    const runs = contiguousRuns(
-      frames,
-      (f) => inHero(f.e, f.s, 1) || inSportsField(f.e, f.s) || nearSurveyRoads(f.e, f.s, surveyRoads, 4.6)
-    );
+    const runs = contiguousRuns(frames, (f) => {
+      // The paved verge widens at the station and Pond Crescent lay-bys.
+      const station = f.e > 565 && f.e < 690 && f.s > 2120 && f.s < 2305;
+      return inHero(f.e, f.s, 1) || inSportsField(f.e, f.s)
+        || nearSurveyRoads(f.e, f.s, surveyRoads, station ? 6 : 4.6);
+    });
     for (const run of runs) {
       if (run.length < 2) continue;
       const deckOf = (frame) => getGroundY(frame.x, frame.z) + 0.07;
