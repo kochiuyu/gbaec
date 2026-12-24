@@ -49,7 +49,7 @@ const YIA_PLAZA_LOCAL = [
   [-8.4, -15.6], [5.4, -15.2], [5.8, -6.0], [5.6, 8.2], [3.0, 12.2],
       [-2.6, 13.6], [-8.0, 13.4], [-9.4, 6.2], [-9.2, -8.2],
 ];
-const CHAPEL = { e: 259.0, s: 2128.5, angle: 6.5 };
+const CHAPEL = { e: 264.5, s: 2127.0, angle: 83.3 };
 const PAVILION = { e: 496.62, s: 2120.83 };
 const ARCH = [[474, 2133], [474, 2150]];
 const CROOKED = [[551, 2168], [569, 2162], [573, 2141], [595, 2133]];
@@ -979,15 +979,24 @@ function addBlueRail(THREE, group, mats, x0, z0, x1, z1, y) {
 function buildChapel(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'chung-chi-chapel';
-  const ring = [[278.8, 2126.2], [241.3, 2115.6], [238.7, 2136.5], [275.3, 2140.7]];
-  const pad = footprintGround(toScene, getGroundY, ring);
+  const eastRing = [[277.8, 2120.0], [278.8, 2126.2], [277.9, 2134.5], [275.3, 2140.7]];
+  const ring = [...eastRing, [241.3, 2115.6], [238.7, 2136.5]];
+  const eastPad = footprintGround(toScene, getGroundY, eastRing);
+  let minY = Infinity;
+  for (const [e, s] of ring) {
+    const [px, pz] = toScene(e, s);
+    minY = Math.min(minY, getGroundY(px, pz));
+  }
+  const y = eastPad.y;
+  const skirtBot = (Number.isFinite(minY) ? minY - y : 0) - 2.2;
   const [x, z] = toScene(CHAPEL.e, CHAPEL.s);
-  g.position.set(x, pad.y, z);
+  g.position.set(x, y, z);
   g.rotation.y = THREE.MathUtils.degToRad(CHAPEL.angle);
 
   // Photo: hillside chapel with two lower floors, rubble-stone front, glass wall,
   // breeze-block side screens, folded white roof and a slim spire.
-  addMesh(g, box(THREE, 14.6, 0.22, 22.8, mats.paving, 0, 0.1, 0.4), false);
+  const plinthH = 0.22 - skirtBot;
+  addMesh(g, box(THREE, 14.6, plinthH, 19.6, mats.paving, 0, 0.22 - plinthH / 2, 1.8), false);
   addMesh(g, box(THREE, 11.6, 2.55, 20.8, mats.cream, 0, 1.38, 0));
   addMesh(g, box(THREE, 11.8, 2.55, 20.4, mats.whiteSoft, 0, 4.05, 0));
   for (const pz of [-8.4, -4.2, 0, 4.2, 8.4]) {
@@ -1050,7 +1059,7 @@ function buildChapel(THREE, mats, toScene, getGroundY) {
   addMesh(g, cyl(THREE, 0.09, 0.14, 5.4, mats.white, 0, 17.05, 8.1, 8));
   addMesh(g, cyl(THREE, 0.025, 0.09, 1.25, mats.white, 0, 20.25, 8.1, 8), false);
 
-  g.userData.anchor = [x, pad.y + 19.2, z];
+  g.userData.anchor = [x, y + 19.2, z];
   return g;
 }
 
