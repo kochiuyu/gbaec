@@ -248,6 +248,31 @@ function isClosed(line) {
   return line.length > 3 && hypot2(line[0][0], line[0][1], line[line.length - 1][0], line[line.length - 1][1]) < 2.5;
 }
 
+// Keep the existing junctions. The dormitory access lane must pass through
+// an 8 m gap beneath the footbridge, then turn north of Yat Sen Hall.
+const SHAW_HOSTEL_ACCESS = '230172684';
+const SINGLE_LANE_HALF = 1.05;
+
+function fitShawRoad(id, line) {
+  if (id === SHAW_HOSTEL_ACCESS) {
+    return [
+      line[0], [-295, 1295.6], [-313.5, 1284.3], [-319.7, 1282.1],
+      [-330, 1283.3], [-340, 1285], [-350, 1287], [-359, 1289.6],
+      [-369, 1288.2], line.at(-1),
+    ];
+  }
+  if (id === '561427003') {
+    // Carry Campus Circuit West around the north corner of Hostel II.
+    return line.map(([e, s]) => [e, s - 2.6 * Math.max(0, 1 - Math.hypot(e + 357, s - 1256) / 20)]);
+  }
+  if (id === '135313707') {
+    // Give the spline a short tangent so it cannot swing into Kuo Mou.
+    return line.flatMap(([e, s]) => e === -349.7 && s === 1414.6
+      ? [[e, s], [-342, 1409.8], [-316, 1393.7]] : [[e, s]]);
+  }
+  return line;
+}
+
 function smoothResample(line, step = STEP_M) {
   const pts = dedupe(line);
   if (pts.length < 2) return pts;
@@ -1759,8 +1784,11 @@ export function createCampusRoads(THREE, options) {
   // CUHKMC, Science Park sites, harbour roofs) replace those footprints via
   // exclusions, so roads must also clear the landmark rings or asphalt redraws
   // through the building. extraClearance is surveyed rings from explore.js.
+  // Offset OSM copies can clip a lane even after their meshes are hidden.
+  // Only retire them when the corresponding survey is in this clearance set.
+  const replaced = new Set((extraClearance || []).flatMap((item) => item.replaces || []));
   const clearanceBuildings = [
-    ...(campusData.buildings || []),
+    ...(campusData.buildings || []).filter((_, i) => !replaced.has(i)),
     ...((extraClearance || []).map((ring) => (Array.isArray(ring) ? { r: ring } : ring))),
   ];
   const inBuilding = makeBuildingClearance(clearanceBuildings);
@@ -1869,8 +1897,8 @@ export function createCampusRoads(THREE, options) {
     const line = dedupe(road.points || []);
     if (line.length < 2 || pathLength(line) < 6) continue;
     const kind = String(road.highway ?? road.tags?.highway ?? road.kind ?? road.type ?? '').toLowerCase();
-    rawRoads.push(line);
-    roadHalves.push(road.half || 2.1);
+    rawRoads.push(fitShawRoad(id, line));
+    roadHalves.push(id === SHAW_HOSTEL_ACCESS ? SINGLE_LANE_HALF : (road.half || 2.1));
     // Packets without highway tags still receive the service-road clearance.
     roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
   }
@@ -1914,7 +1942,7 @@ export function createCampusRoads(THREE, options) {
       buildRoad(buffers, run, getGroundY, {
         half,
         sidewalk,
-        markings: true,
+        markings: half > SINGLE_LANE_HALF,
         hillside: true,
       });
       addRoadLamps(group, run, getGroundY, half + 0.75);
@@ -1927,6 +1955,8 @@ export function createCampusRoads(THREE, options) {
     const runs = contiguousRuns(
       frames,
       (f) => inHero(f.e, f.s, 1) || inSportsField(f.e, f.s) || nearSurveyRoads(f.e, f.s, surveyRoads, 4.6)
+        // The path from Residence Lane 1 starts inside Shaw Lecture Theatre.
+        || (f.e > -320 && f.e < -279 && f.s > 1408 && f.s < 1446 && inBuilding(f.e, f.s, 0.62 / SCALE))
     );
     for (const run of runs) {
       if (run.length < 2) continue;
