@@ -182,12 +182,16 @@ const MUSEUM_EAST = {
 
 const ADMINISTRATION = harbourSite('university-administration-building', 'university-administration-building', [8, 346]);
 const CHO_YIU = harbourSite('cho-yiu-conference-hall', 'cho-yiu-conference-hall', [222, 260]);
+const BENJAMIN_FRANKLIN = harbourSite('benjamin-franklin-centre', 'benjamin-franklin-centre', [6, 310]);
+const FULTON = harbourSite('john-fulton-centre', 'john-fulton', [7, 312]);
 /**
  * Generic OSM / survey extrusions the main map should hide so these hero
  * models stay unique. Rings are survey east-south metres. `scene` is the
  * matching axis-aligned box in Rev 91 scene units.
  */
 export const CENTRAL_UPPER_EXCLUSIONS = [
+  surveyedExclusion(FULTON),
+  surveyedExclusion(BENJAMIN_FRANKLIN),
   surveyedExclusion(CHO_YIU),
   surveyedExclusion(ADMINISTRATION),
   surveyedExclusion(CHINESE_STUDIES),
@@ -220,8 +224,6 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
     [418, 1789], [370, 1786], [349, 1795], [319, 1820], [314, 1828], [323, 1844],
     [355, 1820], [378, 1810], [420, 1807], [420, 1798],
   ], { blocksWalks: true, replacesRoadMask: true, buildingIds: [110, 713] }),
-  exclusion('benjamin-franklin-centre', ringBox(35.4, 1839.4, 125.6, 1881.6)),
-  exclusion('john-fulton-centre', ringBox(-0.6, 1864.4, 36.6, 1899.6)),
   surveyedExclusion(MUSEUM_ANNEX),
   exclusion('university-swimming-pool', POOL_DECK, { blocksWalks: true }),
   exclusion('new-asia-water-tower-pad', ringBox(422.6, 1600.6, 431.4, 1608.4), {
@@ -2088,7 +2090,6 @@ function buildAdminBuilding(THREE, mats, getGroundY) {
     }
   });
   const plant = roofFrame(THREE, admin, ADMINISTRATION, 97, 1792, 0);
-  admin.add(plant);
   box(THREE, plant, 3.35, 0.8, 2.6, mats.librarySand, 0, 0.4, 0);
   box(THREE, plant, 3.61, 0.16, 2.85, mats.whiteConcrete, 0, 0.88, 0);
   return admin;
@@ -2275,7 +2276,6 @@ function buildMuseumWing(THREE, mats, getGroundY, site, mallY) {
     }
   }, mallY);
   const plant = roofFrame(THREE, wing, site, east ? 193 : 174, 1774, east ? 8 : 5);
-  wing.add(plant);
   box(THREE, plant, 4.1, 0.76, 3.26, mats.icsWhite, 0, 0.38, 0);
   box(THREE, plant, 4.36, 0.11, 3.5, mats.warmGrey, 0, 0.8, 0);
   return wing;
@@ -2313,7 +2313,6 @@ function buildLoKweeSeongPavilion(THREE, mats, getGroundY) {
     }
   });
   const lantern = roofFrame(THREE, pavilion, PAVILION, 191, 1807, 9);
-  pavilion.add(lantern);
   box(THREE, lantern, 4.4, 0.54, 6.6, mats.limestoneLite, 0, 0.27, 0);
   box(THREE, lantern, 4.1, 0.09, 6.28, mats.glassLite, 0, 0.57, 0);
   return pavilion;
@@ -2346,42 +2345,62 @@ function buildMallWings(THREE, mats, getGroundY) {
 function buildBfcAndFulton(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'bfc-fulton';
-  const bfc = placeGroup(THREE, 'benjamin-franklin-centre', 78.25, 1862.74, getGroundY);
-  const bw = 78 * SCALE;
-  const bd = 36 * SCALE;
-  const bh = 17.8 * SCALE;
-  box(THREE, bfc, bw, 0.6, bd, mats.whiteConcrete, 0, 0.3, 0);
-  box(THREE, bfc, bw - 0.2, bh * 0.55, bd - 0.2, mats.white, 0, 0.6 + bh * 0.28, 0);
-  box(THREE, bfc, bw * 0.72, bh * 0.42, bd * 0.78, mats.white, -bw * 0.08, 0.6 + bh * 0.76, 0);
-  addRibbonWindows(THREE, bfc, mats, bw, bd, 4, 1.8, 2.05);
-  addWindowGrid(THREE, bfc, mats, bw, bd, 4, 14, 1.8, 2.05, mats.glassDeep);
-  box(THREE, bfc, bw + 0.4, 0.16, 0.32, mats.limestone, 0, 5.55, bd / 2 + 0.2, false);
-  box(THREE, bfc, bw * 0.5, 0.16, 6.4, mats.whiteConcrete, 2, 5.4, bd / 2 + 2.4, false);
-  addMallColonnade(THREE, bfc, mats, 0, 0.15, -bd / 2 - 1.6, bw * 0.86, true);
-  box(THREE, bfc, bw + 0.2, 0.18, bd + 0.2, mats.roof, 0, bh + 0.7, 0, false);
-  g.add(bfc);
-
-  const fulton = placeGroup(THREE, 'john-fulton-centre', 14.55, 1878.64, getGroundY);
-  const fw = 34 * SCALE;
-  const fd = 30 * SCALE;
-  const fh = 17.4 * SCALE;
-  box(THREE, fulton, fw + 0.6, 1.2, fd + 0.6, mats.librarySand, 0, 0.6, 0);
-  box(THREE, fulton, fw, fh - 0.8, fd, mats.cream, 0, 1.2 + (fh - 0.8) / 2, 0);
-  for (let i = 0; i < 4; i++) {
-    const yy = 2.35 + i * 2.15;
-    box(THREE, fulton, fw - 1.1, 1.05, 0.08, mats.glassDeep, 0, yy, fd / 2 + 0.04, false);
-    box(THREE, fulton, fw - 1.1, 1.05, 0.08, mats.glassDeep, 0, yy, -fd / 2 - 0.04, false);
-    box(THREE, fulton, fw + 0.4, 0.18, 0.38, mats.librarySand, 0, yy + 0.68, fd / 2 + 0.2, false);
-    box(THREE, fulton, fw + 0.4, 0.18, 0.38, mats.librarySand, 0, yy + 0.68, -fd / 2 - 0.2, false);
+  // Leave the two open courts on either side of the connecting wing.
+  const bfc = buildHillsideHall(THREE, mats, getGroundY, BENJAMIN_FRANKLIN, mats.whiteConcrete, (face, span, h, i) => {
+    if (i === 17) return; // party wall with John Fulton
+    const pitch = h / BENJAMIN_FRANKLIN.floors;
+    const bays = Math.max(1, Math.round(span / 2.22));
+    const shade = i === 4 || i === 0 || i === 20 ? 0.98 : 0.48;
+    for (let j = 0; j < BENJAMIN_FRANKLIN.floors; j++) {
+      const y = pitch * (j + 0.5);
+      box(THREE, face, span - 0.36, 1.34, 0.09, mats.glassDeep, 0, y, 0.06, false);
+      for (let k = 1; k < bays; k++) {
+        const x = span * (k / bays - 0.5);
+        box(THREE, face, 0.11, 1.36, 0.18, mats.silver, x, y, 0.13, false);
+      }
+      box(THREE, face, span, 0.18, shade, mats.white, 0, y + 0.81, shade / 2);
+      box(THREE, face, span, 0.08, 0.12, mats.limestone, 0, y + 0.71, shade - 0.08, false);
+    }
+    if (i === 4) {
+      box(THREE, face, 7.2, 2.13, 0.15, mats.tealGlass, 0, 1.19, 0.28);
+      for (let k = 0; k <= 12; k++) {
+        box(THREE, face, 0.27, 2.36, 0.27, mats.limestoneLite, (k / 12 - 0.5) * (span - 1.2), 1.18, 1.34);
+      }
+      box(THREE, face, span, 0.22, 1.75, mats.whiteConcrete, 0, 2.42, 0.86);
+    }
+  });
+  const plant = roofFrame(THREE, bfc, BENJAMIN_FRANKLIN, 73, 1870, 4);
+  box(THREE, plant, 5.4, 1.08, 3.65, mats.whiteConcrete, 0, 0.54, 0);
+  box(THREE, plant, 5.72, 0.12, 3.94, mats.stone, 0, 1.14, 0);
+  for (let j = -1; j <= 1; j++) {
+    box(THREE, plant, 1.18, 0.43, 0.13, mats.glassDeep, j * 1.6, 0.55, 1.86, false);
   }
-  addWindowGrid(THREE, fulton, mats, fw, fd, 4, 9, 2.35, 2.15, mats.glassDeep);
-  box(THREE, fulton, fw + 0.3, 0.14, 0.28, mats.limestone, 0, 4.55, fd / 2 + 0.18, false);
-  box(THREE, fulton, 10.4, 0.28, 4.8, mats.white, 0, 3.5, fd / 2 + 2.1);
-  box(THREE, fulton, 7.2, 2.4, 0.1, mats.glassDeep, 0, 1.5, fd / 2 + 0.06, false);
-  addMallColonnade(THREE, fulton, mats, 0, 0.15, fd / 2 + 2.6, fw * 0.78, true);
-  box(THREE, fulton, fw + 0.2, 0.18, fd + 0.2, mats.roof, 0, fh + 0.1, 0, false);
-  box(THREE, fulton, 4.2, 1.4, 3.2, mats.slate, -4.2, fh + 0.85, -2.2);
-  g.add(fulton);
+
+  const fulton = buildHillsideHall(THREE, mats, getGroundY, FULTON, mats.cream, (face, span, h, i) => {
+    if (i === 16) return;
+    const bays = Math.max(1, Math.round(span / 1.56));
+    for (let j = 0; j < FULTON.floors; j++) {
+      const y = h * (j + 0.5) / FULTON.floors;
+      for (let k = 0; k < bays; k++) {
+        const x = span * ((k + 0.5) / bays - 0.5);
+        box(THREE, face, 1.08, 1.08, 0.08, mats.glassDeep, x, y, 0.06, false);
+        box(THREE, face, 1.16, 0.09, 0.23, mats.white, x, y - 0.57, 0.12, false);
+      }
+      box(THREE, face, span, 0.19, 0.39, mats.librarySand, 0, y + 0.83, 0.18);
+    }
+    if (i === 2 || i === 8) {
+      const w = Math.min(6.8, span - 0.54);
+      box(THREE, face, w, 2.14, 0.15, mats.tealGlass, 0, 1.24, 0.28);
+      box(THREE, face, w + 0.42, 0.25, 1.14, mats.white, 0, 2.48, 0.56);
+      for (const side of [-1, 1]) {
+        box(THREE, face, 0.2, 2.34, 0.2, mats.limestoneLite, side * (w / 2 - 0.24), 1.17, 0.94);
+      }
+    }
+  });
+  const core = roofFrame(THREE, fulton, FULTON, 10, 1873, 2);
+  box(THREE, core, 4.2, 1.34, 3.2, mats.slate, 0, 0.67, 0);
+  box(THREE, core, 4.36, 0.12, 3.42, mats.librarySand, 0, 1.4, 0);
+  g.add(bfc, fulton);
   return g;
 }
 
