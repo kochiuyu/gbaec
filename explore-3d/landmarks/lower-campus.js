@@ -5,7 +5,7 @@
  *   scene_z = 50 + (south - 2529) * 0.55
  */
 
-import { harbourSite, buildHillsideHall, roofFrame, box as panel } from './survey-building.js';
+import { harbourSite, buildHillsideHall, surveyRingGround, roofFrame, box as panel } from './survey-building.js';
 
 const HUA_LIEN = harbourSite('hua-lien-tang', 'hua-lien', [58, 690]);
 const TANG = harbourSite('chung-chi-tang', 'chung-chi-tang', [62, 691]);
@@ -115,8 +115,22 @@ const CHAPEL = { e: 264.5, s: 2127.0, angle: 83.3 };
 const PAVILION = { e: 496.62, s: 2120.83 };
 const ARCH = [[474, 2133], [474, 2150]];
 const CROOKED = [[551, 2168], [569, 2162], [573, 2141], [595, 2133]];
-const STADIUM = { e: 504.9, s: 2242.8 };
-const HALL = { e: 436.2, s: 2248.0 };
+// © OpenStreetMap contributors. Football pitches 170336290 / 170336289,
+// north courts 955764575–77 and south courts 174133740 / 42 / 43.
+const LINGNAN_FIELDS = [
+  [[460.91, 2193.52], [545.28, 2190.94], [546.92, 2243.12], [462.71, 2245.88]],
+  [[462.71, 2245.88], [546.92, 2243.12], [549.04, 2293.33], [464.69, 2294.95]],
+  [[479.34, 2162.01], [495.46, 2161.53], [496.34, 2190.41], [480.21, 2190.89]],
+  [[495.46, 2161.53], [511.56, 2161.05], [512.43, 2189.93], [496.34, 2190.41]],
+  [[511.56, 2161.05], [527.64, 2160.57], [528.51, 2189.45], [512.43, 2189.93]],
+  [[483.73, 2296.3], [499.85, 2295.83], [500.72, 2324.71], [484.6, 2325.18]],
+  [[499.85, 2295.83], [515.94, 2295.35], [516.81, 2324.23], [500.72, 2324.71]],
+  [[515.94, 2295.35], [532.02, 2294.87], [532.89, 2323.75], [516.81, 2324.23]],
+];
+const LINGNAN_HALL = {
+  id: 'lingnan-hall', name: 'Lingnan Stadium indoor hall', h: 9.7,
+  buildingIds: [149, 686], roofSurvey: [[429.19, 2263.53], [444.4, 2262.93], [443.18, 2232.49], [427.97, 2233.08]],
+};
 
 function surveyToScene(east, south) {
   return [
@@ -1313,12 +1327,12 @@ function buildLakesideTrees(THREE, mats, toScene, getGroundY) {
   g.name = 'lakeside-willows';
   const willows = [
     [448, 2148, 1.05], [470, 2102, 0.95], [520, 2098, 1.1], [568, 2110, 1.0],
-    [590, 2148, 0.92], [588, 2208, 1.08], [500, 2156, 1.12], [442, 2134, 0.88],
+    [590, 2148, 0.92], [588, 2208, 1.08], [554, 2197, 1.12], [442, 2134, 0.88],
     [530, 2144, 0.86], [455, 2168, 1.0], [478, 2118, 0.9], [545, 2106, 1.02],
   ];
   const cypress = [
     [572, 2250, 1.05], [544, 2167, 0.95], [512, 2092, 1.1], [584, 2128, 0.98],
-    [460, 2178, 0.92], [536, 2168, 1.0], [598, 2188, 1.08], [488, 2108, 0.9],
+    [460, 2178, 0.92], [553, 2181, 1.0], [598, 2188, 1.08], [488, 2108, 0.9],
   ];
   for (const [e, s, sc] of willows) {
     const [x, z] = toScene(e, s);
@@ -1468,33 +1482,88 @@ function addHoop(THREE, mats, group, x, z, facing) {
   group.add(rim);
 }
 
+function buildLingnanFields(THREE, mats, group, toScene, x, z, drop) {
+  const local = (ring) => ring.map(([e, s]) => {
+    const [u, v] = toScene(e, s);
+    return [u - x, v - z];
+  });
+  const deck = local(TRACK_RING);
+  const foundation = extrudeLocalRing(THREE, deck, drop, -drop, mats.stone);
+  foundation.name = 'lingnan-base';
+  group.add(foundation);
+  group.add(extrudeLocalRing(THREE, deck, 0.05, 0, mats.paving));
+
+  // Follow the mapped perimeter without widening the bends into the lake path.
+  deck.forEach(([ax, az], i) => {
+    const [bx, bz] = deck[(i + 1) % deck.length];
+    const strip = box(THREE, Math.hypot(bx - ax, bz - az) + 0.13, 0.03, 0.88,
+      mats.track, (ax + bx) / 2, 0.066, (az + bz) / 2);
+    strip.rotation.y = Math.atan2(az - bz, bx - ax);
+    addMesh(group, strip, false);
+  });
+
+  // Keep the small deviations from a rectangle in the playing surfaces.
+  // Align the painted lines to the long axis of each individual pitch.
+  for (const [i, ring] of LINGNAN_FIELDS.entries()) {
+    const football = i < 2;
+    const corners = local(ring);
+    const surface = extrudeLocalRing(THREE, corners, 0.05, 0.05, football ? mats.grass : mats.courtRed);
+    surface.name = 'lingnan-surface-' + i;
+    group.add(surface);
+    const markings = new THREE.Group();
+    markings.position.set(corners.reduce((sum, p) => sum + p[0], 0) / 4, 0.11,
+      corners.reduce((sum, p) => sum + p[1], 0) / 4);
+    const [[ax, az], [bx, bz]] = corners;
+    markings.rotation.y = Math.atan2(az - bz, bx - ax);
+    group.add(markings);
+    const line = (w, d, cx, cz) => addMesh(markings,
+      box(THREE, w, 0.015, d, mats.line, cx, 0.016, cz), false);
+    const halfX = (football ? 39 : 7.5) * SCALE;
+    const halfZ = (football ? 22 : 14) * SCALE;
+    const circle = (football ? 6 : 1.8) * SCALE;
+    const centre = new THREE.Mesh(new THREE.RingGeometry(circle - 0.06, circle, 40), mats.line);
+    centre.rotateX(-Math.PI / 2);
+    centre.position.y = 0.023;
+    markings.add(centre);
+    line(football ? 0.06 : halfX * 2, football ? halfZ * 2 : 0.06, 0, 0);
+    for (const side of [-1, 1]) {
+      line(halfX * 2, 0.06, 0, side * halfZ);
+      line(0.06, halfZ * 2, side * halfX, 0);
+      if (football) {
+        for (const [depth, width] of [[6, 13], [2.3, 6]]) {
+          line(0.06, width, side * (halfX - depth), 0);
+          for (const end of [-1, 1]) line(depth, 0.06, side * (halfX - depth / 2), end * width / 2);
+        }
+      } else {
+        addMesh(markings, box(THREE, 2.7, 0.012, 3.18, mats.courtGreen,
+          0, 0, side * (halfZ - 1.63)), false);
+        line(2.76, 0.06, 0, side * (halfZ - 3.26));
+        for (const end of [-1, 1]) line(0.06, 3.26, end * 1.35, side * (halfZ - 1.63));
+        addHoop(THREE, mats, markings, 0, side * (halfZ - 0.12), -side);
+      }
+    }
+  }
+}
+
 function buildStadium(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'lingnan-stadium';
-  const pad = footprintGround(toScene, getGroundY, TRACK_RING);
-  const [ce, cs] = ringCentroid(TRACK_RING);
-  const [x, z] = toScene(ce, cs);
-  g.position.set(x, pad.y + 0.06, z);
-
-  // Real Lingnan Stadium is a grass football pitch, not a 400 m running track.
-  addMesh(g, box(THREE, 46.5, 0.08, 78.0, mats.grass, 1.4, 0.08, 0.2), false);
-  addMesh(g, box(THREE, 40.2, 0.03, 0.14, mats.line, 1.4, 0.14, 0.2), false);
-  for (const side of [-1, 1]) {
-    addMesh(g, box(THREE, 0.14, 0.025, 67.6, mats.line, 1.4 + side * 20.1, 0.138, 0.2), false);
-  }
-  addMesh(g, box(THREE, 40.2, 0.03, 0.12, mats.line, 1.4, 0.14, 34.0), false);
-  addMesh(g, box(THREE, 40.2, 0.03, 0.12, mats.line, 1.4, 0.14, -33.6), false);
-  const circle = new THREE.Mesh(new THREE.RingGeometry(4.6, 4.82, 32), mats.line);
-  circle.rotateX(-Math.PI / 2);
-  circle.position.set(1.4, 0.15, 0.2);
-  g.add(circle);
-  addMesh(g, box(THREE, 14.2, 0.03, 0.12, mats.line, 1.4, 0.15, 26.4), false);
-  addMesh(g, box(THREE, 14.2, 0.03, 0.12, mats.line, 1.4, 0.15, -26.0), false);
+  const pad = surveyRingGround(getGroundY, TRACK_RING, 2);
+  const [x, z] = toScene(pad.east, pad.south);
+  g.position.set(x, pad.maxY + 0.06, z);
+  buildLingnanFields(THREE, mats, g, toScene, x, z, pad.maxY - pad.minY + 0.7);
 
   // Northwest hillside grandstand: white cantilever roof, maroon 崇基 panels, stepped seating.
   const stand = new THREE.Group();
-  stand.position.set(-24.8, 0, -18.6);
-  stand.rotation.y = THREE.MathUtils.degToRad(38);
+  // Face the touchline and leave the indoor hall clear to the south.
+  const [sx, sz] = toScene(454, 2214.4);
+  stand.name = 'lingnan-stand';
+  stand.position.set(sx - x, 0, sz - z);
+  stand.rotation.y = Math.atan2(1.8, 52.5);
+  stand.scale.set(0.82, 1, 0.45);
+  const base = surveyRingGround(getGroundY, [[436, 2197], [459, 2197], [460, 2232], [436, 2232]], 2);
+  const plinth = Math.max(0.64, g.position.y - base.minY + 0.6);
+  addMesh(stand, box(THREE, 14, plinth, 39, mats.stone, -4.4, -plinth / 2, 0));
   for (let i = 0; i < 11; i++) {
     addMesh(stand, box(THREE, 2.05, 0.36, 36.4 - i * 0.08, mats.concreteLite, -i * 0.96, 0.24 + i * 0.4, 0));
     addMesh(stand, box(THREE, 2.05, 0.06, 36.5 - i * 0.08, mats.concrete, -i * 0.96, 0.44 + i * 0.4, 0), false);
@@ -1543,38 +1612,14 @@ function buildStadium(THREE, mats, toScene, getGroundY) {
   }
   g.add(stand);
 
-  // Separate the court apron from the pitch's east touchline and grass runoff.
-  const courtX = 30.55;
-  const courts = [[courtX, 28.5], [courtX, 12.1], [courtX, -4.3]];
-  addMesh(g, box(THREE, 10.7, 0.08, 49.1, mats.paving, courtX, 0.005, 12.1), false);
-  for (const side of [-1, 1]) {
-    addMesh(g, box(THREE, 0.16, 0.14, 49.1, mats.concreteLite, courtX + side * 5.27, 0.09, 12.1), false);
-    addMesh(g, box(THREE, 10.4, 0.14, 0.16, mats.concreteLite, courtX, 0.09, 12.1 + side * 24.47), false);
-  }
-  for (const dividerZ of [3.9, 20.3]) {
-    addMesh(g, box(THREE, 10.36, 0.06, 0.18, mats.stonePale, courtX, 0.075, dividerZ), false);
-  }
-  for (const [cx, cz] of courts) {
-    addMesh(g, box(THREE, 9.2, 0.06, 15.0, mats.courtRed, cx, 0.08, cz), false);
-    addMesh(g, box(THREE, 4.2, 0.04, 5.8, mats.courtGreen, cx, 0.12, cz), false);
-    addMesh(g, box(THREE, 8.8, 0.02, 0.07, mats.line, cx, 0.145, cz - 7.3), false);
-    addMesh(g, box(THREE, 8.8, 0.02, 0.07, mats.line, cx, 0.145, cz + 7.3), false);
-    addMesh(g, box(THREE, 0.07, 0.02, 14.6, mats.line, cx - 4.4, 0.145, cz), false);
-    addMesh(g, box(THREE, 0.07, 0.02, 14.6, mats.line, cx + 4.4, 0.145, cz), false);
-    addMesh(g, box(THREE, 8.8, 0.02, 0.06, mats.line, cx, 0.145, cz), false);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.72, 24), mats.line);
-    ring.rotateX(-Math.PI / 2);
-    ring.position.set(cx, 0.15, cz);
-    g.add(ring);
-    addHoop(THREE, mats, g, cx, cz - 6.8, -1);
-    addHoop(THREE, mats, g, cx, cz + 6.8, 1);
-  }
-
+  const indoor = buildHillsideHall(THREE, mats, getGroundY, LINGNAN_HALL, mats.concrete, () => {});
+  indoor.position.sub(g.position);
+  g.add(indoor);
   const hall = new THREE.Group();
-  const [hx, hz] = toScene(HALL.e, HALL.s);
-  hall.position.set(hx - x, getGroundY(hx, hz) - g.position.y, hz - z);
-  addMesh(hall, box(THREE, 9.2, 5.4, 16.6, mats.concrete, 0, 2.7, 0));
-  addMesh(hall, box(THREE, 9.6, 0.28, 17.0, mats.white, 0, 5.5, 0));
+  hall.name = 'lingnan-hall-details';
+  indoor.add(hall);
+  hall.rotation.y = Math.atan2(1.22, 30.44);
+  hall.scale.set(0.9, 0.96, 1);
   // Wrap the high-level windows and louvers around both lake-facing returns.
   for (const side of [-1, 1]) {
     addMesh(hall, box(THREE, 8.4, 1.6, 0.1, mats.glassDark, 0, 3.4, side * 8.35), false);
@@ -1600,9 +1645,7 @@ function buildStadium(THREE, mats, toScene, getGroundY) {
   for (const side of [-1, 1]) {
     addMesh(hall, box(THREE, 0.18, 0.17, 17.0, mats.silverLite, side * 4.72, 5.72, 0), false);
   }
-  g.add(hall);
-
-  g.userData.anchor = [x, pad.y + 10.5, z];
+  g.userData.anchor = [x, pad.maxY + 10.5, z];
   return g;
 }
 
@@ -2250,13 +2293,7 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
     surveyRing: [[500, 2123], [494, 2124], [493, 2119], [496, 2117], [499, 2118]],
     sceneBox: sceneBoxFromSurvey([490, 2114, 504, 2128]),
   },
-  {
-    id: 'lingnan-hall',
-    name: 'Lingnan Stadium indoor hall',
-    surveyBox: [424, 2228, 448, 2268],
-    surveyRing: [[429.1, 2263.6], [444.3, 2263.0], [443.1, 2232.6], [427.9, 2233.2]],
-    sceneBox: sceneBoxFromSurvey([424, 2228, 448, 2268]),
-  },
+  { ...lowerExclusion(LINGNAN_HALL), blocksWalks: true },
   {
     id: 'haddon-cave-field',
     name: 'Sir Philip Haddon-Cave Sports Field',
