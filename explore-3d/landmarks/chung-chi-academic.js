@@ -105,6 +105,11 @@ const ACADEMIC_ONE = harbourSite('academic-building-1', 'academic-building-no-1'
 const THEOLOGY = harbourSite('theology-building', 'theology-building', [61, 129, 675, 676], [209, 1959]);
 const HO_SIN_HANG = harbourSite('ho-sin-hang-engineering', 'ho-sin-hang', [178, 711], [290, 1909]);
 const MONG_ENGINEERING = harbourSite('william-mong-engineering', 'mong-engineering', [181, 712], [351, 1895]);
+const LADY_SHAW = {
+  ...harbourSite('lady-shaw-building', 'lady-shaw-building', [0, 270]),
+  // Harbour Dispatch H24, survey 257987. The campus outlines omit this court.
+  courts: [[[229, 1817], [229, 1795], [265, 1795], [265, 1817]]],
+};
 const SINO = harbourSite('sino-building', 'sino-building', [69, 229, 344], [271, 2174]);
 const CHEN = harbourSite('chen-kou-bun', 'chen-kou-bun-building', [228, 343, 345], [291, 2209]);
 const LI = harbourSite('li-wai-chun', 'li-wai-chun-building', [227], [292, 2265]);
@@ -139,11 +144,6 @@ const RINGS = {
     [257.3, 1649.8], [267.5, 1649.8], [267.5, 1646.4], [293.3, 1646.5], [293.2, 1658.4],
     [300.9, 1658.4], [300.7, 1676.1], [296.8, 1676.1], [296.7, 1687.1], [247.2, 1686.8],
     [247.3, 1675], [253.4, 1675], [253.5, 1671.2], [257.1, 1671.2],
-  ],
-  ladyShaw: [
-    [219.6, 1840], [278.9, 1840.9], [278.7, 1830.2], [278.1, 1789.4], [288.1, 1783.7],
-    [287.9, 1778.9], [279.9, 1770.6], [275, 1769.8], [270.5, 1774.7], [217, 1775.7],
-    [217.2, 1790.3], [219.5, 1792.6],
   ],
   runRunShawScience: [
     [418, 1789], [370, 1786], [349, 1795], [319, 1820], [314, 1828], [323, 1844],
@@ -189,7 +189,7 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   surveyedExclusion(HUI),
   surveyedExclusion(LI),
   exclusion('chung-chi-admin-annex', 'Chung Chi academic annex', ringBox(251, 2187, 280, 2216)),
-  exclusion('lady-shaw-building', 'Lady Shaw Building', ringBox(215, 1768, 290, 1843), RINGS.ladyShaw),
+  surveyedExclusion(LADY_SHAW),
   surveyedExclusion(ACADEMIC_ONE),
   exclusion('run-run-shaw-science', 'Run Run Shaw Science Building', ringBox(312, 1784, 422, 1846), RINGS.runRunShawScience),
   exclusion('leung-kau-kui', 'Leung Kau Kui Building', ringBox(-186, 1638, -152, 1724), RINGS.leungKauKui),
@@ -221,7 +221,7 @@ export const CHUNG_CHI_ACADEMIC_LABELS = [
   labelAt('hui-yeung-shing', 'Hui Yeung Shing Building', 340.9, 2269.5, 38, { band: 'mid', priority: 7 }),
   labelAt('ho-tim', 'Ho Tim Building', 355.1, 2210.1, 30, { band: 'mid', priority: 8 }),
   labelAt('elm-library', 'Elisabeth Luce Moore Library', 438.5, 2065.0, 20, { band: 'mid', priority: 9 }),
-  labelAt('lady-shaw', 'Lady Shaw Building', 258.2, 1793.2, 32, { band: 'mid', priority: 10 }),
+  labelAt('lady-shaw', 'Lady Shaw Building', 248.2, 1803.9, 18, { band: 'mid', priority: 16 }),
   labelAt('chung-chi-admin', 'Chung Chi College Administration', 376.09, 2292.97, 22, { band: 'mid', priority: 11 }),
   labelAt('wen-lin-tang', 'Wen Lin Tang', 336.18, 2426.19, 14, { band: 'mid', priority: 12 }),
   labelAt('theology', 'Theology Building', 194.23, 1976.99, 24, { band: 'mid', priority: 13 }),
@@ -1287,6 +1287,42 @@ function buildAcademicOne(THREE, mats, getGroundY) {
   return academicRoof(THREE, block, mats, site);
 }
 
+function buildLadyShaw(THREE, mats, getGroundY) {
+  const hall = buildHillsideHall(THREE, mats, getGroundY, LADY_SHAW, mats.cream, (face, span, h, i) => {
+    const arcade = i === 0 || i < 0;
+    const bays = Math.max(1, Math.round(span / (arcade ? 2.95 : 2.27)));
+    const pitch = (h - 0.14) / LADY_SHAW.floors;
+    for (let floor = 0; floor < LADY_SHAW.floors; floor++) {
+      const y = floor * pitch;
+      if (floor === 0 && arcade) {
+        box(THREE, face, span - 0.26, pitch, 0.08, mats.glassDark, 0, pitch / 2, 0.05);
+        for (let j = 0; j <= bays; j++) {
+          const x = (span - 0.48) * (j / bays - 0.5);
+          box(THREE, face, 0.32, pitch, 0.43, mats.tileWhite, x, pitch / 2, 0.79);
+        }
+        box(THREE, face, span, 0.21, 1.19, mats.trim, 0, pitch, 0.59);
+        continue;
+      }
+      // Five round lights on the splayed east stair wall.
+      if (i === 21) {
+        const pane = cyl(THREE, face, 0.52, 0.52, 0.11, mats.glassDeep, 0, y + pitch / 2, 0.05, 20, false);
+        pane.rotation.x = Math.PI / 2;
+        continue;
+      }
+      box(THREE, face, span - 0.34, 0.96, 0.08, mats.glassDeep, 0, y + pitch / 2, 0.055, false);
+      box(THREE, face, span, 0.16, 0.25, mats.tileWhite, 0, y + pitch - 0.14, 0.125);
+      for (let j = 1; j < bays; j++) {
+        const x = (span - 0.32) * (j / bays - 0.5);
+        box(THREE, face, 0.15, 1.18, 0.24, mats.mullion, x, y + pitch / 2, 0.14, false);
+      }
+    }
+  });
+  const plant = roofFrame(THREE, hall, LADY_SHAW, 247, 1785, 24);
+  box(THREE, plant, 6.4, 1.28, 4.2, mats.slate, 0, 0.64, 0);
+  box(THREE, plant, 6.64, 0.16, 4.44, mats.tileWhite, 0, 1.36, 0);
+  return hall;
+}
+
 function buildAcademicCore(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'chung-chi-academic-core';
@@ -1300,9 +1336,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
   g.add(buildWenLinTang(THREE, mats, getGroundY));
   g.add(buildTheologyBuilding(THREE, mats, getGroundY));
   g.add(buildLiWaiChun(THREE, mats, getGroundY));
-  g.add(buildAcademicBlock(THREE, mats, getGroundY, {
-    name: 'lady-shaw-building', ring: RINGS.ladyShaw, heightM: 29.0, floors: 7, wall: mats.cream,
-  }));
+  g.add(buildLadyShaw(THREE, mats, getGroundY));
   g.add(buildAcademicOne(THREE, mats, getGroundY));
   g.add(buildAcademicBlock(THREE, mats, getGroundY, {
     name: 'run-run-shaw-science', ring: RINGS.runRunShawScience, heightM: 40.4, floors: 10, wall: mats.sandstone, glass: mats.glass,
@@ -1334,7 +1368,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
     [482, 2038, 1.1], [438, 1988, 1.04], [404, 2308, 1.2], [448, 2347, 1.08],
     [372, 2388, 1.14], [263, 1866, 1.18], [322, 1864, 1.06], [358, 1928, 1.22],
     [292, 1948, 1.1], [236, 1688, 1.16], [308, 1672, 1.24], [262, 1718, 1.08],
-    [248, 1818, 1.12], [292, 1826, 1.2], [400, 1796, 1.05],
+    [283, 1823, 1.12], [292, 1826, 1.2], [400, 1796, 1.05],
   ];
   for (const [e, s, sc] of trees) {
     const [x, z] = surveyToScene(e, s);

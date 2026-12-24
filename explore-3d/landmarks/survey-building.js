@@ -100,8 +100,10 @@ export function shapeFromLocalXZ(THREE, ring) {
   return shape;
 }
 
-export function extrudeLocalRing(THREE, local, height, material, cast = true) {
-  const geo = new THREE.ExtrudeGeometry(shapeFromLocalXZ(THREE, local), {
+export function extrudeLocalRing(THREE, local, height, material, cast = true, courts = []) {
+  const shape = shapeFromLocalXZ(THREE, local);
+  for (const court of courts) shape.holes.push(shapeFromLocalXZ(THREE, court));
+  const geo = new THREE.ExtrudeGeometry(shape, {
     depth: Math.max(0.04, height),
     bevelEnabled: false,
     steps: 1,
@@ -143,34 +145,41 @@ export function buildHillsideHall(THREE, mats, getGroundY, site, wall, facade) {
   const { ground, local } = hall.userData;
   const h = site.h * SCALE;
   addSurveySkirt(THREE, hall, mats, local, ground, 1);
-  hall.add(extrudeLocalRing(THREE, local, h - 0.16, wall));
-  const roof = extrudeLocalRing(THREE, local, 0.16, mats.roof);
+  // Leave the skirt cap intact as the level floor of an open court.
+  const courts = (site.courts || []).map((ring) => localRingFromSurvey(ring, ground.east, ground.south));
+  hall.add(extrudeLocalRing(THREE, local, h - 0.16, wall, true, courts));
+  const roof = extrudeLocalRing(THREE, local, 0.16, mats.roof, true, courts);
   roof.name = site.id + '-roof';
   roof.position.y = h - 0.16;
   hall.add(roof);
 
-  const winding = Math.sign(local.reduce((sum, [x, z], i) => {
-    const [u, v] = local[(i + 1) % local.length];
-    return sum + x * v - z * u;
-  }, 0));
-  local.forEach(([x, z], i) => {
-    const [u, v] = local[(i + 1) % local.length];
-    const span = Math.hypot(u - x, v - z);
-    if (span < 1.2) return;
-    if (site.corners && site.corners[(i + 1) % local.length] !== (site.corners[i] + 1) % site.perimeter) return;
-    const face = new THREE.Group();
-    face.position.set((x + u) / 2, 0, (z + v) / 2);
-    face.rotation.y = Math.atan2(winding * (v - z), winding * (x - u));
-    hall.add(face);
-    box(THREE, face, span, 0.22, 0.14, mats.coping, 0, h + 0.1, -0.07, false);
-    // Break up exposed foundations on the downhill side.
-    const base = getGroundY(hall.position.x + face.position.x, hall.position.z + face.position.z);
-    for (let y = -1.6; y > base - ground.maxY; y -= 1.6) {
-      box(THREE, face, span, 0.1, 0.14, mats.stone, 0, y, 0.05, false);
-    }
-    if (span >= 2.2) facade(face, span, h, i);
-  });
+  addFaces(local, false);
+  for (const court of courts) addFaces(court, true);
   return hall;
+
+  function addFaces(ring, inner) {
+    const winding = (inner ? -1 : 1) * Math.sign(ring.reduce((sum, [x, z], i) => {
+      const [u, v] = ring[(i + 1) % ring.length];
+      return sum + x * v - z * u;
+    }, 0));
+    ring.forEach(([x, z], i) => {
+      const [u, v] = ring[(i + 1) % ring.length];
+      const span = Math.hypot(u - x, v - z);
+      if (span < 1.2) return;
+      if (!inner && site.corners && site.corners[(i + 1) % ring.length] !== (site.corners[i] + 1) % site.perimeter) return;
+      const face = new THREE.Group();
+      face.position.set((x + u) / 2, 0, (z + v) / 2);
+      face.rotation.y = Math.atan2(winding * (v - z), winding * (x - u));
+      hall.add(face);
+      box(THREE, face, span, 0.22, 0.14, mats.coping, 0, h + 0.1, -0.07, false);
+      // Break up exposed foundations on the downhill side.
+      const base = getGroundY(hall.position.x + face.position.x, hall.position.z + face.position.z);
+      for (let y = -1.6; y > base - ground.maxY; y -= 1.6) {
+        box(THREE, face, span, 0.1, 0.14, mats.stone, 0, y, 0.05, false);
+      }
+      if (span >= 2.2) facade(face, span, h, inner ? -1 : i);
+    });
+  }
 }
 
 // Offset roof details into a specific wing, clear of courtyard cutouts.
