@@ -47,14 +47,10 @@ export const SCIENCE_PARK_FOOTPRINT = [
   [392.0, 648.0],
   [478.0, 642.0],
   [522.0, 646.0], // North return stays inland of the Pak Shek Kok seawall.
-  [638.0, 728.0],
-  [718.0, 778.0],
-  [802.0, 818.0],
-  [868.0, 852.0],
-  [938.0, 902.0],
-  [992.0, 972.0],
-  [1032.0, 1054.0],
-  [1062.0, 1154.0],
+  // Stay inland of the promenade on the diagonal shore. The narrowest
+  // strip is between Harbour View 1 and the bend in the seawall.
+  [634, 728], [728, 798], [796, 849], [856, 900], [880, 915],
+  [900, 944], [956, 999], [1010, 1069], [1042, 1133], [1055, 1178],
   [1066.0, 1254.0],
   [1042.0, 1332.0],
   [986.0, 1358.0],
@@ -80,7 +76,7 @@ export const SCIENCE_PARK_PHASE_BOXES = {
   goldenEggPlaza: [638.0, 918.0, 742.0, 1018.0],
   centralLake: [656.0, 892.0, 798.0, 1024.0],
   atriumLink: [624.0, 968.0, 692.0, 1026.0],
-  waterfrontPavilion: [838.0, 868.0, 918.0, 938.0],
+  waterfrontPavilion: [826.0, 933.0, 861.0, 956.0],
   grandPlaza: [522.0, 804.0, 588.0, 862.0],
 };
 
@@ -196,7 +192,7 @@ export const SCIENCE_PARK_EXCLUSIONS = [
   exclusion('hkstp-golden-egg-plaza', 'Golden Egg plaza', SCIENCE_PARK_PHASE_BOXES.goldenEggPlaza),
   exclusion('hkstp-central-lake', 'HKSTP central lake', SCIENCE_PARK_PHASE_BOXES.centralLake),
   exclusion('hkstp-atrium-link', 'HKSTP Atrium Link', SCIENCE_PARK_PHASE_BOXES.atriumLink),
-  exclusion('hkstp-waterfront-pavilion', 'HKSTP waterfront pavilion', SCIENCE_PARK_PHASE_BOXES.waterfrontPavilion),
+  exclusion('hkstp-waterfront-pavilion', 'HKSTP waterfront amphitheatre', SCIENCE_PARK_PHASE_BOXES.waterfrontPavilion),
   exclusion('hkstp-grand-plaza', 'HKSTP Grand Plaza', SCIENCE_PARK_PHASE_BOXES.grandPlaza),
 ];
 
@@ -1488,70 +1484,110 @@ function buildGrandPlaza(THREE, site, mats, getGroundY, podiumY) {
   return group;
 }
 
-function buildWaterfrontPavilion(THREE, mats, podiumY) {
-  const group = new THREE.Group();
-  group.name = 'waterfront-pavilion';
-  const [x, z] = surveyToScene(856, 910);
-  const y = Math.max(podiumY, 0.34) + 0.04;
-  const lawn = new THREE.Mesh(new THREE.CylinderGeometry(13.6 * SCALE, 14.2 * SCALE, 0.08, 28), mats.lawn);
-  lawn.position.set(x, y + 0.06, z);
-  addMesh(group, lawn, false);
-  const hedge = new THREE.Mesh(new THREE.TorusGeometry(12.4 * SCALE, 0.16, 6, 28), mats.hedge);
-  hedge.rotation.x = Math.PI / 2;
-  hedge.position.set(x, y + 0.2, z);
-  addMesh(group, hedge, false);
-  const path = new THREE.Mesh(new THREE.CylinderGeometry(9.6 * SCALE, 9.8 * SCALE, 0.06, 28), mats.granite);
-  path.position.set(x, y + 0.1, z);
-  addMesh(group, path, false);
-  const base = new THREE.Mesh(
-    new THREE.CylinderGeometry(8.4 * SCALE, 8.8 * SCALE, 0.28, 28),
-    mats.granite,
-  );
-  base.position.set(x, y + 0.16, z);
-  addMesh(group, base);
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mats.pavilion);
-  shell.scale.set(9.2 * SCALE, 4.1 * SCALE, 6.8 * SCALE);
-  shell.position.set(x, y + 2.55, z);
-  addMesh(group, shell);
-  const band = new THREE.Mesh(new THREE.TorusGeometry(7.1 * SCALE, 0.08, 8, 28), mats.aluminium);
-  band.rotation.x = Math.PI / 2;
-  band.position.set(x, y + 2.15, z);
-  addMesh(group, band, false);
-  const oculus = new THREE.Mesh(new THREE.CylinderGeometry(1.2 * SCALE, 1.2 * SCALE, 0.16, 16), mats.glass);
-  oculus.position.set(x, y + 4.35, z);
-  addMesh(group, oculus, false);
-  return group;
-}
+// The HKSTP venue guide places the outdoor amphitheatre next to 6E.
+// Roof perimeter from OpenStreetMap way 733045757, © OpenStreetMap
+// contributors (https://www.openstreetmap.org/copyright), in survey metres.
+export const AMPHITHEATRE_ROOF = [
+  [852.32, 933.82], [845.70, 933.37], [838.26, 933.63], [834.25, 934.40],
+  [831.66, 935.65], [829.52, 937.49], [828.07, 939.78], [827.25, 942.63],
+  [827.17, 945.80], [827.84, 948.39], [829.25, 950.91], [831.30, 953.02],
+  [835.12, 954.64], [838.98, 954.98], [843.42, 954.07], [847.81, 952.65],
+  [852.76, 950.51], [856.27, 948.53], [858.40, 946.79], [859.70, 945.25],
+  [860.42, 943.39], [860.58, 941.73], [860.42, 939.74], [859.53, 937.61],
+  [858.21, 936.13], [855.92, 934.75],
+];
 
-function buildTerracottaPlaza(THREE, mats, podiumY) {
+function buildWaterfrontAmphitheatre(THREE, mats, podiumY) {
   const group = new THREE.Group();
-  group.name = 'waterfront-terracotta-plaza';
-  const [x, z] = surveyToScene(868, 904);
-  const y = Math.max(podiumY, 0.34) + 0.08;
-  const radius = 11.4 * SCALE;
-  const lawn = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius + 2.4, radius + 2.8, 0.07, 28, 1, false, 0, Math.PI),
-    mats.lawn,
-  );
-  lawn.position.set(x, y + 0.04, z);
-  lawn.rotation.y = 1.05;
-  addMesh(group, lawn, false);
-  const disc = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius, radius + 0.2, 0.14, 32, 1, false, 0, Math.PI),
-    mats.terracotta,
-  );
-  disc.position.set(x, y + 0.1, z);
-  disc.rotation.y = 1.05;
-  addMesh(group, disc, false);
-  for (let j = 0; j < 5; j++) {
-    const tier = new THREE.Mesh(
-      new THREE.TorusGeometry((4.2 + j * 1.35) * SCALE, 0.16, 7, 24, Math.PI),
-      mats.terracotta,
-    );
-    tier.rotation.x = Math.PI / 2;
-    tier.rotation.z = 1.05;
-    tier.position.set(x, y + 0.2 + j * 0.12, z);
-    addMesh(group, tier, false);
+  group.name = 'waterfront-amphitheatre';
+  const ring = AMPHITHEATRE_ROOF;
+  const y = podiumY + 0.26;
+  const floor = new THREE.Mesh(extrudeRing(THREE, ring, [], 0.32, y - 0.32), mats.granite);
+  addMesh(group, floor);
+
+  // The membrane rises over the stage. Heights and truss spacing are
+  // estimates from the HKSTP venue photograph. Interpolate inward from
+  // each mapped corner so that the curved eave keeps its surveyed plan.
+  function surface(e, s) {
+    const [x, z] = surveyToScene(e, s);
+    const u = e - 844;
+    const v = s - 944;
+    const rise = 8 - 0.24 * u + 0.005 * u * u + 0.012 * v * v;
+    return [x, y + rise * SCALE, z];
+  }
+  const vertices = [...surface(844, 944)];
+  const indices = [];
+  const n = ring.length;
+  for (let row = 0; row < 8; row++) {
+    const t = (row + 1) / 8;
+    ring.forEach(([e, s], i) => {
+      vertices.push(...surface(844 + t * (e - 844), 944 + t * (s - 944)));
+      const a = 1 + row * n + i;
+      const b = 1 + row * n + (i + 1) % n;
+      if (!row) indices.push(0, a, b);
+      else indices.push(a - n, a, b, a - n, b, b - n);
+    });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const fabric = mat(THREE, 0xfff9e9, { roughness: 0.85 });
+  fabric.side = THREE.DoubleSide;
+  const canopy = new THREE.Mesh(geo, fabric);
+  canopy.name = 'amphitheatre-membrane';
+  addMesh(group, canopy);
+
+  const truss = (a, b, r) => addBeam(THREE, group, mats.skySteel, a, b, r);
+  const low = ([x, h, z]) => [x, h - 0.38, z];
+  const edge = ring.map(([e, s]) => surface(e, s));
+  edge.forEach((a, i) => {
+    const b = edge[(i + 1) % n];
+    truss(a, b, 0.065);
+    truss(low(a), low(b), 0.055);
+    const middle = low(a.map((x, k) => (x + b[k]) / 2));
+    truss(a, middle, 0.035);
+    truss(middle, b, 0.035);
+  });
+  // Seams follow the camber. The centre rib is a deeper lattice
+  // between the columns, visible from the open end of the stage.
+  for (const [a, b] of [[5, 24], [6, 23], [7, 21], [8, 19], [10, 17], [11, 16]]) {
+    const [e, s] = ring[a];
+    let prev = edge[a];
+    for (let j = 1; j <= 12; j++) {
+      const t = j / 12;
+      const p = surface(e + (ring[b][0] - e) * t, s + (ring[b][1] - s) * t);
+      truss(prev, p, a === 7 ? 0.05 : 0.018);
+      if (a === 7) {
+        truss(low(prev), low(p), 0.055);
+        truss(j % 2 ? prev : low(prev), j % 2 ? low(p) : p, 0.038);
+      }
+      prev = p;
+    }
+  }
+  for (const i of [1, 7, 14, 18, 21, 23]) {
+    const [x, h, z] = edge[i];
+    const foot = [x + (i === 7 ? 0.86 : -0.25), y, z];
+    addBeam(THREE, group, mats.aluminium, foot, [x, h - 0.36, z], 0.15, 0.09);
+  }
+
+  // A low west stage faces the fan of rising stone benches.
+  const [x, z] = surveyToScene(835, 944);
+  const stage = new THREE.Mesh(new THREE.CylinderGeometry(2.72, 2.72, 0.28, 32), mats.copingLite);
+  stage.position.set(x, y + 0.14, z);
+  addMesh(group, stage);
+  for (let row = 0; row < 7; row++) {
+    const inner = 10 + row * 1.26;
+    const arc = [];
+    for (const radius of [inner, inner + 1.26]) {
+      for (let j = 0; j <= 20; j++) {
+        const angle = -0.54 + 0.9 * (radius === inner ? j : 20 - j) / 20;
+        arc.push([835 + radius * Math.cos(angle), 944 + radius * Math.sin(angle)]);
+      }
+    }
+    const height = (row + 1) * 0.23;
+    addMesh(group, new THREE.Mesh(extrudeRing(THREE, arc, [], height, y), mats.amphitheatre));
+    addMesh(group, new THREE.Mesh(extrudeRing(THREE, arc, [], 0.055, y + height), mats.copingLite));
   }
   return group;
 }
@@ -1571,7 +1607,7 @@ const PHASE1_PLAZA = [
   [858, 1336], [788, 1258], [746, 1166], [740, 1086],
 ];
 const PHASE2_PLAZA = [
-  [548, 812], [702, 792], [832, 850], [838, 928],
+  [548, 812], [702, 792], [776, 841], [833, 891], [838, 928],
   [760, 926], [638, 924], [546, 900], [526, 878],
 ];
 const PHASE3_PLAZA = [
@@ -1579,9 +1615,10 @@ const PHASE3_PLAZA = [
   [398, 970], [332, 922], [320, 822],
 ];
 const WATERFRONT_LAWN = [
-  [778, 814], [858, 868], [938, 928], [998, 1008], [1036, 1118],
-  [1042, 1238], [1008, 1336], [958, 1318], [978, 1218], [988, 1118],
-  [958, 1018], [908, 938], [848, 878], [788, 832],
+  [764, 832], [796, 856], [854, 906], [876, 920], [898, 949],
+  [950, 1002], [1006, 1074], [1038, 1138], [1051, 1182], [1060, 1250],
+  [1058, 1266], [1050, 1213], [1026, 1140], [1000, 1077], [949, 1006],
+  [895, 951], [849, 914], [788, 858],
 ];
 const LAKE_LAWN = [
   [648, 888], [742, 878], [808, 912], [812, 978], [778, 1032],
@@ -1840,11 +1877,18 @@ function buildParkGround(THREE, data, mats, podiumY) {
   return group;
 }
 
-function buildLandscape(THREE, data, mats, podiumY) {
+function buildLandscape(THREE, data, mats, podiumY, onRoad) {
   const group = new THREE.Group();
   group.name = 'science-park-landscape';
   const sites = data.sites || [];
   const y = podiumY + 0.24;
+
+  const blocked = (e, s, pad) => onRoad?.(e, s, pad) || occupiesBuilding(e, s, sites, pad)
+    || pointInRing(e, s, AMPHITHEATRE_ROOF) || distToRing(e, s, AMPHITHEATRE_ROOF) <= pad + 1.5;
+  function tree(e, s, scale) {
+    if (blocked(e, s, 1.1) || !pointInRing(e, s, SCIENCE_PARK_FOOTPRINT)) return;
+    addParkTree(THREE, group, mats, e, s, y, scale);
+  }
 
   const hedgeLoops = [PHASE1_PLAZA, PHASE2_PLAZA, PHASE3_PLAZA, WATERFRONT_LAWN];
   for (const ring of hedgeLoops) {
@@ -1852,25 +1896,33 @@ function buildLandscape(THREE, data, mats, podiumY) {
       const a = ring[i];
       const b = ring[(i + 1) % ring.length];
       if (Math.hypot(a[0] - EGG_EAST, a[1] - EGG_SOUTH) < EGG_KEEP_OUT_M + 6) continue;
-      addHedgeRun(THREE, group, mats, a, b, y);
+      // Fit runs between doorways and road edges. A 1.6 m test disc
+      // covers the entire half-metre-wide margin on a two-metre step.
+      const count = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2);
+      const at = (k) => [a[0] + (b[0] - a[0]) * k / count, a[1] + (b[1] - a[1]) * k / count];
+      let start = null;
+      for (let k = 0; k < count; k++) {
+        if (blocked(...at(k + 0.5), 1.6)) {
+          if (start) addHedgeRun(THREE, group, mats, start, at(k), y);
+          start = null;
+        } else if (!start) start = at(k);
+      }
+      if (start) addHedgeRun(THREE, group, mats, start, b, y);
     }
   }
 
-  const promenade = [
-    [792, 818], [848, 868], [908, 918], [958, 978], [1000, 1048],
-    [1032, 1128], [1044, 1208], [1032, 1284], [1004, 1340],
-  ];
+  const promenade = WATERFRONT_SHORE;
   for (let i = 0; i < promenade.length - 1; i++) {
     const a = promenade[i];
     const b = promenade[i + 1];
     const steps = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 16));
-    for (let k = 0; k <= steps; k++) {
+    for (let k = 0; k < steps; k++) {
       const t = k / steps;
       const east = a[0] + (b[0] - a[0]) * t - 10;
       const south = a[1] + (b[1] - a[1]) * t;
       if (!inScienceParkFootprint(east, south, 0)) continue;
       if (occupiesBuilding(east, south, sites, 5) || inLakeOrPool(east, south, data, 6)) continue;
-      addParkTree(THREE, group, mats, east, south, y, 1.85 + (k % 3) * 0.14);
+      tree(east, south, 1.85 + (k % 3) * 0.14);
     }
   }
 
@@ -1879,9 +1931,9 @@ function buildLandscape(THREE, data, mats, podiumY) {
     for (let i = 0; i < lakeTrees.length; i++) {
       const [east, south] = lakeTrees[i];
       if (occupiesBuilding(east, south, sites, 4) || inLakeOrPool(east, south, data, 3)) continue;
-      addParkTree(THREE, group, mats, east, south, y, 1.92);
+      tree(east, south, 1.92);
       const next = lakeTrees[(i + 1) % lakeTrees.length];
-      addParkTree(THREE, group, mats, (east + next[0]) / 2, (south + next[1]) / 2, y, 1.78);
+      tree((east + next[0]) / 2, (south + next[1]) / 2, 1.78);
     }
   }
 
@@ -1902,35 +1954,27 @@ function buildLandscape(THREE, data, mats, podiumY) {
         const south = a[1] + (b[1] - a[1]) * t;
         if (!inScienceParkFootprint(east, south, 0)) continue;
         if (occupiesBuilding(east, south, sites, 5) || inLakeOrPool(east, south, data, 5)) continue;
-        addParkTree(THREE, group, mats, east, south, y, 1.82);
+        tree(east, south, 1.82);
       }
     }
   }
 
-  for (const [east, south] of [[838, 896], [872, 922], [844, 928], [880, 888], [852, 884]]) {
-    addParkTree(THREE, group, mats, east, south, y, 1.88);
+  for (const [east, south] of [[839, 900], [850, 917], [883, 937]]) {
+    tree(east, south, 1.88);
   }
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
     const east = EGG_EAST + Math.cos(a) * 30;
     const south = EGG_SOUTH + Math.sin(a) * 30;
     if (occupiesBuilding(east, south, sites, 4) || inLakeOrPool(east, south, data, 2)) continue;
-    addParkTree(THREE, group, mats, east, south, y, 1.7);
+    tree(east, south, 1.7);
   }
   return group;
 }
 
 const WATERFRONT_SHORE = [
-  [792, 800],
-  [848, 850],
-  [910, 900],
-  [962, 960],
-  [1004, 1030],
-  [1036, 1110],
-  [1052, 1190],
-  [1044, 1270],
-  [1018, 1345],
-  [980, 1362],
+  [728, 798], [796, 849], [856, 900], [880, 915], [900, 944],
+  [956, 999], [1010, 1069], [1042, 1133], [1055, 1178], [1066, 1254],
 ];
 
 function buildWaterfront(THREE, mats, podiumY) {
@@ -1939,23 +1983,21 @@ function buildWaterfront(THREE, mats, podiumY) {
   const shore = WATERFRONT_SHORE;
 
   // Coastline and cycle-track modules already draw the seawall, promenade, and harbour.
-  // Keep only a narrow inland apron so the pavilion plaza meets that edge without Z-fighting.
+  // Keep the granite path just inside the podium. WATERFRONT_LAWN supplies the planting strip.
   for (let i = 0; i < shore.length - 1; i++) {
-    const inland0 = [shore[i][0] - 16, shore[i][1]];
-    const inland1 = [shore[i + 1][0] - 16, shore[i + 1][1]];
+    const inland0 = [shore[i][0] - 4, shore[i][1]];
+    const inland1 = [shore[i + 1][0] - 4, shore[i + 1][1]];
     const [x0, z0] = surveyToScene(inland0[0], inland0[1]);
     const [x1, z1] = surveyToScene(inland1[0], inland1[1]);
     const len = Math.hypot(x1 - x0, z1 - z0);
     if (len < 0.4) continue;
     const yaw = Math.atan2(x1 - x0, z1 - z0);
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.05, len + 0.2), mats.granite);
-    apron.position.set((x0 + x1) / 2, podiumY + 0.17, (z0 + z1) / 2);
+    // Meet the grade of the connecting 6E walk, with just enough
+    // separation at the join to keep the footpath material on top.
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.54, len + 0.2), mats.granite);
+    apron.position.set((x0 + x1) / 2, podiumY + 0.21, (z0 + z1) / 2);
     apron.rotation.y = yaw;
     addMesh(group, apron, false);
-    const lawn = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.04, len + 0.15), mats.lawn);
-    lawn.position.set((x0 + x1) / 2 - Math.cos(yaw) * 4.2, podiumY + 0.175, (z0 + z1) / 2 + Math.sin(yaw) * 4.2);
-    lawn.rotation.y = yaw;
-    addMesh(group, lawn, false);
   }
 
   // Close the northern podium return at the actual footprint boundary rather
@@ -2252,7 +2294,7 @@ async function loadExteriors(helpers) {
 /**
  * Build the Hong Kong Science Park hero group.
  * @param {typeof import('three')} THREE
- * @param {{ getGroundY?: Function, campusData?: object, sampler?: object, scienceParkData?: object }} helpers
+ * @param {{ getGroundY?: Function, campusData?: object, sampler?: object, onRoad?: Function, scienceParkData?: object }} helpers
  */
 export async function createScienceParkLandmarks(THREE, helpers = {}) {
   const data = await loadExteriors(helpers);
@@ -2265,10 +2307,9 @@ export async function createScienceParkLandmarks(THREE, helpers = {}) {
   root.add(buildParkGround(THREE, data, mats, podiumY));
   root.add(buildWaterfront(THREE, mats, podiumY));
   root.add(buildLakes(THREE, data, mats, podiumY));
-  root.add(buildLandscape(THREE, data, mats, podiumY));
+  root.add(buildLandscape(THREE, data, mats, podiumY, helpers.onRoad));
   root.add(buildCampusPlazas(THREE, data, mats, podiumY));
-  root.add(buildWaterfrontPavilion(THREE, mats, podiumY));
-  root.add(buildTerracottaPlaza(THREE, mats, podiumY));
+  root.add(buildWaterfrontAmphitheatre(THREE, mats, podiumY));
 
   let buildingCount = 0;
   const builtSites = [];
