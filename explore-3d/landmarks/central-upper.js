@@ -129,6 +129,11 @@ const SCIENCE_COURT = {
     [303, 1722], [303, 1758], [310, 1758],
   ],
 };
+// The low east return shares its two inner edges with the tower.
+const MONG_EAST = {
+  id: 'mong-east', name: 'Mong Man Wai east wing', buildingIds: [150], h: 8,
+  roofSurvey: [[508, 1692], [500, 1694], [500, 1704], [514, 1700], [513, 1698], [510, 1699]],
+};
 const MONG_MAN_WAI = harbourSite('mong-man-wai-building', 'mong-man-wai', [196, 277]);
 const PI_CHIU = harbourSite('pi-chiu-building', 'pi-chiu', [83, 259]);
 const SUI_LOONG_PAO = harbourSite('sui-loong-pao-building', 'sui-loong-pao', [117, 261]);
@@ -267,6 +272,7 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   surveyedExclusion(SUI_LOONG_PAO),
   surveyedExclusion(PI_CHIU),
   surveyedExclusion(MONG_MAN_WAI),
+  surveyedExclusion(MONG_EAST),
   surveyedExclusion(LIBRARY),
   surveyedExclusion(LIBRARY_BASE),
   surveyedExclusion(TIN_KA_PING),
@@ -2114,6 +2120,23 @@ function buildRunRunShaw(THREE, mats, getGroundY) {
   return g;
 }
 
+function buildMongEast(THREE, mats, getGroundY) {
+  return buildHillsideHall(THREE, mats, getGroundY, MONG_EAST, mats.whiteConcrete, (face, span, h, i) => {
+    if (i === 1) return;
+    const width = i === 0 ? span * 0.42 : span - 0.34;
+    const offset = i === 0 ? -span / 4 : 0;
+    for (let floor = 0; floor < 2; floor++) {
+      const y = (floor + 0.5) * h / 2;
+      box(THREE, face, width, 1.18, 0.09, mats.tealGlass, offset, y, 0.05, false);
+      box(THREE, face, width, 0.14, 0.21, mats.white, offset, y - 0.67, 0.1);
+      const bays = Math.ceil(width / 1.45);
+      for (let j = 1; j < bays; j++) {
+        box(THREE, face, 0.09, 1.25, 0.14, mats.white, offset + width * (j / bays - 0.5), y, 0.08);
+      }
+    }
+  });
+}
+
 function buildMongManWai(THREE, mats, getGroundY) {
   const site = MONG_MAN_WAI;
   const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.white, (face, span, h, i) => {
@@ -2643,7 +2666,7 @@ export function createCentralUpperLandmarks(THREE, helpers = {}) {
     root.add(buildWestMallWing(THREE, mats, getGroundY, site));
   }
   root.add(buildRunRunShaw(THREE, mats, getGroundY));
-  root.add(buildMongManWai(THREE, mats, getGroundY));
+  root.add(buildMongManWai(THREE, mats, getGroundY), buildMongEast(THREE, mats, getGroundY));
   root.add(buildBfcAndFulton(THREE, mats, getGroundY));
   root.add(buildSwimmingPool(THREE, mats, getGroundY));
   // Pavilion of Harmony and the college water towers are owned by na-uc-colleges.js.

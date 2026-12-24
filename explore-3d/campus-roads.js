@@ -529,7 +529,7 @@ function fitCampusRoad(id, line) {
     // International House 5. Turn north west of Panacea Lodge.
     return [
       line[0], [502, 1725], [506.5, 1718], [508, 1712],
-      ...line.slice(1, -1), [577.8, 1651], [582, 1636.5],
+      [513.3, 1705.4], [518, 1701.3], ...line.slice(2, -1), [577.8, 1651], [582, 1636.5],
     ];
   }
   if (id === '135191008') {
@@ -2339,6 +2339,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
+    if (id === VILLAGE_PATH) bendSteps.set(rawRoads.length, 0.7);
     if (id === HALL_FOUR_LOOP || id === RESIDENCE_LANE_TWO) bendSteps.set(rawRoads.length, 0.55);
     if (EAST_SERVICE.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (id === WATER_SPORTS_ACCESS) bendSteps.set(rawRoads.length, 0.72);
