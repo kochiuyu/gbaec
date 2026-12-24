@@ -132,6 +132,8 @@ const SUNNY = {
 const LWS = harbourSite('lee-woo-sing-college', 'lee-woo-sing', [85, 99, 100, 101, 206, 359, 361, 385]);
 const CWC = harbourSite('cw-chu-college', 'c-w-chu-college-piazza', [96, 358]);
 const RESIDENCES = [
+  harbourSite('pgh-2', 'jockey-club-postgraduate-hall-2', [144, 223, 381, 384], [191, 1002]),
+  harbourSite('pgh-3', 'jockey-club-postgraduate-hall-3', [123, 250, 251, 382, 383], [137, 998]),
   harbourSite('pgh-1', 'jockey-club-postgraduate-hall-1', [166, 386], [770, 1657]),
   harbourSite('pgh-4', 'postgraduate-hall-no-4', [31, 140, 298], [41, 1259]),
   harbourSite('pgh-5', 'postgraduate-hall-no-5', [219, 296], [53, 1206]),
@@ -153,12 +155,6 @@ export const SHAW_WEST_EXCLUSIONS = [
     // Keep the south-west edge north of University Avenue beside Lee Quo Wei Hall.
     [532, 1831], [616, 1831], [616, 1902.4], [572, 1902.4], [548.5, 1898.4], [532, 1892.2],
   ], { buildingIds: [93, 98, 190, 215, 216, 218, 693, 694, 695, 696, 698, 714], name: 'S.H. Ho College' }),
-  exclusion('pgh-2', [
-    [157, 986], [212, 986], [212, 1043], [157, 1043],
-  ], { buildingIds: [144, 223, 381, 384], name: 'Jockey Club Postgraduate Hall 2' }),
-  exclusion('pgh-3', [
-    [109, 962], [171, 962], [171, 1046], [109, 1046],
-  ], { buildingIds: [123, 250, 251, 382, 383], name: 'Jockey Club Postgraduate Hall 3' }),
   exclusion('hyatt-sha-tin', [
     [655.5, 2554.2], [725.1, 2554.2], [725.1, 2652.3], [655.5, 2652.3],
   ], { name: 'Hyatt Regency Hong Kong, Sha Tin' }),
@@ -505,7 +501,7 @@ function makePalette(THREE) {
     }),
     pghGreenFacade: facadeMat(THREE, {
       wall: '#d5d7d1', glass: '#547383', band: '#c5d4bc', mullion: '#c4c8c2',
-      floors: 12, cols: 6, recess: 0.18, ac: true, balcony: true,
+      floors: 10, cols: 6, recess: 0.18, ac: true, balcony: true,
     }),
     pghCreamFacade: facadeMat(THREE, {
       wall: '#e8dcc8', glass: '#5a7d8a', band: '#f0e6d4', mullion: '#cfc4b0',
@@ -540,11 +536,6 @@ function makePalette(THREE) {
     mcPodium: mat(THREE, 0xb7bec3, { roughness: 0.72 }),
     helipad: mat(THREE, 0x3d4a42, { roughness: 0.7 }),
   };
-}
-
-function roofTrim(THREE, parent, mats, w, d, y) {
-  box(THREE, parent, w + 0.28, 0.16, d + 0.28, mats.trim, 0, y, 0, false);
-  box(THREE, parent, w + 0.08, 0.1, d + 0.08, mats.roof, 0, y + 0.12, 0, false);
 }
 
 function addTree(THREE, parent, mats, x, y, z, scale = 1, pine = false) {
@@ -611,36 +602,9 @@ function footprintRange(getGroundY, east, south, wM, dM) {
   };
 }
 
-function addRetainingSkirt(THREE, group, mats, getGroundY, east, south, wM, dM) {
-  const { minY, maxY } = footprintRange(getGroundY, east, south, wM, dM);
-  const drop = Math.max(1.4, maxY - minY + 0.85);
-  const w = wM * SCALE + 1.6;
-  const d = dM * SCALE + 1.6;
-  box(THREE, group, w, drop, d, mats.stoneDark, 0, 0.35 - drop / 2, 0);
-  box(THREE, group, w + 0.5, 0.28, d + 0.5, mats.stone, 0, 0.18, 0, false);
-}
-
 function addStairCore(THREE, parent, mats, x, z, h, wall = mats.shawWhite) {
   box(THREE, parent, 2.4, h, 2.6, wall, x, h / 2, z);
   box(THREE, parent, 1.5, h * 0.86, 0.1, mats.glassDeep, x, h * 0.48, z + 1.36, false);
-}
-
-function addBalconyStacks(THREE, parent, mats, w, d, y0, floors, pitch, rail = mats.rail) {
-  for (let j = 1; j < floors; j++) {
-    const y = y0 + j * pitch;
-    box(THREE, parent, w * 0.92, 0.08, 0.55, mats.trim, 0, y, d / 2 + 0.28, false);
-    box(THREE, parent, w * 0.92, 0.08, 0.55, mats.trim, 0, y, -d / 2 - 0.28, false);
-    box(THREE, parent, w * 0.9, 0.42, 0.05, rail, 0, y + 0.24, d / 2 + 0.52, false);
-    box(THREE, parent, w * 0.9, 0.42, 0.05, rail, 0, y + 0.24, -d / 2 - 0.52, false);
-  }
-}
-
-function addVerticalFins(THREE, parent, mats, w, d, y, h, count, finMat = mats.trim) {
-  for (let i = 0; i <= count; i++) {
-    const x = -w / 2 + (w * i) / count;
-    box(THREE, parent, 0.08, h, 0.22, finMat, x, y, d / 2 + 0.12, false);
-    box(THREE, parent, 0.08, h, 0.22, finMat, x, y, -d / 2 - 0.12, false);
-  }
 }
 
 function addLouvreScreen(THREE, parent, mats, w, h, x, y, z, slats = 12) {
@@ -657,70 +621,11 @@ function addColonnade(THREE, parent, mats, w, y, z, count = 8) {
   }
 }
 
-function detailedBlock(THREE, mats, opts) {
-  const g = new THREE.Group();
-  const w = opts.wM * SCALE;
-  const d = opts.dM * SCALE;
-  const h = opts.hM * SCALE;
-  const wall = opts.facade || opts.wall || mats.cream;
-  const podiumH = opts.podiumH ?? 0.55;
-  box(THREE, g, w + 0.45, podiumH, d + 0.45, opts.podium || mats.stone, 0, podiumH / 2, 0);
-  box(THREE, g, w, h, d, wall, 0, podiumH + h / 2, 0);
-  const floors = opts.floors || Math.max(2, Math.round(opts.hM / 3.4));
-  const pitch = h / floors;
-  if (opts.balconies) addBalconyStacks(THREE, g, mats, w, d, podiumH + 0.2, floors, pitch, opts.rail || mats.rail);
-  if (opts.fins) addVerticalFins(THREE, g, mats, w, d, podiumH + h / 2, h * 0.92, opts.fins, opts.finMat || mats.trim);
-  if (opts.core) addStairCore(THREE, g, mats, opts.coreX ?? w * 0.38, opts.coreZ ?? 0, podiumH + h + 0.4, opts.coreMat || mats.shawWhite);
-  roofTrim(THREE, g, mats, w, d, podiumH + h + 0.06);
-  if (opts.plant) box(THREE, g, w * 0.26, 0.7, d * 0.26, mats.roof, w * 0.16, podiumH + h + 0.55, -d * 0.1);
-  if (opts.glassCore) {
-    box(THREE, g, Math.min(3.2, w * 0.22), h * 0.92, 0.16, mats.glassDeep, 0, podiumH + h * 0.5, d / 2 + 0.08, false);
-  }
-  return g;
-}
-
-function hostelTower(THREE, mats, opts) {
-  const g = detailedBlock(THREE, mats, {
-    ...opts,
-    balconies: opts.balconies !== false,
-    core: true,
-    plant: true,
-  });
-  const w = opts.wM * SCALE;
-  const d = opts.dM * SCALE;
-  const h = opts.hM * SCALE;
-  const floors = opts.floors || 8;
-  const pitch = h / floors;
-  for (let j = 1; j < floors; j += 2) {
-    const y = 0.7 + j * pitch;
-    box(THREE, g, 0.55, 0.28, 0.22, mats.ac, w / 2 + 0.18, y, d * 0.18, false);
-    box(THREE, g, 0.55, 0.28, 0.22, mats.ac, -w / 2 - 0.18, y, -d * 0.18, false);
-  }
-  return g;
-}
-
-function addParapetCoping(THREE, parent, mats, w, d, y, coping = mats.coping) {
-  box(THREE, parent, w + 0.34, 0.14, d + 0.34, coping, 0, y, 0, false);
-  box(THREE, parent, w + 0.1, 0.1, d + 0.1, mats.roof, 0, y + 0.12, 0, false);
-}
-
 function addFlutedBand(THREE, parent, mats, w, h, y, z, count = 18, fluteMat = mats.flute) {
   box(THREE, parent, w, h, 0.16, mats.fluteDeep || mats.flute, 0, y, z, false);
   for (let i = 0; i < count; i++) {
     const x = -w / 2 + (w * (i + 0.5)) / count;
     box(THREE, parent, 0.11, h * 0.96, 0.16, fluteMat, x, y, z + 0.12, false);
-  }
-}
-
-function addWindowBoxes(THREE, parent, mats, w, d, y0, floors, cols, pitch) {
-  const fw = (w * 0.86) / cols;
-  for (let j = 0; j < floors; j++) {
-    const y = y0 + j * pitch;
-    for (let i = 0; i < cols; i++) {
-      const x = -w * 0.43 + fw * (i + 0.5);
-      box(THREE, parent, fw * 0.62, pitch * 0.42, 0.18, mats.shhoWhite, x, y, d / 2 + 0.12, false);
-      box(THREE, parent, fw * 0.5, pitch * 0.32, 0.06, mats.glassDeep, x, y, d / 2 + 0.22, false);
-    }
   }
 }
 
@@ -741,17 +646,6 @@ function addCourtyard(THREE, parent, mats, w, d, y) {
   box(THREE, parent, w * 0.42, 0.08, d * 0.28, mats.paveLite, 0, y + 0.06, 0, false);
   cyl(THREE, parent, 0.7, 0.78, 1.1, mats.leaf, -w * 0.28, y + 0.6, d * 0.18, 7);
   cyl(THREE, parent, 0.62, 0.7, 1.0, mats.leafDark, w * 0.26, y + 0.55, -d * 0.16, 7);
-}
-
-function addLandscapedPlinth(THREE, parent, mats, w, d) {
-  box(THREE, parent, w + 2.6, 1.15, d + 2.6, mats.stone, 0, 0.55, 0);
-  box(THREE, parent, w + 3.1, 0.12, d + 3.1, mats.lawn, 0, 1.16, 0, false);
-}
-
-function addHorizontalLouvers(THREE, parent, mats, w, h, x, y, z, slats = 10, louvreMat = mats.sage) {
-  for (let i = 0; i < slats; i++) {
-    box(THREE, parent, w, 0.05, 0.18, louvreMat, x, y - h / 2 + (i + 0.5) * (h / slats), z, false);
-  }
 }
 
 // Each face has its own frame. Local +Z points outwards, including in the
@@ -1584,30 +1478,16 @@ function buildShHo(THREE, mats, getGroundY) {
   return root;
 }
 
-function buildHallCluster(THREE, mats, getGroundY, spec) {
-  const g = placeAt(THREE, getGroundY, spec.east, spec.south, spec.yaw || 0);
-  g.name = spec.id;
-  g.position.y = footprintY(getGroundY, spec.east, spec.south, spec.wM, spec.dM);
-  g.add(hostelTower(THREE, mats, spec));
-  if (spec.podium) addLandscapedPlinth(THREE, g, mats, spec.wM * SCALE, spec.dM * SCALE);
-  addParapetCoping(THREE, g, mats, spec.wM * SCALE, spec.dM * SCALE, 0.55 + spec.hM * SCALE + 0.22);
-  addBalconyStacks(
-    THREE, g, mats, spec.wM * SCALE, spec.dM * SCALE, 0.7,
-    spec.floors || 8, (spec.hM * SCALE) / (spec.floors || 8), mats.rail,
-  );
-  if (spec.skyGarden) {
-    addSkyGarden(THREE, g, mats, spec.wM * SCALE * 0.42, spec.dM * SCALE * 0.28, 0.55 + spec.hM * SCALE * 0.52);
-  }
-  return g;
-}
-
 function buildResidence(THREE, mats, getGroundY, site) {
   const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.ivory, (face, span, h, edge) => {
     const storey = (h - 0.4) / site.floors;
     const width = span - 0.6;
     const bays = Math.max(1, Math.round(width / 1.9));
     const front = edge === site.front || (site.model === 'PGH5' && edge === site.side);
-    const panels = { PGH1: mats.pghCreamFacade, PGH4: mats.pghOchreFacade, PGH5: mats.pghGreyFacade, PGH6: mats.pghCreamFacade };
+    const panels = {
+      PGH1: mats.pghCreamFacade, PGH2: mats.pghGreenFacade, PGH3: mats.pghGreenFacade,
+      PGH4: mats.pghOchreFacade, PGH5: mats.pghGreyFacade, PGH6: mats.pghCreamFacade,
+    };
     if (panels[site.model] && !front && span > 5.5) {
       box(THREE, face, width, h - 0.6, 0.14, panels[site.model], 0, h / 2, 0.08, false);
       return;
@@ -1624,6 +1504,13 @@ function buildResidence(THREE, mats, getGroundY, site) {
         box(THREE, face, 0.13, h, 0.64, mats.ivory, width * i / 7, h / 2, 0.33);
       }
     }
+    if (site.model === 'PGH2' && front) {
+      box(THREE, face, width, 0.21, 1.4, mats.trim, 0, storey + 0.2, 0.7);
+      box(THREE, face, 2.6, h - storey - 0.6, 0.8, mats.glassDeep, 0, (h + storey) / 2, 0.54);
+      for (const x of [-1.3, 0, 1.3]) {
+        box(THREE, face, 0.11, h - storey - 0.55, 0.12, mats.ivory, x, (h + storey) / 2, 0.96);
+      }
+    }
     if (site.model === 'PGH1' && front) {
       // The projecting first-floor slab shelters the entrance arcade.
       box(THREE, face, width, 0.2, 1.45, mats.trim, 0, storey + 0.2, 0.72);
@@ -1632,7 +1519,7 @@ function buildResidence(THREE, mats, getGroundY, site) {
           (width - 0.25) * (j / bays - 0.5), storey / 2 + 0.1, 1.2);
       }
     }
-    if (site.model === 'IH2' && front) {
+    if ((site.model === 'IH2' || site.model === 'PGH3') && front) {
       for (let j = 0; j <= bays; j += 2) {
         box(THREE, face, 0.18, h, 0.87, mats.ivory, width * (j / bays - 0.5), h / 2, 0.44);
       }
@@ -1664,16 +1551,14 @@ function buildPostgraduateAndIHouse(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'pgh-ihouse';
   for (const site of RESIDENCES) root.add(buildResidence(THREE, mats, getGroundY, site));
-  const halls = [
-    { id: 'pgh-2', east: 182.33, south: 1014.42, wM: 36, dM: 38, hM: 35.5, floors: 12, facade: mats.pghGreenFacade, yaw: 0.55, podium: true, skyGarden: true },
-    { id: 'pgh-3', east: 142.76, south: 990.48, wM: 34, dM: 38, hM: 35.2, floors: 12, facade: mats.pghGreenFacade, yaw: 0.55, podium: true, skyGarden: true },
-  ];
-  for (const spec of halls) root.add(buildHallCluster(THREE, mats, getGroundY, spec));
-
-  const piazza = placeAt(THREE, getGroundY, 162, 1002, 0.55);
-  piazza.name = 'pgh-23-piazza';
-  addCourtyard(THREE, piazza, mats, 14.4, 10.2, 0.2);
-  addGreenRoof(THREE, piazza, mats, 8.4, 6.2, 0.28);
+  const piazza = seatSurveyMass(THREE, getGroundY, [
+    [153, 1003], [160, 991], [172, 999], [165, 1011],
+  ], 2);
+  addSurveySkirt(THREE, piazza, mats, piazza.userData.local, piazza.userData.ground, 1);
+  const garden = new THREE.Group();
+  garden.rotation.y = -Math.atan2(8, 12);
+  addCourtyard(THREE, garden, mats, 6.8, 6.1, 0.22);
+  piazza.add(garden);
   root.add(piazza);
   return root;
 }
