@@ -155,7 +155,7 @@ export const CENTRAL_UPPER_LABELS = [
   labelAt('tin-ka-ping', 'Tin Ka Ping Building', 2.5, 1739.5, 44, { band: 'mid', priority: 14 }),
   labelAt('science', 'Science Centre', 353, 1743, 16, { band: 'mid', priority: 10 }),
   labelAt('kao', 'Charles Kuen Kao Building', 366.5, 1715, 20, { band: 'mid', priority: 15 }),
-  labelAt('rrs', 'Run Run Shaw Science Building', 365, 1804, 34, { band: 'mid', priority: 9 }),
+  labelAt('rrs', 'Run Run Shaw Science Building', 365, 1804, 32, { band: 'mid', priority: 9 }),
   labelAt('lady-shaw', 'Lady Shaw Building', 248.2, 1803.9, 18, { band: 'mid', priority: 16 }),
   labelAt('mmw', 'Mong Man Wai Building', 484, 1678, 32, { band: 'mid', priority: 12 }),
   labelAt('ho-sin-hang', 'Ho Sin-Hang Engineering Building', 290, 1906, 40, { band: 'mid', priority: 17 }),
@@ -1239,6 +1239,63 @@ function rrsCurvedRibbon(THREE, parent, pts, normals, yBot, yTop, material, { fa
   return addMesh(parent, mesh, cast);
 }
 
+function rrsSlopePlinth(THREE, parent, innerPts, outerPts, normals, yBots, yTops, material, { facing = 1, cast = true } = {}) {
+  const n = outerPts.length;
+  if (n < 2) return null;
+  const positions = new Float32Array(n * 4 * 3);
+  const normArr = new Float32Array(n * 4 * 3);
+  const indices = new Uint16Array((n - 1) * 12);
+  const topBase = n * 2;
+  for (let i = 0; i < n; i++) {
+    const [ox, oz] = outerPts[i];
+    const [ix, iz] = innerPts[i];
+    const [nx, nz] = normals[i];
+    const yb = yBots[i];
+    const yt = yTops[i];
+    // Outer vertical face vertices (bot, top)
+    const b = i * 2;
+    const t = b + 1;
+    positions[b * 3] = ox; positions[b * 3 + 1] = yb; positions[b * 3 + 2] = oz;
+    positions[t * 3] = ox; positions[t * 3 + 1] = yt; positions[t * 3 + 2] = oz;
+    normArr[b * 3] = facing * nx; normArr[b * 3 + 1] = 0; normArr[b * 3 + 2] = facing * nz;
+    normArr[t * 3] = facing * nx; normArr[t * 3 + 1] = 0; normArr[t * 3 + 2] = facing * nz;
+    // Sloped top coping face vertices (inner, outer)
+    const ti = topBase + i * 2;
+    const to = ti + 1;
+    positions[ti * 3] = ix; positions[ti * 3 + 1] = yt; positions[ti * 3 + 2] = iz;
+    positions[to * 3] = ox; positions[to * 3 + 1] = yt; positions[to * 3 + 2] = oz;
+    normArr[ti * 3] = 0; normArr[ti * 3 + 1] = 1; normArr[ti * 3 + 2] = 0;
+    normArr[to * 3] = 0; normArr[to * 3 + 1] = 1; normArr[to * 3 + 2] = 0;
+  }
+  let k = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const b0 = i * 2;
+    const t0 = b0 + 1;
+    const b1 = b0 + 2;
+    const t1 = b0 + 3;
+    const in0 = topBase + i * 2;
+    const out0 = in0 + 1;
+    const in1 = in0 + 2;
+    const out1 = in0 + 3;
+    if (facing >= 0) {
+      indices[k++] = b0; indices[k++] = t0; indices[k++] = t1;
+      indices[k++] = b0; indices[k++] = t1; indices[k++] = b1;
+      indices[k++] = in0; indices[k++] = in1; indices[k++] = out1;
+      indices[k++] = in0; indices[k++] = out1; indices[k++] = out0;
+    } else {
+      indices[k++] = b0; indices[k++] = b1; indices[k++] = t1;
+      indices[k++] = b0; indices[k++] = t1; indices[k++] = t0;
+      indices[k++] = out0; indices[k++] = out1; indices[k++] = in1;
+      indices[k++] = out0; indices[k++] = in1; indices[k++] = in0;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+  geo.setIndex(new THREE.BufferAttribute(indices, 1));
+  return addMesh(parent, new THREE.Mesh(geo, material), cast);
+}
+
 function buildRunRunShaw(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'run-run-shaw-science-building';
@@ -1327,12 +1384,13 @@ function buildRunRunShaw(THREE, mats, getGroundY) {
     return [...outer, ...inner.reverse()];
   }
 
-  // Sample terrain across the full curved footprint so the hillside base never floats.
+  // Sample terrain across the full curved footprint to seat the building cleanly into the hillside slope.
+  // The site drops ~5.6 m north->south (Science Centre -> Central Ave) and ~11.5 m NE->SW.
   let minGroundY = Infinity;
   let maxGroundY = -Infinity;
   for (let i = 0; i <= 40; i++) {
     const c = sampleCurve(i / 40);
-    for (const off of [-c.hw - 0.25, 0, c.hw + 0.25]) {
+    for (const off of [-c.hw - 0.35, 0, c.hw + 0.35]) {
       const [px, pz] = offsetPt(c, off);
       const gy = getGroundY(px, pz);
       if (gy < minGroundY) minGroundY = gy;
@@ -1340,61 +1398,254 @@ function buildRunRunShaw(THREE, mats, getGroundY) {
     }
   }
 
-  const skirtBotY = minGroundY - 2.0;
-  const podiumTopY = maxGroundY + 0.48;
-  const mainH = 36.8 * SCALE;
-  const roofY = podiumTopY + mainH;
+  // Level roofline matched to Lands Dept 40.4 m survey height above the downhill base:
+  // uphill north side enters at upperBaseY (5 upper lab storeys); downhill south/SW exposes
+  // LG1 recessed colonnade + LG2 stepped hillside retaining podium down to minGroundY.
+  const skirtBotY = minGroundY - 2.2;
+  const upperBaseY = maxGroundY + 0.35;
+  const lg1FloorY = upperBaseY - 3.0;
+  const roofY = minGroundY + 40.4 * SCALE;
 
   const concrete = mat(THREE, 0xc3c8cb, { roughness: 0.66, metalness: 0.06 });
-  const podiumMat = mat(THREE, 0xd8dcde, { roughness: 0.72, metalness: 0.04 });
+  const podiumMat = mat(THREE, 0xd4d8da, { roughness: 0.72, metalness: 0.04 });
+  const retainingMat = mat(THREE, 0xa2a7aa, { roughness: 0.80, metalness: 0.04 });
+  const plinthMat = mat(THREE, 0x848a8e, { roughness: 0.84, metalness: 0.04 });
   const roofDeckMat = mat(THREE, 0xb8bcc0, { roughness: 0.76, metalness: 0.04 });
   const trimSilver = mats.silver;
 
-  // 1. Curved hillside concrete base skirt + cornice ledge grounded below minGroundY.
+  // 1. Stepped hillside podium & retaining base (LG2 foundation + LG1 recessed colonnade).
   const SEGS = 36;
-  const skirtRing = stripRing(0, 1, SEGS, (hw) => -hw - 0.22, (hw) => hw + 0.22, 0.22);
-  rrsExtrude(THREE, g, skirtRing, skirtBotY, podiumTopY, podiumMat, { cast: true });
+  const lg2Ring = stripRing(0, 1, SEGS, (hw) => -hw - 0.14, (hw) => hw + 0.14, 0.14);
+  rrsExtrude(THREE, g, lg2Ring, skirtBotY, lg1FloorY - 0.22, retainingMat, { cast: true });
 
-  const ledgeRing = stripRing(0, 1, SEGS, (hw) => -hw - 0.34, (hw) => hw + 0.34, 0.32);
-  rrsExtrude(THREE, g, ledgeRing, podiumTopY - 0.14, podiumTopY + 0.1, mats.whiteConcrete, { cast: false });
+  // Projecting curved LG1 terrace slab / podium datum line.
+  const lg1SlabRing = stripRing(0, 1, SEGS, (hw) => -hw - 0.28, (hw) => hw + 0.28, 0.26);
+  rrsExtrude(THREE, g, lg1SlabRing, lg1FloorY - 0.22, lg1FloorY + 0.04, podiumMat, { cast: true });
 
-  // Downhill south podium arcade bays where the hillside drops below the podium datum.
-  const podiumBays = 22;
-  const podiumStepLen = (0.82 * totalLen) / podiumBays;
-  for (let i = 0; i < podiumBays; i++) {
-    const u = 0.09 + ((i + 0.5) / podiumBays) * 0.82;
+  // LG1 podium core (y = lg1FloorY .. upperBaseY), recessed on the downhill south curve for the colonnade.
+  const lg1U0 = 0.055;
+  const lg1U1 = 0.945;
+  const lg1Recess = 0.74;
+  const lg1South = [];
+  for (let i = 0; i <= 4; i++) {
+    const c = sampleCurve((lg1U0 * i) / 4);
+    lg1South.push(offsetPt(c, c.hw + 0.06));
+  }
+  const lg1BaySteps = 30;
+  for (let i = 0; i <= lg1BaySteps; i++) {
+    const c = sampleCurve(lg1U0 + ((lg1U1 - lg1U0) * i) / lg1BaySteps);
+    lg1South.push(offsetPt(c, c.hw - lg1Recess));
+  }
+  for (let i = 0; i <= 4; i++) {
+    const c = sampleCurve(lg1U1 + ((1 - lg1U1) * i) / 4);
+    lg1South.push(offsetPt(c, c.hw + 0.06));
+  }
+  const lg1North = [];
+  for (let i = SEGS; i >= 0; i--) {
+    const c = sampleCurve(i / SEGS);
+    lg1North.push(offsetPt(c, -c.hw - 0.06));
+  }
+  rrsExtrude(THREE, g, [...lg1South, ...lg1North], lg1FloorY + 0.04, upperBaseY, podiumMat, { cast: true });
+
+  // Continuous curved dark-glass LG1 gallery wall recessed behind the downhill south piers.
+  const lg1GlassPts = [];
+  const lg1GlassNorms = [];
+  for (let i = 0; i <= lg1BaySteps; i++) {
+    const c = sampleCurve(lg1U0 + ((lg1U1 - lg1U0) * i) / lg1BaySteps);
+    lg1GlassPts.push(offsetPt(c, c.hw - lg1Recess + 0.05));
+    lg1GlassNorms.push([c.nx, c.nz]);
+  }
+  rrsCurvedRibbon(THREE, g, lg1GlassPts, lg1GlassNorms, lg1FloorY + 0.14, upperBaseY - 0.22, mats.glassDeep, { facing: 1 });
+  const lg1TransomRing = stripRing(lg1U0, lg1U1, lg1BaySteps, (hw) => hw - lg1Recess, (hw) => hw - lg1Recess + 0.24);
+  rrsExtrude(THREE, g, lg1TransomRing, lg1FloorY + 1.55, lg1FloorY + 1.67, trimSilver, { cast: false });
+
+  // Crisp curved upper transfer slab / cornice separating hillside podium from upper 5-storey block.
+  const transferRing = stripRing(0, 1, SEGS, (hw) => -hw - 0.30, (hw) => hw + 0.30, 0.28);
+  rrsExtrude(THREE, g, transferRing, upperBaseY - 0.18, upperBaseY + 0.14, mats.whiteConcrete, { cast: true });
+
+  // Downhill south structural piers (LG1 colonnade + LG2 buttress ribs descending into the slope)
+  // and recessed LG2 lower-ground window/louvre bays where the hillside drops farthest on the SW arc.
+  const pierCount = 24;
+  const lgBayArc = ((lg1U1 - lg1U0) * totalLen) / pierCount;
+  for (let i = 0; i <= pierCount; i++) {
+    const u = lg1U0 + (i / pierCount) * (lg1U1 - lg1U0);
     const c = sampleCurve(u);
-    const [sx, sz] = offsetPt(c, c.hw + 0.24);
-    const localGy = getGroundY(sx, sz);
-    const exposed = podiumTopY - localGy;
-    if (exposed < 2.0) continue;
-    const bayTop = podiumTopY - 0.42;
-    const bayBot = Math.max(localGy + 0.25, podiumTopY - 2.95);
-    const bayH = bayTop - bayBot;
-    if (bayH < 0.85) continue;
     const yaw = Math.atan2(c.nx, c.nz);
-    const pane = box(THREE, g, podiumStepLen * 0.74, bayH, 0.1, mats.glassDeep, sx, (bayTop + bayBot) / 2, sz, false);
-    pane.rotation.y = yaw;
-    const [px, pz] = offsetPt(c, c.hw + 0.26);
-    const lintel = box(THREE, g, podiumStepLen * 0.92, 0.14, 0.18, trimSilver, px, bayTop + 0.08, pz, false);
-    lintel.rotation.y = yaw;
-    const pierU = 0.09 + (i / podiumBays) * 0.82;
-    const pc = sampleCurve(pierU);
-    const [ppx, ppz] = offsetPt(pc, pc.hw + 0.26);
-    const pier = box(THREE, g, 0.28, bayH + 0.3, 0.24, podiumMat, ppx, (bayTop + bayBot) / 2, ppz, true);
-    pier.rotation.y = Math.atan2(pc.nx, pc.nz);
+    // LG1 colonnade structural pier
+    const [px, pz] = offsetPt(c, c.hw - 0.12);
+    const lg1Pier = box(THREE, g, 0.38, upperBaseY - lg1FloorY - 0.18, 0.56, podiumMat, px, (upperBaseY + lg1FloorY) / 2 - 0.04, pz, true);
+    lg1Pier.rotation.y = yaw;
+    // LG2 lower buttress pier descending below local hillside terrain where exposed
+    const [bx, bz] = offsetPt(c, c.hw + 0.16);
+    const localGy = getGroundY(bx, bz);
+    if (lg1FloorY - localGy > 0.72) {
+      const ribTop = lg1FloorY - 0.22;
+      const ribBot = localGy - 1.4;
+      const rib = box(THREE, g, 0.46, ribTop - ribBot, 0.26, retainingMat, bx, (ribTop + ribBot) / 2, bz, true);
+      rib.rotation.y = yaw;
+    }
+    // LG2 recessed lower-ground window / louvre strip in deep downhill SW bays
+    if (i < pierCount) {
+      const mu = lg1U0 + ((i + 0.5) / pierCount) * (lg1U1 - lg1U0);
+      const mc = sampleCurve(mu);
+      const [wx, wz] = offsetPt(mc, mc.hw + 0.17);
+      const [wLx, wLz] = offsetPt(mc, mc.hw + 0.24, -lgBayArc * 0.38);
+      const [wRx, wRz] = offsetPt(mc, mc.hw + 0.24, lgBayArc * 0.38);
+      const midGy = Math.max(getGroundY(wx, wz), getGroundY(wLx, wLz), getGroundY(wRx, wRz));
+      const lg2Top = lg1FloorY - 0.48;
+      const lg2Bot = Math.max(midGy + 0.64, lg1FloorY - 2.15);
+      if (lg2Top - lg2Bot >= 0.72) {
+        const myaw = Math.atan2(mc.nx, mc.nz);
+        const pane = box(THREE, g, lgBayArc * 0.72, lg2Top - lg2Bot, 0.08, mats.glassDeep, wx, (lg2Top + lg2Bot) / 2, wz, false);
+        pane.rotation.y = myaw;
+        const [lx, lz] = offsetPt(mc, mc.hw + 0.20);
+        const hood = box(THREE, g, lgBayArc * 0.78, 0.11, 0.16, trimSilver, lx, lg2Top + 0.06, lz, false);
+        hood.rotation.y = myaw;
+      }
+    }
   }
 
-  // 2. Main curved building mass with genuine recessed south curtain-wall cavity.
+  // Terrain-following perimeter grade plinth hugging the actual sloped ground on all 4 sides.
+  const buildSlopeSide = (u0, u1, steps, facing) => {
+    const innerPts = [];
+    const outerPts = [];
+    const norms = [];
+    const yBots = [];
+    const yTops = [];
+    const capLimit = facing > 0 ? lg1FloorY - 0.24 : upperBaseY - 0.22;
+    for (let i = 0; i <= steps; i++) {
+      const u = u0 + ((u1 - u0) * i) / steps;
+      const c = sampleCurve(u);
+      const ext = i === 0 ? -0.22 : (i === steps ? 0.22 : 0);
+      const sign = facing > 0 ? 1 : -1;
+      const op = offsetPt(c, sign * (c.hw + 0.24), ext);
+      const ip = offsetPt(c, sign * (c.hw + 0.06), ext);
+      const gy = getGroundY(op[0], op[1]);
+      outerPts.push(op);
+      innerPts.push(ip);
+      norms.push([c.nx, c.nz]);
+      yBots.push(gy - 2.2);
+      yTops.push(Math.min(capLimit, gy + 0.54));
+    }
+    rrsSlopePlinth(THREE, g, innerPts, outerPts, norms, yBots, yTops, plinthMat, { facing, cast: true });
+  };
+  buildSlopeSide(0, 1, SEGS, 1);
+  buildSlopeSide(0, 1, SEGS, -1);
+
+  const endEast = sampleCurve(0);
+  const endSW = sampleCurve(1);
+  const endEastYaw = Math.atan2(-endEast.tx, -endEast.tz);
+  const endSWYaw = Math.atan2(endSW.tx, endSW.tz);
+
+  // Slope-following grade plinths along East (u=0) and SW (u=1) end walls.
+  const buildSlopeEnd = (c, isSW) => {
+    const innerPts = [];
+    const outerPts = [];
+    const norms = [];
+    const yBots = [];
+    const yTops = [];
+    const steps = 8;
+    const extOut = isSW ? 0.24 : -0.24;
+    const extIn = isSW ? 0.06 : -0.06;
+    const enx = isSW ? c.tx : -c.tx;
+    const enz = isSW ? c.tz : -c.tz;
+    for (let i = 0; i <= steps; i++) {
+      const frac = i / steps;
+      const off = isSW
+        ? (c.hw + 0.24) * (1 - 2 * frac)
+        : -(c.hw + 0.24) * (1 - 2 * frac);
+      const op = offsetPt(c, off, extOut);
+      const ip = offsetPt(c, off, extIn);
+      const gy = getGroundY(op[0], op[1]);
+      outerPts.push(op);
+      innerPts.push(ip);
+      norms.push([enx, enz]);
+      yBots.push(gy - 2.2);
+      const capLimit = gy < lg1FloorY - 0.35 ? lg1FloorY - 0.24 : upperBaseY - 0.22;
+      yTops.push(Math.min(capLimit, gy + 0.54));
+    }
+    rrsSlopePlinth(THREE, g, innerPts, outerPts, norms, yBots, yTops, plinthMat, { facing: 1, cast: true });
+  };
+  buildSlopeEnd(endEast, false);
+  buildSlopeEnd(endSW, true);
+
+  // Downhill LG1 windows on the NW flank of the north wall where terrain drops below upperBaseY.
+  const northLgBays = 16;
+  const northLgStep = (0.90 * totalLen) / northLgBays;
+  for (let i = 0; i < northLgBays; i++) {
+    const u = 0.05 + ((i + 0.5) / northLgBays) * 0.90;
+    const c = sampleCurve(u);
+    const [nxp, nzp] = offsetPt(c, -c.hw - 0.09);
+    const [nLx, nLz] = offsetPt(c, -c.hw - 0.24, -northLgStep * 0.40);
+    const [nRx, nRz] = offsetPt(c, -c.hw - 0.24, northLgStep * 0.40);
+    const ngy = Math.max(getGroundY(nxp, nzp), getGroundY(nLx, nLz), getGroundY(nRx, nRz));
+    const winTop = upperBaseY - 0.42;
+    const winBot = Math.max(lg1FloorY + 0.32, ngy + 0.62);
+    if (winTop - winBot >= 0.85) {
+      const nyaw = Math.atan2(-c.nx, -c.nz);
+      const pane = box(THREE, g, northLgStep * 0.78, winTop - winBot, 0.08, mats.glassDeep, nxp, (winTop + winBot) / 2, nzp, false);
+      pane.rotation.y = nyaw;
+      const [lhx, lhz] = offsetPt(c, -c.hw - 0.14);
+      const hood = box(THREE, g, northLgStep * 0.84, 0.11, 0.16, trimSilver, lhx, winTop + 0.06, lhz, false);
+      hood.rotation.y = nyaw;
+    }
+  }
+
+  // Slope-adapted LG1/LG2 windows & piers on East (u=0) and SW (u=1) end walls.
+  const addEndLowerBays = (c, isSW, yaw) => {
+    const bays = 4;
+    const span = c.hw * 1.62;
+    const bw = span / bays;
+    const ext = isSW ? 0.045 : -0.045;
+    const extLg2 = isSW ? 0.18 : -0.18;
+    const extPlinth = isSW ? 0.24 : -0.24;
+    for (let i = 0; i < bays; i++) {
+      const off = -span / 2 + (i + 0.5) * bw;
+      const [ex, ez] = offsetPt(c, off, ext);
+      const [eLx, eLz] = offsetPt(c, off - bw * 0.38, extPlinth);
+      const [eRx, eRz] = offsetPt(c, off + bw * 0.38, extPlinth);
+      const gy = Math.max(getGroundY(ex, ez), getGroundY(eLx, eLz), getGroundY(eRx, eRz));
+      const lg1Top = upperBaseY - 0.40;
+      const lg1Bot = Math.max(lg1FloorY + 0.30, gy + 0.62);
+      if (lg1Top - lg1Bot >= 0.82) {
+        const w1 = box(THREE, g, bw * 0.76, lg1Top - lg1Bot, 0.08, mats.glassDeep, ex, (lg1Top + lg1Bot) / 2, ez, false);
+        w1.rotation.y = yaw;
+      }
+      // LG2 lower-ground windows on the deepest downhill SW half, clearing the sloped grade plinth
+      const [e2x, e2z] = offsetPt(c, off, extLg2);
+      const gy2 = Math.max(getGroundY(e2x, e2z), getGroundY(eLx, eLz), getGroundY(eRx, eRz));
+      const lg2Top = lg1FloorY - 0.48;
+      const lg2Bot = Math.max(gy2 + 0.64, lg1FloorY - 2.10);
+      if (lg2Top - lg2Bot >= 0.72) {
+        const w2 = box(THREE, g, bw * 0.72, lg2Top - lg2Bot, 0.08, mats.glassDeep, e2x, (lg2Top + lg2Bot) / 2, e2z, false);
+        w2.rotation.y = yaw;
+      }
+    }
+    for (let i = 0; i <= bays; i++) {
+      const pOff = -span / 2 + i * bw;
+      const [rx, rz] = offsetPt(c, pOff, extLg2);
+      const rgy = getGroundY(rx, rz);
+      if (lg1FloorY - rgy > 0.9) {
+        const ribTop = lg1FloorY - 0.22;
+        const ribBot = rgy - 1.4;
+        const rib = box(THREE, g, 0.34, ribTop - ribBot, 0.22, retainingMat, rx, (ribTop + ribBot) / 2, rz, true);
+        rib.rotation.y = yaw;
+      }
+    }
+  };
+  addEndLowerBays(endEast, false, endEastYaw);
+  addEndLowerBays(endSW, true, endSWYaw);
+
+  // 2. Main 5-storey upper curved laboratory mass with genuine recessed south curtain-wall cavity.
   const uStart = 0.11;
   const uEnd = 0.89;
   const recess = 0.62;
-  const sillH = 0.62;
-  const headerH = 0.68;
-  const clearBotY = podiumTopY + sillH;
+  const sillH = 0.52;
+  const headerH = 0.58;
+  const clearBotY = upperBaseY + sillH;
   const clearTopY = roofY - headerH;
   const clearH = clearTopY - clearBotY;
-  const floors = 6;
+  const floors = 5;
   const storeyH = clearH / floors;
 
   const coreSouth = [];
@@ -1418,11 +1669,11 @@ function buildRunRunShaw(THREE, mats, getGroundY) {
     const c = sampleCurve(i / SEGS);
     coreNorth.push(offsetPt(c, -c.hw));
   }
-  rrsExtrude(THREE, g, [...coreSouth, ...coreNorth], podiumTopY, roofY, concrete, { cast: true });
+  rrsExtrude(THREE, g, [...coreSouth, ...coreNorth], upperBaseY, roofY, concrete, { cast: true });
 
   // 3. Curved outer aluminium sill, header and jambs framing the recessed south facade.
   const frameBand = stripRing(uStart, uEnd, baySteps, (hw) => hw - recess - 0.02, (hw) => hw);
-  rrsExtrude(THREE, g, frameBand, podiumTopY, clearBotY, trimSilver, { cast: false });
+  rrsExtrude(THREE, g, frameBand, upperBaseY, clearBotY, trimSilver, { cast: false });
   rrsExtrude(THREE, g, frameBand, clearTopY, roofY, trimSilver, { cast: false });
 
   for (const [uEdge, dir] of [[uStart, 1], [uEnd, -1]]) {
@@ -1442,7 +1693,7 @@ function buildRunRunShaw(THREE, mats, getGroundY) {
   }
   rrsCurvedRibbon(THREE, g, backPts, backNorms, clearBotY, clearTopY, mats.glassDeep, { facing: 1 });
 
-  // Curved horizontal floor-slab spandrel transoms dividing the 6 storeys.
+  // Curved horizontal floor-slab spandrel transoms dividing the 5 periodic-table storeys.
   const transomBand = stripRing(uStart, uEnd, baySteps, (hw) => hw - recess, (hw) => hw - 0.04);
   for (let f = 1; f < floors; f++) {
     const fy = clearBotY + f * storeyH;
@@ -1465,7 +1716,7 @@ function buildRunRunShaw(THREE, mats, getGroundY) {
   const stripes = 54;
   const bayArcLen = (uEnd - uStart) * totalLen;
   const pitch = bayArcLen / stripes;
-  const rowOffsets = [0, 0, 1, 1, 0, 2];
+  const rowOffsets = [0, 0, 1, 1, 2];
 
   for (let i = 0; i < stripes; i++) {
     const u = uStart + ((i + 0.5) / stripes) * (uEnd - uStart);
@@ -1489,7 +1740,7 @@ function buildRunRunShaw(THREE, mats, getGroundY) {
     }
   }
 
-  // 6. Curved north elevation (facing Science Centre): ribbon windows, sun-hoods & modest north core.
+  // 6. Curved north elevation (facing Science Centre): 5 upper ribbon windows, sun-hoods & uphill entry vestibule.
   const northPts = [];
   const northNorms = [];
   for (let i = 0; i <= SEGS; i++) {
@@ -1515,11 +1766,6 @@ function buildRunRunShaw(THREE, mats, getGroundY) {
     return { pts, norms };
   });
 
-  const endEast = sampleCurve(0);
-  const endSW = sampleCurve(1);
-  const endEastYaw = Math.atan2(-endEast.tx, -endEast.tz);
-  const endSWYaw = Math.atan2(endSW.tx, endSW.tz);
-
   for (let f = 0; f < floors; f++) {
     const yy = clearBotY + (f + 0.5) * storeyH;
     const winH = storeyH * 0.52;
@@ -1537,15 +1783,46 @@ function buildRunRunShaw(THREE, mats, getGroundY) {
     wWin.rotation.y = endSWYaw;
   }
 
-  // Modest curved north lift/bridge core at the bend (echoing Lands Dept north vestibule, clearing Science Centre).
+  // Modest curved north lift/entrance core at the bend meeting the uphill Science Centre grade.
   const northCoreRing = stripRing(0.43, 0.57, 8, (hw) => -hw - 1.45, (hw) => -hw + 0.25);
   rrsExtrude(THREE, g, northCoreRing, skirtBotY, roofY - 0.35, concrete, { cast: true });
   const northCoreCap = stripRing(0.43, 0.57, 8, (hw) => -hw - 1.52, (hw) => -hw + 0.25, 0.06);
   rrsExtrude(THREE, g, northCoreCap, roofY - 0.35, roofY - 0.18, trimSilver, { cast: false });
   const coreMid = sampleCurve(0.5);
+  const coreYaw = Math.atan2(-coreMid.nx, -coreMid.nz);
   const [ncx, ncz] = offsetPt(coreMid, -coreMid.hw - 1.49);
-  const coreSlit = box(THREE, g, 1.35, clearH * 0.88, 0.08, mats.glass, ncx, (clearBotY + clearTopY) / 2, ncz, false);
-  coreSlit.rotation.y = Math.atan2(-coreMid.nx, -coreMid.nz);
+  const coreSlit = box(THREE, g, 1.35, clearH * 0.78, 0.08, mats.glassDeep, ncx, clearBotY + clearH * 0.56, ncz, false);
+  coreSlit.rotation.y = coreYaw;
+
+  // Uphill north entry portal, canopy & grounded granite landing steps meeting the slope.
+  const [edx, edz] = offsetPt(coreMid, -coreMid.hw - 1.49);
+  const northDoor = box(THREE, g, 3.6, 2.25, 0.1, mats.glassDeep, edx, upperBaseY + 1.15, edz, false);
+  northDoor.rotation.y = coreYaw;
+  const [ecx, ecz] = offsetPt(coreMid, -coreMid.hw - 2.15);
+  const northCanopy = box(THREE, g, 4.6, 0.18, 1.45, trimSilver, ecx, upperBaseY + 2.42, ecz, true);
+  northCanopy.rotation.y = coreYaw;
+  const stepFootGy = Math.min(
+    getGroundY(...offsetPt(sampleCurve(0.455), -sampleCurve(0.455).hw - 3.6)),
+    getGroundY(...offsetPt(coreMid, -coreMid.hw - 3.6)),
+    getGroundY(...offsetPt(sampleCurve(0.545), -sampleCurve(0.545).hw - 3.6)),
+  );
+  const landingBotY = stepFootGy - 1.8;
+  const landingRing = stripRing(0.452, 0.548, 6, (hw) => -hw - 2.45, (hw) => -hw - 1.40);
+  rrsExtrude(THREE, g, landingRing, landingBotY, upperBaseY - 0.08, mats.graniteLite, { cast: true });
+  const stepMidGy = getGroundY(...offsetPt(coreMid, -coreMid.hw - 3.6));
+  const totalRise = Math.max(0.6, upperBaseY - 0.08 - stepMidGy);
+  for (let s = 0; s < 4; s++) {
+    const t0 = s / 4;
+    const t1 = (s + 1) / 4;
+    const stepTop = upperBaseY - 0.08 - t1 * totalRise;
+    const sRing = stripRing(0.460, 0.540, 4, (hw) => -hw - 2.45 - t1 * 1.15, (hw) => -hw - 2.45 - t0 * 1.15);
+    rrsExtrude(THREE, g, sRing, landingBotY, stepTop, s % 2 ? mats.granite : mats.graniteLite, { cast: false });
+  }
+  // Solid flanking granite stair cheek walls eliminating any exposed step edges on the sloped grade.
+  for (const [ua, ub] of [[0.452, 0.460], [0.540, 0.548]]) {
+    const cheekRing = stripRing(ua, ub, 2, (hw) => -hw - 3.62, (hw) => -hw - 2.45);
+    rrsExtrude(THREE, g, cheekRing, landingBotY, upperBaseY - 0.16, mats.granite, { cast: true });
+  }
 
   // 7. Crisp curved light-grey roof deck, perimeter parapet coping & modest stepped rooftop penthouse.
   const fullRoofRing = stripRing(0, 1, SEGS, (hw) => -hw, (hw) => hw);
