@@ -110,6 +110,7 @@ const LADY_SHAW = {
   // Harbour Dispatch H24, survey 257987. The campus outlines omit this court.
   courts: [[[229, 1817], [229, 1795], [265, 1795], [265, 1817]]],
 };
+const LEUNG_KAU_KUI = harbourSite('leung-kau-kui-building', 'leung-kau-kui-building', [5, 308], [-174, 1711]);
 const SINO = harbourSite('sino-building', 'sino-building', [69, 229, 344], [271, 2174]);
 const CHEN = harbourSite('chen-kou-bun', 'chen-kou-bun-building', [228, 343, 345], [291, 2209]);
 const LI = harbourSite('li-wai-chun', 'li-wai-chun-building', [227], [292, 2265]);
@@ -139,13 +140,6 @@ const RINGS = {
     [436, 2425], [441, 2433], [450, 2428], [436, 2404], [442, 2401], [436, 2391],
     [439, 2385], [443, 2375], [442, 2351], [438, 2340], [436, 2340], [433, 2334],
     [431, 2333], [429, 2335], [431, 2339], [425, 2329], [417, 2321],
-  ],
-  leungKauKui: [
-    [-155.0, 1647.0], [-164.0, 1641.0], [-167.0, 1648.0], [-169.0, 1647.0], [-171.0, 1651.0],
-    [-169.0, 1652.0], [-174.0, 1667.0], [-179.0, 1678.0], [-180.0, 1683.0], [-180.0, 1692.0],
-    [-181.0, 1692.0], [-180.0, 1706.0], [-182.0, 1708.0], [-181.0, 1710.0], [-182.0, 1711.0],
-    [-181.0, 1712.0], [-183.0, 1713.0], [-179.0, 1720.0], [-169.0, 1720.0], [-169.0, 1718.0],
-    [-166.0, 1713.0], [-167.0, 1712.0], [-166.0, 1708.0], [-169.0, 1706.0], [-169.0, 1684.0],
   ],
 };
 
@@ -180,7 +174,7 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   exclusion('chung-chi-admin-annex', 'Chung Chi academic annex', ringBox(251, 2187, 280, 2216)),
   surveyedExclusion(LADY_SHAW),
   surveyedExclusion(ACADEMIC_ONE),
-  exclusion('leung-kau-kui', 'Leung Kau Kui Building', ringBox(-186, 1638, -152, 1724), RINGS.leungKauKui),
+  surveyedExclusion(LEUNG_KAU_KUI),
   surveyedExclusion(ADMIN),
   surveyedExclusion(WEN),
   surveyedExclusion(THEOLOGY),
@@ -1084,22 +1078,28 @@ function buildHuiYeungShing(THREE, mats, getGroundY) {
 }
 
 function buildLeungKauKui(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'leung-kau-kui-building';
-  const placed = placeGroup(getGroundY, RINGS.leungKauKui);
-  g.position.set(placed.x, placed.y, placed.z);
-  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.04, z * 1.04]), 1.8, mats.lkkPale);
-  g.add(podium);
-  const body = extrudeLocal(THREE, placed.local, 12.0, mats.lkkPale);
-  body.position.y = 1.8;
-  g.add(body);
-  addRoofCap(THREE, g, placed.local, 13.9, mats);
-  addPhotoFacade(THREE, g, placed.local, {
-    y0: 2.1, floors: 6, floorH: 1.85, glassMat: mats.glassDeep, mullionMat: mats.lkkPale,
-    bandMat: mats.lkkGreen, wallMat: mats.lkkPale, louver: true,
+  const site = LEUNG_KAU_KUI;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.lkkPale, (face, span, h, i) => {
+    const pitch = h / site.floors;
+    const east = i === site.front || i === site.side;
+    const w = span - 0.24;
+    const bays = Math.max(2, Math.round(w / 1.46));
+    for (let j = 0; j < site.floors; j++) {
+      const y = pitch * (j + 0.5);
+      box(THREE, face, w, pitch * 0.64, 0.09, mats.glassDeep, 0, y, 0.06);
+      box(THREE, face, span, 0.17, east ? 0.24 : 0.4, mats.lkkGreen, 0, y + 0.71, 0.12);
+      for (let k = 1; k < bays; k++) {
+        box(THREE, face, 0.11, pitch * 0.72, 0.23, mats.lkkPale, w * (k / bays - 0.5), y, 0.14);
+      }
+    }
+    if (i === site.front) {
+      // Narrow roadside approach. Recess the glazing behind the jade band.
+      box(THREE, face, 5.4, 2.14, 0.1, mats.glassLite, 0, 1.17, 0.24);
+      box(THREE, face, 6, 0.31, 0.39, mats.lkkGreen, 0, 2.39, 0.19);
+      for (const x of [-2.55, 0, 2.55]) box(THREE, face, 0.14, 2.22, 0.13, mats.lkkPale, x, 1.14, 0.32);
+    }
   });
-  addPenthouses(THREE, g, mats, [[0.3, -0.5, 2.8, 2.2, 1.1]], 13.9);
-  return g;
+  return academicRoof(THREE, hall, mats, site);
 }
 
 function buildChungChiAdmin(THREE, mats, getGroundY) {
