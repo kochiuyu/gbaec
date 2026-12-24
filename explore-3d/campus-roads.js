@@ -257,6 +257,8 @@ const SINGLE_LANE_HALF = 1.05;
 const CENTRAL_AVENUE_EAST = '893061087';
 const EAST_BLOCK_DRIVE = '696387733';
 const SCIENCE_JUNCTION = [427.6, 1780];
+const LIBRARY_RETURN = '135266017';
+const ADMIN_DRIVE = '135266018';
 const ART_MUSEUM_DRIVE = '135265604';
 const CENTRAL_AVENUE_NORTH = '33412230';
 const BIOMEDICAL_LOOP = '561427009';
@@ -269,6 +271,21 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === LIBRARY_RETURN) {
+    // Keep the turnaround between the library and Cho Yiu's north face.
+    return [
+      line[0], line[1], [-14.8, 1765.3], [24, 1765.1], [45.5, 1765], line[2],
+      [53, 1767.1], [53, 1771.6], [50.5, 1773.6], [40, 1773.6],
+      [30, 1775.1], [18, 1778.2], [1, 1778.5], line.at(-1),
+    ];
+  }
+  if (id === ADMIN_DRIVE) {
+    // Stop short of the west wall and keep the bend below Cho Yiu.
+    return [
+      line[0], [4.2, 1858.6], [15.6, 1858.5], ...line.slice(2, 9),
+      [31.7, 1801], [39, 1801.5], [51.7, 1802.7],
+    ];
+  }
   if (id === ART_MUSEUM_DRIVE) {
     // Preserve the University Avenue junction. Round the administration
     // return and stop outside the pavilion at the head of the drive.
@@ -2090,6 +2107,7 @@ export function createCampusRoads(THREE, options) {
     if (id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
     if (id === CENTRAL_AVENUE_NORTH || id === ART_MUSEUM_DRIVE) bendSteps.set(rawRoads.length, 0.65);
     if (id === BIOMEDICAL_LOOP || id === BIOMEDICAL_SERVICE) bendSteps.set(rawRoads.length, 0.68);
+    if (id === LIBRARY_RETURN || id === ADMIN_DRIVE) bendSteps.set(rawRoads.length, 0.64);
     const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE || id === EAST_BLOCK_DRIVE;
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     rawRoads.push(fitCampusRoad(id, line));
