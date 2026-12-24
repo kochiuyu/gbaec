@@ -10,6 +10,8 @@
  * Chung Chi Chapel gable and cross tower, Ho Tim, Esther Lee, Pommerenke,
  * Sino Building, Elisabeth Luce Moore Library, Theology and Administration.
  */
+import { harbourSite, buildHillsideHall, roofFrame } from './survey-building.js';
+
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
 const ANCHOR_SOUTH = 2529;
@@ -70,6 +72,19 @@ function exclusion(id, name, surveyBox, ring) {
   };
 }
 
+const ADMIN = harbourSite('chung-chi-admin', 'chung-chi-college-administration-building', [165, 728], [375, 2281]);
+const HUI = harbourSite('hui-yeung-shing-building', 'hui-yeung-shing', [197, 727], [333, 2262]);
+
+function surveyedExclusion(site) {
+  const xs = site.roofSurvey.map(([e]) => e);
+  const zs = site.roofSurvey.map(([, s]) => s);
+  const bounds = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+  return {
+    ...exclusion(site.id, site.name, bounds, site.roofSurvey),
+    buildingIds: site.buildingIds, replacesRoadMask: true,
+  };
+}
+
 const RINGS = {
   hoSinHang: [
     [280, 1879], [280, 1895], [273, 1895], [272, 1916], [269, 1916], [270, 1938],
@@ -121,10 +136,6 @@ const RINGS = {
     [353, 2231], [365, 2223], [368, 2217], [362, 2207], [357, 2210], [348, 2195],
     [375, 2180], [368, 2169], [326, 2193], [341, 2220], [349, 2229], [352, 2228],
   ],
-  huiYeungShing: [
-    [345, 2271], [347, 2264], [341, 2262], [343, 2255], [333, 2251], [320, 2258],
-    [341, 2293], [345, 2294], [353, 2289], [349, 2281], [351, 2273],
-  ],
   liWaiChun: [
     [273, 2234], [239, 2175], [229, 2181], [264, 2240], [269, 2237], [289, 2274],
     [300, 2267], [279, 2231],
@@ -147,13 +158,6 @@ const RINGS = {
     [-181.0, 1692.0], [-180.0, 1706.0], [-182.0, 1708.0], [-181.0, 1710.0], [-182.0, 1711.0],
     [-181.0, 1712.0], [-183.0, 1713.0], [-179.0, 1720.0], [-169.0, 1720.0], [-169.0, 1718.0],
     [-166.0, 1713.0], [-167.0, 1712.0], [-166.0, 1708.0], [-169.0, 1706.0], [-169.0, 1684.0],
-  ],
-  chungChiAdmin: [
-    [378.0, 2270.0], [368.0, 2276.0], [367.0, 2275.0], [367.0, 2276.0], [364.0, 2278.0],
-    [364.0, 2283.0], [365.0, 2283.0], [366.0, 2286.0], [368.0, 2285.0], [372.0, 2292.0],
-    [366.0, 2295.0], [376.0, 2313.0], [377.0, 2312.0], [378.0, 2314.0], [377.0, 2316.0],
-    [376.0, 2316.0], [377.0, 2318.0], [379.0, 2318.0], [386.0, 2314.0], [385.0, 2312.0],
-    [388.0, 2310.0], [377.0, 2290.0], [386.0, 2285.0],
   ],
   wenLinTang: [
     [346.0, 2444.0], [352.0, 2439.0], [347.0, 2433.0], [349.0, 2430.0], [344.0, 2425.0],
@@ -194,14 +198,14 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   exclusion('sino-building', 'Sino Building', ringBox(255, 2154, 301, 2198), RINGS.sino),
   exclusion('chen-kou-bun', 'Chen Kou Bun Building', ringBox(270, 2184, 322, 2233), RINGS.chenKouBun),
   exclusion('ho-tim-building', 'Ho Tim Building', ringBox(324, 2167, 377, 2233), RINGS.hoTim),
-  exclusion('hui-yeung-shing', 'Hui Yeung Shing Building', ringBox(318, 2249, 355, 2296), RINGS.huiYeungShing),
+  surveyedExclusion(HUI),
   exclusion('li-wai-chun', 'Li Wai Chun Building', ringBox(227, 2173, 302, 2276), RINGS.liWaiChun),
   exclusion('chung-chi-admin-annex', 'Chung Chi academic annex', ringBox(251, 2187, 280, 2216)),
   exclusion('lady-shaw-building', 'Lady Shaw Building', ringBox(215, 1768, 290, 1843), RINGS.ladyShaw),
   exclusion('academic-building-1', 'Academic Building No. 1', ringBox(274, 1951, 316, 1984), RINGS.academic1),
   exclusion('run-run-shaw-science', 'Run Run Shaw Science Building', ringBox(312, 1784, 422, 1846), RINGS.runRunShawScience),
   exclusion('leung-kau-kui', 'Leung Kau Kui Building', ringBox(-186, 1638, -152, 1724), RINGS.leungKauKui),
-  exclusion('chung-chi-admin', 'Chung Chi College Administration Building', ringBox(360, 2266, 392, 2322), RINGS.chungChiAdmin),
+  surveyedExclusion(ADMIN),
   exclusion('wen-lin-tang', 'Wen Lin Tang', ringBox(318, 2406, 356, 2448), RINGS.wenLinTang),
   exclusion('theology-building', 'Theology Building', ringBox(164, 1944, 224, 2014), RINGS.theology),
 ];
@@ -356,6 +360,8 @@ function makePalette(THREE) {
   return {
     cream: mat(THREE, 0xe6e0d4, { roughness: 0.74 }),
     sand: mat(THREE, 0xd9cfc0, { roughness: 0.76 }),
+    stoneDark: mat(THREE, 0x8f8679),
+    coping: mat(THREE, 0xe9e3d7),
     stone: mat(THREE, 0xcfc6b4, { roughness: 0.8 }),
     warm: mat(THREE, 0xe4d3bc, { roughness: 0.72 }),
     sandstone: mat(THREE, 0xd8c2a0, { roughness: 0.78 }),
@@ -1306,25 +1312,55 @@ function buildHoTimBuilding(THREE, mats, getGroundY) {
   return g;
 }
 
+// Local +Z points out of the wall. The surveyed edges set the direction
+// of glazing, floor bands and entrance features, even on a stepped plan.
+function academicFront(THREE, face, mats, span, h, levels, accent, wall, options = {}) {
+  const width = span - 0.38;
+  const pitch = (h - 0.42) / levels;
+  const count = Math.max(1, Math.round(width / 1.85));
+  for (let i = 0; i < levels; i++) {
+    const y = 0.2 + pitch * (i + 0.5);
+    box(THREE, face, width, pitch * 0.62, 0.08, mats.glassDeep, 0, y, 0.05, false);
+    box(THREE, face, width, 0.12, 0.23, accent, 0, y + pitch * 0.37, 0.12, false);
+    if (options.balcony && i > 0) {
+      box(THREE, face, width, 0.09, 0.53, wall, 0, y - pitch / 2, 0.25);
+      box(THREE, face, width, 0.07, 0.08, mats.metal, 0, y - pitch / 2 + 0.43, 0.49);
+    }
+  }
+  const depth = options.balcony ? 0.55 : options.fins ? 0.4 : 0.13;
+  for (let j = 0; j <= count; j++) {
+    box(THREE, face, 0.13, h - 0.32, depth, wall,
+      (width - 0.14) * (j / count - 0.5), h / 2, depth / 2 + 0.02);
+  }
+}
+
+function academicRoof(THREE, hall, mats, site) {
+  const plant = roofFrame(THREE, hall, site, ...site.core, site.front);
+  box(THREE, plant, 3.2, 1.0, 1.9, mats.trim, 0, 0.5, 0);
+  box(THREE, plant, 3.4, 0.14, 2.1, mats.cream, 0, 1.07, 0);
+  for (let i = 0; i < 4; i++) {
+    box(THREE, plant, 2.3, 0.08, 0.07, mats.slate, 0, 0.27 + i * 0.15, 0.97, false);
+  }
+  return hall;
+}
+
 function buildHuiYeungShing(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'hui-yeung-shing-building';
-  const placed = placeGroup(getGroundY, RINGS.huiYeungShing);
-  g.position.set(placed.x, placed.y, placed.z);
-  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.08, z * 1.08]), 3.6, mats.tileGrey);
-  g.add(podium);
-  const body = extrudeLocal(THREE, placed.local, 14.8, mats.tileWhite);
-  body.position.y = 3.6;
-  g.add(body);
-  addRoofCap(THREE, g, placed.local, 18.5, mats);
-  addPhotoFacade(THREE, g, placed.local, {
-    y0: 3.9, floors: 8, floorH: 1.7, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
-    bandMat: mats.pinkBand, wallMat: mats.tileWhite, balcony: true, railMat: mats.metal,
+  const site = HUI;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face, span, h, i) => {
+    const front = i === site.front;
+    academicFront(THREE, face, mats, span, h, site.floors, mats.pinkBand, mats.tileWhite, {
+      balcony: front || i === site.side,
+    });
+    if (!front) return;
+    box(THREE, face, 1.18, h, 0.6, mats.tileGrey, -span * 0.31, h / 2, 0.32);
+    box(THREE, face, 0.54, h, 0.12, mats.pinkBand, -span * 0.31, h / 2, 0.67, false);
+    box(THREE, face, 3.8, 1.7, 0.16, mats.glassDeep, 1.2, 1.09, 0.59);
+    box(THREE, face, 4.6, 0.14, 0.92, mats.canopy, 1.2, 2.04, 0.46);
+    for (let j = 0; j < 3; j++) {
+      box(THREE, face, 4.1, 0.09, 0.88 - j * 0.17, mats.step, 1.2, 0.05 + 0.09 * j, 0.44 - j * 0.085);
+    }
   });
-  box(THREE, g, 3.4, 8.2, 2.6, mats.tileGrey, -3.8, 4.2, 2.2);
-  box(THREE, g, 2.2, 18.2, 0.18, mats.pinkBand, 2.8, 9.2, 3.6, false);
-  addPenthouses(THREE, g, mats, [[0.4, -0.8, 3.0, 2.2, 1.15]], 18.5);
-  return g;
+  return academicRoof(THREE, hall, mats, site);
 }
 
 function buildLeungKauKui(THREE, mats, getGroundY) {
@@ -1347,34 +1383,25 @@ function buildLeungKauKui(THREE, mats, getGroundY) {
 }
 
 function buildChungChiAdmin(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'chung-chi-admin';
-  const placed = placeGroup(getGroundY, RINGS.chungChiAdmin);
-  g.position.set(placed.x, placed.y, placed.z);
-  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.04, z * 1.04]), 1.3, mats.stone);
-  g.add(podium);
-  const body = extrudeLocal(THREE, placed.local, 8.2, mats.cream);
-  body.position.y = 1.3;
-  g.add(body);
-  addRoofCap(THREE, g, placed.local, 9.6, mats);
-  addParapetCoping(THREE, g, placed.local, 9.62, mats, mats.warm);
-  addPhotoFacade(THREE, g, placed.local, {
-    y0: 1.6, floors: 4, floorH: 1.85, glassMat: mats.glassDeep, mullionMat: mats.mullion,
-    bandMat: mats.terracotta, wallMat: mats.cream, louver: true,
+  const site = ADMIN;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.cream, (face, span, h, i) => {
+    // The short returns at the northeast bend back directly onto a curb.
+    if (i === 21 || i === 22) {
+      for (let j = 0; j < site.floors; j++) {
+        box(THREE, face, span - 0.5, 1.0, 0.04, mats.glassDeep, 0, (j + 0.5) * h / site.floors, 0.025);
+      }
+      return;
+    }
+    academicFront(THREE, face, mats, span, h, site.floors, mats.terracotta, mats.warm, { fins: true });
+    if (i !== site.front) return;
+    const w = span - 0.7;
+    box(THREE, face, w, 1.88, 0.11, mats.glassLite, 0, 0.96, 0.45);
+    box(THREE, face, w, 0.16, 1.15, mats.canopy, 0, 2.0, 0.58);
+    for (let j = 0; j <= 6; j++) {
+      box(THREE, face, 0.18, 2.0, 0.18, mats.cream, (w - 0.36) * (j / 6 - 0.5), 1.0, 0.98);
+    }
   });
-  addSunFins(THREE, g, placed.local, mats.warm, 1.55, 7.6, 1.15);
-  addRecessedLobby(THREE, g, mats, 0.4, 0.1, 4.0, 4.6, 2.4, 1.6, 0);
-  box(THREE, g, 6.4, 0.16, 2.8, mats.canopy, 0.4, 3.3, 4.2);
-  addColonnade(THREE, g, mats, 0.4, 5.1, 4, 1.7, 3.05, 'x');
-  addWindowGrid(THREE, g, mats, 6.8, 7.2, 4.6, 5.4, mats.glassDeep, 5, 4);
-  for (let i = 0; i < 5; i++) {
-    box(THREE, g, 7.2, 0.1, 0.42, mats.warm, 0.3, 2.15 + i * 1.55, 3.55, false);
-  }
-  for (let i = 0; i < 5; i++) {
-    box(THREE, g, 7.6, 0.14, 0.78, i % 2 ? mats.step : mats.paveLite, 0.3, 0.1 + i * 0.14, 6.2 + i * 0.62, false);
-  }
-  addPenthouses(THREE, g, mats, [[0.6, -0.8, 2.4, 1.8, 0.95]], 9.6);
-  return g;
+  return academicRoof(THREE, hall, mats, site);
 }
 
 function buildWenLinTang(THREE, mats, getGroundY) {
@@ -1440,7 +1467,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
 
   // Hillside walk paving and cartoon trees framing Chung Chi academic core.
   const walk = [
-    [268, 2148], [292, 2188], [318, 2224], [338, 2262], [352, 2290],
+    [268, 2148], [292, 2188], [318, 2224],
     [430, 2088], [448, 2048], [468, 2010], [400, 2320], [418, 2368],
     [286, 1868], [330, 1854], [360, 1828], [270, 1704],
   ];

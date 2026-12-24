@@ -1,0 +1,196 @@
+/** Shared CUHK footprint, roof and terrain geometry in survey east/south metres. */
+import harbourData from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
+
+export const SCALE = 0.55;
+export const ANCHOR_EAST = 636;
+export const ANCHOR_SOUTH = 2529;
+export const CYT_SCENE_Z = 50;
+
+export function surveyToScene(east, south) {
+  return [
+    (east - ANCHOR_EAST) * SCALE,
+    CYT_SCENE_Z + (south - ANCHOR_SOUTH) * SCALE,
+  ];
+}
+
+export function sceneToSurvey(x, z) {
+  return [
+    ANCHOR_EAST + x / SCALE,
+    ANCHOR_SOUTH + (z - CYT_SCENE_Z) / SCALE,
+  ];
+}
+
+// The roof, the OSM replacement and the road mask share one survey.
+// Keep the two Kuo Mou blocks separate even though OSM 339 spans both.
+export function harbourSite(id, surveyId, buildingIds, core) {
+  const site = harbourData.buildings.find((b) => b.id === 'cuhk-' + surveyId);
+  if (!site) throw new Error('Missing campus survey: ' + surveyId);
+  return { ...site, id, buildingIds, core };
+}
+
+export function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+export function addMesh(parent, mesh, cast = true) {
+  mesh.castShadow = cast;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+export function box(THREE, parent, w, h, d, material, x, y, z, cast = true) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(x, y, z);
+  return addMesh(parent, mesh, cast);
+}
+
+function surveyRingCentroid(ring) {
+  let east = 0;
+  let south = 0;
+  for (const [e, s] of ring) {
+    east += e;
+    south += s;
+  }
+  return [east / ring.length, south / ring.length];
+}
+
+export function surveyRingGround(getGroundY, ring, step = Infinity) {
+  const [ce, cs] = surveyRingCentroid(ring);
+  const samples = ring.concat([[ce, cs]]);
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+    for (let j = 1; j < n; j++) {
+      samples.push([lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)]);
+    }
+  }
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const [east, south] of samples) {
+    const [x, z] = surveyToScene(east, south);
+    const y = getGroundY(x, z);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  return {
+    east: ce,
+    south: cs,
+    minY: Number.isFinite(minY) ? minY : 0,
+    maxY: Number.isFinite(maxY) ? maxY : 0,
+  };
+}
+
+function localRingFromSurvey(ring, east, south) {
+  const [cx, cz] = surveyToScene(east, south);
+  return ring.map(([e, s]) => {
+    const [x, z] = surveyToScene(e, s);
+    return [x - cx, z - cz];
+  });
+}
+
+export function shapeFromLocalXZ(THREE, ring) {
+  const shape = new THREE.Shape();
+  ring.forEach((p, i) => {
+    if (i === 0) shape.moveTo(p[0], -p[1]);
+    else shape.lineTo(p[0], -p[1]);
+  });
+  shape.closePath();
+  return shape;
+}
+
+export function extrudeLocalRing(THREE, local, height, material, cast = true) {
+  const geo = new THREE.ExtrudeGeometry(shapeFromLocalXZ(THREE, local), {
+    depth: Math.max(0.04, height),
+    bevelEnabled: false,
+    steps: 1,
+  });
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.castShadow = cast;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+export function seatSurveyMass(THREE, getGroundY, ring, step) {
+  const ground = surveyRingGround(getGroundY, ring, step);
+  const group = new THREE.Group();
+  const [x, z] = surveyToScene(ground.east, ground.south);
+  group.position.set(x, ground.maxY, z);
+  group.userData.ground = ground;
+  group.userData.local = localRingFromSurvey(ring, ground.east, ground.south);
+  group.userData.ring = ring;
+  return group;
+}
+
+export function addSurveySkirt(THREE, group, mats, local, ground, scale = 1.025) {
+  const drop = Math.max(0.85, ground.maxY - ground.minY + 0.7);
+  const skirtLocal = local.map(([x, z]) => [x * scale, z * scale]);
+  const skirt = extrudeLocalRing(THREE, skirtLocal, drop, mats.stoneDark, true);
+  skirt.position.y = -drop;
+  group.add(skirt);
+  const cap = extrudeLocalRing(THREE, skirtLocal, 0.16, mats.stone, false);
+  cap.position.y = -0.02;
+  group.add(cap);
+}
+
+// Survey coordinates already include the rotation of each wing. Fit the
+// window panels in a local frame along each edge, with +Z facing outside.
+export function buildHillsideHall(THREE, mats, getGroundY, site, wall, facade) {
+  const hall = seatSurveyMass(THREE, getGroundY, site.roofSurvey, 2);
+  hall.name = site.id;
+  const { ground, local } = hall.userData;
+  const h = site.h * SCALE;
+  addSurveySkirt(THREE, hall, mats, local, ground, 1);
+  hall.add(extrudeLocalRing(THREE, local, h - 0.16, wall));
+  const roof = extrudeLocalRing(THREE, local, 0.16, mats.roof);
+  roof.name = site.id + '-roof';
+  roof.position.y = h - 0.16;
+  hall.add(roof);
+
+  const winding = Math.sign(local.reduce((sum, [x, z], i) => {
+    const [u, v] = local[(i + 1) % local.length];
+    return sum + x * v - z * u;
+  }, 0));
+  local.forEach(([x, z], i) => {
+    const [u, v] = local[(i + 1) % local.length];
+    const span = Math.hypot(u - x, v - z);
+    if (span < 1.2) return;
+    if (site.corners && site.corners[(i + 1) % local.length] !== (site.corners[i] + 1) % site.perimeter) return;
+    const face = new THREE.Group();
+    face.position.set((x + u) / 2, 0, (z + v) / 2);
+    face.rotation.y = Math.atan2(winding * (v - z), winding * (x - u));
+    hall.add(face);
+    box(THREE, face, span, 0.22, 0.14, mats.coping, 0, h + 0.1, -0.07, false);
+    // Break up exposed foundations on the downhill side.
+    const base = getGroundY(hall.position.x + face.position.x, hall.position.z + face.position.z);
+    for (let y = -1.6; y > base - ground.maxY; y -= 1.6) {
+      box(THREE, face, span, 0.1, 0.14, mats.stone, 0, y, 0.05, false);
+    }
+    if (span >= 2.2) facade(face, span, h, i);
+  });
+  return hall;
+}
+
+// Offset roof details into a specific wing, clear of courtyard cutouts.
+export function roofFrame(THREE, hall, site, east, south, edge) {
+  const [x, z] = surveyToScene(east, south);
+  const a = site.roofSurvey[edge];
+  const b = site.roofSurvey[(edge + 1) % site.roofSurvey.length];
+  const frame = new THREE.Group();
+  frame.position.set(x - hall.position.x, site.h * SCALE, z - hall.position.z);
+  frame.rotation.y = Math.atan2(a[1] - b[1], b[0] - a[0]);
+  hall.add(frame);
+  return frame;
+}
+
+// Split a contiguous survey only at existing corners. Internal seams are
+// party walls, not extra facades. Each wing follows its own hillside grade.
+export function surveyWing(site, name, h, corners) {
+  return {
+    id: site.id + '/' + name, h,
+    roofSurvey: corners.map((i) => site.roofSurvey[i]),
+    corners, perimeter: site.roofSurvey.length,
+  };
+}
