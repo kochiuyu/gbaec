@@ -130,6 +130,7 @@ const SUNNY = {
 };
 
 const LWS = harbourSite('lee-woo-sing-college', 'lee-woo-sing', [85, 99, 100, 101, 206, 359, 361, 385]);
+const CWC = harbourSite('cw-chu-college', 'c-w-chu-college-piazza', [96, 358]);
 const RESIDENCES = [
   harbourSite('ih-3', 'international-house-3', [188, 285], [581, 1681]),
   harbourSite('ih-4', 'international-house-4', [170], [541, 1707]),
@@ -137,7 +138,7 @@ const RESIDENCES = [
 ];
 
 export const SHAW_WEST_EXCLUSIONS = [
-  ...[...SHAW_SITES, WYS, SUNNY, LWS, ...RESIDENCES].map(({ id, roofSurvey, buildingIds, name }) =>
+  ...[...SHAW_SITES, WYS, SUNNY, LWS, CWC, ...RESIDENCES].map(({ id, roofSurvey, buildingIds, name }) =>
     exclusion(id, roofSurvey, { buildingIds, name, replacesRoadMask: true })),
   exclusion('morningside-college', [
     [579, 1762], [668, 1762], [668, 1823], [579, 1823],
@@ -146,9 +147,6 @@ export const SHAW_WEST_EXCLUSIONS = [
     // Keep the south-west edge north of University Avenue beside Lee Quo Wei Hall.
     [532, 1831], [616, 1831], [616, 1902.4], [572, 1902.4], [548.5, 1898.4], [532, 1892.2],
   ], { buildingIds: [93, 98, 190, 215, 216, 218, 693, 694, 695, 696, 698, 714], name: 'S.H. Ho College' }),
-  exclusion('cw-chu-college', [
-    [168, 1072], [241, 1072], [241, 1126], [168, 1126],
-  ], { buildingIds: [96, 358], name: 'C.W. Chu College' }),
   exclusion('pgh-2', [
     [157, 986], [212, 986], [212, 1043], [157, 1043],
   ], { buildingIds: [144, 223, 381, 384], name: 'Jockey Club Postgraduate Hall 2' }),
@@ -1171,44 +1169,54 @@ function buildLeeWooSing(THREE, mats, getGroundY) {
 
 function buildCwChu(THREE, mats, getGroundY) {
   const root = new THREE.Group();
-  root.name = 'cw-chu-college';
-  const [x, z] = surveyToScene(198.19, 1102.61);
-  root.position.set(x, footprintY(getGroundY, 198.19, 1102.61, 68, 48), z);
-  addRetainingSkirt(THREE, root, mats, getGroundY, 198.19, 1102.61, 68, 48);
-
-  box(THREE, root, 34, 1.4, 24, mats.stone, 0, 0.7, 0);
-  box(THREE, root, 28, 6.4, 16, mats.cwcCharcoal, 0, 4.6, 2.2);
-  box(THREE, root, 26.4, 4.2, 0.16, mats.glassLite, 0, 4.4, 10.3, false);
-  addColonnade(THREE, root, mats, 24, 2.2, 10.6, 8);
-  box(THREE, root, 26, 0.16, 3.2, mats.cwcPale, 0, 4.5, 10.6, false);
-  addGreenRoof(THREE, root, mats, 18.4, 10.2, 7.9);
-  addCourtyard(THREE, root, mats, 14, 8, 1.52);
-
-  const west = detailedBlock(THREE, mats, {
-    wM: 16, dM: 14, hM: 26.6, floors: 8, facade: mats.cwcFacade,
-    balconies: true, core: true, plant: true,
-  });
-  west.position.set(-10.4, 1.4, -4.2);
-  addGreenRoof(THREE, west, mats, 14 * SCALE, 12 * SCALE, 0.55 + 26.6 * SCALE + 0.28);
-  root.add(west);
-  const east = detailedBlock(THREE, mats, {
-    wM: 16, dM: 14, hM: 22.4, floors: 7, facade: mats.cwcFacade,
-    balconies: true, core: true, plant: true,
-  });
-  east.position.set(10.4, 1.4, -4.2);
-  addGreenRoof(THREE, east, mats, 14 * SCALE, 12 * SCALE, 0.55 + 22.4 * SCALE + 0.28);
-  addSkyGarden(THREE, east, mats, 5.6, 3.8, 0.55 + 22.4 * SCALE * 0.46);
-  root.add(east);
-  addSkyGarden(THREE, west, mats, 5.6, 3.8, 0.55 + 26.6 * SCALE * 0.5);
-  box(THREE, root, 4.2, 22, 3.4, mats.cwcDark, 0, 12.4, -4.2);
-  box(THREE, root, 3.2, 18, 0.14, mats.glassDeep, 0, 11.6, -2.4, false);
-  // Pale-concrete sunscreens on the stepped eco blocks.
-  for (let i = 0; i < 7; i++) {
-    box(THREE, root, 0.12, 18.4, 0.55, mats.cwcPale, -14.8, 12.2, -8.4 + i * 1.35, false);
-    box(THREE, root, 0.12, 15.6, 0.55, mats.cwcPale, 14.8, 11.0, -8.4 + i * 1.35, false);
+  root.name = CWC.id;
+  // The three connected buildings share survey 99397. Keep the stepped
+  // gallery and east wing below the full-height west block.
+  const west = surveyWing(CWC, 'west', CWC.h, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 29]);
+  const gallery = surveyWing(CWC, 'feng-yu', 15.4, [9, 10, 11, 12, 13, 14, 28, 29]);
+  const east = surveyWing(CWC, 'east', 22.4, [
+    14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+  ]);
+  for (const wing of [west, gallery, east]) {
+    const hall = buildHillsideHall(THREE, mats, getGroundY, wing, mats.cwcCharcoal, (face, span, h, i) => {
+      const w = span - 0.48;
+      const entry = wing.corners[i] === CWC.front;
+      if (wing === gallery) {
+        for (let floor = 0; floor < 4; floor++) {
+          box(THREE, face, w, 1.55, 0.12, mats.glassDeep, 0, floor * 2 + 1, 0.07);
+          box(THREE, face, span, 0.15, 0.55, mats.cwcWhite, 0, floor * 2 + 1.85, 0.24);
+        }
+      } else {
+        box(THREE, face, w, h - 0.88, 0.15, mats.cwcFacade, 0, h / 2, 0.08, false);
+      }
+      if (span < 4) return;
+      const bays = Math.round(w / 1.6);
+      for (let j = 0; j <= bays; j++) {
+        const x = (w - 0.16) * (j / bays - 0.5);
+        box(THREE, face, 0.14, h, 0.42, mats.cwcPale, x, h / 2, 0.23);
+        if (entry && j % 2 === 0) cyl(THREE, face, 0.13, 0.14, 3.7, mats.cwcWhite, x, 1.85, 1.26, 8);
+      }
+      if (entry) box(THREE, face, span, 0.21, 1.75, mats.cwcPale, 0, 3.8, 0.86);
+    });
+    if (wing === west) {
+      addGreenRoof(THREE, roofFrame(THREE, hall, wing, 184, 1097, 3), mats, 14, 7.6, 0.08);
+    } else if (wing === gallery) {
+      addSkyGarden(THREE, roofFrame(THREE, hall, wing, 202, 1114, 1), mats, 8.8, 4.3, 0.08);
+    } else {
+      addGreenRoof(THREE, roofFrame(THREE, hall, wing, 224, 1103, 1), mats, 6, 3.6, 0.08);
+    }
+    root.add(hall);
+    if (wing !== gallery) continue;
+    const piazza = seatSurveyMass(THREE, getGroundY, [
+      [192, 1106], [194, 1099], [208, 1101], [209, 1108],
+    ], 2);
+    piazza.position.y = hall.position.y;
+    addSurveySkirt(THREE, piazza, mats, piazza.userData.local, {
+      ...piazza.userData.ground, maxY: hall.position.y,
+    }, 1);
+    piazza.add(extrudeLocalRing(THREE, piazza.userData.local, 0.18, mats.paveLite));
+    root.add(piazza);
   }
-  box(THREE, root, 8.4, 4.6, 6.2, mats.cwcPale, 0, 10.4, 6.4);
-  addGreenRoof(THREE, root, mats, 8.2, 6.0, 12.8);
   return root;
 }
 
