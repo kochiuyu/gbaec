@@ -62,6 +62,8 @@ const ROAD_CLEARANCE_SKIP_IDS = new Set([
   'hkstp-waterfront-pavilion',
   'hkstp-grand-plaza',
   'haddon-cave-field',
+  // The old east canopy box lies 150 m from YIA, across Station Road.
+  'yia-canopy-east',
   // College exclusion polygons are larger than the surveyed halls and would
   // clip University Avenue and the west service road. Hall rings still clear.
   'sh-ho-college',
