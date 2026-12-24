@@ -11,6 +11,8 @@
  * Run Run Shaw rainbow fins, Mong Man Wai lime shaft, Lee Shau Kee,
  * Benjamin Franklin Centre and the 50 m pool.
  */
+import { harbourSite, buildHillsideHall, roofFrame } from './survey-building.js';
+
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
 const ANCHOR_SOUTH = 2529;
@@ -78,12 +80,20 @@ function exclusion(id, ring, extra = {}) {
   };
 }
 
+function surveyedExclusion(site) {
+  return exclusion(site.id, site.roofSurvey, {
+    buildingIds: site.buildingIds, name: site.name, replacesRoadMask: true,
+  });
+}
+
+const MONG_MAN_WAI = harbourSite('mong-man-wai-building', 'mong-man-wai', [196, 277]);
 /**
  * Generic OSM / survey extrusions the main map should hide so these hero
  * models stay unique. Rings are survey east-south metres. `scene` is the
  * matching axis-aligned box in Rev 91 scene units.
  */
 export const CENTRAL_UPPER_EXCLUSIONS = [
+  surveyedExclusion(MONG_MAN_WAI),
   exclusion('university-library-main', [
     [23.0, 1721.6], [66.4, 1721.6], [66.4, 1757.7], [23.0, 1757.7],
   ]),
@@ -111,11 +121,6 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   exclusion('run-run-shaw-science', [
     [418, 1789], [370, 1786], [349, 1795], [319, 1820], [314, 1828], [323, 1844],
     [355, 1820], [378, 1810], [420, 1807], [420, 1798],
-  ]),
-  // The lime shaft projects east only at the north end. Leave the
-  // southeast corner open for Village Path beside International House.
-  exclusion('mong-man-wai-building', [
-    [457, 1636], [506, 1636], [506, 1690], [500, 1690], [500, 1719], [457, 1719],
   ]),
   exclusion('university-administration-building', ringBox(57.4, 1785.4, 109.6, 1814.6)),
   exclusion('cho-yiu-conference-hall', ringBox(40.4, 1779.4, 62.6, 1795.6)),
@@ -507,6 +512,8 @@ function makePalette(THREE) {
     sand: mat(THREE, 0xd9cfc0, { roughness: 0.76 }),
     sandstone: mat(THREE, 0xd4c4a4, { roughness: 0.78 }),
     stone: mat(THREE, 0xcfc6b4, { roughness: 0.8 }),
+    stoneDark: mat(THREE, 0x938a7c, { roughness: 0.82 }),
+    coping: mat(THREE, 0xeceae2, { roughness: 0.64 }),
     trim: mat(THREE, 0xd5d0c6, { roughness: 0.66 }),
     roof: mat(THREE, 0x8d8a84, { roughness: 0.78 }),
     bamboo: mat(THREE, 0x7f944c, { roughness: 0.84 }),
@@ -1852,35 +1859,80 @@ function buildRunRunShaw(THREE, mats, getGroundY) {
 }
 
 function buildMongManWai(THREE, mats, getGroundY) {
-  const g = placeGroup(THREE, 'mong-man-wai-building', 483.45, 1677.55, getGroundY);
-  const w = 28 * SCALE;
-  const d = 62 * SCALE;
-  const h = 45.9 * SCALE;
-  box(THREE, g, w + 1.2, 5.4 * SCALE, d * 0.42, mats.cream, 0, 2.7 * SCALE, d * 0.28);
-  box(THREE, g, w * 0.72, 4.6 * SCALE, 0.1, mats.tealGlass, 0, 2.5 * SCALE, d * 0.28 + d * 0.21 + 0.06, false);
-  box(THREE, g, w, 1.2, d, mats.whiteConcrete, 0, 0.6, 0);
-  box(THREE, g, w - 0.25, h, d - 0.25, mats.white, 0, 1.2 + h / 2, 0);
-  const floors = 11;
-  for (let i = 0; i < floors; i++) {
-    const yy = 3.0 + i * ((h - 3.4) / floors);
-    box(THREE, g, w - 1.3, 1.05, 0.08, mats.tealGlass, 0, yy, d / 2 + 0.03, false);
-    box(THREE, g, w - 1.3, 1.05, 0.08, mats.glassDeep, 0, yy, -d / 2 - 0.03, false);
-    box(THREE, g, 0.08, 1.05, d - 1.5, mats.tealGlass, w / 2 + 0.03, yy, 0, false);
-    box(THREE, g, w + 0.12, 0.12, d + 0.12, mats.whiteConcrete, 0, yy + 0.72, 0, false);
-  }
-  const pierN = Math.max(6, Math.round(d / 4.2));
-  for (let i = 0; i <= pierN; i++) {
-    const z = -d / 2 + 0.6 + (i / pierN) * (d - 1.2);
-    box(THREE, g, 0.22, h - 0.4, 0.28, mats.whiteConcrete, w / 2 + 0.08, 1.2 + h / 2, z, true);
-  }
-  box(THREE, g, w + 0.3, 0.24, d + 0.3, mats.whiteConcrete, 0, 1.2 + h + 0.14, 0, false);
+  const site = MONG_MAN_WAI;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.white, (face, span, h, i) => {
+    const entrance = i === site.front;
+    const glass = i === site.side || i === 5 ? mats.glassDeep : mats.tealGlass;
+    const width = span - 0.28;
+    const bays = Math.max(1, Math.round(width / 2.4));
+    const pitch = (h - 0.23) / site.floors;
+    for (let k = 0; k < site.floors; k++) {
+      const y = k * pitch;
+      box(THREE, face, width, 1.18, 0.08, glass, 0, y + pitch / 2, 0.05, false);
+      box(THREE, face, span, 0.16, 0.28, mats.whiteConcrete, 0, y + pitch - 0.3, 0.13);
+    }
+    for (let k = 0; k <= bays; k++) {
+      const x = (width - 0.22) * (k / bays - 0.5);
+      box(THREE, face, 0.22, h - 0.26, 0.33, mats.whiteConcrete, x, (h - 0.26) / 2, 0.16);
+    }
+    if (!entrance) return;
+    // Harbour Dispatch places the porch on the long west elevation.
+    box(THREE, face, 11, 4.3, 0.55, mats.cream, 0, 2.15, 0.28);
+    box(THREE, face, 8.8, 1.79, 0.1, mats.tealGlass, 0, 3.16, 0.59);
+    box(THREE, face, 6.86, 2.04, 0.12, mats.glassDeep, 0, 1.04, 0.59);
+    box(THREE, face, 7.16, 0.23, 2.16, mats.whiteConcrete, 0, 2.18, 1.09);
+    for (const x of [-3.26, 3.26]) {
+      box(THREE, face, 0.31, 2.11, 0.31, mats.trim, x, 1.05, 1.85);
+    }
+  });
 
-  cyl(THREE, g, 2.35, 2.45, h + 6.4, mats.lime, w / 2 + 1.6, (h + 6.4) / 2, -d / 2 + 6.5, 22);
-  cyl(THREE, g, 2.5, 2.5, 0.28, mats.limeDeep, w / 2 + 1.6, h + 6.5, -d / 2 + 6.5, 22, false);
-  for (let i = 0; i < 11; i++) {
-    cyl(THREE, g, 2.52, 2.52, 0.08, mats.white, w / 2 + 1.6, 3.2 + i * 3.4, -d / 2 + 6.5, 22, false);
+  // The south end drops nearly 16 scene units. Continue the concrete
+  // piers down the retaining wall and vent the exposed service levels.
+  // The rounded end is made up of short survey edges between the long bays.
+  const { local, ground } = hall.userData;
+  for (let i = 0; i < local.length; i++) {
+    const [x, z] = local[i];
+    const [u, v] = local[(i + 1) % local.length];
+    const span = Math.hypot(x - u, z - v);
+    const frame = new THREE.Group();
+    frame.position.set((x + u) / 2, 0, (z + v) / 2);
+    frame.rotation.y = Math.atan2(z - v, u - x);
+    const drop = ground.maxY - ground.minY + 0.65;
+    hall.add(frame);
+    if (span < 2.2 && i >= 13 && i < 44) {
+      const pitch = (site.h * SCALE - 0.23) / site.floors;
+      for (let k = 0; k < site.floors; k++) {
+        const y = k * pitch;
+        box(THREE, frame, span - 0.11, 1.18, 0.08, mats.tealGlass, 0, y + pitch / 2, 0.05, false);
+        box(THREE, frame, span, 0.16, 0.22, mats.whiteConcrete, 0, y + pitch - 0.3, 0.1, false);
+      }
+    }
+    const count = Math.max(1, Math.round(span / 2.4));
+    const pitch = span / count;
+    for (let k = 0; k < count; k++) {
+      const t = (k + 0.5) / count;
+      const grade = getGroundY(hall.position.x + x + t * (u - x), hall.position.z + z + t * (v - z));
+      if (grade > ground.maxY - 0.15) continue;
+      const offset = (t - 0.5) * span;
+      box(THREE, frame, 0.14, drop, 0.22, mats.limestoneLite, offset - pitch / 2, -drop / 2, 0.09);
+      for (let y = -1; y > grade - ground.maxY + 0.4; y -= 3.2) {
+        box(THREE, frame, pitch - 0.2, 0.62, 0.11, mats.concreteDark, offset, y, 0.08, false);
+        box(THREE, frame, pitch, 0.13, 0.2, mats.stone, offset, y + 0.42, 0.1);
+      }
+    }
   }
-  return g;
+
+  // Keep the lime stair drum against the northeast wall, clear of the
+  // Village Path turn at the opposite end of the building.
+  const shaft = roofFrame(THREE, hall, site, 495, 1665, 46);
+  const h = site.h * SCALE;
+  const shaftDrop = ground.maxY - ground.minY + 0.7;
+  cyl(THREE, shaft, 2.32, 2.43, h + 4.5 + shaftDrop, mats.lime, 0, (4.5 - h - shaftDrop) / 2, 0, 24);
+  cyl(THREE, shaft, 2.49, 2.49, 0.25, mats.limeDeep, 0, 4.6, 0, 24);
+  for (let k = 1; k <= site.floors + 1; k++) {
+    cyl(THREE, shaft, 2.46, 2.46, 0.1, mats.white, 0, k * h / site.floors - h, 0, 24, false);
+  }
+  return hall;
 }
 
 function buildAdminBuilding(THREE, mats, getGroundY) {
