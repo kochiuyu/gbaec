@@ -2106,10 +2106,13 @@ function buildNorthMallWing(THREE, mats, getGroundY, site, mallY) {
     const frames = Math.max(1, Math.round(w / (pao ? 2.2 : 1.94)));
     const pitch = (h - 0.22) / site.floors;
     const doorway = i === (pao ? 0 : 15);
+    // Pi Chiu's long north wall meets the grass verge of Central Avenue.
+    // Set the sill and mullions back on that face.
+    const roadside = !pao && i === 5;
     for (let level = 0; level < site.floors; level++) {
       const y = level * pitch;
       box(THREE, face, w, pitch * 0.72, 0.08, mats.glassDeep, 0, y + pitch * 0.5, 0.055, false);
-      box(THREE, face, span, 0.19, 0.34, wall, 0, y + 0.12, 0.16);
+      box(THREE, face, span, 0.19, roadside ? 0.14 : 0.34, wall, 0, y + 0.12, roadside ? 0.04 : 0.16);
       if (pao && i === 0 && level === 1) {
         for (let j = 0; j < frames; j++) {
           const x = (w - 0.22) * ((j + 0.5) / frames - 0.5);
@@ -2120,8 +2123,8 @@ function buildNorthMallWing(THREE, mats, getGroundY, site, mallY) {
     for (let j = 0; j <= frames; j++) {
       const x = (w - 0.2) * (j / frames - 0.5);
       const sill = doorway && Math.abs(x) < 1.76 ? pitch : 0;
-      box(THREE, face, pao ? 0.2 : 0.16, h - sill - 0.24, pao ? 0.4 : 0.54,
-        wall, x, (sill + h - 0.24) / 2, 0.18);
+      box(THREE, face, pao ? 0.2 : 0.16, h - sill - 0.24, roadside ? 0.14 : pao ? 0.4 : 0.54,
+        wall, x, (sill + h - 0.24) / 2, roadside ? 0.04 : 0.18);
     }
     if (!doorway) return;
     box(THREE, face, 3.52, 1.95, 0.13, mats.tealGlass, 0, 1.06, 0.19);
