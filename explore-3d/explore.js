@@ -92,7 +92,13 @@ function collectRoadClearanceRings() {
   for (const b of HARBOUR_EXTERIOR_DATA.buildings || []) {
     // Use the roofs and raised terraces for pedestrian clearance. A
     // selection box can include public walkways and open courtyards.
-    push(b.id, b.roofSurvey, { blocksWalks: b.id !== 'cuhk-health-centre' });
+    // The medical teaching wing is already drawn from the survey. Its
+    // offset campus copy reaches north into Central Avenue at the bend.
+    const medicalWing = b.id === 'cuhk-choh-ming-li-basic-medical-sciences-building';
+    push(b.id, b.roofSurvey, {
+      blocksWalks: b.id !== 'cuhk-health-centre',
+      replaces: medicalWing ? [173, 274] : undefined,
+    });
   }
   for (const s of scienceParkExteriors.sites || []) {
     push(s.id, s.ring);

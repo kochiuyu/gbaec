@@ -257,6 +257,7 @@ const SINGLE_LANE_HALF = 1.05;
 const CENTRAL_AVENUE_EAST = '893061087';
 const EAST_BLOCK_DRIVE = '696387733';
 const SCIENCE_JUNCTION = [427.6, 1780];
+const CENTRAL_AVENUE_NORTH = '33412230';
 const SCIENCE_SERVICE = '135265605';
 const ENGINEERING_SERVICE = '135312911';
 const CHUNG_CHI_HOSTELS = '201907992';
@@ -265,6 +266,16 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === CENTRAL_AVENUE_NORTH) {
+    // Keep the link south of Mong Man Wai and above the medical labs.
+    // Stay midway between the ends of Pi Chiu and Y.C. Liang.
+    return [
+      line[0], [488.2, 1725.1], [483.4, 1723.1], [477.6, 1722.5], [459, 1718.4],
+      [448.2, 1715.2], [442.7, 1712.4], [433, 1702.4], [426, 1697.6],
+      [417, 1697], [375, 1697.2], [315, 1697.5], [238, 1697.8],
+      [216, 1698], [193, 1697.2], line.at(-1),
+    ];
+  }
   if (id === CENTRAL_AVENUE_EAST) {
     // Round the foot of the crescent without cutting across the podium.
     return [line[0], line[1], [364.8, 1824.3], [369.6, 1821.8], [386, 1819.6], ...line.slice(4)];
@@ -2057,6 +2068,7 @@ export function createCampusRoads(THREE, options) {
       }
     }
     if (id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
+    if (id === CENTRAL_AVENUE_NORTH) bendSteps.set(rawRoads.length, 0.65);
     const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE || id === EAST_BLOCK_DRIVE;
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     rawRoads.push(fitCampusRoad(id, line));
