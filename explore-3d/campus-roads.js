@@ -257,6 +257,7 @@ const SINGLE_LANE_HALF = 1.05;
 const CENTRAL_AVENUE_EAST = '893061087';
 const EAST_BLOCK_DRIVE = '696387733';
 const SCIENCE_JUNCTION = [427.6, 1780];
+const ART_MUSEUM_DRIVE = '135265604';
 const CENTRAL_AVENUE_NORTH = '33412230';
 const BIOMEDICAL_LOOP = '561427009';
 const BIOMEDICAL_SERVICE = '667721964';
@@ -268,6 +269,14 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === ART_MUSEUM_DRIVE) {
+    // Preserve the University Avenue junction. Round the administration
+    // return and stop outside the pavilion at the head of the drive.
+    return [
+      line[0], [115.6, 1815.2], [116.7, 1809.6], [118.8, 1806.2], [123, 1803],
+      [155, 1797.5], [163.3, 1795.9], [170.2, 1795.9],
+    ];
+  }
   if (id === BIOMEDICAL_LOOP) {
     // Bound the spline tangent before the long straight on Area 39 Drive.
     // Otherwise it overshoots into the laboratory at the roundabout.
@@ -2079,7 +2088,7 @@ export function createCampusRoads(THREE, options) {
       }
     }
     if (id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
-    if (id === CENTRAL_AVENUE_NORTH) bendSteps.set(rawRoads.length, 0.65);
+    if (id === CENTRAL_AVENUE_NORTH || id === ART_MUSEUM_DRIVE) bendSteps.set(rawRoads.length, 0.65);
     if (id === BIOMEDICAL_LOOP || id === BIOMEDICAL_SERVICE) bendSteps.set(rawRoads.length, 0.68);
     const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE || id === EAST_BLOCK_DRIVE;
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
