@@ -72,6 +72,8 @@ function exclusion(id, name, surveyBox, ring) {
   };
 }
 
+const ESTHER = harbourSite('esther-lee-block', 'esther-lee', [115, 729], [405, 2347]);
+const WEN = harbourSite('wen-lin-tang', 'wen-lin-tang', [116, 726]);
 const SINO = harbourSite('sino-building', 'sino-building', [69, 229, 344], [271, 2174]);
 const CHEN = harbourSite('chen-kou-bun', 'chen-kou-bun-building', [228, 343, 345], [291, 2209]);
 const LI = harbourSite('li-wai-chun', 'li-wai-chun-building', [227], [292, 2265]);
@@ -102,11 +104,6 @@ const RINGS = {
   ],
   mongPodium: [
     [368, 1867], [407, 1877], [410, 1884], [408, 1874], [371, 1880], [368, 1875],
-  ],
-  estherLee: [
-    [433, 2386], [421, 2363], [423, 2362], [411, 2338], [406, 2332], [404, 2334],
-    [398, 2322], [385, 2329], [419, 2393], [425, 2390], [428, 2396], [430, 2396],
-    [429, 2390], [430, 2387],
   ],
   leeHysan: [
     [404, 2313], [401, 2314], [401, 2316], [405, 2318], [404, 2321], [392, 2315],
@@ -148,12 +145,6 @@ const RINGS = {
     [-181.0, 1712.0], [-183.0, 1713.0], [-179.0, 1720.0], [-169.0, 1720.0], [-169.0, 1718.0],
     [-166.0, 1713.0], [-167.0, 1712.0], [-166.0, 1708.0], [-169.0, 1706.0], [-169.0, 1684.0],
   ],
-  wenLinTang: [
-    [346.0, 2444.0], [352.0, 2439.0], [347.0, 2433.0], [349.0, 2430.0], [344.0, 2425.0],
-    [342.0, 2426.0], [338.0, 2422.0], [340.0, 2420.0], [329.0, 2409.0], [321.0, 2417.0],
-    [322.0, 2418.0], [321.0, 2419.0], [328.0, 2426.0], [327.0, 2427.0], [328.0, 2430.0],
-    [330.0, 2430.0], [332.0, 2428.0], [340.0, 2439.0],
-  ],
   theology: [
     [172.0, 2004.0], [175.0, 2008.0], [179.0, 2004.0], [182.0, 2006.0], [180.0, 2008.0],
     [182.0, 2010.0], [184.0, 2008.0], [186.0, 2010.0], [188.0, 2008.0], [186.0, 2006.0],
@@ -170,12 +161,19 @@ const RINGS = {
  * models stay unique. Each item exposes surveyBox
  * [eastMin, southMin, eastMax, southMax] and the matching scene AABB.
  */
+// Survey 133 includes the connecting podium beneath Esther Lee.
+// Keep its existing three-storey height separate from the upper block.
+const CONCERT = {
+  id: 'lee-hysan-concert-hall', name: 'Lee Hysan Concert Hall',
+  buildingIds: [133, 738], roofSurvey: RINGS.leeHysan, h: 16, floors: 3,
+};
+
 export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   exclusion('ho-sin-hang-engineering', 'Ho Sin-Hang Engineering Building', ringBox(267, 1877, 317, 1940), RINGS.hoSinHang),
   exclusion('william-mong-engineering', 'William M.W. Mong Engineering Building', ringBox(332, 1872, 370, 1919), RINGS.mong),
   exclusion('mong-engineering-podium', 'Mong Engineering podium', ringBox(366, 1865, 412, 1892), RINGS.mongPodium),
-  exclusion('esther-lee-building', 'Esther Lee Building', ringBox(383, 2320, 435, 2398), RINGS.estherLee),
-  exclusion('lee-hysan-concert-hall', 'Lee Hysan Concert Hall', ringBox(377, 2311, 452, 2435), RINGS.leeHysan),
+  surveyedExclusion(ESTHER),
+  { ...surveyedExclusion(CONCERT), blocksWalks: true },
   exclusion('pommerenke-student-centre', 'Pommerenke Student Centre', ringBox(416, 1969, 481, 2034), RINGS.pommerenke),
   exclusion('pommerenke-wing-a', 'Pommerenke west wing', ringBox(427, 1984, 465, 2026)),
   exclusion('pommerenke-wing-b', 'Pommerenke east wing', ringBox(445, 1994, 476, 2033)),
@@ -196,7 +194,7 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   exclusion('run-run-shaw-science', 'Run Run Shaw Science Building', ringBox(312, 1784, 422, 1846), RINGS.runRunShawScience),
   exclusion('leung-kau-kui', 'Leung Kau Kui Building', ringBox(-186, 1638, -152, 1724), RINGS.leungKauKui),
   surveyedExclusion(ADMIN),
-  exclusion('wen-lin-tang', 'Wen Lin Tang', ringBox(318, 2406, 356, 2448), RINGS.wenLinTang),
+  surveyedExclusion(WEN),
   exclusion('theology-building', 'Theology Building', ringBox(164, 1944, 224, 2014), RINGS.theology),
 ];
 
@@ -907,96 +905,61 @@ function buildEngineeringBridge(THREE, mats, getGroundY) {
 function buildEstherLee(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'esther-lee-building';
-
-  const hall = new THREE.Group();
-  hall.name = 'esther-lee-block';
-  const placed = placeGroup(getGroundY, RINGS.estherLee);
-  hall.position.set(placed.x, placed.y, placed.z);
-  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.08, z * 1.08]), 3.4, mats.stone);
-  hall.add(podium);
-  addPhotoFacade(THREE, hall, placed.local, {
-    y0: 0.35, floors: 2, floorH: 1.45, glassMat: mats.glassDark, mullionMat: mats.tileWhite,
-    bandMat: mats.railBlue, wallMat: mats.stone, balcony: true, railMat: mats.railBlue,
+  const podium = buildHillsideHall(THREE, mats, getGroundY, CONCERT, mats.cream, (face, span, h, i) => {
+    // The curved east wall encloses the auditorium. Keep this face solid.
+    if (i >= 23 && i <= 27) {
+      const bays = Math.ceil(span / 1.6);
+      for (let j = 0; j < bays; j++) {
+        box(THREE, face, 0.16, h - 0.55, 0.19, mats.sandstone, span * ((j + 0.5) / bays - 0.5), h / 2, 0.1);
+      }
+      box(THREE, face, span, 0.28, 0.15, mats.trim, 0, h - 0.6, 0.08);
+      return;
+    }
+    if (i < 7 || i >= 28 || i === 10) return;
+    academicFront(THREE, face, mats, span, h, CONCERT.floors, mats.trim, mats.cream);
+    if (i !== 20) return;
+    // The steps and portico face the approach from Chung Chi Gate.
+    box(THREE, face, 10.8, 2.3, 0.16, mats.glassDark, 0, 1.4, 0.31);
+    box(THREE, face, 11.4, 0.24, 1.9, mats.canopy, 0, 2.7, 0.96);
+    for (let j = 0; j <= 6; j++) {
+      box(THREE, face, 0.24, 2.61, 0.24, mats.pinkBand, (j - 3) * 1.78, 1.31, 1.62);
+    }
+    for (let j = 0; j < 3; j++) {
+      box(THREE, face, 11, 0.1, 1.57 - j * 0.24, mats.step, 0, 0.06 + j * 0.1, 0.79 - j * 0.12);
+    }
   });
-  const body = extrudeLocal(THREE, placed.local, 16.4, mats.tileWhite);
-  body.position.y = 3.4;
-  hall.add(body);
-  addRoofCap(THREE, hall, placed.local, 19.9, mats);
-  addParapetCoping(THREE, hall, placed.local, 19.92, mats, mats.tileWhite);
-  addPhotoFacade(THREE, hall, placed.local, {
-    y0: 3.7, floors: 8, floorH: 1.9, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
-    bandMat: mats.tileGrey, wallMat: mats.tileWhite, balcony: true, railMat: mats.railBlue, louver: true,
+  g.add(podium);
+
+  // The surveyed teaching block rises out of the shared podium. Start
+  // its six exposed floors at the deck, even when the grades differ.
+  const site = ESTHER;
+  const deck = podium.position.y + CONCERT.h * SCALE;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face, span, h, i) => {
+    const start = deck - face.parent.position.y;
+    const upper = new THREE.Group();
+    upper.position.y = start;
+    face.add(upper);
+    academicFront(THREE, upper, mats, span, h - start, site.floors - CONCERT.floors,
+      mats.railBlue, mats.tileWhite, { balcony: true });
+    if (i !== site.front) return;
+    box(THREE, upper, 4.4, 1.98, 0.35, mats.pinkBand, 0, 1, 0.45);
+    box(THREE, upper, 3.4, 1.85, 0.12, mats.glassDeep, 0, 0.94, 0.67);
+    box(THREE, upper, 4.8, 0.15, 0.82, mats.tileWhite, 0, 2.04, 0.42);
   });
-  addSunFins(THREE, hall, placed.local, mats.tileWhite, 3.8, 15.4, 1.35);
-  addPenthouses(THREE, hall, mats, [[0.4, -1.2, 3.4, 2.6, 1.2], [-3.6, 1.4, 2.2, 1.8, 0.9]], 19.9);
-  addWindowGrid(THREE, hall, mats, 8.4, 14.6, 6.2, 11.4, mats.glassDeep, 6, 8);
-  addWindowGrid(THREE, hall, mats, 14.8, 13.6, 4.8, 11.2, mats.glassLite, 8, 7);
-  addCantileverCanopy(THREE, hall, mats, 7.8, 3.4, -1.6, 3.55, 6.4);
-  box(THREE, hall, 2.2, 17.4, 2.4, mats.tileWhite, -6.2, 11.2, -1.4);
-  box(THREE, hall, 1.3, 15.2, 0.1, mats.glassDeep, -6.2, 11.0, -0.12, false);
-
-  // Photo: stepped hillside teaching slab with glass-and-stone bands overlooking Chung Chi.
-  for (let i = 0; i < 4; i++) {
-    box(THREE, hall, 7.6 - i * 0.55, 0.22, 3.2, mats.tileWhite, -2.4, 4.4 + i * 3.7, 5.6 - i * 0.35, false);
-    box(THREE, hall, 7.2 - i * 0.55, 1.15, 0.08, mats.glassLite, -2.4, 5.15 + i * 3.7, 7.15 - i * 0.35, false);
-  }
-  const curve = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, 8.6, 18, 1, false, 0, Math.PI * 0.72), mats.tileWhite);
-  curve.position.set(4.8, 8.2, -3.4);
-  curve.rotation.y = 0.55;
-  addMesh(hall, curve);
-  box(THREE, hall, 3.6, 7.8, 0.1, mats.glassDeep, 6.4, 8.2, -1.6, false);
-
-  // Photo: white stair tower with stacked circular blue-rail balconies.
-  const [tx, tz] = surveyToScene(428.4, 2394.2);
-  const stair = new THREE.Group();
-  stair.position.set(tx - placed.x, 0, tz - placed.z);
-  box(THREE, stair, 2.4, 18.6, 2.6, mats.tileWhite, 0, 9.4, 0);
-  box(THREE, stair, 1.5, 3.4, 0.18, mats.tileWhite, 0, 20.2, 0);
-  box(THREE, stair, 0.18, 3.4, 1.6, mats.tileWhite, 0.7, 20.2, 0);
-  for (let i = 0; i < 8; i++) {
-    const y = 4.2 + i * 1.85;
-    cyl(THREE, stair, 1.55, 1.55, 0.12, mats.tileWhite, 1.55, y, 0, 16, false);
-    const rail = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.05, 6, 18, Math.PI * 1.15), mats.railBlue);
+  // Stacked semicircular blue handrails on the south stair.
+  const stair = roofFrame(THREE, hall, site, 428.4, 2394.2, 18);
+  const rise = hall.position.y + site.h * SCALE - deck;
+  const levels = site.floors - CONCERT.floors;
+  cyl(THREE, stair, 0.73, 0.73, rise + 0.8, mats.tileWhite, 0, 0.4 - rise / 2, 0, 16);
+  for (let j = 0; j < levels; j++) {
+    const y = -rise * (1 - j / levels);
+    cyl(THREE, stair, 1.36, 1.36, 0.13, mats.tileWhite, 0, y, 0, 20);
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.056, 6, 20, Math.PI * 1.35), mats.railBlue);
     rail.rotation.x = Math.PI / 2;
-    rail.position.set(1.55, y + 0.42, 0);
+    rail.position.y = y + 0.48;
     addMesh(stair, rail, false);
   }
-  hall.add(stair);
-  g.add(hall);
-
-  const concert = new THREE.Group();
-  concert.name = 'lee-hysan-concert-hall';
-  const cPlace = placeGroup(getGroundY, RINGS.leeHysan);
-  concert.position.set(cPlace.x, cPlace.y, cPlace.z);
-  const cBody = extrudeLocal(THREE, cPlace.local, 8.6, mats.cream);
-  concert.add(cBody);
-  addRoofCap(THREE, concert, cPlace.local, 8.7, mats);
-  addEdgeWindows(THREE, concert, cPlace.local, {
-    y0: 1.1,
-    floors: 3,
-    floorH: 2.15,
-    glassMat: mats.glass,
-    mullionMat: mats.mullion,
-    bandMat: mats.trim,
-  });
-  // Concert-hall drum facing the Chung Chi entrance.
-  const [dx, dz] = surveyToScene(430, 2398);
-  const drumX = dx - cPlace.x;
-  const drumZ = dz - cPlace.z;
-  cyl(THREE, concert, 5.4, 5.8, 7.4, mats.sandstone, drumX, 3.8, drumZ, 20);
-  cyl(THREE, concert, 5.6, 5.6, 0.28, mats.trim, drumX, 7.6, drumZ, 20, false);
-  cyl(THREE, concert, 4.6, 4.8, 1.3, mats.glassDeep, drumX, 4.4, drumZ, 20, false);
-  g.add(concert);
-
-  // Shaded entrance colonnade and plaza steps toward the bus hub.
-  const [ex, ez] = surveyToScene(428, 2398);
-  const ey = getGroundY(ex, ez);
-  box(THREE, g, 14.5, 0.18, 6.4, mats.canopy, ex, ey + 4.15, ez);
-  addColonnade(THREE, g, mats, ex, ez + 2.2, 6, 2.3, 3.9, 'x');
-  for (let i = 0; i < 6; i++) {
-    box(THREE, g, 13.2, 0.16, 1.15, i % 2 ? mats.step : mats.pave, ex, ey + 0.1 + i * 0.15, ez + 4.4 + i * 0.85, false);
-  }
-  box(THREE, g, 22, 0.1, 16, mats.paveLite, ex - 2, ey + 0.08, ez + 10, false);
+  g.add(academicRoof(THREE, hall, mats, site));
   return g;
 }
 
@@ -1405,18 +1368,23 @@ function buildChungChiAdmin(THREE, mats, getGroundY) {
 }
 
 function buildWenLinTang(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'wen-lin-tang';
-  const placed = placeGroup(getGroundY, RINGS.wenLinTang);
-  g.position.set(placed.x, placed.y, placed.z);
-  const body = extrudeLocal(THREE, placed.local, 5.2, mats.tileWhite);
-  g.add(body);
-  addRoofCap(THREE, g, placed.local, 5.3, mats);
-  addPhotoFacade(THREE, g, placed.local, {
-    y0: 0.4, floors: 3, floorH: 1.5, glassMat: mats.glassDark, mullionMat: mats.tileWhite,
-    bandMat: mats.tileGrey, wallMat: mats.tileWhite, balcony: true, railMat: mats.core || mats.slate,
+  const site = WEN;
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face, span, h, i) => {
+    const count = Math.max(1, Math.round(span / 2.1));
+    const width = (span - 0.46) / count;
+    for (let j = 0; j < count; j++) {
+      const x = width * (j - (count - 1) / 2);
+      const bay = j % 2 === 0 && span > 4;
+      if (bay) box(THREE, face, width * 0.92, h - 1.85, 0.53, mats.slate, x, h / 2 + 0.75, 0.25);
+      for (let k = 0; k < site.floors; k++) {
+        const depth = bay && k > 0 ? 0.55 : 0.06;
+        const y = h * (k + 0.5) / site.floors;
+        box(THREE, face, width * 0.73, 0.91, 0.09, mats.glassDeep, x, y, depth);
+        box(THREE, face, width * 0.86, 0.1, 0.2, mats.tileWhite, x, y - 0.48, depth);
+      }
+    }
+    if (i === site.front) box(THREE, face, 4.2, 0.17, 1.25, mats.slate, 0, 1.69, 0.68);
   });
-  return g;
 }
 
 function buildTheologyBuilding(THREE, mats, getGroundY) {
@@ -1464,7 +1432,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
 
   // Hillside walk paving and cartoon trees framing Chung Chi academic core.
   const walk = [
-    [430, 2088], [448, 2048], [468, 2010], [400, 2320], [418, 2368],
+    [430, 2088], [448, 2048], [468, 2010],
     [286, 1868], [330, 1854], [360, 1828], [270, 1704],
   ];
   for (let i = 0; i < walk.length - 1; i++) {
