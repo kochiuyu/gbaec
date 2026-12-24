@@ -790,7 +790,7 @@ function buildChengMing(THREE, mats, getGroundY) {
   box(THREE, g, w * 0.92, 0.12, 11.2, mats.paveLite, 0, 0.08, d / 2 + 7.4, false);
   box(THREE, g, w * 0.48, 0.14, 5.4, mats.lawn, -w * 0.16, 0.16, d / 2 + 8.0, false);
   box(THREE, g, w * 0.28, 0.12, 4.2, mats.lawnLite, w * 0.22, 0.16, d / 2 + 8.2, false);
-  box(THREE, g, 10.4, 0.1, 8.6, mats.pave, 0, 0.1, d / 2 + 12.4, false);
+  box(THREE, g, 10.4, 0.1, 4.4, mats.pave, 0, 0.1, d / 2 + 8.0, false);
 
   // Cantilevered west corner and roof plant.
   box(THREE, g, 3.4, 2.4, d + 0.8, mats.ivory, -w / 2 + 1.2, h + 0.4, 0);
@@ -996,10 +996,10 @@ function buildNewAsiaHostels(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'new-asia-hostels';
   g.add(hostelTower(THREE, mats, 'friendship-lodge', 442.57, 1475.03, 22, 18, 26.3, 8, getGroundY, mats.ivory, mats.trim));
-  g.add(hostelTower(THREE, mats, 'xuesi-hall', 526.39, 1511.71, 46, 16.8, 17.0, 5, getGroundY, mats.warm, mats.white));
+  g.add(hostelTower(THREE, mats, 'xuesi-hall', 526.39, 1507.5, 46, 16.8, 17.0, 5, getGroundY, mats.warm, mats.white));
   g.add(hostelTower(THREE, mats, 'chih-hsing-hall', 582.0, 1549.15, 36, 34, 27.6, 8, getGroundY, mats.cream, mats.finBlue));
-  g.add(hostelTower(THREE, mats, 'grace-tien-hall', 630.82, 1508.53, 38, 28, 20.0, 5, getGroundY, mats.ivory, mats.ochre));
-  g.add(hostelTower(THREE, mats, 'daisy-li-hall', 638.42, 1555.98, 34, 32, 26.8, 8, getGroundY, mats.white, mats.terracotta));
+  g.add(hostelTower(THREE, mats, 'grace-tien-hall', 630.0, 1493.5, 36, 22, 20.0, 5, getGroundY, mats.ivory, mats.ochre));
+  g.add(hostelTower(THREE, mats, 'daisy-li-hall', 643.0, 1558.5, 30, 28, 26.8, 8, getGroundY, mats.white, mats.terracotta));
 
   // Daisy Li terracotta podium and Grace Tien projecting window boxes.
   const daisy = g.getObjectByName('daisy-li-hall');
@@ -1008,8 +1008,8 @@ function buildNewAsiaHostels(THREE, mats, getGroundY) {
   }
   const grace = g.getObjectByName('grace-tien-hall');
   if (grace) {
-    const w = 38 * SCALE;
-    const d = 28 * SCALE;
+    const w = 36 * SCALE;
+    const d = 22 * SCALE;
     for (let f = 0; f < 5; f++) {
       for (let i = -3; i <= 3; i++) {
         box(THREE, grace, 1.35, 0.85, 0.42, mats.white, i * 2.15, 2.1 + f * 1.85, d / 2 + 0.28, false);

@@ -1144,9 +1144,9 @@ function buildLeeShauKee(THREE, mats, getGroundY) {
 }
 
 function buildRunRunShaw(THREE, mats, getGroundY) {
-  const g = placeGroup(THREE, 'run-run-shaw-science-building', 366.0, 1805.0, getGroundY);
-  const w = 96 * SCALE;
-  const d = 42 * SCALE;
+  const g = placeGroup(THREE, 'run-run-shaw-science-building', 366.0, 1802.0, getGroundY);
+  const w = 94 * SCALE;
+  const d = 38 * SCALE;
   const h = 40.4 * SCALE;
   const concrete = mat(THREE, 0xb8bfc2, { roughness: 0.69, metalness: 0.08 });
   const base = 3.1;

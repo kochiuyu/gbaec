@@ -811,18 +811,18 @@ function buildShawCollege(THREE, mats, getGroundY) {
   // Kuo Mou Hall: white high + low hostel towers with recessed balcony stacks.
   const kuo = new THREE.Group();
   kuo.name = 'kuo-mou-hall';
-  const [kx, kz] = surveyToScene(-370.1, 1410.8);
-  kuo.position.set(kx, footprintY(getGroundY, -370.1, 1410.8, 78, 70), kz);
+  const [kx, kz] = surveyToScene(-368.0, 1397.0);
+  kuo.position.set(kx, footprintY(getGroundY, -368.0, 1397.0, 62, 48), kz);
   kuo.rotation.y = 0.22;
-  addRetainingSkirt(THREE, kuo, mats, getGroundY, -370.1, 1410.8, 78, 70);
-  box(THREE, kuo, 42, 1.4, 36, mats.sand, 0, 0.7, 0);
-  box(THREE, kuo, 40.4, 0.18, 34.4, mats.paveLite, 0, 1.48, 0, false);
+  addRetainingSkirt(THREE, kuo, mats, getGroundY, -368.0, 1397.0, 62, 48);
+  box(THREE, kuo, 34, 1.4, 26, mats.sand, 0, 0.7, 0);
+  box(THREE, kuo, 32.4, 0.18, 24.4, mats.paveLite, 0, 1.48, 0, false);
   addCourtyard(THREE, kuo, mats, 14.4, 10.2, 1.58);
   const high = detailedBlock(THREE, mats, {
     wM: 28, dM: 16, hM: 40.8, floors: 12, facade: mats.shawFacade,
     balconies: true, core: true, plant: true, glassCore: true,
   });
-  high.position.set(-6.2, 1.5, -7.4);
+  high.position.set(-5.2, 1.5, -5.0);
   addParapetCoping(THREE, high, mats, 28 * SCALE, 16 * SCALE, 1.5 + 40.8 * SCALE + 0.22);
   box(THREE, high, 28 * SCALE * 0.9, 0.12, 0.18, mats.timber, 0, 8.4, 16 * SCALE / 2 + 0.58, false);
   box(THREE, high, 28 * SCALE * 0.9, 0.12, 0.18, mats.terracotta, 0, 14.2, 16 * SCALE / 2 + 0.58, false);
@@ -831,14 +831,14 @@ function buildShawCollege(THREE, mats, getGroundY) {
     wM: 34, dM: 14, hM: 23.8, floors: 7, facade: mats.shawFacade,
     balconies: true, core: true, plant: true,
   });
-  low.position.set(6.4, 1.5, 8.2);
+  low.position.set(4.8, 1.5, 5.0);
   kuo.add(low);
   box(THREE, kuo, 12.4, 3.2, 6.4, mats.white, 2.2, 3.2, 1.2);
   box(THREE, kuo, 13.2, 0.16, 7.2, mats.trim, 2.2, 4.9, 1.2, false);
   box(THREE, kuo, 4.6, 0.18, 2.2, mats.timber, 2.2, 3.55, 4.5, false);
-  box(THREE, kuo, 18, 0.08, 0.08, mats.rail, 0, 1.72, 16.4, false);
+  box(THREE, kuo, 16, 0.08, 0.08, mats.rail, 0, 1.72, 12.2, false);
   // Tan Siu-lin Terrace on the Kuo Mou podium.
-  box(THREE, kuo, 16.4, 0.14, 6.2, mats.paveLite, -2, 1.62, 14.6, false);
+  box(THREE, kuo, 14.4, 0.14, 5.0, mats.paveLite, -2, 1.62, 10.2, false);
   root.add(kuo);
 
   // Lecture Theatre: grey-blue tiled cubes, glass portal frame and white sign wall.
@@ -1009,15 +1009,15 @@ function buildSirRunRunShawHall(THREE, mats, getGroundY) {
 function buildWuYeeSun(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'wu-yee-sun-college';
-  const [x, z] = surveyToScene(-190.5, 1445.0);
-  root.position.set(x, footprintY(getGroundY, -190.5, 1445.0, 74, 78), z);
+  const [x, z] = surveyToScene(-190.5, 1437.0);
+  root.position.set(x, footprintY(getGroundY, -190.5, 1437.0, 70, 62), z);
   root.rotation.y = 14.5 * Math.PI / 180;
-  addRetainingSkirt(THREE, root, mats, getGroundY, -190.5, 1445.0, 74, 78);
+  addRetainingSkirt(THREE, root, mats, getGroundY, -190.5, 1437.0, 70, 62);
 
-  box(THREE, root, 40, 1.6, 42, mats.wysMid, 0, 0.8, 0);
-  box(THREE, root, 36, 1.2, 18, mats.paveLite, 2, 2.1, 14, false);
+  box(THREE, root, 38, 1.6, 34, mats.wysMid, 0, 0.8, 0);
+  box(THREE, root, 34, 1.2, 14, mats.paveLite, 2, 2.1, 9.5, false);
   for (let i = 0; i < 6; i++) {
-    box(THREE, root, 14, 0.2, 1.05, mats.step, 2, 0.3 + i * 0.2, 22 - i * 1.05, false);
+    box(THREE, root, 14, 0.2, 1.05, mats.step, 2, 0.3 + i * 0.2, 16.5 - i * 1.05, false);
   }
 
   // Dark charcoal frame around a white window field, as in the Commons photos.
@@ -1073,12 +1073,12 @@ function buildWuYeeSun(THREE, mats, getGroundY) {
 function buildLeeWooSing(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'lee-woo-sing-college';
-  const [x, z] = surveyToScene(-17.5, 1411.5);
-  root.position.set(x, footprintY(getGroundY, -17.5, 1411.5, 86, 86), z);
+  const [x, z] = surveyToScene(-22.5, 1406.5);
+  root.position.set(x, footprintY(getGroundY, -22.5, 1406.5, 70, 66), z);
   root.rotation.y = 0.04;
-  addRetainingSkirt(THREE, root, mats, getGroundY, -17.5, 1411.5, 86, 86);
+  addRetainingSkirt(THREE, root, mats, getGroundY, -22.5, 1406.5, 70, 66);
 
-  box(THREE, root, 46, 1.5, 44, mats.stone, 0, 0.75, 0);
+  box(THREE, root, 39, 1.5, 36, mats.stone, 0, 0.75, 0);
   const wing = detailedBlock(THREE, mats, {
     wM: 52, dM: 16, hM: 22, floors: 7, facade: mats.lwsSageFacade, fins: 10, balconies: true,
   });
@@ -1092,11 +1092,11 @@ function buildLeeWooSing(THREE, mats, getGroundY) {
     wM: 16, dM: 18, hM: 29, floors: 9, facade: mats.lwsFacade,
     core: true, plant: true, glassCore: true,
   });
-  tower.position.set(16.5, 1.5, -8);
+  tower.position.set(13.5, 1.5, -7);
   addParapetCoping(THREE, tower, mats, 16 * SCALE, 18 * SCALE, 0.55 + 29 * SCALE + 0.28);
   addSkyGarden(THREE, tower, mats, 6.4, 4.2, 0.55 + 29 * SCALE * 0.48);
   root.add(tower);
-  box(THREE, root, 2.2, 26, 2.4, mats.lwsDark, 16.5, 15.2, 1.6);
+  box(THREE, root, 2.2, 26, 2.4, mats.lwsDark, 13.5, 15.2, 1.6);
 
   // Hillside pilotis under the south wing, matching the harbour-facing photo.
   for (const px of [-16, -8, 0, 8]) {
@@ -1116,7 +1116,7 @@ function buildLeeWooSing(THREE, mats, getGroundY) {
   // Curved beige entrance ramp from the entrance photograph.
   for (let i = 0; i < 8; i++) {
     const a = -0.6 + i * 0.16;
-    box(THREE, root, 3.4, 0.16, 1.1, mats.lwsCream, Math.sin(a) * 10, 0.4 + i * 0.12, 18 + Math.cos(a) * 4, false);
+    box(THREE, root, 3.4, 0.16, 1.1, mats.lwsCream, Math.sin(a) * 8, 0.4 + i * 0.12, 13.5 + Math.cos(a) * 3, false);
   }
 
   const north = new THREE.Group();
@@ -1301,8 +1301,8 @@ function buildShHo(THREE, mats, getGroundY) {
   root.name = 'sh-ho-college';
   // Seat the college west of the drawn Haddon-Cave 400 m oval. Surveyed hall
   // footprints sit on the northwest curve, so every mass is shifted inland.
-  const [x, z] = surveyToScene(528, 1862);
-  root.position.set(x, footprintY(getGroundY, 528, 1862, 70, 64), z);
+  const [x, z] = surveyToScene(538, 1858);
+  root.position.set(x, footprintY(getGroundY, 538, 1858, 66, 58), z);
 
   box(THREE, root, 20, 2.2, 2.4, mats.stoneDark, -8.5, 1.1, 11.2);
   for (let i = 0; i < 8; i++) {
@@ -1324,8 +1324,8 @@ function buildShHo(THREE, mats, getGroundY) {
   root.add(ho);
 
   const lee = new THREE.Group();
-  const [lx, lz] = surveyToScene(510.6, 1872.4);
-  lee.position.set(lx - x, footprintY(getGroundY, 510.6, 1872.4, 28, 40) - root.position.y, lz - z);
+  const [lx, lz] = surveyToScene(528.0, 1866.0);
+  lee.position.set(lx - x, footprintY(getGroundY, 528.0, 1866.0, 28, 40) - root.position.y, lz - z);
   lee.add(detailedBlock(THREE, mats, {
     wM: 16, dM: 30, hM: 39.2, floors: 11, facade: mats.shhoFacade,
     glassCore: true, core: true, plant: true,
@@ -1336,8 +1336,8 @@ function buildShHo(THREE, mats, getGroundY) {
   root.add(lee);
 
   const hall = new THREE.Group();
-  const [cx, cz] = surveyToScene(518.5, 1886.2);
-  hall.position.set(cx - x, footprintY(getGroundY, 518.5, 1886.2, 42, 22) - root.position.y, cz - z);
+  const [cx, cz] = surveyToScene(538.0, 1875.0);
+  hall.position.set(cx - x, footprintY(getGroundY, 538.0, 1875.0, 42, 22) - root.position.y, cz - z);
   hall.add(detailedBlock(THREE, mats, {
     wM: 32, dM: 14, hM: 12.8, floors: 4, facade: mats.shhoCreamFacade,
   }));

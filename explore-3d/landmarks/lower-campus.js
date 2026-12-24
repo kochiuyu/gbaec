@@ -1977,7 +1977,7 @@ function buildLowerCampusHostels(THREE, mats, toScene, getGroundY) {
   const specs = [
     {
       id: 'ming-hua-tang', ring: [
-        [634.0, 1982.0], [638.0, 1973.0], [620.0, 1965.0], [582.0, 1968.0], [582.0, 1979.0], [604.0, 1973.0],
+        [634.0, 1976.0], [638.0, 1967.0], [620.0, 1959.0], [582.0, 1962.0], [582.0, 1973.0], [604.0, 1967.0],
       ],
       w: 28.5, d: 9.4, heightM: 14.4, floors: 4, wall: mats.cream, trim: mats.whiteSoft, balconies: true, pitch: true,
     },

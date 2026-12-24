@@ -87,8 +87,6 @@ export const HIGHWAY_CORRIDOR_EXCLUSIONS = [
   { id: 'tolo-highway', halfWidthM: 32, points: midpointLine(TOLO_COASTAL, TOLO_INLAND) },
   { id: 'tai-po-road-ma-liu-shui', halfWidthM: 16, points: TAI_PO_ROAD },
   { id: 'chak-cheung-flyover', halfWidthM: 14, points: CHAK_CHEUNG_FLYOVER },
-  { id: 'university-road-approach', halfWidthM: 12, points: UNIVERSITY_ROAD },
-  { id: 'chung-chi-road-approach', halfWidthM: 12, points: CHUNG_CHI_ROAD },
 ];
 
 export function pointInHighwayCorridor(east, south, pad = 0) {
@@ -1284,13 +1282,10 @@ export function createCampusHighways(THREE, options) {
   addBusLayby(THREE, group, taiPo, FOUR_PILLARS.east, FOUR_PILLARS.south, getGroundY, 'main-entrance');
   addBusLayby(THREE, group, taiPo, CHUNG_CHI_GATE.east, CHUNG_CHI_GATE.south, getGroundY, 'chung-chi');
 
-  const uni = prepareFrames(UNIVERSITY_ROAD, surveyToScene, getGroundY, 2.6, 0.16, 5);
-  drawCarriageway(buffers, uni, 2.6, { lanes: 2, edge: true, centerDash: true });
-  drawSidewalk(buffers, uni, 2.68, 3.5);
-  drawSidewalk(buffers, uni, -3.5, -2.68);
-
-  const chungChi = prepareFrames(CHUNG_CHI_ROAD, surveyToScene, getGroundY, 2.4, 0.16, 5);
-  drawCarriageway(buffers, chungChi, 2.4, { lanes: 2, edge: true, centerDash: true });
+  // Only draw the short Four Pillars gate apron connecting Tai Po Road to OSM University Avenue;
+  // interior University Avenue and Chung Chi Road are rendered from 2D OSM road geometry by campus-roads.js.
+  const uniApron = prepareFrames([[-153, 1902], [-142, 1885], [-130, 1864]], surveyToScene, getGroundY, 2.6, 0.16, 5);
+  drawCarriageway(buffers, uniApron, 2.6, { lanes: 2, edge: true, centerDash: true });
 
   addFourPillars(THREE, group, surveyToScene, getGroundY);
   addChungChiGate(THREE, group, surveyToScene, getGroundY);

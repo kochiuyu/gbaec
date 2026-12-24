@@ -63,8 +63,8 @@ export const SCIENCE_PARK_FOOTPRINT = [
   [746.0, 1214.0],
   [684.0, 1154.0],
   [622.0, 1114.0],
-  [542.0, 1094.0],
-  [468.0, 1034.0],
+  [542.0, 1068.0],
+  [468.0, 1016.0],
   [426.0, 974.0],
   [394.0, 934.0],
   [328.0, 896.0],
@@ -1575,8 +1575,8 @@ const PHASE2_PLAZA = [
   [760, 926], [638, 924], [546, 900], [526, 878],
 ];
 const PHASE3_PLAZA = [
-  [332, 750], [502, 744], [558, 822], [566, 1026], [498, 1038],
-  [398, 1018], [332, 938], [320, 822],
+  [332, 750], [502, 744], [558, 822], [566, 1026], [498, 1028],
+  [398, 970], [332, 922], [320, 822],
 ];
 const WATERFRONT_LAWN = [
   [778, 814], [858, 868], [938, 928], [998, 1008], [1036, 1118],
@@ -1789,13 +1789,14 @@ function buildParkGround(THREE, data, mats, podiumY) {
   group.name = 'science-park-ground';
 
   const podium = new THREE.Mesh(
-    extrudeRing(THREE, SCIENCE_PARK_FOOTPRINT, [], 0.42, podiumY - 0.28),
+    extrudeRing(THREE, SCIENCE_PARK_FOOTPRINT, [], 0.32, podiumY - 0.36),
     mats.lawn,
   );
   podium.name = 'science-park-podium';
   addMesh(group, podium, false);
 
-  const plazaY = podiumY + 0.15;
+  // Keep plaza slabs slightly below Science Park road decks so roads ride cleanly on top.
+  const plazaY = podiumY - 0.03;
   const lakeHole = data.centralLake ? [expandRing(data.centralLake, 1.26)] : [];
   addPlazaPad(THREE, group, PHASE1_PLAZA, [], plazaY, mats.granite, 'phase1-granite-plaza');
   addPlazaPad(THREE, group, PHASE2_PLAZA, lakeHole, plazaY, mats.granite, 'phase2-granite-plaza');
