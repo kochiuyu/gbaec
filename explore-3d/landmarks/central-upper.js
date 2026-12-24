@@ -184,6 +184,27 @@ const ADMINISTRATION = harbourSite('university-administration-building', 'univer
 const CHO_YIU = harbourSite('cho-yiu-conference-hall', 'cho-yiu-conference-hall', [222, 260]);
 const BENJAMIN_FRANKLIN = harbourSite('benjamin-franklin-centre', 'benjamin-franklin-centre', [6, 310]);
 const FULTON = harbourSite('john-fulton-centre', 'john-fulton', [7, 312]);
+const LIBRARY = harbourSite('library-main', 'library', [3, 275]);
+const TIN_KA_PING = harbourSite('tin-ka-ping-building', 'tin-ka-ping', [2, 272]);
+// The wider campus 2 polygon is the two-storey base under the tower.
+// Along the north edge, campus 245 is the extension (Central Campus 5).
+// Cut the three small overlaps at the neighbouring library walls.
+const LIBRARY_BASE = {
+  id: 'library-podium', name: 'Library podium', buildingIds: [2, 272], h: 6.2,
+  roofSurvey: [[-8.3, 1757.9], [23.5, 1757.7], [23.2, 1721.7], [-8.6, 1721.9]],
+};
+const LIBRARY_NORTH = {
+  id: 'university-library-extension', name: 'Li Dak Sum Yip Yio Chin Building', buildingIds: [245, 356], h: 16.5,
+  roofSurvey: [
+    [-9, 1704], [-9, 1722], [-8.59916667, 1722], [-8.6, 1721.9], [23.2, 1721.7],
+    [64, 1721.600729927], [64, 1704],
+  ],
+};
+const LIBRARY_ENTRY = {
+  id: 'library-entrance', name: 'University Library entrance', buildingIds: [256], h: 6,
+  roofSurvey: [[75, 1745], [75, 1737], [66.2, 1737], [66.2, 1740.2], [66.296, 1745]],
+};
+
 /**
  * Generic OSM / survey extrusions the main map should hide so these hero
  * models stay unique. Rings are survey east-south metres. `scene` is the
@@ -201,15 +222,11 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   surveyedExclusion(SUI_LOONG_PAO),
   surveyedExclusion(PI_CHIU),
   surveyedExclusion(MONG_MAN_WAI),
-  exclusion('university-library-main', [
-    [23.0, 1721.6], [66.4, 1721.6], [66.4, 1757.7], [23.0, 1757.7],
-  ]),
-  exclusion('university-library-extension', [
-    [-9.0, 1721.7], [24.0, 1721.7], [24.0, 1757.9], [-9.0, 1757.9],
-  ]),
-  exclusion('tin-ka-ping-building', ringBox(-8.4, 1721.6, 13.4, 1757.4)),
-  exclusion('university-library-entrance', ringBox(65.6, 1736.6, 75.4, 1745.4)),
-  exclusion('university-library-north-terrace', ringBox(-9.2, 1703.6, 64.4, 1722.4)),
+  surveyedExclusion(LIBRARY),
+  surveyedExclusion(LIBRARY_BASE),
+  surveyedExclusion(TIN_KA_PING),
+  surveyedExclusion(LIBRARY_NORTH),
+  surveyedExclusion(LIBRARY_ENTRY),
   exclusion('lee-shau-kee-building', [
     [-123.0, 1703.2], [-44.0, 1703.2], [-44.0, 1778.6], [-56.4, 1778.6],
     [-56.4, 1763.0], [-68.0, 1763.0], [-68.0, 1720.2], [-123.0, 1720.2],
@@ -895,17 +912,17 @@ function buildMall(THREE, mats, getGroundY) {
     box(THREE, g, 142 * SCALE, 0.022, 0.48 * SCALE, mats.graniteLite, deckX, yMall + 0.011, deckZ + side * 16.9 * SCALE, false);
   }
 
-  // Solid, adjoining treads meet the terrace at its two transverse edges.
-  for (const [edge, direction, run] of [[64, -1, 6], [206, 1, 4]]) {
-    const endEast = edge + direction * run;
-    const endY = direction > 0
-      ? getGroundY(...surveyToScene(213.6, 1738.512)) + 0.47
-      : getGroundY(...surveyToScene(endEast, 1739)) + 0.08;
+  // The western flight was buried inside the library. The entrance
+  // threshold now meets the mall deck. Keep the eastern flight.
+  {
+    const edge = 206;
+    const run = 4;
+    const endY = getGroundY(...surveyToScene(213.6, 1738.512)) + 0.47;
     const count = Math.max(4, Math.ceil(Math.abs(yMall - endY) / 0.16));
     const tread = run / count;
     const baseY = Math.min(grade.bottom, endY - 0.24);
     for (let i = 0; i < count; i++) {
-      const [x, z] = surveyToScene(edge + direction * (i + 0.5) * tread, 1739);
+      const [x, z] = surveyToScene(edge + (i + 0.5) * tread, 1739);
       const top = yMall + (endY - yMall) * (i + 1) / count;
       box(THREE, g, tread * SCALE, top - baseY, 26.4 * SCALE, i % 2 ? mats.granite : mats.graniteLite, x, (top + baseY) / 2, z, false);
     }
@@ -932,8 +949,11 @@ function buildMall(THREE, mats, getGroundY) {
     const [bx, bz] = surveyToScene(106, 1739 + side * 11.4);
     addMallBasin(THREE, g, mats, bx, bz, 15.6 * SCALE, 5.8 * SCALE, yMall);
   }
-  const [libraryX, libraryZ] = surveyToScene(76, 1740);
-  addMallBasin(THREE, g, mats, libraryX, libraryZ, 6.4 * SCALE, 18 * SCALE, yMall);
+  // Leave the central approach open between the two reflecting basins.
+  for (const south of [1731, 1750]) {
+    const [x, z] = surveyToScene(76, south);
+    addMallBasin(THREE, g, mats, x, z, 6.4 * SCALE, 7.4 * SCALE, yMall);
+  }
 
   // Narrow beds between the north walk and the basin. Leave gaps at
   // the crossing paths and at the change in grade beyond the terrace.
@@ -1088,146 +1108,103 @@ function buildGateOfWisdom(THREE, mats, getGroundY) {
   return g;
 }
 
-function libraryFins(THREE, parent, mats, w, d, y0, h) {
-  const n = 28;
-  for (let i = 0; i < n; i++) {
-    const x = -w / 2 + 0.42 + i * ((w - 0.84) / (n - 1));
-    for (const face of [1, -1]) {
-      const z = face * (d / 2 + 0.28);
+function buildLibraryMain(THREE, mats, getGroundY) {
+  const hall = buildHillsideHall(THREE, mats, getGroundY, LIBRARY, mats.libraryWhite, (face, span, h, i) => {
+    // The podium and extension share the west and north walls.
+    if (i === 1 || i === 2) return;
+    const bays = Math.max(2, Math.round(span / 0.84));
+    const pitch = (span - 0.18) / bays;
+    const finBase = 5.16;
+    const finH = h - finBase - 0.36;
+    const radius = Math.min(0.37, pitch * 0.43);
+    box(THREE, face, span, 1.62, 0.13, mats.chevron, 0, 4.35, 0.06, false);
+    box(THREE, face, span, finH, 0.13, mats.waffle, 0, finBase + finH / 2, 0.06, false);
+    for (let k = 0; k < bays; k++) {
+      const x = pitch * (k - (bays - 1) / 2);
+      box(THREE, face, 0.18, 2.64, 0.09, mats.glassDeep, x, 1.79, 0.05, false);
+      // Half-round concrete fins and rounded caps along the original wing.
       const fin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.52, 0.52, h, 16, 1, false, face > 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI),
+        new THREE.CylinderGeometry(radius, radius, finH, 14, 1, false, -Math.PI / 2, Math.PI),
         mats.libraryWhite,
       );
-      fin.position.set(x, y0 + h / 2, z);
-      addMesh(parent, fin, true);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 10, 0, Math.PI), mats.limestoneLite);
-      cap.position.set(x, y0 + h, z);
-      cap.rotation.y = face > 0 ? 0 : Math.PI;
-      cap.scale.set(1, 0.72, 1);
-      addMesh(parent, cap, true);
-      box(THREE, parent, 0.09, h * 0.84, 0.05, mats.glassDeep, x, y0 + h / 2, z + face * 0.4, false);
-      // Stepped concrete sun-breaker shelves between the cylindrical fins.
-      for (let s = 0; s < 4; s++) {
-        box(THREE, parent, 0.58, 0.08, 0.34, mats.librarySand, x, y0 + h * (0.16 + s * 0.22), z + face * 0.28, false);
+      fin.position.set(x, finBase + finH / 2, 0.11);
+      addMesh(face, fin);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 8, 0, Math.PI), mats.librarySand);
+      cap.position.set(x, finBase + finH, 0.11);
+      cap.scale.y = 0.75;
+      addMesh(face, cap);
+      box(THREE, face, 0.085, finH * 0.86, 0.06, mats.glassDeep, x, finBase + finH / 2, radius + 0.1, false);
+      for (let j = 0; j < 4; j++) {
+        box(THREE, face, pitch, 0.09, 0.37, mats.librarySand, x, finBase + finH * (j + 0.5) / 4, 0.24);
       }
     }
+  });
+  const plant = roofFrame(THREE, hall, LIBRARY, 45, 1739.5, 0);
+  box(THREE, plant, 10.6, 2.18, 8.4, mats.slate, 0, 1.09, 0);
+  box(THREE, plant, 11, 0.16, 8.8, mats.charcoal, 0, 2.26, 0);
+  for (let i = -3; i <= 3; i++) {
+    box(THREE, plant, 0.7, 0.85, 0.1, mats.glassLite, i * 1.25, 1.19, -4.23, false);
   }
-  const m = 20;
-  for (let i = 0; i < m; i++) {
-    const z = -d / 2 + 0.55 + i * ((d - 1.1) / (m - 1));
-    for (const face of [1, -1]) {
-      const x = face * (w / 2 + 0.28);
-      const fin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.44, 0.44, h, 14, 1, false, face > 0 ? 0 : Math.PI, Math.PI),
-        mats.libraryWhite,
-      );
-      fin.position.set(x, y0 + h / 2, z);
-      addMesh(parent, fin, true);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 8, 0, Math.PI), mats.limestoneLite);
-      cap.position.set(x, y0 + h, z);
-      cap.rotation.y = face > 0 ? Math.PI / 2 : -Math.PI / 2;
-      cap.scale.set(1, 0.72, 1);
-      addMesh(parent, cap, true);
-    }
-  }
+  return hall;
 }
 
 function buildLibrary(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'university-library';
-
-  const main = placeGroup(THREE, 'library-main', 44.7, 1739.6, getGroundY);
-  const mw = 42.4 * SCALE;
-  const md = 35.2 * SCALE;
-  const podiumH = 7.4 * SCALE;
-  box(THREE, main, mw, 0.55, md, mats.librarySand, 0, 0.28, 0);
-  box(THREE, main, mw - 0.3, podiumH, md - 0.3, mats.libraryWhite, 0, 0.55 + podiumH / 2, 0);
-  for (const zz of [-md * 0.32, -md * 0.16, 0, md * 0.16, md * 0.32]) {
-    box(THREE, main, 0.08, podiumH * 0.78, 0.18, mats.glassDeep, mw / 2 + 0.04, 0.7 + podiumH * 0.42, zz, false);
-    box(THREE, main, 0.08, podiumH * 0.78, 0.18, mats.glassDeep, -mw / 2 - 0.04, 0.7 + podiumH * 0.42, zz, false);
-  }
-  for (let i = -6; i <= 6; i++) {
-    box(THREE, main, 0.14, podiumH * 0.74, 0.08, mats.glassDeep, i * 1.55, 0.7 + podiumH * 0.42, -md / 2 - 0.04, false);
-    box(THREE, main, 0.14, podiumH * 0.74, 0.08, mats.glassDeep, i * 1.55, 0.7 + podiumH * 0.42, md / 2 + 0.04, false);
-  }
-  box(THREE, main, mw + 1.35, 2.15, md + 1.35, mats.chevron, 0, 0.55 + podiumH + 1.08, 0);
-  box(THREE, main, mw + 1.25, 0.14, md + 1.25, mats.librarySand, 0, 0.55 + podiumH + 0.08, 0, false);
-  box(THREE, main, mw + 1.25, 0.14, md + 1.25, mats.librarySand, 0, 0.55 + podiumH + 2.08, 0, false);
-  const finH = 8.4 * SCALE;
-  const finY = 0.55 + podiumH + 2.22;
-  box(THREE, main, mw + 1.15, finH, md + 1.15, mats.waffle, 0, finY + finH / 2, 0);
-  libraryFins(THREE, main, mats, mw + 1.15, md + 1.15, finY, finH);
-  box(THREE, main, mw + 1.5, 0.22, md + 1.5, mats.librarySand, 0, finY + finH + 0.12, 0, false);
-  box(THREE, main, 10.6, 3.4, 8.4, mats.slate, -1.1, finY + finH + 1.85, 0);
-  box(THREE, main, 11.0, 0.16, 8.8, mats.charcoal, -1.1, finY + finH + 3.62, 0, false);
-  for (let i = -3; i <= 3; i++) {
-    box(THREE, main, 0.7, 0.85, 0.1, mats.glassLite, -1.1 + i * 1.25, finY + finH + 1.9, 4.26, false);
-  }
-  g.add(main);
-
-  const tower = placeGroup(THREE, 'tin-ka-ping-building', 2.5, 1739.5, getGroundY);
-  const tw = 21.0 * SCALE;
-  const td = 35.0 * SCALE;
-  const shaftH = 32.4 * SCALE;
-  box(THREE, tower, tw + 1.4, 6.2 * SCALE, td + 0.6, mats.libraryWhite, 0, 3.1 * SCALE, 0);
-  for (let i = -7; i <= 7; i++) {
-    box(THREE, tower, 0.22, 4.6 * SCALE, 0.22, mats.librarySand, i * 0.78, 2.4 * SCALE, td / 2 + 0.55);
-  }
-  box(THREE, tower, tw + 1.6, 0.22, 1.4, mats.librarySand, 0, 5.55 * SCALE, td / 2 + 0.7, false);
-  for (let i = -6; i <= 6; i++) {
-    box(THREE, tower, 0.16, 4.4 * SCALE, 0.08, mats.glassDeep, i * 0.72, 3.2 * SCALE, td / 2 + 0.38, false);
-  }
-  // Glass-and-limestone atrium extension: limestone piers, glass curtain, crisp mullions.
-  const shaftMat = mat(THREE, 0x7f8a90, { roughness: 0.56 });
-  box(THREE, tower, tw, shaftH, td, shaftMat, 0, 6.2 * SCALE + shaftH / 2, 0);
-  box(THREE, tower, tw + 2.6, shaftH * 0.94, 1.55, mats.glassBlue, 0, 6.2 * SCALE + shaftH * 0.5, td / 2 + 0.92, false);
-  box(THREE, tower, tw + 2.8, 0.22, 1.75, mats.limestoneLite, 0, 6.2 * SCALE + shaftH * 0.97, td / 2 + 0.98, false);
-  const pierN = 8;
-  for (let i = 0; i <= pierN; i++) {
-    const px = -tw / 2 + (tw * i) / pierN;
-    box(THREE, tower, 0.34, shaftH * 0.94, 0.52, mats.limestoneLite, px, 6.2 * SCALE + shaftH * 0.5, td / 2 + 1.58, true);
-    box(THREE, tower, 0.28, shaftH * 0.9, 0.36, mats.limestoneLite, px, 6.2 * SCALE + shaftH * 0.5, -td / 2 - 0.28, true);
-  }
-  for (let yy = 8.2 * SCALE; yy <= 36.5 * SCALE; yy += 2.05 * SCALE) {
-    box(THREE, tower, tw - 0.4, 0.78, 0.08, mats.glassDeep, 0, yy, td / 2 + 1.64, false);
-    box(THREE, tower, tw - 0.4, 0.78, 0.08, mats.glassDeep, 0, yy, -td / 2 - 0.06, false);
-    box(THREE, tower, 0.08, 0.78, td - 0.6, mats.glassDeep, tw / 2 + 0.05, yy, 0, false);
-    box(THREE, tower, 0.08, 0.78, td - 0.6, mats.glassDeep, -tw / 2 - 0.05, yy, 0, false);
-    box(THREE, tower, tw + 0.35, 0.1, 0.18, mats.silver, 0, yy + 0.5, td / 2 + 1.7, false);
-    box(THREE, tower, tw + 0.2, 0.08, 0.14, mats.silver, 0, yy + 0.5, -td / 2 - 0.12, false);
-    for (let m = -4; m <= 4; m++) {
-      box(THREE, tower, 0.06, 0.78, 0.09, mats.silver, m * 1.15, yy, td / 2 + 1.68, false);
-      box(THREE, tower, 0.06, 0.78, 0.09, mats.silver, m * 1.15, yy, -td / 2 - 0.1, false);
+  const main = buildLibraryMain(THREE, mats, getGroundY);
+  const podium = buildHillsideHall(THREE, mats, getGroundY, LIBRARY_BASE, mats.libraryWhite, (face, span, h, i) => {
+    if (i !== 0 && i !== 3) return;
+    box(THREE, face, span - 0.3, h - 0.5, 0.11, mats.glassDeep, 0, h / 2, 0.06);
+    const bays = Math.round(span / 0.95);
+    for (let j = 0; j < bays; j++) {
+      box(THREE, face, 0.21, h, 0.29, mats.librarySand, span * ((j + 0.5) / bays - 0.5), h / 2, 0.15);
     }
-  }
-  // Connecting atrium volume between the 1972 library and Tin Ka Ping shaft.
-  box(THREE, tower, tw + 4.6, 8.4 * SCALE, 6.4, mats.glassLite, tw / 2 + 3.4, 6.2 * SCALE + 4.2 * SCALE, 0, false);
-  box(THREE, tower, tw + 4.8, 0.18, 6.6, mats.limestoneLite, tw / 2 + 3.4, 6.2 * SCALE + 8.5 * SCALE, 0, false);
-  const crownH = 6.4 * SCALE;
-  const crownY = 6.2 * SCALE + shaftH;
-  box(THREE, tower, tw + 0.9, crownH, td + 0.9, mats.libraryWhite, 0, crownY + crownH / 2, 0);
-  addVerticalFins(THREE, tower, mats, 18, tw + 0.4, crownY + crownH / 2, crownH - 0.15, td / 2 + 0.52, 0.16, 0.28);
-  addVerticalFins(THREE, tower, mats, 18, tw + 0.4, crownY + crownH / 2, crownH - 0.15, -td / 2 - 0.52, 0.16, 0.28);
-  for (let i = -7; i <= 7; i++) {
-    box(THREE, tower, 0.42, crownH * 0.62, 0.08, mats.glassDeep, i * 0.72, crownY + crownH * 0.48, td / 2 + 0.58, false);
-  }
-  box(THREE, tower, tw + 0.9, 0.18, td + 0.9, mats.white, 0, crownY + crownH + 0.1, 0, false);
-  g.add(tower);
+    box(THREE, face, span, 0.25, 0.66, mats.libraryWhite, 0, h - 0.16, 0.32);
+  });
+  const tower = buildHillsideHall(THREE, mats, getGroundY, TIN_KA_PING, mats.libraryWhite, (face, span, h, i) => {
+    const base = LIBRARY_BASE.h * SCALE;
+    const shaft = h - 2.6 - base;
+    const pitch = shaft / 9;
+    if (i !== 0) {
+      box(THREE, face, span - 0.42, shaft, 0.1, mats.glassBlue, 0, base + shaft / 2, 0.06);
+      const bays = Math.round(span / 1.24);
+      for (let j = 1; j < bays; j++) {
+        box(THREE, face, 0.17, shaft, 0.36, mats.limestoneLite, span * (j / bays - 0.5), base + shaft / 2, 0.2);
+      }
+      for (let j = 0; j < 9; j++) {
+        const y = base + pitch * (j + 0.5);
+        box(THREE, face, span - 0.42, 0.78, 0.09, mats.glassDeep, 0, y, 0.12, false);
+        box(THREE, face, span, 0.13, 0.34, mats.silver, 0, y + 0.52, 0.19);
+      }
+      box(THREE, face, span - 0.65, 1.24, 0.09, mats.glassDeep, 0, h - 1.4, 0.06);
+    }
+    for (const side of [-1, 1]) {
+      box(THREE, face, 0.24, h - base + 0.46, 0.24, mats.silver, side * (span / 2 - 0.14), (h + base + 0.46) / 2, 0);
+    }
+  }, podium.position.y);
 
-  const entry = placeGroup(THREE, 'library-entrance', 70.6, 1740.4, getGroundY);
-  for (let i = 0; i < 16; i++) {
-    box(THREE, entry, 18.6 * SCALE, 0.14, 26.8 * SCALE - i * 0.1, i % 2 ? mats.granite : mats.graniteLite, -0.4 + i * 0.26, 0.08 + i * 0.13, 0, false);
-  }
-  box(THREE, entry, 7.4, 0.22, 16.8 * SCALE, mats.graniteLite, 3.6, 2.18, 0, false);
-  box(THREE, entry, 4.8, 4.35, 13.6 * SCALE, mats.libraryWhite, -1.15, 4.35, 0);
-  box(THREE, entry, 0.14, 3.65, 10.8 * SCALE, mats.glassDeep, 1.35, 4.15, 0, false);
-  for (const sz of [-5.8, -2.9, 0, 2.9, 5.8]) {
-    box(THREE, entry, 0.5, 4.15, 0.5, mats.limestoneLite, 3.85, 4.25, sz);
-  }
-  box(THREE, entry, 9.4, 0.32, 16.6 * SCALE, mats.libraryWhite, 2.15, 6.55, 0);
-  box(THREE, entry, 9.8, 0.12, 17.0 * SCALE, mats.white, 2.15, 6.78, 0, false);
-  box(THREE, entry, 7.2, 0.1, 5.4, mats.limestoneLite, 1.55, 6.28, 0, false);
-  g.add(entry);
+  const extension = buildHillsideHall(THREE, mats, getGroundY, LIBRARY_NORTH, mats.limestoneLite, (face, span, h, i) => {
+    if (i !== 0 && i !== 5 && i !== 6) return;
+    const count = Math.round(span / 1.65);
+    for (let k = 0; k < count; k++) {
+      const x = span * ((k + 0.5) / count - 0.5);
+      box(THREE, face, 0.83, h - 0.9, 0.13, mats.glassDeep, x, h / 2, 0.07);
+      for (let j = 1; j <= 3; j++) {
+        box(THREE, face, 0.85, 0.1, 0.16, mats.silver, x, h * j / 4, 0.1);
+      }
+    }
+    box(THREE, face, span, 0.23, 0.58, mats.libraryWhite, 0, h - 0.15, 0.28);
+  });
+  const mallY = mallTerraceGrade(getGroundY).top;
+  const entry = buildHillsideHall(THREE, mats, getGroundY, LIBRARY_ENTRY, mats.limestoneLite, (face, span, h, i) => {
+    if (i !== 0) return;
+    box(THREE, face, span - 0.3, h - 0.41, 0.15, mats.glassDeep, 0, h / 2, 0.08);
+    for (let j = -3; j <= 3; j++) {
+      box(THREE, face, 0.11, h - 0.2, 0.2, mats.librarySand, j * 0.61, h / 2, 0.18);
+    }
+    box(THREE, face, span, 0.24, 0.57, mats.libraryWhite, 0, h - 0.15, 0.27);
+  }, mallY);
+  g.add(main, podium, tower, extension, entry);
   return g;
 }
 
