@@ -205,6 +205,22 @@ const LIBRARY_ENTRY = {
   roofSurvey: [[75, 1745], [75, 1737], [66.2, 1737], [66.2, 1740.2], [66.296, 1745]],
 };
 
+const FUNG_KING_HEY = harbourSite('fung-king-hey-building', 'fung-king-hey-building', [4, 307], [-93, 1740]);
+const LEE_SHAU_KEE = harbourSite('lee-shau-kee-building', 'lee-shau-kee-building', [9, 355], [-56, 1726]);
+const LI_DAK_SUM = harbourSite('li-dak-sum-building', 'li-dak-sum-building', [156, 354], [-88, 1756]);
+// Campus 355 spans both the north return and the return to the
+// south. Keep its lower roof where it extends beyond the surveyed tower.
+const LEE_NORTH = {
+  id: 'lee-shau-kee-north-wing', name: 'Lee Shau Kee north wing', h: 29, floors: 7, buildingIds: [9, 355],
+  roofSurvey: [
+    [-122, 1703], [-122, 1720], [-68, 1720], [-68, 1750], [-67, 1750], [-67, 1703 + 5 / 6],
+  ],
+};
+const LEE_SOUTH = {
+  id: 'lee-shau-kee-south-wing', name: 'Lee Shau Kee south wing', h: 29, floors: 7, buildingIds: [9, 355],
+  roofSurvey: [[-56, 1778], [-45, 1778], [-45 + 3 / 11, 1760], [-53, 1760], [-53, 1765], [-56, 1765]],
+};
+
 /**
  * Generic OSM / survey extrusions the main map should hide so these hero
  * models stay unique. Rings are survey east-south metres. `scene` is the
@@ -227,11 +243,11 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   surveyedExclusion(TIN_KA_PING),
   surveyedExclusion(LIBRARY_NORTH),
   surveyedExclusion(LIBRARY_ENTRY),
-  exclusion('lee-shau-kee-building', [
-    [-123.0, 1703.2], [-44.0, 1703.2], [-44.0, 1778.6], [-56.4, 1778.6],
-    [-56.4, 1763.0], [-68.0, 1763.0], [-68.0, 1720.2], [-123.0, 1720.2],
-  ]),
-  exclusion('fung-king-hey-building', ringBox(-160.0, 1730.0, -80.0, 1750.0)),
+  surveyedExclusion(LEE_SHAU_KEE),
+  surveyedExclusion(LEE_NORTH),
+  surveyedExclusion(LEE_SOUTH),
+  surveyedExclusion(LI_DAK_SUM),
+  surveyedExclusion(FUNG_KING_HEY),
   surveyedExclusion(CHARLES_KAO),
   surveyedExclusion(LECTURE_DRUM),
   surveyedExclusion(SCIENCE_EAST),
@@ -670,46 +686,6 @@ function placeGroup(THREE, name, east, south, getGroundY) {
   const [x, z] = surveyToScene(east, south);
   g.position.set(x, getGroundY(x, z), z);
   return g;
-}
-
-function addRibbonWindows(THREE, parent, mats, w, d, floors, y0, pitch, glassMat = mats.glassDeep) {
-  for (let i = 0; i < floors; i++) {
-    const yy = y0 + i * pitch;
-    box(THREE, parent, w - 0.7, pitch * 0.42, 0.07, glassMat, 0, yy, d / 2 + 0.03, false);
-    box(THREE, parent, w - 0.7, pitch * 0.42, 0.07, glassMat, 0, yy, -d / 2 - 0.03, false);
-    box(THREE, parent, 0.07, pitch * 0.42, d - 0.7, glassMat, w / 2 + 0.03, yy, 0, false);
-    box(THREE, parent, 0.07, pitch * 0.42, d - 0.7, glassMat, -w / 2 - 0.03, yy, 0, false);
-    box(THREE, parent, w + 0.08, 0.1, d + 0.08, mats.whiteConcrete, 0, yy + pitch * 0.32, 0, false);
-  }
-}
-
-function addVerticalFins(THREE, parent, mats, count, span, y, h, z, finW = 0.16, finD = 0.28) {
-  for (let i = 0; i < count; i++) {
-    const t = count === 1 ? 0.5 : i / (count - 1);
-    const x = -span / 2 + t * span;
-    box(THREE, parent, finW, h, finD, mats.white, x, y, z, true);
-  }
-}
-
-function addWindowGrid(THREE, parent, mats, w, d, floors, cols, y0, pitch, glassMat = mats.glassDeep) {
-  const paneH = Math.min(0.72, pitch * 0.42);
-  const paneW = Math.max(0.28, (w - 1.2) / Math.max(2, cols) * 0.62);
-  for (let f = 0; f < floors; f++) {
-    const yy = y0 + f * pitch;
-    for (let c = 0; c < cols; c++) {
-      const xx = -w / 2 + 0.7 + (c + 0.5) * ((w - 1.4) / cols);
-      box(THREE, parent, paneW, paneH, 0.07, glassMat, xx, yy, d / 2 + 0.04, false);
-      box(THREE, parent, paneW, paneH, 0.07, glassMat, xx, yy, -d / 2 - 0.04, false);
-    }
-    const sideCols = Math.max(2, Math.round(cols * (d / Math.max(w, 0.1))));
-    const sideW = Math.max(0.24, (d - 1.2) / sideCols * 0.58);
-    for (let c = 0; c < sideCols; c++) {
-      const zz = -d / 2 + 0.7 + (c + 0.5) * ((d - 1.4) / sideCols);
-      box(THREE, parent, 0.07, paneH, sideW, glassMat, w / 2 + 0.04, yy, zz, false);
-      box(THREE, parent, 0.07, paneH, sideW, glassMat, -w / 2 - 0.04, yy, zz, false);
-    }
-    box(THREE, parent, w + 0.1, 0.08, d + 0.1, mats.whiteConcrete, 0, yy + pitch * 0.34, 0, false);
-  }
 }
 
 function addMallColonnade(THREE, parent, mats, x, y, z, span, alongX = true) {
@@ -1208,36 +1184,65 @@ function buildLibrary(THREE, mats, getGroundY) {
   return g;
 }
 
-function buildLeeShauKee(THREE, mats, getGroundY) {
-  const g = placeGroup(THREE, 'lee-shau-kee-building', -56.9, 1734.2, getGroundY);
-  const h = 42.2 * SCALE;
-  const longW = 32 * SCALE;
-  const longD = 61 * SCALE;
-  box(THREE, g, longW, 0.7, longD, mats.cream, 0, 0.35, 0);
-  box(THREE, g, longW - 0.25, h, longD - 0.25, mats.cream, 0, 0.7 + h / 2, 0);
-  addRibbonWindows(THREE, g, mats, longW, longD, 10, 2.3, h / 10.4, mats.glassBlue);
-  for (let i = 0; i < 9; i++) {
-    const yy = 3.1 + i * (h / 10);
-    box(THREE, g, longW + 0.7, 0.08, 0.55, mats.silver, 0, yy + 0.55, longD / 2 + 0.28, false);
-    box(THREE, g, longW + 0.7, 0.08, 0.55, mats.silver, 0, yy + 0.55, -longD / 2 - 0.28, false);
+function buildWestMallWing(THREE, mats, getGroundY, site) {
+  const fung = site === FUNG_KING_HEY;
+  const lee = site === LEE_SHAU_KEE;
+  const li = site === LI_DAK_SUM;
+  const wall = fung || li ? mats.whiteConcrete : mats.cream;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, wall, (face, span, h, i) => {
+    if ((li && i === 0) || (lee && [0, 5, 7, 10].includes(i))) return;
+    if (site === LEE_NORTH && [3, 4].includes(i)) return;
+    if (site === LEE_SOUTH && i >= 2 && i <= 4) return;
+    const width = span - 0.3;
+    const bays = Math.max(1, Math.round(width / (lee ? 1.44 : 1.8)));
+    const pitch = h / site.floors;
+    const glazing = lee ? mats.glassBlue : mats.glassDeep;
+    const front = (fung || lee) && i === site.front;
+    for (let j = 0; j < site.floors; j++) {
+      const y = pitch * (j + 0.5);
+      box(THREE, face, width, pitch * (lee ? 0.86 : 0.58), 0.09, glazing, 0, y, 0.07, false);
+      box(THREE, face, span, 0.14, fung ? 0.43 : 0.28, lee ? mats.silver : wall, 0, y + pitch * 0.36, 0.13);
+    }
+    for (let k = 0; k <= bays; k++) {
+      const x = (k / bays - 0.5) * (width - 0.22);
+      const start = front && fung && Math.abs(x) < 2.56 ? pitch : 0;
+      if (li) {
+        for (const dir of [-1, 1]) {
+          box(THREE, face, 0.09, h, 0.4, mats.librarySand, x + dir * 0.1, h / 2, 0.22);
+        }
+      } else {
+        box(THREE, face, lee ? 0.09 : 0.16, h - start, lee ? 0.18 : 0.28,
+          lee ? mats.silver : wall, x, (h + start) / 2, 0.16);
+      }
+    }
+    if (!front) return;
+    // The downhill entrance to Lee Shau Kee opens in the podium.
+    const approach = hallPoint(face, 1.45);
+    const ground = getGroundY(approach.x, approach.z) - face.parent.position.y;
+    const landing = lee ? ground + 0.6 : 0.48;
+    const steps = Math.max(4, Math.ceil((landing - ground) / 0.15));
+    const tread = (lee ? 1.45 : 2.1) / steps;
+    box(THREE, face, 5.08, 2.38, 0.16, mats.tealGlass, 0, landing + 1.19, 0.23);
+    for (const x of [-1.48, 0, 1.48]) box(THREE, face, 0.09, 2.4, 0.14, mats.silver, x, landing + 1.2, 0.36);
+    box(THREE, face, 6.22, 0.23, 1.53, mats.limestoneLite, 0, landing + 2.5, 0.75);
+    for (let j = 0; j < steps; j++) {
+      const depth = (0.5 + j) * tread;
+      const point = hallPoint(face, depth);
+      const bottom = getGroundY(point.x, point.z) - face.parent.position.y - 0.32;
+      const top = landing + (ground - landing) * j / steps;
+      box(THREE, face, 5.62, top - bottom, tread, mats.graniteLite, 0, (top + bottom) / 2, depth);
+    }
+  });
+  if (site.core) {
+    const plant = roofFrame(THREE, hall, site, ...site.core, site.front);
+    box(THREE, plant, 4.55, 1.21, 3.2, mats.whiteConcrete, 0, 0.61, 0);
+    box(THREE, plant, 4.8, 0.14, 3.45, mats.slate, 0, 1.28, 0);
   }
-  box(THREE, g, longW + 0.3, 0.22, longD + 0.3, mats.slate, 0, 0.7 + h + 0.12, 0, false);
+  return hall;
 
-  const wing = new THREE.Group();
-  wing.position.set(-28.0 * SCALE, 0, 6.0 * SCALE);
-  const ww = 56 * SCALE;
-  const wd = 17 * SCALE;
-  const wh = 29 * SCALE;
-  box(THREE, wing, ww, 0.7, wd, mats.cream, 0, 0.35, 0);
-  box(THREE, wing, ww - 0.2, wh, wd - 0.2, mats.white, 0, 0.7 + wh / 2, 0);
-  addRibbonWindows(THREE, wing, mats, ww, wd, 7, 2.2, wh / 7.4, mats.glassDeep);
-  box(THREE, wing, ww + 0.2, 0.2, wd + 0.2, mats.slate, 0, 0.7 + wh + 0.1, 0, false);
-  g.add(wing);
-
-  for (let i = 0; i < 6; i++) {
-    box(THREE, g, 10 * SCALE, 0.16, 8 * SCALE, mats.graniteLite, 8 * SCALE, 0.1 + i * 0.14, 18 * SCALE + i * 0.4, false);
+  function hallPoint(face, distance) {
+    return new THREE.Vector3(0, 0, distance).applyEuler(face.rotation).add(face.position).add(face.parent.position);
   }
-  return g;
 }
 
 function rrsShapeFromXZ(THREE, pts, holes = []) {
@@ -2093,45 +2098,6 @@ function buildChoYiuHall(THREE, mats, getGroundY) {
   });
 }
 
-function academicSlab(THREE, mats, name, east, south, wM, dM, hM, floors, getGroundY, wall = mats.white) {
-  const g = placeGroup(THREE, name, east, south, getGroundY);
-  const w = wM * SCALE;
-  const d = dM * SCALE;
-  const h = hM * SCALE;
-  box(THREE, g, w, 0.5, d, mats.whiteConcrete, 0, 0.25, 0);
-  box(THREE, g, w - 0.15, h, d - 0.15, wall, 0, 0.5 + h / 2, 0);
-  const floorH = h / floors;
-  const roofY = 0.5 + h;
-  // Local facade coordinates give the short returns the same bay rhythm.
-  for (let face = 0; face < 4; face++) {
-    const elevation = new THREE.Group();
-    const span = face % 2 ? d : w;
-    const offset = (face % 2 ? w : d) / 2 - 0.075;
-    const yaw = face * Math.PI / 2;
-    elevation.rotation.y = yaw;
-    elevation.position.set(Math.sin(yaw) * offset, 0, Math.cos(yaw) * offset);
-    g.add(elevation);
-    const clear = span - 1.05;
-    const bays = Math.max(3, Math.round(clear / 1.85));
-    for (let f = 0; f < floors; f++) {
-      const yy = 0.5 + (f + 0.53) * floorH;
-      box(THREE, elevation, clear, floorH * 0.56, 0.09, f === 0 ? mats.glassBlue : mats.glassDeep, 0, yy, 0.04, false);
-      box(THREE, elevation, clear + 0.16, 0.09, 0.21, mats.silver, 0, yy - floorH * 0.28, 0.095, false);
-      box(THREE, elevation, span - 0.16, 0.13, 0.35, mats.whiteConcrete, 0, yy + floorH * 0.32, 0.165, false);
-    }
-    for (let k = 0; k <= bays; k++) {
-      const major = k % 4 === 0 || k === bays;
-      const xx = clear * (k / bays - 0.5);
-      box(THREE, elevation, major ? 0.16 : 0.065, h - 0.12, major ? 0.26 : 0.14, major ? mats.whiteConcrete : mats.silver, xx, 0.5 + h / 2, major ? 0.12 : 0.06, false);
-    }
-    const parapetSpan = face % 2 ? span - 0.52 : span - 0.15;
-    box(THREE, elevation, parapetSpan, 0.38, 0.19, mats.whiteConcrete, 0, roofY + 0.19, -0.095, false);
-    box(THREE, elevation, parapetSpan + 0.05, 0.085, 0.27, mats.silver, 0, roofY + 0.4225, -0.095, false);
-  }
-  box(THREE, g, w - 0.52, 0.12, d - 0.52, mats.roof, 0, roofY + 0.06, 0, false);
-  return g;
-}
-
 function buildNorthMallWing(THREE, mats, getGroundY, site, mallY) {
   const pao = site === SUI_LOONG_PAO;
   const wall = pao ? mats.stone : mats.whiteConcrete;
@@ -2307,7 +2273,6 @@ function buildMallWings(THREE, mats, getGroundY) {
     }
     box(THREE, face, span, 0.18, 0.28, mats.limestoneLite, 0, h - 0.13, 0.12);
   }));
-  g.add(academicSlab(THREE, mats, 'fung-king-hey-building', -117.25, 1738.13, 72, 18, 21.8, 6, getGroundY, mats.white));
   const mallY = mallTerraceGrade(getGroundY).top;
   g.add(buildNorthMallWing(THREE, mats, getGroundY, SUI_LOONG_PAO, mallY));
   g.add(buildNorthMallWing(THREE, mats, getGroundY, PI_CHIU, mallY));
@@ -2512,7 +2477,9 @@ export function createCentralUpperLandmarks(THREE, helpers = {}) {
   root.add(buildAdminBuilding(THREE, mats, getGroundY));
   root.add(buildChoYiuHall(THREE, mats, getGroundY));
   root.add(buildScienceCentre(THREE, mats, getGroundY));
-  root.add(buildLeeShauKee(THREE, mats, getGroundY));
+  for (const site of [FUNG_KING_HEY, LEE_SHAU_KEE, LEE_NORTH, LEE_SOUTH, LI_DAK_SUM]) {
+    root.add(buildWestMallWing(THREE, mats, getGroundY, site));
+  }
   root.add(buildRunRunShaw(THREE, mats, getGroundY));
   root.add(buildMongManWai(THREE, mats, getGroundY));
   root.add(buildBfcAndFulton(THREE, mats, getGroundY));
