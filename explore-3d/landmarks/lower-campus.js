@@ -11,6 +11,10 @@ const HUA_LIEN = harbourSite('hua-lien-tang', 'hua-lien', [58, 690]);
 const TANG = harbourSite('chung-chi-tang', 'chung-chi-tang', [62, 691]);
 const MING = harbourSite('ming-hua-tang', 'ming-hua', [13, 280], [611, 1966]);
 const YING = harbourSite('ying-lin-tang', 'ying-lin', [67, 702], [662, 2058]);
+const LEE_SHU_PUI = harbourSite('lee-shu-pui-hall', 'lee-shu-pui', [17, 283], [678, 2012]);
+const STAFF_S = harbourSite('chung-chi-staff-quarters-s', 'chung-chi-staff-quarters-s', [20, 282], [705, 2020]);
+const WEN_CHIH = harbourSite('wen-chih-tang', 'wen-chih-tang', [15, 279], [733, 1969]);
+const MADAM_HO = harbourSite('madam-ho', 'madam-ho', [16, 281], [709, 1963]);
 const SCALE = 0.55;
 const ANCHOR_E = 636;
 const ANCHOR_S = 2529;
@@ -2130,87 +2134,58 @@ function buildLowerCampusHostels(THREE, mats, getGroundY) {
   return g;
 }
 
-const LEE_SHU_PUI_RING = [
-  [649.0, 1997.0], [649.0, 1998.0], [647.0, 2009.0], [652.0, 2010.0], [664.0, 2012.0],
-  [664.0, 2014.0], [673.0, 2016.0], [672.0, 2019.0], [681.0, 2021.0], [682.0, 2017.0],
-  [695.0, 2019.0], [696.0, 2015.0], [697.0, 2007.0], [682.0, 2004.0], [682.0, 2003.0],
-  [680.0, 2003.0], [679.0, 2004.0], [679.0, 2005.0], [667.0, 2002.0], [667.0, 2000.0],
-  [665.0, 1999.0], [664.0, 2000.0],
-];
-const STAFF_QUARTERS_S_RING = [
-  [719.0, 2027.0], [722.0, 2018.0], [700.0, 2013.0], [699.0, 2016.0], [700.0, 2016.0], [699.0, 2024.0],
-];
-
-function buildSurveyResidence(THREE, mats, toScene, getGroundY, spec) {
-  const g = new THREE.Group();
-  g.name = spec.id;
-  const pad = footprintGround(toScene, getGroundY, spec.ring);
-  g.position.set(0, pad.y, 0);
-  const height = spec.heightM * SCALE;
-  const floorH = height / spec.floors;
-  addMesh(g, extrudeSurveyRing(THREE, toScene, spec.ring, height, 0, spec.wall));
-  addMesh(g, extrudeSurveyRing(THREE, toScene, spec.ring, 0.18, height - 0.02, mats.roofWhite), false);
-
-  const sceneRing = spec.ring.map(([e, s]) => toScene(e, s));
-  const cx = sceneRing.reduce((s, p) => s + p[0], 0) / sceneRing.length;
-  const cz = sceneRing.reduce((s, p) => s + p[1], 0) / sceneRing.length;
-  for (let i = 0; i < sceneRing.length; i++) {
-    const a = sceneRing[i];
-    const b = sceneRing[(i + 1) % sceneRing.length];
-    const dx = b[0] - a[0];
-    const dz = b[1] - a[1];
-    const len = Math.hypot(dx, dz);
-    if (len < 2.4) continue;
-    const yaw = Math.atan2(dx, dz);
-    const mx = (a[0] + b[0]) / 2;
-    const mz = (a[1] + b[1]) / 2;
-    const nx = dz / len;
-    const nz = -dx / len;
-    const outward = ((mx - cx) * nx + (mz - cz) * nz) >= 0 ? 1 : -1;
-    const ox = nx * outward;
-    const oz = nz * outward;
-    const bays = Math.max(1, Math.round(len / 2.3));
-    for (let f = 0; f < spec.floors; f++) {
-      const y = 0.85 + f * floorH + floorH * 0.42;
-      for (let bay = 0; bay < bays; bay++) {
-        const t = (bay + 0.5) / bays;
-        const win = box(
-          THREE, Math.min(1.05, (len / bays) * 0.55), floorH * 0.4, 0.06, mats.glassDeep,
-          a[0] + dx * t + ox * 0.06,
-          y,
-          a[1] + dz * t + oz * 0.06
-        );
-        win.rotation.y = yaw;
-        addMesh(g, win, false);
-      }
-    }
-  }
-  const [ax, az] = toScene(spec.e, spec.s);
-  g.userData.anchor = [ax, pad.y + height + 3, az];
-  return g;
-}
-
-function buildYiaNeighbours(THREE, mats, toScene, getGroundY) {
+function buildYiaNeighbours(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'yia-north-neighbours';
-  g.add(buildSurveyResidence(THREE, mats, toScene, getGroundY, {
-    id: 'lee-shu-pui-hall',
-    ring: LEE_SHU_PUI_RING,
-    e: 672.47,
-    s: 2008.96,
-    heightM: 29.7,
-    floors: 8,
-    wall: mats.cream,
-  }));
-  g.add(buildSurveyResidence(THREE, mats, toScene, getGroundY, {
-    id: 'chung-chi-staff-quarters-s',
-    ring: STAFF_QUARTERS_S_RING,
-    e: 709.75,
-    s: 2020.32,
-    heightM: 12.5,
-    floors: 4,
-    wall: mats.concreteLite,
-  }));
+  const blue = mat(THREE, 0x739cba);
+  const blush = mat(THREE, 0xe8b4ad);
+  const paleBlue = mat(THREE, 0xb9d3df);
+  const lee = buildHillsideHall(THREE, mats, getGroundY, LEE_SHU_PUI, mats.cream, (face, span, h, i) => {
+    hostelBays(THREE, face, mats, span, h, LEE_SHU_PUI.floors, mats.white);
+    if (span < 4.5) return;
+    // Tall white piers continue past the open roof frame.
+    const w = span - 0.12;
+    for (const x of [-(w - 0.28) / 2, (w - 0.28) / 2]) {
+      panel(THREE, face, 0.28, h + 1.88, 0.34, mats.white, x, h / 2 + 0.94, 0.15);
+    }
+    panel(THREE, face, w, 0.18, 0.26, mats.white, 0, h + 1.38, 0.16);
+    if (i === LEE_SHU_PUI.front) panel(THREE, face, 4.1, 0.16, 1.31, mats.cream, 0, 2.06, 0.66);
+  });
+  g.add(lee);
+
+  const quarters = buildHillsideHall(THREE, mats, getGroundY, STAFF_S, mats.concreteLite, (face, span, h, i) => {
+    hostelBays(THREE, face, mats, span, h, STAFF_S.floors, mats.whiteSoft);
+    if (i !== STAFF_S.front) return;
+    const x = -0.22 * span;
+    panel(THREE, face, 2.2, h + 0.62, 0.75, mats.stonePale, x, h / 2 + 0.31, 0.38);
+    for (let f = 0; f < STAFF_S.floors; f++) {
+      panel(THREE, face, 1.19, 0.39, 0.09, mats.glassDeep, x, (f + 0.63) * h / STAFF_S.floors, 0.79);
+    }
+  });
+  g.add(quarters);
+
+  const madam = buildHillsideHall(THREE, mats, getGroundY, MADAM_HO, mats.whiteSoft, (face, span, h, i) => {
+    hostelBays(THREE, face, mats, span, h, MADAM_HO.floors, mats.concreteLite);
+    if (i !== MADAM_HO.front) return;
+    const entrance = 2 * h / MADAM_HO.floors;
+    panel(THREE, face, 4.9, entrance, 0.24, mats.glassDeep, 0, entrance / 2, 0.34);
+    for (let j = -2; j <= 2; j++) {
+      panel(THREE, face, 0.08, entrance, 0.09, mats.white, j * 1.2, entrance / 2, 0.49);
+    }
+    panel(THREE, face, 5.96, 0.17, 1.17, mats.white, 0, entrance, 0.57);
+    addMesh(face, cyl(THREE, 0.5, 0.5, h, blue, 2.67, h / 2, 0.48, 18));
+  });
+  g.add(madam);
+
+  const wen = buildHillsideHall(THREE, mats, getGroundY, WEN_CHIH, blush, (face, span, h, i) => {
+    hostelBays(THREE, face, mats, span, h, WEN_CHIH.floors, paleBlue);
+    if (i !== WEN_CHIH.front && i !== WEN_CHIH.side) return;
+    for (let j = 0; j <= 5; j++) {
+      panel(THREE, face, 0.17, h, 0.21, paleBlue, (span - 0.36) * (j / 5 - 0.5), h / 2, 0.11);
+    }
+    if (i === WEN_CHIH.front) panel(THREE, face, 3.66, 0.16, 0.98, mats.white, 0, 1.9, 0.49);
+  });
+  g.add(wen);
   return g;
 }
 
@@ -2238,6 +2213,10 @@ function labelAt(id, text, east, south, height, priority) {
 }
 
 export const LOWER_CAMPUS_EXCLUSIONS = [
+  lowerExclusion(MADAM_HO),
+  lowerExclusion(WEN_CHIH),
+  lowerExclusion(STAFF_S),
+  lowerExclusion(LEE_SHU_PUI),
   {
     id: 'yia',
     name: 'Yasumoto International Academic Park',
@@ -2341,7 +2320,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildYIA(THREE, mats, toScene, getGroundY));
   root.add(buildYiaWings(THREE, mats, toScene, getGroundY));
   root.add(buildArchitectureBuilding(THREE, mats, toScene, getGroundY));
-  root.add(buildYiaNeighbours(THREE, mats, toScene, getGroundY));
+  root.add(buildYiaNeighbours(THREE, mats, getGroundY));
   root.add(buildStadium(THREE, mats, toScene, getGroundY));
   root.add(buildHaddonCaveField(THREE, mats, toScene, getGroundY));
   root.add(buildUniversitySportsCentre(THREE, mats, toScene, getGroundY));
