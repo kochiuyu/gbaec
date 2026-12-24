@@ -155,7 +155,7 @@ export const CENTRAL_UPPER_LABELS = [
   labelAt('tin-ka-ping', 'Tin Ka Ping Building', 2.5, 1739.5, 44, { band: 'mid', priority: 14 }),
   labelAt('science', 'Science Centre', 353, 1743, 16, { band: 'mid', priority: 10 }),
   labelAt('kao', 'Charles Kuen Kao Building', 366.5, 1715, 20, { band: 'mid', priority: 15 }),
-  labelAt('rrs', 'Run Run Shaw Science Building', 367, 1811, 28, { band: 'mid', priority: 9 }),
+  labelAt('rrs', 'Run Run Shaw Science Building', 365, 1804, 34, { band: 'mid', priority: 9 }),
   labelAt('lady-shaw', 'Lady Shaw Building', 248.2, 1803.9, 18, { band: 'mid', priority: 16 }),
   labelAt('mmw', 'Mong Man Wai Building', 484, 1678, 32, { band: 'mid', priority: 12 }),
   labelAt('ho-sin-hang', 'Ho Sin-Hang Engineering Building', 290, 1906, 40, { band: 'mid', priority: 17 }),
@@ -1143,64 +1143,439 @@ function buildLeeShauKee(THREE, mats, getGroundY) {
   return g;
 }
 
+function rrsShapeFromXZ(THREE, pts, holes = []) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < pts.length; i++) {
+    const [x, z] = pts[i];
+    if (i === 0) shape.moveTo(x, -z);
+    else shape.lineTo(x, -z);
+  }
+  shape.closePath();
+  for (const holePts of holes) {
+    const path = new THREE.Path();
+    for (let i = 0; i < holePts.length; i++) {
+      const [x, z] = holePts[i];
+      if (i === 0) path.moveTo(x, -z);
+      else path.lineTo(x, -z);
+    }
+    path.closePath();
+    shape.holes.push(path);
+  }
+  return shape;
+}
+
+function rrsExtrude(THREE, parent, pts, yBot, yTop, material, { cast = true, holes = [] } = {}) {
+  const height = yTop - yBot;
+  if (height <= 1e-4) return null;
+  const geo = new THREE.ExtrudeGeometry(rrsShapeFromXZ(THREE, pts, holes), {
+    depth: height,
+    bevelEnabled: false,
+    steps: 1,
+  });
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.y = yBot;
+  return addMesh(parent, mesh, cast);
+}
+
+function rrsCurvedRibbon(THREE, parent, pts, normals, yBot, yTop, material, { facing = 1, cast = false } = {}) {
+  const n = pts.length;
+  if (n < 2) return null;
+  const positions = new Float32Array(n * 2 * 3);
+  const normArr = new Float32Array(n * 2 * 3);
+  const uvs = new Float32Array(n * 2 * 2);
+  const indices = new Uint16Array((n - 1) * 6);
+  for (let i = 0; i < n; i++) {
+    const [x, z] = pts[i];
+    const [nx, nz] = normals[i];
+    const u = i / (n - 1);
+    const bi = i * 2;
+    const ti = bi + 1;
+    positions[bi * 3] = x;
+    positions[bi * 3 + 1] = yBot;
+    positions[bi * 3 + 2] = z;
+    positions[ti * 3] = x;
+    positions[ti * 3 + 1] = yTop;
+    positions[ti * 3 + 2] = z;
+    normArr[bi * 3] = facing * nx;
+    normArr[bi * 3 + 1] = 0;
+    normArr[bi * 3 + 2] = facing * nz;
+    normArr[ti * 3] = facing * nx;
+    normArr[ti * 3 + 1] = 0;
+    normArr[ti * 3 + 2] = facing * nz;
+    uvs[bi * 2] = u;
+    uvs[bi * 2 + 1] = 0;
+    uvs[ti * 2] = u;
+    uvs[ti * 2 + 1] = 1;
+  }
+  let idx = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const b0 = i * 2;
+    const t0 = b0 + 1;
+    const b1 = b0 + 2;
+    const t1 = b0 + 3;
+    if (facing >= 0) {
+      indices[idx++] = b0;
+      indices[idx++] = t0;
+      indices[idx++] = t1;
+      indices[idx++] = b0;
+      indices[idx++] = t1;
+      indices[idx++] = b1;
+    } else {
+      indices[idx++] = b0;
+      indices[idx++] = b1;
+      indices[idx++] = t1;
+      indices[idx++] = b0;
+      indices[idx++] = t1;
+      indices[idx++] = t0;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(new THREE.BufferAttribute(indices, 1));
+  const mesh = new THREE.Mesh(geo, material);
+  return addMesh(parent, mesh, cast);
+}
+
 function buildRunRunShaw(THREE, mats, getGroundY) {
-  const g = placeGroup(THREE, 'run-run-shaw-science-building', 366.0, 1802.0, getGroundY);
-  const w = 94 * SCALE;
-  const d = 38 * SCALE;
-  const h = 40.4 * SCALE;
-  const concrete = mat(THREE, 0xb8bfc2, { roughness: 0.69, metalness: 0.08 });
-  const base = 3.1;
-  const front = d / 2;
-  const recess = 0.48;
-  const frameW = w * 0.78;
-  const wingW = (w - frameW) / 2;
-  const facadeY = base + h / 2;
-  const roofY = base + h;
-  box(THREE, g, w + 0.42, base, d + 0.42, mats.whiteConcrete, 0, base / 2, 0);
-  // The continuous rear volume ends exactly at the back of the glazing reveal.
-  box(THREE, g, w, h, d - recess, concrete, 0, facadeY, -recess / 2);
-  for (const side of [-1, 1]) {
-    const x = side * (frameW + wingW) / 2;
-    box(THREE, g, wingW, h, recess, concrete, x, facadeY, front - recess / 2);
-    box(THREE, g, 0.26, h, recess, mats.silver, side * (frameW / 2 - 0.13), facadeY, front - recess / 2);
+  const g = new THREE.Group();
+  g.name = 'run-run-shaw-science-building';
+
+  // Smooth crescent centerline (East -> SW) fitted to Lands Dept object 110401
+  // and CENTRAL_UPPER_EXCLUSIONS, clearing Central Ave, University Ave and Science Centre.
+  const ctrl = [
+    surveyToScene(418.0, 1797.8),
+    surveyToScene(375.0, 1796.2),
+    surveyToScene(352.0, 1800.0),
+    surveyToScene(320.0, 1835.2),
+  ];
+
+  function evalBezier(t) {
+    const o = 1 - t;
+    const x = o * o * o * ctrl[0][0]
+      + 3 * o * o * t * ctrl[1][0]
+      + 3 * o * t * t * ctrl[2][0]
+      + t * t * t * ctrl[3][0];
+    const z = o * o * o * ctrl[0][1]
+      + 3 * o * o * t * ctrl[1][1]
+      + 3 * o * t * t * ctrl[2][1]
+      + t * t * t * ctrl[3][1];
+    const dx = 3 * o * o * (ctrl[1][0] - ctrl[0][0])
+      + 6 * o * t * (ctrl[2][0] - ctrl[1][0])
+      + 3 * t * t * (ctrl[3][0] - ctrl[2][0]);
+    const dz = 3 * o * o * (ctrl[1][1] - ctrl[0][1])
+      + 6 * o * t * (ctrl[2][1] - ctrl[1][1])
+      + 3 * t * t * (ctrl[3][1] - ctrl[2][1]);
+    const len = Math.hypot(dx, dz) || 1;
+    const tx = dx / len;
+    const tz = dz / len;
+    // South/SE concave outward normal.
+    return { x, z, tx, tz, nx: tz, nz: -tx };
   }
-  const sill = 0.62;
-  const clearH = h - 2 * sill;
-  const clearW = frameW - 0.52;
-  for (const y of [base + sill / 2, roofY - sill / 2]) {
-    box(THREE, g, clearW, sill, recess, mats.silver, 0, y, front - recess / 2);
+
+  // Arc-length table for uniform physical spacing of louvres, mullions and windows.
+  const LUT_N = 160;
+  const lut = [];
+  let totalLen = 0;
+  let prev = evalBezier(0);
+  lut.push({ t: 0, s: 0, ...prev });
+  for (let i = 1; i <= LUT_N; i++) {
+    const t = i / LUT_N;
+    const cur = evalBezier(t);
+    totalLen += Math.hypot(cur.x - prev.x, cur.z - prev.z);
+    lut.push({ t, s: totalLen, ...cur });
+    prev = cur;
   }
-  box(THREE, g, clearW, clearH, 0.08, mats.glassDeep, 0, facadeY, front - recess + 0.04, false);
-  const stripeColors = [0xb75d59, 0xc98b5c, 0xc5ad62, 0x649880, 0x559b9c, 0x5987a5, 0x747ca3, 0x926e96];
-  const stripeMats = stripeColors.map((color) => glass(THREE, color, 0.82));
-  const stripes = 52;
-  const pitch = clearW / stripes;
+
+  function sampleCurve(u) {
+    const uc = Math.max(0, Math.min(1, u));
+    const target = uc * totalLen;
+    let lo = 0;
+    let hi = LUT_N;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (lut[mid].s <= target) lo = mid;
+      else hi = mid;
+    }
+    const a = lut[lo];
+    const b = lut[hi];
+    const frac = b.s > a.s ? (target - a.s) / (b.s - a.s) : 0;
+    const raw = evalBezier(a.t + (b.t - a.t) * frac);
+    const hw = 10.0 * SCALE * (0.94 + 0.08 * Math.sin(uc * Math.PI));
+    return { ...raw, hw, u: uc };
+  }
+
+  function offsetPt(c, signedOff, endExt = 0) {
+    return [
+      c.x + c.nx * signedOff + c.tx * endExt,
+      c.z + c.nz * signedOff + c.tz * endExt,
+    ];
+  }
+
+  function stripRing(u0, u1, steps, innerFn, outerFn, endPad = 0) {
+    const outer = [];
+    const inner = [];
+    for (let i = 0; i <= steps; i++) {
+      const u = u0 + (u1 - u0) * (i / steps);
+      const c = sampleCurve(u);
+      const ext = i === 0 ? -endPad : (i === steps ? endPad : 0);
+      outer.push(offsetPt(c, outerFn(c.hw, u), ext));
+      inner.push(offsetPt(c, innerFn(c.hw, u), ext));
+    }
+    return [...outer, ...inner.reverse()];
+  }
+
+  // Sample terrain across the full curved footprint so the hillside base never floats.
+  let minGroundY = Infinity;
+  let maxGroundY = -Infinity;
+  for (let i = 0; i <= 40; i++) {
+    const c = sampleCurve(i / 40);
+    for (const off of [-c.hw - 0.25, 0, c.hw + 0.25]) {
+      const [px, pz] = offsetPt(c, off);
+      const gy = getGroundY(px, pz);
+      if (gy < minGroundY) minGroundY = gy;
+      if (gy > maxGroundY) maxGroundY = gy;
+    }
+  }
+
+  const skirtBotY = minGroundY - 2.0;
+  const podiumTopY = maxGroundY + 0.48;
+  const mainH = 36.8 * SCALE;
+  const roofY = podiumTopY + mainH;
+
+  const concrete = mat(THREE, 0xc3c8cb, { roughness: 0.66, metalness: 0.06 });
+  const podiumMat = mat(THREE, 0xd8dcde, { roughness: 0.72, metalness: 0.04 });
+  const roofDeckMat = mat(THREE, 0xb8bcc0, { roughness: 0.76, metalness: 0.04 });
+  const trimSilver = mats.silver;
+
+  // 1. Curved hillside concrete base skirt + cornice ledge grounded below minGroundY.
+  const SEGS = 36;
+  const skirtRing = stripRing(0, 1, SEGS, (hw) => -hw - 0.22, (hw) => hw + 0.22, 0.22);
+  rrsExtrude(THREE, g, skirtRing, skirtBotY, podiumTopY, podiumMat, { cast: true });
+
+  const ledgeRing = stripRing(0, 1, SEGS, (hw) => -hw - 0.34, (hw) => hw + 0.34, 0.32);
+  rrsExtrude(THREE, g, ledgeRing, podiumTopY - 0.14, podiumTopY + 0.1, mats.whiteConcrete, { cast: false });
+
+  // Downhill south podium arcade bays where the hillside drops below the podium datum.
+  const podiumBays = 22;
+  const podiumStepLen = (0.82 * totalLen) / podiumBays;
+  for (let i = 0; i < podiumBays; i++) {
+    const u = 0.09 + ((i + 0.5) / podiumBays) * 0.82;
+    const c = sampleCurve(u);
+    const [sx, sz] = offsetPt(c, c.hw + 0.24);
+    const localGy = getGroundY(sx, sz);
+    const exposed = podiumTopY - localGy;
+    if (exposed < 2.0) continue;
+    const bayTop = podiumTopY - 0.42;
+    const bayBot = Math.max(localGy + 0.25, podiumTopY - 2.95);
+    const bayH = bayTop - bayBot;
+    if (bayH < 0.85) continue;
+    const yaw = Math.atan2(c.nx, c.nz);
+    const pane = box(THREE, g, podiumStepLen * 0.74, bayH, 0.1, mats.glassDeep, sx, (bayTop + bayBot) / 2, sz, false);
+    pane.rotation.y = yaw;
+    const [px, pz] = offsetPt(c, c.hw + 0.26);
+    const lintel = box(THREE, g, podiumStepLen * 0.92, 0.14, 0.18, trimSilver, px, bayTop + 0.08, pz, false);
+    lintel.rotation.y = yaw;
+    const pierU = 0.09 + (i / podiumBays) * 0.82;
+    const pc = sampleCurve(pierU);
+    const [ppx, ppz] = offsetPt(pc, pc.hw + 0.26);
+    const pier = box(THREE, g, 0.28, bayH + 0.3, 0.24, podiumMat, ppx, (bayTop + bayBot) / 2, ppz, true);
+    pier.rotation.y = Math.atan2(pc.nx, pc.nz);
+  }
+
+  // 2. Main curved building mass with genuine recessed south curtain-wall cavity.
+  const uStart = 0.11;
+  const uEnd = 0.89;
+  const recess = 0.62;
+  const sillH = 0.62;
+  const headerH = 0.68;
+  const clearBotY = podiumTopY + sillH;
+  const clearTopY = roofY - headerH;
+  const clearH = clearTopY - clearBotY;
+  const floors = 6;
+  const storeyH = clearH / floors;
+
+  const coreSouth = [];
+  const eastWingSteps = 6;
+  for (let i = 0; i <= eastWingSteps; i++) {
+    const c = sampleCurve((uStart * i) / eastWingSteps);
+    coreSouth.push(offsetPt(c, c.hw));
+  }
+  const baySteps = 28;
+  for (let i = 0; i <= baySteps; i++) {
+    const c = sampleCurve(uStart + ((uEnd - uStart) * i) / baySteps);
+    coreSouth.push(offsetPt(c, c.hw - recess));
+  }
+  const swWingSteps = 6;
+  for (let i = 0; i <= swWingSteps; i++) {
+    const c = sampleCurve(uEnd + ((1 - uEnd) * i) / swWingSteps);
+    coreSouth.push(offsetPt(c, c.hw));
+  }
+  const coreNorth = [];
+  for (let i = SEGS; i >= 0; i--) {
+    const c = sampleCurve(i / SEGS);
+    coreNorth.push(offsetPt(c, -c.hw));
+  }
+  rrsExtrude(THREE, g, [...coreSouth, ...coreNorth], podiumTopY, roofY, concrete, { cast: true });
+
+  // 3. Curved outer aluminium sill, header and jambs framing the recessed south facade.
+  const frameBand = stripRing(uStart, uEnd, baySteps, (hw) => hw - recess - 0.02, (hw) => hw);
+  rrsExtrude(THREE, g, frameBand, podiumTopY, clearBotY, trimSilver, { cast: false });
+  rrsExtrude(THREE, g, frameBand, clearTopY, roofY, trimSilver, { cast: false });
+
+  for (const [uEdge, dir] of [[uStart, 1], [uEnd, -1]]) {
+    const c = sampleCurve(uEdge);
+    const [jx, jz] = offsetPt(c, c.hw - recess / 2, dir * 0.14);
+    const jamb = box(THREE, g, 0.28, clearH, recess, trimSilver, jx, (clearBotY + clearTopY) / 2, jz, true);
+    jamb.rotation.y = Math.atan2(c.nx, c.nz);
+  }
+
+  // 4. Curved recessed south dark-glass backing wall.
+  const backPts = [];
+  const backNorms = [];
+  for (let i = 0; i <= baySteps; i++) {
+    const c = sampleCurve(uStart + ((uEnd - uStart) * i) / baySteps);
+    backPts.push(offsetPt(c, c.hw - recess + 0.04));
+    backNorms.push([c.nx, c.nz]);
+  }
+  rrsCurvedRibbon(THREE, g, backPts, backNorms, clearBotY, clearTopY, mats.glassDeep, { facing: 1 });
+
+  // Curved horizontal floor-slab spandrel transoms dividing the 6 storeys.
+  const transomBand = stripRing(uStart, uEnd, baySteps, (hw) => hw - recess, (hw) => hw - 0.04);
+  for (let f = 1; f < floors; f++) {
+    const fy = clearBotY + f * storeyH;
+    rrsExtrude(THREE, g, transomBand, fy - 0.09, fy + 0.09, trimSilver, { cast: false });
+  }
+
+  // 5. Iconic curved periodic-table / rainbow coloured vertical glass louvres & fins.
+  // Every panel and projecting fin seats directly on the curved backing glass inside the reveal.
+  const stripeColors = [
+    0xc84b47, // coral-red
+    0xd87e3f, // amber-orange
+    0xd8b847, // golden-yellow
+    0x4aa06e, // emerald-green
+    0x399ea0, // teal-cyan
+    0x4182b6, // cobalt-blue
+    0x626eb2, // indigo-slate
+    0x8f5da0, // violet-plum
+  ];
+  const stripeMats = stripeColors.map((color) => glass(THREE, color, 0.86));
+  const stripes = 54;
+  const bayArcLen = (uEnd - uStart) * totalLen;
+  const pitch = bayArcLen / stripes;
+  const rowOffsets = [0, 0, 1, 1, 0, 2];
+
   for (let i = 0; i < stripes; i++) {
-    const sx = -clearW / 2 + (i + 0.5) * pitch;
-    const tint = stripeMats[(Math.floor(i / 2) + Math.floor(i / 13)) % stripeMats.length];
-    // Each louver bears on the backing pane, behind the outer aluminium frame.
-    box(THREE, g, pitch * 0.84, clearH, 0.18, tint, sx, facadeY, front - recess + 0.17, false);
+    const u = uStart + ((i + 0.5) / stripes) * (uEnd - uStart);
+    const c = sampleCurve(u);
+    const yaw = Math.atan2(c.nx, c.nz);
+    const [lx, lz] = offsetPt(c, c.hw - recess + 0.16);
+    const baseCol = Math.floor(i / 2) + Math.floor(i / 14);
+    for (let f = 0; f < floors; f++) {
+      const fy = clearBotY + (f + 0.5) * storeyH;
+      const tint = stripeMats[(baseCol + rowOffsets[f]) % stripeMats.length];
+      const panel = box(THREE, g, pitch * 0.82, storeyH - 0.2, 0.2, tint, lx, fy, lz, false);
+      panel.rotation.y = yaw;
+    }
+    // Projecting vertical architectural sun-shade fins anchored between bay pairs.
     if (i > 0 && i % 2 === 0) {
-      box(THREE, g, 0.055, clearH, 0.31, mats.silver, sx - pitch / 2, facadeY, front - recess + 0.235, false);
+      const mu = uStart + (i / stripes) * (uEnd - uStart);
+      const mc = sampleCurve(mu);
+      const [mx, mz] = offsetPt(mc, mc.hw - recess + 0.30);
+      const fin = box(THREE, g, 0.07, clearH, 0.50, trimSilver, mx, (clearBotY + clearTopY) / 2, mz, false);
+      fin.rotation.y = Math.atan2(mc.nx, mc.nz);
     }
   }
-  const floors = 8;
-  for (let i = 0; i < floors; i++) {
-    const yy = base + sill + (i + 0.5) * clearH / floors;
-    const windowH = clearH / floors * 0.57;
-    box(THREE, g, w - 1.2, windowH, 0.09, mats.glassDeep, 0, yy, -front - 0.035, false);
-    for (const side of [-1, 1]) {
-      box(THREE, g, 0.09, windowH, d - 1.4, mats.glass, side * (w / 2 + 0.035), yy, -0.12, false);
-      box(THREE, g, wingW * 0.72, windowH, 0.09, mats.glassDeep, side * (frameW + wingW) / 2, yy, front + 0.035, false);
-    }
-    if (i > 0) {
-      box(THREE, g, clearW, 0.13, recess, mats.silver, 0, base + sill + i * clearH / floors, front - recess / 2, false);
-    }
+
+  // 6. Curved north elevation (facing Science Centre): ribbon windows, sun-hoods & modest north core.
+  const northPts = [];
+  const northNorms = [];
+  for (let i = 0; i <= SEGS; i++) {
+    const u = 0.025 + 0.95 * (i / SEGS);
+    const c = sampleCurve(u);
+    northPts.push(offsetPt(c, -c.hw - 0.04));
+    northNorms.push([c.nx, c.nz]);
   }
-  box(THREE, g, w + 0.24, 0.28, d + 0.24, mats.silver, 0, roofY + 0.14, 0, false);
-  box(THREE, g, w - 0.48, 0.08, d - 0.48, mats.roof, 0, roofY + 0.32, 0, false);
-  box(THREE, g, 9.2, 2.4, 6.4, concrete, -6, roofY + 1.56, -2.2);
-  box(THREE, g, 4.6, 1.6, 3.2, mats.greyShaft, 8.4, roofY + 1.16, -1.4);
+  const northHoodBand = stripRing(0.025, 0.975, SEGS, (hw) => -hw - 0.24, (hw) => -hw + 0.02);
+
+  // Punched curved window strips on both south concrete end wings.
+  const wingBands = [
+    [0.018, uStart - 0.018, 5],
+    [uEnd + 0.018, 0.982, 5],
+  ].map(([ua, ub, st]) => {
+    const pts = [];
+    const norms = [];
+    for (let i = 0; i <= st; i++) {
+      const c = sampleCurve(ua + ((ub - ua) * i) / st);
+      pts.push(offsetPt(c, c.hw + 0.04));
+      norms.push([c.nx, c.nz]);
+    }
+    return { pts, norms };
+  });
+
+  const endEast = sampleCurve(0);
+  const endSW = sampleCurve(1);
+  const endEastYaw = Math.atan2(-endEast.tx, -endEast.tz);
+  const endSWYaw = Math.atan2(endSW.tx, endSW.tz);
+
+  for (let f = 0; f < floors; f++) {
+    const yy = clearBotY + (f + 0.5) * storeyH;
+    const winH = storeyH * 0.52;
+    rrsCurvedRibbon(THREE, g, northPts, northNorms, yy - winH / 2, yy + winH / 2, mats.glassDeep, { facing: -1 });
+    rrsExtrude(THREE, g, northHoodBand, yy + winH / 2 + 0.04, yy + winH / 2 + 0.16, trimSilver, { cast: false });
+    for (const wb of wingBands) {
+      rrsCurvedRibbon(THREE, g, wb.pts, wb.norms, yy - winH / 2, yy + winH / 2, mats.glassDeep, { facing: 1 });
+    }
+    // East and SW end-wall horizontal ribbon windows.
+    const [ex, ez] = offsetPt(endEast, 0, -0.045);
+    const eWin = box(THREE, g, endEast.hw * 1.56, winH, 0.08, mats.glassDeep, ex, yy, ez, false);
+    eWin.rotation.y = endEastYaw;
+    const [wx, wz] = offsetPt(endSW, 0, 0.045);
+    const wWin = box(THREE, g, endSW.hw * 1.56, winH, 0.08, mats.glassDeep, wx, yy, wz, false);
+    wWin.rotation.y = endSWYaw;
+  }
+
+  // Modest curved north lift/bridge core at the bend (echoing Lands Dept north vestibule, clearing Science Centre).
+  const northCoreRing = stripRing(0.43, 0.57, 8, (hw) => -hw - 1.45, (hw) => -hw + 0.25);
+  rrsExtrude(THREE, g, northCoreRing, skirtBotY, roofY - 0.35, concrete, { cast: true });
+  const northCoreCap = stripRing(0.43, 0.57, 8, (hw) => -hw - 1.52, (hw) => -hw + 0.25, 0.06);
+  rrsExtrude(THREE, g, northCoreCap, roofY - 0.35, roofY - 0.18, trimSilver, { cast: false });
+  const coreMid = sampleCurve(0.5);
+  const [ncx, ncz] = offsetPt(coreMid, -coreMid.hw - 1.49);
+  const coreSlit = box(THREE, g, 1.35, clearH * 0.88, 0.08, mats.glass, ncx, (clearBotY + clearTopY) / 2, ncz, false);
+  coreSlit.rotation.y = Math.atan2(-coreMid.nx, -coreMid.nz);
+
+  // 7. Crisp curved light-grey roof deck, perimeter parapet coping & modest stepped rooftop penthouse.
+  const fullRoofRing = stripRing(0, 1, SEGS, (hw) => -hw, (hw) => hw);
+  rrsExtrude(THREE, g, fullRoofRing, roofY, roofY + 0.14, roofDeckMat, { cast: false });
+
+  const parapetInset = 0.42;
+  const duInset = parapetInset / totalLen;
+  const parapetHole = stripRing(duInset, 1 - duInset, SEGS, (hw) => -hw + parapetInset, (hw) => hw - parapetInset);
+  rrsExtrude(THREE, g, fullRoofRing, roofY + 0.12, roofY + 0.58, concrete, { cast: true, holes: [parapetHole] });
+
+  const copingOuter = stripRing(0, 1, SEGS, (hw) => -hw - 0.06, (hw) => hw + 0.06, 0.06);
+  const copingHole = stripRing(duInset * 1.1, 1 - duInset * 1.1, SEGS, (hw) => -hw + parapetInset + 0.04, (hw) => hw - parapetInset - 0.04);
+  rrsExtrude(THREE, g, copingOuter, roofY + 0.58, roofY + 0.68, trimSilver, { cast: false, holes: [copingHole] });
+
+  // Stepped curved mechanical plant penthouses (light grey, modest height, aligned with curve).
+  const plant1Ring = stripRing(0.24, 0.44, 10, (hw) => -hw * 0.48, (hw) => hw * 0.42);
+  rrsExtrude(THREE, g, plant1Ring, roofY + 0.14, roofY + 1.95, concrete, { cast: true });
+  const plant1Cap = stripRing(0.24, 0.44, 10, (hw) => -hw * 0.51, (hw) => hw * 0.45, 0.08);
+  rrsExtrude(THREE, g, plant1Cap, roofY + 1.95, roofY + 2.08, trimSilver, { cast: false });
+
+  const plant1Step = stripRing(0.28, 0.39, 8, (hw) => -hw * 0.30, (hw) => hw * 0.26);
+  rrsExtrude(THREE, g, plant1Step, roofY + 2.08, roofY + 2.82, podiumMat, { cast: true });
+  const plant1StepCap = stripRing(0.28, 0.39, 8, (hw) => -hw * 0.33, (hw) => hw * 0.29, 0.06);
+  rrsExtrude(THREE, g, plant1StepCap, roofY + 2.82, roofY + 2.92, trimSilver, { cast: false });
+
+  const plant2Ring = stripRing(0.60, 0.74, 8, (hw) => -hw * 0.42, (hw) => hw * 0.36);
+  rrsExtrude(THREE, g, plant2Ring, roofY + 0.14, roofY + 1.48, podiumMat, { cast: true });
+  const plant2Cap = stripRing(0.60, 0.74, 8, (hw) => -hw * 0.45, (hw) => hw * 0.39, 0.07);
+  rrsExtrude(THREE, g, plant2Cap, roofY + 1.48, roofY + 1.60, trimSilver, { cast: false });
+
   return g;
 }
 
