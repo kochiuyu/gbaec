@@ -114,7 +114,11 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
     [355, 1820], [378, 1810], [420, 1807], [420, 1798],
   ]),
   exclusion('lady-shaw-building', ringBox(214.4, 1769.4, 286.6, 1835.6)),
-  exclusion('mong-man-wai-building', ringBox(457.0, 1636.0, 506.0, 1719.0)),
+  // The lime shaft projects east only at the north end. Leave the
+  // southeast corner open for Village Path beside International House.
+  exclusion('mong-man-wai-building', [
+    [457, 1636], [506, 1636], [506, 1690], [500, 1690], [500, 1719], [457, 1719],
+  ]),
   exclusion('ho-sin-hang-engineering', ringBox(268.4, 1878.4, 315.6, 1938.6)),
   exclusion('william-mong-engineering', ringBox(333.4, 1873.4, 368.6, 1917.6)),
   exclusion('sir-run-run-shaw-hall', ringBox(246.4, 1646.4, 301.6, 1688.6)),

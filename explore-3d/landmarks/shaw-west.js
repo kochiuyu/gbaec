@@ -129,8 +129,14 @@ const SUNNY = {
   ],
 };
 
+const RESIDENCES = [
+  harbourSite('ih-3', 'international-house-3', [188, 285], [581, 1681]),
+  harbourSite('ih-4', 'international-house-4', [170], [541, 1707]),
+  harbourSite('ih-5', 'international-house-5', [150, 172], [522, 1716]),
+];
+
 export const SHAW_WEST_EXCLUSIONS = [
-  ...[...SHAW_SITES, WYS, SUNNY].map(({ id, roofSurvey, buildingIds, name }) =>
+  ...[...SHAW_SITES, WYS, SUNNY, ...RESIDENCES].map(({ id, roofSurvey, buildingIds, name }) =>
     exclusion(id, roofSurvey, { buildingIds, name, replacesRoadMask: true })),
   exclusion('lee-woo-sing-college', [
     [-65, 1366], [26, 1366], [26, 1456], [-65, 1456],
@@ -166,15 +172,6 @@ export const SHAW_WEST_EXCLUSIONS = [
   exclusion('ih-2', [
     [-29, 1258], [13, 1258], [13, 1301], [-29, 1301],
   ], { buildingIds: [38, 299], name: 'International House 2' }),
-  exclusion('ih-3', [
-    [559, 1655], [600, 1655], [600, 1702], [559, 1702],
-  ], { buildingIds: [188, 285], name: 'International House 3' }),
-  exclusion('ih-4', [
-    [527, 1694], [553, 1694], [553, 1720], [527, 1720],
-  ], { buildingIds: [170], name: 'International House 4' }),
-  exclusion('ih-5', [
-    [508, 1702], [535, 1702], [535, 1729], [508, 1729],
-  ], { buildingIds: [150, 172], name: 'International House 5' }),
   exclusion('pgh-1', [
     [732, 1593], [820, 1593], [820, 1681], [732, 1681],
   ], { buildingIds: [166, 386], name: 'Jockey Club Postgraduate Hall 1' }),
@@ -1611,9 +1608,35 @@ function buildHallCluster(THREE, mats, getGroundY, spec) {
   return g;
 }
 
+function buildResidence(THREE, mats, getGroundY, site) {
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.ivory, (face, span, h, edge) => {
+    const storey = (h - 0.4) / site.floors;
+    const width = span - 0.6;
+    const bays = Math.max(1, Math.round(width / 1.9));
+    const front = edge === site.front;
+    for (let i = 0; i < site.floors; i++) {
+      const y = 0.2 + storey * (i + 0.5);
+      box(THREE, face, width, storey * 0.61, 0.09, mats.glassDeep, 0, y, 0.05, false);
+      for (let j = 1; j < bays; j++) {
+        box(THREE, face, 0.18, storey * 0.65, 0.16, mats.ivory, width * (j / bays - 0.5), y, 0.1);
+      }
+      if (i === 0) continue;
+      const ledge = y - storey / 2;
+      box(THREE, face, width, 0.12, front ? 0.7 : 0.26, mats.trim, 0, ledge, front ? 0.32 : 0.1);
+      if (front) box(THREE, face, width, 0.39, 0.06, mats.rail, 0, ledge + 0.24, 0.64);
+    }
+  });
+  const core = roofFrame(THREE, hall, site, ...site.core, site.front);
+  box(THREE, core, 2.6, 0.85, 1.7, mats.ivory, 0, 0.425, 0);
+  box(THREE, core, 2.8, 0.12, 1.9, mats.coping, 0, 0.91, 0);
+  addLouvreScreen(THREE, core, mats, 1.8, 0.5, 0, 0.44, 0.88, 4);
+  return hall;
+}
+
 function buildPostgraduateAndIHouse(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'pgh-ihouse';
+  for (const site of RESIDENCES) root.add(buildResidence(THREE, mats, getGroundY, site));
   const halls = [
     { id: 'ih-1', east: -17.31, south: 1328.41, wM: 28, dM: 30, hM: 30.1, floors: 9, facade: mats.pghGreyFacade, yaw: 0.72, podium: true },
     { id: 'ih-2', east: -7.44, south: 1279.58, wM: 28, dM: 30, hM: 33.5, floors: 10, facade: mats.pghCreamFacade, yaw: 0.72, podium: true },
@@ -1622,9 +1645,6 @@ function buildPostgraduateAndIHouse(THREE, mats, getGroundY) {
     { id: 'pgh-6', east: 18.8, south: 1189.21, wM: 26, dM: 22, hM: 27.1, floors: 8, facade: mats.pghCreamFacade, yaw: 0.22, podium: true },
     { id: 'pgh-2', east: 182.33, south: 1014.42, wM: 36, dM: 38, hM: 35.5, floors: 12, facade: mats.pghGreenFacade, yaw: 0.55, podium: true, skyGarden: true },
     { id: 'pgh-3', east: 142.76, south: 990.48, wM: 34, dM: 38, hM: 35.2, floors: 12, facade: mats.pghGreenFacade, yaw: 0.55, podium: true, skyGarden: true },
-    { id: 'ih-3', east: 580.91, south: 1680.41, wM: 28, dM: 32, hM: 13.5, floors: 4, facade: mats.pghCreamFacade, yaw: 0.18, podium: true },
-    { id: 'ih-4', east: 540.32, south: 1706.79, wM: 16, dM: 16, hM: 15.4, floors: 4, facade: mats.pghCreamFacade, yaw: 0.7 },
-    { id: 'ih-5', east: 521.82, south: 1715.46, wM: 16, dM: 16, hM: 13.2, floors: 4, facade: mats.pghCreamFacade, yaw: 0.7 },
     { id: 'pgh-1', east: 782.01, south: 1647.69, wM: 62, dM: 58, hM: 29.0, floors: 8, facade: mats.pghCreamFacade, yaw: 0.35, podium: true },
   ];
   for (const spec of halls) root.add(buildHallCluster(THREE, mats, getGroundY, spec));

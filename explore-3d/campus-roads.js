@@ -251,9 +251,23 @@ function isClosed(line) {
 // Keep the existing junctions. The dormitory access lane must pass through
 // an 8 m gap beneath the footbridge, then turn north of Yat Sen Hall.
 const SHAW_HOSTEL_ACCESS = '230172684';
+const VILLAGE_PATH = '135191013';
 const SINGLE_LANE_HALF = 1.05;
 
-function fitWesternCampusRoad(id, line) {
+function fitCampusRoad(id, line) {
+  if (id === VILLAGE_PATH) {
+    // A single service lane fits the gap between Mong Man Wai and
+    // International House 5. Turn north west of Panacea Lodge.
+    return [
+      line[0], [502, 1725], [506.5, 1718], [508, 1712],
+      ...line.slice(1, -1), [577.8, 1651], [582, 1636.5],
+    ];
+  }
+  if (id === '135191008') {
+    // Keep both carriageway and pavement north of the Clinic Road lot.
+    return line.flatMap(([e, s]) => e === 550.4 && s === 1749.6
+      ? [[542, 1750], [551, 1745], [567, 1739]] : [[e, s]]);
+  }
   if (id === '33412129') {
     // Ease Residence Lane 1 around the southwest corner of Wu Yee Sun.
     return line.flatMap(([e, s]) => e === -229.8 && s === 1468.1
@@ -1902,8 +1916,8 @@ export function createCampusRoads(THREE, options) {
     const line = dedupe(road.points || []);
     if (line.length < 2 || pathLength(line) < 6) continue;
     const kind = String(road.highway ?? road.tags?.highway ?? road.kind ?? road.type ?? '').toLowerCase();
-    rawRoads.push(fitWesternCampusRoad(id, line));
-    roadHalves.push(id === SHAW_HOSTEL_ACCESS ? SINGLE_LANE_HALF : (road.half || 2.1));
+    rawRoads.push(fitCampusRoad(id, line));
+    roadHalves.push(id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH ? SINGLE_LANE_HALF : (road.half || 2.1));
     // Packets without highway tags still receive the service-road clearance.
     roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
   }
