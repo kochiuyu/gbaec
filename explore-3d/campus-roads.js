@@ -264,6 +264,7 @@ const LIBRARY_RETURN = '135266017';
 const FULTON_DRIVE = '527663052';
 const ADMIN_DRIVE = '135266018';
 const ART_MUSEUM_DRIVE = '135265604';
+const CENTRAL_AVENUE_WEST = '516258172';
 const CENTRAL_AVENUE_NORTH = '33412230';
 const BIOMEDICAL_LOOP = '561427009';
 const BIOMEDICAL_SERVICE = '667721964';
@@ -336,6 +337,15 @@ function fitCampusRoad(id, line) {
   if (id === BIOMEDICAL_SERVICE) {
     // Follow the north wall between the service bends.
     return [line[0], line[1], [-43, 826.2], [-65, 828.7], line[2], [-75.6, 820], ...line.slice(3)];
+  }
+  if (id === CENTRAL_AVENUE_WEST) {
+    // Follow the north facade of Sui Loong Pao, the library and the
+    // Lee Shau Kee tower. Join both branches of Library Boulevard.
+    return [
+      line[0], [149, 1695.8], [121, 1695.85], [76, 1696.4], [26.5, 1697.1],
+      [-15.1, 1697.3], [-32.2, 1697.6], [-43, 1696.4], [-54, 1695.7],
+      [-74, 1696.1], [-96, 1696.6], line[2], ...line.slice(3),
+    ];
   }
   if (id === CENTRAL_AVENUE_NORTH) {
     // Keep the link south of Mong Man Wai and above the medical labs.
@@ -950,6 +960,17 @@ function addOsmOverlay(group, roads, getGroundY) {
   group.add(lines);
 }
 
+// Four roads meet at a six-metre-radius roundabout. The short OSM ways
+// include both sides of the two splitter islands. Keep their pavement,
+// but end the parallel kerbs and lane stripes before the arms converge.
+const UNITED_CIRCLE = [-111, 1628.25];
+
+function inUnitedJunction(e, s) {
+  return hypot2(e, s, ...UNITED_CIRCLE) < 14
+    || hypot2(e, s, -109.5, 1615) < 7
+    || hypot2(e, s, -98.6, 1636) < 9.5;
+}
+
 function buildRoad(buffers, frames, getGroundY, opts) {
   const half = opts.half;
   const sidewalk = opts.sidewalk;
@@ -973,9 +994,12 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   );
   // Keep the asphalt continuous through the T, but open its kerbs and
   // retaining edges at the branch mouth. Do not resample across that gap.
+  const approaches = opts.united
+    ? contiguousRuns(frames, (f) => inUnitedJunction(f.e, f.s))
+    : [frames];
   const edgeRuns = opts.junctions
     ? contiguousRuns(frames, (f) => opts.junctions.some(([e, s]) => hypot2(f.e, f.s, e, s) < 6.5))
-    : [frames];
+    : approaches;
   // Sidewalks, verges and retaining walls are wider than the carriageway.
   // Drop those strips where the outer edge would enter a surveyed hall.
   const envelopeM = (half + (sidewalk ? curbW + walkW + vergeW : 0.12)) / SCALE + 0.25;
@@ -1002,7 +1026,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
 
   if (sidewalk) {
     const walkY = (f) => deckOf(f) + 0.11;
-    for (const run of clearSideRuns([frames])) {
+    for (const run of clearSideRuns(approaches)) {
       emitStrip(buffers.walk, run, -half - curbW - walkW, -half - curbW, walkY, walkY, 0, 1);
       emitStrip(buffers.walk, run, half + curbW, half + curbW + walkW, walkY, walkY, 0, 1);
       emitStrip(buffers.curb, run, -half - curbW, -half, (f) => deckOf(f) + 0.12, deckOf, 0, 1);
@@ -1023,10 +1047,12 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   }
 
   if (opts.markings) {
-    emitCentreDashes(buffers.white, frames, deckOf, 0.09);
-    emitLaneDashes(buffers.white, frames, deckOf, half);
-    emitEdgeLines(buffers.white, frames, half, deckOf);
-    emitDoubleYellow(buffers.yellow, frames, half, deckOf);
+    for (const run of approaches) {
+      emitCentreDashes(buffers.white, run, deckOf, 0.09);
+      emitLaneDashes(buffers.white, run, deckOf, half);
+      emitEdgeLines(buffers.white, run, half, deckOf);
+      emitDoubleYellow(buffers.yellow, run, half, deckOf);
+    }
   }
   if (opts.laneMarks) {
     emitCentreDashes(buffers.white, frames, deckOf, 0.55);
@@ -1120,7 +1146,7 @@ function emitZebra(buf, frame, half, y) {
   }
 }
 
-function emitApron(buf, getGroundY, east, south, radius) {
+function emitApron(buf, getGroundY, east, south, radius, followGrade = false) {
   const [cx, cz] = surveyToScene(east, south);
   const y = getGroundY(cx, cz) + 0.12;
   const segs = 22;
@@ -1130,7 +1156,7 @@ function emitApron(buf, getGroundY, east, south, radius) {
     const a = (i / segs) * Math.PI * 2;
     const x = cx + Math.cos(a) * radius;
     const z = cz + Math.sin(a) * radius;
-    const yy = Math.max(y, getGroundY(x, z) + 0.1);
+    const yy = followGrade ? getGroundY(x, z) + 0.12 : Math.max(y, getGroundY(x, z) + 0.1);
     ring.push(buf.vert(x, yy, z, 0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5));
   }
   for (let i = 0; i < segs; i++) buf.tri(centre, ring[i], ring[i + 1]);
@@ -1617,7 +1643,7 @@ function addRoadLamps(group, frames, getGroundY, lateral) {
     // Test the actual offset pole, not the centreline. Include the arm and
     // luminaire, which reach just over one scene unit from the pole axis.
     const [east, south] = sceneToSurvey(x, z);
-    if (roadFixtureBlocked(group, east, south, 1.05 / SCALE)
+    if (inUnitedJunction(east, south) || roadFixtureBlocked(group, east, south, 1.05 / SCALE)
       || lampInsideRestoredBuilding(x, z)) continue;
     const y = getGroundY(x, z);
     const lamp = new THREE.Group();
@@ -2139,7 +2165,7 @@ export function createCampusRoads(THREE, options) {
       }
     }
     if (id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
-    if (id === CENTRAL_AVENUE_NORTH || id === ART_MUSEUM_DRIVE) bendSteps.set(rawRoads.length, 0.65);
+    if (id === CENTRAL_AVENUE_WEST || id === CENTRAL_AVENUE_NORTH || id === ART_MUSEUM_DRIVE) bendSteps.set(rawRoads.length, 0.65);
     if (id === BIOMEDICAL_LOOP || id === BIOMEDICAL_SERVICE) bendSteps.set(rawRoads.length, 0.68);
     if (id === LIBRARY_RETURN || id === ADMIN_DRIVE || id === FULTON_DRIVE) bendSteps.set(rawRoads.length, 0.64);
     if (id === LEUNG_KAU_KUI_LOOP || id === FUNG_KING_HEY_SPUR) bendSteps.set(rawRoads.length, 0.52);
@@ -2197,6 +2223,7 @@ export function createCampusRoads(THREE, options) {
         half,
         sidewalk,
         markings: half > SINGLE_LANE_HALF,
+        united: run.some((f) => inUnitedJunction(f.e, f.s)),
         hillside: true,
       });
       addRoadLamps(group, run, getGroundY, half + 0.75);
@@ -2234,8 +2261,18 @@ export function createCampusRoads(THREE, options) {
     }
   }
 
+  // Use one apron on the sloping site. A disc at every OSM endpoint
+  // would cover the central island and float over the downhill arm.
   let renderedJunctionCount = 0;
+  if (surveyRoads.some((line) => line.some(([e, s]) => hypot2(e, s, ...UNITED_CIRCLE) < 7))
+    && !inBuilding(...UNITED_CIRCLE, 5.66 / SCALE + 0.8)) {
+    emitApron(buffers.asphalt, (x, z) => getGroundY(x, z) + 0.1, ...UNITED_CIRCLE, 5.66, true);
+    emitApron(buffers.curb, (x, z) => getGroundY(x, z) + 0.24, ...UNITED_CIRCLE, 1.36, true);
+    emitApron(buffers.verge, (x, z) => getGroundY(x, z) + 0.29, ...UNITED_CIRCLE, 1.14, true);
+    renderedJunctionCount++;
+  }
   for (const j of junctions) {
+    if (inUnitedJunction(j.e, j.s)) continue;
     const reach = 4.15 / SCALE;
     if (inHero(j.e, j.s, reach) || inRoadKeepClear(j.e, j.s, reach)
       || inBuilding(j.e, j.s, reach + 0.8)) continue;

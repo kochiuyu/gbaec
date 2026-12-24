@@ -10,7 +10,7 @@
  * cantilevered library, Humanities ribbon bands, college hostels, Tsang Shiu Tim
  * arcade, Wu Chung stacked slabs, T.C. Cheng walkway, and United tennis courts.
  */
-import { extrudeLocalRing, shapeFromLocalXZ, surveyRingGround } from './survey-building.js';
+import { seatSurveyMass, addSurveySkirt, extrudeLocalRing, shapeFromLocalXZ, surveyRingGround } from './survey-building.js';
 import harbourData from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
 
 const SCALE = 0.55;
@@ -77,6 +77,15 @@ function surveyBoxFromRing(ring) {
   }
   return [e0, s0, e1, s1];
 }
+
+// © OpenStreetMap contributors, ways 174133755 and 174133760.
+// The two doubles courts run east to west below the United Road junction.
+// Keep the estimated apron separate from the marked playing surfaces.
+const TENNIS_COURTS = [
+  [[-126.62, 1649.27], [-102.19, 1650.36], [-102.7, 1661.56], [-127.12, 1660.47]],
+  [[-127.01, 1662.49], [-102.59, 1663.57], [-103.09, 1674.77], [-127.52, 1673.68]],
+];
+const TENNIS_TERRACE = [[-129, 1647], [-99, 1648.37], [-100.3, 1677], [-130.3, 1675.62]];
 
 function exclusion(id, ring, extra = {}) {
   const surveyBox = surveyBoxFromRing(ring);
@@ -215,7 +224,7 @@ export const NA_UC_EXCLUSIONS = [
   exclusion('si-yuan-amenities-centre', ringBox(-8.0, 1554.0, 28.0, 1572.0), {
     name: 'Si Yuan Amenities Centre',
   }),
-  exclusion('united-college-tennis-courts', ringBox(-118.0, 1632.0, -78.0, 1666.0), {
+  exclusion('united-college-tennis-courts', TENNIS_TERRACE, {
     name: 'United College Tennis Courts', radius: 22,
   }),
 ];
@@ -250,7 +259,7 @@ export const NA_UC_LABELS = [
   labelAt('si-yuan', 'Si Yuan Amenities Centre', 10, 1562, 8, { band: 'far', priority: 21 }),
   labelAt('uc-plaza', 'United College Plaza', 52, 1518, 8, { band: 'far', priority: 22 }),
   labelAt('adam-schall', 'Adam Schall Residence', 118.37, 1481.97, 16, { band: 'far', priority: 23 }),
-  labelAt('uc-tennis', 'United College Tennis Courts', -98, 1649, 6, { band: 'far', priority: 24 }),
+  labelAt('uc-tennis', 'United College Tennis Courts', -114.85, 1662.02, 6, { band: 'far', priority: 24 }),
 ];
 
 function lerp(a, b, t) {
@@ -520,28 +529,6 @@ function outwardNormal(local, a, b, winding) {
     nz = -nz;
   }
   return [nx, nz, len];
-}
-
-function seatSurveyMass(THREE, getGroundY, ring) {
-  const ground = surveyRingGround(getGroundY, ring);
-  const group = new THREE.Group();
-  const [x, z] = surveyToScene(ground.east, ground.south);
-  group.position.set(x, ground.maxY, z);
-  group.userData.ground = ground;
-  group.userData.local = localRingFromSurvey(ring, ground.east, ground.south);
-  group.userData.ring = ring;
-  return group;
-}
-
-function addSurveySkirt(THREE, group, mats, local, ground) {
-  const drop = Math.max(0.85, ground.maxY - ground.minY + 0.7);
-  const skirtLocal = insetLocalRing(local, 1.025);
-  const skirt = extrudeLocalRing(THREE, skirtLocal, drop, mats.stoneDark, true);
-  skirt.position.y = -drop;
-  group.add(skirt);
-  const cap = extrudeLocalRing(THREE, skirtLocal, 0.16, mats.stone, false);
-  cap.position.y = -0.02;
-  group.add(cap);
 }
 
 function addSurveyRoof(THREE, group, mats, local, y) {
@@ -1259,18 +1246,63 @@ function buildUnitedPlaza(THREE, mats, getGroundY) {
 }
 
 function buildTennisCourts(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
+  // Seat both pitches on one terrace, with room behind each baseline.
+  const g = seatSurveyMass(THREE, getGroundY, TENNIS_TERRACE, 1);
   g.name = 'united-college-tennis-courts';
-  placeAt(g, -98.0, 1649.0, getGroundY);
-  box(THREE, g, 28, 0.12, 22, mats.courtClay, 0, 0.08, 0, false);
-  for (const [cx, cz] of [[-6.4, 0], [6.4, 0]]) {
-    box(THREE, g, 11.2, 0.06, 18.4, mats.courtGreen, cx, 0.16, cz, false);
-    box(THREE, g, 10.4, 0.03, 0.08, mats.white, cx, 0.2, cz, false);
-    box(THREE, g, 0.08, 0.03, 17.6, mats.white, cx, 0.2, cz, false);
-    box(THREE, g, 0.06, 1.05, 10.6, mats.metal, cx, 0.7, cz, false);
+  const { local, ground } = g.userData;
+  addSurveySkirt(THREE, g, mats, local, ground, 1);
+  const deck = extrudeLocalRing(THREE, local, 0.06, mats.courtClay, false);
+  deck.name = 'tennis-terrace';
+  deck.position.y = 0.14;
+  g.add(deck);
+
+  for (const ring of TENNIS_COURTS) {
+    const corners = ring.map(([e, s]) => {
+      const [x, z] = surveyToScene(e, s);
+      return [x - g.position.x, z - g.position.z];
+    });
+    const pitch = extrudeLocalRing(THREE, corners, 0.045, mats.courtGreen, false);
+    pitch.name = 'tennis-pitch';
+    pitch.position.y = 0.2;
+    g.add(pitch);
+
+    // Local X runs along the doubles sideline. The net crosses it.
+    const frame = new THREE.Group();
+    const [[x, z], [u, v], [a, b]] = corners;
+    frame.position.set((x + a) / 2, 0.279, (z + b) / 2);
+    frame.rotation.y = Math.atan2(z - v, u - x);
+    g.add(frame);
+    const length = 23.77 * SCALE;
+    const width = 10.97 * SCALE;
+    const singles = 8.23 * SCALE;
+    const service = 6.4 * SCALE;
+    for (const side of [-1, 1]) {
+      box(THREE, frame, 0.108, 0.03, width, mats.white, side * length / 2, 0, 0, false);
+      box(THREE, frame, 0.10, 0.03, singles, mats.white, side * service, 0, 0, false);
+      for (const w of [width, singles]) {
+        box(THREE, frame, length, 0.03, 0.10, mats.white, 0, 0, side * w / 2, false);
+      }
+      box(THREE, frame, 0.085, 0.62, 0.085, mats.metal, 0, 0.31, side * (width / 2 + 0.28));
+    }
+    box(THREE, frame, 2 * service, 0.03, 0.10, mats.white, 0, 0, 0, false);
+    box(THREE, frame, 0.034, 0.48, width + 0.56, mats.stoneDark, 0, 0.28, 0, false);
+    box(THREE, frame, 0.055, 0.05, width + 0.56, mats.white, 0, 0.55, 0, false);
   }
-  box(THREE, g, 28.4, 1.4, 0.08, mats.metal, 0, 0.8, 11.1, false);
-  box(THREE, g, 28.4, 1.4, 0.08, mats.metal, 0, 0.8, -11.1, false);
+
+  // Low open rail on the retaining wall at each end of the courts.
+  for (const i of [1, 3]) {
+    const [x, z] = local[i];
+    const [u, v] = local[(i + 1) % local.length];
+    const frame = new THREE.Group();
+    const span = Math.hypot(u - x, v - z);
+    frame.position.set((x + u) / 2, 0.2, (z + v) / 2);
+    frame.rotation.y = Math.atan2(z - v, u - x);
+    g.add(frame);
+    for (let j = 0; j <= 8; j++) {
+      box(THREE, frame, 0.08, 1.36, 0.08, mats.metal, (span - 0.24) * (j / 8 - 0.5), 0.68, 0.09);
+    }
+    box(THREE, frame, span, 0.085, 0.08, mats.metal, 0, 1.33, 0.09);
+  }
   return g;
 }
 
