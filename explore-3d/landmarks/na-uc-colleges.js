@@ -10,6 +10,8 @@
  * cantilevered library, Humanities ribbon bands, college hostels, Tsang Shiu Tim
  * arcade, Wu Chung stacked slabs, T.C. Cheng walkway, and United tennis courts.
  */
+import harbourData from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
+
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
 const ANCHOR_SOUTH = 2529;
@@ -151,6 +153,23 @@ const NA_PAVILION_RING = [
   [553, 1509], [575, 1509], [575, 1527], [553, 1527],
 ];
 
+// Keep the rendered envelope, road clearance and OSM suppression on one ring.
+function unitedSite(id, surveyId, osmIds, floors, wall, accent, core) {
+  const { roofSurvey, h, name } = harbourData.buildings.find((b) => b.id === 'cuhk-' + surveyId);
+  return { id, ring: roofSurvey, h, name, osmIds, floors, wall, accent, core };
+}
+
+const UNITED_SITES = [
+  unitedSite('tc-cheng-building', 'tc-cheng', [192, 357, 163, 76, 214], 5, 'white', 'trim', [34.1, 1546.6]),
+  unitedSite('wu-chung-library', 'wu-chung', [291, 162], 3, 'white', 'ivory', [32, 1582.1]),
+  unitedSite('cheung-chuk-shan-amenities', 'cheung-chuk-shan-amenities-building', [292, 111, 136], 3, 'white', 'ivory', [136.6, 1573]),
+  unitedSite('tsang-shiu-tim-building', 'tsang-shiu-tim', [289, 52], 4, 'ivory', 'white', [-5, 1630.2]),
+  unitedSite('adam-schall-residence', 'adam-schall-residence', [348, 94], 3, 'white', 'trim', [119, 1482.3]),
+  unitedSite('bethlehem-hall', 'bethlehem-hall', [288, 70], 5, 'mint', 'mintDeep', [179.6, 1530.4]),
+  unitedSite('chan-chun-ha-hostel', 'chan-chun-ha-hostel', [37, 43, 290], 9, 'ivory', 'white', [41, 1474.4]),
+  unitedSite('hang-seng-hall', 'hang-seng', [293, 238], 6, 'ivory', 'mintDeep', [51.5, 1366.1]),
+];
+
 export const NA_UC_EXCLUSIONS = [
   exclusion('humanities-building', NA_HUMANITIES_RING, { osmIds: [10, 266], name: 'Humanities Building' }),
   exclusion('cheng-ming-building', NA_CHENG_MING_RING, { osmIds: [32, 265], name: 'Cheng Ming Building' }),
@@ -173,36 +192,13 @@ export const NA_UC_EXCLUSIONS = [
   exclusion('chih-hsing-hall', NA_CHIH_HSING_RING, { osmIds: [114, 263], name: 'Chih Hsing Hall' }),
   exclusion('grace-tien-hall', NA_GRACE_TIEN_RING, { osmIds: [132, 231, 271], name: 'Grace Tien Hall' }),
   exclusion('daisy-li-hall', NA_DAISY_LI_RING, { osmIds: [78, 208, 269], name: 'Daisy Li Hall' }),
-  exclusion('tc-cheng-building', [
-    [-42.0, 1515.0], [47.0, 1515.0], [47.0, 1557.0], [-42.0, 1557.0],
-  ], { osmIds: [192, 357, 163, 76, 214], name: 'T.C. Cheng Building' }),
-  exclusion('wu-chung-library', [
-    [18.0, 1567.0], [46.0, 1567.0], [46.0, 1602.0], [18.0, 1602.0],
-  ], { osmIds: [291, 162], name: 'Wu Chung Library' }),
-  exclusion('cheung-chuk-shan-amenities', [
-    [85.0, 1560.0], [172.0, 1560.0], [172.0, 1592.0], [85.0, 1592.0],
-  ], { osmIds: [292, 111, 136], name: 'Cheung Chuk Shan Amenities Building' }),
-  exclusion('tsang-shiu-tim-building', [
-    [-24.0, 1625.0], [38.0, 1625.0], [38.0, 1638.0], [-24.0, 1638.0],
-  ], { osmIds: [289, 52], name: 'Tsang Shiu Tim Building' }),
+  ...UNITED_SITES.map(({ id, ring, osmIds, name }) => exclusion(id, ring, { osmIds, name })),
   exclusion('united-water-tower', ringBox(70.5, 1585.5, 84.5, 1597.5), {
     osmIds: [169], name: 'United College Water Tower', radius: 8,
   }),
   exclusion('united-college-plaza', ringBox(18.0, 1478.0, 92.0, 1564.0), {
     osmIds: [51], name: 'United College plaza / Si Yuan Amphitheatre',
   }),
-  exclusion('adam-schall-residence', [
-    [81.0, 1464.0], [157.0, 1464.0], [157.0, 1506.0], [81.0, 1506.0],
-  ], { osmIds: [348, 94], name: 'Adam Schall Residence' }),
-  exclusion('bethlehem-hall', [
-    [157.0, 1496.0], [190.0, 1496.0], [190.0, 1544.0], [157.0, 1544.0],
-  ], { osmIds: [288, 70], name: 'Bethlehem Hall' }),
-  exclusion('chan-chun-ha-hostel', [
-    [29.0, 1424.0], [65.0, 1424.0], [65.0, 1492.0], [29.0, 1492.0],
-  ], { osmIds: [37, 43, 290], name: 'Chan Chun Ha Hostel' }),
-  exclusion('hang-seng-hall', [
-    [28.0, 1349.0], [73.0, 1349.0], [73.0, 1395.0], [28.0, 1395.0],
-  ], { osmIds: [293, 238], name: 'Hang Seng Hall' }),
   exclusion('si-yuan-amenities-centre', ringBox(-8.0, 1554.0, 28.0, 1572.0), {
     name: 'Si Yuan Amenities Centre',
   }),
@@ -453,11 +449,6 @@ function addBanyan(THREE, parent, mats, x, y, z, scale = 1.6) {
   }
 }
 
-function roofTrim(THREE, parent, mats, w, d, y) {
-  box(THREE, parent, w + 0.28, 0.16, d + 0.28, mats.trim, 0, y, 0, false);
-  box(THREE, parent, w + 0.08, 0.1, d + 0.08, mats.roof, 0, y + 0.12, 0, false);
-}
-
 function windowGrid(THREE, parent, mats, w, d, floors, cols, y0, pitch, glassMat = mats.glassDeep) {
   const paneH = Math.min(0.7, pitch * 0.4);
   const paneW = Math.max(0.26, ((w - 1.1) / Math.max(2, cols)) * 0.58);
@@ -560,7 +551,7 @@ function insetLocalRing(local, scale) {
   return local.map(([x, z]) => [x * scale, z * scale]);
 }
 
-function outwardNormal(local, a, b) {
+function outwardNormal(local, a, b, winding) {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
   const len = Math.hypot(dx, dz) || 1;
@@ -568,7 +559,7 @@ function outwardNormal(local, a, b) {
   let nz = -dx / len;
   const mx = (a[0] + b[0]) * 0.5;
   const mz = (a[1] + b[1]) * 0.5;
-  if (nx * mx + nz * mz < 0) {
+  if ((winding ?? (nx * mx + nz * mz)) < 0) {
     nx = -nx;
     nz = -nz;
   }
@@ -612,7 +603,7 @@ function addRingWindows(THREE, parent, local, y0, height, floors, glassMat, fram
   for (let i = 0; i < local.length; i++) {
     const a = local[i];
     const b = local[(i + 1) % local.length];
-    const [nx, nz, len] = outwardNormal(local, a, b);
+    const [nx, nz, len] = outwardNormal(local, a, b, parent.userData.winding);
     if (len < 2.4) continue;
     const cols = Math.max(1, Math.round(len / 1.85));
     const yaw = Math.atan2(nx, nz);
@@ -636,7 +627,7 @@ function addRingRibbons(THREE, parent, mats, local, y0, height, floors, paneH = 
   for (let i = 0; i < local.length; i++) {
     const a = local[i];
     const b = local[(i + 1) % local.length];
-    const [nx, nz, len] = outwardNormal(local, a, b);
+    const [nx, nz, len] = outwardNormal(local, a, b, parent.userData.winding);
     if (len < 4.2) continue;
     const yaw = Math.atan2(nx, nz);
     const mx = (a[0] + b[0]) * 0.5 + nx * 0.06;
@@ -653,7 +644,7 @@ function addRingFins(THREE, parent, mats, local, y, h, minLen = 6.4, spacing = 1
   for (let i = 0; i < local.length; i++) {
     const a = local[i];
     const b = local[(i + 1) % local.length];
-    const [nx, nz, len] = outwardNormal(local, a, b);
+    const [nx, nz, len] = outwardNormal(local, a, b, parent.userData.winding);
     if (len < minLen) continue;
     const yaw = Math.atan2(nx, nz);
     const count = Math.max(2, Math.round(len / spacing));
@@ -671,7 +662,7 @@ function addRingColonnade(THREE, parent, mats, local, y, minSouth = true) {
   for (let i = 0; i < local.length; i++) {
     const a = local[i];
     const b = local[(i + 1) % local.length];
-    const [nx, nz, len] = outwardNormal(local, a, b);
+    const [nx, nz, len] = outwardNormal(local, a, b, parent.userData.winding);
     if (len < 4.2) continue;
     if (minSouth && nz < 0.2) continue;
     const count = Math.max(2, Math.round(len / 2.3));
@@ -682,61 +673,6 @@ function addRingColonnade(THREE, parent, mats, local, y, minSouth = true) {
       cyl(THREE, parent, 0.16, 0.18, y * 2, mats.white, x, y, z, 8);
     }
   }
-}
-
-function ribbonFace(THREE, parent, mats, span, y, faceZ, paneH = 0.72, inset = 0.08) {
-  box(THREE, parent, span * 0.92, paneH, 0.08, mats.glassDeep, 0, y, faceZ + Math.sign(faceZ) * inset, false);
-}
-
-function finRow(THREE, parent, mats, span, h, y, faceZ, count, finW = 0.16, finD = 0.28) {
-  const n = Math.max(2, count);
-  for (let i = 0; i <= n; i++) {
-    const t = -span / 2 + (span * i) / n;
-    box(THREE, parent, finW, h, finD, mats.fin, t, y, faceZ + Math.sign(faceZ || 1) * (finD * 0.35), false);
-  }
-}
-
-// Four outward-facing elevations, measured from the actual opaque wall faces.
-// Glass projects just beyond the wall but sits behind the fins and sill noses.
-function framedElevations(THREE, parent, mats, w, d, levels, paneH, baysX, baysZ, opts = {}) {
-  const { x = 0, z = 0, finW = 0.14, projection = 0.3, sillH = 0.16,
-    frame = mats.fin, sill = mats.trim, glazing = mats.recessedGlass,
-    margin = 0.58, continuous = false } = opts;
-  for (let side = 0; side < 4; side++) {
-    const lateral = side % 2 === 1;
-    const span = (lateral ? d : w) - 2 * margin;
-    const depth = (lateral ? w : d) / 2;
-    const bays = lateral ? baysZ : baysX;
-    const face = new THREE.Group();
-    face.position.set(x, 0, z);
-    face.rotation.y = side * Math.PI / 2;
-    parent.add(face);
-    for (const yy of levels) {
-      box(THREE, face, span, paneH, 0.08, glazing, 0, yy, depth + 0.045, false);
-      box(THREE, face, span + finW, sillH, projection + 0.08, sill,
-        0, yy - paneH / 2 - sillH / 2, depth + projection / 2 - 0.02, false);
-      box(THREE, face, span + finW, 0.1, projection, frame,
-        0, yy + paneH / 2 + 0.05, depth + projection / 2 - 0.02, false);
-      if (!continuous) finRow(THREE, face, mats, span, paneH + 0.12, yy, depth, bays, finW, projection);
-    }
-    if (continuous) {
-      const bottom = levels[0] - paneH / 2 - sillH;
-      const top = levels[levels.length - 1] + paneH / 2 + 0.1;
-      for (let i = 0; i <= bays; i++) {
-        box(THREE, face, finW, top - bottom, projection, frame,
-          -span / 2 + i * span / bays, (bottom + top) / 2, depth + projection * 0.35, false);
-      }
-    }
-  }
-}
-
-function colonnade(THREE, parent, mats, span, z, y0, h, count) {
-  const n = Math.max(3, count);
-  for (let i = 0; i < n; i++) {
-    const t = -span / 2 + (span * (i + 0.5)) / n;
-    box(THREE, parent, 0.28, h, 0.28, mats.white, t, y0 + h / 2, z);
-  }
-  box(THREE, parent, span + 0.4, 0.16, 1.35, mats.trim, 0, y0 + h + 0.08, z, false);
 }
 
 function stairFlight(THREE, parent, mats, w, steps, x, z0, dir = 1) {
@@ -1050,36 +986,6 @@ function buildHumanities(THREE, mats, getGroundY) {
   return g;
 }
 
-function hostelTower(THREE, mats, name, east, south, wM, dM, hM, floors, getGroundY, wall, accent) {
-  const g = new THREE.Group();
-  g.name = name;
-  placeAt(g, east, south, getGroundY);
-  const w = wM * SCALE;
-  const d = dM * SCALE;
-  const h = hM * SCALE;
-  box(THREE, g, w + 0.55, 0.85, d + 0.55, mats.stone, 0, 0.42, 0);
-  box(THREE, g, w, h, d, wall, 0, 0.85 + h / 2, 0);
-  const floorH = h / Math.max(3, floors);
-  for (let i = 0; i < floors; i++) {
-    const yy = 0.85 + floorH * (i + 0.52);
-    ribbonFace(THREE, g, mats, w, yy, d / 2, Math.min(0.78, floorH * 0.42));
-    ribbonFace(THREE, g, mats, w, yy, -d / 2, Math.min(0.7, floorH * 0.38));
-    box(THREE, g, w + 0.35, 0.08, 0.42, accent, 0, yy - floorH * 0.38, d / 2 + 0.22, false);
-    box(THREE, g, w + 0.35, 0.08, 0.42, accent, 0, yy - floorH * 0.38, -d / 2 - 0.22, false);
-    const cols = Math.max(4, Math.round(wM / 4.2));
-    for (let c = 0; c < cols; c++) {
-      const xx = -w / 2 + 0.8 + (c + 0.5) * ((w - 1.6) / cols);
-      box(THREE, g, Math.min(1.15, w / cols * 0.55), Math.min(0.7, floorH * 0.38), 0.07, mats.glassDeep, xx, yy, d / 2 + 0.05, false);
-    }
-  }
-  // Vertical stair / service cores.
-  box(THREE, g, 2.3, h + 0.6, 2.6, mats.ivory, w / 2 - 1.3, 0.85 + (h + 0.6) / 2, 0);
-  box(THREE, g, 2.1, h + 0.4, 2.4, mats.finBlue, -w / 2 + 1.2, 0.85 + (h + 0.4) / 2, d * 0.12);
-  roofTrim(THREE, g, mats, w, d, 0.85 + h + 0.08);
-  box(THREE, g, 3.2, 1.05, 2.4, mats.roof, w * 0.16, 1.55 + h, 0);
-  return g;
-}
-
 function buildMeiYunTang(THREE, mats, getGroundY) {
   const g = seatSurveyMass(THREE, getGroundY, NA_MEI_YUN_RING);
   g.name = 'mei-yun-tang';
@@ -1237,110 +1143,61 @@ function buildNewAsiaLandscape(THREE, mats, getGroundY) {
   return g;
 }
 
-function buildWuChungLibrary(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'wu-chung-library';
-  placeAt(g, 32.0, 1585.0, getGroundY);
-  const w = 27.8 * SCALE;
-  const d = 35.3 * SCALE;
-  box(THREE, g, w + 0.5, 0.9, d + 0.5, mats.stone, 0, 0.45, 0);
+function buildUnitedSite(THREE, mats, getGroundY, site) {
+  const g = seatSurveyMass(THREE, getGroundY, site.ring);
+  g.name = site.id;
+  const { local, ground } = g.userData;
+  // Recesses on the hostel wings can face the centre. Use winding for
+  // these walls and their scaled tiers so glazing always faces outside.
+  g.userData.winding = Math.sign(local.reduce((sum, [x, z], i) => {
+    const next = local[(i + 1) % local.length];
+    return sum + x * next[1] - z * next[0];
+  }, 0));
+  const h = site.h * SCALE;
+  const pitch = h / site.floors;
+  addSurveySkirt(THREE, g, mats, local, ground);
 
-  // Slab dimensions are shared by the concrete, glazing and exterior waffle
-  // frames so even the deepest cantilever cannot bury its window ribbons.
-  const tiers = [
-    { sw: w, sd: d, height: 3.3, cy: 2.55, wy: 2.52, ph: 1.1, nx: 8, nz: 10, wall: mats.white },
-    { sw: w + 7.2, sd: d + 4.6, height: 2.95, cy: 5.65, wy: 5.59, ph: 1.14, nx: 12, nz: 13, wall: mats.ivory },
-    { sw: w + 9.6, sd: d + 6.0, height: 2.85, cy: 8.4, wy: 8.28, ph: 1.12, nx: 13, nz: 14, wall: mats.white },
-  ];
-  for (const { sw, sd, height, cy, wy, ph, nx, nz, wall } of tiers) {
-    box(THREE, g, sw, height, sd, wall, 0, cy, 0);
-    framedElevations(THREE, g, mats, sw, sd, [wy], ph, nx, nz, {
-      finW: 0.17, projection: 0.46, sillH: 0.22, margin: 0.48,
-      frame: mats.white, sill: mats.ivory, glazing: mats.recessedGlass, continuous: true,
-    });
-    // Projecting horizontal eyebrows leave a shadow reveal above the dark glass.
-    box(THREE, g, sw + 0.94, 0.22, sd + 0.94, mats.ivory, 0, wy + ph / 2 + 0.21, 0, false);
-    box(THREE, g, sw + 0.68, 0.14, sd + 0.68, mats.trim, 0, cy - height / 2 + 0.08, 0, false);
+  function slab(ring, y, depth, material) {
+    const mesh = extrudeLocalRing(THREE, ring, depth, material);
+    mesh.position.y = y;
+    g.add(mesh);
   }
-  for (const { sw, sd, wy, ph } of tiers.slice(1)) {
-    for (const sign of [-1, 1]) {
-      const bevel = box(THREE, g, sw + 0.48, 0.26, 0.45, mats.ivory,
-        0, wy + ph / 2 + 0.4, sign * (sd / 2 + 0.18), false);
-      bevel.rotation.x = -sign * 0.36;
-      const sideBevel = box(THREE, g, 0.45, 0.26, sd + 0.48, mats.ivory,
-        sign * (sw / 2 + 0.18), wy + ph / 2 + 0.4, 0, false);
-      sideBevel.rotation.z = sign * 0.36;
+
+  if (site.id === 'wu-chung-library') {
+    // The survey describes the outermost cantilever. Step the lower
+    // floors inward, preserving the corner recesses and clerestory.
+    for (const [i, scale] of [0.74, 0.9, 1].entries()) {
+      const tier = insetLocalRing(local, scale);
+      slab(tier, i * pitch, pitch - 0.32, mats.white);
+      addRingRibbons(THREE, g, mats, tier, i * pitch, pitch, 1, 1.25);
+      addRingFins(THREE, g, mats, tier, (i + 0.55) * pitch, 1.55, 4, 1.45);
+      slab(tier, (i + 1) * pitch - 0.32, 0.32, mats.ivory);
+    }
+  } else {
+    slab(local, 0, h, mats[site.wall]);
+    if (site.id === 'cheung-chuk-shan-amenities') {
+      // Glazed gym above the lower ribbon windows.
+      addRingRibbons(THREE, g, mats, local, 0, pitch * 2, 2, 0.8);
+      addRingRibbons(THREE, g, mats, local, pitch * 2, pitch, 1, 1.65);
+      addRingFins(THREE, g, mats, local, h - pitch / 2, pitch, 6, 2.1);
+    } else if (site.id === 'tc-cheng-building' || site.id === 'tsang-shiu-tim-building') {
+      addRingRibbons(THREE, g, mats, local, 0, h, site.floors, 0.84);
+      addRingFins(THREE, g, mats, local, h / 2, h, 5, 1.8);
+      addRingColonnade(THREE, g, mats, local, pitch / 2, false);
+    } else {
+      addRingWindows(THREE, g, local, 0, h, site.floors, mats.glassDeep, mats[site.accent]);
+      for (let i = 1; i < site.floors; i++) {
+        slab(insetLocalRing(local, 1.01), i * pitch, 0.11, mats[site.accent]);
+      }
     }
   }
-  // Continuous dark clerestory below a thin, contrasting concrete roof coping.
-  const topW = tiers[2].sw;
-  const topD = tiers[2].sd;
-  box(THREE, g, topW + 0.54, 0.18, topD + 0.54, mats.limestone, 0, 9.79, 0, false);
-  box(THREE, g, topW - 0.34, 0.55, topD - 0.34, mats.recessedGlass, 0, 10.14, 0, false);
-  box(THREE, g, topW + 0.26, 0.14, topD + 0.26, mats.slate, 0, 10.47, 0, false);
-  box(THREE, g, topW + 0.58, 0.16, topD + 0.58, mats.ivory, 0, 10.61, 0, false);
-
-  // Twin board-formed stair towers with rounded crowns, matching the Wu Chung photo.
-  for (const sx of [-3.55, 3.55]) {
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.4, 20.4, 28), mats.ivory);
-    shaft.scale.set(1.08, 1, 0.74);
-    shaft.position.set(sx, 10.4, 0.15);
-    addMesh(g, shaft, true);
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.25, 2.8, 24, 1, false, 0, Math.PI), mats.ivory);
-    crown.scale.set(1.08, 1, 0.74);
-    crown.position.set(sx, 21.1, 0.15);
-    addMesh(g, crown, true);
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2;
-      box(
-        THREE, g, 0.07, 16.8, 0.07, mats.rawTowerDark,
-        sx + Math.cos(a) * 2.05, 8.8, 0.15 + Math.sin(a) * 1.42, false,
-      );
-    }
-    box(THREE, g, 0.16, 12.4, 0.55, mats.glassDeep, sx, 8.2, 1.72, false);
-  }
-
-  colonnade(THREE, g, mats, 12.6, -d / 2 - 1.5, 0.9, 2.5, 6);
-  box(THREE, g, 8.2, 2.4, 0.1, mats.glassLite, 0, 1.7, -d / 2 - 0.46, false);
-  stairFlight(THREE, g, mats, 10.4, 5, 0, -d / 2 - 4.4, -1);
-  return g;
-}
-
-function buildTCCheng(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'tc-cheng-building';
-  placeAt(g, 20.52, 1546.59, getGroundY);
-  const w = 53 * SCALE;
-  const d = 14 * SCALE;
-  const h = 18.0 * SCALE;
-  box(THREE, g, w + 0.5, 0.8, d + 0.5, mats.stone, 0, 0.4, 0);
-  box(THREE, g, w, h, d, mats.white, 0, 0.8 + h / 2, 0);
-  // West teaching return from OSM wings, with its own facade origin and roof.
-  const wing = new THREE.Group();
-  wing.position.set(-w / 2 - 6.4, 0, -4.2);
-  g.add(wing);
-  const wingW = 22 * SCALE;
-  const wingD = 18 * SCALE;
-  const wingH = 16.4 * SCALE;
-  box(THREE, wing, wingW + 0.38, 0.8, wingD + 0.38, mats.stone, 0, 0.4, 0);
-  box(THREE, wing, wingW, wingH, wingD, mats.ivory, 0, 0.8 + wingH / 2, 0);
-  framedElevations(THREE, g, mats, w, d, [1.9, 3.75, 5.6, 7.45, 9.3], 0.86, 14, 4, {
-    finW: 0.19, projection: 0.34, sillH: 0.23, frame: mats.white,
-    sill: mats.stone, margin: 0.52, continuous: true,
-  });
-  framedElevations(THREE, wing, mats, wingW, wingD, [1.84, 3.58, 5.32, 7.06, 8.8], 0.8, 6, 5, {
-    finW: 0.2, projection: 0.32, sillH: 0.22, frame: mats.ivory,
-    sill: mats.trim, margin: 0.54, continuous: true,
-  });
-  roofTrim(THREE, wing, mats, wingW, wingD, 0.8 + wingH + 0.08);
-  roofTrim(THREE, g, mats, w, d, 0.8 + h + 0.08);
-
-  // Covered walkway along United Road.
-  box(THREE, g, w + 8, 0.18, 4.6, mats.trim, -2, 3.15, d / 2 + 2.6, false);
-  for (let i = 0; i < 10; i++) {
-    const t = -w / 2 + 2 + i * ((w + 4) / 9);
-    box(THREE, g, 0.26, 2.9, 0.26, mats.white, t, 1.55, d / 2 + 4.4);
-  }
+  slab(local, h, 0.15, mats.roof);
+  // Place services inside a broad part of each roof, away from its cutouts.
+  const [x, z] = surveyToScene(...site.core);
+  const dx = x - g.position.x;
+  const dz = z - g.position.z;
+  box(THREE, g, 3.2, 0.88, 2.4, mats.ivory, dx, h + 0.59, dz);
+  box(THREE, g, 3.4, 0.14, 2.6, mats.trim, dx, h + 1.1, dz);
   return g;
 }
 
@@ -1362,121 +1219,6 @@ function buildSiYuanAmenities(THREE, mats, getGroundY) {
   box(THREE, g, 16.8, 0.12, 4.4, mats.pave, 0, 0.1, 6.4, false);
   for (let i = 0; i < 4; i++) {
     box(THREE, g, 10.4, 0.12, 0.7, mats.step, 0, 0.08 + i * 0.12, 8.2 - i * 0.4, false);
-  }
-  return g;
-}
-
-function buildCheungChukShan(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'cheung-chuk-shan-amenities';
-  placeAt(g, 121.41, 1574.96, getGroundY);
-  const w = 62 * SCALE;
-  const d = 23 * SCALE;
-  box(THREE, g, w + 0.5, 0.8, d + 0.5, mats.stone, 0, 0.4, 0);
-  box(THREE, g, w, 8.4, d, mats.white, 0, 5.0, 0);
-  // Cantilevered gymnasium volume.
-  box(THREE, g, 24 * SCALE, 5.6, d + 1.6, mats.ivory, w / 2 - 7.2, 10.4, 0);
-  box(THREE, g, 18.4, 2.4, 0.12, mats.glassDeep, w / 2 - 7.2, 8.6, d / 2 + 0.9, false);
-  cyl(THREE, g, 0.7, 0.7, 0.35, mats.concrete, w / 2 - 12.4, 6.4, d / 2 + 0.2, 12);
-  cyl(THREE, g, 0.7, 0.7, 0.35, mats.concrete, w / 2 - 2.2, 6.4, d / 2 + 0.2, 12);
-  for (let i = 0; i < 3; i++) {
-    ribbonFace(THREE, g, mats, w - 14, 2.0 + i * 2.15, -d / 2, 0.7);
-  }
-  roofTrim(THREE, g, mats, w, d, 9.3);
-  box(THREE, g, 24 * SCALE + 0.3, 0.16, d + 1.9, mats.roof, w / 2 - 7.2, 13.3, 0, false);
-  return g;
-}
-
-function buildTsangShiuTim(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'tsang-shiu-tim-building';
-  placeAt(g, 6.86, 1630.07, getGroundY);
-  const w = 61 * SCALE;
-  const d = 12.5 * SCALE;
-  const h = 15.0 * SCALE;
-  box(THREE, g, w + 0.4, 0.7, d + 0.4, mats.stone, 0, 0.35, 0);
-  box(THREE, g, w, h, d, mats.ivory, 0, 0.7 + h / 2, 0);
-  for (let i = 0; i < 4; i++) {
-    const yy = 1.7 + i * 1.85;
-    ribbonFace(THREE, g, mats, w, yy, d / 2, 0.7);
-    ribbonFace(THREE, g, mats, w, yy, -d / 2, 0.66);
-    box(THREE, g, w + 0.2, 0.12, 0.28, mats.trim, 0, yy + 0.48, d / 2 + 0.16, false);
-  }
-  finRow(THREE, g, mats, w, h * 0.96, 0.7 + h / 2, -d / 2, 20, 0.2, 0.46);
-  finRow(THREE, g, mats, w, h * 0.74, 0.7 + h * 0.55, d / 2, 16, 0.14, 0.3);
-  windowGrid(THREE, g, mats, w, d, 4, 20, 1.7, 1.85, mats.glassDeep);
-  colonnade(THREE, g, mats, w * 0.86, -d / 2 - 1.2, 0.7, 2.4, 16);
-  box(THREE, g, w + 0.5, 0.16, 0.36, mats.terracotta, 0, 0.7 + h * 0.72, d / 2 + 0.22, false);
-  box(THREE, g, w + 0.4, 0.18, 0.36, mats.terracotta, 0, 0.7 + h * 0.52, d / 2 + 0.2, false);
-  box(THREE, g, w + 0.35, 0.14, 0.3, mats.limestone, 0, 0.7 + h * 0.28, d / 2 + 0.18, false);
-  box(THREE, g, w + 0.4, 0.12, 0.28, mats.limestone, 0, 0.7 + h * 0.88, d / 2 + 0.18, false);
-  box(THREE, g, w * 0.7, 0.12, 2.4, mats.lawn, 0, 0.7 + h + 0.22, 0, false);
-  roofTrim(THREE, g, mats, w, d, 0.7 + h + 0.08);
-  stairFlight(THREE, g, mats, 10.4, 7, 0, -d / 2 - 4.2, -1);
-  box(THREE, g, 22, 0.14, 8.2, mats.pave, 0, 0.1, -d / 2 - 8.0, false);
-  box(THREE, g, 14, 0.12, 5.4, mats.lawnLite, -8.4, 0.16, -d / 2 - 12.4, false);
-  box(THREE, g, 12, 0.12, 5.0, mats.lawn, 8.6, 0.16, -d / 2 - 12.2, false);
-  return g;
-}
-
-function buildAdamSchall(THREE, mats, getGroundY) {
-  const g = hostelTower(
-    THREE, mats, 'adam-schall-residence', 118.37, 1481.97, 52, 28, 11.5, 3, getGroundY, mats.white, mats.trim,
-  );
-  // Ivy-covered cylindrical stair towers and hillside lawn terraces.
-  for (const sx of [-8.4, 8.4]) {
-    cyl(THREE, g, 1.65, 1.75, 9.4, mats.ivy, sx, 5.1, 6.8, 16);
-    cyl(THREE, g, 1.28, 1.32, 9.1, mats.concrete, sx, 4.95, 6.8, 12);
-  }
-  const d = 28 * SCALE;
-  for (let i = 0; i < 4; i++) {
-    box(THREE, g, 24 - i * 1.5, 0.18, 4.6, i % 2 ? mats.lawn : mats.lawnLite, 0, 0.12 + i * 0.2, d / 2 + 3.6 + i * 1.7, false);
-  }
-  box(THREE, g, 18, 0.1, 3.2, mats.paveLite, 0, 0.1, d / 2 + 11.4, false);
-  box(THREE, g, 52 * SCALE + 0.4, 0.16, 0.28, mats.terracotta, 0, 3.4, 28 * SCALE / 2 + 0.16, false);
-  windowGrid(THREE, g, mats, 52 * SCALE, 28 * SCALE, 3, 12, 1.7, 1.85, mats.glassDeep);
-  addTree(THREE, g, mats, -12.4, 0.2, 8.8, 1.2);
-  addTree(THREE, g, mats, 12.8, 0.2, 9.2, 1.15);
-  return g;
-}
-
-function buildChanChunHa(THREE, mats, getGroundY) {
-  const g = hostelTower(
-    THREE, mats, 'chan-chun-ha-hostel', 44.49, 1466.64, 28, 42, 33.0, 9, getGroundY, mats.ivory, mats.white,
-  );
-  // External zigzag stair and curved entrance pavilion.
-  const d = 42 * SCALE;
-  for (let i = 0; i < 9; i++) {
-    box(THREE, g, 2.6, 0.12, 1.5, mats.trim, 8.6, 1.4 + i * 1.85, d / 2 + 0.9, false);
-    box(THREE, g, 0.08, 0.7, 1.5, mats.metal, 9.8, 1.8 + i * 1.85, d / 2 + 0.9, false);
-  }
-  const curve = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.5, 3.2, 18, 1, false, 0, Math.PI), mats.white);
-  curve.position.set(-4.2, 1.8, d / 2 + 1.6);
-  addMesh(g, curve, true);
-  box(THREE, g, 6.4, 2.2, 0.1, mats.glassLite, -4.2, 1.5, d / 2 + 3.3, false);
-  return g;
-}
-
-function buildUnitedHostels(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'united-college-hostels';
-  g.add(buildAdamSchall(THREE, mats, getGroundY));
-  g.add(hostelTower(THREE, mats, 'bethlehem-hall', 173.51, 1520.14, 24, 36, 17.1, 5, getGroundY, mats.mint, mats.mintDeep));
-  g.add(buildChanChunHa(THREE, mats, getGroundY));
-  g.add(hostelTower(THREE, mats, 'hang-seng-hall', 54.07, 1370.09, 36, 34, 22.3, 6, getGroundY, mats.ivory, mats.mintDeep));
-  const hang = g.getObjectByName('hang-seng-hall');
-  if (hang) {
-    cyl(THREE, hang, 1.5, 1.6, 14.2, mats.white, 8.4, 7.4, 6.2, 14);
-    box(THREE, hang, 36 * SCALE + 0.3, 0.14, 0.26, mats.terracotta, 0, 4.2, 34 * SCALE / 2 + 0.16, false);
-    box(THREE, hang, 18, 0.12, 6.4, mats.limestone, 0, 0.12, 34 * SCALE / 2 + 4.2, false);
-    windowGrid(THREE, hang, mats, 36 * SCALE, 34 * SCALE, 6, 8, 1.7, 1.85, mats.glassDeep);
-  }
-  const beth = g.getObjectByName('bethlehem-hall');
-  if (beth) {
-    cyl(THREE, beth, 1.35, 1.45, 11.4, mats.white, -5.6, 6.1, 8.2, 14);
-    cyl(THREE, beth, 1.35, 1.45, 11.4, mats.white, 5.6, 6.1, 8.2, 14);
-    box(THREE, beth, 24 * SCALE + 0.3, 0.14, 0.26, mats.limestone, 0, 3.6, 36 * SCALE / 2 + 0.16, false);
-    windowGrid(THREE, beth, mats, 24 * SCALE, 36 * SCALE, 5, 6, 1.7, 1.85, mats.glassDeep);
   }
   return g;
 }
@@ -1593,13 +1335,9 @@ export function createNaUcLandmarks(THREE, helpers = {}) {
   root.add(buildNewAsiaHostels(THREE, mats, getGroundY));
   root.add(buildNewAsiaLandscape(THREE, mats, getGroundY));
   root.add(buildUnitedWaterTower(THREE, mats, getGroundY));
-  root.add(buildTCCheng(THREE, mats, getGroundY));
+  for (const site of UNITED_SITES) root.add(buildUnitedSite(THREE, mats, getGroundY, site));
   root.add(buildSiYuanAmenities(THREE, mats, getGroundY));
-  root.add(buildWuChungLibrary(THREE, mats, getGroundY));
-  root.add(buildCheungChukShan(THREE, mats, getGroundY));
-  root.add(buildTsangShiuTim(THREE, mats, getGroundY));
   root.add(buildUnitedPlaza(THREE, mats, getGroundY));
-  root.add(buildUnitedHostels(THREE, mats, getGroundY));
   root.add(buildTennisCourts(THREE, mats, getGroundY));
   root.add(buildUnitedLandscape(THREE, mats, getGroundY));
   root.userData.exclusions = NA_UC_EXCLUSIONS;

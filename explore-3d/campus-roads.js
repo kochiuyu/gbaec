@@ -1006,6 +1006,20 @@ function inWalkthroughStationCore(east, south, pad = 0) {
     && south >= 2388 - pad && south <= 2496 + pad;
 }
 
+// Clipping the OSM service roads at the surveyed walls leaves three
+// disconnected pieces on United College terraces. Only omit whole runs
+// contained within these gaps, never a road continuing past a building.
+const UNITED_TERRACE_GAPS = [
+  [30, 1376, 46, 1391],    // Hang Seng Hall
+  [147, 1507, 170, 1532],  // Bethlehem Hall
+  [-28, 1636, -13, 1646],  // Tsang Shiu Tim Building
+];
+
+function isolatedTerraceRun(run) {
+  return UNITED_TERRACE_GAPS.some(([west, north, east, south]) =>
+    run.every((f) => f.e >= west && f.e <= east && f.s >= north && f.s <= south));
+}
+
 function inRoadKeepClear(east, south, pad = 0) {
   return inCytKeepClear(east, south, pad)
     || inStationKeepClear(east, south, pad)
@@ -1892,7 +1906,7 @@ export function createCampusRoads(THREE, options) {
       const radius = half / SCALE + margin + quarter;
       return inBuilding(a.e, a.s, radius) || inBuilding(e, s, radius)
         || inBuilding(b.e, b.s, radius);
-    });
+    }).filter((run) => !isolatedTerraceRun(run));
     if (runs.length) renderedRoadCount++;
     for (const run of runs) {
       roadFrames.push(run);
