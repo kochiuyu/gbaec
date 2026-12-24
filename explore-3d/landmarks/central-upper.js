@@ -11,6 +11,7 @@
  * Run Run Shaw rainbow fins, Mong Man Wai lime shaft, Lee Shau Kee,
  * Benjamin Franklin Centre and the 50 m pool.
  */
+import { EAST_CAMPUS_SITES, buildEastCampus } from './east-campus.js';
 import { harbourSite, buildHillsideHall, roofFrame, seatSurveyMass, addSurveySkirt, extrudeLocalRing } from './survey-building.js';
 
 const SCALE = 0.55;
@@ -277,6 +278,7 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   surveyedExclusion(LI_DAK_SUM),
   surveyedExclusion(FUNG_KING_HEY),
   surveyedExclusion(FOK_YING_TUNG),
+  ...EAST_CAMPUS_SITES.map(surveyedExclusion),
   surveyedExclusion(RECEIVER),
   surveyedExclusion(RECEIVER_NORTH),
   surveyedExclusion(RECEIVER_SOUTH),
@@ -2635,6 +2637,7 @@ export function createCentralUpperLandmarks(THREE, helpers = {}) {
   root.add(buildChoYiuHall(THREE, mats, getGroundY));
   root.add(buildScienceCentre(THREE, mats, getGroundY));
   root.add(buildRemoteSensingLab(THREE, mats, getGroundY));
+  root.add(buildEastCampus(THREE, mats, getGroundY));
   root.add(buildReceivingStation(THREE, mats, getGroundY));
   for (const site of [FUNG_KING_HEY, LEE_SHAU_KEE, LEE_NORTH, LEE_SOUTH, LI_DAK_SUM]) {
     root.add(buildWestMallWing(THREE, mats, getGroundY, site));
