@@ -261,6 +261,12 @@ const LEUNG_KAU_KUI_LOOP = '544782538';
 const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
 const LIBRARY_RETURN = '135266017';
+// These ways split a single carriageway around the traffic islands.
+// Giving each its own pair of sidewalks closes the adjoining lanes.
+const CHAK_CENTRE = [900, 2551];
+const CHAK_CIRCLE = new Set(['41384825', '435904515', '600387032']);
+const CHAK_ARMS = new Set(['1160541673', '1160541675', '524522013', '524522014', '843154082', '41384803']);
+const SUI_CHEUNG_STREET = '524522015';
 const FULTON_DRIVE = '527663052';
 const ADMIN_DRIVE = '135266018';
 const ART_MUSEUM_DRIVE = '135265604';
@@ -276,6 +282,11 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === SUI_CHEUNG_STREET) {
+    // Ease the bend inland so the outer sidewalk stays clear of the
+    // cycle track at the narrow point of the seawall.
+    return [line[0], line[1], [928.3, 2544], [923.3, 2561], [921.8, 2573], [920.7, 2585.4], line[3]];
+  }
   if (id === LEUNG_KAU_KUI_LOOP) {
     // Round the projecting services on the downhill face. Meet the
     // cross-drive at its bend and keep the south fork at the original node.
@@ -971,6 +982,17 @@ function inUnitedJunction(e, s) {
     || hypot2(e, s, -98.6, 1636) < 9.5;
 }
 
+// The four split approaches share a narrow strip with the bypass.
+// End their kerbs outside the merges, including the long north taper.
+function inChakJunction(e, s) {
+  return (e > 866 && e < 944 && s > 2509 && s < 2627)
+    || (e > 908 && e < 944 && s > 2440 && s <= 2509);
+}
+
+function inOpenJunction(e, s) {
+  return inUnitedJunction(e, s) || inChakJunction(e, s);
+}
+
 function buildRoad(buffers, frames, getGroundY, opts) {
   const half = opts.half;
   const sidewalk = opts.sidewalk;
@@ -994,8 +1016,8 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   );
   // Keep the asphalt continuous through the T, but open its kerbs and
   // retaining edges at the branch mouth. Do not resample across that gap.
-  const approaches = opts.united
-    ? contiguousRuns(frames, (f) => inUnitedJunction(f.e, f.s))
+  const approaches = opts.junction
+    ? contiguousRuns(frames, (f) => inOpenJunction(f.e, f.s))
     : [frames];
   const edgeRuns = opts.junctions
     ? contiguousRuns(frames, (f) => opts.junctions.some(([e, s]) => hypot2(f.e, f.s, e, s) < 6.5))
@@ -1046,7 +1068,31 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     }
   }
 
-  if (opts.markings) {
+  if (opts.junction && frames.some((f) => inChakJunction(f.e, f.s))) {
+    // Open kerbs still need a footing. Along the seawall the road deck
+    // can sit several metres above the unfilled terrain.
+    emitSkirt(buffers.skirt, frames, getGroundY, half, -1, deckOf);
+    emitSkirt(buffers.skirt, frames, getGroundY, half, 1, deckOf);
+  }
+  if (opts.circle) {
+    // All three arcs run clockwise. Keep the continuous inner kerb
+    // and just the lane divider through the open branch mouths.
+    emitStrip(buffers.curb, frames, half, half + 0.23, deckOf, (f) => deckOf(f) + 0.1, 0, 1);
+    const [cx, cz] = surveyToScene(...CHAK_CENTRE);
+    const turf = buffers.verge;
+    const centre = turf.vert(cx, Math.max(getGroundY(cx, cz) + 0.2, 0.21), cz, 0.5, 0.5);
+    let prev;
+    for (const f of frames) {
+      const [x, z] = offsetPoint(f, half + 0.23);
+      const point = turf.vert(x, deckOf(f) + 0.1, z, f.nx, f.nz);
+      if (prev !== undefined) turf.tri(centre, point, prev);
+      prev = point;
+    }
+    emitCentreDashes(buffers.white, frames, deckOf, 0.075);
+  }
+  if (opts.bypass) {
+    emitCentreDashes(buffers.white, frames, deckOf, 0.085);
+  } else if (opts.markings) {
     for (const run of approaches) {
       emitCentreDashes(buffers.white, run, deckOf, 0.09);
       emitLaneDashes(buffers.white, run, deckOf, half);
@@ -1309,7 +1355,7 @@ function clearRoadRuns(frames, half, sidewalk, blockedEdge) {
 }
 
 // Test planting points against the actual smoothed and clipped decks,
-// including junction aprons. Keep the index only while planting the forest.
+// including junction aprons. Reuse the index for the waterfront lawns.
 export function roadSurfaceClearance(group) {
   const triangles = [];
   for (const name of ['campus-roads', 'campus-sidewalks', 'campus-footpaths']) {
@@ -1329,7 +1375,7 @@ export function roadSurfaceClearance(group) {
 // Per-build spatial index, in survey metres. Accept the campus ring format
 // as well as nested Polygon/MultiPolygon coordinate arrays. Outer rings are
 // sufficient here: a courtyard is not a through-road.
-function makeBuildingClearance(buildings) {
+export function makeBuildingClearance(buildings) {
   const cell = 48;
   const grid = new Map();
   const key = (x, z) => `${x}:${z}`;
@@ -1643,7 +1689,8 @@ function addRoadLamps(group, frames, getGroundY, lateral) {
     // Test the actual offset pole, not the centreline. Include the arm and
     // luminaire, which reach just over one scene unit from the pole axis.
     const [east, south] = sceneToSurvey(x, z);
-    if (inUnitedJunction(east, south) || roadFixtureBlocked(group, east, south, 1.05 / SCALE)
+    if (inOpenJunction(east, south)
+      || roadFixtureBlocked(group, east, south, 1.05 / SCALE)
       || lampInsideRestoredBuilding(x, z)) continue;
     const y = getGroundY(x, z);
     const lamp = new THREE.Group();
@@ -2135,6 +2182,7 @@ export function createCampusRoads(THREE, options) {
   const osmList = (osmRoads && osmRoads.roads) || [];
   const rawRoads = [];
   const bendSteps = new Map();
+  const roadIds = [];
   const roadHalves = [];
   const roadMargins = [];
   for (const road of osmList) {
@@ -2148,6 +2196,7 @@ export function createCampusRoads(THREE, options) {
     if (id === CHUNG_CHI_HOSTELS) {
       // The two service spurs share the residential road between
       // their junctions. Do not draw a second strip over that road.
+      roadIds.push(id);
       rawRoads.push([YING_LIN_TURN, [609, 2056], [610, 2064], [614, 2067],
         [622, 2070], [631, 2071], [646, 2073]]);
       roadHalves.push(SINGLE_LANE_HALF);
@@ -2158,6 +2207,7 @@ export function createCampusRoads(THREE, options) {
       // between Lee Woo Sing and Chan Chun Ha Hostel.
       const bend = line.findIndex(([e, s]) => e === 11 && s === 1361.7);
       if (bend > 0) {
+        roadIds.push(id);
         rawRoads.push(line.slice(0, bend + 1));
         roadHalves.push(1.85);
         roadMargins.push(0.8);
@@ -2170,11 +2220,15 @@ export function createCampusRoads(THREE, options) {
     if (id === LIBRARY_RETURN || id === ADMIN_DRIVE || id === FULTON_DRIVE) bendSteps.set(rawRoads.length, 0.64);
     if (id === LEUNG_KAU_KUI_LOOP || id === FUNG_KING_HEY_SPUR) bendSteps.set(rawRoads.length, 0.52);
     if (id === FUNG_KING_HEY_DRIVE || id === '230238512') bendSteps.set(rawRoads.length, 0.55);
+    if (CHAK_CIRCLE.has(id) || CHAK_ARMS.has(id) || id === SUI_CHEUNG_STREET) {
+      bendSteps.set(rawRoads.length, 0.85);
+    }
     const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE || id === EAST_BLOCK_DRIVE;
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
+    roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
     const single = id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
-      || id === CHUNG_CHI_HOSTELS || narrowBend;
+      || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || narrowBend;
     roadHalves.push(single ? SINGLE_LANE_HALF : (road.half || 2.1));
     // Packets without highway tags still receive the service-road clearance.
     roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
@@ -2204,6 +2258,15 @@ export function createCampusRoads(THREE, options) {
     const half = roadHalves[i];
     const sidewalk = half >= 2.0;
     const frames = framesFromSurvey(line);
+    if (CHAK_CIRCLE.has(roadIds[i])) {
+      // Adjacent OSM arcs end on the same point with different tangents.
+      // Use a common radial normal so the inner and outer edges meet.
+      for (const f of frames) {
+        const radius = hypot2(f.e, f.s, ...CHAK_CENTRE);
+        f.nx = (CHAK_CENTRE[0] - f.e) / radius;
+        f.nz = (CHAK_CENTRE[1] - f.s) / radius;
+      }
+    }
     const margin = roadMargins[i];
     const runs = clearRoadRuns(frames, half, sidewalk, (a, b, e, s, reach) => {
       // Clip after smoothing: Catmull-Rom may enter a footprint even when
@@ -2223,7 +2286,9 @@ export function createCampusRoads(THREE, options) {
         half,
         sidewalk,
         markings: half > SINGLE_LANE_HALF,
-        united: run.some((f) => inUnitedJunction(f.e, f.s)),
+        circle: CHAK_CIRCLE.has(roadIds[i]),
+        bypass: roadIds[i] === SUI_CHEUNG_STREET,
+        junction: run.some((f) => inOpenJunction(f.e, f.s)),
         hillside: true,
       });
       addRoadLamps(group, run, getGroundY, half + 0.75);
@@ -2272,7 +2337,7 @@ export function createCampusRoads(THREE, options) {
     renderedJunctionCount++;
   }
   for (const j of junctions) {
-    if (inUnitedJunction(j.e, j.s)) continue;
+    if (inOpenJunction(j.e, j.s)) continue;
     const reach = 4.15 / SCALE;
     if (inHero(j.e, j.s, reach) || inRoadKeepClear(j.e, j.s, reach)
       || inBuilding(j.e, j.s, reach + 0.8)) continue;

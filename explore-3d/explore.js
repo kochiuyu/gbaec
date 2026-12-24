@@ -20,7 +20,7 @@ import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
 import { applyCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
-import { createCampusRoads, roadSurfaceClearance } from './campus-roads.js';
+import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js';
 import { createCampusRailway } from './campus-railway.js';
 import { createCampusHighways } from './campus-highways.js';
 import {
@@ -1952,15 +1952,17 @@ async function boot() {
     if (mesh) mesh.visible = false;
   }
   const getGroundY = campusRoot.userData.getGroundY;
+  const extraClearance = collectRoadClearanceRings();
   campusRoads = createCampusRoads(THREE, {
     campusData,
     routesData,
     getGroundY,
     osmRoads,
     osmOverlay: new URLSearchParams(location.search).has('osm'),
-    extraClearance: collectRoadClearanceRings(),
+    extraClearance,
   });
-  applyCampusEnvironment(campusRoot, campusData, roadSurfaceClearance(campusRoads));
+  const onRoad = roadSurfaceClearance(campusRoads);
+  applyCampusEnvironment(campusRoot, campusData, onRoad);
   const lakeMesh = campusRoot.getObjectByName('lake-ad-excellentiam');
   const lakeShore = campusRoot.getObjectByName('lake-shore');
   if (lakeMesh) lakeMesh.visible = false;
@@ -2049,7 +2051,9 @@ async function boot() {
   }
   coastlineRoot = createCampusCoastline(coastData, { campusRoot, getGroundY });
   runtime.scene.add(coastlineRoot);
+  const inBuilding = makeBuildingClearance([...campusData.buildings, ...extraClearance]);
   cycleTrackRoot = createCampusCycleTrack({
+    blocked: (e, s, pad) => onRoad(e, s, pad) || inBuilding(e, s, pad),
     coastData,
     coastlineRoot,
     getGroundY,
