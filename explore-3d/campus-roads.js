@@ -251,6 +251,7 @@ function isClosed(line) {
 // Keep the existing junctions. The dormitory access lane must pass through
 // an 8 m gap beneath the footbridge, then turn north of Yat Sen Hall.
 const SHAW_HOSTEL_ACCESS = '230172684';
+const BETHLEHEM_DRIVE = '135193914';
 const HALL_FOUR_LOOP = '746662492';
 const RESIDENCE_LANE_TWO = '135264403';
 const VILLAGE_PATH = '135191013';
@@ -503,6 +504,14 @@ function fitCampusRoad(id, line) {
   if (id === '230172681') {
     // Turn between the two International House stair bays.
     return [[-14, 1302], [-5, 1303], [4.5, 1308], ...line.slice(1)];
+  }
+  if (id === BETHLEHEM_DRIVE) {
+    // The long chord is tangent to the hostel stair projection. Hold
+    // the full width of the two-way drive to its southwest.
+    return [
+      line[0], line[1], [182.2, 1562], [180, 1553.4], [168, 1536.3],
+      [159, 1522.5], line.at(-1),
+    ];
   }
   if (id === HALL_FOUR_LOOP) {
     // Hall 4 has a projecting west stair bay. Keep its access loop
@@ -1099,6 +1108,7 @@ function inWaterfrontJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (hypot2(e, s, 195.1, 1598.5) < 12) return true;
   if (e > 0 && e < 78 && s > 1242 && s < 1334) {
     // Keep the hostel loop and House 1 feeder clear at Residence Lane 2.
     return hypot2(e, s, 16, 1258) < 10 || hypot2(e, s, 33.3, 1298.7) < 10
@@ -2339,6 +2349,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
+    if (id === BETHLEHEM_DRIVE) bendSteps.set(rawRoads.length, 0.66);
     if (id === VILLAGE_PATH) bendSteps.set(rawRoads.length, 0.7);
     if (id === HALL_FOUR_LOOP || id === RESIDENCE_LANE_TWO) bendSteps.set(rawRoads.length, 0.55);
     if (EAST_SERVICE.has(id)) bendSteps.set(rawRoads.length, 0.55);
