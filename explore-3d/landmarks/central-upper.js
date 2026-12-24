@@ -221,6 +221,34 @@ const LEE_SOUTH = {
   roofSurvey: [[-56, 1778], [-45, 1778], [-45 + 3 / 11, 1760], [-53, 1760], [-53, 1765], [-56, 1765]],
 };
 
+const FOK_YING_TUNG = harbourSite('fok-ying-tung-remote-sensing-science-building',
+  'fok-ying-tung-remote-sensing-science-building', [26, 340], [242, 1553]);
+// Campus 242 is the octagonal receiver base, west of the angled laboratory.
+// Split the utility blocks along its walls and survey 17954. Campus 340
+// is an offset copy of the lab which also straddles the south utility.
+const RECEIVER = {
+  id: 'satellite-receiving-station', name: 'Satellite Remote Sensing Receiving Station',
+  buildingIds: [242], h: 8,
+  roofSurvey: [
+    [212, 1560], [217, 1561], [221, 1559], [223, 1554],
+    [219, 1548], [213, 1548], [211, 1550], [209, 1556],
+  ],
+};
+const RECEIVER_NORTH = {
+  id: 'receiving-station-north', name: 'North service wing', buildingIds: [243], h: 8,
+  roofSurvey: [
+    [228 + 4 / 27, 1546 + 4 / 27], [226, 1544], [229 + 6 / 37, 1540 + 5 / 37],
+    [229, 1539], [205, 1541], [205, 1548],
+  ],
+};
+const RECEIVER_SOUTH = {
+  id: 'receiving-station-south', name: 'South service wing', buildingIds: [164], h: 8,
+  roofSurvey: [
+    [217, 1561], [217, 1562], [220, 1566], [227, 1565], [227 + 1 / 7, 1564 + 1 / 7],
+    [227, 1564], [227 + 1 / 3, 1563], [228, 1559], [221, 1559],
+  ],
+};
+
 /**
  * Generic OSM / survey extrusions the main map should hide so these hero
  * models stay unique. Rings are survey east-south metres. `scene` is the
@@ -248,6 +276,10 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   surveyedExclusion(LEE_SOUTH),
   surveyedExclusion(LI_DAK_SUM),
   surveyedExclusion(FUNG_KING_HEY),
+  surveyedExclusion(FOK_YING_TUNG),
+  surveyedExclusion(RECEIVER),
+  surveyedExclusion(RECEIVER_NORTH),
+  surveyedExclusion(RECEIVER_SOUTH),
   surveyedExclusion(CHARLES_KAO),
   surveyedExclusion(LECTURE_DRUM),
   surveyedExclusion(SCIENCE_EAST),
@@ -714,6 +746,128 @@ function addLotusPads(THREE, parent, mats, x, y, z, count = 7) {
       cyl(THREE, parent, 0.12, 0.15, 0.18, mats.lotusBloom, x + Math.cos(a) * r, y + 0.2, z + Math.sin(a) * r * 0.78, 8, false);
     }
   }
+}
+
+function buildRemoteSensingLab(THREE, mats, getGroundY) {
+  const site = FOK_YING_TUNG;
+  const hall = seatSurveyMass(THREE, getGroundY, site.roofSurvey, 1);
+  hall.name = site.id;
+  const { local, ground } = hall.userData;
+  const h = site.h * SCALE;
+  const pitch = h / site.floors;
+  const blue = mat(THREE, 0x577999, { roughness: 0.56 });
+  const along = (i, t) => {
+    const a = local[i];
+    const b = local[(i + 1) % local.length];
+    return a.map((v, j) => v + (b[j] - v) * t);
+  };
+
+  // The high link is open underneath in the CUHK opening photographs.
+  // Preserve the entire surveyed roof. Seat only the laboratory and the
+  // far stair on continuous foundations, with a pier between them.
+  const lab = [...local.slice(0, 7), along(6, 0.44), along(12, 0.42), ...local.slice(13)];
+  const stair = [along(6, 0.89), ...local.slice(7, 13), along(12, 0.08)];
+  for (const footprint of [lab, stair]) {
+    addSurveySkirt(THREE, hall, mats, footprint, ground, 1);
+    hall.add(extrudeLocalRing(THREE, footprint, h - pitch, mats.whiteConcrete));
+  }
+  const [x, z] = along(6, 0.66);
+  const [u, v] = along(12, 0.25);
+  const pierX = (x + u) / 2;
+  const pierZ = (z + v) / 2;
+  const bottom = getGroundY(hall.position.x + pierX, hall.position.z + pierZ) - hall.position.y - 0.8;
+  cyl(THREE, hall, 0.74, 0.64, h - pitch - bottom, mats.whiteConcrete,
+    pierX, (h - pitch + bottom) / 2, pierZ);
+  const link = extrudeLocalRing(THREE, local, pitch - 0.16, mats.white);
+  link.position.y = h - pitch;
+  hall.add(link);
+  const roof = extrudeLocalRing(THREE, local, 0.16, mats.roof);
+  roof.name = site.id + '-roof';
+  roof.position.y = h - 0.16;
+  hall.add(roof);
+
+  local.forEach(([x, z], i) => {
+    const [u, v] = local[(i + 1) % local.length];
+    const span = Math.hypot(u - x, v - z);
+    const face = new THREE.Group();
+    face.position.set((x + u) / 2, 0, (z + v) / 2);
+    face.rotation.y = Math.atan2(z - v, u - x);
+    hall.add(face);
+    box(THREE, face, span, 0.14, 0.14, blue, 0, h - 0.08, 0, false);
+    const bridge = i === site.front || i === site.side;
+    if (span < 2.2 || (i > 6 && i < 12)) return;
+    for (let j = 0; j < site.floors; j++) {
+      const top = j === site.floors - 1;
+      const length = top || !bridge ? span : span * (i === 6 ? 0.44 : 0.58);
+      const centre = (i === 6 ? -1 : 1) * (span - length) / 2;
+      const y = (j + 0.52) * pitch;
+      const bays = Math.max(1, Math.round(length / (top ? 1.42 : 1.08)));
+      box(THREE, face, length - 0.4, 1.24, 0.1, mats.glassBlue, centre, y, 0.06, false);
+      box(THREE, face, length, 0.17, 0.45, mats.white, centre, y + 0.74, 0.19);
+      box(THREE, face, length, 0.13, 0.21, mats.white, centre, y - 0.67, 0.1);
+      for (let k = 1; k < bays; k++) {
+        const pos = centre + length * (k / bays - 0.5);
+        box(THREE, face, 0.13, 1.32, 0.26, mats.white, pos, y, 0.14, false);
+      }
+    }
+  });
+  const plant = roofFrame(THREE, hall, site, ...site.core, 2);
+  box(THREE, plant, 3.36, 1.24, 2.4, mats.white, 0, 0.62, 0);
+  box(THREE, plant, 3.5, 0.13, 2.55, mats.silver, 0, 1.28, 0);
+  return hall;
+}
+
+function buildReceivingStation(THREE, mats, getGroundY) {
+  const station = new THREE.Group();
+  station.name = 'satellite-station';
+  for (const site of [RECEIVER, RECEIVER_NORTH, RECEIVER_SOUTH]) {
+    const base = buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteConcrete, (face, span, h, i) => {
+      if ((site === RECEIVER_NORTH && i < 3) || (site === RECEIVER_SOUTH && i > 3)) return;
+      if (site === RECEIVER && i === 1) return;
+      const bays = Math.max(1, Math.round(span / 1.13));
+      for (let j = 0; j < bays; j++) {
+        const x = span * ((j + 0.5) / bays - 0.5);
+        box(THREE, face, 0.86, 0.68, 0.12, mats.glassDeep, x, h - 0.87, 0.06, false);
+      }
+      box(THREE, face, span, 0.14, 0.23, mats.silver, 0, h - 1.29, 0.1, false);
+    });
+    station.add(base);
+    if (site !== RECEIVER) continue;
+    const radome = roofFrame(THREE, base, site, 215.9, 1554.4, 4);
+    const radius = 3.54;
+    cyl(THREE, radome, 2.65, 2.84, 0.57, mats.whiteConcrete, 0, 0.28, 0, 32);
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 32), mats.white);
+    shell.position.y = 2.98;
+    addMesh(radome, shell);
+
+    // Trace the pentagonal and hexagonal seams on the white radome.
+    const frame = new THREE.IcosahedronGeometry(1, 0);
+    const vertices = frame.attributes.position;
+    const seams = [];
+    function arc(a, b) {
+      for (let j = 0; j < 8; j++) {
+        for (const t of [j / 8, (j + 1) / 8]) {
+          seams.push(a.clone().lerp(b, t).setLength(radius + 0.005));
+        }
+      }
+    }
+    for (let i = 0; i < vertices.count; i += 3) {
+      const triangle = [0, 1, 2].map((j) => new THREE.Vector3().fromBufferAttribute(vertices, i + j));
+      triangle.forEach((a, j) => {
+        const b = triangle[(j + 1) % 3];
+        const c = triangle[(j + 2) % 3];
+        const first = a.clone().lerp(b, 1 / 3);
+        arc(first, a.clone().lerp(c, 1 / 3));
+        if (a.x < b.x || (a.x === b.x && (a.y < b.y || (a.y === b.y && a.z < b.z)))) {
+          arc(first, b.clone().lerp(a, 1 / 3));
+        }
+      });
+    }
+    frame.dispose();
+    shell.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seams),
+      new THREE.LineBasicMaterial({ color: 0xc4c9c9 })));
+  }
+  return station;
 }
 
 function scienceWing(THREE, mats, getGroundY, site, terraceY) {
@@ -2480,6 +2634,8 @@ export function createCentralUpperLandmarks(THREE, helpers = {}) {
   root.add(buildAdminBuilding(THREE, mats, getGroundY));
   root.add(buildChoYiuHall(THREE, mats, getGroundY));
   root.add(buildScienceCentre(THREE, mats, getGroundY));
+  root.add(buildRemoteSensingLab(THREE, mats, getGroundY));
+  root.add(buildReceivingStation(THREE, mats, getGroundY));
   for (const site of [FUNG_KING_HEY, LEE_SHAU_KEE, LEE_NORTH, LEE_SOUTH, LI_DAK_SUM]) {
     root.add(buildWestMallWing(THREE, mats, getGroundY, site));
   }
