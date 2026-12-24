@@ -84,6 +84,18 @@ function exclusion(id, ring, extra = {}) {
   };
 }
 
+const SHAW_HALL = harbourSite('sir-run-run-shaw-hall', 'shaw-hall', [1, 262]);
+// Campus 153 occupies the west notch. Clip the two square metres shared
+// with the main roof at its exact intersections with the annex walls.
+const SHAW_ANNEX = {
+  id: 'shaw-hall-west-annex', name: 'Shaw Hall west annex', h: 16.2,
+  buildingIds: [153],
+  roofSurvey: [
+    [256, 1647], [251, 1647], [251, 1649], [248, 1649], [248, 1672],
+    [254, 1672 + 6 / 7], [254, 1671], [255 + 1 / 13, 1671],
+  ],
+};
+
 const SHAW_SITES = [
   harbourSite('kuo-mou-hall', 'kuo-mou-hall-high-block', [151, 339], [-374, 1425]),
   harbourSite('kuo-mou-low', 'kuo-mou-hall-low-block', [105, 108], [-375, 1405]),
@@ -125,8 +137,11 @@ const RESIDENCES = [
 ];
 
 export const SHAW_WEST_EXCLUSIONS = [
-  ...[...SHAW_SITES, WYS, SUNNY, LWS, CWC, ...RESIDENCES].map(({ id, roofSurvey, buildingIds, name }) =>
+  ...[SHAW_HALL, ...SHAW_SITES, WYS, SUNNY, LWS, CWC, ...RESIDENCES].map(({ id, roofSurvey, buildingIds, name }) =>
     exclusion(id, roofSurvey, { buildingIds, name, replacesRoadMask: true })),
+  exclusion(SHAW_ANNEX.id, SHAW_ANNEX.roofSurvey, {
+    buildingIds: SHAW_ANNEX.buildingIds, name: SHAW_ANNEX.name, replacesRoadMask: true, blocksWalks: true,
+  }),
   exclusion('morningside-college', [
     [579, 1762], [668, 1762], [668, 1823], [579, 1823],
   ], { buildingIds: [25, 179, 217, 700, 705, 715], name: 'Morningside College' }),
@@ -776,59 +791,88 @@ function buildShawCollege(THREE, mats, getGroundY) {
 }
 
 function buildSirRunRunShawHall(THREE, mats, getGroundY) {
-  const g = placeAt(THREE, getGroundY, 273.0, 1667.0, 0.12);
-  g.name = 'w4b-sir-run-run-shaw-hall';
-  g.position.y = footprintY(getGroundY, 273.0, 1667.0, 52, 38);
-  const w = 48 * SCALE;
-  const d = 34 * SCALE;
+  const hall = seatSurveyMass(THREE, getGroundY, SHAW_HALL.roofSurvey, 1);
+  hall.name = SHAW_HALL.id;
+  const { ground, local } = hall.userData;
+  const h = SHAW_HALL.h * SCALE;
 
-  // Grand entrance terrace and brick-paved steps facing University Mall.
-  box(THREE, g, w + 7.2, 0.18, d + 11.4, mats.pave, 0, 0.08, 3.8, false);
-  box(THREE, g, w + 2.2, 0.1, 4.6, mats.paveLite, 0, 0.2, d / 2 + 3.4, false);
-  for (let i = 0; i < 9; i++) {
-    box(THREE, g, 20.8, 0.14, 0.72, mats.step, 0, 0.1 + i * 0.14, d / 2 + 7.4 - i * 0.68, false);
+  // The long final edge faces University Mall. The hillside drops a full
+  // floor here. Recess the glass lobby and stairs under the auditorium
+  // instead of projecting a level terrace over the curb.
+  const front = local.length - 1;
+  const [x, z] = local[front];
+  const [u, v] = local[0];
+  const width = Math.hypot(u - x, v - z);
+  const setback = 4.12;
+  const lobby = local.map(([a, b], i) => [a, i === 0 || i === front ? b - setback : b]);
+  const drop = ground.maxY - ground.minY + 0.7;
+  const base = extrudeLocalRing(THREE, lobby, drop, mats.stoneDark);
+  base.position.y = -drop;
+  hall.add(base);
+  hall.add(extrudeLocalRing(THREE, local, h - 0.16, mats.shawHallWhite));
+  const roof = extrudeLocalRing(THREE, local, 0.16, mats.roof);
+  roof.name = SHAW_HALL.id + '-roof';
+  roof.position.y = h - 0.16;
+  hall.add(roof);
+
+  for (let i = 0; i < local.length; i++) {
+    const [a, b] = local[i];
+    const [c, d] = local[(i + 1) % local.length];
+    const span = Math.hypot(c - a, d - b);
+    const face = new THREE.Group();
+    face.position.set((a + c) / 2, 0, (b + d) / 2);
+    face.rotation.y = Math.atan2(d - b, a - c);
+    hall.add(face);
+    box(THREE, face, span, 0.22, 0.18, mats.coping, 0, h, -0.09, false);
+    if (span < 2.5 || i === 2 || i === 3) continue;
+    const panels = Math.round(span / 1.7);
+    addFlutedBand(THREE, face, mats, span - 0.18, 3.14, 1.67, 0.085, panels * 3);
+    box(THREE, face, span, 0.22, 0.29, mats.coping, 0, 3.28, 0.14);
+    for (let j = 1; j < panels; j++) {
+      const offset = span * (j / panels - 0.5);
+      box(THREE, face, 0.055, h - 3.66, 0.07, mats.flute, offset, (h + 3.12) / 2, 0.05, false);
+    }
+    if (i !== front) continue;
+    const lobbyZ = -setback * (x - u) / width;
+    const gradeAt = (offset) => getGroundY(
+      hall.position.x + face.position.x + offset * (x - u) / width,
+      hall.position.z + face.position.z + offset * (z - v) / width,
+    ) - ground.maxY;
+    const grades = [-8.6, 0, 8.6].map(gradeAt);
+    const landing = Math.max(...grades) + 0.94;
+    const glassH = -landing - 0.26;
+    box(THREE, face, width - 0.9, glassH, 0.1, mats.glassDeep, 0, landing + glassH / 2, lobbyZ + 0.07);
+    for (let j = -6; j <= 6; j++) {
+      box(THREE, face, 0.11, glassH, 0.17, mats.trim, j * 2, landing + glassH / 2, lobbyZ + 0.15);
+    }
+    for (const side of [-1, 1]) {
+      box(THREE, face, 0.54, drop, 0.54, mats.shawHallWhite, side * 10.6, -drop / 2, -0.82);
+    }
+    box(THREE, face, width - 0.64, drop + landing, 1.15, mats.paveLite,
+      0, (landing - drop) / 2, lobbyZ + 0.57);
+    const count = 12;
+    const tread = (-lobbyZ - 1.15) / count;
+    for (let j = 0; j < count; j++) {
+      const top = lerp(landing, Math.min(...grades), j / count);
+      box(THREE, face, 17.2, drop + top, tread + 0.005, mats.step,
+        0, (top - drop) / 2, -(count - j - 0.5) * tread);
+    }
   }
+  const plant = roofFrame(THREE, hall, SHAW_HALL, 292, 1667, 10);
+  box(THREE, plant, 4.8, 1.85, 4.6, mats.shawHallWhite, 0, 0.925, 0);
+  box(THREE, plant, 5.06, 0.16, 4.86, mats.coping, 0, 1.93, 0);
+  box(THREE, plant, 3.8, 0.92, 0.1, mats.glassDeep, 0, 1.05, 2.31, false);
+  return hall;
+}
 
-  // Recessed white foyer with dark entrance openings.
-  box(THREE, g, w * 0.94, 3.15, d * 0.88, mats.shawHallWhite, 0, 1.68, -0.45);
-  box(THREE, g, 9.2, 1.7, 0.12, mats.glassDeep, 0, 1.55, d * 0.44, false);
-  box(THREE, g, 2.1, 2.35, 0.1, mats.glassDeep, -7.2, 1.4, d * 0.44, false);
-  box(THREE, g, 2.1, 2.35, 0.1, mats.glassDeep, 7.2, 1.4, d * 0.44, false);
-  box(THREE, g, 7.4, 0.62, 0.08, mats.stoneDark, -1.6, 2.85, d * 0.445, false);
-
-  // Fluted concrete mid-band under the cantilever, as in the Commons photo.
-  addFlutedBand(THREE, g, mats, w * 0.9, 3.15, 4.55, d * 0.4, 24, mats.flute);
-  box(THREE, g, 0.16, 3.05, d * 0.7, mats.fluteDeep, w * 0.47, 4.55, -0.2, false);
-  for (let i = 0; i < 12; i++) {
-    const z = -d * 0.32 + (d * 0.64 * (i + 0.5)) / 12;
-    box(THREE, g, 0.16, 2.92, 0.11, mats.flute, w * 0.47 + 0.12, 4.55, z, false);
-  }
-
-  // Cantilevered auditorium box with vertical panel joints and a flat coping.
-  const upperY = 8.05;
-  box(THREE, g, w + 0.5, 5.7, d * 0.86, mats.shawHallWhite, 0, upperY, 1.35);
-  for (let i = 0; i < 15; i++) {
-    const x = -w / 2 + (w * (i + 0.5)) / 15;
-    box(THREE, g, 0.06, 5.45, 0.07, mats.flute, x, upperY, 1.35 + d * 0.43 + 0.04, false);
-  }
-  box(THREE, g, w + 0.85, 0.22, d * 0.9, mats.coping, 0, upperY + 2.96, 1.35, false);
-  box(THREE, g, w * 0.94, 0.26, 4.4, mats.shawHallWhite, 0, 6.28, d * 0.4 + 1.7, false);
-  for (const sx of [-8.4, 0, 8.4]) {
-    box(THREE, g, 0.72, 1.55, 3.2, mats.shawHallWhite, sx, 6.85, d * 0.4 + 1.05);
-  }
-
-  // Stair / service tower on the east flank.
-  box(THREE, g, 5.6, 9.8, 6.4, mats.shawHallWhite, w * 0.34, 6.5, -d * 0.26);
-  box(THREE, g, 3.4, 2.5, 4.2, mats.shawHallWhite, w * 0.44, 11.7, -d * 0.2);
-  box(THREE, g, 1.6, 1.1, 0.08, mats.glassDeep, w * 0.44, 11.7, -d * 0.2 + 2.15, false);
-
-  for (const [px, pz, sc] of [[-9.2, d / 2 + 3.1, 0.72], [9.4, d / 2 + 3.3, 0.68], [-12.1, d / 2 + 1.4, 0.62]]) {
-    cyl(THREE, g, 0.12 * sc, 0.18 * sc, 2.4 * sc, mats.bark, px, 1.2 * sc, pz, 6);
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(1.15 * sc, 1.5 * sc, 7), mats.leaf);
-    crown.position.set(px, 2.55 * sc, pz);
-    addMesh(g, crown, true);
-  }
-  return g;
+function buildShawAnnex(THREE, mats, getGroundY) {
+  return buildHillsideHall(THREE, mats, getGroundY, SHAW_ANNEX, mats.shawHallWhite, (face, span, h, i) => {
+    if (i === 5 || i === 6) return; // party wall with the auditorium
+    for (const y of [1.66, 4.44, 7.22]) {
+      box(THREE, face, span - 0.56, 1.02, 0.08, mats.glassDeep, 0, y, 0.055, false);
+      box(THREE, face, span, 0.16, 0.17, mats.coping, 0, y + 0.67, 0.08);
+    }
+  });
 }
 
 function buildWuYeeSun(THREE, mats, getGroundY) {
@@ -1375,20 +1419,6 @@ function buildPostgraduateAndIHouse(THREE, mats, getGroundY) {
   return root;
 }
 
-function hideSimplerShawHallCopies(anchor) {
-  let root = anchor;
-  while (root && root.parent) root = root.parent;
-  if (!root || typeof root.traverse !== 'function') return false;
-  let found = false;
-  root.traverse((obj) => {
-    if (obj.name === 'sir-run-run-shaw-hall') {
-      obj.visible = false;
-      found = true;
-    }
-  });
-  return found;
-}
-
 function canvasSign(THREE, text, opts = {}) {
   const c = document.createElement('canvas');
   c.width = opts.width || 1024;
@@ -1834,6 +1864,7 @@ export function createShawWestLandmarks(THREE, helpers = {}) {
   root.name = 'cuhk-shaw-west-landmarks';
   root.add(buildShawCollege(THREE, mats, getGroundY));
   root.add(buildSirRunRunShawHall(THREE, mats, getGroundY));
+  root.add(buildShawAnnex(THREE, mats, getGroundY));
   root.add(buildWuYeeSun(THREE, mats, getGroundY));
   root.add(buildLeeWooSing(THREE, mats, getGroundY));
   root.add(buildCwChu(THREE, mats, getGroundY));
@@ -1852,9 +1883,8 @@ export function createShawWestLandmarks(THREE, helpers = {}) {
   hook.onBeforeRender = () => {
     if (hook.userData.done) return;
     const hiddenFilm = hideMisplacedRev91Landmarks(hook);
-    const hiddenHall = hideSimplerShawHallCopies(hook);
     hook.userData.tries = (hook.userData.tries || 0) + 1;
-    if ((hiddenFilm && hiddenHall) || hook.userData.tries > 240) hook.userData.done = true;
+    if (hiddenFilm || hook.userData.tries > 240) hook.userData.done = true;
   };
   root.add(hook);
 
@@ -1866,7 +1896,7 @@ export function createShawWestLandmarks(THREE, helpers = {}) {
     [170, 1088, 1.1, true], [230, 1120, 1.0, false], [160, 980, 1.15, true],
     [200, 1048, 1.05, false], [-30, 1240, 1.1, true], [70, 1220, 1.0, false],
     [760, 1620, 1.15, true], [800, 1688, 1.05, false],
-    [258, 1654, 0.95, false], [292, 1658, 1.05, true], [250, 1682, 0.9, false],
+    [260, 1646, 0.95, false], [298, 1654, 1.05, true], [244, 1682, 0.9, false],
   ]);
 
   root.userData.exclusions = SHAW_WEST_EXCLUSIONS;

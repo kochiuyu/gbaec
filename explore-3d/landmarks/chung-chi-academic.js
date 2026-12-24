@@ -140,11 +140,6 @@ const RINGS = {
     [439, 2385], [443, 2375], [442, 2351], [438, 2340], [436, 2340], [433, 2334],
     [431, 2333], [429, 2335], [431, 2339], [425, 2329], [417, 2321],
   ],
-  shawHall: [
-    [257.3, 1649.8], [267.5, 1649.8], [267.5, 1646.4], [293.3, 1646.5], [293.2, 1658.4],
-    [300.9, 1658.4], [300.7, 1676.1], [296.8, 1676.1], [296.7, 1687.1], [247.2, 1686.8],
-    [247.3, 1675], [253.4, 1675], [253.5, 1671.2], [257.1, 1671.2],
-  ],
   runRunShawScience: [
     [418, 1789], [370, 1786], [349, 1795], [319, 1820], [314, 1828], [323, 1844],
     [355, 1820], [378, 1810], [420, 1807], [420, 1798],
@@ -179,8 +174,6 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   surveyedExclusion(POM),
   ...POM_WINGS.map((wing) => ({ ...surveyedExclusion(wing), blocksWalks: true })),
   surveyedExclusion(MOORE),
-  exclusion('sir-run-run-shaw-hall', 'Sir Run Run Shaw Hall', ringBox(245, 1644, 303, 1690), RINGS.shawHall),
-  exclusion('shaw-hall-west-annex', 'Shaw Hall west annex', ringBox(246, 1645, 257, 1675)),
   surveyedExclusion(KUNKLE),
   surveyedExclusion(SINO),
   surveyedExclusion(CHEN),
@@ -216,7 +209,6 @@ export const CHUNG_CHI_ACADEMIC_LABELS = [
   labelAt('mong-engineering', 'Mong Engineering Building', 347.0, 1889.4, 60, { band: 'mid', priority: 2 }),
   labelAt('esther-lee', 'Esther Lee Building', 417.3, 2365.6, 22, { band: 'mid', priority: 3 }),
   labelAt('pommerenke', 'Pommerenke Student Centre', 449.8, 2002.6, 28, { band: 'mid', priority: 4 }),
-  labelAt('shaw-hall', 'Sir Run Run Shaw Hall', 273.7, 1666.3, 22, { band: 'mid', priority: 5 }),
   labelAt('sino', 'Sino Building', 278.9, 2172.6, 34, { band: 'mid', priority: 6 }),
   labelAt('hui-yeung-shing', 'Hui Yeung Shing Building', 340.9, 2269.5, 38, { band: 'mid', priority: 7 }),
   labelAt('ho-tim', 'Ho Tim Building', 355.1, 2210.1, 30, { band: 'mid', priority: 8 }),
@@ -963,61 +955,6 @@ function buildElmLibrary(THREE, mats, getGroundY) {
   box(THREE, plant, 2.8, 3.6, 2.4, mats.tileWhite, 5, 1.8, 0.4);
   box(THREE, plant, 1.6, 1.1, 1.4, mats.metal, 5, 4.15, 0.4, false);
   return lib;
-}
-
-function buildShawHall(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'sir-run-run-shaw-hall';
-  const placed = placeGroup(getGroundY, RINGS.shawHall);
-  g.position.set(placed.x, placed.y, placed.z);
-
-  const podium = extrudeLocal(THREE, placed.local.map(([x, z]) => [x * 1.04, z * 1.04]), 1.3, mats.stone);
-  g.add(podium);
-  const foyer = extrudeLocal(THREE, placed.local, 5.4, mats.brick);
-  foyer.position.y = 1.3;
-  g.add(foyer);
-  addEdgeWindows(THREE, g, placed.local, {
-    y0: 1.7,
-    floors: 2,
-    floorH: 2.15,
-    glassMat: mats.glassDeep,
-    mullionMat: mats.mullion,
-    bandMat: mats.warm,
-  });
-
-  // Iconic curved / fan-shaped auditorium roof, opening toward University Mall.
-  const barrel = new THREE.Mesh(
-    new THREE.CylinderGeometry(7.4, 7.4, 22.5, 28, 1, false, 0, Math.PI),
-    mats.brickDeep,
-  );
-  barrel.rotation.z = Math.PI / 2;
-  barrel.rotation.y = Math.PI / 2;
-  barrel.position.set(0.2, 6.7, 0.4);
-  addMesh(g, barrel);
-  const barrelCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(7.55, 7.55, 22.8, 28, 1, false, 0, Math.PI),
-    mats.roof,
-  );
-  barrelCap.rotation.z = Math.PI / 2;
-  barrelCap.rotation.y = Math.PI / 2;
-  barrelCap.position.set(0.2, 6.78, 0.4);
-  addMesh(g, barrelCap, false);
-  box(THREE, g, 18.6, 2.2, 8.4, mats.warm, -1.2, 7.7, -5.4);
-  box(THREE, g, 19.0, 0.22, 8.8, mats.trim, -1.2, 8.9, -5.4, false);
-  // Fan ribs across the curved roof.
-  for (let i = -4; i <= 4; i++) {
-    const rib = box(THREE, g, 0.12, 0.16, 14.6, mats.trim, i * 2.15, 10.55, 0.6, false);
-    rib.rotation.x = -0.08;
-  }
-
-  // Entrance foyer canopy and stair toward the mall.
-  box(THREE, g, 12.4, 0.18, 4.6, mats.canopy, 0.2, 4.55, 12.4);
-  addColonnade(THREE, g, mats, 0.2, 14.1, 5, 2.4, 4.3, 'x');
-  box(THREE, g, 8.6, 3.4, 0.14, mats.glass, 0.2, 2.5, 10.6, false);
-  for (let i = 0; i < 6; i++) {
-    box(THREE, g, 11.6, 0.16, 1.05, i % 2 ? mats.step : mats.paveLite, 0.2, 0.1 + i * 0.15, 15.4 + i * 0.78, false);
-  }
-  return g;
 }
 
 function buildAcademicBlock(THREE, mats, getGroundY, spec) {
@@ -1860,7 +1797,6 @@ export function createChungChiAcademicLandmarks(THREE, helpers = {}) {
   root.add(buildEstherLee(THREE, mats, getGroundY));
   root.add(buildPommerenke(THREE, mats, getGroundY));
   root.add(buildElmLibrary(THREE, mats, getGroundY));
-  root.add(buildShawHall(THREE, mats, getGroundY));
   root.add(buildAcademicCore(THREE, mats, getGroundY));
   root.add(buildLakeAdExcellentiam(THREE, mats, getGroundY, helpers));
   root.add(buildLionsPavilion(THREE, mats, getGroundY));
