@@ -98,7 +98,19 @@ const SHAW_ANNEX = {
 
 const SHAW_SITES = [
   harbourSite('kuo-mou-hall', 'kuo-mou-hall-high-block', [151, 339], [-374, 1425]),
-  harbourSite('kuo-mou-low', 'kuo-mou-hall-low-block', [105, 108], [-375, 1405]),
+  harbourSite('kuo-mou-low', 'kuo-mou-hall-low-block', [108], [-375, 1405]),
+  // Campus 339 follows the Kuo Mou dormitory around Shaw Lane. Take
+  // only its eastern arm, cut at the low and high block party walls.
+  // The offset copy (105) supplies the height but reaches into the road.
+  {
+    id: 'kuo-mou-east', name: 'Kuo Mou Hall east wing', h: 23.8,
+    model: 'S2', floors: 7, front: 1, buildingIds: [105], core: [-334, 1385],
+    roofSurvey: [
+      [-359, 1405], [-336, 1400], [-321, 1377], [-313, 1373], [-317, 1361],
+      [-329, 1365], [-344, 1389], [-345 - 77 / 268, 1389 + 75 / 268],
+      [-344, 1394], [-363, 1399], [-375, 1418], [-368, 1407], [-362 - 1 / 12, 1410.55],
+    ],
+  },
   harbourSite('shaw-lecture-theatre', 'shaw-lecture', [109, 338]),
   harbourSite('wen-lan-tang', 'wen-lan-tang', [107, 337], [-281, 1331]),
   harbourSite('ya-qun-lodge', 'ya-qun', [155, 379]),
@@ -650,6 +662,8 @@ function addShawFacade(THREE, hall, mats, site, height) {
     for (let y = -1.5; y > -drop; y -= 1.5) {
       box(THREE, face, span, 0.08, 0.13, mats.stone, 0, y, 0.04, false);
     }
+    // The western return joins the two surveyed blocks.
+    if (site.id === 'kuo-mou-east' && i >= 7 && i <= 11) return;
     const front = i === site.front;
     const bays = Math.max(1, Math.round(span / 1.85));
     const bay = (span - 0.24) / bays;
@@ -731,6 +745,7 @@ function buildShawHall(THREE, mats, getGroundY, site) {
   hall.add(extrudeLocalRing(THREE, local, h - 0.18, wall));
   addShawFacade(THREE, hall, mats, site, h);
   const roof = extrudeLocalRing(THREE, local, 0.18, site.model === 'theatre' ? mats.shawBlueDeep : mats.roof);
+  roof.name = site.id + '-roof';
   roof.position.y = h - 0.18;
   hall.add(roof);
 
@@ -761,14 +776,14 @@ function buildShawCollege(THREE, mats, getGroundY) {
 
   // Keep the entrance terrace north of the Shaw Lane turning circle.
   const plaza = seatSurveyMass(THREE, getGroundY, [
-    [-329, 1357], [-298, 1357], [-298, 1363], [-311, 1367], [-317, 1376], [-328, 1376],
+    [-326, 1344], [-308, 1344], [-308, 1359], [-326, 1359],
   ]);
   plaza.name = 'shaw-terraced-plaza';
   addSurveySkirt(THREE, plaza, mats, plaza.userData.local, plaza.userData.ground);
   plaza.add(extrudeLocalRing(THREE, plaza.userData.local, 0.19, mats.pave));
   for (let i = 0; i < 7; i++) {
     const rise = 0.14 * (i + 1);
-    box(THREE, plaza, 5.5, rise, 0.44, mats.step, -4.3, 0.19 + rise / 2, 3.94 - i * 0.44);
+    box(THREE, plaza, 5.5, rise, 0.44, mats.step, -1.8, 0.19 + rise / 2, 3.88 - i * 0.44);
   }
   addCourtyard(THREE, plaza, mats, 5, 2.6, 0.25);
   root.add(plaza);
