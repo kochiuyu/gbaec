@@ -138,7 +138,8 @@ export const SHAW_WEST_EXCLUSIONS = [
     [579, 1762], [668, 1762], [668, 1823], [579, 1823],
   ], { buildingIds: [25, 179, 217, 700, 705, 715], name: 'Morningside College' }),
   exclusion('sh-ho-college', [
-    [488, 1831], [616, 1831], [616, 1903], [488, 1903],
+    // Keep the south-west edge north of University Avenue beside Lee Quo Wei Hall.
+    [532, 1831], [616, 1831], [616, 1902.4], [572, 1902.4], [548.5, 1898.4], [532, 1892.2],
   ], { buildingIds: [93, 98, 190, 215, 216, 218, 693, 694, 695, 696, 698, 714], name: 'S.H. Ho College' }),
   exclusion('cw-chu-college', [
     [168, 1072], [241, 1072], [241, 1126], [168, 1126],
@@ -207,7 +208,7 @@ export const SHAW_WEST_LABELS = [
   labelAt('lws', 'Lee Woo Sing College · 和聲書院', -17.5, 1411.5, 34, { band: 'far', priority: 13 }),
   labelAt('cwc', 'C.W. Chu College · 敬文書院', 198.19, 1102.61, 32, { band: 'far', priority: 13 }),
   labelAt('morningside', 'Morningside College · 晨興書院', 603.5, 1809.5, 52, { band: 'far', priority: 14 }),
-  labelAt('shho', 'S.H. Ho College · 善衡書院', 528, 1862, 42, { band: 'far', priority: 15 }),
+  labelAt('shho', 'S.H. Ho College · 善衡書院', 581.0, 1863.1, 42, { band: 'far', priority: 15 }),
   labelAt('pgh', 'Postgraduate Halls · 研究生宿舍', 40, 1240, 32, { band: 'far', priority: 16 }),
   labelAt('ihouse', 'International House · 國際生舍堂', -12, 1304, 32, { band: 'far', priority: 16 }),
   // Anchors are the Lands Department / OSM roof centroids, not the Rev 91 film props.
@@ -1180,22 +1181,6 @@ function buildCwChu(THREE, mats, getGroundY) {
   return root;
 }
 
-function addMsRecessedBays(THREE, parent, mats, w, d, y0, floors, cols, pitch, glassMat = mats.glassDeep) {
-  const fw = (w * 0.84) / cols;
-  for (let j = 0; j < floors; j++) {
-    const y = y0 + j * pitch;
-    box(THREE, parent, w * 0.92, 0.1, 0.16, mats.msConcrete, 0, y + pitch * 0.92, d / 2 + 0.04, false);
-    box(THREE, parent, w * 0.92, 0.1, 0.16, mats.msConcrete, 0, y + pitch * 0.92, -d / 2 - 0.04, false);
-    for (let i = 0; i < cols; i++) {
-      const x = -w * 0.42 + fw * (i + 0.5);
-      box(THREE, parent, fw * 0.72, pitch * 0.52, 0.1, mats.msFrame, x, y + pitch * 0.48, d / 2 + 0.02, false);
-      box(THREE, parent, fw * 0.58, pitch * 0.4, 0.06, glassMat, x, y + pitch * 0.48, d / 2 + 0.08, false);
-      box(THREE, parent, fw * 0.72, pitch * 0.52, 0.1, mats.msFrame, x, y + pitch * 0.48, -d / 2 - 0.02, false);
-      box(THREE, parent, fw * 0.58, pitch * 0.4, 0.06, glassMat, x, y + pitch * 0.48, -d / 2 - 0.08, false);
-    }
-  }
-}
-
 function addMsBrickLouvers(THREE, parent, mats, w, h, x, y, z, slats = 14) {
   box(THREE, parent, w, h, 0.1, mats.msBrick, x, y, z, false);
   for (let i = 0; i < slats; i++) {
@@ -1203,154 +1188,369 @@ function addMsBrickLouvers(THREE, parent, mats, w, h, x, y, z, slats = 14) {
   }
 }
 
+// Lands Department rings from cuhk-campus.json, survey east/south metres.
+const MS_HIGH_RING = [
+  [598, 1799], [599, 1804], [593, 1806], [595, 1821], [607, 1818],
+  [607, 1816], [614, 1816], [612, 1801], [606, 1802], [606, 1798],
+];
+const MS_LOW_RING = [
+  [605, 1794], [614, 1792], [627, 1786], [643, 1773], [633, 1764],
+  [626, 1771], [611, 1779], [599, 1782], [583, 1781], [581, 1795],
+  [598, 1795], [598, 1799], [606, 1798],
+];
+const MS_DINING_RING = [
+  [648, 1766], [637, 1779], [627, 1786], [614, 1792], [605, 1794],
+  [606, 1802], [612, 1801], [613, 1810], [617, 1810], [618, 1815],
+  [638, 1807], [651, 1798], [656, 1793], [654, 1790], [658, 1786],
+  [659, 1788], [665, 1781], [666, 1779], [660, 1774], [660, 1772],
+];
+const SHHO_HO_TIM_RING = [
+  [605, 1833], [564, 1839], [566, 1852], [597, 1847], [598, 1856], [608, 1854],
+];
+const SHHO_LEE_RING = [
+  [546, 1897], [564, 1859], [553, 1854], [535, 1891],
+];
+const SHHO_CHAN_RING = [
+  [610, 1875], [600, 1877], [601, 1880], [563, 1885], [565, 1894], [572, 1893],
+  [573, 1901], [597, 1897], [596, 1893], [603, 1893], [604, 1897], [614, 1896],
+];
+const SHHO_COURT_RING = [
+  [562, 1865], [568, 1868], [570, 1879], [602, 1874], [597, 1847], [568, 1851],
+];
+const SHHO_NW_RING = [
+  [564, 1839], [560, 1840], [553, 1854], [562, 1859], [564, 1859], [568, 1851], [566, 1852],
+];
+const SHHO_SW_RING = [
+  [568, 1868], [562, 1865], [550, 1889], [555, 1891], [561, 1890], [564, 1889], [563, 1885], [571, 1883],
+];
+
+function surveyRingCentroid(ring) {
+  let east = 0;
+  let south = 0;
+  for (const [e, s] of ring) {
+    east += e;
+    south += s;
+  }
+  return [east / ring.length, south / ring.length];
+}
+
+function surveyRingGround(getGroundY, ring) {
+  const [ce, cs] = surveyRingCentroid(ring);
+  const samples = ring.concat([[ce, cs]]);
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    samples.push([(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]);
+  }
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const [east, south] of samples) {
+    const [x, z] = surveyToScene(east, south);
+    const y = getGroundY(x, z);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  return {
+    east: ce,
+    south: cs,
+    minY: Number.isFinite(minY) ? minY : 0,
+    maxY: Number.isFinite(maxY) ? maxY : 0,
+  };
+}
+
+function localRingFromSurvey(ring, east, south) {
+  const [cx, cz] = surveyToScene(east, south);
+  return ring.map(([e, s]) => {
+    const [x, z] = surveyToScene(e, s);
+    return [x - cx, z - cz];
+  });
+}
+
+function shapeFromLocalXZ(THREE, ring) {
+  const shape = new THREE.Shape();
+  ring.forEach((p, i) => {
+    if (i === 0) shape.moveTo(p[0], -p[1]);
+    else shape.lineTo(p[0], -p[1]);
+  });
+  shape.closePath();
+  return shape;
+}
+
+function extrudeLocalRing(THREE, local, height, material, cast = true) {
+  const geo = new THREE.ExtrudeGeometry(shapeFromLocalXZ(THREE, local), {
+    depth: Math.max(0.04, height),
+    bevelEnabled: false,
+    steps: 1,
+  });
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.castShadow = cast;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function outwardNormal(local, a, b) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len = Math.hypot(dx, dz) || 1;
+  let nx = dz / len;
+  let nz = -dx / len;
+  const mx = (a[0] + b[0]) * 0.5;
+  const mz = (a[1] + b[1]) * 0.5;
+  if (nx * mx + nz * mz < 0) {
+    nx = -nx;
+    nz = -nz;
+  }
+  return [nx, nz, len];
+}
+
+function addRingWindows(THREE, parent, local, y0, height, floors, glassMat, frameMat) {
+  const pitch = height / Math.max(1, floors);
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i];
+    const b = local[(i + 1) % local.length];
+    const [nx, nz, len] = outwardNormal(local, a, b);
+    if (len < 2.4) continue;
+    const cols = Math.max(1, Math.round(len / 1.85));
+    const yaw = Math.atan2(nx, nz);
+    for (let j = 0; j < floors; j++) {
+      const y = y0 + (j + 0.52) * pitch;
+      for (let c = 0; c < cols; c++) {
+        const t = (c + 0.5) / cols;
+        const x = a[0] + (b[0] - a[0]) * t + nx * 0.05;
+        const z = a[1] + (b[1] - a[1]) * t + nz * 0.05;
+        const frame = box(THREE, parent, Math.min(1.15, len / cols * 0.62), pitch * 0.46, 0.08, frameMat, x, y, z, false);
+        frame.rotation.y = yaw;
+        const glassPane = box(THREE, parent, Math.min(0.92, len / cols * 0.48), pitch * 0.34, 0.05, glassMat, x + nx * 0.03, y, z + nz * 0.03, false);
+        glassPane.rotation.y = yaw;
+      }
+    }
+  }
+}
+
+function addRingColonnade(THREE, parent, mats, local, y, minEastHint = null) {
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i];
+    const b = local[(i + 1) % local.length];
+    const [nx, nz, len] = outwardNormal(local, a, b);
+    if (len < 4.2) continue;
+    if (minEastHint != null && nx < 0.15) continue;
+    const count = Math.max(2, Math.round(len / 2.3));
+    for (let c = 0; c < count; c++) {
+      const t = (c + 0.5) / count;
+      const x = a[0] + (b[0] - a[0]) * t + nx * 0.18;
+      const z = a[1] + (b[1] - a[1]) * t + nz * 0.18;
+      cyl(THREE, parent, 0.16, 0.18, y * 2, mats.ivory, x, y, z, 8);
+    }
+  }
+}
+
+function seatSurveyMass(THREE, getGroundY, ring) {
+  const ground = surveyRingGround(getGroundY, ring);
+  const group = new THREE.Group();
+  const [x, z] = surveyToScene(ground.east, ground.south);
+  group.position.set(x, ground.maxY, z);
+  group.userData.ground = ground;
+  group.userData.local = localRingFromSurvey(ring, ground.east, ground.south);
+  group.userData.ring = ring;
+  return group;
+}
+
+function addSurveySkirt(THREE, group, mats, local, ground) {
+  const drop = Math.max(0.85, ground.maxY - ground.minY + 0.7);
+  const skirtLocal = local.map(([x, z]) => [x * 1.025, z * 1.025]);
+  const skirt = extrudeLocalRing(THREE, skirtLocal, drop, mats.stoneDark, true);
+  skirt.position.y = -drop;
+  group.add(skirt);
+  const cap = extrudeLocalRing(THREE, skirtLocal, 0.16, mats.stone, false);
+  cap.position.y = -0.02;
+  group.add(cap);
+}
+
+function addSurveyRoof(THREE, group, mats, local, y, coping = mats.coping) {
+  const roof = new THREE.Mesh(new THREE.ShapeGeometry(shapeFromLocalXZ(THREE, local)), mats.roof);
+  roof.rotateX(-Math.PI / 2);
+  roof.position.y = y;
+  addMesh(group, roof, false);
+  const trim = extrudeLocalRing(THREE, local.map(([x, z]) => [x * 1.02, z * 1.02]), 0.14, coping, false);
+  trim.position.y = y;
+  group.add(trim);
+}
+
+function buildSurveyHall(THREE, mats, getGroundY, spec) {
+  const hall = seatSurveyMass(THREE, getGroundY, spec.ring);
+  hall.name = spec.id;
+  const local = hall.userData.local;
+  const ground = hall.userData.ground;
+  const height = spec.hM * SCALE;
+  addSurveySkirt(THREE, hall, mats, local, ground);
+  const body = extrudeLocalRing(THREE, local, height, spec.facade, true);
+  hall.add(body);
+  addRingWindows(
+    THREE, hall, local, 0.35, height, spec.floors,
+    spec.glass || mats.glassDeep, spec.frame || mats.shhoWhite,
+  );
+  addSurveyRoof(THREE, hall, mats, local, height + 0.04, spec.coping || mats.coping);
+  if (spec.plant) {
+    box(THREE, hall, 2.4, 0.7, 1.8, mats.roof, 0.6, height + 0.55, -0.4);
+  }
+  if (spec.skyGarden) {
+    addSkyGarden(THREE, hall, mats, 4.6, 2.8, height * 0.46);
+  }
+  return hall;
+}
+
 function buildMorningside(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'morningside-college';
-  const [x, z] = surveyToScene(612, 1786);
-  root.position.set(x, footprintY(getGroundY, 612, 1786, 80, 56), z);
-  root.rotation.y = -7.4 * Math.PI / 180;
 
-  // Hillside plinth and landscape deck linking High Block, Low Block and dining hall.
-  box(THREE, root, 44, 1.35, 30, mats.stone, 0, 0.68, 0);
-  box(THREE, root, 40.4, 0.14, 26.4, mats.paveLite, 0.4, 1.42, 0.6, false);
-  addCourtyard(THREE, root, mats, 16.8, 9.4, 1.52);
-
-  // Low Block: 4-storey curvilinear Maurice R. Greenberg wing hugging the contour.
-  const low = new THREE.Group();
+  const low = seatSurveyMass(THREE, getGroundY, MS_LOW_RING);
   low.name = 'morningside-low-block';
-  const lowH = 14.2;
-  const segs = 5;
-  for (let i = 0; i < segs; i++) {
-    const t = i / (segs - 1) - 0.5;
-    const sx = t * 26.8;
-    const sz = 1.8 + 2.8 * Math.cos(t * Math.PI);
-    const yaw = -t * 0.32;
-    const seg = new THREE.Group();
-    seg.position.set(sx, 1.4, sz);
-    seg.rotation.y = yaw;
-    box(THREE, seg, 6.4, lowH, 9.6, mats.msSlabFacade, 0, lowH / 2, 0);
-    addMsRecessedBays(THREE, seg, mats, 6.4, 9.6, 0.55, 4, 2, lowH / 4, mats.glass);
-    addParapetCoping(THREE, seg, mats, 6.4, 9.6, lowH + 0.08);
-    low.add(seg);
-  }
-  box(THREE, low, 8.6, 3.2, 6.4, mats.msGreen, 16.8, 3.0, 4.4);
-  box(THREE, low, 7.8, 2.2, 0.12, mats.glassLite, 16.8, 3.1, 7.7, false);
+  const lowH = 25.1 * SCALE;
+  addSurveySkirt(THREE, low, mats, low.userData.local, low.userData.ground);
+  low.add(extrudeLocalRing(THREE, low.userData.local, lowH, mats.msSlabFacade, true));
+  addRingWindows(THREE, low, low.userData.local, 0.4, lowH, 7, mats.glass, mats.msFrame);
+  addSurveyRoof(THREE, low, mats, low.userData.local, lowH + 0.04, mats.msConcrete);
   root.add(low);
 
-  // High Block: 11-storey grey concrete grid with a warm terracotta brick bay,
-  // matching the Maurice R. Greenberg Tower and neighbouring S.H. Ho height.
-  const high = new THREE.Group();
+  const high = seatSurveyMass(THREE, getGroundY, MS_HIGH_RING);
   high.name = 'morningside-high-block';
-  const [hx, hz] = surveyToScene(603.5, 1809.5);
-  high.position.set(hx - x, footprintY(getGroundY, 603.5, 1809.5, 22, 24) - root.position.y, hz - z);
-  const highW = 13.6;
-  const highD = 15.2;
   const highH = 50.9 * SCALE;
-  const podiumH = 1.15;
-  box(THREE, high, highW + 0.7, podiumH, highD + 0.7, mats.stone, 0, podiumH / 2, 0);
-  box(THREE, high, highW, highH, highD, mats.msHighFacade, 0, podiumH + highH / 2, 0);
-  addMsRecessedBays(THREE, high, mats, highW, highD, podiumH + 0.35, 11, 5, highH / 11);
-  // Warm terracotta stair / service bay with recessed windows and louvers.
-  const brickW = 3.55;
-  const brickH = highH * 0.98;
-  const brickX = -highW / 2 - brickW / 2 + 0.12;
-  box(THREE, high, brickW, brickH, highD + 0.22, mats.msBrickFacade, brickX, podiumH + brickH / 2, 0);
+  addSurveySkirt(THREE, high, mats, high.userData.local, high.userData.ground);
+  high.add(extrudeLocalRing(THREE, high.userData.local, highH, mats.msHighFacade, true));
+  addRingWindows(THREE, high, high.userData.local, 0.45, highH, 11, mats.glassDeep, mats.msFrame);
+  // Warm terracotta stair / service bay on the west survey jog.
+  const brick = new THREE.Group();
+  brick.position.set(-4.6, 0, 0.4);
+  box(THREE, brick, 2.15, highH * 0.98, 6.4, mats.msBrickFacade, 0, highH * 0.49, 0);
   for (let j = 0; j < 11; j++) {
-    const y = podiumH + 0.55 + j * (brickH / 11);
-    box(THREE, high, 1.2, 1.08, 0.08, mats.glassDeep, brickX, y, highD / 2 + 0.18, false);
-    box(THREE, high, 1.2, 1.08, 0.08, mats.glassDeep, brickX, y, -highD / 2 - 0.18, false);
-    box(THREE, high, 0.08, 1.08, 1.2, mats.glassDeep, brickX - brickW / 2 - 0.06, y, 0, false);
+    const y = 0.7 + j * (highH / 11);
+    box(THREE, brick, 0.08, 1.05, 1.15, mats.glassDeep, -1.12, y, 0, false);
   }
-  addMsBrickLouvers(THREE, high, mats, 2.7, brickH * 0.7, brickX - brickW / 2 - 0.12, podiumH + brickH * 0.52, 0, 16);
+  addMsBrickLouvers(THREE, brick, mats, 1.7, highH * 0.68, -1.18, highH * 0.5, 0, 16);
+  high.add(brick);
   // Glass curtain on the harbour / sports-field face.
-  box(THREE, high, 4.4, highH * 0.9, 0.14, mats.glassDeep, 2.8, podiumH + highH * 0.48, highD / 2 + 0.1, false);
-  for (let i = 0; i < 6; i++) {
-    box(THREE, high, 0.07, highH * 0.9, 0.16, mats.metal, 0.8 + i * 0.8, podiumH + highH * 0.48, highD / 2 + 0.18, false);
+  box(THREE, high, 0.12, highH * 0.88, 3.6, mats.glassDeep, 5.15, highH * 0.48, 0.2, false);
+  for (let i = 0; i < 5; i++) {
+    box(THREE, high, 0.14, highH * 0.88, 0.07, mats.metal, 5.22, highH * 0.48, -1.4 + i * 0.75, false);
   }
-  addParapetCoping(THREE, high, mats, highW + brickW * 0.4, highD, podiumH + highH + 0.08);
-  box(THREE, high, 4.8, 1.15, 3.6, mats.msConcrete, 1.6, podiumH + highH + 0.85, -1.2);
+  addSurveyRoof(THREE, high, mats, high.userData.local, highH + 0.04, mats.msConcrete);
+  box(THREE, high, 2.6, 1.05, 2.1, mats.msConcrete, 0.8, highH + 0.7, -0.6);
   root.add(high);
 
-  // Bridge link at 1/F forming the college gateway between High and Low Blocks.
-  box(THREE, root, 8.4, 0.28, 3.2, mats.msConcrete, -6.4, 5.55, 8.6);
-  box(THREE, root, 8.2, 1.55, 0.1, mats.glassLite, -6.4, 6.45, 10.15, false);
-  box(THREE, root, 8.2, 1.55, 0.1, mats.glassLite, -6.4, 6.45, 7.05, false);
+  const dining = seatSurveyMass(THREE, getGroundY, MS_DINING_RING);
+  dining.name = 'morningside-dining-hall';
+  const diningH = 5.8 * SCALE;
+  addSurveySkirt(THREE, dining, mats, dining.userData.local, dining.userData.ground);
+  dining.add(extrudeLocalRing(THREE, dining.userData.local, diningH, mats.white, true));
+  addRingWindows(THREE, dining, dining.userData.local, 0.25, diningH, 2, mats.glassLite, mats.metal);
+  addRingColonnade(THREE, dining, mats, dining.userData.local, diningH * 0.42, true);
+  addSurveyRoof(THREE, dining, mats, dining.userData.local, diningH + 0.05, mats.white);
+  const terrace = extrudeLocalRing(
+    THREE,
+    dining.userData.local.map(([x, z]) => [x * 0.92, z * 0.92]),
+    0.1,
+    mats.paveLite,
+    false,
+  );
+  terrace.position.y = diningH + 0.12;
+  dining.add(terrace);
+  root.add(dining);
 
-  // White colonnade dining hall grounded on the terrace overlooking Tolo Harbour.
-  box(THREE, root, 35.6, 2.2, 12.6, mats.stone, 1.6, 1.1, 13.6);
-  box(THREE, root, 33.8, 3.15, 10.4, mats.white, 1.6, 3.55, 13.4);
-  box(THREE, root, 32.8, 2.35, 0.12, mats.glassLite, 1.6, 3.45, 18.65, false);
-  box(THREE, root, 0.12, 2.35, 9.6, mats.glassLite, 18.4, 3.45, 13.4, false);
-  box(THREE, root, 0.12, 2.35, 9.6, mats.glassLite, -15.2, 3.45, 13.4, false);
-  for (let i = -6; i <= 6; i++) {
-    box(THREE, root, 0.08, 2.35, 0.1, mats.metal, 1.6 + i * 2.4, 3.45, 18.72, false);
-  }
-  addColonnade(THREE, root, mats, 32, 2.15, 17.95, 9);
-  box(THREE, root, 36.6, 0.22, 12.0, mats.white, 1.6, 5.25, 13.5, false);
-  box(THREE, root, 34.4, 0.12, 7.4, mats.paveLite, 1.6, 5.42, 15.6, false);
-  box(THREE, root, 33.4, 0.08, 0.08, mats.rail, 1.6, 5.82, 19.15, false);
-  box(THREE, root, 10.4, 2.2, 5.2, mats.white, -12.6, 2.4, 9.6);
-  for (let i = 0; i < 8; i++) {
-    box(THREE, root, 7.2, 0.16, 0.62, mats.step, 12.4, 0.22 + i * 0.2, 20.9 - i * 0.58, false);
-  }
+  // 1/F bridge on the shared High / Low survey edge around (602, 1798).
+  const bridge = new THREE.Group();
+  bridge.name = 'morningside-bridge';
+  const [bx, bz] = surveyToScene(602.0, 1797.6);
+  const bridgeY = Math.max(
+    high.position.y,
+    low.position.y,
+    dining.position.y,
+  );
+  bridge.position.set(bx, bridgeY, bz);
+  box(THREE, bridge, 4.6, 0.22, 2.4, mats.msConcrete, 0, 4.15, 0);
+  box(THREE, bridge, 4.4, 1.35, 0.08, mats.glassLite, 0, 4.9, 1.15, false);
+  box(THREE, bridge, 4.4, 1.35, 0.08, mats.glassLite, 0, 4.9, -1.15, false);
+  root.add(bridge);
+
   return root;
 }
 
 function buildShHo(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'sh-ho-college';
-  // Seat the college west of the drawn Haddon-Cave 400 m oval. Surveyed hall
-  // footprints sit on the northwest curve, so every mass is shifted inland.
-  const [x, z] = surveyToScene(538, 1858);
-  root.position.set(x, footprintY(getGroundY, 538, 1858, 66, 58), z);
 
-  box(THREE, root, 20, 2.2, 2.4, mats.stoneDark, -8.5, 1.1, 11.2);
-  for (let i = 0; i < 8; i++) {
-    box(THREE, root, 5.6, 0.18, 0.68, mats.step, -14, 0.28 + i * 0.2, 10.2 - i * 0.58, false);
-  }
-
-  const ho = new THREE.Group();
-  const [hx, hz] = surveyToScene(550.4, 1843.2);
-  ho.position.set(hx - x, footprintY(getGroundY, 550.4, 1843.2, 40, 22) - root.position.y, hz - z);
-  ho.add(detailedBlock(THREE, mats, {
-    wM: 26, dM: 14, hM: 54.1, floors: 15, facade: mats.shhoFacade,
-    glassCore: true, core: true, plant: true, fins: 8, finMat: mats.bronze,
-  }));
-  addWindowBoxes(THREE, ho, mats, 26 * SCALE, 14 * SCALE, 3.2, 8, 6, 1.85);
-  addParapetCoping(THREE, ho, mats, 26 * SCALE, 14 * SCALE, 0.55 + 54.1 * SCALE + 0.24);
-  box(THREE, ho, 6.2, 1.2, 4.0, mats.shhoWhite, 3.8, 0.55 + 54.1 * SCALE + 0.9, -1.2);
-  box(THREE, ho, 3.2, 42, 0.16, mats.glassLite, 26 * SCALE / 2 + 0.1, 22.4, 0, false);
-  addSkyGarden(THREE, ho, mats, 7.2, 4.4, 0.55 + 54.1 * SCALE * 0.42);
+  const ho = buildSurveyHall(THREE, mats, getGroundY, {
+    id: 'ho-tim-hall',
+    ring: SHHO_HO_TIM_RING,
+    hM: 54.1,
+    floors: 15,
+    facade: mats.shhoFacade,
+    plant: true,
+    skyGarden: true,
+  });
   root.add(ho);
 
-  const lee = new THREE.Group();
-  const [lx, lz] = surveyToScene(528.0, 1866.0);
-  lee.position.set(lx - x, footprintY(getGroundY, 528.0, 1866.0, 28, 40) - root.position.y, lz - z);
-  lee.add(detailedBlock(THREE, mats, {
-    wM: 16, dM: 30, hM: 39.2, floors: 11, facade: mats.shhoFacade,
-    glassCore: true, core: true, plant: true,
-  }));
-  addWindowBoxes(THREE, lee, mats, 16 * SCALE, 30 * SCALE, 3.0, 7, 4, 1.9);
-  box(THREE, lee, 3.2, 28, 0.16, mats.glassLite, 16 * SCALE / 2 + 0.1, 16.4, 7.6, false);
-  addSkyGarden(THREE, lee, mats, 5.8, 4.2, 0.55 + 39.2 * SCALE * 0.5);
+  const lee = buildSurveyHall(THREE, mats, getGroundY, {
+    id: 'lee-quo-wei-hall',
+    ring: SHHO_LEE_RING,
+    hM: 39.2,
+    floors: 11,
+    facade: mats.shhoFacade,
+    plant: true,
+    skyGarden: true,
+  });
   root.add(lee);
 
-  const hall = new THREE.Group();
-  const [cx, cz] = surveyToScene(538.0, 1875.0);
-  hall.position.set(cx - x, footprintY(getGroundY, 538.0, 1875.0, 42, 22) - root.position.y, cz - z);
-  hall.add(detailedBlock(THREE, mats, {
-    wM: 32, dM: 14, hM: 12.8, floors: 4, facade: mats.shhoCreamFacade,
-  }));
-  addLouvreScreen(THREE, hall, mats, 14.4, 6.2, -5.2, 4.2, 7.6, 14);
-  box(THREE, hall, 9.6, 1.1, 4.8, mats.shhoWhite, 5.4, 0.55 + 12.8 * SCALE + 0.7, 0);
-  box(THREE, hall, 10.2, 2.4, 0.12, mats.glassLite, 4.8, 2.2, 7.2, false);
-  root.add(hall);
+  const chan = buildSurveyHall(THREE, mats, getGroundY, {
+    id: 'chan-chun-ha-hall',
+    ring: SHHO_CHAN_RING,
+    hM: 12.8,
+    floors: 4,
+    facade: mats.shhoCreamFacade,
+  });
+  addLouvreScreen(THREE, chan, mats, 8.4, 3.4, -2.2, 2.4, 4.6, 12);
+  root.add(chan);
 
-  addCourtyard(THREE, root, mats, 16, 11, 0.22);
-  box(THREE, root, 9.2, 3.1, 7.4, mats.shhoWhite, 2.4, 1.75, 2.6);
-  box(THREE, root, 8.6, 2.15, 0.12, mats.glassLite, 2.4, 1.85, 6.4, false);
-  box(THREE, root, 9.6, 0.16, 7.8, mats.bronze, 2.4, 3.4, 2.6, false);
-  addColonnade(THREE, root, mats, 12.4, 1.45, 8.2, 6);
+  const court = seatSurveyMass(THREE, getGroundY, SHHO_COURT_RING);
+  court.name = 'shho-courtyard-podium';
+  const courtH = 10.8 * SCALE;
+  addSurveySkirt(THREE, court, mats, court.userData.local, court.userData.ground);
+  court.add(extrudeLocalRing(THREE, court.userData.local, courtH, mats.shhoWhite, true));
+  addRingWindows(THREE, court, court.userData.local, 0.3, courtH, 3, mats.glassDeep, mats.shhoGrey);
+  addLouvreScreen(THREE, court, mats, 7.6, 3.2, 1.4, 2.2, 5.2, 12);
+  addSurveyRoof(THREE, court, mats, court.userData.local, courtH + 0.04, mats.shhoWhite);
+  addCourtyard(THREE, court, mats, 8.4, 6.2, courtH + 0.12);
+  root.add(court);
+
+  const nw = buildSurveyHall(THREE, mats, getGroundY, {
+    id: 'shho-nw-link',
+    ring: SHHO_NW_RING,
+    hM: 14.4,
+    floors: 4,
+    facade: mats.shhoFacade,
+  });
+  root.add(nw);
+
+  const sw = buildSurveyHall(THREE, mats, getGroundY, {
+    id: 'shho-sw-link',
+    ring: SHHO_SW_RING,
+    hM: 6.1,
+    floors: 2,
+    facade: mats.shhoCreamFacade,
+  });
+  root.add(sw);
+
+  // Hillside steps on the Chan Chun Ha south edge, kept north of University Avenue.
+  const steps = new THREE.Group();
+  steps.name = 'shho-south-steps';
+  const [sx, sz] = surveyToScene(586.5, 1900.2);
+  const stepGround = surveyRingGround(getGroundY, SHHO_CHAN_RING);
+  steps.position.set(sx, stepGround.minY, sz);
+  steps.rotation.y = 8.3 * Math.PI / 180;
+  for (let i = 0; i < 7; i++) {
+    box(THREE, steps, 4.8, 0.16, 0.55, mats.step, 0, 0.12 + i * 0.18, -i * 0.48, false);
+  }
+  root.add(steps);
   return root;
 }
 

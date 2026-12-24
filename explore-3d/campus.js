@@ -32,15 +32,16 @@ const STADIUM_RING = [
   [461.7, 2181.4], [460.2, 2187.4],
 ];
 
-// Drawn Haddon-Cave apron is an ellipse in scene units (rx 51.4, rz 27.4).
-// Converted with SCALE so the northwest / southeast curves stay inside the pad.
+// Drawn Haddon-Cave apron matches buildHaddonCaveField: centre (770.95, 1819.36),
+// long axis north-south, verge rx 27.4 / rz 51.4 scene units. The previous
+// ellipse at (652, 1906) sat on S.H. Ho College and pushed that college west.
 const HADDON_CAVE = {
-  east: 652,
-  south: 1906,
-  rx: 53.2 / SCALE,
-  rz: 29.2 / SCALE,
+  east: 770.95,
+  south: 1819.36,
+  rx: 27.4 / SCALE,
+  rz: 51.4 / SCALE,
 };
-const HADDON_GRANDSTAND_BOX = [616, 1834, 726, 1878];
+const HADDON_GRANDSTAND_BOX = [698, 1768, 748, 1872];
 const HADDON_SPORTS_CENTRE_BOX = [658, 1806, 704, 1878];
 
 const EAST_RAIL_SURVEY = [
@@ -480,46 +481,13 @@ function scenePointInHaddonApron(x, z, pad = 0.6) {
   return inHaddonEllipse(east, south, pad);
 }
 
-function objectOverlapsHaddonApron(obj) {
-  let hit = false;
-  obj.updateWorldMatrix(true, true);
-  obj.traverse((child) => {
-    if (hit || !child.isMesh || !child.geometry) return;
-    const pos = child.geometry.getAttribute('position');
-    if (!pos) return;
-    const step = Math.max(1, Math.floor(pos.count / 240));
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i += step) {
-      v.fromBufferAttribute(pos, i);
-      child.localToWorld(v);
-      if (v.y < 0.4) continue;
-      if (scenePointInHaddonApron(v.x, v.z, 0.8)) {
-        hit = true;
-        return;
-      }
-    }
-  });
-  return hit;
-}
-
 function clearHaddonCaveSceneIntrusions(campusGroup) {
   const scene = campusGroup && campusGroup.parent;
   if (!scene) return false;
-  const shho = scene.getObjectByName('sh-ho-college');
-  if (!shho) return false;
-  if (!shho.userData.w7aHaddonCleared) {
-    for (const child of shho.children) {
-      if (!objectOverlapsHaddonApron(child)) continue;
-      let guard = 0;
-      while (objectOverlapsHaddonApron(child) && guard < 48) {
-        child.position.x -= 0.85;
-        child.updateWorldMatrix(true, true);
-        guard += 1;
-      }
-    }
-    shho.userData.w7aHaddonCleared = true;
-  }
+  // S.H. Ho now sits on its surveyed halls, ~115 m west of the drawn oval.
+  // Do not slide college masses; only hide stray grove trees on the apron.
   const shaw = scene.getObjectByName('cuhk-shaw-west-landmarks');
+  if (!shaw && !scene.getObjectByName('haddon-cave-sports-field')) return false;
   if (shaw) {
     shaw.traverse((obj) => {
       if (!obj.isMesh || obj.userData.w7aHaddonTreeHidden) return;
