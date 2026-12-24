@@ -267,6 +267,11 @@ const CHAK_CENTRE = [900, 2551];
 const CHAK_CIRCLE = new Set(['41384825', '435904515', '600387032']);
 const CHAK_ARMS = new Set(['1160541673', '1160541675', '524522013', '524522014', '843154082', '41384803']);
 const SUI_CHEUNG_STREET = '524522015';
+// Each direction is an independent OSM way. Both run with the median
+// on their positive normal. Reserve a single footway on each outer edge.
+const SCIENCE_PARK_PAIR = new Set(['41384754', '86127470', '255891603', '456201102']);
+const WATER_SPORTS_ACCESS = '1361074256';
+const BIOTECHNOLOGY_SOUTH = '778031838';
 const BIOTECHNOLOGY_AVENUE = '908022482';
 const BIOTECHNOLOGY_SPUR = '1017146983';
 const FULTON_DRIVE = '527663052';
@@ -284,6 +289,15 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === BIOTECHNOLOGY_SOUTH) {
+    // The two outer kerbs converge at the bend by the service yard.
+    // Guide the spline through the short second bend. The long legs
+    // either side otherwise fold the inner kerb across the carriageway.
+    return [
+      line[0], line[1], [990.35, 1635.1], line[3], line[4],
+      [956.5, 1568.2], line[5], line[6], [941.7, 1548], line[7], line[8],
+    ];
+  }
   if (id === BIOTECHNOLOGY_AVENUE) {
     // Keep the roundabout and ease the service lane around the two
     // utility blocks. Stay outside the stepped west laboratory wall.
@@ -1015,16 +1029,34 @@ function inBiotechJunction(e, s) {
     || hypot2(e, s, 945.3, 1440.2) < 11;
 }
 
+function inScienceParkCrossing(e, s) {
+  if (e < 946 || e > 1040) return false;
+  return hypot2(e, s, 969.1, 1312.7) < 15
+    || hypot2(e, s, 977.2, 1955.2) < 12
+    || hypot2(e, s, 989.8, 1430) < 17
+    || hypot2(e, s, 998.6, 1513.5) < 18
+    || hypot2(e, s, 982.6, 1672.1) < 13
+    || hypot2(e, s, 962.9, 1675.9) < 10
+    || hypot2(e, s, 994.5, 1763) < 13
+    || hypot2(e, s, 982, 1758) < 8
+    || hypot2(e, s, 1002, 1884) < 10
+    || hypot2(e, s, 984, 1880.5) < 16;
+}
+
+function inWaterfrontJunction(e, s) {
+  return inChakJunction(e, s) || inBiotechJunction(e, s) || inScienceParkCrossing(e, s);
+}
+
 function inOpenJunction(e, s) {
-  return inUnitedJunction(e, s) || inChakJunction(e, s) || inBiotechJunction(e, s);
+  return inUnitedJunction(e, s) || inWaterfrontJunction(e, s);
 }
 
 function buildRoad(buffers, frames, getGroundY, opts) {
   const half = opts.half;
   const sidewalk = opts.sidewalk;
-  const walkW = sidewalk ? 1.28 : 0;
+  const walkW = sidewalk ? (opts.divided ? 0.94 : 1.28) : 0;
   const curbW = sidewalk ? 0.18 : 0.08;
-  const vergeW = sidewalk ? 0.72 : 0;
+  const vergeW = sidewalk && !opts.divided ? 0.72 : 0;
   const samples = frames.map((frame) => ({ frame, h: roadDeckY(getGroundY, frame, half + walkW, opts.deckLift || 0) }));
   smoothDeckSamples(samples, opts.smoothRadius ?? 2);
   const deckLookup = new Map(samples.map((s) => [s.frame, s.h.deck]));
@@ -1060,15 +1092,15 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     emitWall(buffers.curb, edge, -half, deckOf, (f) => deckOf(f) - 0.12, 0);
     emitWall(buffers.curb, edge, half, deckOf, (f) => deckOf(f) - 0.12, 1);
     emitSkirt(buffers.skirt, edge, getGroundY, half + walkW + 0.05, -1, deckOf);
-    emitSkirt(buffers.skirt, edge, getGroundY, half + walkW + 0.05, 1, deckOf);
+    emitSkirt(buffers.skirt, edge, getGroundY, half + (opts.divided ? 0 : walkW) + 0.05, 1, deckOf);
   }
   if (buffers.retain) {
     const retainHalf = half + walkW + curbW + 0.08;
     for (const edge of sideEdgeRuns) {
       emitRetainingWall(buffers.retain, edge, getGroundY, retainHalf, -1, deckOf);
-      emitRetainingWall(buffers.retain, edge, getGroundY, retainHalf, 1, deckOf);
+      if (!opts.divided) emitRetainingWall(buffers.retain, edge, getGroundY, retainHalf, 1, deckOf);
       emitCoping(buffers.curb, edge, retainHalf, -1, deckOf);
-      emitCoping(buffers.curb, edge, retainHalf, 1, deckOf);
+      if (!opts.divided) emitCoping(buffers.curb, edge, retainHalf, 1, deckOf);
     }
   }
 
@@ -1076,7 +1108,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     const walkY = (f) => deckOf(f) + 0.11;
     for (const run of clearSideRuns(approaches)) {
       emitStrip(buffers.walk, run, -half - curbW - walkW, -half - curbW, walkY, walkY, 0, 1);
-      emitStrip(buffers.walk, run, half + curbW, half + curbW + walkW, walkY, walkY, 0, 1);
+      if (!opts.divided) emitStrip(buffers.walk, run, half + curbW, half + curbW + walkW, walkY, walkY, 0, 1);
       emitStrip(buffers.curb, run, -half - curbW, -half, (f) => deckOf(f) + 0.12, deckOf, 0, 1);
       emitStrip(buffers.curb, run, half, half + curbW, deckOf, (f) => deckOf(f) + 0.12, 0, 1);
       emitWall(buffers.curb, run, -half - curbW, (f) => deckOf(f) + 0.12, deckOf, 0);
@@ -1094,7 +1126,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     }
   }
 
-  if (opts.junction && frames.some((f) => inChakJunction(f.e, f.s) || inBiotechJunction(f.e, f.s))) {
+  if (opts.junction && frames.some((f) => inWaterfrontJunction(f.e, f.s))) {
     // Open kerbs still need a footing. Along the seawall the road deck
     // can sit several metres above the unfilled terrain.
     emitSkirt(buffers.skirt, frames, getGroundY, half, -1, deckOf);
@@ -1121,9 +1153,9 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   } else if (opts.markings) {
     for (const run of approaches) {
       emitCentreDashes(buffers.white, run, deckOf, 0.09);
-      emitLaneDashes(buffers.white, run, deckOf, half);
+      if (!opts.divided) emitLaneDashes(buffers.white, run, deckOf, half);
       emitEdgeLines(buffers.white, run, half, deckOf);
-      emitDoubleYellow(buffers.yellow, run, half, deckOf);
+      if (!opts.divided) emitDoubleYellow(buffers.yellow, run, half, deckOf);
     }
   }
   if (opts.laneMarks) {
@@ -2250,13 +2282,18 @@ export function createCampusRoads(THREE, options) {
       bendSteps.set(rawRoads.length, 0.85);
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
+    if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
+    if (id === WATER_SPORTS_ACCESS) bendSteps.set(rawRoads.length, 0.72);
     const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE || id === EAST_BLOCK_DRIVE;
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
     const single = id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
-      || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || narrowBend;
-    roadHalves.push(single ? SINGLE_LANE_HALF : (road.half || 2.1));
+      || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || narrowBend;
+    // Two 3.65 m lanes per direction, with separate inner kerbs.
+    const width = SCIENCE_PARK_PAIR.has(id) ? 3.65 * SCALE
+      : id === BIOTECHNOLOGY_SOUTH ? 1.86 : road.half;
+    roadHalves.push(single ? SINGLE_LANE_HALF : (width || 2.1));
     // Packets without highway tags still receive the service-road clearance.
     roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
   }
@@ -2316,6 +2353,7 @@ export function createCampusRoads(THREE, options) {
         half,
         sidewalk,
         markings: half > SINGLE_LANE_HALF,
+        divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
         circle: CHAK_CIRCLE.has(roadIds[i]),
         bypass: roadIds[i] === SUI_CHEUNG_STREET,
         junction: run.some((f) => inOpenJunction(f.e, f.s)),
