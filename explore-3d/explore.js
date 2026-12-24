@@ -2004,6 +2004,7 @@ async function boot() {
     'cuhk-cheng-yu-tung',
     'cuhk-hyatt-sha-tin',
     'cuhk-medical-centre',
+    'cuhk-health-centre',
     'cuhk-sports-centre',
     'cuhk-kwok-sports',
     ...harbourIdsCoveredByExclusions([
