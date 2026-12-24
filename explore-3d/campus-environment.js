@@ -2870,27 +2870,6 @@ function articulateArtMuseum(scene) {
   addFacadeBox(museum, 2.2, 0.55, 1.5, metal, 2.6, 11.45, 1.6);
 }
 
-function articulateLadyShaw(scene) {
-  if (!scene || scene.userData.w4dLadyShawArticulated) return;
-  const lady = scene.getObjectByName('lady-shaw-building');
-  if (!lady) return;
-  scene.userData.w4dLadyShawArticulated = true;
-  const trim = new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.58 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x2a3c46, roughness: 0.24, metalness: 0.26 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0xa0a8ac, roughness: 0.38, metalness: 0.44 });
-  const w = 62 * SCALE;
-  const d = 59 * SCALE;
-  const h = 16.0 * SCALE;
-  for (let f = 0; f < 5; f++) {
-    const y = 2.2 + f * ((h - 1.2) / 5);
-    addFacadeBox(lady, 0.08, 0.92, d - 2.2, glass, w / 2 + 0.1, y, 0);
-    addFacadeBox(lady, 0.08, 0.92, d - 2.2, glass, -w / 2 - 0.1, y, 0);
-    addFacadeBox(lady, w + 0.25, 0.08, 0.2, trim, 0, y + 0.58, d / 2 + 0.18);
-  }
-  addFacadeBox(lady, w + 0.4, 0.2, d + 0.4, metal, 0, 1.3 + h + 0.28, 0);
-  addFacadeBox(lady, 4.8, 1.2, 3.2, trim, 6.2, 1.3 + h + 0.85, -4.4);
-}
-
 function campusAtmosphereWanted(sceneKey, mode, waypointId) {
   if (sceneKey !== 'route' || mode === 'guide') return false;
   // The default overview is a campus aerial, so it uses Hong Kong daylight.
@@ -2908,7 +2887,6 @@ export function updateCampusAtmosphere(runtime, view) {
 
   if (!atmosphereState.skyDome) atmosphereState.skyDome = findSkyDome(scene);
   articulateArtMuseum(scene);
-  articulateLadyShaw(scene);
   const dome = atmosphereState.skyDome;
   if (dome && dome.material) {
     if (!atmosphereState.originalMap) atmosphereState.originalMap = dome.material.map;
