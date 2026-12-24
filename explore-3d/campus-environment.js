@@ -2832,48 +2832,6 @@ function expandSkyDome(dome, camera) {
   if (camera) dome.position.copy(camera.position);
 }
 
-function addFacadeBox(parent, w, h, d, material, x, y, z) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-
-function articulateArtMuseum(scene) {
-  if (!scene || scene.userData.w4dMuseumArticulated) return;
-  const museum = scene.getObjectByName('art-museum');
-  if (!museum) return;
-  scene.userData.w4dMuseumArticulated = true;
-  const wall = new THREE.MeshStandardMaterial({ color: 0xe8e4da, roughness: 0.62 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.56 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x24343c, roughness: 0.22, metalness: 0.28 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x9aa3a8, roughness: 0.36, metalness: 0.48 });
-  const plinth = new THREE.MeshStandardMaterial({ color: 0x8d918c, roughness: 0.7 });
-  const mw = 22 * SCALE;
-  const md = 35 * SCALE;
-  addFacadeBox(museum, mw + 0.35, 1.15, md + 0.35, plinth, 0, 0.58, 0);
-  for (let f = 0; f < 3; f++) {
-    const y = 4.55 + f * 2.15;
-    addFacadeBox(museum, mw - 1.1, 1.05, 0.08, glass, 0, y, md / 2 + 0.08);
-    addFacadeBox(museum, mw - 1.1, 1.05, 0.08, glass, 0, y, -md / 2 - 0.08);
-    addFacadeBox(museum, 0.08, 1.05, md - 2.4, glass, mw / 2 + 0.08, y, 0);
-    addFacadeBox(museum, 0.08, 1.05, md - 2.4, glass, -mw / 2 - 0.08, y, 0);
-    addFacadeBox(museum, mw + 0.2, 0.1, 0.18, trim, 0, y + 0.68, md / 2 + 0.16);
-    addFacadeBox(museum, mw + 0.2, 0.1, 0.18, trim, 0, y + 0.68, -md / 2 - 0.16);
-  }
-  const fins = 8;
-  for (let i = 0; i <= fins; i++) {
-    const x = -mw / 2 + (i / fins) * mw;
-    addFacadeBox(museum, 0.1, 6.2, 0.28, wall, x, 7.5, md / 2 + 0.22);
-    addFacadeBox(museum, 0.1, 6.2, 0.28, wall, x, 7.5, -md / 2 - 0.22);
-  }
-  addFacadeBox(museum, mw + 2.0, 0.22, md - 1.6, metal, 0, 11.05, 0);
-  addFacadeBox(museum, 3.4, 1.15, 2.4, trim, -2.2, 11.7, -2.4);
-  addFacadeBox(museum, 2.2, 0.55, 1.5, metal, 2.6, 11.45, 1.6);
-}
-
 function campusAtmosphereWanted(sceneKey, mode, waypointId) {
   if (sceneKey !== 'route' || mode === 'guide') return false;
   // The default overview is a campus aerial, so it uses Hong Kong daylight.
@@ -2890,7 +2848,6 @@ export function updateCampusAtmosphere(runtime, view) {
   const wanted = campusAtmosphereWanted(view.sceneKey, view.mode, view.waypointId);
 
   if (!atmosphereState.skyDome) atmosphereState.skyDome = findSkyDome(scene);
-  articulateArtMuseum(scene);
   const dome = atmosphereState.skyDome;
   if (dome && dome.material) {
     if (!atmosphereState.originalMap) atmosphereState.originalMap = dome.material.map;
