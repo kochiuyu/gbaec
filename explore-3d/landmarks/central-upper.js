@@ -9,7 +9,7 @@
  * Library finned reading floors, Tin Ka Ping crown, Gate of Wisdom,
  * University Mall granite paving, Science Centre courtyard and crest drum,
  * Run Run Shaw rainbow fins, Mong Man Wai lime shaft, Lee Shau Kee,
- * Sir Run Run Shaw Hall, Benjamin Franklin Centre and the 50 m pool.
+ * Benjamin Franklin Centre and the 50 m pool.
  */
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
@@ -117,7 +117,6 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   exclusion('mong-man-wai-building', [
     [457, 1636], [506, 1636], [506, 1690], [500, 1690], [500, 1719], [457, 1719],
   ]),
-  exclusion('sir-run-run-shaw-hall', ringBox(246.4, 1646.4, 301.6, 1688.6)),
   exclusion('university-administration-building', ringBox(57.4, 1785.4, 109.6, 1814.6)),
   exclusion('cho-yiu-conference-hall', ringBox(40.4, 1779.4, 62.6, 1795.6)),
   exclusion('sui-loong-pao-building', ringBox(120.4, 1701.4, 146.6, 1724.6)),
@@ -161,7 +160,6 @@ export const CENTRAL_UPPER_LABELS = [
   labelAt('bfc', 'Benjamin Franklin Centre', 78.3, 1862.7, 18, { band: 'mid', priority: 19 }),
   labelAt('fulton', 'John Fulton Centre', 14.6, 1878.6, 18, { band: 'mid', priority: 20 }),
   labelAt('uab', 'University Administration Building', 86.4, 1795.2, 14, { band: 'mid', priority: 21 }),
-  labelAt('shaw-hall', 'Sir Run Run Shaw Hall', 273, 1667, 16, { band: 'mid', priority: 22 }),
   labelAt('lsk', 'Lee Shau Kee Building', -56.9, 1734.2, 20, { band: 'mid', priority: 11 }),
   labelAt('art-museum', 'Art Museum', 173, 1772, 16, { band: 'mid', priority: 23 }),
   labelAt('ics', 'Institute of Chinese Studies', 139, 1771, 18, { band: 'mid', priority: 24 }),
@@ -1885,25 +1883,6 @@ function buildMongManWai(THREE, mats, getGroundY) {
   return g;
 }
 
-function buildShawHall(THREE, mats, getGroundY) {
-  const g = placeGroup(THREE, 'sir-run-run-shaw-hall', 273.0, 1667.0, getGroundY);
-  const w = 48 * SCALE;
-  const d = 36 * SCALE;
-  box(THREE, g, w, 5.4, d, mats.white, 0, 2.7, 0);
-  box(THREE, g, w + 0.4, 4.6, d * 0.72, mats.whiteConcrete, 0, 7.6, -1.2);
-  box(THREE, g, w * 0.86, 0.28, 7.4, mats.white, 0, 6.55, d / 2 + 2.4);
-  for (const sx of [-1, 1]) {
-    box(THREE, g, 0.55, 3.4, 0.55, mats.whiteConcrete, sx * 8.4, 4.7, d / 2 + 2.1);
-  }
-  box(THREE, g, w * 0.7, 1.6, 0.1, mats.glassDeep, 0, 2.4, d / 2 + 0.06, false);
-  for (let i = 0; i < 7; i++) {
-    box(THREE, g, 16, 0.16, 1.1, mats.graniteLite, 0, 0.1 + i * 0.16, d / 2 + 4.6 - i * 0.35, false);
-  }
-  box(THREE, g, 10.4, 6.8, 8.2, mats.white, w * 0.28, 8.8, -d * 0.22);
-  box(THREE, g, w + 0.3, 0.22, d * 0.76, mats.roof, 0, 10.05, -1.2, false);
-  return g;
-}
-
 function buildAdminBuilding(THREE, mats, getGroundY) {
   const g = placeGroup(THREE, 'university-administration-building', 86.41, 1795.22, getGroundY);
   const w = 48 * SCALE;
@@ -2324,7 +2303,6 @@ export function createCentralUpperLandmarks(THREE, helpers = {}) {
   root.add(buildLeeShauKee(THREE, mats, getGroundY));
   root.add(buildRunRunShaw(THREE, mats, getGroundY));
   root.add(buildMongManWai(THREE, mats, getGroundY));
-  root.add(buildShawHall(THREE, mats, getGroundY));
   root.add(buildBfcAndFulton(THREE, mats, getGroundY));
   root.add(buildSwimmingPool(THREE, mats, getGroundY));
   // Pavilion of Harmony and the college water towers are owned by na-uc-colleges.js.
