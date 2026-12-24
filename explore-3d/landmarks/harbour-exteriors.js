@@ -129,8 +129,10 @@ function shapeFromSceneRing(THREE, ring) {
   return shape;
 }
 
-function extrudeRing(THREE, ring, depth, y) {
-  const geo = new THREE.ExtrudeGeometry(shapeFromSceneRing(THREE, ring), {
+function extrudeRing(THREE, ring, depth, y, courts = []) {
+  const shape = shapeFromSceneRing(THREE, ring);
+  for (const court of courts) shape.holes.push(shapeFromSceneRing(THREE, court));
+  const geo = new THREE.ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: false,
     steps: 1,
@@ -337,7 +339,12 @@ function paletteFor(building) {
   return PALETTES.creamStone;
 }
 
-function detailBuilding(THREE, building, ring, baseY, height, buckets) {
+// Harbour Dispatch A8, survey 168968. Keep the rotated light well
+// through all roof layers as well as the occupied floors.
+const BIOMEDICAL_COURT = [[-45, 844], [-32, 843], [-31, 851], [-44, 852]]
+  .map(([e, s]) => surveyToScene(e, s));
+
+function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
   const floors = Math.max(1, building.floors || Math.max(1, Math.round((building.h || 8) / 3.4)));
   const pitch = height / floors;
   const palette = paletteFor(building);
@@ -353,7 +360,34 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets) {
   const engineering = family === 'engineering' || family === 'mong' || family === 'academic' || family === 'medical';
   const plinthH = Math.min(1.7, Math.max(0.78, pitch * 0.64));
 
-  addBucket(buckets.wall, palette.plinth, extrudeRing(THREE, ring, plinthH + 0.1, baseY - 0.04));
+  addBucket(buckets.wall, palette.plinth, extrudeRing(THREE, ring, plinthH + 0.1, baseY - 0.04, courts));
+
+  for (const court of courts) {
+    addBucket(buckets.wall, palette.plinth, extrudeRing(THREE, court, 0.12, baseY));
+    for (let i = 0; i < court.length; i++) {
+      const edge = edgeFrame(court, i);
+      const inward = -outwardSign(court, edge);
+      const x = (edge.a[0] + edge.b[0]) / 2;
+      const z = (edge.a[1] + edge.b[1]) / 2;
+      for (let f = 0; f < floors; f++) {
+        addBucket(buckets.glass, glassKey, boxAt(
+          THREE, x + edge.nx * inward * 0.06, baseY + pitch * (f + 0.5), z + edge.nz * inward * 0.06,
+          edge.length - 0.28, pitch * 0.64, 0.08, edge.yaw,
+        ));
+      }
+      // Keep the clerestory frame and planted strips on the solid side.
+      const dx = -edge.nx * inward;
+      const dz = -edge.nz * inward;
+      addBucket(buckets.trim, trimKey, boxAt(
+        THREE, x + dx * 0.09, baseY + height + 0.68, z + dz * 0.09, edge.length, 0.76, 0.18, edge.yaw,
+      ));
+      if (edge.length > 6) {
+        addBucket(buckets.wall, '#608454', boxAt(
+          THREE, x + dx * 0.82, baseY + height + 0.48, z + dz * 0.82, edge.length - 0.48, 0.34, 0.95, edge.yaw,
+        ));
+      }
+    }
+  }
 
   for (let e = 0; e < ring.length; e++) {
     const frame = edgeFrame(ring, e);
@@ -492,9 +526,9 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets) {
     ));
   }
 
-  addBucket(buckets.trim, trimKey, extrudeRing(THREE, ring, 0.26, baseY + height - 0.02));
-  addBucket(buckets.metal, metalKey, extrudeRing(THREE, ring, 0.1, baseY + height + 0.22));
-  addBucket(buckets.wall, palette.roof || trimKey, extrudeRing(THREE, ring, 0.08, baseY + height + 0.02));
+  addBucket(buckets.trim, trimKey, extrudeRing(THREE, ring, 0.26, baseY + height - 0.02, courts));
+  addBucket(buckets.metal, metalKey, extrudeRing(THREE, ring, 0.1, baseY + height + 0.22, courts));
+  addBucket(buckets.wall, palette.roof || trimKey, extrudeRing(THREE, ring, 0.08, baseY + height + 0.02, courts));
 
   const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
   const cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
@@ -554,6 +588,8 @@ export function createHarbourCuhkExteriors(THREE, terrainHeightAt, excludeIds = 
       continue;
     }
     const ring = building.roof;
+    const courts = building.id === 'cuhk-lo-kwee-seong-integrated-biomedical-sciences-building'
+      ? [BIOMEDICAL_COURT] : [];
     // Keep windows above the uphill edge and extend the wall beneath
     // the lowest return. A fixed depth left the medical teaching wing
     // suspended above the ground on its downhill side.
@@ -565,9 +601,9 @@ export function createHarbourCuhkExteriors(THREE, terrainHeightAt, excludeIds = 
     const wallKey = palette.wall;
     const roofKey = palette.roof || palette.trim;
 
-    addBucket(buckets.wall, wallKey, extrudeRing(THREE, ring, height + skirt, baseY - skirt));
-    addBucket(buckets.roof, roofKey, extrudeRing(THREE, ring, 0.22, baseY + height - 0.04));
-    detailBuilding(THREE, building, ring, baseY, height, buckets);
+    addBucket(buckets.wall, wallKey, extrudeRing(THREE, ring, height + skirt, baseY - skirt, courts));
+    addBucket(buckets.roof, roofKey, extrudeRing(THREE, ring, 0.22, baseY + height - 0.04, courts));
+    detailBuilding(THREE, building, ring, baseY, height, buckets, courts);
     drawn += 1;
   }
 

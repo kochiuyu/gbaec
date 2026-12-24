@@ -258,6 +258,8 @@ const CENTRAL_AVENUE_EAST = '893061087';
 const EAST_BLOCK_DRIVE = '696387733';
 const SCIENCE_JUNCTION = [427.6, 1780];
 const CENTRAL_AVENUE_NORTH = '33412230';
+const BIOMEDICAL_LOOP = '561427009';
+const BIOMEDICAL_SERVICE = '667721964';
 const SCIENCE_SERVICE = '135265605';
 const ENGINEERING_SERVICE = '135312911';
 const CHUNG_CHI_HOSTELS = '201907992';
@@ -266,6 +268,15 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === BIOMEDICAL_LOOP) {
+    // Bound the spline tangent before the long straight on Area 39 Drive.
+    // Otherwise it overshoots into the laboratory at the roundabout.
+    return [...line.slice(0, -1), [8.3, 841.1], [23.6, 851.9], line.at(-1)];
+  }
+  if (id === BIOMEDICAL_SERVICE) {
+    // Follow the north wall between the service bends.
+    return [line[0], line[1], [-43, 826.2], [-65, 828.7], line[2], [-75.6, 820], ...line.slice(3)];
+  }
   if (id === CENTRAL_AVENUE_NORTH) {
     // Keep the link south of Mong Man Wai and above the medical labs.
     // Stay midway between the ends of Pi Chiu and Y.C. Liang.
@@ -2069,6 +2080,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
     if (id === CENTRAL_AVENUE_NORTH) bendSteps.set(rawRoads.length, 0.65);
+    if (id === BIOMEDICAL_LOOP || id === BIOMEDICAL_SERVICE) bendSteps.set(rawRoads.length, 0.68);
     const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE || id === EAST_BLOCK_DRIVE;
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     rawRoads.push(fitCampusRoad(id, line));
