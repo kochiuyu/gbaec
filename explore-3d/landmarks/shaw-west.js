@@ -132,6 +132,7 @@ const SUNNY = {
 const LWS = harbourSite('lee-woo-sing-college', 'lee-woo-sing', [85, 99, 100, 101, 206, 359, 361, 385]);
 const CWC = harbourSite('cw-chu-college', 'c-w-chu-college-piazza', [96, 358]);
 const RESIDENCES = [
+  harbourSite('pgh-1', 'jockey-club-postgraduate-hall-1', [166, 386], [770, 1657]),
   harbourSite('pgh-4', 'postgraduate-hall-no-4', [31, 140, 298], [41, 1259]),
   harbourSite('pgh-5', 'postgraduate-hall-no-5', [219, 296], [53, 1206]),
   harbourSite('pgh-6', 'postgraduate-hall-no-6', [220, 297], [19, 1188]),
@@ -158,9 +159,6 @@ export const SHAW_WEST_EXCLUSIONS = [
   exclusion('pgh-3', [
     [109, 962], [171, 962], [171, 1046], [109, 1046],
   ], { buildingIds: [123, 250, 251, 382, 383], name: 'Jockey Club Postgraduate Hall 3' }),
-  exclusion('pgh-1', [
-    [732, 1593], [820, 1593], [820, 1681], [732, 1681],
-  ], { buildingIds: [166, 386], name: 'Jockey Club Postgraduate Hall 1' }),
   exclusion('hyatt-sha-tin', [
     [655.5, 2554.2], [725.1, 2554.2], [725.1, 2652.3], [655.5, 2652.3],
   ], { name: 'Hyatt Regency Hong Kong, Sha Tin' }),
@@ -1609,7 +1607,7 @@ function buildResidence(THREE, mats, getGroundY, site) {
     const width = span - 0.6;
     const bays = Math.max(1, Math.round(width / 1.9));
     const front = edge === site.front || (site.model === 'PGH5' && edge === site.side);
-    const panels = { PGH4: mats.pghOchreFacade, PGH5: mats.pghGreyFacade, PGH6: mats.pghCreamFacade };
+    const panels = { PGH1: mats.pghCreamFacade, PGH4: mats.pghOchreFacade, PGH5: mats.pghGreyFacade, PGH6: mats.pghCreamFacade };
     if (panels[site.model] && !front && span > 5.5) {
       box(THREE, face, width, h - 0.6, 0.14, panels[site.model], 0, h / 2, 0.08, false);
       return;
@@ -1624,6 +1622,14 @@ function buildResidence(THREE, mats, getGroundY, site) {
     if (site.model === 'PGH6' && edge === 12) {
       for (let i = -3; i <= 3; i++) {
         box(THREE, face, 0.13, h, 0.64, mats.ivory, width * i / 7, h / 2, 0.33);
+      }
+    }
+    if (site.model === 'PGH1' && front) {
+      // The projecting first-floor slab shelters the entrance arcade.
+      box(THREE, face, width, 0.2, 1.45, mats.trim, 0, storey + 0.2, 0.72);
+      for (let j = 0; j <= bays; j++) {
+        box(THREE, face, 0.21, storey + 0.2, 0.21, mats.ivory,
+          (width - 0.25) * (j / bays - 0.5), storey / 2 + 0.1, 1.2);
       }
     }
     if (site.model === 'IH2' && front) {
@@ -1661,20 +1667,8 @@ function buildPostgraduateAndIHouse(THREE, mats, getGroundY) {
   const halls = [
     { id: 'pgh-2', east: 182.33, south: 1014.42, wM: 36, dM: 38, hM: 35.5, floors: 12, facade: mats.pghGreenFacade, yaw: 0.55, podium: true, skyGarden: true },
     { id: 'pgh-3', east: 142.76, south: 990.48, wM: 34, dM: 38, hM: 35.2, floors: 12, facade: mats.pghGreenFacade, yaw: 0.55, podium: true, skyGarden: true },
-    { id: 'pgh-1', east: 782.01, south: 1647.69, wM: 62, dM: 58, hM: 29.0, floors: 8, facade: mats.pghCreamFacade, yaw: 0.35, podium: true },
   ];
   for (const spec of halls) root.add(buildHallCluster(THREE, mats, getGroundY, spec));
-
-  // PGH 1 is a courtyard complex; add a second wing on the surveyed ring.
-  const pgh1b = placeAt(THREE, getGroundY, 768, 1632, 0.35);
-  pgh1b.name = 'pgh-1-wing';
-  pgh1b.position.y = footprintY(getGroundY, 768, 1632, 28, 22);
-  pgh1b.add(hostelTower(THREE, mats, {
-    wM: 24, dM: 16, hM: 22, floors: 6, facade: mats.pghCreamFacade,
-  }));
-  addLandscapedPlinth(THREE, pgh1b, mats, 24 * SCALE, 16 * SCALE);
-  addCourtyard(THREE, pgh1b, mats, 10.4, 7.2, 1.22);
-  root.add(pgh1b);
 
   const piazza = placeAt(THREE, getGroundY, 162, 1002, 0.55);
   piazza.name = 'pgh-23-piazza';
