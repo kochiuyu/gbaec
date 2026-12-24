@@ -809,6 +809,10 @@ function addRailingsAndLamps(group, mats, crest) {
   });
 }
 
+function scienceParkEdgeWeight(z) {
+  return 1 - smoothstep(-880, -780, z);
+}
+
 function addRiprap(group, mats, toe) {
   const geo = new THREE.DodecahedronGeometry(0.62, 0);
   const mesh = new THREE.InstancedMesh(geo, mats.granite, toe.length * 4);
@@ -821,7 +825,7 @@ function addRiprap(group, mats, toe) {
       const sea = 0.2 + k * 0.38 + hash2(p[0], p[1] + k) * 0.28;
       dummy.position.set(
         p[0] + f.tx * along + f.sx * sea,
-        WATER_Y + 0.12 + hash2(p[1], k) * 0.22,
+        WATER_Y + 0.12 + hash2(p[1], k) * 0.22 - 1.5 * scienceParkEdgeWeight(p[1]),
         p[1] + f.tz * along + f.sz * sea
       );
       dummy.rotation.set(hash2(i, k) * 2, hash2(k, i) * 3, hash2(p[0], k) * 2);
@@ -928,11 +932,13 @@ function buildUnifiedWater(shoreScene, farShores) {
       const id = j * cols + i;
       if (!harbourWaterAllowed(x, z, shoreByZ, zNorth, zSouth)) continue;
       if (oceanRadius(x, z) > HARBOUR_WATER_R) continue;
-      const shoreX = shoreXAtZ(shoreByZ, clamp(z, zNorth, zSouth));
-      const hit = closestOnPolyline(x, z, shoreScene);
-      if (z >= zNorth && z <= zSouth && hit.d < step * 1.35 && x < shoreX + step * 2.4) {
-        x = hit.x + 0.7;
-        z = hit.z;
+      // Align the first grid column with the west coast without collapsing
+      // neighbouring vertices onto the same point or folding adjacent rows.
+      if (z >= zNorth && z <= zSouth) {
+        const shoreX = shoreXAtZ(shoreByZ, z);
+        const firstX = minX + Math.ceil((shoreX - 24 - minX) / step) * step;
+        const offset = shoreX - 2.4 - firstX;
+        x += offset * (1 - smoothstep(0, step * 5, x - firstX));
       }
       let shoreDist = Infinity;
       for (const line of shoreLines) shoreDist = Math.min(shoreDist, distToPolyline(x, z, line));
@@ -941,7 +947,9 @@ function buildUnifiedWater(shoreScene, farShores) {
         0.5 +
         0.5 * Math.sin(x * 0.085 + z * 0.047) * Math.cos(x * 0.031 - z * 0.062) +
         0.18 * Math.sin(x * 0.19 - z * 0.14);
-      const y = WATER_Y + (wave - 0.5) * 0.045;
+      // Keep the waterline level beneath the bank ribbons. Preserve the
+      // colour variation without letting individual wave peaks pierce land.
+      const y = WATER_Y + (wave - 0.5) * 0.045 * smoothstep(16, 48, shoreDist);
       indexOf[id] = positions.length / 3;
       positions.push(x, y, z);
       waterColorAt(shoreDist, horizonT, wave, tint);
@@ -962,6 +970,10 @@ function buildUnifiedWater(shoreScene, farShores) {
       const id = indexOf[d];
       if (ia >= 0 && ib >= 0 && ic >= 0) idx.push(ia, ic, ib);
       if (ib >= 0 && id >= 0 && ic >= 0) idx.push(ib, ic, id);
+      // Complete three-corner boundary cells even when the missing corner
+      // lies on the usual diagonal. All triangles retain upward winding.
+      if (ib < 0 && ia >= 0 && ic >= 0 && id >= 0) idx.push(ia, ic, id);
+      if (ic < 0 && ia >= 0 && ib >= 0 && id >= 0) idx.push(ia, id, ib);
     }
   }
 
@@ -1007,7 +1019,10 @@ function buildHorizonOcean(shoreScene, farShores) {
       const wave =
         0.5 +
         0.5 * Math.sin(x * 0.045 + z * 0.027) * Math.cos(x * 0.018 - z * 0.033);
-      const y = WATER_Y - 0.04 + (wave - 0.5) * 0.018;
+      // Separate the two depth surfaces throughout the detailed harbour,
+      // returning to the original ocean elevation beyond its fade annulus.
+      const clearance = lerp(0.32, 0.04, smoothstep(HARBOUR_FADE_INNER, HARBOUR_WATER_R, radius));
+      const y = WATER_Y - clearance + (wave - 0.5) * 0.018;
       row.push(positions.length / 3);
       positions.push(x, y, z);
       oceanColorAt(radius, wave, tint);
@@ -1234,7 +1249,17 @@ function addFarBank(group, mats, surveyLine, inlandM, name, axis = 'east') {
     const wobble = inlandM * (0.72 + 0.28 * hash2(p[0] * 0.1, p[1] * 0.1)) + 16 * Math.sin(i * 0.11);
     return surveyToScene(...shiftSurvey(p, wobble, axis));
   });
-  addMesh(group, ribbonGeometry(sea, toe, WATER_Y + 0.02, 0.22), mats.reclamation, name + '-reclamation');
+  // The harbour grid continues underneath the far bank. Give its smooth
+  // seaward polyline a positive depth margin and a submerged vertical lip
+  // so the visible north waterline follows the ribbon, not the grid cells.
+  const northBank = name === 'tolo-north-shore';
+  const reclamationEdgeY = WATER_Y + (northBank ? 0.26 : 0.02);
+  addMesh(group, ribbonGeometry(sea, toe, reclamationEdgeY, 0.22), mats.reclamation, name + '-reclamation');
+  if (northBank) {
+    const lip = mats.reclamation.clone();
+    lip.side = THREE.DoubleSide;
+    addMesh(group, wallGeometry(sea, reclamationEdgeY, WATER_Y - 0.48), lip, name + '-waterline');
+  }
   addMesh(group, wallGeometry(toe, 1.18, WATER_Y - 0.08), mats.mosSeawall, name + '-seawall');
   addMesh(group, ribbonGeometry(toe, crest, 1.18, 1.32), mats.mosCoping, name + '-coping');
   if (isMaOnShan) {
@@ -1719,7 +1744,21 @@ export function createCampusCoastline(data, opts = {}) {
     return Math.max(PROMENADE_Y, g + 0.05);
   };
 
-  addMesh(group, ribbonGeometry(land, promenadeOuter, shelfY, PROMENADE_Y), mats.promenade, 'coast-promenade');
+  // Match the pale cycle-track edge at Science Park without recolouring
+  // the promenade along the rest of the campus waterfront.
+  const promenadeGeo = ribbonGeometry(land, promenadeOuter, shelfY, PROMENADE_Y);
+  const promenadePos = promenadeGeo.getAttribute('position');
+  const promenadeColors = new Float32Array(promenadePos.count * 3);
+  const promenadeTint = new THREE.Color();
+  for (let i = 0; i < promenadePos.count; i++) {
+    promenadeTint.copy(mats.promenade.color).lerp(mats.coping.color, scienceParkEdgeWeight(promenadePos.getZ(i)));
+    promenadeTint.toArray(promenadeColors, i * 3);
+  }
+  promenadeGeo.setAttribute('color', new THREE.BufferAttribute(promenadeColors, 3));
+  const promenadeMat = mats.promenade.clone();
+  promenadeMat.color.setHex(0xffffff);
+  promenadeMat.vertexColors = true;
+  addMesh(group, promenadeGeo, promenadeMat, 'coast-promenade');
   addMesh(group, ribbonGeometry(promenadeOuter, crest, PROMENADE_Y, SEAWALL_TOP), mats.coping, 'coast-coping');
   addMesh(group, wallGeometry(crest, SEAWALL_TOP, SEAWALL_BOT), mats.seawall, 'coast-seawall');
   const wallBack = offsetLine(shore, 0.55, 'land');
