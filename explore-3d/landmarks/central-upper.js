@@ -180,12 +180,16 @@ const MUSEUM_EAST = {
   ],
 };
 
+const ADMINISTRATION = harbourSite('university-administration-building', 'university-administration-building', [8, 346]);
+const CHO_YIU = harbourSite('cho-yiu-conference-hall', 'cho-yiu-conference-hall', [222, 260]);
 /**
  * Generic OSM / survey extrusions the main map should hide so these hero
  * models stay unique. Rings are survey east-south metres. `scene` is the
  * matching axis-aligned box in Rev 91 scene units.
  */
 export const CENTRAL_UPPER_EXCLUSIONS = [
+  surveyedExclusion(CHO_YIU),
+  surveyedExclusion(ADMINISTRATION),
   surveyedExclusion(CHINESE_STUDIES),
   surveyedExclusion(ART_MUSEUM),
   surveyedExclusion(MUSEUM_EAST),
@@ -216,8 +220,6 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
     [418, 1789], [370, 1786], [349, 1795], [319, 1820], [314, 1828], [323, 1844],
     [355, 1820], [378, 1810], [420, 1807], [420, 1798],
   ], { blocksWalks: true, replacesRoadMask: true, buildingIds: [110, 713] }),
-  exclusion('university-administration-building', ringBox(57.4, 1785.4, 109.6, 1814.6)),
-  exclusion('cho-yiu-conference-hall', ringBox(40.4, 1779.4, 62.6, 1795.6)),
   exclusion('benjamin-franklin-centre', ringBox(35.4, 1839.4, 125.6, 1881.6)),
   exclusion('john-fulton-centre', ringBox(-0.6, 1864.4, 36.6, 1899.6)),
   surveyedExclusion(MUSEUM_ANNEX),
@@ -2050,34 +2052,67 @@ function buildMongManWai(THREE, mats, getGroundY) {
 }
 
 function buildAdminBuilding(THREE, mats, getGroundY) {
-  const g = placeGroup(THREE, 'university-administration-building', 86.41, 1795.22, getGroundY);
-  const w = 48 * SCALE;
-  const d = 22 * SCALE;
-  const h = 13.2 * SCALE;
-  const adminWall = mat(THREE, 0xd5dde0, { roughness: 0.62 });
-  box(THREE, g, w + 1.2, 1.1, d + 1.0, mats.librarySand, 0, 0.55, 0);
-  box(THREE, g, w, h - 1.2, d, adminWall, 0, 1.1 + (h - 1.2) / 2, 0);
-  for (let i = 0; i < 3; i++) {
-    const yy = 2.55 + i * 2.25;
-    box(THREE, g, w - 1.4, 1.15, 0.08, mats.glassDeep, 0, yy, d / 2 + 0.04, false);
-    box(THREE, g, w - 1.4, 1.15, 0.08, mats.glassDeep, 0, yy, -d / 2 - 0.04, false);
-    box(THREE, g, w + 0.55, 0.2, 0.62, mats.librarySand, 0, yy + 0.78, d / 2 + 0.32, false);
-    box(THREE, g, w + 0.55, 0.2, 0.62, mats.librarySand, 0, yy + 0.78, -d / 2 - 0.32, false);
-    for (let k = -4; k <= 4; k++) {
-      box(THREE, g, 0.12, 1.2, 0.5, mats.whiteConcrete, k * 2.6, yy, d / 2 + 0.28, false);
+  const wall = mat(THREE, 0xe4e1d5, { roughness: 0.62 });
+  const admin = buildHillsideHall(THREE, mats, getGroundY, ADMINISTRATION, wall, (face, span, h, i) => {
+    // The two buildings meet around the north-west corner. Keep the last
+    // four metres of the main elevation and the west return unglazed.
+    if (i === 1) return;
+    // The downhill end of the return meets the grass verge. Use flush
+    // windows and keep the projecting shades on its two long sides.
+    const flush = i === 6;
+    const shared = i === 0 ? 4 * SCALE : 0;
+    const w = span - shared - 0.32;
+    const cx = -shared / 2;
+    const pitch = h / ADMINISTRATION.floors;
+    const bays = Math.max(1, Math.round(w / 1.62));
+    for (let j = 0; j < ADMINISTRATION.floors; j++) {
+      const y = (j + 0.5) * pitch;
+      for (let k = 0; k < bays; k++) {
+        const x = cx + w * ((k + 0.5) / bays - 0.5);
+        box(THREE, face, w / bays * 0.76, 1.21, 0.08, mats.glassDeep, x, y, 0.05, false);
+        if (!flush) box(THREE, face, 0.07, 1.2, 0.09, mats.silver, x, y, 0.11, false);
+      }
+      if (!flush) box(THREE, face, w + 0.21, 0.2, 0.49, mats.whiteConcrete, cx, y + 0.78, 0.23);
     }
-  }
-  box(THREE, g, 9.2, 0.28, 4.2, adminWall, 0, 3.35, d / 2 + 1.95);
-  box(THREE, g, 8.2, 2.35, 0.1, mats.glassLite, 0, 1.75, d / 2 + 0.08, false);
-  for (let i = 0; i < 5; i++) {
-    box(THREE, g, 6.8, 0.14, 0.7, mats.graniteLite, 0, 0.08 + i * 0.14, d / 2 + 2.6 - i * 0.28, false);
-  }
-  box(THREE, g, 0.55, h - 1.4, d * 0.42, mats.librarySand, w / 2 + 0.2, 1.1 + (h - 1.4) / 2, d * 0.18);
-  addWindowGrid(THREE, g, mats, w, d, 3, 11, 2.55, 2.25, mats.glassDeep);
-  addMallColonnade(THREE, g, mats, 0, 0.2, d / 2 + 2.4, w * 0.78, true);
-  box(THREE, g, w + 0.25, 0.22, d + 0.25, mats.whiteConcrete, 0, h + 0.05, 0, false);
-  box(THREE, g, w + 0.4, 0.1, d + 0.4, mats.tileRoof, 0, h + 0.2, 0, false);
-  return g;
+    if (i === 0) {
+      for (let j = 0; j < 10; j++) {
+        const x = cx + (j / 9 - 0.5) * (w - 0.3);
+        box(THREE, face, 0.24, 2.24, 0.24, wall, x, 1.12, 0.71);
+      }
+      box(THREE, face, w, 0.21, 0.96, mats.librarySand, cx, 2.33, 0.47);
+    }
+    if (i === 2) {
+      box(THREE, face, 6.3, 2.2, 0.11, mats.glassLite, 0, 1.18, 0.2, false);
+      addMallColonnade(THREE, face, mats, 0, 0, 1.56, w - 1.42);
+      box(THREE, face, w - 0.92, 0.16, 1.5, mats.limestoneLite, 0, 2.64, 0.72);
+    }
+  });
+  const plant = roofFrame(THREE, admin, ADMINISTRATION, 97, 1792, 0);
+  admin.add(plant);
+  box(THREE, plant, 3.35, 0.8, 2.6, mats.librarySand, 0, 0.4, 0);
+  box(THREE, plant, 3.61, 0.16, 2.85, mats.whiteConcrete, 0, 0.88, 0);
+  return admin;
+}
+
+function buildChoYiuHall(THREE, mats, getGroundY) {
+  const fascia = mat(THREE, 0x985b48, { roughness: 0.78 });
+  return buildHillsideHall(THREE, mats, getGroundY, CHO_YIU, mats.cream, (face, span, h, i) => {
+    if (i === 7 || i === 8) return;
+    const w = span - 0.45;
+    box(THREE, face, w, h - 1.16, 0.12, mats.glassDeep, 0, h / 2, 0.07, false);
+    const bays = Math.max(2, Math.round(w / 1.1));
+    for (let j = 0; j <= bays; j++) {
+      box(THREE, face, 0.14, h - 0.3, 0.28, mats.cream, w * (j / bays - 0.5), h / 2, 0.1);
+    }
+    box(THREE, face, span, 0.16, 0.42, fascia, 0, h / 2, 0.18);
+    const eave = i === 2 ? 0.84 : 0.56;
+    box(THREE, face, span, 0.24, eave, mats.limestoneLite, 0, h - 0.2, eave / 2);
+    box(THREE, face, span, 0.13, 0.12, fascia, 0, h - 0.1, eave);
+    if (i === 2) {
+      box(THREE, face, 3.6, 2.14, 0.14, mats.glassLite, 0, 1.12, 0.41);
+      box(THREE, face, 4.44, 0.18, 0.78, mats.limestoneLite, 0, 2.3, 0.38);
+    }
+  });
 }
 
 function academicSlab(THREE, mats, name, east, south, wM, dM, hM, floors, getGroundY, wall = mats.white) {
@@ -2297,7 +2332,6 @@ function buildMallWings(THREE, mats, getGroundY) {
     box(THREE, face, span, 0.18, 0.28, mats.limestoneLite, 0, h - 0.13, 0.12);
   }));
   g.add(academicSlab(THREE, mats, 'fung-king-hey-building', -117.25, 1738.13, 72, 18, 21.8, 6, getGroundY, mats.white));
-  g.add(academicSlab(THREE, mats, 'cho-yiu-conference-hall', 50.24, 1787.4, 21, 15, 7.7, 2, getGroundY, mats.cream));
   const mallY = mallTerraceGrade(getGroundY).top;
   g.add(buildNorthMallWing(THREE, mats, getGroundY, SUI_LOONG_PAO, mallY));
   g.add(buildNorthMallWing(THREE, mats, getGroundY, PI_CHIU, mallY));
@@ -2480,6 +2514,7 @@ export function createCentralUpperLandmarks(THREE, helpers = {}) {
   root.add(buildLibrary(THREE, mats, getGroundY));
   root.add(buildMallWings(THREE, mats, getGroundY));
   root.add(buildAdminBuilding(THREE, mats, getGroundY));
+  root.add(buildChoYiuHall(THREE, mats, getGroundY));
   root.add(buildScienceCentre(THREE, mats, getGroundY));
   root.add(buildLeeShauKee(THREE, mats, getGroundY));
   root.add(buildRunRunShaw(THREE, mats, getGroundY));
