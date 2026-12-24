@@ -86,7 +86,7 @@ function collectRoadClearanceRings() {
     // Skip park-scale / sports-field boxes that would wipe legitimate roads.
     // Explicit landmark build rings (Hyatt, CUHKMC) may exceed the soft cap.
     if (!opts.force && ringAreaM2(ring) > 12000) return;
-    rings.push({ id: id || 'clearance', r: ring });
+    rings.push({ id: id || 'clearance', r: ring, replaces: opts.replaces });
   };
 
   for (const b of HARBOUR_EXTERIOR_DATA.buildings || []) {
@@ -108,7 +108,7 @@ function collectRoadClearanceRings() {
   ]) {
     if (!item) continue;
     const ring = item.surveyRing || item.ring;
-    if (ring) push(item.id, ring);
+    if (ring) push(item.id, ring, { replaces: item.replacesRoadMask ? item.buildingIds : undefined });
     else if (item.surveyBox && item.surveyBox.length === 4) {
       const [e0, s0, e1, s1] = item.surveyBox;
       push(item.id, [[e0, s0], [e1, s0], [e1, s1], [e0, s1]]);
@@ -1279,7 +1279,7 @@ function buildCampusLabels() {
     { id: 'chungchi', text: 'Chung Chi College', survey: [376, 2140], lift: 12, band: 'mid', priority: 12 },
     { id: 'new-asia', text: 'New Asia College', survey: [400, 1548], lift: 14, band: 'far', priority: 13 },
     { id: 'united', text: 'United College', survey: [77.5, 1591.5], lift: 14, band: 'far', priority: 14 },
-    { id: 'shaw', text: 'Shaw College', survey: [-320, 1368], lift: 16, band: 'far', priority: 8 },
+    { id: 'shaw', text: 'Shaw College', survey: [-320, 1365], lift: 16, band: 'far', priority: 8 },
     { id: 'tolo', text: 'Tolo Harbour', survey: [1180, 2360], lift: 8, band: 'far', priority: 16 },
     { id: 'cycle-track', text: 'Tolo Harbour Cycling Track', survey: [1040, 1864], lift: 8, band: 'far', priority: 11 },
     { id: 'cyt', text: 'Cheng Yu Tung Building (CYT)', survey: [636, 2529], lift: 26, band: 'mid', priority: 1 },
