@@ -1,0 +1,108 @@
+/** East Campus laboratories and the adjoining teaching block. */
+import { SCALE, harbourSite, buildHillsideHall, roofFrame, box } from './survey-building.js';
+
+const ACADEMIC_TWO = harbourSite('academic-building-no-2', 'academic-building-no-2', [158, 322]);
+const BIOTECHNOLOGY = harbourSite('biotechnology', 'biotechnology', [75, 367, 370]);
+// The low return beyond the glazed end is the eastern part of campus 75.
+// Trim its shared wall to survey 55827. Ignore the offset 367 / 370 pair.
+const BIOTECH_ANNEX = {
+  id: 'biotechnology-annex', name: 'Biotechnology lower wing', h: 7.8, buildingIds: [75],
+  roofSurvey: [
+    [951, 1415], [949, 1409], [954, 1408], [952, 1391], [938, 1395],
+    [938, 1393], [941, 1392], [941, 1389], [937, 1390], [936, 1387], [933, 1386],
+    [933, 1387], [933.8, 1387], [940 - 1 / 21, 1418 - 5 / 21],
+  ],
+};
+
+export const EAST_CAMPUS_SITES = [ACADEMIC_TWO, BIOTECHNOLOGY, BIOTECH_ANNEX];
+
+function academicBuilding(THREE, mats, getGroundY, level) {
+  const site = ACADEMIC_TWO;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteConcrete, (face, span, h, i) => {
+    const pitch = h / site.floors;
+    const bays = Math.max(1, Math.round(span / 1.65));
+    const stair = i === 4 || i === 5;
+    for (let j = 0; j < site.floors; j++) {
+      const y = (j + 0.5) * pitch;
+      if (stair) {
+        box(THREE, face, span * 0.58, 0.43, 0.085, mats.glassDeep, 0, y + 0.26, 0.055, false);
+      } else {
+        for (let k = 0; k < bays; k++) {
+          const x = span * ((k + 0.5) / bays - 0.5);
+          box(THREE, face, 1.02, 1.24, 0.09, mats.glassDeep, x, y, 0.06, false);
+          box(THREE, face, 1.08, 0.1, 0.17, mats.limestoneLite, x, y - 0.62, 0.07);
+        }
+        box(THREE, face, span, 0.21, 0.29, mats.cream, 0, y + 0.81, 0.13);
+      }
+    }
+  }, level);
+  const plant = roofFrame(THREE, hall, site, 947, 1366, site.front);
+  box(THREE, plant, 3.7, 1.28, 2.55, mats.whiteConcrete, 0, 0.64, 0);
+  box(THREE, plant, 3.85, 0.13, 2.73, mats.silver, 0, 1.32, 0);
+  return hall;
+}
+
+function biotechnology(THREE, mats, getGroundY, level) {
+  const site = BIOTECHNOLOGY;
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.cream, (face, span, h, i) => {
+    // The CUHK Newsletter of October 1991 shows a broad recessed grid
+    // above the harbour-side base. The eastern wing shares this wall.
+    if (i === 25) {
+      const base = BIOTECH_ANNEX.h * SCALE;
+      const gridH = h - base - 0.61;
+      const width = span - 1.2;
+      box(THREE, face, width, gridH, 0.13, mats.glassBlue, 0, base + gridH / 2, 0.07);
+      for (let j = 0; j <= 16; j++) {
+        box(THREE, face, 0.1, gridH, 0.19, mats.silver, width * (j / 16 - 0.5), base + gridH / 2, 0.15);
+      }
+      for (let j = 0; j <= 6; j++) {
+        box(THREE, face, width, 0.11, 0.23, mats.silver, 0, base + j * gridH / 6, 0.16);
+      }
+      for (const sign of [-1, 1]) {
+        box(THREE, face, 0.62, gridH + 1.15, 0.61, mats.whiteConcrete,
+          sign * (width / 2 + 0.31), base + gridH / 2 + 0.52, 0.24);
+      }
+      return;
+    }
+    const pitch = h / site.floors;
+    const count = Math.max(1, Math.round(span / 1.43));
+    for (let j = 0; j < site.floors; j++) {
+      const y = (j + 0.52) * pitch;
+      box(THREE, face, span - 0.35, 1.35, 0.1, mats.glassDeep, 0, y, 0.06, false);
+      box(THREE, face, span, 0.18, 0.24, mats.whiteConcrete, 0, y + 0.81, 0.1);
+      for (let k = 1; k < count; k++) {
+        box(THREE, face, 0.13, 1.44, 0.17, mats.silver, span * (k / count - 0.5), y, 0.11, false);
+      }
+    }
+  }, level);
+  const plant = roofFrame(THREE, hall, site, 905, 1407, 20);
+  box(THREE, plant, 6.4, 1.53, 3.5, mats.whiteConcrete, 0, 0.76, 0);
+  for (let j = -1; j <= 1; j++) {
+    box(THREE, plant, 1.56, 0.47, 0.14, mats.glassDeep, j * 1.9, 0.8, 1.77);
+  }
+  return hall;
+}
+
+function lowerWing(THREE, mats, getGroundY, level) {
+  return buildHillsideHall(THREE, mats, getGroundY, BIOTECH_ANNEX, mats.whiteConcrete, (face, span, h, i) => {
+    if (i >= 10 && i <= 12) return;
+    const bays = Math.max(1, Math.round(span / 1.75));
+    box(THREE, face, span - 0.3, h - 0.84, 0.12, mats.glassDeep, 0, h / 2, 0.07);
+    for (let j = 0; j <= bays; j++) {
+      box(THREE, face, 0.22, h, 0.25, mats.limestoneLite, (span - 0.22) * (j / bays - 0.5), h / 2, 0.11);
+    }
+    box(THREE, face, span, 0.32, 0.44, mats.whiteConcrete, 0, h - 0.2, 0.21);
+  }, level);
+}
+
+export function buildEastCampus(THREE, mats, getGroundY) {
+  const group = new THREE.Group();
+  group.name = 'east-campus';
+  // Reclaimed waterfront terrain dips below sea level. Seat the wings
+  // on the road terrace and carry their foundations down to the terrain.
+  const level = 0.12;
+  group.add(academicBuilding(THREE, mats, getGroundY, level));
+  group.add(biotechnology(THREE, mats, getGroundY, level));
+  group.add(lowerWing(THREE, mats, getGroundY, level));
+  return group;
+}

@@ -267,6 +267,8 @@ const CHAK_CENTRE = [900, 2551];
 const CHAK_CIRCLE = new Set(['41384825', '435904515', '600387032']);
 const CHAK_ARMS = new Set(['1160541673', '1160541675', '524522013', '524522014', '843154082', '41384803']);
 const SUI_CHEUNG_STREET = '524522015';
+const BIOTECHNOLOGY_AVENUE = '908022482';
+const BIOTECHNOLOGY_SPUR = '1017146983';
 const FULTON_DRIVE = '527663052';
 const ADMIN_DRIVE = '135266018';
 const ART_MUSEUM_DRIVE = '135265604';
@@ -282,6 +284,18 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === BIOTECHNOLOGY_AVENUE) {
+    // Keep the roundabout and ease the service lane around the two
+    // utility blocks. Stay outside the stepped west laboratory wall.
+    return [
+      ...line.slice(0, 13), [892.3, 1375.4], [887, 1379], [881, 1387.3],
+      [878.4, 1390.2], [877.2, 1394.6], [879, 1401.5], [882.4, 1411.4],
+      [886, 1422.6], [890, 1427.9], [895, 1434.8], line.at(-1),
+    ];
+  }
+  if (id === BIOTECHNOLOGY_SPUR) {
+    return [line[0], [895, 1383.1], [897.3, 1389.6]];
+  }
   if (id === SUI_CHEUNG_STREET) {
     // Ease the bend inland so the outer sidewalk stays clear of the
     // cycle track at the narrow point of the seawall.
@@ -989,8 +1003,20 @@ function inChakJunction(e, s) {
     || (e > 908 && e < 944 && s > 2440 && s <= 2509);
 }
 
+// Give the turning loop and the laboratory driveways open mouths.
+// The long western spur joins the south approach just below the loop.
+function inBiotechJunction(e, s) {
+  if (e < 865 || e > 963 || s < 1345 || s > 1465) return false;
+  return hypot2(e, s, 904.7, 1369.6) < 10
+    || hypot2(e, s, 920.1, 1357.7) < 8
+    || hypot2(e, s, 892.3, 1375.4) < 8
+    || hypot2(e, s, 895.1, 1434.8) < 8
+    || hypot2(e, s, 903.9, 1451.3) < 12
+    || hypot2(e, s, 945.3, 1440.2) < 11;
+}
+
 function inOpenJunction(e, s) {
-  return inUnitedJunction(e, s) || inChakJunction(e, s);
+  return inUnitedJunction(e, s) || inChakJunction(e, s) || inBiotechJunction(e, s);
 }
 
 function buildRoad(buffers, frames, getGroundY, opts) {
@@ -1068,7 +1094,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     }
   }
 
-  if (opts.junction && frames.some((f) => inChakJunction(f.e, f.s))) {
+  if (opts.junction && frames.some((f) => inChakJunction(f.e, f.s) || inBiotechJunction(f.e, f.s))) {
     // Open kerbs still need a footing. Along the seawall the road deck
     // can sit several metres above the unfilled terrain.
     emitSkirt(buffers.skirt, frames, getGroundY, half, -1, deckOf);
@@ -2223,6 +2249,7 @@ export function createCampusRoads(THREE, options) {
     if (CHAK_CIRCLE.has(id) || CHAK_ARMS.has(id) || id === SUI_CHEUNG_STREET) {
       bendSteps.set(rawRoads.length, 0.85);
     }
+    if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE || id === EAST_BLOCK_DRIVE;
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
@@ -2258,13 +2285,16 @@ export function createCampusRoads(THREE, options) {
     const half = roadHalves[i];
     const sidewalk = half >= 2.0;
     const frames = framesFromSurvey(line);
-    if (CHAK_CIRCLE.has(roadIds[i])) {
-      // Adjacent OSM arcs end on the same point with different tangents.
-      // Use a common radial normal so the inner and outer edges meet.
+    if (CHAK_CIRCLE.has(roadIds[i]) || roadIds[i] === BIOTECHNOLOGY_AVENUE) {
+      // Use a common normal at the ends of adjacent arcs. The short
+      // Biotechnology Avenue loop continues directly into the drive.
+      const chak = CHAK_CIRCLE.has(roadIds[i]);
+      const [cx, cz] = chak ? CHAK_CENTRE : [914.4, 1365.9];
       for (const f of frames) {
-        const radius = hypot2(f.e, f.s, ...CHAK_CENTRE);
-        f.nx = (CHAK_CENTRE[0] - f.e) / radius;
-        f.nz = (CHAK_CENTRE[1] - f.s) / radius;
+        const radius = hypot2(f.e, f.s, cx, cz);
+        if (!chak && radius > 11) break;
+        f.nx = (cx - f.e) / radius;
+        f.nz = (cz - f.s) / radius;
       }
     }
     const margin = roadMargins[i];
