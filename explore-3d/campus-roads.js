@@ -254,7 +254,36 @@ const SHAW_HOSTEL_ACCESS = '230172684';
 const VILLAGE_PATH = '135191013';
 const SINGLE_LANE_HALF = 1.05;
 
+const CHUNG_CHI_HOSTELS = '201907992';
+const HUA_LIEN_TURN = [568.3, 1996.6];
+const YING_LIN_TURN = [602, 2051.2];
+const POND_JUNCTION = [596, 2087.5];
+
 function fitCampusRoad(id, line) {
+  if (id === '33278102') {
+    // Pond Crescent follows the lake side of the dining hall. Stay
+    // outside its two projecting ends and the west corner of YIA.
+    return [
+      ...line.slice(0, 12), [518, 2075], [545, 2077.6], [566, 2079.6],
+      [580, 2082.6], POND_JUNCTION, ...line.slice(15, 17), [630, 2119], line.at(-1),
+    ];
+  }
+  if (id === '33412221') {
+    // Carry the upper bend around the west corner of Kunkle.
+    return [
+      line[0], [403.6, 2000.8], [403.6, 1985.8], [402.3, 1971.8],
+      [407.6, 1960.6], ...line.slice(5, 15), HUA_LIEN_TURN,
+      ...line.slice(16, 23), YING_LIN_TURN, ...line.slice(23, 26), POND_JUNCTION,
+    ];
+  }
+  if (id === CHUNG_CHI_HOSTELS) {
+    // The hostel service drive passes through narrow gaps at Hua Lien
+    // and Ying Lin. The original return crossed the Ming Hua stair bay.
+    return [
+      [626, 1985], [612, 1979], [606, 1978], [585, 1984], [579, 1984],
+      ...line.slice(4, 9), [563, 1989], HUA_LIEN_TURN,
+    ];
+  }
   if (id === '195907456') {
     // The upper arc of Hall 1's drop-off runs close to the north wing.
     // Ease it toward the court, keeping the drive connection in place.
@@ -1851,6 +1880,9 @@ export function createCampusRoads(THREE, options) {
   // Offset OSM copies can clip a lane even after their meshes are hidden.
   // Only retire them when the corresponding survey is in this clearance set.
   const replaced = new Set((extraClearance || []).flatMap((item) => item.replaces || []));
+  // The active Leung Fung Yee survey supersedes the extended campus
+  // outline which spans the bend west of Kunkle.
+  if (extraClearance?.some((r) => r.id === 'cuhk-leung-fung-yee-building')) replaced.add(402);
   const clearanceBuildings = [
     ...(campusData.buildings || []).filter((_, i) => !replaced.has(i)),
     ...((extraClearance || []).map((ring) => (Array.isArray(ring) ? { r: ring } : ring))),
@@ -1961,6 +1993,14 @@ export function createCampusRoads(THREE, options) {
     const line = dedupe(road.points || []);
     if (line.length < 2 || pathLength(line) < 6) continue;
     const kind = String(road.highway ?? road.tags?.highway ?? road.kind ?? road.type ?? '').toLowerCase();
+    if (id === CHUNG_CHI_HOSTELS) {
+      // The two service spurs share the residential road between
+      // their junctions. Do not draw a second strip over that road.
+      rawRoads.push([YING_LIN_TURN, [609, 2056], [610, 2064], [614, 2067],
+        [622, 2070], [631, 2071], [646, 2073]]);
+      roadHalves.push(SINGLE_LANE_HALF);
+      roadMargins.push(0.8);
+    }
     if (id === '561528296') {
       // Only a narrow road without sidewalks fits the 13 m channel
       // between Lee Woo Sing and Chan Chun Ha Hostel.
@@ -1973,7 +2013,8 @@ export function createCampusRoads(THREE, options) {
       }
     }
     rawRoads.push(fitCampusRoad(id, line));
-    roadHalves.push(id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH ? SINGLE_LANE_HALF : (road.half || 2.1));
+    const single = id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH || id === CHUNG_CHI_HOSTELS;
+    roadHalves.push(single ? SINGLE_LANE_HALF : (road.half || 2.1));
     // Packets without highway tags still receive the service-road clearance.
     roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
   }
