@@ -46,7 +46,7 @@ export const SCIENCE_PARK_FOOTPRINT = [
   [318.0, 668.0],
   [392.0, 648.0],
   [478.0, 642.0],
-  [562.0, 646.0],
+  [522.0, 646.0], // North return stays inland of the Pak Shek Kok seawall.
   [638.0, 728.0],
   [718.0, 778.0],
   [802.0, 818.0],

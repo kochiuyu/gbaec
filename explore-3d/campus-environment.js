@@ -972,7 +972,7 @@ function addPakShekKokGround(campusRoot, terrain, minX, maxX, minZ, shoreLimit) 
   }
   rim.sort((a, b) => a.x - b.x);
   if (rim.length < 2) return;
-  const northZ = Math.min(-1140, minZ - 48);
+  const northZ = Math.min(-1220, minZ - 48);
   const rows = Math.ceil((minZ + 4 - northZ) / 6) + 1;
   const positions = [];
   const colors = [];
@@ -982,7 +982,12 @@ function addPakShekKokGround(campusRoot, terrain, minX, maxX, minZ, shoreLimit) 
   const cols = Math.max(2, Math.ceil((maxX - minX) / 7) + 1);
   for (let j = 0; j < rows; j++) {
     const z = lerp(northZ, minZ + 4, j / (rows - 1));
-    const edgeX = shoreLimit(z) - 0.8;
+    // A single mesh row can span a corner of the recessed seawall.
+    // Keep both ends of each strip behind the most inland point.
+    let edgeX = shoreLimit(z) - 0.8;
+    for (const [sx, sz] of campusRoot.userData.toloShore || []) {
+      if (Math.abs(sz - z) < 7) edgeX = Math.min(edgeX, sx - 0.8);
+    }
     const distance = Math.max(0, minZ - z);
     const blend = smoothstep(0, 52, distance);
     let k = 0;
@@ -993,10 +998,12 @@ function addPakShekKokGround(campusRoot, terrain, minX, maxX, minZ, shoreLimit) 
       const b = rim[k + 1];
       const u = clamp((x - a.x) / Math.max(1e-6, b.x - a.x), 0, 1);
       const rimY = lerp(a.y, b.y, u);
-      const coastT = 1 - smoothstep(6, 72, edgeX - x);
+      const coastT = 1 - smoothstep(22, 72, edgeX - x);
       const roll = Math.sin(x * 0.022 + z * 0.009) * 0.22 + Math.sin(z * 0.031) * 0.14;
       const inlandY = clamp(rimY, 1.7, 8.5) + roll;
-      const targetY = lerp(inlandY, 0.78, coastT);
+      // Keep the coastal apron below the promenade (0.32) and
+      // provide room for the grass under the cycle racks and shelters.
+      const targetY = lerp(inlandY, 0.12, coastT);
       const y = lerp(rimY - 0.085, targetY, blend);
       const c = a.color.clone().lerp(b.color, u);
       c.lerp(green.clone().lerp(park, coastT), blend);
