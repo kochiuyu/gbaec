@@ -255,6 +255,18 @@ const VILLAGE_PATH = '135191013';
 const SINGLE_LANE_HALF = 1.05;
 
 function fitCampusRoad(id, line) {
+  if (id === '230172681') {
+    // Turn between the two International House stair bays.
+    return [[-14, 1302], [-5, 1303], [4.5, 1308], ...line.slice(1)];
+  }
+  if (id === '135264403' || id === '746662492') {
+    // Keep the shared junction on Residence Lane 2 clear of House 2.
+    return line.flatMap(([e, s]) => {
+      if (e === 11.4 && s === 1261.1) return [[14, 1260]];
+      if (e === 22.1 && s === 1286.2) return [[17.8, 1285.8], [16, 1276]];
+      return [[e, s]];
+    });
+  }
   if (id === VILLAGE_PATH) {
     // A single service lane fits the gap between Mong Man Wai and
     // International House 5. Turn north west of Panacea Lodge.
