@@ -140,10 +140,6 @@ const RINGS = {
     [439, 2385], [443, 2375], [442, 2351], [438, 2340], [436, 2340], [433, 2334],
     [431, 2333], [429, 2335], [431, 2339], [425, 2329], [417, 2321],
   ],
-  runRunShawScience: [
-    [418, 1789], [370, 1786], [349, 1795], [319, 1820], [314, 1828], [323, 1844],
-    [355, 1820], [378, 1810], [420, 1807], [420, 1798],
-  ],
   leungKauKui: [
     [-155.0, 1647.0], [-164.0, 1641.0], [-167.0, 1648.0], [-169.0, 1647.0], [-171.0, 1651.0],
     [-169.0, 1652.0], [-174.0, 1667.0], [-179.0, 1678.0], [-180.0, 1683.0], [-180.0, 1692.0],
@@ -184,7 +180,6 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   exclusion('chung-chi-admin-annex', 'Chung Chi academic annex', ringBox(251, 2187, 280, 2216)),
   surveyedExclusion(LADY_SHAW),
   surveyedExclusion(ACADEMIC_ONE),
-  exclusion('run-run-shaw-science', 'Run Run Shaw Science Building', ringBox(312, 1784, 422, 1846), RINGS.runRunShawScience),
   exclusion('leung-kau-kui', 'Leung Kau Kui Building', ringBox(-186, 1638, -152, 1724), RINGS.leungKauKui),
   surveyedExclusion(ADMIN),
   surveyedExclusion(WEN),
@@ -957,39 +952,6 @@ function buildElmLibrary(THREE, mats, getGroundY) {
   return lib;
 }
 
-function buildAcademicBlock(THREE, mats, getGroundY, spec) {
-  const g = new THREE.Group();
-  g.name = spec.name;
-  const placed = placeGroup(getGroundY, spec.ring);
-  g.position.set(placed.x, placed.y, placed.z);
-  const h = spec.heightM * SCALE;
-  const podiumH = spec.podiumH ?? 1.2;
-  const podium = extrudeLocal(
-    THREE,
-    placed.local.map(([x, z]) => [x * 1.04, z * 1.04]),
-    podiumH,
-    mats.stone,
-  );
-  g.add(podium);
-  const body = extrudeLocal(THREE, placed.local, h - podiumH, spec.wall || mats.cream);
-  body.position.y = podiumH;
-  g.add(body);
-  addRoofCap(THREE, g, placed.local, h, mats);
-  const floors = spec.floors || Math.max(2, Math.round(spec.heightM / 4.1));
-  addEdgeWindows(THREE, g, placed.local, {
-    y0: podiumH + 0.3,
-    floors,
-    floorH: (h - podiumH - 0.8) / floors,
-    glassMat: spec.glass || mats.glassDeep,
-    mullionMat: mats.mullion,
-    bandMat: mats.trim,
-  });
-  if (spec.penthouse !== false) {
-    addPenthouses(THREE, g, mats, spec.penthouses || [[0.4, -0.6, 2.8, 2.2, 1.05]], h);
-  }
-  return g;
-}
-
 function buildSinoBuilding(THREE, mats, getGroundY) {
   const site = SINO;
   const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face, span, h, i) => {
@@ -1275,9 +1237,6 @@ function buildAcademicCore(THREE, mats, getGroundY) {
   g.add(buildLiWaiChun(THREE, mats, getGroundY));
   g.add(buildLadyShaw(THREE, mats, getGroundY));
   g.add(buildAcademicOne(THREE, mats, getGroundY));
-  g.add(buildAcademicBlock(THREE, mats, getGroundY, {
-    name: 'run-run-shaw-science', ring: RINGS.runRunShawScience, heightM: 40.4, floors: 10, wall: mats.sandstone, glass: mats.glass,
-  }));
 
   // Hillside walk paving and cartoon trees framing Chung Chi academic core.
   const walk = [
@@ -1305,7 +1264,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
     [482, 2038, 1.1], [438, 1988, 1.04], [404, 2308, 1.2], [448, 2347, 1.08],
     [372, 2388, 1.14], [263, 1866, 1.18], [322, 1864, 1.06], [358, 1928, 1.22],
     [292, 1948, 1.1], [236, 1688, 1.16], [308, 1672, 1.24], [262, 1718, 1.08],
-    [283, 1823, 1.12], [292, 1826, 1.2], [400, 1796, 1.05],
+    [283, 1823, 1.12], [292, 1826, 1.2], [423, 1793, 1.05],
   ];
   for (const [e, s, sc] of trees) {
     const [x, z] = surveyToScene(e, s);
