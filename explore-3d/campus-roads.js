@@ -585,7 +585,7 @@ function roadDeckY(getGroundY, frame, half, extraLift = 0) {
   };
 }
 
-function emitStrip(buf, frames, lat0, lat1, y0fn, y1fn, u0, u1) {
+function emitStrip(buf, frames, lat0, lat1, y0fn, y1fn, u0, u1, blockedEdge) {
   let prev = null;
   for (const frame of frames) {
     const [x0, z0] = offsetPoint(frame, lat0);
@@ -594,8 +594,8 @@ function emitStrip(buf, frames, lat0, lat1, y0fn, y1fn, u0, u1) {
     const y1 = y1fn(frame);
     const a = buf.vert(x0, y0, z0, u0, frame.dist * 0.18);
     const b = buf.vert(x1, y1, z1, u1, frame.dist * 0.18);
-    if (prev) buf.quad(prev[0], prev[1], b, a);
-    prev = [a, b];
+    if (prev && !blockedEdge?.(prev[2], frame)) buf.quad(prev[0], prev[1], b, a);
+    prev = [a, b, frame];
   }
 }
 
@@ -1997,21 +1997,34 @@ export function createCampusRoads(THREE, options) {
     }
   }
 
+  const underRoof = makeBuildingClearance((extraClearance || []).filter((item) => item.blocksWalks));
+  const pathHalf = 0.62;
+  function crossesRoof(a, b) {
+    // Cover the full width of the smoothed strip, even when both ends
+    // are clear and only a corner of the building cuts across the path.
+    const reach = pathHalf / SCALE + Math.hypot(b.e - a.e, b.s - a.s) * 0.25;
+    return underRoof(a.e, a.s, reach) || underRoof(b.e, b.s, reach)
+      || underRoof((a.e + b.e) / 2, (a.s + b.s) / 2, reach);
+  }
+
   for (const line of rawWalks) {
-    const smooth = smoothResample(line, 4.5);
+    // The north edge of University Mall has a row of raised planters.
+    // Keep the paved walk on their inner side and clear its west turn.
+    const walk = line.map(([e, s]) => {
+      if ((e === 135 || e === 300) && s === 1724) return [e, 1730];
+      if (e === 117 && s === 1728) return [111, 1729];
+      return [e, s];
+    });
+    const smooth = smoothResample(walk, 4.5);
     const frames = framesFromSurvey(smooth);
     const runs = contiguousRuns(
       frames,
       (f) => inHero(f.e, f.s, 1) || inSportsField(f.e, f.s) || nearSurveyRoads(f.e, f.s, surveyRoads, 4.6)
-        // The path from Residence Lane 1 starts inside Shaw Lecture Theatre.
-        || (f.e > -320 && f.e < -279 && f.s > 1408 && f.s < 1446 && inBuilding(f.e, f.s, 0.62 / SCALE))
-        // Several recorded walks run through the Lee Woo Sing podium.
-        || (f.e > -70 && f.e < 29 && f.s > 1362 && f.s < 1459 && inBuilding(f.e, f.s, 2))
     );
     for (const run of runs) {
       if (run.length < 2) continue;
       const deckOf = (frame) => getGroundY(frame.x, frame.z) + 0.07;
-      emitStrip(buffers.path, run, -0.62, 0.62, deckOf, deckOf, 0, 1);
+      emitStrip(buffers.path, run, -pathHalf, pathHalf, deckOf, deckOf, 0, 1, crossesRoof);
     }
   }
 
