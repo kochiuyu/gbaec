@@ -1,5 +1,5 @@
 /** East Campus laboratories and the adjoining teaching block. */
-import { SCALE, harbourSite, buildHillsideHall, roofFrame, box } from './survey-building.js';
+import { SCALE, harbourSite, buildHillsideHall, roofFrame, box, seatSurveyMass, addSurveySkirt } from './survey-building.js';
 
 const ACADEMIC_TWO = harbourSite('academic-building-no-2', 'academic-building-no-2', [158, 322]);
 const BIOTECHNOLOGY = harbourSite('biotechnology', 'biotechnology', [75, 367, 370]);
@@ -17,7 +17,12 @@ const BIOTECH_ANNEX = {
 const MARINE_LAB = harbourSite('simon-f-s-li-marine-science-laboratory',
   'simon-f-s-li-marine-science-laboratory', [249, 368]);
 
-export const EAST_CAMPUS_SITES = [ACADEMIC_TWO, BIOTECHNOLOGY, BIOTECH_ANNEX, MARINE_LAB];
+// This is the surveyed low roof inside the Water Sports Centre site.
+const WATER_SPORTS = harbourSite('water-sports-centre', 'water-sports-centre', []);
+
+export const EAST_CAMPUS_SITES = [
+  ACADEMIC_TWO, BIOTECHNOLOGY, BIOTECH_ANNEX, MARINE_LAB, WATER_SPORTS,
+];
 
 function academicBuilding(THREE, mats, getGroundY, level) {
   const site = ACADEMIC_TWO;
@@ -147,6 +152,49 @@ function marineLaboratory(THREE, mats, getGroundY, level) {
   return hall;
 }
 
+// The reclaimed ground falls about five scene units below the access
+// drive. Continue its raised edge across the entrance, under the canopy.
+// The western edge follows the outside of the drive coping.
+const WATER_LANDING = [
+  [1013, 1838.5], [1028, 1838.5], [1028, 1849.5], [1025, 1851.5],
+  [1008, 1851.5], [1006.51, 1850.553], [1006.864, 1849.378],
+  [1007.271, 1848.205], [1007.732, 1847], [1008.237, 1845.767],
+];
+const LANDING_Y = 0.31;
+
+function waterSportsLanding(THREE, mats, getGroundY) {
+  // The common skirt cap finishes 0.14 above its reference plane.
+  const pad = seatSurveyMass(THREE, getGroundY, WATER_LANDING, 1, LANDING_Y - 0.14);
+  pad.name = 'water-sports-landing';
+  const { local, ground } = pad.userData;
+  addSurveySkirt(THREE, pad, mats, local, ground, 1);
+  return pad;
+}
+
+function waterSportsCentre(THREE, mats, getGroundY, level) {
+  const site = WATER_SPORTS;
+  const trim = new THREE.MeshStandardMaterial({ color: site.trim, roughness: 0.63 });
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.cream, (face, span, h, i) => {
+    if (i === site.front) {
+      // Harbour Dispatch E4 has three open bays under a single teal
+      // canopy. Keep the roof plate on the six surveyed corners below it.
+      const bay = span / 3;
+      box(THREE, face, span + 0.36, 0.18, 2.02, trim, 0, h + 0.1, 0.03);
+      for (let k = 0; k < 3; k++) {
+        const x = (k - 1) * bay;
+        box(THREE, face, bay - 0.39, 1.42, 0.09, mats.glassDeep, x, 0.74, 0.06, false);
+        box(THREE, face, 0.06, 1.42, 0.11, mats.silver, x, 0.74, 0.13, false);
+      }
+      for (let k = 0; k <= 3; k++) {
+        box(THREE, face, 0.13, h, 0.14, mats.whiteConcrete, (k - 1.5) * bay, h / 2, 0.78);
+      }
+    } else {
+      box(THREE, face, span - 0.45, 0.44, 0.08, mats.tealGlass, 0, h * 0.68, 0.05, false);
+      box(THREE, face, span, 0.12, 0.24, trim, 0, h - 0.18, 0.1);
+    }
+  }, level);
+}
+
 export function buildEastCampus(THREE, mats, getGroundY) {
   const group = new THREE.Group();
   group.name = 'east-campus';
@@ -157,5 +205,7 @@ export function buildEastCampus(THREE, mats, getGroundY) {
   group.add(biotechnology(THREE, mats, getGroundY, level));
   group.add(lowerWing(THREE, mats, getGroundY, level));
   group.add(marineLaboratory(THREE, mats, getGroundY, level));
+  group.add(waterSportsLanding(THREE, mats, getGroundY));
+  group.add(waterSportsCentre(THREE, mats, getGroundY, LANDING_Y));
   return group;
 }
