@@ -257,6 +257,8 @@ const SINGLE_LANE_HALF = 1.05;
 const CENTRAL_AVENUE_EAST = '893061087';
 const EAST_BLOCK_DRIVE = '696387733';
 const SCIENCE_JUNCTION = [427.6, 1780];
+const LEUNG_KAU_KUI_LOOP = '544782538';
+const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
 const LIBRARY_RETURN = '135266017';
 const FULTON_DRIVE = '527663052';
@@ -273,6 +275,18 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === LEUNG_KAU_KUI_LOOP) {
+    // Round the projecting services on the downhill face. Meet the
+    // cross-drive at its bend and keep the south fork at the original node.
+    return [
+      [-158, 1723], [-161, 1725.3], [-167, 1730.2], line[1], [-177, 1730.6],
+      [-183, 1726.2], [-187.7, 1719], [-188.5, 1713], [-186.9, 1703],
+      [-186.8, 1693], [-186.3, 1684.8],
+    ];
+  }
+  if (id === FUNG_KING_HEY_SPUR) {
+    return [...line.slice(0, 3), [-165.1, 1747.7], [-160, 1749.6], line.at(-1)];
+  }
   if (id === FUNG_KING_HEY_DRIVE) {
     // Stay between the parallel wings. Pin the cross-drive junction
     // before turning north alongside Leung Kau Kui.
@@ -2128,6 +2142,7 @@ export function createCampusRoads(THREE, options) {
     if (id === CENTRAL_AVENUE_NORTH || id === ART_MUSEUM_DRIVE) bendSteps.set(rawRoads.length, 0.65);
     if (id === BIOMEDICAL_LOOP || id === BIOMEDICAL_SERVICE) bendSteps.set(rawRoads.length, 0.68);
     if (id === LIBRARY_RETURN || id === ADMIN_DRIVE || id === FULTON_DRIVE) bendSteps.set(rawRoads.length, 0.64);
+    if (id === LEUNG_KAU_KUI_LOOP || id === FUNG_KING_HEY_SPUR) bendSteps.set(rawRoads.length, 0.52);
     if (id === FUNG_KING_HEY_DRIVE || id === '230238512') bendSteps.set(rawRoads.length, 0.55);
     const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE || id === EAST_BLOCK_DRIVE;
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
