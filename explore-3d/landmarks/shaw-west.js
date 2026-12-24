@@ -2159,7 +2159,7 @@ export function createShawWestLandmarks(THREE, helpers = {}) {
   addCanopyGrove(THREE, root, mats, getGroundY, [
     [-210, 1488, 1.2, true], [-160, 1470, 1.05, false], [-140, 1408, 1.15, true],
     [-70, 1468, 1.1, false], [7, 1394, 1.2, true], [-50, 1380, 0.95, false],
-    [560, 1768, 1.15, true], [640, 1828, 1.05, false], [500, 1890, 1.2, true],
+    [560, 1768, 1.15, true], [640, 1828, 1.05, false], [499, 1895, 1.2, true],
     [530, 1818, 1.0, false], [544, 1824, 1.1, true],
     [170, 1088, 1.1, true], [230, 1120, 1.0, false], [160, 980, 1.15, true],
     [200, 1048, 1.05, false], [-30, 1240, 1.1, true], [70, 1220, 1.0, false],
