@@ -16,6 +16,27 @@ const STAFF_S = harbourSite('chung-chi-staff-quarters-s', 'chung-chi-staff-quart
 const WEN_CHIH = harbourSite('wen-chih-tang', 'wen-chih-tang', [15, 279], [733, 1969]);
 const MADAM_HO = harbourSite('madam-ho', 'madam-ho', [16, 281], [709, 1963]);
 const ARCH_SCHOOL = harbourSite('architecture', 'architecture', [186, 710], [749, 2099]);
+// The campus data includes each of these small trackside roofs twice.
+// Keep one surface per site and use that same polygon to stop footpaths.
+const STATION_SITES = [
+  {
+    id: 'station-approach', name: 'Station approach', buildingIds: [60, 706], h: 5.8, station: true,
+    roofSurvey: [[647, 2227], [639, 2220], [628, 2232], [636, 2240]],
+  },
+  {
+    id: 'station-trackside-south', name: 'South trackside building', buildingIds: [701, 194], h: 4.2,
+    roofSurvey: [[625, 2252], [634, 2241], [627, 2236], [619, 2247]],
+  },
+  {
+    id: 'station-trackside-north', name: 'North trackside building', buildingIds: [22, 707], h: 3.8,
+    roofSurvey: [[663, 2212], [678, 2196], [673, 2191], [657, 2206]],
+  },
+  {
+    id: 'station-parking', name: 'Station Road parking structure', buildingIds: [709, 185], h: 2.7,
+    roofSurvey: [[701, 2153], [704, 2157], [709, 2152], [708, 2146]],
+  },
+];
+
 const SPORTS = harbourSite('university-sports-centre', 'sports-centre', [177, 708]);
 const KWOK = harbourSite('kwok-sports', 'kwok-sports', [176, 704]);
 const MISSION_HIGH = harbourSite('pentecostal-mission-high', 'pentecostal-mission-hall-high-block-sir-cho-yiu-hall', [86, 689], [506, 1844]);
@@ -1932,6 +1953,23 @@ function lowerExclusion(site) {
   };
 }
 
+function buildStationSite(THREE, mats, getGroundY, site) {
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteSoft, (face, span, h) => {
+    const width = span - 0.32;
+    if (site.station) {
+      panel(THREE, face, width, h * 0.61, 0.07, mats.glassDark, 0, h * 0.44, 0.04, false);
+      panel(THREE, face, span, 0.18, 0.19, mats.blueRail, 0, h * 0.82, 0.09);
+      const count = Math.ceil(width / 1.45);
+      for (let j = 1; j < count; j++) {
+        panel(THREE, face, 0.09, h * 0.65, 0.13, mats.silver, width * (j / count - 0.5), h * 0.44, 0.08);
+      }
+    } else {
+      panel(THREE, face, width * 0.82, h * 0.38, 0.07, mats.glassDeep, 0, h * 0.58, 0.04, false);
+      panel(THREE, face, width * 0.88, 0.12, 0.18, mats.stonePale, 0, h * 0.36, 0.08);
+    }
+  });
+}
+
 function buildHuaLien(THREE, mats, getGroundY) {
   const site = HUA_LIEN;
   return buildHillsideHall(THREE, mats, getGroundY, site, mats.stone, (face, span, h, i) => {
@@ -2176,6 +2214,7 @@ function labelAt(id, text, east, south, height, priority) {
 }
 
 export const LOWER_CAMPUS_EXCLUSIONS = [
+  ...STATION_SITES.map((site) => ({ ...lowerExclusion(site), blocksWalks: true })),
   lowerExclusion(LADY_HO_ROOF),
   lowerExclusion(MISSION_LOW),
   lowerExclusion(MISSION_HIGH),
@@ -2275,6 +2314,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildUniversitySportsCentre(THREE, mats, getGroundY));
   root.add(buildLowerCampusHostels(THREE, mats, getGroundY));
   root.add(buildMissionHalls(THREE, mats, getGroundY));
+  for (const site of STATION_SITES) root.add(buildStationSite(THREE, mats, getGroundY, site));
   root.add(buildCytArrivalPlaza(THREE, mats, toScene, getGroundY));
   root.add(buildCuhkmcApron(THREE, mats, toScene, getGroundY));
   root.add(buildHyattGardenTerrace(THREE, mats, toScene, getGroundY));
