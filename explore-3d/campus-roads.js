@@ -254,12 +254,24 @@ const SHAW_HOSTEL_ACCESS = '230172684';
 const VILLAGE_PATH = '135191013';
 const SINGLE_LANE_HALF = 1.05;
 
+const ENGINEERING_SERVICE = '135312911';
 const CHUNG_CHI_HOSTELS = '201907992';
 const HUA_LIEN_TURN = [568.3, 1996.6];
 const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === ENGINEERING_SERVICE) {
+    // Follow the gap between Mong Engineering and Leung Fung Yee,
+    // then use the narrow channel just south of the service podium.
+    return [
+      ...line.slice(0, 6), [371.7, 1919], [373.5, 1905], [376, 1896],
+      [382, 1893.6], [389, 1891.68], [395.4, 1890], [409, 1888], line.at(-1),
+    ];
+  }
+  if (id === '1424818903') {
+    return [line[0], line[1], line[2], [380.2, 1941.6]];
+  }
   if (id === '43317746') {
     // Carry the drop-off around the south entrance of the Sports Centre
     // and continue to the adjacent Kwok squash courts.
@@ -379,7 +391,7 @@ function smoothResample(line, step = STEP_M) {
     const a = closed || i > 0 ? p0 : p1;
     const d = closed || i < last - 1 ? p3 : p2;
     const segLen = hypot2(p1[0], p1[1], p2[0], p2[1]);
-    const n = Math.max(2, Math.ceil(segLen / Math.max(1.6, step * 0.45)));
+    const n = Math.max(2, Math.ceil(segLen / Math.min(step, Math.max(1.6, step * 0.45))));
     for (let k = 0; k < n; k++) dense.push(catmullRom(a, p1, p2, d, k / n));
   }
   dense.push(closed ? src[0] : src[src.length - 1]);
@@ -1988,6 +2000,7 @@ export function createCampusRoads(THREE, options) {
 
   const osmList = (osmRoads && osmRoads.roads) || [];
   const rawRoads = [];
+  let engineeringLane = -1;
   const roadHalves = [];
   const roadMargins = [];
   for (const road of osmList) {
@@ -2017,8 +2030,10 @@ export function createCampusRoads(THREE, options) {
         line.splice(0, bend);
       }
     }
+    if (id === ENGINEERING_SERVICE) engineeringLane = rawRoads.length;
     rawRoads.push(fitCampusRoad(id, line));
-    const single = id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH || id === CHUNG_CHI_HOSTELS;
+    const single = id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
+      || id === CHUNG_CHI_HOSTELS || id === ENGINEERING_SERVICE;
     roadHalves.push(single ? SINGLE_LANE_HALF : (road.half || 2.1));
     // Packets without highway tags still receive the service-road clearance.
     roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
@@ -2035,7 +2050,10 @@ export function createCampusRoads(THREE, options) {
   }
 
   const junctions = collectJunctions(rawRoads);
-  const smoothedRoads = rawRoads.map((line) => smoothResample(pinJunctions(line, junctions), STEP_M));
+  // In the six-metre slot, sample more densely to keep the quarter-edge
+  // clearance discs inside the channel without reducing their margins.
+  const smoothedRoads = rawRoads.map((line, i) =>
+    smoothResample(pinJunctions(line, junctions), i === engineeringLane ? 0.58 : STEP_M));
   const roadFrames = [];
   const surveyRoads = [];
   let renderedRoadCount = 0;

@@ -10,7 +10,7 @@
  * Chung Chi Chapel gable and cross tower, Ho Tim, Esther Lee, Pommerenke,
  * Sino Building, Elisabeth Luce Moore Library, Theology and Administration.
  */
-import { harbourSite, buildHillsideHall, roofFrame } from './survey-building.js';
+import { harbourSite, buildHillsideHall, roofFrame, surveyRingGround } from './survey-building.js';
 
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
@@ -103,6 +103,8 @@ const KUNKLE = harbourSite('kunkle-student-centre', 'kunkle-student-centre', [22
 const MOORE = harbourSite('elm-library', 'moore', [191, 685], [422, 2072]);
 const ACADEMIC_ONE = harbourSite('academic-building-1', 'academic-building-no-1', [198, 313], [290, 1970]);
 const THEOLOGY = harbourSite('theology-building', 'theology-building', [61, 129, 675, 676], [209, 1959]);
+const HO_SIN_HANG = harbourSite('ho-sin-hang-engineering', 'ho-sin-hang', [178, 711], [290, 1909]);
+const MONG_ENGINEERING = harbourSite('william-mong-engineering', 'mong-engineering', [181, 712], [351, 1895]);
 const SINO = harbourSite('sino-building', 'sino-building', [69, 229, 344], [271, 2174]);
 const CHEN = harbourSite('chen-kou-bun', 'chen-kou-bun-building', [228, 343, 345], [291, 2209]);
 const LI = harbourSite('li-wai-chun', 'li-wai-chun-building', [227], [292, 2265]);
@@ -122,15 +124,6 @@ function surveyedExclusion(site) {
 }
 
 const RINGS = {
-  hoSinHang: [
-    [280, 1879], [280, 1895], [273, 1895], [272, 1916], [269, 1916], [270, 1938],
-    [302, 1938], [302, 1922], [310, 1921], [310, 1918], [308, 1918], [307, 1899],
-    [315, 1899], [315, 1895], [312, 1895], [311, 1879], [284, 1882], [284, 1879],
-  ],
-  mong: [
-    [368, 1917], [368, 1877], [361, 1877], [361, 1875], [345, 1874], [345, 1877],
-    [337, 1877], [337, 1886], [334, 1887], [334, 1904], [337, 1905], [337, 1917],
-  ],
   mongPodium: [
     [368, 1867], [407, 1877], [410, 1884], [408, 1874], [371, 1880], [368, 1875],
   ],
@@ -178,8 +171,8 @@ const CONCERT = {
 };
 
 export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
-  exclusion('ho-sin-hang-engineering', 'Ho Sin-Hang Engineering Building', ringBox(267, 1877, 317, 1940), RINGS.hoSinHang),
-  exclusion('william-mong-engineering', 'William M.W. Mong Engineering Building', ringBox(332, 1872, 370, 1919), RINGS.mong),
+  surveyedExclusion(HO_SIN_HANG),
+  surveyedExclusion(MONG_ENGINEERING),
   exclusion('mong-engineering-podium', 'Mong Engineering podium', ringBox(366, 1865, 412, 1892), RINGS.mongPodium),
   surveyedExclusion(ESTHER),
   { ...surveyedExclusion(CONCERT), blocksWalks: true },
@@ -744,140 +737,90 @@ function addPhotoFacade(THREE, parent, local, opts) {
   }
 }
 
-function buildEngineeringTower(THREE, mats, getGroundY, spec) {
-  const g = new THREE.Group();
-  g.name = spec.name;
-  const placed = placeGroup(getGroundY, spec.ring);
-  g.position.set(placed.x, placed.y, placed.z);
-  const h = spec.heightM * SCALE;
-  const podiumH = spec.podiumH ?? 2.4;
-  const podiumRing = spec.ring === RINGS.mong
-    ? placed.local
-    : placed.local.map(([x, z]) => [x * 1.08, z * 1.08]);
-  const podium = extrudeLocal(THREE, podiumRing, podiumH, mats.sandstone);
-  g.add(podium);
-  const shaft = extrudeLocal(THREE, placed.local, h - podiumH, spec.wall || mats.sand);
-  shaft.position.y = podiumH;
-  g.add(shaft);
-  addRoofCap(THREE, g, placed.local, h, mats);
-  const floors = spec.floors;
-  addEdgeWindows(THREE, g, placed.local, {
-    y0: podiumH + 0.35,
-    floors,
-    floorH: (h - podiumH - 1.1) / floors,
-    glassMat: spec.glass || mats.glassDeep,
-    mullionMat: mats.mullion,
-    bandMat: mats.trim,
-  });
-  addPenthouses(THREE, g, mats, spec.penthouses || [[0, 0, 4.2, 3.4, 1.5], [3.2, -2.1, 2.4, 2.2, 1.1]], h);
-  if (spec.core) {
-    box(THREE, g, spec.core[0], h * 0.92, spec.core[1], mats.concrete, spec.core[2], podiumH + h * 0.46, spec.core[3]);
+function buildEngineeringPair(THREE, mats, getGroundY) {
+  const group = new THREE.Group();
+  group.name = 'engineering-pair';
+  const green = mat(THREE, 0x487f70);
+  const turquoise = glass(THREE, 0x488b98, 0.95);
+  // The bridge meets floor 5 at Ho Sin Hang and floor 9 at Mong.
+  // Keep both surveyed tower heights and fit
+  // the bays above and below one common, level landing.
+  const towers = [
+    { site: HO_SIN_HANG, edge: 9, below: 4 },
+    { site: MONG_ENGINEERING, edge: 7, below: 8 },
+  ];
+  const levels = towers.map(({ site, below }) =>
+    surveyRingGround(getGroundY, site.roofSurvey, 2).maxY + site.h * SCALE * below / site.floors);
+  const deckY = (levels[0] + levels[1]) / 2;
+  const ends = [];
+  for (const { site, edge, below } of towers) {
+    const ho = site === HO_SIN_HANG;
+    const wall = ho ? mats.sandstone : mats.tileWhite;
+    const pane = ho ? mats.glassDeep : turquoise;
+    const hall = buildHillsideHall(THREE, mats, getGroundY, site, wall, (face, span, h, i) => {
+      const landing = deckY - face.parent.position.y;
+      const bays = Math.max(1, Math.round((span - 0.37) / (ho ? 2.15 : 1.78)));
+      const w = span - 0.32;
+      const door = i === edge;
+      const entrance = i === (ho ? 4 : 10);
+      const floorY = (k) => k < below
+        ? landing * k / below
+        : landing + (h - landing - 0.18) * (k - below) / (site.floors - below);
+      for (let k = 0; k < site.floors; k++) {
+        const y = floorY(k);
+        const pitch = floorY(k + 1) - y;
+        const level = (k === 0 && entrance) || (door && k === below);
+        box(THREE, face, w, pitch * 0.62, 0.1, pane, 0, y + pitch * 0.51, 0.06, false);
+        box(THREE, face, span, 0.16, 0.28, ho ? green : mats.tileGrey, 0, y + 0.13, 0.14);
+        for (let j = 0; j <= bays; j++) {
+          const x = (w - 0.18) * (j / bays - 0.5);
+          if (level && Math.abs(x) < 1.65) continue;
+          box(THREE, face, ho ? 0.22 : 0.17, pitch - 0.15, ho ? 0.43 : 0.31,
+            wall, x, y + pitch * 0.5 + 0.04, 0.18);
+        }
+        if (level) {
+          box(THREE, face, 3.28, 1.65, 0.18, mats.glassDark, 0, y + 0.86, 0.31);
+          box(THREE, face, 0.08, 1.65, 0.06, mats.mullion, 0, y + 0.86, 0.44, false);
+        }
+      }
+      if (door) {
+        ends.push([face.parent.position.x + face.position.x, face.parent.position.z + face.position.z]);
+      }
+      if (!entrance) return;
+      box(THREE, face, 6.8, 0.17, 1.45, mats.canopy, 0, 2, 0.73);
+      for (let k = 0; k < 4; k++) {
+        box(THREE, face, 6.4, 0.09, 1.56 - k * 0.23, mats.step, 0, 0.05 + 0.09 * k, 0.78 - k * 0.115);
+      }
+    });
+    const plant = roofFrame(THREE, hall, site, ...site.core, ho ? 4 : 10);
+    box(THREE, plant, 6.9, 1.56, 4.7, mats.concrete, 0, 0.78, 0);
+    box(THREE, plant, 7.15, 0.18, 4.94, wall, 0, 1.65, 0);
+    for (const x of [-2.1, 0, 2.1]) {
+      box(THREE, plant, 1.53, 0.74, 0.11, mats.slate, x, 0.81, 2.39);
+    }
+    group.add(hall);
   }
-  g.userData.top = h;
-  return g;
-}
 
-function buildHoSinHang(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'ho-sin-hang-engineering';
-  const tower = buildEngineeringTower(THREE, mats, getGroundY, {
-    name: 'ho-sin-hang-tower',
-    ring: RINGS.hoSinHang,
-    heightM: 55.7,
-    floors: 10,
-    podiumH: 2.8,
-    wall: mats.sandstone,
-    glass: mats.glassDeep,
-    penthouses: [[-1.4, 1.2, 5.2, 3.8, 1.7], [3.6, -2.4, 2.8, 2.4, 1.2], [-4.2, -1.6, 2.2, 2.0, 1.0]],
-    core: [3.4, 4.6, 6.4, 2.2],
-  });
-  g.add(tower);
-
-  // Bookcase-like sandstone fins on the long west facade.
-  const fins = new THREE.Group();
-  fins.position.copy(tower.position);
-  const local = localRing(RINGS.hoSinHang);
-  let west = local[0];
-  for (const p of local) if (p[0] < west[0]) west = p;
-  for (let i = 0; i < 8; i++) {
-    box(THREE, fins, 0.28, 24.2, 0.42, mats.warm, west[0] - 0.18, 15.4, west[1] + 2.2 + i * 2.15, false);
+  // Span from facade to facade. The end bearings sit just inside each
+  // opening and leave the road underneath clear of supporting posts.
+  const [[x0, z0], [x1, z1]] = ends;
+  const bridge = new THREE.Group();
+  bridge.name = 'engineering-footbridge';
+  bridge.position.set((x0 + x1) / 2, deckY, (z0 + z1) / 2);
+  bridge.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+  const length = Math.hypot(x1 - x0, z1 - z0) + 1.3;
+  box(THREE, bridge, 2.36, 0.23, length, mats.concrete, 0, -0.115, 0);
+  box(THREE, bridge, 2.54, 0.15, length, mats.canopy, 0, 1.74, 0);
+  for (const side of [-1, 1]) {
+    const x = side * 1.11;
+    box(THREE, bridge, 0.08, 1.62, length, mats.glassLite, x, 0.83, 0, false);
+    box(THREE, bridge, 0.13, 0.12, length, mats.metal, x, 0.58, 0);
+    for (let k = 1; k < 8; k++) {
+      box(THREE, bridge, 0.14, 1.73, 0.12, mats.tileGrey, x, 0.86, (k / 8 - 0.5) * length);
+    }
   }
-  g.add(fins);
-
-  // Stepped plaza toward Chung Chi Road.
-  const [px, pz] = surveyToScene(286, 1946);
-  const py = getGroundY(px, pz);
-  for (let i = 0; i < 5; i++) {
-    box(THREE, g, 16, 0.18, 1.5, i % 2 ? mats.step : mats.paveLite, px, py + 0.1 + i * 0.16, pz + i * 0.7, false);
-  }
-  return g;
-}
-
-function buildMongEngineering(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'william-mong-engineering';
-  const tower = buildEngineeringTower(THREE, mats, getGroundY, {
-    name: 'mong-engineering-tower',
-    ring: RINGS.mong,
-    heightM: 54.5,
-    floors: 11,
-    podiumH: 3.1,
-    wall: mats.cream,
-    glass: mats.glass,
-    penthouses: [[0.4, 0.6, 4.6, 3.2, 1.6], [-3.1, 2.2, 2.5, 2.1, 1.15]],
-    core: [2.8, 3.8, -5.2, -1.4],
-  });
-  g.add(tower);
-
-  // The tower's own surveyed ring is the only ground-floor solid. Do not
-  // extrude the separate triangular approach polygon over University Avenue.
-  const podium = new THREE.Group();
-  podium.name = 'mong-engineering-podium';
-  tower.add(podium);
-  addEdgeWindows(THREE, podium, localRing(RINGS.mong), {
-    y0: 0.28,
-    floors: 1,
-    floorH: 2.48,
-    glassMat: mats.glassDeep,
-    mullionMat: mats.metal,
-    bandMat: mats.trim,
-  });
-  return g;
-}
-
-function buildEngineeringBridge(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'engineering-footbridge';
-  const a = surveyToScene(316.5, 1906);
-  const b = surveyToScene(333.5, 1896);
-  const y0 = getGroundY(a[0], a[1]);
-  const y1 = getGroundY(b[0], b[1]);
-  const deckY = Math.max(y0, y1) + 16.8;
-  const dx = b[0] - a[0];
-  const dz = b[1] - a[1];
-  const len = Math.hypot(dx, dz);
-  const yaw = Math.atan2(dx, dz);
-  const mx = (a[0] + b[0]) / 2;
-  const mz = (a[1] + b[1]) / 2;
-  const deck = box(THREE, g, 2.4, 0.22, len + 0.4, mats.paveLite, mx, deckY, mz);
-  deck.rotation.y = yaw;
-  const glassL = box(THREE, g, 0.08, 1.15, len, mats.glassLite, mx, deckY + 0.7, mz, false);
-  glassL.rotation.y = yaw;
-  glassL.position.x += Math.cos(yaw) * 1.15;
-  glassL.position.z -= Math.sin(yaw) * 1.15;
-  const glassR = box(THREE, g, 0.08, 1.15, len, mats.glassLite, mx, deckY + 0.7, mz, false);
-  glassR.rotation.y = yaw;
-  glassR.position.x -= Math.cos(yaw) * 1.15;
-  glassR.position.z += Math.sin(yaw) * 1.15;
-  const roof = box(THREE, g, 2.7, 0.12, len + 0.5, mats.canopy, mx, deckY + 1.45, mz, false);
-  roof.rotation.y = yaw;
-  for (const t of [0.18, 0.5, 0.82]) {
-    const x = a[0] + dx * t;
-    const z = a[1] + dz * t;
-    const gy = getGroundY(x, z);
-    cyl(THREE, g, 0.18, 0.22, deckY - gy - 0.1, mats.concrete, x, gy + (deckY - gy) / 2, z, 8);
-  }
-  return g;
+  group.add(bridge);
+  return group;
 }
 
 function buildEstherLee(THREE, mats, getGroundY) {
@@ -1389,7 +1332,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
     [338, 2175, 1.25], [367, 2202, 1.05], [312, 2278, 1.18], [358, 2272, 1.08],
     [366, 2244, 1.12], [286, 2238, 1.0], [237, 2214, 1.22], [404, 2054, 1.16],
     [482, 2038, 1.1], [438, 1988, 1.04], [404, 2308, 1.2], [448, 2347, 1.08],
-    [372, 2388, 1.14], [268, 1872, 1.18], [322, 1864, 1.06], [358, 1928, 1.22],
+    [372, 2388, 1.14], [263, 1866, 1.18], [322, 1864, 1.06], [358, 1928, 1.22],
     [292, 1948, 1.1], [236, 1688, 1.16], [308, 1672, 1.24], [262, 1718, 1.08],
     [248, 1818, 1.12], [292, 1826, 1.2], [400, 1796, 1.05],
   ];
@@ -1879,9 +1822,7 @@ export function createChungChiAcademicLandmarks(THREE, helpers = {}) {
   const mats = makePalette(THREE);
   const root = new THREE.Group();
   root.name = 'cuhk-chung-chi-academic-landmarks';
-  root.add(buildHoSinHang(THREE, mats, getGroundY));
-  root.add(buildMongEngineering(THREE, mats, getGroundY));
-  root.add(buildEngineeringBridge(THREE, mats, getGroundY));
+  root.add(buildEngineeringPair(THREE, mats, getGroundY));
   root.add(buildEstherLee(THREE, mats, getGroundY));
   root.add(buildPommerenke(THREE, mats, getGroundY));
   root.add(buildElmLibrary(THREE, mats, getGroundY));
