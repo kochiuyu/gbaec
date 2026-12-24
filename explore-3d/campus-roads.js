@@ -260,6 +260,11 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (id === '43317746') {
+    // Carry the drop-off around the south entrance of the Sports Centre
+    // and continue to the adjacent Kwok squash courts.
+    return [line[0], [682.6, 1881], [678, 1876], [659, 1870], line.at(-1)];
+  }
   if (id === '33278102') {
     // Pond Crescent follows the lake side of the dining hall. Stay
     // outside its two projecting ends and the west corner of YIA.
