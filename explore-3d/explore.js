@@ -26,21 +26,92 @@ import { createCampusHighways } from './campus-highways.js';
 import {
   createHarbourCuhkExteriors,
   harbourIdsCoveredByExclusions,
+  HARBOUR_EXTERIOR_DATA,
 } from './landmarks/harbour-exteriors.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
-import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
+import {
+  SHAW_WEST_EXCLUSIONS,
+  HYATT_SHA_TIN,
+  CUHK_MEDICAL_CENTRE,
+} from './landmarks/shaw-west.js';
 import { createScienceParkLandmarks } from './landmarks/science-park.js';
 import * as ScienceParkModule from './landmarks/science-park.js';
 import { createCampusCoastline } from './campus-coastline.js';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
+import scienceParkExteriors from './data/science-park-exteriors.json' with { type: 'json' };
+
 
 const SCIENCE_PARK_EXCLUSIONS = ScienceParkModule.SCIENCE_PARK_EXCLUSIONS || [];
 const CYCLE_TRACK_EXCLUSIONS = CycleTrackModule.CYCLE_TRACK_EXCLUSIONS || [];
+
+/** Survey rings that roads must not enter once OSM footprints are replaced by landmarks. */
+const ROAD_CLEARANCE_SKIP_IDS = new Set([
+  'hong-kong-science-park',
+  'hkstp-phase-1',
+  'hkstp-phase-2',
+  'hkstp-phase-3',
+  'hkstp-golden-egg-plaza',
+  'hkstp-central-lake',
+  'hkstp-atrium-link',
+  'hkstp-waterfront-pavilion',
+  'hkstp-grand-plaza',
+  'haddon-cave-field',
+]);
+
+function ringAreaM2(ring) {
+  if (!ring || ring.length < 3) return 0;
+  let a = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [x1, y1] = ring[i];
+    const [x2, y2] = ring[(i + 1) % ring.length];
+    a += x1 * y2 - x2 * y1;
+  }
+  return Math.abs(a) * 0.5;
+}
+
+function collectRoadClearanceRings() {
+  const rings = [];
+  const push = (id, ring, opts = {}) => {
+    if (!ring || ring.length < 3) return;
+    if (id && ROAD_CLEARANCE_SKIP_IDS.has(id)) return;
+    // Skip park-scale / sports-field boxes that would wipe legitimate roads.
+    // Explicit landmark build rings (Hyatt, CUHKMC) may exceed the soft cap.
+    if (!opts.force && ringAreaM2(ring) > 12000) return;
+    rings.push({ id: id || 'clearance', r: ring });
+  };
+
+  for (const b of HARBOUR_EXTERIOR_DATA.buildings || []) {
+    push(b.id, b.roofSurvey);
+  }
+  for (const s of scienceParkExteriors.sites || []) {
+    push(s.id, s.ring);
+  }
+
+  push('hyatt-sha-tin', HYATT_SHA_TIN?.ring, { force: true });
+  push('cuhk-medical-centre', CUHK_MEDICAL_CENTRE?.ring, { force: true });
+
+  for (const item of [
+    ...LOWER_CAMPUS_EXCLUSIONS,
+    ...CENTRAL_UPPER_EXCLUSIONS,
+    ...CHUNG_CHI_ACADEMIC_EXCLUSIONS,
+    ...NA_UC_EXCLUSIONS,
+    ...SHAW_WEST_EXCLUSIONS,
+  ]) {
+    if (!item) continue;
+    const ring = item.surveyRing || item.ring;
+    if (ring) push(item.id, ring);
+    else if (item.surveyBox && item.surveyBox.length === 4) {
+      const [e0, s0, e1, s1] = item.surveyBox;
+      push(item.id, [[e0, s0], [e1, s0], [e1, s1], [e0, s1]]);
+    }
+  }
+  return rings;
+}
 
 const EYE = 1.62;
 const GUIDE_END = 90;
@@ -1948,6 +2019,7 @@ async function boot() {
     getGroundY,
     osmRoads,
     osmOverlay: new URLSearchParams(location.search).has('osm'),
+    extraClearance: collectRoadClearanceRings(),
   });
   runtime.scene.add(campusRoads);
   campusRailway = createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });

@@ -1663,7 +1663,7 @@ function addStationInterchange(group, buffers, getGroundY) {
  * @param {{ campusData: object, routesData?: object, getGroundY: Function }} options
  */
 export function createCampusRoads(THREE, options) {
-  const { campusData, routesData, osmRoads, osmOverlay } = options;
+  const { campusData, routesData, osmRoads, osmOverlay, extraClearance } = options;
   const podiumY = scienceParkPodiumY(options.getGroundY);
   const getGroundY = (x, z) => {
     const y = options.getGroundY(x, z);
@@ -1673,7 +1673,15 @@ export function createCampusRoads(THREE, options) {
   };
   const group = new THREE.Group();
   group.name = 'cuhk-campus-roads';
-  const inBuilding = makeBuildingClearance(campusData.buildings || []);
+  // Campus OSM footprints alone are not enough: hand-built landmarks (Hyatt,
+  // CUHKMC, Science Park sites, harbour roofs) replace those footprints via
+  // exclusions, so roads must also clear the landmark rings or asphalt redraws
+  // through the building. extraClearance is surveyed rings from explore.js.
+  const clearanceBuildings = [
+    ...(campusData.buildings || []),
+    ...((extraClearance || []).map((ring) => (Array.isArray(ring) ? { r: ring } : ring))),
+  ];
+  const inBuilding = makeBuildingClearance(clearanceBuildings);
   ROAD_FIXTURES.set(group, { inBuilding, canopies: [] });
 
   const asphaltTex = makeAsphaltTexture();
