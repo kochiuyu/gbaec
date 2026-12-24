@@ -155,7 +155,7 @@ function marineLaboratory(THREE, mats, getGroundY, level) {
 // The reclaimed ground falls about five scene units below the access
 // drive. Continue its raised edge across the entrance, under the canopy.
 // The western edge follows the outside of the drive coping.
-const WATER_LANDING = [
+export const WATER_LANDING = [
   [1013, 1838.5], [1028, 1838.5], [1028, 1849.5], [1025, 1851.5],
   [1008, 1851.5], [1006.51, 1850.553], [1006.864, 1849.378],
   [1007.271, 1848.205], [1007.732, 1847], [1008.237, 1845.767],

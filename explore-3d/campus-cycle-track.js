@@ -27,12 +27,8 @@ const WALK_WIDTH_M = 3.4;
 const PLANTER_WIDTH_M = 1.05;
 const KERB_WIDTH_M = 0.22;
 const LAWN_WIDTH_M = 38.0;
-const SEAWALL_STRIP_M = 0.72;
 
 const TRACK_WIDTH = TRACK_WIDTH_M * SCALE;
-const WALK_WIDTH = WALK_WIDTH_M * SCALE;
-const PLANTER_WIDTH = PLANTER_WIDTH_M * SCALE;
-const KERB_WIDTH = KERB_WIDTH_M * SCALE;
 
 // Inland offsets from the seawall crest, in survey metres.
 const WALK_SEA_M = 0.42;
@@ -839,29 +835,6 @@ function addViewingDeck(group, mats, shore, getGroundY, targetDist, name) {
   group.add(deck);
 }
 
-function addCrossingBollards(group, mats, centre, getGroundY, surveyPts, name) {
-  if (!surveyPts || !surveyPts.length) return;
-  const cluster = new THREE.Group();
-  cluster.name = name;
-  const postGeo = new THREE.CylinderGeometry(0.07, 0.08, 0.78, 10);
-  const capGeo = new THREE.SphereGeometry(0.085, 10, 8);
-  for (const [east, south] of surveyPts) {
-    const [x, z] = surveyToScene(east, south);
-    const y = surfaceY(getGroundY, x, z, 0.08);
-    for (let i = 0; i < 4; i++) {
-      const ox = (i - 1.5) * 0.42;
-      const post = new THREE.Mesh(postGeo, mats.bollard);
-      post.position.set(x + ox, y + 0.39, z);
-      post.castShadow = true;
-      cluster.add(post);
-      const cap = new THREE.Mesh(capGeo, mats.bollardCap);
-      cap.position.set(x + ox, y + 0.8, z);
-      cluster.add(cap);
-    }
-  }
-  group.add(cluster);
-}
-
 function addPromenadeBollards(group, mats, walkLand, getGroundY) {
   const distArr = cumulative(walkLand);
   const total = distArr[distArr.length - 1];
@@ -996,7 +969,7 @@ function addBikeRacksAt(group, mats, x, z, yaw, getGroundY, name) {
   const y = surfaceY(getGroundY, x, z, 0.08);
   const racks = new THREE.Group();
   racks.name = name;
-  const pad = box(3.1, 0.05, 1.35, mats.granite, x, y + 0.03, z, yaw);
+  const pad = box(1.35, 0.05, 3.1, mats.granite, x, y + 0.03, z, yaw);
   racks.add(pad);
   for (let i = 0; i < 6; i++) {
     const along = (i - 2.5) * 0.46;
@@ -1021,26 +994,88 @@ function addBikeRacksAt(group, mats, x, z, yaw, getGroundY, name) {
   group.add(racks);
 }
 
-function addBikeRacks(group, mats, east, south, getGroundY, name) {
-  const [x, z] = surveyToScene(east, south);
-  addBikeRacksAt(group, mats, x, z, 0.12, getGroundY, name);
+// Offsetting each seawall vertex independently makes the inner edge
+// turn back on itself at the ferry piers. Fit the centre first, preserving
+// the surveyed seawall. Work in scene units until the clearance checks.
+function cycleCentre(shore) {
+  const distances = cumulative(shore);
+  const reach = 2 * TRACK_CENTRE_M * SCALE;
+  let line = shore.map(([x, z], i) => {
+    const a = pointAtDistance(shore, distances, distances[i] - reach);
+    const b = pointAtDistance(shore, distances, distances[i] + reach);
+    const step = TRACK_CENTRE_M * SCALE / Math.hypot(b.x - a.x, b.z - a.z);
+    return [x + (b.z - a.z) * step, z - (b.x - a.x) * step];
+  });
+
+  function ease(points, inlandOnly) {
+    return points.map(([x, z], i) => {
+      if (!i || i === points.length - 1) return points[i];
+      let dx = (points[i - 1][0] + points[i + 1][0] - 2 * x) / 4;
+      let dz = (points[i - 1][1] + points[i + 1][1] - 2 * z) / 4;
+      if (inlandOnly) {
+        const { lx, lz } = frameAt(points, i);
+        const outward = Math.min(0, lx * dx + lz * dz);
+        dx -= lx * outward;
+        dz -= lz * outward;
+      }
+      return [x + dx, z + dz];
+    });
+  }
+  // Round short headlands on the land side first. Then relax the bends
+  // while keeping a margin for the white line next to the planter.
+  for (let pass = 0; pass < 20; pass++) line = ease(line, true);
+  const clearance = (TRACK_CENTRE_M + 0.13) * SCALE;
+  for (let pass = 0; pass < 8; pass++) {
+    const inner = line.map(([x, z], i) => {
+      let gap = clearance;
+      for (let j = Math.max(0, i - 18); j < Math.min(shore.length - 1, i + 18); j++) {
+        gap = Math.min(gap, distToSegment(x, z, shore[j], shore[j + 1]));
+      }
+      const { lx, lz } = frameAt(line, i);
+      return [x + lx * (clearance - gap), z + lz * (clearance - gap)];
+    });
+    line = ease(inner, false);
+  }
+  return line;
+}
+
+// Intersect adjacent offset segments on the angle bisector. Both sides
+// stay exactly half a lane pair from the centre even through the bends.
+function cycleSections(line) {
+  const edges = line.slice(1).map(([x, z], i) => {
+    const dx = x - line[i][0];
+    const dz = z - line[i][1];
+    const len = Math.hypot(dx, dz);
+    return [dz / len, -dx / len];
+  });
+  return line.map((_, i) => {
+    const [ax, az] = edges[i - 1] || edges[0];
+    const [bx, bz] = edges[i] || edges.at(-1);
+    const scale = 1 / (1 + ax * bx + az * bz);
+    return [(ax + bx) * scale, (az + bz) * scale];
+  });
 }
 
 function emitTrackBundle(group, mats, shore, getGroundY, prefix, blocked) {
-  const seawallLand = offsetLine(shore, SEAWALL_STRIP_M * SCALE, 'land');
-  const walkSea = offsetLine(shore, WALK_SEA_M * SCALE, 'land');
-  const walkLand = offsetLine(shore, WALK_LAND_M * SCALE, 'land');
-  const planterLand = offsetLine(shore, PLANTER_LAND_M * SCALE, 'land');
-  const trackSea = offsetLine(shore, TRACK_SEA_M * SCALE, 'land');
-  const trackLand = offsetLine(shore, TRACK_LAND_M * SCALE, 'land');
-  const { lawnLand, inland } = parkLimits(shore, trackLand, blocked);
-  const centre = offsetLine(shore, TRACK_CENTRE_M * SCALE, 'land');
-  const planterCentre = offsetLine(shore, ((WALK_LAND_M + PLANTER_LAND_M) * 0.5) * SCALE, 'land');
+  const centre = cycleCentre(shore);
+  const sections = cycleSections(centre);
+  const edge = (m) => centre.map(([x, z], i) =>
+    [x + sections[i][0] * m * SCALE, z + sections[i][1] * m * SCALE]);
+  const walkLand = edge(WALK_LAND_M - TRACK_CENTRE_M);
+  const walkSea = shore.map(([x, z], i) => [
+    lerp(x, walkLand[i][0], WALK_SEA_M / WALK_LAND_M),
+    lerp(z, walkLand[i][1], WALK_SEA_M / WALK_LAND_M),
+  ]);
+  const planterLand = edge(PLANTER_LAND_M - TRACK_CENTRE_M);
+  const trackSea = edge(-TRACK_WIDTH_M / 2);
+  const trackLand = edge(TRACK_WIDTH_M / 2);
+  const { lawnLand, inland } = parkLimits(centre, trackLand, blocked);
+  const planterCentre = edge((WALK_LAND_M + PLANTER_LAND_M) / 2 - TRACK_CENTRE_M);
   const lawnCentre = lawnLand.map(([x, z], i) => [(x + trackLand[i][0]) / 2, (z + trackLand[i][1]) / 2]);
-  const furnitureCentre = offsetLine(shore, (TRACK_LAND_M + 2.6) * SCALE, 'land');
+  const furnitureCentre = edge(TRACK_WIDTH_M / 2 + 5.2);
 
   addMesh(group, ribbonGeometry(lawnLand, trackLand, lawnY(getGroundY), lawnY(getGroundY), 7), mats.lawn, prefix + '-park-lawn', 1);
-  addMesh(group, ribbonGeometry(seawallLand, shore, walkY(getGroundY), walkY(getGroundY), 5), mats.walk, prefix + '-seawall-strip', 1);
+  addMesh(group, ribbonGeometry(walkSea, shore, walkY(getGroundY), walkY(getGroundY), 5), mats.walk, prefix + '-seawall-strip', 1);
   addMesh(group, ribbonGeometry(walkLand, walkSea, walkY(getGroundY), walkY(getGroundY), 5), mats.walk, prefix + '-promenade', 1);
   addMesh(group, ribbonGeometry(planterLand, walkLand, planterY(getGroundY), planterY(getGroundY), 5), mats.planter, prefix + '-planter', 1);
   addMesh(group, ribbonGeometry(trackLand, trackSea, trackY(getGroundY), trackY(getGroundY), 6), mats.track, prefix + '-surface', 2);
@@ -1056,27 +1091,6 @@ function emitTrackBundle(group, mats, shore, getGroundY, prefix, blocked) {
   addBikeDecals(group, centre, getGroundY);
   addPromenadeBollards(group, mats, walkLand, getGroundY);
   return { centre, planterCentre, lawnCentre, furnitureCentre, trackSea, trackLand, lawnLand, walkLand, inland };
-}
-
-function spurShoreFromSurvey(points) {
-  return toSceneLine(chaikin(densify(points, 5), 1));
-}
-
-function addConnectorSpur(group, mats, surveyPts, getGroundY, name) {
-  if (!surveyPts || surveyPts.length < 2) return;
-  const line = spurShoreFromSurvey(surveyPts);
-  // Treat the spur polyline as a centreline: offset half-width each side.
-  const left = line.map((p, i) => {
-    const f = frameAt(line, i);
-    return [p[0] + f.lx * TRACK_WIDTH * 0.5, p[1] + f.lz * TRACK_WIDTH * 0.5];
-  });
-  const right = line.map((p, i) => {
-    const f = frameAt(line, i);
-    return [p[0] - f.lx * TRACK_WIDTH * 0.5, p[1] - f.lz * TRACK_WIDTH * 0.5];
-  });
-  addMesh(group, ribbonGeometry(left, right, trackY(getGroundY), trackY(getGroundY), 6), mats.track, name, 2);
-  addDashes(group, mats, line, getGroundY);
-  addEdgeLines(group, mats, right, left, getGroundY);
 }
 
 function distToSegment(px, pz, a, b) {
@@ -1151,6 +1165,19 @@ function parkLimits(shore, trackLand, blocked) {
     }
     widths[i - 1] = Math.min(widths[i - 1], width);
     widths[i] = Math.min(widths[i], width);
+  }
+  // Stop each cross-section before it becomes closer to another
+  // track point than its own. This prevents overlapping grass fans
+  // and paths at concave bends, even when both ends clear the roads.
+  for (let i = 0; i < trackLand.length; i++) {
+    const [x, z] = trackLand[i];
+    const { lx, lz } = normals[i];
+    for (const [u, v] of trackLand) {
+      const dx = u - x;
+      const dz = v - z;
+      const dot = dx * lx + dz * lz;
+      if (dot > 0) widths[i] = Math.min(widths[i], 0.94 * (dx * dx + dz * dz) / (2 * dot * SCALE));
+    }
   }
   // Taper toward a constrained edge without widening any tested section.
   for (let i = 1; i < widths.length; i++) widths[i] = Math.min(widths[i], widths[i - 1] + 3);
@@ -1251,8 +1278,8 @@ function addWaterfrontParkVerge(group, mats, shore, lawnLand, inland, getGroundY
     const slopeW = Math.min(2.4, extra * 0.22);
     slopeInner.push([q[0] - f.lx * slopeW, q[1] - f.lz * slopeW]);
   }
-  emitRuns(group, mats, inland, lawnLand, keep, lawnY(getGroundY), mats.verge, 'waterfront-park-verge');
-  emitRuns(group, mats, pathInner, pathOuter, keep, walkY(getGroundY), mats.path, 'waterfront-park-path');
+  emitRuns(group, mats, slopeInner, pathInner, keep, lawnY(getGroundY), mats.verge, 'waterfront-park-verge');
+  emitRuns(group, mats, pathInner, pathOuter, keep, lawnY(getGroundY), mats.path, 'waterfront-park-path');
   emitRuns(group, mats, inland, slopeInner, keep, lawnY(getGroundY), mats.slope, 'waterfront-park-slope');
   addVergeTrees(group, mats, inland, lawnLand, keep, getGroundY);
 }
@@ -1303,14 +1330,14 @@ export function createCampusCycleTrack(context = {}) {
   addLampsBenches(group, mats, bundle.planterCentre, getGroundY);
   addSeawallRailings(group, mats, shore, getGroundY);
   addLawnPalms(group, mats, bundle.lawnCentre, getGroundY, context.blocked, bundle.trackLand);
-  addWaterfrontParkVerge(group, mats, shore, bundle.lawnLand, bundle.inland, getGroundY);
+  addWaterfrontParkVerge(group, mats, bundle.centre, bundle.lawnLand, bundle.inland, getGroundY);
 
   const distArr = cumulative(bundle.furnitureCentre);
   const total = distArr[distArr.length - 1];
-  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.16, 'pak-shek-kok-rest-pavilion');
-  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.34, 'science-park-pergola');
-  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.48, 'ma-liu-shui-rest-pavilion');
-  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.76, 'cuhk-waterfront-rest-pavilion');
+  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.16, 'ma-liu-shui-rest-pavilion');
+  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.32, 'cuhk-waterfront-rest-pavilion');
+  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.48, 'science-park-pergola');
+  addPavilion(group, mats, bundle.furnitureCentre, getGroundY, total * 0.76, 'pak-shek-kok-rest-pavilion');
 
   const shoreDist = cumulative(shore);
   const shoreTotal = shoreDist[shoreDist.length - 1];
@@ -1319,56 +1346,19 @@ export function createCampusCycleTrack(context = {}) {
   addViewingDeck(group, mats, shore, getGroundY, shoreTotal * 0.63, 'ma-liu-shui-viewing-deck');
   addViewingDeck(group, mats, shore, getGroundY, shoreTotal * 0.82, 'cuhk-waterfront-viewing-deck');
 
-  // Short connector spurs: Ma Liu Shui pier landing, and inland toward Chak Cheung /
-  // University Station, stopping seaward of the Tolo Highway corridor.
-  addConnectorSpur(
-    group,
-    mats,
-    [
-      [1048, 2248],
-      [1036, 2304],
-      [1026, 2360],
-    ],
-    getGroundY,
-    'cycle-spur-ma-liu-shui-pier'
-  );
-  addConnectorSpur(
-    group,
-    mats,
-    [
-      [1006, 2424],
-      [988, 2410],
-      [972, 2394],
-    ],
-    getGroundY,
-    'cycle-spur-chak-cheung-station'
-  );
-
-  addBikeRacks(group, mats, 1018, 2372, getGroundY, 'cycle-racks-ma-liu-shui-pier');
-  addBikeRacks(group, mats, 978, 2518, getGroundY, 'cycle-racks-university-station');
-  const furnDist = cumulative(bundle.furnitureCentre);
-  const furnTotal = furnDist[furnDist.length - 1];
+  // The mapped cycleway follows the quay here (OSM way 540207137).
+  // Keep the racks on the grass beside it. Pier access is on foot.
   for (const [frac, name] of [
-    [0.2, 'cycle-racks-pak-shek-kok'],
-    [0.38, 'cycle-racks-science-park'],
-    [0.58, 'cycle-racks-cuhk-waterfront'],
-    [0.72, 'cycle-racks-ma-liu-shui-promenade'],
+    [0.143, 'cycle-racks-university-station'],
+    [0.196, 'cycle-racks-ma-liu-shui-pier'],
+    [0.244, 'cycle-racks-ma-liu-shui-promenade'],
+    [0.392, 'cycle-racks-cuhk-waterfront'],
+    [0.58, 'cycle-racks-science-park'],
+    [0.72, 'cycle-racks-pak-shek-kok'],
   ]) {
-    const p = pointAtDistance(bundle.furnitureCentre, furnDist, furnTotal * frac);
+    const p = pointAtDistance(bundle.furnitureCentre, distArr, total * frac);
     addBikeRacksAt(group, mats, p.x, p.z, p.yaw, getGroundY, name);
   }
-
-  const centreDist = cumulative(bundle.centre);
-  const centreTotal = centreDist[centreDist.length - 1];
-  const crossingSurvey = [
-    [1036, 2304],
-    [988, 2410],
-  ];
-  for (const frac of [0.22, 0.4, 0.7]) {
-    const p = pointAtDistance(bundle.centre, centreDist, centreTotal * frac);
-    crossingSurvey.push(sceneToSurvey(p.x, p.z));
-  }
-  addCrossingBollards(group, mats, bundle.centre, getGroundY, crossingSurvey, 'cycle-crossing-bollards');
 
   group.userData.shore = shore;
   group.userData.centre = bundle.centre;

@@ -18,6 +18,7 @@ import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
+import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
 import { applyCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
 import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js';
@@ -2051,7 +2052,7 @@ async function boot() {
   }
   coastlineRoot = createCampusCoastline(coastData, { campusRoot, getGroundY });
   runtime.scene.add(coastlineRoot);
-  const inBuilding = makeBuildingClearance([...campusData.buildings, ...extraClearance]);
+  const inBuilding = makeBuildingClearance([...campusData.buildings, ...extraClearance, WATER_LANDING]);
   cycleTrackRoot = createCampusCycleTrack({
     blocked: (e, s, pad) => onRoad(e, s, pad) || inBuilding(e, s, pad),
     coastData,
