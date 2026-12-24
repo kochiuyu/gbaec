@@ -78,7 +78,7 @@ const LANDMARK_FOOTPRINTS = [
   { name: 'Lions Pavilion', ring: [[488, 2112], [506, 2112], [506, 2130], [488, 2130]] },
   { name: 'Arched Bridge', ring: [[464, 2132], [486, 2132], [486, 2152], [464, 2152]] },
   { name: 'Crooked Bridge', ring: [[556, 2140], [588, 2140], [588, 2164], [556, 2164]] },
-  { name: 'Pavilion of Harmony', ring: [[546, 1500], [582, 1500], [582, 1536], [546, 1536]] },
+  { name: 'Pavilion of Harmony', ring: [[553, 1509], [575, 1509], [575, 1527], [553, 1527]] },
   { name: 'University Station platforms', ring: [[548, 2368], [612, 2368], [612, 2478], [548, 2478]] },
   { name: 'University Station bus terminus', ring: [[578, 2412], [640, 2412], [640, 2476], [578, 2476]] },
   { name: 'Cheng Yu Tung Building', ring: [[612, 2496], [670, 2496], [670, 2574], [612, 2574]] },

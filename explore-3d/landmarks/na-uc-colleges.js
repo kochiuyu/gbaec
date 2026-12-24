@@ -89,50 +89,90 @@ function exclusion(id, ring, extra = {}) {
 }
 
 /**
+ * Lands Department rings from cuhk-campus.json / harbour exteriors.
  * Generic OSM / survey extrusions the main map should hide so these hero
- * models stay unique. Rings are survey east-south metres. Duplicate OSM
- * footprints for the same building are listed separately.
+ * models stay unique. Duplicate OSM footprints for the same building are
+ * listed separately.
  */
+const NA_HUMANITIES_RING = [
+  [391, 1505], [392, 1502], [397, 1502], [397, 1499], [415, 1500], [415, 1488],
+  [412, 1488], [412, 1485], [405, 1486], [405, 1488], [387, 1488], [387, 1492],
+  [357, 1492], [357, 1497], [327, 1497], [327, 1509], [360, 1508], [360, 1504],
+];
+const NA_CHENG_MING_RING = [
+  [335, 1548], [388, 1547], [388, 1533], [335, 1533],
+];
+const NA_CHIEN_MU_RING = [
+  [401, 1538], [432, 1538], [432, 1506], [401, 1506],
+];
+const NA_FRIENDSHIP_RING = [
+  [450, 1487], [456, 1478], [435, 1462], [430, 1470], [434, 1473],
+  [433, 1475], [437, 1478], [442, 1484], [443, 1482],
+];
+const NA_XUESI_RING = [
+  [549, 1522], [550, 1510], [544, 1508], [504, 1502], [503, 1508], [501, 1508],
+  [500, 1511], [503, 1511], [503, 1514], [517, 1515], [517, 1517], [534, 1518], [533, 1520],
+];
+const NA_DAISY_LI_RING = [
+  [656, 1537], [631, 1537], [632, 1565], [622, 1565], [622, 1577],
+  [637, 1577], [637, 1575], [644, 1575], [644, 1549], [656, 1549],
+];
+const NA_CHIH_HSING_RING = [
+  [599, 1568], [600, 1546], [598, 1546], [598, 1540], [601, 1540], [601, 1533],
+  [579, 1531], [579, 1533], [573, 1533], [573, 1530], [566, 1530], [566, 1533],
+  [564, 1533], [564, 1552], [566, 1552], [566, 1559], [563, 1559], [563, 1565],
+  [566, 1565], [566, 1567], [586, 1567], [586, 1565], [592, 1566], [592, 1568],
+];
+const NA_STAFF_CENTRE_RING = [
+  [510, 1564], [503, 1564], [503, 1557], [501, 1555], [498, 1555], [496, 1557],
+  [497, 1564], [479, 1564], [479, 1567], [471, 1567], [471, 1575], [465, 1575],
+  [466, 1609], [492, 1609], [492, 1603], [501, 1603], [501, 1598], [504, 1598],
+  [504, 1595], [501, 1595], [501, 1592], [509, 1592], [510, 1590], [515, 1590],
+  [515, 1573], [510, 1573],
+];
+const NA_GRACE_TIEN_RING = [
+  [652, 1495], [630, 1495], [630, 1498], [618, 1510], [614, 1510], [614, 1529],
+  [625, 1529], [625, 1519], [639, 1505], [653, 1505], [652, 1501], [656, 1501],
+  [656, 1499], [652, 1499],
+];
+const NA_MEI_YUN_RING = [
+  [387, 1662], [403, 1661], [403, 1652], [420, 1652], [420, 1654], [438, 1654],
+  [454, 1657], [457, 1645], [437, 1642], [422, 1642], [422, 1638], [403, 1637],
+  [402, 1630], [387, 1630], [387, 1638], [390, 1638], [389, 1649], [374, 1649],
+  [373, 1656], [341, 1649], [337, 1660], [369, 1668], [386, 1669],
+];
+const NA_WATER_TOWER_RING = [
+  [431, 1608], [431, 1601], [423, 1601], [423, 1608],
+];
+const NA_PLAZA_RING = [
+  [370, 1562], [394, 1562], [394, 1586], [370, 1586],
+];
+const NA_PAVILION_RING = [
+  [553, 1509], [575, 1509], [575, 1527], [553, 1527],
+];
+
 export const NA_UC_EXCLUSIONS = [
-  exclusion('humanities-building', [
-    [327.0, 1485.0], [415.0, 1485.0], [415.0, 1509.0], [327.0, 1509.0],
-  ], { osmIds: [10, 266], name: 'Humanities Building' }),
-  exclusion('cheng-ming-building', [
-    [335.0, 1533.0], [388.0, 1533.0], [388.0, 1548.0], [335.0, 1548.0],
-  ], { osmIds: [32, 265], name: 'Cheng Ming Building' }),
-  exclusion('chien-mu-library', [
-    [401.0, 1506.0], [433.0, 1506.0], [433.0, 1538.0], [401.0, 1538.0],
-  ], { osmIds: [268, 33], name: "Ch'ien Mu Library" }),
-  exclusion('new-asia-circular-plaza', ringBox(368.0, 1548.0, 428.0, 1592.0), {
+  exclusion('humanities-building', NA_HUMANITIES_RING, { osmIds: [10, 266], name: 'Humanities Building' }),
+  exclusion('cheng-ming-building', NA_CHENG_MING_RING, { osmIds: [32, 265], name: 'Cheng Ming Building' }),
+  exclusion('chien-mu-library', NA_CHIEN_MU_RING, { osmIds: [268, 33], name: "Ch'ien Mu Library" }),
+  exclusion('new-asia-circular-plaza', NA_PLAZA_RING, {
     name: 'New Asia Amphitheatre / Round Square',
   }),
-  exclusion('new-asia-water-tower', ringBox(420.5, 1596.0, 433.5, 1613.0), {
+  exclusion('new-asia-water-tower', NA_WATER_TOWER_RING, {
     osmIds: [205], name: 'New Asia Water Tower', radius: 8,
   }),
-  exclusion('pavilion-of-harmony', ringBox(552.0, 1506.0, 576.0, 1530.0), {
+  exclusion('pavilion-of-harmony', NA_PAVILION_RING, {
     name: 'Pavilion of Harmony', radius: 14,
   }),
-  exclusion('mei-yun-tang', [
-    [335.0, 1628.0], [458.0, 1628.0], [458.0, 1670.0], [335.0, 1670.0],
-  ], { osmIds: [209, 409], name: 'Mei Yun Tang' }),
-  exclusion('leung-hung-kee-staff-student-centre', [
-    [460.0, 1555.0], [515.0, 1555.0], [515.0, 1609.0], [460.0, 1609.0],
-  ], { osmIds: [131, 264], name: 'Staff Student Centre – Leung Hung Kee Building' }),
-  exclusion('friendship-lodge', [
-    [424.0, 1453.0], [456.0, 1453.0], [456.0, 1487.0], [424.0, 1487.0],
-  ], { osmIds: [35, 267], name: 'Friendship Lodge' }),
-  exclusion('xuesi-hall', [
-    [500.0, 1496.0], [550.0, 1496.0], [550.0, 1522.0], [500.0, 1522.0],
-  ], { osmIds: [347, 36], name: 'Xuesi Hall' }),
-  exclusion('chih-hsing-hall', [
-    [561.0, 1518.0], [601.0, 1518.0], [601.0, 1568.0], [561.0, 1568.0],
-  ], { osmIds: [114, 263], name: 'Chih Hsing Hall' }),
-  exclusion('grace-tien-hall', [
-    [610.0, 1479.0], [656.0, 1479.0], [656.0, 1529.0], [610.0, 1529.0],
-  ], { osmIds: [132, 231, 271], name: 'Grace Tien Hall' }),
-  exclusion('daisy-li-hall', [
-    [618.0, 1527.0], [660.0, 1527.0], [660.0, 1577.0], [618.0, 1577.0],
-  ], { osmIds: [78, 208, 269], name: 'Daisy Li Hall' }),
+  exclusion('mei-yun-tang', NA_MEI_YUN_RING, { osmIds: [209, 409], name: 'Mei Yun Tang' }),
+  exclusion('leung-hung-kee-staff-student-centre', NA_STAFF_CENTRE_RING, {
+    osmIds: [131, 264], name: 'Staff Student Centre – Leung Hung Kee Building',
+  }),
+  exclusion('friendship-lodge', NA_FRIENDSHIP_RING, { osmIds: [35, 267], name: 'Friendship Lodge' }),
+  exclusion('xuesi-hall', NA_XUESI_RING, { osmIds: [347, 36], name: 'Xuesi Hall' }),
+  exclusion('chih-hsing-hall', NA_CHIH_HSING_RING, { osmIds: [114, 263], name: 'Chih Hsing Hall' }),
+  exclusion('grace-tien-hall', NA_GRACE_TIEN_RING, { osmIds: [132, 231, 271], name: 'Grace Tien Hall' }),
+  exclusion('daisy-li-hall', NA_DAISY_LI_RING, { osmIds: [78, 208, 269], name: 'Daisy Li Hall' }),
   exclusion('tc-cheng-building', [
     [-42.0, 1515.0], [47.0, 1515.0], [47.0, 1557.0], [-42.0, 1557.0],
   ], { osmIds: [192, 357, 163, 76, 214], name: 'T.C. Cheng Building' }),
@@ -186,13 +226,13 @@ function labelAt(id, text, east, south, heightM, extra = {}) {
 /** Landmark pill anchors. `pos` y is metres above local ground; callers add getGroundY. */
 export const NA_UC_LABELS = [
   labelAt('new-asia', 'New Asia College', 400, 1548, 18, { band: 'far', priority: 6 }),
-  labelAt('chien-mu', "Ch'ien Mu Library", 417, 1522, 16, { band: 'far', priority: 12 }),
-  labelAt('cheng-ming', 'Cheng Ming Building', 361.5, 1540.0, 14, { band: 'far', priority: 13 }),
-  labelAt('humanities', 'Humanities Building', 372.55, 1498.18, 16, { band: 'far', priority: 14 }),
+  labelAt('chien-mu', "Ch'ien Mu Library", 416.5, 1522.0, 16, { band: 'far', priority: 12 }),
+  labelAt('cheng-ming', 'Cheng Ming Building', 361.2, 1540.25, 14, { band: 'far', priority: 13 }),
+  labelAt('humanities', 'Humanities Building', 372.17, 1498.36, 16, { band: 'far', priority: 14 }),
   labelAt('na-plaza', 'New Asia Amphitheatre', 382, 1574, 8, { band: 'far', priority: 15 }),
-  labelAt('xuesi', 'Xuesi Hall', 526.39, 1511.71, 16, { band: 'far', priority: 16 }),
-  labelAt('chih-hsing', 'Chih Hsing Hall', 582.0, 1549.15, 18, { band: 'far', priority: 17 }),
-  labelAt('mei-yun', 'Mei Yun Tang', 396.24, 1651.17, 18, { band: 'far', priority: 17 }),
+  labelAt('xuesi', 'Xuesi Hall', 526.6, 1511.71, 16, { band: 'far', priority: 16 }),
+  labelAt('chih-hsing', 'Chih Hsing Hall', 581.85, 1549.21, 18, { band: 'far', priority: 17 }),
+  labelAt('mei-yun', 'Mei Yun Tang', 396.29, 1651.18, 18, { band: 'far', priority: 17 }),
   labelAt('united', 'United College', 70, 1568, 18, { band: 'far', priority: 7 }),
   labelAt('tc-cheng', 'T.C. Cheng Building', 20.52, 1546.59, 18, { band: 'far', priority: 18 }),
   labelAt('wu-chung', 'Wu Chung Library', 32, 1585, 16, { band: 'far', priority: 19 }),
@@ -309,6 +349,7 @@ function makePalette(THREE) {
     white: mat(THREE, 0xf4f1ea, { roughness: 0.64 }),
     sand: mat(THREE, 0xd9cbb6, { roughness: 0.76 }),
     stone: mat(THREE, 0xcfc6b4, { roughness: 0.8 }),
+    stoneDark: mat(THREE, 0x8a7a66, { roughness: 0.86 }),
     warm: mat(THREE, 0xe4d3bc, { roughness: 0.72 }),
     ochre: mat(THREE, 0xc9a06a, { roughness: 0.7 }),
     terracotta: mat(THREE, 0xc47a52, { roughness: 0.68 }),
@@ -450,6 +491,199 @@ function placeAt(group, east, south, getGroundY) {
   return { x, y, z };
 }
 
+function surveyRingCentroid(ring) {
+  let east = 0;
+  let south = 0;
+  for (const [e, s] of ring) {
+    east += e;
+    south += s;
+  }
+  return [east / ring.length, south / ring.length];
+}
+
+function surveyRingGround(getGroundY, ring) {
+  const [ce, cs] = surveyRingCentroid(ring);
+  const samples = ring.concat([[ce, cs]]);
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    samples.push([(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]);
+  }
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const [east, south] of samples) {
+    const [x, z] = surveyToScene(east, south);
+    const y = getGroundY(x, z);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  return {
+    east: ce,
+    south: cs,
+    minY: Number.isFinite(minY) ? minY : 0,
+    maxY: Number.isFinite(maxY) ? maxY : 0,
+  };
+}
+
+function localRingFromSurvey(ring, east, south) {
+  const [cx, cz] = surveyToScene(east, south);
+  return ring.map(([e, s]) => {
+    const [x, z] = surveyToScene(e, s);
+    return [x - cx, z - cz];
+  });
+}
+
+function shapeFromLocalXZ(THREE, ring) {
+  const shape = new THREE.Shape();
+  ring.forEach((p, i) => {
+    if (i === 0) shape.moveTo(p[0], -p[1]);
+    else shape.lineTo(p[0], -p[1]);
+  });
+  shape.closePath();
+  return shape;
+}
+
+function extrudeLocalRing(THREE, local, height, material, cast = true) {
+  const geo = new THREE.ExtrudeGeometry(shapeFromLocalXZ(THREE, local), {
+    depth: Math.max(0.04, height),
+    bevelEnabled: false,
+    steps: 1,
+  });
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.castShadow = cast;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function insetLocalRing(local, scale) {
+  return local.map(([x, z]) => [x * scale, z * scale]);
+}
+
+function outwardNormal(local, a, b) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len = Math.hypot(dx, dz) || 1;
+  let nx = dz / len;
+  let nz = -dx / len;
+  const mx = (a[0] + b[0]) * 0.5;
+  const mz = (a[1] + b[1]) * 0.5;
+  if (nx * mx + nz * mz < 0) {
+    nx = -nx;
+    nz = -nz;
+  }
+  return [nx, nz, len];
+}
+
+function seatSurveyMass(THREE, getGroundY, ring) {
+  const ground = surveyRingGround(getGroundY, ring);
+  const group = new THREE.Group();
+  const [x, z] = surveyToScene(ground.east, ground.south);
+  group.position.set(x, ground.maxY, z);
+  group.userData.ground = ground;
+  group.userData.local = localRingFromSurvey(ring, ground.east, ground.south);
+  group.userData.ring = ring;
+  return group;
+}
+
+function addSurveySkirt(THREE, group, mats, local, ground) {
+  const drop = Math.max(0.85, ground.maxY - ground.minY + 0.7);
+  const skirtLocal = insetLocalRing(local, 1.025);
+  const skirt = extrudeLocalRing(THREE, skirtLocal, drop, mats.stoneDark, true);
+  skirt.position.y = -drop;
+  group.add(skirt);
+  const cap = extrudeLocalRing(THREE, skirtLocal, 0.16, mats.stone, false);
+  cap.position.y = -0.02;
+  group.add(cap);
+}
+
+function addSurveyRoof(THREE, group, mats, local, y) {
+  const roof = new THREE.Mesh(new THREE.ShapeGeometry(shapeFromLocalXZ(THREE, local)), mats.roof);
+  roof.rotateX(-Math.PI / 2);
+  roof.position.y = y;
+  addMesh(group, roof, false);
+  const trim = extrudeLocalRing(THREE, insetLocalRing(local, 1.02), 0.14, mats.trim, false);
+  trim.position.y = y;
+  group.add(trim);
+}
+
+function addRingWindows(THREE, parent, local, y0, height, floors, glassMat, frameMat) {
+  const pitch = height / Math.max(1, floors);
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i];
+    const b = local[(i + 1) % local.length];
+    const [nx, nz, len] = outwardNormal(local, a, b);
+    if (len < 2.4) continue;
+    const cols = Math.max(1, Math.round(len / 1.85));
+    const yaw = Math.atan2(nx, nz);
+    for (let j = 0; j < floors; j++) {
+      const y = y0 + (j + 0.52) * pitch;
+      for (let c = 0; c < cols; c++) {
+        const t = (c + 0.5) / cols;
+        const x = a[0] + (b[0] - a[0]) * t + nx * 0.05;
+        const z = a[1] + (b[1] - a[1]) * t + nz * 0.05;
+        const frame = box(THREE, parent, Math.min(1.15, len / cols * 0.62), pitch * 0.46, 0.08, frameMat, x, y, z, false);
+        frame.rotation.y = yaw;
+        const glassPane = box(THREE, parent, Math.min(0.92, len / cols * 0.48), pitch * 0.34, 0.05, glassMat, x + nx * 0.03, y, z + nz * 0.03, false);
+        glassPane.rotation.y = yaw;
+      }
+    }
+  }
+}
+
+function addRingRibbons(THREE, parent, mats, local, y0, height, floors, paneH = 0.62) {
+  const pitch = height / Math.max(1, floors);
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i];
+    const b = local[(i + 1) % local.length];
+    const [nx, nz, len] = outwardNormal(local, a, b);
+    if (len < 4.2) continue;
+    const yaw = Math.atan2(nx, nz);
+    const mx = (a[0] + b[0]) * 0.5 + nx * 0.06;
+    const mz = (a[1] + b[1]) * 0.5 + nz * 0.06;
+    for (let j = 0; j < floors; j++) {
+      const y = y0 + (j + 0.55) * pitch;
+      const band = box(THREE, parent, len * 0.9, paneH, 0.08, mats.glassDeep, mx, y, mz, false);
+      band.rotation.y = yaw;
+    }
+  }
+}
+
+function addRingFins(THREE, parent, mats, local, y, h, minLen = 6.4, spacing = 1.15) {
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i];
+    const b = local[(i + 1) % local.length];
+    const [nx, nz, len] = outwardNormal(local, a, b);
+    if (len < minLen) continue;
+    const yaw = Math.atan2(nx, nz);
+    const count = Math.max(2, Math.round(len / spacing));
+    for (let c = 0; c <= count; c++) {
+      const t = c / count;
+      const x = a[0] + (b[0] - a[0]) * t + nx * 0.16;
+      const z = a[1] + (b[1] - a[1]) * t + nz * 0.16;
+      const fin = box(THREE, parent, 0.14, h, 0.28, mats.fin, x, y, z, false);
+      fin.rotation.y = yaw;
+    }
+  }
+}
+
+function addRingColonnade(THREE, parent, mats, local, y, minSouth = true) {
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i];
+    const b = local[(i + 1) % local.length];
+    const [nx, nz, len] = outwardNormal(local, a, b);
+    if (len < 4.2) continue;
+    if (minSouth && nz < 0.2) continue;
+    const count = Math.max(2, Math.round(len / 2.3));
+    for (let c = 0; c < count; c++) {
+      const t = (c + 0.5) / count;
+      const x = a[0] + (b[0] - a[0]) * t + nx * 0.55;
+      const z = a[1] + (b[1] - a[1]) * t + nz * 0.55;
+      cyl(THREE, parent, 0.16, 0.18, y * 2, mats.white, x, y, z, 8);
+    }
+  }
+}
+
 function ribbonFace(THREE, parent, mats, span, y, faceZ, paneH = 0.72, inset = 0.08) {
   box(THREE, parent, span * 0.92, paneH, 0.08, mats.glassDeep, 0, y, faceZ + Math.sign(faceZ) * inset, false);
 }
@@ -579,9 +813,9 @@ function hideLegacyCollegeHeroes(root) {
 }
 
 function buildNewAsiaWaterTower(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
+  const g = seatSurveyMass(THREE, getGroundY, NA_WATER_TOWER_RING);
   g.name = 'new-asia-water-tower';
-  placeAt(g, 427.0, 1604.5, getGroundY);
+  addSurveySkirt(THREE, g, mats, g.userData.local, g.userData.ground);
   const h = 38.2 * SCALE;
 
   // Gentleman Tower: board-formed T-shaft, twin front pipes, hollow stair slots, rigid tank.
@@ -673,34 +907,36 @@ function buildUnitedWaterTower(THREE, mats, getGroundY) {
 }
 
 function buildPavilion(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
+  const g = seatSurveyMass(THREE, getGroundY, NA_PAVILION_RING);
   g.name = 'pavilion-of-harmony';
-  // Keep the terrace north of Chih Hsing and west of Grace Tien. The pool's
-  // local +X axis points northeast in the east/south survey coordinate frame.
-  placeAt(g, 574.0, 1507.0, getGroundY);
-  g.rotation.y = Math.PI / 4;
-  // The original deck dimensions are metre-sized, unlike the surrounding hostels.
-  // Bring the complete ensemble into campus scale without removing any planting.
-  g.scale.setScalar(SCALE * 0.94);
+  addSurveySkirt(THREE, g, mats, g.userData.local, g.userData.ground);
+  // Harbour survey places the terrace at (564, 1518), north of Chih Hsing
+  // and west of Grace Tien. Keep a slight harbour-facing yaw.
+  g.rotation.y = 0.07;
+  // Deck geometry stays metre-sized; shrink so the crescent pool sits inside
+  // the cliff terrace without overlapping Chih Hsing, Xuesi, or Grace Tien.
+  const p = new THREE.Group();
+  p.scale.setScalar(SCALE * 0.42);
+  g.add(p);
 
   // Cliff-edge terrace, stone steps and crescent infinity pool facing Tolo Harbour.
-  box(THREE, g, 38.4, 0.62, 32.2, mats.poolDeck, 1.4, 0.3, 0);
-  stairFlight(THREE, g, mats, 8.8, 8, -15.0, 10.2, -1);
-  box(THREE, g, 31.6, 0.22, 24.8, mats.poolRim, 2.4, 0.68, -0.45, false);
-  box(THREE, g, 9.4, 0.28, 24.8, mats.poolDeck, 18.6, 0.46, -0.5, false);
-  box(THREE, g, 8.8, 0.08, 24.0, mats.stone, 18.8, 0.22, -0.5, false);
-  box(THREE, g, 7.2, 1.15, 24.4, mats.poolDeck, 19.4, -0.18, -0.5, false);
+  box(THREE, p, 38.4, 0.62, 32.2, mats.poolDeck, 1.4, 0.3, 0);
+  stairFlight(THREE, p, mats, 8.8, 8, -15.0, 10.2, -1);
+  box(THREE, p, 31.6, 0.22, 24.8, mats.poolRim, 2.4, 0.68, -0.45, false);
+  box(THREE, p, 9.4, 0.28, 24.8, mats.poolDeck, 18.6, 0.46, -0.5, false);
+  box(THREE, p, 8.8, 0.08, 24.0, mats.stone, 18.8, 0.22, -0.5, false);
+  box(THREE, p, 7.2, 1.15, 24.4, mats.poolDeck, 19.4, -0.18, -0.5, false);
 
   const basin = new THREE.Mesh(new THREE.CircleGeometry(14.2, 96), mats.poolWater);
   basin.rotation.x = -Math.PI / 2;
   basin.scale.set(1.42, 0.7, 1);
   basin.position.set(4.6, 0.88, -1.4);
-  addMesh(g, basin, false);
+  addMesh(p, basin, false);
   const pool = new THREE.Mesh(new THREE.CircleGeometry(13.85, 96), mats.skyMirror);
   pool.rotation.x = -Math.PI / 2;
   pool.scale.set(1.42, 0.7, 1);
   pool.position.set(4.6, 0.98, -1.4);
-  addMesh(g, pool, false);
+  addMesh(p, pool, false);
   // Leave the harbour-facing arc open: no raised stone ring across the infinity edge.
   const rimGeo = new THREE.TorusGeometry(13.9, 0.24, 10, 80, Math.PI * 1.46);
   rimGeo.rotateZ(Math.PI * 0.27);
@@ -708,172 +944,109 @@ function buildPavilion(THREE, mats, getGroundY) {
   rim.rotation.x = Math.PI / 2;
   rim.scale.set(1.42, 0.7, 1);
   rim.position.set(4.6, 0.94, -1.4);
-  addMesh(g, rim, false);
+  addMesh(p, rim, false);
 
   // Iconic banyan rising from a stone island in the crescent pool.
-  cyl(THREE, g, 2.55, 2.7, 0.52, mats.poolRim, -2.4, 1.08, -1.2, 24, false);
-  addBanyan(THREE, g, mats, -2.4, 1.22, -1.2, 2.15);
-  cyl(THREE, g, 1.85, 1.95, 0.38, mats.poolRim, -14.2, 1.08, 3.6, 20, false);
-  addPine(THREE, g, mats, -14.2, 1.18, 3.6, 1.55);
+  cyl(THREE, p, 2.55, 2.7, 0.52, mats.poolRim, -2.4, 1.08, -1.2, 24, false);
+  addBanyan(THREE, p, mats, -2.4, 1.22, -1.2, 2.15);
+  cyl(THREE, p, 1.85, 1.95, 0.38, mats.poolRim, -14.2, 1.08, 3.6, 20, false);
+  addPine(THREE, p, mats, -14.2, 1.18, 3.6, 1.55);
 
   // Infinity lip on the harbour edge so the water reads as a sky mirror.
-  box(THREE, g, 7.35, 0.05, 17.8, mats.skyMirror, 19.55, 0.965, -1.4, false);
-  box(THREE, g, 0.14, 0.08, 17.9, mats.poolRim, 23.24, 0.92, -1.4, false);
-  box(THREE, g, 0.12, 0.84, 17.8, mats.cascade, 23.32, 0.54, -1.4, false);
-  box(THREE, g, 0.16, 1.05, 18.2, mats.poolDeck, 23.12, 0.28, -1.4, false);
-  box(THREE, g, 8.4, 0.08, 19.2, mats.stone, 19.4, 0.18, -1.4, false);
+  box(THREE, p, 7.35, 0.05, 17.8, mats.skyMirror, 19.55, 0.965, -1.4, false);
+  box(THREE, p, 0.14, 0.08, 17.9, mats.poolRim, 23.24, 0.92, -1.4, false);
+  box(THREE, p, 0.12, 0.84, 17.8, mats.cascade, 23.32, 0.54, -1.4, false);
+  box(THREE, p, 0.16, 1.05, 18.2, mats.poolDeck, 23.12, 0.28, -1.4, false);
+  box(THREE, p, 8.4, 0.08, 19.2, mats.stone, 19.4, 0.18, -1.4, false);
 
   // Floating dark-timber pavilion deck with glass canopy.
-  box(THREE, g, 22.6, 0.22, 13.2, mats.timber, 0.4, 1.42, 9.4);
-  box(THREE, g, 20.8, 0.42, 12.0, mats.stone, 0.2, 1.08, 9.2);
+  box(THREE, p, 22.6, 0.22, 13.2, mats.timber, 0.4, 1.42, 9.4);
+  box(THREE, p, 20.8, 0.42, 12.0, mats.stone, 0.2, 1.08, 9.2);
   for (const sx of [-9.2, -4.6, 0, 4.6, 9.2]) {
-    box(THREE, g, 0.28, 0.85, 0.28, mats.timber, sx, 0.95, 4.15, false);
+    box(THREE, p, 0.28, 0.85, 0.28, mats.timber, sx, 0.95, 4.15, false);
   }
   for (const sx of [-8.4, 8.4]) {
-    box(THREE, g, 0.46, 5.15, 0.46, mats.timber, sx, 3.78, 6.7);
-    box(THREE, g, 0.46, 5.15, 0.46, mats.timber, sx, 3.78, 12.4);
-    box(THREE, g, 0.32, 4.95, 0.32, mats.timber, sx * 0.42, 3.68, 6.7);
+    box(THREE, p, 0.46, 5.15, 0.46, mats.timber, sx, 3.78, 6.7);
+    box(THREE, p, 0.46, 5.15, 0.46, mats.timber, sx, 3.78, 12.4);
+    box(THREE, p, 0.32, 4.95, 0.32, mats.timber, sx * 0.42, 3.68, 6.7);
   }
-  box(THREE, g, 21.8, 0.34, 12.8, mats.timber, 0.1, 6.18, 9.7, false);
-  const roof = box(THREE, g, 22.6, 0.16, 13.6, mats.timber, 0.1, 6.52, 9.7, false);
+  box(THREE, p, 21.8, 0.34, 12.8, mats.timber, 0.1, 6.18, 9.7, false);
+  const roof = box(THREE, p, 22.6, 0.16, 13.6, mats.timber, 0.1, 6.52, 9.7, false);
   roof.rotation.x = -0.035;
-  box(THREE, g, 20.4, 0.06, 11.6, mats.glassRoof, 0.1, 6.66, 9.7, false);
-  box(THREE, g, 19.2, 0.16, 10.8, mats.timber, 0.1, 5.68, 9.7, false);
-  box(THREE, g, 20.2, 0.08, 0.2, mats.timber, 0.1, 1.46, 4.35, false);
-  box(THREE, g, 8.8, 0.38, 1.3, mats.stone, 0.1, 1.38, 9.2);
-  addPine(THREE, g, mats, 10.2, 0.58, 10.2, 1.72);
-  addPine(THREE, g, mats, -12.4, 0.58, 9.4, 1.58);
-  addPine(THREE, g, mats, 9.4, 0.5, -14.0, 1.42);
-  addPine(THREE, g, mats, -11.6, 0.5, -10.4, 1.5);
-  addPine(THREE, g, mats, 6.8, 0.5, -11.8, 1.35);
-  addPine(THREE, g, mats, -4.2, 0.5, -12.2, 1.28);
+  box(THREE, p, 20.4, 0.06, 11.6, mats.glassRoof, 0.1, 6.66, 9.7, false);
+  box(THREE, p, 19.2, 0.16, 10.8, mats.timber, 0.1, 5.68, 9.7, false);
+  box(THREE, p, 20.2, 0.08, 0.2, mats.timber, 0.1, 1.46, 4.35, false);
+  box(THREE, p, 8.8, 0.38, 1.3, mats.stone, 0.1, 1.38, 9.2);
+  addPine(THREE, p, mats, 10.2, 0.58, 10.2, 1.72);
+  addPine(THREE, p, mats, -12.4, 0.58, 9.4, 1.58);
+  addPine(THREE, p, mats, 9.4, 0.5, -14.0, 1.42);
+  addPine(THREE, p, mats, -11.6, 0.5, -10.4, 1.5);
+  addPine(THREE, p, mats, 6.8, 0.5, -11.8, 1.35);
+  addPine(THREE, p, mats, -4.2, 0.5, -12.2, 1.28);
   for (let i = 0; i < 12; i++) {
-    cyl(THREE, g, 0.06, 0.08, 4.1, mats.bamboo, 8.4, 2.6, 5.2 + i * 0.46, 6, false);
+    cyl(THREE, p, 0.06, 0.08, 4.1, mats.bamboo, 8.4, 2.6, 5.2 + i * 0.46, 6, false);
   }
 
-  box(THREE, g, 0.24, 1.95, 9.8, mats.poolDeck, -14.0, 1.32, 1.2);
-  box(THREE, g, 0.06, 1.05, 9.0, mats.plaque, -13.84, 1.42, 1.2, false);
+  box(THREE, p, 0.24, 1.95, 9.8, mats.poolDeck, -14.0, 1.32, 1.2);
+  box(THREE, p, 0.06, 1.05, 9.0, mats.plaque, -13.84, 1.42, 1.2, false);
 
   const trees = [
     [-12.6, -9.4, 1.48], [5.2, -14.2, 1.55], [-13.6, 6.4, 1.35],
     [13.0, 12.4, 1.38], [2.8, -12.4, 1.58], [-7.6, -12.0, 1.36],
     [15.4, 10.2, 1.26], [-14.4, -2.6, 1.24], [0.4, 13.2, 1.22],
   ];
-  for (const [tx, tz, sc] of trees) addTree(THREE, g, mats, tx, 0.22, tz, sc);
+  for (const [tx, tz, sc] of trees) addTree(THREE, p, mats, tx, 0.22, tz, sc);
   return g;
 }
 
 function buildChengMing(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
+  const g = seatSurveyMass(THREE, getGroundY, NA_CHENG_MING_RING);
   g.name = 'cheng-ming-building';
-  placeAt(g, 361.5, 1540.0, getGroundY);
-  const w = 52.0 * SCALE;
-  const d = 13.0 * SCALE;
+  const local = g.userData.local;
   const h = 11.6 * SCALE;
-  box(THREE, g, w + 0.5, 0.7, d + 0.5, mats.stone, 0, 0.35, 0);
-  box(THREE, g, w, h, d, mats.ivory, 0, 0.7 + h / 2, 0);
-
-  // Vertical white fins and stacked window bands facing the amphitheatre.
-  for (let i = 0; i < 3; i++) {
-    const yy = 1.55 + i * 1.85;
-    ribbonFace(THREE, g, mats, w, yy, d / 2, 0.78);
-    ribbonFace(THREE, g, mats, w, yy, -d / 2, 0.7);
-    box(THREE, g, w + 0.12, 0.1, 0.22, mats.trim, 0, yy + 0.52, d / 2 + 0.12, false);
-  }
-  finRow(THREE, g, mats, w, h * 0.98, 0.7 + h / 2, d / 2, 24, 0.36, 0.82);
-  finRow(THREE, g, mats, w, h * 0.98, 0.7 + h / 2, -d / 2, 22, 0.28, 0.56);
-  windowGrid(THREE, g, mats, w, d, 3, 18, 1.55, 1.85, mats.glassLite);
-  for (let i = 0; i < 22; i++) {
-    const tx = -w / 2 + 0.8 + i * ((w - 1.6) / 21);
-    addCypress(THREE, g, mats, tx, 0.2, d / 2 + 4.4, 1.52);
-  }
-  box(THREE, g, w * 0.92, 0.12, 11.2, mats.paveLite, 0, 0.08, d / 2 + 7.4, false);
-  box(THREE, g, w * 0.48, 0.14, 5.4, mats.lawn, -w * 0.16, 0.16, d / 2 + 8.0, false);
-  box(THREE, g, w * 0.28, 0.12, 4.2, mats.lawnLite, w * 0.22, 0.16, d / 2 + 8.2, false);
-  box(THREE, g, 10.4, 0.1, 4.4, mats.pave, 0, 0.1, d / 2 + 8.0, false);
-
-  // Cantilevered west corner and roof plant.
-  box(THREE, g, 3.4, 2.4, d + 0.8, mats.ivory, -w / 2 + 1.2, h + 0.4, 0);
-  roofTrim(THREE, g, mats, w, d, 0.7 + h + 0.08);
-  box(THREE, g, 3.2, 0.9, 2.4, mats.roof, 6.4, 1.55 + h, -1.2);
-
-  // Ground colonnade facing the Round Square / amphitheatre (south).
-  colonnade(THREE, g, mats, w * 0.72, d / 2 + 1.15, 0.7, 2.35, 9);
-  box(THREE, g, 5.4, 2.2, 0.1, mats.glassLite, 0, 1.7, d / 2 + 0.08, false);
-  stairFlight(THREE, g, mats, 8.2, 5, 0, d / 2 + 3.4, 1);
+  addSurveySkirt(THREE, g, mats, local, g.userData.ground);
+  g.add(extrudeLocalRing(THREE, local, h, mats.ivory, true));
+  addRingRibbons(THREE, g, mats, local, 0.2, h, 3, 0.72);
+  addRingFins(THREE, g, mats, local, h * 0.5, h * 0.96, 8.0, 1.05);
+  addRingWindows(THREE, g, local, 0.25, h, 3, mats.glassLite, mats.ivory);
+  addRingColonnade(THREE, g, mats, local, 1.15, true);
+  addSurveyRoof(THREE, g, mats, local, h + 0.04);
+  box(THREE, g, 3.2, 0.9, 2.4, mats.roof, 4.2, h + 0.7, -0.6);
   return g;
 }
 
 function buildChienMuLibrary(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
+  const g = seatSurveyMass(THREE, getGroundY, NA_CHIEN_MU_RING);
   g.name = 'chien-mu-library';
-  placeAt(g, 417.0, 1522.0, getGroundY);
-  const w = 32.0 * SCALE;
-  const d = 31.5 * SCALE;
-  box(THREE, g, w + 0.6, 0.85, d + 0.6, mats.stone, 0, 0.42, 0);
-  box(THREE, g, w, 6.6, d, mats.white, 0, 4.15, 0);
-  for (const sx of [-1, 1]) {
-    for (let i = -2; i <= 2; i++) {
-      box(THREE, g, 0.42, 5.4, 0.42, mats.ivory, sx * (w / 2 - 1.4), 3.4, i * 2.4);
-    }
-  }
-
-  // Cantilevered upper reading mass with square window grids.
-  box(THREE, g, w + 3.0, 3.55, d + 2.5, mats.ivory, 0, 8.75, 0);
-  // The cantilever is wider than the podium. Frame its true outer faces,
-  // including the formerly blank east and west reading-room elevations.
-  framedElevations(THREE, g, mats, w + 3.0, d + 2.5, [8.05, 9.46], 1.02, 10, 10, {
-    finW: 0.32, projection: 0.4, sillH: 0.21, frame: mats.ivory,
-    sill: mats.limestone, margin: 0.78, continuous: true,
-  });
-  framedElevations(THREE, g, mats, w, d, [2.35, 4.35, 6.16], 0.84, 8, 8, {
-    finW: 0.2, projection: 0.34, sillH: 0.2, frame: mats.white,
-    sill: mats.stone, margin: 0.66, continuous: true,
-  });
-  box(THREE, g, w + 3.18, 0.18, d + 2.68, mats.limestone, 0, 7.06, 0, false);
-  roofTrim(THREE, g, mats, w + 3.0, d + 2.5, 10.59);
-  box(THREE, g, 5.4, 1.05, 4.2, mats.roof, 3.4, 11.0, -2.2);
-
-  box(THREE, g, 8.6, 2.8, 0.12, mats.glassLite, 0, 1.85, d / 2 + 0.39, false);
-  box(THREE, g, 10.2, 0.16, 3.2, mats.trim, 0, 3.4, d / 2 + 1.4);
-  stairFlight(THREE, g, mats, 10.4, 6, 0, d / 2 + 4.2, 1);
-  // Courtyard paving between Ch'ien Mu Library, Cheng Ming and New Asia Circle.
-  box(THREE, g, 18.4, 0.1, 12.6, mats.paveLite, -8.6, 0.08, d / 2 + 8.4, false);
-  box(THREE, g, 8.2, 0.12, 6.4, mats.lawn, -10.4, 0.14, d / 2 + 8.6, false);
-  addTree(THREE, g, mats, -12.2, 0.16, d / 2 + 7.4, 1.2);
-  addCypress(THREE, g, mats, -6.4, 0.16, d / 2 + 10.2, 1.05);
+  const local = g.userData.local;
+  const h = 15.2 * SCALE;
+  const podiumH = h * 0.62;
+  addSurveySkirt(THREE, g, mats, local, g.userData.ground);
+  g.add(extrudeLocalRing(THREE, insetLocalRing(local, 0.9), podiumH, mats.white, true));
+  addRingWindows(THREE, g, insetLocalRing(local, 0.9), 0.3, podiumH, 3, mats.glassDeep, mats.white);
+  // Cantilevered upper reading mass follows the surveyed outer ring.
+  const upper = extrudeLocalRing(THREE, local, h - podiumH, mats.ivory, true);
+  upper.position.y = podiumH;
+  g.add(upper);
+  addRingWindows(THREE, g, local, podiumH + 0.15, h - podiumH, 2, mats.recessedGlass, mats.ivory);
+  addRingFins(THREE, g, mats, local, podiumH + (h - podiumH) * 0.5, h - podiumH, 8.0, 1.35);
+  addSurveyRoof(THREE, g, mats, local, h + 0.04);
+  box(THREE, g, 5.4, 1.05, 4.2, mats.roof, 2.2, h + 0.7, -1.4);
   return g;
 }
 
 function buildHumanities(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
+  const g = seatSurveyMass(THREE, getGroundY, NA_HUMANITIES_RING);
   g.name = 'humanities-building';
-  placeAt(g, 372.55, 1498.18, getGroundY);
-  const h = 17.0 * SCALE;
-
-  // Long stepped teaching bar matching the surveyed OSM ring.
-  box(THREE, g, 48.4, 0.7, 12.4, mats.stone, -6.2, 0.35, 0.4);
-  box(THREE, g, 47.6, h, 11.6, mats.white, -6.2, 0.7 + h / 2, 0.4);
-  box(THREE, g, 16.8, h + 0.6, 10.4, mats.ivory, 16.8, 0.7 + (h + 0.6) / 2, -1.1);
-  box(THREE, g, 4.6, h + 2.4, 4.8, mats.concrete, 22.4, 0.7 + (h + 2.4) / 2, 4.6);
-
-  for (let i = 0; i < 4; i++) {
-    const yy = 1.7 + i * 2.05;
-    ribbonFace(THREE, g, mats, 46.8, yy, 6.25, 0.78);
-    box(THREE, g, 47.2, 0.22, 0.55, mats.trim, -6.2, yy + 0.62, 6.45, false);
-    ribbonFace(THREE, g, mats, 16.2, yy, -6.35, 0.7);
-    box(THREE, g, 46.4, 0.08, 0.08, mats.slate, -6.2, yy + 0.42, 6.32, false);
-  }
-  box(THREE, g, 8.4, 0.18, 3.4, mats.trim, 14.6, 4.15, 6.8);
-  box(THREE, g, 6.2, 2.5, 0.1, mats.glassLite, 8.4, 1.85, 6.25, false);
-  stairFlight(THREE, g, mats, 7.6, 6, 14.2, 9.4, 1);
-  box(THREE, g, 22 * SCALE, 0.14, 10 * SCALE, mats.lawn, -8.4, 0.14, 11.2, false);
-  box(THREE, g, 14 * SCALE, 0.14, 7.2 * SCALE, mats.lawnLite, 10.2, 0.14, 11.8, false);
-  box(THREE, g, 16 * SCALE, 0.1, 4.2 * SCALE, mats.paveLite, 0.4, 0.1, 14.6, false);
-  addTree(THREE, g, mats, -10.4, 0.16, 11.8, 1.35);
-  addTree(THREE, g, mats, 8.6, 0.16, 12.4, 1.25);
-  addTree(THREE, g, mats, -2.2, 0.16, 13.4, 1.15);
-  roofTrim(THREE, g, mats, 47.6, 11.6, 0.7 + h + 0.08);
+  const local = g.userData.local;
+  const h = 15.9 * SCALE;
+  addSurveySkirt(THREE, g, mats, local, g.userData.ground);
+  g.add(extrudeLocalRing(THREE, local, h, mats.white, true));
+  addRingRibbons(THREE, g, mats, local, 0.25, h, 4, 0.74);
+  addRingWindows(THREE, g, local, 0.3, h, 4, mats.glassDeep, mats.trim);
+  addRingColonnade(THREE, g, mats, local, 1.2, true);
+  addSurveyRoof(THREE, g, mats, local, h + 0.04);
+  box(THREE, g, 3.4, 1.0, 2.4, mats.roof, 6.2, h + 0.7, -0.8);
   return g;
 }
 
@@ -908,26 +1081,17 @@ function hostelTower(THREE, mats, name, east, south, wM, dM, hM, floors, getGrou
 }
 
 function buildMeiYunTang(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
+  const g = seatSurveyMass(THREE, getGroundY, NA_MEI_YUN_RING);
   g.name = 'mei-yun-tang';
-  placeAt(g, 396.24, 1651.17, getGroundY);
-  const w = 58 * SCALE;
-  const d = 22 * SCALE;
+  const local = g.userData.local;
   const h = 24.6 * SCALE;
-  box(THREE, g, w + 0.5, 0.8, d + 0.5, mats.stone, 0, 0.4, 0);
-  box(THREE, g, w, h, d, mats.white, 0, 0.8 + h / 2, 0);
-  finRow(THREE, g, mats, w, h * 0.94, 0.8 + h / 2, d / 2, 18, 0.12, 0.22);
-  for (let i = 0; i < 7; i++) {
-    const yy = 1.7 + i * (h / 7.4);
-    ribbonFace(THREE, g, mats, w * 0.96, yy, d / 2, 0.62);
-  }
-  roofTrim(THREE, g, mats, w, d, 0.8 + h + 0.08);
-  // Glass entrance pavilion.
-  box(THREE, g, 8.4, 3.4, 6.2, mats.glassLite, 8.6, 1.9, d / 2 + 3.2, false);
-  box(THREE, g, 8.8, 0.14, 6.6, mats.trim, 8.6, 3.7, d / 2 + 3.2, false);
-  for (const sx of [-3.6, 3.6]) {
-    box(THREE, g, 0.16, 3.3, 0.16, mats.white, 8.6 + sx, 1.85, d / 2 + 6.1);
-  }
+  addSurveySkirt(THREE, g, mats, local, g.userData.ground);
+  g.add(extrudeLocalRing(THREE, local, h, mats.white, true));
+  addRingRibbons(THREE, g, mats, local, 0.3, h, 7, 0.62);
+  addRingFins(THREE, g, mats, local, h * 0.5, h * 0.94, 7.0, 1.45);
+  addRingWindows(THREE, g, local, 0.35, h, 7, mats.glassDeep, mats.ivory);
+  addSurveyRoof(THREE, g, mats, local, h + 0.04);
+  box(THREE, g, 4.6, 2.2, 3.2, mats.glassLite, 3.4, 1.3, 4.6, false);
   return g;
 }
 
@@ -935,96 +1099,120 @@ function buildCircularPlaza(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'new-asia-circular-plaza';
   placeAt(g, 382.0, 1574.0, getGroundY);
+  const ground = surveyRingGround(getGroundY, NA_PLAZA_RING);
+  const drop = Math.max(0.55, ground.maxY - ground.minY + 0.4);
+  cyl(THREE, g, 6.4, 6.55, drop, mats.stoneDark, 0, -drop / 2, 0, 28, true);
 
-  cyl(THREE, g, 13.6, 13.8, 0.16, mats.paveGrey, 0, 0.08, 0, 36, false);
-  cyl(THREE, g, 4.4, 4.4, 0.1, mats.paveLite, 0, 0.2, 0, 28, false);
+  // Harbour amphitheatre ring is 24 m across; keep the bowl inside that pad
+  // so New Asia Circle and the Cheng Ming service road stay clear.
+  cyl(THREE, g, 6.35, 6.45, 0.16, mats.paveGrey, 0, 0.08, 0, 36, false);
+  cyl(THREE, g, 2.2, 2.2, 0.1, mats.paveLite, 0, 0.2, 0, 28, false);
 
-  for (let i = 0; i < 9; i++) {
-    const r = 5.4 + i * 1.05;
+  for (let i = 0; i < 7; i++) {
+    const r = 2.6 + i * 0.52;
     const step = new THREE.Mesh(
-      new THREE.CylinderGeometry(r, r + 0.08, 0.26, 32, 1, false, Math.PI * 0.12, Math.PI * 1.05),
+      new THREE.CylinderGeometry(r, r + 0.06, 0.22, 32, 1, false, Math.PI * 0.12, Math.PI * 1.05),
       i % 2 ? mats.step : mats.pave,
     );
-    step.position.set(0, 0.26 + i * 0.24, 1.4);
+    step.position.set(0, 0.24 + i * 0.2, 0.55);
     addMesh(g, step, false);
   }
 
   for (const [theta, len] of [[Math.PI * 0.18, Math.PI * 0.48], [Math.PI * 1.2, Math.PI * 0.48]]) {
     const wall = new THREE.Mesh(
-      new THREE.CylinderGeometry(13.2, 13.2, 2.7, 28, 1, true, theta, len),
+      new THREE.CylinderGeometry(6.15, 6.15, 2.2, 28, 1, true, theta, len),
       mats.stone,
     );
-    wall.position.set(0, 1.55, 1.4);
+    wall.position.set(0, 1.25, 0.55);
     addMesh(g, wall, true);
     const plaque = new THREE.Mesh(
-      new THREE.CylinderGeometry(13.28, 13.28, 0.55, 28, 1, true, theta + 0.04, len - 0.08),
+      new THREE.CylinderGeometry(6.22, 6.22, 0.45, 28, 1, true, theta + 0.04, len - 0.08),
       mats.plaque,
     );
-    plaque.position.set(0, 1.95, 1.4);
+    plaque.position.set(0, 1.55, 0.55);
     addMesh(g, plaque, false);
   }
 
   const trees = [
-    [-11.4, -8.2, 1.2], [11.6, -7.6, 1.25], [-12.2, 6.4, 1.1],
-    [12.0, 7.2, 1.18], [-6.4, 11.4, 1.0], [5.8, 12.0, 1.12],
+    [-5.4, -4.2, 1.05], [5.6, -3.8, 1.08], [-5.6, 3.4, 0.98],
+    [5.5, 3.6, 1.02],
   ];
   for (const [tx, tz, sc] of trees) addTree(THREE, g, mats, tx, 0.12, tz, sc);
   return g;
 }
 
 function buildStaffStudentCentre(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
+  const g = seatSurveyMass(THREE, getGroundY, NA_STAFF_CENTRE_RING);
   g.name = 'leung-hung-kee';
-  placeAt(g, 488.29, 1584.62, getGroundY);
-  const w = 42 * SCALE;
-  const d = 38 * SCALE;
+  const local = g.userData.local;
   const h = 19.1 * SCALE;
-  box(THREE, g, w + 0.4, 0.7, d + 0.4, mats.stone, 0, 0.35, 0);
-  box(THREE, g, w, h, d, mats.sand, 0, 0.7 + h / 2, 0);
-  for (let i = 0; i < 4; i++) {
-    const yy = 1.7 + i * 2.15;
-    ribbonFace(THREE, g, mats, w, yy, d / 2, 0.74);
-    ribbonFace(THREE, g, mats, w, yy, -d / 2, 0.7);
+  addSurveySkirt(THREE, g, mats, local, g.userData.ground);
+  g.add(extrudeLocalRing(THREE, local, h, mats.sand, true));
+  addRingRibbons(THREE, g, mats, local, 0.3, h, 4, 0.72);
+  addRingWindows(THREE, g, local, 0.35, h, 5, mats.glassDeep, mats.ivory);
+  addSurveyRoof(THREE, g, mats, local, h + 0.04);
+  cyl(THREE, g, 1.5, 1.6, h + 0.4, mats.concrete, 6.4, (h + 0.4) / 2, -4.2, 16);
+  return g;
+}
+
+function surveyHostel(THREE, mats, getGroundY, spec) {
+  const g = seatSurveyMass(THREE, getGroundY, spec.ring);
+  g.name = spec.id;
+  const local = g.userData.local;
+  const h = spec.hM * SCALE;
+  addSurveySkirt(THREE, g, mats, local, g.userData.ground);
+  if (spec.podiumH) {
+    const podium = spec.podiumH * SCALE;
+    g.add(extrudeLocalRing(THREE, insetLocalRing(local, 1.02), podium, spec.podium || mats.terracotta, true));
+    const shaft = extrudeLocalRing(THREE, local, h - podium, spec.wall, true);
+    shaft.position.y = podium;
+    g.add(shaft);
+  } else {
+    g.add(extrudeLocalRing(THREE, local, h, spec.wall, true));
   }
-  cyl(THREE, g, 2.4, 2.5, h + 0.4, mats.concrete, w / 2 - 1.2, 0.7 + (h + 0.4) / 2, -d / 2 + 2.2, 16);
-  roofTrim(THREE, g, mats, w, d, 0.7 + h + 0.08);
-  stairFlight(THREE, g, mats, 8.4, 6, -4, -d / 2 - 3.6, -1);
+  addRingRibbons(THREE, g, mats, local, 0.3, h, spec.floors, 0.62);
+  addRingWindows(THREE, g, local, 0.3, h, spec.floors, mats.glassDeep, spec.accent);
+  addSurveyRoof(THREE, g, mats, local, h + 0.04);
+  box(THREE, g, 2.4, 0.9, 1.8, mats.roof, 1.2, h + 0.65, 0.2);
   return g;
 }
 
 function buildNewAsiaHostels(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'new-asia-hostels';
-  g.add(hostelTower(THREE, mats, 'friendship-lodge', 442.57, 1475.03, 22, 18, 26.3, 8, getGroundY, mats.ivory, mats.trim));
-  g.add(hostelTower(THREE, mats, 'xuesi-hall', 526.39, 1507.5, 46, 16.8, 17.0, 5, getGroundY, mats.warm, mats.white));
-  g.add(hostelTower(THREE, mats, 'chih-hsing-hall', 582.0, 1549.15, 36, 34, 27.6, 8, getGroundY, mats.cream, mats.finBlue));
-  g.add(hostelTower(THREE, mats, 'grace-tien-hall', 630.0, 1493.5, 36, 22, 20.0, 5, getGroundY, mats.ivory, mats.ochre));
-  g.add(hostelTower(THREE, mats, 'daisy-li-hall', 643.0, 1558.5, 30, 28, 26.8, 8, getGroundY, mats.white, mats.terracotta));
+  g.add(surveyHostel(THREE, mats, getGroundY, {
+    id: 'friendship-lodge', ring: NA_FRIENDSHIP_RING, hM: 26.3, floors: 8, wall: mats.ivory, accent: mats.trim,
+  }));
+  g.add(surveyHostel(THREE, mats, getGroundY, {
+    id: 'xuesi-hall', ring: NA_XUESI_RING, hM: 17.0, floors: 5, wall: mats.warm, accent: mats.white,
+  }));
+  g.add(surveyHostel(THREE, mats, getGroundY, {
+    id: 'chih-hsing-hall', ring: NA_CHIH_HSING_RING, hM: 22.9, floors: 7, wall: mats.cream, accent: mats.finBlue,
+  }));
+  g.add(surveyHostel(THREE, mats, getGroundY, {
+    id: 'grace-tien-hall', ring: NA_GRACE_TIEN_RING, hM: 18.6, floors: 5, wall: mats.ivory, accent: mats.ochre,
+  }));
+  g.add(surveyHostel(THREE, mats, getGroundY, {
+    id: 'daisy-li-hall', ring: NA_DAISY_LI_RING, hM: 19.5, floors: 6, wall: mats.white, accent: mats.terracotta,
+    podiumH: 3.4, podium: mats.terracotta,
+  }));
 
-  // Daisy Li terracotta podium and Grace Tien projecting window boxes.
-  const daisy = g.getObjectByName('daisy-li-hall');
-  if (daisy) {
-    box(THREE, daisy, 18.6, 3.4, 16.4, mats.terracotta, 0, 1.9, 0);
-  }
   const grace = g.getObjectByName('grace-tien-hall');
   if (grace) {
-    const w = 36 * SCALE;
-    const d = 22 * SCALE;
+    const local = grace.userData.local;
+    const h = 18.6 * SCALE;
     for (let f = 0; f < 5; f++) {
-      for (let i = -3; i <= 3; i++) {
-        box(THREE, grace, 1.35, 0.85, 0.42, mats.white, i * 2.15, 2.1 + f * 1.85, d / 2 + 0.28, false);
-      }
+      addRingWindows(THREE, grace, local, 0.4 + f * (h / 5), h / 5, 1, mats.glassLite, mats.white);
     }
-    void w;
   }
   const chih = g.getObjectByName('chih-hsing-hall');
   if (chih) {
-    box(THREE, chih, 20.4, 2.6, 0.2, mats.ochre, 0, 1.7, 34 * SCALE / 2 + 0.12, false);
+    addRingRibbons(THREE, chih, mats, chih.userData.local, 0.4, 2.4, 1, 1.1);
   }
 
   const plantings = [
-    [508, 1528, 1.2], [548, 1526, 1.05], [560, 1574, 1.15],
-    [604, 1520, 1.1], [612, 1578, 1.22], [656, 1528, 1.08],
+    [508, 1542, 1.2], [548, 1540, 1.05], [560, 1574, 1.15],
+    [604, 1524, 1.1], [608, 1578, 1.22], [658, 1524, 1.08],
     [470, 1548, 1.18], [452, 1502, 1.0],
   ];
   for (const [e, s, sc] of plantings) {
@@ -1038,8 +1226,8 @@ function buildNewAsiaLandscape(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'new-asia-landscape';
   const beds = [
-    [372, 1522, 18, 8], [390, 1510, 10, 12], [430, 1546, 12, 10],
-    [448, 1574, 14, 8], [350, 1562, 16, 7], [400, 1588, 22, 10],
+    [372, 1522, 14, 7], [418, 1546, 10, 8],
+    [448, 1578, 10, 7], [400, 1592, 16, 8],
   ];
   for (const [e, s, wM, dM] of beds) {
     const [x, z] = surveyToScene(e, s);
