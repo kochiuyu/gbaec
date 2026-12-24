@@ -18,7 +18,21 @@ const MADAM_HO = harbourSite('madam-ho', 'madam-ho', [16, 281], [709, 1963]);
 const ARCH_SCHOOL = harbourSite('architecture', 'architecture', [186, 710], [749, 2099]);
 const SPORTS = harbourSite('university-sports-centre', 'sports-centre', [177, 708]);
 const KWOK = harbourSite('kwok-sports', 'kwok-sports', [176, 704]);
+const MISSION_HIGH = harbourSite('pentecostal-mission-high', 'pentecostal-mission-hall-high-block-sir-cho-yiu-hall', [86, 689], [506, 1844]);
+const MISSION_LOW = harbourSite('pentecostal-mission-low', 'pentecostal-mission-hall-low-block', [175, 692], [553, 1812]);
+const LADY_HO = harbourSite('lady-ho-tung-hall', 'lady-ho-tung-hall', [87, 688], [466, 1838]);
 const SCALE = 0.55;
+
+// Sir Cho Yiu and Lady Ho Tung share a wall. At metre precision their
+// survey edges enclose a 2.19 m² sliver twice. Return the lower roof at
+// the intersection of the two edges, preserving the combined perimeter.
+const LADY_HO_ROOF = {
+  ...LADY_HO,
+  roofSurvey: [
+    LADY_HO.roofSurvey[0], MISSION_HIGH.roofSurvey[0], MISSION_HIGH.roofSurvey[16],
+    [479.375, 1839.25], ...LADY_HO.roofSurvey.slice(1),
+  ],
+};
 const ANCHOR_E = 636;
 const ANCHOR_S = 2529;
 const CYT_Z = 50;
@@ -1999,6 +2013,63 @@ function hostelBays(THREE, face, mats, span, h, floors, trim, balcony = false) {
   }
 }
 
+function buildMissionHalls(THREE, mats, getGroundY) {
+  const group = new THREE.Group();
+  group.name = 'mission-halls';
+  const lavender = mat(THREE, 0xb9afbd);
+  const warmGrey = mat(THREE, 0xbfada7);
+  for (const site of [MISSION_HIGH, MISSION_LOW]) {
+    const high = site === MISSION_HIGH;
+    const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteSoft, (face, span, h, i) => {
+      if (high && i === 16) return;
+      const long = i === site.front || i === site.side;
+      const levels = site.floors;
+      const pitch = (h - 0.24) / levels;
+      const count = Math.max(1, Math.round(span / 1.88));
+      const width = (span - 0.2) / count;
+      const trim = high ? lavender : warmGrey;
+      for (let j = 0; j < count; j++) {
+        const x = (j - (count - 1) / 2) * width;
+        const lobby = high && i === site.front && Math.abs(x) < 3;
+        const y0 = lobby ? 2.04 : 0.13;
+        const top = h + (!high && long ? 0.38 : 0);
+        const d = long ? 0.53 : 0.24;
+        for (const sign of [-1, 1]) {
+          panel(THREE, face, 0.12, top - y0, d, mats.white, x + sign * width * 0.4,
+            (top + y0) / 2, d / 2);
+        }
+        if (long && !high) panel(THREE, face, width * 0.87, 0.12, d, mats.white, x, top, d / 2);
+        for (let j = lobby ? 1 : 0; j < levels; j++) {
+          const y = pitch * (j + 0.5) + 0.13;
+          panel(THREE, face, width * 0.75, pitch * 0.63, 0.1, mats.glassDeep, x, y, 0.07);
+          panel(THREE, face, width * 0.8, 0.14, d, trim, x, y - pitch * 0.36, d / 2);
+        }
+      }
+      if (i !== site.front) return;
+      panel(THREE, face, 5.25, 1.8, 0.11, mats.glassDark, 0, 1.02, 0.23);
+      panel(THREE, face, 6.2, 0.16, 1.53, mats.white, 0, 2.02, 0.77);
+      for (const x of [-2.88, -1.45, 1.45, 2.88]) {
+        panel(THREE, face, 0.19, 1.96, 0.19, mats.concreteLite, x, 0.98, 1.26);
+      }
+    });
+    const core = roofFrame(THREE, hall, site, ...site.core, site.front);
+    panel(THREE, core, 3.25, 1.09, 2.2, mats.whiteSoft, 0, 0.55, 0);
+    panel(THREE, core, 3.44, 0.12, 2.33, high ? lavender : warmGrey, 0, 1.14, 0);
+    group.add(hall);
+  }
+
+  const brown = mat(THREE, 0x885d46);
+  const lady = buildHillsideHall(THREE, mats, getGroundY, LADY_HO_ROOF, mats.warmGranite, (face, span, h, i) => {
+    if (i < 4) return;
+    hostelBays(THREE, face, mats, span, h, LADY_HO_ROOF.floors, mats.stonePale);
+    if (i !== 11) return;
+    panel(THREE, face, 3.5, 0.17, 1.12, brown, 0, 1.91, 0.56);
+    for (const x of [-1.51, 1.51]) panel(THREE, face, 0.17, 1.87, 0.17, brown, x, 0.94, 0.92);
+  });
+  group.add(lady);
+  return group;
+}
+
 function buildLowerCampusHostels(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'chung-chi-lower-hostels';
@@ -2105,6 +2176,9 @@ function labelAt(id, text, east, south, height, priority) {
 }
 
 export const LOWER_CAMPUS_EXCLUSIONS = [
+  lowerExclusion(LADY_HO_ROOF),
+  lowerExclusion(MISSION_LOW),
+  lowerExclusion(MISSION_HIGH),
   lowerExclusion(MADAM_HO),
   lowerExclusion(WEN_CHIH),
   lowerExclusion(STAFF_S),
@@ -2200,6 +2274,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildHaddonCaveField(THREE, mats, toScene, getGroundY));
   root.add(buildUniversitySportsCentre(THREE, mats, getGroundY));
   root.add(buildLowerCampusHostels(THREE, mats, getGroundY));
+  root.add(buildMissionHalls(THREE, mats, getGroundY));
   root.add(buildCytArrivalPlaza(THREE, mats, toScene, getGroundY));
   root.add(buildCuhkmcApron(THREE, mats, toScene, getGroundY));
   root.add(buildHyattGardenTerrace(THREE, mats, toScene, getGroundY));
