@@ -269,6 +269,8 @@ const CHAK_ARMS = new Set(['1160541673', '1160541675', '524522013', '524522014',
 const SUI_CHEUNG_STREET = '524522015';
 // Each direction is an independent OSM way. Both run with the median
 // on their positive normal. Reserve a single footway on each outer edge.
+// The east service drive and 5E return fit one traffic lane.
+const EAST_SERVICE = new Set(['135716477', '135787435', '135787398', '135787408', '135787441', '1361076151']);
 const SCIENCE_PARK_PAIR = new Set(['41384754', '86127470', '255891603', '456201102']);
 const WATER_SPORTS_ACCESS = '1361074256';
 const BIOTECHNOLOGY_SOUTH = '778031838';
@@ -289,6 +291,39 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 function fitCampusRoad(id, line) {
+  if (EAST_SERVICE.has(id)) {
+    // Keep the long leg west of 2E from pulling both hairpins back
+    // over the access road. Reinstate the two 5E junctions on the way.
+    const points = id === '135716477' ? [
+      line[0], [949, 1114.7], [952.3, 1115.4], [951.5, 1129.5],
+      line[2], line[3], [963.9, 1160], [967.5, 1166.4], [967.1, 1168.4],
+      line[5], [958.1, 1173.9], ...line.slice(6, 13),
+      [1034.9, 1284.5], [1036.3, 1282], line.at(-1),
+    ] : line;
+    // Connect the two arms to the rounded ends of the service court.
+    if (id === '135787398') points[0] = [985.7, 1199.1];
+    if (id === '135787408') points[0] = [966.7, 1167.4];
+    let guide = [points[0]];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const steps = Math.ceil(hypot2(...a, ...b) / 6);
+      for (let j = 1; j <= steps; j++) {
+        guide.push([lerp(a[0], b[0], j / steps), lerp(a[1], b[1], j / steps)]);
+      }
+    }
+    // Round the inner kerbs as well as the centreline.
+    const loop = isClosed(guide);
+    for (let pass = 0; pass < (loop ? 3 : 1); pass++) {
+      guide = guide.map((p, i) => {
+        if (!loop && (!i || i === guide.length - 1)) return p;
+        const a = guide[i - 1] || guide.at(-2);
+        const b = guide[i + 1] || guide[1];
+        return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4];
+      });
+    }
+    return guide;
+  }
   if (id === BIOTECHNOLOGY_SOUTH) {
     // The two outer kerbs converge at the bend by the service yard.
     // Guide the spline through the short second bend. The long legs
@@ -1030,6 +1065,18 @@ function inBiotechJunction(e, s) {
 }
 
 function inScienceParkCrossing(e, s) {
+  if (s < 1230) {
+    if (e < 920 || e > 1010) return false;
+    return hypot2(e, s, 931.7, 1114.7) < 11
+      || hypot2(e, s, 952, 1116) < 6
+      || hypot2(e, s, 951.5, 1129.5) < 7
+      || hypot2(e, s, 963.9, 1160) < 7
+      || hypot2(e, s, 967, 1168) < 7
+      || hypot2(e, s, 972, 1175) < 7
+      || hypot2(e, s, 958, 1174) < 10
+      || hypot2(e, s, 986, 1199) < 7
+      || hypot2(e, s, 997, 1202) < 7;
+  }
   if (e < 946 || e > 1040) return false;
   return hypot2(e, s, 969.1, 1312.7) < 15
     || hypot2(e, s, 977.2, 1955.2) < 12
@@ -2283,13 +2330,14 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
+    if (EAST_SERVICE.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (id === WATER_SPORTS_ACCESS) bendSteps.set(rawRoads.length, 0.72);
     const narrowBend = id === ENGINEERING_SERVICE || id === SCIENCE_SERVICE || id === EAST_BLOCK_DRIVE;
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
     const single = id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
-      || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || narrowBend;
+      || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.65 m lanes per direction, with separate inner kerbs.
     const width = SCIENCE_PARK_PAIR.has(id) ? 3.65 * SCALE
       : id === BIOTECHNOLOGY_SOUTH ? 1.86 : road.half;
@@ -2322,6 +2370,15 @@ export function createCampusRoads(THREE, options) {
     const half = roadHalves[i];
     const sidewalk = half >= 2.0;
     const frames = framesFromSurvey(line);
+    if (roadIds[i] === '135787441') {
+      const dx = frames[1].x - frames.at(-2).x;
+      const dz = frames[1].z - frames.at(-2).z;
+      const length = Math.hypot(dx, dz);
+      for (const f of [frames[0], frames.at(-1)]) {
+        f.nx = -dz / length;
+        f.nz = dx / length;
+      }
+    }
     if (CHAK_CIRCLE.has(roadIds[i]) || roadIds[i] === BIOTECHNOLOGY_AVENUE) {
       // Use a common normal at the ends of adjacent arcs. The short
       // Biotechnology Avenue loop continues directly into the drive.
