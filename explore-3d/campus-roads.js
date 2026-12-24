@@ -255,6 +255,11 @@ const VILLAGE_PATH = '135191013';
 const SINGLE_LANE_HALF = 1.05;
 
 function fitCampusRoad(id, line) {
+  if (id === '195907456') {
+    // The upper arc of Hall 1's drop-off runs close to the north wing.
+    // Ease it toward the court, keeping the drive connection in place.
+    return line.map(([e, s]) => [e, s + 2.4 * Math.max(0, (1642 - s) / 11)]);
+  }
   if (id === '230172681') {
     // Turn between the two International House stair bays.
     return [[-14, 1302], [-5, 1303], [4.5, 1308], ...line.slice(1)];
