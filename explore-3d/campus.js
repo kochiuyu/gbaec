@@ -147,6 +147,14 @@ function makeTerrainSampler(terrain, datum) {
       if (d <= 0) y = -0.28;
       else if (d < pad) y = lerp(-0.28, y, d / pad);
     }
+    // At the Water Sports Centre the coarse DEM interpolates towards
+    // the sea, while the promenade and drive have raised decks. Bring
+    // the land under the entrance up to the quay, tapering over one
+    // terrain mesh interval. Water samples returned above stay intact.
+    if (east > 970 && east < 1050 && south > 1800 && south < 1880) {
+      const edge = Math.min(east - 970, 1050 - east, south - 1800, 1880 - south);
+      y = lerp(y, Math.max(y, -0.12), Math.min(1, edge / 20));
+    }
     // Recess only the compact Station–CYT–Hyatt–Medical core.
     const [x, z] = surveyToScene(east, south);
     if (x > -48 && x < 72 && z > -52 && z < 82) {
