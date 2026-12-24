@@ -101,6 +101,8 @@ const ESTHER = harbourSite('esther-lee-block', 'esther-lee', [115, 729], [405, 2
 const WEN = harbourSite('wen-lin-tang', 'wen-lin-tang', [116, 726]);
 const KUNKLE = harbourSite('kunkle-student-centre', 'kunkle-student-centre', [225, 401], [430, 1976]);
 const MOORE = harbourSite('elm-library', 'moore', [191, 685], [422, 2072]);
+const ACADEMIC_ONE = harbourSite('academic-building-1', 'academic-building-no-1', [198, 313], [290, 1970]);
+const THEOLOGY = harbourSite('theology-building', 'theology-building', [61, 129, 675, 676], [209, 1959]);
 const SINO = harbourSite('sino-building', 'sino-building', [69, 229, 344], [271, 2174]);
 const CHEN = harbourSite('chen-kou-bun', 'chen-kou-bun-building', [228, 343, 345], [291, 2209]);
 const LI = harbourSite('li-wai-chun', 'li-wai-chun-building', [227], [292, 2265]);
@@ -150,9 +152,6 @@ const RINGS = {
     [287.9, 1778.9], [279.9, 1770.6], [275, 1769.8], [270.5, 1774.7], [217, 1775.7],
     [217.2, 1790.3], [219.5, 1792.6],
   ],
-  academic1: [
-    [281.0, 1953.0], [314.0, 1953.0], [314.0, 1979.0], [281.0, 1979.0],
-  ],
   runRunShawScience: [
     [418, 1789], [370, 1786], [349, 1795], [319, 1820], [314, 1828], [323, 1844],
     [355, 1820], [378, 1810], [420, 1807], [420, 1798],
@@ -163,15 +162,6 @@ const RINGS = {
     [-181.0, 1692.0], [-180.0, 1706.0], [-182.0, 1708.0], [-181.0, 1710.0], [-182.0, 1711.0],
     [-181.0, 1712.0], [-183.0, 1713.0], [-179.0, 1720.0], [-169.0, 1720.0], [-169.0, 1718.0],
     [-166.0, 1713.0], [-167.0, 1712.0], [-166.0, 1708.0], [-169.0, 1706.0], [-169.0, 1684.0],
-  ],
-  theology: [
-    [172.0, 2004.0], [175.0, 2008.0], [179.0, 2004.0], [182.0, 2006.0], [180.0, 2008.0],
-    [182.0, 2010.0], [184.0, 2008.0], [186.0, 2010.0], [188.0, 2008.0], [186.0, 2006.0],
-    [188.0, 2004.0], [186.0, 2002.0], [184.0, 2004.0], [181.0, 2000.0], [180.0, 2000.0],
-    [221.0, 1954.0], [213.0, 1947.0], [210.0, 1949.0], [211.0, 1950.0], [207.0, 1954.0],
-    [205.0, 1952.0], [206.0, 1950.0], [204.0, 1948.0], [203.0, 1950.0], [202.0, 1949.0],
-    [199.0, 1952.0], [204.0, 1957.0], [184.0, 1980.0], [185.0, 1981.0], [168.0, 1999.0],
-    [172.0, 2003.0], [173.0, 2002.0],
   ],
 };
 
@@ -207,12 +197,12 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   surveyedExclusion(LI),
   exclusion('chung-chi-admin-annex', 'Chung Chi academic annex', ringBox(251, 2187, 280, 2216)),
   exclusion('lady-shaw-building', 'Lady Shaw Building', ringBox(215, 1768, 290, 1843), RINGS.ladyShaw),
-  exclusion('academic-building-1', 'Academic Building No. 1', ringBox(274, 1951, 316, 1984), RINGS.academic1),
+  surveyedExclusion(ACADEMIC_ONE),
   exclusion('run-run-shaw-science', 'Run Run Shaw Science Building', ringBox(312, 1784, 422, 1846), RINGS.runRunShawScience),
   exclusion('leung-kau-kui', 'Leung Kau Kui Building', ringBox(-186, 1638, -152, 1724), RINGS.leungKauKui),
   surveyedExclusion(ADMIN),
   surveyedExclusion(WEN),
-  exclusion('theology-building', 'Theology Building', ringBox(164, 1944, 224, 2014), RINGS.theology),
+  surveyedExclusion(THEOLOGY),
 ];
 
 function labelAt(id, text, east, south, heightM, extra = {}) {
@@ -1313,23 +1303,45 @@ function buildWenLinTang(THREE, mats, getGroundY) {
 }
 
 function buildTheologyBuilding(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'theology-building';
-  const placed = placeGroup(getGroundY, RINGS.theology);
-  g.position.set(placed.x, placed.y, placed.z);
-  const body = extrudeLocal(THREE, placed.local, 11.2, mats.tileWhite);
-  g.add(body);
-  addRoofCap(THREE, g, placed.local, 11.3, mats);
-  addParapetCoping(THREE, g, placed.local, 11.32, mats, mats.tileWhite);
-  addPhotoFacade(THREE, g, placed.local, {
-    y0: 0.5, floors: 5, floorH: 2.0, glassMat: mats.glassDeep, mullionMat: mats.tileWhite,
-    bandMat: mats.tileGrey, wallMat: mats.tileWhite,
+  const site = THEOLOGY;
+  const block = buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face, span, h, i) => {
+    academicFront(THREE, face, mats, span, h, site.floors, mats.pinkBand, mats.tileWhite, { fins: true });
+    if (i !== site.front) return;
+    // Two stair bays break up the long pink and white elevation.
+    for (const x of [-span * 0.34, span * 0.34]) {
+      box(THREE, face, 2.35, h, 0.54, mats.pinkBand, x, h / 2, 0.28);
+      for (let j = 0; j < site.floors; j++) {
+        box(THREE, face, 1.1, 0.79, 0.09, mats.glassDeep, x, (j + 0.55) * h / site.floors, 0.57);
+      }
+    }
+    box(THREE, face, 5.6, 1.84, 0.11, mats.glassDark, 0, 1.07, 0.49);
+    box(THREE, face, 7.3, 0.18, 1.48, mats.tileWhite, 0, 2.1, 0.74);
+    for (let j = 0; j < 5; j++) {
+      box(THREE, face, 7.8 - j * 0.22, 0.09, 1.55 - j * 0.22, mats.step, 0, 0.05 + j * 0.09, 0.78 - j * 0.11);
+    }
   });
-  addSunFins(THREE, g, placed.local, mats.tileWhite, 0.6, 10.2, 1.2);
-  addRecessedLobby(THREE, g, mats, 0.2, 0.08, 4.6, 4.2, 2.3, 1.5, 0.4);
-  box(THREE, g, 0.18, 8.4, 3.6, mats.tileGrey, 3.4, 6.4, 0.2, false);
-  box(THREE, g, 1.6, 1.8, 0.08, mats.maroon, 3.55, 8.6, 1.6, false);
-  return g;
+  return academicRoof(THREE, block, mats, site);
+}
+
+function buildAcademicOne(THREE, mats, getGroundY) {
+  const site = ACADEMIC_ONE;
+  const block = buildHillsideHall(THREE, mats, getGroundY, site, mats.sand, (face, span, h, i) => {
+    const front = i === site.front;
+    academicFront(THREE, face, mats, span, h, site.floors, mats.trim, mats.cream, {
+      balcony: front || i === site.side,
+    });
+    if (!front) return;
+    const w = span * 0.48;
+    box(THREE, face, w, 1.84, 0.12, mats.glassDeep, 0, 1, 0.59);
+    box(THREE, face, w + 0.36, 0.18, 0.79, mats.cream, 0, 1.98, 0.4);
+    for (let j = 0; j <= 4; j++) {
+      box(THREE, face, 0.18, 1.91, 0.2, mats.cream, w * (j / 4 - 0.5), 0.96, 0.69);
+    }
+    for (let j = 0; j < 3; j++) {
+      box(THREE, face, w, 0.09, 0.8 - j * 0.21, mats.step, 0, 0.05 + j * 0.09, 0.4 - j * 0.105);
+    }
+  });
+  return academicRoof(THREE, block, mats, site);
 }
 
 function buildAcademicCore(THREE, mats, getGroundY) {
@@ -1348,9 +1360,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
   g.add(buildAcademicBlock(THREE, mats, getGroundY, {
     name: 'lady-shaw-building', ring: RINGS.ladyShaw, heightM: 29.0, floors: 7, wall: mats.cream,
   }));
-  g.add(buildAcademicBlock(THREE, mats, getGroundY, {
-    name: 'academic-building-1', ring: RINGS.academic1, heightM: 24.9, floors: 6, wall: mats.sand,
-  }));
+  g.add(buildAcademicOne(THREE, mats, getGroundY));
   g.add(buildAcademicBlock(THREE, mats, getGroundY, {
     name: 'run-run-shaw-science', ring: RINGS.runRunShawScience, heightM: 40.4, floors: 10, wall: mats.sandstone, glass: mats.glass,
   }));
