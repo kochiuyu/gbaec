@@ -259,7 +259,17 @@ function fitCampusRoad(id, line) {
     // Turn between the two International House stair bays.
     return [[-14, 1302], [-5, 1303], [4.5, 1308], ...line.slice(1)];
   }
-  if (id === '135264403' || id === '746662492') {
+  if (id === '746662492') {
+    // Hall 4 has a projecting west stair bay. Keep its access loop
+    // joined at both ends and tangent to the long east wall.
+    const junction = [19.1, 1256.3];
+    return [
+      [14, 1260], junction, [20, 1265], [24, 1273], [35, 1282],
+      [44, 1284], [55, 1281], [59, 1277], [55, 1256], [48, 1237],
+      [39.2, 1235.6], [31, 1239], junction,
+    ];
+  }
+  if (id === '135264403') {
     // Keep the shared junction on Residence Lane 2 clear of House 2.
     return line.flatMap(([e, s]) => {
       if (e === 11.4 && s === 1261.1) return [[14, 1260]];

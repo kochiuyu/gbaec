@@ -132,6 +132,9 @@ const SUNNY = {
 const LWS = harbourSite('lee-woo-sing-college', 'lee-woo-sing', [85, 99, 100, 101, 206, 359, 361, 385]);
 const CWC = harbourSite('cw-chu-college', 'c-w-chu-college-piazza', [96, 358]);
 const RESIDENCES = [
+  harbourSite('pgh-4', 'postgraduate-hall-no-4', [31, 140, 298], [41, 1259]),
+  harbourSite('pgh-5', 'postgraduate-hall-no-5', [219, 296], [53, 1206]),
+  harbourSite('pgh-6', 'postgraduate-hall-no-6', [220, 297], [19, 1188]),
   harbourSite('ih-1', 'international-house-1', [30, 294], [-17, 1328]),
   harbourSite('ih-2', 'international-house-2', [38, 299], [-6, 1279]),
   harbourSite('ih-3', 'international-house-3', [188, 285], [581, 1681]),
@@ -155,15 +158,6 @@ export const SHAW_WEST_EXCLUSIONS = [
   exclusion('pgh-3', [
     [109, 962], [171, 962], [171, 1046], [109, 1046],
   ], { buildingIds: [123, 250, 251, 382, 383], name: 'Jockey Club Postgraduate Hall 3' }),
-  exclusion('pgh-4', [
-    [22, 1238], [56, 1238], [56, 1281], [22, 1281],
-  ], { buildingIds: [31, 140, 298], name: 'Postgraduate Hall No.4' }),
-  exclusion('pgh-5', [
-    [34, 1189], [74, 1189], [74, 1223], [34, 1223],
-  ], { buildingIds: [219, 296], name: 'Postgraduate Hall No.5' }),
-  exclusion('pgh-6', [
-    [0, 1172], [40, 1172], [40, 1207], [0, 1207],
-  ], { buildingIds: [220, 297], name: 'Postgraduate Hall No.6' }),
   exclusion('pgh-1', [
     [732, 1593], [820, 1593], [820, 1681], [732, 1681],
   ], { buildingIds: [166, 386], name: 'Jockey Club Postgraduate Hall 1' }),
@@ -525,7 +519,7 @@ function makePalette(THREE) {
     }),
     pghGreyFacade: facadeMat(THREE, {
       wall: '#d8dad4', glass: '#547383', band: '#eceee8', mullion: '#c4c8c2',
-      floors: 9, cols: 6, recess: 0.18, ac: true, balcony: true,
+      floors: 8, cols: 6, recess: 0.18, ac: true, balcony: true,
     }),
     hyattCream: mat(THREE, 0xe7dcc4, { roughness: 0.62 }),
     hyattBand: mat(THREE, 0xf0e6d2, { roughness: 0.55 }),
@@ -1614,7 +1608,24 @@ function buildResidence(THREE, mats, getGroundY, site) {
     const storey = (h - 0.4) / site.floors;
     const width = span - 0.6;
     const bays = Math.max(1, Math.round(width / 1.9));
-    const front = edge === site.front;
+    const front = edge === site.front || (site.model === 'PGH5' && edge === site.side);
+    const panels = { PGH4: mats.pghOchreFacade, PGH5: mats.pghGreyFacade, PGH6: mats.pghCreamFacade };
+    if (panels[site.model] && !front && span > 5.5) {
+      box(THREE, face, width, h - 0.6, 0.14, panels[site.model], 0, h / 2, 0.08, false);
+      return;
+    }
+    if (site.model === 'PGH4' && edge === 13) {
+      // Slit lights up the end of the projecting stair shaft.
+      for (let i = 0; i < site.floors; i++) {
+        box(THREE, face, width * 0.53, 0.43, 0.12, mats.glassDeep, 0, (i + 0.67) * storey, 0.08);
+      }
+      return;
+    }
+    if (site.model === 'PGH6' && edge === 12) {
+      for (let i = -3; i <= 3; i++) {
+        box(THREE, face, 0.13, h, 0.64, mats.ivory, width * i / 7, h / 2, 0.33);
+      }
+    }
     if (site.model === 'IH2' && front) {
       for (let j = 0; j <= bays; j += 2) {
         box(THREE, face, 0.18, h, 0.87, mats.ivory, width * (j / bays - 0.5), h / 2, 0.44);
@@ -1648,9 +1659,6 @@ function buildPostgraduateAndIHouse(THREE, mats, getGroundY) {
   root.name = 'pgh-ihouse';
   for (const site of RESIDENCES) root.add(buildResidence(THREE, mats, getGroundY, site));
   const halls = [
-    { id: 'pgh-4', east: 40.16, south: 1260.64, wM: 22, dM: 28, hM: 29.1, floors: 8, facade: mats.pghOchreFacade, yaw: 0.28, podium: true },
-    { id: 'pgh-5', east: 52.79, south: 1206.37, wM: 26, dM: 22, hM: 29.2, floors: 8, facade: mats.pghGreyFacade, yaw: 0.22, podium: true },
-    { id: 'pgh-6', east: 18.8, south: 1189.21, wM: 26, dM: 22, hM: 27.1, floors: 8, facade: mats.pghCreamFacade, yaw: 0.22, podium: true },
     { id: 'pgh-2', east: 182.33, south: 1014.42, wM: 36, dM: 38, hM: 35.5, floors: 12, facade: mats.pghGreenFacade, yaw: 0.55, podium: true, skyGarden: true },
     { id: 'pgh-3', east: 142.76, south: 990.48, wM: 34, dM: 38, hM: 35.2, floors: 12, facade: mats.pghGreenFacade, yaw: 0.55, podium: true, skyGarden: true },
     { id: 'pgh-1', east: 782.01, south: 1647.69, wM: 62, dM: 58, hM: 29.0, floors: 8, facade: mats.pghCreamFacade, yaw: 0.35, podium: true },
