@@ -122,6 +122,7 @@ function collectRoadClearanceRings() {
   // 391 contains both offset west towers. Keep the two surveyed
   // envelopes active along Chong San Road instead of the combined copy.
   const parkCopies = {
+    'tech-2w': [323], 'tech-3w': [329], 'tech-6w': [330],
     'tech-8w': [349],
     'tech-9w': [324], 'tech-11w': [325],
     'tech-base12w': [371], 'tech-12w': [374],
