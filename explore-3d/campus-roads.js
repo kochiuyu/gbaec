@@ -265,6 +265,11 @@ const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
 const LIBRARY_RETURN = '135266017';
 const STATION_ROAD = '135097861';
+const POND_SOUTH = '33278107';
+const HO_TIM_FORK = '1379114318';
+const HO_TIM_LINK = '33278110';
+const POND_THROUGH = '1379114317';
+const POND_WEST = new Set([POND_SOUTH, HO_TIM_FORK, HO_TIM_LINK, POND_THROUGH]);
 const STATION_WEST = '33278151';
 const INNOPORT_DRIVE = '142226522';
 // OpenStreetMap service yard west of the railway. The north loop meets
@@ -523,6 +528,16 @@ function fitCampusRoad(id, line) {
   if (id === '230172681') {
     // Turn between the two International House stair bays.
     return [[-14, 1302], [-5, 1303], [4.5, 1308], ...line.slice(1)];
+  }
+  if (id === POND_SOUTH) {
+    // Balance the spacing of the control points before the long straight.
+    return [...line.slice(0, 6), [427, 2316], [409, 2302], [400, 2293],
+      [395, 2284], [387, 2263], line.at(-1)];
+  }
+  if (id === HO_TIM_FORK) {
+    // The bundled line doubles back tightly at the Ho Tim branch.
+    return [line[0], [373.3, 2237.8], [369.3, 2237.4], [366.8, 2236.8], [364.9, 2235.1],
+      [364.9, 2232.7], [366.4, 2230.8], [369.6, 2228.6], [373, 2225], line.at(-1)];
   }
   if (id === STATION_WEST) {
     // The westbound one-way lane passes the shelter at Pond Crescent.
@@ -1163,6 +1178,10 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (e > 330 && e < 402 && s > 2200 && s < 2262) {
+    // The three short sides of the fork share an unmarked paved surface.
+    return hypot2(e, s, 374, 2231) < 23 || hypot2(e, s, 345.8, 2243.1) < 13;
+  }
   if (inStationJunction(e, s)) return true;
   if (hypot2(e, s, 195.1, 1598.5) < 12) return true;
   if (e > 0 && e < 78 && s > 1242 && s < 1334) {
@@ -1173,12 +1192,9 @@ function inOpenJunction(e, s) {
   return inUnitedJunction(e, s) || inWaterfrontJunction(e, s);
 }
 
-function buildRoad(buffers, frames, getGroundY, opts) {
+function roadProfile(frames, getGroundY, opts) {
   const half = opts.half;
-  const sidewalk = opts.sidewalk;
-  const walkW = sidewalk ? (opts.divided ? 0.94 : 1.28) : 0;
-  const curbW = sidewalk ? 0.18 : 0.08;
-  const vergeW = sidewalk && !opts.divided ? 0.72 : 0;
+  const walkW = opts.sidewalk ? (opts.divided ? 0.94 : 1.28) : 0;
   const samples = frames.map((frame) => ({ frame, h: roadDeckY(getGroundY, frame, half + walkW, opts.deckLift || 0) }));
   smoothDeckSamples(samples, opts.smoothRadius ?? 2);
   // Check the full cross section after smoothing. A centreline alone
@@ -1193,6 +1209,57 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       }
     }
   }
+  return samples;
+}
+
+// A shared junction can have different uphill edges on each arm. Use
+// the highest of their fitted decks and taper the rise into each lane.
+function matchRoadGrades(sections) {
+  const profiles = sections.map((s) => s.samples).filter(Boolean);
+  const levels = new Map();
+  for (const samples of profiles) {
+    for (const { frame, h } of samples) {
+      // Matching to one centimetre also catches T junctions where only
+      // one of the ways ends at the shared point.
+      const key = Math.round(frame.e * 100) + ':' + Math.round(frame.s * 100);
+      if (!levels.has(key)) levels.set(key, []);
+      levels.get(key).push(h);
+    }
+  }
+  const joints = [...levels.values()].filter((edges) => edges.length > 1);
+  // Raising one arm can affect the next junction on a short connector.
+  // Only raise decks, with a 22% maximum fall away from a high point.
+  for (let pass = 0; pass <= joints.length; pass++) {
+    for (const samples of profiles) {
+      for (const step of [1, -1]) {
+        const start = step > 0 ? 1 : samples.length - 2;
+        for (let i = start; i >= 0 && i < samples.length; i += step) {
+          const prev = samples[i - step];
+          const { frame, h } = samples[i];
+          const d = Math.abs(frame.dist - prev.frame.dist);
+          h.deck = Math.max(h.deck, prev.h.deck - 0.22 * d);
+        }
+      }
+    }
+    let changed = false;
+    for (const edges of joints) {
+      const level = Math.max(...edges.map((h) => h.deck));
+      for (const h of edges) {
+        if (h.deck < level) changed = true;
+        h.deck = level;
+      }
+    }
+    if (!changed) break;
+  }
+}
+
+function buildRoad(buffers, frames, getGroundY, opts) {
+  const half = opts.half;
+  const sidewalk = opts.sidewalk;
+  const walkW = sidewalk ? (opts.divided ? 0.94 : 1.28) : 0;
+  const curbW = sidewalk ? 0.18 : 0.08;
+  const vergeW = sidewalk && !opts.divided ? 0.72 : 0;
+  const samples = opts.samples || roadProfile(frames, getGroundY, opts);
   const deckLookup = new Map(samples.map((s) => [s.frame, s.h.deck]));
   const deckOf = (frame) => deckLookup.get(frame);
 
@@ -2424,6 +2491,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
+    if (POND_WEST.has(id)) bendSteps.set(rawRoads.length, 1.0);
     if (id === STATION_WEST || INNOPORT_LANES.has(id)) bendSteps.set(rawRoads.length, 0.5);
     if (id === STATION_ROAD || STATION_CIRCLES.has(id) || id === STATION_RETURN) {
       bendSteps.set(rawRoads.length, 0.85);
@@ -2437,7 +2505,8 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = id === STATION_WEST || INNOPORT_LANES.has(id)
+    const single = id === HO_TIM_FORK || id === HO_TIM_LINK
+      || id === STATION_WEST || INNOPORT_LANES.has(id)
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.65 m lanes per direction, with separate inner kerbs.
@@ -2465,6 +2534,7 @@ export function createCampusRoads(THREE, options) {
     smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M));
   const roadFrames = [];
   const surveyRoads = [];
+  const sections = [];
   let renderedRoadCount = 0;
 
   for (let i = 0; i < smoothedRoads.length; i++) {
@@ -2508,21 +2578,28 @@ export function createCampusRoads(THREE, options) {
     for (const run of runs) {
       roadFrames.push(run);
       surveyRoads.push(run.map((f) => [f.e, f.s]));
-      buildRoad(buffers, run, getGroundY, {
+      const profile = {
         half,
         sidewalk,
         markings: half > SINGLE_LANE_HALF,
         divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
         stationRoad: roadIds[i] === STATION_ROAD,
-        getTerrainY: roadIds[i] === STATION_WEST || INNOPORT_LANES.has(roadIds[i])
+        getTerrainY: POND_WEST.has(roadIds[i]) || roadIds[i] === STATION_WEST || INNOPORT_LANES.has(roadIds[i])
           ? options.getTerrainY : null,
         circle,
         bypass: roadIds[i] === SUI_CHEUNG_STREET,
         junction: run.some((f) => inOpenJunction(f.e, f.s)),
         hillside: true,
-      });
-      addRoadLamps(group, run, getGroundY, half + 0.75);
+      };
+      if (profile.getTerrainY) profile.samples = roadProfile(run, getGroundY, profile);
+      sections.push({ ...profile, frames: run });
     }
+  }
+
+  matchRoadGrades(sections);
+  for (const section of sections) {
+    buildRoad(buffers, section.frames, getGroundY, section);
+    addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
   }
 
   const underRoof = makeBuildingClearance((extraClearance || []).filter((item) => item.blocksWalks));
@@ -2554,8 +2631,9 @@ export function createCampusRoads(THREE, options) {
     const runs = contiguousRuns(frames, (f) => {
       // The paved verge widens at the station and Pond Crescent lay-bys.
       const station = f.e > 565 && f.e < 690 && f.s > 2120 && f.s < 2305;
+      const pond = f.e > 330 && f.e < 509 && f.s > 2200 && f.s < 2378;
       return inHero(f.e, f.s, 1) || inSportsField(f.e, f.s)
-        || nearSurveyRoads(f.e, f.s, surveyRoads, station ? 6 : 4.6);
+        || nearSurveyRoads(f.e, f.s, surveyRoads, pond ? 6.9 : station ? 6 : 4.6);
     });
     for (const run of runs) {
       if (run.length < 2) continue;
