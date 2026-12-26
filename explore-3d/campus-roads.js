@@ -653,7 +653,23 @@ const LAI_PING_LINKS = [
 ];
 const LAI_PING_LANES = new Set([LAI_PING_EXIT, LAI_PING_ENTRY, '1365978923', '1365978920']);
 
+// The two one-way legs meet at the northern tip of the divider.
+// Treating them as a continuous hairpin folds the inner road edge.
+const POK_YIN_FORK = [-175.6, 889.5];
+const POK_YIN_OUT = {
+  id: '721592479',
+  points: [[-161.2, 944.9], [-160.6, 943], [-159.4, 939.1], [-158.8, 936.1],
+    [-158.8, 933], [-159.3, 930], [-159.9, 925.6], [-161.2, 921.2],
+    [-166, 910.6], [-170.8, 900.1], POK_YIN_FORK],
+};
+const POK_YIN_LANES = new Set(['721592478', POK_YIN_OUT.id]);
+const POK_YIN_CENTRE = [-155.9, 954.7];
+
 function fitCampusRoad(id, line) {
+  if (id === '721592478') {
+    return [POK_YIN_FORK, [-170.2, 897.9], [-164.8, 906.3], [-159.4, 914.7],
+      [-154, 923.2], [-151.2, 928.7], [-149.2, 934.7], [-148.1, 940.8], line.at(-1)];
+  }
   if (id === LAI_PING_EXIT) {
     return [LAI_PING_FORK, [523.1, 2665.4], [526.5, 2665.3], [529.9, 2665], line.at(-1)];
   }
@@ -2134,9 +2150,11 @@ function collectJunctions(roads, joinM = 3.2) {
   }
   const clusters = [];
   for (const hit of hits) {
+    // Pok Yin and Yau King meet the ring only 2.9 m apart.
+    const tolerance = hypot2(hit.e, hit.s, ...POK_YIN_CENTRE) < 15 ? 1 : joinM;
     let found = null;
     for (const c of clusters) {
-      if (hypot2(c.e, c.s, hit.e, hit.s) < joinM) {
+      if (hypot2(c.e, c.s, hit.e, hit.s) < tolerance) {
         found = c;
         break;
       }
@@ -2343,6 +2361,8 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (e < -130 && s > 850 && s < 980
+    && (hypot2(e, s, ...POK_YIN_FORK) < 36 || hypot2(e, s, ...POK_YIN_CENTRE) < 18)) return true;
   if (s > 2630 && s < 2690 && e > 450 && e < 530
     && (hypot2(e, s, ...LAI_PING_WEST) < 7 || hypot2(e, s, ...LAI_PING_JOIN) < 7
       || hypot2(e, s, ...LAI_PING_FORK) < 9)) return true;
@@ -3826,6 +3846,7 @@ function addStationInterchange(group, buffers, getGroundY) {
 // Preserve junction samples where roads share a grade. On the hillside,
 // also sample the rendered terrain at the edges of each road section.
 const GRADED_JUNCTIONS = new Set([
+  ...POK_YIN_LANES,
   ...VILLAGE_BEND,
   HALL_FOUR_ENTRY.id, HALL_FOUR_LOOP, ...FUNG_KING_HEY_LANES,
   ...SHORE_DRIVES, ...PARK_SPINE, PARK_CROSSING, ...BIOTECHNOLOGY_ROADS, VILLAGE_PATH,
@@ -3852,6 +3873,7 @@ const MATCHED_ROAD_GRADES = new Set([
   ...INNOPORT_LANES,
 ]);
 const CONTINUOUS_SKIRTS = new Set([
+  ...POK_YIN_LANES,
   ...LAI_PING_LANES, '1365978928',
   ...VILLAGE_BEND,
   VILLAGE_PATH, WEST_CIRCUIT, SHAW_LANE, RESIDENCE_LANE_ONE, RESIDENCE_LANE_TWO, ...LIBRARY_ROADS,
@@ -3861,6 +3883,7 @@ const CONTINUOUS_SKIRTS = new Set([
 
 // Segments missing or joined to a different way in the bundled road packet.
 const ADDITIONAL_ROADS = [
+  POK_YIN_OUT,
   ...LAI_PING_LINKS,
   ...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT, ...PARK_RAMP_ARMS, ...FO_YIN_NORTH,
   CHONG_WESTBOUND, CHONG_ACCESS, SUI_SLIP, YAT_EXIT, RESEARCH_LOOP, VILLAGE_RETURN, VILLAGE_SPUR,
@@ -4036,6 +4059,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (VILLAGE_BEND.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (LAI_PING_LANES.has(id) || id === '1365978928') bendSteps.set(rawRoads.length, 0.55);
+    if (POK_YIN_LANES.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (SHAW_ROADS.has(id)) bendSteps.set(rawRoads.length, 0.62);
     if (UNITED_ARMS.has(id)) bendSteps.set(rawRoads.length, 0.57);
     if (id === NEW_ASIA_ROAD || id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
@@ -4081,7 +4105,8 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend || id === '1424818903') bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = LAI_PING_LANES.has(id)
+    const single = POK_YIN_LANES.has(id)
+      || LAI_PING_LANES.has(id)
       || VILLAGE_BEND.has(id)
       || id === MEDICAL_DRIVE || id === PIER_SLIP || id === WEST_ARCADE || PARK_SERVICE.has(id) || id === '962850266' || id === '1481293106' || id === '1213043953' || id === '138220803'
       || id === '936110793' || id === '135787437' || id === '135787429' || RESIDENCE_LANES.has(id) || id === CHU_DRIVE || id === STORES_LANE || id === ESTATES_DRIVE.id || id === CHENG_MING_SPUR || id === '970266664' || id === '970266665'
