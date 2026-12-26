@@ -379,7 +379,7 @@ const WEST_LOADING = {
 };
 const WEST_ARCADE = '323784997';
 const PARK_WEST_AVE = new Set(['390267252', '255891609', '1327028915']);
-const PARK_WEST_LANES = new Set(['135787431', '135787402', '135787399',
+const PARK_WEST_LANES = new Set(['1345790052', '135787431', '135787402', '135787399',
   WEST_LOADING.id, '1327028913', '323785000', '323785014',
   '323785019', '323785007', '323785013']);
 const FO_YIN_PAIR = new Set(['135716435', '255891585', '255891586', '255891587',
@@ -628,6 +628,10 @@ function fitCampusRoad(id, line) {
   }
   if (id === BRIDGE_EAST) {
     return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
+  }
+  if (id === '1345790052') {
+    return [line[0], [610.6, 1021.8], [613.5, 1020.4], [616.9, 1021.2], [621.2, 1024.6],
+      [632, 1032.5], [641.7, 1039.6], [648, 1044.1], [650.1, 1047.1], [649.7, 1050.6], line.at(-1)];
   }
   if (id === '135787431') {
     // Keep the loading lane on the north side of Chong San Road.
@@ -1537,6 +1541,7 @@ function inBiotechJunction(e, s) {
 
 function inScienceParkCrossing(e, s) {
   if (e > 527 && e < 696 && s > 992 && s < 1135) {
+    if (hypot2(e, s, 607.1, 1026.9) < 13 || hypot2(e, s, 645.8, 1055.8) < 13) return true;
     if (hypot2(e, s, 539, 1047.9) < 8 || hypot2(e, s, 644.8, 1125.9) < 8
       || hypot2(e, s, 679.5, 1080.6) < 12) return true;
   }
