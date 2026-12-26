@@ -269,6 +269,7 @@ const SHAW_HOSTEL_ACCESS = '230172684';
 const SHAW_ROADS = new Set([WEST_CIRCUIT, SHAW_LANE, SHAW_TURN, SHAW_RETURN.id, SHAW_HOSTEL_ACCESS]);
 const BETHLEHEM_DRIVE = '135193914';
 const HALL_FOUR_LOOP = '746662492';
+const HALL_FOUR_ENTRY = { id: '746662492-entry', points: [[14, 1260], [19.1, 1256.3]] };
 const RESIDENCE_WEST_DRIVE = '230131248';
 const RESIDENCE_LANE_ONE = '33412129';
 const RESIDENCE_LANE_TWO = '135264403';
@@ -1603,13 +1604,15 @@ function fitCampusRoad(id, line) {
     ];
   }
   if (id === HALL_FOUR_LOOP) {
-    // Hall 4 has a projecting west stair bay. Keep its access loop
-    // joined at both ends and tangent to the long east wall.
-    const junction = [19.1, 1256.3];
+    // The short entrance meets the closed loop at the west stair bay.
+    // Shape the north and east bends independently of the entry tangent.
+    const junction = HALL_FOUR_ENTRY.points[1];
     return [
-      [14, 1260], junction, [21.7, 1263.2], [25, 1271], [35.5, 1280],
-      [45, 1282], [54, 1279.5], [56.5, 1276], [55.6, 1270], [48.5, 1248],
-      [44, 1238], [41, 1235.9], [37, 1236.5], [34.5, 1238.7], junction,
+      junction, [19.25, 1258.6], [20.1, 1261], [21.6, 1263.4], [25, 1271], [35.5, 1280],
+      [45, 1282], [51.1, 1280.8], [54.7, 1279.1], [56.5, 1276.4],
+      [56.6, 1273.1], [55.6, 1269], [49.6, 1251], [46.7, 1242.5],
+      [45.2, 1238.9], [43.6, 1236.8], [41.2, 1235.7], [38.6, 1235.8],
+      [36.2, 1236.9], [33.6, 1239.6], [25.1, 1249.4], [21.5, 1252], [19.9, 1254], junction,
     ];
   }
   if (id === RESIDENCE_LANE_TWO) {
@@ -2309,6 +2312,7 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (s > 1245 && s < 1270 && hypot2(e, s, 16.6, 1258) < 10) return true;
   if (s > 1685 && s < 1743 && e < -75 && e > -186
     && (hypot2(e, s, -158, 1723) < 8 || hypot2(e, s, -130.1, 1725.5) < 8
       || hypot2(e, s, -171.9, 1731.8) < 9 || hypot2(e, s, -86.7, 1725.7) < 8)) return true;
@@ -3757,7 +3761,8 @@ function addStationInterchange(group, buffers, getGroundY) {
 // Preserve junction samples where roads share a grade. On the hillside,
 // also sample the rendered terrain at the edges of each road section.
 const GRADED_JUNCTIONS = new Set([
-  ...FUNG_KING_HEY_LANES, ...SHORE_DRIVES, ...PARK_SPINE, PARK_CROSSING, ...BIOTECHNOLOGY_ROADS, VILLAGE_PATH,
+  HALL_FOUR_ENTRY.id, HALL_FOUR_LOOP, ...FUNG_KING_HEY_LANES,
+  ...SHORE_DRIVES, ...PARK_SPINE, PARK_CROSSING, ...BIOTECHNOLOGY_ROADS, VILLAGE_PATH,
   ...POSTGRADUATE_ROADS, ...CHAK_SOUTH, ...BIOMEDICAL_ROADS, ...SHAW_ROADS, RESIDENCE_LANE_ONE,
   ...UNITED_ARMS, ...SCIENCE_LANES, ...ADMIN_LANES, ...MAIN_GATE_ROADS, ...LIBRARY_ROADS,
   ...CENTRAL_CLIMB, ...AVENUE_FORK, STATION_ROAD, ...MEDICAL_STREETS, PIER_ACCESS, ...PARK_AVENUES,
@@ -3789,6 +3794,7 @@ const ADDITIONAL_ROADS = [
   CHONG_WESTBOUND, CHONG_ACCESS, SUI_SLIP, YAT_EXIT, RESEARCH_LOOP, VILLAGE_RETURN, VILLAGE_SPUR,
   TAI_PO_RETURN, AVENUE_IN, MAIN_GATE_OUT, MAIN_GATE_RAMP, POOL_ENTRY, UNITED_OUT, RESIDENCE_OUT,
   CENTRAL_INNER, SHAW_RETURN, BIOMEDICAL_APPROACH, SUI_SHARED, BIOTECHNOLOGY_APPROACH, MARINE_ENTRY,
+  HALL_FOUR_ENTRY,
 ];
 
 /**
@@ -4005,7 +4011,8 @@ export function createCampusRoads(THREE, options) {
       || id === '936110793' || id === '135787437' || id === '135787429' || RESIDENCE_LANES.has(id) || id === CHU_DRIVE || id === STORES_LANE || id === ESTATES_DRIVE.id || id === CHENG_MING_SPUR || id === '970266664' || id === '970266665'
       || id === MORNINGSIDE_DRIVE || id === POMMERENKE_BRIDGE || id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
       || id === STATION_WEST || INNOPORT_LANES.has(id)
-      || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
+      || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === HALL_FOUR_ENTRY.id
+      || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || SUI_LANES.has(id) || YAT_LANES.has(id)
       || id === HIGH_VIEW_GATE || id === HIGH_VIEW_CIRCLE || VILLAGE_FORKS.has(id) || TAI_PO_LANES.has(id)
       || id === CHUNG_CHI_SLIP
@@ -4122,7 +4129,7 @@ export function createCampusRoads(THREE, options) {
       joint.nx = -0.12 / len;
       joint.nz = -1 / len;
     }
-    if (roadIds[i] === '135787441' || roadIds[i] === LEE_WOO_SING_LOOP) {
+    if (roadIds[i] === '135787441' || roadIds[i] === LEE_WOO_SING_LOOP || roadIds[i] === HALL_FOUR_LOOP) {
       const dx = frames[1].x - frames.at(-2).x;
       const dz = frames[1].z - frames.at(-2).z;
       const length = Math.hypot(dx, dz);
