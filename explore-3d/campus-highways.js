@@ -37,6 +37,19 @@ const TOLO_INLAND = [
   [882, 2177], [878, 2194], [868, 2260], [850, 2365], [770, 2780],
 ];
 
+// Shared ends of the split lanes on either side of the Lai Ping
+// roundabout. The road module draws the four arms and the ring.
+export const LAI_PING_ARM_HALF = 3 * SCALE;
+export const LAI_PING_NORTH = [551.3, 2642.7];
+export const LAI_PING_SOUTH = [559.2, 2691.9];
+export const LAI_PING_CENTRE = [544.8, 2669.8];
+
+// Set the landing above the uphill edge, then return to the
+// terrain-following grade beyond the two forks and Hung Kiu Lane.
+export function laiPingLandingY(e, s) {
+  return 7.85 - Math.max(0, hypot2(e, s, ...LAI_PING_CENTRE) - 33) * SCALE * 0.21;
+}
+
 // Tai Po Road – Ma Liu Shui, OSM 3-lane alignment along the western / southern ridge.
 const TAI_PO_ROAD = [
   [-414, 1759], [-390, 1778], [-321, 1834], [-269, 1875], [-238, 1893], [-217, 1900],
@@ -46,7 +59,8 @@ const TAI_PO_ROAD = [
   [27, 2072.2], [105.1, 2145.6], [167.6, 2201.2], [208.2, 2238.9],
   [238.6, 2268.4], [258.5, 2288.9], [279.8, 2312.9], [301.6, 2339.8],
   [334.2, 2382.5], [370.8, 2417.4], [400.5, 2442.7], [427.9, 2466], [501, 2525], [522, 2542], [529, 2551],
-  [541, 2572], [548, 2594], [559, 2692], [561, 2697], [567, 2709], [574, 2723],
+  [541, 2572], [548, 2594], [549.1, 2612.6], [549.7, 2622.9], [550.3, 2633.1],
+  LAI_PING_NORTH, LAI_PING_SOUTH, [561.2, 2696.6], [567, 2709], [574, 2723],
   [641, 2810],
 ];
 
@@ -1291,12 +1305,14 @@ export function createCampusHighways(THREE, options) {
   emitStrip(buffers.seawall, seawall, -0.2, 0.55, (f) => f.deck, (f) => f.deck);
 
   const taiPoHalf = 3.35;
-  const taiPo = prepareFrames(TAI_PO_ROAD, surveyToScene, getGroundY, taiPoHalf + 1.3, 0.18, 6);
-  for (const f of taiPo) {
+  const split = TAI_PO_ROAD.indexOf(LAI_PING_SOUTH);
+  const taiPo = prepareFrames(TAI_PO_ROAD.slice(0, split), surveyToScene, getGroundY, taiPoHalf + 1.3, 0.18, 6);
+  const south = prepareFrames(TAI_PO_ROAD.slice(split), surveyToScene, getGroundY, taiPoHalf + 1.3, 0.18, 4);
+  for (const f of [...taiPo, ...south]) {
     // Allow for the uphill edge of the pavement where the long
     // approach crosses the terrain triangles below Chung Chi.
     const lift = Math.max(0, Math.min(0.14, f.e * 0.005, (385 - f.e) * 0.005));
-    f.deck = Math.max(f.deck + lift, westJunctionY(f.e, f.s), taiPoAccessY(f.e, f.s), chungChiEntryY(f.e, f.s));
+    f.deck = Math.max(f.deck + lift, laiPingLandingY(f.e, f.s), westJunctionY(f.e, f.s), taiPoAccessY(f.e, f.s), chungChiEntryY(f.e, f.s));
   }
   // Break kerbs, retaining walls and lane markings at the
   // hillside junctions but carry the asphalt through each one.
@@ -1314,7 +1330,23 @@ export function createCampusHighways(THREE, options) {
     drawCarriageway(buffers, taiPo.slice(start - 1, end + 1), taiPoHalf, { lanes: 2, openUnderside: true });
     first = end;
   }
-  edgedRoad(taiPo.slice(first));
+  // Keep the last few metres open for turning traffic on the forks.
+  const northEnd = taiPo.findIndex((f) => f.s > LAI_PING_NORTH[1] - 8);
+  const southStart = south.findIndex((f) => f.s > LAI_PING_SOUTH[1] + 12);
+  edgedRoad(taiPo.slice(first, northEnd));
+  // Taper both sides and the skirts to the width of the turning
+  // lanes. Leave the transverse section at the footway unchanged.
+  function drawFork(frames, tip) {
+    const approach = frames.map((f) => {
+      const t = Math.max(0, 1 - Math.abs(f.dist - tip.dist) / (8 * SCALE));
+      const ratio = lerp(1, LAI_PING_ARM_HALF / taiPoHalf, t);
+      return { ...f, nx: f.nx * ratio, nz: f.nz * ratio };
+    });
+    drawCarriageway(buffers, approach, taiPoHalf, { lanes: 2 });
+  }
+  drawFork(taiPo.slice(northEnd - 1), taiPo.at(-1));
+  drawFork(south.slice(0, southStart + 1), south[0]);
+  edgedRoad(south.slice(southStart));
   addBusLayby(THREE, group, taiPo, FOUR_PILLARS.east, FOUR_PILLARS.south, getGroundY, 'main-entrance');
   addBusLayby(THREE, group, taiPo, 401.5, 2431.6, getGroundY, 'chung-chi');
 
@@ -1337,7 +1369,7 @@ export function createCampusHighways(THREE, options) {
   addMesh(THREE, group, buffers.yellow, mats.yellow, 'highway-yellow-marks');
 
   group.userData.toloFrames = coastal.length + inland.length;
-  group.userData.taiPoFrames = taiPo.length;
+  group.userData.taiPoFrames = taiPo.length + south.length;
   return group;
 }
 

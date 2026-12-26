@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { surveyToScene, sceneToSurvey } from './campus.js';
+import { LAI_PING_NORTH, LAI_PING_SOUTH, LAI_PING_ARM_HALF, LAI_PING_CENTRE, laiPingLandingY } from './campus-highways.js';
 import { pointInHighwayCorridor, MEDICAL_CIRCLE_Y, CHAK_CIRCLE_Y, westJunctionY, taiPoAccessY, chungChiEntryY } from './campus-highways.js';
 import { medicalPodiumY } from './landmarks/shaw-west.js';
 import { inScienceParkFootprint } from './landmarks/science-park.js';
@@ -645,14 +646,39 @@ const LAI_PING_ENTRY = '214589617';
 const LAI_PING_WEST = [466.5, 2647.8];
 const LAI_PING_JOIN = [485.8, 2654.7];
 const LAI_PING_FORK = [513.9, 2666.5];
+// Clockwise arcs through the six road mouths. Retain the intermediate
+// mapped vertices so the approaches meet the ring at a common sample.
+const LAI_PING_ARCS = [
+  { id: '1365978933', points: [[537, 2675.5], [536, 2673.2], [535.4, 2670.4],
+    [535.7, 2667.4], [536.5, 2665]] },
+  { id: '1365978934', points: [[536.5, 2665], [538, 2663.2], [540, 2661.7],
+    [542.6, 2660.7], [545.1, 2660.5], [547.4, 2660.7], [549.7, 2661.7],
+    [551, 2662.7], [553.1, 2664.8]] },
+  { id: '1064213938', points: [[553.1, 2664.8], [553.7, 2666.6], [554.2, 2668.5],
+    [554.2, 2670.6], [553.8, 2672.7], [553.2, 2674.1], [551.9, 2676],
+    [550.8, 2677], [549.5, 2678], [548, 2678.6], [546.2, 2679.1],
+    [544, 2679.1], [541.9, 2678.7], [540.2, 2678], [538.8, 2677], [537, 2675.5]] },
+];
+const LAI_PING_RING = new Set(LAI_PING_ARCS.map((r) => r.id));
+const LAI_PING_ARMS = [
+  { id: '214589608', points: [[540, 2661.7], [544.9, 2655.6], [547.2, 2651.1], LAI_PING_NORTH] },
+  { id: '214589620', points: [LAI_PING_NORTH, [554.7, 2652.3], [554.7, 2655.6],
+    [554.7, 2658], [553.1, 2664.8]] },
+  { id: '214589611', points: [[553.8, 2672.7], [556.9, 2677.1], [559.3, 2681.6],
+    [560.4, 2684], LAI_PING_SOUTH] },
+  { id: '584589616', points: [LAI_PING_SOUTH, [550.9, 2689.3], [549.1, 2687.4],
+    [546.8, 2684.7], [541.9, 2678.7]] },
+];
+const LAI_PING_TURNS = new Set(LAI_PING_ARMS.map((r) => r.id));
 const LAI_PING_LINKS = [
+  ...LAI_PING_ARCS, ...LAI_PING_ARMS,
   { id: '1365978923', points: [LAI_PING_WEST, [470, 2647.1], [473.1, 2647.1],
     [478.2, 2648.9], [481.7, 2650.8], LAI_PING_JOIN] },
   { id: '1365978920', points: [LAI_PING_JOIN, [479.4, 2655], [476.3, 2653.7],
     [471.4, 2651.6], LAI_PING_WEST] },
   { id: '1365978928', points: [LAI_PING_FORK, LAI_PING_JOIN] },
 ];
-const LAI_PING_LANES = new Set([LAI_PING_EXIT, LAI_PING_ENTRY, '1365978923', '1365978920']);
+const LAI_PING_LANES = new Set([LAI_PING_EXIT, LAI_PING_ENTRY, ...LAI_PING_TURNS, '1365978923', '1365978920']);
 
 // The two one-way legs meet at the northern tip of the divider.
 // Treating them as a continuous hairpin folds the inner road edge.
@@ -2409,6 +2435,9 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (s > 2630 && s < 2710 && e > 520 && e < 580
+    && (hypot2(e, s, ...LAI_PING_CENTRE) < 20 || hypot2(e, s, ...LAI_PING_NORTH) < 11
+      || hypot2(e, s, ...LAI_PING_SOUTH) < 15)) return true;
   if (e < -280 && s > 820 && s < 890
     && (hypot2(e, s, -297.7, 833.7) < 7 || hypot2(e, s, -322.2, 869.3) < 10)) return true;
   if (e < -180 && s > 900 && s < 970 && hypot2(e, s, ...YAU_KING_FORK) < 23) return true;
@@ -2579,6 +2608,9 @@ function roadProfile(frames, getGroundY, opts) {
       a.h.deck += lift;
       b.h.deck += lift;
     }
+  }
+  if (opts.laiPing || opts.hungKiu) {
+    for (const { frame, h } of samples) h.deck = Math.max(h.deck, laiPingLandingY(frame.e, frame.s));
   }
   if (opts.northRim) {
     // The horizon blend raises the northern terrain after roads are built.
@@ -2761,6 +2793,7 @@ function emitRoundaboutIsland(buffers, frames, half, deckOf, getGroundY, circle)
   const [cx, cz] = surveyToScene(...circle);
   const turf = buffers.verge;
   const centreY = circle === SHAW_CENTRE ? SHAW_TURN_Y + 0.1
+    : circle === LAI_PING_CENTRE ? deckOf(frames[0]) + 0.1
     : circle === UNITED_CIRCLE ? UNITED_LANDING_Y + 0.1
     : circle === MEDICAL_CENTRE_POINT
     ? MEDICAL_CIRCLE_Y + 0.1
@@ -3912,7 +3945,7 @@ const GRADED_JUNCTIONS = new Set([
   ...CLINIC_ROAD, ...NEW_ASIA_TURNS, ...AVENUE_BRANCHES, ...POND_ACCESS,
 ]);
 const PRESERVE_ROAD_KNOTS = new Set([
-  ...LAI_PING_LANES, '1365978928',
+  ...LAI_PING_LANES, ...LAI_PING_RING, '1365978928',
   ...GRADED_JUNCTIONS, '41384949', ...CHAK_UPPER_CIRCLE,
 ]);
 // Only these roads share the junction taper and maximum grade. Apply
@@ -3927,10 +3960,10 @@ const MATCHED_ROAD_GRADES = new Set([
   ...INNOPORT_LANES,
 ]);
 const CONTINUOUS_SKIRTS = new Set([
-  ...SILICON_ROADS,
+  ...SILICON_ROADS, '157658087',
   ...YAU_KING_LANES, ...POK_YIN_ARCS, '721592474', '721592482', '157735226',
   ...POK_YIN_LANES,
-  ...LAI_PING_LANES, '1365978928',
+  ...LAI_PING_LANES, ...LAI_PING_RING, '1365978928',
   ...VILLAGE_BEND,
   VILLAGE_PATH, WEST_CIRCUIT, SHAW_LANE, RESIDENCE_LANE_ONE, RESIDENCE_LANE_TWO, ...LIBRARY_ROADS,
   '41384949', '41384950', UNITED_ROAD, UNITED_CRESCENT, RESIDENCE_THREE, RESIDENCE_MAIN,
@@ -4122,7 +4155,7 @@ export function createCampusRoads(THREE, options) {
       roadMargins.push(0.8);
     }
     if (VILLAGE_BEND.has(id)) bendSteps.set(rawRoads.length, 0.55);
-    if (LAI_PING_LANES.has(id) || id === '1365978928') bendSteps.set(rawRoads.length, 0.55);
+    if (LAI_PING_LANES.has(id) || LAI_PING_RING.has(id) || id === '1365978928') bendSteps.set(rawRoads.length, 0.55);
     if (POK_YIN_LANES.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (YAU_KING_LANES.has(id) || POK_YIN_ARCS.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (SILICON_ROADS.has(id)) bendSteps.set(rawRoads.length, 0.55);
@@ -4174,7 +4207,7 @@ export function createCampusRoads(THREE, options) {
     const single = SILICON_ROADS.has(id)
       || YAU_KING_LANES.has(id)
       || POK_YIN_LANES.has(id)
-      || LAI_PING_LANES.has(id)
+      || (LAI_PING_LANES.has(id) && !LAI_PING_TURNS.has(id))
       || VILLAGE_BEND.has(id)
       || id === MEDICAL_DRIVE || id === PIER_SLIP || id === WEST_ARCADE || PARK_SERVICE.has(id) || id === '962850266' || id === '1481293106' || id === '1213043953' || id === '138220803'
       || id === '936110793' || id === '135787437' || id === '135787429' || RESIDENCE_LANES.has(id) || id === CHU_DRIVE || id === STORES_LANE || id === ESTATES_DRIVE.id || id === CHENG_MING_SPUR || id === '970266664' || id === '970266665'
@@ -4188,7 +4221,9 @@ export function createCampusRoads(THREE, options) {
       || RESEARCH_DRIVES.has(id) || id === WATER_SPORTS_ACCESS || id === WATER_SPORTS_SOUTH
       || id === MARINE_EXIT || id === MARINE_ENTRY.id || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = POK_YIN_ARCS.has(id) ? 2.7 * SCALE
+    const width = LAI_PING_RING.has(id) ? 5.65 * SCALE
+      : LAI_PING_TURNS.has(id) ? LAI_PING_ARM_HALF
+      : POK_YIN_ARCS.has(id) ? 2.7 * SCALE
       : id === '1365978928' ? 3.15 * SCALE
       : id === FUNG_KING_HEY_DRIVE || id === '230238512' ? 2.1 * SCALE
       : id === FUNG_KING_HEY_SPUR || id === LEUNG_KAU_KUI_LOOP ? 2.55 * SCALE
@@ -4290,7 +4325,7 @@ export function createCampusRoads(THREE, options) {
   for (let i = 0; i < smoothedRoads.length; i++) {
     const line = smoothedRoads[i];
     const half = roadHalves[i];
-    const sidewalk = half >= 2.0;
+    const sidewalk = half >= 2.0 && !LAI_PING_RING.has(roadIds[i]);
     const frames = framesFromSurvey(line);
     // The two village roads narrow as they divide. Scale the lateral
     // offsets over the last 17 m, inside the open junction. Keep the
@@ -4321,7 +4356,8 @@ export function createCampusRoads(THREE, options) {
         f.nz = dx / length;
       }
     }
-    const circle = POK_YIN_ARCS.has(roadIds[i]) ? POK_YIN_CENTRE
+    const circle = LAI_PING_RING.has(roadIds[i]) ? LAI_PING_CENTRE
+      : POK_YIN_ARCS.has(roadIds[i]) ? POK_YIN_CENTRE
       : roadIds[i] === BIOTECHNOLOGY_CIRCLE ? BIOTECHNOLOGY_CENTRE
       : roadIds[i] === CHONG_TURN ? CHONG_CENTRE
       : roadIds[i] === SHAW_TURN || roadIds[i] === SHAW_RETURN.id ? SHAW_CENTRE
@@ -4366,14 +4402,15 @@ export function createCampusRoads(THREE, options) {
       const profile = {
         half,
         sidewalk,
-        markings: half > SINGLE_LANE_HALF,
+        markings: half > SINGLE_LANE_HALF && !LAI_PING_TURNS.has(roadIds[i]),
         divided: CHAK_DECKS.has(roadIds[i]) || SCIENCE_PARK_PAIR.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]),
         gateApproach: roadIds[i] === CHUNG_CHI_SLIP || roadIds[i] === CHUNG_CHI_LOWER ? roadIds[i] : null,
         taiPoAccess: TAI_PO_LANES.has(roadIds[i]),
         westJunction: roadIds[i] === HIGH_VIEW || roadIds[i] === '517791860',
         northRim: roadIds[i] === '914973801'
           || (roadIds[i] === '914973825' && run[0].e < 150),
-        laiPing: LAI_PING_LANES.has(roadIds[i]) || roadIds[i] === '1365978928' || roadIds[i] === '214589614',
+        hungKiu: roadIds[i] === '157658087',
+        laiPing: LAI_PING_RING.has(roadIds[i]) || LAI_PING_LANES.has(roadIds[i]) || roadIds[i] === '1365978928' || roadIds[i] === '214589614',
         stationRoad: roadIds[i] === STATION_ROAD,
         sideClearance: roadIds[i] === SILICON_DRIVE ? underSiliconLane : null,
         continuousSkirt: CONTINUOUS_SKIRTS.has(roadIds[i]),
