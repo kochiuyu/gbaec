@@ -491,6 +491,7 @@ let harbourRoot = null;
 let campusRoads = null;
 let campusRailway = null;
 let stationBackdrop = null;
+let medicalCentre = null;
 let highwayRoot = null;
 let coastlineRoot = null;
 let cycleTrackRoot = null;
@@ -1976,9 +1977,10 @@ function tick(ts) {
   }
   updateRouteRibbon(ts);
   if (stationBackdrop) {
-    // Only the close station walk uses the photographic foreground slope.
+    // The station walk includes a close-up hospital. Show one model at a time.
     stationBackdrop.visible = state.mode === 'guide'
       || (state.mode === 'walk' && runtime.camera.position.x > -31);
+    if (medicalCentre) medicalCentre.visible = !stationBackdrop.visible;
   }
   renderExplore();
   // applyExploreScene paints the Rev 91 beige sky; restore campus daylight after it.
@@ -2188,6 +2190,8 @@ async function boot() {
 
     stationBackdrop = runtime.route.getObjectByName('station-hillside-backdrop');
     if (stationBackdrop) stationBackdrop.visible = false;
+    medicalCentre = landmarkRoot.getObjectByName('cuhk-medical-centre');
+    if (medicalCentre) medicalCentre.userData.noBatch = true;
     const cytInteriorGroup = runtime.route.getObjectByName('cyt-walkthrough-interior');
 
     staticBatchRoot = new THREE.Group();
@@ -2227,6 +2231,8 @@ async function boot() {
     if (stationBackdrop) {
       batchStats.push(batchStaticGroup(THREE, stationBackdrop, { includeHiddenRoot: true }));
     }
+
+    if (medicalCentre) batchStats.push(batchStaticGroup(THREE, medicalCentre));
 
     // Keep each vehicle's identity, parent, transforms and animation data.
     for (const vehicle of vehicles) {
