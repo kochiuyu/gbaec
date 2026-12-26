@@ -1,3 +1,4 @@
+import { journeyMap } from './shuttle-journey.js';
 import { setupTripDialog } from './shuttle-trip.js';
 import { createRouteOverview } from './shuttle-overview.js';
 
@@ -12,6 +13,8 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
   const stops = new Map(data.stops.map((s) => [s.id, s]));
   const groups = new Map();
   const target = camera.position.clone(), delta = target.clone(), screen = target.clone();
+  const journeyPanel = document.getElementById('journey');
+  let journey = null, fitting = false;
   let following = false;
   let visits = [], markers = [];
   let lastState = '';
@@ -29,6 +32,13 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
 
   function detach() {
     if (overview.active) overview.close();
+    if (journey && !fitting) {
+      journey = null;
+      journeyPanel.hidden = true;
+      if (layer.activeBus) layer.activeBus.holder.visible = true;
+      pins.replaceChildren(...markers.map(m => m.button));
+      lastState = '';
+    }
     if (!following) return;
     following = false;
     controls.enablePan = true;
@@ -161,7 +171,36 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
     projectPins();
   }
 
+  function fitJourney() {
+    // Focusing the campus resets ordinary tours via jumpTo → detach.
+    fitting = true;
+    try {
+      overview.show(journey, journey.markers, 'Entire journey');
+    } finally {
+      fitting = false;
+    }
+  }
+
+  function showJourney(trip, name, reopen) {
+    detach();
+    details.open = false;
+    journey = journeyMap(trip, name, layer, data, document.getElementById('journey-steps'));
+    layer.activeBus.holder.visible = false;
+    pins.replaceChildren(...journey.markers.map(m => m.button));
+    journeyPanel.hidden = false;
+    panel.scrollTop = 0;
+    document.getElementById('journey-plan').onclick = reopen;
+    fitJourney();
+    document.getElementById('journey-plan').focus({ preventScroll: true });
+  }
+  document.getElementById('journey-fit').addEventListener('click', fitJourney);
+  document.getElementById('journey-close').addEventListener('click', () => {
+    showRoute();
+    service.focus({ preventScroll: true });
+  });
+
   function update() {
+    if (journey) return;
     const bus = layer.activeBus;
     if (!bus) return;
     const { curve, nextStop, paused } = bus;
@@ -208,10 +247,10 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
   get('next').addEventListener('click', () => visit(layer.activeBus.nextStop));
   get('overview').addEventListener('click', showRoute);
   controls.addEventListener('start', () => {
-    if (overview.active) overview.close();
+    if (!journey && overview.active) overview.close();
   });
   const resize = new ResizeObserver(() => {
-    if (overview.active && !details.open) showRoute();
+    if (overview.active && !details.open) journey ? fitJourney() : showRoute();
   });
   resize.observe(pins);
   resize.observe(panel);
@@ -235,9 +274,10 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
   get('tour').addEventListener('click', startTour);
   get('speed').addEventListener('change', (event) => layer.setSpeed(Number(event.target.value)));
   setupTripDialog(data, (leg) => {
+    detach();
     service.value = leg.route.id;
     choose(leg);
-  });
+  }, showJourney);
   service.addEventListener('change', () => choose());
   choose();
 

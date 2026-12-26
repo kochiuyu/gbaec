@@ -55,11 +55,12 @@ export function createRouteOverview(pins, panel, camera, focus) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('aria-hidden', 'true');
   const screen = camera.position.clone();
-  let width, height, vehicle;
+  let width, height, vehicle, redraw;
+  const lastView = camera.matrixWorld.clone();
 
   function project(point) {
     screen.copy(point).project(camera);
-    return { x: (1 + screen.x) * width / 2, y: (1 - screen.y) * height / 2 };
+    return { x: (1 + screen.x) * width / 2, y: (1 - screen.y) * height / 2, z: screen.z };
   }
 
   function draw(tag, attrs) {
@@ -86,15 +87,44 @@ export function createRouteOverview(pins, panel, camera, focus) {
     camera.updateMatrixWorld();
     pins.classList.add('is-overview');
     pins.prepend(svg);
+    redraw = curve.traces ? () => paint(curve, markers, bounds) : null;
+    paint(curve, markers, bounds);
+  }
+
+  function paint(curve, markers, bounds) {
+    lastView.copy(camera.matrixWorld);
     svg.replaceChildren();
-    // A constant-width trace remains legible above trees and at campus scale.
-    const points = curve.points.map(project).map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
-    draw('polyline', { points, stroke: 'white', 'stroke-width': 7 });
-    draw('polyline', { points, stroke: 'var(--route-color)', 'stroke-width': 4 });
+    // Split at the camera plane when orbiting the map, so hidden bends
+    // cannot turn into straight shortcuts between visible points.
     const placed = [];
+    for (const trace of curve.traces || [{ points: curve.points, color: 'var(--route-color)' }]) {
+      let run = [];
+      function stroke() {
+        if (run.length < 2) return;
+        const points = run.join(' ');
+        draw('polyline', { points, stroke: 'white', 'stroke-width': 7 });
+        const line = draw('polyline', { points, stroke: trace.color, 'stroke-width': 4 });
+        if (trace.walk) line.setAttribute('stroke-dasharray', '3 6');
+      }
+      for (const point of trace.points) {
+        const p = project(point);
+        if (Math.abs(p.z) > 1) {
+          stroke();
+          run = [];
+          continue;
+        }
+        run.push(p.x.toFixed(1) + ',' + p.y.toFixed(1));
+        // Reserve space for even a very short walk between adjacent bays.
+        if (trace.walk) placed.push({ ...p, width: 9, height: 9 });
+      }
+      stroke();
+    }
     for (const { button } of markers) button.hidden = false;
     for (const { button, point } of markers) {
       const anchor = project(point);
+      button.hidden = Math.abs(anchor.z) > 1 || anchor.x < 0 || anchor.y < 0 ||
+        anchor.x > width || anchor.y > height;
+      if (button.hidden) continue;
       const pos = labelPosition(anchor, button.offsetWidth, button.offsetHeight, bounds, placed);
       placed.push(pos);
       button.style.transform = 'translate(' + pos.x + 'px,' + pos.y + 'px) translate(-50%, -50%)';
@@ -104,10 +134,15 @@ export function createRouteOverview(pins, panel, camera, focus) {
       draw('line', { ...line, stroke: 'var(--plum)', 'stroke-width': 1.5 });
       draw('circle', { cx: anchor.x, cy: anchor.y, r: 3, fill: 'var(--plum)', stroke: 'white' });
     }
+    if (curve.traces) return;
     vehicle = draw('circle', { r: 6, fill: '#ffcf62', stroke: 'var(--plum-deep)', 'stroke-width': 2 });
   }
 
   function move(bus) {
+    if (redraw) {
+      if (!lastView.equals(camera.matrixWorld)) redraw();
+      return;
+    }
     const { x, y } = project(bus.mesh.position);
     vehicle.setAttribute('cx', x);
     vehicle.setAttribute('cy', y);
@@ -117,6 +152,7 @@ export function createRouteOverview(pins, panel, camera, focus) {
   function close() {
     pins.classList.remove('is-overview');
     svg.remove();
+    redraw = null;
   }
 
   return { show, move, close, get active() { return svg.isConnected; } };

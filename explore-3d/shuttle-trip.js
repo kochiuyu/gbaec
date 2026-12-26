@@ -39,10 +39,10 @@ function availability(days) {
   return days.map(day => periods[day]).join(' / ');
 }
 
-export function setupTripDialog(data, showLeg) {
+export function setupTripDialog(data, showLeg, showJourney) {
   const get = key => document.getElementById('trip-' + key);
   const dialog = get('dialog'), from = get('from'), to = get('to');
-  const period = get('period'), visitor = get('visitor');
+  const period = get('period'), visitor = get('visitor'), walking = get('walk');
   const results = get('results'), status = get('status');
   const plan = createTripPlanner(data);
   const routes = new Map(data.routes.filter(r => r.type === 'shuttle').map(r => [r.id, r]));
@@ -60,6 +60,17 @@ export function setupTripDialog(data, showLeg) {
     for (const id of ids) select.add(new Option(name(id), id));
   }
   for (const [key, label] of Object.entries(periods)) period.add(new Option(label, key));
+
+  function walk(leg) {
+    const li = node('li', '', 'trip-on-foot');
+    li.append(node('strong', 'Walk about ' + leg.metres + ' m'),
+      node('p', name(leg.from) + ' → ' + name(leg.to)));
+    for (const id of [leg.from, leg.to]) {
+      const works = stops.get(id).works;
+      if (works) li.append(link('Temporary stop', data.notices[works]));
+    }
+    return li;
+  }
 
   function ride(leg, last) {
     const { route, from: start, to: end } = leg;
@@ -99,15 +110,15 @@ export function setupTripDialog(data, showLeg) {
       status.textContent = 'You’re already at this stop. No bus needed.';
       return;
     }
-    const trips = plan(from.value, to.value, period.value, visitor.checked);
+    const trips = plan(from.value, to.value, period.value, visitor.checked, walking.checked);
     if (!trips.length) {
       status.textContent = 'No connection found for these stops and services.';
       const canBoard = ids => ids.some(id => routes.get(id).stops.slice(0, -1).includes(from.value));
       const canExit = ids => ids.some(id => routes.get(id).stops.slice(1).includes(to.value));
       let hint = visitor.checked ? 'Choose stops served by the paid minibuses.' :
-        'Check the travel direction. The planner does not include walks between different stops.';
-      if (!canBoard(stops.get(from.value).routes)) hint = name(from.value) + ' is a final stop only.';
-      if (!canExit(stops.get(to.value).routes)) hint = name(to.value) + ' is a departure stop only.';
+        walking.checked ? 'Check direction and service availability.' : 'Try including short walks between stops.';
+      if (!walking.checked && !canBoard(stops.get(from.value).routes)) hint = name(from.value) + ' is a final stop only.';
+      if (!walking.checked && !canExit(stops.get(to.value).routes)) hint = name(to.value) + ' is a departure stop only.';
       results.append(node('p', hint + (period.value === 'all' ? '' : ' Try all service periods.'), 'trip-note'));
       return;
     }
@@ -115,15 +126,27 @@ export function setupTripDialog(data, showLeg) {
     for (const [i, trip] of trips.entries()) {
       const card = node('details', '', 'trip-card');
       const summary = node('summary');
-      const changes = trip.legs.length - 1;
-      const type = changes ? changes + (changes === 1 ? ' transfer' : ' transfers') : 'Direct';
-      const count = trip.stops + (trip.stops === 1 ? ' stop' : ' stops');
-      const labels = trip.legs.map(({ route }) => (isPaid(route) ? 'Paid ' : '') + route.shortName);
-      summary.append(node('strong', labels.join(' → ')), node('span', type + ' · ' + count),
-        node('small', availability(trip.periods)));
+      const changes = trip.buses - 1;
+      const type = changes > 0 ? changes + (changes === 1 ? ' transfer' : ' transfers')
+        : trip.metres ? '' : 'Direct';
+      const count = trip.stops && trip.stops + (trip.stops === 1 ? ' stop' : ' stops');
+      const distance = trip.metres && '~' + trip.metres + ' m on foot';
+      const labels = trip.legs.map(({ route }) => route ? (isPaid(route) ? 'Paid ' : '') + route.shortName : 'Walk');
+      summary.append(node('strong', labels.join(' → ')),
+        node('span', [type, count, distance].filter(Boolean).join(' · ')),
+        node('small', trip.buses ? availability(trip.periods) : 'Walk only'));
+      const view = node('button', 'Show entire journey', 'trip-show');
+      view.type = 'button';
+      view.addEventListener('click', () => {
+        dialog.close();
+        showJourney(trip, name, () => {
+          dialog.showModal();
+          view.focus();
+        });
+      });
       const steps = node('ol');
-      trip.legs.forEach((leg, j) => steps.append(ride(leg, j === changes)));
-      card.append(summary, steps);
+      trip.legs.forEach((leg, j) => steps.append(leg.route ? ride(leg, !trip.legs[j + 1]?.route) : walk(leg)));
+      card.append(summary, view, steps);
       card.open = i === 0;
       results.append(card);
     }
@@ -135,6 +158,6 @@ export function setupTripDialog(data, showLeg) {
     [from.value, to.value] = [to.value, from.value];
     render();
   });
-  for (const input of [from, to, visitor, period]) input.addEventListener('change', render);
+  for (const input of [from, to, visitor, period, walking]) input.addEventListener('change', render);
   render();
 }

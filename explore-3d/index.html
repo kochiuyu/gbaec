@@ -57,6 +57,14 @@
     </div>
 
     <section id="shuttle-panel" aria-label="Shuttle service" hidden>
+      <div id="journey" hidden>
+        <div class="shuttle-controls">
+          <button type="button" id="journey-plan" aria-haspopup="dialog">Plan trip</button>
+          <button type="button" id="journey-fit">Fit journey</button>
+          <button type="button" id="journey-close">Bus tours</button>
+        </div>
+        <ol id="journey-steps" aria-label="Journey steps"></ol>
+      </div>
       <div class="shuttle-controls">
         <select id="shuttle-service" aria-label="Choose a campus bus"></select>
         <button type="button" id="shuttle-find">Find bus</button>
@@ -154,7 +162,8 @@
         <select id="trip-period"><option value="all">All service periods</option></select>
       </label>
       <label class="trip-visitor"><input type="checkbox" id="trip-visitor"> Visitors · paid minibuses only</label>
-      <p class="trip-note">Other buses are for CUHK students and staff only. Check departure times before travelling. Transfers use the same mapped stop.</p>
+      <label class="trip-visitor"><input type="checkbox" id="trip-walk" checked> Include short walks between stops</label>
+      <p class="trip-note">Other buses are for CUHK students and staff only. Check departure times. Walks are approximate. Follow marked crossings and local signs.</p>
       <p id="trip-status" role="status"></p>
       <div id="trip-results"></div>
     </div>
