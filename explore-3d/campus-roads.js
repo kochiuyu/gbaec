@@ -272,10 +272,17 @@ const CHUNG_CHI_SERVICE = '135098354';
 const CHUNG_CHI_UPPER = '135098350';
 const CHUNG_CHI_MAIN = new Set([CHUNG_CHI_LOWER, CHUNG_CHI_MIDDLE, CHUNG_CHI_UPPER]);
 const CHUNG_CHI_GATE = [357.8, 2298.1];
+const POMMERENKE_BRIDGE = '230129217';
+const POMMERENKE_TURN = [403.6, 1991.2];
+const MOORE_DRIVE = '230129222';
+const MOORE_TURN = [488.3, 2072.2];
+const POND_NORTH = '33278102';
+const POND_RESIDENTIAL = '33412221';
 const POND_SOUTH = '33278107';
 const HO_TIM_FORK = '1379114318';
 const HO_TIM_LINK = '33278110';
 const POND_THROUGH = '1379114317';
+const POND_ACCESS = new Set([POMMERENKE_BRIDGE, MOORE_DRIVE, POND_NORTH, POND_RESIDENTIAL]);
 const POND_WEST = new Set([POND_SOUTH, HO_TIM_FORK, HO_TIM_LINK, POND_THROUGH]);
 const STATION_WEST = '33278151';
 const INNOPORT_DRIVE = '142226522';
@@ -503,20 +510,29 @@ function fitCampusRoad(id, line) {
     // and continue to the adjacent Kwok squash courts.
     return [line[0], [682.6, 1881], [678, 1876], [659, 1870], line.at(-1)];
   }
-  if (id === '33278102') {
+  if (id === POND_NORTH) {
     // Pond Crescent follows the lake side of the dining hall. Stay
     // outside its two projecting ends and the west corner of YIA.
     return [
-      ...line.slice(0, 12), [518, 2075], [545, 2077.6], [566, 2079.6],
+      ...line.slice(0, 11), MOORE_TURN, [502, 2073], [518, 2075], [545, 2077.6], [566, 2079.6],
       [580, 2082.6], POND_JUNCTION, ...line.slice(15, 17), [630, 2119], line.at(-1),
     ];
   }
-  if (id === '33412221') {
+  if (id === POMMERENKE_BRIDGE) {
+    // The bridge reaches the student centre above the slope. Stop at
+    // the approach to the facade and tie the other end into the bend.
+    return [[427, 1996.5], [422, 1992], [416, 1991.2], POMMERENKE_TURN];
+  }
+  if (id === POND_RESIDENTIAL) {
     // Carry the upper bend around the west corner of Kunkle.
     return [
-      line[0], [386.5, 2041], [396, 2026], [403.6, 2000.8], [403.6, 1985.8], [402.3, 1971.8],
-      [407.6, 1960.6], ...line.slice(5, 15), HUA_LIEN_TURN,
-      ...line.slice(16, 23), YING_LIN_TURN, ...line.slice(23, 26), POND_JUNCTION,
+      line[0], [386.5, 2041], [396, 2026], [403.6, 2000.8], POMMERENKE_TURN, [403.6, 1985.8], [402.3, 1971.8],
+      [407.6, 1960.6], [422, 1949], [434, 1941], [441, 1939],
+      [448, 1940], [457, 1947], [471, 1961], [480, 1971], [484.5, 1979],
+      [487, 1990], [490, 2001], [495, 2008], [503, 2012], [519, 2015],
+      line[14], [553, 2007], HUA_LIEN_TURN,
+      ...line.slice(16, 23), YING_LIN_TURN, [595, 2067],
+      [594, 2074], POND_JUNCTION,
     ];
   }
   if (id === CHUNG_CHI_HOSTELS) {
@@ -668,7 +684,7 @@ function fitCampusRoad(id, line) {
   return line;
 }
 
-function smoothResample(line, step = STEP_M) {
+function smoothResample(line, step = STEP_M, keepCorners = false) {
   const pts = dedupe(line);
   if (pts.length < 2) return pts;
   const closed = isClosed(pts);
@@ -684,6 +700,9 @@ function smoothResample(line, step = STEP_M) {
     return out;
   }
   const dense = [];
+  // Retain the spline knots on roads with side branches. Otherwise
+  // decimation can skip a junction needed to match the two deck heights.
+  const knots = new Set();
   const count = src.length;
   const last = closed ? count : count - 1;
   for (let i = 0; i < last; i++) {
@@ -695,6 +714,7 @@ function smoothResample(line, step = STEP_M) {
     const d = closed || i < last - 1 ? p3 : p2;
     const segLen = hypot2(p1[0], p1[1], p2[0], p2[1]);
     const n = Math.max(2, Math.ceil(segLen / Math.min(step, Math.max(1.6, step * 0.45))));
+    if (keepCorners) knots.add(dense.length);
     for (let k = 0; k < n; k++) dense.push(catmullRom(a, p1, p2, d, k / n));
   }
   dense.push(closed ? src[0] : src[src.length - 1]);
@@ -702,7 +722,7 @@ function smoothResample(line, step = STEP_M) {
   let acc = 0;
   for (let i = 1; i < dense.length; i++) {
     acc += hypot2(dense[i - 1][0], dense[i - 1][1], dense[i][0], dense[i][1]);
-    if (acc >= step || i === dense.length - 1) {
+    if (acc >= step || knots.has(i) || i === dense.length - 1) {
       out.push(dense[i]);
       acc = 0;
     }
@@ -1222,6 +1242,9 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (hypot2(e, s, ...POMMERENKE_TURN) < 9 || hypot2(e, s, ...MOORE_TURN) < 10
+    || hypot2(e, s, ...HUA_LIEN_TURN) < 10 || hypot2(e, s, ...YING_LIN_TURN) < 9
+    || hypot2(e, s, ...POND_JUNCTION) < 12) return true;
   if (hypot2(e, s, 308.8, 1848.9) < 12 || hypot2(e, s, 376.1, 1977.4) < 12
     || hypot2(e, s, 374.5, 2051.8) < 22) return true;
   if (hypot2(e, s, ...CHUNG_CHI_GATE) < 11 || hypot2(e, s, 304.6, 2149.3) < 13) return true;
@@ -2543,7 +2566,7 @@ export function createCampusRoads(THREE, options) {
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
     if (id === CHAPEL_ROAD) bendSteps.set(rawRoads.length, 0.8);
     if (id === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(id)) bendSteps.set(rawRoads.length, 0.9);
-    if (POND_WEST.has(id)) bendSteps.set(rawRoads.length, 1.0);
+    if (POND_ACCESS.has(id) || POND_WEST.has(id)) bendSteps.set(rawRoads.length, 1.0);
     if (id === STATION_WEST || INNOPORT_LANES.has(id)) bendSteps.set(rawRoads.length, 0.5);
     if (id === STATION_ROAD || STATION_CIRCLES.has(id) || id === STATION_RETURN) {
       bendSteps.set(rawRoads.length, 0.85);
@@ -2557,12 +2580,14 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
+    const single = id === POMMERENKE_BRIDGE || id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
       || id === STATION_WEST || INNOPORT_LANES.has(id)
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = id === CHAPEL_ROAD ? 2.68 * SCALE
+    const width = id === POND_RESIDENTIAL ? 2.9 * SCALE
+      : id === POND_NORTH ? 3.35 * SCALE
+      : id === CHAPEL_ROAD ? 2.68 * SCALE
       : CHUNG_CHI_MAIN.has(id) ? 3.35 * SCALE
       : SCIENCE_PARK_PAIR.has(id) ? 3.65 * SCALE
       : id === BIOTECHNOLOGY_SOUTH ? 1.86 : road.half;
@@ -2585,7 +2610,7 @@ export function createCampusRoads(THREE, options) {
   // In six-metre gaps, sample more densely to keep the quarter-edge
   // clearance discs inside the channel without reducing their margins.
   const smoothedRoads = rawRoads.map((line, i) =>
-    smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M));
+    smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M, POND_ACCESS.has(roadIds[i])));
   const roadFrames = [];
   const surveyRoads = [];
   const sections = [];
@@ -2639,6 +2664,7 @@ export function createCampusRoads(THREE, options) {
         divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
         stationRoad: roadIds[i] === STATION_ROAD,
         getTerrainY: roadIds[i] === CHAPEL_ROAD || roadIds[i] === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(roadIds[i])
+          || POND_ACCESS.has(roadIds[i])
           || POND_WEST.has(roadIds[i]) || roadIds[i] === STATION_WEST || INNOPORT_LANES.has(roadIds[i])
           ? options.getTerrainY : null,
         circle,
@@ -2682,6 +2708,14 @@ export function createCampusRoads(THREE, options) {
         [277, 2102], ...line.slice(2)];
     } else if (line[0][0] === 282 && line[0][1] === 2136) {
       walk = [[290, 2136], ...line.slice(1)];
+    }
+    // Keep the path ends clear of the projecting eaves at Pommerenke
+    // and Chung Chi Tang, including the last half-width of the paving.
+    if (line[0][0] === 461 && line[0][1] === 2029) walk[0] = [461, 2030.5];
+    if (line[0][0] === 534 && line[0][1] === 2038) walk[0] = [534, 2035];
+    // Pass north of the low pavilion on the library approach.
+    if (line[0][0] === 478 && line[0][1] === 2027 && line[1][0] === 489) {
+      walk = [line[0], [491, 2029], [506, 2029], [516, 2033], [534, 2035]];
     }
     // The simplified Waterfront Avenue chord cuts through the canopy.
     // Follow the outside of its east supports to the 6E entrance.
