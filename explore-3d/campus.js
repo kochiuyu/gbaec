@@ -3,6 +3,7 @@
  * Survey metres come from harbour-dispatch; scene units match walkthrough.js.
  */
 import * as THREE from 'three';
+import { SILICON_BASE, SILICON_COURTS, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
@@ -1679,22 +1680,49 @@ export function buildCampus(data) {
       return;
     }
     kept += 1;
-    const height = Math.max(3.2, b.h * SCALE);
+    const podium = index === SILICON_PODIUM;
+    const overDrive = podium || GREENWOOD_TOWERS.includes(index);
     const e = b.r.reduce((s, p) => s + p[0], 0) / b.r.length;
     const s = b.r.reduce((s0, p) => s0 + p[1], 0) / b.r.length;
-    const y = sampler.sceneHeight(e, s, flatten);
+    // The service road passes beneath Silicon Lane. Keep the existing
+    // roof elevations and start the upper shells at a common soffit,
+    // about 5.8 m above the road in this model.
+    const ground = sampler.sceneHeight(e, s, flatten);
+    const y = overDrive ? 3.35 : ground;
+    const height = Math.max(3.2, b.h * SCALE - (y - ground));
     const style = buildingStyle(index, b.h, e, s, b.n || b.name);
-    const floors = Math.max(1, Math.round(b.h / 3.35));
+    const floors = Math.max(1, Math.round((overDrive ? height / SCALE : b.h) / 3.35));
     const storeyH = height / floors;
     const plinthH = Math.min(storeyH * 0.92, Math.max(0.72, storeyH * 0.78));
     const sceneRing = ringScenePoints(b.r);
     const bayW = 1.85;
 
-    const wallGeo = new THREE.ExtrudeGeometry(shapeFromRing(b.r), { depth: height, bevelEnabled: false });
+    const withCourts = (shape) => {
+      if (podium) shape.holes.push(...SILICON_COURTS.map(shapeFromRing));
+      return shape;
+    };
+    const wallGeo = new THREE.ExtrudeGeometry(withCourts(shapeFromRing(b.r)), { depth: height, bevelEnabled: false });
     wallGeo.rotateX(-Math.PI / 2);
     wallGeo.translate(0, y, 0);
     if (!wallBuckets.has(style.kind)) wallBuckets.set(style.kind, []);
     wallBuckets.get(style.kind).push(wallGeo);
+    if (podium) {
+      // Fill the landing below the carriageway and its two court
+      // openings. The flat deck here sits at scene height 0.11.
+      const toe = Math.min(...b.r.map(([x, z]) => sampler.sceneHeight(x, z, flatten))) - 0.6;
+      const landing = new THREE.ExtrudeGeometry(shapeFromRing(b.r), { depth: 0.06 - toe, bevelEnabled: false });
+      landing.rotateX(-Math.PI / 2);
+      landing.translate(0, toe, 0);
+      if (!plinthBuckets.has(style.palette.plinth)) plinthBuckets.set(style.palette.plinth, []);
+      plinthBuckets.get(style.palette.plinth).push(landing);
+      for (const ring of SILICON_BASE) {
+        const bottom = Math.min(...ring.map(([x, z]) => sampler.sceneHeight(x, z, flatten))) - 0.6;
+        const base = new THREE.ExtrudeGeometry(shapeFromRing(ring), { depth: y - bottom, bevelEnabled: false });
+        base.rotateX(-Math.PI / 2);
+        base.translate(0, bottom, 0);
+        wallBuckets.get(style.kind).push(base);
+      }
+    }
 
     const overlayGeo = makeFacadeOverlayGeometry(sceneRing, height, y, bayW, storeyH, plinthH);
     if (!overlayBuckets.has(style.kind)) overlayBuckets.set(style.kind, []);
@@ -1704,7 +1732,7 @@ export function buildCampus(data) {
     glassGeos.push(...windows.glass);
     frameGeos.push(...windows.frames);
 
-    const plinthGeo = new THREE.ExtrudeGeometry(shapeFromSceneRing(offsetSceneRing(sceneRing, 0.08)), {
+    const plinthGeo = new THREE.ExtrudeGeometry(withCourts(shapeFromSceneRing(offsetSceneRing(sceneRing, 0.08))), {
       depth: plinthH,
       bevelEnabled: false,
     });
@@ -1714,13 +1742,13 @@ export function buildCampus(data) {
     plinthBuckets.get(style.palette.plinth).push(plinthGeo);
 
     const capH = style.accent ? 0.38 : 0.28;
-    const capGeo = new THREE.ExtrudeGeometry(shapeFromSceneRing(offsetSceneRing(sceneRing, 0.03)), { depth: capH, bevelEnabled: false });
+    const capGeo = new THREE.ExtrudeGeometry(withCourts(shapeFromSceneRing(offsetSceneRing(sceneRing, 0.03))), { depth: capH, bevelEnabled: false });
     capGeo.rotateX(-Math.PI / 2);
     capGeo.translate(0, y + height - 0.02, 0);
     if (!roofBuckets.has(style.palette.roof)) roofBuckets.set(style.palette.roof, []);
     roofBuckets.get(style.palette.roof).push(capGeo);
 
-    const parapetGeo = new THREE.ExtrudeGeometry(shapeFromSceneRing(offsetSceneRing(sceneRing, 0.06)), { depth: 0.2, bevelEnabled: false });
+    const parapetGeo = new THREE.ExtrudeGeometry(withCourts(shapeFromSceneRing(offsetSceneRing(sceneRing, 0.06))), { depth: 0.2, bevelEnabled: false });
     parapetGeo.rotateX(-Math.PI / 2);
     parapetGeo.translate(0, y + height + capH - 0.06, 0);
     if (!parapetBuckets.has(style.palette.parapet)) parapetBuckets.set(style.palette.parapet, []);
