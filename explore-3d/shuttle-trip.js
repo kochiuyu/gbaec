@@ -1,3 +1,5 @@
+import { buildings, buildingName } from './building-directory.js';
+import { createBuildingPlanner, placeId } from './building-planner.js';
 import { createTripPlanner, isPaid, periods } from './shuttle-planner.js';
 
 // Similar names do not necessarily mean the same boarding point.
@@ -39,9 +41,15 @@ function availability(days) {
   return days.map(day => periods[day]).join(' / ');
 }
 
-export function setupTripDialog(data, showLeg, showJourney) {
+export function setupTripDialog(data, services, enable, showLeg, showJourney) {
   const get = key => document.getElementById('trip-' + key);
-  const dialog = get('dialog'), from = get('from'), to = get('to');
+  const dialog = get('dialog');
+  const stopPair = [get('from'), get('to')];
+  const buildingPair = [get('building-from'), get('building-to')];
+  let [from, to] = stopPair;
+  let buildingMode = false;
+  const places = new Map(buildings.map(p => [placeId(p), p]));
+  const planBuildings = createBuildingPlanner(data, services);
   const period = get('period'), visitor = get('visitor'), walking = get('walk');
   const results = get('results'), status = get('status');
   const plan = createTripPlanner(data);
@@ -49,6 +57,7 @@ export function setupTripDialog(data, showLeg, showJourney) {
   const stops = new Map(data.stops.filter(s => s.kind === 'shuttle').map(s => [s.id, s]));
   const paidOnly = stop => stop.routes.every(id => isPaid(routes.get(id)));
   function name(id) {
+    if (places.has(id)) return buildingName(places.get(id));
     const stop = stops.get(id);
     const qualifier = qualifiers[id] || (paidOnly(stop) ? 'paid' : '');
     return stop.name + (qualifier ? ' · ' + qualifier : '');
@@ -59,14 +68,27 @@ export function setupTripDialog(data, showLeg, showJourney) {
     select.add(new Option('Choose a stop', ''));
     for (const id of ids) select.add(new Option(name(id), id));
   }
+  const sorted = [...buildings].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+  for (const select of buildingPair) {
+    select.add(new Option('Choose a building', ''));
+    for (const place of sorted) {
+      const label = [buildingName(place), place.code, place.zh].filter(Boolean).join(' · ');
+      select.add(new Option(label, placeId(place)));
+    }
+  }
   for (const [key, label] of Object.entries(periods)) period.add(new Option(label, key));
 
   function walk(leg) {
     const li = node('li', '', 'trip-on-foot');
-    li.append(node('strong', 'Walk about ' + leg.metres + ' m'),
+    li.append(node('strong', leg.metres ? 'Walk about ' + leg.metres + ' m' : 'Shared approach'),
       node('p', name(leg.from) + ' → ' + name(leg.to)));
+    if (leg.roads?.length) li.append(node('p', 'Via ' + leg.roads.join(' → '), 'trip-note'));
+    if (leg.from === 'place-113' || leg.to === 'place-113') {
+      li.append(node('p', 'Use the public approach at High View Road. The driveway is private.', 'trip-note'));
+    }
     for (const id of [leg.from, leg.to]) {
-      const works = stops.get(id).works;
+      if (places.get(id)?.approximate) li.append(node('p', name(id) + ' location is approximate.', 'trip-note'));
+      const works = stops.get(id)?.works;
       if (works) li.append(link('Temporary stop', data.notices[works]));
     }
     return li;
@@ -94,6 +116,7 @@ export function setupTripDialog(data, showLeg, showJourney) {
     view.type = 'button';
     view.addEventListener('click', () => {
       dialog.close();
+      enable();
       showLeg(leg);
     });
     li.append(view, link('Timetable', route.official));
@@ -103,15 +126,22 @@ export function setupTripDialog(data, showLeg, showJourney) {
   function render() {
     results.replaceChildren();
     if (!from.value || !to.value) {
-      status.textContent = 'Choose two stops to see bus routes.';
+      status.textContent = buildingMode ? 'Choose two buildings to compare walking and bus routes.'
+        : 'Choose two stops to see bus routes.';
       return;
     }
     if (from.value === to.value) {
-      status.textContent = 'You’re already at this stop. No bus needed.';
+      status.textContent = buildingMode ? 'Choose a different destination building.'
+        : 'You’re already at this stop. No bus needed.';
       return;
     }
-    const trips = plan(from.value, to.value, period.value, visitor.checked, walking.checked);
+    const search = buildingMode ? planBuildings : plan;
+    const trips = search(from.value, to.value, period.value, visitor.checked, walking.checked);
     if (!trips.length) {
+      if (buildingMode) {
+        status.textContent = 'No mapped connection found.';
+        return;
+      }
       status.textContent = 'No connection found for these stops and services.';
       const canBoard = ids => ids.some(id => routes.get(id).stops.slice(0, -1).includes(from.value));
       const canExit = ids => ids.some(id => routes.get(id).stops.slice(1).includes(to.value));
@@ -123,23 +153,30 @@ export function setupTripDialog(data, showLeg, showJourney) {
       return;
     }
     status.textContent = trips.length === 1 ? '1 option' : trips.length + ' options';
+    if (buildingMode) {
+      status.textContent = trips.length > 1 ? 'Suggested routes · best match first'
+        : trips[0].metres ? 'Walking route · no bus option reduces walking for these services.'
+        : 'These locations share a mapped approach.';
+    }
     for (const [i, trip] of trips.entries()) {
       const card = node('details', '', 'trip-card');
       const summary = node('summary');
       const changes = trip.buses - 1;
       const type = changes > 0 ? changes + (changes === 1 ? ' transfer' : ' transfers')
-        : trip.metres ? '' : 'Direct';
+        : buildingMode ? (trip.buses ? 'No transfer' : '') : trip.metres ? '' : 'Direct';
       const count = trip.stops && trip.stops + (trip.stops === 1 ? ' stop' : ' stops');
       const distance = trip.metres && '~' + trip.metres + ' m on foot';
       const labels = trip.legs.map(({ route }) => route ? (isPaid(route) ? 'Paid ' : '') + route.shortName : 'Walk');
-      summary.append(node('strong', labels.join(' → ')),
+      const title = buildingMode && !trip.buses ? 'Walk only' : labels.join(' → ');
+      summary.append(node('strong', title),
         node('span', [type, count, distance].filter(Boolean).join(' · ')),
-        node('small', trip.buses ? availability(trip.periods) : 'Walk only'));
+        node('small', trip.buses ? availability(trip.periods) : buildingMode ? 'Mapped walking route' : 'Walk only'));
       const view = node('button', 'Show entire journey', 'trip-show');
       const play = node('button', 'Play journey', 'trip-play');
       play.type = view.type = 'button';
       function open(start) {
         dialog.close();
+        enable();
         showJourney(trip, name, () => {
           dialog.showModal();
           (start ? play : view).focus();
@@ -157,12 +194,36 @@ export function setupTripDialog(data, showLeg, showJourney) {
     }
   }
 
-  document.getElementById('shuttle-plan').addEventListener('click', () => dialog.showModal());
+  function mode(building) {
+    buildingMode = building;
+    [from, to] = building ? buildingPair : stopPair;
+    for (const input of stopPair) input.hidden = building;
+    for (const input of buildingPair) input.hidden = !building;
+    get('stops').setAttribute('aria-pressed', String(!building));
+    get('buildings').setAttribute('aria-pressed', String(building));
+    get('access').hidden = !building;
+    render();
+  }
+  get('stops').addEventListener('click', () => mode(false));
+  get('buildings').addEventListener('click', () => mode(true));
+  document.getElementById('shuttle-plan').addEventListener('click', () => {
+    mode(false);
+    dialog.showModal();
+  });
   get('close').addEventListener('click', () => dialog.close());
   get('swap').addEventListener('click', () => {
     [from.value, to.value] = [to.value, from.value];
     render();
   });
-  for (const input of [from, to, visitor, period, walking]) input.addEventListener('change', render);
+  for (const input of [...stopPair, ...buildingPair, visitor, period, walking]) input.addEventListener('change', render);
   render();
+  return origin => {
+    if (origin) {
+      buildingPair[0].value = origin;
+      if (buildingPair[1].value === origin) buildingPair[1].value = '';
+    }
+    mode(true);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  };
 }

@@ -47,6 +47,7 @@ import { createCampusCoastline } from './campus-coastline.js';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
+import { placeId } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
 import scienceParkExteriors from './data/science-park-exteriors.json' with { type: 'json' };
 
@@ -1132,6 +1133,7 @@ function addCampusLabel(label) {
   btn.textContent = label.place && !label.place.landmark ? label.text : canonicalLabelText(label.text);
   if (label.place) {
     btn.dataset.building = label.place.code || label.place.name;
+    btn.dataset.placeId = placeId(label.place);
     btn.dataset.caption = btn.textContent;
     btn.title = buildingName(label.place);
     buildingButtons.set(label.place, btn);
@@ -1679,6 +1681,11 @@ function bindUi() {
   bindRouteToggle(els.drawerWalkingBtn, 'walking');
   bindRouteToggle(els.drawerShuttleBtn, 'shuttle');
   resetDirectory = bindBuildingSearch(els.drawer, focusBuilding);
+  document.getElementById('building-directions').addEventListener('click', () => {
+    const origin = selectedBuilding?.dataset.placeId;
+    setDrawer(false);
+    shuttleTour.openBuildings(origin);
+  });
   els.drawerToggle.addEventListener('click', () => setDrawer(!els.drawer.classList.contains('is-open')));
   els.drawerClose.addEventListener('click', () => setDrawer(false));
   setDrawer(false);
@@ -2093,7 +2100,10 @@ async function boot() {
 
   controls = new OrbitControls(runtime.camera, runtime.renderer.domElement);
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
-  shuttleTour = createShuttleTour(routesData, campusRoutes, runtime.camera, controls, focusShuttle);
+  shuttleTour = createShuttleTour(routesData, campusRoutes, runtime.camera, controls, focusShuttle,
+    getGroundY, () => {
+      if (!state.shuttleOn) els.shuttleBtn.click();
+    });
   buildRouteLines();
   buildLabels();
   buildCampusLabels();

@@ -846,3 +846,46 @@
   background: #ffd888;
   box-shadow: 0 0 0 2px var(--plum);
 }
+
+#building-directions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+  width: 100%;
+  border: 0;
+  border-radius: .7rem;
+  padding: .7rem;
+  background: var(--plum);
+  color: white;
+  cursor: pointer;
+  font: 650 .9rem var(--sans);
+}
+#building-directions span { font-size: .76rem; color: #f8e1af; }
+.control-drawer.is-browsing #building-directions,
+#trip-dialog select[hidden] { display: none; }
+.trip-modes {
+  display: flex;
+  gap: .25rem;
+  background: #f4eff5;
+  padding: .2rem;
+  margin-bottom: .65rem;
+  border-radius: .85rem;
+}
+#trip-dialog .trip-modes button {
+  flex: 1;
+  padding: .35rem;
+  border: 0;
+  min-height: 2.2rem;
+  font-weight: 650;
+  background: transparent;
+}
+#trip-dialog .trip-modes button[aria-pressed="true"] {
+  background: var(--plum);
+  color: white;
+}
+#trip-access { margin-top: .4rem; }
+#trip-access a { color: inherit; }
+#trip-dialog .trip-pair label { min-width: 0; }
+#trip-dialog .trip-pair select { text-overflow: ellipsis; }

@@ -16,7 +16,7 @@ export function isPaid(route) {
   return route.group === 'Paid Shuttle Light Bus';
 }
 
-function operates(route, period) {
+export function operates(route, period) {
   if (isPaid(route)) return route.id !== 'shuttle-down' || period !== 'night';
   if (period === 'night') return route.shortName === 'N';
   if (period === 'holiday') return route.shortName === 'H';
@@ -31,7 +31,7 @@ function compare(a, b) {
   return a.buses - b.buses || a.metres - b.metres || a.stops - b.stops;
 }
 
-export function createTripPlanner(data) {
+export function rideEdges(data) {
   // One edge is a single ride. Preserve both visit indices so a loop never
   // skips the terminus or sends the passenger backwards along the route.
   const rides = new Map();
@@ -45,6 +45,11 @@ export function createTripPlanner(data) {
     });
   }
 
+  return rides;
+}
+
+export function createTripPlanner(data) {
+  const rides = rideEdges(data);
   const walks = walkingLinks(data.stops);
   const cache = new Map();
   function keepBest(map, key, trip) {

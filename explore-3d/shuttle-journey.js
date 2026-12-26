@@ -2,7 +2,7 @@ import { isPaid } from './shuttle-planner.js';
 
 // Construct the overlay from the same graded road samples and visits used by
 // the moving buses. Walking endpoints also use the rendered boarding points.
-export function journeyMap(trip, name, layer, data, steps) {
+export function journeyMap(trip, name, layer, data, steps, ground) {
   const points = new Map();
   for (const { curve } of layer.services.values()) {
     for (const visit of curve.visits) points.set(visit.id, visit.point);
@@ -10,6 +10,18 @@ export function journeyMap(trip, name, layer, data, steps) {
   const { anchor, scale, cytScene } = data.frame;
   function walk(leg) {
     const a = points.get(leg.from), b = points.get(leg.to);
+    if (leg.points) {
+      // Building walks follow the terrain. Keep exact boarding points at
+      // the joins so the camera never jumps between the street and the bus.
+      const path = leg.points.map(([e, s]) => {
+        const x = (e - anchor[0]) * scale + cytScene[0];
+        const z = (s - anchor[1]) * scale + cytScene[1];
+        return points.values().next().value.clone().set(x, Math.max(0, ground(x, z)) + 0.4, z);
+      });
+      if (a) path[0] = a;
+      if (b) path[path.length - 1] = b;
+      return path;
+    }
     const path = [a, ...leg.via.map(([e, s]) => a.clone().set(
       (e - anchor[0]) * scale + cytScene[0], a.y, (s - anchor[1]) * scale + cytScene[1])), b];
     // Approximate the grade between surveyed bays along the walking corridor.
@@ -64,7 +76,7 @@ export function journeyMap(trip, name, layer, data, steps) {
       trace = { points: curve.points.slice(a, b + 1), color: colors[rides++ % colors.length],
         label: bus + route.shortName + ' · Stop ' + (from + 1) + ' → ' + (to + 1) };
     } else {
-      trace = { points: walk(leg), color: '#006b60', walk: true, label: 'Walk about ' + leg.metres + ' m' };
+      trace = { points: walk(leg), color: '#006b60', walk: true, label: leg.metres ? 'Walk about ' + leg.metres + ' m' : 'Shared approach' };
     }
     mark(route ? route.stops[from] : from, trace.points[0], trace);
     traces.push(trace);

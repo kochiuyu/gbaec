@@ -11,7 +11,7 @@ import shutil
 import threading
 
 from playwright.sync_api import sync_playwright
-from verify_buildings import verify_buildings
+from verify_buildings import verify_buildings, verify_directions
 from verify_shuttles import Handler, ROOT, SERVICES
 
 
@@ -391,6 +391,7 @@ def verify(browser, port, mobile):
             button.click()
 
     verify_buildings(page, press)
+    verify_directions(page, press)
     press("#toggle-shuttle")
     verify_planner(page, press)
     verify_playback(page, press)

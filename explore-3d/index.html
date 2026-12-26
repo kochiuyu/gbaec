@@ -138,6 +138,7 @@
       </div>
       <p id="building-count" role="status" hidden></p>
       <div id="building-results" hidden></div>
+      <button id="building-directions" type="button" aria-haspopup="dialog">Building directions <span>Walk or take a bus →</span></button>
       <ol id="waypoint-list" class="waypoint-list"></ol>
       <div class="drawer-routes" aria-label="Campus routes">
         <p class="waypoint-group">Campus routes</p>
@@ -173,14 +174,18 @@
 
   <dialog id="trip-dialog" aria-labelledby="trip-title">
     <div class="trip-header">
-      <h2 id="trip-title">Plan a bus trip</h2>
+      <h2 id="trip-title">Plan a trip</h2>
       <button type="button" id="trip-close" aria-label="Close trip planner">×</button>
     </div>
     <div class="trip-body">
+      <div class="trip-modes" role="group" aria-label="Plan between">
+        <button type="button" id="trip-stops" aria-pressed="true">Bus stops</button>
+        <button type="button" id="trip-buildings" aria-pressed="false">Buildings</button>
+      </div>
       <div class="trip-pair">
-        <label>From<select id="trip-from" autofocus></select></label>
-        <button type="button" id="trip-swap" aria-label="Swap origin and destination" title="Swap stops">⇅</button>
-        <label>To<select id="trip-to"></select></label>
+        <label>From<select id="trip-from" autofocus></select><select id="trip-building-from" aria-label="From building" hidden></select></label>
+        <button type="button" id="trip-swap" aria-label="Swap origin and destination" title="Swap endpoints">⇅</button>
+        <label>To<select id="trip-to"></select><select id="trip-building-to" aria-label="To building" hidden></select></label>
       </div>
       <label>Service period
         <select id="trip-period"><option value="all">All service periods</option></select>
@@ -188,6 +193,7 @@
       <label class="trip-visitor"><input type="checkbox" id="trip-visitor"> Visitors · paid minibuses only</label>
       <label class="trip-visitor"><input type="checkbox" id="trip-walk" checked> Include short walks between stops</label>
       <p class="trip-note">Other buses are for CUHK students and staff only. Check departure times. Walks are approximate. Follow marked crossings and local signs.</p>
+      <p class="trip-note" id="trip-access" hidden>Routes end at mapped approaches. Steps and restricted entrances are possible. Ranking weighs walking, riding, stops and boardings, without live wait times. Paths © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
       <p id="trip-status" role="status"></p>
       <div id="trip-results"></div>
     </div>
