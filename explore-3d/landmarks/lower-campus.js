@@ -61,6 +61,34 @@ const ESTATES_OFFICE = {
   h: 3.7, levels: 1,
 };
 
+// Campus rings along the Haddon-Cave north apron. The two centre
+// sections share a wall and the same 8 m roof level.
+const GYM_ROW = [
+  {
+    id: 'gym-west-1', name: 'Haddon-Cave north annex', buildingIds: [237], h: 9.5,
+    roofSurvey: [[718, 1726], [728, 1726], [728, 1696], [718, 1696]],
+  },
+  {
+    id: 'gym-west-2', name: 'Haddon-Cave north annex', buildingIds: [232], h: 9.4,
+    roofSurvey: [[731, 1726], [731, 1696], [741, 1697], [741, 1726]],
+  },
+  {
+    id: 'gym-west-3', name: 'Haddon-Cave north annex', buildingIds: [234], h: 9.5,
+    roofSurvey: [[743, 1696], [753, 1696], [753, 1726], [743, 1726]],
+  },
+  {
+    id: 'gym-middle', name: 'Haddon-Cave north annex', buildingIds: [235, 254], h: 8.0,
+    roofSurvey: [[759, 1711], [759, 1725], [771, 1725], [770, 1710], [770, 1696], [759, 1696]],
+  },
+  {
+    id: 'university-gymnasium', name: 'University Gymnasium', buildingIds: [233], h: 10.0,
+    roofSurvey: [[773, 1725], [785, 1725], [784, 1696], [773, 1696]],
+  },
+  {
+    id: 'gym-east', name: 'Haddon-Cave north annex', buildingIds: [236], h: 9.8,
+    roofSurvey: [[786, 1725], [797, 1725], [796, 1695], [786, 1695]],
+  },];
+
 const SPORTS = harbourSite('university-sports-centre', 'sports-centre', [177, 708]);
 const KWOK = harbourSite('kwok-sports', 'kwok-sports', [176, 704]);
 const MISSION_HIGH = harbourSite('pentecostal-mission-high', 'pentecostal-mission-hall-high-block-sir-cho-yiu-hall', [86, 689], [506, 1844]);
@@ -1688,18 +1716,28 @@ function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
   g.position.set(x, y + padLift, z);
 
   // Oval apron follows the 400 m track, short axis east-west and long axis north-south.
-  const apron = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.7, 64), mats.concrete);
-  apron.scale.set(26.6, 1, 50.4);
-  apron.position.y = -0.95;
+  const rx = 27.2;
+  const rz = 48.85;
+  let base = y;
+  for (let i = 0; i < 128; i++) {
+    const angle = i * Math.PI / 64;
+    base = Math.min(base, getGroundY(x + rx * Math.cos(angle), z + rz * Math.sin(angle)));
+  }
+  const depth = g.position.y - base + 0.65;
+  const apron = new THREE.Mesh(new THREE.CylinderGeometry(rx, rx, depth, 64), mats.concrete);
+  apron.scale.z = rz / rx;
+  apron.position.y = -depth / 2 - 0.03;
   addMesh(g, apron, false);
   const apronTop = new THREE.Mesh(new THREE.CircleGeometry(1, 64), mats.paving);
-  apronTop.scale.set(27.2, 51.2, 1);
+  apronTop.scale.set(rx, rz, 1);
   apronTop.rotateX(-Math.PI / 2);
   apronTop.position.y = -0.02;
   apronTop.receiveShadow = true;
   g.add(apronTop);
-  const vergeRing = new THREE.Mesh(new THREE.RingGeometry(1, 1.12, 64), mats.lawn);
-  vergeRing.scale.set(27.4, 51.4, 1);
+  // Put the verge on the apron. The wider ring crossed the north
+  // walk and projected through the gym walls above their doors.
+  const vergeRing = new THREE.Mesh(new THREE.RingGeometry(0.976, 1, 64), mats.lawn);
+  vergeRing.scale.copy(apronTop.scale);
   vergeRing.rotateX(-Math.PI / 2);
   vergeRing.position.y = -0.01;
   vergeRing.receiveShadow = true;
@@ -2049,6 +2087,29 @@ function buildStationShelter(THREE, mats, getGroundY, site) {
   return shelter;
 }
 
+function buildGymRowHall(THREE, mats, getGroundY, site) {
+  const gym = site.id === 'university-gymnasium';
+  const trim = gym ? mats.blueRail : mats.stone;
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteSoft, (face, span, h, i) => {
+    const ring = site.roofSurvey;
+    const entrance = ring[i][1] >= 1725 && ring[(i + 1) % ring.length][1] >= 1725;
+    const bays = Math.max(2, Math.round(span / 2.25));
+    const bay = (span - 0.22) / bays;
+    panel(THREE, face, span, 0.2, 0.13, trim, 0, h - 0.38, 0.055);
+    for (let j = 0; j < bays; j++) {
+      const x = bay * (j - (bays - 1) / 2);
+      panel(THREE, face, bay * 0.84, h * 0.21, 0.07, mats.glassDeep, x, h * 0.71, 0.04, false);
+      if (j > 0) panel(THREE, face, 0.13, h - 0.54, 0.16, mats.stonePale, x - bay / 2, (h - 0.54) / 2, 0.065);
+    }
+    if (entrance) {
+      const width = gym ? span * 0.73 : 1.48;
+      panel(THREE, face, width, 1.55, 0.08, mats.glassDark, 0, 0.78, 0.055, false);
+      panel(THREE, face, 0.07, 1.55, 0.1, mats.silver, 0, 0.78, 0.06);
+      panel(THREE, face, width + 0.35, 0.13, 0.48, trim, 0, 1.68, 0.22);
+    }
+  });
+}
+
 function buildServiceBuilding(THREE, mats, getGroundY, site) {
   if (site.id === 'pond-crescent-shelter') return buildStationShelter(THREE, mats, getGroundY, site);
   if (site.levels) {
@@ -2324,6 +2385,7 @@ function labelAt(id, text, east, south, height, priority) {
 }
 
 export const LOWER_CAMPUS_EXCLUSIONS = [
+  ...GYM_ROW.map((site) => ({ ...lowerExclusion(site), blocksWalks: true })),
   { ...lowerExclusion(ESTATES_OFFICE), blocksWalks: true },
   ...STATION_SITES.map((site) => ({ ...lowerExclusion(site), blocksWalks: true })),
   lowerExclusion(LADY_HO_ROOF),
@@ -2420,6 +2482,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildUniversitySportsCentre(THREE, mats, getGroundY));
   root.add(buildLowerCampusHostels(THREE, mats, getGroundY));
   root.add(buildMissionHalls(THREE, mats, getGroundY));
+  for (const site of GYM_ROW) root.add(buildGymRowHall(THREE, mats, getGroundY, site));
   root.add(buildServiceBuilding(THREE, mats, getGroundY, ESTATES_OFFICE));
   for (const site of STATION_SITES) root.add(buildServiceBuilding(THREE, mats, getGroundY, site));
   root.add(buildCytArrivalPlaza(THREE, mats, toScene, getGroundY));
