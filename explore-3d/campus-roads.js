@@ -269,6 +269,8 @@ const CHAPEL_ROAD = '191725162';
 const CHUNG_CHI_LOWER = '33277726';
 const CHUNG_CHI_MIDDLE = '923320404';
 const CHUNG_CHI_SERVICE = '135098354';
+const CHUNG_CHI_UPPER = '135098350';
+const CHUNG_CHI_MAIN = new Set([CHUNG_CHI_LOWER, CHUNG_CHI_MIDDLE, CHUNG_CHI_UPPER]);
 const CHUNG_CHI_GATE = [357.8, 2298.1];
 const POND_SOUTH = '33278107';
 const HO_TIM_FORK = '1379114318';
@@ -512,7 +514,7 @@ function fitCampusRoad(id, line) {
   if (id === '33412221') {
     // Carry the upper bend around the west corner of Kunkle.
     return [
-      line[0], [403.6, 2000.8], [403.6, 1985.8], [402.3, 1971.8],
+      line[0], [386.5, 2041], [396, 2026], [403.6, 2000.8], [403.6, 1985.8], [402.3, 1971.8],
       [407.6, 1960.6], ...line.slice(5, 15), HUA_LIEN_TURN,
       ...line.slice(16, 23), YING_LIN_TURN, ...line.slice(23, 26), POND_JUNCTION,
     ];
@@ -533,6 +535,18 @@ function fitCampusRoad(id, line) {
   if (id === '230172681') {
     // Turn between the two International House stair bays.
     return [[-14, 1302], [-5, 1303], [4.5, 1308], ...line.slice(1)];
+  }
+  if (id === CHUNG_CHI_UPPER) {
+    // Space the controls around the Staff Club switchback. The long
+    // straight otherwise makes the spline loop inside the short bend.
+    return [
+      ...line.slice(0, 4), [320.9, 2102.9], [344, 2081], [363, 2063],
+      [371, 2055.7], line[5], [375.3, 2046], [376.7, 2039.3],
+      [382.5, 2024], line[8], [391, 2001], [390.5, 1994], [386, 1988],
+      line[11], [368, 1976.3], [361, 1980], ...line.slice(14, 28),
+      [271, 1873], [282, 1867.5], [295, 1865], [303, 1863],
+      [307.5, 1858], line.at(-1),
+    ];
   }
   if (id === CHAPEL_ROAD) {
     // Allow for the projecting ribs of Sino at the lower fork.
@@ -1208,6 +1222,8 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (hypot2(e, s, 308.8, 1848.9) < 12 || hypot2(e, s, 376.1, 1977.4) < 12
+    || hypot2(e, s, 374.5, 2051.8) < 22) return true;
   if (hypot2(e, s, ...CHUNG_CHI_GATE) < 11 || hypot2(e, s, 304.6, 2149.3) < 13) return true;
   if (e > 330 && e < 402 && s > 2200 && s < 2262) {
     // The three short sides of the fork share an unmarked paved surface.
@@ -2526,7 +2542,7 @@ export function createCampusRoads(THREE, options) {
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
     if (id === CHAPEL_ROAD) bendSteps.set(rawRoads.length, 0.8);
-    if (id === CHUNG_CHI_SERVICE || id === CHUNG_CHI_LOWER || id === CHUNG_CHI_MIDDLE) bendSteps.set(rawRoads.length, 0.9);
+    if (id === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(id)) bendSteps.set(rawRoads.length, 0.9);
     if (POND_WEST.has(id)) bendSteps.set(rawRoads.length, 1.0);
     if (id === STATION_WEST || INNOPORT_LANES.has(id)) bendSteps.set(rawRoads.length, 0.5);
     if (id === STATION_ROAD || STATION_CIRCLES.has(id) || id === STATION_RETURN) {
@@ -2547,7 +2563,7 @@ export function createCampusRoads(THREE, options) {
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
     const width = id === CHAPEL_ROAD ? 2.68 * SCALE
-      : id === CHUNG_CHI_LOWER || id === CHUNG_CHI_MIDDLE ? 3.35 * SCALE
+      : CHUNG_CHI_MAIN.has(id) ? 3.35 * SCALE
       : SCIENCE_PARK_PAIR.has(id) ? 3.65 * SCALE
       : id === BIOTECHNOLOGY_SOUTH ? 1.86 : road.half;
     roadHalves.push(single ? SINGLE_LANE_HALF : (width || 2.1));
@@ -2622,7 +2638,7 @@ export function createCampusRoads(THREE, options) {
         markings: half > SINGLE_LANE_HALF,
         divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
         stationRoad: roadIds[i] === STATION_ROAD,
-        getTerrainY: roadIds[i] === CHAPEL_ROAD || roadIds[i] === CHUNG_CHI_SERVICE || roadIds[i] === CHUNG_CHI_LOWER || roadIds[i] === CHUNG_CHI_MIDDLE
+        getTerrainY: roadIds[i] === CHAPEL_ROAD || roadIds[i] === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(roadIds[i])
           || POND_WEST.has(roadIds[i]) || roadIds[i] === STATION_WEST || INNOPORT_LANES.has(roadIds[i])
           ? options.getTerrainY : null,
         circle,
