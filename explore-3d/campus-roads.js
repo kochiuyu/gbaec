@@ -385,7 +385,8 @@ const RESEARCH_LOOP = { id: '1361096528', points: [
   [781.9, 2148.4], [782.6, 2146.4], [786.7, 2142.3], [790.8, 2138.3],
   [793.3, 2137.2], [795.9, 2138.5], [800.1, 2142.6], [812.4, 2154.9], [831.1, 2172.3],
 ] };
-const RESEARCH_DRIVES = new Set([RESEARCH_LOOP.id, '41384950', '134820396', '1230610504']);
+const NO_1_BRIDGE = '41384948';
+const RESEARCH_DRIVES = new Set([RESEARCH_LOOP.id, '41384949', '41384950', '134820396', '1230610504']);
 // The bundled road combines two ways at the three-arm junction.
 // Give the narrow village lane its own kerb and hillside profile.
 // Split the T at its mapped node. Smoothing both directions as
@@ -2168,7 +2169,11 @@ function roadProfile(frames, getGroundY, opts) {
       h.deck = Math.max(h.deck, top - 0.1 * approach - (top - MEDICAL_CIRCLE_Y) * exit / 7.5);
     }
   }
-  if (opts.bridge) {
+  if (opts.firstBridge) {
+    // No. 1 Bridge crosses East Rail uphill of the station. Allow for
+    // the overhead portals, messenger wires and the 0.57 deep slab.
+    for (const { h } of samples) h.deck = Math.max(h.deck, 10.98);
+  } else if (opts.bridge) {
     // Estimated deck profile in scene units. Clear the East Rail
     // messenger wires (7.01) and the Tolo acoustic screen (5.80)
     // with room for the thickness of the slab. Taper both approaches.
@@ -2225,12 +2230,12 @@ function matchRoadGrades(sections) {
 // Westbound deck with a separate walk on its south side (OSM
 // 962846558). Support the rail and motorway spans from the strip
 // between them. Keep all retaining walls outside both corridors.
-function buildBridgeEdges(buffers, frames, getGroundY, half, deckOf) {
+function buildBridgeEdges(buffers, frames, getGroundY, half, deckOf, firstBridge) {
   const south = -half - 1.32;
   const north = half + 0.14;
   const floor = (f) => deckOf(f) - 0.57;
   const walk = (f) => deckOf(f) + 0.1;
-  const open = contiguousRuns(frames, (f) => f.e < 864 || f.e > 977.5);
+  const open = firstBridge ? [frames] : contiguousRuns(frames, (f) => f.e < 864 || f.e > 977.5);
   emitStrip(buffers.skirt, frames, north, south, floor, floor, 0, 1);
   for (const [side, edge] of [[-1, south], [1, north]]) {
     emitWall(buffers.skirt, frames, edge, deckOf, floor, 0);
@@ -2239,6 +2244,7 @@ function buildBridgeEdges(buffers, frames, getGroundY, half, deckOf) {
       emitStrip(buffers.curb, run, edge - 0.055, edge + 0.055,
         (f) => deckOf(f) + 0.63, (f) => deckOf(f) + 0.63, 0, 1);
     }
+    if (firstBridge) continue;
     for (const ramp of contiguousRuns(frames, (f) => f.e > 890.6 && f.e < 962.8)) {
       emitSkirt(buffers.skirt, ramp, getGroundY, Math.abs(edge), side, deckOf, true);
     }
@@ -2255,6 +2261,11 @@ function buildBridgeEdges(buffers, frames, getGroundY, half, deckOf) {
     const mesh = buffers.skirt;
     mesh.quad(mesh.vert(a[0], floor(f), a[1], 0, 0), mesh.vert(b[0], floor(f), b[1], 1, 0),
       mesh.vert(b[0], getGroundY(...b) - 0.5, b[1], 1, 1), mesh.vert(a[0], getGroundY(...a) - 0.5, a[1], 0, 1));
+  }
+  if (firstBridge) {
+    cap(frames[0], south, north);
+    cap(frames.at(-1), north, south);
+    return;
   }
   if (frames.at(-1).e < 890.6) {
     cap(frames[0], south, north);
@@ -2377,7 +2388,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     return samples;
   }
   if (opts.bridge) {
-    buildBridgeEdges(buffers, frames, opts.getTerrainY, half, deckOf);
+    buildBridgeEdges(buffers, frames, opts.getTerrainY, half, deckOf, opts.firstBridge);
     emitCentreDashes(buffers.white, frames, deckOf, 0.085);
     return samples;
   }
@@ -2403,18 +2414,18 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   for (const edge of sideEdgeRuns) {
     emitWall(buffers.curb, edge, -half, deckOf, (f) => deckOf(f) - 0.12, 0);
     emitWall(buffers.curb, edge, half, deckOf, (f) => deckOf(f) - 0.12, 1);
-    if (opts.residence) continue;
+    if (opts.continuousSkirt) continue;
     emitSkirt(buffers.skirt, edge, foundationY, half + walkW + 0.05, -1, deckOf, !!opts.getTerrainY);
     emitSkirt(buffers.skirt, edge, foundationY, half + (opts.divided ? 0 : walkW) + 0.05, 1, deckOf, !!opts.getTerrainY);
   }
-  // On steep Residence Road the outside edge can stand well above
+  // On steep ramps the outside edge can stand well above
   // the hillside. Support it under the open junctions as well.
-  if (opts.residence) {
+  if (opts.continuousSkirt) {
     for (const side of [-1, 1]) emitSkirt(buffers.skirt, frames, foundationY, half, side, deckOf, true);
   }
   // The gallery piers stand outside the kerbs on the skirted
   // terrace. Do not put a second coping rail through the columns.
-  if (buffers.retain && !(opts.residence && opts.covered)) {
+  if (buffers.retain && !(opts.continuousSkirt && opts.covered)) {
     const retainHalf = half + walkW + curbW + 0.08;
     for (const edge of sideEdgeRuns) {
       emitRetainingWall(buffers.retain, edge, foundationY, retainHalf, -1, deckOf);
@@ -3582,7 +3593,11 @@ export function createCampusRoads(THREE, options) {
     if (id === CHUNG_CHI_SLIP || TAI_PO_LANES.has(id)) bendSteps.set(rawRoads.length, 0.5);
     if (id === WEST_VILLAGE || id === VILLAGE_RETURN.id || VILLAGE_FORKS.has(id)) bendSteps.set(rawRoads.length, 0.48);
     if (id === HIGH_VIEW || id === HIGH_VIEW_GATE || id === HIGH_VIEW_CIRCLE) bendSteps.set(rawRoads.length, 0.58);
-    if (RESEARCH_DRIVES.has(id)) bendSteps.set(rawRoads.length, 0.48);
+    if (id === NO_1_BRIDGE || RESEARCH_DRIVES.has(id)) {
+      // Leave at least 25 cm between the final approach sample and
+      // its abutment so deduplication preserves the shared endpoint.
+      bendSteps.set(rawRoads.length, id === '41384949' ? 0.68 : 0.48);
+    }
     if (YAT_LANES.has(id) || id === YAT_SPINE) bendSteps.set(rawRoads.length, 0.65);
     if (SUI_LANES.has(id) || id === SUI_LOWER || CHAK_CIRCLE.has(id) || CHAK_ARMS.has(id) || id === SUI_CHEUNG_STREET) {
       bendSteps.set(rawRoads.length, 0.85);
@@ -3622,7 +3637,7 @@ export function createCampusRoads(THREE, options) {
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
     const width = id === VILLAGE_RETURN.id ? 1.55 * SCALE
       : id === WEST_VILLAGE ? 2.55 * SCALE
-      : id === HIGH_VIEW ? 2.75 * SCALE
+      : id === HIGH_VIEW || id === NO_1_BRIDGE || id === '41384949' || id === '41384950' ? 2.75 * SCALE
       : id === YAT_SPINE || id === SUI_LOWER ? 3.15 * SCALE
       : id === '41384823' ? 3.6 * SCALE
       : id === '255891606' || id === '843154079' || id === '135716423' ? 2.1 * SCALE
@@ -3673,7 +3688,7 @@ export function createCampusRoads(THREE, options) {
   // clearance discs inside the channel without reducing their margins.
   const smoothedRoads = rawRoads.map((line, i) =>
     smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M,
-      CHAK_UPPER_CIRCLE.has(roadIds[i]) || MEDICAL_STREETS.has(roadIds[i]) || roadIds[i] === PIER_ACCESS || PARK_AVENUES.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]) || CHONG_SAN.has(roadIds[i]) || roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || roadIds[i] === RESIDENCE_APPROACH || RESIDENCE_LANES.has(roadIds[i]) || CHU_CIRCUIT.has(roadIds[i]) || BRIDGE_ACCESS.has(roadIds[i]) || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || AVENUE_BRANCHES.has(roadIds[i]) || POND_ACCESS.has(roadIds[i])));
+      roadIds[i] === STATION_ROAD || roadIds[i] === '41384949' || CHAK_UPPER_CIRCLE.has(roadIds[i]) || MEDICAL_STREETS.has(roadIds[i]) || roadIds[i] === PIER_ACCESS || PARK_AVENUES.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]) || CHONG_SAN.has(roadIds[i]) || roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || roadIds[i] === RESIDENCE_APPROACH || RESIDENCE_LANES.has(roadIds[i]) || CHU_CIRCUIT.has(roadIds[i]) || BRIDGE_ACCESS.has(roadIds[i]) || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || AVENUE_BRANCHES.has(roadIds[i]) || POND_ACCESS.has(roadIds[i])));
   const roadFrames = [];
   const surveyRoads = [];
   const sections = [];
@@ -3748,14 +3763,16 @@ export function createCampusRoads(THREE, options) {
         taiPoAccess: TAI_PO_LANES.has(roadIds[i]),
         westJunction: roadIds[i] === HIGH_VIEW || roadIds[i] === '517791860',
         stationRoad: roadIds[i] === STATION_ROAD,
-        residence: roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || RESIDENCE_LANES.has(roadIds[i]),
-        bridge: roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST,
+        continuousSkirt: roadIds[i] === '41384949' || roadIds[i] === '41384950'
+          || roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || RESIDENCE_LANES.has(roadIds[i]),
+        bridge: roadIds[i] === NO_1_BRIDGE || roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST,
+        firstBridge: roadIds[i] === NO_1_BRIDGE,
         covered: roadIds[i] === MORNINGSIDE_DRIVE || roadIds[i] === LEE_WOO_SING_LOOP || roadIds[i] === LEE_WOO_SING_GATE,
         medical,
         flyover: CHAK_SPANS.has(roadIds[i]) ? roadIds[i] : null,
         getTerrainY: medical || roadIds[i] === CHUNG_CHI_SLIP || TAI_PO_LANES.has(roadIds[i]) || VILLAGE_FORKS.has(roadIds[i]) || roadIds[i] === WEST_VILLAGE || roadIds[i] === VILLAGE_RETURN.id
           || roadIds[i] === HIGH_VIEW || roadIds[i] === HIGH_VIEW_GATE || roadIds[i] === HIGH_VIEW_CIRCLE
-          || RESEARCH_DRIVES.has(roadIds[i])
+          || roadIds[i] === STATION_ROAD || roadIds[i] === NO_1_BRIDGE || RESEARCH_DRIVES.has(roadIds[i])
           || YAT_LANES.has(roadIds[i]) || roadIds[i] === YAT_SPINE
           || SUI_LANES.has(roadIds[i]) || roadIds[i] === SUI_LOWER
           || CHAK_SPANS.has(roadIds[i]) || roadIds[i] === '41384823' || roadIds[i] === '41384810' || MEDICAL_CIRCLE.has(roadIds[i]) || MEDICAL_STREETS.has(roadIds[i]) || PIER_PAIR.has(roadIds[i]) || roadIds[i] === PIER_SLIP || roadIds[i] === PIER_ACCESS
