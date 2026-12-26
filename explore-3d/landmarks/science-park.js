@@ -1020,7 +1020,8 @@ function addRoofCanopy(THREE, group, site, yTop, mats) {
 }
 
 function addCornerAtrium(THREE, group, site, y0, bodyH, mats) {
-  if (site.podium || bodyH < 8) return;
+  // The ramp at 5E takes the full width up to the wall.
+  if (site.podium || bodyH < 8 || site.id === 'tech-5e') return;
   // 9W and 11W share this corner. A projecting atrium here would
   // double up across the party wall and reach into the loading lane.
   // Keep the two energy centres flush with their service façades too.

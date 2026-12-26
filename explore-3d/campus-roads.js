@@ -391,7 +391,17 @@ const WEST_FRONT = {
 };
 const PARK_EAST_AVE = '86127517';
 const PARK_AVENUES = new Set([PARK_EAST_AVE, WEST_CIRCLE, WEST_FRONT.id, '86127486', '390267252', '255891609', '1327028915']);
-const PARK_SERVICE = new Set(['1427254802', '1427254803', '135787444',
+// The bundled way at 5E doubles back at both ends. Trace the two
+// entrances to the mapped tunnel mouths separately at surface level.
+const PARK_RAMP_ARMS = [
+  { id: '1361076157', points: [[880.4, 1001.5], [888.4, 1010.3],
+    [898.1, 1020.7], [905.2, 1027.6], [916.7, 1042.6], [921.2, 1047.6]] },
+  { id: '1361076154', points: [[926.5, 1056.5], [930.4, 1062.1],
+    [939.7, 1080.6], [947.8, 1096.9], [950.8, 1103.2],
+    [952.1, 1108.6], [952.8, 1114.7]] },
+];
+const PARK_SERVICE = new Set(['135787448', ...PARK_RAMP_ARMS.map((arm) => arm.id),
+  '1427254802', '1427254803', '135787444',
   '1326178883', '1326178884', '1326179401', '1326179402',
   '135787422', '135787401', '244423108', '1326087923',
   '174307343', '246067111', '246067107',
@@ -645,6 +655,11 @@ function fitCampusRoad(id, line) {
   }
   if (id === BRIDGE_EAST) {
     return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
+  }
+  if (id === '135787448') {
+    return [[880.4, 1001.5], [891.8, 1007.7], [902.8, 1019], line[5], line[6],
+      [942.2, 1075.5], [950.3, 1090.6], [954.8, 1100.2], [956.1, 1105],
+      [955.6, 1110.2], [952.8, 1114.7]];
   }
   if (id === '1427254802') {
     return [line[0], [837.4, 1001], line[1], [839.4, 1012.7], line[2],
@@ -1643,6 +1658,10 @@ function inBiotechJunction(e, s) {
 }
 
 function inScienceParkCrossing(e, s) {
+  if (s > 980 && s < 1130 && e > 860 && e < 970) {
+    if (hypot2(e, s, 921.2, 1047.6) < 10 || hypot2(e, s, 926.5, 1056.5) < 19
+      || hypot2(e, s, 880.4, 1001.5) < 22 || hypot2(e, s, 952.8, 1114.7) < 25) return true;
+  }
   if (s > 981 && s < 1061 && e > 820 && e < 913) {
     if (hypot2(e, s, 837.4, 1001) < 10 || hypot2(e, s, 886.6, 1041.3) < 12
       || hypot2(e, s, 882.6, 1000.3) < 13) return true;
@@ -3135,7 +3154,7 @@ export function createCampusRoads(THREE, options) {
   };
 
   const osmList = [...(osmRoads?.roads || [])];
-  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT]) {
+  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT, ...PARK_RAMP_ARMS]) {
     if (!osmList.some((r) => String(r.id) === road.id)) osmList.push({ ...road, highway: 'service' });
   }
   const rawRoads = [];
@@ -3220,7 +3239,8 @@ export function createCampusRoads(THREE, options) {
       : CHONG_SAN.has(id) ? 3.4 * SCALE
       : SCIENCE_PARK_PAIR.has(id) ? 3.65 * SCALE
       : id === BIOTECHNOLOGY_SOUTH ? 1.86 : road.half;
-    roadHalves.push(single ? SINGLE_LANE_HALF : (width || 2.1));
+    const ramp = id === '135787448' || PARK_RAMP_ARMS.some((arm) => arm.id === id);
+    roadHalves.push(ramp ? 1.62 * SCALE : single ? SINGLE_LANE_HALF : (width || 2.1));
     // Packets without highway tags still receive the service-road clearance.
     roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
   }
