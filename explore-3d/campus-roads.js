@@ -282,6 +282,7 @@ const SCIENCE_JUNCTION = [427.6, 1780];
 const LEUNG_KAU_KUI_LOOP = '544782538';
 const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
+const FUNG_KING_HEY_LANES = new Set([FUNG_KING_HEY_DRIVE, LEUNG_KAU_KUI_LOOP, FUNG_KING_HEY_SPUR, '230238512']);
 const LIBRARY_RETURN = '135266017';
 const STATION_ROAD = '135097861';
 // The bundled way combines the campus ramp (33412445) and the
@@ -946,14 +947,15 @@ function fitCampusRoad(id, line) {
     ];
   }
   if (id === FUNG_KING_HEY_SPUR) {
-    return [...line.slice(0, 3), [-165.1, 1747.7], [-160, 1749.6], line.at(-1)];
+    return [line[0], line[1], line[2], [-164.5, 1746.6], [-161.2, 1748.5], line.at(-1)];
   }
   if (id === FUNG_KING_HEY_DRIVE) {
     // Stay between the parallel wings. Pin the cross-drive junction
     // before turning north alongside Leung Kau Kui.
     return [
-      line[0], [-105, 1725.55], [-121.8, 1725.52], [-130.1, 1725.5], [-149, 1725.5],
-      [-155.6, 1725.2], [-158, 1723], [-159.2, 1719.5], [-159.4, 1711.8], line.at(-1),
+      line[0], [-105, 1725.55], [-121.8, 1725.52], [-130.1, 1725.5], [-140.2, 1725.5],
+      [-148.3, 1725.4], [-153.4, 1725.2], [-156, 1724.5], [-158, 1723], [-159.4, 1720.7],
+      [-159.8, 1718], [-159.7, 1711.8], line.at(-1),
     ];
   }
   if (id === FULTON_DRIVE) {
@@ -2307,6 +2309,9 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (s > 1685 && s < 1743 && e < -75 && e > -186
+    && (hypot2(e, s, -158, 1723) < 8 || hypot2(e, s, -130.1, 1725.5) < 8
+      || hypot2(e, s, -171.9, 1731.8) < 9 || hypot2(e, s, -86.7, 1725.7) < 8)) return true;
   if (s > 950 && s < 1005
     && (hypot2(e, s, 190.3, 965.5) < 8 || hypot2(e, s, 224.2, 986.4) < 8)) return true;
   if (e > 830 && s > 2730 && hypot2(e, s, 845.8, 2745.1) < 10) return true;
@@ -3752,7 +3757,7 @@ function addStationInterchange(group, buffers, getGroundY) {
 // Preserve junction samples where roads share a grade. On the hillside,
 // also sample the rendered terrain at the edges of each road section.
 const GRADED_JUNCTIONS = new Set([
-  ...SHORE_DRIVES, ...PARK_SPINE, PARK_CROSSING, ...BIOTECHNOLOGY_ROADS, VILLAGE_PATH,
+  ...FUNG_KING_HEY_LANES, ...SHORE_DRIVES, ...PARK_SPINE, PARK_CROSSING, ...BIOTECHNOLOGY_ROADS, VILLAGE_PATH,
   ...POSTGRADUATE_ROADS, ...CHAK_SOUTH, ...BIOMEDICAL_ROADS, ...SHAW_ROADS, RESIDENCE_LANE_ONE,
   ...UNITED_ARMS, ...SCIENCE_LANES, ...ADMIN_LANES, ...MAIN_GATE_ROADS, ...LIBRARY_ROADS,
   ...CENTRAL_CLIMB, ...AVENUE_FORK, STATION_ROAD, ...MEDICAL_STREETS, PIER_ACCESS, ...PARK_AVENUES,
@@ -4007,7 +4012,9 @@ export function createCampusRoads(THREE, options) {
       || RESEARCH_DRIVES.has(id) || id === WATER_SPORTS_ACCESS || id === WATER_SPORTS_SOUTH
       || id === MARINE_EXIT || id === MARINE_ENTRY.id || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = id === WATER_SPORTS_CROSSING ? 2.95 * SCALE
+    const width = id === FUNG_KING_HEY_DRIVE || id === '230238512' ? 2.1 * SCALE
+      : id === FUNG_KING_HEY_SPUR || id === LEUNG_KAU_KUI_LOOP ? 2.55 * SCALE
+      : id === WATER_SPORTS_CROSSING ? 2.95 * SCALE
       : id === PARK_CROSSING ? 3.25 * SCALE
       : id === BIOTECHNOLOGY_CIRCLE ? 2.6 * SCALE
       : id === BIOTECHNOLOGY_SPUR ? 1.95 * SCALE
