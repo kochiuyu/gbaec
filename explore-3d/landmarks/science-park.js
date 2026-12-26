@@ -1129,6 +1129,51 @@ export const WEST_ARCADE_BASES = [
   ...[0.08, 0.25, 0.42, 0.59, 0.76, 0.93].map(westArcadePier),
 ];
 
+// These three low buildings are in the campus packet but outside
+// the Science Park tower survey. The park exclusion hides the generic
+// copies. Use the same outlines as the road clearance model.
+function buildServiceHall(THREE, site, mats, getGroundY, podiumY) {
+  const group = new THREE.Group();
+  group.name = site.id;
+  group.userData.ring = site.ring;
+  const { minY, y } = ringGround(site.ring, getGroundY, podiumY);
+  const grade = y + 0.35;
+  const bottom = Math.min(minY, podiumY) - 0.45;
+  const roof = grade + site.heightM * SCALE;
+  addMesh(group, new THREE.Mesh(
+    extrudeRing(THREE, site.ring, [], roof - bottom, bottom), mats.wall,
+  ));
+  addMesh(group, new THREE.Mesh(
+    extrudeRing(THREE, site.ring, [], 0.16, roof), mats.roof,
+  ));
+  const pump = site.id === 'tech-pump';
+  site.ring.forEach(([e, s], i) => {
+    const [e1, s1] = site.ring[(i + 1) % site.ring.length];
+    const [ax, az] = surveyToScene(e, s);
+    const [bx, bz] = surveyToScene(e1, s1);
+    const span = Math.hypot(bx - ax, bz - az);
+    const yaw = Math.atan2(az - bz, bx - ax);
+    function panel(t, level, w, h, d, material) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      m.rotation.y = yaw;
+      m.position.set(ax + t * (bx - ax), level, az + t * (bz - az));
+      addMesh(group, m, false);
+    }
+    panel(0.5, roof - 0.17, span, 0.22, 0.12, mats.aluminium);
+    if (span < 9) {
+      panel(0.5, grade + 1.06, Math.min(span * 0.7, 2.75), 2.12, 0.09, mats.louvre);
+      panel(0.5, grade + 2.25, Math.min(span * 0.8, 3.1), 0.12, 0.48, mats.silver);
+      return;
+    }
+    const bays = Math.floor(span / 2.5);
+    for (let j = 0; j < bays; j++) {
+      panel((j + 0.5) / bays, roof - 1.22, span / bays - 0.29, 1.2, 0.08,
+        pump ? mats.louvre : mats.atrium);
+    }
+  });
+  return group;
+}
+
 function buildSurveyedMass(THREE, site, mats, getGroundY, podiumY) {
   const group = new THREE.Group();
   group.name = site.id;
@@ -2331,7 +2376,15 @@ async function loadExteriors(helpers) {
  * @param {{ getGroundY?: Function, campusData?: object, sampler?: object, onRoad?: Function, scienceParkData?: object }} helpers
  */
 export async function createScienceParkLandmarks(THREE, helpers = {}) {
-  const data = await loadExteriors(helpers);
+  const packet = await loadExteriors(helpers);
+  const service = [];
+  for (const [id, index] of [
+    ['tech-pump', 377], ['tech-service-west', 342], ['tech-service-east', 351],
+  ]) {
+    const b = helpers.campusData?.buildings?.[index];
+    if (b) service.push({ id, ring: b.r, heightM: b.h, kind: 'service' });
+  }
+  const data = { ...packet, sites: [...(packet.sites || []), ...service] };
   const getGroundY = groundSampler(helpers);
   const mats = makePalette(THREE);
   const podiumY = podiumHeight(getGroundY);
@@ -2348,6 +2401,11 @@ export async function createScienceParkLandmarks(THREE, helpers = {}) {
   let buildingCount = 0;
   const builtSites = [];
   for (const site of data.sites || []) {
+    if (site.kind === 'service') {
+      root.add(buildServiceHall(THREE, site, mats, getGroundY, podiumY));
+      buildingCount++;
+      continue;
+    }
     if (site.kind === 'egg') continue;
     if (site.kind === 'link') {
       root.add(buildAtriumLink(THREE, site, mats, getGroundY, podiumY));
