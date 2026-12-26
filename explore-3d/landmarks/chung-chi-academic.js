@@ -760,7 +760,7 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
   // Keep both surveyed tower heights and fit
   // the bays above and below one common, level landing.
   const towers = [
-    { site: HO_SIN_HANG, edge: 9, below: 4 },
+    { site: HO_SIN_HANG, edge: 13, below: 4 },
     { site: MONG_ENGINEERING, edge: 7, below: 8 },
   ];
   const levels = towers.map(({ site, below }) =>
@@ -776,6 +776,11 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
       const bays = Math.max(1, Math.round((span - 0.37) / (ho ? 2.15 : 1.78)));
       const w = span - 0.32;
       const door = i === edge;
+      // The east-west crossing meets the north end of the Mong facade.
+      // Offset the portal, the gaps in the mullions and the bearing together.
+      const baseZ = face.parent.position.z + face.position.z;
+      const targetZ = surveyToScene(334, 1889.8)[1];
+      const along = door ? (baseZ - targetZ) / Math.sin(face.rotation.y) : 0;
       const entrance = i === (ho ? 4 : 10);
       const floorY = (k) => k < below
         ? landing * k / below
@@ -784,21 +789,22 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
         const y = floorY(k);
         const pitch = floorY(k + 1) - y;
         const level = (k === 0 && entrance) || (door && k === below);
+        const portal = door && k === below ? along : 0;
         box(THREE, face, w, pitch * 0.62, 0.1, pane, 0, y + pitch * 0.51, 0.06, false);
         box(THREE, face, span, 0.16, 0.28, ho ? green : mats.tileGrey, 0, y + 0.13, 0.14);
         for (let j = 0; j <= bays; j++) {
           const x = (w - 0.18) * (j / bays - 0.5);
-          if (level && Math.abs(x) < 1.65) continue;
+          if (level && Math.abs(x - portal) < 1.65) continue;
           box(THREE, face, ho ? 0.22 : 0.17, pitch - 0.15, ho ? 0.43 : 0.31,
             wall, x, y + pitch * 0.5 + 0.04, 0.18);
         }
         if (level) {
-          box(THREE, face, 3.28, 1.65, 0.18, mats.glassDark, 0, y + 0.86, 0.31);
-          box(THREE, face, 0.08, 1.65, 0.06, mats.mullion, 0, y + 0.86, 0.44, false);
+          box(THREE, face, 3.28, 1.65, 0.18, mats.glassDark, portal, y + 0.86, 0.31);
+          box(THREE, face, 0.08, 1.65, 0.06, mats.mullion, portal, y + 0.86, 0.44, false);
         }
       }
       if (door) {
-        ends.push([face.parent.position.x + face.position.x, face.parent.position.z + face.position.z]);
+        ends.push([face.parent.position.x + face.position.x + Math.cos(face.rotation.y) * along, targetZ]);
       }
       if (!entrance) return;
       box(THREE, face, 6.8, 0.17, 1.45, mats.canopy, 0, 2, 0.73);
@@ -823,7 +829,7 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
   bridge.position.set((x0 + x1) / 2, deckY, (z0 + z1) / 2);
   bridge.rotation.y = Math.atan2(x1 - x0, z1 - z0);
   const length = Math.hypot(x1 - x0, z1 - z0) + 1.3;
-  box(THREE, bridge, 2.36, 0.23, length, mats.concrete, 0, -0.115, 0);
+  box(THREE, bridge, 2.36, 0.23, length, mats.concrete, 0, -0.115, 0).userData.walkDeck = true;
   box(THREE, bridge, 2.54, 0.15, length, mats.canopy, 0, 1.74, 0);
   for (const side of [-1, 1]) {
     const x = side * 1.11;
@@ -1608,6 +1614,7 @@ function buildArchedBridge(THREE, mats, getGroundY) {
     const tm = (i + 0.5) / segs;
     const rise = 1.55 * Math.sin(Math.PI * tm);
     const slab = box(THREE, g, 2.35, 0.16, len / segs + 0.05, mats.shoreLite, 0, 0, 0);
+    slab.userData.walkDeck = true;
     slab.position.set(x0 + dx * tm, base + 0.62 + rise, z0 + dz * tm);
     slab.rotation.y = yaw;
     const soffit = box(THREE, g, 2.1, 0.22, len / segs + 0.03, mats.shoreStone, 0, 0, 0, false);
@@ -1637,11 +1644,12 @@ function buildCrookedBridge(THREE, mats, getGroundY) {
     const yaw = Math.atan2(dx, dz);
     const deck = box(THREE, g, 2.05, 0.14, len, mats.shoreLite, (x0 + x1) / 2, y, (z0 + z1) / 2);
     deck.rotation.y = yaw;
+    deck.userData.walkDeck = true;
     const wall = box(THREE, g, 2.2, 0.28, len, mats.shoreStone, (x0 + x1) / 2, y - 0.16, (z0 + z1) / 2, false);
     wall.rotation.y = yaw;
     addStoneBalustrade(THREE, g, mats, x0, z0, x1, z1, y, 0.96);
     if (i > 0) {
-      box(THREE, g, 2.85, 0.14, 2.85, mats.shoreLite, x0, y, z0);
+      box(THREE, g, 2.85, 0.14, 2.85, mats.shoreLite, x0, y, z0).userData.walkDeck = true;
       cyl(THREE, g, 0.28, 0.32, 0.68, mats.shoreStone, x0, y - 0.4, z0, 8);
     }
   }

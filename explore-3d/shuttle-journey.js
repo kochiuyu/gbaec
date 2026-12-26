@@ -10,29 +10,28 @@ export function journeyMap(trip, name, layer, data, steps, ground) {
   const { anchor, scale, cytScene } = data.frame;
   function walk(leg) {
     const a = points.get(leg.from), b = points.get(leg.to);
-    if (leg.points) {
-      // Building walks follow the terrain. Keep exact boarding points at
-      // the joins so the camera never jumps between the street and the bus.
-      const path = leg.points.map(([e, s]) => {
-        const x = (e - anchor[0]) * scale + cytScene[0];
-        const z = (s - anchor[1]) * scale + cytScene[1];
-        return points.values().next().value.clone().set(x, Math.max(0, ground(x, z)) + 0.4, z);
-      });
-      if (a) path[0] = a;
-      if (b) path[path.length - 1] = b;
-      return path;
+    const survey = leg.points || [leg.from, ...leg.via, leg.to];
+    const template = points.values().next().value;
+    function project(point) {
+      if (typeof point === 'string') return points.get(point);
+      const [e, s] = point;
+      return template.clone().set((e - anchor[0]) * scale + cytScene[0], 0,
+        (s - anchor[1]) * scale + cytScene[1]);
     }
-    const path = [a, ...leg.via.map(([e, s]) => a.clone().set(
-      (e - anchor[0]) * scale + cytScene[0], a.y, (s - anchor[1]) * scale + cytScene[1])), b];
-    // Approximate the grade between surveyed bays along the walking corridor.
-    const lengths = [0];
-    for (let i = 1; i < path.length; i++) {
-      const p = path[i - 1], q = path[i];
-      lengths.push(lengths[i - 1] + Math.hypot(q.x - p.x, q.z - p.z));
+    // Sample long OSM edges as well as corners. Otherwise interpolation
+    // cuts through a crest and misses intermediate stairs and landings.
+    const path = [];
+    for (let i = 1; i < survey.length; i++) {
+      const p = project(survey[i - 1]), q = project(survey[i]);
+      const count = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / .35));
+      for (let j = i === 1 ? 0 : 1; j <= count; j++) {
+        const v = p.clone().lerp(q, j / count);
+        v.y = ground(v.x, v.z, survey[i - 1], survey[i]) + .4;
+        path.push(v);
+      }
     }
-    for (let i = 1; i < path.length - 1; i++) {
-      path[i].y = a.y + (b.y - a.y) * lengths[i] / lengths.at(-1);
-    }
+    if (a) path[0] = a;
+    if (b) path[path.length - 1] = b;
     return path;
   }
 

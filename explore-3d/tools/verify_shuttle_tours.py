@@ -18,8 +18,13 @@ from verify_shuttles import Handler, ROOT, SERVICES
 def instrument(route):
     # Drive the site's real animation clock deterministically between UI actions.
     script = (ROOT / "explore.js").read_text().replace("requestAnimationFrame(tick);", "")
+    script = script.replace("surfaces.addRoads(campusRoads);", """
+        surfaces.addRoads(campusRoads);
+        window.footpaths = campusRoads.getObjectByName('campus-footpaths').geometry;
+    """)
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
+            surfaces, protectCamera, clampOrbitTarget,
             frame: () => tick(performance.now())});
         window.__ready = true;""")
     route.fulfill(body=script, content_type="application/javascript")
@@ -206,9 +211,12 @@ def verify_planner(page, press):
         };
         const a = ride('3', 13, 14), b = ride('up', 0, 1);
         for (const [i, path] of [a, [a.at(-1), b[0]], b].entries()) {
-            check(lines[i].points.length === path.length, 'wrong road section');
+            // Walks include intermediate terrain samples. Compare boarding
+            // points at both ends, and all vertices of the bus legs.
+            const points = lines[i].points;
+            check(i === 1 ? points.length > 2 : points.length === path.length, 'wrong section');
             for (const [j, point] of path.entries()) {
-                const v = point.clone().project(cam), p = lines[i].points[j];
+                const v = point.clone().project(cam), p = points[i === 1 && j ? points.length - 1 : j];
                 const x = p.x + map.x, y = p.y + map.y;
                 check(Math.abs(p.x - (1 + v.x) * map.width / 2) < 1 &&
                     Math.abs(p.y - (1 - v.y) * map.height / 2) < 1, 'journey drift');
@@ -319,10 +327,24 @@ def verify_playback(page, press):
     page.evaluate("""() => {
         const a = layer.services.get('shuttle-3').curve.visits[14].point;
         const b = layer.services.get('shuttle-up').curve.visits[0].point;
-        const length = a.distanceTo(b);
+        // This transfer is straight on the map but follows the pavement
+        // vertically. Verify both the plan alignment and the sampled grade.
+        const horizontal = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+        const length = horizontal(a, b);
+        const segments = Math.ceil(length / .35);
+        const sample = i => {
+            if (i <= 0) return a;
+            if (i >= segments) return b;
+            const v = a.clone().lerp(b, i / segments);
+            v.y = surfaces.height(v.x, v.z, Infinity, null, 'bridge') + .4;
+            return v;
+        };
         if (controls.target.distanceTo(a) < 1) throw Error('stationary walk');
         for (let i = 0; i < 150 && !layer.fleet.length; i++) {
-            if (Math.abs(controls.target.distanceTo(a) + controls.target.distanceTo(b) - length) > .001)
+            const v = controls.target, t = horizontal(a, v) / length * segments;
+            const j = Math.floor(t);
+            if (Math.abs(horizontal(a, v) + horizontal(v, b) - length) > .001 ||
+                sample(j).clone().lerp(sample(j + 1), t - j).distanceTo(v) > .001)
                 throw Error('off the walking path');
             advanceJourney(1);
         }
@@ -371,6 +393,79 @@ def verify_playback(page, press):
     print("Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay")
 
 
+def verify_surfaces(page):
+    count = page.evaluate("""async () => {
+        const m = __explore, info = m.getSurfaceStats();
+        const {journeySurface} = await import('./campus-links.js');
+        const {default: {links}} = await import('./data/cuhk-pedestrian.json', {with: {type:'json'}});
+        const {default: {nodes}} = await import('./data/cuhk-walks.json', {with: {type:'json'}});
+        const sample = journeySurface(surfaces), landings = new Map();
+        for (const id of [188010215, 136995431, 136995433, 188010214,
+                          1548082087, 1492178658, 1492178659, 1492178660]) {
+          const way = links.find(w => w.id === id).nodes.map(i => nodes[i]);
+          for (let i = 1; i < way.length; i++) {
+            const a = way[i - 1], b = way[i];
+            const n = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) * .55 / .1);
+            let last;
+            for (let j = 0; j <= n; j++) {
+              const x = (a[0] - 636 + (b[0] - a[0]) * j / n) * .55;
+              const z = 50 + (a[1] - 2529 + (b[1] - a[1]) * j / n) * .55;
+              const y = sample(x, z, a, b);
+              if (!Number.isFinite(y) || Math.abs(y - sample(x, z, b, a)) > .001 ||
+                  (j && Math.abs(y - last) > .42)) throw Error('Bridge discontinuity ' + [id, j, y, last]);
+              last = y;
+              if (j && j < n) continue;
+              const point = j ? b : a;
+              if (landings.has(point) && Math.abs(landings.get(point) - y) > .001)
+                throw Error('Landing mismatch ' + [id, point, y, landings.get(point)]);
+              landings.set(point, y);
+            }
+          }
+        }
+        const v = footpaths.attributes.position.array, ids = footpaths.index.array;
+        // Check between corners too. A paved strip can straddle a ridge.
+        for (let i = 0; i < ids.length; i += 3) {
+          const a = 3 * ids[i], b = 3 * ids[i + 1], c = 3 * ids[i + 2];
+          for (let j = 0; j <= 4; j++) for (let k = 0; k <= 4 - j; k++) {
+            const at = d => ((4 - j - k) * v[a + d] + j * v[b + d] + k * v[c + d]) / 4;
+            if (!(at(1) >= surfaces.terrain(at(0), at(2)) - .001))
+              throw Error('Buried footpath at ' + [at(0), at(2)]);
+          }
+        }
+        if (!info.features.some(([id, count]) => id === 191770423 && count === 54))
+          throw Error('Missing PK Stairs');
+        for (const id of [136991777, 191766973, 230172579, 746662490, 188010215, 219389533, 230183235]) {
+          if (!info.features.some(f => f[0] === id)) throw Error('Missing way ' + id);
+        }
+        m.jumpTo('cuhk-overview', {instant:true});
+        let samples = 0;
+        for (let x = -460; x < 280; x += 16) for (let z = -875; z < 90; z += 17) {
+          const ground = surfaces.terrain(x, z);
+          if (ground < 1) continue;
+          cam.position.set(x, -1, z);
+          controls.target.set(x + 2, -3, z + 4);
+          clampOrbitTarget();
+          protectCamera();
+          if (!(cam.position.y >= ground + .719 && controls.target.y >= surfaces.terrain(x + 2, z + 4)))
+            throw Error('Underground at ' + [x, z]);
+          ++samples;
+        }
+        for (const [e, s] of [[291.4, 1848], [291.4, 1866]]) {
+          const x = (e - 636) * .55, z = 50 + (s - 2529) * .55;
+          const y = surfaces.height(x, z, Infinity, 'bridge');
+          const road = surfaces.height(x, z, Infinity, 'campus-roads');
+          if (!Number.isFinite(y + road) || y - road < 2.85 ||
+              surfaces.walk(x, z, road) >= y || surfaces.walk(x, z, y) < y - .01)
+            throw Error('Engineering bridge crossing ' + [s, y, road]);
+        }
+        m.jumpTo('overview', {instant:true});
+        frame();
+        return samples;
+    }""")
+    assert count > 1000
+    print(count, 'hillside cameras, stair flights and two engineering crossings passed')
+
+
 def verify(browser, port, mobile):
     size = (390, 844) if mobile else (1280, 800)
     page = browser.new_page(viewport=dict(zip(("width", "height"), size)),
@@ -390,6 +485,7 @@ def verify(browser, port, mobile):
         else:
             button.click()
 
+    verify_surfaces(page)
     verify_buildings(page, press)
     verify_directions(page, press)
     press("#toggle-shuttle")
