@@ -63,6 +63,24 @@
           <button type="button" id="journey-fit">Fit journey</button>
           <button type="button" id="journey-close">Bus tours</button>
         </div>
+        <div class="shuttle-controls journey-playback">
+          <button type="button" id="journey-play">Play journey</button>
+          <button type="button" id="journey-restart" hidden>Restart</button>
+          <select id="journey-speed" aria-label="Journey speed">
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+            <option value="8">8×</option>
+          </select>
+        </div>
+        <div id="journey-now" hidden>
+          <div aria-live="polite" aria-atomic="true">
+            <span id="journey-stage"></span>
+            <strong id="journey-current"></strong>
+            <span id="journey-next"></span>
+          </div>
+          <progress id="journey-progress" aria-label="Journey progress" max="1" value="0"></progress>
+        </div>
         <ol id="journey-steps" aria-label="Journey steps"></ol>
       </div>
       <div class="shuttle-controls">

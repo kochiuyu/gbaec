@@ -308,6 +308,7 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
   let selected = services.keys().next().value;
   let enabled = false;
   let speed = 1;
+  let ride = null;
   const front = new THREE.Vector3(), rear = new THREE.Vector3();
   function placeBus(bus) {
     const { mesh, curve, progress } = bus;
@@ -355,9 +356,34 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
     positionAtStop(bus, 0, false, false);
   }
 
+  // Borrow the service mesh and clock logic, keeping the ordinary tour's
+  // position and controls intact. Draw just the ridden portion of the ribbon.
+  function journeyRide(leg) {
+    if (ride) {
+      ride.holder.visible = false;
+      ride.line.geometry.setDrawRange(0, Infinity);
+      const original = services.get(ride.mesh.userData.routeId);
+      if (original === services.get(selected)) placeBus(original);
+      ride.mesh.visible = ride.wasVisible;
+      ride = null;
+    }
+    if (!leg?.route) return null;
+    const bus = services.get(leg.route.id);
+    ride = { ...bus, endStop: leg.to, wasVisible: bus.mesh.visible };
+    const { points, visits } = bus.curve;
+    const start = points.indexOf(visits[leg.from].point);
+    const end = points.indexOf(visits[leg.to].point);
+    // Six indices per road interval in shuttleRibbon.
+    ride.line.geometry.setDrawRange(6 * start, 6 * (end - start));
+    positionAtStop(ride, leg.from, false, true);
+    ride.holder.visible = true;
+    return ride;
+  }
+
   function setTypeVisible(type, visible) {
     if (type === 'walking') walking.visible = visible;
     if (type === 'shuttle' && enabled !== visible) {
+      if (ride) journeyRide(null);
       enabled = visible;
       selectShuttle(selected);
     }
@@ -382,7 +408,8 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
       }
     }
     if (!enabled) return;
-    const bus = services.get(selected);
+    const bus = ride || services.get(selected);
+    if (!bus.holder.visible) return;
     const { line, mesh, curve, stopRoot } = bus;
     line.morphTargetInfluences[0] = aerial;
     for (const ring of stopRoot.children) ring.scale.setScalar(1 + 1.8 * aerial);
@@ -403,11 +430,11 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
     }
     const stop = curve.visits[bus.nextStop];
     const previous = bus.progress;
-    bus.progress = Math.min(stop.progress, previous + opts.busSpeed * speed * step / curve.length);
+    bus.progress = Math.min(stop.progress, previous + opts.busSpeed * (bus.speed ?? speed) * step / curve.length);
     if (bus.progress >= stop.progress) {
       bus.hold = 2;
       bus.nextStop++;
-      if (bus.singleTrip && bus.progress === 1) bus.paused = true;
+      if (bus.nextStop - 1 === bus.endStop || (bus.singleTrip && bus.progress === 1)) bus.paused = true;
     }
     placeBus(bus);
     const spin = (bus.progress - previous) * curve.length / mesh.userData.wheelRadius;
@@ -424,10 +451,10 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
 
   return {
     group, services, selectShuttle, setTypeVisible, setStopsVisible, update, dispose,
-    seekStop, setPlayback,
+    seekStop, setPlayback, journeyRide,
     setSpeed(rate) { if (Number.isFinite(rate) && rate > 0) speed = rate; },
-    get activeBus() { return enabled ? services.get(selected) : null; },
-    get fleet() { return enabled ? [services.get(selected)] : []; },
+    get activeBus() { return enabled ? ride || services.get(selected) : null; },
+    get fleet() { return this.activeBus?.holder.visible ? [this.activeBus] : []; },
   };
 }
 

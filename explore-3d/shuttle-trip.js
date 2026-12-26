@@ -136,17 +136,22 @@ export function setupTripDialog(data, showLeg, showJourney) {
         node('span', [type, count, distance].filter(Boolean).join(' · ')),
         node('small', trip.buses ? availability(trip.periods) : 'Walk only'));
       const view = node('button', 'Show entire journey', 'trip-show');
-      view.type = 'button';
-      view.addEventListener('click', () => {
+      const play = node('button', 'Play journey', 'trip-play');
+      play.type = view.type = 'button';
+      function open(start) {
         dialog.close();
         showJourney(trip, name, () => {
           dialog.showModal();
-          view.focus();
-        });
-      });
+          (start ? play : view).focus();
+        }, start);
+      }
+      view.addEventListener('click', () => open(false));
+      play.addEventListener('click', () => open(true));
       const steps = node('ol');
       trip.legs.forEach((leg, j) => steps.append(leg.route ? ride(leg, !trip.legs[j + 1]?.route) : walk(leg)));
-      card.append(summary, view, steps);
+      const actions = node('div', '', 'trip-actions');
+      actions.append(view, play);
+      card.append(summary, actions, steps);
       card.open = i === 0;
       results.append(card);
     }

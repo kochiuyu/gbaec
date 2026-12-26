@@ -257,6 +257,119 @@ def verify_planner(page, press):
     print("Planner passed walks, entire journeys, direct, transfer, period, visitor, swap, map and edge-case checks")
 
 
+def verify_playback(page, press):
+    """Drive the same layer → camera order as tick(), without real-time sleeps."""
+    def choose(a, b):
+        page.select_option("#trip-from", "bus-" + a)
+        page.select_option("#trip-to", "bus-" + b)
+        page.select_option("#trip-period", "teaching")
+
+    page.evaluate("""() => {
+        window.advanceJourney = (n) => {
+            for (let i = 0; i < n; i++) {
+                controls.update();
+                layer.update(.05);
+                tour.update(.05);
+            }
+            tour.projectPins();
+        };
+    }""")
+
+    def frozen():
+        assert page.evaluate("""() => {
+            const p = controls.target.clone(), b = layer.activeBus.progress;
+            advanceJourney(90);
+            return p.distanceTo(controls.target) < 1e-6 && b === layer.activeBus.progress;
+        }""")
+
+    press("#shuttle-plan")
+    choose("shho", "wong")
+    press(".trip-card:first-child .trip-play")
+    assert page.evaluate("tour.following && !controls.enablePan && !tour.overview")
+    page.select_option("#journey-speed", "4")
+    page.evaluate("advanceJourney(65)")
+    assert page.evaluate("""layer.activeBus.mesh.userData.routeId === 'shuttle-3' &&
+        layer.activeBus.progress > layer.activeBus.curve.visits[13].progress""")
+    press("#journey-play")
+    frozen()
+    press("#journey-fit")
+    assert page.evaluate("tour.overview && !tour.following && layer.fleet.length === 0")
+    frozen()
+    press("#journey-play")
+    assert page.evaluate("tour.following && layer.fleet.length === 1")
+    press("#journey-restart")
+    assert page.evaluate("layer.activeBus.progress === layer.activeBus.curve.visits[13].progress")
+    page.evaluate("""() => {
+        const { curve } = layer.activeBus;
+        for (let i = 0; i < 1500 && layer.fleet.length; i++) {
+            if (controls.target.distanceTo(curve.getPointAt(layer.activeBus.progress)) > 1e-5)
+                throw Error('bus drift');
+            advanceJourney(1);
+        }
+        if (layer.fleet.length || controls.target.distanceTo(curve.visits[14].point) > .001)
+            throw Error('missed walking transfer');
+        advanceJourney(36);
+    }""")
+    assert "Walk about" in page.locator("#journey-stage").inner_text()
+    assert page.locator("#shuttle-pins svg circle").count() == 1
+    press("#journey-play")
+    frozen()
+    press("#journey-play")
+    page.evaluate("""() => {
+        const a = layer.services.get('shuttle-3').curve.visits[14].point;
+        const b = layer.services.get('shuttle-up').curve.visits[0].point;
+        const length = a.distanceTo(b);
+        if (controls.target.distanceTo(a) < 1) throw Error('stationary walk');
+        for (let i = 0; i < 150 && !layer.fleet.length; i++) {
+            if (Math.abs(controls.target.distanceTo(a) + controls.target.distanceTo(b) - length) > .001)
+                throw Error('off the walking path');
+            advanceJourney(1);
+        }
+        if (layer.activeBus.mesh.userData.routeId !== 'shuttle-up' || controls.target.distanceTo(b) > .001)
+            throw Error('wrong connecting bus');
+        advanceJourney(1500);
+    }""")
+    assert page.locator("#journey-play").inner_text() == "Replay"
+    assert "Wong Foo Yuan" in page.locator("#journey-current").inner_text()
+    assert page.evaluate("""layer.activeBus.nextStop === 2 && layer.activeBus.paused &&
+        document.getElementById('journey-progress').value === 1""")
+    frozen()
+    press("#journey-play")
+    assert page.evaluate("layer.activeBus.nextStop === 14")
+    press("#journey-plan")
+    frozen()
+    choose("rail", "na")
+    press("#trip-walk")
+    press(".trip-card:first-child .trip-show")
+    press("#journey-play")
+    page.select_option("#journey-speed", "8")
+    page.evaluate("""() => {
+        const stops = new Map();
+        for (let i = 0; i < 5000 && document.getElementById('journey-play').textContent !== 'Replay'; i++) {
+            const bus = layer.activeBus;
+            if (bus.progress === bus.curve.visits[bus.nextStop - 1].progress) {
+                const key = bus.mesh.userData.routeId + '/' + bus.nextStop;
+                stops.set(key, 1 + (stops.get(key) || 0));
+            }
+            advanceJourney(1);
+        }
+        if ([...stops.keys()].join() !== 'shuttle-1/1,shuttle-1/2,shuttle-2/2,shuttle-2/3,shuttle-2/4,shuttle-2/5'
+            || [...stops.values()].some(n => n < 38)) throw Error('missed stop or hold ' + JSON.stringify([...stops]));
+    }""")
+    press("#journey-plan")
+    press("#trip-walk")
+    choose("rail", "piazza")
+    press(".trip-card:first-child .trip-play")
+    assert page.evaluate("!layer.fleet.length && tour.following")
+    page.evaluate("advanceJourney(900)")
+    assert page.locator("#journey-play").inner_text() == "Replay"
+    press("#journey-close")
+    assert page.evaluate("""tour.overview && !tour.following && controls.enablePan &&
+        layer.fleet.length === 1 && layer.activeBus.mesh.userData.routeId === 'shuttle-1' &&
+        [...layer.services.values()].every(b => b.line.geometry.drawRange.count === Infinity)""")
+    print("Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay")
+
+
 def verify(browser, port, mobile):
     size = (390, 844) if mobile else (1280, 800)
     page = browser.new_page(viewport=dict(zip(("width", "height"), size)),
@@ -278,6 +391,7 @@ def verify(browser, port, mobile):
 
     press("#toggle-shuttle")
     verify_planner(page, press)
+    verify_playback(page, press)
     page.evaluate(OVERVIEW, 6)
     press(".shuttle-pin.is-current")
     assert page.evaluate("layer.activeBus.paused && !tour.overview")
