@@ -1,0 +1,20 @@
+Planner passed walks, entire journeys, direct, transfer, period, visitor, swap, map and edge-case checks
+(1280, 800) shuttle-1 5655 vertices, 6 visits, 765 moving frames
+(1280, 800) shuttle-2 9001 vertices, 9 visits, 1222 moving frames
+(1280, 800) shuttle-2h 9001 vertices, 10 visits, 1223 moving frames
+(1280, 800) shuttle-2s 12072 vertices, 12 visits, 1621 moving frames
+(1280, 800) shuttle-3 12341 vertices, 15 visits, 1677 moving frames
+(1280, 800) shuttle-4 12919 vertices, 15 visits, 1699 moving frames
+(1280, 800) shuttle-5 8311 vertices, 9 visits, 1127 moving frames
+(1280, 800) shuttle-6a 7682 vertices, 10 visits, 1020 moving frames
+(1280, 800) shuttle-6b 4607 vertices, 6 visits, 622 moving frames
+(1280, 800) shuttle-7 6447 vertices, 8 visits, 865 moving frames
+(1280, 800) shuttle-8 19051 vertices, 19 visits, 2521 moving frames
+(1280, 800) shuttle-8b 19803 vertices, 20 visits, 2627 moving frames
+(1280, 800) shuttle-n 16582 vertices, 19 visits, 2215 moving frames
+(1280, 800) shuttle-n-via 19652 vertices, 21 visits, 2614 moving frames
+(1280, 800) shuttle-h 15478 vertices, 18 visits, 2066 moving frames
+(1280, 800) shuttle-h-via 19652 vertices, 21 visits, 2614 moving frames
+(1280, 800) shuttle-up 7081 vertices, 14 visits, 953 moving frames
+(1280, 800) shuttle-down 7295 vertices, 14 visits, 978 moving frames
+PASS
