@@ -391,7 +391,8 @@ const WEST_FRONT = {
 };
 const PARK_EAST_AVE = '86127517';
 const PARK_AVENUES = new Set([PARK_EAST_AVE, WEST_CIRCLE, WEST_FRONT.id, '86127486', '390267252', '255891609', '1327028915']);
-const PARK_SERVICE = new Set(['1326178883', '1326178884', '1326179401', '1326179402',
+const PARK_SERVICE = new Set(['1427254802', '1427254803', '135787444',
+  '1326178883', '1326178884', '1326179401', '1326179402',
   '135787422', '135787401', '244423108', '1326087923',
   '174307343', '246067111', '246067107',
   '1346014664', '246067108', '1327028918', '1327028920',
@@ -644,6 +645,17 @@ function fitCampusRoad(id, line) {
   }
   if (id === BRIDGE_EAST) {
     return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
+  }
+  if (id === '1427254802') {
+    return [line[0], [837.4, 1001], line[1], [839.4, 1012.7], line[2],
+      [853.9, 1026], [870, 1038.8], line[3], line[4], [886.6, 1041.3], line[5]];
+  }
+  if (id === '135787444') {
+    // The shore drive follows the north side of the projecting
+    // 6E wall. Keep the turning lane clear of the 5E fork.
+    return [line[0], [877.5, 1005.3], [880.4, 1001.5], [880.1, 998.2],
+      [876.5, 994.3], [868.7, 986.7], line[2], line[3], [859, 972.9],
+      line[4], [863.7, 964.1], [875.5, 952.5], line[5]];
   }
   // Round the two loading courts between the shore podiums.
   if (id === '1326178883') {
@@ -1631,6 +1643,10 @@ function inBiotechJunction(e, s) {
 }
 
 function inScienceParkCrossing(e, s) {
+  if (s > 981 && s < 1061 && e > 820 && e < 913) {
+    if (hypot2(e, s, 837.4, 1001) < 10 || hypot2(e, s, 886.6, 1041.3) < 12
+      || hypot2(e, s, 882.6, 1000.3) < 13) return true;
+  }
   if (s < 1060 && e > 450) {
     if (hypot2(e, s, 475.9, 726.5) < 9 || hypot2(e, s, 568.1, 784.1) < 11
       || hypot2(e, s, 659.5, 855.5) < 10 || hypot2(e, s, 674.3, 865.4) < 10
