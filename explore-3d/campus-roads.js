@@ -265,6 +265,11 @@ const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
 const LIBRARY_RETURN = '135266017';
 const STATION_ROAD = '135097861';
+// The bundled way combines the campus ramp (33412445) and the
+// elevated portion of No. 2 Bridge (134820392).
+const NO_2_BRIDGE = '33412445';
+const BRIDGE_EAST = '134820394';
+const BRIDGE_ACCESS = new Set([NO_2_BRIDGE, BRIDGE_EAST, '134820399', '778031838']);
 const EAST_CIRCUIT = '188007443';
 const HALL_ONE_DRIVE = '43317747';
 const HALL_ONE_CIRCLE = '195907456';
@@ -570,6 +575,16 @@ function fitCampusRoad(id, line) {
       [626, 1985], [612, 1979], [606, 1978], [585, 1984], [579, 1984],
       ...line.slice(4, 9), [563, 1989], HUA_LIEN_TURN,
     ];
+  }
+  if (id === '134820399') {
+    return [line[0], [986.9, 1677.2], [988.6, 1681.2], [988.6, 1688.1],
+      [984, 1719], [981.3, 1737], [980.4, 1747], line.at(-1)];
+  }
+  if (id === NO_2_BRIDGE) {
+    return [line[0], [890.61, 1685.06], [868.55, 1688.04], line[1]];
+  }
+  if (id === BRIDGE_EAST) {
+    return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
   }
   if (id === EAST_CIRCUIT) {
     // Keep the Hall 1 junction at its mapped elevation sample.
@@ -1390,6 +1405,16 @@ function roadProfile(frames, getGroundY, opts) {
       }
     }
   }
+  if (opts.bridge) {
+    // Estimated deck profile in scene units. Clear the East Rail
+    // messenger wires (7.01) and the Tolo acoustic screen (5.80)
+    // with room for the thickness of the slab. Taper both approaches.
+    for (const { frame: { e }, h } of samples) {
+      const height = Math.min(8.42, 8.42 + (e - 896) * 0.107,
+        8.42 - (e - 907) * 0.047, 6.775 - (e - 942) * 0.11);
+      h.deck = Math.max(h.deck, height);
+    }
+  }
   return samples;
 }
 
@@ -1434,6 +1459,54 @@ function matchRoadGrades(sections) {
   }
 }
 
+// Westbound deck with a separate walk on its south side (OSM
+// 962846558). Support the rail and motorway spans from the strip
+// between them. Keep all retaining walls outside both corridors.
+function buildBridgeEdges(buffers, frames, getGroundY, half, deckOf) {
+  const south = -half - 1.32;
+  const north = half + 0.14;
+  const floor = (f) => deckOf(f) - 0.57;
+  const walk = (f) => deckOf(f) + 0.1;
+  const open = contiguousRuns(frames, (f) => f.e < 864 || f.e > 977.5);
+  emitStrip(buffers.skirt, frames, north, south, floor, floor, 0, 1);
+  for (const [side, edge] of [[-1, south], [1, north]]) {
+    emitWall(buffers.skirt, frames, edge, deckOf, floor, 0);
+    for (const run of open) {
+      emitWall(buffers.curb, run, edge, (f) => deckOf(f) + 0.63, deckOf, 0);
+      emitStrip(buffers.curb, run, edge - 0.055, edge + 0.055,
+        (f) => deckOf(f) + 0.63, (f) => deckOf(f) + 0.63, 0, 1);
+    }
+    for (const ramp of contiguousRuns(frames, (f) => f.e > 890.6 && f.e < 962.8)) {
+      emitSkirt(buffers.skirt, ramp, getGroundY, Math.abs(edge), side, deckOf, true);
+    }
+  }
+  for (const run of open) {
+    emitStrip(buffers.walk, run, south, -half, walk, walk, 0, 1);
+    emitWall(buffers.curb, run, -half, walk, deckOf, 0);
+    emitStrip(buffers.curb, run, half, north, deckOf, walk, 0, 1);
+  }
+  // Close the exposed ends of both approach embankments.
+  function cap(f, left, right) {
+    const a = offsetPoint(f, left);
+    const b = offsetPoint(f, right);
+    const mesh = buffers.skirt;
+    mesh.quad(mesh.vert(a[0], floor(f), a[1], 0, 0), mesh.vert(b[0], floor(f), b[1], 1, 0),
+      mesh.vert(b[0], getGroundY(...b) - 0.5, b[1], 1, 1), mesh.vert(a[0], getGroundY(...a) - 0.5, a[1], 0, 1));
+  }
+  if (frames.at(-1).e < 890.6) {
+    cap(frames[0], south, north);
+    cap(frames.find((f) => f.e <= 890.6), north, south);
+  }
+  for (const pier of contiguousRuns(frames, (f) => f.e < 914.5 || f.e > 918)) {
+    for (const side of [-1, 1]) {
+      emitWall(buffers.skirt, pier, half * side, floor,
+        (f) => getGroundY(...offsetPoint(f, half * side)) - 0.5, 0);
+    }
+    cap(pier[0], -half, half);
+    cap(pier.at(-1), half, -half);
+  }
+}
+
 function buildRoad(buffers, frames, getGroundY, opts) {
   const half = opts.half;
   const sidewalk = opts.sidewalk;
@@ -1454,6 +1527,11 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     0.08,
     0.92
   );
+  if (opts.bridge) {
+    buildBridgeEdges(buffers, frames, opts.getTerrainY, half, deckOf);
+    emitCentreDashes(buffers.white, frames, deckOf, 0.085);
+    return samples;
+  }
   // Keep the asphalt continuous through the T, but open its kerbs and
   // retaining edges at the branch mouth. Do not resample across that gap.
   const approaches = opts.junction
@@ -2685,7 +2763,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
-    if (EAST_CIRCUIT_ROADS.has(id) || CLINIC_ROAD.has(id) || NEW_ASIA_TURNS.has(id) || id === MORNINGSIDE_DRIVE || AVENUE_BRANCHES.has(id) || id === CHAPEL_ROAD) bendSteps.set(rawRoads.length, 0.8);
+    if (BRIDGE_ACCESS.has(id) || EAST_CIRCUIT_ROADS.has(id) || CLINIC_ROAD.has(id) || NEW_ASIA_TURNS.has(id) || id === MORNINGSIDE_DRIVE || AVENUE_BRANCHES.has(id) || id === CHAPEL_ROAD) bendSteps.set(rawRoads.length, 0.8);
     if (id === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(id)) bendSteps.set(rawRoads.length, 0.9);
     if (POND_ACCESS.has(id) || POND_WEST.has(id)) bendSteps.set(rawRoads.length, 1.0);
     if (id === STATION_WEST || INNOPORT_LANES.has(id)) bendSteps.set(rawRoads.length, 0.5);
@@ -2707,7 +2785,8 @@ export function createCampusRoads(THREE, options) {
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = id === EAST_CIRCUIT ? 3.35 * SCALE
+    const width = id === NO_2_BRIDGE || id === BRIDGE_EAST ? 3.5 * SCALE
+      : id === EAST_CIRCUIT ? 3.35 * SCALE
       : EAST_CIRCUIT_ROADS.has(id) ? 2.7 * SCALE
       : CLINIC_ROAD.has(id) ? 2.7 * SCALE
       : id === CHENG_MING_LINK || id === CHENG_MING_CIRCLE ? 2.3 * SCALE
@@ -2740,7 +2819,7 @@ export function createCampusRoads(THREE, options) {
   // clearance discs inside the channel without reducing their margins.
   const smoothedRoads = rawRoads.map((line, i) =>
     smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M,
-      EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || AVENUE_BRANCHES.has(roadIds[i]) || POND_ACCESS.has(roadIds[i])));
+      BRIDGE_ACCESS.has(roadIds[i]) || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || AVENUE_BRANCHES.has(roadIds[i]) || POND_ACCESS.has(roadIds[i])));
   const roadFrames = [];
   const surveyRoads = [];
   const sections = [];
@@ -2751,6 +2830,14 @@ export function createCampusRoads(THREE, options) {
     const half = roadHalves[i];
     const sidewalk = half >= 2.0;
     const frames = framesFromSurvey(line);
+    if (roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST) {
+      // Share the transverse section at the east abutment so the
+      // footway and safety walls meet without a wedge in the asphalt.
+      const joint = roadIds[i] === NO_2_BRIDGE ? frames[0] : frames.at(-1);
+      const len = Math.hypot(1, 0.12);
+      joint.nx = -0.12 / len;
+      joint.nz = -1 / len;
+    }
     if (roadIds[i] === '135787441') {
       const dx = frames[1].x - frames.at(-2).x;
       const dz = frames[1].z - frames.at(-2).z;
@@ -2796,9 +2883,10 @@ export function createCampusRoads(THREE, options) {
         markings: half > SINGLE_LANE_HALF,
         divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
         stationRoad: roadIds[i] === STATION_ROAD,
+        bridge: roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST,
         covered: roadIds[i] === MORNINGSIDE_DRIVE,
         getTerrainY: roadIds[i] === CHAPEL_ROAD || roadIds[i] === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(roadIds[i])
-          || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || roadIds[i] === MORNINGSIDE_DRIVE || AVENUE_BRANCHES.has(roadIds[i])
+          || BRIDGE_ACCESS.has(roadIds[i]) || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || roadIds[i] === MORNINGSIDE_DRIVE || AVENUE_BRANCHES.has(roadIds[i])
           || POND_ACCESS.has(roadIds[i])
           || POND_WEST.has(roadIds[i]) || roadIds[i] === STATION_WEST || INNOPORT_LANES.has(roadIds[i])
           ? options.getTerrainY : null,
@@ -2815,7 +2903,7 @@ export function createCampusRoads(THREE, options) {
   matchRoadGrades(sections);
   for (const section of sections) {
     buildRoad(buffers, section.frames, getGroundY, section);
-    if (!section.covered) addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
+    if (!section.covered && !section.bridge) addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
   }
 
   const underRoof = makeBuildingClearance((extraClearance || []).filter((item) => item.blocksWalks));
@@ -2829,6 +2917,9 @@ export function createCampusRoads(THREE, options) {
   }
 
   for (const line of rawWalks) {
+    // Both short approaches now follow the raised bridge pavement.
+    if (line.length === 2 && ((line[0][0] === 869 && line[0][1] === 1693)
+      || (line[0][0] === 965 && line[0][1] === 1680))) continue;
     // The north edge of University Mall has a row of raised planters.
     // Keep the paved walk on their inner side and clear its west turn.
     let walk = line.map(([e, s]) => {
