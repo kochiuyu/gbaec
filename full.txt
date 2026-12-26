@@ -1,0 +1,8 @@
+ready 3922
+1280 800
+178 building labels and search results verified
+room928
+390 844
+178 building labels and search results verified
+room928
+PASS

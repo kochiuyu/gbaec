@@ -1,0 +1,14 @@
+158/158 in-scope CUHK codes and record IDs, 20 additional landmarks
+coast-top maximum footprint to rendered roof vertex error 0.00000 px
+coast maximum footprint to rendered roof vertex error 0.00000 px
+coast campus-roads 3.75 m
+coast campus-curbs 1.06 m
+coast campus-sidewalks 1.71 m
+coast nearest generic footprint 380.93 m
+field-top maximum footprint to rendered roof vertex error 0.00000 px
+field maximum footprint to rendered roof vertex error 0.00000 px
+field campus-roads 35.47 m
+field campus-curbs 34.67 m
+field campus-footpaths 55.67 m
+field nearest generic footprint 310.85 m
+PASS
