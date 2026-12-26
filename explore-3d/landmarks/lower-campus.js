@@ -5,7 +5,7 @@
  *   scene_z = 50 + (south - 2529) * 0.55
  */
 
-import { harbourSite, buildHillsideHall, surveyRingGround, roofFrame, box as panel } from './survey-building.js';
+import { seatSurveyMass, addSurveySkirt, harbourSite, buildHillsideHall, surveyRingGround, roofFrame, box as panel } from './survey-building.js';
 
 const HUA_LIEN = harbourSite('hua-lien-tang', 'hua-lien', [58, 690]);
 const TANG = harbourSite('chung-chi-tang', 'chung-chi-tang', [62, 691]);
@@ -16,9 +16,17 @@ const STAFF_S = harbourSite('chung-chi-staff-quarters-s', 'chung-chi-staff-quart
 const WEN_CHIH = harbourSite('wen-chih-tang', 'wen-chih-tang', [15, 279], [733, 1969]);
 const MADAM_HO = harbourSite('madam-ho', 'madam-ho', [16, 281], [709, 1963]);
 const ARCH_SCHOOL = harbourSite('architecture', 'architecture', [186, 710], [749, 2099]);
-// The campus data includes each of these small trackside roofs twice.
+// Several small trackside roofs appear twice in the campus data.
 // Keep one surface per site and use that same polygon to stop footpaths.
 const STATION_SITES = [
+  {
+    id: 'pond-crescent-shelter', name: 'Pond Crescent shelter', buildingIds: [145, 732], h: 3.7,
+    roofSurvey: [[508, 2371], [511, 2374], [517, 2368], [527, 2366], [526, 2362], [515, 2365]],
+  },
+  {
+    id: 'station-west-wing', name: 'West service wing', buildingIds: [278], h: 15.3,
+    roofSurvey: [[489, 2400], [500, 2398], [504, 2431], [494, 2433]],
+  },
   {
     id: 'station-approach', name: 'Station approach', buildingIds: [60, 706], h: 5.8, station: true,
     roofSurvey: [[647, 2227], [639, 2220], [628, 2232], [636, 2240]],
@@ -1996,7 +2004,50 @@ function lowerExclusion(site) {
   };
 }
 
+// An open bus shelter wraps the bend above the service lane. The downhill
+// edge loses more than three metres, so support the waiting area as a terrace.
+function buildStationShelter(THREE, mats, getGroundY, site) {
+  const shelter = seatSurveyMass(THREE, getGroundY, site.roofSurvey, 1);
+  shelter.name = site.id;
+  const { local, ground } = shelter.userData;
+  addSurveySkirt(THREE, shelter, mats, local, ground, 1);
+  const h = site.h * SCALE;
+  const roof = extrudeLocalRing(THREE, local, 0.14, h - 0.14, mats.roof);
+  roof.name = site.id + '-roof';
+  roof.castShadow = true;
+  shelter.add(roof);
+  const posts = [[0, 1], [5, 2], [4, 3]].map(([i, j]) => {
+    const x = (local[i][0] + local[j][0]) / 2;
+    const z = (local[i][1] + local[j][1]) / 2;
+    panel(THREE, shelter, 0.16, h - 0.14, 0.16, mats.silver, x, (h - 0.14) / 2, z);
+    return [x, z];
+  });
+  for (let i = 1; i < posts.length; i++) {
+    const [x, z] = posts[i - 1];
+    const [u, v] = posts[i];
+    const span = Math.hypot(u - x, v - z);
+    const beam = panel(THREE, shelter, span, 0.12, 0.22, mats.blueRail,
+      (u + x) / 2, h - 0.19, (v + z) / 2);
+    beam.rotation.y = Math.atan2(z - v, u - x);
+  }
+  return shelter;
+}
+
 function buildStationSite(THREE, mats, getGroundY, site) {
+  if (site.id === 'pond-crescent-shelter') return buildStationShelter(THREE, mats, getGroundY, site);
+  if (site.id === 'station-west-wing') {
+    return buildHillsideHall(THREE, mats, getGroundY, site, mats.stonePale, (face, span, h) => {
+      const bays = Math.max(1, Math.round(span / 2.4));
+      for (let level = 0; level < 4; level++) {
+        const y = h * (level + 0.5) / 4;
+        for (let j = 0; j < bays; j++) {
+          const x = span * ((j + 0.5) / bays - 0.5);
+          panel(THREE, face, span / bays * 0.73, 0.97, 0.06, mats.glassDeep, x, y, 0.04, false);
+        }
+        panel(THREE, face, span, 0.13, 0.17, mats.whiteSoft, 0, y - 0.56, 0.07);
+      }
+    });
+  }
   return buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteSoft, (face, span, h) => {
     const width = span - 0.32;
     if (site.station) {

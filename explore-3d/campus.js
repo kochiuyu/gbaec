@@ -1821,6 +1821,26 @@ export function buildCampus(data) {
   group.userData.campusData = data;
   if (typeof window !== 'undefined') window.__cuhkCampusRoot = group;
   group.userData.buildingStats = { kept, skipped };
+  // The smooth survey sampler differs from the visible triangle surface,
+  // especially where a station pad meets the hillside. Interpolate using
+  // the same diagonal as terrainGeo (top right to bottom left).
+  const terrain = terrainGeo.getAttribute('position');
+  const dx = terrain.getX(1) - terrain.getX(0);
+  const dz = terrain.getZ(cols) - terrain.getZ(0);
+  group.userData.getTerrainY = (x, z) => {
+    const u = Math.max(0, Math.min(cols - 1, (x - terrain.getX(0)) / dx));
+    const v = Math.max(0, Math.min(rows - 1, (z - terrain.getZ(0)) / dz));
+    const i = Math.min(cols - 2, Math.floor(u));
+    const j = Math.min(rows - 2, Math.floor(v));
+    const a = i + j * cols;
+    const fx = u - i;
+    const fz = v - j;
+    const right = terrain.getY(a + 1);
+    const down = terrain.getY(a + cols);
+    return fx + fz <= 1
+      ? terrain.getY(a) * (1 - fx - fz) + right * fx + down * fz
+      : terrain.getY(a + cols + 1) * (fx + fz - 1) + right * (1 - fz) + down * (1 - fx);
+  };
   group.userData.getGroundY = (x, z) => {
     const [east, south] = sceneToSurvey(x, z);
     return sampler.sceneHeight(east, south, flatten);

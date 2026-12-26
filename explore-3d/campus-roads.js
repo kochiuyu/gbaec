@@ -265,6 +265,8 @@ const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
 const LIBRARY_RETURN = '135266017';
 const STATION_ROAD = '135097861';
+const STATION_WEST = '33278151';
+const INNOPORT_DRIVE = '142226522';
 const STATION_RETURN = '135097860';
 const STATION_CIRCLES = new Map([
   ['195668869', [571.2, 2295.7]],
@@ -510,6 +512,20 @@ function fitCampusRoad(id, line) {
   if (id === '230172681') {
     // Turn between the two International House stair bays.
     return [[-14, 1302], [-5, 1303], [4.5, 1308], ...line.slice(1)];
+  }
+  if (id === STATION_WEST) {
+    // The westbound one-way lane passes the shelter at Pond Crescent.
+    return [
+      ...line.slice(0, 5), [543.7, 2345.8], [532, 2351.8], [519, 2358.2],
+      [506.6, 2364.6], line.at(-1),
+    ];
+  }
+  if (id === INNOPORT_DRIVE) {
+    // One service lane climbs between the parallel walls.
+    return [
+      line[0], [503.6, 2399.3], [504.5, 2405.2], [507.3, 2422],
+      [508.45, 2432], [511.4, 2449.6],
+    ];
   }
   if (id === STATION_ROAD) {
     // Hold the inside bend off the projecting end of Fong Shu Chuen.
@@ -1120,6 +1136,7 @@ function inWaterfrontJunction(e, s) {
 }
 
 function inStationJunction(e, s) {
+  if (hypot2(e, s, 498.1, 2367.4) < 11) return true;
   if (s < 1930 || s > 2314 || e < 550 || e > 833) return false;
   return hypot2(e, s, 571.2, 2295.7) < 18
     || hypot2(e, s, 600.9, 2241.7) < 14
@@ -1149,6 +1166,18 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   const vergeW = sidewalk && !opts.divided ? 0.72 : 0;
   const samples = frames.map((frame) => ({ frame, h: roadDeckY(getGroundY, frame, half + walkW, opts.deckLift || 0) }));
   smoothDeckSamples(samples, opts.smoothRadius ?? 2);
+  // Check the full cross section after smoothing. A centreline alone
+  // misses the uphill edge at a bend or across a terrain triangle seam.
+  if (opts.getTerrainY) {
+    const reach = half + walkW;
+    const steps = Math.ceil(2 * reach / 0.4);
+    for (const { frame, h } of samples) {
+      for (let i = 0; i <= steps; i++) {
+        const [x, z] = offsetPoint(frame, reach * (2 * i / steps - 1));
+        h.deck = Math.max(h.deck, opts.getTerrainY(x, z) + 0.09);
+      }
+    }
+  }
   const deckLookup = new Map(samples.map((s) => [s.frame, s.h.deck]));
   const deckOf = (frame) => deckLookup.get(frame);
 
@@ -2375,6 +2404,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
+    if (id === STATION_WEST || id === INNOPORT_DRIVE) bendSteps.set(rawRoads.length, 0.5);
     if (id === STATION_ROAD || STATION_CIRCLES.has(id) || id === STATION_RETURN) {
       bendSteps.set(rawRoads.length, 0.85);
     }
@@ -2387,7 +2417,8 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
+    const single = id === STATION_WEST || id === INNOPORT_DRIVE
+      || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.65 m lanes per direction, with separate inner kerbs.
     const width = SCIENCE_PARK_PAIR.has(id) ? 3.65 * SCALE
@@ -2463,6 +2494,8 @@ export function createCampusRoads(THREE, options) {
         markings: half > SINGLE_LANE_HALF,
         divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
         stationRoad: roadIds[i] === STATION_ROAD,
+        getTerrainY: roadIds[i] === STATION_WEST || roadIds[i] === INNOPORT_DRIVE
+          ? options.getTerrainY : null,
         circle,
         bypass: roadIds[i] === SUI_CHEUNG_STREET,
         junction: run.some((f) => inOpenJunction(f.e, f.s)),
