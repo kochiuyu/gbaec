@@ -5,7 +5,7 @@ import { createRouteOverview } from './shuttle-overview.js';
 
 // The vehicle owns the clock. The camera, pins and controls all read its
 // ordered visits so repeated stops and opposite directions stay distinct.
-export function createShuttleTour(data, layer, camera, controls, focus) {
+export function createShuttleTour(data, layer, camera, controls, focus, ground, enable) {
   const get = (name) => document.getElementById('shuttle-' + name);
   const panel = get('panel'), pins = get('pins'), service = get('service');
   const list = get('stops'), details = panel.querySelector('details');
@@ -204,7 +204,7 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
   function showJourney(trip, name, reopen, start) {
     detach();
     details.open = false;
-    journey = journeyMap(trip, name, layer, data, document.getElementById('journey-steps'));
+    journey = journeyMap(trip, name, layer, data, document.getElementById('journey-steps'), ground);
     player = createJourneyPlayer(trip, journey, name, layer, pins, camera, controls);
     layer.activeBus.holder.visible = false;
     pins.replaceChildren(...journey.markers.map(m => m.button));
@@ -301,7 +301,7 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
   });
   get('tour').addEventListener('click', startTour);
   get('speed').addEventListener('change', (event) => layer.setSpeed(Number(event.target.value)));
-  setupTripDialog(data, (leg) => {
+  const openBuildings = setupTripDialog(data, layer.services, enable, (leg) => {
     detach();
     service.value = leg.route.id;
     choose(leg);
@@ -325,7 +325,7 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
   }
 
   return {
-    setVisible, update, projectPins, detach, showRoute,
+    setVisible, update, projectPins, detach, showRoute, openBuildings,
     get following() { return following || !!player?.tracking; },
     get playingJourney() { return !!player?.tracking; },
     get overview() { return overview.active; },

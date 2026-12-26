@@ -68,3 +68,87 @@ def verify_buildings(page, press):
       if (document.querySelector('.map-label.is-selected')) throw Error('Selection survived navigation');
     }""", places)
     print(len(places), 'building labels and search results verified')
+
+
+def verify_directions(page, press):
+    """Run building walks, transfers and route playback on the same map as stop trips."""
+    press('#drawer-toggle')
+    page.fill('#building-search', 'CYT')
+    page.press('#building-search', 'Enter')
+    press('#drawer-toggle')
+    press('#building-directions')
+    start, end = '#trip-building-from', '#trip-building-to'
+    assert page.locator(start).input_value() == 'place-135'
+    for selector in (start, end):
+        assert page.locator(selector + ' option').count() == 179
+    page.select_option(end, 'place-135')
+    assert not page.locator('.trip-card').count()
+    page.select_option(end, 'place-100')
+    page.select_option('#trip-period', 'teaching')
+    press('#trip-swap')
+    assert page.locator(start).input_value() == 'place-100'
+    press('#trip-swap')
+    assert page.locator('#trip-dialog').evaluate('el => el.scrollWidth <= el.clientWidth')
+    press('#trip-visitor')
+    assert 'Bus ' not in page.locator('#trip-results').text_content()
+    page.select_option('#trip-period', 'night')
+    assert 'Paid Down' not in page.locator('#trip-results').text_content()
+    page.select_option('#trip-period', 'teaching')
+    press('#trip-visitor')
+
+    def show(label):
+        summary = page.locator('.trip-card summary').filter(has_text=label).first
+        card = summary.locator('..')
+        if not card.evaluate('el => el.open'):
+            summary.click()
+        card.locator(".trip-show").click()
+        page.wait_for_function('tour.overview && !layer.fleet.length')
+        assert page.locator('#journey-steps li').first.inner_text().find('Cheng Yu Tung') >= 0
+        assert 'Kuo Mou' in page.locator('#journey-steps li').last.inner_text()
+        assert page.evaluate("""() => {
+          const box = document.getElementById('shuttle-pins').getBoundingClientRect();
+          const pins = [...document.querySelectorAll('#shuttle-pins button')];
+          return pins.length === document.querySelectorAll('#journey-steps li').length &&
+            pins.every(b => {
+              const r = b.getBoundingClientRect();
+              return r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom &&
+                document.elementFromPoint(r.x+r.width/2,r.y+r.height/2) === b;
+            });
+        }""")
+
+    def play(rides):
+        press('#journey-play')
+        page.select_option('#journey-speed', '8')
+        assert page.evaluate("""rides => {
+          const used = new Set();
+          const play = document.querySelector('#journey-play');
+          for (let i = 0; i < 18000 && play.textContent !== 'Replay'; i++) {
+            controls.update();
+            layer.update(.05);
+            tour.update(.05);
+            if (layer.fleet.length) used.add(layer.activeBus.mesh.userData.routeId);
+            if (!controls.target.toArray().every(Number.isFinite)) throw Error('Invalid camera');
+          }
+          tour.projectPins();
+          return used.size === rides && play.textContent === 'Replay' &&
+            document.querySelector('#journey-progress').value === 1 &&
+            document.querySelector('#journey-current').textContent.includes('Kuo Mou');
+        }""", rides)
+
+    show('Walk only')
+    assert page.locator('#shuttle-pins polyline[stroke-dasharray]').count() == 1
+    assert page.locator('#shuttle-pins polyline').first.evaluate('line => line.points.length > 20')
+    play(0)
+    press('#journey-plan')
+    show('1 transfer')
+    assert page.locator('#shuttle-pins polyline[stroke-dasharray]').count() >= 2
+    play(2)
+    press('#journey-plan')
+    page.select_option('#trip-period', 'all')
+    press('#trip-stops')
+    assert page.locator('#trip-from').is_visible()
+    press('#trip-close')
+    press('#journey-close')
+    press('#toggle-shuttle')
+    page.evaluate("__explore.jumpTo('overview',{instant:true}); frame()")
+    print('Building directions passed walking, transfer, filters, swap, map, playback and return')
