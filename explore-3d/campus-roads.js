@@ -412,7 +412,8 @@ const TAI_PO_RETURN = { id: '299581804', points: [
   [246.2, 2294.7], [242.4, 2290.2], [239.3, 2288.4], [236.5, 2288], [233.8, 2288.3],
   [230.1, 2289.8], [220.5, 2297.6],
 ] };
-const TAI_PO_LANES = new Set(['299581726', TAI_PO_ENTRY, TAI_PO_RETURN.id, '299581785']);
+const WEN_LIN_DRIVE = '192925905';
+const TAI_PO_LANES = new Set([WEN_LIN_DRIVE, '299581726', TAI_PO_ENTRY, TAI_PO_RETURN.id, '299581785']);
 const SUI_CHEUNG_STREET = '524522015';
 // Each direction is an independent OSM way. Both run with the median
 // on their positive normal. Reserve a single footway on each outer edge.
@@ -642,6 +643,17 @@ function fitCampusRoad(id, line) {
     return [
       line[0], [-253.8, 1877.5], line[1], line[2], line[3], line[4], line[5],
       [-218.8, 1819.5], [-214.2, 1808.1], [-208, 1801.6], line[7],
+    ];
+  }
+  if (id === WEN_LIN_DRIVE) {
+    // The original diagonal clips the projecting stair on the south
+    // side. Ease away from its foot and round the west end of the lane.
+    return [
+      [341.4, 2445.3], [334, 2439.6], [326.1, 2433.1], [319.7, 2426.4],
+      [314.9, 2420.6], [312, 2416.1], [311.6, 2413.3], [312.6, 2410.6],
+      [316.7, 2406.2], [320.8, 2401.6], [321.3, 2397.4], [320.9, 2393.7],
+      [317.3, 2390.3], [308.3, 2382.1], [294.8, 2369.7], [289, 2363.9],
+      [287.7, 2361], [287.4, 2358.8], [287.9, 2356.2], [288.9, 2353.6], line.at(-1),
     ];
   }
   if (id === '299581726') {
