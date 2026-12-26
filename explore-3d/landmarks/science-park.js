@@ -1044,7 +1044,9 @@ function addCornerAtrium(THREE, group, site, y0, bodyH, mats) {
   const atrium = new THREE.Mesh(new THREE.BoxGeometry(3.1, h, 3.1), mats.atrium);
   // Recess the street-facing glazing at tight loading corners to
   // keep the atrium frame behind the kerb at vehicle height.
-  const outset = ['tech-2w', 'tech-5w', 'tech-17w'].includes(site.id) ? -1.55 : 0.85;
+  const loadingCorner = ['tech-2w', 'tech-5w', 'tech-17w'].includes(site.id);
+  const tightTurn = ['tech-3w', 'tech-6w'].includes(site.id);
+  const outset = tightTurn ? -1.9 : loadingCorner ? -1.55 : 0.85;
   atrium.position.set(x + Math.sin(yaw) * outset, y0 + h * 0.5 + 1.4, z + Math.cos(yaw) * outset);
   atrium.rotation.y = yaw + 0.48;
   addMesh(group, atrium, false);
