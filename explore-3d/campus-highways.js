@@ -53,13 +53,18 @@ const TAI_PO_ROAD = [
 const UNIVERSITY_ROAD = [
   [-153, 1902], [-120, 1868], [-70, 1824], [-10, 1788], [60, 1762], [140, 1746], [191, 1738],
 ];
-const CHUNG_CHI_ROAD = [
-  [437, 2453], [418, 2388], [400, 2310], [388, 2236], [376, 2140],
-];
-
 // Shared with the four arcs at the hospital. Elevation in scene units.
 export const MEDICAL_CIRCLE_Y = 2.5;
 export const CHAK_CIRCLE_Y = 3.86;
+
+// The gate terrace and lower service road meet the highway at
+// different levels. Hold each landing flat through the crossing.
+export function chungChiEntryY(e, s, gateOnly = false) {
+  const gate = Math.max(0, hypot2(e, s, 427.9, 2466) - 16);
+  const slip = Math.max(0, hypot2(e, s, 400.5, 2442.7) - 14);
+  const gateY = 29.35 - gate * SCALE * 0.22;
+  return gateOnly ? gateY : Math.max(gateY, 30.85 - slip * SCALE * 0.22);
+}
 
 export function taiPoAccessY(e, s) {
   return 32.8 - Math.max(0, hypot2(e, s, 301.6, 2339.8) - 14) * SCALE * 0.18;
@@ -99,7 +104,7 @@ const CHAK_CHEUNG_FLYOVER = [
 ];
 
 const FOUR_PILLARS = { east: -153, south: 1902 };
-const CHUNG_CHI_GATE = { east: 437, south: 2453 };
+const CHUNG_CHI_GATE = { east: 436.5, south: 2453.7 };
 
 export const HIGHWAY_CORRIDOR_EXCLUSIONS = [
   { id: 'tolo-highway', halfWidthM: 32, points: midpointLine(TOLO_COASTAL, TOLO_INLAND) },
@@ -981,15 +986,16 @@ function addBusLayby(THREE, group, frames, east, south, getGroundY, label) {
   const hit = nearestOnLine(east, south, frames.map((f) => [f.e, f.s]));
   if (hit.d > 30) return;
   const frame = frames.reduce((best, f) => (Math.hypot(f.e - hit.e, f.s - hit.s) < Math.hypot(best.e - hit.e, best.s - hit.s) ? f : best), frames[0]);
-  const side = 1;
-  const [x, z] = offsetPoint(frame, side * 5.4);
-  const y = getGroundY(x, z) + 0.04;
+  const chungChi = label === 'chung-chi';
+  const [x, z] = offsetPoint(frame, chungChi ? -5.86 : 5.4);
+  const y = chungChi ? frame.deck + 0.08 : getGroundY(x, z) + 0.04;
+  const yaw = chungChi ? Math.atan2(-frame.tz, frame.tx) : Math.atan2(frame.tx, frame.tz);
   const pad = new THREE.Mesh(
     new THREE.BoxGeometry(7.4, 0.08, 2.6),
     new THREE.MeshStandardMaterial({ color: 0x4a5056, roughness: 0.86 })
   );
   pad.position.set(x, y, z);
-  pad.rotation.y = Math.atan2(frame.tx, frame.tz);
+  pad.rotation.y = yaw;
   pad.name = `bus-layby-${label}`;
   group.add(pad);
   const shelter = new THREE.Group();
@@ -1005,7 +1011,7 @@ function addBusLayby(THREE, group, frames, east, south, getGroundY, label) {
   back.position.set(0, 1.15, -0.7);
   shelter.add(roof, back);
   shelter.position.set(x, y, z);
-  shelter.rotation.y = Math.atan2(frame.tx, frame.tz);
+  shelter.rotation.y = yaw;
   group.add(shelter);
 }
 
@@ -1036,16 +1042,15 @@ function addFourPillars(THREE, group, surveyToScene, getGroundY) {
 
 function addChungChiGate(THREE, group, surveyToScene, getGroundY) {
   const [x, z] = surveyToScene(CHUNG_CHI_GATE.east, CHUNG_CHI_GATE.south);
-  const y = getGroundY(x, z);
-  const hit = nearestOnLine(CHUNG_CHI_GATE.east, CHUNG_CHI_GATE.south, CHUNG_CHI_ROAD);
-  const yaw = Math.atan2(hit.tx * SCALE, hit.tz * SCALE);
+  const y = chungChiEntryY(CHUNG_CHI_GATE.east, CHUNG_CHI_GATE.south, true);
+  const yaw = Math.atan2(435.2 - 437.2, 2456.7 - 2450.3);
   const stone = new THREE.MeshStandardMaterial({ color: 0xe7dfd0, roughness: 0.78 });
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x6d3b32, roughness: 0.7 });
   const root = new THREE.Group();
   root.name = 'chung-chi-gate';
-  for (const lat of [-2.5, 2.5]) {
+  for (const lat of [-2.75, 2.75]) {
     const pier = new THREE.Mesh(new THREE.BoxGeometry(0.7, 4.4, 0.7), stone);
-    pier.position.set(Math.cos(yaw) * lat, 2.2, -Math.sin(yaw) * lat);
+    pier.position.set(lat, 2.2, 0);
     root.add(pier);
   }
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.55, 0.85), stone);
@@ -1060,12 +1065,13 @@ function addChungChiGate(THREE, group, surveyToScene, getGroundY) {
   );
   plaque.position.set(0, 4.35, 0.48);
   root.add(plaque);
-  const garden = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.6, 4.6, 0.12, 18),
-    new THREE.MeshStandardMaterial({ color: 0x7ea36a, roughness: 0.92 })
-  );
-  garden.position.y = 0.04;
-  root.add(garden);
+  // Seat each post on its own footing. The centre stays open.
+  for (const lat of [-2.75, 2.75]) {
+    const drop = Math.max(0.3, y - getGroundY(x + Math.cos(yaw) * lat, z - Math.sin(yaw) * lat) + 0.6);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1, drop + 0.28, 1.14), stone);
+    base.position.set(lat, (0.28 - drop) / 2, 0);
+    root.add(base);
+  }
   root.position.set(x, y, z);
   root.rotation.y = yaw;
   group.add(root);
@@ -1290,10 +1296,10 @@ export function createCampusHighways(THREE, options) {
     // Allow for the uphill edge of the pavement where the long
     // approach crosses the terrain triangles below Chung Chi.
     const lift = Math.max(0, Math.min(0.14, f.e * 0.005, (385 - f.e) * 0.005));
-    f.deck = Math.max(f.deck + lift, westJunctionY(f.e, f.s), taiPoAccessY(f.e, f.s));
+    f.deck = Math.max(f.deck + lift, westJunctionY(f.e, f.s), taiPoAccessY(f.e, f.s), chungChiEntryY(f.e, f.s));
   }
-  // Break kerbs, retaining walls and lane markings at the two
-  // residential junctions but carry the asphalt through each one.
+  // Break kerbs, retaining walls and lane markings at the
+  // hillside junctions but carry the asphalt through each one.
   let first = 0;
   function edgedRoad(frames) {
     drawCarriageway(buffers, frames, taiPoHalf, { lanes: 2, edge: true, centerDash: true, doubleYellow: true });
@@ -1301,7 +1307,7 @@ export function createCampusHighways(THREE, options) {
     drawSidewalk(buffers, frames, -(taiPoHalf + 1.25), -(taiPoHalf + 0.08));
     addRetainingWalls(THREE, group, frames, taiPoHalf + 1.3, getGroundY);
   }
-  for (const [west, east] of [[-264, -238], [294, 310]]) {
+  for (const [west, east] of [[-264, -238], [294, 310], [394, 407], [420, 435]]) {
     const start = taiPo.findIndex((f) => f.e > west);
     const end = taiPo.findIndex((f) => f.e > east);
     edgedRoad(taiPo.slice(first, start));
@@ -1310,7 +1316,7 @@ export function createCampusHighways(THREE, options) {
   }
   edgedRoad(taiPo.slice(first));
   addBusLayby(THREE, group, taiPo, FOUR_PILLARS.east, FOUR_PILLARS.south, getGroundY, 'main-entrance');
-  addBusLayby(THREE, group, taiPo, CHUNG_CHI_GATE.east, CHUNG_CHI_GATE.south, getGroundY, 'chung-chi');
+  addBusLayby(THREE, group, taiPo, 401.5, 2431.6, getGroundY, 'chung-chi');
 
   // Only draw the short Four Pillars gate apron connecting Tai Po Road to OSM University Avenue;
   // interior University Avenue and Chung Chi Road are rendered from 2D OSM road geometry by campus-roads.js.
