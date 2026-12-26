@@ -124,7 +124,7 @@ function collectRoadClearanceRings() {
     ...SHAW_WEST_EXCLUSIONS,
   ]) {
     if (!item) continue;
-    const ring = item.surveyRing || item.ring;
+    const ring = item.roadRing || item.surveyRing || item.ring;
     if (ring) push(item.id, ring, {
       replaces: item.replacesRoadMask ? item.buildingIds : undefined,
       blocksWalks: item.blocksWalks,
