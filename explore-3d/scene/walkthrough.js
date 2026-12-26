@@ -3565,8 +3565,10 @@ function buildRouteContents(g, foot) {
   const southZebra = samplePoly(BUS_LOOP, busLen * 0.142);
   const zebraSpots = [[westZebra.x, westZebra.z, 2.6], [southZebra.x, southZebra.z, 2.6]];
   const roadLen = addCarriageway(BUS_LOOP, 2.15, [zebraSpots[1]]);
+  const streetStart = geo.children.length;
   addCarriageway(CHAK, 2.05, [zebraSpots[0]], { skipPosCurbBefore: 32 });
 
+  stationSlope.add(...geo.children.slice(streetStart));
   // --- Broad station-front asphalt roadway, raised pedestrian sidewalk, kerb & HK road markings ---
   {
     const frontAsphalt = asphaltTex();
@@ -3689,7 +3691,7 @@ function buildRouteContents(g, foot) {
     const pavement = new THREE.Mesh(pavementGeo, mat(0xe6d3bc, { roughness: 0.9 }));
     pavement.receiveShadow = true;
     pavement.userData.noCast = true;
-    geo.add(pavement);
+    stationSlope.add(pavement);
   }
   function addZebra(path, s, half) {
     const p = samplePoly(path, s);
@@ -3708,7 +3710,9 @@ function buildRouteContents(g, foot) {
       geo.add(stripe);
     }
   }
+  const crossingStart = geo.children.length;
   addZebra(podiumWalk, chakWalkLen * 0.178, 2.05);
+  stationSlope.add(...geo.children.slice(crossingStart));
   addZebra(BUS_LOOP, busLen * 0.142, 2.15);
   // Pavement between the bus-interchange kerb and the southwest entrance.
   {
@@ -4390,6 +4394,9 @@ function buildRouteContents(g, foot) {
     geo.add(bin);
   }
 
+  // Keep the close-up hospital and adjoining road with the station
+  // backdrop. The campus view has its own surveyed tower and drive.
+  const hospitalStart = geo.children.length;
   // CUHK Medical Centre. The podium footprint stays where revision 61 put it,
   // clear of Chak Cheung Street and the bus interchange. The glass above is
   // one wide hospital, not two towers.
@@ -4705,6 +4712,7 @@ function buildRouteContents(g, foot) {
   edgeName.rotation.y = 0;
   edgeName.material.side = THREE.FrontSide;
   geo.add(edgeName);
+  stationSlope.add(...geo.children.slice(hospitalStart));
 
   g.add(geo);
 

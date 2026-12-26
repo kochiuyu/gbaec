@@ -1623,19 +1623,8 @@ function hideMisplacedRev91Landmarks(anchor) {
   if (!root || typeof root.getObjectByName !== 'function') return false;
   const filmHyatt = root.getObjectByName('Hyatt Regency Hong Kong Sha Tin');
   if (filmHyatt) filmHyatt.visible = false;
-  const corner = root.getObjectByName('mc-podium-corner');
-  const entrance = root.getObjectByName('mc-podium-entrance');
-  const geo = (corner && corner.parent) || (entrance && entrance.parent);
-  if (geo && !geo.userData.w2cMedicalHidden) {
-    geo.userData.w2cMedicalHidden = true;
-    for (const child of geo.children) {
-      if (child.name === 'University Station') continue;
-      const x = child.position.x;
-      const z = child.position.z;
-      if (x > 5.5 && x < 52 && z > -46 && z < -7.2) child.visible = false;
-    }
-  }
-  return !!(filmHyatt || geo);
+  // Visibility of the hospital follows the station backdrop in explore.js.
+  return !!filmHyatt;
 }
 
 function buildHyattRegency(THREE, mats, getGroundY) {
@@ -1839,6 +1828,12 @@ function mountMedicalFasciaSign(THREE, parent, mats, wing, edge, topY, sign) {
   parent.add(sign);
 }
 
+// One-storey podium below the elevated service loop. Both the
+// approach ramp and the hospital use the same finished deck level.
+export function medicalPodiumY(getGroundY) {
+  return footprintY(getGroundY, CUHK_MEDICAL_CENTRE.east, CUHK_MEDICAL_CENTRE.south, 152, 122) + 2.35;
+}
+
 function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'cuhk-medical-centre';
@@ -1846,41 +1841,52 @@ function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
   const east = CUHK_MEDICAL_CENTRE.east;
   const south = CUHK_MEDICAL_CENTRE.south;
   const [x, z] = surveyToScene(east, south);
-  const y = footprintY(getGroundY, east, south, 152, 122);
+  const y = medicalPodiumY(getGroundY);
   g.position.set(0, y, 0);
-
-  const podiumH = 6.4;
+  const ground = footprintRange(getGroundY, east, south, 164, 138);
   const towerH = CUHK_MEDICAL_CENTRE.heightM * SCALE;
-  const court = [[710.4, 2353.2], [742.2, 2392.4], [698.8, 2394.6]];
-  g.add(extrudeSurveyRing(THREE, ring, podiumH, mats.mcPodium, 0.08));
+  const shell = harbourSite('cuhk-medical-centre', 'medical-centre').roofSurvey;
+  const [nw, sw, se, ne] = shell;
+  const split = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+  const north = split(nw, ne, 0.5);
+  const west = split(nw, sw, 0.45);
+  const centre = split(sw, se, 0.43);
+  const southWall = split(sw, se, 0.74);
+  const court = [north, [742.2, 2392.4], [698.8, 2394.6]];
+  const depth = Math.max(2.6, y - ground.minY + 0.4);
+  const base = extrudeSurveyRing(THREE, ring, depth, mats.mcPodium, -depth);
+  base.name = 'medical-podium';
+  g.add(base);
   // The opening between the three clinical wings is a planted podium terrace.
-  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.96), 0.12, mats.mcCoping, podiumH + 0.08));
-  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.82), 0.13, mats.mcGarden, podiumH + 0.2));
-  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.52), 0.1, mats.mcCoping, podiumH + 0.33));
-  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.43), 0.14, mats.mcSkylight, podiumH + 0.43));
+  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.96), 0.12, mats.mcCoping, 0.08));
+  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.82), 0.13, mats.mcGarden, 0.2));
+  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.52), 0.1, mats.mcCoping, 0.33));
+  g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.43), 0.14, mats.mcSkylight, 0.43));
 
-  const wingH = towerH - podiumH - 2.6;
+  // The survey is the outer roof envelope. Divide it at the shared
+  // walls of the four stepped wings around the planted court.
+  const wingH = towerH - 2.35 - 2.6;
   const wings = [
-    { ring: [[643.9, 2357.8], [663.7, 2341.6], [710.4, 2353.2], [698.8, 2394.6], [652.4, 2384.2]], mat: mats.mcWhite, glass: mats.mcGlass, h: wingH },
-    { ring: [[710.4, 2353.2], [769.4, 2367.1], [781.6, 2389.2], [764.5, 2453.3], [728.6, 2443.8], [742.2, 2392.4]], mat: mats.mcSilver, glass: mats.mcGlassDeep, h: wingH * 0.92 },
-    { ring: [[632.7, 2412.2], [652.4, 2384.2], [698.8, 2394.6], [683.4, 2445.6], [639.5, 2435.6]], mat: mats.mcWhite, glass: mats.mcGlass, h: wingH * 0.86 },
-    { ring: [[698.8, 2394.6], [742.2, 2392.4], [728.6, 2443.8], [695.6, 2448.5], [683.4, 2445.6]], mat: mats.mcSilver, glass: mats.mcGlassDeep, h: wingH * 0.78 },
+    { ring: [nw, north, court[2], west], mat: mats.mcWhite, glass: mats.mcGlass, h: wingH },
+    { ring: [north, ne, se, southWall, court[1]], mat: mats.mcSilver, glass: mats.mcGlassDeep, h: wingH * 0.92 },
+    { ring: [west, court[2], centre, sw], mat: mats.mcWhite, glass: mats.mcGlass, h: wingH * 0.86 },
+    { ring: [court[2], court[1], southWall, centre], mat: mats.mcSilver, glass: mats.mcGlassDeep, h: wingH * 0.78 },
   ];
   for (const wing of wings) {
-    g.add(extrudeSurveyRing(THREE, wing.ring, wing.h, wing.mat, podiumH));
+    g.add(extrudeSurveyRing(THREE, wing.ring, wing.h, wing.mat, 0));
     for (let i = 0; i < 8; i++) {
       const band = extrudeSurveyRing(
         THREE,
         insetSurveyRing(wing.ring, 1.008),
         0.55,
         i % 2 === 0 ? wing.glass : mats.mcSilver,
-        podiumH + 1.1 + i * ((wing.h - 3.2) / 8),
+        1.1 + i * ((wing.h - 3.2) / 8),
       );
       band.castShadow = false;
       g.add(band);
     }
-    const topY = podiumH + wing.h;
-    const finBase = podiumH + 0.42;
+    const topY = wing.h;
+    const finBase = 0.42;
     const finTop = topY - 1.94;
     if (finTop > finBase) {
       addWingFins(THREE, g, mats, wing.ring, finTop - finBase, (finBase + finTop) / 2);
@@ -1893,24 +1899,25 @@ function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
     addMedicalRoofCoping(THREE, g, mats, wing.ring, topY + 0.28);
   }
 
-  const [southX, southZ] = surveyToScene(700.2, 2454.6);
-  box(THREE, g, 28.4, podiumH - 1.4, 0.18, mats.mcGlassDeep, southX, podiumH * 0.52, southZ, false);
+  const [southX, southZ] = surveyToScene(719, 2454.1);
+  const lobby = box(THREE, g, 20, 1.62, 0.18, mats.mcGlassDeep, southX, -1.1, southZ, false);
+  lobby.rotation.y = -Math.atan2(13.43, 55.1);
 
   const leftSign = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 1.35), canvasSign(THREE, 'Jockey Club Clinical Tower', {
     bg: '#1c2730', color: '#f4f7f8', font: 64, width: 1400, height: 180,
   }));
-  mountMedicalFasciaSign(THREE, g, mats, wings[2], 3, podiumH + wings[2].h, leftSign);
+  mountMedicalFasciaSign(THREE, g, mats, wings[2], 2, wings[2].h, leftSign);
   const rightSign = new THREE.Mesh(new THREE.PlaneGeometry(15.2, 1.3), canvasSign(THREE, 'Li Ka Shing Medical Tower', {
     bg: '#1c2730', color: '#f4f7f8', font: 62, width: 1400, height: 180,
   }));
-  mountMedicalFasciaSign(THREE, g, mats, wings[1], 2, podiumH + wings[1].h, rightSign);
+  mountMedicalFasciaSign(THREE, g, mats, wings[1], 2, wings[1].h, rightSign);
 
-  const [padX, padZ] = surveyToScene(753.6, 2418.2);
-  const heliRoofY = podiumH + wings[1].h + 0.28;
-  const plantRoofY = podiumH + wings[3].h + 0.28;
+  const [padX, padZ] = surveyToScene(746.5, 2415);
+  const heliRoofY = wings[1].h + 0.28;
+  const plantRoofY = wings[3].h + 0.28;
   // Framed atrium lantern and planted strips follow the lower central wing.
   const lantern = new THREE.Group();
-  const [atriumX, atriumZ] = surveyToScene(712.5, 2419.2);
+  const [atriumX, atriumZ] = surveyToScene(713.5, 2411);
   const [edgeX0, edgeZ0] = surveyToScene(...wings[3].ring[0]);
   const [edgeX1, edgeZ1] = surveyToScene(...wings[3].ring[1]);
   lantern.position.set(atriumX, plantRoofY, atriumZ);
