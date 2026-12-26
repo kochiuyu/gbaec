@@ -265,6 +265,10 @@ const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
 const LIBRARY_RETURN = '135266017';
 const STATION_ROAD = '135097861';
+const UNIVERSITY_APPROACH = '33412273';
+const SH_HO_DRIVE = '189186735';
+const AVENUE_BRANCHES = new Set([UNIVERSITY_APPROACH, SH_HO_DRIVE, '43317746', '135020312']);
+const SH_HO_TURN = [520.9, 1892.9];
 const CHAPEL_ROAD = '191725162';
 const CHUNG_CHI_LOWER = '33277726';
 const CHUNG_CHI_MIDDLE = '923320404';
@@ -508,7 +512,8 @@ function fitCampusRoad(id, line) {
   if (id === '43317746') {
     // Carry the drop-off around the south entrance of the Sports Centre
     // and continue to the adjacent Kwok squash courts.
-    return [line[0], [682.6, 1881], [678, 1876], [659, 1870], line.at(-1)];
+    return [line[0], [682.6, 1902], [682.6, 1889], [681.5, 1881],
+      [676, 1875.5], [659, 1870], line.at(-1)];
   }
   if (id === POND_NORTH) {
     // Pond Crescent follows the lake side of the dining hall. Stay
@@ -563,6 +568,16 @@ function fitCampusRoad(id, line) {
       [271, 1873], [282, 1867.5], [295, 1865], [303, 1863],
       [307.5, 1858], line.at(-1),
     ];
+  }
+  if (id === SH_HO_DRIVE) {
+    // Keep the compound bend outside the western court at S.H. Ho.
+    return [line[0], line[1], [562, 1831], [554, 1839], [544, 1855], SH_HO_TURN];
+  }
+  if (id === UNIVERSITY_APPROACH) {
+    // Pick up the Sports Centre and Progress Road entrances and
+    // curve south of the pointed end of Lee Quo Wei Hall.
+    return [...line.slice(0, 3), [682.2, 1934.8], [669.4, 1931.9], [643, 1926], line[3],
+      [561, 1907], [546, 1904], SH_HO_TURN, ...line.slice(6)];
   }
   if (id === CHAPEL_ROAD) {
     // Allow for the projecting ribs of Sino at the lower fork.
@@ -1242,6 +1257,9 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (hypot2(e, s, ...SH_HO_TURN) < 12 || hypot2(e, s, 572.5, 1826.6) < 10
+    || hypot2(e, s, 669.4, 1931.9) < 19 || hypot2(e, s, 755.5, 1946.7) < 12
+    || hypot2(e, s, 360.6, 1849.5) < 12) return true;
   if (hypot2(e, s, ...POMMERENKE_TURN) < 9 || hypot2(e, s, ...MOORE_TURN) < 10
     || hypot2(e, s, ...HUA_LIEN_TURN) < 10 || hypot2(e, s, ...YING_LIN_TURN) < 9
     || hypot2(e, s, ...POND_JUNCTION) < 12) return true;
@@ -2564,7 +2582,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
-    if (id === CHAPEL_ROAD) bendSteps.set(rawRoads.length, 0.8);
+    if (AVENUE_BRANCHES.has(id) || id === CHAPEL_ROAD) bendSteps.set(rawRoads.length, 0.8);
     if (id === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(id)) bendSteps.set(rawRoads.length, 0.9);
     if (POND_ACCESS.has(id) || POND_WEST.has(id)) bendSteps.set(rawRoads.length, 1.0);
     if (id === STATION_WEST || INNOPORT_LANES.has(id)) bendSteps.set(rawRoads.length, 0.5);
@@ -2585,7 +2603,9 @@ export function createCampusRoads(THREE, options) {
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = id === POND_RESIDENTIAL ? 2.9 * SCALE
+    const width = id === UNIVERSITY_APPROACH ? 3.45 * SCALE
+      : id === SH_HO_DRIVE ? 2.65 * SCALE
+      : id === POND_RESIDENTIAL ? 2.9 * SCALE
       : id === POND_NORTH ? 3.35 * SCALE
       : id === CHAPEL_ROAD ? 2.68 * SCALE
       : CHUNG_CHI_MAIN.has(id) ? 3.35 * SCALE
@@ -2610,7 +2630,8 @@ export function createCampusRoads(THREE, options) {
   // In six-metre gaps, sample more densely to keep the quarter-edge
   // clearance discs inside the channel without reducing their margins.
   const smoothedRoads = rawRoads.map((line, i) =>
-    smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M, POND_ACCESS.has(roadIds[i])));
+    smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M,
+      AVENUE_BRANCHES.has(roadIds[i]) || POND_ACCESS.has(roadIds[i])));
   const roadFrames = [];
   const surveyRoads = [];
   const sections = [];
@@ -2664,6 +2685,7 @@ export function createCampusRoads(THREE, options) {
         divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
         stationRoad: roadIds[i] === STATION_ROAD,
         getTerrainY: roadIds[i] === CHAPEL_ROAD || roadIds[i] === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(roadIds[i])
+          || AVENUE_BRANCHES.has(roadIds[i])
           || POND_ACCESS.has(roadIds[i])
           || POND_WEST.has(roadIds[i]) || roadIds[i] === STATION_WEST || INNOPORT_LANES.has(roadIds[i])
           ? options.getTerrainY : null,
