@@ -56,6 +56,13 @@ const CHUNG_CHI_ROAD = [
 // Shared with the four arcs at the hospital. Elevation in scene units.
 export const MEDICAL_CIRCLE_Y = 2.5;
 export const CHAK_CIRCLE_Y = 3.86;
+
+// Hold both sides of the staggered junction on one terrace. The
+// carriageway here crosses the slope between two terrain samples.
+export function westJunctionY(e, s) {
+  const d = hypot2(e, s, -250.2, 1887);
+  return 54.65 - Math.max(0, d - 18) * SCALE * 0.18;
+}
 const RAMPS = [
   {
     id: 'tolo-nb-exit-chak-cheung',
@@ -1271,10 +1278,18 @@ export function createCampusHighways(THREE, options) {
 
   const taiPoHalf = 3.35;
   const taiPo = prepareFrames(TAI_PO_ROAD, surveyToScene, getGroundY, taiPoHalf + 1.3, 0.18, 6);
-  drawCarriageway(buffers, taiPo, taiPoHalf, { lanes: 2, edge: true, centerDash: true, doubleYellow: true });
-  drawSidewalk(buffers, taiPo, taiPoHalf + 0.08, taiPoHalf + 1.25);
-  drawSidewalk(buffers, taiPo, -(taiPoHalf + 1.25), -(taiPoHalf + 0.08));
-  addRetainingWalls(THREE, group, taiPo, taiPoHalf + 1.3, getGroundY);
+  for (const f of taiPo) f.deck = Math.max(f.deck, westJunctionY(f.e, f.s));
+  // Open the kerbs and retaining wall at High View Road and the
+  // residential lane opposite. Keep the through surface continuous.
+  const start = taiPo.findIndex((f) => f.e > -264);
+  const end = taiPo.findIndex((f) => f.e > -238);
+  for (const frames of [taiPo.slice(0, start), taiPo.slice(end)]) {
+    drawCarriageway(buffers, frames, taiPoHalf, { lanes: 2, edge: true, centerDash: true, doubleYellow: true });
+    drawSidewalk(buffers, frames, taiPoHalf + 0.08, taiPoHalf + 1.25);
+    drawSidewalk(buffers, frames, -(taiPoHalf + 1.25), -(taiPoHalf + 0.08));
+    addRetainingWalls(THREE, group, frames, taiPoHalf + 1.3, getGroundY);
+  }
+  drawCarriageway(buffers, taiPo.slice(start - 1, end + 1), taiPoHalf, { lanes: 2, openUnderside: true });
   addBusLayby(THREE, group, taiPo, FOUR_PILLARS.east, FOUR_PILLARS.south, getGroundY, 'main-entrance');
   addBusLayby(THREE, group, taiPo, CHUNG_CHI_GATE.east, CHUNG_CHI_GATE.south, getGroundY, 'chung-chi');
 
