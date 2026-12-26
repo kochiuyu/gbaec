@@ -307,6 +307,7 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
   const orient = new THREE.Matrix4();
   let selected = services.keys().next().value;
   let enabled = false;
+  let speed = 1;
   const front = new THREE.Vector3(), rear = new THREE.Vector3();
   function placeBus(bus) {
     const { mesh, curve, progress } = bus;
@@ -320,12 +321,29 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
     mesh.quaternion.setFromRotationMatrix(orient);
   }
 
-  function depart(bus) {
-    bus.progress = 0;
-    bus.nextStop = 1;
+  // An explicitly navigated trip stays at its terminus until replayed.
+  // Unattended shuttles keep their existing cycle on the map.
+  function positionAtStop(bus, index, paused, singleTrip) {
+    bus.progress = bus.curve.visits[index].progress;
+    bus.nextStop = index + 1;
     bus.hold = 2;
+    bus.paused = paused;
+    bus.singleTrip = singleTrip;
     bus.mesh.visible = true;
     placeBus(bus);
+  }
+
+  function seekStop(index, paused = true) {
+    const bus = services.get(selected);
+    if (enabled && bus.curve.visits[index]) positionAtStop(bus, index, paused, true);
+  }
+
+  function setPlayback(paused) {
+    const bus = services.get(selected);
+    if (!enabled) return;
+    bus.singleTrip = true;
+    if (!bus.mesh.visible || (!paused && bus.progress === 1)) seekStop(0, paused);
+    else bus.paused = paused;
   }
 
   function selectShuttle(id) {
@@ -334,7 +352,7 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
     selected = id;
     const bus = services.get(id);
     bus.holder.visible = enabled;
-    depart(bus);
+    positionAtStop(bus, 0, false, false);
   }
 
   function setTypeVisible(type, visible) {
@@ -368,6 +386,7 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
     const { line, mesh, curve, stopRoot } = bus;
     line.morphTargetInfluences[0] = aerial;
     for (const ring of stopRoot.children) ring.scale.setScalar(1 + 1.8 * aerial);
+    if (bus.paused) return;
     const step = Math.max(0, Math.min(0.05, dt));
     if (bus.hold > 0) {
       bus.hold -= step;
@@ -379,15 +398,16 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
       if (!curve.closed && mesh.visible) {
         mesh.visible = false;
         bus.hold = 2;
-      } else depart(bus);
+      } else positionAtStop(bus, 0, false, false);
       return;
     }
     const stop = curve.visits[bus.nextStop];
     const previous = bus.progress;
-    bus.progress = Math.min(stop.progress, previous + opts.busSpeed * step / curve.length);
+    bus.progress = Math.min(stop.progress, previous + opts.busSpeed * speed * step / curve.length);
     if (bus.progress >= stop.progress) {
       bus.hold = 2;
       bus.nextStop++;
+      if (bus.singleTrip && bus.progress === 1) bus.paused = true;
     }
     placeBus(bus);
     const spin = (bus.progress - previous) * curve.length / mesh.userData.wheelRadius;
@@ -404,6 +424,9 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
 
   return {
     group, services, selectShuttle, setTypeVisible, setStopsVisible, update, dispose,
+    seekStop, setPlayback,
+    setSpeed(rate) { if (Number.isFinite(rate) && rate > 0) speed = rate; },
+    get activeBus() { return enabled ? services.get(selected) : null; },
     get fleet() { return enabled ? [services.get(selected)] : []; },
   };
 }

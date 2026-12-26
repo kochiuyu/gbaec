@@ -36,6 +36,7 @@
     <div id="viewport" class="explore-viewport" tabindex="0" aria-label="Interactive 3D conference route"></div>
     <div id="label-layer" class="label-layer" aria-hidden="true"></div>
 
+    <div id="shuttle-pins" aria-label="Shuttle stops" role="group" hidden></div>
     <div id="loading" class="explore-loading" role="status">
       <p>Loading the CUHK campus and Rev 91 conference route…</p>
     </div>
@@ -53,22 +54,46 @@
         <button type="button" id="toggle-shuttle" class="chip" aria-pressed="false">Shuttles</button>
         <button type="button" id="drawer-toggle" class="chip" aria-expanded="true" aria-controls="control-drawer">Places</button>
       </div>
-      <section id="shuttle-panel" aria-label="Shuttle service" hidden>
-        <label class="sr-only" for="shuttle-service">Choose a campus bus</label>
-        <div class="shuttle-controls">
-          <select id="shuttle-service"></select>
-          <button type="button" class="chip" id="shuttle-find">Find bus</button>
-        </div>
-        <p id="shuttle-access" aria-live="polite"></p>
-        <details>
-          <summary id="shuttle-summary"></summary>
-          <p>Select a stop to see it on the map. Check temporary stops before travelling.</p>
-          <ol id="shuttle-stops"></ol>
-          <a id="shuttle-source" target="_blank" rel="noopener">CUHK timetable and service notes ↗</a>
-          <p>Illustrative routes. Stops may vary by departure. Road data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
-        </details>
-      </section>
     </div>
+
+    <section id="shuttle-panel" aria-label="Shuttle service" hidden>
+      <div class="shuttle-controls">
+        <select id="shuttle-service" aria-label="Choose a campus bus"></select>
+        <button type="button" id="shuttle-find">Find bus</button>
+      </div>
+      <div id="shuttle-readout">
+        <div class="shuttle-counts"><span id="shuttle-count"></span><span id="shuttle-left"></span></div>
+        <progress id="shuttle-progress" aria-label="Route distance travelled" max="1" value="0"></progress>
+        <div aria-live="polite" aria-atomic="true">
+          <strong id="shuttle-current"></strong>
+          <span id="shuttle-next-name"></span>
+        </div>
+      </div>
+      <div class="shuttle-controls shuttle-nav">
+        <button type="button" id="shuttle-prev" aria-label="Previous stop">‹ Previous</button>
+        <button type="button" id="shuttle-follow" aria-pressed="false">Follow bus</button>
+        <button type="button" id="shuttle-next" aria-label="Next stop">Next ›</button>
+      </div>
+      <div class="shuttle-controls shuttle-playback">
+        <button type="button" id="shuttle-tour" title="Start the automatic tour from the first stop">Start tour</button>
+        <button type="button" id="shuttle-play">Pause</button>
+        <select id="shuttle-speed" aria-label="Playback speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+          <option value="8">8×</option>
+        </select>
+      </div>
+      <p id="shuttle-access"></p>
+      <details>
+        <summary id="shuttle-summary"></summary>
+        <p>Choose a stop to pause there. The tour follows the full route and waits at each stop.</p>
+        <ol id="shuttle-stops"></ol>
+        <a id="shuttle-source" target="_blank" rel="noopener">CUHK timetable and service notes ↗</a>
+        <p>Simulated service. Check temporary stops before travelling. Road data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+      </details>
+    </section>
 
     <aside id="control-drawer" class="control-drawer is-open" aria-label="Landmarks and controls">
       <div class="drawer-head">

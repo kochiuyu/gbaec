@@ -48,7 +48,8 @@
 .explore-stage {
   position: relative;
   height: calc(100dvh - 3.6rem);
-  overflow: hidden;
+  /* Focusing a stop inside the scrolling panel must not scroll the map. */
+  overflow: clip;
 }
 
 .explore-viewport {
@@ -446,48 +447,158 @@
 }
 
 #shuttle-panel {
-  flex-basis: 100%;
+  position: absolute;
+  z-index: 11;
+  left: .75rem;
+  top: 4.6rem;
+  width: min(21.5rem, 42%);
+  max-height: calc(100% - 7rem);
   box-sizing: border-box;
-  max-width: min(23rem, 100%);
-  max-height: 42vh;
   overflow: auto;
   overscroll-behavior: contain;
   background: rgba(255,255,255,.97);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: .65rem .8rem;
+  border-radius: 16px;
+  padding: .85rem;
   box-shadow: var(--shadow);
   color: var(--ink-soft);
   font-size: .82rem;
-  line-height: 1.45;
+  line-height: 1.4;
 }
-.shuttle-controls { display: flex; gap: .4rem; }
-#shuttle-find { white-space: nowrap; color: white; background: var(--plum); }
-#shuttle-service {
+.shuttle-controls { display: flex; gap: .38rem; }
+.shuttle-controls + .shuttle-controls { margin-top: .35rem; }
+.shuttle-controls button, .shuttle-controls select {
+  flex: 1;
   min-width: 0;
-  box-sizing: border-box;
-  width: 100%;
+  min-height: 2.35rem;
+  padding: .3rem .38rem;
   background: white;
   color: var(--plum-deep);
   font: inherit;
-  font-weight: 700;
-  padding: .38rem;
-  border: 1px solid var(--line);
-  border-left: 5px solid;
-  border-radius: 6px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
 }
-#shuttle-panel p { margin: .35rem 0; }
-#shuttle-panel summary { cursor: pointer; color: var(--plum); font-weight: 600; }
+#shuttle-service { flex: 3; border-left: 5px solid var(--route-color); }
+#shuttle-follow, #shuttle-tour { flex: 1.35; }
+.shuttle-controls button:hover:not(:disabled) { background: var(--accent-soft); }
+.shuttle-controls button:disabled { cursor: default; opacity: .45; }
+#shuttle-follow { background: var(--plum); color: white; border: none; }
+#shuttle-follow[aria-pressed=true] { background: var(--plum-deep); }
+#shuttle-follow:hover { background: #62336e; }
+#shuttle-speed { text-align: center; }
+#shuttle-readout { margin: .8rem 0; }
+.shuttle-counts {
+  display: flex;
+  justify-content: space-between;
+  gap: .3rem;
+  font-weight: 600;
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+}
+#shuttle-count { color: var(--plum); }
+#shuttle-progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  appearance: none;
+  margin: .32rem 0 .5rem;
+  background: #ece7ed;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#shuttle-progress::-webkit-progress-bar { background: #ece7ed; }
+#shuttle-progress::-webkit-progress-value { background: var(--route-color); }
+#shuttle-progress::-moz-progress-bar { background: var(--route-color); }
+#shuttle-current { display: block; color: var(--plum-deep); font-size: 1rem; }
+#shuttle-panel p { margin: .55rem 0 .35rem; font-size: .76rem; }
+#shuttle-panel summary { cursor: pointer; color: var(--plum); font-weight: 650; }
 #shuttle-stops { margin: .55rem 0; padding-left: 1.7rem; }
 #shuttle-stops li { padding: .12rem 0; }
+#shuttle-stops [aria-current] { font-weight: bold; color: var(--plum); }
 #shuttle-stops button {
   color: var(--plum);
   cursor: pointer;
   background: none;
   border: none;
   font: inherit;
-  padding: .18rem 0;
+  padding: .35rem 0;
   text-align: left;
   text-decoration: underline;
   text-underline-offset: .18em;
+}
+#shuttle-pins { pointer-events: none; position: absolute; inset: 0; z-index: 8; overflow: hidden; }
+.shuttle-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  min-width: 2rem;
+  height: 2rem;
+  border-radius: 1rem;
+  border: 2px solid white;
+  background: var(--plum);
+  box-shadow: 0 1px 6px #22132172;
+  color: white;
+  font: 700 .82rem var(--sans);
+  padding: 0 .38rem;
+  margin-top: -.6rem;
+}
+.shuttle-pin::before {
+  content: '';
+  position: absolute;
+  inset: -6px -6px -14px;
+}
+.shuttle-pin::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: .42rem solid transparent;
+  border-top: .7rem solid white;
+}
+.shuttle-pin:hover, .shuttle-pin:focus-visible, .shuttle-pin.is-current {
+  z-index: 1;
+  background: #ffcf62;
+  color: var(--plum-deep);
+}
+@media (max-width: 900px) {
+  #shuttle-panel {
+    top: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(.5rem, env(safe-area-inset-bottom, 0px));
+    width: min(26rem, 100% - 1.1rem);
+    max-height: calc(43% - max(.5rem, env(safe-area-inset-bottom, 0px)));
+    padding: .62rem .7rem;
+  }
+  #shuttle-panel:has(details[open]) { max-height: calc(100% - 7rem); }
+  #shuttle-readout { margin: .42rem 0; }
+  #shuttle-panel p { margin: .35rem 0 .2rem; }
+  .shuttle-controls button, .shuttle-controls select { min-height: 2.5rem; font-size: .78rem; }
+  #shuttle-service { flex: 2.6; }
+  #shuttle-current { font-size: .92rem; }
+  #shuttle-progress { margin: .2rem 0 .25rem; }
+  #shuttle-stops button { min-height: 2.4rem; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #shuttle-panel {
+    left: .6rem;
+    transform: none;
+    width: min(21rem, 44%);
+    max-height: calc(100% - 6rem);
+  }
+}
+/* Leave room for the bus and both rows of controls on short screens. */
+@media (max-width: 900px) and (max-height: 700px) {
+  #shuttle-panel { padding: .3rem .5rem; line-height: 1.25; }
+  #shuttle-readout { margin: .25rem 0; }
+  #shuttle-progress { margin: .13rem 0 .16rem; }
+  .shuttle-controls + .shuttle-controls { margin-top: .2rem; }
+  .shuttle-controls button, .shuttle-controls select { min-height: 2.3rem; }
 }

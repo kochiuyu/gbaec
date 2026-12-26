@@ -1,0 +1,217 @@
+// The vehicle owns the clock. The camera, pins and controls all read its
+// ordered visits so repeated stops and opposite directions stay distinct.
+export function createShuttleTour(data, layer, camera, controls, focus) {
+  const get = (name) => document.getElementById('shuttle-' + name);
+  const panel = get('panel'), pins = get('pins'), service = get('service');
+  const list = get('stops'), details = panel.querySelector('details');
+  const follow = get('follow'), play = get('play'), progress = get('progress');
+  const stops = new Map(data.stops.map((s) => [s.id, s]));
+  const groups = new Map();
+  const target = camera.position.clone(), delta = target.clone(), screen = target.clone();
+  let following = false;
+  let visits = [], markers = [];
+  let lastState = '';
+
+  for (const route of data.routes) {
+    if (route.type !== 'shuttle') continue;
+    if (!groups.has(route.group)) {
+      const group = document.createElement('optgroup');
+      group.label = route.group;
+      groups.set(route.group, group);
+      service.append(group);
+    }
+    groups.get(route.group).append(new Option(route.shortName + ' · ' + route.name, route.id));
+  }
+
+  function detach() {
+    if (!following) return;
+    following = false;
+    controls.enablePan = true;
+    follow.setAttribute('aria-pressed', 'false');
+    follow.textContent = 'Follow bus';
+  }
+
+  function locate(track) {
+    const bus = layer.activeBus;
+    if (!bus.mesh.visible) layer.seekStop(0, false);
+    details.open = false;
+    panel.scrollTop = 0;
+    const label = service.selectedOptions[0].textContent;
+    focus(bus.curve.getPointAt(bus.progress, target), label + ' · Simulated shuttle');
+    if (track) {
+      following = true;
+      controls.enablePan = false;
+      follow.setAttribute('aria-pressed', 'true');
+      follow.textContent = 'Unfollow';
+    }
+    update();
+    projectPins();
+  }
+
+  function visit(index) {
+    layer.seekStop(index);
+    locate(true);
+  }
+
+  function startTour() {
+    layer.seekStop(0, false);
+    locate(true);
+  }
+
+  function buildPins(curve) {
+    // Several services return to the very same platform. A shared pin
+    // cycles through the calls there, including the final stop of a loop.
+    markers = [];
+    for (const [index, { point }] of curve.visits.entries()) {
+      const shared = markers.find((m) => m.point.distanceTo(point) < 0.5);
+      if (shared) {
+        shared.indices.push(index);
+        continue;
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'shuttle-pin';
+      const indices = [index];
+      button.addEventListener('click', () => {
+        const next = layer.activeBus.nextStop;
+        visit(indices.find((i) => i >= next) ?? indices[0]);
+      });
+      markers.push({ button, point, indices });
+    }
+    pins.replaceChildren(...markers.map(({ button, indices }) => {
+      button.textContent = indices.map((i) => i + 1).join('/');
+      button.title = indices.map((i) => (i + 1) + ' · ' + visits[i].name).join(' / ');
+      button.setAttribute('aria-label', button.title);
+      return button;
+    }));
+  }
+
+  function projectPins() {
+    if (pins.hidden) return;
+    // The pin layer and the WebGL canvas share the stage's CSS bounds.
+    // Projection includes the current tilt, orbit and each stop's deck height.
+    const w = pins.clientWidth, h = pins.clientHeight;
+    for (const { button, point } of markers) {
+      screen.copy(point).project(camera);
+      button.hidden = Math.abs(screen.x) > 1 || Math.abs(screen.y) > 1 || Math.abs(screen.z) > 1;
+      if (button.hidden) continue;
+      const x = (1 + screen.x) * w / 2, y = (1 - screen.y) * h / 2;
+      button.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%, -100%)';
+    }
+  }
+
+  function choose() {
+    const route = data.routes.find((r) => r.id === service.value);
+    layer.selectShuttle(route.id);
+    visits = route.stops.map((id) => stops.get(id));
+    lastState = '';
+    details.open = false;
+    const paid = route.group === 'Paid Shuttle Light Bus';
+    const access = paid ? 'Visitors welcome · Paid shuttle · Approximate stops' : 'CUHK students and staff only';
+    get('access').textContent = [access, route.note, visits.some((s) => s.works) && 'Temporary stops during works']
+      .filter(Boolean).join(' · ');
+    get('summary').textContent = 'All ' + visits.length + ' stops & timetable';
+    list.replaceChildren(...visits.map((stop, index) => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = stop.name;
+      button.addEventListener('click', () => visit(index));
+      item.append(button);
+      if (stop.works) {
+        const notice = document.createElement('a');
+        notice.href = data.notices[stop.works];
+        notice.target = '_blank';
+        notice.rel = 'noopener';
+        notice.textContent = 'Temporary stop ↗';
+        item.append(' · ', notice);
+      }
+      return item;
+    }));
+    get('source').href = route.official;
+    panel.style.setProperty('--route-color', route.color);
+    buildPins(layer.services.get(route.id).curve);
+    if (following) startTour();
+    else update();
+  }
+
+  function update() {
+    const bus = layer.activeBus;
+    if (!bus) return;
+    const { curve, nextStop, paused } = bus;
+    if (following) {
+      // Move the entire orbit by the distance travelled on the road.
+      // No chords across hairpins and no camera reset after a pinch or drag.
+      curve.getPointAt(bus.progress, target);
+      camera.position.add(delta.subVectors(target, controls.target));
+      controls.target.copy(target);
+      camera.updateMatrixWorld();
+    }
+    const current = nextStop - 1;
+    const atStop = bus.progress === curve.visits[current].progress;
+    const finished = nextStop === visits.length;
+    const key = [current, atStop, paused, bus.singleTrip].join('/');
+    // Avoid sending per-frame mutations to the live stop announcement.
+    const value = Math.round(bus.progress * 1000) / 1000;
+    if (progress.value !== value) progress.value = value;
+    if (key === lastState) return;
+    lastState = key;
+    get('count').textContent = (atStop ? 'Stop ' : 'From stop ') + nextStop + ' of ' + visits.length;
+    get('left').textContent = finished ? 'Terminus' : (visits.length - nextStop) + ' remaining';
+    get('current').textContent = visits[current].name;
+    get('next-name').textContent = finished
+      ? (bus.singleTrip ? 'Tour complete' : 'Next departure shortly')
+      : 'Next · ' + visits[nextStop].name;
+    get('prev').disabled = current === 0 && atStop;
+    get('next').disabled = finished;
+    play.textContent = finished ? 'Replay' : paused ? 'Resume' : 'Pause';
+    for (const [i, item] of Array.from(list.children).entries()) {
+      if (i === current) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    }
+    for (const { button, indices } of markers) {
+      button.classList.toggle('is-current', indices.includes(current));
+    }
+  }
+
+  get('prev').addEventListener('click', () => {
+    const { curve, nextStop, progress } = layer.activeBus;
+    const current = nextStop - 1;
+    visit(progress === curve.visits[current].progress ? current - 1 : current);
+  });
+  get('next').addEventListener('click', () => visit(layer.activeBus.nextStop));
+  get('find').addEventListener('click', () => locate(following));
+  follow.addEventListener('click', () => {
+    if (following) detach();
+    else {
+      const bus = layer.activeBus;
+      if (bus.progress === 1) return startTour();
+      layer.setPlayback(bus.paused);
+      locate(true);
+    }
+  });
+  play.addEventListener('click', () => {
+    const bus = layer.activeBus;
+    if (bus.progress === 1) return startTour();
+    layer.setPlayback(!bus.paused);
+    update();
+  });
+  get('tour').addEventListener('click', startTour);
+  get('speed').addEventListener('change', (event) => layer.setSpeed(Number(event.target.value)));
+  service.addEventListener('change', choose);
+  choose();
+
+  function setVisible(visible) {
+    if (visible === !panel.hidden) return;
+    panel.hidden = pins.hidden = !visible;
+    if (!visible) detach();
+    else {
+      lastState = '';
+      details.open = false;
+      update();
+      projectPins();
+    }
+  }
+
+  return { setVisible, update, projectPins, detach, get following() { return following; } };
+}
