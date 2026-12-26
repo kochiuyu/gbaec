@@ -1,0 +1,8 @@
+390 844
+Planner passed direct, transfer, period, visitor, swap, map and edge-case checks
+320 568
+Planner passed direct, transfer, period, visitor, swap, map and edge-case checks
+844 390
+Planner passed direct, transfer, period, visitor, swap, map and edge-case checks
+1280 800
+Planner passed direct, transfer, period, visitor, swap, map and edge-case checks

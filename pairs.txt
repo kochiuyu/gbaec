@@ -1,0 +1,11 @@
+All services teaching { direct: 553, transfer: 1069, none: 730 }
+All services saturday { direct: 553, transfer: 1069, none: 730 }
+All services break { direct: 534, transfer: 845, none: 973 }
+All services night { direct: 290, transfer: 406, none: 1656 }
+All services holiday { direct: 378, transfer: 882, none: 1092 }
+Paid only teaching { direct: 182, transfer: 98, none: 2072 }
+Paid only saturday { direct: 182, transfer: 98, none: 2072 }
+Paid only break { direct: 182, transfer: 98, none: 2072 }
+Paid only night { direct: 91, transfer: 0, none: 2261 }
+Paid only holiday { direct: 182, transfer: 198, none: 1972 }
+PASS 2352 ordered stop pairs per service period and access setting
