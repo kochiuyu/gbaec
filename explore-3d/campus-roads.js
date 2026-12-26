@@ -7,6 +7,7 @@
  *   scene_z = 50 + (south - 2529) * 0.55
  */
 import * as THREE from 'three';
+import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { surveyToScene, sceneToSurvey } from './campus.js';
 import { pointInHighwayCorridor, MEDICAL_CIRCLE_Y, CHAK_CIRCLE_Y, westJunctionY, taiPoAccessY, chungChiEntryY } from './campus-highways.js';
 import { medicalPodiumY } from './landmarks/shaw-west.js';
@@ -674,7 +675,30 @@ const YAU_KING_OUT = {
 const YAU_KING_LANES = new Set(['721592484', YAU_KING_OUT.id]);
 const POK_YIN_ARCS = new Set(['135716474', '1496065097']);
 
+const SILICON_DRIVE = '1162853135';
+const SILICON_SPUR = '721592487';
+const SILICON_ROADS = new Set([SILICON_DRIVE, SILICON_SPUR]);
+
 function fitCampusRoad(id, line) {
+  if (id === SILICON_DRIVE) {
+    // The long straight on the east side of the drive needs intermediate
+    // samples so its tangent does not reverse the short return bend.
+    // Ease the west side past the corner of Marina Tower 1.
+    return [
+      line[0], [-371.9, 757.5], line[1], line[2], [-374.7, 766.2], line[3], line[4],
+      [-362.3, 781.4], line[5], [-350.5, 792.1], [-348.5, 793.2], [-346.2, 793.8],
+      [-344.3, 794.3], [-342.6, 795.2], line[6], [-332, 803.6], [-321.6, 811.4],
+      [-311.4, 818.3], [-305.2, 826], line[7], [-290, 839], [-283.5, 843.5],
+      [-273.7, 850.2], [-266, 855.4], line[8], [-254.3, 862.6], [-246.1, 867.5],
+      [-234.8, 874.2], line[9], line[10], line[11], [-221.9, 874.7], line[12],
+      [-216.3, 871.1], [-214.9, 868.9], line[13], [-213.8, 864], line[14],
+      [-215.3, 859.2], [-218.2, 853.2], [-224.5, 840.1], [-235.2, 817.8],
+      [-248.1, 791], line[15],
+    ];
+  }
+  if (id === SILICON_SPUR) {
+    return [line[0], [-302, 840], [-317.3, 862.4], line[1]];
+  }
   if (id === '721592484') {
     return [YAU_KING_FORK, [-204.6, 937.7], [-195.9, 941.5], [-187.2, 945.3],
       [-180.4, 948.2], [-177.1, 948.9], [-173.7, 949.1], [-170.2, 948.8],
@@ -2385,6 +2409,8 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (e < -280 && s > 820 && s < 890
+    && (hypot2(e, s, -297.7, 833.7) < 7 || hypot2(e, s, -322.2, 869.3) < 10)) return true;
   if (e < -180 && s > 900 && s < 970 && hypot2(e, s, ...YAU_KING_FORK) < 23) return true;
   if (e < -130 && s > 850 && s < 980
     && (hypot2(e, s, ...POK_YIN_FORK) < 36 || hypot2(e, s, ...POK_YIN_CENTRE) < 18)) return true;
@@ -2854,9 +2880,10 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   // The Architecture School's projecting fins overhang its wall ring.
   const setbackM = opts.stationRoad ? 1.25 : 0.25;
   const envelopeM = (half + (sidewalk ? curbW + walkW + vergeW : 0.12)) / SCALE + setbackM;
+  const sideClearance = opts.sideClearance || buffers.inBuilding;
   const clearSideRuns = (runs) => runs.flatMap((run) => contiguousRuns(
     run,
-    (f) => buffers.inBuilding && buffers.inBuilding(f.e, f.s, envelopeM),
+    (f) => sideClearance && sideClearance(f.e, f.s, envelopeM),
   ));
   const sideEdgeRuns = clearSideRuns(edgeRuns);
   const foundationY = opts.getTerrainY || getGroundY;
@@ -3871,6 +3898,7 @@ function addStationInterchange(group, buffers, getGroundY) {
 // Preserve junction samples where roads share a grade. On the hillside,
 // also sample the rendered terrain at the edges of each road section.
 const GRADED_JUNCTIONS = new Set([
+  ...SILICON_ROADS,
   ...YAU_KING_LANES, ...POK_YIN_ARCS,
   ...POK_YIN_LANES,
   ...VILLAGE_BEND,
@@ -3899,6 +3927,7 @@ const MATCHED_ROAD_GRADES = new Set([
   ...INNOPORT_LANES,
 ]);
 const CONTINUOUS_SKIRTS = new Set([
+  ...SILICON_ROADS,
   ...YAU_KING_LANES, ...POK_YIN_ARCS, '721592474', '721592482', '157735226',
   ...POK_YIN_LANES,
   ...LAI_PING_LANES, '1365978928',
@@ -3966,6 +3995,13 @@ export function createCampusRoads(THREE, options) {
   const onMedicalDeck = makeBuildingClearance(clearanceBuildings.filter(
     (b) => b.id !== 'cuhk-medical-centre' || b.r.length === 4,
   ));
+  // Only the private service drive uses the covered passage. Keep
+  // the full upper envelope for other streets, trees and fixtures.
+  const overhead = new Set([SILICON_PODIUM, ...GREENWOOD_TOWERS].map((i) => campusData.buildings?.[i]));
+  const underSiliconLane = makeBuildingClearance([
+    ...clearanceBuildings.filter((b) => !overhead.has(b)),
+    ...SILICON_BASE.map((r) => ({ r })),
+  ]);
   ROAD_FIXTURES.set(group, { inBuilding, canopies: [] });
 
   const asphaltTex = makeAsphaltTexture();
@@ -4089,6 +4125,7 @@ export function createCampusRoads(THREE, options) {
     if (LAI_PING_LANES.has(id) || id === '1365978928') bendSteps.set(rawRoads.length, 0.55);
     if (POK_YIN_LANES.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (YAU_KING_LANES.has(id) || POK_YIN_ARCS.has(id)) bendSteps.set(rawRoads.length, 0.55);
+    if (SILICON_ROADS.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (SHAW_ROADS.has(id)) bendSteps.set(rawRoads.length, 0.62);
     if (UNITED_ARMS.has(id)) bendSteps.set(rawRoads.length, 0.57);
     if (id === NEW_ASIA_ROAD || id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
@@ -4134,7 +4171,8 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend || id === '1424818903') bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = YAU_KING_LANES.has(id)
+    const single = SILICON_ROADS.has(id)
+      || YAU_KING_LANES.has(id)
       || POK_YIN_LANES.has(id)
       || LAI_PING_LANES.has(id)
       || VILLAGE_BEND.has(id)
@@ -4310,7 +4348,8 @@ export function createCampusRoads(THREE, options) {
     }
     const margin = roadMargins[i];
     const medical = roadIds[i] === MEDICAL_DRIVE;
-    const blocked = medical ? onMedicalDeck : inBuilding;
+    const blocked = medical ? onMedicalDeck
+      : roadIds[i] === SILICON_DRIVE ? underSiliconLane : inBuilding;
     const runs = clearRoadRuns(frames, half, sidewalk, (a, b, e, s, reach) => {
       // Clip after smoothing: Catmull-Rom may enter a footprint even when
       // every original OSM node was outside it. The three overlapping discs
@@ -4336,6 +4375,7 @@ export function createCampusRoads(THREE, options) {
           || (roadIds[i] === '914973825' && run[0].e < 150),
         laiPing: LAI_PING_LANES.has(roadIds[i]) || roadIds[i] === '1365978928' || roadIds[i] === '214589614',
         stationRoad: roadIds[i] === STATION_ROAD,
+        sideClearance: roadIds[i] === SILICON_DRIVE ? underSiliconLane : null,
         continuousSkirt: CONTINUOUS_SKIRTS.has(roadIds[i]),
         bridge: roadIds[i] === NO_1_BRIDGE || roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST,
         firstBridge: roadIds[i] === NO_1_BRIDGE,
