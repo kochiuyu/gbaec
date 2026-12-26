@@ -1,0 +1,9 @@
+390 844
+Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay
+320 568
+Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay
+844 390
+Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay
+1280 800
+Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay
+PASS

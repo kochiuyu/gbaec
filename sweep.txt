@@ -1,0 +1,22 @@
+services 18 stop 14 0.884279060323445
+shuttle-1 6 visits 6337 frames
+shuttle-2 9 visits 10093 frames
+shuttle-2h 10 visits 10134 frames
+shuttle-2s 12 visits 13405 frames
+shuttle-3 15 visits 13972 frames
+shuttle-4 15 visits 14141 frames
+shuttle-5 9 visits 9352 frames
+shuttle-6a 10 visits 8526 frames
+shuttle-6b 6 visits 5191 frames
+shuttle-7 8 visits 7211 frames
+shuttle-8 19 visits 20879 frames
+shuttle-8b 20 visits 21766 frames
+shuttle-n 19 visits 18410 frames
+shuttle-n-via 21 visits 21680 frames
+shuttle-h 18 visits 17184 frames
+shuttle-h-via 21 visits 21679 frames
+shuttle-up 14 visits 8146 frames
+shuttle-down 14 visits 8343 frames
+Full services 246 visits 236449 frames
+Walks 74 directed
+PASS 659 complex trips 1107084 combined frames checked
