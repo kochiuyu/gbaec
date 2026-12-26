@@ -1042,9 +1042,9 @@ function addCornerAtrium(THREE, group, site, y0, bodyH, mats) {
   const yaw = Math.atan2(x - cx, z - cz);
   const h = Math.min(bodyH * 0.78, 13.2);
   const atrium = new THREE.Mesh(new THREE.BoxGeometry(3.1, h, 3.1), mats.atrium);
-  // The 2W loading bay and Chong San Road meet the corners of 2W and 17W. Recess
-  // glazing so the frame stays behind the kerb at vehicle height.
-  const outset = site.id === 'tech-2w' || site.id === 'tech-17w' ? -1.55 : 0.85;
+  // Recess the street-facing glazing at tight loading corners to
+  // keep the atrium frame behind the kerb at vehicle height.
+  const outset = ['tech-2w', 'tech-5w', 'tech-17w'].includes(site.id) ? -1.55 : 0.85;
   atrium.position.set(x + Math.sin(yaw) * outset, y0 + h * 0.5 + 1.4, z + Math.cos(yaw) * outset);
   atrium.rotation.y = yaw + 0.48;
   addMesh(group, atrium, false);

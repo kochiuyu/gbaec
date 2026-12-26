@@ -378,7 +378,18 @@ const WEST_LOADING = {
     [602.4, 949.3], [600.2, 954.7], [591, 967.9], [581.8, 980.7], [577, 987.5]],
 };
 const WEST_ARCADE = '323784997';
-const PARK_WEST_AVE = new Set(['390267252', '255891609', '1327028915']);
+// The original way combines the avenue and a full lap of the
+// island. Keep the approach separate so each arc can use radial edges.
+const WEST_CIRCLE = '246067109';
+const WEST_CENTRE = [735.05, 1109.45];
+const WEST_FRONT = {
+  id: '246067110',
+  points: [[572.9, 1001.2], [607.1, 1026.9], [627.6, 1042.5], [645.8, 1055.8],
+    [665, 1069.9], [673, 1076], [679.5, 1080.6], [683.1, 1082.9], [687.1, 1085.15],
+    [690.4, 1086.9], [703.7, 1093.8],
+    [717.9, 1101], [727, 1105.5]],
+};
+const PARK_WEST_AVE = new Set([WEST_CIRCLE, WEST_FRONT.id, '86127486', '390267252', '255891609', '1327028915']);
 const PARK_WEST_LANES = new Set(['1345790052', '135787431', '135787402', '135787399',
   WEST_LOADING.id, '1327028913', '323785000', '323785014',
   '323785019', '323785007', '323785013']);
@@ -628,6 +639,13 @@ function fitCampusRoad(id, line) {
   }
   if (id === BRIDGE_EAST) {
     return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
+  }
+  if (id === WEST_CIRCLE) {
+    return [[727, 1105.5], [729.4, 1102.5], [732.1, 1101], [735, 1100.5],
+      [738, 1101], [740.6, 1102.5], [742.6, 1104.7], [743.8, 1107.4], [744, 1110.4],
+      [743.2, 1113.3], [741.6, 1115.7], [739.2, 1117.4], [736.4, 1118.3],
+      [733.5, 1118.3], [730.7, 1117.4], [728.4, 1115.6], [726.8, 1113.1],
+      [726.1, 1110.3], [726.3, 1107.4], [727, 1105.5]];
   }
   if (id === '1345790052') {
     return [line[0], [610.6, 1021.8], [613.5, 1020.4], [616.9, 1021.2], [621.2, 1024.6],
@@ -1540,6 +1558,10 @@ function inBiotechJunction(e, s) {
 }
 
 function inScienceParkCrossing(e, s) {
+  if (e > 661 && e < 865 && s > 1060 && s < 1180) {
+    if (hypot2(e, s, ...WEST_CENTRE) < 19 || hypot2(e, s, 703.7, 1093.8) < 11
+      || hypot2(e, s, 683.1, 1082.9) < 13 || hypot2(e, s, 796.9, 1147.5) < 12) return true;
+  }
   if (e > 527 && e < 696 && s > 992 && s < 1135) {
     if (hypot2(e, s, 607.1, 1026.9) < 13 || hypot2(e, s, 645.8, 1055.8) < 13) return true;
     if (hypot2(e, s, 539, 1047.9) < 8 || hypot2(e, s, 644.8, 1125.9) < 8
@@ -3006,7 +3028,7 @@ export function createCampusRoads(THREE, options) {
   };
 
   const osmList = [...(osmRoads?.roads || [])];
-  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING]) {
+  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT]) {
     if (!osmList.some((r) => String(r.id) === road.id)) osmList.push({ ...road, highway: 'service' });
   }
   const rawRoads = [];
@@ -3111,7 +3133,7 @@ export function createCampusRoads(THREE, options) {
   // clearance discs inside the channel without reducing their margins.
   const smoothedRoads = rawRoads.map((line, i) =>
     smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M,
-      FO_YIN_PAIR.has(roadIds[i]) || CHONG_SAN.has(roadIds[i]) || roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || roadIds[i] === RESIDENCE_APPROACH || RESIDENCE_LANES.has(roadIds[i]) || CHU_CIRCUIT.has(roadIds[i]) || BRIDGE_ACCESS.has(roadIds[i]) || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || AVENUE_BRANCHES.has(roadIds[i]) || POND_ACCESS.has(roadIds[i])));
+      PARK_WEST_AVE.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]) || CHONG_SAN.has(roadIds[i]) || roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || roadIds[i] === RESIDENCE_APPROACH || RESIDENCE_LANES.has(roadIds[i]) || CHU_CIRCUIT.has(roadIds[i]) || BRIDGE_ACCESS.has(roadIds[i]) || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || AVENUE_BRANCHES.has(roadIds[i]) || POND_ACCESS.has(roadIds[i])));
   const roadFrames = [];
   const surveyRoads = [];
   const sections = [];
@@ -3139,7 +3161,8 @@ export function createCampusRoads(THREE, options) {
         f.nz = dx / length;
       }
     }
-    const circle = PARK_ROUNDABOUT.has(roadIds[i]) ? PARK_CENTRE
+    const circle = roadIds[i] === WEST_CIRCLE ? WEST_CENTRE
+      : PARK_ROUNDABOUT.has(roadIds[i]) ? PARK_CENTRE
       : roadIds[i] === AREA_39_CIRCLE ? AREA_39_CENTRE
       : roadIds[i] === HALL_ONE_CIRCLE ? HALL_ONE_CENTRE
       : roadIds[i] === CLINIC_CIRCLE ? CLINIC_CENTRE
