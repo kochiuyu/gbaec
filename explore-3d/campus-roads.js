@@ -390,7 +390,8 @@ const WEST_FRONT = {
     [717.9, 1101], [727, 1105.5]],
 };
 const PARK_WEST_AVE = new Set([WEST_CIRCLE, WEST_FRONT.id, '86127486', '390267252', '255891609', '1327028915']);
-const PARK_WEST_LANES = new Set(['1345790052', '135787431', '135787402', '135787399',
+const PARK_WEST_LANES = new Set(['1346014664', '246067108', '1327028918', '1327028920',
+  '1345790052', '135787431', '135787402', '135787399',
   WEST_LOADING.id, '1327028913', '323785000', '323785014',
   '323785019', '323785007', '323785013']);
 const FO_YIN_PAIR = new Set(['135716435', '255891585', '255891586', '255891587',
@@ -639,6 +640,20 @@ function fitCampusRoad(id, line) {
   }
   if (id === BRIDGE_EAST) {
     return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
+  }
+  if (id === '1327028918') {
+    // Turn around the narrow loading island without crossing the
+    // podium or the frontage at the bottom of the approach.
+    return [line[0], [688.2, 1076.6], [691.5, 1074.2], [696, 1074.1],
+      [702.4, 1076], [707.8, 1076.3], [711, 1077.2], [712.1, 1079.7],
+      [710.9, 1082.5], [707.2, 1088.3], line.at(-1)];
+  }
+  if (id === '246067108') {
+    return [[711, 1077.2], [717.3, 1072.1], [727, 1061.7], [735.2, 1052.1],
+      [737.2, 1047.1], [736.4, 1042], line.at(-1)];
+  }
+  if (id === '1327028920') {
+    return [line[0], [729.3, 1069.1], [720, 1078.4], [714.4, 1081.1], line.at(-1)];
   }
   if (id === WEST_CIRCLE) {
     return [[727, 1105.5], [729.4, 1102.5], [732.1, 1101], [735, 1100.5],
@@ -1558,6 +1573,9 @@ function inBiotechJunction(e, s) {
 }
 
 function inScienceParkCrossing(e, s) {
+  if (e > 674 && e < 735 && s > 1055 && s < 1101) {
+    if (hypot2(e, s, 691.5, 1074.2) < 8 || hypot2(e, s, 712.4, 1077.9) < 10) return true;
+  }
   if (e > 661 && e < 865 && s > 1060 && s < 1180) {
     if (hypot2(e, s, ...WEST_CENTRE) < 19 || hypot2(e, s, 703.7, 1093.8) < 11
       || hypot2(e, s, 683.1, 1082.9) < 13 || hypot2(e, s, 796.9, 1147.5) < 12) return true;
