@@ -55,10 +55,11 @@ const CHUNG_CHI_ROAD = [
 
 // Shared with the four arcs at the hospital. Elevation in scene units.
 export const MEDICAL_CIRCLE_Y = 2.5;
+export const CHAK_CIRCLE_Y = 3.86;
 const RAMPS = [
   {
     id: 'tolo-nb-exit-chak-cheung',
-    points: [[954, 1899], [954, 1938], [949, 2001], [948, 2006], [947, 2022], [926, 2183], [918, 2237], [907, 2316], [907, 2324], [914, 2344]],
+    points: [[954, 1899], [954, 1938], [949, 2001], [948, 2006], [947, 2022], [926, 2183], [918, 2237], [907, 2316], [907, 2324], [914, 2343.7]],
     elevate: true,
   },
   {
@@ -1237,14 +1238,11 @@ export function createCampusHighways(THREE, options) {
         f.deck = Math.max(f.deck, MEDICAL_CIRCLE_Y - 0.09 * d);
       }
     } else if (ramp.elevate) {
+      const end = frames.at(-1);
       for (const frame of frames) {
-        const nearTolo = Math.min(distToLine(frame.e, frame.s, TOLO_COASTAL), distToLine(frame.e, frame.s, TOLO_INLAND));
-        const nearFly = distToLine(frame.e, frame.s, CHAK_CHEUNG_FLYOVER);
-        if (nearFly < 28 || (nearTolo < 26 && frame.s > 2280 && frame.s < 2420)) {
-          frame.deck += 3.4;
-        }
+        const d = Math.hypot(frame.x - end.x, frame.z - end.z);
+        frame.deck = Math.max(frame.deck, CHAK_CIRCLE_Y - d * 0.082);
       }
-      addPiers(THREE, group, frames.filter((f) => f.deck > getGroundY(f.x, f.z) + 1.6), getGroundY, 14);
     }
     if (frames.some((f) => inStationCore(f.e, f.s) && f.deck > getGroundY(f.x, f.z) + 2.8)) {
       continue;
@@ -1252,17 +1250,7 @@ export function createCampusHighways(THREE, options) {
     drawCarriageway(buffers, frames, 1.7, { lanes: 1, edge: true });
   }
 
-  const fly = prepareFrames(CHAK_CHEUNG_FLYOVER, surveyToScene, getGroundY, 3.1, 0.18, 5);
-  for (const frame of fly) {
-    const nearTolo = Math.min(distToLine(frame.e, frame.s, TOLO_COASTAL), distToLine(frame.e, frame.s, TOLO_INLAND));
-    frame.deck += nearTolo < 40 ? 4.1 : 2.2;
-  }
-  drawCarriageway(buffers, fly, 3.1, { lanes: 2, edge: true, centerDash: true, openUnderside: true });
-  addPiers(THREE, group, fly, getGroundY, 12);
-  const soffit = new MeshBuf();
-  emitStrip(soffit, fly, -3.2, 3.2, (f) => f.deck - 0.42, (f) => f.deck - 0.42);
-  addMesh(THREE, group, soffit, mats.skirt, 'chak-cheung-flyover-soffit');
-
+  // Both surveyed carriageways and their soffits are in campus-roads.
   const cycle = coastal.map((f) => {
     const harbour = 1;
     const [x, z] = offsetPoint(f, harbour * (toloHalf + 3.4));

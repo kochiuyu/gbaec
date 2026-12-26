@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { surveyToScene, sceneToSurvey } from './campus.js';
-import { pointInHighwayCorridor, MEDICAL_CIRCLE_Y } from './campus-highways.js';
+import { pointInHighwayCorridor, MEDICAL_CIRCLE_Y, CHAK_CIRCLE_Y } from './campus-highways.js';
 import { medicalPodiumY } from './landmarks/shaw-west.js';
 import { inScienceParkFootprint } from './landmarks/science-park.js';
 
@@ -86,7 +86,14 @@ const RESIDENCE_ROAD = [
 ];
 // The drawn station surface ends where the mapped street starts.
 const CHAK_CHEUNG_STREET = [[609.1, 2451.4], [618.9, 2414.7]];
+// The two flyover decks meet a second roundabout above Sui Cheung
+// Street. Keep its southern exit and Science Park ramps at deck level
+// until they are clear of the road underneath.
+const CHAK_UPPER_CENTRE = [910.45, 2357.8];
+const CHAK_UPPER_CIRCLE = new Set(['135716476', '435904524', '843154078']);
 const CHAK_DECKS = new Set(['33277117', '537017449']);
+const CHAK_SPANS = new Set([...CHAK_DECKS, ...CHAK_UPPER_CIRCLE,
+  '33277081', '255891606', '843154079', '135716423']);
 const MEDICAL_CIRCLE = new Set(['33277129', '390267241', '390267246', '1455460578']);
 const MEDICAL_CENTRE_POINT = [775.55, 2335.85];
 const MEDICAL_DRIVE = '750993065';
@@ -514,6 +521,29 @@ function fitCampusRoad(id, line) {
   if (id === '255891588') return [...line, [438.1, 702.6], [461.2, 671.7]];
   if (id === '1326179402') {
     return [line[0], [479.8, 721.5], [482, 717.9], [483, 713.7], [483, 709], [482.3, 697.5]];
+  }
+  if (id === '135716476') {
+    return [[896.4, 2359.9], [896.6, 2356.3], [897.1, 2353.6], [898.2, 2351.2],
+      [900.4, 2348.5], [905.3, 2345.6], [908.4, 2344.1], [914, 2343.7],
+      [917.5, 2345.1], [920, 2347.2], [923, 2351.8], [924.4, 2356.7],
+      [924, 2361.4], [922, 2365.8]];
+  }
+  if (id === '435904524') {
+    return [line[0], [920.2, 2367.9], [917.9, 2369.7], [916.2, 2370.6], line.at(-1)];
+  }
+  if (id === '843154078') {
+    return [line[0], [906.7, 2371.2], [903.6, 2369.8], [899.6, 2366.2], line.at(-1), [896.4, 2359.9]];
+  }
+  if (id === '33277117') {
+    return [line[0], [793.1, 2326.9], [800.5, 2330.5], [819.8, 2337.8],
+      [861.6, 2345.9], [883.1, 2348], line.at(-1)];
+  }
+  if (id === '537017449') {
+    return [line[0], [881.1, 2357.7], [818.4, 2346.6], [805.6, 2344], [798.6, 2343.8], line.at(-1)];
+  }
+  if (id === '255891606') {
+    return [...line.slice(0, -3), [963.8, 2342.8], [956.7, 2347.5], [950.5, 2351.1],
+      [939.3, 2357], [932.9, 2360.6], line.at(-1)];
   }
   // Reinstate the junction nodes on the two ramps to Tolo Highway.
   if (id === '390267241') {
@@ -1834,6 +1864,11 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (e > 935 && e < 988 && s > 2342 && s < 2399
+    && (hypot2(e, s, 969.9, 2358.8) < 12 || hypot2(e, s, 954, 2378.2) < 14)) return true;
+  if (e > 876 && e < 945 && s > 2330 && s < 2413) {
+    if (hypot2(e, s, ...CHAK_UPPER_CENTRE) < 29 || hypot2(e, s, 891.5, 2399.3) < 14) return true;
+  }
   if (e > 745 && e < 805 && s > 2300 && s < 2370
     && hypot2(e, s, ...MEDICAL_CENTRE_POINT) < 26) return true;
   if (s > 2310 && s < 2430 && e > 610 && e < 780) {
@@ -1906,6 +1941,25 @@ function roadProfile(frames, getGroundY, opts) {
         const [x, z] = offsetPoint(frame, reach * (2 * i / steps - 1));
         h.deck = Math.max(h.deck, opts.getTerrainY(x, z) + 0.09);
       }
+    }
+  }
+  if (opts.flyover) {
+    // Estimated vertical profile in scene units. Keep the two west
+    // decks above the sound barrier and meet the same pier cap.
+    const length = frames.at(-1).dist;
+    for (const { frame: { e, s, dist }, h } of samples) {
+      let level = CHAK_CIRCLE_Y;
+      if (CHAK_DECKS.has(opts.flyover)) {
+        const along = opts.flyover === '33277117' ? dist : length - dist;
+        level = Math.min(6.48, MEDICAL_CIRCLE_Y + along * 0.116,
+          CHAK_CIRCLE_Y + (length - along) * 0.172);
+      } else if (opts.flyover === '33277081' || opts.flyover === '255891606') {
+        level -= Math.max(0, 2300 - s) * 0.045;
+      } else if (!opts.circle) {
+        const down = opts.flyover === '843154079' ? dist : length - dist;
+        level -= down * 0.148;
+      }
+      h.deck = Math.max(h.deck, level);
     }
   }
   if (opts.circle === MEDICAL_CENTRE_POINT) {
@@ -2024,6 +2078,75 @@ function buildBridgeEdges(buffers, frames, getGroundY, half, deckOf) {
   }
 }
 
+function emitRoundaboutIsland(buffers, frames, half, deckOf, getGroundY, circle) {
+  // These arcs run clockwise. Keep the continuous inner kerb
+  // and just the lane divider through the open branch mouths.
+  emitStrip(buffers.curb, frames, half, half + 0.23, deckOf, (f) => deckOf(f) + 0.1, 0, 1);
+  const [cx, cz] = surveyToScene(...circle);
+  const turf = buffers.verge;
+  const centreY = circle === MEDICAL_CENTRE_POINT
+    ? MEDICAL_CIRCLE_Y + 0.1
+    : circle === CHAK_UPPER_CENTRE ? CHAK_CIRCLE_Y + 0.1 : Math.max(getGroundY(cx, cz) + 0.2, 0.21);
+  const centre = turf.vert(cx, centreY, cz, 0.5, 0.5);
+  let prev;
+  for (const f of frames) {
+    const [x, z] = offsetPoint(f, half + 0.23);
+    const point = turf.vert(x, deckOf(f) + 0.1, z, f.nx, f.nz);
+    if (prev !== undefined) turf.tri(centre, point, prev);
+    prev = point;
+  }
+  emitCentreDashes(buffers.white, frames, deckOf, 0.075);
+}
+
+// The west decks span Tolo Highway. The eastern span carries the
+// roundabout and Science Park approaches over Sui Cheung Street.
+function buildChakSpan(buffers, frames, getGroundY, opts, deckOf) {
+  const { half, circle, flyover } = opts;
+  const underside = (f) => deckOf(f) - 0.42;
+  const rail = (f) => deckOf(f) + 0.53;
+  const west = CHAK_DECKS.has(flyover);
+  const coast = flyover === '33277081' || flyover === '255891606';
+  const closed = (f) => {
+    if (circle) return true;
+    if (west) return f.e < 799 || f.e > 889;
+    if (coast) return f.e < 932 || f.s < 2258;
+    return f.s < 2381 || f.s > 2390;
+  };
+  const open = contiguousRuns(frames, closed);
+  emitStrip(buffers.skirt, frames, -half, half, underside, underside, 0, 1);
+  const supported = contiguousRuns(frames, (f) => {
+    if (west) return (f.e > 816 && f.e < 836) || (f.e > 838.6 && f.e < 889);
+    if (circle) return f.e > 909;
+    if (coast) return f.e < 945;
+    return false;
+  });
+  for (const side of [-1, 1]) {
+    const edge = half * side;
+    emitWall(buffers.skirt, frames, edge, deckOf, underside, 0);
+    for (const run of open) {
+      emitWall(buffers.curb, run, edge, rail, deckOf, 0);
+      emitStrip(buffers.curb, run, edge, edge + side * 0.11, rail, rail, 0, 1);
+    }
+    for (const run of supported) {
+      emitWall(buffers.skirt, run, edge, underside,
+        (f) => getGroundY(...offsetPoint(f, edge)) - 0.52, 0);
+    }
+  }
+  // Close the retaining walls wherever a span starts or stops.
+  for (const run of supported) {
+    for (const f of [run[0], run.at(-1)]) {
+      const [x, z] = offsetPoint(f, -half);
+      const [u, v] = offsetPoint(f, half);
+      const b = buffers.skirt;
+      b.quad(b.vert(x, underside(f), z, 0, 0), b.vert(u, underside(f), v, 1, 0),
+        b.vert(u, getGroundY(u, v) - 0.52, v, 1, 1), b.vert(x, getGroundY(x, z) - 0.52, z, 0, 1));
+    }
+  }
+  if (!circle && half > 1.5) {
+    for (const run of open) emitCentreDashes(buffers.white, run, deckOf, 0.085);
+  }
+}
+
 function buildRoad(buffers, frames, getGroundY, opts) {
   const half = opts.half;
   const sidewalk = opts.sidewalk;
@@ -2044,6 +2167,11 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     0.08,
     0.92
   );
+  if (opts.flyover) {
+    buildChakSpan(buffers, frames, opts.getTerrainY, opts, deckOf);
+    if (opts.circle) emitRoundaboutIsland(buffers, frames, half, deckOf, getGroundY, opts.circle);
+    return samples;
+  }
   if (opts.medical) {
     const ramps = contiguousRuns(frames, (f) => f.dist > 24 && f.dist < frames.at(-1).dist - 19);
     for (const side of [-1, 1]) {
@@ -2132,24 +2260,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     emitSkirt(buffers.skirt, frames, getGroundY, half, -1, deckOf);
     emitSkirt(buffers.skirt, frames, getGroundY, half, 1, deckOf);
   }
-  if (opts.circle) {
-    // These arcs run clockwise. Keep the continuous inner kerb
-    // and just the lane divider through the open branch mouths.
-    emitStrip(buffers.curb, frames, half, half + 0.23, deckOf, (f) => deckOf(f) + 0.1, 0, 1);
-    const [cx, cz] = surveyToScene(...opts.circle);
-    const turf = buffers.verge;
-    const centreY = opts.circle === MEDICAL_CENTRE_POINT
-      ? MEDICAL_CIRCLE_Y + 0.1 : Math.max(getGroundY(cx, cz) + 0.2, 0.21);
-    const centre = turf.vert(cx, centreY, cz, 0.5, 0.5);
-    let prev;
-    for (const f of frames) {
-      const [x, z] = offsetPoint(f, half + 0.23);
-      const point = turf.vert(x, deckOf(f) + 0.1, z, f.nx, f.nz);
-      if (prev !== undefined) turf.tri(centre, point, prev);
-      prev = point;
-    }
-    emitCentreDashes(buffers.white, frames, deckOf, 0.075);
-  }
+  if (opts.circle) emitRoundaboutIsland(buffers, frames, half, deckOf, getGroundY, opts.circle);
   if (opts.bypass) {
     emitCentreDashes(buffers.white, frames, deckOf, 0.085);
   } else if (opts.markings) {
@@ -3281,7 +3392,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
-    if (CHAK_DECKS.has(id) || MEDICAL_CIRCLE.has(id) || id === MEDICAL_DRIVE || MEDICAL_STREETS.has(id)) bendSteps.set(rawRoads.length, 0.64);
+    if (CHAK_SPANS.has(id) || id === '41384810' || MEDICAL_CIRCLE.has(id) || id === MEDICAL_DRIVE || MEDICAL_STREETS.has(id)) bendSteps.set(rawRoads.length, 0.64);
     if (id === PIER_SLIP || id === PIER_ACCESS) bendSteps.set(rawRoads.length, 0.7);
     if (id === WEST_ARCADE || PARK_AVENUES.has(id) || PARK_SERVICE.has(id)) bendSteps.set(rawRoads.length, 0.6);
     if (FO_YIN_LINKS.has(id) || FO_YIN_PAIR.has(id) || PARK_APPROACH.has(id) || PARK_NORTH_PAIR.has(id)) bendSteps.set(rawRoads.length, 0.66);
@@ -3309,7 +3420,9 @@ export function createCampusRoads(THREE, options) {
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = CHAK_DECKS.has(id) ? 3.4 * SCALE
+    const width = id === '41384823' ? 3.6 * SCALE
+      : id === '255891606' || id === '843154079' || id === '135716423' ? 2.1 * SCALE
+      : CHAK_SPANS.has(id) || id === '41384810' ? 3.4 * SCALE
       : MEDICAL_CIRCLE.has(id) ? 3.45 * SCALE
       : MEDICAL_STREETS.has(id) ? 3.3 * SCALE
       : id === UNITED_ROAD || id === UNITED_CRESCENT || id === RESIDENCE_THREE || id === RESIDENCE_MAIN || id === RESIDENCE_APPROACH ? 3.35 * SCALE
@@ -3356,7 +3469,7 @@ export function createCampusRoads(THREE, options) {
   // clearance discs inside the channel without reducing their margins.
   const smoothedRoads = rawRoads.map((line, i) =>
     smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M,
-      MEDICAL_STREETS.has(roadIds[i]) || roadIds[i] === PIER_ACCESS || PARK_AVENUES.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]) || CHONG_SAN.has(roadIds[i]) || roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || roadIds[i] === RESIDENCE_APPROACH || RESIDENCE_LANES.has(roadIds[i]) || CHU_CIRCUIT.has(roadIds[i]) || BRIDGE_ACCESS.has(roadIds[i]) || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || AVENUE_BRANCHES.has(roadIds[i]) || POND_ACCESS.has(roadIds[i])));
+      CHAK_UPPER_CIRCLE.has(roadIds[i]) || MEDICAL_STREETS.has(roadIds[i]) || roadIds[i] === PIER_ACCESS || PARK_AVENUES.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]) || CHONG_SAN.has(roadIds[i]) || roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || roadIds[i] === RESIDENCE_APPROACH || RESIDENCE_LANES.has(roadIds[i]) || CHU_CIRCUIT.has(roadIds[i]) || BRIDGE_ACCESS.has(roadIds[i]) || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || AVENUE_BRANCHES.has(roadIds[i]) || POND_ACCESS.has(roadIds[i])));
   const roadFrames = [];
   const surveyRoads = [];
   const sections = [];
@@ -3384,7 +3497,8 @@ export function createCampusRoads(THREE, options) {
         f.nz = dx / length;
       }
     }
-    const circle = MEDICAL_CIRCLE.has(roadIds[i]) ? MEDICAL_CENTRE_POINT
+    const circle = CHAK_UPPER_CIRCLE.has(roadIds[i]) ? CHAK_UPPER_CENTRE
+      : MEDICAL_CIRCLE.has(roadIds[i]) ? MEDICAL_CENTRE_POINT
       : roadIds[i] === FO_YIN_CIRCLE ? FO_YIN_CENTRE
       : roadIds[i] === WEST_CIRCLE ? WEST_CENTRE
       : PARK_ROUNDABOUT.has(roadIds[i]) ? PARK_CENTRE
@@ -3430,7 +3544,8 @@ export function createCampusRoads(THREE, options) {
         bridge: roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST,
         covered: roadIds[i] === MORNINGSIDE_DRIVE || roadIds[i] === LEE_WOO_SING_LOOP || roadIds[i] === LEE_WOO_SING_GATE,
         medical,
-        getTerrainY: medical || CHAK_DECKS.has(roadIds[i]) || MEDICAL_CIRCLE.has(roadIds[i]) || MEDICAL_STREETS.has(roadIds[i]) || PIER_PAIR.has(roadIds[i]) || roadIds[i] === PIER_SLIP || roadIds[i] === PIER_ACCESS
+        flyover: CHAK_SPANS.has(roadIds[i]) ? roadIds[i] : null,
+        getTerrainY: medical || CHAK_SPANS.has(roadIds[i]) || roadIds[i] === '41384823' || roadIds[i] === '41384810' || MEDICAL_CIRCLE.has(roadIds[i]) || MEDICAL_STREETS.has(roadIds[i]) || PIER_PAIR.has(roadIds[i]) || roadIds[i] === PIER_SLIP || roadIds[i] === PIER_ACCESS
           || roadIds[i] === WEST_ARCADE || PARK_AVENUES.has(roadIds[i]) || PARK_SERVICE.has(roadIds[i])
           || FO_YIN_PAIR.has(roadIds[i]) || FO_YIN_LINKS.has(roadIds[i]) || CHONG_SAN.has(roadIds[i])
           || PARK_APPROACH.has(roadIds[i]) || PARK_NORTH_PAIR.has(roadIds[i])
@@ -3452,7 +3567,7 @@ export function createCampusRoads(THREE, options) {
   matchRoadGrades(sections);
   for (const section of sections) {
     buildRoad(buffers, section.frames, getGroundY, section);
-    if (!section.medical && !section.covered && !section.bridge) addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
+    if (!section.flyover && !section.medical && !section.covered && !section.bridge) addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
   }
 
   const underRoof = makeBuildingClearance((extraClearance || []).filter((item) => item.blocksWalks));
