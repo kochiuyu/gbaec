@@ -369,9 +369,18 @@ const PARK_CENTRE = [908.9, 1170.4];
 const PARK_APPROACH = new Set(['936110789', '936110790', '936110793', '255891605', ...PARK_ROUNDABOUT]);
 const PARK_NORTH_PAIR = new Set(['437736243', '437804581', '255891602', '936110796',
   '437804578', '255891583', '255891584']);
+// OSM 1327028913 and 1327028917 are separate arms. The packet
+// joined them into a self-intersecting path between 10W and 18W.
+const WEST_LOADING = {
+  id: '1327028917',
+  points: [[560.6, 978.7], [578.3, 954.9], [585.7, 945.5], [590.4, 939.9],
+    [593.5, 938.2], [596.4, 938.9], [600.7, 942.1], [602.6, 945.8],
+    [602.4, 949.3], [600.2, 954.7], [591, 967.9], [581.8, 980.7], [577, 987.5]],
+};
 const WEST_ARCADE = '323784997';
-const PARK_WEST_AVE = '390267252';
-const PARK_WEST_LANES = new Set(['323785019', '323785007', '323785013']);
+const PARK_WEST_AVE = new Set(['390267252', '255891609', '1327028915']);
+const PARK_WEST_LANES = new Set([WEST_LOADING.id, '1327028913', '323785000', '323785014',
+  '323785019', '323785007', '323785013']);
 const FO_YIN_PAIR = new Set(['135716435', '255891585', '255891586', '255891587',
   '524519360', '935023457', '962850265', '86127487', '255891588', '323784910']);
 const FO_YIN_LINKS = new Set(['138220802', '138220803', '1481293106', '962850266', '255891608',
@@ -619,6 +628,11 @@ function fitCampusRoad(id, line) {
   if (id === BRIDGE_EAST) {
     return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
   }
+  if (id === '1327028913') {
+    return [line[3], [564.5, 980], [570.9, 983.1], line.at(-1), line[0]];
+  }
+  if (id === '1327028915') return [[572.9, 1001.2], ...line];
+  if (id === '255891609') return [line[0], [503.9, 949.9], [483.5, 935.2], line[1]];
   if (id === WEST_ARCADE) {
     // The uphill return passes under 17W. Preserve the straight
     // through the columns and round the outside loading turn.
@@ -626,7 +640,7 @@ function fitCampusRoad(id, line) {
       [445.5, 974.3], [442.6, 974.7], [439, 972.9], [436.8, 970.3],
       [436.8, 967.6], [439.1, 964.2], [450, 949.9], [463.3, 932.4], line.at(-1)];
   }
-  if (id === PARK_WEST_AVE) {
+  if (id === '390267252') {
     // Preserve the service road junctions at 17W and 19W.
     return [line[0], [469.3, 924.6], ...line.slice(1, 5), [426.5, 867.6], line[5],
       [422.7, 849.1], line[6], line[7]];
@@ -1513,6 +1527,10 @@ function inBiotechJunction(e, s) {
 }
 
 function inScienceParkCrossing(e, s) {
+  if (e > 537 && e < 600 && s > 964 && s < 1020) {
+    if (hypot2(e, s, 553.9, 987.4) < 10 || hypot2(e, s, 560.6, 978.7) < 11
+      || hypot2(e, s, 577, 987.5) < 11 || hypot2(e, s, 572.9, 1001.2) < 12) return true;
+  }
   if (hypot2(e, s, 522.4, 756.4) < 14) return true;
   if (e > 402 && e < 513 && s > 810 && s < 949) {
     if (hypot2(e, s, 419.9, 826) < 11 || hypot2(e, s, 438.7, 894.9) < 14
@@ -2970,7 +2988,7 @@ export function createCampusRoads(THREE, options) {
   };
 
   const osmList = [...(osmRoads?.roads || [])];
-  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE]) {
+  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING]) {
     if (!osmList.some((r) => String(r.id) === road.id)) osmList.push({ ...road, highway: 'service' });
   }
   const rawRoads = [];
@@ -3006,7 +3024,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
-    if (id === WEST_ARCADE || id === PARK_WEST_AVE || PARK_WEST_LANES.has(id)) bendSteps.set(rawRoads.length, 0.6);
+    if (id === WEST_ARCADE || PARK_WEST_AVE.has(id) || PARK_WEST_LANES.has(id)) bendSteps.set(rawRoads.length, 0.6);
     if (FO_YIN_LINKS.has(id) || FO_YIN_PAIR.has(id) || PARK_APPROACH.has(id) || PARK_NORTH_PAIR.has(id)) bendSteps.set(rawRoads.length, 0.66);
     if (INNOCELL_ACCESS.has(id) || id === UNITED_ROAD || id === UNITED_CRESCENT || id === RESIDENCE_THREE || id === RESIDENCE_MAIN || id === RESIDENCE_APPROACH || RESIDENCE_LANES.has(id)) bendSteps.set(rawRoads.length, 0.52);
     if (CHU_CIRCUIT.has(id) || BRIDGE_ACCESS.has(id) || EAST_CIRCUIT_ROADS.has(id) || CLINIC_ROAD.has(id) || NEW_ASIA_TURNS.has(id) || id === MORNINGSIDE_DRIVE || AVENUE_BRANCHES.has(id) || id === CHAPEL_ROAD) bendSteps.set(rawRoads.length, 0.8);
@@ -3047,7 +3065,7 @@ export function createCampusRoads(THREE, options) {
       : id === POND_NORTH ? 3.35 * SCALE
       : id === CHAPEL_ROAD ? 2.68 * SCALE
       : CHUNG_CHI_MAIN.has(id) ? 3.35 * SCALE
-      : id === PARK_WEST_AVE ? 3.45 * SCALE
+      : PARK_WEST_AVE.has(id) ? 3.45 * SCALE
       : FO_YIN_PAIR.has(id) ? 3.4 * SCALE
       : FO_YIN_LINKS.has(id) ? 3.2 * SCALE
       : PARK_ROUNDABOUT.has(id) ? 3.65 * SCALE
@@ -3144,7 +3162,7 @@ export function createCampusRoads(THREE, options) {
         residence: roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || RESIDENCE_LANES.has(roadIds[i]),
         bridge: roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST,
         covered: roadIds[i] === MORNINGSIDE_DRIVE || roadIds[i] === LEE_WOO_SING_LOOP || roadIds[i] === LEE_WOO_SING_GATE,
-        getTerrainY: roadIds[i] === WEST_ARCADE || roadIds[i] === PARK_WEST_AVE || PARK_WEST_LANES.has(roadIds[i])
+        getTerrainY: roadIds[i] === WEST_ARCADE || PARK_WEST_AVE.has(roadIds[i]) || PARK_WEST_LANES.has(roadIds[i])
           || FO_YIN_PAIR.has(roadIds[i]) || FO_YIN_LINKS.has(roadIds[i]) || CHONG_SAN.has(roadIds[i])
           || PARK_APPROACH.has(roadIds[i]) || PARK_NORTH_PAIR.has(roadIds[i])
           || INNOCELL_ACCESS.has(roadIds[i]) || roadIds[i] === CHAPEL_ROAD || roadIds[i] === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(roadIds[i])
