@@ -75,13 +75,20 @@ export function shuttlePath(THREE, route, roads, stops, toScene, surface) {
   // Search forward so that return visits to the same stop are distinct.
   let from = 0;
   const visits = route.stops.map((id, i) => {
-    const [e, s] = stops.get(id).survey;
+    const { survey: [e, s], heading } = stops.get(id);
     const [x, z] = toScene(e, s);
     let nearest = from, best = Infinity;
     for (let j = from; j < points.length; j++) {
+      // Shaw's temporary bays share a road traversed in both directions.
+      // A nearest point alone can select the inbound pass before the turn.
+      if (heading) {
+        const dx = points[Math.min(j + 1, points.length - 1)].x - points[Math.max(j - 1, 0)].x;
+        if (heading === 'east' ? dx <= 0 : dx >= 0) continue;
+      }
       const d = Math.hypot(points[j].x - x, points[j].z - z);
       if (d < best) { nearest = j; best = d; }
     }
+    if (!Number.isFinite(best)) throw new Error('Missing shuttle visit ' + route.id + ' / ' + id);
     if (!i) nearest = 0;
     if (i === route.stops.length - 1) nearest = points.length - 1;
     from = nearest + 1;

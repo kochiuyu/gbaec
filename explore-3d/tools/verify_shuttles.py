@@ -61,7 +61,11 @@ TRIP = """id => {
         }
     }
     if (retired === curve.closed || (!retired && bus.progress !== 0)) throw Error('Terminus ' + id);
-    return [visits, samples.join(',')];
+    const stops = curve.visits.map(({point, progress}) => {
+        const dx = curve.getPointAt(progress + 0.0001).x - curve.getPointAt(progress - 0.0001).x;
+        return [point.x, point.z, progress, Math.sign(dx)];
+    });
+    return [visits, samples.join(','), stops];
 }"""
 
 
@@ -81,9 +85,36 @@ def verify(browser, port):
     routes = {r["id"]: r["stops"] for r in data["routes"] if r["type"] == "shuttle"}
     assert set(routes) == {"shuttle-" + s for s in SERVICES}
     assert page.locator("#shuttle-service option").count() == len(routes)
+    stops = {s["id"]: s for s in data["stops"] if s["kind"] == "shuttle"}
+    assert set(stops) == {sid for ids in routes.values() for sid in ids}
+    for sid, stop in stops.items():
+        assert set(stop["routes"]) == {k for k, ids in routes.items() if sid in ids}
+    assert routes["shuttle-up"][0] == routes["shuttle-down"][-1] == "bus-paid-station"
+    # On both paid trips, enter New Asia via the west side, turn at
+    # the north end, then approach the stop southbound. United Road's
+    # split junction also has separate one-way approaches.
+    for route in data["routes"]:
+        if route["id"] not in ("shuttle-up", "shuttle-down"):
+            continue
+        for way, x, z, end_x, end_z in route["legs"]:
+            if way == "135905416":
+                assert end_z < z, "New Asia entrance"
+            elif way == "157735086":
+                assert end_z > z, "New Asia boarding lane"
+            elif way in ("1560458325", "1560458327"):
+                assert end_z > z, "United Road approach"
     for service, expected in routes.items():
-        visits, raw = page.evaluate(TRIP, service)
+        visits, raw, marks = page.evaluate(TRIP, service)
         assert visits == expected, (service, visits)
+        # Check the actual visit, including forced first and last stops.
+        # The same street may be traversed again on the return journey.
+        assert np.all(np.diff(np.array(marks)[:, 2]) > 0), service
+        for sid, (x, z, _, sign) in zip(expected, marks, strict=True):
+            stop = stops[sid]
+            point = np.array([x, z - 50]) / 0.55 + [636, 2529]
+            assert np.linalg.norm(point - stop["survey"]) < 1, (service, sid, point)
+            if "heading" in stop:
+                assert sign == {"west": -1, "east": 1}[stop["heading"]], (service, sid)
         xy = np.fromstring(raw, sep=",").reshape(-1, 2)
         hits, _ = tree.query(shapely.points(xy), predicate="intersects")
         misses = np.flatnonzero(np.bincount(hits, minlength=len(xy)) == 0)
