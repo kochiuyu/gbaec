@@ -4250,9 +4250,21 @@ export function createCampusRoads(THREE, options) {
     // and Chung Chi Tang, including the last half-width of the paving.
     if (line[0][0] === 461 && line[0][1] === 2029) walk[0] = [461, 2030.5];
     if (line[0][0] === 534 && line[0][1] === 2038) walk[0] = [534, 2035];
-    // Pass north of the low pavilion on the library approach.
-    if (line[0][0] === 478 && line[0][1] === 2027 && line[1][0] === 489) {
-      walk = [line[0], [491, 2029], [506, 2029], [516, 2033], [534, 2035]];
+    // Stay on the uphill side of the Nursery Path warehouse (252).
+    // The simplified bend clips the wall when the paving is widened.
+    const nursery = line.some(([e, s]) => e === 520 && s === 1945)
+      && line.some(([e, s]) => e === 482 && s === 1925);
+    if (nursery) {
+      walk = walk.flatMap(([e, s]) => {
+        if (e === 520 && s === 1945) return [[526, 1946], [520.5, 1944.8], [489, 1928]];
+        if (e === 482 && s === 1925) return [[482.4, 1924.2], [477, 1919.8]];
+        return [[e, s]];
+      });
+    }
+    // Pass north of the low pavilion (124) on the library approach.
+    const libraryWalk = line[0][0] === 478 && line[0][1] === 2027 && line[1][0] === 489;
+    if (libraryWalk) {
+      walk = [line[0], [483.8, 2026.7], [492, 2026.8], [506, 2027.8], [516, 2033], [534, 2035]];
     }
     // The simplified Waterfront Avenue chord cuts through the canopy.
     // Follow the outside of its east supports to the 6E entrance.
@@ -4261,7 +4273,8 @@ export function createCampusRoads(THREE, options) {
       walk = [[846, 922], [857, 930], [863, 937], [864, 944], [862, 950]];
     }
     // Fine sampling keeps each clearance disc inside the narrow walk.
-    const smooth = smoothResample(walk, gymWalk ? 0.72 : 4.5);
+    const fitWalk = gymWalk || nursery || libraryWalk;
+    const smooth = smoothResample(walk, fitWalk ? 0.72 : 4.5);
     const frames = framesFromSurvey(smooth);
     const runs = contiguousRuns(frames, (f) => {
       // The paved verge widens at the station and Pond Crescent lay-bys.
@@ -4273,7 +4286,7 @@ export function createCampusRoads(THREE, options) {
     for (const run of runs) {
       if (run.length < 2) continue;
       const deckOf = (frame) => {
-        if (!gymWalk || !options.getTerrainY) return getGroundY(frame.x, frame.z) + 0.07;
+        if (!fitWalk || !options.getTerrainY) return getGroundY(frame.x, frame.z) + 0.07;
         return Math.max(...[-pathHalf, 0, pathHalf].map((offset) =>
           options.getTerrainY(...offsetPoint(frame, offset)))) + 0.07;
       };
