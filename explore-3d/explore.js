@@ -122,12 +122,15 @@ function collectRoadClearanceRings() {
   // 391 contains both offset west towers. Keep the two surveyed
   // envelopes active along Chong San Road instead of the combined copy.
   const parkCopies = {
+    'tech-base12w': [371], 'tech-12w': [374],
     'tech-2e': [332], 'tech-19w': [389, 391], 'tech-17w': [390],
   };
   for (const s of scienceParkExteriors.sites || []) {
     // East and west offices and their solid podiums occupy the
     // full footprint at grade. Leave elevated links and public plazas open.
     push(s.id, s.ring, {
+      // The surveyed 12W podium is larger than the default area cap.
+      force: s.id === 'tech-base12w',
       blocksWalks: /^tech-(base)?[0-9]+[ew]$/.test(s.id),
       replaces: parkCopies[s.id],
     });
