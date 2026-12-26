@@ -602,3 +602,37 @@
   .shuttle-controls + .shuttle-controls { margin-top: .2rem; }
   .shuttle-controls button, .shuttle-controls select { min-height: 2.3rem; }
 }
+
+#shuttle-overview {
+  background: none;
+  color: var(--plum);
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  padding: 0 .25rem;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+#shuttle-pins svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.is-overview .shuttle-pin {
+  min-width: 1.85rem;
+  height: 1.85rem;
+  padding: 0 .28rem;
+  margin: 0;
+  font-size: .74rem;
+}
+.is-overview .shuttle-pin::before { inset: -3px; }
+.is-overview .shuttle-pin::after { display: none; }
+/* The closed Places drawer changes from a bottom sheet to a sidebar on
+   rotation. Keep it off the pins throughout that change. */
+#shuttle-pins.is-overview ~ .control-drawer:not(.is-open) {
+  visibility: hidden;
+  transition: none;
+}

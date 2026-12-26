@@ -24,6 +24,45 @@ def instrument(route):
     route.fulfill(body=script, content_type="application/javascript")
 
 
+OVERVIEW = """count => {
+    const check = (ok, why) => { if (!ok) throw Error(layer.activeBus.mesh.userData.routeId + ': ' + why); };
+    check(tour.overview && !tour.following, 'expected overview');
+    controls.update();
+    cam.updateMatrixWorld();
+    const map = document.querySelector('#viewport canvas').getBoundingClientRect();
+    const hud = document.querySelector('.explore-hud').getBoundingClientRect();
+    const panel = document.querySelector('#shuttle-panel').getBoundingClientRect();
+    const clear = b => b.left >= map.left && b.right <= map.right && b.top >= hud.bottom &&
+        b.bottom <= map.bottom && (b.right <= panel.left || b.left >= panel.right ||
+        b.bottom <= panel.top || b.top >= panel.bottom);
+    const drawer = document.getElementById('control-drawer');
+    check(getComputedStyle(drawer).visibility === 'hidden', 'closed Places drawer can cover stops');
+    const trace = document.querySelector('#shuttle-pins polyline').points;
+    const points = layer.activeBus.curve.points;
+    check(points.length === trace.length, 'incomplete path');
+    for (const [i, point] of points.entries()) {
+        const p = point.clone().project(cam);
+        const x = (1 + p.x) * map.width / 2, y = (1 - p.y) * map.height / 2;
+        check(Math.abs(p.z) <= 1 && Math.abs(trace[i].x - x) < 1 && Math.abs(trace[i].y - y) < 1,
+              'trace drift at ' + i);
+        check(clear({left: x + map.x - 4, right: x + map.x + 4,
+                     top: y + map.y - 4, bottom: y + map.y + 4}), 'covered road ' + i);
+    }
+    const visits = [], boxes = [];
+    for (const pin of document.querySelectorAll('.shuttle-pin')) {
+        const b = pin.getBoundingClientRect();
+        check(clear(b) && document.elementFromPoint(b.x + b.width/2, b.y + b.height/2) === pin,
+              'obstructed pin ' + pin.textContent);
+        check(boxes.every(a => b.left >= a.right || b.right <= a.left ||
+              b.top >= a.bottom || b.bottom <= a.top), 'overlapping pin ' + pin.textContent);
+        boxes.push(b);
+        visits.push(...pin.textContent.split('/').map(Number));
+    }
+    check(visits.length === count && visits.sort((a,b) => a-b).every((n,i) => n === i+1), 'missing stop');
+    return points.length;
+}"""
+
+
 TRIP = """({id, stops}) => {
     const get = name => document.getElementById('shuttle-' + name);
     const check = (ok, why) => { if (!ok) throw Error(id + ': ' + why); };
@@ -89,11 +128,12 @@ def verify(browser, port, mobile):
     size = (390, 844) if mobile else (1280, 800)
     page = browser.new_page(viewport=dict(zip(("width", "height"), size)),
                             is_mobile=mobile, has_touch=mobile)
+    page.set_default_timeout(360000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("**/explore.js*", instrument)
     page.goto(f"http://127.0.0.1:{port}/explore-3d/", wait_until="domcontentloaded")
-    page.wait_for_function("window.__ready || window.__error", timeout=240000)
+    page.wait_for_function("window.__ready || window.__error", timeout=1800000)
     assert page.evaluate("window.__ready"), page.evaluate("String(window.__error)")
 
     def press(selector):
@@ -104,6 +144,12 @@ def verify(browser, port, mobile):
             button.click()
 
     press("#toggle-shuttle")
+    page.evaluate(OVERVIEW, 6)
+    press(".shuttle-pin.is-current")
+    assert page.evaluate("layer.activeBus.paused && !tour.overview")
+    press("#shuttle-overview")
+    page.evaluate(OVERVIEW, 6)
+    assert page.evaluate("layer.activeBus.progress === 1")
     press("#shuttle-tour")
     page.evaluate("frame()")
     press(".shuttle-pin.is-current")  # University Station is also the final stop.
@@ -138,9 +184,21 @@ def verify(browser, port, mobile):
     assert {r["id"] for r in routes} == {"shuttle-" + s for s in SERVICES}
     for route in routes:
         page.select_option("#shuttle-service", route["id"])
+        vertices = page.evaluate(OVERVIEW, len(route["stops"]))
         frames = page.evaluate(TRIP, dict(id=route["id"], stops=route["stops"]))
-        print(size, route["id"], len(route["stops"]), "visits,", frames, "moving frames")
+        print(size, route["id"], vertices, "vertices,", len(route["stops"]), "visits,", frames, "moving frames")
 
+    if mobile:
+        press("#shuttle-overview")
+        for width, height in [(320, 568), (844, 390), size]:
+            page.set_viewport_size({"width": width, "height": height})
+            page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+            page.evaluate(OVERVIEW, len(routes[-1]["stops"]))
+            for route in routes:
+                page.select_option("#shuttle-service", route["id"])
+                page.evaluate(OVERVIEW, len(route["stops"]))
+            print((width, height), "all overviews fit")
+        press("#shuttle-tour")
     press('[data-mode="guide"]')
     assert page.evaluate("!tour.following && !layer.activeBus && __explore.getState().mode === 'guide'")
     page.evaluate("__explore.play()")

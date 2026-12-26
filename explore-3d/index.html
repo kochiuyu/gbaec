@@ -62,7 +62,11 @@
         <button type="button" id="shuttle-find">Find bus</button>
       </div>
       <div id="shuttle-readout">
-        <div class="shuttle-counts"><span id="shuttle-count"></span><span id="shuttle-left"></span></div>
+        <div class="shuttle-counts">
+          <span id="shuttle-count"></span>
+          <button type="button" id="shuttle-overview">Full route</button>
+          <span id="shuttle-left"></span>
+        </div>
         <progress id="shuttle-progress" aria-label="Route distance travelled" max="1" value="0"></progress>
         <div aria-live="polite" aria-atomic="true">
           <strong id="shuttle-current"></strong>
