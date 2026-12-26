@@ -637,6 +637,10 @@ const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
 const CHEUNG_SHUE_TAN = '157735220';
+const VILLAGE_LINK = '299581702';
+const CHEUNG_TAI = '157735226';
+const CHEUNG_TAI_JUNCTION = [-264.4, 1101.4];
+const CHEUNG_TAI_LANDING_M = 10;
 const VILLAGE_BEND = new Set([CHEUNG_SHUE_TAN, '935023446', '935023447']);
 
 // Lai Ping Road splits around a narrow island, rejoins, then splits
@@ -734,7 +738,14 @@ function fitCampusRoad(id, line) {
   if (id === SILICON_SPUR) {
     return [line[0], [-302, 840], [-317.3, 862.4], line[1]];
   }
-  if (id === '157735226' || id === POK_YIN_OUT.id || id === YAU_KING_OUT.id) {
+  // Both roads need a sample at the T so the decks meet at grade.
+  if (id === CHEUNG_TAI) {
+    return [pokYinRim(line[0]), ...line.slice(1, 6), CHEUNG_TAI_JUNCTION, ...line.slice(6)];
+  }
+  if (id === VILLAGE_LINK) {
+    return [line[0], [-284.8, 1077.3], [-276.2, 1087.4], [-273.8, 1089.9], CHEUNG_TAI_JUNCTION];
+  }
+  if (id === POK_YIN_OUT.id || id === YAU_KING_OUT.id) {
     return [pokYinRim(line[0]), ...line.slice(1)];
   }
   if (id === '721592484') {
@@ -2458,6 +2469,7 @@ function inOpenJunction(e, s) {
   if (s > 2630 && s < 2690 && e > 450 && e < 530
     && (hypot2(e, s, ...LAI_PING_WEST) < 7 || hypot2(e, s, ...LAI_PING_JOIN) < 7
       || hypot2(e, s, ...LAI_PING_FORK) < 9)) return true;
+  if (e < -250 && s > 1090 && s < 1113 && hypot2(e, s, ...CHEUNG_TAI_JUNCTION) < CHEUNG_TAI_LANDING_M) return true;
   if (e < -315 && s > 1015 && s < 1080
     && (hypot2(e, s, -417.2, 1064.7) < 9 || hypot2(e, s, -326.1, 1026.1) < 9)) return true;
   if (s > 1245 && s < 1270 && hypot2(e, s, 16.6, 1258) < 10) return true;
@@ -3946,7 +3958,7 @@ const GRADED_JUNCTIONS = new Set([
   ...SILICON_ROADS,
   ...YAU_KING_LANES, ...POK_YIN_ARCS,
   ...POK_YIN_LANES,
-  ...VILLAGE_BEND,
+  ...VILLAGE_BEND, VILLAGE_LINK, CHEUNG_TAI,
   HALL_FOUR_ENTRY.id, HALL_FOUR_LOOP, ...FUNG_KING_HEY_LANES,
   ...SHORE_DRIVES, ...PARK_SPINE, PARK_CROSSING, ...BIOTECHNOLOGY_ROADS, VILLAGE_PATH,
   ...POSTGRADUATE_ROADS, ...CHAK_SOUTH, ...BIOMEDICAL_ROADS, ...SHAW_ROADS, RESIDENCE_LANE_ONE,
@@ -3973,7 +3985,7 @@ const MATCHED_ROAD_GRADES = new Set([
 ]);
 const CONTINUOUS_SKIRTS = new Set([
   ...SILICON_ROADS, '157658087',
-  ...YAU_KING_LANES, ...POK_YIN_ARCS, '721592474', '721592482', '157735226',
+  ...YAU_KING_LANES, ...POK_YIN_ARCS, '721592474', '721592482', CHEUNG_TAI, VILLAGE_LINK,
   ...POK_YIN_LANES,
   ...LAI_PING_LANES, ...LAI_PING_RING, '1365978928',
   ...VILLAGE_BEND,
@@ -4166,7 +4178,7 @@ export function createCampusRoads(THREE, options) {
       roadHalves.push(SINGLE_LANE_HALF);
       roadMargins.push(0.8);
     }
-    if (VILLAGE_BEND.has(id)) bendSteps.set(rawRoads.length, 0.55);
+    if (VILLAGE_BEND.has(id) || id === VILLAGE_LINK) bendSteps.set(rawRoads.length, 0.55);
     if (LAI_PING_LANES.has(id) || LAI_PING_RING.has(id) || id === '1365978928') bendSteps.set(rawRoads.length, 0.55);
     if (POK_YIN_LANES.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (YAU_KING_LANES.has(id) || POK_YIN_ARCS.has(id)) bendSteps.set(rawRoads.length, 0.55);
@@ -4332,6 +4344,7 @@ export function createCampusRoads(THREE, options) {
   const roadFrames = [];
   const surveyRoads = [];
   const sections = [];
+  const cheungTaiLanding = [];
   let renderedRoadCount = 0;
 
   for (let i = 0; i < smoothedRoads.length; i++) {
@@ -4339,11 +4352,11 @@ export function createCampusRoads(THREE, options) {
     const half = roadHalves[i];
     const sidewalk = half >= 2.0 && !LAI_PING_RING.has(roadIds[i]) && !POK_YIN_ARCS.has(roadIds[i]);
     const frames = framesFromSurvey(line);
-    // The two village roads narrow as they divide. Scale the lateral
-    // offsets over the last 17 m, inside the open junction. Keep the
-    // full width for building clearance along each approach.
-    if (roadIds[i] === '721592474' || roadIds[i] === '721592482') {
-      const tip = frames.at(-1);
+    // Narrow into each split or the single-lane village bend. Keep
+    // the full width for building clearance along each approach.
+    const villageLink = roadIds[i] === VILLAGE_LINK;
+    if (villageLink || roadIds[i] === '721592474' || roadIds[i] === '721592482') {
+      const tip = villageLink ? frames[0] : frames.at(-1);
       for (const f of frames) {
         const t = Math.min(1, hypot2(f.e, f.s, tip.e, tip.s) / 17);
         const ratio = 1 - (1 - SINGLE_LANE_HALF / half) * (1 - t);
@@ -4439,11 +4452,22 @@ export function createCampusRoads(THREE, options) {
       };
       if (profile.getTerrainY && MATCHED_ROAD_GRADES.has(roadIds[i])) {
         profile.samples = roadProfile(run, getGroundY, profile);
+        if (villageLink || roadIds[i] === CHEUNG_TAI) {
+          for (const { frame, h } of profile.samples) {
+            if (hypot2(frame.e, frame.s, ...CHEUNG_TAI_JUNCTION) < CHEUNG_TAI_LANDING_M) cheungTaiLanding.push(h);
+          }
+        }
       }
       sections.push({ ...profile, frames: run });
     }
   }
 
+  // Level the full turn before tapering the steep village approach.
+  // A single shared centre point would leave a step at the uphill edge.
+  if (cheungTaiLanding.length) {
+    const level = Math.max(...cheungTaiLanding.map((h) => h.deck));
+    for (const h of cheungTaiLanding) h.deck = level;
+  }
   matchRoadGrades(sections);
   // This short modelled descent is steeper than the upper campus.
   // Match the split lanes locally without lifting the lower approach
