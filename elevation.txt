@@ -1,0 +1,16 @@
+26 await init(foot);
+68 campusRoot = buildCampus(campusData);
+205 const sciencePark = await
+239 campusRoutes = createCampusRoutesLayer
+391 const batchStats = [];
+414 buildRouteLines();
+467 ready {'triangles': 290146, 'cells': 10202}
+473 1280 {'recovered': 1645, 'mn': 0.7218750624223276, 'n': 598}
+178 building labels and search results verified
+Building directions passed walking, transfer, filters, swap, map, playback and return
+578 PASS guided walk and Room 928
+585 390 {'recovered': 1645, 'mn': 0.7218750624223276, 'n': 598}
+585 PASS guided walk and Room 928
+585 PASS
+585 done camera.py
+
