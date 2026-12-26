@@ -12,7 +12,8 @@ import {
   cameraPose,
   renderExplore,
 } from './scene/walkthrough.js';
-import { buildCampus, campusExtent, surveyToScene } from './campus.js';
+import { createSurfaces } from './campus-surfaces.js';
+import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js';
@@ -488,6 +489,7 @@ let routeRibbon = null;
 let corridorRibbon = null;
 let campusRoot = null;
 let campusSampler = null;
+let surfaces, solidWall;
 let landmarkRoot = null;
 let staticBatchRoot = null;
 let campusRoutes = null;
@@ -762,6 +764,7 @@ function setCameraPose(pose, { updateControls = true } = {}) {
   state.yaw = Math.atan2(dir.x, dir.z);
   state.pitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.95, 0.95));
   if (controls && updateControls) syncControls(pose.look);
+  if (controls && updateControls) protectCamera();
 }
 
 function syncControls(look) {
@@ -785,9 +788,10 @@ function clampOrbitTarget() {
   const t = controls.target;
   if (state.sceneKey === 'route') {
     t.x = THREE.MathUtils.clamp(t.x, EXTENT.minX + 20, EXTENT.maxX - 20);
-    t.y = THREE.MathUtils.clamp(t.y, 0.4, 90);
+
     t.z = THREE.MathUtils.clamp(t.z, EXTENT.minZ + 20, EXTENT.maxZ - 20);
-    runtime.camera.position.y = Math.max(runtime.camera.position.y, 0.7);
+    const min = isInteriorView() ? 0.4 : Math.max(0.4, surfaces.terrain(t.x, t.z));
+    t.y = THREE.MathUtils.clamp(t.y, min, Math.max(min, 90));
   } else {
     t.x = THREE.MathUtils.clamp(t.x, -52, 18);
     t.y = THREE.MathUtils.clamp(t.y, 0.6, 3.4);
@@ -1522,7 +1526,29 @@ function setMode(mode) {
   configureOrbit();
 }
 
+// Keep the authored station concourse, lobby and lift floors. Outside that
+// set, the road and terrain triangles are more reliable than scenery ray hits.
+function stationFloor(x, z) {
+  return x > -34 && x < 85 && z > -28 && z < 155;
+}
+
+function protectCamera() {
+  if (!surfaces || state.sceneKey !== 'route' || state.mode === 'guide') return;
+  const camera = runtime.camera;
+  const p = camera.position;
+  if (isInteriorView() && stationFloor(p.x, p.z)) return;
+  const walking = state.mode === 'walk' && !state.flying;
+  const minimum = walking ? surfaces.terrain(p.x, p.z) + EYE : surfaces.cameraFloor(p.x, p.z);
+  if (p.y >= minimum) return;
+  p.y = minimum;
+  if (state.mode === 'orbit') camera.lookAt(controls.target);
+  camera.updateMatrixWorld();
+}
+
 function floorHeight(x, z, yHint) {
+  if (state.sceneKey === 'route' && !stationFloor(x, z)) {
+    return surfaces.walk(x, z, yHint - EYE);
+  }
   const root = state.sceneKey === 'route' ? runtime.route : runtime.corridor;
   raycaster.set(new THREE.Vector3(x, yHint + 8.2, z), down);
   raycaster.far = 24;
@@ -1532,17 +1558,21 @@ function floorHeight(x, z, yHint) {
     hits.sort((a, b) => a.distance - b.distance);
   }
   if (!hits.length) {
-    if (campusSampler && state.sceneKey === 'route') {
-      const east = 636 + x / 0.55;
-      const south = 2529 + (z - 50) / 0.55;
-      return campusSampler.sceneHeight(east, south, { east: [575, 790], south: [2388, 2720] });
-    }
+    if (state.sceneKey === 'route') return surfaces.walk(x, z, yHint - EYE);
     return state.sceneKey === 'corridor' ? 0.04 : 0.02;
   }
   return hits[0].point.y;
 }
 
 function blocked(from, to) {
+  if (state.sceneKey === 'route' && !stationFloor(to.x, to.z)) {
+    const feet = from.y - EYE;
+    const floor = surfaces.walk(to.x, to.z, feet);
+    if (Math.abs(floor - feet) > 0.42) return true;
+    // Do not strand a walker whose authored waypoint is within a roof ring.
+    return solidWall(...sceneToSurvey(to.x, to.z), 0.22)
+      && !solidWall(...sceneToSurvey(from.x, from.z), 0.22);
+  }
   tmpV.copy(to).sub(from);
   const dist = tmpV.length();
   if (dist < 1e-4) return false;
@@ -1585,7 +1615,11 @@ function stepWalk(dt) {
   if (state.keys.has('KeyD') || state.keys.has('ArrowRight') || state.walkHold === 'right') ix += 1;
   if (!ix && !iz) {
     const floor = floorHeight(camera.position.x, camera.position.z, camera.position.y);
-    camera.position.y += ((floor + EYE) - camera.position.y) * Math.min(1, dt * 8);
+    if (state.sceneKey === 'route' && !stationFloor(camera.position.x, camera.position.z)) {
+      camera.position.y = floor + EYE;
+    } else {
+      camera.position.y += ((floor + EYE) - camera.position.y) * Math.min(1, dt * 8);
+    }
     return;
   }
   const speed = 3.4;
@@ -1826,6 +1860,7 @@ function tick(ts) {
     });
   }
   shuttleTour?.update(dt);
+  protectCamera();
   updateRouteRibbon(ts);
   if (stationBackdrop) {
     // The station walk includes a close-up hospital. Show one model at a time.
@@ -1886,6 +1921,12 @@ async function boot() {
     osmOverlay: new URLSearchParams(location.search).has('osm'),
     extraClearance,
   });
+  surfaces = createSurfaces(campusRoot.userData.getTerrainY);
+  surfaces.addRoads(campusRoads);
+  solidWall = makeBuildingClearance([
+    ...campusRoot.userData.solidFootprints,
+    ...extraClearance.filter(item => item.blocksWalks),
+  ]);
   const onRoad = roadSurfaceClearance(campusRoads);
   // A trunk can clear the road while its crown hides a stop from above.
   // Allow for the largest hillside crown and the stop ring in survey metres.
@@ -2101,7 +2142,7 @@ async function boot() {
   controls = new OrbitControls(runtime.camera, runtime.renderer.domElement);
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
   shuttleTour = createShuttleTour(routesData, campusRoutes, runtime.camera, controls, focusShuttle,
-    getGroundY, () => {
+    surfaces.height, () => {
       if (!state.shuttleOn) els.shuttleBtn.click();
     });
   buildRouteLines();
@@ -2118,6 +2159,7 @@ async function boot() {
     meta,
     waypoints: ALL_WAYPOINTS.map((w) => w.id),
     campus: true,
+    getSurfaceStats: () => surfaces.stats(),
     getBatchStats: () => batchStats,
     getRendererInfo: () => ({
       render: { ...runtime.renderer.info.render },

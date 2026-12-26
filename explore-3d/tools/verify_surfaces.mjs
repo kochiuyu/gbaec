@@ -1,0 +1,31 @@
+// Run with node tools/verify_surfaces.mjs. Same test triangles as the map,
+// including a sloping approach and a crossing with two distinct levels.
+import assert from 'node:assert/strict';
+import { createSurfaces } from '../campus-surfaces.js';
+
+const map = createSurfaces((x, z) => Math.max(0, z - 10));
+function deck(x0, x1, y0, y1, kind) {
+  const array = [x0,y0,-1, x0,y0,1, x1,y1,-1, x1,y1,1];
+  map.add({ attributes: { position: { array } }, index: { array: [0, 1, 2, 2, 1, 3] } }, kind);
+}
+deck(-25, 25, .1, .1, 'road');
+deck(-20, -5, .1, 4, 'approach');
+deck(-5, 5, 4, 4, 'bridge');
+deck(5, 20, 4, .1, 'approach');
+for (const sign of [1, -1]) {
+  let y = .1;
+  for (let i = -200; i <= 200; i++) {
+    const x = sign * i / 10;
+    y = map.walk(x, 0, y);
+    assert(Math.abs(y - Math.min(4, .1 + (20 - Math.abs(x)) * .26)) < 1e-6);
+  }
+}
+for (let i = -10; i <= 10; i++) {
+  assert(Math.abs(map.walk(0, i / 10, .1) - .1) < 1e-6);
+}
+assert.equal(map.height(0, 0), 4);
+assert(map.cameraFloor(0, 0) > 4);
+assert(map.cameraFloor(0, 50) > 40);
+assert.equal(map.walk(0, 50, -1), 40);
+assert.equal(map.height(0, 0, Infinity, 'approach'), -Infinity);
+console.log('PASS bridge, road beneath, both approaches and hillside recovery');

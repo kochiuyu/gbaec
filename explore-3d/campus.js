@@ -1671,6 +1671,7 @@ export function buildCampus(data) {
   const frameGeos = [];
   const penthouses = [];
   const lakeRing = data.lake && data.lake[0];
+  const solidFootprints = [];
   let kept = 0;
   let skipped = 0;
   (data.buildings || []).forEach((b, index) => {
@@ -1682,6 +1683,7 @@ export function buildCampus(data) {
     kept += 1;
     const podium = index === SILICON_PODIUM;
     const overDrive = podium || GREENWOOD_TOWERS.includes(index);
+    if (!overDrive) solidFootprints.push(b.r);
     const e = b.r.reduce((s, p) => s + p[0], 0) / b.r.length;
     const s = b.r.reduce((s0, p) => s0 + p[1], 0) / b.r.length;
     // The service road passes beneath Silicon Lane. Keep the existing
@@ -1861,6 +1863,7 @@ export function buildCampus(data) {
   group.userData.flatten = flatten;
   group.userData.campusData = data;
   if (typeof window !== 'undefined') window.__cuhkCampusRoot = group;
+  group.userData.solidFootprints = solidFootprints;
   group.userData.buildingStats = { kept, skipped };
   // The smooth survey sampler differs from the visible triangle surface,
   // especially where a station pad meets the hillside. Interpolate using
