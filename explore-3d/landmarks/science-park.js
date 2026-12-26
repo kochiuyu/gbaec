@@ -1037,6 +1037,10 @@ function addRoofCanopy(THREE, group, site, yTop, mats) {
 
 function addCornerAtrium(THREE, group, site, y0, bodyH, mats) {
   if (site.podium || bodyH < 8) return;
+  // 9W and 11W share this corner. A projecting atrium here would
+  // double up across the party wall and reach into the loading lane.
+  // Keep the two energy centres flush with their service façades too.
+  if (['9w', '11w', 'energy1', 'energy2'].includes(site.kind)) return;
   const ring = site.ring;
   const [ce, cs] = ringCentroid(ring);
   let best = ring[0];
