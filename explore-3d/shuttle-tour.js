@@ -1,3 +1,5 @@
+import { createRouteOverview } from './shuttle-overview.js';
+
 // The vehicle owns the clock. The camera, pins and controls all read its
 // ordered visits so repeated stops and opposite directions stay distinct.
 export function createShuttleTour(data, layer, camera, controls, focus) {
@@ -5,6 +7,7 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
   const panel = get('panel'), pins = get('pins'), service = get('service');
   const list = get('stops'), details = panel.querySelector('details');
   const follow = get('follow'), play = get('play'), progress = get('progress');
+  const overview = createRouteOverview(pins, panel, camera, focus);
   const stops = new Map(data.stops.map((s) => [s.id, s]));
   const groups = new Map();
   const target = camera.position.clone(), delta = target.clone(), screen = target.clone();
@@ -24,6 +27,7 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
   }
 
   function detach() {
+    if (overview.active) overview.close();
     if (!following) return;
     following = false;
     controls.enablePan = true;
@@ -37,7 +41,9 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
     details.open = false;
     panel.scrollTop = 0;
     const label = service.selectedOptions[0].textContent;
-    focus(bus.curve.getPointAt(bus.progress, target), label + ' · Simulated shuttle');
+    // Keep the bay visible between the hillside blocks at Residences 10 and 11.
+    const { x, y, z } = bus.curve.getPointAt(bus.progress, target);
+    focus({ pos: [x, y + 38, z + 4.7], look: [x, y, z], fov: 48 }, label + ' · Simulated shuttle');
     if (track) {
       following = true;
       controls.enablePan = false;
@@ -88,6 +94,7 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
 
   function projectPins() {
     if (pins.hidden) return;
+    if (overview.active) return overview.move(layer.activeBus);
     // The pin layer and the WebGL canvas share the stage's CSS bounds.
     // Projection includes the current tilt, orbit and each stop's deck height.
     const w = pins.clientWidth, h = pins.clientHeight;
@@ -131,8 +138,18 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
     get('source').href = route.official;
     panel.style.setProperty('--route-color', route.color);
     buildPins(layer.services.get(route.id).curve);
-    if (following) startTour();
-    else update();
+    pins.style.setProperty('--route-color', route.color);
+    showRoute();
+  }
+
+  function showRoute() {
+    if (panel.hidden || !layer.activeBus) return;
+    detach();
+    details.open = false;
+    panel.scrollTop = 0;
+    update();
+    overview.show(layer.activeBus.curve, markers, service.selectedOptions[0].textContent + ' · Full route');
+    projectPins();
   }
 
   function update() {
@@ -180,6 +197,16 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
     visit(progress === curve.visits[current].progress ? current - 1 : current);
   });
   get('next').addEventListener('click', () => visit(layer.activeBus.nextStop));
+  get('overview').addEventListener('click', showRoute);
+  controls.addEventListener('start', () => {
+    if (overview.active) overview.close();
+  });
+  const resize = new ResizeObserver(() => {
+    if (overview.active && !details.open) showRoute();
+  });
+  resize.observe(pins);
+  resize.observe(panel);
+  resize.observe(document.querySelector('.explore-hud'));
   get('find').addEventListener('click', () => locate(following));
   follow.addEventListener('click', () => {
     if (following) detach();
@@ -213,5 +240,9 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
     }
   }
 
-  return { setVisible, update, projectPins, detach, get following() { return following; } };
+  return {
+    setVisible, update, projectPins, detach, showRoute,
+    get following() { return following; },
+    get overview() { return overview.active; },
+  };
 }

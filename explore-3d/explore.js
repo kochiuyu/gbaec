@@ -598,11 +598,15 @@ function applyScene(key, t) {
   updateCampusFog();
 }
 
-function focusShuttle({ x, y, z }, label) {
+function focusShuttle(pose, label) {
   state.mode = 'orbit';
   jumpTo('cuhk-overview', { instant: true });
-  // Keep the bay visible between the hillside blocks at Residences 10 and 11.
-  setCameraPose({ pos: [x, y + 38, z + 4.7], look: [x, y, z], fov: 48 });
+  if (pose.distance) controls.maxDistance = Math.max(controls.maxDistance, pose.distance + 10);
+  setCameraPose(pose);
+  if (pose.distance > runtime.camera.far - 100) {
+    runtime.camera.far = pose.distance + 250;
+    runtime.camera.updateProjectionMatrix();
+  }
   setStatus(label);
 }
 
@@ -632,6 +636,7 @@ function setRouteType(type, on) {
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
   syncCampusRoutes();
+  if (type === 'shuttle' && on) shuttleTour?.showRoute();
 }
 
 function updateCampusFog() {
@@ -1232,7 +1237,7 @@ function updateLabels() {
   const canvasRect = canvas.getBoundingClientRect();
   const layerRect = els.labels.getBoundingClientRect();
   const drawerOpen = els.drawer.classList.contains('is-open');
-  const show = state.labelsOn && state.mode !== 'guide' && !(drawerOpen && window.matchMedia('(max-width: 760px)').matches);
+  const show = state.labelsOn && !shuttleTour?.overview && state.mode !== 'guide' && !(drawerOpen && window.matchMedia('(max-width: 760px)').matches);
   els.labels.style.display = show ? 'block' : 'none';
   if (!show) return;
   const aerial = aerialOverview();
@@ -1736,7 +1741,7 @@ function tick(ts) {
   }
   if (state.mode === 'orbit' && controls && !state.flying) {
     controls.update();
-    if (!shuttleTour?.following) clampOrbitTarget();
+    if (!shuttleTour?.following && !shuttleTour?.overview) clampOrbitTarget();
   }
   updateCampusFog();
   stepWalk(dt);
