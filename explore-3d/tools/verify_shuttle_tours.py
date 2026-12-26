@@ -139,6 +139,7 @@ def verify_planner(page, press):
         names = page.locator(select + " option").all_text_contents()
         assert len(names) == len(set(names)) == 50  # 49 distinct stops plus the prompt
 
+    press("#trip-walk")
     choose("rail", "na", "teaching")
     assert cards.count() == 1 and "1 transfer" in cards.inner_text()
     assert cards.locator("li strong").all_text_contents() == ["Bus 1 · Main Campus", "Bus 2 · New Asia / United"]
@@ -170,11 +171,90 @@ def verify_planner(page, press):
     assert cards.count() == 0 and "departure stop only" in dialog.inner_text()
     choose("na", "na")
     assert cards.count() == 0 and "No bus needed" in dialog.inner_text()
+    press("#trip-walk")
+    choose("shho", "wong", "teaching")
+    assert "Walk about 20 m" in cards.first.inner_text()
+    assert "1 transfer" in cards.first.inner_text()
+    press(".trip-card:first-child .trip-show")
+    assert page.locator("#journey-steps li").count() == 4
+    assert page.locator("#journey-steps small").all_text_contents() == [
+        "Bus 3 · Stop 14 → 15", "Walk about 20 m", "Paid Up · Stop 1 → 2"]
+    check = """() => {
+        const check = (ok, message) => { if (!ok) throw Error(message); };
+        check(tour.overview && !layer.activeBus.holder.visible, 'unrelated service');
+        const pins = document.querySelector('#shuttle-pins');
+        const map = pins.getBoundingClientRect(), panel = document.querySelector('#shuttle-panel').getBoundingClientRect();
+        const hud = document.querySelector('.explore-hud').getBoundingClientRect();
+        const clear = p => p.left >= map.left && p.right <= map.right && p.top >= hud.bottom &&
+            p.bottom <= map.bottom && (p.left >= panel.right || p.bottom <= panel.top);
+        const boxes = [];
+        for (const pin of pins.querySelectorAll('button')) {
+            const p = pin.getBoundingClientRect();
+            check(clear(p) && document.elementFromPoint(p.x + p.width / 2, p.y + p.height / 2) === pin,
+                'covered marker ' + pin.textContent);
+            check(boxes.every(b => b.left >= p.right || b.right <= p.left ||
+                b.top >= p.bottom || b.bottom <= p.top), 'overlapping markers');
+            boxes.push(p);
+        }
+        check(boxes.length === 4, 'incomplete journey');
+        const lines = [...pins.querySelectorAll('polyline')].filter((_, i) => i % 2);
+        check(lines.length === 3 && lines[1].hasAttribute('stroke-dasharray'), 'missing walk');
+        const ride = (id, from, to) => {
+            const {points, visits} = layer.services.get('shuttle-' + id).curve;
+            return points.slice(points.indexOf(visits[from].point), points.indexOf(visits[to].point) + 1);
+        };
+        const a = ride('3', 13, 14), b = ride('up', 0, 1);
+        for (const [i, path] of [a, [a.at(-1), b[0]], b].entries()) {
+            check(lines[i].points.length === path.length, 'wrong road section');
+            for (const [j, point] of path.entries()) {
+                const v = point.clone().project(cam), p = lines[i].points[j];
+                const x = p.x + map.x, y = p.y + map.y;
+                check(Math.abs(p.x - (1 + v.x) * map.width / 2) < 1 &&
+                    Math.abs(p.y - (1 - v.y) * map.height / 2) < 1, 'journey drift');
+                check(clear({left:x-4,right:x+4,top:y-4,bottom:y+4}), 'obstructed journey');
+            }
+        }
+    }"""
+    page.evaluate(check)
+    page.evaluate("""() => {
+        const line = () => document.querySelector('#shuttle-pins polyline').getAttribute('points');
+        const before = line();
+        controls.dispatchEvent({type:'start'});
+        cam.position.x += 4;
+        controls.update();
+        cam.updateMatrixWorld();
+        tour.projectPins();
+        if (!tour.overview || line() === before) throw Error('journey lost on pan');
+    }""")
+    press("#journey-fit")
+    page.evaluate(check)
+    press("#journey-plan")
+    choose("rail", "piazza")
+    assert "Walk only" in cards.first.inner_text()
+    press(".trip-card:first-child .trip-show")
+    assert page.locator("#journey-steps li").count() == 2
+    assert page.locator("#shuttle-pins polyline[stroke-dasharray]").count() == 1
+    press("#journey-plan")
+    choose("rail", "east", "teaching")
+    press(".trip-card:first-child .trip-show")
+    assert page.locator("#shuttle-pins polyline[stroke-dasharray]").count() == 2
+    assert page.locator("#journey-steps li").count() == 5
+    press("#journey-close")
+    assert page.evaluate("layer.activeBus.holder.visible && tour.overview")
+    press("#shuttle-plan")
+    choose("rail", "na", "teaching")
+    press("#trip-walk")
+    press(".trip-card:first-child .trip-show")
+    assert page.locator("#journey-steps li").count() == 3
+    assert page.locator("#shuttle-pins polyline").count() == 4
+    press("#journey-plan")
+    press("#trip-walk")
     press("#trip-close")
+    press("#journey-close")
     page.select_option("#shuttle-service", "shuttle-1")
     assert page.locator("#shuttle-leg").is_hidden()
     assert page.locator(".shuttle-pin.is-destination").count() == 0
-    print("Planner passed direct, transfer, period, visitor, swap, map and edge-case checks")
+    print("Planner passed walks, entire journeys, direct, transfer, period, visitor, swap, map and edge-case checks")
 
 
 def verify(browser, port, mobile):
