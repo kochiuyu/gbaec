@@ -1,3 +1,4 @@
+import { createJourneyPlayer } from './journey-player.js';
 import { journeyMap } from './shuttle-journey.js';
 import { setupTripDialog } from './shuttle-trip.js';
 import { createRouteOverview } from './shuttle-overview.js';
@@ -14,7 +15,9 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
   const groups = new Map();
   const target = camera.position.clone(), delta = target.clone(), screen = target.clone();
   const journeyPanel = document.getElementById('journey');
-  let journey = null, fitting = false;
+  const journeyPlay = document.getElementById('journey-play');
+  const journeyPlan = document.getElementById('journey-plan');
+  let journey = null, player = null, fitting = false;
   let following = false;
   let visits = [], markers = [];
   let lastState = '';
@@ -33,6 +36,8 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
   function detach() {
     if (overview.active) overview.close();
     if (journey && !fitting) {
+      player.dispose();
+      player = null;
       journey = null;
       journeyPanel.hidden = true;
       if (layer.activeBus) layer.activeBus.holder.visible = true;
@@ -105,6 +110,7 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
 
   function projectPins() {
     if (pins.hidden) return;
+    if (player?.tracking) return player.project();
     if (overview.active) return overview.move(layer.activeBus);
     // The pin layer and the WebGL canvas share the stage's CSS bounds.
     // Projection includes the current tilt, orbit and each stop's deck height.
@@ -171,7 +177,21 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
     projectPins();
   }
 
+  function toggleJourney(restart = false) {
+    fitting = true;
+    try {
+      player.toggle(restart, focus);
+    } finally {
+      fitting = false;
+    }
+    panel.scrollTop = 0;
+  }
+
   function fitJourney() {
+    if (player.tracking) {
+      player.leave();
+      pins.replaceChildren(...journey.markers.map(m => m.button));
+    }
     // Focusing the campus resets ordinary tours via jumpTo → detach.
     fitting = true;
     try {
@@ -181,26 +201,34 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
     }
   }
 
-  function showJourney(trip, name, reopen) {
+  function showJourney(trip, name, reopen, start) {
     detach();
     details.open = false;
     journey = journeyMap(trip, name, layer, data, document.getElementById('journey-steps'));
+    player = createJourneyPlayer(trip, journey, name, layer, pins, camera, controls);
     layer.activeBus.holder.visible = false;
     pins.replaceChildren(...journey.markers.map(m => m.button));
     journeyPanel.hidden = false;
     panel.scrollTop = 0;
-    document.getElementById('journey-plan').onclick = reopen;
-    fitJourney();
-    document.getElementById('journey-plan').focus({ preventScroll: true });
+    journeyPlan.onclick = () => {
+      player.pause();
+      reopen();
+    };
+    if (start) toggleJourney();
+    else fitJourney();
+    journeyPlay.focus({ preventScroll: true });
   }
+  journeyPlay.addEventListener('click', () => toggleJourney());
+  document.getElementById('journey-restart').addEventListener('click', () => toggleJourney(true));
+  document.getElementById('journey-speed').addEventListener('change', () => player.setSpeed());
   document.getElementById('journey-fit').addEventListener('click', fitJourney);
   document.getElementById('journey-close').addEventListener('click', () => {
     showRoute();
     service.focus({ preventScroll: true });
   });
 
-  function update() {
-    if (journey) return;
+  function update(dt = 0) {
+    if (player) return player.update(dt);
     const bus = layer.activeBus;
     if (!bus) return;
     const { curve, nextStop, paused } = bus;
@@ -298,7 +326,8 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
 
   return {
     setVisible, update, projectPins, detach, showRoute,
-    get following() { return following; },
+    get following() { return following || !!player?.tracking; },
+    get playingJourney() { return !!player?.tracking; },
     get overview() { return overview.active; },
   };
 }

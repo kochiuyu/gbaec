@@ -1237,7 +1237,7 @@ function updateLabels() {
   const canvasRect = canvas.getBoundingClientRect();
   const layerRect = els.labels.getBoundingClientRect();
   const drawerOpen = els.drawer.classList.contains('is-open');
-  const show = state.labelsOn && !shuttleTour?.overview && state.mode !== 'guide' && !(drawerOpen && window.matchMedia('(max-width: 760px)').matches);
+  const show = state.labelsOn && !shuttleTour?.overview && !shuttleTour?.playingJourney && state.mode !== 'guide' && !(drawerOpen && window.matchMedia('(max-width: 760px)').matches);
   els.labels.style.display = show ? 'block' : 'none';
   if (!show) return;
   const aerial = aerialOverview();
@@ -1751,7 +1751,7 @@ function tick(ts) {
       cameraY: runtime.camera.position.y,
     });
   }
-  shuttleTour?.update();
+  shuttleTour?.update(dt);
   updateRouteRibbon(ts);
   if (stationBackdrop) {
     // The station walk includes a close-up hospital. Show one model at a time.
