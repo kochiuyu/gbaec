@@ -265,11 +265,14 @@ const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
 const LIBRARY_RETURN = '135266017';
 const STATION_ROAD = '135097861';
+const CHENG_MING_LINK = '43391397';
+const CHENG_MING_CIRCLE = '191906086';
+const CHENG_MING_CENTRE = [639.5, 1520.5];
 const NEW_ASIA_NORTH = '157735086';
 const NEW_ASIA_SOUTH = '561427008';
 const CHENG_MING_SPUR = '135905417';
 const NEW_ASIA_TURNS = new Set([
-  NEW_ASIA_NORTH, NEW_ASIA_SOUTH, CHENG_MING_SPUR, '135905416', '561810755', '970266664', '970266665',
+  NEW_ASIA_NORTH, NEW_ASIA_SOUTH, CHENG_MING_SPUR, CHENG_MING_LINK, CHENG_MING_CIRCLE, '135905416', '561810755', '970266664', '970266665',
 ]);
 const MORNINGSIDE_DRIVE = '205165369';
 const UNIVERSITY_APPROACH = '33412273';
@@ -579,6 +582,20 @@ function fitCampusRoad(id, line) {
   if (id === '135905416') {
     return [line[0], [291.4, 1532], [291.5, 1514.1], [292.5, 1508],
       [297, 1504], [307.5, 1498.9]];
+  }
+  if (id === CHENG_MING_LINK) {
+    // Round the south corner of Grace Tien to reach the turning circle.
+    return [line[0], [501, 1633], [510, 1637], [520, 1633], [529, 1619],
+      [537, 1606], [545, 1599], [569, 1588], [596, 1574], [609, 1567],
+      [614, 1561], [616, 1548], [618, 1540], [623, 1534], [629, 1532.5], [635, 1525]];
+  }
+  if (id === CHENG_MING_CIRCLE) {
+    // Keep the island circular inside the two surveyed wings.
+    return Array.from({ length: 33 }, (_, i) => {
+      const angle = (12 + i) * Math.PI / 16;
+      return [CHENG_MING_CENTRE[0] + 6.36 * Math.cos(angle),
+        CHENG_MING_CENTRE[1] + 6.36 * Math.sin(angle)];
+    });
   }
   if (id === NEW_ASIA_NORTH) {
     return [line[0], [307, 1537], [307.2, 1514], [307.5, 1505], [307.5, 1498.9],
@@ -1287,6 +1304,7 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (hypot2(e, s, 635, 1525) < 6) return true;
   if (s > 1480 && s < 1650 && e > 270 && e < 525) {
     if (hypot2(e, s, 499, 1626.4) < 12 || hypot2(e, s, 502, 1519.3) < 10
       || hypot2(e, s, 389.5, 1612.2) < 12 || hypot2(e, s, 321.1, 1558.6) < 10
@@ -2472,6 +2490,13 @@ export function createCampusRoads(THREE, options) {
   // The active Leung Fung Yee survey supersedes the extended campus
   // outline which spans the bend west of Kunkle.
   if (extraClearance?.some((r) => r.id === 'cuhk-leung-fung-yee-building')) replaced.add(402);
+  // Use the two hostel models and their survey rings in place of
+  // the offset outlines that close the drive beside the turning head.
+  if (extraClearance?.some((r) => r.id === 'daisy-li-hall')) replaced.add(269);
+  if (extraClearance?.some((r) => r.id === 'grace-tien-hall')) {
+    replaced.add(231);
+    replaced.add(271);
+  }
   // The alternate Humanities outline extends into the north-west
   // corner of the loop. Its survey and the custom wall remain active.
   if (extraClearance?.some((r) => r.id === 'humanities-building')) replaced.add(266);
@@ -2644,7 +2669,8 @@ export function createCampusRoads(THREE, options) {
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = NEW_ASIA_TURNS.has(id) ? 2.75 * SCALE
+    const width = id === CHENG_MING_LINK || id === CHENG_MING_CIRCLE ? 2.3 * SCALE
+      : NEW_ASIA_TURNS.has(id) ? 2.75 * SCALE
       : id === UNIVERSITY_APPROACH ? 3.45 * SCALE
       : id === SH_HO_DRIVE ? 2.65 * SCALE
       : id === POND_RESIDENTIAL ? 2.9 * SCALE
@@ -2693,7 +2719,8 @@ export function createCampusRoads(THREE, options) {
         f.nz = dx / length;
       }
     }
-    const circle = CHAK_CIRCLE.has(roadIds[i]) ? CHAK_CENTRE : STATION_CIRCLES.get(roadIds[i]);
+    const circle = roadIds[i] === CHENG_MING_CIRCLE ? CHENG_MING_CENTRE
+      : CHAK_CIRCLE.has(roadIds[i]) ? CHAK_CENTRE : STATION_CIRCLES.get(roadIds[i]);
     if (circle || roadIds[i] === BIOTECHNOLOGY_AVENUE) {
       // Use a common normal at the ends of adjacent arcs. The short
       // Biotechnology Avenue loop continues directly into the drive.
