@@ -124,6 +124,59 @@ TRIP = """({id, stops}) => {
 }"""
 
 
+def verify_planner(page, press):
+    dialog = page.locator("#trip-dialog")
+    cards = dialog.locator(".trip-card")
+
+    def choose(start, end, period="all"):
+        page.select_option("#trip-from", "bus-" + start)
+        page.select_option("#trip-to", "bus-" + end)
+        page.select_option("#trip-period", period)
+
+    press("#shuttle-plan")
+    assert dialog.is_visible()
+    for select in ("#trip-from", "#trip-to"):
+        names = page.locator(select + " option").all_text_contents()
+        assert len(names) == len(set(names)) == 50  # 49 distinct stops plus the prompt
+
+    choose("rail", "na", "teaching")
+    assert cards.count() == 1 and "1 transfer" in cards.inner_text()
+    assert cards.locator("li strong").all_text_contents() == ["Bus 1 · Main Campus", "Bus 2 · New Asia / United"]
+    assert cards.inner_text().count("University Sports Centre") == 2
+    assert cards.locator("a").nth(1).get_attribute("href").endswith("/route/2/")
+    assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
+    press("#trip-results li:nth-child(2) button")
+    assert not dialog.is_visible()
+    assert page.locator("#shuttle-service").input_value() == "shuttle-2"
+    assert page.evaluate("layer.activeBus.paused && layer.activeBus.nextStop === 2")
+    assert page.locator(".shuttle-pin.is-destination").inner_text() == "5"
+    page.evaluate(OVERVIEW, 9)
+    press("#shuttle-plan")
+    assert page.locator("#trip-to").input_value() == "bus-na"
+    page.select_option("#trip-period", "night")
+    assert cards.count() == 2 and "Direct" in cards.first.inner_text()
+    assert "Bus N" in cards.first.inner_text()
+    press("#trip-visitor")
+    assert cards.count() == 0
+    choose("paid-station", "res10")
+    assert cards.count() == 1 and "Paid Up" in cards.inner_text()
+    assert "Temporary stop" in cards.inner_text()
+    press("#trip-swap")
+    assert cards.count() == 1 and "Paid Down" in cards.inner_text()
+    choose("wong", "hotim", "holiday")
+    assert cards.locator("li").count() == 2 and "1 transfer" in cards.inner_text()
+    press("#trip-visitor")
+    choose("na", "piazza")
+    assert cards.count() == 0 and "departure stop only" in dialog.inner_text()
+    choose("na", "na")
+    assert cards.count() == 0 and "No bus needed" in dialog.inner_text()
+    press("#trip-close")
+    page.select_option("#shuttle-service", "shuttle-1")
+    assert page.locator("#shuttle-leg").is_hidden()
+    assert page.locator(".shuttle-pin.is-destination").count() == 0
+    print("Planner passed direct, transfer, period, visitor, swap, map and edge-case checks")
+
+
 def verify(browser, port, mobile):
     size = (390, 844) if mobile else (1280, 800)
     page = browser.new_page(viewport=dict(zip(("width", "height"), size)),
@@ -144,6 +197,7 @@ def verify(browser, port, mobile):
             button.click()
 
     press("#toggle-shuttle")
+    verify_planner(page, press)
     page.evaluate(OVERVIEW, 6)
     press(".shuttle-pin.is-current")
     assert page.evaluate("layer.activeBus.paused && !tour.overview")

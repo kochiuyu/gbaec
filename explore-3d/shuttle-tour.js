@@ -1,3 +1,4 @@
+import { setupTripDialog } from './shuttle-trip.js';
 import { createRouteOverview } from './shuttle-overview.js';
 
 // The vehicle owns the clock. The camera, pins and controls all read its
@@ -107,7 +108,8 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
     }
   }
 
-  function choose() {
+  function choose(leg = null) {
+    get('leg').hidden = !leg;
     const route = data.routes.find((r) => r.id === service.value);
     layer.selectShuttle(route.id);
     visits = route.stops.map((id) => stops.get(id));
@@ -138,6 +140,13 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
     get('source').href = route.official;
     panel.style.setProperty('--route-color', route.color);
     buildPins(layer.services.get(route.id).curve);
+    if (leg) {
+      layer.seekStop(leg.from);
+      const end = markers.find(marker => marker.indices.includes(leg.to));
+      end.button.classList.add('is-destination');
+      get('leg').textContent = 'Board at stop ' + (leg.from + 1) + ' → Exit at ' +
+        (leg.to + 1) + ' · ' + visits[leg.to].name;
+    }
     pins.style.setProperty('--route-color', route.color);
     showRoute();
   }
@@ -225,14 +234,21 @@ export function createShuttleTour(data, layer, camera, controls, focus) {
   });
   get('tour').addEventListener('click', startTour);
   get('speed').addEventListener('change', (event) => layer.setSpeed(Number(event.target.value)));
-  service.addEventListener('change', choose);
+  setupTripDialog(data, (leg) => {
+    service.value = leg.route.id;
+    choose(leg);
+  });
+  service.addEventListener('change', () => choose());
   choose();
 
   function setVisible(visible) {
     if (visible === !panel.hidden) return;
     panel.hidden = pins.hidden = !visible;
-    if (!visible) detach();
-    else {
+    if (!visible) {
+      detach();
+      get('leg').hidden = true;
+      pins.querySelector('.is-destination')?.classList.remove('is-destination');
+    } else {
       lastState = '';
       details.open = false;
       update();
