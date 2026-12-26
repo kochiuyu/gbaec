@@ -40,8 +40,12 @@ const TOLO_INLAND = [
 // Tai Po Road – Ma Liu Shui, OSM 3-lane alignment along the western / southern ridge.
 const TAI_PO_ROAD = [
   [-414, 1759], [-390, 1778], [-321, 1834], [-269, 1875], [-238, 1893], [-217, 1900],
-  [-194, 1905], [-159, 1914], [-126, 1930], [-103, 1948], [-59, 1992], [205, 2242],
-  [256, 2292], [334, 2383], [428, 2466], [501, 2525], [522, 2542], [529, 2551],
+  [-194, 1905], [-159, 1914], [-126, 1930], [-103, 1948], [-59, 1992],
+  // Follow the mapped bend with a small uphill offset past the
+  // residential walls to leave room for the downhill footway.
+  [27, 2072.2], [105.1, 2145.6], [167.6, 2201.2], [208.2, 2238.9],
+  [238.6, 2268.4], [258.5, 2288.9], [279.8, 2312.9], [301.6, 2339.8],
+  [334.2, 2382.5], [370.8, 2417.4], [400.5, 2442.7], [427.9, 2466], [501, 2525], [522, 2542], [529, 2551],
   [541, 2572], [548, 2594], [559, 2692], [561, 2697], [567, 2709], [574, 2723],
   [641, 2810],
 ];
@@ -56,6 +60,10 @@ const CHUNG_CHI_ROAD = [
 // Shared with the four arcs at the hospital. Elevation in scene units.
 export const MEDICAL_CIRCLE_Y = 2.5;
 export const CHAK_CIRCLE_Y = 3.86;
+
+export function taiPoAccessY(e, s) {
+  return 32.8 - Math.max(0, hypot2(e, s, 301.6, 2339.8) - 14) * SCALE * 0.18;
+}
 
 // Hold both sides of the staggered junction on one terrace. The
 // carriageway here crosses the slope between two terrain samples.
@@ -1278,18 +1286,29 @@ export function createCampusHighways(THREE, options) {
 
   const taiPoHalf = 3.35;
   const taiPo = prepareFrames(TAI_PO_ROAD, surveyToScene, getGroundY, taiPoHalf + 1.3, 0.18, 6);
-  for (const f of taiPo) f.deck = Math.max(f.deck, westJunctionY(f.e, f.s));
-  // Open the kerbs and retaining wall at High View Road and the
-  // residential lane opposite. Keep the through surface continuous.
-  const start = taiPo.findIndex((f) => f.e > -264);
-  const end = taiPo.findIndex((f) => f.e > -238);
-  for (const frames of [taiPo.slice(0, start), taiPo.slice(end)]) {
+  for (const f of taiPo) {
+    // Allow for the uphill edge of the pavement where the long
+    // approach crosses the terrain triangles below Chung Chi.
+    const lift = Math.max(0, Math.min(0.14, f.e * 0.005, (385 - f.e) * 0.005));
+    f.deck = Math.max(f.deck + lift, westJunctionY(f.e, f.s), taiPoAccessY(f.e, f.s));
+  }
+  // Break kerbs, retaining walls and lane markings at the two
+  // residential junctions but carry the asphalt through each one.
+  let first = 0;
+  function edgedRoad(frames) {
     drawCarriageway(buffers, frames, taiPoHalf, { lanes: 2, edge: true, centerDash: true, doubleYellow: true });
     drawSidewalk(buffers, frames, taiPoHalf + 0.08, taiPoHalf + 1.25);
     drawSidewalk(buffers, frames, -(taiPoHalf + 1.25), -(taiPoHalf + 0.08));
     addRetainingWalls(THREE, group, frames, taiPoHalf + 1.3, getGroundY);
   }
-  drawCarriageway(buffers, taiPo.slice(start - 1, end + 1), taiPoHalf, { lanes: 2, openUnderside: true });
+  for (const [west, east] of [[-264, -238], [294, 310]]) {
+    const start = taiPo.findIndex((f) => f.e > west);
+    const end = taiPo.findIndex((f) => f.e > east);
+    edgedRoad(taiPo.slice(first, start));
+    drawCarriageway(buffers, taiPo.slice(start - 1, end + 1), taiPoHalf, { lanes: 2, openUnderside: true });
+    first = end;
+  }
+  edgedRoad(taiPo.slice(first));
   addBusLayby(THREE, group, taiPo, FOUR_PILLARS.east, FOUR_PILLARS.south, getGroundY, 'main-entrance');
   addBusLayby(THREE, group, taiPo, CHUNG_CHI_GATE.east, CHUNG_CHI_GATE.south, getGroundY, 'chung-chi');
 
