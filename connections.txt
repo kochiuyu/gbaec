@@ -1,0 +1,134 @@
+CUHK outdoor connections
+Static and geometry checks
+PASS 31506 ordered pairs, 4 shared approaches, 44467 bus options including 6748 with transfers, all service and visitor filters
+PASS 2352 ordered stop pairs per service period, access and walking setting
+PASS 2137 graph edges, finite geometry, PK Stairs and level-aware crossings
+PASS bridge endpoint continuity from either direction
+PASS shared Mong corridor junction
+Added 877.7695202894823 lost 0.0 (689.7396587025036, 2544.683531327681, 734.5951995849609, 2665.0)
+active hotel masks 2 clearance [(5.599850897418907, 0.0), (3.6948039961119523, 0.0)]
+all nearby footprints
+cuhk-hyatt-sha-tin 5.599850897418907 0.0
+hyatt-sha-tin 3.6948039961119523 0.0
+gap in bend before, after 12.724905609384667 0.0
+PASS
+
+Terrain checks
+final-deck campus-footpaths below 6014 / 79350 worst -0.396 triangles affected 1476 / 5290 corners 2095
+final-deck campus-sidewalks below 0 / 97860 worst 0.000 triangles affected 0 / 6524 corners 0
+final-deck campus-roads below 0 / 1173450 worst 0.000 triangles affected 0 / 78230 corners 0
+
+True
+paved-deck campus-footpaths below 0 / 78900 worst 0.000 triangles affected 0 / 5260 corners 0
+paved-deck campus-sidewalks below 0 / 97860 worst 0.000 triangles affected 0 / 6524 corners 0
+paved-deck campus-roads below 0 / 1173450 worst 0.000 triangles affected 0 / 78230 corners 0
+
+Both directions, estimated covered approaches
+188010215 772 1073 40.12 40.57 max 0.050
+188010215 1073 1074 40.57 39.33 max 0.050
+1548082087 1074 4002 39.33 41.69 max 0.056
+1548082087 4002 773 41.69 48.02 max 0.056
+136995433 773 774 48.02 48.02 max 0.056
+1492178658 774 3914 48.02 40.24 max 0.064
+1492178658 3914 4064 40.24 36.76 max 0.064
+1492178658 4064 3915 36.76 34.80 max 0.064
+1492178658 3915 592 34.80 27.38 max 0.065
+136995431 769 768 34.57 33.24 max 0.021
+1492178659 768 3916 33.24 34.29 max 0.021
+1492178659 3916 3915 34.29 34.80 max 0.021
+188010214 177 1072 64.09 62.10 max 0.288
+1492178660 1072 3917 62.10 59.54 max 0.288
+1492178660 3917 1481 59.54 56.11 max 0.288
+
+
+Full scene
+{"triangles": 304294, "cells": 10611, "stairs": 66, "steps": 2819, "bridges": 7, "paths": 134, "length": 7355}
+
+Matched view comparison with 26f710e
+Measured on the same 900 by 690 Chromium viewport, using actual canvas matrices.
+pk   camera and matrix maximum delta 0.0   draw calls 203 -> 203    triangles 4667614 -> 4832282
+top   camera and matrix maximum delta 0.0   draw calls 212 -> 212    triangles 4761224 -> 4925892
+uc   camera and matrix maximum delta 0.0   draw calls 212 -> 212    triangles 4651838 -> 4816506
+na   camera and matrix maximum delta 0.0   draw calls 232 -> 232    triangles 4795764 -> 4960432
+little   camera and matrix maximum delta 0.0   draw calls 202 -> 202    triangles 4758136 -> 4922804
+lake   camera and matrix maximum delta 0.0   draw calls 251 -> 251    triangles 4883193 -> 5047861
+eng   camera and matrix maximum delta 0.0   draw calls 244 -> 244    triangles 4871286 -> 5035954
+cyt   camera and matrix maximum delta 0.0   draw calls 338 -> 338    triangles 4753660 -> 4918328
+hill   camera and matrix maximum delta 0.0   draw calls 319 -> 319    triangles 4891688 -> 5056356
+station   camera and matrix maximum delta 0.0   draw calls 669 -> 668    triangles 5099517 -> 5264183
+
+Shuttle contact checks
+shuttle-1 6 visits, 12195 positions, 0 misses
+shuttle-2 9 visits, 19465 positions, 0 misses
+shuttle-2h 10 visits, 19466 positions, 0 misses
+shuttle-2s 12 visits, 25848 positions, 0 misses
+shuttle-3 15 visits, 26742 positions, 0 misses
+shuttle-4 15 visits, 27080 positions, 0 misses
+shuttle-5 9 visits, 17983 positions, 0 misses
+shuttle-6a 10 visits, 16252 positions, 0 misses
+shuttle-6b 6 visits, 9903 positions, 0 misses
+shuttle-7 8 visits, 13781 positions, 0 misses
+shuttle-8 19 visits, 40232 positions, 0 misses
+shuttle-8b 20 visits, 41924 positions, 0 misses
+shuttle-n 19 visits, 35293 positions, 0 misses
+shuttle-n-via 21 visits, 41670 positions, 0 misses
+shuttle-h 18 visits, 32924 positions, 0 misses
+shuttle-h-via 21 visits, 41670 positions, 0 misses
+shuttle-up 14 visits, 15169 positions, 0 misses
+shuttle-down 14 visits, 15563 positions, 0 misses
+PASS
+
+Chromium desktop with daylight
+1645 hillside cameras, stair flights and two engineering crossings passed
+178 building labels and search results verified
+Building directions passed walking, transfer, filters, swap, map, playback and return
+Planner passed walks, entire journeys, direct, transfer, period, visitor, swap, map and edge-case checks
+Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay
+(1280, 800) shuttle-1 5655 vertices, 6 visits, 765 moving frames
+(1280, 800) shuttle-2 9001 vertices, 9 visits, 1222 moving frames
+(1280, 800) shuttle-2h 9001 vertices, 10 visits, 1223 moving frames
+(1280, 800) shuttle-2s 12072 vertices, 12 visits, 1621 moving frames
+(1280, 800) shuttle-3 12341 vertices, 15 visits, 1677 moving frames
+(1280, 800) shuttle-4 12919 vertices, 15 visits, 1699 moving frames
+(1280, 800) shuttle-5 8311 vertices, 9 visits, 1127 moving frames
+(1280, 800) shuttle-6a 7682 vertices, 10 visits, 1020 moving frames
+(1280, 800) shuttle-6b 4607 vertices, 6 visits, 622 moving frames
+(1280, 800) shuttle-7 6447 vertices, 8 visits, 865 moving frames
+(1280, 800) shuttle-8 19051 vertices, 19 visits, 2521 moving frames
+(1280, 800) shuttle-8b 19803 vertices, 20 visits, 2627 moving frames
+(1280, 800) shuttle-n 16582 vertices, 19 visits, 2215 moving frames
+(1280, 800) shuttle-n-via 19652 vertices, 21 visits, 2614 moving frames
+(1280, 800) shuttle-h 15478 vertices, 18 visits, 2066 moving frames
+(1280, 800) shuttle-h-via 19652 vertices, 21 visits, 2614 moving frames
+(1280, 800) shuttle-up 7081 vertices, 14 visits, 953 moving frames
+(1280, 800) shuttle-down 7295 vertices, 14 visits, 978 moving frames
+PASS
+
+Chromium touch with daylight
+1645 hillside cameras, stair flights and two engineering crossings passed
+178 building labels and search results verified
+Building directions passed walking, transfer, filters, swap, map, playback and return
+Planner passed walks, entire journeys, direct, transfer, period, visitor, swap, map and edge-case checks
+Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay
+(390, 844) shuttle-1 5655 vertices, 6 visits, 765 moving frames
+(390, 844) shuttle-2 9001 vertices, 9 visits, 1222 moving frames
+(390, 844) shuttle-2h 9001 vertices, 10 visits, 1223 moving frames
+(390, 844) shuttle-2s 12072 vertices, 12 visits, 1621 moving frames
+(390, 844) shuttle-3 12341 vertices, 15 visits, 1677 moving frames
+(390, 844) shuttle-4 12919 vertices, 15 visits, 1699 moving frames
+(390, 844) shuttle-5 8311 vertices, 9 visits, 1127 moving frames
+(390, 844) shuttle-6a 7682 vertices, 10 visits, 1020 moving frames
+(390, 844) shuttle-6b 4607 vertices, 6 visits, 622 moving frames
+(390, 844) shuttle-7 6447 vertices, 8 visits, 865 moving frames
+(390, 844) shuttle-8 19051 vertices, 19 visits, 2521 moving frames
+(390, 844) shuttle-8b 19803 vertices, 20 visits, 2627 moving frames
+(390, 844) shuttle-n 16582 vertices, 19 visits, 2215 moving frames
+(390, 844) shuttle-n-via 19652 vertices, 21 visits, 2614 moving frames
+(390, 844) shuttle-h 15478 vertices, 18 visits, 2066 moving frames
+(390, 844) shuttle-h-via 19652 vertices, 21 visits, 2614 moving frames
+(390, 844) shuttle-up 7081 vertices, 14 visits, 953 moving frames
+(390, 844) shuttle-down 7295 vertices, 14 visits, 978 moving frames
+(320, 568) all overviews fit
+(844, 390) all overviews fit
+(390, 844) all overviews fit
+PASS
