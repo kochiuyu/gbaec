@@ -4,7 +4,7 @@
  * Applied on top of campus.js so landmark modules can stay untouched.
  */
 import * as THREE from 'three';
-import { surveyToScene, sceneToSurvey } from './campus.js';
+import { surveyToScene, sceneToSurvey, isDuplicateCampusShell } from './campus.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
@@ -2570,7 +2570,7 @@ function rebuildFacades(group, data, sampler, flatten) {
 
   for (const [index, b] of (data.buildings || []).entries()) {
     if (!b.r || b.r.length < 3) continue;
-    if (buildingExcluded(b.r, index)) continue;
+    if (isDuplicateCampusShell(data.buildings, index) || buildingExcluded(b.r, index)) continue;
     kept += 1;
     const height = Math.max(3.2, b.h * SCALE);
     const e = b.r.reduce((s, p) => s + p[0], 0) / b.r.length;

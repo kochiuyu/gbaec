@@ -528,6 +528,19 @@ function scheduleHaddonCaveSceneClearance(campusGroup) {
   setTimeout(() => clearHaddonCaveSceneIntrusions(campusGroup), 1800);
 }
 
+// Chung Chi hillside above Tai Po Road. The second ring starts one
+// corner later. Keep the source indices stable for the landmark masks.
+export function isDuplicateCampusShell(buildings, index) {
+  if (index !== 671) return false;
+  const first = buildings[64];
+  const other = buildings[index];
+  if (!first?.r || !other?.r || first.h !== other.h || first.r.length !== other.r.length) return false;
+  return first.r.every(([e, s], i) => {
+    const [x, z] = other.r[(i + other.r.length - 1) % other.r.length];
+    return e === x && s === z;
+  });
+}
+
 function buildingExcluded(ring, buildingIndex, lakeRing) {
   const [east, south] = ringCentroid(ring);
   if (pointInExclusion(east, south, 2.2)) return true;
@@ -1661,7 +1674,7 @@ export function buildCampus(data) {
   let skipped = 0;
   (data.buildings || []).forEach((b, index) => {
     if (!b.r || b.r.length < 3) return;
-    if (buildingExcluded(b.r, index, lakeRing)) {
+    if (isDuplicateCampusShell(data.buildings, index) || buildingExcluded(b.r, index, lakeRing)) {
       skipped += 1;
       return;
     }
