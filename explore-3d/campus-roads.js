@@ -637,7 +637,26 @@ const POND_JUNCTION = [596, 2087.5];
 const CHEUNG_SHUE_TAN = '157735220';
 const VILLAGE_BEND = new Set([CHEUNG_SHUE_TAN, '935023446', '935023447']);
 
+// Lai Ping Road splits around a narrow island, rejoins, then splits
+// again on the descent. Keep each shared section in the mesh only once.
+const LAI_PING_EXIT = '214590802';
+const LAI_PING_ENTRY = '214589617';
+const LAI_PING_WEST = [466.5, 2647.8];
+const LAI_PING_JOIN = [485.8, 2654.7];
+const LAI_PING_FORK = [513.9, 2666.5];
+const LAI_PING_LINKS = [
+  { id: '1365978923', points: [LAI_PING_WEST, [470, 2647.1], [473.1, 2647.1],
+    [478.2, 2648.9], [481.7, 2650.8], LAI_PING_JOIN] },
+  { id: '1365978920', points: [LAI_PING_JOIN, [479.4, 2655], [476.3, 2653.7],
+    [471.4, 2651.6], LAI_PING_WEST] },
+  { id: '1365978928', points: [LAI_PING_FORK, LAI_PING_JOIN] },
+];
+const LAI_PING_LANES = new Set([LAI_PING_EXIT, LAI_PING_ENTRY, '1365978923', '1365978920']);
+
 function fitCampusRoad(id, line) {
+  if (id === LAI_PING_EXIT) {
+    return [LAI_PING_FORK, [523.1, 2665.4], [526.5, 2665.3], [529.9, 2665], line.at(-1)];
+  }
   if (id === CHEUNG_SHUE_TAN) {
     // Restore the intermediate mapped points on the village bend. The
     // long chord between the two short turns pulled the spline backwards.
@@ -2324,6 +2343,9 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (s > 2630 && s < 2690 && e > 450 && e < 530
+    && (hypot2(e, s, ...LAI_PING_WEST) < 7 || hypot2(e, s, ...LAI_PING_JOIN) < 7
+      || hypot2(e, s, ...LAI_PING_FORK) < 9)) return true;
   if (e < -315 && s > 1015 && s < 1080
     && (hypot2(e, s, -417.2, 1064.7) < 9 || hypot2(e, s, -326.1, 1026.1) < 9)) return true;
   if (s > 1245 && s < 1270 && hypot2(e, s, 16.6, 1258) < 10) return true;
@@ -2568,7 +2590,7 @@ function roadProfile(frames, getGroundY, opts) {
 
 // A shared junction can have different uphill edges on each arm. Use
 // the highest of their fitted decks and taper the rise into each lane.
-function matchRoadGrades(sections) {
+function matchRoadGrades(sections, maxFall = 0.22) {
   const profiles = sections.map((s) => s.samples).filter(Boolean);
   const levels = new Map();
   for (const samples of profiles) {
@@ -2582,7 +2604,7 @@ function matchRoadGrades(sections) {
   }
   const joints = [...levels.values()].filter((edges) => edges.length > 1);
   // Raising one arm can affect the next junction on a short connector.
-  // Only raise decks, with a 22% maximum fall away from a high point.
+  // Only raise decks, with a limited fall away from a high point.
   for (let pass = 0; pass <= joints.length; pass++) {
     for (const samples of profiles) {
       for (const step of [1, -1]) {
@@ -2591,7 +2613,7 @@ function matchRoadGrades(sections) {
           const prev = samples[i - step];
           const { frame, h } = samples[i];
           const d = Math.abs(frame.dist - prev.frame.dist);
-          h.deck = Math.max(h.deck, prev.h.deck - 0.22 * d);
+          h.deck = Math.max(h.deck, prev.h.deck - maxFall * d);
         }
       }
     }
@@ -3815,6 +3837,7 @@ const GRADED_JUNCTIONS = new Set([
   ...CLINIC_ROAD, ...NEW_ASIA_TURNS, ...AVENUE_BRANCHES, ...POND_ACCESS,
 ]);
 const PRESERVE_ROAD_KNOTS = new Set([
+  ...LAI_PING_LANES, '1365978928',
   ...GRADED_JUNCTIONS, '41384949', ...CHAK_UPPER_CIRCLE,
 ]);
 // Only these roads share the junction taper and maximum grade. Apply
@@ -3829,6 +3852,7 @@ const MATCHED_ROAD_GRADES = new Set([
   ...INNOPORT_LANES,
 ]);
 const CONTINUOUS_SKIRTS = new Set([
+  ...LAI_PING_LANES, '1365978928',
   ...VILLAGE_BEND,
   VILLAGE_PATH, WEST_CIRCUIT, SHAW_LANE, RESIDENCE_LANE_ONE, RESIDENCE_LANE_TWO, ...LIBRARY_ROADS,
   '41384949', '41384950', UNITED_ROAD, UNITED_CRESCENT, RESIDENCE_THREE, RESIDENCE_MAIN,
@@ -3837,6 +3861,7 @@ const CONTINUOUS_SKIRTS = new Set([
 
 // Segments missing or joined to a different way in the bundled road packet.
 const ADDITIONAL_ROADS = [
+  ...LAI_PING_LINKS,
   ...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT, ...PARK_RAMP_ARMS, ...FO_YIN_NORTH,
   CHONG_WESTBOUND, CHONG_ACCESS, SUI_SLIP, YAT_EXIT, RESEARCH_LOOP, VILLAGE_RETURN, VILLAGE_SPUR,
   TAI_PO_RETURN, AVENUE_IN, MAIN_GATE_OUT, MAIN_GATE_RAMP, POOL_ENTRY, UNITED_OUT, RESIDENCE_OUT,
@@ -4010,6 +4035,7 @@ export function createCampusRoads(THREE, options) {
       roadMargins.push(0.8);
     }
     if (VILLAGE_BEND.has(id)) bendSteps.set(rawRoads.length, 0.55);
+    if (LAI_PING_LANES.has(id) || id === '1365978928') bendSteps.set(rawRoads.length, 0.55);
     if (SHAW_ROADS.has(id)) bendSteps.set(rawRoads.length, 0.62);
     if (UNITED_ARMS.has(id)) bendSteps.set(rawRoads.length, 0.57);
     if (id === NEW_ASIA_ROAD || id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
@@ -4055,7 +4081,8 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend || id === '1424818903') bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = VILLAGE_BEND.has(id)
+    const single = LAI_PING_LANES.has(id)
+      || VILLAGE_BEND.has(id)
       || id === MEDICAL_DRIVE || id === PIER_SLIP || id === WEST_ARCADE || PARK_SERVICE.has(id) || id === '962850266' || id === '1481293106' || id === '1213043953' || id === '138220803'
       || id === '936110793' || id === '135787437' || id === '135787429' || RESIDENCE_LANES.has(id) || id === CHU_DRIVE || id === STORES_LANE || id === ESTATES_DRIVE.id || id === CHENG_MING_SPUR || id === '970266664' || id === '970266665'
       || id === MORNINGSIDE_DRIVE || id === POMMERENKE_BRIDGE || id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
@@ -4068,7 +4095,8 @@ export function createCampusRoads(THREE, options) {
       || RESEARCH_DRIVES.has(id) || id === WATER_SPORTS_ACCESS || id === WATER_SPORTS_SOUTH
       || id === MARINE_EXIT || id === MARINE_ENTRY.id || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = id === FUNG_KING_HEY_DRIVE || id === '230238512' ? 2.1 * SCALE
+    const width = id === '1365978928' ? 3.15 * SCALE
+      : id === FUNG_KING_HEY_DRIVE || id === '230238512' ? 2.1 * SCALE
       : id === FUNG_KING_HEY_SPUR || id === LEUNG_KAU_KUI_LOOP ? 2.55 * SCALE
       : id === WATER_SPORTS_CROSSING ? 2.95 * SCALE
       : id === PARK_CROSSING ? 3.25 * SCALE
@@ -4237,6 +4265,7 @@ export function createCampusRoads(THREE, options) {
         westJunction: roadIds[i] === HIGH_VIEW || roadIds[i] === '517791860',
         northRim: roadIds[i] === '914973801'
           || (roadIds[i] === '914973825' && run[0].e < 150),
+        laiPing: LAI_PING_LANES.has(roadIds[i]) || roadIds[i] === '1365978928' || roadIds[i] === '214589614',
         stationRoad: roadIds[i] === STATION_ROAD,
         continuousSkirt: CONTINUOUS_SKIRTS.has(roadIds[i]),
         bridge: roadIds[i] === NO_1_BRIDGE || roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST,
@@ -4258,6 +4287,12 @@ export function createCampusRoads(THREE, options) {
   }
 
   matchRoadGrades(sections);
+  // This short modelled descent is steeper than the upper campus.
+  // Match the split lanes locally without lifting the lower approach
+  // to the grade of the hillside above it.
+  const descent = sections.filter((section) => section.laiPing);
+  for (const section of descent) section.samples = roadProfile(section.frames, getGroundY, section);
+  matchRoadGrades(descent, 0.58);
   for (const section of sections) {
     buildRoad(buffers, section.frames, getGroundY, section);
     if (!section.flyover && !section.medical && !section.covered && !section.bridge) addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
