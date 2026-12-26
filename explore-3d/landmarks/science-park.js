@@ -1121,6 +1121,23 @@ function addVerticalFins(THREE, group, site, y0, bodyH, mats) {
   }
 }
 
+// The one-way return is covered along the south-east face of 17W
+// (OSM 1537997621). Estimate a recessed glass lobby and six piers
+// under the surveyed roof. Road clearance uses these same bases.
+function westArcadePier(t) {
+  const length = Math.hypot(25, 35);
+  const de = -25 / length;
+  const ds = 35 / length;
+  return [[-0.6, 0.3], [0.6, 0.3], [0.6, 1.15], [-0.6, 1.15]].map(([u, v]) => [
+    466 - 25 * t + u * de - v * ds, 936 + 35 * t + u * ds + v * de,
+  ]);
+}
+
+export const WEST_ARCADE_BASES = [
+  [[459.43, 931.11], [433.26, 965.38], [401, 942], [400, 940], [401, 934], [423, 904]],
+  ...[0.08, 0.25, 0.42, 0.59, 0.76, 0.93].map(westArcadePier),
+];
+
 function buildSurveyedMass(THREE, site, mats, getGroundY, podiumY) {
   const group = new THREE.Group();
   group.name = site.id;
@@ -1130,7 +1147,9 @@ function buildSurveyedMass(THREE, site, mats, getGroundY, podiumY) {
   const { y } = ringGround(ring, getGroundY, podiumY);
   const baseH = Math.max(0, (site.baseM || 0) * SCALE);
   const totalH = Math.max(0.8, site.heightM * SCALE);
-  const bodyH = Math.max(0.6, totalH - baseH);
+  const arcade = site.id === 'tech-17w';
+  const facadeBase = arcade ? 7 * SCALE : baseH;
+  const bodyH = Math.max(0.6, totalH - facadeBase);
   const sink = 0.16;
   const y0 = y - sink + 0.03;
 
@@ -1144,7 +1163,7 @@ function buildSurveyedMass(THREE, site, mats, getGroundY, podiumY) {
 
   const wallMat = site.podium ? mats.podium : facadeMaterial(mats, site);
   const body = new THREE.Mesh(
-    extrudeRing(THREE, ring, holes, bodyH, y0 + baseH),
+    extrudeRing(THREE, ring, holes, bodyH, y0 + facadeBase),
     wallMat,
   );
   applyFacadeUVs(THREE, body.geometry, 3.2, 3.9);
@@ -1157,11 +1176,20 @@ function buildSurveyedMass(THREE, site, mats, getGroundY, podiumY) {
   addMesh(group, roof);
 
   if (!site.podium) {
-    addRecessedLobby(THREE, group, ring, y0 + baseH, mats);
-    addFlushBands(THREE, group, ring, y0 + baseH + 1.7, bodyH - 1.9, mats);
-    addVerticalFins(THREE, group, { ...site, ring }, y0 + baseH, bodyH, mats);
-    addCornerAtrium(THREE, group, { ...site, ring }, y0 + baseH, bodyH, mats);
-    addSkyGarden(THREE, group, { ...site, ring }, y0 + baseH, bodyH, mats);
+    if (arcade) {
+      WEST_ARCADE_BASES.forEach((base, index) => {
+        const pier = new THREE.Mesh(extrudeRing(THREE, base, [], facadeBase, y0),
+          index ? mats.silver : mats.lobby);
+        pier.name = index ? '17w-pier' : '17w-lobby';
+        addMesh(group, pier);
+      });
+    } else {
+      addRecessedLobby(THREE, group, ring, y0 + baseH, mats);
+    }
+    addFlushBands(THREE, group, ring, y0 + facadeBase + 1.7, bodyH - 1.9, mats);
+    addVerticalFins(THREE, group, { ...site, ring }, y0 + facadeBase, bodyH, mats);
+    addCornerAtrium(THREE, group, { ...site, ring }, y0 + facadeBase, bodyH, mats);
+    addSkyGarden(THREE, group, { ...site, ring }, y0 + facadeBase, bodyH, mats);
     addRoofDetail(THREE, group, { ...site, ring }, y0 + totalH + 0.2, mats);
     addRoofCanopy(THREE, group, { ...site, ring }, y0 + totalH + 0.2, mats);
   }

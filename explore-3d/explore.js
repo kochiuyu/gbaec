@@ -126,6 +126,12 @@ function collectRoadClearanceRings() {
     'tech-2e': [332], 'tech-19w': [389, 391], 'tech-17w': [390],
   };
   for (const s of scienceParkExteriors.sites || []) {
+    if (s.id === 'tech-17w') {
+      for (const ring of ScienceParkModule.WEST_ARCADE_BASES) {
+        push(s.id, ring, { replaces: parkCopies[s.id], blocksWalks: true });
+      }
+      continue;
+    }
     // East and west offices and their solid podiums occupy the
     // full footprint at grade. Leave elevated links and public plazas open.
     push(s.id, s.ring, {
