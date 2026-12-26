@@ -665,7 +665,31 @@ const POK_YIN_OUT = {
 const POK_YIN_LANES = new Set(['721592478', POK_YIN_OUT.id]);
 const POK_YIN_CENTRE = [-155.9, 954.7];
 
+const YAU_KING_FORK = [-213.3, 933.9];
+const YAU_KING_OUT = {
+  id: '721592485',
+  points: [[-165.7, 960], [-173.5, 957.7], [-181, 954.8], [-188.3, 951.3],
+    [-190.2, 950.2], [-197.1, 946.2], [-205.5, 940.4], YAU_KING_FORK],
+};
+const YAU_KING_LANES = new Set(['721592484', YAU_KING_OUT.id]);
+const POK_YIN_ARCS = new Set(['135716474', '1496065097']);
+
 function fitCampusRoad(id, line) {
+  if (id === '721592484') {
+    return [YAU_KING_FORK, [-204.6, 937.7], [-195.9, 941.5], [-187.2, 945.3],
+      [-180.4, 948.2], [-177.1, 948.9], [-173.7, 949.1], [-170.2, 948.8],
+      [-166.8, 947.9], line.at(-1)];
+  }
+  // Both arms and Cheung Tai Road land on knots of the clockwise ring.
+  if (id === '135716474') {
+    return [line[0], [-146.1, 949.2], line[1], [-144.7, 954.4], [-144.9, 957.1],
+      line[2], [-147.3, 961.9], line[3], [-151.7, 965], [-154.3, 965.7], line[4],
+      [-159.7, 965.2], [-162.1, 964], line[5], YAU_KING_OUT.points[0], line[6],
+      line[7], [-166.7, 951.5], line[8], [-163.6, 946.6], line[9]];
+  }
+  if (id === '1496065097') {
+    return [line[0], [-158.5, 943.8], line[1], line[2], [-150, 945.2], line[3]];
+  }
   if (id === '721592478') {
     return [POK_YIN_FORK, [-170.2, 897.9], [-164.8, 906.3], [-159.4, 914.7],
       [-154, 923.2], [-151.2, 928.7], [-149.2, 934.7], [-148.1, 940.8], line.at(-1)];
@@ -2361,6 +2385,7 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (e < -180 && s > 900 && s < 970 && hypot2(e, s, ...YAU_KING_FORK) < 23) return true;
   if (e < -130 && s > 850 && s < 980
     && (hypot2(e, s, ...POK_YIN_FORK) < 36 || hypot2(e, s, ...POK_YIN_CENTRE) < 18)) return true;
   if (s > 2630 && s < 2690 && e > 450 && e < 530
@@ -3846,6 +3871,7 @@ function addStationInterchange(group, buffers, getGroundY) {
 // Preserve junction samples where roads share a grade. On the hillside,
 // also sample the rendered terrain at the edges of each road section.
 const GRADED_JUNCTIONS = new Set([
+  ...YAU_KING_LANES, ...POK_YIN_ARCS,
   ...POK_YIN_LANES,
   ...VILLAGE_BEND,
   HALL_FOUR_ENTRY.id, HALL_FOUR_LOOP, ...FUNG_KING_HEY_LANES,
@@ -3873,6 +3899,7 @@ const MATCHED_ROAD_GRADES = new Set([
   ...INNOPORT_LANES,
 ]);
 const CONTINUOUS_SKIRTS = new Set([
+  ...YAU_KING_LANES, ...POK_YIN_ARCS, '721592474', '721592482', '157735226',
   ...POK_YIN_LANES,
   ...LAI_PING_LANES, '1365978928',
   ...VILLAGE_BEND,
@@ -3883,6 +3910,7 @@ const CONTINUOUS_SKIRTS = new Set([
 
 // Segments missing or joined to a different way in the bundled road packet.
 const ADDITIONAL_ROADS = [
+  YAU_KING_OUT,
   POK_YIN_OUT,
   ...LAI_PING_LINKS,
   ...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT, ...PARK_RAMP_ARMS, ...FO_YIN_NORTH,
@@ -4060,6 +4088,7 @@ export function createCampusRoads(THREE, options) {
     if (VILLAGE_BEND.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (LAI_PING_LANES.has(id) || id === '1365978928') bendSteps.set(rawRoads.length, 0.55);
     if (POK_YIN_LANES.has(id)) bendSteps.set(rawRoads.length, 0.55);
+    if (YAU_KING_LANES.has(id) || POK_YIN_ARCS.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (SHAW_ROADS.has(id)) bendSteps.set(rawRoads.length, 0.62);
     if (UNITED_ARMS.has(id)) bendSteps.set(rawRoads.length, 0.57);
     if (id === NEW_ASIA_ROAD || id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
@@ -4105,7 +4134,8 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend || id === '1424818903') bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = POK_YIN_LANES.has(id)
+    const single = YAU_KING_LANES.has(id)
+      || POK_YIN_LANES.has(id)
       || LAI_PING_LANES.has(id)
       || VILLAGE_BEND.has(id)
       || id === MEDICAL_DRIVE || id === PIER_SLIP || id === WEST_ARCADE || PARK_SERVICE.has(id) || id === '962850266' || id === '1481293106' || id === '1213043953' || id === '138220803'
@@ -4120,7 +4150,8 @@ export function createCampusRoads(THREE, options) {
       || RESEARCH_DRIVES.has(id) || id === WATER_SPORTS_ACCESS || id === WATER_SPORTS_SOUTH
       || id === MARINE_EXIT || id === MARINE_ENTRY.id || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = id === '1365978928' ? 3.15 * SCALE
+    const width = POK_YIN_ARCS.has(id) ? 2.7 * SCALE
+      : id === '1365978928' ? 3.15 * SCALE
       : id === FUNG_KING_HEY_DRIVE || id === '230238512' ? 2.1 * SCALE
       : id === FUNG_KING_HEY_SPUR || id === LEUNG_KAU_KUI_LOOP ? 2.55 * SCALE
       : id === WATER_SPORTS_CROSSING ? 2.95 * SCALE
@@ -4223,6 +4254,18 @@ export function createCampusRoads(THREE, options) {
     const half = roadHalves[i];
     const sidewalk = half >= 2.0;
     const frames = framesFromSurvey(line);
+    // The two village roads narrow as they divide. Scale the lateral
+    // offsets over the last 17 m, inside the open junction. Keep the
+    // full width for building clearance along each approach.
+    if (roadIds[i] === '721592474' || roadIds[i] === '721592482') {
+      const tip = frames.at(-1);
+      for (const f of frames) {
+        const t = Math.min(1, hypot2(f.e, f.s, tip.e, tip.s) / 17);
+        const ratio = 1 - (1 - SINGLE_LANE_HALF / half) * (1 - t);
+        f.nx *= ratio;
+        f.nz *= ratio;
+      }
+    }
     if (roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST) {
       // Share the transverse section at the east abutment so the
       // footway and safety walls meet without a wedge in the asphalt.
@@ -4240,7 +4283,8 @@ export function createCampusRoads(THREE, options) {
         f.nz = dx / length;
       }
     }
-    const circle = roadIds[i] === BIOTECHNOLOGY_CIRCLE ? BIOTECHNOLOGY_CENTRE
+    const circle = POK_YIN_ARCS.has(roadIds[i]) ? POK_YIN_CENTRE
+      : roadIds[i] === BIOTECHNOLOGY_CIRCLE ? BIOTECHNOLOGY_CENTRE
       : roadIds[i] === CHONG_TURN ? CHONG_CENTRE
       : roadIds[i] === SHAW_TURN || roadIds[i] === SHAW_RETURN.id ? SHAW_CENTRE
       : UNITED_ARCS.has(roadIds[i]) ? UNITED_CIRCLE
