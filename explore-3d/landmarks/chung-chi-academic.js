@@ -98,6 +98,26 @@ const POM_WINGS = [
 ].map((wing) => ({ ...wing, h: 25.2, floors: 7 }));
 
 const ESTHER = harbourSite('esther-lee-block', 'esther-lee', [115, 729], [405, 2347]);
+// South of Tai Po Road, the composite residential record 722
+// encloses all eight lower houses. Keep their individual setbacks
+// and roof heights instead of extruding the entire terrace twice.
+const SOUTH_HOUSES = [
+  [717, 7.5, [[209, 2293], [206, 2293], [198, 2298], [203, 2308], [214, 2302]]],
+  [718, 7.5, [[207, 2316], [218, 2310], [214, 2304], [203, 2310]]],
+  [719, 7.5, [[222, 2318], [219, 2312], [207, 2318], [211, 2324]]],
+  [720, 7.1, [[215, 2329], [216, 2331], [226, 2326], [223, 2320], [211, 2326], [213, 2330]]],
+  [721, 7.4, [[219, 2337], [220, 2339], [230, 2334], [227, 2328], [215, 2334]]],
+  [723, 7.4, [[235, 2342], [231, 2335], [219, 2342], [224, 2347]]],
+  [724, 7.4, [[242, 2352], [237, 2343], [224, 2349], [229, 2358]]],
+  [725, 7.4, [[247, 2363], [242, 2353], [230, 2360], [235, 2369]]],
+].map(([index, h, roofSurvey], i) => ({
+  id: 'south-house-' + (i + 16),
+  name: 'House ' + (i + 16),
+  buildingIds: [index, 722],
+  h,
+  roofSurvey,
+}));
+
 const WEN = harbourSite('wen-lin-tang', 'wen-lin-tang', [116, 726]);
 const KUNKLE = harbourSite('kunkle-student-centre', 'kunkle-student-centre', [225, 401], [430, 1976]);
 const MOORE = harbourSite('elm-library', 'moore', [191, 685], [422, 2072]);
@@ -189,6 +209,7 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   surveyedExclusion(LEUNG_KAU_KUI),
   surveyedExclusion(ADMIN),
   surveyedExclusion(WEN),
+  ...SOUTH_HOUSES.map((site) => ({ ...surveyedExclusion(site), blocksWalks: true })),
   surveyedExclusion(THEOLOGY),
 ];
 
@@ -1178,6 +1199,22 @@ function buildChungChiAdmin(THREE, mats, getGroundY) {
   return academicRoof(THREE, hall, mats, site);
 }
 
+function buildSouthHouse(THREE, mats, getGroundY, site) {
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.cream, (face, span, h) => {
+    // Narrow end walls face one another across the service gaps.
+    if (span < 3.1) return;
+    const bays = Math.max(2, Math.floor(span / 1.6));
+    const width = span / bays;
+    for (let i = 0; i < bays; i++) {
+      const x = (i - (bays - 1) * 0.5) * width;
+      for (const y of [h * 0.28, h * 0.74]) {
+        box(THREE, face, width * 0.65, 0.82, 0.04, mats.glassDeep, x, y, 0.025, false);
+      }
+    }
+    box(THREE, face, span - 0.14, 0.09, 0.09, mats.sandstone, 0, h * 0.5, 0.04);
+  });
+}
+
 function buildWenLinTang(THREE, mats, getGroundY) {
   const site = WEN;
   return buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face, span, h, i) => {
@@ -1288,6 +1325,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
   g.add(buildLeungKauKui(THREE, mats, getGroundY));
   g.add(buildChungChiAdmin(THREE, mats, getGroundY));
   g.add(buildWenLinTang(THREE, mats, getGroundY));
+  for (const site of SOUTH_HOUSES) g.add(buildSouthHouse(THREE, mats, getGroundY, site));
   g.add(buildTheologyBuilding(THREE, mats, getGroundY));
   g.add(buildLiWaiChun(THREE, mats, getGroundY));
   g.add(buildLadyShaw(THREE, mats, getGroundY));

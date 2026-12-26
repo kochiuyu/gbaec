@@ -412,7 +412,7 @@ const TAI_PO_RETURN = { id: '299581804', points: [
   [246.2, 2294.7], [242.4, 2290.2], [239.3, 2288.4], [236.5, 2288], [233.8, 2288.3],
   [230.1, 2289.8], [220.5, 2297.6],
 ] };
-const TAI_PO_LANES = new Set([TAI_PO_ENTRY, TAI_PO_RETURN.id, '299581785']);
+const TAI_PO_LANES = new Set(['299581726', TAI_PO_ENTRY, TAI_PO_RETURN.id, '299581785']);
 const SUI_CHEUNG_STREET = '524522015';
 // Each direction is an independent OSM way. Both run with the median
 // on their positive normal. Reserve a single footway on each outer edge.
@@ -643,6 +643,9 @@ function fitCampusRoad(id, line) {
       line[0], [-253.8, 1877.5], line[1], line[2], line[3], line[4], line[5],
       [-218.8, 1819.5], [-214.2, 1808.1], [-208, 1801.6], line[7],
     ];
+  }
+  if (id === '299581726') {
+    return [line[0], [251.7, 2345.5], line[1], [228.7, 2312.6], line[2]];
   }
   if (id === '299581785') return [line[0], [206.4, 2283.6], [214.5, 2291.5], line[1]];
   if (id === TAI_PO_ENTRY) return [line[0], [301.6, 2339.8]];
