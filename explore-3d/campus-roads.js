@@ -409,9 +409,26 @@ const PARK_SERVICE = new Set(['135787448', ...PARK_RAMP_ARMS.map((arm) => arm.id
   '1345790052', '135787431', '135787402', '135787399',
   WEST_LOADING.id, '1327028913', '323785000', '323785014',
   '323785019', '323785007', '323785013']);
-const FO_YIN_PAIR = new Set(['135716435', '255891585', '255891586', '255891587',
+// The bundled roads stop at the north edge of the terrain grid.
+// Finish both carriageways on the Science Park podium and tie East
+// Avenue to the turning circle by 22E (OSM Fo Yin Road).
+const FO_YIN_CIRCLE = '86127478';
+const FO_YIN_CENTRE = [481.45, 660.05];
+const FO_YIN_NORTH = [
+  { id: FO_YIN_CIRCLE, points: [
+    [473.1, 672], [470, 669.2], [467.9, 665.6], [466.9, 661.6], [467, 657.4],
+    [468.4, 653.4], [470.9, 649.9], [474.3, 647.4], [478.2, 645.8], [482.5, 645.5],
+    [486.6, 646.4], [490.3, 648.5], [493.5, 651.8], [495.5, 655.9], [496.1, 660.4],
+    [495.2, 664.9], [493, 669], [489.7, 672.1], [485.5, 674], [480.9, 674.6],
+    [476.8, 673.9], [473.1, 672],
+  ] },
+  { id: '914973831', points: [[480.9, 674.6], [471.4, 681.1]] },
+  { id: '914973832', points: [[461.2, 671.7], [466.9, 661.6]] },
+  { id: '936110794', points: [[475.9, 726.5], [465.6, 719.1], [450.9, 708.9]] },
+];
+const FO_YIN_PAIR = new Set(['914973831', '914973832', '135716435', '255891585', '255891586', '255891587',
   '524519360', '935023457', '962850265', '86127487', '255891588', '323784910']);
-const FO_YIN_LINKS = new Set(['138220802', '138220803', '1481293106', '962850266', '255891608',
+const FO_YIN_LINKS = new Set([FO_YIN_CIRCLE, '936110794', '138220802', '138220803', '1481293106', '962850266', '255891608',
   '323784943', '323784944', '914973834', '1213043953']);
 const CHONG_SAN = new Set(['255891581', '255891582']);
 // At the Ma Liu Shui ferry access the west carriageway has a
@@ -492,6 +509,11 @@ function fitCampusRoad(id, line) {
   }
   if (id === BIOTECHNOLOGY_SPUR) {
     return [line[0], [895, 1383.1], [897.3, 1389.6]];
+  }
+  if (id === '86127487') return [[471.4, 681.1], [450.9, 708.9], ...line];
+  if (id === '255891588') return [...line, [438.1, 702.6], [461.2, 671.7]];
+  if (id === '1326179402') {
+    return [line[0], [479.8, 721.5], [482, 717.9], [483, 713.7], [483, 709], [482.3, 697.5]];
   }
   if (id === PIER_ACCESS) {
     return [line[0], [977.2, 1955.2], [984, 1956.2], [988.4, 1956.9], [990.9, 1957.3],
@@ -1668,6 +1690,10 @@ function inBiotechJunction(e, s) {
 }
 
 function inScienceParkCrossing(e, s) {
+  if (s < 770 && e > 364 && e < 506) {
+    if (hypot2(e, s, ...FO_YIN_CENTRE) < 28 || hypot2(e, s, 450.9, 708.9) < 12
+      || hypot2(e, s, 475.9, 726.5) < 14) return true;
+  }
   if (s > 980 && s < 1130 && e > 860 && e < 970) {
     if (hypot2(e, s, 921.2, 1047.6) < 10 || hypot2(e, s, 926.5, 1056.5) < 19
       || hypot2(e, s, 880.4, 1001.5) < 22 || hypot2(e, s, 952.8, 1114.7) < 25) return true;
@@ -3166,7 +3192,7 @@ export function createCampusRoads(THREE, options) {
   };
 
   const osmList = [...(osmRoads?.roads || [])];
-  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT, ...PARK_RAMP_ARMS]) {
+  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT, ...PARK_RAMP_ARMS, ...FO_YIN_NORTH]) {
     if (!osmList.some((r) => String(r.id) === road.id)) osmList.push({ ...road, highway: 'service' });
   }
   const rawRoads = [];
@@ -3301,7 +3327,8 @@ export function createCampusRoads(THREE, options) {
         f.nz = dx / length;
       }
     }
-    const circle = roadIds[i] === WEST_CIRCLE ? WEST_CENTRE
+    const circle = roadIds[i] === FO_YIN_CIRCLE ? FO_YIN_CENTRE
+      : roadIds[i] === WEST_CIRCLE ? WEST_CENTRE
       : PARK_ROUNDABOUT.has(roadIds[i]) ? PARK_CENTRE
       : roadIds[i] === AREA_39_CIRCLE ? AREA_39_CENTRE
       : roadIds[i] === HALL_ONE_CIRCLE ? HALL_ONE_CENTRE
