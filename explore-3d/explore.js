@@ -47,6 +47,7 @@ import { createCampusCoastline } from './campus-coastline.js';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
+import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
 import scienceParkExteriors from './data/science-park-exteriors.json' with { type: 'json' };
 
 
@@ -636,7 +637,10 @@ function setRouteType(type, on) {
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
   syncCampusRoutes();
-  if (type === 'shuttle' && on) shuttleTour?.showRoute();
+  if (type === 'shuttle' && on) {
+    clearBuilding();
+    shuttleTour?.showRoute();
+  }
 }
 
 function updateCampusFog() {
@@ -1092,11 +1096,46 @@ function campusJumpId(id) {
   return map[id] || 'cuhk-overview';
 }
 
+let selectedBuilding = null;
+let mapLabels = [];
+const buildingButtons = new Map();
+
+function clearBuilding() {
+  if (!selectedBuilding) return;
+  selectedBuilding.classList.remove('is-selected');
+  selectedBuilding.textContent = selectedBuilding.dataset.caption;
+  selectedBuilding = null;
+}
+
+function focusBuilding(place) {
+  setDrawer(false);
+  if (state.shuttleOn) setRouteType('shuttle', false);
+  state.mode = 'orbit';
+  jumpTo('cuhk-overview', { instant: true });
+  if (!state.labelsOn) els.labelsBtn.click();
+  const btn = buildingButtons.get(place);
+  selectedBuilding = btn;
+  btn.classList.add('is-selected');
+  btn.textContent = [place.code, buildingName(place), place.approximate && 'Approximate'].filter(Boolean).join(' · ');
+  const [x, y, z] = btn.dataset.pos.split(',').map(Number);
+  const distance = runtime.camera.aspect < 1 ? 74 : 56;
+  const look = [x, Math.min(y, 90), z];
+  setCameraPose({ look, pos: [x + distance * 0.32, y + distance, z + distance * 0.68], fov: 48 });
+  setStatus(btn.textContent);
+  els.viewport.focus({ preventScroll: true });
+}
+
 function addCampusLabel(label) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'map-label';
-  btn.textContent = canonicalLabelText(label.text);
+  btn.textContent = label.place && !label.place.landmark ? label.text : canonicalLabelText(label.text);
+  if (label.place) {
+    btn.dataset.building = label.place.code || label.place.name;
+    btn.dataset.caption = btn.textContent;
+    btn.title = buildingName(label.place);
+    buildingButtons.set(label.place, btn);
+  }
   btn.dataset.scene = 'route';
   btn.dataset.id = campusJumpId(label.id);
   btn.dataset.pos = label.pos.join(',');
@@ -1113,7 +1152,8 @@ function addCampusLabel(label) {
   btn.dataset.opacity = '0';
   btn.addEventListener('click', (ev) => {
     ev.preventDefault();
-    jumpTo(btn.dataset.id);
+    if (label.place) focusBuilding(label.place);
+    else jumpTo(btn.dataset.id);
   });
   els.labels.appendChild(btn);
 }
@@ -1130,10 +1170,14 @@ function buildCampusLabels() {
     { id: 'cyt', text: 'Cheng Yu Tung Building (CYT)', survey: [636, 2529], lift: 26, band: 'mid', priority: 1 },
     { id: 'station', text: 'University Station', survey: [603, 2417], lift: 12, band: 'mid', priority: 2 },
   ];
+  // Reuse prominent landmark captions and priorities at overview zoom.
+  // Replace their positions instead of drawing a second copy at close range.
+  const byLandmark = new Map(buildings.filter(p => p.landmark).map(p => [p.landmark, p]));
   const merged = [];
   const seenText = new Set();
   const seenId = new Set();
   const push = (label) => {
+    const place = byLandmark.get(label.id);
     const text = canonicalLabelText(label.text);
     const id = canonicalLabelId(label.id);
     const textKey = text.toLowerCase();
@@ -1142,6 +1186,7 @@ function buildCampusLabels() {
     seenId.add(id);
     merged.push({
       ...label,
+      place,
       id: label.id,
       text,
       tier: label.tier || classifyLabelTier(label.id, text),
@@ -1170,8 +1215,26 @@ function buildCampusLabels() {
       core: label.id === 'cyt' || label.id === 'station',
     });
   }
-  merged.sort((a, b) => (a.tier - b.tier) || ((a.priority || 20) - (b.priority || 20)));
+  for (const place of buildings) {
+    const [x, z] = surveyToScene(...place.survey);
+    const y = place.roofY != null ? place.roofY + 0.75 : campusRoot.userData.getGroundY(x, z) + place.lift;
+    const existing = merged.find(label => label.place === place);
+    if (existing) {
+      existing.pos = [x, y, z];
+    } else {
+      merged.push({
+        id: 'building-' + (place.id || place.name), place, pos: [x, y, z],
+        text: place.name + (place.approximate ? ' (approx.)' : ''), tier: 3, priority: 30,
+      });
+    }
+  }
   merged.forEach(addCampusLabel);
+  // All label anchors are static. Parse and order them just once.
+  mapLabels = [...els.labels.children].map(btn => ({
+    btn, pos: new THREE.Vector3(...btn.dataset.pos.split(',').map(Number)),
+    tier: Number(btn.dataset.tier), priority: Number(btn.dataset.priority),
+  })).sort((a, b) => a.tier - b.tier || a.priority - b.priority);
+  mapLabels.forEach(({ btn }) => hideLabelNow(btn));
 }
 
 function chromeRects() {
@@ -1183,19 +1246,9 @@ function chromeRects() {
   if (els.drawer && els.drawer.classList.contains('is-open') && !window.matchMedia('(max-width: 760px)').matches) {
     rects.push(els.drawer.getBoundingClientRect());
   }
+  const panel = document.getElementById('shuttle-panel');
+  if (panel && !panel.hidden) rects.push(panel.getBoundingClientRect());
   return rects;
-}
-
-function labelHitsChrome(rect) {
-  const top = document.querySelector('.explore-top');
-  const hud = document.querySelector('.explore-hud');
-  const ceiling = Math.max(
-    top ? top.getBoundingClientRect().bottom : 0,
-    hud ? hud.getBoundingClientRect().bottom : 0
-  );
-  if (rect.top < ceiling + 4) return true;
-  const pad = 6;
-  return chromeRects().some((chrome) => rectsOverlap(rect, chrome, pad, pad));
 }
 
 function aerialOverview() {
@@ -1213,6 +1266,7 @@ function rectsOverlap(a, b, padX = 8, padY = 6) {
 function fadeLabel(btn, target, dt = 0.05) {
   const goal = Math.max(0, Math.min(1, target));
   const current = Number(btn.dataset.opacity || btn.style.opacity || 0);
+  if (current === goal && btn.hidden === (goal === 0)) return;
   const rate = goal > current ? 7.5 : 14;
   const next = current + (goal - current) * Math.min(1, rate * dt);
   const snapped = Math.abs(goal - next) < 0.03 ? goal : next;
@@ -1235,25 +1289,22 @@ function updateLabels() {
   const { camera, renderer } = runtime;
   const canvas = renderer.domElement;
   const canvasRect = canvas.getBoundingClientRect();
-  const layerRect = els.labels.getBoundingClientRect();
   const drawerOpen = els.drawer.classList.contains('is-open');
   const show = state.labelsOn && !shuttleTour?.overview && !shuttleTour?.playingJourney && state.mode !== 'guide' && !(drawerOpen && window.matchMedia('(max-width: 760px)').matches);
   els.labels.style.display = show ? 'block' : 'none';
   if (!show) return;
+  const layerRect = els.labels.getBoundingClientRect();
   const aerial = aerialOverview();
-  const camY = runtime.camera.position.y;
-  const closeZoom = camY < 78;
+  const chrome = chromeRects();
+  const ceiling = Math.max(chrome[0].bottom, chrome[1].bottom) + 4;
   const now = performance.now();
   const dt = Math.min(0.05, Math.max(0.008, (now - (updateLabels.lastTs || now)) / 1000));
   updateLabels.lastTs = now;
   const placed = [];
-  const buttons = [...els.labels.querySelectorAll('.map-label')].sort((a, b) => {
-    const tier = Number(a.dataset.tier || 2) - Number(b.dataset.tier || 2);
-    if (tier) return tier;
-    return Number(a.dataset.priority) - Number(b.dataset.priority);
-  });
-  buttons.forEach((btn) => {
-    const hide = () => fadeLabel(btn, 0, dt);
+  const candidates = [];
+  mapLabels.forEach(({ btn, pos, tier }) => {
+    const selected = btn === selectedBuilding;
+    const hide = () => { if (!btn.hidden) fadeLabel(btn, 0, dt); };
     if (btn.dataset.scene !== state.sceneKey) {
       hide();
       return;
@@ -1262,8 +1313,10 @@ function updateLabels() {
       hide();
       return;
     }
-    const tier = Number(btn.dataset.tier || 2);
-    if (btn.dataset.campus === '1' && state.sceneKey === 'route' && tier >= 3 && !closeZoom) {
+    const dist = camera.position.distanceTo(pos);
+    // Zoom relative to the roof. A fixed camera altitude hides hilltop labels.
+    if (btn.dataset.campus === '1' && tier >= 3 && !selected &&
+        (dist > 175 || (btn.dataset.building && state.mode !== 'orbit'))) {
       hide();
       return;
     }
@@ -1275,13 +1328,11 @@ function updateLabels() {
       hide();
       return;
     }
-    if (btn.dataset.core === '1' && !campusAerial()) {
+    if (btn.dataset.core === '1' && !campusAerial() && !selected) {
       hide();
       return;
     }
-    const [x, y, z] = btn.dataset.pos.split(',').map(Number);
-    tmpV.set(x, y, z).project(camera);
-    const dist = camera.position.distanceTo(tmpV2.set(x, y, z));
+    tmpV.copy(pos).project(camera);
     const maxDist = state.sceneKey === 'corridor' ? 16 : (btn.dataset.campus === '1' ? 1400 : (btn.dataset.interior === '1' ? 42 : 220));
     const visible = dist < maxDist && tmpV.z > -1 && tmpV.z < 1 && Math.abs(tmpV.x) < 1.12 && Math.abs(tmpV.y) < 1.12;
     if (!visible) {
@@ -1291,23 +1342,32 @@ function updateLabels() {
     const left = (canvasRect.left - layerRect.left) + (tmpV.x * 0.5 + 0.5) * canvasRect.width;
     const top = (canvasRect.top - layerRect.top) + (-tmpV.y * 0.5 + 0.5) * canvasRect.height;
     btn.hidden = false;
-    btn.style.left = left + 'px';
-    btn.style.top = top + 'px';
-    const half = Math.max(18, btn.getBoundingClientRect().width / 2);
-    const clampedLeft = Math.max(half + 8, Math.min(layerRect.width - half - 8, left));
-    btn.style.left = clampedLeft + 'px';
-    const rect = btn.getBoundingClientRect();
-    if (labelHitsChrome(rect)) {
-      hideLabelNow(btn);
-      return;
-    }
-    if (placed.some((p) => rectsOverlap(rect, p))) {
-      hideLabelNow(btn);
-      return;
-    }
-    placed.push(rect);
-    fadeLabel(btn, 1, dt);
+    const candidate = { btn, left, top, selected };
+    if (selected) candidates.unshift(candidate);
+    else candidates.push(candidate);
   });
+
+  // Batch reads before moving the labels to avoid forcing layout per roof.
+  for (const item of candidates) {
+    item.width = item.btn.offsetWidth;
+    item.height = item.btn.offsetHeight;
+  }
+  for (const { btn, left, top, width, height, selected } of candidates) {
+    const half = width / 2;
+    const cx = Math.max(half + 8, Math.min(layerRect.width - half - 8, left));
+    const bottom = layerRect.top + top - (selected ? 12 : height * 0.2);
+    const rect = { left: layerRect.left + cx - half, right: layerRect.left + cx + half,
+      top: bottom - height, bottom };
+    if (rect.top < ceiling || bottom > layerRect.bottom ||
+        chrome.some(r => rectsOverlap(rect, r, 6, 6)) || placed.some(r => rectsOverlap(rect, r))) {
+      hideLabelNow(btn);
+      continue;
+    }
+    btn.style.left = cx + 'px';
+    btn.style.top = top + 'px';
+    placed.push(rect);
+    fadeLabel(btn, 1, selected ? 1 : dt);
+  }
 }
 
 function ease(t) {
@@ -1367,6 +1427,7 @@ function takeControl(nextMode) {
 }
 
 function jumpTo(id, { instant = false } = {}) {
+  clearBuilding();
   shuttleTour?.detach();
   fly = null;
   state.flying = false;
@@ -1427,6 +1488,7 @@ function applyGuideTime(t) {
 
 function setMode(mode) {
   if (mode === state.mode) return;
+  clearBuilding();
   if (state.shuttleOn && mode !== 'orbit') setRouteType('shuttle', false);
   if (state.mode === 'guide') {
     state.playing = false;
@@ -1572,6 +1634,14 @@ function advanceWaypoint() {
   jumpTo(next.id);
 }
 
+let resetDirectory;
+function setDrawer(open) {
+  els.drawer.classList.toggle('is-open', open);
+  els.drawer.inert = !open;
+  els.drawerToggle.setAttribute('aria-expanded', String(open));
+  if (!open) resetDirectory();
+}
+
 function bindUi() {
   document.querySelectorAll('.mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => setMode(btn.dataset.mode));
@@ -1608,10 +1678,7 @@ function bindUi() {
   bindRouteToggle(els.shuttleBtn, 'shuttle');
   bindRouteToggle(els.drawerWalkingBtn, 'walking');
   bindRouteToggle(els.drawerShuttleBtn, 'shuttle');
-  const setDrawer = (open) => {
-    els.drawer.classList.toggle('is-open', open);
-    els.drawerToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-  };
+  resetDirectory = bindBuildingSearch(els.drawer, focusBuilding);
   els.drawerToggle.addEventListener('click', () => setDrawer(!els.drawer.classList.contains('is-open')));
   els.drawerClose.addEventListener('click', () => setDrawer(false));
   setDrawer(false);
