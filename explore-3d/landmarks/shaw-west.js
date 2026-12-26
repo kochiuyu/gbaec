@@ -955,6 +955,50 @@ function buildWuYeeSun(THREE, mats, getGroundY) {
   return root;
 }
 
+// Restrict the solid ground floor to the four wings west of the
+// one-way drive. The return over the entrance is supported on piers.
+const LWS_WEST_BASE = [[-7, 1447 - 280 / 34], [-7, 1451 + 6 / 13], ...LWS.roofSurvey.slice(22, 25)];
+export const LWS_BASES = [[...LWS.roofSurvey.slice(0, 13), LWS.roofSurvey[42]], LWS_WEST_BASE];
+
+function leeWooSingGallery(THREE, mats, getGroundY, wing) {
+  const hall = seatSurveyMass(THREE, getGroundY, wing.roofSurvey, 2);
+  hall.name = wing.id;
+  const { local, ground } = hall.userData;
+  const h = wing.h * SCALE;
+  const soffit = 2.94;
+  // Retain the enclosed western return. Carry the glazed gallery over
+  // the drive on pilotis instead of filling its underside to the slope.
+  const base = LWS_WEST_BASE.map(([e, s]) => [(e - ground.east) * SCALE, (s - ground.south) * SCALE]);
+  addSurveySkirt(THREE, hall, mats, base, ground, 1);
+  hall.add(extrudeLocalRing(THREE, base, soffit, mats.lwsBeige));
+  const floor = extrudeLocalRing(THREE, local, 0.18, mats.lwsCream);
+  floor.position.y = soffit;
+  hall.add(floor);
+  const glazing = extrudeLocalRing(THREE, local, h - soffit - 0.34, mats.glassDeep);
+  glazing.position.y = soffit + 0.18;
+  hall.add(glazing);
+  const roof = extrudeLocalRing(THREE, local, 0.16, mats.roof);
+  roof.name = wing.id + '-roof';
+  roof.position.y = h - 0.16;
+  hall.add(roof);
+  for (const [e, s] of [[-0.7, 1418.2], [5, 1418.3], [13, 1419.5], [20.6, 1427.5],
+    [18.3, 1437.5], [15.5, 1444.7], [11.8, 1447.5], [3, 1449], [-2, 1449.7], [12, 1426.5]]) {
+    const x = (e - ground.east) * SCALE;
+    const z = (s - ground.south) * SCALE;
+    const bottom = getGroundY(...surveyToScene(e, s)) - ground.maxY - 0.55;
+    cyl(THREE, hall, 0.19, 0.22, soffit - bottom, mats.lwsBeige, x, (bottom + soffit) / 2, z, 10);
+  }
+  local.forEach(([x, z], i) => {
+    const [u, v] = local[(i + 1) % local.length];
+    const bays = Math.ceil(Math.hypot(u - x, v - z) / 1.45);
+    for (let j = 0; j < bays; j++) {
+      box(THREE, hall, 0.088, h - soffit - 0.3, 0.088, mats.lwsCream,
+        lerp(x, u, j / bays), (h + soffit) / 2, lerp(z, v, j / bays));
+    }
+  });
+  return hall;
+}
+
 function buildLeeWooSing(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = LWS.id;
@@ -967,12 +1011,13 @@ function buildLeeWooSing(THREE, mats, getGroundY) {
     12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42,
   ]);
-  for (const wing of [west, centre, north, entrance]) {
+  root.add(leeWooSingGallery(THREE, mats, getGroundY, entrance));
+  for (const wing of [west, centre, north]) {
     const hall = buildHillsideHall(THREE, mats, getGroundY, wing, mats.lwsCream, (face, span, h) => {
       const width = span - 0.55;
-      const sill = wing === entrance ? 0.28 : Math.min(h * 0.28, 3);
-      if (wing === entrance || wing === west) {
-        const count = wing === entrance ? 2 : 4;
+      const sill = Math.min(h * 0.28, 3);
+      if (wing === west) {
+        const count = 4;
         for (let i = 0; i < count; i++) {
           const y = sill + (i + 0.5) * (h - sill) / count;
           box(THREE, face, width, (h - sill) * 0.6 / count, 0.12, mats.glassDeep, 0, y, 0.07);
@@ -982,7 +1027,6 @@ function buildLeeWooSing(THREE, mats, getGroundY) {
         const glazing = wing === north ? mats.lwsFacade : mats.lwsSageFacade;
         box(THREE, face, width, h - sill - 0.6, 0.12, glazing, 0, (h + sill - 0.6) / 2, 0.07, false);
       }
-      if (wing === entrance) return;
       box(THREE, face, width, sill - 0.2, 0.1, mats.lwsDark, 0, sill / 2, 0.06);
       const bays = Math.max(1, Math.round(width / 2.7));
       for (let i = 0; i <= bays; i++) {

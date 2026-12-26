@@ -36,6 +36,7 @@ import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import {
   SHAW_WEST_EXCLUSIONS,
   MORNINGSIDE_BASES,
+  LWS_BASES,
   HYATT_SHA_TIN,
   CUHK_MEDICAL_CENTRE,
 } from './landmarks/shaw-west.js';
@@ -106,6 +107,8 @@ function collectRoadClearanceRings() {
     'cuhk-university-residence-no-15': [95, 301],
   };
   for (const b of HARBOUR_EXTERIOR_DATA.buildings || []) {
+    // The custom gallery at Lee Woo Sing spans the entrance drive.
+    if (b.id === 'cuhk-lee-woo-sing') continue;
     // Use the roofs and raised terraces for pedestrian clearance. A
     // selection box can include public walkways and open courtyards.
     // The medical teaching wing is already drawn from the survey. Its
@@ -142,6 +145,10 @@ function collectRoadClearanceRings() {
     ...SHAW_WEST_EXCLUSIONS,
   ]) {
     if (!item) continue;
+    if (item.id === 'lee-woo-sing-college') {
+      for (const base of LWS_BASES) push(item.id, base, { replaces: item.buildingIds, blocksWalks: true });
+      continue;
+    }
     const ring = item.roadRing || item.surveyRing || item.ring;
     if (ring) push(item.id, ring, {
       replaces: item.replacesRoadMask ? item.buildingIds : undefined,

@@ -270,11 +270,13 @@ const STATION_ROAD = '135097861';
 const NO_2_BRIDGE = '33412445';
 const BRIDGE_EAST = '134820394';
 const BRIDGE_ACCESS = new Set([NO_2_BRIDGE, BRIDGE_EAST, '134820399', '778031838']);
+const LEE_WOO_SING_LOOP = '742501024';
+const LEE_WOO_SING_GATE = '743073451';
 const RESIDENCE_THREE = '230177060';
 const RESIDENCE_MAIN = '561528296';
 const CHAN_HOSTEL_LANE = '544786706';
 const UC_STAFF_DRIVE = '546379281';
-const RESIDENCE_LANES = new Set([CHAN_HOSTEL_LANE, UC_STAFF_DRIVE,
+const RESIDENCE_LANES = new Set([CHAN_HOSTEL_LANE, UC_STAFF_DRIVE, LEE_WOO_SING_LOOP, LEE_WOO_SING_GATE,
   '135265377', '135265378', '135265379', '191736678', '191737073', '191737074',
   '230172580', '696387718', '696387719', '1535847593', '135264902', '544786705']);
 const RESIDENCE_APPROACH = '1535847592';
@@ -599,6 +601,17 @@ function fitCampusRoad(id, line) {
   }
   if (id === BRIDGE_EAST) {
     return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
+  }
+  if (id === LEE_WOO_SING_LOOP) {
+    // Enter from Residence Road and keep the three short radii
+    // off the north hostel wing and gallery piers.
+    return [[15.3, 1437.2], [14.4, 1440.7], [11, 1444.6], [5.9, 1446.2],
+      [1.7, 1444.6], [0.1, 1441.1], [0.6, 1437.3], [2.2, 1432.5],
+      [2.9, 1427.7], [4.5, 1424.4], [7.7, 1422.3], [11.2, 1422.1],
+      [14.1, 1423.6], [15.5, 1426.7], [15.5, 1431.6], line[0]];
+  }
+  if (id === LEE_WOO_SING_GATE) {
+    return [[14.1, 1423.6], [18.6, 1421.6], [27.9, 1421.5]];
   }
   if (id === RESIDENCE_THREE) {
     return [...line.slice(0, 4), [194.1, 1188.2], line[4], [203.1, 1170.7], [211.4, 1159.2],
@@ -1455,6 +1468,7 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (hypot2(e, s, 27.9, 1421.5) < 8 || hypot2(e, s, 14.1, 1422.9) < 7) return true;
   if (hypot2(e, s, 242, 1198.6) < 9 || hypot2(e, s, 276.1, 1216) < 8
     || hypot2(e, s, 299.5, 1203.4) < 7) return true;
   if (hypot2(e, s, 277.1, 1132.6) < 11 || hypot2(e, s, 231, 1181) < 13
@@ -1680,7 +1694,9 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   if (opts.residence) {
     for (const side of [-1, 1]) emitSkirt(buffers.skirt, frames, foundationY, half, side, deckOf, true);
   }
-  if (buffers.retain) {
+  // The gallery piers stand outside the kerbs on the skirted
+  // terrace. Do not put a second coping rail through the columns.
+  if (buffers.retain && !(opts.residence && opts.covered)) {
     const retainHalf = half + walkW + curbW + 0.08;
     for (const edge of sideEdgeRuns) {
       emitRetainingWall(buffers.retain, edge, foundationY, retainHalf, -1, deckOf);
@@ -2953,7 +2969,7 @@ export function createCampusRoads(THREE, options) {
       joint.nx = -0.12 / len;
       joint.nz = -1 / len;
     }
-    if (roadIds[i] === '135787441') {
+    if (roadIds[i] === '135787441' || roadIds[i] === LEE_WOO_SING_LOOP) {
       const dx = frames[1].x - frames.at(-2).x;
       const dz = frames[1].z - frames.at(-2).z;
       const length = Math.hypot(dx, dz);
@@ -3001,7 +3017,7 @@ export function createCampusRoads(THREE, options) {
         stationRoad: roadIds[i] === STATION_ROAD,
         residence: roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || RESIDENCE_LANES.has(roadIds[i]),
         bridge: roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST,
-        covered: roadIds[i] === MORNINGSIDE_DRIVE,
+        covered: roadIds[i] === MORNINGSIDE_DRIVE || roadIds[i] === LEE_WOO_SING_LOOP || roadIds[i] === LEE_WOO_SING_GATE,
         getTerrainY: roadIds[i] === CHAPEL_ROAD || roadIds[i] === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(roadIds[i])
           || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || roadIds[i] === RESIDENCE_APPROACH || RESIDENCE_LANES.has(roadIds[i]) || CHU_CIRCUIT.has(roadIds[i]) || BRIDGE_ACCESS.has(roadIds[i]) || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || roadIds[i] === MORNINGSIDE_DRIVE || AVENUE_BRANCHES.has(roadIds[i])
           || POND_ACCESS.has(roadIds[i])
