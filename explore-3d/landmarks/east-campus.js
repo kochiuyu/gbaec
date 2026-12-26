@@ -14,6 +14,25 @@ const BIOTECH_ANNEX = {
   ],
 };
 
+// Individual wings match OSM 198965332–4. Campus 393 is the
+// composite envelope around the southern pair, including their yard.
+const BRIDGE_WINGS = [
+  {
+    id: 'bridge-south', name: 'Biotechnology Avenue south wing',
+    buildingIds: [246, 393], h: 15.9, floors: 4,
+    roofSurvey: [[969, 1647], [977, 1646], [979, 1661], [970, 1662]],
+  },
+  {
+    id: 'bridge-middle', name: 'Biotechnology Avenue middle wing',
+    buildingIds: [247], h: 15.9, floors: 4,
+    roofSurvey: [[969, 1615], [970, 1624], [956, 1626], [956, 1616]],
+  },
+  {
+    id: 'bridge-north', name: 'Biotechnology Avenue north wing',
+    buildingIds: [248], h: 8.3, floors: 2,
+    roofSurvey: [[976, 1592], [969, 1602], [954, 1591], [961, 1581]],
+  },];
+
 const MARINE_LAB = harbourSite('simon-f-s-li-marine-science-laboratory',
   'simon-f-s-li-marine-science-laboratory', [249, 368]);
 
@@ -21,7 +40,7 @@ const MARINE_LAB = harbourSite('simon-f-s-li-marine-science-laboratory',
 const WATER_SPORTS = harbourSite('water-sports-centre', 'water-sports-centre', []);
 
 export const EAST_CAMPUS_SITES = [
-  ACADEMIC_TWO, BIOTECHNOLOGY, BIOTECH_ANNEX, MARINE_LAB, WATER_SPORTS,
+  ACADEMIC_TWO, BIOTECHNOLOGY, BIOTECH_ANNEX, MARINE_LAB, WATER_SPORTS, ...BRIDGE_WINGS,
 ];
 
 function academicBuilding(THREE, mats, getGroundY, level) {
@@ -195,12 +214,28 @@ function waterSportsCentre(THREE, mats, getGroundY, level) {
   }, level);
 }
 
+function bridgeWing(THREE, mats, getGroundY, level, site) {
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.cream, (face, span, h) => {
+    const bays = Math.max(2, Math.round(span / 1.55));
+    const bay = (span - 0.24) / bays;
+    for (let j = 0; j < site.floors; j++) {
+      const y = (j + 0.5) * h / site.floors;
+      for (let i = 0; i < bays; i++) {
+        const x = (i - (bays - 1) / 2) * bay;
+        box(THREE, face, bay * 0.8, 1.03, 0.09, mats.tealGlass, x, y, 0.055, false);
+      }
+      box(THREE, face, span - 0.1, 0.13, 0.26, mats.whiteConcrete, 0, y - 0.59, 0.12);
+    }
+  }, level);
+}
+
 export function buildEastCampus(THREE, mats, getGroundY) {
   const group = new THREE.Group();
   group.name = 'east-campus';
   // Reclaimed waterfront terrain dips below sea level. Seat the wings
   // on the road terrace and carry their foundations down to the terrain.
   const level = 0.12;
+  for (const site of BRIDGE_WINGS) group.add(bridgeWing(THREE, mats, getGroundY, level, site));
   group.add(academicBuilding(THREE, mats, getGroundY, level));
   group.add(biotechnology(THREE, mats, getGroundY, level));
   group.add(lowerWing(THREE, mats, getGroundY, level));
