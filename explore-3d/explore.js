@@ -94,9 +94,10 @@ function collectRoadClearanceRings() {
     rings.push({ id: id || 'clearance', r: ring, replaces: opts.replaces, blocksWalks: opts.blocksWalks });
   };
 
-  // The road uses the built residence outlines. The offset records
-  // extend into the narrow lanes between the hostel wings.
-  const residenceCopies = {
+  // Use the constructed outlines for the research centre and residences.
+  // Offset copies reach into the surrounding service lanes.
+  const surveyCopies = {
+    'cuhk-shanghai-fraternity-association-research-services-centre': [160, 341],
     'cuhk-u-c-staff-residence': [159, 295],
     'cuhk-chan-chun-ha-hostel': [37, 43, 290],
     'cuhk-university-residence-no-10': [44, 303],
@@ -116,7 +117,7 @@ function collectRoadClearanceRings() {
     const medicalWing = b.id === 'cuhk-choh-ming-li-basic-medical-sciences-building';
     push(b.id, b.roofSurvey, {
       blocksWalks: b.id !== 'cuhk-health-centre',
-      replaces: medicalWing ? [173, 274] : residenceCopies[b.id],
+      replaces: medicalWing ? [173, 274] : surveyCopies[b.id],
     });
   }
   // 391 contains both offset west towers. Keep the two surveyed
