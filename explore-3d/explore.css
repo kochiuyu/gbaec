@@ -444,3 +444,39 @@
     max-height: min(68%, calc(100% - 7.5rem));
   }
 }
+
+#shuttle-panel {
+  flex-basis: 100%;
+  box-sizing: border-box;
+  max-width: min(23rem, 100%);
+  max-height: 42vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: rgba(255,255,255,.97);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: .65rem .8rem;
+  box-shadow: var(--shadow);
+  color: var(--ink-soft);
+  font-size: .82rem;
+  line-height: 1.45;
+}
+.shuttle-controls { display: flex; gap: .4rem; }
+#shuttle-find { white-space: nowrap; color: white; background: var(--plum); }
+#shuttle-service {
+  min-width: 0;
+  box-sizing: border-box;
+  width: 100%;
+  background: white;
+  color: var(--plum-deep);
+  font: inherit;
+  font-weight: 700;
+  padding: .38rem;
+  border: 1px solid var(--line);
+  border-left: 5px solid;
+  border-radius: 6px;
+}
+#shuttle-panel p { margin: .35rem 0; }
+#shuttle-panel summary { cursor: pointer; color: var(--plum); font-weight: 600; }
+#shuttle-stops { margin: .55rem 0; padding-left: 1.7rem; }
+#shuttle-stops li { padding: .12rem 0; }

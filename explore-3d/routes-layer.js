@@ -1,3 +1,5 @@
+import { asphaltHeight, shuttlePath } from './shuttle-path.js';
+
 /**
  * Toggleable CUHK walking and shuttle overlay for the explore-3d campus scene.
  * Scene coordinates match campus.js / Rev 91:
@@ -15,8 +17,7 @@ const DEFAULTS = {
   tubeSegments: 10,
   radialSegments: 8,
   walkingLift: 0.16,
-  shuttleLift: 0.1,
-  busCountPerRoute: 2,
+  shuttleLift: 0.13,
   busSpeed: 5.6,
 };
 
@@ -38,7 +39,6 @@ function pointsToVectors(THREE, points) {
 
 function makeCurve(THREE, points, closed, kind = 'catmullrom') {
   const vectors = pointsToVectors(THREE, points);
-  // Centripetal curves keep shuttle samples from overshooting into buildings.
   const tension = kind === 'centripetal' ? 0.5 : 0.08;
   return new THREE.CatmullRomCurve3(vectors, !!closed, kind, tension);
 }
@@ -140,7 +140,8 @@ function makeShuttleBus(THREE, routeId, index) {
   addBox(THREE, bus, 1.84, 0.36, 6.6, CUHK_PURPLE, 0, 0.62, 0, { name: 'bus-skirt', roughness: 0.46 });
   addBox(THREE, bus, 1.86, 0.16, 6.62, CUHK_GOLD, 0, 1.58, 0, { name: 'bus-gold-stripe', roughness: 0.32, metalness: 0.28 });
   addBox(THREE, bus, 1.62, 0.16, 6.2, CUHK_PURPLE, 0, 1.84, 0, { name: 'bus-roof', roughness: 0.42 });
-  bus.scale.setScalar(1.28);
+  // A full-sized shuttle at 0.55 scene units per metre.
+  bus.scale.setScalar(0.76);
   addBox(THREE, bus, 1.42, 0.5, 0.08, BUS_GLASS, 0, 1.26, -3.02, {
     name: 'bus-windshield',
     roughness: 0.12,
@@ -218,306 +219,192 @@ function makeShuttleBus(THREE, routeId, index) {
     wheels.push(axle);
   });
   bus.userData.wheels = wheels;
-  bus.userData.wheelRadius = 0.32 * 1.28;
+  bus.userData.wheelRadius = 0.32 * bus.scale.x;
 
   return bus;
 }
 
-function routeMeta(route) {
-  return {
-    id: route.id,
-    name: route.name,
-    shortName: route.shortName || route.name,
-    type: route.type,
-    color: route.color,
-    distanceM: route.distanceM,
-    minutes: route.minutes,
-    stops: (route.stops || []).slice(),
-    official: route.official || null,
-    note: route.note || '',
-    pointCount: (route.points || []).length,
-  };
-}
-
-function isClosedLoop(points) {
-  if (!points || points.length < 4) return false;
-  const a = points[0];
-  const b = points[points.length - 1];
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 2.4;
-}
-
-function sampleClearedRoute(THREE, points, closed, groundAt, clearPath, step) {
-  const curve = makeCurve(THREE, points, closed, 'centripetal');
-  const length = Math.max(1, curve.getLength());
-  const steps = Math.max(16, Math.ceil(length / step));
-  const draped = [];
-  for (let i = 0; i <= steps; i++) {
-    if (closed && i === steps) break;
-    const u = closed ? (i / steps) : Math.min(1, i / steps);
-    const point = curve.getPointAt(u);
-    const tangent = curve.getTangentAt(u);
-    let x = point.x;
-    let z = point.z;
-    let y = groundAt(x, z, point.y);
-    if (typeof clearPath === 'function') {
-      const cleared = clearPath(x, y, z, tangent.x, tangent.z) || { x, z };
-      x = cleared.x;
-      z = cleared.z;
-      y = groundAt(x, z, y);
+// Use a ribbon with one cross section per road sample. A fixed segment
+// count on a ten-kilometre service would draw chords across the turns.
+function shuttleRibbon(THREE, path, color, opts) {
+  const positions = [], widening = [], indices = [];
+  const { points } = path;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[Math.max(i - 1, 0)], b = points[Math.min(i + 1, points.length - 1)];
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const k = opts.shuttleRadius / (Math.hypot(dx, dz) || 1);
+    const p = points[i];
+    for (const sign of [-1, 1]) {
+      const x = -dz * k * sign, z = dx * k * sign;
+      positions.push(p.x + x, p.y + opts.shuttleLift, p.z + z);
+      widening.push(x * 3, 0, z * 3);
     }
-    draped.push([x, y, z]);
+    const j = 2 * i;
+    if (i) indices.push(j - 2, j - 1, j, j, j - 1, j + 1);
   }
-  if (closed && draped.length) draped.push(draped[0].slice());
-  return draped;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.morphTargetsRelative = true;
+  geo.morphAttributes.position = [new THREE.Float32BufferAttribute(widening, 3)];
+  geo.setIndex(indices);
+  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
 }
 
-function drapeShuttleRoute(THREE, points, closed, groundAt, clearPath) {
-  if (!points || points.length < 2 || typeof groundAt !== 'function') {
-    return (points || []).map((p) => [p[0], p[1], p[2]]);
-  }
-  let draped = sampleClearedRoute(THREE, points, closed, groundAt, clearPath, 3.6);
-  // One tighter pass catches curve overshoot without walking the loop off the road.
-  draped = sampleClearedRoute(THREE, draped, closed, groundAt, clearPath, 2.2);
-  return draped.length >= 2 ? draped : points.map((p) => [p[0], p[1], p[2]]);
-}
-
-/**
- * Build a campus-routes overlay.
- * @param {typeof import('three')} THREE
- * @param {object} routesData parsed cuhk-routes.json
- * @param {object} [options]
- */
 export function createCampusRoutesLayer(THREE, routesData, options = {}) {
-  if (!THREE) throw new Error('createCampusRoutesLayer requires the Three.js namespace');
-  if (!routesData || !Array.isArray(routesData.routes)) {
-    throw new Error('createCampusRoutesLayer requires cuhk-routes.json data');
-  }
   const opts = { ...DEFAULTS, ...options };
   const group = new THREE.Group();
   group.name = 'cuhk-campus-routes';
-
-  const routeGroups = new Map();
-  const stopGroups = new Map();
-  const routeIndex = new Map();
-  const stopIndex = new Map();
-  const shuttleFleet = [];
-  const walkingTubes = [];
-  const shuttleTubes = [];
-  const lookTarget = new THREE.Vector3();
-  const up = new THREE.Vector3(0, 1, 0);
-  const orient = new THREE.Matrix4();
-
-  const fleetRoot = new THREE.Group();
-  fleetRoot.name = 'cuhk-shuttle-fleet';
-
+  const walking = new THREE.Group();
+  const walkingStops = new THREE.Group();
+  walking.add(walkingStops);
+  group.add(walking);
+  const stops = new Map(routesData.stops.map((stop) => [stop.id, stop]));
+  const services = new Map();
+  const walkLines = [], markers = [];
+  const surface = asphaltHeight(opts.roadGeometry);
   for (const route of routesData.routes) {
-    const meta = routeMeta(route);
-    routeIndex.set(route.id, meta);
-    const color = asColor(THREE, route.color, route.type === 'shuttle' ? CUHK_GOLD : 0xc46b2c);
-    const radius = route.type === 'shuttle' ? opts.shuttleRadius : opts.walkingRadius;
-    const lift = route.type === 'shuttle' ? opts.shuttleLift : opts.walkingLift;
-    const closed = route.type === 'shuttle' && isClosedLoop(route.points || []);
-    const draped = route.type === 'shuttle'
-      ? drapeShuttleRoute(THREE, route.points || [], closed, opts.groundAt, opts.clearPath)
-      : (route.points || []);
-    const lifted = draped.map((p) => [p[0], p[1] + lift, p[2]]);
+    const color = asColor(THREE, route.color, CUHK_GOLD);
+    if (route.type === 'walking') {
+      const lifted = route.points.map(([x, y, z]) => [x, y + opts.walkingLift, z]);
+      const tube = makeTube(THREE, lifted, color, opts.walkingRadius, opts, {
+        walking: true, name: 'tube-' + route.id,
+      });
+      walking.add(tube);
+      walkLines.push(tube);
+      continue;
+    }
+    const path = shuttlePath(THREE, route, opts.roads, stops, opts.toScene, surface);
     const holder = new THREE.Group();
     holder.name = 'route-' + route.id;
-    holder.userData.route = meta;
-    if (lifted.length >= 2) {
-      const tube = makeTube(THREE, lifted, color, radius, opts, {
-        walking: route.type === 'walking',
-        closed,
-        name: 'tube-' + route.id,
-      });
-      holder.add(tube);
-      if (route.type === 'walking') walkingTubes.push(tube);
-      else shuttleTubes.push(tube);
-
-      if (route.type === 'shuttle') {
-        const roadCurve = makeCurve(
-          THREE,
-          draped.map((p) => [p[0], p[1] + 0.02, p[2]]),
-          closed,
-          'centripetal'
-        );
-        const count = Math.max(1, opts.busCountPerRoute | 0);
-        for (let i = 0; i < count; i++) {
-          const bus = makeShuttleBus(THREE, route.id, i);
-          // Keep one bus of each route waiting at the start so the fleet reads
-          // immediately when Shuttles is toggled on. Offset routes so they do not stack.
-          const routeSlot = Math.max(0, ['shuttle-1a-1b', 'shuttle-2', 'shuttle-3'].indexOf(route.id));
-          const progress = i === 0
-            ? 0.003 + routeSlot * 0.007
-            : (0.46 + i * 0.22) % 1;
-          fleetRoot.add(bus);
-          shuttleFleet.push({
-            mesh: bus,
-            curve: roadCurve,
-            closed,
-            progress,
-            startProgress: progress,
-            hold: i === 0 ? 3.4 : 0,
-            speed: opts.busSpeed * (0.92 + (i % 3) * 0.05),
-            length: Math.max(1, roadCurve.getLength()),
-            lastPos: new THREE.Vector3(),
-            placed: false,
-          });
-        }
-      }
+    holder.visible = false;
+    const line = shuttleRibbon(THREE, path, color, opts);
+    line.name = 'tube-' + route.id;
+    const stopRoot = new THREE.Group();
+    for (const visit of path.visits) {
+      if (path.closed && visit.progress === 1) continue;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.48, 0.82, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfff6db, side: THREE.DoubleSide }));
+      ring.name = 'stop-' + visit.id;
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.copy(visit.point);
+      ring.position.y += opts.shuttleLift + 0.04;
+      stopRoot.add(ring);
     }
+    const mesh = makeShuttleBus(THREE, route.id, 0);
+    holder.add(line, stopRoot, mesh);
     group.add(holder);
-    routeGroups.set(route.id, holder);
+    services.set(route.id, { holder, line, stopRoot, mesh, curve: path, progress: 0 });
   }
-  group.add(fleetRoot);
-
-  const stopRoot = new THREE.Group();
-  stopRoot.name = 'cuhk-route-stops';
-  for (const stop of routesData.stops || []) {
-    stopIndex.set(stop.id, stop);
-    const serving = (stop.routes || [])
-      .map((id) => routeIndex.get(id))
-      .find(Boolean);
-    const color = asColor(
-      THREE,
-      serving ? serving.color : stop.kind === 'shuttle' ? '#c9a227' : '#c46b2c',
-      0xc46b2c
-    );
-    const marker = makeStopMarker(THREE, stop, color);
-    stopRoot.add(marker.group);
-    stopGroups.set(stop.id, marker);
-  }
-  group.add(stopRoot);
-
-  function placeBus(entry) {
-    const u = entry.closed ? ((entry.progress % 1) + 1) % 1 : Math.min(0.999, Math.max(0, entry.progress));
-    const point = entry.curve.getPointAt(u);
-    const tangent = entry.curve.getTangentAt(u).normalize();
-    if (typeof opts.roadAt === 'function') {
-      const road = opts.roadAt(point.x, point.z);
-      if (road && Number.isFinite(road.tx) && Number.isFinite(road.tz)) {
-        const along = tangent.x * road.tx + tangent.z * road.tz;
-        const sign = along < 0 ? -1 : 1;
-        tangent.set(road.tx * sign, 0, road.tz * sign).normalize();
-      }
-    }
-    entry.mesh.position.copy(point);
-    // Matrix4.lookAt uses the camera convention, so local -Z (the nose) follows the road.
-    lookTarget.copy(point).add(tangent);
-    orient.lookAt(point, lookTarget, up);
-    entry.mesh.quaternion.setFromRotationMatrix(orient);
-    const radius = entry.mesh.userData.wheelRadius || 0.34;
-    const wheels = entry.mesh.userData.wheels || [];
-    if (entry.placed) {
-      const travelled = entry.lastPos.distanceTo(point);
-      if (travelled > 1e-4 && travelled < 8) {
-        const spin = travelled / radius;
-        for (const axle of wheels) axle.rotation.x += spin;
-      }
-    }
-    entry.lastPos.copy(point);
-    entry.placed = true;
+  for (const stop of stops.values()) {
+    if (stop.kind !== 'walking') continue;
+    const route = routesData.routes.find((r) => r.id === stop.routes[0]);
+    const marker = makeStopMarker(THREE, stop, asColor(THREE, route?.color, 0xc46b2c));
+    walkingStops.add(marker.group);
+    markers.push(marker);
   }
 
-  shuttleFleet.forEach(placeBus);
-
-  function setRouteVisible(id, visible) {
-    const holder = routeGroups.get(id);
-    if (holder) holder.visible = !!visible;
+  const up = new THREE.Vector3(0, 1, 0);
+  const orient = new THREE.Matrix4();
+  let selected = services.keys().next().value;
+  let enabled = false;
+  const front = new THREE.Vector3(), rear = new THREE.Vector3();
+  function placeBus(bus) {
+    const { mesh, curve, progress } = bus;
+    // Use the axle positions to follow bends and changes in grade.
+    const reach = Math.abs(mesh.userData.wheels[0].position.z) * mesh.scale.z / curve.length;
+    curve.getPointAt(progress - reach, rear);
+    curve.getPointAt(progress + reach, front);
+    mesh.position.lerpVectors(rear, front, 0.5);
+    mesh.position.y += 0.04;
+    orient.lookAt(rear, front, up);
+    mesh.quaternion.setFromRotationMatrix(orient);
   }
 
-  function resetLeadBuses() {
-    for (const entry of shuttleFleet) {
-      if (entry.startProgress == null || entry.startProgress > 0.05) continue;
-      entry.progress = entry.startProgress;
-      entry.hold = 3.4;
-      entry.placed = false;
-      placeBus(entry);
-    }
+  function depart(bus) {
+    bus.progress = 0;
+    bus.nextStop = 1;
+    bus.hold = 2;
+    bus.mesh.visible = true;
+    placeBus(bus);
+  }
+
+  function selectShuttle(id) {
+    if (!services.has(id)) return;
+    services.get(selected).holder.visible = false;
+    selected = id;
+    const bus = services.get(id);
+    bus.holder.visible = enabled;
+    depart(bus);
   }
 
   function setTypeVisible(type, visible) {
-    for (const route of routesData.routes) {
-      if (route.type === type) setRouteVisible(route.id, visible);
-    }
-    if (type === 'shuttle') {
-      const turningOn = !!visible && !fleetRoot.visible;
-      fleetRoot.visible = !!visible;
-      if (turningOn) resetLeadBuses();
+    if (type === 'walking') walking.visible = visible;
+    if (type === 'shuttle' && enabled !== visible) {
+      enabled = visible;
+      selectShuttle(selected);
     }
   }
 
   function setStopsVisible(visible) {
-    stopRoot.visible = !!visible;
-  }
-
-  function setAllVisible(visible) {
-    group.visible = !!visible;
+    walkingStops.visible = visible;
+    for (const bus of services.values()) bus.stopRoot.visible = visible;
   }
 
   function update(dt, view = {}) {
-    const t = view.time || 0;
-    const camY = Number.isFinite(view.cameraY) ? view.cameraY : 0;
-    const aerial = THREE.MathUtils.smoothstep(camY, opts.aerialStartY, opts.aerialFullY);
-    const walkPulse = 0.18 + 0.1 * (0.5 + 0.5 * Math.sin(t * 0.0034));
-    const shuttlePulse = 0.1 + 0.06 * (0.5 + 0.5 * Math.sin(t * 0.0022));
-    walkingTubes.forEach((tube) => {
-      tube.morphTargetInfluences[0] = aerial;
-      tube.material.emissiveIntensity = walkPulse + 0.38 * aerial;
-      tube.material.opacity = 0.94 + 0.06 * aerial;
-    });
-    shuttleTubes.forEach((tube) => {
-      tube.morphTargetInfluences[0] = aerial;
-      tube.material.opacity = 0.72 + 0.24 * aerial;
-      tube.material.emissiveIntensity = shuttlePulse + 0.44 * aerial;
-    });
-    if (stopRoot.visible) {
-      for (const { head, ring } of stopGroups.values()) {
+    const aerial = THREE.MathUtils.smoothstep(view.cameraY || 0, opts.aerialStartY, opts.aerialFullY);
+    if (walking.visible) {
+      for (const tube of walkLines) {
+        tube.morphTargetInfluences[0] = aerial;
+        tube.material.emissiveIntensity = 0.23 + 0.05 * Math.sin((view.time || 0) * 0.0034) + 0.38 * aerial;
+        tube.material.opacity = 0.94 + 0.06 * aerial;
+      }
+      for (const { head, ring } of markers) {
         head.scale.setScalar(1 + 2.5 * aerial);
-        head.material.emissiveIntensity = 0.18 + 0.4 * aerial;
         ring.scale.setScalar(1 + 1.3 * aerial);
       }
     }
-    if (!fleetRoot.visible) return;
-    const step = Math.max(0, Math.min(0.05, dt || 0.016));
-    for (const entry of shuttleFleet) {
-      if (entry.hold > 0) {
-        entry.hold = Math.max(0, entry.hold - step);
-        placeBus(entry);
-        continue;
-      }
-      entry.progress += (entry.speed * step) / entry.length;
-      if (entry.closed) entry.progress %= 1;
-      else if (entry.progress > 1) entry.progress -= 1;
-      placeBus(entry);
+    if (!enabled) return;
+    const bus = services.get(selected);
+    const { line, mesh, curve, stopRoot } = bus;
+    line.morphTargetInfluences[0] = aerial;
+    for (const ring of stopRoot.children) ring.scale.setScalar(1 + 1.8 * aerial);
+    const step = Math.max(0, Math.min(0.05, dt));
+    if (bus.hold > 0) {
+      bus.hold -= step;
+      return;
     }
+    if (bus.progress >= 1) {
+      // An open service retires at its terminus. Never drive or interpolate
+      // from the last stop back to a geographically different origin.
+      if (!curve.closed && mesh.visible) {
+        mesh.visible = false;
+        bus.hold = 2;
+      } else depart(bus);
+      return;
+    }
+    const stop = curve.visits[bus.nextStop];
+    const previous = bus.progress;
+    bus.progress = Math.min(stop.progress, previous + opts.busSpeed * step / curve.length);
+    if (bus.progress >= stop.progress) {
+      bus.hold = 2;
+      bus.nextStop++;
+    }
+    placeBus(bus);
+    const spin = (bus.progress - previous) * curve.length / mesh.userData.wheelRadius;
+    for (const axle of mesh.userData.wheels) axle.rotation.x += spin;
   }
 
   function dispose() {
     group.traverse((obj) => {
-      if (obj.geometry) obj.geometry.dispose();
-      if (obj.material) {
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach((m) => m.dispose && m.dispose());
-      }
+      obj.geometry?.dispose();
+      obj.material?.dispose();
     });
-    if (group.parent) group.parent.remove(group);
+    group.removeFromParent();
   }
 
   return {
-    group,
-    routes: [...routeIndex.values()],
-    stops: [...stopIndex.values()],
-    frame: routesData.frame || null,
-    fleet: shuttleFleet,
-    getRoute: (id) => routeIndex.get(id) || null,
-    getStop: (id) => stopIndex.get(id) || null,
-    setRouteVisible,
-    setTypeVisible,
-    setStopsVisible,
-    setAllVisible,
-    update,
-    dispose,
+    group, services, selectShuttle, setTypeVisible, setStopsVisible, update, dispose,
+    get fleet() { return enabled ? [services.get(selected)] : []; },
   };
 }
 
