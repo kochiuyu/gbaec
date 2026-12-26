@@ -3165,28 +3165,6 @@ function addShelter(group, getGroundY, east, south, yaw, label) {
   return true;
 }
 
-function addLayby(buffers, frames, getGroundY, east, south) {
-  const hit = nearestOnLines(east, south, [frames.map((f) => [f.e, f.s])]);
-  if (hit.d > 28) return;
-  const [x, z] = surveyToScene(hit.x, hit.z);
-  const nx = -hit.tz;
-  const nz = hit.tx;
-  const y = getGroundY(x, z) + 0.11;
-  const len = 7.2;
-  const wid = 2.3;
-  // A layby is wider and longer than the road sample that anchors it.
-  const reach = Math.hypot(len, 1.7 + wid) / SCALE;
-  if (inRoadKeepClear(hit.x, hit.z, reach) || buffers.inBuilding(hit.x, hit.z, reach)) return;
-  const corners = [
-    [x + hit.tx * -len + nx * 1.7, z + hit.tz * -len + nz * 1.7],
-    [x + hit.tx * len + nx * 1.7, z + hit.tz * len + nz * 1.7],
-    [x + hit.tx * len + nx * (1.7 + wid), z + hit.tz * len + nz * (1.7 + wid)],
-    [x + hit.tx * -len + nx * (1.7 + wid), z + hit.tz * -len + nz * (1.7 + wid)],
-  ];
-  const ids = corners.map((p, i) => buffers.asphalt.vert(p[0], y, p[1], i % 2, i > 1 ? 1 : 0));
-  buffers.asphalt.quad(ids[0], ids[1], ids[2], ids[3]);
-}
-
 // Survey metres. Protect the complete crescent and its lobby, not just the
 // rectangular podium. The pedestrian link overlaps both protected ends.
 function inCytKeepClear(east, south, pad = 0) {
@@ -4341,7 +4319,6 @@ export function createCampusRoads(THREE, options) {
   const smoothedRoads = rawRoads.map((line, i) =>
     smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M,
       PRESERVE_ROAD_KNOTS.has(roadIds[i])));
-  const roadFrames = [];
   const surveyRoads = [];
   const sections = [];
   const cheungTaiLanding = [];
@@ -4425,7 +4402,6 @@ export function createCampusRoads(THREE, options) {
     }, medical || roadIds[i] === '33276973').filter((run) => !isolatedTerraceRun(run));
     if (runs.length) renderedRoadCount++;
     for (const run of runs) {
-      roadFrames.push(run);
       surveyRoads.push(run.map((f) => [f.e, f.s]));
       const profile = {
         half,
@@ -4658,27 +4634,17 @@ export function createCampusRoads(THREE, options) {
 
   // East Rail and Tolo Highway / Tai Po Road are owned by campus-railway.js and campus-highways.js.
 
-  // Physical laybys are independent of service variants and map markers.
-  for (const stop of routesData?.shelters || []) {
-    const survey = stop.survey || sceneToSurvey(stop.pos[0], stop.pos[2]);
-    if (inHero(survey[0], survey[1], 6) || inStationCore(survey[0], survey[1])) continue;
-    const hit = nearestOnLines(survey[0], survey[1], surveyRoads);
-    if (!hit.line || hit.d > 24) continue;
-    const nx = -hit.tz;
-    const nz = hit.tx;
-    const side = 7.4;
-    const east = hit.x + nx * side;
-    const south = hit.z + nz * side;
-    // At Shaw the mapped stopping point is on the lane. Turn the
-    // shelter parallel to its kerb and leave out the flat rectangle
-    // that cuts across the sloping kerb and its retaining wall.
-    const kerbside = stop.id === 'shaw';
-    const yaw = kerbside ? Math.atan2(-hit.tz, hit.tx) : Math.atan2(hit.tx, hit.tz);
-    if (inHero(east, south, 6) || !addShelter(group, getGroundY, east, south, yaw, stop.id)) continue;
-    // surveyRoads and roadFrames have matching indices and contain only
-    // surviving runs. Do not project the layby onto a neighbouring street.
-    const nearFrames = roadFrames[surveyRoads.indexOf(hit.line)];
-    if (nearFrames && !kerbside) addLayby(buffers, nearFrames, getGroundY, survey[0], survey[1]);
+  // Keep permanent shelters at their original boarding roads during works.
+  // The sign of side selects the kerb relative to the survey line direction.
+  for (const { id, stop, side } of routesData?.shelters || []) {
+    const survey = routesData.stops.find((s) => s.id === stop)?.survey;
+    if (!survey) continue;
+    const hit = nearestOnLines(...survey, surveyRoads);
+    if (hit.d > 1) continue;
+    const east = hit.x - hit.tz * side * 7.4;
+    const south = hit.z + hit.tx * side * 7.4;
+    const yaw = Math.atan2(-hit.tz, hit.tx) + (side > 0 ? Math.PI : 0);
+    addShelter(group, getGroundY, east, south, yaw, id);
   }
 
   addNamedAvenues(group, buffers, getGroundY);

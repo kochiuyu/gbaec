@@ -603,7 +603,7 @@ function setupShuttlePicker(data) {
   const list = document.getElementById('shuttle-stops');
   const source = document.getElementById('shuttle-source');
   const groups = new Map();
-  const stops = new Map(data.stops.map((stop) => [stop.id, stop.name]));
+  const stops = new Map(data.stops.map((stop) => [stop.id, stop]));
   for (const route of data.routes) {
     if (route.type !== 'shuttle') continue;
     if (!groups.has(route.group)) {
@@ -621,26 +621,45 @@ function setupShuttlePicker(data) {
     access.textContent = paid ? 'Visitors welcome · Paid shuttle · Approximate stops'
       : 'CUHK students and staff only';
     if (route.note) access.textContent += ' · ' + route.note;
-    const names = route.stops.map((id) => stops.get(id));
-    summary.textContent = names.length + ' stops · ' + names[0] + ' → ' + names.at(-1);
-    list.replaceChildren(...names.map((name) => {
+    const visits = route.stops.map((id) => stops.get(id));
+    if (visits.some((s) => s.works)) access.textContent += ' · Temporary stops during works';
+    summary.textContent = visits.length + ' stops · ' + visits[0].name + ' → ' + visits.at(-1).name;
+    list.replaceChildren(...visits.map((stop, index) => {
       const item = document.createElement('li');
-      item.textContent = name;
+      const locate = document.createElement('button');
+      locate.type = 'button';
+      locate.textContent = stop.name;
+      locate.addEventListener('click', () => {
+        const [bus] = campusRoutes.fleet;
+        if (bus) focusOn(bus.curve.visits[index].point, stop.name);
+      });
+      item.append(locate);
+      if (stop.works) {
+        const notice = document.createElement('a');
+        notice.href = data.notices[stop.works];
+        notice.target = '_blank';
+        notice.rel = 'noopener';
+        notice.textContent = 'Temporary stop ↗';
+        item.append(' · ', notice);
+      }
       return item;
     }));
     source.href = route.official;
     select.style.borderLeftColor = route.color;
   }
+  function focusOn({ x, y, z }, label) {
+    document.querySelector('#shuttle-panel details').open = false;
+    state.mode = 'orbit';
+    jumpTo('cuhk-overview', { instant: true });
+    // Keep the stop visible between the hillside blocks at Residences 10 and 11.
+    setCameraPose({ pos: [x, y + 38, z + 4.7], look: [x, y, z], fov: 48 });
+    setStatus(select.selectedOptions[0].textContent + ' · ' + label);
+  }
   document.getElementById('shuttle-find').addEventListener('click', () => {
     const [bus] = campusRoutes.fleet;
     if (!bus) return;
     if (!bus.mesh.visible) campusRoutes.selectShuttle(select.value);
-    document.querySelector('#shuttle-panel details').open = false;
-    const { x, y, z } = bus.mesh.position;
-    state.mode = 'orbit';
-    jumpTo('cuhk-overview', { instant: true });
-    setCameraPose({ pos: [x + 10, y + 30, z + 18], look: [x, y, z], fov: 48 });
-    setStatus(select.selectedOptions[0].textContent + ' · Simulated shuttle');
+    focusOn(bus.mesh.position, 'Simulated shuttle');
   });
   select.addEventListener('change', choose);
   choose();
@@ -1840,7 +1859,11 @@ async function boot() {
     extraClearance,
   });
   const onRoad = roadSurfaceClearance(campusRoads);
-  applyCampusEnvironment(campusRoot, campusData, onRoad);
+  // A trunk can clear the road while its crown hides a stop from above.
+  // Allow for the largest hillside crown and the stop ring in survey metres.
+  const bays = routesData.stops.filter((s) => s.kind === 'shuttle').map((s) => s.survey);
+  applyCampusEnvironment(campusRoot, campusData, (east, south, pad) =>
+    onRoad(east, south, pad) || bays.some(([e, s]) => (east - e) ** 2 + (south - s) ** 2 < 8.5 ** 2));
   const lakeMesh = campusRoot.getObjectByName('lake-ad-excellentiam');
   const lakeShore = campusRoot.getObjectByName('lake-shore');
   if (lakeMesh) lakeMesh.visible = false;

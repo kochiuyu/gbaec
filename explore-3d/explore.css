@@ -480,3 +480,14 @@
 #shuttle-panel summary { cursor: pointer; color: var(--plum); font-weight: 600; }
 #shuttle-stops { margin: .55rem 0; padding-left: 1.7rem; }
 #shuttle-stops li { padding: .12rem 0; }
+#shuttle-stops button {
+  color: var(--plum);
+  cursor: pointer;
+  background: none;
+  border: none;
+  font: inherit;
+  padding: .18rem 0;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
