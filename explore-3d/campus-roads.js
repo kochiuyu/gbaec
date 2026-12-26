@@ -391,7 +391,7 @@ const WEST_FRONT = {
 };
 const PARK_EAST_AVE = '86127517';
 const PARK_AVENUES = new Set([PARK_EAST_AVE, WEST_CIRCLE, WEST_FRONT.id, '86127486', '390267252', '255891609', '1327028915']);
-const PARK_SERVICE = new Set(['1326179401', '1326179402',
+const PARK_SERVICE = new Set(['1326178883', '1326178884', '1326179401', '1326179402',
   '135787422', '135787401', '244423108', '1326087923',
   '174307343', '246067111', '246067107',
   '1346014664', '246067108', '1327028918', '1327028920',
@@ -644,6 +644,17 @@ function fitCampusRoad(id, line) {
   }
   if (id === BRIDGE_EAST) {
     return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
+  }
+  // Round the two loading courts between the shore podiums.
+  if (id === '1326178883') {
+    return [line[0], [668.4, 843.9], [677.8, 831.5], [681, 828.1], [685, 826.8],
+      [689, 827.6], [692.7, 830.2], [694, 834.4], [693, 838.2],
+      [688.7, 844.9], [681.7, 855.2], line.at(-1)];
+  }
+  if (id === '1326178884') {
+    return [line[0], [785.1, 939.3], [792.7, 930.5], [800.6, 920.7], [804.1, 918.1], [807.5, 917],
+      [810.9, 918.5], [813.5, 921.5], [814.1, 925.3], [812.8, 929.5],
+      [806.2, 940.2], line.at(-1)];
   }
   if (id === PARK_EAST_AVE) {
     // Retain the entrance points of the four shore drives. Ease the
