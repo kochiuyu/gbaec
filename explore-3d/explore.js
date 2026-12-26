@@ -96,6 +96,8 @@ function collectRoadClearanceRings() {
   // The road uses the built residence outlines. The offset records
   // extend into the narrow lanes between the hostel wings.
   const residenceCopies = {
+    'cuhk-u-c-staff-residence': [159, 295],
+    'cuhk-chan-chun-ha-hostel': [37, 43, 290],
     'cuhk-university-residence-no-10': [44, 303],
     'cuhk-university-residence-no-11': [84, 304],
   };
