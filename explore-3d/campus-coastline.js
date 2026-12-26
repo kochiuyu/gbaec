@@ -466,41 +466,42 @@ function addCoveredPier(group, mats, ring, title) {
   const pier = new THREE.Group();
   pier.name = title;
   const ax = ringAxes(ring);
-  const deckLen = Math.max(ax.len, 20) + 8;
-  const deckWid = Math.max(ax.wid, 5.4);
+  const deckLen = ax.len;
+  const deckWid = ax.wid;
   pier.add(box(deckWid, 0.24, deckLen, mats.pierDeck, ax.x, WATER_Y + 0.82, ax.z, ax.yaw));
   pier.add(box(deckWid + 0.08, 0.18, deckLen + 0.08, mats.pierBlue, ax.x, WATER_Y + 0.62, ax.z, ax.yaw));
   pier.add(box(deckWid + 0.02, 0.08, deckLen + 0.02, mats.pierWhite, ax.x, WATER_Y + 0.74, ax.z, ax.yaw));
 
   const roofY = WATER_Y + 2.78;
-  const bayW = deckWid * 0.42;
+  // The four survey corners describe the covered part of the pier.
+  // Keep the landing separate from the two long ribs on the roof.
+  const shape = new THREE.Shape(ring.map(([e, s]) => {
+    const [x, z] = surveyToScene(e, s);
+    return new THREE.Vector2(x, -z);
+  }));
+  const slab = new THREE.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: false });
+  slab.rotateX(-Math.PI / 2);
+  slab.translate(0, roofY - 0.16, 0);
+  const roof = new THREE.Mesh(slab, mats.pierBlue);
+  roof.name = 'ma-liu-shui-pier-roof';
+  roof.castShadow = true;
+  pier.add(roof);
   for (const side of [-1, 1]) {
-    const [bx, bz] = pierLocal(ax, side * deckWid * 0.28, 0);
-    pier.add(box(bayW + 0.42, 0.12, deckLen - 0.35, mats.pierBlue, bx, roofY - 0.16, bz, ax.yaw));
-    pier.add(box(bayW + 0.22, 0.12, deckLen - 0.7, mats.pierRoof, bx, roofY, bz, ax.yaw));
-    pier.add(box(bayW * 0.5, 0.14, deckLen - 1.5, mats.pierWhite, bx, roofY + 0.14, bz, ax.yaw));
+    const [bx, bz] = pierLocal(ax, side * deckWid * 0.23, 0);
+    pier.add(box(deckWid * 0.4, 0.09, deckLen - 0.7, mats.pierRoof, bx, roofY + 0.04, bz, ax.yaw));
+    pier.add(box(deckWid * 0.18, 0.11, deckLen - 1.5, mats.pierWhite, bx, roofY + 0.13, bz, ax.yaw));
   }
 
-  pier.add(
-    box(
-      4.6,
-      0.18,
-      10.8,
-      mats.promenade,
-      ax.x - Math.sin(ax.yaw) * (deckLen * 0.48),
-      PROMENADE_Y + 0.12,
-      ax.z - Math.cos(ax.yaw) * (deckLen * 0.48),
-      ax.yaw
-    )
-  );
-
+  // Short landing on the promenade, with the columns inside the fascia.
+  const [lx, lz] = pierLocal(ax, 0, -deckLen / 2);
+  pier.add(box(deckWid, 0.12, 2.4, mats.promenade, lx, PROMENADE_Y, lz, ax.yaw));
   const cols = 9;
   for (let i = 0; i < cols; i++) {
     const t = (i / (cols - 1) - 0.5) * (deckLen - 1.2);
     for (const side of [-1, 1]) {
-      const [cx, cz] = pierLocal(ax, side * (deckWid * 0.44), t);
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.92, 10), mats.pierCol);
-      col.position.set(cx, WATER_Y + 1.7, cz);
+      const [cx, cz] = pierLocal(ax, side * (deckWid * 0.42), t);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.74, 10), mats.pierCol);
+      col.position.set(cx, WATER_Y + 1.76, cz);
       col.castShadow = true;
       pier.add(col);
     }
