@@ -120,10 +120,10 @@ function collectRoadClearanceRings() {
     });
   }
   for (const s of scienceParkExteriors.sites || []) {
-    // East waterfront offices and their solid podiums occupy the
+    // East and west offices and their solid podiums occupy the
     // full footprint at grade. Leave elevated links and public plazas open.
     push(s.id, s.ring, {
-      blocksWalks: /^tech-(base)?[0-9]+e$/.test(s.id),
+      blocksWalks: /^tech-(base)?[0-9]+[ew]$/.test(s.id),
       replaces: s.id === 'tech-2e' ? [332] : undefined,
     });
   }

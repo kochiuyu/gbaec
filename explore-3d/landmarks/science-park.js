@@ -1055,7 +1055,10 @@ function addCornerAtrium(THREE, group, site, y0, bodyH, mats) {
   const yaw = Math.atan2(x - cx, z - cz);
   const h = Math.min(bodyH * 0.78, 13.2);
   const atrium = new THREE.Mesh(new THREE.BoxGeometry(3.1, h, 3.1), mats.atrium);
-  atrium.position.set(x + Math.sin(yaw) * 0.85, y0 + h * 0.5 + 1.4, z + Math.cos(yaw) * 0.85);
+  // At 2W the loading bay ends against this corner. Recess its
+  // glazing so the frame stays behind the kerb at vehicle height.
+  const outset = site.id === 'tech-2w' ? -1.55 : 0.85;
+  atrium.position.set(x + Math.sin(yaw) * outset, y0 + h * 0.5 + 1.4, z + Math.cos(yaw) * outset);
   atrium.rotation.y = yaw + 0.48;
   addMesh(group, atrium, false);
   const frame = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.12, 3.25), mats.aluminium);
