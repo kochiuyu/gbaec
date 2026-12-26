@@ -270,13 +270,15 @@ const STATION_ROAD = '135097861';
 const NO_2_BRIDGE = '33412445';
 const BRIDGE_EAST = '134820394';
 const BRIDGE_ACCESS = new Set([NO_2_BRIDGE, BRIDGE_EAST, '134820399', '778031838']);
+const NORTH_CIRCUIT = '561427011';
+const STORES_LANE = '545780237';
 const EAST_CIRCUIT = '188007443';
 const HALL_ONE_DRIVE = '43317747';
 const HALL_ONE_CIRCLE = '195907456';
 const HALL_ONE_CENTRE = [800.1, 1642.6];
 // OSM way 772869176 connects the small service yard to the Hall 1 lane.
 const ESTATES_DRIVE = { id: '772869176', half: SINGLE_LANE_HALF, points: [[850.4, 1739.9], [849.9, 1715.2]] };
-const EAST_CIRCUIT_ROADS = new Set([EAST_CIRCUIT, HALL_ONE_DRIVE, HALL_ONE_CIRCLE, ESTATES_DRIVE.id]);
+const EAST_CIRCUIT_ROADS = new Set([EAST_CIRCUIT, NORTH_CIRCUIT, STORES_LANE, HALL_ONE_DRIVE, HALL_ONE_CIRCLE, ESTATES_DRIVE.id]);
 const CLINIC_SOUTH = '135191008';
 const CLINIC_NORTH = '955764559';
 const CLINIC_CIRCLE = '1094671004';
@@ -585,6 +587,16 @@ function fitCampusRoad(id, line) {
   }
   if (id === BRIDGE_EAST) {
     return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
+  }
+  if (id === NORTH_CIRCUIT) {
+    // Balance the tangent at the last bend before the 199 m straight.
+    return [...line.slice(0, 6), [512.1, 1181.1], [542.4, 1206.1], [588, 1243.7], line.at(-1)];
+  }
+  if (id === STORES_LANE) {
+    // Round the inside corner at the end of the stores. The simplified
+    // chord clips the easternmost bay on the way back up the slope.
+    return [line[0], [638.2, 1298.4], [635.1, 1300.8], [631.7, 1301], [628.4, 1299.5], [624, 1295.7], [618, 1290],
+      [610, 1283], [599, 1276], line.at(-1)];
   }
   if (id === EAST_CIRCUIT) {
     // Keep the Hall 1 junction at its mapped elevation sample.
@@ -1353,6 +1365,7 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (hypot2(e, s, 336.2, 1091.4) < 13) return true;
   if (hypot2(e, s, 860, 1689.3) < 12) return true;
   if (hypot2(e, s, 809.6, 1642.6) < 7.5 || hypot2(e, s, 866.3, 1736) < 12
     || hypot2(e, s, 850.4, 1739.9) < 9 || hypot2(e, s, 644.5, 1290.4) < 12) return true;
@@ -2779,14 +2792,14 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = id === ESTATES_DRIVE.id || id === CHENG_MING_SPUR || id === '970266664' || id === '970266665'
+    const single = id === STORES_LANE || id === ESTATES_DRIVE.id || id === CHENG_MING_SPUR || id === '970266664' || id === '970266665'
       || id === MORNINGSIDE_DRIVE || id === POMMERENKE_BRIDGE || id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
       || id === STATION_WEST || INNOPORT_LANES.has(id)
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
     const width = id === NO_2_BRIDGE || id === BRIDGE_EAST ? 3.5 * SCALE
-      : id === EAST_CIRCUIT ? 3.35 * SCALE
+      : id === EAST_CIRCUIT || id === NORTH_CIRCUIT ? 3.35 * SCALE
       : EAST_CIRCUIT_ROADS.has(id) ? 2.7 * SCALE
       : CLINIC_ROAD.has(id) ? 2.7 * SCALE
       : id === CHENG_MING_LINK || id === CHENG_MING_CIRCLE ? 2.3 * SCALE

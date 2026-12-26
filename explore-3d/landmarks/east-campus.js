@@ -33,6 +33,29 @@ const BRIDGE_WINGS = [
     roofSurvey: [[976, 1592], [969, 1602], [954, 1591], [961, 1581]],
   },];
 
+// OSM 230172683 is one continuous roof. The smaller campus records
+// occupy the same bays. Keep the separate lower wing at the west end.
+const CIRCUIT_STORES = [
+  {
+    id: 'campus-stores', name: 'Dangerous Goods Stores', h: 12,
+    buildingIds: [27, 28, 29, 34, 39, 40, 41, 42, 45, 46, 48, 49, 365],
+    roofSurvey: [
+      [527, 1237], [532, 1232], [536, 1238], [540, 1249], [541, 1261], [544, 1269],
+      [551, 1271], [561, 1271], [570, 1274], [580, 1281], [593, 1284], [605, 1287],
+      [612, 1292], [608, 1299], [604, 1296], [593, 1292], [583, 1290], [579, 1288],
+      [570, 1282], [563, 1281], [552, 1280], [543, 1277], [537, 1271], [535, 1268],
+      [532, 1259], [531, 1250], [530, 1243],
+    ],
+  },
+  {
+    id: 'stores-west', name: 'Stores west wing', h: 8, buildingIds: [221],
+    roofSurvey: [
+      [534, 1226], [535, 1223], [528, 1216], [526, 1217], [528, 1223], [525, 1226],
+      [521, 1225], [520, 1227], [527, 1235], [531, 1233], [532, 1232], [532.25, 1232.375], [537, 1230],
+    ],
+  },
+];
+
 const MARINE_LAB = harbourSite('simon-f-s-li-marine-science-laboratory',
   'simon-f-s-li-marine-science-laboratory', [249, 368]);
 
@@ -40,7 +63,7 @@ const MARINE_LAB = harbourSite('simon-f-s-li-marine-science-laboratory',
 const WATER_SPORTS = harbourSite('water-sports-centre', 'water-sports-centre', []);
 
 export const EAST_CAMPUS_SITES = [
-  ACADEMIC_TWO, BIOTECHNOLOGY, BIOTECH_ANNEX, MARINE_LAB, WATER_SPORTS, ...BRIDGE_WINGS,
+  ACADEMIC_TWO, BIOTECHNOLOGY, BIOTECH_ANNEX, MARINE_LAB, WATER_SPORTS, ...BRIDGE_WINGS, ...CIRCUIT_STORES,
 ];
 
 function academicBuilding(THREE, mats, getGroundY, level) {
@@ -229,12 +252,30 @@ function bridgeWing(THREE, mats, getGroundY, level, site) {
   }, level);
 }
 
+function stores(THREE, mats, getGroundY, site) {
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteConcrete, (face, span, h, i) => {
+    const bays = Math.ceil(span / 3.1);
+    const width = span / bays;
+    const loading = site === CIRCUIT_STORES[0] && i > 1 && i < 12;
+    for (let j = 0; j < bays; j++) {
+      const x = (j - (bays - 1) / 2) * width;
+      box(THREE, face, width * 0.73, 0.59, 0.07, mats.glassDeep, x, h * 0.75, 0.04, false);
+      if (loading) {
+        box(THREE, face, width * 0.71, 1.99, 0.09, mats.silver, x, 1.02, 0.06);
+        box(THREE, face, width * 0.9, 0.11, 0.36, mats.stone, x, 2.16, 0.16);
+      }
+    }
+    box(THREE, face, span, 0.12, 0.14, mats.cream, 0, h * 0.75 - 0.37, 0.06);
+  });
+}
+
 export function buildEastCampus(THREE, mats, getGroundY) {
   const group = new THREE.Group();
   group.name = 'east-campus';
   // Reclaimed waterfront terrain dips below sea level. Seat the wings
   // on the road terrace and carry their foundations down to the terrain.
   const level = 0.12;
+  for (const site of CIRCUIT_STORES) group.add(stores(THREE, mats, getGroundY, site));
   for (const site of BRIDGE_WINGS) group.add(bridgeWing(THREE, mats, getGroundY, level, site));
   group.add(academicBuilding(THREE, mats, getGroundY, level));
   group.add(biotechnology(THREE, mats, getGroundY, level));
