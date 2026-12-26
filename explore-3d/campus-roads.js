@@ -2451,6 +2451,35 @@ function roadProfile(frames, getGroundY, opts) {
         h.deck = Math.max(h.deck, opts.getTerrainY(x, z) + 0.09);
       }
     }
+    // Older service lanes can span a terrain ridge between frames.
+    // Check intermediate cross sections without moving the kerbs in plan.
+    for (let i = 1; i < samples.length; i++) {
+      const a = samples[i - 1], b = samples[i];
+      const n = Math.ceil(Math.hypot(b.frame.x - a.frame.x, b.frame.z - a.frame.z) / SCALE);
+      if (n < 2) continue;
+      let lift = 0;
+      for (let j = 0; j <= steps; j++) {
+        const offset = reach * (2 * j / steps - 1);
+        const [x, z] = offsetPoint(a.frame, offset);
+        const [u, v] = offsetPoint(b.frame, offset);
+        for (let k = 1; k < n; k++) {
+          const t = k / n;
+          const surface = opts.getTerrainY(x + (u - x) * t, z + (v - z) * t);
+          const deck = a.h.deck + (b.h.deck - a.h.deck) * t;
+          lift = Math.max(lift, surface + 0.06 - deck);
+        }
+      }
+      a.h.deck += lift;
+      b.h.deck += lift;
+    }
+  }
+  if (opts.northRim) {
+    // The horizon blend raises the northern terrain after roads are built.
+    // Keep the two estate approaches above that lip and taper back to the
+    // existing Chong San junction on the low side of the shelf.
+    for (const { frame, h } of samples) {
+      h.deck = Math.max(h.deck, Math.min(1.18, 0.11 + (775.8 - frame.s) * 0.105));
+    }
   }
   if (opts.circle === SHAW_CENTRE) {
     // Level the terminal loop over the high side of the slope.
@@ -3773,7 +3802,9 @@ const GRADED_JUNCTIONS = new Set([
 const PRESERVE_ROAD_KNOTS = new Set([
   ...GRADED_JUNCTIONS, '41384949', ...CHAK_UPPER_CIRCLE,
 ]);
-const SAMPLE_ROAD_TERRAIN = new Set([
+// Only these roads share the junction taper and maximum grade. Apply
+// terrain clearance to every strip, including steep peripheral drives.
+const MATCHED_ROAD_GRADES = new Set([
   ...GRADED_JUNCTIONS, MEDICAL_DRIVE, RESIDENCE_WEST_DRIVE, RESIDENCE_LANE_TWO, CHUNG_CHI_SLIP,
   ...TAI_PO_LANES, ...VILLAGE_FORKS, WEST_VILLAGE, VILLAGE_RETURN.id, HIGH_VIEW, HIGH_VIEW_GATE,
   HIGH_VIEW_CIRCLE, NO_1_BRIDGE, ...RESEARCH_DRIVES, ...YAT_LANES, YAT_SPINE, ...SUI_LANES, SUI_LOWER,
@@ -4186,6 +4217,8 @@ export function createCampusRoads(THREE, options) {
         gateApproach: roadIds[i] === CHUNG_CHI_SLIP || roadIds[i] === CHUNG_CHI_LOWER ? roadIds[i] : null,
         taiPoAccess: TAI_PO_LANES.has(roadIds[i]),
         westJunction: roadIds[i] === HIGH_VIEW || roadIds[i] === '517791860',
+        northRim: roadIds[i] === '914973801'
+          || (roadIds[i] === '914973825' && run[0].e < 150),
         stationRoad: roadIds[i] === STATION_ROAD,
         continuousSkirt: CONTINUOUS_SKIRTS.has(roadIds[i]),
         bridge: roadIds[i] === NO_1_BRIDGE || roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST,
@@ -4193,13 +4226,15 @@ export function createCampusRoads(THREE, options) {
         covered: roadIds[i] === MORNINGSIDE_DRIVE || roadIds[i] === LEE_WOO_SING_LOOP || roadIds[i] === LEE_WOO_SING_GATE,
         medical,
         flyover: CHAK_SPANS.has(roadIds[i]) ? roadIds[i] : null,
-        getTerrainY: SAMPLE_ROAD_TERRAIN.has(roadIds[i]) ? options.getTerrainY : null,
+        getTerrainY: options.getTerrainY,
         circle,
         bypass: roadIds[i] === SUI_CHEUNG_STREET,
         junction: run.some((f) => inOpenJunction(f.e, f.s)),
         hillside: true,
       };
-      if (profile.getTerrainY) profile.samples = roadProfile(run, getGroundY, profile);
+      if (profile.getTerrainY && MATCHED_ROAD_GRADES.has(roadIds[i])) {
+        profile.samples = roadProfile(run, getGroundY, profile);
+      }
       sections.push({ ...profile, frames: run });
     }
   }
