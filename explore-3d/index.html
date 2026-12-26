@@ -60,6 +60,7 @@
       <div class="shuttle-controls">
         <select id="shuttle-service" aria-label="Choose a campus bus"></select>
         <button type="button" id="shuttle-find">Find bus</button>
+        <button type="button" id="shuttle-plan" aria-haspopup="dialog">Plan trip</button>
       </div>
       <div id="shuttle-readout">
         <div class="shuttle-counts">
@@ -89,6 +90,7 @@
           <option value="8">8×</option>
         </select>
       </div>
+      <div id="shuttle-leg" hidden></div>
       <p id="shuttle-access"></p>
       <details>
         <summary id="shuttle-summary"></summary>
@@ -136,6 +138,27 @@
 
     <p id="status-line" class="status-line">Aerial overview of the CUHK campus and University Station</p>
   </main>
+
+  <dialog id="trip-dialog" aria-labelledby="trip-title">
+    <div class="trip-header">
+      <h2 id="trip-title">Plan a bus trip</h2>
+      <button type="button" id="trip-close" aria-label="Close trip planner">×</button>
+    </div>
+    <div class="trip-body">
+      <div class="trip-pair">
+        <label>From<select id="trip-from" autofocus></select></label>
+        <button type="button" id="trip-swap" aria-label="Swap origin and destination" title="Swap stops">⇅</button>
+        <label>To<select id="trip-to"></select></label>
+      </div>
+      <label>Service period
+        <select id="trip-period"><option value="all">All service periods</option></select>
+      </label>
+      <label class="trip-visitor"><input type="checkbox" id="trip-visitor"> Visitors · paid minibuses only</label>
+      <p class="trip-note">Other buses are for CUHK students and staff only. Check departure times before travelling. Transfers use the same mapped stop.</p>
+      <p id="trip-status" role="status"></p>
+      <div id="trip-results"></div>
+    </div>
+  </dialog>
 
   <script type="module" src="./explore.js"></script>
 </body>
