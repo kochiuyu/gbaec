@@ -1,0 +1,19 @@
+Service,Pattern,Stop visits,Sampled positions,Projected contact samples,Off asphalt,CUHK
+1,Main Campus,6,12195,73170,0,https://transport.cuhk.edu.hk/route/1/
+2,New Asia / United,9,19465,116790,0,https://transport.cuhk.edu.hk/route/2/
+2,New Asia / United via Shaw Hall,10,19466,116796,0,https://transport.cuhk.edu.hk/route/2/
+2S,New Asia / United via PGH 1,12,25848,155088,0,https://transport.cuhk.edu.hk/route/2s/
+3,Shaw College,15,26743,160458,0,https://transport.cuhk.edu.hk/route/3/
+4,Campus Circuit,15,27080,162480,0,https://transport.cuhk.edu.hk/route/4/
+5,Chung Chi to C.W. Chu,9,17983,107898,0,https://transport.cuhk.edu.hk/route/5/
+6A,C.W. Chu to Chung Chi,10,16252,97512,0,https://transport.cuhk.edu.hk/route/6a/
+6B,New Asia to Chung Chi,6,9903,59418,0,https://transport.cuhk.edu.hk/route/6b/
+7,Shaw to Chung Chi,8,13781,82686,0,https://transport.cuhk.edu.hk/route/7/
+8,Western Campus · teaching days,19,40232,241392,0,https://transport.cuhk.edu.hk/route/8/
+8,Western Campus · non-teaching days,20,41924,251544,0,https://transport.cuhk.edu.hk/route/8/
+N,Night,19,35293,211758,0,https://transport.cuhk.edu.hk/route/n/
+N,Night via PGH 1,21,41670,250020,0,https://transport.cuhk.edu.hk/route/n/
+H,Sundays and public holidays,18,32924,197544,0,https://transport.cuhk.edu.hk/route/h/
+H,Holidays via PGH 1 and Area 39,21,41670,250020,0,https://transport.cuhk.edu.hk/route/h/
+Up,Uphill to Residences 10 & 11,14,15511,93066,0,https://transport.cuhk.edu.hk/route/up/
+Down,Downhill to University Station,14,15183,91098,0,https://transport.cuhk.edu.hk/route/down/
