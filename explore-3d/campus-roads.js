@@ -517,6 +517,16 @@ const PARK_SERVICE = new Set(['135787448', ...PARK_RAMP_ARMS.map((arm) => arm.id
 // The bundled roads stop at the north edge of the terrain grid.
 // Finish both carriageways on the Science Park podium and tie East
 // Avenue to the turning circle by 22E (OSM Fo Yin Road).
+// The road packet ends at the western map cut on only one side.
+// Stop the opposite carriageway on the same cross-section.
+const CHONG_WESTBOUND = { id: '962850267', points: [
+  [169.1, 824.6], [101.2, 777.1], [33.3, 729.7],
+] };
+const CHONG_TURN = '914973826';
+const CHONG_CENTRE = [186.4, 776.5];
+const CHONG_ACCESS = { id: '914973827', points: [
+  [182.8, 785], [171.3, 800.6], [170.3, 802], [166.3, 808],
+] };
 const FO_YIN_CIRCLE = '86127478';
 const FO_YIN_CENTRE = [481.45, 660.05];
 const FO_YIN_NORTH = [
@@ -531,9 +541,9 @@ const FO_YIN_NORTH = [
   { id: '914973832', points: [[461.2, 671.7], [466.9, 661.6]] },
   { id: '936110794', points: [[475.9, 726.5], [465.6, 719.1], [450.9, 708.9]] },
 ];
-const FO_YIN_PAIR = new Set(['914973831', '914973832', '135716435', '255891585', '255891586', '255891587',
+const FO_YIN_PAIR = new Set([CHONG_WESTBOUND.id, '766469790', '914973831', '914973832', '135716435', '255891585', '255891586', '255891587',
   '524519360', '935023457', '962850265', '86127487', '255891588', '323784910']);
-const FO_YIN_LINKS = new Set([FO_YIN_CIRCLE, '936110794', '138220802', '138220803', '1481293106', '962850266', '255891608',
+const FO_YIN_LINKS = new Set([CHONG_TURN, CHONG_ACCESS.id, FO_YIN_CIRCLE, '936110794', '138220802', '138220803', '1481293106', '962850266', '255891608',
   '323784943', '323784944', '914973834', '1213043953']);
 const CHONG_SAN = new Set(['255891581', '255891582']);
 // At the Ma Liu Shui ferry access the west carriageway has a
@@ -1197,6 +1207,19 @@ function fitCampusRoad(id, line) {
   // consecutive one-way streets were simplified into longer lines.
   if (id === '255891586') return [line[0], [335.6, 862.5], [306.2, 902.1], line[1]];
   if (id === '255891587') return [line[0], [314.5, 868.4], line[1]];
+  if (id === '766469790') {
+    return [line[0], [56.2, 736.1], [82.9, 754.7], line[1], [104.8, 769.1], [135.1, 788.2], line[2]];
+  }
+  if (id === CHONG_TURN) {
+    // Keep the roundabout (914973826 and 1326418990) independent
+    // of the radial entry. Both service arms meet it at mapped nodes.
+    return [
+      line[0], [180.4, 783.5], line[1], line[2], line[3], [177.9, 773], line[4],
+      [181.7, 768.7], line[5], [187.2, 767.4], line[6], [192.4, 769.6],
+      line[7], line[8], [195.6, 777.3], line[9], [193.4, 782.5], line[10],
+      line[11], [185.6, 785.6], line[0],
+    ];
+  }
   if (id === '524519360') return [line[0], [288.3, 904.2], [222.8, 861.5], [192, 840.7], line[2]];
   if (id === '1481293106') {
     return [line[0], [234.2, 855.5], [234.4, 858.3], [233.3, 860.5], [231, 861.6], line.at(-1)];
@@ -2090,6 +2113,7 @@ function inBiotechJunction(e, s) {
 }
 
 function inScienceParkCrossing(e, s) {
+  if (s > 750 && s < 810 && hypot2(e, s, ...CHONG_CENTRE) < 19) return true;
   if (s < 770 && e > 364 && e < 506) {
     if (hypot2(e, s, ...FO_YIN_CENTRE) < 28 || hypot2(e, s, 450.9, 708.9) < 12
       || hypot2(e, s, 475.9, 726.5) < 14) return true;
@@ -3788,7 +3812,7 @@ export function createCampusRoads(THREE, options) {
   };
 
   const osmList = [...(osmRoads?.roads || [])];
-  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT, ...PARK_RAMP_ARMS, ...FO_YIN_NORTH, SUI_SLIP, YAT_EXIT, RESEARCH_LOOP, VILLAGE_RETURN, VILLAGE_SPUR, TAI_PO_RETURN, AVENUE_IN, MAIN_GATE_OUT, MAIN_GATE_RAMP, POOL_ENTRY, UNITED_OUT, RESIDENCE_OUT, CENTRAL_INNER, SHAW_RETURN, BIOMEDICAL_APPROACH, SUI_SHARED]) {
+  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT, ...PARK_RAMP_ARMS, ...FO_YIN_NORTH, CHONG_WESTBOUND, CHONG_ACCESS, SUI_SLIP, YAT_EXIT, RESEARCH_LOOP, VILLAGE_RETURN, VILLAGE_SPUR, TAI_PO_RETURN, AVENUE_IN, MAIN_GATE_OUT, MAIN_GATE_RAMP, POOL_ENTRY, UNITED_OUT, RESIDENCE_OUT, CENTRAL_INNER, SHAW_RETURN, BIOMEDICAL_APPROACH, SUI_SHARED]) {
     if (!osmList.some((r) => String(r.id) === road.id)) osmList.push({ ...road, highway: 'service' });
   }
   const rawRoads = [];
@@ -3868,7 +3892,9 @@ export function createCampusRoads(THREE, options) {
       || id === CHUNG_CHI_SLIP
       || RESEARCH_DRIVES.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = id === POSTGRADUATE_DRIVE ? 3.1 * SCALE
+    const width = id === CHONG_TURN ? 2.3 * SCALE
+      : id === CHONG_ACCESS.id ? 2.8 * SCALE
+      : id === POSTGRADUATE_DRIVE ? 3.1 * SCALE
       : id === POSTGRADUATE_LOOP ? 2.05 * SCALE
       : id === SUI_SOUTH || id === SUI_SHARED.id ? 3.25 * SCALE
       : id === KIU_HA ? 3.05 * SCALE
@@ -3977,7 +4003,8 @@ export function createCampusRoads(THREE, options) {
         f.nz = dx / length;
       }
     }
-    const circle = roadIds[i] === SHAW_TURN || roadIds[i] === SHAW_RETURN.id ? SHAW_CENTRE
+    const circle = roadIds[i] === CHONG_TURN ? CHONG_CENTRE
+      : roadIds[i] === SHAW_TURN || roadIds[i] === SHAW_RETURN.id ? SHAW_CENTRE
       : UNITED_ARCS.has(roadIds[i]) ? UNITED_CIRCLE
       : roadIds[i] === HIGH_VIEW_CIRCLE ? HIGH_VIEW_CENTRE
       : CHAK_UPPER_CIRCLE.has(roadIds[i]) ? CHAK_UPPER_CENTRE
