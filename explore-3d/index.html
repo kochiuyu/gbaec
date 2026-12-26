@@ -34,7 +34,7 @@
 
   <main id="map-stage" class="explore-stage">
     <div id="viewport" class="explore-viewport" tabindex="0" aria-label="Interactive 3D conference route"></div>
-    <div id="label-layer" class="label-layer" aria-hidden="true"></div>
+    <div id="label-layer" class="label-layer" role="group" aria-label="Map labels"></div>
 
     <div id="shuttle-pins" aria-label="Shuttle stops" role="group" hidden></div>
     <div id="loading" class="explore-loading" role="status">
@@ -132,6 +132,12 @@
         <h2>Jump to a landmark</h2>
         <button type="button" id="drawer-close" class="icon-btn" aria-label="Close landmark list">×</button>
       </div>
+      <div class="building-tools">
+        <input id="building-search" type="search" placeholder="Find a building or college" aria-label="Search buildings by name, college or code" autocomplete="off" enterkeyhint="search">
+        <button id="building-browse" class="chip" type="button" aria-expanded="false" aria-controls="building-results">Browse all</button>
+      </div>
+      <p id="building-count" role="status" hidden></p>
+      <div id="building-results" hidden></div>
       <ol id="waypoint-list" class="waypoint-list"></ol>
       <div class="drawer-routes" aria-label="Campus routes">
         <p class="waypoint-group">Campus routes</p>

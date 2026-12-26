@@ -1701,6 +1701,22 @@ function buildStadium(THREE, mats, toScene, getGroundY) {
   return g;
 }
 
+// H21a's directory pin is on the verge. Use the nearest visible roof
+// on the east side of the track (Lands Department aerial, approximate).
+const FIELD_ANNEX = {
+  id: 'sports-field-annex', name: 'Sports Field Annex 1', h: 3.3, buildingIds: [],
+  roofSurvey: [[821, 1814], [828, 1814], [828, 1820], [821, 1820]],
+};
+
+function buildFieldAnnex(THREE, mats, getGroundY) {
+  return buildHillsideHall(THREE, mats, getGroundY, FIELD_ANNEX, mats.concreteLite,
+    (face, span, h, i) => {
+      panel(THREE, face, span, 0.13, 0.16, mats.silver, 0, h - 0.16, 0.06);
+      if (i === 3) panel(THREE, face, 0.98, 1.36, 0.08, mats.glassDeep, 0, 0.7, 0.05);
+      else panel(THREE, face, span - 0.8, 0.54, 0.08, mats.glassDeep, 0, 1, 0.05);
+    });
+}
+
 function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'haddon-cave-sports-field';
@@ -2435,6 +2451,7 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
     ],
     sceneBox: sceneBoxFromSurvey([712, 1724, 826, 1918]),
   },
+  { ...lowerExclusion(FIELD_ANNEX), blocksWalks: true },
   lowerExclusion(SPORTS),
   lowerExclusion(KWOK),
   lowerExclusion(MING),
@@ -2478,6 +2495,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildArchitectureBuilding(THREE, mats, toScene, getGroundY));
   root.add(buildYiaNeighbours(THREE, mats, getGroundY));
   root.add(buildStadium(THREE, mats, toScene, getGroundY));
+  root.add(buildFieldAnnex(THREE, mats, getGroundY));
   root.add(buildHaddonCaveField(THREE, mats, toScene, getGroundY));
   root.add(buildUniversitySportsCentre(THREE, mats, getGroundY));
   root.add(buildLowerCampusHostels(THREE, mats, getGroundY));

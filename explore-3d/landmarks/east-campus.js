@@ -69,7 +69,35 @@ const RESEARCH_ANNEX = {
   roofSurvey: [[788, 2151], [799, 2161], [807, 2154], [796, 2143]],
 };
 
+// CUHK E13 is the waterfront receiver, separate from H40 on the hill.
+// OSM way 744825499, checked against the Lands Department aerial layer.
+const WATERFRONT_RECEIVER = {
+  id: 'waterfront-receiver', name: 'Satellite Receiving Station (Phase 3)', h: 3.6, buildingIds: [],
+  roofSurvey: [
+    [1030.04, 1737.06], [1027.89, 1736.57], [1025.70, 1736.84], [1023.95, 1737.68],
+    [1022.38, 1739.23], [1021.49, 1741.05], [1021.22, 1743.23], [1021.82, 1745.57],
+    [1023.09, 1747.36], [1025.18, 1748.73], [1027.33, 1749.20], [1030.28, 1748.59],
+    [1032.08, 1747.33], [1033.69, 1744.57], [1033.90, 1742.39], [1033.23, 1740.02],
+    [1031.91, 1738.26],
+  ],
+};
+
+function waterfrontReceiver(THREE, mats, getGroundY, level) {
+  const base = buildHillsideHall(THREE, mats, getGroundY, WATERFRONT_RECEIVER, mats.whiteConcrete,
+    (face, span, h, i) => {
+      box(THREE, face, span, 0.16, 0.1, mats.silver, 0, h - 0.24, 0.04);
+      if (i === 6) box(THREE, face, 0.85, 1.42, 0.08, mats.glassDeep, 0, 0.73, 0.05);
+    }, level);
+  const dome = roofFrame(THREE, base, WATERFRONT_RECEIVER, 1027.55, 1742.9, 0);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(3.12, 36, 24), mats.white);
+  shell.position.y = 1.72;
+  shell.castShadow = true;
+  dome.add(shell);
+  return base;
+}
+
 export const EAST_CAMPUS_SITES = [
+  WATERFRONT_RECEIVER,
   RESEARCH_ANNEX,
   ACADEMIC_TWO, BIOTECHNOLOGY, BIOTECH_ANNEX, MARINE_LAB, WATER_SPORTS, ...BRIDGE_WINGS, ...CIRCUIT_STORES,
 ];
@@ -290,6 +318,7 @@ export function buildEastCampus(THREE, mats, getGroundY) {
   group.add(biotechnology(THREE, mats, getGroundY, level));
   group.add(lowerWing(THREE, mats, getGroundY, level));
   group.add(marineLaboratory(THREE, mats, getGroundY, level));
+  group.add(waterfrontReceiver(THREE, mats, getGroundY, level));
   group.add(waterSportsLanding(THREE, mats, getGroundY));
   group.add(waterSportsCentre(THREE, mats, getGroundY, LANDING_Y));
   return group;

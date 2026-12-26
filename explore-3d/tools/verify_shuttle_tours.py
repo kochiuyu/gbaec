@@ -11,6 +11,7 @@ import shutil
 import threading
 
 from playwright.sync_api import sync_playwright
+from verify_buildings import verify_buildings
 from verify_shuttles import Handler, ROOT, SERVICES
 
 
@@ -18,7 +19,7 @@ def instrument(route):
     # Drive the site's real animation clock deterministically between UI actions.
     script = (ROOT / "explore.js").read_text().replace("requestAnimationFrame(tick);", "")
     script = script.replace("window.__ready = true;", """
-        Object.assign(window, {layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera,
+        Object.assign(window, {layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
             frame: () => tick(performance.now())});
         window.__ready = true;""")
     route.fulfill(body=script, content_type="application/javascript")
@@ -389,6 +390,7 @@ def verify(browser, port, mobile):
         else:
             button.click()
 
+    verify_buildings(page, press)
     press("#toggle-shuttle")
     verify_planner(page, press)
     verify_playback(page, press)
