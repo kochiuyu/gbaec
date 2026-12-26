@@ -1045,7 +1045,7 @@ function addCornerAtrium(THREE, group, site, y0, bodyH, mats) {
   // Recess the street-facing glazing at tight loading corners to
   // keep the atrium frame behind the kerb at vehicle height.
   const loadingCorner = ['tech-2w', 'tech-5w', 'tech-17w'].includes(site.id);
-  const tightTurn = ['tech-3w', 'tech-6w', 'tech-12e', 'tech-16e'].includes(site.id);
+  const tightTurn = ['tech-3w', 'tech-6w', 'tech-12e', 'tech-16e', 'tech-6e'].includes(site.id);
   const outset = tightTurn ? -1.9 : loadingCorner ? -1.55 : 0.85;
   atrium.position.set(x + Math.sin(yaw) * outset, y0 + h * 0.5 + 1.4, z + Math.cos(yaw) * outset);
   atrium.rotation.y = yaw + 0.48;
