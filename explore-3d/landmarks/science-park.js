@@ -738,22 +738,6 @@ function scaleRing(ring, factor) {
   return ring.map(([e, s]) => [ce + (e - ce) * factor, cs + (s - cs) * factor]);
 }
 
-function clearEggKeepOut(ring, radius = EGG_KEEP_OUT_M) {
-  return ring.map(([east, south]) => {
-    const dx = east - EGG_EAST;
-    const dz = south - EGG_SOUTH;
-    const d = Math.hypot(dx, dz);
-    if (d >= radius || d < 1e-4) return [east, south];
-    const k = radius / d;
-    return [EGG_EAST + dx * k, EGG_SOUTH + dz * k];
-  });
-}
-
-function ringHitsEgg(ring, radius = EGG_KEEP_OUT_M) {
-  if (ring.some(([e, s]) => Math.hypot(e - EGG_EAST, s - EGG_SOUTH) < radius)) return true;
-  return Math.hypot(ringCentroid(ring)[0] - EGG_EAST, ringCentroid(ring)[1] - EGG_SOUTH) < radius + 8;
-}
-
 function addFlushBands(THREE, group, ring, y0, height, mats) {
   const [ce, cs] = ringCentroid(ring);
   const [cx, cz] = surveyToScene(ce, cs);
@@ -1145,8 +1129,9 @@ export const WEST_ARCADE_BASES = [
 function buildSurveyedMass(THREE, site, mats, getGroundY, podiumY) {
   const group = new THREE.Group();
   group.name = site.id;
-  const rawRing = site.ring;
-  const ring = ringHitsEgg(rawRing) ? clearEggKeepOut(rawRing) : rawRing;
+  // Both Lakeside podiums clear the 25 m plaza. The wider tree
+  // setback around the Egg must not move the surveyed wall vertices.
+  const ring = site.ring;
   const holes = site.holes || [];
   const { y } = ringGround(ring, getGroundY, podiumY);
   const baseH = Math.max(0, (site.baseM || 0) * SCALE);
@@ -1187,7 +1172,8 @@ function buildSurveyedMass(THREE, site, mats, getGroundY, podiumY) {
         pier.name = index ? '17w-pier' : '17w-lobby';
         addMesh(group, pier);
       });
-    } else {
+    } else if (site.id !== 'tech-8w' && site.id !== 'tech-10w') {
+      // The two Lakeside podiums already enclose their lobby floors.
       addRecessedLobby(THREE, group, ring, y0 + baseH, mats);
     }
     addFlushBands(THREE, group, ring, y0 + facadeBase + 1.7, bodyH - 1.9, mats);
@@ -1249,22 +1235,29 @@ function addBeam(THREE, parent, material, a, b, radiusA, radiusB = radiusA, segs
   return addMesh(parent, mesh, true);
 }
 
-function eggShellLocal(theta, phi, scale = 1) {
-  const eggTaper = 0.86 + 0.14 * (0.5 + 0.5 * Math.cos(theta));
-  const belly = 0.96 + 0.08 * Math.sin(phi);
-  const u = 29.6 * Math.sin(phi) * Math.cos(theta) * eggTaper * belly * scale;
-  const v = 14.8 * Math.sin(phi) * Math.sin(theta) * (0.94 + 0.06 * Math.cos(theta)) * scale;
-  const h = 8.7 * Math.cos(phi) * scale;
-  const tilt = EGG_TILT;
-  const u2 = u * Math.cos(tilt) - h * Math.sin(tilt);
-  const h2 = u * Math.sin(tilt) + h * Math.cos(tilt);
-  return { u: u2, v, h: h2 };
+// Keep every surveyed corner on the widest row of panels. Subdivide
+// the long edges for the seams, without moving the outline towards 8W.
+function eggCourses(ring) {
+  const course = [];
+  ring.forEach(([e, s], i) => {
+    const [x, z] = ring[(i + 1) % ring.length];
+    const count = Math.ceil(Math.hypot(x - e, z - s) / 4.2);
+    for (let j = 0; j < count; j++) {
+      course.push([e + (x - e) * j / count, s + (z - s) * j / count]);
+    }
+  });
+  return course;
 }
 
-function eggWorldPoint(site, theta, phi, y0, centreH, scale = 1) {
-  const local = eggShellLocal(theta, phi, scale);
-  const [east, , south] = eggLocal(site.east, site.south, local.u, centreH + local.h, local.v);
-  return surveyPointToScene(east, centreH + local.h, south, y0);
+function eggWorldPoint(site, edge, phi, y0, centreH, scale = 1) {
+  const radius = Math.sin(phi) * scale;
+  const de = (edge[0] - site.east) * radius;
+  const ds = (edge[1] - site.south) * radius;
+  // The long axis runs north-east. Fade the pitch towards both
+  // poles so that the crown stays over the glass lobby.
+  const pitch = (0.8 * de - 0.6 * ds) * Math.sin(EGG_TILT) * radius;
+  const h = centreH + 7.7 * Math.cos(phi) * scale + pitch;
+  return surveyPointToScene(site.east + de, h, site.south + ds, y0);
 }
 
 function shrinkFacet(quad, amount = 0.1) {
@@ -1285,11 +1278,12 @@ function buildGoldenEgg(THREE, site, mats, getGroundY, podiumY) {
   group.name = 'golden-egg';
   const [x, z] = surveyToScene(site.east, site.south);
   const y = Math.max(podiumY, getGroundY(x, z)) + 0.14;
-  const centreH = 18.8;
+  const centreH = site.heightM - 9.25;
+  const course = eggCourses(site.ring);
 
-  const plazaR = 26.8 * SCALE;
+  const plazaR = 25 * SCALE;
   const poolR = EGG_POOL_RADIUS_M * SCALE;
-  const lawnRing = new THREE.Mesh(new THREE.CylinderGeometry(plazaR + 4.2, plazaR + 4.6, 0.08, 40), mats.lawn);
+  const lawnRing = new THREE.Mesh(new THREE.CylinderGeometry(plazaR + 0.36, plazaR + 0.44, 0.08, 40), mats.lawn);
   lawnRing.position.set(x, y + 0.04, z);
   addMesh(group, lawnRing, false);
   const plaza = new THREE.Mesh(new THREE.CylinderGeometry(plazaR, plazaR + 0.4, 0.16, 44), mats.granite);
@@ -1331,7 +1325,7 @@ function buildGoldenEgg(THREE, site, mats, getGroundY, podiumY) {
   lobbyRing.position.set(x, y + 5.05, z);
   addMesh(group, lobbyRing, false);
 
-  const segsU = 32;
+  const segsU = course.length;
   const segsV = 18;
   const goldPos = [];
   const litePos = [];
@@ -1340,13 +1334,15 @@ function buildGoldenEgg(THREE, site, mats, getGroundY, podiumY) {
   const innerPos = [];
   const shell = (i, j, scale = 1) => eggWorldPoint(
     site,
-    (i / segsU) * Math.PI * 2,
+    course[i % segsU],
     (j / segsV) * Math.PI,
     y,
     centreH,
     scale,
   );
   for (let i = 0; i < segsU; i++) {
+    pushTri(deepPos, shell(i, 0), shell(i + 1, 1), shell(i, 1));
+    pushTri(underPos, shell(i, segsV), shell(i, segsV - 1), shell(i + 1, segsV - 1));
     for (let j = 1; j < segsV - 1; j++) {
       const quad = [shell(i, j), shell(i + 1, j), shell(i + 1, j + 1), shell(i, j + 1)];
       const inner = [shell(i, j, 0.965), shell(i + 1, j, 0.965), shell(i + 1, j + 1, 0.965), shell(i, j + 1, 0.965)];
@@ -1376,14 +1372,15 @@ function buildGoldenEgg(THREE, site, mats, getGroundY, podiumY) {
 
   const equator = [];
   for (let i = 0; i <= segsU; i++) {
-    equator.push(eggWorldPoint(site, (i / segsU) * Math.PI * 2, Math.PI * 0.5, y, centreH, 1.01));
+    equator.push(shell(i, segsV / 2));
   }
   for (let i = 0; i < segsU; i++) {
-    addBeam(THREE, group, mats.rib, equator[i], equator[i + 1], 0.045, 0.045, 6);
+    const seam = addBeam(THREE, group, mats.rib, equator[i], equator[i + 1], 0.045, 0.045, 6);
+    seam.name = 'egg-equator';
   }
 
-  const crown = eggWorldPoint(site, 0, 0.02, y, centreH, 1.02);
-  const keel = eggWorldPoint(site, 0, Math.PI - 0.02, y, centreH, 1.02);
+  const crown = shell(0, 0);
+  const keel = shell(0, segsV);
   const crownCap = new THREE.Mesh(new THREE.SphereGeometry(1.55, 16, 10), mats.goldLite);
   crownCap.position.set(crown[0], crown[1], crown[2]);
   crownCap.scale.set(1.15, 0.55, 1.15);
@@ -1395,14 +1392,12 @@ function buildGoldenEgg(THREE, site, mats, getGroundY, podiumY) {
 
   const pierCount = 8;
   for (let i = 0; i < pierCount; i++) {
-    const theta = (i / pierCount) * Math.PI * 2 + 0.18;
-    const local = eggShellLocal(theta, Math.PI * 0.72, 0.78);
-    const [topE, , topS] = eggLocal(site.east, site.south, local.u, 0, local.v);
-    const footLocal = eggShellLocal(theta, Math.PI * 0.78, 1.18);
-    const [footE, , footS] = eggLocal(site.east, site.south, footLocal.u * 1.08, 0, footLocal.v * 1.08);
-    const [tx, tz] = surveyToScene(topE, topS);
-    const [fx, fz] = surveyToScene(footE, footS);
-    const topY = y + (centreH + local.h - 0.4) * SCALE;
+    const edge = course[Math.floor((i + 0.5) * segsU / pierCount)];
+    const [tx, topY, tz] = eggWorldPoint(site, edge, Math.PI * 0.73, y, centreH, 0.98);
+    const [fx, fz] = surveyToScene(
+      site.east + (edge[0] - site.east) * 0.92,
+      site.south + (edge[1] - site.south) * 0.92,
+    );
     const footY = y + 0.22;
     addBeam(THREE, group, i % 2 ? mats.pier : mats.leg, [fx, footY, fz], [tx, topY, tz], 0.78, 0.52, 12);
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.05, 0.28, 12), mats.pierDark);
@@ -1413,7 +1408,7 @@ function buildGoldenEgg(THREE, site, mats, getGroundY, podiumY) {
     addMesh(group, capital, false);
   }
 
-  const annex = eggLocal(site.east, site.south, 18.4, 0, 13.6);
+  const annex = eggLocal(site.east, site.south, 20, 0, 20);
   const [ax, az] = surveyToScene(annex[0], annex[2]);
   const box = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.4, 3.2), mats.wall);
   box.position.set(ax, y + 2.05, az);
@@ -1433,15 +1428,34 @@ function buildGoldenEgg(THREE, site, mats, getGroundY, podiumY) {
   return group;
 }
 
+// Keep the pool coping clear of the simplified routes across the plaza.
+export const EGG_PLAZA = Array.from({ length: 48 }, (_, i) => {
+  const a = i * Math.PI / 24;
+  return [EGG_EAST + 25.9 * Math.cos(a), EGG_SOUTH + 25.9 * Math.sin(a)];
+});
+
+// Keep the annex beside the coping and use its outer eaves for clearance.
+export const EGG_ANNEX = [[-4.5, -3.2], [4.5, -3.2], [4.5, 3.2], [-4.5, 3.2]]
+  .map(([u, v]) => [EGG_EAST + 4 + 0.8 * u + 0.6 * v, EGG_SOUTH + 28 - 0.6 * u + 0.8 * v]);
+
+export function atriumRoof(ring) {
+  // Retract the western end 2.2 m along the surveyed axis to clear
+  // the 10W podium. Keep the two eastern corners fixed beside 8W.
+  const de = ring[1][0] - ring[0][0];
+  const ds = ring[1][1] - ring[0][1];
+  const k = 2.2 / Math.hypot(de, ds);
+  return ring.map(([e, s], i) => i === 0 || i === 3 ? [e + k * de, s + k * ds] : [e, s]);
+}
+
 function buildAtriumLink(THREE, site, mats, getGroundY, podiumY) {
   const group = new THREE.Group();
   group.name = 'atrium-link';
-  // Keep the lakeside canopy south of the Golden Egg reflecting pool.
-  const ring = site.ring.map(([east, south]) => [east - 2, south + 20]);
+  const ring = atriumRoof(site.ring);
+  group.userData.ring = ring;
   const { y } = ringGround(ring, getGroundY, podiumY);
   const canopyY = y + 4.55;
   const canopy = new THREE.Mesh(
-    extrudeRing(THREE, scaleRing(ring, 1.08), [], 0.14, canopyY),
+    extrudeRing(THREE, ring, [], 0.14, canopyY),
     mats.teal,
   );
   addMesh(group, canopy, false);
@@ -1451,7 +1465,7 @@ function buildAtriumLink(THREE, site, mats, getGroundY, podiumY) {
   );
   addMesh(group, canopyGlass, false);
   const canopyFrame = new THREE.Mesh(
-    extrudeRing(THREE, scaleRing(ring, 1.03), [], 0.05, canopyY - 0.04),
+    extrudeRing(THREE, scaleRing(ring, 0.99), [], 0.05, canopyY - 0.04),
     mats.aluminium,
   );
   addMesh(group, canopyFrame, false);

@@ -127,6 +127,15 @@ function collectRoadClearanceRings() {
     'tech-2e': [332], 'tech-19w': [389, 391], 'tech-17w': [390],
   };
   for (const s of scienceParkExteriors.sites || []) {
+    if (s.kind === 'egg') {
+      push(s.id, ScienceParkModule.EGG_PLAZA, { blocksWalks: true });
+      push('egg-annex', ScienceParkModule.EGG_ANNEX, { blocksWalks: true });
+      continue;
+    }
+    if (s.kind === 'link') {
+      push(s.id, ScienceParkModule.atriumRoof(s.ring), { blocksWalks: true });
+      continue;
+    }
     if (s.id === 'tech-17w') {
       for (const ring of ScienceParkModule.WEST_ARCADE_BASES) {
         push(s.id, ring, { replaces: parkCopies[s.id], blocksWalks: true });
