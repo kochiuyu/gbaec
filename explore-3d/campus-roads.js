@@ -265,6 +265,7 @@ const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
 const LIBRARY_RETURN = '135266017';
 const STATION_ROAD = '135097861';
+const MORNINGSIDE_DRIVE = '205165369';
 const UNIVERSITY_APPROACH = '33412273';
 const SH_HO_DRIVE = '189186735';
 const AVENUE_BRANCHES = new Set([UNIVERSITY_APPROACH, SH_HO_DRIVE, '43317746', '135020312']);
@@ -567,6 +568,15 @@ function fitCampusRoad(id, line) {
       line[11], [368, 1976.3], [361, 1980], ...line.slice(14, 28),
       [271, 1873], [282, 1867.5], [295, 1865], [303, 1863],
       [307.5, 1858], line.at(-1),
+    ];
+  }
+  if (id === MORNINGSIDE_DRIVE) {
+    // The mapped covered drive turns under the dining terrace and
+    // the low block. Keep the curve north of the high block footing.
+    return [
+      line[0], [641.6, 1781.8], [634, 1787], [626, 1791], [618, 1794],
+      [610, 1794.4], [602, 1794], [596, 1794.5], [589, 1798.4],
+      ...line.slice(-3),
     ];
   }
   if (id === SH_HO_DRIVE) {
@@ -2582,7 +2592,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
-    if (AVENUE_BRANCHES.has(id) || id === CHAPEL_ROAD) bendSteps.set(rawRoads.length, 0.8);
+    if (id === MORNINGSIDE_DRIVE || AVENUE_BRANCHES.has(id) || id === CHAPEL_ROAD) bendSteps.set(rawRoads.length, 0.8);
     if (id === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(id)) bendSteps.set(rawRoads.length, 0.9);
     if (POND_ACCESS.has(id) || POND_WEST.has(id)) bendSteps.set(rawRoads.length, 1.0);
     if (id === STATION_WEST || INNOPORT_LANES.has(id)) bendSteps.set(rawRoads.length, 0.5);
@@ -2598,7 +2608,7 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = id === POMMERENKE_BRIDGE || id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
+    const single = id === MORNINGSIDE_DRIVE || id === POMMERENKE_BRIDGE || id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
       || id === STATION_WEST || INNOPORT_LANES.has(id)
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
@@ -2684,8 +2694,9 @@ export function createCampusRoads(THREE, options) {
         markings: half > SINGLE_LANE_HALF,
         divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
         stationRoad: roadIds[i] === STATION_ROAD,
+        covered: roadIds[i] === MORNINGSIDE_DRIVE,
         getTerrainY: roadIds[i] === CHAPEL_ROAD || roadIds[i] === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(roadIds[i])
-          || AVENUE_BRANCHES.has(roadIds[i])
+          || roadIds[i] === MORNINGSIDE_DRIVE || AVENUE_BRANCHES.has(roadIds[i])
           || POND_ACCESS.has(roadIds[i])
           || POND_WEST.has(roadIds[i]) || roadIds[i] === STATION_WEST || INNOPORT_LANES.has(roadIds[i])
           ? options.getTerrainY : null,
@@ -2702,7 +2713,7 @@ export function createCampusRoads(THREE, options) {
   matchRoadGrades(sections);
   for (const section of sections) {
     buildRoad(buffers, section.frames, getGroundY, section);
-    addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
+    if (!section.covered) addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
   }
 
   const underRoof = makeBuildingClearance((extraClearance || []).filter((item) => item.blocksWalks));
