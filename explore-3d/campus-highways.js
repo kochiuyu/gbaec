@@ -53,6 +53,8 @@ const CHUNG_CHI_ROAD = [
   [437, 2453], [418, 2388], [400, 2310], [388, 2236], [376, 2140],
 ];
 
+// Shared with the four arcs at the hospital. Elevation in scene units.
+export const MEDICAL_CIRCLE_Y = 2.5;
 const RAMPS = [
   {
     id: 'tolo-nb-exit-chak-cheung',
@@ -61,12 +63,12 @@ const RAMPS = [
   },
   {
     id: 'tolo-sb-slip-science-park',
-    points: [[935, 1847], [915, 1929], [902, 1979], [875, 2058], [832, 2254], [811, 2285], [780, 2309], [772, 2320]],
+    points: [[935, 1847], [915, 1929], [902, 1979], [875, 2058], [832, 2254], [811, 2285], [780.2, 2308.9], [772.4, 2320.2]],
     elevate: true,
   },
   {
     id: 'chak-cheung-west-approach',
-    points: [[772, 2351], [780, 2361], [793, 2386], [796, 2405], [781, 2530]],
+    points: [[771.9, 2351.4], [780, 2361], [793, 2386], [796, 2405], [781, 2530]],
     elevate: false,
   },
   {
@@ -1228,7 +1230,13 @@ export function createCampusHighways(THREE, options) {
   for (const ramp of RAMPS) {
     const frames = prepareFrames(ramp.points, surveyToScene, getGroundY, 1.7, ramp.elevate ? 0.2 : 0.14, 5);
     if (frames.length < 2) continue;
-    if (ramp.elevate) {
+    if (ramp.id === 'tolo-sb-slip-science-park' || ramp.id === 'chak-cheung-west-approach') {
+      const joint = ramp.elevate ? frames.at(-1) : frames[0];
+      for (const f of frames) {
+        const d = Math.hypot(f.x - joint.x, f.z - joint.z);
+        f.deck = Math.max(f.deck, MEDICAL_CIRCLE_Y - 0.09 * d);
+      }
+    } else if (ramp.elevate) {
       for (const frame of frames) {
         const nearTolo = Math.min(distToLine(frame.e, frame.s, TOLO_COASTAL), distToLine(frame.e, frame.s, TOLO_INLAND));
         const nearFly = distToLine(frame.e, frame.s, CHAK_CHEUNG_FLYOVER);
