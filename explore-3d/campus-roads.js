@@ -390,7 +390,8 @@ const WEST_FRONT = {
     [717.9, 1101], [727, 1105.5]],
 };
 const PARK_WEST_AVE = new Set([WEST_CIRCLE, WEST_FRONT.id, '86127486', '390267252', '255891609', '1327028915']);
-const PARK_WEST_LANES = new Set(['1346014664', '246067108', '1327028918', '1327028920',
+const PARK_WEST_LANES = new Set(['174307343', '246067111', '246067107',
+  '1346014664', '246067108', '1327028918', '1327028920',
   '1345790052', '135787431', '135787402', '135787399',
   WEST_LOADING.id, '1327028913', '323785000', '323785014',
   '323785019', '323785007', '323785013']);
@@ -640,6 +641,18 @@ function fitCampusRoad(id, line) {
   }
   if (id === BRIDGE_EAST) {
     return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
+  }
+  if (id === '174307343') {
+    return [line[0], [746.3, 1095.2], ...line.slice(1, 6), [786, 1108.6], ...line.slice(6)];
+  }
+  if (id === '246067111') {
+    return [line[0], [750.4, 1096.4], [759.3, 1103], [773, 1113.2],
+      [782.3, 1120.1], [787.4, 1122.4], [793, 1123.5], line.at(-1)];
+  }
+  // The packet ends the spur inside the projecting bay of 5W.
+  // Follow the open slot and stop short of the common 1W wall.
+  if (id === '246067107') {
+    return [line[0], [799.2, 1108.7], [806.5, 1099.3], [814.8, 1088.9]];
   }
   if (id === '1327028918') {
     // Turn around the narrow loading island without crossing the
@@ -1573,6 +1586,10 @@ function inBiotechJunction(e, s) {
 }
 
 function inScienceParkCrossing(e, s) {
+  if (e > 730 && e < 820 && s > 1080 && s < 1150) {
+    if (hypot2(e, s, 746.3, 1095.2) < 10 || hypot2(e, s, 794, 1115.4) < 10
+      || hypot2(e, s, 800.2, 1123.7) < 12) return true;
+  }
   if (e > 674 && e < 735 && s > 1055 && s < 1101) {
     if (hypot2(e, s, 691.5, 1074.2) < 8 || hypot2(e, s, 712.4, 1077.9) < 10) return true;
   }
