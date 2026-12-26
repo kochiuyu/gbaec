@@ -100,6 +100,10 @@ function collectRoadClearanceRings() {
     'cuhk-chan-chun-ha-hostel': [37, 43, 290],
     'cuhk-university-residence-no-10': [44, 303],
     'cuhk-university-residence-no-11': [84, 304],
+    'cuhk-university-residence-no-12': [50, 302],
+    'cuhk-university-residence-no-13': [74, 300],
+    'cuhk-university-residence-no-14': [92, 157, 309],
+    'cuhk-university-residence-no-15': [95, 301],
   };
   for (const b of HARBOUR_EXTERIOR_DATA.buildings || []) {
     // Use the roofs and raised terraces for pedestrian clearance. A
