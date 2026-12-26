@@ -62,7 +62,15 @@ const MARINE_LAB = harbourSite('simon-f-s-li-marine-science-laboratory',
 // This is the surveyed low roof inside the Water Sports Centre site.
 const WATER_SPORTS = harbourSite('water-sports-centre', 'water-sports-centre', []);
 
+// Campus 18 and 739 represent the same low service roof (OSM
+// 135906001) inside the Research Services Centre turning lane.
+const RESEARCH_ANNEX = {
+  id: 'research-annex', name: 'Research service building', h: 5.3, buildingIds: [18, 739],
+  roofSurvey: [[788, 2151], [799, 2161], [807, 2154], [796, 2143]],
+};
+
 export const EAST_CAMPUS_SITES = [
+  RESEARCH_ANNEX,
   ACADEMIC_TWO, BIOTECHNOLOGY, BIOTECH_ANNEX, MARINE_LAB, WATER_SPORTS, ...BRIDGE_WINGS, ...CIRCUIT_STORES,
 ];
 
@@ -256,7 +264,7 @@ function stores(THREE, mats, getGroundY, site) {
   return buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteConcrete, (face, span, h, i) => {
     const bays = Math.ceil(span / 3.1);
     const width = span / bays;
-    const loading = site === CIRCUIT_STORES[0] && i > 1 && i < 12;
+    const loading = site === RESEARCH_ANNEX ? i === 0 : site === CIRCUIT_STORES[0] && i > 1 && i < 12;
     for (let j = 0; j < bays; j++) {
       const x = (j - (bays - 1) / 2) * width;
       box(THREE, face, width * 0.73, 0.59, 0.07, mats.glassDeep, x, h * 0.75, 0.04, false);
@@ -275,6 +283,7 @@ export function buildEastCampus(THREE, mats, getGroundY) {
   // Reclaimed waterfront terrain dips below sea level. Seat the wings
   // on the road terrace and carry their foundations down to the terrain.
   const level = 0.12;
+  group.add(stores(THREE, mats, getGroundY, RESEARCH_ANNEX));
   for (const site of CIRCUIT_STORES) group.add(stores(THREE, mats, getGroundY, site));
   for (const site of BRIDGE_WINGS) group.add(bridgeWing(THREE, mats, getGroundY, level, site));
   group.add(academicBuilding(THREE, mats, getGroundY, level));
