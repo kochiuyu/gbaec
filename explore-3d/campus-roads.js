@@ -265,6 +265,7 @@ const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
 const LIBRARY_RETURN = '135266017';
 const STATION_ROAD = '135097861';
+const CHAPEL_ROAD = '191725162';
 const CHUNG_CHI_LOWER = '33277726';
 const CHUNG_CHI_MIDDLE = '923320404';
 const CHUNG_CHI_SERVICE = '135098354';
@@ -532,6 +533,14 @@ function fitCampusRoad(id, line) {
   if (id === '230172681') {
     // Turn between the two International House stair bays.
     return [[-14, 1302], [-5, 1303], [4.5, 1308], ...line.slice(1)];
+  }
+  if (id === CHAPEL_ROAD) {
+    // Allow for the projecting ribs of Sino at the lower fork.
+    // Keep the turning head clear of the theology building. A sharp
+    // right angle here folds the inner kerb back over the asphalt.
+    return [line[0], [292.3, 2149.3], [284, 2152.8], ...line.slice(3, -2),
+      [213.5, 1992.1], [209.2, 1988.2],
+      [207.5, 1985.1], [207.7, 1982], line.at(-1)];
   }
   if (id === CHUNG_CHI_LOWER) {
     // Carry both lanes past the south return of Lee Hysan Concert Hall.
@@ -2516,6 +2525,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
+    if (id === CHAPEL_ROAD) bendSteps.set(rawRoads.length, 0.8);
     if (id === CHUNG_CHI_SERVICE || id === CHUNG_CHI_LOWER || id === CHUNG_CHI_MIDDLE) bendSteps.set(rawRoads.length, 0.9);
     if (POND_WEST.has(id)) bendSteps.set(rawRoads.length, 1.0);
     if (id === STATION_WEST || INNOPORT_LANES.has(id)) bendSteps.set(rawRoads.length, 0.5);
@@ -2536,7 +2546,8 @@ export function createCampusRoads(THREE, options) {
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = id === CHUNG_CHI_LOWER || id === CHUNG_CHI_MIDDLE ? 3.35 * SCALE
+    const width = id === CHAPEL_ROAD ? 2.68 * SCALE
+      : id === CHUNG_CHI_LOWER || id === CHUNG_CHI_MIDDLE ? 3.35 * SCALE
       : SCIENCE_PARK_PAIR.has(id) ? 3.65 * SCALE
       : id === BIOTECHNOLOGY_SOUTH ? 1.86 : road.half;
     roadHalves.push(single ? SINGLE_LANE_HALF : (width || 2.1));
@@ -2611,7 +2622,7 @@ export function createCampusRoads(THREE, options) {
         markings: half > SINGLE_LANE_HALF,
         divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
         stationRoad: roadIds[i] === STATION_ROAD,
-        getTerrainY: roadIds[i] === CHUNG_CHI_SERVICE || roadIds[i] === CHUNG_CHI_LOWER || roadIds[i] === CHUNG_CHI_MIDDLE
+        getTerrainY: roadIds[i] === CHAPEL_ROAD || roadIds[i] === CHUNG_CHI_SERVICE || roadIds[i] === CHUNG_CHI_LOWER || roadIds[i] === CHUNG_CHI_MIDDLE
           || POND_WEST.has(roadIds[i]) || roadIds[i] === STATION_WEST || INNOPORT_LANES.has(roadIds[i])
           ? options.getTerrainY : null,
         circle,
@@ -2648,6 +2659,14 @@ export function createCampusRoads(THREE, options) {
       if (e === 117 && s === 1728) return [111, 1729];
       return [e, s];
     });
+    // The chapel's downhill portico extends past the survey wall.
+    // Carry the walk around it and start the spur at the same path.
+    if (line[0][0] === 284 && line[0][1] === 2154 && line[1][1] === 2126) {
+      walk = [line[0], [289, 2146], [290, 2136], [290, 2126], [287, 2114],
+        [277, 2102], ...line.slice(2)];
+    } else if (line[0][0] === 282 && line[0][1] === 2136) {
+      walk = [[290, 2136], ...line.slice(1)];
+    }
     // The simplified Waterfront Avenue chord cuts through the canopy.
     // Follow the outside of its east supports to the 6E entrance.
     if (line.length === 2 && line[0][0] === 846 && line[0][1] === 922
