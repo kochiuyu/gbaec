@@ -576,6 +576,9 @@ const LIBRARY_WEST = '33412231';
 const LIBRARY_EAST = '33412235';
 const LIBRARY_ROADS = new Set([CENTRAL_AVENUE_WEST, LIBRARY_WEST, LIBRARY_EAST, LIBRARY_RETURN]);
 const CENTRAL_CLIMB = new Set([CENTRAL_AVENUE_EAST, CENTRAL_AVENUE_NORTH, NEW_ASIA_ROAD]);
+const POSTGRADUATE_DRIVE = '667720101';
+const POSTGRADUATE_LOOP = '667720100';
+const POSTGRADUATE_ROADS = new Set([POSTGRADUATE_DRIVE, POSTGRADUATE_LOOP]);
 const BIOMEDICAL_NORTH = '561427004';
 const BIOMEDICAL_SOUTH = '188007441';
 // The two-way drive (722648435 and 1496099262) meets both
@@ -911,6 +914,19 @@ function fitCampusRoad(id, line) {
     return [
       line[0], [115.3, 1815.2], [116.7, 1810.2], [119, 1806.6], [123, 1804], [129, 1802.6], [141, 1800.2],
       [155, 1797.5], [163.3, 1795.9], [170.2, 1795.9],
+    ];
+  }
+  if (id === POSTGRADUATE_DRIVE) {
+    // Carry both junctions on the main drive. Ease the 2.5 m survey
+    // step over 23 m to keep the edges from turning back on themselves.
+    return [line[0], [180.6, 959.5], [190.3, 965.5], [224.2, 986.4],
+      [245.3, 999.3], [255.6, 1004.2], [265.6, 1009], line[3]];
+  }
+  if (id === POSTGRADUATE_LOOP) {
+    return [
+      line[0], [220.8, 991.9], [218.4, 994.8], [215.9, 995.9], [213.2, 995.6],
+      [210, 993.8], [201, 988.3], [191, 982.2], [187.8, 980.1],
+      [185.9, 977.8], [185.8, 974.8], [187.1, 971], line[3],
     ];
   }
   if (id === BIOMEDICAL_LOOP) {
@@ -2190,6 +2206,8 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (s > 950 && s < 1005
+    && (hypot2(e, s, 190.3, 965.5) < 8 || hypot2(e, s, 224.2, 986.4) < 8)) return true;
   if (e > 830 && s > 2730 && hypot2(e, s, 845.8, 2745.1) < 10) return true;
   if (e < 25 && s > 772 && s < 865
     && (hypot2(e, s, -23.1, 818.4) < 8 || hypot2(e, s, -73.2, 784.5) < 8
@@ -3799,6 +3817,7 @@ export function createCampusRoads(THREE, options) {
     if (UNITED_ARMS.has(id)) bendSteps.set(rawRoads.length, 0.57);
     if (id === NEW_ASIA_ROAD || id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
     if (MAIN_GATE_ROADS.has(id) || LIBRARY_ROADS.has(id) || id === CENTRAL_AVENUE_NORTH || id === ART_MUSEUM_DRIVE) bendSteps.set(rawRoads.length, 0.65);
+    if (POSTGRADUATE_ROADS.has(id)) bendSteps.set(rawRoads.length, 0.59);
     if (BIOMEDICAL_ROADS.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (id === LIBRARY_RETURN || ADMIN_LANES.has(id)) bendSteps.set(rawRoads.length, 0.64);
     if (id === LEUNG_KAU_KUI_LOOP || id === FUNG_KING_HEY_SPUR) bendSteps.set(rawRoads.length, 0.52);
@@ -3849,7 +3868,9 @@ export function createCampusRoads(THREE, options) {
       || id === CHUNG_CHI_SLIP
       || RESEARCH_DRIVES.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
-    const width = id === SUI_SOUTH || id === SUI_SHARED.id ? 3.25 * SCALE
+    const width = id === POSTGRADUATE_DRIVE ? 3.1 * SCALE
+      : id === POSTGRADUATE_LOOP ? 2.05 * SCALE
+      : id === SUI_SOUTH || id === SUI_SHARED.id ? 3.25 * SCALE
       : id === KIU_HA ? 3.05 * SCALE
       : CHAK_CIRCLE.has(id) || id === SUI_CHEUNG_STREET ? 3.55 * SCALE
       : id === BIOMEDICAL_APPROACH.id || id === BIOMEDICAL_NORTH ? 3.15 * SCALE
@@ -3928,7 +3949,7 @@ export function createCampusRoads(THREE, options) {
   // clearance discs inside the channel without reducing their margins.
   const smoothedRoads = rawRoads.map((line, i) =>
     smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M,
-      CHAK_SOUTH.has(roadIds[i]) || BIOMEDICAL_ROADS.has(roadIds[i]) || SHAW_ROADS.has(roadIds[i]) || roadIds[i] === RESIDENCE_LANE_ONE || UNITED_ARMS.has(roadIds[i]) || SCIENCE_LANES.has(roadIds[i]) || ADMIN_LANES.has(roadIds[i]) || MAIN_GATE_ROADS.has(roadIds[i]) || LIBRARY_ROADS.has(roadIds[i]) || CENTRAL_CLIMB.has(roadIds[i]) || AVENUE_FORK.has(roadIds[i]) || roadIds[i] === STATION_ROAD || roadIds[i] === '41384949' || CHAK_UPPER_CIRCLE.has(roadIds[i]) || MEDICAL_STREETS.has(roadIds[i]) || roadIds[i] === PIER_ACCESS || PARK_AVENUES.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]) || CHONG_SAN.has(roadIds[i]) || roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || roadIds[i] === RESIDENCE_APPROACH || RESIDENCE_LANES.has(roadIds[i]) || CHU_CIRCUIT.has(roadIds[i]) || BRIDGE_ACCESS.has(roadIds[i]) || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || AVENUE_BRANCHES.has(roadIds[i]) || POND_ACCESS.has(roadIds[i])));
+      POSTGRADUATE_ROADS.has(roadIds[i]) || CHAK_SOUTH.has(roadIds[i]) || BIOMEDICAL_ROADS.has(roadIds[i]) || SHAW_ROADS.has(roadIds[i]) || roadIds[i] === RESIDENCE_LANE_ONE || UNITED_ARMS.has(roadIds[i]) || SCIENCE_LANES.has(roadIds[i]) || ADMIN_LANES.has(roadIds[i]) || MAIN_GATE_ROADS.has(roadIds[i]) || LIBRARY_ROADS.has(roadIds[i]) || CENTRAL_CLIMB.has(roadIds[i]) || AVENUE_FORK.has(roadIds[i]) || roadIds[i] === STATION_ROAD || roadIds[i] === '41384949' || CHAK_UPPER_CIRCLE.has(roadIds[i]) || MEDICAL_STREETS.has(roadIds[i]) || roadIds[i] === PIER_ACCESS || PARK_AVENUES.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]) || CHONG_SAN.has(roadIds[i]) || roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || roadIds[i] === RESIDENCE_APPROACH || RESIDENCE_LANES.has(roadIds[i]) || CHU_CIRCUIT.has(roadIds[i]) || BRIDGE_ACCESS.has(roadIds[i]) || EAST_CIRCUIT_ROADS.has(roadIds[i]) || CLINIC_ROAD.has(roadIds[i]) || NEW_ASIA_TURNS.has(roadIds[i]) || AVENUE_BRANCHES.has(roadIds[i]) || POND_ACCESS.has(roadIds[i])));
   const roadFrames = [];
   const surveyRoads = [];
   const sections = [];
@@ -4012,7 +4033,7 @@ export function createCampusRoads(THREE, options) {
         covered: roadIds[i] === MORNINGSIDE_DRIVE || roadIds[i] === LEE_WOO_SING_LOOP || roadIds[i] === LEE_WOO_SING_GATE,
         medical,
         flyover: CHAK_SPANS.has(roadIds[i]) ? roadIds[i] : null,
-        getTerrainY: medical || CHAK_SOUTH.has(roadIds[i]) || BIOMEDICAL_ROADS.has(roadIds[i]) || SHAW_ROADS.has(roadIds[i]) || roadIds[i] === RESIDENCE_WEST_DRIVE || roadIds[i] === RESIDENCE_LANE_ONE || roadIds[i] === RESIDENCE_LANE_TWO || UNITED_ARMS.has(roadIds[i]) || SCIENCE_LANES.has(roadIds[i]) || ADMIN_LANES.has(roadIds[i]) || MAIN_GATE_ROADS.has(roadIds[i]) || LIBRARY_ROADS.has(roadIds[i]) || CENTRAL_CLIMB.has(roadIds[i]) || AVENUE_FORK.has(roadIds[i]) || roadIds[i] === CHUNG_CHI_SLIP || TAI_PO_LANES.has(roadIds[i]) || VILLAGE_FORKS.has(roadIds[i]) || roadIds[i] === WEST_VILLAGE || roadIds[i] === VILLAGE_RETURN.id
+        getTerrainY: medical || POSTGRADUATE_ROADS.has(roadIds[i]) || CHAK_SOUTH.has(roadIds[i]) || BIOMEDICAL_ROADS.has(roadIds[i]) || SHAW_ROADS.has(roadIds[i]) || roadIds[i] === RESIDENCE_WEST_DRIVE || roadIds[i] === RESIDENCE_LANE_ONE || roadIds[i] === RESIDENCE_LANE_TWO || UNITED_ARMS.has(roadIds[i]) || SCIENCE_LANES.has(roadIds[i]) || ADMIN_LANES.has(roadIds[i]) || MAIN_GATE_ROADS.has(roadIds[i]) || LIBRARY_ROADS.has(roadIds[i]) || CENTRAL_CLIMB.has(roadIds[i]) || AVENUE_FORK.has(roadIds[i]) || roadIds[i] === CHUNG_CHI_SLIP || TAI_PO_LANES.has(roadIds[i]) || VILLAGE_FORKS.has(roadIds[i]) || roadIds[i] === WEST_VILLAGE || roadIds[i] === VILLAGE_RETURN.id
           || roadIds[i] === HIGH_VIEW || roadIds[i] === HIGH_VIEW_GATE || roadIds[i] === HIGH_VIEW_CIRCLE
           || roadIds[i] === STATION_ROAD || roadIds[i] === NO_1_BRIDGE || RESEARCH_DRIVES.has(roadIds[i])
           || YAT_LANES.has(roadIds[i]) || roadIds[i] === YAT_SPINE
