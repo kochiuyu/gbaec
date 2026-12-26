@@ -86,7 +86,7 @@ const RESIDENCE_ROAD = [
 // OSM Chak Cheung Street: west of the Medical Centre, then north and east
 // toward Tolo Highway. The station terminus is a separate service-road loop.
 const CHAK_CHEUNG_STREET = [
-  [541, 2376], [548, 2408], [562, 2436], [586, 2458], [609.1, 2451.4],
+  [609.1, 2451.4],
   [618.9, 2414.7], [631.5, 2368.1], [645.6, 2342.7], [668.8, 2327.4],
   [684.9, 2324.0], [714.0, 2328.6], [750.2, 2339.9], [760.7, 2342.7],
   [789.1, 2344.7], [818.4, 2346.6],
@@ -267,6 +267,17 @@ const LIBRARY_RETURN = '135266017';
 const STATION_ROAD = '135097861';
 const STATION_WEST = '33278151';
 const INNOPORT_DRIVE = '142226522';
+// OpenStreetMap service yard west of the railway. The north loop meets
+// the InnoPort drive twice. Neither arm crosses the platforms into the
+// Chak Cheung Street terminus on the other side of the tracks.
+const INNOPORT_YARD = [
+  { id: '142226519', points: [[504.5, 2405.2], [522, 2402.3], [530, 2401], [534.8, 2400.2], [538.7, 2401.1], [541, 2404.6], [541.8, 2409.5], [542.8, 2416.1]] },
+  { id: '142226520', points: [[542.8, 2416.1], [533.6, 2417.6], [507.3, 2422]] },
+  { id: '1379216867', points: [[542.8, 2450.5], [533.6, 2417.6]] },
+  { id: '1379216868', points: [[542.8, 2416.1], [542.8, 2450.5]] },
+  { id: '839052619', points: [[542.8, 2450.5], [545.4, 2464.5]] },
+];
+const INNOPORT_LANES = new Set([INNOPORT_DRIVE, ...INNOPORT_YARD.map((road) => road.id)]);
 const STATION_RETURN = '135097860';
 const STATION_CIRCLES = new Map([
   ['195668869', [571.2, 2295.7]],
@@ -1136,6 +1147,10 @@ function inWaterfrontJunction(e, s) {
 }
 
 function inStationJunction(e, s) {
+  if (e > 497 && e < 550 && s > 2398 && s < 2465) {
+    return hypot2(e, s, 504.5, 2405.2) < 5 || hypot2(e, s, 507.3, 2422) < 5
+      || hypot2(e, s, 538.2, 2417) < 10 || hypot2(e, s, 542.8, 2450.5) < 20;
+  }
   if (hypot2(e, s, 498.1, 2367.4) < 11) return true;
   if (s < 1930 || s > 2314 || e < 550 || e > 833) return false;
   return hypot2(e, s, 571.2, 2295.7) < 18
@@ -1712,6 +1727,8 @@ function emitPrecinctGround(buffers, getGroundY) {
       const s1 = Math.min(2712, south + 7.5);
       const ce = (east + e1) * 0.5;
       const cs = (south + s1) * 0.5;
+      // The service yard climbs independently of the station paving.
+      if (east < 558 && south < 2509) continue;
       if (pointInHighwayCorridor(ce, cs, 1.5)) continue;
       // A centre-only test lets the corners of a 7.5 m tile enter the lobby.
       // Leave protected tiles to the walkthrough's own floor geometry.
@@ -2132,14 +2149,14 @@ function addStationInterchange(group, buffers, getGroundY) {
   emitSurveyRect(buffers.granite, getGroundY, 674, 2468, 11.0, 3.4, 0.06, 0.16);
   emitSurveyRect(buffers.granite, getGroundY, 690, 2456, 10.4, 3.2, 0.06, 0.2);
   const lawnBeds = [
-    [560, 2488, 7.4, 4.6, 0.2],
+    [538, 2495, 2.8, 1.8, 0.2],
     [588, 2588, 8.2, 5.0, -0.15],
     [624, 2624, 7.6, 4.4, 0.1],
     [668, 2678, 8.0, 4.8, 0.18],
     [724, 2688, 7.2, 4.2, -0.12],
     [776, 2608, 6.8, 4.0, 0.22],
     [792, 2368, 6.4, 3.8, 0.08],
-    [548, 2396, 6.2, 3.6, -0.2],
+    [526, 2391, 3.4, 1.4, -0.16],
   ];
   for (const [east, south, hl, hw, yaw] of lawnBeds) {
     emitSurveyRect(buffers.verge, getGroundY, east, south, hl, hw, 0.03, yaw);
@@ -2358,7 +2375,10 @@ export function createCampusRoads(THREE, options) {
     warm: new MeshBuf(),
   };
 
-  const osmList = (osmRoads && osmRoads.roads) || [];
+  const osmList = [...(osmRoads?.roads || [])];
+  for (const road of INNOPORT_YARD) {
+    if (!osmList.some((r) => String(r.id) === road.id)) osmList.push({ ...road, highway: 'service' });
+  }
   const rawRoads = [];
   const bendSteps = new Map();
   const roadIds = [];
@@ -2404,7 +2424,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
-    if (id === STATION_WEST || id === INNOPORT_DRIVE) bendSteps.set(rawRoads.length, 0.5);
+    if (id === STATION_WEST || INNOPORT_LANES.has(id)) bendSteps.set(rawRoads.length, 0.5);
     if (id === STATION_ROAD || STATION_CIRCLES.has(id) || id === STATION_RETURN) {
       bendSteps.set(rawRoads.length, 0.85);
     }
@@ -2417,7 +2437,7 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = id === STATION_WEST || id === INNOPORT_DRIVE
+    const single = id === STATION_WEST || INNOPORT_LANES.has(id)
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.65 m lanes per direction, with separate inner kerbs.
@@ -2494,7 +2514,7 @@ export function createCampusRoads(THREE, options) {
         markings: half > SINGLE_LANE_HALF,
         divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
         stationRoad: roadIds[i] === STATION_ROAD,
-        getTerrainY: roadIds[i] === STATION_WEST || roadIds[i] === INNOPORT_DRIVE
+        getTerrainY: roadIds[i] === STATION_WEST || INNOPORT_LANES.has(roadIds[i])
           ? options.getTerrainY : null,
         circle,
         bypass: roadIds[i] === SUI_CHEUNG_STREET,

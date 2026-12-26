@@ -24,7 +24,15 @@ const STATION_SITES = [
     roofSurvey: [[508, 2371], [511, 2374], [517, 2368], [527, 2366], [526, 2362], [515, 2365]],
   },
   {
-    id: 'station-west-wing', name: 'West service wing', buildingIds: [278], h: 15.3,
+    id: 'station-yard-south', name: 'South service building', buildingIds: [77], h: 8, levels: 2,
+    roofSurvey: [[551, 2499], [555, 2499], [557, 2497], [556, 2490], [550, 2490]],
+  },
+  {
+    id: 'station-yard-north', name: 'North service building', buildingIds: [146], h: 8, levels: 2,
+    roofSurvey: [[543, 2489], [550, 2488], [550, 2480], [542, 2481]],
+  },
+  {
+    id: 'station-west-wing', name: 'West service wing', buildingIds: [278], h: 15.3, levels: 4,
     roofSurvey: [[489, 2400], [500, 2398], [504, 2431], [494, 2433]],
   },
   {
@@ -2035,11 +2043,11 @@ function buildStationShelter(THREE, mats, getGroundY, site) {
 
 function buildStationSite(THREE, mats, getGroundY, site) {
   if (site.id === 'pond-crescent-shelter') return buildStationShelter(THREE, mats, getGroundY, site);
-  if (site.id === 'station-west-wing') {
+  if (site.levels) {
     return buildHillsideHall(THREE, mats, getGroundY, site, mats.stonePale, (face, span, h) => {
       const bays = Math.max(1, Math.round(span / 2.4));
-      for (let level = 0; level < 4; level++) {
-        const y = h * (level + 0.5) / 4;
+      for (let level = 0; level < site.levels; level++) {
+        const y = h * (level + 0.5) / site.levels;
         for (let j = 0; j < bays; j++) {
           const x = span * ((j + 0.5) / bays - 0.5);
           panel(THREE, face, span / bays * 0.73, 0.97, 0.06, mats.glassDeep, x, y, 0.04, false);

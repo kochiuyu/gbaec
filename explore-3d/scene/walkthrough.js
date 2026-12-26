@@ -3270,6 +3270,10 @@ function buildRouteContents(g, foot) {
   station.add(ovalShadow);
   geo.add(station);
   geo.add(box(10, 0.05, 8, mat(0xc5c9c6, { roughness: 0.9 }), -12, 0.03, -4));
+  const stationSlope = new THREE.Group();
+  stationSlope.name = 'station-hillside-backdrop';
+  stationSlope.userData.noBatch = true;
+  geo.add(stationSlope);
   // Sculpted wooded hillside rising toward upper-left (+Z), leaving open sky above stair block & canopy.
   {
     const hillTex = woodedHillTex();
@@ -3326,11 +3330,7 @@ function buildRouteContents(g, foot) {
     hillMesh.receiveShadow = false;
     // The close-up station backdrop crosses the campus terrain at InnoPort.
     // Keep it and its tree clusters together for the guided camera.
-    const backdrop = new THREE.Group();
-    backdrop.name = 'station-hillside-backdrop';
-    backdrop.userData.noBatch = true;
-    geo.add(backdrop);
-    backdrop.add(hillMesh);
+    stationSlope.add(hillMesh);
 
     const clusterMats = [0x254225, 0x31522e, 0x416337, 0x1e361f, 0x4e703d, 0x375831].map((c) =>
       mat(c, { roughness: 0.94, metalness: 0, emissive: c, emissiveIntensity: 0.08 })
@@ -3365,14 +3365,14 @@ function buildRouteContents(g, foot) {
       const tz = 0 + i * 2.55;
       const tx = -42 - (i % 4) * 3.8;
       const ty = hillsideHeight(tx, tz) + 0.3;
-      backdrop.add(hillsideCluster(tx, ty, tz, 2.8 + (i % 3) * 0.9, 1.9 + (i % 2) * 0.6, 2.6 + (i % 3) * 0.8, i + 1));
+      stationSlope.add(hillsideCluster(tx, ty, tz, 2.8 + (i % 3) * 0.9, 1.9 + (i % 2) * 0.6, 2.6 + (i % 3) * 0.8, i + 1));
     }
     // Lower slope organic bush texture behind oval & left wing.
     for (let i = 0; i < 12; i++) {
       const tz = 3 + i * 3.4;
       const tx = -35 - (i % 3) * 2.6;
       const ty = hillsideHeight(tx, tz) + 0.4;
-      backdrop.add(hillsideCluster(tx, ty, tz, 2.3 + (i % 2) * 0.7, 1.6 + (i % 3) * 0.4, 2.2 + (i % 2) * 0.6, 31 + i));
+      stationSlope.add(hillsideCluster(tx, ty, tz, 2.3 + (i % 2) * 0.7, 1.6 + (i % 3) * 0.4, 2.2 + (i % 2) * 0.6, 31 + i));
     }
     // Signature mid-canopy dark-green tree clump right behind center of station canopy (tops y ~ 7.2..9.5).
     for (const [cx, cy, cz, rx, ry, rz, s] of [
@@ -3382,7 +3382,7 @@ function buildRouteContents(g, foot) {
       [-30.5, 6.8, -14.2, 2.6, 1.9, 2.5, 54],
       [-30.8, 6.4, -7.8, 2.2, 1.6, 2.4, 55],
     ]) {
-      backdrop.add(hillsideCluster(cx, cy, cz, rx, ry, rz, s));
+      stationSlope.add(hillsideCluster(cx, cy, cz, rx, ry, rz, s));
     }
     // Lower right-side tree line behind right end of canopy and low right wing (tops y ~ 5.5..8.4).
     for (const [cx, cy, cz, rx, ry, rz, s] of [
@@ -3392,7 +3392,7 @@ function buildRouteContents(g, foot) {
       [-31.2, 5.8, -35.0, 3.2, 2.1, 3.0, 64],
       [-33.5, 5.2, -20.2, 2.6, 1.7, 2.6, 65],
     ]) {
-      backdrop.add(hillsideCluster(cx, cy, cz, rx, ry, rz, s));
+      stationSlope.add(hillsideCluster(cx, cy, cz, rx, ry, rz, s));
     }
   }
 
@@ -3489,12 +3489,15 @@ function buildRouteContents(g, foot) {
   g.add(cartoonTree(-27.2, 0, 4.2, 1.15));
   const hill = grassMat(0xc8d8ae);
   const hillDark = grassMat(0xb7c99a);
-  g.add(box(70, 1.8, 50, hillDark, -78, 0.6, 4));
-  g.add(box(40, 3.2, 28, hill, -92, 1.3, -14));
+  // These two background slabs cover the service yard in overhead views.
+  stationSlope.add(box(70, 1.8, 50, hillDark, -78, 0.6, 4));
+  stationSlope.add(box(40, 3.2, 28, hill, -92, 1.3, -14));
   g.add(box(36, 0.6, 18, hill, 6, 0.2, -72));
   for (const [tx, tz, sc] of [
     [-44, 4, 2.8], [-38, 14, 2.2], [-46, 22, 2.6], [-36, 30, 2.0],
     [-52, -10, 3.1], [-56, 10, 2.7], [-48, 28, 2.4], [-30, 36, 1.9],
+  ]) stationSlope.add(cartoonTree(tx, 0.6, tz, sc));
+  for (const [tx, tz, sc] of [
     [-6, -62, 2.4], [8, -68, 2.2], [18, -70, 2.0],
   ]) g.add(cartoonTree(tx, 0.6, tz, sc));
 
