@@ -680,6 +680,16 @@ const LAI_PING_LINKS = [
 ];
 const LAI_PING_LANES = new Set([LAI_PING_EXIT, LAI_PING_ENTRY, ...LAI_PING_TURNS, '1365978923', '1365978920']);
 
+const POK_YIN_CENTRE = [-155.9, 954.7];
+// Lands Department imagery puts the island kerb about 4.4 m from
+// the centre and the outside edge about 15.6 m away. Keep the
+// mapped bearings and share each new midline knot with its approach.
+function pokYinRim([e, s]) {
+  const [cx, cs] = POK_YIN_CENTRE;
+  const scale = 10 / Math.hypot(e - cx, s - cs);
+  return [cx + (e - cx) * scale, cs + (s - cs) * scale];
+}
+
 // The two one-way legs meet at the northern tip of the divider.
 // Treating them as a continuous hairpin folds the inner road edge.
 const POK_YIN_FORK = [-175.6, 889.5];
@@ -690,7 +700,6 @@ const POK_YIN_OUT = {
     [-166, 910.6], [-170.8, 900.1], POK_YIN_FORK],
 };
 const POK_YIN_LANES = new Set(['721592478', POK_YIN_OUT.id]);
-const POK_YIN_CENTRE = [-155.9, 954.7];
 
 const YAU_KING_FORK = [-213.3, 933.9];
 const YAU_KING_OUT = {
@@ -725,24 +734,27 @@ function fitCampusRoad(id, line) {
   if (id === SILICON_SPUR) {
     return [line[0], [-302, 840], [-317.3, 862.4], line[1]];
   }
+  if (id === '157735226' || id === POK_YIN_OUT.id || id === YAU_KING_OUT.id) {
+    return [pokYinRim(line[0]), ...line.slice(1)];
+  }
   if (id === '721592484') {
     return [YAU_KING_FORK, [-204.6, 937.7], [-195.9, 941.5], [-187.2, 945.3],
       [-180.4, 948.2], [-177.1, 948.9], [-173.7, 949.1], [-170.2, 948.8],
-      [-166.8, 947.9], line.at(-1)];
+      [-166.8, 947.9], pokYinRim(line.at(-1))];
   }
   // Both arms and Cheung Tai Road land on knots of the clockwise ring.
   if (id === '135716474') {
     return [line[0], [-146.1, 949.2], line[1], [-144.7, 954.4], [-144.9, 957.1],
       line[2], [-147.3, 961.9], line[3], [-151.7, 965], [-154.3, 965.7], line[4],
       [-159.7, 965.2], [-162.1, 964], line[5], YAU_KING_OUT.points[0], line[6],
-      line[7], [-166.7, 951.5], line[8], [-163.6, 946.6], line[9]];
+      line[7], [-166.7, 951.5], line[8], [-163.6, 946.6], line[9]].map(pokYinRim);
   }
   if (id === '1496065097') {
-    return [line[0], [-158.5, 943.8], line[1], line[2], [-150, 945.2], line[3]];
+    return [line[0], [-158.5, 943.8], line[1], line[2], [-150, 945.2], line[3]].map(pokYinRim);
   }
   if (id === '721592478') {
     return [POK_YIN_FORK, [-170.2, 897.9], [-164.8, 906.3], [-159.4, 914.7],
-      [-154, 923.2], [-151.2, 928.7], [-149.2, 934.7], [-148.1, 940.8], line.at(-1)];
+      [-154, 923.2], [-151.2, 928.7], [-149.2, 934.7], [-148.1, 940.8], pokYinRim(line.at(-1))];
   }
   if (id === LAI_PING_EXIT) {
     return [LAI_PING_FORK, [523.1, 2665.4], [526.5, 2665.3], [529.9, 2665], line.at(-1)];
@@ -2793,7 +2805,7 @@ function emitRoundaboutIsland(buffers, frames, half, deckOf, getGroundY, circle)
   const [cx, cz] = surveyToScene(...circle);
   const turf = buffers.verge;
   const centreY = circle === SHAW_CENTRE ? SHAW_TURN_Y + 0.1
-    : circle === LAI_PING_CENTRE ? deckOf(frames[0]) + 0.1
+    : circle === LAI_PING_CENTRE || circle === POK_YIN_CENTRE ? deckOf(frames[0]) + 0.1
     : circle === UNITED_CIRCLE ? UNITED_LANDING_Y + 0.1
     : circle === MEDICAL_CENTRE_POINT
     ? MEDICAL_CIRCLE_Y + 0.1
@@ -4223,7 +4235,7 @@ export function createCampusRoads(THREE, options) {
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
     const width = LAI_PING_RING.has(id) ? 5.65 * SCALE
       : LAI_PING_TURNS.has(id) ? LAI_PING_ARM_HALF
-      : POK_YIN_ARCS.has(id) ? 2.7 * SCALE
+      : POK_YIN_ARCS.has(id) ? 5.6 * SCALE
       : id === '1365978928' ? 3.15 * SCALE
       : id === FUNG_KING_HEY_DRIVE || id === '230238512' ? 2.1 * SCALE
       : id === FUNG_KING_HEY_SPUR || id === LEUNG_KAU_KUI_LOOP ? 2.55 * SCALE
@@ -4325,7 +4337,7 @@ export function createCampusRoads(THREE, options) {
   for (let i = 0; i < smoothedRoads.length; i++) {
     const line = smoothedRoads[i];
     const half = roadHalves[i];
-    const sidewalk = half >= 2.0 && !LAI_PING_RING.has(roadIds[i]);
+    const sidewalk = half >= 2.0 && !LAI_PING_RING.has(roadIds[i]) && !POK_YIN_ARCS.has(roadIds[i]);
     const frames = framesFromSurvey(line);
     // The two village roads narrow as they divide. Scale the lateral
     // offsets over the last 17 m, inside the open junction. Keep the
