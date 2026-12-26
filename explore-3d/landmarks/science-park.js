@@ -1833,90 +1833,95 @@ function addDropOffCanopy(THREE, parent, mats, east, south, y, yaw = 0.6) {
   }
 }
 
-function addArcadeWalk(THREE, parent, mats, a, b, y, width = 3.6) {
-  const [x0, z0] = surveyToScene(a[0], a[1]);
-  const [x1, z1] = surveyToScene(b[0], b[1]);
-  const len = Math.hypot(x1 - x0, z1 - z0);
-  if (len < 1.4) return;
-  const yaw = Math.atan2(x1 - x0, z1 - z0);
-  const walk = new THREE.Mesh(new THREE.BoxGeometry(width, 0.06, len), mats.walk);
-  walk.position.set((x0 + x1) / 2, y + 0.05, (z0 + z1) / 2);
-  walk.rotation.y = yaw;
-  addMesh(parent, walk, false);
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(width + 0.5, 0.1, len), mats.canopy);
-  canopy.position.set((x0 + x1) / 2, y + 2.15, (z0 + z1) / 2);
-  canopy.rotation.y = yaw;
-  addMesh(parent, canopy, false);
-  const cols = Math.max(2, Math.round(len / 2.6));
-  for (let i = 0; i <= cols; i++) {
-    const t = i / cols;
-    const px = x0 + (x1 - x0) * t;
-    const pz = z0 + (z1 - z0) * t;
-    for (const side of [-(width * 0.38), width * 0.38]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.1, 8), mats.aluminium);
-      col.position.set(px + Math.cos(yaw) * side, y + 1.05, pz - Math.sin(yaw) * side);
-      addMesh(parent, col, false);
-    }
+// Covered footways on the existing path layer. Survey metres, west to east.
+// Keep the canopy continuous around the bends without duplicating the paving.
+const COVERED_WALKS = [
+  // West Avenue, OSM 936110788
+  [[744.1, 1126.2], [754, 1133.8], [761.3, 1138.7], [773.1, 1146],
+    [776.2, 1147.7], [790.1, 1153.8], [813.2, 1163.3], [818.5, 1165.2], [841.4, 1172.5]],
+  // East Avenue platform, 1427254805
+  [[838.9, 1022.8], [859.3, 1038.3], [866.7, 1043.9]],
+  // Promenade approach, 1361076744 and 1446314504
+  [[753, 836.3], [771.5, 849.9], [788.9, 862.8]],
+];
+
+function addArcadeWalk(THREE, parent, mats, line, y, onRoad) {
+  const left = [];
+  const right = [];
+  const height = 2.46;
+  const column = new THREE.CylinderGeometry(0.08, 0.1, height, 8);
+  function support(e, s) {
+    if (onRoad?.(e, s, 0.32)) return;
+    const [x, z] = surveyToScene(e, s);
+    const col = new THREE.Mesh(column, mats.aluminium);
+    col.position.set(x, y + height / 2, z);
+    addMesh(parent, col, false);
   }
+  line.forEach(([e, s], i) => {
+    const a = line[Math.max(0, i - 1)];
+    const b = line[Math.min(i + 1, line.length - 1)];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const nx = (b[1] - a[1]) / length;
+    const nz = (a[0] - b[0]) / length;
+    left.push([e + 2.2 * nx, s + 2.2 * nz]);
+    right.push([e - 2.2 * nx, s - 2.2 * nz]);
+    const next = line[i + 1] || [e, s];
+    const count = Math.max(1, Math.round(Math.hypot(next[0] - e, next[1] - s) / 6));
+    for (let k = 0; k < count; k++) {
+      const x = e + (next[0] - e) * k / count;
+      const z = s + (next[1] - s) * k / count;
+      for (const side of [-1.85, 1.85]) support(x + side * nx, z + side * nz);
+    }
+  });
+  const roof = extrudeRing(THREE, [...left, ...right.reverse()], [], 0.1, y + height);
+  addMesh(parent, new THREE.Mesh(roof, mats.canopy), false);
 }
 
-function buildCampusPlazas(THREE, data, mats, podiumY) {
+function buildCampusPlazas(THREE, data, mats, podiumY, onRoad) {
   const group = new THREE.Group();
   group.name = 'science-park-campus-plazas';
   const sites = data.sites || [];
-  const y = podiumY + 0.22;
+  const y = podiumY + 0.02;
+  const blocked = (e, s, pad) => onRoad?.(e, s, pad)
+    || occupiesBuilding(e, s, sites, pad) || inLakeOrPool(e, s, data, pad)
+    || pointInRing(e, s, GRAND_PLAZA) || distToRing(e, s, GRAND_PLAZA) < pad;
 
-  const walks = [
-    [[700, 1004], [742, 978]],
-    [[648, 968], [612, 948]],
-    [[868, 1088], [902, 1116]],
-    [[792, 1096], [828, 1124]],
-    [[500, 860], [528, 888]],
-    [[470, 930], [498, 958]],
-  ];
-  for (const [a, b] of walks) {
-    if (inLakeOrPool((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, data, 8)) continue;
-    addArcadeWalk(THREE, group, mats, a, b, y, 3.4);
-  }
+  for (const line of COVERED_WALKS) addArcadeWalk(THREE, group, mats, line, y, onRoad);
 
   const dropOffs = [
-    [748, 1048, 0.72],
-    [598, 968, 0.55],
-    [538, 868, 0.2],
-    [858, 1148, 0.85],
-    [812, 1168, 0.7],
-    [468, 812, 0.1],
-    [430, 980, 0.4],
+    [746.5, 1050.3, 0.72],
+    [824.2, 1179.9, 0.7],
+    [427, 970.8, 0.4],
   ];
   for (const [east, south, yaw] of dropOffs) {
     if (!inScienceParkFootprint(east, south, 0)) continue;
-    if (occupiesBuilding(east, south, sites, 3) || inLakeOrPool(east, south, data, 8)) continue;
+    if (blocked(east, south, 6.85)) continue;
     addDropOffCanopy(THREE, group, mats, east, south, y, yaw);
   }
 
   const planters = [
-    [708, 1036], [736, 1048], [612, 978], [588, 958],
-    [548, 852], [568, 828], [860, 1136], [888, 1072],
-    [808, 1148], [492, 848], [456, 908], [418, 962],
-    [640, 888], [760, 890], [820, 1048], [900, 1188],
+    [708, 1036], [612, 978], [588, 958],
+    [543.9, 840.2], [568, 828], [860, 1136], [888, 1072],
+    [808.4, 1144.3], [492, 848], [458.3, 905.5], [418, 962],
+    [640, 888], [760, 890], [820, 1048], [898.8, 1190.4],
   ];
   for (const [east, south] of planters) {
     if (!inScienceParkFootprint(east, south, 0)) continue;
-    if (occupiesBuilding(east, south, sites, 3.5) || inLakeOrPool(east, south, data, 6)) continue;
+    if (blocked(east, south, 3.6)) continue;
     addPlanterBed(THREE, group, mats, east, south, y, 3.2, 1.4);
   }
 
   const palms = [
-    [702, 1042, 1.65], [728, 1056, 1.72], [616, 986, 1.68],
-    [586, 964, 1.6], [540, 847, 1.7], [562, 811, 1.62],
-    [852, 1142, 1.74], [892, 1064, 1.66], [814, 1156, 1.7],
-    [486, 838, 1.68], [448, 898, 1.64], [412, 954, 1.72],
-    [648, 876, 1.58], [768, 878, 1.6], [836, 1036, 1.66],
-    [918, 1204, 1.7], [980, 1168, 1.62], [1004, 1248, 1.68],
+    [702, 1042, 1.65], [616, 986, 1.68],
+    [586, 964, 1.6], [537.5, 842.4, 1.7], [562, 811, 1.62],
+    [852, 1142, 1.74], [892, 1064, 1.66], [814.6, 1145.5, 1.7],
+    [486, 838, 1.68], [449.5, 896.9, 1.64], [412, 954, 1.72],
+    [648, 876, 1.58], [766.8, 877.8, 1.6], [836, 1036, 1.66],
+    [914.1, 1205.9, 1.7], [980, 1168, 1.62], [1004, 1248, 1.68],
   ];
   for (const [east, south, scale] of palms) {
     if (!inScienceParkFootprint(east, south, 0)) continue;
-    if (occupiesBuilding(east, south, sites, 4) || inLakeOrPool(east, south, data, 5)) continue;
+    if (blocked(east, south, 4)) continue;
     addPalmTree(THREE, group, mats, east, south, y, scale);
   }
   return group;
@@ -2418,7 +2423,7 @@ export async function createScienceParkLandmarks(THREE, helpers = {}) {
   root.add(buildWaterfront(THREE, mats, podiumY));
   root.add(buildLakes(THREE, data, mats, podiumY));
   root.add(buildLandscape(THREE, data, mats, podiumY, helpers.onRoad));
-  root.add(buildCampusPlazas(THREE, data, mats, podiumY));
+  root.add(buildCampusPlazas(THREE, data, mats, podiumY, helpers.onRoad));
   root.add(buildWaterfrontAmphitheatre(THREE, mats, podiumY));
 
   let buildingCount = 0;
