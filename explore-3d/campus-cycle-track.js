@@ -1036,7 +1036,15 @@ function cycleCentre(shore) {
     });
     line = ease(inner, false);
   }
-  return line;
+  // The cycleway at Ma Liu Shui passes inland of the ferry pavilion.
+  // Ease away from the seawall beyond the end of the service drive.
+  return line.map(([x, z]) => {
+    const [, south] = sceneToSurvey(x, z);
+    if (south <= 1956 || south >= 2060) return [x, z];
+    const t = Math.min(1, (south - 1956) / 44, (2060 - south) / 49);
+    const pull = t * t * (3 - 2 * t);
+    return [x - 18 * SCALE * pull, z];
+  });
 }
 
 // Intersect adjacent offset segments on the angle bisector. Both sides
