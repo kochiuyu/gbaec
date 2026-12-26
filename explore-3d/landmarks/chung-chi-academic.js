@@ -10,7 +10,7 @@
  * Chung Chi Chapel gable and cross tower, Ho Tim, Esther Lee, Pommerenke,
  * Sino Building, Elisabeth Luce Moore Library, Theology and Administration.
  */
-import { harbourSite, buildHillsideHall, roofFrame, surveyRingGround } from './survey-building.js';
+import { seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, surveyRingGround } from './survey-building.js';
 
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
@@ -114,6 +114,18 @@ const LEUNG_KAU_KUI = harbourSite('leung-kau-kui-building', 'leung-kau-kui-build
 const SINO = harbourSite('sino-building', 'sino-building', [69, 229, 344], [271, 2174]);
 const CHEN = harbourSite('chen-kou-bun', 'chen-kou-bun-building', [228, 343, 345], [291, 2209]);
 const LI = harbourSite('li-wai-chun', 'li-wai-chun-building', [227], [292, 2265]);
+// Campus records 226 and 677 trace the same elevated hall. Cut back the
+// three small party-wall overlaps at Li Wai Chun, Sino and Chen Kou Bun.
+const LI_KOON_CHUN = {
+  id: 'li-koon-chun-hall', name: 'Li Koon Chun Hall', buildingIds: [226, 677], h: 10.8,
+  roofSurvey: [
+    [253, 2199], [255.105263, 2202.947368], [261.35443, 2213.791512], [278, 2204],
+    [275.090909, 2200], [275, 2200], [272, 2196], [270, 2193], [270, 2189],
+  ],
+  // Only the uphill wing occupies the ground floor. The drive passes
+  // below the hall on the other side (OSM way 135098351, min_level 1).
+  base: [[254.4, 2199.4], [262, 2212.3], [267.9, 2208.8], [260.3, 2195.9]],
+};
 const HO_TIM = harbourSite('ho-tim-building', 'ho-tim-building', [193, 681], [346, 2209]);
 const ORCHID = harbourSite('orchid-lodge', 'orchid-lodge', [65]);
 const ADMIN = harbourSite('chung-chi-admin', 'chung-chi-college-administration-building', [165, 728], [375, 2281]);
@@ -171,7 +183,7 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   surveyedExclusion(ORCHID),
   surveyedExclusion(HUI),
   surveyedExclusion(LI),
-  exclusion('chung-chi-admin-annex', 'Chung Chi academic annex', ringBox(251, 2187, 280, 2216)),
+  { ...surveyedExclusion(LI_KOON_CHUN), roadRing: LI_KOON_CHUN.base, blocksWalks: true },
   surveyedExclusion(LADY_SHAW),
   surveyedExclusion(ACADEMIC_ONE),
   surveyedExclusion(LEUNG_KAU_KUI),
@@ -962,6 +974,48 @@ function buildSinoBuilding(THREE, mats, getGroundY) {
   return academicRoof(THREE, hall, mats, site);
 }
 
+function buildLiKoonChun(THREE, mats, getGroundY) {
+  const site = LI_KOON_CHUN;
+  const hall = seatSurveyMass(THREE, getGroundY, site.roofSurvey, 1);
+  hall.name = site.id;
+  const { ground, local } = hall.userData;
+  const h = site.h * SCALE;
+  const soffit = 5.4 * SCALE;
+  const drop = ground.maxY - ground.minY + 0.8;
+  const base = site.base.map(([e, s]) => [(e - ground.east) * SCALE, (s - ground.south) * SCALE]);
+  const wing = extrudeLocal(THREE, base, drop + soffit, mats.tileGrey);
+  wing.position.y = -drop;
+  hall.add(wing);
+
+  // Columns sit along the outer edge, leaving the centre of the bay open.
+  for (const [e, s] of [[268.8, 2191.6], [271.2, 2195.7], [273.5, 2199.8], [275.8, 2203.7]]) {
+    box(THREE, hall, 0.26, drop + soffit, 0.26, mats.concrete,
+      (e - ground.east) * SCALE, (soffit - drop) / 2, (s - ground.south) * SCALE);
+  }
+  const upper = extrudeLocal(THREE, local, h - soffit - 0.16, mats.cream);
+  upper.position.y = soffit;
+  hall.add(upper);
+  const roof = extrudeLocal(THREE, local, 0.16, mats.roof);
+  roof.name = site.id + '-roof';
+  roof.position.y = h - 0.16;
+  hall.add(roof);
+  // Recessed bays on the open ends of the passage, away from the party walls.
+  for (const i of [2, 8]) {
+    const [x, z] = local[i];
+    const [u, v] = local[(i + 1) % local.length];
+    const span = Math.hypot(u - x, v - z);
+    const face = new THREE.Group();
+    face.position.set((x + u) / 2, soffit, (z + v) / 2);
+    face.rotation.y = Math.atan2(z - v, u - x);
+    hall.add(face);
+    for (let j = 0; j < 6; j++) {
+      box(THREE, face, span / 7.6, 1.26, 0.09, mats.glassDark, span * ((j + 0.5) / 6 - 0.5), 1.45, 0.04);
+    }
+    box(THREE, face, span, 0.16, 0.18, mats.maroon, 0, 0.27, 0.07);
+  }
+  return hall;
+}
+
 function buildHoTimBuilding(THREE, mats, getGroundY) {
   const site = HO_TIM;
   const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.cream, (face, span, h, i) => {
@@ -1227,6 +1281,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
   g.name = 'chung-chi-academic-core';
   g.add(buildSinoBuilding(THREE, mats, getGroundY));
   g.add(buildChenKouBun(THREE, mats, getGroundY));
+  g.add(buildLiKoonChun(THREE, mats, getGroundY));
   g.add(buildOrchidLodge(THREE, mats, getGroundY));
   g.add(buildHoTimBuilding(THREE, mats, getGroundY));
   g.add(buildHuiYeungShing(THREE, mats, getGroundY));
@@ -1259,7 +1314,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
 
   const trees = [
     [262, 2148, 1.15], [248, 2188, 1.05], [317, 2157, 1.2], [318, 2198, 1.1],
-    [338, 2175, 1.25], [367, 2202, 1.05], [312, 2278, 1.18], [358, 2272, 1.08],
+    [338, 2175, 1.25], [367, 2202, 1.05], [312, 2278, 1.18], [364, 2269, 1.08],
     [366, 2244, 1.12], [286, 2238, 1.0], [237, 2214, 1.22], [404, 2054, 1.16],
     [482, 2038, 1.1], [438, 1988, 1.04], [404, 2308, 1.2], [448, 2347, 1.08],
     [372, 2388, 1.14], [263, 1866, 1.18], [322, 1864, 1.06], [358, 1928, 1.22],

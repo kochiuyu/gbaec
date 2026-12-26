@@ -265,6 +265,10 @@ const FUNG_KING_HEY_SPUR = '544782541';
 const FUNG_KING_HEY_DRIVE = '191774777';
 const LIBRARY_RETURN = '135266017';
 const STATION_ROAD = '135097861';
+const CHUNG_CHI_LOWER = '33277726';
+const CHUNG_CHI_MIDDLE = '923320404';
+const CHUNG_CHI_SERVICE = '135098354';
+const CHUNG_CHI_GATE = [357.8, 2298.1];
 const POND_SOUTH = '33278107';
 const HO_TIM_FORK = '1379114318';
 const HO_TIM_LINK = '33278110';
@@ -528,6 +532,23 @@ function fitCampusRoad(id, line) {
   if (id === '230172681') {
     // Turn between the two International House stair bays.
     return [[-14, 1302], [-5, 1303], [4.5, 1308], ...line.slice(1)];
+  }
+  if (id === CHUNG_CHI_LOWER) {
+    // Carry both lanes past the south return of Lee Hysan Concert Hall.
+    return [line[0], [434, 2457.5], [436.5, 2452], [436, 2446], [433, 2440],
+      [424, 2424], [418.5, 2412.5], [390, 2361], [378, 2339], [367, 2320],
+      [360, 2307], CHUNG_CHI_GATE];
+  }
+  if (id === CHUNG_CHI_MIDDLE) {
+    // The gate sits in the gap between Hui Yeung Shing and the administration block.
+    return [CHUNG_CHI_GATE, [357.7, 2286], [356.5, 2274], [352, 2260],
+      [345.8, 2243.1], [338.2, 2227.8], [329.5, 2210.4], [320.4, 2193.7], ...line.slice(3)];
+  }
+  if (id === CHUNG_CHI_SERVICE) {
+    // Use a single lane in front of the projecting Chen Kou Bun facade.
+    return [CHUNG_CHI_GATE, [349, 2301.1], [342, 2301], [337, 2297.5],
+      [331, 2288], [324, 2275], [319, 2270], [309.5, 2264.8], [305.5, 2260.5],
+      [292.1, 2238.1], [280, 2217.2], line.at(-1)];
   }
   if (id === POND_SOUTH) {
     // Balance the spacing of the control points before the long straight.
@@ -973,7 +994,7 @@ function smoothDeckSamples(samples, radius = 2) {
   return samples;
 }
 
-function emitSkirt(buf, frames, getGroundY, half, side, deckFn) {
+function emitSkirt(buf, frames, getGroundY, half, side, deckFn, followToe = false) {
   let prev = null;
   for (const frame of frames) {
     const lat = side * half;
@@ -988,7 +1009,7 @@ function emitSkirt(buf, frames, getGroundY, half, side, deckFn) {
     const drop = Math.min(3.4, Math.max(0.55, gap + 0.42));
     const toeLat = lat + side * (gap > 0.7 ? 0.22 : 0.48);
     const [tx, tz] = offsetPoint(frame, toeLat);
-    const toeY = Math.min(ground - 0.06, deck - drop);
+    const toeY = Math.min((followToe ? getGroundY(tx, tz) : ground) - 0.06, deck - drop);
     const top = buf.vert(x, deck - 0.012, z, 0, frame.dist * 0.12);
     const bot = buf.vert(tx, toeY, tz, 1, frame.dist * 0.12);
     if (prev) buf.quad(prev[0], top, bot, prev[1]);
@@ -1178,6 +1199,7 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (hypot2(e, s, ...CHUNG_CHI_GATE) < 11 || hypot2(e, s, 304.6, 2149.3) < 13) return true;
   if (e > 330 && e < 402 && s > 2200 && s < 2262) {
     // The three short sides of the fork share an unmarked paved surface.
     return hypot2(e, s, 374, 2231) < 23 || hypot2(e, s, 345.8, 2243.1) < 13;
@@ -1291,17 +1313,18 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     (f) => buffers.inBuilding && buffers.inBuilding(f.e, f.s, envelopeM),
   ));
   const sideEdgeRuns = clearSideRuns(edgeRuns);
+  const foundationY = opts.getTerrainY || getGroundY;
   for (const edge of sideEdgeRuns) {
     emitWall(buffers.curb, edge, -half, deckOf, (f) => deckOf(f) - 0.12, 0);
     emitWall(buffers.curb, edge, half, deckOf, (f) => deckOf(f) - 0.12, 1);
-    emitSkirt(buffers.skirt, edge, getGroundY, half + walkW + 0.05, -1, deckOf);
-    emitSkirt(buffers.skirt, edge, getGroundY, half + (opts.divided ? 0 : walkW) + 0.05, 1, deckOf);
+    emitSkirt(buffers.skirt, edge, foundationY, half + walkW + 0.05, -1, deckOf, !!opts.getTerrainY);
+    emitSkirt(buffers.skirt, edge, foundationY, half + (opts.divided ? 0 : walkW) + 0.05, 1, deckOf, !!opts.getTerrainY);
   }
   if (buffers.retain) {
     const retainHalf = half + walkW + curbW + 0.08;
     for (const edge of sideEdgeRuns) {
-      emitRetainingWall(buffers.retain, edge, getGroundY, retainHalf, -1, deckOf);
-      if (!opts.divided) emitRetainingWall(buffers.retain, edge, getGroundY, retainHalf, 1, deckOf);
+      emitRetainingWall(buffers.retain, edge, foundationY, retainHalf, -1, deckOf);
+      if (!opts.divided) emitRetainingWall(buffers.retain, edge, foundationY, retainHalf, 1, deckOf);
       emitCoping(buffers.curb, edge, retainHalf, -1, deckOf);
       if (!opts.divided) emitCoping(buffers.curb, edge, retainHalf, 1, deckOf);
     }
@@ -1833,6 +1856,8 @@ function lawnY(getGroundY, x, z) {
 // Survey rings for buildings restored beside Station Road. Road lamps stay on the
 // carriageway verge and are omitted where a pole would stand inside these footprints.
 const LAMP_CLEAR_RINGS = [
+  // The service road runs below the upper storey of Li Koon Chun Hall.
+  [[253, 2199], [261, 2214], [278, 2204], [270, 2193], [270, 2189]],
   [
     [765.6, 2082.9], [769.6, 2079.2], [764.4, 2073.8], [765.2, 2073.0], [759.9, 2067.8],
     [725.1, 2102.2], [730.6, 2108.0], [725.3, 2113.3], [730.3, 2118.5], [724.8, 2123.9],
@@ -2491,6 +2516,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
+    if (id === CHUNG_CHI_SERVICE || id === CHUNG_CHI_LOWER || id === CHUNG_CHI_MIDDLE) bendSteps.set(rawRoads.length, 0.9);
     if (POND_WEST.has(id)) bendSteps.set(rawRoads.length, 1.0);
     if (id === STATION_WEST || INNOPORT_LANES.has(id)) bendSteps.set(rawRoads.length, 0.5);
     if (id === STATION_ROAD || STATION_CIRCLES.has(id) || id === STATION_RETURN) {
@@ -2505,12 +2531,13 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = id === HO_TIM_FORK || id === HO_TIM_LINK
+    const single = id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
       || id === STATION_WEST || INNOPORT_LANES.has(id)
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
-    // Two 3.65 m lanes per direction, with separate inner kerbs.
-    const width = SCIENCE_PARK_PAIR.has(id) ? 3.65 * SCALE
+    // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
+    const width = id === CHUNG_CHI_LOWER || id === CHUNG_CHI_MIDDLE ? 3.35 * SCALE
+      : SCIENCE_PARK_PAIR.has(id) ? 3.65 * SCALE
       : id === BIOTECHNOLOGY_SOUTH ? 1.86 : road.half;
     roadHalves.push(single ? SINGLE_LANE_HALF : (width || 2.1));
     // Packets without highway tags still receive the service-road clearance.
@@ -2584,7 +2611,8 @@ export function createCampusRoads(THREE, options) {
         markings: half > SINGLE_LANE_HALF,
         divided: SCIENCE_PARK_PAIR.has(roadIds[i]),
         stationRoad: roadIds[i] === STATION_ROAD,
-        getTerrainY: POND_WEST.has(roadIds[i]) || roadIds[i] === STATION_WEST || INNOPORT_LANES.has(roadIds[i])
+        getTerrainY: roadIds[i] === CHUNG_CHI_SERVICE || roadIds[i] === CHUNG_CHI_LOWER || roadIds[i] === CHUNG_CHI_MIDDLE
+          || POND_WEST.has(roadIds[i]) || roadIds[i] === STATION_WEST || INNOPORT_LANES.has(roadIds[i])
           ? options.getTerrainY : null,
         circle,
         bypass: roadIds[i] === SUI_CHEUNG_STREET,
