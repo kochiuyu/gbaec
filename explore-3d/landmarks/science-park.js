@@ -600,7 +600,6 @@ function makePalette(THREE) {
     leafDark: mat(THREE, 0x3a6230, { roughness: 0.88 }),
     wood: mat(THREE, 0x8a6840, { roughness: 0.7 }),
     stone: mat(THREE, 0xc4bfb4, { roughness: 0.76 }),
-    highway: mat(THREE, 0x5f656c, { roughness: 0.84 }),
     ink: mat(THREE, 0x6a7c88, { roughness: 0.42, metalness: 0.28 }),
     bridge: mat(THREE, 0x8a6840, { roughness: 0.68 }),
     fountain: mat(THREE, 0xd7eef2, { roughness: 0.12, metalness: 0.18, extra: { transparent: true, opacity: 0.7 } }),
@@ -1055,9 +1054,9 @@ function addCornerAtrium(THREE, group, site, y0, bodyH, mats) {
   const yaw = Math.atan2(x - cx, z - cz);
   const h = Math.min(bodyH * 0.78, 13.2);
   const atrium = new THREE.Mesh(new THREE.BoxGeometry(3.1, h, 3.1), mats.atrium);
-  // At 2W the loading bay ends against this corner. Recess its
+  // The 2W loading bay and Chong San Road meet the corners of 2W and 17W. Recess
   // glazing so the frame stays behind the kerb at vehicle height.
-  const outset = site.id === 'tech-2w' ? -1.55 : 0.85;
+  const outset = site.id === 'tech-2w' || site.id === 'tech-17w' ? -1.55 : 0.85;
   atrium.position.set(x + Math.sin(yaw) * outset, y0 + h * 0.5 + 1.4, z + Math.cos(yaw) * outset);
   atrium.rotation.y = yaw + 0.48;
   addMesh(group, atrium, false);
@@ -1858,25 +1857,8 @@ function buildParkGround(THREE, data, mats, podiumY) {
     addMesh(group, hedge, false);
   }
 
-  const west = SCIENCE_PARK_FOOTPRINT;
-  const highway = [];
-  for (let i = 0; i < west.length; i++) {
-    const a = west[i];
-    if (a[0] > 520) continue;
-    highway.push(a);
-  }
-  if (highway.length >= 2) {
-    for (let i = 0; i < highway.length - 1; i++) {
-      const [x0, z0] = surveyToScene(highway[i][0] - 18, highway[i][1]);
-      const [x1, z1] = surveyToScene(highway[i + 1][0] - 18, highway[i + 1][1]);
-      const len = Math.hypot(x1 - x0, z1 - z0);
-      if (len < 1) continue;
-      const road = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.08, len), mats.highway);
-      road.position.set((x0 + x1) / 2, podiumY + 0.18, (z0 + z1) / 2);
-      road.rotation.y = Math.atan2(x1 - x0, z1 - z0);
-      addMesh(group, road, false);
-    }
-  }
+  // Chong San Road and the Fo Yin connector are built by campus-roads.
+  // The podium outline doubles back across the offices here.
   return group;
 }
 
