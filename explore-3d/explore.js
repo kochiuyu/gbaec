@@ -496,9 +496,6 @@ let medicalCentre = null;
 let highwayRoot = null;
 let coastlineRoot = null;
 let cycleTrackRoot = null;
-let campusFootprints = [];
-let landmarkBoxes = [];
-let campusRoadLines = [];
 let fly = null;
 const EXTENT = campusExtent();
 const raycaster = new THREE.Raycaster();
@@ -599,12 +596,63 @@ function applyScene(key, t) {
   updateCampusFog();
 }
 
+function setupShuttlePicker(data) {
+  const select = document.getElementById('shuttle-service');
+  const access = document.getElementById('shuttle-access');
+  const summary = document.getElementById('shuttle-summary');
+  const list = document.getElementById('shuttle-stops');
+  const source = document.getElementById('shuttle-source');
+  const groups = new Map();
+  const stops = new Map(data.stops.map((stop) => [stop.id, stop.name]));
+  for (const route of data.routes) {
+    if (route.type !== 'shuttle') continue;
+    if (!groups.has(route.group)) {
+      const group = document.createElement('optgroup');
+      group.label = route.group;
+      groups.set(route.group, group);
+      select.append(group);
+    }
+    groups.get(route.group).append(new Option(route.shortName + ' · ' + route.name, route.id));
+  }
+  function choose() {
+    const route = data.routes.find((r) => r.id === select.value);
+    campusRoutes.selectShuttle(route.id);
+    const paid = route.group === 'Paid Shuttle Light Bus';
+    access.textContent = paid ? 'Visitors welcome · Paid shuttle · Approximate stops'
+      : 'CUHK students and staff only';
+    if (route.note) access.textContent += ' · ' + route.note;
+    const names = route.stops.map((id) => stops.get(id));
+    summary.textContent = names.length + ' stops · ' + names[0] + ' → ' + names.at(-1);
+    list.replaceChildren(...names.map((name) => {
+      const item = document.createElement('li');
+      item.textContent = name;
+      return item;
+    }));
+    source.href = route.official;
+    select.style.borderLeftColor = route.color;
+  }
+  document.getElementById('shuttle-find').addEventListener('click', () => {
+    const [bus] = campusRoutes.fleet;
+    if (!bus) return;
+    if (!bus.mesh.visible) campusRoutes.selectShuttle(select.value);
+    document.querySelector('#shuttle-panel details').open = false;
+    const { x, y, z } = bus.mesh.position;
+    state.mode = 'orbit';
+    jumpTo('cuhk-overview', { instant: true });
+    setCameraPose({ pos: [x + 10, y + 30, z + 18], look: [x, y, z], fov: 48 });
+    setStatus(select.selectedOptions[0].textContent + ' · Simulated shuttle');
+  });
+  select.addEventListener('change', choose);
+  choose();
+}
+
 function syncCampusRoutes() {
   if (!campusRoutes) return;
   const onRoute = state.sceneKey === 'route';
   campusRoutes.setTypeVisible('walking', onRoute && state.walkingOn);
   campusRoutes.setTypeVisible('shuttle', onRoute && state.shuttleOn);
   campusRoutes.setStopsVisible(onRoute && (state.walkingOn || state.shuttleOn));
+  document.getElementById('shuttle-panel').hidden = !onRoute || !state.shuttleOn;
   campusRoutes.group.visible = onRoute && (state.walkingOn || state.shuttleOn);
 }
 
@@ -864,254 +912,6 @@ function floorUnderPath(x, z, eyeY, sceneKey) {
 
 function drapePathOnFloor(points, sceneKey, lift) {
   return points.map((p) => new THREE.Vector3(p.x, floorUnderPath(p.x, p.z, p.y, sceneKey) + lift, p.z));
-}
-
-function pointInRing(x, z, ring) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const xi = ring[i][0];
-    const zi = ring[i][1];
-    const xj = ring[j][0];
-    const zj = ring[j][1];
-    const intersect = ((zi > z) !== (zj > z)) && (x < ((xj - xi) * (z - zi)) / ((zj - zi) || 1e-9) + xi);
-    if (intersect) inside = !inside;
-  }
-  return inside;
-}
-
-function distToRing(x, z, ring) {
-  let best = Infinity;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    const dx = b[0] - a[0];
-    const dz = b[1] - a[1];
-    const len2 = dx * dx + dz * dz || 1e-9;
-    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / len2));
-    best = Math.min(best, Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t)));
-  }
-  return best;
-}
-
-function buildCampusRoadLines(osmRoads) {
-  campusRoadLines = [];
-  for (const road of (osmRoads && osmRoads.roads) || []) {
-    const line = road.points || road;
-    if (!line || line.length < 2) continue;
-    campusRoadLines.push(line.map(([east, south]) => surveyToScene(east, south)));
-  }
-}
-
-function nearestRoadPoint(x, z) {
-  let best = null;
-  let bestD = Infinity;
-  for (const line of campusRoadLines) {
-    for (let i = 0; i < line.length - 1; i++) {
-      const a = line[i];
-      const b = line[i + 1];
-      const dx = b[0] - a[0];
-      const dz = b[1] - a[1];
-      const len2 = dx * dx + dz * dz || 1e-9;
-      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / len2));
-      const px = a[0] + dx * t;
-      const pz = a[1] + dz * t;
-      const d = Math.hypot(x - px, z - pz);
-      if (d < bestD) {
-        const len = Math.hypot(dx, dz) || 1;
-        bestD = d;
-        best = { x: px, z: pz, d, tx: dx / len, tz: dz / len };
-      }
-    }
-  }
-  return best;
-}
-
-function inStationHero(x, z) {
-  const east = 636 + x / 0.55;
-  const south = 2529 + (z - 50) / 0.55;
-  return east >= 560 && east <= 810 && south >= 2340 && south <= 2740;
-}
-
-function buildCampusFootprints(data) {
-  campusFootprints = [];
-  for (const building of data.buildings || []) {
-    if (!building.r || building.r.length < 3) continue;
-    const ring = building.r.map(([east, south]) => surveyToScene(east, south));
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minZ = Infinity;
-    let maxZ = -Infinity;
-    for (const [x, z] of ring) {
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x);
-      minZ = Math.min(minZ, z);
-      maxZ = Math.max(maxZ, z);
-    }
-    campusFootprints.push({ ring, minX, maxX, minZ, maxZ });
-  }
-}
-
-function collectLandmarkBoxes() {
-  landmarkBoxes = [];
-  const roots = [landmarkRoot, harbourRoot, campusRailway && campusRailway.group, runtime && runtime.route];
-  for (const root of roots) {
-    if (!root) continue;
-    root.updateMatrixWorld(true);
-    root.traverse((obj) => {
-      if (!obj.isMesh || !obj.geometry) return;
-      if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
-      const box = obj.geometry.boundingBox.clone().applyMatrix4(obj.matrixWorld);
-      const height = box.max.y - box.min.y;
-      const width = box.max.x - box.min.x;
-      const depth = box.max.z - box.min.z;
-      // Keep building-sized landmark masses. Merged campus batches report
-      // AABBs hundreds of metres across and would mark every road blocked.
-      if (height < 2.2) return;
-      if ((width > 100 && depth > 100) || width > 180 || depth > 180) return;
-      landmarkBoxes.push(box);
-    });
-  }
-}
-
-function roadSurfaceY(x, z, hintY) {
-  if (campusRoot && campusRoot.userData.getGroundY) {
-    const ground = campusRoot.userData.getGroundY(x, z);
-    // Match campus-roads deck height, including the raised station / hero pad.
-    let deck = ground + 0.1;
-    if (ground < -0.04) deck = Math.max(deck, 0.13);
-    return deck;
-  }
-  return Number.isFinite(hintY) ? hintY : 0;
-}
-
-function boxBlocksShuttle(box, x, z, y, pad) {
-  const spanX = box.max.x - box.min.x;
-  const spanZ = box.max.z - box.min.z;
-  if ((spanX > 100 && spanZ > 100) || spanX > 180 || spanZ > 180) return false;
-  // Lamps and thin posts only block a sample that sits on the post itself.
-  const thin = spanX < 0.85 && spanZ < 0.85;
-  const usePad = thin ? 0.2 : pad;
-  if (x < box.min.x - usePad || x > box.max.x + usePad || z < box.min.z - usePad || z > box.max.z + usePad) {
-    return false;
-  }
-  if (y > box.max.y - 0.15) return false;
-  // Canopies, covered walks, and tree crowns sit above the shuttle roof.
-  if (box.min.y > y + 2.65) return false;
-  return true;
-}
-
-function shuttleBlocked(x, z, y = 0) {
-  const pad = 1.65;
-  for (const footprint of campusFootprints) {
-    if (x < footprint.minX - pad || x > footprint.maxX + pad || z < footprint.minZ - pad || z > footprint.maxZ + pad) {
-      continue;
-    }
-    if (pointInRing(x, z, footprint.ring) || distToRing(x, z, footprint.ring) < pad) return true;
-  }
-  for (const box of landmarkBoxes) {
-    if (boxBlocksShuttle(box, x, z, y, pad)) return true;
-  }
-  return false;
-}
-
-function shuttleOccupies(x, z, y, tx, tz) {
-  // Station canopies sit close to the authored roads, so keep the hero pad on
-  // a centre-point test and use the full bus body only on campus roads.
-  if (inStationHero(x, z)) return shuttleBlocked(x, z, y);
-  const len = Math.hypot(tx, tz) || 1;
-  const fx = tx / len;
-  const fz = tz / len;
-  const px = -fz;
-  const pz = fx;
-  // Cover the scaled bus body: about 8.4 m long and 2.3 m wide.
-  const samples = [
-    [0, 0],
-    [3.4, 0],
-    [-3.4, 0],
-    [1.7, 0],
-    [-1.7, 0],
-    [0, 1.15],
-    [0, -1.15],
-    [3.0, 1.0],
-    [3.0, -1.0],
-    [-3.0, 1.0],
-    [-3.0, -1.0],
-  ];
-  for (const [along, side] of samples) {
-    const sx = x + fx * along + px * side;
-    const sz = z + fz * along + pz * side;
-    if (shuttleBlocked(sx, sz, y)) return true;
-  }
-  return false;
-}
-
-function stationRoadX(z) {
-  // Centreline of the open carriageway east of the Exit B canopy.
-  const keys = [[8, -6.4], [-8, -5.7], [-20, -3.8], [-32, -2.0], [-44, -1.4]];
-  if (z >= keys[0][0]) return keys[0][1];
-  if (z <= keys[keys.length - 1][0]) return keys[keys.length - 1][1];
-  for (let i = 0; i < keys.length - 1; i++) {
-    const [z0, x0] = keys[i];
-    const [z1, x1] = keys[i + 1];
-    if (z <= z0 && z >= z1) {
-      const t = (z0 - z) / (z0 - z1);
-      return x0 + (x1 - x0) * t;
-    }
-  }
-  return -5.7;
-}
-
-function stationOpenRoad(x, z) {
-  // The authored station loop runs under the Exit B canopy and the elevated
-  // platform. Shift that stretch onto the open carriageway just east of it.
-  if (x >= -4.4 || x <= -40 || z <= -44 || z >= 8) return null;
-  const edge = Math.min((-4.4 - x) / 3.2, (x + 40) / 4, (z + 44) / 6, (8 - z) / 6, 1);
-  const w = Math.max(0, Math.min(1, edge));
-  if (w <= 0) return null;
-  const roadX = stationRoadX(z);
-  return { x: x + (roadX - x) * w, z };
-}
-
-function clearShuttlePath(x, y, z, tx, tz) {
-  const heading = Math.hypot(tx, tz) || 1;
-  const hx = tx / heading;
-  const hz = tz / heading;
-  const openRoad = stationOpenRoad(x, z);
-  if (openRoad) return openRoad;
-  // Pull campus-road samples back onto the carriageway. The station hero pad
-  // uses Rev 91 roads, so leave those samples on their authored alignment.
-  if (!inStationHero(x, z)) {
-    const road = nearestRoadPoint(x, z);
-    // Only a short snap belongs on the carriageway. A distant OSM segment
-    // would pull the authored shuttle loop off its campus road.
-    if (road && road.d > 0.85 && road.d < 6.5) {
-      const align = Math.abs(road.tx * hx + road.tz * hz);
-      const ry = roadSurfaceY(road.x, road.z, y);
-      if (align > 0.35 && !shuttleOccupies(road.x, road.z, ry, road.tx, road.tz)) {
-        return { x: road.x, z: road.z };
-      }
-    }
-  }
-  if (!shuttleOccupies(x, z, y, hx, hz)) return { x, z };
-  // A blocked sample steps sideways only far enough to clear a wall or corner.
-  const px = -hz;
-  const pz = hx;
-  const tryPoint = (nx, nz) => {
-    const ny = roadSurfaceY(nx, nz, y);
-    if (shuttleOccupies(nx, nz, ny, hx, hz)) return null;
-    if (!inStationHero(nx, nz)) {
-      const road = nearestRoadPoint(nx, nz);
-      if (road && road.d > 7.5) return null;
-    }
-    return { x: nx, z: nz };
-  };
-  for (const dist of [1.6, 2.6, 3.6, 4.8, 6.2, 7.6]) {
-    for (const sign of [1, -1]) {
-      const hit = tryPoint(x + px * dist * sign, z + pz * dist * sign);
-      if (hit) return hit;
-    }
-  }
-  return { x, z };
 }
 
 function buildRouteLines() {
@@ -1826,6 +1626,10 @@ function bindUi() {
     if (!btn) return;
     btn.addEventListener('click', () => {
       const next = type === 'walking' ? !state.walkingOn : !state.shuttleOn;
+      if (type === 'shuttle' && next) {
+        setDrawer(false);
+        if (state.sceneKey !== 'route') jumpTo('overview', { instant: true });
+      }
       setRouteType(type, next);
     });
   };
@@ -2003,8 +1807,6 @@ async function boot() {
     if (!r.ok) throw new Error('Could not load OSM campus roads');
     return r.json();
   });
-  buildCampusFootprints(campusData);
-  buildCampusRoadLines(osmRoads);
   const routesData = await fetch('./data/cuhk-routes.json').then((r) => {
     if (!r.ok) throw new Error('Could not load CUHK campus routes');
     return r.json();
@@ -2138,21 +1940,12 @@ async function boot() {
   });
   runtime.scene.add(cycleTrackRoot);
   runtime.scene.updateMatrixWorld(true);
-  collectLandmarkBoxes();
   campusRoutes = createCampusRoutesLayer(THREE, routesData, {
-    walkingRadius: 0.28,
-    shuttleRadius: 0.2,
-    walkingLift: 0.16,
-    shuttleLift: 0.1,
-    busCountPerRoute: 2,
-    busSpeed: 5.6,
-    groundAt: roadSurfaceY,
-    clearPath: clearShuttlePath,
-    roadAt: (x, z) => {
-      const road = nearestRoadPoint(x, z);
-      return road && road.d < 5.2 ? road : null;
-    },
+    roads: campusRoads.userData.shuttleRoads,
+    roadGeometry: campusRoads.getObjectByName('campus-roads').geometry,
+    toScene: surveyToScene,
   });
+  setupShuttlePicker(routesData);
   runtime.scene.add(campusRoutes.group);
   setRouteType('walking', false);
   setRouteType('shuttle', false);

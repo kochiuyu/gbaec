@@ -4349,6 +4349,9 @@ export function createCampusRoads(THREE, options) {
 
   for (let i = 0; i < smoothedRoads.length; i++) {
     const line = smoothedRoads[i];
+    // The last 24 cm of Residence Road used to be dropped by dedupe.
+    // Keep the shared Lane 4 junction in both the asphalt and its grade.
+    if (roadIds[i] === RESIDENCE_MAIN) line[line.length - 1] = rawRoads[i].at(-1);
     const half = roadHalves[i];
     const sidewalk = half >= 2.0 && !LAI_PING_RING.has(roadIds[i]) && !POK_YIN_ARCS.has(roadIds[i]);
     const frames = framesFromSurvey(line);
@@ -4458,7 +4461,31 @@ export function createCampusRoads(THREE, options) {
           }
         }
       }
-      sections.push({ ...profile, frames: run });
+      sections.push({ ...profile, frames: run, way: roadIds[i] });
+    }
+  }
+
+  // Through streets split into two OSM ways need a common cross-section.
+  // Otherwise the independently calculated end caps leave a wedge of grass
+  // under the wheels on one side of the centreline.
+  for (const [incoming, outgoing, reversed] of [
+    ['33412273', '195863152'], ['516258172', '136991884'],
+    ['561810755', '561427008', true], ['561427003', '188007448'],
+  ]) {
+    const a = sections.find((s) => s.way === incoming)?.frames.at(-1);
+    const b = sections.find((s) => s.way === outgoing)?.frames.at(reversed ? -1 : 0);
+    if (!a || !b || hypot2(a.e, a.s, b.e, b.s) > 0.01) continue;
+    // At New Asia the curved side ends in a short, tightly spaced fan.
+    // Match the straight side to it, leaving the fan unfolded.
+    const dx = reversed ? -b.tx : a.tx + b.tx;
+    const dz = reversed ? -b.tz : a.tz + b.tz;
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-6) continue;
+    for (const f of [a, b]) {
+      const scale = (f === b && reversed ? -1 : 1) / len;
+      f.tx = f.nz = dx * scale;
+      f.tz = dz * scale;
+      f.nx = -f.tz;
     }
   }
 
@@ -4475,8 +4502,17 @@ export function createCampusRoads(THREE, options) {
   const descent = sections.filter((section) => section.laiPing);
   for (const section of descent) section.samples = roadProfile(section.frames, getGroundY, section);
   matchRoadGrades(descent, 0.58);
+  // Retain only the drivable sections needed by the route overlay.
+  // buildRoad returns the samples used to construct the actual asphalt.
+  const shuttleWays = new Set(routesData?.routes?.flatMap((r) => r.legs?.map(([id]) => id) || []));
+  const shuttleRoads = new Map();
   for (const section of sections) {
-    buildRoad(buffers, section.frames, getGroundY, section);
+    const samples = buildRoad(buffers, section.frames, getGroundY, section);
+    if (shuttleWays.has(section.way)) {
+      if (!shuttleRoads.has(section.way)) shuttleRoads.set(section.way, []);
+      shuttleRoads.get(section.way).push(samples.map(({ frame: { e, s, x, z }, h }) =>
+        ({ e, s, x, z, y: h.deck })));
+    }
     if (!section.flyover && !section.medical && !section.covered && !section.bridge) addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
   }
 
@@ -4622,11 +4658,8 @@ export function createCampusRoads(THREE, options) {
 
   // East Rail and Tolo Highway / Tai Po Road are owned by campus-railway.js and campus-highways.js.
 
-  const shuttleStops = (routesData && routesData.stops ? routesData.stops : []).filter((stop) => {
-    const kind = stop.kind || '';
-    return kind === 'shuttle' || kind === 'both';
-  });
-  for (const stop of shuttleStops) {
+  // Physical laybys are independent of service variants and map markers.
+  for (const stop of routesData?.shelters || []) {
     const survey = stop.survey || sceneToSurvey(stop.pos[0], stop.pos[2]);
     if (inHero(survey[0], survey[1], 6) || inStationCore(survey[0], survey[1])) continue;
     const hit = nearestOnLines(survey[0], survey[1], surveyRoads);
@@ -4673,6 +4706,7 @@ export function createCampusRoads(THREE, options) {
   group.userData.roadCount = renderedRoadCount;
   group.userData.junctionCount = renderedJunctionCount;
   group.userData.stopCount = group.children.filter((child) => child.name.startsWith('shuttle-stop-')).length;
+  group.userData.shuttleRoads = shuttleRoads;
   group.userData.surveyRoads = surveyRoads;
   return group;
 }

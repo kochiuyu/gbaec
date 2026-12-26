@@ -53,6 +53,20 @@
         <button type="button" id="toggle-shuttle" class="chip" aria-pressed="false">Shuttles</button>
         <button type="button" id="drawer-toggle" class="chip" aria-expanded="true" aria-controls="control-drawer">Places</button>
       </div>
+      <section id="shuttle-panel" aria-label="Shuttle service" hidden>
+        <label class="sr-only" for="shuttle-service">Choose a campus bus</label>
+        <div class="shuttle-controls">
+          <select id="shuttle-service"></select>
+          <button type="button" class="chip" id="shuttle-find">Find bus</button>
+        </div>
+        <p id="shuttle-access" aria-live="polite"></p>
+        <details>
+          <summary id="shuttle-summary"></summary>
+          <ol id="shuttle-stops"></ol>
+          <a id="shuttle-source" target="_blank" rel="noopener">CUHK timetable and service notes ↗</a>
+          <p>Illustrative routes. Stops may vary by departure. Road data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+        </details>
+      </section>
     </div>
 
     <aside id="control-drawer" class="control-drawer is-open" aria-label="Landmarks and controls">
@@ -65,7 +79,7 @@
         <p class="waypoint-group">Campus routes</p>
         <div class="drawer-route-toggles">
           <button type="button" id="drawer-toggle-walking" class="chip" aria-pressed="false">Walking routes</button>
-          <button type="button" id="drawer-toggle-shuttle" class="chip" aria-pressed="false">Shuttle 1A·1B, 2, 3</button>
+          <button type="button" id="drawer-toggle-shuttle" class="chip" aria-pressed="false">Shuttles</button>
         </div>
       </div>
       <p class="drawer-help" id="mode-help">Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan.</p>
