@@ -634,7 +634,19 @@ const HUA_LIEN_TURN = [568.3, 1996.6];
 const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
+const CHEUNG_SHUE_TAN = '157735220';
+const VILLAGE_BEND = new Set([CHEUNG_SHUE_TAN, '935023446', '935023447']);
+
 function fitCampusRoad(id, line) {
+  if (id === CHEUNG_SHUE_TAN) {
+    // Restore the intermediate mapped points on the village bend. The
+    // long chord between the two short turns pulled the spline backwards.
+    return [
+      line[0], [-411.3, 1064.7], line[1], line[2], [-373.7, 1044.2],
+      [-355, 1031.6], [-342.3, 1023.4], line[3], [-335.2, 1020.7],
+      line[4], [-330.1, 1022.4], [-328.3, 1023.8], line[5],
+    ];
+  }
   if (EAST_SERVICE.has(id)) {
     // Keep the long leg west of 2E from pulling both hairpins back
     // over the access road. Reinstate the two 5E junctions on the way.
@@ -2312,6 +2324,8 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (e < -315 && s > 1015 && s < 1080
+    && (hypot2(e, s, -417.2, 1064.7) < 9 || hypot2(e, s, -326.1, 1026.1) < 9)) return true;
   if (s > 1245 && s < 1270 && hypot2(e, s, 16.6, 1258) < 10) return true;
   if (s > 1685 && s < 1743 && e < -75 && e > -186
     && (hypot2(e, s, -158, 1723) < 8 || hypot2(e, s, -130.1, 1725.5) < 8
@@ -3790,6 +3804,7 @@ function addStationInterchange(group, buffers, getGroundY) {
 // Preserve junction samples where roads share a grade. On the hillside,
 // also sample the rendered terrain at the edges of each road section.
 const GRADED_JUNCTIONS = new Set([
+  ...VILLAGE_BEND,
   HALL_FOUR_ENTRY.id, HALL_FOUR_LOOP, ...FUNG_KING_HEY_LANES,
   ...SHORE_DRIVES, ...PARK_SPINE, PARK_CROSSING, ...BIOTECHNOLOGY_ROADS, VILLAGE_PATH,
   ...POSTGRADUATE_ROADS, ...CHAK_SOUTH, ...BIOMEDICAL_ROADS, ...SHAW_ROADS, RESIDENCE_LANE_ONE,
@@ -3814,6 +3829,7 @@ const MATCHED_ROAD_GRADES = new Set([
   ...INNOPORT_LANES,
 ]);
 const CONTINUOUS_SKIRTS = new Set([
+  ...VILLAGE_BEND,
   VILLAGE_PATH, WEST_CIRCUIT, SHAW_LANE, RESIDENCE_LANE_ONE, RESIDENCE_LANE_TWO, ...LIBRARY_ROADS,
   '41384949', '41384950', UNITED_ROAD, UNITED_CRESCENT, RESIDENCE_THREE, RESIDENCE_MAIN,
   ...RESIDENCE_LANES,
@@ -3993,6 +4009,7 @@ export function createCampusRoads(THREE, options) {
       roadHalves.push(SINGLE_LANE_HALF);
       roadMargins.push(0.8);
     }
+    if (VILLAGE_BEND.has(id)) bendSteps.set(rawRoads.length, 0.55);
     if (SHAW_ROADS.has(id)) bendSteps.set(rawRoads.length, 0.62);
     if (UNITED_ARMS.has(id)) bendSteps.set(rawRoads.length, 0.57);
     if (id === NEW_ASIA_ROAD || id === CENTRAL_AVENUE_EAST) bendSteps.set(rawRoads.length, 0.8);
@@ -4038,7 +4055,8 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend || id === '1424818903') bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = id === MEDICAL_DRIVE || id === PIER_SLIP || id === WEST_ARCADE || PARK_SERVICE.has(id) || id === '962850266' || id === '1481293106' || id === '1213043953' || id === '138220803'
+    const single = VILLAGE_BEND.has(id)
+      || id === MEDICAL_DRIVE || id === PIER_SLIP || id === WEST_ARCADE || PARK_SERVICE.has(id) || id === '962850266' || id === '1481293106' || id === '1213043953' || id === '138220803'
       || id === '936110793' || id === '135787437' || id === '135787429' || RESIDENCE_LANES.has(id) || id === CHU_DRIVE || id === STORES_LANE || id === ESTATES_DRIVE.id || id === CHENG_MING_SPUR || id === '970266664' || id === '970266665'
       || id === MORNINGSIDE_DRIVE || id === POMMERENKE_BRIDGE || id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
       || id === STATION_WEST || INNOPORT_LANES.has(id)
