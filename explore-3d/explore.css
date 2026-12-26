@@ -889,3 +889,22 @@
 #trip-access a { color: inherit; }
 #trip-dialog .trip-pair label { min-width: 0; }
 #trip-dialog .trip-pair select { text-overflow: ellipsis; }
+
+#daylight { border: 0; margin: .65rem 0 .25rem; padding: 0; min-inline-size: 0; }
+#daylight legend { width: 100%; padding: 0; font: 700 .86rem var(--sans); color: var(--plum); }
+#daylight legend span { float: right; color: var(--muted); font: 400 .76rem var(--sans); }
+#daylight div { display: grid; grid-template-columns: 1fr .9fr 1.38fr; gap: 3px; margin-top: .4rem; }
+#daylight button {
+  min-height: 46px;
+  padding: .27rem .08rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f5f2f6;
+  color: var(--plum);
+  font: 700 .78rem var(--sans);
+  cursor: pointer;
+}
+#daylight small { display: block; margin-top: .08rem; font: 400 .72rem var(--sans); }
+#daylight button[aria-pressed="true"] { background: var(--plum); color: white; }
+#daylight button:focus-visible { outline: 3px solid #bc8846; outline-offset: 1px; }
+.control-drawer.is-browsing #daylight { display: none; }

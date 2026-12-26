@@ -59,8 +59,8 @@ export function cameraPose(tSec) {
   };
 }
 
-export function renderExplore() {
-  updateSunShadow();
+export function renderExplore(direction, terrain) {
+  updateSunShadow(direction, terrain);
   renderer.render(scene, camera);
 }
 
@@ -6410,7 +6410,7 @@ function setupLights(sc) {
   sc.add(fill);
 }
 
-function updateSunShadow() {
+function updateSunShadow(direction, terrain) {
   const origin = camera.position;
   const dir = new THREE.Vector3();
   camera.getWorldDirection(dir);
@@ -6422,16 +6422,35 @@ function updateSunShadow() {
   near.y = Math.min(origin.y, 6);
   const focus = near.lerp(ahead, 0.45);
   focus.y = Math.min(Math.max(focus.y, 0.5), 8);
-  sun.position.copy(focus).add(sunOffset);
+  let span = THREE.MathUtils.clamp(lookDist * 0.55 + 12, 18, 120);
+  let offset = sunOffset;
+  if (direction) {
+    // Fit the interactive shadow frustum around the hillside being viewed.
+    // Video frames, the lift and corridor retain their authored lighting.
+    const floor = terrain(origin.x, origin.z);
+    let reach = 20;
+    if (dir.y < -.1) {
+      for (let i = 0; i < 3; i++) {
+        const ground = i ? terrain(focus.x, focus.z) : floor;
+        reach = THREE.MathUtils.clamp((ground - origin.y) / dir.y, 12, 950);
+        focus.copy(origin).addScaledVector(dir, reach);
+      }
+    } else {
+      focus.copy(origin).addScaledVector(dir, reach);
+    }
+    focus.y = terrain(focus.x, focus.z);
+    span = THREE.MathUtils.clamp(reach * .78 + 25, 38, 510);
+    offset = new THREE.Vector3().fromArray(direction).multiplyScalar(span * 2 + 90);
+  }
+  sun.position.copy(focus).add(offset);
   sun.target.position.copy(focus);
-  const span = THREE.MathUtils.clamp(lookDist * 0.55 + 12, 18, 120);
   const shadowCam = sun.shadow.camera;
   shadowCam.left = -span;
   shadowCam.right = span;
   shadowCam.top = span;
   shadowCam.bottom = -span;
   shadowCam.near = 0.5;
-  shadowCam.far = sunOffset.length() + span * 2.4;
+  shadowCam.far = offset.length() + span * 2.4;
   shadowCam.updateProjectionMatrix();
 }
 

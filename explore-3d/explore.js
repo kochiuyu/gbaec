@@ -3,6 +3,7 @@
  * Reuses the Rev 91 walkthrough scene in ./scene/walkthrough.js; video rendering stays on renderAt().
  */
 import * as THREE from 'three';
+import { bindDaylight, daylight } from './daylight.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   init,
@@ -493,6 +494,7 @@ let routeRibbon = null;
 let corridorRibbon = null;
 let campusRoot = null;
 let campusSampler = null;
+let sunlight = daylight.morning;
 let surfaces, solidWall;
 let landmarkRoot = null;
 let staticBatchRoot = null;
@@ -572,6 +574,7 @@ function currentHelp() {
 }
 
 function syncModeUi() {
+  document.getElementById('daylight').hidden = state.mode === 'guide' || isInteriorView();
   document.querySelectorAll('.mode-btn').forEach((btn) => {
     const on = btn.dataset.mode === state.mode;
     btn.classList.toggle('is-active', on);
@@ -588,6 +591,7 @@ function syncModeUi() {
 function applyScene(key, t) {
   state.sceneKey = key;
   state.sceneT = t;
+  document.getElementById('daylight').hidden = state.mode === 'guide' || isInteriorView();
   applyExploreScene(key, t);
   if (routeLine) routeLine.visible = false;
   if (corridorLine) corridorLine.visible = false;
@@ -653,6 +657,7 @@ function setRouteType(type, on) {
 function updateCampusFog() {
   if (!runtime || !runtime.scene) return;
   updateCampusAtmosphere(runtime, {
+    sunlight,
     sceneKey: state.sceneKey,
     mode: state.mode,
     waypointId: state.waypointId,
@@ -1871,7 +1876,8 @@ function tick(ts) {
       || (state.mode === 'walk' && runtime.camera.position.x > -31);
     if (medicalCentre) medicalCentre.visible = !stationBackdrop.visible;
   }
-  renderExplore();
+  renderExplore(state.sceneKey === 'route' && state.mode !== 'guide' && !isInteriorView()
+    ? sunlight.direction : null, surfaces.terrain);
   // applyExploreScene paints the Rev 91 beige sky; restore campus daylight after it.
   updateCampusFog();
   updateLabels();
@@ -2154,6 +2160,10 @@ async function boot() {
   buildRouteLines();
   buildLabels();
   buildCampusLabels();
+  bindDaylight(value => {
+    sunlight = value;
+    updateCampusFog();
+  });
   bindUi();
   bindInput();
   jumpTo('overview', { instant: true });

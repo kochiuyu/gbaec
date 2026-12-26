@@ -38,7 +38,7 @@ const WATER_DEEP = new THREE.Color(0x2c5d78);
 const WATER_NEAR = new THREE.Color(0x3a7391);
 
 const REV91_WAYPOINTS = new Set([
-  'overview', 'station', 'interchange', 'walk', 'lobby', 'lift', 'floor9', 'room928',
+  'lobby', 'lift', 'floor9', 'room928',
 ]);
 
 const atmosphereState = {
@@ -51,7 +51,6 @@ const atmosphereState = {
 
 const HK_SKY = 0xb7d4e8;
 const HK_FOG_FAR = 0xc7d6dc;
-const HK_FOG_NEAR = 0xc9dce8;
 const HK_HAZE = 0xd5ddd8;
 const SKY_DOME_SCALE = 34;
 const CAMERA_FAR_KEEP = 16800;
@@ -416,31 +415,34 @@ function facadeKind(heightM, east, south) {
   return t > 0.34 ? 'modernistWhiteGrid' : 'concreteRibbon';
 }
 
-function makeCampusSkyTex() {
+function makeCampusSkyTex(light) {
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = 512;
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#2f74b4');
+  g.addColorStop(0, light.sky);
   g.addColorStop(0.22, '#5aa0d0');
   g.addColorStop(0.42, '#8fc0de');
-  g.addColorStop(0.5, '#c5d6de');
+  g.addColorStop(0.5, light.haze);
   g.addColorStop(0.56, '#d7ddd4');
   g.addColorStop(0.64, '#c9d4d0');
   g.addColorStop(0.8, '#d5ddd8');
   g.addColorStop(1, '#cfd8d4');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 1024, 512);
-  const sx = 0.64 * 1024;
-  const sy = 0.30 * 512;
-  const glow = ctx.createRadialGradient(sx, sy, 6, sx, sy, 250);
-  glow.addColorStop(0, 'rgba(255, 250, 236, 0.96)');
-  glow.addColorStop(0.12, 'rgba(255, 232, 186, 0.42)');
-  glow.addColorStop(0.38, 'rgba(255, 220, 170, 0.12)');
-  glow.addColorStop(1, 'rgba(255, 220, 170, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 1024, 512);
+  // Three.js samples the dome from inside. Wrap the diffuse glow at
+  // the seam, particularly with the low western sun.
+  const sy = light.v * c.height;
+  for (const sx of [light.u * c.width, (light.u + 1) * c.width]) {
+    const glow = ctx.createRadialGradient(sx, sy, 6, sx, sy, 250);
+    glow.addColorStop(0, 'rgba(255, 250, 236, 0.96)');
+    glow.addColorStop(0.12, 'rgba(255, 232, 186, 0.42)');
+    glow.addColorStop(0.38, 'rgba(255, 220, 170, 0.12)');
+    glow.addColorStop(1, 'rgba(255, 220, 170, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 1024, 512);
+  }
   ctx.fillStyle = 'rgba(255,255,255,0.42)';
   const clouds = [
     [140, 108, 86, 20], [280, 92, 64, 16], [430, 124, 98, 22],
@@ -1556,10 +1558,11 @@ function recolorRidgeMesh(mesh) {
     const z = pos.getZ(i);
     const t = (y - minY) / span;
     const ny = nrm ? nrm.getY(i) : 1;
-    const nx = nrm ? nrm.getX(i) : 0;
-    const nz = nrm ? nrm.getZ(i) : 0;
+
     const slope = 1 - Math.max(0, Math.min(1, ny));
-    const sun = Math.max(0, nx * 0.42 + nz * -0.18 + ny * 0.62);
+    // Keep only slope in the base colour. The standard material gets
+    // directional illumination from the current outdoor sun.
+    const sun = Math.max(0, ny * 0.62);
     const n = hash2(x * 0.017, z * 0.019);
     let c = valley.clone().lerp(forest, smoothstep(0.03, 0.28, t));
     if (pal.muted) {
@@ -2789,17 +2792,17 @@ function captureLightState(scene) {
   return atmosphereState.lights;
 }
 
-function applyHongKongDaylight(scene, on) {
+function applyHongKongDaylight(scene, on, light) {
   const stored = captureLightState(scene);
   if (on) {
     if (stored.hemi) {
       stored.hemi.color.setHex(0xc5def0);
       stored.hemi.groundColor.setHex(0x8f7d58);
-      stored.hemi.intensity = 0.62;
+      stored.hemi.intensity = light.ambient;
     }
     if (stored.sun) {
-      stored.sun.color.setHex(0xffe0b0);
-      stored.sun.intensity = 2.42;
+      stored.sun.color.setHex(light.light);
+      stored.sun.intensity = light.intensity;
     }
     if (stored.fill) {
       stored.fill.color.setHex(0xc5d8ea);
@@ -2849,7 +2852,7 @@ function expandSkyDome(dome, camera) {
 function campusAtmosphereWanted(sceneKey, mode, waypointId) {
   if (sceneKey !== 'route' || mode === 'guide') return false;
   // The default overview is a campus aerial, so it uses Hong Kong daylight.
-  // Close Rev 91 station and Room 928 waypoints keep the walkthrough sky.
+  // The lift and Room 928 keep their walkthrough sky.
   if (waypointId === 'overview') return true;
   if (REV91_WAYPOINTS.has(waypointId)) return false;
   return true;
@@ -2865,21 +2868,26 @@ export function updateCampusAtmosphere(runtime, view) {
   const dome = atmosphereState.skyDome;
   if (dome && dome.material) {
     if (!atmosphereState.originalMap) atmosphereState.originalMap = dome.material.map;
-    if (!atmosphereState.campusMap) atmosphereState.campusMap = makeCampusSkyTex();
+    if (wanted && atmosphereState.light !== view.sunlight) {
+      atmosphereState.light = view.sunlight;
+      atmosphereState.campusMap?.dispose();
+      atmosphereState.campusMap = makeCampusSkyTex(view.sunlight);
+    }
   }
 
   if (wanted) {
     const far = cameraY > 70 || String(view.waypointId || '').startsWith('cuhk')
       || ['yia', 'chungchi', 'mall', 'colleges', 'science-eng', 'new-asia', 'united-shaw', 'science-park', 'tolo-cycle'].includes(view.waypointId);
-    if (far) scene.fog = new THREE.FogExp2(HK_FOG_FAR, cameraY > 180 ? 0.000145 : 0.00019);
-    else scene.fog = new THREE.Fog(HK_FOG_NEAR, 220, 1280);
-    scene.background = new THREE.Color(far ? HK_HAZE : HK_SKY);
-    if (dome && atmosphereState.campusMap) {
+    const haze = view.sunlight.haze;
+    if (far) scene.fog = new THREE.FogExp2(haze, cameraY > 180 ? 0.000145 : 0.00019);
+    else scene.fog = new THREE.Fog(haze, 220, 1280);
+    scene.background = new THREE.Color(far ? haze : HK_SKY);
+    if (dome && atmosphereState.campusMap && dome.material.map !== atmosphereState.campusMap) {
       dome.material.map = atmosphereState.campusMap;
       dome.material.needsUpdate = true;
     }
     expandSkyDome(dome, runtime.camera);
-    applyHongKongDaylight(scene, true);
+    applyHongKongDaylight(scene, true, view.sunlight);
     atmosphereState.active = true;
   } else if (atmosphereState.active) {
     if (view.sceneKey === 'route' && view.mode !== 'guide') {
