@@ -1552,30 +1552,54 @@ function buildAtriumLink(THREE, site, mats, getGroundY, podiumY) {
   return group;
 }
 
-function buildGrandPlaza(THREE, site, mats, getGroundY, podiumY) {
+// Pedestrian boundary from OpenStreetMap way 733045761, in survey
+// metres. Keep the two west entrances and eastern stairs unobstructed.
+export const GRAND_PLAZA = [
+  [578.32, 821.72], [576.49, 817.92], [574.09, 821.61], [570.08, 822.48],
+  [568.6, 821.85], [564.09, 818.04], [563.41, 817.11], [564.16, 814.69],
+  [556.94, 815.12], [553.67, 816.15], [550.03, 818.99], [547.08, 822.58],
+  [546.24, 826.81], [547.25, 831.18], [547.4, 834.42], [547.47, 835.7],
+  [547.79, 840.22], [547.91, 841.99], [548.17, 843.07], [548.88, 845.95],
+  [557.23, 843.85], [562.19, 847.77], [563.66, 848.93], [566.16, 848.67],
+  [567.37, 848.55], [572.6, 847.16], [577.46, 843.75], [578.87, 842.09],
+  [580.38, 838.52], [580.68, 834.96], [580.68, 830.33], [579.18, 824.77],
+];
+
+function buildGrandPlaza(THREE, mats, podiumY) {
   const group = new THREE.Group();
   group.name = 'grand-plaza';
-  const [x, z] = surveyToScene(site.east, site.south);
-  const y = Math.max(podiumY, getGroundY(x, z)) + 0.05;
-  const pad = new THREE.Mesh(new THREE.CylinderGeometry(18.4, 19.1, 0.18, 32), mats.granite);
-  pad.position.set(x, y + 0.1, z);
-  addMesh(group, pad, false);
-  const lawn = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 6.4, 0.08, 24), mats.lawn);
-  lawn.position.set(x, y + 0.22, z);
+  group.userData.ring = GRAND_PLAZA;
+  addPlazaPad(THREE, group, GRAND_PLAZA, [], podiumY + 0.07,
+    mats.granite, 'grand-plaza-paving');
+  const y = podiumY + 0.27;
+  const [x, z] = surveyToScene(563.2, 832.2);
+  const lawn = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.65, 0.1, 36), mats.lawn);
+  lawn.position.set(x, y + 0.05, z);
   addMesh(group, lawn, false);
-  const hedge = new THREE.Mesh(new THREE.TorusGeometry(6.7, 0.18, 6, 24), mats.hedge);
+  const hedge = new THREE.Mesh(new THREE.TorusGeometry(2.68, 0.12, 8, 36), mats.hedge);
   hedge.rotation.x = Math.PI / 2;
-  hedge.position.set(x, y + 0.34, z);
+  hedge.position.set(x, y + 0.12, z);
   addMesh(group, hedge, false);
-  for (let j = 0; j < 7; j++) {
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(8.1 + j * 1.28, 0.46, 8, 32, Math.PI * 1.22),
-      j % 2 ? mats.granite : mats.wall,
-    );
-    ring.rotation.x = Math.PI / 2;
-    ring.rotation.z = 0.48;
-    ring.position.set(x, y + 0.3 + j * 0.2, z);
-    addMesh(group, ring, false);
+
+  // Estimated low stepped seats. Leave gaps across both axes so
+  // the connecting walks reach the central garden.
+  for (const start of [0.32, 1.95, 3.57, 5.08]) {
+    for (let j = 0; j < 3; j++) {
+      const height = (j + 1) * 0.18;
+      const outer = 4.62 + j * 0.57;
+      // Clip the sector to a narrow band and close both cut ends.
+      const arc = [];
+      for (const [radius, side] of [[outer, 1], [outer - 0.55, -1]]) {
+        for (let k = 0; k <= 12; k++) {
+          const angle = start + 0.82 * (side > 0 ? k : 12 - k) / 12;
+          arc.push([563.2 + Math.sin(angle) * radius / SCALE,
+            832.2 + Math.cos(angle) * radius / SCALE]);
+        }
+      }
+      const seat = new THREE.Mesh(extrudeRing(THREE, arc, [], height + 0.04, y - 0.04),
+        j === 1 ? mats.granite : mats.wall);
+      addMesh(group, seat);
+    }
   }
   return group;
 }
@@ -1845,7 +1869,6 @@ function buildCampusPlazas(THREE, data, mats, podiumY) {
   const walks = [
     [[700, 1004], [742, 978]],
     [[648, 968], [612, 948]],
-    [[548, 848], [572, 868]],
     [[868, 1088], [902, 1116]],
     [[792, 1096], [828, 1124]],
     [[500, 860], [528, 888]],
@@ -1885,7 +1908,7 @@ function buildCampusPlazas(THREE, data, mats, podiumY) {
 
   const palms = [
     [702, 1042, 1.65], [728, 1056, 1.72], [616, 986, 1.68],
-    [586, 964, 1.6], [542, 846, 1.7], [566, 822, 1.62],
+    [586, 964, 1.6], [540, 847, 1.7], [562, 811, 1.62],
     [852, 1142, 1.74], [892, 1064, 1.66], [814, 1156, 1.7],
     [486, 838, 1.68], [448, 898, 1.64], [412, 954, 1.72],
     [648, 876, 1.58], [768, 878, 1.6], [836, 1036, 1.66],
@@ -1934,7 +1957,6 @@ function buildParkGround(THREE, data, mats, podiumY) {
   addPlazaPad(THREE, group, PHASE1_PLAZA, [], plazaY, mats.granite, 'phase1-granite-plaza');
   addPlazaPad(THREE, group, PHASE2_PLAZA, lakeHole, plazaY, mats.granite, 'phase2-granite-plaza');
   addPlazaPad(THREE, group, PHASE3_PLAZA, [], plazaY, mats.granite, 'phase3-granite-plaza');
-  addPlazaPad(THREE, group, boxRing(SCIENCE_PARK_PHASE_BOXES.grandPlaza), [], plazaY + 0.01, mats.granite, 'grand-plaza-pad');
 
   group.add(waterMesh(THREE, WATERFRONT_LAWN, podiumY + 0.24, mats.lawn, 'waterfront-park-lawn'));
   group.add(waterMesh(THREE, LAKE_LAWN, podiumY + 0.242, mats.lawn, 'central-lake-lawn'));
@@ -1962,7 +1984,8 @@ function buildLandscape(THREE, data, mats, podiumY, onRoad) {
   const sites = data.sites || [];
   const y = podiumY + 0.24;
 
-  const blocked = (e, s, pad) => onRoad?.(e, s, pad) || occupiesBuilding(e, s, sites, pad)
+  const blocked = (e, s, pad) => onRoad?.(e, s, pad)
+    || pointInRing(e, s, GRAND_PLAZA) || distToRing(e, s, GRAND_PLAZA) < pad || occupiesBuilding(e, s, sites, pad)
     || pointInRing(e, s, AMPHITHEATRE_ROOF) || distToRing(e, s, AMPHITHEATRE_ROOF) <= pad + 1.5;
   function tree(e, s, scale) {
     if (blocked(e, s, 1.1) || !pointInRing(e, s, SCIENCE_PARK_FOOTPRINT)) return;
@@ -2360,7 +2383,7 @@ function labelAt(id, text, east, south, heightM, extra = {}) {
 export const SCIENCE_PARK_LABELS = [
   labelAt('science-park', 'Hong Kong Science Park', 760, 1040, 18, { band: 'far', priority: 9 }),
   labelAt('golden-egg', 'Golden Egg · Charles K. Kao Auditorium', 686, 966, 28, { band: 'mid', priority: 7 }),
-  labelAt('grand-plaza', 'Grand Plaza', 555, 833, 8, { band: 'far', priority: 12 }),
+  labelAt('grand-plaza', 'Grand Plaza', 563.2, 832.2, 8, { band: 'far', priority: 12 }),
 ];
 
 async function loadExteriors(helpers) {
@@ -2412,7 +2435,7 @@ export async function createScienceParkLandmarks(THREE, helpers = {}) {
       continue;
     }
     if (site.kind === 'plaza') {
-      root.add(buildGrandPlaza(THREE, site, mats, getGroundY, podiumY));
+      root.add(buildGrandPlaza(THREE, mats, podiumY));
       continue;
     }
     const mass = buildSurveyedMass(THREE, site, mats, getGroundY, podiumY);
