@@ -93,6 +93,12 @@ function collectRoadClearanceRings() {
     rings.push({ id: id || 'clearance', r: ring, replaces: opts.replaces, blocksWalks: opts.blocksWalks });
   };
 
+  // The road uses the built residence outlines. The offset records
+  // extend into the narrow lanes between the hostel wings.
+  const residenceCopies = {
+    'cuhk-university-residence-no-10': [44, 303],
+    'cuhk-university-residence-no-11': [84, 304],
+  };
   for (const b of HARBOUR_EXTERIOR_DATA.buildings || []) {
     // Use the roofs and raised terraces for pedestrian clearance. A
     // selection box can include public walkways and open courtyards.
@@ -101,7 +107,7 @@ function collectRoadClearanceRings() {
     const medicalWing = b.id === 'cuhk-choh-ming-li-basic-medical-sciences-building';
     push(b.id, b.roofSurvey, {
       blocksWalks: b.id !== 'cuhk-health-centre',
-      replaces: medicalWing ? [173, 274] : undefined,
+      replaces: medicalWing ? [173, 274] : residenceCopies[b.id],
     });
   }
   for (const s of scienceParkExteriors.sites || []) {
