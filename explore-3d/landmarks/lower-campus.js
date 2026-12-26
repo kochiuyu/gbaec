@@ -53,6 +53,14 @@ const STATION_SITES = [
   },
 ];
 
+// The two campus records overlap. The smaller ring agrees with
+// OSM 772869174 and leaves the eastern lane outside the building.
+const ESTATES_OFFICE = {
+  id: 'estates-office', name: 'Estates Management Office', buildingIds: [130, 398],
+  roofSurvey: [[846, 1779], [846, 1750], [859, 1750], [858, 1774], [858, 1779]],
+  h: 3.7, levels: 1,
+};
+
 const SPORTS = harbourSite('university-sports-centre', 'sports-centre', [177, 708]);
 const KWOK = harbourSite('kwok-sports', 'kwok-sports', [176, 704]);
 const MISSION_HIGH = harbourSite('pentecostal-mission-high', 'pentecostal-mission-hall-high-block-sir-cho-yiu-hall', [86, 689], [506, 1844]);
@@ -2041,7 +2049,7 @@ function buildStationShelter(THREE, mats, getGroundY, site) {
   return shelter;
 }
 
-function buildStationSite(THREE, mats, getGroundY, site) {
+function buildServiceBuilding(THREE, mats, getGroundY, site) {
   if (site.id === 'pond-crescent-shelter') return buildStationShelter(THREE, mats, getGroundY, site);
   if (site.levels) {
     return buildHillsideHall(THREE, mats, getGroundY, site, mats.stonePale, (face, span, h) => {
@@ -2316,6 +2324,7 @@ function labelAt(id, text, east, south, height, priority) {
 }
 
 export const LOWER_CAMPUS_EXCLUSIONS = [
+  { ...lowerExclusion(ESTATES_OFFICE), blocksWalks: true },
   ...STATION_SITES.map((site) => ({ ...lowerExclusion(site), blocksWalks: true })),
   lowerExclusion(LADY_HO_ROOF),
   lowerExclusion(MISSION_LOW),
@@ -2411,7 +2420,8 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildUniversitySportsCentre(THREE, mats, getGroundY));
   root.add(buildLowerCampusHostels(THREE, mats, getGroundY));
   root.add(buildMissionHalls(THREE, mats, getGroundY));
-  for (const site of STATION_SITES) root.add(buildStationSite(THREE, mats, getGroundY, site));
+  root.add(buildServiceBuilding(THREE, mats, getGroundY, ESTATES_OFFICE));
+  for (const site of STATION_SITES) root.add(buildServiceBuilding(THREE, mats, getGroundY, site));
   root.add(buildCytArrivalPlaza(THREE, mats, toScene, getGroundY));
   root.add(buildCuhkmcApron(THREE, mats, toScene, getGroundY));
   root.add(buildHyattGardenTerrace(THREE, mats, toScene, getGroundY));
