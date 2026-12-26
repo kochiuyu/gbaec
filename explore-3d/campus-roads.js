@@ -388,6 +388,12 @@ const RESEARCH_LOOP = { id: '1361096528', points: [
 const RESEARCH_DRIVES = new Set([RESEARCH_LOOP.id, '41384950', '134820396', '1230610504']);
 // The bundled road combines two ways at the three-arm junction.
 // Give the narrow village lane its own kerb and hillside profile.
+// Split the T at its mapped node. Smoothing both directions as
+// one line would fold the inner edge of the turn through the drive.
+const VILLAGE_SPUR = { id: '517791859-north', points: [
+  [-241.1, 1780], [-236.2, 1770.5], [-228.7, 1754.1],
+] };
+const VILLAGE_FORKS = new Set([VILLAGE_SPUR.id, '517791858', '517791859', '1201096772']);
 const WEST_VILLAGE = '517791860';
 const VILLAGE_RETURN = { id: '1201096778', points: [
   [-199.9, 1797.3], [-191.7, 1795.2], [-181.3, 1793.4], [-172.7, 1795.3],
@@ -611,6 +617,18 @@ function fitCampusRoad(id, line) {
     return [line[0], [977.2, 1955.2], [984, 1956.2], [988.4, 1956.9], [990.9, 1957.3],
       [993.38, 1957.69], [995.88, 1957.59], [998.15, 1956.54], [999.85, 1954.71],
       [1000.71, 1952.37], [1001.1, 1949.9], line.at(-1)];
+  }
+  if (id === '517791858') {
+    return [line[0], [-251.3, 1776.7], [-256.9, 1774.1], ...line.slice(2)];
+  }
+  if (id === '517791859') {
+    // Round the corner above the projecting bay of campus 463.
+    return [line[0], [-209.7, 1789.2], [-219.1, 1784.5], [-231.1, 1780],
+      [-237.2, 1779], line[3]];
+  }
+  if (id === '1201096772') {
+    return [line[0], [-252, 1762.7], line[1], line[2], line[3], line[4],
+      [-232.9, 1647.6], ...line.slice(5)];
   }
   if (id === WEST_VILLAGE) {
     return [
@@ -1975,6 +1993,8 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (s > 1762 && s < 1794 && e < -229
+    && (hypot2(e, s, -241.1, 1780) < 8 || hypot2(e, s, -251.3, 1776.7) < 8)) return true;
   if (s > 1782 && s < 1811 && e < -186 && hypot2(e, s, -199.9, 1797.3) < 10) return true;
   if (e < -223 && s < 1911 && hypot2(e, s, -249, 1887) < 17) return true;
   if (e > -195 && e < -147 && s > 2007 && s < 2047
@@ -3484,7 +3504,7 @@ export function createCampusRoads(THREE, options) {
   };
 
   const osmList = [...(osmRoads?.roads || [])];
-  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT, ...PARK_RAMP_ARMS, ...FO_YIN_NORTH, SUI_SLIP, YAT_EXIT, RESEARCH_LOOP, VILLAGE_RETURN]) {
+  for (const road of [...INNOPORT_YARD, ESTATES_DRIVE, WEST_LOADING, WEST_FRONT, ...PARK_RAMP_ARMS, ...FO_YIN_NORTH, SUI_SLIP, YAT_EXIT, RESEARCH_LOOP, VILLAGE_RETURN, VILLAGE_SPUR]) {
     if (!osmList.some((r) => String(r.id) === road.id)) osmList.push({ ...road, highway: 'service' });
   }
   const rawRoads = [];
@@ -3515,7 +3535,7 @@ export function createCampusRoads(THREE, options) {
     if (id === LIBRARY_RETURN || id === ADMIN_DRIVE || id === FULTON_DRIVE) bendSteps.set(rawRoads.length, 0.64);
     if (id === LEUNG_KAU_KUI_LOOP || id === FUNG_KING_HEY_SPUR) bendSteps.set(rawRoads.length, 0.52);
     if (id === FUNG_KING_HEY_DRIVE || id === '230238512') bendSteps.set(rawRoads.length, 0.55);
-    if (id === WEST_VILLAGE || id === VILLAGE_RETURN.id) bendSteps.set(rawRoads.length, 0.48);
+    if (id === WEST_VILLAGE || id === VILLAGE_RETURN.id || VILLAGE_FORKS.has(id)) bendSteps.set(rawRoads.length, 0.48);
     if (id === HIGH_VIEW || id === HIGH_VIEW_GATE || id === HIGH_VIEW_CIRCLE) bendSteps.set(rawRoads.length, 0.58);
     if (RESEARCH_DRIVES.has(id)) bendSteps.set(rawRoads.length, 0.48);
     if (YAT_LANES.has(id) || id === YAT_SPINE) bendSteps.set(rawRoads.length, 0.65);
@@ -3551,7 +3571,7 @@ export function createCampusRoads(THREE, options) {
       || id === STATION_WEST || INNOPORT_LANES.has(id)
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
       || id === CHUNG_CHI_HOSTELS || CHAK_ARMS.has(id) || SUI_LANES.has(id) || YAT_LANES.has(id)
-      || id === HIGH_VIEW_GATE || id === HIGH_VIEW_CIRCLE
+      || id === HIGH_VIEW_GATE || id === HIGH_VIEW_CIRCLE || VILLAGE_FORKS.has(id)
       || RESEARCH_DRIVES.has(id) || id === WATER_SPORTS_ACCESS || EAST_SERVICE.has(id) || narrowBend;
     // Two 3.35 m lanes on Chung Chi Road, two 3.65 m lanes per direction in Science Park.
     const width = id === VILLAGE_RETURN.id ? 1.55 * SCALE
@@ -3685,7 +3705,7 @@ export function createCampusRoads(THREE, options) {
         covered: roadIds[i] === MORNINGSIDE_DRIVE || roadIds[i] === LEE_WOO_SING_LOOP || roadIds[i] === LEE_WOO_SING_GATE,
         medical,
         flyover: CHAK_SPANS.has(roadIds[i]) ? roadIds[i] : null,
-        getTerrainY: medical || roadIds[i] === WEST_VILLAGE || roadIds[i] === VILLAGE_RETURN.id
+        getTerrainY: medical || VILLAGE_FORKS.has(roadIds[i]) || roadIds[i] === WEST_VILLAGE || roadIds[i] === VILLAGE_RETURN.id
           || roadIds[i] === HIGH_VIEW || roadIds[i] === HIGH_VIEW_GATE || roadIds[i] === HIGH_VIEW_CIRCLE
           || RESEARCH_DRIVES.has(roadIds[i])
           || YAT_LANES.has(roadIds[i]) || roadIds[i] === YAT_SPINE
