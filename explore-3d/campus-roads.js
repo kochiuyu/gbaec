@@ -2836,6 +2836,13 @@ export function createCampusRoads(THREE, options) {
       if (e === 117 && s === 1728) return [111, 1729];
       return [e, s];
     });
+    // Keep the walk between the gym entrances and the field apron.
+    const gymWalk = line[0][0] === 736 && line[0][1] === 1743;
+    if (gymWalk) {
+      walk = [line[0], [733, 1732], [737, 1728.6], [744, 1728.6], [753, 1728.6],
+        [765, 1728.3], [774, 1728.1], [784, 1728.1], [794, 1728.1], [803, 1728.2],
+        [809, 1730], [816, 1736], line[4], [821, 1758], [825, 1790], ...line.slice(5)];
+    }
     // The chapel's downhill portico extends past the survey wall.
     // Carry the walk around it and start the spur at the same path.
     if (line[0][0] === 284 && line[0][1] === 2154 && line[1][1] === 2126) {
@@ -2858,7 +2865,8 @@ export function createCampusRoads(THREE, options) {
       && line[1][0] === 862 && line[1][1] === 950) {
       walk = [[846, 922], [857, 930], [863, 937], [864, 944], [862, 950]];
     }
-    const smooth = smoothResample(walk, 4.5);
+    // Fine sampling keeps each clearance disc inside the narrow walk.
+    const smooth = smoothResample(walk, gymWalk ? 0.72 : 4.5);
     const frames = framesFromSurvey(smooth);
     const runs = contiguousRuns(frames, (f) => {
       // The paved verge widens at the station and Pond Crescent lay-bys.
@@ -2869,7 +2877,11 @@ export function createCampusRoads(THREE, options) {
     });
     for (const run of runs) {
       if (run.length < 2) continue;
-      const deckOf = (frame) => getGroundY(frame.x, frame.z) + 0.07;
+      const deckOf = (frame) => {
+        if (!gymWalk || !options.getTerrainY) return getGroundY(frame.x, frame.z) + 0.07;
+        return Math.max(...[-pathHalf, 0, pathHalf].map((offset) =>
+          options.getTerrainY(...offsetPoint(frame, offset)))) + 0.07;
+      };
       emitStrip(buffers.path, run, -pathHalf, pathHalf, deckOf, deckOf, 0, 1, crossesRoof);
     }
   }
