@@ -1080,12 +1080,31 @@ const MS_LOW_RING = [
   [626, 1771], [611, 1779], [599, 1782], [583, 1781], [581, 1795],
   [598, 1795], [598, 1799], [606, 1798],
 ];
+// Clip the three small overlaps in campus ring 25 at the party walls
+// of the Greenberg blocks. Keep the outside perimeter of the complex.
 const MS_DINING_RING = [
-  [648, 1766], [637, 1779], [627, 1786], [614, 1792], [605, 1794],
-  [606, 1802], [612, 1801], [613, 1810], [617, 1810], [618, 1815],
+  [648, 1766], [642.475983, 1772.528384], [643, 1773], [640.046154, 1775.4],
+  [637, 1779], [627, 1786], [614, 1792], [605, 1794],
+  [606, 1798], [606, 1802], [612, 1801], [613.2, 1810], [617, 1810], [618, 1815],
   [638, 1807], [651, 1798], [656, 1793], [654, 1790], [658, 1786],
   [659, 1788], [665, 1781], [666, 1779], [660, 1774], [660, 1772],
 ];
+// The roof surveys span a service lane. These inset foundations
+// follow the two sides of the covered drive, including its turning end.
+const MS_LOW_BASE = [
+  ...MS_LOW_RING.slice(3, 10), [586, 1795], [594, 1790.5], [602, 1789.6],
+  [610, 1790], [617, 1789.7], [626, 1786.3],
+];
+const MS_DINING_BASE = [
+  [648, 1766], [643, 1772], [645, 1771], [648, 1770], [651, 1771],
+  [653, 1775], [651, 1779], [644, 1786], [636, 1791], [628, 1795],
+  [619, 1798.5], [610, 1799], [606, 1799], ...MS_DINING_RING.slice(9),
+];
+export const MORNINGSIDE_BASES = [
+  { id: 'morningside-low-base', ring: MS_LOW_BASE, replaces: [217, 700] },
+  { id: 'morningside-dining-base', ring: MS_DINING_BASE, replaces: [25, 705] },
+];
+
 const SHHO_HO_TIM_RING = [
   [605, 1833], [564, 1839], [566, 1852], [597, 1847], [598, 1856], [608, 1854],
 ];
@@ -1195,14 +1214,28 @@ function buildSurveyHall(THREE, mats, getGroundY, spec) {
   return hall;
 }
 
+// Seat the inset foundation on the slope while keeping the upper
+// storeys in the survey frame. The cantilever closes the soffit.
+function seatCoveredWing(THREE, mats, getGroundY, roof, base, lift) {
+  const wing = seatSurveyMass(THREE, getGroundY, roof, 1);
+  const { ground, local } = wing.userData;
+  ground.maxY += lift;
+  wing.position.y = ground.maxY;
+  const footing = base.map(([e, s]) => [(e - ground.east) * SCALE, (s - ground.south) * SCALE]);
+  addSurveySkirt(THREE, wing, mats, footing, ground, 1);
+  const slab = extrudeLocalRing(THREE, local, 0.18, mats.msConcrete, false);
+  slab.position.y = -0.18;
+  wing.add(slab);
+  return wing;
+}
+
 function buildMorningside(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'morningside-college';
 
-  const low = seatSurveyMass(THREE, getGroundY, MS_LOW_RING);
+  const low = seatCoveredWing(THREE, mats, getGroundY, MS_LOW_RING, MS_LOW_BASE, 0.6);
   low.name = 'morningside-low-block';
   const lowH = 25.1 * SCALE;
-  addSurveySkirt(THREE, low, mats, low.userData.local, low.userData.ground);
   low.add(extrudeLocalRing(THREE, low.userData.local, lowH, mats.msSlabFacade, true));
   addRingWindows(THREE, low, low.userData.local, 0.4, lowH, 7, mats.glass, mats.msFrame);
   addSurveyRoof(THREE, low, mats, low.userData.local, lowH + 0.04, mats.msConcrete);
@@ -1233,10 +1266,10 @@ function buildMorningside(THREE, mats, getGroundY) {
   box(THREE, high, 2.6, 1.05, 2.1, mats.msConcrete, 0.8, highH + 0.7, -0.6);
   root.add(high);
 
-  const dining = seatSurveyMass(THREE, getGroundY, MS_DINING_RING);
+  // Raise the dining terrace one model storey over the turning end.
+  const dining = seatCoveredWing(THREE, mats, getGroundY, MS_DINING_RING, MS_DINING_BASE, 3.5);
   dining.name = 'morningside-dining-hall';
   const diningH = 5.8 * SCALE;
-  addSurveySkirt(THREE, dining, mats, dining.userData.local, dining.userData.ground);
   dining.add(extrudeLocalRing(THREE, dining.userData.local, diningH, mats.white, true));
   addRingWindows(THREE, dining, dining.userData.local, 0.25, diningH, 2, mats.glassLite, mats.metal);
   addRingColonnade(THREE, dining, mats, dining.userData.local, diningH * 0.42, true);
@@ -1250,6 +1283,13 @@ function buildMorningside(THREE, mats, getGroundY) {
   );
   terrace.position.y = diningH + 0.12;
   dining.add(terrace);
+  // Piers along the open side of the lane support the terrace overhang.
+  const dg = dining.userData.ground;
+  for (const [e, s] of [[614, 1798.1], [624, 1795.6], [635, 1790.8], [644, 1785.2], [652.2, 1776]]) {
+    const depth = dg.maxY - getGroundY(...surveyToScene(e, s)) + 0.6;
+    box(THREE, dining, 0.48, depth, 0.48, mats.msConcrete,
+      (e - dg.east) * SCALE, -depth / 2, (s - dg.south) * SCALE);
+  }
   root.add(dining);
 
   // 1/F bridge on the shared High / Low survey edge around (602, 1798).

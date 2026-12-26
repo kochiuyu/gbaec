@@ -1925,13 +1925,13 @@ function buildMorningsideSurrounds(THREE, mats, toScene, getGroundY) {
   g.name = 'morningside-surrounds';
   // East dining terrace overlooks the sports field; seat each piece on the slope.
   const spots = [
-    { kind: 'pave', east: 652.4, south: 1794.8, w: 8.6, d: 3.4 },
-    { kind: 'pave', east: 644.8, south: 1804.6, w: 7.2, d: 3.1 },
-    { kind: 'planter', east: 656.8, south: 1788.4, w: 3.4, d: 1.5 },
-    { kind: 'planter', east: 648.2, south: 1809.2, w: 3.2, d: 1.5 },
+    { kind: 'pave', east: 666, south: 1797, w: 7.0, d: 3.4 },
+    { kind: 'pave', east: 649, south: 1811, w: 6.2, d: 3.1 },
+    { kind: 'planter', east: 667, south: 1791, w: 3.4, d: 1.5 },
+    { kind: 'planter', east: 651, south: 1816, w: 3.2, d: 1.5 },
     { kind: 'tree', east: 658.6, south: 1799.6, sc: 1.02 },
     { kind: 'tree', east: 641.5, south: 1812.4, sc: 0.96 },
-    { kind: 'tree', east: 654.0, south: 1774.8, sc: 0.94 },
+    { kind: 'tree', east: 665, south: 1767, sc: 0.94 },
     { kind: 'tree', east: 628.4, south: 1818.6, sc: 0.98 },
   ];
   for (const spot of spots) {

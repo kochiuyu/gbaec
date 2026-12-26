@@ -35,6 +35,7 @@ import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import {
   SHAW_WEST_EXCLUSIONS,
+  MORNINGSIDE_BASES,
   HYATT_SHA_TIN,
   CUHK_MEDICAL_CENTRE,
 } from './landmarks/shaw-west.js';
@@ -112,6 +113,11 @@ function collectRoadClearanceRings() {
     });
   }
 
+  // Keep the high block mask. The other two wings span a covered
+  // service road, so only their footings obstruct ground-level travel.
+  for (const { id, ring, replaces } of MORNINGSIDE_BASES) {
+    push(id, ring, { replaces, blocksWalks: true });
+  }
   push('hkstp-amphitheatre', ScienceParkModule.AMPHITHEATRE_ROOF, { replaces: [392], blocksWalks: true });
   push('hyatt-sha-tin', HYATT_SHA_TIN?.ring, { force: true });
   push('cuhk-medical-centre', CUHK_MEDICAL_CENTRE?.ring, { force: true });
