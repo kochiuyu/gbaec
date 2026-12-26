@@ -57,3 +57,40 @@ python tools/verify_shuttle_tours.py
 The Node sweep uses each route's average segment length for ranking
 without a scene. The browser uses the actual road distances between
 visits and exercises selection, filters, route fitting and playback.
+
+## Rendered paths and levels
+
+After rebuilding the walking graph, use the **same OSM XML extract** with
+`python tools/bake_connections.py campus.osm`. This creates
+`cuhk-pedestrian.json` locally. The source, licence and attribution above
+apply to this companion database too. The graph includes local survey
+adjustments at Mei Yun Tang and the engineering buildings. Walk directions
+and the geometry renderer share the corrected coordinates.
+
+Each pedestrian run records its OSM way ID, kind, ordered graph indices and
+available bridge, layer, slope and stair metadata. Si Yuan Stairs retain
+their own centreline because the planner prunes the dead end. A bridge tag
+alone does not establish deck height. Only identified crossings with usable
+landings receive a new span. The custom engineering and lake decks supply
+their own walking surfaces.
+
+Stair counts, widths and elevations are approximate except where explicitly
+mapped. Steps rise above the rendered slope, with terrain skirts under the
+outer edges. New strips yield to existing pavement, building clearances,
+the authored station scene and road crossings. A counted run may therefore
+contribute only part of its length. Building approaches are still outdoor
+approximations. An elevated link through a building may require finding a
+lift or entrance on site.
+
+Run `node tools/verify_connections.mjs` and `node tools/verify_surfaces.mjs`
+before the browser tests. In the browser, `__explore.getSurfaceStats()`
+reports indexed triangles and the lengths of the newly drawn runs. Each
+feature entry contains the OSM ID, emitted section count and rounded length
+in survey metres.
+
+The walking preview uses bridge node pairs to select the upper deck.
+Ordinary crossing streets remain on the lower level. Four covered
+connections at the engineering buildings and United College interpolate
+between the bridge landings and the next known approaches. These are
+estimated profiles for the journey line. They do not specify the indoor
+lifts, stairs or floors a visitor should use.

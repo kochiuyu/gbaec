@@ -12,6 +12,7 @@ import {
   cameraPose,
   renderExplore,
 } from './scene/walkthrough.js';
+import { addConnections, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
@@ -182,6 +183,9 @@ function collectRoadClearanceRings() {
     ...SHAW_WEST_EXCLUSIONS,
   ]) {
     if (!item) continue;
+    // The rectangular label exclusion cuts the CYT east loop in two.
+    // The curved hotel and harbour survey masks above remain active.
+    if (item.id === 'hyatt-sha-tin' && HYATT_SHA_TIN?.ring) continue;
     if (item.id === 'lee-woo-sing-college') {
       for (const base of LWS_BASES) push(item.id, base, { replaces: item.buildingIds, blocksWalks: true });
       continue;
@@ -788,7 +792,6 @@ function clampOrbitTarget() {
   const t = controls.target;
   if (state.sceneKey === 'route') {
     t.x = THREE.MathUtils.clamp(t.x, EXTENT.minX + 20, EXTENT.maxX - 20);
-
     t.z = THREE.MathUtils.clamp(t.z, EXTENT.minZ + 20, EXTENT.maxZ - 20);
     const min = isInteriorView() ? 0.4 : Math.max(0.4, surfaces.terrain(t.x, t.z));
     t.y = THREE.MathUtils.clamp(t.y, min, Math.max(min, 90));
@@ -1928,11 +1931,13 @@ async function boot() {
     ...extraClearance.filter(item => item.blocksWalks),
   ]);
   const onRoad = roadSurfaceClearance(campusRoads);
+  const links = addConnections(THREE, campusRoads, surfaces, solidWall, onRoad);
+  const onWalk = makeBuildingClearance(links);
   // A trunk can clear the road while its crown hides a stop from above.
   // Allow for the largest hillside crown and the stop ring in survey metres.
   const bays = routesData.stops.filter((s) => s.kind === 'shuttle').map((s) => s.survey);
   applyCampusEnvironment(campusRoot, campusData, (east, south, pad) =>
-    onRoad(east, south, pad) || bays.some(([e, s]) => (east - e) ** 2 + (south - s) ** 2 < 8.5 ** 2));
+    onRoad(east, south, pad) || onWalk(east, south, pad) || bays.some(([e, s]) => (east - e) ** 2 + (south - s) ** 2 < 8.5 ** 2));
   const lakeMesh = campusRoot.getObjectByName('lake-ad-excellentiam');
   const lakeShore = campusRoot.getObjectByName('lake-shore');
   if (lakeMesh) lakeMesh.visible = false;
@@ -1952,6 +1957,7 @@ async function boot() {
     getGroundY,
     sampler: campusSampler,
   });
+  indexLandings(chungChi, surfaces);
   const naUc = createNaUcLandmarks(THREE, {
     campusData,
     getGroundY,
@@ -2142,7 +2148,7 @@ async function boot() {
   controls = new OrbitControls(runtime.camera, runtime.renderer.domElement);
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
   shuttleTour = createShuttleTour(routesData, campusRoutes, runtime.camera, controls, focusShuttle,
-    surfaces.height, () => {
+    journeySurface(surfaces), () => {
       if (!state.shuttleOn) els.shuttleBtn.click();
     });
   buildRouteLines();
@@ -2159,7 +2165,7 @@ async function boot() {
     meta,
     waypoints: ALL_WAYPOINTS.map((w) => w.id),
     campus: true,
-    getSurfaceStats: () => surfaces.stats(),
+    getSurfaceStats: () => ({ ...surfaces.stats(), ...campusRoads.userData.connections }),
     getBatchStats: () => batchStats,
     getRendererInfo: () => ({
       render: { ...runtime.renderer.info.render },

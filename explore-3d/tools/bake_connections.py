@@ -1,0 +1,74 @@
+"""Prepare pedestrian geometry from the same OSM extract as the walk planner.
+
+Run python tools/bake_connections.py campus.osm. The source and dependencies
+are documented in bake_walking_network.py. Link indices refer to the baked
+nodes, so split edges at building and bus-stop approaches remain connected.
+"""
+from collections import defaultdict
+import json
+import math
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+
+from bake_walking_network import DATA, network, attach
+
+
+def bake(path, output):
+    osm = ET.parse(path)
+    positions, graph = network(osm)
+    directory = json.loads((DATA / 'cuhk-walks.json').read_text())
+    nodes = directory['nodes']
+    retained = {tuple(p): i for i, p in enumerate(nodes)}
+    pairs = {tuple(sorted([a, b])) for a, b, _ in directory['edges']}
+    for a, b in graph.edges:
+        graph.edges[a, b]['original'] = a, b
+    attach(positions, graph)
+    cuts = defaultdict(set)
+    for a, b, original in graph.edges(data='original'):
+        cuts[frozenset(original)].update([a, b])
+
+    links = []
+    for way in osm.findall('way'):
+        tags = {t.get('k'): t.get('v') for t in way.findall('tag')}
+        kind = tags.get('highway')
+        if kind not in {'footway', 'path', 'steps', 'pedestrian'}:
+            continue
+        if tags.get('foot', tags.get('access')) not in {None, 'yes', 'permissive', 'designated'}:
+            continue
+        if tags.get('indoor') == 'yes' or tags.get('area') == 'yes':
+            continue
+        refs = [node.get('ref') for node in way.findall('nd')]
+        # Si Yuan Stairs lead to a dead end in the public route graph.
+        # Draw the flight but do not create an unverified through route.
+        if way.get('id') == '746662490' and all(i in positions for i in refs):
+            links.append({'id': 746662490, 'kind': 'steps', 'points': [positions[i] for i in refs]})
+            continue
+        # Keep surface identity at grade-separated crossings. A shared XZ
+        # alone cannot establish a link. Match endpoints to an actual edge.
+        runs = []
+        for a, b in zip(refs, refs[1:]):
+            ids = cuts.get(frozenset((a, b)))
+            if not ids:
+                continue
+            ordered = sorted(ids, key=lambda n: math.dist(positions[a], positions[n]))
+            for x, y in zip(ordered, ordered[1:]):
+                i, j = retained.get(positions[x]), retained.get(positions[y])
+                if i is None or j is None or tuple(sorted((i, j))) not in pairs:
+                    continue
+                if not runs or runs[-1][-1] != i:
+                    runs.append([i])
+                runs[-1].append(j)
+        for run in runs:
+            link = {'id': int(way.get('id')), 'kind': kind, 'nodes': run}
+            for key in ('bridge', 'layer', 'tunnel', 'covered', 'footway', 'step_count', 'incline', 'width'):
+                if key in tags:
+                    link[key] = tags[key]
+            links.append(link)
+    result = {'source': directory['source'], 'links': links}
+    output.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
+    print(len(links), 'pedestrian runs')
+
+
+if __name__ == '__main__':
+    bake(Path(sys.argv[1]), DATA / 'cuhk-pedestrian.json')

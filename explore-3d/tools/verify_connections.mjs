@@ -1,0 +1,79 @@
+// Check graph provenance and level selection without a WebGL context.
+import assert from 'node:assert/strict';
+import * as THREE from '../vendor/three.module.min.js';
+import { createSurfaces } from '../campus-surfaces.js';
+import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
+import paths from '../data/cuhk-pedestrian.json' with { type: 'json' };
+import graph from '../data/cuhk-walks.json' with { type: 'json' };
+
+const edges = new Set(graph.edges.map(([a,b]) => [Math.min(a,b), Math.max(a,b)].join('/')));
+const seen = new Set();
+for (const link of paths.links) {
+  if (!link.nodes) {
+    assert.equal(link.id, 746662490);
+    assert(link.points.length >= 2);
+    continue;
+  }
+  for (let i = 1; i < link.nodes.length; i++) {
+    const a = link.nodes[i - 1], b = link.nodes[i];
+    const edge = [Math.min(a,b), Math.max(a,b)].join('/');
+    assert(edges.has(edge) && !seen.has(edge), edge);
+    seen.add(edge);
+  }
+}
+
+const ground = (x, z) => 45 - .07 * z;
+const surfaces = createSurfaces(ground);
+const group = new THREE.Group();
+addConnections(THREE, group, surfaces, () => false, () => false);
+for (const m of group.children) {
+  assert(m.geometry.attributes.position.array.every(Number.isFinite), m.name);
+  assert(m.geometry.attributes.normal.array.every(Number.isFinite), m.name);
+}
+const pk = group.userData.connections.features.find(([id]) => id === 191770423);
+assert.equal(pk[1], 54);
+
+// The deck is rotated within an offset parent, as in the lake models.
+const landing = new THREE.Group();
+landing.position.set(12, 90, -1);
+const slab = new THREE.Mesh(new THREE.BoxGeometry(2, .2, 8));
+slab.userData.walkDeck = true;
+slab.position.x = -12;
+slab.rotation.y = Math.PI / 2;
+landing.add(slab);
+indexLandings(landing, surfaces);
+const sample = journeySurface(surfaces);
+const [start, end] = paths.links.find(w => w.id === 948693808).nodes.map(i => graph.nodes[i]);
+assert(Math.abs(sample(3, -1, start, end) - 90.1) < 1e-6);
+assert.equal(sample(3, -1, start, end), sample(3, -1, end, start));
+assert.equal(sample(3, -1), ground(3, -1));
+assert.equal(sample(3, 2, start, end), ground(3, 2));
+console.log('PASS', seen.size, 'graph edges, finite geometry, PK Stairs and level-aware crossings');
+
+// The ground beneath a building can be several floors below its bridge.
+// Sample the adjacent covered edge in both directions at the joining node.
+for (const [span, approach] of [[188010215,1548082087], [136995431,1492178659], [188010214,1492178660]]) {
+  const nodes = id => paths.links.find(w => w.id === id).nodes;
+  const end = nodes(span).find(i => nodes(approach).includes(i));
+  const adjacent = id => {
+    const way = nodes(id), i = way.indexOf(end);
+    return graph.nodes[way[i === 0 ? 1 : i - 1]];
+  };
+  const p = graph.nodes[end], a = adjacent(span), b = adjacent(approach);
+  const x = (p[0] - 636) * .55, z = 50 + (p[1] - 2529) * .55;
+  const deck = sample(x, z, a, p);
+  assert(deck > sample(x, z) + .1);
+  assert.equal(sample(x, z, p, a), deck);
+  assert(Math.abs(sample(x, z, p, b) - deck) < .001);
+  assert(Math.abs(sample(x, z, b, p) - deck) < .001);
+}
+console.log('PASS bridge endpoint continuity from either direction');
+const mong = paths.links.find(w => w.id === 1492178658).nodes;
+const branch = paths.links.find(w => w.id === 1492178659).nodes;
+const joint = graph.nodes[branch.at(-1)];
+const cross = mong.indexOf(branch.at(-1));
+assert(cross > 0 && cross < mong.length - 1);
+const heights = [mong[cross - 1], mong[cross + 1], branch.at(-2)].map(i =>
+  sample((joint[0] - 636) * .55, 50 + (joint[1] - 2529) * .55, joint, graph.nodes[i]));
+assert(Math.max(...heights) - Math.min(...heights) < .001);
+console.log('PASS shared Mong corridor junction');

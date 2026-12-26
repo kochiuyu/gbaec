@@ -27,6 +27,18 @@ def network(osm):
         x, y = grid.transform(float(node.get('lon')), float(node.get('lat')))
         if -445 < x-east < 1115 and 796 < north-y < 2700:
             positions[node.get('id')] = (round(x-east, 1), round(north-y, 1))
+    # New Asia Stairs. The centreline grazed two corners of the surveyed
+    # Mei Yun Tang shell. Fit the upper flight and the landing to the open
+    # strip north and west of that wall, retaining the original junctions.
+    fitted = {'6912850120': (389.4, 1622.6), '6912850142': (382.0, 1634.4),
+              '2023442300': (372.4, 1646.7)}
+    # Clip the two engineering spans to the actual surveyed facades.
+    # Endpoints inside the buildings would leave vertical jumps outdoors.
+    fitted.update({'2389077297': (311.7, 1889.8), '1502845935': (334, 1889.8),
+                   '2389077301': (291.3, 1881.2), '2389077295': (360.8, 1876.6)})
+    for ref, point in fitted.items():
+        if ref in positions:
+            positions[ref] = point
     graph = nx.Graph()
     for way in osm.findall('way'):
         tags = {t.get('k'): t.get('v') for t in way.findall('tag')}

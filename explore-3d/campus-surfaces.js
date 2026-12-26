@@ -39,12 +39,12 @@ export function createSurfaces(terrain) {
 
   // A walker can step up onto a landing, but should stay below an overhead
   // span when crossing the road under it. Terrain is always a lower bound.
-  function height(x, z, ceiling = Infinity, kind = null) {
+  function height(x, z, ceiling = Infinity, kind = null, omit = null) {
     let y = kind ? -Infinity : terrain(x, z);
     const bucket = grid.get(key(cell(x), cell(z)));
     if (!bucket) return y;
     for (const f of bucket) {
-      if (kind && f.kind !== kind) continue;
+      if (f.kind === omit || (kind && f.kind !== kind)) continue;
       const { vertices: p, a, b, c, det } = f;
       const dx = x - p[a], dz = z - p[a + 2];
       const u = (dx * (p[c + 2] - p[a + 2]) - dz * (p[c] - p[a])) / det;

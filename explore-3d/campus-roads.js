@@ -2135,6 +2135,47 @@ function emitStrip(buf, frames, lat0, lat1, y0fn, y1fn, u0, u1, blockedEdge) {
   }
 }
 
+// Only adjust the elevation of existing walkable quads. Keeping the original
+// edges preserves every building exclusion and every junction cut. Some
+// strips straddle a terrain ridge, so corner heights alone are insufficient.
+function fitFootpaths(path, skirt, terrain) {
+  const { pos, idx } = path;
+  const lifts = new Float32Array(pos.length / 6);
+  // emitStrip writes a pair of vertices at every cross section.
+  for (let i = 0; i < pos.length; i += 6) {
+    const x = pos[i], z = pos[i + 2], u = pos[i + 3], v = pos[i + 5];
+    pos[i + 1] = pos[i + 4] = Math.max(terrain(x, z), terrain(u, v),
+      terrain((x + u) / 2, (z + v) / 2)) + .07;
+  }
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
+    let lift = 0;
+    for (let j = 0; j <= 6; j++) {
+      for (let k = 0; k <= 6 - j; k++) {
+        const at = d => ((6 - j - k) * pos[a + d] + j * pos[b + d] + k * pos[c + d]) / 6;
+        lift = Math.max(lift, terrain(at(0), at(2)) + .04 - at(1));
+      }
+    }
+    for (const index of [a, b, c]) {
+      const pair = Math.floor(index / 6);
+      lifts[pair] = Math.max(lifts[pair], lift);
+    }
+  }
+  for (let i = 0; i < pos.length; i += 6) {
+    pos[i + 1] += lifts[i / 6];
+    pos[i + 4] = pos[i + 1];
+  }
+  const edge = (vertex, top) => {
+    const i = vertex * 3, x = pos[i], z = pos[i + 2];
+    return skirt.vert(x, top ? pos[i + 1] : terrain(x, z) - .12, z, 0, 0);
+  };
+  for (let i = 0; i < idx.length; i += 6) {
+    for (const [a, b] of [[idx[i], idx[i + 5]], [idx[i + 1], idx[i + 2]]]) {
+      skirt.quad(edge(a, true), edge(b, true), edge(b, false), edge(a, false));
+    }
+  }
+}
+
 function emitWall(buf, frames, lateral, yTopFn, yBotFn, u) {
   let prev = null;
   for (const frame of frames) {
@@ -3669,13 +3710,16 @@ const INTERCHANGE_EAST_ARM = [
   [711.0, 2489.9], [721.8, 2492.3], [740.7, 2497.2],
 ];
 const HYATT_ENTRANCE_ARM = [
-  [721.0, 2596.0], [715.7, 2590.0], [711.6, 2582.4],
-  [706.4, 2576.2], [700.6, 2570.4], [694.8, 2565.2],
+  // Join the east loop at its actual knot. Follow the curved facade
+  // outside the entrance canopy, preserving the CYT pedestrian apron.
+  [724.8, 2598.8], [721.6, 2593.6], [717.0, 2585.6],
+  [710.6, 2576.9], [704.6, 2568.7], [698.3, 2561.3], [691.5, 2556.5],
 ];
 const INTERCHANGE_JUNCTIONS = [[707.0, 2489.0], [724.8, 2598.8]];
 
 function drawChakRoad(group, buffers, getGroundY, points, half = 2.55, service = false) {
-  const frames = framesFromSurvey(smoothResample(points, 3.0));
+  const spacing = points === HYATT_ENTRANCE_ARM ? 1.2 : 3.0;
+  const frames = framesFromSurvey(smoothResample(points, spacing));
   const sidewalk = !service;
   const runs = clearRoadRuns(frames, half, sidewalk, (a, b, e, s) => {
     // Include the whole asphalt band and the intervening edge, not only its
@@ -4503,6 +4547,12 @@ export function createCampusRoads(THREE, options) {
   }
 
   for (const line of rawWalks) {
+    // The graph supplies the more detailed north approach to Little Bridge.
+    if (line[0][0] === 252 && line[0][1] === 2063 && line[1][0] === 234) continue;
+    // New Engineering Bridge is carried by the two buildings. Its older
+    // terrain-draped copy would end in the grass between the towers.
+    if (line.length === 2 && line[0][0] === 318 && line[0][1] === 1889
+      && line[1][0] === 339 && line[1][1] === 1889) continue;
     // Both short approaches now follow the raised bridge pavement.
     if (line.length === 2 && ((line[0][0] === 869 && line[0][1] === 1693)
       || (line[0][0] === 965 && line[0][1] === 1680))) continue;
@@ -4524,7 +4574,7 @@ export function createCampusRoads(THREE, options) {
     // Carry the walk around it and start the spur at the same path.
     if (line[0][0] === 284 && line[0][1] === 2154 && line[1][1] === 2126) {
       walk = [line[0], [289, 2146], [290, 2136], [290, 2126], [287, 2114],
-        [277, 2102], ...line.slice(2)];
+        [277, 2102], [260.7, 2079.8], [251.9, 2072.5]];
     } else if (line[0][0] === 282 && line[0][1] === 2136) {
       walk = [[290, 2136], ...line.slice(1)];
     }
@@ -4567,14 +4617,11 @@ export function createCampusRoads(THREE, options) {
     });
     for (const run of runs) {
       if (run.length < 2) continue;
-      const deckOf = (frame) => {
-        if (!fitWalk || !options.getTerrainY) return getGroundY(frame.x, frame.z) + 0.07;
-        return Math.max(...[-pathHalf, 0, pathHalf].map((offset) =>
-          options.getTerrainY(...offsetPoint(frame, offset)))) + 0.07;
-      };
+      const deckOf = frame => getGroundY(frame.x, frame.z) + .07;
       emitStrip(buffers.path, run, -pathHalf, pathHalf, deckOf, deckOf, 0, 1, crossesRoof);
     }
   }
+  if (options.getTerrainY) fitFootpaths(buffers.path, buffers.skirt, options.getTerrainY);
 
   // Use one apron on the sloping site. A disc at every OSM endpoint
   // would cover the central island and float over the downhill arm.
