@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Exercise every shuttle tour in desktop and touch Chromium.
+
+Use the same environment as verify_shuttles.py, which independently checks
+the vehicle path and wheel positions against the rendered asphalt.
+"""
+import functools
+import http.server
+import json
+import shutil
+import threading
+
+from playwright.sync_api import sync_playwright
+from verify_shuttles import Handler, ROOT, SERVICES
+
+
+def instrument(route):
+    # Drive the site's real animation clock deterministically between UI actions.
+    script = (ROOT / "explore.js").read_text().replace("requestAnimationFrame(tick);", "")
+    script = script.replace("window.__ready = true;", """
+        Object.assign(window, {layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera,
+            frame: () => tick(performance.now())});
+        window.__ready = true;""")
+    route.fulfill(body=script, content_type="application/javascript")
+
+
+TRIP = """({id, stops}) => {
+    const get = name => document.getElementById('shuttle-' + name);
+    const check = (ok, why) => { if (!ok) throw Error(id + ': ' + why); };
+    get('tour').click();
+    const bus = layer.activeBus, {curve} = bus;
+    const offset = cam.position.clone().sub(controls.target);
+    const step = () => {
+        controls.update();
+        layer.update(.05);
+        tour.update();
+        const point = curve.getPointAt(bus.progress);
+        check(controls.target.distanceTo(point) < 1e-6, 'off route');
+        check(cam.position.distanceTo(point.add(offset)) < 1e-5, 'camera drift');
+    };
+    const here = i => {
+        const stop = curve.visits[i];
+        check(bus.nextStop === i + 1 && stop.id === stops[i], 'out of order ' + i);
+        check(bus.progress === stop.progress && controls.target.distanceTo(stop.point) < 1e-6, 'missed ' + i);
+        const item = get('stops').children[i];
+        check(item.hasAttribute('aria-current') && get('current').textContent ===
+            item.querySelector('button').textContent, 'stop label ' + i);
+        tour.projectPins();
+        const pin = document.querySelector('.shuttle-pin.is-current:not([hidden])');
+        check(pin && pin.textContent.split('/').includes(String(i + 1)), 'pin ' + i);
+        const box = pin.getBoundingClientRect();
+        check(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === pin,
+              'covered marker ' + i);
+    };
+    check(tour.following && get('prev').disabled && bus.mesh.userData.routeId === id, 'start');
+    let frames = 0;
+    for (let i = 0; i < stops.length; i++) {
+        here(i);
+        for (let k = 0; k < 40; k++) step();
+        check(bus.progress === curve.visits[i].progress, 'short hold ' + i);
+        if (i + 1 === stops.length) break;
+        do {
+            const prior = bus.progress;
+            step();
+            check(bus.progress > prior && ++frames < 20000, 'stalled ' + i);
+        } while (bus.nextStop === i + 1);
+    }
+    for (let k = 0; k < 100; k++) step();
+    here(stops.length - 1);
+    check(bus.paused && bus.mesh.visible && get('next').disabled &&
+          get('play').textContent === 'Replay' && get('progress').value === 1, 'terminus');
+    get('play').click();
+    here(0);
+    check(!bus.paused, 'replay');
+    for (let i = 1; i < stops.length; i++) {
+        get('next').click();
+        check(bus.paused, 'pause on select');
+        here(i);
+    }
+    for (let i = stops.length - 2; i >= 0; i--) {
+        get('prev').click();
+        here(i);
+    }
+    return frames;
+}"""
+
+
+def verify(browser, port, mobile):
+    size = (390, 844) if mobile else (1280, 800)
+    page = browser.new_page(viewport=dict(zip(("width", "height"), size)),
+                            is_mobile=mobile, has_touch=mobile)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.route("**/explore.js*", instrument)
+    page.goto(f"http://127.0.0.1:{port}/explore-3d/", wait_until="domcontentloaded")
+    page.wait_for_function("window.__ready || window.__error", timeout=240000)
+    assert page.evaluate("window.__ready"), page.evaluate("String(window.__error)")
+
+    def press(selector):
+        button = page.locator(selector)
+        if mobile:
+            button.tap()
+        else:
+            button.click()
+
+    press("#toggle-shuttle")
+    press("#shuttle-tour")
+    page.evaluate("frame()")
+    press(".shuttle-pin.is-current")  # University Station is also the final stop.
+    assert page.evaluate("layer.activeBus.progress === 1 && layer.activeBus.paused")
+    press("#shuttle-play")
+    press("#shuttle-next")
+    press("#shuttle-prev")
+    press("#shuttle-play")
+    page.select_option("#shuttle-speed", "0.5")
+    page.evaluate("for(let i=0;i<41;i++){layer.update(.05);tour.update()}")
+    slow = page.evaluate("layer.activeBus.progress")
+    assert slow > 0
+    press("#shuttle-play")
+    page.evaluate("layer.update(.05);tour.update()")
+    assert page.evaluate("layer.activeBus.progress") == slow
+    press("#shuttle-follow")
+    assert page.evaluate("!tour.following && controls.enablePan")
+    press("#shuttle-play")
+    page.select_option("#shuttle-speed", "8")
+    page.evaluate("layer.update(.05);tour.update()")
+    press("#shuttle-follow")
+    assert page.evaluate("tour.following && !controls.enablePan")
+    assert abs(page.evaluate("layer.activeBus.progress") / slow - 17) < 1e-6
+    page.select_option("#shuttle-service", "shuttle-3")
+    press("#shuttle-summary")
+    press("#shuttle-stops li:nth-child(6) button")
+    page.evaluate("frame()")
+    assert page.evaluate("""layer.activeBus.paused && layer.activeBus.nextStop === 6 &&
+        !document.getElementById('map-stage').scrollTop && !scrollY""")
+    data = json.loads((ROOT / "data/cuhk-routes.json").read_text())
+    routes = [r for r in data["routes"] if r["type"] == "shuttle"]
+    assert {r["id"] for r in routes} == {"shuttle-" + s for s in SERVICES}
+    for route in routes:
+        page.select_option("#shuttle-service", route["id"])
+        frames = page.evaluate(TRIP, dict(id=route["id"], stops=route["stops"]))
+        print(size, route["id"], len(route["stops"]), "visits,", frames, "moving frames")
+
+    press('[data-mode="guide"]')
+    assert page.evaluate("!tour.following && !layer.activeBus && __explore.getState().mode === 'guide'")
+    page.evaluate("__explore.play()")
+    assert page.evaluate("__explore.getState().playing")
+    page.evaluate("__explore.pause()")
+    for t in range(91):
+        page.evaluate("t => __explore.applyGuideTime(t)", t)
+        assert page.evaluate("__explore.getState().camera.every(Number.isFinite)")
+    assert page.evaluate("__explore.getState().sceneKey === 'corridor'")
+    press("#toggle-shuttle")
+    press("#shuttle-tour")
+    page.evaluate("__explore.jumpTo('room928', {instant:true}); frame()")
+    assert page.evaluate("""!tour.following && __explore.getState().waypointId === 'room928'
+        && __explore.getState().sceneKey === 'corridor' && !layer.activeBus""")
+    assert not errors, errors
+    page.close()
+
+
+if __name__ == "__main__":
+    handler = functools.partial(Handler, directory=str(ROOT.parent))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        chromium = pw.chromium.launch(executable_path=shutil.which("chromium"),
+                                      args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+        for mobile in (False, True):
+            verify(chromium, server.server_port, mobile)
+        chromium.close()
+        server.shutdown()

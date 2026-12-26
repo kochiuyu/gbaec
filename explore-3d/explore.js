@@ -19,6 +19,7 @@ import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
+import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
 import { applyCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
 import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js';
@@ -488,6 +489,7 @@ let campusSampler = null;
 let landmarkRoot = null;
 let staticBatchRoot = null;
 let campusRoutes = null;
+let shuttleTour = null;
 let harbourRoot = null;
 let campusRoads = null;
 let campusRailway = null;
@@ -596,73 +598,12 @@ function applyScene(key, t) {
   updateCampusFog();
 }
 
-function setupShuttlePicker(data) {
-  const select = document.getElementById('shuttle-service');
-  const access = document.getElementById('shuttle-access');
-  const summary = document.getElementById('shuttle-summary');
-  const list = document.getElementById('shuttle-stops');
-  const source = document.getElementById('shuttle-source');
-  const groups = new Map();
-  const stops = new Map(data.stops.map((stop) => [stop.id, stop]));
-  for (const route of data.routes) {
-    if (route.type !== 'shuttle') continue;
-    if (!groups.has(route.group)) {
-      const group = document.createElement('optgroup');
-      group.label = route.group;
-      groups.set(route.group, group);
-      select.append(group);
-    }
-    groups.get(route.group).append(new Option(route.shortName + ' · ' + route.name, route.id));
-  }
-  function choose() {
-    const route = data.routes.find((r) => r.id === select.value);
-    campusRoutes.selectShuttle(route.id);
-    const paid = route.group === 'Paid Shuttle Light Bus';
-    access.textContent = paid ? 'Visitors welcome · Paid shuttle · Approximate stops'
-      : 'CUHK students and staff only';
-    if (route.note) access.textContent += ' · ' + route.note;
-    const visits = route.stops.map((id) => stops.get(id));
-    if (visits.some((s) => s.works)) access.textContent += ' · Temporary stops during works';
-    summary.textContent = visits.length + ' stops · ' + visits[0].name + ' → ' + visits.at(-1).name;
-    list.replaceChildren(...visits.map((stop, index) => {
-      const item = document.createElement('li');
-      const locate = document.createElement('button');
-      locate.type = 'button';
-      locate.textContent = stop.name;
-      locate.addEventListener('click', () => {
-        const [bus] = campusRoutes.fleet;
-        if (bus) focusOn(bus.curve.visits[index].point, stop.name);
-      });
-      item.append(locate);
-      if (stop.works) {
-        const notice = document.createElement('a');
-        notice.href = data.notices[stop.works];
-        notice.target = '_blank';
-        notice.rel = 'noopener';
-        notice.textContent = 'Temporary stop ↗';
-        item.append(' · ', notice);
-      }
-      return item;
-    }));
-    source.href = route.official;
-    select.style.borderLeftColor = route.color;
-  }
-  function focusOn({ x, y, z }, label) {
-    document.querySelector('#shuttle-panel details').open = false;
-    state.mode = 'orbit';
-    jumpTo('cuhk-overview', { instant: true });
-    // Keep the stop visible between the hillside blocks at Residences 10 and 11.
-    setCameraPose({ pos: [x, y + 38, z + 4.7], look: [x, y, z], fov: 48 });
-    setStatus(select.selectedOptions[0].textContent + ' · ' + label);
-  }
-  document.getElementById('shuttle-find').addEventListener('click', () => {
-    const [bus] = campusRoutes.fleet;
-    if (!bus) return;
-    if (!bus.mesh.visible) campusRoutes.selectShuttle(select.value);
-    focusOn(bus.mesh.position, 'Simulated shuttle');
-  });
-  select.addEventListener('change', choose);
-  choose();
+function focusShuttle({ x, y, z }, label) {
+  state.mode = 'orbit';
+  jumpTo('cuhk-overview', { instant: true });
+  // Keep the bay visible between the hillside blocks at Residences 10 and 11.
+  setCameraPose({ pos: [x, y + 38, z + 4.7], look: [x, y, z], fov: 48 });
+  setStatus(label);
 }
 
 function syncCampusRoutes() {
@@ -671,7 +612,7 @@ function syncCampusRoutes() {
   campusRoutes.setTypeVisible('walking', onRoute && state.walkingOn);
   campusRoutes.setTypeVisible('shuttle', onRoute && state.shuttleOn);
   campusRoutes.setStopsVisible(onRoute && (state.walkingOn || state.shuttleOn));
-  document.getElementById('shuttle-panel').hidden = !onRoute || !state.shuttleOn;
+  shuttleTour?.setVisible(onRoute && state.shuttleOn);
   campusRoutes.group.visible = onRoute && (state.walkingOn || state.shuttleOn);
 }
 
@@ -855,7 +796,7 @@ function configureOrbit() {
   controls.enabled = state.mode === 'orbit' && !state.flying;
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.enablePan = true;
+  controls.enablePan = !shuttleTour?.following;
   controls.screenSpacePanning = true;
   controls.minDistance = interior ? 0.8 : 6;
   controls.maxDistance = interior ? 16 : 980;
@@ -1421,6 +1362,7 @@ function takeControl(nextMode) {
 }
 
 function jumpTo(id, { instant = false } = {}) {
+  shuttleTour?.detach();
   fly = null;
   state.flying = false;
   const wp = waypointById(id);
@@ -1469,6 +1411,7 @@ function jumpTo(id, { instant = false } = {}) {
 }
 
 function applyGuideTime(t) {
+  shuttleTour?.detach();
   const sample = cameraPose(t);
   state.guideT = t;
   applyScene(sample.key, t);
@@ -1479,6 +1422,7 @@ function applyGuideTime(t) {
 
 function setMode(mode) {
   if (mode === state.mode) return;
+  if (state.shuttleOn && mode !== 'orbit') setRouteType('shuttle', false);
   if (state.mode === 'guide') {
     state.playing = false;
     els.playBtn.textContent = 'Play';
@@ -1647,7 +1591,10 @@ function bindUi() {
       const next = type === 'walking' ? !state.walkingOn : !state.shuttleOn;
       if (type === 'shuttle' && next) {
         setDrawer(false);
-        if (state.sceneKey !== 'route') jumpTo('overview', { instant: true });
+        if (state.sceneKey !== 'route' || state.mode !== 'orbit') {
+          state.mode = 'orbit';
+          jumpTo('overview', { instant: true });
+        }
       }
       setRouteType(type, next);
     });
@@ -1756,7 +1703,7 @@ function bindInput() {
   });
 
   window.addEventListener('keydown', (ev) => {
-    if (['INPUT', 'TEXTAREA'].includes(ev.target.tagName)) return;
+    if (ev.target.closest('input, textarea, select, button, summary')) return;
     state.keys.add(ev.code);
     if (ev.code === 'Space' && state.mode === 'guide') {
       ev.preventDefault();
@@ -1789,7 +1736,7 @@ function tick(ts) {
   }
   if (state.mode === 'orbit' && controls && !state.flying) {
     controls.update();
-    clampOrbitTarget();
+    if (!shuttleTour?.following) clampOrbitTarget();
   }
   updateCampusFog();
   stepWalk(dt);
@@ -1799,6 +1746,7 @@ function tick(ts) {
       cameraY: runtime.camera.position.y,
     });
   }
+  shuttleTour?.update();
   updateRouteRibbon(ts);
   if (stationBackdrop) {
     // The station walk includes a close-up hospital. Show one model at a time.
@@ -1810,6 +1758,7 @@ function tick(ts) {
   // applyExploreScene paints the Rev 91 beige sky; restore campus daylight after it.
   updateCampusFog();
   updateLabels();
+  shuttleTour?.projectPins();
   requestAnimationFrame(tick);
 }
 
@@ -1968,7 +1917,6 @@ async function boot() {
     roadGeometry: campusRoads.getObjectByName('campus-roads').geometry,
     toScene: surveyToScene,
   });
-  setupShuttlePicker(routesData);
   runtime.scene.add(campusRoutes.group);
   setRouteType('walking', false);
   setRouteType('shuttle', false);
@@ -2073,6 +2021,7 @@ async function boot() {
 
   controls = new OrbitControls(runtime.camera, runtime.renderer.domElement);
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+  shuttleTour = createShuttleTour(routesData, campusRoutes, runtime.camera, controls, focusShuttle);
   buildRouteLines();
   buildLabels();
   buildCampusLabels();
@@ -2128,6 +2077,7 @@ async function boot() {
       if (opts.shuttle != null) setRouteType('shuttle', opts.shuttle);
     },
     lookAt: (pos, look, fov = 48) => {
+      shuttleTour?.detach();
       setCameraPose({ pos, look, fov });
       configureOrbit();
     },
