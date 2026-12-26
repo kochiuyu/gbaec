@@ -369,6 +369,7 @@ const PARK_CENTRE = [908.9, 1170.4];
 const PARK_APPROACH = new Set(['936110789', '936110790', '936110793', '255891605', ...PARK_ROUNDABOUT]);
 const PARK_NORTH_PAIR = new Set(['437736243', '437804581', '255891602', '936110796',
   '437804578', '255891583', '255891584']);
+const WEST_ARCADE = '323784997';
 const PARK_WEST_AVE = '390267252';
 const PARK_WEST_LANES = new Set(['323785019', '323785007', '323785013']);
 const FO_YIN_PAIR = new Set(['135716435', '255891585', '255891586', '255891587',
@@ -617,6 +618,13 @@ function fitCampusRoad(id, line) {
   }
   if (id === BRIDGE_EAST) {
     return [line[0], [976.37, 1673.83], [967.71, 1675.4], line[1]];
+  }
+  if (id === WEST_ARCADE) {
+    // The uphill return passes under 17W. Preserve the straight
+    // through the columns and round the outside loading turn.
+    return [line[0], [471, 942.1], [454, 964.3], [448.1, 972.1],
+      [445.5, 974.3], [442.6, 974.7], [439, 972.9], [436.8, 970.3],
+      [436.8, 967.6], [439.1, 964.2], [450, 949.9], [463.3, 932.4], line.at(-1)];
   }
   if (id === PARK_WEST_AVE) {
     // Preserve the service road junctions at 17W and 19W.
@@ -2998,7 +3006,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (id === BIOTECHNOLOGY_AVENUE || id === BIOTECHNOLOGY_SPUR) bendSteps.set(rawRoads.length, 0.46);
     if (SCIENCE_PARK_PAIR.has(id) || id === BIOTECHNOLOGY_SOUTH) bendSteps.set(rawRoads.length, 1.35);
-    if (id === PARK_WEST_AVE || PARK_WEST_LANES.has(id)) bendSteps.set(rawRoads.length, 0.6);
+    if (id === WEST_ARCADE || id === PARK_WEST_AVE || PARK_WEST_LANES.has(id)) bendSteps.set(rawRoads.length, 0.6);
     if (FO_YIN_LINKS.has(id) || FO_YIN_PAIR.has(id) || PARK_APPROACH.has(id) || PARK_NORTH_PAIR.has(id)) bendSteps.set(rawRoads.length, 0.66);
     if (INNOCELL_ACCESS.has(id) || id === UNITED_ROAD || id === UNITED_CRESCENT || id === RESIDENCE_THREE || id === RESIDENCE_MAIN || id === RESIDENCE_APPROACH || RESIDENCE_LANES.has(id)) bendSteps.set(rawRoads.length, 0.52);
     if (CHU_CIRCUIT.has(id) || BRIDGE_ACCESS.has(id) || EAST_CIRCUIT_ROADS.has(id) || CLINIC_ROAD.has(id) || NEW_ASIA_TURNS.has(id) || id === MORNINGSIDE_DRIVE || AVENUE_BRANCHES.has(id) || id === CHAPEL_ROAD) bendSteps.set(rawRoads.length, 0.8);
@@ -3017,7 +3025,7 @@ export function createCampusRoads(THREE, options) {
     if (narrowBend) bendSteps.set(rawRoads.length, id === SCIENCE_SERVICE ? 0.34 : 0.58);
     roadIds.push(id);
     rawRoads.push(fitCampusRoad(id, line));
-    const single = PARK_WEST_LANES.has(id) || id === '962850266' || id === '1481293106' || id === '1213043953' || id === '138220803'
+    const single = id === WEST_ARCADE || PARK_WEST_LANES.has(id) || id === '962850266' || id === '1481293106' || id === '1213043953' || id === '138220803'
       || id === '936110793' || id === '135787437' || id === '135787429' || RESIDENCE_LANES.has(id) || id === CHU_DRIVE || id === STORES_LANE || id === ESTATES_DRIVE.id || id === CHENG_MING_SPUR || id === '970266664' || id === '970266665'
       || id === MORNINGSIDE_DRIVE || id === POMMERENKE_BRIDGE || id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
       || id === STATION_WEST || INNOPORT_LANES.has(id)
@@ -3136,7 +3144,7 @@ export function createCampusRoads(THREE, options) {
         residence: roadIds[i] === UNITED_ROAD || roadIds[i] === UNITED_CRESCENT || roadIds[i] === RESIDENCE_THREE || roadIds[i] === RESIDENCE_MAIN || RESIDENCE_LANES.has(roadIds[i]),
         bridge: roadIds[i] === NO_2_BRIDGE || roadIds[i] === BRIDGE_EAST,
         covered: roadIds[i] === MORNINGSIDE_DRIVE || roadIds[i] === LEE_WOO_SING_LOOP || roadIds[i] === LEE_WOO_SING_GATE,
-        getTerrainY: roadIds[i] === PARK_WEST_AVE || PARK_WEST_LANES.has(roadIds[i])
+        getTerrainY: roadIds[i] === WEST_ARCADE || roadIds[i] === PARK_WEST_AVE || PARK_WEST_LANES.has(roadIds[i])
           || FO_YIN_PAIR.has(roadIds[i]) || FO_YIN_LINKS.has(roadIds[i]) || CHONG_SAN.has(roadIds[i])
           || PARK_APPROACH.has(roadIds[i]) || PARK_NORTH_PAIR.has(roadIds[i])
           || INNOCELL_ACCESS.has(roadIds[i]) || roadIds[i] === CHAPEL_ROAD || roadIds[i] === CHUNG_CHI_SERVICE || CHUNG_CHI_MAIN.has(roadIds[i])
