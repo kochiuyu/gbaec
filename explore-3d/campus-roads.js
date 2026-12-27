@@ -2243,7 +2243,7 @@ function emitSkirt(buf, frames, getGroundY, half, side, deckFn, followToe = fals
   }
 }
 
-function emitRetainingWall(buf, curb, frames, getGroundY, half, side, deckFn) {
+function emitRetainingWall(buf, curb, frames, getGroundY, half, side, deckFn, kerbHeight) {
   let prev = null;
   for (const frame of frames) {
     const lat = side * half;
@@ -2257,7 +2257,7 @@ function emitRetainingWall(buf, curb, frames, getGroundY, half, side, deckFn) {
       continue;
     }
     const wallH = Math.min(4.2, Math.max(0.95, gap + 0.28));
-    const topY = deck + 0.22;
+    const topY = deck + kerbHeight(frame, lat, .22);
     const botY = Math.min(ground - 0.04, topY - wallH);
     const top = buf.vert(x, topY, z, 0, frame.dist * 0.1);
     const bot = buf.vert(x, botY, z, 1, frame.dist * 0.1);
@@ -3165,25 +3165,41 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   if (opts.continuousSkirt) {
     for (const side of [-1, 1]) emitSkirt(buffers.skirt, frames, foundationY, half, side, deckOf, true);
   }
+  // At an at-grade landing, taper only the side that touches the
+  // pedestrian link. Sample before the sidewalk and wall are emitted so
+  // the visual lip, collision triangles and path share a single level.
+  function kerbHeight(frame, offset, full) {
+    if (!opts.hillside) return full;
+    const [e, s] = sceneToSurvey(...offsetPoint(frame, offset));
+    if (buffers.nearWalk(e, s, 1.45)) return .024;
+    if (buffers.nearWalk(e, s, 2.6)) return (full + .024) / 2;
+    return full;
+  }
   // The gallery piers stand outside the kerbs on the skirted
   // terrace. Do not put a second coping rail through the columns.
   if (buffers.retain && opts.hillside && !(opts.continuousSkirt && opts.covered)) {
     const retainHalf = half + walkW + curbW + 0.08;
     for (const edge of sideEdgeRuns) {
-      emitRetainingWall(buffers.retain, buffers.curb, edge, foundationY, retainHalf, -1, deckOf);
-      if (!opts.divided) emitRetainingWall(buffers.retain, buffers.curb, edge, foundationY, retainHalf, 1, deckOf);
+      emitRetainingWall(buffers.retain, buffers.curb, edge, foundationY, retainHalf, -1, deckOf, kerbHeight);
+      if (!opts.divided) emitRetainingWall(buffers.retain, buffers.curb, edge, foundationY, retainHalf, 1, deckOf, kerbHeight);
     }
   }
 
   if (sidewalk) {
-    const walkY = (f) => deckOf(f) + 0.11;
     for (const run of clearSideRuns(approaches)) {
-      emitStrip(buffers.walk, run, -half - curbW - walkW, -half - curbW, walkY, walkY, 0, 1);
-      if (!opts.divided) emitStrip(buffers.walk, run, half + curbW, half + curbW + walkW, walkY, walkY, 0, 1);
-      emitStrip(buffers.curb, run, -half - curbW, -half, (f) => deckOf(f) + 0.12, deckOf, 0, 1);
-      emitStrip(buffers.curb, run, half, half + curbW, deckOf, (f) => deckOf(f) + 0.12, 0, 1);
-      emitWall(buffers.curb, run, -half - curbW, (f) => deckOf(f) + 0.12, deckOf, 0);
-      emitWall(buffers.curb, run, half + curbW, (f) => deckOf(f) + 0.12, deckOf, 1);
+      for (const side of [-1, 1]) {
+        const edge = side * (half + curbW);
+        const lip = f => deckOf(f) + kerbHeight(f, edge, .11);
+        if (!opts.divided || side < 0) {
+          const outer = edge + side * walkW;
+          const outside = f => deckOf(f) + kerbHeight(f, outer, .11);
+          if (side < 0) emitStrip(buffers.walk, run, outer, edge, outside, lip, 0, 1);
+          else emitStrip(buffers.walk, run, edge, outer, lip, outside, 0, 1);
+        }
+        if (side < 0) emitStrip(buffers.curb, run, edge, -half, lip, deckOf, 0, 1);
+        else emitStrip(buffers.curb, run, half, edge, deckOf, lip, 0, 1);
+        emitWall(buffers.curb, run, edge, lip, deckOf, side < 0 ? 0 : 1);
+      }
       if (vergeW && buffers.verge) {
         const vergeY = (f) => deckOf(f) + 0.04;
         emitStrip(buffers.verge, run, -half - curbW - walkW - vergeW, -half - curbW - walkW, vergeY, vergeY, 0, 1);
@@ -3192,8 +3208,8 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     }
   } else {
     for (const edge of sideEdgeRuns) {
-      emitStrip(buffers.curb, edge, -half - 0.1, -half, (f) => deckOf(f) + 0.05, deckOf, 0, 1);
-      emitStrip(buffers.curb, edge, half, half + 0.1, deckOf, (f) => deckOf(f) + 0.05, 0, 1);
+      emitStrip(buffers.curb, edge, -half - 0.1, -half, (f) => deckOf(f) + kerbHeight(f, -half, .05), deckOf, 0, 1);
+      emitStrip(buffers.curb, edge, half, half + 0.1, deckOf, (f) => deckOf(f) + kerbHeight(f, half, .05), 0, 1);
     }
   }
 
@@ -4326,6 +4342,7 @@ export function createCampusRoads(THREE, options) {
 
   const buffers = {
     inBuilding,
+    nearWalk: roadProximity(options.hillsideWalks || []),
     asphalt: new MeshBuf(),
     walk: new MeshBuf(),
     curb: new MeshBuf(),

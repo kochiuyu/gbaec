@@ -76,9 +76,8 @@ const walls = new Map([
   ['place-87', 'friendship-lodge'], ['place-99', 'chan-chun-ha-hostel'],
 ]);
 const turns = new Set([230172775, 696387725, 230129219, 230129224]);
-for (const [id, count] of group.userData.connections.features) {
+for (const [id, count,, mesh] of group.userData.connections.features) {
   const link = paths.links.find(w => w.id === id);
-  const mesh = link.kind === 'steps' ? 'stone-treads' : link.bridge ? 'bridge-pavement' : 'pedestrian-links';
   const start = offsets.get(mesh) ?? 0, end = start + count * 18;
   offsets.set(mesh, end);
   if (!link.approach && !turns.has(id)) continue;

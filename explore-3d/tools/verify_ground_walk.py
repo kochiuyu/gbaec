@@ -69,6 +69,28 @@ def verify_ground_walk(page, press, mobile):
             [4322,access['place-77']], [1284,1285], [2483,2484], [1424,1425,3006,3007],
           ]) follow(route.map(i => surveyToScene(...nodes[i])),.25);
 
+          // Carry the actual eye position through both directions at
+          // every landing, including turns between different survey ways.
+          for (const way of [
+            [2475,2476,2474,4164,2377], // Lee Woo Sing court
+            [2125,2126,1015], [1623,1624], // Shaw and upper residences
+            [714,713,168], [713,1505,1506], // United College stairs
+            [1187,1599,1598,1597,4064,4286], [1596,4064,4286], // Daisy Li
+            [776,1438,1439,4285], // Chih Hsing Hall
+            [3830,3831,3832,3833,3834,3835,1163,1162], // I-House
+            [2954,61,2955,3253], [2957,2956,4044,4272], // Pond Crescent
+            [1135,1433,1969,1968], [449,3837,3838,3839,1968], // Clinic Road
+            [133,3212,3213,3214,1466], [137,3215,3216,3217,1461],
+            [3224,3225,1168], [3230,3227,3296,4217], [3231,3297,3228],
+            [151,156], [3201,3437,3438,300,10], [3489,2049,3490],
+            [2550,2560,2561,2545], [3223,3309,1612],
+            [795,796,797,2534,2533,2532],
+          ]) follow(way.map(i => surveyToScene(...nodes[i])),.35);
+          follow([59,3679,3680,3681,60,3682,3683,3684,3678]
+                 .map(i => surveyToScene(...nodes[i])),.12,true);
+          const leeLoop = Array.from({length:28}, (_,i) => 2635+i);
+          follow([...leeLoop,leeLoop[0]].map(i => surveyToScene(...nodes[i])),.12,true);
+
           // Walk uphill and downhill through the mouths, using the same
           // movement and collision tests as keyboard and joystick input.
           for (const [a,b] of [
