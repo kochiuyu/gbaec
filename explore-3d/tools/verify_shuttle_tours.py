@@ -416,8 +416,7 @@ def verify_startup_geometry(page):
             if (a.length !== b.length || a.some((x, i) => x !== b[i])) throw Error('Rounded box ' + attr);
           }
         }
-        const { getExploreRuntime } = await import('./scene/walkthrough.js?station=2');
-        const { scene, renderer } = getExploreRuntime();
+        const { scene, renderer } = window.mapRuntime;
         const mesh = scene.getObjectByName('tolo-harbour-water'), geo = mesh.geometry;
         const indices = geo.index.array, pos = geo.attributes.position;
         const camera = new THREE.PerspectiveCamera(53, 1.4, .05, 2400);

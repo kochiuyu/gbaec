@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createSurfaces } from '../campus-surfaces.js';
 import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
 import { entranceChoices } from '../building-entrances.js';
-import { createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
+import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS, sceneToSurvey } from '../landmarks/na-uc-colleges.js';
 import harbour from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
 import paths from '../data/cuhk-pedestrian.json' with { type: 'json' };
@@ -127,6 +127,34 @@ const highPoint = new THREE.Box3().setFromObject(hoTim, true).max.y;
 assert(Math.abs(highPoint - (23.6 + survey.h - 12) * .55) < .001);
 assert(Math.abs(highPoint - directory.places.find(p => p.id === 55).roofY) < .01);
 console.log('PASS Ho Tim footprint and height on a slope');
+
+// Check the modelled roof slab itself, excluding plant rooms and parapets.
+// These nine buildings each have a different platform on the slope.
+chungChi.updateMatrixWorld(true);
+for (const [id, name, surveyId] of [
+  [44, 'esther-lee-block', 128868],
+  [45, 'lee-hysan-concert-hall'],
+  [46, 'chung-chi-admin', 245028],
+  [47, 'li-wai-chun', 334593],
+  [48, 'hui-yeung-shing-building', 272259],
+  [49, 'wong-foo-yuan', 336097],
+  [50, 'chen-kou-bun', 336095],
+  [51, 'sino-building', 336096],
+  [56, 'orchid-lodge', 30793],
+]) {
+  const model = chungChi.getObjectByName(name);
+  const slab = model.getObjectByName(name + '-roof');
+  const height = new THREE.Box3().setFromObject(slab, true).max.y;
+  const place = directory.places.find(p => p.id === id);
+  assert(Math.abs(height - place.roofY) < .01, name + ' roof ' + height);
+  if (surveyId) {
+    const footprint = harbour.buildings.find(b => b.survey === surveyId);
+    assert.deepEqual(model.userData.ring, footprint.roofSurvey, name);
+    const replacement = CHUNG_CHI_ACADEMIC_EXCLUSIONS.find(e => e.id === name);
+    assert.deepEqual(replacement.ring, footprint.roofSurvey, name + " exclusion");
+  }
+}
+console.log('PASS Chung Chi teaching block roofs and replacement footprints');
 
 const pk = group.userData.connections.features.find(([id]) => id === 191770423);
 assert.equal(pk[1], 54);
