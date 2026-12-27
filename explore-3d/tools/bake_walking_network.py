@@ -143,7 +143,15 @@ def attach(positions, graph):
         # Start on the turnout below Panacea, at the west recess of
         # Chan Chun Ha and opposite the angled wing of Residence 14.
         29: [577.3, 1654.9], 99: [29.6, 1465.0], 122: [285.0, 1230.8],
-        '99-south': [30.1, 1473.0],
+        # The CUHK directory places the shuttle-side frontage at south 1475.7.
+        '99-south': [29.8, 1475.7],
+        # Separate the glazed frontage from the covered passage at Mona Shaw.
+        'Mona Shaw Hall': [-296.2, 1294.8], 'mona-passage': [-286.3, 1300.8],
+        'choi-court': [-30.8, 1608.7],
+        # Stay on mapped walks beside the field, receiver and parking area.
+        'field-verge': [821.7, 1834.4], 149: [1017.3, 1748.8],
+        'res-16-17': [403.5, 1268.0],
+        'huts-east': [779.3, 1727.0],
         107: [8.5, 1319.3],
         126: [918.0, 1428.3],
         127: [923.7, 1362.7],
@@ -205,6 +213,10 @@ def attach(positions, graph):
                 a = key
             terminals[key] = a
         graph.add_edge(a, b, **attributes)
+    # Reuse the real platform nodes, including the correct side of the road.
+    for meeting, stop in [('99-shuttle', 'chan'), ('99-minibus', 'paid-chan'),
+                          ('76-piazza', 'piazza'), ('142-east', 'east')]:
+        terminals['place-' + meeting] = terminals['bus-' + stop]
     return terminals
 
 

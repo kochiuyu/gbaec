@@ -877,7 +877,8 @@ function addSeawallRailings(group, mats, shore, getGroundY) {
     posts.push(pointAtDistance(railLine, distArr, t));
     t += 1.35 * SCALE;
   }
-  const postMesh = new THREE.InstancedMesh(postGeo, mats.rail, posts.length);
+  const placePost = instanceRuns(THREE, group, postGeo, mats.rail, 'promenade-rail-posts',
+    posts.length, 160, { castShadow: true, receiveShadow: false });
   const dummy = new THREE.Object3D();
   posts.forEach((p, i) => {
     const y = surfaceY(getGroundY, p.x, p.z, 0.04);
@@ -885,11 +886,8 @@ function addSeawallRailings(group, mats, shore, getGroundY) {
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
-    postMesh.setMatrixAt(i, dummy.matrix);
+    placePost(i, dummy.matrix);
   });
-  postMesh.castShadow = true;
-  postMesh.name = 'promenade-rail-posts';
-  group.add(postMesh);
   for (let i = 0; i < posts.length - 1; i++) {
     const a = posts[i];
     const b = posts[i + 1];

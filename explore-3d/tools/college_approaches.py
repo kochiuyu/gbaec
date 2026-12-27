@@ -13,7 +13,7 @@ APPROACHES = [
     (29, 'steps', None, [(587.6, 1654.9), (588.38, 1651.10)]),
     (63, 'steps', None, [(328.9, 2041.02)]),
     (64, 'steps', None, [(358.77, 2007.91)]),
-    ('99-south', 'path', None, [(34.4, 1473.0)]),
+    ('99-south', 'path', None, [(34.4, 1475.7)]),
     (107, 'steps', None, [(-1.98, 1319.4)]),
     (116, 'steps', None, [(-133.66, 1535.03)]),
     (118, 'path', None, [(375.29, 1158.93)]),
@@ -27,8 +27,9 @@ APPROACHES = [
     ('Charles Kuen Kao Building', 'steps', None, [(367.5, 1704.4)]),
     ('Ma Lin Building', 'path', None, [(366.3, 1774.6)]),
     ('Choi Kai Yau Residence', 'steps', None, [(-43.4, 1608.7)]),
-    ('Mona Shaw Hall', 'steps', None, [(-281.15, 1292.41)]),
-    ('University Gymnasium', 'path', None, [(779.3, 1725.6)]),
+    ('Mona Shaw Hall', 'steps', None, [(-291.0, 1286.36)]),
+    ('mona-passage', 'steps', None, [(-281.15, 1292.41)]),
+    ('huts-east', 'path', None, [(779.3, 1725.6)]),
     ('Morningside College Dining Hall', 'steps', None, [(635.99, 1790.3)]),
     # Court, canopy and roadside arrivals. A fitted landing only identifies
     # the outdoor frontage. See ENTRANCES.md for door confidence.
@@ -176,7 +177,7 @@ SILLS = {
     118: (0.6, 0.6), 126: (0.51, 0.69), 127: (0.7, 0.5),
     128: (1.03, 0.18), 131: (0.61, 0.6), 147: (0.51, 0.7),
     151: (0.6, 0.6), 'Charles Kuen Kao Building': (0.6, 0.6), 'Ma Lin Building': (0.6, 0.6),
-    'Choi Kai Yau Residence': (0.6, 0.6), 'Mona Shaw Hall': (0.6, 0.6), 'University Gymnasium': (0.6, 0.6),
+    'Choi Kai Yau Residence': (0.6, 0.6), 'Mona Shaw Hall': (0.6, 0.6), 'mona-passage': (0.6, 0.6), 'huts-east': (0.6, 0.6),
     'Morningside College Dining Hall': (0.6, 0.53),
     6: (0.6, 0.61), 10: (0.6, 0.6), 23: (0.17, 1.02),
     26: (0.9, 0.3), 27: (0.97, 0.23), '37-east': (0.6, 0.6),
@@ -234,6 +235,9 @@ def extend_graph(graph):
             graph['edges'].append([node, other, label])
             node = other
         graph['access'][key] = node
+
+    # The PE Unit places the fitness room inside the University Sports Centre.
+    graph['access']['place-University Fitness Room'] = graph['access']['place-30']
 
 
 def approaches(graph):

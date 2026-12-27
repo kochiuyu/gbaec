@@ -51,34 +51,37 @@ console.log('PASS spatial culling preserves materials, attributes, winding and t
 
 // Large continuous surfaces need triangle-level partitioning too. A skew
 // triangle spans many cells even though its first vertex belongs to one.
-const campus = new THREE.Group(), output = new THREE.Group();
-const road = new THREE.PlaneGeometry(1600, 90, 230, 180).rotateX(-Math.PI / 2);
-const material = new THREE.MeshStandardMaterial();
-const crossing = new THREE.PlaneGeometry(1600, 12).rotateX(-Math.PI / 2);
-campus.add(new THREE.Mesh(road, material), new THREE.Mesh(crossing, material));
-batchStaticRoots(THREE, output, [campus], { cellSize: 140 });
-assert(output.children.length > 2);
-const expected = new Map();
-for (const [geo, offset] of [[road, 0], [crossing, road.attributes.position.count]]) {
-  for (let j = 0; j < geo.index.count; j += 3) {
-    const [a, b, c] = geo.index.array.subarray(j, j + 3);
-    expected.set([a + offset, b + offset, c + offset].join(), true);
-  }
-}
-const vertex = new THREE.Vector3();
-for (const { geometry } of output.children) {
-  assert.equal(geometry.attributes.position, output.children[0].geometry.attributes.position);
-  for (let j = 0; j < geometry.index.count; j += 3) {
-    const tri = geometry.index.array.subarray(j, j + 3);
-    assert(expected.delete(tri.join()));
-    for (const i of tri) {
-      vertex.fromBufferAttribute(geometry.attributes.position, i);
-      assert(geometry.boundingBox.containsPoint(vertex));
-      assert(geometry.boundingSphere.distanceToPoint(vertex) < 1e-6);
+// Include a medium-sized surface below 220,000 indices and three cell radii.
+for (const [width, columns, rows] of [[1600, 230, 180], [800, 120, 100]]) {
+  const campus = new THREE.Group(), output = new THREE.Group();
+  const road = new THREE.PlaneGeometry(width, 90, columns, rows).rotateX(-Math.PI / 2);
+  const material = new THREE.MeshStandardMaterial();
+  const crossing = new THREE.PlaneGeometry(width, 12).rotateX(-Math.PI / 2);
+  campus.add(new THREE.Mesh(road, material), new THREE.Mesh(crossing, material));
+  batchStaticRoots(THREE, output, [campus], { cellSize: 140 });
+  assert(output.children.length > 2);
+  const expected = new Map();
+  for (const [geo, offset] of [[road, 0], [crossing, road.attributes.position.count]]) {
+    for (let j = 0; j < geo.index.count; j += 3) {
+      const [a, b, c] = geo.index.array.subarray(j, j + 3);
+      expected.set([a + offset, b + offset, c + offset].join(), true);
     }
   }
+  const vertex = new THREE.Vector3();
+  for (const { geometry } of output.children) {
+    assert.equal(geometry.attributes.position, output.children[0].geometry.attributes.position);
+    for (let j = 0; j < geometry.index.count; j += 3) {
+      const tri = geometry.index.array.subarray(j, j + 3);
+      assert(expected.delete(tri.join()));
+      for (const i of tri) {
+        vertex.fromBufferAttribute(geometry.attributes.position, i);
+        assert(geometry.boundingBox.containsPoint(vertex));
+        assert(geometry.boundingSphere.distanceToPoint(vertex) < 1e-6);
+      }
+    }
+  }
+  assert.equal(expected.size, 0);
 }
-assert.equal(expected.size, 0);
 console.log('PASS continuous pavement triangles, shared vertices and bounds');
 
 // Distinct bounds, unchanged transforms and a partial final run.

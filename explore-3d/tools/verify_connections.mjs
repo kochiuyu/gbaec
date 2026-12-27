@@ -57,7 +57,7 @@ for (const link of paths.links.filter(w => w.sill)) {
   stops.add(end);
 }
 assert.deepEqual(areas, new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]));
-assert.equal(stops.size, 132);
+assert.equal(stops.size, 133);
 const residenceSteps = paths.links.find(l => l.id === 230131246);
 assert.equal(residenceSteps.nodes[0], graph.access['place-ih-fork']);
 assert.equal(paths.links.find(l => l.id === 'place-107').nodes[0], residenceSteps.nodes[0]);
@@ -70,6 +70,8 @@ const offsets = new Map();
 // simplified model. Check both corners against the actual wall outline.
 const walls = new Map([
   ['place-29', 'panacea-lodge'], ['place-122', 'university-residence-no-14'],
+  ['place-Mona Shaw Hall', 'mona-shaw-hall'], ['place-mona-passage', 'mona-shaw-hall'],
+  ['place-Choi Kai Yau Residence', 'choi-kai-yau-residence'], ['place-99-south', 'chan-chun-ha-hostel'],
   ['place-87', 'friendship-lodge'], ['place-99', 'chan-chun-ha-hostel'],
 ]);
 const turns = new Set([230172775, 696387725, 230129219, 230129224]);
