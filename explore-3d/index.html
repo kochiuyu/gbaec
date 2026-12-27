@@ -16,6 +16,10 @@
     }
   }
   </script>
+  <link rel="modulepreload" href="./vendor/three.module.min.js">
+  <link rel="modulepreload" href="./explore.js">
+  <link rel="preload" href="./data/cuhk-campus.json" as="fetch" crossorigin>
+  <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
 </head>
 <body class="explore-body">
   <a class="skip" href="#map-stage">Skip to 3D map</a>
@@ -38,7 +42,11 @@
 
     <div id="shuttle-pins" aria-label="Shuttle stops" role="group" hidden></div>
     <div id="loading" class="explore-loading" role="status">
-      <p>Loading the CUHK campus and Rev 91 conference route…</p>
+      <div class="loading-card">
+        <h2>Opening the 3D campus map</h2>
+        <progress id="load-progress" max="10" value="0" aria-label="Map loading progress"></progress>
+        <p><span id="load-stage">Loading map software…</span><span id="load-count">1 / 10</span></p>
+      </div>
     </div>
 
     <div class="explore-hud">
@@ -201,12 +209,19 @@
       <label class="trip-visitor"><input type="checkbox" id="trip-visitor"> Visitors · paid minibuses only</label>
       <label class="trip-visitor"><input type="checkbox" id="trip-walk" checked> Include short walks between stops</label>
       <p class="trip-note">Other buses are for CUHK students and staff only. Check departure times. Walks are approximate. Follow marked crossings and local signs.</p>
-      <p class="trip-note" id="trip-access" hidden>Routes end at mapped approaches. Steps and restricted entrances are possible. Ranking weighs walking, riding, stops and boardings, without live wait times. Paths © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+      <p class="trip-note" id="trip-access" hidden>Check the entrance notes for each building. Paths can include steps and restricted entrances. Ranking weighs walking, riding, stops and boardings, without live wait times. Paths © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
       <p id="trip-status" role="status"></p>
       <div id="trip-results"></div>
     </div>
   </dialog>
 
-  <script type="module" src="./explore.js"></script>
+  <script type="module">
+    import('./explore.js').catch(error => {
+      console.error(error);
+      window.__error = String(error);
+      document.querySelector('#loading').innerHTML =
+        '<p>Map software could not load. <a href="">Reload the map</a></p>';
+    });
+  </script>
 </body>
 </html>

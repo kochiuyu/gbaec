@@ -394,9 +394,6 @@ def verify_playback(page, press):
 
 
 def verify_surfaces(page):
-    # The last scheduled horizon blend runs 4.2 s after environment setup.
-    # Inspect the final terrain even on machines that load the map quickly.
-    page.evaluate("new Promise(done => setTimeout(done, 4300))")
     count = page.evaluate("""async () => {
         const m = __explore, info = m.getSurfaceStats();
         const {journeySurface} = await import('./campus-links.js');
@@ -492,10 +489,24 @@ def verify(browser, port, mobile):
     page.set_default_timeout(360000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script("""window.stages = [];
+        new MutationObserver(() => {
+            const bar = document.querySelector('#load-progress');
+            if (!bar || stages.at(-1) === bar.value) return;
+            stages.push(bar.value);
+            if (bar.value === 5) {
+                const b = bar.getBoundingClientRect();
+                window.progressVisible = document.elementFromPoint(b.x + b.width/2, b.y + b.height/2) === bar;
+            }
+        }).observe(document, {childList: true, subtree: true, attributes: true, attributeFilter: ['value']});""")
     page.route("**/explore.js*", instrument)
     page.goto(f"http://127.0.0.1:{port}/explore-3d/", wait_until="domcontentloaded")
     page.wait_for_function("window.__ready || window.__error", timeout=1800000)
     assert page.evaluate("window.__ready"), page.evaluate("String(window.__error)")
+
+    assert page.evaluate('window.progressVisible')
+    assert page.evaluate('window.stages') == list(range(11))
+    assert page.locator('#loading').is_hidden()
 
     def press(selector):
         button = page.locator(selector)

@@ -24,7 +24,7 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js';
-import { applyCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
 import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js';
 import { createCampusRailway } from './campus-railway.js';
 import { createCampusHighways } from './campus-highways.js';
@@ -882,8 +882,13 @@ function floorUnderPath(x, z, eyeY, sceneKey) {
   const hits = raycaster.intersectObject(root, true)
     .filter((h) => h.face && h.point.y <= eyeY - 0.35);
   if (campusRoot && sceneKey === 'route') {
-    hits.push(...raycaster.intersectObject(campusRoot, true)
-      .filter((h) => h.face && h.point.y <= eyeY - 0.35));
+    // The station walk lies entirely on the authored station pad.
+    // Include the pad and terrain without raycasting every building,
+    // road and tree instance for each of the guide's samples.
+    const pad = campusRoot.getObjectByName('hero-pad');
+    if (pad) hits.push(...raycaster.intersectObject(pad, false));
+    const y = surfaces.terrain(x, z);
+    if (y >= eyeY - 7.65) hits.push({ point: { y } });
   }
   const expected = eyeY - 1.62;
   const usable = hits.filter((h) => h.point.y <= eyeY - 0.85);
@@ -1839,7 +1844,7 @@ function bindInput() {
   }
 }
 
-function tick(ts) {
+function drawFrame(ts) {
   const dt = Math.min(0.05, (ts - (state.lastTs || ts)) / 1000);
   state.lastTs = ts;
   updateFly(ts);
@@ -1882,35 +1887,42 @@ function tick(ts) {
   updateCampusFog();
   updateLabels();
   shuttleTour?.projectPins();
+}
+
+function tick(ts) {
+  drawFrame(ts);
   requestAnimationFrame(tick);
 }
 
+// Report completed stages, not an estimate of time remaining. Give the
+// browser a paint between expensive synchronous scene builders.
+async function loading(step, label) {
+  const bar = document.getElementById('load-progress');
+  bar.value = step - 1;
+  document.getElementById('load-stage').textContent = label + '…';
+  document.getElementById('load-count').textContent = step + ' / ' + bar.max;
+  await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}
+
+async function readMap(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error('Could not load ' + path);
+  return response.json();
+}
+
 async function boot() {
-  const foot = await fetch('./scene/lae-cyt-footprint.json').then((r) => {
-    if (!r.ok) throw new Error('Could not load CYT footprint');
-    return r.json();
-  });
-  const campusData = await fetch('./data/cuhk-campus.json').then((r) => {
-    if (!r.ok) throw new Error('Could not load CUHK campus data');
-    return r.json();
-  });
-  const osmRoads = await fetch('./data/cuhk-osm-roads.json').then((r) => {
-    if (!r.ok) throw new Error('Could not load OSM campus roads');
-    return r.json();
-  });
-  const routesData = await fetch('./data/cuhk-routes.json').then((r) => {
-    if (!r.ok) throw new Error('Could not load CUHK campus routes');
-    return r.json();
-  });
-  const coastData = await fetch('./data/tolo-coastline.json').then((r) => {
-    if (!r.ok) throw new Error('Could not load Tolo Harbour coastline');
-    return r.json();
-  });
-  await init(foot);
+  await loading(2, 'Reading campus data');
+  const [foot, campusData, osmRoads, routesData, coastData, scienceParkData] = await Promise.all([
+    './scene/lae-cyt-footprint.json', './data/cuhk-campus.json', './data/cuhk-osm-roads.json',
+    './data/cuhk-routes.json', './data/tolo-coastline.json', './data/science-park-exteriors.json',
+  ].map(readMap));
+  await loading(3, 'Preparing University Station and CYT');
+  await init(foot, els.viewport);
   runtime = getExploreRuntime();
   runtime.renderer.domElement.setAttribute('aria-hidden', 'true');
   els.viewport.appendChild(runtime.renderer.domElement);
-  campusRoot = buildCampus(campusData);
+  await loading(4, 'Shaping the campus terrain');
+  campusRoot = buildCampus(campusData, { useEnvironmentTrees: true });
   campusSampler = campusRoot.userData.sampler;
   runtime.scene.add(campusRoot);
   // campus.js still paints long harbour-dispatch paths as grey carriageways.
@@ -1921,6 +1933,7 @@ async function boot() {
   }
   const getGroundY = campusRoot.userData.getGroundY;
   const extraClearance = collectRoadClearanceRings();
+  await loading(5, 'Connecting roads and paths');
   campusRoads = createCampusRoads(THREE, {
     campusData,
     routesData,
@@ -1948,6 +1961,7 @@ async function boot() {
   const lakeShore = campusRoot.getObjectByName('lake-shore');
   if (lakeMesh) lakeMesh.visible = false;
   if (lakeShore) lakeShore.visible = false;
+  await loading(6, 'Building the colleges');
   const lower = createLowerCampusLandmarks(THREE, {
     campusData,
     getGroundY,
@@ -1975,7 +1989,9 @@ async function boot() {
     sampler: campusSampler,
   });
   indexLandings(shawWest, surfaces);
+  await loading(7, 'Adding Science Park and the waterfront');
   const sciencePark = await createScienceParkLandmarks(THREE, {
+    scienceParkData,
     onRoad,
     campusData,
     getGroundY,
@@ -2045,6 +2061,8 @@ async function boot() {
   });
   runtime.scene.add(cycleTrackRoot);
   runtime.scene.updateMatrixWorld(true);
+  await loading(8, 'Preparing routes and stops');
+  finishCampusEnvironment(campusRoot, campusData);
   campusRoutes = createCampusRoutesLayer(THREE, routesData, {
     roads: campusRoads.userData.shuttleRoads,
     roadGeometry: campusRoads.getObjectByName('campus-roads').geometry,
@@ -2068,10 +2086,11 @@ async function boot() {
 
   // Wave 12 Pass 3: all eight static outdoor layers share the route-only
   // visibility lifecycle. Consolidate them into one cross-root material pool
-  // while retaining campusRoot (terrain, merged OSM buildings and 4,061
-  // compact trees) and the toggleable campus routes unchanged.
+  // while retaining campusRoot (terrain, merged OSM buildings and
+  // forest canopy) and the toggleable campus routes unchanged.
   // Moving vehicles, train cars and the gated CYT interior remain independent
   // local coordinate systems with their original animation/visibility roots.
+  await loading(9, 'Combining the 3D models');
   const batchStats = [];
   {
     const trains = campusRailway.group.userData.trains;
@@ -2168,7 +2187,7 @@ async function boot() {
   bindUi();
   bindInput();
   jumpTo('overview', { instant: true });
-  els.loading.classList.add('is-done');
+  await loading(10, 'Drawing the map');
 
   const meta = getMeta();
   window.__explore = {
@@ -2254,6 +2273,10 @@ async function boot() {
         };
       }),
   };
+  drawFrame(performance.now());
+  document.getElementById('load-progress').value = 10;
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  els.loading.classList.add('is-done');
   window.__ready = true;
   requestAnimationFrame(tick);
 }
@@ -2261,5 +2284,5 @@ async function boot() {
 boot().catch((err) => {
   console.error(err);
   window.__error = String(err && err.stack || err);
-  els.loading.innerHTML = '<p>The 3D map could not start. Serve this folder over HTTP and reload.</p>';
+  els.loading.innerHTML = '<p>The 3D map could not start. <a href="">Reload the map</a></p>';
 });

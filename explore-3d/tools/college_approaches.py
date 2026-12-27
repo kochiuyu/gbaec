@@ -8,14 +8,18 @@ are *scene* levels of the represented terraces, not surveyed elevations.
 
 # Place, kind, landing level (None follows grade), survey points to append.
 APPROACHES = [
+    # Central campus and University Station
+    (13, 'path', None, [(211, 1689.55)]),
+    (141, 'path', None, [(194, 1753.5)]),
+    (153, 'path', None, [(650.8, 2108.1)]),
     # Chung Chi
-    (52, 'path', None, [(278.3, 2121.4)]),
+    (52, 'steps', 17.90, [(238.5, 2134)]),
     (69, 'path', None, [(634, 2064.9)]),
     (71, 'path', None, [(733, 1975.4)]),
     # New Asia
-    (82, 'steps', 71.04, [(359.6, 1533.6)]),
-    (83, 'steps', 67.90, [(370.6, 1491.6)]),
-    (84, 'path', 71.17, [(402.1, 1538.4)]),
+    (82, 'steps', 71.04, [(349, 1547.55)]),
+    (83, 'steps', 67.90, [(381, 1504.8)]),
+    (84, 'steps', 71.17, [(396, 1522), (400.5, 1522)]),
     (86, 'path', None, [(563.6, 1546.7)]),
     (90, 'steps', None, [(644.5, 1570.4)]),
     # United
@@ -53,8 +57,9 @@ APPROACHES = [
 # in survey metres, from the route stop to the building outline. Skew
 # the sill to meet oblique walls without sending playback indoors.
 SILLS = {
-    52: (1.45, .10), 69: (.55, .69), 71: (.57, .59),
-    82: (.40, .40), 83: (.40, .40), 84: (.40, .47), 86: (.40, .40), 90: (.50, .50),
+    13: (.55, .55), 141: (.5, .5), 153: (.66, 1.37),
+    52: (.64, .38), 69: (.55, .69), 71: (.57, .59),
+    82: (.55, .55), 83: (.80, .80), 84: (.50, .50), 86: (.40, .40), 90: (.50, .50),
     91: (.40, .40), 93: (.40, .40), 94: (.49, .48), 99: (.88, .17),
     100: (.55, .58), 101: (.99, .42), 103: (.67, .54), 105: (.68, .83),
     161: (.22, 1.55), 157: (.22, .89), 158: (.66, .28), 159: (.54, .58),
@@ -65,7 +70,14 @@ SILLS = {
 
 
 def extend_graph(graph):
-    for place, kind, _, points in APPROACHES:
+    # Already paved. Follow the Exit A side of the station and the
+    # covered CYT apron without drawing a second surface on either.
+    paved = [
+        (77, 'path', None, [(503.6, 2399.3), (504.5, 2405.2), (507.3, 2422),
+                            (508.45, 2432), (510, 2441.8), (514.1, 2441)]),
+        (135, 'path', None, [(638.2, 2499.2), (638.2, 2501.9)]),
+    ]
+    for place, kind, _, points in APPROACHES + paved:
         key = 'place-' + str(place)
         node = graph['access'][key]
         label = graph['names'].index('Steps' if kind == 'steps' else '')
