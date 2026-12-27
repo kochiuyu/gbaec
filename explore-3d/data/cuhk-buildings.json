@@ -121,7 +121,7 @@
     {"id": 111, "code": "PGH5", "name": "Postgraduate Hall No. 5", "zh": "研究生宿舍五座", "area": 6, "survey": [55.11, 1208.22], "roofY": 48.91},
     {"id": 112, "code": "PGH6", "name": "Postgraduate Hall No. 6", "zh": "研究生宿舍六座", "area": 6, "survey": [23.77, 1189.58], "roofY": 43.41},
     {"id": 113, "code": "V1", "name": "Vice-Chancellor's Residence", "zh": "漢園", "area": 6, "survey": [-172.77, 2050.42], "roofY": 82.62},
-    {"id": 116, "code": "R3", "name": "University Residence No. 3", "zh": "第三苑", "area": 6, "survey": [-150.12, 1524.3], "roofY": 74.02},
+    {"id": 116, "code": "R3", "name": "University Residence No. 3", "zh": "第三苑", "area": 6, "short": "International House 6", "aliases": "I-House 6 International House Block 6", "survey": [-150.12, 1524.3], "roofY": 74.02},
     {"id": 117, "code": "R4", "name": "University Residence No. 4", "zh": "第四苑", "area": 6, "survey": [-203.15, 1503.44], "lift": 9.7},
     {"id": 118, "code": "R10", "name": "University Residence No. 10", "zh": "第十苑", "area": 6, "survey": [371.99, 1148.87], "roofY": 26.13},
     {"id": 119, "code": "R11", "name": "University Residence No. 11", "zh": "第十一苑", "area": 6, "survey": [392.16, 1205.98], "roofY": 27.82},

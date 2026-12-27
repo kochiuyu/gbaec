@@ -2034,35 +2034,58 @@ function makeBallastTexture() {
   });
 }
 
+// Grow the road layers in GPU attribute format. Most layers are small,
+// but the main pavement spans hundreds of thousands of vertices.
 class MeshBuf {
-  constructor() {
-    this.pos = [];
-    this.uv = [];
-    this.idx = [];
+  constructor(PositionArray = Float32Array) {
+    this.vertices = 0;
+    this.indices = 0;
+    this.pos = new PositionArray(3072);
+    this.uv = new Float32Array(2048);
+    this.idx = new Uint32Array(3072);
+  }
+  grow(array) {
+    const larger = new array.constructor(array.length * 2);
+    larger.set(array);
+    return larger;
   }
   vert(x, y, z, u, v) {
-    this.pos.push(x, y, z);
-    this.uv.push(u, v);
-    return this.pos.length / 3 - 1;
+    const i = this.vertices++;
+    if (3 * i === this.pos.length) {
+      this.pos = this.grow(this.pos);
+      this.uv = this.grow(this.uv);
+    }
+    this.pos[i * 3] = x;
+    this.pos[i * 3 + 1] = y;
+    this.pos[i * 3 + 2] = z;
+    this.uv[i * 2] = u;
+    this.uv[i * 2 + 1] = v;
+    return i;
   }
   quad(a, b, c, d) {
-    this.idx.push(a, b, c, a, c, d);
+    this.tri(a, b, c);
+    this.tri(a, c, d);
   }
   tri(a, b, c) {
-    this.idx.push(a, b, c);
+    if (this.indices === this.idx.length) this.idx = this.grow(this.idx);
+    this.idx[this.indices++] = a;
+    this.idx[this.indices++] = b;
+    this.idx[this.indices++] = c;
   }
   geometry() {
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    geo.setIndex(this.idx);
+    const positions = this.pos.subarray(0, this.vertices * 3);
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(this.uv.slice(0, this.vertices * 2), 2));
+    const indices = this.idx.subarray(0, this.indices);
+    geo.setIndex(new THREE.BufferAttribute(this.vertices > 65535 ? indices.slice() : new Uint16Array(indices), 1));
     geo.computeVertexNormals();
     return geo;
   }
 }
 
 function addMesh(group, buf, material, name) {
-  if (!buf.idx.length) return null;
+  if (!buf.indices) return null;
   const mesh = new THREE.Mesh(buf.geometry(), material);
   mesh.receiveShadow = true;
   mesh.castShadow = false;
@@ -2139,7 +2162,8 @@ function emitStrip(buf, frames, lat0, lat1, y0fn, y1fn, u0, u1, blockedEdge) {
 // edges preserves every building exclusion and every junction cut. Some
 // strips straddle a terrain ridge, so corner heights alone are insufficient.
 function fitFootpaths(path, skirt, terrain) {
-  const { pos, idx } = path;
+  const pos = path.pos.subarray(0, path.vertices * 3);
+  const idx = path.idx.subarray(0, path.indices);
   const lifts = new Float32Array(pos.length / 6);
   // emitStrip writes a pair of vertices at every cross section.
   for (let i = 0; i < pos.length; i += 6) {
@@ -4204,7 +4228,8 @@ export function createCampusRoads(THREE, options) {
     highway: new MeshBuf(),
     ballast: new MeshBuf(),
     rail: new MeshBuf(),
-    path: new MeshBuf(),
+    // fitFootpaths samples the terrain before rounding coordinates for WebGL.
+    path: new MeshBuf(Float64Array),
     verge: new MeshBuf(),
     lawn: new MeshBuf(),
     granite: new MeshBuf(),

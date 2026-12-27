@@ -55,7 +55,10 @@ for (const link of paths.links.filter(w => w.sill)) {
   stops.add(end);
 }
 assert.deepEqual(areas, new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]));
-assert.equal(stops.size, 111);
+assert.equal(stops.size, 130);
+const residenceSteps = paths.links.find(l => l.id === 230131246);
+assert.equal(residenceSteps.nodes[0], graph.access['place-ih-fork']);
+assert.equal(paths.links.find(l => l.id === 'place-107').nodes[0], residenceSteps.nodes[0]);
 console.log('PASS', stops.size, 'distinct building approaches across', areas.size, 'campus areas');
 // A centreline test cannot see an inner tread folding at a switchback.
 // In the unindexed top meshes every forward-facing triangle winds the

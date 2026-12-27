@@ -8,6 +8,26 @@ are *scene* levels of the represented terraces, not surveyed elevations.
 
 # Place, kind, landing level (None follows grade), survey points to append.
 APPROACHES = [
+    # Outdoor landings at the building edge, including provisional arrivals.
+    (21, 'steps', None, [(517.32, 1902.6)]),
+    (63, 'steps', None, [(328.9, 2041.02)]),
+    (64, 'steps', None, [(358.77, 2007.91)]),
+    ('99-south', 'path', None, [(34.4, 1473.0)]),
+    (107, 'steps', None, [(-1.98, 1319.4)]),
+    (116, 'steps', None, [(-133.66, 1535.03)]),
+    (118, 'path', None, [(375.29, 1158.93)]),
+    (126, 'path', 0.38, [(916.35, 1418.79)]),
+    (127, 'path', 0.38, [(931.88, 1365.9)]),
+    (128, 'path', 0.38, [(1032.97, 1452.84)]),
+    (131, 'steps', None, [(800.46, 2175.01)]),
+    (147, 'steps', None, [(195.55, 2030.4)]),
+    (151, 'steps', None, [(240.56, 1525.26)]),
+    ('Charles Kuen Kao Building', 'steps', None, [(367.5, 1704.4)]),
+    ('Ma Lin Building', 'path', None, [(366.3, 1774.6)]),
+    ('Choi Kai Yau Residence', 'steps', None, [(-43.4, 1608.7)]),
+    ('Mona Shaw Hall', 'steps', None, [(-281.15, 1292.41)]),
+    ('University Gymnasium', 'path', None, [(779.3, 1725.6)]),
+    ('Morningside College Dining Hall', 'steps', None, [(635.99, 1790.3)]),
     # Court, canopy and roadside arrivals. A fitted landing only identifies
     # the outdoor frontage. See ENTRANCES.md for door confidence.
     (6, 'steps', 54.33, [(-9.05, 1740.4)]),
@@ -148,6 +168,13 @@ APPROACHES = [
 # in survey metres, from the route stop to the building outline. Skew
 # the sill to meet oblique walls without sending playback indoors.
 SILLS = {
+    21: (0.61, 0.6), 63: (0.6, 0.6), 64: (0.6, 0.6),
+    '99-south': (0.6, 0.6), 107: (1.94, 0.12), 116: (1.06, 0.14),
+    118: (0.6, 0.6), 126: (0.51, 0.69), 127: (0.7, 0.5),
+    128: (1.03, 0.18), 131: (0.61, 0.6), 147: (0.51, 0.7),
+    151: (0.6, 0.6), 'Charles Kuen Kao Building': (0.6, 0.6), 'Ma Lin Building': (0.6, 0.6),
+    'Choi Kai Yau Residence': (0.6, 0.6), 'Mona Shaw Hall': (0.6, 0.6), 'University Gymnasium': (0.6, 0.6),
+    'Morningside College Dining Hall': (0.6, 0.53),
     6: (0.6, 0.61), 10: (0.6, 0.6), 23: (0.17, 1.02),
     26: (0.9, 0.3), 27: (0.97, 0.23), '37-east': (0.6, 0.6),
     42: (0.62, 0.62), 47: (0.64, 0.55), 61: (0.72, 0.48),
