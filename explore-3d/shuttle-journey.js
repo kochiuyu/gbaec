@@ -1,3 +1,4 @@
+import { entranceNote } from './building-entrances.js';
 import { isPaid } from './shuttle-planner.js';
 
 // Construct the overlay from the same graded road samples and visits used by
@@ -44,6 +45,13 @@ export function journeyMap(trip, name, layer, data, steps, ground) {
     const badge = document.createElement('b');
     badge.textContent = number;
     item.append(badge, name(id));
+    const note = entranceNote(id);
+    if (note) {
+      const detail = document.createElement('span');
+      detail.className = 'trip-note';
+      detail.textContent = note + '.';
+      item.append(detail);
+    }
     if (trace) {
       const caption = document.createElement('small');
       caption.style.color = trace.color;

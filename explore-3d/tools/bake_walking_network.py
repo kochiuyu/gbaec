@@ -72,11 +72,35 @@ def attach(positions, graph):
     # wings from Residence Lane 1 rather than crossing the hillside.
     targets.update({'place-113': [-249.4, 1895.3], 'place-165': [-215, 1472],
                     'place-167': [-164, 1485], 'place-168': [-185, 1480]})
+    # Keep the specific public node, including its level at a bridge.
+    # Nearest-to-centroid sometimes selected a back wall or another floor.
+    # See ENTRANCES.md for sources and limits of the approach survey.
+    doors = {
+        5: '7491673520', 8: '13097351617', 40: '1502845935',
+        44: '1484572797', 56: '14239553036', 58: '14206752329',
+        81: '4426450236', 95: '6987406354', 98: '14241213745',
+        136: '1958106247', 140: '13097351618', 145: '13096567675',
+        154: '8571189380', 177: '7215835154',
+    }
+    # First point of each short frontage walk or public entrance spur.
+    approaches = {
+        13: [211, 1696], 52: [234.6, 2134], 77: [500.9, 2384],
+        82: [349, 1558], 83: [381, 1528.9], 84: [389.6, 1528.9],
+        92: [19.7, 1583], 135: [638.2, 2498.2], 139: [-74.7, 1749.5],
+        141: [194, 1738.5], 153: [649.7, 2124.6],
+    }
+    targets.update({'place-' + str(k): xy for k, xy in approaches.items()})
     edges = list(graph.edges)
     lines = [LineString([positions[a], positions[b]]) for a, b in edges]
     tree = STRtree(lines)
     splits = defaultdict(list)
     terminals = {}
+    for place, ref in doors.items():
+        if ref not in graph:
+            raise ValueError(f'Review entrance {ref} for building {place}')
+        key = 'place-' + str(place)
+        targets.pop(key)
+        terminals[key] = ref
     for key, xy in targets.items():
         point = Point(xy)
         i = tree.nearest(point)

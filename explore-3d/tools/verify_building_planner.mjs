@@ -1,5 +1,6 @@
 // Run with node tools/verify_building_planner.mjs (Node 22+).
 import assert from 'node:assert/strict';
+import { buildingPhoto, entranceNote } from '../building-entrances.js';
 import catalog from '../data/cuhk-buildings.json' with { type: 'json' };
 import data from '../data/cuhk-routes.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
@@ -15,6 +16,22 @@ for (const [a, b] of graph.edges) {
   segments.add(graph.nodes[b] + '/' + graph.nodes[a]);
 }
 assert.equal(new Set(ids).size, 178);
+// Prevent a network rebake from snapping a reviewed entrance back to
+// the street closest to the centre of the roof.
+for (const [id, expected] of Object.entries({
+  13: [211, 1689.55], 40: [334, 1889.8], 44: [399.9, 2318.4], 52: [238.5, 2134],
+  77: [514.1, 2441], 82: [349, 1547.55], 83: [381, 1504.8], 84: [400.5, 1522],
+  98: [46.9, 1373], 135: [638.2, 2501.9], 136: [700.7, 2576.8],
+  139: [-74.7, 1749.5], 141: [194, 1753.5], 145: [466.8, 2026.3],
+  153: [650.8, 2108.1], 154: [730.1, 2071.2], 177: [690.1, 2447.2],
+})) {
+  const key = 'place-' + id;
+  assert.deepEqual(location(key), expected, key);
+  assert(!entranceNote(key).includes('Approximate'), key);
+}
+assert.equal(ids.filter(buildingPhoto).length, 143);
+assert.equal(entranceNote('bus-rail'), null);
+assert.match(entranceNote('place-100'), /Approximate/);
 for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
   const [x, z] = location(stop.id);
   assert(Math.hypot(x - stop.survey[0], z - stop.survey[1]) < 6, stop.id);

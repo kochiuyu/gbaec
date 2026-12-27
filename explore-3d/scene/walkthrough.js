@@ -69,7 +69,9 @@ const FONT = '"WenQuanYi Micro Hei", "Droid Sans Fallback", "Noto Sans CJK HK", 
 function makeNoiseCanvas(w, h, paint) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
+  // Thousands of small strokes are read once into a texture. Keep them
+  // off the compositor queue so the loading screen can keep painting.
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   paint(ctx, w, h);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -6989,7 +6991,24 @@ function drawHud(tSec) {
   recordCtx.restore();
 }
 
-export async function init(footprintData) {
+// Original walkthrough lighting. Also used by tools/bake_reflections.py.
+export function skyReflections(renderer) {
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(12, 48, 32),
+    new THREE.MeshBasicMaterial({ map: skyGradientTex(), side: THREE.BackSide })
+  ));
+  envScene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(12, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xc4b6a2, side: THREE.BackSide })
+  ));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const target = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  return target;
+}
+
+export async function init(footprintData, viewport) {
   if (document.fonts) {
     try {
       await document.fonts.load('bold 72px "WenQuanYi Micro Hei"');
@@ -6998,8 +7017,8 @@ export async function init(footprintData) {
   }
   footprint = footprintData;
   renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setSize(W, H);
-  renderer.setPixelRatio(2);
+  renderer.setPixelRatio(viewport ? Math.min(window.devicePixelRatio || 1, 2) : 2);
+  renderer.setSize(viewport?.clientWidth || W, viewport?.clientHeight || H);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.94;
@@ -7020,27 +7039,31 @@ export async function init(footprintData) {
   );
   skyDome.frustumCulled = false;
   scene.add(skyDome);
+  let reflections;
+  [conferenceArt, officialLogoImage, mtrOvalImage, mcFacadeMarkImage, mcCrestImage, reflections] = await Promise.all([
+    loadHtmlImage(new URL('./gba-hero.svg', import.meta.url).href),
+    loadHtmlImage(new URL('./cuhk-bschool-logo.jpg', import.meta.url).href),
+    loadHtmlImage(new URL('./mtr-oval.png', import.meta.url).href),
+    loadHtmlImage(new URL('./mc-facade-mark.png', import.meta.url).href),
+    loadHtmlImage(new URL('./mc-crest.png', import.meta.url).href),
+    viewport ? loadHtmlImage(new URL('./sky-reflections.png', import.meta.url).href).catch(() => null) : null,
+  ]);
   try {
-    const envScene = new THREE.Scene();
-    envScene.add(new THREE.Mesh(
-      new THREE.SphereGeometry(12, 48, 32),
-      new THREE.MeshBasicMaterial({ map: skyGradientTex(), side: THREE.BackSide })
-    ));
-    envScene.add(new THREE.Mesh(
-      new THREE.SphereGeometry(12, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0xc4b6a2, side: THREE.BackSide })
-    ));
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+    if (reflections) {
+      // The atlas already contains the linear, filtered mip levels in
+      // WebGL row order. Do not flip, apply sRGB or generate mipmaps.
+      const texture = new THREE.Texture(reflections);
+      texture.mapping = THREE.CubeUVReflectionMapping;
+      texture.flipY = texture.generateMipmaps = false;
+      texture.minFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      scene.environment = texture;
+    } else {
+      scene.environment = skyReflections(renderer).texture;
+    }
     scene.environmentIntensity = 0.72;
-    pmrem.dispose();
   } catch (e) { /* reflections fall back to the lit materials */ }
 
-  conferenceArt = await loadHtmlImage(new URL('./gba-hero.svg', import.meta.url).href);
-  officialLogoImage = await loadHtmlImage(new URL('./cuhk-bschool-logo.jpg', import.meta.url).href);
-  mtrOvalImage = await loadHtmlImage(new URL('./mtr-oval.png', import.meta.url).href);
-  mcFacadeMarkImage = await loadHtmlImage(new URL('./mc-facade-mark.png', import.meta.url).href);
-  mcCrestImage = await loadHtmlImage(new URL('./mc-crest.png', import.meta.url).href);
   route = buildRoute(footprint);
   lift = buildLiftInterior();
   corridor = buildCorridor();

@@ -146,6 +146,12 @@ const YIA_WEST_WING_RING = [
   [668.0, 2089.0], [667.0, 2100.0], [662.0, 2104.0], [657.0, 2105.5],
   [652.0, 2107.0], [647.0, 2108.0], [643.5, 2109.0],
 ];
+// Set back the downhill storeys beside the covered northwest passage.
+// The path through (659.4, 2078.1) stays under the cantilever.
+const YIA_WEST_BASE = [
+  ...YIA_WEST_WING_RING.slice(0, 3), [656.7, 2079.9], [667.3, 2096.7],
+  ...YIA_WEST_WING_RING.slice(5),
+];
 // East podium and the connecting block that joins Wu Ho Man Yuen. The ring
 // overlaps that building's near face and stops short of its anchor.
 const YIA_WU_LINK_RING = [
@@ -890,13 +896,17 @@ function addYiaWingFacade(THREE, group, mats, toScene, ring, height) {
     const dx = bx - ax;
     const dz = bz - az;
     const len = Math.hypot(dx, dz);
-    if (len < 3.2) continue;
+    // The west entrance curves through several short surveyed edges.
+    // Continue the window bands above it and keep the doorway clear.
+    const west = ring === YIA_WEST_BASE || ring === YIA_WEST_WING_RING;
+    if (len < (west ? 1.8 : 3.2)) continue;
     const mx = (ax + bx) / 2;
     const mz = (az + bz) / 2;
     const yaw = Math.atan2(-dz, dx);
     const floors = Math.max(3, Math.round(height / 1.85));
     const floorH = height / floors;
-    for (let f = 0; f < floors; f++) {
+    const first = ring === YIA_WEST_BASE && len < 3.2 ? 1 : 0;
+    for (let f = first; f < floors; f++) {
       const glass = box(THREE, len - 0.35, floorH * 0.52, 0.08, mats.yiaGlass, mx, 0.7 + f * floorH + floorH * 0.42, mz);
       glass.rotation.y = yaw;
       addMesh(group, glass, false);
@@ -932,6 +942,16 @@ function buildYiaWings(THREE, mats, toScene, getGroundY) {
     }
     addYiaWingFacade(THREE, g, mats, toScene, item.ring, podiumH);
   }
+
+  // The common podium is nearly four storeys above the west entrance.
+  // Extend the lower facade to grade without moving the existing roof.
+  const base = new THREE.Group();
+  base.name = 'yia-west-entrance';
+  const drop = maxY - surveyRingGround(getGroundY, YIA_WEST_BASE, 2).minY + .75;
+  base.position.y = -drop;
+  addMesh(base, extrudeSurveyRing(THREE, toScene, YIA_WEST_BASE, drop, 0, mats.whiteSoft));
+  addYiaWingFacade(THREE, base, mats, toScene, YIA_WEST_BASE, drop);
+  g.add(base);
   return g;
 }
 

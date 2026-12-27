@@ -571,7 +571,9 @@ function buildingExcluded(ring, buildingIndex, lakeRing) {
 function makeCanvasTexture(draw, size = 512) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  // Thousands of small strokes are read once into a texture. Keep them
+  // off the compositor queue so the loading screen can keep painting.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   draw(ctx, size);
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -1221,21 +1223,6 @@ function addTerrainHillsideSkirt(group, positions, cols, rows, sampler) {
   return skirt;
 }
 
-function scheduleLushHillsideTerrain(group, data) {
-  const run = () => restoreLushHillsideTerrain(group, data);
-  queueMicrotask(run);
-  if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(() => {
-      run();
-      requestAnimationFrame(run);
-    });
-  }
-  setTimeout(run, 40);
-  setTimeout(run, 240);
-  setTimeout(run, 800);
-  setTimeout(run, 1600);
-}
-
 function lakeLevel(lake, sampler, flatten) {
   const ring = lake[0];
   let sum = 0;
@@ -1540,7 +1527,7 @@ function addPenthouses(group, houses) {
   group.add(mesh);
 }
 
-export function buildCampus(data) {
+export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const group = new THREE.Group();
   group.name = 'cuhk-campus';
   const datum = data.hero?.datumElevM ?? 12;
@@ -1854,13 +1841,14 @@ export function buildCampus(data) {
     group.add(mesh);
   }
   addPenthouses(group, penthouses);
-  addTrees(group, data, sampler, flatten);
+  // The interactive map supplies a separate, road-aware forest.
+  if (!useEnvironmentTrees) addTrees(group, data, sampler, flatten);
   claimArticulatedOsmFacades(group);
   scheduleHaddonCaveSceneClearance(group);
-  scheduleLushHillsideTerrain(group, data);
 
   group.userData.sampler = sampler;
   group.userData.flatten = flatten;
+  restoreLushHillsideTerrain(group, data);
   group.userData.campusData = data;
   if (typeof window !== 'undefined') window.__cuhkCampusRoot = group;
   group.userData.solidFootprints = solidFootprints;

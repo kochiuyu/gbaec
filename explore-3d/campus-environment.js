@@ -242,7 +242,9 @@ function applyFacadeUVs(geo, tileW, tileH) {
 function makeCanvasTexture(draw, size = 512) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  // Thousands of small strokes are read once into a texture. Keep them
+  // off the compositor queue so the loading screen can keep painting.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   draw(ctx, size);
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -2353,34 +2355,20 @@ function buryShaTinToeUnderShelf(campusRoot) {
   sha.userData.w8dShaTinBuried = true;
 }
 
-function scheduleWave8dHorizonBlend(campusRoot, data) {
-  const run = () => {
-    saveHorizonBaseColors(campusRoot);
-    upgradeHongKongRidges(campusRoot);
-    gradeWestTerrainRim(campusRoot);
-    stitchNeedleHillToCampus(campusRoot);
-    recolorNeedleHillContinuous(campusRoot);
-    blendLandwardShelfNearCampus(campusRoot);
-    buryShaTinToeUnderShelf(campusRoot);
-    paintContinuousHillside(campusRoot, data);
-    recolorNeedleHillContinuous(campusRoot);
-    matchTerrainRimNormals(campusRoot);
-    blendCampusHillsideApron(campusRoot, data);
-  };
-  queueMicrotask(run);
-  if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(() => {
-      run();
-      requestAnimationFrame(run);
-    });
-  }
-  setTimeout(run, 40);
-  setTimeout(run, 240);
-  setTimeout(run, 800);
-  setTimeout(run, 1600);
-  setTimeout(run, 2400);
-  setTimeout(run, 3200);
-  setTimeout(run, 4200);
+// The coast and ridge meshes are present once the outdoor layers are
+// attached. Blend once then, before batching and before the first frame.
+export function finishCampusEnvironment(campusRoot, data) {
+  saveHorizonBaseColors(campusRoot);
+  upgradeHongKongRidges(campusRoot);
+  gradeWestTerrainRim(campusRoot);
+  stitchNeedleHillToCampus(campusRoot);
+  recolorNeedleHillContinuous(campusRoot);
+  blendLandwardShelfNearCampus(campusRoot);
+  buryShaTinToeUnderShelf(campusRoot);
+  paintContinuousHillside(campusRoot, data);
+  recolorNeedleHillContinuous(campusRoot);
+  matchTerrainRimNormals(campusRoot);
+  blendCampusHillsideApron(campusRoot, data);
 }
 
 function addForestCanopy(group, data, sampler, flatten, onRoad) {
@@ -2748,7 +2736,9 @@ export function applyCampusEnvironment(campusRoot, data, onRoad) {
   const sampler = campusRoot.userData.sampler;
   const flatten = campusRoot.userData.flatten;
   hideByPrefix(campusRoot, ['campus-trunks', 'campus-canopy-']);
-  recolorTerrain(campusRoot, data, sampler);
+  // buildCampus has already painted the hill and its skirt. Retain the
+  // bright campus palette when running in separate loading stages.
+  if (!campusRoot.userData.hillsideRestored) recolorTerrain(campusRoot, data, sampler);
   addForestCanopy(campusRoot, data, sampler, flatten, onRoad);
   addCutSlopeWalls(campusRoot, data, sampler, flatten);
   // campus.js already builds articulated walls and roofs using the active
@@ -2767,7 +2757,6 @@ export function applyCampusEnvironment(campusRoot, data, onRoad) {
     scene.fog = new THREE.FogExp2(HK_FOG_FAR, 0.000145);
     expandSkyDome(findSkyDome(scene), null);
   }
-  scheduleWave8dHorizonBlend(campusRoot, data);
   return campusRoot;
 }
 

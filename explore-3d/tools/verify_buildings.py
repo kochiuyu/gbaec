@@ -83,7 +83,13 @@ def verify_directions(page, press):
         assert page.locator(selector + ' option').count() == 179
     page.select_option(end, 'place-135')
     assert not page.locator('.trip-card').count()
+    page.select_option(end, 'place-40')
+    first = page.locator('.trip-card').first
+    assert 'Glass lobby doors' in first.text_content()
+    assert 'engineering footbridge' in first.text_content()
+    assert first.locator('a[href$="/135.jpg"]').count() == 1
     page.select_option(end, 'place-100')
+    assert 'Approximate approach' in first.text_content()
     page.select_option('#trip-period', 'teaching')
     press('#trip-swap')
     assert page.locator(start).input_value() == 'place-100'
@@ -104,6 +110,8 @@ def verify_directions(page, press):
         card.locator(".trip-show").click()
         page.wait_for_function('tour.overview && !layer.fleet.length')
         assert page.locator('#journey-steps li').first.inner_text().find('Cheng Yu Tung') >= 0
+        assert 'Glass lobby doors' in page.locator('#journey-steps li').first.inner_text()
+        assert 'Approximate approach' in page.locator('#journey-steps li').last.inner_text()
         assert 'Kuo Mou' in page.locator('#journey-steps li').last.inner_text()
         assert page.evaluate("""() => {
           const box = document.getElementById('shuttle-pins').getBoundingClientRect();

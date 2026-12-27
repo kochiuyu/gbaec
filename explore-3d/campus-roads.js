@@ -2326,6 +2326,35 @@ function nearSurveyRoads(east, south, roads, radius) {
   return nearestOnLines(east, south, roads).d <= radius;
 }
 
+// Index the centreline segments once. The final distance test is the
+// same one used by nearestOnLines, including at cell boundaries.
+function roadProximity(roads) {
+  const grid = new Map(), cell = x => Math.floor(x / 24);
+  const key = (x, z) => x * 65536 + z;
+  for (const line of roads) {
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1], b = line[i];
+      for (let x = cell(Math.min(a[0], b[0])); x <= cell(Math.max(a[0], b[0])); x++) {
+        for (let z = cell(Math.min(a[1], b[1])); z <= cell(Math.max(a[1], b[1])); z++) {
+          const k = key(x, z);
+          if (!grid.has(k)) grid.set(k, []);
+          grid.get(k).push([a, b]);
+        }
+      }
+    }
+  }
+  return (e, s, r) => {
+    for (let x = cell(e - r); x <= cell(e + r); x++) {
+      for (let z = cell(s - r); z <= cell(s + r); z++) {
+        const segments = grid.get(key(x, z));
+        if (!segments) continue;
+        for (const [a, b] of segments) if (distToSegment(e, s, a, b).d <= r) return true;
+      }
+    }
+    return false;
+  };
+}
+
 function addOsmOverlay(group, roads, getGroundY) {
   const positions = [];
   for (const road of roads) {
@@ -4562,6 +4591,7 @@ export function createCampusRoads(THREE, options) {
     '-267,1382/-288,1387', '-25,1466/-38,1444', '-38,1450/-36,1449',
     '421,1969/391,1940', '478,2027/534,2037', '534,2038/536,2017',
   ]);
+  const nearCarriageway = roadProximity(surveyRoads);
   for (const line of rawWalks) {
     if (onDeck.has(line[0] + '/' + line.at(-1))) continue;
     // The graph supplies the more detailed north approach to Little Bridge.
@@ -4625,7 +4655,7 @@ export function createCampusRoads(THREE, options) {
       const station = f.e > 565 && f.e < 690 && f.s > 2120 && f.s < 2305;
       const pond = f.e > 330 && f.e < 509 && f.s > 2200 && f.s < 2378;
       return inHero(f.e, f.s, 1) || inSportsField(f.e, f.s)
-        || nearSurveyRoads(f.e, f.s, surveyRoads, pond ? 6.9 : station ? 6 : 4.6);
+        || nearCarriageway(f.e, f.s, pond ? 6.9 : station ? 6 : 4.6);
     });
     for (const run of runs) {
       if (run.length < 2) continue;

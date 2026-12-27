@@ -1,3 +1,4 @@
+import { entranceNote, buildingPhoto } from './building-entrances.js';
 import { buildings, buildingName } from './building-directory.js';
 import { createBuildingPlanner, placeId } from './building-planner.js';
 import { createTripPlanner, isPaid, periods } from './shuttle-planner.js';
@@ -83,10 +84,13 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
     li.append(node('strong', leg.metres ? 'Walk about ' + leg.metres + ' m' : 'Shared approach'),
       node('p', name(leg.from) + ' → ' + name(leg.to)));
     if (leg.roads?.length) li.append(node('p', 'Via ' + leg.roads.join(' → '), 'trip-note'));
-    if (leg.from === 'place-113' || leg.to === 'place-113') {
-      li.append(node('p', 'Use the public approach at High View Road. The driveway is private.', 'trip-note'));
-    }
     for (const id of [leg.from, leg.to]) {
+      if (places.has(id)) {
+        const note = node('p', (id === leg.from ? 'Start · ' : 'Arrive · ') + entranceNote(id) + '.', 'trip-note');
+        const photo = buildingPhoto(id);
+        if (photo) note.append(' ', link('CUHK photo', photo));
+        li.append(note);
+      }
       if (places.get(id)?.approximate) li.append(node('p', name(id) + ' location is approximate.', 'trip-note'));
       const works = stops.get(id)?.works;
       if (works) li.append(link('Temporary stop', data.notices[works]));
