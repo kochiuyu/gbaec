@@ -20,7 +20,11 @@ for (const [a, b, label] of network.edges) {
 export function walkingStart(id, selected) {
   const entry = entranceChoices(id).find(choice => selected ? choice.key === selected : !choice.manual);
   const start = access[entry?.key];
-  const path = edges[start]?.find(edge => edge.metres > 0);
+  // The two Chung Chi Administration doors are adjacent in the graph.
+  // Face the outdoor path when starting at either end of the covered hall.
+  const otherDoor = start === access['place-46-north'] ? access['place-46']
+    : start === access['place-46'] ? access['place-46-north'] : undefined;
+  const path = edges[start]?.find(edge => edge.metres > 0 && edge.to !== otherDoor);
   return path ? [nodes[start], nodes[path.to]] : null;
 }
 

@@ -249,7 +249,7 @@ def attach(positions, graph):
     # high block foundations. Keep the steps to the lobby on the court.
     positions.update({'8571188923': (618, 1794), '8571188924': (596, 1794.5)})
     # Stay on the pavement clear of the Science Park building corners.
-    positions.update({'14008720647': (693.3, 875.4), '14008720639': (778, 936.5),
+    positions.update({'14008720647': (693.3, 875.4),
                       '14008720601': (776.2, 1092.6), '8674200873': (998.1, 1397.7)})
     # Clear the projecting southeast corner of Daisy Li Hall on the
     # way to the entrance steps. Keep the surveyed wall end of the flight.
@@ -270,6 +270,107 @@ def attach(positions, graph):
         '6955498538': (14.1, 1423.6),
     }
     positions.update(lee_drive)
+    # Fit the outdoor approaches after attaching entrances to the original
+    # ways. This keeps shared junctions and the graph indices stable.
+    # Wu Chung Library west pavement and the turn at the New Asia terraces.
+    positions[terminals['place-92']] = (16.8, 1583)
+    positions.update({
+        '6987406310': (17.2, 1567.9), '6987406312': (20.7, 1560.9),
+        '6987406311': (16.8, 1603.4), '9421878405': (369, 1578),
+        '1848547452': (372.1, 1582.2),
+    })
+    # University Mall colonnade, Library doors and Art Museum entrance.
+    positions.update({
+        '13097351622': (135, 1725.3), '13097351627': (169.3, 1725.2),
+        '13097351629': (216.7, 1725.1), '13097351623': (251.9, 1725),
+        '13097351618': (173.5, 1752.8), '7491673519': (67.2, 1730.7),
+        '9838760100': (78.5, 1740.6), '12876260996': (77.2, 1740.3),
+        '7491673520': (76.1, 1740.2),
+    })
+    # Lee Quo Wei Hall forecourt.
+    positions.update({
+        '13233200425': (543, 1898.5),
+    })
+    # Ming Hua Tang service lane wraps around the southwest corner.
+    positions.update({
+        '10026041309': (604, 1974.4), '10026041306': (602.7, 1974.7),
+        '2119182404': (597.2, 1976.2), '2119182364': (583.6, 1980),
+        '10026041304': (582.8, 1980.2), '10026041303': (582, 1980.3),
+        '10026041305': (581.1, 1980.1), '2119182431': (580.2, 1979.6),
+    })
+    # Clear the staff residence and both Wu Ho Man Yuen door reveals.
+    positions.update({
+        '13115311788': (713.8, 2013.6), '8571189379': (748.3, 2023.4),
+        '8571189380': (731.1, 2072.2),
+    })
+    # Outside the chapel railings and the ELM Library stair head.
+    positions.update({
+        '2385966443': (273, 2103.3),
+        '2385966474': (286.7, 2116.5), '12771243644': (287, 2125.9),
+        '13233153867': (287.5, 2135.7), '14206752329': (431.4, 2081.2),
+    })
+    # Chen Kou Bun corner, Wong Foo Yuan and the concert hall stair landing.
+    positions[terminals['place-50']] = (313.2, 2193)
+    positions.update({
+        '13233153880': (331, 2225.6), '13233153881': (333.6, 2228.1),
+        '8571189260': (411, 2315.9), '9393734539': (405.5, 2312.4),
+        '8571189262': (401.7, 2312.3), '1484572797': (400, 2313.5),
+    })
+    # Medical Centre podium edge by the forecourt.
+    positions.update({
+        '7215835154': (690, 2448),
+    })
+    # Science Park west and east podium frontages.
+    positions.update({
+        '12448771058': (652.4, 822.5), '12448771060': (648.4, 819.5),
+        '13121321458': (341.5, 875.7), '13121321459': (336.3, 884),
+        '13121321460': (335.5, 890.8), '14008720648': (704, 879.4),
+        '14008720646': (710.5, 874.9), '6864369445': (720.5, 875.2),
+        '14008720640': (759.6, 918.5), '14008720639': (777.5, 937.6),
+        '14008712668': (477, 947.8), '14008712665': (468, 957.4),
+        '14008712666': (452.1, 978.8), '11888586103': (875.5, 1312.1),
+        '14017630855': (844.8, 1159.5), '14017630856': (862.9, 1163.1),
+    })
+    # University residence frontage by the bus stop.
+    positions[terminals['bus-res10']] = (381.3, 1186.8)
+    positions[terminals['place-119']] = (376.1, 1211.7)
+    positions.update({
+        '5265944649': (391.6, 1182.6), '13992494169': (383.1, 1186.1),
+        '2023177241': (372.6, 1200.6),
+    })
+    # Follow the outside of the Golden Egg reflecting pool.
+    positions.update({
+        '2531469774': (689.6, 938.6), '14008712684': (702.8, 943.9),
+        '12448770923': (711.7, 955.8), '12448770922': (714, 956.6),
+    })
+    # Station frontage, Exit B railings and CYT plaza crossings.
+    positions.update({
+        '1958278770': (622.5, 2493.2), '11412760141': (612.7, 2495.3),
+        '12600190004': (612.6, 2497.6), '12628677794': (607.2, 2484.8),
+        '1958278782': (604.4, 2483.2), '1958278811': (609.2, 2456.1),
+        '7523272042': (610.6, 2451.4), '2616048367': (604.6, 2424.5),
+        '11830263547': (605.2, 2421.5), '11830294171': (605.4, 2417.3),
+        '4614615020': (604, 2426.3), '11830294181': (605.2, 2434.5),
+        '6769203045': (605.15, 2436.5), '11830263549': (606.9, 2437.5),
+        '11830294180': (606.9, 2449), '5418802858': (605.6, 2458),
+        '11830263548': (609.5, 2426.2), '6893579486': (609.3, 2432.1),
+        '7523272046': (609.1, 2433.3), '6769203043': (606.3, 2435.3),
+        '12628677788': (610.5, 2443.6), '11412812870': (604.4, 2460.2),
+        '12600190001': (612.4, 2472), '12600164791': (687.1, 2490.1),
+        '12600190005': (607.6, 2502.6), '12628677786': (607.7, 2502.1),
+    })
+    # The two approaches from the east run in front of the CYT glass
+    # wings. Keep the service lane and the door path separate. A straight
+    # chord between either pair of junctions would enter the lobby wall.
+    for turn, a, b, point in [
+        ('cyt-door-turn', '1958278764', 'place-135', (659.5, 2494)),
+        ('cyt-drive-turn', '1958278770', '1958278761', (655, 2493)),
+    ]:
+        attrs = graph.edges[a, b].copy()
+        graph.remove_edge(a, b)
+        positions[turn] = point
+        graph.add_edge(a, turn, **attrs)
+        graph.add_edge(turn, b, **attrs)
     # Reuse the real platform nodes, including the correct side of the road.
     for meeting, stop in [('99-shuttle', 'chan'), ('99-minibus', 'paid-chan'),
                           ('76-piazza', 'piazza'), ('142-east', 'east')]:
@@ -291,7 +392,7 @@ def bake(path):
     assert nx.is_connected(graph)
     # Append new turns after the doors to preserve the node indices
     # shared with indoor passages and fitted landings.
-    turns = ('west-turn', 'hui-east', 'hui-west')
+    turns = ('west-turn', 'hui-east', 'hui-west', 'cyt-door-turn', 'cyt-drive-turn')
     ids = {n: i for i, n in enumerate(n for n in graph if n not in turns)}
     names = sorted({label for _, _, label in graph.edges(data='label')})
     result = {

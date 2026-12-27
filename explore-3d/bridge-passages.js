@@ -265,6 +265,14 @@ export function buildPassages(THREE, landmarks, surfaces, toScene) {
   apron(-365.45,-400.35,56.91,.21);
   apron(-189.53,-333.76,40.85,.56,true);
 
+  // Mapped covered walks (985480337/336 and 1018457592). Fit the
+  // passage floors to the outside paths, keeping the side walls solid.
+  const north = toScene(43.5, 1865.8), south = toScene(43.5, 1879.2);
+  hall('benjamin-franklin-centre', 'Benjamin Franklin Centre', [north, south],
+    [43.38, 42.63], null, 1.64);
+  hall('chung-chi-admin', 'Chung Chi College Administration', [3252, 3082],
+    [10.16, 10.93], null, 1.6);
+
   for (const [id,boxes] of cuts) cutOpenings(THREE, landmarks.getObjectByName(id), boxes);
   landmarks.add(root);
   root.updateWorldMatrix(true,true);

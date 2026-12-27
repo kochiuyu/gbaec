@@ -112,6 +112,30 @@ def verify_ground_walk(page, press, mobile):
             [1799,1800,1805], [2754,2780], // Station D and Hyatt
             [2482,4002,4003], [63,4327,4328,437], // Chung Chi, Hui Yeung Shing stair
             [1359,4216], [4103,4241], [4110,4308,4309,4310],
+            // Yasumoto west bridge, plaza and both flights to Wu Ho Man Yuen.
+            [3736,3754,3722,3723,3724,1415,1416,3727,3728,1306,3729,3730,1303,3731,3732,3725,3726,3733,3734,3735],
+            [3090,1426,1427,3719,3084,1414,1415], [1427,1420,1421,3719,3084,3720,3721,1414],
+            [1416,1298,1297,1302,1301,1307,1304,1308,1432,3095,3094,3093,1300],
+            [3091,3092], [1281,3753,3752],
+            // Library façades, the chapel plinth and concert hall stair junction.
+            [2704,2703,4066,2698,2697], [824,825,826,4125], [1459,3310,3311], [3298,3299,3300],
+            [3693,3692,3691,3690,1071], [3690,3805], [3998,3999],
+            [3048,3049,3050,3051,4006], [3055,3051,3083], [4041,3816,3817,3818,2949],
+            [1315,1316,1317,1318,1319,1320,1321,1322,1323], [2759,2760,4090,4091,2761,4166],
+            [3716,3715,4159,3714,3713], [3714,3717], [3712,3711],
+            // Station frontage, crossing, bus bays and the Science Park waterfront.
+            [1289,1288,1287,1982,2421,2422,2423,2424,2425,2426],
+            [2493,2494,2495,2496,2424], [2495,2821], [1288,2497],
+            [2817,961,960,2852], [946,947], [3658,3659], [951,940,3661,3662], [941,940,939,938],
+            [1892,3887,3886,3662], [874,4329,4093,4324], [938,4330,2450],
+            [828,827,3543,2485,2486], [3556,3557,3558,3559], [3769,3770,3771,3772,3126],
+            [3607,3608,3609,3610], [3922,3923,3924,3120], [3956,3957,3958,3959],
+            // Stop outside projecting windows, fins and canopies at these thresholds.
+            ...links.filter(link => [
+              'place-174','place-162','place-mona-passage','place-100','place-83','place-82',
+              'place-91','place-37-east','place-4','place-3-south','place-10','place-31',
+              'place-38','place-30','place-80','place-70','place-50-west',
+            ].includes(link.id)).map(link => link.nodes),
             [795,796,797,2534,2533,2532],
             [1539,2054,2053,4004], [2052,2053], // Hang Seng Hall covered path
             [1845,4033,4253,4254], [4033,4326,3880,3881,3826], // Mong Man Wai
@@ -265,6 +289,8 @@ def verify_ground_walk(page, press, mobile):
             ['Mong east', [579,3883], 27.75],
             ['Lee Shau Kee', [164,1060,3885], 62.1],
             ['Lee east', [151,1471,3885], 56.43],
+            ['Benjamin Franklin', [1455,3239,1446], 43.6],
+            ['Chung Chi Admin', [3252,3082,3058], 11],
             ['Chan', [1542,1543,1609,3879,3878,1963], 66.96],
             // Both Kunkle decks share the same plan coordinates.
             ['Lower',[4116,4211,[-138.7,-281.75],[-139.1,-278.3],[-137.95,-276.7],3356,3355,3354,[-115,-254.35]],23.45],
@@ -283,7 +309,7 @@ def verify_ground_walk(page, press, mobile):
               const t=.65/Math.hypot(b[0]-a[0],b[1]-a[1]);
               for(let k=0;k<2;k++) a[k]+=(b[k]-a[k])*t;
             }
-            if(!['Chan','Side','Up'].includes(name)) trim(-1,-2);
+            if(!['Chan','Side','Up','Benjamin Franklin','Chung Chi Admin'].includes(name)) trim(-1,-2);
             for (const order of [path,path.slice().reverse()]) {
               const [x,z] = order[0];
               const indoor=surfaces.height(x,z,level+.6,'passage');
