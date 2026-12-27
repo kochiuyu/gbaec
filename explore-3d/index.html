@@ -79,7 +79,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1"/></svg>
           Labels
         </button>
-        <button type="button" id="toggle-walking" class="chip" aria-pressed="false" title="Show walking paths">
+        <button type="button" id="toggle-walking" class="chip" aria-pressed="false" title="Highlight suggested campus walks between University Station, CYT, YIA, Chung Chi and University Mall">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path stroke-dasharray="2.4 3" d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h9"/></svg>
           Paths
         </button>
@@ -186,13 +186,6 @@
           <button type="button" data-sun="afternoon" aria-pressed="false">Late afternoon<small>4:30 pm</small></button>
         </div>
       </fieldset>
-      <div class="station-walk">
-        <button type="button" data-mode="guide" aria-controls="guide-bar">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="m9 7 8 5-8 5z"/></svg>
-          <span>Watch the walk to Room 928<small>University Station → Cheng Yu Tung Building · 1:30</small></span>
-        </button>
-        <button type="button" id="toggle-route" aria-pressed="false">Show route on map</button>
-      </div>
       <ol id="waypoint-list" class="waypoint-list"></ol>
       <p class="drawer-help" id="mode-help">Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan.</p>
     </aside>
@@ -289,7 +282,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js').catch(error => {
+    import('./explore.js?places=2').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

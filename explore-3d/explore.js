@@ -322,8 +322,8 @@ const CAMPUS_WAYPOINTS = [
   {
     id: 'station-cyt',
     kicker: 'Scenic',
-    title: 'MTR University Station → CYT (Room 928)',
-    help: 'University Station, Exit B, and Cheng Yu Tung Building (CYT), venue of Room 928.',
+    title: 'University Station and CYT',
+    help: 'University Station, Exit B and Cheng Yu Tung Building (CYT).',
     scene: 'route',
     t: 0.7,
     campus: true,
@@ -536,7 +536,6 @@ const els = {
   list: document.getElementById('waypoint-list'),
   help: document.getElementById('mode-help'),
   labelsBtn: document.getElementById('toggle-labels'),
-  routeBtn: document.getElementById('toggle-route'),
   walkingBtn: document.getElementById('toggle-walking'),
   shuttleBtn: document.getElementById('toggle-shuttle'),
   directions: document.getElementById('directions'),
@@ -603,6 +602,14 @@ function syncModeUi() {
   });
 }
 
+function syncGuideRoute() {
+  const key = state.sceneKey;
+  if (routeLine) routeLine.visible = false;
+  if (corridorLine) corridorLine.visible = false;
+  if (routeRibbon) routeRibbon.visible = state.routeOn && key === 'route';
+  if (corridorRibbon) corridorRibbon.visible = state.routeOn && key === 'corridor';
+}
+
 function applyScene(key, t) {
   repaint = true;
   state.sceneKey = key;
@@ -614,10 +621,7 @@ function applyScene(key, t) {
     buildCorridorLines();
   }
   applyExploreScene(key, t);
-  if (routeLine) routeLine.visible = false;
-  if (corridorLine) corridorLine.visible = false;
-  if (routeRibbon) routeRibbon.visible = state.routeOn && key === 'route';
-  if (corridorRibbon) corridorRibbon.visible = state.routeOn && key === 'corridor';
+  syncGuideRoute();
   if (campusRoot) campusRoot.visible = key === 'route';
   if (landmarkRoot) landmarkRoot.visible = key === 'route';
   if (staticBatchRoot) staticBatchRoot.visible = key === 'route';
@@ -1895,15 +1899,6 @@ function bindUi(routesData) {
     els.labelsBtn.classList.toggle('is-on', state.labelsOn);
     els.labelsBtn.setAttribute('aria-pressed', state.labelsOn ? 'true' : 'false');
   });
-  els.routeBtn.addEventListener('click', () => {
-    repaint = true;
-    state.routeOn = !state.routeOn;
-    els.routeBtn.setAttribute('aria-pressed', state.routeOn ? 'true' : 'false');
-    if (routeLine) routeLine.visible = false;
-    if (corridorLine) corridorLine.visible = false;
-    if (routeRibbon) routeRibbon.visible = state.routeOn && state.sceneKey === 'route';
-    if (corridorRibbon) corridorRibbon.visible = state.routeOn && state.sceneKey === 'corridor';
-  });
   const bindRouteToggle = (btn, type) => {
     if (!btn) return;
     btn.addEventListener('click', () => {
@@ -1963,15 +1958,8 @@ function bindUi(routesData) {
   };
   addGroup('Campus views', SCENIC_PRESET_IDS.map((id) => waypointById(id)));
   addGroup('More places', CAMPUS_WAYPOINTS.filter((wp) => !wp.scenic && wp.id !== 'colleges'));
-  addGroup('University Station to Room 928', WAYPOINTS);
+  addGroup('University Station and CYT', WAYPOINTS);
 
-  document.querySelector('[data-mode="guide"]').addEventListener('click', () => {
-    setDrawer(false);
-    if (state.mode === 'guide') applyGuideTime(0);
-    else setMode('guide');
-    if (!state.playing) els.playBtn.click();
-    els.playBtn.focus({ preventScroll: true });
-  });
   document.getElementById('guide-exit').addEventListener('click', () => {
     setMode('orbit');
     els.drawerToggle.focus();
@@ -2505,6 +2493,11 @@ async function boot() {
     play: () => { if (!state.playing) els.playBtn.click(); },
     pause: () => { if (state.playing) els.playBtn.click(); },
     setCampusRoutes: (opts = {}) => {
+      if (opts.guide != null) {
+        state.routeOn = !!opts.guide;
+        syncGuideRoute();
+        repaint = true;
+      }
       if (opts.walking != null) setRouteType('walking', opts.walking);
       if (opts.shuttle != null) setRouteType('shuttle', opts.shuttle);
     },
