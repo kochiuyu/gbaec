@@ -24,7 +24,7 @@ def instrument(route):
     """)
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
-            surfaces, protectCamera, clampOrbitTarget, corridor: runtime.corridor,
+            surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, corridor: runtime.corridor,
             frame: () => tick(performance.now())});
         window.__ready = true;""")
     route.fulfill(body=script, content_type="application/javascript")
@@ -583,11 +583,52 @@ def verify_map_controls(page, press):
             && y >= paving + 1.619 && surfaces.walk(x, z, surfaces.terrain(x, z)) >= paving;
     }""")
     press('[data-mode="orbit"]')
-    press('#pick-walk')
+    press('[data-mode="walk"]')
+    assert page.locator('#walk-picker').is_visible()
     press('#walk-cancel')
-    assert not page.evaluate('__explore.getState().walkingOn')
+    assert page.locator('#walk-picker').is_hidden()
+    assert page.evaluate("!layer.group.visible && __explore.getState().mode === 'orbit'")
     page.evaluate("__explore.jumpTo('cuhk-overview', {instant:true}); frame()")
     print('Interchange, motion, camera controls and entrance actions passed')
+
+
+def verify_ground_view(page, press, mobile):
+    # Centre the map on a known outdoor path by University Mall.
+    page.evaluate("""() => {
+        const [, end] = walkingStart('place-12', 'place-12-mall');
+        const [x, z] = surveyToScene(...end);
+        const y = surfaces.height(x, z);
+        __explore.lookAt([x + 14, y + 32, z + 20], [x, y, z]);
+        frame();
+    }""")
+    before = page.evaluate('__explore.getState().camera')
+    for use_centre in [False, True]:
+        press('[data-mode="walk"]')
+        assert page.locator('#walk-picker').is_visible()
+        if use_centre:
+            press('#walk-centre')
+        else:
+            rect = page.locator('#viewport canvas').bounding_box()
+            point = (rect['x'] + rect['width']/2, rect['y'] + rect['height']/2)
+            if mobile:
+                page.touchscreen.tap(*point)
+            else:
+                page.mouse.click(*point)
+        assert page.evaluate("""() => {
+            const [, end] = walkingStart('place-12', 'place-12-mall');
+            const [x, z] = surveyToScene(...end);
+            const p = cam.position;
+            return __explore.getState().mode === 'walk' && !layer.group.visible
+                && Math.hypot(p.x - x, p.z - z) < 1 && p.y >= surfaces.terrain(p.x, p.z) + 1.619;
+        }""")
+        press('[data-mode="orbit"]')
+        assert page.evaluate('p => cam.position.distanceTo(cam.position.clone().fromArray(p)) < .01', before)
+    press('[data-mode="walk"]')
+    page.keyboard.press('Escape')
+    assert page.locator('#walk-picker').is_hidden()
+    assert page.locator('[data-mode="walk"]').evaluate("b => b === document.activeElement")
+    page.evaluate("__explore.jumpTo('cuhk-overview', {instant:true}); frame()")
+    print('Ground view, map centre, camera return and keyboard cancellation passed')
 
 
 def verify(browser, port, mobile):
@@ -625,24 +666,29 @@ def verify(browser, port, mobile):
 
     assert page.locator('h1').inner_text() == 'CUHK Campus Map'
     assert page.evaluate("__explore.getState().waypointId === 'overview' && !__explore.getState().routeOn")
-    press('#toggle-walking')
-    assert page.locator('#toggle-walking').get_attribute('aria-pressed') == 'true'
-    assert page.evaluate('__explore.getState().walkingOn && !__explore.getState().shuttleOn && layer.group.visible')
-    press('#toggle-walking')
-    assert page.locator('#toggle-walking').get_attribute('aria-pressed') == 'false'
-    assert page.evaluate('!__explore.getState().walkingOn && !layer.group.visible')
+    assert page.locator('#toggle-walking, #pick-walk').count() == 0
+    assert page.locator('[data-mode="walk"]').inner_text().strip() == 'Ground view'
+    assert not page.evaluate('layer.group.visible')
     press('#full-campus')
     assert page.evaluate("__explore.getState().waypointId === 'cuhk-overview'")
     press('#directions')
     assert page.locator('#trip-dialog').is_visible()
     assert page.locator('#trip-buildings').get_attribute('aria-pressed') == 'true'
     press('#trip-close')
+    before = page.evaluate('__explore.getState().camera')
     press('[data-mode="walk"]')
+    assert page.locator('#walk-picker').is_visible()
+    assert page.locator('#walk-preset').inner_text() == 'University Station'
+    assert page.evaluate("!layer.group.visible && __explore.getState().mode === 'orbit'")
+    press('#walk-preset')
+    assert page.locator('[data-mode="orbit"]').inner_text().strip() == 'Back to map'
+    assert page.locator('#walk-picker').is_hidden()
     assert page.locator('#walk-pad').is_visible() and page.locator('#full-campus').is_hidden()
     assert page.evaluate("__explore.getState().waypointId === 'station' && __explore.getState().mode === 'walk'")
     press('[data-mode="orbit"]')
     assert page.locator('#walk-pad').is_hidden()
     assert page.evaluate("__explore.getState().waypointId === 'cuhk-overview'")
+    assert page.evaluate("p => cam.position.distanceTo(cam.position.clone().fromArray(p)) < .01", before)
     print("Campus view, directions and manual walking passed")
     assert page.evaluate('!corridor.children.length && !corridor.visible')
     verify_startup_geometry(page)
@@ -655,6 +701,7 @@ def verify(browser, port, mobile):
         page.evaluate("__explore.jumpTo('overview', {instant:true}); frame()")
         assert page.evaluate("!corridor.visible")
     verify_map_controls(page, press)
+    verify_ground_view(page, press, mobile)
     verify_buildings(page, press)
     verify_directions(page, press)
     press("#toggle-shuttle")

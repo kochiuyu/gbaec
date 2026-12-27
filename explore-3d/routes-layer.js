@@ -2,22 +2,16 @@ import { stoppingRun } from './campus-motion.js';
 import { asphaltHeight, shuttlePath } from './shuttle-path.js';
 
 /**
- * Toggleable CUHK walking and shuttle overlay for the explore-3d campus scene.
+ * CUHK shuttle overlay for the explore-3d campus scene.
  * Scene coordinates match campus.js / Rev 91:
  *   scene_x = (east - 636) * 0.55
  *   scene_z = 50 + (south - 2529) * 0.55
  */
 
 const DEFAULTS = {
-  walkingRadius: 0.28,
   shuttleRadius: 0.2,
-  aerialRadiusScale: 6,
   aerialStartY: 20,
   aerialFullY: 315,
-  stopRadius: 1.05,
-  tubeSegments: 10,
-  radialSegments: 8,
-  walkingLift: 0.16,
   shuttleLift: 0.13,
   busSpeed: 5.6,
 };
@@ -32,84 +26,6 @@ const TAILLIGHT = 0xc42828;
 function asColor(THREE, value, fallback) {
   if (value == null) return new THREE.Color(fallback);
   return new THREE.Color(value);
-}
-
-function pointsToVectors(THREE, points) {
-  return points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
-}
-
-function makeCurve(THREE, points, closed, kind = 'catmullrom') {
-  const vectors = pointsToVectors(THREE, points);
-  const tension = kind === 'centripetal' ? 0.5 : 0.08;
-  return new THREE.CatmullRomCurve3(vectors, !!closed, kind, tension);
-}
-
-function makeTube(THREE, points, color, radius, options, extras = {}) {
-  const closed = !!extras.closed;
-  const curve = makeCurve(THREE, points, closed);
-  const tubular = Math.max(12, Math.min(options.tubeSegments * points.length, 720));
-  const geo = new THREE.TubeGeometry(curve, tubular, radius, options.radialSegments, closed);
-  // TubeGeometry normals point radially away from each sampled centreline.
-  // A relative morph widens only the cross-section, never the route coordinates.
-  // Allocate once; subsequent altitude updates change a single GPU influence.
-  const radialExpansion = geo.getAttribute('normal').clone();
-  const extraRadius = radius * (Math.max(1, options.aerialRadiusScale) - 1);
-  for (let i = 0; i < radialExpansion.array.length; i++) {
-    radialExpansion.array[i] *= extraRadius;
-  }
-  geo.morphTargetsRelative = true;
-  geo.morphAttributes.position = [radialExpansion];
-  const mat = new THREE.MeshStandardMaterial({
-    color,
-    roughness: extras.walking ? 0.34 : 0.4,
-    metalness: extras.walking ? 0.12 : 0.08,
-    emissive: color,
-    emissiveIntensity: extras.walking ? 0.22 : 0.14,
-    transparent: true,
-    opacity: extras.walking ? 0.92 : 0.78,
-    depthWrite: false,
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = false;
-  mesh.receiveShadow = false;
-  mesh.renderOrder = extras.walking ? 5 : 3;
-  mesh.frustumCulled = false;
-  mesh.name = extras.name || 'route-tube';
-  mesh.userData.curve = curve;
-  mesh.userData.baseRadius = radius;
-  return mesh;
-}
-
-function makeStopMarker(THREE, stop, color) {
-  const group = new THREE.Group();
-  group.name = 'stop-' + stop.id;
-  const [x, y, z] = stop.pos;
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.1, 0.14, 3.1, 8),
-    new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.55 })
-  );
-  pole.position.set(x, y + 1.55, z);
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(DEFAULTS.stopRadius * 0.62, 14, 12),
-    new THREE.MeshStandardMaterial({
-      color,
-      roughness: 0.38,
-      metalness: 0.12,
-      emissive: color,
-      emissiveIntensity: 0.18,
-    })
-  );
-  head.position.set(x, y + 3.28, z);
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(1.28, 0.09, 8, 20),
-    new THREE.MeshStandardMaterial({ color, roughness: 0.45 })
-  );
-  ring.rotation.x = Math.PI / 2;
-  ring.position.set(x, y + 0.12, z);
-  group.add(pole, head, ring);
-  group.userData.stop = stop;
-  // Keep references to the symbols so scaling never moves their world anchors.
-  return { group, head, ring };
 }
 
 function addBox(THREE, parent, w, h, d, color, x, y, z, extras = {}) {
@@ -255,25 +171,12 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
   const opts = { ...DEFAULTS, ...options };
   const group = new THREE.Group();
   group.name = 'cuhk-campus-routes';
-  const walking = new THREE.Group();
-  const walkingStops = new THREE.Group();
-  walking.add(walkingStops);
-  group.add(walking);
   const stops = new Map(routesData.stops.map((stop) => [stop.id, stop]));
   const services = new Map();
-  const walkLines = [], markers = [];
   const surface = asphaltHeight(opts.roadGeometry);
   for (const route of routesData.routes) {
+    if (route.type !== 'shuttle') continue;
     const color = asColor(THREE, route.color, CUHK_GOLD);
-    if (route.type === 'walking') {
-      const lifted = route.points.map(([x, y, z]) => [x, y + opts.walkingLift, z]);
-      const tube = makeTube(THREE, lifted, color, opts.walkingRadius, opts, {
-        walking: true, name: 'tube-' + route.id,
-      });
-      walking.add(tube);
-      walkLines.push(tube);
-      continue;
-    }
     const path = shuttlePath(THREE, route, opts.roads, stops, opts.toScene, surface);
     const holder = new THREE.Group();
     holder.name = 'route-' + route.id;
@@ -296,14 +199,6 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
     group.add(holder);
     services.set(route.id, { holder, line, stopRoot, mesh, curve: path, progress: 0 });
   }
-  for (const stop of stops.values()) {
-    if (stop.kind !== 'walking') continue;
-    const route = routesData.routes.find((r) => r.id === stop.routes[0]);
-    const marker = makeStopMarker(THREE, stop, asColor(THREE, route?.color, 0xc46b2c));
-    walkingStops.add(marker.group);
-    markers.push(marker);
-  }
-
   const up = new THREE.Vector3(0, 1, 0);
   const orient = new THREE.Matrix4();
   let selected = services.keys().next().value;
@@ -418,33 +313,15 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
     return ride;
   }
 
-  function setTypeVisible(type, visible) {
-    if (type === 'walking') walking.visible = visible;
-    if (type === 'shuttle' && enabled !== visible) {
-      if (ride) journeyRide(null);
-      enabled = visible;
-      selectShuttle(selected);
-    }
-  }
-
-  function setStopsVisible(visible) {
-    walkingStops.visible = visible;
-    for (const bus of services.values()) bus.stopRoot.visible = visible;
+  function setVisible(visible) {
+    if (enabled === visible) return;
+    if (ride) journeyRide(null);
+    enabled = visible;
+    selectShuttle(selected);
   }
 
   function update(dt, view = {}) {
     const aerial = THREE.MathUtils.smoothstep(view.cameraY || 0, opts.aerialStartY, opts.aerialFullY);
-    if (walking.visible) {
-      for (const tube of walkLines) {
-        tube.morphTargetInfluences[0] = aerial;
-        tube.material.emissiveIntensity = 0.23 + 0.05 * Math.sin((view.time || 0) * 0.0034) + 0.38 * aerial;
-        tube.material.opacity = 0.94 + 0.06 * aerial;
-      }
-      for (const { head, ring } of markers) {
-        head.scale.setScalar(1 + 2.5 * aerial);
-        ring.scale.setScalar(1 + 1.3 * aerial);
-      }
-    }
     if (!enabled) return;
     const bus = ride || services.get(selected);
     if (!bus.holder.visible) return;
@@ -490,7 +367,7 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
   }
 
   return {
-    group, services, ambient, traffic, selectShuttle, setTypeVisible, setStopsVisible, update, dispose,
+    group, services, ambient, traffic, selectShuttle, setVisible, update, dispose,
     seekStop, setPlayback, journeyRide,
     setSpeed(rate) { if (Number.isFinite(rate) && rate > 0) speed = rate; },
     get activeBus() { return enabled ? ride || services.get(selected) : null; },

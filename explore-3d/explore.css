@@ -173,7 +173,9 @@
 }
 .explore-hud button:hover { background: #f6f3f7; }
 .explore-hud .chip.is-on { color: var(--plum); background: #eee6f3; }
-.explore-hud .mode-btn.is-active { color: white; background: var(--plum); }
+.mode-switch[hidden], .mode-btn[hidden] { display: none; }
+.hud-toggles { margin-left: auto; }
+.explore-hud [data-mode="orbit"] { color: white; background: var(--plum); }
 .mode-btn, .chip, .icon-btn, .guide-play, .walk-pad button, .walk-advance {
   font: inherit;
   cursor: pointer;
@@ -188,7 +190,7 @@
   font-weight: 700;
   font-size: .88rem;
 }
-.mode-btn.is-active, .chip.is-on {
+.chip.is-on {
   background: var(--plum);
   color: #fff;
 }
@@ -919,7 +921,7 @@
 .control-drawer.is-browsing #daylight { display: none; }
 
 /* Outdoor map controls share the same safe insets as the layer buttons. */
-#map-tools, #place-card, #pick-walk, #walk-picker {
+#map-tools, #place-card, #walk-picker {
   position: absolute;
   z-index: 8;
   background: #fff;
@@ -946,23 +948,33 @@
 }
 #map-tools button + button { border-top: 1px solid #ece6ef; }
 #map-north svg { width: 1.75rem; height: 1.75rem; }
-#pick-walk {
-  cursor: pointer;
-  left: var(--hud-left);
-  bottom: calc(var(--hud-bottom) + 3.35rem);
-  min-height: 2.65rem;
-  padding: .5rem .85rem;
-  font-weight: 650;
-  color: var(--plum);
-}
 #walk-picker {
   left: 50%;
   bottom: var(--hud-bottom);
-  padding: .22rem;
   transform: translateX(-50%);
-  white-space: nowrap;
+  width: min(23rem, calc(100% - 2rem));
+  padding: .9rem;
 }
-#walk-picker button { padding: .75rem; border-radius: .7rem; }
+#walk-title { margin: 0 1.8rem 0 0; color: var(--plum); font: 750 1.04rem/1.25 var(--sans); }
+#walk-picker #walk-cancel {
+  position: absolute;
+  top: .25rem;
+  right: .25rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  font-size: 1.45rem;
+}
+#walk-prompt { margin: .5rem 0 .75rem; font-weight: 450; }
+#walk-picker div { display: flex; gap: .4rem; }
+#walk-picker div button {
+  padding: .55rem .4rem;
+  min-height: 2.75rem;
+  border-radius: .65rem;
+  flex: 1;
+  background: var(--plum-soft);
+}
+#walk-picker #walk-preset { background: var(--plum); color: white; }
 .explore-stage:has(#walk-picker:not([hidden])) .explore-viewport { cursor: crosshair; }
 .explore-stage:has(#walk-picker:not([hidden]))::after {
   content: '';
@@ -977,10 +989,9 @@
   border: 3px solid var(--plum);
   box-shadow: 0 0 0 2px white, inset 0 0 0 2px white;
 }
-#walk-picker:not([hidden]) ~ .status-line { bottom: calc(var(--hud-bottom) + 3.55rem); max-width: calc(100% - 2rem); }
-#walk-picker:not([hidden]) ~ #full-campus,
-#place-card:not([hidden]) ~ :is(#pick-walk, .status-line),
-.control-drawer.is-open ~ :is(#place-card, #map-tools, #pick-walk),
+#walk-picker:not([hidden]) ~ :is(.status-line, #full-campus),
+#place-card:not([hidden]) ~ .status-line,
+.control-drawer.is-open ~ :is(#place-card, #map-tools),
 .control-drawer.is-browsing :is(#live-campus, #view-traffic) { display: none; }
 #live-campus, #view-traffic {
   display: grid;
@@ -1011,20 +1022,22 @@
 #place-subtitle { margin: .25rem 0 .55rem; color: var(--muted); }
 .place-actions { display: flex; gap: .28rem; }
 #place-card .place-actions button { background: var(--plum-soft); flex: 1; min-height: 2.6rem; border-radius: .6rem; padding: .35rem .18rem; font-size: .81rem; }
-#place-card #place-to, #walk-picker #walk-centre { background: var(--plum); color: white; }
+#place-card #place-to { background: var(--plum); color: white; }
 #place-arrivals:not([hidden]) { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; }
 #place-door { flex: 1; min-width: 0; color: inherit; background: #fff; font: inherit; padding: .5rem; border: 1px solid #ded4e3; border-radius: .5rem; }
 #place-note { margin: .55rem 0; font-weight: 450; line-height: 1.45; }
 #place-stops { list-style: none; padding: 0; margin: .25rem 0 0; }
 #place-stops li { display: flex; gap: .5rem; justify-content: space-between; font-size: .82rem; }
 #place-stops span { white-space: nowrap; color: var(--plum); }
-#map-tools button:hover, #place-close:hover, #view-traffic:hover, #pick-walk:hover { background: var(--plum-soft); }
+#map-tools button:hover, #place-close:hover, #view-traffic:hover, #walk-picker #walk-cancel:hover { background: var(--plum-soft); }
 @media (max-width: 820px), (max-height: 550px) {
   #place-card:not([hidden]) ~ :is(#full-campus, #map-tools) { display: none; }
-  #pick-walk { bottom: var(--hud-bottom); font-size: .82rem; }
-  #pick-walk:not([hidden]) ~ .status-line { display: none; }
 }
 @media (max-height: 420px) {
   #map-tools button { height: 2.35rem; width: 2.55rem; }
   #place-card { padding: .6rem; }
+  #walk-picker { padding: .45rem; width: min(28rem, calc(100% - 2rem)); }
+  #walk-prompt { margin: .1rem 2rem .35rem 0; font-size: .8rem; }
+  #walk-title { font-size: .95rem; }
+  #walk-picker div button { min-height: 2.25rem; font-size: .82rem; }
 }
