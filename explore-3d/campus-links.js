@@ -17,6 +17,13 @@ const bridges = new Map([
   [923320397, 'Lake island'], [136995431, 'Mong Engineering'],
   [188010214, 'United College approach'], [230238510, 'University Mall'],
 ]);
+// These spans meet a pavement, a building, or another deck. Their ends
+// need a shared level, including the turn above the Lee Woo Sing stairs.
+const collegeSpans = new Set([
+  1564302982, 230172775, 1116933332, 230129219, 230129224,
+  201907978, 1349568931,
+]);
+const leeFlight = 696387725;
 const existing = new Set([136995433, 948693808, 170336286]);
 
 // Preserve the exact footprint of the custom lake and engineering spans,
@@ -34,19 +41,19 @@ export function indexLandings(group, surfaces) {
       }
     }
     surfaces.add({ attributes: { position: { array: corners } },
-      index: { array: [0, 1, 2, 2, 1, 3] } }, 'bridge');
+      index: { array: [0, 1, 2, 2, 1, 3] } }, obj.userData.walkDeck === 'steps' ? 'steps' : 'bridge');
   });
 }
 
 // Rectangular cross sections. A shared mitre at each corner keeps both
 // rails and the outer stair cheeks connected through a change of heading.
-function frames(link, spacing, half) {
+function frames(link, spacing, half, fitted) {
   const pts = (link.points || link.nodes.map(i => graph.nodes[i])).map(p => {
     const [x, z] = scene(p);
     return { x, z };
   }).filter((p, i, arr) => !i || dist(p, arr[i - 1]) > 0.001);
   if (pts.length < 2) return [];
-  const run = [];
+  const run = [], corners = [];
   const total = pts.slice(1).reduce((d, p, i) => d + dist(pts[i], p), 0);
   let length = 0;
   for (let i = 1; i < pts.length; i++) {
@@ -54,12 +61,14 @@ function frames(link, spacing, half) {
     // Distribute surveyed counts across all legs, including split edges.
     const count = +link.step_count ? Math.max(1, Math.round((length + len) / total * link.step_count)
       - Math.round(length / total * link.step_count)) : Math.ceil(len / spacing);
+    corners.push(run.length);
     for (let j = 0; j < count; j++) {
       const t = j / count;
       run.push({ x: mix(a.x, b.x, t), z: mix(a.z, b.z, t), d: length + len * t });
     }
     length += len;
   }
+  corners.push(run.length);
   run.push({ ...pts.at(-1), d: length });
   for (const [i, p] of run.entries()) {
     const a = run[i - 1] || p, b = run[i + 1] || p;
@@ -71,11 +80,24 @@ function frames(link, spacing, half) {
     p.nx = -(z0 + z1) * half / den;
     p.nz = (x0 + x1) * half / den;
   }
+  // A mitre can extend farther than a single tread on a tight turn.
+  // Subdivide the two edges of each flight between its corner frames.
+  if (fitted) {
+    for (let i = 1; i < corners.length; i++) {
+      const a = corners[i - 1], b = corners[i];
+      for (let j = a + 1; j < b; j++) {
+        const t = (j - a) / (b - a);
+        run[j].nx = mix(run[a].nx, run[b].nx, t);
+        run[j].nz = mix(run[a].nz, run[b].nz, t);
+      }
+    }
+  }
   return run;
 }
 
 function at(p, offset, y = p.y) {
-  return [p.x + p.nx * offset, y, p.z + p.nz * offset];
+  const t = offset * ((offset < 0 ? p.left : p.right) ?? 1);
+  return [p.x + p.nx * t, y, p.z + p.nz * t];
 }
 function quad(out, a, b, c, d) {
   out.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -148,18 +170,163 @@ function grade(run, bridge, stair, surfaces, id) {
   }
 }
 
+// Profile each approach from the edge of its street (not the centre of
+// the carriageway) to a flat sill. The plan still includes the boarding
+// point on the road. Only the exterior section receives new geometry.
+function fitLanding(link, run, surfaces) {
+  const id = link.id, end = run.at(-1);
+  let first = 0, last = run.length - 1;
+  const road = p => surfaces.height(p.x, p.z, Infinity, 'campus-roads');
+  const atRoad = p => Number.isFinite(road(p));
+  const floor = p => surfaces.height(p.x, p.z);
+  const limit = t => Math.max(0, Math.min(1, t));
+  for (const p of run) {
+    p.bed = Math.max(...[-1, 0, 1].map(side =>
+      surfaces.terrain(p.x + side * p.nx, p.z + side * p.nz)));
+    p.y = Math.max(p.bed + .08, floor(p) + .04);
+  }
+  // Put terminal graph points just inside the end faces. Float32 storage
+  // of an exact boundary can otherwise place a route on the ground below.
+  for (const [p, q] of [[run[0], run[1]], [end, run.at(-2)]]) {
+    if (atRoad(p) || (p === end && link.sill)) continue;
+    if ((id === 230129219 && p === end) || (id === 230129224 && p === run[0])) continue;
+    const extension = .012 / dist(p, q);
+    p.x += (p.x - q.x) * extension;
+    p.z += (p.z - q.z) * extension;
+  }
+  // The Kunkle crossing is the only one here with vehicles underneath.
+  if (id === 1116933332) {
+    let level = 23.45;
+    for (const p of run) {
+      for (const side of [-1, 0, 1]) {
+        level = Math.max(level, road({ x: p.x + side * p.nx, z: p.z + side * p.nz }) + 3.2);
+      }
+    }
+    for (const p of run) p.y = Math.max(p.y, mix(level, end.y, limit((p.d / end.d - .63) / .37)));
+    return run;
+  }
+  while (first < last && atRoad(run[first])) first++;
+  while (last > first && atRoad(run[last])) last--;
+  const a = run[first], b = run[last];
+  let from = first ? road(run[first - 1]) + .04 : a.y;
+  let to = last < run.length - 1 ? road(run[last + 1]) + .04 : link.landing ?? b.y;
+  let flat = link.approach ? .42 : 0;
+  if (id === 742501025) from = 52.94;
+  if (id === 230129219) to = 9.16;
+  if (id === 230129224) from = 9.16;
+  if (id === 1564302982) from = 34.08;
+  if (id === 230172775) {
+    to = 55.85;
+    flat = 3.3;
+  }
+  if (id === leeFlight || id === 'place-169') from = 55.85;
+  // The two front stairs meet C.W. Chu's existing raised piazza.
+  if (id === 'place-172' || id === 'place-Feng Yu Building') flat = 3.42;
+  const slope = Math.max(.01, b.d - a.d - Math.min(flat, (b.d - a.d) * .8));
+  for (const p of run) {
+    // Level the short crosspiece between the Lee Woo Sing flights.
+    const progress = id === leeFlight
+      ? (p.d - Math.max(0, Math.min(.72, p.d - 2.75))) / (end.d - .72)
+      : (p.d - a.d) / slope;
+    const target = mix(from, to, limit(progress));
+    p.y = Math.max(target, p.y);
+  }
+  // Feather the edge of an elevated road into the first tread. Use a
+  // short overlap at road grade and keep railing posts out of traffic.
+  if (first) {
+    run[first].y = Math.max(run[first].y, from);
+    run[--first].y = from;
+    for (let i = first + 1; i <= last; i++) {
+      run[i].y = Math.max(run[i].y, run[i - 1].y - .18);
+    }
+  }
+  if (last < run.length - 1) run[++last].y = to;
+  // A shared mitre across both ways at the Chung Chi library turn.
+  // Ease into it over several sections so the inner rail cannot fold.
+  if (id === 230129219 || id === 230129224) {
+    for (const p of run) {
+      const d = id === 230129219 ? end.d - p.d : p.d;
+      const t = limit(d / 1.45);
+      p.nx = mix(.666, p.nx, t);
+      p.nz = mix(1.058, p.nz, t);
+      p.y = mix(9.16, p.y, t);
+    }
+  }
+  const span = run.slice(first, last + 1);
+  // A diagonal flight can have its centre off the road while a corner
+  // still sticks into the lane. Trim each side to the actual paved edge.
+  for (const [i, p] of span.entries()) {
+    const onStreet = atRoad(p);
+    if (onStreet) {
+      const q = span[i ? i - 1 : 1];
+      q.y = Math.min(q.y, p.y + .12);
+      // Retain the full width of the flush joint on the street itself.
+      continue;
+    }
+    for (const side of [-1, 1]) {
+      const hits = t => atRoad({ x: p.x + side * t * p.nx, z: p.z + side * t * p.nz });
+      if (!hits(1)) continue;
+      let lo = 0, hi = 1;
+      for (let j = 0; j < 9; j++) {
+        const mid = (lo + hi) / 2;
+        if (hits(mid)) hi = mid;
+        else lo = mid;
+      }
+      p[side < 0 ? 'left' : 'right'] = Math.max(.025, lo - .015);
+    }
+  }
+  if (link.sill && span.at(-1) === end) {
+    const [left, right] = link.sill.map(d => (d - .02) * scale);
+    const dx = end.nz / .59, dz = -end.nx / .59;
+    const reach = (left + right) / 2, skew = (right - left) / 2;
+    span.push({ ...end, d: end.d + reach, x: end.x + dx * reach, z: end.z + dz * reach,
+      nx: end.nx + dx * skew, nz: end.nz + dz * skew });
+  }
+  return span;
+}
+
+// A small glazed recess and canopy give raised, building-side landings
+// a visible end. Orient the reveal along the surveyed wall, independent
+// of the angle of the final flight. These are decorative exterior details.
+function porch(p, stone, glass, metal) {
+  const half = Math.hypot(p.nx, p.nz);
+  const x = p.nx / half, z = p.nz / half;
+  const section = (offset, top) => ({
+    x: p.x - z * offset, z: p.z + x * offset, y: p.y + top, nx: x, nz: z,
+  });
+  // The back goes into the wall. The canopy projects over the sill.
+  const panel = (out, l, r, bottom, top, depth, rear = -.035) =>
+    strip(out, section(rear, top), section(depth, top), l, r, 0, top - bottom);
+  panel(glass, -.51, .51, 0, 1.34, .105);
+  for (const side of [-1, 1]) {
+    const c = side * .55;
+    panel(stone, c - .055, c + .055, 0, 1.36, .17);
+  }
+  panel(metal, -.018, .018, 0, 1.34, .13, .105);
+  panel(metal, -.51, .51, 1.10, 1.14, .13, .105);
+  panel(stone, -.72, .72, 1.34, 1.43, .52);
+  panel(metal, -.72, .72, 1.43, 1.47, .52);
+}
+
 export function addConnections(THREE, group, surfaces, blocked, clearance) {
-  const stairs = [], bridgesTop = [], paths = [], stone = [], metal = [], trim = [];
+  const stairs = [], bridgesTop = [], paths = [], stone = [], metal = [], trim = [], glass = [];
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
   function emit(link) {
-    const stair = link.kind === 'steps', bridge = bridges.has(link.id);
+    const stair = link.kind === 'steps';
+    const bridge = bridges.has(link.id) || collegeSpans.has(link.id) || link.kind === 'gallery';
+    const fitted = link.approach || collegeSpans.has(link.id) || link.id === leeFlight || link.id === 742501025;
     if (link.tunnel || existing.has(link.id) || (!stair && !bridge && link.bridge)) return;
-    const half = bridge ? .79 : link.id === 191770423 ? .68 : namedStairs.has(link.id) ? .86 : stair ? .56 : .49;
-    const run = frames(link, stair ? .36 : bridge ? .34 : .85, half);
+    // At the switchback leave a gap between parallel flights.
+    const half = link.id === leeFlight ? .31 : link.id === 230172775 ? .49
+      : link.approach ? .59 : bridge ? .79 : link.id === 191770423 ? .68
+      : namedStairs.has(link.id) ? .86 : stair ? .56 : .49;
+    const spacing = fitted ? (stair ? .168 : .24) : stair ? .36 : bridge ? .34 : .85;
+    let run = frames(link, spacing, half, fitted);
     if (run.length < 2) return;
-    grade(run, bridge, stair, surfaces, link.id);
+    if (fitted) run = fitLanding(link, run, surfaces);
+    else grade(run, bridge, stair, surfaces, link.id);
     let metres = 0, count = 0, last = -10, start = true;
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1], b = run[i], x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
@@ -167,7 +334,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
       const high = Math.max(a.y, b.y);
       // Respect the authored station concourse and its driveways, the mall
       // plaza, and the separate waterfront promenade and highway meshes.
-      if (!bridge && ((x > -34 && x < 85 && z > -28 && z < 155)
+      if (!fitted && !bridge && ((x > -34 && x < 85 && z > -28 && z < 155)
         || x > 77 || z < -804 || inside(x, z, half + .04)
         || has('campus-roads') || has('university-station-plaza')
         || (!stair && (has('campus-footpaths') || has('campus-sidewalks')
@@ -184,20 +351,30 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
         const lowA = bridge ? A.y - thickness : Math.min(A.y - thickness, surfaces.terrain(p[0], p[2]) - .04);
         const lowB = bridge ? B.y - thickness : Math.min(B.y - thickness, surfaces.terrain(q[0], q[2]) - .04);
         quad(stone, p, q, at(B, side, lowB), at(A, side, lowA));
-        if (stair || bridge) {
+        const traffic = fitted && (has('campus-roads') ||
+          Number.isFinite(surfaces.height(p[0], p[2], Infinity, 'campus-roads')));
+        // Keep the west side of the Lee Woo Sing landing open to its
+        // returning stair, and both sides open at the plaza.
+        const junction = link.id === 230172775 && side < 0 && Math.abs(a.d - run.at(-1).d + 3.3) < .55;
+        const plaza = (link.id === 'place-172' || link.id === 'place-Feng Yu Building')
+          && a.d >= run.at(-2).d - 3.42;
+        if ((stair || bridge) && !traffic && !junction && !plaza) {
           guideRail(metal, a, b, side * .9, bridge);
           if (start || a.d - last >= 1.2) post(metal, a, side * .9, a.y, a.y + .62, .032);
           if (i === run.length - 1) post(metal, b, side * .9, b.y, b.y + .62, .032);
         }
       }
       if (start || a.d - last >= 1.2) last = a.d;
-      if (stair) {
+      if (stair && (!fitted || Math.abs(a.y - b.y) > .001)) {
         const lip = a.y < b.y ? A : B;
         quad(stone, at(lip, -1), at(lip, 1), at(lip, 1, high - thickness), at(lip, -1, high - thickness));
         const t = Math.min(.22, .046 / dist(a, b));
         const near = { ...lip, x: mix(lip.x, lip === A ? B.x : A.x, t), z: mix(lip.z, lip === A ? B.z : A.z, t) };
         strip(trim, lip, near, -1, 1, .008);
         stats.steps++;
+      }
+      if (link.sill && i === run.length - 1) {
+        quad(stone, at(B, -1), at(B, 1), at(B, 1, high - thickness), at(B, -1, high - thickness));
       }
       if (bridge) {
         quad(stone, at(a, -1, a.y - thickness), at(b, -1, b.y - thickness),
@@ -213,6 +390,11 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
       count++;
       metres += dist(a, b) / scale;
     }
+    // Open galleries and the C.W. Chu piazza already have their own
+    // architecture. Ground-level paths also retain their existing fronts.
+    if (link.sill && link.landing != null && !bridge && !['place-172', 'place-Feng Yu Building'].includes(link.id)) {
+      porch(run.at(-1), trim, glass, metal);
+    }
     if (count) {
       stats[bridge ? 'bridges' : stair ? 'stairs' : 'paths']++;
       stats.length += metres;
@@ -223,7 +405,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
   for (const [array, name, color, kind] of [
     [stairs, 'stone-treads', 0xd9c6a7, 'steps'], [bridgesTop, 'bridge-pavement', 0xe8d7b8, 'bridge'],
     [paths, 'pedestrian-links', 0xd3c7b5, 'path'], [stone, 'retaining-stone', 0x998c79],
-    [metal, 'handrails', 0x415d60], [trim, 'step-edges', 0xf9e4b3],
+    [glass, 'landing-glass', 0x365e68], [metal, 'handrails', 0x415d60], [trim, 'step-edges', 0xf9e4b3],
   ]) {
     if (!array.length) continue;
     const geo = new THREE.BufferGeometry();
@@ -259,7 +441,7 @@ export function journeySurface(surfaces) {
         elevated.get(from).add(to);
         // Sample just inside the slab. A Float32 corner rounded toward
         // the span can otherwise put the exact graph endpoint on the road.
-        if (bridges.has(link.id) || link.id === 136995433) {
+        if (bridges.has(link.id) || collegeSpans.has(link.id) || link.id === 136995433) {
           const [x, z] = scene(from), [u, v] = scene(to);
           const t = Math.min(.5, .02 / Math.hypot(u - x, v - z));
           const deck = surfaces.height(mix(x, u, t), mix(z, v, t), Infinity, 'bridge');

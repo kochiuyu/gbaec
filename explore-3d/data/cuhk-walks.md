@@ -25,7 +25,8 @@ the Vice-Chancellor's Residence ends outside the private driveway. Wu Yee
 Sun College uses Residence Lane 1. Adjacent buildings can share one
 approach. A zero distance means the same access point. The user must
 locate the entrance on site. There is no indoor, step-free or real-time
-closure information. The 3D walking trace uses the map terrain for height.
+closure information. The 3D trace follows the terrain, pavement, stair
+treads and the appropriate level of each bridge.
 
 ## Bus options
 
@@ -64,10 +65,28 @@ After rebuilding the walking graph, use the **same OSM XML extract** with
 `python tools/bake_connections.py campus.osm`. This creates
 `cuhk-pedestrian.json` locally. The source, licence and attribution above
 apply to this companion database too. The graph includes local survey
-adjustments at Mei Yun Tang and the engineering buildings. Walk directions
+adjustments at Mei Yun Tang, the engineering buildings, Kunkle Student
+Centre and the Chung Chi library walk. Walk directions
 and the geometry renderer share the corrected coordinates.
 
-Each pedestrian run records its OSM way ID, kind, ordered graph indices and
+[college_approaches.py](../tools/college_approaches.py) extends 29 outdoor
+destinations across the nine colleges. Both generators use the same list.
+Each extension starts at the former access point and ends just outside a
+building or plaza. These last few metres are modelled from the surrounding
+architecture and pavement. They have no independent OSM way ID. Their
+string IDs match the place keys. Morningside and Ying Lin Tang also have
+named connections along existing service lanes.
+
+The optional `landing` field sets the target elevation in scene units.
+The `sill` pair records the remaining distances in survey metres along
+the two sides of the approach to the building outline. The renderer
+fits a short threshold there, keeping the route endpoint outside the wall.
+Refit these distances if the outline or the approach width changes.
+A gallery continues an elevated walk to the side of a building. The small
+canopies and glazed panels at some landings are illustrative. Use the
+building directory and on-site information to find the public entrance.
+
+Each OSM run records its way ID, kind, ordered graph indices and
 available bridge, layer, slope and stair metadata. Si Yuan Stairs retain
 their own centreline because the planner prunes the dead end. A bridge tag
 alone does not establish deck height. Only identified crossings with usable
@@ -85,7 +104,7 @@ lift or entrance on site.
 Run `node tools/verify_connections.mjs` and `node tools/verify_surfaces.mjs`
 before the browser tests. In the browser, `__explore.getSurfaceStats()`
 reports indexed triangles and the lengths of the newly drawn runs. Each
-feature entry contains the OSM ID, emitted section count and rounded length
+feature entry contains the way or connection ID, emitted section count and rounded length
 in survey metres.
 
 The walking preview uses bridge node pairs to select the upper deck.

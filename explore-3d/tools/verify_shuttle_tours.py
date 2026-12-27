@@ -394,18 +394,27 @@ def verify_playback(page, press):
 
 
 def verify_surfaces(page):
+    # The last scheduled horizon blend runs 4.2 s after environment setup.
+    # Inspect the final terrain even on machines that load the map quickly.
+    page.evaluate("new Promise(done => setTimeout(done, 4300))")
     count = page.evaluate("""async () => {
         const m = __explore, info = m.getSurfaceStats();
         const {journeySurface} = await import('./campus-links.js');
         const {default: {links}} = await import('./data/cuhk-pedestrian.json', {with: {type:'json'}});
         const {default: {nodes}} = await import('./data/cuhk-walks.json', {with: {type:'json'}});
         const sample = journeySurface(surfaces), landings = new Map();
-        for (const id of [188010215, 136995431, 136995433, 188010214,
+        const college = new Set([1564302982, 230172775, 1116933332, 230129219, 230129224,
+            201907978, 1349568931, 696387725, 742501025,
+            ...links.filter(w => w.approach).map(w => w.id)]);
+        for (const id of [...college, 188010215, 136995431, 136995433, 188010214,
                           1548082087, 1492178658, 1492178659, 1492178660]) {
-          const way = links.find(w => w.id === id).nodes.map(i => nodes[i]);
+          const link = links.find(w => w.id === id);
+          if (college.has(id) && !info.features.some(f => f[0] === id && f[1] > 0))
+            throw Error('Missing college connection ' + id);
+          const way = link.nodes.map(i => nodes[i]);
           for (let i = 1; i < way.length; i++) {
             const a = way[i - 1], b = way[i];
-            const n = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) * .55 / .1);
+            const n = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) * .55 / .06);
             let last;
             for (let j = 0; j <= n; j++) {
               const x = (a[0] - 636 + (b[0] - a[0]) * j / n) * .55;
@@ -413,10 +422,20 @@ def verify_surfaces(page):
               const y = sample(x, z, a, b);
               if (!Number.isFinite(y) || Math.abs(y - sample(x, z, b, a)) > .001 ||
                   (j && Math.abs(y - last) > .42)) throw Error('Bridge discontinuity ' + [id, j, y, last]);
+              if (college.has(id)) {
+                const kind = link.bridge ? 'bridge' : link.kind === 'steps' ? 'steps' : 'path';
+                const slab = surfaces.height(x, z, Infinity, kind);
+                const road = surfaces.height(x, z, Infinity, 'campus-roads');
+                if (!Number.isFinite(Math.max(slab, road)) || y < surfaces.terrain(x, z) - .001 ||
+                    (Number.isFinite(road) && slab > road + .25 && slab < road + 2.85))
+                  throw Error('College clearance ' + [id, j, slab, road, y]);
+              }
               last = y;
               if (j && j < n) continue;
               const point = j ? b : a;
-              if (landings.has(point) && Math.abs(landings.get(point) - y) > .001)
+              // At Shaw the stair is one low riser above the road.
+              const tolerance = id === 'place-103' || id === 'place-161' ? .1 : .001;
+              if (landings.has(point) && Math.abs(landings.get(point) - y) > tolerance)
                 throw Error('Landing mismatch ' + [id, point, y, landings.get(point)]);
               landings.set(point, y);
             }
@@ -429,7 +448,7 @@ def verify_surfaces(page):
           for (let j = 0; j <= 4; j++) for (let k = 0; k <= 4 - j; k++) {
             const at = d => ((4 - j - k) * v[a + d] + j * v[b + d] + k * v[c + d]) / 4;
             if (!(at(1) >= surfaces.terrain(at(0), at(2)) - .001))
-              throw Error('Buried footpath at ' + [at(0), at(2)]);
+              throw Error('Buried footpath at ' + [at(0), at(2), at(1), surfaces.terrain(at(0), at(2))]);
           }
         }
         if (!info.features.some(([id, count]) => id === 191770423 && count === 54))
@@ -450,20 +469,20 @@ def verify_surfaces(page):
             throw Error('Underground at ' + [x, z]);
           ++samples;
         }
-        for (const [e, s] of [[291.4, 1848], [291.4, 1866]]) {
+        for (const [e, s] of [[291.4, 1848], [291.4, 1866], [409.67, 1958.51]]) {
           const x = (e - 636) * .55, z = 50 + (s - 2529) * .55;
           const y = surfaces.height(x, z, Infinity, 'bridge');
           const road = surfaces.height(x, z, Infinity, 'campus-roads');
           if (!Number.isFinite(y + road) || y - road < 2.85 ||
               surfaces.walk(x, z, road) >= y || surfaces.walk(x, z, y) < y - .01)
-            throw Error('Engineering bridge crossing ' + [s, y, road]);
+            throw Error('Bridge crossing ' + [s, y, road]);
         }
         m.jumpTo('overview', {instant:true});
         frame();
         return samples;
     }""")
     assert count > 1000
-    print(count, 'hillside cameras, stair flights and two engineering crossings passed')
+    print(count, 'hillside cameras, college connections and three bridge crossings passed')
 
 
 def verify(browser, port, mobile):

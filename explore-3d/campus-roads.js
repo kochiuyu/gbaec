@@ -2685,6 +2685,14 @@ function roadProfile(frames, getGroundY, opts) {
       h.deck = Math.max(h.deck, Math.min(1.18, 0.11 + (775.8 - frame.s) * 0.105));
     }
   }
+  if (opts.shawSpur) {
+    // The service spur and the eastern lip of the Shaw Lane rotary
+    // share the bridge landing. Ease back to the hillside beyond it.
+    for (const { frame, h } of samples) {
+      const d = Math.hypot(frame.e + 290.6, frame.s - 1385.1);
+      h.deck = Math.max(h.deck, SHAW_TURN_Y - Math.max(0, d - 4) * .13);
+    }
+  }
   if (opts.circle === SHAW_CENTRE) {
     // Level the terminal loop over the high side of the slope.
     for (const { h } of samples) h.deck = Math.max(h.deck, SHAW_TURN_Y);
@@ -4457,6 +4465,7 @@ export function createCampusRoads(THREE, options) {
         westJunction: roadIds[i] === HIGH_VIEW || roadIds[i] === '517791860',
         northRim: roadIds[i] === '914973801'
           || (roadIds[i] === '914973825' && run[0].e < 150),
+        shawSpur: roadIds[i] === '135313708',
         hungKiu: roadIds[i] === '157658087',
         laiPing: LAI_PING_RING.has(roadIds[i]) || LAI_PING_LANES.has(roadIds[i]) || roadIds[i] === '1365978928' || roadIds[i] === '214589614',
         stationRoad: roadIds[i] === STATION_ROAD,
@@ -4546,7 +4555,15 @@ export function createCampusRoads(THREE, options) {
       || underRoof((a.e + b.e) / 2, (a.s + b.s) / 2, reach);
   }
 
+  // Draped, simplified copies of the Shaw, Lee Woo Sing, Kunkle and
+  // Chung Chi spans would otherwise show through the deck or lead into
+  // a hillside underneath it. Match both ends of each retired strip.
+  const onDeck = new Set([
+    '-267,1382/-288,1387', '-25,1466/-38,1444', '-38,1450/-36,1449',
+    '421,1969/391,1940', '478,2027/534,2037', '534,2038/536,2017',
+  ]);
   for (const line of rawWalks) {
+    if (onDeck.has(line[0] + '/' + line.at(-1))) continue;
     // The graph supplies the more detailed north approach to Little Bridge.
     if (line[0][0] === 252 && line[0][1] === 2063 && line[1][0] === 234) continue;
     // New Engineering Bridge is carried by the two buildings. Its older
@@ -4593,11 +4610,6 @@ export function createCampusRoads(THREE, options) {
         return [[e, s]];
       });
     }
-    // Pass north of the low pavilion (124) on the library approach.
-    const libraryWalk = line[0][0] === 478 && line[0][1] === 2027 && line[1][0] === 489;
-    if (libraryWalk) {
-      walk = [line[0], [483.8, 2026.7], [492, 2026.8], [506, 2027.8], [516, 2033], [534, 2035]];
-    }
     // The simplified Waterfront Avenue chord cuts through the canopy.
     // Follow the outside of its east supports to the 6E entrance.
     if (line.length === 2 && line[0][0] === 846 && line[0][1] === 922
@@ -4605,7 +4617,7 @@ export function createCampusRoads(THREE, options) {
       walk = [[846, 922], [857, 930], [863, 937], [864, 944], [862, 950]];
     }
     // Fine sampling keeps each clearance disc inside the narrow walk.
-    const fitWalk = gymWalk || nursery || libraryWalk;
+    const fitWalk = gymWalk || nursery;
     const smooth = smoothResample(walk, fitWalk ? 0.72 : 4.5);
     const frames = framesFromSurvey(smooth);
     const runs = contiguousRuns(frames, (f) => {

@@ -5,6 +5,7 @@ import { createSurfaces } from '../campus-surfaces.js';
 import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
 import paths from '../data/cuhk-pedestrian.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
+import directory from '../data/cuhk-buildings.json' with { type: 'json' };
 
 const edges = new Set(graph.edges.map(([a,b]) => [Math.min(a,b), Math.max(a,b)].join('/')));
 const seen = new Set();
@@ -30,6 +31,45 @@ for (const m of group.children) {
   assert(m.geometry.attributes.position.array.every(Number.isFinite), m.name);
   assert(m.geometry.attributes.normal.array.every(Number.isFinite), m.name);
 }
+const places = new Map(directory.places.map(p => ['place-' + (p.id ?? p.name), p.area]));
+const areas = new Set(), stops = new Set();
+for (const [id, place] of [['ying-lin-court', 'place-69'], ['morningside-court', 'place-157']]) {
+  const lane = paths.links.find(w => w.id === id);
+  const entrance = paths.links.find(w => w.id === place);
+  assert(lane.nodes.includes(entrance.nodes[0]), id);
+  assert(group.userData.connections.features.some(([key, n]) => key === id && n > 0), id);
+}
+assert(group.getObjectByName('campus-landing-glass').geometry.attributes.position.count > 0);
+for (const link of paths.links.filter(w => w.sill)) {
+  const end = link.nodes.at(-1);
+  assert(places.has(link.id) && !stops.has(end), link.id);
+  assert.equal(graph.access[link.id], end);
+  assert(link.sill.length === 2 && link.sill.every(d => d > .02 && d < 2));
+  assert(group.userData.connections.features.some(([id, n]) => id === link.id && n > 1));
+  areas.add(places.get(link.id));
+  stops.add(end);
+}
+assert.deepEqual(areas, new Set([2, 3, 4, 5, 8, 9, 10, 11, 12]));
+assert.equal(stops.size, 29);
+console.log('PASS', stops.size, 'distinct building approaches across', areas.size, 'colleges');
+// A centreline test cannot see an inner tread folding at a switchback.
+// In the unindexed top meshes every forward-facing triangle winds the
+// same way in plan, including the two halves of each skewed threshold.
+const offsets = new Map();
+const turns = new Set([230172775, 696387725, 230129219, 230129224]);
+for (const [id, count] of group.userData.connections.features) {
+  const link = paths.links.find(w => w.id === id);
+  const mesh = link.kind === 'steps' ? 'stone-treads' : link.bridge ? 'bridge-pavement' : 'pedestrian-links';
+  const start = offsets.get(mesh) ?? 0, end = start + count * 18;
+  offsets.set(mesh, end);
+  if (!link.approach && !turns.has(id)) continue;
+  const v = group.getObjectByName('campus-' + mesh).geometry.attributes.position.array;
+  for (let i = start; i < end; i += 9) {
+    const area = (v[i + 3] - v[i]) * (v[i + 8] - v[i + 2]) - (v[i + 6] - v[i]) * (v[i + 5] - v[i + 2]);
+    assert(area < 0, 'Folded section ' + id);
+  }
+}
+console.log('PASS college turn and threshold winding');
 const pk = group.userData.connections.features.find(([id]) => id === 191770423);
 assert.equal(pk[1], 54);
 

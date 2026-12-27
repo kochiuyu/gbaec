@@ -1,0 +1,103 @@
+"""Outdoor approaches fitted to the CUHK building and street models.
+
+Each record starts at an existing graph access point. The intermediate
+vertices and last exterior landing are in east/south survey metres. Heights
+are *scene* levels of the represented terraces, not surveyed elevations.
+'steps' describes a modelled change of level, not an accessibility claim.
+"""
+
+# Place, kind, landing level (None follows grade), survey points to append.
+APPROACHES = [
+    # Chung Chi
+    (52, 'path', None, [(278.3, 2121.4)]),
+    (69, 'path', None, [(634, 2064.9)]),
+    (71, 'path', None, [(733, 1975.4)]),
+    # New Asia
+    (82, 'steps', 71.04, [(359.6, 1533.6)]),
+    (83, 'steps', 67.90, [(370.6, 1491.6)]),
+    (84, 'path', 71.17, [(402.1, 1538.4)]),
+    (86, 'path', None, [(563.6, 1546.7)]),
+    (90, 'steps', None, [(644.5, 1570.4)]),
+    # United
+    (91, 'steps', 70.87, [(9.7, 1635.4)]),
+    (93, 'steps', 71.47, [(7.8, 1552.4)]),
+    (94, 'steps', 71.57, [(119.3, 1567.8)]),
+    (99, 'path', None, [(34.5, 1460.6)]),
+    # Shaw. From the end of the roundabout bridge, Ya Qun Lodge and
+    # Huen Wing Ming have separate approaches on opposite sides.
+    (100, 'path', 38.20, [(-359.2, 1417.1)]),
+    (101, 'steps', 35.66, [(-341, 1403), (-345.5, 1395.1)]),
+    (103, 'steps', 33.35, [(-271.3, 1377), (-270, 1374.5)]),
+    (105, 'steps', 30.53, [(-352, 1334), (-344, 1332.9)]),
+    (161, 'path', None, [(-263.25, 1382.4)]),
+    # Morningside and S.H. Ho
+    (157, 'path', 27.42, [(595.2, 1804.5)]),
+    (158, 'steps', 27.46, [(569.7, 1837.7)]),
+    (159, 'steps', 26.32, [(542.7, 1873.9)]),
+    # C.W. Chu. The last two flights meet the front edge of the plaza.
+    (162, 'steps', 11.47, [(219.6, 1096.1)]),
+    (163, 'steps', 12.04, [(195.1, 1093.6)]),
+    (172, 'steps', 12.25, [(199.5, 1099.8), (198.4, 1105.1)]),
+    ('Feng Yu Building', 'steps', 12.25, [(204, 1100.5), (204.5, 1106.4)]),
+    # Wu Yee Sun. Approach all three from Residence Lane 1.
+    (165, 'steps', 47.86, [(-214.1, 1469.45), (-219.04, 1468.25), (-218.6, 1466.3)]),
+    (167, 'steps', 47.86, [(-166.5, 1480.4), (-173.33, 1478.2), (-172.8, 1476.2)]),
+    (168, 'path', 47.86, [(-183.4, 1477.2), (-182.3, 1472.8)]),
+    # Lee Woo Sing. The west landing continues at bridge level.
+    (169, 'gallery', 55.85, [(-37.5, 1440.9)]),
+    (170, 'gallery', 54.86, [(-1.5, 1403.7)]),
+]
+
+
+# Distance along each edge of the final 1.18 scene-unit wide strip,
+# in survey metres, from the route stop to the building outline. Skew
+# the sill to meet oblique walls without sending playback indoors.
+SILLS = {
+    52: (1.45, .10), 69: (.55, .69), 71: (.57, .59),
+    82: (.40, .40), 83: (.40, .40), 84: (.40, .47), 86: (.40, .40), 90: (.50, .50),
+    91: (.40, .40), 93: (.40, .40), 94: (.49, .48), 99: (.88, .17),
+    100: (.55, .58), 101: (.99, .42), 103: (.67, .54), 105: (.68, .83),
+    161: (.22, 1.55), 157: (.22, .89), 158: (.66, .28), 159: (.54, .58),
+    162: (.54, .58), 163: (.95, .49), 172: (1.55, 1.74), 'Feng Yu Building': (1.30, .87),
+    165: (.66, .65), 167: (.54, .63), 168: (.69, .65),
+    169: (.81, 1.33), 170: (.61, .39),
+}
+
+
+def extend_graph(graph):
+    for place, kind, _, points in APPROACHES:
+        key = 'place-' + str(place)
+        node = graph['access'][key]
+        label = graph['names'].index('Steps' if kind == 'steps' else '')
+        for point in points:
+            other = len(graph['nodes'])
+            graph['nodes'].append(point)
+            graph['edges'].append([node, other, label])
+            node = other
+        graph['access'][key] = node
+
+
+def approaches(graph):
+    for place, kind, level, points in APPROACHES:
+        key = 'place-' + str(place)
+        end = graph['access'][key]
+        start = end - len(points) + 1
+        assert graph['nodes'][start:end + 1] == [list(p) for p in points]
+        origin, = [a for a, b, _ in graph['edges'] if b == start]
+        link = dict(id=key, kind=kind, nodes=[origin, *range(start, end + 1)],
+                    approach=True, landing=level, sill=SILLS[place])
+        if kind == 'gallery':
+            link['bridge'] = 'yes'
+        yield link
+
+    # These service lanes have pedestrian ends beyond the rendered
+    # carriageway. Continue the graph all the way to the next pavement.
+    for name, kind, level, survey in [
+        ('morningside-court', 'steps', 27.84, [[588.4, 1800.8], [595.2, 1799.9]]),
+        ('ying-lin-court', 'path', None, [[621.3, 2069.6], [630.5, 2066],
+                                         [633.6, 2066.5], [640.2, 2067.6], [645.9, 2068.6]]),
+    ]:
+        nodes = [graph['nodes'].index(p) for p in survey]
+        for u, v in zip(nodes, nodes[1:]):
+            assert any({a, b} == {u, v} for a, b, _ in graph['edges'])
+        yield dict(id=name, kind=kind, nodes=nodes, approach=True, landing=level)

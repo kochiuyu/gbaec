@@ -2104,6 +2104,10 @@ function gradeWestTerrainRim(campusRoot) {
     const onSouth = south >= -0.2 && south <= band && x >= minX - 0.2 && x <= maxX + 0.2;
     const onNorth = north >= -0.2 && north <= band && x >= minX - 0.2 && x <= maxX + 0.2;
     if (!onWest && !onSouth && !onNorth) continue;
+    // Keep the low northern shoreline at its survey level. The distant
+    // shelf loads after the walk meshes. Raising this rim towards it can
+    // bury paths that have already been fitted to the shore.
+    if (onNorth && y0 <= 0) continue;
     let hill = null;
     let edgeDist = band;
     if (onWest && needleSample) {

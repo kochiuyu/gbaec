@@ -1350,18 +1350,8 @@ function buildUnitedLandscape(THREE, mats, getGroundY) {
     const [x, z] = surveyToScene(e, s);
     box(THREE, g, wM * SCALE, 0.1, dM * SCALE, mats.lawn, x, getGroundY(x, z) + 0.08, z, false);
   }
-  // Terraced hilltop walkways linking United College landmarks.
-  for (const [e0, s0, e1, s1] of [
-    [18, 1568, 48, 1568], [48, 1568, 72, 1588], [20, 1608, 8, 1630], [70, 1548, 110, 1520],
-  ]) {
-    const [x0, z0] = surveyToScene(e0, s0);
-    const [x1, z1] = surveyToScene(e1, s1);
-    const mx = (x0 + x1) / 2;
-    const mz = (z0 + z1) / 2;
-    const len = Math.hypot(x1 - x0, z1 - z0);
-    const walk = box(THREE, g, len, 0.1, 2.4, mats.paveLite, mx, getGroundY(mx, mz) + 0.1, mz, false);
-    walk.rotation.y = Math.atan2(x1 - x0, z1 - z0);
-  }
+  // The college courtyard walks now use the routed pavement in
+  // campus-roads and campus-links. Flat strips here crossed the library.
   return g;
 }
 

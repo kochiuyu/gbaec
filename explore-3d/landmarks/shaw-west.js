@@ -783,7 +783,7 @@ function buildShawCollege(THREE, mats, getGroundY) {
   plaza.add(extrudeLocalRing(THREE, plaza.userData.local, 0.19, mats.pave));
   for (let i = 0; i < 7; i++) {
     const rise = 0.14 * (i + 1);
-    box(THREE, plaza, 5.5, rise, 0.44, mats.step, -1.8, 0.19 + rise / 2, 3.88 - i * 0.44);
+    box(THREE, plaza, 5.5, rise, 0.44, mats.step, -1.8, 0.19 + rise / 2, 3.88 - i * 0.44).userData.walkDeck = 'steps';
   }
   addCourtyard(THREE, plaza, mats, 5, 2.6, 0.25);
   root.add(plaza);
@@ -792,7 +792,7 @@ function buildShawCollege(THREE, mats, getGroundY) {
   const bridge = placeAt(THREE, getGroundY, -357, 1289.5);
   bridge.name = 'hostel-ii-footbridge';
   bridge.position.y = root.getObjectByName('yat-sen-hall').position.y + 0.2;
-  box(THREE, bridge, 1.9, 0.25, 17 * SCALE, mats.trim, 0, 0, 0);
+  box(THREE, bridge, 1.9, 0.25, 17 * SCALE, mats.trim, 0, 0, 0).userData.walkDeck = true;
   for (const side of [-1, 1]) {
     box(THREE, bridge, 0.09, 0.62, 17 * SCALE, mats.rail, side * 0.9, 0.41, 0, false);
   }
@@ -1346,7 +1346,7 @@ function buildMorningside(THREE, mats, getGroundY) {
     dining.position.y,
   );
   bridge.position.set(bx, bridgeY, bz);
-  box(THREE, bridge, 4.6, 0.22, 2.4, mats.msConcrete, 0, 4.15, 0);
+  box(THREE, bridge, 4.6, 0.22, 2.4, mats.msConcrete, 0, 4.15, 0).userData.walkDeck = true;
   box(THREE, bridge, 4.4, 1.35, 0.08, mats.glassLite, 0, 4.9, 1.15, false);
   box(THREE, bridge, 4.4, 1.35, 0.08, mats.glassLite, 0, 4.9, -1.15, false);
   root.add(bridge);
@@ -1427,7 +1427,7 @@ function buildShHo(THREE, mats, getGroundY) {
   steps.position.set(sx, stepGround.minY, sz);
   steps.rotation.y = 8.3 * Math.PI / 180;
   for (let i = 0; i < 7; i++) {
-    box(THREE, steps, 4.8, 0.16, 0.55, mats.step, 0, 0.12 + i * 0.18, -i * 0.48, false);
+    box(THREE, steps, 4.8, 0.16, 0.55, mats.step, 0, 0.12 + i * 0.18, -i * 0.48, false).userData.walkDeck = 'steps';
   }
   root.add(steps);
   return root;
