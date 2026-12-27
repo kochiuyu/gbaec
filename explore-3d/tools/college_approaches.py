@@ -8,6 +8,32 @@ are *scene* levels of the represented terraces, not surveyed elevations.
 
 # Place, kind, landing level (None follows grade), survey points to append.
 APPROACHES = [
+    # Court, canopy and roadside arrivals. A fitted landing only identifies
+    # the outdoor frontage. See ENTRANCES.md for door confidence.
+    (6, 'steps', 54.33, [(-9.05, 1740.4)]),
+    (10, 'steps', 46.53, [(189.45, 1824.6)]),
+    (23, 'steps', None, [(639.41, 1711.92)]),
+    (26, 'steps', None, [(514.81, 1712.01)]),
+    (27, 'steps', None, [(537.77, 1699.98)]),
+    ('37-east', 'steps', 57.54, [(-161.43, 1665.68)]),
+    (42, 'steps', None, [(357.9, 1786.7)]),
+    (47, 'steps', None, [(267.5, 2223.26)]),
+    (61, 'path', None, [(614.66, 2201.3)]),
+    (62, 'path', None, [(289.02, 2036.82)]),
+    (97, 'steps', None, [(86.83, 1317.41)]),
+    (111, 'steps', None, [(47.83, 1218.71)]),
+    (120, 'steps', None, [(255.88, 1196.29)]),
+    (121, 'path', None, [(301.45, 1196.83)]),
+    (123, 'steps', None, [(242.25, 1304.55)]),
+    (130, 'path', None, [(805.05, 2137.9)]),
+    (138, 'path', None, [(762.14, 1725.58)]),
+    (160, 'steps', 47.61, [(574.29, 1677.73)]),
+    (174, 'path', None, [(129.41, 990.91)]),
+    (178, 'path', None, [(394.22, 1921.82)]),
+    (78, 'steps', None, [(325.72, 2424.53)]),
+    (142, 'path', None, [(858.6, 1775.01)]),
+    ('50-west', 'steps', 13.49, [(278.94, 2206.1)]),
+    ('17-north', 'steps', 52.29, [(442.58, 1729.41)]),
     # Outdoor frontages. Where the door is uncertain, guidance keeps
     # the arrival approximate. Do not route through the building.
     (1, 'steps', 44.94, [(76, 1839.25)]),
@@ -122,6 +148,14 @@ APPROACHES = [
 # in survey metres, from the route stop to the building outline. Skew
 # the sill to meet oblique walls without sending playback indoors.
 SILLS = {
+    6: (0.6, 0.61), 10: (0.6, 0.6), 23: (0.17, 1.02),
+    26: (0.9, 0.3), 27: (0.97, 0.23), '37-east': (0.6, 0.6),
+    42: (0.62, 0.62), 47: (0.64, 0.55), 61: (0.72, 0.48),
+    62: (0.58, 0.62), 97: (0.82, 0.37), 111: (0.82, 0.38),
+    120: (0.94, 0.27), 121: (0.52, 0.68), 123: (0.56, 0.65),
+    130: (0.54, 0.67), 138: (0.85, 0.34), 160: (0.95, 0.26),
+    174: (0.94, 0.25), 178: (0.6, 0.6), 78: (0.92, 0.28),
+    142: (0.58, 0.62), '50-west': (0.32, 0.89), '17-north': (0.45, 0.75),
     1: (.61, .90), 3: (0.60, 0.60), '3-south': (.77, .63), 4: (.67, .56),
     18: (0.64, 0.56), 19: (.58, .58), 20: (.15, 1.10),
     35: (0.60, 0.60), 41: (0.60, 0.60),

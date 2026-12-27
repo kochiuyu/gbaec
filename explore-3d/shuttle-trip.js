@@ -1,4 +1,4 @@
-import { tactileGuide, entranceChoices, entranceNote, entranceGuide, buildingPhoto } from './building-entrances.js';
+import { arrivalGuide, tactileGuide, entranceChoices, entranceNote, entranceGuide, buildingPhoto } from './building-entrances.js';
 import { buildings, buildingName } from './building-directory.js';
 import { createBuildingPlanner, placeId } from './building-planner.js';
 import { createTripPlanner, isPaid, periods } from './shuttle-planner.js';
@@ -91,6 +91,8 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
         const note = node('p', (id === leg.from ? 'Start · ' : 'Arrive · ') + entranceNote(id, access) + '.', 'trip-note');
         const photo = buildingPhoto(access) || buildingPhoto(id);
         if (photo) note.append(' ', link('CUHK photo', photo));
+        const guideUrl = arrivalGuide(access);
+        if (guideUrl) note.append(' ', link('CUHK facilities', guideUrl));
         const guide = entranceGuide(id);
         if (guide) note.append(' ', link('Entrance guide (PDF)', guide.url));
         const tactile = tactileGuide(id);

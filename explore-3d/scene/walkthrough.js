@@ -30,6 +30,7 @@ let footprint = null;
 let renderer, scene, camera, sun, skyDome;
 let recordCanvas, recordCtx;
 let route, lift, corridor;
+let interactiveGrass;
 const landingLights = [];
 
 export function getMeta() {
@@ -342,7 +343,7 @@ function grassTex() {
 }
 
 function grassMat(tint = 0xffffff) {
-  const tex = grassTex();
+  const tex = interactiveGrass ?? grassTex();
   tex.repeat.set(22, 22);
   return new THREE.MeshStandardMaterial({ map: tex, color: tint, roughness: 0.94 });
 }
@@ -5565,8 +5566,26 @@ function drawLiftPanelCanvases() {
   return { color, emissive };
 }
 
-function buildCorridor() {
+// The guide uses the curve to place labels before the interior is requested.
+function corridorLayout() {
   const g = new THREE.Group();
+  const wing = new THREE.Group();
+  wing.name = '9F curved corridor';
+  wing.rotation.y = -Math.PI / 2;
+  wing.position.set(-24.8, 0, 7.0);
+
+
+  // Curved 9/F corridor in wing-local coordinates.
+  const CURVE_R = 20.0;
+  const CURVE_A = 0.92; // radians (~53°) left bend
+  const START_Z = 3.2;
+  const CURVE_X0 = -8.2; // offset curve into connector exit
+  g.userData.curve = { R: CURVE_R, A: CURVE_A, z0: START_Z, x0: CURVE_X0, doorU: 1 };
+  g.userData.wing = wing;
+  return g;
+}
+
+function buildCorridor(g) {
   // Stone field with a dark perimeter and a lighter inset on the lift axis.
   const tiles = stoneTileTex();
   tiles.repeat.set(5, 5);
@@ -5783,17 +5802,9 @@ function buildCorridor() {
   }
 
   // Local +Z of the curve becomes world -X, so the hall continues straight, then bends.
-  const wing = new THREE.Group();
-  wing.name = '9F curved corridor';
-  wing.rotation.y = -Math.PI / 2;
-  wing.position.set(-24.8, 0, 7.0);
+  const { wing, curve } = g.userData;
   g.add(wing);
-
-  // Curved 9/F corridor in wing-local coordinates.
-  const CURVE_R = 20.0;
-  const CURVE_A = 0.92; // radians (~53°) left bend
-  const START_Z = 3.2;
-  const CURVE_X0 = -8.2; // offset curve into connector exit
+  const { R: CURVE_R, A: CURVE_A, z0: START_Z, x0: CURVE_X0 } = curve;
   const carpMat = corridorFloorMat(1, 2);
   const wallMat = plasterMat(0xf5f4f0);
   const frameMat = connFrm;
@@ -6368,8 +6379,6 @@ function buildCorridor() {
 
   wing.add(room);
 
-  g.userData.curve = { R: CURVE_R, A: CURVE_A, z0: START_Z, x0: CURVE_X0, doorU: 1 };
-  g.userData.wing = wing;
   g.userData.room = room;
 
   const corrLight = new THREE.PointLight(0xf4f1ea, 6, 24, 2);
@@ -6746,6 +6755,11 @@ function ensurePath() {
     { t: 78.50, dir: pan.clone() },
   ]);
   hold(78.50, ROOM_TURN, stand, pan, 'corridor');
+  // The final turn targets the screen mesh, which is created on first use.
+  if (!corridor.userData.welcome) {
+    built = segs;
+    return built;
+  }
   // Stay in the aisle and turn back across the tables toward the south screen.
   const screenDir = corridor.userData.welcome.getWorldPosition(new THREE.Vector3()).sub(stand).normalize();
   turn(ROOM_TURN, SCREEN_HOLD, stand, 'corridor', [
@@ -6815,6 +6829,7 @@ function evalCurve(seg, t) {
 }
 
 function pose(tSec) {
+  if (tSec >= ROOM_TURN) prepareCorridor();
   const segs = ensurePath();
   const t = Math.max(0, Math.min(tSec, DURATION));
   for (let i = 0; i < segs.length; i++) {
@@ -6868,6 +6883,7 @@ function currentStep(tSec) {
 }
 
 function setVisible(key, t = 0) {
+  if (key === 'corridor') prepareCorridor();
   route.visible = key === 'route';
   corridor.visible = !route.visible;
   // Transfer the cabin while stationary, facing the rear wall.
@@ -7055,18 +7071,36 @@ export async function init(footprintData, viewport) {
     scene.environmentIntensity = 0.72;
   } catch (e) { /* reflections fall back to the lit materials */ }
 
+  // The outdoor lawns differ only in tint. Reuse their canvas and GPU texture.
+  interactiveGrass = viewport ? grassTex() : null;
   route = buildRoute(footprint);
   lift = buildLiftInterior();
-  corridor = buildCorridor();
+  // The ninth floor has a separate coordinate system. Keep a stable root
+  // for the explorer and build it only for the tour or a direct indoor jump.
+  built = null;
+  corridor = corridorLayout();
+  if (!viewport) buildCorridor(corridor);
+  corridor.visible = !viewport;
   scene.add(route, corridor);
   landingLights.length = 0;
-  scene.traverse(obj => {
+  collectLandingLights(scene);
+  scene.add(lift);
+  configureShadows(scene);
+  skyDome.castShadow = false;
+  skyDome.receiveShadow = false;
+  return true;
+}
+
+function collectLandingLights(root) {
+  root.traverse(obj => {
     if (obj.isPointLight || (obj.isDirectionalLight && obj !== sun)) {
       landingLights.push([obj, obj.intensity]);
     }
   });
-  scene.add(lift);
-  scene.traverse((obj) => {
+}
+
+function configureShadows(root) {
+  root.traverse((obj) => {
     if (!obj.isMesh) return;
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     const basic = mats.some((m) => m && m.isMeshBasicMaterial);
@@ -7091,9 +7125,15 @@ export async function init(footprintData, viewport) {
     const interiorCeil = thin && sx > 8 && sz > 8 && midY > 5.2;
     obj.castShadow = !hugeGround && !interiorCeil;
   });
-  skyDome.castShadow = false;
-  skyDome.receiveShadow = false;
-  return true;
+}
+
+export function prepareCorridor() {
+  if (corridor.userData.welcome) return;
+  built = null;
+  buildCorridor(corridor);
+  collectLandingLights(corridor);
+  configureShadows(corridor);
+  corridor.updateMatrixWorld(true);
 }
 
 export const REVIEW_KEYS = [

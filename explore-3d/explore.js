@@ -10,6 +10,7 @@ import {
   getMeta,
   getExploreRuntime,
   applyExploreScene,
+  prepareCorridor,
   cameraPose,
   renderExplore,
 } from './scene/walkthrough.js';
@@ -592,6 +593,10 @@ function applyScene(key, t) {
   state.sceneKey = key;
   state.sceneT = t;
   document.getElementById('daylight').hidden = state.mode === 'guide' || isInteriorView();
+  if (!corridorRibbon && (key === 'corridor' || state.mode === 'guide')) {
+    prepareCorridor();
+    buildCorridorLines();
+  }
   applyExploreScene(key, t);
   if (routeLine) routeLine.visible = false;
   if (corridorLine) corridorLine.visible = false;
@@ -875,7 +880,7 @@ function samplePath(t0, t1, step, yLift) {
   return pts;
 }
 
-function floorUnderPath(x, z, eyeY, sceneKey) {
+function floorUnderPath(x, z, eyeY, sceneKey, pad) {
   const root = sceneKey === 'route' ? runtime.route : runtime.corridor;
   raycaster.set(new THREE.Vector3(x, eyeY + 0.35, z), down);
   raycaster.far = 8;
@@ -885,7 +890,6 @@ function floorUnderPath(x, z, eyeY, sceneKey) {
     // The station walk lies entirely on the authored station pad.
     // Include the pad and terrain without raycasting every building,
     // road and tree instance for each of the guide's samples.
-    const pad = campusRoot.getObjectByName('hero-pad');
     if (pad) hits.push(...raycaster.intersectObject(pad, false));
     const y = surfaces.terrain(x, z);
     if (y >= eyeY - 7.65) hits.push({ point: { y } });
@@ -898,23 +902,27 @@ function floorUnderPath(x, z, eyeY, sceneKey) {
 }
 
 function drapePathOnFloor(points, sceneKey, lift) {
-  return points.map((p) => new THREE.Vector3(p.x, floorUnderPath(p.x, p.z, p.y, sceneKey) + lift, p.z));
+  const pad = sceneKey === 'route' && campusRoot?.getObjectByName('hero-pad');
+  return points.map((p) => new THREE.Vector3(p.x, floorUnderPath(p.x, p.z, p.y, sceneKey, pad) + lift, p.z));
 }
 
 function buildRouteLines() {
   const routePts = dedupePoints(drapePathOnFloor(samplePath(0, 46.2, 0.35, 0), 'route', 0.18));
-  const hallPts = dedupePoints(drapePathOnFloor(samplePath(51.2, 80.6, 0.28, 0), 'corridor', 0.12));
   routeLine = makeLine(routePts, 0xb5651d);
-  corridorLine = makeLine(hallPts, 0xb5651d);
   routeLine.name = 'explore-route-line';
-  corridorLine.name = 'explore-corridor-line';
   routeRibbon = makeRouteRibbon(routePts, 0xe08a32, 0.15, 'explore-route-ribbon');
-  corridorRibbon = makeRouteRibbon(hallPts, 0xe08a32, 0.12, 'explore-corridor-ribbon');
   routeLine.visible = false;
-  corridorLine.visible = false;
   runtime.scene.add(routeLine);
-  runtime.scene.add(corridorLine);
   runtime.scene.add(routeRibbon);
+}
+
+function buildCorridorLines() {
+  const hallPts = dedupePoints(drapePathOnFloor(samplePath(51.2, 80.6, 0.28, 0), 'corridor', 0.12));
+  corridorLine = makeLine(hallPts, 0xb5651d);
+  corridorLine.name = 'explore-corridor-line';
+  corridorRibbon = makeRouteRibbon(hallPts, 0xe08a32, 0.12, 'explore-corridor-ribbon');
+  corridorLine.visible = false;
+  runtime.scene.add(corridorLine);
   runtime.scene.add(corridorRibbon);
 }
 
@@ -2251,9 +2259,10 @@ async function boot() {
       routeRibbon.geometry.computeBoundingBox();
       const bb = routeRibbon.geometry.boundingBox;
       const pts = [];
+      const pad = campusRoot.getObjectByName('hero-pad');
       for (const t of [0, 5, 10.6, 12.4, 21, 28, 35]) {
         const p = cameraPose(t);
-        pts.push({ t, eye: p.pos, floor: floorUnderPath(p.pos[0], p.pos[2], p.pos[1], 'route') });
+        pts.push({ t, eye: p.pos, floor: floorUnderPath(p.pos[0], p.pos[2], p.pos[1], 'route', pad) });
       }
       return { bb: { min: bb.min.toArray(), max: bb.max.toArray() }, pts };
     },
