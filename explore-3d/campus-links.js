@@ -259,7 +259,7 @@ function fitLanding(link, run, surfaces) {
     const onStreet = atRoad(p);
     if (onStreet) {
       const q = span[i ? i - 1 : 1];
-      q.y = Math.min(q.y, p.y + .12);
+      q.y = Math.min(q.y, p.y + (id === 230131246 ? .075 : .12));
       // Retain the full width of the flush joint on the street itself.
       continue;
     }
@@ -314,9 +314,14 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
   const vegetation = [];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
   function emit(link) {
+    // These paths run on retaining walls above the reclaimed shore.
+    // Keep the road joint open and guard the exposed section like a bridge.
+    const raisedWalk = ['place-126', 'place-127', 'place-128'].includes(link.id);
     const stair = link.kind === 'steps';
     const bridge = bridges.has(link.id) || collegeSpans.has(link.id) || link.kind === 'gallery';
-    const fitted = link.approach || collegeSpans.has(link.id) || link.id === leeFlight || link.id === 742501025;
+    // The 101 steps between Residence Lane 2 and the upper road need both
+    // road levels. Following the coarse hillside leaves a drop at the I-House turn.
+    const fitted = link.id === 230131246 || link.approach || collegeSpans.has(link.id) || link.id === leeFlight || link.id === 742501025;
     if (link.tunnel || existing.has(link.id) || (!stair && !bridge && link.bridge)) return;
     // At the switchback leave a gap between parallel flights.
     const half = link.id === leeFlight ? .31 : link.id === 230172775 ? .49
@@ -358,8 +363,8 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
         const junction = link.id === 230172775 && side < 0 && Math.abs(a.d - run.at(-1).d + 3.3) < .55;
         const plaza = (link.id === 'place-172' || link.id === 'place-Feng Yu Building')
           && a.d >= run.at(-2).d - 3.42;
-        if ((stair || bridge) && !traffic && !junction && !plaza) {
-          guideRail(metal, a, b, side * .9, bridge);
+        if ((stair || bridge || raisedWalk) && !traffic && !junction && !plaza) {
+          guideRail(metal, a, b, side * .9, bridge || raisedWalk);
           if (start || a.d - last >= 1.2) post(metal, a, side * .9, a.y, a.y + .62, .032);
           if (i === run.length - 1) post(metal, b, side * .9, b.y, b.y + .62, .032);
         }
@@ -393,7 +398,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
     // Open galleries and the C.W. Chu piazza already have their own
     // architecture. Some at-grade paths also meet bare skirts.
     const portal = link.landing != null || [
-      'place-3', 'place-18', 'place-47', 'place-61', 'place-35', 'place-57', 'place-70', 'place-155', 'place-156',
+      'place-3', 'place-18', 'place-21', 'place-147', 'place-47', 'place-61', 'place-35', 'place-57', 'place-70', 'place-155', 'place-156',
       'place-7', 'place-13', 'place-15', 'place-16', 'place-24', 'place-25', 'place-32', 'place-36', 'place-37',
       'place-49', 'place-55', 'place-79', 'place-89', 'place-141', 'place-153',
     ].includes(link.id);

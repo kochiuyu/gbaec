@@ -19,6 +19,7 @@ def verify_buildings(page, press):
     search.fill('not a campus name')
     assert results.count() == 0
     for term, code in [('Ma Lin', ''), ('聯合書院', 'U5'), ('CML', 'N3'),
+                       ('I-House 6', 'R3'), ('International House 6', 'R3'),
                        ('InnoPort', 'C30'), ('Minor Staff Quarters 1', 'H18')]:
         search.fill(term)
         assert page.locator(f'#building-results [data-code="{code}"]').count() >= 1
@@ -131,6 +132,33 @@ def verify_directions(page, press):
     assert walk.locator('a[href*="hostels-and-facilities"]').count() == 2
     press('#trip-swap')
     assert page.locator(arrival).input_value() == 'place-110'
+    page.select_option(start, 'place-23')
+    assert page.locator(departure).input_value() == 'place-23'
+    page.select_option(departure, 'place-25')
+    assert 'Guest House front desk' in walk.text_content()
+    assert walk.locator('a[href$="Guest-house/policy.html"]').count() == 1
+    page.select_option(start, 'place-18')
+    page.select_option(end, 'place-17')
+    assert page.locator(departure).input_value() == 'place-17'
+    assert 'Shared approach' in walk.text_content()
+    page.select_option(departure, 'place-18')
+    assert 'Approximate east-side' in walk.text_content()
+    page.select_option(start, 'place-107')
+    page.select_option(end, 'place-108')
+    assert walk.locator('a[href*="12.-IH1-1"]').count() == 2
+    for select in [departure, arrival]:
+        page.select_option(select, 'place-ih-fork')
+    assert 'Shared approach' in walk.text_content()
+    page.select_option(start, 'place-106')
+    page.select_option(end, 'place-99')
+    page.select_option(departure, 'place-105')
+    page.select_option(arrival, 'place-99-south')
+    assert 'footbridge' in walk.text_content() and 'uphill' in page.locator(arrival).inner_text()
+    assert walk.locator('a[href$="student-hostel-1.jpg"]').count() == 1
+    assert page.locator('#trip-dialog').evaluate('el => el.scrollWidth <= el.clientWidth')
+    press('#trip-swap')
+    assert page.locator(departure).input_value() == 'place-99-south'
+    assert page.locator(arrival).input_value() == 'place-105'
     page.select_option(start, 'place-37')
     assert page.locator(departure).input_value() == 'place-37-east'
     page.select_option(end, 'place-55')

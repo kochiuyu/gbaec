@@ -1203,7 +1203,22 @@ function glassMat(opts = {}) {
   });
 }
 
+// The station and CYT repeat identical window frames, fins and railings.
+// Only transforms and materials vary. Release the lookup table after the
+// build so batching can reclaim geometries once their meshes are gone.
+let routeBoxes;
 function roundedGeo(w, h, d) {
+  if (!routeBoxes) return makeBoxGeometry(w, h, d);
+  const key = w + '/' + h + '/' + d;
+  let geometry = routeBoxes.get(key);
+  if (!geometry) {
+    geometry = makeBoxGeometry(w, h, d);
+    routeBoxes.set(key, geometry);
+  }
+  return geometry;
+}
+
+function makeBoxGeometry(w, h, d) {
   const minDim = Math.min(Math.abs(w), Math.abs(h), Math.abs(d));
   if (minDim < 0.14) return new THREE.BoxGeometry(w, h, d);
   const radius = Math.min(0.04, minDim * 0.12);
@@ -7073,7 +7088,12 @@ export async function init(footprintData, viewport) {
 
   // The outdoor lawns differ only in tint. Reuse their canvas and GPU texture.
   interactiveGrass = viewport ? grassTex() : null;
-  route = buildRoute(footprint);
+  if (viewport) routeBoxes = new Map();
+  try {
+    route = buildRoute(footprint);
+  } finally {
+    routeBoxes = null;
+  }
   lift = buildLiftInterior();
   // The ninth floor has a separate coordinate system. Keep a stable root
   // for the explorer and build it only for the tour or a direct indoor jump.

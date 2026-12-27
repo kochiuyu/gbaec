@@ -16,12 +16,16 @@ const entrances = {
   15: 'South Block frontage',
   16: 'West side of the East Block',
   17: 'South courtyard facing the Science Centre. Check the lift level',
+  18: 'Approximate east-side approach to the teaching annex. Check access to BMS-LT',
   19: 'Steps to the west canopy of Lady Ho Tung Hall',
   20: 'South approach to the recessed entrance below the screen',
+  21: 'Steps on the north side of the service compound. Check staff access',
+  23: 'West approach by the garden path. For check-in select Chiang’s Building',
   24: 'West frontage off the shared postgraduate hall drive',
   25: 'South frontage at the covered entrance off the shared drive',
   26: 'Roadside approach to International House 5 from the northwest. Check hostel access',
   27: 'Northwest approach from the International House drive. Check hostel access',
+  30: 'South forecourt beside Kwok Sports Building. CUHK warns that wheelchair access does not extend to the sports field',
   31: 'South entrance under the canopy beside the courts',
   32: 'West approach beside Fung King Hey Building',
   33: 'North frontage by the parking bays. Check the lift level',
@@ -32,6 +36,7 @@ const entrances = {
   38: 'North canopy facing the car park',
   39: 'Steps to the west porch',
   40: 'West entrance at the engineering footbridge',
+  41: 'Southwest approach beside the bend in the drive. Check residential access',
   42: 'Foot of the north entrance steps facing the Science Centre',
   44: 'North entrance beside Lee Hysan Concert Hall',
   46: 'South end of the covered passage',
@@ -41,8 +46,11 @@ const entrances = {
   50: 'Northeast approach off the drive. For UG/F classrooms use the listed neighbouring lobbies',
   51: 'North approach from the drive. Check the car park lift level',
   52: 'Uphill entrance on the Chapel Road side',
+  53: 'Steps on the southeast side of the Theology Building',
+  54: 'West approach along the path from the college side. Check access to the indoor court',
   55: 'Steps on the Pond Crescent side',
   56: 'Main entrance to Orchid Lodge',
+  57: 'West side by the drive. Look for the covered entrance',
   58: 'South entrance to the library',
   59: 'Roadside steps on the south side of Chung Chi Tang',
   60: 'Roadside frontage beside the pedestrian crossing',
@@ -70,22 +78,38 @@ const entrances = {
   94: 'North entrance facing the United College courtyard',
   95: 'West of the two south-side entrances',
   96: 'Southwest canopy facing the lawn. Check the ground floor door',
+  97: 'Roadside steps facing southwest. Check with the resident before entering',
   98: 'Entrance on the west wing',
+  99: 'Approximate west approach off Residence Road. Check the floor on arrival',
   100: 'High block on the Kuo Mou Hall entrance court',
   101: 'Low block on the Kuo Mou Hall entrance court',
   102: 'Northeast approach across the entrance plaza',
   103: 'Steps on the south side above the Shaw roundabout',
   104: 'Steps from Residence Lane 1',
+  105: 'West terrace steps at Yat Sen Hall, the high block of Student Hostel II. Check resident access',
+  106: 'North approach to the low block. Confirm which block has access to the main entrance',
+  107: 'East side of Block 1 from Residence Lane 2, beside the long staircase. Check resident access',
+  108: 'Northeast side of Block 2 from Residence Lane 2. Check resident access',
   109: 'Approach from the circular drive. Check the rear entrance on arrival',
   110: 'East drive approach to Postgraduate Hall 4. Ask at the G/F counter',
+  111: 'South approach to Hall 5. For check-in use the counter at Hall 4',
+  112: 'South approach to Hall 6. For check-in use the counter at Hall 4',
   113: 'High View Road. The driveway is private',
+  116: 'Southeast approach to International House 6 on Residence Lane 1. Check resident access',
+  126: 'South frontage facing the car park. Look for the entrance canopy and check visitor access',
+  127: 'West side facing the turning circle on Biotechnology Avenue. Check visitor access',
+  128: 'South forecourt at the end of the waterfront drive. Check laboratory access',
   129: 'South entrance under the waterfront canopy',
+  130: 'Southwest side by the service lane. Check research access',
   135: 'Glass lobby doors under the covered walkway from University Station',
   136: 'North drop-off entrance',
+  138: 'South row facing the track. Confirm the hut number before entering',
   139: 'North entrance on the Lee Shau Kee Building side',
   140: 'North entrance of the west wing',
   141: 'North entrance of the east wing',
   145: 'Main entrance on the southeast side',
+  147: 'North frontage beside the steps from the bend. Check the entrance level',
+  152: 'South frontage on the access road. Check laboratory access',
   153: 'West wing entrance on the Pond Crescent side',
   154: 'South entrance beside the YIA link',
   155: 'Northwest frontage opposite the YIA complex. Check access under the overhang',
@@ -98,9 +122,16 @@ const entrances = {
   162: 'East side of the entrance court at C.W. Chu College',
   163: 'West side of the entrance court at C.W. Chu College',
   167: 'East Wing approach from Residence Lane 1',
+  168: 'South approach facing Residence Lane 1. Check the activity centre level',
   171: 'University Library main entrance on University Mall. Continue inside to the extension',
+  172: 'From the central piazza, face the central block and follow the right wing. Check access',
+  173: 'North end of Hall 2 by the court. For check-in use Hall 3',
+  174: 'West frontage facing the drive. Check in at the G/F counter for Halls 2 and 3',
   177: 'Station-side approach to the medical centre',
   179: 'Footbridge landing on the northwest side',
+  180: 'West frontage from New Asia Stairs. Check hostel access',
+  'Feng Yu Building': 'Central block facing the C.W. Chu College piazza. Check the floor on arrival',
+  'Morningside College Dining Hall': 'Steps from the college court. Check the dining schedule for private communal dinners',
 };
 
 // Historical entrance references. A floor or shared lobby in a CUHK
@@ -262,8 +293,11 @@ doors(12, 'Y.C. Liang Hall steps',
   ['12-mall', 'University Mall side', 'South frontage facing University Mall']);
 doors(17, 'South · Science Centre',
   ['17-north', 'North · upper road', 'Approximate north approach from the upper road. Check the entrance level before using the steps', true]);
-doors(18, 'Lecture theatre approach',
-  [17, 'Via Basic Medical Sciences', 'Approximate approach via Basic Medical Sciences. Use the LG/F lift lobby for BMS-LT', true]);
+// CUHK directs BMS-LT visitors through the main BMS building.
+shared(18, 17, 'Via Basic Medical Sciences',
+  'South courtyard at Basic Medical Sciences. Follow the CUHK (2014) path to BMS-LT from the LG/F lift lobby', 'East · annex side');
+doors(23, 'Yali · garden side',
+  [25, 'Check-in · Chiang’s Building', 'Check in at the Guest House front desk on M/F of Chiang’s Building, Clinic Road', true]);
 doors(32, 'West · Fung King Hey side',
   ['32-east', 'East · podium steps', 'East podium steps on the Tin Ka Ping side. Check the entrance level']);
 doors(34, 'North · Engineering Bridge',
@@ -294,6 +328,18 @@ for (const id of [111, 112]) {
 }
 doors(173, 'Hall 2 · north',
   [174, 'Reception · JCPGH 3', 'Approximate west approach to Jockey Club Postgraduate Hall 3. Check in at its G/F counter for halls 2 and 3', true]);
+doors(99, 'West · Residence Road',
+  ['99-south', 'West · uphill bend', 'Approximate landing nearer the south bend. Confirm the floor for G/F or 10/F before entering', true]);
+// The Shaw footbridge is an optional continuation for residents.
+// Never route through the blocks as a public shortcut.
+doors(105, 'Yat Sen · high block',
+  [106, 'Via the low block', 'Low block approach. Ask about access to the residents’ footbridge to Yat Sen Hall', true]);
+doors(106, 'Low block · north',
+  [105, 'Via Yat Sen Hall', 'High block approach at Yat Sen Hall. Ask about the residents’ footbridge to the low block and the 6/F entrance', true]);
+for (const [id, label] of [[107, 'Block 1 · east'], [108, 'Block 2 · northeast']]) {
+  doors(id, label, ['ih-fork', 'Residence Lane 2 · junction',
+    'Shared meeting point by the Residence Lane 2 stairs. Follow the drive for your block', true]);
+}
 doors(129, 'South · covered bays',
   ['129-drive', 'Access drive', 'Approximate approach at the Water Sports Centre drive. Check entry at the gate', true]);
 doors(139, 'North entrance',
@@ -364,6 +410,15 @@ export function entranceNote(id, access = id) {
 
 // Link to CUHK on demand, without fetching gallery assets during startup.
 export function arrivalGuide(access) {
+  if (access === 'place-23' || access === 'place-25') return 'https://www.cuhk.edu.hk/ugh/Guest-house/policy.html';
+  if (access === 'place-105' || access === 'place-106') return 'https://www.shaw.cuhk.edu.hk/en/node/427';
+  if (['place-107', 'place-108', 'place-ih-fork', 'place-116'].includes(access)) {
+    return 'https://lces.osa.cuhk.edu.hk/cultural-hubs/international-house/';
+  }
+  if (access === 'place-172' || access === 'place-Feng Yu Building') {
+    return 'https://cwchu.cuhk.edu.hk/about-cw-chu-college/college-premises/';
+  }
+  if (access === 'place-Morningside College Dining Hall') return 'https://www.morningside.cuhk.edu.hk/student-life/dining';
   if (access === 'place-lee-lobby') return 'https://www.ws.cuhk.edu.hk/campus-introduction/';
   if (access === 'place-110') return 'https://www.pgh.cuhk.edu.hk/hostels-and-facilities/jcpgh-4-6/';
   if (access === 'place-174') return 'https://www.pgh.cuhk.edu.hk/hostels-and-facilities/jcpgh-2-3/';
@@ -371,6 +426,11 @@ export function arrivalGuide(access) {
 }
 
 export function buildingPhoto(id) {
+  if (id === 'place-105') return 'https://www.shaw.cuhk.edu.hk/sites/default/files/share/images/facilities_hostels/student-hostel-1.jpg';
+  if (id === 'place-107' || id === 'place-108' || id === 'place-ih-fork') {
+    return 'https://lces.osa.cuhk.edu.hk/wp-content/uploads/12.-IH1-1.jpg';
+  }
+  if (id === 'place-116') return 'https://lces.osa.cuhk.edu.hk/wp-content/uploads/1.-IH6-1-rotated.jpeg';
   if (id === 'place-lee-lobby') return 'https://www.ws.cuhk.edu.hk/wp-content/uploads/2025/01/College-Main-Entrance-2023-Scaled.jpg';
   const key = Number(id.slice(6));
   if (!photos.has(key)) return null;

@@ -400,7 +400,7 @@ def verify_surfaces(page):
         const {default: {links}} = await import('./data/cuhk-pedestrian.json', {with: {type:'json'}});
         const {default: {nodes}} = await import('./data/cuhk-walks.json', {with: {type:'json'}});
         const sample = journeySurface(surfaces), landings = new Map();
-        const college = new Set([1564302982, 230172775, 1116933332, 230129219, 230129224,
+        const college = new Set([230131246, 1564302982, 230172775, 1116933332, 230129219, 230129224,
             201907978, 1349568931, 696387725, 742501025,
             ...links.filter(w => w.approach).map(w => w.id)]);
         for (const id of [...college, 188010215, 136995431, 136995433, 188010214,

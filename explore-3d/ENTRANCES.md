@@ -8,7 +8,39 @@ The [CUHK campus map](https://www.cuhk.edu.hk/en/campus/cuhk-campus-map.html) an
 
 The first review identified 28 approaches. The next pass checked the remaining 150 directory and local records against the campus map, the model and the available photos. Of these, 118 have a CUHK directory image. Twelve numbered places and the 20 local records lack that source. The second pass adds 12 named approaches, giving 40 overall. It leaves 138 explicitly approximate, including nine destinations described as grounds. A named approach identifies a side or landing. All precise coordinates are model estimates.
 
-### Fifth review and current coverage
+### Sixth review and current coverage
+
+Of the 178 destinations, **133 have a named outdoor approach**, one has CUHK floor guidance with approximate outdoor locations, 35 have no confirmed door and nine are grounds. A named approach identifies a side, court or connection that a visitor can follow. It is not a certification of the exact door, its opening hours or a step-free route.
+
+| Starting group | Reviewed | Newly named approaches | Remaining |
+|---|---:|---:|---:|
+| Door unconfirmed | 59 | 24 | 35 |
+| Entrance reference only | 7 | 6 | 1 |
+
+The [CUHK campus map](https://www.cuhk.edu.hk/english/images/campus/campus-map.pdf), the survey outlines, the walking graph and [Lands Department aerial imagery](https://www.map.gov.hk/) provide context for all 66 sites. CUHK directory images were available for 45. College and service websites add more recent photographs and instructions. The review register attached to the pull request records the source and uncertainty for each site.
+
+#### Using the new options
+
+| Site | Evidence and routing decision |
+|---|---|
+| Teaching Annex (18) | The [central campus schedule](https://wacc.osa.cuhk.edu.hk/accessibility-accessible-entrance-central/) lists the BMS lift lobby and a path to BMS-LT. Approach via the south BMS court by default. The [AVSU gallery](https://www.avsu.cuhk.edu.hk/en/classroom_service/middle_level_rooms/13/) shows the rooms. The east-side landing is still approximate. |
+| Yali Guest House (23) | Keep the [garden approach](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/23.jpg) and offer check-in separately. The [guest policy](https://www.cuhk.edu.hk/ugh/Guest-house/policy.html) places check-in at Chiang’s Building. The [guest office](https://www.cuhk.edu.hk/ugh/main/contact.html) is on M/F, Clinic Road. |
+| Chan Chun Ha Hostel (99) | The [upper campus schedule](https://wacc.osa.cuhk.edu.hk/accessibility-accessible-entrance-upper/) lists G/F and 10/F. [Tactile guidance](https://wacc.osa.cuhk.edu.hk/accessibility-tactile-path_new/) starts on 10/F. Both model approaches are on the west, one closer to the uphill bend. Leave the floor of each unspecified. United College’s hostel site returned HTTP 503 during this review. |
+| Yat Sen Hall and Hostel II low block (105, 106) | [Shaw College](https://www.shaw.cuhk.edu.hk/en/node/427) shows the [high-block entry](https://www.shaw.cuhk.edu.hk/sites/default/files/share/images/facilities_hostels/student-hostel-1.jpg) and the [footbridge](https://www.shaw.cuhk.edu.hk/sites/default/files/share/images/facilities_hostels/student-hostel-5.jpg). Either block is an optional meeting place for the other. The 6/F reference is for the hostel. Confirm the floor on site. The planner stops outside. |
+| International Houses 1, 2 and 6 (107, 108, 116) | [Student Affairs](https://lces.osa.cuhk.edu.hk/cultural-hubs/international-house/) shows the [two blocks beside the bend](https://lces.osa.cuhk.edu.hk/wp-content/uploads/12.-IH1-1.jpg) on Residence Lane 2. Choose a block or the common junction by the long staircase. The [current Block 6 photo](https://lces.osa.cuhk.edu.hk/wp-content/uploads/1.-IH6-1-rotated.jpeg) and address identify University Residence No. 3 on Residence Lane 1. Both names find the same building. |
+
+#### Other frontages and unresolved doors
+
+- For the sports centre and Lingnan Stadium (30, 54), the [lower campus schedule](https://wacc.osa.cuhk.edu.hk/accessibility-accessible-entrance-lower/) identifies G/F. Use the south forecourt and west path respectively. Neither sports photograph establishes a specific door. CUHK warns about wheelchair access to the sports field.
+- The photos of [Biotechnology](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/126.jpg), [Academic Building No. 2](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/127.jpg) and the [Marine Science Laboratory](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/128.jpg) show the car park, turning circle side and vehicle forecourt. Fit the walks to the road and modeled platform, above the low shore terrain. The deck level is a model estimate.
+- The [C.W. Chu premises guide](https://cwchu.cuhk.edu.hk/about-cw-chu-college/college-premises/) locates Feng Yu straight ahead and the Marina wing on the right from the piazza. Retain the shared forecourt. Check [Morningside dining hours](https://www.morningside.cuhk.edu.hk/student-life/dining) before entering. [New Asia](https://www.na.cuhk.edu.hk/college-life/facilities-and-hostels/student-hostels/) identifies Mei Yun Tang and [Wu Yee Sun](https://wys.cuhk.edu.hk/about-us/campus/) identifies the court and wings. Retain checks for hostel and activity centre access.
+- Use the lane or court facing the building at 21, 41, 53, 57, 97, 111, 112, 130, 138, 147, 152, 173 and 174. See the [directory photos](https://www.cuhk.edu.hk/en/campus/cuhk-campus-map.html) for the external steps, canopies and residential blocks. These are frontage estimates. PGH and JCPGH receptions remain separate choices.
+
+Nineteen additional landings bring the total to 130 across 13 areas. Eighteen extend individual arrivals and one is the uphill option at Chan Chun Ha. The Teaching Annex default also changes. The walk to International House 1 starts at the lower junction so it does not leave the middle of the 101-step flight. Both ends of the flight follow the road grades.
+
+The remaining 35 unconfirmed records are 29, 43, 45, 62–64, 72, 76, 78, 87, 117–125, 131, 133, 142, 149, 151 and 178, plus ten local entries. These include private residences, restricted sites and locations where the interior image or building label does not identify a door. For example, [Science Centre rooms](https://www.avsu.cuhk.edu.hk/en/classroom_service/middle_level_rooms/3/) span several floors. Avoid inventing a direct passage through the north block.
+
+### Fifth review
 
 Of the 178 destinations, **103 have a named outdoor approach**, seven have CUHK entrance guidance with an approximate position, 59 have no confirmed door, and nine are outdoor destinations. A named approach can be a canopy, an entrance court or a building side. The survey locates the walls. It does not certify a precise door, access hours or a step-free route.
 
@@ -77,7 +109,7 @@ The third review checked the map, walking network and building outlines for thes
 
 #### How to select and maintain an approach
 
-In **Plan a trip → Buildings**, 40 destinations offer 82 selectable arrivals. Nine destinations compare alternative entrances automatically by walking distance. The remaining 31 have a preferred approach and one or more manual options. Distances exclude indoor travel. Choosing the same shared lobby for both endpoints gives a shared approach with zero outdoor metres. The planner never connects building entrances to create an indoor shortcut.
+In **Plan a trip → Buildings**, 46 destinations offer 94 selectable arrivals. Nine destinations compare alternative entrances automatically by walking distance. The remaining 37 have a preferred approach and one or more manual options. Distances exclude indoor travel. Choosing the same shared lobby for both endpoints gives a shared approach with zero outdoor metres. The planner never connects building entrances to create an indoor shortcut.
 
 | Choices by directory ID | Basis |
 |---|---|
@@ -92,6 +124,8 @@ In **Plan a trip → Buildings**, 40 destinations offer 82 selectable arrivals. 
 | 7, 10 | Museum-side arrival for help with access to the complex. |
 | 17, 37, 50 | Upper road, west lane and covered lane alternatives respectively. |
 | 111, 112, 173 | Separate reception options at PGH 4 or JCPGH 3. |
+| 23 | Separate arrival at the guest house check-in desk in Chiang’s Building. |
+| 99, 105–108 | Choice of west approaches, Shaw hostel blocks or the Residence Lane 2 junction. |
 | 171 | The main and side library approaches replace the unverified stop behind the extension. |
 
 The campus map establishes context, the CUHK guides describe entries and lifts, and the [walking database](data/cuhk-walks.md) supplies connected nodes. A secondary doorway from OSM or a model is not necessarily an official CUHK main entrance. Keep these evidence types separate when changing the planner.
