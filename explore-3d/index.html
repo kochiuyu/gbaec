@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>GBAEC 2027 · 3D campus map</title>
-  <meta name="description" content="Explorable 3D map of the CUHK campus, from Tolo Harbour and University Station to Room 928, Cheng Yu Tung Building, for the Greater Bay Area Economics Conference 2027.">
-  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <title>CUHK Campus Map · The Chinese University of Hong Kong</title>
+  <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
+  <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
   <link rel="stylesheet" href="./explore.css">
   <script type="importmap">
@@ -39,42 +39,54 @@
   <a class="skip" href="#map-stage">Skip to 3D map</a>
 
   <header class="explore-top">
-    <a class="brand" href="../index.html">
-      <img class="brand__mark" src="../assets/img/favicon.svg" alt="" width="40" height="40">
-      <span class="brand__text">Greater Bay Area <span>Economics Conference</span></span>
-    </a>
-    <div class="explore-top__meta">
-      <p class="explore-kicker">GBAEC 2027 · 8–10 March</p>
-      <h1>CUHK campus · Station to Room 928</h1>
-    </div>
-    <a class="explore-back" href="../index.html#direction">Directions</a>
+    <h1><img src="./campus-map.svg" alt="" width="36" height="36">CUHK Campus Map</h1>
+    <button type="button" id="drawer-toggle" aria-expanded="false" aria-controls="control-drawer" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      Places
+    </button>
+    <button type="button" id="directions" aria-haspopup="dialog" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10.6 3-8 8a1.8 1.8 0 0 0 0 2.5l8 8a2 2 0 0 0 2.8 0l8-8a1.8 1.8 0 0 0 0-2.5l-8-8a2 2 0 0 0-2.8 0Z"/><path d="M9 15v-4h7m-2.5-2.5L16 11l-2.5 2.5"/></svg>
+      Directions
+    </button>
   </header>
 
   <main id="map-stage" class="explore-stage">
-    <div id="viewport" class="explore-viewport" tabindex="0" aria-label="Interactive 3D conference route"></div>
+    <div id="viewport" class="explore-viewport" tabindex="0" aria-label="Interactive 3D map of CUHK"></div>
     <div id="label-layer" class="label-layer" role="group" aria-label="Map labels"></div>
 
     <div id="shuttle-pins" aria-label="Shuttle stops" role="group" hidden></div>
     <div id="loading" class="explore-loading" role="status">
       <div class="loading-card">
-        <h2>Opening the 3D campus map</h2>
+        <h2>Opening the CUHK campus map</h2>
         <progress id="load-progress" max="10" value="0" aria-label="Map loading progress"></progress>
         <p><span id="load-stage">Loading map software…</span><span id="load-count">1 / 10</span></p>
       </div>
     </div>
 
     <div class="explore-hud">
-      <div class="mode-switch" role="tablist" aria-label="Map mode">
-        <button type="button" class="mode-btn is-active" data-mode="orbit" aria-pressed="true">Aerial map</button>
-        <button type="button" class="mode-btn" data-mode="walk" aria-pressed="false">Eye level</button>
-        <button type="button" class="mode-btn" data-mode="guide" aria-pressed="false">Guided walk</button>
+      <div class="mode-switch" role="group" aria-label="Camera view">
+        <button type="button" class="mode-btn is-active" data-mode="orbit" aria-pressed="true" title="View campus from above">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>
+          Map
+        </button>
+        <button type="button" class="mode-btn" data-mode="walk" aria-pressed="false" title="Explore on foot. Drag to look around and use the arrows to move.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="m6 12 1-3 5-2 3 4 4 1m-7-5-2 7 5 3 1 5m-6-8-1 4-4 3"/></svg>
+          Walk around
+        </button>
       </div>
-      <div class="hud-toggles">
-        <button type="button" id="toggle-labels" class="chip is-on" aria-pressed="true">Labels</button>
-        <button type="button" id="toggle-route" class="chip is-on" aria-pressed="true">Route line</button>
-        <button type="button" id="toggle-walking" class="chip" aria-pressed="false">Walking</button>
-        <button type="button" id="toggle-shuttle" class="chip" aria-pressed="false">Shuttles</button>
-        <button type="button" id="drawer-toggle" class="chip" aria-expanded="true" aria-controls="control-drawer">Places</button>
+      <div class="hud-toggles" role="group" aria-label="Map layers">
+        <button type="button" id="toggle-labels" class="chip is-on" aria-pressed="true" title="Show place names">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1"/></svg>
+          Labels
+        </button>
+        <button type="button" id="toggle-walking" class="chip" aria-pressed="false" title="Show walking paths">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path stroke-dasharray="2.4 3" d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h9"/></svg>
+          Paths
+        </button>
+        <button type="button" id="toggle-shuttle" class="chip" aria-pressed="false" title="Explore shuttle bus and minibus routes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="16" rx="3"/><path d="M4 12h16M4 6h16M7 19v2m10-2v2M8 15.5h.1m7.9 0h.1"/></svg>
+          Buses
+        </button>
       </div>
     </div>
 
@@ -149,9 +161,9 @@
       </details>
     </section>
 
-    <aside id="control-drawer" class="control-drawer is-open" aria-label="Landmarks and controls">
+    <aside id="control-drawer" class="control-drawer" inert aria-label="Landmarks and controls">
       <div class="drawer-head">
-        <h2>Jump to a landmark</h2>
+        <h2>Places</h2>
         <button type="button" id="drawer-close" class="icon-btn" aria-label="Close landmark list">×</button>
       </div>
       <div class="building-tools">
@@ -162,34 +174,40 @@
       <div id="building-results" hidden></div>
       <button id="building-directions" type="button" aria-haspopup="dialog">Building directions <span>Walk or take a bus →</span></button>
       <fieldset id="daylight">
-        <legend>Time of day <span>8 March · Hong Kong</span></legend>
+        <legend>Time of day <span>Hong Kong time</span></legend>
         <div>
           <button type="button" data-sun="morning" aria-pressed="true">Morning<small>9:00 am</small></button>
           <button type="button" data-sun="noon" aria-pressed="false">Noon<small>12:30 pm</small></button>
           <button type="button" data-sun="afternoon" aria-pressed="false">Late afternoon<small>4:30 pm</small></button>
         </div>
       </fieldset>
-      <ol id="waypoint-list" class="waypoint-list"></ol>
-      <div class="drawer-routes" aria-label="Campus routes">
-        <p class="waypoint-group">Campus routes</p>
-        <div class="drawer-route-toggles">
-          <button type="button" id="drawer-toggle-walking" class="chip" aria-pressed="false">Walking routes</button>
-          <button type="button" id="drawer-toggle-shuttle" class="chip" aria-pressed="false">Shuttles</button>
-        </div>
+      <div class="station-walk">
+        <button type="button" data-mode="guide" aria-controls="guide-bar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="m9 7 8 5-8 5z"/></svg>
+          <span>Watch the walk to Room 928<small>University Station → Cheng Yu Tung Building · 1:30</small></span>
+        </button>
+        <button type="button" id="toggle-route" aria-pressed="false">Show route on map</button>
       </div>
+      <ol id="waypoint-list" class="waypoint-list"></ol>
       <p class="drawer-help" id="mode-help">Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan.</p>
     </aside>
 
     <div id="guide-bar" class="guide-bar" hidden>
-      <button type="button" id="guide-play" class="guide-play" aria-label="Play guided walkthrough">Play</button>
+      <div class="guide-heading">
+        <strong>University Station → CYT · Room 928</strong>
+        <button type="button" id="guide-exit" class="icon-btn" aria-label="End walk and return to map">×</button>
+      </div>
+      <button type="button" id="guide-play" class="guide-play">Play</button>
       <label class="guide-scrub">
         <span class="sr-only">Walkthrough time</span>
         <input id="guide-time" type="range" min="0" max="90" step="0.05" value="0">
       </label>
-      <span id="guide-clock" class="guide-clock">0:00</span>
+      <span id="guide-clock" class="guide-clock">0:00 / 1:30</span>
     </div>
 
     <div id="walk-pad" class="walk-pad" hidden>
+      <strong>Drag to look around</strong>
+      <span>Hold an arrow to move</span>
       <button type="button" data-walk="forward" aria-label="Walk forward">▲</button>
       <div class="walk-pad__row">
         <button type="button" data-walk="left" aria-label="Step left">◀</button>
@@ -199,7 +217,11 @@
       <button type="button" id="walk-advance" class="walk-advance">Next landmark</button>
     </div>
 
-    <p id="status-line" class="status-line">Aerial overview of the CUHK campus and University Station</p>
+    <button type="button" id="full-campus">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3"/></svg>
+      Full campus
+    </button>
+    <p id="status-line" class="status-line">Drag to rotate · Scroll or pinch to zoom</p>
   </main>
 
   <dialog id="trip-dialog" aria-labelledby="trip-title">

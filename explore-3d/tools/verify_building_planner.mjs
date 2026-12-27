@@ -4,7 +4,7 @@ import { arrivalGuide, entranceChoices, tactileGuide, buildingPhoto, entranceGui
 import catalog from '../data/cuhk-buildings.json' with { type: 'json' };
 import data from '../data/cuhk-routes.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
-import { createBuildingPlanner, placeId } from '../building-planner.js';
+import { createBuildingPlanner, placeId, walkingStart } from '../building-planner.js';
 import { isPaid, operates, periods } from '../shuttle-planner.js';
 
 const ids = catalog.places.map(placeId).sort();
@@ -16,6 +16,12 @@ for (const [a, b] of graph.edges) {
   segments.add(graph.nodes[b] + '/' + graph.nodes[a]);
 }
 assert.equal(new Set(ids).size, 178);
+for (const id of ids) {
+  const [start, next] = walkingStart(id);
+  assert.equal(start, location(entranceChoices(id).find(c => !c.manual).key));
+  assert(segments.has(start + '/' + next) && start !== next);
+}
+assert.equal(walkingStart('unknown'), null);
 // Prevent a network rebake from snapping a reviewed entrance back to
 // the street closest to the centre of the roof.
 for (const [id, expected] of Object.entries({

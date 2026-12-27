@@ -15,6 +15,15 @@ for (const [a, b, label] of network.edges) {
   edges[b].push({ to: a, metres, label });
 }
 
+// Face down a connected footpath from the default outdoor arrival. Keep
+// the graph node references so the surface lookup can recognise bridges.
+export function walkingStart(id) {
+  const entry = entranceChoices(id).find(choice => !choice.manual);
+  const start = access[entry?.key];
+  const path = edges[start]?.find(edge => edge.metres > 0);
+  return path ? [nodes[start], nodes[path.to]] : null;
+}
+
 // Queue-based shortest paths. One tree serves the direct walk and all
 // possible platforms, in either direction. Cache only recently used trees.
 const trees = new Map();
