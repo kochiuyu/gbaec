@@ -1,0 +1,146 @@
+CUHK 3D | College walking connections
+Baseline 2e4ca67
+
+4232 nodes, 4548 edges, 227 approaches
+500 pedestrian runs
+data/cuhk-walks.json: OK
+data/cuhk-pedestrian.json: OK
+PASS 29 distinct building approaches across 9 colleges
+PASS college turn and threshold winding
+PASS 2181 graph edges, finite geometry, PK Stairs and level-aware crossings
+PASS bridge endpoint continuity from either direction
+PASS shared Mong corridor junction
+PASS bridge, road beneath, both approaches and hillside recovery
+morning azimuth 111.1 elevation 30.7
+noon azimuth 177.5 elevation 62.4
+afternoon azimuth 251.9 elevation 26.2
+PASS preset selection, reload, invalid values and unavailable storage
+PASS 31506 ordered pairs, 0 shared approaches, 44467 bus options including 6750 with transfers, all service and visitor filters
+PASS 2352 ordered stop pairs per service period, access and walking setting
+
+WebGL scene
+{"triangles": 306436, "cells": 10647, "stairs": 84, "steps": 3237, "bridges": 16, "paths": 145, "length": 7768}
+
+Full width plan and road checks
+sections {'campus-stone-treads': 3332, 'campus-bridge-pavement': 714, 'campus-pedestrian-links': 3935}
+Distances in survey metres. Elevations in scene units.
+230129224 road intersections   min/max delta 0.022 0.054
+230172775 road intersections   min/max delta 0.04 0.247
+1116933332 road intersections   min/max delta 3.992 3.998
+Kunkle minimum clearance below deck 3.762
+1349568931 road intersections   min/max delta 0.04 0.04
+1564302982 road intersections   min/max delta 0.027 0.043
+place-83 road intersections   min/max delta 0.043 0.101
+place-91 road intersections   min/max delta 0.028 0.062
+place-99 road intersections   min/max delta -0.06 0.191
+place-100 road intersections   min/max delta -0.068 0.15
+place-101 road intersections   min/max delta 0.029 0.083
+place-105 road intersections   min/max delta -0.045 0.19
+place-158 road intersections   min/max delta 0.022 0.066
+place-162 road intersections   min/max delta -0.002 0.153
+place-163 road intersections   min/max delta 0.038 0.04
+place-172 road intersections   min/max delta 0.054 0.084
+place-Feng Yu Building road intersections   min/max delta 0.078 0.096
+place-165 road intersections   min/max delta -0.004 0.129
+place-167 road intersections   min/max delta 0.025 0.11
+place-168 road intersections   min/max delta -0.063 0.151
+place-170 road intersections   min/max delta 0.035 0.04
+morningside-court road intersections   min/max delta 0.037 0.066
+ying-lin-court road intersections   min/max delta 0.028 0.076
+Checked 40 connections, 1148 valid sections, no building intersections. 58 sill corners, maximum gap 0.024
+
+Aerial coverage
+total 96 available 96
+visible 40 missing set()
+
+Canvas camera comparison
+shaw camera and projection delta 0.0 visible IDs ['1564302982', 'place-103', 'place-105', 'place-161']
+wys camera and projection delta 0.0 visible IDs ['place-165', 'place-167', 'place-168']
+lws camera and projection delta 0.0 visible IDs ['230172775', '696387725', '742501025', 'place-169', 'place-170']
+cwc camera and projection delta 0.0 visible IDs ['place-162', 'place-163', 'place-172', 'place-Feng Yu Building']
+kunkle camera and projection delta 0.0 visible IDs ['1116933332', '1349568931']
+cc camera and projection delta 0.0 visible IDs ['230129219', '230129224']
+uc camera and projection delta 0.0 visible IDs ['230172775', '696387725', '742501025', 'place-169', 'place-91', 'place-93', 'place-99']
+na camera and projection delta 0.0 visible IDs ['place-82', 'place-83', 'place-84']
+ho camera and projection delta 0.0 visible IDs ['morningside-court', 'place-157', 'place-158', 'place-159']
+ms camera and projection delta 0.0 visible IDs ['morningside-court', 'place-157', 'place-158']
+shawn camera and projection delta 0.0 visible IDs ['1564302982', 'place-101', 'place-103', 'place-105', 'place-161']
+ccn camera and projection delta 0.0 visible IDs ['230129219', '230129224']
+wai camera and projection delta 0.0 visible IDs ['201907978', 'place-71']
+ying camera and projection delta 0.0 visible IDs ['place-69', 'ying-lin-court']
+hum camera and projection delta 0.0 visible IDs ['place-83']
+cheng camera and projection delta 0.0 visible IDs ['place-82']
+tsang camera and projection delta 0.0 visible IDs ['place-91']
+ccs camera and projection delta 0.0 visible IDs ['place-94']
+
+Shuttle wheel contact
+shuttle-1 6 visits, 12195 positions, 0 misses
+shuttle-2 9 visits, 19465 positions, 0 misses
+shuttle-2h 10 visits, 19466 positions, 0 misses
+shuttle-2s 12 visits, 25848 positions, 0 misses
+shuttle-3 15 visits, 26742 positions, 0 misses
+shuttle-4 15 visits, 27080 positions, 0 misses
+shuttle-5 9 visits, 17983 positions, 0 misses
+shuttle-6a 10 visits, 16252 positions, 0 misses
+shuttle-6b 6 visits, 9903 positions, 0 misses
+shuttle-7 8 visits, 13781 positions, 0 misses
+shuttle-8 19 visits, 40232 positions, 0 misses
+shuttle-8b 20 visits, 41924 positions, 0 misses
+shuttle-n 19 visits, 35293 positions, 0 misses
+shuttle-n-via 21 visits, 41670 positions, 0 misses
+shuttle-h 18 visits, 32924 positions, 0 misses
+shuttle-h-via 21 visits, 41670 positions, 0 misses
+shuttle-up 14 visits, 15169 positions, 0 misses
+shuttle-down 14 visits, 15563 positions, 0 misses
+PASS
+
+Desktop Chromium
+Building directions passed walking, transfer, filters, swap, map, playback and return
+Planner passed walks, entire journeys, direct, transfer, period, visitor, swap, map and edge-case checks
+Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay
+(1280, 800) shuttle-1 5655 vertices, 6 visits, 765 moving frames
+(1280, 800) shuttle-2 9001 vertices, 9 visits, 1222 moving frames
+(1280, 800) shuttle-2h 9001 vertices, 10 visits, 1223 moving frames
+(1280, 800) shuttle-2s 12072 vertices, 12 visits, 1621 moving frames
+(1280, 800) shuttle-3 12341 vertices, 15 visits, 1677 moving frames
+(1280, 800) shuttle-4 12919 vertices, 15 visits, 1699 moving frames
+(1280, 800) shuttle-5 8311 vertices, 9 visits, 1127 moving frames
+(1280, 800) shuttle-6a 7682 vertices, 10 visits, 1020 moving frames
+(1280, 800) shuttle-6b 4607 vertices, 6 visits, 622 moving frames
+(1280, 800) shuttle-7 6447 vertices, 8 visits, 865 moving frames
+(1280, 800) shuttle-8 19051 vertices, 19 visits, 2521 moving frames
+(1280, 800) shuttle-8b 19803 vertices, 20 visits, 2627 moving frames
+(1280, 800) shuttle-n 16582 vertices, 19 visits, 2215 moving frames
+(1280, 800) shuttle-n-via 19652 vertices, 21 visits, 2614 moving frames
+(1280, 800) shuttle-h 15478 vertices, 18 visits, 2066 moving frames
+(1280, 800) shuttle-h-via 19652 vertices, 21 visits, 2614 moving frames
+(1280, 800) shuttle-up 7081 vertices, 14 visits, 953 moving frames
+(1280, 800) shuttle-down 7295 vertices, 14 visits, 978 moving frames
+PASS
+
+Touch Chromium
+Building directions passed walking, transfer, filters, swap, map, playback and return
+Planner passed walks, entire journeys, direct, transfer, period, visitor, swap, map and edge-case checks
+Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay
+(390, 844) shuttle-1 5655 vertices, 6 visits, 765 moving frames
+(390, 844) shuttle-2 9001 vertices, 9 visits, 1222 moving frames
+(390, 844) shuttle-2h 9001 vertices, 10 visits, 1223 moving frames
+(390, 844) shuttle-2s 12072 vertices, 12 visits, 1621 moving frames
+(390, 844) shuttle-3 12341 vertices, 15 visits, 1677 moving frames
+(390, 844) shuttle-4 12919 vertices, 15 visits, 1699 moving frames
+(390, 844) shuttle-5 8311 vertices, 9 visits, 1127 moving frames
+(390, 844) shuttle-6a 7682 vertices, 10 visits, 1020 moving frames
+(390, 844) shuttle-6b 4607 vertices, 6 visits, 622 moving frames
+(390, 844) shuttle-7 6447 vertices, 8 visits, 865 moving frames
+(390, 844) shuttle-8 19051 vertices, 19 visits, 2521 moving frames
+(390, 844) shuttle-8b 19803 vertices, 20 visits, 2627 moving frames
+(390, 844) shuttle-n 16582 vertices, 19 visits, 2215 moving frames
+(390, 844) shuttle-n-via 19652 vertices, 21 visits, 2614 moving frames
+(390, 844) shuttle-h 15478 vertices, 18 visits, 2066 moving frames
+(390, 844) shuttle-h-via 19652 vertices, 21 visits, 2614 moving frames
+(390, 844) shuttle-up 7081 vertices, 14 visits, 953 moving frames
+(390, 844) shuttle-down 7295 vertices, 14 visits, 978 moving frames
+(320, 568) all overviews fit
+(844, 390) all overviews fit
+(390, 844) all overviews fit
+PASS
