@@ -34,6 +34,9 @@ def network(osm):
     # strip north and west of that wall, retaining the original junctions.
     fitted = {'6912850120': (389.4, 1622.6), '6912850142': (382.0, 1634.4),
               '2023442300': (372.4, 1646.7)}
+    # Follow the paved edge of New Asia Circle past Xuesi. The old line
+    # dropped off the retaining edge immediately east of the hostel.
+    fitted['1491774803'] = (527.6, 1521.5)
     # Clip the two engineering spans to the actual surveyed facades.
     # Endpoints inside the buildings would leave vertical jumps outdoors.
     fitted.update({'2389077297': (311.7, 1889.8), '1502845935': (334, 1889.8),
@@ -114,9 +117,19 @@ def attach(positions, graph):
         81: '4426450236', 95: '6987406354', 98: '14241213745',
         136: '1958106247', 140: '13097351618', 145: '13096567675',
         154: '8571189380', 177: '7215835154',
+        # Alternate outdoor thresholds. Keep separate nodes for independent
+        # approaches even where both doors serve the same lobby.
+        '5-side': '7491673519', '34-east': '2389077297',
+        '40-north': '2389077295', '46-north': '8571189291',
+        '55-north': '14239553032', '81-west': '2231893464',
+        '95-east': '6987406353', '145-west': '13096567668',
+        '154-north': '8571189379',
     }
     # First point of each short frontage walk or public entrance spur.
     approaches = {
+        88: [524.9, 1521.3], 11: [135, 1724.7], '12-mall': [186.5, 1724.4], '32-east': [-25.6, 1731.6],
+        38: [17.5, 1859.4], '38-south': [4.9, 1908.3],
+        'lee-lobby': [0, 1420.5],
         12: [211, 1696], 14: [272, 1697], 39: [464.8, 1675.5],
         48: [328.5, 2283.8], 49: [299, 2249.4], 55: [373, 2207.2],
         85: [485.6, 1617.6], 89: [634, 1517], 133: [819.4, 1817], 178: [396, 1920.4],
@@ -135,7 +148,8 @@ def attach(positions, graph):
         if ref not in graph:
             raise ValueError(f'Review entrance {ref} for building {place}')
         key = 'place-' + str(place)
-        targets.pop(key)
+        if isinstance(place, int):
+            targets.pop(key)
         terminals[key] = ref
     for key, xy in targets.items():
         point = Point(xy)

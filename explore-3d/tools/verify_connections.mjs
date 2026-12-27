@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
 import { createSurfaces } from '../campus-surfaces.js';
 import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
+import { entranceChoices } from '../building-entrances.js';
 import paths from '../data/cuhk-pedestrian.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
 import directory from '../data/cuhk-buildings.json' with { type: 'json' };
@@ -40,17 +41,21 @@ for (const [id, place] of [['ying-lin-court', 'place-69'], ['morningside-court',
   assert(group.userData.connections.features.some(([key, n]) => key === id && n > 0), id);
 }
 assert(group.getObjectByName('campus-landing-glass').geometry.attributes.position.count > 0);
+const approaches = new Map(places);
+for (const [place, area] of places) {
+  for (const { key } of entranceChoices(place)) if (!places.has(key)) approaches.set(key, area);
+}
 for (const link of paths.links.filter(w => w.sill)) {
   const end = link.nodes.at(-1);
-  assert(places.has(link.id) && !stops.has(end), link.id);
+  assert(approaches.has(link.id) && !stops.has(end), link.id);
   assert.equal(graph.access[link.id], end);
   assert(link.sill.length === 2 && link.sill.every(d => d > .02 && d < 2));
   assert(group.userData.connections.features.some(([id, n]) => id === link.id && n > 1));
-  areas.add(places.get(link.id));
+  areas.add(approaches.get(link.id));
   stops.add(end);
 }
-assert.deepEqual(areas, new Set([1, 2, 3, 4, 5, 8, 9, 10, 11, 12]));
-assert.equal(stops.size, 47);
+assert.deepEqual(areas, new Set([1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12]));
+assert.equal(stops.size, 62);
 console.log('PASS', stops.size, 'distinct building approaches across', areas.size, 'campus areas');
 // A centreline test cannot see an inner tread folding at a switchback.
 // In the unindexed top meshes every forward-facing triangle winds the

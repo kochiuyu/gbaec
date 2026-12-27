@@ -726,7 +726,7 @@
   grid-template-columns: minmax(0,1fr) auto;
   gap: 0 .55rem;
 }
-.trip-pair label { grid-column: 1; }
+.trip-pair > div { grid-column: 1; min-width: 0; }
 #trip-swap { grid-column: 2; grid-row: 1 / 3; align-self: center; }
 #trip-dialog label {
   display: block;
@@ -890,7 +890,7 @@
 }
 #building-directions span { font-size: .76rem; color: #f8e1af; }
 .control-drawer.is-browsing #building-directions,
-#trip-dialog select[hidden] { display: none; }
+#trip-dialog label[hidden], #trip-dialog select[hidden] { display: none; }
 .trip-modes {
   display: flex;
   gap: .25rem;

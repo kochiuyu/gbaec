@@ -1961,6 +1961,11 @@ async function boot() {
   const lakeShore = campusRoot.getObjectByName('lake-shore');
   if (lakeMesh) lakeMesh.visible = false;
   if (lakeShore) lakeShore.visible = false;
+  // Ask the driver to start common terrain, foliage and façade programs
+  // while the CPU constructs the colleges. Use the actual scene lights.
+  if (runtime.renderer.extensions.has('KHR_parallel_shader_compile')) {
+    runtime.renderer.compile(campusRoot, runtime.camera, runtime.scene);
+  }
   await loading(6, 'Building the colleges');
   const lower = createLowerCampusLandmarks(THREE, {
     campusData,
@@ -2017,7 +2022,6 @@ async function boot() {
     ...(sciencePark.userData.labels || []),
   ];
   landmarkRoot.userData.scienceParkBuildings = sciencePark.userData.buildingCount;
-  runtime.scene.add(landmarkRoot);
   harbourRoot = createHarbourCuhkExteriors(THREE, getGroundY, [
     'cuhk-yasumoto',
     'cuhk-architecture',
@@ -2038,7 +2042,6 @@ async function boot() {
       ...CYCLE_TRACK_EXCLUSIONS,
     ]),
   ]);
-  runtime.scene.add(harbourRoot);
   runtime.scene.add(campusRoads);
   campusRailway = createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
   runtime.scene.add(campusRailway.group);
@@ -2060,6 +2063,9 @@ async function boot() {
     surveyToScene,
   });
   runtime.scene.add(cycleTrackRoot);
+  // Keep the coast ahead of the large building groups for named terrain
+  // lookups. Attach all roots before the next frame's clearance checks.
+  runtime.scene.add(landmarkRoot, harbourRoot);
   runtime.scene.updateMatrixWorld(true);
   await loading(8, 'Preparing routes and stops');
   finishCampusEnvironment(campusRoot, campusData);

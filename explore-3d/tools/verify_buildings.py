@@ -86,13 +86,42 @@ def verify_directions(page, press):
     page.select_option(start, 'place-12')
     page.select_option(end, 'place-55')
     walk = page.locator('.trip-card').first
+    departure, arrival = '#trip-entrance-from', '#trip-entrance-to'
+    assert page.locator(departure).input_value() == ''
+    assert 'University Mall' in walk.text_content()
+    page.select_option(departure, 'place-12-mall')
+    page.select_option(arrival, 'place-55-north')
+    assert 'Chung Chi Road' in walk.text_content()
+    press('#trip-swap')
+    assert page.locator(departure).input_value() == 'place-55-north'
+    assert page.locator(arrival).input_value() == 'place-12-mall'
+    press('#trip-swap')
+    assert page.locator('#trip-dialog').evaluate('el => el.scrollWidth <= el.clientWidth')
+    route = page.locator('.trip-card').filter(has_text='Walk only').first
+    if not route.evaluate('el => el.open'):
+        route.locator('summary').click()
+    route.locator('.trip-show').click()
+    page.wait_for_function('tour.overview && !layer.fleet.length')
+    assert 'University Mall' in page.locator('#journey-steps li').first.inner_text()
+    assert 'Chung Chi Road' in page.locator('#journey-steps li').last.inner_text()
+    press('#journey-plan')
+    page.select_option(start, 'place-50')
+    assert page.locator(departure + ' option').count() == 3
+    page.select_option(departure, 'place-49')
+    assert 'via its LG/F lobby' in walk.text_content()
+    page.select_option(start, 'place-12')
+    assert page.locator(departure).input_value() == ''
+    page.select_option(departure, 'place-12')
+    page.select_option(arrival, 'place-55')
     assert 'opposite Y.C. Liang Hall' in walk.text_content()
     assert 'Pond Crescent' in walk.text_content()
     for area in ('central', 'lower'):
         assert walk.locator(f'a[href$="entrance-{area}/"]').count() == 1
     assert page.locator('#trip-dialog').evaluate('el => el.scrollWidth <= el.clientWidth')
     page.select_option(start, 'place-135')
+    assert page.locator(departure).is_hidden()
     page.select_option(end, 'place-40')
+    page.select_option(arrival, 'place-40')
     first = page.locator('.trip-card').first
     assert 'Glass lobby doors' in first.text_content()
     assert 'engineering footbridge' in first.text_content()

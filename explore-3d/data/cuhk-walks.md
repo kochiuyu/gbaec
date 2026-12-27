@@ -28,6 +28,21 @@ locate the entrance on site. There is no indoor, step-free or real-time
 closure information. The 3D trace follows the terrain, pavement, stair
 treads and the appropriate level of each bridge.
 
+### Multiple approaches
+
+[Entrance choices](../building-entrances.js) use the building key for the
+primary arrival. Alternatives can point to a distinct graph terminal or
+to another building's access node for shared facilities. An explicit
+choice fixes the endpoint. Otherwise a multi-source search starts at
+each eligible approach at distance zero. A second search does the same
+from the destination for walks after bus trips. This does not add
+shortcuts through buildings to the walking network.
+
+Walking legs retain the selected buildings in `from` and `to`. The actual
+access keys in `fromAccess` and `toAccess` determine the plotted endpoints,
+directions and playback notes. See [the review](../ENTRANCES.md) for
+sources, limitations and regeneration steps.
+
 ## Bus options
 
 [building-planner.js](../building-planner.js) starts at all reachable

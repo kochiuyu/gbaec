@@ -786,18 +786,32 @@ function makeMeshCoverProbe(mesh, cell = 10, limit = null) {
   };
 }
 
+// Several finishing passes sample the same large terrain and shoreline
+// buffers. Heights, colours and normals can share an XZ index. Rebuild
+// after a position edit, and release the indices when the build finishes.
+const sampleIndices = new WeakMap();
+const sampleKey = (i, j) => i * 65536 + j;
+function sampleBuckets(pos, cell) {
+  const hit = sampleIndices.get(pos);
+  if (hit && hit.cell === cell && hit.version === pos.version) return hit.buckets;
+  const buckets = new Map();
+  for (let i = 0; i < pos.count; i++) {
+    const k = sampleKey(Math.floor(pos.getX(i) / cell), Math.floor(pos.getZ(i) / cell));
+    let list = buckets.get(k);
+    if (!list) buckets.set(k, list = []);
+    list.push(i);
+  }
+  sampleIndices.set(pos, { cell, version: pos.version, buckets });
+  if (!hit) queueMicrotask(() => sampleIndices.delete(pos));
+  return buckets;
+}
+
 function makeMeshHeightSampler(mesh, cell = 28, maxDist = 48) {
   if (!mesh || !mesh.geometry) return null;
   const pos = mesh.geometry.getAttribute('position');
   if (!pos) return null;
   const col = mesh.geometry.getAttribute('color');
-  const buckets = new Map();
-  const key = (i, j) => i + ',' + j;
-  for (let i = 0; i < pos.count; i++) {
-    const k = key(Math.floor(pos.getX(i) / cell), Math.floor(pos.getZ(i) / cell));
-    if (!buckets.has(k)) buckets.set(k, []);
-    buckets.get(k).push(i);
-  }
+  const buckets = sampleBuckets(pos, cell);
   const maxD2 = maxDist * maxDist;
   const sample = (x, z) => {
     const i0 = Math.floor(x / cell);
@@ -810,7 +824,7 @@ function makeMeshHeightSampler(mesh, cell = 28, maxDist = 48) {
     let best = Infinity;
     for (let dj = -1; dj <= 1; dj++) {
       for (let di = -1; di <= 1; di++) {
-        const list = buckets.get(key(i0 + di, j0 + dj));
+        const list = buckets.get(sampleKey(i0 + di, j0 + dj));
         if (!list) continue;
         for (const idx of list) {
           const dx = pos.getX(idx) - x;
@@ -848,13 +862,7 @@ function makeMeshNormalSampler(mesh, cell = 28, maxDist = 56) {
   const pos = mesh.geometry.getAttribute('position');
   const nrm = mesh.geometry.getAttribute('normal');
   if (!pos || !nrm) return null;
-  const buckets = new Map();
-  const key = (i, j) => i + ',' + j;
-  for (let i = 0; i < pos.count; i++) {
-    const k = key(Math.floor(pos.getX(i) / cell), Math.floor(pos.getZ(i) / cell));
-    if (!buckets.has(k)) buckets.set(k, []);
-    buckets.get(k).push(i);
-  }
+  const buckets = sampleBuckets(pos, cell);
   const maxD2 = maxDist * maxDist;
   return (x, z) => {
     const i0 = Math.floor(x / cell);
@@ -863,7 +871,7 @@ function makeMeshNormalSampler(mesh, cell = 28, maxDist = 56) {
     let idx = -1;
     for (let dj = -1; dj <= 1; dj++) {
       for (let di = -1; di <= 1; di++) {
-        const list = buckets.get(key(i0 + di, j0 + dj));
+        const list = buckets.get(sampleKey(i0 + di, j0 + dj));
         if (!list) continue;
         for (const vi of list) {
           const dx = pos.getX(vi) - x;
@@ -883,13 +891,7 @@ function makeMeshNormalSampler(mesh, cell = 28, maxDist = 56) {
 
 function makeTerrainHeightSampler(pos) {
   const cell = 28;
-  const buckets = new Map();
-  const key = (i, j) => i + ',' + j;
-  for (let i = 0; i < pos.count; i++) {
-    const k = key(Math.floor(pos.getX(i) / cell), Math.floor(pos.getZ(i) / cell));
-    if (!buckets.has(k)) buckets.set(k, []);
-    buckets.get(k).push(i);
-  }
+  const buckets = sampleBuckets(pos, cell);
   return (x, z, fallback = 2) => {
     const i0 = Math.floor(x / cell);
     const j0 = Math.floor(z / cell);

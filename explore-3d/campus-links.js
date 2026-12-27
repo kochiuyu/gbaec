@@ -393,10 +393,10 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
     // Open galleries and the C.W. Chu piazza already have their own
     // architecture. Some at-grade paths also meet bare skirts.
     const portal = link.landing != null || [
-      'place-7', 'place-13', 'place-15', 'place-16', 'place-32', 'place-36', 'place-37',
-      'place-49', 'place-55', 'place-89', 'place-141', 'place-153',
+      'place-7', 'place-13', 'place-15', 'place-16', 'place-24', 'place-25', 'place-32', 'place-36', 'place-37',
+      'place-49', 'place-55', 'place-79', 'place-89', 'place-141', 'place-153',
     ].includes(link.id);
-    if (link.sill && portal && !bridge && !['place-39', 'place-172', 'place-Feng Yu Building'].includes(link.id)) {
+    if (link.sill && portal && !bridge && !['place-39', 'place-88', 'place-172', 'place-Feng Yu Building'].includes(link.id)) {
       porch(run.at(-1), trim, glass, metal);
     }
     if (count) {

@@ -18,6 +18,10 @@
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
   <link rel="modulepreload" href="./explore.js">
+  <link rel="modulepreload" href="./scene/walkthrough.js">
+  <link rel="modulepreload" href="./campus-roads.js">
+  <link rel="modulepreload" href="./campus.js">
+  <link rel="modulepreload" href="./campus-environment.js">
   <link rel="preload" href="./data/cuhk-campus.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
 </head>
@@ -199,9 +203,15 @@
         <button type="button" id="trip-buildings" aria-pressed="false">Buildings</button>
       </div>
       <div class="trip-pair">
-        <label>From<select id="trip-from" autofocus></select><select id="trip-building-from" aria-label="From building" hidden></select></label>
+        <div>
+          <label>From<select id="trip-from" autofocus></select><select id="trip-building-from" aria-label="From building" hidden></select></label>
+          <label hidden>Departure entrance<select id="trip-entrance-from"></select></label>
+        </div>
         <button type="button" id="trip-swap" aria-label="Swap origin and destination" title="Swap endpoints">⇅</button>
-        <label>To<select id="trip-to"></select><select id="trip-building-to" aria-label="To building" hidden></select></label>
+        <div>
+          <label>To<select id="trip-to"></select><select id="trip-building-to" aria-label="To building" hidden></select></label>
+          <label hidden>Arrival entrance<select id="trip-entrance-to"></select></label>
+        </div>
       </div>
       <label>Service period
         <select id="trip-period"><option value="all">All service periods</option></select>
@@ -209,7 +219,7 @@
       <label class="trip-visitor"><input type="checkbox" id="trip-visitor"> Visitors · paid minibuses only</label>
       <label class="trip-visitor"><input type="checkbox" id="trip-walk" checked> Include short walks between stops</label>
       <p class="trip-note">Other buses are for CUHK students and staff only. Check departure times. Walks are approximate. Follow marked crossings and local signs.</p>
-      <p class="trip-note" id="trip-access" hidden>Check the entrance notes for each building. Paths can include steps and restricted entrances. Ranking weighs walking, riding, stops and boardings, without live wait times. Paths © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+      <p class="trip-note" id="trip-access" hidden>Auto chooses the shortest mapped approach for each route. Indoor connections are excluded from distances. Paths can include steps and restricted entrances. Ranking weighs walking, riding, stops and boardings, without live wait times. Paths © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
       <p id="trip-status" role="status"></p>
       <div id="trip-results"></div>
     </div>
