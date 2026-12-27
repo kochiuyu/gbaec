@@ -70,6 +70,10 @@ def network(osm):
                    '13674323069': (481.2, 1717.9)})
     # Trim the final flights at the outside of the surveyed walls.
     fitted.update({'5745351926': (533, 2003.2), '5274682109': (-290.2, 1443.1)})
+    # Keep the outdoor stops in front of the facade and its trim.
+    # Both Adam Schall doors, University Station D and the hotel drop-off.
+    fitted.update({'6987406354': (111.3, 1500.6), '6987406353': (126.4, 1500.2),
+                   '2118748432': (635.4, 2222.6), '1958106247': (701.4, 2576.7)})
     for ref, point in fitted.items():
         if ref in positions:
             positions[ref] = point
@@ -85,6 +89,14 @@ def network(osm):
                 path.insert(i, ET.Element('nd', ref='annex-north'))
                 path.insert(i + 1, ET.Element('nd', ref='annex-south'))
                 break
+    # The stair between Hui Yeung Shing and Wong Foo Yuan clips the
+    # former's north wall if drawn as a single straight segment.
+    stairs = osm.find("way[@id='696387734']")
+    if stairs is not None:
+        positions['hui-east'] = (330, 2249.6)
+        positions['hui-west'] = (318, 2256.8)
+        stairs.insert(1, ET.Element('nd', ref='hui-east'))
+        stairs.insert(2, ET.Element('nd', ref='hui-west'))
     graph = nx.Graph()
     for way in osm.findall('way'):
         tags = {t.get('k'): t.get('v') for t in way.findall('tag')}
@@ -229,6 +241,9 @@ def attach(positions, graph):
     positions['west-turn'] = (459.8, 1686.4)
     graph.add_edge(start, 'west-turn', **attrs)
     graph.add_edge('west-turn', bottom, **attrs)
+    # Stop on the path along the north rim of the Pavilion of Harmony,
+    # outside both the pool terrace and its retaining wall.
+    positions[terminals['place-Pavilion of Harmony']] = (565.1, 1509.4)
     positions[terminals['place-98']] = (47.1, 1373.6)
     # Follow the drive beneath Morningside's north wing around the
     # high block foundations. Keep the steps to the lobby on the court.
@@ -274,23 +289,28 @@ def bake(path):
                 queue.append(other)
         graph.remove_node(n)
     assert nx.is_connected(graph)
-    # Defer the new bend until after the doors, whose stable indices
-    # are shared with the indoor passage geometry.
-    ids = {n: i for i, n in enumerate(n for n in graph if n != 'west-turn')}
+    # Append new turns after the doors to preserve the node indices
+    # shared with indoor passages and fitted landings.
+    turns = ('west-turn', 'hui-east', 'hui-west')
+    ids = {n: i for i, n in enumerate(n for n in graph if n not in turns)}
     names = sorted({label for _, _, label in graph.edges(data='label')})
     result = {
         'source': '© OpenStreetMap contributors · ODbL · https://www.openstreetmap.org/copyright',
         'names': names,
         'nodes': [positions[n] for n in ids],
         'edges': [[ids[a], ids[b], names.index(label)] for a, b, label in graph.edges(data='label')
-                  if 'west-turn' not in (a, b)],
+                  if a in ids and b in ids],
         'access': {key: ids[n] for key, n in terminals.items()},
     }
     extend_graph(result)
-    turn = len(result['nodes'])
-    result['nodes'].append(positions['west-turn'])
-    for n, data in graph['west-turn'].items():
-        result['edges'].append([ids[n], turn, names.index(data['label'])])
+    for turn in turns:
+        if turn not in graph:
+            continue
+        ids[turn] = len(result['nodes'])
+        result['nodes'].append(positions[turn])
+        for n, data in graph[turn].items():
+            if n in ids:
+                result['edges'].append([ids[n], ids[turn], names.index(data['label'])])
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 

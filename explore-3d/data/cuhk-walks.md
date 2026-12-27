@@ -153,3 +153,39 @@ and [Wen Lin Tang](https://www.cuhk.edu.hk/english/images/campus/photos/large/bu
 Trees and roofs obscure parts of these routes. The model uses estimated
 levels for landings and covered passages. It does not establish public
 access or step-free travel.
+
+## Satellite receiving station and hillside entrances
+
+The [Lands Department 5 m terrain grid](https://data.gov.hk/en-data/dataset/hk-landsd-openmap-5m-grid-dtm)
+places the radome near 155 m and the western and southern approaches
+near 140 m. [CUHK's station photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/43.jpg)
+and [institute view](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/151.jpg)
+show the platform above a wooded slope. The terrain product has ±5 m
+accuracy and can include treetops, bridges and elevated roads. These
+heights estimate the local relief. They cannot resolve individual treads
+or establish accessible gradients.
+
+[receiving-hill.js](../receiving-hill.js) uses the nearest cell centre
+from `Whole_HK_DTM_5m.asc` at 10 m intervals. Use HK1980 coordinates
+relative to the harbour origin, increasing east and south. Cap samples
+at 155 m, subtract 3 m to match the west verge in the campus model and
+blend the edges into the adjoining roads. The terrain mesh and Ground
+view use the same triangle diagonal. Sweetheart Path stays outside the
+station compound. The stairs at its fork serve Fok Ying Tung.
+
+The [Lands Department aerial imagery](https://www.hkmapservice.gov.hk/)
+shows the open [T.C. Cheng court](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/93.jpg).
+Si Yuan Amenities Centre is on LG inside the building. The through path
+and the outdoor meeting point stay available. The Hui Yeung Shing
+stair follows the gap beside Wong Foo Yuan. At [Kuo Mou Hall](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/101.jpg),
+the outdoor walk ends on the court side of the east wing. The small
+offsets at building walls allow space for architectural details and the
+camera. See [entrance sources](../ENTRANCES.md) and [bridge levels](../BRIDGES.md).
+
+Terrain data © Lands Department, HKSAR Government.
+
+At Cheng Yu Tung, the lobby has two modelled flights above the indexed
+floor slab. Ground view checks and applies the same tread height on each
+step. The centre landing stays open between flights and the top landing
+is guarded. The interior clearances fit the existing walkthrough model.
+They have not been measured on site.

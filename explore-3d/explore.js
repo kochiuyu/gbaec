@@ -15,13 +15,13 @@ import {
   prepareCorridor,
   cameraPose,
   renderExplore,
-} from './scene/walkthrough.js?station=1';
-import { addConnections, hillsideWalks, indexLandings, journeySurface } from './campus-links.js?roads=5';
+} from './scene/walkthrough.js?station=2';
+import { addConnections, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
-import { createCentralUpperLandmarks } from './landmarks/central-upper.js?walk=2';
-import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js?indoor=2';
+import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
+import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
@@ -37,8 +37,8 @@ import {
   HARBOUR_EXTERIOR_DATA,
 } from './landmarks/harbour-exteriors.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
-import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js?walk=2';
-import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js?indoor=2';
+import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js';
+import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import {
   SHAW_WEST_EXCLUSIONS,
@@ -1679,8 +1679,7 @@ function groundPose(x, z, from, to) {
   const next = eye.clone();
   for (let d = .07; d <= .63; d += .07) {
     next.set(x + d * (u - x) / length, eye.y, z + d * (v - z) / length);
-    if (blocked(eye, next)) return false;
-    eye.set(next.x, surfaces.walk(next.x, next.z, eye.y - EYE) + EYE, next.z);
+    if (!tryWalk(eye, next)) return false;
   }
   const y = feet + EYE;
   return { pos: [x, y, z], look: [u, y, v], fov: 64 };
@@ -1784,10 +1783,19 @@ function floorHeight(x, z, yHint) {
   return hit ? Math.max(pad,hit.point.y) : pad;
 }
 
-function blocked(from, to) {
+// Sample the destination once. In particular, the authored CYT stair
+// treads sit above the indexed lobby slab. Testing the slab instead of
+// the current tread used to trap the walker after the third step.
+function tryWalk(eye, next) {
+  const floor = floorHeight(next.x, next.z, eye.y);
+  if (blocked(eye, next, floor)) return false;
+  eye.set(next.x, floor + EYE, next.z);
+  return true;
+}
+
+function blocked(from, to, floor) {
   if (state.sceneKey === 'route') {
     const feet = from.y - EYE;
-    const floor = surfaces.walk(to.x, to.z, feet);
     if (Math.abs(floor - feet) > 0.42) return true;
     if (!surfaces.headroom(to.x, to.z, floor, floor + EYE)
       || nearWall(to.x, to.z, floor, floor + EYE)) return true;
@@ -1866,15 +1874,13 @@ function moveWalker(eye, dx, dz) {
   next.x += dx;
   next.z += dz;
   walkBounds(next);
-  if (!blocked(eye, next)) {
-    eye.x = next.x;
-    eye.z = next.z;
-  } else if (dx && !blocked(eye, new THREE.Vector3(next.x, eye.y, eye.z))) {
-    eye.x = next.x;
-  } else if (dz && !blocked(eye, new THREE.Vector3(eye.x, eye.y, next.z))) {
-    eye.z = next.z;
+  if (tryWalk(eye, next)) return;
+  // Slide along a wall if one component of a diagonal was blocked.
+  if (dx && dz) {
+    const z = next.z;
+    if (tryWalk(eye, next.set(next.x, eye.y, eye.z))) return;
+    tryWalk(eye, next.set(eye.x, eye.y, z));
   }
-  eye.y = floorHeight(eye.x, eye.z, eye.y) + EYE;
 }
 
 const passageCard = document.getElementById('passage-card');

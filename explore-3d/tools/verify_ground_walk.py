@@ -37,6 +37,19 @@ def verify_ground_walk(page, press, mobile):
           for (let i=0; i<55; i++) stepWalk(.05);
           if (!(p.x > -20.4 && p.x < -16)) throw Error('Station wall ' + p.x);
 
+          // CYT has two 18-riser flights and a through landing. The
+          // lobby slab below must not block the third step or the return.
+          for (const x of [-3.4, -2.35, -4.7]) {
+            p.set(x,1.64,38);
+            for (let i=1; i<=314; i++) {
+              const y=p.y;
+              advance(x,38+Math.min(i,314-i)*.08);
+              if (Math.abs(p.y-y)>.26) throw Error('CYT stair jump at '+p.z);
+              if (i===157 && Math.abs(p.y-7.96)>.05) throw Error('Missed CYT top landing');
+            }
+            if (Math.abs(p.y-1.64)>.04) throw Error('Missed lobby floor');
+          }
+
           // Check both Exit B lanes, the refuge, service return, car park
           // and the last stretches from hillside pavements to entrances.
           function follow(points, limit, lane = false) {
@@ -69,6 +82,12 @@ def verify_ground_walk(page, press, mobile):
             [4322,access['place-77']], [1284,1285], [2483,2484], [1424,1425,3006,3007],
           ]) follow(route.map(i => surveyToScene(...nodes[i])),.25);
 
+          const levelAt = (e,s) => surfaces.height(...surveyToScene(e,s));
+          const summit = surfaces.terrain(...surveyToScene(216,1554));
+          for (const [east,south] of [[181.6,1553.4],[216,1590]]) {
+            const rise = (summit - levelAt(east,south)) / .55;
+            if (rise < 10 || rise > 20) throw Error('Receiving station relief ' + rise);
+          }
           // Carry the actual eye position through both directions at
           // every landing, including turns between different survey ways.
           for (const way of [
@@ -84,6 +103,15 @@ def verify_ground_walk(page, press, mobile):
             [3224,3225,1168], [3230,3227,3296,4217], [3231,3297,3228],
             [151,156], [3201,3437,3438,300,10], [3489,2049,3490],
             [2550,2560,2561,2545], [3223,3309,1612],
+            // Sweetheart Path, the station overlook and the laboratory stair.
+            [470,754,753,752,751,4100,750,749,748,747,746,708], [4100,4184],
+            [2713,2714], [1200,539], // Hillside kerbs
+            [1626,1648,4067,4288], [4067,4068,2705], [2688,2710], [2689,2709], // T.C. Cheng and Adam Schall
+            [4073,4292,4293], [4104,4299], [4097,4276], // Kuo Mou, Morningside, East Wing
+            [773,1437,1436,4124], // Pavilion of Harmony
+            [1799,1800,1805], [2754,2780], // Station D and Hyatt
+            [2482,4002,4003], [63,4327,4328,437], // Chung Chi, Hui Yeung Shing stair
+            [1359,4216], [4103,4241], [4110,4308,4309,4310],
             [795,796,797,2534,2533,2532],
             [1539,2054,2053,4004], [2052,2053], // Hang Seng Hall covered path
             [1845,4033,4253,4254], [4033,4326,3880,3881,3826], // Mong Man Wai

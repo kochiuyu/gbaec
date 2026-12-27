@@ -241,9 +241,6 @@ export const NA_UC_EXCLUSIONS = [
   exclusion('united-college-plaza', UC_PLAZA, {
     osmIds: [51], name: 'United College plaza / Si Yuan Amphitheatre',
   }),
-  exclusion('si-yuan-amenities-centre', ringBox(-8.0, 1554.0, 28.0, 1572.0), {
-    name: 'Si Yuan Amenities Centre',
-  }),
   exclusion('united-college-tennis-courts', TENNIS_TERRACE, {
     name: 'United College Tennis Courts', radius: 22,
   }),
@@ -276,7 +273,7 @@ export const NA_UC_LABELS = [
   labelAt('wu-chung', 'Wu Chung Library', 32, 1585, 16, { band: 'far', priority: 19 }),
   labelAt('tsang-shiu-tim', 'Tsang Shiu Tim Building', 6.86, 1630.07, 16, { band: 'far', priority: 19 }),
   labelAt('cheung-chuk-shan', 'Cheung Chuk Shan Amenities', 121.41, 1574.96, 16, { band: 'far', priority: 20 }),
-  labelAt('si-yuan', 'Si Yuan Amenities Centre', 10, 1562, 8, { band: 'far', priority: 21 }),
+  labelAt('si-yuan', 'Si Yuan Amenities Centre', 7.8, 1552.6, 8, { band: 'far', priority: 21 }),
   labelAt('uc-plaza', 'United College Plaza', 52, 1518, 8, { band: 'far', priority: 22 }),
   labelAt('adam-schall', 'Adam Schall Residence', 118.37, 1481.97, 16, { band: 'far', priority: 23 }),
   labelAt('uc-tennis', 'United College Tennis Courts', -114.85, 1662.02, 6, { band: 'far', priority: 24 }),
@@ -482,25 +479,6 @@ function addBanyan(THREE, parent, mats, x, y, z, scale = 1.6) {
       THREE, parent, 0.025, 0.03, 1.6 * scale, mats.bark,
       x + Math.cos(a) * 0.7 * scale, y + 2.1 * scale, z + Math.sin(a) * 0.7 * scale, 5, false,
     );
-  }
-}
-
-function windowGrid(THREE, parent, mats, w, d, floors, cols, y0, pitch, glassMat = mats.glassDeep) {
-  const paneH = Math.min(0.7, pitch * 0.4);
-  const paneW = Math.max(0.26, ((w - 1.1) / Math.max(2, cols)) * 0.58);
-  for (let f = 0; f < floors; f++) {
-    const yy = y0 + f * pitch;
-    for (let c = 0; c < cols; c++) {
-      const xx = -w / 2 + 0.65 + (c + 0.5) * ((w - 1.3) / cols);
-      box(THREE, parent, paneW, paneH, 0.07, glassMat, xx, yy, d / 2 + 0.04, false);
-      box(THREE, parent, paneW, paneH, 0.07, glassMat, xx, yy, -d / 2 - 0.04, false);
-    }
-    const sideCols = Math.max(2, Math.round(cols * 0.55));
-    for (let c = 0; c < sideCols; c++) {
-      const zz = -d / 2 + 0.65 + (c + 0.5) * ((d - 1.3) / sideCols);
-      box(THREE, parent, 0.07, paneH, paneW, glassMat, w / 2 + 0.04, yy, zz, false);
-      box(THREE, parent, 0.07, paneH, paneW, glassMat, -w / 2 - 0.04, yy, zz, false);
-    }
   }
 }
 
@@ -802,7 +780,10 @@ function buildUnitedWaterTower(THREE, mats, getGroundY) {
 function buildPavilion(THREE, mats, getGroundY) {
   const g = seatSurveyMass(THREE, getGroundY, NA_PAVILION_RING);
   g.name = 'pavilion-of-harmony';
-  addSurveySkirt(THREE, g, mats, g.userData.local, g.userData.ground);
+  // The retaining wall supports the deck inside the site boundary.
+  // Keep the west walk and the north approach outside its corners.
+  const foundation = g.userData.local.map(([x,z]) => [Math.max(x,-4.55), Math.max(z,-3.8)]);
+  addSurveySkirt(THREE, g, mats, foundation, g.userData.ground, 1);
   // Harbour survey places the terrace at (564, 1518), north of Chih Hsing
   // and west of Grace Tien. Keep a slight harbour-facing yaw.
   g.rotation.y = 0.07;
@@ -1180,28 +1161,6 @@ function buildUnitedSite(THREE, mats, getGroundY, site) {
   return g;
 }
 
-function buildSiYuanAmenities(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'si-yuan-amenities-centre';
-  placeAt(g, 10, 1562.5, getGroundY);
-  box(THREE, g, 16.4, 0.28, 8.6, mats.paveLite, 0, 0.14, 0, false);
-  box(THREE, g, 15.2, 3.4, 7.4, mats.limestone, 0, 1.85, 0);
-  box(THREE, g, 15.6, 0.16, 7.8, mats.trim, 0, 3.62, 0, false);
-  windowGrid(THREE, g, mats, 15.2, 7.4, 2, 12, 1.35, 1.45, mats.glassDeep);
-  box(THREE, g, 15.6, 0.14, 0.32, mats.terracotta, 0, 2.85, 3.82, false);
-  box(THREE, g, 15.6, 0.12, 0.28, mats.limestone, 0, 1.15, 3.82, false);
-  for (let i = -3; i <= 3; i++) {
-    box(THREE, g, 1.35, 1.55, 0.08, mats.glassDeep, i * 1.9, 1.85, 3.74, false);
-  }
-  box(THREE, g, 15.4, 0.14, 0.28, mats.limestone, 0, 2.55, 3.82, false);
-  box(THREE, g, 8.8, 0.16, 3.2, mats.terracotta, 0, 3.35, 4.6);
-  box(THREE, g, 16.8, 0.12, 4.4, mats.pave, 0, 0.1, 6.4, false);
-  for (let i = 0; i < 4; i++) {
-    box(THREE, g, 10.4, 0.12, 0.7, mats.step, 0, 0.08 + i * 0.12, 8.2 - i * 0.4, false);
-  }
-  return g;
-}
-
 function buildUnitedPlaza(THREE, mats, getGroundY) {
   // The plaza climbs towards T.C. Cheng. Keep the amphitheatre on the
   // lower landing, clear of the path around Chan Chun Ha and Adam Schall.
@@ -1377,7 +1336,12 @@ export function createNaUcLandmarks(THREE, helpers = {}) {
   root.add(buildNewAsiaLandscape(THREE, mats, getGroundY));
   root.add(buildUnitedWaterTower(THREE, mats, getGroundY));
   for (const site of UNITED_SITES) root.add(buildUnitedSite(THREE, mats, getGroundY, site));
-  root.add(buildSiYuanAmenities(THREE, mats, getGroundY));
+  // Si Yuan occupies LG of T.C. Cheng. The south court is open,
+  // with trees beyond the through path to the lecture theatres.
+  for (const [east, south] of [[-7, 1564], [6, 1565], [15, 1564]]) {
+    const [x, z] = surveyToScene(east, south);
+    addTree(THREE, root, mats, x, getGroundY(x, z), z, 1.42);
+  }
   root.add(buildUnitedPlaza(THREE, mats, getGroundY));
   root.add(buildTennisCourts(THREE, mats, getGroundY));
   root.add(buildUnitedLandscape(THREE, mats, getGroundY));
