@@ -128,9 +128,10 @@ const HYATT_NORTH_DRIVE = [
   [711.6, 2582.4], [706.4, 2576.2], [700.6, 2570.4], [694.8, 2565.2],
   [689.2, 2560.6], [684.4, 2557.2], [682.7, 2555.2],
 ];
+const HYATT_CENTRE = [723.31, 2660.93];
 const HYATT_SOUTH_DRIVE = [
   [724.8, 2598.8], [724.6, 2605.2], [725.5, 2611.8], [731.7, 2639.7],
-  [732.0, 2647.7], [729.6, 2655.1], [723.31, 2660.93],
+  [732.0, 2647.7], [731.6, 2652], [730.3, 2655.45],
 ];
 const CHAK_CHEUNG_MC_TURN = [
   [687.5, 2456.3], [689.1, 2451.2], [690.1, 2447.2],
@@ -2760,9 +2761,11 @@ function roadProfile(frames, getGroundY, opts) {
     for (const { frame: { e, s, dist }, h } of samples) {
       let level = CHAK_CIRCLE_Y;
       if (CHAK_DECKS.has(opts.flyover)) {
+        // Stay level across the flared mouths at both ends. The two
+        // elevated decks then climb to the shared cap above Tolo.
         const along = opts.flyover === '33277117' ? dist : length - dist;
-        level = Math.min(6.48, MEDICAL_CIRCLE_Y + along * 0.116,
-          CHAK_CIRCLE_Y + (length - along) * 0.172);
+        level = Math.min(6.48, MEDICAL_CIRCLE_Y + Math.max(0, along - 7.5) * 0.116,
+          CHAK_CIRCLE_Y + Math.max(0, length - along - 4.5) * 0.172);
       } else if (opts.flyover === '33277081' || opts.flyover === '255891606') {
         level -= Math.max(0, 2300 - s) * 0.045;
       } else if (!opts.circle) {
@@ -2782,7 +2785,7 @@ function roadProfile(frames, getGroundY, opts) {
     const length = frames.at(-1).dist;
     for (const { frame, h } of samples) {
       const approach = Math.max(0, 16 - frame.dist);
-      const exit = Math.max(0, frame.dist - (length - 7.5));
+      const exit = Math.min(7.5, Math.max(0, frame.dist - (length - 12)));
       h.deck = Math.max(h.deck, top - 0.1 * approach - (top - MEDICAL_CIRCLE_Y) * exit / 7.5);
     }
   }
@@ -2853,16 +2856,26 @@ function matchRoadGrades(sections, maxFall = 0.22) {
 // of the main carriageway. Fit the approach across the whole mouth.
 function fitRoadMouths(sections, getGroundY) {
   const grid = new Map();
+  const rings = new Map();
   const cell = (x) => Math.floor(x / 4);
   const key = (x, z) => x * 65536 + z;
   for (const road of sections) {
     road.samples ??= roadProfile(road.frames, getGroundY, road);
     // Sui Cheung Street passes under both elevated carriageways.
     if (road.way === SUI_LOWER) continue;
+    if (road.circle) {
+      if (!rings.has(road.circle)) rings.set(road.circle, []);
+      rings.get(road.circle).push(...road.samples);
+    }
+    // An oblique branch reaches the street first at the inside wheel.
+    // Include both sides, without bridging the gap between parallel lanes.
     for (const { frame, h } of road.samples) {
-      const id = key(cell(frame.x), cell(frame.z));
-      if (!grid.has(id)) grid.set(id, []);
-      grid.get(id).push({ road, frame, h });
+      for (const side of [-0.9, 0, 0.9]) {
+        const [x, z] = offsetPoint(frame, side * road.half);
+        const id = key(cell(x), cell(z));
+        if (!grid.has(id)) grid.set(id, []);
+        grid.get(id).push({ road, x, z, h, side });
+      }
     }
   }
 
@@ -2885,14 +2898,15 @@ function fitRoadMouths(sections, getGroundY) {
           if (!points) continue;
           for (const p of points) {
             if (p.road === road) continue;
-            const px = p.frame.x - x, pz = p.frame.z - z;
+            const px = p.x - x, pz = p.z - z;
             // Test the actual cross sections. Their normals can differ
             // on a bend, so a perpendicular to the chord can miss a wedge.
             const along = px * a.frame.nz - pz * a.frame.nx;
             const back = (dx - px) * b.frame.nz - (dz - pz) * b.frame.nx;
             if (along < -0.0001 || back < -0.0001) continue;
             const t = Math.max(0, Math.min(1, along / (along + back || 1)));
-            if ((px - t * dx) ** 2 + (pz - t * dz) ** 2 > reach ** 2) continue;
+            const limit = p.side ? road.half : reach;
+            if ((px - t * dx) ** 2 + (pz - t * dz) ** 2 > limit ** 2) continue;
             contacts.push({ h: p.h, a: a.h, b: b.h, t });
             affected.add(p.road);
           }
@@ -2902,15 +2916,16 @@ function fitRoadMouths(sections, getGroundY) {
   }
 
   // Preserve steeper fitted ramps. Never steepen one to make a join.
-  for (const { samples } of affected) {
+  for (const { samples, laiPing } of affected) {
+    const maxFall = laiPing ? 0.58 : 0.22;
     for (let i = 1; i < samples.length; i++) {
       const a = samples[i - 1], b = samples[i];
-      b.fall = Math.max(0.22 * (b.frame.dist - a.frame.dist), Math.abs(b.h.deck - a.h.deck));
+      b.fall = Math.max(maxFall * (b.frame.dist - a.frame.dist), Math.abs(b.h.deck - a.h.deck));
     }
   }
   // At a skew turn, the uphill corner reaches the other carriageway
   // before the centreline. Give both wheel tracks a level landing.
-  // East, south and landing radius in survey metres, then the two arms.
+  // East, south and landing radius in survey metres, then the joining ways.
   const landings = [
     [-29, 1698.5, 6, LIBRARY_WEST, CENTRAL_AVENUE_WEST],
     [308.8, 1848.9, 5.5, CHUNG_CHI_UPPER, UPPER_AVENUE],
@@ -2919,12 +2934,22 @@ function fitRoadMouths(sections, getGroundY) {
     [230.5, 1186.5, 6, '135265377', RESIDENCE_MAIN],
     [345.8, 2243.1, 5.5, HO_TIM_LINK, CHUNG_CHI_MIDDLE],
     [801, 1944.4, 6, AVENUE_OUT, STATION_CIRCLE_NORTH],
-  ].map(([e, s, radius, a, b]) => sections
-    .filter(road => road.way === a || road.way === b)
+    [289, 1557, 4.5, UNITED_ROAD, '135905416', '561810755'],
+    [498.4, 1623.8, 4.5, NEW_ASIA_NORTH, NEW_ASIA_SOUTH, CHENG_MING_LINK],
+    [-163.8, 2021.3, 4.5, HIGH_VIEW, HIGH_VIEW_GATE],
+    [-160.8, 1721.9, 4.5, FUNG_KING_HEY_DRIVE, LEUNG_KAU_KUI_LOOP],
+    [-324.5, 2638.7, 4.75, '214589614', '688206553'],
+    [...CLINIC_CENTRE, 10, CLINIC_CIRCLE, CLINIC_SOUTH, CLINIC_NORTH],
+    [983, 1670, 5.5, BRIDGE_EAST, '134820399', BIOTECHNOLOGY_SOUTH],
+  ].map(([e, s, radius, ...ways]) => sections
+    .filter(road => ways.includes(road.way))
     .flatMap(road => road.samples.filter(({ frame }) => hypot2(e, s, frame.e, frame.s) < radius)));
+  // A single island may be bounded by several OSM arcs. Fit the
+  // entire circulating lane to its uphill lip before tapering the arms.
+  landings.push(...rings.values());
   // Short connectors can pass a rise to the next junction. Bound the
   // iterations for nearly parallel split lanes that converge slowly.
-  for (let pass = 0; pass < 24; pass++) {
+  for (let pass = 0; pass < 40; pass++) {
     let changed = false;
     for (const landing of landings) {
       const level = Math.max(...landing.map(({ h }) => h.deck));
@@ -2998,27 +3023,28 @@ function buildBridgeEdges(buffers, frames, getGroundY, half, deckOf, firstBridge
   }
 }
 
-function emitRoundaboutIsland(buffers, frames, half, deckOf, getGroundY, circle) {
-  // These arcs run clockwise. Keep the continuous inner kerb
-  // and just the lane divider through the open branch mouths.
-  emitStrip(buffers.curb, frames, half, half + 0.23, deckOf, (f) => deckOf(f) + 0.1, 0, 1);
+function emitRoundaboutIsland(buffers, frames, half, deckOf, circle) {
+  // Offset toward the centre along the shared radial normals. At Shaw
+  // the light inner apron leaves a smaller planted bed inside the turn.
   const [cx, cz] = surveyToScene(...circle);
-  const turf = buffers.verge;
-  const centreY = circle === SHAW_CENTRE ? SHAW_TURN_Y + 0.1
-    : circle === LAI_PING_CENTRE || circle === POK_YIN_CENTRE ? deckOf(frames[0]) + 0.1
-    : circle === UNITED_CIRCLE ? UNITED_LANDING_Y + 0.1
-    : circle === MEDICAL_CENTRE_POINT
-    ? MEDICAL_CIRCLE_Y + 0.1
-    : circle === CHAK_UPPER_CENTRE ? CHAK_CIRCLE_Y + 0.1 : Math.max(getGroundY(cx, cz) + 0.2, 0.21);
+  const apron = circle === SHAW_CENTRE ? 1.05 : 0;
+  const lip = half + apron;
+  if (apron) emitStrip(buffers.walk, frames, half, lip, deckOf, deckOf, 0, 1);
+  emitStrip(buffers.curb, frames, lip, lip + 0.18, deckOf, (f) => deckOf(f) + 0.1, 0, 1);
+  const turf = buffers.island;
+  const centreY = deckOf(frames[0]) + 0.1;
   const centre = turf.vert(cx, centreY, cz, 0.5, 0.5);
   let prev;
   for (const f of frames) {
-    const [x, z] = offsetPoint(f, half + 0.23);
+    const [x, z] = offsetPoint(f, lip + 0.18);
     const point = turf.vert(x, deckOf(f) + 0.1, z, f.nx, f.nz);
     if (prev !== undefined) turf.tri(centre, point, prev);
     prev = point;
   }
-  emitCentreDashes(buffers.white, frames, deckOf, half, 0.075);
+  // Only multi-lane roundabouts have a lane divider.
+  if (half >= 3.15 * SCALE && circle !== HYATT_CENTRE) {
+    emitCentreDashes(buffers.white, frames, deckOf, half, 0.075);
+  }
 }
 
 // The west decks span Tolo Highway. The eastern span carries the
@@ -3092,7 +3118,11 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   );
   if (opts.flyover) {
     buildChakSpan(buffers, frames, opts.getTerrainY, opts, deckOf);
-    if (opts.circle) emitRoundaboutIsland(buffers, frames, half, deckOf, getGroundY, opts.circle);
+  } else if (opts.circle) {
+    emitSkirt(buffers.skirt, frames, opts.getTerrainY || getGroundY, half, -1, deckOf, true);
+  }
+  if (opts.circle) emitRoundaboutIsland(buffers, frames, half, deckOf, opts.circle);
+  if (opts.flyover || opts.circle) {
     return samples;
   }
   if (opts.medical) {
@@ -3186,7 +3216,6 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       for (const side of [-1, 1]) emitSkirt(buffers.skirt, run, foundationY, half, side, deckOf, true);
     }
   }
-  if (opts.circle) emitRoundaboutIsland(buffers, frames, half, deckOf, getGroundY, opts.circle);
   if (opts.bypass) {
     emitCentreDashes(buffers.white, frames, deckOf, half, 0.085);
   } else if (opts.markings) {
@@ -3872,7 +3901,7 @@ const HYATT_ENTRANCE_ARM = [
   [724.8, 2598.8], [721.6, 2593.6], [717.0, 2585.6],
   [710.6, 2576.9], [704.6, 2568.7], [698.3, 2561.3], [691.5, 2556.5],
 ];
-const INTERCHANGE_JUNCTIONS = [[707.0, 2489.0], [724.8, 2598.8]];
+const INTERCHANGE_JUNCTIONS = [[707.0, 2489.0], [724.8, 2598.8], HYATT_SOUTH_DRIVE.at(-1)];
 
 function drawChakRoad(group, buffers, getGroundY, points, half = 2.55, service = false) {
   const spacing = points === HYATT_ENTRANCE_ARM ? 1.2 : 3.0;
@@ -3902,30 +3931,23 @@ function drawChakRoad(group, buffers, getGroundY, points, half = 2.55, service =
   return runs;
 }
 
-function addRoundabout(buffers, getGroundY, east, south, radius = 5.4) {
-  if (inRoadKeepClear(east, south, radius / SCALE)
-    || buffers.inBuilding(east, south, radius / SCALE)) return;
-  emitApron(buffers.asphalt, (x, z) => Math.max(0.12, getGroundY(x, z) + 0.13), east, south, radius);
-  emitApron(buffers.verge, (x, z) => Math.max(0.14, getGroundY(x, z) + 0.16), east, south, radius * 0.42);
-  const [cx, cz] = surveyToScene(east, south);
-  const y = Math.max(0.14, getGroundY(cx, cz) + 0.15);
-  const segs = 28;
-  let prev = null;
-  for (let i = 0; i <= segs; i++) {
-    const a = (i / segs) * Math.PI * 2;
-    const x = cx + Math.cos(a) * (radius - 0.18);
-    const z = cz + Math.sin(a) * (radius - 0.18);
-    const id0 = buffers.white.vert(x, y, z, 0, i);
-    const id1 = buffers.white.vert(
-      cx + Math.cos(a) * (radius - 0.32),
-      y,
-      cz + Math.sin(a) * (radius - 0.32),
-      1,
-      i
-    );
-    if (prev) buffers.white.quad(prev[0], prev[1], id1, id0);
-    prev = [id0, id1];
+// The hotel access ends on the northeast side of a planted island.
+// Lands Department imagery gives an outer radius of about 12 m.
+function addHyattTurn(buffers, getGroundY) {
+  const [e, s] = HYATT_CENTRE;
+  const radius = 8.9, width = 3.45;
+  if (inRoadKeepClear(e, s, radius + width) || buffers.inBuilding(e, s, radius + width)) return;
+  const frames = framesFromSurvey(Array.from({ length: 49 }, (_, i) => {
+    const a = (i % 48) * Math.PI / 24;
+    return [e + radius * Math.cos(a), s + radius * Math.sin(a)];
+  }));
+  for (const f of frames) {
+    f.nx = (e - f.e) / radius;
+    f.nz = (s - f.s) / radius;
   }
+  buildRoad(buffers, frames, getGroundY, {
+    half: width * SCALE, circle: HYATT_CENTRE, deckLift: 0.045,
+  });
 }
 
 function addStreetTree(group, getGroundY, east, south, scale = 1, palm = false) {
@@ -4003,7 +4025,7 @@ function addStationInterchange(group, buffers, getGroundY) {
   drawChakRoad(group, buffers, getGroundY, INTERCHANGE_SPINE, 2.05, true);
   drawChakRoad(group, buffers, getGroundY, INTERCHANGE_EAST_ARM, 1.75, true);
   drawChakRoad(group, buffers, getGroundY, HYATT_ENTRANCE_ARM, 1.75, true);
-  addRoundabout(buffers, getGroundY, 723.31, 2660.93, 4.95);
+  addHyattTurn(buffers, getGroundY);
 
   const medianPts = [
     [628, 2462, 2.8, 1.15, 0.2],
@@ -4262,6 +4284,7 @@ export function createCampusRoads(THREE, options) {
     // fitFootpaths samples the terrain before rounding coordinates for WebGL.
     path: new MeshBuf(Float64Array),
     verge: new MeshBuf(),
+    island: new MeshBuf(),
     lawn: new MeshBuf(),
     granite: new MeshBuf(),
     warm: new MeshBuf(),
@@ -4628,7 +4651,7 @@ export function createCampusRoads(THREE, options) {
       shuttleRoads.get(section.way).push(samples.map(({ frame: { e, s, x, z }, h }) =>
         ({ e, s, x, z, y: h.deck })));
     }
-    if (!section.flyover && !section.medical && !section.covered && !section.bridge) addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
+    if (!section.circle && !section.flyover && !section.medical && !section.covered && !section.bridge) addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
   }
 
   const underRoof = makeBuildingClearance((extraClearance || []).filter((item) => item.blocksWalks));
@@ -4778,6 +4801,7 @@ export function createCampusRoads(THREE, options) {
   const lawnMesh = addMesh(group, buffers.lawn, mats.lawn, 'chak-cheung-lawn');
   if (lawnMesh) lawnMesh.renderOrder = 0;
   addMesh(group, buffers.verge, mats.verge, 'campus-road-verges');
+  addMesh(group, buffers.island, mats.verge, 'campus-road-islands');
   const plazaMesh = addMesh(group, buffers.granite, mats.granite, 'university-station-plaza');
   if (plazaMesh) plazaMesh.renderOrder = 1;
   const warmMesh = addMesh(group, buffers.warm, mats.warmGranite, 'chak-cheung-warm-granite');

@@ -3,7 +3,7 @@
 const CELL = 5;
 const cell = v => Math.floor(v / CELL);
 const key = (i, j) => i * 65536 + j;
-const pavement = new Set(['campus-roads', 'campus-sidewalks', 'campus-curbs',
+const pavement = new Set(['campus-road-islands', 'campus-roads', 'campus-sidewalks', 'campus-curbs',
   'campus-footpaths', 'university-station-plaza', 'chak-cheung-warm-granite']);
 
 export function createSurfaces(terrain) {

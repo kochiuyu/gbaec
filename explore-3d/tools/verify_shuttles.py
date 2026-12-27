@@ -47,7 +47,16 @@ ROAD_CHECK = """() => {
     const { height, terrain } = surfaces;
     const asphalt = (x,z) => height(x,z,Infinity,'campus-roads');
     let count = 0, underpass = 0, maxGap = 0, maxPaint = 0;
-    for (const {way, samples} of window.sections) {
+    const islands = new Set();
+    let maxEdge = 0;
+    for (const {way, samples, half, circle} of window.sections) {
+        if (circle) {
+            islands.add(circle);
+            const [cx,cz] = surveyToScene(...circle);
+            const bed = height(cx,cz,Infinity,'campus-road-islands');
+            if (!samples.every(({h}) => Math.abs(bed-h.deck-.1)<.01))
+                throw Error('Uneven island at ' + circle);
+        }
         for (const [i, {frame: f, h}] of samples.entries()) {
             // Move an endpoint just inside the Float32 mesh boundary.
             const next = i === 0 ? samples[1] : i === samples.length-1 ? samples[i-1] : samples[i];
@@ -60,6 +69,15 @@ ROAD_CHECK = """() => {
                 underpass++;
                 if (Math.abs(height(x,z,h.deck+.1,'campus-roads')-h.deck) > .01) throw Error('Missing underpass');
                 continue;
+            }
+            // Probe inside both kerbs. At a skew fork a wheel can reach
+            // the other deck well before the centre of the vehicle.
+            for (const side of [-.83,.83]) {
+                const track = asphalt(x+f.nx*half*side,z+f.nz*half*side);
+                if (way === '843154080' && track-h.deck > 3.5) continue;
+                if (!Number.isFinite(track) || Math.abs(track-h.deck) > .1)
+                    throw Error('Road edge step ' + [way,i,side,track,h.deck]);
+                maxEdge = Math.max(maxEdge, Math.abs(track-h.deck));
             }
             maxGap = Math.max(maxGap, Math.abs(y-h.deck));
             if (Math.abs(y-h.deck) > .03 || height(x,z,h.deck+2)-y > .12)
@@ -78,7 +96,7 @@ ROAD_CHECK = """() => {
             throw Error('Floating white marking ' + [i,x,z,white.getY(i)-y]);
         maxPaint = Math.max(maxPaint,white.getY(i)-y);
     }
-    return {count, underpass, maxGap, maxPaint, paintVertices: white.count};
+    return {count, underpass, islands: islands.size, maxEdge, maxGap, maxPaint, paintVertices: white.count};
 }"""
 
 
@@ -127,6 +145,7 @@ def verify(browser, port):
     assert page.evaluate("window.__ready"), page.evaluate("String(window.__error)")
     stats = page.evaluate("window.roadCheck")
     print("Road deck and markings", stats)
+    assert stats["islands"] >= 19
     assert stats["count"] > 39000 and stats["underpass"] > 0 and stats["paintVertices"] > 0
     page.locator("#toggle-shuttle").click()
     assert page.locator("#shuttle-panel").is_visible()
