@@ -39,8 +39,22 @@ export function addMesh(parent, mesh, cast = true) {
   return mesh;
 }
 
+// Landmark builders repeat dimensions across storeys. Share immutable
+// boxes within a build, then let batching retire the temporary geometries.
+const boxes = new Map();
+export function boxGeometry(THREE, w, h, d) {
+  const key = w + '/' + h + '/' + d;
+  let geometry = boxes.get(key);
+  if (!geometry) {
+    if (!boxes.size) queueMicrotask(() => boxes.clear());
+    geometry = new THREE.BoxGeometry(w, h, d);
+    boxes.set(key, geometry);
+  }
+  return geometry;
+}
+
 export function box(THREE, parent, w, h, d, material, x, y, z, cast = true) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  const mesh = new THREE.Mesh(boxGeometry(THREE, w, h, d), material);
   mesh.position.set(x, y, z);
   return addMesh(parent, mesh, cast);
 }

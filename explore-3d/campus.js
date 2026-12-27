@@ -323,6 +323,35 @@ function inSurveyBox(east, south, box, pad = 1.6) {
     && south >= Math.min(s0, s1) - pad && south <= Math.max(s0, s1) + pad;
 }
 
+// Survey masks and incoming OSM rings are immutable. Reject disjoint
+// extents before testing every corner of a footprint against a distant mask.
+const ringBounds = new WeakMap();
+function boundsOf(ring) {
+  let bounds = ringBounds.get(ring);
+  if (!bounds) {
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    for (const [x, z] of ring) {
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, z);
+      bottom = Math.max(bottom, z);
+    }
+    bounds = { left, top, right, bottom };
+    ringBounds.set(ring, bounds);
+  }
+  return bounds;
+}
+
+function maskHit(east, south, ring, mask) {
+  const m = boundsOf(mask);
+  if (east >= m.left && east <= m.right && south >= m.top && south <= m.bottom
+    && pointInRing(east, south, mask)) return true;
+  if (!ring) return false;
+  const r = boundsOf(ring);
+  if (r.left > m.right || r.top > m.bottom || r.right < m.left || r.bottom < m.top) return false;
+  return ring.some((p) => pointInRing(p[0], p[1], mask));
+}
+
 function exclusionHit(east, south, ring, item, buildingIndex) {
   if (!item) return false;
   if (buildingIndex != null) {
@@ -331,9 +360,7 @@ function exclusionHit(east, south, ring, item, buildingIndex) {
   }
   if (item.surveyBox && inSurveyBox(east, south, item.surveyBox, 2.4)) return true;
   const surveyRing = item.ring || item.surveyRing;
-  if (surveyRing && (pointInRing(east, south, surveyRing) || (ring && ring.some((p) => pointInRing(p[0], p[1], surveyRing))))) {
-    return true;
-  }
+  if (surveyRing && maskHit(east, south, ring, surveyRing)) return true;
   if (item.radius) {
     const centre = item.anchor || (surveyRing ? ringCentroid(surveyRing) : null);
     if (centre) {
@@ -547,21 +574,7 @@ function buildingExcluded(ring, buildingIndex, lakeRing) {
   if (pointInExclusion(east, south, 2.2)) return true;
   if (lakeRing && (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 10)) return true;
   if (lakeRing && ring.some((p) => pointInRing(p[0], p[1], lakeRing) || distToRing(p[0], p[1], lakeRing) < 6)) return true;
-  for (const item of CENTRAL_UPPER_EXCLUSIONS) {
-    if (exclusionHit(east, south, ring, item, buildingIndex)) return true;
-    if (pointInRing(east, south, item.ring)) return true;
-    if (ring.some((p) => pointInRing(p[0], p[1], item.ring))) return true;
-  }
-  for (const item of LOWER_CAMPUS_EXCLUSIONS) {
-    if (exclusionHit(east, south, ring, item, buildingIndex)) return true;
-    if (inSurveyBox(east, south, item.surveyBox, 2.2)) return true;
-    if (item.surveyRing && (pointInRing(east, south, item.surveyRing) || ring.some((p) => pointInRing(p[0], p[1], item.surveyRing)))) {
-      return true;
-    }
-  }
-  for (const item of [...CHUNG_CHI_ACADEMIC_EXCLUSIONS, ...NA_UC_EXCLUSIONS, ...SHAW_WEST_EXCLUSIONS]) {
-    if (exclusionHit(east, south, ring, item, buildingIndex)) return true;
-  }
+  // pointInCampusClearance checks all seven zone lists, including OSM IDs.
   if (harbourExclusionHit(east, south, ring)) return true;
   if (typeof scienceParkBuildingExcluded === 'function' && scienceParkBuildingExcluded(ring)) return true;
   if (pointInCampusClearance(east, south, ring, buildingIndex)) return true;
@@ -1654,8 +1667,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const plinthBuckets = new Map();
   const roofBuckets = new Map();
   const parapetBuckets = new Map();
-  const glassGeos = [];
-  const frameGeos = [];
+  const windowTiles = new Map();
   const penthouses = [];
   const lakeRing = data.lake && data.lake[0];
   const solidFootprints = [];
@@ -1718,8 +1730,11 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     overlayBuckets.get(style.kind).push(overlayGeo);
 
     const windows = makeFloorWindowBands(sceneRing, floors, height, y, plinthH, storeyH);
-    glassGeos.push(...windows.glass);
-    frameGeos.push(...windows.frames);
+    const tile = Math.floor(e / 260) + ',' + Math.floor(s / 260);
+    if (!windowTiles.has(tile)) windowTiles.set(tile, { glass: [], frames: [] });
+    const bucket = windowTiles.get(tile);
+    bucket.glass.push(...windows.glass);
+    bucket.frames.push(...windows.frames);
 
     const plinthGeo = new THREE.ExtrudeGeometry(withCourts(shapeFromSceneRing(offsetSceneRing(sceneRing, 0.08))), {
       depth: plinthH,
@@ -1790,25 +1805,18 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     mesh.name = 'osm-articulated-facade-' + kind;
     group.add(mesh);
   }
-  if (glassGeos.length) {
-    const glass = new THREE.Mesh(
-      mergeGeometries(glassGeos),
-      new THREE.MeshStandardMaterial({ color: 0x1c3340, roughness: 0.22, metalness: 0.34 })
-    );
-    glass.castShadow = false;
-    glass.receiveShadow = true;
-    glass.name = 'osm-articulated-windows';
-    group.add(glass);
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1c3340, roughness: 0.22, metalness: 0.34 });
+  const frames = new THREE.MeshStandardMaterial({ color: 0xd8d0c2, roughness: 0.48, metalness: 0.16 });
+  function addWindowMesh(geos, material, name) {
+    if (!geos.length) return;
+    const mesh = new THREE.Mesh(mergeGeometries(geos), material);
+    mesh.receiveShadow = true;
+    mesh.name = name;
+    group.add(mesh);
   }
-  if (frameGeos.length) {
-    const frames = new THREE.Mesh(
-      mergeGeometries(frameGeos),
-      new THREE.MeshStandardMaterial({ color: 0xd8d0c2, roughness: 0.48, metalness: 0.16 })
-    );
-    frames.castShadow = false;
-    frames.receiveShadow = true;
-    frames.name = 'osm-articulated-mullions';
-    group.add(frames);
+  for (const tile of windowTiles.values()) {
+    addWindowMesh(tile.glass, glass, 'osm-articulated-windows');
+    addWindowMesh(tile.frames, frames, 'osm-articulated-mullions');
   }
   for (const [color, geos] of plinthBuckets) {
     const mesh = new THREE.Mesh(

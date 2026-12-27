@@ -83,6 +83,15 @@ def verify_directions(page, press):
         assert page.locator(selector + ' option').count() == 179
     page.select_option(end, 'place-135')
     assert not page.locator('.trip-card').count()
+    page.select_option(start, 'place-12')
+    page.select_option(end, 'place-55')
+    walk = page.locator('.trip-card').first
+    assert 'opposite Y.C. Liang Hall' in walk.text_content()
+    assert 'Pond Crescent' in walk.text_content()
+    for area in ('central', 'lower'):
+        assert walk.locator(f'a[href$="entrance-{area}/"]').count() == 1
+    assert page.locator('#trip-dialog').evaluate('el => el.scrollWidth <= el.clientWidth')
+    page.select_option(start, 'place-135')
     page.select_option(end, 'place-40')
     first = page.locator('.trip-card').first
     assert 'Glass lobby doors' in first.text_content()

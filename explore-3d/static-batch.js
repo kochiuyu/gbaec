@@ -278,7 +278,31 @@ function getNormals(THREE, geo) {
   return temp.attributes.normal;
 }
 
-function buildBatch(THREE, bucket, invTargetMatrix, name) {
+// Group whole opaque objects so the camera can cull distant neighbourhoods.
+// Positions may already be in world coordinates, even with identity matrices.
+function spatialBatches(THREE, bucket, size) {
+  if (!size || bucket.indexCount < 30000 || bucket.entries[0].mesh.material.transparent) return [bucket];
+  const cells = new Map();
+  const p = new THREE.Vector3();
+  for (const entry of bucket.entries) {
+    const { geometry, matrixWorld } = entry.mesh;
+    const position = geometry.attributes.position;
+    p.fromBufferAttribute(position, geometry.index ? geometry.index.getX(entry.start) : entry.start)
+      .applyMatrix4(matrixWorld);
+    const key = Math.floor(p.x / size) + ',' + Math.floor(p.z / size);
+    let cell = cells.get(key);
+    if (!cell) {
+      cell = { ...bucket, entries: [], vertexCount: 0, indexCount: 0 };
+      cells.set(key, cell);
+    }
+    cell.entries.push(entry);
+    cell.vertexCount += position.count;
+    cell.indexCount += entry.count;
+  }
+  return cells.values();
+}
+
+function buildBatch(THREE, bucket, invTargetMatrix, name, repMat) {
   const {
     entries, vertexCount, indexCount, needsUv, needsColor, bakeVertexColors,
   } = bucket;
@@ -325,7 +349,9 @@ function buildBatch(THREE, bucket, invTargetMatrix, name) {
       const p = vertex * 3;
 
       v.fromBufferAttribute(posAttr, i).applyMatrix4(relMatrix);
-      v.toArray(positions, p);
+      positions[p] = v.x;
+      positions[p + 1] = v.y;
+      positions[p + 2] = v.z;
 
       if (i < normAttr.count) {
         n.fromBufferAttribute(normAttr, i).applyMatrix3(normalMatrix);
@@ -338,7 +364,9 @@ function buildBatch(THREE, bucket, invTargetMatrix, name) {
       } else {
         n.set(0, 1, 0);
       }
-      n.toArray(normals, p);
+      normals[p] = n.x;
+      normals[p + 1] = n.y;
+      normals[p + 2] = n.z;
 
       // Float32Array is initially zero, including missing UV coordinates.
       if (uvs && uvAttr && i < uvAttr.count) {
@@ -395,17 +423,6 @@ function buildBatch(THREE, bucket, invTargetMatrix, name) {
   mergedGeo.computeBoundingSphere();
 
   const representative = entries[0].mesh;
-  let repMat = representative.material;
-  if (bakeVertexColors) {
-    // Never whiten a shared source material. Only merged buckets reach this
-    // function; singleton materials and their geometries remain untouched.
-    // Preserve the representative's actual surface and opacity parameters
-    // rather than applying another rounding operation to rendered values.
-    repMat = repMat.clone();
-    repMat.color.setRGB(1, 1, 1);
-    repMat.vertexColors = true;
-  }
-
   const mergedMesh = new THREE.Mesh(mergedGeo, repMat);
   mergedMesh.name = name;
   mergedMesh.castShadow = representative.castShadow;
@@ -448,6 +465,7 @@ function detachSource(THREE, mesh) {
  * retained, including their singleton meshes and protected descendants.
  *
  * options.skipObjects: Set of Object3Ds whose entire subtrees must survive.
+ * options.cellSize: optional world-space grid size for large opaque batches.
  * options.shouldSkip: additional subtree exclusion predicate.
  * options.bakeVertexColors: default true; false restores non-baked keys.
  * options.roughnessStep: baked material roughness bucket width (default 0.15).
@@ -583,8 +601,17 @@ export function batchStaticRoots(THREE, targetRoot, sourceRoots, options = {}) {
   const merged = [];
   for (const bucket of buckets) {
     if (bucket.entries.length < 2) continue;
-    const name = (targetRoot.name || 'static') + '-batch-' + merged.length;
-    merged.push(buildBatch(THREE, bucket, invTargetMatrix, name));
+    // Every cell uses the same representative, including its exact roughness.
+    let material = bucket.entries[0].mesh.material;
+    if (bucket.bakeVertexColors) {
+      material = material.clone();
+      material.color.setRGB(1, 1, 1);
+      material.vertexColors = true;
+    }
+    for (const cell of spatialBatches(THREE, bucket, options.cellSize)) {
+      const name = (targetRoot.name || 'static') + '-batch-' + merged.length;
+      merged.push(buildBatch(THREE, cell, invTargetMatrix, name, material));
+    }
   }
 
   const retiredGeometries = new Set();

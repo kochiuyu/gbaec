@@ -1544,12 +1544,12 @@ function phoenixMarkCanvas() {
   const src = document.createElement('canvas');
   src.width = img.naturalWidth;
   src.height = img.naturalHeight;
-  const sctx = src.getContext('2d');
+  const sctx = src.getContext('2d', { willReadFrequently: true });
   sctx.drawImage(img, 0, 0);
-  const image = sctx.getImageData(0, 0, src.width, src.height);
+  const cut = 530;
+  const image = sctx.getImageData(0, 0, src.width, cut);
   const d = image.data;
   const w = src.width;
-  const cut = 530;
   let minX = w;
   let minY = cut;
   let maxX = 0;
@@ -1589,19 +1589,7 @@ function phoenixMarkCanvas() {
   out.width = cw;
   out.height = ch;
   const octx = out.getContext('2d');
-  const crop = octx.createImageData(cw, ch);
-  const cd = crop.data;
-  for (let y = 0; y < ch; y++) {
-    for (let x = 0; x < cw; x++) {
-      const s = ((y + y0) * w + (x + x0)) * 4;
-      const t = (y * cw + x) * 4;
-      cd[t] = fg[s];
-      cd[t + 1] = fg[s + 1];
-      cd[t + 2] = fg[s + 2];
-      cd[t + 3] = fg[s + 3];
-    }
-  }
-  octx.putImageData(crop, 0, 0);
+  octx.putImageData(new ImageData(fg, w, cut), -x0, -y0, x0, y0, cw, ch);
   return out;
 }
 
@@ -7033,6 +7021,9 @@ export async function init(footprintData, viewport) {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(60, W / H, 0.05, 560);
   setupLights(scene);
+  // The interactive camera tracks a local patch of campus. A 2K shadow
+  // target uses a quarter of the texels. Keep the video target at 4K.
+  if (viewport) sun.shadow.mapSize.set(2048, 2048);
   skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(440, 48, 32),
     new THREE.MeshBasicMaterial({ map: skyGradientTex(), side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false })

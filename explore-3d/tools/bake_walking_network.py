@@ -7,6 +7,7 @@ then run python tools/bake_walking_network.py campus.osm from explore-3d.
 from collections import defaultdict, deque
 from college_approaches import extend_graph
 import json
+import math
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -43,9 +44,39 @@ def network(osm):
     # the stair connection at the west and the road landing at the east.
     fitted.update({'13096567613': (492, 2026.6), '13096567614': (507, 2027.4),
                    '8571189095': (533.9, 2036.6)})
+    # Match the walk around Grace Tien to the turning circle rendered in
+    # campus-roads.js. Keep the original junctions and direction of travel.
+    circle = osm.find("way[@id='191906086']")
+    if circle is not None:
+        for node in circle.findall('nd')[:-1]:
+            key = node.get('ref')
+            if key in positions:
+                x, z = positions[key]
+                angle = math.atan2(z - 1515.25, x - 635.4)
+                fitted[key] = (round(639.5 + 6.36 * math.cos(angle), 1),
+                               round(1520.5 + 6.36 * math.sin(angle), 1))
+    fitted['546629890'] = (623, 1534)
+    # Fit the outer walk to the west porch of Mong Man Wai. The old
+    # north-south line went straight through the tower.
+    fitted.update({'13674323070': (458.9, 1641.5), '13674323068': (472.2, 1718),
+                   '13674323069': (481.2, 1717.9)})
+    # Trim the final flights at the outside of the surveyed walls.
+    fitted.update({'5745351926': (533, 2003.2), '5274682109': (-290.2, 1443.1)})
     for ref, point in fitted.items():
         if ref in positions:
             positions[ref] = point
+    # The single 118 m segment beside the sports field cuts through
+    # Annex 1. Fit two corners around its west (field-facing) door.
+    # Both bakers consume this same way, including the inserted bends.
+    path = osm.find("way[@id='772869178']")
+    if path is not None:
+        for i, node in enumerate(path.findall('nd')):
+            if node.get('ref') == '7215977852' and i and path[i-1].get('ref') == '7215977853':
+                positions['annex-north'] = (819.4, 1812)
+                positions['annex-south'] = (819.4, 1822)
+                path.insert(i, ET.Element('nd', ref='annex-north'))
+                path.insert(i + 1, ET.Element('nd', ref='annex-south'))
+                break
     graph = nx.Graph()
     for way in osm.findall('way'):
         tags = {t.get('k'): t.get('v') for t in way.findall('tag')}
@@ -76,6 +107,8 @@ def attach(positions, graph):
     # Nearest-to-centroid sometimes selected a back wall or another floor.
     # See ENTRANCES.md for sources and limits of the approach survey.
     doors = {
+        34: '2389077301', 46: '8571189290', 67: '5745351926',
+        104: '5274682109',
         5: '7491673520', 8: '13097351617', 40: '1502845935',
         44: '1484572797', 56: '14239553036', 58: '14206752329',
         81: '4426450236', 95: '6987406354', 98: '14241213745',
@@ -84,6 +117,9 @@ def attach(positions, graph):
     }
     # First point of each short frontage walk or public entrance spur.
     approaches = {
+        12: [211, 1696], 14: [272, 1697], 39: [464.8, 1675.5],
+        48: [328.5, 2283.8], 49: [299, 2249.4], 55: [373, 2207.2],
+        85: [485.6, 1617.6], 89: [634, 1517], 133: [819.4, 1817], 178: [396, 1920.4],
         13: [211, 1696], 52: [234.6, 2134], 77: [500.9, 2384],
         82: [349, 1558], 83: [381, 1528.9], 84: [389.6, 1528.9],
         92: [19.7, 1583], 135: [638.2, 2498.2], 139: [-74.7, 1749.5],

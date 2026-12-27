@@ -8,6 +8,25 @@ are *scene* levels of the represented terraces, not surveyed elevations.
 
 # Place, kind, landing level (None follows grade), survey points to append.
 APPROACHES = [
+    # Mall, science and west campus. Stop at the foot of Shaw Hall's
+    # existing recessed foyer steps. Mong Man Wai already has a porch.
+    (7, 'path', None, [(141.4, 1787.6)]),
+    (12, 'steps', 53.1, [(211, 1704.8)]),
+    (14, 'path', None, [(272, 1687.65)]),
+    (15, 'path', None, [(324.7, 1774.6)]),
+    (16, 'path', None, [(433.4, 1780)]),
+    (17, 'path', None, [(429, 1754.6)]),
+    (32, 'path', None, [(-68.6, 1731.8)]),
+    (36, 'path', None, [(-131.9, 1730.4)]),
+    (37, 'path', None, [(-180.6, 1684.8)]),
+    (39, 'steps', 65.85, [(465.6, 1688.35), (469.5, 1687.375)]),
+    # Chung Chi academic buildings
+    (48, 'path', None, [(332.62, 2281.27)]),
+    (49, 'path', None, [(302.48, 2247.3)]),
+    (55, 'steps', 6.55, [(365.55, 2211.67)]),
+    # New Asia
+    (85, 'steps', 70.94, [(485.6, 1609.5)]),
+    (89, 'path', None, [(630, 1514.9)]),
     # Central campus and University Station
     (13, 'path', None, [(211, 1689.55)]),
     (141, 'path', None, [(194, 1753.5)]),
@@ -57,6 +76,10 @@ APPROACHES = [
 # in survey metres, from the route stop to the building outline. Skew
 # the sill to meet oblique walls without sending playback indoors.
 SILLS = {
+    7: (.65, .64), 12: (.69, .65), 14: (.69, .61), 15: (.60, .60),
+    16: (.60, .60), 17: (.60, .60), 32: (.60, .60), 36: (.60, .60),
+    37: (.60, .60), 39: (1.55, 1.55), 48: (1.76, 1.77), 49: (.63, .58),
+    55: (.64, .65), 85: (.50, .50), 89: (1, .33),
     13: (.55, .55), 141: (.5, .5), 153: (.66, 1.37),
     52: (.64, .38), 69: (.55, .69), 71: (.57, .59),
     82: (.55, .55), 83: (.80, .80), 84: (.50, .50), 86: (.40, .40), 90: (.50, .50),

@@ -1,6 +1,6 @@
 // Run with node tools/verify_building_planner.mjs (Node 22+).
 import assert from 'node:assert/strict';
-import { buildingPhoto, entranceNote } from '../building-entrances.js';
+import { buildingPhoto, entranceGuide, entranceNote } from '../building-entrances.js';
 import catalog from '../data/cuhk-buildings.json' with { type: 'json' };
 import data from '../data/cuhk-routes.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
@@ -19,6 +19,9 @@ assert.equal(new Set(ids).size, 178);
 // Prevent a network rebake from snapping a reviewed entrance back to
 // the street closest to the centre of the roof.
 for (const [id, expected] of Object.entries({
+  12: [211, 1704.8], 14: [272, 1687.65], 15: [324.7, 1774.6], 16: [433.4, 1780],
+  34: [291.3, 1881.2], 39: [469.5, 1687.375], 48: [332.62, 2281.27], 49: [302.48, 2247.3],
+  55: [365.55, 2211.67], 85: [485.6, 1609.5], 89: [630, 1514.9], 104: [-290.2, 1443.1],
   13: [211, 1689.55], 40: [334, 1889.8], 44: [399.9, 2318.4], 52: [238.5, 2134],
   77: [514.1, 2441], 82: [349, 1547.55], 83: [381, 1504.8], 84: [400.5, 1522],
   98: [46.9, 1373], 135: [638.2, 2501.9], 136: [700.7, 2576.8],
@@ -28,6 +31,21 @@ for (const [id, expected] of Object.entries({
   const key = 'place-' + id;
   assert.deepEqual(location(key), expected, key);
   assert(!entranceNote(key).includes('Approximate'), key);
+}
+// Both the stadium and annex stop on the field side of the wall.
+assert.deepEqual(location('place-133'), [819.4, 1817]);
+assert(location('place-Sir Philip Haddon-Cave Sports Field')[0] < 821);
+assert.equal(ids.filter(entranceGuide).length, 54);
+assert.equal(ids.filter(key => !entranceNote(key).includes('Approximate')).length, 40);
+assert.equal(entranceGuide('bus-rail'), null);
+assert.match(entranceNote('place-134'), /grounds/);
+assert.match(entranceNote('place-89'), /4.F main/);
+assert.match(entranceNote('place-165'), /Approximate.*East Block/);
+assert.match(entranceNote('place-50'), /Approximate.*Wong Foo Yuan/);
+for (const key of ids.filter(entranceGuide)) {
+  const source = entranceGuide(key);
+  assert.match(source.url, /^https:\/\/wacc\.osa\.cuhk\.edu\.hk\/accessibility-accessible-entrance-(central|lower|upper)\/$/);
+  assert(entranceNote(key).includes(String(source.year)));
 }
 assert.equal(ids.filter(buildingPhoto).length, 143);
 assert.equal(entranceNote('bus-rail'), null);
