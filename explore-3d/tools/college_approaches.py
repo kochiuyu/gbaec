@@ -218,11 +218,11 @@ SILLS = {
 
 
 def extend_graph(graph):
-    # Already paved. Follow the Exit A side of the station and the
-    # covered CYT apron without drawing a second surface on either.
+    # Follow the existing InnoPort drive and covered CYT apron. Only the
+    # final link from the drive up to the InnoPort sill needs paving.
     paved = [
         (77, 'path', None, [(503.6, 2399.3), (504.5, 2405.2), (507.3, 2422),
-                            (508.45, 2432), (510, 2441.8), (514.1, 2441)]),
+                            (508.45, 2432), (510, 2441.8), (513.95, 2441.03)]),
         (135, 'path', None, [(638.2, 2499.2), (638.2, 2501.9)]),
     ]
     for place, kind, _, points in APPROACHES + paved:
@@ -252,6 +252,10 @@ def approaches(graph):
         if kind == 'gallery':
             link['bridge'] = 'yes'
         yield link
+
+    end = graph['access']['place-77']
+    assert graph['nodes'][end - 1:end + 1] == [[510, 2441.8], [513.95, 2441.03]]
+    yield dict(id='place-77', kind='path', nodes=[end - 1, end], approach=True, sill=[.51, .68])
 
     # These service lanes have pedestrian ends beyond the rendered
     # carriageway. Continue the graph all the way to the next pavement.

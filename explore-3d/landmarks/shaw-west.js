@@ -1617,16 +1617,6 @@ function ringCentroid(ring) {
   ];
 }
 
-function hideMisplacedRev91Landmarks(anchor) {
-  let root = anchor;
-  while (root && root.parent) root = root.parent;
-  if (!root || typeof root.getObjectByName !== 'function') return false;
-  const filmHyatt = root.getObjectByName('Hyatt Regency Hong Kong Sha Tin');
-  if (filmHyatt) filmHyatt.visible = false;
-  // Visibility of the hospital follows the station backdrop in explore.js.
-  return !!filmHyatt;
-}
-
 function buildHyattRegency(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'hyatt-regency-sha-tin';
@@ -1979,20 +1969,6 @@ export function createShawWestLandmarks(THREE, helpers = {}) {
   root.add(buildPostgraduateAndIHouse(THREE, mats, getGroundY));
   root.add(buildHyattRegency(THREE, mats, getGroundY));
   root.add(buildCuhkMedicalCentre(THREE, mats, getGroundY));
-
-  const hook = new THREE.Mesh(
-    new THREE.BoxGeometry(0.02, 0.02, 0.02),
-    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-  );
-  hook.name = 'w2c-rev91-dedupe';
-  hook.frustumCulled = false;
-  hook.onBeforeRender = () => {
-    if (hook.userData.done) return;
-    const hiddenFilm = hideMisplacedRev91Landmarks(hook);
-    hook.userData.tries = (hook.userData.tries || 0) + 1;
-    if (hiddenFilm || hook.userData.tries > 240) hook.userData.done = true;
-  };
-  root.add(hook);
 
   addCanopyGrove(THREE, root, mats, getGroundY, [
     [-210, 1488, 1.2, true], [-160, 1470, 1.05, false], [-140, 1408, 1.15, true],

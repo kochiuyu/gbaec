@@ -15,8 +15,8 @@ import {
   prepareCorridor,
   cameraPose,
   renderExplore,
-} from './scene/walkthrough.js';
-import { addConnections, indexLandings, journeySurface } from './campus-links.js?roads=2';
+} from './scene/walkthrough.js?station=1';
+import { addConnections, indexLandings, journeySurface } from './campus-links.js?roads=3';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
@@ -28,7 +28,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=1';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
-import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=2';
+import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=3';
 import { createCampusRailway } from './campus-railway.js';
 import { createCampusHighways } from './campus-highways.js';
 import {
@@ -2202,10 +2202,9 @@ function drawFrame(ts) {
   protectCamera();
   updateRouteRibbon(ts);
   if (stationBackdrop) {
-    // The station walk includes a close-up hospital. Show one model at a time.
-    const {x,z} = runtime.camera.position;
-    stationBackdrop.visible = state.mode === 'guide'
-      || (state.mode === 'walk' && stationFloor(x,z) && x > -31);
+    // Ground and orbit use the same roads, skyline and collision surfaces.
+    // Only the guided film has its own close-up hospital and approach.
+    stationBackdrop.visible = state.mode === 'guide';
     if (medicalCentre) medicalCentre.visible = !stationBackdrop.visible;
   }
   // The labels can finish fading without submitting the whole campus
@@ -2286,6 +2285,10 @@ async function boot() {
   });
   surfaces = createSurfaces(campusRoot.userData.getTerrainY);
   surfaces.addRoads(campusRoads);
+  // Follow the actual floor between the terminal lanes and taxi connectors.
+  const apron = campusRoot.getObjectByName('hero-pad');
+  apron.updateMatrix();
+  surfaces.add(apron.geometry.clone().applyMatrix4(apron.matrix), 'station');
   for (const geometry of runtime.route.userData.paving) surfaces.add(geometry, 'station');
   solidWall = makeBuildingClearance([
     ...campusRoot.userData.solidFootprints,

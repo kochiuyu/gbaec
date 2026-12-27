@@ -38,7 +38,7 @@ for (const [id, expected] of Object.entries({
   34: [291.3, 1881.2], 39: [469.5, 1687.375], 48: [332.62, 2281.27], 49: [302.48, 2247.3],
   55: [365.55, 2211.67], 85: [485.6, 1609.5], 89: [630, 1514.9], 104: [-290.2, 1443.1],
   13: [211, 1689.55], 40: [334, 1889.8], 44: [399.9, 2318.4], 52: [238.5, 2134],
-  77: [514.1, 2441], 82: [349, 1547.55], 83: [381, 1504.8], 84: [400.5, 1522],
+  77: [513.95, 2441.03], 82: [349, 1547.55], 83: [381, 1504.8], 84: [400.5, 1522],
   98: [46.9, 1373], 135: [638.2, 2501.9], 136: [700.7, 2576.8],
   139: [-74.7, 1749.5], 141: [194, 1753.5], 145: [466.8, 2026.3],
   153: [650.8, 2108.1], 154: [730.1, 2071.2], 177: [690.1, 2447.2],
@@ -63,7 +63,7 @@ for (const key of ids.filter(entranceGuide)) {
   assert.match(source.url, /^https:\/\/wacc\.osa\.cuhk\.edu\.hk\/accessibility-accessible-entrance-(central|lower|upper)\/$/);
   assert(entranceNote(key).includes(String(source.year)));
 }
-assert.equal(ids.filter(buildingPhoto).length, 150);
+assert.equal(ids.filter(buildingPhoto).length, 152);  // includes Leung Fung Yee and Kunkle
 assert.equal(entranceNote('bus-rail'), null);
 assert.match(entranceNote('place-100'), /High block/);
 for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {

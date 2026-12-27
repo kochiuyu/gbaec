@@ -64,8 +64,6 @@ const CROSSINGS = [
   { id: 'university-road-central', e: 60, s: 1762 },
 ];
 
-// The drawn station surface ends where the mapped street starts.
-const CHAK_CHEUNG_STREET = [[610.6, 2445.8], [618.9, 2414.7]];
 // The two flyover decks meet a second roundabout above Sui Cheung
 // Street. Keep its southern exit and Science Park ramps at deck level
 // until they are clear of the road underneath.
@@ -2245,7 +2243,7 @@ function emitSkirt(buf, frames, getGroundY, half, side, deckFn, followToe = fals
   }
 }
 
-function emitRetainingWall(buf, frames, getGroundY, half, side, deckFn) {
+function emitRetainingWall(buf, curb, frames, getGroundY, half, side, deckFn) {
   let prev = null;
   for (const frame of frames) {
     const lat = side * half;
@@ -2263,23 +2261,16 @@ function emitRetainingWall(buf, frames, getGroundY, half, side, deckFn) {
     const botY = Math.min(ground - 0.04, topY - wallH);
     const top = buf.vert(x, topY, z, 0, frame.dist * 0.1);
     const bot = buf.vert(x, botY, z, 1, frame.dist * 0.1);
-    if (prev) buf.quad(prev[0], top, bot, prev[1]);
-    prev = [top, bot];
-  }
-}
-
-function emitCoping(buf, frames, half, side, deckFn) {
-  let prev = null;
-  for (const frame of frames) {
-    const inner = side * half;
-    const outer = side * (half + 0.28);
-    const y = deckFn(frame) + 0.18;
-    const [x0, z0] = offsetPoint(frame, inner);
-    const [x1, z1] = offsetPoint(frame, outer);
-    const a = buf.vert(x0, y, z0, 0, frame.dist * 0.16);
-    const b = buf.vert(x1, y + 0.02, z1, 1, frame.dist * 0.16);
-    if (prev) buf.quad(prev[0], prev[1], b, a);
-    prev = [a, b];
+    // Cap only the wall segments we actually build. A continuous cap
+    // floats across flat drives and creates a second kerb at entrances.
+    const [tx, tz] = offsetPoint(frame, side * (half + .28));
+    const inner = curb.vert(x, topY, z, 0, frame.dist * .16);
+    const outer = curb.vert(tx, topY - .02, tz, 1, frame.dist * .16);
+    if (prev) {
+      buf.quad(prev[0], top, bot, prev[1]);
+      curb.quad(prev[2], prev[3], outer, inner);
+    }
+    prev = [top, bot, inner, outer];
   }
 }
 
@@ -2532,6 +2523,7 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (hypot2(e, s, 659.7, 2177.5) < 6 || hypot2(e, s, 618.9, 2414.7) < 1.6) return true;
   // The outer pavement of these hillside streets used to span the
   // service-road mouths even where the two asphalt decks met.
   if (s > 2100 && e < -245 && (hypot2(e, s, -414.4, 2167.1) < 9
@@ -3175,13 +3167,11 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   }
   // The gallery piers stand outside the kerbs on the skirted
   // terrace. Do not put a second coping rail through the columns.
-  if (buffers.retain && !(opts.continuousSkirt && opts.covered)) {
+  if (buffers.retain && opts.hillside && !(opts.continuousSkirt && opts.covered)) {
     const retainHalf = half + walkW + curbW + 0.08;
     for (const edge of sideEdgeRuns) {
-      emitRetainingWall(buffers.retain, edge, foundationY, retainHalf, -1, deckOf);
-      if (!opts.divided) emitRetainingWall(buffers.retain, edge, foundationY, retainHalf, 1, deckOf);
-      emitCoping(buffers.curb, edge, retainHalf, -1, deckOf);
-      if (!opts.divided) emitCoping(buffers.curb, edge, retainHalf, 1, deckOf);
+      emitRetainingWall(buffers.retain, buffers.curb, edge, foundationY, retainHalf, -1, deckOf);
+      if (!opts.divided) emitRetainingWall(buffers.retain, buffers.curb, edge, foundationY, retainHalf, 1, deckOf);
     }
   }
 
@@ -3651,11 +3641,11 @@ function emitPrecinctGround(buffers, getGroundY) {
       if (inRoadKeepClear(ce, cs, tileReach)) continue;
       const paved = pointInSurveyRing(ce, cs, TERMINUS_PAVE)
         && !buffers.inBuilding(ce, cs, Math.hypot(e1 - east, s1 - south) * 0.5);
-      // The precinct is a pedestrian apron between the service lanes.
-      // Keep the coarse dark infill tiles off the detailed terminus.
+      // Between the surveyed lanes the forecourt is pedestrian space.
+      // Asphalt here would turn the 7.5 m grid into false road ends.
       if (paved && ce <= 707 && cs <= 2504) continue;
       const planted = !paved && !inBuildingPad(ce, cs);
-      const buf = planted ? buffers.lawn : (paved ? buffers.asphalt : buffers.granite);
+      const buf = planted ? buffers.lawn : buffers.granite;
       const corners = [
         surveyToScene(east, south),
         surveyToScene(e1, south),
@@ -3893,7 +3883,10 @@ const INTERCHANGE_SPINE = [
   ...HYATT_SOUTH_DRIVE.slice(1),
 ];
 const INTERCHANGE_EAST_ARM = [
-  [711.0, 2489.9], [721.8, 2492.3], [740.7, 2497.2],
+  // Return along the south side of the service yard (way 185266995).
+  [707, 2489], [712.1, 2489.9], [721.8, 2492.3], [735.5, 2495.9],
+  [739.1, 2497.3], [740.3, 2500.8], [738.4, 2523.5], [736.2, 2527],
+  [731.2, 2528.7], [719.8, 2527.4], [710.8, 2525], [704.9, 2523.5], [699.85, 2520.5],
 ];
 const HYATT_ENTRANCE_ARM = [
   // Join the east loop at its actual knot. Follow the curved facade
@@ -3901,13 +3894,14 @@ const HYATT_ENTRANCE_ARM = [
   [724.8, 2598.8], [721.6, 2593.6], [717.0, 2585.6],
   [710.6, 2576.9], [704.6, 2568.7], [698.3, 2561.3], [691.5, 2556.5],
 ];
-const INTERCHANGE_JUNCTIONS = [[707.0, 2489.0], [724.8, 2598.8], HYATT_SOUTH_DRIVE.at(-1)];
+const INTERCHANGE_JUNCTIONS = [INTERCHANGE_EAST_ARM.at(-1), [707.0, 2489.0], [724.8, 2598.8], HYATT_SOUTH_DRIVE.at(-1)];
 
 function drawChakRoad(group, buffers, getGroundY, points, half = 2.55, service = false) {
-  const spacing = points === HYATT_ENTRANCE_ARM ? 1.2 : 3.0;
-  // The interactive interchange supplies the north leg through the return
-  // bend. Keep the complete survey for fixture exclusions below.
-  const centre = points === INTERCHANGE_SPINE ? points.slice(11) : points;
+  const spacing = service ? 1.2 : 3.0;
+  // Join the bus return at its actual tangent before the three-way
+  // service junction. Retain the full northern loop for fixture clearance.
+  const centre = points === INTERCHANGE_SPINE
+    ? [[699.3, 2484.1], [703.2, 2487.6], ...points.slice(11)] : points;
   const frames = framesFromSurvey(smoothResample(centre, spacing));
   const sidewalk = !service;
   const runs = clearRoadRuns(frames, half, sidewalk, (a, b, e, s) => {
@@ -4000,6 +3994,69 @@ function addPlanterIsland(group, buffers, getGroundY, east, south, hl, hw, yaw =
   addStreetTree(group, getGroundY, east, south, 0.92, false);
 }
 
+// Exit B is bounded by the station canopy, the medical centre and the
+// covered walk to CYT. In scene coordinates the surveyed Chak Cheung
+// centreline ends at (-9.405, -12.865). Flare to the two terminal arms
+// around a pedestrian refuge, with the kerb dropped across both lanes.
+function addStationFrontage(buffers) {
+  // z, station edge, west and east edges of refuge, hospital edge.
+  const rows = [
+    [-13.48, -11.12, -9.24, -9.24, -7.36],
+    [-12.35, -11.62, -9.51, -9.51, -7.28],
+    [-10.8, -12.16, -9.49, -9.49, -6.84],
+    [-9.5, -12.58, -9.56, -9.22, -6.33],
+    [-8, -13.0, -9.77, -8.74, -5.78],
+    [-6.6, -13.28, -10.04, -8.12, -5.22],
+    [-6.15, -13.28, -10.12, -7.9, -5.01],
+    [-3.85, -13.28, -10.43, -6.8, -3.83],
+    [-3.4, -13.28, -10.46, -6.55, -3.58],
+    [-1.1, -13.28, -10.38, -5.26, -2.07],
+    [0.55, -13.04, -10.02, -4.42, -0.77],
+    [1.6, -12.72, -9.49, -4.04, -0.08],
+  ];
+  const grade = z => .11 + .043 * Math.max(0, Math.min(1, (z + 13) / 14));
+  const lip = z => grade(z) + (z >= -6.15 && z <= -3.85 ? .008 : .073);
+  function band(buf, points, left, right, low, high = low) {
+    let last;
+    for (const row of points) {
+      const z = row[0];
+      const a = buf.vert(left(row), low(z), z, 0, z * .18);
+      const b = buf.vert(right(row), high(z), z, 1, z * .18);
+      if (last) buf.quad(last[0], a, b, last[1]);
+      last = [a, b];
+    }
+  }
+  const west = [...rows, [3.4,-12.92,-9.07], [5.36,-13.2,-9.26], [7.65,-12.04,-10.36]];
+  const east = [...rows, [2.73,0,0,-3.28,.68]];
+  band(buffers.asphalt, west, r => r[1], r => r[2], grade);
+  band(buffers.asphalt, east, r => r[3], r => r[4], grade);
+  band(buffers.walk, rows, () => -17.68, r => r[1]-.16, () => .16, lip);
+  band(buffers.curb, rows, r => r[1]-.16, r => r[1], lip, grade);
+  band(buffers.curb, rows, r => r[4], r => r[4]+.16, grade, lip);
+  // Fan the hospital-side landing down to the existing concrete floor.
+  band(buffers.walk, rows, r => r[4]+.16, r => r[4]+2.1, lip, () => .005);
+  const median = rows.slice(2);
+  const inset = r => Math.min(.14, (r[3]-r[2])/2);
+  band(buffers.curb, median, r => r[2], r => r[2]+inset(r), grade, lip);
+  band(buffers.walk, median, r => r[2]+inset(r), r => r[3]-inset(r), lip);
+  band(buffers.curb, median, r => r[3]-inset(r), r => r[3], lip, grade);
+  // Paint stops at the crossing. Keep each bar on its own graded lane.
+  const paint = z => grade(z)+.014;
+  for (const k of [1,3]) {
+    for (let i=0; i<6; i++) {
+      const f = (i+.5)/6;
+      const x = r => lerp(r[k], r[k+1], f);
+      band(buffers.white, rows.slice(6,8), r => x(r)-.116, r => x(r)+.116, paint);
+    }
+    for (const offset of [.19,.35]) {
+      const x = r => k === 1 ? r[1]+offset : r[4]-offset;
+      for (const run of [rows.slice(0,6),rows.slice(8,11)]) {
+        band(buffers.yellow, run, r => x(r)-.035, r => x(r)+.035, paint);
+      }
+    }
+  }
+}
+
 function addStationInterchange(group, buffers, getGroundY) {
   // Ground follows the paved terminus, service roads and planted edges.
   emitPrecinctGround(buffers, getGroundY);
@@ -4017,9 +4074,7 @@ function addStationInterchange(group, buffers, getGroundY) {
     emitSurveyRect(buffers.verge, getGroundY, east, south, hl, hw, 0.03, yaw);
   }
 
-  // In orbit the station road connects to the same approach as the elevated drive.
-  const chak = framesFromSurvey(smoothResample(CHAK_CHEUNG_STREET, 0.7));
-  buildRoad(buffers, chak, getGroundY, { half: 3.3 * SCALE, markings: true });
+  addStationFrontage(buffers);
   // The paved terminus already supplies the bus manoeuvring surface. Do not
   // stack independent marked roads on each individual bay or return loop.
   drawChakRoad(group, buffers, getGroundY, INTERCHANGE_SPINE, 2.05, true);
@@ -4463,6 +4518,16 @@ export function createCampusRoads(THREE, options) {
     roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
   }
 
+  // Station Road car park. Round the corners through walking graph
+  // nodes 2898–2901 and tie the return into the existing entrance.
+  bendSteps.set(rawRoads.length, .72);
+  roadIds.push('station-parking');
+  rawRoads.push([[659.7, 2177.5], [682.4, 2154], [684.9, 2152.7],
+    [687.1, 2153.5], [690.8, 2157], [691.6, 2159.2], [690, 2161.5],
+    [669.5, 2182.5], [667.2, 2183.4], [665, 2182.5], [659.7, 2177.5]]);
+  roadHalves.push(1.45);
+  roadMargins.push(.25);
+
   const rawWalks = [];
   for (const line of campusData.paths || []) {
     if (!line || line.length < 2) continue;
@@ -4566,7 +4631,8 @@ export function createCampusRoads(THREE, options) {
       const profile = {
         half,
         sidewalk,
-        markings: half > SINGLE_LANE_HALF && !LAI_PING_TURNS.has(roadIds[i]),
+        markings: half > SINGLE_LANE_HALF && !LAI_PING_TURNS.has(roadIds[i])
+          && roadIds[i] !== '923320389' && roadIds[i] !== 'station-parking',
         divided: CHAK_DECKS.has(roadIds[i]) || SCIENCE_PARK_PAIR.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]),
         gateApproach: roadIds[i] === CHUNG_CHI_SLIP || roadIds[i] === CHUNG_CHI_LOWER ? roadIds[i] : null,
         taiPoAccess: TAI_PO_LANES.has(roadIds[i]),
