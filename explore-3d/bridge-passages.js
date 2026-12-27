@@ -122,6 +122,12 @@ export function buildPassages(THREE, landmarks, surfaces, toScene) {
     }
   }
 
+  // The west entrance and tunnel (OSM 523681723) meet outside the
+  // building. Cut only the covered part, leaving the junction open.
+  const hangSeng = [toScene(52,1376.36), toScene(59.45,1373.62)];
+  hall('hang-seng-hall', 'Hang Seng Hall · covered path', hangSeng,
+    hangSeng.map(([x,z]) => surfaces.height(x,z)), null, 1.22);
+
   // Each lift joins distinct horizontal corridors. Never interpolate a
   // walkable ramp through the intermediate floors of a tower.
   const ho='ho-sin-hang-engineering', mong='william-mong-engineering';

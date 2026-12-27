@@ -128,3 +128,28 @@ connections at the engineering buildings and United College interpolate
 between the bridge landings and the next known approaches. These are
 estimated profiles for the journey line. They do not specify the indoor
 lifts, stairs or floors a visitor should use.
+
+## Hillside paths and the main entrance
+
+Runs marked `verge` follow existing links beside access roads. The renderer
+samples the asphalt, paving and podium before placing a run. Paths share a
+landing where they share a graph node. In particular, the stairs beside the
+Chak Cheung Street flyover connect to the upper pavement, while the ferry
+approach passes below it. Test the lower route with the preceding foot level.
+Sampling the highest triangle alone reports a jump at the bridge edge.
+
+The Four Pillars use the four [western outer](https://www.openstreetmap.org/node/5265896248),
+[western inner](https://www.openstreetmap.org/node/5265896238),
+[eastern inner](https://www.openstreetmap.org/node/5265896254) and
+[eastern outer](https://www.openstreetmap.org/node/5265896231) artwork nodes.
+The open centre and transverse arms follow [CUHK’s main entrance photograph](https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/1.jpg).
+Pier dimensions and grades are estimated.
+
+The [Lands Department imagery](https://www.hkmapservice.gov.hk/) helps locate
+the paths in plan. CUHK photographs show the façades of
+[Hang Seng Hall](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/98.jpg),
+[Mong Man Wai](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/39.jpg)
+and [Wen Lin Tang](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/78.jpg).
+Trees and roofs obscure parts of these routes. The model uses estimated
+levels for landings and covered passages. It does not establish public
+access or step-free travel.

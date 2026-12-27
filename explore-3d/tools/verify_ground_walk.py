@@ -85,9 +85,26 @@ def verify_ground_walk(page, press, mobile):
             [151,156], [3201,3437,3438,300,10], [3489,2049,3490],
             [2550,2560,2561,2545], [3223,3309,1612],
             [795,796,797,2534,2533,2532],
+            [1539,2054,2053,4004], [2052,2053], // Hang Seng Hall covered path
+            [1845,4033,4253,4254], [4033,4326,3880,3881,3826], // Mong Man Wai
+            [1809,1810], [1205,1204,4056,4212], [3255,4104],
+            [3207,3208,3485,3486,3487,3488],
+            // Both branches of the stairs beside the Chak Cheung flyover.
+            [2162,2163,2164,2165,2166,2167,2168,2169,2170,2171,2172,2173,2174,1745,1746,1749,1747],
+            [2174,2175,2176,2177,2178,2179,2180,3237,1749], [2180,2181,2182],
           ]) follow(way.map(i => surveyToScene(...nodes[i])),.35);
           follow([59,3679,3680,3681,60,3682,3683,3684,3678]
                  .map(i => surveyToScene(...nodes[i])),.12,true);
+          // Walk the centreline in both directions. The four pier
+          // footprints must block a walker and stay out of the asphalt.
+          follow([2076,2077,2078,3207,3208].map(i => surveyToScene(...nodes[i])),.13,true);
+          const {FOUR_PILLARS} = await import('./campus-highways.js?roads=5');
+          if (FOUR_PILLARS.length !== 4) throw Error('Missing entrance pier');
+          for (const [e,s] of FOUR_PILLARS) {
+            const [x,z] = surveyToScene(e,s);
+            if (!solidWall(e,s,.22) || Number.isFinite(surfaces.height(x,z,Infinity,'campus-roads')))
+              throw Error('Entrance pier collision or road alignment at '+[e,s]);
+          }
           const leeLoop = Array.from({length:28}, (_,i) => 2635+i);
           follow([...leeLoop,leeLoop[0]].map(i => surveyToScene(...nodes[i])),.12,true);
 
@@ -138,6 +155,33 @@ def verify_ground_walk(page, press, mobile):
           // Each leg uses the previous step's actual pose, including on turns.
           const ids = [191770423,217711451,217711476,217711478,696387725,230131246,
                        1424900705,230238514,219389533,923320397,948693808,170336286];
+          // A walkable centreline can still run straight into a visible
+          // retaining wall. Check the actual faces on both ferry paths.
+          const {Raycaster,Vector3} = await import('three');
+          const ray = new Raycaster();
+          for (const id of [255891650,558847076]) {
+            ids.push(id);
+            const path = links.find(link => link.id === id).nodes;
+            let under = false;
+            for (let i=1; i<path.length; i++) {
+              const [x,z] = surveyToScene(...nodes[path[i-1]]);
+              const [u,v] = surveyToScene(...nodes[path[i]]);
+              const direction = new Vector3(u-x,0,v-z);
+              const eye = new Vector3(x,pathHeight(x,z,nodes[path[i-1]],nodes[path[i]])+1.62,z);
+              ray.far = direction.length();
+              ray.set(eye,direction.normalize());
+              if (ray.intersectObjects(highwayFaces,false).length) throw Error('Sealed subway '+id);
+              ray.far = 5;
+              // The stairs start higher than the floor beneath the ramp.
+              const mx=(x+u)/2, mz=(z+v)/2;
+              eye.set(mx,pathHeight(mx,mz,nodes[path[i-1]],nodes[path[i]])+1.62,mz);
+              ray.set(eye,new Vector3(0,1,0));
+              const ceiling = ray.intersectObjects(highwayFaces,false)[0];
+              if (ceiling && ceiling.distance < .3) throw Error('Low subway '+id);
+              under ||= !!ceiling;
+            }
+            if (!under) throw Error('Missing overhead ramp '+id);
+          }
           for (const id of ids) {
             const way = links.find(l => l.id === id).nodes.slice();
             if (id === 948693808) {way.unshift(798); way.push(1985);}

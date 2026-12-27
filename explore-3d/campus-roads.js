@@ -9,8 +9,8 @@
 import * as THREE from 'three';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { surveyToScene, sceneToSurvey } from './campus.js';
-import { LAI_PING_NORTH, LAI_PING_SOUTH, LAI_PING_ARM_HALF, LAI_PING_CENTRE, laiPingLandingY } from './campus-highways.js';
-import { pointInHighwayCorridor, MEDICAL_CIRCLE_Y, CHAK_CIRCLE_Y, westJunctionY, taiPoAccessY, chungChiEntryY } from './campus-highways.js';
+import { LAI_PING_NORTH, LAI_PING_SOUTH, LAI_PING_ARM_HALF, LAI_PING_CENTRE, laiPingLandingY } from './campus-highways.js?roads=5';
+import { pointInHighwayCorridor, MEDICAL_CIRCLE_Y, CHAK_CIRCLE_Y, westJunctionY, taiPoAccessY, chungChiEntryY, mainEntranceY } from './campus-highways.js?roads=5';
 import { medicalPodiumY } from './landmarks/shaw-west.js';
 import { inScienceParkFootprint } from './landmarks/science-park.js';
 
@@ -582,7 +582,7 @@ const MAIN_GATE_OUT = { id: '544781244', points: [
   [-86.2, 1833], [-86.8, 1836.6], [-88.4, 1839.8], [-93.4, 1843.7], [-101, 1848.3], [-116.5, 1854.5],
 ] };
 const MAIN_GATE_RAMP = { id: '544781247', points: [
-  [-116.5, 1854.5], [-130.4, 1864], [-141, 1873.6], [-148.8, 1886.3],
+  [-116.5, 1854.5], [-130.4, 1864], [-141, 1873.6], [-146.7, 1879.6], [-148.12, 1883.27], [-149.4, 1887.2],
   [-155.1, 1901.2], [-159.4, 1914.1],
 ] };
 const MAIN_GATE_ROADS = new Set([LIBRARY_SLIP, UPPER_AVENUE, MAIN_GATE_IN, MAIN_GATE_OUT.id, MAIN_GATE_RAMP.id, ART_MUSEUM_DRIVE]);
@@ -2523,6 +2523,7 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (hypot2(e, s, -400.8, 1761.7) < 11) return true;
   if (hypot2(e, s, 659.7, 2177.5) < 6 || hypot2(e, s, 618.9, 2414.7) < 1.6) return true;
   // The outer pavement of these hillside streets used to span the
   // service-road mouths even where the two asphalt decks met.
@@ -2573,7 +2574,7 @@ function inOpenJunction(e, s) {
   if (e > 195 && e < 221 && hypot2(e, s, 208.3, 1840.1) < 10) return true;
   if (e > -174 && e < 160 && s > 1800 && s < 1930
     && (hypot2(e, s, -37, 1820) < 14 || hypot2(e, s, -116.5, 1854.5) < 18 || hypot2(e, s, -86.2, 1833) < 15
-      || hypot2(e, s, -159.4, 1914.1) < 13 || hypot2(e, s, 21.7, 1820.6) < 10
+      || hypot2(e, s, -159.4, 1914.1) < 8.5 || hypot2(e, s, 21.7, 1820.6) < 10
       || hypot2(e, s, 111.8, 1823.8) < 11)) return true;
   if (e > -167 && e < -15 && s > 1610 && s < 1848
     && (hypot2(e, s, -130, 1640) < 26 || hypot2(e, s, -110.9, 1634.1) < 13 || hypot2(e, s, -130, 1694) < 16
@@ -2736,6 +2737,9 @@ function roadProfile(frames, getGroundY, opts) {
   if (opts.circle === STATION_CIRCLES.get(STATION_CIRCLE_NORTH)) {
     // Set a common landing just above the uphill edge of the island.
     for (const { h } of samples) h.deck = Math.max(h.deck, 9.4);
+  }
+  if (opts.mainEntrance) {
+    for (const { frame, h } of samples) h.deck = Math.max(h.deck, mainEntranceY(frame.e, frame.s));
   }
   if (opts.gateApproach) {
     for (const { frame, h } of samples) h.deck = Math.max(h.deck, chungChiEntryY(frame.e, frame.s, opts.gateApproach === CHUNG_CHI_LOWER));
@@ -2919,6 +2923,7 @@ function fitRoadMouths(sections, getGroundY) {
   // before the centreline. Give both wheel tracks a level landing.
   // East, south and landing radius in survey metres, then the joining ways.
   const landings = [
+    [-400.8, 1761.7, 10, '299581824', '299581831'],
     [-29, 1698.5, 6, LIBRARY_WEST, CENTRAL_AVENUE_WEST],
     [308.8, 1848.9, 5.5, CHUNG_CHI_UPPER, UPPER_AVENUE],
     [440.7, 1810.8, 6, CLINIC_SOUTH, CENTRAL_AVENUE_EAST],
@@ -3091,9 +3096,10 @@ function buildChakSpan(buffers, frames, getGroundY, opts, deckOf) {
 function buildRoad(buffers, frames, getGroundY, opts) {
   const half = opts.half;
   const sidewalk = opts.sidewalk;
-  const walkW = sidewalk ? (opts.divided ? 0.94 : 1.28) : 0;
+  // Carry the paving beneath both pairs of gateposts.
+  const walkW = opts.mainEntrance ? 2.43 : sidewalk ? (opts.divided ? 0.94 : 1.28) : 0;
   const curbW = sidewalk ? 0.18 : 0.08;
-  const vergeW = sidewalk && !opts.divided ? 0.72 : 0;
+  const vergeW = sidewalk && !opts.divided && !opts.mainEntrance ? 0.72 : 0;
   const samples = opts.samples || roadProfile(frames, getGroundY, opts);
   const deckLookup = new Map(samples.map((s) => [s.frame, s.h.deck]));
   const deckOf = (frame) => deckLookup.get(frame);
@@ -3193,6 +3199,16 @@ function buildRoad(buffers, frames, getGroundY, opts) {
         if (!opts.divided || side < 0) {
           const outer = edge + side * walkW;
           const outside = f => deckOf(f) + kerbHeight(f, outer, .11);
+          if (opts.mainEntrance) {
+            // Tai Po Road has its own frame spacing. Pass the two exact
+            // cut edges to the highway builder so it can close the corners.
+            const end = run.at(-1);
+            buffers.gateEdges ??= {};
+            buffers.gateEdges[side] = [half * side, outer].map(t => {
+              const [x,z] = offsetPoint(end,t);
+              return [x, outside(end), z];
+            });
+          }
           if (side < 0) emitStrip(buffers.walk, run, outer, edge, outside, lip, 0, 1);
           else emitStrip(buffers.walk, run, edge, outer, lip, outside, 0, 1);
         }
@@ -4489,7 +4505,8 @@ export function createCampusRoads(THREE, options) {
       : id === '230129215' || id === '1424818903' ? 1.64 * SCALE
       : ADMIN_LANES.has(id) ? 1.82 * SCALE
       : id === LIBRARY_SLIP || id === MAIN_GATE_IN || id === MAIN_GATE_OUT.id ? 1.75 * SCALE
-      : id === UPPER_AVENUE || id === MAIN_GATE_RAMP.id ? 3.35 * SCALE
+      : id === MAIN_GATE_RAMP.id ? 2.82 * SCALE
+      : id === UPPER_AVENUE ? 3.35 * SCALE
       : id === ART_MUSEUM_DRIVE ? 1.8 * SCALE
       : id === LIBRARY_RETURN ? 1.64 * SCALE
       : id === LIBRARY_WEST || id === LIBRARY_EAST ? 2.6 * SCALE
@@ -4572,7 +4589,7 @@ export function createCampusRoads(THREE, options) {
     // Keep the shared Lane 4 junction in both the asphalt and its grade.
     if (roadIds[i] === RESIDENCE_MAIN) line[line.length - 1] = rawRoads[i].at(-1);
     const half = roadHalves[i];
-    const sidewalk = half >= 2.0 && !LAI_PING_RING.has(roadIds[i]) && !POK_YIN_ARCS.has(roadIds[i]);
+    const sidewalk = (half >= 2.0 || roadIds[i] === MAIN_GATE_RAMP.id) && !LAI_PING_RING.has(roadIds[i]) && !POK_YIN_ARCS.has(roadIds[i]);
     const frames = framesFromSurvey(line);
     // Narrow into each split or the single-lane village bend. Keep
     // the full width for building clearance along each approach.
@@ -4651,6 +4668,7 @@ export function createCampusRoads(THREE, options) {
         markings: half > SINGLE_LANE_HALF && !LAI_PING_TURNS.has(roadIds[i])
           && roadIds[i] !== '923320389' && roadIds[i] !== 'station-parking',
         divided: CHAK_DECKS.has(roadIds[i]) || SCIENCE_PARK_PAIR.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]),
+        mainEntrance: roadIds[i] === MAIN_GATE_RAMP.id,
         gateApproach: roadIds[i] === CHUNG_CHI_SLIP || roadIds[i] === CHUNG_CHI_LOWER ? roadIds[i] : null,
         taiPoAccess: TAI_PO_LANES.has(roadIds[i]),
         westJunction: roadIds[i] === HIGH_VIEW || roadIds[i] === '517791860',
@@ -4898,6 +4916,7 @@ export function createCampusRoads(THREE, options) {
   addMesh(group, buffers.ballast, mats.ballast, 'east-rail-ballast');
   addMesh(group, buffers.rail, mats.rail, 'east-rail-tracks');
 
+  group.userData.gateEdges = buffers.gateEdges;
   group.userData.roadCount = renderedRoadCount;
   group.userData.junctionCount = renderedJunctionCount;
   group.userData.stopCount = group.children.filter((child) => child.name.startsWith('shuttle-stop-')).length;
