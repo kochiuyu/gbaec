@@ -17,8 +17,8 @@ for (const [a, b, label] of network.edges) {
 
 // Face down a connected footpath from the default outdoor arrival. Keep
 // the graph node references so the surface lookup can recognise bridges.
-export function walkingStart(id) {
-  const entry = entranceChoices(id).find(choice => !choice.manual);
+export function walkingStart(id, selected) {
+  const entry = entranceChoices(id).find(choice => selected ? choice.key === selected : !choice.manual);
   const start = access[entry?.key];
   const path = edges[start]?.find(edge => edge.metres > 0);
   return path ? [nodes[start], nodes[path.to]] : null;
@@ -61,6 +61,21 @@ function paths(id, selected) {
   if (trees.size >= 10) trees.delete(trees.keys().next().value);
   trees.set(key, tree);
   return tree;
+}
+
+// Show walking distance from the chosen door, not straight-line distance
+// from the roof. Opposite boarding points can have the same public name.
+export function nearbyStops(id, selected, stops) {
+  const tree = paths(id, selected);
+  if (!tree) return [];
+  const nearest = new Map();
+  for (const stop of stops) {
+    if (stop.kind !== 'shuttle') continue;
+    const metres = Math.round(tree.distance[access[stop.id]]);
+    if (!Number.isFinite(metres) || metres >= (nearest.get(stop.name)?.metres ?? Infinity)) continue;
+    nearest.set(stop.name, { stop, metres });
+  }
+  return [...nearest.values()].sort((a,b) => a.metres - b.metres).slice(0,2);
 }
 
 function walk(from, to, tree, targets, reverse = false) {

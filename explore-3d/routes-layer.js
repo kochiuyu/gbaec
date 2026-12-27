@@ -1,3 +1,4 @@
+import { stoppingRun } from './campus-motion.js';
 import { asphaltHeight, shuttlePath } from './shuttle-path.js';
 
 /**
@@ -322,6 +323,43 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
     mesh.quaternion.setFromRotationMatrix(orient);
   }
 
+  // Independent of route selection. These three services cover lower,
+  // central and upper campus. Phase their shared-road visits apart on a
+  // repeating illustrative clock. No in-service return across an open end.
+  const ambient = new THREE.Group();
+  ambient.name = 'campus-shuttle-traffic';
+  const departures = [['shuttle-3', 0], ['shuttle-2s', 572], ['shuttle-4', 356]];
+  const buses = [];
+  for (const [id, offset] of departures) {
+    const curve = services.get(id)?.curve;
+    if (!curve) continue;
+    const mesh = makeShuttleBus(THREE, id, 1);
+    ambient.add(mesh);
+    const running = 712 - 5 * (curve.visits.length - 1);
+    let end = 0;
+    const legs = curve.visits.slice(1).map((visit, i) => {
+      const from = curve.visits[i].progress;
+      const distance = visit.progress - from;
+      const start = end + 5;
+      end = start + distance * running;
+      return { from, start, end, run: stoppingRun(distance, end - start, 3) };
+    });
+    buses.push({ mesh, curve, legs, offset });
+  }
+  let elapsed = 0;
+  function traffic(dt, visible) {
+    ambient.visible = visible && !enabled;
+    if (!ambient.visible) return;
+    elapsed = (elapsed + dt) % 720;
+    for (const bus of buses) {
+      const t = (elapsed + bus.offset) % 720;
+      bus.mesh.visible = t < 717;
+      const leg = bus.legs.find(l => t < l.end);
+      bus.progress = leg ? leg.from + leg.run(t - leg.start) : 1;
+      placeBus(bus);
+    }
+  }
+
   // An explicitly navigated trip stays at its terminus until replayed.
   // Unattended shuttles keep their existing cycle on the map.
   function positionAtStop(bus, index, paused, singleTrip) {
@@ -446,11 +484,13 @@ export function createCampusRoutesLayer(THREE, routesData, options = {}) {
       obj.geometry?.dispose();
       obj.material?.dispose();
     });
+    ambient.traverse(obj => { obj.geometry?.dispose(); obj.material?.dispose(); });
+    ambient.removeFromParent();
     group.removeFromParent();
   }
 
   return {
-    group, services, selectShuttle, setTypeVisible, setStopsVisible, update, dispose,
+    group, services, ambient, traffic, selectShuttle, setTypeVisible, setStopsVisible, update, dispose,
     seekStop, setPlayback, journeyRide,
     setSpeed(rate) { if (Number.isFinite(rate) && rate > 0) speed = rate; },
     get activeBus() { return enabled ? ride || services.get(selected) : null; },

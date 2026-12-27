@@ -51,6 +51,9 @@ import { createCampusCoastline } from './campus-coastline.js';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
+import { addFleetDetail } from './campus-motion.js';
+import { createPlaceCard } from './place-card.js';
+import { pickPath } from './map-walk.js';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
 import scienceParkExteriors from './data/science-park-exteriors.json' with { type: 'json' };
@@ -237,7 +240,7 @@ const WAYPOINTS = [
     help: 'Covered interchange between Exit B and the walk to CYT.',
     scene: 'route',
     t: 12.4,
-    orbit: { pos: [-42, 26, 36], look: [-8, 4, 16], fov: 50 },
+    orbit: { pos: [5, 37, 41], look: [10, 0, 18], fov: 52 },
     walk: { t: 12.4 },
   },
   {
@@ -467,6 +470,13 @@ const LABELS = {
   ],
 };
 
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+let live = !motionPreference.matches;
+try {
+  const saved = localStorage.getItem('cuhk-motion');
+  if (saved !== null) live = saved === 'on';
+} catch { /* Private browsing can restrict storage. */ }
+
 const state = {
   mode: 'orbit',
   sceneKey: 'route',
@@ -576,6 +586,8 @@ function currentHelp() {
 }
 
 function syncModeUi() {
+  repaint = true;
+  syncTools();
   document.getElementById('daylight').hidden = state.mode === 'guide' || isInteriorView();
   if (state.mode !== 'walk') state.walkHold = null;
   document.querySelectorAll('.mode-btn').forEach((btn) => {
@@ -592,8 +604,10 @@ function syncModeUi() {
 }
 
 function applyScene(key, t) {
+  repaint = true;
   state.sceneKey = key;
   state.sceneT = t;
+  syncTools();
   document.getElementById('daylight').hidden = state.mode === 'guide' || isInteriorView();
   if (!corridorRibbon && (key === 'corridor' || state.mode === 'guide')) {
     prepareCorridor();
@@ -630,6 +644,7 @@ function focusShuttle(pose, label) {
 }
 
 function syncCampusRoutes() {
+  repaint = true;
   if (!campusRoutes) return;
   const onRoute = state.sceneKey === 'route';
   campusRoutes.setTypeVisible('walking', onRoute && state.walkingOn);
@@ -641,7 +656,11 @@ function syncCampusRoutes() {
 
 function setRouteType(type, on) {
   if (type === 'walking') state.walkingOn = !!on;
-  if (type === 'shuttle') state.shuttleOn = !!on;
+  if (type === 'shuttle') {
+    picking(false);
+    state.shuttleOn = !!on;
+    syncTools();
+  }
   const walkingOn = state.walkingOn;
   const shuttleOn = state.shuttleOn;
   [
@@ -721,6 +740,18 @@ function mixExplorePose(a, b, k) {
 }
 
 function resolveOrbitFrame(frame, aspect) {
+  if (frame.terminal) {
+    // Keep both returns in view even on tall phones. The extra ten units
+    // allow for the near end of the tilted road and high vehicle roofs.
+    const blend = THREE.MathUtils.smoothstep(aspect, .52, 1.52);
+    const pose = mixExplorePose(frame.portrait, frame, blend);
+    const offset = new THREE.Vector3().fromArray(pose.pos).sub(new THREE.Vector3().fromArray(pose.look));
+    const required = 62 / (2 * aspect * Math.tan(THREE.MathUtils.degToRad(pose.fov / 2))) + 10;
+    if (offset.length() < required) {
+      pose.pos = offset.setLength(required).add(new THREE.Vector3().fromArray(pose.look)).toArray();
+    }
+    return pose;
+  }
   if (!frame.portrait || aspect >= 0.85) return frame;
   const amount = 1 - THREE.MathUtils.smoothstep(aspect, 0.5, 0.85);
   return mixExplorePose(frame, frame.portrait, amount);
@@ -750,8 +781,13 @@ function captureCameraFrame() {
   };
 }
 
+let repaint = true;
+const paintedView = new THREE.Matrix4();
+const paintedProjection = new THREE.Matrix4();
+
 function resize() {
   if (!runtime) return;
+  repaint = true;
   const { renderer, camera } = runtime;
   const frame = activeOrbitFrame && state.mode === 'orbit' ? captureCameraFrame() : null;
   const w = Math.max(1, Math.floor(els.viewport.clientWidth || window.innerWidth));
@@ -1123,6 +1159,58 @@ function campusJumpId(id) {
 }
 
 let selectedBuilding = null;
+let placeCard;
+const mapTools = document.getElementById('map-tools');
+let compassAngle;
+const compass = document.querySelector('#map-north svg');
+const walkPicker = document.getElementById('walk-picker');
+const pickWalk = document.getElementById('pick-walk');
+let restorePaths = false;
+
+function picking(on) {
+  if (on === !walkPicker.hidden) return;
+  if (on) restorePaths = state.walkingOn;
+  walkPicker.hidden = !on;
+  pickWalk.setAttribute('aria-pressed', String(on));
+  setRouteType('walking', on || restorePaths);
+  setStatus(on ? 'Tap a path or move the map to centre it.' : currentHelp());
+  syncTools();
+}
+
+function syncTools() {
+  const map = state.mode === 'orbit' && !isInteriorView() && !state.shuttleOn;
+  mapTools.hidden = !map;
+  pickWalk.hidden = !map || !walkPicker.hidden || !!selectedBuilding;
+}
+
+function walkAt(pointer) {
+  const start = pickPath(THREE, runtime.camera, runtime.renderer.domElement,
+    pointer, surveyToScene, pathHeight, solidWall);
+  if (!start) {
+    setStatus('No path nearby. Zoom in and tap a path on campus.');
+    return;
+  }
+  picking(false);
+  setMode('walk', start);
+}
+
+function adjustMap(action) {
+  if (mapTools.hidden) return;
+  fly = null;
+  activeOrbitFrame = null;
+  state.flying = false;
+  configureOrbit();
+  const offset = runtime.camera.position.clone().sub(controls.target);
+  if (action === 'north') {
+    offset.set(0, offset.y, Math.hypot(offset.x, offset.z));
+  } else {
+    offset.multiplyScalar(action === 'in' ? .72 : 1/.72);
+  }
+  runtime.camera.position.copy(controls.target).add(offset);
+  syncControls(controls.target.toArray());
+  protectCamera();
+}
+
 let mapLabels = [];
 const buildingButtons = new Map();
 
@@ -1131,6 +1219,8 @@ function clearBuilding() {
   selectedBuilding.classList.remove('is-selected');
   selectedBuilding.textContent = selectedBuilding.dataset.caption;
   selectedBuilding = null;
+  placeCard.hide();
+  syncTools();
   els.walkButton.title = 'Explore on foot. Drag to look around and use the arrows to move.';
 }
 
@@ -1142,6 +1232,8 @@ function focusBuilding(place) {
   if (!state.labelsOn) els.labelsBtn.click();
   const btn = buildingButtons.get(place);
   selectedBuilding = btn;
+  placeCard.show(place);
+  syncTools();
   els.walkButton.title = 'Start walking outside ' + place.name;
   btn.classList.add('is-selected');
   btn.textContent = [place.code, buildingName(place), place.approximate && 'Approximate'].filter(Boolean).join(' · ');
@@ -1278,7 +1370,9 @@ function chromeRects() {
   const panel = document.getElementById('shuttle-panel');
   if (panel && !panel.hidden) rects.push(panel.getBoundingClientRect());
   if (!els.walkPad.hidden) rects.push(els.walkPad.getBoundingClientRect());
-  if (els.status.offsetWidth) rects.push(els.status.getBoundingClientRect(), els.fullCampus.getBoundingClientRect());
+  for (const panel of [els.status, els.fullCampus, pickWalk, mapTools, document.getElementById('place-card')]) {
+    if (panel.offsetWidth) rects.push(panel.getBoundingClientRect());
+  }
   return rects;
 }
 
@@ -1321,7 +1415,7 @@ function updateLabels() {
   const canvas = renderer.domElement;
   const canvasRect = canvas.getBoundingClientRect();
   const drawerOpen = els.drawer.classList.contains('is-open');
-  const show = state.labelsOn && !shuttleTour?.overview && !shuttleTour?.playingJourney && state.mode !== 'guide' && !(drawerOpen && window.matchMedia('(max-width: 760px)').matches);
+  const show = walkPicker.hidden && state.labelsOn && !shuttleTour?.overview && !shuttleTour?.playingJourney && state.mode !== 'guide' && !(drawerOpen && window.matchMedia('(max-width: 760px)').matches);
   els.labels.style.display = show ? 'block' : 'none';
   if (!show) return;
   const layerRect = els.labels.getBoundingClientRect();
@@ -1344,7 +1438,17 @@ function updateLabels() {
       hide();
       return;
     }
+    // A label directly on the rank hides the advancing taxis. The
+    // interchange preset already identifies the stop in the status line.
+    if (state.mode === 'orbit' && state.waypointId === 'interchange' && btn.dataset.id === 'interchange') {
+      hide();
+      return;
+    }
     const dist = camera.position.distanceTo(pos);
+    if (state.mode === 'walk' && btn.dataset.campus === '1' && dist > 85) {
+      hide();
+      return;
+    }
     // Zoom relative to the roof. A fixed camera altitude hides hilltop labels.
     if (btn.dataset.campus === '1' && tier >= 3 && !selected &&
         (dist > 175 || (btn.dataset.building && state.mode !== 'orbit'))) {
@@ -1424,11 +1528,23 @@ function updateFly(now) {
   const u = THREE.MathUtils.clamp((now - fly.t0) / fly.duration, 0, 1);
   const k = ease(u);
   const { from, to } = fly;
-  const pose = u >= 1 ? to : mixExplorePose(from, to, k);
+  const terminal = from.terminal || to.terminal;
+  const frameAt = frame => resolveOrbitFrame(frame, runtime.camera.aspect);
+  const pose = u >= 1 ? to : terminal
+    ? mixExplorePose(frameAt(from), frameAt(to), k)
+    : mixExplorePose(from, to, k);
   // Interpolate both frames before resolving the current viewport aspect. This
   // also fades portrait compensation away smoothly when entering an interior.
-  if (u < 1 && (from.portrait || to.portrait)) {
+  if (!terminal && u < 1 && (from.portrait || to.portrait)) {
     pose.portrait = mixExplorePose(from.portrait || from, to.portrait || to, k);
+  }
+  if (u < 1 && state.mode === 'orbit' && state.sceneKey === 'route' && !isInteriorView()) {
+    const span = Math.hypot(to.pos[0] - from.pos[0], to.pos[2] - from.pos[2]);
+    // Rise above intervening ridges on longer campus flights, with zero
+    // velocity at both ends. Preserve every authored destination pose.
+    const rise = 4 * k * (1-k) * Math.min(145, Math.max(0, span - 44) * .28);
+    pose.pos[1] += rise;
+    if (pose.portrait) pose.portrait.pos[1] += rise;
   }
   setCameraPose(pose);
   if (u >= 1) {
@@ -1458,6 +1574,7 @@ function takeControl(nextMode) {
 }
 
 function jumpTo(id, { instant = false } = {}) {
+  picking(false);
   clearBuilding();
   shuttleTour?.detach();
   fly = null;
@@ -1479,7 +1596,10 @@ function jumpTo(id, { instant = false } = {}) {
       look: pose.look.slice(),
       fov: Math.min(68, pose.fov + 16),
     };
-    if (wp.id === 'overview') {
+    if (wp.id === 'interchange') {
+      pose.terminal = true;
+      pose.portrait = { pos: [10, 62, 40], look: [10, 0, 18], fov: 68 };
+    } else if (wp.id === 'overview') {
       // Align the station-to-CYT axis with the tall screen and reduce the
       // medical centre roof in the foreground without losing the east side.
       pose.portrait = { pos: [-6, 156, -42], look: [2, 3, 22], fov: 66 };
@@ -1517,19 +1637,21 @@ function applyGuideTime(t) {
   els.clock.textContent = formatClock(t) + ' / ' + formatClock(GUIDE_END);
 }
 
-function startOutsideBuilding([from, to]) {
+function startOutsideBuilding([from, to, fraction]) {
   const [x, z] = surveyToScene(...from);
   const [u, v] = surveyToScene(...to);
   // Step slightly away from the wall, staying on the first edge.
-  const t = Math.min(.5, .7 / Math.hypot(u - x, v - z));
+  const t = fraction ?? Math.min(.5, .7 / Math.hypot(u - x, v - z));
   const a = x + t * (u - x), b = z + t * (v - z);
   const y = pathHeight(a, b, from, to) + EYE;
   setCameraPose({ pos: [a, y, b], look: [u, y, v], fov: 64 }, { updateControls: false });
 }
 
-function setMode(mode) {
+function setMode(mode, picked) {
+  picking(false);
   if (mode === state.mode) return;
-  const start = mode === 'walk' && selectedBuilding && walkingStart(selectedBuilding.dataset.placeId);
+  const start = picked || (mode === 'walk' && selectedBuilding
+    && walkingStart(selectedBuilding.dataset.placeId, placeCard.entrance));
   clearBuilding();
   if (state.shuttleOn && mode !== 'orbit') setRouteType('shuttle', false);
   if (state.mode === 'guide') {
@@ -1545,6 +1667,8 @@ function setMode(mode) {
   } else if (mode === 'walk') {
     const cam = runtime.camera;
     if (start) {
+      fly = null;
+      state.flying = false;
       startOutsideBuilding(start);
     } else if (cam.position.y > 4.5 || state.flying) {
       // The two aerial overviews have no walkable camera of their own.
@@ -1585,22 +1709,20 @@ function protectCamera() {
 }
 
 function floorHeight(x, z, yHint) {
-  if (state.sceneKey === 'route' && !stationFloor(x, z)) {
-    return surfaces.walk(x, z, yHint - EYE);
-  }
-  const root = state.sceneKey === 'route' ? runtime.route : runtime.corridor;
-  raycaster.set(new THREE.Vector3(x, yHint + 8.2, z), down);
-  raycaster.far = 24;
-  const hits = raycaster.intersectObject(root, true).filter((h) => h.face && h.point.y <= yHint + 2.4);
-  if (campusRoot && state.sceneKey === 'route') {
-    hits.push(...raycaster.intersectObject(campusRoot, true).filter((h) => h.face && h.point.y <= yHint + 2.4));
-    hits.sort((a, b) => a.distance - b.distance);
-  }
-  if (!hits.length) {
-    if (state.sceneKey === 'route') return surfaces.walk(x, z, yHint - EYE);
-    return state.sceneKey === 'corridor' ? 0.04 : 0.02;
-  }
-  return hits[0].point.y;
+  // Batching moves static meshes out of the walkthrough hierarchy. Use
+  // indexed paving outside and keep only the authored lobby and 9/F ray hits.
+  const feet = yHint - EYE;
+  const outdoor = state.sceneKey === 'route';
+  const base = outdoor ? surfaces.walk(x, z, feet) : .04;
+  if (outdoor && !stationFloor(x,z)) return base;
+  const pad = outdoor ? Math.max(.02,base) : base;
+  if (outdoor && (x < -11 || x > 16 || z < 33 || z > 78)) return pad;
+  const root = outdoor ? runtime.route : runtime.corridor;
+  raycaster.set(tmpV.set(x, feet + .42, z), down);
+  raycaster.far = 2;
+  const hit = raycaster.intersectObject(root, true).find(h =>
+    h.face && Math.abs(h.face.normal.y) > .72 && h.object !== routeRibbon && h.object !== corridorRibbon);
+  return hit ? Math.max(pad,hit.point.y) : pad;
 }
 
 function blocked(from, to) {
@@ -1657,11 +1779,12 @@ function stepWalk(dt) {
     if (state.sceneKey === 'route' && !stationFloor(camera.position.x, camera.position.z)) {
       camera.position.y = floor + EYE;
     } else {
-      camera.position.y += ((floor + EYE) - camera.position.y) * Math.min(1, dt * 8);
+      const dy = floor + EYE - camera.position.y;
+      camera.position.y = Math.abs(dy) < .001 ? floor + EYE : camera.position.y + dy * Math.min(1, dt * 8);
     }
     return;
   }
-  const speed = 3.4;
+  const speed = 3.4 / Math.hypot(ix, iz);
   const sin = Math.sin(state.yaw);
   const cos = Math.cos(state.yaw);
   const dx = (sin * iz + cos * ix) * speed * dt;
@@ -1711,6 +1834,7 @@ function advanceWaypoint() {
 
 let resetDirectory;
 function setDrawer(open) {
+  if (open) picking(false);
   els.drawer.classList.toggle('is-open', open);
   els.drawer.inert = !open;
   els.drawerToggle.setAttribute('aria-expanded', String(open));
@@ -1722,7 +1846,44 @@ function setDrawer(open) {
   }
 }
 
-function bindUi() {
+function bindUi(routesData) {
+  placeCard = createPlaceCard(routesData.stops, () => {
+    clearBuilding();
+    setStatus(currentHelp());
+    els.viewport.focus({preventScroll:true});
+  }, () => setMode('walk'), shuttleTour.openBuildings);
+  for (const action of ['in','out','north']) {
+    document.getElementById('map-' + action).addEventListener('click', () => adjustMap(action));
+  }
+  pickWalk.addEventListener('click', () => picking(true));
+  document.getElementById('walk-centre').addEventListener('click', () => {
+    const rect = runtime.renderer.domElement.getBoundingClientRect();
+    walkAt({clientX:rect.left+rect.width/2, clientY:rect.top+rect.height/2});
+  });
+  document.getElementById('walk-cancel').addEventListener('click', () => picking(false));
+  document.getElementById('view-traffic').addEventListener('click', () => {
+    setDrawer(false);
+    if (state.shuttleOn) setRouteType('shuttle', false);
+    state.mode = 'orbit';
+    jumpTo('interchange', {instant:true});
+  });
+  const motion = document.getElementById('live-campus');
+  function reflectMotion() {
+    motion.setAttribute('aria-pressed', String(live));
+    motion.querySelector('span').textContent = live ? 'On' : 'Off';
+  }
+  reflectMotion();
+  motion.addEventListener('click', () => {
+    repaint = true;
+    live = !live;
+    try { localStorage.setItem('cuhk-motion', live ? 'on' : 'off'); } catch {}
+    reflectMotion();
+  });
+  document.addEventListener('visibilitychange', () => {
+    state.lastTs = 0;
+    repaint = true;
+  });
+  runtime.renderer.domElement.addEventListener('webglcontextrestored', () => { repaint = true; });
   document.querySelectorAll('.mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       setDrawer(false);
@@ -1735,6 +1896,7 @@ function bindUi() {
     els.labelsBtn.setAttribute('aria-pressed', state.labelsOn ? 'true' : 'false');
   });
   els.routeBtn.addEventListener('click', () => {
+    repaint = true;
     state.routeOn = !state.routeOn;
     els.routeBtn.setAttribute('aria-pressed', state.routeOn ? 'true' : 'false');
     if (routeLine) routeLine.visible = false;
@@ -1875,16 +2037,25 @@ function bindInput() {
     const tap = !state.pointer.dragged;
     const wasGuide = state.pointer.mode === 'guide';
     state.pointer = null;
+    if (tap && !walkPicker.hidden) walkAt(ev);
     if (tap && wasGuide) takeControl(runtime.camera.position.y > 6 ? 'orbit' : 'walk');
   });
 
   window.addEventListener('keydown', (ev) => {
+    if (ev.code === 'Escape' && !document.querySelector('dialog[open]') && !els.drawer.classList.contains('is-open')) {
+      if (selectedBuilding) document.getElementById('place-close').click();
+      picking(false);
+    }
     if (ev.target.closest('input, textarea, select, button, summary')) return;
     state.keys.add(ev.code);
     if (ev.code === 'Space' && state.mode === 'guide') {
       ev.preventDefault();
       els.playBtn.click();
     }
+  });
+  window.addEventListener('blur', () => {
+    state.keys.clear();
+    state.walkHold = state.pointer = null;
   });
   window.addEventListener('keyup', (ev) => state.keys.delete(ev.code));
   window.addEventListener('resize', resize);
@@ -1895,7 +2066,17 @@ function bindInput() {
 }
 
 function drawFrame(ts) {
-  const dt = Math.min(0.05, (ts - (state.lastTs || ts)) / 1000);
+  const elapsed = Math.max(0, Math.min(.25, (ts - (state.lastTs || ts)) / 1000));
+  const dt = Math.min(.05, elapsed);
+  const outside = state.sceneKey === 'route' && !isInteriorView();
+  const moving = outside && live && !document.hidden;
+  if (moving) {
+    runtime.route.userData.interchange.update(elapsed);
+    campusRailway.group.userData.update(elapsed);
+    highwayRoot.userData.update(elapsed);
+    coastlineRoot.userData.update(elapsed);
+  }
+  campusRoutes.traffic(moving ? elapsed : 0, outside && state.mode !== 'guide');
   state.lastTs = ts;
   updateFly(ts);
   if (state.mode === 'guide' && state.playing && !state.flying) {
@@ -1915,6 +2096,13 @@ function drawFrame(ts) {
     if (!shuttleTour?.following && !shuttleTour?.overview) clampOrbitTarget();
   }
   updateCampusFog();
+  if (!mapTools.hidden) {
+    const angle = Math.round(1000 * controls.getAzimuthalAngle()) / 1000;
+    if (angle !== compassAngle) {
+      compassAngle = angle;
+      compass.style.transform = 'rotate(' + angle + 'rad)';
+    }
+  }
   stepWalk(dt);
   if (campusRoutes && campusRoutes.update) {
     campusRoutes.update(dt, {
@@ -1927,10 +2115,25 @@ function drawFrame(ts) {
   updateRouteRibbon(ts);
   if (stationBackdrop) {
     // The station walk includes a close-up hospital. Show one model at a time.
+    const {x,z} = runtime.camera.position;
     stationBackdrop.visible = state.mode === 'guide'
-      || (state.mode === 'walk' && runtime.camera.position.x > -31);
+      || (state.mode === 'walk' && stationFloor(x,z) && x > -31);
     if (medicalCentre) medicalCentre.visible = !stationBackdrop.visible;
   }
+  // The labels can finish fading without submitting the whole campus
+  // again when the user has paused ambient motion. Retain live route
+  // overlays, damping, touch input, daylight and resize invalidations.
+  const camera = runtime.camera;
+  camera.updateMatrixWorld();
+  if (!moving && !state.playing && !state.shuttleOn && !state.routeOn && !state.walkingOn
+      && !repaint && paintedView.equals(camera.matrixWorld) && paintedProjection.equals(camera.projectionMatrix)) {
+    updateLabels();
+    return;
+  }
+  repaint = false;
+  paintedView.copy(camera.matrixWorld);
+  paintedProjection.copy(camera.projectionMatrix);
+  campusRoot.userData.forestDetail(camera);
   renderExplore(state.sceneKey === 'route' && state.mode !== 'guide' && !isInteriorView()
     ? sunlight.direction : null, surfaces.terrain);
   // applyExploreScene paints the Rev 91 beige sky; restore campus daylight after it.
@@ -1995,6 +2198,7 @@ async function boot() {
   });
   surfaces = createSurfaces(campusRoot.userData.getTerrainY);
   surfaces.addRoads(campusRoads);
+  for (const geometry of runtime.route.userData.paving) surfaces.add(geometry, 'station');
   solidWall = makeBuildingClearance([
     ...campusRoot.userData.solidFootprints,
     ...extraClearance.filter(item => item.blocksWalks),
@@ -2027,6 +2231,7 @@ async function boot() {
     getGroundY,
     sampler: campusSampler,
   });
+  indexLandings(central, surfaces);
   const chungChi = createChungChiAcademicLandmarks(THREE, {
     campusData,
     getGroundY,
@@ -2124,7 +2329,7 @@ async function boot() {
     roadGeometry: campusRoads.getObjectByName('campus-roads').geometry,
     toScene: surveyToScene,
   });
-  runtime.scene.add(campusRoutes.group);
+  runtime.scene.add(campusRoutes.group, campusRoutes.ambient);
   setRouteType('walking', false);
   setRouteType('shuttle', false);
   hideRev91Fillers(runtime.route);
@@ -2156,7 +2361,7 @@ async function boot() {
 
     // Snapshot moving and gated roots before any hierarchy mutations. Never
     // batch while traversing an Object3D's live children array.
-    const vehicles = [];
+    const vehicles = [...runtime.route.userData.interchange.vehicles, ...coastlineRoot.userData.boats];
     highwayRoot.traverse((obj) => {
       if (obj.isGroup && isTrafficObject(obj)) vehicles.push(obj);
     });
@@ -2174,7 +2379,7 @@ async function boot() {
 
     // Protect independently animated and user-toggleable objects even when
     // they are currently visible and otherwise eligible for static batching.
-    const skipObjects = new Set(trainRoots);
+    const skipObjects = new Set([...trainRoots, ...vehicles]);
     for (const obj of [routeLine, corridorLine, routeRibbon, corridorRibbon]) {
       if (obj) skipObjects.add(obj);
     }
@@ -2212,6 +2417,13 @@ async function boot() {
       batchStats.push(batchStaticGroup(THREE, vehicle));
     }
 
+    addFleetDetail(THREE, runtime.route.userData.interchange.vehicles,
+      group => batchStaticGroup(THREE, group));
+    // Moving vehicles are never a standing surface or a permanent wall.
+    for (const car of runtime.route.userData.interchange.vehicles) {
+      car.traverse(obj => { obj.raycast = () => {}; });
+    }
+
     // Cars move independently along the railway curves. Never merge across
     // car boundaries or replace the Object3Ds referenced by the animator.
     for (const train of trainRoots) {
@@ -2238,10 +2450,11 @@ async function boot() {
   buildLabels();
   buildCampusLabels();
   bindDaylight(value => {
+    repaint = true;
     sunlight = value;
     updateCampusFog();
   });
-  bindUi();
+  bindUi(routesData);
   bindInput();
   // The station view renders a much smaller part of campus on first load.
   jumpTo('overview', { instant: true });
@@ -2265,6 +2478,7 @@ async function boot() {
       waypointId: state.waypointId,
       guideT: state.guideT,
       playing: state.playing,
+      live,
       labelsOn: state.labelsOn,
       routeOn: state.routeOn,
       walkingOn: state.walkingOn,

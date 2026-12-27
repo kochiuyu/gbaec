@@ -4,7 +4,7 @@ import { arrivalGuide, entranceChoices, tactileGuide, buildingPhoto, entranceGui
 import catalog from '../data/cuhk-buildings.json' with { type: 'json' };
 import data from '../data/cuhk-routes.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
-import { createBuildingPlanner, placeId, walkingStart } from '../building-planner.js';
+import { createBuildingPlanner, placeId, walkingStart, nearbyStops } from '../building-planner.js';
 import { isPaid, operates, periods } from '../shuttle-planner.js';
 
 const ids = catalog.places.map(placeId).sort();
@@ -226,3 +226,16 @@ for (const period of Object.keys(periods)) {
 }
 console.log('PASS', pairs, 'ordered pairs,', shared, 'shared approaches,', rides,
   'bus options including', changes, 'with transfers, all service and visitor filters');
+
+// Card distances and the walk button must use the displayed entrance,
+// including manual-only arrivals. Report distinct stop names.
+for (const id of ids) {
+  for (const { key } of entranceChoices(id)) {
+    const start = walkingStart(id, key);
+    assert(start && start[0] === location(key), key);
+    const [first, second] = nearbyStops(id, key, data.stops);
+    assert(first.stop.name !== second.stop.name);
+    assert(first.metres >= 0 && first.metres <= second.metres);
+  }
+}
+console.log('PASS selected doors and nearby bus stops for', ids.length, 'places');

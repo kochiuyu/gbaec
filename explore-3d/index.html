@@ -173,6 +173,11 @@
       <p id="building-count" role="status" hidden></p>
       <div id="building-results" hidden></div>
       <button id="building-directions" type="button" aria-haspopup="dialog">Building directions <span>Walk or take a bus →</span></button>
+      <button type="button" id="live-campus" aria-pressed="true">
+        <strong>Live campus</strong><span>On</span>
+        <small>Simulated traffic, trains and harbour motion</small>
+      </button>
+      <button type="button" id="view-traffic">View the interchange by CYT <span aria-hidden="true">→</span></button>
       <fieldset id="daylight">
         <legend>Time of day <span>Hong Kong time</span></legend>
         <div>
@@ -217,6 +222,32 @@
       <button type="button" id="walk-advance" class="walk-advance">Next landmark</button>
     </div>
 
+    <section id="place-card" aria-labelledby="place-title" hidden>
+      <button id="place-close" type="button" aria-label="Close building details">×</button>
+      <h2 id="place-title"></h2>
+      <p id="place-subtitle"></p>
+      <div class="place-actions">
+        <button type="button" id="place-from" aria-haspopup="dialog">From here</button>
+        <button type="button" id="place-to" aria-haspopup="dialog">To here</button>
+        <button type="button" id="place-walk">Walk here</button>
+      </div>
+      <label id="place-arrivals">Entrance<select id="place-door"></select></label>
+      <p id="place-note"></p>
+      <strong>Walk to a bus stop</strong>
+      <ul id="place-stops"></ul>
+    </section>
+    <div id="map-tools" role="group" aria-label="Map controls" hidden>
+      <button type="button" id="map-north" title="Face north" aria-label="Face north">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 9 17l7-2 7 2Z" fill="#c43948"/><path d="m16 31-7-14 7-2 7 2Z" fill="#9fa3b4"/></svg>
+      </button>
+      <button type="button" id="map-in" aria-label="Zoom in" title="Zoom in">+</button>
+      <button type="button" id="map-out" aria-label="Zoom out" title="Zoom out">−</button>
+    </div>
+    <button type="button" id="pick-walk" hidden aria-pressed="false">Choose walk start</button>
+    <div id="walk-picker" hidden>
+      <button type="button" id="walk-centre">Start at centre</button>
+      <button type="button" id="walk-cancel">Cancel</button>
+    </div>
     <button type="button" id="full-campus">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3"/></svg>
       Full campus

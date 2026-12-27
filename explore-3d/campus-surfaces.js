@@ -52,7 +52,9 @@ export function createSurfaces(terrain) {
       const v = (dz * (p[b] - p[a]) - dx * (p[b + 2] - p[a + 2])) / det;
       if (v < -1e-5 || u + v > 1.00001) continue;
       const surface = p[a + 1] * (1 - u - v) + p[b + 1] * u + p[c + 1] * v;
-      if (surface <= ceiling && surface > y) y = surface;
+      // A solid terrace has no passable space underneath. Return its top
+      // even on a high step so collision checks can stop at its edge.
+      if ((surface <= ceiling || f.kind === 'terrace') && surface > y) y = surface;
     }
     return y;
   }

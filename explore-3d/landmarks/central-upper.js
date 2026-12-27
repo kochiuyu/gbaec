@@ -1039,7 +1039,10 @@ function buildMall(THREE, mats, getGroundY) {
   const [deckX, deckZ] = surveyToScene(135, 1739);
   const foundationH = grade.top - grade.bottom - 0.16;
   box(THREE, g, 142 * SCALE, foundationH, 36 * SCALE, mats.graniteDark, deckX, grade.bottom + foundationH / 2, deckZ, false);
-  box(THREE, g, 142 * SCALE, 0.16, 36 * SCALE, mats.granite, deckX, yMall - 0.08, deckZ, false);
+  // The raised mall has a solid foundation. Its top replaces the hillside
+  // for pedestrians, including the entrances on the north side of the mall.
+  const deck = box(THREE, g, 142 * SCALE, 0.16, 36 * SCALE, mats.granite, deckX, yMall - 0.08, deckZ, false);
+  deck.userData.walkDeck = 'terrace';
   for (const side of [-1, 1]) {
     box(THREE, g, 142 * SCALE, 0.022, 0.48 * SCALE, mats.graniteLite, deckX, yMall + 0.011, deckZ + side * 16.9 * SCALE, false);
   }
@@ -1056,7 +1059,9 @@ function buildMall(THREE, mats, getGroundY) {
     for (let i = 0; i < count; i++) {
       const [x, z] = surveyToScene(edge + (i + 0.5) * tread, 1739);
       const top = yMall + (endY - yMall) * (i + 1) / count;
-      box(THREE, g, tread * SCALE, top - baseY, 26.4 * SCALE, i % 2 ? mats.granite : mats.graniteLite, x, (top + baseY) / 2, z, false);
+      const step = box(THREE, g, tread * SCALE, top - baseY, 26.4 * SCALE,
+        i % 2 ? mats.granite : mats.graniteLite, x, (top + baseY) / 2, z, false);
+      step.userData.walkDeck = 'terrace';
     }
   }
 
@@ -1065,6 +1070,7 @@ function buildMall(THREE, mats, getGroundY) {
     const [x, z] = surveyToScene(east + 3.6, south);
     const y = getGroundY(x, z);
     const slab = box(THREE, g, 7.2 * SCALE, 0.18, 26.4 * SCALE, mats.granite, x, y + 0.38, z, false);
+    slab.userData.walkDeck = 'terrace';
     slab.material.polygonOffset = true;
     slab.material.polygonOffsetFactor = -1;
     slab.material.polygonOffsetUnits = -1;
