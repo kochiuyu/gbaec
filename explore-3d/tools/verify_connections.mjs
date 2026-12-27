@@ -132,6 +132,9 @@ console.log('PASS Ho Tim footprint and height on a slope');
 // These buildings each have a different platform on the slope.
 chungChi.updateMatrixWorld(true);
 for (const [id, name, surveyId] of [
+  [34, 'ho-sin-hang-engineering', 'cuhk-ho-sin-hang'],
+  [40, 'william-mong-engineering', 'cuhk-mong-engineering'],
+  [41, 'academic-building-1', 272621],
   [44, 'esther-lee-block', 128868],
   [45, 'lee-hysan-concert-hall'],
   [46, 'chung-chi-admin', 245028],
@@ -151,6 +154,8 @@ for (const [id, name, surveyId] of [
   [64, 'chung-chi-staff-quarters-c', 120021],
   [77, 'innoport', 'cuhk-innoport'],
   [78, 'wen-lin-tang', 129291],
+  [178, 'leung-fung-yee-building'],
+  [179, 'kunkle-student-centre', 331187],
 ]) {
   const model = chungChi.getObjectByName(name);
   const slab = model.getObjectByName(name + '-roof');
@@ -165,6 +170,18 @@ for (const [id, name, surveyId] of [
   }
 }
 console.log('PASS Chung Chi roof slabs and replacement footprints');
+
+// Both ends of the engineering bridge share the same deck. The east
+// exit at Mong is six floor pitches below the bridge and clears the road.
+const mongHall = chungChi.getObjectByName('william-mong-engineering');
+const deckY = chungChi.getObjectByName('engineering-footbridge').position.y;
+const tower = harbour.buildings.find(b => b.id === 'cuhk-mong-engineering');
+const pitch = tower.h * .55 / tower.floors;
+assert(Math.abs(mongHall.position.y + 8*pitch - deckY) < .001);
+assert(Math.abs(mongHall.position.y + 2*pitch - 27.35) < .05);
+const kunkle = chungChi.getObjectByName('kunkle-student-centre-roof');
+assert(new THREE.Box3().setFromObject(kunkle, true).min.y > 26.55 + 2.4);
+console.log('PASS Mong floor alignment and Kunkle upper bridge headroom');
 
 const pk = group.userData.connections.features.find(([id]) => id === 191770423);
 assert.equal(pk[1], 54);
