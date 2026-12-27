@@ -8,7 +8,28 @@ The [CUHK campus map](https://www.cuhk.edu.hk/en/campus/cuhk-campus-map.html) an
 
 The first review identified 28 approaches. The next pass checked the remaining 150 directory and local records against the campus map, the model and the available photos. Of these, 118 have a CUHK directory image. Twelve numbered places and the 20 local records lack that source. The second pass adds 12 named approaches, giving 40 overall. It leaves 138 explicitly approximate, including nine destinations described as grounds. A named approach identifies a side or landing. All precise coordinates are model estimates.
 
-### Seventh review and current coverage
+### Eighth review and current coverage
+
+Of 178 destinations, **160 have a named outdoor approach**, one has floor guidance with approximate locations, eight have unconfirmed doors and nine are grounds. **62 destinations offer 130 selectable arrivals**. These include approaches to different doors, outdoor meeting places and alternative stops. A named approach can lead to a lane or steps where the visitor should meet a resident. It does not establish a public right of access.
+
+This review covered the previous 14 unconfirmed records and Chan Chun Ha Hostel. The pull request includes a 15-site register, source links, Lands Department aerial overlays and matched 3D views. At sites where aerial imagery shows construction, use completed-building photographs to interpret the façade. All threshold coordinates and outdoor stair geometry are estimates.
+
+| Site | Evidence and routing decision |
+|---|---|
+| Choi Kai Yau Residence | CUHK identifies the [main entrance of the North Block](https://www.cpr.cuhk.edu.hk/en/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/). The [entrance photo](https://www.cpr.cuhk.edu.hk/wp-content/uploads/newscentre/pressrelease/06_UC-Choi-Kai-Yau-Residence_XU-Liang-Leon_entrance-night.jpg) shows the lobby facing the college. Use the steps to the east façade or meet on the college path. |
+| Mona Shaw Hall | The [completed hostel](https://www.cdo.cuhk.edu.hk/portfolio/student-hostel-at-shaw-college/) has a [glazed opening](https://www.cdo.cuhk.edu.hk/wp-content/uploads/2021/05/Mona-Shaw-Hall-scaled.jpg) west of the covered passage. Add a second flight from the lane to the angled south façade. Keep the passage as an alternative. Check access with Shaw College. |
+| University Fitness Room | The PE Unit places the [fitness room](https://www.peu.cuhk.edu.hk/en/facilities/fitness-room/the-university-fitness-room/) and [annex](https://www.peu.cuhk.edu.hk/en/facilities/fitness-room/university-fitness-room-annex/) inside the [University Sports Centre](https://www.cdo.cuhk.edu.hk/portfolio/extension-of-university-sports-centre/). Directory facility 91 also identifies building 30 as the host. Route both to H21 G/F and direct annex visitors to the new wing. Directory facilities 430 and 431 identify water dispensers. Keep the trackside point for meeting only. |
+| Staff Quarters S (72) and University Residences 16 and 17 (124, 125) | Use the north junction east of Lee Shu Pui Hall for [S](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/72.jpg). Tree cover obscures the door. For [16](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/124.jpg) and [17](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/125.jpg) use Residence Lane 4 or the lane by the shared public car park (directory facility 153). Photos show a raised court and stairs. Confirm access beyond the lane with the resident. |
+| Chan Chun Ha Hostel (99) | CUHK lists [G/F and 10/F entrances](https://wacc.osa.cuhk.edu.hk/accessibility-accessible-entrance-upper/) and a [tactile path from 10/F](https://wacc.osa.cuhk.edu.hk/accessibility-tactile-path_new/). Align the uphill landing with the directory stop's south coordinate, 1475.7 m. Offer the [shuttle](https://transport.cuhk.edu.hk/wp-content/uploads/documents/Shuttle.pdf) south of the court and the [paid minibus](https://transport.cuhk.edu.hk/wp-content/uploads/documents/PSLB.pdf) to the north as separate meeting points. Neither source ties each floor to a particular outside landing. Keep both approaches approximate. |
+
+Eight doors remain unconfirmed. Keep the following destinations outside and check with the host before travelling.
+
+- At the receiving stations (43 and 149) use Sweetheart Path or the Phase 3 waterfront junction. The [institute office](https://www.iseis.cuhk.edu.hk/en/contact.html) is separate from the receivers.
+- Construction makes older views of Staff Quarters E (76) and University Residence 4 (117) unreliable. Avoid the gate at the former quarters. The station piazza is another meeting point.
+- For Sports Field Annex 1 (133) offer the trackside roof and the verge at the CUHK pin. For Estates (142) offer the courts and Campus Circuit East stop. Directory facility 338 is a recycling point.
+- Stay outside the [Block 2 work site](https://www.cdo.cuhk.edu.hk/portfolio/centralised-general-research-laboratory-complex-block-2/) and [Dangerous Goods Stores](https://www.cdo.cuhk.edu.hk/portfolio/construction-of-new-dg-stores-for-compressed-gases-on-campus/). Service doors and architectural renderings cannot establish visitor access.
+
+### Seventh review
 
 Of 178 destinations, **154 have a named outdoor approach**, one has floor guidance with approximate locations, 14 have unconfirmed doors and nine are grounds. **54 destinations offer 112 selectable arrivals**, including alternative entrances, shared buildings and outdoor meeting points. The planner uses the listed host entrance for an indoor venue unless a visitor explicitly chooses a different meeting place. Walking distances end outdoors.
 

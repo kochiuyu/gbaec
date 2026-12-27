@@ -2379,9 +2379,10 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
   const terrain = data.terrain;
   const occ = makeOccupancy(data);
 
-  const crowns = [[], [], []];
+  // Keep crowns and trunks in the same spatial cells. Instance colours
+  // let each visible cell draw every summer shade in a single pass.
+  const cells = new Map();
   const autumn = [];
-  const trunks = [];
   function plantCrown(east, south, n, sizeClass) {
     if (occ.blocked(east, south, sampler) || onRoad?.(east, south, 0.55)) return;
     const [x, z] = surveyToScene(east, south);
@@ -2392,9 +2393,15 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
       scale: (hillside ? 2.35 : 1.95) + sizeClass * 0.42 + n * 0.5,
       shade: Math.floor(hash2(east + 1.7, south - 2.2) * FOLIAGE.length),
     };
+    const key = Math.floor(x / 168) + ',' + Math.floor(z / 168);
+    let cell = cells.get(key);
+    if (!cell) {
+      cell = { crowns: [], trunks: [] };
+      cells.set(key, cell);
+    }
     if (n > 0.9 && nearRingBounds(east, south, occ.lakeRing, 36) && distToRing(east, south, occ.lakeRing) < 36) autumn.push(item);
-    else crowns[sizeClass].push(item);
-    trunks.push({ x, y, z, sc: 0.85 + n * 0.35 });
+    else cell.crowns.push(item);
+    cell.trunks.push(item);
   }
 
   const groveStep = 16.8;
@@ -2415,37 +2422,40 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
 
   const dummy = new THREE.Object3D();
   const crownGeo = new THREE.IcosahedronGeometry(1, 1);
+  const crownMat = new THREE.MeshStandardMaterial({
+    roughness: 0.94, metalness: 0, emissive: 0x102010, emissiveIntensity: 0.035,
+  });
+  const shades = FOLIAGE.map(color => new THREE.Color(color));
+  const trunkGeo = new THREE.CylinderGeometry(0.08, 0.14, 1.35, 5);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 0.94 });
   let canopyCount = 0;
-  crowns.forEach((bucket, sizeClass) => {
-    FOLIAGE.forEach((color, shade) => {
-      const items = bucket.filter((item) => item.shade === shade);
-      if (!items.length) return;
-      const mesh = new THREE.InstancedMesh(
-        crownGeo,
-        new THREE.MeshStandardMaterial({
-          color,
-          roughness: 0.94,
-          metalness: 0,
-          emissive: 0x102010,
-          emissiveIntensity: 0.035,
-        }),
-        items.length
-      );
-      items.forEach((item, i) => {
+  for (const [key, { crowns, trunks }] of cells) {
+    if (crowns.length) {
+      const mesh = new THREE.InstancedMesh(crownGeo, crownMat, crowns.length);
+      crowns.forEach((item, i) => {
         dummy.position.set(item.x, item.y + 1.85 + item.scale * 0.22, item.z);
-        dummy.scale.set(item.scale * 1.05, item.scale * 0.31, item.scale * 1.00);
+        dummy.scale.set(item.scale * 1.05, item.scale * 0.31, item.scale);
         dummy.rotation.set(item.n * 0.2, item.n * Math.PI * 2, item.n * 0.15);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
+        mesh.setColorAt(i, shades[item.shade]);
       });
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.castShadow = false;
-      mesh.frustumCulled = false;
-      mesh.name = `campus-forest-crown-${sizeClass}-${shade}`;
+      mesh.name = 'campus-forest-crown-' + key;
       group.add(mesh);
-      canopyCount += items.length;
+      canopyCount += crowns.length;
+    }
+    const mesh = new THREE.InstancedMesh(trunkGeo, trunkMat, trunks.length);
+    trunks.forEach((item, i) => {
+      const scale = 0.85 + item.n * 0.35;
+      dummy.position.set(item.x, item.y + 0.68 * scale, item.z);
+      dummy.scale.setScalar(scale);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
     });
-  });
+    mesh.name = 'campus-forest-trunks-' + key;
+    group.add(mesh);
+  }
 
   if (autumn.length) {
     const mesh = new THREE.InstancedMesh(
@@ -2460,30 +2470,9 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     });
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.frustumCulled = false;
     mesh.name = 'campus-forest-autumn';
     group.add(mesh);
     canopyCount += autumn.length;
-  }
-
-  if (trunks.length) {
-    const trunkMesh = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.08, 0.14, 1.35, 5),
-      new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 0.94 }),
-      trunks.length
-    );
-    trunks.forEach((trunk, i) => {
-      dummy.position.set(trunk.x, trunk.y + 0.68 * trunk.sc, trunk.z);
-      dummy.scale.setScalar(trunk.sc);
-      dummy.rotation.set(0, 0, 0);
-      dummy.updateMatrix();
-      trunkMesh.setMatrixAt(i, dummy.matrix);
-    });
-    trunkMesh.instanceMatrix.needsUpdate = true;
-    trunkMesh.frustumCulled = false;
-    trunkMesh.name = 'campus-forest-trunks';
-    group.add(trunkMesh);
   }
 
   group.userData.treeCount = canopyCount;

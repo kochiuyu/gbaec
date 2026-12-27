@@ -181,7 +181,7 @@
     {"name": "Choi Kai Yau Residence", "zh": "蔡繼有宿舍", "area": 6, "survey": [-52.68, 1624.75], "roofY": 78.33},
     {"name": "Mona Shaw Hall", "zh": "逸華樓", "area": 5, "survey": [-276.63, 1284.84], "roofY": 40.51},
     {"name": "Centralized General Research Laboratory Complex (Block 2)", "zh": "綜合科研實驗室大樓第二座", "area": 13, "survey": [-13.5, 903.0], "roofY": 13.56},
-    {"name": "University Gymnasium", "zh": "大學健身室", "area": 1, "survey": [778.75, 1710.71], "roofY": 13.95},
+    {"name": "University Fitness Room", "zh": "中大健身室", "area": 1, "aliases": "University Gymnasium 大學健身室 University Fitness Room Annex 健身室新翼", "survey": [681.0, 1834.0], "roofY": 21.48},
     {"name": "Li Koon Chun Hall", "zh": "李冠春堂", "area": 2, "survey": [265.17, 2201.75], "roofY": 21.53},
     {"name": "New Asia College Clock Tower", "zh": "新亞書院鐘樓", "area": 3, "survey": [518.0, 1557.0], "roofY": 74.81},
     {"name": "New Asia Water Tower", "zh": "新亞水塔", "area": 3, "landmark": "new-asia-water-tower", "aliases": "Gentleman Tower", "survey": [427, 1604.5], "lift": 20},

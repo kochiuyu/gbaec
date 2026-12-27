@@ -1920,9 +1920,9 @@ async function readMap(path) {
 
 async function boot() {
   await loading(2, 'Reading campus data');
-  const [foot, campusData, osmRoads, routesData, coastData, scienceParkData] = await Promise.all([
+  const [foot, campusData, osmRoads, routesData, coastData] = await Promise.all([
     './scene/lae-cyt-footprint.json', './data/cuhk-campus.json', './data/cuhk-osm-roads.json',
-    './data/cuhk-routes.json', './data/tolo-coastline.json', './data/science-park-exteriors.json',
+    './data/cuhk-routes.json', './data/tolo-coastline.json',
   ].map(readMap));
   await loading(3, 'Preparing University Station and CYT');
   await init(foot, els.viewport);
@@ -2004,7 +2004,7 @@ async function boot() {
   indexLandings(shawWest, surfaces);
   await loading(7, 'Adding Science Park and the waterfront');
   const sciencePark = await createScienceParkLandmarks(THREE, {
-    scienceParkData,
+    scienceParkData: scienceParkExteriors,
     onRoad,
     campusData,
     getGroundY,

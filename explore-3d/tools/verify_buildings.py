@@ -23,6 +23,9 @@ def verify_buildings(page, press):
                        ('InnoPort', 'C30'), ('Minor Staff Quarters 1', 'H18')]:
         search.fill(term)
         assert page.locator(f'#building-results [data-code="{code}"]').count() >= 1
+    for name in ['University Gymnasium', 'Fitness Room Annex', '中大健身室']:
+        search.fill(name)
+        assert 'University Fitness Room' in results.first.text_content()
     search.fill('H4')
     assert page.locator('#building-results [data-code="H4"]').count() == 2
     search.fill('鄭裕彤樓')
@@ -164,6 +167,32 @@ def verify_directions(page, press):
     assert 'Sino Building' in walk.text_content() and 'T.C. Cheng' in walk.text_content()
     page.select_option(arrival, 'place-Si Yuan Amenities Centre')
     assert walk.locator('a[href$="facilities/37.jpg"]').count() == 1
+    page.select_option(start, 'place-Mona Shaw Hall')
+    page.select_option(end, 'place-Choi Kai Yau Residence')
+    assert 'glazed frontage' in walk.text_content() and 'North Block main entrance' in walk.text_content()
+    assert walk.locator('a[href$="entrance-night.jpg"]').count() == 1
+    page.select_option(departure, 'place-mona-passage')
+    page.select_option(arrival, 'place-choi-court')
+    assert 'covered opening' in walk.text_content() and 'head of the steps' in walk.text_content()
+    press('#trip-swap')
+    assert page.locator(departure).input_value() == 'place-choi-court'
+    assert page.locator(arrival).input_value() == 'place-mona-passage'
+    page.select_option(start, 'place-University Fitness Room')
+    page.select_option(end, 'place-30')
+    assert 'Shared approach' in walk.text_content() and 'new wing' in walk.text_content()
+    page.select_option(end, 'place-99')
+    assert page.locator(arrival + ' option').count() == 4
+    page.select_option(arrival, 'place-99-minibus')
+    assert walk.locator('a[href$="PSLB.pdf"]').count() == 1
+    page.select_option(arrival, 'place-99-shuttle')
+    assert walk.locator('a[href$="Shuttle.pdf"]').count() == 1
+    assert page.locator('#trip-dialog').evaluate('el => el.scrollWidth <= el.clientWidth')
+    page.select_option(arrival, 'place-99')
+    page.select_option(start, 'place-124')
+    page.select_option(end, 'place-125')
+    page.select_option(departure, 'place-res-16-17')
+    page.select_option(arrival, 'place-res-16-17')
+    assert 'Shared approach' in walk.text_content()
     page.select_option(start, 'place-Science Centre Lecture Hall')
     page.select_option(end, 'place-99')
     assert page.locator(departure).input_value() == 'place-Charles Kuen Kao Building'

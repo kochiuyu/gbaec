@@ -17,6 +17,10 @@ complex. Several entries can therefore share one 3D model.
   the named models in `landmarks/` and the harbour survey provide additional
   locations. Keep former directory names searchable when a use or name changes.
   Examples include InnoPort, International Houses 4 and 5, and Mei Yun Tang.
+- The [University Fitness Room](https://www.peu.cuhk.edu.hk/en/facilities/fitness-room/the-university-fitness-room/)
+  and [annex](https://www.peu.cuhk.edu.hk/en/facilities/fitness-room/university-fitness-room-annex/)
+  share the H21 sports centre roof and entrance. Keep University Gymnasium
+  as a search alias. The trackside huts remain a separate meeting point.
 - [CW Chu College](https://cwchu.cuhk.edu.hk/about-cw-chu-college/college-premises/)
   identifies Feng Yu as the central block. From the piazza looking south,
   the Ina Chan Ho wing is on the left and the Chu wing on the right.

@@ -464,23 +464,34 @@ function buildBatch(THREE, bucket, invTargetMatrix, name, repMat) {
 // Use all three corners for bounds, including long triangles across cells.
 function splitWideBatch(THREE, mesh, size) {
   const geo = mesh.geometry;
-  if (!size || mesh.material.transparent || geo.index.count < 220000 ||
-      geo.boundingSphere.radius < size * 3) return [mesh];
+  if (!size || mesh.material.transparent || geo.index.count < 54000 ||
+      geo.boundingSphere.radius < size * 1.25) return [mesh];
 
   const cells = new Map();
   const p = geo.attributes.position.array, index = geo.index.array;
-  const vertex = new THREE.Vector3();
+  // Count once, then scatter into exact-sized buffers. A large batch
+  // can contain hundreds of thousands of indices even in a single cell.
   const stride = 2 + Math.ceil((geo.boundingBox.max.x - geo.boundingBox.min.x) / size);
-  for (let i = 0; i < index.length; i += 3) {
+  const keyAt = i => {
     const v = index[i] * 3;
-    const key = Math.floor(p[v] / size) + stride * Math.floor(p[v + 2] / size);
+    return Math.floor(p[v] / size) + stride * Math.floor(p[v + 2] / size);
+  };
+  for (let i = 0; i < index.length; i += 3) {
+    const key = keyAt(i);
     let cell = cells.get(key);
     if (!cell) {
-      cell = { indices: [], bounds: new THREE.Box3() };
+      cell = { count: 0, offset: 0, bounds: new THREE.Box3() };
       cells.set(key, cell);
     }
-    cell.indices.push(index[i], index[i + 1], index[i + 2]);
+    cell.count += 3;
+  }
+  if (cells.size < 2) return [mesh];
+  for (const cell of cells.values()) cell.indices = new Uint32Array(cell.count);
+  const vertex = new THREE.Vector3();
+  for (let i = 0; i < index.length; i += 3) {
+    const cell = cells.get(keyAt(i));
     for (let j = i; j < i + 3; j++) {
+      cell.indices[cell.offset++] = index[j];
       cell.bounds.expandByPoint(vertex.fromArray(p, index[j] * 3));
     }
   }
@@ -489,7 +500,7 @@ function splitWideBatch(THREE, mesh, size) {
     part.name += '-section-' + i;
     const geometry = part.geometry = new THREE.BufferGeometry();
     for (const [key, attribute] of Object.entries(geo.attributes)) geometry.setAttribute(key, attribute);
-    geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
     geometry.boundingBox = bounds;
     geometry.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
     return part;

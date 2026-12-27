@@ -11,6 +11,7 @@
  * onto the approved hero rails so the corridor stays seamless.
  */
 import * as THREE from 'three';
+import { instanceRuns } from './static-batch.js';
 
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
@@ -677,26 +678,24 @@ function addSleepers(group, samples, mats) {
   const count = Math.max(1, Math.floor(length / spacing));
   const dummy = new THREE.Object3D();
   const geo = new THREE.BoxGeometry(1.48, 0.075, 0.17);
-  const mesh = new THREE.InstancedMesh(geo, mats.sleeper, count * 2);
-  mesh.name = 'east-rail-sleepers';
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  let n = 0;
+  const ties = [];
   for (let i = 0; i < count; i++) {
     const p = sampleAlong(samples, i * spacing + 0.2);
-    if (p.hero) continue;
+    if (!p.hero) ties.push(p);
+  }
+  const place = instanceRuns(THREE, group, geo, mats.sleeper, 'east-rail-sleepers',
+    ties.length * 2, 384, { castShadow: true, receiveShadow: true });
+  let n = 0;
+  for (const p of ties) {
     const nx = Math.cos(p.yaw);
     const nz = -Math.sin(p.yaw);
     for (const track of [-TRACK_SEP, TRACK_SEP]) {
       dummy.position.set(p.x + nx * track, p.y + 0.125, p.z + nz * track);
       dummy.rotation.set(0, p.yaw, 0);
       dummy.updateMatrix();
-      mesh.setMatrixAt(n++, dummy.matrix);
+      place(n++, dummy.matrix);
     }
   }
-  mesh.count = n;
-  mesh.instanceMatrix.needsUpdate = true;
-  group.add(mesh);
 }
 
 function sampleAlong(samples, s) {
