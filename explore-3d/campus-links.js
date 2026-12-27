@@ -440,6 +440,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
       'place-1', 'place-3-south', 'place-19', 'place-31', 'place-39', 'place-80', 'place-88',
       'place-10', 'place-37-east', 'place-50-west',
       'place-129', 'place-172', 'place-Feng Yu Building',
+      'place-105', // Yat Sen Hall has a walk-through portal at the end of this path.
     ].includes(link.id)) {
       porch(run.at(-1), trim, glass, metal);
     }

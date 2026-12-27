@@ -1041,3 +1041,37 @@
   #walk-title { font-size: .95rem; }
   #walk-picker div button { min-height: 2.25rem; font-size: .82rem; }
 }
+
+#passage-card {
+  position: absolute;
+  z-index: 8;
+  right: var(--hud-right);
+  bottom: var(--hud-bottom);
+  width: min(15rem, calc(100% - 12rem));
+  padding: .65rem;
+  background: rgba(255,255,255,.96);
+  color: var(--plum);
+  border: 1px solid var(--line);
+  border-radius: .9rem;
+  box-shadow: var(--shadow);
+  font-size: .91rem;
+}
+#passage-card span { display: block; font-size: .8rem; color: var(--ink-soft); }
+#passage-card button {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: .4rem;
+  border-radius: .6rem;
+  padding: .35rem;
+  background: var(--plum);
+  color: white;
+  font-weight: 650;
+  cursor: pointer;
+}
+#passage-card button:hover { background: var(--plum-deep); }
+@media (max-width: 480px) {
+  #passage-card { width: calc(100% - 11.5rem); font-size: .84rem; padding: .42rem; }
+}
+
+/* Distant building pins would otherwise appear on the corridor walls. */
+.explore-stage:has(> #passage-card:not([hidden])) > .label-layer { display: none !important; }
