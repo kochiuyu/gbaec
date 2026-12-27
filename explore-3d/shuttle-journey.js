@@ -38,14 +38,14 @@ export function journeyMap(trip, name, layer, data, steps, ground) {
 
   const markers = [], traces = [];
   steps.replaceChildren();
-  function mark(id, point, trace) {
+  function mark(id, point, trace, access) {
     const item = document.createElement('li');
     item.tabIndex = -1;
     const number = String(markers.length + 1);
     const badge = document.createElement('b');
     badge.textContent = number;
     item.append(badge, name(id));
-    const note = entranceNote(id);
+    const note = entranceNote(id, access);
     if (note) {
       const detail = document.createElement('span');
       detail.className = 'trip-note';
@@ -85,10 +85,10 @@ export function journeyMap(trip, name, layer, data, steps, ground) {
     } else {
       trace = { points: walk(leg), color: '#006b60', walk: true, label: leg.metres ? 'Walk about ' + leg.metres + ' m' : 'Shared approach' };
     }
-    mark(route ? route.stops[from] : from, trace.points[0], trace);
+    mark(route ? route.stops[from] : from, trace.points[0], trace, leg.fromAccess);
     traces.push(trace);
     end = route ? route.stops[to] : to;
   }
-  mark(end, traces.at(-1).points.at(-1));
+  mark(end, traces.at(-1).points.at(-1), null, trip.legs.at(-1).toAccess);
   return { points: traces.flatMap(t => t.points), traces, markers };
 }

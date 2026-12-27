@@ -1,3 +1,4 @@
+import { entranceChoices } from './building-entrances.js';
 import network from './data/cuhk-walks.json' with { type: 'json' };
 import { isPaid, operates, periods, rideEdges } from './shuttle-planner.js';
 import { walkingLinks } from './shuttle-walks.js';
@@ -17,15 +18,23 @@ for (const [a, b, label] of network.edges) {
 // Queue-based shortest paths. One tree serves the direct walk and all
 // possible platforms, in either direction. Cache only recently used trees.
 const trees = new Map();
-function paths(id) {
-  if (trees.has(id)) return trees.get(id);
-  const root = access[id];
+function paths(id, selected) {
+  const choices = entranceChoices(id);
+  const roots = choices.filter(c => selected ? c.key === selected : !c.manual).map(c => c.key);
+  if (!roots.length) return null;
+  const key = roots.join('/');
+  if (trees.has(key)) return trees.get(key);
   const distance = new Float64Array(nodes.length).fill(Infinity);
   const previous = new Int32Array(nodes.length).fill(-1);
   const labels = new Uint16Array(nodes.length);
   const pending = new Uint8Array(nodes.length);
-  distance[root] = 0;
-  const queue = [root];
+  // Each eligible doorway starts at zero. Never add edges between
+  // entrances, which would let unrelated trips cut through a building.
+  const queue = roots.map(key => access[key]);
+  for (const root of queue) {
+    distance[root] = 0;
+    pending[root] = 1;
+  }
   for (let i = 0; i < queue.length; i++) {
     const v = queue[i];
     pending[v] = 0;
@@ -39,27 +48,30 @@ function paths(id) {
       pending[to] = 1;
     }
   }
-  const tree = { distance, previous, labels };
+  const tree = { distance, previous, labels, roots, key };
   if (trees.size >= 10) trees.delete(trees.keys().next().value);
-  trees.set(id, tree);
+  trees.set(key, tree);
   return tree;
 }
 
-function walk(from, to, reverse = false) {
-  const { previous, distance, labels } = paths(reverse ? to : from);
-  const start = access[reverse ? from : to];
+function walk(from, to, tree, targets, reverse = false) {
+  const { previous, distance, labels, roots } = tree;
+  const target = targets.reduce((a, b) => distance[access[a]] <= distance[access[b]] ? a : b);
+  const start = access[target];
   const points = [], roads = [];
   for (let v = start; v !== -1; v = previous[v]) {
     points.push(nodes[v]);
     const road = names[labels[v]];
     if (road && roads.at(-1) !== road) roads.push(road);
   }
+  const root = roots.find(key => nodes[access[key]] === points.at(-1));
+  const [fromAccess, toAccess] = reverse ? [target, root] : [root, target];
   if (!reverse) {
     points.reverse();
     roads.reverse();
   }
   if (points.length === 1) points.push(points[0]);
-  return { from, to, metres: Math.round(distance[start]), points, roads };
+  return { from, to, fromAccess, toAccess, metres: Math.round(distance[start]), points, roads };
 }
 
 // Generalized travel cost in walking metres. Riding costs 1/4 as much per
@@ -91,11 +103,10 @@ export function createBuildingPlanner(data, services) {
     }
   }
 
-  function search(origin, day, visitors, transfers, order) {
+  function search(distance, day, visitors, transfers, order) {
     const best = new Map();
     // Start at every potential boarding point. A more distant direct bus can
     // beat a transfer at the nearest stop. Only expand improved arrivals.
-    const distance = paths(origin).distance;
     let ready = new Map(stops.map(id => [id, {
       first: id, metres: Math.round(distance[access[id]]), ridden: 0, buses: 0, stops: 0, legs: [],
     }]));
@@ -131,20 +142,23 @@ export function createBuildingPlanner(data, services) {
   }
 
   let lastKey, arrivals;
-  return (origin, destination, period = 'all', visitors = false, transfers = true) => {
+  return (origin, destination, period = 'all', visitors = false, transfers = true,
+          fromDoor = '', toDoor = '') => {
     if (origin === destination || !origin.startsWith('place-') || !destination.startsWith('place-') ||
         access[origin] == null || access[destination] == null) return [];
-    const direct = walk(origin, destination);
+    const outward = paths(origin, fromDoor), inward = paths(destination, toDoor);
+    if (!outward || !inward) return [];
+    const direct = walk(origin, destination, outward, inward.roots);
     const foot = { legs: [direct], metres: direct.metres, ridden: 0, stops: 0, buses: 0, periods: [] };
     if (!direct.metres) return [foot];
-    const key = [origin, period, visitors, transfers].join('/');
+    const key = [outward.key, period, visitors, transfers].join('/');
     if (key !== lastKey) {
       const days = period === 'all' ? Object.keys(periods) : [period];
       arrivals = days.flatMap(day => [compare, lessWalking].map(order =>
-        ({ day, best: search(origin, day, visitors, transfers, order) })));
+        ({ day, best: search(outward.distance, day, visitors, transfers, order) })));
       lastKey = key;
     }
-    const distance = paths(destination).distance;
+    const distance = inward.distance;
     let preferred, shortest;
     for (const { best } of arrivals) {
       for (const [end, trip] of best) {
@@ -163,7 +177,7 @@ export function createBuildingPlanner(data, services) {
         t.legs.every((leg, i) => !leg.route || (operates(leg.route, day) &&
           !(i && leg.route.id === 'shuttle-down' && day !== 'holiday'))));
       results.push({ ...t, periods: days, legs: [
-        walk(origin, t.first), ...t.legs, walk(t.end, destination, true),
+        walk(origin, t.first, outward, [t.first]), ...t.legs, walk(t.end, destination, inward, [t.end], true),
       ] });
     }
     return results.sort(compare);

@@ -796,6 +796,45 @@ function makeFacadeOverlayGeometry(sceneRing, height, baseY, bayW, storeyH, plin
   return geo;
 }
 
+// Write one indexed buffer per tile instead of constructing and merging
+// thousands of BoxGeometry objects. Preserve Three's vertex order, normals,
+// face UVs and the float32 rounding of rotateY followed by translate.
+function windowGeometry(boxes) {
+  const template = new THREE.BoxGeometry();
+  const { position, normal, uv } = template.attributes;
+  const count = boxes.length * position.count;
+  const vertices = new Float32Array(count * 3);
+  const normals = new Float32Array(count * 3);
+  const uvs = new Float32Array(count * 2);
+  const indices = new (count >= 65535 ? Uint32Array : Uint16Array)(boxes.length * template.index.count);
+  const f = Math.fround;
+  for (let i = 0; i < boxes.length; i++) {
+    const [width, height, depth, yaw, x, y, z] = boxes[i];
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const base = i * position.count;
+    for (let j = 0; j < position.count; j++) {
+      const dx = f(position.getX(j) * width), dz = f(position.getZ(j) * depth);
+      const offset = (base + j) * 3;
+      vertices[offset] = x + f(c * dx + s * dz);
+      vertices[offset + 1] = y + f(position.getY(j) * height);
+      vertices[offset + 2] = z + f(c * dz - s * dx);
+      normals[offset] = c * normal.getX(j) + s * normal.getZ(j);
+      normals[offset + 1] = normal.getY(j);
+      normals[offset + 2] = c * normal.getZ(j) - s * normal.getX(j);
+    }
+    uvs.set(uv.array, base * 2);
+    for (let j = 0; j < template.index.count; j++) {
+      indices[i * template.index.count + j] = base + template.index.getX(j);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(new THREE.BufferAttribute(indices, 1));
+  return geo;
+}
+
 function makeFloorWindowBands(sceneRing, floors, height, baseY, plinthH, storeyH) {
   const glass = [];
   const frames = [];
@@ -827,22 +866,13 @@ function makeFloorWindowBands(sceneRing, floors, height, baseY, plinthH, storeyH
         const room = Math.min(along - inset, len - inset - along);
         const w = Math.min(bay * 0.62, 1.18, Math.max(0.28, room * 1.7));
         if (w < 0.28) continue;
-        const pane = new THREE.BoxGeometry(0.04, winH, w);
-        pane.rotateY(yaw);
-        pane.translate(x, y, z);
-        glass.push(pane);
+        glass.push([0.04, winH, w, yaw, x, y, z]);
         const frameW = Math.min(w + 0.06, room * 1.85);
-        const frame = new THREE.BoxGeometry(0.024, winH + 0.08, frameW);
-        frame.rotateY(yaw);
-        frame.translate(x + nx * 0.006, y, z + nz * 0.006);
-        frames.push(frame);
+        frames.push([0.024, winH + 0.08, frameW, yaw, x + nx * 0.006, y, z + nz * 0.006]);
       }
       const bandLen = Math.min(usable, len - FACADE_EDGE_INSET * 2);
       if (bandLen > 0.55) {
-        const band = new THREE.BoxGeometry(0.036, 0.07, bandLen);
-        band.rotateY(yaw);
-        band.translate(mx, baseY + (f + 1) * storeyH - 0.04, mz);
-        frames.push(band);
+        frames.push([0.036, 0.07, bandLen, yaw, mx, baseY + (f + 1) * storeyH - 0.04, mz]);
       }
     }
   }
@@ -1807,9 +1837,9 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   }
   const glass = new THREE.MeshStandardMaterial({ color: 0x1c3340, roughness: 0.22, metalness: 0.34 });
   const frames = new THREE.MeshStandardMaterial({ color: 0xd8d0c2, roughness: 0.48, metalness: 0.16 });
-  function addWindowMesh(geos, material, name) {
-    if (!geos.length) return;
-    const mesh = new THREE.Mesh(mergeGeometries(geos), material);
+  function addWindowMesh(boxes, material, name) {
+    if (!boxes.length) return;
+    const mesh = new THREE.Mesh(windowGeometry(boxes), material);
     mesh.receiveShadow = true;
     mesh.name = name;
     group.add(mesh);

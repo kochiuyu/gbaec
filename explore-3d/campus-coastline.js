@@ -905,10 +905,6 @@ function westCoastXAtZ(shoreByZ, z) {
   return x1 - Math.min(2800, (z - zSouth) * 0.46) + wobble;
 }
 
-function harbourWaterAllowed(x, z, shoreByZ, zNorth, zSouth) {
-  return x >= westCoastXAtZ(shoreByZ, z) - 24;
-}
-
 function buildUnifiedWater(shoreScene, farShores) {
   const shoreByZ = shoreScene.map((p) => p.slice()).sort((a, b) => a[1] - b[1]);
   const minX = -2800;
@@ -941,6 +937,7 @@ function buildUnifiedWater(shoreScene, farShores) {
   const pakSouth = surveyToScene(0, 950)[1];
   for (let j = 0; j < rows; j++) {
     const z = minZ + j * step;
+    const coastX = westCoastXAtZ(shoreByZ, z);
     const nearby = shoreLines.filter((line) => z >= line.top && z <= line.bottom);
     // On the diagonal north bank, the wall moves more than a grid cell
     // between rows. Cover the westernmost point of both adjoining strips
@@ -954,7 +951,7 @@ function buildUnifiedWater(shoreScene, farShores) {
     for (let i = 0; i < cols; i++) {
       let x = minX + i * step;
       const id = j * cols + i;
-      if (northBank ? x < west - step - 2.4 : !harbourWaterAllowed(x, z, shoreByZ, zNorth, zSouth)) continue;
+      if (northBank ? x < west - step - 2.4 : x < coastX - 24) continue;
       if (oceanRadius(x, z) > HARBOUR_WATER_R) continue;
       // Align the first grid column with the west coast without collapsing
       // neighbouring vertices onto the same point or folding adjacent rows.
@@ -1116,10 +1113,10 @@ function buildLandwardShelf(shoreScene) {
   const tmp = new THREE.Color();
 
   for (let j = 0; j < rows; j++) {
+    const z = minZ + j * step;
+    const coastX = westCoastXAtZ(shoreByZ, z);
     for (let i = 0; i < cols; i++) {
       let x = minX + i * step;
-      const z = minZ + j * step;
-      const coastX = westCoastXAtZ(shoreByZ, z);
       const inCampus = x > -620 && x < 340 && z > -896 && z < 220;
       if (inCampus || x > coastX - 4) continue;
       if (x > coastX - 36) x = coastX - 6;

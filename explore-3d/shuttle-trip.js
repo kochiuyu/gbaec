@@ -1,4 +1,4 @@
-import { entranceNote, entranceGuide, buildingPhoto } from './building-entrances.js';
+import { tactileGuide, entranceChoices, entranceNote, entranceGuide, buildingPhoto } from './building-entrances.js';
 import { buildings, buildingName } from './building-directory.js';
 import { createBuildingPlanner, placeId } from './building-planner.js';
 import { createTripPlanner, isPaid, periods } from './shuttle-planner.js';
@@ -47,6 +47,7 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
   const dialog = get('dialog');
   const stopPair = [get('from'), get('to')];
   const buildingPair = [get('building-from'), get('building-to')];
+  const doors = [get('entrance-from'), get('entrance-to')];
   let [from, to] = stopPair;
   let buildingMode = false;
   const places = new Map(buildings.map(p => [placeId(p), p]));
@@ -86,11 +87,14 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
     if (leg.roads?.length) li.append(node('p', 'Via ' + leg.roads.join(' → '), 'trip-note'));
     for (const id of [leg.from, leg.to]) {
       if (places.has(id)) {
-        const note = node('p', (id === leg.from ? 'Start · ' : 'Arrive · ') + entranceNote(id) + '.', 'trip-note');
-        const photo = buildingPhoto(id);
+        const access = id === leg.from ? leg.fromAccess : leg.toAccess;
+        const note = node('p', (id === leg.from ? 'Start · ' : 'Arrive · ') + entranceNote(id, access) + '.', 'trip-note');
+        const photo = buildingPhoto(access) || buildingPhoto(id);
         if (photo) note.append(' ', link('CUHK photo', photo));
         const guide = entranceGuide(id);
         if (guide) note.append(' ', link('Entrance guide (PDF)', guide.url));
+        const tactile = tactileGuide(id);
+        if (tactile) note.append(' ', link('Tactile paths (PDF)', tactile.url));
         li.append(note);
       }
       if (places.get(id)?.approximate) li.append(node('p', name(id) + ' location is approximate.', 'trip-note'));
@@ -142,7 +146,8 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
       return;
     }
     const search = buildingMode ? planBuildings : plan;
-    const trips = search(from.value, to.value, period.value, visitor.checked, walking.checked);
+    const trips = search(from.value, to.value, period.value, visitor.checked, walking.checked,
+      ...(buildingMode ? doors.map(d => d.value) : []));
     if (!trips.length) {
       if (buildingMode) {
         status.textContent = 'No mapped connection found.';
@@ -200,11 +205,25 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
     }
   }
 
+  function refreshDoors(index, pinned = doors[index].value) {
+    const select = doors[index];
+    const id = buildingPair[index].value;
+    const choices = id ? entranceChoices(id) : [];
+    select.parentNode.hidden = !buildingMode || choices.length < 2;
+    select.replaceChildren();
+    if (choices.length < 2) return;
+    if (choices.filter(c => !c.manual).length > 1) select.add(new Option('Auto · shortest approach', ''));
+    for (const { key, label } of choices) select.add(new Option(label, key));
+    if (choices.some(c => c.key === pinned)) select.value = pinned;
+  }
+
   function mode(building) {
     buildingMode = building;
     [from, to] = building ? buildingPair : stopPair;
     for (const input of stopPair) input.hidden = building;
     for (const input of buildingPair) input.hidden = !building;
+    refreshDoors(0);
+    refreshDoors(1);
     get('stops').setAttribute('aria-pressed', String(!building));
     get('buildings').setAttribute('aria-pressed', String(building));
     get('access').hidden = !building;
@@ -219,12 +238,22 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
   get('close').addEventListener('click', () => dialog.close());
   get('swap').addEventListener('click', () => {
     [from.value, to.value] = [to.value, from.value];
+    if (buildingMode) {
+      const [a, b] = doors.map(d => d.value);
+      refreshDoors(0, b);
+      refreshDoors(1, a);
+    }
     render();
   });
-  for (const input of [...stopPair, ...buildingPair, visitor, period, walking]) input.addEventListener('change', render);
+  buildingPair.forEach((input, i) => input.addEventListener('change', () => {
+    refreshDoors(i, '');
+    render();
+  }));
+  for (const input of [...stopPair, ...doors, visitor, period, walking]) input.addEventListener('change', render);
   render();
   return origin => {
     if (origin) {
+      if (buildingPair[0].value !== origin) doors[0].value = '';
       buildingPair[0].value = origin;
       if (buildingPair[1].value === origin) buildingPair[1].value = '';
     }

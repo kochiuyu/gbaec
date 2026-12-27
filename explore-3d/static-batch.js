@@ -433,6 +433,43 @@ function buildBatch(THREE, bucket, invTargetMatrix, name, repMat) {
   return mergedMesh;
 }
 
+// A single road or pavement mesh can still span the entire map. Subdivide
+// only the index buffer. Vertices, smooth normals and seams stay identical.
+// Use all three corners for bounds, including long triangles across cells.
+function splitWideBatch(THREE, mesh, size) {
+  const geo = mesh.geometry;
+  if (!size || mesh.material.transparent || geo.index.count < 220000 ||
+      geo.boundingSphere.radius < size * 3) return [mesh];
+
+  const cells = new Map();
+  const p = geo.attributes.position.array, index = geo.index.array;
+  const vertex = new THREE.Vector3();
+  const stride = 2 + Math.ceil((geo.boundingBox.max.x - geo.boundingBox.min.x) / size);
+  for (let i = 0; i < index.length; i += 3) {
+    const v = index[i] * 3;
+    const key = Math.floor(p[v] / size) + stride * Math.floor(p[v + 2] / size);
+    let cell = cells.get(key);
+    if (!cell) {
+      cell = { indices: [], bounds: new THREE.Box3() };
+      cells.set(key, cell);
+    }
+    cell.indices.push(index[i], index[i + 1], index[i + 2]);
+    for (let j = i; j < i + 3; j++) {
+      cell.bounds.expandByPoint(vertex.fromArray(p, index[j] * 3));
+    }
+  }
+  return Array.from(cells.values(), ({ indices, bounds }, i) => {
+    const part = mesh.clone();
+    part.name += '-section-' + i;
+    const geometry = part.geometry = new THREE.BufferGeometry();
+    for (const [key, attribute] of Object.entries(geo.attributes)) geometry.setAttribute(key, attribute);
+    geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
+    geometry.boundingBox = bounds;
+    geometry.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
+    return part;
+  });
+}
+
 function detachSource(THREE, mesh) {
   const parent = mesh.parent;
   if (!parent) return;
@@ -610,7 +647,8 @@ export function batchStaticRoots(THREE, targetRoot, sourceRoots, options = {}) {
     }
     for (const cell of spatialBatches(THREE, bucket, options.cellSize)) {
       const name = (targetRoot.name || 'static') + '-batch-' + merged.length;
-      merged.push(buildBatch(THREE, cell, invTargetMatrix, name, material));
+      const mesh = buildBatch(THREE, cell, invTargetMatrix, name, material);
+      merged.push(...splitWideBatch(THREE, mesh, 1.5 * options.cellSize));
     }
   }
 

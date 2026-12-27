@@ -1,6 +1,6 @@
 // Run with node tools/verify_building_planner.mjs (Node 22+).
 import assert from 'node:assert/strict';
-import { buildingPhoto, entranceGuide, entranceNote } from '../building-entrances.js';
+import { entranceChoices, tactileGuide, buildingPhoto, entranceGuide, entranceNote } from '../building-entrances.js';
 import catalog from '../data/cuhk-buildings.json' with { type: 'json' };
 import data from '../data/cuhk-routes.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
@@ -35,8 +35,8 @@ for (const [id, expected] of Object.entries({
 // Both the stadium and annex stop on the field side of the wall.
 assert.deepEqual(location('place-133'), [819.4, 1817]);
 assert(location('place-Sir Philip Haddon-Cave Sports Field')[0] < 821);
-assert.equal(ids.filter(entranceGuide).length, 54);
-assert.equal(ids.filter(key => !entranceNote(key).includes('Approximate')).length, 40);
+assert.equal(ids.filter(entranceGuide).length, 73);
+assert.equal(ids.filter(key => !entranceNote(key).includes('Approximate')).length, 59);
 assert.equal(entranceGuide('bus-rail'), null);
 assert.match(entranceNote('place-134'), /grounds/);
 assert.match(entranceNote('place-89'), /4.F main/);
@@ -54,6 +54,30 @@ for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
   const [x, z] = location(stop.id);
   assert(Math.hypot(x - stop.survey[0], z - stop.survey[1]) < 6, stop.id);
 }
+assert.match(tactileGuide('place-89').text, /G\/F rear/);
+assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 19);
+assert.deepEqual(plan('place-12', 'place-55', 'all', false, true, 'place-95-east'), []);
+const walkOnly = trips => trips.find(t => !t.buses);
+for (const id of ids) {
+  const doors = entranceChoices(id);
+  if (doors.length < 2) continue;
+  const auto = walkOnly(plan(id, 'place-135'));
+  const distances = [];
+  for (const door of doors) {
+    const point = location(door.key);
+    assert(point && door.label && entranceNote(id, door.key));
+    const outward = plan(id, 'place-135', 'all', false, true, door.key);
+    const inward = plan('place-135', id, 'all', false, true, '', door.key);
+    assert.equal(walkOnly(outward).metres, walkOnly(inward).metres);
+    for (const t of outward) assert.equal(t.legs[0].points[0], point);
+    for (const t of inward) assert.equal(t.legs.at(-1).points.at(-1), point);
+    if (!door.manual) distances.push(walkOnly(outward).metres);
+  }
+  assert.equal(auto.metres, Math.min(...distances));
+}
+assert.equal(walkOnly(plan('place-12', 'place-13')).legs[0].fromAccess, 'place-12');
+assert.equal(walkOnly(plan('place-12', 'place-55')).legs[0].fromAccess, 'place-12-mall');
+assert.equal(walkOnly(plan('place-34', 'place-40')).legs[0].fromAccess, 'place-34-east');
 let pairs = 0, rides = 0, changes = 0, shared = 0;
 const reverse = new Map();
 for (const a of ids) {
@@ -90,8 +114,10 @@ for (const a of ids) {
           metres += leg.metres;
           current = leg.to;
           if (!leg.points) continue; // Existing stop-to-stop transfer corridor.
-          assert.equal(leg.points[0], location(leg.from));
-          assert.equal(leg.points.at(-1), location(leg.to));
+          assert(entranceChoices(leg.from).some(c => c.key === leg.fromAccess && !c.manual));
+          assert(entranceChoices(leg.to).some(c => c.key === leg.toAccess && !c.manual));
+          assert.equal(leg.points[0], location(leg.fromAccess));
+          assert.equal(leg.points.at(-1), location(leg.toAccess));
           for (let i = 1; i < leg.points.length; i++) {
             const x = leg.points[i - 1], y = leg.points[i];
             assert(x === y || segments.has(x + '/' + y));

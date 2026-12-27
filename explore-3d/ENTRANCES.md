@@ -8,6 +8,40 @@ The [CUHK campus map](https://www.cuhk.edu.hk/en/campus/cuhk-campus-map.html) an
 
 The first review identified 28 approaches. The next pass checked the remaining 150 directory and local records against the campus map, the model and the available photos. Of these, 118 have a CUHK directory image. Twelve numbered places and the 20 local records lack that source. The second pass adds 12 named approaches, giving 40 overall. It leaves 138 explicitly approximate, including nine destinations described as grounds. A named approach identifies a side or landing. All precise coordinates are model estimates.
 
+### Multiple entrances and third review
+
+Directions now distinguish **59 named outdoor approaches** among 178 destinations. The other records comprise 31 with CUHK entrance information but an approximate arrival, 79 with an unconfirmed door and nine outdoor destinations. None of these counts implies a survey of the actual door threshold or current access permission.
+
+| Previously unresolved | Reviewed | Now named by side or frontage | Still approximate with CUHK guidance | Door still unconfirmed |
+|---|---:|---:|---:|---:|
+| Door unconfirmed | 87 | 6 | 2 | 79 |
+| Entrance reference only | 42 | 13 | 29 | 0 |
+
+The third review checked the map, walking network and building outlines for these 129 sites, including the 105 available directory photos. A location map or a photo of a distant tower, auditorium or sports field cannot establish the position of a public door. At residential buildings, access can depend on a college or hostel card. Interior distances, operating hours and wheelchair suitability are unknown.
+
+#### New evidence
+
+- The [2021 CUHK tactile guide](https://wacc.osa.cuhk.edu.hk/accessibility-tactile-path_new/) adds the UG/F at Lee Shau Kee and a G/F rear door at Grace Tien. The schedules also list LG/F and 3/F at Lee Shau Kee and 4/F at Grace Tien. Do not assign these levels to individual coordinates without a floor plan. The guide also records the shared lobbies at Lee Woo Sing and Wu Yee Sun.
+- Compare the [Law Faculty approach map](https://www.law.cuhk.edu.hk/app/wp-content/uploads/2024/02/map_cuhklaw_20180126.jpg), [Lee Shau Kee photo](https://www.avsu.cuhk.edu.hk/cache/img/534a02fadc5b151ef138c5bbb021bde4.jpg), [Fung King Hey lobby](https://www.avsu.cuhk.edu.hk/cache/img/74a0e89b6d77f85a7c5ff571973fea57.png), [parking locations](https://wacc.osa.cuhk.edu.hk/accessibility-disabled-parking/) and [John Fulton portico](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/38.jpg). Stop Lee Shau Kee’s east path at the foot of the existing steps. Centre John Fulton’s paths under the modelled canopies. The south canopy is a model-based alternative.
+- The [Chung Chi gallery and illustrated map](https://www.ccc.cuhk.edu.hk/en/content.php?wid=1479) give additional views of Hua Lien, Ying Lin, Wen Chih and Lee Shu Pui. The two Administration Building approaches follow opposite ends of the passage. The lower campus guide lists two levels without locating them individually. For Chen Kou Bun, the [classroom photo](https://www.avsu.cuhk.edu.hk/cache/img/adc649daa50233a96fcfe5799c5be354.png) shows a recessed entry. Use the lower campus guide to choose a neighbouring lobby for the UG/F classrooms.
+- At [New Asia](https://www.na.cuhk.edu.hk/college-life/facilities-and-hostels/campus-map/) retain the courtyard approach at Chih Hsing and the road approach at Daisy Li. The Xuesi arrival meets the south frontage. The English descriptions of the G/F entry vary between side and rear. At United, compare the G/F entries at Tsang Shiu Tim and Cheung Chuk Shan with the tactile guide, and use the lecture theatre side at T.C. Cheng. At Shaw, follow the open plaza at Wen Lan Tang and distinguish Ya Qun’s south steps from the opposite bridge landing.
+- The [postgraduate hall gallery](https://www.pgh.cuhk.edu.hk/hostels-and-facilities/jcpgh-2-3/) and [directory photos of Chiangs](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/25.jpg) and [Chan Kwan Tung](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/24.jpg) support separate approaches from the drive. The newer Jockey Club Postgraduate Halls 2 and 3 have their own records. Do not transfer historic floor descriptions to them.
+
+#### How to select and maintain an approach
+
+In **Directions → Buildings**, choose a departure or arrival entrance when available. Nineteen buildings have 39 selectable approaches. Nine offer automatic selection across alternatives. This compares mapped walking metres for each journey independently. At the other ten, the default stays on the building’s own approach. A user can explicitly choose a secondary doorway or a connection via another building. Confirm access locally.
+
+| Choices by directory ID | Basis |
+|---|---|
+| 12, 32, 38 | Opposing frontages, with the alternate aligned to existing model doors, steps or canopies. |
+| 34, 40 | Engineering bridge landings. A covered connection may require indoor navigation. |
+| 46, 81, 95, 154 | Distinct connected pedestrian nodes. WMY has further tagged entries inside the model footprint. Leave those out until the internal walkways are resolved. |
+| 5, 55, 145 | Explicit secondary or adjacent approach. Check the main entrance first. |
+| 18, 47, 50, 139 | Explicit connection via another building. The map ends at the host approach. Follow CUHK floor guidance for the rest. |
+| 165, 169, 170 | Shared hostel entrances. The outdoor route ends at the East Wing or the Lee Woo Sing entrance court. |
+
+The campus map establishes context, the CUHK guides describe entries and lifts, and the [walking database](data/cuhk-walks.md) supplies connected nodes. A secondary doorway from OSM or a model is not necessarily an official CUHK main entrance. Keep these evidence types separate when changing the planner.
+
 ### Second review
 
 [CUHK Student Affairs](https://wacc.osa.cuhk.edu.hk/sen-service/campus-accessibility-other-resources/campus-accessibility/) lists entrances by campus level. The [central](https://wacc.osa.cuhk.edu.hk/accessibility-accessible-entrance-central/) and [upper](https://wacc.osa.cuhk.edu.hk/accessibility-accessible-entrance-upper/) guides date from November 2014 and the [lower guide](https://wacc.osa.cuhk.edu.hk/accessibility-accessible-entrance-lower/) from March 2018. They supply floor or access information for 54 of the 150 records, including the 12 named approaches. The other 42 keep an explicit approximation because the guide may identify a lobby without pinning the door. These are historical accessible entrances. An outdoor walk can use stairs or end at a different level. The planner displays the source year and links the original PDF on request.
