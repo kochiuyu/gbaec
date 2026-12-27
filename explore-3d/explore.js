@@ -51,7 +51,7 @@ import { createCampusCoastline } from './campus-coastline.js';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
-import { placeId } from './building-planner.js';
+import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
 import scienceParkExteriors from './data/science-park-exteriors.json' with { type: 'json' };
 
@@ -213,8 +213,8 @@ const WAYPOINTS = [
   {
     id: 'overview',
     kicker: 'Map',
-    title: 'Overview',
-    help: 'Aerial view of MTR University Station to Cheng Yu Tung Building.',
+    title: 'University Station overview',
+    help: 'Drag to rotate · Scroll or pinch to zoom',
     scene: 'route',
     t: 0.7,
     orbit: { pos: [92, 108, -48], look: [-4, 2, 16], fov: 50 },
@@ -282,9 +282,9 @@ const WAYPOINTS = [
   },
   {
     id: 'room928',
-    kicker: 'Venue',
+    kicker: '9/F',
     title: 'Room 928',
-    help: 'Conference venue: Room 928, Cheng Yu Tung Building.',
+    help: 'Room 928, Cheng Yu Tung Building · 9/F',
     scene: 'corridor',
     t: 79.2,
     orbit: { t: 79.2 },
@@ -307,13 +307,13 @@ const CAMPUS_WAYPOINTS = [
   {
     id: 'cuhk-overview',
     kicker: 'Scenic',
-    title: 'Full CUHK & Tolo Overview',
-    help: 'Photo view from Tolo Harbour up the CUHK hillside, with Ma On Shan on the far shore.',
+    title: 'CUHK campus overview',
+    help: 'Drag to rotate · Scroll or pinch to zoom',
     scene: 'route',
     t: 0.7,
     campus: true,
     scenic: true,
-    orbit: { pos: [560, 360, 160], look: [40, 10, -280], fov: 46 },
+    orbit: { pos: [425, 398, 205], look: [-65, 42, -326], fov: 47 },
     walk: { pos: [210, 18, 40], look: [-80, 22, -180] },
   },
   {
@@ -332,7 +332,7 @@ const CAMPUS_WAYPOINTS = [
     id: 'yia',
     kicker: 'Campus',
     title: 'Yasumoto International Academic Park',
-    help: 'YIA, the 2025 GBAEC venue, on the lower campus above University Station.',
+    help: 'Yasumoto International Academic Park on the lower campus above University Station.',
     scene: 'route',
     t: 0.7,
     campus: true,
@@ -473,7 +473,7 @@ const state = {
   sceneT: 0.7,
   waypointId: 'overview',
   labelsOn: true,
-  routeOn: true,
+  routeOn: false,
   walkingOn: false,
   shuttleOn: false,
   playing: false,
@@ -496,7 +496,7 @@ let corridorRibbon = null;
 let campusRoot = null;
 let campusSampler = null;
 let sunlight = daylight.morning;
-let surfaces, solidWall;
+let surfaces, solidWall, pathHeight;
 let landmarkRoot = null;
 let staticBatchRoot = null;
 let campusRoutes = null;
@@ -529,15 +529,16 @@ const els = {
   routeBtn: document.getElementById('toggle-route'),
   walkingBtn: document.getElementById('toggle-walking'),
   shuttleBtn: document.getElementById('toggle-shuttle'),
-  drawerWalkingBtn: document.getElementById('drawer-toggle-walking'),
-  drawerShuttleBtn: document.getElementById('drawer-toggle-shuttle'),
+  directions: document.getElementById('directions'),
   guideBar: document.getElementById('guide-bar'),
   playBtn: document.getElementById('guide-play'),
   scrub: document.getElementById('guide-time'),
   clock: document.getElementById('guide-clock'),
   walkPad: document.getElementById('walk-pad'),
+  walkButton: document.querySelector('[data-mode="walk"]'),
   advance: document.getElementById('walk-advance'),
   status: document.getElementById('status-line'),
+  fullCampus: document.getElementById('full-campus'),
 };
 
 function waypointById(id) {
@@ -571,11 +572,12 @@ function formatClock(t) {
 function currentHelp() {
   if (state.mode === 'orbit') return 'Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan.';
   if (state.mode === 'walk') return 'Drag to look around. WASD or arrows to walk. On a phone, use the pad or Next landmark.';
-  return 'Play or scrub the approved Rev 91 walkthrough. Drag or pick a landmark to take control.';
+  return 'Follow the walk from University Station to Room 928. Use the slider to skip ahead.';
 }
 
 function syncModeUi() {
   document.getElementById('daylight').hidden = state.mode === 'guide' || isInteriorView();
+  if (state.mode !== 'walk') state.walkHold = null;
   document.querySelectorAll('.mode-btn').forEach((btn) => {
     const on = btn.dataset.mode === state.mode;
     btn.classList.toggle('is-active', on);
@@ -644,9 +646,7 @@ function setRouteType(type, on) {
   const shuttleOn = state.shuttleOn;
   [
     [els.walkingBtn, walkingOn],
-    [els.drawerWalkingBtn, walkingOn],
     [els.shuttleBtn, shuttleOn],
-    [els.drawerShuttleBtn, shuttleOn],
   ].forEach(([btn, active]) => {
     if (!btn) return;
     btn.classList.toggle('is-on', active);
@@ -1131,6 +1131,7 @@ function clearBuilding() {
   selectedBuilding.classList.remove('is-selected');
   selectedBuilding.textContent = selectedBuilding.dataset.caption;
   selectedBuilding = null;
+  els.walkButton.title = 'Explore on foot. Drag to look around and use the arrows to move.';
 }
 
 function focusBuilding(place) {
@@ -1141,6 +1142,7 @@ function focusBuilding(place) {
   if (!state.labelsOn) els.labelsBtn.click();
   const btn = buildingButtons.get(place);
   selectedBuilding = btn;
+  els.walkButton.title = 'Start walking outside ' + place.name;
   btn.classList.add('is-selected');
   btn.textContent = [place.code, buildingName(place), place.approximate && 'Approximate'].filter(Boolean).join(' · ');
   const [x, y, z] = btn.dataset.pos.split(',').map(Number);
@@ -1275,6 +1277,8 @@ function chromeRects() {
   }
   const panel = document.getElementById('shuttle-panel');
   if (panel && !panel.hidden) rects.push(panel.getBoundingClientRect());
+  if (!els.walkPad.hidden) rects.push(els.walkPad.getBoundingClientRect());
+  if (els.status.offsetWidth) rects.push(els.status.getBoundingClientRect(), els.fullCampus.getBoundingClientRect());
   return rects;
 }
 
@@ -1460,6 +1464,7 @@ function jumpTo(id, { instant = false } = {}) {
   state.flying = false;
   const wp = waypointById(id);
   state.waypointId = wp.id;
+  els.advance.hidden = false;
   state.playing = false;
   els.playBtn.textContent = 'Play';
   const useWalk = state.mode === 'walk';
@@ -1487,8 +1492,7 @@ function jumpTo(id, { instant = false } = {}) {
   }
   const sceneKey = wp.scene || pose.key;
   const sceneT = (spec && spec.t != null) ? spec.t : wp.t;
-  if (state.mode === 'guide') state.mode = useWalk ? 'walk' : 'orbit';
-  if (state.mode === 'guide') applyGuideTime(wp.t);
+  if (state.mode === 'guide') state.mode = 'orbit';
   setStatus(wp.help);
   syncModeUi();
   if (instant) {
@@ -1510,11 +1514,22 @@ function applyGuideTime(t) {
   applyScene(sample.key, t);
   setCameraPose({ fov: sample.fov, pos: sample.pos, look: sample.look }, { updateControls: false });
   els.scrub.value = String(t);
-  els.clock.textContent = formatClock(t);
+  els.clock.textContent = formatClock(t) + ' / ' + formatClock(GUIDE_END);
+}
+
+function startOutsideBuilding([from, to]) {
+  const [x, z] = surveyToScene(...from);
+  const [u, v] = surveyToScene(...to);
+  // Step slightly away from the wall, staying on the first edge.
+  const t = Math.min(.5, .7 / Math.hypot(u - x, v - z));
+  const a = x + t * (u - x), b = z + t * (v - z);
+  const y = pathHeight(a, b, from, to) + EYE;
+  setCameraPose({ pos: [a, y, b], look: [u, y, v], fov: 64 }, { updateControls: false });
 }
 
 function setMode(mode) {
   if (mode === state.mode) return;
+  const start = mode === 'walk' && selectedBuilding && walkingStart(selectedBuilding.dataset.placeId);
   clearBuilding();
   if (state.shuttleOn && mode !== 'orbit') setRouteType('shuttle', false);
   if (state.mode === 'guide') {
@@ -1523,25 +1538,28 @@ function setMode(mode) {
   }
   state.mode = mode;
   if (mode === 'guide') {
-    applyGuideTime(state.guideT || waypointById(state.waypointId).t || 0);
-    setStatus('Guided walkthrough along the approved Rev 91 route.');
+    fly = null;
+    state.flying = false;
+    applyGuideTime(0);
+    setStatus('University Station to Room 928, Cheng Yu Tung Building');
   } else if (mode === 'walk') {
     const cam = runtime.camera;
-    if (cam.position.y > 4.5) {
-      const wp = waypointById(state.waypointId);
-      jumpTo(wp.id, { instant: true });
+    if (start) {
+      startOutsideBuilding(start);
+    } else if (cam.position.y > 4.5 || state.flying) {
+      // The two aerial overviews have no walkable camera of their own.
+      const overview = ['overview', 'cuhk-overview'].includes(state.waypointId);
+      jumpTo(overview ? 'station' : state.waypointId, { instant: true });
     } else {
       const dir = cam.getWorldDirection(tmpV);
       state.yaw = Math.atan2(dir.x, dir.z);
       state.pitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.95, 0.95));
     }
+    els.advance.hidden = !!start;
     els.viewport.focus();
-    setStatus('Eye-level exploration. Drag to look, walk with WASD or the on-screen pad.');
+    setStatus('Drag to look around. Use the arrow keys or the pad to move.');
   } else {
-    if (state.sceneKey === 'corridor' || (runtime.camera.position.y < 5 && state.sceneKey === 'route')) {
-      jumpTo(state.waypointId === 'overview' ? 'overview' : state.waypointId);
-    }
-    setStatus(waypointById(state.waypointId).help);
+    jumpTo('cuhk-overview', { instant: true });
   }
   syncModeUi();
   configureOrbit();
@@ -1697,11 +1715,19 @@ function setDrawer(open) {
   els.drawer.inert = !open;
   els.drawerToggle.setAttribute('aria-expanded', String(open));
   if (!open) resetDirectory();
+  else {
+    els.drawer.scrollTop = 0;
+    els.drawerClose.focus({ preventScroll: true });
+    if (state.playing) els.playBtn.click();
+  }
 }
 
 function bindUi() {
   document.querySelectorAll('.mode-btn').forEach((btn) => {
-    btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    btn.addEventListener('click', () => {
+      setDrawer(false);
+      setMode(btn.dataset.mode);
+    });
   });
   els.labelsBtn.addEventListener('click', () => {
     state.labelsOn = !state.labelsOn;
@@ -1710,7 +1736,6 @@ function bindUi() {
   });
   els.routeBtn.addEventListener('click', () => {
     state.routeOn = !state.routeOn;
-    els.routeBtn.classList.toggle('is-on', state.routeOn);
     els.routeBtn.setAttribute('aria-pressed', state.routeOn ? 'true' : 'false');
     if (routeLine) routeLine.visible = false;
     if (corridorLine) corridorLine.visible = false;
@@ -1733,16 +1758,25 @@ function bindUi() {
   };
   bindRouteToggle(els.walkingBtn, 'walking');
   bindRouteToggle(els.shuttleBtn, 'shuttle');
-  bindRouteToggle(els.drawerWalkingBtn, 'walking');
-  bindRouteToggle(els.drawerShuttleBtn, 'shuttle');
   resetDirectory = bindBuildingSearch(els.drawer, focusBuilding);
-  document.getElementById('building-directions').addEventListener('click', () => {
+  function openDirections() {
+    if (state.playing) els.playBtn.click();
     const origin = selectedBuilding?.dataset.placeId;
     setDrawer(false);
     shuttleTour.openBuildings(origin);
-  });
+  }
+  document.getElementById('building-directions').addEventListener('click', openDirections);
+  els.directions.addEventListener('click', openDirections);
+  els.fullCampus.addEventListener('click', () => jumpTo('cuhk-overview', { instant: true }));
   els.drawerToggle.addEventListener('click', () => setDrawer(!els.drawer.classList.contains('is-open')));
-  els.drawerClose.addEventListener('click', () => setDrawer(false));
+  function closePlaces() {
+    setDrawer(false);
+    els.drawerToggle.focus();
+  }
+  els.drawerClose.addEventListener('click', closePlaces);
+  els.drawer.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && !ev.defaultPrevented) closePlaces();
+  });
   setDrawer(false);
 
   const addGroup = (title, items) => {
@@ -1765,12 +1799,21 @@ function bindUi() {
       els.list.appendChild(li);
     });
   };
-  const drawerTitle = els.drawer.querySelector('h2');
-  if (drawerTitle) drawerTitle.textContent = 'Places';
-  addGroup('Photo presets', SCENIC_PRESET_IDS.map((id) => waypointById(id)));
-  addGroup('Conference Route (Station → Room 928)', WAYPOINTS);
-  addGroup('More campus', CAMPUS_WAYPOINTS.filter((wp) => !wp.scenic && wp.id !== 'colleges'));
+  addGroup('Campus views', SCENIC_PRESET_IDS.map((id) => waypointById(id)));
+  addGroup('More places', CAMPUS_WAYPOINTS.filter((wp) => !wp.scenic && wp.id !== 'colleges'));
+  addGroup('University Station to Room 928', WAYPOINTS);
 
+  document.querySelector('[data-mode="guide"]').addEventListener('click', () => {
+    setDrawer(false);
+    if (state.mode === 'guide') applyGuideTime(0);
+    else setMode('guide');
+    if (!state.playing) els.playBtn.click();
+    els.playBtn.focus({ preventScroll: true });
+  });
+  document.getElementById('guide-exit').addEventListener('click', () => {
+    setMode('orbit');
+    els.drawerToggle.focus();
+  });
   els.playBtn.addEventListener('click', () => {
     if (state.mode !== 'guide') setMode('guide');
     state.playing = !state.playing;
@@ -1833,7 +1876,6 @@ function bindInput() {
     const wasGuide = state.pointer.mode === 'guide';
     state.pointer = null;
     if (tap && wasGuide) takeControl(runtime.camera.position.y > 6 ? 'orbit' : 'walk');
-    if (tap && state.mode === 'walk' && window.matchMedia('(pointer: coarse)').matches) advanceWaypoint();
   });
 
   window.addEventListener('keydown', (ev) => {
@@ -2187,8 +2229,9 @@ async function boot() {
 
   controls = new OrbitControls(runtime.camera, runtime.renderer.domElement);
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+  pathHeight = journeySurface(surfaces);
   shuttleTour = createShuttleTour(routesData, campusRoutes, runtime.camera, controls, focusShuttle,
-    journeySurface(surfaces), () => {
+    pathHeight, () => {
       if (!state.shuttleOn) els.shuttleBtn.click();
     });
   buildRouteLines();
@@ -2200,6 +2243,7 @@ async function boot() {
   });
   bindUi();
   bindInput();
+  // The station view renders a much smaller part of campus on first load.
   jumpTo('overview', { instant: true });
   await loading(10, 'Drawing the map');
 
@@ -2292,6 +2336,7 @@ async function boot() {
   document.getElementById('load-progress').value = 10;
   await new Promise(resolve => requestAnimationFrame(resolve));
   els.loading.classList.add('is-done');
+  els.drawerToggle.disabled = els.directions.disabled = false;
   window.__ready = true;
   requestAnimationFrame(tick);
 }
