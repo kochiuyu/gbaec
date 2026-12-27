@@ -13,6 +13,7 @@ import threading
 from playwright.sync_api import sync_playwright
 from verify_buildings import verify_buildings, verify_directions
 from verify_ground_walk import verify_ground_walk
+from verify_navigation import verify_navigation
 from verify_shuttles import Handler, ROOT, SERVICES
 
 
@@ -703,6 +704,7 @@ def verify(browser, port, mobile):
         page.evaluate("__explore.jumpTo('overview', {instant:true}); frame()")
         assert page.evaluate("!corridor.visible")
     verify_map_controls(page, press)
+    verify_navigation(page, press, mobile)
     verify_ground_view(page, press, mobile)
     verify_ground_walk(page, press, mobile)
     verify_buildings(page, press)

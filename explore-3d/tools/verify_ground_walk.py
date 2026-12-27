@@ -14,6 +14,8 @@ def verify_ground_walk(page, press, mobile):
         result = page.evaluate("""async () => {
           const {default: {nodes, access}} = await import('./data/cuhk-walks.json', {with:{type:'json'}});
           const {default: {links}} = await import('./data/cuhk-pedestrian.json', {with:{type:'json'}});
+          if (state.stick.z && (state.stick.x !== 0 || state.stick.z !== 1))
+            throw Error('Forward joystick drift');
           const p = cam.position;
           let samples = 0;
           function advance(x,z) {
@@ -172,7 +174,7 @@ def verify_ground_walk(page, press, mobile):
             session.detach()
         else:
             page.keyboard.up("ArrowUp")
-    assert page.evaluate("!state.walkHold && !state.keys.has('ArrowUp')")
+    assert page.evaluate("!state.stick.x && !state.stick.z && !state.keys.has('ArrowUp')")
     # Visit every destination through actual click/touch controls.
     lifts = page.evaluate("passages.lifts.map(({lift,to})=>[lift,to])")
     assert len(lifts) == 10
