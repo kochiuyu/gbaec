@@ -138,6 +138,7 @@ const TRACK_RING = [
 ];
 
 // 2D tower ring (campus 362 / harbour cuhk-yasumoto): long axis ~21.2° east of south.
+const YIA_ARCADE = 1.5; // soffit allowance over the lower stair landing
 const YIA = { e: 679.5, s: 2092.0, angle: 21.2 };
 // Podium wings from campus buildings 147 / 363. The west ring follows that
 // footprint and sits back from Pond Crescent, including the sidewalk verge.
@@ -148,7 +149,7 @@ const YIA_WEST_WING_RING = [
 ];
 // Set back the downhill storeys beside the covered northwest passage.
 // The path through (659.4, 2078.1) stays under the cantilever.
-const YIA_WEST_BASE = [
+export const YIA_WEST_BASE = [
   ...YIA_WEST_WING_RING.slice(0, 3), [656.7, 2079.9], [667.3, 2096.7],
   ...YIA_WEST_WING_RING.slice(5),
 ];
@@ -737,8 +738,17 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
   const plazaSurvey = yiaPlazaSurveyRing(toScene);
   const pad = footprintGround(toScene, getGroundY, plazaSurvey);
   const [x, z] = toScene(YIA.e, YIA.s);
-  g.position.set(x, pad.y, z);
+  g.position.set(x, pad.y + YIA_ARCADE, z);
   g.rotation.y = THREE.MathUtils.degToRad(YIA.angle);
+
+  // The two lower flights and west approach pass below the upper plaza.
+  // Bring its supports to the hillside either side of the public walks.
+  for (const [lx, lz] of [[-6, -10], [2, -11], [-6, 9], [3, 6]]) {
+    const c = Math.cos(g.rotation.y), s = Math.sin(g.rotation.y);
+    const terrain = getGroundY(x + c * lx + s * lz, z - s * lx + c * lz);
+    const height = g.position.y - terrain + .45;
+    addMesh(g, cyl(THREE, .38, .44, height, mats.concreteLite, lx, -height / 2, lz));
+  }
 
   // Align the slab with the 2D tower ring and keep the Station Road face off the kerb.
   const towerX = 0.40;
@@ -932,7 +942,13 @@ function buildYiaWings(THREE, mats, toScene, getGroundY) {
   }
   g.position.set(0, maxY, 0);
   for (const item of rings) {
-    addMesh(g, extrudeSurveyRing(THREE, toScene, item.ring, podiumH, 0, mats.whiteSoft));
+    // Recess the underside at the uphill WMY landing. Keep the roof datum
+    // and lift the window bands with the soffit, clear of the stair head.
+    const wing = new THREE.Group();
+    wing.position.y = item.ring === YIA_WU_LINK_RING ? 2.5 : 0;
+    const height = podiumH - wing.position.y;
+    g.add(wing);
+    addMesh(wing, extrudeSurveyRing(THREE, toScene, item.ring, height, 0, mats.whiteSoft));
     addMesh(g, extrudeSurveyRing(THREE, toScene, item.ring, 0.22, podiumH - 0.02, mats.white), false);
     if (item.roof) {
       const cx = item.ring.reduce((sum, p) => sum + p[0], 0) / item.ring.length;
@@ -940,7 +956,14 @@ function buildYiaWings(THREE, mats, toScene, getGroundY) {
       const inset = item.ring.map(([e, s]) => [cx + (e - cx) * 0.86, cs + (s - cs) * 0.86]);
       addMesh(g, extrudeSurveyRing(THREE, toScene, inset, 0.08, podiumH + 0.18, mats.lawn), false);
     }
-    addYiaWingFacade(THREE, g, mats, toScene, item.ring, podiumH);
+    addYiaWingFacade(THREE, wing, mats, toScene, item.ring, height);
+    if (item.ring === YIA_WU_LINK_RING) {
+      for (const [e, s] of [[745, 2022], [737, 2033], [728, 2048], [721, 2062], [707, 2069], [700, 2080], [695, 2092]]) {
+        const [x, z] = toScene(e, s);
+        const h = maxY + wing.position.y - getGroundY(x, z) + .45;
+        addMesh(wing, cyl(THREE, .36, .42, h, mats.concreteLite, x, -h / 2, z));
+      }
+    }
   }
 
   // The common podium is nearly four storeys above the west entrance.
@@ -1752,7 +1775,8 @@ function buildHaddonCaveField(THREE, mats, toScene, getGroundY) {
   g.position.set(x, y + padLift, z);
 
   // Oval apron follows the 400 m track, short axis east-west and long axis north-south.
-  const rx = 27.2;
+  // Keep the raised apron inside the east walk to Sports Field Annex 1.
+  const rx = 25.85;
   const rz = 48.85;
   let base = y;
   for (let i = 0; i < 128; i++) {
@@ -2436,7 +2460,7 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
     name: 'Yasumoto International Academic Park',
     surveyBox: [630, 2056, 712, 2130],
     surveyRing: YIA_COMPLEX_RING,
-    blocksWalks: true,
+    // The wings span open walks. Ground access uses the west base and tower footprints.
     sceneBox: sceneBoxFromSurvey([630, 2056, 712, 2130]),
   },
   lowerExclusion(ARCH_SCHOOL),

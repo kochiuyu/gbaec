@@ -36,7 +36,7 @@ import {
   harbourIdsCoveredByExclusions,
   HARBOUR_EXTERIOR_DATA,
 } from './landmarks/harbour-exteriors.js';
-import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
+import { LOWER_CAMPUS_EXCLUSIONS, YIA_WEST_BASE } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
@@ -56,7 +56,7 @@ import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
-import { buildPassages } from './bridge-passages.js?indoor=2';
+import { buildPassages } from './bridge-passages.js?indoor=3';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
@@ -130,7 +130,9 @@ function collectRoadClearanceRings() {
     // offset campus copy reaches north into Central Avenue at the bend.
     const medicalWing = b.id === 'cuhk-choh-ming-li-basic-medical-sciences-building';
     push(b.id, b.roofSurvey, {
-      blocksWalks: b.id !== 'cuhk-health-centre',
+      // The amphitheatre is open and the YIA tower spans the plaza.
+      // Their walls and columns still participate in mesh collision.
+      blocksWalks: !['cuhk-health-centre', 'cuhk-amphitheatre', 'cuhk-yasumoto'].includes(b.id),
       replaces: medicalWing ? [173, 274] : surveyCopies[b.id],
     });
   }
@@ -180,7 +182,7 @@ function collectRoadClearanceRings() {
   for (const { id, ring, replaces } of MORNINGSIDE_BASES) {
     push(id, ring, { replaces, blocksWalks: true });
   }
-  push('hkstp-amphitheatre', ScienceParkModule.AMPHITHEATRE_ROOF, { replaces: [392], blocksWalks: true });
+  push('hkstp-amphitheatre', ScienceParkModule.AMPHITHEATRE_ROOF, { replaces: [392] });
   push('hyatt-sha-tin', HYATT_SHA_TIN?.ring, { force: true });
   push('cuhk-medical-centre', CUHK_MEDICAL_CENTRE?.ring, { force: true });
 
@@ -2300,6 +2302,7 @@ async function boot() {
   solidWall = makeBuildingClearance([
     ...campusRoot.userData.solidFootprints,
     ...pierFootprints,
+    YIA_WEST_BASE,
     ...extraClearance.filter(item => item.blocksWalks),
   ]);
   const onRoad = roadSurfaceClearance(campusRoads);
@@ -2335,7 +2338,7 @@ async function boot() {
     campusData, getGroundY, surveyToScene, surfaces, gateEdges: campusRoads.userData.gateEdges,
   });
   const links = addConnections(THREE, campusRoads, surfaces, solidWall,
-    (e, s, pad) => onRoad(e, s, pad) || onTolo(e, s, pad));
+    (e, s, pad) => onRoad(e, s, pad) || onTolo(e, s, pad), sciencePark.userData.podiumY);
   const onWalk = makeBuildingClearance(links);
   // A trunk can clear the road while its crown hides a stop from above.
   // Allow for the largest hillside crown and the stop ring in survey metres.

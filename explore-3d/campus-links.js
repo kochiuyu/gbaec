@@ -13,6 +13,7 @@ const namedStairs = new Set([136991777, 191766973, 191770423, 230172579, 7466624
 // Only spans with identifiable landings. The other bridge tags include
 // sidewalks on road bridges, elevated stations and building interiors.
 const bridges = new Map([
+  [1426728929, 'Yasumoto west approach'],
   [188010215, 'Engineering Bridge'], [219389533, 'Little Bridge'],
   [230183235, 'Chan Bridge'],
   [923320397, 'Lake island'], [136995431, 'Mong Engineering'],
@@ -36,8 +37,10 @@ const roadside = new Set([
 // At-grade pedestrian routes along Science Park Road, through the
 // courtyards and between the Ma Liu Shui service lanes and waterfront.
 // Keep the low walks separate where the Chak Cheung flyover passes overhead.
+const lakeWalks = new Set([174307338, 1327028921, 704299303, 1571021427, 174307340, 1571021428, 174307345]);
 const waterfront = new Set([
-  135736412, 135737755, 204545717, 204545725, 204545726, 246067100,
+  ...lakeWalks,
+  1539452193, 135736412, 135737755, 204545717, 204545725, 204545726, 246067100,
   246067103, 255891646, 255891654, 255891715, 255891737, 255891744,
   255891755, 393231690, 514911182, 740448714, 740448715, 740448719,
   740448720, 740448734, 740448737, 744824700, 874485580, 874735348,
@@ -64,7 +67,18 @@ const chakLandings = new Map([
 ]);
 const hillside = new Set([
   ...chakSpans,
+  // Yasumoto forecourt, both stair runs to Wu Ho Man Yuen and the
+  // west bridge landings. Each intermediate landing is a shared node.
+  201907975, 201907979, 201907980, 201907987, 201907988, 201907990,
+  213437744, 213437748, 213507293, 213508481, 923320417, 923320418,
+  923320419, 923320420, 923320421, 1426636966, 1426636967, 1426636968,
+  1426636969, 1426636970, 1426636971, 1426636972, 1426636973, 1426636974,
+  1426636975, 1426636976, 1426636977, 1426636978, 1426636979, 1426636980,
+  1426636982, 1426636983, 1426728928, 1426728932,
   ...waterfront, ...links.filter(link => link.verge).map(link => link.id),
+  // Chung Chi Chapel, concert hall steps and the library approaches.
+  1379216536, 1442185678, 1442185682, 1442185683, 1561388755,
+  923320411, 923320412, 923320415, 1568123092, 746662484, 746662480,
   // Hang Seng Hall west wing and the Mong Man Wai west stair
   1328111904, 213510395, 523681723, 523681724, 1564297938, 1492178657,
   // Lee Woo Sing, Shaw and United College
@@ -310,7 +324,7 @@ function trimAtRoad(p, atRoad) {
 // Measure each edge against the same unmodified road and terrace meshes.
 // Sharing levels by graph node avoids joining a walkway to a road below it
 // simply because their projections cross.
-function hillsideProfiles(surfaces) {
+function hillsideProfiles(surfaces, podiumY) {
   const profiles = new Map(), junctions = new Map();
   const road = (x, z) => surfaces.height(x, z, Infinity, 'campus-roads');
   const onRoad = q => Number.isFinite(road(q.x, q.z));
@@ -342,6 +356,15 @@ function hillsideProfiles(surfaces) {
       // the reclaimed bank, just below the paved promenade and cycleway.
       if (!Number.isFinite(p.road) && (waterfront.has(link.id) || link.verge) && p.x > 92)
         p.y = Math.max(p.y, .36);
+      // The simplified Central Lake extends over the surveyed paths.
+      // Carry the paving above its coping and join the surrounding walks.
+      if (lakeWalks.has(link.id) && !Number.isFinite(p.road)) {
+        const [x, z] = scene([722, 956]);
+        // The water is .28 above the podium and the coping lip reaches
+        // .42. Taper the plinth back to grade beyond the lake perimeter.
+        const bank = Math.max(0, Math.hypot(p.x - x, p.z - z) - 66 * scale);
+        p.y = Math.max(p.y, podiumY + .48 - bank * .14);
+      }
       // Keep the through route level across the foot of the porch
       // stairs. Match the existing engineering lobby span at node 579.
       if (p.node === 579) p.y = Math.max(p.y, 27.4);
@@ -551,12 +574,12 @@ function porch(p, stone, glass, metal) {
   panel(metal, -.72, .72, 1.43, 1.47, .52);
 }
 
-export function addConnections(THREE, group, surfaces, blocked, clearance) {
+export function addConnections(THREE, group, surfaces, blocked, clearance, podiumY = -Infinity) {
   const stairs = [], bridgesTop = [], paths = [], stone = [], metal = [], trim = [], glass = [];
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
-  const { profiles, levelAt } = hillsideProfiles(surfaces);
+  const { profiles, levelAt } = hillsideProfiles(surfaces, podiumY);
   let mongLanding, stadiumLanding;
   function emit(link, landing) {
     // These paths run on retaining walls above the reclaimed shore.

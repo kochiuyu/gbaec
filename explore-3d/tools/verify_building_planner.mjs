@@ -22,26 +22,29 @@ for (const id of ids) {
   assert(segments.has(start + '/' + next) && start !== next);
 }
 assert.equal(walkingStart('unknown'), null);
+// Starting at either end of the covered hall should face out onto campus.
+assert.equal(walkingStart('place-46')[1], graph.nodes[3058]);
+assert.equal(walkingStart('place-46-north')[1], graph.nodes[3253]);
 // Prevent a network rebake from snapping a reviewed entrance back to
 // the street closest to the centre of the roof.
 for (const [id, expected] of Object.entries({
-  1: [76.04, 1838.95], 3: [90.7, 1785.4], 4: [50.9, 1779.85],
-  19: [460, 1835.2], 20: [584.9, 1899.6], 31: [645.5, 1857.1],
-  70: [695.4, 1965.65], 80: [503.1, 1855.75], 129: [1018.5, 1846.7],
+  1: [76.04, 1838.95], 3: [90.7, 1785.4], 4: [50.9, 1779.25],
+  19: [460, 1835.2], 20: [584.9, 1899.6], 31: [645.5, 1857.4],
+  70: [695.22, 1966.48], 80: [503.13, 1856.05], 129: [1018.5, 1846.7],
   29: [588.38, 1651.1], 122: [281.9, 1232.04],
   107: [-1.98, 1319.4], 116: [-133.66, 1535.03], 126: [916.35, 1418.79],
   127: [931.88, 1365.9], 128: [1032.97, 1452.84], 147: [195.55, 2030.4],
   156: [588.4, 1794.4],
-  6: [-9.05, 1740.4], 10: [189.45, 1824.6], 26: [514.81, 1712.01], 27: [537.77, 1699.98],
+  6: [-9.05, 1740.4], 10: [189.45, 1825.1], 26: [514.81, 1712.01], 27: [537.77, 1699.98],
   42: [357.9, 1786.7], 47: [267.5, 2223.26], 61: [614.66, 2201.3], 160: [574.29, 1677.73],
   12: [211, 1704.8], 14: [272, 1687.65], 15: [324.7, 1774.6], 16: [433.4, 1780],
   34: [291.3, 1881.2], 39: [469.5, 1687.375], 48: [332.62, 2281.27], 49: [302.48, 2247.3],
   55: [365.55, 2211.67], 85: [485.6, 1609.5], 89: [630, 1514.9], 104: [-290.2, 1443.1],
-  13: [211, 1689.55], 40: [334, 1889.8], 44: [399.9, 2318.4], 52: [238.5, 2134],
-  77: [513.95, 2441.03], 82: [349, 1547.55], 83: [381, 1504.8], 84: [400.5, 1522],
+  13: [211, 1689.55], 40: [334, 1889.8], 44: [400, 2313.5], 52: [238.5, 2134],
+  77: [513.95, 2441.03], 82: [349.0, 1548.4], 83: [381.0, 1505.25], 84: [400.5, 1522],
   98: [47.1, 1373.6], 135: [638.2, 2501.9], 136: [701.4, 2576.7],
   139: [-74.7, 1749.5], 141: [194, 1753.5], 145: [466.8, 2026.3],
-  153: [650.8, 2108.1], 154: [730.1, 2071.2], 177: [690.1, 2447.2],
+  153: [650.8, 2108.1], 154: [731.1, 2072.2], 177: [690, 2448],
 })) {
   const key = 'place-' + id;
   assert.deepEqual(location(key), expected, key);
@@ -102,7 +105,7 @@ for (const [choice, stop] of [['99-shuttle', 'chan'], ['99-minibus', 'paid-chan'
 }
 assert.equal(entranceChoices('place-99').length, 4);
 assert.deepEqual(location('place-Mona Shaw Hall'), [-291, 1286.36]);
-assert.deepEqual(location('place-mona-passage'), [-281.15, 1292.41]);
+assert.deepEqual(location('place-mona-passage'), [-281.41, 1292.84]);
 assert.match(buildingPhoto('place-Choi Kai Yau Residence'), /entrance-night/);
 assert.deepEqual(location('place-149'), [1017.3, 1748.8]);
 const fitness = 'place-University Fitness Room';
@@ -118,9 +121,9 @@ assert.match(entranceNote('place-106', 'place-105'), /footbridge/);
 assert.match(buildingPhoto('place-105'), /student-hostel-1[.]jpg/);
 assert.match(arrivalGuide('place-116'), /international-house/);
 assert.equal(defaultKey('place-37'), 'place-37-east');
-assert.deepEqual(location('place-37-east'), [-161.43, 1665.68]);
+assert.deepEqual(location('place-37-east'), [-161.03, 1665.83]);
 assert.deepEqual(location('place-17-north'), [442.58, 1729.41]);
-assert.deepEqual(location('place-50-west'), [278.94, 2206.1]);
+assert.deepEqual(location('place-50-west'), [278.51, 2206.22]);
 assert.match(buildingPhoto('place-lee-lobby'), /College-Main-Entrance/);
 for (const [hall, host] of [[111, 110], [112, 110], [173, 174]]) {
   const id = 'place-' + hall, key = 'place-' + host;
@@ -130,7 +133,7 @@ for (const [hall, host] of [[111, 110], [112, 110], [173, 174]]) {
   assert.match(arrivalGuide(key), /www[.]pgh[.]cuhk[.]edu[.]hk/);
   assert.equal(walkOnly(plan(id, key, 'all', false, true, key)).metres, 0);
 }
-assert.deepEqual(location('place-3-south'), [76.5, 1798.7]);
+assert.deepEqual(location('place-3-south'), [76.52, 1799.0]);
 for (const [a, b, shared] of [[18, 17, '17'], [165, 167, '167'], [169, 170, 'lee-lobby'], [171, 5, '5']]) {
   const trip = walkOnly(plan('place-' + a, 'place-' + b));
   assert.equal(trip.metres, 0);
