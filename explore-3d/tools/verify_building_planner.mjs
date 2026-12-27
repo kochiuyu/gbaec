@@ -22,6 +22,7 @@ for (const [id, expected] of Object.entries({
   1: [76, 1839.25], 3: [90.7, 1785.4], 4: [50.9, 1779.85],
   19: [460, 1835.2], 20: [584.9, 1899.6], 31: [645.5, 1857.1],
   70: [695.4, 1965.65], 80: [503.1, 1855.75], 129: [1018.5, 1846.7],
+  29: [588.38, 1651.1], 122: [281.9, 1232.04],
   107: [-1.98, 1319.4], 116: [-133.66, 1535.03], 126: [916.35, 1418.79],
   127: [931.88, 1365.9], 128: [1032.97, 1452.84], 147: [195.55, 2030.4],
   156: [588.4, 1794.4],
@@ -45,7 +46,7 @@ assert.deepEqual(location('place-133'), [819.4, 1817]);
 assert(location('place-Sir Philip Haddon-Cave Sports Field')[0] < 821);
 assert.equal(ids.filter(entranceGuide).length, 73);
 const defaultKey = id => entranceChoices(id).find(c => !c.manual).key;
-assert.equal(ids.filter(id => !entranceNote(id, defaultKey(id)).includes('Approximate')).length, 133);
+assert.equal(ids.filter(id => !entranceNote(id, defaultKey(id)).includes('Approximate')).length, 154);
 assert.equal(entranceGuide('bus-rail'), null);
 assert.match(entranceNote('place-134'), /grounds/);
 assert.match(entranceNote('place-89'), /4.F main/);
@@ -56,7 +57,7 @@ for (const key of ids.filter(entranceGuide)) {
   assert.match(source.url, /^https:\/\/wacc\.osa\.cuhk\.edu\.hk\/accessibility-accessible-entrance-(central|lower|upper)\/$/);
   assert(entranceNote(key).includes(String(source.year)));
 }
-assert.equal(ids.filter(buildingPhoto).length, 145);
+assert.equal(ids.filter(buildingPhoto).length, 146);
 assert.equal(entranceNote('bus-rail'), null);
 assert.match(entranceNote('place-100'), /High block/);
 for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
@@ -64,13 +65,30 @@ for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
   assert(Math.hypot(x - stop.survey[0], z - stop.survey[1]) < 6, stop.id);
 }
 assert.match(tactileGuide('place-89').text, /G\/F rear/);
-assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 46);
+assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 54);
 assert.deepEqual(plan('place-12', 'place-55', 'all', false, true, 'place-95-east'), []);
 const walkOnly = trips => trips.find(t => !t.buses);
 assert.equal(defaultKey('place-23'), 'place-23');
 assert.match(arrivalGuide('place-25'), /Guest-house/);
 assert.equal(walkOnly(plan('place-23', 'place-25', 'all', false, true, 'place-25')).metres, 0);
 assert.equal(defaultKey('place-18'), 'place-17');
+assert.deepEqual(location('place-99'), [39.4, 1465]);
+assert.match(entranceNote('place-99'), /Approximate.*recess.*10.F/);
+assert.equal(defaultKey('place-43'), 'place-43');
+assert(entranceChoices('place-43').some(c => c.key === 'place-151' && c.manual));
+assert.equal(walkOnly(plan('place-43', 'place-151', 'all', false, true, 'place-151')).metres, 0);
+for (const [venue, host] of [[45, 44], ['Li Koon Chun Hall', 51], ['Si Yuan Amenities Centre', 93]]) {
+  const id = 'place-' + venue, key = 'place-' + host;
+  assert.equal(defaultKey(id), key);
+  assert(entranceChoices(id).some(c => c.key === id && c.manual));
+  assert.equal(walkOnly(plan(id, key)).metres, 0);
+  assert.equal(walkOnly(plan(key, id)).metres, 0);
+  assert(walkOnly(plan(id, key, 'all', false, true, id)).metres > 0);
+}
+const theatre = 'place-Science Centre Lecture Hall';
+assert.equal(defaultKey(theatre), 'place-Charles Kuen Kao Building');
+assert.equal(walkOnly(plan(theatre, defaultKey(theatre))).metres, 0);
+assert.equal(entranceChoices(theatre).length, 3);
 assert.deepEqual(location('place-99-south'), [34.4, 1473]);
 assert.match(entranceNote('place-99', 'place-99-south'), /Approximate/);
 assert.match(entranceNote('place-106', 'place-105'), /footbridge/);

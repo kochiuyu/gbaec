@@ -934,12 +934,16 @@ function buildUnifiedWater(shoreScene, farShores) {
   const pakSouth = surveyToScene(0, 950)[1];
   for (let j = 0; j < rows; j++) {
     const z = minZ + j * step;
+    const northBank = z >= zNorth - step && z <= pakSouth;
     const coastX = westCoastXAtZ(shoreByZ, z);
+    // All vertices in a row use the same shoreline and tint bounds.
+    const followCoast = !northBank && z >= zNorth && z <= zSouth;
+    const firstX = minX + Math.ceil((coastX - 24 - minX) / step) * step;
+    const offset = coastX - 2.4 - firstX;
     const nearby = shoreLines.filter((line) => z >= line.top && z <= line.bottom);
     // On the diagonal north bank, the wall moves more than a grid cell
     // between rows. Cover the westernmost point of both adjoining strips
     // on each row so there is always a complete cell under the seawall.
-    const northBank = z >= zNorth - step && z <= pakSouth;
     let west = Infinity;
     if (northBank) {
       west = Math.min(shoreXAtZ(shoreByZ, z - step), shoreXAtZ(shoreByZ, z + step));
@@ -952,17 +956,15 @@ function buildUnifiedWater(shoreScene, farShores) {
       if (oceanRadius(x, z) > HARBOUR_WATER_R) continue;
       // Align the first grid column with the west coast without collapsing
       // neighbouring vertices onto the same point or folding adjacent rows.
-      if (!northBank && z >= zNorth && z <= zSouth) {
-        const shoreX = shoreXAtZ(shoreByZ, z);
-        const firstX = minX + Math.ceil((shoreX - 24 - minX) / step) * step;
-        const offset = shoreX - 2.4 - firstX;
+      if (followCoast) {
         x += offset * (1 - smoothstep(0, step * 5, x - firstX));
       }
       let shoreDist = Infinity;
       for (const line of nearby) {
         if (x >= line.left && x <= line.right) shoreDist = Math.min(shoreDist, distToPolyline(x, z, line.points));
       }
-      const horizonT = clamp((oceanRadius(x, z) - 2400) / 10800, 0, 1);
+      const radius = oceanRadius(x, z);
+      const horizonT = clamp((radius - 2400) / 10800, 0, 1);
       const wave =
         0.5 +
         0.5 * Math.sin(x * 0.085 + z * 0.047) * Math.cos(x * 0.031 - z * 0.062) +
@@ -973,12 +975,22 @@ function buildUnifiedWater(shoreScene, farShores) {
       indexOf[id] = positions.length / 3;
       positions.push(x, y, z);
       waterColorAt(shoreDist, horizonT, wave, tint);
-      colors.push(tint.r, tint.g, tint.b, harbourFadeAlpha(oceanRadius(x, z)));
+      colors.push(tint.r, tint.g, tint.b, harbourFadeAlpha(radius));
     }
   }
 
-  const idx = [];
+  // A grid cell contributes at most two triangles. Keep the index data
+  // in WebGL format and avoid expanding it into a JavaScript number array.
+  const idx = new Uint32Array((rows - 1) * (cols - 1) * 6);
+  const bands = [];
+  let count = 0;
+  function triangle(a, b, c) {
+    idx[count++] = a;
+    idx[count++] = b;
+    idx[count++] = c;
+  }
   for (let j = 0; j < rows - 1; j++) {
+    const start = count;
     for (let i = 0; i < cols - 1; i++) {
       const a = j * cols + i;
       const b = a + 1;
@@ -988,21 +1000,51 @@ function buildUnifiedWater(shoreScene, farShores) {
       const ib = indexOf[b];
       const ic = indexOf[c];
       const id = indexOf[d];
-      if (ia >= 0 && ib >= 0 && ic >= 0) idx.push(ia, ic, ib);
-      if (ib >= 0 && id >= 0 && ic >= 0) idx.push(ib, ic, id);
+      if (ia >= 0 && ib >= 0 && ic >= 0) triangle(ia, ic, ib);
+      if (ib >= 0 && id >= 0 && ic >= 0) triangle(ib, ic, id);
       // Complete three-corner boundary cells even when the missing corner
       // lies on the usual diagonal. All triangles retain upward winding.
-      if (ib < 0 && ia >= 0 && ic >= 0 && id >= 0) idx.push(ia, ic, id);
-      if (ic < 0 && ia >= 0 && ib >= 0 && id >= 0) idx.push(ia, id, ib);
+      if (ib < 0 && ia >= 0 && ic >= 0 && id >= 0) triangle(ia, ic, id);
+      if (ic < 0 && ia >= 0 && ib >= 0 && id >= 0) triangle(ia, id, ib);
+    }
+    if (count > start) {
+      // Rows are monotone in x. Include the leading edge of both rows
+      // and the entire eastern extent, with room for the wave crests.
+      const z = minZ + j * step;
+      const left = Math.min(positions[idx[start] * 3], positions[idx[start + 1] * 3],
+        positions[idx[start + 2] * 3]);
+      bands.push({ start, end: count, box: new THREE.Box3(
+        new THREE.Vector3(left - step * 2, WATER_Y - 1, z - 1),
+        new THREE.Vector3(maxX + step, WATER_Y + 1, z + step + 1)) });
     }
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
+  geo.setIndex(new THREE.BufferAttribute(idx.slice(0, count), 1));
+  // The harbour shader uses vertex colour and position only.
+  return { geo, bands };
+}
+
+// Clip the ordered water strips as one contiguous draw. Camera motion
+// only changes two offsets. Transparency order and shared edges stay intact.
+function clipWaterRows(mesh, bands) {
+  const horizon = mesh.onBeforeRender;
+  const frustum = new THREE.Frustum();
+  const projection = new THREE.Matrix4();
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    horizon(renderer, scene, camera);
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld);
+    frustum.setFromProjectionMatrix(projection);
+    let start = -1, end = 0;
+    for (const band of bands) {
+      if (!frustum.intersectsBox(band.box)) continue;
+      if (start < 0) start = band.start;
+      end = band.end;
+    }
+    mesh.geometry.setDrawRange(Math.max(0, start), start < 0 ? 0 : end - start);
+  };
 }
 
 function oceanVertexOnLand(x, z, shoreByZ) {
@@ -1780,11 +1822,12 @@ export function createCampusCoastline(data, opts = {}) {
     horizon.farNorth,
     horizon.farSouth,
   ].filter((l) => l && l.length).map((line) => densify(line, 18));
-  const waterGeo = buildUnifiedWater(westWaterShore.length > 2 ? westWaterShore : shore, farShoreLines);
+  const { geo: waterGeo, bands } = buildUnifiedWater(westWaterShore.length > 2 ? westWaterShore : shore, farShoreLines);
   ensureNorthernHarbourExtent(waterGeo, -1220);
   const water = addMesh(group, waterGeo, mats.water, 'tolo-harbour-water');
   water.renderOrder = 2;
   keepHorizonVisible(water);
+  clipWaterRows(water, bands);
   const horizonOcean = addMesh(
     group,
     buildHorizonOcean(westWaterShore.length > 2 ? westWaterShore : shore, farShoreLines),

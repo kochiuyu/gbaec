@@ -4,6 +4,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createSurfaces } from '../campus-surfaces.js';
 import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
 import { entranceChoices } from '../building-entrances.js';
+import { NA_UC_EXCLUSIONS, sceneToSurvey } from '../landmarks/na-uc-colleges.js';
+import harbour from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
 import paths from '../data/cuhk-pedestrian.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
 import directory from '../data/cuhk-buildings.json' with { type: 'json' };
@@ -55,7 +57,7 @@ for (const link of paths.links.filter(w => w.sill)) {
   stops.add(end);
 }
 assert.deepEqual(areas, new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]));
-assert.equal(stops.size, 130);
+assert.equal(stops.size, 132);
 const residenceSteps = paths.links.find(l => l.id === 230131246);
 assert.equal(residenceSteps.nodes[0], graph.access['place-ih-fork']);
 assert.equal(paths.links.find(l => l.id === 'place-107').nodes[0], residenceSteps.nodes[0]);
@@ -64,6 +66,12 @@ console.log('PASS', stops.size, 'distinct building approaches across', areas.siz
 // In the unindexed top meshes every forward-facing triangle winds the
 // same way in plan, including the two halves of each skewed threshold.
 const offsets = new Map();
+// The last tread can align with the survey but stop short of a
+// simplified model. Check both corners against the actual wall outline.
+const walls = new Map([
+  ['place-29', 'panacea-lodge'], ['place-122', 'university-residence-no-14'],
+  ['place-87', 'friendship-lodge'], ['place-99', 'chan-chun-ha-hostel'],
+]);
 const turns = new Set([230172775, 696387725, 230129219, 230129224]);
 for (const [id, count] of group.userData.connections.features) {
   const link = paths.links.find(w => w.id === id);
@@ -72,11 +80,26 @@ for (const [id, count] of group.userData.connections.features) {
   offsets.set(mesh, end);
   if (!link.approach && !turns.has(id)) continue;
   const v = group.getObjectByName('campus-' + mesh).geometry.attributes.position.array;
+  if (walls.has(id)) {
+    const name = walls.get(id);
+    const ring = NA_UC_EXCLUSIONS.find(e => e.id === name)?.ring
+      ?? harbour.buildings.find(b => b.id === 'cuhk-' + name).roofSurvey;
+    const points = ring.map(([x, z]) => new THREE.Vector3(x, 0, z));
+    const sides = points.map((p, i) => new THREE.Line3(p, points[(i + 1) % points.length]));
+    for (const i of [end - 12, end - 3]) {
+      const [x, z] = sceneToSurvey(v[i], v[i + 2]);
+      const p = new THREE.Vector3(x, 0, z);
+      assert(sides.some(side => side.closestPointToPoint(p, true, new THREE.Vector3()).distanceTo(p) < .05),
+        id + ' sill misses the facade');
+    }
+    walls.delete(id);
+  }
   for (let i = start; i < end; i += 9) {
     const area = (v[i + 3] - v[i]) * (v[i + 8] - v[i + 2]) - (v[i + 6] - v[i]) * (v[i + 5] - v[i + 2]);
     assert(area < 0, 'Folded section ' + id);
   }
 }
+assert.equal(walls.size, 0, 'Missing building sills');
 console.log('PASS college turn and threshold winding');
 const pk = group.userData.connections.features.find(([id]) => id === 191770423);
 assert.equal(pk[1], 54);

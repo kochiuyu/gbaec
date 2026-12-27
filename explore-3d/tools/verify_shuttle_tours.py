@@ -393,6 +393,63 @@ def verify_playback(page, press):
     print("Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay")
 
 
+def verify_startup_geometry(page):
+    page.evaluate("""async () => {
+        const THREE = await import('three');
+        const { RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js');
+        for (const dims of [[.17, 1, 2], [4, 5, 6], [1, 1, 1]]) {
+          const original = new RoundedBoxGeometry(...dims, 2, .02);
+          const compact = new RoundedBoxGeometry(...dims, 2, .02, true);
+          if (!(compact.attributes.position.count < original.attributes.position.count))
+            throw Error('Box vertices were not shared');
+          const expanded = compact.toNonIndexed();
+          for (const attr of ['position', 'normal', 'uv']) {
+            const a = original.attributes[attr].array, b = expanded.attributes[attr].array;
+            if (a.length !== b.length || a.some((x, i) => x !== b[i])) throw Error('Rounded box ' + attr);
+          }
+        }
+        const { getExploreRuntime } = await import('./scene/walkthrough.js');
+        const { scene, renderer } = getExploreRuntime();
+        const mesh = scene.getObjectByName('tolo-harbour-water'), geo = mesh.geometry;
+        const indices = geo.index.array, pos = geo.attributes.position;
+        const camera = new THREE.PerspectiveCamera(53, 1.4, .05, 2400);
+        const point = new THREE.Vector3(), frustum = new THREE.Frustum();
+        const masks = new Uint8Array(pos.count);
+        const previous = { ...geo.drawRange };
+        let reduced = false;
+        for (const [x, y, z, tx, tz] of [
+          [0, 180, 70, 0, 0], [250, 6, -400, 900, -410], [860, 320, 680, 350, -860],
+          [300, 680, -1100, 220, -900], [-60, 110, 60, -400, -70],
+        ]) {
+          camera.position.set(x, y, z);
+          camera.lookAt(tx, 0, tz);
+          camera.updateMatrixWorld();
+          mesh.onBeforeRender(renderer, scene, camera);
+          const { start, count } = geo.drawRange;
+          if (start % 3 || count % 3 || start + count > indices.length) throw Error('Invalid water range');
+          if (count < indices.length / 2) reduced = true;
+          frustum.setFromProjectionMatrix(new THREE.Matrix4()
+            .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld));
+          for (let i = 0; i < pos.count; i++) {
+            point.fromBufferAttribute(pos, i);
+            masks[i] = 0;
+            for (let j = 0; j < 6; j++) {
+              if (frustum.planes[j].distanceToPoint(point) < 0) masks[i] |= 1 << j;
+            }
+          }
+          // Each skipped triangle must lie entirely beyond a clipping plane.
+          for (let i = 0; i < indices.length; i += 3) {
+            if (i >= start && i < start + count) continue;
+            if (!(masks[indices[i]] & masks[indices[i+1]] & masks[indices[i+2]]))
+              throw Error('Visible water triangle skipped at ' + i);
+          }
+        }
+        geo.setDrawRange(previous.start, previous.count);
+        if (!reduced) throw Error('Water culling inactive');
+    }""")
+    print('Indexed station geometry and harbour clipping passed')
+
+
 def verify_surfaces(page):
     count = page.evaluate("""async () => {
         const m = __explore, info = m.getSurfaceStats();
@@ -516,6 +573,7 @@ def verify(browser, port, mobile):
             button.click()
 
     assert page.evaluate('!corridor.children.length && !corridor.visible')
+    verify_startup_geometry(page)
     verify_surfaces(page)
     # Exercise both cold paths. Desktop enters the guide first. On mobile
     # visit the room before ever starting playback, then return outdoors.
