@@ -175,7 +175,7 @@
 .explore-hud .chip.is-on { color: var(--plum); background: #eee6f3; }
 .mode-switch[hidden], .mode-btn[hidden] { display: none; }
 .hud-toggles { margin-left: auto; }
-.explore-hud [data-mode="orbit"] { color: white; background: var(--plum); }
+.explore-hud button[data-mode="orbit"] { color: white; background: var(--plum); }
 .mode-btn, .chip, .icon-btn, .guide-play, .walk-pad button, .walk-advance {
   font: inherit;
   cursor: pointer;

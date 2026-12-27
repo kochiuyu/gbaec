@@ -40,3 +40,32 @@ export function pickPath(THREE, camera, canvas, pointer, toScene, height, blocke
   }
   return start;
 }
+
+// Scenic viewpoints and door pins can fall inside the building when lowered
+// to eye level. Search along nearby graph edges, including their interiors.
+export function nearestPath(x, z, toScene, groundPose) {
+  let best = Infinity, start;
+  for (const [i, j] of network.edges) {
+    const a = network.nodes[i], b = network.nodes[j];
+    const [u,v] = toScene(...a), [r,s] = toScene(...b);
+    const dx = r-u, dz = s-v, length = Math.hypot(dx,dz);
+    if (length < .01) continue;
+    const mid = Math.max(0, Math.min(1, ((x-u)*dx + (z-v)*dz)/(length*length)));
+    const gap = Math.hypot(x-u-mid*dx, z-v-mid*dz);
+    if (gap >= best) continue;
+    for (let d = 0; d <= length && Math.hypot(gap,d) < best; d += .25) {
+      for (const t of d ? [mid-d/length, mid+d/length] : [mid]) {
+        if (t < 0 || t > 1) continue;
+        const px = u + dx*t, pz = v + dz*t;
+        const distance = Math.hypot(x-px, z-pz);
+        if (distance >= best) continue;
+        const pose = t < .5 ? groundPose(px, pz, a, b) : groundPose(px, pz, b, a);
+        if (pose) {
+          best = distance;
+          start = pose;
+        }
+      }
+    }
+  }
+  return start;
+}

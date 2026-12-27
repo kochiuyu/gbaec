@@ -1136,7 +1136,8 @@ function buildMall(THREE, mats, getGroundY) {
 
   for (const side of [-1, 1]) {
     for (let east = 112; east <= 304; east += 14) {
-      const treeEast = east === 112 ? 118 : east;
+      // Leave the stair at the south edge of the eastern flight clear.
+      const treeEast = east === 112 ? 118 : side > 0 && east === 210 ? 216 : east;
       if (treeEast <= (side < 0 ? 252 : 206)) {
         const e = side < 0 && treeEast === 168 ? 164 : treeEast;
         const [x, z] = surveyToScene(e, side < 0 ? northRow : southRow);

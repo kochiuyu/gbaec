@@ -24,6 +24,11 @@ const collegeSpans = new Set([
   201907978, 1349568931,
 ]);
 const leeFlight = 696387725;
+// The short approaches to the arched and crooked bridges meet the end
+// slabs above the shoreline. Each pair is ordered from bank to deck.
+const lakeStairs = new Map([[170336283, [798, 799]], [948693807, [1985, 3187]],
+  [948693809, [2030, 808]], [170336287, [812, 811]]]);
+const mallNorth = 1424900703;
 const existing = new Set([136995433, 948693808, 170336286]);
 
 // Preserve the exact footprint of the custom lake and engineering spans,
@@ -123,6 +128,31 @@ function guideRail(out, a, b, side, bridge) {
   if (bridge) strip(out, a, b, side - .025, side + .025, .34, .035);
 }
 
+// Look just inside the first slab. The graph node can sit on the bank.
+// Without a custom lake model, leave the original bank paths at grade.
+function lakeLanding(nodes, surfaces) {
+  if (!nodes) return;
+  const to = nodes[1];
+  const span = links.find(l => existing.has(l.id) && l.nodes.includes(to));
+  const next = span.nodes[0] === to ? span.nodes[1] : span.nodes.at(-2);
+  const [u, v] = scene(graph.nodes[to]), [x, z] = scene(graph.nodes[next]);
+  const t = .32 / Math.hypot(x - u, z - v);
+  const landing = { x: mix(u, x, t), z: mix(v, z, t) };
+  landing.y = surfaces.height(landing.x, landing.z, Infinity, 'bridge');
+  return Number.isFinite(landing.y) ? landing : null;
+}
+
+function gradeLakeSteps(run, surfaces, landing) {
+  const end = run.at(-1);
+  const startY = surfaces.height(run[0].x, run[0].z, Infinity, null, 'bridge');
+  for (const p of run) {
+    p.bed = surfaces.terrain(p.x, p.z);
+    p.y = Math.max(p.bed + .04, mix(startY, landing.y, p.d / end.d));
+  }
+  // Extend the last tread across any gap between the pin and the slab.
+  run.push({ ...end, ...landing, d: end.d + .32 });
+}
+
 // Bridge profiles use graded bearings and preserve vehicle headroom.
 // Terrain is a 20 m grid, so intermediate elevations are approximations.
 function grade(run, bridge, stair, surfaces, id) {
@@ -136,7 +166,7 @@ function grade(run, bridge, stair, surfaces, id) {
       terrain(p.x - p.nx, p.z - p.nz));
     p.road = surfaces.height(p.x, p.z, Infinity, 'campus-roads');
     p.y = p.bed + lift;
-    if (!bridge) p.y = Math.max(p.y, surfaces.height(p.x, p.z) + .045);
+    if (!bridge) p.y = Math.max(p.y, surfaces.height(p.x, p.z, Infinity, null, 'bridge') + .045);
   }
   if (bridge) {
     // Some bridges meet a building on one side and a paved apron on
@@ -165,7 +195,7 @@ function grade(run, bridge, stair, surfaces, id) {
   for (const direction of [1, -1]) {
     for (let i = direction > 0 ? 1 : run.length - 2; run[i]; i += direction) {
       const p = run[i], q = run[i - direction];
-      p.y = Math.max(p.y, q.y - Math.min(.21, (stair || bridge ? .5 : .22) * dist(p, q)));
+      p.y = Math.max(p.y, q.y - Math.min(.21, (id === mallNorth ? .65 : stair || bridge ? .5 : .22) * dist(p, q)));
     }
   }
 }
@@ -313,7 +343,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
-  function emit(link) {
+  function emit(link, landing) {
     // These paths run on retaining walls above the reclaimed shore.
     // Keep the road joint open and guard the exposed section like a bridge.
     const raisedWalk = ['place-126', 'place-127', 'place-128'].includes(link.id);
@@ -327,10 +357,12 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
     const half = link.id === leeFlight ? .31 : link.id === 230172775 ? .49
       : link.approach ? .59 : bridge ? .79 : link.id === 191770423 ? .68
       : namedStairs.has(link.id) ? .86 : stair ? .56 : .49;
-    const spacing = fitted ? (stair ? .168 : .24) : stair ? .36 : bridge ? .34 : .85;
+    const spacing = landing ? .11 : link.id === mallNorth ? .24
+      : fitted ? (stair ? .168 : .24) : stair ? .36 : bridge ? .34 : .85;
     let run = frames(link, spacing, half, fitted);
     if (run.length < 2) return;
-    if (fitted) run = fitLanding(link, run, surfaces);
+    if (landing) gradeLakeSteps(run, surfaces, landing);
+    else if (fitted) run = fitLanding(link, run, surfaces);
     else grade(run, bridge, stair, surfaces, link.id);
     let metres = 0, count = 0, last = -10, start = true;
     for (let i = 1; i < run.length; i++) {
@@ -339,11 +371,12 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
       const high = Math.max(a.y, b.y);
       // Respect the authored station concourse and its driveways, the mall
       // plaza, and the separate waterfront promenade and highway meshes.
-      if (!fitted && !bridge && ((x > -34 && x < 85 && z > -28 && z < 155)
+      const mallApproach = link.id === mallNorth || link.id === 230238514;
+      if (!landing && !fitted && !bridge && ((x > -34 && x < 85 && z > -28 && z < 155)
         || x > 77 || z < -804 || inside(x, z, half + .04)
         || has('campus-roads') || has('university-station-plaza')
         || (!stair && (has('campus-footpaths') || has('campus-sidewalks')
-          || has('chak-cheung-warm-granite') || high - Math.min(a.bed, b.bed) > .85)))) {
+          || has('chak-cheung-warm-granite') || (!mallApproach && high - Math.min(a.bed, b.bed) > .85))))) {
         start = true;
         continue;
       }
@@ -416,7 +449,17 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
       stats.features.push([link.id, count, Math.round(metres)]);
     }
   }
-  for (const link of links) emit(link);
+  for (const link of links) {
+    const nodes = lakeStairs.get(link.id);
+    const landing = lakeLanding(nodes, surfaces);
+    if (!landing) {
+      emit(link);
+      continue;
+    }
+    emit({ ...link, kind: 'steps', nodes }, landing);
+    // Only the first segment of this long footpath climbs to the bridge.
+    if (link.id === 170336287) emit({ ...link, id: 'lake-east-bank', nodes: link.nodes.slice(1) });
+  }
   for (const [array, name, color, kind] of [
     [stairs, 'stone-treads', 0xd9c6a7, 'steps'], [bridgesTop, 'bridge-pavement', 0xe8d7b8, 'bridge'],
     [paths, 'pedestrian-links', 0xd3c7b5, 'path'], [stone, 'retaining-stone', 0x998c79],

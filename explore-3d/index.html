@@ -7,7 +7,7 @@
   <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
   <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="./explore.css?ground=1">
+  <link rel="stylesheet" href="./explore.css?walk=2">
   <script type="importmap">
   {
     "imports": {
@@ -282,7 +282,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?ground=1').catch(error => {
+    import('./explore.js?walk=2').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

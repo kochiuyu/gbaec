@@ -12,6 +12,7 @@ import threading
 
 from playwright.sync_api import sync_playwright
 from verify_buildings import verify_buildings, verify_directions
+from verify_ground_walk import verify_ground_walk
 from verify_shuttles import Handler, ROOT, SERVICES
 
 
@@ -24,7 +25,8 @@ def instrument(route):
     """)
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
-            surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, corridor: runtime.corridor,
+            surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey,
+            state, pathHeight, stepWalk, startOutsideBuilding, solidWall, nearWall, corridor: runtime.corridor,
             frame: () => tick(performance.now())});
         window.__ready = true;""")
     route.fulfill(body=script, content_type="application/javascript")
@@ -702,6 +704,7 @@ def verify(browser, port, mobile):
         assert page.evaluate("!corridor.visible")
     verify_map_controls(page, press)
     verify_ground_view(page, press, mobile)
+    verify_ground_walk(page, press, mobile)
     verify_buildings(page, press)
     verify_directions(page, press)
     press("#toggle-shuttle")

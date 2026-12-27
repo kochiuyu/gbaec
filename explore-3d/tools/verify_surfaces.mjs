@@ -37,3 +37,15 @@ assert.equal(map.walk(28, 0, .1), 4);
 assert.equal(map.height(28, 0, Infinity, null, 'bridge'), 4);
 assert.equal(map.walk(25.9, 0, .1), 0);
 console.log('PASS raised terrace replaces underlying ground');
+
+// A low span must stop the walker before the near plane reaches its
+// underside. At an overpass the walkway and road remain independent.
+deck(40, 45, 1.8, 1.8, 'bridge');
+assert(!map.headroom(42, 0, .1, 1.72));
+assert(map.headroom(0, 0, .1, 1.72));
+assert(map.headroom(42, 0, 1.8, 3.42));
+for (const kind of ['steps', 'path']) {
+  deck(50, 55, 2, 2, kind);
+  assert.equal(map.walk(52, 0, 0), 2);
+}
+console.log('PASS headroom below decks and solid path sides');
