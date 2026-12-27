@@ -371,6 +371,34 @@ def attach(positions, graph):
         positions[turn] = point
         graph.add_edge(a, turn, **attrs)
         graph.add_edge(turn, b, **attrs)
+    # The interchange bus lane (390267245) and covered walk (562054444)
+    # project into the cutaway CYT model. Join the eastern ends to the
+    # station-facing forecourt instead of walking through the stairwell.
+    # Retain the western junctions and the separate approach to the doors.
+    graph.remove_edge('378021485', '12600190006')
+    graph.add_edge('378021485', 'cyt-drive-turn', label='')
+    graph.remove_edge('12600190007', '6769203067')
+    graph.add_edge('6769203067', '11412760140', label='')
+    positions.update({
+        '12600190007': (615.6, 2514), '12600190006': (615.5, 2507),
+        '378021485': (661.7, 2493.8), '11862396539': (663.5, 2498.5),
+        '4356090205': (664.2, 2507.1), '6769203067': (664.7, 2521.6),
+    })
+
+    # Way 804319426 is the Hyatt service tunnel. Route the public walk
+    # along the hotel side of the curved entrance drive, with a junction
+    # to the existing lobby approach, clear of the hotel wall.
+    positions.update({
+        '7523272032': (736.5, 2562.9), '7056673184': (740, 2570),
+        '7056673179': (740.5, 2576.6),
+        '7056673178': (740.5, 2585), '7056673176': (737.4, 2592.2),
+        '7056673181': (731.6, 2596.9), '7056673183': (725.7, 2596.6),
+        '7056673182': (719.0, 2589.5), '7056694185': (712.9, 2585.4),
+        '7056694187': (707.6, 2578.3), '7056694190': (701.4, 2570.4),
+        '7056673172': (695.9, 2563.8), '7056673175': (692.7, 2560.9),
+        '7056673177': (689.4, 2558.5), '7056673180': (686.1, 2554.6),
+    })
+    graph.add_edge('7056694187', terminals['place-136'], label='')
     # Reuse the real platform nodes, including the correct side of the road.
     for meeting, stop in [('99-shuttle', 'chan'), ('99-minibus', 'paid-chan'),
                           ('76-piazza', 'piazza'), ('142-east', 'east')]:

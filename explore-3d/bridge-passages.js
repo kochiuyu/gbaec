@@ -3,7 +3,7 @@ import { cutOpenings } from './passage-openings.js';
 
 // Outdoor survey coordinates fix the thresholds. Indoor turns follow the
 // mapped ways where available. See BRIDGES.md for sources and limitations.
-export function buildPassages(THREE, landmarks, surfaces, toScene) {
+export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   const root = new THREE.Group();
   root.name = 'bridge-passages';
   const cuts = new Map(), lifts = [], halls = [];
@@ -270,10 +270,21 @@ export function buildPassages(THREE, landmarks, surfaces, toScene) {
   const north = toScene(43.5, 1865.8), south = toScene(43.5, 1879.2);
   hall('benjamin-franklin-centre', 'Benjamin Franklin Centre', [north, south],
     [43.38, 42.63], null, 1.64);
+  // Keep both edges of the sloping floor clear of the crossfall at the
+  // north door, while staying within a single step of the two landings.
   hall('chung-chi-admin', 'Chung Chi College Administration', [3252, 3082],
-    [10.16, 10.93], null, 1.6);
+    [10.30, 11.01], null, 1.6);
 
-  for (const [id,boxes] of cuts) cutOpenings(THREE, landmarks.getObjectByName(id), boxes);
+  // The unpaid concourse crosses under the tracks (MTR University layout).
+  // Cut just the station shell on the surveyed pedestrian axis, way 1228641962.
+  const [westExit, eastExit] = [node(3361), node(3362)];
+  const along = t => westExit.map((v, i) => v + t * (eastExit[i] - v));
+  hall('University Station', 'University Station · public passage',
+    [along(.42), along(.93)], .04, null, 2.4);
+
+  for (const [id,boxes] of cuts) {
+    cutOpenings(THREE, id === 'University Station' ? station : landmarks.getObjectByName(id), boxes);
+  }
   landmarks.add(root);
   root.updateWorldMatrix(true,true);
 

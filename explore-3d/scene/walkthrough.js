@@ -2535,7 +2535,10 @@ function buildRouteContents(g, foot, interactive) {
     const yellow = mat(0xe6c200, { roughness: 0.45 });
     const post = mat(0xd5dadc, { roughness: 0.45, metalness: 0.2 });
     seg.add(box(12.2, 0.32, len + 0.25, deck, 0, 0.08, 0));
-    seg.add(box(11.6, 1.5, len, mat(0xc5ccd2, { roughness: 0.72 }), 0, -0.72, 0));
+    // Shallow soffit over the unpaid concourse. The standard 1.5-deep
+    // beam would run through its lighting and just above the camera.
+    const depth = interactive && (i === 1 || i === 2) ? .68 : 1.5;
+    seg.add(box(11.6, depth, len, mat(0xc5ccd2, { roughness: 0.72 }), 0, .03 - depth/2, 0));
     seg.add(box(4.6, 0.1, len + 0.1, ballastMat, 0, 0.28, 0));
     for (const tx of [-1.45, 1.45]) {
       seg.add(box(0.07, 0.06, len + 0.05, railSteel, tx - 0.42, 0.4, 0));
@@ -2588,7 +2591,9 @@ function buildRouteContents(g, foot, interactive) {
   const geo = new THREE.Group();
   geo.add(railGroup);
   for (let i = 0; i < RAIL.length; i += 2) {
-    geo.add(box(0.85, 3.2, 0.85, mat(0xd5d8dc, { roughness: 0.7 }), RAIL[i][0], 1.6, RAIL[i][1]));
+    // Keep the pier under the viaduct, clear of the public concourse below.
+    const [x,z] = interactive && i === 2 ? [-23.55,-34.3] : RAIL[i];
+    geo.add(box(0.85, 3.2, 0.85, mat(0xd5d8dc, { roughness: 0.7 }), x, 1.6, z));
   }
 
   // University Station beside the railway, exit facing the interchange (+X).

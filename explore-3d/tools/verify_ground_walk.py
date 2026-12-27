@@ -136,6 +136,10 @@ def verify_ground_walk(page, press, mobile):
               'place-91','place-37-east','place-4','place-3-south','place-10','place-31',
               'place-38','place-30','place-80','place-70','place-50-west',
             ].includes(link.id)).map(link => link.nodes),
+            // CYT forecourt, public hotel approach and both Ho Tim doors.
+            [2436,2437,3662,3661,940,939,938,4330,1877,1876,1875,1874,2438,3363],
+            [2796,2797,2798,2799,2800,2801,2802,2781,2803,2804,2805,2806,2807,2808,2809,2788],
+            [2804,2780], [4044,4272], [2482,4001],
             [795,796,797,2534,2533,2532],
             [1539,2054,2053,4004], [2052,2053], // Hang Seng Hall covered path
             [1845,4033,4253,4254], [4033,4326,3880,3881,3826], // Mong Man Wai
@@ -283,6 +287,15 @@ def verify_ground_walk(page, press, mobile):
           }
           // Traverse both ways, including the bends inside the buildings.
           // Both bridges connect to the same 5/F corridor at Ho Sin-Hang.
+          // The uphill wall can clip the floor even when the centre is clear.
+          const [ax,az]=surveyToScene(...nodes[3252]), [bx,bz]=surveyToScene(...nodes[3082]);
+          const length=Math.hypot(bx-ax,bz-az);
+          for (let i=1;i<100;i++) for (const offset of [-.79,0,.79]) {
+            const x=ax+(bx-ax)*i/100+offset*(bz-az)/length;
+            const z=az+(bz-az)*i/100-offset*(bx-ax)/length;
+            if (!(surfaces.height(x,z,Infinity,'passage') > surfaces.terrain(x,z)+.025))
+              throw Error('Chung Chi Administration hillside through floor');
+          }
           const spans = [
             ['Engineering', [758,759,1061,1062,3970,760,761,3882,3883], 42.35],
             ['Mong north', [1247,756,755,3884,3883], 33.24],
@@ -290,6 +303,7 @@ def verify_ground_walk(page, press, mobile):
             ['Lee Shau Kee', [164,1060,3885], 62.1],
             ['Lee east', [151,1471,3885], 56.43],
             ['Benjamin Franklin', [1455,3239,1446], 43.6],
+            ['University Station', [3361,3362], .04],
             ['Chung Chi Admin', [3252,3082,3058], 11],
             ['Chan', [1542,1543,1609,3879,3878,1963], 66.96],
             // Both Kunkle decks share the same plan coordinates.
@@ -309,7 +323,7 @@ def verify_ground_walk(page, press, mobile):
               const t=.65/Math.hypot(b[0]-a[0],b[1]-a[1]);
               for(let k=0;k<2;k++) a[k]+=(b[k]-a[k])*t;
             }
-            if(!['Chan','Side','Up','Benjamin Franklin','Chung Chi Admin'].includes(name)) trim(-1,-2);
+            if(!['Chan','Side','Up','Benjamin Franklin','Chung Chi Admin','University Station'].includes(name)) trim(-1,-2);
             for (const order of [path,path.slice().reverse()]) {
               const [x,z] = order[0];
               const indoor=surfaces.height(x,z,level+.6,'passage');
