@@ -28,8 +28,39 @@ const collegeSpans = new Set([
 // drive and the Chung Chi and Clinic Road junctions. The terrain grid
 // can be several metres below the paved edge on the downhill side.
 const roadside = new Set([
-  923320410, 923320414, 230397274, 201856374, 697781252, 445173968, 1442185700,
+  923320410, 230397274, 201856374, 697781252, 1442185700,
 ]);
+// Surveyed at-grade walks that meet a cut or a raised road. Include
+// the adjoining flights and side paths so a high kerb at a fork can
+// taper along all its branches. Keep bridges and tunnels independent.
+const hillside = new Set([
+  // Lee Woo Sing, Shaw and United College
+  696387724, 696387722, 545778816, 230286882,
+  230085262, 136991777, 746662482,
+  // New Asia and the paths beside International House
+  230177369, 213511172, 1442185688, 1442185689, 1442185690, 191767357,
+  // University Mall and the approaches to Sir Run Run Shaw Hall
+  955764567, 955764568, 955764571, 955764572, 1072300295, 1072300297,
+  217711327, 217711329, 1442185681, 218318692, 1072300308,
+  // Clinic Road and Pond Crescent
+  445173967, 445173968, 135312909, 219393507, 1204917331, 1442185693, 1442185694, 1442185695, 213508865,
+  923320405, 923320406, 923320414, 1018457593,
+  // Northern hillside crossings and west-side pavements
+  'north-car-park', 721592475, 721592476, 721592477, 721592481, 721592483, 721592486,
+  721592488, 721592498, 721592500, 1058569037, 1058569040, 1058569041, 1454719617,
+  // Tai Po Road, the staff quarters and the western paths
+  1314644861, 1314644862, 1314644863, 1314644864, 1314644865, 1314644866,
+  58702475, 1310799186, 1310799196,
+]);
+// These flights descend from the mall deck to the three paths on
+// the Administration Building side. Keep the cross path at its base.
+const mallFlights = new Set([955764571, 1072300295, 1072300297, 1072300308]);
+// Survey metres. The road renderer uses the same paths to drop the
+// outer wall caps and lips before we sample those surfaces for walking.
+export function hillsideWalks() {
+  return links.filter(link => hillside.has(link.id) && !link.bridge && !link.tunnel)
+    .map(link => link.nodes.map(i => graph.nodes[i]));
+}
 const leeFlight = 696387725;
 // The short approaches to the arched and crooked bridges meet the end
 // slabs above the shoreline. Each pair is ordered from bank to deck.
@@ -91,6 +122,9 @@ function frames(link, spacing, half, fitted) {
     const den = Math.max(0.85, 1 + x0 * x1 + z0 * z1);
     p.nx = -(z0 + z1) * half / den;
     p.nz = (x0 + x1) * half / den;
+  }
+  if (link.nodes && corners.length === link.nodes.length) {
+    corners.forEach((i, j) => { run[i].node = link.nodes[j]; });
   }
   // A mitre can extend farther than a single tread on a tight turn.
   // Subdivide the two edges of each flight between its corner frames.
@@ -162,7 +196,7 @@ function gradeLakeSteps(run, surfaces, landing) {
 
 // Bridge profiles use graded bearings and preserve vehicle headroom.
 // Terrain is a 20 m grid, so intermediate elevations are approximations.
-function grade(run, bridge, stair, surfaces, id, endLanding = -Infinity) {
+function grade(run, bridge, stair, surfaces, id, endLanding = -Infinity, startLanding = -Infinity) {
   const terrain = surfaces.terrain;
   const end = run.at(-1);
   // Chan Bridge meets the side of a sloping path. Keep both directions
@@ -196,7 +230,7 @@ function grade(run, bridge, stair, surfaces, id, endLanding = -Infinity) {
     // the other. Attach that end to the apron, not to an overhead deck.
     const portal = id === 188010214;
     const north = portal || id === 188010215 || id === 230238510;
-    const landing = Math.max(run[0].y, run[0].road + .05);
+    const landing = Math.max(startLanding, run[0].y, run[0].road + .05);
     let left = landing, right = Math.max(end.y, endLanding);
     for (const p of run) {
       // Respect the road grade along the entire crossing, including the two
@@ -238,10 +272,83 @@ function trimAtRoad(p, atRoad) {
   }
 }
 
+// Measure each edge against the same unmodified road and terrace meshes.
+// Sharing levels by graph node avoids joining a walkway to a road below it
+// simply because their projections cross.
+function hillsideProfiles(surfaces) {
+  const profiles = new Map(), junctions = new Map();
+  const road = (x, z) => surfaces.height(x, z, Infinity, 'campus-roads');
+  const onRoad = q => Number.isFinite(road(q.x, q.z));
+  const floor = (x, z) => surfaces.height(x, z, Infinity, null, 'bridge');
+  for (const link of links) {
+    if (!hillside.has(link.id)) continue;
+    const flight = link.kind === 'steps';
+    // The Library Boulevard corridor has a fitted threshold of its own.
+    const way = link.id === 218318692 ? { ...link, nodes: link.nodes.slice(1) } : link;
+    const steps = flight || mallFlights.has(link.id);
+    const spacing = steps ? .17 : .26;
+    const run = frames(way, spacing, namedStairs.has(link.id) ? .86 : flight ? .56 : .49, true);
+    const slope = mallFlights.has(link.id) ? .57 : (steps || link.id === 1310799186) ? .5 : .28;
+    profiles.set(link.id, { run, slope });
+    for (const p of run) {
+      p.bed = surfaces.terrain(p.x, p.z);
+      p.road = road(p.x, p.z);
+      if (Number.isFinite(p.road)) {
+        p.y = p.road + .018;
+      } else {
+        trimAtRoad(p, onRoad);
+        const [a,,b] = at(p, -1), [c,,d] = at(p, 1);
+        p.y = Math.max(p.bed + .075, floor(p.x, p.z) + .035,
+          floor(a, b) + .025, floor(c, d) + .025);
+      }
+      if (p.node != null) {
+        if (!junctions.has(p.node)) junctions.set(p.node, []);
+        junctions.get(p.node).push(p);
+      }
+    }
+  }
+
+  // Carry a high landing back down the adjoining path. Stop at the
+  // carriageway itself, where the asphalt fixes the crossing level.
+  for (let pass = 0; pass < profiles.size; pass++) {
+    for (const { run, slope } of profiles.values()) {
+      for (const dir of [1, -1]) {
+        for (let i = dir === 1 ? 1 : run.length - 2; run[i]; i += dir) {
+          const p = run[i], q = run[i - dir];
+          if (!Number.isFinite(p.road)) p.y = Math.max(p.y, q.y - slope * Math.abs(q.d - p.d));
+        }
+      }
+    }
+    let changed = false;
+    for (const joint of junctions.values()) {
+      if (joint.length < 2) continue;
+      const y = Math.max(...joint.map(p => p.y));
+      for (const p of joint) {
+        if (p.y >= y - .0001) continue;
+        p.y = y;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  // Add a slight overlap at the exposed ends of separate runs to
+  // cover the seam left by Float32 rounding of their different normals.
+  for (const { run } of profiles.values()) {
+    for (const [p, q] of [[run[0], run[1]], [run.at(-1), run.at(-2)]]) {
+      if (Number.isFinite(p.road)) continue;
+      const amount = .014 / dist(p, q);
+      p.x += (p.x - q.x) * amount;
+      p.z += (p.z - q.z) * amount;
+    }
+  }
+  const levelAt = node => junctions.get(node)?.[0].y;
+  return { profiles, levelAt };
+}
+
 // Profile each approach from the edge of its street (not the centre of
 // the carriageway) to a flat sill. The plan still includes the boarding
 // point on the road. Only the exterior section receives new geometry.
-function fitLanding(link, run, surfaces) {
+function fitLanding(link, run, surfaces, levelAt) {
   const id = link.id, end = run.at(-1);
   let first = 0, last = run.length - 1;
   const road = p => surfaces.height(p.x, p.z, Infinity, 'campus-roads');
@@ -277,6 +384,8 @@ function fitLanding(link, run, surfaces) {
   while (last > first && atRoad(run[last])) last--;
   const a = run[first], b = run[last];
   let from = first ? road(run[first - 1]) + .04 : a.y;
+  // A doorway can start at the side of a high pavement (Ho Tim).
+  if (!first && link.approach) from = Math.max(from, levelAt(a.node) ?? -Infinity);
   let to = last < run.length - 1 ? road(run[last + 1]) + .04 : link.landing ?? b.y;
   let flat = link.approach ? .42 : 0;
   // The InnoPort forecourt shares the drive level up to its west sill.
@@ -373,6 +482,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
+  const { profiles, levelAt } = hillsideProfiles(surfaces);
   let mongLanding, stadiumLanding;
   function emit(link, landing) {
     // These paths run on retaining walls above the reclaimed shore.
@@ -383,21 +493,24 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
     // The 101 steps between Residence Lane 2 and the upper road need both
     // road levels. Following the coarse hillside leaves a drop at the I-House turn.
     const fitted = link.id === 213506943 || link.id === 230131246 || link.approach || collegeSpans.has(link.id) || link.id === leeFlight || link.id === 742501025;
-    if (link.tunnel || existing.has(link.id) || (!stair && !bridge && link.bridge)) return;
+    // The short northern sidewalk is carried by the road bridge itself.
+    if (link.tunnel || existing.has(link.id) || (!stair && !bridge && link.bridge && link.id !== 721592500)) return;
     // At the switchback leave a gap between parallel flights.
     const half = link.id === leeFlight ? .31 : link.id === 230172775 ? .49
       : link.approach ? .59 : bridge ? .79 : link.id === 191770423 ? .68
       : namedStairs.has(link.id) ? .86 : stair ? .56 : .49;
-    const verge = roadside.has(link.id);
+    const profile = !link.approach && profiles.get(link.id);
+    const verge = !!profile || roadside.has(link.id);
     const spacing = verge ? .17 : landing ? .11 : link.id === mallNorth ? .24
       : fitted ? (stair ? .168 : .24) : stair ? .36 : bridge ? .34 : .85;
-    let run = frames(link, spacing, half, fitted || verge);
+    let run = profile ? profile.run : frames(link, spacing, half, fitted || verge);
     if (run.length < 2) return;
     if (landing) gradeLakeSteps(run, surfaces, landing);
-    else if (fitted) run = fitLanding(link, run, surfaces);
-    else {
+    else if (fitted) run = fitLanding(link, run, surfaces, levelAt);
+    else if (!profile) {
       const level = link.id === 136995431 ? mongLanding : link.id === 475648093 ? stadiumLanding : undefined;
-      grade(run, bridge, stair, surfaces, link.id, level);
+      const start = link.id === 230238510 ? levelAt(link.nodes[0]) : undefined;
+      grade(run, bridge, stair, surfaces, link.id, level, start);
     }
     if (link.id === 923320410) {
       const [x, z] = scene(graph.nodes[2033]);
@@ -415,7 +528,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
       // Carry the last few metres over the older, lower lakeside paving.
       const lakeside = link.id === 475648093 && run.at(-1).d - a.d < 5;
       if (!landing && !fitted && !bridge && ((x > -34 && x < 85 && z > -28 && z < 155)
-        || x > 77 || z < -804 || inside(x, z, half + .04)
+        || x > 77 || (!profile && z < -804) || inside(x, z, profile ? .1 : half + .04)
         || (verge ? Number.isFinite(a.road) && Number.isFinite(b.road) : has('campus-roads'))
         || has('university-station-plaza')
         || (!stair && !verge && !lakeside && (has('campus-footpaths') || has('campus-sidewalks')
@@ -423,8 +536,9 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
         start = true;
         continue;
       }
-      const A = stair ? { ...a, y: high } : a;
-      const B = stair ? { ...b, y: high } : b;
+      const tread = stair || (mallFlights.has(link.id) && Math.abs(a.y - b.y) > .045);
+      const A = tread ? { ...a, y: high } : a;
+      const B = tread ? { ...b, y: high } : b;
       strip(bridge ? bridgesTop : stair ? stairs : paths, A, B, -1, 1);
       const thickness = bridge ? .23 : Math.max(.11, high - Math.min(a.bed, b.bed) + .18);
       for (const side of [-1, 1]) {
@@ -432,7 +546,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
         const lowA = bridge ? A.y - thickness : Math.min(A.y - thickness, surfaces.terrain(p[0], p[2]) - .04);
         const lowB = bridge ? B.y - thickness : Math.min(B.y - thickness, surfaces.terrain(q[0], q[2]) - .04);
         quad(stone, p, q, at(B, side, lowB), at(A, side, lowA));
-        const traffic = fitted && (has('campus-roads') ||
+        const traffic = (fitted || profile) && (has('campus-roads') ||
           Number.isFinite(surfaces.height(p[0], p[2], Infinity, 'campus-roads')));
         // Keep the west side of the Lee Woo Sing landing open to its
         // returning stair, and both sides open at the plaza.
@@ -446,7 +560,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
         }
       }
       if (start || a.d - last >= 1.2) last = a.d;
-      if (stair && (!fitted || Math.abs(a.y - b.y) > .001)) {
+      if (tread && (!fitted || Math.abs(a.y - b.y) > .001)) {
         const lip = a.y < b.y ? A : B;
         quad(stone, at(lip, -1), at(lip, 1), at(lip, 1, high - thickness), at(lip, -1, high - thickness));
         const t = Math.min(.22, .046 / dist(a, b));
@@ -490,7 +604,10 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
     if (count) {
       stats[bridge ? 'bridges' : stair ? 'stairs' : 'paths']++;
       stats.length += metres;
-      stats.features.push([link.id, count, Math.round(metres)]);
+      // A sidewalk on a road bridge shares its deck. Report the actual
+      // mesh so downstream geometry checks can find its triangles.
+      const mesh = bridge ? 'bridge-pavement' : stair ? 'stone-treads' : 'pedestrian-links';
+      stats.features.push([link.id, count, Math.round(metres), mesh]);
     }
   }
   // The first tread at node 756 moves with the grade of University

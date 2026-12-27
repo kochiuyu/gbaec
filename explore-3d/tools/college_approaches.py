@@ -134,7 +134,7 @@ APPROACHES = [
     (82, 'steps', 71.04, [(349, 1547.55)]),
     (83, 'steps', 67.90, [(381, 1504.8)]),
     (84, 'steps', 71.17, [(396, 1522), (400.5, 1522)]),
-    (86, 'path', None, [(563.6, 1546.7)]),
+    (86, 'path', None, [(563.35, 1546.7)]),
     (90, 'steps', None, [(644.5, 1570.4)]),
     # United
     (91, 'steps', 70.87, [(9.7, 1635.4)]),
@@ -207,7 +207,7 @@ SILLS = {
     55: (.64, .65), 85: (.50, .50), 89: (1, .33),
     13: (.55, .55), 141: (.5, .5), 153: (.66, 1.37),
     52: (.64, .38), 69: (.55, .69), 71: (.57, .59),
-    82: (.55, .55), 83: (.80, .80), 84: (.50, .50), 86: (.40, .40), 90: (.50, .50),
+    82: (.55, .55), 83: (.80, .80), 84: (.50, .50), 86: (.65, .65), 90: (.50, .50),
     91: (.40, .40), 93: (.40, .40), 94: (.49, .48), 99: (.6, .6),
     100: (.55, .58), 101: (.99, .42), 103: (.67, .54), 105: (.68, .83),
     161: (.22, 1.55), 157: (.22, .89), 158: (.66, .28), 159: (.54, .58),
@@ -256,6 +256,10 @@ def approaches(graph):
     end = graph['access']['place-77']
     assert graph['nodes'][end - 1:end + 1] == [[510, 2441.8], [513.95, 2441.03]]
     yield dict(id='place-77', kind='path', nodes=[end - 1, end], approach=True, sill=[.51, .68])
+
+    # The north car park has a short pedestrian return to the sidewalk.
+    court = [graph['nodes'].index(p) for p in [[-235.1, 947.4], [-279.6, 922.2], [-272.6, 909.9]]]
+    yield dict(id='north-car-park', kind='path', nodes=court)
 
     # These service lanes have pedestrian ends beyond the rendered
     # carriageway. Continue the graph all the way to the next pavement.

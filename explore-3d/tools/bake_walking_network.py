@@ -37,6 +37,11 @@ def network(osm):
     # Follow the paved edge of New Asia Circle past Xuesi. The old line
     # dropped off the retaining edge immediately east of the hostel.
     fitted['1491774803'] = (527.6, 1521.5)
+    # Keep both arms of the Ho Tim fork on the raised carriageway.
+    # The raw inside corners cut across the space between the lanes.
+    fitted.update({'12770348266': (374.9, 2238.7), '12770348267': (372.1, 2237.6),
+                   '12770348268': (368.9, 2237.3), '12770348269': (365.6, 2231.8),
+                   '12770348270': (369.6, 2228.6), '12770348271': (373, 2225)})
     # Clip the two engineering spans to the actual surveyed facades.
     # Endpoints inside the buildings would leave vertical jumps outdoors.
     fitted.update({'2389077297': (311.7, 1889.8), '1502845935': (334, 1889.8),
@@ -213,6 +218,25 @@ def attach(positions, graph):
                 a = key
             terminals[key] = a
         graph.add_edge(a, b, **attributes)
+    # Clear the projecting southeast corner of Daisy Li Hall on the
+    # way to the entrance steps. Keep the surveyed wall end of the flight.
+    positions[terminals['place-90']] = (649.9, 1570.4)
+    # Preserve the lobby stop inserted above. Route the two western
+    # corners through the open court between the surveyed hostel wings.
+    # Keep the vehicle loop on the fitted drive in campus-roads.js.
+    positions.update({'6539622944': (-4.1, 1435.3), '6539622945': (0.1, 1430.8)})
+    lee_drive = {
+        '6951311453': (1.7, 1444.6), '6955498530': (0.9, 1443.5),
+        '6951311452': (0.4, 1442.4), '6955498531': (0.1, 1441.1),
+        '6951311451': (0.2, 1439.8), '6955498532': (0.4, 1438.5),
+        '6951311467': (0.6, 1437.3), '6951311466': (2.2, 1432.5),
+        '6955498533': (2.5, 1430.1), '6951311465': (2.9, 1427.7),
+        '6955498536': (3.6, 1426), '6951311464': (4.5, 1424.4),
+        '6955498535': (6, 1423.2), '6951311463': (7.7, 1422.3),
+        '6955498534': (9.4, 1422.1), '6951311462': (11.2, 1422.1),
+        '6955498538': (14.1, 1423.6),
+    }
+    positions.update(lee_drive)
     # Reuse the real platform nodes, including the correct side of the road.
     for meeting, stop in [('99-shuttle', 'chan'), ('99-minibus', 'paid-chan'),
                           ('76-piazza', 'piazza'), ('142-east', 'east')]:
