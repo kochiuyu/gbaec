@@ -395,8 +395,8 @@ function makePalette(THREE) {
     pinkBand: mat(THREE, 0xc9898a, { roughness: 0.66 }),
     salmon: mat(THREE, 0xd7a08c, { roughness: 0.7 }),
     stoneRubble: mat(THREE, 0x8d8680, { roughness: 0.88 }),
-    libraryGrey: mat(THREE, 0x9aa0a4, { roughness: 0.78 }),
-    ribGrey: mat(THREE, 0x8d9398, { roughness: 0.82 }),
+    libraryGrey: mat(THREE, 0xd2bea6, { roughness: 0.78 }),
+    ribGrey: mat(THREE, 0xceb99f, { roughness: 0.82 }),
     hostelPink: mat(THREE, 0xc98978, { roughness: 0.72 }),
     railBlue: mat(THREE, 0x4f8fbf, { roughness: 0.4, metalness: 0.18 }),
     glassDark: glass(THREE, 0x2c4450, 0.88),
@@ -982,36 +982,40 @@ function buildPommerenke(THREE, mats, getGroundY) {
 }
 
 function buildElmLibrary(THREE, mats, getGroundY) {
-  const site = MOORE;
+  const site = { ...MOORE, baseM: 21.5 };
   const lib = buildHillsideHall(THREE, { ...mats, stoneDark: mats.stoneRubble }, getGroundY, site, mats.libraryGrey,
     (face, span, h, i) => {
       // Cobble base and deep concrete screens on the three upper levels.
       const width = span - 0.2;
       box(THREE, face, width, 2.12, 0.19, mats.cobble, 0, 1.07, 0.1);
       box(THREE, face, width * 0.88, 1.18, 0.08, mats.glassDeep, 0, 1.24, 0.22);
-      const count = Math.ceil(width / 1.28);
+      const count = Math.ceil(width / 1.08);
       const pitch = (h - 2.48) / 3;
       for (let j = 0; j < 3; j++) {
         const bottom = 2.25 + j * pitch;
         box(THREE, face, width, pitch * 0.83, 0.12, mats.glassDark, 0, bottom + pitch / 2, 0.07);
-        box(THREE, face, span, 0.23, 0.69, mats.ribGrey, 0, bottom, 0.34);
+        box(THREE, face, width, .065, .17, mats.cream, 0, bottom + pitch/2, .22);
+        box(THREE, face, span, 0.36, 0.47, mats.ribGrey, 0, bottom, 0.34);
       }
       for (let j = 0; j <= count; j++) {
         const x = (width - 0.15) * (j / count - 0.5);
-        box(THREE, face, 0.17, h - 2.32, 0.65, mats.libraryGrey, x, (h + 2.12) / 2, 0.32);
+        box(THREE, face, 0.09, h - 2.32, 0.38, mats.libraryGrey, x, (h + 2.12) / 2, 0.32);
       }
       if (i !== site.front) return;
-      box(THREE, face, 7.8, 1.76, 0.22, mats.glassDark, 0, 1.13, 0.37);
-      box(THREE, face, 9.4, 0.22, 1.56, mats.tileWhite, 0, 2.16, 0.78);
-      for (const x of [-3.6, 3.6]) cyl(THREE, face, 0.2, 0.23, 2.1, mats.concrete, x, 1.05, 1.22);
-      for (let j = 0; j < 4; j++) {
-        box(THREE, face, 6.4, 0.09, 1.48 - j * 0.18, mats.step, 0, j * 0.09 + 0.05, 0.74 - j * 0.09);
+      // The entrance is at the east end (431.4, 2081.2), near the
+      // curved return. Follow the existing path grade at the threshold.
+      const door = -8.22;
+      box(THREE, face, 3.92, 2.14, .08, mats.glassDark, door, .89, .27);
+      for (const side of [-1, 0, 1]) {
+        box(THREE, face, .075, 2.14, .08, mats.cream, door + side*1.76, .89, .32);
       }
+      box(THREE, face, 5.38, .19, 1.83, mats.tileWhite, door, 2.04, .91);
+      for (const x of [-2.33, 2.33]) cyl(THREE, face, .13, .15, 2.3, mats.concrete, door+x, .81, 1.49);
     });
   const plant = roofFrame(THREE, lib, site, 440, 2063, site.front);
-  box(THREE, plant, 4.6, 2.4, 3.2, mats.tileWhite, 0, 1.2, 0);
-  box(THREE, plant, 2.8, 3.6, 2.4, mats.tileWhite, 5, 1.8, 0.4);
-  box(THREE, plant, 1.6, 1.1, 1.4, mats.metal, 5, 4.15, 0.4, false);
+  box(THREE, plant, 4.6, 1.1, 3.2, mats.tileWhite, 0, .55, 0);
+  box(THREE, plant, 2.8, 1.6, 2.4, mats.tileWhite, 5, .8, .4);
+  box(THREE, plant, 1.6, .51, 1.4, mats.metal, 5, 1.85, .4, false);
   return lib;
 }
 

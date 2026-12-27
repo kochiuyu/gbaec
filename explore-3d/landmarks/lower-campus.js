@@ -2201,31 +2201,61 @@ function buildServiceBuilding(THREE, mats, getGroundY, site) {
   });
 }
 
+// The coordinates below are along each survey face, relative to its
+// midpoint. Face outward normals point towards the public approaches.
+// Keep door glazing flush, including at the downhill ends of the blocks.
+function hostelEntrance(THREE, face, mats, x, bottom, top, width, fascia) {
+  const y = (top + bottom) * .5;
+  panel(THREE, face, width, top - bottom, .04, mats.glassDark, x, y, .025);
+  for (const side of [-1, 0, 1]) {
+    panel(THREE, face, .065, top - bottom, .06, mats.whiteSoft, x + side * width / 2, y, .065);
+  }
+  panel(THREE, face, width + .66, .15, .93, fascia, x, top, .44);
+  panel(THREE, face, width + .69, .05, .95, mats.whiteSoft, x, top + .1, .44);
+}
+
 function buildHuaLien(THREE, mats, getGroundY) {
-  const site = HUA_LIEN;
-  return buildHillsideHall(THREE, mats, getGroundY, site, mats.stone, (face, span, h, i) => {
-    const count = Math.max(1, Math.round((span - 0.3) / 1.66));
-    const pitch = (span - 0.32) / count;
-    const w = Math.min(1.08, pitch - 0.16);
-    for (let j = 0; j < count; j++) {
-      const x = pitch * (j - (count - 1) / 2);
-      for (let f = 0; f < site.floors; f++) {
-        const y = h * (f + 0.55) / site.floors;
-        panel(THREE, face, w, w, 0.15, mats.stonePale, x, y, 0.08);
-        panel(THREE, face, w - 0.16, w - 0.16, 0.06, mats.glassDeep, x, y, 0.17, false);
+  // The stone is exposed at the ends. The bent residential wings have
+  // peach spandrels and pale concrete frames (CUHK photo 67).
+  const site = { ...HUA_LIEN, baseM: 33.3 };
+  const peach = mat(THREE, 0xe1b8a1);
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, peach, (face, span, h, i) => {
+    const end = i === 22 || i === 11 || i === 9;
+    const count = end ? 2 : Math.max(2, Math.round(span / 1.94));
+    const pitch = (span - .24) / count;
+    const floor = h / site.floors;
+    if (end) {
+      panel(THREE, face, span, h, .06, mats.stone, 0, h / 2, .03);
+      panel(THREE, face, .58, h, .09, mats.cream, 0, h / 2, .08);
+    } else {
+      for (let j = 0; j <= count; j++) {
+        panel(THREE, face, .14, h, .16, mats.cream, (j-count/2)*pitch, h/2, .07);
       }
     }
-    if (i === site.front || i === site.side) {
-      panel(THREE, face, 0.39, h, 0.25, mats.whiteSoft, pitch * (count % 2) / 2, h / 2, 0.13);
+    for (let f = 0; f < site.floors; f++) {
+      const y = floor * (f + .56);
+      if (!end) panel(THREE, face, span, .18, .18, mats.cream, 0, y + .53, .1);
+      for (let j = 0; j < count; j++) {
+        const x = pitch * (j - (count - 1) / 2);
+        const w = end ? pitch * .56 : pitch - .35;
+        panel(THREE, face, w, .85, .08, mats.glassDark, x, y, .105, false);
+        panel(THREE, face, w + .12, .08, .21, mats.whiteSoft, x, y - .43, .12);
+        panel(THREE, face, .05, .85, .04, mats.metal, x, y, .155, false);
+      }
     }
-    if (i !== site.front) return;
-    panel(THREE, face, 2.1, 1.6, 0.15, mats.glassDark, -2.1, 0.88, 0.29);
-    panel(THREE, face, 3.6, 0.15, 1.17, mats.concreteLite, -2.1, 1.79, 0.59);
   });
+  // The entrance occupies a short facet at the bend, below the main floor.
+  const portal = roofFrame(THREE, hall, site, 532.72, 2002.59, 20);
+  portal.position.y = 0;
+  hostelEntrance(THREE, portal, mats, 0, -1.24, .72, 1.7, mats.cream);
+  return hall;
 }
 
 function buildChungChiTang(THREE, mats, getGroundY) {
-  const site = TANG;
+  const site = { ...TANG, baseM: 21.3 };
+  // The light sheet roof is flanked by projecting concrete ribs.
+  const sheet = mat(THREE, 0xbac1c1);
+  const frame = mat(THREE, 0x888f93);
   const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.concreteLite, (face, span, h, i) => {
     const bays = i === 5 || i === 11 ? 9 : Math.max(1, Math.round(span / 2.2));
     panel(THREE, face, span - 0.27, h - 0.9, 0.08, mats.glassDeep, 0, h / 2, 0.06);
@@ -2234,7 +2264,19 @@ function buildChungChiTang(THREE, mats, getGroundY) {
       const x = (span - 0.23) * (j / bays - 0.5);
       panel(THREE, face, 0.22, h, 0.36, mats.whiteSoft, x, h / 2, 0.18);
     }
-    if (i === 11) panel(THREE, face, 7.9, 0.2, 1.53, mats.white, 0, 2.4, 0.77);
+    panel(THREE, face, span, .19, .36, frame, 0, 1.68, .17);
+    if (i === 11) {
+      hostelEntrance(THREE, face, mats, -3.94, -1.04, 1.63, 3.4, frame);
+      // Elevated dining bays over the lake terrace, either side of the entry.
+      for (const x of [-9, 4.6]) {
+        const w = x < 0 ? 6.1 : 12;
+        panel(THREE, face, w, 1.47, .85, frame, x, 2.32, .42);
+        panel(THREE, face, w-.32, 1.08, .08, mats.glassDeep, x, 2.39, .88, false);
+        for (let j = 1; j < Math.round(w/2); j++) {
+          panel(THREE, face, .16, 1.45, .18, frame, x-w/2+2*j, 2.32, .92);
+        }
+      }
+    }
   });
 
   // The ridge is parallel to the long lake frontage. The rectangular
@@ -2246,13 +2288,25 @@ function buildChungChiTang(THREE, mats, getGroundY) {
   const length = Math.hypot(rise, run);
   for (const side of [-1, 1]) {
     const z = side * run / 2;
-    const plane = panel(THREE, roof, 25.9, 0.16, length, mats.tileDeep, 0, rise / 2 + 0.15, z);
+    const plane = panel(THREE, roof, 25.9, 0.16, length, sheet, 0, rise / 2 + 0.15, z);
     plane.rotation.x = side * slope;
     for (let j = 0; j <= 9; j++) {
-      const rib = panel(THREE, roof, 0.21, 0.26, length, mats.whiteSoft,
+      const rib = panel(THREE, roof, 0.22, 0.43, length, frame,
         25.74 * (j / 9 - 0.5), rise / 2 + 0.26, z);
       rib.rotation.x = side * slope;
     }
+  }
+  // Close the two triangular ends of the ridge.
+  const gable = new THREE.Shape();
+  gable.moveTo(-run, 0);
+  gable.lineTo(0, rise);
+  gable.lineTo(run, 0);
+  gable.closePath();
+  const ends = new THREE.ExtrudeGeometry(gable, { depth: .13, bevelEnabled: false });
+  for (const side of [-1, 1]) {
+    const end = addMesh(roof, new THREE.Mesh(ends, mats.concreteLite));
+    end.rotation.y = Math.PI / 2;
+    end.position.set(side * 12.7, .12, 0);
   }
   panel(THREE, roof, 26.04, 0.17, 0.2, mats.concreteLite, 0, rise + 0.31, 0);
   return hall;
@@ -2342,23 +2396,48 @@ function buildMissionHalls(THREE, mats, getGroundY) {
 function buildLowerCampusHostels(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'chung-chi-lower-hostels';
-  const peach = mat(THREE, 0xe8b397);
-  const rose = mat(THREE, 0xc98978);
-  for (const site of [MING, YING]) {
-    const ming = site === MING;
-    const block = buildHillsideHall(THREE, mats, getGroundY, site, ming ? peach : rose, (face, span, h, i) => {
-      const front = i === site.front;
-      hostelBays(THREE, face, mats, span, h, site.floors, mats.whiteSoft, front || i === site.side);
-      if (!front) return;
-      panel(THREE, face, 2.36, 1.6, 0.12, mats.glassDark, 0, 0.88, 0.25);
-      panel(THREE, face, 3.7, 0.16, 1.08, mats.white, 0, 1.72, 0.56);
-      for (const x of [-1.63, 1.63]) {
-        panel(THREE, face, 0.18, 1.66, 0.18, mats.cream, x, 0.84, 0.93);
+  const terracotta = mat(THREE, 0xc77664);
+  const buff = mat(THREE, 0xe8b8a7);
+  const crimson = mat(THREE, 0x9a3638);
+  for (const site of [
+    { ...MING, baseM: 33.9, door: 24, x: 5.6, sill: .36 },
+    { ...YING, baseM: 27.1, door: 2, x: 3.97, sill: -1.15 },
+  ]) {
+    const ming = site.id === MING.id;
+    const block = buildHillsideHall(THREE, mats, getGroundY, site, ming ? buff : terracotta, (face, span, h, i) => {
+      const end = span < 7;
+      const front = i === site.door;
+      const floor = (h - .1) / site.floors;
+      const bays = end ? 1 : Math.round(span / 2.8);
+      const step = (span - .23) / bays;
+      if (end) {
+        // Solid end walls, with a pale frame around the brick panels.
+        for (let f = 1; f < site.floors; f++) {
+          panel(THREE, face, span, .15, .13, mats.cream, 0, f * floor, .05);
+        }
+        return;
       }
+      for (let j = 0; j <= bays; j++) {
+        panel(THREE, face, .17, h, .25, mats.whiteSoft, (j-bays/2)*step, h/2, .11);
+      }
+      for (let f = 0; f < site.floors; f++) {
+        const y = f * floor;
+        panel(THREE, face, span, .17, .28, mats.cream, 0, y + floor - .15, .14);
+        for (let j = 0; j < bays; j++) {
+          const x = (j - (bays-1)/2) * step;
+          if (front && f === 0 && Math.abs(x-site.x) < 1.6) continue;
+          panel(THREE, face, step-.23, .85, .07, mats.glassDark, x, y+floor*.57, .04, false);
+          for (const side of [-1,1]) {
+            panel(THREE, face, .054, .86, .08, mats.cream, x+side*step*.16, y+floor*.57, .09, false);
+          }
+          panel(THREE, face, .39, .28, .27, mats.metal, x+step*.26, y+floor*.4, .14, false);
+        }
+      }
+      if (front) hostelEntrance(THREE, face, mats, site.x, site.sill-.1, ming ? 2.05 : .83, 1.94, crimson);
     });
     const core = roofFrame(THREE, block, site, ...site.core, site.front);
-    panel(THREE, core, 2.9, 0.84, 1.9, mats.cream, 0, 0.42, 0);
-    panel(THREE, core, 3.12, 0.12, 2.1, mats.white, 0, 0.89, 0);
+    panel(THREE, core, 2.9, .84, 1.9, mats.cream, 0, .42, 0);
+    panel(THREE, core, 3.12, .12, 2.1, mats.white, 0, .89, 0);
     g.add(block);
   }
   g.add(buildHuaLien(THREE, mats, getGroundY));
@@ -2369,53 +2448,130 @@ function buildLowerCampusHostels(THREE, mats, getGroundY) {
 function buildYiaNeighbours(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'yia-north-neighbours';
-  const blue = mat(THREE, 0x739cba);
-  const blush = mat(THREE, 0xe8b4ad);
-  const paleBlue = mat(THREE, 0xb9d3df);
-  const lee = buildHillsideHall(THREE, mats, getGroundY, LEE_SHU_PUI, mats.cream, (face, span, h, i) => {
-    hostelBays(THREE, face, mats, span, h, LEE_SHU_PUI.floors, mats.white);
+  const blue = mat(THREE, 0x85b9d3);
+  const blush = mat(THREE, 0xe4b3aa);
+  const paleBlue = mat(THREE, 0xb8d1de);
+  const ochre = mat(THREE, 0xeeb85c);
+  // Use the taller survey 11685 for Lee Shu Pui. The short OSM
+  // duplicate misses several levels visible in the college photograph.
+  const lee = buildHillsideHall(THREE, mats, getGroundY, { ...LEE_SHU_PUI, baseM: 34.8 }, mats.whiteSoft, (face, span, h, i) => {
+    const gallery = i === 3 || i === 9 || i === 17;
+    const floors = LEE_SHU_PUI.floors;
+    const pitch = h / floors;
+    const count = Math.round(span / 2.05);
+    const step = (span - .26) / count;
     if (span < 4.5) return;
-    // Tall white piers continue past the open roof frame.
-    const w = span - 0.12;
-    for (const x of [-(w - 0.28) / 2, (w - 0.28) / 2]) {
-      panel(THREE, face, 0.28, h + 1.88, 0.34, mats.white, x, h / 2 + 0.94, 0.15);
+    for (let j = 0; j < count; j++) {
+      const x = (j - (count - 1)/2) * step;
+      for (let f = 0; f < floors; f++) {
+        if (i === 17 && !f) continue;
+        const y = (f + .54) * pitch;
+        const w = gallery ? step-.16 : step*.58;
+        panel(THREE, face, w, gallery ? 1.42 : 1.04, .08, mats.glassDeep, x, y, .05, false);
+        panel(THREE, face, .06, 1.05, .09, mats.white, x, y, .1, false);
+        if (!gallery) {
+          panel(THREE, face, .41, .25, .24, mats.metal, x+w*.31, y-.41, .13, false);
+          panel(THREE, face, w+.12, .08, .19, mats.white, x, y+.54, .1);
+        }
+      }
     }
-    panel(THREE, face, w, 0.18, 0.26, mats.white, 0, h + 1.38, 0.16);
-    if (i === LEE_SHU_PUI.front) panel(THREE, face, 4.1, 0.16, 1.31, mats.cream, 0, 2.06, 0.66);
+    if (gallery) {
+      for (let f = 1; f < floors; f++) {
+        const y = f * pitch;
+        panel(THREE, face, span, .22, .42, mats.white, 0, y, .2);
+        panel(THREE, face, span, .06, .09, mats.metal, 0, y+.54, .34, false);
+      }
+    }
+    for (const side of [-1,1]) {
+      panel(THREE, face, .3, h+1.33, .31, mats.white, side*(span-.3)/2, h/2+.66, .12);
+    }
+    panel(THREE, face, span, .19, .28, mats.white, 0, h+1.22, .12);
+    if (i === 17) hostelEntrance(THREE, face, mats, .65, -.12, 1.85, 2.3, mats.cream);
   });
   g.add(lee);
 
-  const quarters = buildHillsideHall(THREE, mats, getGroundY, STAFF_S, mats.concreteLite, (face, span, h, i) => {
-    hostelBays(THREE, face, mats, span, h, STAFF_S.floors, mats.whiteSoft);
-    if (i !== STAFF_S.front) return;
-    const x = -0.22 * span;
-    panel(THREE, face, 2.2, h + 0.62, 0.75, mats.stonePale, x, h / 2 + 0.31, 0.38);
-    for (let f = 0; f < STAFF_S.floors; f++) {
-      panel(THREE, face, 1.19, 0.39, 0.09, mats.glassDeep, x, (f + 0.63) * h / STAFF_S.floors, 0.79);
+  // Yellow ground floor and rough stone stair screen at Quarters S.
+  const quarters = buildHillsideHall(THREE, mats, getGroundY, { ...STAFF_S, baseM: 34.6 }, mats.concreteLite, (face, span, h, i) => {
+    const pitch = h / STAFF_S.floors;
+    panel(THREE, face, span, pitch, .06, ochre, 0, pitch/2, .03);
+    if (span < 6) return;
+    const count = 6;
+    for (let j = 0; j < count; j++) {
+      const x = (span-.18) * ((j+.5)/count-.5);
+      if (j === 3 && i === 1) continue;
+      for (let f = 0; f < STAFF_S.floors; f++) {
+        if (!f && j === 2 && i === 1) continue;
+        const y = (f+.56) * pitch;
+        panel(THREE, face, 1.42, .89, .09, mats.glassDeep, x, y, .09, false);
+        panel(THREE, face, 1.51, .08, .21, mats.cream, x, y+.48, .13);
+        panel(THREE, face, .06, .9, .07, mats.white, x, y, .15, false);
+      }
+    }
+    if (i === 1) {
+      panel(THREE, face, 2.06, h, .29, mats.stone, 1, h/2, .14);
+      for (let f = 0; f < STAFF_S.floors; f++) {
+        panel(THREE, face, 1.19, .39, .07, mats.glassDeep, 1, (f+.63)*pitch, .31);
+      }
+      hostelEntrance(THREE, face, mats, -1.27, 0, 1.8, 1.6, mats.cream);
     }
   });
   g.add(quarters);
 
-  const madam = buildHillsideHall(THREE, mats, getGroundY, MADAM_HO, mats.whiteSoft, (face, span, h, i) => {
-    hostelBays(THREE, face, mats, span, h, MADAM_HO.floors, mats.concreteLite);
-    if (i !== MADAM_HO.front) return;
-    const entrance = 2 * h / MADAM_HO.floors;
-    panel(THREE, face, 4.9, entrance, 0.24, mats.glassDeep, 0, entrance / 2, 0.34);
-    for (let j = -2; j <= 2; j++) {
-      panel(THREE, face, 0.08, entrance, 0.09, mats.white, j * 1.2, entrance / 2, 0.49);
+  const madam = buildHillsideHall(THREE, mats, getGroundY, { ...MADAM_HO, baseM: 34.4 }, mats.whiteSoft, (face, span, h, i) => {
+    const front = i === MADAM_HO.front;
+    const pitch = h / MADAM_HO.floors;
+    const bays = Math.max(1, Math.round(span / 2.15));
+    for (let f = front ? 2 : 0; f < MADAM_HO.floors; f++) {
+      const y = (f + .56) * pitch;
+      panel(THREE, face, span, .18, .46, mats.white, 0, y+.66, .21);
+      for (let j = 0; j < bays; j++) {
+        const x = (span-.21) * ((j+.5)/bays-.5);
+        panel(THREE, face, 1.36, .92, .07, mats.glassDeep, x, y, .04, false);
+        panel(THREE, face, .07, .95, .09, mats.white, x, y, .09, false);
+        panel(THREE, face, .46, .32, .28, mats.metal, x-.45, y-.32, .16, false);
+      }
     }
-    panel(THREE, face, 5.96, 0.17, 1.17, mats.white, 0, entrance, 0.57);
-    addMesh(face, cyl(THREE, 0.5, 0.5, h, blue, 2.67, h / 2, 0.48, 18));
+    if (!front) return;
+    panel(THREE, face, span-.32, pitch*2, .09, mats.glassDeep, 0, pitch, .055);
+    for (let j = -3; j <= 3; j++) {
+      panel(THREE, face, .08, pitch*2, .09, mats.white, j*1.24, pitch, .14);
+    }
+    panel(THREE, face, span-.24, .16, 1.12, blush, 0, pitch, .51);
+    panel(THREE, face, span-.24, .23, .41, mats.white, 0, 2*pitch, .19);
+    for (const side of [-1,1]) {
+      const x = side*(span/2-.8);
+      panel(THREE, face, .48, h, .42, blush, x-side*.61, h/2, .2);
+      addMesh(face, cyl(THREE, .63, .63, h-pitch, blue, x, (h+pitch)/2, .14, 18));
+      for (let f = 2; f < MADAM_HO.floors; f++) {
+        addMesh(face, cyl(THREE, .65, .65, .08, paleBlue, x, f*pitch, .14, 18));
+      }
+    }
   });
   g.add(madam);
 
-  const wen = buildHillsideHall(THREE, mats, getGroundY, WEN_CHIH, blush, (face, span, h, i) => {
-    hostelBays(THREE, face, mats, span, h, WEN_CHIH.floors, paleBlue);
+  // Blue uprights frame the pink central bays at Wen Chih Tang.
+  const wen = buildHillsideHall(THREE, mats, getGroundY, { ...WEN_CHIH, baseM: 32.2 }, blush, (face, span, h, i) => {
     if (i !== WEN_CHIH.front && i !== WEN_CHIH.side) return;
-    for (let j = 0; j <= 5; j++) {
-      panel(THREE, face, 0.17, h, 0.21, paleBlue, (span - 0.36) * (j / 5 - 0.5), h / 2, 0.11);
+    const step = (span-.24)/6;
+    const pitch = (h-1.9)/4;
+    for (let j = 0; j <= 6; j++) {
+      const x = (j-3)*step;
+      const tower = j === 2 || j === 4;
+      const top = tower ? h+.58 : h;
+      panel(THREE, face, tower ? .62 : .18, top, .28, paleBlue, x, top/2, .12);
+      if (!j) continue;
+      const cx = x-step/2;
+      if (i !== 11 || j !== 2) panel(THREE, face, step-.31, 1.24, .08, mats.glassDeep, cx, 1, .05, false);
+      for (let f = 0; f < 4; f++) {
+        const y = 1.9 + pitch * (f + .56);
+        panel(THREE, face, step-.48, .79, .07, mats.glassDeep, cx, y, .04, false);
+        panel(THREE, face, .07, .83, .06, mats.cream, cx, y, .09, false);
+        panel(THREE, face, .39, .27, .24, mats.metal, cx+.58, y-.27, .12, false);
+        panel(THREE, face, step, .1, .27, mats.cream, cx, y+.46, .12);
+      }
     }
-    if (i === WEN_CHIH.front) panel(THREE, face, 3.66, 0.16, 0.98, mats.white, 0, 1.9, 0.49);
+    panel(THREE, face, span, .21, .3, paleBlue, 0, 1.92, .14);
+    if (i === 11) hostelEntrance(THREE, face, mats, -4.16, .15, 2.02, 2, blue);
   });
   g.add(wen);
   return g;
