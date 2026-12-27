@@ -3144,8 +3144,9 @@ function buildRouteContents(g, foot, interactive) {
 
   // --- Slim galvanized Hong Kong roadside railings, crossing beacons & foreground-right traffic island ---
   {
-    const railX = 8.95; // world x = -10.25
-    const spans = [[-15.6, -11.8], [-8.2, -1.2], [0.4, 10.6]];
+    // Leave a clear approach from Exit B to the flush crossing at z = -5.
+    const railX = interactive ? 5.54 : 8.95;
+    const spans = interactive ? [[-3.8, 1.7], [4.7, 7.2]] : [[-15.6, -11.8], [-8.2, -1.2], [0.4, 10.6]];
     for (const [z0, z1] of spans) {
       station.add(rodBetween(new THREE.Vector3(railX, 0.96, z0), new THREE.Vector3(railX, 0.96, z1), 0.022, railSilver, false));
       station.add(rodBetween(new THREE.Vector3(railX, 0.24, z0), new THREE.Vector3(railX, 0.24, z1), 0.018, railSilver, false));
@@ -3160,6 +3161,10 @@ function buildRouteContents(g, foot, interactive) {
         station.add(rodBetween(new THREE.Vector3(railX, 0.24, bz), new THREE.Vector3(railX, 0.82, bz), 0.010, railSilver, false));
       }
     }
+  }
+  // The standalone film set has a separate rectangular road and refuge.
+  // The map builds its refuge and crossing from the surveyed approach.
+  if (!interactive) {
     // Two slim black-and-white striped HK pedestrian crossing beacon poles with pale globe tops.
     const poleWhite = mat(0xf0f2f4, { roughness: 0.45 });
     const poleBlack = mat(0x202428, { roughness: 0.55 });
@@ -3528,7 +3533,7 @@ function buildRouteContents(g, foot, interactive) {
 
   const asphalt = asphaltTex();
   asphalt.repeat.set(2, 28);
-  const roadMat = new THREE.MeshStandardMaterial({ map: asphalt, color: 0xdce0e3, roughness: 0.94, side: THREE.DoubleSide });
+  const roadMat = new THREE.MeshStandardMaterial({ map: asphalt, color: interactive ? 0x9298a0 : 0xdce0e3, roughness: 0.94, side: THREE.DoubleSide });
   const curbMat = new THREE.MeshStandardMaterial({ color: 0xe7e9ea, roughness: 0.8, side: THREE.DoubleSide });
   const laneMat = mat(0xf7f8f4, { roughness: 0.7 });
   function slicePathFrom(pts, startS) {
@@ -3579,7 +3584,7 @@ function buildRouteContents(g, foot, interactive) {
 
   stationSlope.add(...geo.children.slice(streetStart));
   // --- Broad station-front asphalt roadway, raised pedestrian sidewalk, kerb & HK road markings ---
-  {
+  if (!interactive) {
     const frontAsphalt = asphaltTex();
     frontAsphalt.repeat.set(2.2, 7.2);
     const frontRoadMat = new THREE.MeshStandardMaterial({
@@ -4348,15 +4353,17 @@ function buildRouteContents(g, foot, interactive) {
       geo.add(surface);
       g.userData.paving.push(surface.geometry);
       // Leave the outside kerb open at the feeder roads and crossings.
-      if (road === taxiRoad) geo.add(makePathStrip(road.points, -half-.13, -half, .186, curbMat));
+      // The two rank turn-ins must stay open on both sides of the strip.
       const count = Math.ceil(road.length / .65);
       const step = road.length / count;
       for (let i = 0; i < count; i++) {
         const d = step * (i+.5);
-        if (road === busRoad && !(d > 51 && d < 58) && !(d > 132 && d < 137) && !(d > 118 && d < 125)) {
-          along(road, d, -half, .1, .026, step+.025, .18, laneMat);
+        const entrance = gaps.some(([a,b]) => d > a && d < b);
+        if (!entrance) {
+          if (road === busRoad) along(road, d, -half, .1, .026, step+.025, .18, laneMat);
+          else along(road, d, -half, .13, .052, step+.025, .186, curbMat);
         }
-        if (gaps.some(([a,b]) => d > a && d < b)) continue;
+        if (road === busRoad ? (d > 54 && d < 58) || (d > 131 && d < 137) : entrance) continue;
         if (crossings.some(c => Math.abs(d-c) < 1.5)) continue;
         along(road, d, half, .14, .08, step+.025, .198, slab);
       }
@@ -4364,21 +4371,14 @@ function buildRouteContents(g, foot, interactive) {
         for (let j = -3; j <= 3; j++) along(road, c+j*.36, 0, half*1.92, .012, .19, .175, laneMat);
       }
     }
-    // Blend the necks into Chak Cheung Street and the Hyatt approach.
-    // The independent road edges stop short so kerbs cannot cross a lane.
-    const feeds = [
-      [[-14.1, 3.85], [-14.2, 6.3], [-13.2, 9.9]],
-      [[35.8, 24.1], [38.8, 28.0], [41.7, 28.6]],
-    ];
-    for (const feeder of feeds) {
-      geo.add(makePathStrip(feeder, -1.8, 1.8, .15, roadMat));
-    }
-    lane(busRoad, 1.76, [[0,2],[59,69],[131,140]], [14,123]);
+    lane(busRoad, 1.76, [[0,12],[60,68],[118,125],[132,138]], [14,123]);
     lane(taxiRoad, 1.25, [[34,42],[76,82]], [77]);
     // Link the inner rank to the outside road at both ends. The
     // circulating vehicles stay on the continuous parts of the lanes.
     for (const turn of [[[-13,10],[-7,10]], [[29,18],[37,18]]]) {
-      geo.add(makePathStrip(turn, -1.45,1.45,.145,roadMat));
+      const connector = makePathStrip(turn, -1.45, 1.45, .15, roadMat);
+      geo.add(connector);
+      g.userData.paving.push(connector.geometry);
     }
     // Kerb paint at the two bus boarding points and the taxi rank.
     for (const centre of platforms) {
@@ -4842,7 +4842,8 @@ function buildRouteContents(g, foot, interactive) {
   // inside the lobby (z 36-62), and walled off the stairs and lifts. Use a hollow
   // exterior shell instead so the lobby interior stays clear.
   addCytShell(g);
-  addHyatt(g);
+  // The interactive campus has the surveyed hotel south of the service road.
+  if (!interactive) addHyatt(g);
   const cytInteriorFrom = g.children.length;
 
   const FZ = 36;

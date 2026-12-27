@@ -37,6 +37,38 @@ def verify_ground_walk(page, press, mobile):
           for (let i=0; i<55; i++) stepWalk(.05);
           if (!(p.x > -20.4 && p.x < -16)) throw Error('Station wall ' + p.x);
 
+          // Check both Exit B lanes, the refuge, service return, car park
+          // and the last stretches from hillside pavements to entrances.
+          function follow(points, limit, lane = false) {
+            for (const route of [points, points.slice().reverse()]) {
+              const [x,z] = route[0];
+              p.set(x,surfaces.height(x,z)+1.62,z);
+              for (let j=1; j<route.length; j++) {
+                const [u,v] = route[j-1], [r,s] = route[j];
+                const n = Math.ceil(Math.hypot(r-u,s-v)/.09);
+                for (let i=1; i<=n; i++) {
+                  const x=u+(r-u)*i/n, z=v+(s-v)*i/n, y=p.y;
+                  advance(x,z);
+                  if (Math.abs(p.y-y)>limit || Math.abs(p.y-surfaces.height(x,z)-1.62)>.04)
+                    throw Error('Uneven approach at '+[x,z,y,p.y]);
+                  if (lane && !Number.isFinite(surfaces.height(x,z,Infinity,'campus-roads')))
+                    throw Error('Unpaved approach at '+[x,z]);
+                }
+              }
+            }
+          }
+          follow([[-15,-5],[-3.7,-5]],.06);
+          follow([[-9.4,-14],[-11.38,-6],[-11,6]],.08,true);
+          follow([[-9.4,-14],[-6.5,-6],[-2,2.5]],.08,true);
+          follow([[707,2489],[721.8,2492.3],[739,2498],[738.4,2523.5],
+                  [736.2,2527],[731.2,2528.7],[719.8,2527.4],[700,2520.5]]
+                 .map(point => surveyToScene(...point)),.09,true);
+          follow([2898,2899,2900,2901,2898].map(i => surveyToScene(...nodes[i])),.10,true);
+          for (const route of [
+            [4200,4048,3042,3043,3044,3045,3046,2967,2968,2969,2033,2970,2971,2972,2973,2974,2975],
+            [4322,access['place-77']], [1284,1285], [2483,2484], [1424,1425,3006,3007],
+          ]) follow(route.map(i => surveyToScene(...nodes[i])),.25);
+
           // Walk uphill and downhill through the mouths, using the same
           // movement and collision tests as keyboard and joystick input.
           for (const [a,b] of [

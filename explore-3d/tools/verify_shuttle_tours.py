@@ -411,7 +411,7 @@ def verify_startup_geometry(page):
             if (a.length !== b.length || a.some((x, i) => x !== b[i])) throw Error('Rounded box ' + attr);
           }
         }
-        const { getExploreRuntime } = await import('./scene/walkthrough.js');
+        const { getExploreRuntime } = await import('./scene/walkthrough.js?station=1');
         const { scene, renderer } = getExploreRuntime();
         const mesh = scene.getObjectByName('tolo-harbour-water'), geo = mesh.geometry;
         const indices = geo.index.array, pos = geo.attributes.position;

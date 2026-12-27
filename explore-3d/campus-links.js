@@ -24,6 +24,12 @@ const collegeSpans = new Set([
   1564302982, 230172775, 1116933332, 230129219, 230129224,
   201907978, 1349568931,
 ]);
+// At-grade links beside Station Road, Pond Crescent, the InnoPort
+// drive and the Chung Chi and Clinic Road junctions. The terrain grid
+// can be several metres below the paved edge on the downhill side.
+const roadside = new Set([
+  923320410, 923320414, 230397274, 201856374, 697781252, 445173968, 1442185700,
+]);
 const leeFlight = 696387725;
 // The short approaches to the arched and crooked bridges meet the end
 // slabs above the shoreline. Each pair is ordered from bank to deck.
@@ -169,6 +175,22 @@ function grade(run, bridge, stair, surfaces, id, endLanding = -Infinity) {
     p.y = p.bed + lift;
     if (!bridge) p.y = Math.max(p.y, surfaces.height(p.x, p.z, Infinity, null, 'bridge') + .045);
   }
+  if (id === 475648093) end.y = Math.max(end.y, endLanding);
+  if (roadside.has(id)) {
+    for (const p of run) {
+      // Catch narrow kerbs even where the centre falls just off the
+      // terrace. Keep the outer edge clear of the running lane.
+      for (const side of [-1, 1]) {
+        const x = p.x + p.nx * side, z = p.z + p.nz * side;
+        p.y = Math.max(p.y, surfaces.height(x, z, Infinity, null, 'bridge') + .025);
+      }
+      if (Number.isFinite(p.road)) p.y = p.road + .025;
+      else trimAtRoad(p, q => Number.isFinite(surfaces.height(q.x, q.z, Infinity, 'campus-roads')));
+    }
+    // The stadium footway closes on itself at Station Road.
+    const start = run[0];
+    if (dist(start, end) < .001) start.y = end.y = Math.max(start.y, end.y);
+  }
   if (bridge) {
     // Some bridges meet a building on one side and a paved apron on
     // the other. Attach that end to the apron, not to an overhead deck.
@@ -196,8 +218,23 @@ function grade(run, bridge, stair, surfaces, id, endLanding = -Infinity) {
   for (const direction of [1, -1]) {
     for (let i = direction > 0 ? 1 : run.length - 2; run[i]; i += direction) {
       const p = run[i], q = run[i - direction];
+      if (roadside.has(id) && Number.isFinite(p.road)) continue;
       p.y = Math.max(p.y, q.y - Math.min(.21, (id === mallNorth ? .65 : stair || bridge ? .5 : .22) * dist(p, q)));
     }
+  }
+}
+
+function trimAtRoad(p, atRoad) {
+  for (const side of [-1, 1]) {
+    const hits = t => atRoad({ x: p.x + side * t * p.nx, z: p.z + side * t * p.nz });
+    if (!hits(1)) continue;
+    let lo = 0, hi = 1;
+    for (let j = 0; j < 9; j++) {
+      const mid = (lo + hi) / 2;
+      if (hits(mid)) hi = mid;
+      else lo = mid;
+    }
+    p[side < 0 ? 'left' : 'right'] = Math.max(.025, lo - .015);
   }
 }
 
@@ -242,6 +279,8 @@ function fitLanding(link, run, surfaces) {
   let from = first ? road(run[first - 1]) + .04 : a.y;
   let to = last < run.length - 1 ? road(run[last + 1]) + .04 : link.landing ?? b.y;
   let flat = link.approach ? .42 : 0;
+  // The InnoPort forecourt shares the drive level up to its west sill.
+  if (id === 'place-77') to = from;
   if (id === 742501025) from = 52.94;
   if (id === 230129219) to = 9.16;
   if (id === 230129224) from = 9.16;
@@ -294,17 +333,7 @@ function fitLanding(link, run, surfaces) {
       // Retain the full width of the flush joint on the street itself.
       continue;
     }
-    for (const side of [-1, 1]) {
-      const hits = t => atRoad({ x: p.x + side * t * p.nx, z: p.z + side * t * p.nz });
-      if (!hits(1)) continue;
-      let lo = 0, hi = 1;
-      for (let j = 0; j < 9; j++) {
-        const mid = (lo + hi) / 2;
-        if (hits(mid)) hi = mid;
-        else lo = mid;
-      }
-      p[side < 0 ? 'left' : 'right'] = Math.max(.025, lo - .015);
-    }
+    trimAtRoad(p, atRoad);
   }
   if (link.sill && span.at(-1) === end) {
     const [left, right] = link.sill.map(d => (d - .02) * scale);
@@ -344,7 +373,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
-  let mongLanding;
+  let mongLanding, stadiumLanding;
   function emit(link, landing) {
     // These paths run on retaining walls above the reclaimed shore.
     // Keep the road joint open and guard the exposed section like a bridge.
@@ -353,19 +382,27 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
     const bridge = bridges.has(link.id) || collegeSpans.has(link.id) || link.kind === 'gallery';
     // The 101 steps between Residence Lane 2 and the upper road need both
     // road levels. Following the coarse hillside leaves a drop at the I-House turn.
-    const fitted = link.id === 230131246 || link.approach || collegeSpans.has(link.id) || link.id === leeFlight || link.id === 742501025;
+    const fitted = link.id === 213506943 || link.id === 230131246 || link.approach || collegeSpans.has(link.id) || link.id === leeFlight || link.id === 742501025;
     if (link.tunnel || existing.has(link.id) || (!stair && !bridge && link.bridge)) return;
     // At the switchback leave a gap between parallel flights.
     const half = link.id === leeFlight ? .31 : link.id === 230172775 ? .49
       : link.approach ? .59 : bridge ? .79 : link.id === 191770423 ? .68
       : namedStairs.has(link.id) ? .86 : stair ? .56 : .49;
-    const spacing = landing ? .11 : link.id === mallNorth ? .24
+    const verge = roadside.has(link.id);
+    const spacing = verge ? .17 : landing ? .11 : link.id === mallNorth ? .24
       : fitted ? (stair ? .168 : .24) : stair ? .36 : bridge ? .34 : .85;
-    let run = frames(link, spacing, half, fitted);
+    let run = frames(link, spacing, half, fitted || verge);
     if (run.length < 2) return;
     if (landing) gradeLakeSteps(run, surfaces, landing);
     else if (fitted) run = fitLanding(link, run, surfaces);
-    else grade(run, bridge, stair, surfaces, link.id, link.id === 136995431 ? mongLanding : undefined);
+    else {
+      const level = link.id === 136995431 ? mongLanding : link.id === 475648093 ? stadiumLanding : undefined;
+      grade(run, bridge, stair, surfaces, link.id, level);
+    }
+    if (link.id === 923320410) {
+      const [x, z] = scene(graph.nodes[2033]);
+      stadiumLanding = run.find(p => Math.hypot(p.x - x, p.z - z) < .001).y;
+    }
     if (link.id === 1349568930) mongLanding = Math.max(run[0].y, run[1].y);
     let metres = 0, count = 0, last = -10, start = true;
     for (let i = 1; i < run.length; i++) {
@@ -375,10 +412,13 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
       // Respect the authored station concourse and its driveways, the mall
       // plaza, and the separate waterfront promenade and highway meshes.
       const mallApproach = link.id === mallNorth || link.id === 230238514;
+      // Carry the last few metres over the older, lower lakeside paving.
+      const lakeside = link.id === 475648093 && run.at(-1).d - a.d < 5;
       if (!landing && !fitted && !bridge && ((x > -34 && x < 85 && z > -28 && z < 155)
         || x > 77 || z < -804 || inside(x, z, half + .04)
-        || has('campus-roads') || has('university-station-plaza')
-        || (!stair && (has('campus-footpaths') || has('campus-sidewalks')
+        || (verge ? Number.isFinite(a.road) && Number.isFinite(b.road) : has('campus-roads'))
+        || has('university-station-plaza')
+        || (!stair && !verge && !lakeside && (has('campus-footpaths') || has('campus-sidewalks')
           || has('chak-cheung-warm-granite') || (!mallApproach && high - Math.min(a.bed, b.bed) > .85))))) {
         start = true;
         continue;
@@ -457,8 +497,11 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
   // Avenue. Fit the Mong bridge to it while keeping the indoor end fixed.
   const mongStairs = links.find(link => link.id === 1349568930);
   emit(mongStairs);
+  // The long lakeside path ends on the raised Station Road pavement.
+  const stadium = links.find(link => link.id === 923320410);
+  emit(stadium);
   for (const link of links) {
-    if (link === mongStairs) continue;
+    if (link === mongStairs || link === stadium) continue;
     if (link.id === 218318692) {
       // Library Boulevard rises to meet Central Avenue. Fit just the
       // west arm from the kerb to Lee Shau Kee's east corridor threshold.
