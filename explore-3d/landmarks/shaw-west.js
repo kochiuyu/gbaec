@@ -1293,8 +1293,9 @@ function buildMorningside(THREE, mats, getGroundY) {
   addRingWindows(THREE, high, high.userData.local, 0.45, highH, 11, mats.glassDeep, mats.msFrame);
   // Warm terracotta stair / service bay on the west survey jog.
   const brick = new THREE.Group();
-  brick.position.set(-4.6, 0, 0.4);
-  box(THREE, brick, 2.15, highH * 0.98, 6.4, mats.msBrickFacade, 0, highH * 0.49, 0);
+  // Stop on the short return at the north entry, inside the survey jog.
+  brick.position.set(-4.6, 0, 1.35);
+  box(THREE, brick, 2.15, highH * 0.98, 4.5, mats.msBrickFacade, 0, highH * 0.49, 0);
   for (let j = 0; j < 11; j++) {
     const y = 0.7 + j * (highH / 11);
     box(THREE, brick, 0.08, 1.05, 1.15, mats.glassDeep, -1.12, y, 0, false);

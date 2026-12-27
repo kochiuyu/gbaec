@@ -3,6 +3,7 @@
  * Survey metres come from harbour-dispatch; scene units match walkthrough.js.
  */
 import * as THREE from 'three';
+import { receivingHill, triangleHeight } from './receiving-hill.js';
 import { writeFacadeBox } from './landmarks/survey-building.js';
 import { SILICON_BASE, SILICON_COURTS, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
@@ -1644,8 +1645,20 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
       colors.push(c.r, c.g, c.b);
     }
   }
+  const interval = t.step / up;
+  const stationHill = receivingHill((e, s) => {
+    const u = (e - t.east0) / interval + border;
+    const v = (s - t.south0) / interval + border;
+    return triangleHeight(u, v, cols, rows, k => positions[k * 3 + 1]);
+  }, SCALE, datum);
+  const coarseHeight = sampler.sceneHeight;
+  sampler.sceneHeight = (e, s, flat) => stationHill.height(e, s) ?? coarseHeight(e, s, flat);
+  stationHill.add(positions, colors, indices, surveyToScene, hill);
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
+      const e = t.east0 + (i - border + .5) * interval;
+      const s = t.south0 + (j - border + .5) * interval;
+      if (stationHill.height(e, s) !== undefined) continue;
       const a = j * cols + i;
       indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
     }
@@ -1895,19 +1908,13 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const terrain = terrainGeo.getAttribute('position');
   const dx = terrain.getX(1) - terrain.getX(0);
   const dz = terrain.getZ(cols) - terrain.getZ(0);
+  const read = k => terrain.getY(k);
   group.userData.getTerrainY = (x, z) => {
+    const h = stationHill.height(x / SCALE + ANCHOR[0], (z - CYT_SCENE[1]) / SCALE + ANCHOR[1]);
+    if (h !== undefined) return h;
     const u = Math.max(0, Math.min(cols - 1, (x - terrain.getX(0)) / dx));
     const v = Math.max(0, Math.min(rows - 1, (z - terrain.getZ(0)) / dz));
-    const i = Math.min(cols - 2, Math.floor(u));
-    const j = Math.min(rows - 2, Math.floor(v));
-    const a = i + j * cols;
-    const fx = u - i;
-    const fz = v - j;
-    const right = terrain.getY(a + 1);
-    const down = terrain.getY(a + cols);
-    return fx + fz <= 1
-      ? terrain.getY(a) * (1 - fx - fz) + right * fx + down * fz
-      : terrain.getY(a + cols + 1) * (fx + fz - 1) + right * (1 - fz) + down * (1 - fx);
+    return triangleHeight(u, v, cols, rows, read);
   };
   group.userData.getGroundY = (x, z) => {
     const [east, south] = sceneToSurvey(x, z);

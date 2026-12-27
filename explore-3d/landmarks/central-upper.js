@@ -722,10 +722,12 @@ function placeGroup(THREE, name, east, south, getGroundY) {
   return g;
 }
 
-function addMallColonnade(THREE, parent, mats, x, y, z, span, alongX = true) {
+function addMallColonnade(THREE, parent, mats, x, y, z, span, alongX = true, entrance = false) {
   const n = Math.max(4, Math.round(span / 2.4));
   for (let i = 0; i < n; i++) {
-    const t = -span / 2 + (span * (i + 0.5)) / n;
+    // The south colonnade has a wider opening at the East Wing door.
+    const inset = entrance && i === n - 1 ? .87 : 0;
+    const t = -span / 2 + (span * (i + 0.5)) / n - inset;
     if (alongX) box(THREE, parent, 0.28, 2.55, 0.28, mats.white, x + t, y + 1.28, z);
     else box(THREE, parent, 0.28, 2.55, 0.28, mats.white, x, y + 1.28, z + t);
   }
@@ -868,6 +870,16 @@ function buildReceivingStation(THREE, mats, getGroundY) {
     frame.dispose();
     shell.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seams),
       new THREE.LineBasicMaterial({ color: 0xc4c9c9 })));
+  }
+  // Scattered trees on the exposed shoulders below the radome. Leave
+  // the service apron and the path on the north side open.
+  for (const [east, south, size] of [
+    [191,1551,1.27], [194,1556,.95], [197,1547,1.07], [202,1550,.82],
+    [197,1564,1.2], [201,1561,1.05], [207,1568,.92], [211,1566,.74],
+    [214,1572,1.09], [218,1574,.8], [231,1570,.92], [234,1566,1.06],
+  ]) {
+    const [x, z] = surveyToScene(east, south);
+    addCanopyTree(THREE, station, mats, x, getGroundY(x, z) - .15, z, size);
   }
   return station;
 }
@@ -1164,7 +1176,7 @@ function buildMall(THREE, mats, getGroundY) {
         ? 1726.6 : 1738.2 + (bayEast - 106) * 0.003 + side * 12.15;
       const [x, z] = surveyToScene(bayEast, south);
       const y = bayEast <= 206 ? yMall : getGroundY(x, z) + 0.18;
-      addMallColonnade(THREE, g, mats, x, y, z, (east === 116 ? 9.6 : 16.4) * SCALE, true);
+      addMallColonnade(THREE, g, mats, x, y, z, (east === 116 ? 9.6 : 16.4) * SCALE, true, side > 0 && east === 188);
     }
   }
 

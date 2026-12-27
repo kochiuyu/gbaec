@@ -1759,12 +1759,14 @@ function tallLobbyStair() {
   const nosingShadow = new THREE.MeshBasicMaterial({
     color: 0x5c5954, transparent: true, opacity: 0.28, depthWrite: false,
   });
-  const rise = 0.175, run = 0.30;
+  // The crescent turns back across the stairwell at z = 52. Finish
+  // both flights and the guarded top landing inside that face.
+  const rise = 0.175, run = 0.26;
   const W1 = 4.6;
   // Flight A: ground → 2/F (~3.15 m). Flight B: 2/F → toward 3/F (~another 3.15 m).
   const N1 = 18;
   const N2 = 18;
-  const LAND = 2.2;
+  const LAND = 1.6;
   const fl1 = N1 * run;
   const fl2 = N2 * run;
   const fh1 = N1 * rise;
@@ -1816,19 +1818,26 @@ function tallLobbyStair() {
     f.position.set(x0, 0, z0);
     return f;
   }
-  function landing(x0, z0, top, depth, width) {
+  function landing(x0, z0, top, depth, width, terminal = false) {
     const l = new THREE.Group();
     l.add(box(width, 0.28, depth, stone, 0, top - 0.14, 0));
     l.add(box(width + 0.02, 0.04, depth, treadTop, 0, top + 0.02, 0));
     l.add(box(width, 0.035, 0.05, noseMat, 0, top + 0.03, depth / 2 - 0.02));
-    const pane = box(width, 0.92, 0.025, railGlass(), 0, top + 0.52, depth / 2 - 0.02);
-    pane.userData.noCast = true;
-    l.add(pane);
-    const side = box(0.025, 0.92, depth, railGlass(), -width / 2 + 0.02, top + 0.52, 0);
-    side.userData.noCast = true;
-    l.add(side);
-    l.add(box(width, 0.05, 0.05, metal, 0, top + 1.02, depth / 2 - 0.02));
-    l.add(box(0.05, 0.05, depth, metal, -width / 2 + 0.02, top + 1.02, 0));
+    // The middle landing connects directly to flight two. Its glass
+    // guards belong on the sides, with an end guard only at the top.
+    if (terminal) {
+      const pane = box(width, 0.92, 0.025, railGlass(), 0, top + 0.52, depth / 2 - 0.02);
+      pane.userData.noCast = true;
+      l.add(pane);
+      l.add(box(width, 0.05, 0.05, metal, 0, top + 1.02, depth / 2 - 0.02));
+    }
+    for (const sign of [-1, 1]) {
+      const x = sign * (width / 2 - 0.02);
+      const side = box(0.025, 0.92, depth, railGlass(), x, top + 0.52, 0);
+      side.userData.noCast = true;
+      l.add(side);
+      l.add(box(0.05, 0.05, depth, metal, x, top + 1.02, 0));
+    }
     l.position.set(x0, 0, z0);
     return l;
   }
@@ -1841,7 +1850,7 @@ function tallLobbyStair() {
   // Flight 2 continues straight up along +Z toward 3/F
   g.add(addFlight(0, fl1 + LAND, fh1, N2, +1));
   const topZ = fl1 + LAND + fl2 + LAND / 2;
-  g.add(landing(0, topZ, fh1 + fh2, LAND, W1 + 0.4));
+  g.add(landing(0, topZ, fh1 + fh2, LAND, W1 + 0.4, true));
   // Support the landing at the stairwell wall, clear of the approach to the lifts.
   g.add(box(W1, fh1, LAND, stone, 0, fh1 / 2, midZ));
   g.userData.top = fh1 + fh2;
@@ -2229,7 +2238,21 @@ function addCytShell(g) {
     // the north curve and continues along the inner east edge, below the
     // upper wall band, so only those street-level bays stay open.
     const walkGap = isCytLobbyOpening(mx, mz);
-    if (!walkGap) {
+    // A north bay beside the existing lobby opening crosses the stairs.
+    // Retain the ground-floor wall and cut only the stairwell above it.
+    const crossesStair = mz > 44 && mz < 47 && Math.min(a[0], b[0]) < -.8 && Math.max(a[0], b[0]) > -6;
+    if (crossesStair && !walkGap) {
+      const sill = 3.15;
+      addRun(.46, sill - .08, len + .04, white, mx - nx*.08, mz - nz*.08, (sill + .08)/2, yaw, false);
+      const start = Math.min(a[0], b[0]), end = Math.max(a[0], b[0]);
+      for (const [lo, hi] of [[start, Math.min(-6, end)], [Math.max(-.8, start), end]]) {
+        if (hi <= lo) continue;
+        const x = (lo + hi) / 2;
+        const z = mz + (x - mx) * dz / dx;
+        addRun(.46, y0 - sill, len * (hi - lo) / Math.abs(dx), white,
+          x - nx*.08, z - nz*.08, (sill + y0)/2, yaw, false);
+      }
+    } else if (!walkGap) {
       // Finish only the existing solid returns adjoining the lobby opening.
       // The entrance and the entire ground-level walking gap remain open.
       const lobbyReturn = isCytLobbyOpening(a[0], a[1]) || isCytLobbyOpening(b[0], b[1]);
