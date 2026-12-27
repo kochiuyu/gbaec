@@ -4,7 +4,7 @@
  * Applied on top of campus.js so landmark modules can stay untouched.
  */
 import * as THREE from 'three';
-import { surveyToScene, sceneToSurvey, isDuplicateCampusShell } from './campus.js';
+import { surveyToScene, sceneToSurvey, nearRingBounds, isDuplicateCampusShell } from './campus.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
@@ -594,7 +594,8 @@ function makeOccupancy(data) {
     if (x > 248) return true;
     if (inHeroCore(x, z)) return true;
     if (east > 575 && east < 790 && south > 2388 && south < 2720) return true;
-    if (lakeRing && (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 18)) return true;
+    if (nearRingBounds(east, south, lakeRing, 18) &&
+        (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 18)) return true;
     if (pointInRing(east, south, STADIUM_RING) || distToRing(east, south, STADIUM_RING) < 16) return true;
     if (Math.hypot(east - 652, south - 1906) < 68) return true;
     if (inScienceParkFootprint(east, south, 10)) return true;
@@ -651,8 +652,9 @@ function recolorTerrain(campusRoot, data, sampler) {
       c = FOREST_LO.clone().lerp(FOREST_HI, 0.12 + n * 0.35);
       if (sample.elev > 40) c.lerp(FOREST_LO, 0.22);
     }
-    if (lakeRing && distToRing(east, south, lakeRing) < 28 && distToRing(east, south, lakeRing) > 8) {
-      c.lerp(LAKE_RUSSET, 0.22 + n * 0.12);
+    if (nearRingBounds(east, south, lakeRing, 28)) {
+      const distance = distToRing(east, south, lakeRing);
+      if (distance < 28 && distance > 8) c.lerp(LAKE_RUSSET, 0.22 + n * 0.12);
     }
     colors.push(c.r, c.g, c.b);
   }
@@ -2390,7 +2392,7 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
       scale: (hillside ? 2.35 : 1.95) + sizeClass * 0.42 + n * 0.5,
       shade: Math.floor(hash2(east + 1.7, south - 2.2) * FOLIAGE.length),
     };
-    if (occ.lakeRing && distToRing(east, south, occ.lakeRing) < 36 && n > 0.9) autumn.push(item);
+    if (n > 0.9 && nearRingBounds(east, south, occ.lakeRing, 36) && distToRing(east, south, occ.lakeRing) < 36) autumn.push(item);
     else crowns[sizeClass].push(item);
     trunks.push({ x, y, z, sc: 0.85 + n * 0.35 });
   }

@@ -302,6 +302,13 @@ function spatialBatches(THREE, bucket, size) {
   return cells.values();
 }
 
+// Plain float triples dominate the static meshes. Other attribute formats
+// still need Three's accessors for decoding or stride handling.
+function floatTriples(attr) {
+  return !attr.isInterleavedBufferAttribute && !attr.normalized &&
+    attr.itemSize === 3 && attr.array instanceof Float32Array ? attr.array : null;
+}
+
 function buildBatch(THREE, bucket, invTargetMatrix, name, repMat) {
   const {
     entries, vertexCount, indexCount, needsUv, needsColor, bakeVertexColors,
@@ -342,19 +349,25 @@ function buildBatch(THREE, bucket, invTargetMatrix, name, repMat) {
     // transform of the source mesh or its immediate source root.
     relMatrix.multiplyMatrices(invTargetMatrix, mesh.matrixWorld);
     normalMatrix.getNormalMatrix(relMatrix);
+    const xyz = floatTriples(posAttr);
+    const directions = floatTriples(normAttr);
     const flipped = relMatrix.determinant() < 0;
 
     for (let i = 0; i < vertCount; i++) {
       const vertex = baseVertex + i;
       const p = vertex * 3;
 
-      v.fromBufferAttribute(posAttr, i).applyMatrix4(relMatrix);
+      if (xyz) v.fromArray(xyz, i * 3);
+      else v.fromBufferAttribute(posAttr, i);
+      v.applyMatrix4(relMatrix);
       positions[p] = v.x;
       positions[p + 1] = v.y;
       positions[p + 2] = v.z;
 
       if (i < normAttr.count) {
-        n.fromBufferAttribute(normAttr, i).applyMatrix3(normalMatrix);
+        if (directions) n.fromArray(directions, i * 3);
+        else n.fromBufferAttribute(normAttr, i);
+        n.applyMatrix3(normalMatrix);
         const lengthSq = n.lengthSq();
         if (Number.isFinite(lengthSq) && lengthSq > 1e-24) {
           n.normalize();
@@ -419,8 +432,21 @@ function buildBatch(THREE, bucket, invTargetMatrix, name, repMat) {
   if (uvs) mergedGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   if (colors) mergedGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   mergedGeo.setIndex(new THREE.BufferAttribute(indices, 1));
-  mergedGeo.computeBoundingBox();
-  mergedGeo.computeBoundingSphere();
+  // Compute both bounds from the rounded output buffer. Three's default
+  // sphere calculation scans the entire buffer for a box a second time.
+  const box = new THREE.Box3();
+  for (let p = 0; p < positions.length; p += 3) {
+    box.expandByPoint(v.fromArray(positions, p));
+  }
+  const sphere = new THREE.Sphere();
+  box.getCenter(sphere.center);
+  let radiusSq = 0;
+  for (let p = 0; p < positions.length; p += 3) {
+    radiusSq = Math.max(radiusSq, v.fromArray(positions, p).distanceToSquared(sphere.center));
+  }
+  sphere.radius = Math.sqrt(radiusSq);
+  mergedGeo.boundingBox = box;
+  mergedGeo.boundingSphere = sphere;
 
   const representative = entries[0].mesh;
   const mergedMesh = new THREE.Mesh(mergedGeo, repMat);
@@ -728,4 +754,19 @@ export function batchStaticRoots(THREE, targetRoot, sourceRoots, options = {}) {
  */
 export function batchStaticGroup(THREE, root, options = {}) {
   return batchStaticRoots(THREE, root, [root], options);
+}
+
+// Along the waterfront, neighbouring instances are emitted in coast order.
+// Bound short runs separately so an inland view can skip offscreen sections.
+export function instanceRuns(THREE, group, geometry, material, name, count, size, shadows) {
+  const runs = [];
+  for (let start = 0; start < count; start += size) {
+    const mesh = new THREE.InstancedMesh(geometry, material, Math.min(size, count - start));
+    mesh.name = start ? name + '-' + start : name;
+    mesh.castShadow = shadows.castShadow;
+    mesh.receiveShadow = shadows.receiveShadow;
+    group.add(mesh);
+    runs.push(mesh);
+  }
+  return (i, matrix) => runs[Math.floor(i / size)].setMatrixAt(i % size, matrix);
 }

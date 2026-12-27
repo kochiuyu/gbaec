@@ -1,6 +1,9 @@
 // CUHK directory IDs, independent of the non-unique map codes. Directions
 // apply in either direction. See ENTRANCES.md for the supporting evidence.
 const entrances = {
+  1: 'North colonnade facing the University Administration Building',
+  3: 'North forecourt on the University Mall side',
+  4: 'North frontage beside the University Administration Building',
   5: 'Main entrance on the University Mall side',
   8: 'Museum entrance in the Chinese Studies complex',
   11: 'Recessed south frontage facing University Mall',
@@ -9,8 +12,11 @@ const entrances = {
   14: 'Foyer steps facing University Mall',
   15: 'South Block frontage',
   16: 'West side of the East Block',
+  19: 'Steps to the west canopy of Lady Ho Tung Hall',
+  20: 'South approach to the recessed entrance below the screen',
   24: 'West frontage off the shared postgraduate hall drive',
   25: 'South frontage at the covered entrance off the shared drive',
+  31: 'South entrance under the canopy beside the courts',
   32: 'West approach beside Fung King Hey Building',
   34: 'North end of the building at Engineering Bridge',
   36: 'North entrance from the service lane',
@@ -25,11 +31,15 @@ const entrances = {
   55: 'Steps on the Pond Crescent side',
   56: 'Main entrance to Orchid Lodge',
   58: 'South entrance to the library',
+  59: 'Roadside steps on the south side of Chung Chi Tang',
   67: 'East approach from the hostel lane',
+  68: 'South frontage at the bend in the hostel path',
   69: 'South entrance under the red awning',
+  70: 'South frontage facing the hostel path',
   71: 'Recessed entrance on the south side',
   77: 'Station Exit A approach. Turn left on leaving the station',
   79: 'North frontage off Progress Road',
+  80: 'High block · south canopy facing the lawn',
   81: 'Low block entrance',
   82: 'Steps on the bus stop side',
   83: 'Steps facing the New Asia courtyard',
@@ -45,10 +55,14 @@ const entrances = {
   94: 'North entrance facing the United College courtyard',
   95: 'West of the two south-side entrances',
   98: 'Entrance on the west wing',
+  100: 'High block on the Kuo Mou Hall entrance court',
+  101: 'Low block on the Kuo Mou Hall entrance court',
   102: 'Northeast approach across the entrance plaza',
   103: 'Steps on the south side above the Shaw roundabout',
   104: 'Steps from Residence Lane 1',
+  109: 'Approach from the circular drive. Check the rear entrance on arrival',
   113: 'High View Road. The driveway is private',
+  129: 'South entrance under the waterfront canopy',
   135: 'Glass lobby doors under the covered walkway from University Station',
   136: 'North drop-off entrance',
   139: 'North entrance on the Lee Shau Kee Building side',
@@ -57,7 +71,15 @@ const entrances = {
   145: 'Main entrance on the southeast side',
   153: 'West wing entrance on the Pond Crescent side',
   154: 'South entrance beside the YIA link',
+  156: 'South side of the Greenberg Building, across the court from the hostel',
+  157: 'North frontage of the high block, facing the college court',
+  158: 'North side of Ho Tim Hall, off the college drive',
+  159: 'West frontage of Lee Quo Wei Hall beside the college drive',
   161: 'East end of the roundabout footbridge',
+  162: 'East side of the entrance court at C.W. Chu College',
+  163: 'West side of the entrance court at C.W. Chu College',
+  167: 'East Wing approach from Residence Lane 1',
+  171: 'University Library main entrance on University Mall. Continue inside to the extension',
   177: 'Station-side approach to the medical centre',
   179: 'Footbridge landing on the northwest side',
 };
@@ -151,6 +173,9 @@ const guides = {
 const tactile = {
   32: 'UG/F entrance to the lift lobby',
   89: 'G/F rear entrance to the lift lobby',
+  99: '10/F entrance to the lift concourse',
+  165: 'Main entrance to both UG/F lift lobbies',
+  167: 'Main entrance to both UG/F lift lobbies',
   169: 'Main entrance to the G/F lift lobbies of both blocks',
   170: 'Main entrance to the G/F lift lobbies of both blocks',
 };
@@ -202,8 +227,14 @@ function doors(id, primary, ...alternates) {
   options.set(key, [{ key, label: primary }, ...alternates.map(([target, label, note, manual = false]) =>
     ({ key: 'place-' + target, label, note, manual }))]);
 }
+doors(3, 'North · University Mall',
+  ['3-south', 'South · facing Benjamin Franklin', 'South colonnade facing Benjamin Franklin Centre. Check access', true]);
+doors(4, 'Cho Yiu Hall · north',
+  [3, 'Administration forecourt', 'University Administration forecourt. Check the hall entrance with reception', true]);
 doors(5, 'University Mall · main',
   ['5-side', 'North of main doors', 'Secondary doorway north of the main entrance. Check access', true]);
+doors(8, 'Museum approach',
+  [7, 'Chinese Studies car park side', 'Approximate approach on the Institute of Chinese Studies side. Check the LG/F East Wing entrance by the car park', true]);
 doors(12, 'Y.C. Liang Hall steps',
   ['12-mall', 'University Mall side', 'South frontage facing University Mall']);
 doors(18, 'Lecture theatre approach',
@@ -229,19 +260,51 @@ doors(81, 'Low block · south',
   ['81-west', 'Low block · west', 'West approach to the low block']);
 doors(95, 'West doorway',
   ['95-east', 'East doorway', 'East of the two south-side entrances']);
+doors(129, 'South · covered bays',
+  ['129-drive', 'Access drive', 'Approximate approach at the Water Sports Centre drive. Check entry at the gate', true]);
 doors(139, 'North entrance',
   [32, 'Via Lee Shau Kee', 'Lee Shau Kee west approach. Continue indoors via 2/F or 3/F', true]);
 doors(145, 'Southeast · main',
   ['145-west', 'Adjacent west approach', 'Approach just west of the main entrance. Check access', true]);
 doors(154, 'South · YIA link',
   ['154-north', 'North end', 'North end of the building. Check the entrance level']);
-doors(165, 'West Wing approach',
-  [167, 'Via East Wing · both hostels', 'Approximate East Wing approach for the shared UG/F hostel entrance', true]);
-
-for (const [id, wing] of [[169, 'Dorothy and Ti-Hua Koo'], [170, 'North Block']]) {
-  doors(id, wing + ' approach',
-    ['lee-lobby', 'College main lobby', 'Approximate arrival at the Lee Woo Sing entrance court. Continue to the G/F lift lobby', true]);
+// A shared arrival is an outdoor meeting point. Never join the two
+// buildings through an inferred internal corridor.
+for (const [id, label] of [[156, 'Greenberg · south'], [157, 'High block · north'],
+  ['Morningside College Dining Hall', 'Dining hall approach']]) {
+  doors(id, label, ['morningside-drive', 'College approach',
+    'Approximate approach at the Morningside drive. Check access before entering the court', true]);
 }
+for (const [id, label] of [[158, 'Ho Tim · north'], [159, 'Lee Quo Wei · west']]) {
+  doors(id, label, ['shho-drive', 'S.H. Ho · shared drive',
+    'Shared entrance drive for Ho Tim and Lee Quo Wei halls. Check which level to use', true]);
+}
+for (const [id, label] of [[162, 'Ina Ho · east court'], [163, 'Hostel · west court'],
+  [172, 'Marina Tse Chu approach'], ['Feng Yu Building', 'Feng Yu approach']]) {
+  doors(id, label, ['cw-drive', 'College forecourt',
+    'Approach to the C.W. Chu College forecourt from the north. Check in before entering', true]);
+}
+
+// Use the documented common entrance by default. The wing-side stop
+// remains selectable without claiming there is another public lobby.
+function shared(id, host, label, note, wing) {
+  const key = 'place-' + id;
+  options.set(key, [
+    { key: 'place-' + host, label, note },
+    { key, label: wing, manual: true },
+  ]);
+}
+shared(165, 167, 'East Wing · both hostels',
+  'East Wing approach for the shared UG/F hostel entrance. Check access', 'West Wing approach');
+for (const [id, wing] of [[169, 'Dorothy and Ti-Hua Koo'], [170, 'North Block']]) {
+  shared(id, 'lee-lobby', 'College main lobby',
+    'Approximate arrival at the Lee Woo Sing entrance court. Continue to the G/F lift lobby', wing + ' approach');
+}
+options.set('place-171', [
+  { key: 'place-5', label: 'University Library · main', note: entrances[171] },
+  { key: 'place-5-side', label: 'Library · north of main doors', manual: true,
+    note: 'Side entrance at University Library. Check opening hours and card access for the extension' },
+]);
 
 export function entranceChoices(id) {
   return options.get(id) || [{ key: id }];

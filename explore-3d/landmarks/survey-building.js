@@ -220,3 +220,23 @@ export function surveyWing(site, name, h, corners) {
     corners, perimeter: site.roofSurvey.length,
   };
 }
+
+// Write a rotated box directly into its final material buffer. Preserve
+// the float32 rounding of BoxGeometry, rotateY and translate in that order.
+export function writeFacadeBox(template, box, vertices, normals, indices, base, start) {
+  const { position, normal } = template.attributes;
+  const [width, height, depth, yaw, x, y, z] = box;
+  const f = Math.fround;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  for (let j = 0; j < position.count; j++) {
+    const dx = f(position.getX(j) * width), dz = f(position.getZ(j) * depth);
+    const offset = (base + j) * 3;
+    vertices[offset] = x + f(c * dx + s * dz);
+    vertices[offset + 1] = y + f(position.getY(j) * height);
+    vertices[offset + 2] = z + f(c * dz - s * dx);
+    normals[offset] = c * normal.getX(j) + s * normal.getZ(j);
+    normals[offset + 1] = normal.getY(j);
+    normals[offset + 2] = c * normal.getZ(j) - s * normal.getX(j);
+  }
+  for (let j = 0; j < template.index.count; j++) indices[start + j] = base + template.index.getX(j);
+}
