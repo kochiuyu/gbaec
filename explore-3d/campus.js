@@ -3,6 +3,7 @@
  * Survey metres come from harbour-dispatch; scene units match walkthrough.js.
  */
 import * as THREE from 'three';
+import { writeFacadeBox } from './landmarks/survey-building.js';
 import { SILICON_BASE, SILICON_COURTS, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
@@ -340,6 +341,15 @@ function boundsOf(ring) {
     ringBounds.set(ring, bounds);
   }
   return bounds;
+}
+
+// Avoid walking the lake shoreline for every vertex on the mountain.
+// Include the whole fade band before doing the precise distance test.
+export function nearRingBounds(east, south, ring, pad) {
+  if (!ring) return false;
+  const b = boundsOf(ring);
+  return east >= b.left - pad && east <= b.right + pad &&
+    south >= b.top - pad && south <= b.bottom + pad;
 }
 
 function maskHit(east, south, ring, mask) {
@@ -801,31 +811,16 @@ function makeFacadeOverlayGeometry(sceneRing, height, baseY, bayW, storeyH, plin
 // face UVs and the float32 rounding of rotateY followed by translate.
 function windowGeometry(boxes) {
   const template = new THREE.BoxGeometry();
-  const { position, normal, uv } = template.attributes;
+  const { position, uv } = template.attributes;
   const count = boxes.length * position.count;
   const vertices = new Float32Array(count * 3);
   const normals = new Float32Array(count * 3);
   const uvs = new Float32Array(count * 2);
   const indices = new (count >= 65535 ? Uint32Array : Uint16Array)(boxes.length * template.index.count);
-  const f = Math.fround;
   for (let i = 0; i < boxes.length; i++) {
-    const [width, height, depth, yaw, x, y, z] = boxes[i];
-    const c = Math.cos(yaw), s = Math.sin(yaw);
     const base = i * position.count;
-    for (let j = 0; j < position.count; j++) {
-      const dx = f(position.getX(j) * width), dz = f(position.getZ(j) * depth);
-      const offset = (base + j) * 3;
-      vertices[offset] = x + f(c * dx + s * dz);
-      vertices[offset + 1] = y + f(position.getY(j) * height);
-      vertices[offset + 2] = z + f(c * dz - s * dx);
-      normals[offset] = c * normal.getX(j) + s * normal.getZ(j);
-      normals[offset + 1] = normal.getY(j);
-      normals[offset + 2] = c * normal.getZ(j) - s * normal.getX(j);
-    }
+    writeFacadeBox(template, boxes[i], vertices, normals, indices, base, i * template.index.count);
     uvs.set(uv.array, base * 2);
-    for (let j = 0; j < template.index.count; j++) {
-      indices[i * template.index.count + j] = base + template.index.getX(j);
-    }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
@@ -1577,6 +1572,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const flatten = data.hero?.flatten;
   const sampler = makeTerrainSampler(data.terrain, datum);
   const t = data.terrain;
+  const lakeRing = data.lake && data.lake[0];
   const waterY = data.lake ? lakeLevel(data.lake, sampler, flatten) : 0.2;
   const textures = makeFacadeTextures();
 
@@ -1599,8 +1595,8 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
       const [x, z] = surveyToScene(east, south);
       const sample = sampler.sample(east, south);
       let y = sampler.sceneHeight(east, south, flatten);
-      const lakeRing = data.lake && data.lake[0];
-      if (lakeRing && (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 10)) {
+      if (nearRingBounds(east, south, lakeRing, 10) &&
+          (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 10)) {
         y = Math.min(y, waterY - 0.42);
       }
       const rim = Math.min(i, cols - 1 - i, j, rows - 1 - j);
@@ -1699,7 +1695,6 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const parapetBuckets = new Map();
   const windowTiles = new Map();
   const penthouses = [];
-  const lakeRing = data.lake && data.lake[0];
   const solidFootprints = [];
   let kept = 0;
   let skipped = 0;

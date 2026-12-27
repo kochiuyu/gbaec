@@ -5,7 +5,7 @@
  *   scene_z = 50 + (south - 2529) * 0.55
  */
 import harbourData from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
-import { surveyRingGround } from './survey-building.js';
+import { surveyRingGround, writeFacadeBox } from './survey-building.js';
 import * as ScienceParkModule from './science-park.js';
 import * as CycleTrackModule from '../campus-cycle-track.js';
 
@@ -87,9 +87,15 @@ function hexColor(THREE, value, fallback = 0xd8d0c0) {
 
 function mergeGeometries(THREE, geometries) {
   const merged = new THREE.BufferGeometry();
+  const template = new THREE.BoxGeometry();
   let vertCount = 0;
   let indexCount = 0;
   for (const geo of geometries) {
+    if (Array.isArray(geo)) {
+      vertCount += template.attributes.position.count;
+      indexCount += template.index.count;
+      continue;
+    }
     vertCount += geo.getAttribute('position').count;
     indexCount += geo.index ? geo.index.count : geo.getAttribute('position').count;
   }
@@ -99,6 +105,12 @@ function mergeGeometries(THREE, geometries) {
   let vOffset = 0;
   let iOffset = 0;
   for (const geo of geometries) {
+    if (Array.isArray(geo)) {
+      writeFacadeBox(template, geo, positions, normals, indices, vOffset, iOffset);
+      vOffset += template.attributes.position.count;
+      iOffset += template.index.count;
+      continue;
+    }
     const pos = geo.getAttribute('position');
     const nor = geo.getAttribute('normal');
     positions.set(pos.array, vOffset * 3);
@@ -143,11 +155,10 @@ function extrudeRing(THREE, ring, depth, y, courts = []) {
   return geo;
 }
 
-function boxAt(THREE, x, y, z, w, h, d, yaw) {
-  const geo = new THREE.BoxGeometry(Math.max(0.04, w), Math.max(0.04, h), Math.max(0.04, d));
-  geo.rotateY(yaw);
-  geo.translate(x, y, z);
-  return geo;
+// Buckets mix extruded roofs and walls with compact box descriptions.
+// Expand the latter only once, in order, when merging each material.
+function boxAt(x, y, z, w, h, d, yaw) {
+  return [Math.max(0.04, w), Math.max(0.04, h), Math.max(0.04, d), yaw, x, y, z];
 }
 
 function edgeFrame(ring, index) {
@@ -371,7 +382,7 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
       const z = (edge.a[1] + edge.b[1]) / 2;
       for (let f = 0; f < floors; f++) {
         addBucket(buckets.glass, glassKey, boxAt(
-          THREE, x + edge.nx * inward * 0.06, baseY + pitch * (f + 0.5), z + edge.nz * inward * 0.06,
+          x + edge.nx * inward * 0.06, baseY + pitch * (f + 0.5), z + edge.nz * inward * 0.06,
           edge.length - 0.28, pitch * 0.64, 0.08, edge.yaw,
         ));
       }
@@ -379,11 +390,11 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
       const dx = -edge.nx * inward;
       const dz = -edge.nz * inward;
       addBucket(buckets.trim, trimKey, boxAt(
-        THREE, x + dx * 0.09, baseY + height + 0.68, z + dz * 0.09, edge.length, 0.76, 0.18, edge.yaw,
+        x + dx * 0.09, baseY + height + 0.68, z + dz * 0.09, edge.length, 0.76, 0.18, edge.yaw,
       ));
       if (edge.length > 6) {
         addBucket(buckets.wall, '#608454', boxAt(
-          THREE, x + dx * 0.82, baseY + height + 0.48, z + dz * 0.82, edge.length - 0.48, 0.34, 0.95, edge.yaw,
+          x + dx * 0.82, baseY + height + 0.48, z + dz * 0.82, edge.length - 0.48, 0.34, 0.95, edge.yaw,
         ));
       }
     }
@@ -403,11 +414,11 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
     const glassOut = glassTower ? 0.05 : hostel ? 0.03 : 0.06;
 
     addBucket(buckets.glass, glassKey, boxAt(
-      THREE, mx + nx * 0.06, baseY + plinthH * 0.56, mz + nz * 0.06,
+      mx + nx * 0.06, baseY + plinthH * 0.56, mz + nz * 0.06,
       frame.length * 0.88, Math.max(0.78, plinthH * 0.64), 0.1, frame.yaw,
     ));
     addBucket(buckets.trim, trimKey, boxAt(
-      THREE, mx + nx * 0.08, baseY + plinthH + 0.04, mz + nz * 0.08,
+      mx + nx * 0.08, baseY + plinthH + 0.04, mz + nz * 0.08,
       frame.length * 0.98, 0.1, 0.14, frame.yaw,
     ));
 
@@ -419,13 +430,13 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
         const x = frame.a[0] + frame.dx * t + nx * glassOut;
         const z = frame.a[1] + frame.dz * t + nz * glassOut;
         const w = Math.min(bay * (glassTower ? 0.94 : hostel ? 0.62 : 0.68), glassTower ? 1.72 : 1.16);
-        addBucket(buckets.glass, glassKey, boxAt(THREE, x, y, z, w, winH, 0.08, frame.yaw));
+        addBucket(buckets.glass, glassKey, boxAt(x, y, z, w, winH, 0.08, frame.yaw));
         addBucket(buckets.metal, metalKey, boxAt(
-          THREE, x + nx * 0.015, y, z + nz * 0.015, w + 0.05, winH + 0.05, 0.035, frame.yaw,
+          x + nx * 0.015, y, z + nz * 0.015, w + 0.05, winH + 0.05, 0.035, frame.yaw,
         ));
         if (hostel && f > 0) {
           addBucket(buckets.trim, trimKey, boxAt(
-            THREE, x + nx * 0.16, y - winH * 0.52, z + nz * 0.16, w + 0.18, 0.07, 0.28, frame.yaw,
+            x + nx * 0.16, y - winH * 0.52, z + nz * 0.16, w + 0.18, 0.07, 0.28, frame.yaw,
           ));
         }
       }
@@ -434,13 +445,13 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
         const x = frame.a[0] + frame.dx * t + nx * 0.08;
         const z = frame.a[1] + frame.dz * t + nz * 0.08;
         addBucket(buckets.metal, metalKey, boxAt(
-          THREE, x, y, z, 0.05, winH + 0.07, 0.06, frame.yaw,
+          x, y, z, 0.05, winH + 0.07, 0.06, frame.yaw,
         ));
       }
       const bandH = engineering || glassTower ? 0.14 : 0.09;
       const bandD = engineering ? 0.2 : 0.15;
       addBucket(buckets.trim, trimKey, boxAt(
-        THREE, mx + nx * 0.1, baseY + (f + 1) * pitch - 0.04, mz + nz * 0.1,
+        mx + nx * 0.1, baseY + (f + 1) * pitch - 0.04, mz + nz * 0.1,
         frame.length * 0.985, bandH, bandD, frame.yaw,
       ));
     }
@@ -455,7 +466,7 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
         const x = frame.a[0] + frame.dx * t + nx * 0.12;
         const z = frame.a[1] + frame.dz * t + nz * 0.12;
         addBucket(buckets.metal, finKey, boxAt(
-          THREE, x, finY, z, family === 'yia' ? 0.055 : 0.07, finH, family === 'yia' ? 0.16 : 0.18, frame.yaw,
+          x, finY, z, family === 'yia' ? 0.055 : 0.07, finH, family === 'yia' ? 0.16 : 0.18, frame.yaw,
         ));
       }
     }
@@ -463,18 +474,18 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
     if (hostel && frame.length > 2.2) {
       for (let f = 1; f < floors; f++) {
         addBucket(buckets.trim, trimKey, boxAt(
-          THREE, mx + nx * 0.18, baseY + f * pitch, mz + nz * 0.18,
+          mx + nx * 0.18, baseY + f * pitch, mz + nz * 0.18,
           frame.length * 0.94, 0.08, 0.3, frame.yaw,
         ));
         addBucket(buckets.trim, palette.plinth, boxAt(
-          THREE, mx + nx * 0.3, baseY + f * pitch + 0.26, mz + nz * 0.3,
+          mx + nx * 0.3, baseY + f * pitch + 0.26, mz + nz * 0.3,
           frame.length * 0.92, 0.4, 0.05, frame.yaw,
         ));
       }
     } else if (!glassTower && frame.length > 2.2) {
       for (let f = 1; f < floors; f++) {
         addBucket(buckets.trim, trimKey, boxAt(
-          THREE, mx + nx * 0.2, baseY + f * pitch + pitch * 0.08, mz + nz * 0.2,
+          mx + nx * 0.2, baseY + f * pitch + pitch * 0.08, mz + nz * 0.2,
           frame.length * 0.94, 0.07, 0.28, frame.yaw,
         ));
       }
@@ -482,7 +493,7 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
 
     if (SCREEN_MODELS.has(model) && frame.length > 2.4) {
       addBucket(buckets.trim, trimKey, boxAt(
-        THREE, mx + nx * 0.12, baseY + height * 0.55, mz + nz * 0.12,
+        mx + nx * 0.12, baseY + height * 0.55, mz + nz * 0.12,
         frame.length * 0.9, height * 0.62, 0.05, frame.yaw,
       ));
     }
@@ -502,27 +513,27 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
       const t = (i + 0.5) / cols - 0.5;
       const x = mx + front.tx * t * canopyW + nx * 0.7;
       const z = mz + front.tz * t * canopyW + nz * 0.7;
-      addBucket(buckets.trim, trimKey, boxAt(THREE, x, baseY + 1.15, z, 0.18, 2.3, 0.18, front.yaw));
+      addBucket(buckets.trim, trimKey, boxAt(x, baseY + 1.15, z, 0.18, 2.3, 0.18, front.yaw));
     }
     addBucket(buckets.trim, trimKey, boxAt(
-      THREE, mx + nx * 0.7, baseY + 2.35, mz + nz * 0.7, canopyW, 0.16, 1.3, front.yaw,
+      mx + nx * 0.7, baseY + 2.35, mz + nz * 0.7, canopyW, 0.16, 1.3, front.yaw,
     ));
   } else if (glassTower) {
     addBucket(buckets.glass, glassKey, boxAt(
-      THREE, mx + nx * 0.16, baseY + 1.35, mz + nz * 0.16, canopyW, 2.5, 0.12, front.yaw,
+      mx + nx * 0.16, baseY + 1.35, mz + nz * 0.16, canopyW, 2.5, 0.12, front.yaw,
     ));
     addBucket(buckets.metal, metalKey, boxAt(
-      THREE, mx + nx * 0.82, baseY + 2.7, mz + nz * 0.82, canopyW + 0.6, 0.12, 1.45, front.yaw,
+      mx + nx * 0.82, baseY + 2.7, mz + nz * 0.82, canopyW + 0.6, 0.12, 1.45, front.yaw,
     ));
   } else {
     addBucket(buckets.trim, trimKey, boxAt(
-      THREE, mx + nx * 0.68, baseY + 2.42, mz + nz * 0.68, canopyW, 0.12, 1.22, front.yaw,
+      mx + nx * 0.68, baseY + 2.42, mz + nz * 0.68, canopyW, 0.12, 1.22, front.yaw,
     ));
     addBucket(buckets.glass, glassKey, boxAt(
-      THREE, mx + nx * 0.1, baseY + 1.15, mz + nz * 0.1, Math.min(canopyW * 0.55, 2.4), 2.1, 0.1, front.yaw,
+      mx + nx * 0.1, baseY + 1.15, mz + nz * 0.1, Math.min(canopyW * 0.55, 2.4), 2.1, 0.1, front.yaw,
     ));
     addBucket(buckets.wall, palette.plinth, boxAt(
-      THREE, mx + nx * 0.22, baseY + 0.18, mz + nz * 0.22, Math.min(canopyW * 0.7, 3.2), 0.28, 0.7, front.yaw,
+      mx + nx * 0.22, baseY + 0.18, mz + nz * 0.22, Math.min(canopyW * 0.7, 3.2), 0.28, 0.7, front.yaw,
     ));
   }
 
@@ -535,7 +546,6 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
   const [east, south] = building.anchor || [cx, cz];
   if ((building.h || 0) >= 12) {
     addBucket(buckets.wall, palette.roof || trimKey, boxAt(
-      THREE,
       cx + (hash2(east, south) - 0.5) * 1.1,
       baseY + height + 0.82,
       cz + (hash2(south, east) - 0.5) * 1.1,
@@ -547,7 +557,6 @@ function detailBuilding(THREE, building, ring, baseY, height, buckets, courts) {
   }
   if ((building.h || 0) >= 16 || engineering) {
     addBucket(buckets.metal, metalKey, boxAt(
-      THREE,
       cx - 1.2,
       baseY + height + 0.48,
       cz + 0.9,

@@ -105,6 +105,23 @@ def verify_directions(page, press):
     assert 'University Mall' in page.locator('#journey-steps li').first.inner_text()
     assert 'Chung Chi Road' in page.locator('#journey-steps li').last.inner_text()
     press('#journey-plan')
+    page.select_option(start, 'place-3')
+    page.select_option(departure, 'place-3-south')
+    page.select_option(end, 'place-158')
+    page.select_option(arrival, 'place-shho-drive')
+    assert 'South colonnade' in walk.text_content()
+    assert 'Shared entrance drive' in walk.text_content()
+    press('#trip-swap')
+    assert page.locator(departure).input_value() == 'place-shho-drive'
+    assert page.locator(arrival).input_value() == 'place-3-south'
+    page.select_option(start, 'place-171')
+    page.select_option(end, 'place-5')
+    assert page.locator(departure).input_value() == 'place-5'
+    assert 'Shared approach' in walk.text_content()
+    page.select_option(departure, 'place-5-side')
+    assert 'Side entrance at University Library' in walk.text_content()
+    assert 'Shared approach' not in walk.text_content()
+    page.select_option(end, 'place-55')
     page.select_option(start, 'place-50')
     assert page.locator(departure + ' option').count() == 3
     page.select_option(departure, 'place-49')
@@ -127,7 +144,7 @@ def verify_directions(page, press):
     assert 'engineering footbridge' in first.text_content()
     assert first.locator('a[href$="/135.jpg"]').count() == 1
     page.select_option(end, 'place-100')
-    assert 'Approximate approach' in first.text_content()
+    assert 'High block on the Kuo Mou' in first.text_content()
     page.select_option('#trip-period', 'teaching')
     press('#trip-swap')
     assert page.locator(start).input_value() == 'place-100'
@@ -149,7 +166,7 @@ def verify_directions(page, press):
         page.wait_for_function('tour.overview && !layer.fleet.length')
         assert page.locator('#journey-steps li').first.inner_text().find('Cheng Yu Tung') >= 0
         assert 'Glass lobby doors' in page.locator('#journey-steps li').first.inner_text()
-        assert 'Approximate approach' in page.locator('#journey-steps li').last.inner_text()
+        assert 'High block on the Kuo Mou' in page.locator('#journey-steps li').last.inner_text()
         assert 'Kuo Mou' in page.locator('#journey-steps li').last.inner_text()
         assert page.evaluate("""() => {
           const box = document.getElementById('shuttle-pins').getBoundingClientRect();

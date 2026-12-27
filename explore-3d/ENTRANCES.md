@@ -8,9 +8,33 @@ The [CUHK campus map](https://www.cuhk.edu.hk/en/campus/cuhk-campus-map.html) an
 
 The first review identified 28 approaches. The next pass checked the remaining 150 directory and local records against the campus map, the model and the available photos. Of these, 118 have a CUHK directory image. Twelve numbered places and the 20 local records lack that source. The second pass adds 12 named approaches, giving 40 overall. It leaves 138 explicitly approximate, including nine destinations described as grounds. A named approach identifies a side or landing. All precise coordinates are model estimates.
 
-### Multiple entrances and third review
+### Fourth review and current coverage
 
-Directions now distinguish **59 named outdoor approaches** among 178 destinations. The other records comprise 31 with CUHK entrance information but an approximate arrival, 79 with an unconfirmed door and nine outdoor destinations. None of these counts implies a survey of the actual door threshold or current access permission.
+The 178 destinations have **82 named approaches**, 18 approximate approaches with CUHK floor or access guidance, 69 with no confirmed door and nine outdoor destinations. Counts refer to the default outdoor arrival. A named approach identifies a frontage, entrance court or canopy. It does not guarantee an exact door position or access.
+
+| Starting group | Checked | Named frontage or shared approach | Still approximate |
+|---|---:|---:|---:|
+| Door unconfirmed | 79 | 10 | 69 |
+| Entrance reference only | 31 | 13 | 18 |
+
+For all 110, compare the CUHK map, survey rings, rendered façade, pedestrian graph and [Lands Department imagery](https://www.map.gov.hk/). Of those, 86 have a directory photo. Aerial imagery helps identify the approach side but can hide paths under roofs or trees. Measurements, stair counts and levels here fit the model. They have not been measured on site.
+
+| IDs | Evidence and limits |
+|---|---|
+| 1, 3, 4 | The [Benjamin Franklin Centre plaza](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/1.jpg) and [Administration forecourt](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/3.jpg) face the two outdoor routes. Stop 1 between the north colonnade columns. Keep the south Administration option separate from its default north approach. The [Cho Yiu photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/4.jpg) is indoors. Its north frontage is identifiable in plan. Confirm hall access locally. |
+| 19, 20, 31, 80 | [Lady Ho Tung](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/19.jpg), [Chan Chun Ha](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/20.jpg), [Kwok Sports](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/31.jpg) and the [high block](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/80.jpg) show distinct entrances. Align to the west canopy at 19 and the south elevations at 20, 31 and 80. The low block 81 has its own two approaches. |
+| 59, 68, 70 | Compare the [Chung Chi facilities map and hostel photos](https://www.ccc.cuhk.edu.hk/en/content.php?wid=1479) with [Chung Chi Tang](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/59.jpg), [Ming Hua](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/68.jpg) and [Madam S.H. Ho](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/70.jpg). The south frontages are identifiable. Keep one approach at 59 despite the two floor references. |
+| 100, 101, 109 | The [high](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/100.jpg) and [low](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/101.jpg) blocks face the Kuo Mou court. CUHK lists one G/F main entrance. At [PGH 1](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/109.jpg) stop on the turning circle side. The rear door needs checking. |
+| 129 | The [Water Sports Centre photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/129.jpg) shows the gate. The separate approach to the south bays follows the raised landing, above the shoreline terrain. |
+| 156–159 | [Morningside](https://www.morningside.cuhk.edu.hk/about/visiting-campus), [Greenberg](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/156.jpg) and the [high block](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/157.jpg) identify the opposite sides of the court. [S.H. Ho directions](https://www.shho.cuhk.edu.hk/map-and-location/) and [hostel photos](https://www.shho.cuhk.edu.hk/residence-dining/hostel-life/location-and-facilities/) support the shared drive. Individual arrival levels remain uncertain. |
+| 162, 163, 165, 167 | The [C.W. Chu courtyard photograph](https://cwchu.cuhk.edu.hk/wp-content/uploads/CWC-Campus_G0040533-scaled.jpg) shows the common forecourt. Use its east and west sides for the separate outdoor approaches. At [Wu Yee Sun](https://wys.cuhk.edu.hk/about-us/campus/), follow the upper campus and tactile guides to the East Wing for both hostels. |
+| 171 | The [University Library plan](https://www.lib.cuhk.edu.hk/wp-content/uploads/2025/05/ul-20250527.pdf) shows access to the extension from inside. Use the main library entrance by default. Keep its side entrance optional and check card access. |
+
+The 25 existing destinations with new fitted landings include provisional arrivals at 18, 35, 41, 45, 53, 57, 60, 87, 106, 108, 112, 152, 155 and 173. A shorter gap to a wall does not establish a public door. The south Administration option adds one further landing. The 87 fitted approaches span all 13 campus areas. Preserve the foot of the east podium stairs at Lee Shau Kee instead of extending that path through the stairs.
+
+### Third review
+
+The third review distinguished **59 named outdoor approaches** among 178 destinations. The other records comprised 31 with CUHK entrance information but an approximate arrival, 79 with an unconfirmed door and nine outdoor destinations. None of these counts implies a survey of the actual door threshold or current access permission.
 
 | Previously unresolved | Reviewed | Now named by side or frontage | Still approximate with CUHK guidance | Door still unconfirmed |
 |---|---:|---:|---:|---:|
@@ -29,7 +53,7 @@ The third review checked the map, walking network and building outlines for thes
 
 #### How to select and maintain an approach
 
-In **Directions → Buildings**, choose a departure or arrival entrance when available. Nineteen buildings have 39 selectable approaches. Nine offer automatic selection across alternatives. This compares mapped walking metres for each journey independently. At the other ten, the default stays on the building’s own approach. A user can explicitly choose a secondary doorway or a connection via another building. Confirm access locally.
+In **Directions → Buildings**, 33 destinations offer 67 selectable arrivals. Nine destinations compare alternative entrances automatically by walking distance. The remaining 24 have a preferred approach and one or more manual options. Distances exclude indoor travel. Choosing the same shared lobby for both endpoints gives a shared approach with zero outdoor metres. The planner never connects building entrances to create an indoor shortcut.
 
 | Choices by directory ID | Basis |
 |---|---|
@@ -38,7 +62,10 @@ In **Directions → Buildings**, choose a departure or arrival entrance when ava
 | 46, 81, 95, 154 | Distinct connected pedestrian nodes. WMY has further tagged entries inside the model footprint. Leave those out until the internal walkways are resolved. |
 | 5, 55, 145 | Explicit secondary or adjacent approach. Check the main entrance first. |
 | 18, 47, 50, 139 | Explicit connection via another building. The map ends at the host approach. Follow CUHK floor guidance for the rest. |
-| 165, 169, 170 | Shared hostel entrances. The outdoor route ends at the East Wing or the Lee Woo Sing entrance court. |
+| 3, 4, 8, 129 | South colonnade, Administration forecourt, Chinese Studies approach and Water Sports Centre drive respectively. Secondary and neighbouring approaches require explicit selection. |
+| 156–159, 162, 163, 172, Morningside College Dining Hall, Feng Yu Building | Separate building approaches and a shared drive or forecourt. No doors through residential wings are assumed. |
+| 165, 169, 170 | The default is the shared entrance at the East Wing or Lee Woo Sing court. Wing-side destinations remain available by choice. |
+| 171 | The main and side library approaches replace the unverified stop behind the extension. |
 
 The campus map establishes context, the CUHK guides describe entries and lifts, and the [walking database](data/cuhk-walks.md) supplies connected nodes. A secondary doorway from OSM or a model is not necessarily an official CUHK main entrance. Keep these evidence types separate when changing the planner.
 

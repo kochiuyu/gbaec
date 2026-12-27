@@ -1,7 +1,8 @@
 // Compare a split family with the original campus-wide draw, without WebGL.
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticRoots } from '../static-batch.js';
+import { batchStaticRoots, instanceRuns } from '../static-batch.js';
+import { writeFacadeBox } from '../landmarks/survey-building.js';
 
 function build(cellSize, transparent = false) {
   const root = new THREE.Group();
@@ -79,3 +80,41 @@ for (const { geometry } of output.children) {
 }
 assert.equal(expected.size, 0);
 console.log('PASS continuous pavement triangles, shared vertices and bounds');
+
+// Distinct bounds, unchanged transforms and a partial final run.
+{
+  const group = new THREE.Group();
+  const place = instanceRuns(THREE, group, new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(),
+    'test', 7, 3, { castShadow: true, receiveShadow: false });
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < 7; i++) place(i, matrix.makeTranslation(i * 10, 0, 0));
+  assert.deepEqual(group.children.map(m => m.count), [3, 3, 1]);
+  let index = 0;
+  for (const mesh of group.children) {
+    mesh.computeBoundingSphere();
+    assert(mesh.boundingSphere.radius < 12 && mesh.castShadow && !mesh.receiveShadow);
+    for (let j = 0; j < mesh.count; j++) {
+      mesh.getMatrixAt(j, matrix);
+      assert.equal(matrix.elements[12], index++ * 10);
+    }
+  }
+}
+
+// A box may follow another indexed box or an unindexed wall extrusion.
+{
+  const template = new THREE.BoxGeometry();
+  const base = 19, start = 45;
+  const vertices = new Float32Array(3 * (base + template.attributes.position.count));
+  const normals = new Float32Array(vertices.length);
+  const indices = new Uint32Array(start + template.index.count);
+  for (const yaw of [0, Math.PI / 2, -.722]) {
+    const box = [1.87, 2.2, .04, yaw, -85.1, 33.2, 234.15];
+    writeFacadeBox(template, box, vertices, normals, indices, base, start);
+    const geo = new THREE.BoxGeometry(...box.slice(0, 3)).rotateY(yaw).translate(...box.slice(4));
+    assert.deepEqual(vertices.slice(3 * base), geo.attributes.position.array);
+    const expected = geo.attributes.normal.array;
+    assert(expected.every((n, i) => Math.abs(n - normals[3 * base + i]) < 1e-7));
+    assert.deepEqual([...indices.slice(start)], Array.from(geo.index.array, i => base + i));
+  }
+}
+console.log('PASS waterfront instance runs and rotated façade boxes');

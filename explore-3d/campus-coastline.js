@@ -16,6 +16,7 @@
  * orbits never show a rectangular water-plane edge against the sky.
  */
 import * as THREE from 'three';
+import { instanceRuns } from './static-batch.js';
 
 const SCALE = 0.55;
 const ANCHOR_E = 636;
@@ -816,7 +817,8 @@ function scienceParkEdgeWeight(z) {
 
 function addRiprap(group, mats, toe) {
   const geo = new THREE.DodecahedronGeometry(0.62, 0);
-  const mesh = new THREE.InstancedMesh(geo, mats.granite, toe.length * 4);
+  const placeRock = instanceRuns(THREE, group, geo, mats.granite,
+    'coast-riprap', toe.length * 4, 384, { castShadow: true, receiveShadow: true });
   const dummy = new THREE.Object3D();
   let n = 0;
   toe.forEach((p, i) => {
@@ -833,14 +835,9 @@ function addRiprap(group, mats, toe) {
       const s = 0.85 + hash2(p[0] + k, p[1]) * 0.85;
       dummy.scale.set(s, s * 0.72, s);
       dummy.updateMatrix();
-      mesh.setMatrixAt(n++, dummy.matrix);
+      placeRock(n++, dummy.matrix);
     }
   });
-  mesh.count = n;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.name = 'coast-riprap';
-  group.add(mesh);
 }
 
 function shoreXAtZ(shoreByZ, z) {
@@ -1097,13 +1094,22 @@ function landwardHeight(x, z, coastX) {
 
 function buildLandwardShelf(shoreScene) {
   const shoreByZ = shoreScene.map((p) => p.slice()).sort((a, b) => a[1] - b[1]);
-  const minX = -12400;
-  const maxX = 1600;
-  const minZ = -12400;
-  const maxZ = 12400;
-  const step = 40;
-  const cols = Math.ceil((maxX - minX) / step) + 1;
-  const rows = Math.ceil((maxZ - minZ) / step) + 1;
+  // Retain the original 40-unit grid throughout the campus and near
+  // shoreline. Thin only the distant, hazy backdrop, keeping whole rows
+  // and columns so the transition cannot leave cracks or T-junctions.
+  function axis(min, max) {
+    const points = [];
+    for (let t = min; t <= max; t += 40) {
+      const d = Math.abs(t);
+      const stride = d <= 2000 ? 40 : d <= 4000 ? 80 : d <= 6400 ? 160 : 320;
+      if (t === min || t === max || t % stride === 0) points.push(t);
+    }
+    return points;
+  }
+  const xs = axis(-12400, 1600);
+  const zs = axis(-12400, 12400);
+  const cols = xs.length;
+  const rows = zs.length;
   const positions = [];
   const colors = [];
   const indexOf = new Int32Array(cols * rows).fill(-1);
@@ -1113,10 +1119,10 @@ function buildLandwardShelf(shoreScene) {
   const tmp = new THREE.Color();
 
   for (let j = 0; j < rows; j++) {
-    const z = minZ + j * step;
+    const z = zs[j];
     const coastX = westCoastXAtZ(shoreByZ, z);
     for (let i = 0; i < cols; i++) {
-      let x = minX + i * step;
+      let x = xs[i];
       const inCampus = x > -620 && x < 340 && z > -896 && z < 220;
       if (inCampus || x > coastX - 4) continue;
       if (x > coastX - 36) x = coastX - 6;

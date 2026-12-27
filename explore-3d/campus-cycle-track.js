@@ -12,6 +12,7 @@
  * seaward of Tolo Highway / Science Park. Real HK two-way track width 3.8 m.
  */
 import * as THREE from 'three';
+import { instanceRuns } from './static-batch.js';
 
 const SCALE = 0.55;
 const ANCHOR_E = 636;
@@ -846,8 +847,10 @@ function addPromenadeBollards(group, mats, walkLand, getGroundY) {
     posts.push(pointAtDistance(walkLand, distArr, t));
     t += 3.4 * SCALE;
   }
-  const postMesh = new THREE.InstancedMesh(postGeo, mats.bollard, posts.length);
-  const capMesh = new THREE.InstancedMesh(capGeo, mats.bollard, posts.length);
+  const placePost = instanceRuns(THREE, group, postGeo, mats.bollard,
+    'promenade-dome-bollards', posts.length, 96, { castShadow: true, receiveShadow: false });
+  const placeCap = instanceRuns(THREE, group, capGeo, mats.bollard,
+    'promenade-dome-bollard-caps', posts.length, 96, { castShadow: false, receiveShadow: false });
   const dummy = new THREE.Object3D();
   posts.forEach((p, i) => {
     const y = surfaceY(getGroundY, p.x, p.z, 0.05);
@@ -855,15 +858,11 @@ function addPromenadeBollards(group, mats, walkLand, getGroundY) {
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
-    postMesh.setMatrixAt(i, dummy.matrix);
+    placePost(i, dummy.matrix);
     dummy.position.y = y + 0.44;
     dummy.updateMatrix();
-    capMesh.setMatrixAt(i, dummy.matrix);
+    placeCap(i, dummy.matrix);
   });
-  postMesh.name = 'promenade-dome-bollards';
-  capMesh.name = 'promenade-dome-bollard-caps';
-  postMesh.castShadow = true;
-  group.add(postMesh, capMesh);
 }
 
 function addSeawallRailings(group, mats, shore, getGroundY) {
