@@ -452,6 +452,15 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
     }
   }
   for (const link of links) {
+    if (link.id === 218318692) {
+      // Library Boulevard rises to meet Central Avenue. Fit just the
+      // west arm from the kerb to Lee Shau Kee's east corridor threshold.
+      // Node 1471 lies inside the doorway, beyond the exterior pavement.
+      emit({ ...link, approach: true, landing: 56.43,
+        points: [graph.nodes[151], [-42.5, 1711.54]] });
+      emit({ ...link, nodes: link.nodes.slice(1) });
+      continue;
+    }
     const nodes = lakeStairs.get(link.id);
     const landing = lakeLanding(nodes, surfaces);
     if (!landing) {

@@ -16,7 +16,7 @@ import {
   cameraPose,
   renderExplore,
 } from './scene/walkthrough.js';
-import { addConnections, indexLandings, journeySurface } from './campus-links.js?indoor=1';
+import { addConnections, indexLandings, journeySurface } from './campus-links.js?roads=1';
 import { createSurfaces } from './campus-surfaces.js?bridges=1';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
@@ -28,7 +28,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=1';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
-import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js';
+import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=1';
 import { createCampusRailway } from './campus-railway.js';
 import { createCampusHighways } from './campus-highways.js';
 import {

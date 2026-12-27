@@ -57,7 +57,6 @@ const CROSSINGS = [
   { id: 'university-road-mall', e: 140, s: 1746 },
   { id: 'residence-pond', e: 527, s: 2073 },
   { id: 'university-station-a', e: 648, s: 2148 },
-  { id: 'central-avenue', e: 191, s: 1738 },
   { id: 'central-library', e: 90, s: 1848 },
   { id: 'pond-crescent-west', e: 431, s: 2098 },
   { id: 'pond-crescent-east', e: 568, s: 2079 },
@@ -65,27 +64,6 @@ const CROSSINGS = [
   { id: 'university-road-central', e: 60, s: 1762 },
 ];
 
-const TAI_PO_ROAD = [
-  [-414, 1759], [-390, 1778], [-321, 1834], [-269, 1875], [-238, 1893], [-217, 1900],
-  [-194, 1905], [-159, 1914], [-126, 1930], [-103, 1948], [-59, 1992], [205, 2242],
-  [256, 2292], [334, 2383], [428, 2466], [501, 2525], [522, 2542], [529, 2551],
-  [541, 2572], [548, 2594], [559, 2692], [561, 2697], [567, 2709], [574, 2723],
-  [641, 2810],
-];
-const UNIVERSITY_ROAD = [
-  [-153, 1902], [-120, 1868], [-70, 1824], [-10, 1788], [60, 1762], [140, 1746], [191, 1738],
-];
-const CHUNG_CHI_ROAD = [
-  [437, 2453], [418, 2388], [400, 2310], [388, 2236], [376, 2140],
-];
-const CENTRAL_AVENUE = [
-  [40, 1869], [90, 1848], [140, 1806], [191, 1738], [257, 1667], [308, 1697], [353, 1743],
-];
-const RESIDENCE_ROAD = [
-  [568, 2283], [560, 2313], [545, 2338], [492, 2364], [453, 2332], [400, 2287],
-  [380, 2229], [384, 2175], [398, 2136], [431, 2098], [489, 2075], [568, 2079],
-  [611, 2099], [658, 2145], [612, 2209], [580, 2272], [568, 2283],
-];
 // The drawn station surface ends where the mapped street starts.
 const CHAK_CHEUNG_STREET = [[610.6, 2445.8], [618.9, 2414.7]];
 // The two flyover decks meet a second roundabout above Sui Cheung
@@ -199,7 +177,7 @@ function nearestOnLines(east, south, lines) {
         const dx = line[i + 1][0] - line[i][0];
         const dz = line[i + 1][1] - line[i][1];
         const len = Math.hypot(dx, dz) || 1;
-        best = { d: hit.d, x: hit.x, z: hit.z, tx: dx / len, tz: dz / len, line };
+        best = { d: hit.d, x: hit.x, z: hit.z, tx: dx / len, tz: dz / len, line, i, t: hit.t };
       }
     }
   }
@@ -2214,8 +2192,9 @@ function emitWall(buf, frames, lateral, yTopFn, yBotFn, u) {
 function contiguousRuns(frames, blocked) {
   const runs = [];
   let cur = [];
-  for (const frame of frames) {
-    if (blocked(frame)) {
+  for (let i = 0; i < frames.length; i++) {
+    const frame = frames[i];
+    if (blocked(frame, i)) {
       if (cur.length >= 2) runs.push(cur);
       cur = [];
     } else {
@@ -2552,6 +2531,13 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  // The outer pavement of these hillside streets used to span the
+  // service-road mouths even where the two asphalt decks met.
+  if (s > 2100 && e < -245 && (hypot2(e, s, -414.4, 2167.1) < 9
+    || hypot2(e, s, -324.2, 2638.3) < 9 || hypot2(e, s, -268, 2508.1) < 9)) return true;
+  if (s > 2670 && (hypot2(e, s, 200.1, 2715.4) < 10
+    || hypot2(e, s, 234.5, 2684.8) < 8 || hypot2(e, s, 466.4, 2696.1) < 8)) return true;
+  if (s < 1010 && e < -280 && hypot2(e, s, -289.6, 994.2) < 9) return true;
   if (s > 2630 && s < 2710 && e > 520 && e < 580
     && (hypot2(e, s, ...LAI_PING_CENTRE) < 20 || hypot2(e, s, ...LAI_PING_NORTH) < 11
       || hypot2(e, s, ...LAI_PING_SOUTH) < 15)) return true;
@@ -2817,6 +2803,20 @@ function roadProfile(frames, getGroundY, opts) {
   return samples;
 }
 
+// Propagate only uphill corrections, with a limited fall on either side.
+function taperGrade(samples, maxFall) {
+  for (const step of [1, -1]) {
+    const start = step > 0 ? 1 : samples.length - 2;
+    for (let i = start; i >= 0 && i < samples.length; i += step) {
+      const prev = samples[i - step], current = samples[i];
+      const drop = maxFall === undefined
+        ? samples[Math.max(i, i - step)].fall
+        : maxFall * Math.abs(current.frame.dist - prev.frame.dist);
+      current.h.deck = Math.max(current.h.deck, prev.h.deck - drop);
+    }
+  }
+}
+
 // A shared junction can have different uphill edges on each arm. Use
 // the highest of their fitted decks and taper the rise into each lane.
 function matchRoadGrades(sections, maxFall = 0.22) {
@@ -2835,17 +2835,7 @@ function matchRoadGrades(sections, maxFall = 0.22) {
   // Raising one arm can affect the next junction on a short connector.
   // Only raise decks, with a limited fall away from a high point.
   for (let pass = 0; pass <= joints.length; pass++) {
-    for (const samples of profiles) {
-      for (const step of [1, -1]) {
-        const start = step > 0 ? 1 : samples.length - 2;
-        for (let i = start; i >= 0 && i < samples.length; i += step) {
-          const prev = samples[i - step];
-          const { frame, h } = samples[i];
-          const d = Math.abs(frame.dist - prev.frame.dist);
-          h.deck = Math.max(h.deck, prev.h.deck - maxFall * d);
-        }
-      }
-    }
+    for (const samples of profiles) taperGrade(samples, maxFall);
     let changed = false;
     for (const edges of joints) {
       const level = Math.max(...edges.map((h) => h.deck));
@@ -2855,6 +2845,102 @@ function matchRoadGrades(sections, maxFall = 0.22) {
       }
     }
     if (!changed) break;
+  }
+}
+
+// A side road can meet a hillside street between its survey nodes. Even
+// when the nodes agree, the downhill arm can be a step below the edge
+// of the main carriageway. Fit the approach across the whole mouth.
+function fitRoadMouths(sections, getGroundY) {
+  const grid = new Map();
+  const cell = (x) => Math.floor(x / 4);
+  const key = (x, z) => x * 65536 + z;
+  for (const road of sections) {
+    road.samples ??= roadProfile(road.frames, getGroundY, road);
+    // Sui Cheung Street passes under both elevated carriageways.
+    if (road.way === SUI_LOWER) continue;
+    for (const { frame, h } of road.samples) {
+      const id = key(cell(frame.x), cell(frame.z));
+      if (!grid.has(id)) grid.set(id, []);
+      grid.get(id).push({ road, frame, h });
+    }
+  }
+
+  const contacts = [];
+  const affected = new Set();
+  for (const road of sections) {
+    if (road.way === SUI_LOWER) continue;
+    // Carry the contact just past the kerb so the last approach
+    // triangle does not finish its climb inside the junction.
+    const reach = road.half + 0.32;
+    for (let i = 1; i < road.samples.length; i++) {
+      const a = road.samples[i - 1], b = road.samples[i];
+      const { x, z } = a.frame;
+      const dx = b.frame.x - x, dz = b.frame.z - z;
+      const len2 = dx * dx + dz * dz;
+      if (len2 < 1e-10) continue;
+      for (let u = cell(Math.min(x, b.frame.x) - reach); u <= cell(Math.max(x, b.frame.x) + reach); u++) {
+        for (let v = cell(Math.min(z, b.frame.z) - reach); v <= cell(Math.max(z, b.frame.z) + reach); v++) {
+          const points = grid.get(key(u, v));
+          if (!points) continue;
+          for (const p of points) {
+            if (p.road === road) continue;
+            const px = p.frame.x - x, pz = p.frame.z - z;
+            // Test the actual cross sections. Their normals can differ
+            // on a bend, so a perpendicular to the chord can miss a wedge.
+            const along = px * a.frame.nz - pz * a.frame.nx;
+            const back = (dx - px) * b.frame.nz - (dz - pz) * b.frame.nx;
+            if (along < -0.0001 || back < -0.0001) continue;
+            const t = Math.max(0, Math.min(1, along / (along + back || 1)));
+            if ((px - t * dx) ** 2 + (pz - t * dz) ** 2 > reach ** 2) continue;
+            contacts.push({ h: p.h, a: a.h, b: b.h, t });
+            affected.add(p.road);
+          }
+        }
+      }
+    }
+  }
+
+  // Preserve steeper fitted ramps. Never steepen one to make a join.
+  for (const { samples } of affected) {
+    for (let i = 1; i < samples.length; i++) {
+      const a = samples[i - 1], b = samples[i];
+      b.fall = Math.max(0.22 * (b.frame.dist - a.frame.dist), Math.abs(b.h.deck - a.h.deck));
+    }
+  }
+  // At a skew turn, the uphill corner reaches the other carriageway
+  // before the centreline. Give both wheel tracks a level landing.
+  // East, south and landing radius in survey metres, then the two arms.
+  const landings = [
+    [-29, 1698.5, 6, LIBRARY_WEST, CENTRAL_AVENUE_WEST],
+    [308.8, 1848.9, 5.5, CHUNG_CHI_UPPER, UPPER_AVENUE],
+    [440.7, 1810.8, 6, CLINIC_SOUTH, CENTRAL_AVENUE_EAST],
+    [195.1, 1598.5, 5, BETHLEHEM_DRIVE, UNITED_ROAD],
+    [230.5, 1186.5, 6, '135265377', RESIDENCE_MAIN],
+    [345.8, 2243.1, 5.5, HO_TIM_LINK, CHUNG_CHI_MIDDLE],
+    [801, 1944.4, 6, AVENUE_OUT, STATION_CIRCLE_NORTH],
+  ].map(([e, s, radius, a, b]) => sections
+    .filter(road => road.way === a || road.way === b)
+    .flatMap(road => road.samples.filter(({ frame }) => hypot2(e, s, frame.e, frame.s) < radius)));
+  // Short connectors can pass a rise to the next junction. Bound the
+  // iterations for nearly parallel split lanes that converge slowly.
+  for (let pass = 0; pass < 24; pass++) {
+    let changed = false;
+    for (const landing of landings) {
+      const level = Math.max(...landing.map(({ h }) => h.deck));
+      for (const { h } of landing) {
+        if (h.deck < level) changed = true;
+        h.deck = level;
+      }
+    }
+    for (const { h, a, b, t } of contacts) {
+      const y = lerp(a.deck, b.deck, t);
+      if (y <= h.deck + 0.0001) continue;
+      h.deck = y;
+      changed = true;
+    }
+    if (!changed) break;
+    for (const { samples } of affected) taperGrade(samples);
   }
 }
 
@@ -2932,7 +3018,7 @@ function emitRoundaboutIsland(buffers, frames, half, deckOf, getGroundY, circle)
     if (prev !== undefined) turf.tri(centre, point, prev);
     prev = point;
   }
-  emitCentreDashes(buffers.white, frames, deckOf, 0.075);
+  emitCentreDashes(buffers.white, frames, deckOf, half, 0.075);
 }
 
 // The west decks span Tolo Highway. The eastern span carries the
@@ -2980,7 +3066,7 @@ function buildChakSpan(buffers, frames, getGroundY, opts, deckOf) {
     }
   }
   if (!circle && half > 1.5) {
-    for (const run of open) emitCentreDashes(buffers.white, run, deckOf, 0.085);
+    for (const run of open) emitCentreDashes(buffers.white, run, deckOf, half, 0.085);
   }
 }
 
@@ -3023,14 +3109,13 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   }
   if (opts.bridge) {
     buildBridgeEdges(buffers, frames, opts.getTerrainY, half, deckOf, opts.firstBridge);
-    emitCentreDashes(buffers.white, frames, deckOf, 0.085);
+    emitCentreDashes(buffers.white, frames, deckOf, half, 0.085);
     return samples;
   }
   // Keep the asphalt continuous through the T, but open its kerbs and
   // retaining edges at the branch mouth. Do not resample across that gap.
-  const approaches = opts.junction
-    ? contiguousRuns(frames, (f) => inOpenJunction(f.e, f.s))
-    : [frames];
+  const open = opts.junction && frames.map(f => inOpenJunction(f.e, f.s));
+  const approaches = open ? contiguousRuns(frames, (_, i) => open[i]) : [frames];
   const edgeRuns = opts.junctions
     ? contiguousRuns(frames, (f) => opts.junctions.some(([e, s]) => hypot2(f.e, f.s, e, s) < 6.5))
     : approaches;
@@ -3092,33 +3177,29 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     }
   }
 
-  if (opts.junction && frames.some((f) => inWaterfrontJunction(f.e, f.s))) {
-    // Open kerbs still need a footing. Along the seawall the road deck
-    // can sit several metres above the unfilled terrain.
-    emitSkirt(buffers.skirt, frames, getGroundY, half, -1, deckOf);
-    emitSkirt(buffers.skirt, frames, getGroundY, half, 1, deckOf);
+  // Open kerbs still need a footing. Extend the skirt by one section
+  // at each end to meet the retaining walls on the approaches.
+  if (open && !opts.continuousSkirt) {
+    const waterfront = frames.some(f => inWaterfrontJunction(f.e, f.s));
+    const closed = (_, i) => !open[i] && !open[i - 1] && !open[i + 1];
+    for (const run of waterfront ? [frames] : contiguousRuns(frames, closed)) {
+      for (const side of [-1, 1]) emitSkirt(buffers.skirt, run, foundationY, half, side, deckOf, true);
+    }
   }
   if (opts.circle) emitRoundaboutIsland(buffers, frames, half, deckOf, getGroundY, opts.circle);
   if (opts.bypass) {
-    emitCentreDashes(buffers.white, frames, deckOf, 0.085);
+    emitCentreDashes(buffers.white, frames, deckOf, half, 0.085);
   } else if (opts.markings) {
     for (const run of approaches) {
-      emitCentreDashes(buffers.white, run, deckOf, 0.09);
-      if (!opts.divided) emitLaneDashes(buffers.white, run, deckOf, half);
-      emitEdgeLines(buffers.white, run, half, deckOf);
-      if (!opts.divided) emitDoubleYellow(buffers.yellow, run, half, deckOf);
+      emitCentreDashes(buffers.white, run, deckOf, half, 0.065);
+      if (opts.divided) emitEdgeLines(buffers.white, run, half, deckOf);
+      else emitDoubleYellow(buffers.yellow, run, half, deckOf);
     }
   }
   if (opts.laneMarks) {
-    emitCentreDashes(buffers.white, frames, deckOf, 0.55);
+    emitCentreDashes(buffers.white, frames, deckOf, half, 0.55);
   }
   return samples;
-}
-
-function emitLaneDashes(buf, frames, deckOf, half) {
-  if (half < 1.7) return;
-  emitCentreDashesOffset(buf, frames, deckOf, -half * 0.48, 0.055);
-  emitCentreDashesOffset(buf, frames, deckOf, half * 0.48, 0.055);
 }
 
 function emitEdgeLines(buf, frames, half, deckOf) {
@@ -3135,33 +3216,43 @@ function emitEdgeLines(buf, frames, half, deckOf) {
   }
 }
 
-function emitCentreDashesOffset(buf, frames, deckOf, offset, halfWidth) {
-  for (let i = 0; i < frames.length - 1; i++) {
-    const a = frames[i];
-    const b = frames[i + 1];
-    const mid = (a.dist + b.dist) * 0.5;
-    if (Math.floor(mid / 4.2) % 2 === 1) continue;
-    const y = Math.max(deckOf(a), deckOf(b)) + 0.018;
-    const a0 = buf.vert(a.x + a.nx * (offset - halfWidth), y, a.z + a.nz * (offset - halfWidth), 0, 0);
-    const a1 = buf.vert(a.x + a.nx * (offset + halfWidth), y, a.z + a.nz * (offset + halfWidth), 1, 0);
-    const b0 = buf.vert(b.x + b.nx * (offset - halfWidth), y, b.z + b.nz * (offset - halfWidth), 0, 1);
-    const b1 = buf.vert(b.x + b.nx * (offset + halfWidth), y, b.z + b.nz * (offset + halfWidth), 1, 1);
-    buf.quad(a0, a1, b1, b0);
-  }
+// Clip paint to real distances along the strip. Sampling by frame number
+// changes the pattern on bends, and a flat quad floats on a steep street.
+function paintStrip(buf, a, b, ya, yb, half, start, end, offset, width) {
+  // emitStrip splits the road quad from a's left corner to b's right.
+  // On a bend the two triangles have different gradients. Interpolate
+  // height from the cross section belonging to the containing triangle.
+  const dx = b.x - a.x + (a.nx + b.nx) * half;
+  const dz = b.z - a.z + (a.nz + b.nz) * half;
+  const vertex = (along, side) => {
+    const t = (along - a.dist) / (b.dist - a.dist);
+    const lat = offset + width * side;
+    const x = lerp(a.x + a.nx * lat, b.x + b.nx * lat, t);
+    const z = lerp(a.z + a.nz * lat, b.z + b.nz * lat, t);
+    const first = dx * (z - a.z + a.nz * half) >= dz * (x - a.x + a.nx * half);
+    const f = first ? a : b;
+    // Roundabout cross sections are radial, independent of the
+    // sampled centreline tangent. Use the actual edge normal here.
+    const span = dx * f.nz - dz * f.nx;
+    const rise = span > 1e-6
+      ? (first ? 0 : 1) + ((x - f.x) * f.nz - (z - f.z) * f.nx) / span
+      : t;
+    return buf.vert(x, lerp(ya, yb, rise) + 0.018, z, side, along);
+  };
+  buf.quad(vertex(start, -1), vertex(start, 1), vertex(end, 1), vertex(end, -1));
 }
 
-function emitCentreDashes(buf, frames, deckOf, halfWidth = 0.11) {
-  for (let i = 0; i < frames.length - 1; i++) {
-    const a = frames[i];
-    const b = frames[i + 1];
-    const mid = (a.dist + b.dist) * 0.5;
-    if (Math.floor(mid / 4.2) % 2 === 1) continue;
-    const y = Math.max(deckOf(a), deckOf(b)) + 0.018;
-    const a0 = buf.vert(a.x + a.nx * -halfWidth, y, a.z + a.nz * -halfWidth, 0, 0);
-    const a1 = buf.vert(a.x + a.nx * halfWidth, y, a.z + a.nz * halfWidth, 1, 0);
-    const b0 = buf.vert(b.x + b.nx * -halfWidth, y, b.z + b.nz * -halfWidth, 0, 1);
-    const b1 = buf.vert(b.x + b.nx * halfWidth, y, b.z + b.nz * halfWidth, 1, 1);
-    buf.quad(a0, a1, b1, b0);
+function emitCentreDashes(buf, frames, deckOf, half, halfWidth) {
+  const dash = 3 * SCALE;
+  const period = 2 * dash;
+  for (let i = 1; i < frames.length; i++) {
+    const a = frames[i - 1], b = frames[i];
+    for (let d = Math.floor(a.dist / period) * period; d < b.dist; d += period) {
+      // Avoid a sliver of paint at a junction cut.
+      if (Math.min(d + dash, frames.at(-1).dist) - Math.max(d, frames[0].dist) < 0.4) continue;
+      const start = Math.max(d, a.dist), end = Math.min(d + dash, b.dist);
+      if (end > start) paintStrip(buf, a, b, deckOf(a), deckOf(b), half, start, end, 0, halfWidth);
+    }
   }
 }
 
@@ -3182,22 +3273,24 @@ function emitDoubleYellow(buf, frames, half, deckOf) {
   }
 }
 
-function emitZebra(buf, frame, half, y) {
-  const along = 2.55;
-  const bars = 11;
-  for (let i = 0; i < bars; i++) {
-    const t = (i / (bars - 1) - 0.5) * (half * 1.82);
-    const cx = frame.x + frame.nx * t;
-    const cz = frame.z + frame.nz * t;
-    const hx = frame.tx * along * 0.5;
-    const hz = frame.tz * along * 0.5;
-    const wx = frame.nx * 0.2;
-    const wz = frame.nz * 0.2;
-    const a = buf.vert(cx - hx - wx, y, cz - hz - wz, 0, 0);
-    const b = buf.vert(cx - hx + wx, y, cz - hz + wz, 1, 0);
-    const c = buf.vert(cx + hx + wx, y, cz + hz + wz, 1, 1);
-    const d = buf.vert(cx + hx - wx, y, cz + hz - wz, 0, 1);
-    buf.quad(a, b, c, d);
+// Only paint an existing crossing whose anchor is on a surviving road.
+// Use that road's width and deck, including any change in grade.
+function emitZebra(buf, road, hit) {
+  const { samples, half } = road;
+  const centre = lerp(samples[hit.i].frame.dist, samples[hit.i + 1].frame.dist, hit.t);
+  const length = 4 * SCALE;
+  if (centre < length / 2 || centre + length / 2 > samples.at(-1).frame.dist) return;
+  const span = 2 * (half - 0.16);
+  const bars = Math.max(3, Math.round(span / SCALE));
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1], b = samples[i];
+    const start = Math.max(centre - length / 2, a.frame.dist);
+    const end = Math.min(centre + length / 2, b.frame.dist);
+    if (end <= start) continue;
+    for (let j = 0; j < bars; j++) {
+      const offset = ((j + 0.5) / bars - 0.5) * span;
+      paintStrip(buf, a.frame, b.frame, a.h.deck, b.h.deck, half, start, end, offset, span / bars / 4);
+    }
   }
 }
 
@@ -3807,22 +3900,6 @@ function drawChakRoad(group, buffers, getGroundY, points, half = 2.55, service =
     }
   }
   return runs;
-}
-
-function emitNamedCrossing(buffers, getGroundY, points, east, south, half) {
-  const frames = framesFromSurvey(smoothResample(points, NAMED_STEP_M));
-  if (frames.length < 2) return;
-  let best = { d: Infinity, frame: frames[0] };
-  for (const frame of frames) {
-    const d = hypot2(frame.e, frame.s, east, south);
-    if (d < best.d) best = { d, frame };
-  }
-  if (best.d > 28) return;
-  const reach = Math.hypot(half * 0.91 + 0.2, 1.275) / SCALE;
-  if (inRoadKeepClear(best.frame.e, best.frame.s, reach)
-    || buffers.inBuilding(best.frame.e, best.frame.s, reach)) return;
-  const deck = roadDeckY(getGroundY, best.frame, half, 0.04).deck;
-  emitZebra(buffers.white, best.frame, half, deck + 0.03);
 }
 
 function addRoundabout(buffers, getGroundY, east, south, radius = 5.4) {
@@ -4539,6 +4616,7 @@ export function createCampusRoads(THREE, options) {
   const descent = sections.filter((section) => section.laiPing);
   for (const section of descent) section.samples = roadProfile(section.frames, getGroundY, section);
   matchRoadGrades(descent, 0.58);
+  fitRoadMouths(sections, getGroundY);
   // Retain only the drivable sections needed by the route overlay.
   // buildRoad returns the samples used to construct the actual asphalt.
   const shuttleWays = new Set(routesData?.routes?.flatMap((r) => r.legs?.map(([id]) => id) || []));
@@ -4669,36 +4747,12 @@ export function createCampusRoads(THREE, options) {
   for (const cross of CROSSINGS) {
     if (inHero(cross.e, cross.s, 1) || inRoadKeepClear(cross.e, cross.s)) continue;
     const hit = nearestOnLines(cross.e, cross.s, surveyRoads);
-    const reach = Math.hypot(1.95 * 0.91 + 0.2, 1.275) / SCALE;
-    if (hit.d > 22 || inRoadKeepClear(hit.x, hit.z, reach)
-      || inBuilding(hit.x, hit.z, reach)) continue;
-    const [x, z] = surveyToScene(hit.x, hit.z);
-    const frame = {
-      x,
-      z,
-      tx: hit.tx * SCALE,
-      tz: hit.tz * SCALE,
-      nx: -hit.tz,
-      nz: hit.tx,
-    };
-    const fl = Math.hypot(frame.tx, frame.tz) || 1;
-    frame.tx /= fl;
-    frame.tz /= fl;
-    frame.nx = -frame.tz;
-    frame.nz = frame.tx;
-    emitZebra(buffers.white, frame, 1.95, getGroundY(x, z) + 0.16);
+    const road = sections[surveyRoads.indexOf(hit.line)];
+    if (!road || hit.d * SCALE > road.half) continue;
+    const reach = Math.hypot(road.half, 2 * SCALE) / SCALE;
+    if (inRoadKeepClear(hit.x, hit.z, reach) || inBuilding(hit.x, hit.z, reach)) continue;
+    emitZebra(buffers.white, road, hit);
   }
-
-  emitNamedCrossing(buffers, getGroundY, UNIVERSITY_ROAD, 140, 1746, 2.6);
-  emitNamedCrossing(buffers, getGroundY, UNIVERSITY_ROAD, 60, 1762, 2.6);
-  emitNamedCrossing(buffers, getGroundY, CENTRAL_AVENUE, 191, 1738, 2.15);
-  emitNamedCrossing(buffers, getGroundY, CENTRAL_AVENUE, 90, 1848, 2.15);
-  emitNamedCrossing(buffers, getGroundY, RESIDENCE_ROAD, 530, 2168, 2.1);
-  emitNamedCrossing(buffers, getGroundY, RESIDENCE_ROAD, 527, 2073, 2.1);
-  emitNamedCrossing(buffers, getGroundY, RESIDENCE_ROAD, 431, 2098, 2.1);
-  emitNamedCrossing(buffers, getGroundY, TAI_PO_ROAD, 205, 2242, 3.35);
-  // Interchange crossings are emitted only from surviving Chak Cheung runs.
-  // The former Exit B and terminus markers were anchored to unclipped lines.
 
   // East Rail and Tolo Highway / Tai Po Road are owned by campus-railway.js and campus-highways.js.
 
