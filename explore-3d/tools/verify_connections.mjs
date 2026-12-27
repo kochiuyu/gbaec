@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createSurfaces } from '../campus-surfaces.js';
 import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
 import { entranceChoices } from '../building-entrances.js';
+import { createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS, sceneToSurvey } from '../landmarks/na-uc-colleges.js';
 import harbour from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
 import paths from '../data/cuhk-pedestrian.json' with { type: 'json' };
@@ -11,6 +12,18 @@ import graph from '../data/cuhk-walks.json' with { type: 'json' };
 import directory from '../data/cuhk-buildings.json' with { type: 'json' };
 
 const edges = new Set(graph.edges.map(([a,b]) => [Math.min(a,b), Math.max(a,b)].join('/')));
+// Public approaches must join the network, not just pass close to it.
+for (const route of [
+  [3361,3362], [2437,3662,3661,940,939,938,4330,1877,1876,1875,1874,2438,3363],
+  [2796,2797,2798,2799,2800,2801,2802,2781,2803,2804,2805,2806,2807,2808,2809,2788],
+  [2804,graph.access['place-136']],
+]) {
+  for (let i=1; i<route.length; i++) {
+    const a=route[i-1], b=route[i];
+    assert(edges.has([Math.min(a,b),Math.max(a,b)].join('/')));
+  }
+}
+assert(!edges.has('1877/3662') && !edges.has('2437/2438'));
 const seen = new Set();
 for (const link of paths.links) {
   if (!link.nodes) {
@@ -103,6 +116,18 @@ for (const [id, count,, mesh] of group.userData.connections.features) {
 }
 assert.equal(walls.size, 0, 'Missing building sills');
 console.log('PASS college turn and threshold winding');
+// A sloping site must not lift Ho Tim's roof by the full uphill rise.
+const chungChi = createChungChiAcademicLandmarks(THREE, {
+  getGroundY: x => 6.3 - (x + 150) * .105,
+});
+const hoTim = chungChi.getObjectByName('ho-tim-building');
+const survey = harbour.buildings.find(b => b.survey === 267054);
+assert.deepEqual(hoTim.userData.ring, survey.roofSurvey);
+const highPoint = new THREE.Box3().setFromObject(hoTim, true).max.y;
+assert(Math.abs(highPoint - (23.6 + survey.h - 12) * .55) < .001);
+assert(Math.abs(highPoint - directory.places.find(p => p.id === 55).roofY) < .01);
+console.log('PASS Ho Tim footprint and height on a slope');
+
 const pk = group.userData.connections.features.find(([id]) => id === 191770423);
 assert.equal(pk[1], 54);
 

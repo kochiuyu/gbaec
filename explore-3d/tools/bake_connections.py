@@ -27,7 +27,9 @@ def bake(path, output):
     attach(positions, graph)
     cuts = defaultdict(set)
     for a, b, original in graph.edges(data='original'):
-        cuts[frozenset(original)].update([a, b])
+        # Fitted junctions on existing pavement have no source OSM segment.
+        if original is not None:
+            cuts[frozenset(original)].update([a, b])
 
     links = []
     for way in osm.findall('way'):

@@ -15,7 +15,7 @@ import {
   prepareCorridor,
   cameraPose,
   renderExplore,
-} from './scene/walkthrough.js?station=2';
+} from './scene/walkthrough.js?station=3';
 import { addConnections, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
@@ -56,7 +56,7 @@ import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
-import { buildPassages } from './bridge-passages.js?indoor=3';
+import { buildPassages } from './bridge-passages.js?indoor=4';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
@@ -2459,7 +2459,8 @@ async function boot() {
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   runtime.scene.updateMatrixWorld(true);
 
-  passages = buildPassages(THREE, landmarkRoot, surfaces, surveyToScene);
+  passages = buildPassages(THREE, landmarkRoot, surfaces, surveyToScene,
+    runtime.route.getObjectByName('University Station'));
   nearWall = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot],
     new Set(runtime.route.userData.interchange.vehicles), surfaces.terrain);
 

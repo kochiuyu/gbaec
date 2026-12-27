@@ -10,7 +10,7 @@
  * Chung Chi Chapel gable and cross tower, Ho Tim, Esther Lee, Pommerenke,
  * Sino Building, Elisabeth Luce Moore Library, Theology and Administration.
  */
-import { seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, box } from './survey-building.js';
+import { addSurveySkirt, seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, box } from './survey-building.js';
 
 import { ENGINEERING_LANDING } from '../bridge-levels.js';
 
@@ -235,7 +235,7 @@ export const CHUNG_CHI_ACADEMIC_LABELS = [
   labelAt('pommerenke', 'Pommerenke Student Centre', 449.8, 2002.6, 28, { band: 'mid', priority: 4 }),
   labelAt('sino', 'Sino Building', 278.9, 2172.6, 34, { band: 'mid', priority: 6 }),
   labelAt('hui-yeung-shing', 'Hui Yeung Shing Building', 340.9, 2269.5, 38, { band: 'mid', priority: 7 }),
-  labelAt('ho-tim', 'Ho Tim Building', 355.1, 2210.1, 30, { band: 'mid', priority: 8 }),
+  labelAt('ho-tim', 'Ho Tim Building', 350, 2208, 30, { band: 'mid', priority: 8 }),
   labelAt('elm-library', 'Elisabeth Luce Moore Library', 438.5, 2065.0, 20, { band: 'mid', priority: 9 }),
   labelAt('lady-shaw', 'Lady Shaw Building', 248.2, 1803.9, 18, { band: 'mid', priority: 16 }),
   labelAt('chung-chi-admin', 'Chung Chi College Administration', 376.09, 2292.97, 22, { band: 'mid', priority: 11 }),
@@ -1048,23 +1048,97 @@ function buildLiKoonChun(THREE, mats, getGroundY) {
 
 function buildHoTimBuilding(THREE, mats, getGroundY) {
   const site = HO_TIM;
-  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.cream, (face, span, h, i) => {
-    const front = i === site.front;
-    academicFront(THREE, face, mats, span, h, site.floors, mats.pinkBand, mats.cream, { fins: front });
-    if (i === 9) {
-      // A cylindrical white stair core rises from the recessed court.
-      cyl(THREE, face, 1.22, 1.22, h, mats.tileWhite, 0, h / 2, 0.45, 18);
-      for (let j = 0; j < site.floors; j++) {
-        box(THREE, face, 0.8, 0.5, 0.14, mats.glassDeep, 0, h * (j + 0.5) / site.floors, 1.62);
+  const hall = seatSurveyMass(THREE, getGroundY, site.roofSurvey, 2);
+  hall.name = site.id;
+  const { ground, local } = hall.userData;
+  // Survey 267054 is 26.5 m above the 23.6 m datum at the low frontage.
+  // Using the uphill corner for the base added four metres to the roof.
+  // The lower roof breaks are estimates from the Lands aerial and CUHK
+  // building 55 / AVSU entrance photos. Keep the original outer ring.
+  const base = (23.6 - DATUM_M) * SCALE;
+  hall.position.y = base;
+  addSurveySkirt(THREE, hall, mats, local, { ...ground, maxY: base }, 1);
+  const top = site.h * SCALE, main = top - 2.1, wing = 5.05;
+  const join = local[11].map((v,i) => v + (local[12][i] - v) * .628);
+  const body = [...local.slice(0,10), join, ...local.slice(12)];
+  const annex = [...local.slice(9,12), join];
+  for (const [ring, height] of [[body,main], [annex,wing]]) {
+    hall.add(extrudeLocal(THREE, ring, height - .14, mats.cream));
+    const roof = extrudeLocal(THREE, ring, .14, mats.roof);
+    roof.position.y = height - .14;
+    hall.add(roof);
+  }
+
+  // Local X follows the clockwise facade, Z points out into the court.
+  function face(a,b) {
+    const group = new THREE.Group();
+    const dx=b[0]-a[0], dz=b[1]-a[1];
+    group.position.set(a[0],0,a[1]);
+    group.rotation.y = Math.atan2(-dz,dx);
+    hall.add(group);
+    return [group,Math.hypot(dx,dz)];
+  }
+  function bays(a,b,height,rows,skipLeft=0,skipRight=0,door=false) {
+    const [wall,w] = face(a,b);
+    box(THREE, wall, w,.19,.16, mats.tileWhite,w/2,height+.08,-.06);
+    const width=w-skipLeft-skipRight;
+    if (width<1.3) return;
+    const count=Math.max(1,Math.round(width/1.85)), pitch=width/count;
+    const middle=skipLeft+width/2;
+    for (let j=0;j<rows;j++) {
+      const y=height*(j+.5)/rows;
+      box(THREE,wall,width,.16,.24,mats.tileWhite,middle,y+.74,.08);
+      if (j===0) box(THREE,wall,width,.49,.12,mats.pinkBand,middle,.46,.04);
+      for (let i=0;i<count;i++) {
+        const x=skipLeft+(i+.5)*pitch;
+        if (!j && (door && Math.abs(x-middle)<1.2 ||
+            getGroundY(...worldXZ(wall,x)) > base+y-.32)) continue;
+        box(THREE,wall,pitch-.34,1.08,.08,mats.glassDark,x,y,.045,false);
+        box(THREE,wall,.055,1.08,.08,mats.trim,x,y,.1,false);
+        box(THREE,wall,pitch-.32,.06,.08,mats.trim,x,y+.25,.1,false);
+        box(THREE,wall,pitch-.2,.1,.25,mats.tileWhite,x,y-.56,.08);
       }
     }
-    if (!front) return;
-    box(THREE, face, 6, 0.16, 0.61, mats.canopy, 0, 2, 0.31);
-    for (const x of [-2.8, -1.4, 1.4, 2.8]) {
-      box(THREE, face, 0.2, 2, 0.2, mats.tileWhite, x, 1, 0.51);
+    if (!door) return;
+    // The steps and landing already belong to the walkable place-55 link.
+    box(THREE,wall,2.25,1.96,.12,mats.glassDark,middle,1.15,.09);
+    box(THREE,wall,.07,1.96,.07,mats.trim,middle,1.15,.17);
+    for (const x of [middle-1.32,middle+1.32]) {
+      box(THREE,wall,.27,2.24,1.06,mats.cream,x,1.12,.52);
     }
-  });
-  return academicRoof(THREE, hall, mats, site);
+    box(THREE,wall,3.6,.46,1.56,mats.pinkBand,middle,2.44,.74);
+    box(THREE,wall,3.68,.09,1.6,mats.tileWhite,middle,2.71,.74);
+  }
+  function worldXZ(wall,x) {
+    return [hall.position.x+wall.position.x+x*Math.cos(wall.rotation.y),
+      hall.position.z+wall.position.z-x*Math.sin(wall.rotation.y)];
+  }
+  for (let i=0;i<local.length;i++) {
+    if (i===11) {
+      bays(local[i],join,wing,2);
+      bays(join,local[12],main,6,0,3.55);
+    } else if (i===9 || i===10) {
+      bays(local[i],local[i+1],wing,2);
+    } else {
+      bays(local[i],local[(i+1)%local.length],main,6,i===12?3.55:0,0,i===3);
+    }
+  }
+
+  // Square stair tower with five small corner lights and a white return.
+  const [tower]=face(local[12],local[13]);
+  box(THREE,tower,3.65,top,3.65,mats.tileWhite,1.72,top/2,-1.72);
+  for (let j=0;j<5;j++) {
+    const y=4.95+j*2.11;
+    box(THREE,tower,1.05,.53,.08,mats.glassDark,.4,y,.13,false);
+    box(THREE,tower,.08,.53,1.05,mats.glassDark,-.13,y,-.4,false);
+  }
+  box(THREE,tower,3.68,.53,.16,mats.pinkBand,1.72,top-.36,.13);
+  // Rooftop plant and dark panel banks along the long teaching block.
+  box(THREE,tower,3.1,1.16,3.2,mats.tileWhite,6.4,main+.58,-4.6);
+  for (let row=0;row<4;row++) for (let col=0;col<8;col++) {
+    box(THREE,tower,1.53,.13,1.08,mats.slate,9.25+col*1.62,main+.14,-2.8-row*1.19,false);
+  }
+  return hall;
 }
 
 function buildChenKouBun(THREE, mats, getGroundY) {

@@ -67,7 +67,7 @@
     {"id": 52, "code": "C4", "name": "Chung Chi College Chapel", "zh": "崇基教堂", "area": 2, "short": "CCCC", "landmark": "chapel", "survey": [259, 2129], "lift": 16},
     {"id": 53, "code": "C5", "name": "Theology Building", "zh": "神學樓", "area": 2, "short": "CCT", "landmark": "theology", "survey": [189.58, 1978.16], "roofY": 39.76},
     {"id": 54, "code": "C6", "name": "Lingnan Stadium", "zh": "嶺南體育館", "area": 2, "short": "LN", "landmark": "stadium", "survey": [433.52, 2248.77], "roofY": 9.13},
-    {"id": 55, "code": "C8", "name": "Ho Tim Building", "zh": "何添樓", "area": 2, "short": "HTB", "landmark": "ho-tim", "survey": [338.24, 2205.14], "roofY": 23.15},
+    {"id": 55, "code": "C8", "name": "Ho Tim Building", "zh": "何添樓", "area": 2, "short": "HTB", "landmark": "ho-tim", "survey": [348, 2207], "roofY": 20.96},
     {"id": 56, "code": "C9", "name": "Orchid Lodge", "zh": "蘭苑", "area": 2, "survey": [327.12, 2173.29], "roofY": 12.88},
     {"id": 57, "code": "C10", "name": "Staff Club", "zh": "聯誼會", "area": 2, "survey": [320.87, 2129.94], "roofY": 15.62},
     {"id": 58, "code": "C11", "name": "Elisabeth Luce Moore Library", "zh": "牟路思怡圖書館", "area": 2, "landmark": "elm-library", "survey": [429.07, 2066.73], "roofY": 16.95},
