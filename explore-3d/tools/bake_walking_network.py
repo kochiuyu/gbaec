@@ -140,6 +140,9 @@ def attach(positions, graph):
         'cw-drive': [220.8, 1087.1],
         'lee-lobby': [0, 1420.5],
         'ih-fork': [8.5, 1319.3],
+        # Start on the turnout below Panacea, at the west recess of
+        # Chan Chun Ha and opposite the angled wing of Residence 14.
+        29: [577.3, 1654.9], 99: [29.6, 1465.0], 122: [285.0, 1230.8],
         '99-south': [30.1, 1473.0],
         107: [8.5, 1319.3],
         126: [918.0, 1428.3],

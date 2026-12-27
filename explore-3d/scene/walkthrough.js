@@ -1223,7 +1223,7 @@ function makeBoxGeometry(w, h, d) {
   if (minDim < 0.14) return new THREE.BoxGeometry(w, h, d);
   const radius = Math.min(0.04, minDim * 0.12);
   if (radius < 0.01) return new THREE.BoxGeometry(w, h, d);
-  return new RoundedBoxGeometry(w, h, d, 2, radius);
+  return new RoundedBoxGeometry(w, h, d, 2, radius, !!routeBoxes);
 }
 
 function box(w, h, d, colorOrMat, x, y, z, opts = {}) {

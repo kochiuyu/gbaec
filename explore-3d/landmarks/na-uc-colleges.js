@@ -117,10 +117,8 @@ const NA_CHENG_MING_RING = [
 const NA_CHIEN_MU_RING = [
   [401, 1538], [432, 1538], [432, 1506], [401, 1506],
 ];
-const NA_FRIENDSHIP_RING = [
-  [450, 1487], [456, 1478], [435, 1462], [430, 1470], [434, 1473],
-  [433, 1475], [437, 1478], [442, 1484], [443, 1482],
-];
+// The two short returns on the south side meet the entrance landing.
+const NA_FRIENDSHIP_RING = harbourData.buildings.find(b => b.id === 'cuhk-friendship-lodge').roofSurvey;
 const NA_XUESI_RING = [
   [549, 1522], [550, 1510], [544, 1508], [504, 1502], [503, 1508], [501, 1508],
   [500, 1511], [503, 1511], [503, 1514], [517, 1515], [517, 1517], [534, 1518], [533, 1520],

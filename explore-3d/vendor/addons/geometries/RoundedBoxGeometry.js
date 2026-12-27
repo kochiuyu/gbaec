@@ -40,7 +40,7 @@ function getUv( faceDirVector, normal, uvAxis, projectionAxis, radius, sideLengt
 
 class RoundedBoxGeometry extends BoxGeometry {
 
-	constructor( width = 1, height = 1, depth = 1, segments = 2, radius = 0.1 ) {
+	constructor( width = 1, height = 1, depth = 1, segments = 2, radius = 0.1, indexed = false ) {
 
 		// ensure segments is odd so we have a plane connecting the rounded corners
 		segments = segments * 2 + 1;
@@ -53,12 +53,18 @@ class RoundedBoxGeometry extends BoxGeometry {
 		// if we just have one segment we're the same as a regular box
 		if ( segments === 1 ) return;
 
-		const geometry2 = this.toNonIndexed();
+		// Campus map option. BoxGeometry keeps separate vertices at UV
+		// seams, so a face can round each grid point just once.
+		if ( ! indexed ) {
 
-		this.index = null;
-		this.attributes.position = geometry2.attributes.position;
-		this.attributes.normal = geometry2.attributes.normal;
-		this.attributes.uv = geometry2.attributes.uv;
+			const geometry2 = this.toNonIndexed();
+
+			this.index = null;
+			this.attributes.position = geometry2.attributes.position;
+			this.attributes.normal = geometry2.attributes.normal;
+			this.attributes.uv = geometry2.attributes.uv;
+
+		}
 
 		//
 
@@ -71,7 +77,7 @@ class RoundedBoxGeometry extends BoxGeometry {
 		const normals = this.attributes.normal.array;
 		const uvs = this.attributes.uv.array;
 
-		const faceTris = positions.length / 6;
+		const faceComponents = positions.length / 6;
 		const faceDirVector = new Vector3();
 		const halfSegmentSize = 0.5 / segments;
 
@@ -92,7 +98,7 @@ class RoundedBoxGeometry extends BoxGeometry {
 			normals[ i + 1 ] = normal.y;
 			normals[ i + 2 ] = normal.z;
 
-			const side = Math.floor( i / faceTris );
+			const side = Math.floor( i / faceComponents );
 
 			switch ( side ) {
 

@@ -149,6 +149,31 @@ def verify_directions(page, press):
     for select in [departure, arrival]:
         page.select_option(select, 'place-ih-fork')
     assert 'Shared approach' in walk.text_content()
+    page.select_option(start, 'place-43')
+    page.select_option(end, 'place-151')
+    assert page.locator(departure).input_value() == 'place-43'
+    page.select_option(departure, 'place-151')
+    assert 'Shared approach' in walk.text_content()
+    page.select_option(start, 'place-45')
+    assert page.locator(departure).input_value() == 'place-44'
+    assert 'Lee Hysan Concert Hall on LG' in walk.text_content()
+    page.select_option(start, 'place-Li Koon Chun Hall')
+    page.select_option(end, 'place-Si Yuan Amenities Centre')
+    assert page.locator(departure).input_value() == 'place-51'
+    assert page.locator(arrival).input_value() == 'place-93'
+    assert 'Sino Building' in walk.text_content() and 'T.C. Cheng' in walk.text_content()
+    page.select_option(arrival, 'place-Si Yuan Amenities Centre')
+    assert walk.locator('a[href$="facilities/37.jpg"]').count() == 1
+    page.select_option(start, 'place-Science Centre Lecture Hall')
+    page.select_option(end, 'place-99')
+    assert page.locator(departure).input_value() == 'place-Charles Kuen Kao Building'
+    assert 'recess' in walk.text_content()
+    page.select_option(departure, 'place-Ma Lin Building')
+    assert 'South approach at Ma Lin' in walk.text_content()
+    assert walk.locator('a[href*="middle_level_rooms/3/"]').count() == 1
+    assert page.locator('#trip-dialog').evaluate('el => el.scrollWidth <= el.clientWidth')
+    press('#trip-swap')
+    assert page.locator(arrival).input_value() == 'place-Ma Lin Building'
     page.select_option(start, 'place-106')
     page.select_option(end, 'place-99')
     page.select_option(departure, 'place-105')
