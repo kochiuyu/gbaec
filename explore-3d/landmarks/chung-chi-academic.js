@@ -1818,24 +1818,12 @@ function buildChungChiChapel(THREE, mats, getGroundY) {
   return g;
 }
 
-function hideLegacyLakeside(root) {
-  const apply = () => {
-    if (!root.parent) return false;
-    let scene = root;
-    while (scene.parent) scene = scene.parent;
-    scene.traverse((obj) => {
-      if (LEGACY_LAKESIDE.includes(obj.name)) obj.visible = false;
-    });
-    return true;
-  };
-  let tries = 0;
-  const tick = () => {
-    tries += 1;
-    if (apply() || tries > 50) return;
-    if (typeof setTimeout === 'function') setTimeout(tick, 40);
-  };
-  tick();
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+// Called once the lower and Chung Chi models share a parent. Waiting
+// for a timer can leave the old shore in the collision index on slow boots.
+export function hideLegacyLakeside(root) {
+  root.traverse(obj => {
+    if (LEGACY_LAKESIDE.includes(obj.name)) obj.visible = false;
+  });
 }
 
 function resolveLabelPositions(getGroundY) {
@@ -1867,7 +1855,6 @@ export function createChungChiAcademicLandmarks(THREE, helpers = {}) {
   root.add(buildCrookedBridge(THREE, mats, getGroundY));
   root.add(buildLakesideAccents(THREE, mats, getGroundY));
   root.add(buildChungChiChapel(THREE, mats, getGroundY));
-  hideLegacyLakeside(root);
   root.userData.exclusions = CHUNG_CHI_ACADEMIC_EXCLUSIONS;
   root.userData.labels = resolveLabelPositions(getGroundY);
   root.userData.getGroundY = getGroundY;

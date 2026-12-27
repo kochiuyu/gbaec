@@ -16,21 +16,21 @@ import {
   cameraPose,
   renderExplore,
 } from './scene/walkthrough.js?station=1';
-import { addConnections, hillsideWalks, indexLandings, journeySurface } from './campus-links.js?roads=4';
+import { addConnections, hillsideWalks, indexLandings, journeySurface } from './campus-links.js?roads=5';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js?walk=2';
-import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js?indoor=1';
+import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js?indoor=2';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=1';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
-import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=4';
+import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=5';
 import { createCampusRailway } from './campus-railway.js';
-import { createCampusHighways } from './campus-highways.js';
+import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=5';
 import {
   createHarbourCuhkExteriors,
   harbourIdsCoveredByExclusions,
@@ -38,7 +38,7 @@ import {
 } from './landmarks/harbour-exteriors.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js?walk=2';
-import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js?indoor=1';
+import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js?indoor=2';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import {
   SHAW_WEST_EXCLUSIONS,
@@ -56,7 +56,7 @@ import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
-import { buildPassages } from './bridge-passages.js?indoor=1';
+import { buildPassages } from './bridge-passages.js?indoor=2';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
@@ -2293,6 +2293,7 @@ async function boot() {
   for (const geometry of runtime.route.userData.paving) surfaces.add(geometry, 'station');
   solidWall = makeBuildingClearance([
     ...campusRoot.userData.solidFootprints,
+    ...pierFootprints,
     ...extraClearance.filter(item => item.blocksWalks),
   ]);
   const onRoad = roadSurfaceClearance(campusRoads);
@@ -2309,13 +2310,33 @@ async function boot() {
     sampler: campusSampler,
   });
   indexLandings(chungChi, surfaces);
-  const links = addConnections(THREE, campusRoads, surfaces, solidWall, onRoad);
+  const sciencePark = await createScienceParkLandmarks(THREE, {
+    scienceParkData: scienceParkExteriors,
+    onRoad,
+    campusData,
+    getGroundY,
+    sampler: campusSampler,
+  });
+  // The survey terrain is below sea level on reclaimed land. Use the
+  // actual podium, lawns and granite pads when grading their approaches.
+  const parkGround = sciencePark.getObjectByName('science-park-ground');
+  for (const mesh of parkGround.children) {
+    if (mesh.name && mesh.isMesh) surfaces.add(mesh.geometry, 'terrace');
+  }
+  // Grade the path arriving from the west against the finished corners
+  // of the Tai Po Road entrance before connecting the rest of the walks.
+  highwayRoot = createCampusHighways(THREE, {
+    campusData, getGroundY, surveyToScene, surfaces, gateEdges: campusRoads.userData.gateEdges,
+  });
+  const links = addConnections(THREE, campusRoads, surfaces, solidWall,
+    (e, s, pad) => onRoad(e, s, pad) || onTolo(e, s, pad));
   const onWalk = makeBuildingClearance(links);
   // A trunk can clear the road while its crown hides a stop from above.
   // Allow for the largest hillside crown and the stop ring in survey metres.
   const bays = routesData.stops.filter((s) => s.kind === 'shuttle').map((s) => s.survey);
+  const nearPier = makeBuildingClearance(pierFootprints);
   applyCampusEnvironment(campusRoot, campusData, (east, south, pad) =>
-    onRoad(east, south, pad) || onWalk(east, south, pad) || bays.some(([e, s]) => (east - e) ** 2 + (south - s) ** 2 < 8.5 ** 2));
+    nearPier(east, south, pad + 2) || onRoad(east, south, pad) || onWalk(east, south, pad) || bays.some(([e, s]) => (east - e) ** 2 + (south - s) ** 2 < 8.5 ** 2));
   const lakeMesh = campusRoot.getObjectByName('lake-ad-excellentiam');
   const lakeShore = campusRoot.getObjectByName('lake-shore');
   if (lakeMesh) lakeMesh.visible = false;
@@ -2343,24 +2364,10 @@ async function boot() {
   });
   indexLandings(shawWest, surfaces);
   await loading(7, 'Adding Science Park and the waterfront');
-  const sciencePark = await createScienceParkLandmarks(THREE, {
-    scienceParkData: scienceParkExteriors,
-    onRoad,
-    campusData,
-    getGroundY,
-    sampler: campusSampler,
-  });
-  const lakeEdge = lower.getObjectByName('lake-ad-excellentiam-edge');
-  if (lakeEdge) {
-    lakeEdge.traverse((obj) => {
-      if (obj.isMesh && obj.material && obj.material.transparent && obj.material.opacity < 0.95) {
-        obj.visible = false;
-      }
-    });
-  }
   landmarkRoot = new THREE.Group();
   landmarkRoot.name = 'cuhk-hero-landmarks';
   landmarkRoot.add(lower, central, chungChi, naUc, shawWest, sciencePark);
+  hideLegacyLakeside(landmarkRoot);
   landmarkRoot.userData.labels = [
     ...(lower.userData.labels || []),
     ...(central.userData.labels || []),
@@ -2394,7 +2401,6 @@ async function boot() {
   runtime.scene.add(campusRoads);
   campusRailway = createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
   runtime.scene.add(campusRailway.group);
-  highwayRoot = createCampusHighways(THREE, { campusData, getGroundY, surveyToScene });
   runtime.scene.add(highwayRoot);
   // Coastline and cycle-track modules own the waterfront; hide the highway copies so they cannot Z-fight.
   for (const name of ['tolo-cycle-track', 'tolo-promenade', 'tolo-seawall']) {
@@ -2412,6 +2418,12 @@ async function boot() {
     surveyToScene,
   });
   runtime.scene.add(cycleTrackRoot);
+  surfaces.add(coastlineRoot.getObjectByName('coast-promenade').geometry, 'promenade');
+  cycleTrackRoot.traverse(mesh => {
+    if (mesh.isMesh && /-(park-lawn|seawall-strip|promenade|surface)$/.test(mesh.name)) {
+      surfaces.add(mesh.geometry, 'promenade');
+    }
+  });
   // Keep the coast ahead of the large building groups for named terrain
   // lookups. Attach all roots before the next frame's clearance checks.
   runtime.scene.add(landmarkRoot, harbourRoot);

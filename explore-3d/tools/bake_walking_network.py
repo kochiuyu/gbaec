@@ -218,6 +218,24 @@ def attach(positions, graph):
                 a = key
             terminals[key] = a
         graph.add_edge(a, b, **attributes)
+    # Keep the walking junction outside the Mong Man Wai canopy posts.
+    # The Hang Seng Hall door pin is on the face of its west wing.
+    start = terminals['place-39']
+    positions[start] = (462.4, 1677.5)
+    # Keep the split in both the planner and the pedestrian geometry.
+    bottom = '13674323068'
+    attrs = graph.edges[start, bottom].copy()
+    graph.remove_edge(start, bottom)
+    positions['west-turn'] = (459.8, 1686.4)
+    graph.add_edge(start, 'west-turn', **attrs)
+    graph.add_edge('west-turn', bottom, **attrs)
+    positions[terminals['place-98']] = (47.1, 1373.6)
+    # Follow the drive beneath Morningside's north wing around the
+    # high block foundations. Keep the steps to the lobby on the court.
+    positions.update({'8571188923': (618, 1794), '8571188924': (596, 1794.5)})
+    # Stay on the pavement clear of the Science Park building corners.
+    positions.update({'14008720647': (693.3, 875.4), '14008720639': (778, 936.5),
+                      '14008720601': (776.2, 1092.6), '8674200873': (998.1, 1397.7)})
     # Clear the projecting southeast corner of Daisy Li Hall on the
     # way to the entrance steps. Keep the surveyed wall end of the flight.
     positions[terminals['place-90']] = (649.9, 1570.4)
@@ -256,16 +274,23 @@ def bake(path):
                 queue.append(other)
         graph.remove_node(n)
     assert nx.is_connected(graph)
-    ids = {n: i for i, n in enumerate(graph)}
+    # Defer the new bend until after the doors, whose stable indices
+    # are shared with the indoor passage geometry.
+    ids = {n: i for i, n in enumerate(n for n in graph if n != 'west-turn')}
     names = sorted({label for _, _, label in graph.edges(data='label')})
     result = {
         'source': '© OpenStreetMap contributors · ODbL · https://www.openstreetmap.org/copyright',
         'names': names,
-        'nodes': [positions[n] for n in graph],
-        'edges': [[ids[a], ids[b], names.index(label)] for a, b, label in graph.edges(data='label')],
+        'nodes': [positions[n] for n in ids],
+        'edges': [[ids[a], ids[b], names.index(label)] for a, b, label in graph.edges(data='label')
+                  if 'west-turn' not in (a, b)],
         'access': {key: ids[n] for key, n in terminals.items()},
     }
     extend_graph(result)
+    turn = len(result['nodes'])
+    result['nodes'].append(positions['west-turn'])
+    for n, data in graph['west-turn'].items():
+        result['edges'].append([ids[n], turn, names.index(data['label'])])
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 

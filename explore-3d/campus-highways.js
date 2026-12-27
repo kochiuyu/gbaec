@@ -37,6 +37,14 @@ const TOLO_INLAND = [
   [882, 2177], [878, 2194], [868, 2260], [850, 2365], [770, 2780],
 ];
 
+// Exclude both carriageways and shoulders when placing bridge piers.
+// Unlike the broad corridor exclusion, this leaves room for side supports.
+const toloHalf = 3.55;
+export function onTolo(east, south, pad = 0) {
+  const reach = (toloHalf + .55) / SCALE + pad;
+  return distToLine(east, south, TOLO_COASTAL) <= reach || distToLine(east, south, TOLO_INLAND) <= reach;
+}
+
 // Shared ends of the split lanes on either side of the Lai Ping
 // roundabout. The road module draws the four arms and the ring.
 export const LAI_PING_ARM_HALF = 3 * SCALE;
@@ -64,9 +72,28 @@ const TAI_PO_ROAD = [
   [641, 2810],
 ];
 
-const UNIVERSITY_ROAD = [
-  [-153, 1902], [-120, 1868], [-70, 1824], [-10, 1788], [60, 1762], [140, 1746], [191, 1738],
+// Four individual OSM artwork nodes (5265896248, 6238, 6254, 6231)
+// in survey metres. The two pairs flank the ramp, with an open centre.
+export const FOUR_PILLARS = [
+  [-154.46, 1881.17], [-151.29, 1882.23], [-144.96, 1884.31], [-141.81, 1885.25],
 ];
+const PIER_WIDTH = .44;
+const axis = Math.atan2(FOUR_PILLARS[3][1] - FOUR_PILLARS[0][1], FOUR_PILLARS[3][0] - FOUR_PILLARS[0][0]);
+export const pierFootprints = FOUR_PILLARS.map(([e, s]) => {
+  const half = PIER_WIDTH / (2 * SCALE);
+  return [[-1,-1], [1,-1], [1,1], [-1,1]].map(([a,b]) => [
+    e + half * (a * Math.cos(axis) - b * Math.sin(axis)),
+    s + half * (a * Math.sin(axis) + b * Math.cos(axis)),
+  ]);
+});
+
+// The ramp and the highway share a level crossing. Keep the pavement
+// through the paired piers level, then follow the uphill bend.
+export function mainEntranceY(e, s) {
+  return Math.max(52.25 - .087 * Math.max(0, hypot2(e,s,-159.4,1914.1) - 11),
+    50.64 - .07 * Math.max(0, hypot2(e,s,-148.12,1883.27) - 7));
+}
+
 // Shared with the four arcs at the hospital. Elevation in scene units.
 export const MEDICAL_CIRCLE_Y = 2.5;
 export const CHAK_CIRCLE_Y = 3.86;
@@ -117,7 +144,7 @@ const CHAK_CHEUNG_FLYOVER = [
   [785, 2323], [800, 2331], [820, 2338], [850, 2344], [883, 2348], [900, 2349], [920, 2347],
 ];
 
-const FOUR_PILLARS = { east: -153, south: 1902 };
+const MAIN_JUNCTION = { east: -159.4, south: 1914.1 };
 const CHUNG_CHI_GATE = { east: 436.5, south: 2453.7 };
 
 export const HIGHWAY_CORRIDOR_EXCLUSIONS = [
@@ -942,7 +969,7 @@ function addPiers(THREE, group, frames, getGroundY, every = 16) {
 }
 
 function nearCampusGate(east, south) {
-  return Math.hypot(east - FOUR_PILLARS.east, south - FOUR_PILLARS.south) < 28
+  return Math.hypot(east - MAIN_JUNCTION.east, south - MAIN_JUNCTION.south) < 28
     || Math.hypot(east - CHUNG_CHI_GATE.east, south - CHUNG_CHI_GATE.south) < 28;
 }
 
@@ -998,9 +1025,9 @@ function addBusLayby(THREE, group, frames, east, south, getGroundY, label) {
   if (hit.d > 30) return;
   const frame = frames.reduce((best, f) => (Math.hypot(f.e - hit.e, f.s - hit.s) < Math.hypot(best.e - hit.e, best.s - hit.s) ? f : best), frames[0]);
   const chungChi = label === 'chung-chi';
-  const [x, z] = offsetPoint(frame, chungChi ? -5.86 : 5.4);
-  const y = chungChi ? frame.deck + 0.08 : getGroundY(x, z) + 0.04;
-  const yaw = chungChi ? Math.atan2(-frame.tz, frame.tx) : Math.atan2(frame.tx, frame.tz);
+  const [x, z] = offsetPoint(frame, chungChi ? -5.86 : 5.86);
+  const y = frame.deck + 0.08;
+  const yaw = Math.atan2(-frame.tz, frame.tx);
   const pad = new THREE.Mesh(
     new THREE.BoxGeometry(7.4, 0.08, 2.6),
     new THREE.MeshStandardMaterial({ color: 0x4a5056, roughness: 0.86 })
@@ -1027,27 +1054,33 @@ function addBusLayby(THREE, group, frames, east, south, getGroundY, label) {
 }
 
 function addFourPillars(THREE, group, surveyToScene, getGroundY) {
-  const [x, z] = surveyToScene(FOUR_PILLARS.east, FOUR_PILLARS.south);
-  const y = getGroundY(x, z);
-  const hit = nearestOnLine(FOUR_PILLARS.east, FOUR_PILLARS.south, UNIVERSITY_ROAD);
-  const yaw = Math.atan2(hit.tx * SCALE, hit.tz * SCALE);
-  const white = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.62 });
+  // CUHK's University Main Entrance photograph shows slim fluted piers
+  // with short transverse arms. There is no lintel over the vehicle lanes.
   const root = new THREE.Group();
   root.name = 'cuhk-four-pillars';
-  const offsets = [-3.3, -1.15, 1.15, 3.3];
-  for (const lat of offsets) {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 7.4, 0.42), white);
-    pillar.position.set(Math.cos(yaw) * lat, 3.7, -Math.sin(yaw) * lat);
-    root.add(pillar);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.18, 0.58), white);
-    cap.position.set(Math.cos(yaw) * lat, 7.45, -Math.sin(yaw) * lat);
-    root.add(cap);
+  const stone = new THREE.MeshStandardMaterial({ color: 0xf5f2e6, roughness: .78 });
+  const flute = new THREE.MeshStandardMaterial({ color: 0xc4bfb0, roughness: .82 });
+  const height = 5.35;
+  const datum = mainEntranceY(-148.12, 1883.27) + .10;
+  for (const [i, point] of FOUR_PILLARS.entries()) {
+    const [x, z] = surveyToScene(...point);
+    const pier = new THREE.Group();
+    pier.name = 'entrance-pier-' + (i + 1);
+    pier.position.set(x, datum, z);
+    pier.rotation.y = -axis;
+    const block = (w,h,d,u,v,t,mat = stone) => {
+      const part = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+      part.position.set(u,v,t);
+      pier.add(part);
+    };
+    const depth = Math.max(.32, datum - getGroundY(x,z) + .25);
+    block(PIER_WIDTH, height + depth, PIER_WIDTH, 0,(height - depth)/2,0);
+    for (const side of [-1,1]) {
+      block(.20,height - .1,.012,0,height/2,side*.22,flute);
+      block(.28,.38,.61,0,height - 1,side*.515);
+    }
+    root.add(pier);
   }
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.28, 0.36), white);
-  beam.position.y = 7.15;
-  root.add(beam);
-  root.position.set(x, y, z);
-  root.rotation.y = yaw;
   group.add(root);
 }
 
@@ -1091,7 +1124,25 @@ function addChungChiGate(THREE, group, surveyToScene, getGroundY) {
 function drawCarriageway(buffers, frames, half, opts) {
   const deckOf = (f) => f.deck;
   emitStrip(buffers.asphalt, frames, -half, half, deckOf, deckOf);
-  if (!opts.openUnderside) {
+  if (opts.subways) {
+    // Cut the retaining walls at the two ferry paths. Close the roof
+    // and both jambs so walkers see a passage through the embankment.
+    const soffit = f => f.deck - .24;
+    for (let i = 1; i < frames.length; i++) {
+      const pair = [frames[i-1],frames[i]];
+      const open = opts.subways.some(s => pair[0].s <= s && pair[1].s > s);
+      emitWall(buffers.skirt, pair, -half, deckOf, open ? soffit : f => f.hL - .02);
+      emitWall(buffers.skirt, pair, half, deckOf, open ? soffit : f => f.hR - .02);
+      if (!open) continue;
+      const wall = buffers.skirt;
+      emitStrip(wall, pair, -half, half, soffit, soffit);
+      for (const f of pair) {
+        const [x,z] = offsetPoint(f, -half), [u,v] = offsetPoint(f, half);
+        wall.quad(wall.vert(x,soffit(f),z,0,0), wall.vert(u,soffit(f),v,1,0),
+          wall.vert(u,f.hR-.02,v,1,1), wall.vert(x,f.hL-.02,z,0,1));
+      }
+    }
+  } else if (!opts.openUnderside) {
     emitWall(buffers.skirt, frames, -half, deckOf, (f) => Math.min(f.deck - 0.08, f.hL - 0.02));
     emitWall(buffers.skirt, frames, half, deckOf, (f) => Math.min(f.deck - 0.08, f.hR - 0.02));
   }
@@ -1111,6 +1162,33 @@ function drawCarriageway(buffers, frames, half, opts) {
     emitStrip(buffers.yellow, frames, -half + 0.14, -half + 0.22, (f) => f.deck + 0.032, (f) => f.deck + 0.032);
     emitStrip(buffers.yellow, frames, half - 0.22, half - 0.14, (f) => f.deck + 0.032, (f) => f.deck + 0.032);
     emitStrip(buffers.yellow, frames, half - 0.1, half - 0.02, (f) => f.deck + 0.032, (f) => f.deck + 0.032);
+  }
+}
+
+// Fill the two corners between the uphill ramp and the north pavement.
+// Project the inner kerb onto the highway edge, leaving the mouth open.
+function gateCorner(buffers, top, edge, f, next, half, ground) {
+  const [a, b] = edge;
+  const at = (frame, offset) => {
+    const [x,z] = offsetPoint(frame, -half - offset);
+    return [x, frame.deck + .12, z];
+  };
+  const p = at(f, 1.25), q = at(f, 0), r = at(next, 0);
+  const dx = r[0] - q[0], dz = r[2] - q[2];
+  // The eastern corner reaches beyond the next sample on Tai Po Road.
+  // Project onto the edge line so the apron meets the full kerb.
+  const t = ((a[0] - q[0])*dx + (a[2] - q[2])*dz) / (dx*dx + dz*dz);
+  const c = [q[0] + t*dx, a[1], q[2] + t*dz];
+  for (const mesh of [buffers.walk, top]) {
+    const [i,j,k,l,m] = [p,q,c,a,b].map(pt => mesh.vert(...pt, 0, 0));
+    mesh.tri(i,j,m);
+    mesh.tri(j,k,m);
+    mesh.tri(k,l,m);
+  }
+  for (const [u,v] of [[p,b],[q,c],[c,a]]) {
+    const wall = buffers.skirt;
+    const base = ([x,y,z]) => wall.vert(x, Math.min(y-.15, ground(x,z)-.1), z, 0, 1);
+    wall.quad(wall.vert(...u,0,0), wall.vert(...v,1,0), base(v), base(u));
   }
 }
 
@@ -1189,7 +1267,6 @@ export function createCampusHighways(THREE, options) {
     promenade: new MeshBuf(),
   };
 
-  const toloHalf = 3.55;
   const coastal = prepareFrames(TOLO_COASTAL, surveyToScene, getGroundY, toloHalf, 0.16, 7);
   const inland = prepareFrames(TOLO_INLAND, surveyToScene, getGroundY, toloHalf, 0.16, 7);
   drawCarriageway(buffers, coastal, toloHalf, { lanes: 3, edge: true });
@@ -1277,7 +1354,16 @@ export function createCampusHighways(THREE, options) {
     if (frames.some((f) => inStationCore(f.e, f.s) && f.deck > getGroundY(f.x, f.z) + 2.8)) {
       continue;
     }
-    drawCarriageway(buffers, frames, 1.7, { lanes: 1, edge: true });
+    const subways = ramp.id === 'tolo-nb-exit-chak-cheung' ? [2173, 2314.5] : null;
+    if (subways) {
+      // Over the lower footways (OSM 558847076 and 255891650), allow
+      // for the raised path, eye height, clearance and slab thickness.
+      for (const f of frames) {
+        const rise = Math.max(0, subways[0] - f.s - 6);
+        f.deck = Math.max(f.deck, 2.66 - rise * SCALE * .075);
+      }
+    }
+    drawCarriageway(buffers, frames, 1.7, { lanes: 1, edge: true, subways });
   }
 
   // Both surveyed carriageways and their soffits are in campus-roads.
@@ -1307,7 +1393,7 @@ export function createCampusHighways(THREE, options) {
     // Allow for the uphill edge of the pavement where the long
     // approach crosses the terrain triangles below Chung Chi.
     const lift = Math.max(0, Math.min(0.14, f.e * 0.005, (385 - f.e) * 0.005));
-    f.deck = Math.max(f.deck + lift, laiPingLandingY(f.e, f.s), westJunctionY(f.e, f.s), taiPoAccessY(f.e, f.s), chungChiEntryY(f.e, f.s));
+    f.deck = Math.max(f.deck + lift, mainEntranceY(f.e, f.s), laiPingLandingY(f.e, f.s), westJunctionY(f.e, f.s), taiPoAccessY(f.e, f.s), chungChiEntryY(f.e, f.s));
   }
   // Break kerbs, retaining walls and lane markings at the
   // hillside junctions but carry the asphalt through each one.
@@ -1318,11 +1404,25 @@ export function createCampusHighways(THREE, options) {
     drawSidewalk(buffers, frames, -(taiPoHalf + 1.25), -(taiPoHalf + 0.08));
     addRetainingWalls(THREE, group, frames, taiPoHalf + 1.3, getGroundY);
   }
-  for (const [west, east] of [[-264, -238], [294, 310], [394, 407], [420, 435]]) {
+  for (const [west, east] of [[-264, -238], [-166, -152], [294, 310], [394, 407], [420, 435]]) {
     const start = taiPo.findIndex((f) => f.e > west);
     const end = taiPo.findIndex((f) => f.e > east);
     edgedRoad(taiPo.slice(first, start));
-    drawCarriageway(buffers, taiPo.slice(start - 1, end + 1), taiPoHalf, { lanes: 2, openUnderside: true });
+    const crossing = taiPo.slice(start - 1, end + 1);
+    drawCarriageway(buffers, crossing, taiPoHalf, { lanes: 2, openUnderside: true });
+    // The outer pavement continues past the turn on the valley side.
+    if (west === -166) drawSidewalk(buffers, crossing, taiPoHalf + .08, taiPoHalf + 1.25);
+    // Keep only the grade-level entrance crossing walkable. Indexing
+    // the entire highway mesh would put walkers onto overhead flyovers.
+    if (options.surfaces && west === -166) {
+      const top = new MeshBuf();
+      emitStrip(top, crossing, -taiPoHalf, taiPoHalf, f => f.deck, f => f.deck);
+      if (options.gateEdges) {
+        gateCorner(buffers, top, options.gateEdges[1], crossing[0], crossing[1], taiPoHalf, getGroundY);
+        gateCorner(buffers, top, options.gateEdges[-1], crossing.at(-1), crossing.at(-2), taiPoHalf, getGroundY);
+      }
+      options.surfaces.add(top.geometry(THREE), 'crossing');
+    }
     first = end;
   }
   // Keep the last few metres open for turning traffic on the forks.
@@ -1343,14 +1443,10 @@ export function createCampusHighways(THREE, options) {
   drawFork(taiPo.slice(northEnd - 1), taiPo.at(-1));
   drawFork(south.slice(0, southStart + 1), south[0]);
   edgedRoad(south.slice(southStart));
-  addBusLayby(THREE, group, taiPo, FOUR_PILLARS.east, FOUR_PILLARS.south, getGroundY, 'main-entrance');
+  addBusLayby(THREE, group, taiPo, -75.76, 1958.93, getGroundY, 'main-entrance');
   addBusLayby(THREE, group, taiPo, 401.5, 2431.6, getGroundY, 'chung-chi');
 
-  // Only draw the short Four Pillars gate apron connecting Tai Po Road to OSM University Avenue;
-  // interior University Avenue and Chung Chi Road are rendered from 2D OSM road geometry by campus-roads.js.
-  const uniApron = prepareFrames([[-153, 1902], [-142, 1885], [-130, 1864]], surveyToScene, getGroundY, 2.6, 0.16, 5);
-  drawCarriageway(buffers, uniApron, 2.6, { lanes: 2, edge: true, centerDash: true });
-
+  // The campus road network owns the entire ramp up to Tai Po Road.
   addFourPillars(THREE, group, surveyToScene, getGroundY);
   addChungChiGate(THREE, group, surveyToScene, getGroundY);
 

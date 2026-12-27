@@ -24,6 +24,11 @@ def instrument(route):
         surfaces.addRoads(campusRoads);
         window.footpaths = campusRoads.getObjectByName('campus-footpaths').geometry;
     """)
+    # Retain the two source meshes for line-of-sight checks after batching.
+    script = script.replace("runtime.scene.add(highwayRoot);", """
+        runtime.scene.add(highwayRoot);
+        window.highwayFaces = ['highway-skirts', 'highway-asphalt'].map(n => highwayRoot.getObjectByName(n));
+    """)
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
             surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey,

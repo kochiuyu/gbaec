@@ -69,7 +69,7 @@ const offsets = new Map();
 // The last tread can align with the survey but stop short of a
 // simplified model. Check both corners against the actual wall outline.
 const walls = new Map([
-  ['place-77', 'innoport'],
+  ['place-77', 'innoport'], ['place-78', 'wen-lin-tang'],
   ['place-29', 'panacea-lodge'], ['place-122', 'university-residence-no-14'],
   ['place-Mona Shaw Hall', 'mona-shaw-hall'], ['place-mona-passage', 'mona-shaw-hall'],
   ['place-Choi Kai Yau Residence', 'choi-kai-yau-residence'], ['place-99-south', 'chan-chun-ha-hostel'],

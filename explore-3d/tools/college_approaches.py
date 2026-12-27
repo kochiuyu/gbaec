@@ -53,7 +53,8 @@ APPROACHES = [
     (160, 'steps', 47.61, [(574.29, 1677.73)]),
     (174, 'path', None, [(129.41, 990.91)]),
     (178, 'path', None, [(394.22, 1921.82)]),
-    (78, 'steps', None, [(325.72, 2424.53)]),
+    # Stop on the southwest landing just outside Wen Lin Tang's projecting bay.
+    (78, 'steps', 39.44, [(325.22, 2425.46)]),
     (142, 'path', None, [(858.6, 1775.01)]),
     ('50-west', 'steps', 13.49, [(278.94, 2206.1)]),
     ('17-north', 'steps', 52.29, [(442.58, 1729.41)]),
@@ -185,7 +186,7 @@ SILLS = {
     62: (0.58, 0.62), 97: (0.82, 0.37), 111: (0.82, 0.38),
     120: (0.94, 0.27), 121: (0.52, 0.68), 123: (0.56, 0.65),
     130: (0.54, 0.67), 138: (0.85, 0.34), 160: (0.95, 0.26),
-    174: (0.94, 0.25), 178: (0.6, 0.6), 78: (0.92, 0.28),
+    174: (0.94, 0.25), 178: (0.6, 0.6), 78: (1.97, 1.33),
     142: (0.58, 0.62), '50-west': (0.32, 0.89), '17-north': (0.45, 0.75),
     1: (.61, .90), 3: (0.60, 0.60), '3-south': (.77, .63), 4: (.67, .56),
     18: (0.64, 0.56), 19: (.58, .58), 20: (.15, 1.10),
@@ -256,6 +257,26 @@ def approaches(graph):
     end = graph['access']['place-77']
     assert graph['nodes'][end - 1:end + 1] == [[510, 2441.8], [513.95, 2441.03]]
     yield dict(id='place-77', kind='path', nodes=[end - 1, end], approach=True, sill=[.51, .68])
+
+    # At-grade walks on access lanes. Use graph segments so the ends
+    # of the paving follow the same turns as route playback. The road
+    # renderer owns the portions that are already on asphalt.
+    for area, runs in {
+        'residence': [[487,4076], [500,4080,499,498,2086,3911,3910]],
+        'new-asia': [[710,762], [772,773,774], [297,298], [464,465]],
+        'clinic': [[455,456,457], [3199,3200], [1407,1408,4104]],
+        'central': [[158,534], [532,533], [524,525], [732,733,734], [2079,2080]],
+        'sports': [[186,244,245,4122,246]],
+        'engineering': [list(range(575, 587))],
+        'chung-chi': [[83,84,85,86,87,88,89], [98,99], [4056,1204,1205,1206]],
+        'west': [[1560,1561,1562,1563,1564], [2471,2472]],
+        'park': [[603,604], [638,651], [674,675,676,677], [682,683,684],
+                 [696,697,698,699,700], [701,702], [1717,1718,3182], [1718,3183],
+                 [1830,3534,3533,1834], [3516,3517,3518,3519]],
+        'biotech': [list(range(3318, 3325))],
+    }.items():
+        for run in runs:
+            yield dict(id=f'{area}-walk-{run[0]}-{run[-1]}', kind='path', nodes=run, verge=True)
 
     # The north car park has a short pedestrian return to the sidewalk.
     court = [graph['nodes'].index(p) for p in [[-235.1, 947.4], [-279.6, 922.2], [-272.6, 909.9]]]
