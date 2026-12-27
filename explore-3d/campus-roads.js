@@ -2037,10 +2037,10 @@ function makeBallastTexture() {
 // Grow the road layers in GPU attribute format. Most layers are small,
 // but the main pavement spans hundreds of thousands of vertices.
 class MeshBuf {
-  constructor() {
+  constructor(PositionArray = Float32Array) {
     this.vertices = 0;
     this.indices = 0;
-    this.pos = new Float32Array(3072);
+    this.pos = new PositionArray(3072);
     this.uv = new Float32Array(2048);
     this.idx = new Uint32Array(3072);
   }
@@ -2074,7 +2074,8 @@ class MeshBuf {
   }
   geometry() {
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(this.pos.slice(0, this.vertices * 3), 3));
+    const positions = this.pos.subarray(0, this.vertices * 3);
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(this.uv.slice(0, this.vertices * 2), 2));
     const indices = this.idx.subarray(0, this.indices);
     geo.setIndex(new THREE.BufferAttribute(this.vertices > 65535 ? indices.slice() : new Uint16Array(indices), 1));
@@ -2161,7 +2162,8 @@ function emitStrip(buf, frames, lat0, lat1, y0fn, y1fn, u0, u1, blockedEdge) {
 // edges preserves every building exclusion and every junction cut. Some
 // strips straddle a terrain ridge, so corner heights alone are insufficient.
 function fitFootpaths(path, skirt, terrain) {
-  const { pos, idx } = path;
+  const pos = path.pos.subarray(0, path.vertices * 3);
+  const idx = path.idx.subarray(0, path.indices);
   const lifts = new Float32Array(pos.length / 6);
   // emitStrip writes a pair of vertices at every cross section.
   for (let i = 0; i < pos.length; i += 6) {
@@ -4226,7 +4228,8 @@ export function createCampusRoads(THREE, options) {
     highway: new MeshBuf(),
     ballast: new MeshBuf(),
     rail: new MeshBuf(),
-    path: new MeshBuf(),
+    // fitFootpaths samples the terrain before rounding coordinates for WebGL.
+    path: new MeshBuf(Float64Array),
     verge: new MeshBuf(),
     lawn: new MeshBuf(),
     granite: new MeshBuf(),
