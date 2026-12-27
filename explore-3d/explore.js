@@ -24,7 +24,7 @@ import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
-import { createCampusRoutesLayer } from './routes-layer.js';
+import { createCampusRoutesLayer } from './routes-layer.js?ground=1';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
 import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js';
 import { createCampusRailway } from './campus-railway.js';
@@ -484,7 +484,6 @@ const state = {
   waypointId: 'overview',
   labelsOn: true,
   routeOn: false,
-  walkingOn: false,
   shuttleOn: false,
   playing: false,
   guideT: 0,
@@ -536,7 +535,6 @@ const els = {
   list: document.getElementById('waypoint-list'),
   help: document.getElementById('mode-help'),
   labelsBtn: document.getElementById('toggle-labels'),
-  walkingBtn: document.getElementById('toggle-walking'),
   shuttleBtn: document.getElementById('toggle-shuttle'),
   directions: document.getElementById('directions'),
   guideBar: document.getElementById('guide-bar'),
@@ -544,6 +542,8 @@ const els = {
   scrub: document.getElementById('guide-time'),
   clock: document.getElementById('guide-clock'),
   walkPad: document.getElementById('walk-pad'),
+  modeSwitch: document.querySelector('.mode-switch'),
+  mapButton: document.querySelector('[data-mode="orbit"]'),
   walkButton: document.querySelector('[data-mode="walk"]'),
   advance: document.getElementById('walk-advance'),
   status: document.getElementById('status-line'),
@@ -589,11 +589,6 @@ function syncModeUi() {
   syncTools();
   document.getElementById('daylight').hidden = state.mode === 'guide' || isInteriorView();
   if (state.mode !== 'walk') state.walkHold = null;
-  document.querySelectorAll('.mode-btn').forEach((btn) => {
-    const on = btn.dataset.mode === state.mode;
-    btn.classList.toggle('is-active', on);
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
   els.guideBar.hidden = state.mode !== 'guide';
   els.walkPad.hidden = state.mode !== 'walk';
   els.help.textContent = currentHelp();
@@ -650,33 +645,20 @@ function focusShuttle(pose, label) {
 function syncCampusRoutes() {
   repaint = true;
   if (!campusRoutes) return;
-  const onRoute = state.sceneKey === 'route';
-  campusRoutes.setTypeVisible('walking', onRoute && state.walkingOn);
-  campusRoutes.setTypeVisible('shuttle', onRoute && state.shuttleOn);
-  campusRoutes.setStopsVisible(onRoute && (state.walkingOn || state.shuttleOn));
-  shuttleTour?.setVisible(onRoute && state.shuttleOn);
-  campusRoutes.group.visible = onRoute && (state.walkingOn || state.shuttleOn);
+  const visible = state.sceneKey === 'route' && state.shuttleOn;
+  campusRoutes.setVisible(visible);
+  shuttleTour?.setVisible(visible);
+  campusRoutes.group.visible = visible;
 }
 
-function setRouteType(type, on) {
-  if (type === 'walking') state.walkingOn = !!on;
-  if (type === 'shuttle') {
-    picking(false);
-    state.shuttleOn = !!on;
-    syncTools();
-  }
-  const walkingOn = state.walkingOn;
-  const shuttleOn = state.shuttleOn;
-  [
-    [els.walkingBtn, walkingOn],
-    [els.shuttleBtn, shuttleOn],
-  ].forEach(([btn, active]) => {
-    if (!btn) return;
-    btn.classList.toggle('is-on', active);
-    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-  });
+function setShuttle(on) {
+  picking(false);
+  state.shuttleOn = !!on;
+  syncTools();
+  els.shuttleBtn.classList.toggle('is-on', state.shuttleOn);
+  els.shuttleBtn.setAttribute('aria-pressed', String(state.shuttleOn));
   syncCampusRoutes();
-  if (type === 'shuttle' && on) {
+  if (on) {
     clearBuilding();
     shuttleTour?.showRoute();
   }
@@ -1168,30 +1150,46 @@ const mapTools = document.getElementById('map-tools');
 let compassAngle;
 const compass = document.querySelector('#map-north svg');
 const walkPicker = document.getElementById('walk-picker');
-const pickWalk = document.getElementById('pick-walk');
-let restorePaths = false;
+const walkPreset = document.getElementById('walk-preset');
+const walkPrompt = document.getElementById('walk-prompt');
+const walkHint = walkPrompt.textContent;
+
+function walkLandmark() {
+  // Neither campus overview has a ground-level camera.
+  return ['overview', 'cuhk-overview'].includes(state.waypointId)
+    ? waypointById('station') : waypointById(state.waypointId);
+}
 
 function picking(on) {
   if (on === !walkPicker.hidden) return;
-  if (on) restorePaths = state.walkingOn;
   walkPicker.hidden = !on;
-  pickWalk.setAttribute('aria-pressed', String(on));
-  setRouteType('walking', on || restorePaths);
-  setStatus(on ? 'Tap a path or move the map to centre it.' : currentHelp());
   syncTools();
+  if (on) {
+    const wp = walkLandmark();
+    walkPreset.textContent = wp.id === 'station' ? 'University Station' : wp.title;
+    walkPrompt.textContent = walkHint;
+    walkPreset.focus({ preventScroll: true });
+  }
+}
+
+function cancelPick() {
+  picking(false);
+  els.walkButton.focus({ preventScroll: true });
 }
 
 function syncTools() {
-  const map = state.mode === 'orbit' && !isInteriorView() && !state.shuttleOn;
-  mapTools.hidden = !map;
-  pickWalk.hidden = !map || !walkPicker.hidden || !!selectedBuilding;
+  const orbit = state.mode === 'orbit';
+  mapTools.hidden = !orbit || isInteriorView() || state.shuttleOn;
+  els.modeSwitch.hidden = !walkPicker.hidden || !!selectedBuilding || state.shuttleOn || state.mode === 'guide';
+  els.walkButton.hidden = !orbit;
+  els.mapButton.hidden = orbit;
 }
 
 function walkAt(pointer) {
   const start = pickPath(THREE, runtime.camera, runtime.renderer.domElement,
     pointer, surveyToScene, pathHeight, solidWall);
   if (!start) {
-    setStatus('No path nearby. Zoom in and tap a path on campus.');
+    walkPrompt.textContent = 'No path nearby. Zoom in and tap a campus path.';
     return;
   }
   picking(false);
@@ -1225,12 +1223,11 @@ function clearBuilding() {
   selectedBuilding = null;
   placeCard.hide();
   syncTools();
-  els.walkButton.title = 'Explore on foot. Drag to look around and use the arrows to move.';
 }
 
 function focusBuilding(place) {
   setDrawer(false);
-  if (state.shuttleOn) setRouteType('shuttle', false);
+  if (state.shuttleOn) setShuttle(false);
   state.mode = 'orbit';
   jumpTo('cuhk-overview', { instant: true });
   if (!state.labelsOn) els.labelsBtn.click();
@@ -1238,7 +1235,6 @@ function focusBuilding(place) {
   selectedBuilding = btn;
   placeCard.show(place);
   syncTools();
-  els.walkButton.title = 'Start walking outside ' + place.name;
   btn.classList.add('is-selected');
   btn.textContent = [place.code, buildingName(place), place.approximate && 'Approximate'].filter(Boolean).join(' · ');
   const [x, y, z] = btn.dataset.pos.split(',').map(Number);
@@ -1374,7 +1370,7 @@ function chromeRects() {
   const panel = document.getElementById('shuttle-panel');
   if (panel && !panel.hidden) rects.push(panel.getBoundingClientRect());
   if (!els.walkPad.hidden) rects.push(els.walkPad.getBoundingClientRect());
-  for (const panel of [els.status, els.fullCampus, pickWalk, mapTools, document.getElementById('place-card')]) {
+  for (const panel of [els.status, els.fullCampus, mapTools, document.getElementById('place-card')]) {
     if (panel.offsetWidth) rects.push(panel.getBoundingClientRect());
   }
   return rects;
@@ -1651,13 +1647,20 @@ function startOutsideBuilding([from, to, fraction]) {
   setCameraPose({ pos: [a, y, b], look: [u, y, v], fov: 64 }, { updateControls: false });
 }
 
+// Save the actual view, including manual panning and zoom, for Back to map.
+let returnView;
 function setMode(mode, picked) {
   picking(false);
   if (mode === state.mode) return;
+  const previous = state.mode;
+  if (mode === 'walk') {
+    returnView = previous === 'orbit' && !state.shuttleOn && !isInteriorView()
+      ? { id: state.waypointId, frame: captureCameraFrame() } : null;
+  }
   const start = picked || (mode === 'walk' && selectedBuilding
     && walkingStart(selectedBuilding.dataset.placeId, placeCard.entrance));
   clearBuilding();
-  if (state.shuttleOn && mode !== 'orbit') setRouteType('shuttle', false);
+  if (state.shuttleOn && mode !== 'orbit') setShuttle(false);
   if (state.mode === 'guide') {
     state.playing = false;
     els.playBtn.textContent = 'Play';
@@ -1674,10 +1677,8 @@ function setMode(mode, picked) {
       fly = null;
       state.flying = false;
       startOutsideBuilding(start);
-    } else if (cam.position.y > 4.5 || state.flying) {
-      // The two aerial overviews have no walkable camera of their own.
-      const overview = ['overview', 'cuhk-overview'].includes(state.waypointId);
-      jumpTo(overview ? 'station' : state.waypointId, { instant: true });
+    } else if (!isInteriorView() || state.flying) {
+      jumpTo(walkLandmark().id, { instant: true });
     } else {
       const dir = cam.getWorldDirection(tmpV);
       state.yaw = Math.atan2(dir.x, dir.z);
@@ -1686,6 +1687,10 @@ function setMode(mode, picked) {
     els.advance.hidden = !!start;
     els.viewport.focus();
     setStatus('Drag to look around. Use the arrow keys or the pad to move.');
+  } else if (previous === 'walk' && returnView) {
+    jumpTo(returnView.id, { instant: true });
+    setCameraPose(returnView.frame);
+    returnView = null;
   } else {
     jumpTo('cuhk-overview', { instant: true });
   }
@@ -1859,15 +1864,15 @@ function bindUi(routesData) {
   for (const action of ['in','out','north']) {
     document.getElementById('map-' + action).addEventListener('click', () => adjustMap(action));
   }
-  pickWalk.addEventListener('click', () => picking(true));
+  walkPreset.addEventListener('click', () => setMode('walk'));
   document.getElementById('walk-centre').addEventListener('click', () => {
     const rect = runtime.renderer.domElement.getBoundingClientRect();
     walkAt({clientX:rect.left+rect.width/2, clientY:rect.top+rect.height/2});
   });
-  document.getElementById('walk-cancel').addEventListener('click', () => picking(false));
+  document.getElementById('walk-cancel').addEventListener('click', cancelPick);
   document.getElementById('view-traffic').addEventListener('click', () => {
     setDrawer(false);
-    if (state.shuttleOn) setRouteType('shuttle', false);
+    if (state.shuttleOn) setShuttle(false);
     state.mode = 'orbit';
     jumpTo('interchange', {instant:true});
   });
@@ -1888,35 +1893,34 @@ function bindUi(routesData) {
     repaint = true;
   });
   runtime.renderer.domElement.addEventListener('webglcontextrestored', () => { repaint = true; });
-  document.querySelectorAll('.mode-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setDrawer(false);
-      setMode(btn.dataset.mode);
-    });
+  els.walkButton.addEventListener('click', () => {
+    setDrawer(false);
+    if (isInteriorView()) setMode('walk');
+    else picking(true);
+  });
+  els.mapButton.addEventListener('click', () => {
+    setDrawer(false);
+    setMode('orbit');
+    els.walkButton.focus({ preventScroll: true });
   });
   els.labelsBtn.addEventListener('click', () => {
     state.labelsOn = !state.labelsOn;
     els.labelsBtn.classList.toggle('is-on', state.labelsOn);
     els.labelsBtn.setAttribute('aria-pressed', state.labelsOn ? 'true' : 'false');
   });
-  const bindRouteToggle = (btn, type) => {
-    if (!btn) return;
-    btn.addEventListener('click', () => {
-      const next = type === 'walking' ? !state.walkingOn : !state.shuttleOn;
-      if (type === 'shuttle' && next) {
-        setDrawer(false);
-        if (state.sceneKey !== 'route' || state.mode !== 'orbit') {
-          state.mode = 'orbit';
-          jumpTo('overview', { instant: true });
-        }
+  els.shuttleBtn.addEventListener('click', () => {
+    if (!state.shuttleOn) {
+      setDrawer(false);
+      if (state.sceneKey !== 'route' || state.mode !== 'orbit') {
+        state.mode = 'orbit';
+        jumpTo('overview', { instant: true });
       }
-      setRouteType(type, next);
-    });
-  };
-  bindRouteToggle(els.walkingBtn, 'walking');
-  bindRouteToggle(els.shuttleBtn, 'shuttle');
+    }
+    setShuttle(!state.shuttleOn);
+  });
   resetDirectory = bindBuildingSearch(els.drawer, focusBuilding);
   function openDirections() {
+    picking(false);
     if (state.playing) els.playBtn.click();
     const origin = selectedBuilding?.dataset.placeId;
     setDrawer(false);
@@ -2032,7 +2036,7 @@ function bindInput() {
   window.addEventListener('keydown', (ev) => {
     if (ev.code === 'Escape' && !document.querySelector('dialog[open]') && !els.drawer.classList.contains('is-open')) {
       if (selectedBuilding) document.getElementById('place-close').click();
-      picking(false);
+      if (!walkPicker.hidden) cancelPick();
     }
     if (ev.target.closest('input, textarea, select, button, summary')) return;
     state.keys.add(ev.code);
@@ -2113,7 +2117,7 @@ function drawFrame(ts) {
   // overlays, damping, touch input, daylight and resize invalidations.
   const camera = runtime.camera;
   camera.updateMatrixWorld();
-  if (!moving && !state.playing && !state.shuttleOn && !state.routeOn && !state.walkingOn
+  if (!moving && !state.playing && !state.shuttleOn && !state.routeOn
       && !repaint && paintedView.equals(camera.matrixWorld) && paintedProjection.equals(camera.projectionMatrix)) {
     updateLabels();
     return;
@@ -2318,8 +2322,7 @@ async function boot() {
     toScene: surveyToScene,
   });
   runtime.scene.add(campusRoutes.group, campusRoutes.ambient);
-  setRouteType('walking', false);
-  setRouteType('shuttle', false);
+  setShuttle(false);
   hideRev91Fillers(runtime.route);
   runtime.scene.traverse((obj) => {
     if (obj.isMesh && obj.geometry && obj.geometry.type === 'SphereGeometry' && obj.geometry.parameters && obj.geometry.parameters.radius >= 400) {
@@ -2469,7 +2472,6 @@ async function boot() {
       live,
       labelsOn: state.labelsOn,
       routeOn: state.routeOn,
-      walkingOn: state.walkingOn,
       shuttleOn: state.shuttleOn,
       buildings: campusRoot && campusRoot.userData.buildingStats,
       trees: campusRoot && (campusRoot.userData.canopyCount || campusRoot.userData.treeCount),
@@ -2498,8 +2500,7 @@ async function boot() {
         syncGuideRoute();
         repaint = true;
       }
-      if (opts.walking != null) setRouteType('walking', opts.walking);
-      if (opts.shuttle != null) setRouteType('shuttle', opts.shuttle);
+      if (opts.shuttle != null) setShuttle(opts.shuttle);
     },
     lookAt: (pos, look, fov = 48) => {
       shuttleTour?.detach();
