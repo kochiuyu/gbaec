@@ -126,9 +126,7 @@ export function buildPassages(THREE, landmarks, surfaces, toScene) {
   // walkable ramp through the intermediate floors of a tower.
   const ho='ho-sin-hang-engineering', mong='william-mong-engineering';
   const east=deck(-172.24,-301.56);
-  hall(ho,'Ho Sin-Hang',[[-189.59,-307.1],3970],slab(1062,1061),
-    {lift:'ho',to:'Engineering Bridge'});
-  hall(ho,'Ho Sin-Hang',[[-177.65,-301.56],3970],east,{lift:'ho',to:'Mong footbridge'});
+  hall(ho,'Ho Sin-Hang · 5/F',[[-189.59,-307.1],3970,[-177.65,-301.56]],east,null);
   hall(mong,'Mong Engineering',[[-166.85,-301.56],3882,3883],east,{lift:'mong',to:'Ho Sin-Hang'});
   hall(mong,'Mong Engineering',[[-151.44,-310.08],3884,3883],slab(755,756),
     {lift:'mong',to:'North bridge'});
@@ -140,8 +138,101 @@ export function buildPassages(THREE, landmarks, surfaces, toScene) {
   hall('chan-chun-ha-hostel','Chan Chun Ha · check access',
     [[-314.87,-526.35],[-324,-526.46],3879,3878,[-333.3,-525.49]],
     [66.96,67.08,66.61,66.12,66.12],null,1.46);
-  hall('kunkle-student-centre','Kunkle Student Centre',
-    [[-120.27,-259.72],[-116.25,-255.85]],slab(3354,3355),{});
+  // Chung Chi Student Development Complex. The walking graph represents
+  // the lower deck. Keep the second one separate from route projection.
+  const low = 'kunkle-student-centre', high = 'leung-fung-yee-building';
+  const centre = 'Kunkle Student Centre', theatre = 'Leung Fung Yee';
+  const shaft = [-115,-254.35], lowDoor = [-120.27,-259.72];
+  const upper = 26.55;
+  hall(low,centre,[lowDoor,shaft],slab(3354,3355),{lift:'ksc',to:'Lower bridge'},2.1);
+  hall(low,centre,[lowDoor,shaft],upper,{lift:'ksc',to:'Upper bridge'},2.1);
+  hall(low,centre,[[-111.22,-246.58],[-112.6,-248.12],shaft],[15.55,15.72,16.65],
+    {lift:'ksc',to:'Entrance steps'},2.3);
+
+  // The bridge continues across the branching path to the theatre podium.
+  const highDoor = [-137.95,-276.7];
+  hall(high,theatre,[highDoor,[-139.1,-278.3],[-138.7,-281.75],4211],
+    [22.56,23.13,23.83,23.84],null,1.63);
+  hall(high,theatre,[highDoor,[-139.1,-278.3],[-139.1,-286.6],[-139.9,-289.45]],
+    upper,null,1.8);
+
+  // The open deck has continuous upstands, slim metal rails and a
+  // translucent canopy. Keep the lower deck open at the side path.
+  const glass = material(0x8fbab9);
+  glass.transparent = true;
+  glass.opacity = .42;
+  glass.depthWrite = false;
+  function span(a,b,h0,h1,width,kind,rails=false) {
+    const dx=b[0]-a[0], dz=b[1]-a[1], len=Math.hypot(dx,dz);
+    const yaw=Math.atan2(dx,dz), x=(a[0]+b[0])/2, z=(a[1]+b[1])/2;
+    const slab = new THREE.BoxGeometry(width,.16,len);
+    const v = slab.attributes.position;
+    const along = Array.from({length:v.count},(_,i)=>.5+v.getZ(i)/len);
+    slab.rotateY(yaw).translate(x,0,z);
+    for (let i=0;i<v.count;i++) {
+      const floor = h0+(h1-h0)*along[i];
+      // Fill risers down to the hillside, leaving suspended decks open below.
+      const base = kind === 'passage' ? floor-.16
+        : Math.min(floor-.2,surfaces.terrain(v.getX(i),v.getZ(i))-.05);
+      v.setY(i,v.getY(i)<0 ? base : floor);
+    }
+    slab.computeVertexNormals();
+    const mesh = new THREE.Mesh(slab,tile);
+    root.add(mesh);
+    // Only index the top face. The soffit is never a second walking plane.
+    const {start, count: size} = slab.groups[2]; // BoxGeometry +Y
+    surfaces.add({attributes:slab.attributes,index:{array:slab.index.array.subarray(start,start+size)}},kind);
+    if (!rails) return;
+    const count=Math.ceil(len/2.5);
+    for (const side of [-1,1]) {
+      const u=x+side*dz/len*(width/2-.05), w=z-side*dx/len*(width/2-.05);
+      panel(u,h0-.1,w,yaw,.11,.27,len,frame);
+      panel(u,h0+.41,w,yaw,.055,.82,len,glass);
+      panel(u,h0+.86,w,yaw,.1,.075,len,frame);
+      panel(u,h0+2.36,w,yaw,.12,.15,len,frame);
+      for (let j=0;j<=count;j++) {
+        const t=j/count-.5;
+        panel(u+t*dx,h0+1.17,w+t*dz,yaw,.085,2.34,.085,frame);
+        // Carry the canopy posts down to the existing lower span.
+        const below = deck(x+t*dx,z+t*dz);
+        if (j>0 && j<count && below<h0 && Number.isFinite(below))
+          panel(u+t*dx,(below+h0)/2,w+t*dz,yaw,.085,h0-below,.085,frame);
+        if (side===1) panel(x+t*dx,h0+2.38,z+t*dz,yaw,width,.08,.12,steel);
+      }
+    }
+    panel(x,h0+2.41,z,yaw,width,.04,len,glass);
+  }
+  span(lowDoor,highDoor,upper,upper,1.78,'passage',true);
+  span(node(3356),highDoor,slab(3356,3355),22.56,1.62,'passage');
+  // The mapped approach to Mong also passes under the high block.
+  hall(high,theatre,[[-132.96,-285.39],3358,[-137.2,-288.78]],
+    [24.19,24.75,25.38],null,1.52);
+  const junction=[-140.4,-292];
+  span([-139.9,-289.45],junction,upper,26.73,1.43,'path');
+  span([-137.2,-288.78],junction,25.38,26.73,1.43,'path');
+  span(junction,node(579),26.73,27.4,1.43,'path');
+  // Outdoor stairs descend from the recessed southeast entrance towards
+  // the courtyard, then the path follows the gap beside Pommerenke.
+  const top=[-111.45,-246.83], bottom=[-110.1,-245.36];
+  const at = t => top.map((value,k)=>value+(bottom[k]-value)*t);
+  for (let j=0;j<8;j++) {
+    const y = 15.55-.176*j;
+    span(at(j/8),at((j+1)/8),y,y,1.9,'steps');
+    const [x,z]=at((j+.5)/8);
+    const yaw=Math.atan2(bottom[0]-top[0],bottom[1]-top[1]);
+    for (const side of [-1,1]) {
+      // Leave the inside of the turn clear where the path joins sideways.
+      if (side===-1 && j>=6) continue;
+      const u=x+side*.91*Math.cos(yaw), v=z-side*.91*Math.sin(yaw);
+      const base=surfaces.terrain(u,v)-.1;
+      panel(u,(base+y)/2,v,yaw,.125,y-base+.18,.26,tile);
+      panel(u,y+.39,v,yaw,.055,.8,.055,frame);
+      panel(u,y+.8,v,yaw,.075,.08,.32,steel).rotateX(.61);
+    }
+  }
+  span(bottom,[-112.67,-243.78],14.27,14.54,1.45,'path');
+  span([-112.67,-243.78],[-114.85,-243.7],14.54,14.91,1.45,'path');
+  span([-114.85,-243.7],node(88),14.91,16.66,1.45,'path');
 
   const shaw=deck(-546.15,-631.72);
   hall('yat-sen-hall','Yat Sen Hall · residents',

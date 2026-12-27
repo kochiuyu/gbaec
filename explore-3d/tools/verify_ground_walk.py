@@ -86,16 +86,20 @@ def verify_ground_walk(page, press, mobile):
             }
           }
           // Traverse both ways, including the bends inside the buildings.
-          // The two engineering bridges enter different levels at Ho Sin-Hang.
+          // Both bridges connect to the same 5/F corridor at Ho Sin-Hang.
           const spans = [
-            ['Engineering', [758,759,1061,1062,3970], 39.33],
-            ['New Engineering', [3970,760,761,3882,3883], 48.02],
+            ['Engineering', [758,759,1061,1062,3970,760,761,3882,3883], 42.35],
             ['Mong north', [1247,756,755,3884,3883], 33.24],
             ['Mong east', [579,3883], 27.75],
             ['Lee Shau Kee', [164,1060,3885], 62.1],
             ['Lee east', [151,1471,3885], 56.43],
             ['Chan', [1542,1543,1609,3879,3878,1963], 66.96],
-            ['Kunkle', [3359,3356,3355,3354,[-116.25,-255.85]], 23.45],
+            // Both Kunkle decks share the same plan coordinates.
+            ['Lower',[4116,4211,[-138.7,-281.75],[-139.1,-278.3],[-137.95,-276.7],3356,3355,3354,[-115,-254.35]],23.45],
+            ['Upper',[579,[-140.4,-292],[-139.9,-289.45],[-139.1,-286.6],[-139.1,-278.3],[-137.95,-276.7],[-120.27,-259.72],[-115,-254.35]],26.55],
+            ['Street',[88,[-114.85,-243.7],[-112.67,-243.78],[-110.1,-245.36],[-111.45,-246.83],[-112.6,-248.12],[-115,-254.35]],16.65],
+            ['Side',[3357,3359,3356,3355,3354],23.45],
+            ['Up',[3357,4116,3358,579],27.75],
             ['Shaw', [4296,4297,[-536.5,-608.4],[-539,-621],[-546.15,-625],[-546.15,-638],[-543.55,-642]], 30.78],
             ['Shaw north', [4075,4233,[-543.55,-642]], 18.72],
           ];
@@ -107,8 +111,7 @@ def verify_ground_walk(page, press, mobile):
               const t=.65/Math.hypot(b[0]-a[0],b[1]-a[1]);
               for(let k=0;k<2;k++) a[k]+=(b[k]-a[k])*t;
             }
-            if(name !== 'Chan') trim(-1,-2);
-            if(name === 'New Engineering') trim(0,1);
+            if(!['Chan','Side','Up'].includes(name)) trim(-1,-2);
             for (const order of [path,path.slice().reverse()]) {
               const [x,z] = order[0];
               const indoor=surfaces.height(x,z,level+.6,'passage');
@@ -122,6 +125,8 @@ def verify_ground_walk(page, press, mobile):
                   const previous=p.y;
                   advance(u,v);
                   const expected = surfaces.height(u,v,level+.6,'passage');
+                  if (name === 'Upper' && Math.abs(u+128)<.08 && Math.abs(p.y-26.55-1.62)>.01)
+                    throw Error('Fell onto lower Kunkle deck');
                   if (Number.isFinite(expected)) {
                     if(p.y < expected+1.60 || p.y > expected+2.04) throw Error(name+' lost corridor');
                     entered=true;
@@ -152,6 +157,13 @@ def verify_ground_walk(page, press, mobile):
             if(Math.hypot(p.x-origin.x,p.z-origin.z)<.49 || p.y<surfaces.terrain(p.x,p.z)+1.619)
               throw Error('No clear exit at '+key);
           }
+          // The place card starts facing out onto the lower deck. A half
+          // turn and a straight walk must reach the lift without repositioning.
+          startOutsideBuilding(walkingStart('place-179'));
+          state.yaw += Math.PI;
+          for (let i=0;i<38;i++) stepWalk(.05);
+          const {lift} = passages.locate(p,1.62);
+          if (lift?.lift !== 'ksc' || lift.to !== 'Lower bridge') throw Error('Kunkle start');
           return [samples,doors.length];
         }""")
     finally:
@@ -163,13 +175,20 @@ def verify_ground_walk(page, press, mobile):
     assert page.evaluate("!state.walkHold && !state.keys.has('ArrowUp')")
     # Visit every destination through actual click/touch controls.
     lifts = page.evaluate("passages.lifts.map(({lift,to})=>[lift,to])")
-    assert len(lifts) == 9
+    assert len(lifts) == 10
+    assert [dest for group, dest in lifts if group == 'ksc'] == [
+        'Lower bridge', 'Upper bridge', 'Entrance steps']
     for i, (group, name) in enumerate(lifts):
         page.evaluate("""i=>{
           const {b,dx,dz}=passages.lifts[i];
           cam.position.set(b.x-dx*1.8,b.y+1.62,b.z-dz*1.8);
           frame();
         }""", i)
+        if group in ('ksc', 'shaw'):
+            assert 'lift location estimated' in page.locator('#passage-card span').inner_text()
+        bounds = page.locator('#passage-card').bounding_box()
+        pad = page.locator('#walk-pad').bounding_box()
+        assert bounds['x'] >= pad['x'] + pad['width'] and bounds['y'] >= 0
         for j, (key, dest) in enumerate(lifts):
             if key != group or j == i:
                 continue

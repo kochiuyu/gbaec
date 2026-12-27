@@ -288,7 +288,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?bridges=1').catch(error => {
+    import('./explore.js?indoor=1').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =
