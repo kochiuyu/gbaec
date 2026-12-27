@@ -11,6 +11,7 @@
  * onto the approved hero rails so the corridor stays seamless.
  */
 import * as THREE from 'three';
+import { stoppingRun } from './campus-motion.js';
 import { instanceRuns } from './static-batch.js';
 
 const SCALE = 0.55;
@@ -1348,12 +1349,13 @@ function placeConsist(train, centerline, leadS, trackLat) {
   const last = centerline[centerline.length - 1].s;
   for (let i = 0; i < cars.length; i++) {
     const offset = reverse ? i * CAR_PITCH : -i * CAR_PITCH;
-    let s = leadS + offset;
-    s = ((s % last) + last) % last;
+    const s = leadS + offset;
+    const car = cars[i];
+    car.visible = s >= 0 && s <= last;
+    if (!car.visible) continue;
     const p = sampleAlong(centerline, s);
     const nx = Math.cos(p.yaw);
     const nz = -Math.sin(p.yaw);
-    const car = cars[i];
     car.position.set(p.x + nx * trackLat, p.y + 0.22, p.z + nz * trackLat);
     car.rotation.y = p.yaw + (reverse ? Math.PI : 0);
   }
@@ -1361,35 +1363,33 @@ function placeConsist(train, centerline, leadS, trackLat) {
 
 function addMovingTrains(group, centerline, mats) {
   const stationHit = closestOnPoly(centerline.map((p) => [p.x, p.z]), -28, -6);
-  const north = makeRTrain(mats, mats.destLoWu, false);
-  const south = makeRTrain(mats, mats.destAdm, true);
-  const last = centerline[centerline.length - 1].s;
-  const state = {
-    northS: clamp(stationHit.s + 18, 40, last - 40),
-    southS: clamp(stationHit.s - 160, 40, last - 40),
-    northSpeed: 8.4,
-    southSpeed: 8.1,
-  };
-  placeConsist(north, centerline, state.northS, -TRACK_SEP);
-  placeConsist(south, centerline, state.southS, TRACK_SEP);
+  // Survey chainage increases towards Sha Tin. Each train runs on the
+  // left and stops with its middle car at the platform, in both directions.
+  const north = makeRTrain(mats, mats.destLoWu, true);
+  const south = makeRTrain(mats, mats.destAdm, false);
+  const half = (CAR_COUNT - 1) * CAR_PITCH / 2;
+  const length = centerline.at(-1).s + 2 * half + CAR_LEN;
+  const travel = length / 9 + 8;
+  const run = stoppingRun(length, travel, 8);
+  const period = travel + 12;
+  function arrive(train, direction, time) {
+    let centre = stationHit.s + direction * run(time % period - 12);
+    if (centre < -half - CAR_LEN/2) centre += length;
+    if (centre > length - half - CAR_LEN/2) centre -= length;
+    const lead = centre + direction * half;
+    placeConsist(train, centerline, lead, direction * TRACK_SEP);
+    return lead;
+  }
   group.add(north, south);
+  const state = { station: stationHit.s };
   group.userData.trains = { north, south, state };
-
-  let lastTs = performance.now();
-  const tick = (now) => {
-    const dt = Math.min(0.05, (now - lastTs) / 1000);
-    lastTs = now;
-    if (group.visible !== false) {
-      state.northS += state.northSpeed * dt;
-      state.southS -= state.southSpeed * dt;
-      if (state.northS > last - 8) state.northS = 12;
-      if (state.southS < 12) state.southS = last - 8;
-      placeConsist(north, centerline, state.northS, -TRACK_SEP);
-      placeConsist(south, centerline, state.southS, TRACK_SEP);
-    }
-    requestAnimationFrame(tick);
+  let time = 5;
+  group.userData.update = dt => {
+    time = (time + dt) % period;
+    state.northS = arrive(north, -1, time);
+    state.southS = arrive(south, 1, time + period - 25);
   };
-  requestAnimationFrame(tick);
+  group.userData.update(0);
 }
 
 /**

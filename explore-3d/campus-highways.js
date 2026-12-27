@@ -881,14 +881,18 @@ function sampleHighwayFrame(frames, dist) {
     nx: lerp(a.nx, b.nx, u),
     nz: lerp(a.nz, b.nz, u),
     deck: lerp(a.deck, b.deck, u),
+    pitch: Math.atan2(b.deck - a.deck, span),
   };
 }
 
-function addHighwayTraffic(THREE, group, coastal, inland) {
+function addHighwayTraffic(THREE, group, coastal, inland, taiPo) {
   const fleet = [];
   const specs = [
-    { frames: coastal, dir: 1, lanes: [-2.05, 0, 2.05], count: 14 },
-    { frames: inland, dir: -1, lanes: [-2.05, 0, 2.05], count: 14 },
+    { frames: coastal, dir: 1, lanes: [-2.05, 0, 2.05], count: 15 },
+    { frames: inland, dir: -1, lanes: [-2.05, 0, 2.05], count: 15 },
+    // Increasing chainage has its left kerb on the negative normal.
+    { frames: taiPo, dir: 1, lanes: [-1.55], count: 8 },
+    { frames: taiPo, dir: -1, lanes: [1.55], count: 8 },
   ];
   const kinds = ['white-car', 'silver-car', 'taxi', 'kmb', 'red-car', 'silver-car', 'white-car', 'kmb', 'taxi'];
   specs.forEach((spec, si) => {
@@ -899,7 +903,8 @@ function addHighwayTraffic(THREE, group, coastal, inland) {
       mesh.name = `tolo-traffic-${si}-${i}`;
       const lane = spec.lanes[i % spec.lanes.length];
       const dist = (last * (i + 0.35 + si * 0.17)) / spec.count;
-      const speed = (kind === 'kmb' ? 7.0 : kind === 'taxi' ? 8.6 : 9.1) * spec.dir;
+      // One speed per lane prevents faster cars overtaking through buses.
+      const speed = (si < 2 ? 11.5 + .85 * lane * spec.dir : 6.3) * spec.dir;
       fleet.push({ mesh, frames: spec.frames, lane, dist, speed });
       group.add(mesh);
     }
@@ -908,25 +913,17 @@ function addHighwayTraffic(THREE, group, coastal, inland) {
     const f = sampleHighwayFrame(item.frames, item.dist);
     const nlen = Math.hypot(f.nx, f.nz) || 1;
     item.mesh.position.set(f.x + (f.nx / nlen) * item.lane, f.deck + 0.012, f.z + (f.nz / nlen) * item.lane);
-    item.mesh.rotation.y = Math.atan2(f.tx * Math.sign(item.speed || 1), f.tz * Math.sign(item.speed || 1));
-    item.mesh.rotation.x = 0;
-    item.mesh.rotation.z = 0;
+    const dir = Math.sign(item.speed);
+    item.mesh.rotation.set(-f.pitch * dir, Math.atan2(f.tx * dir, f.tz * dir), 0, 'YXZ');
   };
   fleet.forEach(place);
-  let lastTs = performance.now();
-  const tick = (now) => {
-    const dt = Math.min(0.05, (now - lastTs) / 1000);
-    lastTs = now;
-    if (group.visible !== false) {
-      for (const item of fleet) {
-        const last = item.frames[item.frames.length - 1].dist;
-        item.dist = ((item.dist + item.speed * dt) % last + last) % last;
-        place(item);
-      }
+  group.userData.update = dt => {
+    for (const item of fleet) {
+      const last = item.frames.at(-1).dist;
+      item.dist = (item.dist + item.speed * dt + last) % last;
+      place(item);
     }
-    requestAnimationFrame(tick);
   };
-  requestAnimationFrame(tick);
 }
 
 function addPiers(THREE, group, frames, getGroundY, every = 16) {
@@ -1261,8 +1258,6 @@ export function createCampusHighways(THREE, options) {
     );
   });
 
-  addHighwayTraffic(THREE, group, coastal, inland);
-
   for (const ramp of RAMPS) {
     const frames = prepareFrames(ramp.points, surveyToScene, getGroundY, 1.7, ramp.elevate ? 0.2 : 0.14, 5);
     if (frames.length < 2) continue;
@@ -1344,6 +1339,7 @@ export function createCampusHighways(THREE, options) {
     });
     drawCarriageway(buffers, approach, taiPoHalf, { lanes: 2 });
   }
+  addHighwayTraffic(THREE, group, coastal, inland, taiPo.slice(0, northEnd));
   drawFork(taiPo.slice(northEnd - 1), taiPo.at(-1));
   drawFork(south.slice(0, southStart + 1), south[0]);
   edgedRoad(south.slice(southStart));

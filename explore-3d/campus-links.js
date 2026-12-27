@@ -41,7 +41,7 @@ export function indexLandings(group, surfaces) {
       }
     }
     surfaces.add({ attributes: { position: { array: corners } },
-      index: { array: [0, 1, 2, 2, 1, 3] } }, obj.userData.walkDeck === 'steps' ? 'steps' : 'bridge');
+      index: { array: [0, 1, 2, 2, 1, 3] } }, obj.userData.walkDeck === true ? 'bridge' : obj.userData.walkDeck);
   });
 }
 

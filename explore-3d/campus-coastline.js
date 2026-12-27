@@ -217,7 +217,7 @@ function closestOnPolyline(x, z, line) {
 
 function makeWaterMaterial({ fade = false } = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tide: { value: 0 } },
     vertexColors: true,
     fog: true,
     transparent: fade,
@@ -225,22 +225,30 @@ function makeWaterMaterial({ fade = false } = {}) {
     side: THREE.DoubleSide,
     vertexShader: `
       varying vec4 vWaterColor;
+      varying vec2 waterPoint;
       #include <common>
       #include <fog_pars_vertex>
       void main() {
         vWaterColor = color;
+        waterPoint = position.xz;
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }
     `,
     fragmentShader: `
+      uniform float tide;
       varying vec4 vWaterColor;
+      varying vec2 waterPoint;
       #include <common>
       #include <fog_pars_fragment>
       void main() {
         if (vWaterColor.a < 0.012) discard;
         gl_FragColor = vWaterColor;
+        float closeUp = 1. - smoothstep(45., 390., 1. / gl_FragCoord.w);
+        float swell = sin(dot(waterPoint, vec2(.21, 1.7)) + tide);
+        float wave = sin(dot(waterPoint, vec2(-.43, 2.9)) - tide + 1.4 * swell);
+        gl_FragColor.rgb += closeUp * (.012 * swell + .048 * smoothstep(.88, 1., wave) * max(0., swell));
         #include <fog_fragment>
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -707,8 +715,12 @@ function addFerries(group, mats, pierRing) {
     fleet.add(boat);
     boats.push(boat);
   });
-  fleet.onBeforeRender = () => {
-    const t = performance.now() * 0.001;
+  // A Group has no geometry and never receives onBeforeRender callbacks.
+  let t = 0;
+  group.userData.boats = boats;
+  group.userData.update = dt => {
+    t += dt;
+    mats.water.uniforms.tide.value = mats.ocean.uniforms.tide.value = t % (2 * Math.PI);
     boats.forEach((boat) => {
       const bob = Math.sin(t * 1.15 + boat.userData.bob) * 0.028;
       boat.position.y = WATER_Y + (boat.userData.draft || 0.05) + bob;

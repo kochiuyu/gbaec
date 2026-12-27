@@ -8,6 +8,7 @@
  * Coord: +X = east = screen LEFT when looking +Z into CYT.
  */
 import * as THREE from 'three';
+import { busRoad, taxiRoad, createInterchange, platforms, rank } from '../campus-motion.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const W = 1920;
@@ -2348,14 +2349,14 @@ function finishCytLobbyExterior(g) {
   g.add(exterior);
 }
 
-function buildRoute(foot) {
+function buildRoute(foot, interactive) {
   const g = new THREE.Group();
-  const result = buildRouteContents(g, foot);
+  const result = buildRouteContents(g, foot, interactive);
   finishCytLobbyExterior(g);
   return result;
 }
 
-function buildRouteContents(g, foot) {
+function buildRouteContents(g, foot, interactive) {
   const conc = concreteTex();
   conc.repeat.set(18, 22);
   const groundMat = new THREE.MeshStandardMaterial({ map: conc, roughness: 0.92 });
@@ -2395,7 +2396,7 @@ function buildRouteContents(g, foot) {
   // North leg runs east between the hospital and the bays, the east end turns
   // south, the south leg returns west just in front of CYT, and the west end
   // closes toward the station. Travel toward +X is a left curve when looking south.
-  const BUS_LOOP = [
+  const BUS_LOOP = interactive ? busRoad.points : [
     [-13.08, 8.00], [-12.44, 5.91], [-10.44, 4.17], [-7.62, 2.47], [-5.51, 1.62],
     [-2.93, 1.60], [-0.45, 2.41], [1.18, 2.84], [8.0, 4.4], [16.0, 6.4], [22.83, 8.11],
     [27.84, 9.30], [29.66, 10.14], [31.34, 11.91], [32.16, 13.91], [32.26, 17.02],
@@ -3424,7 +3425,9 @@ function buildRouteContents(g, foot) {
   });
   drain.repeat.y = walkLen / 0.9;
   const deckY = 0.17;
-  g.add(makePathStrip(walkPoints, -1.75, 1.42, deckY, slab));
+  const approach = makePathStrip(walkPoints, -1.75, 1.42, deckY, slab);
+  g.add(approach);
+  if (interactive) g.userData.paving = [approach.geometry];
   g.add(makePathStrip(walkPoints, 1.42, 1.59, deckY, kerb));
   g.add(makePathStrip(walkPoints, 0.97, 1.06, deckY + 0.005, edgePaint));
   g.add(makePathStrip(walkPoints, 1.15, 1.32, deckY + 0.004, mat(0xffffff, { map: drain })));
@@ -3509,7 +3512,7 @@ function buildRouteContents(g, foot) {
 
   // Bay island inside the loop. The parallel marks are the bays, not the road.
   const BAY_ISLAND = [[-7.2, 12.2], [12.5, 15.0], [20.5, 20.5], [19.2, 26.6], [8.5, 27.4], [-1.5, 27.0], [-8.2, 24.2], [-10.2, 18.2], [-7.2, 12.2]];
-  geo.add(extrudeFootprint(BAY_ISLAND, 0.03, 0.07, 0xc5c8c6, { roughness: 0.92 }));
+  if (!interactive) geo.add(extrudeFootprint(BAY_ISLAND, 0.03, 0.07, 0xc5c8c6, { roughness: 0.92 }));
   const bayMat = new THREE.MeshStandardMaterial({ color: 0xf4f5f2, roughness: 0.8, side: THREE.DoubleSide });
   const BAYS = [
     [[15.2, 16.0], [0.8, 12.8]],
@@ -3519,7 +3522,7 @@ function buildRouteContents(g, foot) {
     [[11.2, 26.2], [-5.4, 23.6]],
     [[8.0, 27.2], [-6.2, 25.2]],
   ];
-  for (const bay of BAYS) {
+  if (!interactive) for (const bay of BAYS) {
     geo.add(makePathStrip(bay, -0.28, 0.28, 0.09, bayMat));
   }
 
@@ -3570,7 +3573,7 @@ function buildRouteContents(g, foot) {
   // South leg, on the bus interchange where it faces that same corner.
   const southZebra = samplePoly(BUS_LOOP, busLen * 0.142);
   const zebraSpots = [[westZebra.x, westZebra.z, 2.6], [southZebra.x, southZebra.z, 2.6]];
-  const roadLen = addCarriageway(BUS_LOOP, 2.15, [zebraSpots[1]]);
+  const roadLen = interactive ? busLen : addCarriageway(BUS_LOOP, 2.15, [zebraSpots[1]]);
   const streetStart = geo.children.length;
   addCarriageway(CHAK, 2.05, [zebraSpots[0]], { skipPosCurbBefore: 32 });
 
@@ -3719,7 +3722,7 @@ function buildRouteContents(g, foot) {
   const crossingStart = geo.children.length;
   addZebra(podiumWalk, chakWalkLen * 0.178, 2.05);
   stationSlope.add(...geo.children.slice(crossingStart));
-  addZebra(BUS_LOOP, busLen * 0.142, 2.15);
+  if (!interactive) addZebra(BUS_LOOP, busLen * 0.142, 2.15);
   // Pavement between the bus-interchange kerb and the southwest entrance.
   {
     const positions = [];
@@ -4311,93 +4314,204 @@ function buildRouteContents(g, foot) {
     obj.position.y = 0.06;
     geo.add(obj);
   }
-  // South leg, beside the covered walk and Cheng Yu Tung. Same stations as before.
-  onRoad(makeDeckBus('87K', 'kmb'), 0.70, -0.05);
-  onRoad(makeDeckBus('272K', 'kmb'), 0.55, 0.05);
-  // Foreground of the curving bus road.
-  onRoad(makeDeckBus('289', 'kmb'), 0.10, -0.12);
-  // Green double-decker on the east leg, the one beside the Hyatt in the photos.
-  onRoad(makeDeckBus('87K', 'green'), 0.46, 0.1);
-  // Green minibuses queued on the hospital side of the north leg.
-  for (const u of [0.17, 0.225, 0.28, 0.335]) onRoad(makeMinibus(), u, 3.2);
-  // Minibus rank inside the terminus, west of the bays.
-  park(makeMinibus(), -3.2, 14.2, Math.PI / 2);
-  park(makeMinibus(), -3.2, 17.6, Math.PI / 2);
-  park(makeMinibus(), -3.2, 21.0, Math.PI / 2);
-  // Red urban taxis and green New Territories taxis along the island kerb.
-  onRoad(makeTaxi(false), 0.20, -3.05);
-  onRoad(makeTaxi(true), 0.232, -3.05);
-  onRoad(makeTaxi(false), 0.264, -3.05);
-  onRoad(makeTaxi(true), 0.296, -3.05);
-  park(makeTaxi(false), 22.4, 15.6, Math.PI / 2);
-  park(makeTaxi(true), 22.4, 18.8, Math.PI / 2);
+  if (interactive) {
+    // The station approach and covered walk share this forecourt. Keep
+    // traffic out of the pedestrian raycasts and the static world batches.
+    const vehicles = [
+      makeDeckBus('87K', 'green'), makeMinibus(), makeDeckBus('272K', 'kmb'), makeSingleBus('82K'),
+      ...Array.from({ length: 6 }, (_, i) => makeTaxi(i % 3 === 1)),
+    ];
+    vehicles.forEach((vehicle, i) => {
+      const taxi = i >= 4;
+      vehicle.name = 'interchange-' + (taxi ? 'taxi-' : 'bus-') + i;
+      vehicle.userData.taxi = taxi;
+      vehicle.userData.wheelbase = taxi ? 1.68 : i === 1 ? 2.12 : 3.68;
+      vehicle.scale.setScalar(.61);
+      geo.add(vehicle);
+    });
+    g.userData.interchange = createInterchange(vehicles);
 
-  // Covered bays on the island inside the loop. Buses nose west, shelter on the north side.
-  const bayPaint = mat(0xf4f7f5, { roughness: 0.5 });
-  const bayZs = [14.0, 17.5, 21.0];
-  bayZs.forEach((z, i) => {
-    const line = box(12.4, 0.02, 0.08, bayPaint, 8.2, 0.16, z - 1.7);
-    line.userData.noCast = true;
-    geo.add(line);
-    park(makeDeckBus(['87K', '272K', '289'][i], 'kmb'), 8.4, z, -Math.PI / 2);
-  });
-  park(makeSingleBus('82K'), 8.4, 24.4, -Math.PI / 2);
-  const bayEnd = box(12.4, 0.02, 0.08, bayPaint, 8.2, 0.16, 25.9);
-  bayEnd.userData.noCast = true;
-  geo.add(bayEnd);
+    const yellow = mat(0xf3c244);
+    const steel = mat(0x507269, { metalness: .25 });
+    const roof = mat(0x64a391);
 
-  const shelter = new THREE.Group();
-  const roofMat = mat(0xd5e4dc, { roughness: 0.38, metalness: 0.16 });
-  const postMat = mat(0xc5ccd2, { roughness: 0.35, metalness: 0.5 });
-  shelter.add(box(16.5, 0.08, 2.5, roofMat, 0, 3.05, 0));
-  const fascia = box(16.5, 0.16, 0.08, mat(0xeef3f0, { roughness: 0.4, metalness: 0.2 }), 0, 2.92, 1.2);
-  fascia.userData.noCast = true;
-  shelter.add(fascia);
-  for (const px of [-7.6, -3.8, 0, 3.8, 7.6]) {
-    shelter.add(box(0.1, 3.0, 0.1, postMat, px, 1.5, -0.95));
-    shelter.add(box(0.1, 3.0, 0.1, postMat, px, 1.5, 0.95));
-  }
-  shelter.add(box(16.2, 0.05, 0.04, postMat, 0, 0.95, 1.15));
-  shelter.add(box(16.2, 0.04, 0.04, postMat, 0, 0.55, 1.15));
-  const routes = ['87K', '272K', '289', '82K'];
-  routes.forEach((route, i) => {
-    const plate = fleetLabel(route, 1.15, '#0b3d2e', '#f4f7f2');
-    plate.position.set(-6.2 + i * 4.1, 2.55, -1.28);
-    plate.rotation.y = Math.PI;
-    shelter.add(plate);
-  });
-  shelter.position.set(8.2, 0, 11.35);
-  geo.add(shelter);
-  const islandKerb = box(16.8, 0.14, 0.28, mat(0xd7dbde, { roughness: 0.7 }), 8.2, 0.12, 12.55);
-  islandKerb.userData.noCast = true;
-  geo.add(islandKerb);
+    const slab = mat(0xd5d2c6);
+    function along(road, d, lateral, w, h, len, y, material) {
+      const {x,z,yaw} = road.pose(d);
+      const piece = box(w, h, len, material, x + lateral*Math.cos(yaw), y, z - lateral*Math.sin(yaw));
+      piece.rotation.y = yaw;
+      piece.userData.noCast = y < .25;
+      geo.add(piece);
+    }
+    function lane(road, half, gaps, crossings) {
+      const surface = makePathStrip(road.points, -half, half, .16, roadMat);
+      geo.add(surface);
+      g.userData.paving.push(surface.geometry);
+      // Leave the outside kerb open at the feeder roads and crossings.
+      if (road === taxiRoad) geo.add(makePathStrip(road.points, -half-.13, -half, .186, curbMat));
+      const count = Math.ceil(road.length / .65);
+      const step = road.length / count;
+      for (let i = 0; i < count; i++) {
+        const d = step * (i+.5);
+        if (road === busRoad && !(d > 51 && d < 58) && !(d > 132 && d < 137) && !(d > 118 && d < 125)) {
+          along(road, d, -half, .1, .026, step+.025, .18, laneMat);
+        }
+        if (gaps.some(([a,b]) => d > a && d < b)) continue;
+        if (crossings.some(c => Math.abs(d-c) < 1.5)) continue;
+        along(road, d, half, .14, .08, step+.025, .198, slab);
+      }
+      for (const c of crossings) {
+        for (let j = -3; j <= 3; j++) along(road, c+j*.36, 0, half*1.92, .012, .19, .175, laneMat);
+      }
+    }
+    // Blend the necks into Chak Cheung Street and the Hyatt approach.
+    // The independent road edges stop short so kerbs cannot cross a lane.
+    const feeds = [
+      [[-14.1, 3.85], [-14.2, 6.3], [-13.2, 9.9]],
+      [[35.8, 24.1], [38.8, 28.0], [41.7, 28.6]],
+    ];
+    for (const feeder of feeds) {
+      geo.add(makePathStrip(feeder, -1.8, 1.8, .15, roadMat));
+    }
+    lane(busRoad, 1.76, [[0,2],[59,69],[131,140]], [14,123]);
+    lane(taxiRoad, 1.25, [[34,42],[76,82]], [77]);
+    // Link the inner rank to the outside road at both ends. The
+    // circulating vehicles stay on the continuous parts of the lanes.
+    for (const turn of [[[-13,10],[-7,10]], [[29,18],[37,18]]]) {
+      geo.add(makePathStrip(turn, -1.45,1.45,.145,roadMat));
+    }
+    // Kerb paint at the two bus boarding points and the taxi rank.
+    for (const centre of platforms) {
+      for (let i=-4; i<=4; i++) along(busRoad, centre+i, 1.48, .09,.012,.85,.175,yellow);
+    }
+    for (let i=0; i<4; i++) along(taxiRoad, rank+1.75-i*3.55, 0, 1.94,.012,.09,.175,laneMat);
 
-  const totemN = signPlane(['馬料水巴士總站', 'Bus Terminus'], 6.4, {
-    bg: '#0b3d2e', color: '#f4f7f2', canvasWidth: 1600, canvasHeight: 560,
-  });
-  totemN.position.set(-1.4, 3.3, 16.55);
-  geo.add(totemN);
-  const totemS = signPlane(['馬料水巴士總站', 'Bus Terminus'], 6.4, {
-    bg: '#0b3d2e', color: '#f4f7f2', canvasWidth: 1600, canvasHeight: 560,
-  });
-  totemS.rotation.y = 0;
-  totemS.position.set(-1.4, 3.3, 16.7);
-  geo.add(totemS);
-  geo.add(box(0.12, 3.2, 0.12, mat(0xd5dadc, { metalness: 0.4, roughness: 0.4 }), -4.4, 1.6, 16.62));
-  geo.add(box(0.12, 3.2, 0.12, mat(0xd5dadc, { metalness: 0.4, roughness: 0.4 }), 1.6, 1.6, 16.62));
+    // The island bays and green canopies follow the tilt of the taxi rank.
+    function island(x, z, w, h, depth, y, material) {
+      const part = box(w,h,depth,material,x,y,z);
+      part.rotation.y = -.19;
+      geo.add(part);
+    }
+    // Keep the bay apron below the return lane and inside the loop.
+    const apron = [[-12,16],[-6,15.75],[25,23.4],[29.8,25.6],[25.6,31],
+      [15.4,28.1],[11.8,27.45],[-8,26.5],[-13.2,23]];
+    geo.add(extrudeFootprint(apron, .025, .11, 0x656c70, { roughness:.95 }));
+    // Dashed bay dividers, shaded benches and a planted separation strip.
+    for (const [x,z] of [[-5,21.45],[2,22.8],[18,25.88]]) {
+      island(x,z,4.5,.025,.075,.13,laneMat);
+    }
+    island(10,13.4,17,.12,1.8,.15,slab);
+    for (let i=0; i<5; i++) {
+      const x=3+i*3.5;
+      geo.add(cartoonTree(x,.21,13.4+(x-10)*.19,.56));
+    }
+    for (const [x,z] of [[4,18.75],[8,23.1],[5.5,26.05]]) {
+      island(x,z,16,.12,1.32,.17,slab);
+      island(x,z,16,.14,1.48,2.36,roof);
+      for (let i=-7.5; i<=7.5; i+=3) {
+        island(x+i,z+i*.192,.09,2.16,.09,1.27,steel);
+        island(x+i,z+i*.192,.08,.07,1.54,2.44,steel);
+      }
+      island(x,z,15.9,.04,.09,.84,steel);
+      for (const i of [-3, 3]) island(x+i,z+i*.192+.26,2.5,.13,.38,.53,steel);
+    }
+    const parked = [makeMinibus(),makeDeckBus('87K','kmb'),makeSingleBus('82K'),makeMinibus()];
+    const bays = [[-4,19.3],[6.6,21.07],[7.6,24.76],[-2,23.0]];
+    parked.forEach((vehicle, i) => {
+      vehicle.scale.setScalar(.61);
+      park(vehicle,...bays[i],-Math.PI/2-.19);
+      vehicle.position.y = .11;
+    });
+  } else {
+    // South leg, beside the covered walk and Cheng Yu Tung. Same stations as before.
+    onRoad(makeDeckBus('87K', 'kmb'), 0.70, -0.05);
+    onRoad(makeDeckBus('272K', 'kmb'), 0.55, 0.05);
+    // Foreground of the curving bus road.
+    onRoad(makeDeckBus('289', 'kmb'), 0.10, -0.12);
+    // Green double-decker on the east leg, the one beside the Hyatt in the photos.
+    onRoad(makeDeckBus('87K', 'green'), 0.46, 0.1);
+    // Green minibuses queued on the hospital side of the north leg.
+    for (const u of [0.17, 0.225, 0.28, 0.335]) onRoad(makeMinibus(), u, 3.2);
+    // Minibus rank inside the terminus, west of the bays.
+    park(makeMinibus(), -3.2, 14.2, Math.PI / 2);
+    park(makeMinibus(), -3.2, 17.6, Math.PI / 2);
+    park(makeMinibus(), -3.2, 21.0, Math.PI / 2);
+    // Red urban taxis and green New Territories taxis along the island kerb.
+    onRoad(makeTaxi(false), 0.20, -3.05);
+    onRoad(makeTaxi(true), 0.232, -3.05);
+    onRoad(makeTaxi(false), 0.264, -3.05);
+    onRoad(makeTaxi(true), 0.296, -3.05);
+    park(makeTaxi(false), 22.4, 15.6, Math.PI / 2);
+    park(makeTaxi(true), 22.4, 18.8, Math.PI / 2);
 
-  // Yellow box on the island apron, the junction paint in front of the bays.
-  const yellow = mat(0xf0c400, { roughness: 0.45, emissive: 0xc9a000, emissiveIntensity: 0.25 });
-  for (let i = -3; i <= 3; i++) {
-    const stripe = box(7.2, 0.015, 0.1, yellow, 1.2, 0.155, 26.2 + i * 0.7);
-    stripe.userData.noCast = true;
-    geo.add(stripe);
-  }
-  for (const binX of [3.6, 12.8]) {
-    const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.85, 16), mat(0xe36a12, { roughness: 0.55 }));
-    bin.position.set(binX, 0.48, 12.7);
-    bin.castShadow = true;
-    geo.add(bin);
+    // Covered bays on the island inside the loop. Buses nose west, shelter on the north side.
+    const bayPaint = mat(0xf4f7f5, { roughness: 0.5 });
+    const bayZs = [14.0, 17.5, 21.0];
+    bayZs.forEach((z, i) => {
+      const line = box(12.4, 0.02, 0.08, bayPaint, 8.2, 0.16, z - 1.7);
+      line.userData.noCast = true;
+      geo.add(line);
+      park(makeDeckBus(['87K', '272K', '289'][i], 'kmb'), 8.4, z, -Math.PI / 2);
+    });
+    park(makeSingleBus('82K'), 8.4, 24.4, -Math.PI / 2);
+    const bayEnd = box(12.4, 0.02, 0.08, bayPaint, 8.2, 0.16, 25.9);
+    bayEnd.userData.noCast = true;
+    geo.add(bayEnd);
+
+    const shelter = new THREE.Group();
+    const roofMat = mat(0xd5e4dc, { roughness: 0.38, metalness: 0.16 });
+    const postMat = mat(0xc5ccd2, { roughness: 0.35, metalness: 0.5 });
+    shelter.add(box(16.5, 0.08, 2.5, roofMat, 0, 3.05, 0));
+    const fascia = box(16.5, 0.16, 0.08, mat(0xeef3f0, { roughness: 0.4, metalness: 0.2 }), 0, 2.92, 1.2);
+    fascia.userData.noCast = true;
+    shelter.add(fascia);
+    for (const px of [-7.6, -3.8, 0, 3.8, 7.6]) {
+      shelter.add(box(0.1, 3.0, 0.1, postMat, px, 1.5, -0.95));
+      shelter.add(box(0.1, 3.0, 0.1, postMat, px, 1.5, 0.95));
+    }
+    shelter.add(box(16.2, 0.05, 0.04, postMat, 0, 0.95, 1.15));
+    shelter.add(box(16.2, 0.04, 0.04, postMat, 0, 0.55, 1.15));
+    const routes = ['87K', '272K', '289', '82K'];
+    routes.forEach((route, i) => {
+      const plate = fleetLabel(route, 1.15, '#0b3d2e', '#f4f7f2');
+      plate.position.set(-6.2 + i * 4.1, 2.55, -1.28);
+      plate.rotation.y = Math.PI;
+      shelter.add(plate);
+    });
+    shelter.position.set(8.2, 0, 11.35);
+    geo.add(shelter);
+    const islandKerb = box(16.8, 0.14, 0.28, mat(0xd7dbde, { roughness: 0.7 }), 8.2, 0.12, 12.55);
+    islandKerb.userData.noCast = true;
+    geo.add(islandKerb);
+
+    const totemN = signPlane(['馬料水巴士總站', 'Bus Terminus'], 6.4, {
+      bg: '#0b3d2e', color: '#f4f7f2', canvasWidth: 1600, canvasHeight: 560,
+    });
+    totemN.position.set(-1.4, 3.3, 16.55);
+    geo.add(totemN);
+    const totemS = signPlane(['馬料水巴士總站', 'Bus Terminus'], 6.4, {
+      bg: '#0b3d2e', color: '#f4f7f2', canvasWidth: 1600, canvasHeight: 560,
+    });
+    totemS.rotation.y = 0;
+    totemS.position.set(-1.4, 3.3, 16.7);
+    geo.add(totemS);
+    geo.add(box(0.12, 3.2, 0.12, mat(0xd5dadc, { metalness: 0.4, roughness: 0.4 }), -4.4, 1.6, 16.62));
+    geo.add(box(0.12, 3.2, 0.12, mat(0xd5dadc, { metalness: 0.4, roughness: 0.4 }), 1.6, 1.6, 16.62));
+
+    // Yellow box on the island apron, the junction paint in front of the bays.
+    const yellow = mat(0xf0c400, { roughness: 0.45, emissive: 0xc9a000, emissiveIntensity: 0.25 });
+    for (let i = -3; i <= 3; i++) {
+      const stripe = box(7.2, 0.015, 0.1, yellow, 1.2, 0.155, 26.2 + i * 0.7);
+      stripe.userData.noCast = true;
+      geo.add(stripe);
+    }
+    for (const binX of [3.6, 12.8]) {
+      const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.85, 16), mat(0xe36a12, { roughness: 0.55 }));
+      bin.position.set(binX, 0.48, 12.7);
+      bin.castShadow = true;
+      geo.add(bin);
+    }
+
   }
 
   // Keep the close-up hospital and adjoining road with the station
@@ -7090,7 +7204,7 @@ export async function init(footprintData, viewport) {
   interactiveGrass = viewport ? grassTex() : null;
   if (viewport) routeBoxes = new Map();
   try {
-    route = buildRoute(footprint);
+    route = buildRoute(footprint, !!viewport);
   } finally {
     routeBoxes = null;
   }

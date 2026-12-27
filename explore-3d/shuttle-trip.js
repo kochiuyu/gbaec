@@ -253,11 +253,16 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
   }));
   for (const input of [...stopPair, ...doors, visitor, period, walking]) input.addEventListener('change', render);
   render();
-  return origin => {
-    if (origin) {
-      if (buildingPair[0].value !== origin) doors[0].value = '';
-      buildingPair[0].value = origin;
-      if (buildingPair[1].value === origin) buildingPair[1].value = '';
+  return (place, side = 0, entrance) => {
+    if (place) {
+      const other = 1 - side;
+      if (buildingPair[side].value !== place) doors[side].value = '';
+      buildingPair[side].value = place;
+      if (buildingPair[other].value === place) buildingPair[other].value = '';
+      if (entrance) {
+        buildingMode = true;
+        refreshDoors(side, entrance);
+      }
     }
     mode(true);
     dialog.showModal();

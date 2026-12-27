@@ -23,7 +23,7 @@ def instrument(route):
         window.footpaths = campusRoads.getObjectByName('campus-footpaths').geometry;
     """)
     script = script.replace("window.__ready = true;", """
-        Object.assign(window, {layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
+        Object.assign(window, {mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
             surfaces, protectCamera, clampOrbitTarget, corridor: runtime.corridor,
             frame: () => tick(performance.now())});
         window.__ready = true;""")
@@ -539,6 +539,57 @@ def verify_surfaces(page):
     print(count, 'hillside cameras, college connections and three bridge crossings passed')
 
 
+def verify_map_controls(page, press):
+    press('#drawer-toggle')
+    press('#live-campus')
+    assert not page.evaluate('__explore.getState().live')
+    press('#view-traffic')
+    page.evaluate("""() => {
+        frame();
+        const vehicles = mapRuntime.route.userData.interchange.vehicles;
+        const position = vehicles.map(o => o.position.clone());
+        frame();
+        if (vehicles.some((o,i) => o.position.distanceTo(position[i]) > .001))
+            throw Error('Live campus failed to pause');
+        if (vehicles.length !== 10 || !layer.ambient.visible) throw Error('Missing traffic');
+        for (const o of vehicles) {
+            const p = o.position.clone().project(cam);
+            if (Math.abs(p.x) > .97 || Math.abs(p.y) > .94) throw Error('Cropped at ' + o.name);
+        }
+    }""")
+    distance = page.evaluate('controls.getDistance()')
+    press('#map-in')
+    assert page.evaluate('controls.getDistance()') < distance
+    press('#map-out')
+    assert abs(page.evaluate('controls.getDistance()') - distance) < .01
+    press('#map-north')
+    assert abs(page.evaluate('controls.getAzimuthalAngle()')) < .001
+    press('#drawer-toggle')
+    press('#live-campus')
+    assert page.evaluate('__explore.getState().live')
+    page.fill('#building-search', "Pi Ch'iu Building")
+    page.press('#building-search', 'Enter')
+    assert page.locator('#place-stops li').count() == 2
+    page.select_option('#place-door', 'place-12-mall')
+    press('#place-to')
+    assert page.locator('#trip-building-to').input_value() == 'place-12'
+    assert page.locator('#trip-entrance-to').input_value() == 'place-12-mall'
+    press('#trip-close')
+    press('#place-walk')
+    assert page.evaluate("""() => {
+        const {x, y, z} = cam.position;
+        const paving = surfaces.height(x, z, Infinity, 'terrace');
+        return __explore.getState().mode === 'walk' && Number.isFinite(paving)
+            && y >= paving + 1.619 && surfaces.walk(x, z, surfaces.terrain(x, z)) >= paving;
+    }""")
+    press('[data-mode="orbit"]')
+    press('#pick-walk')
+    press('#walk-cancel')
+    assert not page.evaluate('__explore.getState().walkingOn')
+    page.evaluate("__explore.jumpTo('cuhk-overview', {instant:true}); frame()")
+    print('Interchange, motion, camera controls and entrance actions passed')
+
+
 def verify(browser, port, mobile):
     size = (390, 844) if mobile else (1280, 800)
     page = browser.new_page(viewport=dict(zip(("width", "height"), size)),
@@ -597,6 +648,7 @@ def verify(browser, port, mobile):
         assert page.evaluate("corridor.visible && !!corridor.userData.welcome")
         page.evaluate("__explore.jumpTo('overview', {instant:true}); frame()")
         assert page.evaluate("!corridor.visible")
+    verify_map_controls(page, press)
     verify_buildings(page, press)
     verify_directions(page, press)
     press("#toggle-shuttle")

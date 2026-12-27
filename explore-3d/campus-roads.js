@@ -87,7 +87,7 @@ const RESIDENCE_ROAD = [
   [611, 2099], [658, 2145], [612, 2209], [580, 2272], [568, 2283],
 ];
 // The drawn station surface ends where the mapped street starts.
-const CHAK_CHEUNG_STREET = [[609.1, 2451.4], [618.9, 2414.7]];
+const CHAK_CHEUNG_STREET = [[610.6, 2445.8], [618.9, 2414.7]];
 // The two flyover decks meet a second roundabout above Sui Cheung
 // Street. Keep its southern exit and Science Park ramps at deck level
 // until they are clear of the road underneath.
@@ -3529,6 +3529,9 @@ function emitPrecinctGround(buffers, getGroundY) {
       if (inRoadKeepClear(ce, cs, tileReach)) continue;
       const paved = pointInSurveyRing(ce, cs, TERMINUS_PAVE)
         && !buffers.inBuilding(ce, cs, Math.hypot(e1 - east, s1 - south) * 0.5);
+      // The precinct is a pedestrian apron between the service lanes.
+      // Keep the coarse dark infill tiles off the detailed terminus.
+      if (paved && ce <= 707 && cs <= 2504) continue;
       const planted = !paved && !inBuildingPad(ce, cs);
       const buf = planted ? buffers.lawn : (paved ? buffers.asphalt : buffers.granite);
       const corners = [
@@ -3780,7 +3783,10 @@ const INTERCHANGE_JUNCTIONS = [[707.0, 2489.0], [724.8, 2598.8]];
 
 function drawChakRoad(group, buffers, getGroundY, points, half = 2.55, service = false) {
   const spacing = points === HYATT_ENTRANCE_ARM ? 1.2 : 3.0;
-  const frames = framesFromSurvey(smoothResample(points, spacing));
+  // The interactive interchange supplies the north leg through the return
+  // bend. Keep the complete survey for fixture exclusions below.
+  const centre = points === INTERCHANGE_SPINE ? points.slice(11) : points;
+  const frames = framesFromSurvey(smoothResample(centre, spacing));
   const sidewalk = !service;
   const runs = clearRoadRuns(frames, half, sidewalk, (a, b, e, s) => {
     // Include the whole asphalt band and the intervening edge, not only its
@@ -3845,50 +3851,6 @@ function addRoundabout(buffers, getGroundY, east, south, radius = 5.4) {
   }
 }
 
-function addCoveredBay(group, getGroundY, east, south, yaw, label, tint) {
-  // The dark pad extends beyond the canopy; test its full rotated envelope.
-  if (!reserveRoadCanopy(group, east, south, Math.hypot(4.6, 1.9) / SCALE)) return false;
-  const [x, z] = surveyToScene(east, south);
-  const y = getGroundY(x, z);
-  const bay = new THREE.Group();
-  bay.name = 'chak-cheung-bay-' + label;
-  const roof = new THREE.Mesh(
-    new THREE.BoxGeometry(8.6, 0.12, 3.4),
-    new THREE.MeshStandardMaterial({ color: tint, roughness: 0.46, metalness: 0.16 })
-  );
-  roof.position.set(0, 2.85, 0);
-  roof.castShadow = true;
-  const soffit = new THREE.Mesh(
-    new THREE.BoxGeometry(8.4, 0.05, 3.2),
-    new THREE.MeshStandardMaterial({ color: 0xe8edf0, roughness: 0.55 })
-  );
-  soffit.position.set(0, 2.76, 0);
-  const postMat = new THREE.MeshStandardMaterial({ color: 0x8d949a, roughness: 0.42, metalness: 0.28 });
-  for (const px of [-3.8, 3.8]) {
-    for (const pz of [-1.35, 1.35]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.75, 8), postMat);
-      post.position.set(px, 1.38, pz);
-      bay.add(post);
-    }
-  }
-  const pad = new THREE.Mesh(
-    new THREE.BoxGeometry(9.2, 0.08, 3.8),
-    new THREE.MeshStandardMaterial({ color: 0x3a3f44, roughness: 0.9 })
-  );
-  pad.position.set(0, 0.05, 0);
-  pad.receiveShadow = true;
-  const bench = new THREE.Mesh(
-    new THREE.BoxGeometry(3.4, 0.08, 0.42),
-    new THREE.MeshStandardMaterial({ color: 0xb08958, roughness: 0.7 })
-  );
-  bench.position.set(0, 0.5, -1.15);
-  bay.add(roof, soffit, pad, bench);
-  bay.position.set(x, y, z);
-  bay.rotation.y = yaw;
-  group.add(bay);
-  return true;
-}
-
 function addStreetTree(group, getGroundY, east, south, scale = 1, palm = false) {
   const [x, z] = surveyToScene(east, south);
   const y = getGroundY(x, z);
@@ -3942,10 +3904,6 @@ function addPlanterIsland(group, buffers, getGroundY, east, south, hl, hw, yaw =
 function addStationInterchange(group, buffers, getGroundY) {
   // Ground follows the paved terminus, service roads and planted edges.
   emitPrecinctGround(buffers, getGroundY);
-  // Keep decorative paving off the walkthrough-owned floor and lobby.
-  emitSurveyRect(buffers.warm, getGroundY, 700, 2472, 14.6, 6.2, 0.07, 0.18);
-  emitSurveyRect(buffers.granite, getGroundY, 674, 2468, 11.0, 3.4, 0.06, 0.16);
-  emitSurveyRect(buffers.granite, getGroundY, 690, 2456, 10.4, 3.2, 0.06, 0.2);
   const lawnBeds = [
     [538, 2495, 2.8, 1.8, 0.2],
     [588, 2588, 8.2, 5.0, -0.15],
@@ -3972,7 +3930,6 @@ function addStationInterchange(group, buffers, getGroundY) {
 
   const medianPts = [
     [628, 2462, 2.8, 1.15, 0.2],
-    [668, 2474, 3.6, 1.25, 0.18],
     [704, 2486, 3.6, 1.25, 0.16],
     [742, 2500, 3.8, 1.3, 0.14],
     [652, 2448, 2.4, 1.5, 0.1],
@@ -3994,10 +3951,7 @@ function addStationInterchange(group, buffers, getGroundY) {
     addPlanterIsland(group, buffers, getGroundY, east, south, hl, hw, yaw);
   }
 
-  // Two distinct, parallel boarding canopies on the paved side of Exit B.
-  // No second shuttle shelter is stacked on either boarding platform.
-  addCoveredBay(group, getGroundY, 660, 2470, -0.24, 'kmb', 0xc9a227);
-  addCoveredBay(group, getGroundY, 681, 2474, -0.24, 'minibus', 0x2f6f4a);
+  // Boarding canopies are placed with their lanes in the walkthrough.
   addShelter(group, getGroundY, 732, 2485, -0.24, 'hyatt-chak-cheung-stop');
 
   const trees = [

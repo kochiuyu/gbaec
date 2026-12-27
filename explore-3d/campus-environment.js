@@ -2422,6 +2422,8 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
 
   const dummy = new THREE.Object3D();
   const crownGeo = new THREE.IcosahedronGeometry(1, 1);
+  const farCrown = new THREE.IcosahedronGeometry(1, 0);
+  const stands = [];
   const crownMat = new THREE.MeshStandardMaterial({
     roughness: 0.94, metalness: 0, emissive: 0x102010, emissiveIntensity: 0.035,
   });
@@ -2434,13 +2436,16 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
       const mesh = new THREE.InstancedMesh(crownGeo, crownMat, crowns.length);
       crowns.forEach((item, i) => {
         dummy.position.set(item.x, item.y + 1.85 + item.scale * 0.22, item.z);
-        dummy.scale.set(item.scale * 1.05, item.scale * 0.31, item.scale);
+        dummy.scale.set(item.scale * 1.05, item.scale * (.35 + .15 * item.n), item.scale);
         dummy.rotation.set(item.n * 0.2, item.n * Math.PI * 2, item.n * 0.15);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
         mesh.setColorAt(i, shades[item.shade]);
       });
       mesh.name = 'campus-forest-crown-' + key;
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      stands.push({ crown: mesh });
       group.add(mesh);
       canopyCount += crowns.length;
     }
@@ -2454,6 +2459,7 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
       mesh.setMatrixAt(i, dummy.matrix);
     });
     mesh.name = 'campus-forest-trunks-' + key;
+    if (crowns.length) stands.at(-1).trunk = mesh;
     group.add(mesh);
   }
 
@@ -2475,6 +2481,17 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
     canopyCount += autumn.length;
   }
 
+  // Keep all planted locations and colours. Beyond the cell's nearest
+  // edge, a subpixel trunk and four triangles per crown face add no detail.
+  group.userData.forestDetail = camera => {
+    for (const { crown, trunk } of stands) {
+      const sphere = crown.boundingSphere;
+      const range = camera.position.distanceTo(sphere.center) - sphere.radius;
+      crown.geometry = range > 240 ? farCrown : crownGeo;
+      trunk.visible = range < 280;
+      crown.castShadow = range < 125;
+    }
+  };
   group.userData.treeCount = canopyCount;
   group.userData.canopyCount = canopyCount;
 }

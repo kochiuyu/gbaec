@@ -29,3 +29,11 @@ assert(map.cameraFloor(0, 50) > 40);
 assert.equal(map.walk(0, 50, -1), 40);
 assert.equal(map.height(0, 0, Infinity, 'approach'), -Infinity);
 console.log('PASS bridge, road beneath, both approaches and hillside recovery');
+
+// University Mall is built on a solid podium, unlike an overhead bridge.
+// An approach from the low side should meet a wall until it reaches steps.
+deck(26, 34, 4, 4, 'terrace');
+assert.equal(map.walk(28, 0, .1), 4);
+assert.equal(map.height(28, 0, Infinity, null, 'bridge'), 4);
+assert.equal(map.walk(25.9, 0, .1), 0);
+console.log('PASS raised terrace replaces underlying ground');
