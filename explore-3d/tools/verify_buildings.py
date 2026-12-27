@@ -121,9 +121,23 @@ def verify_directions(page, press):
     page.select_option(departure, 'place-5-side')
     assert 'Side entrance at University Library' in walk.text_content()
     assert 'Shared approach' not in walk.text_content()
+    page.select_option(end, 'place-173')
+    page.select_option(start, 'place-111')
+    assert page.locator(departure).input_value() == 'place-111'
+    assert page.locator(arrival).input_value() == 'place-173'
+    page.select_option(departure, 'place-110')
+    page.select_option(arrival, 'place-174')
+    assert walk.text_content().count('G/F counter') == 2
+    assert walk.locator('a[href*="hostels-and-facilities"]').count() == 2
+    press('#trip-swap')
+    assert page.locator(arrival).input_value() == 'place-110'
+    page.select_option(start, 'place-37')
+    assert page.locator(departure).input_value() == 'place-37-east'
     page.select_option(end, 'place-55')
     page.select_option(start, 'place-50')
-    assert page.locator(departure + ' option').count() == 3
+    assert page.locator(departure + ' option').count() == 4
+    page.select_option(departure, 'place-50-west')
+    assert 'West canopy' in walk.text_content()
     page.select_option(departure, 'place-49')
     assert 'via its LG/F lobby' in walk.text_content()
     page.select_option(start, 'place-12')

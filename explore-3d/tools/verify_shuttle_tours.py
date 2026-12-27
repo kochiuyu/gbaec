@@ -24,7 +24,7 @@ def instrument(route):
     """)
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
-            surfaces, protectCamera, clampOrbitTarget,
+            surfaces, protectCamera, clampOrbitTarget, corridor: runtime.corridor,
             frame: () => tick(performance.now())});
         window.__ready = true;""")
     route.fulfill(body=script, content_type="application/javascript")
@@ -515,7 +515,15 @@ def verify(browser, port, mobile):
         else:
             button.click()
 
+    assert page.evaluate('!corridor.children.length && !corridor.visible')
     verify_surfaces(page)
+    # Exercise both cold paths. Desktop enters the guide first. On mobile
+    # visit the room before ever starting playback, then return outdoors.
+    if mobile:
+        page.evaluate("__explore.jumpTo('room928', {instant:true}); frame()")
+        assert page.evaluate("corridor.visible && !!corridor.userData.welcome")
+        page.evaluate("__explore.jumpTo('overview', {instant:true}); frame()")
+        assert page.evaluate("!corridor.visible")
     verify_buildings(page, press)
     verify_directions(page, press)
     press("#toggle-shuttle")
@@ -585,11 +593,14 @@ def verify(browser, port, mobile):
         page.evaluate("t => __explore.applyGuideTime(t)", t)
         assert page.evaluate("__explore.getState().camera.every(Number.isFinite)")
     assert page.evaluate("__explore.getState().sceneKey === 'corridor'")
+    assert page.evaluate('corridor.visible && !!corridor.userData.welcome')
+    hall_count = page.evaluate('corridor.children.length')
     press("#toggle-shuttle")
     press("#shuttle-tour")
     page.evaluate("__explore.jumpTo('room928', {instant:true}); frame()")
     assert page.evaluate("""!tour.following && __explore.getState().waypointId === 'room928'
         && __explore.getState().sceneKey === 'corridor' && !layer.activeBus""")
+    assert page.evaluate('corridor.children.length') == hall_count
     assert not errors, errors
     page.close()
 

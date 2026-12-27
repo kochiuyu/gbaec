@@ -493,7 +493,8 @@ function landmarkClearanceHit(east, south, ring) {
     if (ring && distToRing(pad.east, pad.south, ring) <= pad.radius * 0.72) return true;
   }
   for (const item of LANDMARK_FOOTPRINTS) {
-    if (pointInRing(east, south, item.ring) || distToRing(east, south, item.ring) < 1.6) return true;
+    if (nearRingBounds(east, south, item.ring, 1.6) &&
+        (pointInRing(east, south, item.ring) || distToRing(east, south, item.ring) < 1.6)) return true;
     if (ring && ringHitsFootprint(ring, item.ring, 1.2)) return true;
   }
   return false;
@@ -1089,7 +1090,8 @@ function restoreLushHillsideTerrain(group, data) {
       const nearby = padIndex.query(east, south);
       for (const idx of nearby) {
         const ring = buildings[idx].r;
-        if (pointInRing(east, south, ring) || distToRing(east, south, ring) < 1.7) {
+        if (nearRingBounds(east, south, ring, 1.7) &&
+            (pointInRing(east, south, ring) || distToRing(east, south, ring) < 1.7)) {
           onPad = true;
           break;
         }
@@ -1108,8 +1110,9 @@ function restoreLushHillsideTerrain(group, data) {
       } else if (pathD < 3.4) {
         c.lerp(earth, 0.1);
       }
-      if (lakeRing && distToRing(east, south, lakeRing) < 9 && distToRing(east, south, lakeRing) > 2.4) {
-        c.lerp(forestLo, 0.18);
+      if (nearRingBounds(east, south, lakeRing, 9)) {
+        const shore = distToRing(east, south, lakeRing);
+        if (shore < 9 && shore > 2.4) c.lerp(forestLo, 0.18);
       }
     }
     colors.push(c.r, c.g, c.b);
@@ -1466,7 +1469,7 @@ function addTrees(group, data, sampler, flatten) {
       if (e > 1040) continue;
       const [hx, hz] = surveyToScene(e, s);
       if (hx > 248) continue;
-      if (lakeRing && (pointInRing(e, s, lakeRing) || distToRing(e, s, lakeRing) < 12)) continue;
+      if (nearRingBounds(e, s, lakeRing, 12) && (pointInRing(e, s, lakeRing) || distToRing(e, s, lakeRing) < 12)) continue;
       if (pointInRing(e, s, STADIUM_RING) || distToRing(e, s, STADIUM_RING) < 8) continue;
       if (pointInCampusClearance(e, s)) continue;
       const ee = e + (n - 0.5) * 10;

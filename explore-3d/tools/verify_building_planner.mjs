@@ -1,6 +1,6 @@
 // Run with node tools/verify_building_planner.mjs (Node 22+).
 import assert from 'node:assert/strict';
-import { entranceChoices, tactileGuide, buildingPhoto, entranceGuide, entranceNote } from '../building-entrances.js';
+import { arrivalGuide, entranceChoices, tactileGuide, buildingPhoto, entranceGuide, entranceNote } from '../building-entrances.js';
 import catalog from '../data/cuhk-buildings.json' with { type: 'json' };
 import data from '../data/cuhk-routes.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
@@ -23,6 +23,8 @@ for (const [id, expected] of Object.entries({
   19: [460, 1835.2], 20: [584.9, 1899.6], 31: [645.5, 1857.1],
   70: [695.4, 1965.65], 80: [503.1, 1855.75], 129: [1018.5, 1846.7],
   156: [588.4, 1794.4],
+  6: [-9.05, 1740.4], 10: [189.45, 1824.6], 26: [514.81, 1712.01], 27: [537.77, 1699.98],
+  42: [357.9, 1786.7], 47: [267.5, 2223.26], 61: [614.66, 2201.3], 160: [574.29, 1677.73],
   12: [211, 1704.8], 14: [272, 1687.65], 15: [324.7, 1774.6], 16: [433.4, 1780],
   34: [291.3, 1881.2], 39: [469.5, 1687.375], 48: [332.62, 2281.27], 49: [302.48, 2247.3],
   55: [365.55, 2211.67], 85: [485.6, 1609.5], 89: [630, 1514.9], 104: [-290.2, 1443.1],
@@ -41,12 +43,12 @@ assert.deepEqual(location('place-133'), [819.4, 1817]);
 assert(location('place-Sir Philip Haddon-Cave Sports Field')[0] < 821);
 assert.equal(ids.filter(entranceGuide).length, 73);
 const defaultKey = id => entranceChoices(id).find(c => !c.manual).key;
-assert.equal(ids.filter(id => !entranceNote(id, defaultKey(id)).includes('Approximate')).length, 82);
+assert.equal(ids.filter(id => !entranceNote(id, defaultKey(id)).includes('Approximate')).length, 103);
 assert.equal(entranceGuide('bus-rail'), null);
 assert.match(entranceNote('place-134'), /grounds/);
 assert.match(entranceNote('place-89'), /4.F main/);
 assert.match(entranceNote('place-165'), /Approximate.*East Block/);
-assert.match(entranceNote('place-50'), /Approximate.*Wong Foo Yuan/);
+assert.match(entranceNote('place-50'), /Northeast.*Wong Foo Yuan/);
 for (const key of ids.filter(entranceGuide)) {
   const source = entranceGuide(key);
   assert.match(source.url, /^https:\/\/wacc\.osa\.cuhk\.edu\.hk\/accessibility-accessible-entrance-(central|lower|upper)\/$/);
@@ -60,9 +62,22 @@ for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
   assert(Math.hypot(x - stop.survey[0], z - stop.survey[1]) < 6, stop.id);
 }
 assert.match(tactileGuide('place-89').text, /G\/F rear/);
-assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 33);
+assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 40);
 assert.deepEqual(plan('place-12', 'place-55', 'all', false, true, 'place-95-east'), []);
 const walkOnly = trips => trips.find(t => !t.buses);
+assert.equal(defaultKey('place-37'), 'place-37-east');
+assert.deepEqual(location('place-37-east'), [-161.43, 1665.68]);
+assert.deepEqual(location('place-17-north'), [442.58, 1729.41]);
+assert.deepEqual(location('place-50-west'), [278.94, 2206.1]);
+assert.match(buildingPhoto('place-lee-lobby'), /College-Main-Entrance/);
+for (const [hall, host] of [[111, 110], [112, 110], [173, 174]]) {
+  const id = 'place-' + hall, key = 'place-' + host;
+  assert.equal(defaultKey(id), id);
+  assert(entranceChoices(id).some(c => c.key === key && c.manual));
+  assert.match(entranceNote(id, key), /G\/F counter/);
+  assert.match(arrivalGuide(key), /www[.]pgh[.]cuhk[.]edu[.]hk/);
+  assert.equal(walkOnly(plan(id, key, 'all', false, true, key)).metres, 0);
+}
 assert.deepEqual(location('place-3-south'), [76.5, 1798.7]);
 for (const [a, b, shared] of [[165, 167, '167'], [169, 170, 'lee-lobby'], [171, 5, '5']]) {
   const trip = walkOnly(plan('place-' + a, 'place-' + b));
