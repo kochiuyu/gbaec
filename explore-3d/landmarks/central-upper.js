@@ -12,7 +12,7 @@
  * Benjamin Franklin Centre and the 50 m pool.
  */
 import { EAST_CAMPUS_SITES, buildEastCampus } from './east-campus.js';
-import { harbourSite, buildHillsideHall, roofFrame, seatSurveyMass, addSurveySkirt, extrudeLocalRing } from './survey-building.js';
+import { harbourSite, buildHillsideHall, roofFrame, seatSurveyMass, addSurveySkirt, extrudeLocalRing, box } from './survey-building.js';
 
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
@@ -434,12 +434,6 @@ function addMesh(parent, mesh, cast = true) {
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
-}
-
-function box(THREE, parent, w, h, d, material, x, y, z, cast = true) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-  mesh.position.set(x, y, z);
-  return addMesh(parent, mesh, cast);
 }
 
 function cyl(THREE, parent, rTop, rBot, h, material, x, y, z, segs = 16, cast = true) {

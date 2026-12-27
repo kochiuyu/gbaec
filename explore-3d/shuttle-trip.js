@@ -1,4 +1,4 @@
-import { entranceNote, buildingPhoto } from './building-entrances.js';
+import { entranceNote, entranceGuide, buildingPhoto } from './building-entrances.js';
 import { buildings, buildingName } from './building-directory.js';
 import { createBuildingPlanner, placeId } from './building-planner.js';
 import { createTripPlanner, isPaid, periods } from './shuttle-planner.js';
@@ -89,6 +89,8 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
         const note = node('p', (id === leg.from ? 'Start · ' : 'Arrive · ') + entranceNote(id) + '.', 'trip-note');
         const photo = buildingPhoto(id);
         if (photo) note.append(' ', link('CUHK photo', photo));
+        const guide = entranceGuide(id);
+        if (guide) note.append(' ', link('Entrance guide (PDF)', guide.url));
         li.append(note);
       }
       if (places.get(id)?.approximate) li.append(node('p', name(id) + ' location is approximate.', 'trip-note'));

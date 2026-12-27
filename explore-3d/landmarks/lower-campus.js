@@ -5,7 +5,7 @@
  *   scene_z = 50 + (south - 2529) * 0.55
  */
 
-import { seatSurveyMass, addSurveySkirt, harbourSite, buildHillsideHall, surveyRingGround, roofFrame, box as panel } from './survey-building.js';
+import { seatSurveyMass, addSurveySkirt, harbourSite, buildHillsideHall, surveyRingGround, roofFrame, box as panel, boxGeometry } from './survey-building.js';
 
 const HUA_LIEN = harbourSite('hua-lien-tang', 'hua-lien', [58, 690]);
 const TANG = harbourSite('chung-chi-tang', 'chung-chi-tang', [62, 691]);
@@ -312,7 +312,7 @@ function addMesh(group, mesh, cast = true) {
 }
 
 function box(THREE, w, h, d, material, x, y, z) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  const mesh = new THREE.Mesh(boxGeometry(THREE, w, h, d), material);
   mesh.position.set(x, y, z);
   return mesh;
 }

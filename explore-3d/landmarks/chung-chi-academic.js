@@ -10,7 +10,7 @@
  * Chung Chi Chapel gable and cross tower, Ho Tim, Esther Lee, Pommerenke,
  * Sino Building, Elisabeth Luce Moore Library, Theology and Administration.
  */
-import { seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, surveyRingGround } from './survey-building.js';
+import { seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, surveyRingGround, box } from './survey-building.js';
 
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
@@ -344,12 +344,6 @@ function addMesh(parent, mesh, cast = true) {
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
-}
-
-function box(THREE, parent, w, h, d, material, x, y, z, cast = true) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-  mesh.position.set(x, y, z);
-  return addMesh(parent, mesh, cast);
 }
 
 function cyl(THREE, parent, rTop, rBot, h, material, x, y, z, segs = 12, cast = true) {

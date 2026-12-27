@@ -10,7 +10,7 @@
  * cantilevered library, Humanities ribbon bands, college hostels, Tsang Shiu Tim
  * arcade, Wu Chung stacked slabs, T.C. Cheng walkway, and United tennis courts.
  */
-import { seatSurveyMass, addSurveySkirt, extrudeLocalRing, shapeFromLocalXZ, surveyRingGround } from './survey-building.js';
+import { seatSurveyMass, addSurveySkirt, extrudeLocalRing, shapeFromLocalXZ, surveyRingGround, box } from './survey-building.js';
 import harbourData from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
 
 const SCALE = 0.55;
@@ -368,12 +368,6 @@ function addMesh(parent, mesh, cast = true) {
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
-}
-
-function box(THREE, parent, w, h, d, material, x, y, z, cast = true) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-  mesh.position.set(x, y, z);
-  return addMesh(parent, mesh, cast);
 }
 
 function cyl(THREE, parent, rTop, rBot, h, material, x, y, z, segs = 16, cast = true) {

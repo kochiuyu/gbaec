@@ -2134,7 +2134,7 @@ async function boot() {
       coastlineRoot,
       cycleTrackRoot,
       runtime.route,
-    ], { skipObjects, shouldSkip }));
+    ], { skipObjects, shouldSkip, cellSize: 140 }));
 
     // The explicit exclusion and noBatch boundary protect the interior from
     // cross-root batching. It remains the visibility target even if the aerial

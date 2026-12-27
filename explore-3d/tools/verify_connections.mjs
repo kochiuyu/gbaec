@@ -50,7 +50,7 @@ for (const link of paths.links.filter(w => w.sill)) {
   stops.add(end);
 }
 assert.deepEqual(areas, new Set([1, 2, 3, 4, 5, 8, 9, 10, 11, 12]));
-assert.equal(stops.size, 32);
+assert.equal(stops.size, 47);
 console.log('PASS', stops.size, 'distinct building approaches across', areas.size, 'campus areas');
 // A centreline test cannot see an inner tread folding at a switchback.
 // In the unindexed top meshes every forward-facing triangle winds the
