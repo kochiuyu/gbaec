@@ -30,7 +30,7 @@ const entrances = {
   31: 'South entrance under the canopy beside the courts',
   32: 'West approach beside Fung King Hey Building',
   33: 'North frontage by the parking bays. Check the lift level',
-  34: 'North end of the building at Engineering Bridge',
+  34: '5/F at Engineering Bridge. Continue through the corridor to Mong Engineering',
   35: 'North gate on the parking side. Check with security before entering',
   36: 'North entrance from the service lane',
   37: 'West side by the hillside lane. Check access',
@@ -153,7 +153,7 @@ const entrances = {
   174: 'West frontage facing the drive. Check in at the G/F counter for Halls 2 and 3',
   177: 'Station-side approach to the medical centre',
   178: 'Southeast landing at the high block of Chung Chi Student Development Complex. Check the floor for the theatre or fitness centre',
-  179: 'Footbridge landing on the northwest side',
+  179: 'Northwest bridge landing. From the Ground view start, turn around and walk to the lift for the upper bridge or entrance steps',
   180: 'West frontage from New Asia Stairs. Check hostel access',
   'Feng Yu Building': 'Central block facing the C.W. Chu College piazza. Check the floor on arrival',
   'Morningside College Dining Hall': 'Steps from the college court. Check the dining schedule for private communal dinners',
@@ -501,6 +501,8 @@ export function arrivalGuide(access) {
   if (access === 'place-87') return 'https://www.na.cuhk.edu.hk/college-life/facilities-and-hostels/buildings-and-facilities/';
   if (access === 'place-131') return 'https://www.grm.cuhk.edu.hk/en/about/faci/';
   if (access === 'place-142') return 'https://www.emo.cuhk.edu.hk/report-defects/';
+  if (access === 'place-179') return 'https://www.ccc.cuhk.edu.hk/en/content.php?wid=1283';
+  if (access === 'place-34') return 'https://www.cse.cuhk.edu.hk/about/visiting-us/';
   if (access === 'place-178') return 'https://www.ccc.cuhk.edu.hk/en/content.php?wid=1287';
   if (access === 'place-Mona Shaw Hall') return 'https://www.shaw.cuhk.edu.hk/en/content/buildings_facilities';
   if (access === 'place-mona-passage') return 'https://www.cdo.cuhk.edu.hk/portfolio/student-hostel-at-shaw-college/';
@@ -531,6 +533,8 @@ export function arrivalGuide(access) {
 }
 
 export function buildingPhoto(id) {
+  if (id === 'place-179') return 'https://www.cdo.cuhk.edu.hk/wp-content/uploads/2021/03/Chung-Chi-Student-Development-Complex-20221101-2.jpg';
+  if (id === 'place-178') return 'https://www.ccc.cuhk.edu.hk/attachment/upload/files/Current%20Students/Facilities/Amenities%20%26%20Service%20Buildings/CCSDC/LFY-1.jpg';
   if (id === 'place-Choi Kai Yau Residence') return 'https://www.cpr.cuhk.edu.hk/wp-content/uploads/newscentre/pressrelease/06_UC-Choi-Kai-Yau-Residence_XU-Liang-Leon_entrance-night.jpg';
   if (id === 'place-Mona Shaw Hall') return 'https://www.cdo.cuhk.edu.hk/wp-content/uploads/2021/05/Mona-Shaw-Hall-scaled.jpg';
   if (id === 'place-University Fitness Room') return 'https://www.cdo.cuhk.edu.hk/wp-content/uploads/2019/07/Extension-of-University-of-Sport-Centre-1.jpg';

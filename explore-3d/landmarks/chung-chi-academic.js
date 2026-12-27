@@ -10,7 +10,9 @@
  * Chung Chi Chapel gable and cross tower, Ho Tim, Esther Lee, Pommerenke,
  * Sino Building, Elisabeth Luce Moore Library, Theology and Administration.
  */
-import { seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, surveyRingGround, box } from './survey-building.js';
+import { seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, box } from './survey-building.js';
+
+import { ENGINEERING_LANDING } from '../bridge-levels.js';
 
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
@@ -757,9 +759,9 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
     { site: HO_SIN_HANG, edge: 13, below: 4 },
     { site: MONG_ENGINEERING, edge: 7, below: 8 },
   ];
-  const levels = towers.map(({ site, below }) =>
-    surveyRingGround(getGroundY, site.roofSurvey, 2).maxY + site.h * SCALE * below / site.floors);
-  const deckY = (levels[0] + levels[1]) / 2;
+  // Both bridges enter Ho Sin-Hang on 5/F. Use one datum fitted to
+  // the uphill landing and road clearance, including the indoor turn.
+  const deckY = ENGINEERING_LANDING;
   const ends = [];
   for (const { site, edge, below } of towers) {
     const ho = site === HO_SIN_HANG;
@@ -931,6 +933,13 @@ function buildPommerenke(THREE, mats, getGroundY) {
     }
     hub.add(block);
   }
+
+  // Keep the high block as a separate mesh so its doors can be opened
+  // before batching. The original survey still supplies the road mask.
+  const high = harbourSite('leung-fung-yee-building', 'leung-fung-yee-building', [402]);
+  hub.add(buildHillsideHall(THREE, mats, getGroundY, high, mats.tileWhite, (face, span, h) => {
+    academicFront(THREE, face, mats, span, h, high.floors, mats.tileGrey, mats.tileWhite);
+  }));
 
   const kunkle = buildHillsideHall(THREE, mats, getGroundY, KUNKLE, mats.cream, (face, span, h, i) => {
     academicFront(THREE, face, mats, span, h, KUNKLE.floors, mats.sandstone, mats.cream);

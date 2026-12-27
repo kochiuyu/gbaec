@@ -1,5 +1,6 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
+import { ENGINEERING_LANDING } from './bridge-levels.js';
 import graph from './data/cuhk-walks.json' with { type: 'json' };
 import data from './data/cuhk-pedestrian.json' with { type: 'json' };
 const { links } = data;
@@ -188,7 +189,7 @@ function grade(run, bridge, stair, surfaces, id) {
     }
     for (const p of run) {
       const t = p.d / end.d;
-      const deck = mix(left, right, t) + .18 * Math.sin(t * Math.PI);
+      const deck = id === 188010215 ? ENGINEERING_LANDING : mix(left, right, t) + .18 * Math.sin(t * Math.PI);
       p.y = Math.max(p.minimum, north ? Math.min(deck, landing + p.d * .44) : deck);
     }
   }

@@ -14,12 +14,12 @@ import {
   cameraPose,
   renderExplore,
 } from './scene/walkthrough.js';
-import { addConnections, indexLandings, journeySurface } from './campus-links.js?bridges=1';
+import { addConnections, indexLandings, journeySurface } from './campus-links.js?indoor=1';
 import { createSurfaces } from './campus-surfaces.js?bridges=1';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js?walk=2';
-import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js?bridges=1';
+import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js?indoor=1';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
@@ -36,7 +36,7 @@ import {
 } from './landmarks/harbour-exteriors.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js?walk=2';
-import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js?bridges=1';
+import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js?indoor=1';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import {
   SHAW_WEST_EXCLUSIONS,
@@ -54,7 +54,7 @@ import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
-import { buildPassages } from './bridge-passages.js';
+import { buildPassages } from './bridge-passages.js?indoor=1';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
@@ -1869,6 +1869,9 @@ function updatePassage() {
   passageCard.hidden = !current;
   if (!current) return;
   passageCard.querySelector('strong').textContent = current.title;
+  const estimatedLift = current.stop?.lift === 'ksc' || current.stop?.lift === 'shaw';
+  passageCard.querySelector('span').textContent = estimatedLift
+    ? 'Layout and lift location estimated' : 'Approximate indoor layout';
   const choices = passageCard.querySelector('div');
   choices.replaceChildren();
   if (!lift) return;
@@ -2345,6 +2348,7 @@ async function boot() {
   ];
   landmarkRoot.userData.scienceParkBuildings = sciencePark.userData.buildingCount;
   harbourRoot = createHarbourCuhkExteriors(THREE, getGroundY, [
+    'cuhk-leung-fung-yee-building', // The two bridge portals require an individually cut shell.
     'cuhk-yasumoto',
     'cuhk-architecture',
     'cuhk-chapel',
