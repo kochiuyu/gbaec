@@ -1974,6 +1974,7 @@ async function boot() {
     getGroundY,
     sampler: campusSampler,
   });
+  indexLandings(shawWest, surfaces);
   const sciencePark = await createScienceParkLandmarks(THREE, {
     onRoad,
     campusData,

@@ -12,6 +12,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 from bake_walking_network import DATA, network, attach
+from college_approaches import approaches
 
 
 def bake(path, output):
@@ -65,6 +66,7 @@ def bake(path, output):
                 if key in tags:
                     link[key] = tags[key]
             links.append(link)
+    links.extend(approaches(directory))
     result = {'source': directory['source'], 'links': links}
     output.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(links), 'pedestrian runs')

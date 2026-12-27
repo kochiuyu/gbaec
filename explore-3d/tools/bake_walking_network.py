@@ -5,6 +5,7 @@ https://api.openstreetmap.org/api/0.6/map?bbox=114.2001,22.4106,114.215,22.4281
 then run python tools/bake_walking_network.py campus.osm from explore-3d.
 """
 from collections import defaultdict, deque
+from college_approaches import extend_graph
 import json
 from pathlib import Path
 import sys
@@ -36,6 +37,12 @@ def network(osm):
     # Endpoints inside the buildings would leave vertical jumps outdoors.
     fitted.update({'2389077297': (311.7, 1889.8), '1502845935': (334, 1889.8),
                    '2389077301': (291.3, 1881.2), '2389077295': (360.8, 1876.6)})
+    # Stop the Kunkle span at the facade instead of inside the hall.
+    fitted['10215123654'] = (418.6, 1967.1)
+    # Follow the open north side of the Chung Chi pavilion, preserving
+    # the stair connection at the west and the road landing at the east.
+    fitted.update({'13096567613': (492, 2026.6), '13096567614': (507, 2027.4),
+                   '8571189095': (533.9, 2036.6)})
     for ref, point in fitted.items():
         if ref in positions:
             positions[ref] = point
@@ -117,8 +124,9 @@ def bake(path):
         'edges': [[ids[a], ids[b], names.index(label)] for a, b, label in graph.edges(data='label')],
         'access': {key: ids[n] for key, n in terminals.items()},
     }
+    extend_graph(result)
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
-    print(len(ids), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
+    print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 
 
 if __name__ == '__main__':
