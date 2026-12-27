@@ -12,6 +12,7 @@
  */
 import { addSurveySkirt, seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, box } from './survey-building.js';
 
+import { addChungChiNeighbours, CHUNG_CHI_NEIGHBOURS } from './chung-chi-neighbours.js';
 import { ENGINEERING_LANDING } from '../bridge-levels.js';
 
 const SCALE = 0.55;
@@ -215,6 +216,11 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   surveyedExclusion(WEN),
   ...SOUTH_HOUSES.map((site) => ({ ...surveyedExclusion(site), blocksWalks: true })),
   surveyedExclusion(THEOLOGY),
+  // Keep both edges of the slight bend at Fong Yun Wah. The straight
+  // campus chord also masks the higher path beside its short approach.
+  ...CHUNG_CHI_NEIGHBOURS.map(site => ({
+    ...surveyedExclusion(site), replacesRoadMask: site.id !== 'fong-yun-wah-hall',
+  })),
 ];
 
 function labelAt(id, text, east, south, heightM, extra = {}) {
@@ -1473,42 +1479,82 @@ function buildSouthHouse(THREE, mats, getGroundY, site) {
 }
 
 function buildWenLinTang(THREE, mats, getGroundY) {
-  const site = WEN;
+  // The steps reach a middle level at scene y 39.44. The narrow dark
+  // stair windows project at the corners of the otherwise plain wings.
+  const site = { ...WEN, baseM: 80.8 };
   return buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face, span, h, i) => {
-    const count = Math.max(1, Math.round(span / 2.1));
-    const width = (span - 0.46) / count;
-    for (let j = 0; j < count; j++) {
-      const x = width * (j - (count - 1) / 2);
-      const bay = j % 2 === 0 && span > 4;
-      if (bay) box(THREE, face, width * 0.92, h - 1.85, 0.53, mats.slate, x, h / 2 + 0.75, 0.25);
-      for (let k = 0; k < site.floors; k++) {
-        const depth = bay && k > 0 ? 0.55 : 0.06;
-        const y = h * (k + 0.5) / site.floors;
-        box(THREE, face, width * 0.73, 0.91, 0.09, mats.glassDeep, x, y, depth);
-        box(THREE, face, width * 0.86, 0.1, 0.2, mats.tileWhite, x, y - 0.48, depth);
+    const pitch = h/3;
+    if (i === 11) {
+      box(THREE, face, 2.49, 2.02, .08, mats.glassDark, 1.42, pitch+.92, .05);
+      for (const side of [-1, 0, 1]) {
+        box(THREE, face, .09, 2.07, .12, mats.slate, 1.42+side*1.13, pitch+.93, .09);
+      }
+      box(THREE, face, 2.75, .14, .67, mats.slate, 1.42, pitch+2.02, .32);
+      return;
+    }
+    if (span < 4) return;
+    const stair = i === 7 || i === 16;
+    if (stair) {
+      const x = span*.29;
+      box(THREE, face, 1.02, h-.32, .4, mats.slate, x, h/2, .19);
+      for (let k = 0; k < 6; k++) {
+        box(THREE, face, .84, .66, .06, mats.glassDark, x, (k+.5)*h/6, .41, false);
       }
     }
-    if (i === site.front) box(THREE, face, 4.2, 0.17, 1.25, mats.slate, 0, 1.69, 0.68);
+    for (let k = 0; k < 3; k++) {
+      const y = (k+.55)*pitch;
+      const x = -span*.25;
+      box(THREE, face, .89, .97, .08, mats.glassDeep, x, y, .06, false);
+      box(THREE, face, 1.06, .09, .19, mats.tileWhite, x, y-.5, .1);
+    }
   });
 }
 
 function buildTheologyBuilding(THREE, mats, getGroundY) {
-  const site = THEOLOGY;
-  const block = buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face, span, h, i) => {
-    academicFront(THREE, face, mats, span, h, site.floors, mats.pinkBand, mats.tileWhite, { fins: true });
-    if (i !== site.front) return;
-    // Two stair bays break up the long pink and white elevation.
-    for (const x of [-span * 0.34, span * 0.34]) {
-      box(THREE, face, 2.35, h, 0.54, mats.pinkBand, x, h / 2, 0.28);
-      for (let j = 0; j < site.floors; j++) {
-        box(THREE, face, 1.1, 0.79, 0.09, mats.glassDeep, x, (j + 0.55) * h / site.floors, 0.57);
+  // Survey 29804. The pale stair tower and horizontal gallery screens
+  // are prominent in the Theology entrance view (CUHK building 53).
+  const site = { ...THEOLOGY, baseM: 56.3 };
+  const screen = mat(THREE, 0x92928b);
+  const block = buildHillsideHall(THREE, mats, getGroundY, site, mats.cream, (face, span, h, i) => {
+    const front = i === 14;
+    if (span < 7) {
+      if (span > 4) {
+        for (let j = 0; j < 14; j++) {
+          box(THREE, face, span-.64, .1, .21, screen, 0, h-1-j*.36, .1, false);
+        }
+      }
+      return;
+    }
+    const pitch = h/site.floors;
+    const bays = Math.floor(span/2.58);
+    const step = (span-.25)/bays;
+    for (let j = 0; j < bays; j++) {
+      const x = step*(j-(bays-1)/2);
+      if (front && j < 2) continue;
+      for (let f = 0; f < site.floors; f++) {
+        if (front && f < 2 && Math.abs(x+1.26) < 2.5) continue;
+        const y = pitch*(f+.57);
+        box(THREE, face, step-.14, 1.04, .09, mats.glassDark, x, y, .05, false);
+        box(THREE, face, .08, 1.04, .1, mats.mullion, x, y, .11, false);
       }
     }
-    box(THREE, face, 5.6, 1.84, 0.11, mats.glassDark, 0, 1.07, 0.49);
-    box(THREE, face, 7.3, 0.18, 1.48, mats.tileWhite, 0, 2.1, 0.74);
-    for (let j = 0; j < 5; j++) {
-      box(THREE, face, 7.8 - j * 0.22, 0.09, 1.55 - j * 0.22, mats.step, 0, 0.05 + j * 0.09, 0.78 - j * 0.11);
+    const width = front ? span-2*step : span;
+    for (let f = front ? 2 : 1; f < site.floors; f++) {
+      const x = (span-width)/2;
+      box(THREE, face, width, .21, .68, mats.tileWhite, x, pitch*f, .31);
+      for (let j = 0; j < 3; j++) {
+        box(THREE, face, width, .09, .14, screen, x, pitch*f+.24+j*.19, .53, false);
+      }
     }
+    box(THREE, face, width, .23, .76, mats.tileWhite, (span-width)/2, h-.09, .37);
+    if (!front) return;
+    box(THREE, face, 2*step, h, .45, mats.tileWhite, step-span/2, h/2, .2);
+    const x = -1.26;
+    box(THREE, face, 3.68, 2.15, .08, mats.glassDark, x, 2.22, .05);
+    for (const side of [-1,0,1]) {
+      box(THREE, face, .09, 2.17, .1, mats.tileWhite, x+side*1.77, 2.22, .12);
+    }
+    box(THREE, face, 4.6, .2, 1.17, mats.tileWhite, x, 3.39, .53);
   });
   return academicRoof(THREE, block, mats, site);
 }
@@ -1573,6 +1619,7 @@ function buildLadyShaw(THREE, mats, getGroundY) {
 function buildAcademicCore(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'chung-chi-academic-core';
+  addChungChiNeighbours(THREE, g, mats, getGroundY);
   g.add(buildTeachingRow(THREE, mats, getGroundY));
   g.add(buildLiKoonChun(THREE, mats, getGroundY));
   g.add(buildOrchidLodge(THREE, mats, getGroundY));
