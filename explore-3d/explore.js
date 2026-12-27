@@ -14,11 +14,11 @@ import {
   cameraPose,
   renderExplore,
 } from './scene/walkthrough.js';
-import { addConnections, indexLandings, journeySurface } from './campus-links.js';
-import { createSurfaces } from './campus-surfaces.js';
+import { addConnections, indexLandings, journeySurface } from './campus-links.js?walk=2';
+import { createSurfaces } from './campus-surfaces.js?walk=2';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
-import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
+import { createCentralUpperLandmarks } from './landmarks/central-upper.js?walk=2';
 import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
@@ -35,7 +35,7 @@ import {
   HARBOUR_EXTERIOR_DATA,
 } from './landmarks/harbour-exteriors.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
-import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js';
+import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js?walk=2';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import {
@@ -53,7 +53,8 @@ import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js';
 import { createPlaceCard } from './place-card.js';
-import { pickPath } from './map-walk.js';
+import { pickPath, nearestPath } from './map-walk.js?walk=2';
+import { createWalkWalls } from './walk-walls.js';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
 import scienceParkExteriors from './data/science-park-exteriors.json' with { type: 'json' };
@@ -505,7 +506,7 @@ let corridorRibbon = null;
 let campusRoot = null;
 let campusSampler = null;
 let sunlight = daylight.morning;
-let surfaces, solidWall, pathHeight;
+let surfaces, solidWall, pathHeight, nearWall;
 let landmarkRoot = null;
 let staticBatchRoot = null;
 let campusRoutes = null;
@@ -1615,12 +1616,21 @@ function jumpTo(id, { instant = false } = {}) {
   if (state.mode === 'guide') state.mode = 'orbit';
   setStatus(wp.help);
   syncModeUi();
-  if (instant) {
+  // A straight flight between two ground-level cameras cuts through walls.
+  if (instant || useWalk) {
     applyScene(sceneKey, sceneT);
     // Raise orbit limits before placing the camera so a jump out of Room 928
     // is not clamped by the interior maxDistance left from the corridor.
     configureOrbit();
-    setCameraPose(pose);
+    if (useWalk && wp.walk?.pos) {
+      const [x,,z] = pose.pos;
+      const start = nearestPath(x, z, surveyToScene, groundPose);
+      if (start) setCameraPose(start, { updateControls: false });
+      else jumpTo('station', { instant: true });
+    } else {
+      setCameraPose(pose, { updateControls: !useWalk });
+      if (useWalk) stepWalk(0);
+    }
     configureOrbit();
   } else {
     startFly(pose, sceneKey, sceneT, wp.scenic ? 1.48 : 1.12);
@@ -1637,14 +1647,35 @@ function applyGuideTime(t) {
   els.clock.textContent = formatClock(t) + ' / ' + formatClock(GUIDE_END);
 }
 
+function groundPose(x, z, from, to) {
+  const feet = pathHeight(x, z, from, to);
+  if (solidWall(...sceneToSurvey(x, z), .22) || nearWall(x, z, feet, feet + EYE)
+    || !surfaces.headroom(x, z, feet, feet + EYE)
+    || Math.abs(surfaces.walk(x, z, feet) - feet) > .42) return false;
+  // Face an open stretch of path so the first forward step leaves the door.
+  const [u, v] = surveyToScene(...to);
+  const length = Math.hypot(u - x, v - z);
+  if (length < .01) return false;
+  const eye = new THREE.Vector3(x, feet + EYE, z);
+  const next = eye.clone();
+  for (let d = .07; d <= .63; d += .07) {
+    next.set(x + d * (u - x) / length, eye.y, z + d * (v - z) / length);
+    if (blocked(eye, next)) return false;
+    eye.set(next.x, surfaces.walk(next.x, next.z, eye.y - EYE) + EYE, next.z);
+  }
+  const y = feet + EYE;
+  return { pos: [x, y, z], look: [u, y, v], fov: 64 };
+}
+
 function startOutsideBuilding([from, to, fraction]) {
   const [x, z] = surveyToScene(...from);
   const [u, v] = surveyToScene(...to);
   // Step slightly away from the wall, staying on the first edge.
   const t = fraction ?? Math.min(.5, .7 / Math.hypot(u - x, v - z));
   const a = x + t * (u - x), b = z + t * (v - z);
-  const y = pathHeight(a, b, from, to) + EYE;
-  setCameraPose({ pos: [a, y, b], look: [u, y, v], fov: 64 }, { updateControls: false });
+  const pose = groundPose(a, b, from, to) || nearestPath(a, b, surveyToScene, groundPose);
+  if (pose) setCameraPose(pose, { updateControls: false });
+  else jumpTo('station', { instant: true });
 }
 
 // Save the actual view, including manual panning and zoom, for Back to map.
@@ -1735,19 +1766,20 @@ function floorHeight(x, z, yHint) {
 }
 
 function blocked(from, to) {
-  if (state.sceneKey === 'route' && !stationFloor(to.x, to.z)) {
+  if (state.sceneKey === 'route') {
     const feet = from.y - EYE;
     const floor = surfaces.walk(to.x, to.z, feet);
     if (Math.abs(floor - feet) > 0.42) return true;
-    // Do not strand a walker whose authored waypoint is within a roof ring.
-    return solidWall(...sceneToSurvey(to.x, to.z), 0.22)
-      && !solidWall(...sceneToSurvey(from.x, from.z), 0.22);
+    if (!surfaces.headroom(to.x, to.z, floor, floor + EYE)
+      || nearWall(to.x, to.z, floor, floor + EYE)) return true;
+    // The authored concourse and lobby have real doorways inside roof rings.
+    return !stationFloor(to.x, to.z) && solidWall(...sceneToSurvey(to.x, to.z), .22);
   }
   tmpV.copy(to).sub(from);
   const dist = tmpV.length();
   if (dist < 1e-4) return false;
   tmpV.multiplyScalar(1 / dist);
-  const root = state.sceneKey === 'route' ? runtime.route : runtime.corridor;
+  const root = runtime.corridor;
   raycaster.set(from, tmpV);
   raycaster.far = dist + 0.38;
   const hits = raycaster.intersectObject(root, true);
@@ -1769,8 +1801,8 @@ function walkBounds(pos) {
     pos.x = THREE.MathUtils.clamp(pos.x, EXTENT.minX + 8, EXTENT.maxX - 8);
     pos.z = THREE.MathUtils.clamp(pos.z, EXTENT.minZ + 8, EXTENT.maxZ - 8);
   } else {
-    pos.x = THREE.MathUtils.clamp(pos.x, -34, 14);
-    pos.z = THREE.MathUtils.clamp(pos.z, -10, 12);
+    pos.x = THREE.MathUtils.clamp(pos.x, -52, 14);
+    pos.z = THREE.MathUtils.clamp(pos.z, -16, 16);
   }
 }
 
@@ -1785,7 +1817,7 @@ function stepWalk(dt) {
   if (state.keys.has('KeyD') || state.keys.has('ArrowRight') || state.walkHold === 'right') ix += 1;
   if (!ix && !iz) {
     const floor = floorHeight(camera.position.x, camera.position.z, camera.position.y);
-    if (state.sceneKey === 'route' && !stationFloor(camera.position.x, camera.position.z)) {
+    if (state.sceneKey === 'route') {
       camera.position.y = floor + EYE;
     } else {
       const dy = floor + EYE - camera.position.y;
@@ -1798,23 +1830,29 @@ function stepWalk(dt) {
   const cos = Math.cos(state.yaw);
   const dx = (sin * iz + cos * ix) * speed * dt;
   const dz = (cos * iz - sin * ix) * speed * dt;
-  const next = camera.position.clone();
+  // At low frame rates a full stride can skip a short tread or thin wall.
+  const count = Math.ceil(Math.hypot(dx, dz) / .075);
+  for (let i = 0; i < count; i++) {
+    moveWalker(camera.position, dx / count, dz / count);
+  }
+  lookFromYawPitch();
+  maybeLiftTransfer();
+}
+
+function moveWalker(eye, dx, dz) {
+  const next = eye.clone();
   next.x += dx;
   next.z += dz;
   walkBounds(next);
-  const eye = camera.position.clone();
-  if (!blocked(eye, new THREE.Vector3(next.x, eye.y, next.z))) {
-    camera.position.x = next.x;
-    camera.position.z = next.z;
-  } else if (!blocked(eye, new THREE.Vector3(next.x, eye.y, eye.z))) {
-    camera.position.x = next.x;
-  } else if (!blocked(eye, new THREE.Vector3(eye.x, eye.y, next.z))) {
-    camera.position.z = next.z;
+  if (!blocked(eye, next)) {
+    eye.x = next.x;
+    eye.z = next.z;
+  } else if (dx && !blocked(eye, new THREE.Vector3(next.x, eye.y, eye.z))) {
+    eye.x = next.x;
+  } else if (dz && !blocked(eye, new THREE.Vector3(eye.x, eye.y, next.z))) {
+    eye.z = next.z;
   }
-  const floor = floorHeight(camera.position.x, camera.position.z, camera.position.y);
-  camera.position.y = floor + EYE;
-  lookFromYawPitch();
-  maybeLiftTransfer();
+  eye.y = floorHeight(eye.x, eye.z, eye.y) + EYE;
 }
 
 function maybeLiftTransfer() {
@@ -2196,6 +2234,19 @@ async function boot() {
     ...extraClearance.filter(item => item.blocksWalks),
   ]);
   const onRoad = roadSurfaceClearance(campusRoads);
+  // Grade the stair approaches against the actual University Mall terrace.
+  const central = createCentralUpperLandmarks(THREE, {
+    campusData,
+    getGroundY,
+    sampler: campusSampler,
+  });
+  indexLandings(central, surfaces);
+  const chungChi = createChungChiAcademicLandmarks(THREE, {
+    campusData,
+    getGroundY,
+    sampler: campusSampler,
+  });
+  indexLandings(chungChi, surfaces);
   const links = addConnections(THREE, campusRoads, surfaces, solidWall, onRoad);
   const onWalk = makeBuildingClearance(links);
   // A trunk can clear the road while its crown hides a stop from above.
@@ -2218,18 +2269,6 @@ async function boot() {
     getGroundY,
     surveyToScene,
   });
-  const central = createCentralUpperLandmarks(THREE, {
-    campusData,
-    getGroundY,
-    sampler: campusSampler,
-  });
-  indexLandings(central, surfaces);
-  const chungChi = createChungChiAcademicLandmarks(THREE, {
-    campusData,
-    getGroundY,
-    sampler: campusSampler,
-  });
-  indexLandings(chungChi, surfaces);
   const naUc = createNaUcLandmarks(THREE, {
     campusData,
     getGroundY,
@@ -2335,6 +2374,9 @@ async function boot() {
   // must remain outside the batches so they cannot reappear.
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   runtime.scene.updateMatrixWorld(true);
+
+  nearWall = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot],
+    new Set(runtime.route.userData.interchange.vehicles), surfaces.terrain);
 
   // Wave 12 Pass 3: all eight static outdoor layers share the route-only
   // visibility lifecycle. Consolidate them into one cross-root material pool

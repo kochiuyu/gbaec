@@ -52,9 +52,10 @@ export function createSurfaces(terrain) {
       const v = (dz * (p[b] - p[a]) - dx * (p[b + 2] - p[a + 2])) / det;
       if (v < -1e-5 || u + v > 1.00001) continue;
       const surface = p[a + 1] * (1 - u - v) + p[b + 1] * u + p[c + 1] * v;
-      // A solid terrace has no passable space underneath. Return its top
+      // Terraces and filled paths have no space underneath. Return the top
       // even on a high step so collision checks can stop at its edge.
-      if ((surface <= ceiling || f.kind === 'terrace') && surface > y) y = surface;
+      if (surface > y && (surface <= ceiling || f.kind === 'terrace'
+        || f.kind === 'path' || f.kind === 'steps')) y = surface;
     }
     return y;
   }
@@ -70,12 +71,18 @@ export function createSurfaces(terrain) {
     return height(x, z, previous + 0.42);
   }
 
+  // A low slab is an obstacle, not a tunnel. Include the thickness of
+  // the deck and the near plane when checking the walker's headroom.
+  function headroom(x, z, feet, eye) {
+    return height(x, z, eye + .3) <= feet + .42;
+  }
+
   function cameraFloor(x, z) {
     // Protect the near plane when zooming toward a steep bank.
     return Math.max(height(x, z), terrain(x + 0.15, z), terrain(x - 0.15, z),
       terrain(x, z + 0.15), terrain(x, z - 0.15)) + 0.72;
   }
 
-  return { add, addRoads, height, walk, cameraFloor, terrain,
+  return { add, addRoads, height, walk, headroom, cameraFloor, terrain,
     stats: () => ({ triangles, cells: grid.size }) };
 }
