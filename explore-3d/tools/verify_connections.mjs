@@ -129,7 +129,7 @@ assert(Math.abs(highPoint - directory.places.find(p => p.id === 55).roofY) < .01
 console.log('PASS Ho Tim footprint and height on a slope');
 
 // Check the modelled roof slab itself, excluding plant rooms and parapets.
-// These nine buildings each have a different platform on the slope.
+// These buildings each have a different platform on the slope.
 chungChi.updateMatrixWorld(true);
 for (const [id, name, surveyId] of [
   [44, 'esther-lee-block', 128868],
@@ -140,7 +140,17 @@ for (const [id, name, surveyId] of [
   [49, 'wong-foo-yuan', 336097],
   [50, 'chen-kou-bun', 336095],
   [51, 'sino-building', 336096],
+  [53, 'theology-building', 29804],
   [56, 'orchid-lodge', 30793],
+  [57, 'staff-club', 246412],
+  [58, 'elm-library', 'cuhk-moore'],
+  [60, 'fong-yun-wah-hall', 246219],
+  [61, 'fong-shu-chuen-building', 244185],
+  [62, 'staff-quarters-a', 273212],
+  [63, 'chung-chi-staff-quarters-b', 269612],
+  [64, 'chung-chi-staff-quarters-c', 120021],
+  [77, 'innoport', 'cuhk-innoport'],
+  [78, 'wen-lin-tang', 129291],
 ]) {
   const model = chungChi.getObjectByName(name);
   const slab = model.getObjectByName(name + '-roof');
@@ -148,13 +158,13 @@ for (const [id, name, surveyId] of [
   const place = directory.places.find(p => p.id === id);
   assert(Math.abs(height - place.roofY) < .01, name + ' roof ' + height);
   if (surveyId) {
-    const footprint = harbour.buildings.find(b => b.survey === surveyId);
+    const footprint = harbour.buildings.find(b => b.survey === surveyId || b.id === surveyId);
     assert.deepEqual(model.userData.ring, footprint.roofSurvey, name);
     const replacement = CHUNG_CHI_ACADEMIC_EXCLUSIONS.find(e => e.id === name);
     assert.deepEqual(replacement.ring, footprint.roofSurvey, name + " exclusion");
   }
 }
-console.log('PASS Chung Chi teaching block roofs and replacement footprints');
+console.log('PASS Chung Chi roof slabs and replacement footprints');
 
 const pk = group.userData.connections.features.find(([id]) => id === 191770423);
 assert.equal(pk[1], 54);
