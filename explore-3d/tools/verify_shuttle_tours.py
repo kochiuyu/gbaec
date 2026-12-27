@@ -625,6 +625,12 @@ def verify(browser, port, mobile):
 
     assert page.locator('h1').inner_text() == 'CUHK Campus Map'
     assert page.evaluate("__explore.getState().waypointId === 'overview' && !__explore.getState().routeOn")
+    press('#toggle-walking')
+    assert page.locator('#toggle-walking').get_attribute('aria-pressed') == 'true'
+    assert page.evaluate('__explore.getState().walkingOn && !__explore.getState().shuttleOn && layer.group.visible')
+    press('#toggle-walking')
+    assert page.locator('#toggle-walking').get_attribute('aria-pressed') == 'false'
+    assert page.evaluate('!__explore.getState().walkingOn && !layer.group.visible')
     press('#full-campus')
     assert page.evaluate("__explore.getState().waypointId === 'cuhk-overview'")
     press('#directions')
@@ -710,10 +716,13 @@ def verify(browser, port, mobile):
             print((width, height), "all overviews fit")
         press("#shuttle-tour")
     press('#drawer-toggle')
-    press('#toggle-route')
+    assert not page.locator('#control-drawer .station-walk, #toggle-route, [data-mode="guide"]').count()
+    assert page.locator('#waypoint-list [data-id="room928"]').is_visible()
+    press('#drawer-close')
+    # The station guide remains available to the playback API.
+    page.evaluate('__explore.setCampusRoutes({guide:true})')
     assert page.evaluate('__explore.getState().routeOn')
-    press('#toggle-route')
-    press('[data-mode="guide"]')
+    page.evaluate('__explore.setCampusRoutes({guide:false}); __explore.play()')
     assert page.evaluate('__explore.getState().playing && __explore.getState().guideT === 0')
     assert page.locator('#control-drawer').get_attribute('inert') is not None
     press('#guide-play')
