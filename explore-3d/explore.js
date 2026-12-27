@@ -3,6 +3,8 @@
  * Reuses the Rev 91 walkthrough scene in ./scene/walkthrough.js; video rendering stays on renderAt().
  */
 import * as THREE from 'three';
+import { bindMapControls, mapHint } from './map-controls.js';
+import { bindGroundControls } from './ground-controls.js';
 import { bindDaylight, daylight } from './daylight.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
@@ -219,7 +221,7 @@ const WAYPOINTS = [
     id: 'overview',
     kicker: 'Map',
     title: 'University Station overview',
-    help: 'Drag to rotate · Scroll or pinch to zoom',
+    help: mapHint(),
     scene: 'route',
     t: 0.7,
     orbit: { pos: [92, 108, -48], look: [-4, 2, 16], fov: 50 },
@@ -313,7 +315,7 @@ const CAMPUS_WAYPOINTS = [
     id: 'cuhk-overview',
     kicker: 'Scenic',
     title: 'CUHK campus overview',
-    help: 'Drag to rotate · Scroll or pinch to zoom',
+    help: mapHint(),
     scene: 'route',
     t: 0.7,
     campus: true,
@@ -493,8 +495,7 @@ const state = {
   yaw: 0,
   pitch: 0,
   keys: new Set(),
-  walkHold: null,
-  pointer: null,
+  stick: {x:0, z:0, run:false},
   lastTs: 0,
 };
 
@@ -581,8 +582,10 @@ function formatClock(t) {
 }
 
 function currentHelp() {
-  if (state.mode === 'orbit') return 'Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan.';
-  if (state.mode === 'walk') return 'Drag to look around. WASD or arrows to walk. On a phone, use the pad or Next landmark.';
+  if (state.mode === 'orbit') return mapHint();
+  if (state.mode === 'walk') return matchMedia('(pointer: coarse)').matches
+    ? 'Drag the stick to walk or push past the ring to run. Swipe the map to look around.'
+    : 'WASD or arrows to move. Hold Shift to run. Drag to look, or use Mouse look (M). Esc releases the mouse.';
   return 'Follow the walk from University Station to Room 928. Use the slider to skip ahead.';
 }
 
@@ -590,7 +593,10 @@ function syncModeUi() {
   repaint = true;
   syncTools();
   document.getElementById('daylight').hidden = state.mode === 'guide' || isInteriorView();
-  if (state.mode !== 'walk') state.walkHold = null;
+  if (state.mode !== 'walk') {
+    groundInput?.release();
+    els.walkPad.classList.remove('looked');
+  } else mapInput?.clear();
   els.guideBar.hidden = state.mode !== 'guide';
   els.walkPad.hidden = state.mode !== 'walk';
   updatePassage();
@@ -852,7 +858,7 @@ function configureOrbit() {
   controls.screenSpacePanning = true;
   controls.minDistance = interior ? 0.8 : 6;
   controls.maxDistance = interior ? 16 : 980;
-  controls.minPolarAngle = interior ? 0.08 : 0.12;
+  controls.minPolarAngle = interior ? 0.08 : .0001;
   controls.maxPolarAngle = interior ? Math.PI * 0.92 : Math.PI * 0.47;
   // Keep the orbit target free to sit on CYT / the lift, which lie well away from the origin.
   controls.maxTargetRadius = Infinity;
@@ -1149,7 +1155,9 @@ function campusJumpId(id) {
 
 let selectedBuilding = null;
 let placeCard;
+let mapInput, groundInput;
 const mapTools = document.getElementById('map-tools');
+const tiltButton = document.getElementById('map-tilt');
 let compassAngle;
 const compass = document.querySelector('#map-north svg');
 const walkPicker = document.getElementById('walk-picker');
@@ -1199,14 +1207,23 @@ function walkAt(pointer) {
   setMode('walk', start);
 }
 
-function adjustMap(action) {
-  if (mapTools.hidden) return;
+function beginMapGesture() {
+  controls.dispatchEvent({type:'start'});
   fly = null;
   activeOrbitFrame = null;
   state.flying = false;
   configureOrbit();
+}
+
+function adjustMap(action) {
+  if (mapTools.hidden) return;
+  beginMapGesture();
   const offset = runtime.camera.position.clone().sub(controls.target);
-  if (action === 'north') {
+  if (action === 'tilt') {
+    const s = new THREE.Spherical().setFromVector3(offset);
+    s.phi = s.phi < .02 ? Math.PI / 3.3 : controls.minPolarAngle;
+    offset.setFromSpherical(s);
+  } else if (action === 'north') {
     offset.set(0, offset.y, Math.hypot(offset.x, offset.z));
   } else {
     offset.multiplyScalar(action === 'in' ? .72 : 1/.72);
@@ -1719,7 +1736,7 @@ function setMode(mode, picked) {
     }
     els.advance.hidden = !!start;
     els.viewport.focus();
-    setStatus('Drag to look around. Use the arrow keys or the pad to move.');
+    setStatus(currentHelp());
   } else if (previous === 'walk' && returnView) {
     jumpTo(returnView.id, { instant: true });
     setCameraPose(returnView.frame);
@@ -1812,12 +1829,12 @@ function walkBounds(pos) {
 function stepWalk(dt) {
   if (state.mode !== 'walk' || state.flying) return;
   const { camera } = runtime;
-  let ix = 0;
-  let iz = 0;
-  if (state.keys.has('KeyW') || state.keys.has('ArrowUp') || state.walkHold === 'forward') iz += 1;
-  if (state.keys.has('KeyS') || state.keys.has('ArrowDown') || state.walkHold === 'back') iz -= 1;
-  if (state.keys.has('KeyA') || state.keys.has('ArrowLeft') || state.walkHold === 'left') ix -= 1;
-  if (state.keys.has('KeyD') || state.keys.has('ArrowRight') || state.walkHold === 'right') ix += 1;
+  let ix = state.stick.x;
+  let iz = state.stick.z;
+  if (state.keys.has('KeyW') || state.keys.has('ArrowUp')) iz += 1;
+  if (state.keys.has('KeyS') || state.keys.has('ArrowDown')) iz -= 1;
+  if (state.keys.has('KeyA') || state.keys.has('ArrowLeft')) ix -= 1;
+  if (state.keys.has('KeyD') || state.keys.has('ArrowRight')) ix += 1;
   if (!ix && !iz) {
     const floor = floorHeight(camera.position.x, camera.position.z, camera.position.y);
     if (state.sceneKey === 'route') {
@@ -1828,11 +1845,13 @@ function stepWalk(dt) {
     }
     return;
   }
-  const speed = 3.4 / Math.hypot(ix, iz);
+  const running = state.stick.run || state.keys.has('ShiftLeft') || state.keys.has('ShiftRight');
+  const speed = (running ? 5.8 : 3.4) / Math.max(1, Math.hypot(ix, iz));
   const sin = Math.sin(state.yaw);
   const cos = Math.cos(state.yaw);
-  const dx = (sin * iz + cos * ix) * speed * dt;
-  const dz = (cos * iz - sin * ix) * speed * dt;
+  // Camera right is forward crossed with world up.
+  const dx = (sin * iz - cos * ix) * speed * dt;
+  const dz = (cos * iz + sin * ix) * speed * dt;
   // At low frame rates a full stride can skip a short tread or thin wall.
   const count = Math.ceil(Math.hypot(dx, dz) / .075);
   for (let i = 0; i < count; i++) {
@@ -1875,6 +1894,7 @@ function updatePassage() {
   const choices = passageCard.querySelector('div');
   choices.replaceChildren();
   if (!lift) return;
+  if (groundInput?.locked()) groundInput.release();
   for (const target of passages.lifts) {
     if (target === lift || target.lift !== lift.lift) continue;
     const button = document.createElement('button');
@@ -1883,7 +1903,7 @@ function updatePassage() {
     button.onclick = () => {
       const {b,dx,dz} = target;
       state.keys.clear();
-      state.walkHold = null;
+      groundInput.stopStick();
       const x=b.x-dx, z=b.z-dz, y=surfaces.walk(x,z,b.y)+EYE;
       setCameraPose({pos:[x,y,z],look:[x-dx,y,z-dz],fov:64}, {updateControls:false});
       els.viewport.focus({preventScroll:true});
@@ -1919,7 +1939,10 @@ function advanceWaypoint() {
 
 let resetDirectory;
 function setDrawer(open) {
-  if (open) picking(false);
+  if (open) {
+    groundInput?.release();
+    picking(false);
+  }
   els.drawer.classList.toggle('is-open', open);
   els.drawer.inert = !open;
   els.drawerToggle.setAttribute('aria-expanded', String(open));
@@ -1937,7 +1960,7 @@ function bindUi(routesData) {
     setStatus(currentHelp());
     els.viewport.focus({preventScroll:true});
   }, () => setMode('walk'), shuttleTour.openBuildings);
-  for (const action of ['in','out','north']) {
+  for (const action of ['in','out','north','tilt']) {
     document.getElementById('map-' + action).addEventListener('click', () => adjustMap(action));
   }
   walkPreset.addEventListener('click', () => setMode('walk'));
@@ -2059,71 +2082,60 @@ function bindUi(routesData) {
   });
   els.advance.addEventListener('click', advanceWaypoint);
 
-  els.walkPad.querySelectorAll('[data-walk]').forEach((btn) => {
-    const start = (ev) => { ev.preventDefault(); state.walkHold = btn.dataset.walk; };
-    const end = () => { if (state.walkHold === btn.dataset.walk) state.walkHold = null; };
-    btn.addEventListener('pointerdown', start);
-    btn.addEventListener('pointerup', end);
-    btn.addEventListener('pointerleave', end);
-    btn.addEventListener('pointercancel', end);
-  });
 }
 
 function bindInput() {
-  const canvasHost = els.viewport;
-  canvasHost.addEventListener('pointerdown', (ev) => {
-    if (ev.target.closest && ev.target.closest('button')) return;
-    canvasHost.focus();
-    state.pointer = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, dragged: false, mode: state.mode };
-    if (state.mode === 'guide') {
-      state.playing = false;
-      els.playBtn.textContent = 'Play';
-    }
+  const canvas = runtime.renderer.domElement;
+  mapInput = bindMapControls({
+    canvas, controls, begin:beginMapGesture, constrain:clampOrbitTarget, adjust:adjustMap,
+    enabled:()=>state.mode==='orbit' && !isInteriorView() && !shuttleTour?.following,
+    pick:e=>{ if (!walkPicker.hidden) walkAt(e); },
   });
-  window.addEventListener('pointermove', (ev) => {
-    if (!state.pointer || ev.pointerId !== state.pointer.id) return;
-    const dx = ev.clientX - state.pointer.x;
-    const dy = ev.clientY - state.pointer.y;
-    if (Math.hypot(dx, dy) > 3) state.pointer.dragged = true;
-    if (state.mode === 'walk' || (state.pointer.mode === 'guide' && state.pointer.dragged)) {
-      if (state.pointer.mode === 'guide' && state.pointer.dragged) takeControl('walk');
-      if (state.mode === 'walk') {
-        state.yaw -= dx * 0.005;
-        state.pitch = THREE.MathUtils.clamp(state.pitch - dy * 0.004, -1.15, 1.15);
-        lookFromYawPitch();
-      }
-    } else if (state.mode === 'orbit' && state.pointer.dragged && state.flying) {
-      fly = null;
-      state.flying = false;
-      configureOrbit();
-    }
-    state.pointer.x = ev.clientX;
-    state.pointer.y = ev.clientY;
+  groundInput = bindGroundControls({
+    canvas, pad:els.walkPad, state, takeControl,
+    look(dx,dy,sensitivity) {
+      state.yaw -= dx * sensitivity;
+      state.pitch = THREE.MathUtils.clamp(state.pitch - dy * sensitivity, -1.42, 1.42);
+      lookFromYawPitch();
+    },
   });
-  window.addEventListener('pointerup', (ev) => {
-    if (!state.pointer || ev.pointerId !== state.pointer.id) return;
-    const tap = !state.pointer.dragged;
-    const wasGuide = state.pointer.mode === 'guide';
-    state.pointer = null;
-    if (tap && !walkPicker.hidden) walkAt(ev);
-    if (tap && wasGuide) takeControl(runtime.camera.position.y > 6 ? 'orbit' : 'walk');
-  });
-
-  window.addEventListener('keydown', (ev) => {
-    if (ev.code === 'Escape' && !document.querySelector('dialog[open]') && !els.drawer.classList.contains('is-open')) {
+  const walkingKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight',
+    'ArrowUp','ArrowLeft','ArrowDown','ArrowRight']);
+  window.addEventListener('keydown', ev => {
+    if (document.querySelector('dialog[open]') || els.drawer.classList.contains('is-open')) return;
+    if (ev.code === 'Escape') {
+      if (groundInput.locked()) return groundInput.release();
       if (selectedBuilding) document.getElementById('place-close').click();
       if (!walkPicker.hidden) cancelPick();
+      return;
     }
-    if (ev.target.closest('input, textarea, select, button, summary')) return;
-    state.keys.add(ev.code);
-    if (ev.code === 'Space' && state.mode === 'guide') {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (state.mode === 'walk') {
+      if (ev.code === 'KeyM' && !ev.repeat && canvas.requestPointerLock) {
+        if (groundInput.locked()) groundInput.release();
+        else document.getElementById('mouse-look').click();
+      }
+      if (walkingKeys.has(ev.code)) {
+        ev.preventDefault();
+        state.keys.add(ev.code);
+      }
+      return;
+    }
+    if (ev.target.closest('summary') || !walkPicker.hidden) return;
+    if (state.mode === 'orbit') mapInput.key(ev);
+    if (ev.code === 'Space' && state.mode === 'guide' && !ev.target.closest('button')) {
       ev.preventDefault();
       els.playBtn.click();
     }
   });
-  window.addEventListener('blur', () => {
-    state.keys.clear();
-    state.walkHold = state.pointer = null;
+  function cancelInput() {
+    groundInput.release();
+    mapInput.clear();
+  }
+  window.addEventListener('blur', cancelInput);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelInput(); });
+  document.addEventListener('focusin', e => {
+    if (e.target.closest('dialog,input,textarea,select')) cancelInput();
   });
   window.addEventListener('keyup', (ev) => state.keys.delete(ev.code));
   window.addEventListener('resize', resize);
@@ -2165,6 +2177,13 @@ function drawFrame(ts) {
   }
   updateCampusFog();
   if (!mapTools.hidden) {
+    const topDown = controls.getPolarAngle() < .02;
+    const label = topDown ? '3D' : '2D';
+    if (tiltButton.textContent !== label) {
+      tiltButton.textContent = label;
+      tiltButton.title = topDown ? 'Tilt the map' : 'View from above';
+      tiltButton.setAttribute('aria-label',tiltButton.title);
+    }
     const angle = Math.round(1000 * controls.getAzimuthalAngle()) / 1000;
     if (angle !== compassAngle) {
       compassAngle = angle;

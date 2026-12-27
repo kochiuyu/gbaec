@@ -7,7 +7,7 @@
   <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
   <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="./explore.css?bridges=1">
+  <link rel="stylesheet" href="./explore.css?controls=1">
   <script type="importmap">
   {
     "imports": {
@@ -183,7 +183,7 @@
         </div>
       </fieldset>
       <ol id="waypoint-list" class="waypoint-list"></ol>
-      <p class="drawer-help" id="mode-help">Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan.</p>
+      <p class="drawer-help" id="mode-help">Drag to pan. Right-drag to rotate or tilt. Scroll or pinch to zoom.</p>
     </aside>
 
     <div id="guide-bar" class="guide-bar" hidden>
@@ -200,16 +200,21 @@
     </div>
 
     <div id="walk-pad" class="walk-pad" hidden>
-      <strong>Drag to look around</strong>
-      <span>Hold an arrow to walk</span>
-      <button type="button" data-walk="forward" aria-label="Walk forward">▲</button>
-      <div class="walk-pad__row">
-        <button type="button" data-walk="left" aria-label="Step left">◀</button>
-        <button type="button" data-walk="back" aria-label="Walk back">▼</button>
-        <button type="button" data-walk="right" aria-label="Step right">▶</button>
+      <div id="move-stick" role="group" aria-label="Drag to move, farther to run">
+        <button type="button" data-walk="forward" aria-label="Walk forward">W</button>
+        <button type="button" data-walk="left" aria-label="Step left">A</button>
+        <button type="button" data-walk="back" aria-label="Walk back">S</button>
+        <button type="button" data-walk="right" aria-label="Step right">D</button>
+        <i aria-hidden="true"></i>
+      </div>
+      <div class="walk-keys">
+        <button type="button" id="mouse-look" title="Turn with the mouse without dragging (M)">Mouse look</button>
+        <span id="walk-help">Drag to look · Shift to run</span>
       </div>
       <button type="button" id="walk-advance" class="walk-advance">Next landmark</button>
     </div>
+    <div class="look-hint" aria-hidden="true">Swipe to look</div>
+    <div class="aim-dot" aria-hidden="true"></div>
 
     <section id="passage-card" aria-label="Indoor connection" aria-live="polite" hidden>
       <strong></strong>
@@ -235,6 +240,7 @@
       <button type="button" id="map-north" title="Face north" aria-label="Face north">
         <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 9 17l7-2 7 2Z" fill="#c43948"/><path d="m16 31-7-14 7-2 7 2Z" fill="#9fa3b4"/></svg>
       </button>
+      <button type="button" id="map-tilt" title="View from above" aria-label="View from above">2D</button>
       <button type="button" id="map-in" aria-label="Zoom in" title="Zoom in">+</button>
       <button type="button" id="map-out" aria-label="Zoom out" title="Zoom out">−</button>
     </div>
@@ -251,7 +257,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3"/></svg>
       Full campus
     </button>
-    <p id="status-line" class="status-line">Drag to rotate · Scroll or pinch to zoom</p>
+    <p id="status-line" class="status-line">Drag to pan · Scroll or pinch to zoom</p>
   </main>
 
   <dialog id="trip-dialog" aria-labelledby="trip-title">
@@ -288,7 +294,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?indoor=1').catch(error => {
+    import('./explore.js?controls=1').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =
