@@ -37,6 +37,33 @@ def verify_ground_walk(page, press, mobile):
           for (let i=0; i<55; i++) stepWalk(.05);
           if (!(p.x > -20.4 && p.x < -16)) throw Error('Station wall ' + p.x);
 
+          // Walk uphill and downhill through the mouths, using the same
+          // movement and collision tests as keyboard and joystick input.
+          for (const [a,b] of [
+            [[-26.3,1705.1],[-30,1696]],  // Library Boulevard
+            [[308.1,1856],[309.2,1846.5]],  // Chung Chi Road
+            [[446,1816],[439,1809]],  // Clinic Road
+            [[192,1593],[196,1600]],  // United Road
+            [[235,1193],[229,1185]],  // Residence Road
+            [[354,2239.7],[344,2243.9]],  // Ho Tim link
+            [[794,1944.7],[805,1943.5]],  // University Avenue roundabout
+          ]) {
+            for (const [from,to] of [[a,b],[b,a]]) {
+              const [u,v]=surveyToScene(...from), [r,s]=surveyToScene(...to);
+              const startY=surfaces.height(u,v,Infinity,'campus-roads');
+              p.set(u,startY+1.62,v);
+              const n=Math.ceil(Math.hypot(r-u,s-v)/.12);
+              for (let i=1;i<=n;i++) {
+                const x=u+(r-u)*i/n, z=v+(s-v)*i/n;
+                const y=p.y;
+                advance(x,z);
+                const road=surfaces.height(x,z,Infinity,'campus-roads');
+                if (!Number.isFinite(road) || Math.abs(p.y-y)>.12 || Math.abs(p.y-road-1.62)>.13)
+                  throw Error('Uneven junction at '+[from,to,i,p.y,y,road]);
+              }
+            }
+          }
+
           // Each leg uses the previous step's actual pose, including on turns.
           const ids = [191770423,217711451,217711476,217711478,696387725,230131246,
                        1424900705,230238514,219389533,923320397,948693808,170336286];

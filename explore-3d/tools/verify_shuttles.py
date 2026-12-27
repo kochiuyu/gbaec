@@ -30,7 +30,56 @@ def instrument(route):
     script = script.replace("requestAnimationFrame(tick);", "")
     script = script.replace("roadGeometry: campusRoads.", "roadGeometry: window.deck = campusRoads.")
     script = script.replace("window.__ready = true;", "window.layer = campusRoutes; window.__ready = true;")
+    marker = "const onRoad = roadSurfaceClearance(campusRoads);"
+    script = script.replace(marker, "window.roadCheck = (" + ROAD_CHECK + ")(); " + marker)
     route.fulfill(body=script, content_type="application/javascript")
+
+
+def instrument_roads(route):
+    script = (ROOT / "campus-roads.js").read_text()
+    marker = "fitRoadMouths(sections, getGroundY);"
+    assert script.count(marker) == 1
+    script = script.replace(marker, marker + " window.sections = sections;")
+    route.fulfill(body=script, content_type="application/javascript")
+
+
+ROAD_CHECK = """() => {
+    const { height, terrain } = surfaces;
+    const asphalt = (x,z) => height(x,z,Infinity,'campus-roads');
+    let count = 0, underpass = 0, maxGap = 0, maxPaint = 0;
+    for (const {way, samples} of window.sections) {
+        for (const [i, {frame: f, h}] of samples.entries()) {
+            // Move an endpoint just inside the Float32 mesh boundary.
+            const next = i === 0 ? samples[1] : i === samples.length-1 ? samples[i-1] : samples[i];
+            const x = f.x + .001*(next.frame.x-f.x), z = f.z + .001*(next.frame.z-f.z);
+            const y = asphalt(x,z);
+            if (!Number.isFinite(y) || terrain(x,z) > h.deck+.001 || solidWall(f.e,f.s,.22))
+                throw Error('Missing, buried or obstructed road ' + [way,i]);
+            count++;
+            if (way === '843154080' && y-h.deck > 3.5) {
+                underpass++;
+                if (Math.abs(height(x,z,h.deck+.1,'campus-roads')-h.deck) > .01) throw Error('Missing underpass');
+                continue;
+            }
+            maxGap = Math.max(maxGap, Math.abs(y-h.deck));
+            if (Math.abs(y-h.deck) > .03 || height(x,z,h.deck+2)-y > .12)
+                throw Error('Road or kerb step ' + [way,i,y,h.deck]);
+        }
+    }
+    const white = campusRoads.getObjectByName('campus-road-white').geometry.attributes.position;
+    for (let i=0; i<white.count; i++) {
+        const x = white.getX(i), z = white.getZ(i);
+        let y = asphalt(x,z);
+        // Paint and asphalt are separately rounded at open ends and triangle seams.
+        if (white.getY(i)-y > .03) {
+            y = Math.max(y, asphalt(x+.001,z), asphalt(x-.001,z), asphalt(x,z+.001), asphalt(x,z-.001));
+        }
+        if (!Number.isFinite(y) || white.getY(i)-y > .03)
+            throw Error('Floating white marking ' + [i,x,z,white.getY(i)-y]);
+        maxPaint = Math.max(maxPaint,white.getY(i)-y);
+    }
+    return {count, underpass, maxGap, maxPaint, paintVertices: white.count};
+}"""
 
 
 TRIP = """id => {
@@ -72,9 +121,13 @@ TRIP = """id => {
 def verify(browser, port):
     page = browser.new_page()
     page.route("**/explore.js*", instrument)
+    page.route("**/campus-roads.js*", instrument_roads)
     page.goto(f"http://127.0.0.1:{port}/", wait_until="domcontentloaded")
     page.wait_for_function("window.__ready || window.__error", timeout=240000)
     assert page.evaluate("window.__ready"), page.evaluate("String(window.__error)")
+    stats = page.evaluate("window.roadCheck")
+    print("Road deck and markings", stats)
+    assert stats["count"] > 39000 and stats["underpass"] > 0 and stats["paintVertices"] > 0
     page.locator("#toggle-shuttle").click()
     assert page.locator("#shuttle-panel").is_visible()
     vertices, indices = page.evaluate("[deck.attributes.position.array.join(','), deck.index.array.join(',')]")
