@@ -44,6 +44,9 @@ export function createSurfaces(terrain) {
     const bucket = grid.get(key(cell(x), cell(z)));
     if (!bucket) return y;
     for (const f of bucket) {
+      // Indoor slabs participate in step and headroom tests. Leave the
+      // outdoor height and journey preview independent of floors overhead.
+      if (f.kind === 'passage' && !kind && ceiling === Infinity) continue;
       if (f.kind === omit || (kind && f.kind !== kind)) continue;
       const { vertices: p, a, b, c, det } = f;
       const dx = x - p[a], dz = z - p[a + 2];
@@ -77,12 +80,16 @@ export function createSurfaces(terrain) {
     return height(x, z, eye + .3) <= feet + .42;
   }
 
+  function inPassage(x,z,feet) {
+    return Math.abs(height(x,z,feet + .42,'passage') - feet) <= .42;
+  }
+
   function cameraFloor(x, z) {
     // Protect the near plane when zooming toward a steep bank.
     return Math.max(height(x, z), terrain(x + 0.15, z), terrain(x - 0.15, z),
       terrain(x, z + 0.15), terrain(x, z - 0.15)) + 0.72;
   }
 
-  return { add, addRoads, height, walk, headroom, cameraFloor, terrain,
+  return { add, addRoads, height, walk, headroom, inPassage, cameraFloor, terrain,
     stats: () => ({ triangles, cells: grid.size }) };
 }

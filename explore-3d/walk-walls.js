@@ -9,7 +9,7 @@ export function createWalkWalls(THREE, roots, skip, terrain) {
   const grid = new Map();
   const a = new THREE.Vector3(), b = a.clone(), c = a.clone();
 
-  function add(p, q, r) {
+  function add(p, q, r, indoor, cut) {
     // p and q form a vertical edge, r is at the other end of this panel.
     const dx = r.x - p.x, dz = r.z - p.z;
     const length2 = dx * dx + dz * dz;
@@ -17,8 +17,8 @@ export function createWalkWalls(THREE, roots, skip, terrain) {
     const bottom = Math.min(p.y, q.y), top = Math.max(p.y, q.y);
     if (top - bottom < .55) return;
     // Avoid retaining thousands of upper-storey windows and fins.
-    if (length2 < 36 && bottom > terrain(p.x, p.z) + 10) return;
-    const wall = { x: p.x, z: p.z, dx, dz, length2, bottom, top };
+    if (!indoor && !cut && length2 < 36 && bottom > terrain(p.x, p.z) + 10) return;
+    const wall = { x: p.x, z: p.z, dx, dz, length2, bottom, top, tip: cut ? r.y : null };
     for (let i = cell(Math.min(p.x, r.x) - radius); i <= cell(Math.max(p.x, r.x) + radius); i++) {
       for (let j = cell(Math.min(p.z, r.z) - radius); j <= cell(Math.max(p.z, r.z) + radius); j++) {
         const id = key(i, j);
@@ -34,6 +34,8 @@ export function createWalkWalls(THREE, roots, skip, terrain) {
     if (!obj.visible && obj.name !== 'cyt-walkthrough-interior' && !roots.includes(obj)) return;
     if (obj.isMesh && !obj.isInstancedMesh) {
       const { index, attributes, parameters } = obj.geometry;
+      const cut = obj.userData.hasOpenings;
+      const indoor = obj.parent?.name === 'bridge-passages';
       const v = attributes.position;
       if (v && !(parameters?.height < .55 && obj.geometry.type === 'BoxGeometry')) {
         const read = (p, i) => p.fromBufferAttribute(v, index ? index.getX(i) : i).applyMatrix4(obj.matrixWorld);
@@ -42,9 +44,9 @@ export function createWalkWalls(THREE, roots, skip, terrain) {
           read(a, i);
           read(b, i+1);
           read(c, i+2);
-          if (vertical(a, b)) add(a, b, c);
-          else if (vertical(b, c)) add(b, c, a);
-          else if (vertical(c, a)) add(c, a, b);
+          if (vertical(a, b)) add(a, b, c, indoor, cut);
+          else if (vertical(b, c)) add(b, c, a, indoor, cut);
+          else if (vertical(c, a)) add(c, a, b, indoor, cut);
         }
       }
     }
@@ -59,7 +61,12 @@ export function createWalkWalls(THREE, roots, skip, terrain) {
       if (w.top <= feet + .42 || w.bottom >= eye + .08) continue;
       const u = x - w.x, v = z - w.z;
       const t = Math.max(0, Math.min(1, (u*w.dx + v*w.dz) / w.length2));
-      if ((u - t*w.dx)**2 + (v - t*w.dz)**2 < radius**2) return true;
+      if ((u - t*w.dx)**2 + (v - t*w.dz)**2 >= radius**2) continue;
+      // After cutting a doorway a triangle may still span the opening
+      // horizontally. Only its actual vertical interval is solid here.
+      if (w.tip !== null && (w.top + t*(w.tip - w.top) <= feet + .42
+        || w.bottom + t*(w.tip - w.bottom) >= eye + .08)) continue;
+      return true;
     }
     return false;
   };

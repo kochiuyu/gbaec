@@ -26,7 +26,7 @@ def instrument(route):
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
             surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey,
-            state, pathHeight, stepWalk, startOutsideBuilding, solidWall, nearWall, corridor: runtime.corridor,
+            state, pathHeight, stepWalk, startOutsideBuilding, solidWall, nearWall, passages, corridor: runtime.corridor,
             frame: () => tick(performance.now())});
         window.__ready = true;""")
     route.fulfill(body=script, content_type="application/javascript")

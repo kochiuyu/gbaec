@@ -85,6 +85,63 @@ def verify_ground_walk(page, press, mobile):
               }
             }
           }
+          // Traverse both ways, including the bends inside the buildings.
+          // The two engineering bridges enter different levels at Ho Sin-Hang.
+          const spans = [
+            ['Engineering', [758,759,1061,1062,3970], 39.33],
+            ['New Engineering', [3970,760,761,3882,3883], 48.02],
+            ['Mong north', [1247,756,755,3884,3883], 33.24],
+            ['Mong east', [579,3883], 27.75],
+            ['Lee Shau Kee', [164,1060,3885], 62.1],
+            ['Lee east', [151,1471,3885], 56.43],
+            ['Chan', [1542,1543,1609,3879,3878,1963], 66.96],
+            ['Kunkle', [3359,3356,3355,3354,[-116.25,-255.85]], 23.45],
+            ['Shaw', [4296,4297,[-536.5,-608.4],[-539,-621],[-546.15,-625],[-546.15,-638],[-543.55,-642]], 30.78],
+            ['Shaw north', [4075,4233,[-543.55,-642]], 18.72],
+          ];
+          for (const [name,ids,level] of spans) {
+            const path = ids.map(i => Array.isArray(i) ? i : surveyToScene(...nodes[i]));
+            // Stop just short of the solid rear wall or lift doors.
+            function trim(i,j) {
+              const a=path.at(i), b=path.at(j);
+              const t=.65/Math.hypot(b[0]-a[0],b[1]-a[1]);
+              for(let k=0;k<2;k++) a[k]+=(b[k]-a[k])*t;
+            }
+            if(name !== 'Chan') trim(-1,-2);
+            if(name === 'New Engineering') trim(0,1);
+            for (const order of [path,path.slice().reverse()]) {
+              const [x,z] = order[0];
+              const indoor=surfaces.height(x,z,level+.6,'passage');
+              p.set(x,Math.max(indoor,surfaces.height(x,z))+1.62,z);
+              let entered=false;
+              for(let j=1;j<order.length;j++) {
+                const [a,b]=order[j-1], [c,d]=order[j];
+                const n=Math.ceil(Math.hypot(c-a,d-b)/.11);
+                for (let i=1;i<=n;i++) {
+                  const u=a+(c-a)*i/n, v=b+(d-b)*i/n;
+                  const previous=p.y;
+                  advance(u,v);
+                  const expected = surfaces.height(u,v,level+.6,'passage');
+                  if (Number.isFinite(expected)) {
+                    if(p.y < expected+1.60 || p.y > expected+2.04) throw Error(name+' lost corridor');
+                    entered=true;
+                  }
+                  if(Math.abs(p.y-previous)>.421) throw Error(name+' discontinuity');
+                }
+              }
+              if(!entered) throw Error(name+' missed interior');
+            }
+          }
+          // The survey mask opens only inside the actual corridors.
+          for(const {b,dx,dz,half} of passages.lifts) {
+            for(const side of [0,-1,1]) {
+              p.set(b.x-dx,b.y+1.62,b.z-dz);
+              state.yaw=Math.atan2(dx,dz)+side*Math.PI/2;
+              for(let j=0;j<14;j++) stepWalk(.05);
+              const distance=Math.hypot(p.x-b.x+dx,p.z-b.z+dz);
+              if(distance >= (side ? half : 1) || distance < .35) throw Error('Lobby wall '+distance);
+            }
+          }
           const doors=Object.keys(access).filter(k=>k.startsWith('place-'));
           for(const key of doors){
             startOutsideBuilding(walkingStart(key));
@@ -104,5 +161,26 @@ def verify_ground_walk(page, press, mobile):
         else:
             page.keyboard.up("ArrowUp")
     assert page.evaluate("!state.walkHold && !state.keys.has('ArrowUp')")
+    # Visit every destination through actual click/touch controls.
+    lifts = page.evaluate("passages.lifts.map(({lift,to})=>[lift,to])")
+    assert len(lifts) == 9
+    for i, (group, name) in enumerate(lifts):
+        page.evaluate("""i=>{
+          const {b,dx,dz}=passages.lifts[i];
+          cam.position.set(b.x-dx*1.8,b.y+1.62,b.z-dz*1.8);
+          frame();
+        }""", i)
+        for j, (key, dest) in enumerate(lifts):
+            if key != group or j == i:
+                continue
+            press(f'#passage-card button:text-is("Lift to {dest}")')
+            assert page.evaluate("""j=>{
+              const {b,dx,dz}=passages.lifts[j], p=cam.position;
+              frame();
+              return Math.hypot(p.x-b.x+dx,p.z-b.z+dz)<.01 && Math.abs(p.y-b.y-1.62)<.35
+                && Math.sin(state.yaw)*dx + Math.cos(state.yaw)*dz < -.99
+                && !nearWall(p.x,p.z,p.y-1.62,p.y);
+            }""", j), (name, dest)
+            press(f'#passage-card button:text-is("Lift to {name}")')
     press('[data-mode="orbit"]')
     print("Continuous ground walking passed", result[0], "steps and", result[1], "entrances")

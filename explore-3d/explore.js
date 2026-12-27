@@ -14,12 +14,12 @@ import {
   cameraPose,
   renderExplore,
 } from './scene/walkthrough.js';
-import { addConnections, indexLandings, journeySurface } from './campus-links.js?walk=2';
-import { createSurfaces } from './campus-surfaces.js?walk=2';
+import { addConnections, indexLandings, journeySurface } from './campus-links.js?bridges=1';
+import { createSurfaces } from './campus-surfaces.js?bridges=1';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js?walk=2';
-import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js';
+import { createChungChiAcademicLandmarks } from './landmarks/chung-chi-academic.js?bridges=1';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
@@ -36,7 +36,7 @@ import {
 } from './landmarks/harbour-exteriors.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js?walk=2';
-import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
+import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js?bridges=1';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import {
   SHAW_WEST_EXCLUSIONS,
@@ -54,7 +54,8 @@ import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
-import { createWalkWalls } from './walk-walls.js';
+import { buildPassages } from './bridge-passages.js';
+import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
 import scienceParkExteriors from './data/science-park-exteriors.json' with { type: 'json' };
@@ -506,7 +507,7 @@ let corridorRibbon = null;
 let campusRoot = null;
 let campusSampler = null;
 let sunlight = daylight.morning;
-let surfaces, solidWall, pathHeight, nearWall;
+let passages, surfaces, solidWall, pathHeight, nearWall;
 let landmarkRoot = null;
 let staticBatchRoot = null;
 let campusRoutes = null;
@@ -592,6 +593,7 @@ function syncModeUi() {
   if (state.mode !== 'walk') state.walkHold = null;
   els.guideBar.hidden = state.mode !== 'guide';
   els.walkPad.hidden = state.mode !== 'walk';
+  updatePassage();
   els.help.textContent = currentHelp();
   document.querySelectorAll('.waypoint-list button').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.id === state.waypointId);
@@ -1649,7 +1651,7 @@ function applyGuideTime(t) {
 
 function groundPose(x, z, from, to) {
   const feet = pathHeight(x, z, from, to);
-  if (solidWall(...sceneToSurvey(x, z), .22) || nearWall(x, z, feet, feet + EYE)
+  if ((!surfaces.inPassage(x,z,feet) && solidWall(...sceneToSurvey(x, z), .22)) || nearWall(x, z, feet, feet + EYE)
     || !surfaces.headroom(x, z, feet, feet + EYE)
     || Math.abs(surfaces.walk(x, z, feet) - feet) > .42) return false;
   // Face an open stretch of path so the first forward step leaves the door.
@@ -1773,7 +1775,8 @@ function blocked(from, to) {
     if (!surfaces.headroom(to.x, to.z, floor, floor + EYE)
       || nearWall(to.x, to.z, floor, floor + EYE)) return true;
     // The authored concourse and lobby have real doorways inside roof rings.
-    return !stationFloor(to.x, to.z) && solidWall(...sceneToSurvey(to.x, to.z), .22);
+    return !stationFloor(to.x, to.z) && !surfaces.inPassage(to.x,to.z,floor)
+      && solidWall(...sceneToSurvey(to.x, to.z), .22);
   }
   tmpV.copy(to).sub(from);
   const dist = tmpV.length();
@@ -1853,6 +1856,38 @@ function moveWalker(eye, dx, dz) {
     eye.z = next.z;
   }
   eye.y = floorHeight(eye.x, eye.z, eye.y) + EYE;
+}
+
+const passageCard = document.getElementById('passage-card');
+let shownHall, shownLift;
+function updatePassage() {
+  const {current, lift} = state.mode === 'walk' && state.sceneKey === 'route'
+    ? passages.locate(runtime.camera.position, EYE) : {};
+  if (current === shownHall && lift === shownLift) return;
+  shownHall = current;
+  shownLift = lift;
+  passageCard.hidden = !current;
+  if (!current) return;
+  passageCard.querySelector('strong').textContent = current.title;
+  const choices = passageCard.querySelector('div');
+  choices.replaceChildren();
+  if (!lift) return;
+  for (const target of passages.lifts) {
+    if (target === lift || target.lift !== lift.lift) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Lift to ' + target.to;
+    button.onclick = () => {
+      const {b,dx,dz} = target;
+      state.keys.clear();
+      state.walkHold = null;
+      const x=b.x-dx, z=b.z-dz, y=surfaces.walk(x,z,b.y)+EYE;
+      setCameraPose({pos:[x,y,z],look:[x-dx,y,z-dz],fov:64}, {updateControls:false});
+      els.viewport.focus({preventScroll:true});
+      updatePassage();
+    };
+    choices.append(button);
+  }
 }
 
 function maybeLiftTransfer() {
@@ -2134,6 +2169,7 @@ function drawFrame(ts) {
     }
   }
   stepWalk(dt);
+  updatePassage();
   if (campusRoutes && campusRoutes.update) {
     campusRoutes.update(dt, {
       time: ts,
@@ -2375,6 +2411,7 @@ async function boot() {
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   runtime.scene.updateMatrixWorld(true);
 
+  passages = buildPassages(THREE, landmarkRoot, surfaces, surveyToScene);
   nearWall = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot],
     new Set(runtime.route.userData.interchange.vehicles), surfaces.terrain);
 

@@ -7,7 +7,7 @@
   <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
   <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="./explore.css?walk=2">
+  <link rel="stylesheet" href="./explore.css?bridges=1">
   <script type="importmap">
   {
     "imports": {
@@ -211,6 +211,12 @@
       <button type="button" id="walk-advance" class="walk-advance">Next landmark</button>
     </div>
 
+    <section id="passage-card" aria-label="Indoor connection" aria-live="polite" hidden>
+      <strong></strong>
+      <span>Approximate indoor layout</span>
+      <div></div>
+    </section>
+
     <section id="place-card" aria-labelledby="place-title" hidden>
       <button id="place-close" type="button" aria-label="Close building details">×</button>
       <h2 id="place-title"></h2>
@@ -282,7 +288,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?walk=2').catch(error => {
+    import('./explore.js?bridges=1').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

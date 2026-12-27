@@ -824,13 +824,13 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
   bridge.rotation.y = Math.atan2(x1 - x0, z1 - z0);
   const length = Math.hypot(x1 - x0, z1 - z0) + 1.3;
   box(THREE, bridge, 2.36, 0.23, length, mats.concrete, 0, -0.115, 0).userData.walkDeck = true;
-  box(THREE, bridge, 2.54, 0.15, length, mats.canopy, 0, 1.74, 0);
+  box(THREE, bridge, 2.54, 0.15, length, mats.canopy, 0, 2.39, 0);
   for (const side of [-1, 1]) {
     const x = side * 1.11;
-    box(THREE, bridge, 0.08, 1.62, length, mats.glassLite, x, 0.83, 0, false);
+    box(THREE, bridge, 0.08, 2.30, length, mats.glassLite, x, 1.16, 0, false);
     box(THREE, bridge, 0.13, 0.12, length, mats.metal, x, 0.58, 0);
     for (let k = 1; k < 8; k++) {
-      box(THREE, bridge, 0.14, 1.73, 0.12, mats.tileGrey, x, 0.86, (k / 8 - 0.5) * length);
+      box(THREE, bridge, 0.14, 2.34, 0.12, mats.tileGrey, x, 1.17, (k / 8 - 0.5) * length);
     }
   }
   group.add(bridge);
