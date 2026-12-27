@@ -64,6 +64,23 @@ def verify_ground_walk(page, press, mobile):
             }
           }
 
+          // Follow full turns in Ground view, including split arcs at Shaw,
+          // the hillside approach to Hall 1 and the hotel service road.
+          for (const [e,s,r] of [[-299.4,1380.2,10], [800.1,1642.6,9.5],
+                                 [90.25,1039.1,10.5], [723.31,2660.93,8.9]]) {
+            const [cx,cz] = surveyToScene(e,s);
+            const bed = surfaces.height(cx,cz,Infinity,'campus-road-islands');
+            for (let i=0; i<=320; i++) {
+              const a = i*Math.PI/160;
+              const [x,z] = surveyToScene(e+r*Math.cos(a),s+r*Math.sin(a));
+              const road = surfaces.height(x,z,Infinity,'campus-roads');
+              if (!(Math.abs(bed-road-.1)<.01)) throw Error('Missing turn or island at '+[e,s,i]);
+              if (!i) p.set(x,road+1.62,z);
+              else advance(x,z);
+              if (Math.abs(p.y-road-1.62)>.13) throw Error('Step on turn at '+[e,s,i,p.y,road]);
+            }
+          }
+
           // Each leg uses the previous step's actual pose, including on turns.
           const ids = [191770423,217711451,217711476,217711478,696387725,230131246,
                        1424900705,230238514,219389533,923320397,948693808,170336286];

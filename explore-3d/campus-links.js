@@ -156,7 +156,7 @@ function gradeLakeSteps(run, surfaces, landing) {
 
 // Bridge profiles use graded bearings and preserve vehicle headroom.
 // Terrain is a 20 m grid, so intermediate elevations are approximations.
-function grade(run, bridge, stair, surfaces, id) {
+function grade(run, bridge, stair, surfaces, id, endLanding = -Infinity) {
   const terrain = surfaces.terrain;
   const end = run.at(-1);
   // Chan Bridge meets the side of a sloping path. Keep both directions
@@ -175,7 +175,7 @@ function grade(run, bridge, stair, surfaces, id) {
     const portal = id === 188010214;
     const north = portal || id === 188010215 || id === 230238510;
     const landing = Math.max(run[0].y, run[0].road + .05);
-    let left = landing, right = end.y;
+    let left = landing, right = Math.max(end.y, endLanding);
     for (const p of run) {
       // Respect the road grade along the entire crossing, including the two
       // edges of the deck. No columns are placed in the carriageway.
@@ -344,6 +344,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
+  let mongLanding;
   function emit(link, landing) {
     // These paths run on retaining walls above the reclaimed shore.
     // Keep the road joint open and guard the exposed section like a bridge.
@@ -364,7 +365,8 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
     if (run.length < 2) return;
     if (landing) gradeLakeSteps(run, surfaces, landing);
     else if (fitted) run = fitLanding(link, run, surfaces);
-    else grade(run, bridge, stair, surfaces, link.id);
+    else grade(run, bridge, stair, surfaces, link.id, link.id === 136995431 ? mongLanding : undefined);
+    if (link.id === 1349568930) mongLanding = Math.max(run[0].y, run[1].y);
     let metres = 0, count = 0, last = -10, start = true;
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1], b = run[i], x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
@@ -451,7 +453,12 @@ export function addConnections(THREE, group, surfaces, blocked, clearance) {
       stats.features.push([link.id, count, Math.round(metres)]);
     }
   }
+  // The first tread at node 756 moves with the grade of University
+  // Avenue. Fit the Mong bridge to it while keeping the indoor end fixed.
+  const mongStairs = links.find(link => link.id === 1349568930);
+  emit(mongStairs);
   for (const link of links) {
+    if (link === mongStairs) continue;
     if (link.id === 218318692) {
       // Library Boulevard rises to meet Central Avenue. Fit just the
       // west arm from the kerb to Lee Shau Kee's east corridor threshold.
