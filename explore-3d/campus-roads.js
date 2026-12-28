@@ -363,6 +363,12 @@ const POMMERENKE_BRIDGE = '230129217';
 const POMMERENKE_TURN = [403.6, 1991.2];
 const MOORE_DRIVE = '230129222';
 const MOORE_TURN = [488.3, 2072.2];
+// Residential service drives have tighter clearances than the main
+// roads. Half widths in survey metres, keeping the full wall setback.
+const ESTATE_DRIVES = new Map([
+  ['599638043', 2.6], ['655057312', 2.6], ['688206553', 1.95],
+  ['723796952', 1.95], ['751038766', 2.3], ['751038769', 1.95],
+]);
 const POND_NORTH = '33278102';
 const POND_RESIDENTIAL = '33412221';
 const POND_SOUTH = '33278107';
@@ -1694,6 +1700,16 @@ function fitCampusRoad(id, line) {
       [331, 2288], [324, 2275], [319, 2270], [309.5, 2264.8], [305.5, 2260.5],
       [292.1, 2238.1], [280, 2217.2], line.at(-1)];
   }
+  if (id === '655057312') {
+    // The long OSM chord crosses the northern row of houses. Follow
+    // the lane between the two rows in the Lands Department aerial.
+    return [
+      line[0], [-347, 2281], [-341, 2279], [-336, 2276], [-332, 2275],
+      [-326, 2276], [-311, 2285], [-304, 2289], [-296, 2297], [-281.5, 2311],
+      [-273, 2330], [-261, 2349], [-253, 2355.5], [-244, 2360], [-223, 2367],
+      [-194, 2372], [-164, 2377], [-141, 2381], [-121, 2384], [-110, 2386], line.at(-1),
+    ];
+  }
   if (id === POND_SOUTH) {
     // Balance the spacing of the control points before the long straight.
     return [...line.slice(0, 6), [427, 2316], [409, 2302], [400, 2293],
@@ -1805,6 +1821,22 @@ function fitCampusRoad(id, line) {
     return [...line.slice(0, 4), [-342, 1409.8], [-333.8, 1405.1], [-316, 1395.4], SHAW_WEST];
   }
   return line;
+}
+
+// The estate lanes alternate short corners with straights up to 48 m.
+// Limit spline control spacing so the inner kerb cannot double back
+// around a house, leaving disconnected fragments after clearance checks.
+function estateControls(line) {
+  const points = [line[0]];
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i];
+    const steps = Math.ceil(hypot2(...a, ...b) / 6);
+    for (let k = 1; k < steps; k++) {
+      points.push([lerp(a[0], b[0], k / steps), lerp(a[1], b[1], k / steps)]);
+    }
+    points.push(b);
+  }
+  return points;
 }
 
 function smoothResample(line, step = STEP_M, keepCorners = false) {
@@ -2530,6 +2562,7 @@ function inStationJunction(e, s) {
 }
 
 function inOpenJunction(e, s) {
+  if (hypot2(e, s, -300.9, 2538.4) < 5) return true;
   if (hypot2(e, s, -400.8, 1761.7) < 11) return true;
   if (hypot2(e, s, 659.7, 2177.5) < 6 || hypot2(e, s, 618.9, 2414.7) < 1.6) return true;
   // The outer pavement of these hillside streets used to span the
@@ -2948,6 +2981,7 @@ function fitRoadMouths(sections, getGroundY) {
     [498.4, 1623.8, 4.5, NEW_ASIA_NORTH, NEW_ASIA_SOUTH, CHENG_MING_LINK],
     [-163.8, 2021.3, 4.5, HIGH_VIEW, HIGH_VIEW_GATE],
     [-160.8, 1721.9, 4.5, FUNG_KING_HEY_DRIVE, LEUNG_KAU_KUI_LOOP],
+    [-300.9, 2538.4, 4.6, '751038766', '751038769'],
     [-324.5, 2638.7, 4.75, '214589614', '688206553'],
     [...CLINIC_CENTRE, 10, CLINIC_CIRCLE, CLINIC_SOUTH, CLINIC_NORTH],
     [983, 1670, 5.5, BRIDGE_EAST, '134820399', BIOTECHNOLOGY_SOUTH],
@@ -3107,12 +3141,76 @@ function buildChakSpan(buffers, frames, getGroundY, opts, deckOf) {
   }
 }
 
+// A named street can change OSM ways or split around a traffic island.
+// At the join, use the same cross section for both ends. Blend the
+// transverse vector over the approach, keeping the surveyed centreline.
+function fitStreetEnds(sections) {
+  const byWay = new Map(sections.map(r => [r.way, r]));
+  function join(way, end, other, otherEnd, metres = 10) {
+    const road = byWay.get(way), next = byWay.get(other);
+    if (!road || !next) return;
+    const a = road.frames.at(end), b = next.frames.at(otherEnd);
+    if (hypot2(a.e, a.s, b.e, b.s) > .01) return;
+    const ratio = (end === otherEnd ? -1 : 1) * next.half / road.half;
+    for (const f of road.frames) {
+      const t = Math.abs(f.dist - a.dist) / (metres * SCALE);
+      if (t >= 1) continue;
+      f.nx = lerp(b.nx * ratio, f.nx, t);
+      f.nz = lerp(b.nz * ratio, f.nz, t);
+      f.edgeScale = Math.hypot(f.nx, f.nz);
+    }
+    // These ends continue the same street. Only the crossing arms
+    // should interrupt the outside kerb or the through lane markings.
+    (road.continues ??= new Set()).add(next);
+    (next.continues ??= new Set()).add(road);
+  }
+
+  join(CENTRAL_AVENUE_WEST, 0, CENTRAL_AVENUE_NORTH, -1);
+  join(CENTRAL_AVENUE_WEST, -1, CENTRAL_OUTER, 0);
+  join(CENTRAL_AVENUE_EAST, -1, CENTRAL_AVENUE_NORTH, 0);
+  join(POND_NORTH, 0, POND_THROUGH, -1);
+  join(POND_SOUTH, -1, POND_THROUGH, 0);
+  join(POND_SOUTH, 0, STATION_WEST, -1, 16);
+  join(UNIVERSITY_APPROACH, -1, UPPER_AVENUE, 0);
+  join(CHUNG_CHI_LOWER, -1, CHUNG_CHI_MIDDLE, 0);
+  join(RESIDENCE_SOUTH, -1, RESIDENCE_MAIN, 0);
+
+  // Flaring both one-way arms to the stem keeps the mouth wide enough
+  // for two vehicles until the traffic island separates their paths.
+  join(AVENUE_IN.id, -1, UNIVERSITY_APPROACH, 0, 22);
+  join(AVENUE_OUT, 0, UNIVERSITY_APPROACH, 0, 22);
+  join(MAIN_GATE_IN, 0, MAIN_GATE_RAMP.id, 0);
+  join(MAIN_GATE_OUT.id, -1, MAIN_GATE_RAMP.id, 0);
+  join(MAIN_GATE_IN, -1, UPPER_AVENUE, -1);
+  join(MAIN_GATE_OUT.id, 0, UPPER_AVENUE, -1);
+  join(UNITED_OUT.id, 0, UNITED_ROAD, 0);
+  join('1560458325', -1, UNITED_ROAD, 0);
+  join(RESIDENCE_OUT.id, -1, RESIDENCE_SOUTH, 0, 7);
+  join('1560458327', 0, RESIDENCE_SOUTH, 0, 7);
+}
+
+// Paving is continuous along these streets even where the two-way
+// carriageway is slightly narrower than the default sidewalk threshold.
+const PAVED_STREETS = new Set([
+  CENTRAL_AVENUE_NORTH, CENTRAL_AVENUE_EAST, CENTRAL_OUTER, CENTRAL_INNER.id,
+  POND_NORTH, UPPER_AVENUE, UNIVERSITY_APPROACH, UNITED_ROAD, RESIDENCE_SOUTH,
+  RESIDENCE_MAIN, CHUNG_CHI_LOWER, CHUNG_CHI_MIDDLE, NEW_ASIA_ROAD,
+]);
+const ONE_WAY_EDGES = new Set([
+  AVENUE_IN.id, AVENUE_OUT, MAIN_GATE_IN, MAIN_GATE_OUT.id, ...UNITED_SPLITS,
+  STATION_RETURN, STATION_WEST,
+]);
+
 // Each connected street contributes its actual swept carriageway. Cache
 // one index per arm, including the outer arcs of split roundabouts.
 function branchClearance(road) {
   const tests = [];
   for (const arm of road.neighbours || []) {
-    if (arm.circle && arm.circle === road.circle) continue;
+    if (road.continues?.has(arm) || (arm.circle && arm.circle === road.circle)) continue;
+    // Sibling arms share asphalt before the splitter. Only their outer
+    // edges are painted, so neither arm cuts a notch in the other.
+    if (road.oneWayEdge && ONE_WAY_EDGES.has(arm.way)
+        && [...(road.continues || [])].some(stem => arm.continues?.has(stem))) continue;
     if (!arm.swept) {
       const quads = [];
       let prev;
@@ -3160,8 +3258,9 @@ function markingRuns(frames, half, inBranch) {
   for (const f of frames) {
     // Include both painted stripes in the probe. At an oblique fork,
     // the inner stripe can reach the cross street before the kerb.
-    if (inBranch(...sceneToSurvey(...offsetPoint(f, .18 - half)), .72)) left.add(f);
-    if (inBranch(...sceneToSurvey(...offsetPoint(f, half - .18)), .72)) right.add(f);
+    const inset = .18 / (f.edgeScale || 1);
+    if (inBranch(...sceneToSurvey(...offsetPoint(f, inset - half)), .72)) left.add(f);
+    if (inBranch(...sceneToSurvey(...offsetPoint(f, half - inset)), .72)) right.add(f);
     // Where two arms overlap for several metres, neither centreline
     // should continue down the inside of the other lane.
     if ((left.has(f) && right.has(f)) || inBranch(f.e, f.s, .18)) crossing.add(f);
@@ -3182,6 +3281,12 @@ const STATION_LOWER_WALKS = [
   [[630.6, 2180.7], [639.4, 2170.5]],
 ];
 
+const LOWER_LANDINGS = new Map([
+  [RESIDENCE_MAIN, [[2.3, 1352.4], [5.7, 1361.2]]], // 230131246
+  [UPPER_AVENUE, [[109.6, 1830.1], [129, 1833.3]]], // 1442185674
+  [UNIVERSITY_APPROACH, [[655.6, 1933.6], [659, 1935.3]]], // 1442185701
+]);
+
 // Preserve an independent width for each side. Narrow the planting strip
 // first, then the paving beside projecting building fins. Limit width
 // changes in both directions so a single close sample cannot form a notch.
@@ -3189,19 +3294,31 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
   const widths = new Map();
   const open = new Set();
   for (const f of frames) {
-    const at = d => sceneToSurvey(...offsetPoint(f, side * (half + d)));
+    const at = d => sceneToSurvey(...offsetPoint(f, side * (half + d / (f.edgeScale || 1))));
     const blocks = (test, width, margin) => test(...at(width / 2), width / (2 * SCALE) + margin);
     // The steps from University Mall (230238509) and the Ho Tim fork
     // (213506943) descend immediately from the kerb. Leave their full
     // landings open so the sidewalk cannot lift the first few treads.
     const stairs = (opts.way === CENTRAL_AVENUE_WEST && side < 0 && Math.abs(f.e - 117.4) < 1.8)
-      || (opts.way === POND_THROUGH && side > 0 && f.s < 2231);
+      || (opts.way === POND_THROUGH && side > 0 && f.s < 2231)
+      || (opts.way === CENTRAL_AVENUE_EAST && side > 0 && Math.abs(f.s - 1743) < 4)
+      || (opts.way === UPPER_AVENUE && side < 0 && Math.abs(f.e - 109) < 2.5)
+      || (opts.way === UNITED_ROAD && side > 0 && Math.abs(f.e - 64) < 3)
+      // The Mong Man Wai approach drops under the University Avenue kerb.
+      || (side < 0 && (opts.way === UPPER_AVENUE || opts.way === UNIVERSITY_APPROACH)
+        && hypot2(f.e, f.s, 358.7, 1849.7) < 5);
     if (stairs || blocks(opts.inBranch, curb + walk + verge, .4)) open.add(f);
     let width = curb + walk + verge;
     if (opts.way === '195668869') {
       // Path 545777839 passes below the outer kerb of the station loop.
       const gap = distToSegment(f.e, f.s, [585, 2301.5], [575.4, 2314.5]).d;
       width = Math.min(width, (gap - 1.15) * SCALE - half);
+    }
+    // The lower steps to Residence Road and footpaths beside University
+    // Avenue have their own gradients. Ease the outer edge back from them.
+    if (side < 0) {
+      const landing = LOWER_LANDINGS.get(opts.way);
+      if (landing) width = Math.min(width, (distToSegment(f.e, f.s, ...landing).d - 1.15) * SCALE - half);
     }
     if (opts.stationRoad && side < 0) {
       for (const [a, b] of STATION_LOWER_WALKS) {
@@ -3228,9 +3345,10 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   const half = opts.half;
   const sidewalk = opts.sidewalk;
   // Carry the paving beneath both pairs of gateposts.
-  const walkW = opts.mainEntrance ? 2.43 : sidewalk ? (opts.divided ? 0.94 : 1.28) : 0;
+  const compact = PAVED_STREETS.has(opts.way) || opts.oneWayEdge || opts.divided;
+  const walkW = opts.mainEntrance ? 2.43 : sidewalk ? (compact ? .94 : 1.28) : 0;
   const curbW = sidewalk ? 0.18 : 0.08;
-  const vergeW = sidewalk && !opts.divided && !opts.mainEntrance ? 0.72 : 0;
+  const vergeW = sidewalk && !compact && !opts.mainEntrance ? 0.72 : 0;
   const samples = opts.samples || roadProfile(frames, getGroundY, opts);
   const deckLookup = new Map(samples.map((s) => [s.frame, s.h.deck]));
   const deckOf = (frame) => deckLookup.get(frame);
@@ -3275,7 +3393,9 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   // retaining edges at the branch mouth. Do not resample across that gap.
   const open = opts.stationRoad
     ? frames.map(f => STATION_CIRCLE_CENTRES.some(([e, s]) => hypot2(f.e, f.s, e, s) < 14))
-    : opts.junction && frames.map(f => inOpenJunction(f.e, f.s));
+    : opts.junction && frames.map(f => opts.mainEntrance
+      ? hypot2(f.e, f.s, -159.4, 1914.1) < 8.5
+      : inOpenJunction(f.e, f.s));
   const approaches = open ? contiguousRuns(frames, (_, i) => open[i]) : [frames];
   const edgeRuns = opts.junctions
     ? contiguousRuns(frames, (f) => opts.junctions.some(([e, s]) => hypot2(f.e, f.s, e, s) < 6.5))
@@ -3315,10 +3435,11 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     if (buffers.nearWalk(e, s, 2.6)) return (full + .024) / 2;
     return full;
   }
-  const paint = opts.inBranch && !opts.circle && !opts.stationRoad && markingRuns(frames, half, opts.inBranch);
+  const paint = opts.inBranch && !opts.circle && !opts.stationRoad && (opts.markings || opts.oneWayEdge) && markingRuns(frames, half, opts.inBranch);
   if (paint) {
-    for (const run of paint.centre) emitCentreDashes(buffers.white, run, deckOf, half, .065);
+    if (!opts.oneWayEdge) for (const run of paint.centre) emitCentreDashes(buffers.white, run, deckOf, half, .065);
     for (const side of [-1, 1]) {
+      if (opts.oneWayEdge && side > 0) continue;
       for (const run of paint.sides[side < 0 ? 0 : 1]) {
         if (opts.divided) emitEdgeLines(buffers.white, run, half, deckOf, [side]);
         else emitDoubleYellow(buffers.yellow, run, half, deckOf, [side]);
@@ -3331,13 +3452,14 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       for (const side of [-1, 1]) {
         // The outside of the roundabout is always the negative side.
         // Divided lanes carry paving along their outer edge only.
-        if (opts.circle && side > 0) continue;
+        if ((opts.circle || opts.oneWayEdge) && side > 0) continue;
         const width = opts.divided && side > 0 ? 0 : walkW;
         const { widths, runs } = pavementEdge(run, side, half, curbW, width, vergeW, sideClearance, opts);
-        const edge = side * (half + curbW);
-        const outer = f => side * (half + Math.min(widths.get(f), curbW + walkW));
-        const verge = f => side * (half + widths.get(f));
-        const lip = f => deckOf(f) + kerbHeight(f, edge, .11);
+        const lateral = (f, width) => side * (half + width / (f.edgeScale || 1));
+        const edge = f => lateral(f, curbW);
+        const outer = f => lateral(f, Math.min(widths.get(f), curbW + walkW));
+        const verge = f => lateral(f, widths.get(f));
+        const lip = f => deckOf(f) + kerbHeight(f, edge(f), .11);
         const outside = f => deckOf(f) + kerbHeight(f, outer(f), .11);
         const vergeY = f => deckOf(f) + .04;
         for (const part of runs) {
@@ -3489,7 +3611,7 @@ function emitDoubleYellow(buf, frames, half, deckOf, sides = [-1, 1]) {
     for (const off of offsets) {
       let prev = null;
       for (const frame of frames) {
-        const lat = side * off;
+        const lat = side * (half - (half - off) / (frame.edgeScale || 1));
         const y = deckOf(frame) + 0.016;
         const a = buf.vert(frame.x + frame.nx * (lat - 0.035), y, frame.z + frame.nz * (lat - 0.035), 0, frame.dist);
         const b = buf.vert(frame.x + frame.nx * (lat + 0.035), y, frame.z + frame.nz * (lat + 0.035), 1, frame.dist);
@@ -4374,6 +4496,7 @@ const PRESERVE_ROAD_KNOTS = new Set([
 // Only these roads share the junction taper and maximum grade. Apply
 // terrain clearance to every strip, including steep peripheral drives.
 const MATCHED_ROAD_GRADES = new Set([
+  ...ESTATE_DRIVES.keys(),
   ...GRADED_JUNCTIONS, MEDICAL_DRIVE, RESIDENCE_WEST_DRIVE, RESIDENCE_LANE_TWO, CHUNG_CHI_SLIP,
   ...TAI_PO_LANES, ...VILLAGE_FORKS, WEST_VILLAGE, VILLAGE_RETURN.id, HIGH_VIEW, HIGH_VIEW_GATE,
   HIGH_VIEW_CIRCLE, NO_1_BRIDGE, ...RESEARCH_DRIVES, ...YAT_LANES, YAT_SPINE, ...SUI_LANES, SUI_LOWER,
@@ -4571,6 +4694,7 @@ export function createCampusRoads(THREE, options) {
     const line = dedupe(road.points || []);
     if (line.length < 2 || pathLength(line) < 6) continue;
     const kind = String(road.highway ?? road.tags?.highway ?? road.kind ?? road.type ?? '').toLowerCase();
+    if (ESTATE_DRIVES.has(id)) bendSteps.set(rawRoads.length, .5);
     if (id === CHUNG_CHI_HOSTELS) {
       // The two service spurs share the residential road between
       // their junctions. Do not draw a second strip over that road.
@@ -4711,6 +4835,7 @@ export function createCampusRoads(THREE, options) {
       : id === UNIVERSITY_APPROACH ? 3.45 * SCALE
       : id === SH_HO_DRIVE ? 2.65 * SCALE
       : id === POND_RESIDENTIAL ? 2.9 * SCALE
+      : ESTATE_DRIVES.has(id) ? ESTATE_DRIVES.get(id) * SCALE
       : id === POND_NORTH ? 3.35 * SCALE
       : id === CHAPEL_ROAD ? 2.68 * SCALE
       : CHUNG_CHI_MAIN.has(id) ? 3.35 * SCALE
@@ -4751,9 +4876,12 @@ export function createCampusRoads(THREE, options) {
   const junctions = collectJunctions(rawRoads);
   // In six-metre gaps, sample more densely to keep the quarter-edge
   // clearance discs inside the channel without reducing their margins.
-  const smoothedRoads = rawRoads.map((line, i) =>
-    smoothResample(pinJunctions(line, junctions), bendSteps.get(i) ?? STEP_M,
-      PRESERVE_ROAD_KNOTS.has(roadIds[i])));
+  const smoothedRoads = rawRoads.map((line, i) => {
+    const id = roadIds[i];
+    const pinned = pinJunctions(line, junctions);
+    return smoothResample(ESTATE_DRIVES.has(id) ? estateControls(pinned) : pinned,
+      bendSteps.get(i) ?? STEP_M, PRESERVE_ROAD_KNOTS.has(id));
+  });
   const surveyRoads = [];
   const sections = [];
   const cheungTaiLanding = [];
@@ -4841,7 +4969,7 @@ export function createCampusRoads(THREE, options) {
       const profile = {
         half,
         sidewalk,
-        markings: half > SINGLE_LANE_HALF && !LAI_PING_TURNS.has(roadIds[i])
+        markings: half > SINGLE_LANE_HALF && !ESTATE_DRIVES.has(roadIds[i]) && !LAI_PING_TURNS.has(roadIds[i])
           && roadIds[i] !== '923320389' && roadIds[i] !== 'station-parking',
         divided: CHAK_DECKS.has(roadIds[i]) || SCIENCE_PARK_PAIR.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]),
         mainEntrance: roadIds[i] === MAIN_GATE_RAMP.id,
@@ -4909,6 +5037,7 @@ export function createCampusRoads(THREE, options) {
     const level = Math.max(...cheungTaiLanding.map((h) => h.deck));
     for (const h of cheungTaiLanding) h.deck = level;
   }
+  fitStreetEnds(sections);
   matchRoadGrades(sections);
   // This short modelled descent is steeper than the upper campus.
   // Match the split lanes locally without lifting the lower approach
@@ -4923,6 +5052,10 @@ export function createCampusRoads(THREE, options) {
   const shuttleRoads = new Map();
   roundaboutPatterns(sections);
   for (const section of sections) {
+    // Use the existing grade. A path on the slope must not raise the
+    // road deck or alter the fit of the adjoining bus and stair landings.
+    section.oneWayEdge = ONE_WAY_EDGES.has(section.way);
+    if (PAVED_STREETS.has(section.way) || section.oneWayEdge) section.sidewalk = true;
     if ((section.sidewalk || (section.markings && !section.circle && section.neighbours))
       && !section.mainEntrance && !section.flyover && !section.bridge && !section.medical && !section.bypass) {
       section.inBranch = branchClearance(section);

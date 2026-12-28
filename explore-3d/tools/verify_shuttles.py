@@ -123,6 +123,53 @@ ROAD_CHECK = """() => {
     if (![.22,.34].every(d => hits(turn, pond.half-d, 'campus-road-yellow'))
         || hits(turn, .22-pond.half, 'campus-road-yellow')) throw Error('Moore junction paint');
 
+    // The six estate lanes used to break into 22 pieces. Check both
+    // endpoints as well as each inner bend so a clipped end cannot pass.
+    const estates = [
+        ['599638043', -346.3,2240.1, -414.4,2167.1],
+        ['655057312', -353.8,2284.1, -100.1,2386.4],
+        ['688206553', -421.6,2538.7, -324.2,2638.3],
+        ['723796952', -354.3,862.3, -339.6,899.2],
+        ['751038766', -110.8,2564.6, -300.9,2538.4],
+        ['751038769', -378.6,2458.6, -201,2550.7],
+    ];
+    for (const [way, e, s, u, v] of estates) {
+        const roads = window.sections.filter(r => r.way === way);
+        if (roads.length !== 1) throw Error('Fragmented drive ' + way);
+        const {frames, half} = roads[0], first = frames[0], last = frames.at(-1);
+        if (Math.hypot(first.e-e, first.s-s, last.e-u, last.s-v) > .1)
+            throw Error('Clipped drive ' + way);
+        for (let i=1; i<frames.length; i++) {
+            const a = frames[i-1], b = frames[i];
+            for (const side of [-half, half]) {
+                const dx = b.x-a.x + side*(b.nx-a.nx), dz = b.z-a.z + side*(b.nz-a.nz);
+                if (dx*a.nz-dz*a.nx <= 0 || dx*b.nz-dz*b.nx <= 0)
+                    throw Error('Folded edge at ' + [way,i]);
+            }
+        }
+    }
+
+    // Check the actual street edges, including the change from two-way
+    // to separate one-way arms. Side signs follow each way's direction.
+    for (const [way, end, side, next, nextEnd, nextSide] of [
+        ['33412273',0,1, '135097862',0,-1],
+        ['33412273',0,-1, '561528297',-1,-1],
+        ['516258172',0,-1, '33412230',-1,-1],
+        ['1379114317',-1,1, '33278102',0,1],
+    ]) {
+        const edges = [[way,end,side],[next,nextEnd,nextSide]].map(([id,index,sign]) => {
+            const {frames, half} = window.sections.find(r => r.way === id);
+            const f = frames.at(index);
+            const inner = frames.at(index === 0 ? 2 : -3);
+            const normal = Math.hypot(inner.nx, inner.nz);
+            if (!hits(inner, sign*(half-.22/normal), 'campus-road-yellow'))
+                throw Error('Broken edge stripe ' + id);
+            return [f.x+sign*half*f.nx, f.z+sign*half*f.nz];
+        });
+        if (Math.hypot(edges[0][0]-edges[1][0], edges[0][1]-edges[1][1]) > .001)
+            throw Error('Unequal road widths at ' + [way,next]);
+    }
+
     const {position: white, uv} = campusRoads.getObjectByName('campus-road-white').geometry.attributes;
     // Each paint quad records its along-road start and end in the UVs.
     // Reassemble every marked circle and check each dash and gap across
