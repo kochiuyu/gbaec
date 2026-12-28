@@ -272,7 +272,7 @@ const ACCESS = [
   [[2546,1092],[2581,1206]],
   [[2204,1853],[2160,1841],[2108,1824],[2073,1815],[2053,1820],[2039,1838],[2029,1868],[2009,1954],[1986,2019],[1968,2050],[1955,2078]],
   [[1957,2102],[1983,2114],[2019,2134],[2078,2147],[2118,2142]],
-  [[1916,2097],[1904,2132],[1880,2182],[1866,2234],[1846,2318],[1829,2388],[1811,2461],[1799,2518],[1784,2580],[1762,2659],[1740,2745],[1720,2801],[1698,2851],[1667,2912],[1632,2968],[1604,3010],[1563,3069],[1535,3107],[1530,3122],[1538,3137],[1566,3158]],
+  [[1916,2097],[1904,2132],[1880,2182],[1866,2234],[1846,2318],[1829,2388],[1811,2461],[1799,2518],[1786.5,2580],[1782,2597],[1762,2659],[1740,2745],[1720,2801],[1698,2851],[1667,2912],[1632,2968],[1604,3010],[1563,3069],[1535,3107],[1530,3122],[1538,3137],[1566,3158]],
   [[1998,1986],[2030,1985],[2111,2014],[2126,2009],[2166,1928],[2204,1853]],
   [[2015,1619],[2228,1733],[2250,1721]],
   [[1866,2234],[1946,2256],[1972,2268],[1976,2289],[1946,2386],[1930,2405],[1899,2401],[1829,2388]],
@@ -326,8 +326,9 @@ const CYCLE = [
   [2272,1040], [2251,1071], [2244,1084], [2236,1101], [2204,1164],
   [2152,1250], [2111,1328], [2082,1396], [2055,1467], [2028,1543],
   [2007,1611], [1986,1703], [1955,1829], [1935.5,1913], [1918.5,1986],
-  [1901.5,2059], [1893.5,2093], [1880.4,2137], [1868.5,2185], [1855.4,2234],
-  [1836,2318], [1817.5,2388], [1800.5,2461], [1789.1,2518], [1775,2580],
+  [1901.5,2059], [1893.5,2093], [1888.8,2112], [1880.4,2137], [1868.5,2185],
+  [1860.5,2224], [1857.4,2234],
+  [1836,2318], [1817.5,2388], [1800.5,2461], [1789.1,2518], [1777.9,2580], [1775.6,2590],
   [1753.8,2659], [1729,2745], [1709,2801], [1687,2851], [1657,2912],
   [1622,2968], [1594,3010], [1553,3069], [1525,3107], [1520,3124],
   [1527,3141], [1548,3158],
@@ -336,24 +337,33 @@ const CYCLE = [
 // Zoom 19 Lands Department imagery and basemap, in survey metres.
 // Bends in shaded stretches are interpolated between visible sections.
 const JOG = [
-  [2216.4,1120], [2204.0,1145], [2183.7,1180], [2146.5,1240], [2122.0,1289],
-  [2099.1,1338], [2087.4,1366], [2057.1,1436], [2036.1,1494], [2020.1,1540],
-  [2006.0,1587], [1983.7,1675], [1974.8,1710], [1951.7,1810], [1941.1,1855],
+  [2216.4,1120], [2204.9,1145], [2184.6,1180], [2146.5,1240], [2122.0,1289],
+  [2099.8,1338], [2088.1,1366], [2057.1,1436], [2036.1,1494], [2020.1,1540],
+  [2006.0,1587], [1983.7,1675], [1974.8,1710], [1952.7,1810], [1941.1,1855],
   [1932.7,1885], [1920.1,1922], [1913.8,1945], [1898.7,2010], [1889.2,2050],
-  [1883.2,2071], [1876.5,2100], [1872.0,2121], [1866.8,2140], [1860.4,2168],
-  [1848.8,2220], [1840.1,2256], [1834.2,2290], [1813.8,2380], [1794.6,2461],
+  [1881.5,2071], [1874.8,2100], [1863.9,2146], [1856.3,2182],
+  [1848.6,2220], [1838.5,2256], [1834.2,2290], [1813.8,2380], [1794.6,2461],
   [1781.2,2518], [1770.4,2560], [1756.4,2618], [1744.9,2660],
 ];
 
-// Mapped covered areas, represented with simplified canopies. Each
-// entry gives centre, length, width and bearing in the survey frame.
+// Lands Department zoom 20 basemap and orthophotos. Centre, roof
+// extents and bearing in survey metres. For a half canopy the centre
+// is the footprint centroid and the compass direction names the tip.
+// Foliage hides some eaves. Heights and finishes follow promenade
+// photographs (Ma On Shan Promenade, Ning Tai Road, January 2023).
 const SHELTERS = [
-  [2195.5,1151,14,4,2.09], [2088.8,1351,10,4,1.96],
-  [1979,1674,6,5,1.82], [1948,1804,15,4,1.8],
-  [1909.5,1993.7,5,4,1.8], [1884.7,2087.9,18,6,1.8],
-  [1881.9,2111,5,4,1.8], [1869.9,2145.2,5,3.8,1.8],
-  [1861.3,2185.2,8,3.8,1.8], [1852.5,2222.1,4,3.6,1.8],
-  [1844.4,2256.6,8,3.7,1.8], [1769.2,2582,8,3.3,1.85],
+  [2195.06,1151.60,20.10,5.65,1.965,'lens'],
+  [2088.43,1352.18,10.46,4.94,1.930,'north'],
+  [1978.05,1675.00,6,6,1.804,'hip'],
+  [1947.68,1805.27,19.70,6.42,1.779,'lens'],
+  [1908.18,1994.05,4.96,2.93,1.798,'pergola'],
+  [1884.93,2088.75,19.70,6.44,1.799,'core'],
+  [1881.82,2112.30,6,6,1.771,'hip'],
+  [1869.15,2145.50,6,6,1.798,'hip'],
+  [1860.37,2185.63,10.38,5.03,1.537,'north'],
+  [1854.01,2224.27,6,6,1.827,'hip'],
+  [1842.95,2257.12,10.26,5.08,1.935,'south'],
+  [1770.80,2584.58,10.29,5.08,1.748,'north'],
 ];
 
 // Short connections between the park gates and seafront pavement.
@@ -436,49 +446,124 @@ function markTrack(deck, line, lane, pitch, height, cycling) {
 }
 
 function nearShelter(x,z,pad) {
-  return SHELTERS.some(([a,b,length,width,yaw]) => {
+  return SHELTERS.some(([a,b,length,width,yaw,form]) => {
     const c = Math.cos(yaw), s = Math.sin(yaw);
-    return Math.abs((x-a)*c+(z-b)*s) < length/2+pad &&
-      Math.abs((x-a)*s-(z-b)*c) < width/2+pad;
+    const u = (x-a)*c+(z-b)*s, v = (x-a)*s-(z-b)*c;
+    if (form === 'core') return Math.abs(u)<15.4+pad && v>-5.3-pad && v<3.3+pad;
+    if (form === 'pergola') return u>-2.5-pad && u<13+pad && Math.abs(v)<1.5+pad;
+    return Math.abs(u)<length*.6+pad && Math.abs(v)<width/2+pad;
   });
 }
 
-// One instanced mesh for the metalwork, slats and planter edges. Local
-// u follows the promenade and v points inland. All heights are above land.
-function addFurniture(town, front, trees) {
+// Local u follows the promenade and v points inland. Reuse the street
+// furniture instances for beams and seats, and batch the non-box roofs.
+function addShelters(roofs, frame, bench) {
+  const trim = 0xeeeae1, steel = 0x46535b, tile = 0xccc8b9;
+  for (const [x,z,length,width,yaw,form] of SHELTERS) {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const point = (u,v) => [x+u*c+v*s,z+u*s-v*c];
+    const box = frame(x,z,yaw);
+    const slab = (ring,low,high,edge,top) => {
+      roofs.sides(ring,LEVEL+low,LEVEL+high,edge);
+      roofs.face(ring,LEVEL+high,top);
+      roofs.face(ring,LEVEL+low,edge);
+    };
+    const post = (u,v,size,tint) => {
+      box(u,v,1.84,size,size,3.08,tint);
+      box(u,v,.48,size+.08,size+.08,.32,steel);
+    };
+    if (form === 'core') {
+      // Recess facing the water, with a separate open canopy beyond
+      // each end. Keep the centre clear of the generic seating row.
+      const l = length/2, w = width/2;
+      const wall = [[-l,w],[l,w],[l,-w],[2.3,-w],[2.3,1.7-w],
+        [-2.3,1.7-w],[-2.3,-w],[-l,-w]].map(([u,v]) => point(u,v));
+      roofs.sides(wall,LEVEL+.27,LEVEL+3.42,tile);
+      slab(wall,3.42,3.75,trim,0xa6a59a);
+      for (const side of [-1,1]) {
+        box(side*1.06,1.65-w,1.49,1.55,.09,2.38,steel);
+        for (let i=0;i<5;i++) box(side*5.9,-w,2.55+.12*i,4.8,.14,.075,steel);
+      }
+      for (const [u,v] of [[-11,-2.9],[11.1,-3.3]]) {
+        const wing = rectangle(...point(u,v),8.4,4,yaw);
+        slab(wing,3.35,3.46,steel,0xadc1c6);
+        for (const d of [-3,0,3]) post(u+d,v-1,.18,steel);
+        for (let i=-3;i<=3;i++) box(u+i*1.38,v,3.42,.11,4,.2,steel);
+        for (const d of [-1.94,0,1.94]) box(u,v+d,3.42,8.4,.12,.2,steel);
+      }
+    } else if (form === 'hip') {
+      const ring = rectangle(x,z,length,width,yaw);
+      slab(ring,3.28,3.52,steel,trim);
+      ring.forEach((a,i) => roofs.slope(a,ring[(i+1)%4],[x,z],LEVEL+3.52,LEVEL+4.15,0xcccac2));
+      for (const u of [-2.42,2.42]) {
+        for (const v of [-2.42,2.42]) post(u,v,.52,tile);
+        box(u,0,3.15,.46,5.5,.28,steel);
+      }
+      bench(box,0,1.86);
+    } else if (form === 'pergola') {
+      for (const u of [-2.1,2.1]) {
+        for (const v of [-1,1]) post(u,v,.34,tile);
+        box(u,0,3.32,.22,width,.2,steel);
+      }
+      for (let i=-5;i<=5;i++) box(0,i*.27,3.51,length,.13,.2,steel);
+      // Low planting beds in the garden beyond the trellis.
+      for (const u of [5.4,8.7,12]) {
+        box(u,0,.51,1.8,2.35,.5,trim);
+        box(u,0,.84,1.55,2.1,.25,0x789447);
+      }
+    } else {
+      // Tapered glass panels. The shorter roofs have a straight cut
+      // across one end. Fit the transverse ribs to the same profile.
+      const full = form === 'lens';
+      const sections = full ? 16 : 9;
+      const left = [], right = [];
+      for (let i=0;i<=sections;i++) {
+        const t = i/sections;
+        const u = length*(full ? t-.5 : (t-.59)*(form === 'south' ? -1 : 1));
+        const radius = full ? 2*t-1 : 1-1.4*t;
+        const span = width*(1-radius*radius);
+        left.push(point(u,span/2));
+        if (span>.01) {
+          right.push(point(u,-span/2));
+          box(u,0,3.51,.105,span,.18,trim);
+        }
+      }
+      const ring = left.concat(right.reverse());
+      slab(ring,3.42,3.53,trim,full ? 0xb8c5cb : 0x75b2b5);
+      roofs.sides(ring,LEVEL+3.53,LEVEL+3.63,trim);
+      const bays = full ? 5 : 3;
+      for (let i=0;i<=bays;i++) {
+        const u = (i/bays-.5)*length*.69;
+        post(u,.76,.23,full ? steel : 0x159ba7);
+        box(u,0,3.34,.18,width*.49,.18,trim);
+        if (i<bays) bench(box,u+length*.345/bays,.24);
+      }
+      box(0,.76,3.22,length*.73,.18,.19,steel);
+    }
+  }
+}
+
+// One instanced mesh for metalwork, slats and planter edges.
+function addFurniture(town, front, trees, deck) {
   const parts = [];
-  const metal = 0x36444b, wood = 0xb0794d, stone = 0xd6d2bf;
+  const metal = 0x303a40, wood = 0xa96847, stone = 0xd6d2bf;
   function frame(x,z,yaw) {
     const c = Math.cos(yaw), s = Math.sin(yaw);
-    return (u,v,y,length,width,height,color) => {
-      parts.push([x+u*c+v*s,z+u*s-v*c,y,yaw,length,width,height,color]);
+    return (u,v,y,length,width,height,color,tilt=0) => {
+      parts.push([x+u*c+v*s,z+u*s-v*c,y,yaw,length,width,height,color,tilt]);
     };
   }
-  function bench(box, v) {
-    for (const u of [-1.1,1.1]) {
-      box(u,v,.54,.12,.56,.54,metal);
-      box(u,v+.29,1.02,.11,.09,.64,metal);
-      box(u,v,.98,.09,.62,.08,metal);
+  function bench(box, centre, v) {
+    for (const u of [centre-.82,centre+.82]) {
+      box(u,v,.51,.085,.48,.48,metal);
+      box(u,v+.3,.98,.08,.08,.68,metal,-.16);
+      box(u,v,.99,.075,.54,.07,metal);
+      box(u,v-.25,.87,.075,.07,.27,metal,.25);
     }
-    box(0,v,.79,2.65,.64,.12,wood);
-    for (const y of [1.02,1.24]) box(0,v+.3,y,2.65,.08,.18,wood);
+    for (const d of [-.19,0,.19]) box(centre,v+d,.75,2.08,.165,.08,wood);
+    for (let i=0;i<3;i++) box(centre,v+.245+i*.027,.91+i*.16,2.08,.065,.136,wood,-.16);
   }
-  for (const [x,z,length,width,yaw] of SHELTERS) {
-    const box = frame(x,z,yaw);
-    box(0,0,.2,length,width,.4,stone);
-    const bays = Math.ceil(length/5);
-    for (let i=0;i<=bays;i++) {
-      const u = (length-.8)*(i/bays-.5);
-      for (const side of [-1,1]) box(u,side*(width/2-.43),1.85,.22,.22,3.1,stone);
-      box(u,0,3.4,.16,width,.2,metal);
-    }
-    for (const side of [-1,1]) box(0,side*(width/2-.12),3.54,length,.22,.24,metal);
-    box(0,0,3.55,length-.12,width-.32,.12,0x90b8ba);
-    bench(box,width/2-.95);
-    if (length>10) {
-      for (const side of [-1,1]) box(side*(length/2-1.6),0,.64,2,width-.45,.55,0x779548);
-    }
-  }
+  addShelters(deck,frame,bench);
   const clear = (x,z,pad) => !nearShelter(x,z,pad) &&
     !nearLine(x,z,CYCLE,2.75+pad) && !nearLine(x,z,JOG,1.6+pad) &&
     !GATES.some(line => nearLine(x,z,line,pad+1.8)) &&
@@ -487,14 +572,18 @@ function addFurniture(town, front, trees) {
   along(offset(front,7.4),16,(x,z,yaw) => {
     if (!clear(x,z,.32)) return;
     const box = frame(x,z,yaw);
-    box(0,0,2.38,.15,.15,4.36,metal);
     const twin = z>1100 && z<2660 && !nearLine(x,z,JOG,3.3);
-    box(0,twin?0:-.63,4.52,.14,twin?2.6:1.38,.14,metal);
-    box(0,-1.28,4.45,.48,.55,.2,metal);
-    if (twin) box(0,1.28,4.45,.48,.55,.2,metal);
+    const pole = twin ? 0xa7b1b3 : metal;
+    box(0,0,2.38,.13,.13,4.25,pole);
+    box(0,0,.58,.23,.23,.65,metal);
+    for (const sign of twin ? [-1,1] : [-1]) {
+      box(0,.57*sign,4.59,.11,1.2,.11,pole,sign*.31);
+      box(0,1.23*sign,4.75,.46,.57,.16,metal);
+      box(0,1.23*sign,4.65,.37,.48,.05,0xfff4d9);
+    }
   });
   along(offset(front,6.55),48,(x,z,yaw) => {
-    if (clear(x,z,1.45)) bench(frame(x,z,yaw),0);
+    if (clear(x,z,1.45)) bench(frame(x,z,yaw),0,0);
   });
   // Interrupted beds leave room for the transverse park connections.
   // Keep the trunks out of the lanes, with the foliage above eye level.
@@ -517,11 +606,24 @@ function addFurniture(town, front, trees) {
       trees.push([x+2.5*c,z+2.5*s,.72,.68],[x-2.5*c,z-2.5*s,.72,.62]);
     });
   }
+  // Crowns flanking the shelters in the orthophotos. Trunk positions
+  // are approximate, including the pair behind the two glazed wings.
+  for (const [x,z,r] of [
+    [2202.3,1139.4,2.8], [1944.8,1818.8,3.1], [1890,2075.7,3.3],
+    [1883.7,2102.7,3.2], [1880.4,2119.2,2.7], [1867.6,2152.3,2.3],
+    [1841.6,2266.4,2.6], [1772.4,2575.6,3.1],
+  ]) {
+    frame(x,z,0)(0,0,2.1,.31,.31,4.2,0x725644);
+    trees.push([x,z,2.65,r]);
+  }
   const fixtures = new THREE.InstancedMesh(new THREE.BoxGeometry(),
     new THREE.MeshLambertMaterial({toneMapped:false}), parts.length);
+  const incline = new THREE.Matrix4();
   const matrix = new THREE.Matrix4(), size = new THREE.Vector3(), tint = new THREE.Color();
-  parts.forEach(([x,z,y,yaw,l,w,h,color],i) => {
-    matrix.makeRotationY(-yaw).scale(size.set(l,h,w)).setPosition(x,LEVEL+y,z);
+  parts.forEach(([x,z,y,yaw,l,w,h,color,tilt],i) => {
+    matrix.makeRotationY(-yaw);
+    if (tilt) matrix.multiply(incline.makeRotationX(tilt));
+    matrix.scale(size.set(l,h,w)).setPosition(x,LEVEL+y,z);
     fixtures.setMatrixAt(i,matrix);
     fixtures.setColorAt(i,tint.setHex(color));
   });
@@ -534,8 +636,15 @@ function addFurniture(town, front, trees) {
 function addPromenade(deck, front, strip) {
   // Paved forecourts under the canopies. A narrow boardwalk runs
   // beside Marine Plaza where the promenade turns towards the pier.
-  for (const [x,z,l,w,yaw] of SHELTERS) {
-    deck.face(rectangle(x,z,l+2,w+2,yaw), LEVEL+.28, sand);
+  for (const [x,z,l,w,yaw,form] of SHELTERS) {
+    // Paving runs under the open ends of the long building.
+    const apron = form === 'core' ? 32 : l+2;
+    deck.face(rectangle(x,z,apron,w+2,yaw), LEVEL+.28, sand);
+    if (form === 'core' || form === 'pergola') {
+      const u = form === 'core' ? 0 : 7, v = form === 'core' ? -4 : 0;
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      deck.face(rectangle(x+u*c+v*s,z+u*s-v*c,form === 'core' ? 32 : 13,4,yaw), LEVEL+.29, path);
+    }
     // Short aprons join the inland rest bays to the seaward walk.
     if (z>1900) {
       const length = z<2140 ? 10 : 6;
@@ -555,14 +664,16 @@ function addPromenade(deck, front, strip) {
   });
   // Low concrete base with a continuous silver handrail.
   for (const [a,b,low,high,color] of [
-    [1.6,2.4,0,.78,0xbfbab1], [1.96,2.07,1.02,1.13,0xcfd8df], [1.95,2.18,1.32,1.48,0xeae9df],
+    [1.6,2.4,0,.64,0xbfbab1],
+    ...[.77,.93,1.09,1.25].map(h => [1.96,2.04,h,h+.045,0xc3cacc]),
+    [1.9,2.1,1.4,1.49,0xe0e3e1],
   ]) {
     const ring = [...offset(front, a), ...offset(front, b).reverse()];
     deck.sides(ring, LEVEL + low, LEVEL + high, color);
     deck.face(ring, LEVEL + high, color);
   }
   along(offset(front, 2), 5, (x,z,yaw) => {
-    deck.sides(rectangle(x,z,.16,.23,yaw), LEVEL + .77, LEVEL + 1.4, 0xd3d4ce);
+    deck.sides(rectangle(x,z,.16,.23,yaw), LEVEL + .63, LEVEL + 1.4, 0xd3d4ce);
   });
 
   // The blue two-way running lane is on the southern promenade.
@@ -719,7 +830,7 @@ function addTrees(town, front, deck) {
   for (const [x,z] of oval(2755,800,15,6,0,24)) {
     planted.push([x,z,.4,1.1+.35*Math.cos(x)]);
   }
-  addFurniture(town, front, planted);
+  addFurniture(town, front, planted, deck);
   // Break up the large terrace at Bayshore Towers with raised planting
   // on either side of the pool and above the plaza entrance.
   for (const [x,z,rx,rz,angle] of [[2715,1077,13,6,-.3],[2790,1047,10,5,-.3],[2765,1080,14,4,-.35]]) {
