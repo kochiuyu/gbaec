@@ -76,6 +76,10 @@ def verify_ground_walk(page, press, mobile):
           follow([[707,2489],[721.8,2492.3],[739,2498],[738.4,2523.5],
                   [736.2,2527],[731.2,2528.7],[719.8,2527.4],[700,2520.5]]
                  .map(point => surveyToScene(...point)),.09,true);
+          // Enter from Station Road and continue through the hatched
+          // apron to the service drive. Test both directions at eye level.
+          follow([nodes[2245], nodes[2902], nodes[2898], [652.7,2188.6], [645.8,2197.7]]
+                 .map(point => surveyToScene(...point)),.10,true);
           follow([2898,2899,2900,2901,2898].map(i => surveyToScene(...nodes[i])),.10,true);
           for (const route of [
             [4200,4048,3042,3043,3044,3045,3046,2967,2968,2969,2033,2970,2971,2972,2973,2974,2975],

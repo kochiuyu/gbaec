@@ -2564,7 +2564,7 @@ function inStationJunction(e, s) {
 function inOpenJunction(e, s) {
   if (hypot2(e, s, -300.9, 2538.4) < 5) return true;
   if (hypot2(e, s, -400.8, 1761.7) < 11) return true;
-  if (hypot2(e, s, 659.7, 2177.5) < 6 || hypot2(e, s, 618.9, 2414.7) < 1.6) return true;
+  if (hypot2(e, s, 618.9, 2414.7) < 1.6) return true;
   // The outer pavement of these hillside streets used to span the
   // service-road mouths even where the two asphalt decks met.
   if (s > 2100 && e < -245 && (hypot2(e, s, -414.4, 2167.1) < 9
@@ -3292,6 +3292,7 @@ const LOWER_LANDINGS = new Map([
 // changes in both directions so a single close sample cannot form a notch.
 function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
   const widths = new Map();
+  const paved = new Set();
   const open = new Set();
   for (const f of frames) {
     const at = d => sceneToSurvey(...offsetPoint(f, side * (half + d / (f.edgeScale || 1))));
@@ -3320,6 +3321,16 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
       const landing = LOWER_LANDINGS.get(opts.way);
       if (landing) width = Math.min(width, (distToSegment(f.e, f.s, ...landing).d - 1.15) * SCALE - half);
     }
+    if (opts.stationRoad && side > 0) {
+      // Widen the paved edge to include footway 1442185702. The old
+      // verge left fragments of the parallel walk inside the stalls.
+      const along = (f.e - 659.7 - (f.s - 2177.5)) * Math.SQRT1_2;
+      if (along > 0 && along < 44) {
+        const across = (f.e - 659.7 + f.s - 2177.5) * Math.SQRT1_2;
+        width = (-5.65 - across) * SCALE / ((f.nx + f.nz) * Math.SQRT1_2) - half;
+        paved.add(f);
+      }
+    }
     if (opts.stationRoad && side < 0) {
       for (const [a, b] of STATION_LOWER_WALKS) {
         width = Math.min(width, (distToSegment(f.e, f.s, a, b).d - 1.15) * SCALE - half);
@@ -3336,9 +3347,128 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
     }
   }
   return {
-    widths,
+    widths, paved,
     runs: contiguousRuns(frames, f => open.has(f)),
   };
+}
+
+// Station Road opposite Fong Yun Wah Hall. Use survey metres along
+// the parking row (u, northeast) and towards East Rail (v, southeast).
+// The origin is walking node 2898. Nodes 2898–2901 follow the aisles,
+// not the kerb of a road around a grass island.
+const PARKING_DRIVE = '923320389';
+const PARKING_GATE = 'station-parking-gate';
+function parkingSurvey(u, v) {
+  return [659.7 + (u + v) * Math.SQRT1_2, 2177.5 + (v - u) * Math.SQRT1_2];
+}
+
+function parkingDeck(terrain) {
+  const origin = terrain(...surveyToScene(...parkingSurvey(0, 0))) + .13;
+  // The hatched access lane starts descending beyond the last bays.
+  return (u, v) => origin + .011 * u + .009 * v + .017 * Math.min(0, u + 13);
+}
+
+function buildStationParking(buffers, sections, deck) {
+  const gate = sections.find(s => s.way === PARKING_GATE);
+  const drive = sections.find(s => s.way === PARKING_DRIVE);
+  if (!gate || !drive) return;
+
+  // Keep one shallow plane under the bays and turning areas.
+  // Two short ramps meet the actual end sections of the access roads.
+  function vertex(buf, u, v, lift = 0) {
+    const [x, z] = surveyToScene(...parkingSurvey(u, v));
+    return buf.vert(x, deck(u, v) + lift, z, v * .1, u * .1);
+  }
+  const { asphalt, white, yellow, curb, skirt } = buffers;
+  function pave(a, b, c, d) {
+    asphalt.quad(vertex(asphalt, a, c), vertex(asphalt, a, d),
+      vertex(asphalt, b, d), vertex(asphalt, b, c));
+  }
+  // Lands Department orthophoto. Step back from the Station Road
+  // sidewalk and leave the trackside buildings outside the paving.
+  const g = gate.half / SCALE, d = drive.half / SCALE;
+  pave(-25, -13, 3.25 - d, 3.25 + d);
+  pave(-13, 39, -3.5, 12.3);
+  pave(5, 39, -5.65, -3.5);
+  pave(-13, 19.5, 12.3, 17.35);
+  pave(39, 52, -3, 11.35);
+
+  function connect(section, u, v, du, dv) {
+    const { frame, h } = section.samples.at(-1);
+    const edge = side => {
+      const [x, z] = offsetPoint(frame, side * section.half);
+      return asphalt.vert(x, h.deck, z, side, 0);
+    };
+    const w = section.half / SCALE;
+    asphalt.quad(edge(-1), edge(1), vertex(asphalt, u + du * w, v + dv * w),
+      vertex(asphalt, u - du * w, v - dv * w));
+    for (const side of [-1, 1]) {
+      const [x, z] = offsetPoint(frame, side * section.half);
+      const a = u + du * w * side, b = v + dv * w * side;
+      skirt.quad(skirt.vert(x, h.deck, z, 0, 0), vertex(skirt, a, b),
+        vertex(skirt, a, b, -.6), skirt.vert(x, h.deck - .6, z, 0, 1));
+      const [r, t] = offsetPoint(frame, side * (section.half + .1));
+      curb.quad(curb.vert(x, h.deck + .05, z, 0, 0), vertex(curb, a, b, .06),
+        vertex(curb, a + du * side * .17, b + dv * side * .17), curb.vert(r, h.deck, t, 0, 1));
+    }
+  }
+  connect(gate, 0, -3.5, -1, 0);
+  connect(drive, -25, 3.25, 0, 1);
+
+  // Only the perimeter has a kerb. Leave both entrance widths clear.
+  function rim(points) {
+    for (let i = 1; i < points.length; i++) {
+      const [u, v] = points[i - 1], [x, y] = points[i];
+      const du = Math.sign(v - y) * .17, dv = Math.sign(x - u) * .17;
+      curb.quad(vertex(curb, u, v, .06), vertex(curb, u + du, v + dv),
+        vertex(curb, x + du, y + dv), vertex(curb, x, y, .06));
+      skirt.quad(vertex(skirt, u, v, .06), vertex(skirt, x, y, .06),
+        vertex(skirt, x, y, -.6), vertex(skirt, u, v, -.6));
+    }
+  }
+  rim([[-25, 3.25 - d], [-13, 3.25 - d], [-13, -3.5], [-g, -3.5]]);
+  rim([[g, -3.5], [5, -3.5], [5, -5.65], [39, -5.65], [39, -3],
+    [52, -3], [52, 11.35], [39, 11.35], [39, 12.3], [19.5, 12.3],
+    [19.5, 17.35], [-13, 17.35], [-13, 3.25 + d], [-25, 3.25 + d]]);
+
+  function stripe(buf, a, b, x, y) {
+    const scale = .06 / Math.hypot(x - a, y - b);
+    const du = (b - y) * scale, dv = (x - a) * scale;
+    buf.quad(vertex(buf, a - du, b - dv, .018), vertex(buf, a + du, b + dv, .018),
+      vertex(buf, x + du, y + dv, .018), vertex(buf, x - du, y - dv, .018));
+  }
+  // Approximate stall spacing where trees obscure the ends of the rows.
+  function bays(start, count, back, front, through = false) {
+    const end = start + count * 2.5;
+    stripe(white, start, back, end, back);
+    if (through) stripe(white, start, front, end, front);
+    for (let i = 0; i <= count; i++) {
+      const u = start + i * 2.5;
+      stripe(white, u, back, u, front);
+    }
+  }
+  bays(1.5, 11, 2.45, 7.45, true);
+  bays(6, 12, -5.35, -.8);
+  bays(-10, 11, 17, 12.3);
+  bays(40.5, 4, -2.25, 2.3);
+  bays(40.5, 4, 11, 6.4);
+
+  // Clip the diagonal hatching to each part of the entrance. Split at
+  // the change of grade so paint stays on both surfaces.
+  function hatch(left, bottom, width, height) {
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? left : left + width;
+      const y = side < 0 ? bottom : bottom + height;
+      stripe(yellow, left, y, left + width, y);
+      stripe(yellow, x, bottom, x, bottom + height);
+      for (let k = 2; k < width + height; k += 2) {
+        const a = Math.max(0, k - height), b = Math.min(width, k);
+        stripe(yellow, left + a, y - side * (k - a), left + b, y - side * (k - b));
+      }
+    }
+  }
+  hatch(-24.5, .25, 11, 6);
+  hatch(-12, -2, 12, 8);
 }
 
 function buildRoad(buffers, frames, getGroundY, opts) {
@@ -3393,6 +3523,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   // retaining edges at the branch mouth. Do not resample across that gap.
   const open = opts.stationRoad
     ? frames.map(f => STATION_CIRCLE_CENTRES.some(([e, s]) => hypot2(f.e, f.s, e, s) < 14))
+    : opts.way === PARKING_GATE ? frames.map(f => f.dist < 4 * SCALE)
     : opts.junction && frames.map(f => opts.mainEntrance
       ? hypot2(f.e, f.s, -159.4, 1914.1) < 8.5
       : inOpenJunction(f.e, f.s));
@@ -3454,10 +3585,10 @@ function buildRoad(buffers, frames, getGroundY, opts) {
         // Divided lanes carry paving along their outer edge only.
         if ((opts.circle || opts.oneWayEdge) && side > 0) continue;
         const width = opts.divided && side > 0 ? 0 : walkW;
-        const { widths, runs } = pavementEdge(run, side, half, curbW, width, vergeW, sideClearance, opts);
+        const { widths, paved, runs } = pavementEdge(run, side, half, curbW, width, vergeW, sideClearance, opts);
         const lateral = (f, width) => side * (half + width / (f.edgeScale || 1));
         const edge = f => lateral(f, curbW);
-        const outer = f => lateral(f, Math.min(widths.get(f), curbW + walkW));
+        const outer = f => lateral(f, paved.has(f) ? widths.get(f) : Math.min(widths.get(f), curbW + walkW));
         const verge = f => lateral(f, widths.get(f));
         const lip = f => deckOf(f) + kerbHeight(f, edge(f), .11);
         const outside = f => deckOf(f) + kerbHeight(f, outer(f), .11);
@@ -3469,7 +3600,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
           if (width) emitStrip(buffers.walk, part, edge, outer, lip, outside, 0, 1,
             (a, b) => widths.get(a) <= curbW && widths.get(b) <= curbW);
           if (vergeW) emitStrip(buffers.verge, part, outer, verge, vergeY, vergeY, 0, 1,
-            (a, b) => widths.get(a) <= curbW + walkW && widths.get(b) <= curbW + walkW);
+            (a, b) => outer(a) === verge(a) && outer(b) === verge(b));
           emitWall(buffers.skirt, part, outer, outside, f =>
             Math.min(deckOf(f) - .12, foundationY(...offsetPoint(f, outer(f))) - .06), 0);
         }
@@ -4695,6 +4826,17 @@ export function createCampusRoads(THREE, options) {
     if (line.length < 2 || pathLength(line) < 6) continue;
     const kind = String(road.highway ?? road.tags?.highway ?? road.kind ?? road.type ?? '').toLowerCase();
     if (ESTATE_DRIVES.has(id)) bendSteps.set(rawRoads.length, .5);
+    if (id === PARKING_DRIVE) {
+      // Split the OSM service way at the two edges of the paved apron.
+      bendSteps.set(rawRoads.length, .65);
+      bendSteps.set(rawRoads.length + 1, .65);
+      roadIds.push(PARKING_GATE, PARKING_DRIVE);
+      rawRoads.push([line.at(-1), parkingSurvey(0, -5)],
+        [line[0], line[1], parkingSurvey(-31, 4.3), parkingSurvey(-26.5, 3.25)]);
+      roadHalves.push(1.85, 1.85);
+      roadMargins.push(.8, .8);
+      continue;
+    }
     if (id === CHUNG_CHI_HOSTELS) {
       // The two service spurs share the residential road between
       // their junctions. Do not draw a second strip over that road.
@@ -4853,16 +4995,6 @@ export function createCampusRoads(THREE, options) {
     roadMargins.push(!kind || kind === 'service' || kind === 'residential' ? 0.8 : 0.25);
   }
 
-  // Station Road car park. Round the corners through walking graph
-  // nodes 2898–2901 and tie the return into the existing entrance.
-  bendSteps.set(rawRoads.length, .72);
-  roadIds.push('station-parking');
-  rawRoads.push([[659.7, 2177.5], [682.4, 2154], [684.9, 2152.7],
-    [687.1, 2153.5], [690.8, 2157], [691.6, 2159.2], [690, 2161.5],
-    [669.5, 2182.5], [667.2, 2183.4], [665, 2182.5], [659.7, 2177.5]]);
-  roadHalves.push(1.45);
-  roadMargins.push(.25);
-
   const rawWalks = [];
   for (const line of campusData.paths || []) {
     if (!line || line.length < 2) continue;
@@ -4970,7 +5102,7 @@ export function createCampusRoads(THREE, options) {
         half,
         sidewalk,
         markings: half > SINGLE_LANE_HALF && !ESTATE_DRIVES.has(roadIds[i]) && !LAI_PING_TURNS.has(roadIds[i])
-          && roadIds[i] !== '923320389' && roadIds[i] !== 'station-parking',
+          && roadIds[i] !== PARKING_DRIVE && roadIds[i] !== PARKING_GATE,
         divided: CHAK_DECKS.has(roadIds[i]) || SCIENCE_PARK_PAIR.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]),
         mainEntrance: roadIds[i] === MAIN_GATE_RAMP.id,
         gateApproach: roadIds[i] === CHUNG_CHI_SLIP || roadIds[i] === CHUNG_CHI_LOWER ? roadIds[i] : null,
@@ -5046,6 +5178,18 @@ export function createCampusRoads(THREE, options) {
   for (const section of descent) section.samples = roadProfile(section.frames, getGroundY, section);
   matchRoadGrades(descent, 0.58);
   fitRoadMouths(sections, getGroundY);
+  // Ease the service drive onto the apron before the last short joint.
+  const parkingY = parkingDeck(options.getTerrainY || getGroundY);
+  const stationDrive = sections.find(r => r.way === PARKING_DRIVE);
+  if (stationDrive) {
+    const samples = stationDrive.samples;
+    const last = samples.at(-1);
+    const landing = parkingY(-26.5, 3.25);
+    const lift = Math.max(0, landing - last.h.deck);
+    for (const { frame, h } of samples) {
+      h.deck += lift * Math.max(0, 1 - (last.frame.dist - frame.dist) / (8 * SCALE));
+    }
+  }
   // Retain only the drivable sections needed by the route overlay.
   // buildRoad returns the samples used to construct the actual asphalt.
   const shuttleWays = new Set(routesData?.routes?.flatMap((r) => r.legs?.map(([id]) => id) || []));
@@ -5066,8 +5210,13 @@ export function createCampusRoads(THREE, options) {
       shuttleRoads.get(section.way).push(samples.map(({ frame: { e, s, x, z }, h }) =>
         ({ e, s, x, z, y: h.deck })));
     }
-    if (!section.circle && !section.flyover && !section.medical && !section.covered && !section.bridge) addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
+    if (!section.circle && !section.flyover && !section.medical && !section.covered && !section.bridge
+        && section.way !== PARKING_GATE && section.way !== PARKING_DRIVE) {
+      addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
+    }
   }
+
+  buildStationParking(buffers, sections, parkingY);
 
   const underRoof = makeBuildingClearance((extraClearance || []).filter((item) => item.blocksWalks));
   const pathHalf = 0.62;
