@@ -321,17 +321,50 @@ const PATHS = [
 
 // Independent cycle alignment behind the waterfront pedestrian strip.
 const CYCLE = [
-  [2994,903],[2886,846],[2788,798],[2763,783],[2750,781],
-  [2458,827],[2449,831],[2383,901],[2342,947],[2308,991],
-  [2272,1040],[2253,1073],[2237,1101],[2204,1164],[2152,1250],
-  [2111,1328],[2082,1396],[2055,1467],[2028,1543],[2007,1611],
-  [1986,1703],[1955,1829],[1935,1913],[1917,1986],[1900,2059],
-  [1892,2093],[1878,2137],[1866,2185],[1854,2234],[1835,2318],
-  [1818,2388],[1801,2461],[1788,2518],[1773,2580],[1752,2659],
-  [1729,2745],[1709,2801],[1687,2851],[1657,2912],[1622,2968],
-  [1594,3010],[1553,3069],[1525,3107],[1520,3124],[1527,3141],
-  [1548,3158],
+  [2994,903], [2886,846], [2788,798], [2763,783], [2750,781],
+  [2458,827], [2449,831], [2383,901], [2342,947], [2308,991],
+  [2272,1040], [2251,1071], [2244,1084], [2236,1101], [2204,1164],
+  [2152,1250], [2111,1328], [2082,1396], [2055,1467], [2028,1543],
+  [2007,1611], [1986,1703], [1955,1829], [1935.5,1913], [1918.5,1986],
+  [1901.5,2059], [1893.5,2093], [1880.4,2137], [1868.5,2185], [1855.4,2234],
+  [1836,2318], [1817.5,2388], [1800.5,2461], [1789.1,2518], [1775,2580],
+  [1753.8,2659], [1729,2745], [1709,2801], [1687,2851], [1657,2912],
+  [1622,2968], [1594,3010], [1553,3069], [1525,3107], [1520,3124],
+  [1527,3141], [1548,3158],
 ];
+
+// Zoom 19 Lands Department imagery and basemap, in survey metres.
+// Bends in shaded stretches are interpolated between visible sections.
+const JOG = [
+  [2216.4,1120], [2204.0,1145], [2183.7,1180], [2146.5,1240], [2122.0,1289],
+  [2099.1,1338], [2087.4,1366], [2057.1,1436], [2036.1,1494], [2020.1,1540],
+  [2006.0,1587], [1983.7,1675], [1974.8,1710], [1951.7,1810], [1941.1,1855],
+  [1932.7,1885], [1920.1,1922], [1913.8,1945], [1898.7,2010], [1889.2,2050],
+  [1883.2,2071], [1876.5,2100], [1872.0,2121], [1866.8,2140], [1860.4,2168],
+  [1848.8,2220], [1840.1,2256], [1834.2,2290], [1813.8,2380], [1794.6,2461],
+  [1781.2,2518], [1770.4,2560], [1756.4,2618], [1744.9,2660],
+];
+
+// Mapped covered areas, represented with simplified canopies. Each
+// entry gives centre, length, width and bearing in the survey frame.
+const SHELTERS = [
+  [2195.5,1151,14,4,2.09], [2088.8,1351,10,4,1.96],
+  [1979,1674,6,5,1.82], [1948,1804,15,4,1.8],
+  [1909.5,1993.7,5,4,1.8], [1884.7,2087.9,18,6,1.8],
+  [1881.9,2111,5,4,1.8], [1869.9,2145.2,5,3.8,1.8],
+  [1861.3,2185.2,8,3.8,1.8], [1852.5,2222.1,4,3.6,1.8],
+  [1844.4,2256.6,8,3.7,1.8], [1769.2,2582,8,3.3,1.85],
+];
+
+// Short connections between the park gates and seafront pavement.
+// The track surface continues across the junction without lane paint.
+const GATES = [
+  [[2651,801],[2649,791]], [[2724,790],[2722,780]], [[2785,798],[2790,790]],
+  [[2882,845],[2885,840]], [[2245,1089],[2234,1082]], [[2018,1578],[2001,1573]],
+  [[2006,1614],[1991,1610]], [[1928,1941],[1911,1937]], [[1923,1965],[1906,1961]],
+  [[1902,2061],[1886,2057]],
+];
+const cycleRed = 0x995d50;
 
 // Walk the line at fixed metre intervals. Carry spacing through bends
 // so dashes and street furniture never bunch up at survey vertices.
@@ -364,15 +397,165 @@ function rectangle(x, z, length, width, yaw) {
   ]);
 }
 
+// Model the two-way tracks separately. The running lane moves inland
+// at the northern shelters and passes seaward of the southern ones.
+function markTrack(deck, line, lane, pitch, height, cycling) {
+  const paint = 0xfff8de;
+  const crossing = (x,z,r) => GATES.some(line => nearLine(x,z,line,r));
+  along(line, pitch, (x,z,yaw) => {
+    if (crossing(x,z,3)) return;
+    deck.face(rectangle(x,z,pitch*.42,.17,yaw), LEVEL+height, paint);
+  });
+  // Left-hand traffic. Keep each pair on the local tangent so the
+  // arrows stay inside the paint even at the park bend.
+  along(line, cycling ? 105 : 76, (x,z,yaw) => {
+    if (crossing(x,z,6)) return;
+    for (const dir of [-1,1]) {
+      const c = Math.cos(yaw)*dir, s = Math.sin(yaw)*dir;
+      const point = (u,v) => [x+u*c+(lane+v)*s,z+u*s-(lane+v)*c];
+      deck.face([[1,0],[.16,.34],[.16,.11],[-1,.11],[-1,-.11],[.16,-.11],[.16,-.34]]
+        .map(([u,v]) => point(u,v)), LEVEL+height, paint);
+      if (!cycling) continue;
+      // Pavement bicycle stencil, including open wheels and frame.
+      for (const u of [-3.55,-2.2]) {
+        const [a,b] = point(u,0);
+        deck.face(oval(a,b,.36,.36,0,10), LEVEL+height, paint);
+        deck.face(oval(a,b,.22,.22,0,10), LEVEL+height+.015, cycleRed);
+      }
+      for (const [a,b] of [
+        [[-3.55,0],[-3.12,.42]], [[-3.12,.42],[-2.82,-.16]],
+        [[-2.82,-.16],[-3.55,0]], [[-2.82,-.16],[-2.38,.4]],
+        [[-3.12,.42],[-2.38,.4]], [[-2.2,0],[-2.42,.54]],
+      ]) {
+        const [e,f] = point(...a), [g,h] = point(...b);
+        deck.face(rectangle((e+g)/2,(f+h)/2,Math.hypot(g-e,h-f),.1,Math.atan2(h-f,g-e)),
+          LEVEL+height+.035,paint);
+      }
+    }
+  });
+}
+
+function nearShelter(x,z,pad) {
+  return SHELTERS.some(([a,b,length,width,yaw]) => {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    return Math.abs((x-a)*c+(z-b)*s) < length/2+pad &&
+      Math.abs((x-a)*s-(z-b)*c) < width/2+pad;
+  });
+}
+
+// One instanced mesh for the metalwork, slats and planter edges. Local
+// u follows the promenade and v points inland. All heights are above land.
+function addFurniture(town, front, trees) {
+  const parts = [];
+  const metal = 0x36444b, wood = 0xb0794d, stone = 0xd6d2bf;
+  function frame(x,z,yaw) {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    return (u,v,y,length,width,height,color) => {
+      parts.push([x+u*c+v*s,z+u*s-v*c,y,yaw,length,width,height,color]);
+    };
+  }
+  function bench(box, v) {
+    for (const u of [-1.1,1.1]) {
+      box(u,v,.54,.12,.56,.54,metal);
+      box(u,v+.29,1.02,.11,.09,.64,metal);
+      box(u,v,.98,.09,.62,.08,metal);
+    }
+    box(0,v,.79,2.65,.64,.12,wood);
+    for (const y of [1.02,1.24]) box(0,v+.3,y,2.65,.08,.18,wood);
+  }
+  for (const [x,z,length,width,yaw] of SHELTERS) {
+    const box = frame(x,z,yaw);
+    box(0,0,.2,length,width,.4,stone);
+    const bays = Math.ceil(length/5);
+    for (let i=0;i<=bays;i++) {
+      const u = (length-.8)*(i/bays-.5);
+      for (const side of [-1,1]) box(u,side*(width/2-.43),1.85,.22,.22,3.1,stone);
+      box(u,0,3.4,.16,width,.2,metal);
+    }
+    for (const side of [-1,1]) box(0,side*(width/2-.12),3.54,length,.22,.24,metal);
+    box(0,0,3.55,length-.12,width-.32,.12,0x90b8ba);
+    bench(box,width/2-.95);
+    if (length>10) {
+      for (const side of [-1,1]) box(side*(length/2-1.6),0,.64,2,width-.45,.55,0x779548);
+    }
+  }
+  const clear = (x,z,pad) => !nearShelter(x,z,pad) &&
+    !nearLine(x,z,CYCLE,2.75+pad) && !nearLine(x,z,JOG,1.6+pad) &&
+    !GATES.some(line => nearLine(x,z,line,pad+1.8)) &&
+    !PATHS.some(line => nearLine(x,z,line,pad+1.8));
+  // Slim grey arms over the boardwalk, twin heads along the blue lane.
+  along(offset(front,7.4),16,(x,z,yaw) => {
+    if (!clear(x,z,.32)) return;
+    const box = frame(x,z,yaw);
+    box(0,0,2.38,.15,.15,4.36,metal);
+    const twin = z>1100 && z<2660 && !nearLine(x,z,JOG,3.3);
+    box(0,twin?0:-.63,4.52,.14,twin?2.6:1.38,.14,metal);
+    box(0,-1.28,4.45,.48,.55,.2,metal);
+    if (twin) box(0,1.28,4.45,.48,.55,.2,metal);
+  });
+  along(offset(front,6.55),48,(x,z,yaw) => {
+    if (clear(x,z,1.45)) bench(frame(x,z,yaw),0);
+  });
+  // Interrupted beds leave room for the transverse park connections.
+  // Keep the trunks out of the lanes, with the foliage above eye level.
+  for (const [setback,start,end] of [
+    [10,1115,1890], [18.7,1115,1950], [13.6,1910,2090],
+    [12.6,2090,2370], [12.7,2460,2660],
+  ]) {
+    along(offset(front,setback),10,(x,z,yaw) => {
+      if (z<start || z>end || !clear(x,z,1.26) || nearLine(x,z,CYCLE,4.1) ||
+          !nearLine(x,z,CYCLE,15) || ACCESS.some(line => nearLine(x,z,line,7))) return;
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      if (![-3,3].every(u => clear(x+u*c,z+u*s,1.16))) return;
+      const box = frame(x,z,yaw);
+      box(0,0,.26,7.8,1.82,.52,stone);
+      box(0,0,.65,7.5,1.58,.44,0x688d3d);
+      box(0,0,2.36,.23,.23,3.2,0x73543d);
+      for (const u of [-2.8,2.8]) box(u,0,.91,1.64,1.2,.23,0x99ad46);
+      const narrow = nearLine(x,z,CYCLE,4.9) || nearLine(x,z,JOG,4.4);
+      trees.push([x,z,2.35,narrow ? 1.78 : 2.35+.32*Math.sin(z)]);
+      trees.push([x+2.5*c,z+2.5*s,.72,.68],[x-2.5*c,z-2.5*s,.72,.62]);
+    });
+  }
+  const fixtures = new THREE.InstancedMesh(new THREE.BoxGeometry(),
+    new THREE.MeshLambertMaterial({toneMapped:false}), parts.length);
+  const matrix = new THREE.Matrix4(), size = new THREE.Vector3(), tint = new THREE.Color();
+  parts.forEach(([x,z,y,yaw,l,w,h,color],i) => {
+    matrix.makeRotationY(-yaw).scale(size.set(l,h,w)).setPosition(x,LEVEL+y,z);
+    fixtures.setMatrixAt(i,matrix);
+    fixtures.setColorAt(i,tint.setHex(color));
+  });
+  fixtures.name = 'ma-on-shan-promenade-furniture';
+  fixtures.material.color.multiplyScalar(1.7);
+  fixtures.userData.noCast = true;
+  town.add(fixtures);
+}
+
 function addPromenade(deck, front, strip) {
-  const white = 0xfff6dc;
+  // Paved forecourts under the canopies. A narrow boardwalk runs
+  // beside Marine Plaza where the promenade turns towards the pier.
+  for (const [x,z,l,w,yaw] of SHELTERS) {
+    deck.face(rectangle(x,z,l+2,w+2,yaw), LEVEL+.28, sand);
+    // Short aprons join the inland rest bays to the seaward walk.
+    if (z>1900) {
+      const length = z<2140 ? 10 : 6;
+      const a = x - length/2*Math.sin(yaw), b = z + length/2*Math.cos(yaw);
+      deck.face(rectangle(a,b,2.8,length,yaw), LEVEL+.25,path);
+    }
+  }
+  for (const line of GATES) strip(line,-1.65,1.65,.34,path);
   strip(front, 0, 2.2, .22, 0x948e85);
   strip(front, 2.2, 8, .26, 0xdabfa6);
   strip(front, 3, 3.55, .35, 0x9b8677);
   strip(front, 6.8, 7.25, .35, 0x9b8677);
+  const boardwalk = front.slice(0,3);
+  strip(boardwalk,2.35,7.95,.38,0x938577);
+  along(offset(boardwalk,5.1),2.5,(x,z,yaw) => {
+    deck.face(rectangle(x,z,.095,5.4,yaw),LEVEL+.44,0x746756);
+  });
   // Low concrete base with a continuous silver handrail.
   for (const [a,b,low,high,color] of [
-    [1.6,2.4,0,.78,0xbfbab1], [1.95,2.18,1.32,1.48,0xeae9df],
+    [1.6,2.4,0,.78,0xbfbab1], [1.96,2.07,1.02,1.13,0xcfd8df], [1.95,2.18,1.32,1.48,0xeae9df],
   ]) {
     const ring = [...offset(front, a), ...offset(front, b).reverse()];
     deck.sides(ring, LEVEL + low, LEVEL + high, color);
@@ -385,38 +568,12 @@ function addPromenade(deck, front, strip) {
   // The blue two-way running lane is on the southern promenade.
   // The cycle track follows its own line inland, including the pinch
   // points by the pools and the road south of the roundabout.
-  const jog = [[2215,1102], ...front.filter(([,z]) => z >= 1142 && z <= 1707), [1785,2460]];
-  strip(jog, 7.6, 13, .24, sand);
-  strip(jog, 8.4, 11.6, .37, 0x376896);
-  along(offset(jog, 10), 4, (x,z,yaw) => {
-    deck.face(rectangle(x,z,1.65,.18,yaw), LEVEL + .49, white);
-  });
+  strip(JOG, -2.05, 2.05, .3, sand);
+  strip(JOG, -1.6, 1.6, .37, 0x326695);
+  markTrack(deck, JOG, .8, 4, .49, false);
   strip(CYCLE, -2.75, 2.75, .32, 0xccc5b2);
-  strip(CYCLE, -2.05, 2.05, .46, 0x995d50);
-  along(CYCLE, 6, (x,z,yaw) => {
-    deck.face(rectangle(x,z,2.6,.22,yaw), LEVEL + .57, white);
-  });
-
-  // Small paved overlooks north of the play areas, between the
-  // running lane and the cycle track.
-  for (const [x,z] of [[2105,1325],[2050,1458],[1942,1857]]) {
-    deck.face(oval(x,z,4,9,.32),LEVEL+.29,0xcdb395);
-    deck.face(oval(x,z,2.9,6.7,.32),LEVEL+.31,0xded4bf);
-  }
-  // Paved bays with a timber bench and lamps along the sea walk.
-  along(offset(front, 7.55), 32, (x,z,yaw) => {
-    deck.sides(oval(x,z,.125,.125,0,5), LEVEL + .2, LEVEL + 4.7, 0x465158);
-    const head = rectangle(x,z,.38,1.8,yaw);
-    deck.sides(head, LEVEL + 4.6, LEVEL + 4.85, 0x475257);
-    deck.face(head, LEVEL + 4.85, 0x6b7475);
-  });
-  along(offset(front, 6.6), 64, (x,z,yaw) => {
-    const seat = rectangle(x,z,3.4,.8,yaw);
-    deck.sides(seat, LEVEL + .3, LEVEL + .84, 0x80604b);
-    deck.face(seat, LEVEL + .84, 0xb98959);
-    deck.sides(rectangle(x+.37*Math.sin(yaw),z-.37*Math.cos(yaw),3.4,.16,yaw),
-      LEVEL + .84, LEVEL + 1.35, 0x80563e);
-  });
+  strip(CYCLE, -2.05, 2.05, .46, cycleRed);
+  markTrack(deck, CYCLE, 1, 6, .57, true);
 }
 
 // Marine Plaza, the circular plaza and central lawn of Ma On Shan Park.
@@ -551,15 +708,18 @@ function addTrees(town, front, deck) {
   const clear = ([x,z]) => {
     const r = Math.hypot(x-1937,z-2092);
     return !(r > 12 && r < 33) && Math.hypot(x-2747,z-940)>40 &&
-      Math.hypot(x-2752,z-873)>26 && !nearLine(x,z,CYCLE,7) &&
+      Math.hypot(x-2752,z-873)>26 && !nearLine(x,z,CYCLE,8.2) &&
+      !nearLine(x,z,JOG,6) && !nearShelter(x,z,5) &&
+      !GATES.some(line => nearLine(x,z,line,5)) &&
       !PATHS.some(line => nearLine(x,z,line,5)) &&
       !ACCESS.some(line => nearLine(x,z,line,9));
   };
   const planted = trees.filter(clear);
-  along(offset(front, 15.5), 14, (x,z) => {
-    if (!nearLine(x,z,CYCLE,5.6) && !nearLine(x,z,front,14) &&
-        !PATHS.some(line => nearLine(x,z,line,4))) planted.push([x,z,0,2.9]);
-  });
+  // Low planting surrounding the blue masts of Marine Plaza.
+  for (const [x,z] of oval(2755,800,15,6,0,24)) {
+    planted.push([x,z,.4,1.1+.35*Math.cos(x)]);
+  }
+  addFurniture(town, front, planted);
   // Break up the large terrace at Bayshore Towers with raised planting
   // on either side of the pool and above the plaza entrance.
   for (const [x,z,rx,rz,angle] of [[2715,1077,13,6,-.3],[2790,1047,10,5,-.3],[2765,1080,14,4,-.35]]) {
