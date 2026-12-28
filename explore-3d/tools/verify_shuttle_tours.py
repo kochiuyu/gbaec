@@ -38,23 +38,32 @@ def instrument(route):
         // Compare the actual roof outline in world coordinates before
         // static batching. A rotated or mirrored slab can look plausible
         // from the forecourt even when the ten survey vertices are wrong.
-        const slab = lower.getObjectByName('yia-tower-shell');
-        const ring = HARBOUR_EXTERIOR_DATA.buildings.find(b => b.id === 'cuhk-yasumoto').roofSurvey;
-        const vertices = slab.geometry.attributes.position;
-        const hits = new Set();
-        for (let i=0; i<vertices.count; i++) {
-          const v = new THREE.Vector3().fromBufferAttribute(vertices,i).applyMatrix4(slab.matrixWorld);
-          const [e,s] = sceneToSurvey(v.x,v.z);
-          const k = ring.findIndex(([u,t]) => Math.hypot(e-u,s-t)<.01);
-          if (k < 0) throw Error('YIA tower outside survey at ' + [e,s]);
-          hits.add(k);
+        for (const [name,id] of [['yia-tower-shell','cuhk-yasumoto'],
+                                 ['wu-ho-man-yuen-building-roof','cuhk-wu-ho-man-yuen-building']]) {
+          const slab = lower.getObjectByName(name);
+          const site = HARBOUR_EXTERIOR_DATA.buildings.find(b => b.id === id);
+          const vertices = slab.geometry.attributes.position;
+          const hits = new Set();
+          for (let i=0; i<vertices.count; i++) {
+            const v = new THREE.Vector3().fromBufferAttribute(vertices,i).applyMatrix4(slab.matrixWorld);
+            const [e,s] = sceneToSurvey(v.x,v.z);
+            const k = site.roofSurvey.findIndex(([u,t]) => Math.hypot(e-u,s-t)<.01);
+            if (k < 0) throw Error(name + ' outside survey at ' + [e,s]);
+            hits.add(k);
+          }
+          if (hits.size !== site.roofSurvey.length) throw Error('Incomplete outline ' + name);
+          if (id==='cuhk-wu-ho-man-yuen-building') {
+            const top = new THREE.Box3().setFromObject(slab,true).max.y;
+            if (Math.abs(top-37.35)>.01) throw Error('WMY roof displaced from directory height');
+          }
         }
-        if (hits.size !== ring.length) throw Error('Incomplete YIA outline');
+        const court = surfaces.height(...surveyToScene(710,2080),Infinity,'terrace');
+        if (!(Math.abs(court-8.38)<.01)) throw Error('Missing walkable WMY court');
         const drum = lower.getObjectByName('yia-south-atrium');
         const centre = drum.getWorldPosition(new THREE.Vector3());
         const [e,s] = sceneToSurvey(centre.x,centre.z);
         if (e<671 || e>677 || s<2118 || s>2124) throw Error('Atrium outside southern return');
-        for (const name of ['yia-yasumoto','yia-wings-and-wu-link','yasumoto-queue']) {
+        for (const name of ['yia-yasumoto','yia-wings-and-wu-link','wu-ho-man-yuen-building','yasumoto-queue']) {
           const point = new THREE.Vector3();
           lower.getObjectByName(name).traverse(obj => {
             if (!obj.isMesh) return;
@@ -62,7 +71,7 @@ def instrument(route):
             for (let i=0; i<pos.count; i++) {
               point.fromBufferAttribute(pos,i).applyMatrix4(obj.matrixWorld);
               if (Number.isFinite(surfaces.height(point.x,point.z,Infinity,'campus-roads')))
-                throw Error('YIA road conflict at ' + sceneToSurvey(point.x,point.z));
+                throw Error(name + ' road conflict at ' + sceneToSurvey(point.x,point.z));
             }
           });
         }
@@ -488,6 +497,7 @@ def verify_stop_canopies(page):
             'drop':[[540.2,2352],[546,2355],[551.5,2358]],
             'yia':[[641.5,2111.7],[646.8,2109.35],[650.5,2108.25],[654.2,2107.15],[659,2105.6]],
             'yia-door':[[649.7,2124.6],[650.8,2108.1]],
+            'wmy-court':[[702.8,2068.2],[707,2072],[710,2080],[697,2093]],
             'yia-steps':[[652.8,2121.5],[654,2120],[664.5,2107],[672.1,2097]],
             'door':[[646,2109.6],[647,2112],[648,2117],[649,2122]],
             'bus':[[639.4,2120.7],[641.7,2117],[643,2111.6]]

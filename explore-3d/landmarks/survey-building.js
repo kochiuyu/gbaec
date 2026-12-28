@@ -172,7 +172,21 @@ export function buildHillsideHall(THREE, mats, getGroundY, site, wall, facade, t
   addSurveySkirt(THREE, hall, mats, footing, { ...ground, maxY: hall.position.y }, 1);
   // Leave the skirt cap intact as the level floor of an open court.
   const courts = (site.courts || []).map((ring) => localRingFromSurvey(ring, ground.east, ground.south));
-  hall.add(extrudeLocalRing(THREE, local, h - 0.16, wall, true, courts));
+  // A recessed upper storey may still have a full-width roof over it.
+  // Keep the survey outline for both the coping and the roof projection.
+  if (site.setback) {
+    const { bottom, top, ring } = site.setback;
+    const inset = localRingFromSurvey(ring, ground.east, ground.south);
+    hall.add(extrudeLocalRing(THREE, local, bottom, wall, true, courts));
+    const storey = extrudeLocalRing(THREE, inset, top-bottom, wall, true, courts);
+    storey.position.y = bottom;
+    hall.add(storey);
+    const crown = extrudeLocalRing(THREE, local, h-.16-top, wall, true, courts);
+    crown.position.y = top;
+    hall.add(crown);
+  } else {
+    hall.add(extrudeLocalRing(THREE, local, h - 0.16, wall, true, courts));
+  }
   const roof = extrudeLocalRing(THREE, local, 0.16, mats.roof, true, courts);
   roof.name = site.id + '-roof';
   roof.position.y = h - 0.16;
