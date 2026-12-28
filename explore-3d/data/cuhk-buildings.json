@@ -140,7 +140,7 @@
     {"id": 133, "code": "H21a", "name": "Sports Field Annex 1", "zh": "運動場一號室", "area": 1, "approximate": true, "survey": [824.5, 1817], "lift": 2.4},
     {"id": 134, "code": "U11a", "name": "Si Yuan Amphitheatre", "zh": "思源廣場", "area": 4, "landmark": "uc-plaza", "survey": [52, 1518], "lift": 3},
     {"id": 135, "code": "E8", "name": "Cheng Yu Tung Building", "zh": "鄭裕彤樓", "area": 7, "short": "CYT", "aliases": "Room 928", "landmark": "cyt", "survey": [636.93, 2533.58], "lift": 24.8},
-    {"id": 136, "code": "E9", "name": "Hyatt Regency Hong Kong, Sha Tin", "zh": "香港凱悅酒店—沙田", "area": 7, "aliases": "Hyatt Regency Hong Kong, Shatin", "landmark": "hyatt", "survey": [690, 2599], "lift": 39},
+    {"id": 136, "code": "E9", "name": "Hyatt Regency Hong Kong, Sha Tin", "zh": "香港凱悅酒店—沙田", "area": 7, "aliases": "Hyatt Regency Hong Kong, Shatin", "landmark": "hyatt", "survey": [690, 2599], "lift": 39, "roofY": 52.8},
     {"id": 138, "code": "H31", "name": "Nissen Huts", "zh": "貯物庫", "area": 1, "survey": [762.0, 1709.99], "roofY": 13},
     {"id": 139, "code": "H23", "name": "Li Dak Sum Building", "zh": "李達三樓", "area": 1, "short": "LDS", "survey": [-79.0, 1753.0], "roofY": 77.02},
     {"id": 140, "code": "H4a", "name": "West Wing of the Art Museum", "zh": "文物館西翼", "area": 1, "survey": [168.54, 1768.85], "roofY": 62.08},

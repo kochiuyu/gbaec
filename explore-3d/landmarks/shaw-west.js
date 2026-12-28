@@ -224,16 +224,14 @@ export const HYATT_SHA_TIN = {
   east: 691.9,
   south: 2603.3,
   heightM: 96,
-  // OSM way 185253514, the hotel building, including the jagged west edge.
-  // Survey east/south nodes in order. Bbox E 660.8-723.0, S 2556.0-2650.5.
-  // The larger hotel-grounds polygon is not used.
-  ring: [
-    [690.55, 2650.55], [722.99, 2643.42], [722.47, 2632.00], [720.10, 2623.42],
-    [717.35, 2613.83], [713.18, 2604.72], [716.91, 2602.52], [708.85, 2587.90],
-    [700.68, 2576.81], [695.51, 2569.17], [688.61, 2562.99], [681.10, 2557.34],
-    [679.47, 2556.05], [667.24, 2574.31], [670.31, 2576.37], [663.57, 2583.15],
-    [667.51, 2586.24], [660.80, 2594.22], [666.91, 2599.43], [673.92, 2607.81],
-    [670.09, 2610.80], [681.54, 2640.83], [687.60, 2640.16],
+  ring: harbourSite('hyatt-sha-tin', 'hyatt-sha-tin', []).roofSurvey,
+  // Trace the narrower upper roof separately on the Lands Department
+  // aerial. The two arcs overlap at the central lift core.
+  tower: [
+    [665.9, 2572.7], [676.6, 2557.6], [686.3, 2565.6], [695.4, 2575.2],
+    [704.2, 2588.4], [709.8, 2598.3], [702.3, 2602.1], [707, 2615],
+    [710.6, 2627.1], [712.3, 2638.3], [692.4, 2641.9], [690.2, 2629.8],
+    [686.8, 2616.4], [681, 2604.3], [673.6, 2594.4], [679.7, 2588.9], [674.1, 2581],
   ],
 };
 
@@ -507,15 +505,13 @@ function makePalette(THREE) {
       wall: '#d8dad4', glass: '#547383', band: '#eceee8', mullion: '#c4c8c2',
       floors: 8, cols: 6, recess: 0.18, ac: true, balcony: true,
     }),
-    hyattCream: mat(THREE, 0xe7dcc4, { roughness: 0.62 }),
-    hyattBand: mat(THREE, 0xf0e6d2, { roughness: 0.55 }),
-    hyattTeal: glass(THREE, 0x2f6f78, 0.9),
-    hyattGlass: glass(THREE, 0x3d7f88, 0.86),
+    hyattCream: mat(THREE, 0x85b6af, { roughness: 0.62 }),
+    hyattBand: mat(THREE, 0xe7efec, { roughness: 0.55 }),
+    hyattTeal: glass(THREE, 0x35585e, 0.9),
+    hyattGlass: glass(THREE, 0x446774, 0.86),
     hyattCrown: mat(THREE, 0xd7efe8, { roughness: 0.42 }),
     hyattPodium: mat(THREE, 0xf3efe6, { roughness: 0.7 }),
     hyattStone: mat(THREE, 0xcbbba4, { roughness: 0.84 }),
-    pool: mat(THREE, 0x2aa8b8, { roughness: 0.12, metalness: 0.18, emissive: 0x147888, emissiveIntensity: 0.22 }),
-    poolDeck: mat(THREE, 0xe8e2d4, { roughness: 0.78 }),
     mcWhite: mat(THREE, 0xf4f6f7, { roughness: 0.48 }),
     mcSilver: mat(THREE, 0xc5ced4, { roughness: 0.34, metalness: 0.42 }),
     mcFin: mat(THREE, 0xbcc9d1, { roughness: 0.42, metalness: 0.27 }),
@@ -1935,108 +1931,101 @@ function ringCentroid(ring) {
 function buildHyattRegency(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'hyatt-regency-sha-tin';
-  const ring = HYATT_SHA_TIN.ring;
-  const [east, south] = ringCentroid(ring);
-  const [x, z] = surveyToScene(east, south);
-  const y = footprintY(getGroundY, east, south, 98, 96);
-  g.position.set(0, y, 0);
+  const { ring, tower, heightM } = HYATT_SHA_TIN;
+  const [x, z] = surveyToScene(...ringCentroid(tower));
+  const bottom = surveyRingGround(getGroundY, ring, 2).minY - 0.48;
+  const podiumH = 6.95;
+  const towerH = heightM * SCALE;
+  const cap = 1.86;
+  const floors = 22;
+  const pitch = (towerH - podiumH - cap) / floors;
 
-  const podiumH = 4.6;
-  const towerH = HYATT_SHA_TIN.heightM * SCALE;
-  // Cream shaft sits just inside the OSM ring. Teal and cream floor bands
-  // sit on the ring so the striped facade reads and the roof outline stays
-  // on the surveyed nodes.
-  const shaftRing = insetSurveyRing(ring, 0.972);
-  g.add(extrudeSurveyRing(THREE, ring, podiumH, mats.hyattPodium, 0.12));
-  g.add(extrudeSurveyRing(THREE, shaftRing, towerH - podiumH, mats.hyattCream, podiumH));
-
-  const floors = 24;
-  const floorH = (towerH - podiumH - 2.4) / floors;
-  const bandRing = ring;
-  const glassRing = insetSurveyRing(ring, 0.99);
-  for (let f = 0; f < floors; f++) {
-    const fy = podiumH + 0.28 + f * floorH;
-    const band = extrudeSurveyRing(THREE, bandRing, 0.22, mats.hyattBand, fy);
-    band.castShadow = false;
-    g.add(band);
-    const glassBand = extrudeSurveyRing(
-      THREE,
-      glassRing,
-      floorH * 0.52,
-      f % 3 === 0 ? mats.hyattTeal : mats.hyattGlass,
-      fy + 0.24,
-    );
-    glassBand.castShadow = false;
-    g.add(glassBand);
+  // The podium and guest tower run in opposite directions around the
+  // site. Orient +Z outwards on both, including the two recessed joins.
+  function faces(outline, winding, build) {
+    outline.forEach((a, i) => {
+      const b = outline[(i + 1) % outline.length];
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const [u, v] = surveyToScene(a[0] + dx / 2, a[1] + dz / 2);
+      const face = new THREE.Group();
+      face.position.set(u, 0, v);
+      face.rotation.y = Math.atan2(winding * dz, -winding * dx);
+      g.add(face);
+      build(face, Math.hypot(dx, dz) * SCALE, i);
+    });
   }
 
-  const roof = extrudeSurveyRing(THREE, ring, 0.34, mats.hyattCream, towerH - 0.34);
+  g.add(extrudeSurveyRing(THREE, ring, podiumH - bottom, mats.hyattPodium, bottom));
+  faces(ring, -1, (face, span, i) => {
+    if (span < 1.3) return;
+    const end = i === 2 || i === 12;
+    for (let f = 0; f < 3; f++) {
+      if (!f && i === 9) continue;
+      const width = span - (end ? 1.04 : 0.28);
+      box(THREE, face, width, end && f ? 0.54 : 1.15, 0.08, mats.hyattTeal, 0, 1.07 + f * 2.27, 0.05, false);
+    }
+    if (i === 9) {
+      // Project the existing arrival from the drive onto the survey wall.
+      const entry = 5.47 * SCALE;
+      box(THREE, face, 2.29, 1.86, 0.1, mats.glassDeep, entry, 0.95, 0.06);
+      box(THREE, face, 0.085, 1.86, 0.12, mats.mcSilver, entry, 0.95, 0.11);
+      box(THREE, face, 4.16, 0.19, 2.42, mats.hyattBand, entry, 2.26, 1.19);
+      box(THREE, face, 2.55, 0.19, 1.92, mats.hyattStone, entry, -0.07, 0.95);
+    }
+    box(THREE, face, span, 0.24, 0.2, mats.hyattBand, 0, podiumH - 0.12, 0.08);
+  });
+
+  // CUHK photo 136 and the pool-side view show mint end walls, a
+  // continuous narrow window stack and bright projecting balcony edges.
+  g.add(extrudeSurveyRing(THREE, tower, towerH - podiumH - cap, mats.hyattCream, podiumH));
+  faces(tower, 1, (face, span, i) => {
+    const end = i === 0 || i === 9;
+    const joint = i === 5 || i === 14;
+    const rooms = Math.max(1, Math.round(span / 1.95));
+    const tall = towerH - podiumH - cap;
+    for (let f = 0; f < floors; f++) {
+      const y = podiumH + pitch * f;
+      if (end) {
+        box(THREE, face, span, 0.16, 0.22, mats.hyattTeal, 0, y + 0.09, 0.09, false);
+        box(THREE, face, 0.92, pitch * 0.67, 0.12, mats.mcShadowGlass, 0, y + pitch * 0.52, 0.08, false);
+        continue;
+      }
+      box(THREE, face, span - 0.05, pitch * 0.77, 0.08, joint ? mats.hyattTeal : mats.hyattGlass,
+        0, y + pitch * 0.57, 0.055, false);
+      box(THREE, face, span + 0.055, 0.23, 0.44, mats.hyattBand, 0, y + 0.115, 0.2);
+      box(THREE, face, span, 0.05, 0.08, mats.mcSilver, 0, y + 0.65, 0.35, false);
+    }
+    if (end || joint) return;
+    for (let j = 0; j < rooms; j++) {
+      box(THREE, face, 0.19, tall, 0.2, mats.hyattCream, span * ((j + 0.5) / rooms - 0.5),
+        podiumH + tall / 2, 0.11, false);
+    }
+    // Keep the existing parapet lettering on the north chord facing CYT.
+    if (i === 1) {
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.35, 1.15), canvasSign(THREE, 'HYATT', {
+        bg: '#d7efe8', color: '#14302c', font: 150,
+      }));
+      sign.position.set(0, towerH - 0.93, 0.04);
+      face.add(sign);
+    }
+  });
+  const roof = extrudeSurveyRing(THREE, tower, cap, mats.hyattCrown, towerH - cap);
   roof.userData.roof = true;
   g.add(roof);
-  const crown = extrudeSurveyRing(THREE, ring, 2.15, mats.hyattCrown, towerH - 2.05);
-  g.add(crown);
-
-  const sceneRing = ring.map(([e, s]) => surveyToScene(e, s));
-  const [rcx, rcz] = ringCentroid(sceneRing);
-  for (let i = 0; i < sceneRing.length; i++) {
-    const a = sceneRing[i];
-    const b = sceneRing[(i + 1) % sceneRing.length];
-    const dx = b[0] - a[0];
-    const dz = b[1] - a[1];
-    const len = Math.hypot(dx, dz);
-    if (len < 1.6) continue;
-    const mx = (a[0] + b[0]) / 2;
-    const mz = (a[1] + b[1]) / 2;
-    let nx = -dz / len;
-    let nz = dx / len;
-    if ((mx - rcx) * nx + (mz - rcz) * nz < 0) {
-      nx = -nx;
-      nz = -nz;
+  // Parallel banks of plant along the two arcs, inside the parapet.
+  for (const [e, s, yaw, length] of [[678.5, 2572, -0.78, 8], [693, 2589, -1, 9], [698, 2612, -1.24, 8], [701, 2629, -1.42, 7]]) {
+    const rack = new THREE.Group();
+    const [u, v] = surveyToScene(e, s);
+    rack.position.set(u, towerH, v);
+    rack.rotation.y = yaw;
+    for (const dz of [-2.6, 2.6]) {
+      for (let j = -2; j <= 2; j++) {
+        box(THREE, rack, length / 5 - 0.12, 0.47, 1.65, mats.msGrey, j * length / 5, 0.24, dz);
+      }
     }
-    const rib = box(THREE, g, 0.16, towerH - podiumH - 1.6, 0.22, mats.hyattCream, mx + nx * 0.08, podiumH + (towerH - podiumH) / 2, mz + nz * 0.08, false);
-    rib.rotation.y = Math.atan2(dx, dz);
+    g.add(rack);
   }
-
-  // North parapet chord toward Cheng Yu Tung, OSM nodes
-  // [695.51, 2569.17] to [688.61, 2562.99]. The board follows that chord,
-  // stays inside the corners, and is wide enough for the full HYATT name.
-  const chordA = surveyToScene(695.51, 2569.17);
-  const chordB = surveyToScene(688.61, 2562.99);
-  const chordDx = chordB[0] - chordA[0];
-  const chordDz = chordB[1] - chordA[1];
-  const chordLen = Math.hypot(chordDx, chordDz);
-  let outX = -chordDz / chordLen;
-  let outZ = chordDx / chordLen;
-  const [rcxScene, rczScene] = ringCentroid(sceneRing);
-  const chordMx = (chordA[0] + chordB[0]) / 2;
-  const chordMz = (chordA[1] + chordB[1]) / 2;
-  if ((chordMx - rcxScene) * outX + (chordMz - rczScene) * outZ < 0) {
-    outX = -outX;
-    outZ = -outZ;
-  }
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(4.35, chordLen - 0.7), 1.15), canvasSign(THREE, 'HYATT', {
-    bg: '#d7efe8', color: '#14302c', font: 150,
-  }));
-  // Ribs stand 0.16 scene units off the ring. Hold the board in front of
-  // that face so no fin crosses a letter, without sliding it past the corners.
-  sign.position.set(chordMx + outX * 0.26, towerH - 1.02, chordMz + outZ * 0.26);
-  sign.rotation.y = Math.atan2(outX, outZ);
-  g.add(sign);
-
-  const [px, pz] = surveyToScene(692.0, 2562.2);
-  box(THREE, g, 8.2, 0.18, 4.6, mats.hyattCrown, px, 3.55, pz, false);
-  cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px - 2.8, 1.7, pz - 1.2, 10);
-  cyl(THREE, g, 0.16, 0.18, 3.4, mats.metal, px + 2.8, 1.7, pz - 1.2, 10);
-
-  const [poolX, poolZ] = surveyToScene(684.2, 2616.4);
-  box(THREE, g, 6.4, 0.16, 4.8, mats.poolDeck, poolX, 0.22, poolZ, false);
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.18, 28), mats.pool);
-  pool.scale.set(1.15, 1, 0.9);
-  pool.position.set(poolX, 0.34, poolZ);
-  pool.receiveShadow = true;
-  g.add(pool);
-
-  g.userData.anchor = [x, y + towerH + 2, z];
+  g.userData.anchor = [x, towerH + 2, z];
   return g;
 }
 
