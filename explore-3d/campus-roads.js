@@ -874,7 +874,10 @@ function fitCampusRoad(id, line) {
     ];
   }
   if (id === '135716494') {
-    return [line[0], [915, 1429.1], [924, 1426.5], line[1], line[2], [936.4, 1426.7], ...line.slice(3)];
+    // Centre the drive between the two occupied rows, then turn
+    // around the east end of the planted island.
+    return [line[0], [899.3, 1436.3], [904.5, 1436], [916, 1432.9],
+      [929, 1429.3], [933.6, 1428.3], [936.4, 1428.4], ...line.slice(3)];
   }
   if (id === '86127487') return [[471.4, 681.1], [450.9, 708.9], ...line];
   if (id === '255891588') return [...line, [438.1, 702.6], [461.2, 671.7]];
@@ -1220,7 +1223,7 @@ function fitCampusRoad(id, line) {
     return [
       line[0], [208.5, 1815], [208.6, 1796], [208.6, 1784], [209.5, 1776.7],
       [212.7, 1771.8], [218.3, 1768.8], [226, 1768.2], [239, 1767.6],
-      [254, 1767], [272, 1765], [288, 1765], [299, 1770.5], [305, 1774.4],
+      [254, 1767], [266, 1765], [288, 1765], [299, 1770.5], [305, 1774.4],
       [308.5, 1776.5], [312, 1778.6], [317, 1779], [330, 1778.5],
       [340, 1778.7], [407, 1779.8], SCIENCE_JUNCTION,
     ];
@@ -3194,7 +3197,11 @@ function fitStreetEnds(sections) {
 const PAVED_STREETS = new Set([
   CENTRAL_AVENUE_NORTH, CENTRAL_AVENUE_EAST, CENTRAL_OUTER, CENTRAL_INNER.id,
   POND_NORTH, UPPER_AVENUE, UNIVERSITY_APPROACH, UNITED_ROAD, RESIDENCE_SOUTH,
-  RESIDENCE_MAIN, CHUNG_CHI_LOWER, CHUNG_CHI_MIDDLE, NEW_ASIA_ROAD,
+  RESIDENCE_MAIN, ...CHUNG_CHI_MAIN, NEW_ASIA_ROAD,
+  RESIDENCE_LANE_ONE, SHAW_LANE, WEST_CIRCUIT, '188007448', NORTH_CIRCUIT,
+  EAST_CIRCUIT, RESIDENCE_APPROACH, UNITED_CRESCENT, BETHLEHEM_DRIVE,
+  NEW_ASIA_NORTH, NEW_ASIA_SOUTH, '561810755', '135905416',
+  CLINIC_SOUTH, CLINIC_NORTH, CHAPEL_ROAD, '135020312',
 ]);
 const ONE_WAY_EDGES = new Set([
   AVENUE_IN.id, AVENUE_OUT, MAIN_GATE_IN, MAIN_GATE_OUT.id, ...UNITED_SPLITS,
@@ -3308,7 +3315,11 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
       // The Mong Man Wai approach drops under the University Avenue kerb.
       || (side < 0 && (opts.way === UPPER_AVENUE || opts.way === UNIVERSITY_APPROACH)
         && hypot2(f.e, f.s, 358.7, 1849.7) < 5);
-    if (stairs || blocks(opts.inBranch, curb + walk + verge, .4)) open.add(f);
+    // Progress Road crossing, New Asia stairs and Chapel Road steps.
+    const crossing = (opts.way === '135020312' && side < 0 && Math.abs(f.s - 1963) < 3)
+      || (opts.way === NEW_ASIA_SOUTH && side < 0 && Math.abs(f.e - 464) < 5)
+      || (opts.way === CHAPEL_ROAD && side > 0 && f.e > 294);
+    if (stairs || crossing || atParking(f, side) || blocks(opts.inBranch, curb + walk + verge, .4)) open.add(f);
     let width = curb + walk + verge;
     if (opts.way === '195668869') {
       // Path 545777839 passes below the outer kerb of the station loop.
@@ -3471,6 +3482,159 @@ function buildStationParking(buffers, sections, deck) {
   hatch(-12, -2, 12, 8);
 }
 
+// Surface rows visible on Lands Department aerials. Pins in the CUHK
+// directory can also represent indoor parking or several parts of a lot.
+// Only build bays where the aisle and the parked row can be distinguished.
+// [way, side, first and last survey points, apron depth, row offsets] in m.
+const PARKING_ROWS = [
+  // University Station west
+  ['142226519', -1, [516, 2403], [535, 2400], 4.6],
+  ['142226520', 1, [512, 2421], [531, 2418], 5],
+  // Kwok Sports Building
+  ['43317746', -1, [639, 1866], [655, 1869], 4.8],
+  // Cheng Ming Building and New Asia Circle
+  ['135905416', 1, [291, 1550], [291, 1519], 5],
+  ['157735086', -1, [307, 1552], [307, 1519], 5],
+  // Ch’ien Mu Building
+  ['970266665', 1, [449, 1522], [486, 1520], 4.8],
+  // United Crescent
+  ['135193911', -1, [57, 1572], [57, 1609], 4.8],
+  // Bethlehem Hall
+  ['135193914', 1, [182, 1558], [183, 1575], 4.6],
+  // Estates Management
+  ['772869176', -1, [850, 1716], [850, 1733], 4.8],
+  ['772869176', 1, [850, 1716], [850, 1733], 4.8],
+  // Lady Shaw Building
+  ['135265605', 1, [220, 1769], [242, 1767], 4.7],
+  ['135265605', 1, [251, 1767], [266, 1765], 4.7],
+  // Science Centre
+  ['135265605', 1, [347, 1779], [419, 1780], 3.85],
+  // Security and Transport Building
+  ['527663052', 1, [-72, 1838], [-45, 1838], 4.8],
+  // John Fulton Centre
+  ['527663052', 1, [-26, 1860], [-6, 1860], 30, [5, 15.5, 25]],
+  ['135266018', -1, [-6, 1860], [14, 1859], 30, [5, 15.5, 25]],
+  // Shaw College Lecture Theatre
+  ['135313708', 1, [-271, 1416], [-274, 1400], 4.7],
+  // Pentecostal Mission Hall
+  ['191731770', 1, [504, 1810], [502, 1791], 4.6],
+  // Institute of Biotechnology
+  ['135716494', -1, [905, 1436], [931, 1429], 4.7],
+  ['135716494', 1, [906, 1436], [932, 1429], 4.8],
+  // Academic Building No. 2
+  ['1017146984', -1, [928, 1349], [949, 1344], 4.6],
+  // United College staff residences
+  ['546379281', 1, [87, 1290], [102, 1303], 4.8],
+  ['546379281', -1, [95, 1297], [102, 1303], 4.8],
+  // Chung Chi Chapel
+  ['191725162', 1, [249, 2154], [269, 2156], 4.6],
+  // Orchid Lodge
+  ['923320404', 1, [306, 2155], [311, 2172], 4.8],
+  // Residence Lane 4
+  ['544786705', -1, [389, 1172], [386, 1156], 4.8],
+  // International House
+  ['230172681', -1, [-5, 1303], [4, 1307], 4.7],
+  // Run Run Shaw Hall
+  ['33412230', -1, [261, 1698], [293, 1698], 22, [2.5, 17]],
+  // New Asia Amphitheatre
+  ['135905417', 1, [364, 1558], [385, 1558], 21, [15.8]],
+  // Bethlehem Hall west
+  ['135193914', -1, [182, 1558], [183, 1575], 4.2],
+];
+
+// Share the actual road edge, including its grade, with the parking apron.
+// Keep a small grid across the slope so that paint follows the same faces
+// as the asphalt. All vertices join the existing road and marking batches.
+function buildParkingRows(buffers, sections, terrain) {
+  const { asphalt, white, skirt } = buffers;
+  let fultonJoin;
+  for (const [way, side, start, end, depth, offsets = [0]] of PARKING_ROWS) {
+    const road = sections.find(s => s.way === way);
+    if (!road) continue;
+    const { samples, half } = road;
+    const closest = point => {
+      const dist = f => hypot2(f.e, f.s, ...point);
+      return samples.reduce((best, {frame}, i) => dist(frame) < dist(samples[best].frame) ? i : best, 0);
+    };
+    const [a, b] = [closest(start), closest(end)].sort((i, j) => i - j);
+    const run = samples.slice(a, b + 1);
+    if (run.length < 2) continue;
+    // At Fulton the two arms of the same drive have opposite directions.
+    // Project both halves towards the same row instead of fanning across it.
+    const fulton = way === '527663052' && depth > 10 || way === '135266018';
+    const row = run.map(({frame: f, h}, i) => {
+      if (i && i < run.length - 1) f.parking = (f.parking || 0) | (side < 0 ? 1 : 2);
+      const [x, z] = offsetPoint(f, side * half);
+      return { x, z, y: h.deck, nx: fulton ? 0 : f.nx * side, nz: fulton ? -1 : f.nz * side,
+        u: (f.dist - run[0].frame.dist) / SCALE };
+    });
+    // Both drives start at the same node with slightly different normals.
+    if (fulton) {
+      fultonJoin ??= row[0];
+      row[0] = fultonJoin;
+    }
+    const length = row.at(-1).u;
+    // Stall pitch is illustrative. Keep the turning aisle free of paint.
+    const count = Math.max(1, Math.round(length / 2.5));
+    const dividers = Array.from({length: count + 1}, (_, i) => .17 + i * (length - .34) / count);
+    const bands = offsets.map(t => [t + .2, Math.min(depth, t + 5) - .18]);
+    const along = new Set(row.map(p => p.u));
+    const across = new Set([0, depth]);
+    for (const d of dividers) for (const u of [d - .06, d + .06]) along.add(u);
+    for (const [lo, hi] of bands) for (const v of [lo, hi - .12, hi]) across.add(v);
+    for (let v = 1.5; v < depth; v += 1.5) across.add(v);
+    const sorted = set => [...set].sort((a, b) => a - b);
+    const us = sorted(along), vs = sorted(across);
+    // Slope the apron gently away from the road. The deep New Asia
+    // apron descends to the walk along its rear boundary.
+    const fall = way === '135905417' ? .065 : .012;
+    for (const p of row) {
+      const rear = terrain(p.x + p.nx * depth * SCALE, p.z + p.nz * depth * SCALE);
+      p.rise = Math.max(-fall, (rear + .065 - p.y) / depth);
+    }
+    function point(u, v) {
+      const k = Math.max(1, row.findIndex(p => p.u >= u));
+      const a = row[k - 1], b = row[k];
+      const t = (u - a.u) / (b.u - a.u);
+      const x = lerp(a.x, b.x, t) + lerp(a.nx, b.nx, t) * v * SCALE;
+      const z = lerp(a.z, b.z, t) + lerp(a.nz, b.nz, t) * v * SCALE;
+      const bed = terrain(x, z);
+      const y = lerp(a.y, b.y, t);
+      const top = v ? Math.max(bed + .065, y + lerp(a.rise, b.rise, t) * v) : y;
+      return { x, z, u, v, top, bed, id: asphalt.vert(x, top, z, v * .1, u * .1) };
+    }
+    function wall(p, q) {
+      const edge = (p, y) => skirt.vert(p.x, y, p.z, 0, 0);
+      skirt.quad(edge(p, p.top), edge(q, q.top), edge(q, q.bed - .15), edge(p, p.bed - .15));
+    }
+    let prev;
+    for (const u of us) {
+      const line = vs.map(v => point(u, v));
+      if (!prev || u === length) {
+        for (let j = 1; j < line.length; j++) wall(line[j - 1], line[j]);
+      }
+      if (prev) {
+        wall(prev.at(-1), line.at(-1));
+        const mid = (prev[0].u + u) / 2;
+        const divider = dividers.some(d => Math.abs(mid - d) < .06);
+        for (let j = 1; j < vs.length; j++) {
+          const v = (vs[j - 1] + vs[j]) / 2;
+          const face = [prev[j - 1], prev[j], line[j], line[j - 1]];
+          if (side < 0) face.reverse();
+          asphalt.quad(...face.map(p => p.id));
+          if (mid >= .11 && mid <= length - .11 &&
+              bands.some(([lo, hi]) => v >= lo && v <= hi && (divider || v >= hi - .12))) {
+            white.quad(...face.map(p => white.vert(p.x, p.top + .018, p.z, 0, 0)));
+          }
+        }
+      }
+      prev = line;
+    }
+  }
+}
+
+const atParking = (frame, side) => frame.parking & (side < 0 ? 1 : 2);
+
 function buildRoad(buffers, frames, getGroundY, opts) {
   const half = opts.half;
   const sidewalk = opts.sidewalk;
@@ -3614,8 +3778,11 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   if (buffers.retain && opts.hillside && !(opts.continuousSkirt && opts.covered)) {
     const retainHalf = half + walkW + curbW + 0.08;
     for (const edge of sideEdgeRuns) {
-      emitRetainingWall(buffers.retain, buffers.curb, edge, foundationY, retainHalf, -1, deckOf, kerbHeight);
-      if (!opts.divided) emitRetainingWall(buffers.retain, buffers.curb, edge, foundationY, retainHalf, 1, deckOf, kerbHeight);
+      for (const side of opts.divided ? [-1] : [-1, 1]) {
+        for (const run of contiguousRuns(edge, f => atParking(f, side))) {
+          emitRetainingWall(buffers.retain, buffers.curb, run, foundationY, retainHalf, side, deckOf, kerbHeight);
+        }
+      }
     }
   }
 
@@ -3652,8 +3819,8 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     }
   } else {
     for (const edge of sideEdgeRuns) {
-      emitStrip(buffers.curb, edge, -half - 0.1, -half, (f) => deckOf(f) + kerbHeight(f, -half, .05), deckOf, 0, 1);
-      emitStrip(buffers.curb, edge, half, half + 0.1, deckOf, (f) => deckOf(f) + kerbHeight(f, half, .05), 0, 1);
+      emitStrip(buffers.curb, edge, -half - 0.1, -half, (f) => deckOf(f) + kerbHeight(f, -half, .05), deckOf, 0, 1, (a, b) => atParking(a, -1) || atParking(b, -1));
+      emitStrip(buffers.curb, edge, half, half + 0.1, deckOf, (f) => deckOf(f) + kerbHeight(f, half, .05), 0, 1, (a, b) => atParking(a, 1) || atParking(b, 1));
     }
   }
 
@@ -3742,6 +3909,7 @@ function emitDoubleYellow(buf, frames, half, deckOf, sides = [-1, 1]) {
     for (const off of offsets) {
       let prev = null;
       for (const frame of frames) {
+        if (atParking(frame, side)) { prev = null; continue; }
         const lat = side * (half - (half - off) / (frame.edgeScale || 1));
         const y = deckOf(frame) + 0.016;
         const a = buf.vert(frame.x + frame.nx * (lat - 0.035), y, frame.z + frame.nz * (lat - 0.035), 0, frame.dist);
@@ -4256,7 +4424,7 @@ function addRoadLamps(group, frames, getGroundY, lateral) {
     // Test the actual offset pole, not the centreline. Include the arm and
     // luminaire, which reach just over one scene unit from the pole axis.
     const [east, south] = sceneToSurvey(x, z);
-    if (inOpenJunction(east, south)
+    if (atParking(frame, side) || inOpenJunction(east, south)
       || roadFixtureBlocked(group, east, south, 1.05 / SCALE)
       || lampInsideRestoredBuilding(x, z)) continue;
     const y = getGroundY(x, z);
@@ -5195,6 +5363,7 @@ export function createCampusRoads(THREE, options) {
   const shuttleWays = new Set(routesData?.routes?.flatMap((r) => r.legs?.map(([id]) => id) || []));
   const shuttleRoads = new Map();
   roundaboutPatterns(sections);
+  buildParkingRows(buffers, sections, options.getTerrainY || getGroundY);
   for (const section of sections) {
     // Use the existing grade. A path on the slope must not raise the
     // road deck or alter the fit of the adjoining bus and stair landings.

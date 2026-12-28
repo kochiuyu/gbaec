@@ -26,6 +26,18 @@ export function createPlaceCard(stops, close, walk, directions) {
     get entrance() { return id ? door.value : undefined; },
     hide() { card.hidden = true; id = null; },
     show(place) {
+      card.classList.toggle('is-parking', !!place.parkingId);
+      document.getElementById('parking-back').hidden = !place.parkingId;
+      if (place.parkingId) {
+        id = null;
+        get('title').textContent = place.name;
+        get('subtitle').textContent = 'Car park · ' + place.category + ' (CUHK listing)';
+        get('note').textContent = 'Approximate location. Check local signs for access and permit requirements.';
+        get('arrivals').hidden = true;
+        card.hidden = false;
+        card.scrollTop = 0;
+        return;
+      }
       id = placeId(place);
       get('title').textContent = buildingName(place);
       get('subtitle').textContent = [place.code, place.zh, place.approximate && 'Approximate'].filter(Boolean).join(' · ');

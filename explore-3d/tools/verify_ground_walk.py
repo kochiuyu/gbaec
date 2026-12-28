@@ -81,6 +81,8 @@ def verify_ground_walk(page, press, mobile):
           follow([nodes[2245], nodes[2902], nodes[2898], [652.7,2188.6], [645.8,2197.7]]
                  .map(point => surveyToScene(...point)),.10,true);
           follow([2898,2899,2900,2901,2898].map(i => surveyToScene(...nodes[i])),.10,true);
+          // The Biotechnology drive runs between two rows of bays.
+          follow([624,4087,625,626,627,628].map(i => surveyToScene(...nodes[i])),.10,true);
           for (const route of [
             [4200,4048,3042,3043,3044,3045,3046,2967,2968,2969,2033,2970,2971,2972,2973,2974,2975],
             [4322,access['place-77']], [1284,1285], [2483,2484], [1424,1425,3006,3007],
