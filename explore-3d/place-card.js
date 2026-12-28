@@ -29,9 +29,14 @@ export function createPlaceCard(stops, close, walk, directions, focusBuilding) {
     write(get('note'), entranceNote(id, door.value));
     const access = door.value, placeKey = id;
     const guide = () => guideForArrival(placeKey, access, language);
+    const directory = ['place-Science Centre Lecture Hall', 'place-Dangerous Goods Stores', 'place-133'].includes(placeKey);
     const links = [
       ['CUHK map', () => campusMap(place)],
       ['CUHK facilities', guide() && guide],
+      ['Building directory', directory && (() => language === 'zh-Hans'
+        ? 'https://translate.itsc.cuhk.edu.hk/uniTS/www.cuhk.edu.hk/cdo/bldgdir.htm'
+        : 'https://www.cuhk.edu.hk/cdo/bldgdir.htm')],
+      ['Project E update', placeKey === 'place-76' && 'https://www.ccc.cuhk.edu.hk/attachment/publication/1792656039eD1fl.pdf#page=13'],
       ['Entrance guide', entranceGuide(id)?.url],
       ['Tactile paths', tactileGuide(id)?.url],
     ];

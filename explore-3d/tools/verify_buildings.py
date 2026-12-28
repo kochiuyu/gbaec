@@ -81,8 +81,12 @@ def verify_languages(page, press, places, data):
     search = page.locator('#building-search')
     for query, expected in [('YIA', 'Yasumoto International Academic Park'),
                             ('Staff Quarters E', 'Project E (former Staff Quarters E)'),
-                            ('科学馆一号演讲厅', 'Science Centre Lecture Theatres'),
-                            ('科學館 L2 演講廳', 'Science Centre Lecture Theatres'),
+                            ('Science Centre Lecture Theatres', 'R.C. Lee Lecture Hall'),
+                            ('銘澤樓', 'R.C. Lee Lecture Hall'),
+                            ('铭泽楼', 'R.C. Lee Lecture Hall'),
+                            ('危险品贮存库', 'Dangerous Goods Stores'),
+                            ('科学馆一号演讲厅', 'R.C. Lee Lecture Hall'),
+                            ('科學館 L2 演講廳', 'R.C. Lee Lecture Hall'),
                             ('潘孙丝娜', 'Sheila Poon Life Sciences Research Building'),
                             ('综合科研实验大楼（第2座）', 'Sheila Poon Life Sciences Research Building'),
                             ('Centralised General Research', 'Sheila Poon Life Sciences Research Building'),
@@ -231,15 +235,21 @@ def verify_photos(page, press):
         assert page.locator('#place-room').input_value() == '1'
         assert page.locator('#photo-caption').inner_text() == '科学馆 L2 演讲厅（1楼）'
         press('#drawer-toggle')
-        page.fill('#building-search', 'SC L5')
+        page.fill('#building-search', '香港中文大学科学馆5号演讲厅')
         page.press('#building-search', 'Enter')
         page.evaluate('frame()')
         assert page.locator('#place-room option').count() == 5
         assert page.locator('#place-room').input_value() == '4'
+        assert page.locator('#place-title').inner_text() == '铭泽楼'
+        directory = page.locator('#place-resources a[href$="/cdo/bldgdir.htm"]')
+        assert '/uniTS/' in directory.get_attribute('href')
+        page.select_option('#map-language', 'zh-Hant')
+        assert page.locator('#place-title').inner_text() == '銘澤樓'
+        assert directory.get_attribute('href') == 'https://www.cuhk.edu.hk/cdo/bldgdir.htm'
         page.wait_for_selector('#photo-open img')
         page.select_option('#map-language', 'en')
         assert page.locator('#photo-caption').inner_text() == 'SC L5 (2/F)'
-        assert page.locator('#place-title').inner_text() == 'Science Centre Lecture Theatres'
+        assert page.locator('#place-title').inner_text() == 'R.C. Lee Lecture Hall'
         page.evaluate("__explore.jumpTo('overview', {instant:true}); frame()")
     finally:
         page.unroute(pattern, photo)

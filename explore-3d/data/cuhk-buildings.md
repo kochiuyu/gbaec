@@ -44,17 +44,25 @@ shows 高锟楼 and 马临楼. [C.W. Chu College](https://cwchu.cuhk.edu.hk/sc/a
 shows 风雩楼. The [residence announcement](https://www.cpr.cuhk.edu.hk/sc/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/)
 uses 蔡继有宿舍 and also confirms 罗桂祥阁 for H5. See the naming announcement
 for 逸华楼 below. CUHK's [floral festival report](https://www.cpr.cuhk.edu.hk/sc/press/i%c2%b7care-floral-festival-flowers-to-be-grown/)
-locates 狮子亭 at 未圆湖. The former Block 2 now has a formal name. Two Simplified labels
-remain descriptive or locally converted.
+locates 狮子亭 at 未圆湖.
+For the last two building names, compare the [bilingual building directory](https://www.cuhk.edu.hk/cdo/bldgdir.htm)
+with [CUHK's Simplified edition via uniTS](https://translate.itsc.cuhk.edu.hk/uniTS/www.cuhk.edu.hk/cdo/bldgdir.htm).
+These are CUHK's own displayed conversions. Check the English column as
+well as the Chinese characters.
 
-- **Science Centre Lecture Theatres** groups five AVSU rooms. CUHK uses
-  [科学馆一号演讲厅](https://www.sci.cuhk.edu.hk/zh-hans/mec-events/inauguration-ceremony-for-undergraduates-2022-2/),
-  [科学馆L2演讲厅](https://www.cpr.cuhk.edu.hk/sc/press/cuhk-to-host-6th-academia-sinica-academicians-lecture-seriesopen-for-online-registration/),
+- **R.C. Lee Lecture Hall** appears under H10 as 銘澤樓 / 铭泽楼 between
+  Charles Kuen Kao Building and Ma Lin Building. The survey identifies the
+  lecture hall between these wings. H10 belongs to the whole Science Centre.
+  Keep the previous group title and 科學館演講廳 as search aliases, and
+  preserve the original route key and both wing approaches.
+  CUHK identifies the individual lecture theatres as
+  [科学馆1号演讲厅](https://www.sci.cuhk.edu.hk/zh-hans/mec-events/science-faculty-60th-anniversary-distinguished-science-lecture-on-surface-chemistry-strategy-progress-and-perspectives/),
+  [科学馆2号演讲厅](https://www.sci.cuhk.edu.hk/zh-hans/mec-events/science-faculty-distinguished-lecture-quantum-nature-of-chemical-reactivity/),
   [科学馆L3演讲厅](https://www.cpr.cuhk.edu.hk/sc/press/cuhk-to-host-the-8th-cas-academicians-visit-programme-cum-lecture-seriesfive-distinguished-scholars-to-share-latest-researchopen-for-online-registration/)
-  and [科学馆L4室](https://www.cpr.cuhk.edu.hk/sc/press/cuhk-to-host-the-second-academia-sinica-academicians-visit-programme-cum-lecture-series-three-specialists-to-share-insights-in-life-sciences-developmentnow-open-for-online-registration/).
-  The map uses the same room code and floor format across the group.
-  科学馆演讲厅 is a descriptive heading. References to 香港科学馆演讲厅
-  in Tsim Sha Tsui describe a different venue.
+  [科学馆4号演讲厅](https://www.sci.cuhk.edu.hk/zh-hans/mec-events/the-7th-yen-kwo-yung-lecture-in-life-sciences-frontiers-in-structural-biology-from-snapshots-to-processes-2/)
+  and [科学馆5号演讲厅](https://www.sci.cuhk.edu.hk/zh-hans/mec-events/happy-hour-cum-mini-impact-symposium-2024/).
+  Preserve the AVSU room codes and floors on the photos. The name
+  香港科学馆演讲厅 refers to a different venue in Tsim Sha Tsui.
 - **Sheila Poon Life Sciences Research Building** is the former Centralised
   General Research Laboratory Complex (Block 2) in Area 39. CUHK's university
   search indexed the [17 December 2026 naming report](https://www.focus.cuhk.edu.hk/en/20261217/from-the-vcs-desk-a-fruitful-year-of-shared-success/086-leadership-governance-en/)
@@ -66,22 +74,20 @@ remain descriptive or locally converted.
   Check the rendered photo caption. Keep the project name, its route key and
   the [herbarium announcement](https://www.cpr.cuhk.edu.hk/sc/press/wu-jieh-yee-charitable-foundation-donates-hk8-million-to-cuhkin-support-of-the-development-of-shiu-ying-hu-herbarium/)
   spelling as search aliases.
-- **Dangerous Goods Stores** appears as 危險品貯存庫 in the
-  [Campus Development Office directory](https://www.cuhk.edu.hk/cdo/bldgdir.htm)
-  under O1. O2 specifies compressed gases. H10c is a separate singular
-  store with the same Chinese wording. The Simplified label is a local
-  conversion. CUHK's search also returns Traditional results for a
-  Simplified query.
+- **Dangerous Goods Stores** is O1, 危險品貯存庫 / 危险品贮存库.
+  O2 specifies compressed gases. H10c is a separate singular store
+  with the same Chinese wording. Keep the compound as one place without
+  assigning an individual store's code or implying public access.
 
 | Place | Traditional | Simplified | What CUHK confirms |
 | --- | --- | --- | --- |
 | Charles Kuen Kao Building | 高錕樓 | 高锟楼 | [Faculty of Science](https://www.sci.cuhk.edu.hk/faculty/contact-us/) office G43 in the north wing. See also the [Chinese campus plan](https://www.cuhk.edu.hk/chinese/images/campus/campus-map.pdf). |
 | Ma Lin Building | 馬臨樓 | 马临楼 | [Faculty directory](https://www.sci.cuhk.edu.hk/zh-hant/faculty/contact-us/) lists Chemistry in G59. Both wings appear on the [English plan](https://www.cuhk.edu.hk/english/images/campus/campus-map.pdf). |
-| Science Centre Lecture Theatres | 科學館演講廳 | 科学馆演讲厅 | A group label for the [five rooms](https://www.avsu.cuhk.edu.hk/en/classroom_service/middle_level_rooms/3/) under [科學館](https://www.avsu.cuhk.edu.hk/zh-hant/classroom_service/middle_level_rooms/3/). Keep the original route key and both approaches. |
+| R.C. Lee Lecture Hall | 銘澤樓 | 铭泽楼 | H10 lecture building with [five rooms](https://www.avsu.cuhk.edu.hk/en/classroom_service/middle_level_rooms/3/) under [科學館](https://www.avsu.cuhk.edu.hk/zh-hant/classroom_service/middle_level_rooms/3/). Keep the original route key and both approaches. |
 | Choi Kai Yau Residence | 蔡繼有宿舍 | 蔡继有宿舍 | [United College hostel and north entrance](https://www.cpr.cuhk.edu.hk/en/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/), also in the [Chinese release](https://www.cpr.cuhk.edu.hk/tc/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/). |
 | Mona Shaw Hall | 逸華樓 | 逸华楼 | The [Shaw College hostel directory](https://www.shaw.cuhk.edu.hk/zh/content/introduction) and [CUHK naming announcement](https://www.cpr.cuhk.edu.hk/sc/press/cuhk-shaw-college-holds-mona-shaw-hall-naming-and-groundbreaking-ceremony/) identify the hostel. Keep 逸夫堂 from the earlier listing as a search alias only. |
 | Sheila Poon Life Sciences Research Building | 潘孫絲娜生命科學大樓 | 潘孙丝娜生命科学大楼 | The [earlier project record](https://www.cdo.cuhk.edu.hk/portfolio/centralised-general-research-laboratory-complex-block-2/) uses the former name 綜合科研實驗大樓（第2座）. Its illustrations show the planned building. |
-| Dangerous Goods Stores | 危險品貯存庫 | 危险品贮存库 | Descriptive name for the [restricted compound](https://www.cdo.cuhk.edu.hk/portfolio/construction-of-new-dg-stores-for-compressed-gases-on-campus/). CUHK calls the project “Construction of New DG Stores for Compressed Gases on Campus”. |
+| Dangerous Goods Stores | 危險品貯存庫 | 危险品贮存库 | Directory O1 and the [restricted compound](https://www.cdo.cuhk.edu.hk/portfolio/construction-of-new-dg-stores-for-compressed-gases-on-campus/). CUHK calls the project “Construction of New DG Stores for Compressed Gases on Campus”. |
 | Lions Pavilion | 獅子亭 | 狮子亭 | [Chung Chi Campus Newsletter, PDF page 8](https://www.ccc.cuhk.edu.hk/attachment/publication/1789746182IsfJa.pdf#page=8) confirms the lakeside site and 2026 refurbishment. The credited pavilion photo is the right-hand photograph on this page, encoded in sRGB for display. |
 | Feng Yu Building | 風雩樓 | 风雩楼 | The [college](https://cwchu.cuhk.edu.hk/tc/about-cw-chu-college/college-premises/) identifies the central block and [explains the name](https://cwchu.cuhk.edu.hk/about-cw-chu-college/college-premises/feng-yu-building/). |
 
@@ -126,7 +132,10 @@ view always shows the entire image.
 - C29 remains searchable by the former Staff Quarters E name.
   [Chung Chi College](https://www.ccc.cuhk.edu.hk/en/content.php?wid=2239)
   confirms the old building was removed by November 2024. Its 2025 update
-  shows excavation from above. The [earlier street photos](https://www.ccc.cuhk.edu.hk/en/content.php?wid=2281)
+  shows excavation from above. Open that dated view first. The Lands
+  Department view of the site is undated. The [20 October 2026 newsletter, PDF page 13](https://www.ccc.cuhk.edu.hk/attachment/publication/1792656039eD1fl.pdf#page=13)
+  documents reuse of the masonry at the entrance. The exhibition photos
+  show samples of stone. The [earlier street photos](https://www.ccc.cuhk.edu.hk/en/content.php?wid=2281)
   show the demolished structure. The [hostel mock-up](https://www.ccc.cuhk.edu.hk/en/content.php?wid=2241)
   and [production facility visit](https://www.ccc.cuhk.edu.hk/en/content.php?wid=2217)
   show a demonstration unit and factory, respectively.
@@ -138,11 +147,17 @@ view always shows the entire image.
   approximate route endpoint separate from the camera and door locations.
 - The [Area 39 works notice](https://www.cdo.cuhk.edu.hk/construction-works-centralized-general-research-laboratory-complex-block-2-at-area-39/)
   locates the former Block 2 site. Label the aerial as a construction view.
-  The December ceremony photographs show the interior.
+  Frame the whole construction footprint. The December ceremony photos
+  show the interior. The [herbarium contact page](https://syhuherbarium.sls.cuhk.edu.hk/contact-us/)
+  lists Science Centre East Block, so its office photos cannot identify
+  the exterior in Area 39.
 - The [sports field page](https://www.peu.cuhk.edu.hk/en/facilities/outdoor-sports-facilities/sir-philip-haddon-cave-sports-field/)
   does not identify the door of Sports Field Annex 1 (H21a). The street
   photographs from Campus Circuit East show fenced courts and steps to
-  the tennis courts. Keep the approximate trackside aerial.
+  the tennis courts. The [Intervarsity Games gallery](https://www.peu.cuhk.edu.hk/en/gallery/the-44th-annual-intervarsity-games/)
+  does not identify the room. Show the east straight beside the roof
+  on the aerial. The CUHK directory point is about 17 metres south of
+  the roof, so retain the approximate marker and both meeting points.
 
 For each aerial photograph, `aerial` stores the
 centre and square width in zoom-20 Web Mercator world pixels (256 pixel

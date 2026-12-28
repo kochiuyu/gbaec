@@ -24,7 +24,7 @@ function terms(values) {
 function normalize(value) {
   const text = value.toLowerCase().replace(/[\s\p{P}]+/gu, '');
   // CUHK notices use both 科学馆一号演讲厅 and 科学馆L2演讲厅.
-  const room = /^科学馆(?:l|lt)?([一二三四五1-5])号?(?:演讲厅|演讲室|室)?$/.exec(simplify(text));
+  const room = /^(?:香港中文大学)?(?:科学馆|铭泽楼)(?:l|lt)?([一二三四五1-5])号?(?:演讲厅|演讲室|室)?$/.exec(simplify(text));
   if (!room) return text;
   return 'scl' + (Number(room[1]) || '一二三四五'.indexOf(room[1]) + 1);
 }

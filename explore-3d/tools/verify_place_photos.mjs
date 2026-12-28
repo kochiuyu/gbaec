@@ -75,7 +75,12 @@ const [hostel, archive] = photosFor('place-99');
 assert(hostel.aerial && archive.caption[0].includes('2014'));
 assert.equal(new URL(hostel.panorama.url).origin, 'https://www.google.com');
 assert.equal(hostel.panorama.source, 'https://www.ws.cuhk.edu.hk/campus-introduction/');
-assert(photosFor('place-76')[1].caption[0].includes('2025'));
+const [excavation, site] = photosFor('place-76');
+assert(excavation.url && excavation.caption[0].includes('2025') && site.aerial);
+const lee = buildings.find(b => b.name === 'R.C. Lee Lecture Hall');
+assert.equal(placeId(lee), 'place-Science Centre Lecture Hall');
+assert.equal(simplify(lee.zh), '铭泽楼');
+assert.equal(simplify(buildings.find(b => b.name === 'Dangerous Goods Stores').zh), '危险品贮存库');
 assert.match(arrivalGuide('place-76', 'zh-Hans'), /www.ccc.cuhk.edu.hk\/sc\/content/);
 assert.equal(simplify(buildings.find(b => b.name === 'Lions Pavilion').zh), '狮子亭');
 assert.match(arrivalGuide('place-Lions Pavilion', 'zh-Hans'), /\/sc\/press\/.*floral-festival/);
@@ -100,7 +105,7 @@ assert.deepEqual(photosFor('place-Science Centre Lecture Hall').map(p => p.capti
   ['SC L1 (1/F)', 'SC L2 (1/F)', 'SC L3 (1/F)', 'SC L4 (2/F)', 'SC L5 (2/F)']);
 assert.equal(photosFor('place-Li Koon Chun Hall')[0].caption[0], 'LKC LT1 (3/F)');
 const supplemental = buildings.filter(p => p.detail);
-assert.equal(supplemental.length, 9);
+assert.equal(supplemental.length, 10);
 for (const p of supplemental) {
   assert(p.detail.length === 2 && p.detail.every(Boolean));
   assert.match(arrivalGuide(placeId(p)), /^https:\/\/[a-z.]+\.cuhk\.edu\.hk\//);
