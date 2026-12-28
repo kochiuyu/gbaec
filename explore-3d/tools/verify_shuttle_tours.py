@@ -35,6 +35,37 @@ def instrument(route):
         runtime.scene.add(landmarkRoot, harbourRoot);
         // Check the authored meshes before batching removes their names.
         landmarkRoot.updateMatrixWorld(true);
+        // Compare the actual roof outline in world coordinates before
+        // static batching. A rotated or mirrored slab can look plausible
+        // from the forecourt even when the ten survey vertices are wrong.
+        const slab = lower.getObjectByName('yia-tower-shell');
+        const ring = HARBOUR_EXTERIOR_DATA.buildings.find(b => b.id === 'cuhk-yasumoto').roofSurvey;
+        const vertices = slab.geometry.attributes.position;
+        const hits = new Set();
+        for (let i=0; i<vertices.count; i++) {
+          const v = new THREE.Vector3().fromBufferAttribute(vertices,i).applyMatrix4(slab.matrixWorld);
+          const [e,s] = sceneToSurvey(v.x,v.z);
+          const k = ring.findIndex(([u,t]) => Math.hypot(e-u,s-t)<.01);
+          if (k < 0) throw Error('YIA tower outside survey at ' + [e,s]);
+          hits.add(k);
+        }
+        if (hits.size !== ring.length) throw Error('Incomplete YIA outline');
+        const drum = lower.getObjectByName('yia-south-atrium');
+        const centre = drum.getWorldPosition(new THREE.Vector3());
+        const [e,s] = sceneToSurvey(centre.x,centre.z);
+        if (e<671 || e>677 || s<2118 || s>2124) throw Error('Atrium outside southern return');
+        for (const name of ['yia-yasumoto','yia-wings-and-wu-link','yasumoto-queue']) {
+          const point = new THREE.Vector3();
+          lower.getObjectByName(name).traverse(obj => {
+            if (!obj.isMesh) return;
+            const pos = obj.geometry.attributes.position;
+            for (let i=0; i<pos.count; i++) {
+              point.fromBufferAttribute(pos,i).applyMatrix4(obj.matrixWorld);
+              if (Number.isFinite(surfaces.height(point.x,point.z,Infinity,'campus-roads')))
+                throw Error('YIA road conflict at ' + sceneToSurvey(point.x,point.z));
+            }
+          });
+        }
         for (const name of ['station-piazza-walk','pond-crescent-shelter','yasumoto-queue','area39-entrance']) {
           const roof = landmarkRoot.getObjectByName(name+'-roof').geometry.attributes.position;
           for (let i = 0; i < roof.count; ++i) {
@@ -456,6 +487,8 @@ def verify_stop_canopies(page):
             'transfer':[[516,2366.5],[523,2364.8],[526,2362],[531,2360],[536,2358],[540,2356],[546,2355],[551.5,2358]],
             'drop':[[540.2,2352],[546,2355],[551.5,2358]],
             'yia':[[641.5,2111.7],[646.8,2109.35],[650.5,2108.25],[654.2,2107.15],[659,2105.6]],
+            'yia-door':[[649.7,2124.6],[650.8,2108.1]],
+            'yia-steps':[[652.8,2121.5],[654,2120],[664.5,2107],[672.1,2097]],
             'door':[[646,2109.6],[647,2112],[648,2117],[649,2122]],
             'bus':[[639.4,2120.7],[641.7,2117],[643,2111.6]]
         };
