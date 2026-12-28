@@ -83,6 +83,9 @@ def verify_languages(page, press, places, data):
                             ('Staff Quarters E', 'Project E (former Staff Quarters E)'),
                             ('科学馆一号演讲厅', 'Science Centre Lecture Theatres'),
                             ('科學館 L2 演講廳', 'Science Centre Lecture Theatres'),
+                            ('潘孙丝娜', 'Sheila Poon Life Sciences Research Building'),
+                            ('综合科研实验大楼（第2座）', 'Sheila Poon Life Sciences Research Building'),
+                            ('Centralised General Research', 'Sheila Poon Life Sciences Research Building'),
                             ('狮子亭', 'Lions Pavilion'),
                             ('逸华楼', 'Mona Shaw Hall'),
                             ('國際生堂四座', 'International House 4'),
@@ -209,6 +212,17 @@ def verify_photos(page, press):
         assert '2014' in page.locator('#photo-description').inner_text()
         assert page.locator('#photo-license').is_visible()
         press('#photo-close')
+        press('#drawer-toggle')
+        page.fill('#building-search', '物業管理處總部')
+        page.press('#building-search', 'Enter')
+        page.evaluate('frame()')
+        assert page.locator('#photo-panorama').is_visible()
+        press('#photo-panorama')
+        page.frame_locator('#photo-frame iframe').get_by_text('Photo sphere').wait_for()
+        assert '物业管理处入口' in page.locator('#photo-description').inner_text()
+        assert 'Google 街景' in page.locator('#photo-source').inner_text()
+        press('#photo-close')
+        page.wait_for_selector('#photo-frame iframe', state='detached')
         press('#drawer-toggle')
         page.fill('#building-search', '科学馆 L2 演讲厅')
         page.press('#building-search', 'Enter')

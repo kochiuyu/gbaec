@@ -60,6 +60,17 @@ for (const key of keys) {
 assert.equal(teaching.size, 256);
 assert.equal(aerials, 9);
 assert.equal(local, 3);
+const lab = buildings.find(b => b.name === 'Sheila Poon Life Sciences Research Building');
+assert.equal(simplify(lab.zh), '潘孙丝娜生命科学大楼');
+assert.equal(placeId(lab), 'place-Centralized General Research Laboratory Complex (Block 2)');
+assert.match(arrivalGuide(placeId(lab), 'zh-Hans'), /cpr\.cuhk\.edu\.hk\/sc\/press\//);
+const [estates] = photosFor('place-142');
+assert(estates.aerial && estates.panorama);
+const street = new URL(estates.panorama.url);
+assert.equal(street.origin + street.pathname, 'https://www.google.com/maps/embed');
+const panoId = street.searchParams.get('pb').match(/!1s([^!]+)/)[1];
+assert(estates.panorama.source.includes('!1s' + panoId + '!'));
+assert.equal(simplify(estates.panorama.caption[1]), '环回东路物业管理处入口 · 拍摄日期不详');
 const [hostel, archive] = photosFor('place-99');
 assert(hostel.aerial && archive.caption[0].includes('2014'));
 assert.equal(new URL(hostel.panorama.url).origin, 'https://www.google.com');
