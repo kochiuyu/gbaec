@@ -13,7 +13,7 @@
     "imports": {
       "./building-directory.js": "./building-directory.js?lang=5",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=10",
+      "./data/map-zh.json": "./data/map-zh.json?names=11",
       "./place-card.js": "./place-card.js?lang=4",
       "./building-photos.js": "./building-photos.js?sites=4",
       "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=7",
@@ -47,11 +47,11 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=18">
+  <link rel="modulepreload" href="./explore.js?art=19">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=4">
   <link rel="modulepreload" href="./campus-roads.js?roads=19">
   <link rel="modulepreload" href="./campus.js?hill=5">
-  <link rel="modulepreload" href="./campus-environment.js?rocks=2">
+  <link rel="modulepreload" href="./campus-environment.js?rocks=3">
   <link rel="preload" href="./data/cuhk-campus.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-routes.json?legs=4" as="fetch" crossorigin>
@@ -371,7 +371,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=18').catch(error => {
+    import('./explore.js?art=19').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

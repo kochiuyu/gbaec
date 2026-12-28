@@ -29,7 +29,7 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=2';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=3';
 import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=19';
 import { createCampusRailway } from './campus-railway.js?station=1';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=5';
@@ -51,7 +51,7 @@ import {
 } from './landmarks/shaw-west.js';
 import { createScienceParkLandmarks } from './landmarks/science-park.js';
 import * as ScienceParkModule from './landmarks/science-park.js';
-import { createCampusCoastline } from './campus-coastline.js';
+import { createCampusCoastline } from './campus-coastline.js?shore=1';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
@@ -314,6 +314,7 @@ const SCENIC_PRESET_IDS = [
   'sports',
   'science-park',
   'tolo-cycle',
+  'ma-on-shan',
 ];
 
 const CAMPUS_WAYPOINTS = [
@@ -444,6 +445,19 @@ const CAMPUS_WAYPOINTS = [
     scenic: true,
     orbit: { pos: [88, 58, -860], look: [27.5, 11, -810], fov: 44 },
     walk: { pos: [70, 10, -760], look: [28, 12, -810] },
+  },
+  {
+    id: 'ma-on-shan',
+    kicker: 'Scenic',
+    title: 'Ma On Shan waterfront',
+    help: 'Ma On Shan Promenade across Tolo Harbour from CUHK.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    scenic: true,
+    orbit: { pos: [279, 192, -196], look: [803, 29, -520], fov: 47 },
+    // Ground view stays on the CUHK side of the harbour.
+    walk: { pos: [188, 6, -292], look: [248, 4, -338] },
   },
   {
     id: 'tolo-cycle',
@@ -840,7 +854,8 @@ function clampOrbitTarget() {
   if (!controls) return;
   const t = controls.target;
   if (state.sceneKey === 'route') {
-    t.x = THREE.MathUtils.clamp(t.x, EXTENT.minX + 20, EXTENT.maxX - 20);
+    const east = state.waypointId === 'ma-on-shan' ? 1120 : EXTENT.maxX - 20;
+    t.x = THREE.MathUtils.clamp(t.x, EXTENT.minX + 20, east);
     t.z = THREE.MathUtils.clamp(t.z, ORBIT_NORTH, EXTENT.maxZ - 20);
     const min = isInteriorView() ? 0.4 : Math.max(0.4, surfaces.terrain(t.x, t.z));
     t.y = THREE.MathUtils.clamp(t.y, min, Math.max(min, 90));
@@ -1154,6 +1169,7 @@ function campusJumpId(id) {
     'cuhk-overview': 'cuhk-overview',
     tolo: 'tolo-cycle',
     'cycle-track': 'tolo-cycle',
+    'ma-on-shan': 'ma-on-shan',
   };
   if (isOutdoorArt(id)) return id;
   return map[id] || 'cuhk-overview';
@@ -1377,6 +1393,7 @@ function buildCampusLabels() {
     { id: 'new-asia', text: 'New Asia College', survey: [400, 1548], lift: 14, band: 'far', priority: 13 },
     { id: 'united', text: 'United College', survey: [77.5, 1591.5], lift: 14, band: 'far', priority: 14 },
     { id: 'shaw', text: 'Shaw College', survey: [-320, 1365], lift: 16, band: 'far', priority: 8 },
+    { id: 'ma-on-shan', text: 'Ma On Shan Promenade', survey: [2013, 1537], lift: 9, band: 'far', priority: 10 },
     { id: 'tolo', text: 'Tolo Harbour', survey: [1180, 2360], lift: 8, band: 'far', priority: 16 },
     { id: 'cycle-track', text: 'Tolo Harbour Cycling Track', survey: [1040, 1864], lift: 8, band: 'far', priority: 11 },
     { id: 'cyt', text: 'Cheng Yu Tung Building', survey: [636, 2529], lift: 26, band: 'mid', priority: 1 },
@@ -2320,6 +2337,15 @@ function drawFrame(ts) {
   // again when the user has paused ambient motion. Retain live route
   // overlays, damping, touch input, daylight and resize invalidations.
   const camera = runtime.camera;
+  // At high altitude a 5 cm near plane rounds the harbour surface and
+  // reclaimed land into the same depth pixels. Preserve close-up precision
+  // in Ground view, indoor scenes and on the guided walk.
+  const near = outside && state.mode === 'orbit'
+    ? THREE.MathUtils.clamp((camera.position.y - 110) * .004, .05, 2) : .05;
+  if (camera.near !== near) {
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  }
   camera.updateMatrixWorld();
   if (!moving && !state.playing && !state.shuttleOn && !state.routeOn
       && !repaint && paintedView.equals(camera.matrixWorld) && paintedProjection.equals(camera.projectionMatrix)) {

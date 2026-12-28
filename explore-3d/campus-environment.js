@@ -1515,12 +1515,6 @@ function ridgePalette(name) {
       haze: 0x8aa0aa, hazeAmt: 0.11, hazeNear: 900, hazeFar: 2500,
     };
   }
-  if (name === 'ma-on-shan-back-ridge') {
-    return {
-      valley: 0x34545a, forest: 0x4a6c62, olive: 0x6a8470, sunlit: 0x86a07c, crest: 0x948868,
-      haze: 0x8aa0aa, hazeAmt: 0.22, hazeNear: 1100, hazeFar: 2800,
-    };
-  }
   if (name === 'lion-rock-sha-tin-ridge' || name === 'sha-tin-fo-tan-horizon') {
     return {
       valley: 0x2a4634, forest: 0x426844, olive: 0x6e8846, sunlit: 0x8ca050, crest: 0xa08454,
@@ -1599,43 +1593,6 @@ function recolorRidgeMesh(mesh) {
   mesh.userData.w8dShaded = true;
 }
 
-function varyMaOnShanSkyline(scene) {
-  const town = scene.getObjectByName('ma-on-shan-waterfront');
-  if (!town || town.userData.w8dSkyline) return;
-  const ivory = [0xf6eedf, 0xefe2cc, 0xf3e6d0, 0xe8d8bc];
-  const sandstone = [0xd2b48a, 0xc4a274, 0xddc19a, 0xb99268];
-  const glass = [0xd5e6ee, 0xb9d4e0, 0xcfe0e8, 0xa9c8d6];
-  const crown = [0xf3ead8, 0xdcc9a4, 0xcbb892, 0xe8dcc4];
-  let i = 0;
-  town.traverse((obj) => {
-    if (!obj.isMesh || !obj.material || !obj.material.color) return;
-    const hex = obj.material.color.getHex();
-    const h = obj.geometry && obj.geometry.parameters ? obj.geometry.parameters.height : 0;
-    const isTower = hex === 0xe4d8c4 || hex === 0xd7c4a6 || hex === 0xc5d4dc || hex === 0xe8e4dc || hex === 0xc9896c || hex === 0x8aa8b6;
-    const isCrown = hex === 0xb7c0b0 && h > 0 && h < 1.2;
-    if (!isTower && !isCrown) return;
-    const mat = obj.material.clone();
-    mat.fog = true;
-    if (isCrown) {
-      mat.color.setHex(crown[i % crown.length]);
-      mat.roughness = 0.72;
-    } else if (hex === 0x8aa8b6 || hex === 0xc5d4dc) {
-      mat.color.setHex(glass[i % glass.length]);
-      mat.roughness = 0.3;
-      mat.metalness = 0.18;
-    } else if (hex === 0xd7c4a6 || hex === 0xc9896c) {
-      mat.color.setHex(sandstone[i % sandstone.length]);
-      mat.roughness = 0.68;
-    } else {
-      mat.color.setHex(ivory[i % ivory.length]);
-      mat.roughness = 0.62;
-    }
-    obj.material = mat;
-    i += 1;
-  });
-  town.userData.w8dSkyline = true;
-}
-
 function saveMeshBaseColors(mesh, key) {
   if (!mesh || !mesh.geometry || mesh.userData[key]) return;
   const col = mesh.geometry.getAttribute('color');
@@ -1660,7 +1617,6 @@ function upgradeHongKongRidges(campusRoot) {
   const names = [
     'pat-sin-leng-ridge',
     'ma-on-shan-massif',
-    'ma-on-shan-back-ridge',
     'lion-rock-sha-tin-ridge',
     'sha-tin-fo-tan-horizon',
     'tai-po-cloudy-hill',
@@ -1674,7 +1630,6 @@ function upgradeHongKongRidges(campusRoot) {
       found += 1;
     }
   }
-  varyMaOnShanSkyline(scene);
   if (found) campusRoot.userData.w8dRidges = found;
 }
 
@@ -2911,7 +2866,7 @@ export function updateCampusAtmosphere(runtime, view) {
 
   if (wanted) {
     const far = cameraY > 70 || String(view.waypointId || '').startsWith('cuhk')
-      || ['yia', 'chungchi', 'mall', 'colleges', 'science-eng', 'new-asia', 'united-shaw', 'science-park', 'tolo-cycle'].includes(view.waypointId);
+      || ['yia', 'chungchi', 'mall', 'colleges', 'science-eng', 'new-asia', 'united-shaw', 'science-park', 'tolo-cycle', 'ma-on-shan'].includes(view.waypointId);
     const haze = view.sunlight.haze;
     if (far) scene.fog = new THREE.FogExp2(haze, cameraY > 180 ? 0.000145 : 0.00019);
     else scene.fog = new THREE.Fog(haze, 220, 1280);

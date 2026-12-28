@@ -661,6 +661,38 @@ def verify_startup_geometry(page):
           }
         }
         const { scene, renderer } = window.mapRuntime;
+        // Every parapet, including southern and Pak Shek Kok tile returns,
+        // must stay on its source footprint in the shared harbour frame.
+        const town = scene.getObjectByName('ma-on-shan-waterfront');
+        const shoreDeck = town.getObjectByName('ma-on-shan-shore');
+        const survey = await (await fetch('./data/ma-on-shan.json')).json();
+        const vertices = shoreDeck.geometry.attributes.position;
+        const roofs = new Set();
+        const v = new THREE.Vector3();
+        shoreDeck.updateWorldMatrix(true, false);
+        for (let i = 0; i < vertices.count; i++) {
+          v.fromBufferAttribute(vertices, i).applyMatrix4(shoreDeck.matrixWorld);
+          if (v.y < 7) continue;
+          roofs.add([...sceneToSurvey(v.x, v.z).map(Math.round), Math.round((v.y / .55 - 4) * 10)].join());
+        }
+        if (survey.blocks.length < 240) throw Error('Missing Ma On Shan estates');
+        for (const [height, ring] of survey.blocks) {
+          for (const [e,s] of ring) {
+            if (!roofs.has([e,s,Math.round(height * 10)].join()))
+              throw Error('Misplaced Ma On Shan roof at ' + [e,s]);
+          }
+        }
+        // Sample both sides of the formerly missing strip, including the
+        // seam at the start of the Shing Mun River bank.
+        for (let s = 1707; s <= 2560; s += 10) {
+          const e = 1960 - (s - 1707) * 198 / 853;
+          for (const offset of [-5, 5]) {
+            const [x,z] = surveyToScene(e + offset,s);
+            ray.set(v.set(x, 100, z), new THREE.Vector3(0, -1, 0));
+            if (Boolean(ray.intersectObject(shoreDeck, false).length) !== (offset > 0))
+              throw Error('Discontinuous Ma On Shan waterfront at ' + [e,s]);
+          }
+        }
         const mesh = scene.getObjectByName('tolo-harbour-water'), geo = mesh.geometry;
         const indices = geo.index.array, pos = geo.attributes.position;
         const camera = new THREE.PerspectiveCamera(53, 1.4, .05, 2400);
