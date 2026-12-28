@@ -28,7 +28,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?parking=1';
-import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=15';
+import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=16';
 import { createCampusRailway } from './campus-railway.js?station=1';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=5';
 import {
@@ -1064,7 +1064,7 @@ const TIER1_TEXT = [
 const TIER3_IDS = new Set([
   'arch', 'crooked', 'pavilion', 'pool', 'new-asia-water-tower', 'united-water-tower',
   'shaw-lt', 'pgh', 'ihouse', 'xuesi', 'chih-hsing', 'mei-yun', 'adam-schall',
-  'uc-tennis', 'si-yuan', 'uc-plaza', 'na-plaza', 'cheung-chuk-shan', 'sports-centre',
+  'uc-tennis', 'sports-tennis', 'si-yuan', 'uc-plaza', 'na-plaza', 'cheung-chuk-shan', 'sports-centre',
   'ming-hua', 'chung-chi-tang', 'wen-lin-tang', 'grand-plaza', 'tin-ka-ping',
   'fulton', 'uab', 'art-museum', 'ics', 'kao',
 ]);

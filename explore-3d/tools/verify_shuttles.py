@@ -101,6 +101,39 @@ ROAD_CHECK = """() => {
         const hit = probe.intersectObject(campusRoads.getObjectByName(name), false)[0];
         return hit && hit.point.y >= asphalt(x,z);
     }
+    // Cast through every bar on the finished road, including the two
+    // rows of studs where only the crossing limits are known.
+    let crossings = 0, bars = 0;
+    for (const {way, frames, half, crossings: marks} of window.sections) {
+        for (const {centre, kind} of marks || []) {
+            crossings++;
+            const span = 2*(half-.16);
+            const n = Math.max(3, Math.round(span/.55));
+            for (const delta of kind === 'limits' ? [-1.02,1.02] : [-.9,0,.9]) {
+                const d = centre+delta;
+                const i = frames.findIndex(f => f.dist >= d);
+                const a = frames[i-1], b = frames[i];
+                const t = (d-a.dist)/(b.dist-a.dist);
+                const f = {};
+                for (const key of ['x','z','nx','nz']) f[key] = a[key]+t*(b[key]-a[key]);
+                for (let j=0; j<n; j++) {
+                    const name = kind === 'yellow' ? 'campus-road-yellow' : 'campus-road-white';
+                    if (!hits(f, ((j+.5)/n-.5)*span, name))
+                        throw Error('Hidden crossing paint ' + [way,kind,centre,j,delta]);
+                    bars++;
+                }
+            }
+        }
+    }
+    if (crossings !== 33) throw Error('Missing crossing ' + crossings);
+    const stop = campusRoads.getObjectByName('shuttle-stop-sports');
+    if (!stop || stop.children.length !== 5) throw Error('Missing Sports Centre shelter');
+    for (const post of stop.children.slice(0,3)) {
+        const {x, y, z} = post.position;
+        const base = y-post.geometry.parameters.height/2;
+        if (Number.isFinite(asphalt(x,z)) || Math.abs(height(x,z)-base) > .2)
+            throw Error('Sports Centre post off pavement ' + [x,z,height(x,z),base]);
+    }
     // A parking row replaces the kerb on its own side of the road.
     // Sample the finished meshes, including both arms of the Fulton lot.
     let aprons = 0;
@@ -289,7 +322,7 @@ ROAD_CHECK = """() => {
             throw Error('Floating white marking ' + [i,x,z,white.getY(i)-y]);
         maxPaint = Math.max(maxPaint,white.getY(i)-y);
     }
-    return {count, aprons, covered, underpass, markedLoops, islands: islands.size, maxEdge, maxGap, maxPaint, paintVertices: white.count};
+    return {count, crossings, bars, aprons, covered, underpass, markedLoops, islands: islands.size, maxEdge, maxGap, maxPaint, paintVertices: white.count};
 }"""
 
 

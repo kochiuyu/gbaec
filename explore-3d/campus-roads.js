@@ -42,27 +42,69 @@ const EAST_RAIL_TRACKS = [
   [[675, 1270], [703, 1295], [731, 1324], [768, 1367], [803, 1413], [838, 1475], [869, 1546], [895, 1645], [906, 1727], [907, 1792], [903, 1849], [892, 1913], [877, 1962], [852, 2014], [820, 2064], [780, 2108], [733, 2153], [685, 2199], [656, 2229], [633, 2257], [606, 2298], [590, 2332], [578, 2368], [573, 2389], [568, 2415], [566, 2445], [566, 2480], [572, 2532], [583, 2574], [605, 2629]],
 ];
 
+// HK1980 local metres. Crossings are pinned to their own carriageway,
+// including split roads by Science Park. © OpenStreetMap contributors,
+// checked against Lands Department imagery. Use paired marks where only
+// the crossing limits are identified. Exit B has its own graded geometry.
 const CROSSINGS = [
-  { id: 'yia', e: 667.5, s: 2104 },
-  { id: 'chung-chi', e: 390, s: 2148 },
-  { id: 'mall', e: 191, s: 1738 },
-  { id: 'shaw-hall', e: 257, s: 1667 },
-  { id: 'library', e: 70, s: 1740 },
-  { id: 'new-asia', e: 427, s: 1604 },
-  { id: 'united', e: 78, s: 1592 },
-  { id: 'shaw', e: -200, s: 1458 },
-  { id: 'lake', e: 530, s: 2168 },
-  { id: 'chak-cheung-station', e: 619, s: 2415 },
-  { id: 'chak-cheung-hyatt', e: 688, s: 2456 },
-  { id: 'university-road-mall', e: 140, s: 1746 },
-  { id: 'residence-pond', e: 527, s: 2073 },
-  { id: 'university-station-a', e: 648, s: 2148 },
-  { id: 'central-library', e: 90, s: 1848 },
-  { id: 'pond-crescent-west', e: 431, s: 2098 },
-  { id: 'pond-crescent-east', e: 568, s: 2079 },
-  { id: 'tai-po-chung-chi', e: 205, s: 2242 },
-  { id: 'university-road-central', e: 60, s: 1762 },
+  // Science Park and the northern approach
+  ['86127517', 507.8, 747.7, 'zebra'], // 13270577378
+  ['255891588', 391.5, 765.1, 'yellow'], // 2616048621
+  ['86127487', 405.6, 769.2, 'yellow'], // 2616048619
+  ['914973834', 400.7, 790.7, 'yellow'], // 7556406783
+  ['255891587', 368.0, 795.4, 'yellow'], // 2616048618
+  ['323784910', 383.6, 798.6, 'yellow'], // 2616048617
+  ['323784944', 391.9, 807.6, 'yellow'], // 3305614979
+  ['323785019', 409.4, 828.7, 'zebra'], // 13121321482
+  ['138220803', 293.1, 876.7, 'zebra'], // 1092705533
+  ['255891587', 300.1, 888.1, 'yellow'], // 10007237262
+  ['935023457', 289.7, 890.6, 'yellow'], // 10007237261
+  ['255891586', 311.1, 895.5, 'yellow'], // 10007237263
+  ['138220802', 326.5, 898.0, 'zebra'], // 1092705532
+  ['524519360', 282.9, 900.5, 'yellow'], // 10007237265
+  ['255891581', 310.6, 905.1, 'yellow'], // 10007237264
+  ['255891582', 303.9, 914.3, 'yellow'], // 10007237266
+  ['390267252', 459.4, 917.2, 'zebra'], // 3305611248
+  ['667720101', 154.0, 943.2, 'yellow'], // 6778586255
+  ['188007447', 134.7, 953.9, 'yellow'], // 6778586253
+  ['246067110', 627.6, 1042.5, 'limits'], // 1490222344
+  ['86127486', 816.3, 1154.8, 'limits'], // 999598541
+  // Central campus and University Avenue
+  ['33412230', 436.4, 1707.7, 'yellow'], // 2270174329
+  ['135191013', 496.3, 1722.8, 'limits'], // 13233200406
+  ['195863152', 64.2, 1821.1, 'limits'], // 11133590330
+  // The museum drive flares farther west in the model. Keep all the
+  // bars on the through deck and clear of its overlapping approach.
+  ['195863152', 106.9, 1823.5, 'yellow'], // 2023479741
+  ['33412273', 578.2, 1911.0, 'limits'], // 13233200432
+  ['33412273', 660.3, 1929.8, 'zebra'], // 14206712232
+  // Station Road and Chung Chi
+  ['33278102', 656.2, 2137.9, 'yellow'], // 8571188962
+  ['135097861', 677.4, 2139.9, 'yellow'], // 8571180604
+  ['923320404', 338.2, 2227.8, 'limits'], // 13233153883
+  ['33278110', 359.0, 2237.6, 'limits'], // 8571189250
+  ['33278107', 428.4, 2317.2, 'limits'], // 13233153886
+  ['33278151', 548.9, 2340.9, 'yellow'], // 8571180594
 ];
+
+const CROSSING_HALF = 2 * SCALE;
+function fitCrossings(sections, lines) {
+  for (const [way,e,s,kind] of CROSSINGS) {
+    const candidates = lines.filter((_,i) => sections[i].way === way);
+    const hit = nearestOnLines(e,s,candidates);
+    const road = sections[lines.indexOf(hit.line)];
+    if (!road || hit.d*SCALE > road.half || inHero(e,s,1) || inRoadKeepClear(e,s)) continue;
+    const {frames} = road;
+    const from = frames[0].dist + CROSSING_HALF;
+    const to = frames.at(-1).dist - CROSSING_HALF;
+    if (to < from) continue;
+    // At the split by Science Park take the complete crossing on one
+    // section. A clipped end must never leave half a zebra on the road.
+    const target = lerp(frames[hit.i].dist,frames[hit.i+1].dist,hit.t);
+    const centre = Math.max(from,Math.min(to,target));
+    (road.crossings ??= []).push({centre,kind});
+  }
+}
 
 // The two flyover decks meet a second roundabout above Sui Cheung
 // Street. Keep its southern exit and Science Park ramps at deck level
@@ -3363,6 +3405,10 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
       || (opts.way === CHAPEL_ROAD && side > 0 && f.e > 294);
     if (stairs || crossing || atParking(f, side) || blocks(opts.inBranch, curb + walk + verge, .4)) open.add(f);
     let width = curb + walk + verge;
+    if (opts.way === UNIVERSITY_APPROACH && side < 0 && Math.abs(f.e - 617) < 5.5) {
+      paved.add(f);
+      width = 2.05;
+    }
     if (opts.way === '195668869') {
       // Path 545777839 passes below the outer kerb of the station loop.
       const gap = distToSegment(f.e, f.s, [585, 2301.5], [575.4, 2314.5]).d;
@@ -3807,6 +3853,12 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   const samples = opts.samples || roadProfile(frames, getGroundY, opts);
   const deckLookup = new Map(samples.map((s) => [s.frame, s.h.deck]));
   const deckOf = (frame) => deckLookup.get(frame);
+  for (const cross of opts.crossings || []) {
+    emitCrossing(cross.kind === 'yellow' ? buffers.yellow : buffers.white, samples, half, cross);
+    for (const frame of frames) {
+      if (Math.abs(frame.dist-cross.centre) <= CROSSING_HALF+.2) frame.crossing = true;
+    }
+  }
 
   emitStrip(
     buffers.asphalt,
@@ -3885,6 +3937,11 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   // pedestrian link. Sample before the sidewalk and wall are emitted so
   // the visual lip, collision triangles and path share a single level.
   function kerbHeight(frame, offset, full) {
+    for (const {centre} of opts.crossings || []) {
+      const gap = Math.abs(frame.dist-centre) - CROSSING_HALF;
+      if (gap < .35) return .024;
+      if (gap < 1) return (full+.024)/2;
+    }
     if (!opts.hillside) return full;
     const [e, s] = sceneToSurvey(...offsetPoint(frame, offset));
     if (buffers.nearWalk(e, s, 1.45)) return .024;
@@ -4055,6 +4112,7 @@ function emitCentreDashes(buf, frames, deckOf, half, halfWidth, pattern) {
   const dash = period / 2;
   for (let i = 1; i < frames.length; i++) {
     const a = frames[i - 1], b = frames[i];
+    if (a.crossing || b.crossing) continue;
     for (let d = Math.floor((a.dist + offset) / period) * period - offset; d < b.dist; d += period) {
       // Avoid a sliver of paint at a junction cut.
       if (!pattern && Math.min(d + dash, frames.at(-1).dist) - Math.max(d, frames[0].dist) < 0.4) continue;
@@ -4070,7 +4128,7 @@ function emitDoubleYellow(buf, frames, half, deckOf, sides = [-1, 1]) {
     for (const off of offsets) {
       let prev = null;
       for (const frame of frames) {
-        if (atParking(frame, side)) { prev = null; continue; }
+        if (frame.crossing || atParking(frame, side)) { prev = null; continue; }
         const lat = side * (half - (half - off) / (frame.edgeScale || 1));
         const y = deckOf(frame) + 0.016;
         const a = buf.vert(frame.x + frame.nx * (lat - 0.035), y, frame.z + frame.nz * (lat - 0.035), 0, frame.dist);
@@ -4082,24 +4140,25 @@ function emitDoubleYellow(buf, frames, half, deckOf, sides = [-1, 1]) {
   }
 }
 
-// Only paint an existing crossing whose anchor is on a surviving road.
-// Use that road's width and deck, including any change in grade.
-function emitZebra(buf, road, hit) {
-  const { samples, half } = road;
-  const centre = lerp(samples[hit.i].frame.dist, samples[hit.i + 1].frame.dist, hit.t);
-  const length = 4 * SCALE;
-  if (centre < length / 2 || centre + length / 2 > samples.at(-1).frame.dist) return;
-  const span = 2 * (half - 0.16);
+// Clip each bar to the same graded triangles as the asphalt beneath it.
+function emitCrossing(buf, samples, half, {centre,kind}) {
+  const span = 2 * (half - .16);
   const bars = Math.max(3, Math.round(span / SCALE));
-  for (let i = 1; i < samples.length; i++) {
-    const a = samples[i - 1], b = samples[i];
-    const start = Math.max(centre - length / 2, a.frame.dist);
-    const end = Math.min(centre + length / 2, b.frame.dist);
-    if (end <= start) continue;
-    for (let j = 0; j < bars; j++) {
-      const offset = ((j + 0.5) / bars - 0.5) * span;
-      paintStrip(buf, a.frame, b.frame, a.h.deck, b.h.deck, half, start, end, offset, span / bars / 4);
-    }
+  for (let i=1; i<samples.length; i++) {
+    const a = samples[i-1], b = samples[i];
+    const strip = (lo, hi, width) => {
+      const start = Math.max(centre+lo,a.frame.dist);
+      const end = Math.min(centre+hi,b.frame.dist);
+      if (end <= start) return;
+      for (let j=0; j<bars; j++) {
+        const offset = ((j+.5)/bars-.5)*span;
+        paintStrip(buf,a.frame,b.frame,a.h.deck,b.h.deck,half,start,end,offset,width);
+      }
+    };
+    if (kind === 'limits') {
+      strip(-CROSSING_HALF,-CROSSING_HALF+.16,.09);
+      strip(CROSSING_HALF-.16,CROSSING_HALF,.09);
+    } else strip(-CROSSING_HALF,CROSSING_HALF,span/bars/4);
   }
 }
 
@@ -4117,6 +4176,41 @@ function emitApron(buf, getGroundY, east, south, radius, followGrade = false) {
     ring.push(buf.vert(x, yy, z, 0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5));
   }
   for (let i = 0; i < segs; i++) buf.tri(centre, ring[i], ring[i + 1]);
+}
+
+// University Sports Centre stop 6 (OSM platform 1716519481). The
+// kerb climbs westward. Seat the posts independently on the widened
+// pavement, leaving the stair at e=623 and the front boarding edge open.
+function sportsShelter(group, road, samples) {
+  const g = new THREE.Group();
+  g.name = 'shuttle-stop-sports';
+  const roof = new THREE.MeshStandardMaterial({color:0xd0a540,roughness:.54});
+  const frame = new THREE.MeshStandardMaterial({color:0x405152,roughness:.72});
+  const anchors = [614,617,620].map(e => {
+    const k = samples.findIndex(p => p.frame.e <= e);
+    if (k < 1) return null;
+    const a = samples[k-1], b = samples[k];
+    const t = (a.frame.e-e)/(a.frame.e-b.frame.e);
+    const [x,z] = offsetPoint(a.frame,-road.half-1.32);
+    const [u,v] = offsetPoint(b.frame,-road.half-1.32);
+    return [lerp(x,u,t),lerp(a.h.deck,b.h.deck,t),lerp(z,v,t)];
+  });
+  if (anchors.some(a => !a)) return;
+  const [a,m,b] = anchors;
+  const top = Math.max(a[1],b[1])+2.12;
+  const yaw = Math.atan2(a[2]-b[2],b[0]-a[0]);
+  for (const [x,y,z] of anchors) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(.09,top-y,.09),frame);
+    post.position.set(x,(y+top)/2,z);
+    g.add(post);
+  }
+  for (const [w,h,d,y,material] of [[4.14,.11,1.55,top,roof],[4,.1,1.46,top-.1,frame]]) {
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+    canopy.position.set(m[0]-.38*Math.sin(yaw),y,m[2]-.38*Math.cos(yaw));
+    canopy.rotation.y = yaw;
+    g.add(canopy);
+  }
+  group.add(g);
 }
 
 function addShelter(group, getGroundY, east, south, yaw, label) {
@@ -5541,6 +5635,7 @@ export function createCampusRoads(THREE, options) {
   // buildRoad returns the samples used to construct the actual asphalt.
   const shuttleWays = new Set(routesData?.routes?.flatMap((r) => r.legs?.map(([id]) => id) || []));
   const shuttleRoads = new Map();
+  fitCrossings(sections, surveyRoads);
   roundaboutPatterns(sections);
   buildParkingRows(buffers, sections, options.getTerrainY || getGroundY);
   for (const section of sections) {
@@ -5553,6 +5648,7 @@ export function createCampusRoads(THREE, options) {
       section.inBranch = branchClearance(section);
     }
     const samples = buildRoad(buffers, section.frames, getGroundY, section);
+    if (section.way === UNIVERSITY_APPROACH) sportsShelter(group,section,samples);
     if (shuttleWays.has(section.way)) {
       if (!shuttleRoads.has(section.way)) shuttleRoads.set(section.way, []);
       shuttleRoads.get(section.way).push(samples.map(({ frame: { e, s, x, z }, h }) =>
@@ -5677,16 +5773,6 @@ export function createCampusRoads(THREE, options) {
     if (connected < 2) continue;
     emitApron(buffers.asphalt, (x, z) => getGroundY(x, z) + 0.08, j.e, j.s, 4.15);
     renderedJunctionCount++;
-  }
-
-  for (const cross of CROSSINGS) {
-    if (inHero(cross.e, cross.s, 1) || inRoadKeepClear(cross.e, cross.s)) continue;
-    const hit = nearestOnLines(cross.e, cross.s, surveyRoads);
-    const road = sections[surveyRoads.indexOf(hit.line)];
-    if (!road || hit.d * SCALE > road.half) continue;
-    const reach = Math.hypot(road.half, 2 * SCALE) / SCALE;
-    if (inRoadKeepClear(hit.x, hit.z, reach) || inBuilding(hit.x, hit.z, reach)) continue;
-    emitZebra(buffers.white, road, hit);
   }
 
   // East Rail and Tolo Highway / Tai Po Road are owned by campus-railway.js and campus-highways.js.

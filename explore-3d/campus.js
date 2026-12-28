@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { receivingHill, terrainPatch, triangleHeight } from './receiving-hill.js?terrace=1';
 import { writeFacadeBox } from './landmarks/survey-building.js';
 import { SILICON_BASE, SILICON_COURTS, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
-import { LOWER_CAMPUS_EXCLUSIONS, TRACK_RING, stadiumPad } from './landmarks/lower-campus.js';
+import { LOWER_CAMPUS_EXCLUSIONS, TRACK_RING, SPORTS_COURTS, stadiumPad } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
@@ -1672,14 +1672,28 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     return lerp(y, Math.max(y, pad.maxY - .4), Math.max(0, 1 - distance / 5));
   });
   stadium.add(positions, colors, indices, surveyToScene, land);
+  // Courts 3–5 occupy one level terrace. Cut into the west slope and
+  // blend the east bank back into the hillside before the road kerb.
+  const courts = SPORTS_COURTS;
+  const courtY = terrainAt(courts.e, courts.s);
+  const tennis = terrainPatch(610, 1860, 80, 80, 1, (e, s) => {
+    const dx = Math.abs(e-courts.e) - courts.width/2;
+    const dz = Math.abs(s-courts.s) - courts.depth/2;
+    // Ease the bank at the gate facing the crossing, meeting the
+    // existing ground before the pavement on University Avenue.
+    const approach = s > courts.s ? Math.max(0, Math.min(1, (6 - Math.abs(e - courts.e - 8)) / 4)) : 0;
+    const transition = Math.max(0, (dx - .5) / 2.5, (dz - .5) / (2.5 + 9 * approach));
+    return lerp(courtY, terrainAt(e, s), Math.min(1, transition));
+  });
+  tennis.add(positions, colors, indices, surveyToScene, land);
   const coarseHeight = sampler.sceneHeight;
-  sampler.sceneHeight = (e, s, flat) => stationHill.height(e, s) ?? coarseHeight(e, s, flat);
+  sampler.sceneHeight = (e, s, flat) => stationHill.height(e, s) ?? tennis.height(e, s) ?? coarseHeight(e, s, flat);
   stationHill.add(positions, colors, indices, surveyToScene, hill);
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
       const e = t.east0 + (i - border + .5) * interval;
       const s = t.south0 + (j - border + .5) * interval;
-      if (stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined) continue;
+      if (stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || tennis.height(e, s) !== undefined) continue;
       const a = j * cols + i;
       indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
     }
@@ -1932,7 +1946,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const read = k => terrain.getY(k);
   group.userData.getTerrainY = (x, z) => {
     const [e, s] = sceneToSurvey(x, z);
-    const h = stationHill.height(e, s) ?? stadium.height(e, s);
+    const h = stationHill.height(e, s) ?? stadium.height(e, s) ?? tennis.height(e, s);
     if (h !== undefined) return h;
     const u = Math.max(0, Math.min(cols - 1, (x - terrain.getX(0)) / dx));
     const v = Math.max(0, Math.min(rows - 1, (z - terrain.getZ(0)) / dz));
