@@ -115,13 +115,17 @@ ROAD_CHECK = """() => {
                     throw Error('Parking disconnected from road ' + [road.way, i]);
                 if (parked(road.samples[i-1]?.frame)) continue;
                 aprons++;
-                if (hits(f, side*(road.half-.22), 'campus-road-yellow') ||
-                    hits(f, side*(road.half+.72), 'campus-sidewalks'))
+                // Check midway along the opening, beyond the footway returns.
+                let last = i;
+                while (parked(road.samples[last+1]?.frame)) last++;
+                const mid = road.samples[Math.floor((i+last)/2)].frame;
+                if (hits(mid, side*(road.half-.22), 'campus-road-yellow') ||
+                    hits(mid, side*(road.half+.72), 'campus-sidewalks'))
                     throw Error('Paint or pavement across parking ' + [road.way, i]);
             }
         }
     }
-    if (aprons !== 30) throw Error('Missing parking strips ' + aprons);
+    if (aprons !== 49) throw Error('Missing parking strips ' + aprons);
     let dashes = 0;
     for (const f of fork) {
         if (![.22, .34].every(d => hits(f, d-half, 'campus-road-yellow'))
