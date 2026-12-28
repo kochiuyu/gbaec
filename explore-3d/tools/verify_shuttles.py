@@ -116,6 +116,29 @@ ROAD_CHECK = """() => {
     const mouth = fork.sort((a,b) => distance(a)-distance(b))[0];
     if (hits(mouth, half+.72, 'campus-sidewalks') || hits(mouth, half-.22, 'campus-road-yellow'))
         throw Error('Pavement or paint blocks the Station Road turn');
+    // The Station Road car park has a paved centre row and two open
+    // aisles. The old loop left grass between the lanes and folded kerbs
+    // across both ends. Check real mesh heights, including the turnout.
+    function parking(u, v) {
+        const [x,z] = surveyToScene(659.7+(u+v)*Math.SQRT1_2, 2177.5+(v-u)*Math.SQRT1_2);
+        const road = asphalt(x,z);
+        if (!Number.isFinite(road) || terrain(x,z) >= road || height(x,z) > road+.08)
+            throw Error('Obstructed Station Road parking surface ' + [u,v]);
+        return {x,z};
+    }
+    for (let u=-12; u<=38; u+=.5) {
+        for (let v=-3; v<12; v+=.5) parking(u,v);
+    }
+    for (let u=39.5; u<52; u+=.5) parking(u,4);
+    const painted = (u,v,name) => hits({...parking(u,v), nx:0, nz:0}, 0, name);
+    for (const u of [1.5, 9, 19, 29]) {
+        if (!painted(u,5,'campus-road-white') || painted(u,0,'campus-road-white')
+            || painted(u,10,'campus-road-white')) throw Error('Parking divider or aisle ' + u);
+    }
+    for (const u of [-6, -18.5]) {
+        if (!painted(u, u === -6 ? 2 : 2.25, 'campus-road-yellow'))
+            throw Error('Missing keep-clear box at ' + u);
+    }
     // At the Moore Library T the north branch must leave the lakeside
     // edge intact. The former circular exclusion cut both stripes.
     const pond = window.sections.find(s => s.way === '33278102');

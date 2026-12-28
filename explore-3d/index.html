@@ -32,9 +32,9 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?roads=13">
+  <link rel="modulepreload" href="./explore.js?roads=14">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=3">
-  <link rel="modulepreload" href="./campus-roads.js?roads=10">
+  <link rel="modulepreload" href="./campus-roads.js?roads=11">
   <link rel="modulepreload" href="./campus.js?hill=2">
   <link rel="modulepreload" href="./campus-environment.js">
   <link rel="preload" href="./data/cuhk-campus.json" as="fetch" crossorigin>
@@ -309,7 +309,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?roads=13').catch(error => {
+    import('./explore.js?roads=14').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =
