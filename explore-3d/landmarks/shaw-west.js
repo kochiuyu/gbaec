@@ -499,8 +499,11 @@ function makePalette(THREE) {
     poolDeck: mat(THREE, 0xe8e2d4, { roughness: 0.78 }),
     mcWhite: mat(THREE, 0xf4f6f7, { roughness: 0.48 }),
     mcSilver: mat(THREE, 0xc5ced4, { roughness: 0.34, metalness: 0.42 }),
-    mcFin: mat(THREE, 0xe8eef1, { roughness: 0.32, metalness: 0.28 }),
-    mcGlass: glass(THREE, 0x3a7f96, 0.88),
+    mcFin: mat(THREE, 0xbcc9d1, { roughness: 0.42, metalness: 0.27 }),
+    mcGlass: mat(THREE, 0x527a94, { roughness: 0.23, metalness: 0.18 }),
+    mcShadowGlass: mat(THREE, 0x31566e, { roughness: 0.25, metalness: 0.15 }),
+    mcSpandrel: mat(THREE, 0x395267, { roughness: 0.46 }),
+    mcLouvre: mat(THREE, 0x203247, { roughness: 0.59 }),
     mcGlassDeep: glass(THREE, 0x24586c, 0.92),
     mcCrown: mat(THREE, 0xd2d5d3, { roughness: 0.84 }),
     mcCoping: mat(THREE, 0xe5e8e6, { roughness: 0.56, metalness: 0.12 }),
@@ -1799,52 +1802,43 @@ function buildHyattRegency(THREE, mats, getGroundY) {
   return g;
 }
 
-function addHospitalFins(THREE, parent, mats, w, h, d, y, x, z, alongX) {
-  const span = alongX ? w : d;
-  const count = Math.max(8, Math.round(span / 0.72));
-  for (let i = 0; i <= count; i++) {
-    const t = -span / 2 + (i / count) * span;
-    if (alongX) box(THREE, parent, 0.14, h, 0.28, mats.mcFin, x + t, y, z + d / 2 + 0.16, false);
-    else box(THREE, parent, 0.28, h, 0.14, mats.mcFin, x + w / 2 + 0.16, y, z + t, false);
+// Curtain walls on the exposed edges only. The towers share a continuous
+// lower glass line, with a recessed dark slot between the upper floors.
+function addClinicalFace(THREE, parent, mats, wing, edge, ribbon, notch) {
+  const { ring, h, link } = wing;
+  const [x, z] = surveyToScene(...ring[edge]);
+  const [u, v] = surveyToScene(...ring[(edge + 1) % ring.length]);
+  const width = Math.hypot(u - x, v - z);
+  const face = new THREE.Group();
+  face.position.set((x + u) / 2, 0, (z + v) / 2);
+  face.rotation.y = Math.atan2(v - z, x - u);
+  parent.add(face);
+  const top = h - (link ? 0.52 : 1.83);
+  const count = Math.ceil(width / (link ? 1.39 : 0.91));
+  const floor = 2.02;
+  for (let y = floor; y < top; y += floor) {
+    box(THREE, face, width, link ? 0.26 : 0.105, 0.08,
+      link ? mats.mcSilver : mats.mcSpandrel, 0, y, 0.045, false);
   }
-}
-
-function addWingFins(THREE, parent, mats, ring, height, y) {
-  const sceneRing = ring.map(([e, s]) => surveyToScene(e, s));
-  const cx = sceneRing.reduce((sum, p) => sum + p[0], 0) / sceneRing.length;
-  const cz = sceneRing.reduce((sum, p) => sum + p[1], 0) / sceneRing.length;
-  for (let i = 0; i < sceneRing.length; i++) {
-    const a = sceneRing[i];
-    const b = sceneRing[(i + 1) % sceneRing.length];
-    const dx = b[0] - a[0];
-    const dz = b[1] - a[1];
-    const len = Math.hypot(dx, dz);
-    if (len < 0.8) continue;
-    let nx = -dz / len;
-    let nz = dx / len;
-    const mx = (a[0] + b[0]) / 2;
-    const mz = (a[1] + b[1]) / 2;
-    if ((mx - cx) * nx + (mz - cz) * nz < 0) {
-      nx = -nx;
-      nz = -nz;
+  if (!link) {
+    box(THREE, face, width, h - top, 0.06, mats.mcLouvre, 0, (top + h) / 2, 0.035, false);
+    for (let i = 1; i <= 6; i++) {
+      box(THREE, face, width, 0.04, 0.04, mats.mcSpandrel, 0, h - i * 0.26, 0.079, false);
     }
-    const count = Math.max(4, Math.round(len / 0.72));
-    for (let k = 0; k < count; k++) {
-      const t = (k + 0.5) / count;
-      const fin = box(
-        THREE,
-        parent,
-        0.14,
-        height,
-        0.28,
-        mats.mcFin,
-        a[0] + dx * t + nx * 0.04,
-        y,
-        a[1] + dz * t + nz * 0.04,
-        false,
-      );
-      fin.rotation.y = Math.atan2(nx, nz);
-    }
+  }
+  for (let j = 0; j <= count; j++) {
+    const cx = width * (j / count - 0.5);
+    const fin = !link && j % 2 === 0;
+    box(THREE, face, fin ? 0.085 : 0.052, top - 0.18, fin ? 0.3 : 0.14,
+      fin ? mats.mcFin : mats.mcSpandrel, cx, (top + 0.18) / 2, 0.08, false);
+  }
+  if (ribbon) {
+    box(THREE, face, width, 1.22, 0.11, mats.mcLouvre, 0, 10.05, 0.26, false);
+    box(THREE, face, width, 0.13, 0.42, mats.mcSilver, 0, 9.4, 0.19, false);
+  }
+  if (notch) {
+    box(THREE, face, width * 0.56, 1.21, 0.11, mats.mcLouvre, width * 0.22, 15.7, 0.26, false);
+    box(THREE, face, width * 0.56, 0.12, 0.42, mats.mcSilver, width * 0.22, 15.04, 0.19, false);
   }
 }
 
@@ -1914,13 +1908,20 @@ function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
   const split = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
   const north = split(nw, ne, 0.5);
   const west = split(nw, sw, 0.45);
-  const centre = split(sw, se, 0.43);
-  const southWall = split(sw, se, 0.74);
+  const centre = split(sw, se, 0.53);
+  const southWall = split(sw, se, 0.64);
   const court = [north, [742.2, 2392.4], [698.8, 2394.6]];
   const depth = Math.max(2.6, y - ground.minY + 0.4);
-  const base = extrudeSurveyRing(THREE, ring, depth, mats.mcPodium, -depth);
+  // The deck cantilevers over the station-side pavement at the bend.
+  // Set the lower wall back while keeping the full surveyed deck perimeter.
+  const footing = [[632.6, 2427.1], ...ring.slice(1, -2), [635.9, 2432.1]];
+  const slab = 0.42;
+  const base = extrudeSurveyRing(THREE, ring, slab, mats.mcPodium, -slab);
   base.name = 'medical-podium';
   g.add(base);
+  const wall = extrudeSurveyRing(THREE, footing, depth - slab, mats.mcPodium, -depth);
+  wall.name = 'medical-podium-wall';
+  g.add(wall);
   // The opening between the three clinical wings is a planted podium terrace.
   g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.96), 0.12, mats.mcCoping, 0.08));
   g.add(extrudeSurveyRing(THREE, insetSurveyRing(court, 0.82), 0.13, mats.mcGarden, 0.2));
@@ -1930,33 +1931,23 @@ function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
   // The survey is the outer roof envelope. Divide it at the shared
   // walls of the four stepped wings around the planted court.
   const wingH = towerH - 2.35 - 2.6;
+  // The 2024–25 southern views show two nearly level glazed towers
+  // separated by a narrow recessed link. Keep the shared arrival deck
+  // and the four outer survey corners. The split is estimated from photos.
+  const linkWest = split(centre, court[2], 0.08);
+  const linkEast = split(southWall, court[1], 0.08);
   const wings = [
-    { ring: [nw, north, court[2], west], mat: mats.mcWhite, glass: mats.mcGlass, h: wingH },
-    { ring: [north, ne, se, southWall, court[1]], mat: mats.mcSilver, glass: mats.mcGlassDeep, h: wingH * 0.92 },
-    { ring: [west, court[2], centre, sw], mat: mats.mcWhite, glass: mats.mcGlass, h: wingH * 0.86 },
-    { ring: [court[2], court[1], southWall, centre], mat: mats.mcSilver, glass: mats.mcGlassDeep, h: wingH * 0.78 },
+    { ring: [nw, north, court[2], west], h: wingH, exposed: [0, 1, 3] },
+    { ring: [north, ne, se, southWall, court[1]], h: wingH * 0.985, exposed: [0, 1, 2, 4], front: 2 },
+    { ring: [west, court[2], centre, sw], h: wingH, exposed: [2, 3], front: 2 },
+    { ring: [court[2], court[1], linkEast, linkWest], h: wingH * 0.89, exposed: [0, 2], link: true },
   ];
   for (const wing of wings) {
-    g.add(extrudeSurveyRing(THREE, wing.ring, wing.h, wing.mat, 0));
-    for (let i = 0; i < 8; i++) {
-      const band = extrudeSurveyRing(
-        THREE,
-        insetSurveyRing(wing.ring, 1.008),
-        0.55,
-        i % 2 === 0 ? wing.glass : mats.mcSilver,
-        1.1 + i * ((wing.h - 3.2) / 8),
-      );
-      band.castShadow = false;
-      g.add(band);
-    }
     const topY = wing.h;
-    const finBase = 0.42;
-    const finTop = topY - 1.94;
-    if (finTop > finBase) {
-      addWingFins(THREE, g, mats, wing.ring, finTop - finBase, (finBase + finTop) / 2);
+    g.add(extrudeSurveyRing(THREE, wing.ring, topY, wing.link ? mats.mcShadowGlass : mats.mcGlass, 0));
+    for (const edge of wing.exposed) {
+      addClinicalFace(THREE, g, mats, wing, edge, wing.front === edge, wing === wings[1] && edge === 2);
     }
-    // A continuous upper fascia separates the fins from the concrete roof.
-    g.add(extrudeSurveyRing(THREE, insetSurveyRing(wing.ring, 1.003), 1.8, mats.mcSilver, topY - 1.8));
     const roof = extrudeSurveyRing(THREE, wing.ring, 0.28, mats.mcCrown, topY);
     roof.userData.roof = true;
     g.add(roof);

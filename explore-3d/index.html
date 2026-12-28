@@ -17,7 +17,7 @@
       "./landmarks/lower-campus.js": "./landmarks/lower-campus.js?sports=1",
       "./landmarks/east-campus.js": "./landmarks/east-campus.js?sports=1",
       "./landmarks/central-upper.js": "./landmarks/central-upper.js?hill=1",
-      "./landmarks/shaw-west.js": "./landmarks/shaw-west.js?halls=1",
+      "./landmarks/shaw-west.js": "./landmarks/shaw-west.js?clinical=1",
       "./landmarks/na-uc-colleges.js": "./landmarks/na-uc-colleges.js?hill=1",
       "./landmarks/survey-building.js": "./landmarks/survey-building.js?base=1",
       "./landmarks/chung-chi-academic.js": "./landmarks/chung-chi-academic.js?laboratory=1",
@@ -30,9 +30,9 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?roads=8">
+  <link rel="modulepreload" href="./explore.js?roads=9">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=3">
-  <link rel="modulepreload" href="./campus-roads.js?roads=5">
+  <link rel="modulepreload" href="./campus-roads.js?roads=6">
   <link rel="modulepreload" href="./campus.js?hill=1">
   <link rel="modulepreload" href="./campus-environment.js">
   <link rel="preload" href="./data/cuhk-campus.json" as="fetch" crossorigin>
@@ -307,7 +307,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?roads=8').catch(error => {
+    import('./explore.js?roads=9').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =
