@@ -1490,7 +1490,13 @@ function buildShHo(THREE, mats, getGroundY) {
   addRingWindows(THREE, court, court.userData.local, 0.3, courtH, 3, mats.glassDeep, mats.shhoGrey);
   addLouvreScreen(THREE, court, mats, 7.6, 3.2, 1.4, 2.2, 5.2, 12);
   addSurveyRoof(THREE, court, mats, court.userData.local, courtH + 0.04, mats.shhoWhite);
-  addCourtyard(THREE, court, mats, 8.4, 6.2, courtH + 0.12);
+  // The hostel lawn is on the podium. Align the grass and walkable surface
+  // with its east parapet so Home sits on the lawn at the mapped position.
+  const [cx,cz] = surveyToScene(584,1863.5);
+  const lawn = box(THREE, court, 13.4, .12, 9.2, mats.lawn,
+    cx - court.position.x, courtH + .2, cz - court.position.z, false);
+  lawn.rotation.y = .166;
+  lawn.userData.walkDeck = true;
   root.add(court);
 
   const nw = buildSurveyHall(THREE, mats, getGroundY, {

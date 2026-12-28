@@ -578,6 +578,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance, podiu
   const stairs = [], bridgesTop = [], paths = [], stone = [], metal = [], trim = [], glass = [];
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
+  const integrationCourt = [];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
   const { profiles, levelAt } = hillsideProfiles(surfaces, podiumY);
   let mongLanding, stadiumLanding;
@@ -608,6 +609,17 @@ export function addConnections(THREE, group, surfaces, blocked, clearance, podiu
       const level = link.id === 136995431 ? mongLanding : link.id === 475648093 ? stadiumLanding : undefined;
       const start = link.id === 230238510 ? levelAt(link.nodes[0]) : undefined;
       grade(run, bridge, stair, surfaces, link.id, level, start);
+    }
+    if (link.id === 744824703) {
+      // The Integration sits inside a circular paved court. At this end of
+      // the waterfront the terrain is well below the level promenade. Join
+      // the closed, convex walk just below its surface to avoid coplanar faces.
+      const [x,z] = scene([951.32,1480.09]);
+      const centre = [x, run[0].y - .012, z];
+      for (let i=1; i<run.length; i++) {
+        const a = run[i-1], b = run[i];
+        integrationCourt.push(...centre, a.x, a.y - .012, a.z, b.x, b.y - .012, b.z);
+      }
     }
     if (link.id === 923320410) {
       const [x, z] = scene(graph.nodes[2033]);
@@ -741,6 +753,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance, podiu
   }
   for (const [array, name, color, kind] of [
     [stairs, 'stone-treads', 0xd9c6a7, 'steps'], [bridgesTop, 'bridge-pavement', 0xe8d7b8, 'bridge'],
+    [integrationCourt, 'integration-court', 0xe3dacf, 'path'],
     [paths, 'pedestrian-links', 0xd3c7b5, 'path'], [stone, 'retaining-stone', 0x998c79],
     [glass, 'landing-glass', 0x365e68], [metal, 'handrails', 0x415d60], [trim, 'step-edges', 0xf9e4b3],
   ]) {

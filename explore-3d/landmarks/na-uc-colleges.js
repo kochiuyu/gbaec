@@ -1128,6 +1128,11 @@ function buildUnitedSite(THREE, mats, getGroundY, site) {
       addRingRibbons(THREE, g, mats, local, 0, h, site.floors, 0.84, 0.9);
       addRingFins(THREE, g, mats, local, h / 2, h, 4.1, 1.8);
       const inner = new THREE.Group();
+      // The open court around Release is inside the building clearance
+      // polygon. Only its floor, inset from the gallery, permits walking.
+      const [cx,cz] = surveyToScene(-15.55,1545.06);
+      box(THREE, g, 4.85, .08, 3.04, mats.ivory, cx-g.position.x, .04,
+        cz-g.position.z, false).userData.walkDeck = 'passage';
       inner.userData.winding = g.userData.winding;
       g.add(inner);
       addRingRibbons(THREE, inner, mats, courts[0], 0, h, site.floors, 0.84, 2);
