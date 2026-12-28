@@ -34,9 +34,18 @@ def instrument(route):
     script = script.replace("runtime.scene.add(landmarkRoot, harbourRoot);", """
         runtime.scene.add(landmarkRoot, harbourRoot);
         // Check the authored meshes before batching removes their names.
+        landmarkRoot.updateMatrixWorld(true);
+        for (const name of ['station-piazza-walk','pond-crescent-shelter','yasumoto-queue']) {
+          const roof = landmarkRoot.getObjectByName(name+'-roof').geometry.attributes.position;
+          for (let i = 0; i < roof.count; ++i) {
+            const x = roof.getX(i), z = roof.getZ(i);
+            if (Number.isFinite(surfaces.height(x,z,Infinity,'campus-roads'))
+              || roof.getY(i)-surfaces.height(x,z) < 1.86)
+              throw Error('Shelter clearance ' + [name,i,x,z]);
+          }
+        }
         // CUHK gives Sun's total height. We exclude the bases for the
         // other two works as an interpretation of their quoted heights.
-        landmarkRoot.updateMatrixWorld(true);
         window.artHeights = ['shaw-sun', 'integration', 'shho-home'].map((key,i) => {
           const work = landmarkRoot.getObjectByName(key);
           const box = new THREE.Box3().setFromObject(work,true);
@@ -62,7 +71,7 @@ def instrument(route):
     """)
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {railLine: campusRailway.centerline, mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
-            surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey,
+            surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey, tryWalk,
             state, pathHeight, stepWalk, startOutsideBuilding, solidWall, nearWall, passages, corridor: runtime.corridor,
             frame: () => tick(performance.now())});
         window.__ready = true;""")
@@ -430,6 +439,39 @@ def verify_playback(page, press):
         layer.fleet.length === 1 && layer.activeBus.mesh.userData.routeId === 'shuttle-1' &&
         [...layer.services.values()].every(b => b.line.geometry.drawRange.count === Infinity)""")
     print("Playback passed boarding, road tracking, pauses, walking, transfer, resume, restart, exit and replay")
+
+
+def verify_stop_canopies(page):
+    # Sample the centre aisle and access paths using real Ground view steps.
+    page.evaluate("""() => {
+        const routes = {
+            'departure':[[509.5,2372.5],[512.5,2369.5],[516,2366.5],[523,2364.8],[525.9,2364]],
+            'departure-kerb':[[515,2363.7],[516,2366.5]],
+            'paid-kerb':[[522,2360.25],[523,2364.8]],
+            'station':[[556.5,2347.65],[551.75,2358.45],[554.8,2370.7]],
+            'transfer':[[516,2366.5],[523,2364.8],[526,2362],[531,2360],[536,2358],[540,2356],[546,2355],[551.5,2358]],
+            'drop':[[540.2,2352],[546,2355],[551.5,2358]],
+            'yia':[[641.5,2111.7],[646.8,2109.35],[650.5,2108.25],[654.2,2107.15],[659,2105.6]],
+            'door':[[646,2109.6],[647,2112],[648,2117],[649,2122]],
+            'bus':[[639.4,2120.7],[641.7,2117],[643,2111.6]]
+        };
+        for (const [name,route] of Object.entries(routes)) {
+          for (const path of [route,[...route].reverse()]) {
+            const [x,z] = surveyToScene(...path[0]);
+            const eye = cam.position.clone().set(x,surfaces.height(x,z)+1.62,z);
+            for (let i=1; i<path.length; i++) {
+              const [e,s] = path[i-1], [u,v] = path[i];
+              const count = Math.ceil(Math.hypot(u-e,v-s)*8);
+              for (let j=1; j<=count; j++) {
+                const [a,b] = surveyToScene(e+(u-e)*j/count,s+(v-s)*j/count);
+                if (!tryWalk(eye,eye.clone().set(a,eye.y,b)))
+                  throw Error('Blocked ' + [name,...sceneToSurvey(a,b)]);
+              }
+            }
+          }
+        }
+    }""")
+    print('Covered platforms and approaches passed in both directions')
 
 
 def verify_startup_geometry(page):
@@ -901,6 +943,7 @@ def verify(browser, port, mobile):
     print("Campus view, directions and manual walking passed")
     assert page.evaluate('!corridor.children.length && !corridor.visible')
     verify_startup_geometry(page)
+    verify_stop_canopies(page)
     verify_surfaces(page)
     # Exercise both cold paths. Desktop enters the guide first. On mobile
     # visit the room before ever starting playback, then return outdoors.

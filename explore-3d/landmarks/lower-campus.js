@@ -22,11 +22,13 @@ const YIA_TOWER = harbourSite('yasumoto', 'yasumoto', []);
 const ARCH_SCHOOL = harbourSite('architecture', 'architecture', [186, 710], [749, 2099]);
 // Several small trackside roofs appear twice in the campus data.
 // Keep one surface per site and use that same polygon to stop footpaths.
+// Keep the roof exclusion for both source copies, but leave the
+// platform walkable. The glass roof and terrace follow the boarding lane.
+const PIAZZA_SHELTER = {
+  id: 'pond-crescent-shelter', name: 'Pond Crescent shelter', buildingIds: [145, 732],
+  roofSurvey: [[508, 2371], [511, 2374], [517, 2368], [527, 2366], [526, 2362], [515, 2365]],
+};
 const STATION_SITES = [
-  {
-    id: 'pond-crescent-shelter', name: 'Pond Crescent shelter', buildingIds: [145, 732], h: 3.7,
-    roofSurvey: [[508, 2371], [511, 2374], [517, 2368], [527, 2366], [526, 2362], [515, 2365]],
-  },
   {
     id: 'station-yard-south', name: 'South service building', buildingIds: [77], h: 8, yard: true,
     roofSurvey: [[551, 2499], [555, 2499], [557, 2497], [556, 2490], [550, 2490]],
@@ -2246,35 +2248,6 @@ function lowerExclusion(site) {
   };
 }
 
-// An open bus shelter wraps the bend above the service lane. The downhill
-// edge loses more than three metres, so support the waiting area as a terrace.
-function buildStationShelter(THREE, mats, getGroundY, site) {
-  const shelter = seatSurveyMass(THREE, getGroundY, site.roofSurvey, 1);
-  shelter.name = site.id;
-  const { local, ground } = shelter.userData;
-  addSurveySkirt(THREE, shelter, mats, local, ground, 1);
-  const h = site.h * SCALE;
-  const roof = extrudeLocalRing(THREE, local, 0.14, h - 0.14, mats.roof);
-  roof.name = site.id + '-roof';
-  roof.castShadow = true;
-  shelter.add(roof);
-  const posts = [[0, 1], [5, 2], [4, 3]].map(([i, j]) => {
-    const x = (local[i][0] + local[j][0]) / 2;
-    const z = (local[i][1] + local[j][1]) / 2;
-    panel(THREE, shelter, 0.16, h - 0.14, 0.16, mats.silver, x, (h - 0.14) / 2, z);
-    return [x, z];
-  });
-  for (let i = 1; i < posts.length; i++) {
-    const [x, z] = posts[i - 1];
-    const [u, v] = posts[i];
-    const span = Math.hypot(u - x, v - z);
-    const beam = panel(THREE, shelter, span, 0.12, 0.22, mats.blueRail,
-      (u + x) / 2, h - 0.19, (v + z) / 2);
-    beam.rotation.y = Math.atan2(z - v, u - x);
-  }
-  return shelter;
-}
-
 // The aerial shows two flat sections at the centre of the row and five
 // long barrel roofs. Keep their tapered campus rings, including the skew
 // on the northern edge, and spring each vault above the uphill ground.
@@ -2403,7 +2376,6 @@ function buildStationYard(THREE, mats, getGroundY, site) {
 function buildServiceBuilding(THREE, mats, getGroundY, site) {
   if (site.id === 'staff-quarters-e-site') return buildQuartersESite(THREE, mats, getGroundY, site);
   if (site.yard) return buildStationYard(THREE, mats, getGroundY, site);
-  if (site.id === 'pond-crescent-shelter') return buildStationShelter(THREE, mats, getGroundY, site);
   if (site.levels) {
     return buildHillsideHall(THREE, mats, getGroundY, site, mats.stonePale, (face, span, h) => {
       const bays = Math.max(1, Math.round(span / 2.4));
@@ -2876,6 +2848,7 @@ function labelAt(id, text, east, south, height, priority) {
 export const LOWER_CAMPUS_EXCLUSIONS = [
   ...GYM_ROW.map((site) => ({ ...lowerExclusion(site), blocksWalks: true })),
   { ...lowerExclusion(ESTATES_OFFICE), blocksWalks: true },
+  lowerExclusion(PIAZZA_SHELTER),
   ...STATION_SITES.map((site) => ({ ...lowerExclusion(site), blocksWalks: true })),
   lowerExclusion(LADY_HO_ROOF),
   lowerExclusion(MISSION_LOW),
