@@ -241,6 +241,13 @@
   display: grid;
   gap: .35rem;
 }
+.estate-list summary {
+  padding: .7rem;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.estate-list button { margin-bottom: .25rem; }
 .waypoint-list button {
   width: 100%;
   text-align: left;

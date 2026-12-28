@@ -137,7 +137,7 @@ def instrument(route):
     """)
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {railLine: campusRailway.centerline, mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
-            surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey, tryWalk,
+            makeBuildingClearance, surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey, tryWalk,
             state, pathHeight, stepWalk, startOutsideBuilding, solidWall, nearWall, passages, corridor: runtime.corridor,
             frame: () => tick(performance.now())});
         window.__ready = true;""")
@@ -680,6 +680,23 @@ def verify_startup_geometry(page):
           for (const [e,s] of ring) {
             if (!roofs.has([e,s,Math.round(height * 10)].join()))
               throw Error('Misplaced Ma On Shan roof at ' + [e,s]);
+          }
+        }
+        for (const {name, towers} of survey.estates) {
+          const [id] = towers[0];
+          const label = document.querySelector('.map-label[data-id="estate-' + id + '"]');
+          const [x, y, z] = label.dataset.pos.split(',').map(Number);
+          const [height, ring] = survey.blocks[id];
+          if (label.textContent !== name || !makeBuildingClearance([ring])(...sceneToSurvey(x,z)) ||
+              Math.abs(y - (height + 10) * .55) > .01)
+            throw Error('Misplaced estate label ' + name);
+          for (const [block,e,s] of towers) {
+            const [h] = survey.blocks[block];
+            const [px,pz] = surveyToScene(e,s);
+            ray.set(v.set(px, 100, pz), new THREE.Vector3(0, -1, 0));
+            const hit = ray.intersectObject(shoreDeck, false)[0];
+            if (!hit || Math.abs(hit.point.y - (h + 8) * .55) > .01)
+              throw Error('Misplaced rooftop screen ' + name + ' ' + block);
           }
         }
         // Sample both sides of the formerly missing strip, including the

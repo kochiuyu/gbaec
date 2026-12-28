@@ -7,13 +7,15 @@
   <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
   <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="./explore.css?controls=6">
+  <link rel="stylesheet" href="./explore.css?controls=7">
   <script type="importmap">
   {
     "imports": {
       "./building-directory.js": "./building-directory.js?lang=5",
+      "./ma-on-shan.js": "./ma-on-shan.js?estates=1",
+      "./data/ma-on-shan.json": "./data/ma-on-shan.json?estates=1",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=11",
+      "./data/map-zh.json": "./data/map-zh.json?names=12",
       "./place-card.js": "./place-card.js?lang=4",
       "./building-photos.js": "./building-photos.js?sites=4",
       "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=7",
@@ -47,7 +49,7 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=19">
+  <link rel="modulepreload" href="./explore.js?art=20">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=4">
   <link rel="modulepreload" href="./campus-roads.js?roads=19">
   <link rel="modulepreload" href="./campus.js?hill=5">
@@ -371,7 +373,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=19').catch(error => {
+    import('./explore.js?art=20').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =
