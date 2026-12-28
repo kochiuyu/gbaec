@@ -548,6 +548,71 @@ function zhong(g, ground, barrier) {
   }
 }
 
+// The original 1959 gate pillars were re-erected in Palm Garden in 2001.
+// https://www.ccc.cuhk.edu.hk/en/content.php?wid=397 (history and photos)
+// https://www.ccc.cuhk.edu.hk/tc/content.php?wid=399 (college couplet)
+// © OpenStreetMap contributors, node 14178264318. The angle and dimensions
+// are estimates from the college handbook (2026–27, p. 18).
+function couplet(g, ground, barrier) {
+  const stone = 0xaaa99f;
+  const base = new THREE.Group();
+  const yaw = -.97;
+  base.rotation.y = yaw;
+  g.add(base);
+  block(base,0x888781,0,-.07,0,3.86,.36,1.87);
+
+  // Read each line from top to bottom, starting with the right pillar.
+  function inscription(text, horizontal=false) {
+    const canvas = document.createElement('canvas');
+    canvas.width = horizontal ? 256 : 96;
+    canvas.height = horizontal ? 96 : 960;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = horizontal ? '#888781' : '#f4f2e8';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 44px "Kaiti TC", KaiTi, "Noto Serif CJK HK", serif';
+    ctx.fillStyle = horizontal ? '#fff9e6' : '#24221f';
+    [...text].forEach((char,i) => ctx.fillText(char,
+      horizontal ? 64+128*i : 48, horizontal ? 48 : 55+50*i));
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({map});
+  }
+
+  for (const [x,angle,text] of [[-1.21,.55,'基礎在育才當海山勝境有懷胞與陶鑄人羣'],
+                                 [.02,-.55,'崇高惟博愛本天地立心無間東西溝通學術']]) {
+    const pier = new THREE.Group();
+    pier.position.set(x,.11,-.27);
+    pier.rotation.y = angle;
+    base.add(pier);
+    block(pier,stone,0,2.26,0,.76,4.52,.46);
+    mesh(pier,new THREE.PlaneGeometry(.4,3.72),inscription(text),0,2.42,.235);
+  }
+  // Low return in front of the right pillar, with the title and bronze inset.
+  block(base,0x888781,.66,.5,.69,2.18,.78,.36);
+  mesh(base,new THREE.PlaneGeometry(1.28,.54),inscription('聯崇',true),.35,.5,.875);
+  block(base,0x62573f,1.32,.5,.88,.39,.5,.025);
+  barrier(0,0,1.93,.94,yaw,true);
+
+  // The palms mark the back of the lawn. Keep the west footpath open.
+  for (const [x,z,h] of [[-.8,-5.4,2.1],[3.7,-4.1,6.5],[6,-1.4,4.7]]) {
+    const y = ground(x,z);
+    mesh(g,new THREE.CylinderGeometry(.12,.22,h,9),0x846955,x,y+h/2,z);
+    barrier(x,z,.21,.21);
+    for (let i=0; i<9; i++) {
+      const frond = new THREE.Group();
+      frond.position.set(x,y+h,z);
+      frond.rotation.y = i*2.4;
+      frond.scale.setScalar(i%2 ? .78 : 1);
+      g.add(frond);
+      const green = i%2 ? 0x507937 : 0x386730;
+      oval(frond,green,.48,.18,0,.68,.095,.25).rotation.z = .33;
+      oval(frond,green,1.35,.04,0,.74,.09,.21).rotation.z = -.62;
+    }
+  }
+}
+
 function seated(g, colour, crossLegged) {
   cast(g,colour,[[.63,.42,.3],[.89,.36,.27],[1.39,.41,.26],[1.53,.26,.19],[1.63,.13,.13]]);
   const head = new THREE.Group();
@@ -777,6 +842,8 @@ const sites = [
     site:[435,2041], build:zhong, height:4.45, offset:[1.72,1.15,5.73], walk:[-.8,4.5] },
   { id:'cc-lao', title:'Statue of Lao Sze-kwang', college:'Chung Chi College',
     site:[447,2107], build:lao, height:2.02, offset:[.7,.74,3.86], walk:[.61,3.3] },
+  { id:'cc-couplet', title:'崇聯 · College Couplet', college:'Chung Chi College',
+    site:[564.36,2276.47], build:couplet, height:4.63, offset:[-3.83,.3,2.91], walk:[-2.68,1.51] },
   { id:'ics-li', title:'Statue of Li Choh-ming', college:'Institute of Chinese Studies',
     site:[128.55,1767.6], build:li, height:2, passage:true, offset:[.93,.83,3.42], walk:[.1,3.25] },
   // The mall already supplies both the model and label.
@@ -830,6 +897,7 @@ export function createOutdoorArt(surveyToScene, surfaces, eye) {
     if (build) labels.push({ id, text:title, pos:[x,g.position.y+height*SCALE+.45,z], priority:14, band:'mid' });
     views.push({
       id, title, kicker:college, help:title+' · '+college, campus:true, scenic:true, art:true, scene:'route', t:.7,
+      artHeight:height*SCALE,
       orbit:{ pos, look, fov:height < 4 ? 34 : 46 },
       walk:{ pos:[u,eyeY,v], look, fov:60 },
     });

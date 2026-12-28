@@ -22,7 +22,7 @@ import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campu
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
-import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=4';
+import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=5';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
@@ -1471,6 +1471,19 @@ function updateLabels() {
   const dt = Math.min(0.05, Math.max(0.008, (now - (updateLabels.lastTs || now)) / 1000));
   updateLabels.lastTs = now;
   const placed = [];
+  // Keep distant building labels off the selected artwork, especially the
+  // lettering on the college couplet. Follow the work as the camera pans.
+  if (isOutdoorArt(state.waypointId)) {
+    const art = waypointById(state.waypointId);
+    tmpV.fromArray(art.orbit.look).applyMatrix4(camera.matrixWorldInverse);
+    if (tmpV.z < 0 && tmpV.length() < 14) {
+      const half = art.artHeight * canvasRect.height * camera.projectionMatrix.elements[5] / (-4 * tmpV.z);
+      tmpV.applyMatrix4(camera.projectionMatrix);
+      const x = canvasRect.left + (1+tmpV.x)*canvasRect.width/2;
+      const y = canvasRect.top + (1-tmpV.y)*canvasRect.height/2;
+      placed.push({left:x-half, right:x+half, top:y-half, bottom:y+half});
+    }
+  }
   const candidates = [];
   mapLabels.forEach(({ btn, pos, tier }) => {
     const selected = btn === selectedBuilding;
