@@ -5,7 +5,7 @@ https://api.openstreetmap.org/api/0.6/map?bbox=114.2001,22.4106,114.215,22.4281
 then run python tools/bake_walking_network.py campus.osm from explore-3d.
 """
 from collections import defaultdict, deque
-from college_approaches import extend_graph
+from college_approaches import architecture_doors, extend_graph
 import json
 import math
 from pathlib import Path
@@ -466,6 +466,7 @@ def bake(path):
         for n, data in graph[turn].items():
             if n in ids:
                 result['edges'].append([ids[n], ids[turn], names.index(data['label'])])
+    architecture_doors(result)
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 

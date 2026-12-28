@@ -38,7 +38,7 @@ import {
   harbourIdsCoveredByExclusions,
   HARBOUR_EXTERIOR_DATA,
 } from './landmarks/harbour-exteriors.js';
-import { LOWER_CAMPUS_EXCLUSIONS, YIA_WEST_BASE } from './landmarks/lower-campus.js';
+import { LOWER_CAMPUS_EXCLUSIONS, YIA_WEST_BASE, ARCHITECTURE_BASE } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
@@ -134,9 +134,9 @@ function collectRoadClearanceRings() {
     // offset campus copy reaches north into Central Avenue at the bend.
     const medicalWing = b.id === 'cuhk-choh-ming-li-basic-medical-sciences-building';
     push(b.id, b.roofSurvey, {
-      // The amphitheatre is open and the YIA tower spans the plaza.
+      // The amphitheatre is open. YIA and Architecture have recessed ground floors.
       // Their walls and columns still participate in mesh collision.
-      blocksWalks: !['cuhk-health-centre', 'cuhk-amphitheatre', 'cuhk-yasumoto'].includes(b.id),
+      blocksWalks: !['cuhk-health-centre', 'cuhk-amphitheatre', 'cuhk-yasumoto', 'cuhk-architecture'].includes(b.id),
       replaces: medicalWing ? [173, 274] : surveyCopies[b.id],
     });
   }
@@ -1290,6 +1290,12 @@ function focusBuilding(place, query) {
     setCameraPose(runtime.camera.aspect < 1
       ? { pos: [-65,34,-46], look: [x,6.5,z], fov: 48 }
       : view);
+  } else if (place.landmark === 'architecture') {
+    // Look up Station Road past the main steps towards the studio windows.
+    setCameraPose({
+      pos: [x-26,26,z+6], look: [x+3,12,z+5], fov: 58,
+      portrait: { pos: [x-28,34,z+14], look: [x,5,z+2], fov: 78 },
+    });
   } else if (place.short === 'WMY') {
     // Show both the Station Road stairwell and the lower YIA return.
     setCameraPose({
@@ -2368,7 +2374,7 @@ async function boot() {
     ...campusRoot.userData.solidFootprints,
     ...campusRoads.userData.parkingColumns,
     ...pierFootprints,
-    YIA_WEST_BASE,
+    YIA_WEST_BASE, ARCHITECTURE_BASE,
     ...extraClearance.filter(item => item.blocksWalks),
   ]);
   const onRoad = roadSurfaceClearance(campusRoads);

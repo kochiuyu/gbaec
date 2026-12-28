@@ -82,7 +82,7 @@ APPROACHES = [
     (112, 'steps', None, [(18, 1202.2)]),
     (129, 'path', .39, [(1014, 1849.8), (1018.5, 1849.7), (1018.5, 1846.7)]),
     (152, 'path', .25, [(-43.6, 863.2)]),
-    (155, 'steps', None, [(743.39, 2082.89)]),
+    (155, 'steps', 7.42, [(732.83, 2101.59)]),
     (156, 'steps', None, [(588.4, 1794.4)]),
     (173, 'path', None, [(199.5, 996.3)]),
     # Mall, science and west campus. Stop at the foot of Shaw Hall's
@@ -200,7 +200,7 @@ SILLS = {
     87: (0.64, 0.64), 106: (1.08, 0.24),
     108: (1.15, 0.23), 109: (0.59, 0.59), 112: (0.58, 0.58),
     129: (.70, .70), 152: (0.64, 0.64),
-    155: (.88, .88), 156: (.15, 1.35), 173: (0.65, 0.65),
+    156: (.15, 1.35), 173: (0.65, 0.65),
     7: (.65, .64), 12: (.69, .65), 14: (.69, .61), 15: (.60, .60),
     16: (.60, .60), 17: (.60, .60), 32: (.60, .60), 36: (.60, .60),
     '32-east': (.26, .26), 38: (1.2, 1.2), '38-south': (.31, 1.21),
@@ -245,8 +245,28 @@ def extend_graph(graph):
     graph['access']['place-University Fitness Room'] = graph['access']['place-30']
 
 
+def architecture_doors(graph):
+    # Split Station Road across from each door. Append the new junctions
+    # after all the fixed walk indices, including the last fitted turns.
+    nodes, edges, access = graph['nodes'], graph['edges'], graph['access']
+    low = nodes.index((706.8, 2110.1))
+    high = nodes.index((736.4, 2079.2))
+    street = next(edge for edge in edges if edge[:2] == [low, high])
+    steps, lobby, door = range(len(nodes), len(nodes)+3)
+    nodes.extend([(723.76, 2092.4), (732.06, 2083.73), (737.26, 2088.99)])
+    street[1] = steps
+    edges.extend([[steps, lobby, street[2]], [lobby, high, street[2]],
+                  [lobby, door, graph['names'].index('')]])
+    approach = next(edge for edge in edges if edge[1] == access['place-155'])
+    approach[0] = steps
+    access['place-155-uphill'] = door
+
+
 def approaches(graph):
     for place, kind, level, points in APPROACHES:
+        # Both Architecture thresholds have custom paving in lower-campus.js.
+        if place == 155:
+            continue
         key = 'place-' + str(place)
         end = graph['access'][key]
         start = end - len(points) + 1

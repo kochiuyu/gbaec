@@ -136,7 +136,7 @@ const entrances = {
   152: 'South frontage on the access road. Check laboratory access',
   153: 'West wing entrance on the Pond Crescent side',
   154: 'South entrance beside the YIA link',
-  155: 'Northwest frontage opposite the YIA complex. Check access under the overhang',
+  155: 'Main steps under the southwest overhang on Station Road',
   156: 'South side of the Greenberg Building, across the court from the hostel',
   157: 'North frontage of the high block, facing the college court',
   158: 'North side of Ho Tim Hall, off the college drive',
@@ -405,6 +405,8 @@ doors(139, 'North entrance',
   [32, 'Via Lee Shau Kee', 'Lee Shau Kee west approach. Continue indoors via 2/F or 3/F', true]);
 doors(145, 'Southeast · main',
   ['145-west', 'Adjacent west approach', 'Approach just west of the main entrance. Check access', true]);
+doors(155, 'Main entrance · steps',
+  ['155-uphill', 'Uphill · glass doors', 'Glass doors farther up Station Road. Check access before visiting', true]);
 doors(154, 'South · YIA link',
   ['154-north', 'North end', 'North end of the building. Check the entrance level']);
 // A shared arrival is an outdoor meeting point. Never join the two
