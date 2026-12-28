@@ -177,7 +177,7 @@ export function buildHillsideHall(THREE, mats, getGroundY, site, wall, facade, t
   if (site.setback) {
     const { bottom, top, ring } = site.setback;
     const inset = localRingFromSurvey(ring, ground.east, ground.south);
-    hall.add(extrudeLocalRing(THREE, local, bottom, wall, true, courts));
+    if (bottom > 0) hall.add(extrudeLocalRing(THREE, local, bottom, wall, true, courts));
     const storey = extrudeLocalRing(THREE, inset, top-bottom, wall, true, courts);
     storey.position.y = bottom;
     hall.add(storey);

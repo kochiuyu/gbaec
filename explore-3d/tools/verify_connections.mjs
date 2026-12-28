@@ -71,7 +71,16 @@ for (const link of paths.links.filter(w => w.sill)) {
   stops.add(end);
 }
 assert.deepEqual(areas, new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]));
-assert.equal(stops.size, 134);
+// The broad southwest flight and uphill landing are indexed directly
+// from the Architecture model. A generic porch would obstruct the flight.
+for (const key of ['place-155', 'place-155-uphill']) {
+  const end = graph.access[key];
+  assert(Number.isInteger(end) && !stops.has(end));
+  assert(!paths.links.some(link => link.id === key));
+  assert.equal(graph.edges.filter(([a,b]) => a === end || b === end).length, 1);
+  stops.add(end);
+}
+assert.equal(stops.size, 135);
 const residenceSteps = paths.links.find(l => l.id === 230131246);
 assert.equal(residenceSteps.nodes[0], graph.access['place-ih-fork']);
 assert.equal(paths.links.find(l => l.id === 'place-107').nodes[0], residenceSteps.nodes[0]);

@@ -37,9 +37,10 @@ def instrument(route):
         landmarkRoot.updateMatrixWorld(true);
         // Compare the actual roof outline in world coordinates before
         // static batching. A rotated or mirrored slab can look plausible
-        // from the forecourt even when the ten survey vertices are wrong.
+        // from the forecourt even when the survey vertices are wrong.
         for (const [name,id] of [['yia-tower-shell','cuhk-yasumoto'],
-                                 ['wu-ho-man-yuen-building-roof','cuhk-wu-ho-man-yuen-building']]) {
+                                 ['wu-ho-man-yuen-building-roof','cuhk-wu-ho-man-yuen-building'],
+                                 ['architecture-roof','cuhk-architecture']]) {
           const slab = lower.getObjectByName(name);
           const site = HARBOUR_EXTERIOR_DATA.buildings.find(b => b.id === id);
           const vertices = slab.geometry.attributes.position;
@@ -52,6 +53,10 @@ def instrument(route):
             hits.add(k);
           }
           if (hits.size !== site.roofSurvey.length) throw Error('Incomplete outline ' + name);
+          if (id==='cuhk-architecture') {
+            const top = new THREE.Box3().setFromObject(slab,true).max.y;
+            if (Math.abs(top-20.57)>.01) throw Error('Architecture roof height');
+          }
           if (id==='cuhk-wu-ho-man-yuen-building') {
             const top = new THREE.Box3().setFromObject(slab,true).max.y;
             if (Math.abs(top-37.35)>.01) throw Error('WMY roof displaced from directory height');
@@ -63,7 +68,7 @@ def instrument(route):
         const centre = drum.getWorldPosition(new THREE.Vector3());
         const [e,s] = sceneToSurvey(centre.x,centre.z);
         if (e<671 || e>677 || s<2118 || s>2124) throw Error('Atrium outside southern return');
-        for (const name of ['yia-yasumoto','yia-wings-and-wu-link','wu-ho-man-yuen-building','yasumoto-queue']) {
+        for (const name of ['yia-yasumoto','yia-wings-and-wu-link','wu-ho-man-yuen-building','architecture','yasumoto-queue']) {
           const point = new THREE.Vector3();
           lower.getObjectByName(name).traverse(obj => {
             if (!obj.isMesh) return;
@@ -841,6 +846,24 @@ def verify_map_controls(page, press):
     press('#walk-cancel')
     assert page.locator('#walk-picker').is_hidden()
     assert page.evaluate("!layer.group.visible && __explore.getState().mode === 'orbit'")
+    page.evaluate("__explore.jumpTo('cuhk-overview', {instant:true}); frame()")
+    # The additional street doors are a manual choice. Both selections
+    # should reach the corresponding walkable threshold, including under the cantilever.
+    for key in ('place-155', 'place-155-uphill'):
+        page.evaluate("""document.querySelector('[data-building="C39c"]').click()""")
+        assert page.locator('#place-door').input_value() == 'place-155'
+        page.select_option('#place-door', key)
+        press('#place-to')
+        assert page.locator('#trip-entrance-to').input_value() == key
+        press('#trip-close')
+        press('#place-walk')
+        assert page.evaluate("""key => {
+            const [end] = walkingStart('place-155',key);
+            const [x,z] = surveyToScene(...end);
+            return __explore.getState().mode === 'walk' && Math.hypot(cam.position.x-x,cam.position.z-z)<1
+                && Math.abs(surfaces.height(x,z)-7.42)<.025;
+        }""",key)
+        press('[data-mode="orbit"]')
     page.evaluate("__explore.jumpTo('cuhk-overview', {instant:true}); frame()")
     print('Interchange, motion, camera controls and entrance actions passed')
 

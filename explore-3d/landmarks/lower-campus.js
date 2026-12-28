@@ -20,6 +20,15 @@ const MADAM_HO = harbourSite('madam-ho', 'madam-ho', [16, 281], [709, 1963]);
 const WMY = harbourSite('wu-ho-man-yuen-building', 'wu-ho-man-yuen-building', [102, 716]);
 const YIA_TOWER = harbourSite('yasumoto', 'yasumoto', []);
 const ARCH_SCHOOL = harbourSite('architecture', 'architecture', [186, 710], [749, 2099]);
+// The roof spans the main staircase and the shaded railway colonnade.
+// Use the recessed walls for the skirt and Ground view collision.
+export const ARCHITECTURE_BASE = [
+  ...ARCH_SCHOOL.roofSurvey.slice(0,5),
+  [733.59,2093.81], [737.66,2097.94], [729.14,2106.37],
+  ...ARCH_SCHOOL.roofSurvey.slice(6,9),
+  [727.27,2121.56], [733.39,2127.75], [774.98,2088.75], [769.01,2082.7],
+  ARCH_SCHOOL.roofSurvey[13],
+];
 // Several small trackside roofs appear twice in the campus data.
 // Keep one surface per site and use that same polygon to stop footpaths.
 // Keep the roof exclusion for both source copies, but leave the
@@ -1083,97 +1092,182 @@ function buildWuHoManYuen(THREE, mats, getGroundY) {
   return hall;
 }
 
-function buildArchitectureBuilding(THREE, mats, toScene, getGroundY) {
-  const site = { ...ARCH_SCHOOL, baseM: 23.2 };
-  const g = buildHillsideHall(THREE, { ...mats, roof: mats.archConcreteLite, coping: mats.archMetal },
-    getGroundY, site, mats.archConcrete, (face, span, h, i) => {
-      // The railway wall has a solid southern return and a bank of fins
-      // shading the studios above the darker plinth.
-      const base = 4.22;
-      const pitch = (h - base - 0.31) / 4;
-      if (i === 10) {
-        const width = span * 0.67;
-        const cx = span * 0.15;
-        panel(THREE, face, span, base, 0.09, mats.yiaCharcoal, 0, base / 2, 0.05);
-        for (let f = 0; f < 4; f++) {
-          panel(THREE, face, width, pitch * 0.74, 0.1, mats.archGlass,
-            cx, base + pitch * (f + 0.5), 0.065, false);
-        }
-        for (let n = 0; n <= 37; n++) {
-          panel(THREE, face, 0.15, h - base, 0.48, mats.white,
-            cx + width * (n / 37 - 0.5), (h + base) / 2, 0.24);
-        }
-        panel(THREE, face, span, 0.49, 0.67, mats.white, 0, base, 0.34);
-        for (let j = -3; j <= 3; j++) {
-          panel(THREE, face, 0.85, base, 0.23, mats.archConcrete, j * 4.96, base / 2, 0.13);
-        }
-        return;
-      }
-      const entry = i === 4;
-      if (!entry && ![1, 5, 7, 9, 11].includes(i)) return;
-      const bays = Math.max(1, Math.round(span / 3.4));
-      const width = span - 0.56;
-      for (let f = 0; f < 4; f++) {
-        const y = base + pitch * (f + 0.5);
-        panel(THREE, face, width, pitch * 0.73, 0.09, mats.archGlass, 0, y, 0.08, false);
-        panel(THREE, face, width, 0.24, 0.54, mats.white, 0, y - pitch * 0.38, 0.28);
-        for (let j = 1; j < bays * 2; j++) {
-          panel(THREE, face, 0.07, pitch * 0.74, 0.09, mats.archMetal,
-            width * (j / (bays * 2) - 0.5), y, 0.17, false);
-        }
-      }
-      panel(THREE, face, span, 0.27, 0.86, mats.white, 0, h - 0.16, 0.43);
-      if (!entry) return;
-      const door = -1.16;
-      for (const x of [-10.2, 8.7]) {
-        panel(THREE, face, 2.04, h - base, 0.43, mats.yiaCharcoal, x, (h + base) / 2, 0.25);
-        for (let f = 0; f < 4; f++) {
-          const stair = panel(THREE, face, 2.28, 0.27, 0.4, mats.white, x, base + (f + 0.5) * pitch, 0.58);
-          stair.rotation.z = (f % 2 ? -1 : 1) * 0.59;
-        }
-      }
-      panel(THREE, face, 7.7, base, 0.14, mats.archGlass, door, base / 2, 0.1, false);
-      for (let j = -3; j <= 3; j++) {
-        panel(THREE, face, 0.09, base, 0.12, mats.archMetal, door + j * 1.26, base / 2, 0.19);
-      }
-      panel(THREE, face, 8.2, 0.18, 1.42, mats.archWhite, door, 2.87, 0.74);
-    });
-
-  // Fit individual beds inside the building's stepped returns. A scaled
-  // copy of this concave perimeter overhangs the two end recesses.
-  const deck = roofFrame(THREE, g, site, ...site.core, 10);
-  const beds = [
-    [-9.9, 15.2, -7.05, -4.1], [-14.1, -7.4, -2.55, 0.23],
-    [-18.25, -7.4, 1.61, 6.38], [-6.6, 14.73, 4.05, 6.38],
-    [7.4, 12.04, -3.44, 3.35], [12.69, 14.73, 1.7, 3.35],
-  ];
-  for (const [x0, x1, z0, z1] of beds) {
-    const w = x1 - x0;
-    const d = z1 - z0;
-    const x = (x0 + x1) / 2;
-    const z = (z0 + z1) / 2;
-    panel(THREE, deck, w, 0.16, d, mats.archWhite, x, 0.08, z);
-    panel(THREE, deck, w - 0.26, 0.09, d - 0.26, mats.archGarden, x, 0.2, z);
+// Station Road slopes down from survey corner 4 to 5. Distances along
+// this face are in survey metres, with positive local z pointing
+// out towards the road. The steps and glass doors share a landing level.
+function addArchitectureDoors(THREE, face, mats, span, base) {
+  const at = metres => metres*SCALE - span/2;
+  const entry = at(43), upper = at(31);
+  const sill = 7.42 - 6.16;
+  // Brick forecourt along the inside of the public footway. Follow the
+  // two pavement grades without draping the stair treads down the hill.
+  const brick = mat(THREE,0xb36e52);
+  for (const [a,b,from,to] of [[0,29,8.96,7.51],[29,49,7.51,6.33]]) {
+    const tilt = Math.atan2(to-from,(b-a)*SCALE);
+    const slab = panel(THREE,face,Math.hypot((b-a)*SCALE,to-from),1.5,1.55,brick,
+      at((a+b)/2)+.75*Math.sin(tilt), (from+to)/2-6.16-.75*Math.cos(tilt),.79,false);
+    slab.rotation.z = tilt;
+    slab.userData.walkDeck = 'terrace';
   }
-
-  // A dark equipment screen runs along the railway side of the lantern.
-  panel(THREE, deck, 13.4, 1.96, 1.42, mats.yiaCharcoal, 0, 0.98, -3.72);
-  for (let j = -8; j <= 8; j++) {
-    panel(THREE, deck, 0.1, 1.92, 0.16, mats.archMetal, j * 0.78, 0.96, -4.46);
-  }
-
-  // A low glazed lantern lights the atrium between the terraces.
-  panel(THREE, deck, 12, 0.58, 5.9, mats.archWhite, 0, 0.29, 0);
-  panel(THREE, deck, 11.7, 0.1, 5.6, mats.archGlass, 0, 0.63, 0);
-  for (const side of [-1, 1]) {
-    const slope = panel(THREE, deck, 11.8, 0.12, 2.93, mats.yiaCanopy, 0, 1.01, side * 1.41);
-    slope.rotation.x = side * 0.22;
-    for (let j = -5; j <= 5; j++) {
-      const rib = panel(THREE, deck, 0.08, 0.13, 2.96, mats.archMetal, j * 1.17, 1.08, side * 1.41);
-      rib.rotation.x = slope.rotation.x;
+  function doors(x, z, width) {
+    panel(THREE,face,width,2.26,.09,mats.wuGlass,x,sill+1.13,z+.05);
+    for (const j of [-2,-1,0,1,2]) {
+      panel(THREE,face,.058,2.26,.085,mats.archMetal,x+j*width/4,sill+1.13,z+.12);
+    }
+    for (const dy of [.06,1.74,2.26]) {
+      panel(THREE,face,width,.074,.1,mats.archMetal,x,sill+dy,z+.13);
+    }
+    for (const dx of [-.09,.09]) {
+      panel(THREE,face,.034,.47,.065,mats.silver,x+dx,sill+.82,z+.19);
     }
   }
-  panel(THREE, deck, 11.94, 0.12, 0.14, mats.archMetal, 0, 1.43, 0);
+  // The southwest studio cantilevers over a broad flight. Set the doors
+  // back against the wall, leaving the front corner open around the pier.
+  const back = -5.8*SCALE;
+  doors(entry,back,3.1);
+  for (const dx of [-2.17,2.17]) {
+    panel(THREE,face,.48,base,.6,mats.archConcrete,entry+dx,base/2,back+.25);
+  }
+  addMesh(face,cyl(THREE,.32,.32,base+1,mats.archConcrete,at(47.9),base/2-.5,-.6));
+  for (let i=0; i<8; i++) {
+    const y = sill-(7-i)*.095;
+    panel(THREE,face,4.52,y+1.2,.272,mats.yiaLouver,entry,(y-1.2)/2,.55-i*.27,false)
+      .userData.walkDeck = 'steps';
+  }
+  panel(THREE,face,4.52,sill+1.2,1.77,mats.stone,entry,(sill-1.2)/2,-2.35,false)
+    .userData.walkDeck = 'steps';
+  for (const dx of [-1.5,0,1.5]) {
+    panel(THREE,face,.29,.037,.27,mats.porticoGlow,entry+dx,base-.04,-1.22,false);
+  }
+
+  // Uphill, a second set of doors opens directly onto the footway.
+  const end = at(37);
+  panel(THREE,face,37*SCALE,2.37,.08,mats.yiaFin,at(18.5),1.26,.05);
+  panel(THREE,face,37*SCALE,.48,.08,mats.archGlass,at(18.5),2.8,.05,false);
+  panel(THREE,face,37*SCALE,.1,.22,mats.archMetal,at(18.5),3.1,.1);
+  doors(upper,.1,2.68);
+  panel(THREE,face,.32,base,.29,mats.archConcrete,end-.16,base/2,.16);
+  panel(THREE,face,2.96,.14,.72,mats.archConcrete,upper,sill+2.39,.35);
+  panel(THREE,face,2.96,sill+.2,1.06,mats.stonePale,upper,(sill-.2)/2,.54,false)
+    .userData.walkDeck = 'terrace';
+}
+
+// Four bands of wraparound glazing with white spandrels, and the open
+// stair beside the southwest corner in CUHK directory photograph 155.
+function addArchitectureStudios(THREE, face, mats, span, base, h, front) {
+  const pitch = (h-base-.21)/4;
+  const width = span-.34, bays = Math.ceil(width/1.45);
+  for (let f=0; f<4; f++) {
+    const y = base + pitch*f;
+    panel(THREE,face,width,pitch-.62,.12,mats.wuGlass,0,y+pitch/2+.22,.08);
+    panel(THREE,face,span,.6,.51,mats.white,0,y+.21,.24);
+    panel(THREE,face,width,.081,.33,mats.archMetal,0,y+pitch-.55,.17);
+    for (let j=1; j<bays; j++) {
+      panel(THREE,face,.048,pitch-.63,.09,mats.archMetal,
+        width*(j/bays-.5),y+pitch/2+.22,.18,false);
+    }
+  }
+  if (!front) return;
+  const x = 35*SCALE-span/2;
+  panel(THREE,face,2.46,h-base,.16,mats.yiaFin,x,(h+base)/2,.46);
+  for (const dx of [-1.28,1.28]) {
+    panel(THREE,face,.22,h-base,.84,mats.archConcrete,x+dx,(h+base)/2,.4);
+  }
+  for (let j=0; j<8; j++) {
+    const y = base+(j+.5)*pitch/2;
+    for (const dy of [0,.52]) {
+      panel(THREE,face,2.67,dy ? .065 : .16,.24,dy ? mats.yiaCharcoal : mats.white,
+        x,y+dy,.68).rotation.z = (j%2 ? -1 : 1)*.49;
+    }
+  }
+  // Slatted concrete brow above the sunlit outer corner.
+  panel(THREE,face,span,.24,.3,mats.archConcrete,0,h-.12,1.05);
+  for (let i=0; i<=28; i++) {
+    panel(THREE,face,.095,.18,1.12,mats.archConcrete,(span-.12)*(i/28-.5),h-.12,.55);
+  }
+}
+
+// The railway elevation has a deep white end frame and two tiers of
+// closely spaced fins above a recessed dark base (CUHK CDO, AITB).
+function addArchitectureRail(THREE, face, mats, span, h, end) {
+  const base = 5.75, rise = h-base;
+  const width = end ? span-.54 : span*.66;
+  const x = end ? 0 : span*.148;
+  panel(THREE,face,span,.43,.69,mats.white,0,base,.33);
+  panel(THREE,face,span,.43,.69,mats.white,0,h-.24,.33);
+  panel(THREE,face,width,rise-.84,.1,mats.wuGlass,x,base+rise/2,.07);
+  const split = base+rise*.35;
+  panel(THREE,face,width,.16,.74,mats.white,x,split,.36);
+  const bays = end ? 7 : 32;
+  const y = end ? split : base+.2;
+  for (let i=0; i<=bays; i++) {
+    panel(THREE,face,.15,h-y-.4,.64,mats.white,x+width*(i/bays-.5),(y+h-.4)/2,.32);
+  }
+  if (end) {
+    for (const dx of [-1,1]) {
+      panel(THREE,face,.3,rise,.72,mats.white,dx*(span/2-.15),base+rise/2,.35);
+    }
+    panel(THREE,face,width,.63,.08,mats.atriumGlass,0,base+.51,.66,false);
+  } else {
+    panel(THREE,face,span,.7,.065,mats.atriumGlass,0,h+.35,-.15,false);
+    panel(THREE,face,span,.06,.1,mats.archMetal,0,h+.72,-.15);
+    panel(THREE,face,span-4,5.7,.16,mats.yiaCharcoal,0,1.22,-1.37);
+    for (let j=-3; j<=3; j++) {
+      panel(THREE,face,.74,base+2.2,1.16,mats.archConcrete,j*4.81,base/2-1.1,-1.26);
+    }
+  }
+}
+
+function buildArchitectureBuilding(THREE, mats, toScene, getGroundY) {
+  const base = 4.22;
+  const site = { ...ARCH_SCHOOL, baseM: 23.2, footingSurvey: ARCHITECTURE_BASE,
+    setback: { bottom: 0, top: base, ring: ARCHITECTURE_BASE } };
+  const g = buildHillsideHall(THREE, { ...mats, roof: mats.archConcreteLite, coping: mats.archMetal },
+    getGroundY, site, mats.archConcrete, (face,span,h,i) => {
+      if (i===4) addArchitectureDoors(THREE,face,mats,span,base);
+      if ([1,3,4,5].includes(i)) addArchitectureStudios(THREE,face,mats,span,base,h,i===4);
+      if (i===9 || i===10) addArchitectureRail(THREE,face,mats,span,h,i===9);
+      if (i===7) {
+        for (let j=0; j<4; j++) {
+          panel(THREE,face,span-.4,.86,.12,mats.yiaCharcoal,0,base+1.1+j*2.37,.08);
+          panel(THREE,face,span,.18,.55,mats.white,0,base+.6+j*2.37,.26);
+        }
+      }
+    });
+
+  // Screen the railway-side plinth without planting on the rail bed.
+  for (const [e,s] of [[743,2127],[749,2122],[756,2115],[761,2111],[768,2104],[774,2098]]) {
+    const [x,z] = toScene(e,s);
+    addCampusTree(THREE,mats,g,x-g.position.x,getGroundY(x,z)-g.position.y,z-g.position.z,1.83);
+  }
+  const deck = roofFrame(THREE, g, site, ...site.core, 10);
+  // Lands Department imagery shows a long central rooflight, with
+  // separate planting to the southeast and rectangular bays to the NW.
+  for (const [x0,x1,z0,z1] of [[-18.65,-7,1.34,6.58],[-6.6,5.1,1.34,6.58],[5.5,14.98,1.34,6.58]]) {
+    const w = x1-x0, d = z1-z0;
+    const x = (x0+x1)/2, z = (z0+z1)/2;
+    panel(THREE,deck,w,.16,d,mats.archWhite,x,.08,z);
+    panel(THREE,deck,w-.27,.08,d-.27,mats.archGarden,x,.2,z);
+  }
+  for (let j=0; j<7; j++) {
+    const x = -8.57+j*3.69;
+    panel(THREE,deck,3.44,.19,3.66,mats.archWhite,x,.1,-5.73);
+    panel(THREE,deck,3.15,.09,3.34,mats.archConcreteLite,x,.21,-5.73);
+  }
+  panel(THREE,deck,25.4,.45,4.05,mats.archWhite,-1.55,.23,-1.03);
+  panel(THREE,deck,25,.08,3.8,mats.wuGlass,-1.55,.49,-1.03);
+  for (const side of [-1,1]) {
+    const z = -1.03+side*.95;
+    panel(THREE,deck,25.06,.08,1.94,mats.atriumGlass,-1.55,.76,z,false).rotation.x = side*.2;
+    for (let j=-10; j<=10; j++) {
+      panel(THREE,deck,.087,.09,1.97,mats.archMetal,j*1.25-1.55,.82,z).rotation.x = side*.2;
+    }
+  }
+  panel(THREE,deck,25.2,.1,.13,mats.white,-1.55,1.04,-1.03);
+  panel(THREE,deck,1.28,1.6,7.52,mats.yiaCharcoal,11.93,.8,.22);
+  for (let j=-6; j<=6; j++) {
+    panel(THREE,deck,.12,1.53,.061,mats.archMetal,11.27,.77,.22+j*.58);
+  }
   const [ax, az] = toScene(...site.core);
   g.userData.anchor = [ax, g.position.y + site.h * SCALE + 4, az];
   return g;
