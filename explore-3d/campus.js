@@ -3,10 +3,10 @@
  * Survey metres come from harbour-dispatch; scene units match walkthrough.js.
  */
 import * as THREE from 'three';
-import { receivingHill, triangleHeight } from './receiving-hill.js';
+import { receivingHill, terrainPatch, triangleHeight } from './receiving-hill.js?terrace=1';
 import { writeFacadeBox } from './landmarks/survey-building.js';
 import { SILICON_BASE, SILICON_COURTS, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
-import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
+import { LOWER_CAMPUS_EXCLUSIONS, TRACK_RING, stadiumPad } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
@@ -1646,11 +1646,27 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     }
   }
   const interval = t.step / up;
-  const stationHill = receivingHill((e, s) => {
+  const terrainAt = (e, s) => {
     const u = (e - t.east0) / interval + border;
     const v = (s - t.south0) / interval + border;
     return triangleHeight(u, v, cols, rows, k => positions[k * 3 + 1]);
-  }, SCALE, datum);
+  };
+  const stationHill = receivingHill(terrainAt, SCALE, datum);
+  // The 5 m Lands Department grid shows a level playing field. Keep its
+  // established lake-relative elevation and bank up to the retaining cap.
+  // Stop short of the north path and the south-east roundabout.
+  const pad = stadiumPad((x, z) => sampler.sceneHeight(...sceneToSurvey(x, z), flatten));
+  const stadium = terrainPatch(450, 2140, 120, 200, 2, (e, s) => {
+    const y = terrainAt(e, s);
+    const inside = pointInRing(e, s, TRACK_RING);
+    const distance = distToRing(e, s, TRACK_RING);
+    // At the tight north bend keep even the interpolated edge clear of
+    // the paved path. Start the bank behind the retaining face there.
+    if (s < 2176 && (!inside || distance < 1)) return y;
+    if (inside) return pad.maxY - .04;
+    return lerp(y, Math.max(y, pad.maxY - .4), Math.max(0, 1 - distance / 5));
+  });
+  stadium.add(positions, colors, indices, surveyToScene, land);
   const coarseHeight = sampler.sceneHeight;
   sampler.sceneHeight = (e, s, flat) => stationHill.height(e, s) ?? coarseHeight(e, s, flat);
   stationHill.add(positions, colors, indices, surveyToScene, hill);
@@ -1658,7 +1674,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     for (let i = 0; i < cols - 1; i++) {
       const e = t.east0 + (i - border + .5) * interval;
       const s = t.south0 + (j - border + .5) * interval;
-      if (stationHill.height(e, s) !== undefined) continue;
+      if (stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined) continue;
       const a = j * cols + i;
       indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
     }
@@ -1910,7 +1926,8 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const dz = terrain.getZ(cols) - terrain.getZ(0);
   const read = k => terrain.getY(k);
   group.userData.getTerrainY = (x, z) => {
-    const h = stationHill.height(x / SCALE + ANCHOR[0], (z - CYT_SCENE[1]) / SCALE + ANCHOR[1]);
+    const [e, s] = sceneToSurvey(x, z);
+    const h = stationHill.height(e, s) ?? stadium.height(e, s);
     if (h !== undefined) return h;
     const u = Math.max(0, Math.min(cols - 1, (x - terrain.getX(0)) / dx));
     const v = Math.max(0, Math.min(rows - 1, (z - terrain.getZ(0)) / dz));

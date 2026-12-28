@@ -131,7 +131,7 @@ const LAKE_RING = [
   [465, 2116],
 ];
 
-const TRACK_RING = [
+export const TRACK_RING = [
   [459.3, 2193.5], [461.1, 2246.0], [463.1, 2295.3], [465.6, 2305.9], [467.9, 2312.1],
   [471.3, 2318.4], [477.3, 2325.2], [485.0, 2328.9], [494.6, 2332.8], [508.6, 2334.1],
   [519.9, 2332.0], [532.2, 2327.0], [537.6, 2323.2], [544.7, 2316.2], [548.0, 2308.7],
@@ -191,7 +191,7 @@ const LINGNAN_FIELDS = [
   [[515.94, 2295.35], [532.02, 2294.87], [532.89, 2323.75], [516.81, 2324.23]],
 ];
 const LINGNAN_HALL = {
-  id: 'lingnan-hall', name: 'Lingnan Stadium indoor hall', h: 9.7,
+  id: 'lingnan-hall', name: 'Lingnan Stadium grandstand', h: 9.7,
   buildingIds: [149, 686], roofSurvey: [[429.19, 2263.53], [444.4, 2262.93], [443.18, 2232.49], [427.97, 2233.08]],
 };
 
@@ -1636,7 +1636,7 @@ function buildLingnanFields(THREE, mats, group, toScene, x, z, drop) {
     return [u - x, v - z];
   });
   const deck = local(TRACK_RING);
-  const foundation = extrudeLocalRing(THREE, deck, drop, -drop, mats.stone);
+  const foundation = extrudeLocalRing(THREE, deck, drop, -drop, mats.concrete);
   foundation.name = 'lingnan-base';
   group.add(foundation);
   group.add(extrudeLocalRing(THREE, deck, 0.05, 0, mats.paving));
@@ -1678,6 +1678,12 @@ function buildLingnanFields(THREE, mats, group, toScene, x, z, drop) {
       line(halfX * 2, 0.06, 0, side * halfZ);
       line(0.06, halfZ * 2, side * halfX, 0);
       if (football) {
+        const goalX = side * halfX;
+        panel(THREE, markings, .07, .07, 4.1, mats.line, goalX, 1.34, 0);
+        for (const end of [-1, 1]) {
+          panel(THREE, markings, .07, 1.34, .07, mats.line, goalX, .67, end * 2);
+          panel(THREE, markings, .9, .05, .05, mats.line, goalX + side * .45, .03, end * 2);
+        }
         for (const [depth, width] of [[6, 13], [2.3, 6]]) {
           line(0.06, width, side * (halfX - depth), 0);
           for (const end of [-1, 1]) line(depth, 0.06, side * (halfX - depth / 2), end * width / 2);
@@ -1693,106 +1699,99 @@ function buildLingnanFields(THREE, mats, group, toScene, x, z, drop) {
   }
 }
 
+export function stadiumPad(getGroundY) {
+  return surveyRingGround(getGroundY, TRACK_RING, 2);
+}
+
 function buildStadium(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'lingnan-stadium';
-  const pad = surveyRingGround(getGroundY, TRACK_RING, 2);
+  const pad = stadiumPad(getGroundY);
   const [x, z] = toScene(pad.east, pad.south);
   g.position.set(x, pad.maxY + 0.06, z);
   buildLingnanFields(THREE, mats, g, toScene, x, z, pad.maxY - pad.minY + 0.7);
 
-  // Northwest hillside grandstand: white cantilever roof, maroon 崇基 panels, stepped seating.
-  const stand = new THREE.Group();
-  // Face the touchline and leave the indoor hall clear to the south.
-  const [sx, sz] = toScene(454, 2214.4);
-  stand.name = 'lingnan-stand';
-  stand.position.set(sx - x, 0, sz - z);
-  stand.rotation.y = Math.atan2(1.8, 52.5);
-  stand.scale.set(0.82, 1, 0.45);
-  const base = surveyRingGround(getGroundY, [[436, 2197], [459, 2197], [460, 2232], [436, 2232]], 2);
-  const plinth = Math.max(0.64, g.position.y - base.minY + 0.6);
-  addMesh(stand, box(THREE, 14, plinth, 39, mats.stone, -4.4, -plinth / 2, 0));
-  for (let i = 0; i < 11; i++) {
-    addMesh(stand, box(THREE, 2.05, 0.36, 36.4 - i * 0.08, mats.concreteLite, -i * 0.96, 0.24 + i * 0.4, 0));
-    addMesh(stand, box(THREE, 2.05, 0.06, 36.5 - i * 0.08, mats.concrete, -i * 0.96, 0.44 + i * 0.4, 0), false);
-  }
-  addMesh(stand, box(THREE, 13.6, 0.28, 38.8, mats.white, -4.6, 5.35, 0));
-  addMesh(stand, box(THREE, 14.0, 0.12, 39.2, mats.whiteSoft, -4.4, 5.56, 0), false);
-  addMesh(stand, box(THREE, 0.22, 1.55, 38.4, mats.maroon, -11.15, 4.72, 0), false);
-  const chong = makeChongSign(THREE);
-  for (const [zz, glyph] of [[-11.4, '崇'], [0, ''], [11.4, '基']]) {
-    addMesh(stand, box(THREE, 0.18, 2.35, 6.4, mats.maroon, -11.05, 3.55, zz), false);
-    if (glyph) {
-      const plate = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.1), chong[glyph]);
-      plate.position.set(-10.94, 3.55, zz);
-      plate.rotation.y = Math.PI / 2;
-      stand.add(plate);
-    } else {
-      addMesh(stand, box(THREE, 0.08, 1.5, 1.5, mats.white, -10.94, 3.55, zz), false);
-    }
-  }
-  addMesh(stand, box(THREE, 4.2, 2.55, 5.2, mats.white, -0.4, 1.35, 0));
-  addMesh(stand, box(THREE, 0.1, 1.5, 4.7, mats.glassDark, 1.74, 1.55, 0), false);
-  for (const side of [-1, 1]) {
-    addMesh(stand, box(THREE, 3.6, 1.4, 0.08, mats.glassDark, -0.4, 1.55, side * 2.63), false);
-    for (let i = 0; i < 3; i++) {
-      addMesh(stand, box(THREE, 3.8, 0.065, 0.18, mats.yiaLouver, -0.4, 1.75 + i * 0.28, side * 2.69), false);
-    }
-  }
-  for (const zz of [-2.3, -1.15, 0, 1.15, 2.3]) {
-    addMesh(stand, box(THREE, 0.13, 1.65, 0.07, mats.silverLite, 1.82, 1.55, zz), false);
-  }
-  // Continuous rear service elevation with recessed glazing and sun-shading blades.
-  addMesh(stand, box(THREE, 0.3, 3.95, 36.8, mats.concreteLite, -11.02, 2.02, 0), false);
-  addMesh(stand, box(THREE, 0.08, 1.82, 36.2, mats.glassDark, -11.21, 2.25, 0), false);
-  for (let i = 0; i < 5; i++) {
-    addMesh(stand, box(THREE, 0.26, 0.075, 36.5, mats.yiaLouver, -11.31, 1.55 + i * 0.37, 0), false);
-  }
-  for (let i = 0; i <= 12; i++) {
-    const zz = -18 + i * 3;
-    addMesh(stand, box(THREE, 0.28, 5.22, 0.16, mats.concreteLite, -11.43, 2.65, zz), false);
-    addMesh(stand, box(THREE, 13.94, 0.15, 0.13, mats.silver, -4.4, 5.685, zz), false);
-    addMesh(stand, box(THREE, 13.4, 0.18, 0.16, mats.concreteLite, -4.65, 5.13, zz), false);
-  }
-  addMesh(stand, box(THREE, 0.2, 0.25, 39.2, mats.silverLite, 2.55, 5.55, 0), false);
-  for (const zz of [-16.4, -8.2, 8.2, 16.4]) {
-    addMesh(stand, cyl(THREE, 0.16, 0.18, 5.15, mats.concreteLite, -10.4, 2.55, zz, 10));
-  }
+  // CUHK photo 54 and the Lands Department aerial show a single
+  // cantilever canopy. The seating continues east beyond the roof.
+  const { id, roofSurvey, h } = LINGNAN_HALL;
+  const stand = seatSurveyMass(THREE, getGroundY, roofSurvey, 1);
+  stand.name = id;
+  stand.position.sub(g.position);
   g.add(stand);
+  const { local, ground } = stand.userData;
+  const roof = extrudeLocalRing(THREE, local, .18, h * SCALE - .18, mats.whiteSoft);
+  roof.name = 'lingnan-canopy';
+  addMesh(stand, roof);
 
-  const indoor = buildHillsideHall(THREE, mats, getGroundY, LINGNAN_HALL, mats.concrete, () => {});
-  indoor.position.sub(g.position);
-  g.add(indoor);
-  const hall = new THREE.Group();
-  hall.name = 'lingnan-hall-details';
-  indoor.add(hall);
-  hall.rotation.y = Math.atan2(1.22, 30.44);
-  hall.scale.set(0.9, 0.96, 1);
-  // Wrap the high-level windows and louvers around both lake-facing returns.
-  for (const side of [-1, 1]) {
-    addMesh(hall, box(THREE, 8.4, 1.6, 0.1, mats.glassDark, 0, 3.4, side * 8.35), false);
-    addMesh(hall, box(THREE, 0.1, 1.85, 15.8, mats.glassDark, side * 4.65, 3.42, 0), false);
-    addMesh(hall, box(THREE, 0.12, 0.48, 16.55, mats.maroon, side * 4.66, 4.94, 0), false);
-    addMesh(hall, box(THREE, 9.18, 0.48, 0.12, mats.maroon, 0, 4.94, side * 8.36), false);
-    for (let i = 0; i < 4; i++) {
-      const yy = 2.84 + i * 0.42;
-      addMesh(hall, box(THREE, 0.29, 0.075, 16.0, mats.yiaLouver, side * 4.76, yy, 0), false);
-      addMesh(hall, box(THREE, 8.6, 0.075, 0.28, mats.yiaLouver, 0, yy, side * 8.46), false);
-    }
-    for (let i = 0; i <= 4; i++) {
-      addMesh(hall, box(THREE, 0.13, 4.95, 0.2, mats.concreteLite, -4.1 + i * 2.05, 2.65, side * 8.49), false);
-    }
-  }
-  for (let i = 0; i <= 8; i++) {
-    const zz = -8 + i * 2;
+  // Use the pitch level for the first row and the uphill datum for the
+  // canopy. The terrace bridges the narrow gap to the existing track.
+  const tiers = new THREE.Group();
+  tiers.rotation.y = Math.atan2(local[1][0] - local[2][0], local[1][1] - local[2][1]);
+  tiers.position.y = -stand.position.y;
+  stand.add(tiers);
+  const top = h * SCALE + stand.position.y;
+  const drop = g.position.y - Math.min(ground.minY, pad.minY) + .45;
+  const block = (w, height, d, mat, u, y, v, cast = false) =>
+    panel(THREE, tiers, w, height, d, mat, u, y, v, cast);
+  block(18, drop + .05, 16.5, mats.concrete, 4.95, (.05 - drop) / 2, 0);
+  block(3.6, .04, 16.5, mats.grass, 11.35, .07, 0);
+
+  const rowDepth = .87, rise = .29, front = 9.5;
+  for (let i = 0; i < 14; i++) {
+    const u = front - (i + .5) * rowDepth;
+    const level = .09 + (i + 1) * rise;
     for (const side of [-1, 1]) {
-      addMesh(hall, box(THREE, 0.22, 5.25, 0.15, mats.concreteLite, side * 4.86, 2.73, zz), false);
+      block(rowDepth, level, 7.45, mats.concrete, u, level / 2, side * 4.18);
+      block(rowDepth, .055, 7.45, mats.concreteLite, u, level, side * 4.18);
     }
-    addMesh(hall, box(THREE, 9.6, 0.14, 0.15, mats.silver, 0, 5.71, zz), false);
+    // Two short steps per seating row up the centre aisle.
+    for (const half of [-1, 1]) {
+      const y = level - (half > 0 ? rise / 2 : 0);
+      block(rowDepth / 2, y, .91, mats.whiteSoft, u + half * rowDepth / 4, y / 2, 0);
+    }
   }
+  const landing = .09 + 14 * rise;
+  block(1.37, landing, 16.1, mats.concreteLite, -3.365, landing / 2, 0);
   for (const side of [-1, 1]) {
-    addMesh(hall, box(THREE, 0.18, 0.17, 17.0, mats.silverLite, side * 4.72, 5.72, 0), false);
+    const rail = block(13.25, .13, .18, mats.whiteSoft, 3.4, 2.65, side * 8);
+    rail.rotation.z = -Math.atan2(rise, rowDepth);
+    for (let i = 0; i <= 7; i++) {
+      block(.1, .65, .1, mats.silver, front - i * rowDepth * 2, .49 + i * rise * 2, side * 8);
+    }
   }
+
+  // Rear piers, open bays and shallow beams under the ribbed roof.
+  for (let i = -4; i <= 4; i++) {
+    const v = i * 2.04;
+    block(8.25, .09, .075, mats.silverLite, 0, top + .045, v);
+    block(8.2, .14, .13, mats.white, 0, top - .24, v);
+    if (i % 2 === 0) block(.24, top - .18, .26, mats.whiteSoft, -3.72, (top - .18) / 2, v, true);
+  }
+  const chong = makeChongSign(THREE);
+  for (const [v, glyph] of [[-2.04, '崇'], [2.04, '基']]) {
+    block(.14, 1.74, 2.9, mats.maroon, -3.78, landing + .87, v);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.64), chong[glyph]);
+    plate.position.set(-3.70, landing + .87, v);
+    plate.rotation.y = Math.PI / 2;
+    tiers.add(plate);
+  }
+
+  // White-framed glazed booth partway down the terraces.
+  block(2.5, 1.53, 3.75, mats.white, 3.92, 2.12, 0, true);
+  block(.07, 1.1, 3.45, mats.glassDark, 5.18, 2.15, 0);
+  block(2.9, .12, 4.1, mats.whiteSoft, 4, 2.93, 0);
+  for (const v of [-.85, 0, .85]) block(.08, 1.2, .08, mats.white, 5.23, 2.15, v);
+  for (const side of [-1, 1]) block(2.1, .86, .06, mats.glassDark, 4, 2.28, side * 1.88);
+
+  // Break up the uphill retaining face with recessed ventilation bays.
+  for (const v of [-6.1, -4, 1.5, 3.6, 5.7]) {
+    block(.06, .72, 1.63, mats.glassDark, -4.06, 2.91, v);
+    for (const y of [2.7, 2.95, 3.2]) block(.14, .055, 1.68, mats.silver, -4.11, y, v);
+  }
+  // The west footbridge ends under the upper rows, off the centreline.
+  block(.08, 1.95, 1.75, mats.glassDark, -4.07, 1.13, -1.45);
+  for (const v of [-2.33, -1.45, -.57]) block(.13, 2, .08, mats.silverLite, -4.11, 1.14, v);
+  block(.45, .11, 2.1, mats.white, -3.96, 2.17, -1.45);
   g.userData.anchor = [x, pad.maxY + 10.5, z];
   return g;
 }

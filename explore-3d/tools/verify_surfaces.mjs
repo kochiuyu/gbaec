@@ -2,6 +2,7 @@
 // including a sloping approach and a crossing with two distinct levels.
 import assert from 'node:assert/strict';
 import { createSurfaces } from '../campus-surfaces.js';
+import { terrainPatch } from '../receiving-hill.js';
 
 const map = createSurfaces((x, z) => Math.max(0, z - 10));
 function deck(x0, x1, y0, y1, kind) {
@@ -49,3 +50,19 @@ for (const kind of ['steps', 'path']) {
   assert.equal(map.walk(52, 0, 0), 2);
 }
 console.log('PASS headroom below decks and solid path sides');
+
+// Lingnan uses a rectangular refinement. Compare every rendered triangle
+// with the Ground view sampler, including the final row and column.
+const patch = terrainPatch(450, 2140, 120, 200, 2, (e, s) =>
+  Math.sin(e / 7) * Math.cos(s / 9));
+const positions = [0, 0, 0], indices = [];
+patch.add(positions, [], indices, (e, s) => [e, s], {r: 0, g: 1, b: 0});
+assert.equal(indices.length, 60 * 100 * 6);
+for (let i = 0; i < indices.length; i += 3) {
+  const mean = k => (positions[3 * indices[i] + k] + positions[3 * indices[i + 1] + k]
+    + positions[3 * indices[i + 2] + k]) / 3;
+  assert(Math.abs(patch.height(mean(0), mean(2)) - mean(1)) < 1e-6);
+}
+assert.equal(patch.height(570, 2340), positions.at(-2));
+assert.equal(patch.height(571, 2340), undefined);
+console.log('PASS Lingnan terrain triangle heights and boundaries');
