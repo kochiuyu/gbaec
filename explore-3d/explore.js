@@ -22,6 +22,7 @@ import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campu
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
+import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
@@ -1153,6 +1154,7 @@ function campusJumpId(id) {
     tolo: 'tolo-cycle',
     'cycle-track': 'tolo-cycle',
   };
+  if (isOutdoorArt(id)) return id;
   return map[id] || 'cuhk-overview';
 }
 
@@ -1362,6 +1364,7 @@ function buildCampusLabels() {
       id: label.id,
       text: label.text,
       pos: label.pos,
+      tier: isOutdoorArt(label.id) ? 3 : undefined,
       band: label.band || (label.priority >= 6 ? 'far' : 'mid'),
       priority: label.priority || 8,
       minor: minorIds.has(label.id) || (label.priority || 0) >= 9,
@@ -1488,6 +1491,8 @@ function updateLabels() {
       return;
     }
     const dist = camera.position.distanceTo(pos);
+    // Let the viewer see the entire sculpture at close range.
+    if (dist < 14 && isOutdoorArt(btn.dataset.id)) { hide(); return; }
     if (state.mode === 'walk' && btn.dataset.campus === '1' && dist > 85) {
       hide();
       return;
@@ -1664,7 +1669,7 @@ function jumpTo(id, { instant = false } = {}) {
     // Raise orbit limits before placing the camera so a jump out of Room 928
     // is not clamped by the interior maxDistance left from the corridor.
     configureOrbit();
-    if (useWalk && wp.walk?.pos) {
+    if (useWalk && wp.walk?.pos && !wp.art) {
       const [x,,z] = pose.pos;
       const start = nearestPath(x, z, surveyToScene, groundPose);
       if (start) setCameraPose(start, { updateControls: false });
@@ -2094,6 +2099,7 @@ function bindUi(routesData) {
     });
   };
   addGroup('Campus views', SCENIC_PRESET_IDS.map((id) => waypointById(id)));
+  addGroup('Outdoor art', CAMPUS_WAYPOINTS.filter(wp => wp.art));
   addGroup('More places', CAMPUS_WAYPOINTS.filter((wp) => !wp.scenic && wp.id !== 'colleges'));
   addGroup('University Station and CYT', WAYPOINTS);
 
@@ -2407,13 +2413,18 @@ async function boot() {
   await loading(7, 'Adding Science Park and the waterfront');
   landmarkRoot = new THREE.Group();
   landmarkRoot.name = 'cuhk-hero-landmarks';
-  landmarkRoot.add(lower, central, chungChi, naUc, shawWest, sciencePark);
+  const art = createOutdoorArt(surveyToScene, surfaces, EYE);
+  indexLandings(art.root, surfaces);
+  CAMPUS_WAYPOINTS.push(...art.views);
+  ALL_WAYPOINTS.push(...art.views);
+  landmarkRoot.add(lower, central, chungChi, naUc, shawWest, sciencePark, art.root);
   hideLegacyLakeside(landmarkRoot);
   landmarkRoot.userData.labels = [
     ...(lower.userData.labels || []),
     ...(central.userData.labels || []),
     ...(chungChi.userData.labels || []),
     ...(naUc.userData.labels || []),
+    ...art.labels,
     ...(shawWest.userData.labels || []),
     ...(sciencePark.userData.labels || []),
   ];
@@ -2493,8 +2504,9 @@ async function boot() {
 
   passages = buildPassages(THREE, landmarkRoot, surfaces, surveyToScene,
     runtime.route.getObjectByName('University Station'));
-  nearWall = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot],
+  const walls = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot],
     new Set(runtime.route.userData.interchange.vehicles), surfaces.terrain);
+  nearWall = (x,z,feet,eye) => walls(x,z,feet,eye) || art.blocks(x,z,feet);
 
   // Wave 12 Pass 3: all eight static outdoor layers share the route-only
   // visibility lifecycle. Consolidate them into one cross-root material pool
