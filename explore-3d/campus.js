@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { receivingHill, terrainPatch, triangleHeight } from './receiving-hill.js?terrace=1';
 import { writeFacadeBox } from './landmarks/survey-building.js';
 import { SILICON_BASE, SILICON_COURTS, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
-import { LOWER_CAMPUS_EXCLUSIONS, TRACK_RING, SPORTS_COURTS, stadiumPad } from './landmarks/lower-campus.js';
+import { LOWER_CAMPUS_EXCLUSIONS, TRACK_RING, SPORTS_COURTS, stadiumPad, HADDON_CAVE, haddonDistance } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
@@ -35,15 +35,6 @@ const STADIUM_RING = [
   [461.7, 2181.4], [460.2, 2187.4],
 ];
 
-// Drawn Haddon-Cave apron matches buildHaddonCaveField: centre (770.95, 1819.36),
-// long axis north-south, verge rx 27.4 / rz 51.4 scene units. The previous
-// ellipse at (652, 1906) sat on S.H. Ho College and pushed that college west.
-const HADDON_CAVE = {
-  east: 770.95,
-  south: 1819.36,
-  rx: 27.4 / SCALE,
-  rz: 51.4 / SCALE,
-};
 const HADDON_GRANDSTAND_BOX = [698, 1768, 748, 1872];
 const HADDON_SPORTS_CENTRE_BOX = [658, 1806, 704, 1878];
 
@@ -421,23 +412,21 @@ const LANDMARK_CLEARANCE = [
   { name: 'Golden Egg', east: 686.0, south: 966.0, radius: 32 },
 ];
 
-function inHaddonEllipse(east, south, pad = 0) {
-  const dx = (east - HADDON_CAVE.east) / (HADDON_CAVE.rx + pad);
-  const dz = (south - HADDON_CAVE.south) / (HADDON_CAVE.rz + pad);
-  return dx * dx + dz * dz <= 1;
+function inHaddonApron(east, south, pad = 0) {
+  return haddonDistance(east, south) <= pad;
 }
 
-function ringHitsEllipse(ring, pad = 0) {
+function ringHitsHaddonApron(ring, pad = 0) {
   if (!ring || ring.length < 3) return false;
   const [east, south] = ringCentroid(ring);
-  if (inHaddonEllipse(east, south, pad)) return true;
-  if (ring.some((p) => inHaddonEllipse(p[0], p[1], pad))) return true;
+  if (inHaddonApron(east, south, pad)) return true;
+  if (ring.some((p) => inHaddonApron(p[0], p[1], pad))) return true;
   if (pointInRing(HADDON_CAVE.east, HADDON_CAVE.south, ring)) return true;
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i];
     const b = ring[(i + 1) % ring.length];
     for (const t of [0.25, 0.5, 0.75]) {
-      if (inHaddonEllipse(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, pad)) return true;
+      if (inHaddonApron(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, pad)) return true;
     }
   }
   return false;
@@ -477,11 +466,11 @@ function ringHitsCorridor(ring, line, halfWidth) {
 }
 
 function haddonCaveHit(east, south, ring) {
-  if (inHaddonEllipse(east, south, 1.6)) return true;
+  if (inHaddonApron(east, south, 1.6)) return true;
   if (inSurveyBox(east, south, HADDON_GRANDSTAND_BOX, 1.6)) return true;
   if (inSurveyBox(east, south, HADDON_SPORTS_CENTRE_BOX, 1.6)) return true;
   if (!ring) return false;
-  if (ringHitsEllipse(ring, 1.2)) return true;
+  if (ringHitsHaddonApron(ring, 1.2)) return true;
   if (ringHitsSurveyBox(ring, HADDON_GRANDSTAND_BOX, 1.2)) return true;
   if (ringHitsSurveyBox(ring, HADDON_SPORTS_CENTRE_BOX, 1.2)) return true;
   return false;
@@ -526,7 +515,7 @@ function pointInCampusClearance(east, south, ring, buildingIndex) {
 
 function scenePointInHaddonApron(x, z, pad = 0.6) {
   const [east, south] = sceneToSurvey(x, z);
-  return inHaddonEllipse(east, south, pad);
+  return inHaddonApron(east, south, pad);
 }
 
 function clearHaddonCaveSceneIntrusions(campusGroup) {
@@ -1686,14 +1675,23 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     return lerp(courtY, terrainAt(e, s), Math.min(1, transition));
   });
   tennis.add(positions, colors, indices, surveyToScene, land);
+  // Grade the field at its centre instead of raising the entire track to
+  // the west hillside. Preserve the path north of the bend and the east walk.
+  const fieldY = terrainAt(HADDON_CAVE.east, HADDON_CAVE.south);
+  const field = terrainPatch(710, 1720, 120, 200, 2, (e, s) => {
+    const distance = haddonDistance(e, s);
+    const bank = s < 1740 || e > 810 ? 2 : 5;
+    return lerp(fieldY, terrainAt(e, s), Math.min(1, Math.max(0, (distance - .6) / bank)));
+  });
+  field.add(positions, colors, indices, surveyToScene, land);
   const coarseHeight = sampler.sceneHeight;
-  sampler.sceneHeight = (e, s, flat) => stationHill.height(e, s) ?? tennis.height(e, s) ?? coarseHeight(e, s, flat);
+  sampler.sceneHeight = (e, s, flat) => stationHill.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? coarseHeight(e, s, flat);
   stationHill.add(positions, colors, indices, surveyToScene, hill);
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
       const e = t.east0 + (i - border + .5) * interval;
       const s = t.south0 + (j - border + .5) * interval;
-      if (stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || tennis.height(e, s) !== undefined) continue;
+      if (stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || field.height(e, s) !== undefined || tennis.height(e, s) !== undefined) continue;
       const a = j * cols + i;
       indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
     }
@@ -1946,7 +1944,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const read = k => terrain.getY(k);
   group.userData.getTerrainY = (x, z) => {
     const [e, s] = sceneToSurvey(x, z);
-    const h = stationHill.height(e, s) ?? stadium.height(e, s) ?? tennis.height(e, s);
+    const h = stationHill.height(e, s) ?? stadium.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s);
     if (h !== undefined) return h;
     const u = Math.max(0, Math.min(cols - 1, (x - terrain.getX(0)) / dx));
     const v = Math.max(0, Math.min(rows - 1, (z - terrain.getZ(0)) / dz));

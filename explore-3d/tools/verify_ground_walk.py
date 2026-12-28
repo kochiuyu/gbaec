@@ -116,6 +116,15 @@ def verify_ground_walk(page, press, mobile):
             [4322,access['place-77']], [1284,1285], [2483,2484], [1424,1425,3006,3007],
           ]) follow(route.map(i => surveyToScene(...nodes[i])),.25);
 
+          // Leave at least two metres from the path centre to the apron.
+          const {haddonDistance} = await import('./landmarks/lower-campus.js');
+          for (const [a,b] of [[4094,4095],[4095,2758]]) {
+            const [x,z] = nodes[a], [u,v] = nodes[b];
+            for (let i=0; i<=32; i++) {
+              if (haddonDistance(x+(u-x)*i/32, z+(v-z)*i/32)<2)
+                throw Error('Track obstructs Nissen Huts path');
+            }
+          }
           const levelAt = (e,s) => surfaces.height(...surveyToScene(e,s));
           const summit = surfaces.terrain(...surveyToScene(216,1554));
           for (const [east,south] of [[181.6,1553.4],[216,1590]]) {
@@ -125,6 +134,8 @@ def verify_ground_walk(page, press, mobile):
           // Carry the actual eye position through both directions at
           // every landing, including turns between different survey ways.
           for (const way of [
+            [636,843,844,860], // Central Lake to The Square
+            [4094,4095,2758], [4094,4208], [4095,4190], // Nissen Huts
             [2475,2476,2474,4164,2377], // Lee Woo Sing court
             [2125,2126,1015], [1623,1624], // Shaw and upper residences
             [714,713,168], [713,1505,1506], // United College stairs

@@ -527,6 +527,10 @@ let coastlineRoot = null;
 let cycleTrackRoot = null;
 let fly = null;
 const EXTENT = campusExtent();
+// The terrain grid ends south of the northern Science Park towers.
+// Include the surveyed podium in Map view while retaining Ground view limits.
+const ORBIT_NORTH = Math.min(EXTENT.minZ + 20, ...ScienceParkModule.SCIENCE_PARK_FOOTPRINT
+  .map(([e, s]) => surveyToScene(e, s)[1]));
 const raycaster = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
 const tmpV = new THREE.Vector3();
@@ -837,7 +841,7 @@ function clampOrbitTarget() {
   const t = controls.target;
   if (state.sceneKey === 'route') {
     t.x = THREE.MathUtils.clamp(t.x, EXTENT.minX + 20, EXTENT.maxX - 20);
-    t.z = THREE.MathUtils.clamp(t.z, EXTENT.minZ + 20, EXTENT.maxZ - 20);
+    t.z = THREE.MathUtils.clamp(t.z, ORBIT_NORTH, EXTENT.maxZ - 20);
     const min = isInteriorView() ? 0.4 : Math.max(0.4, surfaces.terrain(t.x, t.z));
     t.y = THREE.MathUtils.clamp(t.y, min, Math.max(min, 90));
   } else {
@@ -1238,7 +1242,11 @@ function adjustMap(action) {
 let mapLabels = [];
 const buildingButtons = new Map();
 
+let focusedParkLabel = null;
+
 function clearBuilding() {
+  focusedParkLabel?.classList.remove('is-selected');
+  focusedParkLabel = null;
   if (!selectedBuilding) return;
   if (selectedBuilding.dataset.parking) {
     mapLabels = mapLabels.filter(item => item.btn !== selectedBuilding);
@@ -1309,6 +1317,24 @@ function focusBuilding(place, query) {
   els.viewport.focus({ preventScroll: true });
 }
 
+// Park buildings have surveyed roofs but no CUHK walking destinations.
+// Focus the chosen roof without offering directions to an invented door.
+function focusParkLabel(btn, label) {
+  setDrawer(false);
+  if (state.shuttleOn) setShuttle(false);
+  state.mode = 'orbit';
+  jumpTo('science-park', { instant: true });
+  focusedParkLabel = btn;
+  btn.classList.add('is-selected');
+  const [x, y, z] = label.pos;
+  setCameraPose({
+    pos: [x + 24, y + 48, z + 39], look: [x, y - 4, z], fov: 50,
+    portrait: { pos: [x + 32, y + 63, z + 52], look: [x, y - 4, z], fov: 60 },
+  });
+  setStatus(() => t('Hong Kong Science Park') + ' · ' + t(label.text));
+  els.viewport.focus({ preventScroll: true });
+}
+
 function addCampusLabel(label) {
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -1321,7 +1347,9 @@ function addCampusLabel(label) {
     buildingButtons.set(label.place, btn);
   }
   btn.dataset.scene = 'route';
-  btn.dataset.id = campusJumpId(label.id);
+  btn.dataset.id = label.park ? label.id : campusJumpId(label.id);
+  if (label.park) btn.dataset.park = '1';
+  if (label.id === 'science-park') btn.dataset.park = 'overview';
   btn.dataset.pos = label.pos.join(',');
   btn.dataset.aerial = '1';
   btn.dataset.interior = '0';
@@ -1336,6 +1364,7 @@ function addCampusLabel(label) {
   btn.addEventListener('click', (ev) => {
     ev.preventDefault();
     if (label.place) focusBuilding(label.place);
+    else if (label.park) focusParkLabel(btn, label);
     else jumpTo(btn.dataset.id);
   });
   els.labels.appendChild(btn);
@@ -1381,7 +1410,8 @@ function buildCampusLabels() {
       id: label.id,
       text: label.text,
       pos: label.pos,
-      tier: isOutdoorArt(label.id) ? 3 : undefined,
+      park: label.park,
+      tier: label.park || isOutdoorArt(label.id) ? 3 : undefined,
       band: label.band || (label.priority >= 6 ? 'far' : 'mid'),
       priority: label.priority || 8,
       minor: minorIds.has(label.id) || (label.priority || 0) >= 9,
@@ -1503,7 +1533,7 @@ function updateLabels() {
   }
   const candidates = [];
   mapLabels.forEach(({ btn, pos, tier }) => {
-    const selected = btn === selectedBuilding;
+    const selected = btn === selectedBuilding || btn === focusedParkLabel;
     const hide = () => { if (!btn.hidden) fadeLabel(btn, 0, dt); };
     if (btn.dataset.scene !== state.sceneKey) {
       hide();
@@ -1520,6 +1550,11 @@ function updateLabels() {
       return;
     }
     const dist = camera.position.distanceTo(pos);
+    // The park-wide title would sit on top of 8W at building scale.
+    if (btn.dataset.park === 'overview' && dist < 205) {
+      hide();
+      return;
+    }
     // Let the viewer see the entire sculpture at close range.
     if (dist < 14 && isOutdoorArt(btn.dataset.id)) { hide(); return; }
     if (state.mode === 'walk' && btn.dataset.campus === '1' && dist > 85) {
