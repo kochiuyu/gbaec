@@ -48,7 +48,7 @@ def verify_buildings(page, press):
       const canvas = document.querySelector('#viewport canvas').getBoundingClientRect();
       const hud = document.querySelector('.explore-hud').getBoundingClientRect();
       for (const p of places) {
-        const button = buttons.find(b => b.dataset.code === (p.code || '') && b.textContent.includes(p.name));
+        const button = buttons.find(b => b.dataset.code === (p.code || '') && b.querySelector('b').textContent === p.name);
         if (!button) throw Error('Missing result ' + p.name);
         button.click();
         controls.update();
@@ -60,7 +60,7 @@ def verify_buildings(page, press):
         const point = cam.position.clone().set(x, y, z).project(cam);
         const px = canvas.left + canvas.width * (1 + point.x) / 2;
         const py = canvas.top + canvas.height * (1 - point.y) / 2;
-        if (chosen.length !== 1 || !label.textContent.includes(p.name) ||
+        if (chosen.length !== 1 || label.textContent !== p.name ||
             Math.abs(x - (p.survey[0]-636)*.55) > .01 || Math.abs(z - 50 - (p.survey[1]-2529)*.55) > .01 ||
             !rect.width || rect.left < 0 || rect.right > innerWidth || rect.top < hud.bottom ||
             rect.bottom > innerHeight || Math.abs(px - (rect.left + rect.right)/2) > 1 ||
@@ -72,6 +72,45 @@ def verify_buildings(page, press):
       if (document.querySelector('.map-label.is-selected')) throw Error('Selection survived navigation');
     }""", places)
     print(len(places), 'building labels and search results verified')
+    verify_languages(page, press, places, catalog.parent)
+
+
+def verify_languages(page, press, places, data):
+    """Search in any script, then change language without losing the place."""
+    press('#drawer-toggle')
+    search = page.locator('#building-search')
+    for query, expected in [('YIA', 'Yasumoto International Academic Park'),
+                            ('CYT', 'Cheng Yu Tung Building'),
+                            ('郑裕彤楼', 'Cheng Yu Tung Building')]:
+        search.fill(query)
+        assert page.locator('#building-results button b').first.text_content() == expected
+    search.press('Enter')
+    page.evaluate('frame()')
+    pairs = json.loads((data / 'map-zh.json').read_text())['simplified']
+    simplified = str.maketrans(dict(pairs))
+    for language, title in [('zh-Hant', '鄭裕彤樓'), ('zh-Hans', '郑裕彤楼'),
+                            ('en', 'Cheng Yu Tung Building')]:
+        page.select_option('#map-language', language)
+        page.evaluate('frame()')
+        assert page.locator('html').get_attribute('lang') == language
+        assert page.evaluate("localStorage.getItem('cuhk-map-language')") == language
+        labels = page.locator('.map-label[data-building]').evaluate_all(
+            "items => Object.fromEntries(items.map(el => [el.dataset.placeId, el.textContent]))")
+        choices = page.locator('#trip-building-from option').evaluate_all(
+            "items => Object.fromEntries(items.map(el => [el.value, el.textContent]))")
+        for place in places:
+            key = 'place-' + str(place.get('id', place['name']))
+            expected = place['name'] if language == 'en' else place['zh']
+            if language == 'zh-Hans':
+                expected = expected.translate(simplified)
+            assert labels[key] == choices[key] == expected, (language, key, expected)
+        assert page.locator('.is-selected[data-building="E8"]').text_content() == title
+        assert page.locator('#place-title').text_content() == title
+        assert 'CYT' in page.locator('#place-subtitle').text_content()
+        assert 'E8' in page.locator('#place-area').text_content()
+        assert page.locator('#place-resources a[href^="https://"]').count() > 0
+    page.evaluate("__explore.jumpTo('overview', {instant:true}); frame()")
+    print('Building names, search, details and directions verified in all three languages')
 
 
 def verify_parking(page, press):

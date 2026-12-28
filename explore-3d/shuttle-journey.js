@@ -1,3 +1,4 @@
+import { attribute, local, t, translated, write } from './language.js';
 import { entranceNote } from './building-entrances.js';
 import { isPaid } from './shuttle-planner.js';
 
@@ -44,19 +45,19 @@ export function journeyMap(trip, name, layer, data, steps, ground) {
     const number = String(markers.length + 1);
     const badge = document.createElement('b');
     badge.textContent = number;
-    item.append(badge, name(id));
+    item.append(badge, translated(() => name(id)));
     const note = entranceNote(id, access);
     if (note) {
       const detail = document.createElement('span');
       detail.className = 'trip-note';
-      detail.textContent = note + '.';
+      write(detail, () => t(note) + local('.', '。'));
       item.append(detail);
     }
     if (trace) {
       const caption = document.createElement('small');
       caption.style.color = trace.color;
       if (trace.walk) caption.style.borderLeftStyle = 'dashed';
-      caption.textContent = trace.label;
+      write(caption, trace.label);
       item.append(caption);
     }
     steps.append(item);
@@ -64,8 +65,9 @@ export function journeyMap(trip, name, layer, data, steps, ground) {
     button.type = 'button';
     button.className = 'shuttle-pin' + (trace ? '' : ' is-destination');
     button.textContent = number;
-    button.title = number + ' · ' + name(id);
-    button.setAttribute('aria-label', button.title);
+    const hint = () => number + ' · ' + name(id);
+    attribute(button, 'title', hint);
+    attribute(button, 'aria-label', hint);
     button.addEventListener('click', () => item.focus());
     markers.push({ button, point });
   }
@@ -81,9 +83,10 @@ export function journeyMap(trip, name, layer, data, steps, ground) {
       const b = curve.points.indexOf(curve.visits[to].point);
       const bus = isPaid(route) ? 'Paid ' : 'Bus ';
       trace = { points: curve.points.slice(a, b + 1), color: colors[rides++ % colors.length],
-        label: bus + route.shortName + ' · Stop ' + (from + 1) + ' → ' + (to + 1) };
+        label: () => local(bus, isPaid(route) ? '收費小巴 ' : '校巴 ') + route.shortName +
+          local(' · Stop ', ' · 車站 ') + (from + 1) + ' → ' + (to + 1) };
     } else {
-      trace = { points: walk(leg), color: '#006b60', walk: true, label: leg.metres ? 'Walk about ' + leg.metres + ' m' : 'Shared approach' };
+      trace = { points: walk(leg), color: '#006b60', walk: true, label: () => leg.metres ? local('Walk about ' + leg.metres + ' m', '步行約 ' + leg.metres + ' 米') : t('Shared approach') };
     }
     mark(route ? route.stops[from] : from, trace.points[0], trace, leg.fromAccess);
     traces.push(trace);

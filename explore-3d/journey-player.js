@@ -1,3 +1,4 @@
+import { local, t, write } from './language.js';
 // A ride uses the normal shuttle clock, including its two-second stop holds.
 // Walks use distance along the very same polyline as the journey overview.
 export function createJourneyPlayer(trip, map, name, layer, pins, camera, controls) {
@@ -51,7 +52,7 @@ export function createJourneyPlayer(trip, map, name, layer, pins, camera, contro
     if (path.walk) pins.append(svg);
     else svg.remove();
     lastCall = '';
-    stage.textContent = 'Leg ' + (i + 1) + ' of ' + paths.length + ' · ' + path.label;
+    write(stage, () => local('Leg ' + (i+1) + ' of ' + paths.length, '第 ' + (i+1) + ' / ' + paths.length + ' 段') + ' · ' + paths[i].label());
     stage.style.color = path.color;
     progress.style.accentColor = path.color;
   }
@@ -65,15 +66,15 @@ export function createJourneyPlayer(trip, map, name, layer, pins, camera, contro
     if (lastCall === key) return;
     lastCall = key;
     if (bus) {
-      current.textContent = (stopped ? 'At ' : 'From ') + name(leg.route.stops[at]);
-      if (!arrived) next.textContent = 'Next · ' + name(leg.route.stops[at + 1]);
+      write(current, () => (stopped ? local('At ', '停靠 ') : local('From ', '由 ')) + name(leg.route.stops[at]));
+      if (!arrived) write(next, () => local('Next · ', '下一站 · ') + name(leg.route.stops[at+1]));
     } else {
-      current.textContent = arrived ? name(leg.to) : 'Walk to ' + name(leg.to);
-      next.textContent = 'From ' + name(leg.from);
+      write(current, () => (arrived ? '' : local('Walk to ', '步行前往')) + name(leg.to));
+      write(next, () => local('From ', '由 ') + name(leg.from));
     }
     if (arrived) {
       const following = paths[index + 1];
-      next.textContent = following ? 'Next · ' + following.label : finished ? 'Journey complete' : 'Destination';
+      write(next, () => following ? local('Next · ', '下一段 · ') + following.label() : t(finished ? 'Journey complete' : 'Destination'));
     }
   }
 
@@ -104,7 +105,7 @@ export function createJourneyPlayer(trip, map, name, layer, pins, camera, contro
           begin(index + 1);
         } else {
           paused = finished = true;
-          play.textContent = 'Replay';
+          write(play, 'Replay');
         }
       }
       progress.value = finished ? 1 : (travelled + distance) / (total || 1);
@@ -119,7 +120,7 @@ export function createJourneyPlayer(trip, map, name, layer, pins, camera, contro
     if (paused) return;
     paused = true;
     if (bus) bus.paused = true;
-    play.textContent = 'Resume';
+    write(play, 'Resume');
   }
 
   function track(restart, focus) {
@@ -144,7 +145,7 @@ export function createJourneyPlayer(trip, map, name, layer, pins, camera, contro
       bus.holder.visible = true;
       bus.paused = bus.nextStop - 1 === path.leg.to;
     }
-    play.textContent = 'Pause';
+    write(play, 'Pause');
     update(0);
     project();
   }
@@ -163,7 +164,7 @@ export function createJourneyPlayer(trip, map, name, layer, pins, camera, contro
   function dispose() {
     leave();
     layer.journeyRide(null);
-    play.textContent = 'Play journey';
+    write(play, 'Play journey');
   }
 
   return {

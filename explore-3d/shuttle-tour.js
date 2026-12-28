@@ -1,3 +1,4 @@
+import { attribute, local, option, t, write } from './language.js';
 import { createJourneyPlayer } from './journey-player.js';
 import { journeyMap } from './shuttle-journey.js';
 import { setupTripDialog } from './shuttle-trip.js';
@@ -26,11 +27,11 @@ export function createShuttleTour(data, layer, camera, controls, focus, ground, 
     if (route.type !== 'shuttle') continue;
     if (!groups.has(route.group)) {
       const group = document.createElement('optgroup');
-      group.label = route.group;
+      attribute(group, 'label', route.group);
       groups.set(route.group, group);
       service.append(group);
     }
-    groups.get(route.group).append(new Option(route.shortName + ' · ' + route.name, route.id));
+    groups.get(route.group).append(option(() => route.shortName + ' · ' + t(route.name), route.id));
   }
 
   function detach() {
@@ -48,7 +49,7 @@ export function createShuttleTour(data, layer, camera, controls, focus, ground, 
     following = false;
     controls.enablePan = true;
     follow.setAttribute('aria-pressed', 'false');
-    follow.textContent = 'Follow bus';
+    write(follow, 'Follow bus');
   }
 
   function locate(track) {
@@ -56,15 +57,15 @@ export function createShuttleTour(data, layer, camera, controls, focus, ground, 
     if (!bus.mesh.visible) layer.seekStop(0, false);
     details.open = false;
     panel.scrollTop = 0;
-    const label = service.selectedOptions[0].textContent;
+    const label = () => service.selectedOptions[0].textContent;
     // Keep the bay visible between the hillside blocks at Residences 10 and 11.
     const { x, y, z } = bus.curve.getPointAt(bus.progress, target);
-    focus({ pos: [x, y + 38, z + 4.7], look: [x, y, z], fov: 48 }, label + ' · Simulated shuttle');
+    focus({ pos: [x, y + 38, z + 4.7], look: [x, y, z], fov: 48 }, () => label() + ' · ' + t('Simulated shuttle'));
     if (track) {
       following = true;
       controls.enablePan = false;
       follow.setAttribute('aria-pressed', 'true');
-      follow.textContent = 'Unfollow';
+      write(follow, 'Unfollow');
     }
     update();
     projectPins();
@@ -101,9 +102,10 @@ export function createShuttleTour(data, layer, camera, controls, focus, ground, 
       markers.push({ button, point, indices });
     }
     pins.replaceChildren(...markers.map(({ button, indices }) => {
-      button.textContent = indices.map((i) => i + 1).join('/');
-      button.title = indices.map((i) => (i + 1) + ' · ' + visits[i].name).join(' / ');
-      button.setAttribute('aria-label', button.title);
+      write(button, indices.map((i) => i + 1).join('/'));
+      const hint = () => indices.map(i => (i+1) + ' · ' + t(visits[i].name)).join(' / ');
+      attribute(button, 'title', hint);
+      attribute(button, 'aria-label', hint);
       return button;
     }));
   }
@@ -133,14 +135,14 @@ export function createShuttleTour(data, layer, camera, controls, focus, ground, 
     details.open = false;
     const paid = route.group === 'Paid Shuttle Light Bus';
     const access = paid ? 'Visitors welcome · Paid shuttle · Approximate stops' : 'CUHK students and staff only';
-    get('access').textContent = [access, route.note, visits.some((s) => s.works) && 'Temporary stops during works']
-      .filter(Boolean).join(' · ');
-    get('summary').textContent = 'All ' + visits.length + ' stops & timetable';
+    write(get('access'), () => [access, route.note, visits.some((s) => s.works) && 'Temporary stops during works']
+      .filter(Boolean).map(t).join(' · '));
+    write(get('summary'), () => local('All ' + visits.length + ' stops & timetable', '全部 ' + visits.length + ' 個車站及時間表'));
     list.replaceChildren(...visits.map((stop, index) => {
       const item = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = stop.name;
+      write(button, stop.name);
       button.addEventListener('click', () => visit(index));
       item.append(button);
       if (stop.works) {
@@ -148,7 +150,7 @@ export function createShuttleTour(data, layer, camera, controls, focus, ground, 
         notice.href = data.notices[stop.works];
         notice.target = '_blank';
         notice.rel = 'noopener';
-        notice.textContent = 'Temporary stop ↗';
+        write(notice, 'Temporary stop ↗');
         item.append(' · ', notice);
       }
       return item;
@@ -160,8 +162,9 @@ export function createShuttleTour(data, layer, camera, controls, focus, ground, 
       layer.seekStop(leg.from);
       const end = markers.find(marker => marker.indices.includes(leg.to));
       end.button.classList.add('is-destination');
-      get('leg').textContent = 'Board at stop ' + (leg.from + 1) + ' → Exit at ' +
-        (leg.to + 1) + ' · ' + visits[leg.to].name;
+      const destination = visits[leg.to].name;
+      write(get('leg'), () => local('Board at stop ' + (leg.from + 1) + ' → Exit at ' + (leg.to + 1),
+        '第 ' + (leg.from + 1) + ' 站上車 → 第 ' + (leg.to + 1) + ' 站下車') + ' · ' + t(destination));
     }
     pins.style.setProperty('--route-color', route.color);
     showRoute();
@@ -173,7 +176,7 @@ export function createShuttleTour(data, layer, camera, controls, focus, ground, 
     details.open = false;
     panel.scrollTop = 0;
     update();
-    overview.show(layer.activeBus.curve, markers, service.selectedOptions[0].textContent + ' · Full route');
+    overview.show(layer.activeBus.curve, markers, () => service.selectedOptions[0].textContent + ' · ' + t('Full route'));
     projectPins();
   }
 
@@ -249,15 +252,17 @@ export function createShuttleTour(data, layer, camera, controls, focus, ground, 
     if (progress.value !== value) progress.value = value;
     if (key === lastState) return;
     lastState = key;
-    get('count').textContent = (atStop ? 'Stop ' : 'From stop ') + nextStop + ' of ' + visits.length;
-    get('left').textContent = finished ? 'Terminus' : (visits.length - nextStop) + ' remaining';
-    get('current').textContent = visits[current].name;
-    get('next-name').textContent = finished
-      ? (bus.singleTrip ? 'Tour complete' : 'Next departure shortly')
-      : 'Next · ' + visits[nextStop].name;
+    write(get('count'), () => local((atStop ? 'Stop ' : 'From stop ') + nextStop + ' of ' + visits.length,
+      (atStop ? '停靠 ' : '駛離 ') + nextStop + ' / ' + visits.length));
+    write(get('left'), () => finished ? t('Terminus') : local((visits.length-nextStop) + ' remaining', '餘下 ' + (visits.length-nextStop) + ' 站'));
+    write(get('current'), visits[current].name);
+    const nextName = visits[nextStop]?.name;
+    write(get('next-name'), () => finished
+      ? t(bus.singleTrip ? 'Tour complete' : 'Next departure shortly')
+      : local('Next · ', '下一站 · ') + t(nextName));
     get('prev').disabled = current === 0 && atStop;
     get('next').disabled = finished;
-    play.textContent = finished ? 'Replay' : paused ? 'Resume' : 'Pause';
+    write(play, finished ? 'Replay' : paused ? 'Resume' : 'Pause');
     for (const [i, item] of Array.from(list.children).entries()) {
       if (i === current) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');

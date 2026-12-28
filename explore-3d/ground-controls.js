@@ -1,3 +1,4 @@
+import { write } from './language.js';
 // The stick and the look surface capture different pointer IDs. Either
 // thumb can change direction or lift off while the other keeps moving.
 export function bindGroundControls({canvas, pad, state, look, takeControl}) {
@@ -62,7 +63,7 @@ export function bindGroundControls({canvas, pad, state, look, takeControl}) {
     if (locked()) document.exitPointerLock();
   }
   function unavailable() {
-    help.textContent='Mouse lock unavailable · Drag to look';
+    write(help, 'Mouse lock unavailable · Drag to look');
     view.focus({preventScroll:true});
   }
   lockButton.hidden=!canvas.requestPointerLock;
@@ -75,7 +76,7 @@ export function bindGroundControls({canvas, pad, state, look, takeControl}) {
   document.addEventListener('pointerlockchange',()=>{
     if (locked() && !walking()) return release();
     pad.classList.toggle('is-locked',locked());
-    help.textContent=locked() ? 'Esc to release · Shift to run' : 'Drag to look · Shift to run';
+    write(help, locked() ? 'Esc to release · Shift to run' : 'Drag to look · Shift to run');
     if (!locked()) release();
   });
   document.addEventListener('mousemove',e=>{
