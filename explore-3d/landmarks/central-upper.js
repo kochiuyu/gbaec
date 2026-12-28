@@ -12,7 +12,7 @@
  * Benjamin Franklin Centre and the 50 m pool.
  */
 import { EAST_CAMPUS_SITES, buildEastCampus } from './east-campus.js';
-import { harbourSite, buildHillsideHall, roofFrame, seatSurveyMass, addSurveySkirt, extrudeLocalRing, box } from './survey-building.js';
+import { harbourSite, surveyWing, buildHillsideHall, roofFrame, seatSurveyMass, addSurveySkirt, extrudeLocalRing, box } from './survey-building.js';
 
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
@@ -89,6 +89,8 @@ function surveyedExclusion(site) {
 
 const CHARLES_KAO = harbourSite('charles-kuen-kao-building', 'charles-kuen-kao-building', [55, 273]);
 const SCIENCE_EAST = harbourSite('science-centre-east-block', 'science-centre-east-block', [88, 687]);
+const MEDICAL_SCIENCES = harbourSite('choh-ming-li-basic-medical-sciences-building',
+  'choh-ming-li-basic-medical-sciences-building', [173, 274]);
 const RC_LEE = harbourSite('science-centre-lecture-hall', 'science-centre', [126, 276]);
 // The north entrances in the lecture hall survey project into Charles
 // Kuen Kao. Follow the party wall at the two intersections, preserving
@@ -121,8 +123,10 @@ const SCIENCE_COURT = {
     [310, 1757], [312, 1755], [314, 1757], [320, 1757], [321, 1755], [323, 1755],
     [323, 1757], [342, 1757], [343, 1755], [345, 1757], [372, 1757], [373, 1755],
     [375, 1757], [395, 1755], [397, 1757], [403, 1757], [403, 1755], [408, 1755 + 2 / 3],
-    [408, 1754], [411 + 4 / 7, 1756 + 1 / 7], [413, 1756 + 1 / 3], [413, 1754],
-    [434, 1754], [434, 1756], [438, 1756], [438, 1754], [442, 1754], [442, 1751],
+    [408, 1754], [411 + 4 / 7, 1756 + 1 / 7], [413, 1756 + 1 / 3],
+    // End the upper terrace at the west labs. Extending the retaining
+    // wall to the East Block hides the BMS lower-ground entrance.
+    [413, 1751],
     [406, 1751], [406, 1730], [435, 1730], [435, 1725], [419, 1725], [403, 1725],
     [396, 1725], [394, 1725], [375, 1725], [373, 1725], [342, 1725], [324, 1725],
     [322, 1725], [314, 1725], [312, 1725], [311.5, 1724], [311, 1724], [311, 1723],
@@ -291,6 +295,7 @@ export const CENTRAL_UPPER_EXCLUSIONS = [
   surveyedExclusion(CHARLES_KAO),
   surveyedExclusion(LECTURE_DRUM),
   surveyedExclusion(SCIENCE_EAST),
+  surveyedExclusion(MEDICAL_SCIENCES),
   surveyedExclusion(SCIENCE_SOUTH),
   surveyedExclusion(SCIENCE_COURT),
   exclusion('run-run-shaw-science', [
@@ -885,7 +890,6 @@ function buildReceivingStation(THREE, mats, getGroundY) {
 }
 
 function scienceWing(THREE, mats, getGroundY, site, terraceY) {
-  const east = site === SCIENCE_EAST;
   const north = site === CHARLES_KAO;
   return buildHillsideHall(THREE, mats, getGroundY, site, mats.scienceCream, (face, span, h, i) => {
     const pitch = (h - 0.16) / site.floors;
@@ -893,7 +897,7 @@ function scienceWing(THREE, mats, getGroundY, site, terraceY) {
     // Set the shade ends back at the tight service-lane corner.
     const shadeSpan = site === SCIENCE_SOUTH && (i === 17 || i === 18) ? span - 1.3 : span;
     const w = shadeSpan - 0.28;
-    const towardCourt = !east && (north ? i >= 29 || i < 3 : i < 17);
+    const towardCourt = north ? i >= 29 || i < 3 : i < 17;
     const shade = towardCourt ? 0.44 : 0.28;
     // Leave the two link doors free of projecting window frames.
     if (north && i === 40) return;
@@ -907,13 +911,141 @@ function scienceWing(THREE, mats, getGroundY, site, terraceY) {
         box(THREE, face, 0.16, pitch - 0.25, 0.19, mats.scienceCream, x, y + pitch * 0.46, 0.1, false);
       }
     }
-    if (east && i === site.front) {
-      box(THREE, face, 3.4, h - 0.42, 0.31, mats.tealGlass, 0, h / 2, 0.33);
-      for (const x of [-1.76, 1.76]) {
-        box(THREE, face, 0.24, h, 0.64, mats.whiteConcrete, x, h / 2, 0.31);
-      }
-    }
   }, terraceY);
+}
+
+// CUHK building photos 16 and 17 show the East Block's narrow concrete
+// bays and the Medical Sciences transfer arcade facing the same court.
+function labWindows(THREE, mats, face, span, start, pitch, floors, bayWidth) {
+  const width = span - 0.32;
+  const bays = Math.max(1, Math.round(width / bayWidth));
+  for (let j = 0; j < floors; j++) {
+    const y = start + (j + 0.53) * pitch;
+    box(THREE, face, width, pitch * 0.62, 0.08, mats.glassDeep, 0, y, 0.05, false);
+    box(THREE, face, width, 0.055, 0.06, mats.whiteConcrete, 0, y + pitch * 0.14, 0.1, false);
+    box(THREE, face, width, 0.095, 0.21, mats.concrete, 0, y - pitch * 0.32, 0.105);
+  }
+  for (let k = 1; k < bays; k++) {
+    const x = width * (k / bays - 0.5);
+    const post = k % 2 === 0;
+    box(THREE, face, post ? 0.12 : 0.055, floors * pitch, post ? 0.17 : 0.125,
+      mats.whiteConcrete, x, start + floors * pitch / 2, 0.07, false);
+  }
+}
+
+function labDoor(THREE, mats, face, x, y) {
+  box(THREE, face, 2.34, 1.82, 0.04, mats.glassDeep, x, y + 0.94, 0.025);
+  for (const dx of [-1.16, 0, 1.16]) {
+    box(THREE, face, 0.07, 1.82, 0.03, mats.white, x + dx, y + 0.94, 0.065, false);
+  }
+  box(THREE, face, 2.36, 0.07, 0.03, mats.white, x, y + 1.51, 0.065, false);
+}
+
+// Flared concrete columns beneath the projecting lab floors.
+function labArcade(THREE, mats, face, width, height, bays) {
+  const step = width / bays;
+  const shape = new THREE.Shape();
+  const neck = height - 1.16;
+  shape.moveTo(-0.14, 0);
+  shape.lineTo(-0.14, neck);
+  shape.quadraticCurveTo(-0.14, height, -step / 2, height);
+  shape.lineTo(step / 2, height);
+  shape.quadraticCurveTo(0.14, height, 0.14, neck);
+  shape.lineTo(0.14, 0);
+  shape.closePath();
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.39, bevelEnabled: false, curveSegments: 5 });
+  for (let i = 0; i < bays; i++) {
+    const pier = new THREE.Mesh(geometry, mats.whiteConcrete);
+    pier.position.set((i + 0.5) * step - width / 2, 0, 0.14);
+    pier.castShadow = pier.receiveShadow = true;
+    face.add(pier);
+  }
+  box(THREE, face, width, 0.32, 0.56, mats.whiteConcrete, 0, height + 0.15, 0.28);
+}
+
+function scienceEast(THREE, mats, getGroundY) {
+  const site = { ...SCIENCE_EAST, baseM: 94.27 }; // west landing
+  const hall = buildHillsideHall(THREE, { ...mats, stoneDark: mats.concrete }, getGroundY,
+    site, mats.whiteConcrete, (face, span, h, i) => {
+      const pitch = (h - 0.16) / site.floors;
+      if (i === 6) {
+        // Keep the projecting piers either side of the west approach.
+        labArcade(THREE, mats, face, 10, pitch + 0.25, 4);
+        labDoor(THREE, mats, face, -2.48, 0);
+      }
+      labWindows(THREE, mats, face, span, pitch, pitch, site.floors - 1, 1.16);
+      if (i !== 6) labWindows(THREE, mats, face, span, 0, pitch, 1, 1.16);
+      if (i === 6 || i === 8) {
+        for (let j = 2; j < site.floors; j++) {
+          for (const x of [-0.3, 0.3]) {
+            box(THREE, face, 0.65, 0.43, 0.36, mats.scienceCream, x * span, j * pitch + 0.72, 0.22);
+          }
+        }
+      }
+    });
+  const roof = roofFrame(THREE, hall, site, 442, 1777, 9);
+  for (const x of [-7, -3.5, 0, 3.5, 7]) {
+    box(THREE, roof, 1.45, 0.68, 1.35, mats.concrete, x, 0.34, 0);
+  }
+  return hall;
+}
+
+function medicalSciences(THREE, mats, getGroundY) {
+  // Survey 246030 is a single outline. The Lands Department aerial shows
+  // the narrow link and small teaching roof below the long plant deck.
+  // Estimate the annex at two levels, connecting to the LG court uphill.
+  const group = new THREE.Group();
+  group.name = MEDICAL_SCIENCES.id;
+  const main = surveyWing(MEDICAL_SCIENCES, 'labs', MEDICAL_SCIENCES.h, [0, 1, 2, 17, 18, 19, 20, 21, 22, 23]);
+  const annex = surveyWing(MEDICAL_SCIENCES, 'annex', 10.6, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  main.baseM = 100.2;
+  annex.baseM = 93.89;
+  const palette = { ...mats, stoneDark: mats.concrete };
+  const hall = buildHillsideHall(THREE, palette, getGroundY, main, mats.whiteConcrete, (face, span, h, i) => {
+    const edge = main.corners[i];
+    const pitch = (h - 0.16) / MEDICAL_SCIENCES.floors;
+    const arcade = 2 * pitch;
+    if (edge === 1) {
+      labArcade(THREE, mats, face, span, arcade, 10);
+      // Follow the rise between the path endpoint and the threshold.
+      const run = 3.6 * SCALE;
+      const rise = getGroundY(...surveyToScene(429, 1751)) - (main.baseM - 12) * SCALE;
+      const slope = Math.atan2(rise, run);
+      const paving = box(THREE, face, 2.61, 0.12, Math.hypot(run, rise), mats.graniteLite,
+        -3.3, rise / 2 - 0.02, run / 2, false);
+      paving.rotation.x = slope;
+      labDoor(THREE, mats, face, -3.3, rise + 0.04);
+      labWindows(THREE, mats, face, span, pitch, pitch, 1, 1.06);
+    } else if (edge === 23) {
+      // Opposite arrival is 6.87 metres higher on the north drive.
+      labDoor(THREE, mats, face, 0, 6.87 * SCALE);
+    }
+    if (edge !== 1 && edge !== 23 && span < 5) return;
+    labWindows(THREE, mats, face, span, arcade, pitch, 4, 1.06);
+    const upper = h - 0.16 - 6 * pitch;
+    box(THREE, face, span - 0.32, upper, 0.09, mats.glassDeep, 0, h - 0.16 - upper / 2, 0.06, false);
+    for (let j = 1; j < 3; j++) {
+      box(THREE, face, span - 0.32, 0.33, 0.17, mats.concrete, 0, h - 0.16 - pitch * j, 0.09);
+    }
+    const fins = Math.round(span / 1.6);
+    for (let j = 0; j < fins; j++) {
+      box(THREE, face, 0.83, upper - 0.24, 0.57, mats.white, span * ((j + 0.5) / fins - 0.5),
+        h - 0.16 - upper / 2, 0.29);
+    }
+  });
+  const roof = roofFrame(THREE, hall, main, 450, 1740.5, 1);
+  for (const z of [-3.1, 3.1]) {
+    for (let i = -4; i <= 4; i++) {
+      box(THREE, roof, 2.56, 1.03, 2.6, mats.concrete, i * 3.32, 0.515, z);
+      box(THREE, roof, 2.15, 0.12, 2.05, mats.scienceGrey, i * 3.32, 1.06, z);
+    }
+  }
+  group.add(hall);
+  group.add(buildHillsideHall(THREE, palette, getGroundY, annex, mats.concrete, (face, span, h, i) => {
+    labWindows(THREE, mats, face, span, h / 2, h / 2 - 0.2, 1, 1.1);
+    if (annex.corners[i] === 14) labDoor(THREE, mats, face, -1.1, 0);
+  }));
+  return group;
 }
 
 function buildLectureHall(THREE, mats, getGroundY, terraceY) {
@@ -1002,7 +1134,8 @@ function buildScienceCentre(THREE, mats, getGroundY) {
   group.add(steps);
   group.add(scienceWing(THREE, mats, getGroundY, CHARLES_KAO, terraceY));
   group.add(scienceWing(THREE, mats, getGroundY, SCIENCE_SOUTH, terraceY));
-  group.add(scienceWing(THREE, mats, getGroundY, SCIENCE_EAST));
+  group.add(scienceEast(THREE, mats, getGroundY));
+  group.add(medicalSciences(THREE, mats, getGroundY));
   group.add(buildLectureHall(THREE, mats, getGroundY, terraceY));
 
   // Leave a paved approach to the raised hall, framed by planted strips.

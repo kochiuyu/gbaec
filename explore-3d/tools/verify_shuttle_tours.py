@@ -33,6 +33,16 @@ def instrument(route):
     # the podium with trim, roof screens and the rest of the hospital.
     script = script.replace("runtime.scene.add(landmarkRoot, harbourRoot);", """
         runtime.scene.add(landmarkRoot, harbourRoot);
+        // Check the sightline from the shared BMS/annex arrival before
+        // batching. A raised courtyard skirt used to hide the LG doors
+        // even though the walk to its endpoint succeeded.
+        const labs = landmarkRoot.getObjectByName('science-centre');
+        labs.updateWorldMatrix(true, true);
+        window.bmsDoors = [428.4, 429, 429.6].map(east => {
+          const [x, z] = surveyToScene(east, 1754.6);
+          const ray = new THREE.Raycaster(new THREE.Vector3(x, 50.13, z), new THREE.Vector3(0, 0, -1));
+          return ray.intersectObject(labs, true)[0]?.distance;
+        });
         window.medicalDeck = ['medical-podium', 'medical-podium-wall'].map(name => {
           const source = landmarkRoot.getObjectByName(name);
           source.updateWorldMatrix(true, false);
@@ -428,6 +438,9 @@ def verify_startup_geometry(page):
             if (a.length !== b.length || a.some((x, i) => x !== b[i])) throw Error('Rounded box ' + attr);
           }
         }
+        // The doors are just proud of the wall, 3.6 survey metres away.
+        if (!window.bmsDoors.every(d => d > 1.87 && d < 3.6 * 0.55))
+          throw Error('BMS south entrance sightlines: ' + window.bmsDoors);
         // The driving surface passes over the northeast lip. At the
         // station-side bend people pass below the slab, outside its footing.
         const [deck, footing] = window.medicalDeck;
