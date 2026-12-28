@@ -7,7 +7,7 @@
   <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
   <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="./explore.css?controls=1">
+  <link rel="stylesheet" href="./explore.css?controls=2">
   <script type="importmap">
   {
     "imports": {
@@ -24,7 +24,7 @@
       "./landmarks/chung-chi-academic.js": "./landmarks/chung-chi-academic.js?laboratory=1",
       "./building-entrances.js": "./building-entrances.js?site=2",
       "./data/cuhk-buildings.json": "./data/cuhk-buildings.json?site=2",
-      "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=4",
+      "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=5",
       "./data/cuhk-pedestrian.json": "./data/cuhk-pedestrian.json?walk=4",
       "three": "./vendor/three.module.min.js",
       "three/addons/": "./vendor/addons/"
@@ -32,9 +32,9 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?roads=14">
+  <link rel="modulepreload" href="./explore.js?roads=15">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=3">
-  <link rel="modulepreload" href="./campus-roads.js?roads=11">
+  <link rel="modulepreload" href="./campus-roads.js?roads=12">
   <link rel="modulepreload" href="./campus.js?hill=2">
   <link rel="modulepreload" href="./campus-environment.js">
   <link rel="preload" href="./data/cuhk-campus.json" as="fetch" crossorigin>
@@ -178,12 +178,15 @@
         <button type="button" id="drawer-close" class="icon-btn" aria-label="Close landmark list">×</button>
       </div>
       <div class="building-tools">
-        <input id="building-search" type="search" placeholder="Find a building or college" aria-label="Search buildings by name, college or code" autocomplete="off" enterkeyhint="search">
-        <button id="building-browse" class="chip" type="button" aria-expanded="false" aria-controls="building-results">Browse all</button>
+        <input id="building-search" type="search" placeholder="Find a building or car park" aria-label="Search buildings, colleges and car parks" autocomplete="off" enterkeyhint="search">
+        <button id="building-browse" class="chip" type="button" aria-expanded="false" aria-controls="building-results">Buildings</button>
       </div>
       <p id="building-count" role="status" hidden></p>
       <div id="building-results" hidden></div>
       <button id="building-directions" type="button" aria-haspopup="dialog">Building directions <span>Walk or take a bus →</span></button>
+      <button id="browse-parking" type="button" aria-controls="building-results">
+        <span aria-hidden="true">P</span> Car parks <small>Find parking on campus →</small>
+      </button>
       <button type="button" id="live-campus" aria-pressed="true">
         <strong>Live campus</strong><span>On</span>
         <small>Simulated traffic, trains and harbour motion</small>
@@ -238,7 +241,7 @@
     </section>
 
     <section id="place-card" aria-labelledby="place-title" hidden>
-      <button id="place-close" type="button" aria-label="Close building details">×</button>
+      <button id="place-close" type="button" aria-label="Close place details">×</button>
       <h2 id="place-title"></h2>
       <p id="place-subtitle"></p>
       <div class="place-actions">
@@ -248,6 +251,7 @@
       </div>
       <label id="place-arrivals">Entrance<select id="place-door"></select></label>
       <p id="place-note"></p>
+      <button id="parking-back" type="button" hidden>All car parks</button>
       <strong>Walk to a bus stop</strong>
       <ul id="place-stops"></ul>
     </section>
@@ -309,7 +313,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?roads=14').catch(error => {
+    import('./explore.js?roads=15').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

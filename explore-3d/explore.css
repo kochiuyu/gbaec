@@ -1193,3 +1193,35 @@
   #map-tools[hidden] { display: none; }
   #map-tools button + button { border-top: none; }
 }
+
+#browse-parking {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  width: 100%;
+  padding: .65rem;
+  margin-top: .55rem;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: .7rem;
+  color: var(--plum);
+  font: 700 .92rem var(--sans);
+  cursor: pointer;
+}
+#browse-parking small { margin-left: auto; font-weight: 550; }
+#browse-parking span, .map-label.is-selected[data-parking] {
+  background: #245194;
+  color: white;
+  font: 800 1.1rem/1 var(--sans);
+  padding: .24rem .43rem;
+  border-radius: .35rem;
+}
+.map-label.is-selected[data-parking] { padding: .5rem .7rem; }
+.control-drawer.is-browsing #browse-parking,
+#place-card.is-parking :is(.place-actions, strong, #place-stops) { display: none; }
+#place-card #parking-back {
+  background: var(--plum-soft);
+  border-radius: .6rem;
+  padding: .65rem .9rem;
+  min-height: 2.6rem;
+}

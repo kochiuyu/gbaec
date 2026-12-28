@@ -101,6 +101,27 @@ ROAD_CHECK = """() => {
         const hit = probe.intersectObject(campusRoads.getObjectByName(name), false)[0];
         return hit && hit.point.y >= asphalt(x,z);
     }
+    // A parking row replaces the kerb on its own side of the road.
+    // Sample the finished meshes, including both arms of the Fulton lot.
+    let aprons = 0;
+    for (const road of window.sections) {
+        for (const side of [-1, 1]) {
+            const parked = f => f?.parking & (side === -1 ? 1 : 2);
+            for (const [i, {frame: f, h}] of road.samples.entries()) {
+                if (!parked(f)) continue;
+                const at = t => [f.x + side*t*f.nx, f.z + side*t*f.nz];
+                const y = asphalt(...at(road.half + .3));
+                if (!Number.isFinite(y) || Math.abs(y - h.deck) > .1)
+                    throw Error('Parking disconnected from road ' + [road.way, i]);
+                if (parked(road.samples[i-1]?.frame)) continue;
+                aprons++;
+                if (hits(f, side*(road.half-.22), 'campus-road-yellow') ||
+                    hits(f, side*(road.half+.72), 'campus-sidewalks'))
+                    throw Error('Paint or pavement across parking ' + [road.way, i]);
+            }
+        }
+    }
+    if (aprons !== 30) throw Error('Missing parking strips ' + aprons);
     let dashes = 0;
     for (const f of fork) {
         if (![.22, .34].every(d => hits(f, d-half, 'campus-road-yellow'))
@@ -242,7 +263,7 @@ ROAD_CHECK = """() => {
             throw Error('Floating white marking ' + [i,x,z,white.getY(i)-y]);
         maxPaint = Math.max(maxPaint,white.getY(i)-y);
     }
-    return {count, underpass, markedLoops, islands: islands.size, maxEdge, maxGap, maxPaint, paintVertices: white.count};
+    return {count, aprons, underpass, markedLoops, islands: islands.size, maxEdge, maxGap, maxPaint, paintVertices: white.count};
 }"""
 
 

@@ -74,6 +74,54 @@ def verify_buildings(page, press):
     print(len(places), 'building labels and search results verified')
 
 
+def verify_parking(page, press):
+    press('#drawer-toggle')
+    press('#browse-parking')
+    results = page.locator('#building-results [data-parking]')
+    assert results.count() == 89
+    search = page.locator('#building-search')
+    search.fill('public')
+    assert results.count() == 73
+    search.fill('private')
+    assert results.count() == 16
+    search.fill('Fong Yun')
+    assert results.count() == 1
+    press('#building-results [data-parking="148"]')
+    page.evaluate('frame()')
+    assert page.locator('.map-label.is-selected[data-parking="148"]').is_visible()
+    assert page.locator('#place-to').is_hidden()
+    assert 'Public use' in page.locator('#place-subtitle').inner_text()
+    press('#parking-back')
+    assert results.count() == 89
+    page.evaluate("""()=>{
+      const labels=document.querySelectorAll('#building-results [data-parking]');
+      const unique=new Set();
+      for (const button of labels) {
+        unique.add(button.dataset.parking);
+        button.click();
+        controls.update();cam.updateMatrixWorld();updateLabels();
+        const pins=document.querySelectorAll('.map-label[data-parking]');
+        const pin=pins[0],box=pin.getBoundingClientRect();
+        if(pins.length!==1 || pin.dataset.parking!==button.dataset.parking || !box.width ||
+           box.left<0 || box.right>innerWidth || box.bottom>innerHeight ||
+           !pin.dataset.pos.split(',').map(Number).every(Number.isFinite))
+           throw Error('Missing parking pin '+button.dataset.parking);
+        if(document.getElementById('place-card').hidden)throw Error('Missing parking details');
+      }
+      if(unique.size!==89) throw Error('Duplicate parking IDs');
+    }""")
+    press('#place-close')
+    assert not page.locator('.map-label[data-parking]').count()
+    press('#drawer-toggle')
+    search.fill('car parks')
+    assert results.count() == 89
+    search.fill('parking Indoor')
+    assert results.count() >= 3
+    press('#drawer-close')
+    page.evaluate("__explore.jumpTo('overview',{instant:true}); frame()")
+    print('All 89 parking pins and mixed search passed')
+
+
 def verify_directions(page, press):
     """Run building walks, transfers and route playback on the same map as stop trips."""
     press('#drawer-toggle')

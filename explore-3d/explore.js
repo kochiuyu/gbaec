@@ -28,7 +28,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=1';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
-import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=11';
+import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=12';
 import { createCampusRailway } from './campus-railway.js';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=5';
 import {
@@ -54,12 +54,13 @@ import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js';
-import { createPlaceCard } from './place-card.js';
+import { createPlaceCard } from './place-card.js?parking=1';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
 import { buildPassages } from './bridge-passages.js?indoor=4';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
-import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
+import { buildings, buildingName, bindBuildingSearch } from './building-directory.js?parking=1';
+import { carParks } from './car-parks.js';
 import scienceParkExteriors from './data/science-park-exteriors.json' with { type: 'json' };
 
 
@@ -1240,6 +1241,10 @@ const buildingButtons = new Map();
 
 function clearBuilding() {
   if (!selectedBuilding) return;
+  if (selectedBuilding.dataset.parking) {
+    mapLabels = mapLabels.filter(item => item.btn !== selectedBuilding);
+    selectedBuilding.remove();
+  }
   selectedBuilding.classList.remove('is-selected');
   selectedBuilding.textContent = selectedBuilding.dataset.caption;
   selectedBuilding = null;
@@ -1253,14 +1258,30 @@ function focusBuilding(place) {
   state.mode = 'orbit';
   jumpTo('cuhk-overview', { instant: true });
   if (!state.labelsOn) els.labelsBtn.click();
-  const btn = buildingButtons.get(place);
+  let btn = buildingButtons.get(place);
+  if (place.parkingId) {
+    // Only the chosen parking pin participates in the label layout.
+    const [x, z] = surveyToScene(...place.survey);
+    const pos = new THREE.Vector3(x, surfaces.height(x, z) + .15, z);
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'map-label';
+    btn.dataset.scene = 'route';
+    btn.dataset.campus = '1';
+    btn.dataset.parking = place.parkingId;
+    btn.dataset.pos = pos.toArray().join(',');
+    btn.setAttribute('aria-label', 'Car park at ' + place.name);
+    btn.addEventListener('click', () => focusBuilding(place));
+    els.labels.appendChild(btn);
+    mapLabels.unshift({ btn, pos, tier: 0, priority: 0 });
+  }
   selectedBuilding = btn;
   placeCard.show(place);
   syncTools();
   btn.classList.add('is-selected');
-  btn.textContent = [place.code, buildingName(place), place.approximate && 'Approximate'].filter(Boolean).join(' · ');
+  btn.textContent = place.parkingId ? 'P' : [place.code, buildingName(place), place.approximate && 'Approximate'].filter(Boolean).join(' · ');
   const [x, y, z] = btn.dataset.pos.split(',').map(Number);
-  const distance = runtime.camera.aspect < 1 ? 74 : 56;
+  const distance = place.parkingId ? 53 : runtime.camera.aspect < 1 ? 74 : 56;
   const look = [x, Math.min(y, 90), z];
   setCameraPose({ look, pos: [x + distance * 0.32, y + distance, z + distance * 0.68], fov: 48 });
   setStatus(btn.textContent);
@@ -2025,7 +2046,12 @@ function bindUi(routesData) {
     }
     setShuttle(!state.shuttleOn);
   });
-  resetDirectory = bindBuildingSearch(els.drawer, focusBuilding);
+  resetDirectory = bindBuildingSearch(els.drawer, focusBuilding, carParks);
+  document.getElementById('parking-back').addEventListener('click', () => {
+    setDrawer(true);
+    document.getElementById('browse-parking').click();
+    document.getElementById('building-search').focus({ preventScroll: true });
+  });
   function openDirections() {
     picking(false);
     if (state.playing) els.playBtn.click();
