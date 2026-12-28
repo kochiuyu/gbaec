@@ -16,8 +16,8 @@
   "45": {"caption": ["Concert hall entrance", "音樂廳入口"]},
   "54": {"caption": ["Outdoor courts", "戶外球場"]},
   "76": [
-    {"caption": ["Redevelopment site · Former staff quarters", "前教職員宿舍重建地盤"], "aerial": [219378351, 117061770, 320]},
-    {"caption": ["Project E excavation · 2025 update", "E計劃挖掘工程 · 2025年進度"], "url": "https://www.ccc.cuhk.edu.hk/attachment/upload/files/Development%20and%20Alumni%20Office/NewsAndUpdates/RecentUpdates/2025/2025.05.20_1690_x_962update_DAO_website%20%281%29.jpg", "credit": "Chung Chi College", "source": "https://www.ccc.cuhk.edu.hk/en/content.php?wid=2239"}
+    {"caption": ["Project E excavation from above · 2025 update", "E 計劃挖掘工程俯瞰圖 · 2025 年進度"], "url": "https://www.ccc.cuhk.edu.hk/attachment/upload/files/Development%20and%20Alumni%20Office/NewsAndUpdates/RecentUpdates/2025/2025.05.20_1690_x_962update_DAO_website%20%281%29.jpg", "credit": "Chung Chi College", "source": "https://www.ccc.cuhk.edu.hk/en/content.php?wid=2239"},
+    {"caption": ["Former staff quarters site · Date unknown", "前教職員宿舍用地 · 拍攝日期不詳"], "aerial": [219378351, 117061770, 464]}
   ],
   "77": {"caption": ["InnoPort · Lower ground reception", "博文苑 · 地庫接待處"], "source": "https://www.cdo.cuhk.edu.hk/portfolio/cuhk-innoport-at-inter-university-hall/"},
   "99": [
@@ -28,7 +28,7 @@
   "107": {"caption": ["International House complex", "國際生舍堂全景"]},
   "108": {"caption": ["International House complex", "國際生舍堂全景"]},
   "113": {"caption": ["Residence sign", "住所牌匾"]},
-  "133": {"caption": ["Trackside roof · Approximate location", "跑道旁屋頂 · 約略位置"], "aerial": [219380744, 117057420, 256]},
+  "133": {"caption": ["East side of the track · Annex location approximate", "跑道東側 · 一號室位置僅供參考"], "aerial": [219380744, 117057420, 416]},
   "135": {"caption": ["Cheng Yu Tung Building", "鄭裕彤樓"]},
   "142": {"caption": ["Office beneath the tennis courts on Campus Circuit East", "環迴東路網球場下方的辦公室"], "aerial": [219380922, 117057112, 336], "panorama": {"url": "https://www.google.com/maps/embed?pb=!6m8!1m7!1sK5nFvQTFa3NUmHteCKuXvQ!2m2!1d22.4194609!2d114.2129236!3f232.0!4f-5.0!5f1.25", "source": "https://www.google.com/maps/@22.4194609,114.2129236,0a,64.5y,232h,85t/data=!3m4!1e1!3m2!1sK5nFvQTFa3NUmHteCKuXvQ!2e0?source=apiv3", "caption": ["Estates Management Office entrance on Campus Circuit East · Date unknown", "環迴東路物業管理處入口 · 拍攝日期不詳"], "credit": "Google Street View"}},
   "145": {"caption": ["Student centre", "學生中心"], "url": "https://www.osa.cuhk.edu.hk/wp-content/uploads/2024/03/a-pommerenke.jpg"},
@@ -50,7 +50,7 @@
     {"caption": ["Science Centre · South wing", "科學館南座"], "aerial": [219377427, 117057042, 420]},
     {"caption": ["Science Centre courtyard", "科學館庭院"], "url": "https://www.sci.cuhk.edu.hk/wp-content/uploads/1_about_us-2-scaled.jpg", "source": "https://www.sci.cuhk.edu.hk/faculty/contact-us/"}
   ],
-  "Centralized General Research Laboratory Complex (Block 2)": {"caption": ["Area 39 · Site during construction", "第 39 區 · 施工期間的地盤"], "aerial": [219374676, 117050760, 460]},
+  "Centralized General Research Laboratory Complex (Block 2)": {"caption": ["Area 39 · Site during construction", "第 39 區 · 施工期間的地盤"], "aerial": [219374676, 117050760, 676]},
   "New Asia College Clock Tower": {"caption": ["New Asia College clock tower", "新亞書院鐘樓"], "url": "https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/15.jpg"},
   "New Asia Water Tower": {"caption": ["The Gentleman Tower", "君子塔"], "url": "https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/14.jpg"},
   "United College Water Tower": {"caption": ["The Lady Tower", "淑女塔"], "url": "https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/25.jpg"},
