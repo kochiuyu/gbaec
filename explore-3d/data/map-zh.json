@@ -461,8 +461,8 @@
     "Check in at the Guest House front desk on M/F of Chiang’s Building, Clinic Road": "請到保健路曙光樓閣樓的大學賓館前台辦理入住",
     "West frontage off the shared postgraduate hall drive. CUHK (2018) lists G/F entrance": "研究生宿舍共用車道旁的西面入口。中大（2018）列明地下入口",
     "South frontage at the covered entrance off the shared drive. CUHK (2014) lists G/F main entrance": "共用車道旁的南面有蓋入口。中大（2014）列明地下正門",
-    "Roadside approach to International House 5 from the northwest. Check hostel access": "從西北面路旁前往國際生舍堂五座。請確認宿舍進出安排",
-    "Northwest approach from the International House drive. Check hostel access": "從國際生舍堂車道往西北面。請確認宿舍進出安排",
+    "Roadside approach to International House 5 from the northwest. Check hostel access": "從西北面路旁前往國際生堂五座。請確認宿舍進出安排",
+    "Northwest approach from the International House drive. Check hostel access": "從國際生堂車道前往四座西北面。請確認宿舍進出安排",
     "Southwest turnout below Village Path. Take the steps to the covered side of the lodge and check resident access": "山村徑 下方西南面停車處。沿梯級往有蓋一側，請確認住戶進出安排",
     "South forecourt beside Kwok Sports Building. CUHK warns that wheelchair access does not extend to the sports field. CUHK (2018) lists G/F main entrance": "汾陽體育館旁的南面前庭。中大提醒輪椅通道不通往運動場。中大（2018）列明地下正門",
     "South entrance under the canopy beside the courts": "球場旁雨篷下的南門",
@@ -840,6 +840,8 @@
     "Approximate straight-line distances": "約略直線距離",
     "Aerial Photograph from Lands Department": "航空照片由地政總署提供",
     "Aerial view": "航空照片",
-    "Leon Xu Liang · CUHK": "徐亮 · 香港中文大學"
+    "Leon Xu Liang · CUHK": "徐亮 · 香港中文大學",
+    "CUHK Student Affairs": "中大學生事務處",
+    "CUHK Physics": "中大物理系"
   }
 }

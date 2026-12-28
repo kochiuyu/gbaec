@@ -503,6 +503,7 @@ export function guideForArrival(id, access, language) {
 
 export function arrivalGuide(access, language = 'en') {
   const en = language === 'en';
+  const locale = en ? 'en' : language === 'zh-Hans' ? 'sc' : 'tc';
   if (access === 'place-43' || access === 'place-151') return 'https://www.iseis.cuhk.edu.hk/en/contact.html';
   if (access === 'place-45') return 'https://www.ccc.cuhk.edu.hk/en/content.php?wid=869';
   if (access === 'place-78') return 'https://www.ccc.cuhk.edu.hk/en/content.php?wid=1479';
@@ -514,9 +515,9 @@ export function arrivalGuide(access, language = 'en') {
   if (access === 'place-179') return 'https://www.ccc.cuhk.edu.hk/en/content.php?wid=1283';
   if (access === 'place-34') return 'https://www.cse.cuhk.edu.hk/about/visiting-us/';
   if (access === 'place-178') return 'https://www.ccc.cuhk.edu.hk/en/content.php?wid=1287';
-  if (access === 'place-Mona Shaw Hall') return `https://www.shaw.cuhk.edu.hk/${en ? 'en' : 'zh'}/content/buildings_facilities`;
+  if (access === 'place-Mona Shaw Hall') return `https://www.shaw.cuhk.edu.hk/${en ? 'en' : 'zh'}/content/introduction`;
   if (access === 'place-mona-passage') return 'https://www.cdo.cuhk.edu.hk/portfolio/student-hostel-at-shaw-college/';
-  if (access === 'place-Choi Kai Yau Residence' || access === 'place-choi-court') return `https://www.cpr.cuhk.edu.hk/${en ? 'en' : 'tc'}/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/`;
+  if (access === 'place-Choi Kai Yau Residence' || access === 'place-choi-court') return `https://www.cpr.cuhk.edu.hk/${locale}/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/`;
   if (access === 'place-University Fitness Room') return 'https://www.peu.cuhk.edu.hk/en/facilities/fitness-room/';
   if (access === 'place-99-minibus') return 'https://transport.cuhk.edu.hk/wp-content/uploads/documents/PSLB.pdf';
   if (access === 'place-99-shuttle') return 'https://transport.cuhk.edu.hk/wp-content/uploads/documents/Shuttle.pdf';
@@ -524,17 +525,17 @@ export function arrivalGuide(access, language = 'en') {
   if (access === 'place-149') return 'https://www.iseis.cuhk.edu.hk/en/facilities.html';
   if (access === 'place-Dangerous Goods Stores') return 'https://www.cdo.cuhk.edu.hk/portfolio/construction-of-new-dg-stores-for-compressed-gases-on-campus/';
   if (access === 'place-Centralized General Research Laboratory Complex (Block 2)') return 'https://www.cdo.cuhk.edu.hk/portfolio/centralised-general-research-laboratory-complex-block-2/';
-  if (access === 'place-' + kao || access === 'place-' + maLin) return `https://www.sci.cuhk.edu.hk/${en ? '' : 'zh-hant/'}faculty/contact-us/`;
+  if (access === 'place-' + kao || access === 'place-' + maLin) return `https://www.sci.cuhk.edu.hk/${en ? '' : language.toLowerCase() + '/'}faculty/contact-us/`;
   if (access === 'place-' + lecture) {
     return `https://www.avsu.cuhk.edu.hk/${en ? 'en' : 'zh-hant'}/classroom_service/middle_level_rooms/3/`;
   }
   if (access === 'place-23' || access === 'place-25') return 'https://www.cuhk.edu.hk/ugh/Guest-house/policy.html';
   if (access === 'place-105' || access === 'place-106') return 'https://www.shaw.cuhk.edu.hk/en/node/427';
   if (['place-26', 'place-27', 'place-107', 'place-108', 'place-ih-fork', 'place-116', 'place-160'].includes(access)) {
-    return 'https://lces.osa.cuhk.edu.hk/cultural-hubs/international-house/';
+    return `https://lces.osa.cuhk.edu.hk/${en ? '' : locale + '/'}cultural-hubs/international-house/`;
   }
   if (access === 'place-172' || access === 'place-Feng Yu Building') {
-    return `https://cwchu.cuhk.edu.hk/${en ? '' : 'tc/'}about-cw-chu-college/college-premises/`;
+    return `https://cwchu.cuhk.edu.hk/${en ? '' : locale + '/'}about-cw-chu-college/college-premises/`;
   }
   if (access === 'place-Morningside College Dining Hall') return 'https://www.morningside.cuhk.edu.hk/student-life/dining';
   if (access === 'place-lee-lobby') return 'https://www.ws.cuhk.edu.hk/campus-introduction/';
