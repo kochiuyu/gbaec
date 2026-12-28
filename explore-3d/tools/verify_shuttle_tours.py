@@ -721,21 +721,38 @@ def verify_startup_geometry(page):
         }
         for (let s = 1750; s <= 2420; s += 25) {
           const e = 1960 - (s - 1707) * 198 / 853;
-          waterfrontSurface(e+5,s,.26,.34);
+          // Between the glazed wings and the seawall the running lane
+          // narrows the walk. Sample inside the rail and outside the tan lane edge.
+          waterfrontSurface(e+(s>=2070 && s<=2275 ? 2.9 : 5),s,.26,.34);
         }
         // Jogging passes inland of the first shelters and seaward of
         // the later ones. Sample each bend and the southern extension.
-        const running = [[2204,1145],[2098.6,1338],[1983.7,1675],[1951.7,1810],
+        const running = [[2204.9,1145],[2099.8,1338],[1983.7,1675],[1952.7,1810],
           [1941.1,1855],[1932.7,1885],[1920.1,1922],[1913.8,1945],[1898.7,2010],
-          [1889.2,2050],[1883.2,2071],[1876.5,2100],[1872,2121],[1866.8,2140],
-          [1860.4,2168],[1848.8,2220],[1840.1,2256],[1834.2,2290],[1813.8,2380],
+          [1889.2,2050],[1881.5,2071],[1874.8,2100],[1863.9,2146],
+          [1856.3,2182],[1848.6,2220],[1838.5,2256],[1834.2,2290],[1813.8,2380],
           [1794.6,2461],[1781.2,2518],[1771,2560],[1757,2618]];
         const cycling = [[2520,817],[2111,1328],[1955,1829],[1918.5,1986],
-          [1893.5,2093],[1880.4,2137],[1868.5,2185],[1855.4,2234],[1817.5,2388],
-          [1775,2580],[1753.8,2659],[1687,2851]];
+          [1893.5,2093],[1888.8,2112],[1880.4,2137],[1868.5,2185],[1860.5,2224],
+          [1857.4,2234],[1817.5,2388],[1777.9,2580],[1775.6,2590],[1753.8,2659],[1687,2851]];
         const furniture = town.getObjectByName('ma-on-shan-promenade-furniture');
         if (!furniture?.isInstancedMesh) throw Error('Missing waterfront furniture');
         furniture.updateWorldMatrix(true,false);
+        // Check the mapped roof centres, both wings of the recessed
+        // building and the open slats over the small garden separately.
+        for (const [e,s,h,mesh = shoreDeck] of [
+          [2195,1151.6,3.53],[2088.4,1352.2,3.53],[1978,1675,4.15],
+          [1947.7,1805.3,3.53],[1908.18,1994.05,3.61,furniture],[1885,2089,3.75],
+          [1884.6,2077.4,3.46],[1879.2,2098.8,3.46],[1881.8,2112.3,4.15],
+          [1869.2,2145.5,4.15],[1860.4,2185.6,3.53],[1854,2224.3,4.15],
+          [1843,2257.1,3.53],[1770.8,2584.6,3.53],
+        ]) {
+          const [x,z] = surveyToScene(e,s);
+          ray.set(v.set(x,100,z), new THREE.Vector3(0,-1,0));
+          const top = ray.intersectObject(mesh,false)[0];
+          if (!top || Math.abs(top.point.y - (4+h)*.55) > .025)
+            throw Error('Missing or displaced promenade roof at ' + [e,s]);
+        }
         for (const lane of [running,cycling]) {
           for (const [e,s] of lane) {
             if (lane === running) waterfrontSurface(e,s,.37,.49);
