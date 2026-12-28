@@ -17,6 +17,8 @@ const LEE_SHU_PUI = harbourSite('lee-shu-pui-hall', 'lee-shu-pui', [17, 283], [6
 const STAFF_S = harbourSite('chung-chi-staff-quarters-s', 'chung-chi-staff-quarters-s', [20, 282], [705, 2020]);
 const WEN_CHIH = harbourSite('wen-chih-tang', 'wen-chih-tang', [15, 279], [733, 1969]);
 const MADAM_HO = harbourSite('madam-ho', 'madam-ho', [16, 281], [709, 1963]);
+const WMY = harbourSite('wu-ho-man-yuen-building', 'wu-ho-man-yuen-building', [102, 716]);
+const YIA_TOWER = harbourSite('yasumoto', 'yasumoto', []);
 const ARCH_SCHOOL = harbourSite('architecture', 'architecture', [186, 710], [749, 2099]);
 // Several small trackside roofs appear twice in the campus data.
 // Keep one surface per site and use that same polygon to stop footpaths.
@@ -546,7 +548,7 @@ function makeMaterials(THREE) {
     canopyUnder: mat(THREE, 0xe8e4da, { roughness: 0.62, side: THREE.DoubleSide }),
     seatGrey: mat(THREE, 0xb7b3aa, { roughness: 0.78 }),
     warmGranite: mat(THREE, 0xd4b48a, { roughness: 0.78, polygonOffset: true }),
-    lawn: mat(THREE, 0x5a9a46, { map: grassMap, roughness: 0.92, polygonOffset: true }),
+    lawn: mat(THREE, 0x89966b, { map: grassMap, roughness: 0.92, polygonOffset: true }),
     pool: mat(THREE, 0x2aa8b8, {
       roughness: 0.12, metalness: 0.18, emissive: 0x147888, emissiveIntensity: 0.22, polygonOffset: true,
     }),
@@ -565,19 +567,19 @@ function makeMaterials(THREE) {
     yiaRed: mat(THREE, 0xc42832, { roughness: 0.42 }),
     yiaRedDeep: mat(THREE, 0x8e1c28, { roughness: 0.5 }),
     yiaSoffit: mat(THREE, 0xc4a46a, { roughness: 0.7 }),
-    archConcrete: mat(THREE, 0xb7b3aa, { map: makeArchitectureConcreteTexture(THREE), roughness: 0.9 }),
+    archConcrete: mat(THREE, 0xfaf9f6, { map: makeArchitectureConcreteTexture(THREE), roughness: 0.9 }),
     archConcreteLite: mat(THREE, 0xc9c5bc, { roughness: 0.86 }),
     archWhite: mat(THREE, 0xe8e6e0, { roughness: 0.62 }),
     archMetal: mat(THREE, 0xc5c2ba, { roughness: 0.38, metalness: 0.42 }),
     archRed: mat(THREE, 0xc4122f, { roughness: 0.48 }),
-    archGarden: mat(THREE, 0x5a9a46, { map: grassMap, roughness: 0.92, polygonOffset: true }),
+    archGarden: mat(THREE, 0x89966b, { map: grassMap, roughness: 0.92, polygonOffset: true }),
     archGlass: mat(THREE, 0x2a3c46, { roughness: 0.14, metalness: 0.36, transparent: true, opacity: 0.82 }),
   };
 }
 
 function makeArchitectureConcreteTexture(THREE) {
   return canvasTex(THREE, 512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#b3afa6';
+    ctx.fillStyle = '#ecebe8';
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 1800; i++) {
       const n = (i * 47) % 19;
@@ -683,55 +685,59 @@ function yiaPlazaSurveyRing(toScene) {
 
 const THREE_YIA_ANGLE = (YIA.angle * Math.PI) / 180;
 
-function addYiaTowerFace(THREE, group, mats, opts) {
-  const {
-    face, originX, originZ, width, y0, floors, floorH, framedFrom,
-  } = opts;
-  const glassX = originX + face * 0.08;
-  addMesh(
-    group,
-    box(THREE, 0.1, floors * floorH, width, mats.glassDeep, glassX, y0 + (floors * floorH) / 2, originZ),
-    false
-  );
-  const bayW = width / 8;
-  for (let f = 0; f < floors; f++) {
-    const y = y0 + f * floorH;
-    const framed = f >= framedFrom;
-    addMesh(
-      group,
-      box(THREE, 0.22, 0.28, width + 0.18, mats.white, originX + face * 0.16, y + floorH - 0.08, originZ),
-      false
-    );
-    if (!framed) {
-      addMesh(
-        group,
-        box(THREE, 0.08, 0.07, width - 0.35, mats.yiaLouver, originX + face * 0.28, y + floorH * 0.62, originZ),
-        false
-      );
+// The slab follows the angled survey returns above the independent breezeway.
+// The dark services are uphill. Glass and white spandrels turn the south corner.
+function addYiaTower(THREE, group, mats, toScene, base) {
+  const ca = Math.cos(group.rotation.y), sa = Math.sin(group.rotation.y);
+  const ring = YIA_TOWER.roofSurvey.map(([e, s]) => {
+    const [x, z] = toScene(e, s);
+    const dx = x - group.position.x, dz = z - group.position.z;
+    return [ca * dx - sa * dz, sa * dx + ca * dz];
+  });
+  const h = YIA_TOWER.h * SCALE - base;
+  const floors = 14;
+  const pitch = h / floors;
+  addMesh(group, extrudeLocalRing(THREE, ring, 0.28, base - 0.28, mats.white));
+  addMesh(group, extrudeLocalRing(THREE, ring, h, base, mats.whiteSoft));
+  addMesh(group, extrudeLocalRing(THREE, [ring[0], ring[1], ring[2], ring[3], [5, -7], [-5, -7]],
+    1.48, base + h, mats.yiaCharcoal));
+  ring.forEach(([x, z], i) => {
+    const [u, v] = ring[(i + 1) % ring.length];
+    const face = new THREE.Group();
+    face.position.set((x + u) / 2, base, (z + v) / 2);
+    face.rotation.y = Math.atan2(v - z, x - u);
+    group.add(face);
+    const w = Math.hypot(u - x, v - z);
+    if (i < 3) {
+      panel(THREE, face, w, h, 0.14, mats.yiaCharcoal, 0, h / 2, 0.066);
+      return;
     }
-    for (let b = 0; b < 8; b++) {
-      const z = originZ - width / 2 + (b + 0.5) * bayW;
-      addMesh(
-        group,
-        box(THREE, 0.06, floorH - 0.42, bayW - 0.28, mats.yiaGlass, originX + face * 0.14, y + floorH * 0.46, z),
-        false
-      );
+    const long = i <= 5 || i === 9;
+    const bays = Math.max(1, Math.round(w / (long ? 3.15 : 2.2)));
+    panel(THREE, face, w, h, 0.08, mats.archGlass, 0, h / 2, 0.05, false);
+    for (let f = 1; f <= floors; f++) {
+      const y = f * pitch;
+      const frame = long && (f === floors - 2 || f === floors);
+      panel(THREE, face, w, frame ? 0.6 : 0.24, frame ? 0.48 : 0.32,
+        mats.white, 0, y - 0.11, 0.17);
+      if (f <= floors - 2) {
+        panel(THREE, face, w, 0.07, 0.13, mats.yiaLouver, 0, y - 0.68, 0.26, false);
+      }
     }
-  }
-  for (let b = 0; b <= 8; b++) {
-    const z = originZ - width / 2 + b * bayW;
-    addMesh(
-      group,
-      box(THREE, 0.2, floors * floorH, 0.16, mats.white, originX + face * 0.18, y0 + (floors * floorH) / 2, z),
-      false
-    );
-  }
-  const frameH = (floors - framedFrom) * floorH;
-  const frameY = y0 + framedFrom * floorH + frameH / 2;
-  addMesh(group, box(THREE, 0.55, 0.7, width + 1.15, mats.white, originX + face * 0.38, y0 + framedFrom * floorH, originZ), false);
-  addMesh(group, box(THREE, 0.55, 0.7, width + 1.15, mats.white, originX + face * 0.38, y0 + floors * floorH, originZ), false);
-  addMesh(group, box(THREE, 0.55, frameH + 0.7, 0.7, mats.white, originX + face * 0.38, frameY, originZ - width / 2 - 0.22), false);
-  addMesh(group, box(THREE, 0.55, frameH + 0.7, 0.7, mats.white, originX + face * 0.38, frameY, originZ + width / 2 + 0.22), false);
+    for (let j = 0; j <= bays; j++) {
+      const col = w * (j / bays - 0.5);
+      panel(THREE, face, long ? 0.16 : 0.08, h, 0.19, mats.white, col, h / 2, 0.16);
+      if (j < bays) {
+        panel(THREE, face, 0.06, h, 0.07, mats.archMetal, col + w / (2 * bays), h / 2, 0.12, false);
+      }
+    }
+    if (long && i !== 4) {
+      const ends = i === 9 ? [-1, 1] : [i === 3 ? 1 : -1];
+      for (const end of ends) {
+        panel(THREE, face, 0.48, 2 * pitch, 0.48, mats.white, end * (w - 0.48) / 2, h - pitch, 0.17);
+      }
+    }
+  });
 }
 
 function buildYIA(THREE, mats, toScene, getGroundY) {
@@ -755,13 +761,8 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
   // Align the slab with the 2D tower ring and keep the Station Road face off the kerb.
   const towerX = 0.40;
   const towerZ = -0.80;
-  const towerLen = 28.4;
-  const towerDepth = 8.6;
   const wingH = 6.35;
   const towerBase = 9.05;
-  const floors = 14;
-  const floorH = 1.96;
-  const towerH = floors * floorH;
 
   // Keep the plaza and its inset finish on the same surveyed kerb boundary.
   addMesh(g, extrudeLocalRing(THREE, YIA_PLAZA_LOCAL, 0.18, 0.0, mats.paving), false);
@@ -866,35 +867,7 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
   for (const [px, pz] of [[-2.6, -8.4], [-2.6, 7.6], [2.4, -8.2], [2.4, 7.4], [-2.4, 0.2]]) {
     addMesh(g, cyl(THREE, 0.34, 0.38, towerBase, mats.white, towerX + px, towerBase / 2, towerZ + pz, 12));
   }
-  addMesh(g, box(THREE, towerDepth - 0.4, 0.28, towerLen - 0.4, mats.white, towerX, towerBase - 0.05, towerZ), false);
-
-  // 14-storey white slab with charcoal end walls and framed upper glazing.
-  addMesh(g, box(THREE, towerDepth, towerH, towerLen, mats.whiteSoft, towerX, towerBase + towerH / 2, towerZ));
-  addMesh(g, box(THREE, towerDepth + 0.18, towerH + 0.3, 1.15, mats.yiaCharcoal, towerX, towerBase + towerH / 2, towerZ - towerLen / 2 - 0.2));
-  addMesh(g, box(THREE, towerDepth + 0.18, towerH + 0.3, 1.15, mats.yiaCharcoal, towerX, towerBase + towerH / 2, towerZ + towerLen / 2 + 0.2));
-  addYiaTowerFace(THREE, g, mats, {
-    face: 1,
-    originX: towerX + towerDepth / 2,
-    originZ: towerZ,
-    width: towerLen - 1.3,
-    y0: towerBase,
-    floors,
-    floorH,
-    framedFrom: 12,
-  });
-  addYiaTowerFace(THREE, g, mats, {
-    face: -1,
-    originX: towerX - towerDepth / 2,
-    originZ: towerZ,
-    width: towerLen - 1.3,
-    y0: towerBase,
-    floors,
-    floorH,
-    framedFrom: 12,
-  });
-  addMesh(g, box(THREE, towerDepth + 0.5, 0.38, towerLen + 0.7, mats.white, towerX, towerBase + towerH + 0.16, towerZ), false);
-  addMesh(g, box(THREE, 3.4, 1.15, 4.2, mats.whiteSoft, towerX - 0.6, towerBase + towerH + 0.85, towerZ - 2.4));
-
+  addYiaTower(THREE, g, mats, toScene, towerBase);
   g.userData.anchor = [x, pad.y + 42, z];
   return g;
 }
@@ -980,38 +953,109 @@ function buildYiaWings(THREE, mats, toScene, getGroundY) {
   return g;
 }
 
+// Two hillside thresholds sit 7.4 metres apart vertically. The school-side
+// glass slot separates the ribbon-window return from the deeper lab bays.
+function buildWuHoManYuen(THREE, mats, getGroundY) {
+  return buildHillsideHall(THREE, mats, getGroundY, { ...WMY, baseM: 26.3 }, mats.whiteSoft,
+    (face, w, h, i) => {
+      const lab = i === 4 || i >= 8;
+      const cap = 3.55;
+      const podium = 8.1;
+      const pitch = (h - cap - podium) / 7;
+      panel(THREE, face, w, cap, 0.18, mats.yiaCharcoal, 0, h - cap / 2, 0.08);
+      for (let n = 1; n < 8; n++) {
+        panel(THREE, face, w, 0.055, 0.08, mats.yiaLouver, 0, h - cap * n / 8, 0.19, false);
+      }
+      if (i === 3 || i === 7) {
+        const landing = i === 3 ? 0 : 4.07;
+        panel(THREE, face, w - 0.27, h - cap - landing, 0.11, mats.yiaGlass,
+          0, (landing + h - cap) / 2, 0.07, false);
+        for (const x of [-0.71, 0, 0.71]) {
+          panel(THREE, face, 0.06, h - cap - landing, 0.08, mats.archMetal,
+            x, (landing + h - cap) / 2, 0.15);
+        }
+        panel(THREE, face, w, 0.15, 0.71, mats.white, 0, landing + 1.94, 0.35);
+        return;
+      }
+      if (w < 2) return;
+      const width = w - (lab ? 1.05 : 0.35);
+      const bays = Math.max(1, Math.round(width / 2.8));
+      const step = width / bays;
+      for (let f = 0; f < 3; f++) {
+        panel(THREE, face, width, 1.65, 0.08, mats.archGlass, 0, (f + 0.56) * podium / 3, 0.05, false);
+      }
+      for (let f = 0; f < 7; f++) {
+        const y = podium + (f + 0.5) * pitch;
+        panel(THREE, face, width, pitch * 0.76, 0.09, mats.yiaGlass, 0, y, 0.06, false);
+        panel(THREE, face, width, 0.16, 0.38, mats.white, 0, y - pitch * 0.38, 0.2);
+        panel(THREE, face, width, 0.08, 0.23, mats.archMetal, 0, y + pitch * 0.12, 0.13, false);
+      }
+      const rise = h - cap - podium;
+      for (let j = 0; j <= bays; j++) {
+        const x = j * step - width / 2;
+        panel(THREE, face, lab ? 0.32 : 0.1, rise, lab ? 0.48 : 0.19, mats.white,
+          x, podium + rise / 2, lab ? 0.24 : 0.1);
+        if (j < bays) panel(THREE, face, 0.065, rise, 0.08, mats.archMetal,
+          x + step / 2, podium + rise / 2, 0.14, false);
+      }
+      panel(THREE, face, w, 0.37, 0.58, mats.white, 0, podium, 0.28);
+    });
+}
+
 function buildArchitectureBuilding(THREE, mats, toScene, getGroundY) {
-  const site = ARCH_SCHOOL;
+  const site = { ...ARCH_SCHOOL, baseM: 23.2 };
   const g = buildHillsideHall(THREE, { ...mats, roof: mats.archConcreteLite, coping: mats.archMetal },
     getGroundY, site, mats.archConcrete, (face, span, h, i) => {
-      const pitch = (h - 0.34) / site.floors;
-      const bays = Math.max(1, Math.round((span - 0.2) / 2.1));
-      const step = (span - 0.2) / bays;
-      const entrance = i === 4; // Long side facing the YIA forecourt.
-      for (let j = 0; j < bays; j++) {
-        const x = step * (j - (bays - 1) / 2);
-        for (let f = 0; f < site.floors; f++) {
-          if (entrance && f < 2 && Math.abs(x) < 4) continue;
-          const y = 0.17 + (f + 0.5) * pitch;
-          panel(THREE, face, step * 0.69, pitch * 0.52, 0.08, mats.archGlass, x, y, 0.05, false);
-          panel(THREE, face, step * 0.76, 0.08, 0.23, mats.archConcreteLite, x, y - pitch * 0.28, 0.12);
+      // The railway wall has a solid southern return and a bank of fins
+      // shading the studios above the darker plinth.
+      const base = 4.22;
+      const pitch = (h - base - 0.31) / 4;
+      if (i === 10) {
+        const width = span * 0.67;
+        const cx = span * 0.15;
+        panel(THREE, face, span, base, 0.09, mats.yiaCharcoal, 0, base / 2, 0.05);
+        for (let f = 0; f < 4; f++) {
+          panel(THREE, face, width, pitch * 0.74, 0.1, mats.archGlass,
+            cx, base + pitch * (f + 0.5), 0.065, false);
+        }
+        for (let n = 0; n <= 37; n++) {
+          panel(THREE, face, 0.15, h - base, 0.48, mats.white,
+            cx + width * (n / 37 - 0.5), (h + base) / 2, 0.24);
+        }
+        panel(THREE, face, span, 0.49, 0.67, mats.white, 0, base, 0.34);
+        for (let j = -3; j <= 3; j++) {
+          panel(THREE, face, 0.85, base, 0.23, mats.archConcrete, j * 4.96, base / 2, 0.13);
+        }
+        return;
+      }
+      const entry = i === 4;
+      if (!entry && ![1, 5, 7, 9, 11].includes(i)) return;
+      const bays = Math.max(1, Math.round(span / 3.4));
+      const width = span - 0.56;
+      for (let f = 0; f < 4; f++) {
+        const y = base + pitch * (f + 0.5);
+        panel(THREE, face, width, pitch * 0.73, 0.09, mats.archGlass, 0, y, 0.08, false);
+        panel(THREE, face, width, 0.24, 0.54, mats.white, 0, y - pitch * 0.38, 0.28);
+        for (let j = 1; j < bays * 2; j++) {
+          panel(THREE, face, 0.07, pitch * 0.74, 0.09, mats.archMetal,
+            width * (j / (bays * 2) - 0.5), y, 0.17, false);
         }
       }
-      if (span > 16) {
-        const base = 2 * pitch + 0.17;
-        for (let j = 0; j <= bays * 2; j++) {
-          panel(THREE, face, 0.09, h - base, 0.34, mats.archMetal,
-            (j - bays) * step / 2, (base + h) / 2, 0.18);
+      panel(THREE, face, span, 0.27, 0.86, mats.white, 0, h - 0.16, 0.43);
+      if (!entry) return;
+      const door = -1.16;
+      for (const x of [-10.2, 8.7]) {
+        panel(THREE, face, 2.04, h - base, 0.43, mats.yiaCharcoal, x, (h + base) / 2, 0.25);
+        for (let f = 0; f < 4; f++) {
+          const stair = panel(THREE, face, 2.28, 0.27, 0.4, mats.white, x, base + (f + 0.5) * pitch, 0.58);
+          stair.rotation.z = (f % 2 ? -1 : 1) * 0.59;
         }
-        panel(THREE, face, span, 0.13, 0.46, mats.archWhite, 0, base, 0.23);
       }
-      if (!entrance) return;
-      panel(THREE, face, 7.7, 2 * pitch, 0.14, mats.archGlass, 0, pitch + 0.15, 0.1);
+      panel(THREE, face, 7.7, base, 0.14, mats.archGlass, door, base / 2, 0.1, false);
       for (let j = -3; j <= 3; j++) {
-        panel(THREE, face, 0.09, 2 * pitch, 0.12, mats.archMetal, j * 1.26, pitch + 0.15, 0.19);
+        panel(THREE, face, 0.09, base, 0.12, mats.archMetal, door + j * 1.26, base / 2, 0.19);
       }
-      panel(THREE, face, 8.2, 0.15, 1.42, mats.archWhite, 0, 2.54, 0.74);
-      panel(THREE, face, 4.1, 0.1, 1.32, mats.warmGranite, 0, 0.11, 0.69);
+      panel(THREE, face, 8.2, 0.18, 1.42, mats.archWhite, door, 2.87, 0.74);
     });
 
   // Fit individual beds inside the building's stepped returns. A scaled
@@ -1029,6 +1073,12 @@ function buildArchitectureBuilding(THREE, mats, toScene, getGroundY) {
     const z = (z0 + z1) / 2;
     panel(THREE, deck, w, 0.16, d, mats.archWhite, x, 0.08, z);
     panel(THREE, deck, w - 0.26, 0.09, d - 0.26, mats.archGarden, x, 0.2, z);
+  }
+
+  // A dark equipment screen runs along the railway side of the lantern.
+  panel(THREE, deck, 13.4, 1.96, 1.42, mats.yiaCharcoal, 0, 0.98, -3.72);
+  for (let j = -8; j <= 8; j++) {
+    panel(THREE, deck, 0.1, 1.92, 0.16, mats.archMetal, j * 0.78, 0.96, -4.46);
   }
 
   // A low glazed lantern lights the atrium between the terraces.
@@ -2345,36 +2395,62 @@ function buildMissionHalls(THREE, mats, getGroundY) {
   const warmGrey = mat(THREE, 0xbfada7);
   for (const site of [MISSION_HIGH, MISSION_LOW]) {
     const high = site === MISSION_HIGH;
-    const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteSoft, (face, span, h, i) => {
+    // Keep the base at the actual lobby. The low block is entered at the
+    // southwest corner, while the high block has a central portico.
+    const block = { ...site, baseM: high ? 72 : 69.6 };
+    const hall = buildHillsideHall(THREE, mats, getGroundY, block, mats.whiteSoft, (face, span, h, i) => {
       if (high && i === 16) return;
       const long = i === site.front || i === site.side;
-      const levels = site.floors;
-      const pitch = (h - 0.24) / levels;
-      const count = Math.max(1, Math.round(span / 1.88));
-      const width = (span - 0.2) / count;
+      const lobby = 2.45;
+      const levels = site.floors - 1;
+      const pitch = (h - lobby - 0.14) / levels;
       const trim = high ? lavender : warmGrey;
+      if (!long) {
+        if (span < 4.4) return;
+        for (let j = 0; j < levels; j++) {
+          const y = lobby + pitch * (j + 0.5);
+          for (const side of [-1, 1]) {
+            panel(THREE, face, 0.49, 0.77, 0.08, mats.glassDeep, side * span * 0.31, y, 0.06, false);
+          }
+        }
+        return;
+      }
+      const count = high ? 8 : 7;
+      const width = (span - 0.45) / count;
       for (let j = 0; j < count; j++) {
         const x = (j - (count - 1) / 2) * width;
-        const lobby = high && i === site.front && Math.abs(x) < 3;
-        const y0 = lobby ? 2.04 : 0.13;
-        const top = h + (!high && long ? 0.38 : 0);
-        const d = long ? 0.53 : 0.24;
-        for (const sign of [-1, 1]) {
-          panel(THREE, face, 0.12, top - y0, d, mats.white, x + sign * width * 0.4,
-            (top + y0) / 2, d / 2);
+        const fin = x - width * 0.44;
+        const depth = high ? 0.65 : 0.57;
+        const top = h + (high ? 0 : 0.39);
+        panel(THREE, face, 0.14, top - lobby, depth, mats.white, fin,
+          (top + lobby) / 2, depth / 2);
+        for (let f = 0; f < levels; f++) {
+          const y = lobby + pitch * (f + 0.53);
+          panel(THREE, face, width * 0.54, pitch * 0.49, 0.1, mats.glassDeep, x, y, 0.07, false);
+          panel(THREE, face, 0.06, pitch * 0.5, 0.12, trim, x, y, 0.15, false);
+          panel(THREE, face, width * 0.84, 0.13, depth, mats.white, x, y - pitch * 0.27, depth / 2);
+          panel(THREE, face, width * 0.8, 0.14, depth, trim, x, y + pitch * 0.28, depth / 2);
+          panel(THREE, face, 0.13, pitch * 0.62, depth, mats.white,
+            x + width * 0.38, y, depth / 2);
         }
-        if (long && !high) panel(THREE, face, width * 0.87, 0.12, d, mats.white, x, top, d / 2);
-        for (let j = lobby ? 1 : 0; j < levels; j++) {
-          const y = pitch * (j + 0.5) + 0.13;
-          panel(THREE, face, width * 0.75, pitch * 0.63, 0.1, mats.glassDeep, x, y, 0.07);
-          panel(THREE, face, width * 0.8, 0.14, d, trim, x, y - pitch * 0.36, d / 2);
+        if (!high) {
+          const crown = panel(THREE, face, width * 0.88, 0.14, depth, mats.white,
+            x, h + 0.16, depth / 2);
+          crown.rotation.z = -0.23;
         }
       }
-      if (i !== site.front) return;
-      panel(THREE, face, 5.25, 1.8, 0.11, mats.glassDark, 0, 1.02, 0.23);
-      panel(THREE, face, 6.2, 0.16, 1.53, mats.white, 0, 2.02, 0.77);
-      for (const x of [-2.88, -1.45, 1.45, 2.88]) {
-        panel(THREE, face, 0.19, 1.96, 0.19, mats.concreteLite, x, 0.98, 1.26);
+      const entry = i === site.front;
+      const door = high ? 0 : -span / 2 + 1.3;
+      panel(THREE, face, span - 0.44, 1.37, 0.14, mats.glassDark, 0, 1.34, 0.08, false);
+      if (!entry) return;
+      panel(THREE, face, high ? 4.9 : 2.6, 2.03, 0.12, mats.glassDeep, door, 1.03, 0.17);
+      panel(THREE, face, span, 0.25, 1.42, mats.white, 0, lobby - 0.1, 0.71);
+      // The bridge meets the raised lobby above the downhill grade. Return
+      // the landing into the foundation under the entire colonnade.
+      panel(THREE, face, span, 0.24, 1.36, mats.concreteLite, 0, -0.12, 0.64);
+      for (const offset of [-0.46, -0.23, 0, 0.23, 0.46]) {
+        const x = span * offset;
+        if (Math.abs(x - door) > 1.39) panel(THREE, face, 0.28, lobby, 0.3, mats.concreteLite, x, lobby / 2, 0.95);
       }
     });
     const core = roofFrame(THREE, hall, site, ...site.core, site.front);
@@ -2622,6 +2698,7 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
     sceneBox: sceneBoxFromSurvey([630, 2056, 712, 2130]),
   },
   lowerExclusion(ARCH_SCHOOL),
+  lowerExclusion(WMY),
   {
     id: 'yia-canopy-east',
     name: 'YIA east canopy clearance',
@@ -2695,6 +2772,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildChapel(THREE, mats, toScene, getGroundY));
   root.add(buildYIA(THREE, mats, toScene, getGroundY));
   root.add(buildYiaWings(THREE, mats, toScene, getGroundY));
+  root.add(buildWuHoManYuen(THREE, mats, getGroundY));
   root.add(buildArchitectureBuilding(THREE, mats, toScene, getGroundY));
   root.add(buildYiaNeighbours(THREE, mats, getGroundY));
   root.add(buildStadium(THREE, mats, toScene, getGroundY));
