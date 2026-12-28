@@ -160,13 +160,6 @@ export const YIA_WEST_BASE = [
   ...YIA_WEST_WING_RING.slice(0, 3), [656.7, 2079.9], [667.3, 2096.7],
   ...YIA_WEST_WING_RING.slice(5),
 ];
-// East podium and the connecting block that joins Wu Ho Man Yuen. The ring
-// overlaps that building's near face and stops short of its anchor.
-const YIA_WU_LINK_RING = [
-  [688.0, 2066.0], [707.0, 2060.0], [714.0, 2054.0], [720.0, 2044.0], [726.0, 2035.0],
-  [732.0, 2025.0], [740.0, 2016.0], [745.0, 2010.0], [754.0, 2023.0], [746.0, 2026.0],
-  [733.0, 2044.0], [729.0, 2074.0], [719.0, 2082.0], [696.0, 2105.0], [690.0, 2090.0],
-];
 const YIA_COMPLEX_RING = [
   [637.5, 2094.0], [643.5, 2109.0], [657.0, 2105.5], [668.0, 2121.0], [676.0, 2128.0],
   [684.0, 2117.0], [691.0, 2116.0], [695.0, 2114.4], [719.0, 2082.0], [730.0, 2071.0],
@@ -559,6 +552,8 @@ function makeMaterials(THREE) {
     bronzeLouver: mat(THREE, 0x8a7354, { roughness: 0.42, metalness: 0.28 }),
     porticoGlow: mat(THREE, 0xf3ead2, { roughness: 0.32, emissive: 0xf0d9a0, emissiveIntensity: 0.42 }),
     yiaCurve: mat(THREE, 0xe8ecee, { roughness: 0.58 }),
+    wuGlass: mat(THREE, 0x34576b, { roughness: .18, metalness: .23 }),
+    wuStone: mat(THREE, 0x514942, { roughness: .86 }),
     yiaGlass: mat(THREE, 0x2a4452, { roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0.84 }),
     yiaCharcoal: mat(THREE, 0x3c4044, { roughness: 0.72 }),
     yiaLouver: mat(THREE, 0x4a5158, { roughness: 0.46, metalness: 0.22 }),
@@ -824,21 +819,6 @@ function buildYIA(THREE, mats, toScene, getGroundY) {
     const bottom = getGroundY(u,v)-.35;
     addMesh(g, cyl(THREE,r,r,base-bottom,mats.concreteLite,u,(base+bottom)/2,v));
   }
-  // Extend the Station Road service frontage down to grade. Leave
-  // the through flights and the bridge to Wu Ho Man Yuen behind it.
-  const street = [[696,2105],[719,2082],[728,2074],[726,2069],[717,2075],[693,2099]];
-  addMesh(g,extrudeSurveyRing(THREE,toScene,street,11,4.1,mats.yiaCharcoal));
-  const [fx,fz] = toScene(707.5,2093.5);
-  const wall = new THREE.Group();
-  wall.position.set(fx,0,fz);
-  wall.rotation.y = Math.PI/4;
-  g.add(wall);
-  for (let j=-3; j<=3; j++) {
-    for (const y of [9.6,12.15]) {
-      panel(THREE,wall,1.56,1.58,.12,mats.archGlass,j*2.36,y,.04);
-      panel(THREE,wall,1.68,.09,.28,mats.yiaLouver,j*2.36,y+.78,.12);
-    }
-  }
   // The dark stair core runs down to Station Road, beside the side stairs.
   addMesh(g,extrudeSurveyRing(THREE,toScene,[[690,2092],[695.6,2104.7],[692.6,2108],[683,2098.5]],
     base-4.2,4.2,mats.yiaCharcoal));
@@ -883,94 +863,224 @@ function addYiaWingFacade(THREE, group, mats, toScene, ring, height) {
   }
 }
 
+// Campus ring 147 wraps the open stairs as well as the built podium.
+// End the filled terrace at the top of the YIA flight, beside the two
+// parallel uphill routes. The glass cover follows the WMY wall only.
+function addWuCourt(THREE, g, mats, toScene, getGroundY) {
+  const rim = [[696,2105],[719,2082],[714,2066],[708,2063],[701,2067],
+    [704,2070],[688.5,2091],[690,2092]];
+  const top = 8.38;
+  addMesh(g, extrudeSurveyRing(THREE,toScene,rim,top-4.2,4.1,mats.yiaCharcoal));
+  const tiles = canvasTex(THREE, 128, 128, ctx => {
+    ctx.fillStyle = '#827f7a';
+    ctx.fillRect(0,0,128,128);
+    for (let i=0; i<16; i++) {
+      ctx.fillStyle = ['#dddcd8','#c5c3bc','#a8a6a2','#cbcac6'][(i+Math.floor(i/4)*3)%4];
+      ctx.fillRect(i%4*32,Math.floor(i/4)*32,31,31);
+    }
+  }, [.38,.38]);
+  tiles.rotation = Math.PI/4;
+  const deck = extrudeSurveyRing(THREE,toScene,rim,.1,top-.1,mat(THREE,0xffffff,{map:tiles}));
+  deck.name = 'yia-wmy-court';
+  addMesh(g,deck,false);
+  const [fx,fz] = toScene(707.5,2093.5);
+  const wall = new THREE.Group();
+  wall.position.set(fx,0,fz);
+  wall.rotation.y = Math.PI/4;
+  g.add(wall);
+  panel(THREE,wall,17.9,.62,.22,mats.stonePale,0,top+.23,-.1);
+  for (let j=-3; j<=3; j++) {
+    panel(THREE,wall,1.56,1.35,.12,mats.archGlass,j*2.36,7.22,.04);
+    panel(THREE,wall,1.68,.09,.28,mats.yiaLouver,j*2.36,7.91,.12);
+  }
+  for (const x of [-6,-2,2,6]) {
+    panel(THREE,wall,2.6,.34,1.9,mats.archConcreteLite,x,top+.17,-2.1);
+    panel(THREE,wall,2.36,.05,1.66,mats.archGarden,x,top+.35,-2.1);
+    addCampusTree(THREE,mats,wall,x,top+.37,-2.1,1.65);
+  }
+
+  // Fit the aprons to grade below the existing treads and their landings.
+  // The uphill flight begins at the court and finishes beside the north door.
+  function apron(a, b, c, d, segments) {
+    const geo = new THREE.PlaneGeometry(1,1,segments,4);
+    const pos = geo.attributes.position;
+    for (let i=0; i<pos.count; i++) {
+      const t = pos.getX(i)+.5, u = .5-pos.getY(i);
+      const at = k => (c[k]*(1-t)+d[k]*t)*(1-u) + (a[k]*(1-t)+b[k]*t)*u;
+      const [x,z] = toScene(at(0),at(1));
+      pos.setXYZ(i,x,getGroundY(x,z)+.034,z);
+    }
+    geo.computeVertexNormals();
+    addMesh(g,new THREE.Mesh(geo,mats.paving),false);
+  }
+  apron([714,2066],[745,2023],[707,2062],[740,2015],36);
+  apron([745,2023],[751,2026],[740,2015],[754,2021],6);
+  apron([727,2078],[735,2073],[726,2074],[733,2070],6);
+  for (const [e,s] of [[700,2061],[710,2051],[717,2043],[725,2030],[733,2020]]) {
+    const [x,z] = toScene(e,s);
+    addCampusTree(THREE,mats,g,x,getGroundY(x,z),z,1.84);
+  }
+}
+
 function buildYiaWings(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'yia-wings-and-wu-link';
-  // Different datums on the hill. Sharing the uphill roof turned the
-  // four-storey west wing into a tower and hid the real entrance.
-  const rings = [
-    { ring: YIA_WEST_WING_RING, bottom: 9.4, top: 13.55 },
-    { ring: YIA_WU_LINK_RING, bottom: 15.1, top: 19.3 },
-  ];
-  for (const item of rings) {
-    const wing = new THREE.Group();
-    wing.position.y = item.bottom;
-    const podiumH = item.top;
-    const height = podiumH - wing.position.y;
-    g.add(wing);
-    addMesh(wing, extrudeSurveyRing(THREE, toScene, item.ring, height, 0, mats.whiteSoft));
-    addMesh(g, extrudeSurveyRing(THREE, toScene, item.ring, 0.22, podiumH - 0.02, mats.white), false);
-    const cx = item.ring.reduce((sum, p) => sum + p[0], 0) / item.ring.length;
-    const cs = item.ring.reduce((sum, p) => sum + p[1], 0) / item.ring.length;
-    const inset = item.ring.map(([e, s]) => [cx + (e - cx) * 0.86, cs + (s - cs) * 0.86]);
-    addMesh(g, extrudeSurveyRing(THREE, toScene, inset, 0.08, podiumH + 0.18, mats.archGarden), false);
-    addYiaWingFacade(THREE, wing, mats, toScene, item.ring, height);
-    if (item.ring === YIA_WU_LINK_RING) {
-      for (const [e, s] of [[745, 2022], [737, 2033], [728, 2048], [721, 2062], [707, 2069], [700, 2080], [695, 2092]]) {
-        const [x, z] = toScene(e, s);
-        const h = wing.position.y - getGroundY(x, z) + .45;
-        addMesh(wing, cyl(THREE, .36, .42, h, mats.concreteLite, x, -h / 2, z));
-      }
-    }
-  }
+  addWuCourt(THREE,g,mats,toScene,getGroundY);
+  const ring = YIA_WEST_WING_RING;
+  const wing = new THREE.Group();
+  const bottom = 9.4, top = 13.55;
+  wing.position.y = bottom;
+  g.add(wing);
+  addMesh(wing, extrudeSurveyRing(THREE, toScene, ring, top-bottom, 0, mats.whiteSoft));
+  addMesh(g, extrudeSurveyRing(THREE, toScene, ring, .22, top-.02, mats.white), false);
+  const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+  const cs = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+  const inset = ring.map(([e,s]) => [cx+(e-cx)*.86, cs+(s-cs)*.86]);
+  addMesh(g, extrudeSurveyRing(THREE, toScene, inset, .08, top+.18, mats.archGarden), false);
+  addYiaWingFacade(THREE, wing, mats, toScene, ring, top-bottom);
 
   const base = new THREE.Group();
   base.name = 'yia-west-entrance';
   base.position.y = surveyRingGround(getGroundY, YIA_WEST_BASE, 2).minY - .5;
-  const drop = rings[0].bottom - base.position.y;
+  const drop = bottom - base.position.y;
   addMesh(base, extrudeSurveyRing(THREE, toScene, YIA_WEST_BASE, drop, 0, mats.whiteSoft));
   addYiaWingFacade(THREE, base, mats, toScene, YIA_WEST_BASE, drop);
   g.add(base);
   return g;
 }
 
-// Two hillside thresholds sit 7.4 metres apart vertically. The school-side
-// glass slot separates the ribbon-window return from the deeper lab bays.
-function buildWuHoManYuen(THREE, mats, getGroundY) {
-  return buildHillsideHall(THREE, mats, getGroundY, { ...WMY, baseM: 26.3 }, mats.whiteSoft,
-    (face, w, h, i) => {
-      const lab = i === 4 || i >= 8;
-      const cap = 3.55;
-      const podium = 8.1;
-      const pitch = (h - cap - podium) / 7;
-      panel(THREE, face, w, cap, 0.18, mats.yiaCharcoal, 0, h - cap / 2, 0.08);
-      for (let n = 1; n < 8; n++) {
-        panel(THREE, face, w, 0.055, 0.08, mats.yiaLouver, 0, h - cap * n / 8, 0.19, false);
+// The two doors sit 7.4 m apart vertically. The Station Road portal is
+// below the glazed stair slot. The uphill door opens onto the last flight.
+function addWuEntrance(THREE, face, mats, w, soffit, street) {
+  const level = street ? 0 : 4.07;
+  const lintel = level + 2.65;
+  const rise = soffit - lintel;
+  panel(THREE,face,w-.12,rise,.08,mats.wuGlass,0,lintel+rise/2,.07);
+  for (let j=-2; j<=2; j++) {
+    panel(THREE,face,.052,rise,.1,mats.archMetal,j*(w-.22)/4,lintel+rise/2,.15,false);
+  }
+  for (let y=lintel+1.2; y<soffit; y+=1.27) {
+    panel(THREE,face,w-.14,.044,.06,mats.yiaLouver,0,y,.12,false);
+  }
+  panel(THREE,face,2.46,1.74,.07,mats.yiaGlass,0,level+.87,.045,false);
+  for (const x of [-1.22,-.62,0,.62,1.22]) {
+    panel(THREE,face,.055,1.74,.08,mats.archMetal,x,level+.87,.1,false);
+  }
+  for (const x of [-1.34,1.34]) {
+    panel(THREE,face,.2,1.74,.47,mats.stonePale,x,level+.87,.24);
+  }
+  panel(THREE,face,2.88,.91,.5,mats.stonePale,0,lintel-.455,.25);
+  panel(THREE,face,3.07,.067,1.49,mats.yiaCanopy,0,lintel+.04,.78,false);
+  for (const x of [-1.4,1.4]) {
+    panel(THREE,face,.05,.07,1.5,mats.silver,x,lintel,.78);
+    panel(THREE,face,.043,.043,1.56,mats.silver,x,lintel+.52,.78).rotation.x = .58;
+  }
+}
+
+// The sloping walk has a series of glazed awnings, not a second building.
+// Step them above each landing and stop short of the exposed outer stairs.
+function addWuAwnings(THREE, face, mats, w, upper) {
+  const n = Math.ceil(w/2.8), span = w/n;
+  const drop = (upper ? 1.78 : 1.94)/n;
+  const slope = -Math.atan2(drop,span);
+  const length = Math.hypot(drop,span);
+  for (let j=0; j<n; j++) {
+    const x = (j+.5)*span-w/2;
+    const y = (upper ? 7.42 : 5.64) - (j+.5)*drop;
+    panel(THREE,face,length,.065,1.94,mats.yiaCanopy,x,y,1,false).rotation.z = slope;
+    panel(THREE,face,.07,.09,1.97,mats.archMetal,x,y-.065,1);
+    panel(THREE,face,length,.085,.08,mats.archMetal,x,y,1.95).rotation.z = slope;
+  }
+}
+
+// CUHK directory photo 154 shows individual projecting sunshades over
+// the lab windows. The short YIA return has continuous horizontal fins.
+function addWuWindows(THREE, face, mats, w, base, pitch, ribbon) {
+  const width = w - (ribbon ? .46 : 1.06);
+  const count = Math.round(width/2.75), step = width/count;
+  const rows = ribbon ? 5 : 7;
+  const rise = pitch*rows;
+  panel(THREE,face,w,.38,.64,mats.white,0,base,.31);
+  for (let j=0; j<=count; j++) {
+    const x = j*step-width/2;
+    panel(THREE,face,ribbon ? .08:.41,rise,ribbon ? .22:.44,mats.white,
+      x,base+rise/2,ribbon ? .11:.22);
+    if (j<count) {
+      panel(THREE,face,.06,rise,.09,mats.archMetal,x+step/2,base+rise/2,.13,false);
+    }
+  }
+  for (let f=0; f<rows; f++) {
+    const y = base+(f+.5)*pitch;
+    panel(THREE,face,width,pitch*.75,.1,mats.wuGlass,0,y,.06,false);
+    panel(THREE,face,width,.095,.21,mats.yiaLouver,0,y-.84,.12);
+    panel(THREE,face,width,.055,.16,mats.archMetal,0,y+.19,.13,false);
+    if (ribbon) {
+      for (const dy of [-.66,-.38,.58,.82]) {
+        panel(THREE,face,width,.055,.59,mats.archMetal,0,y+dy,.31,false);
       }
-      if (i === 3 || i === 7) {
-        const landing = i === 3 ? 0 : 4.07;
-        panel(THREE, face, w - 0.27, h - cap - landing, 0.11, mats.yiaGlass,
-          0, (landing + h - cap) / 2, 0.07, false);
-        for (const x of [-0.71, 0, 0.71]) {
-          panel(THREE, face, 0.06, h - cap - landing, 0.08, mats.archMetal,
-            x, (landing + h - cap) / 2, 0.15);
-        }
-        panel(THREE, face, w, 0.15, 0.71, mats.white, 0, landing + 1.94, 0.35);
+    } else {
+      for (let j=0; j<count; j++) {
+        const x = (j+.5)*step-width/2;
+        panel(THREE,face,step-.43,.078,.76,mats.yiaLouver,x,y+.23,.39);
+        panel(THREE,face,step-.44,.065,.32,mats.archMetal,x,y-.6,.2,false);
+      }
+    }
+  }
+  if (ribbon) {
+    panel(THREE,face,.24,pitch*2,.24,mats.white,0,base+rise+pitch,-.46);
+    panel(THREE,face,w,.31,.66,mats.white,0,base+rise,.32);
+  }
+}
+
+function buildWuHoManYuen(THREE, mats, getGroundY) {
+  const cap = 3.34, soffit = WMY.h*SCALE-cap, base = 6.45;
+  const pitch = (soffit-base)/7;
+  // Two storeys pull back above the five bands of ribbon windows.
+  const setback = {
+    bottom: base+5*pitch, top: soffit,
+    ring: [WMY.roofSurvey[0], [719,2068], ...WMY.roofSurvey.slice(3)],
+  };
+  const hall = buildHillsideHall(THREE, mats, getGroundY, { ...WMY, baseM: 26.3, setback }, mats.whiteSoft,
+    (face,w,h,i) => {
+      panel(THREE,face,w,cap,.1,mats.yiaCharcoal,0,h-cap/2,.06);
+      for (let j=1; j<12; j++) {
+        panel(THREE,face,w,.055,.1,mats.yiaLouver,0,h-cap*j/12,.14,false);
+      }
+      panel(THREE,face,w,.21,.96,mats.white,0,soffit,.46);
+      panel(THREE,face,w,base,.04,mats.wuStone,0,base/2,.021);
+      if (i===3 || i===7) {
+        addWuEntrance(THREE,face,mats,w,soffit,i===3);
         return;
       }
-      if (w < 2) return;
-      const width = w - (lab ? 1.05 : 0.35);
-      const bays = Math.max(1, Math.round(width / 2.8));
-      const step = width / bays;
-      for (let f = 0; f < 3; f++) {
-        panel(THREE, face, width, 1.65, 0.08, mats.archGlass, 0, (f + 0.56) * podium / 3, 0.05, false);
+      if (i===5) {
+        panel(THREE,face,w*.65,soffit-base,.1,mats.wuStone,w*.175,(soffit+base)/2,.055);
+        for (let j=0; j<7; j++) {
+          panel(THREE,face,w*.31,.65,.08,mats.wuGlass,-w*.31,base+(j+.5)*pitch,.065,false);
+        }
+        return;
       }
-      for (let f = 0; f < 7; f++) {
-        const y = podium + (f + 0.5) * pitch;
-        panel(THREE, face, width, pitch * 0.76, 0.09, mats.yiaGlass, 0, y, 0.06, false);
-        panel(THREE, face, width, 0.16, 0.38, mats.white, 0, y - pitch * 0.38, 0.2);
-        panel(THREE, face, width, 0.08, 0.23, mats.archMetal, 0, y + pitch * 0.12, 0.13, false);
+      if (i===4) {
+        panel(THREE,face,w-1,2.2,.11,mats.yiaFin,0,base-1.1,.09);
+        for (let j=0; j<5; j++) {
+          panel(THREE,face,w-1,.09,.17,mats.yiaLouver,0,2.64+j*.26,.13,false);
+        }
+      } else {
+        panel(THREE,face,w-.38,base-3.28,.08,mats.archGlass,0,(base+3.28)/2,.07,false);
+        if (i>=8) addWuAwnings(THREE,face,mats,w,i===8);
       }
-      const rise = h - cap - podium;
-      for (let j = 0; j <= bays; j++) {
-        const x = j * step - width / 2;
-        panel(THREE, face, lab ? 0.32 : 0.1, rise, lab ? 0.48 : 0.19, mats.white,
-          x, podium + rise / 2, lab ? 0.24 : 0.1);
-        if (j < bays) panel(THREE, face, 0.065, rise, 0.08, mats.archMetal,
-          x + step / 2, podium + rise / 2, 0.14, false);
-      }
-      panel(THREE, face, w, 0.37, 0.58, mats.white, 0, podium, 0.28);
+      addWuWindows(THREE,face,mats,w,base,pitch,i<2);
     });
+
+  // Low banks of plant parallel to the road edge in Lands Department imagery.
+  for (const [e,s] of [[732.3,2063],[739,2056],[745.7,2049],[752.4,2042]]) {
+    const rack = roofFrame(THREE,hall,WMY,e,s,4);
+    panel(THREE,rack,4.75,.16,3.65,mats.yiaLouver,0,.08,0);
+    for (const x of [-1,1]) {
+      panel(THREE,rack,1.68,.22,2.85,mats.archConcreteLite,x,.27,0);
+      for (const z of [-.66,.66]) addMesh(rack,cyl(THREE,.54,.54,.06,mats.yiaCharcoal,x,.41,z,10));
+    }
+  }
+  return hall;
 }
 
 function buildArchitectureBuilding(THREE, mats, toScene, getGroundY) {

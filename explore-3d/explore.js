@@ -1290,6 +1290,12 @@ function focusBuilding(place, query) {
     setCameraPose(runtime.camera.aspect < 1
       ? { pos: [-65,34,-46], look: [x,6.5,z], fov: 48 }
       : view);
+  } else if (place.short === 'WMY') {
+    // Show both the Station Road stairwell and the lower YIA return.
+    setCameraPose({
+      pos: [x+14,46,z+59], look: [x-3,20,z], fov: 48,
+      portrait: { pos: [x+19,52,z+82], look: [x,14,z], fov: 48 },
+    });
   } else {
     setCameraPose({ look, pos: [x + distance * 0.32, y + distance, z + distance * 0.68], fov: 48 });
   }
@@ -2426,6 +2432,7 @@ async function boot() {
   });
   addStopCanopies(THREE, lower, surfaces);
   indexLandings(lower, surfaces);
+  surfaces.add(lower.getObjectByName('yia-wmy-court').geometry, 'terrace');
   const naUc = createNaUcLandmarks(THREE, {
     campusData,
     getGroundY,
