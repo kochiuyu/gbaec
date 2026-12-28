@@ -4,7 +4,11 @@
 // https://www.na.cuhk.edu.hk/college-life/campus-environment/
 // https://www.na.cuhk.edu.hk/college-life/facilities-and-hostels/campus-map/
 // © OpenStreetMap contributors, nodes 1716392602, 2388097875 and 7319322696.
-// Tang and Universe are approximate positions on the two sides of the lawn.
+// Sun Yat-sen, Home and The Integration use node 7319322697, way 437403503
+// and node 6970877493 respectively. The New Asia plan (F) puts Tang southeast
+// of the amphitheatre. The paths, library and lawn in the photographs constrain
+// Universe, which has no individual map pin. Both are estimates under tree cover.
+// https://commons.wikimedia.org/wiki/File:New_Asia_College_Lawn_201607.jpg
 import * as THREE from 'three';
 
 const SCALE = .55;
@@ -101,9 +105,26 @@ function confucius(g) {
   block(g,0x506961,0,1.84,-.47,.47,2.83,.12);
 }
 
-function tang(g) {
-  // Zhu Dacheng's windswept coat hangs from the arm on the west side.
-  drum(g,slate,.11,1.02,.62);
+// Keep the uphill rim exposed and extend the downhill skirt to the bank.
+function roundBase(g, ground, colour, radius, top) {
+  let low = 0, high = 0;
+  for (let i=0; i<16; i++) {
+    const a = i*Math.PI/8;
+    const h = ground(radius*Math.cos(a),radius*Math.sin(a));
+    low = Math.min(low,h);
+    high = Math.max(high,h);
+  }
+  g.position.y += SCALE*high;
+  const depth = high-low+top+.15;
+  drum(g,colour,top-depth/2,radius,depth);
+}
+
+function tang(g, ground) {
+  // Chu Tat Shing's windswept coat and the concentric stepped plinth.
+  g.rotation.y = .49;
+  roundBase(g,ground,granite,1.59,.085);
+  drum(g,0x918f86,.158,1.22,.146);
+  drum(g,slate,.326,1.02,.192);
   drum(g,bronze,.445,.84,.07);
   for (const s of [-1,1]) {
     oval(g,bronze,s*.16,.554,s*.19,.13,.085,.263);
@@ -250,6 +271,218 @@ function universe(g, ground, barrier) {
   }
 }
 
+// CUHK landmark gallery 18–21 (United College) and 31 (The Integration).
+// https://www.cuhk.edu.hk/english/js/campus/cuhk_location_db.js
+// https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/18.jpg
+const steel = new THREE.MeshStandardMaterial({color:0xc5d0da,roughness:.31,metalness:.24});
+
+function stroke(g, material, points, width) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  return mesh(g,new THREE.TubeGeometry(curve,points.length*4,width,8),material,0,0,0);
+}
+
+function glorious(g, ground, barrier) {
+  // The U folds up into 人. Sweep a rectangular section around the
+  // bend, keeping the two branches joined at the foot.
+  // https://commons.wikimedia.org/wiki/File:Glorious_United_Man.jpg
+  g.rotation.y = -1.74;
+  block(g,granite,0,-.18,0,3.8,.66,2.76);
+  const spine = new THREE.CatmullRomCurve3([
+    [-1.58,.38,.7],[-.93,1.04,.37],[-.16,1.67,.07],[.4,1.22,0],
+    [1.18,.46,-.09],[1.45,.62,-.16],[.78,1.78,-.27],[.89,2.55,-.42],[.67,3.58,-.47],
+  ].map(v => new THREE.Vector3(...v)));
+  const sections = [], triangles = [];
+  for (let i=0; i<=48; i++) {
+    const p = spine.getPointAt(i/48), t = spine.getTangentAt(i/48);
+    const n = new THREE.Vector3(-t.y,t.x,0).normalize();
+    const b = new THREE.Vector3().crossVectors(t,n);
+    for (const [u,v] of [[-.3,-.38],[.3,-.38],[.3,.38],[-.3,.38]]) {
+      sections.push(...p.clone().addScaledVector(n,u).addScaledVector(b,v).toArray());
+    }
+    for (let j=0; i && j<4; j++) {
+      const a = 4*i+j, c = 4*i+(j+1)%4;
+      triangles.push(a-4,c-4,c, a-4,c,a);
+    }
+  }
+  const end = sections.length/3-4;
+  triangles.push(0,2,1,0,3,2,end,end+1,end+2,end,end+2,end+3);
+  const ribbon = new THREE.BufferGeometry();
+  ribbon.setAttribute('position',new THREE.Float32BufferAttribute(sections,3));
+  ribbon.setIndex(triangles);
+  const folded = ribbon.toNonIndexed();
+  folded.computeVertexNormals();
+  mesh(g,folded,steel,0,0,0);
+  barrier(0,0,1.9,1.38,g.rotation.y,true);
+}
+
+function om(g, ground, barrier) {
+  g.rotation.y = -1.24;
+  drum(g,slate,-.06,.68,.48);
+  oval(g,steel,0,.32,0,.23,.23,.23);
+  drum(g,steel,1.01,.085,1.16);
+  const fork = new THREE.Shape();
+  fork.moveTo(-.44,4.43).lineTo(-.44,1.94);
+  fork.absarc(0,1.94,.44,Math.PI,2*Math.PI,false);
+  fork.lineTo(.44,4.43).lineTo(.24,4.43).lineTo(.24,1.94);
+  fork.absarc(0,1.94,.24,0,-Math.PI,true);
+  fork.lineTo(-.24,4.43);
+  mesh(g,new THREE.ExtrudeGeometry(fork,{depth:.23,bevelEnabled:false}),steel,0,0,-.115);
+  barrier(0,0,.68,.68);
+}
+
+function cosmos(g, ground, barrier) {
+  drum(g,granite,-.08,.81,.43);
+  drum(g,steel,.22,.52,.19);
+  drum(g,slate,.85,.43,1.12);
+  drum(g,steel,1.49,.18,.29);
+  // Incline three bands around a common axis, a third of a turn apart.
+  for (const turn of [0,2*Math.PI/3,4*Math.PI/3]) {
+    const ring = mesh(g,new THREE.CylinderGeometry(.956,.956,.235,56,1,true),
+      steel,0,2.39,0);
+    ring.rotation.set(.59,0,turn,'ZXY');
+    const inner = mesh(ring,ring.geometry,steel,0,0,0);
+    inner.scale.set(-.94,1,.94);
+    for (const y of [-.1175,.1175]) {
+      mesh(ring,new THREE.RingGeometry(.898,.956,56),steel,0,y,0).rotation.x = -Math.sign(y)*Math.PI/2;
+    }
+  }
+  barrier(0,0,.81,.81);
+}
+
+function release(g, ground, barrier) {
+  block(g,slate,0,.06,0,1.89,.19,1.89);
+  // Cast lobes split away from a dark, exposed centre. Close each
+  // longitude with its own radial cut instead of leaving a hollow back.
+  oval(g,0x504439,0,1.04,0,.48,.48,.48);
+  const shell = new THREE.Group();
+  shell.position.y = 1.04;
+  shell.rotation.z = .51;
+  g.add(shell);
+  for (let i=0; i<5; i++) {
+    const part = new THREE.Group();
+    shell.add(part);
+    part.rotation.y = 2*i*Math.PI/5;
+    const start = .38 + .13*(i%3), end = 2.88 - .19*(i%2);
+    const shape = new THREE.SphereGeometry(.87,10,14,-.52,1.04,start,end-start);
+    mesh(part,shape,0x975633,-.075,0,0);
+    for (const angle of [-.52,.52]) {
+      const face = mesh(part,new THREE.RingGeometry(0,.87,14,1,Math.PI/2+start,end-start),
+        patina,-.075,0,0);
+      face.rotation.y = angle;
+      if (angle < 0) face.scale.z = -1;
+    }
+    for (const angle of [start,end]) {
+      const cap = mesh(part,new THREE.CircleGeometry(.87*Math.sin(angle),10,Math.PI-.52,1.04),
+        bronze,-.075,.87*Math.cos(angle),0);
+      cap.rotation.x = -Math.PI/2;
+      if (angle === end) cap.scale.z = -1;
+    }
+  }
+  drum(g,slate,.2,.35,.18);
+  barrier(0,0,.945,.945,0,true);
+}
+
+function integration(g, ground, barrier) {
+  drum(g,granite,-.12,2.14,.53);
+  // Complementary profiles in the two halves of a polished oval.
+  for (const side of [-1,1]) {
+    const half = new THREE.Group();
+    half.scale.x = side;
+    g.add(half);
+    const profile = new THREE.Shape();
+    profile.moveTo(.18,.16).bezierCurveTo(1.87,.06,1.87,3.42,.18,3.34);
+    profile.lineTo(.18,2.52).lineTo(.36,2.2).lineTo(.25,2.05).lineTo(.04,1.76)
+      .lineTo(.26,1.71).lineTo(.18,1.54).lineTo(.29,1.46).lineTo(.22,1.29)
+      .lineTo(.42,1.18).lineTo(.44,.87).lineTo(.18,.78);
+    mesh(half,new THREE.ExtrudeGeometry(profile,{depth:.42,bevelSize:.078,bevelThickness:.19,
+      bevelSegments:4}),side > 0 ? steel : bronze,0,.1,-.21);
+  }
+  barrier(0,0,1.6,.46,0,true);
+}
+
+// https://www.shho.cuhk.edu.hk/about/college-identity/
+// https://www.shho.cuhk.edu.hk/campus-guided-tour-chu-tat-shings-sculptures-at-cuhk/
+function home(g, ground, barrier) {
+  g.rotation.y = -1.4;
+  block(g,slate,0,.14,0,2.42,.36,2.42);
+  block(g,0x302f34,0,.9,0,1.91,1.17,1.91);
+  block(g,0x58575b,0,1.51,0,2.05,.09,2.05);
+  const ink = 0x383638;
+  // The brush doubles back and over itself in depth.
+  stroke(g,ink,[[-1.16,3.68,.06],[-1.22,3.37,.09],[-.93,3.42,.1],[.27,3.91,0],
+    [1,3.85,-.12],[.7,3.5,-.18],[-.66,2.93,.08],[-.19,3.55,.11],[.22,4.37,.06],
+    [.09,4.46,0],[-.15,4.12,-.05],[.05,3.49,-.09],[.28,2.55,0],[.12,1.72,.06],
+    [-.35,1.63,.14],[-.33,2.13,.21],[.41,2.61,.11],[1.02,2.56,0],[1.33,2.18,-.06]],.074);
+  stroke(g,ink,[[-.74,2.31,-.1],[.21,2.99,.19],[.45,3.23,.08],[-.03,3.23,-.17],[-.67,3.02,-.08]],.067);
+  stroke(g,ink,[[-.49,1.96,.12],[-.13,2.53,.02],[.48,2.95,-.06]],.062);
+  barrier(0,0,1.21,1.21,g.rotation.y,true);
+}
+
+function zhong(g, ground, barrier) {
+  // Three independent 人 forms. CUHK Alumni Magazine, December 2006.
+  // https://commons.wikimedia.org/wiki/File:CUHK_ChungChiTong.JPG
+  for (const [x,z,h,a] of [[0,1.3,4.45,0],[-1.69,-1,3.54,-.36],[1.69,-1,3.54,.36]]) {
+    const arch = new THREE.Group();
+    g.add(arch);
+    arch.position.set(x,ground(x,z),z);
+    arch.rotation.y = a;
+    const shape = new THREE.Shape();
+    shape.moveTo(-1.12,-.24).quadraticCurveTo(-.12,1.87,-.08,h)
+      .lineTo(.08,h).quadraticCurveTo(.11,1.84,1.12,-.24)
+      .lineTo(.88,-.24).lineTo(0,1.65).lineTo(-.88,-.24);
+    mesh(arch,new THREE.ExtrudeGeometry(shape,{depth:.25,bevelEnabled:false}),0x393937,0,0,-.125);
+    barrier(x,z,1.09,.13,a,true);
+  }
+}
+
+function seated(g, colour, crossLegged) {
+  cast(g,colour,[[.63,.42,.3],[.89,.36,.27],[1.39,.41,.26],[1.53,.26,.19],[1.63,.13,.13]]);
+  portrait(g,colour,1.8,true);
+  for (const s of [-1,1]) {
+    const x = s*.183;
+    if (crossLegged && s > 0) {
+      stroke(g,colour,[[x,.71,.09],[-.04,.84,.45],[-.2,.87,.73],[-.33,.65,.8],[-.54,.34,.89]],.134);
+      oval(g,colour,-.564,.28,.945,.128,.096,.24).rotation.y = -.45;
+    } else {
+      oval(g,colour,x,.69,.34,.175,.183,.43);
+      oval(g,colour,x,.51,.634,.137,.428,.151);
+      oval(g,colour,x,.165,.759,.134,.096,.27);
+    }
+    oval(g,colour,s*.373,1.176,.09,.113,.362,.143).rotation.z = s*.13;
+    stroke(g,colour,[[s*.397,.94,.1],[s*.241,.93,.32],[s*.065,.93,.48]],.106);
+    oval(g,colour,s*.061,.94,.476,.104,.067,.128);
+    block(g,0x574937,s*.11,1.415,.248,.067,.292,.035).rotation.z = -s*.41;
+  }
+}
+
+function lao(g, ground, barrier) {
+  g.rotation.y = -.46;
+  roundBase(g,ground,slate,1.54,.12);
+  cast(g,bronze,[[.09,.82,.43,-.12,-.16],[.48,.51,.28,0,-.06],[.84,.33,.27]]);
+  seated(g,bronze,true);
+  barrier(0,0,1.54,1.54);
+}
+
+// https://commons.wikimedia.org/wiki/File:Dr_Li_Choh-ming%27s_statue_in_CUHK_Institue_of_Chinese_Studies.jpg
+function li(g, ground, barrier) {
+  block(g,patina,0,.045,.31,1.02,.09,1.53);
+  block(g,patina,0,.39,-.013,.83,.69,.73);
+  seated(g,0x789088,false);
+  barrier(0,.31,.51,.765,0,true);
+}
+
+function sun(g, ground, barrier) {
+  block(g,slate,0,-.06,0,1.61,.49,1.61);
+  block(g,granite,0,.876,0,.94,1.4,.94);
+  block(g,slate,0,1.607,0,1.08,.09,1.08);
+  cast(g,bronze,[[1.65,.34,.2],[2.05,.51,.25],[2.22,.42,.23],[2.32,.182,.17]]);
+  portrait(g,bronze,2.521,false);
+  oval(g,0x473224,0,2.436,.239,.082,.023,.027);
+  drum(g,bronze,2.305,.217,.09);
+  for (let i=0; i<3; i++) oval(g,bronze,0,1.84+i*.153,.246,.023,.023,.026);
+  barrier(0,0,.805,.805,0,true);
+}
+
 // offset is the map camera vector in scene units. walk is the horizontal
 // offset for a viewing spot on the lawn or the adjacent pavement.
 const sites = [
@@ -258,12 +491,35 @@ const sites = [
   { id:'na-confucius', title:'Statue of Confucius', college:'New Asia College',
     site:[428.35,1587.11], build:confucius, height:3.57, offset:[-3.3,1.35,-5.2], walk:[-.9,-3.8] },
   { id:'na-tang', title:'Statue of Tang Chun-I', college:'New Asia College',
-    site:[402,1574], build:tang, height:3, offset:[-1.35,1.24,5.85], walk:[1.4,3] },
+    site:[415.1,1579], build:tang, height:3, offset:[1.35,1.24,5.85], walk:[1.4,3] },
   { id:'na-universe', title:'Universe', college:'New Asia College',
-    site:[436,1567], build:universe, height:1.1, offset:[1.25,3.7,8.8], walk:[.5,4.5] },
+    site:[423.5,1572.2], build:universe, height:1.1, offset:[1.25,3.7,8.8], walk:[.5,4.5] },
   // Leave the full width of footway 230182603 south of the plinth.
   { id:'na-clock', title:'New Asia Clock Tower', college:'New Asia College',
     site:[526.37,1535.4], build:clock, height:8.15, offset:[-5.3,1.45,5.4], walk:[-4.8,1.3] },
+  { id:'shaw-sun', title:'Sun Yat-sen bust', college:'Shaw College',
+    site:[-263.79,1250.32], build:sun, height:2.8, offset:[2.25,1.28,5.5], walk:[1,3.25] },
+  { id:'uc-glorious', title:'Glorious United Man', college:'United College',
+    site:[-16,1588], build:glorious, height:3.7, offset:[-5.9,1.42,1.55], walk:[-3.2,.55] },
+  { id:'uc-om', title:'OM', college:'United College',
+    site:[-20.5,1573], build:om, height:4.43, offset:[-5.95,1.2,1.53], walk:[-3.19,.74] },
+  { id:'uc-cosmos', title:'Ultimate Cosmos', college:'United College',
+    site:[-16.6,1569.4], build:cosmos, height:3.4, offset:[1.8,1.05,5.82], walk:[1,3.4] },
+  { id:'uc-release', title:'Release', college:'United College',
+    site:[-14.6,1545], build:release, height:2.1, passage:true, offset:[-2.83,5.32,.32], walk:[-2.08,.2] },
+  { id:'shho-home', title:'Sculpture of Home', college:'S.H. Ho College',
+    site:[589.05,1863.7], build:home, height:4.55, deck:true, offset:[-5.85,1.12,1.66], walk:[-3.5,.61] },
+  { id:'cc-zhong', title:'众 · Zhong', college:'Chung Chi College',
+    site:[435,2041], build:zhong, height:4.45, offset:[.29,3.5,4.94], walk:[-.8,4.5] },
+  { id:'cc-lao', title:'Statue of Lao Sze-kwang', college:'Chung Chi College',
+    site:[447,2107], build:lao, height:2.1, offset:[-3.4,1.34,4.95], walk:[-1.95,2.72] },
+  { id:'ics-li', title:'Statue of Li Choh-ming', college:'Institute of Chinese Studies',
+    site:[128.55,1767.6], build:li, height:2.1, passage:true, offset:[1.18,2.76,5.22], walk:[.1,3.25] },
+  // The mall already supplies both the model and label.
+  { id:'gate', title:'Gate of Wisdom', college:'University Mall',
+    site:[91,1740], height:6.8, deck:true, offset:[14.8,3.1,3.21], walk:[9.5,0] },
+  { id:'integration', title:'The Integration', college:'Eastern campus',
+    site:[951.32,1480.09], build:integration, height:3.54, deck:true, offset:[.95,1.08,5.89], walk:[.2,3.2] },
 ];
 
 export const isOutdoorArt = id => sites.some(site => site.id === id);
@@ -275,35 +531,37 @@ export function createOutdoorArt(surveyToScene, surfaces, eye) {
   // used by the wall index. Keep Ground view outside their footprints.
   const barriers = [];
   const labels = [], views = [];
-  for (const {id,title,college,site,build,height,offset,walk} of sites) {
+  for (const {id,title,college,site,build,height,offset,walk,passage,deck} of sites) {
     const [x,z] = surveyToScene(...site);
-    const y = surfaces.terrain(x,z);
+    const floor = (u,v) => surfaces.height(u,v,Infinity,passage ? 'passage' : null);
+    const y = deck || passage ? floor(x,z) : surfaces.terrain(x,z);
+    const u = x+walk[0], v = z+walk[1];
+    const eyeY = floor(u,v)+eye;
     const g = new THREE.Group();
     g.name = id;
     g.position.set(x,y,z);
     g.scale.setScalar(SCALE);
     const ground = (u,v) => (surfaces.terrain(x+u*SCALE,z+v*SCALE)-y)/SCALE;
     function barrier(dx,dz,w,d,angle=0,rect=false) {
-      barriers.push({ x:x+dx*SCALE, z:z+dz*SCALE, y:y+ground(dx,dz),
+      barriers.push({ x:x+dx*SCALE, z:z+dz*SCALE, y:y+(deck || passage ? 0 : SCALE*ground(dx,dz)),
         rect, w:w*SCALE+.1, d:d*SCALE+.1, cos:Math.cos(angle), sin:Math.sin(angle) });
     }
-    build(g, ground, barrier);
+    build?.(g, ground, barrier);
     if (build === terrace) {
       terraceSteps(root,x,z,surfaces);
       barrier(0,0,5.93,2.275,g.rotation.y,true);
     }
     if (build === clock) barrier(0,0,1.095,1.095,0,true);
-    if (build === tang) barrier(0,0,1.02,1.02);
+    if (build === tang) barrier(0,0,1.59,1.59);
     if (build === confucius) barrier(0,0,.92,.8,0,true);
-    root.add(g);
-    const look = [x,y+height*SCALE*.51,z + (build === universe ? -1.3 : 0)];
-    const u = x+walk[0], v = z+walk[1];
+    if (build) root.add(g);
+    const look = [x,g.position.y+height*SCALE*.51,z + (build === universe ? -1.3 : 0)];
     const pos = look.map((n,i) => n+offset[i]);
-    labels.push({ id, text:title, pos:[x,y+height*SCALE+.45,z], priority:14, band:'mid' });
+    if (build) labels.push({ id, text:title, pos:[x,g.position.y+height*SCALE+.45,z], priority:14, band:'mid' });
     views.push({
       id, title, kicker:college, help:title+' · '+college, campus:true, scenic:true, art:true, scene:'route', t:.7,
       orbit:{ pos, look, fov:height < 4 ? 34 : 46 },
-      walk:{ pos:[u,surfaces.height(u,v)+eye,v], look, fov:60 },
+      walk:{ pos:[u,eyeY,v], look, fov:60 },
     });
   }
   function blocks(x,z,feet) {

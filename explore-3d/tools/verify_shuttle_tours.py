@@ -713,7 +713,12 @@ def verify_ground_view(page, press, mobile):
 
 
 def verify_outdoor_art(page, press):
-    ids = ["shaw-terrace", "na-confucius", "na-tang", "na-universe", "na-clock"]
+    ids = [
+        "shaw-terrace", "na-confucius", "na-tang", "na-universe",
+        "na-clock", "shaw-sun", "uc-glorious", "uc-om",
+        "uc-cosmos", "uc-release", "shho-home", "cc-zhong",
+        "cc-lao", "ics-li", "gate", "integration",
+    ]
     for key in ids:
         press("#drawer-toggle")
         press(f'#waypoint-list [data-id="{key}"]')
@@ -727,7 +732,22 @@ def verify_outdoor_art(page, press):
         press('#walk-preset')
         result = page.evaluate("""() => {
           const p = cam.position, start = p.clone();
-          const clean = !nearWall(p.x,p.z,p.y-1.62,p.y);
+          const feet = p.y - 1.62;
+          const clean = !nearWall(p.x,p.z,feet,p.y)
+            && (!solidWall(...sceneToSurvey(p.x,p.z),.22) || surfaces.inPassage(p.x,p.z,feet))
+            && Math.abs(surfaces.walk(p.x,p.z,feet)-feet) < .02;
+          if (state.waypointId === 'integration') {
+            // Trace across the paved disk to its circular walk.
+            const [x,z] = surveyToScene(951.32,1480.09);
+            const centre = surfaces.height(x,z);
+            for (let i=0; i<32; i++) {
+              const theta = Math.PI*i/16;
+              for (let r=0; r<3.65; r+=.09) {
+                const h = surfaces.height(x+r*Math.sin(theta),z+r*Math.cos(theta));
+                if (Math.abs(h-centre) > .04) throw Error('Gap in Integration court');
+              }
+            }
+          }
           state.stick.z = 1;
           for (let i=0; i<8; i++) stepWalk(.025);
           const advance = start.distanceTo(p);
@@ -751,7 +771,7 @@ def verify_outdoor_art(page, press):
         press('[data-mode="orbit"]')
         assert page.evaluate("id => state.mode === 'orbit' && state.waypointId === id", key)
     press('#full-campus')
-    print('All five outdoor art views, Ground view starts and map returns passed')
+    print(f'All {len(ids)} outdoor art views, Ground view starts and map returns passed')
 
 
 def verify(browser, port, mobile):

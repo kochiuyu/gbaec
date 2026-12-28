@@ -22,7 +22,7 @@ import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campu
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
-import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js';
+import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=2';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
@@ -1114,7 +1114,6 @@ function campusJumpId(id) {
     stadium: 'sports',
     'haddon-cave': 'sports',
     mall: 'mall',
-    gate: 'mall',
     library: 'mall',
     science: 'science-eng',
     lsk: 'mall',
@@ -2409,6 +2408,7 @@ async function boot() {
     getGroundY,
     sampler: campusSampler,
   });
+  indexLandings(naUc, surfaces);
   indexLandings(shawWest, surfaces);
   await loading(7, 'Adding Science Park and the waterfront');
   landmarkRoot = new THREE.Group();

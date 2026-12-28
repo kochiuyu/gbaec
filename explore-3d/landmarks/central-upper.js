@@ -2494,6 +2494,10 @@ function buildStudiesCourt(THREE, mats, getGroundY, mallY) {
   const [x, z] = surveyToScene(...CHINESE_STUDIES.anchor);
   court.position.set(x - institute.position.x, 0, z - institute.position.z);
   institute.add(court);
+  // West gallery of the open court. Keep the passage inside the narrow
+  // strip between the colonnade and the lotus pond.
+  box(THREE, court, 1.35, .12, 7.86, mats.limestoneLite, -5.91, .06, 0, false)
+    .userData.walkDeck = 'passage';
   box(THREE, court, 10.2, 0.15, 6.05, mats.stoneRim, 0, 0.22, 0, false);
   box(THREE, court, 9.74, 0.08, 5.61, mats.lotusWater, 0, 0.3, 0, false);
   addLotusPads(THREE, court, mats, 0, 0.37, 0, 15);
