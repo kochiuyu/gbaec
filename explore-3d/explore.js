@@ -15,7 +15,7 @@ import {
   prepareCorridor,
   cameraPose,
   renderExplore,
-} from './scene/walkthrough.js?station=3';
+} from './scene/walkthrough.js?station=4';
 import { addConnections, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
@@ -26,10 +26,10 @@ import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
-import { createCampusRoutesLayer } from './routes-layer.js?ground=1';
+import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?parking=1';
-import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=14';
-import { createCampusRailway } from './campus-railway.js';
+import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=15';
+import { createCampusRailway } from './campus-railway.js?station=1';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=5';
 import {
   createHarbourCuhkExteriors,
@@ -53,7 +53,7 @@ import { createCampusCoastline } from './campus-coastline.js';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
-import { addFleetDetail } from './campus-motion.js';
+import { addFleetDetail } from './campus-motion.js?station=1';
 import { createPlaceCard } from './place-card.js?parking=1';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
 import { buildPassages } from './bridge-passages.js?indoor=5';
@@ -2320,7 +2320,12 @@ async function boot() {
   });
   surfaces = createSurfaces(campusRoot.userData.getTerrainY);
   surfaces.addRoads(campusRoads);
-  // Follow the actual floor between the terminal lanes and taxi connectors.
+  runtime.route.userData.interchange.setRoadHeight((x,z) => {
+    if (z >= 2) return .16;
+    const y = surfaces.height(x,z,Infinity,'campus-roads');
+    return Number.isFinite(y) ? y : .11;
+  });
+  // Use the raised forecourt and covered walk above the base station pad.
   const apron = campusRoot.getObjectByName('hero-pad');
   apron.updateMatrix();
   surfaces.add(apron.geometry.clone().applyMatrix4(apron.matrix), 'station');

@@ -1,4 +1,4 @@
-import { stoppingRun } from './campus-motion.js';
+import { stoppingRun } from './campus-motion.js?station=1';
 import { asphaltHeight, shuttlePath } from './shuttle-path.js';
 
 /**

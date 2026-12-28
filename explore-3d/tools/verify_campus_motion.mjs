@@ -1,6 +1,6 @@
 // Node 22+. Sweep the full bodies, not just the axle coordinates.
 import assert from 'node:assert/strict';
-import { busDistance, taxiDistance, busRoad, taxiRoad, platforms, rank, createInterchange } from '../campus-motion.js';
+import { bays, forecourt, fleet as schedule, period, createInterchange } from '../campus-motion.js';
 import { Group } from '../vendor/three.module.min.js';
 
 function hull({ x, z, yaw }, length, width) {
@@ -18,50 +18,55 @@ function separated(a,b) {
   }));
 }
 
-const sizes = [[6.72,1.71],[3.87,1.4],[6.72,1.71],[5.38,1.65],...Array(6).fill([2.92,1.18])];
-const fleet = sizes.map((_,i) => {
-  const obj = new Group();
-  obj.userData = { taxi:i>=4, wheelbase:i>=4 ? 1.68 : i===1 ? 2.12 : 3.68 };
-  return obj;
-});
+const sizes = [[6.06,1.55],[3.5,1.27],[6.06,1.55],[4.86,1.5],[2.64,1.07],[2.64,1.07]];
+const fleet = schedule.map(() => new Group());
 const simulation = createInterchange(fleet);
-const distances = [];
-for (const [road,half,size,base] of [[busRoad,1.76,sizes[0],3.68],[taxiRoad,1.25,sizes[4],1.68]]) {
-  const samples = Array.from({length: Math.ceil(road.length*10)},(_,i)=>road.pose(i/10,0));
-  let farthest = 0;
-  for (const [i] of samples.entries()) {
-    const p = road.pose(i/10,base);
-    for (const [x,z] of hull(p,...size)) {
-      let best = Infinity;
-      for (const q of samples) best = Math.min(best, (q.x-x)**2+(q.z-z)**2);
-      farthest = Math.max(farthest, Math.sqrt(best));
-    }
+const islands = bays.map(({z,slope}) => hull({x:6,z:z+slope+2.05,yaw:-Math.atan(slope)},1.52,20));
+function onApron(x,z) {
+  let inside = false;
+  for (let i=1; i<forecourt.length; i++) {
+    const [a,b] = forecourt[i-1], [u,v] = forecourt[i];
+    if ((b>z) !== (v>z) && x < a + (u-a)*(z-b)/(v-b)) inside = !inside;
   }
-  distances.push(farthest);
-  assert(farthest < half, [road.length, farthest, half]);
+  return inside;
 }
 
-const roofs = [[4,18.75],[8,23.1],[5.5,26.05]].map(([x,z]) => hull({x,z,yaw:-.19},1.55,16));
-const parked = [[-4,19.3],[6.6,21.07],[7.6,24.76],[-2,23.0]].map(([x,z],i) =>
-  hull({x,z,yaw:-Math.PI/2-.19},...sizes[[1,0,3,1][i]]));
-const trees = Array.from({length:5},(_,i) => hull({x:3+i*3.5,z:13.4+(i-2)*3.5*.19,yaw:-.19},1.8,1.8));
-for (let i=0;i<parked.length;i++) for (const r of roofs) assert(separated(parked[i],r), 'parked '+i);
-for (let frame=0;frame<=5400;frame++) {
-  simulation.update(1/30);
-  const occupied = [...roofs,...parked,...trees];
+const origin = fleet.map(o => o.position.clone());
+const previous = origin.map(p => p.clone());
+const stops = fleet.map(() => new Set());
+const excursions = fleet.map(() => new Set());
+const fps = 60;
+for (let frame=1; frame<=period*fps; frame++) {
+  simulation.update(1/fps);
+  const occupied = [...islands];
   for (const [i,mesh] of fleet.entries()) {
     const {x,z} = mesh.position;
-    const polygon = hull({x,z,yaw:mesh.rotation.y}, ...sizes[i]);
+    const polygon = hull({x,z,yaw:mesh.rotation.y}, ...sizes[schedule[i].profile]);
     for (const [j,body] of occupied.entries()) {
-      assert(separated(body,polygon), [frame,i,j,x,z]);
+      assert(separated(body,polygon), ['overlap',frame,i,j,x,z]);
     }
     occupied.push(polygon);
+    for (const [u,v] of polygon) {
+      if (v>4) assert(onApron(u,v), ['off apron',frame,i,u,v]);
+    }
+    const ds = mesh.position.distanceTo(previous[i]);
+    assert(ds < 8/fps, ['jump',frame,i,ds]);
+    if (ds < 1e-7) {
+      const lane = bays.findIndex(bay => Math.abs(bay.z+(x-5)*bay.slope-z) < .01);
+      assert(lane >= 0 && Math.abs(x-5) < 1, ['off stop',frame,i,x,z]);
+      stops[i].add(lane);
+    }
+    if (x > 80) excursions[i].add('roundabout');
+    if (z < -20 && z > -30) excursions[i].add(z > previous[i].z ? 'in' : 'out');
+    previous[i].copy(mesh.position);
   }
 }
-assert.equal(busDistance(3),platforms[0]);
-assert.equal(busDistance(32),platforms[1]);
-assert.equal(taxiDistance(0),rank);
-assert.equal(taxiDistance(1.99),rank);
-assert.equal(taxiDistance(25),rank-3*3.55);
-assert(taxiDistance(7.49) > rank);
-console.log('PASS 180 s fleet cycle, station dwell, advancing rank and swept corners', distances);
+for (const [i,mesh] of fleet.entries()) {
+  assert(mesh.position.distanceTo(origin[i]) < .001);
+  assert.equal(excursions[i].size,3);
+  assert.deepEqual([...stops[i]], [schedule[i].lane]);
+  const lane = [...stops[i]][0], profile = schedule[i].profile;
+  assert(profile >= 4 ? lane === profile-4 : profile === 1 ? lane === 2 : lane >= 3);
+}
+assert.equal(new Set(stops.flatMap(s => [...s])).size,5);
+console.log('PASS full fleet cycle, five loading lanes, roundabout, swept bodies and shelter clearance');

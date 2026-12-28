@@ -5512,6 +5512,19 @@ export function createCampusRoads(THREE, options) {
   for (const section of descent) section.samples = roadProfile(section.frames, getGroundY, section);
   matchRoadGrades(descent, 0.58);
   fitRoadMouths(sections, getGroundY);
+  // The short return from the medical centre roundabout dipped below
+  // both junctions. Span the depression between the fitted landings so
+  // a bus can cross with both axles on the deck. Keep the two mouths flat.
+  const stationReturn = sections.find(r => r.way === '230187894');
+  if (stationReturn) {
+    const { samples } = stationReturn;
+    const first = samples[0], last = samples.at(-1);
+    const run = last.frame.dist - first.frame.dist;
+    for (const { frame, h } of samples) {
+      const t = Math.max(0, Math.min(1, (frame.dist - first.frame.dist - 3) / (run - 7)));
+      h.deck = Math.max(h.deck, lerp(first.h.deck, last.h.deck, t*t*(3-2*t)));
+    }
+  }
   // Ease the service drive onto the apron before the last short joint.
   const parkingY = parkingDeck(options.getTerrainY || getGroundY);
   const stationDrive = sections.find(r => r.way === PARKING_DRIVE);
