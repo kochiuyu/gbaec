@@ -121,10 +121,11 @@ def verify_photos(page, press):
 
     gif = b64decode('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==')
     requests = []
+    verified_sites = False
 
     def photo(route):
         requests.append(route.request.url)
-        if len(requests) > 2:
+        if len(requests) > 2 and not verified_sites:
             route.fulfill(status=404, body='')
         else:
             route.fulfill(content_type='image/gif', body=gif)
@@ -160,6 +161,34 @@ def verify_photos(page, press):
         assert page.locator('#photo-open').is_disabled()
         assert page.locator('#place-to').is_enabled()
         assert page.locator('#place-card').evaluate('el => el.scrollWidth <= el.clientWidth')
+        verified_sites = True
+        press('#drawer-toggle')
+        page.fill('#building-search', '高锟楼')
+        page.press('#building-search', 'Enter')
+        page.evaluate('frame()')
+        page.wait_for_selector('#photo-open canvas')
+        assert 'G43' in page.locator('#place-detail').inner_text()
+        assert 'campus-map.pdf' in page.locator('#place-resources a').first.get_attribute('href')
+        press('#photo-open')
+        assert page.locator('#photo-frame canvas').is_visible()
+        page.keyboard.press('Escape')
+        page.select_option('#map-language', 'zh-Hans')
+        assert '地政总署' in page.locator('#photo-credit').inner_text()
+        assert '理学院' in page.locator('#place-detail').inner_text()
+        assert page.locator('#place-resources a[href*="/zh-hant/faculty/"]').count() == 1
+        page.select_option('#place-room', '1')
+        page.wait_for_selector('#photo-open img')
+        assert page.locator('#photo-open canvas').count() == 0
+        press('#drawer-toggle')
+        page.fill('#building-search', 'SC L5')
+        page.press('#building-search', 'Enter')
+        page.evaluate('frame()')
+        assert page.locator('#place-room option').count() == 5
+        assert page.locator('#place-room').input_value() == '4'
+        page.wait_for_selector('#photo-open img')
+        page.select_option('#map-language', 'en')
+        assert page.locator('#photo-caption').inner_text() == 'SC L5 (2/F)'
+        assert page.locator('#place-title').inner_text() == 'Science Centre Lecture Theatres'
         page.evaluate("__explore.jumpTo('overview', {instant:true}); frame()")
     finally:
         page.unroute(pattern, photo)

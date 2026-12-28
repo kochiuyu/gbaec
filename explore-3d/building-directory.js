@@ -44,7 +44,7 @@ export function bindBuildingSearch(drawer, select, parking) {
     write(secondary, () => otherName(place));
     attribute(secondary, 'lang', () => language === 'en' ? 'zh-Hant' : 'en');
     button.append(meta, primary, secondary);
-    button.addEventListener('click', () => select(place));
+    button.addEventListener('click', () => select(place, normalize(input.value)));
     return { button, place, terms: terms(keys) };
   }
 
