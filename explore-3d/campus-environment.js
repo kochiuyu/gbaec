@@ -4,6 +4,7 @@
  * Applied on top of campus.js so landmark modules can stay untouched.
  */
 import * as THREE from 'three';
+import { addCampusRocks } from './campus-rocks.js';
 import { surveyToScene, sceneToSurvey, nearRingBounds, isParkingRoof, isDuplicateCampusShell } from './campus.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
@@ -2741,7 +2742,7 @@ function upgradeHarbour(group) {
   });
 }
 
-export function applyCampusEnvironment(campusRoot, data, onRoad) {
+export function applyCampusEnvironment(campusRoot, data, onRoad, inBuilding) {
   if (!campusRoot || !data) return campusRoot;
   const sampler = campusRoot.userData.sampler;
   const flatten = campusRoot.userData.flatten;
@@ -2749,6 +2750,9 @@ export function applyCampusEnvironment(campusRoot, data, onRoad) {
   // buildCampus has already painted the hill and its skirt. Retain the
   // bright campus palette when running in separate loading stages.
   if (!campusRoot.userData.hillsideRestored) recolorTerrain(campusRoot, data, sampler);
+  addCampusRocks(campusRoot, (e, s, ring, pad) =>
+    pointInRing(e, s, ring) && !inBuilding?.(e, s, pad) && !onRoad?.(e, s, pad) &&
+    !pointInHighwayCorridor(e, s, pad) && !pointOnCycleTrack(e, s, pad));
   addForestCanopy(campusRoot, data, sampler, flatten, onRoad);
   addCutSlopeWalls(campusRoot, data, sampler, flatten);
   // campus.js already builds articulated walls and roofs using the active

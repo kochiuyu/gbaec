@@ -29,7 +29,7 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?parking=1';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=1';
 import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=19';
 import { createCampusRailway } from './campus-railway.js?station=1';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=5';
@@ -2394,7 +2394,10 @@ async function boot() {
   const bays = routesData.stops.filter((s) => s.kind === 'shuttle').map((s) => s.survey);
   const nearPier = makeBuildingClearance(pierFootprints);
   applyCampusEnvironment(campusRoot, campusData, (east, south, pad) =>
-    nearPier(east, south, pad + 2) || onRoad(east, south, pad) || onWalk(east, south, pad) || bays.some(([e, s]) => (east - e) ** 2 + (south - s) ** 2 < 8.5 ** 2));
+    nearPier(east, south, pad + 2) || onRoad(east, south, pad) || onWalk(east, south, pad) ||
+    bays.some(([e, s]) => (east - e) ** 2 + (south - s) ** 2 < 8.5 ** 2), solidWall);
+  const rocks = campusRoot.getObjectByName('campus-rock-ledges');
+  if (rocks) surfaces.add(rocks.geometry, 'terrace');
   const lakeMesh = campusRoot.getObjectByName('lake-ad-excellentiam');
   const lakeShore = campusRoot.getObjectByName('lake-shore');
   if (lakeMesh) lakeMesh.visible = false;

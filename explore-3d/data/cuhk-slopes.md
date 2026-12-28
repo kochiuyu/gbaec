@@ -1,0 +1,16 @@
+# Campus slopes and rock
+
+The model uses the Hong Kong Civil Engineering and Development Department (CEDD) [Registered Man-made Slopes](https://portal.csdi.gov.hk/geoportal/?datasetId=cedd_rcd_1636517655915_91216) and [Boulder](https://portal.csdi.gov.hk/geoportal/?datasetId=cedd_rcd_1636520781735_27174) datasets. The simplified geometry and visual interpretation are for the campus map only.
+
+## What the map shows
+
+- The 214 cut and combined cut/retaining-wall polygons in this extract guide the colour of the ground. Steeper cuts get a stronger stone tint. The model keeps the existing surveyed surface heights. Fill slopes and standalone retaining walls do not count as rock faces.
+- The three boulder zones S7_751, S7_752 and S7_753 include size observations. Clipping the last zone to the map splits it into two polygons. Areas without recorded sizes do not generate boulders.
+- Examples include 7NE-C/C275 around the satellite receiving station, 7NE-C/C45 below United College, and 7NE-C/C14 north of the Science Centre. Lands Department aerial imagery around the [receiving station](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428469/228624.png), [United College](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428467/228624.png) and [New Asia College](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428472/228622.png) shows a mix of exposed ground and tree cover.
+- A slope record describes the landform. Tree cover, facing materials and individual rocks can vary within it. The colour, extent of visible stone and shape and position of each ledge are illustrative. The renderer chooses groups along contours on sloping ground in the boulder zones and at cuts with a recorded first slope angle of at least 52°. It checks clearance at each block and embeds its base in the terrain. Ground view uses the raised facets as solid surfaces.
+
+## Rebuilding the extract
+
+Download the [Slopes query](https://portal.csdi.gov.hk/server/rest/services/common/cedd_rcd_1636517655915_91216/MapServer/0/query?where=1%3D1&geometry=838681,830087,840031,832087&geometryType=esriGeometryEnvelope&inSR=2326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=true&outSR=2326&f=json) and [Boulder query](https://portal.csdi.gov.hk/server/rest/services/common/cedd_rcd_1636520781735_27174/MapServer/0/query?where=1%3D1&geometry=838681,830087,840031,832087&geometryType=esriGeometryEnvelope&inSR=2326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=true&outSR=2326&f=json). From this directory with Shapely installed, run `python tools/prepare_slopes.py slopes.json boulders.json`. The map reads the local extract and needs no survey service at runtime.
+
+Each row contains a feature ID, the first slope angle in degrees (null for boulder zones) and a ring in east/south metres from the harbour origin. The export uses map sheet 7NE-C, parts of at least 90 m², a minimum first slope height of 3 m and an angle of at least 30°. It simplifies cuts within 1.1 m and boulder zones within 4 m before rounding. The rendering thresholds are visual choices. Run `python tools/verify_shuttle_tours.py` to check Ground view clearance, paths, road surfaces and building footprints on desktop and touch layouts.
