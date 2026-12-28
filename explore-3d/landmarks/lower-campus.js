@@ -7,6 +7,8 @@
 
 import { seatSurveyMass, addSurveySkirt, harbourSite, buildHillsideHall, surveyRingGround, roofFrame, box as panel, boxGeometry } from './survey-building.js';
 
+import { addResearchBuildings, LAB_SITES } from './chung-chi-labs.js';
+
 const HUA_LIEN = harbourSite('hua-lien-tang', 'hua-lien', [58, 690]);
 const TANG = harbourSite('chung-chi-tang', 'chung-chi-tang', [62, 691]);
 const MING = harbourSite('ming-hua-tang', 'ming-hua', [13, 280], [611, 1966]);
@@ -2652,6 +2654,7 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
     sceneBox: sceneBoxFromSurvey([712, 1724, 826, 1918]),
   },
   { ...lowerExclusion(FIELD_ANNEX), blocksWalks: true },
+  ...LAB_SITES.map(lowerExclusion),
   lowerExclusion(SPORTS),
   lowerExclusion(KWOK),
   lowerExclusion(MING),
@@ -2697,6 +2700,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildStadium(THREE, mats, toScene, getGroundY));
   root.add(buildFieldAnnex(THREE, mats, getGroundY));
   root.add(buildHaddonCaveField(THREE, mats, toScene, getGroundY));
+  addResearchBuildings(THREE, root, mats, getGroundY);
   root.add(buildUniversitySportsCentre(THREE, mats, getGroundY));
   root.add(buildLowerCampusHostels(THREE, mats, getGroundY));
   root.add(buildMissionHalls(THREE, mats, getGroundY));

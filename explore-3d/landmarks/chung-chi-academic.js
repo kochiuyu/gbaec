@@ -1008,16 +1008,83 @@ function buildEstherLee(THREE, mats, getGroundY) {
   return g;
 }
 
+// The CDO photograph from the southeast plaza shows a two-level
+// entrance in front of the higher blocks. The campus records repeat a
+// single overall height across all four roofs. Keep the taller surveyed
+// west wing, step the central hall and use the local grade at the doors.
+function pommerenkeFront(THREE, face, mats, terracotta, span, h, i) {
+  const entry = i === 4;
+  const width = span-.28;
+  const deck = h*.45;
+  const count = Math.max(1, Math.round(width/1.57));
+  const step = width/count;
+  const right = span*.25;
+  for (let j = 0; j < count; j++) {
+    const x = step*(j-(count-1)/2);
+    const panel = entry && (j === 0 || j === count-1 || j === count-3);
+    box(THREE, face, step-.1, h-deck-.32, .1, panel ? terracotta : mats.glassDeep, x, (h+deck)/2, .06, false);
+    if (!panel) box(THREE, face, step, .08, .15, mats.metal, x, h-.86, .11, false);
+    box(THREE, face, step-.08, deck-.19, .06, mats.glassDark, x, deck*.46, .04, false);
+  }
+  for (let j = 0; j <= count; j++) {
+    box(THREE, face, .11, h-deck, .23, mats.tileWhite, step*(j-count/2), (deck+h)/2, .1);
+  }
+  box(THREE, face, span, .19, .38, mats.tileWhite, 0, h-.09, .17);
+  box(THREE, face, span, .15, .52, mats.tileWhite, 0, deck, .23);
+  if (!entry) return;
+  // West and east approaches end at different parts of the front.
+  // Fit the projected upper room over the east entrance and leave both
+  // ground-level thresholds clear.
+  for (const x of [-.69,2.78]) {
+    for (const side of [-1,0,1]) {
+      box(THREE, face, .065, 1.97, .1, mats.metal, x+side*.96, 1, .12);
+    }
+    box(THREE, face, 2.09, .1, .14, mats.tileWhite, x, 1.97, .14);
+  }
+  const w = span*.41;
+  box(THREE, face, w, .17, 1.25, mats.tileWhite, right, deck, .61);
+  box(THREE, face, w, .18, 1.25, mats.tileWhite, right, h-.09, .61);
+  box(THREE, face, w-.23, h-deck-.24, .08, mats.glassDark, right, (h+deck)/2, 1.16);
+  box(THREE, face, w-.2, 1.06, .1, terracotta, right, deck+.63, 1.24);
+  for (let j = 0; j <= 3; j++) {
+    box(THREE, face, .11, h-deck, .14, mats.tileWhite, right+(w-.1)*(j/3-.5), (h+deck)/2, 1.26);
+  }
+  for (const side of [-1,1]) {
+    box(THREE, face, .14, h-deck, 1.28, mats.tileWhite, right+side*w/2, (h+deck)/2, .63);
+  }
+}
+
 function buildPommerenke(THREE, mats, getGroundY) {
   const hub = new THREE.Group();
   hub.name = 'chung-chi-student-centres';
+  const terracotta = mat(THREE, 0xc49167);
   for (const wing of [POM, ...POM_WINGS]) {
     const north = wing.id === 'pommerenke-north';
-    const site = north ? { ...wing, baseM: 33.1 } : wing;
+    const middle = wing.id === 'pommerenke-middle';
+    const east = wing.id === 'pommerenke-east';
+    const site = north ? { ...wing, baseM: 33.1 }
+      : middle ? { ...wing, baseM: 32.8, h: 12.6 }
+      : east ? { ...wing, baseM: 27.3, h: 9.4 }
+      : wing;
     const tall = site === POM;
     const block = buildHillsideHall(THREE, mats, getGroundY, site, tall ? mats.tileWhite : mats.warm,
       (face, span, h, i) => {
-        if (tall ? i === 0 || i === 5 : site.party.includes(i)) return;
+        if (tall && (i === 0 || i === 5)) {
+          // The upper part of this party wall is exposed above the hall.
+          const base = i === 0 ? 18.37 : 13.585;
+          const rise = h - (base - face.parent.position.y);
+          for (let j = 0; j < Math.floor(rise/2.18); j++) {
+            const y = h - 1.25 - j*2.18;
+            box(THREE, face, span-.45, 1.09, .08, mats.glassDeep, 0, y, .05, false);
+            box(THREE, face, span, .14, .25, mats.tileWhite, 0, y-.61, .12);
+          }
+          return;
+        }
+        if (east && !site.party.includes(i)) {
+          pommerenkeFront(THREE, face, mats, terracotta, span, h, i);
+          return;
+        }
+        if (!tall && site.party.includes(i)) return;
         const terrace = tall ? i === 2 : i === site.front;
         academicFront(THREE, face, mats, span, h, site.floors, mats.tileWhite, mats.sandstone, {
           balcony: terrace, fins: true,
@@ -1045,7 +1112,7 @@ function buildPommerenke(THREE, mats, getGroundY) {
         }
       }
     }
-    if (site === POM_WINGS[0]) {
+    if (middle) {
       const light = roofFrame(THREE, block, site, 445, 2005, 1);
       box(THREE, light, 6.4, 0.22, 3.45, mats.tileWhite, 0, 0.11, 0);
       for (let j = -2; j <= 2; j++) {
