@@ -710,6 +710,27 @@ def verify_startup_geometry(page):
               throw Error('Discontinuous Ma On Shan waterfront at ' + [e,s]);
           }
         }
+        // Sample the actual top faces, including the narrow promenade
+        // beside Ning Tai Road. Allow for the dashes above the lane.
+        function waterfrontSurface(e, s, base, marking = base) {
+          const [x,z] = surveyToScene(e,s);
+          ray.set(v.set(x,100,z), new THREE.Vector3(0,-1,0));
+          const hit = ray.intersectObject(shoreDeck, false)[0];
+          if (!hit || ![base,marking].some(h => Math.abs(hit.point.y - (4+h)*.55) < .002))
+            throw Error('Ma On Shan surface at ' + [e,s] + ' is ' + hit?.point.y);
+        }
+        for (let s = 1750; s <= 2420; s += 25) {
+          const e = 1960 - (s - 1707) * 198 / 853;
+          waterfrontSurface(e+5,s,.26);
+          waterfrontSurface(e+10.3,s,.37,.49);
+        }
+        for (const [e,s] of [[2520,817],[2111,1328],[1955,1829],[1892,2093],[1818,2388],[1687,2851]]) {
+          waterfrontSurface(e,s,.46,.57);
+        }
+        waterfrontSurface(1937,2092,.72);
+        waterfrontSurface(1937,2070,.46);
+        waterfrontSurface(1866,2234,.44);
+        waterfrontSurface(2747,940,.43);
         const mesh = scene.getObjectByName('tolo-harbour-water'), geo = mesh.geometry;
         const indices = geo.index.array, pos = geo.attributes.position;
         const camera = new THREE.PerspectiveCamera(53, 1.4, .05, 2400);

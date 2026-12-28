@@ -84,7 +84,14 @@ function batch(parent, name, map = null) {
     mesh.userData.noCast = true;
     parent.add(mesh);
   }
-  return { face, sides, finish };
+  function slope(a, b, peak, low, high, tint) {
+    const j = positions.length / 3;
+    vertex(a, low, tint);
+    vertex(peak, high, tint);
+    vertex(b, low, tint);
+    indices.push(j, j+1, j+2);
+  }
+  return { face, sides, slope, finish };
 }
 
 // Survey rings often have narrow returns between banks of windows.
@@ -158,9 +165,17 @@ function ridge(project, scale) {
 // at the pools, so a constant easting offset would fold the path over.
 function offset(line, metres) {
   return line.map(([e, s], i) => {
-    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)];
-    const k = metres / Math.hypot(b[0] - a[0], b[1] - a[1]);
-    return [e + (b[1] - a[1]) * k, s - (b[0] - a[0]) * k];
+    const prev = line[Math.max(i - 1, 0)], next = line[Math.min(i + 1, line.length - 1)];
+    const a = Math.atan2(s - prev[1], e - prev[0]);
+    const b = Math.atan2(next[1] - s, next[0] - e);
+    if (!i || i === line.length - 1) {
+      const angle = i ? a : b;
+      return [e + metres * Math.sin(angle), s - metres * Math.cos(angle)];
+    }
+    // Intersect the two offsets, even when the adjoining spans differ
+    // greatly in length. Bound the miter at tight garden path turns.
+    const k = metres / Math.max(.5, 1 + Math.cos(a - b));
+    return [e + (Math.sin(a) + Math.sin(b))*k, s - (Math.cos(a) + Math.cos(b))*k];
   });
 }
 
@@ -246,14 +261,244 @@ function swimmingComplex(deck) {
   }
 }
 
-// Landscape-scale access through the town centre and along the southern
-// promenade. These strips are scenery and are not added to CUHK routing.
+// Centre lines in the same HK1980 survey metres as the building rings.
+// Traced against Lands Department WGS84 imagery and basemap (zoom 18),
+// with park and promenade finishes from ground photos. Scenic only.
+// Access roads around the municipal buildings, Ning Tai Road and estates.
 const ACCESS = [
-  [[2940, 975], [2722, 1022], [2632, 1065], [2536, 1092], [2506, 1096], [2488, 1083], [2442, 1067], [2402, 1065], [2389, 1080]],
-  [[2208, 1738], [2196, 1810], [2160, 1837], [2110, 1819], [2050, 1811], [2034, 1854], [2024, 1911], [2017, 1972], [1998, 2115]],
-  [[1906, 2093], [1916, 2104], [1961, 2110], [2018, 2118], [2057, 2141], [2088, 2159], [2115, 2162]],
-  [[1906, 2093], [1881, 2210], [1844, 2374], [1820, 2469], [1791, 2560], [1760, 2670], [1738, 2758], [1695, 2847]],
+  [[2437,931],[2420,939],[2410,955],[2361,1029],[2356,1044],[2361,1063],[2369,1073],[2430,1110],[2449,1116],[2470,1113],[2553,1089],[2631,1068],[2672,1053],[2725,1031],[2830,1002],[2954,965],[3009,951],[3033,945],[3072,938],[3111,939],[3167,950]],
+  [[2553,1089],[2521,984],[2509,967],[2456,936],[2437,931]],
+  [[3009,951],[3046,1080]],
+  [[2546,1092],[2581,1206]],
+  [[2204,1853],[2160,1841],[2108,1824],[2073,1815],[2053,1820],[2039,1838],[2029,1868],[2009,1954],[1986,2019],[1968,2050],[1955,2078]],
+  [[1957,2102],[1983,2114],[2019,2134],[2078,2147],[2118,2142]],
+  [[1916,2097],[1904,2132],[1880,2182],[1866,2234],[1846,2318],[1829,2388],[1811,2461],[1799,2518],[1784,2580],[1762,2659],[1740,2745],[1720,2801],[1698,2851],[1667,2912],[1632,2968],[1604,3010],[1563,3069],[1535,3107],[1530,3122],[1538,3137],[1566,3158]],
+  [[1998,1986],[2030,1985],[2111,2014],[2126,2009],[2166,1928],[2204,1853]],
+  [[2015,1619],[2228,1733],[2250,1721]],
+  [[1866,2234],[1946,2256],[1972,2268],[1976,2289],[1946,2386],[1930,2405],[1899,2401],[1829,2388]],
+  [[1806,2484],[1888,2505],[1928,2523],[1958,2553],[1975,2587],[1981,2620],[1975,2678],[1962,2741],[1940,2804]],
+  [[1775,2613],[1904,2664],[1912,2677],[1908,2716],[1859,2828],[1844,2845],[1825,2846],[1720,2801]],
+  [[1912,2677],[1937,2585],[1958,2568],[1968,2572]],
+  [[1844,2845],[1875,2820],[1914,2806],[1940,2804]],
 ];
+
+// Ma On Shan Park and smaller gardens towards Tai Shui Hang.
+const PATHS = [
+  [[2753,836],[2752,852],[2748,907]],
+  [[2651,801],[2665,823],[2678,850],[2711,861],[2750,873],[2799,860],[2804,843],[2793,822],[2786,815],[2805,798]],
+  [[2623,801],[2634,806]],
+  [[2634,806],[2658,825],[2666,851],[2659,865],[2642,865]],
+  [[2642,865],[2626,842],[2621,820],[2634,806]],
+  [[2663,843],[2679,873],[2669,891],[2678,912],[2659,932],[2668,952],[2688,957],[2716,948]],
+  [[2678,912],[2691,912],[2704,928],[2714,934]],
+  [[2711,861],[2692,885],[2706,904],[2723,913]],
+  [[2783,942],[2811,928],[2829,906],[2823,884],[2804,878],[2799,861]],
+  [[2777,961],[2790,983],[2803,980],[2815,970],[2833,968],[2838,946],[2830,934],[2829,907]],
+  [[2803,878],[2780,893],[2770,918]],
+  [[2823,884],[2838,853],[2876,843],[2882,845]],
+  [[2747,975],[2746,1024]],
+  [[2689,964],[2686,978],[2700,1017],[2700,1041]],
+  [[2240,1086],[2246,1113],[2250,1132],[2265,1144],[2293,1139],[2311,1145],[2321,1184],[2340,1197],[2371,1185],[2389,1201],[2393,1231],[2412,1247],[2448,1235],[2461,1253]],
+  [[2240,1086],[2391,1183],[2450,1214],[2461,1253],[2477,1265]],
+  [[2284,1117],[2298,1145],[2310,1193]],
+  [[1918,1964],[1947,1969],[1972,1981],[1974,2002],[1956,2031],[1937,2049],[1919,2058],[1902,2061]],
+  [[1902,2050],[1925,2010],[1952,2003],[1960,2017],[1956,2032]],
+  [[1956,2032],[1929,2031],[1925,2010],[1936,1980],[1952,1983],[1956,1996],[1952,2003]],
+  [[1928,1941],[1947,1945],[1963,1958],[1973,1954],[1983,1966],[1977,1976],[1958,1963],[1945,1968]],
+  [[2015,1577],[2041,1593],[2061,1614],[2093,1626],[2111,1621],[2124,1632],[2146,1632],[2165,1609],[2197,1592],[2260,1619]],
+  [[2006,1614],[2111,1659],[2156,1687],[2220,1730]],
+  [[2114,1624],[2129,1669]],
+  [[2724,790],[2733,800],[2745,807],[2767,807],[2785,798]],
+  [[2736,804],[2718,819],[2711,861]],
+  [[2775,805],[2786,815]],
+  [[2668,952],[2646,961],[2636,962]],
+  [[2691,913],[2700,955],[2689,964]],
+  [[2680,850],[2700,850],[2711,861]],
+  [[1902,2061],[1900,2059]],
+  [[1983,1966],[2003,1983]],
+  [[2220,1730],[2228,1733]],
+];
+
+// Independent cycle alignment behind the waterfront pedestrian strip.
+const CYCLE = [
+  [2994,903],[2886,846],[2788,798],[2763,783],[2750,781],
+  [2458,827],[2449,831],[2383,901],[2342,947],[2308,991],
+  [2272,1040],[2253,1073],[2237,1101],[2204,1164],[2152,1250],
+  [2111,1328],[2082,1396],[2055,1467],[2028,1543],[2007,1611],
+  [1986,1703],[1955,1829],[1935,1913],[1917,1986],[1900,2059],
+  [1892,2093],[1878,2137],[1866,2185],[1854,2234],[1835,2318],
+  [1818,2388],[1801,2461],[1788,2518],[1773,2580],[1752,2659],
+  [1729,2745],[1709,2801],[1687,2851],[1657,2912],[1622,2968],
+  [1594,3010],[1553,3069],[1525,3107],[1520,3124],[1527,3141],
+  [1548,3158],
+];
+
+// Walk the line at fixed metre intervals. Carry spacing through bends
+// so dashes and street furniture never bunch up at survey vertices.
+function along(line, spacing, visit) {
+  let d = spacing / 2;
+  for (let i = 1; i < line.length; i++) {
+    const [x, z] = line[i - 1];
+    const dx = line[i][0] - x, dz = line[i][1] - z;
+    const length = Math.hypot(dx, dz);
+    for (; d < length; d += spacing) {
+      visit(x + dx*d/length, z + dz*d/length, Math.atan2(dz, dx));
+    }
+    d -= length;
+  }
+}
+
+function nearLine(x, z, line, radius) {
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = line[i-1], dx = line[i][0] - a, dz = line[i][1] - b;
+    const t = THREE.MathUtils.clamp(((x-a)*dx + (z-b)*dz) / (dx*dx + dz*dz), 0, 1);
+    if ((x-a-t*dx)**2 + (z-b-t*dz)**2 < radius**2) return true;
+  }
+  return false;
+}
+
+function rectangle(x, z, length, width, yaw) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v]) => [
+    x + (u*length*c - v*width*s)/2, z + (v*width*c + u*length*s)/2,
+  ]);
+}
+
+function addPromenade(deck, front, strip) {
+  const white = 0xfff6dc;
+  strip(front, 0, 2.2, .22, 0x948e85);
+  strip(front, 2.2, 8, .26, 0xdabfa6);
+  strip(front, 3, 3.55, .35, 0x9b8677);
+  strip(front, 6.8, 7.25, .35, 0x9b8677);
+  // Low concrete base with a continuous silver handrail.
+  for (const [a,b,low,high,color] of [
+    [1.6,2.4,0,.78,0xbfbab1], [1.95,2.18,1.32,1.48,0xeae9df],
+  ]) {
+    const ring = [...offset(front, a), ...offset(front, b).reverse()];
+    deck.sides(ring, LEVEL + low, LEVEL + high, color);
+    deck.face(ring, LEVEL + high, color);
+  }
+  along(offset(front, 2), 5, (x,z,yaw) => {
+    deck.sides(rectangle(x,z,.16,.23,yaw), LEVEL + .77, LEVEL + 1.4, 0xd3d4ce);
+  });
+
+  // The blue two-way running lane is on the southern promenade.
+  // The cycle track follows its own line inland, including the pinch
+  // points by the pools and the road south of the roundabout.
+  const jog = [[2215,1102], ...front.filter(([,z]) => z >= 1142 && z <= 1707), [1785,2460]];
+  strip(jog, 7.6, 13, .24, sand);
+  strip(jog, 8.4, 11.6, .37, 0x376896);
+  along(offset(jog, 10), 4, (x,z,yaw) => {
+    deck.face(rectangle(x,z,1.65,.18,yaw), LEVEL + .49, white);
+  });
+  strip(CYCLE, -2.75, 2.75, .32, 0xccc5b2);
+  strip(CYCLE, -2.05, 2.05, .46, 0x995d50);
+  along(CYCLE, 6, (x,z,yaw) => {
+    deck.face(rectangle(x,z,2.6,.22,yaw), LEVEL + .57, white);
+  });
+
+  // Small paved overlooks north of the play areas, between the
+  // running lane and the cycle track.
+  for (const [x,z] of [[2105,1325],[2050,1458],[1942,1857]]) {
+    deck.face(oval(x,z,4,9,.32),LEVEL+.29,0xcdb395);
+    deck.face(oval(x,z,2.9,6.7,.32),LEVEL+.31,0xded4bf);
+  }
+  // Paved bays with a timber bench and lamps along the sea walk.
+  along(offset(front, 7.55), 32, (x,z,yaw) => {
+    deck.sides(oval(x,z,.125,.125,0,5), LEVEL + .2, LEVEL + 4.7, 0x465158);
+    const head = rectangle(x,z,.38,1.8,yaw);
+    deck.sides(head, LEVEL + 4.6, LEVEL + 4.85, 0x475257);
+    deck.face(head, LEVEL + 4.85, 0x6b7475);
+  });
+  along(offset(front, 6.6), 64, (x,z,yaw) => {
+    const seat = rectangle(x,z,3.4,.8,yaw);
+    deck.sides(seat, LEVEL + .3, LEVEL + .84, 0x80604b);
+    deck.face(seat, LEVEL + .84, 0xb98959);
+    deck.sides(rectangle(x+.37*Math.sin(yaw),z-.37*Math.cos(yaw),3.4,.16,yaw),
+      LEVEL + .84, LEVEL + 1.35, 0x80563e);
+  });
+}
+
+// Marine Plaza, the circular plaza and central lawn of Ma On Shan Park.
+// The blue ship masts and the pale paving are visible from the harbour.
+function addParks(deck, strip) {
+  const disc = (x,z,rx,rz,h,c,angle=0) => deck.face(oval(x,z,rx,rz,angle), LEVEL+h, c);
+  disc(2755,799,26,14,.29,0xa3cbd4);
+  disc(2755,800,18,9,.41,0x83ab55);
+  for (const [x,z,h] of [[2741,797,7],[2755,803,10],[2768,797,7]]) {
+    deck.sides(oval(x,z,1.45,1.45,0,10), LEVEL, LEVEL+1.5, 0xf3ebdb);
+    deck.sides(oval(x,z,.47,.47,0,8), LEVEL+1.5, LEVEL+h, 0x197bba);
+    deck.sides(rectangle(x,z,4,.38,0), LEVEL+h-2.4, LEVEL+h-2, 0x258ac2);
+  }
+  disc(2747,940,40,40,.21,0x97b96a);
+  disc(2752,873,27,27,.21,0xb6c87d);
+  disc(2644,838,16,26,.25,0x91b45f,-.48);
+  disc(2700,850,12,12,.28,0xd9bea1);
+  disc(1940,2008,23,34,.21,0x96bb69,.45);
+  for (const line of PATHS) {
+    // Ease garden bends while preserving the exact ends at junctions.
+    const walk = [line[0]];
+    for (let i = 1; i < line.length-1; i++) {
+      const [x,z] = line[i];
+      const [a,b] = line[i-1], [c,d] = line[i+1];
+      walk.push([.8*x+.2*a,.8*z+.2*b],[.9*x+.05*(a+c),.9*z+.05*(b+d)],
+        [.8*x+.2*c,.8*z+.2*d]);
+    }
+    walk.push(line.at(-1));
+    strip(walk,-1.8,1.8,.33,path);
+  }
+  disc(2747,940,37,37,.36,path);
+  disc(2747,940,33,33,.43,0x90b95f);
+  for (let r=22; r>=2; r-=4) {
+    disc(2752,873,r,r,.39+(.01*(22-r)),r%8===6 ? 0xdec59c : 0xac7451);
+  }
+  // Sitting-out terraces and shelters in the tree belt.
+  for (const [x,z] of [[2691,913],[2810,927],[2700,850],[1971,1960],[2370,1188]]) {
+    disc(x,z,7,7,.4,0xd8bda3);
+    for (const [a,b] of oval(x,z,3.4,3.4,0,6)) {
+      deck.sides(oval(a,b,.23,.23,0,5), LEVEL+.4, LEVEL+4, 0xe9dccc);
+    }
+    const eaves = oval(x,z,5.4,5.4,0,6);
+    for (let j=0;j<6;j++) {
+      const a = eaves[j], b = eaves[(j+1)%6];
+      deck.slope(a,b,[x,z],LEVEL+3.8,LEVEL+5.9,0xb86240);
+    }
+  }
+}
+
+function addStreets(deck, strip) {
+  const asphalt = 0x50555b;
+  const [x,z] = [1937,2092];
+  // The island is planted. Three approaches meet the outer carriageway.
+  for (const [radius,h,color] of [[29,.31,path],[27,.46,asphalt],[17,.62,path],[16,.72,0x76984c]]) {
+    deck.face(oval(x,z,radius,radius), LEVEL+h, color);
+  }
+  const streets = [...ACCESS, survey.spine];
+  for (const line of ACCESS) {
+    strip(line,-4.5,4.5,.3,0xcebfab);
+    strip(line,-3.35,3.35,.44,asphalt);
+    along(line,10,(e,s,yaw) => {
+      if (Math.hypot(x-e,z-s)<32 || streets.some(other => other !== line && nearLine(e,s,other,8))) return;
+      deck.face(rectangle(e,s,4,.26,yaw), LEVEL+.61, 0xede9de);
+    });
+  }
+  // Give the three entries a small flare at the island edge.
+  for (const [a,b] of [[1958,2073],[1962,2105],[1912,2108]]) {
+    deck.face(oval(a,b,6,6), LEVEL+.43, asphalt);
+  }
+  // Keep the main road continuous across side streets and separate
+  // the two tracks of the parallel railway from the asphalt.
+  const { spine } = survey;
+  strip(spine,-10,10,.18,0xaaa597);
+  strip(spine,0,9,.48,asphalt);
+  along(offset(spine,4.5),11,(e,s,yaw) => {
+    if (!ACCESS.some(line => nearLine(e,s,line,8))) {
+      deck.face(rectangle(e,s,4,.26,yaw), LEVEL+.61, 0xf6edcf);
+    }
+  });
+  strip(spine,-9,-1,.52,0x71797e);
+  for (const d of [-7.8,-6.2,-3.8,-2.2]) strip(spine,d-.16,d+.16,.68,0xc3c6c5);
+}
 
 function addWaterfront(deck, shore) {
   const land = [...shore, [920, 3800], [6700, 4800], [6700, -31]];
@@ -262,15 +507,9 @@ function addWaterfront(deck, shore) {
   const strip = (line, from, to, height, color) =>
     deck.face([...offset(line, from), ...offset(line, to).reverse()], LEVEL + height, color);
   const front = shore.slice(shore.findIndex(([e]) => e === 2994));
-  strip(front, 0, 3, .2, 0x958d83);
-  strip(front, 3, 9, .24, path);
-  const coping = [...offset(front, 2.2), ...offset(front, 3).reverse()];
-  deck.face(coping, LEVEL + 1.25, 0xede8da);
-  deck.sides(coping, LEVEL, LEVEL + 1.25, 0xb6b3ae);
-  strip(front, 4, 5, .45, 0xad9281);
-  strip(front, 9, 13, .25, 0xb76653);
-  strip(front, 13, 21, .18, 0x8fac66);
-  strip(front, 10.8, 11.2, .45, 0xf5dfb5);
+  addPromenade(deck, front, strip);
+  addStreets(deck, strip);
+  addParks(deck, strip);
   strip(shore.slice(6, 17), 0, 15, .22, sand);
 
   // Ma On Shan pier, park amphitheatre, swimming complex and sports
@@ -278,55 +517,26 @@ function addWaterfront(deck, shore) {
   const pier = [[3131, 737], [3137, 731], [3042, 632], [3034, 638]];
   deck.face(pier, LEVEL + .4, path);
   deck.sides(pier, -2, LEVEL + .4, 0x8e8c84);
-  deck.face(oval(2757, 800, 30, 19), LEVEL + .3, path);
-  deck.face(oval(2757, 800, 20, 13), LEVEL + .5, 0x86b8bd);
-  deck.face(oval(2754, 873, 18, 18), LEVEL + .3, sand);
-  deck.face(oval(2754, 873, 13, 13), LEVEL + .5, 0xb3906e);
-  strip([[2668,821],[2714,855],[2754,873],[2811,874],[2847,848]], -2, 2, .38, path);
-  strip([[2757, 795], [2754, 869], [2686, 935]], -3, 3, .28, path);
   swimmingComplex(deck);
   addGardens(deck);
   deck.face(track(48), LEVEL + .4, 0xbf6052);
   deck.face(track(38), LEVEL + .6, 0x92b56d);
 
-  for (const line of ACCESS) {
-    strip(line, -4, 4, .32, 0xbdb3a0);
-    strip(line, -2.9, 2.9, .44, 0x626365);
-  }
-  deck.face(oval(1906, 2093, 13, 13), LEVEL + .55, 0x626365);
-  deck.face(oval(1906, 2093, 8, 8), LEVEL + .72, 0x86a359);
-  // Parallel road and railway through the reclaimed strip.
-  const { spine } = survey;
-  strip(spine, -10, 10, .18, 0x9c9e91);
-  strip(spine, 0, 9, .36, 0x595e62);
-  strip(spine, -9, -1, .4, 0x71797e);
-  strip(spine, -6, -4, .6, 0xc3c6c5);
   return front;
 }
 
-function onAccess(x, z) {
-  return ACCESS.some(line => line.some(([a,b], i) => {
-    if (!i) return false;
-    const dx = line[i-1][0] - a, dz = line[i-1][1] - b;
-    const t = THREE.MathUtils.clamp(((x-a)*dx + (z-b)*dz) / (dx*dx + dz*dz), 0, 1);
-    return Math.hypot(x-a-t*dx, z-b-t*dz) < 9;
-  }));
-}
-
 function addTrees(town, front, deck) {
-  const row = offset(front, 17);
-  const trees = survey.trees.filter(([x,z]) => !onAccess(x,z) && !GARDENS.some(([e,s,rx,rz,yaw,h]) => {
+  const trees = survey.trees.filter(([x,z]) => !GARDENS.some(([e,s,rx,rz,yaw,h]) => {
     if (h) return false;
     const u = (x-e)*Math.cos(yaw) + (z-s)*Math.sin(yaw);
     const v = (z-s)*Math.cos(yaw) - (x-e)*Math.sin(yaw);
     return Math.hypot(u/(rx+10),v/(rz+10)) < 1;
   }));
-  for (let i = 1; i < row.length; i++) {
-    const [x, z] = row[i - 1], dx = row[i][0] - x, dz = row[i][1] - z;
-    const count = Math.round(Math.hypot(dx, dz) / 12);
-    for (let n = 0; n < count; n++) trees.push([x + dx * n / count, z + dz * n / count]);
-  }
   for (const [e, s, rx, rz] of [
+    [1937,2092,11,11],[1946,1997,26,42],[1925,2037,22,19],
+    [2266,1128,18,17],[2337,1179,30,22],[2400,1211,35,18],
+    [2650,844,34,46],[2699,811,33,21],[2776,894,25,18],
+    [2798,957,18,25],[2688,972,20,20],
     [2690,845,39,33],[2823,856,41,23],[2720,931,49,30],[2477,884,14,41],
     [2636,839,24,15],[2808,919,33,22],[2668,963,22,26],[2445,871,17,22],
     [2047,1748,22,11],[2120,1758,26,14],[1993,2020,15,44],
@@ -336,20 +546,34 @@ function addTrees(town, front, deck) {
       trees.push([e + rx * r * Math.cos(i * 2.4), s + rz * r * Math.sin(i * 2.4)]);
     }
   }
+  // Clear every planting source, including generated groves, from
+  // paths, the roundabout carriageway, lawn and plaza.
+  const clear = ([x,z]) => {
+    const r = Math.hypot(x-1937,z-2092);
+    return !(r > 12 && r < 33) && Math.hypot(x-2747,z-940)>40 &&
+      Math.hypot(x-2752,z-873)>26 && !nearLine(x,z,CYCLE,7) &&
+      !PATHS.some(line => nearLine(x,z,line,5)) &&
+      !ACCESS.some(line => nearLine(x,z,line,9));
+  };
+  const planted = trees.filter(clear);
+  along(offset(front, 15.5), 14, (x,z) => {
+    if (!nearLine(x,z,CYCLE,5.6) && !nearLine(x,z,front,14) &&
+        !PATHS.some(line => nearLine(x,z,line,4))) planted.push([x,z,0,2.9]);
+  });
   // Break up the large terrace at Bayshore Towers with raised planting
   // on either side of the pool and above the plaza entrance.
   for (const [x,z,rx,rz,angle] of [[2715,1077,13,6,-.3],[2790,1047,10,5,-.3],[2765,1080,14,4,-.35]]) {
     const bed = oval(x,z,rx,rz,angle,12);
     deck.sides(bed, LEVEL + 25, LEVEL + 26, 0x576d44);
     deck.face(bed, LEVEL + 26, 0x8eb45e);
-    for (const d of [-.55, 0, .55]) trees.push([x + d*rx*Math.cos(angle), z + d*rx*Math.sin(angle), 26]);
+    for (const d of [-.55, 0, .55]) planted.push([x + d*rx*Math.cos(angle), z + d*rx*Math.sin(angle), 26]);
   }
   const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
-    new THREE.MeshLambertMaterial(), trees.length);
+    new THREE.MeshLambertMaterial(), planted.length);
   const matrix = new THREE.Matrix4();
   const tint = new THREE.Color();
-  trees.forEach(([x, z, base = 0], i) => {
-    const r = base ? 2.6 : 4.6 + 1.5 * Math.sin(i * 67);
+  planted.forEach(([x, z, base = 0, radius], i) => {
+    const r = radius ?? (base ? 2.6 : 4.6 + 1.5 * Math.sin(i * 67));
     crowns.setMatrixAt(i, matrix.makeScale(r, r * 1.35, r).setPosition(x, LEVEL + base + r, z));
     crowns.setColorAt(i, tint.setHex([0x376e49, 0x63894a, 0x42743f, 0x396450][i % 4]));
   });
