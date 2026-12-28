@@ -239,10 +239,19 @@ function isClosed(line) {
 const WEST_CIRCUIT = '561427003';
 const SHAW_LANE = '135313707';
 const SHAW_TURN = '135313706';
-const SHAW_RETURN = { id: '195669016', points: [
-  [-290.6, 1385.1], [-292.9, 1387.9], [-296, 1389.7], [-299.6, 1390.3], [-303.1, 1389.5], [-306.2, 1387.6],
-] };
-const SHAW_CENTRE = [-299.4, 1380.2];
+// HK Lands Department orthophoto, local HK1980 east/south metres.
+// Split each circle at the actual feeder bearings. Keep the shared
+// endpoints in sync with the walk graph and Shaw shuttle leg boundaries.
+function rotaryArc([e, s], radius, start, end, steps) {
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const theta = (start + (end - start) * i / steps) * Math.PI / 180;
+    return [+(e + radius * Math.cos(theta)).toFixed(2), +(s + radius * Math.sin(theta)).toFixed(2)];
+  });
+}
+const SHAW_CENTRE = [-295.7, 1383];
+const SHAW_RETURN = { id: '195669016', points: rotaryArc(SHAW_CENTRE, 9.1, 17, 148, 5) };
+const SHAW_EAST = SHAW_RETURN.points[0];
+const SHAW_WEST = SHAW_RETURN.points.at(-1);
 const SHAW_TURN_Y = 35.62;
 const SHAW_HOSTEL_ACCESS = '230172684';
 const SHAW_ROADS = new Set([WEST_CIRCUIT, SHAW_LANE, SHAW_TURN, SHAW_RETURN.id, SHAW_HOSTEL_ACCESS]);
@@ -549,13 +558,18 @@ const SHORE_DRIVES = new Set([
 ]);
 const BIOTECHNOLOGY_SOUTH = '778031838';
 const BIOTECHNOLOGY_CIRCLE = '908022482';
-const BIOTECHNOLOGY_CENTRE = [914.1, 1365.8];
+const BIOTECHNOLOGY_CENTRE = [915.8, 1368.3];
+const BIOTECHNOLOGY_RING = [
+  ...rotaryArc(BIOTECHNOLOGY_CENTRE, 8.45, 158, 307, 9),
+  ...rotaryArc(BIOTECHNOLOGY_CENTRE, 8.45, 307, 518, 12).slice(1),
+];
+const BIOTECHNOLOGY_ENTRY = BIOTECHNOLOGY_RING[9];
 // The local packet continues straight out of the circle. Give the
 // two-way approach independent edges at the entry and exit.
 const BIOTECHNOLOGY_APPROACH = { id: '1076577837', points: [
   [903.9, 1451.3], [895.1, 1434.8], [890, 1427.9], [886, 1422.6], [882.4, 1411.4],
   [879, 1401.5], [877.2, 1394.6], [878.4, 1390.2], [881, 1387.3], [887, 1379],
-  [892.3, 1375.4], [904.7, 1369.6],
+  [892.3, 1375.4], BIOTECHNOLOGY_RING[0],
 ] };
 const BIOTECHNOLOGY_SPUR = '1017146983';
 const BIOTECHNOLOGY_ROADS = new Set([
@@ -843,21 +857,14 @@ function fitCampusRoad(id, line) {
       [956.5, 1568.2], line[5], line[6], [941.7, 1548], line[7], line[8],
     ];
   }
-  if (id === BIOTECHNOLOGY_CIRCLE) {
-    return [
-      line[0], [904, 1366.8], line[1], [905.1, 1361.2], line[2], [909.1, 1357],
-      line[3], [914.7, 1355.8], line[4], [920.1, 1357.7], line[5], [923.7, 1362.7],
-      line[6], [923.7, 1368.7], ...line.slice(7, 10), [914.5, 1375.8], line[10],
-      line[11], [906.3, 1372.2], line[0],
-    ];
-  }
+  if (id === BIOTECHNOLOGY_CIRCLE) return BIOTECHNOLOGY_RING;
   if (id === BIOTECHNOLOGY_SPUR) {
     // End the spur outside the projecting laboratory wall.
     return [line[0], [895, 1383.1], [897.3, 1389.6]];
   }
   if (id === '1017146984') {
     return [
-      line[0], [922.7, 1352.8], line[1], [932.8, 1347.1], line[2], [949.7, 1345], ...line.slice(3),
+      BIOTECHNOLOGY_ENTRY, [923.6, 1354.6], line[1], [932.8, 1347.1], line[2], [949.7, 1345], ...line.slice(3),
     ];
   }
   if (id === '135716494') {
@@ -1791,13 +1798,11 @@ function fitCampusRoad(id, line) {
     // Carry Campus Circuit West around the north corner of Hostel II.
     return line.map(([e, s]) => [e, s - 2.6 * Math.max(0, 1 - Math.hypot(e + 357, s - 1256) / 20)]);
   }
-  if (id === SHAW_TURN) {
-    return [...line.slice(0, 5), [-303.7, 1371.1], line[5], line[6], [-293.3, 1372.2],
-      line[7], [-289.5, 1378.1], line[8], line[9]];
-  }
+  if (id === SHAW_TURN) return rotaryArc(SHAW_CENTRE, 9.1, 148, 377, 12);
+  if (id === '135313708') return [...line.slice(0, -1), SHAW_EAST];
   if (id === SHAW_LANE) {
     // Give the spline a short tangent so it cannot swing into Kuo Mou.
-    return [...line.slice(0, 4), [-342, 1409.8], [-333.8, 1405.1], [-316, 1393.7], line[4]];
+    return [...line.slice(0, 4), [-342, 1409.8], [-333.8, 1405.1], [-316, 1395.4], SHAW_WEST];
   }
   return line;
 }
@@ -2400,7 +2405,7 @@ function inChakJunction(e, s) {
 function inBiotechJunction(e, s) {
   if (e < 865 || e > 963 || s < 1345 || s > 1465) return false;
   return hypot2(e, s, ...BIOTECHNOLOGY_CENTRE) < 19
-    || hypot2(e, s, 920.1, 1357.7) < 8
+    || hypot2(e, s, ...BIOTECHNOLOGY_ENTRY) < 8
     || hypot2(e, s, 892.3, 1375.4) < 8
     || hypot2(e, s, 895.1, 1434.8) < 8
     || hypot2(e, s, 903.9, 1451.3) < 12
@@ -2724,7 +2729,7 @@ function roadProfile(frames, getGroundY, opts) {
     // The service spur and the eastern lip of the Shaw Lane rotary
     // share the bridge landing. Ease back to the hillside beyond it.
     for (const { frame, h } of samples) {
-      const d = Math.hypot(frame.e + 290.6, frame.s - 1385.1);
+      const d = hypot2(frame.e, frame.s, ...SHAW_EAST);
       h.deck = Math.max(h.deck, SHAW_TURN_Y - Math.max(0, d - 4) * .13);
     }
   }
@@ -3047,7 +3052,8 @@ function emitRoundaboutIsland(buffers, frames, half, deckOf, circle, pattern) {
     prev = point;
   }
   // Only multi-lane roundabouts have a lane divider.
-  if (half >= 3.15 * SCALE && circle !== HYATT_CENTRE) {
+  if (half >= 3.15 * SCALE && circle !== HYATT_CENTRE
+      && circle !== SHAW_CENTRE && circle !== BIOTECHNOLOGY_CENTRE) {
     emitCentreDashes(buffers.white, frames, deckOf, half, 0.075, pattern);
   }
 }
@@ -4649,7 +4655,7 @@ export function createCampusRoads(THREE, options) {
       : id === FUNG_KING_HEY_SPUR || id === LEUNG_KAU_KUI_LOOP ? 2.55 * SCALE
       : id === WATER_SPORTS_CROSSING ? 2.95 * SCALE
       : id === PARK_CROSSING ? 3.25 * SCALE
-      : id === BIOTECHNOLOGY_CIRCLE ? 2.6 * SCALE
+      : id === BIOTECHNOLOGY_CIRCLE ? 3.4 * SCALE
       : id === BIOTECHNOLOGY_SPUR ? 1.95 * SCALE
       : id === BIOTECHNOLOGY_APPROACH.id ? 2.95 * SCALE
       : id === '135716494' || id === '1017146984' ? 2.45 * SCALE
@@ -4664,7 +4670,7 @@ export function createCampusRoads(THREE, options) {
       : id === BIOMEDICAL_LOOP || id === BIOMEDICAL_SERVICE ? 2.1 * SCALE
       : id === BIOMEDICAL_SOUTH ? 2.5 * SCALE
       : id === WEST_CIRCUIT ? 3.35 * SCALE
-      : id === SHAW_TURN || id === SHAW_RETURN.id ? 2.65 * SCALE
+      : id === SHAW_TURN || id === SHAW_RETURN.id ? 3.45 * SCALE
       : id === SHAW_LANE ? 2.8 * SCALE
       : id === RESIDENCE_WEST_DRIVE ? 1.82 * SCALE
       : id === RESIDENCE_LANE_ONE ? 3.35 * SCALE

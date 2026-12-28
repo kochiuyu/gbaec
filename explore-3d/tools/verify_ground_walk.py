@@ -193,7 +193,8 @@ def verify_ground_walk(page, press, mobile):
 
           // Follow full turns in Ground view, including split arcs at Shaw,
           // the hillside approach to Hall 1 and the hotel service road.
-          for (const [e,s,r] of [[-299.4,1380.2,10], [800.1,1642.6,9.5],
+          for (const [e,s,r] of [[-295.7,1383,9.1], [915.8,1368.3,8.45],
+                                 [800.1,1642.6,9.5],
                                  [90.25,1039.1,10.5], [723.31,2660.93,8.9]]) {
             const [cx,cz] = surveyToScene(e,s);
             const bed = surfaces.height(cx,cz,Infinity,'campus-road-islands');

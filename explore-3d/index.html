@@ -12,8 +12,8 @@
   {
     "imports": {
       "./campus.js": "./campus.js?hill=2",
-      "./building-planner.js": "./building-planner.js?walk=3",
-      "./campus-links.js": "./campus-links.js?walk=3",
+      "./building-planner.js": "./building-planner.js?walk=4",
+      "./campus-links.js": "./campus-links.js?walk=4",
       "./landmarks/lower-campus.js": "./landmarks/lower-campus.js?lingnan=1",
       "./landmarks/east-campus.js": "./landmarks/east-campus.js?sports=1",
       "./landmarks/central-upper.js": "./landmarks/central-upper.js?labs=1",
@@ -23,22 +23,22 @@
       "./landmarks/chung-chi-neighbours.js": "./landmarks/chung-chi-neighbours.js?quarters=1",
       "./landmarks/chung-chi-academic.js": "./landmarks/chung-chi-academic.js?laboratory=1",
       "./data/cuhk-buildings.json": "./data/cuhk-buildings.json?hotel=3",
-      "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=3",
-      "./data/cuhk-pedestrian.json": "./data/cuhk-pedestrian.json?walk=3",
+      "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=4",
+      "./data/cuhk-pedestrian.json": "./data/cuhk-pedestrian.json?walk=4",
       "three": "./vendor/three.module.min.js",
       "three/addons/": "./vendor/addons/"
     }
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?roads=11">
+  <link rel="modulepreload" href="./explore.js?roads=12">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=3">
-  <link rel="modulepreload" href="./campus-roads.js?roads=8">
+  <link rel="modulepreload" href="./campus-roads.js?roads=9">
   <link rel="modulepreload" href="./campus.js?hill=2">
   <link rel="modulepreload" href="./campus-environment.js">
   <link rel="preload" href="./data/cuhk-campus.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
-  <link rel="preload" href="./data/cuhk-routes.json" as="fetch" crossorigin>
+  <link rel="preload" href="./data/cuhk-routes.json?legs=2" as="fetch" crossorigin>
   <link rel="preload" href="./data/tolo-coastline.json" as="fetch" crossorigin>
   <link rel="preload" href="./scene/lae-cyt-footprint.json" as="fetch" crossorigin>
   <!-- Station setup awaits all six images. Fetch them alongside the modules. -->
@@ -308,7 +308,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?roads=11').catch(error => {
+    import('./explore.js?roads=12').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =
