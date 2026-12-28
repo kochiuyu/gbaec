@@ -7,15 +7,18 @@
   <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
   <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="./explore.css?controls=7">
+  <link rel="stylesheet" href="./explore.css?controls=8">
   <script type="importmap">
   {
     "imports": {
       "./building-directory.js": "./building-directory.js?lang=5",
-      "./ma-on-shan.js": "./ma-on-shan.js?waterfront=6",
+      "./ma-on-shan.js": "./ma-on-shan.js?waterfront=7",
+      "./tolo-harbour.js": "./tolo-harbour.js?park=1",
+      "./harbour-views.js": "./harbour-views.js?park=1",
+      "./data/tolo-harbour.json": "./data/tolo-harbour.json?park=1",
       "./data/ma-on-shan.json": "./data/ma-on-shan.json?estates=1",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=12",
+      "./data/map-zh.json": "./data/map-zh.json?names=13",
       "./place-card.js": "./place-card.js?lang=4",
       "./building-photos.js": "./building-photos.js?sites=4",
       "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=7",
@@ -25,7 +28,7 @@
       "./shuttle-tour.js": "./shuttle-tour.js?lang=1",
       "./shuttle-journey.js": "./shuttle-journey.js?lang=1",
       "./journey-player.js": "./journey-player.js?lang=1",
-      "./campus.js": "./campus.js?hill=5",
+      "./campus.js": "./campus.js?hill=6",
       "./building-planner.js": "./building-planner.js?walk=5",
       "./campus-links.js": "./campus-links.js?walk=7",
       "./landmarks/stop-canopies.js": "./landmarks/stop-canopies.js?site=4",
@@ -49,11 +52,11 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=20">
+  <link rel="modulepreload" href="./explore.js?art=21">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=4">
-  <link rel="modulepreload" href="./campus-roads.js?roads=19">
-  <link rel="modulepreload" href="./campus.js?hill=5">
-  <link rel="modulepreload" href="./campus-environment.js?rocks=3">
+  <link rel="modulepreload" href="./campus-roads.js?roads=20">
+  <link rel="modulepreload" href="./campus.js?hill=6">
+  <link rel="modulepreload" href="./campus-environment.js?rocks=4">
   <link rel="preload" href="./data/cuhk-campus.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-routes.json?legs=4" as="fetch" crossorigin>
@@ -227,6 +230,7 @@
         </div>
       </fieldset>
       <ol id="waypoint-list" class="waypoint-list"></ol>
+      <p class="drawer-help">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://portal.csdi.gov.hk/" target="_blank" rel="noopener">LandsD / CEDD</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen</a></p>
       <p class="drawer-help" id="mode-help">Drag to pan. Right-drag to rotate or tilt. Scroll or pinch to zoom.</p>
     </aside>
 
@@ -373,7 +377,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=20').catch(error => {
+    import('./explore.js?art=21').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

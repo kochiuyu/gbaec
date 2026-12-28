@@ -1269,6 +1269,15 @@ export function createCampusHighways(THREE, options) {
 
   const coastal = prepareFrames(TOLO_COASTAL, surveyToScene, getGroundY, toloHalf, 0.16, 7);
   const inland = prepareFrames(TOLO_INLAND, surveyToScene, getGroundY, toloHalf, 0.16, 7);
+  // Meet the two mapped Pak Shek Kok carriageways at their common
+  // platform level. The boundary DEM contains below-sea fill values.
+  for (const road of [coastal,inland]) {
+    for (const frame of road) {
+      const d = frame.s - road[0].s;
+      if (d > 130) break;
+      frame.deck = lerp(1.46*SCALE, frame.deck, d/130);
+    }
+  }
   drawCarriageway(buffers, coastal, toloHalf, { lanes: 3, edge: true });
   drawCarriageway(buffers, inland, toloHalf, { lanes: 3, edge: true });
 
