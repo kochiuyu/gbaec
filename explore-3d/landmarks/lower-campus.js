@@ -2055,27 +2055,25 @@ function buildCuhkmcApron(THREE, mats, toScene, getGroundY) {
 function buildHyattGardenTerrace(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'hyatt-garden-terrace';
-  const [x, z] = toScene(652.4, 2612.8);
-  g.position.set(x, Math.max(0.05, getGroundY(x, z) + 0.22), z);
-  addMesh(g, box(THREE, 16.8, 0.12, 14.6, mats.lawn, 0.2, 0.07, 0), false);
-  addMesh(g, box(THREE, 12.4, 0.1, 9.6, mats.poolDeck, 1.2, 0.14, 0.6), false);
-  addMesh(g, box(THREE, 12.8, 0.08, 10.0, mats.warmGranite, 1.2, 0.1, 0.6), false);
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.18, 32), mats.pool);
-  pool.scale.set(1.28, 1, 0.9);
-  pool.position.set(1.2, 0.26, 0.6);
-  pool.receiveShadow = true;
-  g.add(pool);
-  const coping = new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.14, 8, 32), mats.stonePale);
-  coping.rotation.x = Math.PI / 2;
-  coping.scale.set(1.28, 0.9, 1);
-  coping.position.set(1.2, 0.34, 0.6);
-  g.add(coping);
-  addMesh(g, box(THREE, 14.6, 0.42, 0.8, mats.hedge, 0.2, 0.32, -6.4), false);
-  addMesh(g, box(THREE, 0.8, 0.42, 12.4, mats.hedge, -7.6, 0.32, 0.2), false);
-  addMesh(g, box(THREE, 0.8, 0.42, 12.4, mats.hedge, 8.0, 0.32, 0.2), false);
-  addMesh(g, box(THREE, 15.2, 0.4, 0.32, mats.stonePale, 0.2, 0.32, 6.8), false);
-  const palms = [[-5.6, -4.4], [-5.8, 4.6], [6.4, -4.2], [6.6, 4.4]];
-  for (const [px, pz] of palms) addCampusTree(THREE, mats, g, px, 0.1, pz, 0.95, true);
+  // West pool and rounded shallow end, digitised from the aerial.
+  const water = [
+    [634.6, 2602.4], [642.1, 2600.7], [645.1, 2604.9], [650.1, 2608.7],
+    [653.2, 2613.1], [654.5, 2618.3], [652, 2621.3], [651.5, 2627.9],
+    [650.1, 2630.9], [647.4, 2631.8], [644.3, 2630.9], [642.9, 2627.9],
+  ];
+  const deck = [
+    [630, 2600], [643, 2596], [660, 2612], [661, 2624],
+    [653, 2635], [643, 2636], [639, 2629],
+  ];
+  const rim = water.map(([x, z]) => [645 + (x - 645) * 1.07, 2616 + (z - 2616) * 1.04]);
+  const y = Math.max(0, ...deck.map(point => getGroundY(...toScene(...point))));
+  addMesh(g, extrudeSurveyRing(THREE, toScene, deck, 0.58, y - 0.32, mats.poolDeck), false);
+  addMesh(g, extrudeSurveyRing(THREE, toScene, rim, 0.12, y + 0.26, mats.stonePale), false);
+  addMesh(g, extrudeSurveyRing(THREE, toScene, water, 0.06, y + 0.38, mats.pool), false);
+  for (const pt of [[633, 2601], [642, 2598], [657, 2619], [646, 2634]]) {
+    const [x, z] = toScene(...pt);
+    addCampusTree(THREE, mats, g, x, y + 0.26, z, 0.95, true);
+  }
   return g;
 }
 
