@@ -456,22 +456,6 @@ function makePalette(THREE) {
       wall: '#8d918c', glass: '#4d6d78', band: '#a8aca6', mullion: '#c5c0b6',
       floors: 8, cols: 8, recess: 0.16, ac: true,
     }),
-    msTowerFacade: facadeMat(THREE, {
-      wall: '#9a5340', glass: '#4a6a78', band: '#a8624c', mullion: '#6e4034',
-      floors: 11, cols: 6, recess: 0.2, ac: true,
-    }),
-    msHighFacade: facadeMat(THREE, {
-      wall: '#8f8a84', glass: '#4a6874', band: '#9c9892', mullion: '#6a6660',
-      floors: 11, cols: 6, recess: 0.22, ac: true,
-    }),
-    msSlabFacade: facadeMat(THREE, {
-      wall: '#7a8680', glass: '#4d6d78', band: '#8b9690', mullion: '#c5c0b6',
-      floors: 4, cols: 10, recess: 0.18, ac: true,
-    }),
-    msBrickFacade: facadeMat(THREE, {
-      wall: '#8d4a38', glass: '#4a6874', band: '#9a5644', mullion: '#6a382c',
-      floors: 11, cols: 3, recess: 0.18,
-    }),
     shhoFacade: facadeMat(THREE, {
       wall: '#f4f0e8', glass: '#5d7e8c', band: '#e8e4dc', mullion: '#b7b3aa',
       floors: 10, cols: 7, recess: 0.22,
@@ -1107,13 +1091,6 @@ function buildCwChu(THREE, mats, getGroundY) {
   return root;
 }
 
-function addMsBrickLouvers(THREE, parent, mats, w, h, x, y, z, slats = 14) {
-  box(THREE, parent, w, h, 0.1, mats.msBrick, x, y, z, false);
-  for (let i = 0; i < slats; i++) {
-    box(THREE, parent, w * 0.94, 0.045, 0.14, mats.msBrickLite, x, y - h / 2 + (i + 0.5) * (h / slats), z + 0.08, false);
-  }
-}
-
 // Lands Department rings from cuhk-campus.json, survey east/south metres.
 const MS_HIGH_RING = [
   [598, 1799], [599, 1804], [593, 1806], [595, 1821], [607, 1818],
@@ -1149,16 +1126,9 @@ export const MORNINGSIDE_BASES = [
   { id: 'morningside-dining-base', ring: MS_DINING_BASE, replaces: [25, 705] },
 ];
 
-const SHHO_HO_TIM_RING = [
-  [605, 1833], [564, 1839], [566, 1852], [597, 1847], [598, 1856], [608, 1854],
-];
-const SHHO_LEE_RING = [
-  [546, 1897], [564, 1859], [553, 1854], [535, 1891],
-];
-const SHHO_CHAN_RING = [
-  [610, 1875], [600, 1877], [601, 1880], [563, 1885], [565, 1894], [572, 1893],
-  [573, 1901], [597, 1897], [596, 1893], [603, 1893], [604, 1897], [614, 1896],
-];
+const HO_TIM_HALL = harbourSite('ho-tim-hall', 'ho-tim-hall', [215, 714], [584, 1843]);
+const LEE_QUO_WEI = harbourSite('lee-quo-wei-hall', 'lee-quo-wei-hall', [216, 693], [550, 1876]);
+const CHAN_CHUN_HA = harbourSite('chan-chun-ha-hall', 'chan-chun-ha-hall', [93, 698]);
 const SHHO_COURT_RING = [
   [562, 1865], [568, 1868], [570, 1879], [602, 1874], [597, 1847], [568, 1851],
 ];
@@ -1273,15 +1243,80 @@ function seatCoveredWing(THREE, mats, getGroundY, roof, base, lift) {
   return wing;
 }
 
+// Model the two residences independently from the dining terrace. The low
+// block sits on an inset base alongside the lane. Its lobby is one level
+// below the main slab. The high block's entrance is on the north return.
+function dressGreenberg(THREE, hall, mats, height, high) {
+  const { local } = hall.userData;
+  const floors = high ? 11 : 6;
+  const lobby = high ? 2.72 : 0;
+  const pitch = (height - lobby - 0.32) / floors;
+  local.forEach(([x, z], i) => {
+    const [u, v] = local[(i + 1) % local.length];
+    const span = Math.hypot(u - x, v - z);
+    if (span < 2) return;
+    const face = new THREE.Group();
+    face.position.set((x + u) / 2, 0, (z + v) / 2);
+    face.rotation.y = Math.atan2(z - v, u - x);
+    hall.add(face);
+    const entry = i === (high ? 1 : 9);
+    if (entry) {
+      // The recessed lower door follows the footing from (586,1795)
+      // to (594,1790.5), behind the overhang of the upper floors.
+      const door = new THREE.Group();
+      if (!high) {
+        door.position.set(0.5 * SCALE, 0, -2.25 * SCALE);
+        door.rotation.y = Math.atan2(4.5, 8);
+      }
+      face.add(door);
+      const offset = high ? 0.33 : -1.17;
+      const bottom = high ? 0.08 : -2.69;
+      const w = high ? 2.46 : 2.53;
+      box(THREE, door, w, 2.3, 0.05, mats.glassDeep, offset, bottom + 1.15, 0.03, false);
+      for (const side of [-1, 0, 1]) {
+        box(THREE, door, 0.08, 2.3, 0.05, mats.metal, offset + side * w / 2, bottom + 1.15, 0.079);
+      }
+      box(THREE, door, w + 0.16, 0.18, 0.61, mats.msConcrete, offset, bottom + 2.38, 0.29);
+    }
+    if (!high && [0, 1, 2, 10, 11].includes(i)) return;
+    const bays = Math.max(1, Math.round(span / (high ? 1.93 : 2.61)));
+    const width = (span - 0.19) / bays;
+    const rise = pitch * floors;
+    const frame = high ? mats.msFrame : mats.shhoWhite;
+    for (let j = 0; j < bays; j++) {
+      const cx = width * (j - (bays - 1) / 2);
+      const screen = high ? i === 2 || i === 3 || i === 6 : j % 3 === 1;
+      if (screen) {
+        box(THREE, face, width - 0.1, rise, 0.08, mats.msBrick, cx, lobby + rise / 2, 0.05);
+      }
+      box(THREE, face, 0.12, rise, 0.36, frame, cx - width / 2, lobby + rise / 2, 0.18);
+      for (let f = 0; f < floors; f++) {
+        const y = lobby + pitch * (f + 0.5);
+        const w = width * (screen && !high ? 0.44 : 0.79);
+        box(THREE, face, w, pitch * 0.62, 0.08, mats.glassDeep, cx, y, 0.15, false);
+        box(THREE, face, 0.06, pitch * 0.63, 0.08, mats.metal, cx, y, 0.21, false);
+        box(THREE, face, 0.39, 0.31, 0.26, mats.shhoGrey, cx + width * 0.24, y - 0.44, 0.3, false);
+      }
+    }
+    for (let f = 0; f <= floors; f++) {
+      const y = lobby + f * pitch;
+      box(THREE, face, span, 0.16, 0.47, frame, 0, y, 0.23);
+      if (high && f < floors) {
+        box(THREE, face, span, 0.09, 0.08, mats.metal, 0, y + 0.7, 0.44, false);
+      }
+    }
+  });
+}
+
 function buildMorningside(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'morningside-college';
 
-  const low = seatCoveredWing(THREE, mats, getGroundY, MS_LOW_RING, MS_LOW_BASE, 0.6);
+  const low = seatCoveredWing(THREE, { ...mats, stoneDark: mats.msGrey }, getGroundY, MS_LOW_RING, MS_LOW_BASE, 0.6);
   low.name = 'morningside-low-block';
   const lowH = 25.1 * SCALE;
-  low.add(extrudeLocalRing(THREE, low.userData.local, lowH, mats.msSlabFacade, true));
-  addRingWindows(THREE, low, low.userData.local, 0.4, lowH, 7, mats.glass, mats.msFrame);
+  low.add(extrudeLocalRing(THREE, low.userData.local, lowH, mats.shhoGrey, true));
+  dressGreenberg(THREE, low, mats, lowH, false);
   addSurveyRoof(THREE, low, mats, low.userData.local, lowH + 0.04, mats.msConcrete);
   root.add(low);
 
@@ -1289,24 +1324,8 @@ function buildMorningside(THREE, mats, getGroundY) {
   high.name = 'morningside-high-block';
   const highH = 50.9 * SCALE;
   addSurveySkirt(THREE, high, mats, high.userData.local, high.userData.ground);
-  high.add(extrudeLocalRing(THREE, high.userData.local, highH, mats.msHighFacade, true));
-  addRingWindows(THREE, high, high.userData.local, 0.45, highH, 11, mats.glassDeep, mats.msFrame);
-  // Warm terracotta stair / service bay on the west survey jog.
-  const brick = new THREE.Group();
-  // Stop on the short return at the north entry, inside the survey jog.
-  brick.position.set(-4.6, 0, 1.35);
-  box(THREE, brick, 2.15, highH * 0.98, 4.5, mats.msBrickFacade, 0, highH * 0.49, 0);
-  for (let j = 0; j < 11; j++) {
-    const y = 0.7 + j * (highH / 11);
-    box(THREE, brick, 0.08, 1.05, 1.15, mats.glassDeep, -1.12, y, 0, false);
-  }
-  addMsBrickLouvers(THREE, brick, mats, 1.7, highH * 0.68, -1.18, highH * 0.5, 0, 16);
-  high.add(brick);
-  // Glass curtain on the harbour / sports-field face.
-  box(THREE, high, 0.12, highH * 0.88, 3.6, mats.glassDeep, 5.15, highH * 0.48, 0.2, false);
-  for (let i = 0; i < 5; i++) {
-    box(THREE, high, 0.14, highH * 0.88, 0.07, mats.metal, 5.22, highH * 0.48, -1.4 + i * 0.75, false);
-  }
+  high.add(extrudeLocalRing(THREE, high.userData.local, highH, mats.msGrey, true));
+  dressGreenberg(THREE, high, mats, highH, true);
   addSurveyRoof(THREE, high, mats, high.userData.local, highH + 0.04, mats.msConcrete);
   box(THREE, high, 2.6, 1.05, 2.1, mats.msConcrete, 0.8, highH + 0.7, -0.6);
   root.add(high);
@@ -1355,41 +1374,95 @@ function buildMorningside(THREE, mats, getGroundY) {
   return root;
 }
 
+// CUHK views 158–159 show the same pale precast frames on both halls.
+// The narrow service strips and tall glass stair bay face the slope.
+function buildHoResidence(THREE, mats, getGroundY, site) {
+  const ho = site === HO_TIM_HALL;
+  const level = ho ? 61.9 : 59.8;
+  const hall = buildHillsideHall(THREE, { ...mats, stoneDark: mats.msConcrete }, getGroundY,
+    { ...site, baseM: level }, mats.shhoWhite, (face, span, h, i) => {
+      const entry = i === (ho ? 0 : 3);
+      const long = span > 14;
+      const podium = 2.35;
+      const floors = site.floors - 1;
+      const pitch = (h - podium - 0.69) / floors;
+      if (!long) {
+        if (span < 4) return;
+        for (let f = 0; f < floors; f++) {
+          box(THREE, face, span * 0.49, 0.87, 0.11, mats.glass, 0, podium + pitch * (f + 0.5), 0.07, false);
+        }
+        return;
+      }
+      const stair = Math.min(3.8, 0.17 * span);
+      const left = -span / 2 + stair;
+      const count = Math.round((span - stair) / 2.35);
+      const width = (span - stair - 0.37) / count;
+      const rise = pitch * floors;
+      const cy = podium + rise / 2;
+      box(THREE, face, stair - 0.21, rise, 0.13, mats.glassDeep, left - stair / 2, cy, 0.08, false);
+      for (let j = 1; j < 5; j++) {
+        box(THREE, face, 0.065, rise, 0.14, mats.metal, left - stair * j / 5, cy, 0.16, false);
+      }
+      for (let j = 0; j < count; j++) {
+        const x = left + width * (j + 0.5);
+        box(THREE, face, 0.12, rise, 0.28, mats.msBrickLite, x - width * 0.41, cy, 0.14);
+        box(THREE, face, 0.13, rise, 0.52, mats.white, x + width * 0.4, cy, 0.26);
+        for (let f = 0; f < floors; f++) {
+          const y = podium + (f + 0.49) * pitch;
+          box(THREE, face, width * 0.63, pitch * 0.64, 0.1, mats.glassDeep, x, y, 0.07, false);
+          box(THREE, face, width * 0.76, 0.12, 0.64, mats.white, x, y - pitch * 0.33, 0.32);
+          box(THREE, face, width * 0.71, 0.09, 0.08, mats.msFrame, x, y - 0.14, 0.59, false);
+          box(THREE, face, 0.43, 0.32, 0.33, mats.shhoGrey, x + width * 0.21, y - 0.34, 0.34, false);
+        }
+      }
+      box(THREE, face, span, 0.25, 0.78, mats.white, 0, h - 0.61, 0.39);
+      if (!entry) return;
+      const x = ho ? 8.19 : 1.01;
+      box(THREE, face, 3.55, 2.11, 0.1, mats.glassDeep, x, 1.06, 0.06, false);
+      box(THREE, face, 4.24, 0.17, 1.04, mats.shhoWhite, x, 2.2, 0.5);
+    });
+  const deck = roofFrame(THREE, hall, site, ...site.core, 0);
+  box(THREE, deck, 4.15, 0.93, 2.55, mats.shhoGrey, 0, 0.45, 0);
+  box(THREE, deck, 4.36, 0.11, 2.72, mats.white, 0, 0.97, 0);
+  return hall;
+}
+
+// Chan Chun Ha Hall has a screened upper volume above the open-looking
+// glazed entry. Keep the centre bay clear for the existing approach stairs.
+function buildChanChunHa(THREE, mats, getGroundY) {
+  const site = { ...CHAN_CHUN_HA, baseM: 54.6 };
+  return buildHillsideHall(THREE, { ...mats, stoneDark: mats.msConcrete }, getGroundY, site,
+    mats.shhoWhite, (face, span, h, i) => {
+      const entry = i === 9;
+      const ground = 2.12;
+      const rise = h - ground - 0.19;
+      if (span < 3) return;
+      const bays = Math.max(1, Math.round(span / 2.6));
+      const step = (span - 0.22) / bays;
+      box(THREE, face, span - 0.22, rise, 0.12, mats.glass, 0, ground + rise / 2, 0.08, false);
+      for (let j = 0; j <= bays; j++) {
+        box(THREE, face, 0.14, rise, 0.37, mats.shhoWhite, step * (j - bays / 2), ground + rise / 2, 0.19);
+      }
+      for (let j = 0; j < 18; j++) {
+        box(THREE, face, span - 0.16, 0.075, 0.18, mats.metal, 0,
+          ground + (j + 0.5) * rise / 18, 0.32, false);
+      }
+      if (!entry) return;
+      box(THREE, face, span, 0.16, 0.87, mats.shhoWhite, 0, ground, 0.43);
+      box(THREE, face, 5.8, ground, 0.11, mats.glassDeep, -0.11, ground / 2, 0.07, false);
+      for (const x of [-5.9, -3.2, 3.2, 5.9]) {
+        box(THREE, face, 0.25, ground, 0.28, mats.shhoGrey, x, ground / 2, 0.33);
+      }
+    });
+}
+
 function buildShHo(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'sh-ho-college';
 
-  const ho = buildSurveyHall(THREE, mats, getGroundY, {
-    id: 'ho-tim-hall',
-    ring: SHHO_HO_TIM_RING,
-    hM: 54.1,
-    floors: 15,
-    facade: mats.shhoFacade,
-    plant: true,
-    skyGarden: true,
-  });
-  root.add(ho);
-
-  const lee = buildSurveyHall(THREE, mats, getGroundY, {
-    id: 'lee-quo-wei-hall',
-    ring: SHHO_LEE_RING,
-    hM: 39.2,
-    floors: 11,
-    facade: mats.shhoFacade,
-    plant: true,
-    skyGarden: true,
-  });
-  root.add(lee);
-
-  const chan = buildSurveyHall(THREE, mats, getGroundY, {
-    id: 'chan-chun-ha-hall',
-    ring: SHHO_CHAN_RING,
-    hM: 12.8,
-    floors: 4,
-    facade: mats.shhoCreamFacade,
-  });
-  addLouvreScreen(THREE, chan, mats, 8.4, 3.4, -2.2, 2.4, 4.6, 12);
-  root.add(chan);
+  root.add(buildHoResidence(THREE, mats, getGroundY, HO_TIM_HALL));
+  root.add(buildHoResidence(THREE, mats, getGroundY, LEE_QUO_WEI));
+  root.add(buildChanChunHa(THREE, mats, getGroundY));
 
   const court = seatSurveyMass(THREE, getGroundY, SHHO_COURT_RING);
   court.name = 'shho-courtyard-podium';
@@ -1424,7 +1497,7 @@ function buildShHo(THREE, mats, getGroundY) {
   const steps = new THREE.Group();
   steps.name = 'shho-south-steps';
   const [sx, sz] = surveyToScene(586.5, 1900.2);
-  const stepGround = surveyRingGround(getGroundY, SHHO_CHAN_RING);
+  const stepGround = surveyRingGround(getGroundY, CHAN_CHUN_HA.roofSurvey);
   steps.position.set(sx, stepGround.minY, sz);
   steps.rotation.y = 8.3 * Math.PI / 180;
   for (let i = 0; i < 7; i++) {
