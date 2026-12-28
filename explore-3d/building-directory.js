@@ -32,7 +32,7 @@ export function bindBuildingSearch(drawer, select, parking) {
   const count = drawer.querySelector('#building-count');
   function entry(place) {
     const area = directory.areas[place.area];
-    const keys = [place.name, place.zh, place.code, place.short, place.aliases, ...area];
+    const keys = [place.name, place.zh, place.code, place.routeKey, place.short, place.aliases, ...area];
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.code = place.code || '';

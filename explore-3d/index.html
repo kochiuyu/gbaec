@@ -7,19 +7,21 @@
   <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
   <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="./explore.css?controls=3">
+  <link rel="stylesheet" href="./explore.css?controls=4">
   <script type="importmap">
   {
     "imports": {
-      "./building-directory.js": "./building-directory.js?lang=1",
-      "./place-card.js": "./place-card.js?lang=1",
+      "./building-directory.js": "./building-directory.js?lang=2",
+      "./language.js": "./language.js?photos=1",
+      "./data/map-zh.json": "./data/map-zh.json?names=2",
+      "./place-card.js": "./place-card.js?lang=2",
       "./ground-controls.js": "./ground-controls.js?lang=1",
       "./shuttle-trip.js": "./shuttle-trip.js?lang=1",
       "./shuttle-tour.js": "./shuttle-tour.js?lang=1",
       "./shuttle-journey.js": "./shuttle-journey.js?lang=1",
       "./journey-player.js": "./journey-player.js?lang=1",
       "./campus.js": "./campus.js?hill=4",
-      "./building-planner.js": "./building-planner.js?walk=4",
+      "./building-planner.js": "./building-planner.js?walk=5",
       "./campus-links.js": "./campus-links.js?walk=5",
       "./landmarks/lower-campus.js": "./landmarks/lower-campus.js?site=3",
       "./landmarks/east-campus.js": "./landmarks/east-campus.js?sports=1",
@@ -30,7 +32,7 @@
       "./landmarks/chung-chi-neighbours.js": "./landmarks/chung-chi-neighbours.js?quarters=1",
       "./landmarks/chung-chi-academic.js": "./landmarks/chung-chi-academic.js?laboratory=1",
       "./building-entrances.js": "./building-entrances.js?site=2",
-      "./data/cuhk-buildings.json": "./data/cuhk-buildings.json?site=3",
+      "./data/cuhk-buildings.json": "./data/cuhk-buildings.json?site=4",
       "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=5",
       "./data/cuhk-pedestrian.json": "./data/cuhk-pedestrian.json?walk=4",
       "three": "./vendor/three.module.min.js",
@@ -39,7 +41,7 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=6">
+  <link rel="modulepreload" href="./explore.js?art=7">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=4">
   <link rel="modulepreload" href="./campus-roads.js?roads=16">
   <link rel="modulepreload" href="./campus.js?hill=4">
@@ -259,19 +261,37 @@
     <section id="place-card" aria-labelledby="place-title" hidden>
       <button id="place-close" type="button" aria-label="Close place details">×</button>
       <p id="place-area"></p>
-      <h2 id="place-title"></h2>
-      <p id="place-subtitle"></p>
+      <div class="place-heading">
+        <div>
+          <h2 id="place-title"></h2>
+          <p id="place-subtitle"></p>
+        </div>
+        <button id="photo-open" type="button" aria-haspopup="dialog" aria-label="Enlarge photo">
+          <span class="photo-wait"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+        </button>
+      </div>
+      <div id="photo-info">
+        <span id="photo-caption"></span>
+        <a id="photo-credit" target="_blank" rel="noopener noreferrer"></a>
+      </div>
       <div class="place-actions">
         <button type="button" id="place-from" aria-haspopup="dialog">From here</button>
         <button type="button" id="place-to" aria-haspopup="dialog">To here</button>
         <button type="button" id="place-walk" title="Explore on foot from this entrance">Ground view</button>
       </div>
+      <label id="place-rooms">Photos<select id="place-room"></select></label>
       <label id="place-arrivals">Entrance<select id="place-door"></select></label>
       <p id="place-note"></p>
       <div id="place-resources"></div>
       <button id="parking-back" type="button" hidden>All car parks</button>
       <strong>Walk to a bus stop</strong>
       <ul id="place-stops"></ul>
+      <div id="place-nearby">
+        <strong>Nearby places</strong>
+        <p>Approximate straight-line distances</p>
+        <div></div>
+      </div>
     </section>
     <div id="map-tools" role="group" aria-label="Map controls" hidden>
       <button type="button" id="map-north" title="Face north" aria-label="Face north">
@@ -297,6 +317,18 @@
     <p id="status-line" class="status-line">Drag to pan · Scroll or pinch to zoom</p>
   </main>
 
+  <dialog id="photo-dialog" aria-labelledby="photo-title">
+    <header>
+      <h2 id="photo-title"></h2>
+      <button type="button" id="photo-close" aria-label="Close photo" autofocus>×</button>
+    </header>
+    <div id="photo-frame"></div>
+    <footer>
+      <span id="photo-description"></span>
+      <a id="photo-source" target="_blank" rel="noopener noreferrer"></a>
+      <a id="photo-license" target="_blank" rel="noopener noreferrer" hidden>License ↗</a>
+    </footer>
+  </dialog>
   <dialog id="trip-dialog" aria-labelledby="trip-title">
     <div class="trip-header">
       <h2 id="trip-title">Plan a trip</h2>
@@ -331,7 +363,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=6').catch(error => {
+    import('./explore.js?art=7').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =
