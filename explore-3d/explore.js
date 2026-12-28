@@ -27,8 +27,8 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=1';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
-import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=13';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?parking=1';
+import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=14';
 import { createCampusRailway } from './campus-railway.js';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=5';
 import {
@@ -56,7 +56,7 @@ import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js';
 import { createPlaceCard } from './place-card.js?parking=1';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
-import { buildPassages } from './bridge-passages.js?indoor=4';
+import { buildPassages } from './bridge-passages.js?indoor=5';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js?parking=1';
@@ -2327,6 +2327,7 @@ async function boot() {
   for (const geometry of runtime.route.userData.paving) surfaces.add(geometry, 'station');
   solidWall = makeBuildingClearance([
     ...campusRoot.userData.solidFootprints,
+    ...campusRoads.userData.parkingColumns,
     ...pierFootprints,
     YIA_WEST_BASE,
     ...extraClearance.filter(item => item.blocksWalks),
@@ -2586,9 +2587,10 @@ async function boot() {
 
   controls = new OrbitControls(runtime.camera, runtime.renderer.domElement);
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
-  pathHeight = journeySurface(surfaces);
+  const journeyHeight = journeySurface(surfaces);
+  pathHeight = (x,z,from,to) => passages.landingHeight(x,z,from,to) ?? journeyHeight(x,z,from,to);
   shuttleTour = createShuttleTour(routesData, campusRoutes, runtime.camera, controls, focusShuttle,
-    pathHeight, () => {
+    journeyHeight, () => {
       if (!state.shuttleOn) els.shuttleBtn.click();
     });
   buildRouteLines();

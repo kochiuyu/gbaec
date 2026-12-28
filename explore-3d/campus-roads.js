@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
-import { surveyToScene, sceneToSurvey } from './campus.js';
+import { surveyToScene, sceneToSurvey, isParkingRoof } from './campus.js';
 import { LAI_PING_NORTH, LAI_PING_SOUTH, LAI_PING_ARM_HALF, LAI_PING_CENTRE, laiPingLandingY } from './campus-highways.js?roads=5';
 import { pointInHighwayCorridor, MEDICAL_CIRCLE_Y, CHAK_CIRCLE_Y, westJunctionY, taiPoAccessY, chungChiEntryY, mainEntranceY } from './campus-highways.js?roads=5';
 import { medicalPodiumY } from './landmarks/shaw-west.js';
@@ -308,7 +308,11 @@ const CHENG_COURT = { id: 'cheng-court', points: [
 const HALL_COURT = { id: 'postgraduate-court', points: [
   [800, 1652], [801.4, 1655.1], [803.9, 1656.7], [808, 1657], [817, 1657],
 ] };
-const COURT_DRIVES = new Set([CHENG_COURT.id, HALL_COURT.id]);
+// Short spur between the opposing roofs at Residences 12 and 13.
+const RESIDENCE_COURT = { id: 'residence-court', points: [
+  [265.6, 1209.4], [269, 1207.5], [274, 1204.9], [281.9, 1200.7],
+] };
+const COURT_DRIVES = new Set([CHENG_COURT.id, HALL_COURT.id, RESIDENCE_COURT.id]);
 const UNITED_CRESCENT = '135193911';
 const TSANG_DRIVE = '135193915';
 const LEE_WOO_SING_LOOP = '742501024';
@@ -1533,16 +1537,18 @@ function fitCampusRoad(id, line) {
     return [line[0], [286, 1210.2], [299.5, 1203.4], [308, 1197.3], line.at(-1)];
   }
   if (id === '191737073') {
-    // The two rows of low buildings leave a single lane down the middle.
-    return [[299.5, 1203.4], [314.9, 1229.6]];
+    // Continue the single aisle to the ends of the two canopies.
+    return [[299.5, 1203.4], [317.8, 1234.8]];
   }
   if (id === '135265379') {
     return [line[0], [208, 1287], [215, 1299], [221, 1309.8], [224.4, 1314.1], [228.3, 1315.1],
-      [232.7, 1314.2], [239, 1310.7], [246.5, 1306.7], line.at(-1)];
+      [232.7, 1314.2], [239, 1310.7], [246.5, 1306.7], [254, 1302], [257.2, 1302.6], [259.7, 1306.5],
+      [262.4, 1312], [262.2, 1314.7], [259, 1317], [237, 1329.2]];
   }
   if (id === '191736678') {
     return [line[0], [244.4, 1233.6], [250.8, 1236.8], [256.1, 1245.3], [264.4, 1260.7],
-      [269, 1270.2], [272.5, 1275.7]];
+      [269, 1270.2], [272.7, 1275], [274.4, 1276.9], [276.6, 1277.5], [278.6, 1276.7],
+      [284.8, 1273.2], [294.8, 1267.7]];
   }
   if (id === RESIDENCE_MAIN) {
     // Keep the hostel width through the bend. Restore the mapped
@@ -1571,7 +1577,7 @@ function fitCampusRoad(id, line) {
   }
   if (id === '544786705') {
     return [[360.3, 1167.9], [371.5, 1163.9], [379, 1161.4], [382.8, 1161.7],
-      [385.8, 1164.4], [389, 1171.6], [390.1, 1175.7], [389.5, 1179.4],
+      [384.4, 1164], [386.8, 1171.2], [389, 1177.8], [389.2, 1179.6],
       [386.5, 1182.1], [381, 1184], [375, 1186.3], [367.6, 1190.4]];
   }
   if (id === '135264902') {
@@ -2579,7 +2585,8 @@ function inStationJunction(e, s) {
 function inOpenJunction(e, s) {
   // These courts already have fitted approaches. Keep the generic
   // junction disc and the service kerbs out of their entrances.
-  if (hypot2(e, s, ...CHENG_COURT.points[0]) < 3
+  if (hypot2(e, s, ...RESIDENCE_COURT.points[0]) < 4
+      || hypot2(e, s, ...CHENG_COURT.points[0]) < 3
       || hypot2(e, s, ...HALL_COURT.points[0]) < 5) return true;
   if (hypot2(e, s, -300.9, 2538.4) < 5) return true;
   if (hypot2(e, s, -400.8, 1761.7) < 11) return true;
@@ -2764,6 +2771,12 @@ function roadProfile(frames, getGroundY, opts) {
       }
       a.h.deck += lift;
       b.h.deck += lift;
+    }
+  }
+  // Raise the aisle gradually towards the uphill row at Residence 13.
+  if (opts.way === '191737073') {
+    for (const { frame: f, h } of samples) {
+      h.deck += .19 * Math.max(0, Math.min(1, (f.s - 1206) / 18));
     }
   }
   // On these two side slopes the uphill parking edge is higher than
@@ -3514,7 +3527,7 @@ function buildStationParking(buffers, sections, deck) {
 // Surface rows visible on Lands Department aerials. Pins in the CUHK
 // directory can also represent indoor parking or several parts of a lot.
 // Only build bays where the aisle and the parked row can be distinguished.
-// [way, side, first and last survey points, apron depth, row offsets] in m.
+// [way, side, first and last survey points, apron depth, row offsets, covered] in m.
 const PARKING_ROWS = [
   // University Station west
   ['142226519', -1, [516, 2403], [535, 2400], 4.6],
@@ -3560,7 +3573,7 @@ const PARKING_ROWS = [
   // Orchid Lodge
   ['923320404', 1, [306, 2155], [311, 2172], 4.8],
   // Residence Lane 4
-  ['544786705', -1, [389, 1172], [386, 1156], 4.8],
+  ['544786705', -1, [389, 1177], [384, 1164], 5.2, [.2], true],
   // International House
   ['230172681', -1, [-5, 1303], [4, 1307], 4.7],
   // Run Run Shaw Hall
@@ -3598,7 +3611,51 @@ const PARKING_ROWS = [
   [HALL_COURT.id, 1, [806, 1657], [816, 1657], 4.5],
   // Marine Science Laboratory
   ['255891728', 1, [1039, 1466], [1043, 1457], 4.7],
+  // University Residences 10 and 11, inside the loop
+  ['1535847593', -1, [362, 1172], [366, 1185], 7.8, [2.8], true],
+  ['544786705', 1, [384.5, 1165], [388.6, 1176.5], 11.4, [6.4], true],
+  // Keep the lower bank back from the diagonal junction.
+  [RESIDENCE_COURT.id, -1, [269.5, 1207.2], [281.9, 1200.7], 5.4, [.4], true],
+  [RESIDENCE_COURT.id, 1, [273, 1205.5], [281.9, 1200.7], 5.2, [.2], true],
+  // The three long roofs south of Residence 13
+  ['191737073', 1, [303, 1209.4], [317.8, 1234.8], 7.7, [2.7], true],
+  ['191737073', -1, [303, 1209.4], [317.8, 1234.8], 7.5, [2.5], true],
+  ['135265378', -1, [286, 1231], [296.5, 1249], 10.9, [5.9], true],
+  // Turn into the two sheltered courts at Residences 14 and 15
+  ['191736678', 1, [279.8, 1276], [294.8, 1267.7], 7, [2], true],
+  ['191736678', -1, [279.8, 1276], [294.8, 1267.7], 7, [2], true],
+  ['135265379', 1, [259, 1317], [237, 1329.2], 7.6, [2.6], true],
+  ['135265379', -1, [259, 1317], [237, 1329.2], 7.6, [2.6], true],
 ];
+
+// Follow the grade from one bay divider to the next. Use the same
+// four corners for each post and its Ground view collision footprint.
+function addParkingShelter({shelters, curb, columns}, dividers, depth, point) {
+  const vertex = (buf, p, h) => buf.vert(p.x, p.top + h, p.z, 0, 0);
+  function edge(buf, a, b, y, top) {
+    buf.quad(vertex(buf,a,y), vertex(buf,b,y), vertex(buf,b,top), vertex(buf,a,top));
+  }
+  let prev;
+  for (const [i,u] of dividers.entries()) {
+    const front = point(u, depth-5, false), rear = point(u, depth, false);
+    if (prev) {
+      shelters.quad(vertex(shelters,prev.front,2.32), vertex(shelters,front,2.32),
+        vertex(shelters,rear,2.32), vertex(shelters,prev.rear,2.32));
+      edge(curb, prev.front, front, 2.20, 2.32);
+      edge(curb, prev.rear, rear, 2.20, 2.32);
+    }
+    edge(curb, front, rear, 2.24, 2.34);
+    if (i % 2 === 0 || i === dividers.length-1) {
+      for (const v of [depth-4.78, depth-.22]) {
+        const corners = [[-.1,-.1],[.1,-.1],[.1,.1],[-.1,.1]]
+          .map(([du,dv]) => point(u+du,v+dv,false));
+        columns.push({r: corners.map(p => sceneToSurvey(p.x,p.z))});
+        corners.forEach((p,j) => edge(curb, p, corners[(j+1)%4], -.02, 2.3));
+      }
+    }
+    prev = {front,rear};
+  }
+}
 
 // Share the actual road edge, including its grade, with the parking apron.
 // Keep a small grid across the slope so that paint follows the same faces
@@ -3607,7 +3664,7 @@ function buildParkingRows(buffers, sections, terrain) {
   const { asphalt, white, skirt } = buffers;
   let fultonJoin;
   const researchEdges = [];
-  for (const [way, side, start, end, depth, offsets = [0]] of PARKING_ROWS) {
+  for (const [way, side, start, end, depth, offsets = [0], covered] of PARKING_ROWS) {
     const road = sections.find(s => s.way === way);
     if (!road) continue;
     const { samples, half } = road;
@@ -3654,7 +3711,7 @@ function buildParkingRows(buffers, sections, terrain) {
       const rear = terrain(p.x + p.nx * depth * SCALE, p.z + p.nz * depth * SCALE);
       p.rise = Math.max(-fall, (rear + .065 - p.y) / depth);
     }
-    function point(u, v) {
+    function point(u, v, paving = true) {
       const k = Math.max(1, row.findIndex(p => p.u >= u));
       const a = row[k - 1], b = row[k];
       const t = (u - a.u) / (b.u - a.u);
@@ -3663,7 +3720,7 @@ function buildParkingRows(buffers, sections, terrain) {
       const bed = terrain(x, z);
       const y = lerp(a.y, b.y, t);
       const top = v ? Math.max(bed + .065, y + lerp(a.rise, b.rise, t) * v) : y;
-      return { x, z, u, v, top, bed, id: asphalt.vert(x, top, z, v * .1, u * .1) };
+      return { x, z, u, v, top, bed, id: paving && asphalt.vert(x, top, z, v * .1, u * .1) };
     }
     function wall(p, q) {
       const edge = (p, y) => skirt.vert(p.x, y, p.z, 0, 0);
@@ -3689,6 +3746,7 @@ function buildParkingRows(buffers, sections, terrain) {
       emitWall(buffers.curb, frames, inner, top, f => heights.get(f) - .04, 0);
       emitWall(skirt, frames, outer, top, f => terrain(...offsetPoint(f, outer(f))) - .1, 0);
     }
+    if (covered) addParkingShelter(buffers, dividers, depth, point);
     const research = way === RESEARCH_LOOP.id && side === 1;
     const rear = [];
     if (research) researchEdges.push(rear);
@@ -4921,7 +4979,7 @@ const CONTINUOUS_SKIRTS = new Set([
 
 // Segments missing or joined to a different way in the bundled road packet.
 const ADDITIONAL_ROADS = [
-  CHENG_COURT, HALL_COURT,
+  CHENG_COURT, HALL_COURT, RESIDENCE_COURT,
   YAU_KING_OUT,
   POK_YIN_OUT,
   ...LAI_PING_LINKS,
@@ -4969,7 +5027,7 @@ export function createCampusRoads(THREE, options) {
   // corner of the loop. Its survey and the custom wall remain active.
   if (extraClearance?.some((r) => r.id === 'humanities-building')) replaced.add(266);
   const clearanceBuildings = [
-    ...(campusData.buildings || []).filter((_, i) => !replaced.has(i)),
+    ...(campusData.buildings || []).filter((_, i) => !replaced.has(i) && !isParkingRoof(i)),
     ...((extraClearance || []).map((ring) => (Array.isArray(ring) ? { r: ring } : ring))),
   ];
   const inBuilding = makeBuildingClearance(clearanceBuildings);
@@ -5062,6 +5120,8 @@ export function createCampusRoads(THREE, options) {
   const buffers = {
     inBuilding,
     nearWalk: roadProximity(options.hillsideWalks || []),
+    shelters: new MeshBuf(),
+    columns: [],
     asphalt: new MeshBuf(),
     walk: new MeshBuf(),
     curb: new MeshBuf(),
@@ -5635,6 +5695,10 @@ export function createCampusRoads(THREE, options) {
   addStationInterchange(group, buffers, getGroundY);
   if (osmOverlay) addOsmOverlay(group, surveyRoads, getGroundY);
 
+  group.userData.parkingColumns = buffers.columns;
+  addMesh(group, buffers.shelters, new THREE.MeshStandardMaterial({
+    color: 0xb8c4c9, side: THREE.DoubleSide, roughness: .7,
+  }), 'parking-shelters');
   addMesh(group, buffers.skirt, mats.skirt, 'campus-road-skirts');
   addMesh(group, buffers.retain, mats.retain, 'campus-retaining-walls');
   const lawnMesh = addMesh(group, buffers.lawn, mats.lawn, 'chak-cheung-lawn');

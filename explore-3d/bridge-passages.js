@@ -7,6 +7,7 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   const root = new THREE.Group();
   root.name = 'bridge-passages';
   const cuts = new Map(), lifts = [], halls = [];
+  const landings = new Map();
   const node = i => toScene(...graph.nodes[i]);
   const deck = (x,z) => surfaces.height(x,z,Infinity,'bridge');
   const slab = (i,j) => {
@@ -38,6 +39,25 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
       return {x,z,y:Array.isArray(level) ? level[i] : level};
     });
     if (!path.every(p => Number.isFinite(p.x+p.y+p.z))) throw Error('Unknown landing at '+title);
+    // The walking graph shares one plan point between the different
+    // floors. Keep the lift doors behind it, so it is possible to reach
+    // the landing and turn back without crossing the closed doors.
+    if (stop?.approach != null) {
+      const a = path.at(-2), b = path.at(-1);
+      const extra = .72 / Math.hypot(b.x-a.x,b.z-a.z);
+      b.x += (b.x-a.x)*extra;
+      b.z += (b.z-a.z)*extra;
+      let from = graph.nodes[stop.approach];
+      for (let i=1; i<points.length; i++) {
+        const to = graph.nodes[points[i]];
+        const ceiling = Math.max(path[i-1].y,path[i].y)+.42;
+        for (const [u,v] of [[from,to],[to,from]]) {
+          if (!landings.has(u)) landings.set(u,new Map());
+          landings.get(u).set(v,ceiling);
+        }
+        from = to;
+      }
+    }
     const sections = [];
     for (let i=1; i<path.length; i++) {
       const a=path[i-1], b=path[i], length=Math.hypot(b.x-a.x,b.z-a.z);
@@ -133,14 +153,14 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   const ho='ho-sin-hang-engineering', mong='william-mong-engineering';
   const east=deck(-172.24,-301.56);
   hall(ho,'Ho Sin-Hang · 5/F',[[-189.59,-307.1],3970,[-177.65,-301.56]],east,null);
-  hall(mong,'Mong Engineering',[[-166.85,-301.56],3882,3883],east,{lift:'mong',to:'Ho Sin-Hang'});
+  hall(mong,'Mong Engineering',[[-166.85,-301.56],3882,3883],east,{lift:'mong',to:'Ho Sin-Hang',approach:761});
   hall(mong,'Mong Engineering',[[-151.44,-310.08],3884,3883],slab(755,756),
-    {lift:'mong',to:'North bridge'});
-  hall(mong,'Mong Engineering',[[-146.45,-293.73],3883],[27.35,27.75],{lift:'mong',to:'East exit'});
+    {lift:'mong',to:'North bridge',approach:755});
+  hall(mong,'Mong Engineering',[[-146.45,-293.73],3883],[27.35,27.75],{lift:'mong',to:'East exit',approach:579});
   hall('lee-shau-kee-building','Lee Shau Kee',[[-380.59,-405.8],3885],slab(1060,164),
-    {lift:'lee',to:'United College bridge'});
+    {lift:'lee',to:'United College bridge',approach:1060});
   hall('lee-shau-kee-building','Lee Shau Kee',[[-373.15,-399.56],3885],56.43,
-    {lift:'lee',to:'East exit'});
+    {lift:'lee',to:'East exit',approach:1471});
   hall('chan-chun-ha-hostel','Chan Chun Ha · check access',
     [[-314.87,-526.35],[-324,-526.46],3879,3878,[-333.3,-525.49]],
     [66.96,67.08,66.61,66.12,66.12],null,1.46);
@@ -302,5 +322,13 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
     const lift=lifts.find(h=>Math.abs(feet-h.b.y)<.5 && Math.hypot(p.x-h.b.x,p.z-h.b.z)<2.25);
     return {current,lift};
   }
-  return { locate, lifts };
+  // Select the corridor by the incoming edge. A height interpolated
+  // between different lift stops can put a walker inside a floor slab.
+  function landingHeight(x,z,from,to) {
+    const ceiling = landings.get(from)?.get(to);
+    if (ceiling == null) return;
+    const height = surfaces.height(x,z,ceiling,'passage');
+    return Number.isFinite(height) ? height : surfaces.height(x,z,Infinity,null,'bridge');
+  }
+  return { locate, lifts, landingHeight };
 }

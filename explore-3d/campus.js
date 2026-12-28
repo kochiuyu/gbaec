@@ -568,6 +568,11 @@ function scheduleHaddonCaveSceneClearance(campusGroup) {
   setTimeout(() => clearHaddonCaveSceneIntrusions(campusGroup), 1800);
 }
 
+// Long, narrow roofs beside University Residences 10–15. The road
+// builder supplies the open carports, their columns and their paving.
+const parkingRoofs = new Set([68, 82, 134, 135, 137, 138, 139, 142, 143]);
+export const isParkingRoof = index => parkingRoofs.has(index);
+
 // Chung Chi hillside above Tai Po Road. The second ring starts one
 // corner later. Keep the source indices stable for the landmark masks.
 export function isDuplicateCampusShell(buildings, index) {
@@ -1732,7 +1737,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   let skipped = 0;
   (data.buildings || []).forEach((b, index) => {
     if (!b.r || b.r.length < 3) return;
-    if (isDuplicateCampusShell(data.buildings, index) || buildingExcluded(b.r, index, lakeRing)) {
+    if (isParkingRoof(index) || isDuplicateCampusShell(data.buildings, index) || buildingExcluded(b.r, index, lakeRing)) {
       skipped += 1;
       return;
     }

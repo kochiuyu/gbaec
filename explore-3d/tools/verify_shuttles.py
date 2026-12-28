@@ -125,7 +125,29 @@ ROAD_CHECK = """() => {
             }
         }
     }
-    if (aprons !== 49) throw Error('Missing parking strips ' + aprons);
+    if (aprons !== 60) throw Error('Missing parking strips ' + aprons);
+    // One independent roof quad per stall. Test the aisle-facing edge,
+    // middle and rear against the finished paving and collision mask.
+    const roof = campusRoads.getObjectByName('parking-shelters').geometry.attributes.position;
+    const covered = roof.count / 4;
+    if (covered !== 91) throw Error('Missing covered bays ' + covered);
+    for (let i = 0; i < roof.count; i += 4) {
+        const front = new THREE.Vector3().fromBufferAttribute(roof, i)
+            .lerp(new THREE.Vector3().fromBufferAttribute(roof, i+1), .5);
+        const rear = new THREE.Vector3().fromBufferAttribute(roof, i+2)
+            .lerp(new THREE.Vector3().fromBufferAttribute(roof, i+3), .5);
+        for (let t = .05; t < 1; t += .1) {
+            const {x,y,z} = front.clone().lerp(rear, t);
+            const floor = asphalt(x,z);
+            if (!Number.isFinite(floor) || y-floor < 2.05 || height(x,z) > floor+.08
+                || solidWall(...sceneToSurvey(x,z), .22))
+                throw Error('Obstructed covered bay ' + [i/4,t,x,z,y,floor]);
+        }
+    }
+    for (const {r} of campusRoads.userData.parkingColumns) {
+        const [e,s] = r[0].map((n,i) => (n+r[2][i])/2);
+        if (!solidWall(e,s,.01)) throw Error('Missing carport post ' + [e,s]);
+    }
     let dashes = 0;
     for (const f of fork) {
         if (![.22, .34].every(d => hits(f, d-half, 'campus-road-yellow'))
@@ -267,7 +289,7 @@ ROAD_CHECK = """() => {
             throw Error('Floating white marking ' + [i,x,z,white.getY(i)-y]);
         maxPaint = Math.max(maxPaint,white.getY(i)-y);
     }
-    return {count, aprons, underpass, markedLoops, islands: islands.size, maxEdge, maxGap, maxPaint, paintVertices: white.count};
+    return {count, aprons, covered, underpass, markedLoops, islands: islands.size, maxEdge, maxGap, maxPaint, paintVertices: white.count};
 }"""
 
 
