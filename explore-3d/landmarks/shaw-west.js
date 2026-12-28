@@ -134,7 +134,25 @@ const SUNNY = {
 
 const LWS = harbourSite('lee-woo-sing-college', 'lee-woo-sing', [85, 99, 100, 101, 206, 359, 361, 385]);
 const CWC = harbourSite('cw-chu-college', 'c-w-chu-college-piazza', [96, 358]);
+const ESTATES_ANNEX = {
+  id: 'estates-maintenance-annex', name: 'Estates and Maintenance Building Annex',
+  roofSurvey: [[518, 1914], [522, 1905], [514, 1902], [510, 1911]], buildingIds: [12],
+  baseM: 52.13, h: 8,
+};
+const YALI = {
+  ...harbourSite('yali-guest-house', 'yali-guest-house', [174, 286]),
+  edge: 7, door: -1.26, baseM: 68.67,
+};
+const INTER_UNIVERSITY = {
+  ...harbourSite('chan-kwan-tung-inter-university-hall', 'chan-kwan-tung-inter-university-hall', [171], [643, 1692]),
+  edge: 9, door: 0.1, baseM: 76.19,
+};
+const CHIANGS = {
+  ...harbourSite('chiang', 'chiang', [167], [634, 1669]),
+  edge: 15, door: -0.05, baseM: 80.08,
+};
 const RESIDENCES = [
+  YALI, INTER_UNIVERSITY, CHIANGS,
   harbourSite('pgh-2', 'jockey-club-postgraduate-hall-2', [144, 223, 381, 384], [191, 1002]),
   harbourSite('pgh-3', 'jockey-club-postgraduate-hall-3', [123, 250, 251, 382, 383], [137, 998]),
   harbourSite('pgh-1', 'jockey-club-postgraduate-hall-1', [166, 386], [770, 1657]),
@@ -144,12 +162,12 @@ const RESIDENCES = [
   harbourSite('ih-1', 'international-house-1', [30, 294], [-17, 1328]),
   harbourSite('ih-2', 'international-house-2', [38, 299], [-6, 1279]),
   harbourSite('ih-3', 'international-house-3', [188, 285], [581, 1681]),
-  harbourSite('ih-4', 'international-house-4', [170], [541, 1707]),
-  harbourSite('ih-5', 'international-house-5', [172], [522, 1716]),
+  { ...harbourSite('ih-4', 'international-house-4', [170], [541, 1707]), edge: 4, door: 0.6, baseM: 99.49 },
+  { ...harbourSite('ih-5', 'international-house-5', [172], [522, 1716]), edge: 7, door: -0.47, baseM: 100.82 },
 ];
 
 export const SHAW_WEST_EXCLUSIONS = [
-  ...[SHAW_HALL, ...SHAW_SITES, WYS, SUNNY, LWS, CWC, ...RESIDENCES].map(({ id, roofSurvey, buildingIds, name }) =>
+  ...[SHAW_HALL, ...SHAW_SITES, WYS, SUNNY, LWS, CWC, ESTATES_ANNEX, ...RESIDENCES].map(({ id, roofSurvey, buildingIds, name }) =>
     exclusion(id, roofSurvey, { buildingIds, name, replacesRoadMask: true })),
   exclusion(SHAW_ANNEX.id, SHAW_ANNEX.roofSurvey, {
     buildingIds: SHAW_ANNEX.buildingIds, name: SHAW_ANNEX.name, replacesRoadMask: true, blocksWalks: true,
@@ -1510,7 +1528,125 @@ function buildShHo(THREE, mats, getGroundY) {
   return root;
 }
 
+// Buildings on the slope above University Avenue. Keep individual public
+// entrances at the path elevations, including the west doors which do not
+// coincide with the main survey faces.
+function buildHillsideLodging(THREE, mats, getGroundY, site) {
+  const yali = site === YALI;
+  const chan = site === INTER_UNIVERSITY;
+  const ih5 = site.id === 'ih-5';
+  const staff = ih5 || site.id === 'ih-4';
+  const wall = yali ? mats.shhoGrey : staff ? mats.shhoWhite : mats.ivory;
+  const { edge, door } = site;
+  const hall = buildHillsideHall(THREE, { ...mats, stoneDark: mats.msConcrete }, getGroundY,
+    site, wall, (face, span, h, i) => {
+      const entry = i === edge;
+      const pitch = (h - 0.28) / site.floors;
+      if (yali) {
+        if (span < 3.1) return;
+        // White concrete lintels above dark bands and timber entrance doors.
+        for (let f = 1; f < 3; f++) {
+          const y = (f + 0.5) * pitch;
+          box(THREE, face, span - 0.38, 1.26, 0.09, mats.mcShadowGlass, 0, y, 0.05, false);
+          box(THREE, face, span, 0.17, 0.32, mats.shhoWhite, 0, y - 0.69, 0.16);
+          for (let j = -2; j <= 2; j++) {
+            box(THREE, face, 0.07, 1.26, 0.14, mats.metal, j * span / 6, y, 0.12, false);
+          }
+        }
+        for (const side of [-1, 1]) {
+          box(THREE, face, 0.17, h - pitch, 0.3, mats.ivory,
+            side * span * 0.34, (h + pitch) / 2, 0.16);
+        }
+        box(THREE, face, span + 0.2, 0.34, 0.51, mats.ivory, 0, h - 0.16, 0.24);
+      } else {
+        const count = Math.max(1, Math.round(span / (staff ? 2.22 : 1.53)));
+        const step = (span - 0.24) / count;
+        for (let j = 0; j < count; j++) {
+          const x = step * (j - (count - 1) / 2);
+          for (let f = 0; f < site.floors; f++) {
+            if (f === 0 && entry && Math.abs(x - door) < 1.49) continue;
+            const y = (f + 0.58) * pitch;
+            const width = step * (staff ? 0.77 : 0.47);
+            box(THREE, face, width, pitch * 0.57, 0.08, mats.glassDeep, x, y, 0.05, false);
+            if (staff) {
+              box(THREE, face, 0.06, pitch * 0.59, 0.08, mats.shhoGrey, x, y, 0.12, false);
+              box(THREE, face, width + 0.11, 0.12, 0.31, mats.ivory, x, y - pitch * 0.31, 0.15);
+              if (ih5 && span > 4) {
+                box(THREE, face, width, 0.21, 0.1, mats.msGreen, x, y - 0.38, 0.32, false);
+                box(THREE, face, width, 0.055, 0.09, mats.msTerracotta, x, y - 0.21, 0.33, false);
+              }
+            } else {
+              box(THREE, face, width + 0.15, 0.1, 0.19, mats.msFrame, x, y - pitch * 0.3, 0.11);
+              if (j === count - 1 && f > 0) {
+                box(THREE, face, 0.39, 0.29, 0.29, mats.shhoGrey, x + 0.17, y - 0.26, 0.25, false);
+              }
+            }
+          }
+        }
+        if (entry && !staff) {
+          box(THREE, face, 0.35, h - pitch, 0.21, chan ? mats.msBrick : mats.shhoGrey,
+            -span / 2 + 0.2, (h + pitch) / 2, 0.12);
+        }
+      }
+      if (!entry) return;
+      const w = Math.min(span - 0.45, 1.84);
+      box(THREE, face, w, 1.56, 0.06, yali ? mats.msBrick : mats.glassDeep, door, 0.78, 0.035);
+      for (const sign of [-1, 1]) {
+        box(THREE, face, w * 0.38, 1.12, 0.06, mats.glass, door + sign * w * 0.23, 0.83, 0.08, false);
+      }
+      box(THREE, face, w + 0.38, 0.15, 0.7, mats.ivory, door, 1.81, 0.34);
+    });
+  if (site === CHIANGS) {
+    // The sawtooth stair returns are too short for the normal window
+    // callback. A dark slot and stacked vents mark the service bay.
+    const pitch = (site.h * SCALE - 0.28) / site.floors;
+    for (const i of [17, 18, 19, 20]) {
+      const [x, z] = site.roofSurvey[i];
+      const [u, v] = site.roofSurvey[i + 1];
+      const face = roofFrame(THREE, hall, site, (x + u) / 2, (z + v) / 2, i);
+      const width = Math.hypot(u - x, v - z) * SCALE;
+      if (i === 18) {
+        box(THREE, face, width - 0.12, pitch * 8, 0.09, mats.msGrey, 0, -pitch * 4 - 0.28, 0.06);
+      }
+      for (let f = 0; f < site.floors - 1; f++) {
+        const y = -pitch * (f + 0.48) - 0.28;
+        if (i === 18) {
+          box(THREE, face, 0.42, 0.32, 0.46, mats.shhoGrey, 0, y, 0.32, false);
+        } else {
+          box(THREE, face, width * 0.56, 0.95, 0.09, mats.mcShadowGlass, 0, y, 0.055, false);
+          box(THREE, face, width * 0.66, 0.09, 0.18, mats.msFrame, 0, y - 0.5, 0.1);
+        }
+      }
+    }
+  }
+  if (site.core) {
+    const roof = roofFrame(THREE, hall, site, ...site.core, 0);
+    box(THREE, roof, 1.88, 0.74, 1.48, wall, 0, 0.37, 0);
+    box(THREE, roof, 2.04, 0.1, 1.6, mats.shhoGrey, 0, 0.78, 0);
+  }
+  return hall;
+}
+
+// The maintenance annex in campus ring 12 has solid concrete walls below
+// its clerestory and a deep flat eave facing the entrance path.
+function buildEstatesAnnex(THREE, mats, getGroundY) {
+  return buildHillsideHall(THREE, { ...mats, stoneDark: mats.msConcrete }, getGroundY,
+    ESTATES_ANNEX, mats.shhoGrey, (face, w, h, i) => {
+      box(THREE, face, w - 0.16, 0.77, 0.08, mats.mcShadowGlass, 0, h - 0.98, 0.055, false);
+      box(THREE, face, w + 0.45, 0.48, 0.58, mats.shhoWhite, 0, h - 0.25, 0.23);
+      for (let j = -2; j <= 2; j++) {
+        box(THREE, face, 0.07, 0.8, 0.09, mats.msFrame, j * w / 5, h - 0.99, 0.11, false);
+      }
+      if (i !== 1) return;
+      box(THREE, face, 1.83, 2.76, 0.09, mats.glassDeep, 0.53, 1.38, 0.05, false);
+      for (const side of [-1, 1]) {
+        box(THREE, face, 0.14, h - 0.45, 0.26, mats.shhoWhite, 0.53 + side, (h - 0.45) / 2, 0.14);
+      }
+    });
+}
+
 function buildResidence(THREE, mats, getGroundY, site) {
+  if (site.edge !== undefined) return buildHillsideLodging(THREE, mats, getGroundY, site);
   const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.ivory, (face, span, h, edge) => {
     const storey = (h - 0.4) / site.floors;
     const width = span - 0.6;
@@ -2031,6 +2167,7 @@ export function createShawWestLandmarks(THREE, helpers = {}) {
   root.add(buildCwChu(THREE, mats, getGroundY));
   root.add(buildMorningside(THREE, mats, getGroundY));
   root.add(buildShHo(THREE, mats, getGroundY));
+  root.add(buildEstatesAnnex(THREE, mats, getGroundY));
   root.add(buildPostgraduateAndIHouse(THREE, mats, getGroundY));
   root.add(buildHyattRegency(THREE, mats, getGroundY));
   root.add(buildCuhkMedicalCentre(THREE, mats, getGroundY));
