@@ -38,9 +38,15 @@ complex. Several entries can therefore share one 3D model.
 
 These labels come from the sources below. Their presence on the 3D map does
 not imply a separate CUHK directory ID or a verified public entrance.
-Simplified forms are local conversions of Traditional text. For example,
-the [Simplified faculty page](https://www.sci.cuhk.edu.hk/zh-hans/faculty/contact-us/)
-still prints the two wing names in Traditional characters.
+Check Simplified characters after the CUHK pages finish rendering. The
+initial HTML can contain Traditional text. The [Faculty of Science](https://www.sci.cuhk.edu.hk/zh-hans/faculty/contact-us/)
+shows 高锟楼 and 马临楼. [C.W. Chu College](https://cwchu.cuhk.edu.hk/sc/about-cw-chu-college/college-premises/)
+shows 风雩楼. The [residence announcement](https://www.cpr.cuhk.edu.hk/sc/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/)
+uses 蔡继有宿舍 and also confirms 罗桂祥阁 for H5. See the naming announcement
+for 逸华楼 below. The other four Simplified labels (the lecture theatre
+group, Block 2, Dangerous Goods Stores and Lions Pavilion) remain local
+conversions. We could verify 科学馆 and the individual room numbers, but
+could not find an official Simplified title for the group.
 
 | Place | Traditional | Simplified | What CUHK confirms |
 | --- | --- | --- | --- |
@@ -48,7 +54,7 @@ still prints the two wing names in Traditional characters.
 | Ma Lin Building | 馬臨樓 | 马临楼 | [Faculty directory](https://www.sci.cuhk.edu.hk/zh-hant/faculty/contact-us/) lists Chemistry in G59. Both wings appear on the [English plan](https://www.cuhk.edu.hk/english/images/campus/campus-map.pdf). |
 | Science Centre Lecture Theatres | 科學館演講廳 | 科学馆演讲厅 | A group label for the [five rooms](https://www.avsu.cuhk.edu.hk/en/classroom_service/middle_level_rooms/3/) under [科學館](https://www.avsu.cuhk.edu.hk/zh-hant/classroom_service/middle_level_rooms/3/). Keep the original route key and both approaches. |
 | Choi Kai Yau Residence | 蔡繼有宿舍 | 蔡继有宿舍 | [United College hostel and north entrance](https://www.cpr.cuhk.edu.hk/en/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/), also in the [Chinese release](https://www.cpr.cuhk.edu.hk/tc/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/). |
-| Mona Shaw Hall | 逸夫堂 | 逸夫堂 | Shaw College's [English](https://www.shaw.cuhk.edu.hk/en/content/buildings_facilities) and [Chinese](https://www.shaw.cuhk.edu.hk/zh/content/buildings_facilities) canteen announcement names the [new hostel](https://www.cdo.cuhk.edu.hk/portfolio/student-hostel-at-shaw-college/). |
+| Mona Shaw Hall | 逸華樓 | 逸华楼 | The [Shaw College hostel directory](https://www.shaw.cuhk.edu.hk/zh/content/introduction) and [CUHK naming announcement](https://www.cpr.cuhk.edu.hk/sc/press/cuhk-shaw-college-holds-mona-shaw-hall-naming-and-groundbreaking-ceremony/) identify the hostel. Keep 逸夫堂 from the earlier listing as a search alias only. |
 | Centralised General Research Laboratory Complex (Block 2) | 綜合科研實驗大樓（第2座） | 综合科研实验大楼（第2座） | [Bilingual project record](https://www.cdo.cuhk.edu.hk/portfolio/centralised-general-research-laboratory-complex-block-2/) lists work in progress. Its illustrations show the planned building. |
 | Dangerous Goods Stores | 危險品貯存庫 | 危险品贮存库 | Descriptive name for the [restricted compound](https://www.cdo.cuhk.edu.hk/portfolio/construction-of-new-dg-stores-for-compressed-gases-on-campus/). CUHK calls the project “Construction of New DG Stores for Compressed Gases on Campus”. |
 | Lions Pavilion | 獅子亭 | 狮子亭 | [Chung Chi Campus Newsletter, PDF page 8](https://www.ccc.cuhk.edu.hk/attachment/publication/1789746182IsfJa.pdf#page=8) confirms the lakeside site and 2026 refurbishment. The credited pavilion photo is the right-hand photograph on this page, encoded in sRGB for display. |
@@ -58,6 +64,11 @@ For H5, the [completed project](https://www.cdo.cuhk.edu.hk/portfolio/art-museum
 and CUHK's subsequent Chinese press release use 羅桂祥閣. Retain the
 interactive directory's spelling 羅桂祥館 as a search alias.
 
+For International Houses 4 and 5, use the [Student Affairs name](https://lces.osa.cuhk.edu.hk/tc/cultural-hubs/international-house/)
+國際生堂 ([国际生堂](https://lces.osa.cuhk.edu.hk/sc/cultural-hubs/international-house/)).
+The map directory still has former uses for these two blocks. Retain its
+國際生舍堂 spelling on the other blocks and index both forms for all six.
+
 ## Place photographs
 
 Photographs load on selection. Run `node tools/verify_place_photos.mjs`
@@ -66,7 +77,25 @@ to check coverage and credits. Use `--urls` for the remote image inventory.
 shows the reception, and [Li Koon Chun Hall](https://www.avsu.cuhk.edu.hk/en/classroom_service/lower_level_rooms/6/)
 shows its own third-floor theatre.
 
-For sites lacking a verified recent ground photograph, `aerial` stores the
+A place can have an ordered array of views. The first opens by default.
+`focus` gives the horizontal percentage for the thumbnail. The enlarged
+view always shows the entire image.
+
+- International Houses 5 and 4 use stills at 00:24.94 and 00:26.83 respectively
+  from the CUHK Office of Student Affairs [2025 walking guide](https://lces.osa.cuhk.edu.hk/wp-content/uploads/From-school-bus-station-to-I-House-blk-3-5.mp4).
+  Along Village Path the two short blocks are on the right before the
+  longer Block 3. Compare the bend and the building order with the aerials.
+- [CUHK Physics](https://app.phy.cuhk.edu.hk/about/contact-us/) shows both
+  Science Centre wings from the courtyard. Facing east, Charles Kuen Kao
+  Building is on the left (north) and Ma Lin Building on the right (south).
+  The department does not give a capture date.
+- Keep aerials first for the Staff Quarters E redevelopment, Laboratory
+  Block 2, Sports Field Annex 1, Estates Management Office Headquarters
+  and Chan Chun Ha Hostel until a current exterior can be identified.
+  The [2014 hostel exterior](https://commons.wikimedia.org/wiki/File:Chan_Chun_Ha_Hostel_2014-01.jpg)
+  and 2006 entrance are dated alternatives.
+
+For each aerial photograph, `aerial` stores the
 centre and square width in zoom-20 Web Mercator world pixels (256 pixel
 tiles). To update it, convert the harbour origin to EPSG:2326, add survey
 east and subtract survey south, then project the resulting point to XYZ.

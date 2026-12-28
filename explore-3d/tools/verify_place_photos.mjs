@@ -36,7 +36,10 @@ for (const key of keys) {
     }
     if (item.url.startsWith('./data/')) {
       assert(existsSync(new URL('../' + item.url, import.meta.url)));
-      assert.match(item.source, /^https:\/\/www\.ccc\.cuhk\.edu\.hk\/.*#page=8$/);
+      if (key === '26' || key === '27') {
+        assert.equal(item.url, `./data/international-house-${key === '26' ? 5 : 4}.jpg`);
+        assert.equal(item.source, 'https://lces.osa.cuhk.edu.hk/cultural-hubs/international-house/');
+      } else assert.match(item.source, /^https:\/\/www\.ccc\.cuhk\.edu\.hk\/.*#page=8$/);
       local++;
       continue;
     }
@@ -56,7 +59,22 @@ for (const key of keys) {
 }
 assert.equal(teaching.size, 256);
 assert.equal(aerials, 9);
-assert.equal(local, 1);
+assert.equal(local, 3);
+for (const key of ['26', '27', 'Charles Kuen Kao Building', 'Ma Lin Building']) {
+  const [ground, aerial] = photosFor('place-' + key);
+  assert(ground.url && !ground.aerial && aerial.aerial);
+}
+for (const [place, name] of [
+  ['Charles Kuen Kao Building', '高锟楼'], ['Ma Lin Building', '马临楼'],
+  ['Feng Yu Building', '风雩楼'], ['Choi Kai Yau Residence', '蔡继有宿舍'],
+  ['Mona Shaw Hall', '逸华楼'], ['International House 4', '国际生堂四座'],
+  ['International House 5', '国际生堂五座'],
+]) {
+  const building = buildings.find(p => p.name === place);
+  assert.equal(simplify(building.zh), name);
+  const path = new URL(arrivalGuide(placeId(building), 'zh-Hans')).pathname;
+  assert.match(path, place === 'Mona Shaw Hall' ? /^\/zh\/content\/introduction/ : /^\/(sc|zh-hans)\//);
+}
 assert.deepEqual(photosFor('place-Science Centre Lecture Hall').map(p => p.caption[0]),
   ['SC L1 (1/F)', 'SC L2 (1/F)', 'SC L3 (1/F)', 'SC L4 (2/F)', 'SC L5 (2/F)']);
 assert.equal(photosFor('place-Li Koon Chun Hall')[0].caption[0], 'LKC LT1 (3/F)');

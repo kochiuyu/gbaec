@@ -80,6 +80,9 @@ def verify_languages(page, press, places, data):
     press('#drawer-toggle')
     search = page.locator('#building-search')
     for query, expected in [('YIA', 'Yasumoto International Academic Park'),
+                            ('逸华楼', 'Mona Shaw Hall'),
+                            ('國際生堂四座', 'International House 4'),
+                            ('国际生舍堂五座', 'International House 5'),
                             ('CYT', 'Cheng Yu Tung Building'),
                             ('郑裕彤楼', 'Cheng Yu Tung Building')]:
         search.fill(query)
@@ -166,6 +169,9 @@ def verify_photos(page, press):
         page.fill('#building-search', '高锟楼')
         page.press('#building-search', 'Enter')
         page.evaluate('frame()')
+        page.wait_for_selector('#photo-open img')
+        assert 'North wing on the left' in page.locator('#photo-caption').inner_text()
+        page.select_option('#place-room', '1')
         page.wait_for_selector('#photo-open canvas')
         assert 'G43' in page.locator('#place-detail').inner_text()
         assert 'campus-map.pdf' in page.locator('#place-resources a').first.get_attribute('href')
@@ -175,8 +181,8 @@ def verify_photos(page, press):
         page.select_option('#map-language', 'zh-Hans')
         assert '地政总署' in page.locator('#photo-credit').inner_text()
         assert '理学院' in page.locator('#place-detail').inner_text()
-        assert page.locator('#place-resources a[href*="/zh-hant/faculty/"]').count() == 1
-        page.select_option('#place-room', '1')
+        assert page.locator('#place-resources a[href*="/zh-hans/faculty/"]').count() == 1
+        page.select_option('#place-room', '2')
         page.wait_for_selector('#photo-open img')
         assert page.locator('#photo-open canvas').count() == 0
         press('#drawer-toggle')

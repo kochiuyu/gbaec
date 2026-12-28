@@ -3,15 +3,25 @@
   "4": {"caption": ["Inside the hall", "大堂內部"]},
   "10": {"caption": ["Lo Kwee Seong Pavilion · Exterior", "羅桂祥閣外觀"], "source": "https://www.cdo.cuhk.edu.hk/portfolio/art-museum-of-the-chinese-university-of-hong-kong-lo-kwee-seong-pavilion/"},
   "15": {"caption": ["Science Centre courtyard", "科學館庭院"]},
-  "26": {"caption": ["Block 5 · Village Path", "山村徑旁的五座"], "aerial": [219378521, 117056684, 240]},
-  "27": {"caption": ["Block 4 · Village Path", "山村徑旁的四座"], "aerial": [219378670, 117056631, 240]},
+  "26": [
+    {"caption": ["Block 5 on the right · 2025 walking guide", "五座在右方 · 2025 年步行指南"], "url": "./data/international-house-5.jpg", "source": "https://lces.osa.cuhk.edu.hk/cultural-hubs/international-house/", "credit": "CUHK Student Affairs", "focus": 100},
+    {"caption": ["Block 5 · Village Path", "山村徑旁的五座"], "aerial": [219378521, 117056684, 240]}
+  ],
+  "27": [
+    {"caption": ["Block 4 on the right · 2025 walking guide", "四座在右方 · 2025 年步行指南"], "url": "./data/international-house-4.jpg", "source": "https://lces.osa.cuhk.edu.hk/cultural-hubs/international-house/", "credit": "CUHK Student Affairs", "focus": 100},
+    {"caption": ["Block 4 · Village Path", "山村徑旁的四座"], "aerial": [219378670, 117056631, 240]}
+  ],
   "30": {"caption": ["View from the stands", "看台景觀"]},
   "43": {"caption": ["Central Campus antenna", "中央校園天線"]},
   "45": {"caption": ["Concert hall entrance", "音樂廳入口"]},
   "54": {"caption": ["Outdoor courts", "戶外球場"]},
   "76": {"caption": ["Redevelopment site · Former staff quarters", "前教職員宿舍重建地盤"], "aerial": [219378351, 117061770, 320]},
   "77": {"caption": ["InnoPort · Lower ground reception", "博文苑 · 地庫接待處"], "source": "https://www.cdo.cuhk.edu.hk/portfolio/cuhk-innoport-at-inter-university-hall/"},
-  "99": {"caption": ["Hostel on Residence Road", "士林路旁的宿舍"], "aerial": [219375066, 117054804, 512], "alternative": {"caption": ["Hostel entrance · 2006", "宿舍入口 · 2006 年"], "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Chan_Chun_Ha_Hostel.JPG/960px-Chan_Chun_Ha_Hostel.JPG", "credit": "Isaac Wong", "license": "3.0", "source": "https://commons.wikimedia.org/wiki/File:Chan_Chun_Ha_Hostel.JPG"}},
+  "99": [
+    {"caption": ["Hostel on Residence Road", "士林路旁的宿舍"], "aerial": [219375066, 117054804, 512]},
+    {"caption": ["Hostel exterior · 2014", "宿舍外觀 · 2014 年"], "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Chan_Chun_Ha_Hostel_2014-01.jpg", "credit": "Citobun", "license": "3.0", "source": "https://commons.wikimedia.org/wiki/File:Chan_Chun_Ha_Hostel_2014-01.jpg"},
+    {"caption": ["Hostel entrance · 2006", "宿舍入口 · 2006 年"], "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Chan_Chun_Ha_Hostel.JPG/960px-Chan_Chun_Ha_Hostel.JPG", "credit": "Isaac Wong", "license": "3.0", "source": "https://commons.wikimedia.org/wiki/File:Chan_Chun_Ha_Hostel.JPG"}
+  ],
   "107": {"caption": ["International House complex", "國際生舍堂全景"]},
   "108": {"caption": ["International House complex", "國際生舍堂全景"]},
   "113": {"caption": ["Residence sign", "住所牌匾"]},
@@ -27,8 +37,16 @@
   "177": {"caption": ["View from University Station · 2024", "從大學站望向醫院 · 2024 年"], "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/CUHK_Medical_Centre_28-04-2024.jpg/960px-CUHK_Medical_Centre_28-04-2024.jpg", "credit": "LN9267", "license": "4.0", "source": "https://commons.wikimedia.org/wiki/File:CUHK_Medical_Centre_28-04-2024.jpg"},
   "179": {"caption": ["Chung Chi Student Development Complex", "崇基學生發展綜合大樓"]},
   "180": {"caption": ["New Asia student hostel", "新亞書院學生宿舍"], "url": "https://www.cdo.cuhk.edu.hk/wp-content/uploads/2021/03/Student-Hostel-at-New-Asia-College_1a-scaled.jpg"},
-  "Charles Kuen Kao Building": {"caption": ["Science Centre · North wing", "科學館北座"], "aerial": [219377427, 117056676, 420], "alternative": {"caption": ["Science Centre courtyard", "科學館庭院"], "url": "https://www.sci.cuhk.edu.hk/wp-content/uploads/1_about_us-2-scaled.jpg", "source": "https://www.sci.cuhk.edu.hk/faculty/contact-us/"}},
-  "Ma Lin Building": {"caption": ["Science Centre · South wing", "科學館南座"], "aerial": [219377427, 117057042, 420], "alternative": {"caption": ["Science Centre courtyard", "科學館庭院"], "url": "https://www.sci.cuhk.edu.hk/wp-content/uploads/1_about_us-2-scaled.jpg", "source": "https://www.sci.cuhk.edu.hk/faculty/contact-us/"}},
+  "Charles Kuen Kao Building": [
+    {"caption": ["Science Centre · North wing on the left", "科學館 · 左方為北座"], "url": "https://app.phy.cuhk.edu.hk/assets/images/about-banner.jpeg", "source": "https://app.phy.cuhk.edu.hk/about/contact-us/", "credit": "CUHK Physics", "focus": 10},
+    {"caption": ["Science Centre · North wing", "科學館北座"], "aerial": [219377427, 117056676, 420]},
+    {"caption": ["Science Centre courtyard", "科學館庭院"], "url": "https://www.sci.cuhk.edu.hk/wp-content/uploads/1_about_us-2-scaled.jpg", "source": "https://www.sci.cuhk.edu.hk/faculty/contact-us/"}
+  ],
+  "Ma Lin Building": [
+    {"caption": ["Science Centre · South wing on the right", "科學館 · 右方為南座"], "url": "https://app.phy.cuhk.edu.hk/assets/images/about-banner.jpeg", "source": "https://app.phy.cuhk.edu.hk/about/contact-us/", "credit": "CUHK Physics", "focus": 90},
+    {"caption": ["Science Centre · South wing", "科學館南座"], "aerial": [219377427, 117057042, 420]},
+    {"caption": ["Science Centre courtyard", "科學館庭院"], "url": "https://www.sci.cuhk.edu.hk/wp-content/uploads/1_about_us-2-scaled.jpg", "source": "https://www.sci.cuhk.edu.hk/faculty/contact-us/"}
+  ],
   "Centralized General Research Laboratory Complex (Block 2)": {"caption": ["Block 2 · Construction site", "第 2 座工地"], "aerial": [219374676, 117050760, 460]},
   "New Asia College Clock Tower": {"caption": ["New Asia College clock tower", "新亞書院鐘樓"], "url": "https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/15.jpg"},
   "New Asia Water Tower": {"caption": ["The Gentleman Tower", "君子塔"], "url": "https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/14.jpg"},

@@ -8,16 +8,19 @@ import rooms from './data/cuhk-classrooms.json' with { type: 'json' };
 
 export function photosFor(id) {
   const key = id.slice('place-'.length);
-  const view = views[key];
+  // Multiple views are ordered explicitly. Aerial photos can be either the
+  // first choice for a work site or a secondary view after a street photo.
+  const entry = views[key];
   const list = [];
-  const url = view?.url || buildingPhoto(id);
-  if (view?.aerial) {
-    list.push({ ...view, credit: 'Aerial Photograph from Lands Department',
-      source: 'https://api.portal.hkmapservice.gov.hk/disclaimer' });
-  } else if (url) {
-    list.push({ caption: ['Campus photo', '校園照片'], credit: 'CUHK', ...view, url });
+  for (const view of Array.isArray(entry) ? entry : [entry]) {
+    if (view?.aerial) {
+      list.push({ ...view, credit: 'Aerial Photograph from Lands Department',
+        source: 'https://api.portal.hkmapservice.gov.hk/disclaimer' });
+    } else {
+      const url = view?.url || buildingPhoto(id);
+      if (url) list.push({ caption: ['Campus photo', '校園照片'], credit: 'CUHK', ...view, url });
+    }
   }
-  if (view?.alternative) list.push({ credit: 'CUHK', ...view.alternative });
 
   // The theatre pin shares the Science Centre gallery. Show only its five
   // lecture theatres. Li Koon Chun Hall also opens directly on its own room.
@@ -124,6 +127,8 @@ export function createPhotos() {
         if (ticket !== request) return;
         image = result;
         attribute(image, photo.aerial ? 'aria-label' : 'alt', () => buildingName(place) + ' · ' + caption());
+        // Frame the correct wing in the preview. The dialog shows the full photograph.
+        if (photo.focus != null) image.style.objectPosition = photo.focus + '% center';
         button.prepend(image);
         button.disabled = false;
       } catch {
@@ -134,6 +139,7 @@ export function createPhotos() {
   room.addEventListener('change', render);
   button.addEventListener('click', () => {
     const enlarged = image.cloneNode();
+    enlarged.style.removeProperty('object-position');
     if (image instanceof HTMLCanvasElement) enlarged.getContext('2d').drawImage(image, 0, 0);
     get('frame').replaceChildren(enlarged);
     dialog.showModal();
@@ -155,8 +161,8 @@ export function createPhotos() {
           attribute(group, 'label', () => local('Classrooms and lecture theatres', '課室及演講廳'));
           room.append(group);
         }
-        const label = photo.classroom || i ? () => local(...photo.caption)
-          : photo.aerial ? 'Aerial view' : 'Main photo';
+        const label = photo.aerial ? 'Aerial view'
+          : photo.classroom || i ? () => local(...photo.caption) : 'Main photo';
         const choice = option(label, String(i));
         (group || room).append(choice);
         // Searching for a specific room (e.g. SC L5) should open its photo.
