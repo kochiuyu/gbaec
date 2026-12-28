@@ -553,6 +553,7 @@ export function arrivalGuide(access, language = 'en') {
 export function buildingPhoto(id) {
   if (id === 'place-10') return 'https://www.cdo.cuhk.edu.hk/wp-content/uploads/2021/06/DSC_1704-scaled.jpg';
   if (id === 'place-77') return 'https://www.cdo.cuhk.edu.hk/wp-content/uploads/2021/07/LG-Reception-Innoport.jpg';
+  if (id === 'place-152') return 'https://www.cpr.cuhk.edu.hk/wp-content/uploads/Photo-of-Lo-Kwee-Seong-Integrated-Biomedical-Sciences-Building-1024x576.jpg';
   if (id === 'place-160') return 'https://lces.osa.cuhk.edu.hk/wp-content/uploads/7.-IH3-1.jpg';
   if (id === 'place-179') return 'https://www.cdo.cuhk.edu.hk/wp-content/uploads/2021/03/Chung-Chi-Student-Development-Complex-20221101-2.jpg';
   if (id === 'place-178') return 'https://www.ccc.cuhk.edu.hk/attachment/upload/files/Current%20Students/Facilities/Amenities%20%26%20Service%20Buildings/CCSDC/LFY-1.jpg';
@@ -569,7 +570,7 @@ export function buildingPhoto(id) {
   if (id === 'place-lee-lobby') return 'https://www.ws.cuhk.edu.hk/wp-content/uploads/2025/01/College-Main-Entrance-2023-Scaled.jpg';
   const key = Number(id.slice(6));
   if (!photos.has(key)) return null;
-  const size = [152, 173, 174].includes(key) ? '' : 'large/';
+  const size = [173, 174].includes(key) ? '' : 'large/';
   const image = key === 160 ? 28 : key;
   return 'https://www.cuhk.edu.hk/english/images/campus/photos/' + size + 'buildings/' + image + '.jpg';
 }

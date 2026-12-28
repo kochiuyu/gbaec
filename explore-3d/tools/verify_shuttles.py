@@ -51,6 +51,15 @@ ROAD_CHECK = """() => {
     const { height, terrain } = surfaces;
     const asphalt = (x,z) => height(x,z,Infinity,'campus-roads');
     let count = 0, underpass = 0, maxGap = 0, maxPaint = 0;
+    // At Area 39 the opposite edge of the two bays is an island between
+    // two separate ways. Check the bed, its paved corners and the loop.
+    const deck39 = asphalt(...surveyToScene(-7.2,841));
+    for (const [e,s] of [[0,847],[-2,839],[8,846],[0,853]]) {
+        const [x,z] = surveyToScene(e,s);
+        const y = height(x,z);
+        if (!Number.isFinite(y) || Number.isFinite(asphalt(x,z)) || Math.abs(y-deck39) > .3)
+            throw Error('Area 39 island gap or conflict at ' + [e,s]);
+    }
     const islands = new Set();
     let maxEdge = 0;
     for (const {way, samples, half, circle} of window.sections) {
