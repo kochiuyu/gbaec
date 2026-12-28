@@ -2907,6 +2907,10 @@ function fitRoadMouths(sections, getGroundY) {
             const t = Math.max(0, Math.min(1, along / (along + back || 1)));
             const limit = p.side ? road.half : reach;
             if ((px - t * dx) ** 2 + (pz - t * dz) ** 2 > limit ** 2) continue;
+            // The grade solver already knows which roads actually meet.
+            // Reuse those pairs for paint and pavement clearance.
+            (road.neighbours ??= new Set()).add(p.road);
+            (p.road.neighbours ??= new Set()).add(road);
             contacts.push({ h: p.h, a: a.h, b: b.h, t });
             affected.add(p.road);
           }
@@ -3024,7 +3028,7 @@ function buildBridgeEdges(buffers, frames, getGroundY, half, deckOf, firstBridge
   }
 }
 
-function emitRoundaboutIsland(buffers, frames, half, deckOf, circle) {
+function emitRoundaboutIsland(buffers, frames, half, deckOf, circle, pattern) {
   // Offset toward the centre along the shared radial normals. At Shaw
   // the light inner apron leaves a smaller planted bed inside the turn.
   const [cx, cz] = surveyToScene(...circle);
@@ -3044,7 +3048,7 @@ function emitRoundaboutIsland(buffers, frames, half, deckOf, circle) {
   }
   // Only multi-lane roundabouts have a lane divider.
   if (half >= 3.15 * SCALE && circle !== HYATT_CENTRE) {
-    emitCentreDashes(buffers.white, frames, deckOf, half, 0.075);
+    emitCentreDashes(buffers.white, frames, deckOf, half, 0.075, pattern);
   }
 }
 
@@ -3097,23 +3101,69 @@ function buildChakSpan(buffers, frames, getGroundY, opts, deckOf) {
   }
 }
 
-// Station Road has a continuous through lane between the two circles.
-// The four side roads enter at different angles. Test their actual swept
-// widths rather than removing both pavements inside a junction radius.
-function stationBranchClearance(sections) {
-  const arms = new Set([STATION_RETURN, '923320389', POND_NORTH, '41384949']);
-  const quads = [];
-  for (const { way, frames, half } of sections) {
-    if (!arms.has(way) && !STATION_CIRCLES.has(way)) continue;
-    let prev;
-    for (const f of frames) {
-      const a = sceneToSurvey(...offsetPoint(f, -half));
-      const b = sceneToSurvey(...offsetPoint(f, half));
-      if (prev) quads.push([prev[0], prev[1], b, a]);
-      prev = [a, b];
+// Each connected street contributes its actual swept carriageway. Cache
+// one index per arm, including the outer arcs of split roundabouts.
+function branchClearance(road) {
+  const tests = [];
+  for (const arm of road.neighbours || []) {
+    if (arm.circle && arm.circle === road.circle) continue;
+    if (!arm.swept) {
+      const quads = [];
+      let prev;
+      for (const f of arm.frames) {
+        const a = sceneToSurvey(...offsetPoint(f, -arm.half));
+        const b = sceneToSurvey(...offsetPoint(f, arm.half));
+        if (prev) quads.push([prev[0], prev[1], b, a]);
+        prev = [a, b];
+      }
+      arm.swept = makeBuildingClearance(quads);
+    }
+    tests.push(arm.swept);
+  }
+  return (e, s, radius) => tests.some(test => test(e, s, radius));
+}
+
+// A multi-lane island may be split into several ways, each with its
+// own distance origin. Carry one whole number of dash periods around
+// the loop, ordering the arcs by their adjoining ends.
+function roundaboutPatterns(sections) {
+  const rings = new Map();
+  for (const road of sections) {
+    if (!road.circle) continue;
+    if (!rings.has(road.circle)) rings.set(road.circle, []);
+    rings.get(road.circle).push(road);
+  }
+  for (const arcs of rings.values()) {
+    const length = arcs.reduce((n, r) => n + r.frames.at(-1).dist - r.frames[0].dist, 0);
+    const period = length / Math.max(1, Math.round(length / (6 * SCALE)));
+    let offset = 0, arc = arcs[0];
+    while (arc && !arc.pattern) {
+      arc.pattern = { period, offset: offset - arc.frames[0].dist };
+      const end = arc.frames.at(-1);
+      offset += end.dist - arc.frames[0].dist;
+      arc = arcs.find(r => hypot2(r.frames[0].e, r.frames[0].s, end.e, end.s) < .01);
     }
   }
-  return makeBuildingClearance(quads);
+}
+
+// A T junction opens one edge. Keep the opposite edge and the through
+// dashes. Crossroads, turning arms and roundabout mouths need a break
+// where both edges enter other carriageways.
+function markingRuns(frames, half, inBranch) {
+  const left = new Set(), right = new Set(), crossing = new Set();
+  for (const f of frames) {
+    // Include both painted stripes in the probe. At an oblique fork,
+    // the inner stripe can reach the cross street before the kerb.
+    if (inBranch(...sceneToSurvey(...offsetPoint(f, .18 - half)), .72)) left.add(f);
+    if (inBranch(...sceneToSurvey(...offsetPoint(f, half - .18)), .72)) right.add(f);
+    // Where two arms overlap for several metres, neither centreline
+    // should continue down the inside of the other lane.
+    if ((left.has(f) && right.has(f)) || inBranch(f.e, f.s, .18)) crossing.add(f);
+  }
+  return {
+    centre: contiguousRuns(frames, f => crossing.has(f)),
+    sides: [left, right].map(set => contiguousRuns(frames, f => set.has(f))),
+  };
 }
 
 // Lower-level approaches beside the west kerb (survey metres).
@@ -3129,20 +3179,30 @@ const STATION_LOWER_WALKS = [
 // Preserve an independent width for each side. Narrow the planting strip
 // first, then the paving beside projecting building fins. Limit width
 // changes in both directions so a single close sample cannot form a notch.
-function stationEdge(frames, side, half, curb, walk, verge, inBuilding, inBranch) {
+function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
   const widths = new Map();
   const open = new Set();
   for (const f of frames) {
     const at = d => sceneToSurvey(...offsetPoint(f, side * (half + d)));
     const blocks = (test, width, margin) => test(...at(width / 2), width / (2 * SCALE) + margin);
-    if (blocks(inBranch, curb + walk + verge, 0.4)) open.add(f);
+    // The steps from University Mall (230238509) and the Ho Tim fork
+    // (213506943) descend immediately from the kerb. Leave their full
+    // landings open so the sidewalk cannot lift the first few treads.
+    const stairs = (opts.way === CENTRAL_AVENUE_WEST && side < 0 && Math.abs(f.e - 117.4) < 1.8)
+      || (opts.way === POND_THROUGH && side > 0 && f.s < 2231);
+    if (stairs || blocks(opts.inBranch, curb + walk + verge, .4)) open.add(f);
     let width = curb + walk + verge;
-    if (side < 0) {
+    if (opts.way === '195668869') {
+      // Path 545777839 passes below the outer kerb of the station loop.
+      const gap = distToSegment(f.e, f.s, [585, 2301.5], [575.4, 2314.5]).d;
+      width = Math.min(width, (gap - 1.15) * SCALE - half);
+    }
+    if (opts.stationRoad && side < 0) {
       for (const [a, b] of STATION_LOWER_WALKS) {
         width = Math.min(width, (distToSegment(f.e, f.s, a, b).d - 1.15) * SCALE - half);
       }
     }
-    while (width > curb && blocks(inBuilding, width, 1.25)) width -= 0.1;
+    while (width > curb && blocks(inBuilding, width, opts.stationRoad ? 1.25 : .4)) width -= 0.1;
     widths.set(f, Math.max(curb, width));
   }
   for (const order of [frames, frames.slice().reverse()]) {
@@ -3184,8 +3244,8 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   } else if (opts.circle) {
     emitSkirt(buffers.skirt, frames, opts.getTerrainY || getGroundY, half, -1, deckOf, true);
   }
-  if (opts.circle) emitRoundaboutIsland(buffers, frames, half, deckOf, opts.circle);
-  if (opts.flyover || opts.circle) {
+  if (opts.circle) emitRoundaboutIsland(buffers, frames, half, deckOf, opts.circle, opts.pattern);
+  if (opts.flyover || (opts.circle && !opts.inBranch)) {
     return samples;
   }
   if (opts.medical) {
@@ -3224,7 +3284,8 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     run,
     (f) => sideClearance && sideClearance(f.e, f.s, envelopeM),
   ));
-  const sideEdgeRuns = opts.stationRoad ? [] : clearSideRuns(edgeRuns);
+  const separateEdges = opts.inBranch && sidewalk;
+  const sideEdgeRuns = separateEdges ? [] : clearSideRuns(edgeRuns);
   const foundationY = opts.getTerrainY || getGroundY;
   for (const edge of sideEdgeRuns) {
     emitWall(buffers.curb, edge, -half, deckOf, (f) => deckOf(f) - 0.12, 0);
@@ -3235,8 +3296,8 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   }
   // On steep ramps the outside edge can stand well above
   // the hillside. Support it under the open junctions as well.
-  if (opts.continuousSkirt) {
-    for (const side of [-1, 1]) emitSkirt(buffers.skirt, frames, foundationY, half, side, deckOf, true);
+  if (opts.continuousSkirt || separateEdges) {
+    if (!opts.circle) for (const side of [-1, 1]) emitSkirt(buffers.skirt, frames, foundationY, half, side, deckOf, true);
   }
   // At an at-grade landing, taper only the side that touches the
   // pedestrian link. Sample before the sidewalk and wall are emitted so
@@ -3248,11 +3309,25 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     if (buffers.nearWalk(e, s, 2.6)) return (full + .024) / 2;
     return full;
   }
-  if (opts.stationRoad) {
-    for (const run of approaches) {
-      emitCentreDashes(buffers.white, run, deckOf, half, 0.065);
+  const paint = opts.inBranch && !opts.circle && !opts.stationRoad && markingRuns(frames, half, opts.inBranch);
+  if (paint) {
+    for (const run of paint.centre) emitCentreDashes(buffers.white, run, deckOf, half, .065);
+    for (const side of [-1, 1]) {
+      for (const run of paint.sides[side < 0 ? 0 : 1]) {
+        if (opts.divided) emitEdgeLines(buffers.white, run, half, deckOf, [side]);
+        else emitDoubleYellow(buffers.yellow, run, half, deckOf, [side]);
+      }
+    }
+  }
+  if (separateEdges) {
+    for (const run of opts.stationRoad ? approaches : [frames]) {
+      if (opts.stationRoad) emitCentreDashes(buffers.white, run, deckOf, half, .065);
       for (const side of [-1, 1]) {
-        const { widths, runs } = stationEdge(run, side, half, curbW, walkW, vergeW, sideClearance, opts.inBranch);
+        // The outside of the roundabout is always the negative side.
+        // Divided lanes carry paving along their outer edge only.
+        if (opts.circle && side > 0) continue;
+        const width = opts.divided && side > 0 ? 0 : walkW;
+        const { widths, runs } = pavementEdge(run, side, half, curbW, width, vergeW, sideClearance, opts);
         const edge = side * (half + curbW);
         const outer = f => side * (half + Math.min(widths.get(f), curbW + walkW));
         const verge = f => side * (half + widths.get(f));
@@ -3260,12 +3335,12 @@ function buildRoad(buffers, frames, getGroundY, opts) {
         const outside = f => deckOf(f) + kerbHeight(f, outer(f), .11);
         const vergeY = f => deckOf(f) + .04;
         for (const part of runs) {
-          emitDoubleYellow(buffers.yellow, part, half, deckOf, [side]);
+          if (opts.stationRoad) emitDoubleYellow(buffers.yellow, part, half, deckOf, [side]);
           emitStrip(buffers.curb, part, side * half, edge, deckOf, lip, 0, 1);
           emitWall(buffers.curb, part, edge, lip, deckOf, side < 0 ? 0 : 1);
-          emitStrip(buffers.walk, part, edge, outer, lip, outside, 0, 1,
+          if (width) emitStrip(buffers.walk, part, edge, outer, lip, outside, 0, 1,
             (a, b) => widths.get(a) <= curbW && widths.get(b) <= curbW);
-          emitStrip(buffers.verge, part, outer, verge, vergeY, vergeY, 0, 1,
+          if (vergeW) emitStrip(buffers.verge, part, outer, verge, vergeY, vergeY, 0, 1,
             (a, b) => widths.get(a) <= curbW + walkW && widths.get(b) <= curbW + walkW);
           emitWall(buffers.skirt, part, outer, outside, f =>
             Math.min(deckOf(f) - .12, foundationY(...offsetPoint(f, outer(f))) - .06), 0);
@@ -3334,7 +3409,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   }
   if (opts.bypass) {
     emitCentreDashes(buffers.white, frames, deckOf, half, 0.085);
-  } else if (opts.markings) {
+  } else if (opts.markings && !paint) {
     for (const run of approaches) {
       emitCentreDashes(buffers.white, run, deckOf, half, 0.065);
       if (opts.divided) emitEdgeLines(buffers.white, run, half, deckOf);
@@ -3347,8 +3422,8 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   return samples;
 }
 
-function emitEdgeLines(buf, frames, half, deckOf) {
-  for (const side of [-1, 1]) {
+function emitEdgeLines(buf, frames, half, deckOf, sides = [-1, 1]) {
+  for (const side of sides) {
     let prev = null;
     for (const frame of frames) {
       const lat = side * (half - 0.12);
@@ -3387,16 +3462,17 @@ function paintStrip(buf, a, b, ya, yb, half, start, end, offset, width) {
   buf.quad(vertex(start, -1), vertex(start, 1), vertex(end, 1), vertex(end, -1));
 }
 
-function emitCentreDashes(buf, frames, deckOf, half, halfWidth) {
-  const dash = 3 * SCALE;
-  const period = 2 * dash;
+function emitCentreDashes(buf, frames, deckOf, half, halfWidth, pattern) {
+  const period = pattern?.period ?? 6 * SCALE;
+  const offset = pattern?.offset ?? 0;
+  const dash = period / 2;
   for (let i = 1; i < frames.length; i++) {
     const a = frames[i - 1], b = frames[i];
-    for (let d = Math.floor(a.dist / period) * period; d < b.dist; d += period) {
+    for (let d = Math.floor((a.dist + offset) / period) * period - offset; d < b.dist; d += period) {
       // Avoid a sliver of paint at a junction cut.
-      if (Math.min(d + dash, frames.at(-1).dist) - Math.max(d, frames[0].dist) < 0.4) continue;
+      if (!pattern && Math.min(d + dash, frames.at(-1).dist) - Math.max(d, frames[0].dist) < 0.4) continue;
       const start = Math.max(d, a.dist), end = Math.min(d + dash, b.dist);
-      if (end > start) paintStrip(buf, a, b, deckOf(a), deckOf(b), half, start, end, 0, halfWidth);
+      if (end - start > 1e-5) paintStrip(buf, a, b, deckOf(a), deckOf(b), half, start, end, 0, halfWidth);
     }
   }
 }
@@ -4839,9 +4915,12 @@ export function createCampusRoads(THREE, options) {
   // buildRoad returns the samples used to construct the actual asphalt.
   const shuttleWays = new Set(routesData?.routes?.flatMap((r) => r.legs?.map(([id]) => id) || []));
   const shuttleRoads = new Map();
-  const inStationBranch = stationBranchClearance(sections);
+  roundaboutPatterns(sections);
   for (const section of sections) {
-    if (section.stationRoad) section.inBranch = inStationBranch;
+    if ((section.sidewalk || (section.markings && !section.circle && section.neighbours))
+      && !section.mainEntrance && !section.flyover && !section.bridge && !section.medical && !section.bypass) {
+      section.inBranch = branchClearance(section);
+    }
     const samples = buildRoad(buffers, section.frames, getGroundY, section);
     if (shuttleWays.has(section.way)) {
       if (!shuttleRoads.has(section.way)) shuttleRoads.set(section.way, []);

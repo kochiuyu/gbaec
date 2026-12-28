@@ -40,6 +40,10 @@ def instrument_roads(route):
     marker = "fitRoadMouths(sections, getGroundY);"
     assert script.count(marker) == 1
     script = script.replace(marker, marker + " window.sections = sections;")
+    marker = "const samples = buildRoad(buffers, section.frames, getGroundY, section);"
+    assert script.count(marker) == 1
+    script = script.replace(marker, "section.start = buffers.white.vertices; " + marker
+                            + " section.end = buffers.white.vertices;")
     route.fulfill(body=script, content_type="application/javascript")
 
 
@@ -112,7 +116,51 @@ ROAD_CHECK = """() => {
     const mouth = fork.sort((a,b) => distance(a)-distance(b))[0];
     if (hits(mouth, half+.72, 'campus-sidewalks') || hits(mouth, half-.22, 'campus-road-yellow'))
         throw Error('Pavement or paint blocks the Station Road turn');
-    const white = campusRoads.getObjectByName('campus-road-white').geometry.attributes.position;
+    // At the Moore Library T the north branch must leave the lakeside
+    // edge intact. The former circular exclusion cut both stripes.
+    const pond = window.sections.find(s => s.way === '33278102');
+    const turn = pond.frames.find(f => Math.hypot(f.e-488.3, f.s-2072.2) < .1);
+    if (![.22,.34].every(d => hits(turn, pond.half-d, 'campus-road-yellow'))
+        || hits(turn, .22-pond.half, 'campus-road-yellow')) throw Error('Moore junction paint');
+
+    const {position: white, uv} = campusRoads.getObjectByName('campus-road-white').geometry.attributes;
+    // Each paint quad records its along-road start and end in the UVs.
+    // Reassemble every marked circle and check each dash and gap across
+    // arc boundaries, including the final join back to the first arc.
+    const loops = new Map();
+    for (const road of window.sections) {
+        if (!road.circle) {
+            if (road.markings && !road.flyover && !road.medical && road.frames.at(-1).dist
+                - road.frames[0].dist > 6 && road.start === road.end)
+                throw Error('Entire marked section lost paint: ' + road.way);
+            continue;
+        }
+        if (!loops.has(road.circle)) loops.set(road.circle, []);
+        loops.get(road.circle).push(road);
+    }
+    let markedLoops = 0;
+    for (const arcs of loops.values()) {
+        if (arcs.every(r => r.start === r.end)) continue;
+        markedLoops++;
+        const spans = [];
+        let length = 0, arc = arcs[0];
+        for (let i = 0; i < arcs.length; i++) {
+            const origin = length - arc.frames[0].dist;
+            for (let j = arc.start; j < arc.end; j += 4) {
+                const a = origin + uv.getY(j), b = origin + uv.getY(j+2);
+                if (spans.length && Math.abs(spans.at(-1)[1]-a) < .0001) spans.at(-1)[1] = b;
+                else spans.push([a,b]);
+            }
+            const f = arc.frames.at(-1);
+            length = origin + f.dist;
+            arc = arcs.find(r => Math.hypot(r.frames[0].e-f.e, r.frames[0].s-f.s) < .01);
+        }
+        const dash = length / (2*spans.length);
+        if (arc !== arcs[0] || Math.abs(dash-1.65) > .17 || spans.some(([a,b], i) =>
+            Math.abs(a-2*i*dash) > .001 || Math.abs(b-a-dash) > .001))
+            throw Error('Irregular roundabout divider ' + arcs[0].circle);
+    }
+
     for (let i=0; i<white.count; i++) {
         const x = white.getX(i), z = white.getZ(i);
         let y = asphalt(x,z);
@@ -124,7 +172,7 @@ ROAD_CHECK = """() => {
             throw Error('Floating white marking ' + [i,x,z,white.getY(i)-y]);
         maxPaint = Math.max(maxPaint,white.getY(i)-y);
     }
-    return {count, underpass, islands: islands.size, maxEdge, maxGap, maxPaint, paintVertices: white.count};
+    return {count, underpass, markedLoops, islands: islands.size, maxEdge, maxGap, maxPaint, paintVertices: white.count};
 }"""
 
 
@@ -173,7 +221,7 @@ def verify(browser, port):
     assert page.evaluate("window.__ready"), page.evaluate("String(window.__error)")
     stats = page.evaluate("window.roadCheck")
     print("Road deck and markings", stats)
-    assert stats["islands"] >= 19
+    assert stats["islands"] >= 19 and stats["markedLoops"] >= 10
     assert stats["count"] > 39000 and stats["underpass"] > 0 and stats["paintVertices"] > 0
     page.locator("#toggle-shuttle").click()
     assert page.locator("#shuttle-panel").is_visible()
