@@ -516,6 +516,7 @@ function makeMaterials(THREE) {
     blueRail: mat(THREE, 0x2b5f9a, { roughness: 0.42, metalness: 0.28 }),
     coping: mat(THREE, 0xeeeae3),
     roof: mat(THREE, 0xbab4ad),
+    hutRoof: mat(THREE, 0xaaaead, { roughness: 0.8, metalness: 0.19 }),
     roofWhite: mat(THREE, 0xf4f6f7, { roughness: 0.58 }),
     water: mat(THREE, 0x2f5d5a, {
       roughness: 0.18, metalness: 0.16, emissive: 0x2a5854, emissiveIntensity: 0.32, polygonOffset: true,
@@ -2112,7 +2113,15 @@ function buildMorningsideSurrounds(THREE, mats, toScene, getGroundY) {
 function buildUniversitySportsCentre(THREE, mats, getGroundY) {
   const group = new THREE.Group();
   group.name = 'university-sports-complex';
-  const hall = buildHillsideHall(THREE, mats, getGroundY, SPORTS, mats.white, (face, span, h, i) => {
+  const sports = { ...SPORTS, baseM: 40.3 };
+  const hall = buildHillsideHall(THREE, mats, getGroundY, sports, mats.white, (face, span, h, i) => {
+    // The mapped entrance is on the short southwest return beside the
+    // steps. The broad south glazing looks over the approach.
+    if (i === 8) {
+      panel(THREE, face, span - 0.2, 1.96, 0.06, mats.glassDark, 0, 0.98, 0.04);
+      panel(THREE, face, span, 0.14, 0.66, mats.white, 0, 2.08, 0.32);
+      return;
+    }
     const bays = Math.ceil(span / 1.4);
     // The high clerestory and white scalloped fins turn along the oval.
     panel(THREE, face, span - 0.26, 0.93, 0.08, mats.glassClear, 0, h - 1.14, 0.05, false);
@@ -2136,23 +2145,37 @@ function buildUniversitySportsCentre(THREE, mats, getGroundY) {
   }
   group.add(hall);
 
-  // The three-storey squash building is a separate structure. Narrow
-  // windows above the courts leave the ground-floor playing walls solid.
-  const squash = buildHillsideHall(THREE, mats, getGroundY, KWOK, mats.cream, (face, span, h, i) => {
-    const bays = Math.max(1, Math.round(span / 1.96));
-    const step = (span - 0.28) / bays;
-    for (let f = 1; f < KWOK.floors; f++) {
-      const y = h * f / KWOK.floors;
-      panel(THREE, face, span, 0.12, 0.31, mats.whiteSoft, 0, y, 0.15);
-      for (let j = 0; j < bays; j++) {
-        panel(THREE, face, step * 0.78, 0.62, 0.08, mats.glassDeep, step * (j - (bays - 1) / 2), y + 0.9, 0.06);
+  // The courts are mostly blind walls. CUHK photo 31 shows buff-pink
+  // spandrels, a grey central stair and a perforated screen at the entry.
+  const rose = mat(THREE, 0xe2c5b8);
+  const stone = mat(THREE, 0xc4ac9e);
+  const squash = buildHillsideHall(THREE, { ...mats, stoneDark: stone }, getGroundY,
+    { ...KWOK, baseM: 48.45 }, rose, (face, span, h, i) => {
+      const front = i === KWOK.front;
+      const pitch = h / KWOK.floors;
+      for (let f = 1; f < KWOK.floors; f++) {
+        const y = pitch * f;
+        panel(THREE, face, span, 0.29, 0.26, stone, 0, y, 0.13);
+        if (!front && span > 5) {
+          panel(THREE, face, span * 0.26, 0.52, 0.07, mats.glassDeep, 0, y + 0.46, 0.05, false);
+        }
       }
-    }
-    if (i === KWOK.front) {
-      panel(THREE, face, 3.8, 1.5, 0.18, mats.glassDark, 0, 0.87, 0.12);
-      panel(THREE, face, 5.2, 0.18, 1.34, mats.white, 0, 1.75, 0.68);
-    }
-  });
+      if (!front) return;
+      panel(THREE, face, 2.18, 1.61, 0.09, mats.glassDark, 0, 0.81, 0.06);
+      panel(THREE, face, 2.68, 0.14, 0.79, mats.archWhite, 0, 1.78, 0.38);
+      panel(THREE, face, 1.34, h - 1.88, 0.12, mats.glassDeep, 0, h / 2 + 0.94, 0.08);
+      panel(THREE, face, 1.51, h + 0.47, 0.35, mats.concreteLite, 1.56, h / 2 + 0.23, 0.18);
+      for (let f = 0; f < 2; f++) {
+        const y = 2.33 + 1.53 * f;
+        panel(THREE, face, 1.39, 1.23, 0.08, stone, 1.56, y, 0.39);
+        for (let j = -4; j <= 4; j++) {
+          panel(THREE, face, 0.056, 1.24, 0.08, mats.archWhite, 1.56 + 0.145 * j, y, 0.45, false);
+        }
+        for (let j = -3; j <= 3; j++) {
+          panel(THREE, face, 1.39, 0.06, 0.08, mats.archWhite, 1.56, y + 0.16 * j, 0.45, false);
+        }
+      }
+    });
   const plant = roofFrame(THREE, squash, KWOK, 643, 1842, 0);
   panel(THREE, plant, 4.5, 0.78, 2.1, mats.concreteLite, 0, 0.39, 0);
   panel(THREE, plant, 4.7, 0.12, 2.3, mats.white, 0, 0.84, 0);
@@ -2199,28 +2222,75 @@ function buildStationShelter(THREE, mats, getGroundY, site) {
   return shelter;
 }
 
+// The aerial shows two flat sections at the centre of the row and five
+// long barrel roofs. Keep their tapered campus rings, including the skew
+// on the northern edge, and spring each vault above the uphill ground.
 function buildGymRowHall(THREE, mats, getGroundY, site) {
-  const gym = site.id === 'university-gymnasium';
-  const trim = gym ? mats.blueRail : mats.stone;
-  return buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteSoft, (face, span, h, i) => {
-    const ring = site.roofSurvey;
-    const entrance = ring[i][1] >= 1725 && ring[(i + 1) % ring.length][1] >= 1725;
-    const bays = Math.max(2, Math.round(span / 2.25));
-    const bay = (span - 0.22) / bays;
-    panel(THREE, face, span, 0.2, 0.13, trim, 0, h - 0.38, 0.055);
-    for (let j = 0; j < bays; j++) {
-      const x = bay * (j - (bays - 1) / 2);
-      panel(THREE, face, bay * 0.84, h * 0.21, 0.07, mats.glassDeep, x, h * 0.71, 0.04, false);
-      if (j > 0) panel(THREE, face, 0.13, h - 0.54, 0.16, mats.stonePale, x - bay / 2, (h - 0.54) / 2, 0.065);
-    }
-    if (entrance) {
-      const width = gym ? span * 0.73 : 1.48;
-      panel(THREE, face, width, 1.55, 0.08, mats.glassDark, 0, 0.78, 0.055, false);
-      panel(THREE, face, 0.07, 1.55, 0.1, mats.silver, 0, 0.78, 0.06);
-      panel(THREE, face, width + 0.35, 0.13, 0.48, trim, 0, 1.68, 0.22);
-    }
-  });
+  if (site.id === 'gym-middle') {
+    return buildHillsideHall(THREE, { ...mats, stoneDark: mats.concreteLite }, getGroundY,
+      { ...site, baseM: 27.64 }, mats.whiteSoft, (face, span, h, i) => {
+        if (i !== 1) return;
+        const door = -1.57;
+        panel(THREE, face, 1.39, 1.7, 0.08, mats.metal, door, 0.85, 0.045);
+        panel(THREE, face, 1.31, 0.43, 0.08, mats.glassDeep, door, 1.35, 0.1, false);
+        panel(THREE, face, 1.76, 0.11, 0.45, mats.archWhite, door, 1.83, 0.2);
+        for (let j = 0; j < 3; j++) {
+          panel(THREE, face, 0.71, 0.57, 0.08, mats.glassDark, j * 1.81 - 1.81, h - 1, 0.06);
+        }
+      });
+  }
+  const hall = seatSurveyMass(THREE, getGroundY, site.roofSurvey, 1);
+  hall.name = site.id;
+  const { local, ground } = hall.userData;
+  const byEast = (a, b) => a[0] - b[0];
+  const corners = [...local].sort((a, b) => a[1] - b[1]);
+  const [nw, ne] = corners.slice(0, 2).sort(byEast);
+  const [sw, se] = corners.slice(2).sort(byEast);
+  const x = (sw[0] + se[0]) / 2;
+  const z = (sw[1] + se[1]) / 2;
+  const width = se[0] - sw[0];
+  const base = getGroundY(hall.position.x + x, hall.position.z + z);
+  hall.position.y = base;
+  addSurveySkirt(THREE, hall, { ...mats, stoneDark: mats.concreteLite }, local, { ...ground, maxY: base }, 1);
+  const rise = width * 0.49;
+  const eave = Math.max(site.h * SCALE - rise, ground.maxY - base + 0.08);
+  addMesh(hall, extrudeLocalRing(THREE, local, eave, 0, mats.whiteSoft));
+
+  // Use matching angles along both ends so the long seams stay straight.
+  const curve = (a, b, theta) => {
+    const t = (1 - Math.cos(theta)) / 2;
+    return [a[0] + t * (b[0] - a[0]), eave + rise * Math.sin(theta), a[1] + t * (b[1] - a[1])];
+  };
+  const skin = [], ends = [];
+  const south = [x, eave, z];
+  const north = [(nw[0] + ne[0]) / 2, eave, (nw[1] + ne[1]) / 2];
+  for (let j = 0; j < 20; j++) {
+    const a = Math.PI * j / 20, b = Math.PI * (j + 1) / 20;
+    const s = curve(sw, se, a), t = curve(sw, se, b);
+    const n = curve(nw, ne, a), m = curve(nw, ne, b);
+    skin.push(...s, ...t, ...m, ...m, ...n, ...s);
+    ends.push(...south, ...t, ...s, ...north, ...n, ...m);
+  }
+  for (const [vertices, material] of [[skin, mats.hutRoof], [ends, mats.whiteSoft]]) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.computeVertexNormals();
+    addMesh(hall, new THREE.Mesh(geometry, material));
+  }
+  const face = new THREE.Group();
+  face.position.set(x, 0, z);
+  hall.add(face);
+  for (const j of [-1, 0, 1]) {
+    const cx = width * 0.29 * j;
+    panel(THREE, face, 0.58, 0.45, 0.09, mats.glassDark, cx, eave + rise * 0.39, 0.055, false);
+    panel(THREE, face, 1.14, 0.12, 0.29, mats.archWhite, cx, 1.87, 0.16);
+    panel(THREE, face, 0.98, j ? 1.05 : 1.69, 0.08, j ? mats.archGlass : mats.metal,
+      cx, j ? 1.14 : 0.845, 0.05, false);
+    panel(THREE, face, 0.05, 1.07, 0.09, mats.archWhite, cx, 1.14, 0.12, false);
+  }
+  return hall;
 }
+
 
 function buildServiceBuilding(THREE, mats, getGroundY, site) {
   if (site.id === 'pond-crescent-shelter') return buildStationShelter(THREE, mats, getGroundY, site);
