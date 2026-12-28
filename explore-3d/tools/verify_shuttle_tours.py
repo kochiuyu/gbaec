@@ -478,6 +478,37 @@ def verify_stop_canopies(page):
     print('Covered platforms and approaches passed in both directions')
 
 
+def verify_rock_clearance(page):
+    triangles = page.evaluate("""() => {
+        const mesh = __cuhkCampusRoot.getObjectByName('campus-rock-ledges');
+        const pos = mesh.geometry.attributes.position;
+        const decks = ['campus-roads','campus-sidewalks','campus-footpaths',
+                       'campus-curbs','steps','path','passage','promenade'];
+        const checked = new Set();
+        let buried = 0, exposed = 0;
+        for (let i=0; i<pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const key = x + ',' + z;
+          if (checked.has(key)) continue;
+          checked.add(key);
+          const rise = y - surfaces.terrain(x,z);
+          if (!Number.isFinite(rise) || rise > 1.11 || rise < -.25)
+            throw Error('Unexpected rock height at ' + [x,z,rise]);
+          if (rise < 0) buried++;
+          else exposed++;
+          if (solidWall(...sceneToSurvey(x,z), .2)) throw Error('Rock inside building');
+          for (const kind of decks) {
+            if (Number.isFinite(surfaces.height(x,z,Infinity,kind)))
+              throw Error('Rock overlaps ' + kind + ' at ' + sceneToSurvey(x,z));
+          }
+          if (surfaces.height(x,z) < y-.001) throw Error('Rock missing from Ground view');
+        }
+        if (!buried || !exposed) throw Error('Missing rock feet or faces');
+        return pos.count/3;
+    }""")
+    print('Hillside rock clearance passed for', triangles, 'triangles')
+
+
 def verify_startup_geometry(page):
     page.evaluate("""async () => {
         const THREE = await import('three');
@@ -947,6 +978,7 @@ def verify(browser, port, mobile):
     print("Campus view, directions and manual walking passed")
     assert page.evaluate('!corridor.children.length && !corridor.visible')
     verify_startup_geometry(page)
+    verify_rock_clearance(page)
     verify_stop_canopies(page)
     verify_surfaces(page)
     # Exercise both cold paths. Desktop enters the guide first. On mobile
