@@ -22,7 +22,7 @@ import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campu
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
-import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=2';
+import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=3';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';

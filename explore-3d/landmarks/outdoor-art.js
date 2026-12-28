@@ -483,9 +483,113 @@ function sun(g, ground, barrier) {
   barrier(0,0,.805,.805,0,true);
 }
 
+// https://www.ws.cuhk.edu.hk/timeline/hundred-harmony-unveiling-ceremony/
+// https://www.ws.cuhk.edu.hk/campus-introduction/
+// The college photographs show the relief on the return to the right of
+// the glazed lobby. Its dimensions and offset from the doors are estimates.
+function harmony(lobby) {
+  // South-facing return under the entrance gallery. The foyer is on the
+  // east face of the centre wing, above the hillside at the drop-off.
+  block(lobby,0xdfcdb7,-.3,-.9,-1.15,6.5,20.2,2.3);
+  block(lobby,0x53717c,-3.05,1.42,3.8,.42,6,7.6);
+  for (let i=0; i<=6; ++i) {
+    block(lobby,0xb3bfc0,-2.78,1.45,i*1.25,.13,5.98,.085);
+  }
+  for (const h of [3.1,4.42]) block(lobby,0xcad1d0,-2.77,h,3.8,.14,.12,7.6);
+  block(lobby,0x98a3a5,-2.12,3.24,4.6,1.5,.18,4.9);
+  for (const z of [3.65,3.85]) block(lobby,0xe2ded2,-2.69,1.18,z,.06,.86,.04);
+
+  // Protect the exposed end of the landing beside the gallery pier.
+  block(lobby,0xb7afa1,4.65,-5.15,-.22,3.6,12,.38);
+  for (const x of [3.06,4.8,6.34]) block(lobby,slate,x,1.29,-.2,.07,1,.07);
+  for (const y of [1.25,1.8]) block(lobby,slate,4.7,y,-.2,3.38,.06,.06);
+
+  // Fourteen tiles across, with two green border courses and a raised
+  // central 和 spanning four tiles. Vary the strokes to suggest the
+  // different carvings without needing a CJK font or a downloaded texture.
+  const g = new THREE.Group();
+  g.position.y = 2.24;
+  lobby.add(g);
+  block(g,0x292f34,0,0,.065,3.34,3.34,.14);
+  block(g,0x414449,0,0,.135,3.16,3.16,.018);
+  block(g,0xbdb497,0,0,.14,2.86,2.86,.025);
+  const relief = new THREE.InstancedMesh(new THREE.BoxGeometry(),
+    new THREE.MeshStandardMaterial({roughness:.39}), 14*14 + (14*14 - 4*4 + 1)*9);
+  const stamp = new THREE.Object3D();
+  let count = 0;
+  function tile(c,x,y,z,w,h,d,angle=0) {
+    stamp.position.set(x,y,z);
+    stamp.rotation.z = angle;
+    stamp.scale.set(w,h,d);
+    stamp.updateMatrix();
+    relief.setMatrixAt(count,stamp.matrix);
+    relief.setColorAt(count++,new THREE.Color(c));
+  }
+  function carving(x,y,size,c,style) {
+    const depth = size > .2 ? .067 : .016;
+    const lean = Math.sin(style*37)*.18, tilt = Math.cos(style*13)*.14;
+    const width = size*(.065+.02*Math.sin(style*7));
+    function mark(a,b,u,v) {
+      const dx = u-a+lean*(v-b), dy = v-b+tilt*(u-a);
+      tile(c,x+size*(a+lean*b+dx/2),y+size*(b+tilt*a+dy/2),.197+depth/2,
+        size*Math.hypot(dx,dy)+width*.55,width,depth,Math.atan2(dy,dx));
+    }
+    mark(-.08,.4,-.4,.31);
+    mark(-.44,.11,-.03,.14);
+    mark(-.22,.34,-.22,-.4);
+    mark(-.22,.1,-.46,-.21);
+    mark(-.22,.08,-.05,-.1);
+    mark(.06,.2,.1,-.22);
+    mark(.06,.2,.43,.23);
+    mark(.43,.23,.38,-.21);
+    mark(.1,-.16,.38,-.14);
+  }
+  for (let i=0; i<14; ++i) for (let j=0; j<14; ++j) {
+    const r = Math.min(i,j,13-i,13-j);
+    const x = (i-6.5)*.2, y = (j-6.5)*.2;
+    const green = r<2 || r>=5;
+    const jade = (i+3*j)%5 < 2 ? 0x26714c : 0x125237;
+    tile(green ? jade : 0xe6daba,x,y,.175,.194,.194,.05);
+    if (r<5) carving(x,y,.17,green ? 0xefe7c9 : 0x254938,14*i+j);
+  }
+  carving(0,0,.74,0xfff2d1,0);
+  relief.receiveShadow = true;
+  g.add(relief);
+}
+
+// Close the wedge between the two raised paths to node 4164 and the
+// curved kerb. Without this apron the viewing spot is down on the slope.
+function lobbyApron(root, surveyToScene, surfaces) {
+  const vertices = [], indices = [];
+  // South, east at the inside kerb, height at doors, height at kerb.
+  for (const [s,e,left,right] of [
+    [1419.25,7.9,57.45,58.1], [1420.25,7.9,57.3,58.1],
+    [1420.6,6.88,57.26,57.99], [1420.8,6.36,57.24,57.93],
+    [1421.3,5.14,57.2,57.84],
+    [1422.3,3.8,57.13,57.69], [1423.3,2.84,57.08,57.57],
+    [1424.3,2.13,57.04,57.46], [1425.3,1.62,57.06,57.35],
+    [1426.3,1.24,57.11,57.23], [1427.3,.94,57.13,57.13],
+    [1428,.8,57.04,57.05], [1429,.64,56.92,56.95],
+    [1430,.54,56.8,56.83], [1431,.42,56.72,56.82],
+  ]) {
+    const i = vertices.length/3;
+    const [x,z] = surveyToScene(-1.65,s);
+    vertices.push(x,left,z,surveyToScene(e,s)[0],right,z);
+    if (i) indices.push(i-2,i,i-1,i-1,i,i+1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  mesh(root,geo,0xcfc8ba,0,0,0);
+  surfaces.add(geo,'terrace');
+}
+
 // offset is the map camera vector in scene units. walk is the horizontal
 // offset for a viewing spot on the lawn or the adjacent pavement.
 const sites = [
+  { id:'lws-harmony', title:'Hundred Harmony', college:'Lee Woo Sing College',
+    site:[1.5,1419.35], build:harmony, deck:true, height:3.92, offset:[1.65,.54,5.88], walk:[-.47,3.45] },
   { id:'shaw-terrace', title:'Shaw Terrace', college:'Shaw College',
     site:[-335.43,1427.9], build:terrace, height:7.85, offset:[3.5,2.65,9.45], walk:[.25,6.5] },
   { id:'na-confucius', title:'Statue of Confucius', college:'New Asia College',
@@ -531,6 +635,7 @@ export function createOutdoorArt(surveyToScene, surfaces, eye) {
   // used by the wall index. Keep Ground view outside their footprints.
   const barriers = [];
   const labels = [], views = [];
+  lobbyApron(root,surveyToScene,surfaces);
   for (const {id,title,college,site,build,height,offset,walk,passage,deck} of sites) {
     const [x,z] = surveyToScene(...site);
     const floor = (u,v) => surfaces.height(u,v,Infinity,passage ? 'passage' : null);

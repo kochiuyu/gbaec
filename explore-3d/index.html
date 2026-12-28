@@ -32,7 +32,7 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=2">
+  <link rel="modulepreload" href="./explore.js?art=3">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=4">
   <link rel="modulepreload" href="./campus-roads.js?roads=16">
   <link rel="modulepreload" href="./campus.js?hill=4">
@@ -313,7 +313,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=2').catch(error => {
+    import('./explore.js?art=3').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =
