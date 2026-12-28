@@ -88,6 +88,14 @@ def verify_ground_walk(page, press, mobile):
             [[800,1652], [801.4,1655.1], [803.9,1656.7], [808,1657], [816,1657]],
             [[1034.4,1481.6], [1039.2,1465.2], [1041.1,1459.8], [1043.2,1456.9]],
           ]) follow(drive.map(point => surveyToScene(...point)),.10,true);
+          // Follow the covered courts through the bends, both ways.
+          for (const drive of [
+            [[360.3,1167.9],[379,1161.4],[382.8,1161.7],[384.4,1164],[389,1177.8],[389.2,1179.6],[386.5,1182.1],[367.6,1190.4]],
+            [[259,1205.8],[265.6,1209.4],[269,1207.5],[281.6,1200.9]],
+            [[295,1205.6],[299.5,1203.4],[317.6,1234.5]],
+            [[264.4,1260.7],[269,1270.2],[272.7,1275],[274.4,1276.9],[276.6,1277.5],[278.6,1276.7],[294.5,1267.9]],
+            [[239,1310.7],[254,1302],[257.2,1302.6],[259.7,1306.5],[262.4,1312],[262.2,1314.7],[259,1317],[237.3,1329]],
+          ]) follow(drive.map(point => surveyToScene(...point)),.10,true);
           // The Biotechnology drive runs between two rows of bays.
           follow([624,4087,625,626,627,628].map(i => surveyToScene(...nodes[i])),.10,true);
           for (const route of [
@@ -337,7 +345,7 @@ def verify_ground_walk(page, press, mobile):
               const t=.65/Math.hypot(b[0]-a[0],b[1]-a[1]);
               for(let k=0;k<2;k++) a[k]+=(b[k]-a[k])*t;
             }
-            if(!['Chan','Side','Up','Benjamin Franklin','Chung Chi Admin','University Station'].includes(name)) trim(-1,-2);
+            if(['Lower','Upper','Street','Shaw','Shaw north'].includes(name)) trim(-1,-2);
             for (const order of [path,path.slice().reverse()]) {
               const [x,z] = order[0];
               const indoor=surfaces.height(x,z,level+.6,'passage');
@@ -361,6 +369,26 @@ def verify_ground_walk(page, press, mobile):
                 }
               }
               if(!entered) throw Error(name+' missed interior');
+            }
+          }
+          // Start each approach independently, including at the shared
+          // graph point. The incoming edge must select the correct floor.
+          for (const [a,b,destination] of [
+            [761,3882], [755,3884], [3882,3883,'Ho Sin-Hang'], [3884,3883,'North bridge'],
+            [579,3883,'East exit'], [1060,3885,'United College bridge'], [1471,3885,'East exit'],
+          ]) {
+            for (const [i,j] of [[a,b],[b,a]]) {
+              const [x,z] = surveyToScene(...nodes[i]), [u,v] = surveyToScene(...nodes[j]);
+              const floor = (x,z) => pathHeight(x,z,nodes[i],nodes[j]);
+              const n = Math.ceil(Math.hypot(u-x,v-z)/.09);
+              p.set(x,floor(x,z)+1.62,z);
+              for (let k=1; k<=n; k++) {
+                const X=x+(u-x)*k/n, Z=z+(v-z)*k/n;
+                advance(X,Z);
+                if (Math.abs(p.y-1.62-floor(X,Z))>.42) throw Error('Lost landing '+[i,j,k]);
+              }
+              if (j===b && destination && passages.locate(p,1.62).lift?.to !== destination)
+                throw Error('Wrong lift stop '+[i,j]);
             }
           }
           // The survey mask opens only inside the actual corridors.
