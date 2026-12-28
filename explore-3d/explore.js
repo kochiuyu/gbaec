@@ -854,9 +854,10 @@ function clampOrbitTarget() {
   if (!controls) return;
   const t = controls.target;
   if (state.sceneKey === 'route') {
-    const east = state.waypointId === 'ma-on-shan' ? 1120 : EXTENT.maxX - 20;
+    const shore = state.waypointId === 'ma-on-shan';
+    const east = shore ? surveyToScene(3510, 0)[0] : EXTENT.maxX - 20;
     t.x = THREE.MathUtils.clamp(t.x, EXTENT.minX + 20, east);
-    t.z = THREE.MathUtils.clamp(t.z, ORBIT_NORTH, EXTENT.maxZ - 20);
+    t.z = THREE.MathUtils.clamp(t.z, ORBIT_NORTH, shore ? surveyToScene(0, 3190)[1] : EXTENT.maxZ - 20);
     const min = isInteriorView() ? 0.4 : Math.max(0.4, surfaces.terrain(t.x, t.z));
     t.y = THREE.MathUtils.clamp(t.y, min, Math.max(min, 90));
   } else {
@@ -1258,11 +1259,11 @@ function adjustMap(action) {
 let mapLabels = [];
 const buildingButtons = new Map();
 
-let focusedParkLabel = null;
+let focusedAreaLabel = null;
 
 function clearBuilding() {
-  focusedParkLabel?.classList.remove('is-selected');
-  focusedParkLabel = null;
+  focusedAreaLabel?.classList.remove('is-selected');
+  focusedAreaLabel = null;
   if (!selectedBuilding) return;
   if (selectedBuilding.dataset.parking) {
     mapLabels = mapLabels.filter(item => item.btn !== selectedBuilding);
@@ -1335,19 +1336,33 @@ function focusBuilding(place, query) {
 
 // Park buildings have surveyed roofs but no CUHK walking destinations.
 // Focus the chosen roof without offering directions to an invented door.
-function focusParkLabel(btn, label) {
+function focusAreaLabel(btn, label) {
   setDrawer(false);
   if (state.shuttleOn) setShuttle(false);
   state.mode = 'orbit';
-  jumpTo('science-park', { instant: true });
-  focusedParkLabel = btn;
+  jumpTo(label.estate ? 'ma-on-shan' : 'science-park', { instant: true });
+  if (!state.labelsOn) els.labelsBtn.click();
+  focusedAreaLabel = btn;
   btn.classList.add('is-selected');
   const [x, y, z] = label.pos;
-  setCameraPose({
-    pos: [x + 24, y + 48, z + 39], look: [x, y - 4, z], fov: 50,
-    portrait: { pos: [x + 32, y + 63, z + 52], look: [x, y - 4, z], fov: 60 },
-  });
-  setStatus(() => t('Hong Kong Science Park') + ' · ' + t(label.text));
+  // Approach the estates from the harbour, keeping the selected tower
+  // above the nearer roofs and the promenade in the foreground.
+  if (label.estate) {
+    const north = z < -610;
+    const dx = north ? -78 : -118, dz = north ? -121 : -47;
+    const look = [x, y - 24, z];
+    setCameraPose({
+      pos: [x + dx * 1.15, y + 96, z + dz * 1.15], look, fov: 49,
+      portrait: { pos: [x + dx * 1.3, y + 105, z + dz * 1.3], look, fov: 58 },
+    });
+    setStatus(() => t('Ma On Shan waterfront') + ' · ' + t(label.text));
+  } else {
+    setCameraPose({
+      pos: [x + 24, y + 48, z + 39], look: [x, y - 4, z], fov: 50,
+      portrait: { pos: [x + 32, y + 63, z + 52], look: [x, y - 4, z], fov: 60 },
+    });
+    setStatus(() => t('Hong Kong Science Park') + ' · ' + t(label.text));
+  }
   els.viewport.focus({ preventScroll: true });
 }
 
@@ -1363,7 +1378,11 @@ function addCampusLabel(label) {
     buildingButtons.set(label.place, btn);
   }
   btn.dataset.scene = 'route';
-  btn.dataset.id = label.park ? label.id : campusJumpId(label.id);
+  btn.dataset.id = label.park || label.estate ? label.id : campusJumpId(label.id);
+  if (label.estate) {
+    btn.dataset.estate = label.estate;
+    btn.dataset.estateName = label.text;
+  }
   if (label.park) btn.dataset.park = '1';
   if (label.id === 'science-park') btn.dataset.park = 'overview';
   btn.dataset.pos = label.pos.join(',');
@@ -1380,7 +1399,7 @@ function addCampusLabel(label) {
   btn.addEventListener('click', (ev) => {
     ev.preventDefault();
     if (label.place) focusBuilding(label.place);
-    else if (label.park) focusParkLabel(btn, label);
+    else if (label.park || label.estate) focusAreaLabel(btn, label);
     else jumpTo(btn.dataset.id);
   });
   els.labels.appendChild(btn);
@@ -1457,6 +1476,9 @@ function buildCampusLabels() {
         text: place.name + (place.approximate ? ' (approx.)' : ''), tier: 3, priority: 30,
       });
     }
+  }
+  for (const { text, pos, tier, roof } of coastlineRoot.userData.estates) {
+    push({ id: 'estate-' + roof, text, pos, estate: tier, tier: 2, priority: 20 + tier });
   }
   merged.forEach(addCampusLabel);
   // All label anchors are static. Parse and order them just once.
@@ -1550,7 +1572,7 @@ function updateLabels() {
   }
   const candidates = [];
   mapLabels.forEach(({ btn, pos, tier }) => {
-    const selected = btn === selectedBuilding || btn === focusedParkLabel;
+    const selected = btn === selectedBuilding || btn === focusedAreaLabel;
     const hide = () => { if (!btn.hidden) fadeLabel(btn, 0, dt); };
     if (btn.dataset.scene !== state.sceneKey) {
       hide();
@@ -1567,6 +1589,13 @@ function updateLabels() {
       return;
     }
     const dist = camera.position.distanceTo(pos);
+    if (btn.dataset.estate) {
+      const limit = btn.dataset.estate === '1' ? 1050 : 390;
+      if (state.waypointId !== 'ma-on-shan' || state.mode !== 'orbit' || (!selected && dist > limit)) {
+        hide();
+        return;
+      }
+    }
     // The park-wide title would sit on top of 8W at building scale.
     if (btn.dataset.park === 'overview' && dist < 205) {
       hide();
@@ -2184,6 +2213,23 @@ function bindUi(routesData) {
     });
   };
   addGroup('Campus views', SCENIC_PRESET_IDS.map((id) => waypointById(id)));
+  const estates = document.createElement('details');
+  const summary = document.createElement('summary');
+  write(summary, 'Ma On Shan housing estates');
+  estates.append(summary);
+  const estateList = document.createElement('li');
+  estateList.className = 'estate-list';
+  estateList.append(estates);
+  els.list.append(estateList);
+  const estateLabels = mapLabels.filter(({ btn }) => btn.dataset.estate);
+  estateLabels.sort((a, b) => a.pos.z - b.pos.z);
+  for (const { btn } of estateLabels) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    write(button, btn.dataset.estateName);
+    button.addEventListener('click', () => btn.click());
+    estates.append(button);
+  }
   addGroup('Outdoor art', CAMPUS_WAYPOINTS.filter(wp => wp.art));
   addGroup('More places', CAMPUS_WAYPOINTS.filter((wp) => !wp.scenic && wp.id !== 'colleges'));
   addGroup('University Station and Cheng Yu Tung Building', WAYPOINTS);

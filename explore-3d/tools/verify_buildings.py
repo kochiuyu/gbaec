@@ -81,6 +81,23 @@ def verify_buildings(page, press):
             Math.hypot(x-controls.target.x, z-controls.target.z) > .01)
           throw Error('Science Park focus ' + b.textContent);
       }
+      const estates = [...document.querySelectorAll('.map-label[data-estate]')];
+      const shortcuts = [...document.querySelectorAll('.estate-list button')];
+      const names = new Set(estates.map(b => b.textContent));
+      if (names.size !== 20 || shortcuts.length !== names.size || shortcuts.some(b => !names.has(b.textContent)))
+        throw Error('Ma On Shan estate names');
+      for (const shortcut of shortcuts) {
+        shortcut.click();
+        clampOrbitTarget();
+        controls.update();
+        cam.updateMatrixWorld();
+        updateLabels();
+        const b = estates.find(label => label.textContent === shortcut.textContent);
+        const [x,,z] = b.dataset.pos.split(',').map(Number);
+        if (!b.classList.contains('is-selected') || b.hidden || !b.offsetWidth ||
+            Math.hypot(x-controls.target.x, z-controls.target.z) > .01)
+          throw Error('Ma On Shan focus ' + shortcut.textContent);
+      }
       __explore.jumpTo('overview', {instant:true});
       if (document.querySelector('.map-label.is-selected')) throw Error('Selection survived navigation');
     }""", places)
