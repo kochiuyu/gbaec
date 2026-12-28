@@ -22,7 +22,7 @@ import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campu
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
-import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=3';
+import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=4';
 import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
@@ -860,7 +860,7 @@ function configureOrbit() {
   controls.dampingFactor = 0.08;
   controls.enablePan = !shuttleTour?.following;
   controls.screenSpacePanning = true;
-  controls.minDistance = interior ? 0.8 : 6;
+  controls.minDistance = interior ? 0.8 : isOutdoorArt(state.waypointId) ? 2.4 : 6;
   controls.maxDistance = interior ? 16 : 980;
   controls.minPolarAngle = interior ? 0.08 : .0001;
   controls.maxPolarAngle = interior ? Math.PI * 0.92 : Math.PI * 0.47;
@@ -1566,8 +1566,10 @@ function startFly(pose, sceneKey, sceneT, duration = 1.12) {
     sceneT,
   };
   state.flying = true;
-  if (controls) controls.enabled = false;
   applyScene(sceneKey, sceneT);
+  // Use the destination limits during the flight. Otherwise a close-up
+  // reached from Full campus stops at the previous six-unit minimum.
+  configureOrbit();
 }
 
 function updateFly(now) {

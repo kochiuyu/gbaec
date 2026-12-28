@@ -327,7 +327,7 @@ function labelAt(id, text, east, south, heightM, extra = {}) {
 /** Landmark pill anchors. `pos` y is metres above local ground; callers add getGroundY. */
 export const CENTRAL_UPPER_LABELS = [
   labelAt('mall', 'University Mall', 191, 1738, 8, { band: 'mid', priority: 4 }),
-  labelAt('gate', 'Gate of Wisdom', 91, 1740, 10, { band: 'mid', priority: 3 }),
+  labelAt('gate', 'Gate of Wisdom', 91, 1739.55, 6.6, { band: 'mid', priority: 3 }),
   labelAt('library', 'University Library', 44.5, 1739.5, 18, { band: 'mid', priority: 5 }),
   labelAt('tin-ka-ping', 'Tin Ka Ping Building', 2.5, 1739.5, 44, { band: 'mid', priority: 14 }),
   labelAt('science', 'Science Centre', 353, 1743, 16, { band: 'mid', priority: 10 }),
@@ -1332,63 +1332,53 @@ function buildMall(THREE, mats, getGroundY) {
 }
 
 function buildGateOfWisdom(THREE, mats, getGroundY) {
-  const g = placeGroup(THREE, 'gate-of-wisdom', 91, 1740, getGroundY);
-  g.rotation.y = Math.PI / 2;
-  const grade = mallTerraceGrade(getGroundY);
-  // Preserve the sculptor's local coordinates while seating the bronze on the deck.
-  g.position.y = grade.top - 1.28;
-  g.userData.groundY = grade.top;
-  box(THREE, g, 12.8, 0.045, 9.4, mats.graniteLite, 0, 1.3025, 0, false);
-  box(THREE, g, 11.2, 0.025, 8.0, mats.pinkGranite, 0, 1.3375, 0, false);
+  const g = placeGroup(THREE, 'gate-of-wisdom', 91, 1739.55, getGroundY);
+  g.rotation.y = -Math.PI / 2;
+  g.position.y = mallTerraceGrade(getGroundY).top;
+  g.userData.groundY = g.position.y;
+  // Local metres. Fit the two footings between the mapped walks at
+  // south 1735.8 and 1744.1. The width is estimated from this spacing.
+  g.scale.setScalar(SCALE);
+  box(THREE, g, 12.8, .045, 9.4, mats.graniteLite, 0, .0225, 0, false);
+  box(THREE, g, 11.2, .025, 8, mats.granite, 0, .0575, 0, false);
 
-  // Ju Ming Gate of Wisdom: two carved bronze masses, walk-through arch, split lintel.
-  const leftPier = box(THREE, g, 1.72, 4.15, 1.62, mats.bronze, -3.55, 3.42, 0.02);
-  leftPier.rotation.z = 0.02;
-  const leftFoot = box(THREE, g, 2.15, 1.15, 1.85, mats.bronzeLite, -3.72, 1.92, 0.06);
-  leftFoot.rotation.z = 0.04;
-  const leftWing = box(THREE, g, 2.35, 1.55, 1.42, mats.bronze, -4.85, 4.55, 0.18);
-  leftWing.rotation.z = 0.42;
-  leftWing.rotation.y = 0.18;
-  const leftHaunch = box(THREE, g, 2.55, 1.22, 1.48, mats.bronzeLite, -3.95, 5.55, 0.08);
-  leftHaunch.rotation.z = 0.22;
-  const leftBeam = box(THREE, g, 5.35, 1.28, 1.38, mats.bronze, -1.05, 6.28, 0);
-  leftBeam.rotation.z = 0.04;
-  const leftRidge = box(THREE, g, 4.55, 0.32, 1.12, mats.bronzeLite, -0.95, 7.02, 0.02);
-  leftRidge.rotation.z = 0.03;
-  const leftNose = box(THREE, g, 0.95, 0.88, 1.05, mats.bronze, -2.15, 5.72, 0.1);
-  leftNose.rotation.z = -0.22;
-
-  const rightPier = box(THREE, g, 1.82, 4.25, 1.72, mats.bronze, 3.48, 3.48, -0.04);
-  rightPier.rotation.z = -0.03;
-  const cavity = box(THREE, g, 0.78, 1.55, 0.62, mats.charcoal, 3.92, 2.55, 0.62, false);
-  cavity.rotation.z = -0.1;
-  const rightHaunch = box(THREE, g, 2.35, 1.35, 1.52, mats.bronzeLite, 3.95, 5.62, -0.06);
-  rightHaunch.rotation.z = -0.28;
-  const rightHead = box(THREE, g, 1.85, 1.72, 1.42, mats.bronze, 4.35, 6.85, -0.08);
-  rightHead.rotation.z = -0.48;
-  rightHead.rotation.y = -0.16;
-  const rightBeam = box(THREE, g, 4.65, 1.18, 1.32, mats.bronze, 1.15, 6.42, 0);
-  rightBeam.rotation.z = -0.03;
-  const rightNose = box(THREE, g, 0.92, 0.95, 1.02, mats.bronze, 2.15, 5.82, -0.05);
-  rightNose.rotation.z = 0.18;
-
-  // Signature split in the lintel so the two Ju Ming masses stay readable.
-  box(THREE, g, 0.12, 1.42, 1.22, mats.bronzeLite, 0.04, 6.38, 0, false);
-
-  for (const [fx, fy, fz, rw, rh, rd, rz, ry] of [
-    [-4.55, 4.15, 0.78, 0.88, 1.45, 0.42, 0.16, 0.12],
-    [-2.95, 5.85, -0.58, 1.12, 0.78, 0.48, -0.14, -0.08],
-    [-5.15, 5.55, 0.22, 0.78, 0.95, 0.55, 0.28, 0.16],
-    [4.45, 4.25, 0.72, 0.88, 1.28, 0.44, -0.2, -0.12],
-    [2.85, 5.95, -0.55, 1.05, 0.72, 0.44, 0.12, 0.08],
-    [4.85, 5.85, -0.16, 0.72, 1.05, 0.5, -0.26, -0.14],
-  ]) {
-    const facet = box(THREE, g, rw, rh, rd, mats.bronzeLite, fx, fy, fz, true);
-    facet.rotation.z = rz;
-    facet.rotation.y = ry;
+  // View from the library, looking along the Mall. Two asymmetric masses
+  // meet just off centre. Keep the undercuts and the split open in depth.
+  // https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/3.jpg
+  const bronze = mat(THREE, 0x524942, { roughness:.71, metalness:.28 });
+  const edge = mat(THREE, 0x6d6054, { roughness:.57, metalness:.3 });
+  const arch = new THREE.Group();
+  arch.scale.x = .92;
+  g.add(arch);
+  function cut(points, depth, z, material = bronze) {
+    const shape = new THREE.Shape(points.map(([x,y]) => new THREE.Vector2(x,y)));
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth, bevelSize:.036, bevelThickness:.06, bevelSegments:1,
+    });
+    const part = new THREE.Mesh(geometry,material);
+    part.position.z = z-depth/2;
+    part.castShadow = part.receiveShadow = true;
+    arch.add(part);
   }
-
-  // Basin geometry belongs to buildMall so the rotated sculpture cannot duplicate it.
+  cut([[-3.5,.08],[-3.36,2.4],[-3.69,2.94],[-2.76,3.66],[-1.56,3.3],[-1.43,.08]],1.73,0);
+  cut([[-3.36,2.13],[-4.1,2.7],[-3.92,3.03],[-3.39,3.26],[-2.94,3.09],
+    [-2.25,3.26],[-1.42,3.12],[-1.73,2.7]],2.03,.18,edge);
+  cut([[-3.91,3.16],[-4.58,4.44],[-3.94,5.14],[-2.96,4.79],[-1.86,4.94],
+    [.81,5.62],[2.14,5.72],[2.03,3.85],[.43,3.65],[-1.48,3.06],[-2.06,3.25]],1.92,0);
+  cut([[2.62,.08],[2.33,1.53],[2.4,2.85],[2.65,3.29],[3.48,3.44],
+    [4.46,2.38],[4.34,.46],[4.06,.08]],1.7,-.05);
+  cut([[2.48,2.79],[2.14,3.02],[2.41,3.67],[3.04,3.76],[3.55,3.23],[3.12,2.84]],1.54,.2,edge);
+  cut([[2.25,5.73],[3.28,5.62],[4.14,5.41],[4.56,4.23],[4.44,2.6],
+    [3.69,2.89],[3.19,3.78],[2.36,3.88]],1.92,-.04);
+  cut([[2.74,.09],[2.53,1.58],[2.68,2.78],[3.29,2.88],[3.86,1.83],
+    [3.18,1.5],[3.21,.09]],.54,.89,edge);
+  // Narrow ridges retain the tool marks along the rising lintel.
+  for (let i=0; i<26; i++) {
+    const x = -2.45+i*.17;
+    const ridge = box(THREE,arch,.036,1.26+.18*Math.sin(4*i),.034,edge,
+      x,4.31+.21*x,.97,false);
+    ridge.rotation.z = .12+.08*Math.cos(i);
+  }
   return g;
 }
 

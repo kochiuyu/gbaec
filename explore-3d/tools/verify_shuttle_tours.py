@@ -33,6 +33,15 @@ def instrument(route):
     # the podium with trim, roof screens and the rest of the hospital.
     script = script.replace("runtime.scene.add(landmarkRoot, harbourRoot);", """
         runtime.scene.add(landmarkRoot, harbourRoot);
+        // Check the authored meshes before batching removes their names.
+        // CUHK gives Sun's total height. We exclude the bases for the
+        // other two works as an interpretation of their quoted heights.
+        landmarkRoot.updateMatrixWorld(true);
+        window.artHeights = ['shaw-sun', 'integration', 'shho-home'].map((key,i) => {
+          const work = landmarkRoot.getObjectByName(key);
+          const box = new THREE.Box3().setFromObject(work,true);
+          return (box.max.y-work.position.y)/.55 - [0,.145,1.59][i];
+        });
         // Check the sightline from the shared BMS/annex arrival before
         // batching. A raised courtyard skirt used to hide the LG doors
         // even though the walk to its endpoint succeeded.
@@ -713,6 +722,9 @@ def verify_ground_view(page, press, mobile):
 
 
 def verify_outdoor_art(page, press):
+    heights = page.evaluate("window.artHeights")
+    assert len(heights) == 3 and all(abs(h-target) < .025 for h, target in
+                                     zip(heights, (3.3, 3, 3))), heights
     ids = [
         "shaw-terrace", "na-confucius", "na-tang", "na-universe",
         "lws-harmony", "na-clock", "shaw-sun", "uc-glorious", "uc-om",
@@ -725,6 +737,15 @@ def verify_outdoor_art(page, press):
         assert page.locator(f'.map-label[data-id="{key}"]').count() == 1
         assert page.locator('#drawer-toggle').get_attribute('aria-expanded') == 'false'
         assert page.evaluate("id => state.waypointId === id && state.flying", key)
+        if key == "uc-release":
+            # Start a real flight from the ordinary outdoor zoom limit.
+            page.evaluate("__explore.jumpTo('cuhk-overview', {instant:true})")
+            page.evaluate("__explore.jumpTo('uc-release')")
+            page.wait_for_timeout(1550)
+            assert page.evaluate("""() => {
+              frame();
+              return !state.flying && cam.position.distanceTo(controls.target) < 3;
+            }""")
         # The test harness disables the render loop. Jump to the same final
         # pose and exercise the Ground view picker with a real tap or click.
         page.evaluate("id => __explore.jumpTo(id, {instant:true})", key)
@@ -736,6 +757,22 @@ def verify_outdoor_art(page, press):
           const clean = !nearWall(p.x,p.z,feet,p.y)
             && (!solidWall(...sceneToSurvey(p.x,p.z),.22) || surfaces.inPassage(p.x,p.z,feet))
             && Math.abs(surfaces.walk(p.x,p.z,feet)-feet) < .02;
+          if (state.waypointId === 'gate') {
+            // The two pier footprints flank the arch. The central aisle
+            // and both parallel paths must be open at eye level.
+            for (const s of [1735.8, 1739.55, 1744.1]) {
+              for (let e=87.2; e<=95.2; e+=.08) {
+                const [x,z] = surveyToScene(e,s);
+                const h = surfaces.height(x,z);
+                if (nearWall(x,z,h,h+1.62)) throw Error('Blocked gate at '+[e,s]);
+              }
+            }
+            for (const s of [1737.25, 1742.67]) {
+              const [x,z] = surveyToScene(91,s);
+              const h = surfaces.height(x,z);
+              if (!nearWall(x,z,h,h+1.62)) throw Error('Missing gate pier');
+            }
+          }
           if (state.waypointId === 'lws-harmony') {
             // Cross the lobby apron from the doors to the inside kerb.
             // A hole between the path meshes drops to the hillside below.
