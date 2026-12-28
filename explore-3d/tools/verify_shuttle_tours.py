@@ -35,7 +35,7 @@ def instrument(route):
         runtime.scene.add(landmarkRoot, harbourRoot);
         // Check the authored meshes before batching removes their names.
         landmarkRoot.updateMatrixWorld(true);
-        for (const name of ['station-piazza-walk','pond-crescent-shelter','yasumoto-queue']) {
+        for (const name of ['station-piazza-walk','pond-crescent-shelter','yasumoto-queue','area39-entrance']) {
           const roof = landmarkRoot.getObjectByName(name+'-roof').geometry.attributes.position;
           for (let i = 0; i < roof.count; ++i) {
             const x = roof.getX(i), z = roof.getZ(i);
@@ -445,6 +445,10 @@ def verify_stop_canopies(page):
     # Sample the centre aisle and access paths using real Ground view steps.
     page.evaluate("""() => {
         const routes = {
+            'area39-up': [[-7.2,841],[-12,841],[-14.7,845]],
+            'area39-down': [[-8.1,852],[-13,852],[-14.7,845]],
+            'area39-transfer': [[-7.2,841],[-13.9,841],[-13.4,846],[-12.9,852],[-8.1,852]],
+            'area39-front': [[-14.9,837],[-13,855]],
             'departure':[[509.5,2372.5],[512.5,2369.5],[516,2366.5],[523,2364.8],[525.9,2364]],
             'departure-kerb':[[515,2363.7],[516,2366.5]],
             'paid-kerb':[[522,2360.25],[523,2364.8]],
