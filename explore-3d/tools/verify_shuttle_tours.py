@@ -741,17 +741,32 @@ def verify_startup_geometry(page):
         // Check the mapped roof centres, both wings of the recessed
         // building and the open slats over the small garden separately.
         for (const [e,s,h,mesh = shoreDeck] of [
-          [2195,1151.6,3.53],[2088.4,1352.2,3.53],[1978,1675,4.15],
-          [1947.7,1805.3,3.53],[1908.18,1994.05,3.61,furniture],[1885,2089,3.75],
-          [1884.6,2077.4,3.46],[1879.2,2098.8,3.46],[1881.8,2112.3,4.15],
-          [1869.2,2145.5,4.15],[1860.4,2185.6,3.53],[1854,2224.3,4.15],
-          [1843,2257.1,3.53],[1770.8,2584.6,3.53],
+          [2195,1151.6,3.98],[2088.4,1352.2,3.98],[1978,1675,3.53],
+          [1947.7,1805.3,3.98],[1908.18,1994.05,3.29,furniture],[1885,2089,4.68],
+          [1884.6,2077.4,4.96],[1879.2,2098.8,4.96],[1881.8,2112.3,3.53],
+          [1869.2,2145.5,3.53],[1860.4,2185.6,3.98],[1854,2224.3,3.53],
+          [1843,2257.1,3.98],[1770.8,2584.6,3.98],
         ]) {
           const [x,z] = surveyToScene(e,s);
           ray.set(v.set(x,100,z), new THREE.Vector3(0,-1,0));
           const top = ray.intersectObject(mesh,false)[0];
           if (!top || Math.abs(top.point.y - (4+h)*.55) > .025)
             throw Error('Missing or displaced promenade roof at ' + [e,s]);
+        }
+        // Sample a slat between armrests at each seating area. The
+        // trellis bench sits alongside the beds, outside the roof.
+        // Include the transition from timber decking to the lower walk.
+        for (const [e,s,floor = .28] of [
+          [2471.72,819.62,.38],[2431.99,841.56,.26],[2399.19,876.60,.26],
+          [2194.27,1150.17],[2087.61,1350.73],[1979.64,1674.74],[1946.63,1804.04],
+          [1908.70,2003.84,.29],[1883.40,2111.99],[1870.74,2145.23],[1859.05,2184.61],
+          [1855.61,2224.05],[1842.13,2255.69],[1769.72,2583.32],
+        ]) {
+          const [x,z] = surveyToScene(e,s);
+          ray.set(v.set(x,100,z), new THREE.Vector3(0,-1,0));
+          const seat = ray.intersectObject(furniture,false).find(hit => hit.point.y < (4+2)*.55);
+          if (!seat || Math.abs(seat.point.y - (4+floor+.462)*.55) > .004)
+            throw Error('Misplaced promenade bench at ' + [e,s]);
         }
         for (const lane of [running,cycling]) {
           for (const [e,s] of lane) {

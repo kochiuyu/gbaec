@@ -349,19 +349,20 @@ const JOG = [
 // Lands Department zoom 20 basemap and orthophotos. Centre, roof
 // extents and bearing in survey metres. For a half canopy the centre
 // is the footprint centroid and the compass direction names the tip.
-// Foliage hides some eaves. Heights and finishes follow promenade
-// photographs (Ma On Shan Promenade, Ning Tai Road, January 2023).
+// Locations follow the LCSD layout and roof types use the photos at
+// https://www.lcsd.gov.hk/en/parks/mospd/fac.html (02, 06, 07, 08).
+// Except for the washroom core, heights and seating are estimates.
 const SHELTERS = [
   [2195.06,1151.60,20.10,5.65,1.965,'lens'],
   [2088.43,1352.18,10.46,4.94,1.930,'north'],
-  [1978.05,1675.00,6,6,1.804,'hip'],
+  [1978.05,1675.00,6,6,1.804,'square'],
   [1947.68,1805.27,19.70,6.42,1.779,'lens'],
   [1908.18,1994.05,4.96,2.93,1.798,'pergola'],
   [1884.93,2088.75,19.70,6.44,1.799,'core'],
-  [1881.82,2112.30,6,6,1.771,'hip'],
-  [1869.15,2145.50,6,6,1.798,'hip'],
+  [1881.82,2112.30,6,6,1.771,'square'],
+  [1869.15,2145.50,6,6,1.798,'square'],
   [1860.37,2185.63,10.38,5.03,1.537,'north'],
-  [1854.01,2224.27,6,6,1.827,'hip'],
+  [1854.01,2224.27,6,6,1.827,'square'],
   [1842.95,2257.12,10.26,5.08,1.935,'south'],
   [1770.80,2584.58,10.29,5.08,1.748,'north'],
 ];
@@ -450,14 +451,14 @@ function nearShelter(x,z,pad) {
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const u = (x-a)*c+(z-b)*s, v = (x-a)*s-(z-b)*c;
     if (form === 'core') return Math.abs(u)<15.4+pad && v>-5.3-pad && v<3.3+pad;
-    if (form === 'pergola') return u>-2.5-pad && u<13+pad && Math.abs(v)<1.5+pad;
+    if (form === 'pergola') return u>-2.5-pad && u<16+pad && Math.abs(v)<3.4+pad;
     return Math.abs(u)<length*.6+pad && Math.abs(v)<width/2+pad;
   });
 }
 
 // Local u follows the promenade and v points inland. Reuse the street
 // furniture instances for beams and seats, and batch the non-box roofs.
-function addShelters(roofs, frame, bench) {
+function addShelters(roofs, frame, bench, trees) {
   const trim = 0xeeeae1, steel = 0x46535b, tile = 0xccc8b9;
   for (const [x,z,length,width,yaw,form] of SHELTERS) {
     const c = Math.cos(yaw), s = Math.sin(yaw);
@@ -468,52 +469,85 @@ function addShelters(roofs, frame, bench) {
       roofs.face(ring,LEVEL+high,top);
       roofs.face(ring,LEVEL+low,edge);
     };
-    const post = (u,v,size,tint) => {
-      box(u,v,1.84,size,size,3.08,tint);
-      box(u,v,.48,size+.08,size+.08,.32,steel);
-    };
+    // All vertical dimensions below use the paving as the local datum.
+    const floor = .28;
+    function pier(u,v,top,size) {
+      const cap = top-.44;
+      box(u,v,(floor+cap)/2,size,size,cap-floor,tile);
+      box(u,v,cap+.22,size*.58,size*.58,.44,steel);
+      // Recessed horizontal joints of the pale tiled supports.
+      for (let h=floor+.31;h<cap;h+=.31) box(u,v,h,size+.01,size+.01,.018,0x958f82);
+    }
     if (form === 'core') {
-      // Recess facing the water, with a separate open canopy beyond
-      // each end. Keep the centre clear of the generic seating row.
-      const l = length/2, w = width/2;
-      const wall = [[-l,w],[l,w],[l,-w],[2.3,-w],[2.3,1.7-w],
-        [-2.3,1.7-w],[-2.3,-w],[-l,-w]].map(([u,v]) => point(u,v));
-      roofs.sides(wall,LEVEL+.27,LEVEL+3.42,tile);
-      slab(wall,3.42,3.75,trim,0xa6a59a);
+      // LandsD 3D-BIT00, sheet 7-NE-23A, B40998307790106011.
+      // Base 5.4 mPD, parapet 9.8 mPD. The canopy heights are estimates.
+      const top = floor+4.4;
+      const wall = [[-9.74,3.18],[9.83,3.18],[9.83,-3.2],[2.84,-3.2],
+        [2.84,-1.62],[-1.76,-1.62],[-1.76,-3.2],[-9.74,-3.2]].map(([u,v]) => point(u,v));
+      roofs.sides(wall,LEVEL+floor,LEVEL+top-.24,tile);
+      slab(wall,top-.24,top,steel,0xaba99d);
       for (const side of [-1,1]) {
-        box(side*1.06,1.65-w,1.49,1.55,.09,2.38,steel);
-        for (let i=0;i<5;i++) box(side*5.9,-w,2.55+.12*i,4.8,.14,.075,steel);
+        box(.54+side*1.06,-1.66,1.49,1.55,.09,2.38,steel);
+        for (let i=0;i<5;i++) box(side*5.9,-3.2,2.8+.12*i,4.8,.14,.075,steel);
       }
+      // The overhanging frames shade the end walls. A light trim
+      // below the charcoal parapet returns above the outdoor basins.
       for (const [u,v] of [[-11,-2.9],[11.1,-3.3]]) {
+        const end = u<0 ? -9.74 : 9.83;
         const wing = rectangle(...point(u,v),8.4,4,yaw);
-        slab(wing,3.35,3.46,steel,0xadc1c6);
-        for (const d of [-3,0,3]) post(u+d,v-1,.18,steel);
-        for (let i=-3;i<=3;i++) box(u+i*1.38,v,3.42,.11,4,.2,steel);
-        for (const d of [-1.94,0,1.94]) box(u,v+d,3.42,8.4,.12,.2,steel);
+        slab(wing,4.86,4.96,steel,0xb2c4ce);
+        for (const d of [-2.9,2.9]) {
+          const column = oval(...point(u+d,v-1.18),.105,.105,0,10);
+          roofs.sides(column,LEVEL+floor,LEVEL+4.86,steel);
+        }
+        for (let i=-3;i<=3;i++) box(u+i*1.38,v,4.91,.13,4,.24,steel);
+        for (const d of [-1.94,1.94]) box(u,v+d,4.91,8.4,.12,.24,steel);
+        box(end,0,top-.32,1.12,6.44,.17,trim);
+        box(end+Math.sign(u)*.32,-1.76,1.12,.67,2.48,.21,steel);
+        for (const d of [-.8,0,.8]) box(end,-1.76+d,2.84,.18,.18,.18,steel);
       }
-    } else if (form === 'hip') {
+    } else if (form === 'square') {
+      // Low roof and exposed beams from LCSD's elderly fitness corner.
+      // Keep the centre open, with a pair of seats on the sheltered side.
       const ring = rectangle(x,z,length,width,yaw);
-      slab(ring,3.28,3.52,steel,trim);
-      ring.forEach((a,i) => roofs.slope(a,ring[(i+1)%4],[x,z],LEVEL+3.52,LEVEL+4.15,0xcccac2));
-      for (const u of [-2.42,2.42]) {
-        for (const v of [-2.42,2.42]) post(u,v,.52,tile);
-        box(u,0,3.15,.46,5.5,.28,steel);
+      slab(ring,3.36,3.53,steel,0xbdbfb9);
+      for (const u of [-2.37,2.37]) {
+        for (const v of [-2.37,2.37]) pier(u,v,3.36,.62);
+        box(u,0,3.22,.24,5.78,.28,steel);
+        box(0,u,3.11,5.78,.24,.24,steel);
       }
-      bench(box,0,1.86);
+      for (const u of [-1.02,1.02]) bench(box,u,1.49);
     } else if (form === 'pergola') {
+      // Bougainvillea Garden. Two tiled portals, dark open trellis,
+      // planting down the middle and a seat and bin on the inland side.
       for (const u of [-2.1,2.1]) {
-        for (const v of [-1,1]) post(u,v,.34,tile);
-        box(u,0,3.32,.22,width,.2,steel);
+        for (const v of [-1.18,1.18]) pier(u,v,3.01,.4);
+        box(u,0,3.02,.22,width,.21,steel);
       }
-      for (let i=-5;i<=5;i++) box(0,i*.27,3.51,length,.13,.2,steel);
-      // Low planting beds in the garden beyond the trellis.
-      for (const u of [5.4,8.7,12]) {
-        box(u,0,.51,1.8,2.35,.5,trim);
-        box(u,0,.84,1.55,2.1,.25,0x789447);
+      for (let i=-5;i<=5;i++) box(0,i*.28,3.20,length,.09,.18,0x303c55);
+      for (const u of [4.9,8.2,11.5,14.8]) {
+        box(u,0,.47,1.62,1.36,.38,trim);
+        box(u,0,.64,1.5,1.25,.09,0x565b31);
+        for (let j=-1;j<=1;j++) {
+          for (const side of [-1,1]) {
+            const offset = u+j*.46;
+            trees.push([...point(offset,side*.28),.47,.39,0x637c3b]);
+            if (side===j || j===0) {
+              trees.push([...point(offset,side*.39),.95,.16,0xb04374],
+                [...point(offset+.13,side*.25),1.05,.13,0xe68cb0]);
+            }
+          }
+        }
       }
+      // Leave the seaward aisle open along the length of the trellis.
+      for (const edge of [-1,1]) box(9,edge*1.97,.30,15,.13,.015,0x857c75);
+      bench(box,9,2.71,.29);
+      box(7.33,2.69,.76,.58,.55,.94,0x919da2);
+      box(7.33,2.69,1.26,.63,.6,.13,0x347aa1);
     } else {
-      // Tapered glass panels. The shorter roofs have a straight cut
-      // across one end. Fit the transverse ribs to the same profile.
+      // LCSD's pavilion photograph shows a dark curved upper roof,
+      // a lower overhang, pale round columns and seats along the front.
+      // Clip the transverse ribs to the mapped double or single taper.
       const full = form === 'lens';
       const sections = full ? 16 : 9;
       const left = [], right = [];
@@ -525,20 +559,27 @@ function addShelters(roofs, frame, bench) {
         left.push(point(u,span/2));
         if (span>.01) {
           right.push(point(u,-span/2));
-          box(u,0,3.51,.105,span,.18,trim);
+          box(u,0,3.73,.12,span,.22,steel);
         }
       }
       const ring = left.concat(right.reverse());
-      slab(ring,3.42,3.53,trim,full ? 0xb8c5cb : 0x75b2b5);
-      roofs.sides(ring,LEVEL+3.53,LEVEL+3.63,trim);
-      const bays = full ? 5 : 3;
+      slab(ring,3.79,3.98,steel,full ? 0xb6bbc0 : 0x87959d);
+      const bays = full ? 4 : 2;
+      const step = length*.57/bays;
       for (let i=0;i<=bays;i++) {
-        const u = (i/bays-.5)*length*.69;
-        post(u,.76,.23,full ? steel : 0x159ba7);
-        box(u,0,3.34,.18,width*.49,.18,trim);
-        if (i<bays) bench(box,u+length*.345/bays,.24);
+        const u = (i-bays/2)*step;
+        const shaft = oval(...point(u,.52),.26,.26,0,12);
+        roofs.sides(shaft,LEVEL+floor,LEVEL+3.65,tile);
+        box(u,0,3.56,.24,width*.50,.2,steel);
+        if (i<bays) {
+          const mid = u+step/2;
+          box(mid,-.42,3.22,step,2.32,.21,steel);
+          box(mid,-.42,3.34,step,2.33,.055,trim);
+          box(mid,-.78,3.08,.26,.26,.09,0xffedbf);
+          bench(box,mid,-1.28);
+        }
       }
-      box(0,.76,3.22,length*.73,.18,.19,steel);
+      box(0,.52,3.5,length*.61,.22,.2,steel);
     }
   }
 }
@@ -546,44 +587,59 @@ function addShelters(roofs, frame, bench) {
 // One instanced mesh for metalwork, slats and planter edges.
 function addFurniture(town, front, trees, deck) {
   const parts = [];
-  const metal = 0x303a40, wood = 0xa96847, stone = 0xd6d2bf;
+  const metal = 0x232931, wood = 0x985947, stone = 0xd6d2bf;
   function frame(x,z,yaw) {
     const c = Math.cos(yaw), s = Math.sin(yaw);
     return (u,v,y,length,width,height,color,tilt=0) => {
       parts.push([x+u*c+v*s,z+u*s-v*c,y,yaw,length,width,height,color,tilt]);
     };
   }
-  function bench(box, centre, v) {
-    for (const u of [centre-.82,centre+.82]) {
-      box(u,v,.51,.085,.48,.48,metal);
-      box(u,v+.3,.98,.08,.08,.68,metal,-.16);
-      box(u,v,.99,.075,.54,.07,metal);
-      box(u,v-.25,.87,.075,.07,.27,metal,.25);
+  // Timber slats with dark loop arms, including the centre divider
+  // visible in the garden and boardwalk photographs.
+  function bench(box, centre, v, floor=.28) {
+    const seat = floor+.425;
+    for (const side of [-1,1]) {
+      const u = centre+side*.83;
+      for (const d of [-.18,.18]) box(u,v+d,floor+.21,.065,.07,.42,metal,-d);
+      box(u,v,floor+.37,.07,.49,.06,metal);
+      box(u,v+.274,seat+.25,.07,.065,.56,metal,-.18);
     }
-    for (const d of [-.19,0,.19]) box(centre,v+d,.75,2.08,.165,.08,wood);
-    for (let i=0;i<3;i++) box(centre,v+.245+i*.027,.91+i*.16,2.08,.065,.136,wood,-.16);
+    for (const d of [-.18,0,.18]) box(centre,v+d,seat,1.94,.16,.073,wood);
+    for (let i=0;i<4;i++) box(centre,v+.198+i*.02,seat+.122+i*.107,1.94,.065,.092,wood,-.18);
+    for (const d of [-.93,0,.93]) {
+      for (let i=0;i<6;i++) {
+        const a = (i+.5)*Math.PI/6;
+        box(centre+d,v+.226*Math.cos(a),seat+.061+.226*Math.sin(a),
+          .047,.14,.044,metal,a-Math.PI/2);
+      }
+    }
   }
-  addShelters(deck,frame,bench);
+  addShelters(deck,frame,bench,trees);
   const clear = (x,z,pad) => !nearShelter(x,z,pad) &&
     !nearLine(x,z,CYCLE,2.75+pad) && !nearLine(x,z,JOG,1.6+pad) &&
     !GATES.some(line => nearLine(x,z,line,pad+1.8)) &&
     !PATHS.some(line => nearLine(x,z,line,pad+1.8));
+  const boardwalk = front.slice(0,3);
   // Slim grey arms over the boardwalk, twin heads along the blue lane.
   along(offset(front,7.4),16,(x,z,yaw) => {
     if (!clear(x,z,.32)) return;
     const box = frame(x,z,yaw);
     const twin = z>1100 && z<2660 && !nearLine(x,z,JOG,3.3);
-    const pole = twin ? 0xa7b1b3 : metal;
+    const pole = twin || nearLine(x,z,boardwalk,8) ? 0xa7b1b3 : metal;
     box(0,0,2.38,.13,.13,4.25,pole);
     box(0,0,.58,.23,.23,.65,metal);
     for (const sign of twin ? [-1,1] : [-1]) {
       box(0,.57*sign,4.59,.11,1.2,.11,pole,sign*.31);
-      box(0,1.23*sign,4.75,.46,.57,.16,metal);
-      box(0,1.23*sign,4.65,.37,.48,.05,0xfff4d9);
+      const head = oval(x+1.23*sign*Math.sin(yaw),z-1.23*sign*Math.cos(yaw),.24,.31,yaw,10);
+      deck.sides(head,LEVEL+4.66,LEVEL+4.86,metal);
+      deck.face(head,LEVEL+4.86,metal);
+      deck.face(head,LEVEL+4.66,0xfff4d9);
     }
   });
   along(offset(front,6.55),48,(x,z,yaw) => {
-    if (clear(x,z,1.45)) bench(frame(x,z,yaw),0,0);
+    if (!clear(x,z,1.45)) return;
+    const ground = nearLine(x,z,boardwalk,8) ? .38 : .26;
+    bench(frame(x,z,yaw),0,0,ground);
   });
   // Interrupted beds leave room for the transverse park connections.
   // Keep the trunks out of the lanes, with the foliage above eye level.
@@ -641,9 +697,11 @@ function addPromenade(deck, front, strip) {
     const apron = form === 'core' ? 32 : l+2;
     deck.face(rectangle(x,z,apron,w+2,yaw), LEVEL+.28, sand);
     if (form === 'core' || form === 'pergola') {
-      const u = form === 'core' ? 0 : 7, v = form === 'core' ? -4 : 0;
+      const u = form === 'core' ? 0 : 9, v = form === 'core' ? -4 : 0;
       const c = Math.cos(yaw), s = Math.sin(yaw);
-      deck.face(rectangle(x+u*c+v*s,z+u*s-v*c,form === 'core' ? 32 : 13,4,yaw), LEVEL+.29, path);
+      const terrace = rectangle(x+u*c+v*s,z+u*s-v*c,form === 'core' ? 32 : 15,
+        form === 'core' ? 4 : 6.7,yaw);
+      deck.face(terrace, LEVEL+.29, form === 'core' ? path : 0xd0b5a6);
     }
     // Short aprons join the inland rest bays to the seaward walk.
     if (z>1900) {
@@ -843,10 +901,10 @@ function addTrees(town, front, deck) {
     new THREE.MeshLambertMaterial(), planted.length);
   const matrix = new THREE.Matrix4();
   const tint = new THREE.Color();
-  planted.forEach(([x, z, base = 0, radius], i) => {
+  planted.forEach(([x, z, base = 0, radius, color], i) => {
     const r = radius ?? (base ? 2.6 : 4.6 + 1.5 * Math.sin(i * 67));
     crowns.setMatrixAt(i, matrix.makeScale(r, r * 1.35, r).setPosition(x, LEVEL + base + r, z));
-    crowns.setColorAt(i, tint.setHex([0x376e49, 0x63894a, 0x42743f, 0x396450][i % 4]));
+    crowns.setColorAt(i, tint.setHex(color ?? [0x376e49, 0x63894a, 0x42743f, 0x396450][i % 4]));
   });
   crowns.name = 'ma-on-shan-promenade-trees';
   crowns.material.toneMapped = false;
