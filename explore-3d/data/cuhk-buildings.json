@@ -83,7 +83,7 @@
     {"id": 70, "code": "C23", "name": "Madam S.H. Ho Hall", "zh": "何善衡夫人宿舍", "area": 2, "survey": [689.61, 1960.53], "roofY": 21.95},
     {"id": 71, "code": "C24", "name": "Wen Chih Tang", "zh": "文質堂", "area": 2, "survey": [736.73, 1972.57], "roofY": 18.81},
     {"id": 72, "code": "C25", "name": "Staff Quarters S", "zh": "崇基教職員宿舍S座", "area": 2, "landmark": "staff-quarters-s", "survey": [703.67, 2021.67], "roofY": 19.31},
-    {"id": 76, "code": "C29", "name": "Staff Quarters E", "zh": "崇基教職員宿舍E座", "area": 2, "survey": [494.21, 2414.38], "roofY": 17.26},
+    {"id": 76, "code": "C29", "name": "Staff Quarters E", "zh": "崇基教職員宿舍E座", "area": 2, "survey": [494.21, 2414.38], "roofY": 10.24},
     {"id": 77, "code": "C30", "name": "InnoPort", "zh": "博文苑", "area": 2, "aliases": "Inter-University Hall (Postgraduate Hall No.3) 博文苑（研究生宿舍三座）", "survey": [517.72, 2441.17], "roofY": 18.81},
     {"id": 78, "code": "C31", "name": "Wen Lin Tang", "zh": "文林堂", "area": 2, "landmark": "wen-lin-tang", "survey": [328.59, 2422.35], "roofY": 42.85},
     {"id": 79, "code": "C32", "name": "Lee Shu Pui Hall", "zh": "利樹培堂", "area": 2, "landmark": "lee-shu-pui", "survey": [666.97, 2011.59], "roofY": 28.88},

@@ -66,7 +66,9 @@ for (const key of ids.filter(entranceGuide)) {
   assert.match(source.url, /^https:\/\/wacc\.osa\.cuhk\.edu\.hk\/accessibility-accessible-entrance-(central|lower|upper)\/$/);
   assert(entranceNote(key).includes(String(source.year)));
 }
-assert.equal(ids.filter(buildingPhoto).length, 152);  // includes Leung Fung Yee and Kunkle
+assert.equal(ids.filter(buildingPhoto).length, 151);
+assert.equal(buildingPhoto('place-76'), null);  // Old photo predates the redevelopment.
+assert.match(entranceNote('place-76'), /outside the works site/);
 assert.equal(entranceNote('bus-rail'), null);
 assert.match(entranceNote('place-100'), /High block/);
 for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
