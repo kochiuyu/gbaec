@@ -251,8 +251,8 @@ function waterSportsLanding(THREE, mats, getGroundY) {
 
 function waterSportsCentre(THREE, mats, getGroundY, level) {
   const site = WATER_SPORTS;
-  const trim = new THREE.MeshStandardMaterial({ color: site.trim, roughness: 0.63 });
-  return buildHillsideHall(THREE, mats, getGroundY, site, mats.cream, (face, span, h, i) => {
+  const trim = new THREE.MeshStandardMaterial({ color: 0x22746b, roughness: 0.63 });
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteConcrete, (face, span, h, i) => {
     if (i === site.front) {
       // Harbour Dispatch E4 has three open bays under a single teal
       // canopy. Keep the roof plate on the six surveyed corners below it.
@@ -267,8 +267,15 @@ function waterSportsCentre(THREE, mats, getGroundY, level) {
         box(THREE, face, 0.13, h, 0.14, mats.whiteConcrete, (k - 1.5) * bay, h / 2, 0.78);
       }
     } else {
-      box(THREE, face, span - 0.45, 0.44, 0.08, mats.tealGlass, 0, h * 0.68, 0.05, false);
-      box(THREE, face, span, 0.12, 0.24, trim, 0, h - 0.18, 0.1);
+      // CUHK view 129 shows a solid pale enclosure below a narrow band
+      // of high vents and a dark teal roof on the driveway side.
+      box(THREE, face, span - 0.15, 0.3, 0.08, mats.glassDeep, 0, h - 0.26, 0.05, false);
+      box(THREE, face, span, 0.12, 0.22, trim, 0, h - 0.44, 0.09);
+      box(THREE, face, span, 0.14, 0.32, trim, 0, h - 0.05, 0.14);
+      const bars = Math.ceil(span / 0.47);
+      for (let j = 1; j < bars; j++) {
+        box(THREE, face, 0.045, 0.31, 0.08, trim, span * (j / bars - 0.5), h - 0.24, 0.12, false);
+      }
     }
   }, level);
 }
