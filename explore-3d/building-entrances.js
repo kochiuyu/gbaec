@@ -128,7 +128,7 @@ const entrances = {
   139: 'North entrance on the Lee Shau Kee Building side',
   140: 'North entrance of the west wing',
   141: 'North entrance of the east wing',
-  142: 'Approximate east approach from Campus Circuit East. Confirm the office location with Estates before entering the courts',
+  142: 'Approximate approach from Campus Circuit East. Look for the glass doors marked 物業管理處 below the tennis courts',
   145: 'Main entrance on the southeast side',
   147: 'North frontage beside the steps from the bend. Check the entrance level',
   149: 'Approximate outdoor meeting point at the waterfront path junction southwest of the radome. Stay outside the equipment compound',
@@ -162,7 +162,7 @@ const entrances = {
   'Science Centre Lecture Hall': 'Approximate meeting point on the upper road. Check the theatre number before entering',
   'Choi Kai Yau Residence': 'North Block main entrance facing the United College campus. Take the steps from the library side to the glazed doors and check in at the lobby',
   'Mona Shaw Hall': 'Steps from the south lane to the glazed frontage west of the covered passage. Confirm hostel or canteen access on arrival',
-  'Centralized General Research Laboratory Complex (Block 2)': 'Approximate north approach opposite the biomedical sciences building. CUHK lists work in progress. Confirm laboratory access before visiting',
+  'Centralized General Research Laboratory Complex (Block 2)': 'Approximate north approach opposite the biomedical sciences building. Confirm laboratory access before visiting',
   'University Fitness Room': 'University Sports Centre south forecourt beside Kwok Sports Building. Enter through the G/F main entrance. For the Fitness Room Annex ask for the new wing',
   'Li Koon Chun Hall': 'Approximate meeting point at the covered passage. Check the level of the hall entrance',
   'Si Yuan Amenities Centre': 'Approximate path beside the college court. Check which level serves the centre',
@@ -382,7 +382,7 @@ doors(125, 'Residence 17 · north lane', residenceParking);
 doors(133, 'Track · beside annex',
   ['field-verge', 'Track · CUHK map pin', 'Approximate point on the east track path nearest the CUHK directory pin. Confirm the room with the organiser', true]);
 doors(142, 'East side · by courts',
-  ['142-east', 'Campus Circuit East stop', 'Meet at the Campus Circuit East bus stop. Check the office location with Estates', true]);
+  ['142-east', 'Campus Circuit East stop', 'Meet at the Campus Circuit East bus stop. Look for the office below the tennis courts', true]);
 doors('Choi Kai Yau Residence', 'North Block · main entrance',
   ['choi-court', 'College path · before steps', 'Meet on the college path at the head of the steps to the North Block, on the library side', true]);
 doors('Mona Shaw Hall', 'South · glazed frontage',
@@ -530,7 +530,7 @@ export function arrivalGuide(access, language = 'en') {
   if (access === 'place-133' || access === 'place-field-verge') return 'https://www.peu.cuhk.edu.hk/en/facilities/outdoor-sports-facilities/sir-philip-haddon-cave-sports-field/';
   if (access === 'place-149') return 'https://www.iseis.cuhk.edu.hk/en/facilities.html';
   if (access === 'place-Dangerous Goods Stores') return 'https://www.cdo.cuhk.edu.hk/portfolio/construction-of-new-dg-stores-for-compressed-gases-on-campus/';
-  if (access === 'place-Centralized General Research Laboratory Complex (Block 2)') return 'https://www.cdo.cuhk.edu.hk/portfolio/centralised-general-research-laboratory-complex-block-2/';
+  if (access === 'place-Centralized General Research Laboratory Complex (Block 2)') return `https://www.cpr.cuhk.edu.hk/${locale}/press/cuhk-hosts-aoe-symposium-on-plant-vacuole-biology-and-biotechnology-and-unveils-hong-kongs-first-minflux-microscope-combining-advanced-imaging-and-plant-biology-to-drive-sustainable-agricultu/`;
   if (access === 'place-' + kao || access === 'place-' + maLin) return `https://www.sci.cuhk.edu.hk/${en ? '' : language.toLowerCase() + '/'}faculty/contact-us/`;
   if (access === 'place-' + lecture) {
     return `https://www.avsu.cuhk.edu.hk/${en ? 'en' : 'zh-hant'}/classroom_service/middle_level_rooms/3/`;

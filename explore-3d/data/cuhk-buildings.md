@@ -44,8 +44,8 @@ shows 高锟楼 and 马临楼. [C.W. Chu College](https://cwchu.cuhk.edu.hk/sc/a
 shows 风雩楼. The [residence announcement](https://www.cpr.cuhk.edu.hk/sc/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/)
 uses 蔡继有宿舍 and also confirms 罗桂祥阁 for H5. See the naming announcement
 for 逸华楼 below. CUHK's [floral festival report](https://www.cpr.cuhk.edu.hk/sc/press/i%c2%b7care-floral-festival-flowers-to-be-grown/)
-locates 狮子亭 at 未圆湖. Three labels still need a distinction between
-CUHK's wording and the map's wording.
+locates 狮子亭 at 未圆湖. The former Block 2 now has a formal name. Two Simplified labels
+remain descriptive or locally converted.
 
 - **Science Centre Lecture Theatres** groups five AVSU rooms. CUHK uses
   [科学馆一号演讲厅](https://www.sci.cuhk.edu.hk/zh-hans/mec-events/inauguration-ceremony-for-undergraduates-2022-2/),
@@ -55,13 +55,23 @@ CUHK's wording and the map's wording.
   The map uses the same room code and floor format across the group.
   科学馆演讲厅 is a descriptive heading. References to 香港科学馆演讲厅
   in Tsim Sha Tsui describe a different venue.
-- **Block 2** follows the [2024–25 annual report, PDF page 65](https://www.iso.cuhk.edu.hk/images/publication/annual-report/2024-2025/pdf/2024-2025.pdf#page=65)
-  and the project record. CUHK's [herbarium announcement](https://www.cpr.cuhk.edu.hk/sc/press/wu-jieh-yee-charitable-foundation-donates-hk8-million-to-cuhkin-support-of-the-development-of-shiu-ying-hu-herbarium/)
-  uses 综合科研实验室大楼 without a block number. Index that spelling as an
-  alias. The full Simplified building label is a local conversion.
-- **Dangerous Goods Stores** uses the wording in the Campus Development
-  Office project record. The [safety office](https://www.useo.cuhk.edu.hk/about/dangerous-goods-management)
-  confirms the English service name. The Simplified label is a local conversion.
+- **Sheila Poon Life Sciences Research Building** is the former Centralised
+  General Research Laboratory Complex (Block 2) in Area 39. CUHK's university
+  search indexed the [17 December 2026 naming report](https://www.focus.cuhk.edu.hk/en/20261217/from-the-vcs-desk-a-fruitful-year-of-shared-success/086-leadership-governance-en/)
+  under the project name in both languages. The full report returned HTTP 503
+  during review. CUHK's 15 December photo of the MINFLUX ribbon cutting names
+  the building in [English](https://www.cpr.cuhk.edu.hk/en/press/cuhk-hosts-aoe-symposium-on-plant-vacuole-biology-and-biotechnology-and-unveils-hong-kongs-first-minflux-microscope-combining-advanced-imaging-and-plant-biology-to-drive-sustainable-agricultu/),
+  [Traditional Chinese](https://www.cpr.cuhk.edu.hk/tc/press/cuhk-hosts-aoe-symposium-on-plant-vacuole-biology-and-biotechnology-and-unveils-hong-kongs-first-minflux-microscope-combining-advanced-imaging-and-plant-biology-to-drive-sustainable-agricultu/)
+  and [Simplified Chinese](https://www.cpr.cuhk.edu.hk/sc/press/cuhk-hosts-aoe-symposium-on-plant-vacuole-biology-and-biotechnology-and-unveils-hong-kongs-first-minflux-microscope-combining-advanced-imaging-and-plant-biology-to-drive-sustainable-agricultu/).
+  Check the rendered photo caption. Keep the project name, its route key and
+  the [herbarium announcement](https://www.cpr.cuhk.edu.hk/sc/press/wu-jieh-yee-charitable-foundation-donates-hk8-million-to-cuhkin-support-of-the-development-of-shiu-ying-hu-herbarium/)
+  spelling as search aliases.
+- **Dangerous Goods Stores** appears as 危險品貯存庫 in the
+  [Campus Development Office directory](https://www.cuhk.edu.hk/cdo/bldgdir.htm)
+  under O1. O2 specifies compressed gases. H10c is a separate singular
+  store with the same Chinese wording. The Simplified label is a local
+  conversion. CUHK's search also returns Traditional results for a
+  Simplified query.
 
 | Place | Traditional | Simplified | What CUHK confirms |
 | --- | --- | --- | --- |
@@ -70,7 +80,7 @@ CUHK's wording and the map's wording.
 | Science Centre Lecture Theatres | 科學館演講廳 | 科学馆演讲厅 | A group label for the [five rooms](https://www.avsu.cuhk.edu.hk/en/classroom_service/middle_level_rooms/3/) under [科學館](https://www.avsu.cuhk.edu.hk/zh-hant/classroom_service/middle_level_rooms/3/). Keep the original route key and both approaches. |
 | Choi Kai Yau Residence | 蔡繼有宿舍 | 蔡继有宿舍 | [United College hostel and north entrance](https://www.cpr.cuhk.edu.hk/en/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/), also in the [Chinese release](https://www.cpr.cuhk.edu.hk/tc/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/). |
 | Mona Shaw Hall | 逸華樓 | 逸华楼 | The [Shaw College hostel directory](https://www.shaw.cuhk.edu.hk/zh/content/introduction) and [CUHK naming announcement](https://www.cpr.cuhk.edu.hk/sc/press/cuhk-shaw-college-holds-mona-shaw-hall-naming-and-groundbreaking-ceremony/) identify the hostel. Keep 逸夫堂 from the earlier listing as a search alias only. |
-| Centralised General Research Laboratory Complex (Block 2) | 綜合科研實驗大樓（第2座） | 综合科研实验大楼（第2座） | [Bilingual project record](https://www.cdo.cuhk.edu.hk/portfolio/centralised-general-research-laboratory-complex-block-2/) lists work in progress. Its illustrations show the planned building. |
+| Sheila Poon Life Sciences Research Building | 潘孫絲娜生命科學大樓 | 潘孙丝娜生命科学大楼 | The [earlier project record](https://www.cdo.cuhk.edu.hk/portfolio/centralised-general-research-laboratory-complex-block-2/) uses the former name 綜合科研實驗大樓（第2座）. Its illustrations show the planned building. |
 | Dangerous Goods Stores | 危險品貯存庫 | 危险品贮存库 | Descriptive name for the [restricted compound](https://www.cdo.cuhk.edu.hk/portfolio/construction-of-new-dg-stores-for-compressed-gases-on-campus/). CUHK calls the project “Construction of New DG Stores for Compressed Gases on Campus”. |
 | Lions Pavilion | 獅子亭 | 狮子亭 | [Chung Chi Campus Newsletter, PDF page 8](https://www.ccc.cuhk.edu.hk/attachment/publication/1789746182IsfJa.pdf#page=8) confirms the lakeside site and 2026 refurbishment. The credited pavilion photo is the right-hand photograph on this page, encoded in sRGB for display. |
 | Feng Yu Building | 風雩樓 | 风雩楼 | The [college](https://cwchu.cuhk.edu.hk/tc/about-cw-chu-college/college-premises/) identifies the central block and [explains the name](https://cwchu.cuhk.edu.hk/about-cw-chu-college/college-premises/feng-yu-building/). |
@@ -117,12 +127,22 @@ view always shows the entire image.
   [Chung Chi College](https://www.ccc.cuhk.edu.hk/en/content.php?wid=2239)
   confirms the old building was removed by November 2024. Its 2025 update
   shows excavation from above. The [earlier street photos](https://www.ccc.cuhk.edu.hk/en/content.php?wid=2281)
-  show the demolished structure, so they are excluded from the gallery.
-- Retain the aerials for Laboratory Block 2, Sports Field Annex 1 and
-  Estates Management Office Headquarters. The [works notice](https://www.cdo.cuhk.edu.hk/construction-works-centralized-general-research-laboratory-complex-block-2-at-area-39/)
-  locates the site. The [sports field page](https://www.peu.cuhk.edu.hk/en/facilities/outdoor-sports-facilities/sir-philip-haddon-cave-sports-field/)
-  does not identify the annex door. A court-side gate cannot establish
-  the location of an office entrance.
+  show the demolished structure. The [hostel mock-up](https://www.ccc.cuhk.edu.hk/en/content.php?wid=2241)
+  and [production facility visit](https://www.ccc.cuhk.edu.hk/en/content.php?wid=2217)
+  show a demonstration unit and factory, respectively.
+- At Estates Management Office Headquarters (H46), the [front desk](https://emo.cuhk.edu.hk/emo-frontdesk/)
+  lists Campus Circuit East. Open **View 360° street photo** to see the
+  glass doors below the tennis court fencing. The lintel reads “Estates
+  Management Office Building” and the side reads 物業管理處. The camera is
+  on the road facing southwest. Its capture date is unknown. Keep the
+  approximate route endpoint separate from the camera and door locations.
+- The [Area 39 works notice](https://www.cdo.cuhk.edu.hk/construction-works-centralized-general-research-laboratory-complex-block-2-at-area-39/)
+  locates the former Block 2 site. Label the aerial as a construction view.
+  The December ceremony photographs show the interior.
+- The [sports field page](https://www.peu.cuhk.edu.hk/en/facilities/outdoor-sports-facilities/sir-philip-haddon-cave-sports-field/)
+  does not identify the door of Sports Field Annex 1 (H21a). The street
+  photographs from Campus Circuit East show fenced courts and steps to
+  the tennis courts. Keep the approximate trackside aerial.
 
 For each aerial photograph, `aerial` stores the
 centre and square width in zoom-20 Web Mercator world pixels (256 pixel
@@ -130,8 +150,7 @@ tiles). To update it, convert the harbour origin to EPSG:2326, add survey
 east and subtract survey south, then project the resulting point to XYZ.
 Tiles load directly with [Lands Department attribution](https://api.portal.hkmapservice.gov.hk/disclaimer).
 Acquisition dates may differ. The images show the site, without certifying
-construction status, a door, the identity of the trackside room or the
-exact office at the [Estates location](https://emo.cuhk.edu.hk/emo-frontdesk/).
+construction status, a door or the identity of the trackside room.
 
 ## Updating the map
 
