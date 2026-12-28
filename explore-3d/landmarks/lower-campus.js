@@ -2459,14 +2459,29 @@ function buildMissionHalls(THREE, mats, getGroundY) {
     group.add(hall);
   }
 
-  const brown = mat(THREE, 0x885d46);
-  const lady = buildHillsideHall(THREE, mats, getGroundY, LADY_HO_ROOF, mats.warmGranite, (face, span, h, i) => {
-    if (i < 4) return;
-    hostelBays(THREE, face, mats, span, h, LADY_HO_ROOF.floors, mats.stonePale);
-    if (i !== 11) return;
-    panel(THREE, face, 3.5, 0.17, 1.12, brown, 0, 1.91, 0.56);
-    for (const x of [-1.51, 1.51]) panel(THREE, face, 0.17, 1.87, 0.17, brown, x, 0.94, 0.92);
-  });
+  const lady = buildHillsideHall(THREE, { ...mats, stoneDark: mats.concreteLite },
+    getGroundY, { ...LADY_HO_ROOF, baseM: 76.1 }, mats.concreteLite, (face, span, h, i) => {
+      if (i < 4) return;
+      if (i !== 11) {
+        hostelBays(THREE, face, mats, span, h, LADY_HO_ROOF.floors, mats.stonePale);
+        return;
+      }
+      // Lady Ho Tung's west entrance is framed in pale concrete. The long
+      // ground-floor windows flank the glazed stair and central doors.
+      const bay = (span - 0.35) / 3;
+      for (const j of [-1, 0, 1]) {
+        const x = j * bay;
+        const glass = j ? mats.yiaCanopy : mats.glassDark;
+        panel(THREE, face, bay - 0.16, 2.04, 0.04, glass, x, 1.08, 0.025, false);
+        panel(THREE, face, bay - 0.16, 1.65, 0.1, mats.archGlass, x, 3.64, 0.065, false);
+        panel(THREE, face, 0.07, 2.04, 0.04, mats.metal, x, 1.08, 0.048, false);
+        panel(THREE, face, 0.07, 1.65, 0.1, mats.metal, x, 3.64, 0.15, false);
+      }
+      for (const j of [-1.5, -0.5, 0.5, 1.5]) {
+        panel(THREE, face, 0.18, h, 0.39, mats.archWhite, j * bay, h / 2, 0.2);
+      }
+      panel(THREE, face, bay + 0.19, 0.16, 0.62, mats.whiteSoft, 0, 2.19, 0.3);
+    });
   group.add(lady);
   return group;
 }
