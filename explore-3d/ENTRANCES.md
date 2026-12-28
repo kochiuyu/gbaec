@@ -25,7 +25,7 @@ This review covered the previous 14 unconfirmed records and Chan Chun Ha Hostel.
 Eight doors remain unconfirmed. Keep the following destinations outside and check with the host before travelling.
 
 - At the receiving stations (43 and 149) use Sweetheart Path or the Phase 3 waterfront junction. The [institute office](https://www.iseis.cuhk.edu.hk/en/contact.html) is separate from the receivers.
-- Construction makes older views of Staff Quarters E (76) and University Residence 4 (117) unreliable. Avoid the gate at the former quarters. The station piazza is another meeting point.
+- CUHK lists [Project E](https://www.cdo.cuhk.edu.hk/portfolio/multifunctional-building-and-student-hostel-at-chung-chi-campus/) as under construction. Keep Staff Quarters E (76) searchable and route to an outdoor meeting point or the station piazza. Avoid the works gate. The Lands Department aerial shows the cleared pad at campus ring 278 within the [construction area](https://www.openstreetmap.org/way/1344748885). Terrace levels and fencing are illustrative. Construction also makes older views of University Residence 4 (117) unreliable.
 - For Sports Field Annex 1 (133) offer the trackside roof and the verge at the CUHK pin. For Estates (142) offer the courts and Campus Circuit East stop. Directory facility 338 is a recycling point.
 - Stay outside the [Block 2 work site](https://www.cdo.cuhk.edu.hk/portfolio/centralised-general-research-laboratory-complex-block-2/) and [Dangerous Goods Stores](https://www.cdo.cuhk.edu.hk/portfolio/construction-of-new-dg-stores-for-compressed-gases-on-campus/). Service doors and architectural renderings cannot establish visitor access.
 

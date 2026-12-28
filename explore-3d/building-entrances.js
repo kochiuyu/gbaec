@@ -67,7 +67,7 @@ const entrances = {
   70: 'South frontage facing the hostel path',
   71: 'Recessed entrance on the south side',
   72: 'North path junction facing Staff Quarters S, east of Lee Shu Pui Hall. Meet the resident outside',
-  76: 'Approximate station-side point for the former directory location. Avoid the works gate. Confirm access with the resident before leaving the piazza',
+  76: 'Approximate meeting point outside the works site. Staff Quarters E is being redeveloped. Stay clear of the gate',
   77: 'Station Exit A approach. Turn left on leaving the station',
   78: 'Steps on the southwest side of Wen Lin Tang. Confirm hostel access',
   79: 'North frontage off Progress Road',
@@ -296,7 +296,7 @@ const outdoor = new Set([
 const photos = new Set([
   1, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 29, 30,
   31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53,
-  54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 67, 68, 69, 70, 71, 72, 76, 77, 78, 79, 80, 81,
+  54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 67, 68, 69, 70, 71, 72, 77, 78, 79, 80, 81,
   82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 100, 101, 102, 103, 104,
   105, 106, 109, 110, 111, 112, 113, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127,
   128, 129, 130, 131, 134, 135, 136, 138, 139, 140, 141, 147, 151, 152, 153, 154, 155, 156, 157,

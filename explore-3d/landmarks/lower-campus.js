@@ -28,15 +28,17 @@ const STATION_SITES = [
     roofSurvey: [[508, 2371], [511, 2374], [517, 2368], [527, 2366], [526, 2362], [515, 2365]],
   },
   {
-    id: 'station-yard-south', name: 'South service building', buildingIds: [77], h: 8, levels: 2,
+    id: 'station-yard-south', name: 'South service building', buildingIds: [77], h: 8, yard: true,
     roofSurvey: [[551, 2499], [555, 2499], [557, 2497], [556, 2490], [550, 2490]],
   },
   {
-    id: 'station-yard-north', name: 'North service building', buildingIds: [146], h: 8, levels: 2,
+    id: 'station-yard-north', name: 'North service building', buildingIds: [146], h: 8, yard: true,
     roofSurvey: [[543, 2489], [550, 2488], [550, 2480], [542, 2481]],
   },
   {
-    id: 'station-west-wing', name: 'West service wing', buildingIds: [278], h: 15.3, levels: 4,
+    // C29 remains a directory destination during Project E construction.
+    // Campus 278 bounds the cleared pad, not the future twin buildings.
+    id: 'staff-quarters-e-site', name: 'Staff Quarters E redevelopment', buildingIds: [278],
     roofSurvey: [[489, 2400], [500, 2398], [504, 2431], [494, 2433]],
   },
   {
@@ -2289,7 +2291,64 @@ function buildGymRowHall(THREE, mats, getGroundY, site) {
 }
 
 
+// Project E is under construction. Two modelled benches follow the
+// cross-slope down to the station lane. Only the outside is fenced.
+function buildQuartersESite(THREE, mats, getGroundY, site) {
+  const group = new THREE.Group();
+  group.name = site.id;
+  const [a, b, c, d] = site.roofSurvey;
+  const mid = (p, q) => p.map((v, i) => (v + q[i]) / 2);
+  const north = mid(a, b), south = mid(d, c);
+  terrace([a, north, south, d], 1, mats.stone);
+  terrace([north, b, c, south], 3, mats.concrete);
+  return group;
+
+  function terrace(ring, shared, surface) {
+    const pad = seatSurveyMass(THREE, getGroundY, ring, 1);
+    pad.name = site.id + (shared === 1 ? '-upper' : '-lower');
+    const { local, ground } = pad.userData;
+    addSurveySkirt(THREE, pad, mats, local, ground, 1);
+    pad.add(extrudeLocalRing(THREE, local, .08, .14, surface));
+    group.add(pad);
+    local.forEach(([x, z], i) => {
+      if (i === shared) return;
+      const [u, v] = local[(i + 1) % local.length];
+      const span = Math.hypot(u - x, v - z);
+      const fence = new THREE.Group();
+      fence.position.set((x + u) / 2, .22, (z + v) / 2);
+      fence.rotation.y = Math.atan2(z - v, u - x);
+      pad.add(fence);
+      panel(THREE, fence, span, 1.16, .07, mats.silverLite, 0, .58, 0);
+      panel(THREE, fence, span, .09, .1, mats.blueRail, 0, 1.12, 0);
+      const bays = Math.ceil(span / 1.4);
+      for (let k = 0; k <= bays; k++) {
+        panel(THREE, fence, .065, 1.17, .13, mats.stoneDark, span * (k / bays - .5), .585, 0, false);
+      }
+    });
+  }
+}
+
+// Keep the two small, separate station-yard roofs and their clipped
+// corners. Service screens and banding are stylised under tree cover.
+function buildStationYard(THREE, mats, getGroundY, site) {
+  return buildHillsideHall(THREE, mats, getGroundY, site, mats.concrete, (face, span, h) => {
+    panel(THREE, face, span, .2, .16, mats.stone, 0, .24, .04);
+    panel(THREE, face, span, .15, .18, mats.whiteSoft, 0, h / 2, .05);
+    const width = span - .7;
+    for (const y of [h * .29, h * .77]) {
+      panel(THREE, face, width, .94, .07, mats.core, 0, y, .035, false);
+      for (let j = -2; j <= 2; j++) {
+        panel(THREE, face, width, .08, .12, mats.hutRoof, 0, y + j * .18, .105, false);
+      }
+      panel(THREE, face, .1, 1, .15, mats.whiteSoft, 0, y, .09, false);
+      panel(THREE, face, width + .22, .1, .32, mats.coping, 0, y + .51, .12);
+    }
+  });
+}
+
 function buildServiceBuilding(THREE, mats, getGroundY, site) {
+  if (site.id === 'staff-quarters-e-site') return buildQuartersESite(THREE, mats, getGroundY, site);
+  if (site.yard) return buildStationYard(THREE, mats, getGroundY, site);
   if (site.id === 'pond-crescent-shelter') return buildStationShelter(THREE, mats, getGroundY, site);
   if (site.levels) {
     return buildHillsideHall(THREE, mats, getGroundY, site, mats.stonePale, (face, span, h) => {
