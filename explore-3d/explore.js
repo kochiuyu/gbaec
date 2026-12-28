@@ -349,8 +349,8 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route',
     t: 0.7,
     campus: true,
-    orbit: { pos: [-95, 58, -10], look: [-35, 14, -85], fov: 46 },
-    walk: { pos: [48, 16, -150], look: [24, 14, -190] },
+    orbit: { pos: [-19, 34, -121], look: [24, 23, -190], fov: 46 },
+    walk: { pos: [9, 5.3, -171], look: [17, 9, -182] },
   },
   {
     id: 'chungchi',
@@ -1281,7 +1281,18 @@ function focusBuilding(place, query) {
   const [x, y, z] = btn.dataset.pos.split(',').map(Number);
   const distance = place.parkingId ? 53 : runtime.camera.aspect < 1 ? 74 : 56;
   const look = [x, Math.min(y, 90), z];
-  setCameraPose({ look, pos: [x + distance * 0.32, y + distance, z + distance * 0.68], fov: 48 });
+  // Approach Yasumoto from the bus stop so the staircase and atrium
+  // face the viewer. The default southeast view shows the service core.
+  if (place.landmark === 'yia') {
+    const view = waypointById('yia').orbit;
+    // Leave space between the map controls and the bottom detail card
+    // for both the selected roof label and the entrance on tall screens.
+    setCameraPose(runtime.camera.aspect < 1
+      ? { pos: [-65,34,-46], look: [x,6.5,z], fov: 48 }
+      : view);
+  } else {
+    setCameraPose({ look, pos: [x + distance * 0.32, y + distance, z + distance * 0.68], fov: 48 });
+  }
   setStatus(btn.textContent);
   els.viewport.focus({ preventScroll: true });
 }
@@ -2414,6 +2425,7 @@ async function boot() {
     surveyToScene,
   });
   addStopCanopies(THREE, lower, surfaces);
+  indexLandings(lower, surfaces);
   const naUc = createNaUcLandmarks(THREE, {
     campusData,
     getGroundY,
