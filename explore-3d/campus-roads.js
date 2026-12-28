@@ -3847,7 +3847,8 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   const sidewalk = opts.sidewalk;
   // Carry the paving beneath both pairs of gateposts.
   const compact = PAVED_STREETS.has(opts.way) || opts.oneWayEdge || opts.divided;
-  const walkW = opts.mainEntrance ? 2.43 : sidewalk ? (compact ? .94 : 1.28) : 0;
+  const walkW = opts.mainEntrance ? 2.43 : opts.way === STATION_RETURN ? 1.65
+    : sidewalk ? (compact ? .94 : 1.28) : 0;
   const curbW = sidewalk ? 0.18 : 0.08;
   const vergeW = sidewalk && !compact && !opts.mainEntrance ? 0.72 : 0;
   const samples = opts.samples || roadProfile(frames, getGroundY, opts);
@@ -4209,6 +4210,105 @@ function sportsShelter(group, road, samples) {
     canopy.position.set(m[0]-.38*Math.sin(yaw),y,m[2]-.38*Math.cos(yaw));
     canopy.rotation.y = yaw;
     g.add(canopy);
+  }
+  group.add(g);
+}
+
+// Distances along the boarding kerb in metres, relative to the permanent
+// stop. Sample the finished road grade, including on the United descent.
+function fitShelters(routes, sections, lines) {
+  const fitted = new Map();
+  for (const spec of routes?.shelters || []) {
+    const survey = routes.stops.find(s => s.id === spec.stop)?.survey;
+    if (!survey) continue;
+    const hit = nearestOnLines(...survey, lines);
+    if (hit.d > 1) continue;
+    const road = sections[lines.indexOf(hit.line)];
+    const { frames } = road;
+    const centre = lerp(frames[hit.i].dist, frames[hit.i+1].dist, hit.t);
+    const start = centre + spec.from * SCALE;
+    const end = centre + spec.to * SCALE;
+    if (start < frames[0].dist || end > frames.at(-1).dist) continue;
+    if (!fitted.has(road)) fitted.set(road, []);
+    fitted.get(road).push({ ...spec, start, end });
+  }
+  return fitted;
+}
+
+function boardingShelter(group, {half}, samples, {id, side, start, end, bays, style}) {
+  const g = new THREE.Group();
+  g.name = 'shuttle-stop-' + id;
+  const metal = style === 'metal';
+  const peaked = style === 'peaked';
+  const depth = metal || peaked ? 1.62 : 1.38;
+  const frame = new THREE.MeshStandardMaterial({color: metal ? 0xebece5 : 0xa7b4bb});
+  const roof = new THREE.MeshStandardMaterial({
+    color: peaked ? 0xf8f6ed : metal ? 0x9cabb2 : 0x75aaa4, roughness: .48,
+  });
+  function box(name, material, w, h, d, x, y, z, yaw, slope = 0) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+    mesh.name = name;
+    mesh.position.set(x,y,z);
+    mesh.rotation.set(0,yaw,slope,'YXZ');
+    g.add(mesh);
+  }
+  // Open front with cantilever rafters. Keep uprights at the back of
+  // the footway so boarding and through movement share a clear strip.
+  const anchors = [];
+  for (let j = 0; j <= bays; ++j) {
+    const dist = lerp(start, end, j/bays);
+    const i = samples.findIndex(p => p.frame.dist >= dist);
+    const a = samples[Math.max(0,i-1)], b = samples[i];
+    const t = i ? (dist-a.frame.dist)/(b.frame.dist-a.frame.dist) : 0;
+    const nx = lerp(a.frame.nx,b.frame.nx,t), nz = lerp(a.frame.nz,b.frame.nz,t);
+    const base = lerp(a.h.deck,b.h.deck,t);
+    const offset = side * (half + .12 + depth/2);
+    const x = lerp(a.frame.x,b.frame.x,t) + nx*offset;
+    const z = lerp(a.frame.z,b.frame.z,t) + nz*offset;
+    anchors.push({x,z,base,nx,nz});
+  }
+  // Keep short roofs level, and use a single pitch on steeper slopes.
+  const high = Math.max(...anchors.map(a => a.base));
+  const pitch = anchors.at(-1).base - anchors[0].base;
+  const back = side * ((metal ? 1.58 : 1.025) - .12 - depth/2);
+  let prev;
+  for (const [j,{x,z,base,nx,nz}] of anchors.entries()) {
+    const y = Math.abs(pitch) < .55 ? high : anchors[0].base + pitch*j/bays;
+    const yaw = Math.atan2(nx,nz);
+    box('post',frame,.085,y+2-base,.085,x+nx*back,(base+y+2)/2,z+nz*back,yaw);
+    box('rafter',frame,.075,.09,depth,x,y+1.985,z,yaw);
+    if (prev) {
+      const dx = x-prev.x, dz = z-prev.z, dy = y-prev.y;
+      const length = Math.hypot(dx,dz,dy);
+      const angle = Math.atan2(-dz,dx);
+      const slope = Math.atan2(dy,Math.hypot(dx,dz));
+      const mid = (x+prev.x)/2, h = (y+prev.y)/2+2.05, mz = (z+prev.z)/2;
+      if (peaked) {
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2,.47,4)
+          .rotateY(Math.PI/4).scale(length,1,depth),roof);
+        cap.name = 'roof';
+        cap.position.set(mid,h+.2,mz);
+        cap.rotation.set(0,angle,slope,'YXZ');
+        g.add(cap);
+      } else {
+        box('roof',roof,length+.035,.065,depth,mid,h,mz,angle,slope);
+      }
+      if (metal) {
+        // Standing seams and a continuous stringer under the railway-side eave.
+        for (let rib = -3; rib <= 3; ++rib) {
+          const edge = rib * depth / 8;
+          box('seam',frame,length+.01,.023,.024,mid+edge*Math.sin(angle),
+            h+.035,mz+edge*Math.cos(angle),angle,slope);
+        }
+        box('beam',frame,length+.04,.125,.09,mid+back*Math.sin(angle),
+          h-.16,mz+back*Math.cos(angle),angle,slope);
+      }
+      for (const edge of [-depth/2,depth/2]) {
+        box('fascia',frame,length+.05,.105,.055,mid+edge*Math.sin(angle),
+          h-.035,mz+edge*Math.cos(angle),angle,slope);
+      }
+    }
+    prev = {x,y,z};
   }
   group.add(g);
 }
@@ -4666,7 +4766,7 @@ const ROAD_LAMP_RESOURCES = {
   headGeo: new THREE.BoxGeometry(0.42, 0.1, 0.22),
 };
 
-function addRoadLamps(group, frames, getGroundY, lateral) {
+function addRoadLamps(group, frames, getGroundY, lateral, stops) {
   if (!frames || frames.length < 3) return;
   const { poleMat, armMat, headMat, poleGeo, armGeo, headGeo } = ROAD_LAMP_RESOURCES;
   let next = frames[0].dist + 7;
@@ -4679,6 +4779,7 @@ function addRoadLamps(group, frames, getGroundY, lateral) {
     // Test the actual offset pole, not the centreline. Include the arm and
     // luminaire, which reach just over one scene unit from the pole axis.
     const [east, south] = sceneToSurvey(x, z);
+    if (stops?.some(s => s.side === side && frame.dist >= s.start-1 && frame.dist <= s.end+1)) continue;
     if (atParking(frame, side) || inOpenJunction(east, south)
       || roadFixtureBlocked(group, east, south, 1.05 / SCALE)
       || lampInsideRestoredBuilding(x, z)) continue;
@@ -5635,6 +5736,7 @@ export function createCampusRoads(THREE, options) {
   // buildRoad returns the samples used to construct the actual asphalt.
   const shuttleWays = new Set(routesData?.routes?.flatMap((r) => r.legs?.map(([id]) => id) || []));
   const shuttleRoads = new Map();
+  const shelters = fitShelters(routesData, sections, surveyRoads);
   fitCrossings(sections, surveyRoads);
   roundaboutPatterns(sections);
   buildParkingRows(buffers, sections, options.getTerrainY || getGroundY);
@@ -5648,6 +5750,8 @@ export function createCampusRoads(THREE, options) {
       section.inBranch = branchClearance(section);
     }
     const samples = buildRoad(buffers, section.frames, getGroundY, section);
+    const stops = shelters.get(section);
+    for (const stop of stops || []) boardingShelter(group, section, samples, stop);
     if (section.way === UNIVERSITY_APPROACH) sportsShelter(group,section,samples);
     if (shuttleWays.has(section.way)) {
       if (!shuttleRoads.has(section.way)) shuttleRoads.set(section.way, []);
@@ -5656,7 +5760,7 @@ export function createCampusRoads(THREE, options) {
     }
     if (!section.circle && !section.flyover && !section.medical && !section.covered && !section.bridge
         && section.way !== PARKING_GATE && section.way !== PARKING_DRIVE) {
-      addRoadLamps(group, section.frames, getGroundY, section.half + 0.75);
+      addRoadLamps(group, section.frames, getGroundY, section.half + 0.75, stops);
     }
   }
 
@@ -5776,19 +5880,6 @@ export function createCampusRoads(THREE, options) {
   }
 
   // East Rail and Tolo Highway / Tai Po Road are owned by campus-railway.js and campus-highways.js.
-
-  // Keep permanent shelters at their original boarding roads during works.
-  // The sign of side selects the kerb relative to the survey line direction.
-  for (const { id, stop, side } of routesData?.shelters || []) {
-    const survey = routesData.stops.find((s) => s.id === stop)?.survey;
-    if (!survey) continue;
-    const hit = nearestOnLines(...survey, surveyRoads);
-    if (hit.d > 1) continue;
-    const east = hit.x - hit.tz * side * 7.4;
-    const south = hit.z + hit.tx * side * 7.4;
-    const yaw = Math.atan2(-hit.tz, hit.tx) + (side > 0 ? Math.PI : 0);
-    addShelter(group, getGroundY, east, south, yaw, id);
-  }
 
   addNamedAvenues(group, buffers, getGroundY);
   addStationInterchange(group, buffers, getGroundY);

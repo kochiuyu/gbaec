@@ -134,6 +134,28 @@ ROAD_CHECK = """() => {
         if (Number.isFinite(asphalt(x,z)) || Math.abs(height(x,z)-base) > .2)
             throw Error('Sports Centre post off pavement ' + [x,z,height(x,z),base]);
     }
+    const shelters = {
+        'station-road':10, united:3, 'new-asia':3, administration:6, 'staff-residence':2, shaw:3,
+    };
+    for (const [id,bays] of Object.entries(shelters)) {
+        const group = campusRoads.getObjectByName('shuttle-stop-' + id);
+        const posts = group?.children.filter(m => m.name === 'post');
+        const panels = group?.children.filter(m => m.name === 'roof');
+        if (posts?.length !== bays+1 || panels.length !== bays)
+            throw Error('Incomplete boarding shelter ' + id);
+        for (const post of posts) {
+            const {x,y,z} = post.position;
+            const base = y - post.geometry.parameters.height/2;
+            const walk = height(x,z,Infinity,'campus-sidewalks');
+            if (Number.isFinite(asphalt(x,z)) || !(walk >= base-.025 && walk <= base+.2))
+                throw Error('Post off pavement ' + [id,x,z,walk,base]);
+        }
+        for (const roof of panels) {
+            const {x,y,z} = roof.position;
+            if (Number.isFinite(asphalt(x,z)) || !(y - height(x,z) > 1.72))
+                throw Error('Roof clearance ' + [id,x,z,y,height(x,z)]);
+        }
+    }
     // A parking row replaces the kerb on its own side of the road.
     // Sample the finished meshes, including both arms of the Fulton lot.
     let aprons = 0;

@@ -13,7 +13,7 @@
     "imports": {
       "./building-directory.js": "./building-directory.js?lang=5",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=7",
+      "./data/map-zh.json": "./data/map-zh.json?names=8",
       "./place-card.js": "./place-card.js?lang=4",
       "./building-photos.js": "./building-photos.js?sites=4",
       "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=6",
@@ -43,14 +43,14 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=8">
+  <link rel="modulepreload" href="./explore.js?art=9">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=4">
-  <link rel="modulepreload" href="./campus-roads.js?roads=16">
+  <link rel="modulepreload" href="./campus-roads.js?roads=17">
   <link rel="modulepreload" href="./campus.js?hill=4">
   <link rel="modulepreload" href="./campus-environment.js?parking=1">
   <link rel="preload" href="./data/cuhk-campus.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
-  <link rel="preload" href="./data/cuhk-routes.json?legs=2" as="fetch" crossorigin>
+  <link rel="preload" href="./data/cuhk-routes.json?legs=3" as="fetch" crossorigin>
   <link rel="preload" href="./data/tolo-coastline.json" as="fetch" crossorigin>
   <link rel="preload" href="./scene/lae-cyt-footprint.json" as="fetch" crossorigin>
   <!-- Station setup awaits all six images. Fetch them alongside the modules. -->
@@ -367,7 +367,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=8').catch(error => {
+    import('./explore.js?art=9').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =
