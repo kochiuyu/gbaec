@@ -3,7 +3,7 @@ import network from './data/cuhk-walks.json' with { type: 'json' };
 import { isPaid, operates, periods, rideEdges } from './shuttle-planner.js';
 import { walkingLinks } from './shuttle-walks.js';
 
-export const placeId = place => 'place-' + (place.id ?? place.name);
+export const placeId = place => 'place-' + (place.id ?? place.routeKey ?? place.name);
 
 // A roof label is not a pedestrian entrance. Each building and stop has a
 // separate access point on the connected pedestrian network, in survey metres.

@@ -99,7 +99,7 @@ def verify_languages(page, press, places, data):
         choices = page.locator('#trip-building-from option').evaluate_all(
             "items => Object.fromEntries(items.map(el => [el.value, el.textContent]))")
         for place in places:
-            key = 'place-' + str(place.get('id', place['name']))
+            key = 'place-' + str(place.get('id', place.get('routeKey', place['name'])))
             expected = place['name'] if language == 'en' else place['zh']
             if language == 'zh-Hans':
                 expected = expected.translate(simplified)
@@ -111,6 +111,63 @@ def verify_languages(page, press, places, data):
         assert page.locator('#place-resources a[href^="https://"]').count() > 0
     page.evaluate("__explore.jumpTo('overview', {instant:true}); frame()")
     print('Building names, search, details and directions verified in all three languages')
+    verify_photos(page, press)
+
+
+def verify_photos(page, press):
+    # Keep this browser test offline. Exercise a successful decode, switching
+    # to a room, changing language, and failure of the next remote photo.
+    from base64 import b64decode
+
+    gif = b64decode('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==')
+    requests = []
+
+    def photo(route):
+        requests.append(route.request.url)
+        if len(requests) > 2:
+            route.fulfill(status=404, body='')
+        else:
+            route.fulfill(content_type='image/gif', body=gif)
+
+    pattern = 'https://**/*'
+    page.route(pattern, photo)
+    try:
+        press('#drawer-toggle')
+        page.fill('#building-search', 'YIA')
+        page.press('#building-search', 'Enter')
+        page.evaluate('frame()')
+        assert page.locator('#place-room option').count() == 37
+        page.wait_for_selector('#photo-open img')
+        assert requests[0].endswith('buildings/153.jpg')
+        page.select_option('#place-room', '1')
+        page.wait_for_selector('#photo-open img')
+        assert requests[1].startswith('https://www.avsu.cuhk.edu.hk/')
+        page.select_option('#map-language', 'zh-Hans')
+        assert 'YIA LT1' in page.locator('#photo-caption').inner_text()
+        assert '/chinese/' in page.locator('#place-resources a').first.get_attribute('href')
+        press('#photo-open')
+        assert page.locator('#photo-dialog').is_visible()
+        assert page.locator('#photo-title').text_content() == '康本国际学术园'
+        page.keyboard.press('Escape')
+        assert page.locator('#photo-dialog').is_hidden()
+        assert page.locator('#place-card').is_visible()
+        page.select_option('#map-language', 'en')
+        assert page.locator('#place-room').input_value() == '1'
+        assert page.locator('#place-nearby button').count() == 3
+        page.locator('#place-nearby button').first.click()
+        assert page.locator('#place-title').inner_text() != 'Yasumoto International Academic Park'
+        page.wait_for_function("document.querySelector('.photo-wait').textContent === 'Photo unavailable'")
+        assert page.locator('#photo-open').is_disabled()
+        assert page.locator('#place-to').is_enabled()
+        assert page.locator('#place-card').evaluate('el => el.scrollWidth <= el.clientWidth')
+        page.evaluate("__explore.jumpTo('overview', {instant:true}); frame()")
+    finally:
+        page.unroute(pattern, photo)
+    # A hidden card must not retain a live binding to a cleared selection.
+    page.select_option('#map-language', 'zh-Hant')
+    page.select_option('#map-language', 'en')
+    assert page.locator('h1').inner_text() == 'CUHK Campus Map'
+    print('Photo viewer, room selection, nearby navigation and image failure verified')
 
 
 def verify_parking(page, press):

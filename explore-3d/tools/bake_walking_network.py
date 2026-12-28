@@ -143,7 +143,7 @@ def network(osm):
 def attach(positions, graph):
     places = json.loads((DATA / 'cuhk-buildings.json').read_text())['places']
     stops = json.loads((DATA / 'cuhk-routes.json').read_text())['stops']
-    targets = {'place-' + str(p.get('id', p['name'])): p['survey'] for p in places}
+    targets = {'place-' + str(p.get('id', p.get('routeKey', p['name']))): p['survey'] for p in places}
     targets.update({s['id']: s['survey'] for s in stops if s['kind'] == 'shuttle'})
     # Stop outside the private High View Road driveway. Reach the WYS
     # wings from Residence Lane 1 rather than crossing the hillside.

@@ -1,0 +1,398 @@
+{
+  "83": {
+    "guide": "upper_level_rooms/3/",
+    "photos": {
+      "NAH 11 (G/F)": "65cbc4435f072c79d9594ec3c858955e.jpg",
+      "NAH 12 (G/F)": "d9e3238c324cb410dda738b75a32124f.jpg",
+      "NAH 114 (1/F)": "1b0d0899e3f7f6f80233230caf768668.jpg",
+      "NAH 115 (1/F)": "3c79a17819035b63c5695c2c4736bec3.jpg",
+      "NAH 213 (2/F)": "bd0df7f66c971719fa5e2dfafa7d9745.jpg"
+    }
+  },
+  "93": {
+    "guide": "upper_level_rooms/1/",
+    "photos": {
+      "UCC C1 (1/F)": "e2db046428d9eac89b0b7282ee4b2641.jpg",
+      "UCC C2 (1/F)": "d8c4139b6d36788bc29975557e41c226.png",
+      "UCC C3 (1/F)": "b7b8edd1becef406d66ff021932bf360.jpg",
+      "UCC C4 (1/F)": "5b49d93ddff4fa990fc45ecd1795b1cf.jpg",
+      "UCC C5 (1/F)": "5547fbb920b3e7a476f3e58e84c6b651.jpg",
+      "UCC 102 (1/F)": "af44f9574f7aef2813ee2f03f5ac7ffe.jpg",
+      "UCC 103 (1/F)": "59e3e9d6ba90ccb71f36311abfa192c4.jpg",
+      "UCC 104 (1/F)": "2fb6c8910717ca0dfc16ed77d73b7481.jpg",
+      "UCC 105 (1/F)": "2f2bb06435927ff19cfdb508ab916ab7.jpg",
+      "UCC 108 (1/F)": "692e36004461fccd8386c6d6df855e5f.jpg",
+      "UCC 109 (1/F)": "407885e96468e6bc558cd5da9d7b11b9.jpg",
+      "UCC 110 (1/F)": "396f69d93c886ae90f327f5903b8f437.jpg",
+      "UCC 111 (1/F)": "05a4bd733e91eef2213767575bf68870.jpg",
+      "UCC 114 (1/F)": "a218cb24d9e6f40af77e093476065156.jpg",
+      "UCC 201 (2/F)": "a68ec4175a2a8a8c73d6390d1a066947.jpg",
+      "UCC 204 (2/F)": "23908da773dd52eafdaebd2f6f1ab61e.jpg",
+      "UCC 205 (2/F)": "129652a2d4f9186f13fd353cc689fde9.jpg",
+      "UCC 206 (2/F)": "fc30fc01fc7957bc289b56c6391f9f7f.jpg",
+      "UCC 207 (2/F)": "37b5930c7a0426436e5da9253bcf2277.jpg",
+      "UCC 208 (2/F)": "cbc110c70614012779f641127a505c96.jpg"
+    }
+  },
+  "104": {
+    "guide": "upper_level_rooms/4/",
+    "photos": {
+      "SWC LT (G/F)": "c4bae1a397491f1e89c955ab7090bd9b.jpg"
+    }
+  },
+  "91": {
+    "guide": "upper_level_rooms/5/",
+    "photos": {
+      "UCA 102 (1/F)": "8d696bc8d70e045067d3a00ab1317ba6.jpg",
+      "UCA 103 (1/F)": "4f1273eb89a5a84bba4c71b533167ffd.jpg",
+      "UCA 104 (1/F)": "f3643bce8fee7d3ce8a05892120f6ce4.jpg",
+      "UCA 105 (1/F)": "eb9be1718f2dd9a6d30125402655cbe9.jpg",
+      "UCA 111 (1/F)": "c71ee4b469522c6437d6f29fb4a4a170.jpg",
+      "UCA 312 (3/F)": "e6951357fd1ba234c201f29866675ca9.jpg"
+    }
+  },
+  "102": {
+    "guide": "upper_level_rooms/10/",
+    "photos": {
+      "WLS 204 (UG/F)": "ba93223e24ce2b598c12d3b68c781652.jpg"
+    }
+  },
+  "17": {
+    "guide": "middle_level_rooms/13/",
+    "photos": {
+      "BMS G18 (CK HALL)": "dc08b0ca740e216f3ffb831479895b34.jpg",
+      "BMS LT": "5f6e03f5e20a9c3c6469379dbcb05a4c.jpg",
+      "BMS 1": "c248056b6030a6446aacdd244de73443.jpg",
+      "BMS 2": "6c86b1a9e225765d54eebdc9ffad4e58.jpg"
+    }
+  },
+  "40": {
+    "guide": "middle_level_rooms/1/",
+    "photos": {
+      "ERB 401 (4/F)": "5715e85820222f0f30db2c789d923c1a.jpg",
+      "ERB 402 (4/F)": "53d52e7543c64da599205c12045d0a5e.jpg",
+      "ERB 404 (4/F)": "d9d9d3349b81c20381c4333f80357d4e.jpg",
+      "ERB 405 (4/F)": "a5d6eb9a86e8106fd51c36132823fb53.jpg",
+      "ERB 406 (4/F)": "5b48dffdd8f27e1f1b1ebd8b2d159e8f.jpg",
+      "ERB 407 (4/F)": "a4154c2e36298bdca0f241348ef5ab43.jpg",
+      "ERB 408 (4/F)": "d85fc49646d3dfcb93f48856f6a02389.jpg",
+      "ERB 703 (7/F)": "6bac69ad626503d5279250189d728d8b.jpg",
+      "ERB 706 (7/F)": "7190523c8b9f7b3fcdb936ecbd60fc38.jpg",
+      "ERB 712 (7/F)": "61285e5cf87ed0d2954f0bbad4bfa3b5.jpg",
+      "ERB 713 (7/F)": "7a17232210ff53655cd025f810279df6.jpg",
+      "ERB 803 (8/F)": "423bf8845ed657c223944fb7095056c7.jpg",
+      "ERB 804 (8/F)": "31abe613ef2f4e87318b5da971e80cb6.jpg",
+      "ERB LT (8/F & 9/F)": "02999a74af3d3ad2c0946f9f7ffee6a5.jpeg"
+    }
+  },
+  "7": {
+    "guide": "middle_level_rooms/10/",
+    "photos": {
+      "ICS L1 (G/F)": "4dfec2103f58cb94e0f35f80eee1ef30.jpg"
+    }
+  },
+  "36": {
+    "guide": "middle_level_rooms/12/",
+    "photos": {
+      "SWH 1 (G/F)": "fe8ba29243855cd77f4c76bf7bd55b61.jpg",
+      "SWH 2 (G/F)": "15ab2a1be7f1d329cee181c8add65faa.jpg"
+    }
+  },
+  "37": {
+    "guide": "middle_level_rooms/7/",
+    "photos": {
+      "KKB 101 (1/F)": "f6a39a2d9e87402006a0881db40214b8.jpg"
+    }
+  },
+  "139": {
+    "guide": "middle_level_rooms/6/",
+    "photos": {
+      "LDS 214 (2/F)": "2b7d7390c2da4e323fab838d7eb8c556.jpg",
+      "LDS 218 (2/F)": "65ccdced54d8abe85645b016c6d329ff.jpg"
+    }
+  },
+  "13": {
+    "guide": "middle_level_rooms/5/",
+    "photos": {
+      "LHC G01 (G/F)": "3a6ed15952ac6f5ea10412130ac430de.jpg",
+      "LHC G03 (G/F)": "291d47ef2a38b96e31779b265f78ac66.jpg",
+      "LHC G04 (G/F)": "9c4f780c84d207e6f509d65f06a26a46.jpg",
+      "LPN LT (G/F)": "7773b8783b3708928dea7fa1f2f5d926.jpg",
+      "LHC G06 (G/F)": "06b5effa26bc9da7597e7790b0e05db2.jpg",
+      "LHC 101 (1/F)": "57db2b3050512f3c2fb573d12723db7b.jpg",
+      "LHC 103 (1/F)": "0bb6bd26a4ef9c95e78ab6ddf7fc199f.jpg",
+      "LHC 104 (1/F)": "60fb2261a7c606c50e3b78c468cda6bf.jpg",
+      "LHC 106 (1/F)": "32f93fdd8ac811d073d1122b2dffeeb0.jpg"
+    }
+  },
+  "33": {
+    "guide": "middle_level_rooms/9/",
+    "photos": {
+      "LSB C1 (G/F)": "c5222c26401b1d8a536b6e2a44c2d0db.jpg",
+      "LSB C2 (G/F)": "3cbc7dee011ba1228f1bdafb061a9f46.jpg",
+      "LSB C3 (G/F)": "05ffc4dfa5b13825e8beedd72079d499.jpg",
+      "LSB C4 (G/F)": "8f8ecf1da9fff82678e37289eb83f71e.jpg",
+      "LSB LT1 (1/F)": "352dc021076185b4eda836a3dc6de2c8.jpg",
+      "LSB LT2 (1/F)": "5436fae555f48c37d45d6e09feaf40af.jpg",
+      "LSB LT3 (1/F)": "cbfcc8767b36ddfd053d805f725fe74e.jpg",
+      "LSB LT4 (1/F)": "8055d0a0e718baa0bc85e592f811b453.jpg",
+      "LSB LT5 (1/F)": "1edc6c92db3bc199cd13762bdca31872.jpg",
+      "LSB LT6 (1/F)": "018f3f35246d7cfb3ce36ff8ce31d566.jpeg"
+    }
+  },
+  "32": {
+    "guide": "middle_level_rooms/8/",
+    "photos": {
+      "LSK LT1 (LG/F)": "6a5a2fb528cead42072b5e8c5e902b22.jpg",
+      "LSK LT2 (LG/F)": "2b5cb4ecb5b8c1e436306a3016c02d3f.jpg",
+      "LSK LT3 (UG/F)": "88fd04621e018d39ee4cf50bf76e3b72.jpg",
+      "LSK LT4 (UG/F)": "58d935887ffdb4707a184c324c0dae41.jpg",
+      "LSK LT5 (UG/F)": "f8babbe698548272a48d19a02de4aba4.jpg",
+      "LSK LT6 (1/F)": "5faa9400772ee3184478ed410648308f.jpg",
+      "LSK LT7 (1/F)": "3e0b85c7203aede78cd3627b795dc187.jpg",
+      "LSK 201 (2/F)": "58c2e0823cb62e09ffbe7494593816d4.jpg",
+      "LSK 202 (2/F)": "d50c3dcd75e1d89d82ff5b62f8eb41ea.jpg",
+      "LSK 203 (2/F)": "4ef25f3277497385b480d469b38cd388.jpg",
+      "LSK 204 (2/F)": "751b1ddc9c66b1d47faeae3e9589a3b9.jpg",
+      "LSK 206 (2/F)": "a5f3bd62d31643aaa9ce28ba33d0328a.jpg",
+      "LSK 208 (2/F)": "be02fdedad1fc5ea7a26bf6902444890.jpg",
+      "LSK 210 (2/F)": "709fc46b282a5ea8aba6a509dc1647d1.jpg",
+      "LSK 212 (2/F)": "9e6958b6493c813e28c4c4a18964a0c3.jpg",
+      "LSK 301 (3/F)": "132bc3dc039ae7fb909c9503ac2a4ce0.jpg",
+      "LSK 302 (3/F)": "8442ac5314dfd5c7f7cc0cd4f35d834f.jpg",
+      "LSK 303 (3/F)": "e30f956ac3d4fb821f25d47ade022886.jpg",
+      "LSK 304 (3/F)": "cc44b7ce670b762b26285a5e21562530.jpg",
+      "LSK 306 (3/F)": "deb3efced3a7f79bac18e2dc2c9098e6.jpg",
+      "LSK 308 (3/F)": "293420598e0adf672247893986cad8a6.jpg",
+      "LSK 401 (4/F)": "684616523f609251916c2824db2e1593.jpg",
+      "LSK 404 (4/F)": "ebe599fd69d0b4d8543849b2eaddee48.jpg",
+      "LSK 408 (4/F)": "c5e845f9121bd7cdc198bd7104ad0d83.jpg",
+      "LSK 410 (4/F)": "635b4862d07210cbcf0109e50eda93aa.jpg",
+      "LSK 416 (4/F)": "f201b54a88e5a0cbde3f2ba0e0936a30.jpg",
+      "LSK 514 (5/F)": "47606fca1767ff33dc1782046f5f41e3.jpg",
+      "LSK 515 (5/F)": "a156b42b10e1718b20a709cf68b69572.jpg"
+    }
+  },
+  "39": {
+    "guide": "middle_level_rooms/4/",
+    "photos": {
+      "MMW LT1 (7/F)": "a471c97ff0d6906cb0c801133187a468.jpg",
+      "MMW LT2 (7/F)": "a24fa64d674d0c02f25696659471a856.jpg",
+      "MMW 702 (7/F)": "33c7d5f3180279fac13d2048f8d90191.jpg",
+      "MMW 703 (7/F)": "2f877ac24208f501eb05cb318e0874ed.jpg",
+      "MMW 704 (7/F)": "cff5c6fefcc9ca619cd4ee8790c4c5f1.jpg",
+      "MMW 705 (7/F)": "d728ad01f8775a6d3c9d56038565ea28.jpg",
+      "MMW 706 (7/F)": "562e4e667eb5a07794458acaff79dbef.jpg",
+      "MMW 707 (7/F)": "538854568494cf1b1879e8f7edabaff4.jpg",
+      "MMW 710 (7/F)": "ec31261abb94291aea8ab005d113a3bb.jpg",
+      "MMW 715 (7/F)": "457a35d576839d70543f99057e1d7b49.jpg"
+    }
+  },
+  "34": {
+    "guide": "middle_level_rooms/11/",
+    "photos": {
+      "TYW LT (4/F & 5/F)": "d3b726f09d2b464105d721647cd7b054.jpg"
+    }
+  },
+  "15": {
+    "guide": "middle_level_rooms/3/",
+    "photos": {
+      "SC LG23 (LG/F)": "a684132ec72d08a445ebd8702f53e309.jpg",
+      "SC 139 (1/F)": "15eb1f9c7662c979fab01b22a644179b.jpg",
+      "SC L1 (1/F)": "bc3e435428513b5a45e8a2a7f449d84f.jpg",
+      "SC L2 (1/F)": "9ff3df7798342707c2d38f403d108d72.jpg",
+      "SC L3 (1/F)": "0781e56c829d956a37ceb0e97a9e609e.jpg",
+      "SC L4 (2/F)": "2a11f4b60d4ba0b55a7f8899aafcbcb0.jpg",
+      "SC L5 (2/F)": "d8da0ad74dca7c99e9e8d9ffe07b6aaf.jpg"
+    }
+  },
+  "155": {
+    "guide": "lower_level_rooms/12/",
+    "photos": {
+      "ARC G01 (G/F)": "524a9c1f1313528287303b47de87f438.jpeg",
+      "ARC G02 (G/F)": "9c1092513c68da478f559a64d4691580.jpg",
+      "ARC G03 (G/F)": "2bddc9df62be6ee16a6ffd77c23a853d.jpg",
+      "ARC G04 (G/F)": "34c58fab2f6de8eb5301e7b2b8ef8801.jpg",
+      "ARC 211 (2/F)": "cdc1c5be43d05b9f4f07b02abd444164.jpg",
+      "ARC 212 (2/F)": "7b19ab5239438628cf0399b1bd614ab6.jpg"
+    }
+  },
+  "50": {
+    "guide": "lower_level_rooms/11/",
+    "photos": {
+      "CKB LT3 (UG/F)": "63fd539ec103e5fc9cd417f694c4b0da.jpg",
+      "CKB UG03 (UG/F)": "2f90971e07e9ae5f48a65b4aadbfca03.jpg",
+      "CKB UG04 (UG/F)": "ea86d48b1842a6232991824a8cd19314.jpg",
+      "CKB UG05 (UG/F)": "6212e108a974bdc2621e73b6592fd6bc.jpg",
+      "CKB 108 (1/F)": "6113d070ae5614d627018840bdf8cf90.jpg",
+      "CKB 109 (1/F)": "b9d3f287dd59df2f1cc2acec7f8d8d39.jpg",
+      "CKB 122 (1/F)": "9fc433857537fb33fca47c9979d4bf3e.jpg",
+      "CKB 123 (1/F)": "d86f96f5ffd14a49dd0ca122459917b3.jpg",
+      "CKB 706B (7/F)": "62ae80465a671bd0759c420db795feb1.jpg",
+      "CKB 706C (7/F)": "32ebf4a9960c85438745fe2da3f7203d.jpg"
+    }
+  },
+  "135": {
+    "guide": "lower_level_rooms/10/",
+    "photos": {
+      "CYT LT1A (1/F)": "b724f832b552ed5086d02ce677eb5f7c.jpg",
+      "CYT LT1B (1/F)": "377e89d40bc4ec12a964925ec098aef6.jpg",
+      "CYT 201 (2/F)": "f79744a46279c184b7a58e4642355415.jpg",
+      "CYT 202 (2/F)": "3b88e9feb1ecd65faa06224f2ac1ed99.jpg",
+      "CYT 203 (2/F)": "eee3a4d7d438227b277453c0ca7d90f8.jpeg",
+      "CYT 205 (2/F)": "bbbf7b34ae8044528bd6a817c5ef3e16.jpg",
+      "CYT 206 (2/F)": "ce91d6885d0bf789d49ee31c6de5b152.jpg",
+      "CYT 207 (2/F)": "44f24c0d1bffa7a0819adbb253b11d35.jpg",
+      "CYT 208 (2/F)": "d97113befe6ad84d82a4509f495a9f9d.jpg",
+      "CYT 209A (2/F)": "9c515baa9e4370277b3822d8cf37c5fd.jpg",
+      "CYT 209B (2/F)": "0cce7810e8583e201c32c8a7fe7e69aa.jpg",
+      "CYT 210 (2/F)": "f836967c48b099b9d1788fac97d75214.jpg",
+      "CYT 211 (2/F)": "e4b21be3c6829d0bb515f5a2de77cafb.jpg",
+      "CYT 214 (2/F)": "8de71a80a30566c460f3b82a572b76bd.jpg",
+      "CYT 215 (2/F)": "29d4fc77b361e27cee81f66067816bff.jpg",
+      "CYT LT4 (3/F)": "0499f041b6825e04665f6fbdaf1aa33f.jpg",
+      "CYT LT5 (3/F)": "a2c3116cc4d671229e5ff3f73c6ee8e4.jpg"
+    }
+  },
+  "44": {
+    "guide": "lower_level_rooms/9/",
+    "photos": {
+      "ELB LT1 (G/F)": "3624427264a04616e766934288e4871c.jpg",
+      "ELB LT2 (G/F)": "9a803e487b5e76f67f9eb5d250bcb836.jpg",
+      "ELB LT3 (G/F)": "6c22bf6a67d8c36a0123dd47659a35f5.jpg",
+      "ELB LT4 (UG/F)": "4ad7a00f827999ec9b7fda1af24bd244.jpg",
+      "ELB 202 (2/F)": "5309a2d324a959bfe44bba6bb437d8a1.jpg",
+      "ELB 203 (2/F)": "cc96ce1db310e5370dfd3728b01213d0.jpg",
+      "ELB 204 (2/F)": "d0af991b04ebf2776e01f80ae7addf37.jpg",
+      "ELB 205 (2/F)": "4fafaad03131c74efdf42f1162397d6c.jpg",
+      "ELB 206 (2/F)": "6d727afd682ff9893e2c7e1050431b2f.jpg",
+      "ELB 207 (2/F)": "5b60997879949cd0bcafe260f5e77caa.jpg",
+      "ELB 302 (3/F)": "c92ecbd2221d13795e7c0f9fc199adb8.jpg",
+      "ELB 303 (3/F)": "a23e9fd753f78acf3f6fd3f5261919e2.jpg",
+      "ELB 304 (3/F)": "fd3a69a26d6d71befa36c0588c9cbf81.jpg",
+      "ELB 305 (3/F)": "c78e447eeaf1dfc4f7e0363a70cb88b6.jpg",
+      "ELB 306 (3/F)": "6b57e91ce9b0ce1636260836b5b26a1f.jpg",
+      "ELB 307 (3/F)": "1fd2bf1ef3d3dcd15f430c9f073a2f08.jpg",
+      "ELB 308 (3/F)": "535b271e7efb0f7a74886b2c45df9e41.jpg",
+      "ELB 401 (4/F)": "3932b1ddeae988ed4b6cbf3efd4c7b01.jpg",
+      "ELB 403 (4/F)": "21c0c77d6f0485e3297fa71cd52a2451.jpg",
+      "ELB 405 (4/F)": "27dd341fdf9e9663bf39aaa5ccdde0ff.jpg"
+    }
+  },
+  "55": {
+    "guide": "lower_level_rooms/8/",
+    "photos": {
+      "HTB B6": "5ada4adbd086f7d9040e37229b3679b5.jpg"
+    }
+  },
+  "48": {
+    "guide": "lower_level_rooms/7/",
+    "photos": {
+      "HYS G01 (G/F)": "53dca5fd969f46a01917df43a5d02309.jpg",
+      "HYS G03 (G/F)": "5aaaec20ff53308f00f42e973252edf4.jpg",
+      "HYS G04 (G/F)": "82a02aedac713a0981816f5bf754edac.jpg",
+      "HYS G05 (G/F)": "9e4ce9380a7b3438245d0643eb420569.jpg",
+      "HYS G06 (G/F)": "704c3f5665e15df11e9b5d1a73d145c0.jpg",
+      "HYS 501 (5/F)": "a9f9318d52dc98bb9c3c44a6e759ad19.jpg"
+    }
+  },
+  "51": {
+    "guide": "lower_level_rooms/6/",
+    "photos": {
+      "SB LT2 (UG/F)": "6059ca8699d86526c03b78caebb05992.jpg",
+      "SB UG06 (UG/F)": "59ae10c30572f8144f5d31ab61cf38bb.jpg",
+      "SB 239 (2/F)": "d76c282a77743fc8235b8fe5f4499d82.jpg"
+    }
+  },
+  "49": {
+    "guide": "lower_level_rooms/4/",
+    "photos": {
+      "FYB LT4 (UG/F)": "95d85390be8701377cd1b7c042303ee2.jpg",
+      "FYB UG01 (UG/F)": "5dd368938b68a61c5a421fc1311d4c0f.jpg",
+      "FYB UG02 (UG/F)": "ef3b63a472e26b21d661033d8591c087.jpg",
+      "FYB 105 (1/F)": "0e0aacf1b6ec5465c49f25fbe9f7be60.jpg",
+      "FYB 106 (1/F)": "9f783b24259a359fee690a4e3e20e147.jpg",
+      "FYB 107A (1/F)": "f75f71891da2149aa7a85eba97b7d376.jpeg",
+      "FYB 107B (1/F)": "1f5b76a826f7488cb9c66d223f2a9578.jpg",
+      "FYB 401 (4/F)": "64089c1a9a0bc593031250ecb17fe6f9.jpg",
+      "FYB 402 (4/F)": "301fe4f777327d9ff99f96bc7aa1df0f.jpg",
+      "FYB 403 (4/F)": "c4fcb093d55ab17e388abcb419b76d49.jpg",
+      "FYB 405 (4/F)": "068f1a703f7dda2ed455614d469616eb.jpg",
+      "FYB 603 (6/F)": "29377cd57325f68c642d76be97e69ca8.jpg"
+    }
+  },
+  "154": {
+    "guide": "lower_level_rooms/3/",
+    "photos": {
+      "WMY 301 (3/F)": "deef01948f069770f76cfd3dc15499db.jpg",
+      "WMY 302 (3/F)": "488045600643344293e8eacf87bcb7ad.jpg",
+      "WMY 303 (3/F)": "410d2d125f9fa495ad607ee5bce7038f.jpg",
+      "WMY 304 (3/F)": "22293da287410e522ccfe386a1eb3b1d.jpg",
+      "WMY 305 (3/F)": "a58e4c91ab43b73364b9d930c2632ec9.jpg",
+      "WMY 306 (3/F)": "51ce9262377710283eb9dd0a456a0854.jpg",
+      "WMY 401 (4/F)": "875f74542fe0b7f7ff85430f07833017.jpg",
+      "WMY 402 (4/F)": "a8116d459b386f1160c5da612ad99e1b.jpg",
+      "WMY 403 (4/F)": "6e514e7819173d506be9370dde779ab2.jpeg",
+      "WMY 404 (4/F)": "82cc97dd5820e8d1f67d8b3e19aba8c1.jpg",
+      "WMY 405 (4/F)": "e16a09e04eacfabf787452ae48f7a7cb.jpg",
+      "WMY 406 (4/F)": "ef4b88fd410e54e3dae85c095fd466c2.jpg",
+      "WMY 407 (4/F)": "b5591b0910ba284b48f5cf1fca485e44.jpg",
+      "WMY 408 (4/F)": "c8411af26f3155f5f8d400059cdbce9d.jpg",
+      "WMY 501 (5/F)": "a47331ae43a8d7ff8a0097676550861e.jpg",
+      "WMY 502 (5/F)": "7b7bf4b80a9f5dca315fa6b7bbd41383.jpg",
+      "WMY 503 (5/F)": "d156b2e8220cabe0bb258a08226dda4a.jpg",
+      "WMY 504 (5/F)": "f6358c43e5392e78b915a205c4430925.jpg",
+      "WMY 505 (5/F)": "df58eaca1b489902e6a9793a394ec115.jpg",
+      "WMY 506 (5/F)": "97f694f6e220ff96928b793c85f9f531.jpg",
+      "WMY 507 (5/F)": "1813ceca91710faa93f8a0203cbf9ded.jpg",
+      "WMY 508 (5/F)": "48893e7415422464c77f4b4a874f3044.jpg"
+    }
+  },
+  "153": {
+    "guide": "lower_level_rooms/1/",
+    "photos": {
+      "YIA LT1 (G/F)": "e0a50ca29fac966e8b54d2daa5203aec.jpeg",
+      "YIA LT2 (G/F)": "e2a270c7d080f8c13c5deac0cc5973fa.jpg",
+      "YIA LT3 (G/F)": "f45a2a32758a7814e628165490f19b20.jpg",
+      "YIA LT4 (2/F)": "052249adbc1f4976990fe161e0bd2bdd.jpg",
+      "YIA LT5 (2/F)": "739c82b224d6d981df3f54748738fca7.jpg",
+      "YIA LT6 (2/F)": "e47f01dd4322f69054cfbcab469757fa.jpg",
+      "YIA LT7 (2/F)": "86aada35eba0f02a2e385dfe2a9cf2cc.jpg",
+      "YIA LT8 (2/F)": "adc1c71e35d84983a0e13304f48f4c9d.jpg",
+      "YIA LT9 (2/F)": "4e4fb473c94056b71a02ceb4b33c7cd7.jpg",
+      "YIA 201 (2/F)": "6afd319f60367b1cdd02893e002ae31e.jpg",
+      "YIA 401 (4/F)": "2d36b719b88078e97bbd44875eafa11f.jpg",
+      "YIA 402 (4/F)": "077a042195b9d1f1467ec721415a312e.jpg",
+      "YIA 403 (4/F)": "9d19b97890acb5992ce4ede0e9e096a7.jpg",
+      "YIA 404 (4/F)": "eb6afd7e4849af5a9ae70744a014dcee.jpg",
+      "YIA 405 (4/F)": "34dc02654a98ff2ca62c5bbed8cd99b1.jpg",
+      "YIA 406 (4/F)": "3dfc5ae26fb9e6d144d1e27ccb2dea9c.jpg",
+      "YIA 407 (4/F)": "903ea773a9e2bf7362f43ff0f8e7f3ee.jpg",
+      "YIA 408 (4/F)": "967e10e8c309d355c9e23005c5eed753.jpg",
+      "YIA 409 (4/F)": "521b54ea676cec7477096df787c10a39.jpg",
+      "YIA 410 (4/F)": "5eacd05e0b47f12c933ca338a7b52223.jpg",
+      "YIA 411 (4/F)": "83eed2f422ec320cb06a0afb3ad3ff6b.jpg",
+      "YIA 501 (5/F)": "c12c656094146966432e93dab4a7566e.jpg",
+      "YIA 502 (5/F)": "f1b68654641f4fc8cf3a4826edab492f.jpg",
+      "YIA 503 (5/F)": "c4bbaf908e249fc3e899302644e887f2.jpg",
+      "YIA 504 (5/F)": "ca540f48d4b69e11b376312202d654cf.jpg",
+      "YIA 505 (5/F)": "26b85b18131d1ccdf56ca2cdf08d7163.jpg",
+      "YIA 506 (5/F)": "1671cf6f62073980715b0cb6ce6e2b55.jpg",
+      "YIA 507 (5/F)": "d626b6cd777fdc0a22d400169af0dc43.jpg",
+      "YIA 508 (5/F)": "84f3bbb181ad589f9353c557b8d2efb1.jpg",
+      "YIA 509 (5/F)": "ca5bb63cb8cb7f3799173d8626e49f18.jpg",
+      "YIA 510 (5/F)": "881980a31dd33c75fe881da2f4ba1e36.jpg",
+      "YIA 511 (5/F)": "cfb642af80708384a986e5e3b0196376.jpg",
+      "YIA 603 (6/F)": "23746b303b8da7a5b445e28932ce5743.jpg",
+      "YIA 605 (6/F)": "1f45cb6aeca55567898f861f7ce81f66.jpg",
+      "YIA 607 (6/F)": "36e77c104c51a937334ca5ee966a1428.jpg",
+      "YIA 608 (6/F)": "c35764604e42e3b108c9dc1baec19754.jpg"
+    }
+  },
+  "Li Koon Chun Hall": {
+    "guide": "lower_level_rooms/6/",
+    "photos": {
+      "LKC LT1 (3/F)": "7de11b381184c4b91b8102fca70eea71.jpg"
+    }
+  }
+}

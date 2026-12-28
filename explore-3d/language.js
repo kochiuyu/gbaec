@@ -60,7 +60,12 @@ function refresh(root, initial) {
   }
   for (let el = walker.nextNode(); el; el = walker.nextNode()) {
     if (el.nodeType === Node.TEXT_NODE) update(el);
-    else for (const attr of ['title','aria-label','placeholder','label']) update(el.getAttributeNode(attr));
+    else if (initial) {
+      for (const attr of ['title', 'aria-label', 'placeholder', 'label', 'alt']) update(el.getAttributeNode(attr));
+    } else {
+      // Includes bound attributes such as the language-specific CUHK map link.
+      for (const attr of el.attributes) if (sources.has(attr)) update(attr);
+    }
   }
 }
 

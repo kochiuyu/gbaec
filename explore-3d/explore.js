@@ -1999,7 +1999,7 @@ function bindUi(routesData) {
     clearBuilding();
     setStatus(currentHelp());
     els.viewport.focus({preventScroll:true});
-  }, () => setMode('walk'), shuttleTour.openBuildings);
+  }, () => setMode('walk'), shuttleTour.openBuildings, focusBuilding);
   for (const action of ['in','out','north','tilt']) {
     document.getElementById('map-' + action).addEventListener('click', () => adjustMap(action));
   }

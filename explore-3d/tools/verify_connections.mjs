@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
 import { createSurfaces } from '../campus-surfaces.js';
 import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
+import { placeId } from '../building-planner.js';
 import { entranceChoices } from '../building-entrances.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS, sceneToSurvey } from '../landmarks/na-uc-colleges.js';
@@ -47,7 +48,7 @@ for (const m of group.children) {
   assert(m.geometry.attributes.position.array.every(Number.isFinite), m.name);
   assert(m.geometry.attributes.normal.array.every(Number.isFinite), m.name);
 }
-const places = new Map(directory.places.map(p => ['place-' + (p.id ?? p.name), p.area]));
+const places = new Map(directory.places.map(p => [placeId(p), p.area]));
 const areas = new Set(), stops = new Set();
 for (const [id, place] of [['ying-lin-court', 'place-69'], ['morningside-court', 'place-157']]) {
   const lane = paths.links.find(w => w.id === id);

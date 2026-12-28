@@ -1,23 +1,42 @@
-import { local, option, t, translated, write } from './language.js';
-import { arrivalGuide, buildingPhoto, entranceChoices, entranceGuide, entranceNote, tactileGuide } from './building-entrances.js';
-import { areaName, buildingName, otherName } from './building-directory.js';
+import { attribute, local, option, t, translated, write } from './language.js';
+import { arrivalGuide, entranceChoices, entranceGuide, entranceNote, tactileGuide } from './building-entrances.js';
+import { campusMap, createPhotos } from './building-photos.js';
+import { areaName, buildingName, buildings, otherName } from './building-directory.js';
 import { nearbyStops, placeId } from './building-planner.js';
 
-export function createPlaceCard(stops, close, walk, directions) {
+export function createPlaceCard(stops, close, walk, directions, focusBuilding) {
   const get = id => document.getElementById('place-' + id);
   const card = get('card'), door = get('door');
-  let id;
+  const photos = createPhotos();
+  let id, selected;
+  function nearby() {
+    const [x, z] = selected.survey;
+    const neighbours = buildings.filter(b => b !== selected)
+      .map(place => ({ place, distance: Math.hypot(x - place.survey[0], z - place.survey[1]) }))
+      .sort((a, b) => a.distance - b.distance).slice(0, 3);
+    get('nearby').querySelector('div').replaceChildren(...neighbours.map(({ place, distance }) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      const metres = document.createElement('span');
+      write(metres, () => Math.round(distance) + local(' m', ' 米'));
+      button.append(translated(() => buildingName(place)), metres);
+      button.addEventListener('click', () => focusBuilding(place));
+      return button;
+    }));
+  }
   function arrival() {
+    const place = selected;
     write(get('note'), entranceNote(id, door.value));
     const links = [
-      ['CUHK photo', buildingPhoto(door.value) || buildingPhoto(id)],
+      ['CUHK map', () => campusMap(place)],
       ['CUHK facilities', arrivalGuide(door.value) || arrivalGuide(id)],
       ['Entrance guide', entranceGuide(id)?.url],
       ['Tactile paths', tactileGuide(id)?.url],
     ];
     get('resources').replaceChildren(...links.filter(([,url]) => url).map(([name,url]) => {
       const link = document.createElement('a');
-      link.href = url;
+      if (typeof url === 'function') attribute(link, 'href', url);
+      else link.href = url;
       link.target = '_blank';
       link.rel = 'noopener';
       write(link, () => t(name) + ' ↗');
@@ -39,12 +58,14 @@ export function createPlaceCard(stops, close, walk, directions) {
   get('to').addEventListener('click', () => directions(id, 1, door.value));
   return {
     get entrance() { return id ? door.value : undefined; },
-    hide() { card.hidden = true; id = null; },
+    hide() { photos.clear(); card.hidden = true; id = selected = null; },
     show(place) {
+      selected = place;
       card.classList.toggle('is-parking', !!place.parkingId);
       document.getElementById('parking-back').hidden = !place.parkingId;
       get('area').hidden = !!place.parkingId;
       if (place.parkingId) {
+        photos.clear();
         get('resources').replaceChildren();
         id = null;
         write(get('title'), place.name);
@@ -56,6 +77,8 @@ export function createPlaceCard(stops, close, walk, directions) {
         return;
       }
       id = placeId(place);
+      photos.show(place, id);
+      nearby();
       write(get('area'), () => [areaName(place), place.code && t('Map code') + ' ' + place.code,
         place.approximate && t('Approximate location')].filter(Boolean).join(' · '));
       write(get('title'), () => buildingName(place));
