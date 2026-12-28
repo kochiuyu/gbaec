@@ -64,6 +64,32 @@ def network(osm):
                 fitted[key] = (round(639.5 + 6.36 * math.cos(angle), 1),
                                round(1520.5 + 6.36 * math.sin(angle), 1))
     fitted['546629890'] = (623, 1534)
+    # Use the bearings and radii in campus-roads.js. Split at the feeder
+    # nodes so the Shaw shuttle and both walking loops share junctions.
+    # OSM node IDs keep the bearings stable if a way is split or reversed.
+    def fit_arc(e, s, radius, start, end, refs):
+        # The next arc supplies the final node.
+        for i, ref in enumerate(refs):
+            angle = math.radians(start + (end - start) * i / len(refs))
+            fitted[ref] = (round(e + radius * math.cos(angle), 2),
+                           round(s + radius * math.sin(angle), 2))
+
+    fit_arc(-295.7, 1383, 9.1, 148, 377, [
+        '1486181227', '1486181365', '1486181298', '1486181213', '1486181413', '1486181316',
+        '1486181312', '1486181327', '1486181394', '1486181224', '1486181357', '1486181371',
+    ])
+    fit_arc(-295.7, 1383, 9.1, 17, 148, [
+        '1486181308', '1486181331', '1486181292', '1486181352', '1486181221',
+    ])
+    fitted['14241436917'] = (-283.5, 1385.9)  # Shaw bridge landing
+    fit_arc(915.8, 1368.3, 8.45, 158, 307, [
+        '1490080869', '1492208144', '12351508417', '1492208130', '1490080871',
+        '1492208146', '1490080873', '1492208158', '1490080872',
+    ])
+    fit_arc(915.8, 1368.3, 8.45, 307, 518, [
+        '9381880827', '1492208066', '8431458522', '1490080870', '1492208115', '1490080868',
+        '1492208087', '1490080867', '1492208111', '1492208091', '1490080866', '1492208151',
+    ])
     # Fit the outer walk to the west porch of Mong Man Wai. The old
     # north-south line went straight through the tower.
     fitted.update({'13674323070': (458.9, 1641.5), '13674323068': (472.2, 1718),
@@ -171,7 +197,7 @@ def attach(positions, graph):
         'huts-east': [779.3, 1727.0],
         107: [8.5, 1319.3],
         126: [918.0, 1428.3],
-        127: [923.7, 1362.7],
+        127: [923.84, 1365.71],
         128: [1039.2, 1465.2],
         147: [196.0, 2020.0],
         'Charles Kuen Kao Building': [367.5, 1697.5],
