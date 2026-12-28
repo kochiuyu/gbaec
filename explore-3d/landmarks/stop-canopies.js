@@ -54,11 +54,12 @@ export function addStopCanopies(THREE, root, surfaces) {
     const bar = box(THREE,group,size,a.distanceTo(b),size,steel,mid.x,mid.y,mid.z);
     bar.quaternion.setFromUnitVectors(axis,b.clone().sub(a).normalize());
   }
-  function sheet(group,name,vertices,material) {
+  function sheet(group,name,vertices,material,cast = false) {
     const geometry = new THREE.BufferGeometry().setFromPoints(vertices);
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry,material);
     mesh.name = name;
+    mesh.castShadow = cast;
     mesh.receiveShadow = true;
     group.add(mesh);
     return geometry;
@@ -165,4 +166,67 @@ export function addStopCanopies(THREE, root, surfaces) {
   build('pond-crescent-shelter',piazza,.085);
   build('station-piazza-walk',stationWalk,.47);
   build('yasumoto-queue',yasumoto,.08);
+
+  // Area 39. CUHK's two original bays face the short east wall of
+  // Lo Kwee-Seong (survey 168968). The photo shows a single projecting
+  // entrance roof. Keep both kerbs and the turning circle open.
+  function area39() {
+    const group = new THREE.Group();
+    group.name = 'area39-entrance';
+    root.add(group);
+    const deck = surfaces.height(...surveyToScene(-7.2,841),Infinity,'campus-roads');
+    // East face from [-18,830] to [-15,860]. Start just inside the wall
+    // so the roof and pavement meet it even after vertex quantisation.
+    const vertex = (e,s,y) => {
+      const [x,z] = surveyToScene(e,s);
+      return new THREE.Vector3(x,deck+y,z);
+    };
+    const at = (s,offset,y) => vertex(-18 + (s-830)*.1 + offset,s,y);
+    const north = at(836.5,-.15,2.52), south = at(853.5,-.15,2.52);
+    const a = at(836.5,2.95,2.52), b = at(853.5,2.95,2.52);
+    sheet(group,'area39-entrance-roof',[north,a,b,north,b,south],coping,true);
+    // Thin steel fascia with transoms and dark glazing behind the eave.
+    const tint = new THREE.MeshStandardMaterial({color:0x29485a,roughness:.32,side:THREE.DoubleSide});
+    const pane = [];
+    for (let i=0; i<=10; i++) {
+      const s = 836.5 + 1.7*i;
+      const sill = at(s,.55,.08), top = at(s,.55,2.51);
+      if (i) {
+        const prev = at(s-1.7,.55,.08), high = at(s-1.7,.55,2.51);
+        pane.push(prev,sill,top,prev,top,high);
+        beam(group,high,top,.08);
+      }
+      beam(group,sill,top,.06);
+      if (i%2 === 0) beam(group,top,at(s,2.95,2.51),.055);
+    }
+    sheet(group,'entrance-glazing',pane,tint);
+    beam(group,at(836.5,.56,1.74),at(853.5,.56,1.74),.06);
+    beam(group,north,a,.12);
+    beam(group,a,b,.12);
+    beam(group,b,south,.12);
+
+    // Ground falls away below the loop. Extend the forecourt to the
+    // asphalt, tucking its last few centimetres below the driving deck.
+    const floor = [], walls = [];
+    let last;
+    for (const [s,e] of [
+      [830,-12.1],[832,-9.4],[834,-6.75],[835,-5.5],[836,-6],[838,-7.45],
+      [840,-8.7],[842,-10.1],[844,-10.95],[846,-11.3],[848,-11.3],
+      [850,-10.95],[852,-10.2],[854,-8.9],[856,-6.8],[856.55,-6.23],
+      [857,-6.35],[858,-6.65],[860,-7.45],
+    ]) {
+      const wall = at(s,-.2,.105);
+      const edge = vertex(e,s,-.025);
+      const lip = vertex(e-.65,s,.055);
+      if (last) {
+        floor.push(last.wall,wall,lip,last.wall,lip,last.lip,
+          last.lip,lip,edge,last.lip,edge,last.edge);
+      }
+      if (s === 830 || s === 860) walls.push(wall,edge,toe(edge),wall,toe(edge),toe(wall));
+      last = {wall,lip,edge};
+    }
+    sheet(group,'retaining-wall',walls,paving);
+    surfaces.add(sheet(group,'canopy-paving',floor,paving),'terrace');
+  }
+  area39();
 }

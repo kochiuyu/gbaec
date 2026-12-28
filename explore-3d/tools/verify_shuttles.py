@@ -407,6 +407,12 @@ def verify(browser, port):
     assert page.locator("#shuttle-service option").count() == len(routes)
     stops = {s["id"]: s for s in data["stops"] if s["kind"] == "shuttle"}
     assert set(stops) == {sid for ids in routes.values() for sid in ids}
+    # CUHK marks distinct regular bays on the building side of the loop.
+    # Keep the bus, the stop marker and the building planner in agreement.
+    walks = json.loads((ROOT / "data/cuhk-walks.json").read_text())
+    for sid in ("bus-area", "bus-area-down"):
+        assert walks["nodes"][walks["access"][sid]] == stops[sid]["survey"]
+    assert stops["bus-area"]["survey"][1] + 8 < stops["bus-area-down"]["survey"][1]
     for sid, stop in stops.items():
         assert set(stop["routes"]) == {k for k, ids in routes.items() if sid in ids}
     assert routes["shuttle-up"][0] == routes["shuttle-down"][-1] == "bus-paid-station"

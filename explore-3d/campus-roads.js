@@ -3943,6 +3943,9 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       if (gap < .35) return .024;
       if (gap < 1) return (full+.024)/2;
     }
+    // The Area 39 forecourt meets the west side of the loop at deck
+    // level. Keep the retaining cap on the island, clear the boarding side.
+    if (opts.way === BIOMEDICAL_LOOP && frame.e < -5 && offset * frame.nx < 0) return .024;
     if (!opts.hillside) return full;
     const [e, s] = sceneToSurvey(...offsetPoint(frame, offset));
     if (buffers.nearWalk(e, s, 1.45)) return .024;

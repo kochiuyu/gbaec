@@ -21,7 +21,7 @@ const corridors = [
   ['cwc', 'cwc-up', 'north'],
   ['pgh1', 'pgh1-back'],
   ['east', 'east-down'],
-  ['area', 'area-down'],
+  ['area', [-13.9,841], [-13.4,846], [-12.9,852], 'area-down'],
 ];
 
 export function walkingLinks(stops) {
