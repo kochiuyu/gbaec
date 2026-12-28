@@ -68,6 +68,19 @@ def verify_buildings(page, press):
           throw Error(JSON.stringify({place: p.name, rect, px, py, hud}));
         }
       }
+      const park = document.querySelectorAll('.map-label[data-park="1"]');
+      if (new Set([...park].map(b => b.textContent)).size !== 28) throw Error('Science Park labels');
+      for (const b of park) {
+        b.click();
+        clampOrbitTarget();
+        controls.update();
+        cam.updateMatrixWorld();
+        updateLabels();
+        const [x,,z] = b.dataset.pos.split(',').map(Number);
+        if (!b.classList.contains('is-selected') || b.hidden || !b.offsetWidth ||
+            Math.hypot(x-controls.target.x, z-controls.target.z) > .01)
+          throw Error('Science Park focus ' + b.textContent);
+      }
       __explore.jumpTo('overview', {instant:true});
       if (document.querySelector('.map-label.is-selected')) throw Error('Selection survived navigation');
     }""", places)
@@ -108,6 +121,8 @@ def verify_languages(page, press, places, data):
         page.evaluate('frame()')
         assert page.locator('html').get_attribute('lang') == language
         assert page.evaluate("localStorage.getItem('cuhk-map-language')") == language
+        assert page.locator('.map-label[data-id="tech-8w"]').text_content() == (
+            'Building 8W' if language == 'en' else '8W座')
         labels = page.locator('.map-label[data-building]').evaluate_all(
             "items => Object.fromEntries(items.map(el => [el.dataset.placeId, el.textContent]))")
         choices = page.locator('#trip-building-from option').evaluate_all(

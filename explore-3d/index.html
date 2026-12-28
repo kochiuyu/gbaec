@@ -13,7 +13,7 @@
     "imports": {
       "./building-directory.js": "./building-directory.js?lang=5",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=9",
+      "./data/map-zh.json": "./data/map-zh.json?names=10",
       "./place-card.js": "./place-card.js?lang=4",
       "./building-photos.js": "./building-photos.js?sites=4",
       "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=7",
@@ -23,11 +23,13 @@
       "./shuttle-tour.js": "./shuttle-tour.js?lang=1",
       "./shuttle-journey.js": "./shuttle-journey.js?lang=1",
       "./journey-player.js": "./journey-player.js?lang=1",
-      "./campus.js": "./campus.js?hill=4",
+      "./campus.js": "./campus.js?hill=5",
       "./building-planner.js": "./building-planner.js?walk=5",
-      "./campus-links.js": "./campus-links.js?walk=6",
+      "./campus-links.js": "./campus-links.js?walk=7",
       "./landmarks/stop-canopies.js": "./landmarks/stop-canopies.js?site=4",
-      "./landmarks/lower-campus.js": "./landmarks/lower-campus.js?site=7",
+      "./landmarks/science-park.js": "./landmarks/science-park.js?park=2",
+      "./data/science-park-exteriors.json": "./data/science-park-exteriors.json?park=2",
+      "./landmarks/lower-campus.js": "./landmarks/lower-campus.js?site=8",
       "./landmarks/east-campus.js": "./landmarks/east-campus.js?sports=1",
       "./landmarks/central-upper.js": "./landmarks/central-upper.js?labs=3",
       "./landmarks/shaw-west.js": "./landmarks/shaw-west.js?hotel=5",
@@ -45,10 +47,10 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=17">
+  <link rel="modulepreload" href="./explore.js?art=18">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=4">
   <link rel="modulepreload" href="./campus-roads.js?roads=19">
-  <link rel="modulepreload" href="./campus.js?hill=4">
+  <link rel="modulepreload" href="./campus.js?hill=5">
   <link rel="modulepreload" href="./campus-environment.js?rocks=2">
   <link rel="preload" href="./data/cuhk-campus.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
@@ -369,7 +371,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=17').catch(error => {
+    import('./explore.js?art=18').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

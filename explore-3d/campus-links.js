@@ -356,12 +356,10 @@ function hillsideProfiles(surfaces, podiumY) {
       // the reclaimed bank, just below the paved promenade and cycleway.
       if (!Number.isFinite(p.road) && (waterfront.has(link.id) || link.verge) && p.x > 92)
         p.y = Math.max(p.y, .36);
-      // The simplified Central Lake extends over the surveyed paths.
-      // Carry the paving above its coping and join the surrounding walks.
+      // Carry the East Avenue crossing above Central Lake and meet the bank paths.
       if (lakeWalks.has(link.id) && !Number.isFinite(p.road)) {
         const [x, z] = scene([722, 956]);
-        // The water is .28 above the podium and the coping lip reaches
-        // .42. Taper the plinth back to grade beyond the lake perimeter.
+        // The planks reach .465 above the podium. Taper beyond the crossing.
         const bank = Math.max(0, Math.hypot(p.x - x, p.z - z) - 66 * scale);
         p.y = Math.max(p.y, podiumY + .48 - bank * .14);
       }

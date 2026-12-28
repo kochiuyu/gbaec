@@ -62,6 +62,27 @@ def instrument(route):
             if (Math.abs(top-37.35)>.01) throw Error('WMY roof displaced from directory height');
           }
         }
+        // Test the fitted road mesh, including its turn next to Building 12E.
+        const lake = makeBuildingClearance([scienceParkExteriors.centralLake]);
+        for (const name of ['campus-roads', 'campus-sidewalks']) {
+          const pos = campusRoads.getObjectByName(name).geometry.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const [e,s] = sceneToSurvey(pos.getX(i), pos.getZ(i));
+            if (e > 600 && e < 820 && s > 830 && s < 1010 && lake(e,s,3))
+              throw Error('Central Lake bank crosses ' + name + ' at ' + [e,s]);
+          }
+        }
+        const parkLabels = sciencePark.userData.labels.filter(l => l.park);
+        if (parkLabels.length !== 28) throw Error('Missing Science Park labels');
+        for (const label of parkLabels) {
+          const site = scienceParkExteriors.sites.find(s => s.id === label.id);
+          const roof = sciencePark.getObjectByName(label.id).userData;
+          const [x,y,z] = label.pos;
+          const point = sceneToSurvey(x,z);
+          if (!makeBuildingClearance([site.ring])(...point) || makeBuildingClearance(site.holes)(...point)
+              || !(y > roof.groundY + roof.height))
+            throw Error('Off-roof label ' + label.id);
+        }
         const court = surfaces.height(...surveyToScene(710,2080),Infinity,'terrace');
         if (!(Math.abs(court-8.38)<.01)) throw Error('Missing walkable WMY court');
         const drum = lower.getObjectByName('yia-south-atrium');

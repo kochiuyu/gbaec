@@ -1740,18 +1740,25 @@ const WATERFRONT_LAWN = [
   [1058, 1266], [1050, 1213], [1026, 1140], [1000, 1077], [949, 1006],
   [895, 951], [849, 914], [788, 858],
 ];
-const LAKE_LAWN = [
-  [648, 888], [742, 878], [808, 912], [812, 978], [778, 1032],
-  [708, 1042], [652, 1008], [636, 948],
-];
 const COURTYARD_LAWNS = [
   [612, 900, 11], [760, 1088, 10], [848, 1168, 9], [930, 1188, 9],
-  [500, 860, 10], [448, 930, 9], [790, 980, 8], [700, 1188, 8],
+  [500, 860, 10], [448, 930, 9], [700, 1188, 8],
 ];
 
-function expandRing(ring, factor) {
-  const [ce, cs] = ringCentroid(ring);
-  return ring.map(([e, s]) => [ce + (e - ce) * factor, cs + (s - cs) * factor]);
+// The long banks turn with East Avenue. Offset both sides in metres
+// rather than enlarging the lake about its centre across the road.
+function lakeEdge(ring, metres) {
+  const normals = ring.map(([e, s], i) => {
+    const [x, z] = ring[(i + 1) % ring.length];
+    const length = Math.hypot(x - e, z - s);
+    return [(z - s) / length, (e - x) / length];
+  });
+  return ring.map(([e, s], i) => {
+    const [a, b] = normals.at(i - 1);
+    const [c, d] = normals[i];
+    const k = metres / (1 + a * c + b * d);
+    return [e + k * (a + c), s + k * (b + d)];
+  });
 }
 
 function occupiesBuilding(east, south, sites, pad = 4) {
@@ -1958,13 +1965,13 @@ function buildParkGround(THREE, data, mats, podiumY) {
 
   // Keep plaza slabs slightly below Science Park road decks so roads ride cleanly on top.
   const plazaY = podiumY - 0.03;
-  const lakeHole = data.centralLake ? [expandRing(data.centralLake, 1.26)] : [];
+  // The lake sits above these slabs and extends beyond the phase boundary.
   addPlazaPad(THREE, group, PHASE1_PLAZA, [], plazaY, mats.granite, 'phase1-granite-plaza');
-  addPlazaPad(THREE, group, PHASE2_PLAZA, lakeHole, plazaY, mats.granite, 'phase2-granite-plaza');
+  addPlazaPad(THREE, group, PHASE2_PLAZA, [], plazaY, mats.granite, 'phase2-granite-plaza');
   addPlazaPad(THREE, group, PHASE3_PLAZA, [], plazaY, mats.granite, 'phase3-granite-plaza');
 
   group.add(waterMesh(THREE, WATERFRONT_LAWN, podiumY + 0.24, mats.lawn, 'waterfront-park-lawn'));
-  group.add(waterMesh(THREE, LAKE_LAWN, podiumY + 0.242, mats.lawn, 'central-lake-lawn'));
+
 
   for (const [east, south, radius] of COURTYARD_LAWNS) {
     if (Math.hypot(east - EGG_EAST, south - EGG_SOUTH) < EGG_KEEP_OUT_M) continue;
@@ -1989,11 +1996,11 @@ function buildLandscape(THREE, data, mats, podiumY, onRoad) {
   const sites = data.sites || [];
   const y = podiumY + 0.24;
 
-  const blocked = (e, s, pad) => onRoad?.(e, s, pad)
+  const blocked = (e, s, pad) => onRoad?.(e, s, pad) || inLakeOrPool(e, s, data, pad)
     || pointInRing(e, s, GRAND_PLAZA) || distToRing(e, s, GRAND_PLAZA) < pad || occupiesBuilding(e, s, sites, pad)
     || pointInRing(e, s, AMPHITHEATRE_ROOF) || distToRing(e, s, AMPHITHEATRE_ROOF) <= pad + 1.5;
   function tree(e, s, scale) {
-    if (blocked(e, s, 1.1) || !pointInRing(e, s, SCIENCE_PARK_FOOTPRINT)) return;
+    if (blocked(e, s, 2) || !pointInRing(e, s, SCIENCE_PARK_FOOTPRINT)) return;
     addParkTree(THREE, group, mats, e, s, y, scale);
   }
 
@@ -2034,7 +2041,7 @@ function buildLandscape(THREE, data, mats, podiumY, onRoad) {
   }
 
   if (data.centralLake) {
-    const lakeTrees = expandRing(data.centralLake, 1.28);
+    const lakeTrees = lakeEdge(data.centralLake, 5);
     for (let i = 0; i < lakeTrees.length; i++) {
       const [east, south] = lakeTrees[i];
       if (occupiesBuilding(east, south, sites, 4) || inLakeOrPool(east, south, data, 3)) continue;
@@ -2207,63 +2214,33 @@ function addBoardwalk(THREE, group, mats, a, b, lakeY, width = 3.4) {
   }
 }
 
-function buildAmphitheatre(THREE, group, mats, lakeY) {
-  const [cx, cz] = surveyToScene(722, 998);
-  const yaw = 2.35;
-  for (let i = 0; i < 6; i++) {
-    const radius = (9.4 + i * 2.05) * SCALE;
-    const step = new THREE.Mesh(
-      new THREE.TorusGeometry(radius, 0.34, 7, 28, Math.PI * 1.22),
-      i % 2 ? mats.amphitheatre : mats.copingLite,
-    );
-    step.rotation.x = Math.PI / 2;
-    step.rotation.z = yaw;
-    step.position.set(cx, lakeY + 0.18 + i * 0.16, cz);
-    addMesh(group, step, false);
-    const tread = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius + 0.18, radius + 0.28, 0.1, 24, 1, false, yaw, Math.PI * 1.18),
-      mats.amphitheatre,
-    );
-    tread.position.set(cx, lakeY + 0.12 + i * 0.16, cz);
-    addMesh(group, tread, false);
-  }
-}
-
 function buildLakes(THREE, data, mats, podiumY) {
   const group = new THREE.Group();
   group.name = 'science-park-lakes';
   const lakeY = podiumY + 0.26;
   if (data.centralLake) {
-    const shoreRing = expandRing(data.centralLake, 1.16);
-    const copingOuter = expandRing(data.centralLake, 1.1);
+    const shoreRing = lakeEdge(data.centralLake, 3);
+    const copingOuter = lakeEdge(data.centralLake, 2.2);
     group.add(waterMesh(THREE, shoreRing, lakeY - 0.02, mats.lawn, 'central-lake-shore'));
     const coping = new THREE.Mesh(
-      extrudeRing(THREE, copingOuter, [data.centralLake], 0.14, lakeY - 0.02),
+      extrudeRing(THREE, copingOuter, [data.centralLake], .2, lakeY - .12),
       mats.copingLite,
     );
     coping.name = 'central-lake-coping';
     addMesh(group, coping, false);
     const copingLip = new THREE.Mesh(
-      extrudeRing(THREE, expandRing(data.centralLake, 1.035), [data.centralLake], 0.06, lakeY + 0.1),
+      extrudeRing(THREE, lakeEdge(data.centralLake, .45), [data.centralLake], .2, lakeY - .075),
       mats.granite,
     );
     addMesh(group, copingLip, false);
     group.add(waterMesh(THREE, data.centralLake, lakeY + 0.02, mats.lake, 'central-lake'));
 
-    const boardwalk = expandRing(data.centralLake, 1.18);
-    for (let i = 0; i < boardwalk.length; i++) {
-      const a = boardwalk[i];
-      const b = boardwalk[(i + 1) % boardwalk.length];
-      addBoardwalk(THREE, group, mats, a, b, lakeY, 2.8);
-    }
-
-    // Retain the southern pedestrian crossing only. The northern diagonal
-    // chords compete with the reflection basin and interrupt the open water.
-    addBoardwalk(THREE, group, mats, [708, 992], [756, 978], lakeY, 3.3);
-
-    buildAmphitheatre(THREE, group, mats, lakeY);
-
-    const jets = [[724, 956], [746, 970], [712, 978], [736, 948], [758, 962]];
+    // HKSTP park map and Lands Department aerial. One crossing runs
+    // from The Square towards East Avenue, between 8W and 10W.
+    // The path layer draws the centre strip at podium + .48. Fit
+    // the planks just beneath it along walk nodes 636, 843, 844, 860.
+    addBoardwalk(THREE, group, mats, [720.2, 906], [718.4, 951.5], podiumY + .115, 2.6);
+    const jets = [[647, 869], [669, 885], [695, 915], [741, 942], [773, 968]];
     for (const [east, south] of jets) {
       const [fx, fz] = surveyToScene(east, south);
       const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 1.7, 8), mats.fountain);
@@ -2363,7 +2340,6 @@ function buildSkybridges(THREE, sites, mats, podiumY) {
   const plazaLinks = [
     [[628, 936], [652, 948], podiumY + 9.6],
     [[724, 992], [758, 980], podiumY + 9.8],
-    [[648, 908], [702, 904], podiumY + 10.6],
     [[756, 1016], [804, 1042], podiumY + 10.1],
     [[608, 986], [646, 1012], podiumY + 9.0],
   ];
@@ -2390,6 +2366,27 @@ export const SCIENCE_PARK_LABELS = [
   labelAt('golden-egg', 'Golden Egg · Charles K. Kao Auditorium', 686, 966, 28, { band: 'mid', priority: 7 }),
   labelAt('grand-plaza', 'Grand Plaza', 563.2, 832.2, 8, { band: 'far', priority: 12 }),
 ];
+
+// HKSTP's public building numbers (https://www.hkstp.org/en/visit/park-map).
+// Keep the directory names of the two energy towers. Podiums, plant
+// rooms and shared links do not get duplicate tower labels.
+const roofAnchors = {
+  // The survey centres of four concave buildings fall in open courts.
+  '5e': [981, 1117], '6e': [926, 1010], '12w': [531, 880], '16w': [494, 791],
+  '18w': [534, 947], // Move in from the narrow edge of the L.
+};
+
+function parkLabel(site, mass) {
+  const [east, south] = roofAnchors[site.kind] || [site.east, site.south];
+  const [x, z] = surveyToScene(east, south);
+  const code = site.kind.toUpperCase();
+  const name = { innocell: 'InnoCell', energy1: 'Energy Tower 1', energy2: 'Energy Tower 2' }[site.kind];
+  return {
+    id: site.id, text: name || 'Building ' + code, park: true,
+    pos: [x, mass.userData.groundY + mass.userData.height + 1, z],
+    band: 'near', priority: site.kind.startsWith('energy') ? 24 : 16,
+  };
+}
 
 async function loadExteriors(helpers) {
   if (helpers.scienceParkData) return helpers.scienceParkData;
@@ -2428,6 +2425,7 @@ export async function createScienceParkLandmarks(THREE, helpers = {}) {
 
   let buildingCount = 0;
   const builtSites = [];
+  const roofLabels = [];
   for (const site of data.sites || []) {
     if (site.kind === 'service') {
       root.add(buildServiceHall(THREE, site, mats, getGroundY, podiumY));
@@ -2446,7 +2444,10 @@ export async function createScienceParkLandmarks(THREE, helpers = {}) {
     const mass = buildSurveyedMass(THREE, site, mats, getGroundY, podiumY);
     root.add(mass);
     builtSites.push({ ...site, ring: mass.userData.ring || site.ring });
-    if (!site.podium) buildingCount += 1;
+    if (!site.podium) {
+      roofLabels.push(parkLabel(site, mass));
+      buildingCount += 1;
+    }
   }
 
   root.add(buildSkybridges(THREE, builtSites, mats, podiumY));
@@ -2462,7 +2463,7 @@ export async function createScienceParkLandmarks(THREE, helpers = {}) {
     return { ...label, pos: [x, getGroundY(x, z) + label.heightM * SCALE, z] };
   });
 
-  root.userData.labels = labels;
+  root.userData.labels = [...labels, ...roofLabels];
   root.userData.exclusions = SCIENCE_PARK_EXCLUSIONS;
   root.userData.getGroundY = getGroundY;
   root.userData.buildingCount = buildingCount;
