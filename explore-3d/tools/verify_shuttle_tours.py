@@ -721,11 +721,28 @@ def verify_startup_geometry(page):
         }
         for (let s = 1750; s <= 2420; s += 25) {
           const e = 1960 - (s - 1707) * 198 / 853;
-          waterfrontSurface(e+5,s,.26);
-          waterfrontSurface(e+10.3,s,.37,.49);
+          waterfrontSurface(e+5,s,.26,.34);
         }
-        for (const [e,s] of [[2520,817],[2111,1328],[1955,1829],[1892,2093],[1818,2388],[1687,2851]]) {
-          waterfrontSurface(e,s,.46,.57);
+        // Jogging passes inland of the first shelters and seaward of
+        // the later ones. Sample each bend and the southern extension.
+        const running = [[2204,1145],[2098.6,1338],[1983.7,1675],[1951.7,1810],
+          [1941.1,1855],[1932.7,1885],[1920.1,1922],[1913.8,1945],[1898.7,2010],
+          [1889.2,2050],[1883.2,2071],[1876.5,2100],[1872,2121],[1866.8,2140],
+          [1860.4,2168],[1848.8,2220],[1840.1,2256],[1834.2,2290],[1813.8,2380],
+          [1794.6,2461],[1781.2,2518],[1771,2560],[1757,2618]];
+        const cycling = [[2520,817],[2111,1328],[1955,1829],[1918.5,1986],
+          [1893.5,2093],[1880.4,2137],[1868.5,2185],[1855.4,2234],[1817.5,2388],
+          [1775,2580],[1753.8,2659],[1687,2851]];
+        const furniture = town.getObjectByName('ma-on-shan-promenade-furniture');
+        if (!furniture?.isInstancedMesh) throw Error('Missing waterfront furniture');
+        furniture.updateWorldMatrix(true,false);
+        for (const lane of [running,cycling]) {
+          for (const [e,s] of lane) {
+            if (lane === running) waterfrontSurface(e,s,.37,.49);
+            else waterfrontSurface(e,s,.46,.57);
+            if (ray.intersectObject(furniture,false).some(h => h.point.y < (4+2.5)*.55))
+              throw Error('Obstructed waterfront lane at ' + [e,s]);
+          }
         }
         waterfrontSurface(1937,2092,.72);
         waterfrontSurface(1937,2070,.46);
