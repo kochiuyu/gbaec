@@ -7,10 +7,17 @@
   <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
   <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="./explore.css?controls=2">
+  <link rel="stylesheet" href="./explore.css?controls=3">
   <script type="importmap">
   {
     "imports": {
+      "./building-directory.js": "./building-directory.js?lang=1",
+      "./place-card.js": "./place-card.js?lang=1",
+      "./ground-controls.js": "./ground-controls.js?lang=1",
+      "./shuttle-trip.js": "./shuttle-trip.js?lang=1",
+      "./shuttle-tour.js": "./shuttle-tour.js?lang=1",
+      "./shuttle-journey.js": "./shuttle-journey.js?lang=1",
+      "./journey-player.js": "./journey-player.js?lang=1",
       "./campus.js": "./campus.js?hill=4",
       "./building-planner.js": "./building-planner.js?walk=4",
       "./campus-links.js": "./campus-links.js?walk=5",
@@ -23,7 +30,7 @@
       "./landmarks/chung-chi-neighbours.js": "./landmarks/chung-chi-neighbours.js?quarters=1",
       "./landmarks/chung-chi-academic.js": "./landmarks/chung-chi-academic.js?laboratory=1",
       "./building-entrances.js": "./building-entrances.js?site=2",
-      "./data/cuhk-buildings.json": "./data/cuhk-buildings.json?site=2",
+      "./data/cuhk-buildings.json": "./data/cuhk-buildings.json?site=3",
       "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=5",
       "./data/cuhk-pedestrian.json": "./data/cuhk-pedestrian.json?walk=4",
       "three": "./vendor/three.module.min.js",
@@ -32,7 +39,7 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=5">
+  <link rel="modulepreload" href="./explore.js?art=6">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=4">
   <link rel="modulepreload" href="./campus-roads.js?roads=16">
   <link rel="modulepreload" href="./campus.js?hill=4">
@@ -55,6 +62,15 @@
 
   <header class="explore-top">
     <h1><img src="./campus-map.svg" alt="" width="36" height="36">CUHK Campus Map</h1>
+    <label class="language-picker">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+      <span id="language-short" aria-hidden="true">EN</span>
+      <select id="map-language" aria-label="Language" title="Language">
+        <option lang="en" value="en">English</option>
+        <option lang="zh-Hant" value="zh-Hant">繁體中文</option>
+        <option lang="zh-Hans" value="zh-Hans">简体中文</option>
+      </select>
+    </label>
     <button type="button" id="drawer-toggle" aria-expanded="false" aria-controls="control-drawer" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
       Places
@@ -191,7 +207,7 @@
         <strong>Live campus</strong><span>On</span>
         <small>Simulated traffic, trains and harbour motion</small>
       </button>
-      <button type="button" id="view-traffic">View the interchange by CYT <span aria-hidden="true">→</span></button>
+      <button type="button" id="view-traffic">View the University Station interchange <span aria-hidden="true">→</span></button>
       <fieldset id="daylight">
         <legend>Time of day <span>Hong Kong time</span></legend>
         <div>
@@ -206,7 +222,7 @@
 
     <div id="guide-bar" class="guide-bar" hidden>
       <div class="guide-heading">
-        <strong>University Station → CYT · Room 928</strong>
+        <strong>University Station → Cheng Yu Tung Building · Room 928</strong>
         <button type="button" id="guide-exit" class="icon-btn" aria-label="End walk and return to map">×</button>
       </div>
       <button type="button" id="guide-play" class="guide-play">Play</button>
@@ -242,6 +258,7 @@
 
     <section id="place-card" aria-labelledby="place-title" hidden>
       <button id="place-close" type="button" aria-label="Close place details">×</button>
+      <p id="place-area"></p>
       <h2 id="place-title"></h2>
       <p id="place-subtitle"></p>
       <div class="place-actions">
@@ -251,6 +268,7 @@
       </div>
       <label id="place-arrivals">Entrance<select id="place-door"></select></label>
       <p id="place-note"></p>
+      <div id="place-resources"></div>
       <button id="parking-back" type="button" hidden>All car parks</button>
       <strong>Walk to a bus stop</strong>
       <ul id="place-stops"></ul>
@@ -313,7 +331,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=5').catch(error => {
+    import('./explore.js?art=6').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

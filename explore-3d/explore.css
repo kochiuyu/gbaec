@@ -1225,3 +1225,45 @@
   padding: .65rem .9rem;
   min-height: 2.6rem;
 }
+
+/* Native language menu, with the same touch target as Places. */
+.language-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-width: 3.55rem;
+  min-height: 2.65rem;
+  border-radius: .75rem;
+  color: var(--plum);
+  font: 700 .9rem/1 var(--sans);
+}
+.language-picker:is(:hover, :focus-within) { background: var(--plum-soft); }
+.language-picker:focus-within { outline: 2px solid var(--plum); }
+.language-picker svg { width: 1.22rem; height: 1.22rem; stroke: currentColor; fill: none; stroke-width: 1.65; }
+#map-language { cursor: pointer; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 1rem; }
+#place-area { margin: 0 2.5rem .16rem 0; color: var(--muted); font: 650 .8rem/1.4 var(--sans); }
+#place-resources { display: flex; flex-wrap: wrap; gap: .2rem .75rem; margin-bottom: .4rem; }
+#place-resources:empty { display: none; }
+#place-resources a { color: var(--plum); text-decoration: underline; text-underline-offset: .18em; font: 650 .84rem/2.2 var(--sans); }
+.map-label { text-wrap: balance; }
+:lang(zh) .map-label { letter-spacing: .02em; line-height: 1.4; }
+:lang(zh) #place-title { line-height: 1.35; }
+@media (max-width: 640px) {
+  .language-picker { min-height: 2.5rem; min-width: 3rem; gap: .2rem; }
+}
+@media (max-width: 460px) {
+  .explore-top { padding-inline: .5rem; gap: .25rem; }
+  .explore-top button svg { display: none; }
+  .explore-top h1 { font-size: 1rem; }
+}
+@media (max-width: 390px) {
+  .explore-top img { display: none; }
+  .explore-top h1 { font-size: .95rem; }
+  .language-picker { min-width: 2.5rem; }
+}
+@media (max-width: 360px) {
+  .language-picker svg { display: none; }
+  .explore-top button { padding-inline: .38rem; }
+}

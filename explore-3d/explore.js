@@ -55,16 +55,17 @@ import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js?station=1';
-import { createPlaceCard } from './place-card.js?parking=1';
+import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
 import { buildPassages } from './bridge-passages.js?indoor=5';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
-import { buildings, buildingName, bindBuildingSearch } from './building-directory.js?parking=1';
+import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
 import { carParks } from './car-parks.js';
 import scienceParkExteriors from './data/science-park-exteriors.json' with { type: 'json' };
+import { attribute, initLanguage, onLanguageChange, t, translated, write } from './language.js';
 
-
+initLanguage();
 const SCIENCE_PARK_EXCLUSIONS = ScienceParkModule.SCIENCE_PARK_EXCLUSIONS || [];
 const CYCLE_TRACK_EXCLUSIONS = CycleTrackModule.CYCLE_TRACK_EXCLUSIONS || [];
 
@@ -245,7 +246,7 @@ const WAYPOINTS = [
     id: 'interchange',
     kicker: 'Step 1',
     title: 'Bus / Minibus / Taxi Interchange',
-    help: 'Covered interchange between Exit B and the walk to CYT.',
+    help: 'Covered interchange between Exit B and the walk to Cheng Yu Tung Building.',
     scene: 'route',
     t: 12.4,
     orbit: { pos: [5, 37, 41], look: [10, 0, 18], fov: 52 },
@@ -254,8 +255,8 @@ const WAYPOINTS = [
   {
     id: 'walk',
     kicker: 'Step 1',
-    title: 'Covered Walk to CYT',
-    help: 'Covered walk from the interchange toward the CYT entrance.',
+    title: 'Covered Walk to Cheng Yu Tung Building',
+    help: 'Covered walk from the interchange toward the Cheng Yu Tung Building entrance.',
     scene: 'route',
     t: 21.0,
     orbit: { pos: [-33, 19, 24], look: [-5, 5, 29], fov: 52 },
@@ -264,7 +265,7 @@ const WAYPOINTS = [
   {
     id: 'lobby',
     kicker: 'Step 2',
-    title: 'CYT Entrance & Ground-Floor Lobby',
+    title: 'Cheng Yu Tung Building Entrance & Ground-Floor Lobby',
     help: 'Cheng Yu Tung Building entrance and compact ground-floor lobby.',
     scene: 'route',
     t: 35.0,
@@ -330,8 +331,8 @@ const CAMPUS_WAYPOINTS = [
   {
     id: 'station-cyt',
     kicker: 'Scenic',
-    title: 'University Station and CYT',
-    help: 'University Station, Exit B and Cheng Yu Tung Building (CYT).',
+    title: 'University Station and Cheng Yu Tung Building',
+    help: 'University Station, Exit B and Cheng Yu Tung Building.',
     scene: 'route',
     t: 0.7,
     campus: true,
@@ -462,12 +463,10 @@ const ALL_WAYPOINTS = WAYPOINTS.concat(CAMPUS_WAYPOINTS);
 const LABELS = {
   route: [
     // Anchors follow the Rev 91 structures in walkthrough.js.
-    { id: 'overview', text: 'Cheng Yu Tung Building (CYT)', pos: [-2.1, 24.8, 56.3], aerial: true, priority: 1, tier: 1 },
-    { id: 'station', text: 'University Station', pos: [-18.3, 9.8, -11.7], aerial: true, priority: 2, tier: 1 },
     { id: 'station', text: 'Exit B', pos: [-15.48, 5.6, -3.85], aerial: true, priority: 3 },
     { id: 'interchange', text: 'Bus / minibus / taxi', pos: [1.2, 6.2, 17.4], aerial: true, priority: 4 },
     { id: 'walk', text: 'Covered walk', pos: [-18.4, 5.2, 22.2], aerial: true, priority: 5 },
-    { id: 'lobby', text: 'CYT entrance', pos: [1.2, 7.6, 33.6], aerial: true, priority: 6 },
+    { id: 'lobby', text: 'Cheng Yu Tung Building entrance', pos: [1.2, 7.6, 33.6], aerial: true, priority: 6 },
     { id: 'lobby', text: 'G/F lobby', pos: [2.4, 4.6, 37.2], interior: true, priority: 8 },
     { id: 'lift', text: 'Lift lobby', pos: [5.1, 4.4, 56.3], interior: true, priority: 9 },
   ],
@@ -575,7 +574,7 @@ function poseFromSpec(spec, fallbackT, sceneHint) {
 }
 
 function setStatus(text) {
-  els.status.textContent = text;
+  write(els.status, text);
 }
 
 function formatClock(t) {
@@ -604,7 +603,7 @@ function syncModeUi() {
   els.guideBar.hidden = state.mode !== 'guide';
   els.walkPad.hidden = state.mode !== 'walk';
   updatePassage();
-  els.help.textContent = currentHelp();
+  write(els.help, currentHelp());
   document.querySelectorAll('.waypoint-list button').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.id === state.waypointId);
   });
@@ -987,7 +986,7 @@ function buildLabels() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'map-label';
-      btn.textContent = label.text;
+      write(btn, label.text);
       btn.dataset.scene = sceneKey;
       btn.dataset.id = label.id;
       btn.dataset.pos = resolveLabelPos(label).join(',');
@@ -1010,13 +1009,13 @@ function buildLabels() {
 }
 
 const LABEL_TEXT_CANON = {
-  'ho sin-hang engineering building': 'Ho Sin-Hang Engineering',
-  'ho sin-hang engineering': 'Ho Sin-Hang Engineering',
-  'mong engineering building': 'William M.W. Mong Engineering',
-  'william m.w. mong engineering building': 'William M.W. Mong Engineering',
-  'william m.w. mong engineering': 'William M.W. Mong Engineering',
-  'cheng yu tung building': 'Cheng Yu Tung Building (CYT)',
-  'cheng yu tung building (cyt)': 'Cheng Yu Tung Building (CYT)',
+  'ho sin-hang engineering building': 'Ho Sin-Hang Engineering Building',
+  'ho sin-hang engineering': 'Ho Sin-Hang Engineering Building',
+  'mong engineering building': 'William M.W. Mong Engineering Building',
+  'william m.w. mong engineering building': 'William M.W. Mong Engineering Building',
+  'william m.w. mong engineering': 'William M.W. Mong Engineering Building',
+  'cheng yu tung building': 'Cheng Yu Tung Building',
+  'cheng yu tung building (cyt)': 'Cheng Yu Tung Building',
   'university science centre': 'Science Centre',
   'science centre': 'Science Centre',
   'hyatt regency sha tin': 'Hyatt Regency',
@@ -1024,10 +1023,10 @@ const LABEL_TEXT_CANON = {
   'cuhk medical centre': 'CUHK Medical Centre',
   'golden egg': 'Golden Egg',
   'hong kong science park': 'Hong Kong Science Park',
-  yia: 'YIA',
+  yia: 'Yasumoto International Academic Park',
   'lake ad excellentiam': 'Lake Ad Excellentiam',
-  'haddon-cave sports field': 'Haddon-Cave Sports Field',
-  'sir philip haddon-cave sports field': 'Haddon-Cave Sports Field',
+  'haddon-cave sports field': 'Sir Philip Haddon-Cave Sports Field',
+  'sir philip haddon-cave sports field': 'Sir Philip Haddon-Cave Sports Field',
 };
 
 const LABEL_ID_CANON = {
@@ -1046,7 +1045,7 @@ const TIER1_IDS = new Set([
 ]);
 
 const TIER1_TEXT = [
-  'cheng yu tung building (cyt)',
+  'cheng yu tung building',
   'university station',
   'room 928',
   'university mall',
@@ -1073,9 +1072,6 @@ const TIER3_IDS = new Set([
 function shortCampusLabel(text) {
   return String(text || '')
     .replace(/\s*[·•].*$/, '')
-    .replace(/\s+Building$/i, (match, offset, full) => (
-      /engineering/i.test(full) ? '' : match
-    ))
     .trim();
 }
 
@@ -1105,6 +1101,7 @@ function classifyLabelTier(id, text) {
 
 function campusJumpId(id) {
   const map = {
+    station: 'station',
     yia: 'yia',
     lake: 'chungchi',
     pavilion: 'chungchi',
@@ -1167,7 +1164,7 @@ const compass = document.querySelector('#map-north svg');
 const walkPicker = document.getElementById('walk-picker');
 const walkPreset = document.getElementById('walk-preset');
 const walkPrompt = document.getElementById('walk-prompt');
-const walkHint = walkPrompt.textContent;
+const walkHint = 'Tap a path to explore at ground level, or start from one of these locations.';
 
 function walkLandmark() {
   // Neither campus overview has a ground-level camera.
@@ -1181,8 +1178,8 @@ function picking(on) {
   syncTools();
   if (on) {
     const wp = walkLandmark();
-    walkPreset.textContent = wp.id === 'station' ? 'University Station' : wp.title;
-    walkPrompt.textContent = walkHint;
+    write(walkPreset, wp.id === 'station' ? 'University Station' : wp.title);
+    write(walkPrompt, walkHint);
     walkPreset.focus({ preventScroll: true });
   }
 }
@@ -1204,7 +1201,7 @@ function walkAt(pointer) {
   const start = pickPath(THREE, runtime.camera, runtime.renderer.domElement,
     pointer, surveyToScene, pathHeight, solidWall);
   if (!start) {
-    walkPrompt.textContent = 'No path nearby. Zoom in and tap a campus path.';
+    write(walkPrompt, 'No path nearby. Zoom in and tap a campus path.');
     return;
   }
   picking(false);
@@ -1247,7 +1244,6 @@ function clearBuilding() {
     selectedBuilding.remove();
   }
   selectedBuilding.classList.remove('is-selected');
-  selectedBuilding.textContent = selectedBuilding.dataset.caption;
   selectedBuilding = null;
   placeCard.hide();
   syncTools();
@@ -1271,7 +1267,7 @@ function focusBuilding(place) {
     btn.dataset.campus = '1';
     btn.dataset.parking = place.parkingId;
     btn.dataset.pos = pos.toArray().join(',');
-    btn.setAttribute('aria-label', 'Car park at ' + place.name);
+    attribute(btn, 'aria-label', () => t('Car park') + ' · ' + t(place.name));
     btn.addEventListener('click', () => focusBuilding(place));
     els.labels.appendChild(btn);
     mapLabels.unshift({ btn, pos, tier: 0, priority: 0 });
@@ -1280,7 +1276,7 @@ function focusBuilding(place) {
   placeCard.show(place);
   syncTools();
   btn.classList.add('is-selected');
-  btn.textContent = place.parkingId ? 'P' : [place.code, buildingName(place), place.approximate && 'Approximate'].filter(Boolean).join(' · ');
+  if (place.parkingId) btn.textContent = 'P';
   const [x, y, z] = btn.dataset.pos.split(',').map(Number);
   const distance = place.parkingId ? 53 : runtime.camera.aspect < 1 ? 74 : 56;
   const look = [x, Math.min(y, 90), z];
@@ -1293,12 +1289,11 @@ function addCampusLabel(label) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'map-label';
-  btn.textContent = label.place && !label.place.landmark ? label.text : canonicalLabelText(label.text);
+  write(btn, label.place ? () => buildingName(label.place) : canonicalLabelText(label.text));
   if (label.place) {
     btn.dataset.building = label.place.code || label.place.name;
     btn.dataset.placeId = placeId(label.place);
-    btn.dataset.caption = btn.textContent;
-    btn.title = buildingName(label.place);
+    attribute(btn, 'title', () => buildingName(label.place));
     buildingButtons.set(label.place, btn);
   }
   btn.dataset.scene = 'route';
@@ -1312,7 +1307,6 @@ function addCampusLabel(label) {
   btn.dataset.tier = String(label.tier || classifyLabelTier(label.id, label.text));
   btn.dataset.key = canonicalLabelKey(label.id, label.text);
   btn.dataset.minor = label.minor ? '1' : '0';
-  btn.dataset.core = label.core ? '1' : '0';
   btn.style.opacity = '0';
   btn.dataset.opacity = '0';
   btn.addEventListener('click', (ev) => {
@@ -1332,10 +1326,10 @@ function buildCampusLabels() {
     { id: 'shaw', text: 'Shaw College', survey: [-320, 1365], lift: 16, band: 'far', priority: 8 },
     { id: 'tolo', text: 'Tolo Harbour', survey: [1180, 2360], lift: 8, band: 'far', priority: 16 },
     { id: 'cycle-track', text: 'Tolo Harbour Cycling Track', survey: [1040, 1864], lift: 8, band: 'far', priority: 11 },
-    { id: 'cyt', text: 'Cheng Yu Tung Building (CYT)', survey: [636, 2529], lift: 26, band: 'mid', priority: 1 },
+    { id: 'cyt', text: 'Cheng Yu Tung Building', survey: [636, 2529], lift: 26, band: 'mid', priority: 1 },
     { id: 'station', text: 'University Station', survey: [603, 2417], lift: 12, band: 'mid', priority: 2 },
   ];
-  // Reuse prominent landmark captions and priorities at overview zoom.
+  // Reuse the landmark priority, but always display the full directory name.
   // Replace their positions instead of drawing a second copy at close range.
   const byLandmark = new Map(buildings.filter(p => p.landmark).map(p => [p.landmark, p]));
   const merged = [];
@@ -1378,7 +1372,6 @@ function buildCampusLabels() {
       pos: [x, ground + label.lift, z],
       band: label.band,
       priority: label.priority,
-      core: label.id === 'cyt' || label.id === 'station',
     });
   }
   for (const place of buildings) {
@@ -1523,10 +1516,6 @@ function updateLabels() {
       hide();
       return;
     }
-    if (btn.dataset.core === '1' && !campusAerial() && !selected) {
-      hide();
-      return;
-    }
     tmpV.copy(pos).project(camera);
     const maxDist = state.sceneKey === 'corridor' ? 16 : (btn.dataset.campus === '1' ? 1400 : (btn.dataset.interior === '1' ? 42 : 220));
     const visible = dist < maxDist && tmpV.z > -1 && tmpV.z < 1 && Math.abs(tmpV.x) < 1.12 && Math.abs(tmpV.y) < 1.12;
@@ -1622,7 +1611,7 @@ function updateFly(now) {
 function takeControl(nextMode) {
   if (state.mode === 'guide') {
     state.playing = false;
-    els.playBtn.textContent = 'Play';
+    write(els.playBtn, 'Play');
   }
   if (nextMode) state.mode = nextMode;
   else if (state.mode === 'guide') state.mode = runtime.camera.position.y > 6 ? 'orbit' : 'walk';
@@ -1645,7 +1634,7 @@ function jumpTo(id, { instant = false } = {}) {
   state.waypointId = wp.id;
   els.advance.hidden = false;
   state.playing = false;
-  els.playBtn.textContent = 'Play';
+  write(els.playBtn, 'Play');
   const useWalk = state.mode === 'walk';
   const spec = useWalk ? wp.walk : (wp.orbit || wp.walk);
   const pose = { ...poseFromSpec(spec, wp.t, wp.scene) };
@@ -1675,7 +1664,7 @@ function jumpTo(id, { instant = false } = {}) {
   const sceneKey = wp.scene || pose.key;
   const sceneT = (spec && spec.t != null) ? spec.t : wp.t;
   if (state.mode === 'guide') state.mode = 'orbit';
-  setStatus(wp.help);
+  setStatus(wp.art ? () => t(wp.title) + ' · ' + t(wp.kicker) : wp.help);
   syncModeUi();
   // A straight flight between two ground-level cameras cuts through walls.
   if (instant || useWalk) {
@@ -1754,7 +1743,7 @@ function setMode(mode, picked) {
   if (state.shuttleOn && mode !== 'orbit') setShuttle(false);
   if (state.mode === 'guide') {
     state.playing = false;
-    els.playBtn.textContent = 'Play';
+    write(els.playBtn, 'Play');
   }
   state.mode = mode;
   if (mode === 'guide') {
@@ -1935,10 +1924,9 @@ function updatePassage() {
   shownLift = lift;
   passageCard.hidden = !current;
   if (!current) return;
-  passageCard.querySelector('strong').textContent = current.title;
+  write(passageCard.querySelector('strong'), current.title);
   const estimatedLift = current.stop?.lift === 'ksc' || current.stop?.lift === 'shaw';
-  passageCard.querySelector('span').textContent = estimatedLift
-    ? 'Layout and lift location estimated' : 'Approximate indoor layout';
+  write(passageCard.querySelector('span'), estimatedLift ? 'Layout and lift location estimated' : 'Approximate indoor layout');
   const choices = passageCard.querySelector('div');
   choices.replaceChildren();
   if (!lift) return;
@@ -1947,7 +1935,7 @@ function updatePassage() {
     if (target === lift || target.lift !== lift.lift) continue;
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = 'Lift to ' + target.to;
+    write(button, () => t('Lift to ') + t(target.to));
     button.onclick = () => {
       const {b,dx,dz} = target;
       state.keys.clear();
@@ -2003,6 +1991,10 @@ function setDrawer(open) {
 }
 
 function bindUi(routesData) {
+  onLanguageChange(() => {
+    repaint = true;
+    updateLabels();
+  });
   placeCard = createPlaceCard(routesData.stops, () => {
     clearBuilding();
     setStatus(currentHelp());
@@ -2026,7 +2018,7 @@ function bindUi(routesData) {
   const motion = document.getElementById('live-campus');
   function reflectMotion() {
     motion.setAttribute('aria-pressed', String(live));
-    motion.querySelector('span').textContent = live ? 'On' : 'Off';
+    write(motion.querySelector('span'), live ? 'On' : 'Off');
   }
   reflectMotion();
   motion.addEventListener('click', () => {
@@ -2095,14 +2087,17 @@ function bindUi(routesData) {
   const addGroup = (title, items) => {
     const heading = document.createElement('li');
     heading.className = 'waypoint-group';
-    heading.textContent = title;
+    write(heading, title);
     els.list.appendChild(heading);
     items.forEach((wp) => {
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.id = wp.id;
-      btn.innerHTML = '<span class="wp-kicker">' + wp.kicker + '</span>' + wp.title;
+      const kicker = document.createElement('span');
+      kicker.className = 'wp-kicker';
+      write(kicker, wp.kicker);
+      btn.append(kicker, translated(wp.title));
       btn.dataset.preset = wp.scenic ? '1' : '0';
       btn.addEventListener('click', () => {
         jumpTo(wp.id);
@@ -2115,7 +2110,7 @@ function bindUi(routesData) {
   addGroup('Campus views', SCENIC_PRESET_IDS.map((id) => waypointById(id)));
   addGroup('Outdoor art', CAMPUS_WAYPOINTS.filter(wp => wp.art));
   addGroup('More places', CAMPUS_WAYPOINTS.filter((wp) => !wp.scenic && wp.id !== 'colleges'));
-  addGroup('University Station and CYT', WAYPOINTS);
+  addGroup('University Station and Cheng Yu Tung Building', WAYPOINTS);
 
   document.getElementById('guide-exit').addEventListener('click', () => {
     setMode('orbit');
@@ -2126,12 +2121,12 @@ function bindUi(routesData) {
     state.playing = !state.playing;
     state.guideClock = performance.now();
     if (state.playing && state.guideT >= GUIDE_END - 0.05) applyGuideTime(0);
-    els.playBtn.textContent = state.playing ? 'Pause' : 'Play';
+    write(els.playBtn, state.playing ? 'Pause' : 'Play');
   });
   els.scrub.addEventListener('input', () => {
     if (state.mode !== 'guide') setMode('guide');
     state.playing = false;
-    els.playBtn.textContent = 'Play';
+    write(els.playBtn, 'Play');
     applyGuideTime(Number(els.scrub.value));
   });
   els.advance.addEventListener('click', advanceWaypoint);
@@ -2220,7 +2215,7 @@ function drawFrame(ts) {
     applyGuideTime(Math.min(GUIDE_END, state.guideT + guideDt));
     if (state.guideT >= GUIDE_END) {
       state.playing = false;
-      els.playBtn.textContent = 'Play';
+      write(els.playBtn, 'Play');
     }
   } else {
     state.guideClock = ts;
@@ -2235,8 +2230,9 @@ function drawFrame(ts) {
     const label = topDown ? '3D' : '2D';
     if (tiltButton.textContent !== label) {
       tiltButton.textContent = label;
-      tiltButton.title = topDown ? 'Tilt the map' : 'View from above';
-      tiltButton.setAttribute('aria-label',tiltButton.title);
+      const hint = topDown ? 'Tilt the map' : 'View from above';
+      attribute(tiltButton, 'title', hint);
+      attribute(tiltButton, 'aria-label', hint);
     }
     const angle = Math.round(1000 * controls.getAzimuthalAngle()) / 1000;
     if (angle !== compassAngle) {
@@ -2293,7 +2289,7 @@ function tick(ts) {
 async function loading(step, label) {
   const bar = document.getElementById('load-progress');
   bar.value = step - 1;
-  document.getElementById('load-stage').textContent = label + '…';
+  write(document.getElementById('load-stage'), () => t(label) + '…');
   document.getElementById('load-count').textContent = step + ' / ' + bar.max;
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 }
@@ -2310,7 +2306,7 @@ async function boot() {
     './scene/lae-cyt-footprint.json', './data/cuhk-campus.json', './data/cuhk-osm-roads.json',
     './data/cuhk-routes.json?legs=2', './data/tolo-coastline.json',
   ].map(readMap));
-  await loading(3, 'Preparing University Station and CYT');
+  await loading(3, 'Preparing University Station and Cheng Yu Tung Building');
   await init(foot, els.viewport);
   runtime = getExploreRuntime();
   runtime.renderer.domElement.setAttribute('aria-hidden', 'true');

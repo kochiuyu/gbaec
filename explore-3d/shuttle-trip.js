@@ -1,3 +1,4 @@
+import { local, onLanguageChange, option, t } from './language.js';
 import { arrivalGuide, tactileGuide, entranceChoices, entranceNote, entranceGuide, buildingPhoto } from './building-entrances.js';
 import { buildings, buildingName } from './building-directory.js';
 import { createBuildingPlanner, placeId } from './building-planner.js';
@@ -20,13 +21,13 @@ const qualifiers = {
 
 function node(tag, text, className) {
   const el = document.createElement(tag);
-  if (text) el.textContent = text;
+  if (text) el.textContent = t(text);
   if (className) el.className = className;
   return el;
 }
 
 function link(text, href) {
-  const a = node('a', text + ' ↗');
+  const a = node('a', t(text) + ' ↗');
   a.href = href;
   a.target = '_blank';
   a.rel = 'noopener';
@@ -39,7 +40,7 @@ function availability(days) {
     return days.includes('holiday') ? 'Daytime · daily' : 'Daytime · Mon–Sat';
   }
   if (days.length === 2 && days.includes('saturday') && days.includes('teaching')) return 'Teaching day · Mon–Sat';
-  return days.map(day => periods[day]).join(' / ');
+  return days.map(day => t(periods[day])).join(' / ');
 }
 
 export function setupTripDialog(data, services, enable, showLeg, showJourney) {
@@ -62,33 +63,33 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
     if (places.has(id)) return buildingName(places.get(id));
     const stop = stops.get(id);
     const qualifier = qualifiers[id] || (paidOnly(stop) ? 'paid' : '');
-    return stop.name + (qualifier ? ' · ' + qualifier : '');
+    return t(stop.name) + (qualifier ? ' · ' + t(qualifier) : '');
   }
 
   const ids = [...stops.keys()].sort((a, b) => name(a).localeCompare(name(b)));
   for (const select of [from, to]) {
-    select.add(new Option('Choose a stop', ''));
-    for (const id of ids) select.add(new Option(name(id), id));
+    select.add(option('Choose a stop', ''));
+    for (const id of ids) select.add(option(() => name(id), id));
   }
   const sorted = [...buildings].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
   for (const select of buildingPair) {
-    select.add(new Option('Choose a building', ''));
+    select.add(option('Choose a building', ''));
     for (const place of sorted) {
-      const label = [buildingName(place), place.code, place.zh].filter(Boolean).join(' · ');
-      select.add(new Option(label, placeId(place)));
+      const label = () => buildingName(place);
+      select.add(option(label, placeId(place)));
     }
   }
-  for (const [key, label] of Object.entries(periods)) period.add(new Option(label, key));
+  for (const [key, label] of Object.entries(periods)) period.add(option(label, key));
 
   function walk(leg) {
     const li = node('li', '', 'trip-on-foot');
-    li.append(node('strong', leg.metres ? 'Walk about ' + leg.metres + ' m' : 'Shared approach'),
+    li.append(node('strong', leg.metres ? local('Walk about ' + leg.metres + ' m', '步行約 ' + leg.metres + ' 米') : 'Shared approach'),
       node('p', name(leg.from) + ' → ' + name(leg.to)));
-    if (leg.roads?.length) li.append(node('p', 'Via ' + leg.roads.join(' → '), 'trip-note'));
+    if (leg.roads?.length) li.append(node('p', local('Via ', '途經') + leg.roads.map(t).join(' → '), 'trip-note'));
     for (const id of [leg.from, leg.to]) {
       if (places.has(id)) {
         const access = id === leg.from ? leg.fromAccess : leg.toAccess;
-        const note = node('p', (id === leg.from ? 'Start · ' : 'Arrive · ') + entranceNote(id, access) + '.', 'trip-note');
+        const note = node('p', (id === leg.from ? local('Start · ','出發 · ') : local('Arrive · ','到達 · ')) + t(entranceNote(id, access)) + local('.', '。'), 'trip-note');
         const photo = buildingPhoto(access) || buildingPhoto(id);
         if (photo) note.append(' ', link('CUHK photo', photo));
         const guideUrl = arrivalGuide(access);
@@ -99,7 +100,7 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
         if (tactile) note.append(' ', link('Tactile paths (PDF)', tactile.url));
         li.append(note);
       }
-      if (places.get(id)?.approximate) li.append(node('p', name(id) + ' location is approximate.', 'trip-note'));
+      if (places.get(id)?.approximate) li.append(node('p', name(id) + local(' location is approximate.', '的位置僅供參考。'), 'trip-note'));
       const works = stops.get(id)?.works;
       if (works) li.append(link('Temporary stop', data.notices[works]));
     }
@@ -111,15 +112,15 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
     const li = node('li');
     const paid = isPaid(route);
     li.style.setProperty('--bus-color', route.color);
-    li.append(node('strong', (paid ? 'Paid ' : 'Bus ') + route.shortName + ' · ' + route.name));
+    li.append(node('strong', (paid ? local('Paid ','收費小巴 ') : local('Bus ','校巴 ')) + route.shortName + ' · ' + t(route.name)));
     const notes = [route.note, route.id === 'shuttle-6b' && 'Mon–Fri only',
       route.id === 'shuttle-down' && 'Early mornings only on non-holiday Mon–Sat',
       paid && 'Approximate stops'].filter(Boolean);
-    if (notes.length) li.append(node('div', notes.join(' · '), 'trip-note'));
+    if (notes.length) li.append(node('div', notes.map(t).join(' · '), 'trip-note'));
     for (const index of [start, end]) {
       const id = route.stops[index];
       const action = index === start ? 'Board' : last ? 'Get off' : 'Change';
-      const step = node('p', action + ' at stop ' + (index + 1) + ' · ' + name(id));
+      const step = node('p', local(action + ' at stop ' + (index + 1), '第 ' + (index + 1) + ' 站' + t(action)) + ' · ' + name(id));
       const works = stops.get(id).works;
       if (works) step.append(' ', link('Temporary stop', data.notices[works]));
       li.append(step);
@@ -138,13 +139,13 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
   function render() {
     results.replaceChildren();
     if (!from.value || !to.value) {
-      status.textContent = buildingMode ? 'Choose two buildings to compare walking and bus routes.'
-        : 'Choose two stops to see bus routes.';
+      status.textContent = t(buildingMode ? 'Choose two buildings to compare walking and bus routes.'
+        : 'Choose two stops to see bus routes.');
       return;
     }
     if (from.value === to.value) {
-      status.textContent = buildingMode ? 'Choose a different destination building.'
-        : 'You’re already at this stop. No bus needed.';
+      status.textContent = t(buildingMode ? 'Choose a different destination building.'
+        : 'You’re already at this stop. No bus needed.');
       return;
     }
     const search = buildingMode ? planBuildings : plan;
@@ -152,37 +153,37 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
       ...(buildingMode ? doors.map(d => d.value) : []));
     if (!trips.length) {
       if (buildingMode) {
-        status.textContent = 'No mapped connection found.';
+        status.textContent = t('No mapped connection found.');
         return;
       }
-      status.textContent = 'No connection found for these stops and services.';
+      status.textContent = t('No connection found for these stops and services.');
       const canBoard = ids => ids.some(id => routes.get(id).stops.slice(0, -1).includes(from.value));
       const canExit = ids => ids.some(id => routes.get(id).stops.slice(1).includes(to.value));
       let hint = visitor.checked ? 'Choose stops served by the paid minibuses.' :
         walking.checked ? 'Check direction and service availability.' : 'Try including short walks between stops.';
-      if (!walking.checked && !canBoard(stops.get(from.value).routes)) hint = name(from.value) + ' is a final stop only.';
-      if (!walking.checked && !canExit(stops.get(to.value).routes)) hint = name(to.value) + ' is a departure stop only.';
-      results.append(node('p', hint + (period.value === 'all' ? '' : ' Try all service periods.'), 'trip-note'));
+      if (!walking.checked && !canBoard(stops.get(from.value).routes)) hint = name(from.value) + local(' is a final stop only.', '只供下車。');
+      if (!walking.checked && !canExit(stops.get(to.value).routes)) hint = name(to.value) + local(' is a departure stop only.', '只供上車。');
+      results.append(node('p', t(hint) + (period.value === 'all' ? '' : local(' Try all service periods.', '請試試所有服務時段。')), 'trip-note'));
       return;
     }
-    status.textContent = trips.length === 1 ? '1 option' : trips.length + ' options';
+    status.textContent = local(trips.length === 1 ? '1 option' : trips.length + ' options', trips.length + ' 個選擇');
     if (buildingMode) {
-      status.textContent = trips.length > 1 ? 'Suggested routes · best match first'
+      status.textContent = t(trips.length > 1 ? 'Suggested routes · best match first'
         : trips[0].metres ? 'Walking route · no bus option reduces walking for these services.'
-        : 'These locations share a mapped approach.';
+        : 'These locations share a mapped approach.');
     }
     for (const [i, trip] of trips.entries()) {
       const card = node('details', '', 'trip-card');
       const summary = node('summary');
       const changes = trip.buses - 1;
-      const type = changes > 0 ? changes + (changes === 1 ? ' transfer' : ' transfers')
+      const type = changes > 0 ? local(changes + (changes === 1 ? ' transfer' : ' transfers'), '轉車 ' + changes + ' 次')
         : buildingMode ? (trip.buses ? 'No transfer' : '') : trip.metres ? '' : 'Direct';
-      const count = trip.stops && trip.stops + (trip.stops === 1 ? ' stop' : ' stops');
-      const distance = trip.metres && '~' + trip.metres + ' m on foot';
-      const labels = trip.legs.map(({ route }) => route ? (isPaid(route) ? 'Paid ' : '') + route.shortName : 'Walk');
+      const count = trip.stops && trip.stops + local(trip.stops === 1 ? ' stop' : ' stops', ' 站');
+      const distance = trip.metres && local('~' + trip.metres + ' m on foot', '步行約 ' + trip.metres + ' 米');
+      const labels = trip.legs.map(({ route }) => route ? (isPaid(route) ? local('Paid ', '收費 ') : '') + route.shortName : t('Walk'));
       const title = buildingMode && !trip.buses ? 'Walk only' : labels.join(' → ');
       summary.append(node('strong', title),
-        node('span', [type, count, distance].filter(Boolean).join(' · ')),
+        node('span', [t(type), count, distance].filter(Boolean).join(' · ')),
         node('small', trip.buses ? availability(trip.periods) : buildingMode ? 'Mapped walking route' : 'Walk only'));
       const view = node('button', 'Show entire journey', 'trip-show');
       const play = node('button', 'Play journey', 'trip-play');
@@ -214,8 +215,8 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
     select.parentNode.hidden = !buildingMode || choices.length < 2;
     select.replaceChildren();
     if (choices.length < 2) return;
-    if (choices.filter(c => !c.manual).length > 1) select.add(new Option('Auto · shortest approach', ''));
-    for (const { key, label } of choices) select.add(new Option(label, key));
+    if (choices.filter(c => !c.manual).length > 1) select.add(option('Auto · shortest approach', ''));
+    for (const { key, label } of choices) select.add(option(label, key));
     if (choices.some(c => c.key === pinned)) select.value = pinned;
   }
 
@@ -252,6 +253,7 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
     render();
   }));
   for (const input of [...stopPair, ...doors, visitor, period, walking]) input.addEventListener('change', render);
+  onLanguageChange(render);
   render();
   return (place, side = 0, entrance) => {
     if (place) {
