@@ -2109,6 +2109,60 @@ function buildMorningsideSurrounds(THREE, mats, toScene, getGroundY) {
   return g;
 }
 
+// CUHK PE Unit court map and photo (Courts 3–5). OSM way 355111055
+// gives the enclosure. Inset the playing terrace from the Kwok parking
+// bays and the kerb on the northeast curve. Local dimensions are metres.
+export const SPORTS_COURTS = { e:652.5, s:1895.5, width:44, depth:31 };
+
+function buildSportsCourts(THREE, getGroundY) {
+  const {e,s,width,depth} = SPORTS_COURTS;
+  const [x,z] = surveyToScene(e,s);
+  const g = new THREE.Group();
+  g.name = 'university-tennis-courts';
+  g.position.set(x,getGroundY(x,z),z);
+  g.scale.setScalar(SCALE);
+  const clay = mat(THREE,0xb16e5d), green = mat(THREE,0x789975);
+  const chalk = mat(THREE,0xfff9ec), steel = mat(THREE,0x335653);
+  const mesh = mat(THREE,0x254944,{transparent:true,opacity:.24,depthWrite:false});
+  const screen = mat(THREE,0x285854), net = mat(THREE,0x243534);
+  const slab = (w,h,d,m,u,y,v,cast=false) => addMesh(g,box(THREE,w,h,d,m,u,y,v),cast);
+  slab(width,.12,depth,clay,0,-.04,0);
+  for (const u of [-14.6,0,14.6]) {
+    slab(11.6,.028,24.6,green,u,.024,0);
+    for (const side of [-1,1]) {
+      slab(11.05,.025,.13,chalk,u,.05,side*11.885);
+      slab(8.23,.025,.10,chalk,u,.05,side*6.4);
+      for (const w of [10.97,8.23]) slab(.10,.025,23.77,chalk,u+side*w/2,.05,0);
+      slab(.10,1.1,.10,steel,u+side*5.94,.55,0,true);
+    }
+    slab(.10,.025,12.8,chalk,u,.05,0);
+    slab(11.9,.88,.055,net,u,.52,0,true);
+    slab(11.9,.065,.08,chalk,u,.99,0);
+  }
+  // Wind screens, taller open mesh and openings facing the car park and zebra.
+  for (const side of [-1,1]) {
+    const back = side*(depth/2-.12);
+    for (let j=-5;j<=5;j++) {
+      if (j === side * 2) continue;
+      slab(4,1.65,.06,screen,j*4,.84,back);
+      slab(4,1.85,.04,mesh,j*4,2.59,back);
+    }
+    for (let j=-5;j<=6;j++) slab(.095,3.55,.095,steel,j*4-2,1.78,back,true);
+    slab(width,.08,.08,steel,0,3.54,back);
+    const edge = side*(width/2-.1);
+    slab(.05,3.5,depth,mesh,edge,1.77,0);
+    slab(.09,.08,depth,steel,edge,3.54,0);
+    for (let j=-3;j<=3;j++) slab(.10,3.52,.10,steel,edge,1.78,j*4.4,true);
+    for (const u of [-21.6,-7.3,7.3,21.6]) {
+      const v=side*10;
+      slab(.14,7.6,.14,steel,u,3.8,v,true);
+      slab(1.12,.55,.25,steel,u,7.55,v);
+      slab(1,.43,.06,chalk,u,7.55,v-side*.15);
+    }
+  }
+  return g;
+}
+
 function buildUniversitySportsCentre(THREE, mats, getGroundY) {
   const group = new THREE.Group();
   group.name = 'university-sports-complex';
@@ -2893,6 +2947,7 @@ export const LOWER_CAMPUS_LABELS = [
   labelAt('chapel', 'Chung Chi College Chapel', 259.0, 2128.5, 28.1, 6),
   labelAt('stadium', 'Lingnan Stadium', 504.9, 2242.8, 9.0, 7),
   labelAt('haddon-cave', 'Haddon-Cave Sports Field', 770.95, 1819.36, 8.0, 8),
+  labelAt('sports-tennis', 'University Tennis Courts 3–5', SPORTS_COURTS.e, SPORTS_COURTS.s, 6, 9),
   labelAt('sports-centre', 'University Sports Centre', 681, 1841, 11.0, 9),
   labelAt('ming-hua', 'Ming Hua Tang', 608.38, 1970.5, 16.0, 10),
   labelAt('chung-chi-tang', 'Chung Chi Tang', 542.5, 2053.5, 10.0, 11),
@@ -2920,6 +2975,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildFieldAnnex(THREE, mats, getGroundY));
   root.add(buildHaddonCaveField(THREE, mats, toScene, getGroundY));
   addResearchBuildings(THREE, root, mats, getGroundY);
+  root.add(buildSportsCourts(THREE, getGroundY));
   root.add(buildUniversitySportsCentre(THREE, mats, getGroundY));
   root.add(buildLowerCampusHostels(THREE, mats, getGroundY));
   root.add(buildMissionHalls(THREE, mats, getGroundY));

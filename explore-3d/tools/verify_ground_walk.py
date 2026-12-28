@@ -37,6 +37,19 @@ def verify_ground_walk(page, press, mobile):
           for (let i=0; i<55; i++) stepWalk(.05);
           if (!(p.x > -20.4 && p.x < -16)) throw Error('Station wall ' + p.x);
 
+          // From the Ming Hua Tang side, cross at the marked zebra
+          // and climb the bank to the south gate of tennis courts 3–5.
+          const approach = [[659,1935.3], [661.3,1925.5], [660.5,1909]]
+            .map(([e,s]) => surveyToScene(e,s));
+          for (const route of [approach, approach.slice().reverse()]) {
+            const [x,z] = route[0];
+            p.set(x,surfaces.height(x,z)+1.62,z);
+            for (let i=1; i<route.length; i++) {
+              const [u,v] = route[i-1], [r,t] = route[i];
+              const steps = Math.ceil(Math.hypot(r-u,t-v)/.08);
+              for (let j=1; j<=steps; j++) advance(u+(r-u)*j/steps,v+(t-v)*j/steps);
+            }
+          }
           // CYT has two 18-riser flights and a through landing. The
           // lobby slab below must not block the third step or the return.
           for (const x of [-3.4, -2.35, -4.7]) {
