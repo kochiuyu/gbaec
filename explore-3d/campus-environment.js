@@ -4,13 +4,14 @@
  * Applied on top of campus.js so landmark modules can stay untouched.
  */
 import * as THREE from 'three';
-import { addCampusRocks } from './campus-rocks.js';
+import { addCampusRocks, onRockFace } from './campus-rocks.js?banks=1';
+import slopeCover from './data/cuhk-slope-cover.json' with { type: 'json' };
 import { surveyToScene, sceneToSurvey, nearRingBounds, isParkingRoof, isDuplicateCampusShell } from './campus.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
-import { SHAW_WEST_EXCLUSIONS } from './landmarks/shaw-west.js';
+import { SHAW_WEST_EXCLUSIONS, SHAW_PLAZA } from './landmarks/shaw-west.js';
 import { pointInHighwayCorridor } from './campus-highways.js';
 import { inScienceParkFootprint, scienceParkBuildingExcluded } from './landmarks/science-park.js';
 import { pointOnCycleTrack } from './campus-cycle-track.js';
@@ -2376,7 +2377,7 @@ export function finishCampusEnvironment(campusRoot, data) {
   blendCampusHillsideApron(campusRoot, data);
 }
 
-function addForestCanopy(group, data, sampler, flatten, onRoad) {
+function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank) {
   const terrain = data.terrain;
   const occ = makeOccupancy(data);
 
@@ -2384,14 +2385,20 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
   // let each visible cell draw every summer shade in a single pass.
   const cells = new Map();
   const autumn = [];
-  function plantCrown(east, south, n, sizeClass) {
-    if (occ.blocked(east, south, sampler) || onRoad?.(east, south, 0.55)) return;
+  const bankScale = n => 1.35 + n * 1.45;
+  const occupied = new Set();
+  const cover = [];
+  const bin = (x,z) => Math.round(x/5)*1024 + Math.round(z/5);
+  function plantCrown(east, south, n, sizeClass, bank = false) {
+    if (!bank && (occ.blocked(east, south, sampler) || onRoad?.(east, south, 0.55))) return;
+    if (!bank && onRockFace(east,south)) return;
+    occupied.add(bin(east,south));
     const [x, z] = surveyToScene(east, south);
-    const y = sampler.sceneHeight(east, south, flatten);
+    const y = bank ? group.userData.getTerrainY(x,z) : sampler.sceneHeight(east, south, flatten);
     const hillside = sampler.sample(east, south).elev > 24;
     const item = {
-      x, y, z, n,
-      scale: (hillside ? 2.35 : 1.95) + sizeClass * 0.42 + n * 0.5,
+      x, y, z, n, bank, shrub: bank && n < .35,
+      scale: bank ? bankScale(n) : (hillside ? 2.35 : 1.95) + sizeClass * 0.42 + n * 0.5,
       shade: Math.floor(hash2(east + 1.7, south - 2.2) * FOLIAGE.length),
     };
     const key = Math.floor(x / 168) + ',' + Math.floor(z / 168);
@@ -2400,9 +2407,9 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
       cell = { crowns: [], trunks: [] };
       cells.set(key, cell);
     }
-    if (n > 0.9 && nearRingBounds(east, south, occ.lakeRing, 36) && distToRing(east, south, occ.lakeRing) < 36) autumn.push(item);
+    if (!bank && n > 0.9 && nearRingBounds(east, south, occ.lakeRing, 36) && distToRing(east, south, occ.lakeRing) < 36) autumn.push(item);
     else cell.crowns.push(item);
-    cell.trunks.push(item);
+    if (!item.shrub) cell.trunks.push(item);
   }
 
   const groveStep = 16.8;
@@ -2422,6 +2429,19 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
   }
 
   const dummy = new THREE.Object3D();
+  // Nine-metre samples in registered hillside polygons, from the aerial
+  // survey. Use the actual road and roof clearances here since the broad
+  // forest exclusion also covers the banks beside those features.
+  for (const sites of Object.values(slopeCover)) {
+    for (const [e,s] of sites) {
+      if (occupied.has(bin(e,s)) || onRockFace(e,s)) continue;
+      const n = hash2(e+.25,s-.25);
+      if (!clearBank(e,s, bankScale(n)*1.05/SCALE+.35)) continue;
+      if (sampler.sample(e,s).water > .2 || group.userData.getTerrainY(...surveyToScene(e,s)) < .4) continue;
+      cover.push([e,s]);
+      plantCrown(e,s,n,0,true);
+    }
+  }
   const crownGeo = new THREE.IcosahedronGeometry(1, 1);
   const farCrown = new THREE.IcosahedronGeometry(1, 0);
   const stands = [];
@@ -2436,8 +2456,9 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
     if (crowns.length) {
       const mesh = new THREE.InstancedMesh(crownGeo, crownMat, crowns.length);
       crowns.forEach((item, i) => {
-        dummy.position.set(item.x, item.y + 1.85 + item.scale * 0.22, item.z);
-        dummy.scale.set(item.scale * 1.05, item.scale * (.35 + .15 * item.n), item.scale);
+        const rise = item.shrub ? .28 : 1.85 + item.scale * .22;
+        dummy.position.set(item.x, item.y + rise, item.z);
+        dummy.scale.set(item.scale * 1.05, item.scale * (item.bank ? .47+.17*item.n : .35+.15*item.n), item.scale);
         dummy.rotation.set(item.n * 0.2, item.n * Math.PI * 2, item.n * 0.15);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
@@ -2450,10 +2471,11 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
       group.add(mesh);
       canopyCount += crowns.length;
     }
+    if (!trunks.length) continue;
     const mesh = new THREE.InstancedMesh(trunkGeo, trunkMat, trunks.length);
     trunks.forEach((item, i) => {
-      const scale = 0.85 + item.n * 0.35;
-      dummy.position.set(item.x, item.y + 0.68 * scale, item.z);
+      const scale = item.bank ? 1.57 : 0.85 + item.n * 0.35;
+      dummy.position.set(item.x, item.y + (item.bank ? .84 : .68*scale), item.z);
       dummy.scale.setScalar(scale);
       dummy.rotation.set(0, 0, 0);
       dummy.updateMatrix();
@@ -2489,12 +2511,13 @@ function addForestCanopy(group, data, sampler, flatten, onRoad) {
       const sphere = crown.boundingSphere;
       const range = camera.position.distanceTo(sphere.center) - sphere.radius;
       crown.geometry = range > 240 ? farCrown : crownGeo;
-      trunk.visible = range < 280;
+      if (trunk) trunk.visible = range < 280;
       crown.castShadow = range < 125;
     }
   };
   group.userData.treeCount = canopyCount;
   group.userData.canopyCount = canopyCount;
+  return cover;
 }
 
 function addCutSlopeWalls(group, data, sampler, flatten) {
@@ -2750,10 +2773,14 @@ export function applyCampusEnvironment(campusRoot, data, onRoad, inBuilding) {
   // buildCampus has already painted the hill and its skirt. Retain the
   // bright campus palette when running in separate loading stages.
   if (!campusRoot.userData.hillsideRestored) recolorTerrain(campusRoot, data, sampler);
-  addCampusRocks(campusRoot, (e, s, ring, pad) =>
-    pointInRing(e, s, ring) && !inBuilding?.(e, s, pad) && !onRoad?.(e, s, pad) &&
-    !pointInHighwayCorridor(e, s, pad) && !pointOnCycleTrack(e, s, pad));
-  addForestCanopy(campusRoot, data, sampler, flatten, onRoad);
+  const clearBank = (e,s,pad) =>
+    !inBuilding?.(e,s,pad) && !onRoad?.(e,s,pad) &&
+    // The stepped entrance terrace is built later, outside the road mesh.
+    !pointInRing(e,s,SHAW_PLAZA) && distToRing(e,s,SHAW_PLAZA) > pad &&
+    !pointInHighwayCorridor(e,s,pad) && !pointOnCycleTrack(e,s,pad);
+  const cover = addForestCanopy(campusRoot, data, sampler, flatten, onRoad, clearBank);
+  addCampusRocks(campusRoot, (e,s,ring,pad) =>
+    pointInRing(e,s,ring) && distToRing(e,s,ring) >= pad && clearBank(e,s,pad), cover);
   addCutSlopeWalls(campusRoot, data, sampler, flatten);
   // campus.js already builds articulated walls and roofs using the active
   // landmark exclusions. A second shell can briefly bring back excluded
