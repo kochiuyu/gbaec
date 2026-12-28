@@ -712,6 +712,48 @@ def verify_ground_view(page, press, mobile):
     print('Ground view, map centre, camera return and keyboard cancellation passed')
 
 
+def verify_outdoor_art(page, press):
+    ids = ["shaw-terrace", "na-confucius", "na-tang", "na-universe", "na-clock"]
+    for key in ids:
+        press("#drawer-toggle")
+        press(f'#waypoint-list [data-id="{key}"]')
+        assert page.locator(f'.map-label[data-id="{key}"]').count() == 1
+        assert page.locator('#drawer-toggle').get_attribute('aria-expanded') == 'false'
+        assert page.evaluate("id => state.waypointId === id && state.flying", key)
+        # The test harness disables the render loop. Jump to the same final
+        # pose and exercise the Ground view picker with a real tap or click.
+        page.evaluate("id => __explore.jumpTo(id, {instant:true})", key)
+        press('[data-mode="walk"]')
+        press('#walk-preset')
+        result = page.evaluate("""() => {
+          const p = cam.position, start = p.clone();
+          const clean = !nearWall(p.x,p.z,p.y-1.62,p.y);
+          state.stick.z = 1;
+          for (let i=0; i<8; i++) stepWalk(.025);
+          const advance = start.distanceTo(p);
+          if (state.waypointId === 'shaw-terrace') {
+            for (let i=8; i<54; i++) stepWalk(.025);
+            if (start.y-p.y < 1.4) throw Error('Blocked Shaw stair');
+            state.stick.z = -1;
+            for (let i=0; i<54; i++) stepWalk(.025);
+            if (start.distanceTo(p) > .01) throw Error('Shaw stair return');
+            state.stick.z = 1;
+            for (let i=0; i<92; i++) {
+              stepWalk(.025);
+              if (Math.hypot(p.x-controls.target.x,p.z-controls.target.z) < 1.25)
+                throw Error('Walked through Shaw sculpture');
+            }
+          }
+          state.stick.z = 0;
+          return [state.waypointId, state.mode, clean, advance, p.y-surfaces.terrain(p.x,p.z)];
+        }""")
+        assert result[:3] == [key, 'walk', True] and result[3] > .63 and result[4] > 1.619, result
+        press('[data-mode="orbit"]')
+        assert page.evaluate("id => state.mode === 'orbit' && state.waypointId === id", key)
+    press('#full-campus')
+    print('All five outdoor art views, Ground view starts and map returns passed')
+
+
 def verify(browser, port, mobile):
     size = (390, 844) if mobile else (1280, 800)
     page = browser.new_page(viewport=dict(zip(("width", "height"), size)),
@@ -785,6 +827,7 @@ def verify(browser, port, mobile):
     verify_navigation(page, press, mobile)
     verify_ground_view(page, press, mobile)
     verify_ground_walk(page, press, mobile)
+    verify_outdoor_art(page, press)
     verify_buildings(page, press)
     verify_parking(page, press)
     verify_directions(page, press)
