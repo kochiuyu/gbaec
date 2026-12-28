@@ -380,6 +380,7 @@ const STATION_CIRCLES = new Map([
   ['195668869', [571.2, 2295.7]],
   [STATION_CIRCLE_NORTH, [808.5, 1952.5]],
 ]);
+const STATION_CIRCLE_CENTRES = [...STATION_CIRCLES.values()];
 // These ways split a single carriageway around the traffic islands.
 // Giving each its own pair of sidewalks closes the adjoining lanes.
 const CHAK_CENTRE = [900, 2551];
@@ -2101,6 +2102,7 @@ function framesFromSurvey(line) {
 }
 
 function offsetPoint(frame, lateral) {
+  if (typeof lateral === 'function') lateral = lateral(frame);
   return [frame.x + frame.nx * lateral, frame.z + frame.nz * lateral];
 }
 
@@ -3095,6 +3097,67 @@ function buildChakSpan(buffers, frames, getGroundY, opts, deckOf) {
   }
 }
 
+// Station Road has a continuous through lane between the two circles.
+// The four side roads enter at different angles. Test their actual swept
+// widths rather than removing both pavements inside a junction radius.
+function stationBranchClearance(sections) {
+  const arms = new Set([STATION_RETURN, '923320389', POND_NORTH, '41384949']);
+  const quads = [];
+  for (const { way, frames, half } of sections) {
+    if (!arms.has(way) && !STATION_CIRCLES.has(way)) continue;
+    let prev;
+    for (const f of frames) {
+      const a = sceneToSurvey(...offsetPoint(f, -half));
+      const b = sceneToSurvey(...offsetPoint(f, half));
+      if (prev) quads.push([prev[0], prev[1], b, a]);
+      prev = [a, b];
+    }
+  }
+  return makeBuildingClearance(quads);
+}
+
+// Lower-level approaches beside the west kerb (survey metres).
+// Keep the upper pavement off these paths even where a building
+// setback alone would leave room for the full verge.
+const STATION_LOWER_WALKS = [
+  [[609.5, 2213.4], [616.5, 2202.1]],
+  [[616.5, 2202.1], [623.7, 2190.2]],
+  [[623.7, 2190.2], [630.6, 2180.7]],
+  [[630.6, 2180.7], [639.4, 2170.5]],
+];
+
+// Preserve an independent width for each side. Narrow the planting strip
+// first, then the paving beside projecting building fins. Limit width
+// changes in both directions so a single close sample cannot form a notch.
+function stationEdge(frames, side, half, curb, walk, verge, inBuilding, inBranch) {
+  const widths = new Map();
+  const open = new Set();
+  for (const f of frames) {
+    const at = d => sceneToSurvey(...offsetPoint(f, side * (half + d)));
+    const blocks = (test, width, margin) => test(...at(width / 2), width / (2 * SCALE) + margin);
+    if (blocks(inBranch, curb + walk + verge, 0.4)) open.add(f);
+    let width = curb + walk + verge;
+    if (side < 0) {
+      for (const [a, b] of STATION_LOWER_WALKS) {
+        width = Math.min(width, (distToSegment(f.e, f.s, a, b).d - 1.15) * SCALE - half);
+      }
+    }
+    while (width > curb && blocks(inBuilding, width, 1.25)) width -= 0.1;
+    widths.set(f, Math.max(curb, width));
+  }
+  for (const order of [frames, frames.slice().reverse()]) {
+    let prev;
+    for (const f of order) {
+      if (prev) widths.set(f, Math.min(widths.get(f), widths.get(prev) + 0.35 * Math.abs(f.dist - prev.dist)));
+      prev = f;
+    }
+  }
+  return {
+    widths,
+    runs: contiguousRuns(frames, f => open.has(f)),
+  };
+}
+
 function buildRoad(buffers, frames, getGroundY, opts) {
   const half = opts.half;
   const sidewalk = opts.sidewalk;
@@ -3144,7 +3207,9 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   }
   // Keep the asphalt continuous through the T, but open its kerbs and
   // retaining edges at the branch mouth. Do not resample across that gap.
-  const open = opts.junction && frames.map(f => inOpenJunction(f.e, f.s));
+  const open = opts.stationRoad
+    ? frames.map(f => STATION_CIRCLE_CENTRES.some(([e, s]) => hypot2(f.e, f.s, e, s) < 14))
+    : opts.junction && frames.map(f => inOpenJunction(f.e, f.s));
   const approaches = open ? contiguousRuns(frames, (_, i) => open[i]) : [frames];
   const edgeRuns = opts.junctions
     ? contiguousRuns(frames, (f) => opts.junctions.some(([e, s]) => hypot2(f.e, f.s, e, s) < 6.5))
@@ -3152,14 +3217,14 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   // Sidewalks, verges and retaining walls are wider than the carriageway.
   // Drop those strips where the outer edge would enter a surveyed hall.
   // The Architecture School's projecting fins overhang its wall ring.
-  const setbackM = opts.stationRoad ? 1.25 : 0.25;
+  const setbackM = 0.25;
   const envelopeM = (half + (sidewalk ? curbW + walkW + vergeW : 0.12)) / SCALE + setbackM;
   const sideClearance = opts.sideClearance || buffers.inBuilding;
   const clearSideRuns = (runs) => runs.flatMap((run) => contiguousRuns(
     run,
     (f) => sideClearance && sideClearance(f.e, f.s, envelopeM),
   ));
-  const sideEdgeRuns = clearSideRuns(edgeRuns);
+  const sideEdgeRuns = opts.stationRoad ? [] : clearSideRuns(edgeRuns);
   const foundationY = opts.getTerrainY || getGroundY;
   for (const edge of sideEdgeRuns) {
     emitWall(buffers.curb, edge, -half, deckOf, (f) => deckOf(f) - 0.12, 0);
@@ -3183,6 +3248,33 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     if (buffers.nearWalk(e, s, 2.6)) return (full + .024) / 2;
     return full;
   }
+  if (opts.stationRoad) {
+    for (const run of approaches) {
+      emitCentreDashes(buffers.white, run, deckOf, half, 0.065);
+      for (const side of [-1, 1]) {
+        const { widths, runs } = stationEdge(run, side, half, curbW, walkW, vergeW, sideClearance, opts.inBranch);
+        const edge = side * (half + curbW);
+        const outer = f => side * (half + Math.min(widths.get(f), curbW + walkW));
+        const verge = f => side * (half + widths.get(f));
+        const lip = f => deckOf(f) + kerbHeight(f, edge, .11);
+        const outside = f => deckOf(f) + kerbHeight(f, outer(f), .11);
+        const vergeY = f => deckOf(f) + .04;
+        for (const part of runs) {
+          emitDoubleYellow(buffers.yellow, part, half, deckOf, [side]);
+          emitStrip(buffers.curb, part, side * half, edge, deckOf, lip, 0, 1);
+          emitWall(buffers.curb, part, edge, lip, deckOf, side < 0 ? 0 : 1);
+          emitStrip(buffers.walk, part, edge, outer, lip, outside, 0, 1,
+            (a, b) => widths.get(a) <= curbW && widths.get(b) <= curbW);
+          emitStrip(buffers.verge, part, outer, verge, vergeY, vergeY, 0, 1,
+            (a, b) => widths.get(a) <= curbW + walkW && widths.get(b) <= curbW + walkW);
+          emitWall(buffers.skirt, part, outer, outside, f =>
+            Math.min(deckOf(f) - .12, foundationY(...offsetPoint(f, outer(f))) - .06), 0);
+        }
+      }
+    }
+    return samples;
+  }
+
   // The gallery piers stand outside the kerbs on the skirted
   // terrace. Do not put a second coping rail through the columns.
   if (buffers.retain && opts.hillside && !(opts.continuousSkirt && opts.covered)) {
@@ -3309,9 +3401,9 @@ function emitCentreDashes(buf, frames, deckOf, half, halfWidth) {
   }
 }
 
-function emitDoubleYellow(buf, frames, half, deckOf) {
+function emitDoubleYellow(buf, frames, half, deckOf, sides = [-1, 1]) {
   const offsets = [half - 0.22, half - 0.34];
-  for (const side of [-1, 1]) {
+  for (const side of sides) {
     for (const off of offsets) {
       let prev = null;
       for (const frame of frames) {
@@ -4209,7 +4301,7 @@ const MATCHED_ROAD_GRADES = new Set([
   ...INNOPORT_LANES,
 ]);
 const CONTINUOUS_SKIRTS = new Set([
-  ...SILICON_ROADS, '157658087',
+  STATION_ROAD, ...SILICON_ROADS, '157658087',
   ...YAU_KING_LANES, ...POK_YIN_ARCS, '721592474', '721592482', CHEUNG_TAI, VILLAGE_LINK,
   ...POK_YIN_LANES,
   ...LAI_PING_LANES, ...LAI_PING_RING, '1365978928',
@@ -4747,7 +4839,9 @@ export function createCampusRoads(THREE, options) {
   // buildRoad returns the samples used to construct the actual asphalt.
   const shuttleWays = new Set(routesData?.routes?.flatMap((r) => r.legs?.map(([id]) => id) || []));
   const shuttleRoads = new Map();
+  const inStationBranch = stationBranchClearance(sections);
   for (const section of sections) {
+    if (section.stationRoad) section.inBranch = inStationBranch;
     const samples = buildRoad(buffers, section.frames, getGroundY, section);
     if (shuttleWays.has(section.way)) {
       if (!shuttleRoads.has(section.way)) shuttleRoads.set(section.way, []);
