@@ -153,6 +153,7 @@ const CHIANGS = {
 };
 const RESIDENCES = [
   YALI, INTER_UNIVERSITY, CHIANGS,
+  harbourSite('panacea-lodge', 'panacea-lodge', [168, 287]),
   harbourSite('pgh-2', 'jockey-club-postgraduate-hall-2', [144, 223, 381, 384], [191, 1002]),
   harbourSite('pgh-3', 'jockey-club-postgraduate-hall-3', [123, 250, 251, 382, 383], [137, 998]),
   harbourSite('pgh-1', 'jockey-club-postgraduate-hall-1', [166, 386], [770, 1657]),
@@ -1645,7 +1646,116 @@ function buildEstatesAnnex(THREE, mats, getGroundY) {
     });
 }
 
+// The four residential rows in CUHK photo 29 are carried above a
+// recessed ground floor. Keep the outer ring for the roof and columns.
+function buildPanacea(THREE, mats, getGroundY, site) {
+  const lobby = 1.98;
+  const groundM = 101.61;
+  const platform = (groundM - 12) * SCALE;
+  const upper = { ...site, baseM: groundM + lobby / SCALE, footingSurvey: insetSurveyRing(site.roofSurvey, 0.73) };
+  const palette = { ...mats, stoneDark: mats.msConcrete };
+  const hall = buildHillsideHall(THREE, palette, getGroundY, upper, mats.shhoWhite, (face, span, h, i) => {
+    const pitch = (h - 0.22) / site.floors;
+    const bays = Math.max(1, Math.round(span / 1.55));
+    for (let f = 0; f < site.floors; f++) {
+      const y = pitch * (f + 0.51);
+      if (i === 8) {
+        box(THREE, face, span - 0.56, 1.02, 0.08, mats.mcShadowGlass, 0, y, 0.05);
+        box(THREE, face, span - 0.5, 0.2, 0.48, mats.shhoWhite, 0, y - 0.52, 0.24);
+        box(THREE, face, span - 0.5, 0.045, 0.05, mats.msFrame, 0, y - 0.02, 0.46, false);
+        continue;
+      }
+      for (let j = 0; j < bays; j++) {
+        const x = span * ((j + 0.5) / bays - 0.5);
+        box(THREE, face, 0.62, 0.89, 0.08, mats.mcShadowGlass, x, y, 0.05, false);
+        box(THREE, face, 0.06, 0.9, 0.04, mats.msGrey, x, y, 0.11, false);
+        box(THREE, face, 0.44, 0.29, 0.28, mats.shhoGrey, x + 0.12, y - 0.44, 0.21);
+      }
+    }
+  });
+  // Inset the foundation and cap together under the overhanging slab.
+  const { local } = hall.userData;
+  const inset = insetSurveyRing(local, 0.73);
+  for (const i of [0, 1, 5, 6, 8, 9, 10, 11]) {
+    const [x, z] = local[i];
+    const base = Math.min(platform, getGroundY(x + hall.position.x, z + hall.position.z));
+    const height = hall.position.y - base + 0.32;
+    box(THREE, hall, 0.29, height, 0.29, mats.shhoWhite, x * 0.93, -height / 2, z * 0.93);
+  }
+  const [a, b] = [inset[9], inset[10]];
+  const entry = new THREE.Group();
+  entry.rotation.y = Math.atan2(a[1] - b[1], b[0] - a[0]);
+  entry.position.set((a[0] + b[0]) / 2, -lobby, (a[1] + b[1]) / 2);
+  box(THREE, entry, 1.52, 1.68, 0.08, mats.mcShadowGlass, 0, 0.84, 0.05);
+  box(THREE, entry, 1.85, 0.11, 1.16, mats.shhoGrey, 0, 0, 0.56);
+  hall.add(entry);
+  return hall;
+}
+
+// JCPGH 1 has a ground-floor lobby and rooms up to 8/F. Its radiating
+// wings share a round stair, seen from the turning circle in photo 109.
+function buildJockeyHall(THREE, mats, getGroundY, site) {
+  const pitch = (site.h * SCALE - 0.28) / 9;
+  const hall = buildHillsideHall(THREE, { ...mats, stoneDark: mats.shhoGrey }, getGroundY,
+    { ...site, baseM: 35.33 }, mats.shhoWhite, (face, span, h, i) => {
+      if (span < 3.4) return;
+      const count = Math.max(2, Math.round(span / 1.58));
+      const court = i === 60;
+      // The southeast wing exposes lower service levels on the slope.
+      const lower = i >= 43 && i <= 56 ? -2 : 0;
+      for (let j = lower; j < 9; j++) {
+        if (court && j === 0) continue;
+        const y = (j + 0.54) * pitch;
+        for (let k = 0; k < count; k++) {
+          const x = span * ((k + 0.5) / count - 0.5);
+          box(THREE, face, 1.03, 0.78, 0.12, mats.glassDeep, x, y, 0.09, false);
+          box(THREE, face, 0.055, 0.8, 0.06, mats.shhoWhite, x, y, 0.17, false);
+          if (j > 0) box(THREE, face, 0.42, 0.31, 0.33, mats.shhoGrey, x + 0.25, y - 0.4, 0.27, false);
+        }
+        box(THREE, face, span - 0.12, 0.13, 0.38, mats.ivory, 0, y - 0.59, 0.19);
+      }
+      if (!court) return;
+      box(THREE, face, 1.97, 1.56, 0.06, mats.mcShadowGlass, 1.75, 0.78, 0.035);
+      box(THREE, face, span - 0.1, 0.17, 1.22, mats.ivory, 0, pitch + 0.12, 0.61);
+      for (const x of [-3.81, -1.68, 0.38, 3.51]) {
+        box(THREE, face, 0.21, pitch + 0.12, 0.21, mats.shhoWhite, x, pitch / 2, 1.05);
+      }
+    });
+  // Dark paired roof strips follow each of the six wings on the aerial.
+  for (const [edge, e, s, length] of [
+    [4, 805.5, 1609, 16], [9, 789.2, 1623, 15], [14, 773.6, 1640, 18],
+    [19, 749.9, 1666, 17], [43, 785.5, 1667, 13], [49, 805.9, 1670, 14],
+  ]) {
+    const frame = roofFrame(THREE, hall, site, e, s, edge);
+    for (const z of [-0.79, 0.79]) {
+      for (let i = -2; i <= 2; i++) {
+        const bay = length * SCALE / 5;
+        box(THREE, frame, bay - 0.07, 0.14, 1.37, mats.msFrame, i * bay, 0.13, z);
+      }
+    }
+  }
+  // Centres and radii estimated from the circular caps in the aerial.
+  for (const [e, s, radius] of [[767.5, 1658.6, 7.65], [795.5, 1670, 3.62]]) {
+    const frame = roofFrame(THREE, hall, site, e, s, 0);
+    const r = radius * SCALE;
+    const h = site.h * SCALE;
+    cyl(THREE, frame, r, r, h, mats.shhoWhite, 0, -h / 2, 0, 36);
+    for (let j = 0; j < 8; j++) {
+      cyl(THREE, frame, r + 0.04, r + 0.04, 0.94, mats.glassDeep, 0, -(j + 0.61) * pitch, 0, 36);
+    }
+    for (let j = 0; j < 28; j++) {
+      const yaw = j * Math.PI / 14;
+      box(THREE, frame, 0.08, h, 0.13, mats.shhoWhite,
+        r * Math.sin(yaw), -h / 2, r * Math.cos(yaw), false).rotation.y = yaw;
+    }
+    cyl(THREE, frame, r + 0.18, r + 0.18, 0.26, mats.ivory, 0, 0.21, 0, 36);
+  }
+  return hall;
+}
+
 function buildResidence(THREE, mats, getGroundY, site) {
+  if (site.id === 'panacea-lodge') return buildPanacea(THREE, mats, getGroundY, site);
+  if (site.id === 'pgh-1') return buildJockeyHall(THREE, mats, getGroundY, site);
   if (site.edge !== undefined) return buildHillsideLodging(THREE, mats, getGroundY, site);
   const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.ivory, (face, span, h, edge) => {
     const storey = (h - 0.4) / site.floors;
@@ -1653,7 +1763,7 @@ function buildResidence(THREE, mats, getGroundY, site) {
     const bays = Math.max(1, Math.round(width / 1.9));
     const front = edge === site.front || (site.model === 'PGH5' && edge === site.side);
     const panels = {
-      PGH1: mats.pghCreamFacade, PGH2: mats.pghGreenFacade, PGH3: mats.pghGreenFacade,
+      PGH2: mats.pghGreenFacade, PGH3: mats.pghGreenFacade,
       PGH4: mats.pghOchreFacade, PGH5: mats.pghGreyFacade, PGH6: mats.pghCreamFacade,
     };
     if (panels[site.model] && !front && span > 5.5) {
@@ -1677,14 +1787,6 @@ function buildResidence(THREE, mats, getGroundY, site) {
       box(THREE, face, 2.6, h - storey - 0.6, 0.8, mats.glassDeep, 0, (h + storey) / 2, 0.54);
       for (const x of [-1.3, 0, 1.3]) {
         box(THREE, face, 0.11, h - storey - 0.55, 0.12, mats.ivory, x, (h + storey) / 2, 0.96);
-      }
-    }
-    if (site.model === 'PGH1' && front) {
-      // The projecting first-floor slab shelters the entrance arcade.
-      box(THREE, face, width, 0.2, 1.45, mats.trim, 0, storey + 0.2, 0.72);
-      for (let j = 0; j <= bays; j++) {
-        box(THREE, face, 0.21, storey + 0.2, 0.21, mats.ivory,
-          (width - 0.25) * (j / bays - 0.5), storey / 2 + 0.1, 1.2);
       }
     }
     if ((site.model === 'IH2' || site.model === 'PGH3') && front) {

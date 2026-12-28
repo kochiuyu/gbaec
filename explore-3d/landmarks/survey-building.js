@@ -166,7 +166,10 @@ export function buildHillsideHall(THREE, mats, getGroundY, site, wall, facade, t
   if (Number.isFinite(site.baseM)) {
     hall.position.y = Math.max(terraceY ?? -Infinity, (site.baseM - 12) * SCALE);
   }
-  addSurveySkirt(THREE, hall, mats, local, { ...ground, maxY: hall.position.y }, 1);
+  // Buildings on columns can have a recessed ground floor.
+  const footing = site.footingSurvey
+    ? localRingFromSurvey(site.footingSurvey, ground.east, ground.south) : local;
+  addSurveySkirt(THREE, hall, mats, footing, { ...ground, maxY: hall.position.y }, 1);
   // Leave the skirt cap intact as the level floor of an open court.
   const courts = (site.courts || []).map((ring) => localRingFromSurvey(ring, ground.east, ground.south));
   hall.add(extrudeLocalRing(THREE, local, h - 0.16, wall, true, courts));
@@ -196,7 +199,7 @@ export function buildHillsideHall(THREE, mats, getGroundY, site, wall, facade, t
       box(THREE, face, span, 0.22, 0.14, mats.coping, 0, h + 0.1, -0.07, false);
       // Break up exposed foundations on the downhill side.
       const base = getGroundY(hall.position.x + face.position.x, hall.position.z + face.position.z);
-      for (let y = -1.6; y > base - hall.position.y; y -= 1.6) {
+      for (let y = -1.6; footing === local && y > base - hall.position.y; y -= 1.6) {
         box(THREE, face, span, 0.1, 0.14, mats.stone, 0, y, 0.05, false);
       }
       if (span >= 2.2) facade(face, span, h, inner ? -1 : i);
