@@ -479,11 +479,33 @@ def verify_stop_canopies(page):
 
 
 def verify_rock_clearance(page):
-    triangles = page.evaluate("""() => {
+    areas = json.loads((ROOT / 'data/cuhk-slopes.json').read_text())
+    cover = json.loads((ROOT / 'data/cuhk-slope-cover.json').read_text())
+    triangles, trees, shrubs = page.evaluate("""([areas,cover]) => {
+        const cuts = areas.filter(([id]) =>
+          ['C2','C14','C45','C275','C284'].includes(id.split('/')[1]));
+        function inside(e,s,ring) {
+          let hit = false;
+          for (let i=0,j=ring.length-1; i<ring.length; j=i++) {
+            const [x,z] = ring[i], [u,v] = ring[j];
+            if ((z>s) !== (v>s) && e < x + (u-x)*(s-z)/(v-z)) hit = !hit;
+          }
+          return hit;
+        }
+        const active = new Set();
         const mesh = __cuhkCampusRoot.getObjectByName('campus-rock-ledges');
         const pos = mesh.geometry.attributes.position;
         const decks = ['campus-roads','campus-sidewalks','campus-footpaths',
                        'campus-curbs','steps','path','passage','promenade'];
+        function checkSite(x,z,name,pad) {
+          const [e,s] = sceneToSurvey(x,z);
+          if (solidWall(e,s,pad)) throw Error(name + ' inside building at ' + [e,s]);
+          for (const kind of decks) {
+            if (Number.isFinite(surfaces.height(x,z,Infinity,kind)))
+              throw Error(name + ' overlaps ' + kind + ' at ' + [e,s]);
+          }
+          return [e,s];
+        }
         const checked = new Set();
         let buried = 0, exposed = 0;
         for (let i=0; i<pos.count; i++) {
@@ -496,17 +518,38 @@ def verify_rock_clearance(page):
             throw Error('Unexpected rock height at ' + [x,z,rise]);
           if (rise < 0) buried++;
           else exposed++;
-          if (solidWall(...sceneToSurvey(x,z), .2)) throw Error('Rock inside building');
-          for (const kind of decks) {
-            if (Number.isFinite(surfaces.height(x,z,Infinity,kind)))
-              throw Error('Rock overlaps ' + kind + ' at ' + sceneToSurvey(x,z));
-          }
+          const [e,s] = checkSite(x,z,'Rock',.2);
+          const cut = cuts.find(([,angle,ring]) => inside(e,s,ring));
+          if (!cut) throw Error('Rock outside exposed cuts at ' + [e,s]);
+          if (rise > 0) active.add(cut[0]);
           if (surfaces.height(x,z) < y-.001) throw Error('Rock missing from Ground view');
         }
         if (!buried || !exposed) throw Error('Missing rock feet or faces');
-        return pos.count/3;
-    }""")
-    print('Hillside rock clearance passed for', triangles, 'triangles')
+        for (const id of ['7NE-C/C275','7NE-C/C45','7NE-C/C14','7NE-C/C2']) {
+          if (!active.has(id)) throw Error('Missing relief at ' + id);
+        }
+        // Match only crowns planted at aerial samples. Existing forest
+        // cells use a different spacing and have a separate height model.
+        const sites = new Set(Object.values(cover).flat().map(p => p.join(',')));
+        let trees = 0, shrubs = 0;
+        for (const m of __cuhkCampusRoot.children) {
+          if (!m.name.startsWith('campus-forest-crown-')) continue;
+          for (let i=0; i<m.count; i++) {
+            const mat = m.instanceMatrix.array.subarray(i*16,i*16+16);
+            const x = mat[12], z = mat[14], [e,s] = sceneToSurvey(x,z);
+            if (Math.abs(e-Math.round(e)) > .001 || Math.abs(s-Math.round(s)) > .001 ||
+                !sites.has([Math.round(e),Math.round(s)].join(','))) continue;
+            checkSite(x,z,'Canopy',Math.hypot(mat[0],mat[1],mat[2])/.55);
+            const rise = mat[13]-surfaces.terrain(x,z);
+            if (Math.abs(rise-.28) < .001) shrubs++;
+            else if (rise >= 2 && rise < 2.55) trees++;
+            else throw Error('Unexpected canopy height at ' + [e,s,rise]);
+          }
+        }
+        if (!trees || !shrubs) throw Error('Missing hillside vegetation');
+        return [pos.count/3,trees,shrubs];
+    }""", [areas,cover])
+    print('Hillside rock clearance passed for', triangles, 'triangles,', trees, 'trees and', shrubs, 'shrubs')
 
 
 def verify_startup_geometry(page):

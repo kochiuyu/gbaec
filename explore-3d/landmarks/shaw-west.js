@@ -771,15 +771,17 @@ function buildShawHall(THREE, mats, getGroundY, site) {
   return hall;
 }
 
+export const SHAW_PLAZA = [
+  [-326, 1344], [-308, 1344], [-308, 1359], [-326, 1359],
+];
+
 function buildShawCollege(THREE, mats, getGroundY) {
   const root = new THREE.Group();
   root.name = 'shaw-college';
   for (const site of SHAW_SITES) root.add(buildShawHall(THREE, mats, getGroundY, site));
 
   // Keep the entrance terrace north of the Shaw Lane turning circle.
-  const plaza = seatSurveyMass(THREE, getGroundY, [
-    [-326, 1344], [-308, 1344], [-308, 1359], [-326, 1359],
-  ]);
+  const plaza = seatSurveyMass(THREE, getGroundY, SHAW_PLAZA);
   plaza.name = 'shaw-terraced-plaza';
   addSurveySkirt(THREE, plaza, mats, plaza.userData.local, plaza.userData.ground);
   plaza.add(extrudeLocalRing(THREE, plaza.userData.local, 0.19, mats.pave));

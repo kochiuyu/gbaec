@@ -7,10 +7,45 @@ import areas from './data/cuhk-slopes.json' with { type: 'json' };
 const west = -436, north = 824, width = 1352, depth = 1882;
 const [x0, z0] = surveyToScene(west, north);
 const [x1, z1] = surveyToScene(west + width, north + depth);
-const scale = (x1 - x0) / width;
 
-// The terrain grid is mostly 20 m across. A metre-wide mask preserves
-// narrow cuts without subdividing the walkable mesh or moving its edges.
+// Exposed runs traced in survey metres, within CEDD outlines. Width is
+// the visible band in plan. See data/cuhk-slopes.md for the photo keys.
+// No individual boulders are resolved in the three wooded S7 zones.
+const faces = [
+  // Central Avenue. Leave the wooded saddle at United Road intact.
+  ['C45', 8, [[-18,1686],[11,1684],[37,1683]]],
+  ['C45', 15, [[42,1681],[67,1679],[94,1683],[124,1683],[144,1679]]],
+  ['C45', 11, [[200,1612],[221,1604],[244,1593]]],
+  // North of the Science Centre, below the wooded crest.
+  ['C14', 12, [[328,1685],[352,1680],[380,1681],[408,1682],[421,1685]]],
+  // The exposed arc under the satellite receiving station ends before
+  // the wooded northeast return. Two stone-faced supports interrupt it.
+  ['C275', 9, [[196,1566],[205,1576],[219,1579],[234,1576]]],
+  ['C275', 8, [[237,1575],[251,1569],[264,1561]]],
+  // Residence Road and the narrow rock cutting on Campus Circuit East.
+  ['C2', 8, [[-35,1480],[-22,1478],[-10,1481],[-2,1485]]],
+  ['C284', 5, [[829,1573],[833,1596],[839,1611]]],
+];
+
+export function onRockFace(e,s) {
+  for (const [,width,line] of faces) {
+    for (let i=1; i<line.length; i++) {
+      const [u,v] = line[i-1];
+      const dx = line[i][0]-u, dz = line[i][1]-v;
+      const t = Math.max(0,Math.min(1,((e-u)*dx+(s-v)*dz)/(dx*dx+dz*dz)));
+      if ((e-u-t*dx)**2+(s-v-t*dz)**2 < (width/2+1)**2) return true;
+    }
+  }
+  return false;
+}
+
+function trace(ctx, points) {
+  ctx.beginPath();
+  for (const [e,s] of points) ctx.lineTo(e,s);
+}
+
+// The terrain grid is mostly 20 m across. Clip the colour to the
+// registered slope even where the camera sees a narrow exposed strip.
 function cutMask() {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -18,17 +53,27 @@ function cutMask() {
   const ctx = canvas.getContext('2d');
   ctx.translate(-west, -north);
   ctx.globalCompositeOperation = 'lighten';
-  ctx.lineJoin = 'round';
-  for (const [, angle, ring] of areas) {
-    const strength = angle === null ? 68 : Math.min(255, 40 + (angle - 30) * 5);
-    ctx.beginPath();
-    for (const [e,s] of ring) ctx.lineTo(e,s);
-    ctx.closePath();
-    ctx.strokeStyle = 'rgb(' + Math.round(strength * .36) + ',0,0)';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.fillStyle = 'rgb(' + strength + ',0,0)';
+  ctx.lineJoin = ctx.lineCap = 'round';
+  for (const [id, angle, ring] of areas) {
+    trace(ctx,ring);
+    // Bare earth below Hang Seng Hall. Tree-covered cuts get a little
+    // leaf litter, never a full rock tint based on angle alone.
+    const earth = id === '7NE-C/C59' ? 120 : angle === null ? 0 : 25;
+    ctx.fillStyle = 'rgb(' + earth + ',0,0)';
     ctx.fill();
+    ctx.save();
+    ctx.clip();
+    for (const [key,w,line] of faces) {
+      if (id !== '7NE-C/' + key) continue;
+      trace(ctx,line);
+      ctx.strokeStyle = '#7b0000';
+      ctx.lineWidth = w + 4;
+      ctx.stroke();
+      ctx.strokeStyle = '#ff0000';
+      ctx.lineWidth = w;
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   return ctx;
 }
@@ -85,8 +130,7 @@ function dressTerrain(terrain, cuts, stone) {
     ` + shader.fragmentShader.replace('#include <color_fragment>', `
       #include <color_fragment>
       vec2 uvHill = (hillPoint.xz - surveyBox.xy) / surveyBox.zw;
-      vec2 mask = texture2D(cutAreas, uvHill, .55).rg;
-      float cut = mask.r;
+      float cut = texture2D(cutAreas, uvHill, .65).r;
       vec3 face = normalize(cross(dFdx(hillPoint), dFdy(hillPoint)));
       float bank = 1. - abs(face.y);
       vec2 st = hillPoint.xz + hillPoint.y * vec2(.19, -.28);
@@ -100,16 +144,20 @@ function dressTerrain(terrain, cuts, stone) {
       vec3 turf = diffuseColor.rgb * vec3(1.47,.80,1.11);
       turf = mix(turf, vec3(.26,.215,.128), .13 + .25*smoothstep(.02,.19,bank));
       float reveal = smoothstep(.04,.88,cut + cut*(patchTone*1.25 + joint*.38));
-      vec3 rock = mix(vec3(.165,.113,.074), vec3(.298,.258,.215), cut);
+      vec3 rock = mix(vec3(.19,.123,.076), vec3(.246,.225,.208), cut);
+      float shade = texture2D(cutAreas, uvHill, 2.0).b;
+      turf = mix(turf, vec3(.065,.101,.044), shade * .82);
       rock *= 1. + .34*patchTone + .58*joint + .26*fleck;
       vec3 ground = mix(turf * (1. + .12*patchTone + .04*fleck), rock,
-        reveal * (.38 + .62*smoothstep(.005,.115,bank)));
-      diffuseColor.rgb = mix(diffuseColor.rgb, ground*(1.-mask.g*.68), inland);
+        reveal * (.62 + .38*smoothstep(.005,.115,bank)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, ground, inland);
     `);
   };
 }
 
-export function addCampusRocks(root, clear) {
+// A low relief mesh follows each trace. Rows run across the rock, with
+// their feet embedded in the terrain. Terminate a run at any obstruction.
+export function addCampusRocks(root, clear, cover) {
   let seed = 2167;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -118,71 +166,74 @@ export function addCampusRocks(root, clear) {
   const mask = cutMask(), fractures = fractureMap(random);
   const height = root.userData.getTerrainY;
   const positions = [], colors = [];
-  const stone = new THREE.Color(), pale = new THREE.Color(0xb2a897);
+  const stone = new THREE.Color();
   function facet(a,b,c,shade) {
     positions.push(...a,...b,...c);
     for (let i=0; i<3; i++) colors.push(stone.r*shade,stone.g*shade,stone.b*shade);
   }
-  // Embed every foot in its own ground triangle. The broken shoulders
-  // follow the fall of the land and sit below the Ground view camera.
-  function ledge(e,s,r,heading) {
-    const [x,z] = surveyToScene(e,s);
-    // The green channel holds contact shade under each rock.
+
+  // Store canopy shade in a separate channel. A gap between stands lets
+  // the exposed material show through without adding any shadow geometry.
+  mask.fillStyle = '#0000d8';
+  for (const [e,s] of cover) {
     mask.beginPath();
-    mask.ellipse(e, s, r, r*.6, heading, 0, Math.PI*2);
-    mask.fillStyle = '#009000';
+    mask.arc(e,s,6,0,2*Math.PI);
     mask.fill();
-    const radius = r*scale, rise = Math.min(1.1,radius*(.38 + .28*random()));
-    const top = [x,height(x,z)+rise,z];
-    const base = [], rim = [];
-    const facets = 5 + Math.floor(3*random());
-    const sin = Math.sin(heading), cos = Math.cos(heading);
-    stone.setHex(0x78695d).lerp(pale, random());
-    for (let i=0; i<facets; i++) {
-      const a = (i + .32*random()) * Math.PI*2/facets;
-      const u = radius*Math.cos(a)*(.8+.2*random()), v = radius*Math.sin(a)*.58;
-      const dx = u*cos-v*sin, dz = u*sin+v*cos;
-      const k = .45+.4*random();
-      base.push([x+dx,height(x+dx,z+dz)-.24,z+dz]);
-      rim.push([x+dx*k,height(x+dx*k,z+dz*k)+rise*(.58+.37*random()),z+dz*k]);
-    }
-    for (let i=0; i<facets; i++) {
-      const j = (i+1)%facets;
-      facet(top,rim[j],rim[i],1);
-      facet(rim[i],rim[j],base[j],.81);
-      facet(rim[i],base[j],base[i],.74);
-    }
   }
-  for (const [id, angle, ring] of areas) {
-    if (angle !== null && angle < 52) continue;
-    // Keep neighbouring slopes stable when one outline changes.
-    seed = 2167;
-    for (const c of id) seed = Math.imul(seed, 31) + c.charCodeAt(0);
-    const east = ring.map(p => p[0]), south = ring.map(p => p[1]);
-    const endE = Math.max(...east), endS = Math.max(...south);
-    const step = angle === null ? 23 : 15;
-    for (let i=Math.min(...east); i<endE; i+=step) {
-      for (let j=Math.min(...south); j<endS; j+=step) {
-        const e = i+step*random(), s = j+step*random();
-        const [x,z] = surveyToScene(e,s);
-        const dx = height(x+1,z)-height(x-1,z), dz = height(x,z+1)-height(x,z-1);
-        const grade = Math.hypot(dx,dz);
-        if (grade < .4) continue;
-        // Broken runs of ledges follow contours. Test each block's entire
-        // radius against circulation and building footprints.
-        const yaw = Math.atan2(-dx,dz) + (random()-.5)*.45;
-        const cos = Math.cos(yaw), sin = Math.sin(yaw);
-        const r = 1.8 + 2.7*random();
-        if (!clear(e,s,ring,r+.45)) continue;
-        ledge(e,s,r,yaw);
-        const blocks = 2 + Math.floor(random()*5);
-        for (let k=0; k<blocks; k++) {
-          const along = (k % 2 ? 1 : -1)*r*(.68 + random()*.55 + (k>=4 ? 1 : 0));
-          const cross = r*(k===2 || k===3 ? .38+random()*.44 : random()*.52-.26);
-          const ex = e+cos*along-sin*cross, sz = s+sin*along+cos*cross;
-          const size = r*(.32 + random()*.65);
-          if (clear(ex,sz,ring,size+.45)) ledge(ex,sz,size,yaw + (random()-.5)*.8);
+  for (const [key,w,line] of faces) {
+    const dark = key === 'C275' || key === 'C2';
+    const pale = new THREE.Color(dark ? 0x98948c : 0xb5afa4);
+    const ring = areas.find(([id]) => id === '7NE-C/' + key)[2];
+    for (let k=1; k<line.length; k++) {
+      const [e,s] = line[k-1], [u,v] = line[k];
+      const length = Math.hypot(u-e,v-s);
+      const dx = (u-e)/length, dz = (v-s)/length;
+      // On wider cuts, step the surface in staggered, broken courses.
+      const courses = Math.max(1,Math.round(w/4.6));
+      const span = w/courses;
+      for (let j=0; j<courses; j++) {
+        let run = [];
+        function finish() {
+          if (run.length >= 3) {
+            for (let i=0; i<run.length; i++) {
+              const row = run[i];
+              if (!i || i===run.length-1) {
+                for (const p of row) p[1] = height(p[0],p[2])-.18;
+              }
+              if (!i) continue;
+              const last = run[i-1];
+              stone.setHex(dark ? 0x605d58 : 0x807467).lerp(pale, .15 + .7*random());
+              for (let t=1; t<row.length; t++) {
+                const light = t === 2 ? 1 : .79;
+                facet(last[t-1],last[t],row[t-1],light);
+                facet(last[t],row[t],row[t-1],light*(.87 + .2*random()));
+              }
+            }
+          }
+          run = [];
         }
+        const steps = Math.ceil(length/1.7);
+        for (let i=0; i<=steps; i++) {
+          // Break up parallel seams while keeping the footprint inside
+          // the clearance envelope checked for each cross-section.
+          const along = (i + (i && i < steps ? random()*.8-.4 : 0))*length/steps;
+          const across = span*(j+.5-courses/2);
+          const a = e+dx*along-dz*across, b = s+dz*along+dx*across;
+          if (!clear(a,b,ring,span*.52+.35)) {
+            finish();
+            continue;
+          }
+          const tilt = height(...surveyToScene(a-dz,b+dx)) > height(...surveyToScene(a+dz,b-dx));
+          const rise = .18 + .9*random();
+          const skew = (random()-.5)*.18;
+          const offsets = [-.5, -.34+.24*random()+skew, .1+.24*random()+skew, .5];
+          run.push(offsets.map((offset,t) => {
+            const [x,z] = surveyToScene(a-dz*offset*span,b+dx*offset*span);
+            const relief = t===0 || t===3 ? -.2 : ((t===1)===tilt ? rise : rise*.62);
+            return [x,height(x,z)+relief,z];
+          }));
+        }
+        finish();
       }
     }
   }
