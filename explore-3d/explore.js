@@ -19,6 +19,7 @@ import {
 import { addConnections, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
+import { addStopCanopies } from './landmarks/stop-canopies.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
@@ -2409,6 +2410,7 @@ async function boot() {
     getGroundY,
     surveyToScene,
   });
+  addStopCanopies(THREE, lower, surfaces);
   const naUc = createNaUcLandmarks(THREE, {
     campusData,
     getGroundY,
