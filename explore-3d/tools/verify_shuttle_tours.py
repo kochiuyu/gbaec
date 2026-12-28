@@ -729,7 +729,7 @@ def verify_outdoor_art(page, press):
         "shaw-terrace", "na-confucius", "na-tang", "na-universe",
         "lws-harmony", "na-clock", "shaw-sun", "uc-glorious", "uc-om",
         "uc-cosmos", "uc-release", "shho-home", "cc-zhong",
-        "cc-lao", "ics-li", "gate", "integration",
+        "cc-lao", "cc-couplet", "ics-li", "gate", "integration",
     ]
     for key in ids:
         press("#drawer-toggle")
@@ -757,6 +757,16 @@ def verify_outdoor_art(page, press):
           const clean = !nearWall(p.x,p.z,feet,p.y)
             && (!solidWall(...sceneToSurvey(p.x,p.z),.22) || surfaces.inPassage(p.x,p.z,feet))
             && Math.abs(surfaces.walk(p.x,p.z,feet)-feet) < .02;
+          if (state.waypointId === 'cc-couplet') {
+            const [x,z] = surveyToScene(564.36,2276.47);
+            const h = surfaces.terrain(x,z);
+            if (!nearWall(x,z,h,h+1.62)) throw Error('Missing Palm Garden plinth');
+            for (let s=2272; s<=2279; s+=.1) {
+              const [u,v] = surveyToScene(560.7,s);
+              const y = surfaces.height(u,v);
+              if (nearWall(u,v,y,y+1.62)) throw Error('Blocked lakeside path');
+            }
+          }
           if (state.waypointId === 'gate') {
             // The two pier footprints flank the arch. The central aisle
             // and both parallel paths must be open at eye level.
