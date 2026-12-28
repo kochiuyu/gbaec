@@ -29,6 +29,18 @@ def instrument(route):
         runtime.scene.add(highwayRoot);
         window.highwayFaces = ['highway-skirts', 'highway-asphalt'].map(n => highwayRoot.getObjectByName(n));
     """)
+    # Preserve the two original meshes before static batching combines
+    # the podium with trim, roof screens and the rest of the hospital.
+    script = script.replace("runtime.scene.add(landmarkRoot, harbourRoot);", """
+        runtime.scene.add(landmarkRoot, harbourRoot);
+        window.medicalDeck = ['medical-podium', 'medical-podium-wall'].map(name => {
+          const source = landmarkRoot.getObjectByName(name);
+          source.updateWorldMatrix(true, false);
+          const part = new THREE.Mesh(source.geometry, new THREE.MeshBasicMaterial({side: THREE.DoubleSide}));
+          part.matrixWorld.copy(source.matrixWorld);
+          return part;
+        });
+    """)
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
             surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey,
@@ -414,6 +426,27 @@ def verify_startup_geometry(page):
           for (const attr of ['position', 'normal', 'uv']) {
             const a = original.attributes[attr].array, b = expanded.attributes[attr].array;
             if (a.length !== b.length || a.some((x, i) => x !== b[i])) throw Error('Rounded box ' + attr);
+          }
+        }
+        // The driving surface passes over the northeast lip. At the
+        // station-side bend people pass below the slab, outside its footing.
+        const [deck, footing] = window.medicalDeck;
+        const ray = new THREE.Raycaster();
+        for (const [east, south, kind] of [
+          [761.32, 2365.40, 'campus-roads'],
+          [760.94, 2365.58, 'campus-curbs'],
+          [631.82, 2429.98, 'campus-sidewalks'],
+        ]) {
+          const [x, z] = surveyToScene(east, south);
+          const y = surfaces.height(x, z, Infinity, kind);
+          ray.set(new THREE.Vector3(x, 100, z), new THREE.Vector3(0, -1, 0));
+          const hits = ray.intersectObject(deck, false);
+          if (!Number.isFinite(y) || hits.length < 2) throw Error('Missing hospital crossing ' + kind);
+          if (kind === 'campus-sidewalks') {
+            if (hits.at(-1).point.y - y < 2.1 || ray.intersectObject(footing, false).length)
+              throw Error('Station pavement blocked by hospital podium');
+          } else if (y < hits[0].point.y + 0.01) {
+            throw Error('Hospital ramp below deck at ' + kind);
           }
         }
         const { scene, renderer } = window.mapRuntime;

@@ -2781,8 +2781,10 @@ function roadProfile(frames, getGroundY, opts) {
     const length = frames.at(-1).dist;
     for (const { frame, h } of samples) {
       const approach = Math.max(0, 16 - frame.dist);
-      const exit = Math.min(7.5, Math.max(0, frame.dist - (length - 12)));
-      h.deck = Math.max(h.deck, top - 0.1 * approach - (top - MEDICAL_CIRCLE_Y) * exit / 7.5);
+      // Clear the northeast corner with the full carriageway before
+      // descending. Keep the same 4.5-unit level join at the roundabout.
+      const exit = Math.min(1, Math.max(0, frame.dist - (length - 10.5)) / 6);
+      h.deck = Math.max(h.deck, top - 0.1 * approach - (top - MEDICAL_CIRCLE_Y) * exit);
     }
   }
   if (opts.firstBridge) {
