@@ -95,36 +95,91 @@ function buildStaffClub(THREE, mats, getGroundY) {
   });
 }
 
+// CUHK campus photos 62–64. A and B have projecting balconies with
+// open steel rails. C has a deeper stack of galleries on the downhill
+// elevation, while its approach reaches the opposite stair bay.
 function buildQuarters(THREE, mats, getGroundY, site) {
-  const wall = new THREE.MeshStandardMaterial({ color: 0xe7d7b8 });
+  const wall = new THREE.MeshStandardMaterial({ color: 0xefe4ca });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x344045 });
+  const tall = site.floors === 3;
   return buildHillsideHall(THREE, mats, getGroundY, site, wall, (face, span, h, i) => {
-    if (span < 3.4) return;
-    const long = span > 7;
-    const count = Math.max(1, Math.floor(span/2.45));
-    const step = (span-.32)/count;
+    const front = i === site.front;
+    const entry = i === 6;
     const pitch = h/site.floors;
-    box(THREE, face, span, .24, .27, mats.stone, 0, h-.08, .1);
-    for (let f = 0; f < site.floors; f++) {
-      const y = pitch * (f+.56);
-      if (f > 0) box(THREE, face, span, .086, .13, mats.cream, 0, pitch*f, .07);
-      for (let j = 0; j < count; j++) {
-        const x = step*(j-(count-1)/2);
-        if (i === 6 && !f && Math.abs(x-site.doorX) < 1.63) continue;
-        const w = long ? 1.39 : .69;
-        box(THREE, face, w, .95, .06, mats.glassDark, x, y, .04, false);
-        box(THREE, face, w+.13, .09, .23, mats.cream, x, y+.49, .1);
-        box(THREE, face, .06, .96, .07, mats.cream, x, y, .09, false);
-        if (long) box(THREE, face, .42, .3, .28, mats.metal, x+.48, y-.38, .15, false);
+    const panel = (w, height, d, mat, x, y, z, cast = false) =>
+      box(THREE, face, w, height, d, mat, x, y, z, cast);
+    const bay = tall ? 4.4 : 2.22;
+    const width = tall ? 5.74 : 3.7;
+    const depth = tall ? 1.47 : 1.18;
+    panel(span, .16, .26, mats.stone, 0, h-.04, .085);
+    panel(span, .075, .28, mats.cream, 0, h-.15, .1);
+    if (span < 3.4) return;
+
+    function windowBay(x, y, w, height, panes) {
+      panel(w, height, .06, mats.glassDark, x, y, .04);
+      panel(w+.12, .075, .19, mats.tileWhite, x, y-height/2, .08);
+      panel(w, .04, .06, mats.metal, x, y+height*.23, .085);
+      for (let j = 1; j < panes; j++) {
+        panel(.045, height, .055, mats.cream, x + w*(j/panes-.5), y, .09);
       }
     }
-    if (i !== 6) return;
-    door(THREE, face, mats, site.doorX, site.sill-.04, 1.6, mats.cream);
-    if (site.floors === 2) {
-      const x = 2.22;
-      box(THREE, face, 3.66, .17, 1.24, mats.cream, x, pitch, .6);
-      box(THREE, face, 3.66, .56, .09, mats.cream, x, pitch+.31, 1.17);
-      for (const side of [-1,1]) box(THREE, face, .09, .56, 1.18, mats.cream, x+side*1.78, pitch+.31, .59);
+
+    if (front) {
+      panel(width+.38, .14, depth+.15, mats.cream, bay, h-.1, depth/2, true);
+      for (let f = 0; f < site.floors; f++) {
+        const y = f*pitch;
+        windowBay(bay, y+pitch*.5, width-.32, pitch*.76, tall ? 7 : 5);
+        if (!f) continue;
+        panel(width, .16, depth, mats.cream, bay, y, depth/2, true);
+        if (!tall) {
+          for (let j = -2; j <= 2; j++) panel(.045, .59, .045, steel, bay+j*width/4, y+.36, depth);
+          for (const dy of [.26,.45,.65]) {
+            panel(width, .04, .04, steel, bay, y+dy, depth);
+            for (const side of [-1,1]) panel(.04, .04, depth, steel, bay+side*width/2, y+dy, depth/2);
+          }
+        } else {
+          panel(width, .49, .12, wall, bay, y+.31, depth-.06);
+          panel(width, .055, .16, mats.stone, bay, y+.58, depth-.06);
+        }
+      }
+      if (tall) {
+        // Continue the recessed plinth and gallery returns to the same
+        // hillside footing as the main wall, including the low corner.
+        const hall = face.parent;
+        const drop = Math.max(.85, hall.position.y - hall.userData.ground.minY + .7);
+        panel(width, drop, depth-.1, mats.stone, bay, -drop/2, depth/2);
+        panel(width, .14, depth, wall, bay, .07, depth/2);
+        for (const side of [-1,1]) {
+          panel(.16, h+drop, depth, wall, bay+side*width/2, (h-drop)/2, depth/2, true);
+        }
+      }
     }
+
+    // The short gables have narrow lights. Keep the low approach and
+    // the openings below the balcony free of projecting air conditioners.
+    const count = Math.max(1, Math.floor(span/2.45));
+    const step = (span-.32)/count;
+    for (let f = 0; f < site.floors; f++) {
+      const y = pitch*(f+.55);
+      if (f) panel(span, .07, .11, mats.cream, 0, pitch*f, .06);
+      for (let j = 0; j < count; j++) {
+        const x = step*(j-(count-1)/2);
+        if (front && Math.abs(x-bay) < width/2+.87) continue;
+        if (entry && !f && Math.abs(x-site.doorX) < 1.63) continue;
+        const wide = span > 7 && !tall;
+        const w = wide ? 1.52 : .94;
+        const mid = y + (entry && !f ? site.sill : 0);
+        windowBay(x, mid, w, wide ? 1.26 : 1.03, wide ? 3 : 2);
+        if (span > 7 && (j+f)%2 === 0) {
+          panel(.46, .3, .29, mats.metal, x+.24, mid-.56, .14);
+          panel(.34, .19, .035, mats.slate, x+.24, mid-.56, .29);
+        }
+      }
+    }
+    if (front || entry) {
+      for (const side of [-1,1]) panel(.07, h-.16, .09, mats.cream, side*(span/2-.17), h/2, .09);
+    }
+    if (entry) door(THREE, face, mats, site.doorX, site.sill-.04, 1.6, mats.cream);
   });
 }
 
