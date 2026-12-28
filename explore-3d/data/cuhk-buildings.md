@@ -34,6 +34,47 @@ complex. Several entries can therefore share one 3D model.
   small roof visible in [Lands Department imagery](https://www.hkmapservice.gov.hk/).
   The image alone cannot establish the room number.
 
+## Nine locations outside the interactive directory
+
+These labels come from the sources below. Their presence on the 3D map does
+not imply a separate CUHK directory ID or a verified public entrance.
+Simplified forms are local conversions of Traditional text. For example,
+the [Simplified faculty page](https://www.sci.cuhk.edu.hk/zh-hans/faculty/contact-us/)
+still prints the two wing names in Traditional characters.
+
+| Place | Traditional | Simplified | What CUHK confirms |
+| --- | --- | --- | --- |
+| Charles Kuen Kao Building | 高錕樓 | 高锟楼 | [Faculty of Science](https://www.sci.cuhk.edu.hk/faculty/contact-us/) office G43 in the north wing. See also the [Chinese campus plan](https://www.cuhk.edu.hk/chinese/images/campus/campus-map.pdf). |
+| Ma Lin Building | 馬臨樓 | 马临楼 | [Faculty directory](https://www.sci.cuhk.edu.hk/zh-hant/faculty/contact-us/) lists Chemistry in G59. Both wings appear on the [English plan](https://www.cuhk.edu.hk/english/images/campus/campus-map.pdf). |
+| Science Centre Lecture Theatres | 科學館演講廳 | 科学馆演讲厅 | A group label for the [five rooms](https://www.avsu.cuhk.edu.hk/en/classroom_service/middle_level_rooms/3/) under [科學館](https://www.avsu.cuhk.edu.hk/zh-hant/classroom_service/middle_level_rooms/3/). Keep the original route key and both approaches. |
+| Choi Kai Yau Residence | 蔡繼有宿舍 | 蔡继有宿舍 | [United College hostel and north entrance](https://www.cpr.cuhk.edu.hk/en/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/), also in the [Chinese release](https://www.cpr.cuhk.edu.hk/tc/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/). |
+| Mona Shaw Hall | 逸夫堂 | 逸夫堂 | Shaw College's [English](https://www.shaw.cuhk.edu.hk/en/content/buildings_facilities) and [Chinese](https://www.shaw.cuhk.edu.hk/zh/content/buildings_facilities) canteen announcement names the [new hostel](https://www.cdo.cuhk.edu.hk/portfolio/student-hostel-at-shaw-college/). |
+| Centralised General Research Laboratory Complex (Block 2) | 綜合科研實驗大樓（第2座） | 综合科研实验大楼（第2座） | [Bilingual project record](https://www.cdo.cuhk.edu.hk/portfolio/centralised-general-research-laboratory-complex-block-2/) lists work in progress. Its illustrations show the planned building. |
+| Dangerous Goods Stores | 危險品貯存庫 | 危险品贮存库 | Descriptive name for the [restricted compound](https://www.cdo.cuhk.edu.hk/portfolio/construction-of-new-dg-stores-for-compressed-gases-on-campus/). CUHK calls the project “Construction of New DG Stores for Compressed Gases on Campus”. |
+| Lions Pavilion | 獅子亭 | 狮子亭 | [Chung Chi Campus Newsletter, PDF page 8](https://www.ccc.cuhk.edu.hk/attachment/publication/1789746182IsfJa.pdf#page=8) confirms the lakeside site and 2026 refurbishment. The credited pavilion photo is the right-hand photograph on this page, encoded in sRGB for display. |
+| Feng Yu Building | 風雩樓 | 风雩楼 | The [college](https://cwchu.cuhk.edu.hk/tc/about-cw-chu-college/college-premises/) identifies the central block and [explains the name](https://cwchu.cuhk.edu.hk/about-cw-chu-college/college-premises/feng-yu-building/). |
+
+For H5, the [completed project](https://www.cdo.cuhk.edu.hk/portfolio/art-museum-of-the-chinese-university-of-hong-kong-lo-kwee-seong-pavilion/)
+and CUHK's subsequent Chinese press release use 羅桂祥閣. Retain the
+interactive directory's spelling 羅桂祥館 as a search alias.
+
+## Place photographs
+
+Photographs load on selection. Run `node tools/verify_place_photos.mjs`
+to check coverage and credits. Use `--urls` for the remote image inventory.
+[InnoPort](https://www.cdo.cuhk.edu.hk/portfolio/cuhk-innoport-at-inter-university-hall/)
+shows the reception, and [Li Koon Chun Hall](https://www.avsu.cuhk.edu.hk/en/classroom_service/lower_level_rooms/6/)
+shows its own third-floor theatre.
+
+For sites lacking a verified recent ground photograph, `aerial` stores the
+centre and square width in zoom-20 Web Mercator world pixels (256 pixel
+tiles). To update it, convert the harbour origin to EPSG:2326, add survey
+east and subtract survey south, then project the resulting point to XYZ.
+Tiles load directly with [Lands Department attribution](https://api.portal.hkmapservice.gov.hk/disclaimer).
+Acquisition dates may differ. The images show the site, without certifying
+construction status, a door, the identity of the trackside room or the
+exact office at the [Estates location](https://emo.cuhk.edu.hk/emo-frontdesk/).
+
 ## Updating the map
 
 `survey` is east and south in metres in the local HK1980 grid used by

@@ -1,9 +1,11 @@
 // node tools/verify_place_photos.mjs [--urls]
 // No network required. --urls emits the list for an independent download check.
+import { existsSync } from 'node:fs';
+import { arrivalGuide } from '../building-entrances.js';
 import assert from 'node:assert/strict';
 import { buildings } from '../building-directory.js';
 import { placeId } from '../building-planner.js';
-import { photosFor } from '../building-photos.js';
+import { aerialTiles, photosFor } from '../building-photos.js';
 import { simplify } from '../language.js';
 import views from '../data/cuhk-place-photos.json' with { type: 'json' };
 import rooms from '../data/cuhk-classrooms.json' with { type: 'json' };
@@ -17,26 +19,53 @@ for (const name of [p => p.name, p => p.zh, p => simplify(p.zh)]) {
   assert.equal(new Set(names).size, buildings.length);
 }
 assert.equal(simplify('梁銶琚樓'), '梁銶琚楼');
-const urls = new Set();
-let count = 0;
+const urls = new Set(), teaching = new Set(), tiles = new Set();
+let local = 0, aerials = 0;
 for (const key of keys) {
-  const [main, ...classes] = photosFor('place-' + key);
-  for (const item of [main, ...classes]) {
+  const gallery = photosFor('place-' + key);
+  assert(gallery.length, key);
+  for (const item of gallery) {
+    assert(item.credit && item.caption.length === 2 && item.caption.every(Boolean));
+    if (item.aerial) {
+      const coverage = aerialTiles(item.aerial);
+      assert(coverage.length > 0 && coverage.length <= 9);
+      for (const tile of coverage) tiles.add(tile.url);
+      assert.match(item.credit, /Lands Department/);
+      aerials++;
+      continue;
+    }
+    if (item.url.startsWith('./data/')) {
+      assert(existsSync(new URL('../' + item.url, import.meta.url)));
+      assert.match(item.source, /^https:\/\/www\.ccc\.cuhk\.edu\.hk\/.*#page=8$/);
+      local++;
+      continue;
+    }
     const url = new URL(item.url);
     assert.equal(url.protocol, 'https:');
-    assert(item.credit && item.caption.length === 2 && item.caption.every(Boolean));
-    if (url.hostname.endsWith('wikimedia.org')) {
+    if (url.hostname.endsWith('.wikimedia.org')) {
       assert.match(item.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
       assert.notEqual(item.license, undefined);
     } else assert(url.hostname.endsWith('.cuhk.edu.hk'), item.url);
+    if (item.classroom) {
+      assert.equal(url.hostname, 'www.avsu.cuhk.edu.hk');
+      assert.match(item.source, /classroom_service/);
+      teaching.add(item.url);
+    }
     urls.add(item.url);
   }
-  for (const room of classes) {
-    assert.match(room.url, /^https:\/\/www\.avsu\.cuhk\.edu\.hk\/cache\/img\//);
-    assert.match(room.source, /classroom_service/);
-  }
-  count += classes.length;
 }
-assert.equal(count, 256);
-if (process.argv.includes('--urls')) console.log([...urls].join('\n'));
-else console.log(keys.size, 'places,', count, 'teaching spaces,', urls.size, 'distinct photos');
+assert.equal(teaching.size, 256);
+assert.equal(aerials, 9);
+assert.equal(local, 1);
+assert.deepEqual(photosFor('place-Science Centre Lecture Hall').map(p => p.caption[0]),
+  ['SC L1 (1/F)', 'SC L2 (1/F)', 'SC L3 (1/F)', 'SC L4 (2/F)', 'SC L5 (2/F)']);
+assert.equal(photosFor('place-Li Koon Chun Hall')[0].caption[0], 'LKC LT1 (3/F)');
+const supplemental = buildings.filter(p => p.detail);
+assert.equal(supplemental.length, 9);
+for (const p of supplemental) {
+  assert(p.detail.length === 2 && p.detail.every(Boolean));
+  assert.match(arrivalGuide(placeId(p)), /^https:\/\/[a-z.]+\.cuhk\.edu\.hk\//);
+}
+if (process.argv.includes('--urls')) console.log([...urls, ...tiles].join('\n'));
+else console.log(keys.size, 'places,', teaching.size, 'teaching spaces,', urls.size + local,
+  'distinct photos,', aerials, 'aerial views using', tiles.size, 'tiles');

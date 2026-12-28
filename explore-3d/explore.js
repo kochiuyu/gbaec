@@ -1249,7 +1249,7 @@ function clearBuilding() {
   syncTools();
 }
 
-function focusBuilding(place) {
+function focusBuilding(place, query) {
   setDrawer(false);
   if (state.shuttleOn) setShuttle(false);
   state.mode = 'orbit';
@@ -1273,7 +1273,7 @@ function focusBuilding(place) {
     mapLabels.unshift({ btn, pos, tier: 0, priority: 0 });
   }
   selectedBuilding = btn;
-  placeCard.show(place);
+  placeCard.show(place, query);
   syncTools();
   btn.classList.add('is-selected');
   if (place.parkingId) btn.textContent = 'P';

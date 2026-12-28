@@ -1,5 +1,5 @@
-import { attribute, local, option, t, translated, write } from './language.js';
-import { arrivalGuide, entranceChoices, entranceGuide, entranceNote, tactileGuide } from './building-entrances.js';
+import { attribute, language, local, option, t, translated, write } from './language.js';
+import { guideForArrival, entranceChoices, entranceGuide, entranceNote, tactileGuide } from './building-entrances.js';
 import { campusMap, createPhotos } from './building-photos.js';
 import { areaName, buildingName, buildings, otherName } from './building-directory.js';
 import { nearbyStops, placeId } from './building-planner.js';
@@ -27,9 +27,11 @@ export function createPlaceCard(stops, close, walk, directions, focusBuilding) {
   function arrival() {
     const place = selected;
     write(get('note'), entranceNote(id, door.value));
+    const access = door.value, placeKey = id;
+    const guide = () => guideForArrival(placeKey, access, language);
     const links = [
       ['CUHK map', () => campusMap(place)],
-      ['CUHK facilities', arrivalGuide(door.value) || arrivalGuide(id)],
+      ['CUHK facilities', guide() && guide],
       ['Entrance guide', entranceGuide(id)?.url],
       ['Tactile paths', tactileGuide(id)?.url],
     ];
@@ -59,9 +61,11 @@ export function createPlaceCard(stops, close, walk, directions, focusBuilding) {
   return {
     get entrance() { return id ? door.value : undefined; },
     hide() { photos.clear(); card.hidden = true; id = selected = null; },
-    show(place) {
+    show(place, query) {
       selected = place;
       card.classList.toggle('is-parking', !!place.parkingId);
+      get('detail').hidden = !place.detail;
+      if (place.detail) write(get('detail'), () => local(...place.detail));
       document.getElementById('parking-back').hidden = !place.parkingId;
       get('area').hidden = !!place.parkingId;
       if (place.parkingId) {
@@ -77,7 +81,7 @@ export function createPlaceCard(stops, close, walk, directions, focusBuilding) {
         return;
       }
       id = placeId(place);
-      photos.show(place, id);
+      photos.show(place, id, query);
       nearby();
       write(get('area'), () => [areaName(place), place.code && t('Map code') + ' ' + place.code,
         place.approximate && t('Approximate location')].filter(Boolean).join(' · '));

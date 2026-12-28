@@ -66,7 +66,10 @@ for (const key of ids.filter(entranceGuide)) {
   assert.match(source.url, /^https:\/\/wacc\.osa\.cuhk\.edu\.hk\/accessibility-accessible-entrance-(central|lower|upper)\/$/);
   assert(entranceNote(key).includes(String(source.year)));
 }
-assert.equal(ids.filter(buildingPhoto).length, 151);
+assert.equal(ids.filter(buildingPhoto).length, 150);
+assert.match(buildingPhoto('place-10'), /DSC_1704/);
+assert.match(buildingPhoto('place-77'), /Reception-Innoport/);
+for (const block of [26, 27]) assert.equal(buildingPhoto('place-' + block), null);
 assert.equal(buildingPhoto('place-76'), null);  // Old photo predates the redevelopment.
 assert.match(entranceNote('place-76'), /outside the works site/);
 assert.equal(entranceNote('bus-rail'), null);

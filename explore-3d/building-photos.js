@@ -1,6 +1,6 @@
 // Optional photos are loaded only for the selected place. Place photos stay
 // independent of entrance choices, which may route via a different building.
-import { attribute, language, local, option, write } from './language.js';
+import { attribute, language, local, option, t, write } from './language.js';
 import { buildingPhoto } from './building-entrances.js';
 import { buildingName } from './building-directory.js';
 import views from './data/cuhk-place-photos.json' with { type: 'json' };
@@ -9,22 +9,62 @@ import rooms from './data/cuhk-classrooms.json' with { type: 'json' };
 export function photosFor(id) {
   const key = id.slice('place-'.length);
   const view = views[key];
-  const primary = {
-    url: view?.url || buildingPhoto(id),
-    caption: view?.caption || ['Campus photo', '校園照片'],
-    credit: view?.credit || 'CUHK',
-    source: view?.source,
-    license: view?.license,
-  };
-  const list = [primary];
-  for (const [name, file] of Object.entries(rooms[key]?.photos || {})) {
+  const list = [];
+  const url = view?.url || buildingPhoto(id);
+  if (view?.aerial) {
+    list.push({ ...view, credit: 'Aerial Photograph from Lands Department',
+      source: 'https://api.portal.hkmapservice.gov.hk/disclaimer' });
+  } else if (url) {
+    list.push({ caption: ['Campus photo', '校園照片'], credit: 'CUHK', ...view, url });
+  }
+  if (view?.alternative) list.push({ credit: 'CUHK', ...view.alternative });
+
+  // The theatre pin shares the Science Centre gallery. Show only its five
+  // lecture theatres. Li Koon Chun Hall also opens directly on its own room.
+  const theatres = key === 'Science Centre Lecture Hall';
+  const gallery = rooms[theatres ? '15' : key];
+  for (const [name, file] of Object.entries(gallery?.photos || {})) {
+    if (theatres && !/^SC L[1-5] /.test(name)) continue;
     list.push({
       url: 'https://www.avsu.cuhk.edu.hk/cache/img/' + file,
-      caption: [name, name], credit: 'CUHK',
-      source: 'https://www.avsu.cuhk.edu.hk/en/classroom_service/' + rooms[key].guide,
+      caption: [name, name], credit: 'CUHK', classroom: true,
+      source: 'https://www.avsu.cuhk.edu.hk/en/classroom_service/' + gallery.guide,
     });
   }
   return list;
+}
+
+// Centred crops of Lands Department XYZ imagery. The metadata stores the
+// survey anchor in zoom-20 world pixels and the width of the view in pixels.
+export function aerialTiles([cx, cy, width]) {
+  const left = cx - width / 2, top = cy - width / 2;
+  const tiles = [];
+  for (let x = Math.floor(left / 256); x * 256 < left + width; x++) {
+    for (let y = Math.floor(top / 256); y * 256 < top + width; y++) {
+      tiles.push({ x: x * 256 - left, y: y * 256 - top,
+        url: `https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/${x}/${y}.png` });
+    }
+  }
+  return tiles;
+}
+
+async function loadImage(url) {
+  const img = new Image();
+  img.referrerPolicy = 'no-referrer';
+  img.src = url;
+  await img.decode();
+  return img;
+}
+
+async function loadAerial(view) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = view[2];
+  canvas.setAttribute('role', 'img');
+  const context = canvas.getContext('2d');
+  await Promise.all(aerialTiles(view).map(async ({url, x, y}) => {
+    context.drawImage(await loadImage(url), x, y);
+  }));
+  return canvas;
 }
 
 // The online map searches by site code, so avoid deep-linking shared H4.
@@ -37,9 +77,12 @@ const mapRecords = {
   'United College Water Tower': 'landmarkid=25',
 };
 export function campusMap(place) {
+  const section = language === 'en' ? 'english' : 'chinese';
+  if (['Charles Kuen Kao Building', 'Ma Lin Building'].includes(place.name)) {
+    return 'https://www.cuhk.edu.hk/' + section + '/images/campus/campus-map.pdf';
+  }
   const query = place.code && place.code !== 'H4' ? 'buildingcode=' + encodeURIComponent(place.code)
     : mapRecords[place.routeKey || place.name];
-  const section = language === 'en' ? 'english' : 'chinese';
   return 'https://www.cuhk.edu.hk/' + section + '/campus/cuhk-campus-map.html' + (query ? '?' + query : '');
 }
 
@@ -47,8 +90,9 @@ export function createPhotos() {
   const get = id => document.getElementById('photo-' + id);
   const button = get('open'), dialog = get('dialog'), wait = button.querySelector('.photo-wait');
   const room = document.getElementById('place-room');
-  let place, photos, timer, image;
+  let place, photos, timer, image, request = 0;
   function clear() {
+    request++;
     clearTimeout(timer);
     if (dialog.open) dialog.close();
     image?.remove();
@@ -59,7 +103,7 @@ export function createPhotos() {
     clear();
     const photo = photos[room.selectedIndex];
     const caption = () => local(...photo.caption);
-    const credit = () => photo.credit === 'CUHK' ? local('CUHK', '香港中文大學') : photo.credit;
+    const credit = () => photo.credit === 'CUHK' ? local('CUHK', '香港中文大學') : t(photo.credit);
     const rights = () => photo.license ? ' · CC BY-SA ' + photo.license
       : photo.license === '' ? local(' · Public domain', ' · 公有領域') : '';
     for (const link of [get('credit'), get('source')]) {
@@ -73,25 +117,25 @@ export function createPhotos() {
     write(get('title'), () => buildingName(place));
     write(wait, 'Loading photo…');
     // Skip transient selections when browsing a list with the keyboard.
-    timer = setTimeout(() => {
-      const img = image = new Image();
-      img.decoding = 'async';
-      img.referrerPolicy = 'no-referrer';
-      img.onload = () => {
-        if (image !== img) return;
-        attribute(img, 'alt', () => buildingName(place) + ' · ' + caption());
-        button.prepend(img);
+    const ticket = request;
+    timer = setTimeout(async () => {
+      try {
+        const result = await (photo.aerial ? loadAerial(photo.aerial) : loadImage(photo.url));
+        if (ticket !== request) return;
+        image = result;
+        attribute(image, photo.aerial ? 'aria-label' : 'alt', () => buildingName(place) + ' · ' + caption());
+        button.prepend(image);
         button.disabled = false;
-      };
-      img.onerror = () => {
-        if (image === img) write(wait, 'Photo unavailable');
-      };
-      img.src = photo.url;
+      } catch {
+        if (ticket === request) write(wait, 'Photo unavailable');
+      }
     }, 120);
   }
   room.addEventListener('change', render);
   button.addEventListener('click', () => {
-    get('frame').replaceChildren(image.cloneNode());
+    const enlarged = image.cloneNode();
+    if (image instanceof HTMLCanvasElement) enlarged.getContext('2d').drawImage(image, 0, 0);
+    get('frame').replaceChildren(enlarged);
     dialog.showModal();
   });
   get('close').addEventListener('click', () => dialog.close());
@@ -100,16 +144,27 @@ export function createPhotos() {
   dialog.addEventListener('keydown', event => event.stopPropagation());
   return {
     clear,
-    show(building, id) {
+    show(building, id, query) {
       place = building;
       photos = photosFor(id);
-      room.replaceChildren(option('Main photo', '0'));
-      if (photos.length > 1) {
-        const group = document.createElement('optgroup');
-        attribute(group, 'label', () => local('Classrooms and lecture theatres', '課室及演講廳'));
-        photos.slice(1).forEach((p, i) => group.append(option(p.caption[0], String(i + 1))));
-        room.append(group);
-      }
+      room.replaceChildren();
+      let group;
+      photos.forEach((photo, i) => {
+        if (photo.classroom && i && !photos[0].classroom && !group) {
+          group = document.createElement('optgroup');
+          attribute(group, 'label', () => local('Classrooms and lecture theatres', '課室及演講廳'));
+          room.append(group);
+        }
+        const label = photo.classroom || i ? () => local(...photo.caption)
+          : photo.aerial ? 'Aerial view' : 'Main photo';
+        const choice = option(label, String(i));
+        (group || room).append(choice);
+        // Searching for a specific room (e.g. SC L5) should open its photo.
+        if (query && photo.classroom) {
+          const code = photo.caption[0].split(' (')[0].replace(/\s/g, '').toLowerCase();
+          if (query === code) choice.selected = true;
+        }
+      });
       document.getElementById('place-rooms').hidden = photos.length < 2;
       render();
     },
