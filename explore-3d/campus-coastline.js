@@ -16,6 +16,7 @@
  * orbits never show a rectangular water-plane edge against the sky.
  */
 import * as THREE from 'three';
+import { addNorthHarbour } from './tolo-harbour.js';
 import { addMaOnShan } from './ma-on-shan.js';
 import { instanceRuns } from './static-batch.js';
 
@@ -875,7 +876,10 @@ function oceanColorAt(radius, wave, target) {
 }
 
 function oceanRadius(x, z) {
-  return Math.hypot(x - OCEAN_CX, z - OCEAN_CZ);
+  // Retain the original southern extent while covering Tai Po and
+  // the islands with the same detailed water mesh and near-shore tint.
+  const north = smoothstep(1120, 2120, -z);
+  return Math.hypot((x - OCEAN_CX) * (1 - .29 * north), (z - OCEAN_CZ) * (1 - .19 * north));
 }
 
 function westCoastXAtZ(shoreByZ, z) {
@@ -885,7 +889,9 @@ function westCoastXAtZ(shoreByZ, z) {
   if (z < zNorth) {
     const x0 = shoreByZ[0][0];
     const wobble = Math.sin(z * 0.011) * 38 + Math.sin(z * 0.027 + 1.7) * 16;
-    return x0 - Math.min(2600, (zNorth - z) * 0.42) + wobble;
+    // North of the campus the shore doubles back at the Lam Tsuen
+    // estuary. Extend the water under the surveyed land and islands.
+    return z < -1210 ? -2590 : x0 - (zNorth - z) * .42 + wobble;
   }
   const x1 = shoreByZ[shoreByZ.length - 1][0];
   const wobble = Math.sin(z * 0.01) * 34 + Math.sin(z * 0.024 - 0.8) * 14;
@@ -955,10 +961,13 @@ function buildUnifiedWater(shoreScene, farShores) {
       }
       const radius = oceanRadius(x, z);
       const horizonT = clamp((radius - 2400) / 10800, 0, 1);
-      const wave =
-        0.5 +
-        0.5 * Math.sin(x * 0.085 + z * 0.047) * Math.cos(x * 0.031 - z * 0.062) +
-        0.18 * Math.sin(x * 0.19 - z * 0.14);
+      // Vary the swell phase across the open harbour so the two
+      // short waves don't form a tiled diamond grid from high up.
+      const wave = 0.5 +
+        0.17 * Math.sin(x * 0.085 + z * 0.047 + 2 * Math.sin(z * 0.014)) *
+          Math.cos(x * 0.031 - z * 0.062) +
+        0.12 * Math.sin(x * 0.19 - z * 0.14) +
+        0.09 * Math.cos(x * 0.015 + z * 0.024);
       // Keep the waterline level beneath the bank ribbons. Preserve the
       // colour variation without letting individual wave peaks pierce land.
       const y = WATER_Y + (wave - 0.5) * 0.045 * smoothstep(16, 48, shoreDist);
@@ -1042,7 +1051,6 @@ function oceanVertexOnLand(x, z, shoreByZ) {
 }
 
 function buildHorizonOcean(shoreScene, farShores) {
-  const shoreLines = [shoreScene, ...farShores];
   const shoreByZ = shoreScene.map((p) => p.slice()).sort((a, b) => a[1] - b[1]);
   const rings = 96;
   const segs = 256;
@@ -1073,7 +1081,7 @@ function buildHorizonOcean(shoreScene, farShores) {
         0.5 * Math.sin(x * 0.045 + z * 0.027) * Math.cos(x * 0.018 - z * 0.033);
       // Separate the two depth surfaces throughout the detailed harbour,
       // returning to the original ocean elevation beyond its fade annulus.
-      const clearance = lerp(0.32, 0.04, smoothstep(HARBOUR_FADE_INNER, HARBOUR_WATER_R, radius));
+      const clearance = lerp(0.32, 0.04, smoothstep(HARBOUR_FADE_INNER, HARBOUR_WATER_R, oceanRadius(x, z)));
       const y = WATER_Y - clearance + (wave - 0.5) * 0.018;
       row.push(positions.length / 3);
       positions.push(x, y, z);
@@ -1156,7 +1164,8 @@ function buildLandwardShelf(shoreScene) {
     for (let i = 0; i < cols; i++) {
       let x = xs[i];
       const inCampus = x > -620 && x < 340 && z > -896 && z < 220;
-      if (inCampus || x > coastX - 4) continue;
+      // The north bank terrain takes over beyond the campus.
+      if (inCampus || x > coastX - 4 || (z < -1000 && x > -3100)) continue;
       if (x > coastX - 36) x = coastX - 6;
       const dist = Math.hypot(x - OCEAN_CX, z - OCEAN_CZ);
       const fade = smoothstep(1200, 4200, dist);
@@ -1289,37 +1298,6 @@ function buildMassif(peaks, bounds, step, palette, clip) {
   return geo;
 }
 
-function addNorthBank(group, mats, surveyLine) {
-  const inlandM = 360;
-  const name = 'tolo-north-shore';
-  const inlandPoint = ([e, s], distance) => surveyToScene(e, s - distance);
-  const shore = densify(chaikin(surveyLine, 1), 16);
-  const sea = shore.map(p => inlandPoint(p, -22));
-  const toe = shore.map(p => inlandPoint(p, -4));
-  const crest = shore.map(p => inlandPoint(p, 6));
-  const park = shore.map((p, i) => {
-    const wobble = 18 + 10 * Math.sin(i * 0.17) + 6 * hash2(p[0], p[1]);
-    return inlandPoint(p, wobble + 28);
-  });
-  const inland = shore.map((p, i) => {
-    const wobble = inlandM * (0.72 + 0.28 * hash2(p[0] * 0.1, p[1] * 0.1)) + 16 * Math.sin(i * 0.11);
-    return inlandPoint(p, wobble);
-  });
-  // The harbour grid continues underneath the far bank. Give its smooth
-  // seaward polyline a positive depth margin and a submerged vertical lip
-  // so the visible north waterline follows the ribbon, not the grid cells.
-  const reclamationEdgeY = WATER_Y + 0.26;
-  addMesh(group, ribbonGeometry(sea, toe, reclamationEdgeY, 0.22), mats.reclamation, name + '-reclamation');
-  const lip = mats.reclamation.clone();
-  lip.side = THREE.DoubleSide;
-  addMesh(group, wallGeometry(sea, reclamationEdgeY, WATER_Y - 0.48), lip, name + '-waterline');
-  addMesh(group, wallGeometry(toe, 1.18, WATER_Y - 0.08), mats.mosSeawall, name + '-seawall');
-  addMesh(group, ribbonGeometry(toe, crest, 1.18, 1.32), mats.mosCoping, name + '-coping');
-  addMesh(group, ribbonGeometry(crest, park, 1.32, 1.55), mats.farShore, name);
-  addMesh(group, ribbonGeometry(park, inland, 1.55, 4.4), mats.farShoreDeep, name + '-foothill');
-  return toSceneLine(shore);
-}
-
 // Keep the complete north bank. The wall, sea and distant shelf must
 // all include the observations west of the Science Park podium.
 function westShore(data, southLimit) {
@@ -1330,68 +1308,9 @@ function harbourFacingWestShore(data) {
   return chaikin(densify(westShore(data, 3020), 10), 1);
 }
 
-function northFarShore() {
-  // Plover Cove / Pat Sin Leng coast, kept north of Pak Shek Kok so shallows
-  // hug the far shoreline instead of cutting a band across open harbour.
-  return [
-    [1180, 120],
-    [1420, -60],
-    [1780, -220],
-    [2140, -340],
-    [2520, -300],
-    [2880, -140],
-    [3334, -31],
-  ];
-}
-
-function shoreSouthAtEast(line, east) {
-  if (east <= line[0][0]) return line[0][1];
-  if (east >= line[line.length - 1][0]) return line[line.length - 1][1];
-  for (let i = 0; i < line.length - 1; i++) {
-    const a = line[i];
-    const b = line[i + 1];
-    const minE = Math.min(a[0], b[0]);
-    const maxE = Math.max(a[0], b[0]);
-    if (east < minE || east > maxE) continue;
-    const t = (east - a[0]) / ((b[0] - a[0]) || 1e-9);
-    return lerp(a[1], b[1], clamp(t, 0, 1));
-  }
-  return line[0][1];
-}
-
 function addHorizon(group, mats, data) {
   const farEast = addMaOnShan(group, data, surveyToScene, SCALE, mats.hillNear);
-  const northShore = northFarShore();
-  const farNorth = addNorthBank(group, mats, northShore);
-
-  const pslPeaks = [
-    { e: 620, s: -780, h: 590, base: 70, rx: 280, rz: 300 },
-    { e: 760, s: -752, h: 529, base: 68, rx: 210, rz: 270 },
-    { e: 890, s: -798, h: 543, base: 68, rx: 210, rz: 270 },
-    { e: 1020, s: -762, h: 522, base: 66, rx: 205, rz: 260 },
-    { e: 1145, s: -808, h: 508, base: 64, rx: 205, rz: 260 },
-    { e: 1270, s: -768, h: 489, base: 62, rx: 200, rz: 250 },
-    { e: 1395, s: -802, h: 513, base: 62, rx: 205, rz: 260 },
-    { e: 1520, s: -762, h: 511, base: 62, rx: 230, rz: 270 },
-    { e: 1080, s: -780, h: 455, base: 90, rx: 720, rz: 240 },
-    { e: 900, s: -740, h: 390, base: 80, rx: 460, rz: 220 },
-    { e: 1280, s: -750, h: 400, base: 80, rx: 460, rz: 220 },
-    { e: 760, s: -420, h: 150, base: 28, rx: 340, rz: 260 },
-    { e: 1180, s: -380, h: 132, base: 26, rx: 380, rz: 250 },
-    { e: 1580, s: -460, h: 118, base: 22, rx: 320, rz: 230 },
-    { e: 980, s: 80, h: 72, base: 16, rx: 360, rz: 240 },
-    { e: 1320, s: -40, h: 64, base: 14, rx: 340, rz: 220 },
-    { e: 420, s: -620, h: 210, base: 24, rx: 260, rz: 280 },
-    { e: 280, s: -280, h: 90, base: 16, rx: 220, rz: 200 },
-  ];
-  const psl = buildMassif(
-    pslPeaks,
-    { e0: -40, e1: 2280, s0: -1420, s1: 500 },
-    22,
-    { near: 0x45685c, valley: 0x3a564c, peak: 0x6f8a80, haze: 0x849aa4, hazeAmt: 0.18, minH: 16 },
-    (east, south) => 1 - smoothstep(shoreSouthAtEast(northShore, east) - 110, shoreSouthAtEast(northShore, east) - 24, south)
-  );
-  keepHorizonVisible(addMesh(group, psl, mats.hillFar, 'pat-sin-leng-ridge'));
+  const banks = addNorthHarbour(group, surveyToScene, SCALE);
 
   const shaTin = buildMassif(
     [
@@ -1404,32 +1323,6 @@ function addHorizon(group, mats, data) {
     { near: 0x4e6a60, valley: 0x456056, peak: 0x748890, haze: 0x849aa2, hazeAmt: 0.18, minH: 16 }
   );
   keepHorizonVisible(addMesh(group, shaTin, mats.hillFar, 'sha-tin-fo-tan-horizon'));
-
-  const plover = buildMassif(
-    [
-      { e: 2140, s: -620, h: 286, base: 22, rx: 420, rz: 280 },
-      { e: 2480, s: -480, h: 248, base: 20, rx: 380, rz: 260 },
-      { e: 2760, s: -220, h: 196, base: 18, rx: 340, rz: 240 },
-      { e: 1980, s: -180, h: 124, base: 16, rx: 300, rz: 220 },
-    ],
-    { e0: 1680, e1: 3280, s0: -980, s1: 180 },
-    28,
-    { near: 0x45685a, valley: 0x3c5a4e, peak: 0x6b8880, haze: 0x7f96a0, hazeAmt: 0.16, minH: 16 }
-  );
-  keepHorizonVisible(addMesh(group, plover, mats.hillFar, 'plover-cove-hills'));
-
-  const taiPo = buildMassif(
-    [
-      { e: -1680, s: -420, h: 368, base: 28, rx: 520, rz: 380 },
-      { e: -2140, s: 80, h: 318, base: 24, rx: 480, rz: 360 },
-      { e: -1280, s: -860, h: 274, base: 22, rx: 440, rz: 300 },
-      { e: -2460, s: 520, h: 228, base: 18, rx: 400, rz: 320 },
-    ],
-    { e0: -3120, e1: -720, s0: -1280, s1: 980 },
-    36,
-    { near: 0x3f6248, valley: 0x35563e, peak: 0x6a8660, haze: 0x7d9488, hazeAmt: 0.12, minH: 22 }
-  );
-  keepHorizonVisible(addMesh(group, taiPo, mats.hillFar, 'tai-po-cloudy-hill'));
 
   const lionRock = buildMassif(
     [
@@ -1459,7 +1352,7 @@ function addHorizon(group, mats, data) {
   );
   keepHorizonVisible(addMesh(group, westRidge, mats.hillFar, 'needle-hill-west-ridge'));
 
-  return { farEast, farNorth };
+  return { farEast, banks };
 }
 
 export function hideCrudeHarbour(campusRoot) {
@@ -1582,7 +1475,7 @@ export function createCampusCoastline(data, opts = {}) {
   landShelf.renderOrder = 0;
   const farShoreLines = [
     horizon.farEast,
-    horizon.farNorth,
+    ...horizon.banks,
   ].filter((l) => l && l.length).map((line) => densify(line, 18));
   const { geo: waterGeo, bands } = buildUnifiedWater(westWaterShore.length > 2 ? westWaterShore : shore, farShoreLines);
   ensureNorthernHarbourExtent(waterGeo, -1220);

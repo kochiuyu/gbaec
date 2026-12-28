@@ -9,8 +9,8 @@
 import * as THREE from 'three';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { surveyToScene, sceneToSurvey, isParkingRoof } from './campus.js';
-import { LAI_PING_NORTH, LAI_PING_SOUTH, LAI_PING_ARM_HALF, LAI_PING_CENTRE, laiPingLandingY } from './campus-highways.js?roads=5';
-import { pointInHighwayCorridor, MEDICAL_CIRCLE_Y, CHAK_CIRCLE_Y, westJunctionY, taiPoAccessY, chungChiEntryY, mainEntranceY } from './campus-highways.js?roads=5';
+import { LAI_PING_NORTH, LAI_PING_SOUTH, LAI_PING_ARM_HALF, LAI_PING_CENTRE, laiPingLandingY } from './campus-highways.js?roads=6';
+import { pointInHighwayCorridor, MEDICAL_CIRCLE_Y, CHAK_CIRCLE_Y, westJunctionY, taiPoAccessY, chungChiEntryY, mainEntranceY } from './campus-highways.js?roads=6';
 import { medicalPodiumY } from './landmarks/shaw-west.js';
 import { inScienceParkFootprint } from './landmarks/science-park.js';
 

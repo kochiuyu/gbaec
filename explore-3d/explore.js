@@ -29,10 +29,10 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=3';
-import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=19';
-import { createCampusRailway } from './campus-railway.js?station=1';
-import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=5';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=4';
+import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=20';
+import { createCampusRailway } from './campus-railway.js?station=2';
+import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=6';
 import {
   createHarbourCuhkExteriors,
   harbourIdsCoveredByExclusions,
@@ -51,7 +51,9 @@ import {
 } from './landmarks/shaw-west.js';
 import { createScienceParkLandmarks } from './landmarks/science-park.js';
 import * as ScienceParkModule from './landmarks/science-park.js';
-import { createCampusCoastline } from './campus-coastline.js?shore=1';
+import { harbourViews } from './harbour-views.js';
+import { harbourHeight, harbourStart, harbourFloor } from './tolo-harbour.js';
+import { createCampusCoastline } from './campus-coastline.js?shore=2';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
@@ -315,6 +317,8 @@ const SCENIC_PRESET_IDS = [
   'science-park',
   'tolo-cycle',
   'ma-on-shan',
+  'tolo-harbour',
+  'tai-po',
 ];
 
 const CAMPUS_WAYPOINTS = [
@@ -473,6 +477,7 @@ const CAMPUS_WAYPOINTS = [
   },
 ];
 
+CAMPUS_WAYPOINTS.push(...harbourViews);
 const ALL_WAYPOINTS = WAYPOINTS.concat(CAMPUS_WAYPOINTS);
 
 const LABELS = {
@@ -541,10 +546,13 @@ let coastlineRoot = null;
 let cycleTrackRoot = null;
 let fly = null;
 const EXTENT = campusExtent();
-// The terrain grid ends south of the northern Science Park towers.
-// Include the surveyed podium in Map view while retaining Ground view limits.
-const ORBIT_NORTH = Math.min(EXTENT.minZ + 20, ...ScienceParkModule.SCIENCE_PARK_FOOTPRINT
-  .map(([e, s]) => surveyToScene(e, s)[1]));
+const [HARBOUR_WEST,HARBOUR_NORTH] = surveyToScene(-3710,-3330);
+const [HARBOUR_EAST,PAK_SOUTH] = surveyToScene(3500,700);
+const offshore = (x,z) => z < PAK_SOUTH || (x < EXTENT.minX && z < EXTENT.minZ);
+const northGround = (x,z) => .55*harbourHeight(...sceneToSurvey(x,z));
+// Beyond the old campus boundary, constrain steps to the actual waterfront
+// surfaces. Choose by position so a walker can cross the seam both ways.
+const northWalk = z => z < EXTENT.minZ + 8;
 const raycaster = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
 const tmpV = new THREE.Vector3();
@@ -702,6 +710,7 @@ function updateCampusFog() {
     sceneKey: state.sceneKey,
     mode: state.mode,
     waypointId: state.waypointId,
+    harbour: offshore(runtime.camera.position.x,runtime.camera.position.z),
     cameraY: runtime.camera.position.y,
   });
 }
@@ -855,10 +864,13 @@ function clampOrbitTarget() {
   const t = controls.target;
   if (state.sceneKey === 'route') {
     const shore = state.waypointId === 'ma-on-shan';
-    const east = shore ? surveyToScene(3510, 0)[0] : EXTENT.maxX - 20;
-    t.x = THREE.MathUtils.clamp(t.x, EXTENT.minX + 20, east);
-    t.z = THREE.MathUtils.clamp(t.z, ORBIT_NORTH, shore ? surveyToScene(0, 3190)[1] : EXTENT.maxZ - 20);
-    const min = isInteriorView() ? 0.4 : Math.max(0.4, surfaces.terrain(t.x, t.z));
+    // Continue north from Science Park without a jump or a mode change.
+    const north = t.z < EXTENT.minZ;
+    const east = shore || north ? HARBOUR_EAST : EXTENT.maxX - 20;
+    t.x = THREE.MathUtils.clamp(t.x, north ? HARBOUR_WEST : EXTENT.minX + 20, east);
+    t.z = THREE.MathUtils.clamp(t.z, HARBOUR_NORTH, shore ? surveyToScene(0,3190)[1] : EXTENT.maxZ - 20);
+    const ground = offshore(t.x,t.z) ? northGround(t.x,t.z) : surfaces.terrain(t.x,t.z);
+    const min = isInteriorView() ? .4 : Math.max(.4,ground);
     t.y = THREE.MathUtils.clamp(t.y, min, Math.max(min, 90));
   } else {
     t.x = THREE.MathUtils.clamp(t.x, -52, 18);
@@ -881,7 +893,7 @@ function configureOrbit() {
   controls.enablePan = !shuttleTour?.following;
   controls.screenSpacePanning = true;
   controls.minDistance = interior ? 0.8 : isOutdoorArt(state.waypointId) ? 2.4 : 6;
-  controls.maxDistance = interior ? 16 : 980;
+  controls.maxDistance = interior ? 16 : (state.flying || waypointById(state.waypointId).harbour ? 2600 : 980);
   controls.minPolarAngle = interior ? 0.08 : .0001;
   controls.maxPolarAngle = interior ? Math.PI * 0.92 : Math.PI * 0.47;
   // Keep the orbit target free to sit on CYT / the lift, which lie well away from the origin.
@@ -1168,7 +1180,7 @@ function campusJumpId(id) {
     'science-park': 'science-park',
     'grand-plaza': 'science-park',
     'cuhk-overview': 'cuhk-overview',
-    tolo: 'tolo-cycle',
+    tolo: 'tolo-harbour',
     'cycle-track': 'tolo-cycle',
     'ma-on-shan': 'ma-on-shan',
   };
@@ -1200,7 +1212,7 @@ function picking(on) {
   syncTools();
   if (on) {
     const wp = walkLandmark();
-    write(walkPreset, wp.id === 'station' ? 'University Station' : wp.title);
+    write(walkPreset, wp.id === 'station' ? 'University Station' : wp.harbour?.walkName || wp.title);
     write(walkPrompt, walkHint);
     walkPreset.focus({ preventScroll: true });
   }
@@ -1219,7 +1231,57 @@ function syncTools() {
   els.mapButton.hidden = orbit;
 }
 
+function harbourPose(start) {
+  const {e,s,h,de,ds} = start;
+  const [x,z] = surveyToScene(e,s);
+  const y = h*.55 + EYE;
+  // On the bridge look uphill toward the tower rather than out to sea.
+  const towardTower = Math.hypot(e+2480,s+1624)<10;
+  const dir = towardTower && de>0 ? -1 : 1;
+  return {pos:[x,y,z],look:[x+de*dir,y+(towardTower ? .11 : 0),z+ds*dir],fov:65};
+}
+
+function pickHarbour(pointer) {
+  const {camera, renderer} = runtime;
+  const rect = renderer.domElement.getBoundingClientRect();
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera({
+    x:2*(pointer.clientX-rect.left)/rect.width-1,
+    y:1-2*(pointer.clientY-rect.top)/rect.height,
+  },camera);
+  if (ray.ray.direction.y >= -.02) return;
+  const point = new THREE.Vector3();
+  let y=4*.55;
+  for (let i=0;i<4;i++) {
+    const d=(y-camera.position.y)/ray.ray.direction.y;
+    if (d<0) return;
+    ray.ray.at(d,point);
+    if (!northWalk(point.z)) return;
+    y = Math.max(northGround(point.x,point.z),surfaces.height(point.x,point.z,Infinity,'promenade'));
+  }
+  const [e,s] = sceneToSurvey(point.x,point.z);
+  const start = harbourStart(e,s,9);
+  if (start) return start;
+  const deck = surfaces.height(point.x,point.z,Infinity,'promenade');
+  if (!Number.isFinite(deck)) return;
+  const line = cycleTrackRoot.userData.centre;
+  let best = Infinity, dir;
+  for (let i=1;i<line.length;i++) {
+    const [x,z]=line[i], [u,v]=line[i-1];
+    const d=Math.hypot(x-point.x,z-point.z);
+    if (d>=best) continue;
+    best=d;
+    dir=new THREE.Vector2(x-u,z-v).normalize();
+  }
+  if (dir) return {e,s,h:deck/.55,de:dir.x,ds:dir.y};
+}
+
 function walkAt(pointer) {
+  const harbour = pickHarbour(pointer);
+  if (harbour) {
+    setMode('walk',{harbour});
+    return;
+  }
   const start = pickPath(THREE, runtime.camera, runtime.renderer.domElement,
     pointer, surveyToScene, pathHeight, solidWall);
   if (!start) {
@@ -1378,7 +1440,8 @@ function addCampusLabel(label) {
     buildingButtons.set(label.place, btn);
   }
   btn.dataset.scene = 'route';
-  btn.dataset.id = label.park || label.estate ? label.id : campusJumpId(label.id);
+  btn.dataset.id = label.park || label.estate || label.harbour ? label.id : campusJumpId(label.id);
+  if (label.harbour) btn.dataset.harbour = label.harbour.range;
   if (label.estate) {
     btn.dataset.estate = label.estate;
     btn.dataset.estateName = label.text;
@@ -1479,6 +1542,10 @@ function buildCampusLabels() {
   }
   for (const { text, pos, tier, roof } of coastlineRoot.userData.estates) {
     push({ id: 'estate-' + roof, text, pos, estate: tier, tier: 2, priority: 20 + tier });
+  }
+  for (const {id,title,harbour} of harbourViews) {
+    if (id === 'tolo-harbour') continue; // already labelled near campus
+    merged.push({id,text:title,harbour,pos:harbour.anchor,tier:2,priority:harbour.range>1800 ? 8 : 18});
   }
   merged.forEach(addCampusLabel);
   // All label anchors are static. Parse and order them just once.
@@ -1589,6 +1656,13 @@ function updateLabels() {
       return;
     }
     const dist = camera.position.distanceTo(pos);
+    if (btn.dataset.harbour && (dist > Number(btn.dataset.harbour)
+        || (btn.dataset.id === 'tai-po' && dist < 170)
+        || (btn.dataset.id === state.waypointId && (dist < 90 || btn.dataset.id === 'tai-po'))
+        || (!offshore(camera.position.x,camera.position.z) && !waypointById(state.waypointId).harbour && dist>900))) {
+      hide();
+      return;
+    }
     if (btn.dataset.estate) {
       const limit = btn.dataset.estate === '1' ? 1050 : 390;
       if (state.waypointId !== 'ma-on-shan' || state.mode !== 'orbit' || (!selected && dist > limit)) {
@@ -1622,7 +1696,7 @@ function updateLabels() {
       return;
     }
     tmpV.copy(pos).project(camera);
-    const maxDist = state.sceneKey === 'corridor' ? 16 : (btn.dataset.campus === '1' ? 1400 : (btn.dataset.interior === '1' ? 42 : 220));
+    const maxDist = Number(btn.dataset.harbour) || (state.sceneKey === 'corridor' ? 16 : (btn.dataset.campus === '1' ? 1400 : (btn.dataset.interior === '1' ? 42 : 220)));
     const visible = dist < maxDist && tmpV.z > -1 && tmpV.z < 1 && Math.abs(tmpV.x) < 1.12 && Math.abs(tmpV.y) < 1.12;
     if (!visible) {
       hide();
@@ -1741,7 +1815,8 @@ function jumpTo(id, { instant = false } = {}) {
   state.playing = false;
   write(els.playBtn, 'Play');
   const useWalk = state.mode === 'walk';
-  const spec = useWalk ? wp.walk : (wp.orbit || wp.walk);
+  const start = useWalk && wp.harbour && harbourStart(...wp.harbour.start);
+  const spec = start ? harbourPose(start) : useWalk ? wp.walk : (wp.orbit || wp.walk);
   const pose = { ...poseFromSpec(spec, wp.t, wp.scene) };
   // Authored orbit coordinates identify exterior views. Time-based indoor
   // cameras and all walking/guide poses retain their original projection.
@@ -1861,7 +1936,9 @@ function setMode(mode, picked) {
     if (start) {
       fly = null;
       state.flying = false;
-      startOutsideBuilding(start);
+      if (start.harbour) {
+        setCameraPose(harbourPose(start.harbour),{updateControls:false});
+      } else startOutsideBuilding(start);
     } else if (!isInteriorView() || state.flying) {
       jumpTo(walkLandmark().id, { instant: true });
     } else {
@@ -1895,7 +1972,8 @@ function protectCamera() {
   const p = camera.position;
   if (isInteriorView() && stationFloor(p.x, p.z)) return;
   const walking = state.mode === 'walk' && !state.flying;
-  const minimum = walking ? surfaces.terrain(p.x, p.z) + EYE : surfaces.cameraFloor(p.x, p.z);
+  const minimum = ((walking && northWalk(p.z)) || offshore(p.x,p.z)) ? northGround(p.x,p.z)+(walking ? EYE : .8)
+    : walking ? surfaces.terrain(p.x, p.z) + EYE : surfaces.cameraFloor(p.x, p.z);
   if (p.y >= minimum) return;
   p.y = minimum;
   if (state.mode === 'orbit') camera.lookAt(controls.target);
@@ -1903,6 +1981,12 @@ function protectCamera() {
 }
 
 function floorHeight(x, z, yHint) {
+  if (state.sceneKey === 'route' && northWalk(z)) {
+    const h = harbourFloor(...sceneToSurvey(x,z),(yHint-EYE)/.55);
+    if (h != null) return h*.55;
+    // The older promenade continues ~550 metres north of the campus DEM.
+    return surfaces.height(x,z,Infinity,'promenade');
+  }
   // Batching moves static meshes out of the walkthrough hierarchy. Use
   // indexed paving outside and keep only the authored lobby and 9/F ray hits.
   const feet = yHint - EYE;
@@ -1930,9 +2014,11 @@ function tryWalk(eye, next) {
 }
 
 function blocked(from, to, floor) {
+  if (!Number.isFinite(floor)) return true;
   if (state.sceneKey === 'route') {
     const feet = from.y - EYE;
     if (Math.abs(floor - feet) > 0.42) return true;
+    if (northWalk(to.z)) return false;
     if (!surfaces.headroom(to.x, to.z, floor, floor + EYE)
       || nearWall(to.x, to.z, floor, floor + EYE)) return true;
     // The authored concourse and lobby have real doorways inside roof rings.
@@ -1961,6 +2047,7 @@ function blocked(from, to, floor) {
 }
 
 function walkBounds(pos) {
+  if (state.sceneKey === 'route' && northWalk(pos.z)) return;
   if (state.sceneKey === 'route') {
     pos.x = THREE.MathUtils.clamp(pos.x, EXTENT.minX + 8, EXTENT.maxX - 8);
     pos.z = THREE.MathUtils.clamp(pos.z, EXTENT.minZ + 8, EXTENT.maxZ - 8);
@@ -1981,6 +2068,7 @@ function stepWalk(dt) {
   if (state.keys.has('KeyD') || state.keys.has('ArrowRight')) ix += 1;
   if (!ix && !iz) {
     const floor = floorHeight(camera.position.x, camera.position.z, camera.position.y);
+    if (!Number.isFinite(floor)) return;
     if (state.sceneKey === 'route') {
       camera.position.y = floor + EYE;
     } else {
@@ -2230,6 +2318,26 @@ function bindUi(routesData) {
     button.addEventListener('click', () => btn.click());
     estates.append(button);
   }
+  const harbourList = document.createElement('li');
+  harbourList.className = 'harbour-list';
+  const views = document.createElement('details');
+  const title = document.createElement('summary');
+  write(title, 'More harbour views');
+  views.append(title);
+  for (const wp of harbourViews) {
+    if (SCENIC_PRESET_IDS.includes(wp.id)) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.id = wp.id;
+    write(button,wp.title);
+    button.addEventListener('click',()=>{
+      jumpTo(wp.id);
+      setDrawer(false);
+    });
+    views.append(button);
+  }
+  harbourList.append(views);
+  els.list.append(harbourList);
   addGroup('Outdoor art', CAMPUS_WAYPOINTS.filter(wp => wp.art));
   addGroup('More places', CAMPUS_WAYPOINTS.filter((wp) => !wp.scenic && wp.id !== 'colleges'));
   addGroup('University Station and Cheng Yu Tung Building', WAYPOINTS);
@@ -2769,7 +2877,9 @@ async function boot() {
   bindUi(routesData);
   bindInput();
   // The station view renders a much smaller part of campus on first load.
-  jumpTo('overview', { instant: true });
+  const viewId = new URLSearchParams(location.search).get('view');
+  const requested = harbourViews.find(view => view.id === viewId);
+  jumpTo(requested?.id || 'overview', { instant: true });
   await loading(10, 'Drawing the map');
 
   const meta = getMeta();

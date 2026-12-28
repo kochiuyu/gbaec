@@ -1625,6 +1625,9 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
           const inlandDist = Math.hypot(inlandEast - edgeEast, inlandSouth - edgeSouth) || t.step;
           const delta = (yEdge - yIn) * (dist / inlandDist);
           y = yEdge + Math.max(-12, Math.min(12, delta));
+          // The north-west extrapolation crosses the incoming Pak Shek
+          // Kok road. Match the flat infill here, outside the survey only.
+          if (east <= -430 && south <= 780) y = Math.min(y, 0);
         }
       }
       positions.push(x, y, z);

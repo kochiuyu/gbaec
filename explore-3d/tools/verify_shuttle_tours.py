@@ -805,6 +805,7 @@ def verify_startup_geometry(page):
         let reduced = false;
         for (const [x, y, z, tx, tz] of [
           [0, 180, 70, 0, 0], [250, 6, -400, 900, -410], [860, 320, 680, 350, -860],
+          [-1590,225,-1960,-1714,-2298], [260,865,-622,-761,-2067],
           [300, 680, -1100, 220, -900], [-60, 110, 60, -400, -70],
         ]) {
           camera.position.set(x, y, z);
@@ -1182,6 +1183,122 @@ def verify_outdoor_art(page, press):
     print(f'All {len(ids)} outdoor art views, Ground view starts and map returns passed')
 
 
+def verify_tolo_harbour(page, press):
+    """Check rendered surfaces, ground continuity, fly-to limits and translations."""
+    page.evaluate("""async () => {
+      const {harbourFloor,harbourHeight} = await import('./tolo-harbour.js');
+      const {harbourViews} = await import('./harbour-views.js');
+      const {default:data} = await import('./data/tolo-harbour.json',{with:{type:'json'}});
+      const scene = mapRuntime.scene, bank = scene.getObjectByName('tolo-north-bank');
+      const terrain = bank.getObjectByName('tolo-north-terrain');
+      const deck = bank.getObjectByName('tai-po-shore');
+      bank.updateWorldMatrix(true,true);
+      const T = await import('three'), ray = new T.Raycaster();
+      const level = (obj,e,s) => {
+        const [x,z] = surveyToScene(e,s);
+        ray.set(new T.Vector3(x,100,z),new T.Vector3(0,-1,0));
+        return ray.intersectObject(obj,false)[0]?.point.y/.55;
+      };
+      if (!terrain || !deck || data.blocks.length<450) throw Error('North bank incomplete');
+      for (const [e,s] of [[-2440,-1555],[-2831,-1559],[0,-1210],[-1460,-1700]]) {
+        if (Number.isFinite(level(terrain,e,s)) || harbourHeight(e,s)!==0)
+          throw Error('Terrain in open water at '+[e,s]);
+      }
+      for (const [e,s] of [[-2480,-1558],[-2831,-1559]]) {
+        if (!Number.isFinite(level(scene.getObjectByName('tolo-harbour-water'),e,s)))
+          throw Error('Missing water at '+[e,s]);
+      }
+      if (harbourFloor(-2765,-1480)!=null || harbourFloor(-2514,-1661)!=null)
+        throw Error('Open water or tower core walkable');
+      if (!(level(deck,-2514,-1661)>32)) throw Error('Lookout missing');
+      if (Math.abs(level(deck,-2831,-1559)-4.31)>.08) throw Error('Missing river deck');
+      // Follow the same ramp up and back down through all stacked turns.
+      let feet=7.63;
+      for (let i=0;i<=1440;i++) {
+        const u=1-Math.abs(i-720)/720, a=.8+u*5.5*Math.PI, r=14.98-6.9*u;
+        const h=harbourFloor(-2514+r*Math.cos(a),-1661+r*Math.sin(a),feet);
+        if (!Number.isFinite(h) || Math.abs(h-feet)>.44 || Math.abs(h-7.63-14.8*u)>.3)
+          throw Error('Lookout ramp level at '+[u,h,feet]);
+        feet=h;
+      }
+      // The old extrapolated campus rim used to bury the western approach.
+      const rim=scene.getObjectByName('cuhk-terrain');
+      for (const [e,s] of [[-473,722],[-470,727],[-459.2,741.2]]) {
+        if (!(level(deck,e,s)>level(rim,e,s))) throw Error('Buried approach at '+[e,s,level(deck,e,s),level(rim,e,s)]);
+      }
+      if (railLine[0].x>surveyToScene(-3470,-1045)[0]) throw Error('Short East Rail line');
+      for (const [e,s] of [[-3184,-1034],[-3142,-1032],[-2900,-981],[-220,640]]) {
+        const [x,z]=surveyToScene(e,s);
+        const closest=railLine.reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a);
+        const [u,v]=sceneToSurvey(closest.x,closest.z);
+        if (!(Math.hypot(e-u,s-v)<5 && level(deck,u,v)-closest.y/.55>6))
+          throw Error('East Rail clearance at '+[e,s,u,v,level(deck,u,v),closest.y/.55]);
+      }
+      let prev=data.cycle[0], y=harbourFloor(...prev), distance=0;
+      for (const p of data.cycle.slice(1)) {
+        const dx=p[0]-prev[0], dz=p[1]-prev[1], length=Math.hypot(dx,dz);
+        distance+=length;
+        const count=Math.ceil(3*length);
+        for(let i=1;i<=count;i++) {
+          const e=prev[0]+dx*i/count, s=prev[1]+dz*i/count;
+          const h=harbourFloor(e,s);
+          if (!Number.isFinite(h) || Math.abs(h-y)>.18) throw Error('Cycle gap at '+[e,s,h,y]);
+          y=h;
+        }
+        prev=p;
+      }
+      if (distance<5500) throw Error('Incomplete cycleway');
+      // Step across both the original walking limit and the Science Park
+      // joint. A visible red strip alone does not make a surface walkable.
+      const track=scene.getObjectByName('tolo-harbour-cycle-track').userData.centre;
+      const approach=track.filter(([x,z])=>sceneToSurvey(x,z)[1]<810);
+      const [x,z]=approach[0];
+      const eye=new T.Vector3(x,surfaces.height(x,z,Infinity,'promenade')+1.62,z);
+      const seam=approach.concat(data.cycle.slice(0,9).map(p=>surveyToScene(...p)));
+      for (const [u,v] of seam.concat(seam.slice().reverse())) {
+        const a=eye.x,b=eye.z,n=Math.ceil(Math.hypot(u-a,v-b)/.07);
+        for (let i=1;i<=n;i++) {
+          const dest=eye.clone().set(a+(u-a)*i/n,eye.y,b+(v-b)*i/n);
+          if (!tryWalk(eye,dest)) throw Error('Science Park track blocked at '+sceneToSurvey(dest.x,dest.z));
+        }
+      }
+      const click = selector => document.querySelector(selector).click();
+      for (const {id,orbit} of harbourViews) {
+        __explore.jumpTo(id,{instant:true});
+        frame();
+        const pos=cam.position.clone();
+        if (pos.distanceTo(new T.Vector3(...orbit.pos))>.1) throw Error('Clamped '+id);
+        click('[data-mode="walk"]');
+        click('#walk-preset');
+        frame();
+        const start=cam.position.clone();
+        state.stick.z=1;
+        for (let i=0;i<16;i++) stepWalk(.025);
+        state.stick.z=0;
+        const [e,s]=sceneToSurvey(cam.position.x,cam.position.z);
+        if (state.mode!=='walk' || !(start.distanceTo(cam.position)>1.25)
+            || !(cam.position.y>harbourHeight(e,s)*.55+1.5))
+          throw Error('Invalid waterfront start '+id);
+        click('[data-mode="orbit"]');
+        if (cam.position.distanceTo(pos)>.05) throw Error('Lost return view '+id);
+      }
+    }""")
+    for lang, park, tower in [('zh-Hant','大埔海濱公園','香港回歸紀念塔'),
+                              ('zh-Hans','大埔海滨公园','香港回归纪念塔'),
+                              ('en','Tai Po Waterfront Park','Spiral Lookout Tower')]:
+        page.select_option('#map-language', lang)
+        assert page.locator('#waypoint-list [data-id="tai-po"]').text_content().endswith(park)
+        assert page.locator('#label-layer [data-id="lookout-tower"]').text_content() == tower
+    press('#drawer-toggle')
+    press('#waypoint-list [data-id="tai-po"]')
+    page.wait_for_timeout(1550)
+    page.evaluate("() => {frame(); for(let i=0;i<25;i++) updateLabels()}")
+    press('#label-layer [data-id="lookout-tower"]')
+    assert page.evaluate("state.waypointId==='lookout-tower'")
+    page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
+    print('Tolo Harbour cycleway, labels, 16 views and walking starts passed')
+
+
 def verify(browser, port, mobile):
     size = (390, 844) if mobile else (1280, 800)
     page = browser.new_page(viewport=dict(zip(("width", "height"), size)),
@@ -1243,6 +1360,7 @@ def verify(browser, port, mobile):
     print("Campus view, directions and manual walking passed")
     assert page.evaluate('!corridor.children.length && !corridor.visible')
     verify_startup_geometry(page)
+    verify_tolo_harbour(page, press)
     verify_rock_clearance(page)
     verify_stop_canopies(page)
     verify_surfaces(page)

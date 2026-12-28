@@ -33,9 +33,16 @@ const CAR_COUNT = 9;
 const CAR_PITCH = CAR_LEN + CAR_GAP;
 const TRAIN_HALF_W = 0.90;
 
-/** harbour-dispatch East Rail Line through the CUHK campus window. */
+/** East Rail from Tai Po Market through CUHK. The northern extension
+ * follows the mapped track pair, including the Tai Po Kau tunnel. */
 const EAL_SURVEY = [
-  [-170, 684], [-85, 780], [85, 868], [408, 1077], [577, 1197], [675, 1270],
+  [-3520,-1046], [-3400,-1042], [-3300,-1040], [-3201,-1036],
+  [-3108,-1029], [-2942,-993], [-2817,-955], [-2683,-902], [-2517,-817],
+  [-2310,-694], [-2100,-570], [-1890,-445], [-1684,-323], [-1617,-291],
+  [-1521,-257], [-1324,-225], [-1020,-186], [-843,-177], [-761,-159],
+  [-718,-142], [-662,-112], [-624,-85], [-583,-48], [-531,16], [-495,82],
+  [-472,145], [-418,350], [-377,446], [-346,499], [-314,544], [-279,585],
+  [-232,631], [-170, 684], [-85, 780], [85, 868], [408, 1077], [577, 1197], [675, 1270],
   [721, 1312], [768, 1367], [803, 1413], [838, 1475], [869, 1546], [890, 1620],
   [900, 1670], [906, 1727], [907, 1810], [903, 1849], [892, 1913], [877, 1962],
   [867, 1986], [842, 2031], [820, 2064], [794, 2094], [685, 2199], [643, 2243],
@@ -1409,11 +1416,22 @@ export function createCampusRailway(ThreeLib = THREE, helpers = {}) {
   const group = new ThreeLib.Group();
   group.name = 'cuhk-east-rail';
 
-  const centerline = buildCenterline(toScene, getGroundY);
+  // The campus DEM outside its boundary is below sea level. Use the
+  // northern formation instead, keeping the track level through the bore
+  // and lifting it onto the Tai Po Market viaduct above Nam Wan Road.
+  const formation = (x,z) => {
+    const s = ANCHOR[1]+(z-CYT_SCENE[1])/SCALE;
+    if (s>955) return getGroundY(x,z);
+    const e = ANCHOR[0]+x/SCALE;
+    const grade = 4.25 - 3.85*clamp((s-257)/444,0,1) + 6*clamp((-e-3140)/215,0,1);
+    if (s<717) return grade*SCALE;
+    return Math.max(getGroundY(x,z), grade*SCALE-(s-717)*.012);
+  };
+  const centerline = buildCenterline(toScene, formation);
   const stretches = corridorStretches(centerline);
 
   for (const open of stretches) {
-    addBallastAndFormation(group, open, mats, getGroundY);
+    addBallastAndFormation(group, open, mats, formation);
     addNoiseBarriers(group, open, mats);
   }
   // Bridge the exact cut edges of the two embankments with one shallow

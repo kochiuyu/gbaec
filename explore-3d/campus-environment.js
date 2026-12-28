@@ -982,7 +982,7 @@ function addPakShekKokGround(campusRoot, terrain, minX, maxX, minZ, shoreLimit) 
   }
   rim.sort((a, b) => a.x - b.x);
   if (rim.length < 2) return;
-  const northZ = Math.min(-1220, minZ - 48);
+  const northZ = Math.min(surveyToScene(0,238)[1], minZ - 48);
   const rows = Math.ceil((minZ + 4 - northZ) / 6) + 1;
   const positions = [];
   const colors = [];
@@ -1014,7 +1014,10 @@ function addPakShekKokGround(campusRoot, terrain, minX, maxX, minZ, shoreLimit) 
       // Keep the coastal apron below the promenade (0.32) and
       // provide room for the grass under the cycle racks and shelters.
       const targetY = lerp(inlandY, 0.12, coastT);
-      const y = lerp(rimY - 0.085, targetY, blend);
+      // Ease the old grass infill below the new Pak Shek Kok streets.
+      const [east] = sceneToSurvey(x,z);
+      const join = 1-smoothstep(14, 45, east);
+      const y = lerp(lerp(rimY - 0.085, targetY, blend), .025, join);
       const c = a.color.clone().lerp(b.color, u);
       c.lerp(green.clone().lerp(park, coastT), blend);
       positions.push(x, y, z);
@@ -1829,6 +1832,13 @@ function blendLandwardShelfNearCampus(campusRoot) {
         }
         if (target > y) y = target;
       }
+    }
+    // The Tai Po ground and Tolo Highway now cover this corner.
+    // Keep the old low-detail infill below both carriageways.
+    const [east,south] = sceneToSurvey(x,z);
+    if (south < 884 && east > -640 && east < 188) {
+      const transition = smoothstep(823,884,south);
+      y = lerp(Math.min(y,.06),y,transition);
     }
     if (
       Math.abs(spos.getX(i) - x) > 0.015
@@ -2865,7 +2875,7 @@ export function updateCampusAtmosphere(runtime, view) {
   }
 
   if (wanted) {
-    const far = cameraY > 70 || String(view.waypointId || '').startsWith('cuhk')
+    const far = view.harbour || cameraY > 70 || String(view.waypointId || '').startsWith('cuhk')
       || ['yia', 'chungchi', 'mall', 'colleges', 'science-eng', 'new-asia', 'united-shaw', 'science-park', 'tolo-cycle', 'ma-on-shan'].includes(view.waypointId);
     const haze = view.sunlight.haze;
     if (far) scene.fog = new THREE.FogExp2(haze, cameraY > 180 ? 0.000145 : 0.00019);

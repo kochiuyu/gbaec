@@ -11,7 +11,7 @@ const path = 0xe2d8c3;
 
 // One repeating bay per storey. Mipmaps blend the windows at campus
 // distances without drawing thousands of individual balcony rails.
-function windows() {
+export function windows() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d');
@@ -34,7 +34,7 @@ function windows() {
 
 // Batch by finish. Ring vertices stay in survey order so even the small
 // re-entrant corners of the cruciform housing blocks have their own normals.
-function batch(parent, name, map = null) {
+export function batch(parent, name, map = null) {
   const positions = [], colors = [], uv = [], indices = [];
   const color = new THREE.Color();
   // The optional third coordinate lifts a pitched ring's rim. Both
@@ -165,7 +165,7 @@ function ridge(project, scale) {
 
 // Offset a polyline by its local normal. The seawall turns almost 90°
 // at the pools, so a constant easting offset would fold the path over.
-function offset(line, metres) {
+export function offset(line, metres) {
   return line.map(([e, s], i) => {
     const prev = line[Math.max(i - 1, 0)], next = line[Math.min(i + 1, line.length - 1)];
     const a = Math.atan2(s - prev[1], e - prev[0]);
@@ -181,7 +181,7 @@ function offset(line, metres) {
   });
 }
 
-function oval(x, z, rx, rz, yaw = 0, count = 40) {
+export function oval(x, z, rx, rz, yaw = 0, count = 40) {
   return Array.from({ length: count }, (_, i) => {
     const a = i * 2 * Math.PI / count;
     const u = Math.cos(a) * rx, v = Math.sin(a) * rz;
@@ -405,7 +405,7 @@ function nearLine(x, z, line, radius) {
   return false;
 }
 
-function rectangle(x, z, length, width, yaw) {
+export function rectangle(x, z, length, width, yaw) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v]) => [
     x + (u*length*c - v*width*s)/2, z + (v*width*c + u*length*s)/2,
