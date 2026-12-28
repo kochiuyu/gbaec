@@ -60,6 +60,16 @@ for (const key of keys) {
 assert.equal(teaching.size, 256);
 assert.equal(aerials, 9);
 assert.equal(local, 3);
+const [hostel, archive] = photosFor('place-99');
+assert(hostel.aerial && archive.caption[0].includes('2014'));
+assert.equal(new URL(hostel.panorama.url).origin, 'https://www.google.com');
+assert.equal(hostel.panorama.source, 'https://www.ws.cuhk.edu.hk/campus-introduction/');
+assert(photosFor('place-76')[1].caption[0].includes('2025'));
+assert.match(arrivalGuide('place-76', 'zh-Hans'), /www.ccc.cuhk.edu.hk\/sc\/content/);
+assert.equal(simplify(buildings.find(b => b.name === 'Lions Pavilion').zh), '狮子亭');
+assert.match(arrivalGuide('place-Lions Pavilion', 'zh-Hans'), /\/sc\/press\/.*floral-festival/);
+assert.deepEqual(photosFor('place-Science Centre Lecture Hall').map(p => simplify(p.caption[1])),
+  [1, 2, 3, 4, 5].map(n => `科学馆 L${n} 演讲厅（${n < 4 ? 1 : 2}楼）`));
 for (const key of ['26', '27', 'Charles Kuen Kao Building', 'Ma Lin Building']) {
   const [ground, aerial] = photosFor('place-' + key);
   assert(ground.url && !ground.aerial && aerial.aerial);

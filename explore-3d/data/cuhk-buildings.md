@@ -43,10 +43,25 @@ initial HTML can contain Traditional text. The [Faculty of Science](https://www.
 shows 高锟楼 and 马临楼. [C.W. Chu College](https://cwchu.cuhk.edu.hk/sc/about-cw-chu-college/college-premises/)
 shows 风雩楼. The [residence announcement](https://www.cpr.cuhk.edu.hk/sc/press/newly-completed-cuhk-choi-kai-yau-residence-wins-hkia-medal-of-the-year-cuhk-honoured-for-the-second-consecutive-year-as-hillside-design-harmonises-with-nature/)
 uses 蔡继有宿舍 and also confirms 罗桂祥阁 for H5. See the naming announcement
-for 逸华楼 below. The other four Simplified labels (the lecture theatre
-group, Block 2, Dangerous Goods Stores and Lions Pavilion) remain local
-conversions. We could verify 科学馆 and the individual room numbers, but
-could not find an official Simplified title for the group.
+for 逸华楼 below. CUHK's [floral festival report](https://www.cpr.cuhk.edu.hk/sc/press/i%c2%b7care-floral-festival-flowers-to-be-grown/)
+locates 狮子亭 at 未圆湖. Three labels still need a distinction between
+CUHK's wording and the map's wording.
+
+- **Science Centre Lecture Theatres** groups five AVSU rooms. CUHK uses
+  [科学馆一号演讲厅](https://www.sci.cuhk.edu.hk/zh-hans/mec-events/inauguration-ceremony-for-undergraduates-2022-2/),
+  [科学馆L2演讲厅](https://www.cpr.cuhk.edu.hk/sc/press/cuhk-to-host-6th-academia-sinica-academicians-lecture-seriesopen-for-online-registration/),
+  [科学馆L3演讲厅](https://www.cpr.cuhk.edu.hk/sc/press/cuhk-to-host-the-8th-cas-academicians-visit-programme-cum-lecture-seriesfive-distinguished-scholars-to-share-latest-researchopen-for-online-registration/)
+  and [科学馆L4室](https://www.cpr.cuhk.edu.hk/sc/press/cuhk-to-host-the-second-academia-sinica-academicians-visit-programme-cum-lecture-series-three-specialists-to-share-insights-in-life-sciences-developmentnow-open-for-online-registration/).
+  The map uses the same room code and floor format across the group.
+  科学馆演讲厅 is a descriptive heading. References to 香港科学馆演讲厅
+  in Tsim Sha Tsui describe a different venue.
+- **Block 2** follows the [2024–25 annual report, PDF page 65](https://www.iso.cuhk.edu.hk/images/publication/annual-report/2024-2025/pdf/2024-2025.pdf#page=65)
+  and the project record. CUHK's [herbarium announcement](https://www.cpr.cuhk.edu.hk/sc/press/wu-jieh-yee-charitable-foundation-donates-hk8-million-to-cuhkin-support-of-the-development-of-shiu-ying-hu-herbarium/)
+  uses 综合科研实验室大楼 without a block number. Index that spelling as an
+  alias. The full Simplified building label is a local conversion.
+- **Dangerous Goods Stores** uses the wording in the Campus Development
+  Office project record. The [safety office](https://www.useo.cuhk.edu.hk/about/dangerous-goods-management)
+  confirms the English service name. The Simplified label is a local conversion.
 
 | Place | Traditional | Simplified | What CUHK confirms |
 | --- | --- | --- | --- |
@@ -89,11 +104,25 @@ view always shows the entire image.
   Science Centre wings from the courtyard. Facing east, Charles Kuen Kao
   Building is on the left (north) and Ma Lin Building on the right (south).
   The department does not give a capture date.
-- Keep aerials first for the Staff Quarters E redevelopment, Laboratory
-  Block 2, Sports Field Annex 1, Estates Management Office Headquarters
-  and Chan Chun Ha Hostel until a current exterior can be identified.
-  The [2014 hostel exterior](https://commons.wikimedia.org/wiki/File:Chan_Chun_Ha_Hostel_2014-01.jpg)
-  and 2006 entrance are dated alternatives.
+- At Chan Chun Ha Hostel, open **View 360° street photo** to see the hostel
+  across Residence Road. [Lee Woo Sing College](https://www.ws.cuhk.edu.hk/campus-introduction/)
+  publishes the photo sphere under College Entrance. The Google label
+  identifies the camera location at the Dorothy and Ti-Hua Koo Building.
+  The initial view faces the white hostel across the road. Check the
+  external stairs, window rows and raised base against the [2014 exterior](https://commons.wikimedia.org/wiki/File:Chan_Chun_Ha_Hostel_2014-01.jpg)
+  and the bend in the aerial. The college gives no capture date for the
+  panorama. The viewer loads only on request and closes with the dialog.
+  The 2006 entrance is retained as a dated alternative.
+- C29 remains searchable by the former Staff Quarters E name.
+  [Chung Chi College](https://www.ccc.cuhk.edu.hk/en/content.php?wid=2239)
+  confirms the old building was removed by November 2024. Its 2025 update
+  shows excavation from above. The [earlier street photos](https://www.ccc.cuhk.edu.hk/en/content.php?wid=2281)
+  show the demolished structure, so they are excluded from the gallery.
+- Retain the aerials for Laboratory Block 2, Sports Field Annex 1 and
+  Estates Management Office Headquarters. The [works notice](https://www.cdo.cuhk.edu.hk/construction-works-centralized-general-research-laboratory-complex-block-2-at-area-39/)
+  locates the site. The [sports field page](https://www.peu.cuhk.edu.hk/en/facilities/outdoor-sports-facilities/sir-philip-haddon-cave-sports-field/)
+  does not identify the annex door. A court-side gate cannot establish
+  the location of an office entrance.
 
 For each aerial photograph, `aerial` stores the
 centre and square width in zoom-20 Web Mercator world pixels (256 pixel
