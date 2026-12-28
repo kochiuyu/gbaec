@@ -28,7 +28,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=1';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js';
-import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=8';
+import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=9';
 import { createCampusRailway } from './campus-railway.js';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=5';
 import {
@@ -2262,7 +2262,7 @@ async function boot() {
   await loading(2, 'Reading campus data');
   const [foot, campusData, osmRoads, routesData, coastData] = await Promise.all([
     './scene/lae-cyt-footprint.json', './data/cuhk-campus.json', './data/cuhk-osm-roads.json',
-    './data/cuhk-routes.json', './data/tolo-coastline.json',
+    './data/cuhk-routes.json?legs=2', './data/tolo-coastline.json',
   ].map(readMap));
   await loading(3, 'Preparing University Station and CYT');
   await init(foot, els.viewport);
