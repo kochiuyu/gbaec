@@ -12,8 +12,7 @@ export function stoppingRun(distance, seconds, ramp) {
   };
 }
 
-// Round the layout once. The asphalt, kerbs, markings and vehicles all use
-// these same chords, avoiding different splines at the tight eastern turn.
+// Round each corner with three passes of Chaikin subdivision.
 function circuit(corners) {
   let points = corners;
   for (let i = 0; i < 3; i++) {
@@ -45,66 +44,129 @@ function circuit(corners) {
     const a = at(d - wheelbase/2), b = at(d + wheelbase/2);
     return { x:(a.x+b.x)/2, z:(a.z+b.z)/2, yaw:Math.atan2(b.x-a.x,b.z-a.z) };
   }
-  return { length, points, pose };
+  return { length, points, pose, lengths };
 }
 
-// University Station, east of Exit B. Follow the north service road and
-// rounded east return from the Lands Department aerial. The south leg stays
-// inside the model's covered CYT approach, which is closer than in the photo.
-export const busRoad = circuit([
-  [-12.3,9.2], [-9.6,4.4], [-5,2.4], [0,3.15], [17,7.15], [31,10.6],
-  [37.8,13.5], [38.1,20.5], [34,26.5], [29,32.7], [24,34.8],
-  [16,30.0], [11,29.23], [-5,29.25], [-13.6,26.2], [-16.8,19], [-15.2,13],
-]);
-export const taxiRoad = circuit([
-  [-8,10.6], [-3,6.5], [6,8.7], [22,12.6], [28.5,14.3], [30.5,18.6],
-  [27,21.6], [18,19.45], [1,15.3], [-6,13.6],
-]);
+// The approach follows the two sides of Chak Cheung Street from the
+// pedestrian refuge outside Exit B to the roundabout by the medical centre.
+// Scene coordinates sampled from 33276973 and 230187897, northbound first.
+const street = [
+  [-9.4,-12.87],[-5.4,-27.8],[-.9,-43.8],[1.95,-48.9],[8.85,-55.8],
+  [15,-60.1],[21,-61.9],[26.8,-62.94],[33,-61.8],[49,-59],[53.5,-58.45],
+  [58.9,-61.75],[63,-62.3],
+];
+function streetLane(direction) {
+  const points = street.map(([x,z], i) => {
+    const [a,b] = street[Math.max(0,i-1)];
+    const [u,v] = street[Math.min(street.length-1,i+1)];
+    // Allow room for the rear overhang on the two outbound bends.
+    const lane = direction < 0 ? .88 : x === 58.9 ? .37 : i >= 2 && i <= 7 ? .76 : .88;
+    const scale = direction * lane / Math.hypot(v-b,u-a);
+    return [x+(v-b)*scale, z-(u-a)*scale];
+  });
+  return direction > 0 ? points : points.reverse();
+}
+const outside = [
+  [-11.1,2],[-11.85,-3],[-11.55,-6.6],[-10.8,-10],
+  ...streetLane(1), [69.4,-64],[76,-65.25],[81,-64.4],[85.2,-60],[86,-54],
+  [82,-48.6],[76.5,-46.6],[70.5,-50.8],
+  // Exit clockwise onto the southern arm (230187894), then merge
+  // before the bend. Returning via the entry would require a U-turn.
+  [66.5,-53.2],[60,-55.1],[55,-56.98],
+  ...streetLane(-1).slice(3), [-7.95,-10],[-6.35,-6],[-3.1,.7],[-.8,2.9],
+  [17,7.15],[29,10],
+];
 
-// Each taxi advances a car length, waits, and then pulls out individually.
-// Use equal headways within each circuit. There is no jump at the wrap.
-const taxiPitch = 3.55;
-export const rank = 70;
-const advance = stoppingRun(taxiPitch, 3.4, 1.3);
-const circulate = stoppingRun(taxiRoad.length - 3 * taxiPitch, 22.5, 3);
-export function taxiDistance(time) {
-  const t = time % 45;
-  // Split the free leg's wait between pickup and the back of the queue.
-  // Through the short east hairpin, ease off then recover on the straight.
-  if (t < 24.5) {
-    const d = circulate(t - 2);
-    const turn = taxiRoad.length - rank + 39;
-    const u = (d - turn) / 13;
-    const delay = Math.abs(u) < 1 ? 6 * u * (1 - u*u) ** 2 : 0;
-    return rank + d - delay;
+// Westbound boarding lanes, north to south. The shelter and vehicle use
+// the same axis. The split by taxi colour is illustrative.
+export const bays = [
+  { z:9.6, slope:.21, turn:[28,14.43], exit:[-11.25,6.18] },
+  { z:13.45, slope:.21, turn:[29,18.49], exit:[-11.6,9.96] },
+  { z:17.5, slope:.19, turn:[33,22.82], exit:[-13.6,13.97] },
+  { z:21.65, slope:.16, turn:[31,25.81], exit:[-16,18.29] },
+  { z:25.85, slope:.15, turn:[28,29.3], exit:[-14,23] },
+];
+export const forecourt = circuit([
+  [-4,2.5],[-4.8,1.45],[-.1,1.45],[1,1.55],[18,5.45],[33,9],
+  [40.3,12.4],[41.3,21.5],[35,29.6],[29,33.6],[17,30.8],[2,29.25],
+  [-6,28],[-14.7,25.8],[-18.4,20],[-17.7,14],[-13,6],[-12.8,1.6],
+  [-9.45,1.6],[-9.1,4.4],[-6.5,4],
+]).points;
+// Stagger the merges on both sides of the refuge. Each row is one
+// vehicle, with its model profile, boarding lane and departure in seconds.
+export const fleet = [
+  [0,4,2], [1,2,13], [2,3,8], [3,4,62], [1,2,83], [0,3,71],
+  [4,0,19], [5,1,30], [4,0,56], [5,1,76], [4,0,95], [5,1,113],
+].map(([profile,lane,departure]) => ({
+  profile, lane, departure, wheelbase: profile >= 4 ? 1.52 : profile === 1 ? 1.91 : 3.32,
+}));
+export const period = 120;
+const travel = 87;
+
+function service({z,slope,turn,exit}, lane) {
+  const axis = x => [x,z+(x-5)*slope];
+  const west = [
+    [],
+    [],
+    [[-11.3,7]],
+    [[-15.5,13],[-11.6,8]],
+    [[-16.7,18],[-15.4,13],[-11.6,8]],
+  ][lane];
+  const east = [
+    [[34.5,11.4],[33,15.65]],
+    [[37.5,12.3],[36,19.96]],
+    [[38.1,12.7],[38.6,20.5]],
+    [[38.1,12.7],[38.6,20.5]],
+    [[38.1,12.7],[38.6,20.5],[34,27]],
+  ][lane];
+  const path = circuit([axis(10), axis(0), axis(-4), exit, ...west,
+    ...outside, ...east, turn, axis(18)]);
+  // Anchor the timetable at the stop, independent of approach length.
+  const start = path.points.findIndex(([x,v]) => x <= 5 && Math.abs(v-z) < 1);
+  // Give the narrow turns and passenger crossings more time than the
+  // open street. Interpolate the distance table before sampling each axle.
+  const times = [0], distances = [0];
+  const count = path.points.length - 1;
+  for (let i=0; i<count; i++) {
+    const k = (start+i) % count;
+    const [x,v] = path.points[k];
+    const ds = path.lengths[k+1]-path.lengths[k];
+    const slow = Math.min(1, Math.max(0, (v+24)/22, (x-58)/17));
+    times.push(times[i] + ds*(1 + .95*slow));
+    distances.push(distances[i] + ds);
   }
-  const slot = Math.floor((t - 22.5) / 7.5);
-  return rank - (3 - slot) * taxiPitch + advance(t % 7.5 - 4.1);
-}
-
-export const platforms = [34, 101];
-const [north, south] = platforms;
-const outbound = stoppingRun(south - north, 24, 3);
-const inbound = stoppingRun(busRoad.length - south + north, 26, 3);
-export function busDistance(time) {
-  const t = time % 60;
-  return t < 29 ? north + outbound(t - 5) : south + inbound(t - 34);
+  const run = stoppingRun(times[count], travel, 3);
+  return (t,base) => {
+    const cost = run(t);
+    let lo = 0, hi = count;
+    while (hi-lo > 1) {
+      const mid = (hi+lo) >> 1;
+      if (times[mid] <= cost) lo = mid;
+      else hi = mid;
+    }
+    const f = (cost-times[lo]) / (times[hi]-times[lo]);
+    return path.pose(path.lengths[start]+distances[lo]+f*(distances[hi]-distances[lo]),base);
+  };
 }
 
 export function createInterchange(vehicles) {
+  const services = bays.map(service);
   let elapsed = 0;
-  const update = dt => {
-    elapsed = (elapsed + dt) % 180;
-    for (const [i, vehicle] of vehicles.entries()) {
-      const { taxi, wheelbase } = vehicle.userData;
-      const d = taxi ? taxiDistance(elapsed + (i - 4) * 7.5 + 0.8) : busDistance(elapsed + i * 15 + 2);
-      const { x, z, yaw } = (taxi ? taxiRoad : busRoad).pose(d, wheelbase);
-      vehicle.position.set(x, .16, z);
-      vehicle.rotation.y = yaw;
+  let height = () => .16;
+  function update(dt) {
+    elapsed = (elapsed + dt) % period;
+    for (const [i,vehicle] of vehicles.entries()) {
+      const { departure, lane, wheelbase } = fleet[i];
+      const t = (elapsed + period - departure) % period;
+      const { x,z,yaw } = services[lane](t,wheelbase);
+      const dx = Math.sin(yaw)*wheelbase/2, dz = Math.cos(yaw)*wheelbase/2;
+      const front = height(x+dx,z+dz), rear = height(x-dx,z-dz);
+      vehicle.position.set(x,(front+rear)/2,z);
+      vehicle.rotation.set(-Math.atan2(front-rear,wheelbase),yaw,0,'YXZ');
     }
-  };
+  }
   update(0);
-  return { vehicles, update };
+  return { vehicles, update, setRoadHeight(sample) { height = sample; update(0); } };
 }
 
 // A taxi at the campus scale is only a few pixels long. Keep recognisable
@@ -142,7 +204,7 @@ export function addFleetDetail(THREE, vehicles, batch) {
     return group;
   }
   vehicles.forEach((vehicle, i) => {
-    const profile = i < 4 ? i : 4 + Number((i-4) % 3 === 1);
+    const { profile } = fleet[i];
     if (!views.has(profile)) views.set(profile, silhouette(profile));
     const close = new THREE.Group();
     close.add(...vehicle.children.slice());

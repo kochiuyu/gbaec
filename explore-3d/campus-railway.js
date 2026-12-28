@@ -11,7 +11,7 @@
  * onto the approved hero rails so the corridor stays seamless.
  */
 import * as THREE from 'three';
-import { stoppingRun } from './campus-motion.js';
+import { stoppingRun } from './campus-motion.js?station=1';
 import { instanceRuns } from './static-batch.js';
 
 const SCALE = 0.55;
@@ -159,10 +159,27 @@ function densify(pts, step) {
 }
 
 function blendWeight(z) {
-  if (z >= HERO_Z0 && z <= HERO_Z1) return 1;
-  if (z < HERO_Z0 && z > HERO_Z0 - BLEND) return 1 - (HERO_Z0 - z) / BLEND;
-  if (z > HERO_Z1 && z < HERO_Z1 + BLEND) return 1 - (z - HERO_Z1) / BLEND;
-  return 0;
+  const t = clamp(Math.max(HERO_Z0 - z, z - HERO_Z1) / BLEND, 0, 1);
+  return 1 - t*t*(3 - 2*t);
+}
+
+// Evaluate both curves at the same northing. Nearest-point projection
+// clamped several consecutive samples to the end of the platform, folding
+// the outside canopy. Continue the end tangents through the eased joins.
+function stationX(z) {
+  const rail = REV91_RAIL;
+  const last = rail.length - 1;
+  const slope = i => {
+    const a = rail[Math.max(i-1, 0)], b = rail[Math.min(i+1, last)];
+    return (b[0]-a[0]) / (b[1]-a[1]);
+  };
+  if (z <= HERO_Z0) return rail[0][0] + slope(0)*(z-HERO_Z0);
+  if (z >= HERO_Z1) return rail[last][0] + slope(last)*(z-HERO_Z1);
+  const i = rail.findIndex(p => p[1] >= z);
+  const [x0,z0] = rail[i-1], [x1,z1] = rail[i];
+  const t = (z-z0)/(z1-z0);
+  return lerp(x0, x1, t*t*(3-2*t))
+    + t*(1-t)*(z1-z0)*((1-t)*slope(i-1) - t*slope(i));
 }
 
 function makeCanvasTexture(draw, w = 256, h = 256) {
@@ -494,24 +511,11 @@ function buildCenterline(toScene, getGroundY) {
   const smoothSurvey = catmullRom(surveyScene, 12);
   const surveySamples = densify(smoothSurvey, 2.1);
   const revLen = polyLen(REV91_RAIL);
-  const blended = surveySamples.map((p) => {
-    const w = blendWeight(p.z);
-    if (w <= 0.001) return { ...p };
-    const hit = closestOnPoly(REV91_RAIL, p.x, p.z);
-    const yaw = Math.atan2(
-      lerp(Math.sin(p.yaw), Math.sin(hit.yaw), w),
-      lerp(Math.cos(p.yaw), Math.cos(hit.yaw), w),
-    );
-    return {
-      x: lerp(p.x, hit.x, w),
-      z: lerp(p.z, hit.z, w),
-      yaw,
-      tx: Math.sin(yaw),
-      tz: Math.cos(yaw),
-    };
+  const blended = surveySamples.map(({x,z}) => {
+    const w = blendWeight(z);
+    return [w ? lerp(x, stationX(z), w) : x, z];
   });
-
-  const spaced = densify(blended.map((p) => [p.x, p.z]), 1.85);
+  const spaced = densify(blended, 1.85);
 
   const rawY = spaced.map((p) => {
     const ground = getGroundY(p.x, p.z);
@@ -682,7 +686,7 @@ function addSleepers(group, samples, mats) {
   const ties = [];
   for (let i = 0; i < count; i++) {
     const p = sampleAlong(samples, i * spacing + 0.2);
-    if (!p.hero) ties.push(p);
+    ties.push(p);
   }
   const place = instanceRuns(THREE, group, geo, mats.sleeper, 'east-rail-sleepers',
     ties.length * 2, 384, { castShadow: true, receiveShadow: true });
@@ -868,7 +872,7 @@ function addNoiseBarriers(group, samples, mats) {
 }
 
 function stationPlatformSamples(centerline) {
-  return centerline.filter((p) => p.z >= HERO_Z0 - 24 && p.z <= HERO_Z1 + 24);
+  return centerline.filter((p) => p.z >= HERO_Z0 - 4 && p.z <= HERO_Z1 + 5);
 }
 
 function addCurvedCanopyRoof(group, stretch, plat, side, mats) {
@@ -1410,9 +1414,16 @@ export function createCampusRailway(ThreeLib = THREE, helpers = {}) {
 
   for (const open of stretches) {
     addBallastAndFormation(group, open, mats, getGroundY);
-    addRails(group, open, mats);
     addNoiseBarriers(group, open, mats);
   }
+  // Bridge the exact cut edges of the two embankments with one shallow
+  // viaduct. Keep the public concourse open below the platform.
+  const deck = centerline.slice(stretches[0].length - 1, 1 - stretches[1].length);
+  addMesh(group, extrudeStrip(deck, 5.96, .01, p => p.y - .62),
+    mats.platform, 'university-viaduct');
+  addMesh(group, ribbonGeometry(deck, -BALLAST_HALF, BALLAST_HALF, .055, .055),
+    mats.ballast, 'university-ballast');
+  addRails(group, centerline, mats);
   addSleepers(group, centerline, mats);
   addCatenary(group, centerline, mats);
   addPlatformExtensions(group, centerline, mats);

@@ -52,7 +52,7 @@ def instrument(route):
         });
     """)
     script = script.replace("window.__ready = true;", """
-        Object.assign(window, {mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
+        Object.assign(window, {railLine: campusRailway.centerline, mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
             surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey,
             state, pathHeight, stepWalk, startOutsideBuilding, solidWall, nearWall, passages, corridor: runtime.corridor,
             frame: () => tick(performance.now())});
@@ -604,10 +604,38 @@ def verify_map_controls(page, press):
         frame();
         if (vehicles.some((o,i) => o.position.distanceTo(position[i]) > .001))
             throw Error('Live campus failed to pause');
-        if (vehicles.length !== 10 || !layer.ambient.visible) throw Error('Missing traffic');
-        for (const o of vehicles) {
-            const p = o.position.clone().project(cam);
-            if (Math.abs(p.x) > .97 || Math.abs(p.y) > .94) throw Error('Cropped at ' + o.name);
+        if (vehicles.length !== 12 || !layer.ambient.visible) throw Error('Missing traffic');
+        // Through traffic can be well outside the shot. Check the whole
+        // terminal, including both ends of the bays, at every departure.
+        const check = (v, name) => {
+            const p = v.clone().project(cam);
+            if (Math.abs(p.x) > .97 || Math.abs(p.y) > .94) throw Error('Cropped at ' + name);
+        };
+        for (const [x,z] of [[-16,17], [38,18], [-6,6], [-6,26], [17,28], [17,12]])
+            check(cam.position.clone().set(x, 2, z), [x,z]);
+        const visited = vehicles.map(() => new Set());
+        for (let i=0; i<1200; i++) {
+            mapRuntime.route.userData.interchange.update(.1);
+            vehicles.forEach((o,k) => {
+                const {x,y,z} = o.position;
+                if (z > 3) {
+                    visited[k].add('terminal');
+                    check(o.position, o.name);
+                }
+                if (z < -15) {
+                    const road = surfaces.height(x,z,Infinity,'campus-roads');
+                    if (!Number.isFinite(road) || Math.abs(road-y) > .13)
+                        throw Error('Off road ' + [o.name,x,y,z,road]);
+                    if (x > 80) visited[k].add('roundabout');
+                }
+            });
+        }
+        if (visited.some(v => v.size !== 2)) throw Error('Incomplete interchange run');
+        const station = railLine.filter(p => Math.abs(p.z) < 90);
+        for (let i=1; i<station.length; i++) {
+            const a=station[i-1], b=station[i];
+            if (b.z <= a.z || Math.abs(b.yaw-a.yaw) > .07)
+                throw Error('East Rail kink at ' + b.z);
         }
     }""")
     distance = page.evaluate('controls.getDistance()')
