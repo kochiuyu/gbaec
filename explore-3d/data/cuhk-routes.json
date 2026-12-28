@@ -87,9 +87,12 @@
     {"id":"shuttle-down","shortName":"Down","name":"Downhill to University Station","group":"Paid Shuttle Light Bus","type":"shuttle","color":"#006c61","distanceM":3930,"stops":["bus-res10","bus-r15","bus-paid-usr","bus-paid-chan","bus-res3","bus-na","bus-uc-down","bus-paid-admin","bus-engineer","bus-academic","bus-staff","bus-hotim","bus-paid-yiap","bus-paid-station"],"legs":[["544786705",380.12,1184.31,367.6,1190.4],["1535847593",367.6,1190.4,329.2,1123.2],["561528296",329.2,1123.2,26.7,1458.3],["544786706",26.7,1458.3,3.0,1471.6],["157735105",3.0,1471.6,-109.5,1612.8],["1560458327",-109.5,1612.8,-105.8,1625.8],["1560458325",-105.8,1625.8,-94.0,1641.6],["33412236",-94.0,1641.6,291.2,1558.8],["135905416",291.2,1558.8,305.3,1499.92],["157735086",306.3,1501.56,307.2,1558.2],["561810755",307.2,1558.2,291.2,1558.8],["33412236",291.2,1558.8,-94.0,1641.6],["1560458326",-94.0,1641.6,-110.9,1634.1],["516258173",-110.9,1634.1,-113.1,1697.0],["516258172",-113.1,1697.0,-15.1,1697.3],["33412235",-15.1,1697.3,-14.5,1820.9],["195863152",-14.5,1820.9,309.51,1848.98],["135098350",308.8,1848.9,304.6,2149.3],["923320404",304.6,2149.3,345.43,2242.26],["33278110",345.8,2243.1,364.9,2235.1],["1379114318",365.37,2235.76,375.8,2220.0],["33278102",375.8,2220.0,667.8,2149.7],["135097861",667.8,2149.7,577.1,2288.1],["195668869",577.49,2288.52,580.5,2293.0],["195668869",580.5,2293.0,580.32,2298.57],["195668869",580.32,2298.57,577.39,2302.73],["195668869",577.39,2302.73,573.0,2305.0],["33278151",573,2305,521.67,2356.87]],"official":"https://transport.cuhk.edu.hk/route/down/","note":""}
   ],
   "shelters": [
-    {"id":"university-library","stop":"bus-library","side":-1},
-    {"id":"united","stop":"bus-uc-up","side":-1},
-    {"id":"shaw","stop":"bus-shaw-down","side":1}
+    {"id":"station-road","stop":"bus-rail","side":-1,"from":-32,"to":7,"bays":10,"style":"metal"},
+    {"id":"united","stop":"bus-uc-down","side":1,"from":-8,"to":4,"bays":3,"style":"glass"},
+    {"id":"new-asia","stop":"bus-na","side":1,"from":-3,"to":6,"bays":3,"style":"peaked"},
+    {"id":"administration","stop":"bus-admin","side":1,"from":-19,"to":5,"bays":6,"style":"glass"},
+    {"id":"staff-residence","stop":"bus-usr","side":1,"from":-3,"to":3,"bays":2,"style":"glass"},
+    {"id":"shaw","stop":"bus-shaw-down","side":1,"from":-3,"to":8,"bays":3,"style":"glass"}
   ],
   "notices": {"station":"https://transport.cuhk.edu.hk/newsdetails/pslb-stop-temporary-relocation/","chungChi":"https://transport.cuhk.edu.hk/newsdetails/pslb-stop-temporary-relocation-2/","shaw":"https://transport.cuhk.edu.hk/newsdetails/bus-stop-temporary-relocation-campus-circuit-east-downwards/"}
 }
