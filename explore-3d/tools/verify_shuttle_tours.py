@@ -715,7 +715,7 @@ def verify_ground_view(page, press, mobile):
 def verify_outdoor_art(page, press):
     ids = [
         "shaw-terrace", "na-confucius", "na-tang", "na-universe",
-        "na-clock", "shaw-sun", "uc-glorious", "uc-om",
+        "lws-harmony", "na-clock", "shaw-sun", "uc-glorious", "uc-om",
         "uc-cosmos", "uc-release", "shho-home", "cc-zhong",
         "cc-lao", "ics-li", "gate", "integration",
     ]
@@ -736,6 +736,20 @@ def verify_outdoor_art(page, press):
           const clean = !nearWall(p.x,p.z,feet,p.y)
             && (!solidWall(...sceneToSurvey(p.x,p.z),.22) || surfaces.inPassage(p.x,p.z,feet))
             && Math.abs(surfaces.walk(p.x,p.z,feet)-feet) < .02;
+          if (state.waypointId === 'lws-harmony') {
+            // Cross the lobby apron from the doors to the inside kerb.
+            // A hole between the path meshes drops to the hillside below.
+            for (let s=1421; s<=1427; s+=.1) {
+              let previous;
+              for (let e=-.5; e<6; e+=.05) {
+                const [x,z] = surveyToScene(e,s);
+                const h = surfaces.height(x,z);
+                if (Math.abs(h-previous) > .42) throw Error('Gap at Lee Woo Sing lobby');
+                if (Number.isFinite(surfaces.height(x,z,Infinity,'campus-roads'))) break;
+                previous = h;
+              }
+            }
+          }
           if (state.waypointId === 'integration') {
             // Trace across the paved disk to its circular walk.
             const [x,z] = surveyToScene(951.32,1480.09);
