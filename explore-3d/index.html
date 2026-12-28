@@ -7,16 +7,16 @@
   <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
   <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="./explore.css?controls=5">
+  <link rel="stylesheet" href="./explore.css?controls=6">
   <script type="importmap">
   {
     "imports": {
-      "./building-directory.js": "./building-directory.js?lang=3",
+      "./building-directory.js": "./building-directory.js?lang=4",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=4",
+      "./data/map-zh.json": "./data/map-zh.json?names=5",
       "./place-card.js": "./place-card.js?lang=3",
-      "./building-photos.js": "./building-photos.js?sites=3",
-      "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=3",
+      "./building-photos.js": "./building-photos.js?sites=4",
+      "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=4",
       "./ground-controls.js": "./ground-controls.js?lang=1",
       "./shuttle-trip.js": "./shuttle-trip.js?lang=2",
       "./shuttle-tour.js": "./shuttle-tour.js?lang=1",
@@ -33,8 +33,8 @@
       "./landmarks/survey-building.js": "./landmarks/survey-building.js?halls=2",
       "./landmarks/chung-chi-neighbours.js": "./landmarks/chung-chi-neighbours.js?quarters=1",
       "./landmarks/chung-chi-academic.js": "./landmarks/chung-chi-academic.js?laboratory=1",
-      "./building-entrances.js": "./building-entrances.js?site=4",
-      "./data/cuhk-buildings.json": "./data/cuhk-buildings.json?site=6",
+      "./building-entrances.js": "./building-entrances.js?site=5",
+      "./data/cuhk-buildings.json": "./data/cuhk-buildings.json?site=7",
       "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=5",
       "./data/cuhk-pedestrian.json": "./data/cuhk-pedestrian.json?walk=4",
       "three": "./vendor/three.module.min.js",
@@ -277,6 +277,7 @@
         <span id="photo-caption"></span>
         <a id="photo-credit" target="_blank" rel="noopener noreferrer"></a>
       </div>
+      <button id="photo-panorama" type="button" aria-haspopup="dialog" hidden>View 360° street photo</button>
       <div class="place-actions">
         <button type="button" id="place-from" aria-haspopup="dialog">From here</button>
         <button type="button" id="place-to" aria-haspopup="dialog">To here</button>

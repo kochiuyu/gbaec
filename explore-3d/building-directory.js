@@ -22,7 +22,11 @@ function terms(values) {
 }
 
 function normalize(value) {
-  return value.toLowerCase().replace(/[\s\p{P}]+/gu, '');
+  const text = value.toLowerCase().replace(/[\s\p{P}]+/gu, '');
+  // CUHK notices use both 科学馆一号演讲厅 and 科学馆L2演讲厅.
+  const room = /^科学馆(?:l|lt)?([一二三四五1-5])号?(?:演讲厅|演讲室|室)?$/.exec(simplify(text));
+  if (!room) return text;
+  return 'scl' + (Number(room[1]) || '一二三四五'.indexOf(room[1]) + 1);
 }
 
 export function bindBuildingSearch(drawer, select, parking) {
@@ -82,14 +86,16 @@ export function bindBuildingSearch(drawer, select, parking) {
       attribute(input, 'placeholder', 'Find a building or car park');
       return;
     }
-    const words = input.value.trim().split(/\s+/).map(normalize);
     const query = normalize(input.value);
+    const words = /^scl[1-5]$/.test(query) ? [query] : input.value.trim().split(/\s+/).map(normalize);
     // Keep the building list and building codes independent of the parking directory.
     const choices = parkingOnly ? parks : /park|停車場|停车场/.test(query) ? [...entries, ...parks] : entries;
     const matches = choices.filter(({ terms }) =>
       words.every(word => terms.some(term => term.includes(word))));
-    // Exact codes and abbreviations come before partial matches.
-    matches.sort((a, b) => Number(b.terms.includes(query)) - Number(a.terms.includes(query)));
+    // Prefer an exact term, then an intact phrase (e.g. Staff Quarters E)
+    // over matches with words scattered across the name and aliases.
+    const rank = ({ terms }) => terms.includes(query) ? 2 : Number(terms.some(term => term.includes(query)));
+    matches.sort((a, b) => rank(b) - rank(a));
     const n = matches.length;
     const unit = parkingOnly ? ' parking location' : ' place';
     count.textContent = n ? local(n + unit + (n === 1 ? '' : 's'), n + (parkingOnly ? ' 個停車場' : ' 個地點'))

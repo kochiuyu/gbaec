@@ -15,10 +15,13 @@
   "43": {"caption": ["Central Campus antenna", "中央校園天線"]},
   "45": {"caption": ["Concert hall entrance", "音樂廳入口"]},
   "54": {"caption": ["Outdoor courts", "戶外球場"]},
-  "76": {"caption": ["Redevelopment site · Former staff quarters", "前教職員宿舍重建地盤"], "aerial": [219378351, 117061770, 320]},
+  "76": [
+    {"caption": ["Redevelopment site · Former staff quarters", "前教職員宿舍重建地盤"], "aerial": [219378351, 117061770, 320]},
+    {"caption": ["Project E excavation · 2025 update", "E計劃挖掘工程 · 2025年進度"], "url": "https://www.ccc.cuhk.edu.hk/attachment/upload/files/Development%20and%20Alumni%20Office/NewsAndUpdates/RecentUpdates/2025/2025.05.20_1690_x_962update_DAO_website%20%281%29.jpg", "credit": "Chung Chi College", "source": "https://www.ccc.cuhk.edu.hk/en/content.php?wid=2239"}
+  ],
   "77": {"caption": ["InnoPort · Lower ground reception", "博文苑 · 地庫接待處"], "source": "https://www.cdo.cuhk.edu.hk/portfolio/cuhk-innoport-at-inter-university-hall/"},
   "99": [
-    {"caption": ["Hostel on Residence Road", "士林路旁的宿舍"], "aerial": [219375066, 117054804, 512]},
+    {"caption": ["Hostel on Residence Road", "士林路旁的宿舍"], "aerial": [219375066, 117054804, 512], "panorama": {"url": "https://www.google.com/maps/embed?pb=!4v1749529829471!6m8!1m7!1sCAoSHENJQUJJaEJDSlFLQVhQREVYYVQ0Q2t3NEM2NjU.!2m2!1d22.4222142!2d114.2040008!3f227!4f28!5f1.38", "source": "https://www.ws.cuhk.edu.hk/campus-introduction/", "caption": ["Chan Chun Ha Hostel seen from the Lee Woo Sing College entrance across Residence Road.", "從士林路對面和聲書院入口望向陳震夏宿舍。"], "credit": "Lee Woo Sing College"}},
     {"caption": ["Hostel exterior · 2014", "宿舍外觀 · 2014 年"], "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Chan_Chun_Ha_Hostel_2014-01.jpg", "credit": "Citobun", "license": "3.0", "source": "https://commons.wikimedia.org/wiki/File:Chan_Chun_Ha_Hostel_2014-01.jpg"},
     {"caption": ["Hostel entrance · 2006", "宿舍入口 · 2006 年"], "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Chan_Chun_Ha_Hostel.JPG/960px-Chan_Chun_Ha_Hostel.JPG", "credit": "Isaac Wong", "license": "3.0", "source": "https://commons.wikimedia.org/wiki/File:Chan_Chun_Ha_Hostel.JPG"}
   ],

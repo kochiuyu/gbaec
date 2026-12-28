@@ -80,6 +80,10 @@ def verify_languages(page, press, places, data):
     press('#drawer-toggle')
     search = page.locator('#building-search')
     for query, expected in [('YIA', 'Yasumoto International Academic Park'),
+                            ('Staff Quarters E', 'Project E (former Staff Quarters E)'),
+                            ('科学馆一号演讲厅', 'Science Centre Lecture Theatres'),
+                            ('科學館 L2 演講廳', 'Science Centre Lecture Theatres'),
+                            ('狮子亭', 'Lions Pavilion'),
                             ('逸华楼', 'Mona Shaw Hall'),
                             ('國際生堂四座', 'International House 4'),
                             ('国际生舍堂五座', 'International House 5'),
@@ -128,7 +132,9 @@ def verify_photos(page, press):
 
     def photo(route):
         requests.append(route.request.url)
-        if len(requests) > 2 and not verified_sites:
+        if route.request.resource_type == 'document':
+            route.fulfill(content_type='text/html', body='<p>Photo sphere</p>')
+        elif len(requests) > 2 and not verified_sites:
             route.fulfill(status=404, body='')
         else:
             route.fulfill(content_type='image/gif', body=gif)
@@ -185,6 +191,31 @@ def verify_photos(page, press):
         page.select_option('#place-room', '2')
         page.wait_for_selector('#photo-open img')
         assert page.locator('#photo-open canvas').count() == 0
+        press('#drawer-toggle')
+        page.fill('#building-search', 'Chan Chun Ha Hostel')
+        page.press('#building-search', 'Enter')
+        page.evaluate('frame()')
+        assert page.locator('#photo-panorama').is_visible()
+        assert not any('google.com/maps/embed' in url for url in requests)
+        press('#photo-panorama')
+        page.frame_locator('#photo-frame iframe').get_by_text('Photo sphere').wait_for()
+        assert '和声书院' in page.locator('#photo-description').inner_text()
+        assert page.locator('#photo-license').is_hidden()
+        press('#photo-close')
+        page.wait_for_selector('#photo-frame iframe', state='detached')
+        page.select_option('#place-room', '1')
+        page.wait_for_selector('#photo-open img')
+        press('#photo-open')
+        assert '2014' in page.locator('#photo-description').inner_text()
+        assert page.locator('#photo-license').is_visible()
+        press('#photo-close')
+        press('#drawer-toggle')
+        page.fill('#building-search', '科学馆 L2 演讲厅')
+        page.press('#building-search', 'Enter')
+        page.evaluate('frame()')
+        assert page.locator('#photo-panorama').is_hidden()
+        assert page.locator('#place-room').input_value() == '1'
+        assert page.locator('#photo-caption').inner_text() == '科学馆 L2 演讲厅（1楼）'
         press('#drawer-toggle')
         page.fill('#building-search', 'SC L5')
         page.press('#building-search', 'Enter')

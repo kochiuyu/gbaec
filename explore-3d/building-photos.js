@@ -28,9 +28,11 @@ export function photosFor(id) {
   const gallery = rooms[theatres ? '15' : key];
   for (const [name, file] of Object.entries(gallery?.photos || {})) {
     if (theatres && !/^SC L[1-5] /.test(name)) continue;
+    const theatre = /^SC L([1-5]) \(([12])\/F\)$/.exec(name);
+    const zh = theatre ? `科學館 L${theatre[1]} 演講廳（${theatre[2]}樓）` : name;
     list.push({
       url: 'https://www.avsu.cuhk.edu.hk/cache/img/' + file,
-      caption: [name, name], credit: 'CUHK', classroom: true,
+      caption: [name, zh], credit: 'CUHK', classroom: true,
       source: 'https://www.avsu.cuhk.edu.hk/en/classroom_service/' + gallery.guide,
     });
   }
@@ -92,32 +94,40 @@ export function campusMap(place) {
 export function createPhotos() {
   const get = id => document.getElementById('photo-' + id);
   const button = get('open'), dialog = get('dialog'), wait = button.querySelector('.photo-wait');
-  const room = document.getElementById('place-room');
+  const room = document.getElementById('place-room'), panorama = get('panorama');
   let place, photos, timer, image, request = 0;
   function clear() {
     request++;
     clearTimeout(timer);
     if (dialog.open) dialog.close();
     image?.remove();
+    panorama.hidden = true;
     image = null;
     button.disabled = true;
+  }
+  function describe(photo, link, label) {
+    link.href = photo.source || photo.url;
+    write(link, () => {
+      const credit = photo.credit === 'CUHK' ? local('CUHK', '香港中文大學') : t(photo.credit);
+      const rights = photo.license ? ' · CC BY-SA ' + photo.license
+        : photo.license === '' ? local(' · Public domain', ' · 公有領域') : '';
+      return credit + rights + ' ↗';
+    });
+    write(label, () => local(...photo.caption));
+  }
+  function enlarge(photo, content) {
+    describe(photo, get('source'), get('description'));
+    get('license').hidden = !photo.license;
+    if (photo.license) get('license').href = 'https://creativecommons.org/licenses/by-sa/' + photo.license + '/';
+    write(get('title'), () => buildingName(place));
+    get('frame').replaceChildren(content);
+    dialog.showModal();
   }
   function render() {
     clear();
     const photo = photos[room.selectedIndex];
-    const caption = () => local(...photo.caption);
-    const credit = () => photo.credit === 'CUHK' ? local('CUHK', '香港中文大學') : t(photo.credit);
-    const rights = () => photo.license ? ' · CC BY-SA ' + photo.license
-      : photo.license === '' ? local(' · Public domain', ' · 公有領域') : '';
-    for (const link of [get('credit'), get('source')]) {
-      link.href = photo.source || photo.url;
-      write(link, () => credit() + rights() + ' ↗');
-    }
-    get('license').hidden = !photo.license;
-    if (photo.license) get('license').href = 'https://creativecommons.org/licenses/by-sa/' + photo.license + '/';
-    write(get('caption'), caption);
-    write(get('description'), caption);
-    write(get('title'), () => buildingName(place));
+    panorama.hidden = !photos[0].panorama;
+    describe(photo, get('credit'), get('caption'));
     write(wait, 'Loading photo…');
     // Skip transient selections when browsing a list with the keyboard.
     const ticket = request;
@@ -126,7 +136,7 @@ export function createPhotos() {
         const result = await (photo.aerial ? loadAerial(photo.aerial) : loadImage(photo.url));
         if (ticket !== request) return;
         image = result;
-        attribute(image, photo.aerial ? 'aria-label' : 'alt', () => buildingName(place) + ' · ' + caption());
+        attribute(image, photo.aerial ? 'aria-label' : 'alt', () => buildingName(place) + ' · ' + local(...photo.caption));
         // Frame the correct wing in the preview. The dialog shows the full photograph.
         if (photo.focus != null) image.style.objectPosition = photo.focus + '% center';
         button.prepend(image);
@@ -141,8 +151,16 @@ export function createPhotos() {
     const enlarged = image.cloneNode();
     enlarged.style.removeProperty('object-position');
     if (image instanceof HTMLCanvasElement) enlarged.getContext('2d').drawImage(image, 0, 0);
-    get('frame').replaceChildren(enlarged);
-    dialog.showModal();
+    enlarge(photos[room.selectedIndex], enlarged);
+  });
+  // Load the college's interactive photo sphere only on explicit request.
+  panorama.addEventListener('click', () => {
+    const view = photos[0].panorama;
+    const frame = document.createElement('iframe');
+    frame.title = local(...view.caption);
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.src = view.url;
+    enlarge(view, frame);
   });
   get('close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => get('frame').replaceChildren());

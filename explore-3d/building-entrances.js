@@ -67,7 +67,7 @@ const entrances = {
   70: 'South frontage facing the hostel path',
   71: 'Recessed entrance on the south side',
   72: 'North path junction facing Staff Quarters S, east of Lee Shu Pui Hall. Meet the resident outside',
-  76: 'Approximate meeting point outside the works site. Staff Quarters E is being redeveloped. Stay clear of the gate',
+  76: 'Approximate meeting point outside the works site. Demolition of Staff Quarters E finished in November 2024. Stay clear of the gate',
   77: 'Station Exit A approach. Turn left on leaving the station',
   78: 'Steps on the southwest side of Wen Lin Tang. Confirm hostel access',
   79: 'North frontage off Progress Road',
@@ -510,8 +510,14 @@ export function arrivalGuide(access, language = 'en') {
   if (access === 'place-87') return 'https://www.na.cuhk.edu.hk/college-life/facilities-and-hostels/buildings-and-facilities/';
   if (access === 'place-131') return 'https://www.grm.cuhk.edu.hk/en/about/faci/';
   if (access === 'place-142') return 'https://emo.cuhk.edu.hk/emo-frontdesk/';
+  if (access === 'place-Lions Pavilion' && locale === 'sc') {
+    return 'https://www.cpr.cuhk.edu.hk/sc/press/i%c2%b7care-floral-festival-flowers-to-be-grown/';
+  }
   if (access === 'place-Lions Pavilion') return 'https://www.ccc.cuhk.edu.hk/attachment/publication/1789746182IsfJa.pdf#page=8';
-  if (access === 'place-76') return 'https://www.cdo.cuhk.edu.hk/portfolio/multifunctional-building-and-student-hostel-at-chung-chi-campus/';
+  if (access === 'place-76') {
+    return locale === 'sc' ? 'https://translate.itsc.cuhk.edu.hk/uniTS/www.ccc.cuhk.edu.hk/sc/content.php?wid=2239'
+      : `https://www.ccc.cuhk.edu.hk/${locale}/content.php?wid=2239`;
+  }
   if (access === 'place-179') return 'https://www.ccc.cuhk.edu.hk/en/content.php?wid=1283';
   if (access === 'place-34') return 'https://www.cse.cuhk.edu.hk/about/visiting-us/';
   if (access === 'place-178') return 'https://www.ccc.cuhk.edu.hk/en/content.php?wid=1287';
