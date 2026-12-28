@@ -84,6 +84,34 @@ ROAD_CHECK = """() => {
                 throw Error('Road or kerb step ' + [way,i,y,h.deck]);
         }
     }
+    // A side road opens only its own kerb. Across the Lake Ad Excellentiam
+    // junction the opposite sidewalk and yellow lines must remain continuous.
+    const {samples, half} = window.sections.find(r => r.way === '135097861');
+    const distance = f => Math.hypot(f.e - 600.9, f.s - 2241.7);
+    const fork = samples.map(s => s.frame).filter(f => distance(f) < 14);
+    const probe = new THREE.Raycaster();
+    probe.ray.direction.set(0,-1,0);
+    function hits(f, lateral, name) {
+        const x = f.x + lateral*f.nx, z = f.z + lateral*f.nz;
+        probe.ray.origin.set(x,100,z);
+        const hit = probe.intersectObject(campusRoads.getObjectByName(name), false)[0];
+        return hit && hit.point.y >= asphalt(x,z);
+    }
+    let dashes = 0;
+    for (const f of fork) {
+        if (![.22, .34].every(d => hits(f, d-half, 'campus-road-yellow'))
+            || !hits(f, -half-.72, 'campus-sidewalks'))
+            throw Error('Broken lakeside edge at ' + [f.e,f.s]);
+        const phase = f.dist % (6*.55);
+        if (phase > .1 && phase < 3*.55-.1) {
+            if (!hits(f, 0, 'campus-road-white')) throw Error('Missing dash at ' + [f.e,f.s]);
+            dashes++;
+        }
+    }
+    if (dashes < 3) throw Error('Insufficient Station Road samples');
+    const mouth = fork.sort((a,b) => distance(a)-distance(b))[0];
+    if (hits(mouth, half+.72, 'campus-sidewalks') || hits(mouth, half-.22, 'campus-road-yellow'))
+        throw Error('Pavement or paint blocks the Station Road turn');
     const white = campusRoads.getObjectByName('campus-road-white').geometry.attributes.position;
     for (let i=0; i<white.count; i++) {
         const x = white.getX(i), z = white.getZ(i);
