@@ -179,6 +179,17 @@ def verify_photos(page, press):
         assert page.locator('#place-card').evaluate('el => el.scrollWidth <= el.clientWidth')
         verified_sites = True
         press('#drawer-toggle')
+        page.fill('#building-search', 'Lo Kwee-Seong Integrated')
+        page.press('#building-search', 'Enter')
+        page.evaluate('frame()')
+        page.wait_for_selector('#photo-open img')
+        assert 'Area 39' in page.locator('#photo-caption').inner_text()
+        assert 'Photo-of-Lo-Kwee-Seong' in page.locator('#photo-open img').get_attribute('src')
+        press('#photo-open')
+        assert 'campus-area-39' in page.locator('#photo-source').get_attribute('href')
+        press('#photo-close')
+
+        press('#drawer-toggle')
         page.fill('#building-search', '高锟楼')
         page.press('#building-search', 'Enter')
         page.evaluate('frame()')

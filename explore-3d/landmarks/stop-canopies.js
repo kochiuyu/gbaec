@@ -182,28 +182,41 @@ export function addStopCanopies(THREE, root, surfaces) {
       return new THREE.Vector3(x,deck+y,z);
     };
     const at = (s,offset,y) => vertex(-18 + (s-830)*.1 + offset,s,y);
-    const north = at(836.5,-.15,2.52), south = at(853.5,-.15,2.52);
-    const a = at(836.5,2.95,2.52), b = at(853.5,2.95,2.52);
+    // The photo published by CUHK in July 2026 shows a deep white fascia with sloping
+    // returns, ten glazed bays and a portal across the central four.
+    const north = at(836,-.15,2.52), south = at(854,-.15,2.52);
+    const a = at(836,2.95,2.52), b = at(854,2.95,2.52);
+    const returns = [];
+    for (const [s,tip,back] of [[836,a,north],[854,b,south]]) {
+      const foot = at(s,.48,1.52);
+      returns.push(back,tip,foot);
+      beam(group,tip,foot,.14);
+      beam(group,back,tip,.14);
+    }
     sheet(group,'area39-entrance-roof',[north,a,b,north,b,south],coping,true);
-    // Thin steel fascia with transoms and dark glazing behind the eave.
-    const tint = new THREE.MeshStandardMaterial({color:0x29485a,roughness:.32,side:THREE.DoubleSide});
+    sheet(group,'area39-returns',returns,coping,true);
+    beam(group,a,b,.17);
+
+    const glass = new THREE.MeshStandardMaterial({color:0x365664,roughness:.32,side:THREE.DoubleSide});
+    const doors = new THREE.MeshStandardMaterial({color:0x112830,roughness:.24,side:THREE.DoubleSide});
     const pane = [];
     for (let i=0; i<=10; i++) {
-      const s = 836.5 + 1.7*i;
+      const s = 836 + 1.8*i;
       const sill = at(s,.55,.08), top = at(s,.55,2.51);
       if (i) {
-        const prev = at(s-1.7,.55,.08), high = at(s-1.7,.55,2.51);
+        const prev = at(s-1.8,.55,.08), high = at(s-1.8,.55,2.51);
         pane.push(prev,sill,top,prev,top,high);
-        beam(group,high,top,.08);
       }
-      beam(group,sill,top,.06);
-      if (i%2 === 0) beam(group,top,at(s,2.95,2.51),.055);
+      beam(group,sill,top,.045);
+      if (i===3 || i===7) beam(group,at(s,.75,.08),at(s,.75,1.68),.17);
+      if (i===5) beam(group,at(s,.72,.08),at(s,.72,1.68),.035);
     }
-    sheet(group,'entrance-glazing',pane,tint);
-    beam(group,at(836.5,.56,1.74),at(853.5,.56,1.74),.06);
-    beam(group,north,a,.12);
-    beam(group,a,b,.12);
-    beam(group,b,south,.12);
+    const left = at(841.4,.7,.08), right = at(848.6,.7,.08);
+    const l = at(841.4,.7,1.65), r = at(848.6,.7,1.65);
+    sheet(group,'entrance-glazing',pane,glass);
+    sheet(group,'entrance-doors',[left,right,r,left,r,l],doors);
+    beam(group,at(836,.56,1.74),at(854,.56,1.74),.055);
+    beam(group,l,r,.17);
 
     // Ground falls away below the loop. Extend the forecourt to the
     // asphalt, tucking its last few centimetres below the driving deck.
@@ -226,7 +239,8 @@ export function addStopCanopies(THREE, root, surfaces) {
       last = {wall,lip,edge};
     }
     sheet(group,'retaining-wall',walls,paving);
-    surfaces.add(sheet(group,'canopy-paving',floor,paving),'terrace');
+    const brick = new THREE.MeshStandardMaterial({color:0xbe806e,side:THREE.DoubleSide});
+    surfaces.add(sheet(group,'canopy-paving',floor,brick),'terrace');
   }
   area39();
 }

@@ -3153,6 +3153,37 @@ function buildBridgeEdges(buffers, frames, getGroundY, half, deckOf, firstBridge
   }
 }
 
+// The stop forecourt faces a planted bed in a paved triangle. The bus
+// loop and Area 39 Drive form its two boundaries, so a full circular road
+// offset would leave a hole between the bed and the straight carriageway.
+function emitArea39Refuge({ curb, island }, deck) {
+  const [x,z] = surveyToScene(0,847);
+  const base = curb.vert(x,deck-.02,z,0,0);
+  // Tuck the apron under the inner edge of both roads.
+  const rim = [[-2.2,836.7],[11,846],[5.4,852.6],[2,854.8],[-2.6,854.8],
+    [-6.4,852.1],[-8.2,848.3],[-8.2,844.9]];
+  const edge = rim.map(([e,s]) => {
+    const [u,v] = surveyToScene(e,s);
+    return curb.vert(u,deck-.02,v,0,0);
+  });
+  edge.forEach((i,k) => curb.tri(base,edge[(k+1)%edge.length],i));
+
+  const centre = island.vert(x,deck+.26,z,.5,.5);
+  let prev;
+  for (let i=0; i<=40; i++) {
+    const angle = i*Math.PI/20;
+    const dx = Math.cos(angle)*SCALE, dz = Math.sin(angle)*SCALE;
+    const outer = curb.vert(x+5.6*dx,deck-.02,z+5.6*dz,0,0);
+    const inner = curb.vert(x+5.3*dx,deck+.11,z+5.3*dz,1,1);
+    const bed = island.vert(x+5.3*dx,deck+.11,z+5.3*dz,dx,dz);
+    if (prev) {
+      curb.quad(prev.outer,prev.inner,inner,outer);
+      island.tri(centre,bed,prev.bed);
+    }
+    prev = {outer,inner,bed};
+  }
+}
+
 function emitRoundaboutIsland(buffers, frames, half, deckOf, circle, pattern) {
   // Offset toward the centre along the shared radial normals. At Shaw
   // the light inner apron leaves a smaller planted bed inside the turn.
@@ -3876,6 +3907,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   } else if (opts.circle) {
     emitSkirt(buffers.skirt, frames, opts.getTerrainY || getGroundY, half, -1, deckOf, true);
   }
+  if (opts.way === BIOMEDICAL_LOOP) emitArea39Refuge(buffers,deckOf(frames[0]));
   if (opts.circle) emitRoundaboutIsland(buffers, frames, half, deckOf, opts.circle, opts.pattern);
   if (opts.flyover || (opts.circle && !opts.inBranch)) {
     return samples;
