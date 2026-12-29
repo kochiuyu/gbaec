@@ -1334,13 +1334,13 @@ def verify_tolo_harbour(page, press):
       const waterfront = town.getObjectByName('ma-on-shan-shore');
       town.updateWorldMatrix(true,true);
       // Check the bridge and entrance roof on both sides of the join.
-      for (const [e,s,h] of [[4043.8,637,13.5],[4044.8,641,14],[4046.8,649.4,14]]) {
+      for (const [e,s,h] of [[4043.8,637,14.65],[4044.8,641,14.96],[4046.8,649.4,14.96]]) {
         if (!(Math.abs(level(districts,e,s)-h)<.05))
           throw Error('Gap at Wu Kai Sha concourse '+[e,s]);
       }
-      if (maOnShanViews.length!==14) throw Error('Missing Ma On Shan destinations');
+      if (maOnShanViews.length!==16) throw Error('Missing Ma On Shan destinations');
       for (const {id,harbour} of maOnShanViews) {
-        if (id==='ma-on-shan-town') continue;
+        if (id==='ma-on-shan-town' || harbour.start[3]!=null) continue;
         const [x,y,z]=harbour.anchor, [e,s]=sceneToSurvey(x,z);
         const roof=Math.max(level(districts,e,s) || 0,level(waterfront,e,s) || 0);
         if (!(roof>17 && y/.55>roof && y/.55-roof<9)) throw Error('Incorrect roof pin '+id);
@@ -1369,6 +1369,53 @@ def verify_tolo_harbour(page, press):
         click('[data-mode="orbit"]');
         if (cam.position.distanceTo(pos)>.05) throw Error('Lost return view '+id);
       }
+
+      // Traverse the actual decks and the storey cut through each podium.
+      // An elevation test alone would miss a facade left across an opening.
+      const {default:links}=await import('./data/ma-on-shan-bridges.json',{with:{type:'json'}});
+      const {default:district}=await import('./data/ma-on-shan-town.json',{with:{type:'json'}});
+      const obstacles=town.children.filter(m=>!m.isInstancedMesh);
+      const routes=[...district.bridges,...links.links,...links.stairs];
+      if (district.bridges.length!==10 || links.stairs.length!==2) throw Error('Missing pedestrian spans');
+      __explore.jumpTo('ma-on-shan-bridges',{instant:true});
+      click('[data-mode="walk"]');
+      click('#walk-preset');
+      frame();
+      const pose=([e,s],h)=>{
+        const [x,z]=surveyToScene(e,s);
+        return new T.Vector3(x,h*.55+1.62,z);
+      };
+      for (const [n,line] of routes.entries()) {
+        const slope=links.stairs.includes(line);
+        const total=line.slice(1).reduce((v,[x,z],i)=>v+Math.hypot(x-line[i][0],z-line[i][1]),0);
+        for (const sign of [1,-1]) {
+          let walked=0;
+          const path=sign>0?line:line.slice().reverse();
+          const height=()=>!slope?10.5:4.44+6.06*(sign===1?walked/total:1-walked/total);
+          cam.position.copy(pose(path[0],height()));
+          for (let i=1;i<path.length;i++) {
+            const a=path[i-1], b=path[i], dx=b[0]-a[0], dz=b[1]-a[1], len=Math.hypot(dx,dz);
+            const steps=Math.ceil(len/.24), start=pose(a,height());
+            state.yaw=Math.atan2(dx,dz);
+            state.stick.z=1;
+            for (let j=1;j<=steps;j++) {
+              stepWalk(len*.55/steps/3.4);
+              walked+=len/steps;
+              const target=pose([a[0]+dx*j/steps,a[1]+dz*j/steps],height());
+              if (cam.position.distanceTo(target)>.16) throw Error('Lost bridge '+[n,sign,i,j]);
+            }
+            state.stick.z=0;
+            if (sign===1) {
+              const diff=pose(b,height()).sub(start);
+              ray.far=diff.length();
+              ray.set(start,diff.normalize());
+              const hit=ray.intersectObjects(obstacles,false)[0];
+              if (hit) throw Error('Obstruction '+hit.object.name+' on bridge '+[n,i]);
+            }
+          }
+        }
+      }
+      click('[data-mode="orbit"]');
     }""")
     for lang, park, tower in [('zh-Hant','大埔海濱公園','香港回歸紀念塔'),
                               ('zh-Hans','大埔海滨公园','香港回归纪念塔'),
@@ -1395,7 +1442,7 @@ def verify_tolo_harbour(page, press):
     press('#label-layer [data-id="lookout-tower"]')
     assert page.evaluate("state.waypointId==='lookout-tower'")
     page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
-    print('Tolo Harbour cycleway, labels, 33 views and walking starts passed')
+    print('Tolo Harbour cycleway, labels, 35 views and walking starts passed')
 
 
 def verify(browser, port, mobile):

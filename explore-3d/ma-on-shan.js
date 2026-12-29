@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import survey from './data/ma-on-shan.json' with { type: 'json' };
 import inland from './data/ma-on-shan-town.json' with { type: 'json' };
+import links from './data/ma-on-shan-bridges.json' with { type: 'json' };
 
 const LEVEL = 4;
 const sand = 0xd9ceb0;
@@ -74,18 +75,19 @@ export function batch(parent, name, map = null) {
       panel(a, b, low, high, finish, solid ? 0 : width, floors);
     }
   }
-  function finish() {
+  function finish(unlit = false) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     if (map) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(indices);
     g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map, side: THREE.DoubleSide }));
+    const Material = unlit ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial;
+    const mesh = new THREE.Mesh(g, new Material({ vertexColors: true, map, side: THREE.DoubleSide }));
     // Match the light campus facades even when the western faces are
     // backlit by the morning sun. Keep the normal daylight shading.
     mesh.material.toneMapped = false;
-    mesh.material.color.multiplyScalar(map ? 2.9 : 1.6);
+    if (!unlit) mesh.material.color.multiplyScalar(map ? 2.9 : 1.6);
     mesh.name = name;
     mesh.userData.noCast = true;
     parent.add(mesh);
@@ -124,7 +126,7 @@ function addEstates(town, deck, project, scale) {
     const tint = palette?.[0] ?? finishes[(Math.floor(s / 218) + Math.floor(e / 245)) % finishes.length];
     const roof = LEVEL + height;
     const parapet = roof - (height > 40 ? 2.6 : 1.2);
-    if (!stationBlocks.has(id)) walls.sides(ring, LEVEL, parapet, tint, palette);
+    if (!stationBlocks.has(id)) facade(walls,deck,'shore-'+id,ring,parapet,tint,palette);
     deck.sides(ring, parapet, roof, tint);
     deck.face(ring, roof, height > 40 ? 0xdad9d2 : 0xbabdbb);
     if (tower) {
@@ -225,7 +227,7 @@ function track(radius) {
 const GARDENS = [
   // centre, radii, bearing, podium height, water colour
   [2758, 1059, 23, 9, -.34, 25, 0x40adc8],  // Bayshore Towers
-  [2747, 1241, 26, 10, -.28, 21.3, 0x4a9fb4], // Sunshine City
+  [2776, 1208, 24, 10, -.30, 21.3, 0x4a9fb4], // Sunshine City
   [2044, 1707, 27, 12, .32, 0, 0x5bafbf],  // Vista Paradiso
   [1971, 2201, 8, 18, .28, 23, 0x52abc0], // Oceanaire
   [1937, 2325, 11, 24, .29, 14.7, 0x55bfd3], // Ocean View
@@ -885,11 +887,12 @@ function addDistricts(town) {
     [0xf4e3c9,0xbc8976,0x597582], [0xd3e5da,0x88aaa2,0x365979],
     [0xf4d8bc,0xba765c,0x507884], [0xf4eddf,0xabbdbd,0x43667c],
   ];
-  for (const [h,ring,e,s,r] of inland.blocks) {
+  for (const [id,[h,ring,e,s,r]] of inland.blocks.entries()) {
     const [x,z] = ring[0];
     const palette = palettes[(Math.floor(x/240)+Math.floor(z/220))%palettes.length];
-    const roof = LEVEL + h;
-    facades.sides(ring, LEVEL, roof-.8, palette[0], palette);
+    // Double Cove Place rises from an 8 mPD site above the road.
+    const roof = id===320 ? 16.1 : LEVEL+h;
+    facade(facades,deck,'town-'+id,ring,roof-.8,palette[0],palette);
     deck.sides(ring, roof-.8, roof, h > 42 ? palette[1] : 0xe4ded4);
     deck.face(ring, roof, h > 42 ? 0xd1d9da : h < 11 ? 0xaaa9a0 : 0xb9beba);
     if (r) {
@@ -934,21 +937,9 @@ function addDistricts(town) {
     ribbon(deck,line,-1.85,1.85,.5,cycleRed,true);
     along(line,7,(x,z,yaw) => deck.face(rectangle(x,z,2.4,.17,yaw),LEVEL+.57,0xffedd7));
   }
-  // Covered crossings between the concourses and adjoining podiums.
-  // Keep these elevated spans separate from ground-level walking surfaces.
-  for (const line of inland.bridges) {
-    const edges = [...offset(line,-1.9),...offset(line,1.9).reverse()];
-    deck.sides(edges,LEVEL+5.5,LEVEL+6.5,0xcdcaba);
-    ribbon(deck,line,-1.9,1.9,6.5,0xb0aaa3);
-    for (const v of [-1.65,1.65]) {
-      const rail = offset(line,v);
-      along(rail,4,(e,s,yaw) => {
-        deck.sides(rectangle(e,s,.16,.16,yaw),LEVEL+6.5,LEVEL+9.5,0x5c777d);
-      });
-      for (let i=1; i<rail.length; i++) deck.panel(rail[i-1],rail[i],LEVEL+6.5,LEVEL+7.5,0x91acad);
-    }
-    ribbon(deck,line,-2.1,2.1,9.5,0xb8cfcd);
-  }
+  addApproaches(deck);
+  addBridges(town,deck);
+  podiums(deck);
   addTuenMaLine(deck);
   deck.finish();
 }
@@ -956,61 +947,247 @@ function addDistricts(town) {
 // Existing surveyed station outlines carry the three western roofs. Leave
 // the street level open under the platform decks and the ends open for trains.
 const stationBlocks = new Set([106,116,190]);
+// The southern stations use pedestrian subways. Mark the mouths with
+// their surface canopies, without offering a route below the terrain.
+const approaches = [
+  [[2222.9,1954.8],[2230.5,1929.8]],
+  [[1862.8,3083.6],[1873,3067]],
+  [[1814.8,3012.1],[1807.8,3023.1]],
+  [[1773.4,3030.6],[1784.7,3013.6]],
+];
+
+function addApproaches(deck) {
+  for (const line of approaches) {
+    const [a,b]=line;
+    const yaw=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const e=(a[0]+b[0])/2, s=(a[1]+b[1])/2, len=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    deck.face(rectangle(e,s,len,3.6,yaw),LEVEL+.36,0xb7b5ac);
+    for (const v of [-1.9,1.9]) {
+      const [p,q]=offset(line,v);
+      deck.panel(p,q,LEVEL,LEVEL+1.22,0xb4ada0);
+      along([p,q],3,(x,z)=>{
+        deck.sides(rectangle(x,z,.16,.16,yaw),LEVEL+1.22,LEVEL+3.7,steel);
+      });
+    }
+    const arc=v=>offset(line,v).map(([x,z])=>[x,z,3.65+.66*(1-(v/2)**2)]);
+    for (let j=0;j<8;j++) {
+      const [p,q]=arc(j*.5-2), [r,t]=arc(j*.5-1.5);
+      deck.face([p,q,t,r],LEVEL,j===3 || j===4 ? 0x99bab9 : pearl);
+    }
+  }
+}
+
+const upper = LEVEL+6.5;
+const soffit = upper+3.85;
+const pearl = 0xe7e4d8, steel = 0x5d747c;
+
+// Clip just the storey crossed by the galleries. The same opening may
+// pass through both a podium and the footprint of a tower above it.
+function facade(walls,deck,key,ring,top,tint,palette) {
+  const cuts = links.cuts[key];
+  if (!cuts) return walls.sides(ring, LEVEL, top, tint, palette);
+  const podium = ['shore-194','shore-22','shore-220','town-320','town-358'].includes(key);
+  const cladding = key==='town-358' ? 0xb99b78 : key==='shore-22' ? 0xc5afa5 : pearl;
+  walls.sides(ring,LEVEL,upper-.45,podium ? cladding : tint,palette);
+  deck.sides(ring,upper-.45,upper-.04,cladding);
+  for (const line of cuts) {
+    for (let i=1; i<line.length; i++) {
+      const a=line[i-1], b=line[i];
+      deck.panel(a,b,upper-.04,upper+.88,cladding);
+      deck.panel(a,b,upper+.88,soffit-.43,0x456270);
+      deck.panel(a,b,soffit-.43,soffit,pearl);
+    }
+  }
+  if (top>soffit) {
+    deck.sides(ring,soffit,soffit+.48,pearl);
+    walls.sides(ring,soffit+.48,top,tint,palette);
+  }
+}
+
+function stair(deck, line) {
+  const a=offset(line,-1.55), b=offset(line,1.55);
+  const length=line.slice(1).map(([x,z],i)=>Math.hypot(x-line[i][0],z-line[i][1]));
+  const total=length.reduce((sum,n)=>sum+n);
+  let low=LEVEL+.44;
+  length.forEach((len,i)=>{
+    const high=low+(upper-LEVEL-.44)*len/total;
+    const point=(edge,t,h)=>edge[i].map((v,k)=>v+(edge[i+1][k]-v)*t).concat(h);
+    // A smooth collision plane follows the tread nosings. Short spans
+    // avoid large height changes at the turn between flights.
+    const steps=Math.ceil((high-low)/.17);
+    const at=t=>low+(high-low)*t;
+    for (let k=0;k<steps;k++) {
+      const u=k/steps, v=(k+1)/steps;
+      const p=point(a,u,at(v)), q=point(b,u,at(v));
+      deck.face([p,q,point(b,v,at(v)),point(a,v,at(v))],0,k%2 ? 0xb5ae9e : 0xd4cfc1);
+      deck.panel(p,q,at(u)-at(v)-.04,0,0x988d7e);
+    }
+    for (const edge of [a,b]) {
+      const p=point(edge,0,low), q=point(edge,1,high);
+      deck.panel(p,q,-.3,.25,pearl);
+      deck.panel(p,q,.25,1.05,0x8aa0a4);
+      deck.panel(p,q,1.05,1.16,steel);
+    }
+    const left=offset(line,-1.26), right=offset(line,1.26);
+    townWalks.push([point(left,0,low),point(right,0,low),point(right,1,high),point(left,1,high)]);
+    low=high;
+  });
+}
+
+function addBridges(town,deck) {
+  const lighting=batch(town,'ma-on-shan-bridge-lighting');
+  for (const [outer,holes] of links.slabs) {
+    deck.face(outer,upper,0xd8cfc0,holes);
+    deck.face(outer,upper-.48,0xb3aca3,holes);
+    lighting.face(outer,soffit,0xc9c6bd,holes);
+    deck.face(outer,soffit+.24,0x9aadae,holes);
+  }
+  // The outside boundary of the union excludes every branch and stair.
+  // Never run a rail across another span or across an entrance.
+  for (const indoor of [true,false]) {
+    for (const line of indoor ? links.gallery : links.rail) {
+      for (let i=1;i<line.length;i++) {
+        const a=line[i-1], b=line[i];
+        deck.panel(a,b,upper-.48,upper+.26,pearl);
+        deck.panel(a,b,upper+.26,upper+1.08,indoor ? 0xd4c4ac : 0x92afba);
+        deck.panel(a,b,upper+1.08,upper+1.18,steel);
+        if (indoor) deck.panel(a,b,upper+1.18,soffit,0xf3eddf);
+        deck.panel(a,b,soffit-.23,soffit+.24,indoor ? pearl : steel);
+        // Rose-coloured side screens and diagonal steel braces at Exit A1.
+        if (!indoor && a[0]>4000 && a[1]<640) {
+          deck.panel(a,b,upper+1.18,soffit-.23,0xd2a7a3);
+          const n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/5);
+          const at=j=>[a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n,j%2 ? soffit-.4 : upper+1.2];
+          for (let j=1;j<=n;j++) deck.panel(at(j-1),at(j),-.12,.12,steel);
+        }
+      }
+      along(line,indoor ? 3 : 4.5,(x,z,yaw)=>{
+        deck.sides(rectangle(x,z,.14,.19,yaw),upper,soffit,indoor ? 0xb8a792 : steel);
+      });
+    }
+  }
+  for (const line of [...inland.bridges,...links.links]) {
+    ribbon(null,line,-1.5,1.5,6.5,path,true);
+    for (const sign of [-1,1]) ribbon(deck,line,sign*1.31-.06,sign*1.31+.06,6.52,0x796954);
+    along(line,6,(x,z,yaw)=>{
+      lighting.face(rectangle(x,z,5.9,1.35,yaw),soffit-.025,0x99a6aa);
+      lighting.face(rectangle(x,z,5.7,1.2,yaw),soffit-.06,0xf6fafb);
+      deck.face(rectangle(x,z,.12,3.92,yaw),soffit-.1,steel);
+      deck.face(rectangle(x,z,3.8,1.46,yaw),soffit+.3,0x799aa5);
+    });
+  }
+  lighting.finish(true);
+  for (const line of links.stairs) stair(deck,line);
+}
+
+// Skylight and pool terraces visible from the elevated station cameras.
+function podiums(deck) {
+  const atrium=oval(2771,1104,25,16,-.30,36);
+  deck.sides(atrium,29,31.2,0x58757b);
+  deck.face(atrium,31.2,0x456572);
+  for (let i=-4;i<=4;i++) {
+    const span=2*Math.sqrt(1-(i/5)**2);
+    deck.face(rectangle(2771+4.77*i,1104-1.48*i,.44,16*span,-.30),31.3,pearl);
+    deck.face(rectangle(2771+.95*i,1104+3.05*i,25*span,.36,-.30),31.34,pearl);
+  }
+  const x=4039, z=747, y=34.7, yaw=-.22;
+  deck.face(oval(x,z,27,13,yaw),y+.12,0xeadcc0);
+  deck.face(oval(x,z,24,10,yaw),y+.19,0x4fa4b2);
+  for (const sign of [-1,1]) {
+    const e=x+sign*19*Math.cos(yaw), s=z+sign*19*Math.sin(yaw);
+    deck.face(oval(e,s,8,8),y+.21,0x4fa4b2);
+    const bed=oval(e-sign*3,s+sign*11,6.7,2.2,yaw,14);
+    deck.sides(bed,y,y+.78,0x80725d);
+    deck.face(bed,y+.78,0x72924c);
+  }
+  const court=rectangle(4091,740,21,15,yaw);
+  deck.face(court,y+.15,0xb58165);
+  ribbon(deck,[...court,court[0]],-.22,.22,30.97,pearl);
+}
+
 function addTuenMaLine(deck) {
   const concrete = 0xb9b6a9, silver = 0xd7dede;
-  // The north arm of Wu Kai Sha extends from the viaduct to the
-  // Double Cove bridge. Its south edge meets the Lake Silver links.
+  // The north arm of Wu Kai Sha and its linear gallery to Lake Silver
+  // sit below the island platform. Keep their entire walking storey open.
   const concourse = [
     [4145.1,660.9],[4139.6,655.1],[4166,649],[4163.3,637.3],[4124.9,646.1],
     [4115,641.7],[4058.3,654.8],[4053.9,637.1],[4044.3,639.1],[4030.7,642.5],
     [4035,660.2],[3977.3,673.5],[3971,680.5],[3946.3,685.4],[3947.7,695.6],
     [3961.3,693.1],[3953.8,704.6],[3965.4,701.6],[4054.3,682],[4095.3,672.2],
   ];
-  deck.sides(concourse,LEVEL+5.5,LEVEL+6.5,concrete);
-  deck.sides(concourse,LEVEL+6.5,LEVEL+9.4,0x587986);
-  deck.sides(concourse,LEVEL+9.4,LEVEL+10,silver);
-  deck.face(concourse,LEVEL+10,0xe1e7e3);
+  deck.sides(concourse,upper-1,upper-.06,concrete);
+  deck.face(concourse,upper-.06,concrete);
+  deck.sides(concourse,soffit+.32,soffit+.61,silver);
+  deck.face(concourse,soffit+.61,0xe1e7e3);
   for (const [x,z] of [[4035,645],[4051,641]]) {
-    deck.sides(rectangle(x,z,1.2,1.2,-.227),LEVEL,LEVEL+5.5,concrete);
+    deck.sides(rectangle(x,z,1.2,1.2,-.227),LEVEL,upper-1,concrete);
   }
+
+  // Ease the tracks up between Heng On and Ma On Shan. Sample the same
+  // grade on all four rails and keep the supports out of bridge openings.
+  const rise = x => 4.4*THREE.MathUtils.smoothstep(x,2270,2540);
   for (const line of inland.tracks) {
     const bed = [...offset(line,-2.22), ...offset(line,2.22).reverse()];
-    deck.sides(bed,LEVEL+8,LEVEL+9.6,concrete);
-    ribbon(deck,line,-2.22,2.22,9.6,0x666865);
-    for (const rail of [-.72,.72]) ribbon(deck,line,rail-.12,rail+.12,9.74,silver);
+    deck.sides(bed.map(([x,z])=>[x,z,rise(x)]),LEVEL+8,LEVEL+9.6,concrete);
+    const track = (u,v,y,tint) => {
+      const a=offset(line,u), b=offset(line,v);
+      for (let i=1;i<line.length;i++) {
+        deck.face([a[i-1],b[i-1],b[i],a[i]].map(([x,z])=>[x,z,rise(x)]),LEVEL+y,tint);
+      }
+    };
+    track(-2.22,2.22,9.6,0x666865);
+    for (const rail of [-.72,.72]) track(rail-.12,rail+.12,9.74,silver);
     along(line,35,(x,z,yaw) => {
-      deck.sides(rectangle(x,z,2,1.5,yaw),LEVEL,LEVEL+7.1,concrete);
-      deck.sides(rectangle(x,z,3,4.35,yaw),LEVEL+7,LEVEL+8.1,concrete);
+      if ([...inland.bridges,...links.links,...links.stairs].some(r=>nearLine(x,z,r,4.8))) return;
+      const cap=LEVEL+7+rise(x);
+      deck.sides(rectangle(x,z,2,1.5,yaw),LEVEL,cap+.1,concrete);
+      deck.sides(rectangle(x,z,3,4.35,yaw),cap,cap+1.1,concrete);
     });
   }
-  for (const [x,z,length,width,yaw,roof] of [
-    [1885,2947,241,20,-1.121,25], [2188,1959,211,15,-1.232,17],
-    [2792,1151,215,18,-.301,25], [4054,668,193,24,-.227,23],
+
+  // Narrow ribbed canopies, deep concrete edge beams, brick ventilation
+  // panels and open platform bays. Wu Kai Sha has a broad blue roof inset.
+  for (const [x,z,length,width,yaw,roof,accent] of [
+    [1885,2947,241,20,-1.121,25,0x8f6656], [2188,1959,211,15,-1.232,17,0xa06c59],
+    [2792,1151,215,18,-.301,25,0x80658a], [4054,668,193,24,-.227,23,0x9c654f],
   ]) {
-    const floor = rectangle(x,z,length,width,yaw);
-    deck.sides(floor, LEVEL+6.3, LEVEL+8, concrete);
-    deck.face(floor, LEVEL+8, concrete);
-    const cover = rectangle(x,z,length+2,width+2,yaw);
-    deck.sides(cover,LEVEL+roof-1.5,LEVEL+roof,silver);
-    deck.face(cover,LEVEL+roof+.08,0xf4f3eb);
-    // Folded roof strips rise to a shallow crown over the island platform.
-    const c = Math.cos(yaw), sin = Math.sin(yaw);
-    const point = (u,v) => [x+u*c-v*sin,z+u*sin+v*c,LEVEL+roof+.12+1.45*Math.cos(v*Math.PI/width)];
-    for (let i=0; i<8; i++) {
-      const a = width*(i/8-.5), b = a+width/8, half = length/2;
-      deck.face([point(-half,a),point(half,a),point(half,b),point(-half,b)],0,
-        i===3 || i===4 ? 0xd1e0e2 : 0xf3f4f2);
+    const c=Math.cos(yaw), sin=Math.sin(yaw), half=length/2;
+    const at=(u,v)=>[x+u*c-v*sin,z+u*sin+v*c];
+    const rect=(u,v,l,w)=>rectangle(...at(u,v),l,w,yaw);
+    const base=LEVEL+8+rise(x), top=LEVEL+roof;
+    const floor=rect(0,0,length,width);
+    deck.sides(floor,base-1.6,base,concrete);
+    deck.face(floor,base,concrete);
+    const cover=rect(0,0,length+2,width+2);
+    deck.sides(cover,top-1.2,top,silver);
+    deck.face(cover,top+.08,0xf4f3eb);
+    const point=(u,v)=>[...at(u,v),top+.12+1.45*Math.cos(v*Math.PI/width)];
+    for (let i=0;i<10;i++) {
+      const a=width*(i/10-.5), b=a+width/10;
+      const tint=x>4000 && i>=3 && i<7 ? 0x56949e : i===4 || i===5 ? 0xd1e0e2 : 0xf3f4f2;
+      deck.face([point(-half,a),point(half,a),point(half,b),point(-half,b)],0,tint);
+      for (let u=6-half;u<half;u+=12) {
+        deck.face([point(u,a),point(u+.23,a),point(u+.23,b),point(u,b)],.09,0x9aa7a9);
+      }
     }
     for (const sign of [-1,1]) {
-      const v = sign*width/2;
-      const e = x-v*Math.sin(yaw), s = z+v*Math.cos(yaw);
-      const panel = rectangle(e,s,length,.55,yaw);
-      deck.sides(panel,LEVEL+8,LEVEL+11,0xe2dfcf);
-      deck.sides(panel,LEVEL+11,LEVEL+roof-3,0x537683);
-      deck.sides(panel,LEVEL+roof-3,LEVEL+roof-1.5,0xc18255);
-      for (let u=5-length/2;u<length/2;u+=10) {
-        const rib = rectangle(e+u*Math.cos(yaw),s+u*Math.sin(yaw),.7,1,yaw);
-        deck.sides(rib,LEVEL+8,LEVEL+roof-1.5,silver);
+      const v=sign*width/2;
+      const outer=rect(0,v,length,.78);
+      deck.sides(outer,base,base+2.3,accent);
+      deck.sides(outer,base+2.3,base+3.15,pearl);
+      deck.sides(rect(0,v*.81,length,.18),base+3.15,base+4.4,0x69929a);
+      for (let u=5-half;u<half;u+=10) {
+        deck.sides(rect(u,v,.75,1.1),base,top-1.2,silver);
+        deck.sides(rect(u,v*.89,1,1),base+3.15,top-1.2,accent);
+        for (let j=0;j<3;j++) {
+          deck.sides(rect(u,v+sign*.4,8,.14),base+.6+j*.47,base+.71+j*.47,steel);
+        }
+      }
+      const core=rect(sign*(half-9),0,16,width-.3);
+      deck.sides(core,base,top+2,pearl);
+      deck.face(core,top+2,0xb4b8b9);
+      for (let i=0;i<5;i++) {
+        deck.sides(rect(sign*(half-9),0,13,width),top-5+i*.49,top-4.8+i*.49,steel);
       }
     }
   }
@@ -1078,7 +1255,9 @@ function addTrees(town, front, deck) {
       !PATHS.some(line => nearLine(x,z,line,5)) &&
       !ACCESS.some(line => nearLine(x,z,line,9));
   };
-  const planted = trees.filter(clear);
+  const awayFromEntries = ([x,z]) => !approaches.some(r=>nearLine(x,z,r,6))
+    && !links.stairs.some(r=>nearLine(x,z,r,6)) && !inland.bridges.some(r=>nearLine(x,z,r,6));
+  const planted = trees.filter(p=>clear(p) && awayFromEntries(p));
   // Low planting surrounding the blue masts of Marine Plaza.
   for (const [x,z] of oval(2755,800,15,6,0,24)) {
     planted.push([x,z,.4,1.1+.35*Math.cos(x)]);
@@ -1093,10 +1272,11 @@ function addTrees(town, front, deck) {
     for (const d of [-.55, 0, .55]) planted.push([x + d*rx*Math.cos(angle), z + d*rx*Math.sin(angle), 26]);
   }
   // Lift the crowns above the pavement at pedestrian scale.
+  const streetTrees = inland.trees.filter(awayFromEntries);
   const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.3,4,5),
-    new THREE.MeshLambertMaterial({color:0x695545}),inland.trees.length);
+    new THREE.MeshLambertMaterial({color:0x695545}),streetTrees.length);
   const trunk = new THREE.Matrix4();
-  inland.trees.forEach(([e,s],i) => {
+  streetTrees.forEach(([e,s],i) => {
     stems.setMatrixAt(i,trunk.makeTranslation(e,LEVEL+2,s));
     planted.push([e,s,3,3.4+.81*Math.sin(i*7)]);
   });

@@ -89,6 +89,8 @@ export const maOnShanViews = [
   view('heng-on-station','Heng On Station',[2140,2175,155],[2188,1959,17],30,785,[2207.4,2011.5],50),
   view('ma-on-shan-station','Ma On Shan Station',[3038,1093,179],[2792,1151,21],38,1060,[2717,1143.8],53),
   view('wu-kai-sha-station','Wu Kai Sha Station',[3942,514,157],[4054,668,22],36,980,[4055.9,633.9],52),
+  view('ma-on-shan-bridges','Ma On Shan Plaza footbridges',[2942,1087,150],[2781,1126,16],25,295,[2781.9,1130.2,4,10.5],53),
+  view('wu-kai-sha-bridge','Double Cove footbridge',[3906,568,165],[4037,607,14],25,288,[4034.2,594.9,4,10.5],51),
   view('chevalier-garden','Chevalier Garden',[1710,3308,221],[2030,3478,38],73,735,[2031.3,3451.7]),
   view('yan-on-estate','Yan On Estate',[1880,2470,207],[2189,2285,72],120,575,[2148.3,2369.4]),
   view('yiu-on-estate','Yiu On Estate',[2410,1520,240],[2638,1806,60],110,720,[2685.8,1796.2]),

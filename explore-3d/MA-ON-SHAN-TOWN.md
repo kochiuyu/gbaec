@@ -6,11 +6,24 @@ through [Heng On](?view=heng-on-station) and [Ma On Shan](?view=ma-on-shan-stati
 to [Wu Kai Sha](?view=wu-kai-sha-station). The same menu has nine estate views.
 The original waterfront and its 20 estate shortcuts are still available.
 
-In each view, **Ground view** offers a nearby outdoor starting point. Tap a
-mapped path to select a different starting point. The footpaths and cycle
-tracks are exploratory and may include private areas. Elevated pedestrian
-bridges are shown for context. Ground view does not enter them, station
-interiors or trains. Directions and shuttle planning still cover CUHK.
+### Walk the connecting bridges
+
+Choose **Places → Ma On Shan town** and open either of these views. Select
+**Ground view**, then the named start to begin on the upper deck.
+
+* [Ma On Shan Plaza footbridges](?view=ma-on-shan-bridges) starts facing
+  the station and MOSTown. Turn back to follow the curve toward the two
+  plaza entrances. The western crossing has stairs down to the pavement.
+* [Double Cove footbridge](?view=wu-kai-sha-bridge) starts facing Wu Kai
+  Sha Station and Lake Silver. The short branch on the right leads down
+  to the street.
+
+Tapping a covered span also selects the upper level. Walking beneath it
+keeps you on the pavement. Paths, galleries and stairs are exploratory.
+They may include private areas. The map does not model paid station areas,
+platform access, trains, shops or underground passages. Heng On and Tai
+Shui Hang have surface approaches to pedestrian subways. Directions and
+shuttle planning still cover CUHK.
 
 ## Sources
 
@@ -24,12 +37,36 @@ interiors or trains. Directions and shuttle planning still cover CUHK.
   pitches, school grounds and the inlet near Whitehead.
 * The [Lands Department imagery service](https://mapapi.geodata.gov.hk/)
   was used to compare building outlines, street corridors and both tracks
-  at zoom 17 around all four stations and zoom 18 in the town centre.
+  at zooms 17 and 19 around all four stations and zoom 18 in the town centre.
   The MTR street maps for [Tai Shui Hang](https://www.mtr.com.hk/archive/en/services/maps/tsh.pdf),
   [Heng On](https://www.mtr.com.hk/archive/en/services/maps/heo.pdf),
   [Ma On Shan](https://www.mtr.com.hk/archive/en/services/maps/mos.pdf) and
   [Wu Kai Sha](https://www.mtr.com.hk/archive/en/services/maps/wks.pdf)
   give the surrounding street and estate context.
+
+### Station layouts and photo references
+
+The station plans distinguish the unpaid connections from the platforms.
+The photos inform the appearance of the stations and surrounding podiums.
+The renderer uses local geometry and loads no photographs.
+
+* [Ma On Shan layout](https://www.mtr.com.hk/archive/en/services/layouts/mos.pdf),
+  [Exit A1](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Station_Exit_A1_2021_07_part1.jpg),
+  [Exit A2](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Station_Exit_A2_2021_07_part2.jpg),
+  [Exit B](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Station_Exit_B_2021_07_part3.jpg),
+  [bridge view](https://commons.wikimedia.org/wiki/File:HK_STD_MOS_馬鞍山站_Ma_On_Shan_MTR_Station_bridge_view_January_2023_Px3.jpg)
+  and [Bayshore Towers](https://commons.wikimedia.org/wiki/File:Bayshore_Towers_2017.jpg).
+* [Wu Kai Sha layout](https://www.mtr.com.hk/archive/en/services/layouts/wks.pdf),
+  [exterior](https://commons.wikimedia.org/wiki/File:Wu_Kai_Sha_Station_2021_04_part2.jpg),
+  [Exit A1](https://commons.wikimedia.org/wiki/File:Wu_Kai_Sha_Station_Exit_A1_2021_07_part1.jpg),
+  [Double Cove Place](https://commons.wikimedia.org/wiki/File:Double_Cove_Place_Outside_view_201511.jpg)
+  and [Lake Silver](https://commons.wikimedia.org/wiki/File:Lake_Silver_Entrance_2017.jpg).
+* [Heng On layout](https://www.mtr.com.hk/archive/en/services/layouts/heo.pdf),
+  [exterior](https://commons.wikimedia.org/wiki/File:Heng_On_Station_exterior_2025_10_part1.jpg)
+  and [pedestrian subway](https://commons.wikimedia.org/wiki/File:Heng_On_Station_Pedestrian_tunnel_2025_10_part1.jpg).
+* [Tai Shui Hang layout](https://www.mtr.com.hk/archive/en/services/layouts/tsh.pdf),
+  [exterior](https://commons.wikimedia.org/wiki/File:Tai_Shui_Hang_Station_exterior_2025_10_part2.jpg)
+  and [Exit B](https://commons.wikimedia.org/wiki/File:Tai_Shui_Hang_Station_Exit_B_2025_10_part2.jpg).
 
 ## Geometry and limits
 
@@ -42,6 +79,14 @@ walls, sloping streets, grade-separated highways and podium levels are
 simplified. The station roof forms, viaduct clearances, façades, road widths,
 paint and tree positions are illustrative. Some paths stop at deck edges
 or where the source continues inside a building.
+
+The upper walks share one modelled elevation, 6.5 m above the shelf.
+The station slabs and rails rise to clear this level. Stair pitches, passage
+widths, shopfronts and short links inside podiums are approximations.
+The deck boundaries are the union of all connecting spans. Door openings
+are cut at passage height wherever this union crosses an exterior wall.
+The Double Cove Place roof uses its surveyed 16.1 mPD top to allow for the
+rise from street level to its 8 mPD site.
 
 ## Rebuild
 
@@ -58,3 +103,11 @@ TopHeight, BaseHeight, BuildingNameEN and Status. Check for truncated tiles.
 The baker deduplicates overlapping returns, excludes existing towers and
 clips the walking surfaces around the exterior rings. Only the baked JSON
 is loaded by the map.
+
+
+Run `python tools/bake_ma_on_shan_bridges.py` after either building layer
+changes. The baker combines the ten town spans with connecting lines
+based on OpenStreetMap ways 1111439592–95, 1111439607–09, 1111439613–14
+and 1227106566. The stair approaches follow ways 556465800, 556481891,
+169227783 and 169227822. Verify both directions in `verify_tolo_harbour`
+in [the desktop and touch regression](tools/verify_shuttle_tours.py).
