@@ -69,6 +69,34 @@ geocoding request is needed when viewing it.
   walking along both levels and across the Kwong Fuk cycle bridge.
   The grades and clearances are illustrative.
 
+### Shaded paths and furniture
+
+* Compare the [LCSD bike kiosk photographs](https://www.lcsd.gov.hk/en/parks/tpwp/facilities/others.html)
+  with the two small roofs by the tower in the Lands Department aerials.
+  Both have CEDD surface returns around 8.4 mPD. The pink fabric, fencing
+  and palms follow the photographs. Parked bikes are illustrative.
+* At [Tolo Corner](?view=tolo-corner), match the steps, cream pergola and
+  planting to the [ground photograph](https://commons.wikimedia.org/wiki/Category:Tolo_Corner)
+  and the fan-shaped apron in the aerial. Use the mapped outline for the
+  adjacent [landing](https://commons.wikimedia.org/wiki/File:Tai_Po_Promenade_Pier_Open_space_201602.jpg).
+  Its street furniture and public path are modelled. Tidal landing steps
+  and the adjoining industrial property are outside the walking network.
+* Check the cycleway against Lands Department imagery at zooms 19–20,
+  the [track photograph](https://commons.wikimedia.org/wiki/File:Route_to_Sam_Mun_Tsai_Cycling_Track_5.jpg)
+  and the gaps between crowns in CEDD surface tiles 7NW10A/B, 7NW5C/D
+  and 7NE6A. Keep the OSM alignment under dense cover. Smooth short kinks
+  by less than a metre. Paint, lane arrows and surface colours are approximate.
+* Use OSM amenity points for the seating, bins, drinking fountains and
+  cycle parking. Fit fixtures clear of the mapped paths. Individual seats,
+  bins and fountains may move up to 1.75 m to leave usable clearance.
+  Four groups of racks illustrate mapped parking areas. Three positions
+  are flagged as approximate in OSM. Rack counts do not represent capacity.
+  Omit the conflicting point on the eastern bend near Dai King Street.
+* Sample tree peaks and crown spread from the CEDD surface grid at half-metre
+  resolution. Model trunks away from paths and leave vertical clearance
+  below the crowns. The canopy is an estimate of survey-era cover. Exact
+  trunk locations, understory and present-day visibility are uncertain.
+
 ## Tai Po housing and riverbanks
 
 * Match the estate groups to named Lands Department blocks, OSM estate
@@ -130,6 +158,10 @@ levels, with the main waterfront platform around 4 m.
   east, south, width and yaw. The points of `rail` and `promenade`
   pair the railing and the foot of the revetment. East Rail is in
   [campus-railway.js](campus-railway.js).
+* `shade` and `branches` hold east, south, radius and crown top above
+  local ground. `understory` holds planting points. `furniture` uses type,
+  east, south, yaw and optional colour. `cycleRacks` uses east, south
+  and yaw. `landing` holds the concrete platform outline.
 * Run `python tools/verify_shuttle_tours.py` with Playwright and Chromium.
   The harbour checks cover the water and land masks, track joins, road
   clearances, ramp ascent and descent, language switching, camera limits,
