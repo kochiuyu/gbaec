@@ -1,12 +1,16 @@
-import * as THREE from 'three';
 import { createTrains } from './mtr-trains.js';
-import { stops, forward } from './tuen-ma-line.js';
+import { stops, forward, trackOffset, carLength } from './tuen-ma-line.js';
 import { centre, doorAt, cars, pitch } from './station-walks.js';
 import { t, write } from './language.js';
 
 const last=stops.length-1;
 const title=i=>t(['Tai Shui Hang Station','Heng On Station','Ma On Shan Station','Wu Kai Sha Station'][i]);
 const clip=(n,a,b)=>Math.max(a,Math.min(n,b));
+
+const nearestDoor=x=>clip(Math.floor(x/pitch)+2*cars,0,4*cars-1);
+const halfLength=cars*carLength/2;
+const aisle=.54, doorway=.55, strip=trackOffset-3.15;
+const turn=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
 
 // Place a walker beside a real doorway on the chosen side of the island.
 function landing(r,side,door,faceLift=false) {
@@ -28,8 +32,9 @@ export function createRide(town,{state,camera,locate,stand,look,release}) {
   const card=document.getElementById('mtr-card');
   const choices=card.querySelector('div');
   const progress=card.querySelector('progress');
-  let selected,aboard=false,door,heading,screen;
-  const location=new THREE.Vector3();
+  const counter=card.querySelector('small');
+  let selected,walker,guide,screen;
+  let carNumber=0;
 
   function panel(key,headingText,hint,actions) {
     if (screen===key) return;
@@ -54,9 +59,10 @@ export function createRide(town,{state,camera,locate,stand,look,release}) {
     }
   }
   function clear() {
-    if (!screen) return;
-    selected=screen=undefined;
-    aboard=false;
+    if (!screen && !walker) return;
+    selected=screen=walker=guide=undefined;
+    carNumber=0;
+    counter.hidden=true;
     card.hidden=true;
     delete card.dataset.stage;
     choices.replaceChildren();
@@ -72,8 +78,7 @@ export function createRide(town,{state,camera,locate,stand,look,release}) {
     if (i<0) return clear();
     const r=stops[i], [u,v]=r.local([x,z]);
     if (selected) {
-      if (i!==selected.from || Math.abs(u-centre(r)-forward(r)*doorAt(door))>1.5
-          || v*selected.side*forward(r)<1.9) clear();
+      if (i!==selected.from || Math.abs(u-centre(r))>halfLength-.81 || v*selected.side*forward(r)<1.97) clear();
       else return;
     }
     function wait(dir) {
@@ -82,14 +87,18 @@ export function createRide(town,{state,camera,locate,stand,look,release}) {
       selected=trains.find(train=>train.side===-dir);
       selected.dock(i,dir);
       const [along]=r.local(locate());
-      door=clip(Math.floor((along-centre(r))*forward(r)/pitch)+2*cars,0,4*cars-1);
+      const door=nearestDoor((along-centre(r))*forward(r));
       stand(landing(r,selected.side,door));
-      panel('boarding',()=>title(i),()=>t('Next stop')+' · '+title(i+dir),[
+      panel('boarding',()=>title(i),'Walk through an open door',[
         ['board','Board train',()=>{
-          aboard=true;
-          heading=undefined;
-          depart();
-          follow();
+          const [along,across]=r.local(locate());
+          const x=(along-centre(r))*forward(r);
+          const gate=doorAt(nearestDoor(x));
+          attach(x,trackOffset-across*selected.side*forward(r));
+          guideThrough('entering',[[x,strip],[gate,strip],[gate,0]],()=>{
+            faceAisle();
+            depart();
+          });
         }],
         ['cancel','Cancel',()=>{clear();platform();}],
       ]);
@@ -102,11 +111,123 @@ export function createRide(town,{state,camera,locate,stand,look,release}) {
     panel('platform-'+i,()=>title(i),'Choose a train · Skip the wait',actions);
   }
 
+  // Passenger coordinates stay in survey metres. x increases towards
+  // Wu Kai Sha. v increases towards the island, on either track.
+  function attach(x,v) {
+    walker={x,v,entering:true};
+    follow();
+  }
+  function follow() {
+    const {x,v,yaw}=walker;
+    const angle=selected.passenger(x,-selected.side*v,camera.position);
+    if (yaw!=null) state.yaw+=turn(angle-yaw);
+    walker.yaw=angle;
+    look();
+    const number=1+Math.floor((x+halfLength)/carLength);
+    if (number!==carNumber) {
+      carNumber=number;
+      counter.hidden=false;
+      write(counter,()=>t('Carriage')+' '+number+' / '+cars);
+    }
+  }
+  function faceAisle() {
+    const dir=Math.abs(walker.x)>halfLength-4 ? -Math.sign(walker.x) : selected.dir;
+    state.yaw=walker.yaw+dir*Math.PI/2;
+    state.pitch=-.08;
+    look();
+  }
+  function leave() {
+    // Already over solid platform paving. Hand control back at this
+    // exact position, including the walker's current viewing angle.
+    follow();
+    clear();
+    platform();
+  }
+
+  // Detect a manual crossing before the static platform collision
+  // boundary. A fully open, stationary car must be on this exact side.
+  function tryDoor(dx,dz) {
+    if (card.hidden) return false;
+    const [e,s,h]=locate();
+    for (const train of trains) {
+      if (train.phase!=='stop' || (selected && selected!==train)) continue;
+      const r=stops[train.from], sign=forward(r);
+      if (Math.abs(r.platform-h)>.05) continue;
+      const [u,v]=r.local([e+dx,s+dz]);
+      const x=sign*(u-centre(r));
+      const across=sign*train.side*v;
+      // Do not capture someone walking parallel to the yellow line.
+      if (across<=4.16 || across<=r.local([e,s])[1]*sign*train.side ||
+          Math.abs(x-doorAt(nearestDoor(x)))>doorway) continue;
+      selected=train;
+      attach(x,trackOffset-across);
+      panel('entering',()=>title(train.from),'Walk into the carriage',[]);
+      return true;
+    }
+    return false;
+  }
+  // Allow space for shoulders beside the poles, seat ends and jambs.
+  // Substeps keep diagonal movement from skipping a closed door.
+  function fits(x,v) {
+    if (Math.abs(x)>halfLength-.81) return false;
+    if (Math.abs(v)<=aisle) return true;
+    const gap=Math.abs(x-doorAt(nearestDoor(x)));
+    if (gap<.71 && Math.abs(v)<=1.15) return true;
+    return gap<=doorway && v>0 && selected.phase==='stop';
+  }
+  function move(dx,dz) {
+    if (guide) return;
+    const {x,v,yaw}=walker;
+    const c=Math.cos(yaw),s=Math.sin(yaw);
+    const along=c*dx-s*dz, across=-selected.side*(s*dx+c*dz);
+    // Guide a lengthwise step out of the door recess before the seat
+    // ends. Lateral input still lets a walker approach an open door.
+    const centreStep=Math.abs(across)<.28*Math.abs(along) && Math.abs(v)<=1.15;
+    const b=centreStep ? v-clip(v,-Math.abs(along),Math.abs(along)) : v+across;
+    if (fits(x+along,v)) walker.x=x+along;
+    if (fits(walker.x,b)) walker.v=b;
+    if (walker.v>2.39) return leave();
+    if (walker.entering && walker.v<.92) depart();
+    follow();
+  }
+
+  // Button assistance follows the same open path as manual boarding.
+  // Align in the clear aisle or platform strip before crossing the gap.
+  function guideThrough(stage,path,done) {
+    guide={path,done};
+    panel(stage,()=>title(selected.from),'Walking through the doors',[]);
+  }
+  function advanceGuide(dt) {
+    const {path,done}=guide;
+    let budget=dt*2.45;
+    while (path.length) {
+      const [x,v]=path[0];
+      const dx=x-walker.x, dv=v-walker.v;
+      const d=Math.hypot(dx,dv);
+      if (d>.001) {
+        const target=walker.yaw+Math.atan2(dx,-selected.side*dv);
+        state.yaw+=turn(target-state.yaw)*Math.min(1,dt*8);
+        state.pitch=-.11;
+      }
+      if (d>budget) {
+        walker.x+=dx*budget/d;
+        walker.v+=dv*budget/d;
+        return;
+      }
+      walker.x=x; walker.v=v;
+      budget-=d;
+      path.shift();
+    }
+    guide=undefined;
+    done();
+  }
+
   function depart() {
+    walker.entering=false;
     const next=selected.from+selected.dir;
     selected.depart();
     progress.value=0;
-    panel('riding',()=>t('Next stop')+' · '+title(next),'Drag to look around',[
+    panel('riding',()=>t('Next stop')+' · '+title(next),'Walk between carriages',[
       ['skip','Skip to next stop',()=>{selected.arrive();arrived();follow();}],
     ]);
   }
@@ -114,28 +235,16 @@ export function createRide(town,{state,camera,locate,stand,look,release}) {
     const i=selected.from;
     release();
     const actions=[['exit','Get off',()=>{
-      const pose=landing(stops[i],selected.side,door,true);
-      clear();
-      stand(pose);
-      platform();
+      const {x,v}=walker;
+      const gate=doorAt(nearestDoor(x));
+      const path=v>1.15 ? [[x,strip]] : [[x,0],[gate,0],[gate,strip]];
+      guideThrough('leaving',path,leave);
     }]];
-    if (i!==0 && i!==last) actions.push(['continue',()=>t('Continue to')+' '+title(i+selected.dir),depart]);
-    panel('stopped',()=>title(i),actions.length===1?'End of this ride':'Doors open',actions);
-  }
-  function follow() {
-    const car=selected.carAt(door);
-    // Stand just inside the doorway. Keep the view relative to the car
-    // through bends while preserving independent touch and mouse look.
-    location.set((door%4-1.5)*pitch,1.62,selected.side*.56);
-    car.localToWorld(location);
-    camera.position.copy(location);
-    const yaw=car.rotation.y;
-    if (heading==null) {
-      state.yaw=yaw+(selected.side<0?0:Math.PI)-selected.side*selected.dir*.29;
-      state.pitch=-.09;
-    } else state.yaw+=yaw-heading;
-    heading=yaw;
-    look();
+    if (i!==0 && i!==last) actions.push(['continue',()=>t('Continue to')+' '+title(i+selected.dir),()=>{
+      if (walker.v>.95) guideThrough('entering',[[walker.x,0]],depart);
+      else depart();
+    }]);
+    panel('stopped',()=>title(i),'Walk out through an open door',actions);
   }
   function update(dt,live) {
     const walking=state.mode==='walk' && !state.flying && state.sceneKey==='route';
@@ -143,16 +252,18 @@ export function createRide(town,{state,camera,locate,stand,look,release}) {
     for (const train of trains) {
       if (train!==selected) {
         if (live) train.tick(dt);
-      } else if (aboard && train.phase==='run') {
+      } else if (walker && train.phase==='run') {
         train.tick(dt);
         if (train.phase==='stop') arrived();
         else progress.value=train.fraction();
       }
     }
-    if (aboard) follow();
+    if (guide) advanceGuide(dt);
+    if (walker) follow();
     else if (walking) platform();
   }
-  return {update,clear,get aboard(){return aboard;},
+  return {update,clear,move,tryDoor,get aboard(){return !!walker;},
     status:()=>({stage:card.dataset.stage,station:stops[selected?.from]?.id,
-      next:aboard && selected.phase==='run'?stops[selected.from+selected.dir].id:null})};
+      carriage:carNumber,along:walker?.x,across:walker?.v,
+      next:walker && selected.phase==='run'?stops[selected.from+selected.dir].id:null})};
 }

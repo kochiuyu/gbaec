@@ -7,7 +7,7 @@
   <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
   <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="./explore.css?controls=9">
+  <link rel="stylesheet" href="./explore.css?controls=10">
   <script type="importmap">
   {
     "imports": {
@@ -15,15 +15,15 @@
       "./data/ma-on-shan-bridges.json": "./data/ma-on-shan-bridges.json?station=3",
       "./station-walks.js": "./station-walks.js?mtr=2",
       "./tuen-ma-line.js": "./tuen-ma-line.js?mtr=1",
-      "./mtr-trains.js": "./mtr-trains.js?mtr=1",
-      "./mtr-ride.js": "./mtr-ride.js?mtr=1",
+      "./mtr-trains.js": "./mtr-trains.js?mtr=2",
+      "./mtr-ride.js": "./mtr-ride.js?mtr=2",
       "./ma-on-shan.js": "./ma-on-shan.js?waterfront=13",
       "./tolo-harbour.js": "./tolo-harbour.js?park=8",
       "./harbour-views.js": "./harbour-views.js?park=7",
       "./data/tolo-harbour.json": "./data/tolo-harbour.json?park=4",
       "./data/ma-on-shan.json": "./data/ma-on-shan.json?estates=1",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=19",
+      "./data/map-zh.json": "./data/map-zh.json?names=20",
       "./place-card.js": "./place-card.js?lang=4",
       "./building-photos.js": "./building-photos.js?sites=4",
       "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=7",
@@ -57,7 +57,7 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=27">
+  <link rel="modulepreload" href="./explore.js?art=28">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=4">
   <link rel="modulepreload" href="./campus-roads.js?roads=20">
   <link rel="modulepreload" href="./campus.js?hill=6">
@@ -272,6 +272,7 @@
     <section id="mtr-card" aria-label="Tuen Ma Line" aria-live="polite" hidden>
       <strong></strong>
       <span></span>
+      <small hidden></small>
       <progress max="1" value="0" aria-label="Trip progress" hidden></progress>
       <div></div>
     </section>
@@ -390,7 +391,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=27').catch(error => {
+    import('./explore.js?art=28').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

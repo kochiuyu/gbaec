@@ -139,7 +139,8 @@ def instrument(route):
         Object.assign(window, {railLine: campusRailway.centerline, mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
             makeBuildingClearance, surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey, tryWalk,
             state, pathHeight, stepWalk, startOutsideBuilding, solidWall, nearWall, passages, corridor: runtime.corridor,
-            frame: () => tick(performance.now())});
+            frame: () => tick(performance.now()),
+            advanceFrame: ms => { const now=performance.now(); state.lastTs=now-ms; tick(now); }});
         window.__ready = true;""")
     route.fulfill(body=script, content_type="application/javascript")
 
@@ -1560,7 +1561,81 @@ def verify_mtr(page, press):
               Math.abs(p.y-r.platform)>.01) throw Error('Door mismatch '+r.id+' '+k);
         }
       }
+      const info=()=>__explore.getState().mtr;
+      const viewAt=(r,along,across)=>{
+        const sign=forward(r);
+        state.yaw=-r.yaw+Math.atan2(sign*along,sign*across);
+      };
+      const walk=(metres)=>{
+        state.stick.z=1;
+        stepWalk(metres/3.4);
+        state.stick.z=0;
+        frame();
+      };
       window.railTest={
+        crossing(){
+          // Advance the assisted walk and reject any jump across the gap.
+          const start=cam.position.clone();
+          for(let i=0;i<100;i++) {
+            const before=cam.position.clone();
+            advanceFrame(50);
+            if(before.distanceTo(cam.position)>.1) throw Error('Door crossing jumped');
+            if(!['entering','leaving'].includes(info().stage)) {
+              if(start.distanceTo(cam.position)<1.6) throw Error('Short crossing');
+              return;
+            }
+          }
+          throw Error('Incomplete crossing');
+        },
+        manual(){
+          const r=stops[2];
+          viewAt(r,1,0);
+          walk(.55); // scene metres, one survey metre past the door
+          viewAt(r,0,-1);
+          walk(1.2);
+          if (info().carriage) throw Error('Walked through platform fence');
+          viewAt(r,-1,0);walk(.55);
+          viewAt(r,0,-1);walk(1.45);
+          if(info().stage!=='riding') throw Error('Failed to enter through open door');
+          walk(2);
+          if(info().across < -1.16) throw Error('Crossed far wall');
+          viewAt(r,0,1);walk(3);
+          if(info().across>1.16) throw Error('Exited through closed doors');
+          viewAt(r,1,0);
+          walk(2.3);
+          viewAt(r,0,1);walk(1);
+          if (info().across>.55) throw Error('Walked through a bench');
+          // Walk the length of the moving train in both directions.
+          const visited=new Set();
+          for(const sign of [1,-1]) {
+            const start=cam.position.clone();
+            const yaw=state.yaw+(sign===1?Math.PI/2:Math.PI);
+            state.yaw=yaw;
+            state.stick.z=1;state.stick.run=true;
+            for(let i=0;i<(sign===1?65:130);i++){
+              const before=cam.position.clone();
+              stepWalk(.15);
+              advanceFrame(200);
+              const now=info();
+              if(now.stage!=='riding'||!Number.isFinite(cam.position.y) ||
+                 before.distanceTo(cam.position)>4.25) throw Error('Lost moving carriage '+JSON.stringify([now,i,before.distanceTo(cam.position)]));
+              visited.add(now.carriage);
+            }
+            state.stick.z=0;state.stick.run=false;
+            if(cam.position.distanceTo(start)<200 || info().carriage!==(sign===1?8:1) ||
+               Math.abs(info().along)>73 || Math.abs(info().along)<72.5) throw Error('Cab boundary '+JSON.stringify([info(),cam.position.distanceTo(start)]));
+          }
+          if(visited.size!==cars)throw Error('Missed gangway');
+        },
+        walkOff(){
+          const r=stops[3];
+          viewAt(r,1,0);walk(doorAt(0)-info().along);
+          viewAt(r,0,1);walk(3);
+          const [x,z]=sceneToSurvey(cam.position.x,cam.position.z);
+          const [u,v]=r.local([x,z]);
+          if (info().stage!=='platform' || Math.abs(u-centre(r)-forward(r)*doorAt(0))>.08 ||
+              Math.abs(forward(r)*v+3.15)>.35) throw Error('Missed first car exit '+[u,v]);
+        },
         start(i){__explore.jumpTo(stops[i].id,{instant:true});frame()},
         advance(){
           const first=cam.position.clone();
@@ -1577,7 +1652,7 @@ def verify_mtr(page, press):
           const r=stops[i], [x,z]=sceneToSurvey(cam.position.x,cam.position.z);
           const [u,v]=r.local([x,z]), h=cam.position.y/.55-1.62;
           if (Math.abs(r.platform-h)>.02 || u<r.start || u>r.end ||
-              Math.abs(Math.abs(v)-(onboard?6.90:3.15))>.03) throw Error('Wrong landing '+r.id+' '+[u,v,h]);
+              Math.abs(Math.abs(v)-(onboard?trackOffset:3.15))>.03) throw Error('Wrong landing '+r.id+' '+[u,v,h]);
           if (!onboard) {
             if (Math.abs(harbourFloor(x,z,h)-h)>.01) throw Error('Missing island');
             const p=cam.position.clone();
@@ -1589,7 +1664,7 @@ def verify_mtr(page, press):
     }""")
     def act(key):
         press('#mtr-card [data-action="'+key+'"]')
-        page.evaluate('frame()')
+        page.evaluate('railTest.crossing()' if key in ('board','exit') else 'frame()')
     def start(index):
         page.evaluate('i=>railTest.start(i)',index)
         press('[data-mode="walk"]')
@@ -1617,6 +1692,12 @@ def verify_mtr(page, press):
                     act('board')
         press('[data-mode="orbit"]')
         assert page.locator('#mtr-card').is_hidden()
+    start(2)
+    act('east')
+    page.evaluate('railTest.manual()')
+    act('skip')
+    page.evaluate('railTest.walkOff()')
+    press('[data-mode="orbit"]')
     start(1)
     act('east')
     act('board')
@@ -1628,7 +1709,7 @@ def verify_mtr(page, press):
     press('[data-mode="orbit"]')
     page.evaluate('frame(); delete window.railTest')
     assert page.locator('#mtr-card').is_hidden()
-    print('MTR trains passed six running legs, 256 doors, boarding, alighting, continuation and map return')
+    print('MTR trains passed six running legs, 256 doors, eight moving carriages, boarding, alighting, continuation and map return')
 
 
 def verify(browser, port, mobile):
