@@ -5,6 +5,7 @@
 import { addCentreGardens, centreTowers, towerRoof, centreShopfront, at as centreAt, local as centreLocal } from './ma-on-shan-centre.js';
 import { civicShore, civicTown, civicSquare, squareRoutes } from './ma-on-shan-civic.js';
 import { swimmingComplex, poolTown, poolShore, poolWalks, enclosure } from './ma-on-shan-pool.js';
+import { marineSquare } from './marine-square.js';
 import { maOnShanPark, gardenClear } from './ma-on-shan-park.js';
 import { stationStreet, streetEnds, cityOpening } from './sai-sha.js';
 import { onChunStreet, streetAxes, parkSidewalks } from './on-chun.js';
@@ -141,7 +142,7 @@ function addEstates(town, deck, project, scale) {
 
   const finishes = [0xecd5bd, 0xf5e8d7, 0xdbe7e9, 0xf3dcc7, 0xf7f2e8, 0xd3e0d9];
   survey.blocks.forEach(([height, ring], id) => {
-    if (id===poolShore || civicShore.has(id)) return;
+    if (id===246 || id===poolShore || civicShore.has(id)) return;
     const [e, s] = ring[0];
     const tower = towers.get(id);
     const palette = tower?.estate.palette;
@@ -795,13 +796,7 @@ function addPromenade(deck, front, strip) {
 // The blue ship masts and the pale paving are visible from the harbour.
 function addParks(deck, strip) {
   const disc = (x,z,rx,rz,h,c,angle=0) => deck.face(oval(x,z,rx,rz,angle), LEVEL+h, c);
-  disc(2755,799,26,14,.29,0xa3cbd4);
-  disc(2755,800,18,9,.41,0x83ab55);
-  for (const [x,z,h] of [[2741,797,7],[2755,803,10],[2768,797,7]]) {
-    deck.sides(oval(x,z,1.45,1.45,0,10), LEVEL, LEVEL+1.5, 0xf3ebdb);
-    deck.sides(oval(x,z,.47,.47,0,8), LEVEL+1.5, LEVEL+h, 0x197bba);
-    deck.sides(rectangle(x,z,4,.38,0), LEVEL+h-2.4, LEVEL+h-2, 0x258ac2);
-  }
+  marineSquare({deck,oval,rectangle,offset,walks:townWalks});
   disc(1940,2008,23,34,.21,0x96bb69,.45);
   for (const line of PATHS) {
     // Ease garden bends while preserving the exact ends at junctions.
@@ -1573,13 +1568,10 @@ function addTrees(town, front, deck) {
     return Math.abs(u)<153 && Math.abs(v)<33.5;
   };
   const awayFromEntries = ([x,z]) => !onStationStreet(x,z) && !approaches.some(r=>nearLine(x,z,r,6))
+    && Math.hypot((x-2755)/34,(z-810)/31)>1
     && !streetAxes.some(r=>nearLine(x,z,r,7.4)) && !parkSidewalks.some(r=>nearLine(x,z,r,5))
     && !links.stairs.some(r=>nearLine(x,z,r,6)) && !inland.bridges.some(r=>nearLine(x,z,r,6));
   const planted = trees.filter(p=>clear(p) && awayFromEntries(p));
-  // Low planting surrounding the blue masts of Marine Plaza.
-  for (const [x,z] of oval(2755,800,15,6,0,24)) {
-    planted.push([x,z,.4,1.1+.35*Math.cos(x)]);
-  }
   addFurniture(town, front, planted, deck);
   const gardens=batch(town,'ma-on-shan-centre-gardens');
   addCentreGardens({deck:gardens,rectangle,oval,offset,trees:planted},survey.blocks);

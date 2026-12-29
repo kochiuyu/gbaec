@@ -447,3 +447,20 @@ bake. The west slip lanes follow OpenStreetMap ways 150664430–31 and
   keep the concourses and bridge connections level. The window spacing
   distributes each tower's storeys above that podium. Screen sections,
   grille shapes and parapet heights are visual estimates from the imagery.
+
+### Marine Square
+
+[LCSD plaza](https://www.lcsd.gov.hk/en/parks/mosp/common/graphics/marine1.jpg) ·
+[Masts and gallery](https://www.lcsd.gov.hk/en/parks/mosp/common/graphics/gallery/11_l.jpg) ·
+[Amphitheatre](https://www.lcsd.gov.hk/en/parks/mosp/common/graphics/gallery/08_l.jpg) ·
+[View west](https://www.lcsd.gov.hk/en/parks/mosp/common/graphics/marine2.jpg).
+
+* The three roof returns replace the generic solid block 246. Lands
+  Department Building records 262487, 87395 and 130427 have heights
+  above base of 4.9, 3.9 and 5.3 metres. The gallery follows covered
+  path 554493919. Marine Square uses the outline of way 554493917.
+* OpenStreetMap ways 554498074–80 share a radial grid centred near
+  2756.8 east, 785.5 south. The two pairs of switchbacks, short
+  landings and the lawn stair (150664534) are continuous in Ground
+  view. Intermediate levels, step counts, canopy, planting and
+  the three masts are estimates from photos and the zoom 19 aerial.
