@@ -677,7 +677,26 @@ def verify_startup_geometry(page):
           roofs.add([...sceneToSurvey(v.x, v.z).map(Math.round), Math.round((v.y / .55 - 4) * 10)].join());
         }
         if (survey.blocks.length < 240) throw Error('Missing Ma On Shan estates');
-        for (const [height, ring] of survey.blocks) {
+        // Curved/stepped civic roofs have eaves below the measured crest.
+        // Check every plinth vertex and the surveyed high point independently.
+        const civicDeck=town.getObjectByName('ma-on-shan-civic');
+        civicDeck.updateWorldMatrix(true,false);
+        const points=civicDeck.geometry.attributes.position, civicBase=new Set();
+        for (let i=0;i<points.count;i++) {
+          v.fromBufferAttribute(points,i).applyMatrix4(civicDeck.matrixWorld);
+          if (Math.abs(v.y/.55-4.28)<.01) civicBase.add(sceneToSurvey(v.x,v.z).map(Math.round).join());
+        }
+        for (const [index,[height,ring]] of survey.blocks.entries()) {
+          if (index===6 || index===45) {
+            for (const p of ring) {
+              if (!civicBase.has(p.join())) throw Error('Civic foundation shifted '+p);
+            }
+            const [x,z]=surveyToScene(...(index===6 ? [2579.7,1016.9] : [2659.4,1013.7]));
+            ray.set(v.set(x,100,z),new THREE.Vector3(0,-1,0));
+            const top=ray.intersectObject(civicDeck,false)[0];
+            if (!top || Math.abs(top.point.y/.55-height-4)>.2) throw Error('Incorrect civic crest '+index);
+            continue;
+          }
           for (const [e,s] of ring) {
             if (!roofs.has([e,s,Math.round(height * 10)].join()))
               throw Error('Misplaced Ma On Shan roof at ' + [e,s]);
@@ -1333,6 +1352,8 @@ def verify_tolo_harbour(page, press):
       const town = scene.getObjectByName('ma-on-shan-waterfront');
       const districts = town.getObjectByName('ma-on-shan-town');
       const terraces=town.getObjectByName('ma-on-shan-centre-gardens');
+      const civic=town.getObjectByName('ma-on-shan-civic');
+      const {squareRoutes}=await import('./ma-on-shan-civic.js');
       const {at}=await import('./ma-on-shan-centre.js');
       town.updateWorldMatrix(true,true);
       for (const [x,z,h] of [[-31,49,25.663], [4.5,50,25.663], [5,-96,29.363],
@@ -1340,6 +1361,10 @@ def verify_tolo_harbour(page, press):
                               [-5,-51,31.35], [-157,-82,29.32]]) {
         const actual=level(terraces,...at([x,z]).slice(0,2));
         if (Math.abs(actual-h)>.05 || !Number.isFinite(actual)) throw Error('Terrace at '+[x,z,h,actual]);
+      }
+      for (const [x,z,h] of [[-163,-192,26],[-85,-194,19.27],[-111,-176.25,12.7]]) {
+        const [e,s]=at([x,z]);
+        if (!(Math.abs(level(civic,e,s)-h)<.04)) throw Error('Civic roof at '+[x,z]);
       }
       for (const id of [22,194,215,220]) {
         const wall=town.getObjectByName('apartments-'+id);
@@ -1352,11 +1377,11 @@ def verify_tolo_harbour(page, press):
         if (!(Math.abs(level(districts,e,s)-h)<.05))
           throw Error('Gap at Wu Kai Sha concourse '+[e,s]);
       }
-      if (maOnShanViews.length!==16) throw Error('Missing Ma On Shan destinations');
+      if (maOnShanViews.length!==18) throw Error('Missing Ma On Shan destinations');
       for (const {id,harbour} of maOnShanViews) {
         if (['ma-on-shan-town','ma-on-shan-bridges','wu-kai-sha-bridge'].includes(id)) continue;
         const [x,y,z]=harbour.anchor, [e,s]=sceneToSurvey(x,z);
-        const roof=Math.max(level(districts,e,s) || 0,level(waterfront,e,s) || 0);
+        const roof=Math.max(level(districts,e,s) || 0,level(waterfront,e,s) || 0,level(civic,e,s) || 0);
         if (!(roof>17 && y/.55>roof && y/.55-roof<9)) throw Error('Incorrect roof pin '+id);
       }
       for (const {id,orbit} of [...harbourViews,...maOnShanViews]) {
@@ -1399,7 +1424,7 @@ def verify_tolo_harbour(page, press):
         [parkRamp.slice(-2),7.47,10.5],
         ...levelWalk(lower.routes,.38),
         ...lower.approaches.map(([,a,b])=>[[a,b],4.44,.38]),
-        ...levelWalk([links.exitC,...links.landings],4.44),
+        ...levelWalk([links.exitC,...links.landings,...squareRoutes],4.44),
       ];
       if (district.bridges.length!==10 || links.stairs.length!==3 || lower.approaches.length!==9
           || links.halls.length!==4) throw Error('Missing pedestrian spans or entrances');
@@ -1482,6 +1507,12 @@ def verify_tolo_harbour(page, press):
         protectCamera();
         if (cam.position.distanceTo(pose(path.at(-1),h))>.06) throw Error('Park access '+path.at(-1));
       };
+      // Turn into each entrance from the park footway without resetting the eye.
+      cam.position.copy(pose(links.landings[4][1],4.44));
+      climb(squareRoutes[0],4.44);
+      climb(squareRoutes[3],4.44);
+      climb(reverse(squareRoutes[3]),4.44);
+      climb(squareRoutes[2],4.44);
       const parkBridge=links.links[15], parkStair=links.stairs[2], approachPaths=links.landings;
       cam.position.copy(pose(district.bridges[0][1],10.5));
       climb(parkBridge.slice(0,4),10.5);
@@ -1511,6 +1542,10 @@ def verify_tolo_harbour(page, press):
         station = {'zh-Hant':'烏溪沙站','zh-Hans':'乌溪沙站','en':'Wu Kai Sha Station'}[lang]
         assert page.locator('#label-layer [data-id="wu-kai-sha-station"]').text_content() == station
         assert page.locator('#waypoint-list [data-id="wu-kai-sha-station"]').text_content() == station
+        library = {'zh-Hant':'馬鞍山公共圖書館','zh-Hans':'马鞍山公共图书馆','en':'Ma On Shan Public Library'}[lang]
+        arena = {'zh-Hant':'馬鞍山體育館','zh-Hans':'马鞍山体育馆','en':'Ma On Shan Sports Centre'}[lang]
+        assert page.locator('#label-layer [data-id="ma-on-shan-library"]').text_content() == library
+        assert page.locator('#label-layer [data-id="ma-on-shan-sports-centre"]').text_content() == arena
         names = page.locator('#label-layer [data-tai-po-estate]').all_text_contents()
         assert len(set(names)) == 21
         assert all(any('\u4e00' <= c <= '\u9fff' for c in name) == (lang != 'en') for name in names)
@@ -1527,7 +1562,7 @@ def verify_tolo_harbour(page, press):
     press('#label-layer [data-id="lookout-tower"]')
     assert page.evaluate("state.waypointId==='lookout-tower'")
     page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
-    print('Tolo Harbour cycleway, labels, 35 views and walking starts passed')
+    print('Tolo Harbour cycleway, labels, 37 views and walking starts passed')
 
 
 def verify_station_lifts(page, press):

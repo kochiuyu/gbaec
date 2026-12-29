@@ -286,3 +286,29 @@ to operate independently.
   The stairs and covered return ramp share their geometry with the Ground
   view walk surfaces. The regression walks the complete route via the
   stairs and back via the ramp. It also checks the lift in both directions.
+
+### Library and sports centre at 14 On Chun Street
+
+The [public library](?view=ma-on-shan-library) and the
+[sports centre](?view=ma-on-shan-sports-centre) share a square. From the
+park stairs beneath the On Chun Street bridge, follow the pavement west.
+The paths reach the glass entrance fronts. The short connector above the
+square is shown from outside only.
+
+* [Library overview](https://commons.wikimedia.org/wiki/File:HK_MOS_PublicLibrary_Overview.JPG)
+  shows the round stone-clad volume, glass-block band, low entrance
+  canopies, seating and the connector. [Reading area](https://commons.wikimedia.org/wiki/File:HK_MOS_PublicLibrary06.jpg)
+  shows the recessed ground-floor windows.
+* [Sports centre entrance](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Sports_Centre_2025.jpg)
+  shows dark glazing at the corners, grey stone walls, a projecting lobby
+  and clerestory. [Pool overview](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Swimming_Pool_2017.jpg)
+  shows the end profile of the roof and raised spine.
+* [The civic model](ma-on-shan-civic.js) retains the foundation outlines
+  of shore blocks 6 and 45 and the side buildings of town blocks 551 and
+  557. The roof crests are 26 and 20 m on the map datum. The central
+  ridge, four roof vents and round reading room were checked against
+  Lands Department imagery at zoom 19. The eave heights, tile courses,
+  shape of the glazing and furniture are visual approximations.
+* Pavements use OpenStreetMap ways 1216068716, 514603437 and 163967086.
+  The link follows way 1051024247. The two short walks across the open
+  paving to the façades are estimated from the entrances in the photos.
