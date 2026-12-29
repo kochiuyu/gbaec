@@ -2149,7 +2149,7 @@ function updatePassage() {
     shownHall=null;
     if (groundInput?.locked()) groundInput.release();
     passageCard.hidden=false;
-    write(passageCard.querySelector('strong'), () => t('Station lift')+' · '+t(stop.name));
+    write(passageCard.querySelector('strong'), () => t(stop.title ?? 'Station lift')+' · '+t(stop.name));
     write(passageCard.querySelector('span'), 'Choose a level');
     const choices=passageCard.querySelector('div');
     choices.replaceChildren();

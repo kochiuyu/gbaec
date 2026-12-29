@@ -2,7 +2,7 @@
  * The coast and town share a single transform, including the terrain grid.
  * See tools/bake_ma_on_shan.py for the three source building layers.
  */
-import { addCentreGardens, centreTowers, centreShopfront } from './ma-on-shan-centre.js';
+import { addCentreGardens, centreTowers, centreShopfront, at as centreAt, local as centreLocal } from './ma-on-shan-centre.js';
 import * as THREE from 'three';
 import { stops, tracks, rise } from './tuen-ma-line.js';
 import { addStationWalks, stations } from './station-walks.js';
@@ -340,7 +340,6 @@ const PATHS = [
   [[2777,961],[2790,983],[2803,980],[2815,970],[2833,968],[2838,946],[2830,934],[2829,907]],
   [[2803,878],[2780,893],[2770,918]],
   [[2823,884],[2838,853],[2876,843],[2882,845]],
-  [[2747,975],[2746,1024]],
   [[2689,964],[2686,978],[2700,1017],[2700,1041]],
   [[2240,1086],[2246,1113],[2250,1132],[2265,1144],[2293,1139],[2311,1145],[2321,1184],[2340,1197],[2371,1185],[2389,1201],[2393,1231],[2412,1247],[2448,1235],[2461,1253]],
   [[2240,1086],[2391,1183],[2450,1214],[2461,1253],[2477,1265]],
@@ -849,6 +848,8 @@ function addParks(deck, strip) {
     walk.push(line.at(-1));
     strip(walk,-1.8,1.8,.33,path);
   }
+  const loop=oval(2747,940,35,35,0,64);
+  ribbon(null,[...loop,loop[0]],-1.7,1.7,.36,path,true);
   disc(2747,940,37,37,.36,path);
   disc(2747,940,33,33,.43,0x90b95f);
   for (let r=22; r>=2; r-=4) {
@@ -1193,14 +1194,142 @@ function stair(deck, line) {
   });
 }
 
+// Covered approaches to the On Chun Street crossing. Use a level landing
+// across the hairpin so neither the deck nor the camera banks at the turn.
+function parkApproaches(deck,lighting) {
+  const low=LEVEL+.44, mid=(low+upper)/2;
+  const levels=[low,mid,mid,mid,mid,upper];
+  const roof=soffit-upper;
+  function covered(line,heights,ramp) {
+    const edge=w=>offset(line,w).map((p,i)=>[...p,heights[i]]);
+    const l=edge(-1.55), r=edge(1.55), left=edge(-1.26), right=edge(1.26);
+    for (let i=1;i<line.length;i++) {
+      const span=[l[i-1],r[i-1],r[i],l[i]];
+      if (ramp) {
+        townWalks.push([left[i-1],right[i-1],right[i],left[i]]);
+        deck.face(span,0,path);
+        deck.face(span,-.24,pearl);
+      }
+      deck.face(span,roof+.16,0x9aaeb2);
+      lighting.face(span,roof,0xebeee7);
+      const len=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);
+      const n=Math.ceil(len/4.6);
+      const pt=(p,q,u)=>p.map((x,j)=>x+(q[j]-x)*u);
+      for (const rail of [l,r]) {
+        const p=rail[i-1], q=rail[i];
+        if (ramp) {
+          deck.panel(p,q,-.24,.24,pearl);
+          deck.panel(p,q,.24,1,0x87a2a7);
+          deck.panel(p,q,1,1.12,steel);
+        }
+        deck.panel(p,q,roof-.18,roof+.17,steel);
+        for (let k=0;k<n;k++) {
+          const [e,s,h]=pt(p,q,(k+.5)/n);
+          deck.sides(rectangle(e,s,.13,.13,0),h,h+roof,steel);
+        }
+      }
+      if (ramp && len>10) {
+        for (let j=1;j<4;j++) {
+          const [e,s,h]=pt([...line[i-1],heights[i-1]],[...line[i],heights[i]],j/4);
+          deck.sides(oval(e,s,.38,.38,0,10),LEVEL,h-.21,pearl);
+        }
+      }
+    }
+  }
+  covered(links.parkRamp,levels,true);
+  covered(links.stairs[2],[low,upper],false);
+
+  // Open-front lift shared by the pavement and footbridge. The threshold
+  // faces west along the upper spur, with headroom on both levels.
+  const [entry,centre]=links.parkLift;
+  const u=entry[0]-centre[0], v=entry[1]-centre[1], distance=Math.hypot(u,v);
+  const at=(x,z)=>[centre[0]+(x*u-z*v)/distance,centre[1]+(x*v+z*u)/distance];
+  const cabin=[at(1.42,-1.43),at(-1.26,-1.43),at(-1.26,1.43),at(1.42,1.43)];
+  for(let i=1;i<cabin.length;i++) {
+    const p=cabin[i-1], q=cabin[i];
+    deck.panel(p,q,LEVEL,soffit,0x47636c);
+    for (const h of [low,upper]) {
+      deck.panel(p,q,h,h+.86,0xb3bbba);
+      deck.panel(p,q,h+.86,h+.95,pearl);
+      deck.panel(p,q,h+2.46,h+2.7,steel);
+    }
+  }
+  for (const sign of [-1,1]) {
+    deck.panel(at(1.42,sign*1.43),at(1.42,sign*.94),LEVEL,soffit,steel);
+  }
+  deck.panel(cabin[0],cabin[3],low+2.46,upper,0xbac2bf);
+  deck.panel(cabin[0],cabin[3],upper+2.46,soffit,0xbac2bf);
+  for (const h of [low,upper]) {
+    deck.face(cabin,h+.02,0x879497);
+    lighting.face(cabin,h+2.46,0xfff8e3);
+  }
+}
+
+// Segment each concourse wall at the shop bays. Keep the colour breaks
+// on the wall plane so that even a narrow return cannot block a doorway.
+function displayWindow(deck,a,b,h,i) {
+  const glass=[0x54707a,0x385360,0x50686a,0x604f46][i%4];
+  const at=t=>a.map((x,j)=>x+(b[j]-x)*t);
+  const post=at(.062), mullion=at(.53);
+  deck.panel(a,post,h,h+3.65,pearl);
+  deck.panel(post,b,h,h+.24,0x5b554a);
+  deck.panel(post,mullion,h+.24,h+2.72,glass);
+  deck.panel(mullion,at(.55),h+.24,h+2.72,steel);
+  deck.panel(at(.55),b,h+.24,h+2.72,0x72909b);
+  deck.panel(post,b,h+2.72,h+2.81,pearl);
+  deck.panel(post,b,h+2.81,h+3.46,i%3 ? 0x9c795b : 0x945445);
+  deck.panel(post,b,h+3.46,h+3.65,0xf5d6a6);
+}
+
+// The oval opening coincides with the gridded skylight on the podium.
+// A smaller opening leaves a continuous upper gallery behind the rails.
+function plazaHall(deck,lighting) {
+  const {floor,voidRing}=links.atrium;
+  const at=(x,z)=>centreAt([x-5,z-51]).slice(0,2);
+  const center=at(0,0), yaw=-.301;
+  const ring=k=>voidRing.map(([x,z])=>[center[0]+k*(x-center[0]),center[1]+k*(z-center[1])]);
+  const walk=oval(...center,20.94,10.25,yaw,64);
+  for (let i=0;i<32;i++) {
+    const points=[walk[i],walk[i+1],walk[63-i],walk[(64-i)%64]];
+    townWalks.push(points.map(([e,z])=>[e,z,upper]));
+  }
+  for (const h of [soffit,soffit+5.6]) {
+    deck.face(floor,h+.15,0xd0b495,[voidRing]);
+    deck.sides(voidRing,h-.22,h+.43,pearl);
+    deck.sides(voidRing,h+.43,h+1.18,0xb79a78);
+    deck.sides(voidRing,h+1.18,h+1.28,0x694b41);
+    for (let i=0;i<floor.length;i++) {
+      displayWindow(deck,floor[i],floor[(i+1)%floor.length],h+.15,i);
+    }
+    deck.sides(floor,h+3.8,h+5.72,0xc6ae8d);
+    for (const [i,p] of voidRing.entries()) {
+      const q=voidRing[(i+1)%voidRing.length];
+      lighting.panel(p,q,h-.25,h-.18,0xffecc9);
+      if (i%4===0) deck.sides(rectangle(...p,.37,.37,yaw),h+1.24,h+5.6,pearl);
+    }
+  }
+  // Fan ribs beneath the glazed ceiling, above the second balcony.
+  lighting.face(voidRing,soffit+11.12,0x92c1d5);
+  for (const p of voidRing) deck.panel(p,center,soffit+10.94,soffit+11.09,steel);
+  for (const k of [.3,.6,.9]) deck.sides(ring(k),soffit+10.87,soffit+11,steel);
+  // Dark rotated tile insets and a narrow contrasting border.
+  for (let i=-5;i<=5;i++) for (let j=-2;j<=2;j++) {
+    if (Math.hypot(i/5.3,j/2.56)>1) continue;
+    for (const [w,h,color] of [[2.63,.031,0x413733],[1.91,.038,0xdabcd0],[1.44,.042,0xf4e6cc]]) {
+      deck.face(rectangle(...at(3.35*i,3.35*j),w,w,yaw+Math.PI/4),upper+h,color);
+    }
+  }
+}
+
 function addBridges(town,deck) {
   const lighting=batch(town,'ma-on-shan-bridge-lighting');
   const tiles=stationTiles(town);
   for (const [outer,holes] of links.slabs) {
     tiles.face(outer,upper,0xd9d4c8,holes,outer[0][0]>3500 ? -.227 : -.301);
     deck.face(outer,upper-.48,0xb3aca3,holes);
-    lighting.face(outer,soffit,0xc9c6bd,holes);
-    deck.face(outer,soffit+.24,0x9aadae,holes);
+    const ceiling=outer[0][0]<3500 ? [...holes,links.atrium.voidRing] : holes;
+    lighting.face(outer,soffit,0xc9c6bd,ceiling);
+    deck.face(outer,soffit+.24,0x9aadae,ceiling);
   }
   // The outside boundary of the union excludes every branch and stair.
   // Never run a rail across another span or across an entrance.
@@ -1208,10 +1337,18 @@ function addBridges(town,deck) {
     for (const line of indoor ? links.gallery : links.rail) {
       for (let i=1;i<line.length;i++) {
         const a=line[i-1], b=line[i];
-        deck.panel(a,b,upper-.48,upper+.26,pearl);
-        deck.panel(a,b,upper+.26,upper+1.08,indoor ? 0xd4c4ac : 0x92afba);
-        deck.panel(a,b,upper+1.08,upper+1.18,steel);
-        if (indoor) deck.panel(a,b,upper+1.18,soffit,0xf3eddf);
+        const [u,v]=centreLocal(a);
+        if (indoor && Math.abs(u+5)<38 && v< -33 && v> -110) {
+          const count=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3.8);
+          const at=t=>a.map((x,j)=>x+(b[j]-x)*t/count);
+          for(let k=0;k<count;k++) displayWindow(deck,at(k),at(k+1),upper,k+i);
+          deck.panel(a,b,upper-.48,upper,pearl);
+        } else {
+          deck.panel(a,b,upper-.48,upper+.26,pearl);
+          deck.panel(a,b,upper+.26,upper+1.08,indoor ? 0xd4c4ac : 0x92afba);
+          deck.panel(a,b,upper+1.08,upper+1.18,steel);
+          if (indoor) deck.panel(a,b,upper+1.18,soffit,0xf3eddf);
+        }
         deck.panel(a,b,soffit-.23,soffit+.24,indoor ? pearl : steel);
         // Rose-coloured side screens and diagonal steel braces at Exit A1.
         if (!indoor && a[0]>4000 && a[1]<640) {
@@ -1234,6 +1371,8 @@ function addBridges(town,deck) {
       for (const sign of [-1,1]) ribbon(deck,line,sign*1.31-.06,sign*1.31+.06,6.52,0x796954);
     }
     along(line,6,(x,z,yaw)=>{
+      const [u,v]=centreLocal([x,z]);
+      if (Math.hypot((u+5)/21,(v+51)/12)<1) return;
       if (x>4000 && z<636) {
         deck.face(rectangle(x,z,1,1,yaw+Math.PI/4),upper+.025,0xfff9e8);
         for (const v of [-1.3,1.3]) {
@@ -1249,6 +1388,8 @@ function addBridges(town,deck) {
   for (const hall of links.halls.slice(0,2)) concourse(deck,lighting,hall,upper,soffit);
   addSubways(tiles,deck,lighting);
   addStationWalks(deck,tiles,lighting);
+  parkApproaches(deck,lighting);
+  plazaHall(deck,lighting);
   tiles.finish(true);
   lighting.finish(true);
   for (const line of links.stairs) stair(deck,line);
@@ -1428,7 +1569,7 @@ function addTrees(town, front, deck) {
       !PATHS.some(line => nearLine(x,z,line,5)) &&
       !ACCESS.some(line => nearLine(x,z,line,9));
   };
-  const approaches=[...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC];
+  const approaches=[...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC,links.parkRamp,...links.links];
   const awayFromEntries = ([x,z]) => !approaches.some(r=>nearLine(x,z,r,6))
     && !links.stairs.some(r=>nearLine(x,z,r,6)) && !inland.bridges.some(r=>nearLine(x,z,r,6));
   const planted = trees.filter(p=>clear(p) && awayFromEntries(p));

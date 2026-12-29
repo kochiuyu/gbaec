@@ -261,3 +261,28 @@ Shadows cover parts of the planting and the pool outlines.
 * [Ma On Shan Centre](https://commons.wikimedia.org/wiki/File:HK_MOS_MaOnShanCentre.jpg)
   and [The Tolo Place](https://commons.wikimedia.org/wiki/File:HK_SunshineCity_ToloPlace.JPG)
   inform the window bays and concrete finishes.
+
+### On Chun Street and the park entrance
+
+From the station the covered bridge now leads through Ma On Shan Plaza,
+under the oval skylight and across On Chun Street. Turn left for the stairs
+or the ramp and right for the lift. The lift links only the street and the
+footbridge. The two rail lifts inside the nearby elevated stations continue
+to operate independently.
+
+* [Bayshore Towers from the park](https://commons.wikimedia.org/wiki/File:Bayshore_Towers_2017.jpg)
+  shows the crossing entering the white podium below the swimming pool.
+  [The plaza interior](https://commons.wikimedia.org/wiki/File:HK_MOS_Plaza_VOID.jpg)
+  shows the tiled diamonds, balconies and radial glazing. The upper shops,
+  tile pattern, clearance and interior circulation are schematic.
+* Lands Department imagery at zoom 19 establishes the deck and return
+  beside the street. OpenStreetMap ways 1111439610, 1278202178–79,
+  1051024246, 150664609, 514603436, 1194667418, 1216068716 and 1216068718
+  supply the walk alignment, including the parts below trees. Lift node
+  [14519036016](https://www.openstreetmap.org/node/14519036016) and ways
+  1597317528–29 locate the two lift approaches. Heights, railings, lift
+  enclosure, ramp gradients and the link to the lawn are approximations.
+* The upper slab and the opening under the skylight are baked together.
+  The stairs and covered return ramp share their geometry with the Ground
+  view walk surfaces. The regression walks the complete route via the
+  stairs and back via the ramp. It also checks the lift in both directions.
