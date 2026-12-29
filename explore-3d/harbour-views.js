@@ -85,10 +85,10 @@ export const taiPoEstates = [
 // Walking starts are exterior paths, independent of the elevated label pins.
 export const maOnShanViews = [
   view('ma-on-shan-town','Ma On Shan',[1520,540,1240],[2750,1620,50],172,1620,[2717,1143.8],54),
-  view('tai-shui-hang-station','Tai Shui Hang Station',[2010,3100,160],[1885,2947,16],35,815,[1923.8,3016.5],51),
-  view('heng-on-station','Heng On Station',[2140,2175,155],[2188,1959,17],30,785,[2207.4,2011.5],50),
-  view('ma-on-shan-station','Ma On Shan Station',[3038,1093,179],[2792,1151,21],38,1060,[2717,1143.8],53),
-  view('wu-kai-sha-station','Wu Kai Sha Station',[3942,514,157],[4054,668,22],36,980,[4055.9,633.9],52),
+  view('tai-shui-hang-station','Tai Shui Hang Station',[2010,3100,160],[1885,2947,16],35,815,[1863.2,3082.95,2,4.44],51),
+  view('heng-on-station','Heng On Station',[2140,2175,155],[2188,1959,17],30,785,[2223.1,1954.14,2,4.44],50),
+  view('ma-on-shan-station','Ma On Shan Station',[3038,1093,179],[2792,1151,21],38,1060,[2785.4,1145.1,2,10.5],53),
+  view('wu-kai-sha-station','Wu Kai Sha Station',[3942,514,157],[4054,668,22],36,980,[4047.4,652,2,10.5],52),
   view('ma-on-shan-bridges','Ma On Shan Plaza footbridges',[2942,1087,150],[2781,1126,16],25,295,[2781.9,1130.2,4,10.5],53),
   view('wu-kai-sha-bridge','Double Cove footbridge',[3906,568,165],[4037,607,14],25,288,[4034.2,594.9,4,10.5],51),
   view('chevalier-garden','Chevalier Garden',[1710,3308,221],[2030,3478,38],73,735,[2031.3,3451.7]),

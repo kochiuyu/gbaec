@@ -47,11 +47,16 @@ export function batch(parent, name, map = null) {
     colors.push(color.r, color.g, color.b);
     if (map) uv.push(u, v);
   }
-  function face(ring, y, tint, holes = []) {
+  function face(ring, y, tint, holes = [], gridAngle) {
     const base = positions.length / 3;
     const outline = loop => loop.map(([x, z]) => new THREE.Vector2(x, z));
-    for (const p of ring) vertex(p, y, tint);
-    for (const hole of holes) for (const p of hole) vertex(p, y, tint);
+    const add = p => {
+      if (gridAngle == null) return vertex(p, y, tint);
+      const u=Math.cos(gridAngle)/.6, v=Math.sin(gridAngle)/.6;
+      vertex(p,y,tint,p[0]*u+p[1]*v,p[1]*u-p[0]*v);
+    };
+    for (const p of ring) add(p);
+    for (const hole of holes) for (const p of hole) add(p);
     for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outline(ring), holes.map(outline))) {
       indices.push(base + a, base + c, base + b);
     }
@@ -932,12 +937,17 @@ function addDistricts(town) {
       deck.face(rectangle(e,s,4,.23,yaw), LEVEL+.41,0xf6edcf);
     });
   }
-  for (const line of inland.walks) ribbon(deck,line,-1.2,1.2,.44,path,true);
+  for (const line of inland.walks) {
+    // The last segment at Heng On is a ramp down to the subway.
+    const end=line.at(-1);
+    const ramp=end[0]===2230.5 && end[1]===1929.8;
+    ribbon(deck,ramp ? line.slice(0,-1) : line,-1.2,1.2,.44,path,true);
+  }
+  for (const line of links.landings) ribbon(deck,line,-1.2,1.2,.44,path,true);
   for (const line of inland.cycles) {
     ribbon(deck,line,-1.85,1.85,.5,cycleRed,true);
     along(line,7,(x,z,yaw) => deck.face(rectangle(x,z,2.4,.17,yaw),LEVEL+.57,0xffedd7));
   }
-  addApproaches(deck);
   addBridges(town,deck);
   podiums(deck);
   addTuenMaLine(deck);
@@ -947,39 +957,192 @@ function addDistricts(town) {
 // Existing surveyed station outlines carry the three western roofs. Leave
 // the street level open under the platform decks and the ends open for trains.
 const stationBlocks = new Set([106,116,190]);
-// The southern stations use pedestrian subways. Mark the mouths with
-// their surface canopies, without offering a route below the terrain.
-const approaches = [
-  [[2222.9,1954.8],[2230.5,1929.8]],
-  [[1862.8,3083.6],[1873,3067]],
-  [[1814.8,3012.1],[1807.8,3023.1]],
-  [[1773.4,3030.6],[1784.7,3013.6]],
-];
-
-function addApproaches(deck) {
-  for (const line of approaches) {
-    const [a,b]=line;
-    const yaw=Math.atan2(b[1]-a[1],b[0]-a[0]);
-    const e=(a[0]+b[0])/2, s=(a[1]+b[1])/2, len=Math.hypot(a[0]-b[0],a[1]-b[1]);
-    deck.face(rectangle(e,s,len,3.6,yaw),LEVEL+.36,0xb7b5ac);
-    for (const v of [-1.9,1.9]) {
-      const [p,q]=offset(line,v);
-      deck.panel(p,q,LEVEL,LEVEL+1.22,0xb4ada0);
-      along([p,q],3,(x,z)=>{
-        deck.sides(rectangle(x,z,.16,.16,yaw),LEVEL+1.22,LEVEL+3.7,steel);
-      });
-    }
-    const arc=v=>offset(line,v).map(([x,z])=>[x,z,3.65+.66*(1-(v/2)**2)]);
-    for (let j=0;j<8;j++) {
-      const [p,q]=arc(j*.5-2), [r,t]=arc(j*.5-1.5);
-      deck.face([p,q,t,r],LEVEL,j===3 || j===4 ? 0x99bab9 : pearl);
-    }
-  }
+// Matte ceramic tiles on the concourse floors and passage walls. Use a
+// continuous UV grid across the joins between triangulated floor pieces.
+function stationTiles(town) {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=64;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#bebcba';
+  ctx.fillRect(0,0,64,64);
+  ctx.fillStyle='#ffffff';
+  ctx.fillRect(1,1,62,62);
+  const map=new THREE.CanvasTexture(canvas);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.colorSpace=THREE.SRGBColorSpace;
+  return batch(town,'ma-on-shan-station-tiles',map);
 }
 
+// Survey metres. Leave enough clearance for the map's 1.62 scene-unit
+// camera (2.95 survey metres). All portals join the same subway level.
+const street = LEVEL+.44, subway = .38, ceiling = LEVEL-.06;
 const upper = LEVEL+6.5;
 const soffit = upper+3.85;
 const pearl = 0xe7e4d8, steel = 0x5d747c;
+
+function subwayEntrance(deck, lights, [kind,a,b]) {
+  const yaw=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const point=(t,v,h)=>[a[0]+t*(b[0]-a[0])-v*Math.sin(yaw),
+    a[1]+t*(b[1]-a[1])+v*Math.cos(yaw),h];
+  const at=t=>street+(subway-street)*t;
+  const across=(t,h)=>[point(t,-1.8,h),point(t,1.8,h)];
+  const ramp=kind==='ramp';
+  const steps=ramp ? 1 : 26;
+  for (let j=0;j<steps;j++) {
+    const u=j/steps, v=(j+1)/steps;
+    const edge=across(v,ramp ? at(v) : at(u));
+    deck.face([...across(u,at(u)),...edge.slice().reverse()],0,0xcac1b3);
+    if (!ramp) {
+      deck.panel(...edge,at(v)-at(u)-.02,0,0x817e70);
+      deck.panel(...edge,-.05,.01,0xe8ba55);
+    }
+  }
+  townWalks.push([point(0,-1.48,street),point(0,1.48,street),
+    point(1,1.48,subway),point(1,-1.48,subway)]);
+  for (const sign of [-1,1]) {
+    const edge=t=>point(t,sign*1.8,0);
+    deck.panel(edge(0),edge(1),subway-.05,street+.91,0xbdb5a4);
+    deck.panel(edge(0),edge(1),street+.91,street+1,steel);
+    const rail=t=>point(t,sign*1.71,at(t));
+    deck.panel(rail(0),rail(1),.89,.99,steel);
+    const n=Math.ceil(len/4);
+    for (let j=0;j<=n;j++) {
+      const [x,z]=edge(j/n);
+      deck.sides(rectangle(x,z,.15,.15,yaw),street+.95,street+3.7,steel);
+    }
+  }
+  // Enclose the retaining wall over the tunnel mouth. The arch sits
+  // above the street and never dips through the stair headroom.
+  deck.panel(...across(1,0),ceiling,street+3.7,0xc7c3b9);
+  for (let j=0;j<8;j++) {
+    deck.panel(...across(.999,0),street+.3+j*.38,street+.42+j*.38,steel);
+  }
+  lights.panel(...across(.998,0),ceiling+.12,ceiling+.24,0xfffee4);
+  const arc=v=>[0,1].map(t=>point(t,v,street+3.65+.66*(1-(v/2)**2)));
+  for (let j=0;j<8;j++) {
+    const [p,q]=arc(j*.5-2), [r,t]=arc(j*.5-1.5);
+    deck.face([p,q,t,r],0,j===3 || j===4 ? 0x99bab9 : pearl);
+    deck.panel(q,t,-.11,0,pearl);
+  }
+  along([a,b],4,(x,z)=>lights.face(rectangle(x,z,2.6,.24,yaw),street+3.56,0xffffef));
+}
+
+// Shallow concourse bays off the public throughway. The fare gates and
+// machines are set back from its walkable edges, clear of every turn.
+function concourse(deck,lights,[a,b,width,side],floor,top) {
+  const yaw=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const box=(u,v,l,w,lo,hi,tint)=>{
+    const x=a[0]+u*Math.cos(yaw)-side*v*Math.sin(yaw);
+    const z=a[1]+u*Math.sin(yaw)+side*v*Math.cos(yaw);
+    const r=rectangle(x,z,l,w,yaw);
+    deck.sides(r,floor+lo,floor+hi,tint);
+    deck.face(r,floor+hi,tint);
+  };
+  const height=top-floor;
+  const brick=0xab6954, metal=0x9aa6ab;
+  // At Wu Kai Sha the Lake Silver gallery meets this hall side-on.
+  // Keep the full width of the transverse passage clear on both sides.
+  const run=len-(b[0]>4000 ? 2.65 : 0);
+  for (const sign of [-1,1]) {
+    box(run/2,sign*(width-.18),run,.38,0,height,brick);
+    box(run/2,sign*(width-.4),run,.12,.18,2.65,sign===1 ? 0x3e5660 : 0xaabec3);
+    for (let u=.65;u<run-.25;u+=3.4) {
+      box(u,sign*(width-.48),.48,.56,0,height,brick);
+      box(u,sign*(width-.48),.55,.63,0,.31,metal);
+    }
+  }
+  for (let i=-4;i<=4;i++) {
+    const u=len/2+i;
+    box(u,3.18,.33,1.58,0,.12,steel);
+    box(u,3.18,.26,1.52,.12,1,metal);
+    box(u,2.4,.15,.07,.64,.76,0x6bd7a7);
+    box(u,3.18,.27,1.54,1,1.09,0x263e49);
+    box(u,2.68,.19,.34,1.09,1.12,0xeabd43);
+    if (i<4) box(u+.5,3.08,.73,.11,.48,1.02,0xb12140);
+  }
+  for (let i=-1;i<=1;i++) {
+    const u=len/2+1.3*i;
+    box(u,1.1-width,1.21,1.24,0,2.14,metal);
+    box(u,1.74-width,1,.09,.83,1.87,0x364754);
+    box(u,1.81-width,.61,.08,1.21,1.7,0x89bcc7);
+    box(u,1.81-width,.83,.11,.88,.98,0xd6b06b);
+  }
+  for (const v of [-1.1,1.1]) {
+    for (const d of [-.28,0,.28]) box(len/2,v+d,len,.17,height-.22,height-.14,0x929da2);
+  }
+  for (let u=1;u<len;u+=2) {
+    box(u,0,.17,width*2,height-.32,height-.06,steel);
+    for (const v of [-2,2]) {
+      const [x,z]=offset([a,b],v)[0];
+      lights.face(rectangle(x+u*Math.cos(yaw),z+u*Math.sin(yaw),2,.22,yaw),top-.36,0xfffbed);
+    }
+  }
+  // Dark ribbed tactile paving branches from the passage to the gates.
+  for (const v of [-.12,0,.12]) {
+    box(len/2,v,len,.09,.02,.035,0x4c5154);
+    box(len/2+v,1.18,.09,2.36,.02,.035,0x4c5154);
+  }
+}
+
+function addSubways(tiles,deck,lights) {
+  const {lower}=links;
+  for (const entry of lower.approaches) subwayEntrance(deck,lights,entry);
+  for (const ring of lower.floors) {
+    tiles.face(ring,subway,0xd7d2c8,[],ring[0][0]>2000 ? .34 : .51);
+    lights.face(ring,ceiling,0x667075);
+  }
+  for (const line of lower.walls) {
+    for (let i=1;i<line.length;i++) {
+      const a=line[i-1], b=line[i];
+      const heng=a[0]>2000;
+      deck.panel(a,b,subway-.1,subway+.22,steel);
+      const cols=Math.max(1,Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/.46));
+      tiles.panel(a,b,subway+.22,ceiling,heng ? 0xe2c998 : 0xe8e7df,cols,11);
+      deck.panel(a,b,subway+1.04,subway+1.13,steel);
+      deck.panel(a,b,ceiling-.28,ceiling,heng ? 0xb16a50 : 0xadbdbf);
+    }
+  }
+  for (const line of lower.routes) {
+    ribbon(null,line,-1.48,1.48,subway-LEVEL,path,true);
+    ribbon(deck,line,-.16,.16,subway-LEVEL+.014,0x555c60);
+    along(line,3,(x,z,yaw)=>{
+      deck.face(rectangle(x,z,.1,3.9,yaw),ceiling-.13,steel);
+      lights.face(rectangle(x,z,2.84,.29,yaw),ceiling-.18,0xfffff5);
+      for (const side of [-1,1]) {
+        const u=x+side*1.24*Math.sin(yaw), v=z-side*1.24*Math.cos(yaw);
+        lights.face(rectangle(u,v,2.97,.34,yaw),ceiling-.15,0x909699);
+        lights.face(rectangle(u,v,2.96,.11,yaw),ceiling-.16,0x525c63);
+      }
+    });
+  }
+  for (const hall of links.halls.slice(2)) concourse(deck,lights,hall,subway,ceiling);
+
+  // Exit C at Heng On is a separate level approach beneath the viaduct.
+  const c=links.exitC;
+  ribbon(deck,c,-2.5,2.5,.44,path);
+  ribbon(null,c,-1.5,1.5,.44,path,true);
+  for (const v of [-2.45,2.45]) {
+    const [p,q]=offset(c,v);
+    deck.panel(p,q,street,street+.82,0xa7b8a1);
+    deck.panel(p,q,street+.82,street+1.13,0x698950);
+  }
+  const yaw=Math.atan2(c[1][1]-c[0][1],c[1][0]-c[0][0]);
+  const back=[-2.5,2.5].map(v=>offset(c,v)[1]).map(([x,z])=>
+    [x+1.6*Math.cos(yaw),z+1.6*Math.sin(yaw)]);
+  deck.panel(...back,street,street+4,0x566e78);
+  for (const v of [-2,-1,0,1,2]) {
+    const [x,z]=offset(c,v)[1];
+    const r=rectangle(x+.71*Math.cos(yaw),z+.71*Math.sin(yaw),1.4,.28,yaw);
+    deck.sides(r,street,street+1,0xa7b2b6);
+    deck.face(r,street+1,0x334352);
+  }
+  const end=[c[1][0]+1.6*Math.cos(yaw),c[1][1]+1.6*Math.sin(yaw)];
+  ribbon(deck,[c[1],end],-2.5,2.5,.44,path);
+  ribbon(deck,[c[0],end],-2.6,2.6,4.5,pearl);
+  along(c,4,(x,z,yaw)=>lights.face(rectangle(x,z,3.5,.32,yaw),street+3.99,0xfffbed));
+}
 
 // Clip just the storey crossed by the galleries. The same opening may
 // pass through both a podium and the footprint of a tower above it.
@@ -1036,8 +1199,9 @@ function stair(deck, line) {
 
 function addBridges(town,deck) {
   const lighting=batch(town,'ma-on-shan-bridge-lighting');
+  const tiles=stationTiles(town);
   for (const [outer,holes] of links.slabs) {
-    deck.face(outer,upper,0xd8cfc0,holes);
+    tiles.face(outer,upper,0xd9d4c8,holes,outer[0][0]>3500 ? -.227 : -.301);
     deck.face(outer,upper-.48,0xb3aca3,holes);
     lighting.face(outer,soffit,0xc9c6bd,holes);
     deck.face(outer,soffit+.24,0x9aadae,holes);
@@ -1068,14 +1232,27 @@ function addBridges(town,deck) {
   }
   for (const line of [...inland.bridges,...links.links]) {
     ribbon(null,line,-1.5,1.5,6.5,path,true);
-    for (const sign of [-1,1]) ribbon(deck,line,sign*1.31-.06,sign*1.31+.06,6.52,0x796954);
+    if (line[0][0]<3500) {
+      ribbon(deck,line,-.16,.16,6.515,0x5c5c59);
+    } else {
+      for (const sign of [-1,1]) ribbon(deck,line,sign*1.31-.06,sign*1.31+.06,6.52,0x796954);
+    }
     along(line,6,(x,z,yaw)=>{
+      if (x>4000 && z<636) {
+        deck.face(rectangle(x,z,1,1,yaw+Math.PI/4),upper+.025,0xfff9e8);
+        for (const v of [-1.3,1.3]) {
+          deck.face(rectangle(x-v*Math.sin(yaw),z+v*Math.cos(yaw),.9,.18,yaw),upper+.03,pearl);
+        }
+      }
       lighting.face(rectangle(x,z,5.9,1.35,yaw),soffit-.025,0x99a6aa);
       lighting.face(rectangle(x,z,5.7,1.2,yaw),soffit-.06,0xf6fafb);
       deck.face(rectangle(x,z,.12,3.92,yaw),soffit-.1,steel);
       deck.face(rectangle(x,z,3.8,1.46,yaw),soffit+.3,0x799aa5);
     });
   }
+  for (const hall of links.halls.slice(0,2)) concourse(deck,lighting,hall,upper,soffit);
+  addSubways(tiles,deck,lighting);
+  tiles.finish(true);
   lighting.finish(true);
   for (const line of links.stairs) stair(deck,line);
 }
@@ -1138,6 +1315,7 @@ function addTuenMaLine(deck) {
     track(-2.22,2.22,9.6,0x666865);
     for (const rail of [-.72,.72]) track(rail-.12,rail+.12,9.74,silver);
     along(line,35,(x,z,yaw) => {
+      if (nearLine(x,z,links.exitC,4)) return;
       if ([...inland.bridges,...links.links,...links.stairs].some(r=>nearLine(x,z,r,4.8))) return;
       const cap=LEVEL+7+rise(x);
       deck.sides(rectangle(x,z,2,1.5,yaw),LEVEL,cap+.1,concrete);
@@ -1195,7 +1373,7 @@ function addTuenMaLine(deck) {
 
 function addWaterfront(deck, shore) {
   const land = [...shore, [920, 3800], [6700, 4800], [6700, 235], [4620,235], ...inland.inlet];
-  deck.face(land, LEVEL, 0x668659);
+  deck.face(land, LEVEL, 0x668659, links.lower.holes);
   deck.sides(land, -3, LEVEL, 0x968c7c);
   const strip = (line, from, to, height, color) =>
     deck.face([...offset(line, from), ...offset(line, to).reverse()], LEVEL + height, color);
@@ -1255,6 +1433,7 @@ function addTrees(town, front, deck) {
       !PATHS.some(line => nearLine(x,z,line,5)) &&
       !ACCESS.some(line => nearLine(x,z,line,9));
   };
+  const approaches=[...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC];
   const awayFromEntries = ([x,z]) => !approaches.some(r=>nearLine(x,z,r,6))
     && !links.stairs.some(r=>nearLine(x,z,r,6)) && !inland.bridges.some(r=>nearLine(x,z,r,6));
   const planted = trees.filter(p=>clear(p) && awayFromEntries(p));

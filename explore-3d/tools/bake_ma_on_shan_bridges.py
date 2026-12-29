@@ -54,13 +54,75 @@ def outline(paths, radius):
                                             mitre_limit=1.5) for p in paths])
 
 
+# Unpaid passages. First point of each approach is the street landing.
+# End the slope before the junction so that the full turn is level.
+subways = [
+    [[2180.9,1860.5], [2184.5,1864.5], [2183.7,1866.7], [2179.9,1890.1],
+     [2177.3,1903.1], [2175,1910.8], [2182.7,1913.3], [2193.7,1917.2],
+     [2210.6,1923.1], [2230.5,1929.8]],
+    [[1784.7,3013.6], [1785.9,3012], [1789.6,3014.6], [1806.6,3025],
+     [1815.7,3030], [1827.7,3036.6], [1838.6,3042.6], [1847,3047.4],
+     [1874.8,3064], [1902.5,3086], [1907.8,3086.1], [1911.3,3081.4]],
+    [[1807.8,3023.1], [1806.6,3025]],
+    [[1873,3067], [1874.8,3064]],
+    [[1889,3106], [1895.4,3098], [1900.1,3090.7], [1902.5,3086]],
+    [[1788.5,3008.1], [1785.9,3012]],
+]
+approaches = [
+    ('steps', [2222.9,1954.8], subways[0][-1]),
+    ('steps', [2169,1856.2], subways[0][0]),
+    ('ramp', [2249.1,1870.3], subways[0][-1]),
+    ('steps', [1862.8,3083.6], subways[3][0]),
+    ('steps', [1814.8,3012.1], subways[2][0]),
+    ('steps', [1773.4,3030.6], subways[1][0]),
+    ('steps', [1917,3072.4], subways[1][-1]),
+    ('ramp', [1861.4,3147.3], subways[4][0]),
+    ('ramp', [1816.7,2954.5], subways[5][0]),
+]
+# Cross-passage axes, half-width and side of the fare line. The public
+# route passes beside the barrier, never through the paid platform core.
+halls = [
+    [links[0][0], links[0][1], 6, -1],
+    [links[7][1], links[7][2], 6, 1],
+    [subways[0][7], subways[0][8], 5, -1],
+    [subways[1][5], subways[1][7], 5, -1],
+]
+
+
+def hall_area(entries):
+    return unary_union([LineString([a,b]).buffer(width, cap_style='flat')
+                        for a,b,width,_ in entries])
+
+
+def lower_level():
+    stairs = []
+    openings = []
+    routes = list(subways)
+    for kind,a,b in approaches:
+        p = coords(LineString([a, LineString([a,b]).interpolate(-2.6)]))[-1]
+        stairs.append([kind,a,p])
+        openings.append(LineString([a,p]).buffer(1.8, cap_style='flat'))
+        routes.append([p,b])
+    # The open end of each roof is flush with its stairwell. Subtract
+    # the same footprints from the land and the subway ceiling.
+    holes = unary_union(openings)
+    assert len(get_parts(holes)) == len(stairs)
+    floor = outline(routes, 2).union(hall_area(halls[2:])).difference(holes)
+    assert len(get_parts(floor)) == 2 and all(not p.interiors for p in get_parts(floor))
+    return dict(routes=routes, approaches=stairs,
+                holes=[coords(p.exterior)[:-1] for p in openings],
+                floors=[coords(p.exterior)[:-1] for p in get_parts(floor)],
+                walls=lines(floor.boundary.difference(holes.buffer(.02))))
+
+
 def bake():
     routes = bridges + links
-    deck = outline(routes, 2)
+    upper_halls = hall_area(halls[:2])
+    deck = outline(routes, 2).union(upper_halls)
     entrances = outline(stairs, 1.66)
     # Keep the stairwell open at the high end, with no fascia or guardrail
     # projecting across the last tread.
-    openings = outline(routes, 2.12).union(entrances)
+    openings = deck.buffer(.12).union(entrances)
     walls = deck.boundary.difference(entrances)
     footprints = []
     cuts = {}
@@ -76,11 +138,19 @@ def bake():
                 cuts[f'{group}-{i}'] = lines(poly.boundary.difference(openings))
     inside = unary_union(footprints).buffer(.12)
     # Indoor sections at the station and Ma On Shan Plaza use tiled walls.
-    interior = inside.union(outline([links[0], links[7], links[9], bridges[1]], 2.14))
+    interior = inside.union(outline([links[0], links[7], links[9]], 2.14))
     slabs = [[coords(p.exterior)[:-1], [coords(h)[:-1] for h in p.interiors]]
              for p in get_parts(deck)]
     assert len(slabs) == 2
-    return dict(links=links, stairs=stairs, slabs=slabs, cuts=cuts,
+    # Short street landings omitted by the original coastal clipping mask.
+    landings = [
+        [[2173,1854.8], [2167.4,1853], [2166.2,1855.3], approaches[1][1]],
+        [approaches[5][1], [1770.3,3034], [1767.7,3031.8], [1780.9,3012.3],
+         [1814.5,2948.9], [1816.5,2945.9], [1819.6,2947.6], approaches[8][1]],
+    ]
+    return dict(lower=lower_level(), halls=halls, landings=landings,
+                exitC=[[2226.7,1852.5], [2217.6,1878]],
+                links=links, stairs=stairs, slabs=slabs, cuts=cuts,
                 gallery=lines(walls.intersection(interior)),
                 rail=lines(walls.difference(interior)))
 
