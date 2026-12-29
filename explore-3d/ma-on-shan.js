@@ -48,11 +48,16 @@ export function windows() {
 export function batch(parent, name, map = null) {
   const positions = [], colors = [], uv = [], indices = [];
   const color = new THREE.Color();
+  let lastTint;
   // The optional third coordinate lifts a pitched ring's rim. Both
   // faces and the fascia use the same elevation at a shared corner.
   function vertex([x, z, rise = 0], y, tint, u = 0, v = 0) {
     positions.push(x, y + rise, z);
-    color.setHex(tint);
+    // A panel's four corners share the same sRGB-to-linear conversion.
+    if (lastTint !== tint) {
+      color.setHex(tint);
+      lastTint = tint;
+    }
     colors.push(color.r, color.g, color.b);
     if (map) uv.push(u, v);
   }
@@ -908,13 +913,20 @@ function addDistricts(town) {
     }
   }
 
+  // Reject distant streets before checking each segment against every dash.
+  const streets = inland.streets.map(([width, line]) => {
+    const xs = line.map(p => p[0]), zs = line.map(p => p[1]), r = width + 2;
+    return { line, r, left: Math.min(...xs)-r, right: Math.max(...xs)+r,
+      top: Math.min(...zs)-r, bottom: Math.max(...zs)+r };
+  });
   stationStreet({deck,rectangle,oval,ribbon});
   for (const [index,[w,source]] of inland.streets.entries()) for(const line of streetEnds(index,source)) {
     ribbon(deck,line,-w-1.25,w+1.25,.24,0xbeb9aa);
     ribbon(deck,line,-w,w,.32,0x4a515a);
     if (w < 3) continue;
     along(line,11,(e,s,yaw) => {
-      if (inland.streets.some(([width,other]) => other!==source && nearLine(e,s,other,width+2))) return;
+      if (streets.some(b => b.line !== source && e >= b.left && e <= b.right &&
+          s >= b.top && s <= b.bottom && nearLine(e, s, b.line, b.r))) return;
       deck.face(rectangle(e,s,4,.23,yaw), LEVEL+.41,0xf6edcf);
     });
   }

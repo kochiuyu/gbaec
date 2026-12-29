@@ -160,10 +160,16 @@ function exclusion(id, name, surveyBox, ring) {
   };
 }
 
+// Most road samples are nowhere near the park. Include the phase boxes
+// as well as the polygon since several terraces extend beyond its edges.
+const phaseBoxes = Object.values(SCIENCE_PARK_PHASE_BOXES);
+const parkBounds = ringBox([...SCIENCE_PARK_FOOTPRINT, ...phaseBoxes.flatMap(boxRing)]);
+
 export function inScienceParkFootprint(east, south, pad = 0) {
+  if (!inSurveyBox(east, south, parkBounds, Math.max(0, pad))) return false;
   if (pointInRing(east, south, SCIENCE_PARK_FOOTPRINT)) return true;
   if (pad > 0 && distToRing(east, south, SCIENCE_PARK_FOOTPRINT) <= pad) return true;
-  for (const box of Object.values(SCIENCE_PARK_PHASE_BOXES)) {
+  for (const box of phaseBoxes) {
     if (inSurveyBox(east, south, box, pad)) return true;
   }
   return false;

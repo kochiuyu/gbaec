@@ -44,6 +44,28 @@ const ground = (x, z) => 45 - .07 * z;
 const surfaces = createSurfaces(ground);
 const group = new THREE.Group();
 addConnections(THREE, group, surfaces, () => false, () => false);
+// The overview must not pay to expand handrails. On a nearby stair they
+// should appear immediately, survive a round trip, and never change footing.
+const camera = new THREE.PerspectiveCamera();
+const stairs = group.getObjectByName('campus-stone-treads').geometry.attributes.position;
+const railMeshes = () => group.children.filter(m => m.name === 'campus-handrails');
+const before = surfaces.stats();
+camera.position.set(0, 2000, 0);
+group.userData.railDetail(camera);
+assert.equal(railMeshes().length, 0);
+camera.position.fromBufferAttribute(stairs, 0);
+group.userData.railDetail(camera);
+const local = railMeshes();
+assert(local.length && local.every(m => m.visible));
+camera.position.y += 2000;
+group.userData.railDetail(camera);
+assert(local.every(m => !m.visible));
+camera.position.fromBufferAttribute(stairs, 0);
+group.userData.railDetail(camera);
+assert.equal(railMeshes().length, local.length);
+assert(local.every(m => m.visible));
+assert.deepEqual(surfaces.stats(), before);
+
 for (const m of group.children) {
   assert(m.geometry.attributes.position.array.every(Number.isFinite), m.name);
   assert(m.geometry.attributes.normal.array.every(Number.isFinite), m.name);

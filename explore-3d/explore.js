@@ -15,7 +15,7 @@ import {
   prepareCorridor,
   cameraPose,
   renderExplore,
-} from './scene/walkthrough.js?station=4';
+} from './scene/walkthrough.js?station=5';
 import { addConnections, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
 import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
@@ -55,7 +55,7 @@ import { harbourViews, maOnShanViews, taiPoEstates } from './harbour-views.js';
 import { createRide, platformStart } from './mtr-ride.js';
 import { stations, stationLift } from './station-walks.js';
 import { harbourHeight, harbourStart, harbourFloor } from './tolo-harbour.js';
-import { createCampusCoastline } from './campus-coastline.js?shore=2';
+import { createCampusCoastline } from './campus-coastline.js?shore=3';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
@@ -644,6 +644,8 @@ function syncModeUi() {
 }
 
 function syncGuideRoute() {
+  // Drape the station ribbon only when requested, as for the indoor corridor.
+  if (state.routeOn && !routeRibbon) buildRouteLines();
   const key = state.sceneKey;
   if (routeLine) routeLine.visible = false;
   if (corridorLine) corridorLine.visible = false;
@@ -2595,6 +2597,8 @@ function drawFrame(ts) {
   paintedView.copy(camera.matrixWorld);
   paintedProjection.copy(camera.projectionMatrix);
   campusRoot.userData.forestDetail(camera);
+  if (campusRoads.visible) campusRoads.userData.railDetail(camera);
+  if (coastlineRoot.visible) coastlineRoot.userData.cullShore(camera);
   renderExplore(state.sceneKey === 'route' && state.mode !== 'guide' && !isInteriorView()
     ? sunlight.direction : null, surfaces.terrain);
   // applyExploreScene paints the Rev 91 beige sky; restore campus daylight after it.
@@ -2951,7 +2955,6 @@ async function boot() {
     journeyHeight, () => {
       if (!state.shuttleOn) els.shuttleBtn.click();
     });
-  buildRouteLines();
   buildLabels();
   buildCampusLabels();
   bindDaylight(value => {
@@ -3039,6 +3042,10 @@ async function boot() {
       configureOrbit();
     },
     debugPath: () => {
+      if (!routeRibbon) {
+        buildRouteLines();
+        syncGuideRoute();
+      }
       routeRibbon.geometry.computeBoundingBox();
       const bb = routeRibbon.geometry.boundingBox;
       const pts = [];

@@ -1334,6 +1334,33 @@ function treeBark() {
   return barkMaterial;
 }
 
+// All interactive tree crowns use the same smooth, untextured shape.
+// Index the unit sphere once, then scale each lobe in its local transform.
+// The standalone walkthrough keeps its original per-radius geometry.
+function crownGeometry(radius) {
+  if (!routeBoxes) return new THREE.IcosahedronGeometry(radius, 2);
+  if (!routeBoxes.has('crown')) {
+    const source = new THREE.IcosahedronGeometry(1, 2).attributes;
+    const positions = [], normals = [], indices = [], vertices = new Map();
+    for (let i = 0; i < source.position.count; i++) {
+      const p = new THREE.Vector3().fromBufferAttribute(source.position, i);
+      const key = p.toArray().join(',');
+      if (!vertices.has(key)) {
+        vertices.set(key, positions.length / 3);
+        p.toArray(positions, positions.length);
+        new THREE.Vector3().fromBufferAttribute(source.normal, i).toArray(normals, normals.length);
+      }
+      indices.push(vertices.get(key));
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geometry.setIndex(indices);
+    routeBoxes.set('crown', geometry);
+  }
+  return routeBoxes.get('crown');
+}
+
 function cartoonTree(x, y, z, scale = 1) {
   // Rounded crown from revision 54. The revision 55 side branches read as
   // drooping fronds once a tree is far away, so every crown is round again.
@@ -1364,11 +1391,12 @@ function cartoonTree(x, y, z, scale = 1) {
   ];
   puffs.forEach(([px, py, pz, r], i) => {
     const puff = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(r * scale, 2),
+      crownGeometry(r * scale),
       mat(shades[i % shades.length], { roughness: 0.72 })
     );
     puff.position.set(px * scale, py * scale, pz * scale);
     puff.scale.y = 0.84;
+    if (routeBoxes) puff.scale.multiplyScalar(r * scale);
     puff.castShadow = true;
     g.add(puff);
   });
@@ -3385,7 +3413,7 @@ function buildRouteContents(g, foot, interactive) {
         const a = seed * 1.7 + i * 2.18;
         const rad = 0.58 + ((seed * 3 + i * 5) % 7) * 0.07;
         const lobe = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(rad, 2),
+          crownGeometry(rad),
           clusterMats[(seed + i) % clusterMats.length]
         );
         const spread = (i === 0) ? 0 : 0.42 + (i % 2) * 0.22;
@@ -3395,6 +3423,7 @@ function buildRouteContents(g, foot, interactive) {
           Math.sin(a) * rz * spread
         );
         lobe.scale.set(rx * (0.9 + (i % 2) * 0.18), ry * (0.72 + (i % 3) * 0.10), rz * (0.88 + ((i + 1) % 2) * 0.18));
+        if (routeBoxes) lobe.scale.multiplyScalar(rad);
         lobe.rotation.set((seed + i) * 0.4, a, (i % 2) * 0.3);
         lobe.userData.noCast = true;
         grp.add(lobe);

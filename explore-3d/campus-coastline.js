@@ -187,9 +187,10 @@ function distToPolyline(x, z, line) {
     if (dx * dx + dz * dz > MAX_SHORE_SEG * MAX_SHORE_SEG) continue;
     const len2 = dx * dx + dz * dz || 1;
     const t = clamp(((x - ax) * dx + (z - az) * dz) / len2, 0, 1);
-    best = Math.min(best, Math.hypot(x - (ax + dx * t), z - (az + dz * t)));
+    const ux = x - (ax + dx * t), uz = z - (az + dz * t);
+    best = Math.min(best, ux * ux + uz * uz);
   }
-  return best;
+  return Math.sqrt(best);
 }
 
 function closestOnPolyline(x, z, line) {
@@ -1308,9 +1309,53 @@ function harbourFacingWestShore(data) {
   return chaikin(densify(westShore(data, 3020), 10), 1);
 }
 
+// A single district can stretch for kilometres along the shore. Its
+// bounding sphere reaches the station even when the whole district lies
+// below the camera's field of view. Test the much flatter survey boxes
+// before submitting the waterfront meshes, including all plant instances.
+function shorelineCulling(group) {
+  const layers = [];
+  for (const name of ['ma-on-shan-waterfront', 'tolo-north-bank']) {
+    const district = group.getObjectByName(name);
+    district.updateWorldMatrix(true, true);
+    for (const mesh of district.children) {
+      // Snapshot only fixed, shadowless scenery. The trains are added later.
+      if (!mesh.isMesh || !mesh.userData.noCast || !mesh.visible || mesh.castShadow) continue;
+      const bounds = new THREE.Box3().setFromObject(mesh).expandByScalar(.01);
+      layers.push({ mesh, bounds });
+    }
+  }
+  const frustum = new THREE.Frustum(), projection = new THREE.Matrix4();
+  const floor = Math.min(...layers.map(({ bounds }) => bounds.min.y));
+  const footprint = new THREE.Box3(), ray = new THREE.Vector3();
+  return camera => {
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(projection);
+    // The horizon extends the far plane during rendering. Only reject
+    // objects outside a side plane, never on the temporary far distance.
+    frustum.planes[4].constant = Infinity;
+
+    // When all four corners look down, bound the viewing pyramid at the
+    // lowest point of either shore. This also rejects a long, diagonal
+    // district that straddles several planes but misses the view entirely.
+    const eye = camera.position;
+    footprint.set(eye, eye);
+    let downward = eye.y > floor;
+    for (let i = 0; i < 4 && downward; i++) {
+      ray.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0).unproject(camera).sub(eye);
+      downward = ray.y < 0;
+      if (downward) footprint.expandByPoint(ray.multiplyScalar((floor - eye.y) / ray.y).add(eye));
+    }
+    for (const { mesh, bounds } of layers) {
+      mesh.visible = (!downward || footprint.intersectsBox(bounds)) && frustum.intersectsBox(bounds);
+    }
+  };
+}
+
 function addHorizon(group, mats, data) {
   const farEast = addMaOnShan(group, data, surveyToScene, SCALE, mats.hillNear);
   const banks = addNorthHarbour(group, surveyToScene, SCALE);
+  group.userData.cullShore = shorelineCulling(group);
 
   const shaTin = buildMassif(
     [

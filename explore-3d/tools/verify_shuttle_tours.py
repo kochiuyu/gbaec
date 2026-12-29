@@ -622,6 +622,31 @@ def verify_rock_clearance(page):
     print('Hillside rock clearance passed for', triangles, 'triangles,', trees, 'trees and', shrubs, 'shrubs')
 
 
+def verify_shore_visibility(page):
+    """Render a round trip so tighter district bounds cannot hide return views."""
+    page.evaluate("""() => {
+      const scene = mapRuntime.scene;
+      const visible = name => scene.getObjectByName(name).visible;
+      const view = id => {
+        __explore.jumpTo(id, {instant:true});
+        frame();
+        if (__explore.getState().waypointId !== id) throw Error('Unexpected camera ' + id);
+      };
+      for (let i=0; i<2; i++) {
+        if (visible('tai-po-gardens') || visible('tai-po-metalwork'))
+          throw Error('Tai Po fixtures in the University Station draw list');
+        view('tai-po');
+        if (!visible('tai-po-gardens') || !visible('tai-po-metalwork') || !visible('tai-po-shore'))
+          throw Error('Tai Po scenery missing after crossing the harbour');
+        view('ma-on-shan-station');
+        if (!visible('ma-on-shan-town') || !visible('ma-on-shan-promenade-trees'))
+          throw Error('Ma On Shan scenery missing after crossing the harbour');
+        view('overview');
+      }
+    }""")
+    print('Station and waterfront visibility round trips passed')
+
+
 def verify_startup_geometry(page):
     page.evaluate("""async () => {
         const THREE = await import('three');
@@ -1943,6 +1968,7 @@ def verify(browser, port, mobile):
     assert page.locator('#toggle-walking, #pick-walk').count() == 0
     assert page.locator('[data-mode="walk"]').inner_text().strip() == 'Ground view'
     assert not page.evaluate('layer.group.visible')
+    verify_shore_visibility(page)
     press('#full-campus')
     assert page.evaluate("__explore.getState().waypointId === 'cuhk-overview'")
     press('#directions')
