@@ -2,6 +2,7 @@
  * The coast and town share a single transform, including the terrain grid.
  * See tools/bake_ma_on_shan.py for the three source building layers.
  */
+import { addCentreGardens, centreTowers, centreShopfront } from './ma-on-shan-centre.js';
 import * as THREE from 'three';
 import { stops, tracks, rise } from './tuen-ma-line.js';
 import { addStationWalks, stations } from './station-walks.js';
@@ -120,6 +121,7 @@ export function batch(parent, name, map = null) {
 // Keep those returns solid and carry the estate accent up the corner bays.
 function addEstates(town, deck, project, scale) {
   const walls = batch(town, 'ma-on-shan-facades', windows());
+  const apartments=centreTowers(town,deck,survey.blocks,batch,windows);
   const towers = new Map();
   const labels = [];
   for (const estate of survey.estates) {
@@ -140,8 +142,15 @@ function addEstates(town, deck, project, scale) {
     const tint = palette?.[0] ?? finishes[(Math.floor(s / 218) + Math.floor(e / 245)) % finishes.length];
     const roof = LEVEL + height;
     const parapet = roof - (height > 40 ? 2.6 : 1.2);
-    if (!stationBlocks.has(id)) facade(walls,deck,'shore-'+id,ring,parapet,tint,palette);
-    deck.sides(ring, parapet, roof, tint);
+    const shopping=[194,22,220,215].includes(id);
+    const base=tower && apartments.tower(tower.estate.name,ring,parapet);
+    if (shopping) {
+      centreShopfront(deck,id,ring,parapet,upper-.04,soffit);
+      galleryWalls(deck,links.cuts['shore-'+id]??[[...ring,ring[0]]],id===22?0xc5afa5:pearl);
+    } else if (!stationBlocks.has(id)) {
+      facade(walls,deck,'shore-'+id,ring,base??parapet,tint,palette);
+    }
+    if (!base) deck.sides(ring, parapet, roof, shopping ? pearl : tint);
     deck.face(ring, roof, height > 40 ? 0xdad9d2 : 0xbabdbb);
     if (tower) {
       // A narrow paved apron at the base keeps towers from meeting raw
@@ -161,6 +170,7 @@ function addEstates(town, deck, project, scale) {
     deck.face(core, roof + 4, 0xe5e3dc);
   });
   walls.finish();
+  apartments.finish();
   return labels;
 }
 
@@ -240,8 +250,6 @@ function track(radius) {
 // roof of the supporting block. Ground-level courtyards share the land datum.
 const GARDENS = [
   // centre, radii, bearing, podium height, water colour
-  [2758, 1059, 23, 9, -.34, 25, 0x40adc8],  // Bayshore Towers
-  [2776, 1208, 24, 10, -.30, 21.3, 0x4a9fb4], // Sunshine City
   [2044, 1707, 27, 12, .32, 0, 0x5bafbf],  // Vista Paradiso
   [1971, 2201, 8, 18, .28, 23, 0x52abc0], // Oceanaire
   [1937, 2325, 11, 24, .29, 14.7, 0x55bfd3], // Ocean View
@@ -1130,13 +1138,7 @@ function addSubways(tiles,deck,lights) {
 
 // Clip just the storey crossed by the galleries. The same opening may
 // pass through both a podium and the footprint of a tower above it.
-function facade(walls,deck,key,ring,top,tint,palette) {
-  const cuts = links.cuts[key];
-  if (!cuts) return walls.sides(ring, LEVEL, top, tint, palette);
-  const podium = ['shore-194','shore-22','shore-220','town-320','town-358'].includes(key);
-  const cladding = key==='town-358' ? 0xb99b78 : key==='shore-22' ? 0xc5afa5 : pearl;
-  walls.sides(ring,LEVEL,upper-.45,podium ? cladding : tint,palette);
-  deck.sides(ring,upper-.45,upper-.04,cladding);
+function galleryWalls(deck,cuts,cladding) {
   for (const line of cuts) {
     for (let i=1; i<line.length; i++) {
       const a=line[i-1], b=line[i];
@@ -1145,6 +1147,16 @@ function facade(walls,deck,key,ring,top,tint,palette) {
       deck.panel(a,b,soffit-.43,soffit,pearl);
     }
   }
+}
+
+function facade(walls,deck,key,ring,top,tint,palette) {
+  const cuts = links.cuts[key];
+  if (!cuts) return walls.sides(ring, LEVEL, top, tint, palette);
+  const podium = ['town-320','town-358'].includes(key);
+  const cladding = key==='town-358' ? 0xb99b78 : pearl;
+  walls.sides(ring,LEVEL,upper-.45,podium ? cladding : tint,palette);
+  deck.sides(ring,upper-.45,upper-.04,cladding);
+  galleryWalls(deck,cuts,cladding);
   if (top>soffit) {
     deck.sides(ring,soffit,soffit+.48,pearl);
     walls.sides(ring,soffit+.48,top,tint,palette);
@@ -1244,14 +1256,6 @@ function addBridges(town,deck) {
 
 // Skylight and pool terraces visible from the elevated station cameras.
 function podiums(deck) {
-  const atrium=oval(2771,1104,25,16,-.30,36);
-  deck.sides(atrium,29,31.2,0x58757b);
-  deck.face(atrium,31.2,0x456572);
-  for (let i=-4;i<=4;i++) {
-    const span=2*Math.sqrt(1-(i/5)**2);
-    deck.face(rectangle(2771+4.77*i,1104-1.48*i,.44,16*span,-.30),31.3,pearl);
-    deck.face(rectangle(2771+.95*i,1104+3.05*i,25*span,.36,-.30),31.34,pearl);
-  }
   const x=4039, z=747, y=34.7, yaw=-.22;
   deck.face(oval(x,z,27,13,yaw),y+.12,0xeadcc0);
   deck.face(oval(x,z,24,10,yaw),y+.19,0x4fa4b2);
@@ -1433,14 +1437,9 @@ function addTrees(town, front, deck) {
     planted.push([x,z,.4,1.1+.35*Math.cos(x)]);
   }
   addFurniture(town, front, planted, deck);
-  // Break up the large terrace at Bayshore Towers with raised planting
-  // on either side of the pool and above the plaza entrance.
-  for (const [x,z,rx,rz,angle] of [[2715,1077,13,6,-.3],[2790,1047,10,5,-.3],[2765,1080,14,4,-.35]]) {
-    const bed = oval(x,z,rx,rz,angle,12);
-    deck.sides(bed, LEVEL + 25, LEVEL + 26, 0x576d44);
-    deck.face(bed, LEVEL + 26, 0x8eb45e);
-    for (const d of [-.55, 0, .55]) planted.push([x + d*rx*Math.cos(angle), z + d*rx*Math.sin(angle), 26]);
-  }
+  const gardens=batch(town,'ma-on-shan-centre-gardens');
+  addCentreGardens({deck:gardens,rectangle,oval,offset,trees:planted},survey.blocks);
+  gardens.finish();
   // Lift the crowns above the pavement at pedestrian scale.
   const streetTrees = inland.trees.filter(awayFromEntries);
   const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.3,4,5),

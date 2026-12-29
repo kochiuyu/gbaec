@@ -233,3 +233,31 @@ based on OpenStreetMap ways 1111439592–95, 1111439607–09, 1111439613–14
 and 1227106566. The stair approaches follow ways 556465800, 556481891,
 169227783 and 169227822. Verify both directions in `verify_tolo_harbour`
 in [the desktop and touch regression](tools/verify_shuttle_tours.py).
+
+### The four podiums around Ma On Shan Station
+
+[Station view](?view=ma-on-shan-station) looks between **Sunshine City**
+on the left and **Bayshore Towers** and **Ma On Shan Centre** on the
+right. **The Tolo Place** is beyond the western end of the station.
+The apartment bays begin above their respective podiums. Each follows
+the existing surveyed wall returns. The repeated units, furnishings,
+planting species, cladding and storey divisions are interpretations.
+
+[Terrace details](ma-on-shan-centre.js) use metres along and across Sai
+Sha Road from (2792, 1151) in map coordinates, rotated by −0.301 radians.
+The roofs are survey blocks 22, 194, 215 and 220. Position checks use
+[Lands Department imagery](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428503/228618.png)
+at zoom 19. The garden paths and pools are decorative private amenities.
+The eastern pair of courts is tennis sized. The western pairing measures
+about 13 by 6 m per court, so the badminton markings are inferred.
+Shadows cover parts of the planting and the pool outlines.
+
+* [Sunshine City from above](https://commons.wikimedia.org/wiki/File:Sunshine_City_202010.jpg)
+  and [Phase 4 at street level](https://commons.wikimedia.org/wiki/File:Sunshine_City_Phase_4_(little_distance).JPG)
+  show the warm vertical apartment piers above the curved retail frontage.
+* [Bayshore Towers](https://commons.wikimedia.org/wiki/File:Bayshore_Towers_2017.jpg)
+  shows the freeform pool, open white pergola, garden pavilions and
+  horizontal glazing along the On Chun Street frontage.
+* [Ma On Shan Centre](https://commons.wikimedia.org/wiki/File:HK_MOS_MaOnShanCentre.jpg)
+  and [The Tolo Place](https://commons.wikimedia.org/wiki/File:HK_SunshineCity_ToloPlace.JPG)
+  inform the window bays and concrete finishes.
