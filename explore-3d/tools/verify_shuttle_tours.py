@@ -1381,6 +1381,11 @@ def verify_tolo_harbour(page, press):
           [2596.4,947.38,8.58]]) {
         if (!(Math.abs(level(waterfront,x,z)-h)<.015)) throw Error('Swimming complex '+[x,z]);
       }
+      const {parkPaths,mazePaths,gardenSteps}=await import('./ma-on-shan-park.js');
+      for(const [x,z,h] of [[2745,930,4.43],[2751.6,874.1,6.48],[2762.9,995.2,8.42],
+                           [2689,895,9.43],[2661,875,8.75]]) {
+        if (!(Math.abs(level(waterfront,x,z)-h)<.02)) throw Error('Ma On Shan Park '+[x,z]);
+      }
       // The western loop, both carriageways and their approaches should
       // all be asphalt, including where they used to end in grass.
       if (onChun.stripes.length!==12 || onChun.crossings.length!==7 ||
@@ -1401,12 +1406,13 @@ def verify_tolo_harbour(page, press):
         if (!(Math.abs(level(districts,e,s)-h)<.05))
           throw Error('Gap at Wu Kai Sha concourse '+[e,s]);
       }
-      if (maOnShanViews.length!==19) throw Error('Missing Ma On Shan destinations');
+      if (maOnShanViews.length!==21) throw Error('Missing Ma On Shan destinations');
       for (const {id,harbour} of maOnShanViews) {
         if (['ma-on-shan-town','ma-on-shan-bridges','wu-kai-sha-bridge'].includes(id)) continue;
         const [x,y,z]=harbour.anchor, [e,s]=sceneToSurvey(x,z);
         const roof=Math.max(level(districts,e,s) || 0,level(waterfront,e,s) || 0,level(civic,e,s) || 0);
-        if (!(roof>17 && y/.55>roof && y/.55-roof<9)) throw Error('Incorrect roof pin '+id);
+        const park=id==='ma-on-shan-park' || id==='ma-on-shan-maze';
+        if (!(roof>(park ? 4 : 17) && y/.55>roof && y/.55-roof<9)) throw Error('Incorrect roof pin '+id);
       }
       for (const {id,orbit} of [...harbourViews,...maOnShanViews]) {
         __explore.jumpTo(id,{instant:true});
@@ -1451,6 +1457,9 @@ def verify_tolo_harbour(page, press):
         ...levelWalk([links.exitC,...links.landings,...squareRoutes,...poolWalks],4.44),
         ...levelWalk(onChun.crossings,4.4),
         ...levelWalk(onChun.walks,4.45),
+        ...levelWalk(parkPaths,4.44),
+        ...levelWalk(mazePaths,4.92),
+        ...gardenSteps.map(r=>[r,4.44,4.92]),
       ];
       if (district.bridges.length!==10 || links.stairs.length!==3 || lower.approaches.length!==9
           || links.halls.length!==4) throw Error('Missing pedestrian spans or entrances');
@@ -1579,6 +1588,8 @@ def verify_tolo_harbour(page, press):
         arena = {'zh-Hant':'馬鞍山體育館','zh-Hans':'马鞍山体育馆','en':'Ma On Shan Sports Centre'}[lang]
         pool = {'zh-Hant':'馬鞍山游泳池','zh-Hans':'马鞍山游泳池','en':'Ma On Shan Swimming Pool'}[lang]
         assert page.locator('#label-layer [data-id="ma-on-shan-pool"]').text_content() == pool
+        maze = {'zh-Hant':'馬鞍山公園迷宮','zh-Hans':'马鞍山公园迷宫','en':'Ma On Shan Park Maze'}[lang]
+        assert page.locator('#label-layer [data-id="ma-on-shan-maze"]').text_content() == maze
         assert page.locator('#label-layer [data-id="ma-on-shan-library"]').text_content() == library
         assert page.locator('#label-layer [data-id="ma-on-shan-sports-centre"]').text_content() == arena
         names = page.locator('#label-layer [data-tai-po-estate]').all_text_contents()
@@ -1597,7 +1608,7 @@ def verify_tolo_harbour(page, press):
     press('#label-layer [data-id="lookout-tower"]')
     assert page.evaluate("state.waypointId==='lookout-tower'")
     page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
-    print('Tolo Harbour cycleway, labels, 38 views and walking starts passed')
+    print('Tolo Harbour cycleway, labels, 40 views and walking starts passed')
 
 
 def verify_station_lifts(page, press):

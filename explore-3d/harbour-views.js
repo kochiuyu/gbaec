@@ -91,6 +91,8 @@ export const maOnShanViews = [
   view('wu-kai-sha-station','Wu Kai Sha Station',[3942,514,157],[4054,668,22],36,980,[4047.4,652,2,10.5],52),
   view('ma-on-shan-bridges','Ma On Shan Plaza footbridges',[2942,1087,150],[2781,1126,16],25,295,[2781.9,1130.2,4,10.5],53),
   view('ma-on-shan-library','Ma On Shan Public Library',[2540,936,142],[2657.7,1008.4,12],25,345,[2641.77,1034.71,2,4.44],30),
+  view('ma-on-shan-park','Ma On Shan Park',[2637,778,169],[2745,930,5],13,456,[2763.74,1000.5,2,4.44],45),
+  view('ma-on-shan-maze','Ma On Shan Park Maze',[2704,847,172],[2751.6,874.1,5],9,125,[2736.95,887.38,1,4.92],22),
   view('ma-on-shan-pool','Ma On Shan Swimming Pool',[2677,790,131],[2580,925,10],24,385,[2589.24,959.8,2,4.44],43),
   view('ma-on-shan-sports-centre','Ma On Shan Sports Centre',[2700,935,135],[2579.7,1016.9,13],31,405,[2623.68,1009.33,2,4.44],37),
   view('wu-kai-sha-bridge','Double Cove footbridge',[3906,568,165],[4037,607,14],25,288,[4034.2,594.9,4,10.5],51),
