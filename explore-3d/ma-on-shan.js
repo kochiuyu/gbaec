@@ -4,6 +4,7 @@
  */
 import { addCentreGardens, centreTowers, centreShopfront, at as centreAt, local as centreLocal } from './ma-on-shan-centre.js';
 import { civicShore, civicTown, civicSquare, squareRoutes } from './ma-on-shan-civic.js';
+import { swimmingComplex, poolTown, poolShore, poolWalks, enclosure } from './ma-on-shan-pool.js';
 import { onChunStreet, streetAxes, parkSidewalks } from './on-chun.js';
 import * as THREE from 'three';
 import { stops, tracks, rise } from './tuen-ma-line.js';
@@ -138,7 +139,7 @@ function addEstates(town, deck, project, scale) {
 
   const finishes = [0xecd5bd, 0xf5e8d7, 0xdbe7e9, 0xf3dcc7, 0xf7f2e8, 0xd3e0d9];
   survey.blocks.forEach(([height, ring], id) => {
-    if (civicShore.has(id)) return;
+    if (id===poolShore || civicShore.has(id)) return;
     const [e, s] = ring[0];
     const tower = towers.get(id);
     const palette = tower?.estate.palette;
@@ -280,31 +281,6 @@ function addGardens(deck) {
       deck.sides(bed, y + .25, y + 1.4, 0x476938);
       deck.face(bed, y + 1.4, 0x739643);
     }
-  }
-}
-
-function swimmingComplex(deck) {
-  deck.face([[2486,835],[2590,818],[2659,888],[2630,950],[2454,893]], LEVEL + .3, sand);
-  function pool(x, z, w, d, yaw, lanes) {
-    const c = Math.cos(yaw), s = Math.sin(yaw);
-    const rect = (a, b) => [[-w/2,a],[w/2,a],[w/2,b],[-w/2,b]].map(([u,v]) =>
-      [x + u*c - v*s, z + v*c + u*s]);
-    deck.face(rect(-d/2,d/2), LEVEL + .6, 0x2f9bc0);
-    for (let i = 1; i < lanes; i++) {
-      const t = d * (i / lanes - .5);
-      deck.face(rect(t - .23, t + .23), LEVEL + .82, 0xb6e6ee);
-    }
-  }
-  pool(2616, 911, 50, 25, .49, 8);
-  pool(2592, 850, 21, 12, -.21, 1);
-  pool(2595, 866, 21, 12, -.21, 1);
-  pool(2573, 875, 24, 10, 1.31, 1);
-  deck.face(oval(2540, 871, 24, 20), LEVEL + .6, 0x61c5d8);
-  for (const [x, z, r] of [[2544,861,9],[2532,879,6],[2508,874,5]]) {
-    const canopy = oval(x, z, r, r, 0, 10);
-    deck.sides(oval(x, z, 1, 1, 0, 6), LEVEL, LEVEL + 5, 0xbdb5ab);
-    deck.sides(canopy, LEVEL + 5, LEVEL + 6, 0xbac7cf);
-    deck.face(canopy, LEVEL + 6, 0xe4eaed);
   }
 }
 
@@ -915,7 +891,7 @@ function addDistricts(town) {
     [0xf4d8bc,0xba765c,0x507884], [0xf4eddf,0xabbdbd,0x43667c],
   ];
   for (const [id,[h,ring,e,s,r]] of inland.blocks.entries()) {
-    if (civicTown.has(id)) continue;
+    if (civicTown.has(id) || poolTown.has(id)) continue;
     const [x,z] = ring[0];
     const palette = palettes[(Math.floor(x/240)+Math.floor(z/220))%palettes.length];
     // Double Cove Place rises from an 8 mPD site above the road.
@@ -1533,7 +1509,8 @@ function addWaterfront(deck, shore) {
   const pier = [[3131, 737], [3137, 731], [3042, 632], [3034, 638]];
   deck.face(pier, LEVEL + .4, path);
   deck.sides(pier, -2, LEVEL + .4, 0x8e8c84);
-  swimmingComplex(deck);
+  swimmingComplex({deck,oval,rectangle},survey.blocks,inland.blocks);
+  for(const line of poolWalks) ribbon(deck,line,-1.62,1.62,.44,path,true);
   addGardens(deck);
   deck.face(track(48), LEVEL + .4, 0xbf6052);
   deck.face(track(38), LEVEL + .6, 0x92b56d);
@@ -1566,6 +1543,14 @@ function addTrees(town, front, deck) {
   // Clear every planting source, including generated groves, from
   // paths, the roundabout carriageway, lawn and plaza.
   const clear = ([x,z]) => {
+    if(x>2451 && x<2671 && z>806 && z<975) {
+      let inside=false;
+      for(let i=0,j=enclosure.length-1;i<enclosure.length;j=i++) {
+        const [a,b]=enclosure[i], [c,d]=enclosure[j];
+        if((b>z)!==(d>z) && x<a+(c-a)*(z-b)/(d-b)) inside=!inside;
+      }
+      if(inside || Math.hypot(x-2598.5,z-943.7)<22 || nearLine(x,z,enclosure,5)) return false;
+    }
     const r = Math.hypot(x-1937,z-2092);
     return !(r > 12 && r < 33) && Math.hypot(x-2747,z-940)>40 &&
       Math.hypot(x-2752,z-873)>26 && !nearLine(x,z,CYCLE,8.2) &&
@@ -1574,7 +1559,7 @@ function addTrees(town, front, deck) {
       !PATHS.some(line => nearLine(x,z,line,5)) &&
       !ACCESS.some(line => nearLine(x,z,line,9));
   };
-  const approaches=[...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC,links.parkRamp,...links.links,...squareRoutes];
+  const approaches=[...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC,links.parkRamp,...links.links,...squareRoutes,...poolWalks];
   const awayFromEntries = ([x,z]) => !approaches.some(r=>nearLine(x,z,r,6))
     && !streetAxes.some(r=>nearLine(x,z,r,7.4)) && !parkSidewalks.some(r=>nearLine(x,z,r,5))
     && !links.stairs.some(r=>nearLine(x,z,r,6)) && !inland.bridges.some(r=>nearLine(x,z,r,6));

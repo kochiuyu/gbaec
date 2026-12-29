@@ -332,3 +332,26 @@ single set of polygons. To rebuild [the data](data/on-chun.json) run
   are modelled with shared cover. The exact canopy, paving widths, island
   returns, signal positions and paint spacing are estimates. The signals
   are static scenery.
+
+### Ma On Shan Swimming Pool
+
+The [swimming complex](ma-on-shan-pool.js) uses the roof corners of
+shore block 44, the support buildings of town blocks 261, 296, 333 and
+443 and a curved entrance canopy replacing 555. The ticket plaza walk
+follows OpenStreetMap way 150664636 from the path between the sports
+centre and park. The final approach across the plaza is estimated and
+stops outside the paid enclosure.
+
+* [LCSD facility list](https://www.lcsd.gov.hk/clpss/en/webApp/Swimming.do?swpId=34)
+  gives 50 × 25 m for the main pool, 25 × 11 m for training and
+  20 × 12 m for both teaching pools. OpenStreetMap ways 150664416,
+  150664652, 150664667, 150664668 and 150664679 give the pool deck
+  and basin outlines, checked against Lands Department aerial imagery
+  at zoom 19.
+* [Overview](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Swimming_Pool_2017.jpg)
+  shows the five seating sections, yellow roof, lane markings,
+  waterslides and parasol court. The columns, slide bends, launch
+  heights and small play features are approximations from that view.
+* [Entrance](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Swimming_Pool_Entrance_2012.jpg)
+  shows the blue masts and radial framing, gold fascia and glass blocks.
+  The photo dates from 2012. Exact finishes may have changed.
