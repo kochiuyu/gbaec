@@ -6,6 +6,7 @@ import { addCentreGardens, centreTowers, centreShopfront, at as centreAt, local 
 import { civicShore, civicTown, civicSquare, squareRoutes } from './ma-on-shan-civic.js';
 import { swimmingComplex, poolTown, poolShore, poolWalks, enclosure } from './ma-on-shan-pool.js';
 import { maOnShanPark, gardenClear } from './ma-on-shan-park.js';
+import { stationStreet, streetEnds, cityOpening } from './sai-sha.js';
 import { onChunStreet, streetAxes, parkSidewalks } from './on-chun.js';
 import * as THREE from 'three';
 import { stops, tracks, rise } from './tuen-ma-line.js';
@@ -150,7 +151,7 @@ function addEstates(town, deck, project, scale) {
     const shopping=[194,22,220,215].includes(id);
     const base=tower && apartments.tower(tower.estate.name,ring,parapet);
     if (shopping) {
-      centreShopfront(deck,id,ring,parapet,upper-.04,soffit);
+      centreShopfront(deck,id,ring,parapet,upper-.04,soffit,cityOpening);
       galleryWalls(deck,links.cuts['shore-'+id]??[[...ring,ring[0]]],id===22?0xc5afa5:pearl);
     } else if (!stationBlocks.has(id)) {
       facade(walls,deck,'shore-'+id,ring,base??parapet,tint,palette);
@@ -901,12 +902,13 @@ function addDistricts(town) {
     }
   }
 
-  for (const [w,line] of inland.streets) {
+  stationStreet({deck,rectangle,oval,ribbon});
+  for (const [index,[w,source]] of inland.streets.entries()) for(const line of streetEnds(index,source)) {
     ribbon(deck,line,-w-1.25,w+1.25,.24,0xbeb9aa);
     ribbon(deck,line,-w,w,.32,0x4a515a);
     if (w < 3) continue;
     along(line,11,(e,s,yaw) => {
-      if (inland.streets.some(([width,other]) => other!==line && nearLine(e,s,other,width+2))) return;
+      if (inland.streets.some(([width,other]) => other!==source && nearLine(e,s,other,width+2))) return;
       deck.face(rectangle(e,s,4,.23,yaw), LEVEL+.41,0xf6edcf);
     });
   }
@@ -1293,7 +1295,20 @@ function addBridges(town,deck) {
       for (let i=1;i<line.length;i++) {
         const a=line[i-1], b=line[i];
         const [u,v]=centreLocal(a);
-        if (indoor && Math.abs(u+5)<38 && v< -33 && v> -110) {
+        // The three enclosed bridges over Sai Sha Road have white
+        // cladding, vertical jambs and a horizontal viewing strip.
+        const [e,s]=centreLocal(b);
+        const glazed=!indoor && Math.max(Math.abs(u),Math.abs(e))<77 &&
+          Math.max(Math.abs(v),Math.abs(s))<34 && Math.abs(s-v)>14;
+        if(glazed) {
+          deck.panel(a,b,upper-.48,upper+.91,pearl);
+          deck.panel(a,b,upper+.91,upper+1.02,steel);
+          deck.panel(a,b,soffit-.86,soffit-.23,pearl);
+          const l=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(l/2.6);
+          const along=t=>[a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n];
+          for(let k=0;k<n;k++) deck.panel(along(k),along(k+.06),upper+1.02,soffit-.86,pearl);
+          deck.panel(a,b,upper+2.34,upper+2.4,pearl);
+        } else if (indoor && Math.abs(u+5)<38 && v< -33 && v> -110) {
           const count=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3.8);
           const at=t=>a.map((x,j)=>x+(b[j]-x)*t/count);
           for(let k=0;k<count;k++) displayWindow(deck,at(k),at(k+1),upper,k+i);
@@ -1535,7 +1550,11 @@ function addTrees(town, front, deck) {
       !ACCESS.some(line => nearLine(x,z,line,9));
   };
   const approaches=[...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC,links.parkRamp,...links.links,...squareRoutes,...poolWalks];
-  const awayFromEntries = ([x,z]) => !approaches.some(r=>nearLine(x,z,r,6))
+  const onStationStreet = (x,z) => {
+    const [u,v]=centreLocal([x,z]);
+    return Math.abs(u)<153 && Math.abs(v)<33.5;
+  };
+  const awayFromEntries = ([x,z]) => !onStationStreet(x,z) && !approaches.some(r=>nearLine(x,z,r,6))
     && !streetAxes.some(r=>nearLine(x,z,r,7.4)) && !parkSidewalks.some(r=>nearLine(x,z,r,5))
     && !links.stairs.some(r=>nearLine(x,z,r,6)) && !inland.bridges.some(r=>nearLine(x,z,r,6));
   const planted = trees.filter(p=>clear(p) && awayFromEntries(p));
