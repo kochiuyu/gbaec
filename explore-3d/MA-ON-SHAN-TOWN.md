@@ -312,3 +312,23 @@ square is shown from outside only.
 * Pavements use OpenStreetMap ways 1216068716, 514603437 and 163967086.
   The link follows way 1051024247. The two short walks across the open
   paving to the façades are estimated from the entrances in the photos.
+
+### On Chun Street
+
+[The street mesh](on-chun.js) follows the two arms of On Luk Street and
+On Chiu Street to the one-way loop at the two primary schools. Road edges,
+the planted divider, lowered kerbs and broken lane lines are cut from a
+single set of polygons. To rebuild [the data](data/on-chun.json) run
+`python tools/bake_on_chun.py` with Shapely 2.
+
+* OpenStreetMap contributor way IDs and the local coordinates used for
+  each centreline are in [the generator](tools/bake_on_chun.py).
+  The junctions, central refuges and shape of the school loop were
+  compared with Lands Department imagery at zoom 19. Seven pedestrian
+  crossings are connected, including both staggered crossings at On Chiu
+  Street. The unmarked crossing east of the bus stop has no stripes.
+* [Ma On Shan Park](https://www.openstreetmap.org/node/2621926076)
+  and the adjacent [boarding point](https://www.openstreetmap.org/node/11847506424)
+  are modelled with shared cover. The exact canopy, paving widths, island
+  returns, signal positions and paint spacing are estimates. The signals
+  are static scenery.

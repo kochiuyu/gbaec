@@ -4,6 +4,7 @@
  */
 import { addCentreGardens, centreTowers, centreShopfront, at as centreAt, local as centreLocal } from './ma-on-shan-centre.js';
 import { civicShore, civicTown, civicSquare, squareRoutes } from './ma-on-shan-civic.js';
+import { onChunStreet, streetAxes, parkSidewalks } from './on-chun.js';
 import * as THREE from 'three';
 import { stops, tracks, rise } from './tuen-ma-line.js';
 import { addStationWalks, stations } from './station-walks.js';
@@ -312,10 +313,6 @@ function swimmingComplex(deck) {
 // with park and promenade finishes from ground photos. Scenic only.
 // Access roads around the municipal buildings, Ning Tai Road and estates.
 const ACCESS = [
-  [[2437,931],[2420,939],[2410,955],[2361,1029],[2356,1044],[2361,1063],[2369,1073],[2430,1110],[2449,1116],[2470,1113],[2553,1089],[2631,1068],[2672,1053],[2725,1031],[2830,1002],[2954,965],[3009,951],[3033,945],[3072,938],[3111,939],[3167,950]],
-  [[2553,1089],[2521,984],[2509,967],[2456,936],[2437,931]],
-  [[3009,951],[3046,1080]],
-  [[2546,1092],[2581,1206]],
   [[2204,1853],[2160,1841],[2108,1824],[2073,1815],[2053,1820],[2039,1838],[2029,1868],[2009,1954],[1986,2019],[1968,2050],[1955,2078]],
   [[1957,2102],[1983,2114],[2019,2134],[2078,2147],[2118,2142]],
   [[1916,2097],[1904,2132],[1880,2182],[1866,2234],[1846,2318],[1829,2388],[1811,2461],[1799,2518],[1786.5,2580],[1782,2597],[1762,2659],[1740,2745],[1720,2801],[1698,2851],[1667,2912],[1632,2968],[1604,3010],[1563,3069],[1535,3107],[1530,3122],[1538,3137],[1566,3158]],
@@ -879,6 +876,7 @@ function addStreets(deck, strip) {
     deck.face(oval(x,z,radius,radius), LEVEL+h, color);
   }
   const streets = [...ACCESS, survey.spine];
+  onChunStreet({deck,ribbon,along,rectangle,oval});
   for (const line of ACCESS) {
     strip(line,-4.5,4.5,.3,0xcebfab);
     strip(line,-3.35,3.35,.44,asphalt);
@@ -1578,6 +1576,7 @@ function addTrees(town, front, deck) {
   };
   const approaches=[...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC,links.parkRamp,...links.links,...squareRoutes];
   const awayFromEntries = ([x,z]) => !approaches.some(r=>nearLine(x,z,r,6))
+    && !streetAxes.some(r=>nearLine(x,z,r,7.4)) && !parkSidewalks.some(r=>nearLine(x,z,r,5))
     && !links.stairs.some(r=>nearLine(x,z,r,6)) && !inland.bridges.some(r=>nearLine(x,z,r,6));
   const planted = trees.filter(p=>clear(p) && awayFromEntries(p));
   // Low planting surrounding the blue masts of Marine Plaza.

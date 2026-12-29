@@ -1354,6 +1354,7 @@ def verify_tolo_harbour(page, press):
       const terraces=town.getObjectByName('ma-on-shan-centre-gardens');
       const civic=town.getObjectByName('ma-on-shan-civic');
       const {squareRoutes}=await import('./ma-on-shan-civic.js');
+      const {default:onChun}=await import('./data/on-chun.json',{with:{type:'json'}});
       const {at}=await import('./ma-on-shan-centre.js');
       town.updateWorldMatrix(true,true);
       for (const [x,z,h] of [[-31,49,25.663], [4.5,50,25.663], [5,-96,29.363],
@@ -1372,6 +1373,21 @@ def verify_tolo_harbour(page, press):
       }
       const waterfront = town.getObjectByName('ma-on-shan-shore');
       town.updateWorldMatrix(true,true);
+      // The western loop, both carriageways and their approaches should
+      // all be asphalt, including where they used to end in grass.
+      if (onChun.stripes.length!==12 || onChun.crossings.length!==7 ||
+          onChun.signals.length!==14) throw Error('Missing On Chun Street signals');
+      for (const line of onChun.streets) for (let i=1;i<line.length;i++) {
+        const [a,b]=[line[i-1],line[i]], n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/8);
+        for (let k=0;k<n;k++) {
+          const t=(k+.5)/n, [e,s]=a.map((x,j)=>x+(b[j]-x)*t);
+          const h=level(waterfront,e,s);
+          // The On Chun crossing is directly over the road.
+          if (!(h>=4.33 && h<=4.43)) throw Error('On Chun carriageway '+[e,s,h]);
+        }
+      }
+      if (!(Math.abs(level(waterfront,2771.6,1011.8)-7.63)<.025))
+        throw Error('Ma On Shan Park stop canopy');
       // Check the bridge and entrance roof on both sides of the join.
       for (const [e,s,h] of [[4043.8,637,14.65],[4044.8,641,14.96],[4046.8,649.4,14.96]]) {
         if (!(Math.abs(level(districts,e,s)-h)<.05))
@@ -1425,6 +1441,8 @@ def verify_tolo_harbour(page, press):
         ...levelWalk(lower.routes,.38),
         ...lower.approaches.map(([,a,b])=>[[a,b],4.44,.38]),
         ...levelWalk([links.exitC,...links.landings,...squareRoutes],4.44),
+        ...levelWalk(onChun.crossings,4.4),
+        ...levelWalk(onChun.walks,4.45),
       ];
       if (district.bridges.length!==10 || links.stairs.length!==3 || lower.approaches.length!==9
           || links.halls.length!==4) throw Error('Missing pedestrian spans or entrances');
@@ -1513,6 +1531,13 @@ def verify_tolo_harbour(page, press):
       climb(squareRoutes[3],4.44);
       climb(reverse(squareRoutes[3]),4.44);
       climb(squareRoutes[2],4.44);
+      // Continue from the park stairs to the covered stop, then leave
+      // the island behind the boarding point along the main footway.
+      cam.position.copy(pose(links.landings[4][1],4.44));
+      climb(links.landings[4].slice(2),4.44);
+      climb(onChun.walks[6],4.45);
+      climb(onChun.walks[5].slice(3),4.45);
+      climb(onChun.crossings[4],4.4);
       const parkBridge=links.links[15], parkStair=links.stairs[2], approachPaths=links.landings;
       cam.position.copy(pose(district.bridges[0][1],10.5));
       climb(parkBridge.slice(0,4),10.5);
