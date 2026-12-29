@@ -1211,7 +1211,7 @@ def verify_tolo_harbour(page, press):
       if (harbourFloor(-2765,-1480)!=null || harbourFloor(-2514,-1661)!=null)
         throw Error('Open water or tower core walkable');
       if (!(level(deck,-2514,-1661)>32)) throw Error('Lookout missing');
-      if (Math.abs(level(deck,-2831,-1559)-4.31)>.08) throw Error('Missing river deck');
+      if (Math.abs(level(deck,-2831,-1559)-7.19)>.08) throw Error('Missing river deck');
       // Follow the same ramp up and back down through all stacked turns.
       let feet=7.63;
       for (let i=0;i<=1440;i++) {
@@ -1234,20 +1234,37 @@ def verify_tolo_harbour(page, press):
         if (!(Math.hypot(e-u,s-v)<5 && level(deck,u,v)-closest.y/.55>6))
           throw Error('East Rail clearance at '+[e,s,u,v,level(deck,u,v),closest.y/.55]);
       }
-      let prev=data.cycle[0], y=harbourFloor(...prev), distance=0;
-      for (const p of data.cycle.slice(1)) {
-        const dx=p[0]-prev[0], dz=p[1]-prev[1], length=Math.hypot(dx,dz);
-        distance+=length;
-        const count=Math.ceil(3*length);
-        for(let i=1;i<=count;i++) {
-          const e=prev[0]+dx*i/count, s=prev[1]+dz*i/count;
-          const h=harbourFloor(e,s);
-          if (!Number.isFinite(h) || Math.abs(h-y)>.18) throw Error('Cycle gap at '+[e,s,h,y]);
-          y=h;
+      // Follow both levels at Yuen Shin Road. Passing the previous foot
+      // elevation prevents the lower path from snapping to the bridge.
+      function walkLine(line) {
+        let prev=line[0], y=harbourFloor(...prev), distance=0;
+        const [x,z]=surveyToScene(...prev);
+        const walker=new T.Vector3(x,y*.55+1.62,z), dest=walker.clone();
+        for (const p of line.slice(1)) {
+          const dx=p[0]-prev[0], dz=p[1]-prev[1], length=Math.hypot(dx,dz);
+          distance+=length;
+          const count=Math.ceil(3*length);
+          for(let i=1;i<=count;i++) {
+            const e=prev[0]+dx*i/count, s=prev[1]+dz*i/count;
+            const h=harbourFloor(e,s,y);
+            const [u,v]=surveyToScene(e,s);
+            if (!Number.isFinite(h) || Math.abs(h-y)>.18 || !tryWalk(walker,dest.set(u,walker.y,v))
+                || Math.abs(walker.y-h*.55-1.62)>.01) throw Error('Path gap at '+[e,s,h,y]);
+            y=h;
+          }
+          prev=p;
         }
-        prev=p;
+        return distance;
       }
-      if (distance<5500) throw Error('Incomplete cycleway');
+      for (const path of [data.cycle,...data.cycleLinks,...data.jog,data.rail]) {
+        const length=walkLine(path);
+        walkLine([...path].reverse());
+        if (path===data.cycle && length<5700) throw Error('Incomplete cycleway');
+      }
+      for (const [e,s] of [[-2841.27,-1593.49],[-2833.04,-1591.17],[-2826.23,-1589.26]]) {
+        const low=harbourFloor(e,s,2);
+        if (!(Math.abs(low-2)<.08 && level(deck,e,s)-low>4.5)) throw Error('Underpass '+[e,s,low]);
+      }
       // Step across both the original walking limit and the Science Park
       // joint. A visible red strip alone does not make a surface walkable.
       const track=scene.getObjectByName('tolo-harbour-cycle-track').userData.centre;
@@ -1283,8 +1300,8 @@ def verify_tolo_harbour(page, press):
         if (!btn || btn.hidden || cam.position.distanceTo(new T.Vector3(...orbit.pos))>.1)
           throw Error('Missing estate label or clamped view '+id);
       }
-      for (const [e,s,h] of [[-3600,-1708,13.72],[-3265.35,-1629,4.26],[-3021.1,-1636.95,4.26],
-                              [-3344,-1707,4.2],[-2846,-1552,4.2]]) {
+      for (const [e,s,h] of [[-3600,-1708,13.72],[-3265.35,-1629,4.26],[-3021.1,-1636.95,4.34],
+                              [-3344,-1707,4.2],[-2846,-1552,7.25]]) {
         if (!(Math.abs(level(deck,e,s)-h)<.08)) throw Error('River deck '+[e,s,level(deck,e,s)]);
       }
       for (const {id,orbit} of harbourViews) {
@@ -1329,7 +1346,7 @@ def verify_tolo_harbour(page, press):
     press('#label-layer [data-id="lookout-tower"]')
     assert page.evaluate("state.waypointId==='lookout-tower'")
     page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
-    print('Tolo Harbour cycleway, labels, 16 views and walking starts passed')
+    print('Tolo Harbour cycleway, labels, 19 views and walking starts passed')
 
 
 def verify(browser, port, mobile):

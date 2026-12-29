@@ -1,7 +1,9 @@
 # Tolo Harbour and Tai Po Waterfront Park
 
 Choose **Places → Tolo Harbour** or **Places → Tai Po Waterfront Park**.
-**More harbour views** includes the tower, the Lam Tsuen River and the islands.
+**More harbour views** includes the [promenade](?view=tai-po-promenade),
+[Formal Garden](?view=formal-garden), [fitness trail](?view=fitness-trail),
+tower, Lam Tsuen River and islands.
 **Tai Po housing estates** opens 21 estate views, including
 [Tai Po Centre](?view=tai-po-centre), [Kwong Fuk Estate](?view=kwong-fuk)
 and [Fu Shin Estate](?view=fu-shin). Tap a roof label to focus the estate.
@@ -45,9 +47,27 @@ geocoding request is needed when viewing it.
   [photos](https://www.lcsd.gov.hk/en/parks/tpwp/gallery.html) and
   [outdoor facilities](https://www.lcsd.gov.hk/en/parks/tpwp/facilities/outdoor.html).
   Compare the shoreline, tower, terrace, piers and bridge against
-  [Lands Department imagery](https://www.map.gov.hk/) at zooms 17–19.
+  [Lands Department imagery](https://www.map.gov.hk/) at zooms 17–20.
   Government data and imagery © Government of the Hong Kong SAR.
   Road grades, bridge profiles and trains are visual approximations.
+
+## Waterfront details
+
+* Use the LCSD park plan and photographs for the red promenade, pink
+  railing, lamps, blue jogging track, Formal Garden and Viewing Terrace.
+  Match the sloping revetment to the shore in Lands Department imagery.
+  Nine small shelters use OSM roof outlines. The two at Tolo Corner
+  are separate from the two service buildings by the cycle gate.
+  Roof pitches, furniture, planting and trail sections under trees are
+  estimates. The paving colours distinguish surfaces in the model.
+* Compare road widths, medians and turning areas with the aerial view
+  from Yuen Shin Road to Dai King Street. Merge asphalt outlines before
+  clipping lane markings at junctions. Widths and paint are approximate.
+* CEDD tile 7NW10A places the Yuen Shin bridge approaches at about
+  8.5 mPD and the Lam Tsuen riverside path near 3.4 mPD. Interpolate the
+  decks and lower path through the obscured crossing. The model allows
+  walking along both levels and across the Kwong Fuk cycle bridge.
+  The grades and clearances are illustrative.
 
 ## Tai Po housing and riverbanks
 
@@ -97,12 +117,18 @@ levels, with the main waterfront platform around 4 m.
   platform on 8 m and 12 m grids. Use the same triangle diagonal for
   walking and rendering.
 * `blocks` stores height, façade class and footprint. `roads` stores width,
-  bridge flag and centreline. `paths` stores bridge flag and centreline.
+  bridge flag, centreline and optional approach profile.
+  `paths` stores bridge flag and centreline.
   Optional fourth and fifth block fields hold a residential profile
   (estate ID, floors, top, core east and south, radius, yaw, optional voids)
   and a podium or secondary building top level. `grounds` pairs a surface
   type with a polygon. `townPaths` pairs a cycle flag with a centreline.
-  `rail` is the **promenade railing**. East Rail is in
+  `streets` contains pavement, yard and road polygons and marking lines.
+  `cycleLinks` holds the north-bank, Fu Shin and Kwong Fuk branches in
+  that order. `underpass` bounds the cut below the bridge. `jog` holds
+  trail centrelines and `fitness` the exercise pads. `pavilions` records
+  east, south, width and yaw. The points of `rail` and `promenade`
+  pair the railing and the foot of the revetment. East Rail is in
   [campus-railway.js](campus-railway.js).
 * Run `python tools/verify_shuttle_tours.py` with Playwright and Chromium.
   The harbour checks cover the water and land masks, track joins, road
