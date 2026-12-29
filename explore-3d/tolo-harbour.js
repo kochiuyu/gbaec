@@ -229,6 +229,84 @@ function slab(deck,ring,bottom,top,face,rim=face) {
 }
 function circle(x,z,r,n=24) { return oval(x,z,r,r,0,n); }
 
+// Main wall, recessed bays and roof plant. See TOLO.md for the dated
+// photo references. The shared canvas repeats once per residential floor.
+const finishes = {
+  'fu-shin':       [0xe5e1d7,0x879aab,0xeae7dc],
+  'ming-nga':      [0xe5e8e5,0x726a9d,0xd9dadb],
+  'yee-nga':       [0xebe4d4,0x61a89e,0xe0d7c6],
+  'sun-hing':      [0xe6e4dc,0x759594,0xe3e3da],
+  'kwong-fuk':     [0xeee7da,0x75bebe,0xf2eeea],
+  'wang-fuk':      [0xd1b7a2,0xa78166,0x9d6653],
+  'tai-po-centre': [0xebe5d8,0xaebbc0,0xe0c9a7],
+  'tai-po-plaza':  [0xe7dfc6,0x93a29a,0xeaeadb],
+  'plover-cove':   [0xe0d9c9,0x95aaa4,0xddccb2],
+  'tai-yuen':      [0xe5e4dd,0xa8bdcc,0xeae6dc],
+  'fu-heng':       [0xe5e0d8,0xbd8b84,0xd8ad9c],
+  'chung-nga':     [0xeae7dd,0x9db4a0,0xe1dacb],
+  'fu-tip':        [0xf1ede3,0xefa725,0xe8e9e3],
+  'uptown-plaza':  [0xe5ddc9,0xb49980,0xccbca8],
+  'elegance':      [0xd4b183,0x927c73,0xb18d68],
+  'wan-tau-tong':  [0xe2dfd7,0x9caeae,0xe6dec8],
+  'yat-nga':       [0xe4e5e3,0x90ab9e,0xe4e2db],
+  'fortune-plaza': [0xeadfce,0xaaa590,0xc6b09a],
+  'jade-plaza':    [0xdddeda,0x96b4a9,0xcad1c6],
+  'ting-nga':      [0xe3dfce,0xa5b3bc,0xd4d4cd],
+  'paragon':       [0xe7d6c0,0xbd9f86,0xb48668],
+};
+
+function estateBlock(walls,deck,ring,ground,height,profile) {
+  const [id,floors,top,x,z,radius,yaw,holes=[]]=profile;
+  const [paint,accent,cap]=finishes[id];
+  const lobby=Math.max(ground,top-height);
+  // TopHeight includes the lift house. Keep retail podiums clear of
+  // residential windows, including the high deck at Tai Po Market.
+  const roof=top-Math.min(height*.07,3.6);
+  const sill=lobby+1.35;
+  // The Ban Tip House photograph shows green lower bays transitioning
+  // to yellow above. Keep the colour changes aligned with storeys.
+  const bay=(a,b,n)=>{
+    if (id==='fu-tip' && top<110) {
+      const y=f=>sill+(roof-sill)*f/floors;
+      walls.panel(a,b,sill,y(10),0x98bc69,n,10);
+      walls.panel(a,b,y(10),y(21),paint,n,11);
+      walls.panel(a,b,y(21),roof,accent,n,floors-21);
+    } else {
+      walls.panel(a,b,sill,roof,accent,n,floors);
+    }
+  };
+  for (const loop of [ring,...holes]) {
+    deck.sides(loop,ground-.4,sill,0xada99f);
+    for (let i=0;i<loop.length;i++) {
+      const a=loop[i], b=loop[(i+1)%loop.length], span=distance(a,b);
+      if (span<2.2) {
+        deck.panel(a,b,sill,roof,paint);
+        continue;
+      }
+      // Separate the banks of flats on the long wings of the Y blocks.
+      const bays=Math.max(1,Math.round(span/3.05));
+      const at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+      if (bays>=4) {
+        const edge=Math.floor(bays/3);
+        const p=at(edge/bays), q=at(1-edge/bays);
+        walls.panel(a,p,sill,roof,paint,edge,floors);
+        bay(p,q,bays-2*edge);
+        walls.panel(q,b,sill,roof,paint,edge,floors);
+      } else if (span<4.4) {
+        bay(a,b,bays);
+      } else {
+        walls.panel(a,b,sill,roof,paint,bays,floors);
+      }
+    }
+    deck.sides(loop,roof,roof+.65,paint);
+  }
+  // The paired light wells are actual voids in the LandsD footprint.
+  deck.face(ring,roof+.65,0xb9b7b1,holes);
+  const plant=rectangle(x,z,radius*1.55,radius*1.13,yaw);
+  slab(deck,plant,roof+.63,top-.23,cap);
+  slab(deck,rectangle(x,z,radius*1.63,radius*1.22,yaw),top-.23,top,paint);
+}
+
 function buildings(parent,deck) {
   const walls=batch(parent,'tai-po-facades',windows());
   const palettes=[
@@ -237,11 +315,14 @@ function buildings(parent,deck) {
     [0xe9e3cf,0xe0e8e1,0xb2ced6,0xf5d9bd],
     [0xf6deb9,0xe1c5ac],
   ];
-  data.blocks.forEach(([height,kind,r],i)=>{
+  data.blocks.forEach(([height,kind,r,profile,roof],i)=>{
     const levels=r.map(([x,z])=>harbourHeight(x,z));
-    const base=Math.min(...levels), top=base+height;
+    const base=Math.min(...levels), top=roof ?? base+height;
+    if (profile) return estateBlock(walls,deck,r,base,height,profile);
     const palette=palettes[kind], tint=palette[i%palette.length];
-    walls.sides(r,base-.45,top-.83,tint,[tint,kind===1?0xb1bdc0:0xaaa498,0xb2c4c7]);
+    const sill=roof ? Math.max(base,top-height) : base;
+    if (sill>base) deck.sides(r,base-.45,sill,0xb3a795);
+    walls.sides(r,sill-.45,top-.83,tint,[tint,kind===1?0xb1bdc0:0xaaa498,0xb2c4c7]);
     slab(deck,r,top-.83,top,kind===1?0xc0cbd1:0xdedbd0,tint);
     if (height<30) return;
     const x=r.reduce((n,p)=>n+p[0],0)/r.length;
@@ -302,6 +383,66 @@ function marketStation(deck,beam) {
   slab(deck,rectangle(-3532,-1047,60,27,.04),16.86,18.1,0xd6d5c9);
 }
 
+// Ground-level town detail is scenery. Keep these paths out of the
+// first-person network until the building entrances and levels are known.
+function townscape(deck,beam) {
+  const finishes={estate:0xc4bfa8,park:0x70a24f,pool:0x4db9c3,play:0xc78863,
+    basketball:0x468784,tennis:0x487f68,soccer:0x669f55};
+  for (const [kind,r] of data.grounds) {
+    const y=kind==='estate' ? 4.032 : kind==='park' ? 4.055 : 4.096;
+    deck.face(r,y,finishes[kind] || 0xc27755);
+    if (r.length!==4 || !['soccer','basketball','tennis'].includes(kind)) continue;
+    const [a,b,c,d]=distance(r[0],r[1])>distance(r[1],r[2]) ? r : [r[1],r[2],r[3],r[0]];
+    const mix=(p,q,t)=>[p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])];
+    const at=(u,v)=>mix(mix(a,b,u),mix(d,c,u),v);
+    const paint=line=>strip(deck,line,-.085,.085,()=>y+.027,cream);
+    const line=(u,v,s,t)=>paint([at(u,v),at(s,t)]);
+    for (const i of [.04,.96]) {
+      line(i,.04,i,.96);
+      line(.04,i,.96,i);
+    }
+    line(.5,.04,.5,.96);
+    if (kind==='tennis') {
+      for (const v of [.16,.84]) line(.04,v,.96,v);
+      for (const u of [.26,.74]) line(u,.16,u,.84);
+      line(.26,.5,.74,.5);
+    } else {
+      const centre=circle(...at(.5,.5),Math.min(distance(a,d)*.12,9.15));
+      paint([...centre,centre[0]]);
+      for (const i of [.04,.96]) {
+        const inset=i<.5 ? .21 : .79;
+        line(i,.31,inset,.31);
+        line(inset,.31,inset,.69);
+        line(inset,.69,i,.69);
+      }
+    }
+  }
+  for (const [cycleway,r] of data.townPaths) {
+    const w=cycleway ? 1.58 : 1.14;
+    strip(deck,r,-w,w,()=>cycleway ? 4.16 : 4.12,cycleway ? 0xad5143 : 0xe4d5bc);
+  }
+  // Tai Po Centre's covered link runs over the road to the mall.
+  // The two open bridges east of Nam Wan Road land on the embankments.
+  for (const [a,b,w,covered] of [
+    [[-3599.4,-1790],[-3601.1,-1657.9],5.2,true],
+    [[-3292.9,-1648.2],[-3237.8,-1609.8],3.5,false],
+    [[-2999.3,-1667.9],[-3042.9,-1606.0],6.1,false],
+  ]) {
+    const length=distance(a,b), yaw=bearing(a,b);
+    const centre=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    const h=covered ? 10.3 : 4.26;
+    slab(deck,rectangle(...centre,length,w,yaw),h-.68,h,0xdfd4bc,0xa8a08f);
+    if (covered) slab(deck,rectangle(...centre,length,w+.6,yaw),h+3.1,h+3.42,cream);
+    for (const side of [-1,1]) {
+      const rail=offset([a,b],side*(w/2-.12));
+      const [[x,z],[u,v]]=rail;
+      beam([x,h+1.13,z],[u,h+1.13,v],.125,steel);
+      along(rail,2.5,(e,s)=>beam([e,h,s],[e,h+(covered?3.12:1.13),s],.12,cream));
+    }
+    along([a,b],length/(covered?5:3),(x,z)=>beam([x,-.3,z],[x,h-.6,z],1.32,0xb4ac99));
+  }
+}
+
 function streets(deck) {
   for (const [width,bridge,line] of data.roads) {
     const r=width/2, highway=width>=12;
@@ -314,6 +455,8 @@ function streets(deck) {
     // Tolo Highway and Tat Wan Road pass above the East Rail corridor.
     // Apply the same grade to both parts of each split way at the joint.
     const y=(x,z)=>{
+      // Keep the Lam Tsuen and Kwong Fuk crossings level over open water.
+      if (bridge && x<-2800 && z<-1400 && z>-1770) return 4.2;
       const rail=highway ? clamp((159-Math.hypot(x+3162,z+1032))/107)
         : width===8 ? clamp((98-Math.hypot(x+2900,z+981))/75) : 0;
       const overpass=rail>0 ? rail*10 : bridge ? .95 : 0;
@@ -577,6 +720,42 @@ function landscaping(parent,deck,beam) {
     beam([x,y-.55,z],[x,y+r*1.7,z],.37,0x79513a);
     plants.push([x,y+1.73*r,z,r,r*.89,[0x2f693d,0x578346,0x426f35,0x3a7244][plants.length%4]]);
   }
+  // The planted courts and pools at Tai Po Centre are on the shopping
+  // podiums. Their survey heights differ even across adjacent phases.
+  for (const [y,r] of data.pools) {
+    slab(deck,r,y-.05,y+.14,0x44b9c7,cream);
+    strip(deck,[...r,r[0]],-.34,.34,()=>y+.19,cream);
+  }
+  for (const [x,z,y] of data.roofTrees) {
+    slab(deck,circle(x,z,2.3,10),y-.04,y+.43,0x749a55,cream);
+    beam([x,y,z],[x,y+3.34,z],.26,0x875e40);
+    plants.push([x,y+3.74,z,2.1,2.26,0x508244]);
+  }
+  // Red promenade, clipped hedges and palms on the seaward side of
+  // the lookout pools. Leave the radial footbridges and cycleway open.
+  for (const r of data.hedges) {
+    along(r,1.42,(x,z)=>plants.push([x,harbourHeight(x,z)+.56,z,1.15,.84,
+      plants.length%3 ? 0x44732d : 0x658c33]));
+  }
+  for (const deg of [20,30,39,56,65,74,82]) {
+    const a=deg*Math.PI/180;
+    const x=-2514+42*Math.cos(a), z=-1661+42*Math.sin(a);
+    const y=harbourHeight(x,z), crown=y+6.6+.6*Math.sin(deg);
+    beam([x,y-.48,z],[x,crown,z],.36,0x937358);
+    for (let i=0;i<11;i++) {
+      const yaw=i*2.4+a;
+      const leaf=(r,v,h)=>[x+r*Math.cos(yaw)-v*Math.sin(yaw),z+r*Math.sin(yaw)+v*Math.cos(yaw),h];
+      const up=i%3*.68, mid=leaf(1.72,0,up+.22);
+      const root=leaf(0,0,0), end=leaf(3.5,0,up-1.34);
+      for (const side of [-1,1]) {
+        const rim=leaf(1.8,side*.51,up-.18);
+        deck.face([root,mid,rim],crown,side>0?0x397237:0x598d39);
+        deck.face([rim,mid,end],crown,side>0?0x548c38:0x73a040);
+      }
+    }
+    slab(deck,circle(x,z,.77,12),y-.3,y+.51,0xe3ccb2);
+    plants.push([x,y+.57,z,.73,.37,deg%2?0xe57591:0xe9ac37]);
+  }
   // Granite armour along the upper edge of the revetment.
   along(offset(data.rail,-1.7),1.35,(e,s,a)=>{
     const wave=Math.sin(e*42+s)*.45;
@@ -637,6 +816,7 @@ export function addNorthHarbour(parent,project,scale) {
   buildings(district,landscape);
   streets(landscape);
   const {beam,finish}=steelwork(district);
+  townscape(landscape,beam);
   approaches(landscape,beam);
   marketStation(landscape,beam);
   drawGrid(landscape,data.bore,-1594,-424,12,0x3e693e);

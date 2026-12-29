@@ -51,7 +51,7 @@ import {
 } from './landmarks/shaw-west.js';
 import { createScienceParkLandmarks } from './landmarks/science-park.js';
 import * as ScienceParkModule from './landmarks/science-park.js';
-import { harbourViews } from './harbour-views.js';
+import { harbourViews, taiPoEstates } from './harbour-views.js';
 import { harbourHeight, harbourStart, harbourFloor } from './tolo-harbour.js';
 import { createCampusCoastline } from './campus-coastline.js?shore=2';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
@@ -477,7 +477,8 @@ const CAMPUS_WAYPOINTS = [
   },
 ];
 
-CAMPUS_WAYPOINTS.push(...harbourViews);
+const northViews = [...harbourViews, ...taiPoEstates];
+CAMPUS_WAYPOINTS.push(...northViews);
 const ALL_WAYPOINTS = WAYPOINTS.concat(CAMPUS_WAYPOINTS);
 
 const LABELS = {
@@ -1442,6 +1443,7 @@ function addCampusLabel(label) {
   btn.dataset.scene = 'route';
   btn.dataset.id = label.park || label.estate || label.harbour ? label.id : campusJumpId(label.id);
   if (label.harbour) btn.dataset.harbour = label.harbour.range;
+  if (label.harbour?.estate) btn.dataset.taiPoEstate = '1';
   if (label.estate) {
     btn.dataset.estate = label.estate;
     btn.dataset.estateName = label.text;
@@ -1543,9 +1545,9 @@ function buildCampusLabels() {
   for (const { text, pos, tier, roof } of coastlineRoot.userData.estates) {
     push({ id: 'estate-' + roof, text, pos, estate: tier, tier: 2, priority: 20 + tier });
   }
-  for (const {id,title,harbour} of harbourViews) {
+  for (const {id,title,harbour} of northViews) {
     if (id === 'tolo-harbour') continue; // already labelled near campus
-    merged.push({id,text:title,harbour,pos:harbour.anchor,tier:2,priority:harbour.range>1800 ? 8 : 18});
+    merged.push({id,text:title,harbour,pos:harbour.anchor,tier:2,priority:harbour.estate ? 22 : harbour.range>1800 ? 8 : 18});
   }
   merged.forEach(addCampusLabel);
   // All label anchors are static. Parse and order them just once.
@@ -1639,7 +1641,8 @@ function updateLabels() {
   }
   const candidates = [];
   mapLabels.forEach(({ btn, pos, tier }) => {
-    const selected = btn === selectedBuilding || btn === focusedAreaLabel;
+    const selected = btn === selectedBuilding || btn === focusedAreaLabel
+      || (btn.dataset.taiPoEstate === '1' && state.waypointId === btn.dataset.id);
     const hide = () => { if (!btn.hidden) fadeLabel(btn, 0, dt); };
     if (btn.dataset.scene !== state.sceneKey) {
       hide();
@@ -1658,7 +1661,7 @@ function updateLabels() {
     const dist = camera.position.distanceTo(pos);
     if (btn.dataset.harbour && (dist > Number(btn.dataset.harbour)
         || (btn.dataset.id === 'tai-po' && dist < 170)
-        || (btn.dataset.id === state.waypointId && (dist < 90 || btn.dataset.id === 'tai-po'))
+        || (!btn.dataset.taiPoEstate && btn.dataset.id === state.waypointId && (dist < 90 || btn.dataset.id === 'tai-po'))
         || (!offshore(camera.position.x,camera.position.z) && !waypointById(state.waypointId).harbour && dist>900))) {
       hide();
       return;
@@ -2318,26 +2321,29 @@ function bindUi(routesData) {
     button.addEventListener('click', () => btn.click());
     estates.append(button);
   }
-  const harbourList = document.createElement('li');
-  harbourList.className = 'harbour-list';
-  const views = document.createElement('details');
-  const title = document.createElement('summary');
-  write(title, 'More harbour views');
-  views.append(title);
-  for (const wp of harbourViews) {
-    if (SCENIC_PRESET_IDS.includes(wp.id)) continue;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.id = wp.id;
-    write(button,wp.title);
-    button.addEventListener('click',()=>{
-      jumpTo(wp.id);
-      setDrawer(false);
-    });
-    views.append(button);
+  function addHarbourList(heading, entries) {
+    const item = document.createElement('li');
+    item.className = 'harbour-list';
+    const views = document.createElement('details');
+    const title = document.createElement('summary');
+    write(title, heading);
+    views.append(title);
+    for (const wp of entries) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.id = wp.id;
+      write(button, wp.title);
+      button.addEventListener('click', () => {
+        jumpTo(wp.id);
+        setDrawer(false);
+      });
+      views.append(button);
+    }
+    item.append(views);
+    els.list.append(item);
   }
-  harbourList.append(views);
-  els.list.append(harbourList);
+  addHarbourList('Tai Po housing estates', taiPoEstates);
+  addHarbourList('More harbour views', harbourViews.filter(wp => !SCENIC_PRESET_IDS.includes(wp.id)));
   addGroup('Outdoor art', CAMPUS_WAYPOINTS.filter(wp => wp.art));
   addGroup('More places', CAMPUS_WAYPOINTS.filter((wp) => !wp.scenic && wp.id !== 'colleges'));
   addGroup('University Station and Cheng Yu Tung Building', WAYPOINTS);
@@ -2878,7 +2884,7 @@ async function boot() {
   bindInput();
   // The station view renders a much smaller part of campus on first load.
   const viewId = new URLSearchParams(location.search).get('view');
-  const requested = harbourViews.find(view => view.id === viewId);
+  const requested = northViews.find(view => view.id === viewId);
   jumpTo(requested?.id || 'overview', { instant: true });
   await loading(10, 'Drawing the map');
 

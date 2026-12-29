@@ -45,13 +45,22 @@ export function batch(parent, name, map = null) {
     colors.push(color.r, color.g, color.b);
     if (map) uv.push(u, v);
   }
-  function face(ring, y, tint) {
+  function face(ring, y, tint, holes = []) {
     const base = positions.length / 3;
+    const outline = loop => loop.map(([x, z]) => new THREE.Vector2(x, z));
     for (const p of ring) vertex(p, y, tint);
-    const outline = ring.map(([x, z]) => new THREE.Vector2(x, z));
-    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outline, [])) {
+    for (const hole of holes) for (const p of hole) vertex(p, y, tint);
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outline(ring), holes.map(outline))) {
       indices.push(base + a, base + c, base + b);
     }
+  }
+  function panel(a, b, low, high, finish, width = 0, floors = 0) {
+    const j = positions.length / 3;
+    vertex(a, low, finish);
+    vertex(b, low, finish, width);
+    vertex(b, high, finish, width, floors);
+    vertex(a, high, finish, 0, floors);
+    indices.push(j, j + 1, j + 2, j, j + 2, j + 3);
   }
   function sides(ring, low, high, tint, palette) {
     const floors = Math.max(1, Math.round((high - low) / 3.1));
@@ -61,13 +70,7 @@ export function batch(parent, name, map = null) {
       const width = Math.max(1, Math.round(length / 3.7));
       const solid = palette && length < 2.6;
       const finish = !palette ? tint : solid ? palette[1] : length < 5 ? palette[2] : tint;
-      const u = solid ? 0 : width;
-      const j = positions.length / 3;
-      vertex(a, low, finish);
-      vertex(b, low, finish, u);
-      vertex(b, high, finish, u, floors);
-      vertex(a, high, finish, 0, floors);
-      indices.push(j, j + 1, j + 2, j, j + 2, j + 3);
+      panel(a, b, low, high, finish, solid ? 0 : width, floors);
     }
   }
   function finish() {
@@ -93,7 +96,7 @@ export function batch(parent, name, map = null) {
     vertex(b, low, tint);
     indices.push(j, j+1, j+2);
   }
-  return { face, sides, slope, finish };
+  return { face, sides, slope, panel, finish };
 }
 
 // Survey rings often have narrow returns between banks of windows.
