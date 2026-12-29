@@ -4,7 +4,6 @@
  */
 import * as THREE from 'three';
 import { receivingHill, terrainPatch, triangleHeight } from './receiving-hill.js?terrace=1';
-import { writeFacadeBox } from './landmarks/survey-building.js';
 import { SILICON_BASE, SILICON_COURTS, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { LOWER_CAMPUS_EXCLUSIONS, TRACK_RING, SPORTS_COURTS, stadiumPad, HADDON_CAVE, haddonDistance } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
@@ -442,8 +441,14 @@ function ringHitsSurveyBox(ring, box, pad = 1.2) {
   return corners.some((p) => pointInRing(p[0], p[1], ring));
 }
 
+function boundsOverlap(a, b, pad) {
+  const r = boundsOf(a), s = boundsOf(b);
+  return r.left <= s.right + pad && r.right >= s.left - pad &&
+    r.top <= s.bottom + pad && r.bottom >= s.top - pad;
+}
+
 function ringHitsFootprint(ring, footprint, pad = 1.4) {
-  if (!ring || ring.length < 3) return false;
+  if (!ring || ring.length < 3 || !boundsOverlap(ring, footprint, pad)) return false;
   const [east, south] = ringCentroid(ring);
   if (pointInRing(east, south, footprint) || distToRing(east, south, footprint) < pad) return true;
   if (ring.some((p) => pointInRing(p[0], p[1], footprint) || distToRing(p[0], p[1], footprint) < pad)) return true;
@@ -451,7 +456,7 @@ function ringHitsFootprint(ring, footprint, pad = 1.4) {
 }
 
 function ringHitsCorridor(ring, line, halfWidth) {
-  if (!ring || ring.length < 3) return false;
+  if (!ring || ring.length < 3 || !boundsOverlap(ring, line, halfWidth)) return false;
   const [east, south] = ringCentroid(ring);
   if (distToPolyline(east, south, line) <= halfWidth) return true;
   if (ring.some((p) => distToPolyline(p[0], p[1], line) <= halfWidth)) return true;
@@ -578,8 +583,10 @@ export function isDuplicateCampusShell(buildings, index) {
 function buildingExcluded(ring, buildingIndex, lakeRing) {
   const [east, south] = ringCentroid(ring);
   if (pointInExclusion(east, south, 2.2)) return true;
-  if (lakeRing && (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 10)) return true;
-  if (lakeRing && ring.some((p) => pointInRing(p[0], p[1], lakeRing) || distToRing(p[0], p[1], lakeRing) < 6)) return true;
+  if (lakeRing && nearRingBounds(east, south, lakeRing, 10) &&
+      (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 10)) return true;
+  if (lakeRing && boundsOverlap(ring, lakeRing, 6) &&
+      ring.some((p) => pointInRing(p[0], p[1], lakeRing) || distToRing(p[0], p[1], lakeRing) < 6)) return true;
   // pointInCampusClearance checks all seven zone lists, including OSM IDs.
   if (harbourExclusionHit(east, south, ring)) return true;
   if (typeof scienceParkBuildingExcluded === 'function' && scienceParkBuildingExcluded(ring)) return true;
@@ -799,30 +806,6 @@ function makeFacadeOverlayGeometry(sceneRing, height, baseY, bayW, storeyH, plin
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
-  return geo;
-}
-
-// Write one indexed buffer per tile instead of constructing and merging
-// thousands of BoxGeometry objects. Preserve Three's vertex order, normals,
-// face UVs and the float32 rounding of rotateY followed by translate.
-function windowGeometry(boxes) {
-  const template = new THREE.BoxGeometry();
-  const { position, uv } = template.attributes;
-  const count = boxes.length * position.count;
-  const vertices = new Float32Array(count * 3);
-  const normals = new Float32Array(count * 3);
-  const uvs = new Float32Array(count * 2);
-  const indices = new (count >= 65535 ? Uint32Array : Uint16Array)(boxes.length * template.index.count);
-  for (let i = 0; i < boxes.length; i++) {
-    const base = i * position.count;
-    writeFacadeBox(template, boxes[i], vertices, normals, indices, base, i * template.index.count);
-    uvs.set(uv.array, base * 2);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  geo.setIndex(new THREE.BufferAttribute(indices, 1));
   return geo;
 }
 
@@ -1884,9 +1867,21 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   }
   const glass = new THREE.MeshStandardMaterial({ color: 0x1c3340, roughness: 0.22, metalness: 0.34 });
   const frames = new THREE.MeshStandardMaterial({ color: 0xd8d0c2, roughness: 0.48, metalness: 0.16 });
+  // All panes and frames are rotated boxes. Upload one box and a transform
+  // per instance instead of expanding 24 vertices and 36 indices per box.
+  // Keep the neighbourhood tiles for frustum culling.
+  const unitBox = new THREE.BoxGeometry();
+  const transform = new THREE.Object3D();
   function addWindowMesh(boxes, material, name) {
     if (!boxes.length) return;
-    const mesh = new THREE.Mesh(windowGeometry(boxes), material);
+    const mesh = new THREE.InstancedMesh(unitBox, material, boxes.length);
+    boxes.forEach(([w, h, d, yaw, x, y, z], i) => {
+      transform.position.set(x, y, z);
+      transform.rotation.y = yaw;
+      transform.scale.set(w, h, d);
+      transform.updateMatrix();
+      mesh.setMatrixAt(i, transform.matrix);
+    });
     mesh.receiveShadow = true;
     mesh.name = name;
     group.add(mesh);

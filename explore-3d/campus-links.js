@@ -195,7 +195,9 @@ function at(p, offset, y = p.y) {
   return [p.x + p.nx * t, y, p.z + p.nz * t];
 }
 function quad(out, a, b, c, d) {
-  out.push(...a, ...b, ...c, ...a, ...c, ...d);
+  // Avoid allocating a spread argument list for every face of every rail.
+  out.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2],
+    a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]);
 }
 function strip(out, a, b, left, right, h = 0, bottom = 0) {
   const v = [at(a, left, a.y + h), at(a, right, a.y + h), at(b, right, b.y + h), at(b, left, b.y + h)];
@@ -572,7 +574,48 @@ function porch(p, stone, glass, metal) {
   panel(metal, -.72, .72, 1.43, 1.47, .52);
 }
 
+// Rails are decorative. Keep the actual stair, bridge and landing surfaces
+// eager for navigation. Store spans by neighbourhood and expand their thin
+// metalwork only when it is large enough to see, like the forest trunks.
+function handrails(THREE, group) {
+  const cells = new Map();
+  const material = new THREE.MeshStandardMaterial({ color: 0x415d60, roughness: .86, side: THREE.DoubleSide });
+  function span(a, b, side, bridge, first, last) {
+    const key = Math.floor(a.x / 80) + ',' + Math.floor(a.z / 80);
+    if (!cells.has(key)) cells.set(key, { bounds: new THREE.Box3(), spans: [] });
+    const cell = cells.get(key);
+    cell.bounds.expandByPoint(a).expandByPoint(b);
+    cell.spans.push({ a, b, side, bridge, first, last });
+  }
+  function build(cell) {
+    const positions = [];
+    for (const { a, b, side, bridge, first, last } of cell.spans) {
+      guideRail(positions, a, b, side, bridge);
+      if (first) post(positions, a, side, a.y, a.y + .62, .032);
+      if (last) post(positions, b, side, b.y, b.y + .62, .032);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.computeVertexNormals();
+    cell.spans = null;
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.name = 'campus-handrails';
+    mesh.receiveShadow = mesh.castShadow = true;
+    group.add(mesh);
+    return mesh;
+  }
+  group.userData.railDetail = camera => {
+    for (const cell of cells.values()) {
+      const near = cell.bounds.distanceToPoint(camera.position) < 240;
+      if (near && !cell.mesh) cell.mesh = build(cell);
+      if (cell.mesh) cell.mesh.visible = near;
+    }
+  };
+  return span;
+}
+
 export function addConnections(THREE, group, surfaces, blocked, clearance, podiumY = -Infinity) {
+  const rail = handrails(THREE, group);
   const stairs = [], bridgesTop = [], paths = [], stone = [], metal = [], trim = [], glass = [];
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
@@ -664,9 +707,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance, podiu
           && a.d >= run.at(-2).d - 3.42;
         const fork = side < 0 && forks.some(p => Math.abs((a.d + b.d) / 2 - p.d) < .84);
         if ((stair || bridge || raisedWalk) && !traffic && !junction && !plaza && !fork) {
-          guideRail(metal, a, b, side * .9, bridge || raisedWalk);
-          if (start || a.d - last >= 1.2) post(metal, a, side * .9, a.y, a.y + .62, .032);
-          if (i === run.length - 1) post(metal, b, side * .9, b.y, b.y + .62, .032);
+          rail(a, b, side * .9, bridge || raisedWalk, start || a.d - last >= 1.2, i === run.length - 1);
         }
       }
       if (start || a.d - last >= 1.2) last = a.d;
@@ -753,7 +794,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance, podiu
     [stairs, 'stone-treads', 0xd9c6a7, 'steps'], [bridgesTop, 'bridge-pavement', 0xe8d7b8, 'bridge'],
     [integrationCourt, 'integration-court', 0xe3dacf, 'path'],
     [paths, 'pedestrian-links', 0xd3c7b5, 'path'], [stone, 'retaining-stone', 0x998c79],
-    [glass, 'landing-glass', 0x365e68], [metal, 'handrails', 0x415d60], [trim, 'step-edges', 0xf9e4b3],
+    [glass, 'landing-glass', 0x365e68], [metal, 'porch-frames', 0x415d60], [trim, 'step-edges', 0xf9e4b3],
   ]) {
     if (!array.length) continue;
     const geo = new THREE.BufferGeometry();
