@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import survey from './data/ma-on-shan.json' with { type: 'json' };
+import inland from './data/ma-on-shan-town.json' with { type: 'json' };
 
 const LEVEL = 4;
 const sand = 0xd9ceb0;
@@ -123,7 +124,7 @@ function addEstates(town, deck, project, scale) {
     const tint = palette?.[0] ?? finishes[(Math.floor(s / 218) + Math.floor(e / 245)) % finishes.length];
     const roof = LEVEL + height;
     const parapet = roof - (height > 40 ? 2.6 : 1.2);
-    walls.sides(ring, LEVEL, parapet, tint, palette);
+    if (!stationBlocks.has(id)) walls.sides(ring, LEVEL, parapet, tint, palette);
     deck.sides(ring, parapet, roof, tint);
     deck.face(ring, roof, height > 40 ? 0xdad9d2 : 0xbabdbb);
     if (tower) {
@@ -147,8 +148,22 @@ function addEstates(town, deck, project, scale) {
   return labels;
 }
 
+const heights = survey.heights.map(row => row.slice());
+for (const [i,j,h] of inland.ridge) heights[j][i] = h;
+
+// Match the NW-SE triangle split of the rendered massif when orbiting
+// from the town to the slopes. A zero sample lies beneath the level shelf.
+export function ridgeHeight(x,z) {
+  const u = (x-survey.origin[0])/survey.step, v = (z-survey.origin[1])/survey.step;
+  const i = Math.floor(u), j = Math.floor(v), a = heights[j], b = heights[j+1];
+  if (!a || !b || i < 0 || i+1 >= a.length) return 0;
+  const f = u-i, g = v-j;
+  return (1-Math.max(f,g))*(a[i] || -3) + Math.min(f,g)*(b[i+1] || -3)
+    + Math.abs(f-g)*((f>g ? a[i+1] : b[i]) || -3);
+}
+
 function ridge(project, scale) {
-  const { heights, step, origin } = survey;
+  const { step, origin } = survey;
   const positions = [], indices = [];
   const cols = heights[0].length;
   heights.forEach((row, j) => row.forEach((h, i) => {
@@ -849,28 +864,170 @@ function addStreets(deck, strip) {
   for (const [a,b] of [[1958,2073],[1962,2105],[1912,2108]]) {
     deck.face(oval(a,b,6,6), LEVEL+.43, asphalt);
   }
-  // Keep the main road continuous across side streets and separate
-  // the two tracks of the parallel railway from the asphalt.
-  const { spine } = survey;
-  strip(spine,-10,10,.18,0xaaa597);
-  strip(spine,0,9,.48,asphalt);
-  along(offset(spine,4.5),11,(e,s,yaw) => {
-    if (!ACCESS.some(line => nearLine(e,s,line,8))) {
-      deck.face(rectangle(e,s,4,.26,yaw), LEVEL+.61, 0xf6edcf);
+}
+
+// Inland districts use the same survey transform and level as the seafront.
+// Generate the Ground view surface from the very same corners as the paving.
+export const townWalks = [];
+function ribbon(deck, line, from, to, height, color, walk = false) {
+  const a = offset(line, from), b = offset(line, to);
+  for (let i = 1; i < line.length; i++) {
+    const span = [a[i-1], b[i-1], b[i], a[i]];
+    if (deck) deck.face(span, LEVEL + height, color);
+    if (walk) townWalks.push(span.map(([x,z]) => [x,z,LEVEL + height]));
+  }
+}
+
+function addDistricts(town) {
+  const deck = batch(town, 'ma-on-shan-town');
+  const facades = batch(town, 'ma-on-shan-town-facades', windows());
+  const palettes = [
+    [0xf4e3c9,0xbc8976,0x597582], [0xd3e5da,0x88aaa2,0x365979],
+    [0xf4d8bc,0xba765c,0x507884], [0xf4eddf,0xabbdbd,0x43667c],
+  ];
+  for (const [h,ring,e,s,r] of inland.blocks) {
+    const [x,z] = ring[0];
+    const palette = palettes[(Math.floor(x/240)+Math.floor(z/220))%palettes.length];
+    const roof = LEVEL + h;
+    facades.sides(ring, LEVEL, roof-.8, palette[0], palette);
+    deck.sides(ring, roof-.8, roof, h > 42 ? palette[1] : 0xe4ded4);
+    deck.face(ring, roof, h > 42 ? 0xd1d9da : h < 11 ? 0xaaa9a0 : 0xb9beba);
+    if (r) {
+      const screen = oval(e,s,r,r,.4,4);
+      deck.sides(screen,roof,roof+3,palette[1]);
+      deck.face(screen,roof+3,0xe6e2d9);
     }
-  });
-  strip(spine,-9,-1,.52,0x71797e);
-  for (const d of [-7.8,-6.2,-3.8,-2.2]) strip(spine,d-.16,d+.16,.68,0xc3c6c5);
+  }
+  facades.finish();
+  for (const [school,ring] of inland.parks) {
+    deck.face(ring, LEVEL + (school ? .09 : .05), school ? 0xc9bbaa : 0x84a657);
+  }
+  for (const [sport,ring] of inland.courts) {
+    const pool = sport === 'pool';
+    const tint = pool ? 0x4dafa9 : sport === 'tennis' ? 0x458786
+      : sport === 'soccer' ? 0x6b984c : 0xbd7360;
+    deck.face(ring, LEVEL+.15, tint);
+    if (pool || ring.length !== 4) continue;
+    const [a,b,c,d] = ring;
+    const mid = (p,q) => [(p[0]+q[0])/2,(p[1]+q[1])/2];
+    const length = (p,q) => Math.hypot(q[0]-p[0], q[1]-p[1]);
+    const half = length(a,b)>length(b,c) ? [mid(a,b),mid(c,d)] : [mid(b,c),mid(d,a)];
+    ribbon(deck, [...ring,a], -.11,.11,.21,0xfff6e7);
+    ribbon(deck, half, -.09,.09,.22,0xfff6e7);
+    if (sport==='basketball' || sport==='soccer') {
+      const circle = oval(...mid(...half),1.85,1.85,0,16);
+      ribbon(deck, [...circle,circle[0]], -.09,.09,.23,0xfff6e7);
+    }
+  }
+
+  for (const [w,line] of inland.streets) {
+    ribbon(deck,line,-w-1.25,w+1.25,.24,0xbeb9aa);
+    ribbon(deck,line,-w,w,.32,0x4a515a);
+    if (w < 3) continue;
+    along(line,11,(e,s,yaw) => {
+      if (inland.streets.some(([width,other]) => other!==line && nearLine(e,s,other,width+2))) return;
+      deck.face(rectangle(e,s,4,.23,yaw), LEVEL+.41,0xf6edcf);
+    });
+  }
+  for (const line of inland.walks) ribbon(deck,line,-1.2,1.2,.44,path,true);
+  for (const line of inland.cycles) {
+    ribbon(deck,line,-1.85,1.85,.5,cycleRed,true);
+    along(line,7,(x,z,yaw) => deck.face(rectangle(x,z,2.4,.17,yaw),LEVEL+.57,0xffedd7));
+  }
+  // Covered crossings between the concourses and adjoining podiums.
+  // Keep these elevated spans separate from ground-level walking surfaces.
+  for (const line of inland.bridges) {
+    const edges = [...offset(line,-1.9),...offset(line,1.9).reverse()];
+    deck.sides(edges,LEVEL+5.5,LEVEL+6.5,0xcdcaba);
+    ribbon(deck,line,-1.9,1.9,6.5,0xb0aaa3);
+    for (const v of [-1.65,1.65]) {
+      const rail = offset(line,v);
+      along(rail,4,(e,s,yaw) => {
+        deck.sides(rectangle(e,s,.16,.16,yaw),LEVEL+6.5,LEVEL+9.5,0x5c777d);
+      });
+      for (let i=1; i<rail.length; i++) deck.panel(rail[i-1],rail[i],LEVEL+6.5,LEVEL+7.5,0x91acad);
+    }
+    ribbon(deck,line,-2.1,2.1,9.5,0xb8cfcd);
+  }
+  addTuenMaLine(deck);
+  deck.finish();
+}
+
+// Existing surveyed station outlines carry the three western roofs. Leave
+// the street level open under the platform decks and the ends open for trains.
+const stationBlocks = new Set([106,116,190]);
+function addTuenMaLine(deck) {
+  const concrete = 0xb9b6a9, silver = 0xd7dede;
+  // The north arm of Wu Kai Sha extends from the viaduct to the
+  // Double Cove bridge. Its south edge meets the Lake Silver links.
+  const concourse = [
+    [4145.1,660.9],[4139.6,655.1],[4166,649],[4163.3,637.3],[4124.9,646.1],
+    [4115,641.7],[4058.3,654.8],[4053.9,637.1],[4044.3,639.1],[4030.7,642.5],
+    [4035,660.2],[3977.3,673.5],[3971,680.5],[3946.3,685.4],[3947.7,695.6],
+    [3961.3,693.1],[3953.8,704.6],[3965.4,701.6],[4054.3,682],[4095.3,672.2],
+  ];
+  deck.sides(concourse,LEVEL+5.5,LEVEL+6.5,concrete);
+  deck.sides(concourse,LEVEL+6.5,LEVEL+9.4,0x587986);
+  deck.sides(concourse,LEVEL+9.4,LEVEL+10,silver);
+  deck.face(concourse,LEVEL+10,0xe1e7e3);
+  for (const [x,z] of [[4035,645],[4051,641]]) {
+    deck.sides(rectangle(x,z,1.2,1.2,-.227),LEVEL,LEVEL+5.5,concrete);
+  }
+  for (const line of inland.tracks) {
+    const bed = [...offset(line,-2.22), ...offset(line,2.22).reverse()];
+    deck.sides(bed,LEVEL+8,LEVEL+9.6,concrete);
+    ribbon(deck,line,-2.22,2.22,9.6,0x666865);
+    for (const rail of [-.72,.72]) ribbon(deck,line,rail-.12,rail+.12,9.74,silver);
+    along(line,35,(x,z,yaw) => {
+      deck.sides(rectangle(x,z,2,1.5,yaw),LEVEL,LEVEL+7.1,concrete);
+      deck.sides(rectangle(x,z,3,4.35,yaw),LEVEL+7,LEVEL+8.1,concrete);
+    });
+  }
+  for (const [x,z,length,width,yaw,roof] of [
+    [1885,2947,241,20,-1.121,25], [2188,1959,211,15,-1.232,17],
+    [2792,1151,215,18,-.301,25], [4054,668,193,24,-.227,23],
+  ]) {
+    const floor = rectangle(x,z,length,width,yaw);
+    deck.sides(floor, LEVEL+6.3, LEVEL+8, concrete);
+    deck.face(floor, LEVEL+8, concrete);
+    const cover = rectangle(x,z,length+2,width+2,yaw);
+    deck.sides(cover,LEVEL+roof-1.5,LEVEL+roof,silver);
+    deck.face(cover,LEVEL+roof+.08,0xf4f3eb);
+    // Folded roof strips rise to a shallow crown over the island platform.
+    const c = Math.cos(yaw), sin = Math.sin(yaw);
+    const point = (u,v) => [x+u*c-v*sin,z+u*sin+v*c,LEVEL+roof+.12+1.45*Math.cos(v*Math.PI/width)];
+    for (let i=0; i<8; i++) {
+      const a = width*(i/8-.5), b = a+width/8, half = length/2;
+      deck.face([point(-half,a),point(half,a),point(half,b),point(-half,b)],0,
+        i===3 || i===4 ? 0xd1e0e2 : 0xf3f4f2);
+    }
+    for (const sign of [-1,1]) {
+      const v = sign*width/2;
+      const e = x-v*Math.sin(yaw), s = z+v*Math.cos(yaw);
+      const panel = rectangle(e,s,length,.55,yaw);
+      deck.sides(panel,LEVEL+8,LEVEL+11,0xe2dfcf);
+      deck.sides(panel,LEVEL+11,LEVEL+roof-3,0x537683);
+      deck.sides(panel,LEVEL+roof-3,LEVEL+roof-1.5,0xc18255);
+      for (let u=5-length/2;u<length/2;u+=10) {
+        const rib = rectangle(e+u*Math.cos(yaw),s+u*Math.sin(yaw),.7,1,yaw);
+        deck.sides(rib,LEVEL+8,LEVEL+roof-1.5,silver);
+      }
+    }
+  }
 }
 
 function addWaterfront(deck, shore) {
-  const land = [...shore, [920, 3800], [6700, 4800], [6700, -31]];
+  const land = [...shore, [920, 3800], [6700, 4800], [6700, 235], [4620,235], ...inland.inlet];
   deck.face(land, LEVEL, 0x668659);
   deck.sides(land, -3, LEVEL, 0x968c7c);
   const strip = (line, from, to, height, color) =>
     deck.face([...offset(line, from), ...offset(line, to).reverse()], LEVEL + height, color);
   const front = shore.slice(shore.findIndex(([e]) => e === 2994));
   addPromenade(deck, front, strip);
+  townWalks.length = 0;
+  ribbon(null,front,2.4,7.8,.35,path,true);
+  ribbon(null,JOG,-1.6,1.6,.37,path,true);
+  ribbon(null,CYCLE,-2.05,2.05,.46,path,true);
   addStreets(deck, strip);
   addParks(deck, strip);
   strip(shore.slice(6, 17), 0, 15, .22, sand);
@@ -889,7 +1046,8 @@ function addWaterfront(deck, shore) {
 }
 
 function addTrees(town, front, deck) {
-  const trees = survey.trees.filter(([x,z]) => !GARDENS.some(([e,s,rx,rz,yaw,h]) => {
+  const pruned = new Set(inland.prune);
+  const trees = survey.trees.filter(([x,z],i) => !pruned.has(i) && !GARDENS.some(([e,s,rx,rz,yaw,h]) => {
     if (h) return false;
     const u = (x-e)*Math.cos(yaw) + (z-s)*Math.sin(yaw);
     const v = (z-s)*Math.cos(yaw) - (x-e)*Math.sin(yaw);
@@ -934,6 +1092,17 @@ function addTrees(town, front, deck) {
     deck.face(bed, LEVEL + 26, 0x8eb45e);
     for (const d of [-.55, 0, .55]) planted.push([x + d*rx*Math.cos(angle), z + d*rx*Math.sin(angle), 26]);
   }
+  // Lift the crowns above the pavement at pedestrian scale.
+  const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.3,4,5),
+    new THREE.MeshLambertMaterial({color:0x695545}),inland.trees.length);
+  const trunk = new THREE.Matrix4();
+  inland.trees.forEach(([e,s],i) => {
+    stems.setMatrixAt(i,trunk.makeTranslation(e,LEVEL+2,s));
+    planted.push([e,s,3,3.4+.81*Math.sin(i*7)]);
+  });
+  stems.name = 'ma-on-shan-tree-trunks';
+  stems.userData.noCast = true;
+  town.add(stems);
   const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
     new THREE.MeshLambertMaterial(), planted.length);
   const matrix = new THREE.Matrix4();
@@ -954,9 +1123,12 @@ export function addMaOnShan(parent, coast, project, scale, hillMaterial) {
   const shore = [...coast.oppositeShore, ...coast.southShore.filter(([e, s]) => e >= 1440 && s > 2560)];
   const town = new THREE.Group();
   town.name = 'ma-on-shan-waterfront';
+  // The district meshes already batch each material across all blocks.
+  town.userData.noBatch = true;
   const deck = batch(town, 'ma-on-shan-shore');
   const front = addWaterfront(deck, shore);
   parent.userData.estates = addEstates(town, deck, project, scale);
+  addDistricts(town);
   addTrees(town, front, deck);
   deck.finish();
   // The atmospheric shader uses scene-space distances for ridge haze.
@@ -968,5 +1140,5 @@ export function addMaOnShan(parent, coast, project, scale, hillMaterial) {
   town.position.set(x, 0, z);
   town.scale.setScalar(scale);
   parent.add(town);
-  return shore.map(([e, s]) => project(e, s));
+  return [...inland.inlet, ...shore].map(([e, s]) => project(e, s));
 }

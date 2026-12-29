@@ -51,7 +51,7 @@ import {
 } from './landmarks/shaw-west.js';
 import { createScienceParkLandmarks } from './landmarks/science-park.js';
 import * as ScienceParkModule from './landmarks/science-park.js';
-import { harbourViews, taiPoEstates } from './harbour-views.js';
+import { harbourViews, maOnShanViews, taiPoEstates } from './harbour-views.js';
 import { harbourHeight, harbourStart, harbourFloor } from './tolo-harbour.js';
 import { createCampusCoastline } from './campus-coastline.js?shore=2';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
@@ -460,8 +460,7 @@ const CAMPUS_WAYPOINTS = [
     campus: true,
     scenic: true,
     orbit: { pos: [279, 192, -196], look: [803, 29, -520], fov: 47 },
-    // Ground view stays on the CUHK side of the harbour.
-    walk: { pos: [188, 6, -292], look: [248, 4, -338] },
+    harbour: { start: [1983.7,1675], walkName: 'Ma On Shan Promenade' },
   },
   {
     id: 'tolo-cycle',
@@ -477,7 +476,7 @@ const CAMPUS_WAYPOINTS = [
   },
 ];
 
-const northViews = [...harbourViews, ...taiPoEstates];
+const northViews = [...harbourViews, ...taiPoEstates, ...maOnShanViews];
 CAMPUS_WAYPOINTS.push(...northViews);
 const ALL_WAYPOINTS = WAYPOINTS.concat(CAMPUS_WAYPOINTS);
 
@@ -548,12 +547,13 @@ let cycleTrackRoot = null;
 let fly = null;
 const EXTENT = campusExtent();
 const [HARBOUR_WEST,HARBOUR_NORTH] = surveyToScene(-3710,-3330);
-const [HARBOUR_EAST,PAK_SOUTH] = surveyToScene(3500,700);
-const offshore = (x,z) => z < PAK_SOUTH || (x < EXTENT.minX && z < EXTENT.minZ);
+const [HARBOUR_EAST,PAK_SOUTH] = surveyToScene(4650,700);
+const [,TOWN_SOUTH] = surveyToScene(0,3790);
+const offshore = (x,z) => x > EXTENT.maxX || z < PAK_SOUTH || (x < EXTENT.minX && z < EXTENT.minZ);
 const northGround = (x,z) => .55*harbourHeight(...sceneToSurvey(x,z));
 // Beyond the old campus boundary, constrain steps to the actual waterfront
 // surfaces. Choose by position so a walker can cross the seam both ways.
-const northWalk = z => z < EXTENT.minZ + 8;
+const harbourWalk = (x,z) => x > EXTENT.maxX || z < EXTENT.minZ + 8;
 const raycaster = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
 const tmpV = new THREE.Vector3();
@@ -864,12 +864,11 @@ function clampOrbitTarget() {
   if (!controls) return;
   const t = controls.target;
   if (state.sceneKey === 'route') {
-    const shore = state.waypointId === 'ma-on-shan';
+    const shore = t.x > EXTENT.maxX;
     // Continue north from Science Park without a jump or a mode change.
     const north = t.z < EXTENT.minZ;
-    const east = shore || north ? HARBOUR_EAST : EXTENT.maxX - 20;
-    t.x = THREE.MathUtils.clamp(t.x, north ? HARBOUR_WEST : EXTENT.minX + 20, east);
-    t.z = THREE.MathUtils.clamp(t.z, HARBOUR_NORTH, shore ? surveyToScene(0,3190)[1] : EXTENT.maxZ - 20);
+    t.x = THREE.MathUtils.clamp(t.x, north ? HARBOUR_WEST : EXTENT.minX + 20, HARBOUR_EAST);
+    t.z = THREE.MathUtils.clamp(t.z, HARBOUR_NORTH, shore ? TOWN_SOUTH : EXTENT.maxZ - 20);
     const ground = offshore(t.x,t.z) ? northGround(t.x,t.z) : surfaces.terrain(t.x,t.z);
     const min = isInteriorView() ? .4 : Math.max(.4,ground);
     t.y = THREE.MathUtils.clamp(t.y, min, Math.max(min, 90));
@@ -1257,7 +1256,7 @@ function pickHarbour(pointer) {
     const d=(y-camera.position.y)/ray.ray.direction.y;
     if (d<0) return;
     ray.ray.at(d,point);
-    if (!northWalk(point.z)) return;
+    if (!harbourWalk(point.x,point.z)) return;
     y = Math.max(northGround(point.x,point.z),surfaces.height(point.x,point.z,Infinity,'promenade'));
   }
   const [e,s] = sceneToSurvey(point.x,point.z);
@@ -1668,7 +1667,7 @@ function updateLabels() {
     }
     if (btn.dataset.estate) {
       const limit = btn.dataset.estate === '1' ? 1050 : 390;
-      if (state.waypointId !== 'ma-on-shan' || state.mode !== 'orbit' || (!selected && dist > limit)) {
+      if ((state.waypointId !== 'ma-on-shan' && controls.target.x <= EXTENT.maxX) || state.mode !== 'orbit' || (!selected && dist > limit)) {
         hide();
         return;
       }
@@ -1975,7 +1974,7 @@ function protectCamera() {
   const p = camera.position;
   if (isInteriorView() && stationFloor(p.x, p.z)) return;
   const walking = state.mode === 'walk' && !state.flying;
-  const minimum = ((walking && northWalk(p.z)) || offshore(p.x,p.z)) ? northGround(p.x,p.z)+(walking ? EYE : .8)
+  const minimum = ((walking && harbourWalk(p.x,p.z)) || offshore(p.x,p.z)) ? northGround(p.x,p.z)+(walking ? EYE : .8)
     : walking ? surfaces.terrain(p.x, p.z) + EYE : surfaces.cameraFloor(p.x, p.z);
   if (p.y >= minimum) return;
   p.y = minimum;
@@ -1984,7 +1983,7 @@ function protectCamera() {
 }
 
 function floorHeight(x, z, yHint) {
-  if (state.sceneKey === 'route' && northWalk(z)) {
+  if (state.sceneKey === 'route' && harbourWalk(x,z)) {
     const h = harbourFloor(...sceneToSurvey(x,z),(yHint-EYE)/.55);
     if (h != null) return h*.55;
     // The older promenade continues ~550 metres north of the campus DEM.
@@ -2021,7 +2020,7 @@ function blocked(from, to, floor) {
   if (state.sceneKey === 'route') {
     const feet = from.y - EYE;
     if (Math.abs(floor - feet) > 0.42) return true;
-    if (northWalk(to.z)) return false;
+    if (harbourWalk(to.x,to.z)) return false;
     if (!surfaces.headroom(to.x, to.z, floor, floor + EYE)
       || nearWall(to.x, to.z, floor, floor + EYE)) return true;
     // The authored concourse and lobby have real doorways inside roof rings.
@@ -2050,7 +2049,7 @@ function blocked(from, to, floor) {
 }
 
 function walkBounds(pos) {
-  if (state.sceneKey === 'route' && northWalk(pos.z)) return;
+  if (state.sceneKey === 'route' && harbourWalk(pos.x,pos.z)) return;
   if (state.sceneKey === 'route') {
     pos.x = THREE.MathUtils.clamp(pos.x, EXTENT.minX + 8, EXTENT.maxX - 8);
     pos.z = THREE.MathUtils.clamp(pos.z, EXTENT.minZ + 8, EXTENT.maxZ - 8);
@@ -2342,6 +2341,7 @@ function bindUi(routesData) {
     item.append(views);
     els.list.append(item);
   }
+  addHarbourList('Ma On Shan town', maOnShanViews);
   addHarbourList('Tai Po housing estates', taiPoEstates);
   addHarbourList('More harbour views', harbourViews.filter(wp => !SCENIC_PRESET_IDS.includes(wp.id)));
   addGroup('Outdoor art', CAMPUS_WAYPOINTS.filter(wp => wp.art));
