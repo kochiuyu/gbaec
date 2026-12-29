@@ -1261,6 +1261,31 @@ def verify_tolo_harbour(page, press):
         walkLine([...path].reverse());
         if (path===data.cycle && length<5700) throw Error('Incomplete cycleway');
       }
+      // The landing is outside the old terrain edge. Its connecting path
+      // must stay on the concrete deck all the way from the promenade.
+      const landing=data.paths.find(([,r])=>r.at(-1)[0]===-1172 && r.at(-1)[1]===-1734.8);
+      if (!landing || !(level(deck,-1182,-1746)>4)) throw Error('Missing Tolo Corner landing');
+      walkLine(landing[1]);
+      walkLine([...landing[1]].reverse());
+      const stair=[[-1199.23,-1764.36],[-1208.2,-1775.1],[-1211.41,-1778.94]];
+      walkLine(stair);
+      walkLine([...stair].reverse());
+      if (Math.abs(harbourFloor(-1206.92,-1773.56,4.24)-4.649)>.01)
+        throw Error('Tolo Corner steps below paving');
+      const clear=(x,z,min)=>{
+        for (let j=1;j<data.cycle.length;j++) {
+          const [u,v]=data.cycle[j-1], dx=data.cycle[j][0]-u, dz=data.cycle[j][1]-v;
+          const t=Math.max(0,Math.min(1,((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz)));
+          if (Math.hypot(x-u-t*dx,z-v-t*dz)<min) throw Error('Cycle obstruction at '+[x,z]);
+        }
+      };
+      for (const [x,z] of data.shade) clear(x,z,2.8);
+      for (const [x,z] of data.understory) clear(x,z,3.1);
+      for (const [,x,z] of data.furniture) clear(x,z,2.8);
+      for (const [x,z,a] of data.cycleRacks) {
+        for (const side of [-1,1]) for(let u=-3.7;u<=3.701;u+=.2)
+          clear(x+u*Math.cos(a)-side*1.125*Math.sin(a),z+u*Math.sin(a)+side*1.125*Math.cos(a),2.5);
+      }
       for (const [e,s] of [[-2841.27,-1593.49],[-2833.04,-1591.17],[-2826.23,-1589.26]]) {
         const low=harbourFloor(e,s,2);
         if (!(Math.abs(low-2)<.08 && level(deck,e,s)-low>4.5)) throw Error('Underpass '+[e,s,low]);

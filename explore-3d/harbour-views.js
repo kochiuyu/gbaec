@@ -36,7 +36,7 @@ export const harbourViews = [
   view('tai-po-promenade','Tai Po Waterfront Promenade',[-2000,-1848,52],[-2098,-1933,4],12,477,[-2124,-1933],49),
   view('formal-garden','Formal Garden',[-1814,-1881,58],[-1835,-2010,5],15,420,[-1835,-2057],49),
   view('park-terrace','Viewing Terrace',[-1662,-1821,42],[-1753,-1914,6],14,405,[-1764,-1917]),
-  view('tolo-corner','Tolo Corner',[-1075,-1643,52],[-1211,-1771,5],15,960,[-1220,-1767]),
+  view('tolo-corner','Tolo Corner',[-1164,-1726,31],[-1209,-1776,5],15,960,[-1200.06,-1765.35]),
   view('tai-po-innopark','Tai Po INNOPARK',[-1160,-1495,311],[-1855,-2340,15],71,1680,null,51),
   view('centre-island','Centre Island',[1420,44,213],[1792,-449,6],55,2120,null,49),
   view('yim-tin-tsai','Yim Tin Tsai',[470,-1120,462],[1004,-1807,52],140,2600,null,52),

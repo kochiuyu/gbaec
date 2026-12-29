@@ -142,6 +142,9 @@ export function harbourFloor(x,z,feet) {
   const nearby=pavement.get(cellKey(x,z));
   if (!nearby || Math.hypot(x+2514,z+1661)<5 || Math.hypot(x+2594,z+1738)<1.55) return;
   if (x<-1180 && z<-1530 && buildingsByPath.some(([, ,r])=>inside(x,z,r))) return;
+  // The semicircular terrace is solid. Always stand on the highest
+  // tread over the paving, including on approach from below.
+  const terrace=Math.hypot(x+1208.2,z+1775.1)<14;
   let h;
   for (const [a,b,c,d] of nearby) {
     const level=triangleHeight(x,z,a,b,c) ?? triangleHeight(x,z,a,c,d);
@@ -149,7 +152,7 @@ export function harbourFloor(x,z,feet) {
     // Choose the nearest landing to the previous step. A new tap starts
     // at ground level and can only enter the ramp from the bridge.
     if (level==null || (feet==null && level>8.2 && Math.hypot(x+2514,z+1661)<17)) continue;
-    if (h==null || (feet==null ? level>h : Math.abs(level-feet)<Math.abs(h-feet))) h=level;
+    if (h==null || (feet==null || terrace ? level>h : Math.abs(level-feet)<Math.abs(h-feet))) h=level;
   }
   if (h!=null) return Math.max(h,harbourHeight(x,z));
 }
@@ -613,16 +616,40 @@ function cycleways(deck,beam) {
   // Turn down towards the park as the two northern approaches diverge.
   const rise=(x,z)=>2.88*Math.min(bridgeRise(z),clamp((-2778-x)/47));
   const track=(x,z)=>x>=34 ? .42/.55 : Math.max(harbourHeight(x,z),coastalGrade(x))+.31+rise(x,z);
-  function lane(line,half,border,y) {
+  // The park track has a grey riding surface beside the red footway.
+  // Break the centre paint where the pavilion links cross the lanes.
+  const crossings=[[-2470,-1615],[-2182,-1944],[-2098,-1944],[-2014,-1944],
+    [-1745,-1947],[-1467,-1877],[-1383,-1832],[-1337,-1819]];
+  function lane(line,half,border,y,parkStart) {
     strip(deck,line,-border,border,(x,z)=>y(x,z)-.07,cream);
-    strip(deck,line,-half,half,y,0xa84633,true);
+    const park=parkStart ? line.findIndex(p=>distance(p,parkStart)<.01) : -1;
+    const left=offset(line,-half), right=offset(line,half);
+    for (let i=1;i<line.length;i++) {
+      const quad=[left[i-1],right[i-1],right[i],left[i]].map(([x,z])=>[x,z,y(x,z)]);
+      deck.face(quad,0,park>=0 && i>park ? 0x62656a : 0xa84633);
+      indexPath(quad);
+    }
     along(line,6,(x,z,a)=>{
+      if (crossings.some(p=>distance(p,[x,z])<3.4)) return;
       const dash=rectangle(x,z,2.8,.12,a).map(([e,s])=>[e,s,y(e,s)]);
       deck.face(dash,.048,cream);
     });
   }
   const line=subdivide(cycle,5);
-  lane(line,2.12,2.44,track);
+  lane(line,2.12,2.44,track,data.cycleLinks[0].at(-1));
+  // Paint short left-hand lane arrows on the long straight approaches.
+  // Project onto the riding surface and keep crossing mouths clear.
+  along(line,85,(x,z,a)=>{
+    if (x<-2750 || x>-1220 || z>-1550 || crossings.some(p=>distance(p,[x,z])<8)) return;
+    for (const dir of [-1,1]) {
+      const at=localFrame(x,z,dir===1?a:a+Math.PI);
+      const arrow=[[1,0],[.18,-.33],[.18,-.09],[-1,-.09],[-1,.09],[.18,.09],[.18,.33]];
+      deck.face(arrow.map(([u,v])=>{
+        const [e,s]=at(u,v-1.06);
+        return [e,s,track(e,s)];
+      }),.056,cream);
+    }
+  });
   // The gate at Dai King Street interrupts the paint for a short shared
   // strip. The eastern section continues on to Tolo Corner.
   const gate=[[-1342.8,-1820.2],[-1331.8,-1817.1]];
@@ -724,6 +751,173 @@ function terrace(deck,beam) {
   strip(deck,[at(0,-6.8),at(0,7)],-1.34,1.34,()=>4.335,0xead5b6,true);
 }
 
+// Place pieces in the local frame of a path or a building façade.
+function localFrame(x,z,a) {
+  const c=Math.cos(a), s=Math.sin(a);
+  return (u,v)=>[x+c*u-s*v,z+s*u+c*v];
+}
+
+// Side-on wheels and a small diamond frame. The parked bicycles are
+// scenic examples, independent of the campus vehicle simulation.
+function parkedBike(beam,x,z,a,y,color) {
+  const at=localFrame(x,z,a);
+  const pt=(u,h,v=0)=>{
+    const [e,s]=at(u,v);
+    return [e,y+h,s];
+  };
+  for (const u of [-.53,.53]) {
+    const rim=t=>pt(u+.307*Math.cos(t),.32+.307*Math.sin(t));
+    for (let i=0;i<12;i++) beam(rim(i*Math.PI/6),rim((i+1)*Math.PI/6),.046,0x292b2e);
+    for (const t of [0,Math.PI/2]) beam(rim(t),rim(t+Math.PI),.018,steel);
+  }
+  const rear=pt(-.53,.32), seat=pt(-.21,.75), crank=pt(-.09,.28), stem=pt(.37,.74);
+  for (const [p,q] of [[rear,seat],[seat,crank],[crank,rear],[seat,stem],[stem,crank],[pt(.53,.32),pt(.3,.97)]])
+    beam(p,q,.055,color);
+  beam(seat,pt(-.24,.88),.047,steel);
+  beam(pt(-.37,.88),pt(-.12,.88),.083,0x363235);
+  beam(pt(.3,.97,-.22),pt(.3,.97,.22),.044,steel);
+}
+
+function streetFurniture(deck,beam) {
+  const metal=0x466257;
+  function bench(x,z,a,y) {
+    const at=localFrame(x,z,a);
+    for (const u of [-.66,.66]) {
+      for (const v of [-.23,.21]) {
+        const [e,s]=at(u,v);
+        beam([e,y-.32,s],[e,y+.45,s],.086,metal);
+      }
+      const [e,s]=at(u,-.25);
+      beam([e,y+.4,s],[e,y+.97,s],.068,metal);
+    }
+    for (const [v,h] of [[-.17,.46],[0,.46],[.17,.46],[-.25,.7],[-.25,.9]])
+      slab(deck,rectangle(...at(0,v),1.84,h>.5?.075:.15,a),y+h-.04,y+h+(h>.5?.11:.035),0xac6742);
+  }
+  for (const [kind,x,z,a,colour] of data.furniture) {
+    const y=Math.max(harbourHeight(x,z),4)+.12;
+    if (kind==='seat') bench(x,z,a,y);
+    if (kind==='bin') {
+      const body=colour==='yellow' ? 0xeeba42 : colour==='orange' ? 0xdf762b : 0x376458;
+      slab(deck,circle(x,z,.31,8),y-.19,y+.73,body);
+      slab(deck,circle(x,z,.33,8),y+.73,y+.8,steel);
+      slab(deck,circle(x,z,.205,8),y+.8,y+.83,0x222f30);
+    }
+    if (kind==='water') {
+      slab(deck,rectangle(x,z,.37,.39,a),y-.24,y+.84,metal);
+      slab(deck,circle(x,z,.32,10),y+.81,y+.95,0xcbd1ce);
+      slab(deck,circle(x,z,.25,10),y+.95,y+.97,steel);
+      beam([x,y+.97,z],[x,y+1.1,z],.065,cream);
+    }
+    if (kind==='lamp') {
+      beam([x,y-.25,z],[x,y+4.26,z],.103,steel);
+      slab(deck,circle(x,z,.23,8),y+4.19,y+4.46,cream);
+      slab(deck,circle(x,z,.31,8),y+4.46,y+4.55,metal);
+    }
+  }
+  for (const [x,z,a] of data.cycleRacks) {
+    const at=localFrame(x,z,a);
+    slab(deck,rectangle(x,z,7.4,2.25,a),3.9,4.16,0xcebba0);
+    for (let i=-5;i<=5;i++) {
+      if (!i) continue; // Leave the approach through the middle open.
+      const [u,v]=at(.51*i+.62*Math.sign(i),-.6);
+      const [e,s]=at(.51*i+.62*Math.sign(i),.6);
+      beam([u,4.12,v],[u,4.94,v],.058,steel);
+      beam([e,4.12,s],[e,4.94,s],.058,steel);
+      beam([u,4.94,v],[e,4.94,s],.058,0xa3afa9);
+      if (i===-4 || i===2)
+        parkedBike(beam,...at(.51*i+.62*Math.sign(i)+.24,0),a+Math.PI/2,4.16,i<0?0x278598:0xbf5436);
+    }
+  }
+
+  // The tower-side bike kiosk and the neighbouring canopy have the
+  // same low roof line in the CEDD surface model (roughly 8.4 mPD).
+  for (const [x,z,a] of [[-2485.5,-1615.8,-.71],[-2499,-1600,-.694]]) {
+    const at=localFrame(x,z,a);
+    const base=rectangle(x,z,5.4,5,a);
+    slab(deck,rectangle(x,z,6.8,5.6,a),3.98,4.22,0xc79781);
+    for (let j=0;j<4;j++) {
+      const p=base[j],q=base[(j+1)%4];
+      deck.slope(p,q,[x,z],6.55,7.22,0xc46375);
+      deck.panel(p,q,6.38,6.56,0x9b4d61);
+      const [e,s]=at(j===0||j===3?-2.45:2.45,j<2?-2.25:2.25);
+      beam([e,4.19,s],[e,6.55,s],.091,steel);
+    }
+    for (let j=-3;j<=3;j++)
+      parkedBike(beam,...at(j*.58,.26),a+Math.PI/2,4.23,j%2?0x3178ad:0xe49329);
+    for (const u of [-2.4,2.4]) {
+      const [e,s]=at(u,0);
+      for (let j=-5;j<=5;j++) {
+        const [b,c]=at(u,.42*j);
+        beam([b,4.18,c],[b,5.26,c],.054,steel);
+      }
+      slab(deck,rectangle(e,s,.075,4.3,a),5.22,5.29,0xa1afa6);
+    }
+  }
+  // Three pairs of seats face across the open landing by the fishing area.
+  for (const [x,z] of [[-1193.35,-1742.25],[-1186.2,-1738.25],[-1182,-1733.2]]) {
+    for (const sign of [-1,1]) bench(x+.33*sign,z-.29*sign,.855+(sign>0?Math.PI:0),4.17);
+  }
+}
+
+// Open colonnade and round steps at Tolo Corner, facing the landing.
+function toloCorner(deck,beam,plants) {
+  const a=-.696, at=localFrame(-1208.2,-1775.1,a);
+  const tile=0xbc6956;
+  const pad=(u,v,w,d,lo,hi,col)=>slab(deck,rectangle(...at(u,v),w,d,a),lo,hi,col);
+  slab(deck,data.landing,-.5,4.16,0xb4b2aa,0x87857c);
+  pad(0,-3,33,7.4,3.95,4.236,tile);
+  // Give Ground view a centreline from the landing through the pergola.
+  strip(deck,[at(0,15.2),at(0,-6)],-1.45,1.45,()=>4.227,tile,true);
+  for (let j=0;j<4;j++) {
+    const radius=[13.35,7.8,7.33,6.86][j], top=4.247+j*.134;
+    const fan=Array.from({length:33},(_,i)=>at(radius*Math.cos(i*Math.PI/32),radius*Math.sin(i*Math.PI/32)));
+    slab(deck,fan,4,top,tile,0x925043);
+    const origin=[...at(0,0),top];
+    for (let i=1;i<fan.length;i++)
+      indexPath([origin,[...fan[i-1],top],[...fan[i],top],origin],false);
+    if (j>0) strip(deck,fan,-.073,.073,()=>top+.013,0xffce6e);
+    else for (let i=2;i<32;i+=2) strip(deck,[at(0,0),fan[i]],-.095,.095,()=>top+.012,0xe9c29c);
+  }
+  for (let i=0;i<3;i++) {
+    const step=rectangle(...at(0,-.74+i*.22),13,1.56-i*.44,a);
+    const y=4.649-(2-i)*.134;
+    slab(deck,step,4.14,y,tile);
+    indexPath(step.map(p=>[...p,y]),false);
+  }
+  for (const sign of [-1,1]) {
+    for (const u of [2.48,3.38,6,6.84]) {
+      pad(sign*u,0,.36,.42,4.15,7.67,0xffd0b3);
+      pad(sign*u,0,.56,.6,4.18,4.85,cream);
+    }
+    pad(sign*4.68,0,5.42,.59,7.6,7.83,cream);
+    const [x,z]=at(sign*3.22,0);
+    beam([x,7.78,z],[-1208.2,9.12,-1775.1],.19,cream);
+    const [e,s]=at(sign*4.1,2.1);
+    plants.push([e,5.51,s,.68,1.21,0x275139]);
+    for (let j=0;j<5;j++) {
+      const [b,c]=at(sign*(7.7+j*.92),-.36);
+      plants.push([b,4.79,c,1.07,.71,0x43732f]);
+    }
+  }
+  pad(0,0,6.52,.34,7.61,7.83,cream);
+  // Open the end of the railing at the access point. The edge on the
+  // other side of the gate follows the concrete landing, out to the steps.
+  const rim=[[-1208.2,-1752.7],[-1182.3,-1723.1],[-1170.1,-1733.6]];
+  along(rim,2.1,(x,z)=>beam([x,4.16,z],[x,5.3,z],.11,steel));
+  for (let i=1;i<rim.length;i++) {
+    const [x,z]=rim[i-1], [e,s]=rim[i];
+    for (const y of [4.64,5.24]) beam([x,y,z],[e,y,s],.076,steel);
+  }
+  for (const [x,z] of [[-1199.8,-1748.8],[-1191.5,-1738.3],[-1184.4,-1729.1]]) {
+    beam([x,4.16,z],[x,5.59,z],.082,steel);
+    for (let j=0;j<12;j++) {
+      const atAngle=t=>[x+.25*Math.cos(t),5.17+.38*Math.sin(t),z+.29*Math.cos(t)];
+      beam(atAngle(j*Math.PI/6),atAngle((j+1)*Math.PI/6),.108,j%3?0xf26024:cream);
+    }
+  }
+}
+
+
 function parkDetails(deck,beam) {
   terrace(deck,beam);
   for (const [x,z,size,yaw] of data.pavilions) {
@@ -764,9 +958,7 @@ function parkDetails(deck,beam) {
     const border=circle(x,z,r-.52);
     strip(deck,[...border,border[0]],-.2,.2,()=>4.15,cream);
   }
-  // Red, paved lookout at Tolo Corner.
-  deck.face([[-1229,-1767],[-1209,-1782],[-1196,-1790],[-1186,-1789],
-    [-1191,-1778],[-1185,-1769],[-1198,-1761]],4.12,0xbd7862);
+  streetFurniture(deck,beam);
 }
 
 function garden(deck,beam) {
@@ -793,7 +985,7 @@ function garden(deck,beam) {
     const tower=bridge && distance(r[0],[-2513,-1661])<19;
     const formal=r[0][0]>-1850 && r[0][0]<-1785 && r[0][1]<-1940;
     const surface=(x,z)=>tower?Math.max(7.63-3.37*clamp((Math.hypot(x+2514,z+1661)-37)/21),harbourHeight(x,z)+.22)
-      :harbourHeight(x,z)+(bridge ? .52 : .21);
+      :Math.max(x>-1205 ? 4 : 0,harbourHeight(x,z))+(bridge ? .52 : .21);
     strip(deck,line,-half,half,surface,bridge?0xb88d60:formal?0xbb5750:paving,true);
     if (bridge) for (const side of [-1,1]) {
       const rail=offset(line,side*half);
@@ -813,7 +1005,7 @@ function garden(deck,beam) {
   parkDetails(deck,beam);
   const yaw=.26;
   for (const [x,z,size] of [[-1611,-1936,5],
-    [-2499,-1600,5],[-2572,-1592,5],[-2638,-1588,5],[-2712,-1590,5]]) {
+    [-2572,-1592,5],[-2638,-1588,5],[-2712,-1590,5]]) {
     const y=harbourHeight(x,z);
     const r=rectangle(x,z,size,size,yaw);
     for (let i=0;i<4;i++) {
@@ -914,6 +1106,31 @@ function lookout(deck,beam) {
 
 function landscaping(parent,deck,beam) {
   const plants=[];
+  // Crown heights come from local DSM peaks. Keep low branches above
+  // head height and use an asymmetric crown along the cycling corridor.
+  for (const [i,[x,z,r,h]] of data.shade.entries()) {
+    const y=harbourHeight(x,z);
+    if (y<3) continue;
+    const top=y+h, depth=Math.min(r*1.12,(h-3.6)/2);
+    const tint=[0x3b733c,0x528245,0x34633b,0x649244,0x427043][i%5];
+    beam([x,y-.3,z],[x,top-depth,z],.21+r*.047,0x795740);
+    plants.push([x,top-depth,z,r*.88,depth,tint]);
+    const a=2.4*i, e=x+r*.55*Math.cos(a), s=z+r*.55*Math.sin(a);
+    beam([x,y+(h-depth)*.66,z],[e,top-depth*1.24,s],.165,0x775139);
+    plants.push([e,top-1.24*depth,s,r*.62,depth*.71,i%2?0x46723a:0x689047]);
+  }
+  for (const [x,z,r,h] of data.branches) {
+    const y=harbourHeight(x,z);
+    if (y<3) continue;
+    const depth=Math.min(r*.73,(h-3.65)/2);
+    plants.push([x,y+h-depth,z,r,depth,0x45703c]);
+  }
+  for (const [i,[x,z]] of data.understory.entries()) {
+    const y=harbourHeight(x,z);
+    if (y>=3) plants.push([x,y+.49,z,.92,.55+.08*(i%4),[0x6e8c35,0x447135,0x375f38][i%3]]);
+  }
+  toloCorner(deck,beam,plants);
+
   for (const [x,z,r] of data.trees) {
     const y=harbourHeight(x,z);
     if (!y || (x>500 && y<3)) continue;
@@ -945,13 +1162,17 @@ function landscaping(parent,deck,beam) {
     along(r,1.42,(x,z)=>plants.push([x,harbourHeight(x,z)+.56,z,1.15,.84,
       plants.length%3 ? 0x44732d : 0x658c33]));
   }
+  const palms=[[-2505,-1607],[-2498,-1615],[-1221,-1775],[-1205,-1788]];
   for (const deg of [20,30,39,56,65,74,82]) {
     const a=deg*Math.PI/180;
     const x=-2514+42*Math.cos(a), z=-1661+42*Math.sin(a);
-    const y=harbourHeight(x,z), crown=y+6.6+.6*Math.sin(deg);
+    palms.push([x,z]);
+  }
+  for (const [x,z] of palms) {
+    const y=harbourHeight(x,z), crown=y+7.4+.74*Math.sin(x);
     beam([x,y-.48,z],[x,crown,z],.36,0x937358);
     for (let i=0;i<11;i++) {
-      const yaw=i*2.4+a;
+      const yaw=i*2.4+z;
       const leaf=(r,v,h)=>[x+r*Math.cos(yaw)-v*Math.sin(yaw),z+r*Math.sin(yaw)+v*Math.cos(yaw),h];
       const up=i%3*.68, mid=leaf(1.72,0,up+.22);
       const root=leaf(0,0,0), end=leaf(3.5,0,up-1.34);
@@ -962,7 +1183,7 @@ function landscaping(parent,deck,beam) {
       }
     }
     slab(deck,circle(x,z,.77,12),y-.3,y+.51,0xe3ccb2);
-    plants.push([x,y+.57,z,.73,.37,deg%2?0xe57591:0xe9ac37]);
+    plants.push([x,y+.57,z,.73,.37,Math.round(x)%2?0xe57591:0xe9ac37]);
   }
   // Stagger the courses down the sloping sea wall. Follow each surveyed
   // normal so the toe stays in the water even on the tight western curve.
