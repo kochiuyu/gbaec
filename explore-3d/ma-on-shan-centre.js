@@ -290,16 +290,55 @@ function apartmentMap(makeMap,[,wall,pier,glass,trim]) {
   return map;
 }
 
+// The lift houses have a broad rectangular base, a raised central
+// enclosure and low screened returns. Local offsets keep the outer
+// coping inside the narrow re-entrant wings of the survey rings.
+const returns={
+  11:[0,-1,8,11],12:[.5,.5,6,8],24:[-.5,-.5,8,6],
+  36:[-.5,-1,9,11],32:[0,-.5,9,11],39:[0,1,8,11],
+  7:[-.5,1.5,6,10],'town-272':[0,1.5,6,11],
+};
+export function towerRoof(deck,rectangle,id,name,e,z,y,ring) {
+  const [,wall,pier,,trim]=finishes[name];
+  const [u,v,w,d]=returns[id]??[0,0,9,11];
+  const yaw=angle+([11,23].includes(id)?Math.PI/2:0);
+  const co=Math.cos(yaw),si=Math.sin(yaw);
+  const slab=(x,s,a,b,lo,h,tint,cap=tint)=>{
+    const r=rectangle(e+(u+x)*co-(v+s)*si,z+(u+x)*si+(v+s)*co,a,b,yaw);
+    if(h>lo) deck.sides(r,y+lo,y+h,tint);
+    deck.face(r,y+h,cap);
+  };
+  // Follow each short edge as well as the long arms of the floor plate.
+  deck.sides(ring,y,y+.48,trim);
+  deck.sides(ring,y+.48,y+.76,wall);
+  slab(0,0,w,d,0,.32,pier);
+  slab(0,0,w-.36,d-.36,.32,2.4,wall);
+  slab(0,0,w,d,2.4,2.69,trim,0x96958d);
+  slab(0,0,w*.58,d*.73,2.69,3.71,pier);
+  slab(0,0,w*.62,d*.77,3.71,4,wall,0xd6d3c9);
+  for(const side of [-1,1]) {
+    // Louvered side screens and ventilation grilles on the flanking ledges.
+    slab(side*(w/2-.13),0,.12,d*.65,.69,2.17,slate);
+    for(const offset of [-1,0,1]) {
+      slab(side*(w/2-.085),0,.16,d*.66,1.4+offset*.39,1.5+offset*.39,trim);
+    }
+    slab(side*w*.41,0,w*.12,d*.57,2.69,2.93,ivory,slate);
+    for(const offset of [-1,0,1]) {
+      slab(side*w*.41,offset*d*.163,w*.12,.13,2.95,2.95,ivory);
+    }
+    slab(0,side*d*.46,w*.76,.17,2.69,3.13,wall);
+  }
+}
+
 export function centreTowers(town,deck,blocks,batch,makeMap) {
   const facades=new Map();
-  function tower(name,ring,top) {
+  function tower(name,ring,top,floors) {
     const finish=finishes[name];
     if(!finish)return;
     const [block,wall,pier,,trim]=finish;
     const base=4+blocks[block][0];
     if (!facades.has(name)) facades.set(name,batch(town,'apartments-'+block,apartmentMap(makeMap,finish)));
     const windows=facades.get(name);
-    const floors=Math.round((top-base)/2.86);
     for(let i=0;i<ring.length;i++) {
       const a=ring[i], b=ring[(i+1)%ring.length], len=Math.hypot(a[0]-b[0],a[1]-b[1]);
       if (len<2.65) {

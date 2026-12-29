@@ -2,7 +2,7 @@
  * The coast and town share a single transform, including the terrain grid.
  * See tools/bake_ma_on_shan.py for the three source building layers.
  */
-import { addCentreGardens, centreTowers, centreShopfront, at as centreAt, local as centreLocal } from './ma-on-shan-centre.js';
+import { addCentreGardens, centreTowers, towerRoof, centreShopfront, at as centreAt, local as centreLocal } from './ma-on-shan-centre.js';
 import { civicShore, civicTown, civicSquare, squareRoutes } from './ma-on-shan-civic.js';
 import { swimmingComplex, poolTown, poolShore, poolWalks, enclosure } from './ma-on-shan-pool.js';
 import { maOnShanPark, gardenClear } from './ma-on-shan-park.js';
@@ -149,7 +149,7 @@ function addEstates(town, deck, project, scale) {
     const roof = LEVEL + height;
     const parapet = roof - (height > 40 ? 2.6 : 1.2);
     const shopping=[194,22,220,215].includes(id);
-    const base=tower && apartments.tower(tower.estate.name,ring,parapet);
+    const base=tower && apartments.tower(tower.estate.name,ring,parapet,survey.stationTowers[id]?.[0]);
     if (shopping) {
       centreShopfront(deck,id,ring,parapet,upper-.04,soffit,cityOpening);
       galleryWalls(deck,links.cuts['shore-'+id]??[[...ring,ring[0]]],id===22?0xc5afa5:pearl);
@@ -166,6 +166,11 @@ function addEstates(town, deck, project, scale) {
     }
     if (!tower) return;
 
+    if(base) {
+      towerRoof(deck,rectangle,id,tower.estate.name,tower.e,tower.s,roof,ring);
+      return;
+    }
+
     // Local roof details sit inside the largest inscribed circle. The
     // cylindrical screens distinguish Sausalito along the southern bend.
     const drum = tower.estate.name === 'Sausalito';
@@ -176,6 +181,12 @@ function addEstates(town, deck, project, scale) {
     deck.face(core, roof + 4, 0xe5e3dc);
   });
   walls.finish();
+  // Block 1 was supplied by the inland survey. It shares the same
+  // podium, floor grid and rooftop equipment as the other three blocks.
+  const [h,r,e,z]=inland.blocks[272], y=LEVEL+h;
+  apartments.tower('The Tolo Place',r,y-2.6,survey.stationTowers['town-272'][0]);
+  deck.face(r,y,0xdad9d2);
+  towerRoof(deck,rectangle,'town-272','The Tolo Place',e,z,y,r);
   apartments.finish();
   return labels;
 }
@@ -866,7 +877,7 @@ function addDistricts(town) {
     [0xf4d8bc,0xba765c,0x507884], [0xf4eddf,0xabbdbd,0x43667c],
   ];
   for (const [id,[h,ring,e,s,r]] of inland.blocks.entries()) {
-    if (civicTown.has(id) || poolTown.has(id)) continue;
+    if (civicTown.has(id) || poolTown.has(id) || id===272) continue;
     const [x,z] = ring[0];
     const palette = palettes[(Math.floor(x/240)+Math.floor(z/220))%palettes.length];
     // Double Cove Place rises from an 8 mPD site above the road.
