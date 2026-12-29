@@ -687,6 +687,17 @@ def verify_startup_geometry(page):
           if (Math.abs(v.y/.55-4.28)<.01) civicBase.add(sceneToSurvey(v.x,v.z).map(Math.round).join());
         }
         for (const [index,[height,ring]] of survey.blocks.entries()) {
+          if (index===246) {
+            // Open-air amphitheatre: the three measured roofs replace
+            // a single solid extrusion across the terraced walks.
+            for(const [e,s,h] of [[2754.2,831.6,8.34],[2737,820,9.34],[2774,823,9.74]]) {
+              const [x,z]=surveyToScene(e,s);
+              ray.set(v.set(x,100,z),new THREE.Vector3(0,-1,0));
+              const top=ray.intersectObject(shoreDeck,false)[0];
+              if (!top || Math.abs(top.point.y/.55-h)>.02) throw Error('Amphitheatre roof '+[e,s]);
+            }
+            continue;
+          }
           if (index===6 || index===45) {
             for (const p of ring) {
               if (!civicBase.has(p.join())) throw Error('Civic foundation shifted '+p);
@@ -1389,6 +1400,7 @@ def verify_tolo_harbour(page, press):
           [2596.4,947.38,8.58]]) {
         if (!(Math.abs(level(waterfront,x,z)-h)<.015)) throw Error('Swimming complex '+[x,z]);
       }
+      const {terraceWalks}=await import('./marine-square.js');
       const {parkPaths,mazePaths,gardenSteps}=await import('./ma-on-shan-park.js');
       for(const [x,z,h] of [[2745,930,4.43],[2751.6,874.1,6.48],[2762.9,995.2,8.42],
                            [2689,895,9.43],[2661,875,8.75]]) {
@@ -1420,12 +1432,12 @@ def verify_tolo_harbour(page, press):
         if (!(Math.abs(level(districts,e,s)-h)<.05))
           throw Error('Gap at Wu Kai Sha concourse '+[e,s]);
       }
-      if (maOnShanViews.length!==21) throw Error('Missing Ma On Shan destinations');
+      if (maOnShanViews.length!==22) throw Error('Missing Ma On Shan destinations');
       for (const {id,harbour} of maOnShanViews) {
         if (['ma-on-shan-town','ma-on-shan-bridges','wu-kai-sha-bridge'].includes(id)) continue;
         const [x,y,z]=harbour.anchor, [e,s]=sceneToSurvey(x,z);
         const roof=Math.max(level(districts,e,s) || 0,level(waterfront,e,s) || 0,level(civic,e,s) || 0);
-        const park=id==='ma-on-shan-park' || id==='ma-on-shan-maze';
+        const park=id==='marine-square' || id==='ma-on-shan-park' || id==='ma-on-shan-maze';
         if (!(roof>(park ? 4 : 17) && y/.55>roof && y/.55-roof<9)) throw Error('Incorrect roof pin '+id);
       }
       for (const {id,orbit} of [...harbourViews,...maOnShanViews]) {
@@ -1473,6 +1485,7 @@ def verify_tolo_harbour(page, press):
         ...levelWalk(onChun.walks,4.45),
         ...levelWalk(terminalWalks,4.42),
         ...levelWalk(junctionWalks,4.42),
+        ...terraceWalks,
         ...levelWalk(parkPaths,4.44),
         ...levelWalk(mazePaths,4.92),
         ...gardenSteps.map(r=>[r,4.44,4.92]),
@@ -1604,6 +1617,8 @@ def verify_tolo_harbour(page, press):
         arena = {'zh-Hant':'馬鞍山體育館','zh-Hans':'马鞍山体育馆','en':'Ma On Shan Sports Centre'}[lang]
         pool = {'zh-Hant':'馬鞍山游泳池','zh-Hans':'马鞍山游泳池','en':'Ma On Shan Swimming Pool'}[lang]
         assert page.locator('#label-layer [data-id="ma-on-shan-pool"]').text_content() == pool
+        marine = {'zh-Hant':'海洋廣場','zh-Hans':'海洋广场','en':'Marine Square'}[lang]
+        assert page.locator('#label-layer [data-id="marine-square"]').text_content() == marine
         maze = {'zh-Hant':'馬鞍山公園迷宮','zh-Hans':'马鞍山公园迷宫','en':'Ma On Shan Park Maze'}[lang]
         assert page.locator('#label-layer [data-id="ma-on-shan-maze"]').text_content() == maze
         assert page.locator('#label-layer [data-id="ma-on-shan-library"]').text_content() == library
@@ -1624,7 +1639,7 @@ def verify_tolo_harbour(page, press):
     press('#label-layer [data-id="lookout-tower"]')
     assert page.evaluate("state.waypointId==='lookout-tower'")
     page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
-    print('Tolo Harbour cycleway, labels, 40 views and walking starts passed')
+    print('Tolo Harbour cycleway, labels, 41 views and walking starts passed')
 
 
 def verify_station_lifts(page, press):
