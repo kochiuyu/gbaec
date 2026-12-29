@@ -52,6 +52,7 @@ import {
 import { createScienceParkLandmarks } from './landmarks/science-park.js';
 import * as ScienceParkModule from './landmarks/science-park.js';
 import { harbourViews, maOnShanViews, taiPoEstates } from './harbour-views.js';
+import { createRide, platformStart } from './mtr-ride.js';
 import { stations, stationLift } from './station-walks.js';
 import { harbourHeight, harbourStart, harbourFloor } from './tolo-harbour.js';
 import { createCampusCoastline } from './campus-coastline.js?shore=2';
@@ -629,6 +630,7 @@ function syncModeUi() {
   syncTools();
   document.getElementById('daylight').hidden = state.mode === 'guide' || isInteriorView();
   if (state.mode !== 'walk') {
+    mtr?.clear();
     groundInput?.release();
     els.walkPad.classList.remove('looked');
   } else mapInput?.clear();
@@ -1194,13 +1196,14 @@ function campusJumpId(id) {
 
 let selectedBuilding = null;
 let placeCard;
-let mapInput, groundInput;
+let mapInput, groundInput, mtr;
 const mapTools = document.getElementById('map-tools');
 const tiltButton = document.getElementById('map-tilt');
 let compassAngle;
 const compass = document.querySelector('#map-north svg');
 const walkPicker = document.getElementById('walk-picker');
 const walkPreset = document.getElementById('walk-preset');
+const trainStart = document.getElementById('walk-train');
 const gateStart = document.getElementById('walk-gates');
 const walkPrompt = document.getElementById('walk-prompt');
 const walkHint = 'Tap a path to explore at ground level, or start from one of these locations.';
@@ -1219,7 +1222,7 @@ function picking(on) {
     const wp = walkLandmark();
     write(walkPreset, wp.id === 'station' ? 'University Station' : wp.harbour?.walkName || wp.title);
     const station = stations.find(r=>r.id===wp.id);
-    gateStart.hidden = !station;
+    trainStart.hidden = gateStart.hidden = !station;
     if (station) write(gateStart, 'Start at fare gates');
     write(walkPrompt, walkHint);
     walkPreset.focus({ preventScroll: true });
@@ -1826,6 +1829,7 @@ function takeControl(nextMode) {
 }
 
 function jumpTo(id, { instant = false } = {}) {
+  mtr?.clear();
   picking(false);
   clearBuilding();
   shuttleTour?.detach();
@@ -2080,6 +2084,7 @@ function walkBounds(pos) {
 }
 
 function stepWalk(dt) {
+  if (mtr?.aboard) return;
   if (state.mode !== 'walk' || state.flying) return;
   const { camera } = runtime;
   let ix = state.stick.x;
@@ -2133,7 +2138,7 @@ const passageCard = document.getElementById('passage-card');
 let shownHall, shownLift;
 function updatePassage() {
   const eye=runtime.camera.position;
-  const stop=state.mode==='walk' && state.sceneKey==='route' && harbourWalk(eye.x,eye.z)
+  const stop=!mtr?.aboard && state.mode==='walk' && state.sceneKey==='route' && harbourWalk(eye.x,eye.z)
     && stationLift(...sceneToSurvey(eye.x,eye.z),(eye.y-walkEye(eye.x))/.55);
   if (stop) {
     if (shownLift===stop) return;
@@ -2247,6 +2252,10 @@ function bindUi(routesData) {
   for (const action of ['in','out','north','tilt']) {
     document.getElementById('map-' + action).addEventListener('click', () => adjustMap(action));
   }
+  trainStart.addEventListener('click', () => {
+    const station=stations.find(r=>r.id===walkLandmark().id);
+    if (station) setMode('walk',{harbour:platformStart(station)});
+  });
   gateStart.addEventListener('click', () => {
     const station=stations.find(r=>r.id===walkLandmark().id);
     if (station) setMode('walk',{harbour:station.entrance});
@@ -2449,6 +2458,10 @@ function bindInput() {
     }
     if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.target.closest('input,textarea,select,[contenteditable]')) return;
     if (state.mode === 'walk') {
+      if (ev.code==='KeyE' && !ev.repeat && document.querySelector('#mtr-card:not([hidden]) button')) {
+        document.querySelector('#mtr-card button').click();
+        return;
+      }
       if (ev.code==='KeyE' && shownLift?.targets && !ev.repeat) {
         passageCard.querySelector('button')?.click();
         return;
@@ -2534,6 +2547,7 @@ function drawFrame(ts) {
     }
   }
   stepWalk(dt);
+  mtr.update(document.hidden?0:elapsed,moving);
   updatePassage();
   if (campusRoutes && campusRoutes.update) {
     campusRoutes.update(dt, {
@@ -2937,6 +2951,20 @@ async function boot() {
     sunlight = value;
     updateCampusFog();
   });
+  mtr=createRide(coastlineRoot.getObjectByName('ma-on-shan-waterfront'),{
+    state, camera:runtime.camera, look:lookFromYawPitch,
+    locate:()=>{
+      const {x,y,z}=runtime.camera.position;
+      return [...sceneToSurvey(x,z),(y-walkEye(x))/.55];
+    },
+    stand:pose=>setCameraPose(harbourPose(pose),{updateControls:false}),
+    release:()=>{
+      state.keys.clear();
+      groundInput.release();
+      els.viewport.focus({preventScroll:true});
+      repaint=true;
+    },
+  });
   bindUi(routesData);
   bindInput();
   // The station view renders a much smaller part of campus on first load.
@@ -2961,6 +2989,7 @@ async function boot() {
       mode: state.mode,
       sceneKey: state.sceneKey,
       waypointId: state.waypointId,
+      mtr: mtr.status(),
       guideT: state.guideT,
       playing: state.playing,
       live,

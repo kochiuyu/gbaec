@@ -46,9 +46,36 @@ Hang, about 97 m. Choose **Lift to Platforms** and step out, then turn
 left or right to explore either side of the island. Return to the lift
 and choose **Lift to Concourse** to go back. Heng On also offers **Exit C**.
 
-The lift changes levels immediately. Fare payment, trains, boarding and shop
-interiors are omitted. These walks are for exploration and may include private
-areas. Directions and shuttle planning still cover CUHK.
+The lift changes levels immediately. Fare payment and shop interiors are
+omitted. These walks are for exploration and may include private areas.
+Directions and shuttle planning still cover CUHK.
+
+### Ride between stations
+
+From the platform, choose a direction toward **Wu Kai Sha Station** or
+**Tai Shui Hang Station**. You can also select **Ground view → Ride MTR**
+at any of the four station views to start on the island. Choosing a train
+skips the wait and places you at an open door. Select **Board train** to
+depart. Drag to look around the carriage or through the windows.
+
+The train stops at every station. Use **Get off** to resume walking along
+the platform toward the lift, or continue to the next station. **Skip to
+next stop** advances just one leg. You can also return to the map mid-ride.
+On a keyboard, **E** activates the first available action.
+
+The model runs two independent eight-car shuttles on the four-station
+section. Each reverses on its own track at the edge of this simulation.
+Tai Shui Hang is the limit of the model. Real Tuen Ma Line services continue
+beyond it. The running times, turnbacks, car lengths and door spacing are
+illustrative. This is an interactive ride with a fixed standing position in
+the carriage. The train waits for your choice at each stop.
+
+The track mesh and moving carriages share the same smoothed alignments
+and viaduct gradient in [tuen-ma-line.js](tuen-ma-line.js). Track centres
+ease onto parallel tangents along the platform edges. The four sets of
+doors on each car use the platform gate spacing in
+[station-walks.js](station-walks.js). The platform remains a hard walking
+boundary. Boarding and alighting transfer you across the gap.
 
 ## Sources
 
