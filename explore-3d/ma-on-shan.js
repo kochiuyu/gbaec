@@ -3,6 +3,7 @@
  * See tools/bake_ma_on_shan.py for the three source building layers.
  */
 import * as THREE from 'three';
+import { addStationWalks, stations } from './station-walks.js';
 import survey from './data/ma-on-shan.json' with { type: 'json' };
 import inland from './data/ma-on-shan-town.json' with { type: 'json' };
 import links from './data/ma-on-shan-bridges.json' with { type: 'json' };
@@ -1028,8 +1029,7 @@ function subwayEntrance(deck, lights, [kind,a,b]) {
   along([a,b],4,(x,z)=>lights.face(rectangle(x,z,2.6,.24,yaw),street+3.56,0xffffef));
 }
 
-// Shallow concourse bays off the public throughway. The fare gates and
-// machines are set back from its walkable edges, clear of every turn.
+// The paid passage meets the hall at its open side.
 function concourse(deck,lights,[a,b,width,side],floor,top) {
   const yaw=Math.atan2(b[1]-a[1],b[0]-a[0]);
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -1045,22 +1045,11 @@ function concourse(deck,lights,[a,b,width,side],floor,top) {
   // At Wu Kai Sha the Lake Silver gallery meets this hall side-on.
   // Keep the full width of the transverse passage clear on both sides.
   const run=len-(b[0]>4000 ? 2.65 : 0);
-  for (const sign of [-1,1]) {
-    box(run/2,sign*(width-.18),run,.38,0,height,brick);
-    box(run/2,sign*(width-.4),run,.12,.18,2.65,sign===1 ? 0x3e5660 : 0xaabec3);
-    for (let u=.65;u<run-.25;u+=3.4) {
-      box(u,sign*(width-.48),.48,.56,0,height,brick);
-      box(u,sign*(width-.48),.55,.63,0,.31,metal);
-    }
-  }
-  for (let i=-4;i<=4;i++) {
-    const u=len/2+i;
-    box(u,3.18,.33,1.58,0,.12,steel);
-    box(u,3.18,.26,1.52,.12,1,metal);
-    box(u,2.4,.15,.07,.64,.76,0x6bd7a7);
-    box(u,3.18,.27,1.54,1,1.09,0x263e49);
-    box(u,2.68,.19,.34,1.09,1.12,0xeabd43);
-    if (i<4) box(u+.5,3.08,.73,.11,.48,1.02,0xb12140);
+  box(run/2,.18-width,run,.38,0,height,brick);
+  box(run/2,.4-width,run,.12,.18,2.65,0xaabec3);
+  for (let u=.65;u<run-.25;u+=3.4) {
+    box(u,.48-width,.48,.56,0,height,brick);
+    box(u,.48-width,.55,.63,0,.31,metal);
   }
   for (let i=-1;i<=1;i++) {
     const u=len/2+1.3*i;
@@ -1082,7 +1071,6 @@ function concourse(deck,lights,[a,b,width,side],floor,top) {
   // Dark ribbed tactile paving branches from the passage to the gates.
   for (const v of [-.12,0,.12]) {
     box(len/2,v,len,.09,.02,.035,0x4c5154);
-    box(len/2+v,1.18,.09,2.36,.02,.035,0x4c5154);
   }
 }
 
@@ -1128,19 +1116,7 @@ function addSubways(tiles,deck,lights) {
     deck.panel(p,q,street,street+.82,0xa7b8a1);
     deck.panel(p,q,street+.82,street+1.13,0x698950);
   }
-  const yaw=Math.atan2(c[1][1]-c[0][1],c[1][0]-c[0][0]);
-  const back=[-2.5,2.5].map(v=>offset(c,v)[1]).map(([x,z])=>
-    [x+1.6*Math.cos(yaw),z+1.6*Math.sin(yaw)]);
-  deck.panel(...back,street,street+4,0x566e78);
-  for (const v of [-2,-1,0,1,2]) {
-    const [x,z]=offset(c,v)[1];
-    const r=rectangle(x+.71*Math.cos(yaw),z+.71*Math.sin(yaw),1.4,.28,yaw);
-    deck.sides(r,street,street+1,0xa7b2b6);
-    deck.face(r,street+1,0x334352);
-  }
-  const end=[c[1][0]+1.6*Math.cos(yaw),c[1][1]+1.6*Math.sin(yaw)];
-  ribbon(deck,[c[1],end],-2.5,2.5,.44,path);
-  ribbon(deck,[c[0],end],-2.6,2.6,4.5,pearl);
+  ribbon(deck,c,-2.6,2.6,4.5,pearl);
   along(c,4,(x,z,yaw)=>lights.face(rectangle(x,z,3.5,.32,yaw),street+3.99,0xfffbed));
 }
 
@@ -1252,6 +1228,7 @@ function addBridges(town,deck) {
   }
   for (const hall of links.halls.slice(0,2)) concourse(deck,lighting,hall,upper,soffit);
   addSubways(tiles,deck,lighting);
+  addStationWalks(deck,tiles,lighting);
   tiles.finish(true);
   lighting.finish(true);
   for (const line of links.stairs) stair(deck,line);
@@ -1315,7 +1292,9 @@ function addTuenMaLine(deck) {
     track(-2.22,2.22,9.6,0x666865);
     for (const rail of [-.72,.72]) track(rail-.12,rail+.12,9.74,silver);
     along(line,35,(x,z,yaw) => {
-      if (nearLine(x,z,links.exitC,4)) return;
+      if (nearLine(x,z,links.exitC,4)
+          || stations.some(r=>nearLine(x,z,[r.gate,r.lift],5))
+          || nearLine(x,z,[links.exitC[1],stations.find(r=>r.id==='heng-on-station').lift],4)) return;
       if ([...inland.bridges,...links.links,...links.stairs].some(r=>nearLine(x,z,r,4.8))) return;
       const cap=LEVEL+7+rise(x);
       deck.sides(rectangle(x,z,2,1.5,yaw),LEVEL,cap+.1,concrete);

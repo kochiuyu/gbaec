@@ -2,6 +2,7 @@
  * frame until the final group transform. See TOLO.md for source coverage. */
 import * as THREE from 'three';
 import data from './data/tolo-harbour.json' with { type: 'json' };
+import { stationWalks } from './station-walks.js';
 import { batch, offset, oval, rectangle, ridgeHeight, townWalks, windows } from './ma-on-shan.js';
 
 const { terrain: [points, triangles], relief, cycle, promenade } = data;
@@ -178,7 +179,7 @@ export function harbourStart(x,z,limit=45,storey) {
     // Snap to the actual candidate surface, preserving its facing direction.
     const height = a[2]+k*(c[2]-a[2]);
     if (storey!=null && Math.abs(height-storey)>.45) continue;
-    const h=harbourFloor(e,s,x>2500 ? height : undefined);
+    const h=harbourFloor(e,s,x>1280 ? height : undefined);
     if (h==null || (storey!=null && Math.abs(h-storey)>.45)) continue;
     for (const sign of [1,-1]) {
       const de=sign*dx/len, ds=sign*dz/len;
@@ -1247,6 +1248,7 @@ export function addNorthHarbour(parent,project,scale) {
   pavement.clear();
   // Underground floors support walking but are hidden from aerial picking.
   for (const quad of townWalks) indexPath(quad,quad[0][2]>=4);
+  for (const quad of stationWalks) indexPath(quad,false);
   const district=new THREE.Group();
   district.name='tolo-north-bank';
   // These are already district-wide material batches. Do not copy them

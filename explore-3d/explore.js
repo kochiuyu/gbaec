@@ -52,6 +52,7 @@ import {
 import { createScienceParkLandmarks } from './landmarks/science-park.js';
 import * as ScienceParkModule from './landmarks/science-park.js';
 import { harbourViews, maOnShanViews, taiPoEstates } from './harbour-views.js';
+import { stations, stationLift } from './station-walks.js';
 import { harbourHeight, harbourStart, harbourFloor } from './tolo-harbour.js';
 import { createCampusCoastline } from './campus-coastline.js?shore=2';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
@@ -553,6 +554,9 @@ const offshore = (x,z) => x > EXTENT.maxX || z < PAK_SOUTH || (x < EXTENT.minX &
 const northGround = (x,z) => .55*harbourHeight(...sceneToSurvey(x,z));
 // Beyond the old campus boundary, constrain steps to the actual waterfront
 // surfaces. Choose by position so a walker can cross the seam both ways.
+// The eastern district is modelled in survey metres, then scaled as a
+// group. Scale the eye too, otherwise it is almost 3 m above the tiles.
+const walkEye = x => x > EXTENT.maxX ? .55*EYE : EYE;
 const harbourWalk = (x,z) => x > EXTENT.maxX || z < EXTENT.minZ + 8;
 const raycaster = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
@@ -1197,6 +1201,7 @@ let compassAngle;
 const compass = document.querySelector('#map-north svg');
 const walkPicker = document.getElementById('walk-picker');
 const walkPreset = document.getElementById('walk-preset');
+const gateStart = document.getElementById('walk-gates');
 const walkPrompt = document.getElementById('walk-prompt');
 const walkHint = 'Tap a path to explore at ground level, or start from one of these locations.';
 
@@ -1213,6 +1218,9 @@ function picking(on) {
   if (on) {
     const wp = walkLandmark();
     write(walkPreset, wp.id === 'station' ? 'University Station' : wp.harbour?.walkName || wp.title);
+    const station = stations.find(r=>r.id===wp.id);
+    gateStart.hidden = !station;
+    if (station) write(gateStart, 'Start at fare gates');
     write(walkPrompt, walkHint);
     walkPreset.focus({ preventScroll: true });
   }
@@ -1234,12 +1242,12 @@ function syncTools() {
 function harbourPose(start) {
   const {e,s,h,de,ds} = start;
   const [x,z] = surveyToScene(e,s);
-  const y = h*.55 + EYE;
+  const y = h*.55 + walkEye(x);
   // On the bridge look uphill toward the tower rather than out to sea.
   const towardTower = Math.hypot(e+2480,s+1624)<10;
   const dir = towardTower && de>0 ? -1 : 1;
   // Look down the flight on entry so the first treads are in frame.
-  const pitch = towardTower ? .11 : start.descent ? start.descent-.14 : 0;
+  const pitch = towardTower ? .11 : start.descent ? start.descent-.14 : start.pitch || 0;
   return {pos:[x,y,z],look:[x+de*dir,y+pitch,z+ds*dir],fov:65};
 }
 
@@ -1986,7 +1994,7 @@ function protectCamera() {
   const p = camera.position;
   if (isInteriorView() && stationFloor(p.x, p.z)) return;
   const walking = state.mode === 'walk' && !state.flying;
-  const minimum = ((walking && harbourWalk(p.x,p.z)) || offshore(p.x,p.z)) ? northGround(p.x,p.z)+(walking ? EYE : .8)
+  const minimum = ((walking && harbourWalk(p.x,p.z)) || offshore(p.x,p.z)) ? northGround(p.x,p.z)+(walking ? walkEye(p.x) : .8)
     : walking ? surfaces.terrain(p.x, p.z) + EYE : surfaces.cameraFloor(p.x, p.z);
   if (p.y >= minimum) return;
   p.y = minimum;
@@ -1996,7 +2004,7 @@ function protectCamera() {
 
 function floorHeight(x, z, yHint) {
   if (state.sceneKey === 'route' && harbourWalk(x,z)) {
-    const h = harbourFloor(...sceneToSurvey(x,z),(yHint-EYE)/.55);
+    const h = harbourFloor(...sceneToSurvey(x,z),(yHint-walkEye(x))/.55);
     if (h != null) return h*.55;
     // The older promenade continues ~550 metres north of the campus DEM.
     return surfaces.height(x,z,Infinity,'promenade');
@@ -2023,14 +2031,14 @@ function floorHeight(x, z, yHint) {
 function tryWalk(eye, next) {
   const floor = floorHeight(next.x, next.z, eye.y);
   if (blocked(eye, next, floor)) return false;
-  eye.set(next.x, floor + EYE, next.z);
+  eye.set(next.x, floor + walkEye(next.x), next.z);
   return true;
 }
 
 function blocked(from, to, floor) {
   if (!Number.isFinite(floor)) return true;
   if (state.sceneKey === 'route') {
-    const feet = from.y - EYE;
+    const feet = from.y - walkEye(from.x);
     if (Math.abs(floor - feet) > 0.42) return true;
     if (harbourWalk(to.x,to.z)) return false;
     if (!surfaces.headroom(to.x, to.z, floor, floor + EYE)
@@ -2084,7 +2092,7 @@ function stepWalk(dt) {
     const floor = floorHeight(camera.position.x, camera.position.z, camera.position.y);
     if (!Number.isFinite(floor)) return;
     if (state.sceneKey === 'route') {
-      camera.position.y = floor + EYE;
+      camera.position.y = floor + walkEye(camera.position.x);
     } else {
       const dy = floor + EYE - camera.position.y;
       camera.position.y = Math.abs(dy) < .001 ? floor + EYE : camera.position.y + dy * Math.min(1, dt * 8);
@@ -2124,6 +2132,35 @@ function moveWalker(eye, dx, dz) {
 const passageCard = document.getElementById('passage-card');
 let shownHall, shownLift;
 function updatePassage() {
+  const eye=runtime.camera.position;
+  const stop=state.mode==='walk' && state.sceneKey==='route' && harbourWalk(eye.x,eye.z)
+    && stationLift(...sceneToSurvey(eye.x,eye.z),(eye.y-walkEye(eye.x))/.55);
+  if (stop) {
+    if (shownLift===stop) return;
+    shownLift=stop;
+    shownHall=null;
+    if (groundInput?.locked()) groundInput.release();
+    passageCard.hidden=false;
+    write(passageCard.querySelector('strong'), () => t('Station lift')+' · '+t(stop.name));
+    write(passageCard.querySelector('span'), 'Choose a level');
+    const choices=passageCard.querySelector('div');
+    choices.replaceChildren();
+    for (const target of stop.targets) {
+      const button=document.createElement('button');
+      button.type='button';
+      write(button, () => t('Lift to ')+t(target.name));
+      button.onclick=()=>{
+        if (shownLift!==stop || state.mode!=='walk') return;
+        state.keys.clear();
+        groundInput.stopStick();
+        setCameraPose(harbourPose(target.arrival),{updateControls:false});
+        els.viewport.focus({preventScroll:true});
+        updatePassage();
+      };
+      choices.append(button);
+    }
+    return;
+  }
   const {current, lift} = state.mode === 'walk' && state.sceneKey === 'route'
     ? passages.locate(runtime.camera.position, EYE) : {};
   if (current === shownHall && lift === shownLift) return;
@@ -2210,6 +2247,10 @@ function bindUi(routesData) {
   for (const action of ['in','out','north','tilt']) {
     document.getElementById('map-' + action).addEventListener('click', () => adjustMap(action));
   }
+  gateStart.addEventListener('click', () => {
+    const station=stations.find(r=>r.id===walkLandmark().id);
+    if (station) setMode('walk',{harbour:station.entrance});
+  });
   walkPreset.addEventListener('click', () => setMode('walk'));
   document.getElementById('walk-centre').addEventListener('click', () => {
     const rect = runtime.renderer.domElement.getBoundingClientRect();
@@ -2408,6 +2449,10 @@ function bindInput() {
     }
     if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.target.closest('input,textarea,select,[contenteditable]')) return;
     if (state.mode === 'walk') {
+      if (ev.code==='KeyE' && shownLift?.targets && !ev.repeat) {
+        passageCard.querySelector('button')?.click();
+        return;
+      }
       if (ev.code === 'KeyM' && !ev.repeat && canvas.requestPointerLock) {
         if (groundInput.locked()) groundInput.release();
         else document.getElementById('mouse-look').click();

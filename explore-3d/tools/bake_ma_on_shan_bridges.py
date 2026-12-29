@@ -4,6 +4,7 @@ Run with Shapely 2 after baking the town. Coordinates and references are in
 MA-ON-SHAN-TOWN.md. A single union keeps internal rails out of junctions.
 """
 import json
+import math
 from pathlib import Path
 
 from shapely import get_parts
@@ -94,6 +95,33 @@ def hall_area(entries):
                         for a,b,width,_ in entries])
 
 
+# Platform axes follow the space between the two surveyed tracks, ordered
+# with the halls above. Distances are measured from the station roof centre.
+# MTR plans supply the relative lift positions, not shaft survey coordinates.
+def station(key, hall, x, z, yaw, offset, extent, shaft, floor, platform):
+    c, s = math.cos(yaw), math.sin(yaw)
+    def at(u):
+        return [round(x+c*u-s*offset,3), round(z+s*u+c*offset,3)]
+    ends = [at(-extent), at(extent)]
+    gate = LineString([at(-130), at(130)]).intersection(LineString(hall[:2]))
+    assert gate.geom_type == 'Point'
+    return dict(id=key+'-station', gate=coords(gate)[0], lift=at(shaft),
+                ends=ends, floor=floor, platform=platform)
+
+
+stations = [
+    station('ma-on-shan', halls[0], 2792,1151,-.301,.15,87,13,10.5,19.15),
+    station('wu-kai-sha', halls[1], 4054,668,-.227,.6,77,-26,10.5,19.15),
+    station('heng-on', halls[2], 2188,1959,-1.232,.6,86,58,.38,14.75),
+    station('tai-shui-hang', halls[3], 1885,2947,-1.121,1.35,90,-9,.38,14.75),
+]
+
+
+def paid(entries):
+    return unary_union([LineString([r['gate'],r['lift']]).buffer(3.4, cap_style='square')
+                        for r in entries])
+
+
 def lower_level():
     stairs = []
     openings = []
@@ -107,7 +135,7 @@ def lower_level():
     # the same footprints from the land and the subway ceiling.
     holes = unary_union(openings)
     assert len(get_parts(holes)) == len(stairs)
-    floor = outline(routes, 2).union(hall_area(halls[2:])).difference(holes)
+    floor = outline(routes, 2).union(hall_area(halls[2:])).union(paid(stations[2:])).difference(holes)
     assert len(get_parts(floor)) == 2 and all(not p.interiors for p in get_parts(floor))
     return dict(routes=routes, approaches=stairs,
                 holes=[coords(p.exterior)[:-1] for p in openings],
@@ -117,7 +145,7 @@ def lower_level():
 
 def bake():
     routes = bridges + links
-    upper_halls = hall_area(halls[:2])
+    upper_halls = hall_area(halls[:2]).union(paid(stations[:2]))
     deck = outline(routes, 2).union(upper_halls)
     entrances = outline(stairs, 1.66)
     # Keep the stairwell open at the high end, with no fascia or guardrail
@@ -138,7 +166,7 @@ def bake():
                 cuts[f'{group}-{i}'] = lines(poly.boundary.difference(openings))
     inside = unary_union(footprints).buffer(.12)
     # Indoor sections at the station and Ma On Shan Plaza use tiled walls.
-    interior = inside.union(outline([links[0], links[7], links[9]], 2.14))
+    interior = inside.union(upper_halls.buffer(.1)).union(outline([links[0], links[7], links[9]], 2.14))
     slabs = [[coords(p.exterior)[:-1], [coords(h)[:-1] for h in p.interiors]]
              for p in get_parts(deck)]
     assert len(slabs) == 2
@@ -148,7 +176,7 @@ def bake():
         [approaches[5][1], [1770.3,3034], [1767.7,3031.8], [1780.9,3012.3],
          [1814.5,2948.9], [1816.5,2945.9], [1819.6,2947.6], approaches[8][1]],
     ]
-    return dict(lower=lower_level(), halls=halls, landings=landings,
+    return dict(lower=lower_level(), halls=halls, landings=landings, stations=stations,
                 exitC=[[2226.7,1852.5], [2217.6,1878]],
                 links=links, stairs=stairs, slabs=slabs, cuts=cuts,
                 gallery=lines(walls.intersection(interior)),

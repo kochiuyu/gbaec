@@ -37,9 +37,18 @@ then select the station name. Follow the dark floor strip through the public hal
   [Wu Kai Sha](?view=wu-kai-sha-station) start upstairs. Walk past the gates
   for the shopping galleries, or turn around for the footbridges.
 
-Paths, galleries and stairs are exploratory. They may include private areas.
-The model stops at the fare line and omits lifts, platforms, trains and shop
-interiors. Directions and shuttle planning still cover CUHK.
+### From the fare gates to the platforms
+
+At any of the four stations, select **Ground view → Start at fare gates**
+for a direct start. Walk forward through the wide gate with green lights.
+Follow the dark strip into the open lift. The walk is longest at Tai Shui
+Hang, about 97 m. Choose **Lift to Platforms** and step out, then turn
+left or right to explore either side of the island. Return to the lift
+and choose **Lift to Concourse** to go back. Heng On also offers **Exit C**.
+
+The lift changes levels immediately. Fare payment, trains, boarding and shop
+interiors are omitted. These walks are for exploration and may include private
+areas. Directions and shuttle planning still cover CUHK.
 
 ## Sources
 
@@ -94,7 +103,22 @@ include [Ma On Shan gates](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_ga
 [Tai Shui Hang Exit A](https://commons.wikimedia.org/wiki/File:Tai_Shui_Hang_Station_Exit_A_2025_10_part1.jpg)
 and [Tai Shui Hang concourse](https://commons.wikimedia.org/wiki/File:Tai_Shui_Hang_Station_concourse_2025_10_part2.jpg).
 
+Platform references include [Ma On Shan](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Station_platforms_2021_07_part1.jpg),
+[Heng On](https://commons.wikimedia.org/wiki/File:Heng_On_Station_platforms_2025_10_part1.jpg),
+[Tai Shui Hang](https://commons.wikimedia.org/wiki/File:Tai_Shui_Hang_Station_platforms_2025_10_part2.jpg)
+and two views of Wu Kai Sha
+([island](https://commons.wikimedia.org/wiki/File:Wu_Kai_Sha_Station_platforms_2025_10_part1.jpg),
+[canopy](https://commons.wikimedia.org/wiki/File:Wu_Kai_Sha_Station_platforms_2025_10_part4.jpg)).
+
 ## Geometry and limits
+
+The platform axes follow the station roofs and tracks. The paid corridors,
+gate spacing, lift positions, platform widths and vertical separations are
+estimates. The model simplifies each journey to one open gate lane and
+one lift connecting the concourse and island. Heng On’s separate Exit C
+uses an intermediate landing on the same lift in this model. The photos
+guide the column colours, floor markings, lighting and platform barriers.
+The four stations use the same 1.62 m eye height in local metres.
 
 For the lower walks, the MTR plans establish the station connections and
 fare boundaries. Passage centrelines follow OSM ways 41888466, 407671787–88,
