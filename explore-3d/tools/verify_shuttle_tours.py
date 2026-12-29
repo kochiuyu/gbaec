@@ -1386,6 +1386,12 @@ def verify_tolo_harbour(page, press):
                            [2689,895,9.43],[2661,875,8.75]]) {
         if (!(Math.abs(level(waterfront,x,z)-h)<.02)) throw Error('Ma On Shan Park '+[x,z]);
       }
+      const {terminalWalks}=await import('./sai-sha.js');
+      for(const [u,v,h] of [[-28,20,4.34],[-28,-20,4.34],[-18.3,-28.31,7.39],[15,28.91,7.39],
+          [1,52,9.96],[70,11.12,29.22]]) {
+        const [e,s]=at([u,v]);
+        if (!(Math.abs(level(districts,e,s)-h)<.05)) throw Error('Sai Sha Road '+[u,v]);
+      }
       // The western loop, both carriageways and their approaches should
       // all be asphalt, including where they used to end in grass.
       if (onChun.stripes.length!==12 || onChun.crossings.length!==7 ||
@@ -1457,6 +1463,7 @@ def verify_tolo_harbour(page, press):
         ...levelWalk([links.exitC,...links.landings,...squareRoutes,...poolWalks],4.44),
         ...levelWalk(onChun.crossings,4.4),
         ...levelWalk(onChun.walks,4.45),
+        ...levelWalk(terminalWalks,4.42),
         ...levelWalk(parkPaths,4.44),
         ...levelWalk(mazePaths,4.92),
         ...gardenSteps.map(r=>[r,4.44,4.92]),

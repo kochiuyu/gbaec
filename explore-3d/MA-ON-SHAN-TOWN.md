@@ -382,3 +382,24 @@ stops outside the paid enclosure.
   leaving approximately 1.8 m clear. Rise, wall sections, ramp grade and
   step counts are estimates. These are virtual walks, not certification
   of an accessible route.
+
+### Sai Sha Road at Ma On Shan Station
+
+* [Station street view](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Station_Sai_Sha_Road.jpg)
+  shows the ribbed eave, green fascia, terracotta and white mechanical
+  bays, roadside palms and white footbridge cladding.
+* [View from the bridge](https://commons.wikimedia.org/wiki/File:HK_STD_MOS_馬鞍山站_Ma_On_Shan_MTR_Station_bridge_view_January_2023_Px3.jpg)
+  shows the curb lane, shelter profile, barrier and bus access. Boarding
+  locations follow OpenStreetMap nodes 2640715103–07 and 4337103516–21.
+  Each group shares cover in the model. The exact number of individual
+  canopy modules is uncertain. Street furniture is representative.
+* [Ma On Shan Town Centre Public Transport Interchange](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Town_Centre_Public_Transport_Interchange_2025.jpg)
+  shows concrete piers, islands, overhead beams, ducting and railings.
+  The sheltered roads follow the mapped aisles within way 1258961127.
+  Exact pier spacing and walking lines are approximations. The ground
+  floor opening in MOSTown ends below the existing upper gallery.
+* [The road generator](tools/bake_sai_sha.py) uses station metres from
+  [the podium transform](ma-on-shan-centre.js) and Shapely 2. Through
+  roads, ramps, boarding bays and the private drive under the tracks
+  form a single polygon network. Aerial checks use the Lands Department
+  zoom 19 mosaic. The station and both malls conceal parts of the road.

@@ -330,7 +330,7 @@ export function centreTowers(town,deck,blocks,batch,makeMap) {
 // Floor ribbons follow the actual podium perimeter, including the
 // rounded west end at MOSTown. Split the glass at structural piers.
 // The route builder supplies the clipped gallery walls independently.
-export function centreShopfront(deck,id,ring,top,low,high) {
+export function centreShopfront(deck,id,ring,top,low,high,cityOpening) {
   const plaza=id===194, city=id===22;
   const frame=plaza ? 0xf5f6f2 : city ? 0xcebdab : 0xd4c2af;
   const dark=plaza ? 0x283c4a : city ? 0x2c3337 : 0x55565b;
@@ -350,9 +350,13 @@ export function centreShopfront(deck,id,ring,top,low,high) {
   }
   for(let i=0;i<ring.length;i++) {
     const a=ring[i],b=ring[(i+1)%ring.length];
-    deck.panel(a,b,4,4.8,0x817e75);
-    glazing(a,b,4.8,low-.86,0);
-    deck.panel(a,b,low-.86,low,frame);
+    const opening=city && cityOpening(a,b);
+    for(const [p,q] of opening ? [[a,opening[0]],[opening[1],b]] : [[a,b]]) {
+      deck.panel(p,q,4,4.8,0x817e75);
+      glazing(p,q,4.8,low-.86,0);
+      deck.panel(p,q,low-.86,low,frame);
+    }
+    if(opening) deck.panel(...opening,9.93,low,frame);
     deck.panel(a,b,high,high+1.4,frame);
     if(plaza) {
       deck.panel(a,b,high+1.4,high+3.05,0xcfd2cf);
