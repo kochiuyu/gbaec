@@ -3,11 +3,10 @@
 // in the scenery, but never change tracks under a moving carriage.
 import * as THREE from 'three';
 import inland from './data/ma-on-shan-town.json' with { type: 'json' };
-import { stations, pitch, cars, centre } from './station-walks.js';
+import { stations, centre } from './station-walks.js';
 
 export const stops = stations.slice().sort((a,b)=>a.gate[0]-b.gate[0]);
 export const rise = x => 4.4*THREE.MathUtils.smoothstep(x,2270,2540);
-export const carLength = pitch*4;
 export const trackOffset = 6.34;
 export const forward = r => Math.sign(Math.cos(r.yaw));
 

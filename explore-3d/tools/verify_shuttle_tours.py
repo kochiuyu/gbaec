@@ -1550,17 +1550,20 @@ def verify_mtr(page, press):
     """Exercise the rendered controls and use simulation time for the six running legs."""
     page.evaluate("""async ()=>{
       const {stops,lines,forward,trackOffset}=await import('./tuen-ma-line.js');
-      const {doorAt,cars,centre}=await import('./station-walks.js');
+      const {doorAt,cars,centre,doorCount,nearestDoor,carLength,poleOffsets,carCentre}=await import('./station-walks.js');
       const {harbourFloor}=await import('./tolo-harbour.js');
       for (const line of lines) for (const [i,r] of stops.entries()) {
-        for (let k=0;k<cars*4;k++) {
+        for (let k=0;k<doorCount;k++) {
           const along=doorAt(k), p=line.sample(line.marks[i]+along);
           const [u,v]=r.local([p.x,p.z]);
-          if (Math.abs(u-centre(r)-forward(r)*along)>.02 ||
+          if (doorCount!==40 || nearestDoor(along)!==k || u<r.start+1 || u>r.end-1 ||
+              Math.abs(u-centre(r)-forward(r)*along)>.02 ||
               Math.abs(v-forward(r)*line.side*trackOffset)>.02 ||
               Math.abs(p.y-r.platform)>.01) throw Error('Door mismatch '+r.id+' '+k);
         }
       }
+      const T=await import('three');
+      const root=mapRuntime.scene.getObjectByName('Tuen Ma Line');
       const info=()=>__explore.getState().mtr;
       const viewAt=(r,along,across)=>{
         const sign=forward(r);
@@ -1573,6 +1576,33 @@ def verify_mtr(page, press):
         frame();
       };
       window.railTest={
+        clearance(i,dir){
+          // Check the rendered mesh, independently of the walking boundary.
+          // A hanging grip across the doorway clears the eye but not a tall
+          // passenger. Also require a clear lane either side of the poles.
+          const r=stops[i], side=-dir*forward(r);
+          root.updateWorldMatrix(true,true);
+          const p=(x,v,h)=>{
+            const [e,s]=r.at(centre(r)+forward(r)*x,side*v);
+            return root.parent.localToWorld(new T.Vector3(e,r.platform+h,s));
+          };
+          const ray=new T.Raycaster();
+          const clear=(a,b,key)=>{
+            const d=b.sub(a);
+            ray.far=d.length();
+            ray.set(a,d.normalize());
+            const hit=ray.intersectObject(root,true)[0];
+            if(hit) throw Error('MTR obstruction '+[r.id,key,hit.object.name]);
+          };
+          for(const h of [.32,1.62,2]) {
+            const end=cars*carLength/2-.86;
+            for(const v of [-.39,.39]) clear(p(-end,trackOffset+v,h),p(end,trackOffset+v,h),'aisle');
+            for(let j=0;j<doorCount;j++) {
+              const x=doorAt(j);
+              clear(p(x,3.15,h),p(x,trackOffset,h),j);
+            }
+          }
+        },
         crossing(){
           // Advance the assisted walk and reject any jump across the gap.
           const start=cam.position.clone();
@@ -1612,25 +1642,27 @@ def verify_mtr(page, press):
             const yaw=state.yaw+(sign===1?Math.PI/2:Math.PI);
             state.yaw=yaw;
             state.stick.z=1;state.stick.run=true;
-            for(let i=0;i<(sign===1?65:130);i++){
+            for(let i=0;i<(sign===1?85:170);i++){
               const before=cam.position.clone();
               stepWalk(.15);
-              advanceFrame(200);
+              advanceFrame(145);
               const now=info();
+              if (Math.abs(now.across)<.31 && poleOffsets.some(x=>Math.abs(now.along-carCentre(now.carriage-1)-x)<.32))
+                throw Error('Passed through centre handrail');
               if(now.stage!=='riding'||!Number.isFinite(cam.position.y) ||
                  before.distanceTo(cam.position)>4.25) throw Error('Lost moving carriage '+JSON.stringify([now,i,before.distanceTo(cam.position)]));
               visited.add(now.carriage);
             }
             state.stick.z=0;state.stick.run=false;
             if(cam.position.distanceTo(start)<200 || info().carriage!==(sign===1?8:1) ||
-               Math.abs(info().along)>73 || Math.abs(info().along)<72.5) throw Error('Cab boundary '+JSON.stringify([info(),cam.position.distanceTo(start)]));
+               Math.abs(Math.abs(info().along)-(carLength*cars/2-.81))>.08) throw Error('Cab boundary '+JSON.stringify([info(),cam.position.distanceTo(start)]));
           }
           if(visited.size!==cars)throw Error('Missed gangway');
         },
         walkOff(){
           const r=stops[3];
           viewAt(r,1,0);walk(doorAt(0)-info().along);
-          viewAt(r,0,1);walk(3);
+          viewAt(r,0,1);walk(2.83-info().across);
           const [x,z]=sceneToSurvey(cam.position.x,cam.position.z);
           const [u,v]=r.local([x,z]);
           if (info().stage!=='platform' || Math.abs(u-centre(r)-forward(r)*doorAt(0))>.08 ||
@@ -1676,6 +1708,7 @@ def verify_mtr(page, press):
         act(key)
         act('cancel')
         act(key)
+        page.evaluate('([i,d])=>railTest.clearance(i,d)', [origin,direction])
         act('board')
         for n in range(1,4):
             dest=origin+direction*n
@@ -1709,7 +1742,7 @@ def verify_mtr(page, press):
     press('[data-mode="orbit"]')
     page.evaluate('frame(); delete window.railTest')
     assert page.locator('#mtr-card').is_hidden()
-    print('MTR trains passed six running legs, 256 doors, eight moving carriages, boarding, alighting, continuation and map return')
+    print('MTR trains passed six running legs, 320 doors, eight moving carriages, boarding, alighting, continuation and map return')
 
 
 def verify(browser, port, mobile):

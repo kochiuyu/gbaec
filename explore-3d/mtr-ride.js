@@ -1,13 +1,12 @@
 import { createTrains } from './mtr-trains.js';
-import { stops, forward, trackOffset, carLength } from './tuen-ma-line.js';
-import { centre, doorAt, cars, pitch } from './station-walks.js';
+import { stops, forward, trackOffset } from './tuen-ma-line.js';
+import { centre, doorAt, cars, carLength, carCentre, doorCount, nearestDoor, poleOffsets, hasOpenBay, pitch } from './station-walks.js';
 import { t, write } from './language.js';
 
 const last=stops.length-1;
 const title=i=>t(['Tai Shui Hang Station','Heng On Station','Ma On Shan Station','Wu Kai Sha Station'][i]);
 const clip=(n,a,b)=>Math.max(a,Math.min(n,b));
 
-const nearestDoor=x=>clip(Math.floor(x/pitch)+2*cars,0,4*cars-1);
 const halfLength=cars*carLength/2;
 const aisle=.54, doorway=.55, strip=trackOffset-3.15;
 const turn=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
@@ -24,7 +23,7 @@ function landing(r,side,door,faceLift=false) {
   return {e,s,h:r.platform,de:-sign*Math.sin(r.yaw),ds:sign*Math.cos(r.yaw),pitch:-.1};
 }
 export function platformStart(r) {
-  return landing(r,r===stops[last]?1:-1,2*cars,true);
+  return landing(r,r===stops[last]?1:-1,doorCount/2,true);
 }
 
 export function createRide(town,{state,camera,locate,stand,look,release}) {
@@ -168,9 +167,19 @@ export function createRide(town,{state,camera,locate,stand,look,release}) {
   }
   // Allow space for shoulders beside the poles, seat ends and jambs.
   // Substeps keep diagonal movement from skipping a closed door.
+  function byPole(x,v) {
+    if (Math.abs(v)>.31) return false;
+    const local=x-carCentre(Math.floor(x/carLength+cars/2));
+    return poleOffsets.some(p=>Math.abs(p-local)<.32);
+  }
   function fits(x,v) {
     if (Math.abs(x)>halfLength-.81) return false;
-    if (Math.abs(v)<=aisle) return true;
+    if (Math.abs(v)<=aisle) return !byPole(x,v);
+    // The side without the three-seat unit has a shorter waist rail.
+    // Its physical side stays the same when the train reverses.
+    const i=Math.floor(x/carLength+cars/2);
+    if (hasOpenBay(i) && -selected.side*v>0 && Math.abs(v)<=.97 &&
+        Math.abs(x-carCentre(i)+pitch/2)<.9) return true;
     const gap=Math.abs(x-doorAt(nearestDoor(x)));
     if (gap<.71 && Math.abs(v)<=1.15) return true;
     return gap<=doorway && v>0 && selected.phase==='stop';
@@ -180,12 +189,14 @@ export function createRide(town,{state,camera,locate,stand,look,release}) {
     const {x,v,yaw}=walker;
     const c=Math.cos(yaw),s=Math.sin(yaw);
     const along=c*dx-s*dz, across=-selected.side*(s*dx+c*dz);
-    // Guide a lengthwise step out of the door recess before the seat
-    // ends. Lateral input still lets a walker approach an open door.
-    const centreStep=Math.abs(across)<.28*Math.abs(along) && Math.abs(v)<=1.15;
-    const b=centreStep ? v-clip(v,-Math.abs(along),Math.abs(along)) : v+across;
-    if (fits(x+along,v)) walker.x=x+along;
-    if (fits(walker.x,b)) walker.v=b;
+    // Ease into the nearer walking lane on lengthwise input. This
+    // passes the split centre stanchions on either side and keeps a
+    // straight line through every gangway. Side steps remain manual.
+    const straight=Math.abs(across)<.28*Math.abs(along) && Math.abs(v)<=1.15;
+    const lane=v<0 ? -.39 : .39;
+    const b=straight ? v+clip(lane-v,-Math.abs(along)*.62,Math.abs(along)*.62) : v+across;
+    if (fits(x,b)) walker.v=b;
+    if (fits(x+along,walker.v)) walker.x=x+along;
     if (walker.v>2.39) return leave();
     if (walker.entering && walker.v<.92) depart();
     follow();
@@ -237,7 +248,8 @@ export function createRide(town,{state,camera,locate,stand,look,release}) {
     const actions=[['exit','Get off',()=>{
       const {x,v}=walker;
       const gate=doorAt(nearestDoor(x));
-      const path=v>1.15 ? [[x,strip]] : [[x,0],[gate,0],[gate,strip]];
+      const lane=v<0 ? -.39 : .39;
+      const path=v>1.15 ? [[x,strip]] : [[x,lane],[gate,lane],[gate,strip]];
       guideThrough('leaving',path,leave);
     }]];
     if (i!==0 && i!==last) actions.push(['continue',()=>t('Continue to')+' '+title(i+selected.dir),()=>{

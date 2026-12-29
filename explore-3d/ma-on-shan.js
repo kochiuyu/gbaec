@@ -106,7 +106,14 @@ export function batch(parent, name, map = null) {
     vertex(b, low, tint);
     indices.push(j, j+1, j+2);
   }
-  return { face, sides, slope, panel, finish };
+  // Arbitrary 3D sections, including vertical and folded surfaces
+  // that cannot be triangulated as horizontal map footprints.
+  function quad(a,b,c,d,tint) {
+    const j=positions.length/3;
+    for (const v of [a,b,c,d]) vertex([v.x,v.z],v.y,tint);
+    indices.push(j,j+1,j+2,j,j+2,j+3);
+  }
+  return { face, sides, slope, panel, quad, finish };
 }
 
 // Survey rings often have narrow returns between banks of windows.
@@ -1343,11 +1350,13 @@ function addTuenMaLine(deck) {
           deck.sides(rect(u,v+sign*.4,8,.14),base+.6+j*.47,base+.71+j*.47,steel);
         }
       }
+      // The end service rooms stop above the platform ceiling where
+      // the full-length island runs underneath (notably Wu Kai Sha).
       const core=rect(sign*(half-9),0,12,8.8);
-      deck.sides(core,base,top+2,pearl);
+      deck.sides(core,Math.max(base,r.platform+4.48),top+2,pearl);
       deck.face(core,top+2,0xb4b8b9);
       for (let i=0;i<5;i++) {
-        deck.sides(rect(sign*(half-9),0,12,8.9),top-5+i*.49,top-4.8+i*.49,steel);
+        deck.sides(rect(sign*(half-9),0,12,8.9),top-1.2+i*.49,top-1+i*.49,steel);
       }
     }
   }
