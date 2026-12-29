@@ -5,6 +5,7 @@
 import { addCentreGardens, centreTowers, centreShopfront, at as centreAt, local as centreLocal } from './ma-on-shan-centre.js';
 import { civicShore, civicTown, civicSquare, squareRoutes } from './ma-on-shan-civic.js';
 import { swimmingComplex, poolTown, poolShore, poolWalks, enclosure } from './ma-on-shan-pool.js';
+import { maOnShanPark, gardenClear } from './ma-on-shan-park.js';
 import { onChunStreet, streetAxes, parkSidewalks } from './on-chun.js';
 import * as THREE from 'three';
 import { stops, tracks, rise } from './tuen-ma-line.js';
@@ -303,19 +304,8 @@ const ACCESS = [
 
 // Ma On Shan Park and smaller gardens towards Tai Shui Hang.
 const PATHS = [
-  [[2753,836],[2752,852],[2748,907]],
-  [[2651,801],[2665,823],[2678,850],[2711,861],[2750,873],[2799,860],[2804,843],[2793,822],[2786,815],[2805,798]],
-  [[2623,801],[2634,806]],
-  [[2634,806],[2658,825],[2666,851],[2659,865],[2642,865]],
-  [[2642,865],[2626,842],[2621,820],[2634,806]],
-  [[2663,843],[2679,873],[2669,891],[2678,912],[2659,932],[2668,952],[2688,957],[2716,948]],
-  [[2678,912],[2691,912],[2704,928],[2714,934]],
-  [[2711,861],[2692,885],[2706,904],[2723,913]],
-  [[2783,942],[2811,928],[2829,906],[2823,884],[2804,878],[2799,861]],
-  [[2777,961],[2790,983],[2803,980],[2815,970],[2833,968],[2838,946],[2830,934],[2829,907]],
   [[2803,878],[2780,893],[2770,918]],
   [[2823,884],[2838,853],[2876,843],[2882,845]],
-  [[2689,964],[2686,978],[2700,1017],[2700,1041]],
   [[2240,1086],[2246,1113],[2250,1132],[2265,1144],[2293,1139],[2311,1145],[2321,1184],[2340,1197],[2371,1185],[2389,1201],[2393,1231],[2412,1247],[2448,1235],[2461,1253]],
   [[2240,1086],[2391,1183],[2450,1214],[2461,1253],[2477,1265]],
   [[2284,1117],[2298,1145],[2310,1193]],
@@ -326,12 +316,6 @@ const PATHS = [
   [[2015,1577],[2041,1593],[2061,1614],[2093,1626],[2111,1621],[2124,1632],[2146,1632],[2165,1609],[2197,1592],[2260,1619]],
   [[2006,1614],[2111,1659],[2156,1687],[2220,1730]],
   [[2114,1624],[2129,1669]],
-  [[2724,790],[2733,800],[2745,807],[2767,807],[2785,798]],
-  [[2736,804],[2718,819],[2711,861]],
-  [[2775,805],[2786,815]],
-  [[2668,952],[2646,961],[2636,962]],
-  [[2691,913],[2700,955],[2689,964]],
-  [[2680,850],[2700,850],[2711,861]],
   [[1902,2061],[1900,2059]],
   [[1983,1966],[2003,1983]],
   [[2220,1730],[2228,1733]],
@@ -806,10 +790,6 @@ function addParks(deck, strip) {
     deck.sides(oval(x,z,.47,.47,0,8), LEVEL+1.5, LEVEL+h, 0x197bba);
     deck.sides(rectangle(x,z,4,.38,0), LEVEL+h-2.4, LEVEL+h-2, 0x258ac2);
   }
-  disc(2747,940,40,40,.21,0x97b96a);
-  disc(2752,873,27,27,.21,0xb6c87d);
-  disc(2644,838,16,26,.25,0x91b45f,-.48);
-  disc(2700,850,12,12,.28,0xd9bea1);
   disc(1940,2008,23,34,.21,0x96bb69,.45);
   for (const line of PATHS) {
     // Ease garden bends while preserving the exact ends at junctions.
@@ -823,15 +803,9 @@ function addParks(deck, strip) {
     walk.push(line.at(-1));
     strip(walk,-1.8,1.8,.33,path);
   }
-  const loop=oval(2747,940,35,35,0,64);
-  ribbon(null,[...loop,loop[0]],-1.7,1.7,.36,path,true);
-  disc(2747,940,37,37,.36,path);
-  disc(2747,940,33,33,.43,0x90b95f);
-  for (let r=22; r>=2; r-=4) {
-    disc(2752,873,r,r,.39+(.01*(22-r)),r%8===6 ? 0xdec59c : 0xac7451);
-  }
+  maOnShanPark({deck,oval,rectangle,ribbon,walks:townWalks});
   // Sitting-out terraces and shelters in the tree belt.
-  for (const [x,z] of [[2691,913],[2810,927],[2700,850],[1971,1960],[2370,1188]]) {
+  for (const [x,z] of [[1971,1960],[2370,1188]]) {
     disc(x,z,7,7,.4,0xd8bda3);
     for (const [a,b] of oval(x,z,3.4,3.4,0,6)) {
       deck.sides(oval(a,b,.23,.23,0,5), LEVEL+.4, LEVEL+4, 0xe9dccc);
@@ -1543,6 +1517,7 @@ function addTrees(town, front, deck) {
   // Clear every planting source, including generated groves, from
   // paths, the roundabout carriageway, lawn and plaza.
   const clear = ([x,z]) => {
+    if(!gardenClear(x,z,nearLine)) return false;
     if(x>2451 && x<2671 && z>806 && z<975) {
       let inside=false;
       for(let i=0,j=enclosure.length-1;i<enclosure.length;j=i++) {
@@ -1573,7 +1548,7 @@ function addTrees(town, front, deck) {
   addCentreGardens({deck:gardens,rectangle,oval,offset,trees:planted},survey.blocks);
   gardens.finish();
   // Lift the crowns above the pavement at pedestrian scale.
-  const streetTrees = inland.trees.filter(awayFromEntries);
+  const streetTrees = inland.trees.filter(p=>awayFromEntries(p) && gardenClear(...p.slice(0,2),nearLine));
   const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.3,4,5),
     new THREE.MeshLambertMaterial({color:0x695545}),streetTrees.length);
   const trunk = new THREE.Matrix4();

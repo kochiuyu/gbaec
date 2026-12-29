@@ -355,3 +355,30 @@ stops outside the paid enclosure.
 * [Entrance](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Swimming_Pool_Entrance_2012.jpg)
   shows the blue masts and radial framing, gold fascia and glass blocks.
   The photo dates from 2012. Exact finishes may have changed.
+
+### Ma On Shan Park and maze
+
+[LCSD layout](https://www.lcsd.gov.hk/en/parks/mosp/layout.html) ·
+[Outdoor facilities](https://www.lcsd.gov.hk/en/parks/mosp/facilities/outdoor.html) ·
+[Park gallery](https://www.lcsd.gov.hk/en/parks/mosp/gallery.html) ·
+[Entrance](https://commons.wikimedia.org/wiki/File:HK_MaOnShanPark_MainEntrance.JPG) ·
+[Maze](https://commons.wikimedia.org/wiki/File:HK_MOS_Park_Adventure_Maze.jpg).
+
+* The central lawn, playgrounds, tai chi canopy, fitness areas, floral
+  planting and mining exhibit follow the official park plan. The aerial
+  image at zoom 19 shows the lawn and maze clearly. Under trees the
+  layout is from the plan and OpenStreetMap. Individual fittings, play
+  equipment, planting and lighting are representative.
+* [Park data](data/ma-on-shan-park.json) is in the local survey frame.
+  The numeric keys in paths, maze and areas refer to OpenStreetMap
+  ways. The lawn path is 554484441. The ticket plaza and civic square
+  connect at 150664501 and 150664576. The short approach across the
+  gate plaza is interpolated from the entrance photo to the pavement
+  around the bridge and bus stop.
+* The raised garden uses the turns and intersections of ways 1194667409
+  and 1194667411–16. The three stairways are the outer ends of ways
+  554493935–37. In the maze list, entries 0–2 continue those lines at
+  the top landing. The planter walls fill the space between paths,
+  leaving approximately 1.8 m clear. Rise, wall sections, ramp grade and
+  step counts are estimates. These are virtual walks, not certification
+  of an accessible route.
