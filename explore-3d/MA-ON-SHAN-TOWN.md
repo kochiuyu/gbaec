@@ -73,17 +73,42 @@ leg. On a keyboard, **E** activates the first available action.
 The model runs two independent eight-car shuttles on the four-station
 section. Each reverses on its own track at the edge of this simulation.
 Tai Shui Hang is the limit of the model. Real Tuen Ma Line services continue
-beyond it. The running times, turnbacks, car lengths and door spacing are
-illustrative. The train waits for your choice at each stop.
+beyond it. The running times and turnbacks are illustrative.
+The train waits for your choice at each stop.
 
 The track mesh and moving carriages share the same smoothed alignments
 and viaduct gradient in [tuen-ma-line.js](tuen-ma-line.js). Track centres
-ease onto parallel tangents along the platform edges. The four sets of
-doors on each car use the platform gate spacing in
+ease onto parallel tangents along the platform edges. The five pairs of
+doors per side on each car share the platform gate positions in
 [station-walks.js](station-walks.js). The platform boundary opens only at
 aligned doors on a stationary train. Each gangway and the walking camera
 interpolate between the same two moving car ends on curves and grades.
-Walking space around seats, poles and door frames is approximate.
+Walk straight to pass the centre poles on the nearer side. Sidestep into the
+standing recess in cars 3 and 6. The automatic exit also follows the aisle
+past the poles before turning across the sill.
+
+### C-Train interior references
+
+Each simulated train represents a **CRRC Changchun C-Train** used on the
+Tuen Ma Line. Other types also run on the real line. Reference photographs
+are linked here and are not loaded by the map.
+
+* [Saloon](https://commons.wikimedia.org/wiki/File:MTR_EWL_C-Train_(9).JPG)
+  and [seating bay](https://commons.wikimedia.org/wiki/File:MTR_EWL_C-Train_(13).JPG)
+  show the pressed metal pans, red pads, split yellow grips, overhead
+  bars, blue loops and dark flooring.
+* [Sliding doors](https://commons.wikimedia.org/wiki/File:MTR_EWL_C-Train_(8).JPG)
+  and [door head](https://commons.wikimedia.org/wiki/File:EWL_C-Train_display1_201707.jpg)
+  show the black seals, rounded window corners and striped edges.
+* [Articulation](https://commons.wikimedia.org/wiki/File:MTR_EWL_C-Train_(5).JPG)
+  shows the grey shrouds, sill plates and lighting over the passage.
+* The [fleet description](https://zh.wikipedia.org/wiki/港鐵屯馬綫中國製列車)
+  gives a 24.136 m intermediate module, 920 mm joint, five door pairs
+  and multipurpose areas in cars 3 and 6. The model repeats that module
+  at the driving ends and uses a common 192 m island length, centred on
+  the previous platform axes. Door pitch, end benches, position of the
+  standing recess and walking clearances are estimates. The screens use
+  plain panels. No passengers or advertising are included.
 
 ## Sources
 

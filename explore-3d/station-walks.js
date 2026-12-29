@@ -2,11 +2,21 @@
 // the island. The same local frame drives doors, collision and lift travel.
 import links from './data/ma-on-shan-bridges.json' with { type: 'json' };
 
-// Eight short cars with four aligned platform doors apiece.
-export const pitch = 4.6;
-export const cars = 8;
+// The Tuen Ma C-Train has a longer gap across each joint than
+// between adjacent doorways within a saloon. Share the same stations
+// along the train for the sliding leaves, fixed gates and walking logic.
+export const cars = 8, bays = 5, carLength = 24.136, pitch = 4.22;
+export const hasOpenBay = i => i===2 || i===5;
+export const poleOffsets = [-1.5,-.5,.5,1.5].map(i=>i*pitch);
+export const doorCount = cars*bays;
 export const centre = r => (r.start+r.end)/2;
-export const doorAt = i => (i-2*cars+.5)*pitch;
+export const carCentre = i => (i-(cars-1)/2)*carLength;
+export const doorAt = i => carCentre(Math.floor(i/bays)) + (i%bays-2)*pitch;
+export function nearestDoor(x) {
+  const i=Math.max(0,Math.min(cars-1,Math.floor(x/carLength+cars/2)));
+  const offset=Math.max(-2,Math.min(2,Math.round((x-carCentre(i))/pitch)));
+  return i*bays+2+offset;
+}
 
 export const stations = links.stations.map(station => {
   const {gate, lift, ends, floor, platform, id} = station;
@@ -14,7 +24,10 @@ export const stations = links.stations.map(station => {
   const c=dx/length, s=dz/length;
   const at=(u,v)=>[gate[0]+c*u-s*v,gate[1]+s*u+c*v];
   const local=([x,z])=>[(x-gate[0])*c+(z-gate[1])*s,(z-gate[1])*c-(x-gate[0])*s];
-  const [start,end]=ends.map(p=>local(p)[0]).sort((a,b)=>a-b);
+  // Extend the original short islands symmetrically along the straight
+  // portion of track, staying beneath the existing station canopies.
+  const middle=(local(ends[0])[0]+local(ends[1])[0])/2;
+  const start=middle-96, end=middle+96;
   const stops=[
     {h:floor, name:'Concourse', direction:-1},
     {h:platform, name:'Platforms', direction:-1},
@@ -149,7 +162,6 @@ export function addStationWalks(deck,tiles,lights) {
     deck.sides(slab,h-1.53,h,0x98999b);
     tiles.face(slab,h,0xe0ddda,[],yaw);
     lights.face(slab,roof,0x848a8b);
-    const bays=cars*4;
     for (const sign of [-1,1]) {
       const v=sign*edge;
       walk(start+.5,end-.5,sign*2,sign*4.16,h);
@@ -163,7 +175,7 @@ export function addStationWalks(deck,tiles,lights) {
         for (const y of [.68,1.27]) deck.panel(at(a,v),at(b,v),h+y,h+y+.06,steel);
       };
       let last=start;
-      for (let i=0;i<bays;i++) {
+      for (let i=0;i<doorCount;i++) {
         const u=centre(station)+doorAt(i);
         fence(last,u-.84);
         last=u+.84;
@@ -173,8 +185,9 @@ export function addStationWalks(deck,tiles,lights) {
           const x=u+side*.87, z=v-sign*.76;
           deck.face([[x-.15,z],[x+.15,z],[x,z+.26*sign]].map(p=>at(...p)),h+.038,0x399c99);
         }
-        box(u-pitch/2,v,.65,.29,h,1.64,silver);
-        lights.face(rect(u-pitch/2,u+pitch/2,v*.78-.13,v*.78+.13),roof-.53,0xfffeed);
+        const a=i ? (u+centre(station)+doorAt(i-1))/2 : start+.5;
+        box(a,v,.65,.29,h,1.64,silver);
+        lights.face(rect(a,i+1<doorCount ? (u+centre(station)+doorAt(i+1))/2 : end-.5,v*.78-.13,v*.78+.13),roof-.53,0xfffeed);
       }
       fence(last,end);
       for (const inset of [.72,1,1.35,2.84]) {
