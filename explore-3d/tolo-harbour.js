@@ -443,8 +443,62 @@ function townscape(deck,beam) {
   }
 }
 
-function streets(deck) {
-  for (const [width,bridge,line] of data.roads) {
+// The divided roads near the park share a paved junction surface.
+// Interior rings preserve medians. Paint ends before each turning mouth.
+function parkRoads(deck) {
+  const {surface,paving,edge,mark}=data.streets;
+  for (const [r,...holes] of data.streets.yards) deck.face(r,4.11,0xb5afa1,holes);
+  for (const [r,...holes] of paving) deck.face(r,4.17,0xcfc3ad,holes);
+  for (const [r,...holes] of surface) deck.face(r,4.215,asphalt,holes);
+  for (const line of edge) strip(deck,line,-.078,.078,()=>4.25,0xf6da80);
+  for (const [centre,line] of mark) {
+    if (centre) {
+      for (const a of [-.14,.14]) strip(deck,line,a-.07,a+.07,()=>4.264,cream);
+    } else {
+      along(line,7.5,(x,z,a)=>deck.face(rectangle(x,z,3.2,.16,a),4.26,cream));
+    }
+  }
+}
+
+// CEDD approach levels are close to 8.6 mPD. The north-bank path
+// passes underneath at about 3.4 mPD. Interpolate across the river.
+const bridgeRise=z=>clamp((128-Math.abs(z+1550))/87);
+
+function yuenShin(deck,beam,line,width) {
+  const road=subdivide(line,7), r=width/2;
+  const grade=(x,z)=>4.22+3.03*bridgeRise(z);
+  strip(deck,road,-r-.22,r+.22,(x,z)=>grade(x,z)-.08,0xb0a99f);
+  strip(deck,road,-r,r,grade,asphalt);
+  if (width>6) along(road,7.5,(x,z,a)=>deck.face(rectangle(x,z,3.2,.15,a),grade(x,z)+.09,cream));
+  for (const side of [-1,1]) {
+    const edge=offset(road,side*r);
+    strip(deck,road,side*r-.34*side,side*r-.19*side,(x,z)=>grade(x,z)+.04,cream);
+    for (let j=1;j<edge.length;j++) {
+      const [x,z]=edge[j-1], [e,s]=edge[j];
+      if (z>-1420 && s>-1420) continue;
+      const a=grade(x,z), b=grade(e,s);
+      const raised=(s+z)/2>-1603 && (s+z)/2<-1500;
+      deck.panel([x,z,a],[e,s,b],-.58,0,0xb2ac9e);
+      if (!raised) deck.panel([x,z,a],[e,s,b],-3.55,-.58,0x948e83);
+      beam([x,a+.72,z],[e,b+.72,s],.14,steel);
+      beam([x,a-.04,z],[e,b-.04,s],.36,0xcccbbe);
+    }
+    along(edge,3.4,(x,z)=>{
+      if (z<=-1420) beam([x,grade(x,z),z],[x,grade(x,z)+.76,z],.12,steel);
+    });
+  }
+  if (line[0][1]<-1490 && line.at(-1)[1]<-1490 && Math.abs(line[0][1]-line.at(-1)[1])>85) {
+    along(road,30,(x,z)=>beam([x,-1,z],[x,grade(x,z)-.15,z],1.7,0xbab3a3,2.9));
+  }
+}
+
+function streets(deck,beam) {
+  parkRoads(deck);
+  for (const [width,bridge,line,profile] of data.roads) {
+    if (profile==='yuen') {
+      yuenShin(deck,beam,line,width);
+      continue;
+    }
     const r=width/2, highway=width>=12;
     const road=subdivide(line,highway ? 16 : 24);
     if (highway && road[0][1]>800) {
@@ -495,16 +549,30 @@ function coastalGrade(x) {
 }
 
 function shoreline(deck,beam) {
-  // On the two banks the direction of travel is opposite but the land
-  // stays on the same side of each polyline.
-  // The rock revetment is visible between the waterline and the rail.
-  const riprap=[...promenade,...data.rail.slice().reverse()];
-  deck.face(riprap,4.06,0xb3aa95);
+  // Matched crest/toe stations for the sloping granite armour. The
+  // triangulated land stops at the railing, not at the distant waterline.
+  for (let i=1;i<data.rail.length;i++) {
+    deck.face([[...data.rail[i-1],4.1],[...data.rail[i],4.1],
+      [...promenade[i],-.35],[...promenade[i-1],-.35]],0,0x908779);
+  }
   for (const edge of [data.pak,data.rail]) {
     const park=edge===data.rail;
     const line=subdivide(edge,8);
     const surface=(x,z)=>park ? 4.19 : Math.max(harbourHeight(x,z),coastalGrade(x))+.16;
-    strip(deck,line,0,park?4.55:4,surface,park?0xb95d52:paving,true);
+    if (park) {
+      // At the western lawn the footpath runs inland of the cycleway.
+      // The narrow kerb widens into the red promenade past the lookout.
+      const inside=offset(line,1).map(([x,z],i)=>{
+        const [a,b]=line[i];
+        const w=1.06+1.86*clamp((-z-1664)/19)+1.68*clamp((x+2360)/22);
+        return [a+(x-a)*w,b+(z-b)*w];
+      });
+      for (let i=1;i<line.length;i++) {
+        const quad=[line[i-1],inside[i-1],inside[i],line[i]].map(p=>[...p,4.19]);
+        deck.face(quad,0,line[i][1]<-1675?0xb85b4e:0xd9c6ad);
+        indexPath(quad);
+      }
+    } else strip(deck,line,0,4,surface,paving,true);
     strip(deck,line,.05,.57,(x,z)=>surface(x,z)+.16,cream);
     const rail=offset(line,.3);
     for (let i=1;i<rail.length;i++) {
@@ -517,29 +585,82 @@ function shoreline(deck,beam) {
       const y=surface(x,z);
       beam([x,y,z],[x,y+1.2,z],.135,cream);
     });
-    along(offset(line,.8),28,(x,z,a)=>{
-      const y=surface(x,z), color=park?0xb85957:steel;
-      const tip=[x+.98*Math.sin(a),y+4.42,z-.98*Math.cos(a)];
-      beam([x,y,z],[x,y+4.6,z],.14,color);
-      beam([x,y+4.42,z],tip,.11,color);
-      beam(tip,[x,y+3.8,z],.065,color);
-      slab(deck,circle(tip[0],tip[2],.24,8),y+3.98,y+4.37,cream);
+    if (park) {
+      // LCSD promenade photo. Pink balusters, square piers, red triangular
+      // arms and suspended spherical luminaires.
+      along(rail,.48,(x,z)=>beam([x,4.32,z],[x,5.27,z],.078,0xe9a597));
+      along(rail,6,(x,z,a)=>{
+        slab(deck,rectangle(x,z,.52,.52,a),4.24,5.44,0xeab6aa);
+        slab(deck,rectangle(x,z,.66,.66,a),5.44,5.54,0xffdfcd);
+      });
+    }
+    along(offset(line,.54),28,(x,z,a)=>{
+      const y=surface(x,z), color=park?0xba484f:steel;
+      const tip=[x+1.32*Math.sin(a),y+4.6,z-1.32*Math.cos(a)];
+      beam([x,y,z],[x,y+5.37,z],.14,color);
+      beam([x,y+4.6,z],tip,.12,color);
+      beam(tip,[x,y+5.33,z],.075,color);
+      beam(tip,[tip[0],y+4.22,tip[2]],.068,color);
+      slab(deck,circle(tip[0],tip[2],.28,8),y+4.17,y+4.28,color);
+      slab(deck,circle(tip[0],tip[2],.235,8),y+3.86,y+4.17,cream);
+      slab(deck,circle(tip[0],tip[2],.145,8),y+3.77,y+3.87,cream);
     });
   }
-  // Ride across the river on a level bridge rather than dipping to sea level.
-  const line=subdivide(cycle,8);
-  const track=(x,z)=>x>=34 ? .42/.55 : Math.max(harbourHeight(x,z),coastalGrade(x))+.31;
-  strip(deck,line,-2.44,2.44,(x,z)=>track(x,z)-.08,cream);
-  strip(deck,line,-2.12,2.12,track,0xa84633,true);
-  along(line,6,(x,z,a)=>deck.face(rectangle(x,z,2.8,.115,a),track(x,z)+.042,cream));
-  const crossing=[[-2837.3,-1504.1],[-2824.7,-1613.9]];
-  for (const side of [-1,1]) {
-    const [[x,z],[a,b]]=offset(crossing,side*2.32);
-    beam([x,3.87,z],[a,3.87,b],.69,0x9f998e);
-    for (const y of [4.75,5.42]) beam([x,y,z],[a,y,b],.11,cream);
-    along([[x,z],[a,b]],2.75,(e,s)=>beam([e,4.3,s],[e,5.43,s],.095,steel));
+  cycleways(deck,beam);
+}
+
+function cycleways(deck,beam) {
+  // Turn down towards the park as the two northern approaches diverge.
+  const rise=(x,z)=>2.88*Math.min(bridgeRise(z),clamp((-2778-x)/47));
+  const track=(x,z)=>x>=34 ? .42/.55 : Math.max(harbourHeight(x,z),coastalGrade(x))+.31+rise(x,z);
+  function lane(line,half,border,y) {
+    strip(deck,line,-border,border,(x,z)=>y(x,z)-.07,cream);
+    strip(deck,line,-half,half,y,0xa84633,true);
+    along(line,6,(x,z,a)=>{
+      const dash=rectangle(x,z,2.8,.12,a).map(([e,s])=>[e,s,y(e,s)]);
+      deck.face(dash,.048,cream);
+    });
   }
-  along(crossing,27,(e,s)=>beam([e,-1,s],[e,4.17,s],1.8,0xb0a99a));
+  const line=subdivide(cycle,5);
+  lane(line,2.12,2.44,track);
+  // The gate at Dai King Street interrupts the paint for a short shared
+  // strip. The eastern section continues on to Tolo Corner.
+  const gate=[[-1342.8,-1820.2],[-1331.8,-1817.1]];
+  strip(deck,gate,-2.5,2.5,()=>4.38,paving);
+  const lower=x=>4.34-2.34*clamp(Math.min((x+2915)/39,(-2781-x)/31));
+  const [river,fork,kwongFuk]=data.cycleLinks;
+  lane(subdivide(river,3),1.65,1.89,lower);
+  const spur=subdivide(fork,4);
+  lane(spur,1.65,1.89,(x,z)=>4.34+rise(x,z));
+  lane(subdivide(kwongFuk,5),1.65,1.89,()=>4.34);
+  deck.sides(data.underpass,1.56,4.04,0xb9afa1);
+  // Leave the branch mouth open. Continue the outside barrier along the
+  // spur, turning the inside barrier back onto the park approach.
+  const crossing=line.filter(([x,z])=>x<-2768 && z<-1410);
+  const split=crossing.findIndex(p=>distance(p,fork[0])<.01);
+  const west=offset(crossing,2.32), outer=offset(spur,1.8), inner=offset(spur,-1.8);
+  const edges=[
+    offset(crossing,-2.32),
+    west.slice(0,split).concat(outer),
+    inner.slice(1).reverse().concat(west.slice(split+1)),
+  ];
+  for (const edge of edges) {
+    for (let i=1;i<edge.length;i++) {
+      const [x,z]=edge[i-1], [e,s]=edge[i];
+      const a=track(x,z), b=track(e,s);
+      if (Math.max(a,b)<4.36) continue;
+      if ((s+z)/2<-1603 || (s+z)/2>-1500)
+        deck.panel([x,z,a],[e,s,b],-3.4,-.15,0xa49d93);
+      beam([x,a-.38,z],[e,b-.38,s],.62,0x9f998e);
+      for (const y of [.44,1.11]) beam([x,a+y,z],[e,b+y,s],.11,cream);
+    }
+    along(edge,2.75,(e,s)=>{
+      const h=track(e,s);
+      if (h>4.34) beam([e,h-.09,s],[e,h+1.12,s],.095,steel);
+    });
+  }
+  along([[-2836,-1504.1],[-2823.4,-1613.9]],27,(e,s)=>
+    beam([e,-1,s],[e,track(e,s)-.1,s],1.8,0xb0a99a));
 }
 
 function drawGrid(deck,grid,x0,z0,step,tint) {
@@ -550,6 +671,102 @@ function drawGrid(deck,grid,x0,z0,step,tint) {
     deck.face([a,c,b],4.05,tint);
     deck.face([b,c,d],4.05,tint);
   }
+}
+
+// LCSD terrace photograph and LandsD roof plan. Local u runs along
+// the gallery and positive v faces the harbour.
+function terrace(deck,beam) {
+  const yaw=.266, c=Math.cos(yaw), s=Math.sin(yaw);
+  const at=(u,v)=>[-1753+c*u-s*v,-1914+s*u+c*v];
+  const box=(u,v,w,d,lo,hi,col)=>slab(deck,rectangle(...at(u,v),w,d,yaw),lo,hi,col);
+  const post=(u,v,lo,hi,w,col)=>{
+    const [x,z]=at(u,v);
+    beam([x,lo,z],[x,hi,z],w,col);
+  };
+  const peach=0xe7bb9b;
+  box(0,0,96,8.2,3.94,4.29,0xd1ab8c);
+  for (const dir of [-1,1]) {
+    const u=dir*26;
+    box(u,0,44,8,9.93,10.5,cream);
+    const ends=rectangle(...at(u,0),44,8,yaw);
+    for (let i=0;i<4;i++) deck.slope(ends[i],ends[(i+1)%4],at(u,0),10.5,11.28,0xfff3df);
+    for (const v of [-3.46,3.46]) {
+      box(u,v,44.2,.5,9.1,10.04,peach);
+      for (let j=4;j<=48;j+=5.5) {
+        post(dir*j,v,4.26,10,.42,peach);
+        post(dir*j,v,4.24,5.23,.67,cream);
+        post(dir*j,v,8.76,9.37,.71,cream);
+      }
+      for (let j=7;j<47;j+=5.5) {
+        box(j*dir,v*.55,3.5,.52,4.73,4.9,0xb07551);
+        for (const k of [-1,1]) post(j*dir+k*1.32,v*.55,4.28,4.76,.2,steel);
+      }
+    }
+  }
+  // Skylight, glazing bars, raised portal and semicircular landings.
+  const corners=rectangle(...at(0,0),8,8,yaw);
+  for (let i=0;i<4;i++) {
+    const a=corners[i],b=corners[(i+1)%4];
+    deck.slope(a,b,at(0,0),10.22,12.14,0x94b9ba);
+    beam([a[0],10.28,a[1]],[-1753,12.2,-1914],.19,cream);
+  }
+  for (const dir of [-1,1]) {
+    box(0,dir*3.82,9,.42,9.5,11.18,cream);
+    box(0,dir*3.82,2.4,.43,11.16,12.23,cream);
+    for (let i=0;i<3;i++) {
+      const r=4.88-.42*i;
+      const arc=Array.from({length:19},(_,j)=>at(r*Math.cos(j*Math.PI/18),dir*(3.65+r*.53*Math.sin(j*Math.PI/18))));
+      slab(deck,arc,4.01,4.23+i*.033,cream,peach);
+    }
+  }
+  // The gallery aisle connects the central steps to both ends.
+  strip(deck,[at(-48,0),at(48,0)],-1.27,1.27,()=>4.31,0xead5b6,true);
+  strip(deck,[at(0,-6.8),at(0,7)],-1.34,1.34,()=>4.335,0xead5b6,true);
+}
+
+function parkDetails(deck,beam) {
+  terrace(deck,beam);
+  for (const [x,z,size,yaw] of data.pavilions) {
+    const y=harbourHeight(x,z), ring=rectangle(x,z,size,size,yaw);
+    slab(deck,rectangle(x,z,size+.58,size+.58,yaw),y-.38,y+.16,paving);
+    for (let i=0;i<4;i++) {
+      const [e,s]=ring[i];
+      deck.slope(ring[i],ring[(i+1)%4],[x,z],y+3.26,y+4.7,cream);
+      const a=x+(e-x)*.81,b=z+(s-z)*.81;
+      beam([a,harbourHeight(a,b)-.27,b],[a,y+3.67,b],.22,0xd89e7f);
+      beam([e,y+3.29,s],[x,y+4.73,z],.09,0xd8b595);
+    }
+  }
+  for (const r of data.fitness) {
+    const x=r.reduce((n,p)=>n+p[0],0)/r.length, z=r.reduce((n,p)=>n+p[1],0)/r.length;
+    deck.face(r.map(([e,s])=>[e,s,harbourHeight(e,s)]),.13,0xc88866);
+    for (const dx of [-1.64,0,1.64]) {
+      const e=x+dx, h=harbourHeight(e,z)+1.7+dx*.24;
+      for (const b of [z-.68,z+.68]) beam([e,harbourHeight(e,b),b],[e,h,b],.11,steel);
+      beam([e,h,z-.68],[e,h,z+.68],.11,0xe7b653);
+    }
+  }
+  // Formal Garden, red paving with inset cream bands and paired beds.
+  const red=0xaf4b49;
+  deck.face(rectangle(-1835,-2019,21.2,116,0),4.09,red);
+  for (const dir of [-1,1]) {
+    const x=-1835+4.64*dir;
+    for (const [z,depth] of [[-2052.7,24],[-2031,10],[-2000.7,42]]) {
+      slab(deck,rectangle(x,z,5.72,depth,0),4.08,4.42,0x609040,cream);
+    }
+    for (const delta of [-.22,.22]) {
+      deck.face(rectangle(-1835+dir*2.16+delta,-2019,.19,116,0),4.13,cream);
+    }
+  }
+  for (let j=0;j<9;j++) deck.face(rectangle(-1835,-2066+12*j,21,.37,0),4.12,cream);
+  for (const [x,z,r] of [[-1835,-1968,10],[-1836,-1937,13],[-1665,-1939,6.7]]) {
+    deck.face(circle(x,z,r),4.13,red);
+    const border=circle(x,z,r-.52);
+    strip(deck,[...border,border[0]],-.2,.2,()=>4.15,cream);
+  }
+  // Red, paved lookout at Tolo Corner.
+  deck.face([[-1229,-1767],[-1209,-1782],[-1196,-1790],[-1186,-1789],
+    [-1191,-1778],[-1185,-1769],[-1198,-1761]],4.12,0xbd7862);
 }
 
 function garden(deck,beam) {
@@ -574,9 +791,10 @@ function garden(deck,beam) {
   for (const [bridge,r] of data.paths) {
     const line=subdivide(r,3.5), half=bridge?1.65:1.38;
     const tower=bridge && distance(r[0],[-2513,-1661])<19;
+    const formal=r[0][0]>-1850 && r[0][0]<-1785 && r[0][1]<-1940;
     const surface=(x,z)=>tower?Math.max(7.63-3.37*clamp((Math.hypot(x+2514,z+1661)-37)/21),harbourHeight(x,z)+.22)
       :harbourHeight(x,z)+(bridge ? .52 : .21);
-    strip(deck,line,-half,half,surface,bridge?0xb88d60:paving,true);
+    strip(deck,line,-half,half,surface,bridge?0xb88d60:formal?0xbb5750:paving,true);
     if (bridge) for (const side of [-1,1]) {
       const rail=offset(line,side*half);
       for (let i=1;i<rail.length;i++) {
@@ -587,32 +805,14 @@ function garden(deck,beam) {
       along(rail,2.6,(e,s)=>beam([e,surface(e,s)-.17,s],[e,surface(e,s)+1,s],.09,cream));
     }
   }
-  // Roofed viewing terrace, the pair of red shelters at Dai King Street,
-  // and the little stepped waterside pavilions.
+  for (const r of data.jog) {
+    const run=subdivide(r,1.8);
+    strip(deck,run,-1.52,1.52,(x,z)=>harbourHeight(x,z)+.24,cream);
+    strip(deck,run,-1.37,1.37,(x,z)=>harbourHeight(x,z)+.29,0x378db8,true);
+  }
+  parkDetails(deck,beam);
   const yaw=.26;
-  for (const side of [-1,1]) {
-    const [x,z]=[-1753+side*24*Math.cos(yaw),-1914+side*24*Math.sin(yaw)];
-    slab(deck,rectangle(x,z,48,10.4,yaw),3.8,4.16,0xbf7862);
-    slab(deck,rectangle(x,z,46.5,7.6,yaw),10.12,10.62,cream);
-    const ridge=rectangle(x,z,46.5,7.6,yaw);
-    for (let i=0;i<4;i++) deck.slope(ridge[i],ridge[(i+1)%4],[x,z],10.62,11.5,cream);
-    for (let i=-21;i<=21;i+=7) for (const v of [-3,3]) {
-      const a=x+i*Math.cos(yaw)-v*Math.sin(yaw), b=z+i*Math.sin(yaw)+v*Math.cos(yaw);
-      beam([a,4,b],[a,10.14,b],.29,cream);
-    }
-  }
-  for (let j=-41;j<=41;j+=9) {
-    const x=-1753+j*Math.cos(yaw), z=-1914+j*Math.sin(yaw);
-    for (const side of [-1,1]) {
-      const a=x-side*1.9*Math.sin(yaw), b=z+side*1.9*Math.cos(yaw);
-      slab(deck,rectangle(a,b,3,.55,yaw),4.48,4.65,0xa66943);
-      for (const k of [-1,1]) {
-        const u=a+k*Math.cos(yaw),v=b+k*Math.sin(yaw);
-        beam([u,4,v],[u,4.5,v],.21,steel);
-      }
-    }
-  }
-  for (const [x,z,size] of [[-1335,-1810,7],[-1343,-1813,7],[-1611,-1936,5],
+  for (const [x,z,size] of [[-1611,-1936,5],
     [-2499,-1600,5],[-2572,-1592,5],[-2638,-1588,5],[-2712,-1590,5]]) {
     const y=harbourHeight(x,z);
     const r=rectangle(x,z,size,size,yaw);
@@ -720,6 +920,14 @@ function landscaping(parent,deck,beam) {
     beam([x,y-.55,z],[x,y+r*1.7,z],.37,0x79513a);
     plants.push([x,y+1.73*r,z,r,r*.89,[0x2f693d,0x578346,0x426f35,0x3a7244][plants.length%4]]);
   }
+  // Paired rows of tapered evergreens framing the Formal Garden axis.
+  for (const dir of [-1,1]) for (const z of [-2060,-2053,-2046,-2031,-2018,-2011,-2004,-1997,-1990,-1983]) {
+    const x=-1835+4.64*dir;
+    beam([x,4.4,z],[x,9,z],.29,0x79513a);
+    plants.push([x,9.1,z,2.18,4.45,0x295837],[x,11.8,z,1.36,3.83,0x37663d]);
+    for (const dx of [-1.78,1.78]) for (let j=-2;j<=2;j++)
+      plants.push([x+dx,4.78,z+j,.76,.59,j%3 ? 0x719340 : 0xb94950]);
+  }
   // The planted courts and pools at Tai Po Centre are on the shopping
   // podiums. Their survey heights differ even across adjacent phases.
   for (const [y,r] of data.pools) {
@@ -756,13 +964,18 @@ function landscaping(parent,deck,beam) {
     slab(deck,circle(x,z,.77,12),y-.3,y+.51,0xe3ccb2);
     plants.push([x,y+.57,z,.73,.37,deg%2?0xe57591:0xe9ac37]);
   }
-  // Granite armour along the upper edge of the revetment.
-  along(offset(data.rail,-1.7),1.35,(e,s,a)=>{
-    const wave=Math.sin(e*42+s)*.45;
-    const x=e+wave*Math.sin(a), z=s-wave*Math.cos(a);
-    if (hill(x,z)) plants.push([x,4.05,z,.88+wave*.18,.38+wave*.24,
-      [0xada896,0xa19586,0xbfb6ad][plants.length%3]]);
-  });
+  // Stagger the courses down the sloping sea wall. Follow each surveyed
+  // normal so the toe stays in the water even on the tight western curve.
+  for (let row=0;row<7;row++) {
+    const t=(row+.5)/7;
+    const course=data.rail.map(([x,z],i)=>[x+(promenade[i][0]-x)*t,z+(promenade[i][1]-z)*t]);
+    along(course,1.48+.08*Math.sin(row*3.7),(x,z,a)=>{
+      const noise=Math.sin(x*42+z*17+row);
+      const e=x+.36*noise*Math.cos(a), s=z+.36*noise*Math.sin(a);
+      plants.push([e,4.02-t*4.45,s,.96+noise*.19,.57+noise*.14,
+        [0x968c81,0xb5a18b,0x948d83,0xd2bfac,0x857d76][plants.length%5]]);
+    });
+  }
   // Banded flower beds along the two paths between the water features.
   const axis=[[-2583,-1728.5],[-2542,-1686.5]];
   for (const side of [-1,1]) {
@@ -814,8 +1027,8 @@ export function addNorthHarbour(parent,project,scale) {
   const landscape=batch(district,'tai-po-shore');
   data.coast.forEach(line=>quay(landscape,line));
   buildings(district,landscape);
-  streets(landscape);
   const {beam,finish}=steelwork(district);
+  streets(landscape,beam);
   townscape(landscape,beam);
   approaches(landscape,beam);
   marketStation(landscape,beam);
