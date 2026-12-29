@@ -548,6 +548,26 @@ export function clearHaddonCaveSceneIntrusions(campusGroup) {
   return true;
 }
 
+export const COURT_BANKS = [
+  // Survey centre, angle (towards south), dimensions and plateau in mPD.
+  // The northern court occupies the roof of the Estates Management Office.
+  {name:'haddon-tennis', e:849.6, s:1799.5, angle:.056, w:17.2, d:107.4, level:20.6},
+  {name:'hill-tennis', e:147.65, s:1211.65, angle:.36, w:46.4, d:35.8, level:39},
+  {name:'hill-basketball', e:154.2, s:1245.1, angle:.36, w:39.8, d:20.2, level:39},
+];
+// Smaller practice surfaces follow the existing grade. They need crown
+// clearance and use the existing terrain beneath the slabs.
+export const PRACTICE_FIELDS = [
+  {name:'haddon-practice-turf', e:748.1, s:1919.6, angle:-.008, w:59.4, d:10.0},
+  {name:'residence-basketball', e:4.26, s:1288.65, angle:-.81, w:11.9, d:8.4},
+  {name:'residence-mini-tennis', e:.65, s:1209.7, angle:-.612, w:14.4, d:6.8},
+];
+export function courtDistance(e,s,court) {
+  const dx=e-court.e, dz=s-court.s;
+  const a=Math.cos(court.angle), b=Math.sin(court.angle);
+  return Math.max(Math.abs(dx*a+dz*b)-court.w/2,Math.abs(dz*a-dx*b)-court.d/2);
+}
+
 // Long, narrow roofs beside University Residences 10–15. The road
 // builder supplies the open carports, their columns and their paving.
 const parkingRoofs = new Set([68, 82, 134, 135, 137, 138, 139, 142, 143]);
@@ -1656,14 +1676,35 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     return lerp(fieldY, terrainAt(e, s), Math.min(1, Math.max(0, (distance - .6) / bank)));
   });
   field.add(positions, colors, indices, surveyToScene, land);
+  // The 5 m DTM resolves two additional playing terraces hidden by
+  // canopy at the coarser survey spacing. End the cut at the road edge.
+  const [eastBank,westBank,basketball] = COURT_BANKS;
+  const eastCourts = terrainPatch(830,1740,40,120,1,(e,s)=>{
+    const t=Math.min(1,Math.max(0,(courtDistance(e,s,eastBank)-.86)/2.5));
+    return lerp((eastBank.level-datum)*SCALE,terrainAt(e,s),t);
+  });
+  // Residence Lane 3 ends beside the basketball court. The 5 m DTM
+  // stays at 38–40 mPD all the way to the bend, unlike the 40 m grid
+  // that picks up the surrounding banks. Grade the full width here.
+  const lane = [[169.2,1238.5],[177.9,1230.5],[188.1,1215.2],[191.5,1206.5],[196.2,1180.2]];
+  const westCourts = terrainPatch(90,1140,140,140,2,(e,s)=>{
+    const dist=Math.min(courtDistance(e,s,westBank),courtDistance(e,s,basketball));
+    const road = distToPolyline(e,s,lane);
+    const ease = Math.min(1,Math.max(0,(1184-s)/42));
+    const t = Math.min(1,Math.max(0,(dist-2.1)/11),Math.max(ease,(road-8.5)/13));
+    return lerp((westBank.level-datum)*SCALE,terrainAt(e,s),t);
+  });
+  eastCourts.add(positions,colors,indices,surveyToScene,land);
+  westCourts.add(positions,colors,indices,surveyToScene,land);
+  const courtHeight = (e,s) => eastCourts.height(e,s) ?? westCourts.height(e,s);
   const coarseHeight = sampler.sceneHeight;
-  sampler.sceneHeight = (e, s, flat) => stationHill.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? coarseHeight(e, s, flat);
+  sampler.sceneHeight = (e, s, flat) => stationHill.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s) ?? coarseHeight(e, s, flat);
   stationHill.add(positions, colors, indices, surveyToScene, hill);
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
       const e = t.east0 + (i - border + .5) * interval;
       const s = t.south0 + (j - border + .5) * interval;
-      if (stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || field.height(e, s) !== undefined || tennis.height(e, s) !== undefined) continue;
+      if (stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || field.height(e, s) !== undefined || tennis.height(e, s) !== undefined || courtHeight(e,s) !== undefined) continue;
       const a = j * cols + i;
       indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
     }
@@ -1927,7 +1968,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const read = k => terrain.getY(k);
   group.userData.getTerrainY = (x, z) => {
     const [e, s] = sceneToSurvey(x, z);
-    const h = stationHill.height(e, s) ?? stadium.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s);
+    const h = stationHill.height(e, s) ?? stadium.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s);
     if (h !== undefined) return h;
     const u = Math.max(0, Math.min(cols - 1, (x - terrain.getX(0)) / dx));
     const v = Math.max(0, Math.min(rows - 1, (z - terrain.getZ(0)) / dz));

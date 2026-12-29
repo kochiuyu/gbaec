@@ -2020,21 +2020,82 @@ function buildHyattRegency(THREE, mats, getGroundY) {
   const roof = extrudeSurveyRing(THREE, tower, cap, mats.hyattCrown, towerH - cap);
   roof.userData.roof = true;
   g.add(roof);
-  // Parallel banks of plant along the two arcs, inside the parapet.
-  for (const [e, s, yaw, length] of [[678.5, 2572, -0.78, 8], [693, 2589, -1, 9], [698, 2612, -1.24, 8], [701, 2629, -1.42, 7]]) {
-    const rack = new THREE.Group();
-    const [u, v] = surveyToScene(e, s);
-    rack.position.set(u, towerH, v);
-    rack.rotation.y = yaw;
-    for (const dz of [-2.6, 2.6]) {
-      for (let j = -2; j <= 2; j++) {
-        box(THREE, rack, length / 5 - 0.12, 0.47, 1.65, mats.msGrey, j * length / 5, 0.24, dz);
-      }
-    }
-    g.add(rack);
-  }
+  addHyattRoofPlant(THREE, g, mats, tower, towerH);
   g.userData.anchor = [x, towerH + 2, z];
   return g;
+}
+
+// Lands Department aerial, zoom 19. Six fan housings follow the northern
+// arc. The broad pale core steps down to a narrower southern spine.
+// Positions and bearings follow the image. Plant heights are estimated.
+function addHyattRoofPlant(THREE, parent, mats, tower, top) {
+  const plant = new THREE.Group();
+  plant.name = 'hyatt-roof-plant';
+  plant.position.y = top + 0.04;
+  parent.add(plant);
+
+  // Offset each chord inwards to keep the mint rim an even width at
+  // the two re-entrant corners where the tower arcs meet.
+  const normals = tower.map(([e, s], i) => {
+    const [x, z] = tower[(i + 1) % tower.length];
+    const len = Math.hypot(x - e, z - s);
+    return [(s - z) / len, (x - e) / len];
+  });
+  const deck = tower.map(([e, s], i) => {
+    const [x, z] = normals[i], [u, v] = normals[(i + tower.length - 1) % tower.length];
+    const t = 0.48 / (1 + x * u + z * v);
+    return [e + (x + u) * t, s + (z + v) * t];
+  });
+  const rim = shapeFromSurveyRing(THREE, tower);
+  rim.holes.push(shapeFromSurveyRing(THREE, deck));
+  parent.add(extrudeShape(THREE, rim, 0.33, mats.hyattBand, top));
+  parent.add(extrudeSurveyRing(THREE, deck, 0.04, mats.msGrey, top));
+
+  const core = [
+    [680.3, 2599.3], [684.3, 2596.4], [684.9, 2593.2], [691.3, 2588.2], [689.9, 2585],
+    [692.7, 2583.8], [696.4, 2588.2], [702.2, 2599], [692.4, 2604.1], [686.6, 2606.9],
+  ];
+  plant.add(extrudeSurveyRing(THREE, core, 2.25 * SCALE, mats.hyattCream, 0));
+  plant.add(extrudeSurveyRing(THREE, core, 0.16 * SCALE, mats.hyattPodium, 2.25 * SCALE));
+  function mount(e, s, degrees) {
+    const frame = new THREE.Group();
+    const [x, z] = surveyToScene(e, s);
+    frame.position.set(x, 0, z);
+    frame.rotation.y = -degrees * Math.PI / 180;
+    frame.scale.setScalar(SCALE);
+    plant.add(frame);
+    return frame;
+  }
+  const screen = mount(695.3, 2598.7, -25);
+  box(THREE, screen, 10, 0.16, 5, mats.mcShadowGlass, 0, 2.49, 0, false);
+  for (const z of [-1.25, 0, 1.25]) box(THREE, screen, 10, 0.06, 0.07, mats.mcSilver, 0, 2.6, z, false);
+  for (const [e, s, degrees] of [
+    [678, 2563.8, 43], [682, 2567, 44], [685.5, 2570.6, 45],
+    [689.3, 2574.5, 48], [693, 2579.6, 53], [696.2, 2584.2, 55],
+  ]) {
+    const frame = mount(e, s, degrees);
+    box(THREE, frame, 3.5, 1.4, 3.5, mats.hyattBand, 0, 0.7, 0, false);
+    cyl(THREE, frame, 1.33, 1.33, 0.14, mats.mcLouvre, 0, 1.47, 0, 16, false);
+    cyl(THREE, frame, 0.34, 0.34, 0.12, mats.mcSilver, 0, 1.6, 0, 8, false);
+    for (const z of [-0.58, 0.58]) box(THREE, frame, 2.5, 0.06, 0.1, mats.mcSilver, 0, 1.57, z, false);
+  }
+  // East, south, clockwise degrees, length, width and number of grilles.
+  for (const [e, s, degrees, length, width, vents] of [
+    [676.5, 2576.7, 43, 15, 5, 4], [682.6, 2572.6, 43, 14.8, 1.8, 3],
+    [686.3, 2585.4, 51, 5.8, 4.8, 2], [680.5, 2594.5, 49, 5, 4, 2],
+    [702.4, 2594, 61, 8, 3.5, 2], [697, 2617.2, 70, 19.8, 5.3, 0],
+    [700.9, 2607, -24, 3.8, 3.8, 1], [706.3, 2623, 75, 21, 2.8, 6],
+    [692, 2620, 70, 19, 2.3, 5], [701, 2633.4, -16, 6.2, 6.5, 0],
+    [696.2, 2636.9, -16, 4.4, 2.8, 0],
+  ]) {
+    const frame = mount(e, s, degrees);
+    const h = vents ? 0.92 : 1.85;
+    box(THREE, frame, length, h, width, vents ? mats.mcSilver : mats.hyattBand, 0, h / 2, 0, false);
+    for (let i = 0; i < vents; i++) {
+      box(THREE, frame, length / vents - 0.3, 0.14, width - 0.38, mats.mcLouvre,
+        length * ((i + 0.5) / vents - 0.5), h + 0.07, 0, false);
+    }
+  }
 }
 
 // Curtain walls on the exposed edges only. The towers share a continuous
@@ -2094,6 +2155,78 @@ function addMedicalRoofCoping(THREE, parent, mats, ring, roofY) {
     const coping = box(THREE, parent, len + 0.12, 0.08, 0.24, mats.mcCoping, mx, roofY + 0.34, mz, false);
     coping.rotation.y = yaw;
   }
+}
+
+// Lands Department orthophoto, zoom 19. Metres from the NW roof corner
+// along its north edge. The casing heights and grille divisions are estimates.
+function addMedicalRoofPlant(THREE, parent, mats, [north, east, west]) {
+  const [x0, z0] = surveyToScene(...north.ring[0]);
+  const [x1, z1] = surveyToScene(...north.ring[1]);
+  const parts = [];
+  function bank(wing, kind, x, z, width, depth, yaw = 0) {
+    const roof = (wing.h + 0.28) / SCALE;
+    const add = (w, h, d, base, mat, offset = 0) => {
+      parts.push([w, h, d, x + offset * Math.cos(yaw), roof + base + h / 2,
+        z - offset * Math.sin(yaw), yaw, mat.color]);
+    };
+    if (kind === 'housing') {
+      add(width - 0.2, 1.45, depth - 0.2, 0, mats.mcSilver);
+      add(width - 0.18, 0.4, depth - 0.18, 1.45, mats.mcSpandrel);
+      add(width, 0.16, depth, 1.85, mats.mcWhite);
+    } else if (kind === 'panels') {
+      add(width, 0.32, depth, 0, mats.mcSilver);
+      add(width - 0.2, 0.12, depth - 0.2, 0.32, mats.mcShadowGlass);
+      add(width - 0.2, 0.03, 0.08, 0.44, mats.mcFin);
+      for (let i = -2; i <= 2; i++) {
+        add(0.08, 0.04, depth, 0.44, mats.mcFin, width * i / 6);
+      }
+    } else {
+      add(width, 0.85, depth, 0, mats.mcFin);
+      const n = Math.max(1, Math.round(width / 3));
+      for (let i = 0; i < n; i++) {
+        add(width / n - 0.3, 0.12, depth - 0.48, 0.85, mats.mcGrey, width * ((i + 0.5) / n - 0.5));
+      }
+    }
+  }
+
+  const sideways = Math.PI / 2;
+  for (const x of [8, 23, 38]) bank(north, 'vents', x, 3.5, 13, 3.6);
+  bank(north, 'vents', 51, 3.5, 8, 3.6);
+  bank(north, 'vents', 4.2, 16.8, 20, 4.8, sideways);
+  for (const z of [11, 15]) bank(north, 'vents', 16, z, 13, 2.8);
+  bank(north, 'housing', 17, 23, 10, 7);
+  bank(north, 'vents', 37, 9.6, 23, 3);
+  bank(north, 'housing', 26, 19.2, 14, 1.5, sideways);
+  for (let i = 0; i < 9; i++) bank(west, 'vents', 15, 31.8 + 3.8 * i, 13, 2.5);
+  bank(west, 'vents', 4.2, 44.5, 26, 4.8, sideways);
+  bank(west, 'vents', 39, 55, 26, 3);
+  bank(west, 'housing', 41, 62, 30, 5);
+  bank(west, 'housing', 25.5, 40, 20, 1.5, sideways);
+
+  // The two blue arrays sit oblique to the tower. Leave a 9 m clear
+  // radius around the existing pad and keep the recessed lantern open.
+  bank(east, 'panels', 106, 6, 14, 6, Math.PI / 15);
+  bank(east, 'vents', 93, 6, 7, 3);
+  bank(east, 'housing', 85, 2.5, 14, 1.6);
+  bank(east, 'housing', 100, 20, 8, 4, sideways);
+  for (let i = 0; i < 5; i++) bank(east, 'panels', 106, 46.5 + i * 3.75, 14, 3, Math.PI * 8 / 180);
+  for (let i = 0; i < 3; i++) bank(east, 'vents', 108, 15 + i * 3.7, 10, 2.8);
+  bank(east, 'housing', 113.6, 34, 12, 1.4, sideways);
+  for (let i = 0; i < 4; i++) bank(east, 'vents', 85 + i * 3.3, 61.5, 6, 2.5, sideways);
+  bank(east, 'housing', 92, 37, 29, 1.6, sideways);
+
+  const plant = new THREE.InstancedMesh(new THREE.BoxGeometry(), mats.mcWhite, parts.length);
+  plant.name = 'medical-roof-plant';
+  plant.position.set(x0, 0, z0);
+  plant.rotation.y = Math.atan2(z0 - z1, x1 - x0);
+  plant.scale.setScalar(SCALE);
+  const matrix = new THREE.Matrix4();
+  const size = new THREE.Vector3();
+  parts.forEach(([w, h, d, x, y, z, yaw, color], i) => {
+    plant.setMatrixAt(i, matrix.makeRotationY(yaw).scale(size.set(w, h, d)).setPosition(x, y, z));
+    plant.setColorAt(i, color);
+  });
+  addMesh(parent, plant, false);
 }
 
 function mountMedicalFasciaSign(THREE, parent, mats, wing, edge, topY, sign) {
@@ -2188,6 +2321,7 @@ function buildCuhkMedicalCentre(THREE, mats, getGroundY) {
     g.add(roof);
     addMedicalRoofCoping(THREE, g, mats, wing.ring, topY + 0.28);
   }
+  addMedicalRoofPlant(THREE, g, mats, wings);
 
   const [southX, southZ] = surveyToScene(719, 2454.1);
   const lobby = box(THREE, g, 20, 1.62, 0.18, mats.mcGlassDeep, southX, -1.1, southZ, false);

@@ -250,7 +250,7 @@ const finishes={
 
 // One repeated tile contains twelve flats. Bands at the sides mark
 // returns and service recesses. Very short wall returns stay solid.
-function apartmentMap(makeMap,[,wall,pier,glass,trim]) {
+export function apartmentMap(makeMap,[,wall,pier,glass,trim]) {
   const map=makeMap(), canvas=map.image;
   canvas.width=384;
   canvas.height=448;

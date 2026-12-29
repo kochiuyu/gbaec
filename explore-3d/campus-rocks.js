@@ -175,9 +175,15 @@ export function addCampusRocks(root, clear, cover) {
   // Store canopy shade in a separate channel. A gap between stands lets
   // the exposed material show through without adding any shadow geometry.
   mask.fillStyle = '#0000d8';
-  for (const [e,s] of cover) {
+  // Batch the shade discs in short runs. All use the same winding so
+  // overlapping stands retain their shade under the nonzero fill rule.
+  for (let start=0; start<cover.length; start+=192) {
     mask.beginPath();
-    mask.arc(e,s,6,0,2*Math.PI);
+    for (let i=start; i<Math.min(cover.length,start+192); i++) {
+      const [e,s,r=6] = cover[i];
+      mask.moveTo(e+r,s);
+      mask.arc(e,s,r,0,2*Math.PI);
+    }
     mask.fill();
   }
   for (const [key,w,line] of faces) {

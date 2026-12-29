@@ -147,10 +147,24 @@ const CHAK_CHEUNG_FLYOVER = [
 const MAIN_JUNCTION = { east: -159.4, south: 1914.1 };
 const CHUNG_CHI_GATE = { east: 436.5, south: 2453.7 };
 
+// The two approaches to the bridge leave the campus survey at the
+// southeast corner. Share their centrelines with the tree clearance mask.
+export const TATE_APPROACHES = [
+  [[810,2663],[813.6,2686],[820.1,2727.5],[839,2755.2],[866.1,2783.8],[934.5,2843.5],[1176,3054]],
+  [[833.4,2542],[841,2593],[849,2655],[856.9,2683.6],[867.2,2720.3],[891.8,2767],[944,2826],[1036.8,2915.5],[1084.5,2958.7],[1184,3041]],
+];
+
+// Relative height in metres. Ease the decks onto the southern shelf,
+// above both overlapping terrain meshes at the edge of the survey.
+export function southernHighwayLevel(s) {
+  return Math.max(0, Math.min(12.8, (s-2738)*.072));
+}
+
 export const HIGHWAY_CORRIDOR_EXCLUSIONS = [
   { id: 'tolo-highway', halfWidthM: 32, points: midpointLine(TOLO_COASTAL, TOLO_INLAND) },
   { id: 'tai-po-road-ma-liu-shui', halfWidthM: 16, points: TAI_PO_ROAD },
   { id: 'chak-cheung-flyover', halfWidthM: 14, points: CHAK_CHEUNG_FLYOVER },
+  ...TATE_APPROACHES.map((points,i) => ({id:'tate-approach-'+i, halfWidthM:8.5, points})),
 ];
 
 export function pointInHighwayCorridor(east, south, pad = 0) {
@@ -992,10 +1006,38 @@ function addGuardrail(THREE, group, frames, lateral) {
   }
 }
 
-function addRetainingWalls(THREE, group, frames, half, getGroundY) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xcfc6b6, roughness: 0.9, side: THREE.DoubleSide });
-  const left = new MeshBuf();
-  const right = new MeshBuf();
+// A single tile for the tall exposed faces above University Station and
+// along Tai Po Road. Joints and weep holes are illustrative. Keep the
+// courses at a fixed scale as the height of the retaining wall changes.
+function retainingFinish(THREE) {
+  const map = makeCanvasTexture(THREE, ctx => {
+    for (let i=0; i<4; i++) {
+      const x=(i%2)*128, y=Math.floor(i/2)*80;
+      ctx.fillStyle=['#cbc5b8','#d0cabd','#c9c5ba','#cecabe'][i];
+      ctx.fillRect(x,y,128,80);
+      ctx.fillStyle='#a19f99';
+      ctx.fillRect(x,y,2,80);
+      ctx.fillRect(x,y,128,1);
+      ctx.fillStyle='#e4ded3';
+      ctx.fillRect(x+2,y+1,1,79);
+      ctx.fillRect(x+2,y+1,126,1);
+      for (const u of [x+32,x+96]) {
+        const wash=ctx.createLinearGradient(u,y+48,u,y+79);
+        wash.addColorStop(0,'rgba(89,98,78,.25)');
+        wash.addColorStop(1,'rgba(89,98,78,0)');
+        ctx.fillStyle=wash;
+        ctx.fillRect(u-2,y+48,4,32);
+        ctx.fillStyle='#737876';
+        ctx.beginPath();
+        ctx.arc(u,y+48,2.6,0,2*Math.PI);
+        ctx.fill();
+      }
+    }
+  },256,160);
+  return new THREE.MeshStandardMaterial({ map, roughness: .95, side: THREE.DoubleSide });
+}
+
+function addRetainingWalls(THREE, group, frames, half, getGroundY, mat) {
   let leftDrop = 0;
   let rightDrop = 0;
   for (const frame of frames) {
@@ -1004,18 +1046,18 @@ function addRetainingWalls(THREE, group, frames, half, getGroundY) {
     leftDrop += Math.max(0, frame.deck - getGroundY(lx, lz));
     rightDrop += Math.max(0, frame.deck - getGroundY(rx, rz));
   }
-  const wallBuf = leftDrop >= rightDrop ? left : right;
+  const wallBuf = new MeshBuf();
   const lateral = leftDrop >= rightDrop ? -half - 0.2 : half + 0.2;
-  emitWall(
-    wallBuf,
-    frames,
-    lateral,
-    (f) => f.deck + 0.04,
-    (f) => {
-      const [x, z] = offsetPoint(f, lateral);
-      return Math.min(f.deck - 0.2, getGroundY(x, z) - 0.15);
-    }
-  );
+  let previous;
+  for (const f of frames) {
+    const [x,z]=offsetPoint(f,lateral);
+    const top=f.deck+.04, bottom=Math.min(f.deck-.2,getGroundY(x,z)-.15);
+    const u=f.dist/(8*SCALE);
+    const a=wallBuf.vert(x,top,z,u,1);
+    const b=wallBuf.vert(x,bottom,z,u,1-(top-bottom)/(5*SCALE));
+    if (previous) wallBuf.quad(previous[0],a,b,previous[1]);
+    previous=[a,b];
+  }
   addMesh(THREE, group, wallBuf, mat, 'tai-po-retaining-wall');
   addGuardrail(THREE, group, frames, lateral);
 }
@@ -1278,6 +1320,9 @@ export function createCampusHighways(THREE, options) {
       frame.deck = lerp(1.46*SCALE, frame.deck, d/130);
     }
   }
+  for (const road of [coastal,inland]) for (const f of road) {
+    if (f.s>2738) f.deck = Math.max(f.deck, southernHighwayLevel(f.s)*SCALE);
+  }
   drawCarriageway(buffers, coastal, toloHalf, { lanes: 3, edge: true });
   drawCarriageway(buffers, inland, toloHalf, { lanes: 3, edge: true });
 
@@ -1363,6 +1408,9 @@ export function createCampusHighways(THREE, options) {
     if (frames.some((f) => inStationCore(f.e, f.s) && f.deck > getGroundY(f.x, f.z) + 2.8)) {
       continue;
     }
+    if (ramp.id === 'ma-liu-shui-loop') for (const f of frames) {
+      if (f.s>2738) f.deck = Math.max(f.deck, southernHighwayLevel(f.s)*SCALE);
+    }
     const subways = ramp.id === 'tolo-nb-exit-chak-cheung' ? [2173, 2314.5] : null;
     if (subways) {
       // Over the lower footways (OSM 558847076 and 255891650), allow
@@ -1406,12 +1454,13 @@ export function createCampusHighways(THREE, options) {
   }
   // Break kerbs, retaining walls and lane markings at the
   // hillside junctions but carry the asphalt through each one.
+  const wallMaterial = retainingFinish(THREE);
   let first = 0;
   function edgedRoad(frames) {
     drawCarriageway(buffers, frames, taiPoHalf, { lanes: 2, edge: true, centerDash: true, doubleYellow: true });
     drawSidewalk(buffers, frames, taiPoHalf + 0.08, taiPoHalf + 1.25);
     drawSidewalk(buffers, frames, -(taiPoHalf + 1.25), -(taiPoHalf + 0.08));
-    addRetainingWalls(THREE, group, frames, taiPoHalf + 1.3, getGroundY);
+    addRetainingWalls(THREE, group, frames, taiPoHalf + 1.3, getGroundY, wallMaterial);
   }
   for (const [west, east] of [[-264, -238], [-166, -152], [294, 310], [394, 407], [420, 435]]) {
     const start = taiPo.findIndex((f) => f.e > west);

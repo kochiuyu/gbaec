@@ -2,6 +2,7 @@
  * frame until the final group transform. See TOLO.md for source coverage. */
 import * as THREE from 'three';
 import data from './data/tolo-harbour.json' with { type: 'json' };
+import { districtPlanting, displacedTrees, drawDistricts, landCover, outdoorCourts, terrainBench } from './tolo-districts.js';
 import { stationWalks } from './station-walks.js';
 import { batch, offset, oval, rectangle, ridgeHeight, townWalks, windows } from './ma-on-shan.js';
 
@@ -19,16 +20,15 @@ const cell = (e,s) => Math.floor(e/120)*1024 + Math.floor(s/120);
 function terrain(parent) {
   const geometry = new THREE.BufferGeometry();
   const pos = new Float32Array(points.length), colors = new Float32Array(points.length);
-  const tint = new THREE.Color(), forest = new THREE.Color(0x406641);
-  const ridge = new THREE.Color(0x9d995d);
+  const tint = new THREE.Color(), forest = new THREE.Color(0xbbc4af);
+  const ridge = new THREE.Color(0xffdc91);
   for (let i=0;i<points.length;i+=3) {
-    const x=points[i]/10, z=points[i+1]/10, h=points[i+2]/10;
+    const x=points[i]/10, z=points[i+1]/10, h=terrainBench.has(i/3) ? 4 : points[i+2]/10;
     pos.set([x,h,z],i);
-    const developed = x < -950 && z < -1800 && z > -3020 && x > -2540;
-    tint.setHex(developed ? 0x8c9b78 : 0x749b57)
+    tint.setHex(0xffffff)
       .lerp(forest,clamp((z-385)/321))
-      .lerp(forest,clamp((h-4)/40)).lerp(ridge,clamp((h-120)/440))
-      .offsetHSL(0,0,.025*Math.sin(i*7.23)).toArray(colors,i);
+      .lerp(forest,clamp((h-4)/98)).lerp(ridge,clamp((h-120)/416))
+      .offsetHSL(0,0,.033*Math.sin(i*7.23)).toArray(colors,i);
   }
   slopes.clear();
   for (let j=0;j<triangles.length;j+=3) {
@@ -50,7 +50,7 @@ function terrain(parent) {
   geometry.setIndex(triangles);
   geometry.computeVertexNormals();
   const mesh = new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({
-    side:THREE.DoubleSide,vertexColors:true,toneMapped:false,
+    side:THREE.DoubleSide,vertexColors:true,toneMapped:false,map:landCover(geometry),
   }));
   mesh.material.color.multiplyScalar(1.45);
   mesh.name='tolo-north-terrain';
@@ -210,10 +210,46 @@ function quay(deck,line) {
   }
 }
 
-// Repeated rails, columns, braces, roof joists and light standards share
-// a single box instance buffer. Endpoints use conventional [east,up,south].
+// Keep geometry and material shared, but give each patch a local bound.
+// A single district-wide instance buffer used to submit every tree and
+// beam between Tai Po and the islands for even a close park view.
+function instances(parent,name,geometry,detailRange) {
+  const groups=new Map();
+  const key=(x,z)=>Math.floor(x/1120)*32+Math.floor(z/1120);
+  const park=key(-2514,-1661);
+  const put=(matrix,color,fine=false)=>{
+    const position=matrix.elements;
+    const x=position[12], z=position[14];
+    // Most instances in the park are the small revetment stones,
+    // balusters and shrubs. Cull those on a finer grid than tree crowns.
+    const close=fine && x>-2900 && x<-1050 && z>-2130 && z<-1420;
+    const id=close ? 'near-'+key(3*x,3*z) : key(x,z);
+    if (!groups.has(id)) groups.set(id,{parts:[],colors:[],range:close ? 525 : detailRange});
+    const {parts,colors}=groups.get(id);
+    matrix.toArray(parts,parts.length);
+    colors.push(color);
+  };
+  const finish=()=>{
+    const material=new THREE.MeshLambertMaterial({toneMapped:false});
+    const tint=new THREE.Color();
+    for (const [id,{parts,colors,range}] of groups) {
+      const mesh=new THREE.InstancedMesh(geometry,material,colors.length);
+      mesh.instanceMatrix.array.set(parts);
+      colors.forEach((c,i)=>mesh.setColorAt(i,tint.setHex(c).multiplyScalar(1.7)));
+      mesh.name=id===park ? name : name+'-'+id;
+      mesh.userData.noCast=true;
+      mesh.userData.detailRange=range;
+      parent.add(mesh);
+    }
+    groups.clear();
+  };
+  return {put,finish};
+}
+
+// Endpoints use conventional [east,up,south].
 function steelwork(parent) {
-  const parts=[], colors=[], axis=new THREE.Vector3(0,1,0);
+  const {put,finish}=instances(parent,'tai-po-metalwork',new THREE.BoxGeometry(),1350);
+  const axis=new THREE.Vector3(0,1,0);
   const dir=new THREE.Vector3(), mid=new THREE.Vector3(), size=new THREE.Vector3();
   const rotation=new THREE.Quaternion(), matrix=new THREE.Matrix4();
   function beam(a,b,w,color,d=w) {
@@ -222,17 +258,7 @@ function steelwork(parent) {
     if (len<.001) return;
     mid.set(...a).addScaledVector(dir,.5);
     rotation.setFromUnitVectors(axis,dir.normalize());
-    matrix.compose(mid,rotation,size.set(w,len,d)).toArray(parts,parts.length);
-    colors.push(color);
-  }
-  function finish() {
-    const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial({toneMapped:false}),colors.length);
-    mesh.instanceMatrix.array.set(parts);
-    const tint=new THREE.Color();
-    colors.forEach((c,i)=>mesh.setColorAt(i,tint.setHex(c).multiplyScalar(1.7)));
-    mesh.name='tai-po-metalwork';
-    mesh.userData.noCast=true;
-    parent.add(mesh);
+    put(matrix.compose(mid,rotation,size.set(w,len,d)),color,w<.24 && len<5);
   }
   return {beam,finish};
 }
@@ -382,6 +408,63 @@ function approaches(deck,beam) {
   });
 }
 
+// Fixtures stay inside the mapped playing surfaces, including the courts
+// next to the riverside walk and the short school courts by the station.
+function sportsEquipment(deck,beam,kind,at,y,paint) {
+  const len=distance(at(0,0),at(1,0)), w=distance(at(0,0),at(0,1));
+  const p=(u,v,h)=>{
+    const [x,z]=at(u,v);
+    return [x,y+h,z];
+  };
+  const yaw=bearing(at(0,0),at(1,0));
+  if (kind==='tennis') {
+    for (const v of [.025,.975]) beam(p(.5,v,0),p(.5,v,1.12),.092,steel);
+    for (const h of [.19,.38,.57,.76,.98]) {
+      beam(p(.5,.025,h),p(.5,.975,h),h>.9 ? .08 : .037,h>.9 ? cream : 0x315462);
+    }
+    return;
+  }
+  for (const sign of [1,-1]) {
+    const line=sign>0 ? .04 : .96;
+    const fromGoal=m=>line+sign*m/len;
+    if (kind==='basketball') {
+      const post=fromGoal(-.39), back=fromGoal(.93);
+      beam(p(post,.5,0),p(post,.5,3.57),.18,steel);
+      beam(p(post,.5,3.48),p(back,.5,3.48),.18,steel);
+      slab(deck,rectangle(...at(back,.5),.125,1.8,yaw),y+2.92,y+4.02,cream);
+      const hoop=circle(...at(fromGoal(1.24),.5),.27,9);
+      deck.sides(hoop,y+2.96,y+3.08,0xdf6134);
+      const key=fromGoal(Math.min(5.6,len*.17));
+      deck.face([at(line,.31),at(key,.31),at(key,.69),at(line,.69)],y+.012,0xaa6154);
+      const ring=circle(...at(key,.5),Math.min(1.8,w*.16),16);
+      paint([...ring,ring[0]]);
+    } else {
+      const tall=len>66 ? 2.44 : 2;
+      const span=(len>66 ? 3.66 : 1.85)/w;
+      const net=fromGoal(-Math.min(1.64,len*.035));
+      for (const v of [.5-span,.5+span]) {
+        beam(p(line,v,0),p(line,v,tall),.13,cream);
+        beam(p(line,v,tall),p(net,v,0),.079,steel);
+      }
+      beam(p(line,.5-span,tall),p(line,.5+span,tall),.13,cream);
+      for (let j=1;j<6;j++) {
+        const h=tall*j/6, u=net+(line-net)*j/6;
+        beam(p(u,.5-span,h),p(u,.5+span,h),.045,cream);
+      }
+      if (len<40) continue;
+      const box=fromGoal(Math.min(5.5,len*.075));
+      paint([at(line,.4),at(box,.4),at(box,.6),at(line,.6)]);
+      for (const v of [.023,.977]) {
+        const u=fromGoal(len*.07);
+        beam(p(u,v,0),p(u,v,11),.245,steel);
+        const bar=(v<.5?1:-1)*1.3/w;
+        beam(p(u,v,11),p(u,v+bar,11),.22,steel);
+        slab(deck,rectangle(...at(u,v+bar),1.8,.46,yaw),y+10.76,y+11.35,cream);
+      }
+    }
+  }
+}
+
 function marketStation(deck,beam) {
   // The approach to Tai Po Market crosses above Nam Wan Road. The
   // station building itself is part of the Lands Department block data.
@@ -391,6 +474,24 @@ function marketStation(deck,beam) {
     const platform=offset(station,side*8);
     strip(deck,platform,-3,3,()=>12.18,0xb6b1a7);
     strip(deck,platform,-4.4,4.4,()=>16.82,0xe8d3b4);
+    // Twin apricot canopies with thin roof ribs and white fascia.
+    for (const v of [-4.36,4.36]) {
+      const edge=offset(platform,v);
+      for (let j=1;j<edge.length;j++) deck.panel(edge[j-1],edge[j],16.42,16.83,cream);
+    }
+    strip(deck,platform,-1.1,1.1,()=>16.91,0xcba88c);
+    strip(deck,platform,-3*side,-2.72*side,()=>12.24,0xf1c464);
+    along(platform,6,(x,z,a)=>{
+      const u=4.36*Math.sin(a),v=-4.36*Math.cos(a);
+      beam([x-u,16.96,z-v],[x+u,16.96,z+v],.11,cream);
+      beam([x-u*.86,16.38,z-v*.86],[x+u*.86,16.38,z+v*.86],.18,steel);
+    });
+    const edge=offset(platform,side*2.86);
+    for (let j=1;j<edge.length;j++) {
+      deck.panel(edge[j-1],edge[j],10.52,12.17,0xcfcabb);
+      deck.panel(edge[j-1],edge[j],12.17,13.3,0x8caaac);
+    }
+    along(edge,3.3,(x,z)=>beam([x,12,z],[x,13.42,z],.087,steel));
     along(platform,12,(x,z)=>beam([x,10.6,z],[x,16.9,z],.42,steel));
   }
   for (let x=-3490;x>=-3580;x-=17) beam([x,4,-1046],[x,10.6,-1046],3,0xaaa397);
@@ -402,7 +503,7 @@ function marketStation(deck,beam) {
 function townscape(deck,beam) {
   const finishes={estate:0xc4bfa8,park:0x70a24f,pool:0x4db9c3,play:0xc78863,
     basketball:0x468784,tennis:0x487f68,soccer:0x669f55};
-  for (const [kind,r] of data.grounds) {
+  for (const [kind,r] of data.grounds.concat(outdoorCourts)) {
     const y=kind==='estate' ? 4.032 : kind==='park' ? 4.055 : 4.096;
     deck.face(r,y,finishes[kind] || 0xc27755);
     if (r.length!==4 || !['soccer','basketball','tennis'].includes(kind)) continue;
@@ -416,6 +517,7 @@ function townscape(deck,beam) {
       line(.04,i,.96,i);
     }
     line(.5,.04,.5,.96);
+    sportsEquipment(deck,beam,kind,at,y,paint);
     if (kind==='tennis') {
       for (const v of [.16,.84]) line(.04,v,.96,v);
       for (const u of [.26,.74]) line(u,.16,u,.84);
@@ -506,6 +608,31 @@ function yuenShin(deck,beam,line,width) {
   }
 }
 
+// Median lamps and edge protection along the existing Tolo Highway
+// carriageways. Both runs remain at least 7 m from the walking network.
+function highwayFixtures(road,r,grade,beam) {
+  for (const side of [-1,1]) {
+    const edge=offset(road,side*(r+.21));
+    for (let j=1;j<edge.length;j++) {
+      const [x,z]=edge[j-1],[e,s]=edge[j];
+      if (Math.max(z,s)>710) continue;
+      beam([x,grade(x,z)+.67,z],[e,grade(e,s)+.67,s],.22,0xbbc1bd);
+    }
+    along(edge,7,(x,z)=>{
+      if (z<710) beam([x,grade(x,z)-.12,z],[x,grade(x,z)+.75,z],.145,0x77818a);
+    });
+    if (side<0) along(edge,41,(x,z,a)=>{
+      if (z>707) return;
+      const y=grade(x,z);
+      const u=Math.sin(a),v=-Math.cos(a);
+      const arm=[x+2.37*u,y+10.93,z+2.37*v];
+      beam([x,y-.18,z],[x,y+10.14,z],.22,0x8c9396);
+      beam([x,y+10,z],arm,.149,0x8c9396);
+      beam(arm,[x+3.57*u,y+10.93,z+3.57*v],.32,cream);
+    });
+  }
+}
+
 function streets(deck,beam) {
   parkRoads(deck);
   for (const [width,bridge,line,profile] of data.roads) {
@@ -520,6 +647,9 @@ function streets(deck,beam) {
     } else if (highway && road.at(-1)[1]>800) {
       road[road.length-1]=[road.at(-1)[0]+.9,road.at(-1)[1]+.6];
     }
+    // Project along the centreline so the taper also reaches zero at
+    // both edges of the join, including on the wide carriageways.
+    const inset=(x,z,a,b)=>((x-a[0])*(b[0]-a[0])+(z-a[1])*(b[1]-a[1]))/(distance(a,b)||1);
     // Tolo Highway and Tat Wan Road pass above the East Rail corridor.
     // Apply the same grade to both parts of each split way at the joint.
     const y=(x,z)=>{
@@ -527,7 +657,10 @@ function streets(deck,beam) {
       if (bridge && x<-2800 && z<-1400 && z>-1770) return 4.2;
       const rail=highway ? clamp((159-Math.hypot(x+3162,z+1032))/107)
         : width===8 ? clamp((98-Math.hypot(x+2900,z+981))/75) : 0;
-      const overpass=rail>0 ? rail*10 : bridge ? .95 : 0;
+      // Taper short bridge decks to both adjoining carriageways.
+      const taper=highway && bridge ? clamp(Math.min(
+        inset(x,z,road[0],road[1]),inset(x,z,road.at(-1),road.at(-2)))/20) : 1;
+      const overpass=Math.max(rail*10,bridge ? .95*taper : 0);
       return Math.max(1,harbourHeight(x,z))+(highway ? .46 : .2)+overpass;
     };
     strip(deck,road,-r-.6,r+.6,(x,z)=>y(x,z)-.06,0xb6b3a5);
@@ -543,6 +676,7 @@ function streets(deck,beam) {
         }
       }
     }
+    if (highway) highwayFixtures(road,r,y,beam);
     if (highway || width>=8) {
       for (const edge of [-r+.24,r-.24]) strip(deck,road,edge-.09,edge+.09,(x,z)=>y(x,z)+.046,cream);
       for (const shift of highway?[-r/3,r/3]:[0]) {
@@ -1115,7 +1249,7 @@ function lookout(deck,beam) {
   }
 }
 
-function landscaping(parent,deck,beam) {
+function* landscaping(parent,deck,beam) {
   const plants=[];
   // Crown heights come from local DSM peaks. Keep low branches above
   // head height and use an asymmetric crown along the cycling corridor.
@@ -1141,13 +1275,16 @@ function landscaping(parent,deck,beam) {
     if (y>=3) plants.push([x,y+.49,z,.92,.55+.08*(i%4),[0x6e8c35,0x447135,0x375f38][i%3]]);
   }
   toloCorner(deck,beam,plants);
+  yield;
 
-  for (const [x,z,r] of data.trees) {
+  for (const [index,[x,z,r]] of data.trees.entries()) {
+    if (displacedTrees.has(index)) continue;
     const y=harbourHeight(x,z);
     if (!y || (x>500 && y<3)) continue;
     beam([x,y-.55,z],[x,y+r*1.7,z],.37,0x79513a);
     plants.push([x,y+1.73*r,z,r,r*.89,[0x2f693d,0x578346,0x426f35,0x3a7244][plants.length%4]]);
   }
+  yield;
   // Paired rows of tapered evergreens framing the Formal Garden axis.
   for (const dir of [-1,1]) for (const z of [-2060,-2053,-2046,-2031,-2018,-2011,-2004,-1997,-1990,-1983]) {
     const x=-1835+4.64*dir;
@@ -1220,17 +1357,24 @@ function landscaping(parent,deck,beam) {
       }
     });
   }
-  const trees=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1),
-    new THREE.MeshLambertMaterial({toneMapped:false}),plants.length);
-  const m=new THREE.Matrix4(),c=new THREE.Color();
-  plants.forEach(([x,y,z,r,h,tint],i)=>{
-    m.makeRotationY(i*2.37).scale(new THREE.Vector3(r,h,r)).setPosition(x,y,z);
-    trees.setMatrixAt(i,m);
-    trees.setColorAt(i,c.setHex(tint).multiplyScalar(1.7));
-  });
-  trees.name='tai-po-gardens';
-  trees.userData.noCast=true;
-  parent.add(trees);
+  // Lower-poly distant scrub and rock clusters have their own bounds,
+  // keeping all extra woodland off the close waterfront draw list.
+  const distant=[];
+  yield;
+  districtPlanting(distant,data.coast,harbourHeight,along,beam);
+  yield;
+  const m=new THREE.Matrix4(), size=new THREE.Vector3();
+  function plantBatch(name,geometry,rows,range) {
+    const trees=instances(parent,name,geometry,range);
+    rows.forEach(([x,y,z,r,h,tint],i)=>{
+      m.makeRotationY(i*2.37).scale(size.set(r,h,r)).setPosition(x,y,z);
+      trees.put(m,tint,r<1.36);
+    });
+    trees.finish();
+  }
+  plantBatch('tai-po-gardens',new THREE.DodecahedronGeometry(1),plants,1600);
+  yield;
+  plantBatch('tolo-woodland',new THREE.IcosahedronGeometry(1),distant,2180);
 }
 
 function sail(deck,beam,x,z,yaw,size) {
@@ -1285,7 +1429,11 @@ export function* northHarbourSteps(parent,project,scale) {
   garden(landscape,beam);
   lookout(landscape,beam);
   yield;
-  landscaping(district,landscape,beam);
+  yield* drawDistricts(district,{
+    height:harbourHeight, beam, slab, along, subdivide, strip, inside,
+    blocks:data.blocks, piers:data.piers,
+  });
+  yield* landscaping(district,landscape,beam);
   for (const spec of [[-1580,-1380,.4,1.2],[-2130,-1280,1,1],[-980,-1040,2,.85],
     [-230,-1240,2.7,1],[1050,-830,2,1.5],[1340,-1020,.5,.86],[180,-635,1.3,1.1]]) {
     sail(landscape,beam,...spec);

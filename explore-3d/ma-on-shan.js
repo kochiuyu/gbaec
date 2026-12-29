@@ -2,9 +2,14 @@
  * The coast and town share a single transform, including the terrain grid.
  * See tools/bake_ma_on_shan.py for the three source building layers.
  */
-import { addCentreGardens, centreTowers, towerRoof, centreShopfront, at as centreAt, local as centreLocal } from './ma-on-shan-centre.js';
+import { apartmentMap, addCentreGardens, centreTowers, towerRoof, centreShopfront, at as centreAt, local as centreLocal } from './ma-on-shan-centre.js';
 import { civicShore, civicTown, civicSquare, squareRoutes } from './ma-on-shan-civic.js';
 import { swimmingComplex, poolTown, poolShore, poolWalks, enclosure } from './ma-on-shan-pool.js';
+import { approachClear, streetClear, streetDetails, taiShuiHang, flyoverStreets, wuKaiShaBypass, surfaceStreet } from './ma-on-shan-streets.js';
+import { beachPath, wuKaiShaBay } from './ma-on-shan-bay.js';
+import { addWoodland, canopyTexture, treeInstances } from './ma-on-shan-woodland.js';
+import { additionalCores, inlandTones, shoreTones, liftHouse, villageRoof, podiumGardens, lakeClubhouses } from './ma-on-shan-estates.js';
+import { stadiumClear, grandstand, sportsGround, sportCourt } from './ma-on-shan-sports.js';
 import { marineSquare } from './marine-square.js';
 import { maOnShanPark, gardenClear } from './ma-on-shan-park.js';
 import { stationStreet, streetEnds, cityOpening } from './sai-sha.js';
@@ -61,6 +66,7 @@ export function batch(parent, name, map = null) {
     colors.push(color.r, color.g, color.b);
     if (map) uv.push(u, v);
   }
+  const turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
   function face(ring, y, tint, holes = [], gridAngle) {
     const base = positions.length / 3;
     const outline = loop => loop.map(([x, z]) => new THREE.Vector2(x, z));
@@ -71,6 +77,21 @@ export function batch(parent, name, map = null) {
     };
     for (const p of ring) add(p);
     for (const hole of holes) for (const p of hole) add(p);
+    // Roads, paths and rail spans are mostly convex quadrilaterals.
+    // Emit the exact diagonal and winding of Three's triangulator for
+    // both orientations, including tilted spans with different heights.
+    if (ring.length===4 && !holes.length) {
+      const [a,b,c,d]=ring;
+      const p=turn(a,b,c), q=turn(b,c,d), r=turn(c,d,a), s=turn(d,a,b);
+      if (p>0 && q>0 && r>0 && s>0) {
+        indices.push(base+2,base,base+3,base,base+2,base+1);
+        return;
+      }
+      if (p<0 && q<0 && r<0 && s<0) {
+        indices.push(base+1,base+3,base,base+3,base+1,base+2);
+        return;
+      }
+    }
     for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outline(ring), holes.map(outline))) {
       indices.push(base + a, base + c, base + b);
     }
@@ -128,10 +149,18 @@ export function batch(parent, name, map = null) {
   return { face, sides, slope, panel, quad, finish };
 }
 
+// Share one neutral window grid across all non-specialist blocks.
+// Individual buildings supply the wall tint and service bay accents.
+function estateWindows() {
+  const map=apartmentMap(windows,[null,0xfdfbf7,0xe4e4df,0x38505e,0xc1c7c6]);
+  map.repeat.set(1/3,1/4);
+  return map;
+}
+
 // Survey rings often have narrow returns between banks of windows.
 // Keep those returns solid and carry the estate accent up the corner bays.
-function addEstates(town, deck, project, scale) {
-  const walls = batch(town, 'ma-on-shan-facades', windows());
+function* addEstates(town, deck, project, scale, grid) {
+  const walls = batch(town, 'ma-on-shan-facades', grid);
   const apartments=centreTowers(town,deck,survey.blocks,batch,windows);
   const towers = new Map();
   const labels = [];
@@ -146,11 +175,12 @@ function addEstates(town, deck, project, scale) {
   }
 
   const finishes = [0xecd5bd, 0xf5e8d7, 0xdbe7e9, 0xf3dcc7, 0xf7f2e8, 0xd3e0d9];
-  survey.blocks.forEach(([height, ring], id) => {
+  function addBlock([height, ring], id) {
+    if (id===61) return grandstand(deck,ring,LEVEL+height,rectangle);
     if (id===246 || id===poolShore || civicShore.has(id)) return;
     const [e, s] = ring[0];
     const tower = towers.get(id);
-    const palette = tower?.estate.palette;
+    const palette = tower?.estate.palette ?? shoreTones.get(id);
     const tint = palette?.[0] ?? finishes[(Math.floor(s / 218) + Math.floor(e / 245)) % finishes.length];
     const roof = LEVEL + height;
     const parapet = roof - (height > 40 ? 2.6 : 1.2);
@@ -170,7 +200,11 @@ function addEstates(town, deck, project, scale) {
       const apron = ring.map(([x,z]) => [x + (x - tower.e)*.28, z + (z - tower.s)*.28]);
       deck.face(apron, LEVEL + .12, 0xbebbb0);
     }
-    if (!tower) return;
+    if (!tower) {
+      const core=additionalCores[id];
+      if(core) liftHouse(deck,rectangle,ring,...core,roof,2.6,palette ?? [tint,0xc8c8bf]);
+      return;
+    }
 
     if(base) {
       towerRoof(deck,rectangle,id,tower.estate.name,tower.e,tower.s,roof,ring);
@@ -179,13 +213,19 @@ function addEstates(town, deck, project, scale) {
 
     // Local roof details sit inside the largest inscribed circle. The
     // cylindrical screens distinguish Sausalito along the southern bend.
-    const drum = tower.estate.name === 'Sausalito';
-    const core = oval(tower.e, tower.s, tower.radius, tower.radius,
-      drum ? 0 : .55, drum ? 14 : 4);
-    deck.sides(core, roof, roof + 3.2, drum ? 0x647276 : palette[1]);
+    if (tower.estate.name !== 'Sausalito') {
+      liftHouse(deck,rectangle,ring,tower.e,tower.s,tower.radius,roof,4,palette);
+      return;
+    }
+    const core = oval(tower.e, tower.s, tower.radius, tower.radius,0,14);
+    deck.sides(core, roof, roof + 3.2, 0x647276);
     deck.sides(core, roof + 3.2, roof + 4, tint);
     deck.face(core, roof + 4, 0xe5e3dc);
-  });
+  }
+  for (const [id,block] of survey.blocks.entries()) {
+    if (id && id%48===0) yield;
+    addBlock(block,id);
+  }
   walls.finish();
   // Block 1 was supplied by the inland survey. It shares the same
   // podium, floor grid and rooftop equipment as the other three blocks.
@@ -213,18 +253,20 @@ export function ridgeHeight(x,z) {
 
 function ridge(project, scale) {
   const { step, origin } = survey;
-  const positions = [], indices = [];
+  const positions = [], indices = [], uv = [];
   const cols = heights[0].length;
   heights.forEach((row, j) => row.forEach((h, i) => {
     // The first row below the deck closes the foot of the hills.
     const [x, z] = project(origin[0] + step * i, origin[1] + step * j);
     positions.push(x, (h || -3) * scale, z);
+    uv.push((origin[0]+step*i)/.6,(origin[1]+step*j)/.6);
     if (!i || !j) return;
     const n = j * cols + i;
     indices.push(n - cols - 1, n - 1, n, n - cols - 1, n, n - cols);
   }));
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
@@ -254,19 +296,6 @@ export function oval(x, z, rx, rz, yaw = 0, count = 40) {
     const u = Math.cos(a) * rx, v = Math.sin(a) * rz;
     return [x + u * Math.cos(yaw) - v * Math.sin(yaw), z + u * Math.sin(yaw) + v * Math.cos(yaw)];
   });
-}
-
-function track(radius) {
-  const ends = [];
-  for (const sign of [1, -1]) {
-    for (let i = 0; i <= 20; i++) {
-      const angle = Math.PI * i / 20;
-      const x = Math.cos(angle) * sign * radius;
-      const z = (42 + Math.sin(angle) * radius) * sign;
-      ends.push([2444 + x * .94 - z * .34, 1600 + x * .34 + z * .94]);
-    }
-  }
-  return ends;
 }
 
 // Aerial references in HK1980 survey metres. Set podium gardens on the
@@ -307,16 +336,22 @@ function addGardens(deck) {
 // Traced against Lands Department WGS84 imagery and basemap (zoom 18),
 // with park and promenade finishes from ground photos. Scenic only.
 // Access roads around the municipal buildings, Ning Tai Road and estates.
+// The two sides of Hang Fai Street diverge at the garden. The
+// western arc of the Sai Sha Road roundabout stays outside the
+// central cycleway, below the elevated rail alignment.
 const ACCESS = [
   [[2204,1853],[2160,1841],[2108,1824],[2073,1815],[2053,1820],[2039,1838],[2029,1868],[2009,1954],[1986,2019],[1968,2050],[1955,2078]],
-  [[1957,2102],[1983,2114],[2019,2134],[2078,2147],[2118,2142]],
+  [[1959,2089.7],[1986.2,2106.7],[2030.4,2125.1],[2059.9,2129.3],[2089.6,2128.3],[2092.3,2126.8]],
+  [[1952.3,2113.1],[1971.2,2115],[2023.4,2136.4],[2053.9,2155.5],[2070.1,2173.2]],
+  [[2064.3,2213],[2064.4,2200.2],[2060.9,2184.3],[2052.8,2167.6],[2023.4,2136.4]],
   [[1916,2097],[1904,2132],[1880,2182],[1866,2234],[1846,2318],[1829,2388],[1811,2461],[1799,2518],[1786.5,2580],[1782,2597],[1762,2659],[1740,2745],[1720,2801],[1698,2851],[1667,2912],[1632,2968],[1604,3010],[1563,3069],[1535,3107],[1530,3122],[1538,3137],[1566,3158]],
   [[1998,1986],[2030,1985],[2111,2014],[2126,2009],[2166,1928],[2204,1853]],
   [[2015,1619],[2228,1733],[2250,1721]],
   [[1866,2234],[1946,2256],[1972,2268],[1976,2289],[1946,2386],[1930,2405],[1899,2401],[1829,2388]],
-  [[1806,2484],[1888,2505],[1928,2523],[1958,2553],[1975,2587],[1981,2620],[1975,2678],[1962,2741],[1940,2804]],
+  [[1806,2484],[1814.8,2485],[1919,2513.9],[1940.1,2525.8],[1968.5,2552.2],[1973.7,2555.1]],
+  [[1974.5,2567],[1975,2587],[1981,2620],[1975,2678],[1962,2741],[1940,2804]],
   [[1775,2613],[1904,2664],[1912,2677],[1908,2716],[1859,2828],[1844,2845],[1825,2846],[1720,2801]],
-  [[1912,2677],[1937,2585],[1958,2568],[1968,2572]],
+  [[1912,2677],[1941.9,2593.2],[1958,2575.4],[1974.5,2567]],
   [[1844,2845],[1875,2820],[1914,2806],[1940,2804]],
 ];
 
@@ -847,8 +882,12 @@ function addStreets(deck, strip) {
       deck.face(rectangle(e,s,4,.26,yaw), LEVEL+.61, 0xede9de);
     });
   }
+  const westernArc=[[2076.6,2189.1],[2070.1,2173.2],[2069.8,2164.4],
+    [2070.2,2155.9],[2072.9,2147.7],[2077.1,2140.2],[2089.6,2128.3],[2092.3,2126.8]];
+  strip(westernArc,-5.25,5.25,.24,0xbeb9aa);
+  strip(westernArc,-4,4,.458,0x4a515a);
   // Give the three entries a small flare at the island edge.
-  for (const [a,b] of [[1958,2073],[1962,2105],[1912,2108]]) {
+  for (const [a,b] of [[1958,2073],[1962,2092],[1912,2108]]) {
     deck.face(oval(a,b,6,6), LEVEL+.43, asphalt);
   }
 }
@@ -865,55 +904,52 @@ function ribbon(deck, line, from, to, height, color, walk = false) {
   }
 }
 
-function* addDistricts(town) {
+function* addDistricts(town,grid) {
   const deck = batch(town, 'ma-on-shan-town');
   const square = batch(town,'ma-on-shan-civic');
   civicSquare({deck:square,rectangle,oval},survey.blocks,inland.blocks);
   square.finish();
   for (const line of squareRoutes) ribbon(deck,line,-1.15,1.15,.44,path,true);
-  const facades = batch(town, 'ma-on-shan-town-facades', windows());
+  const facades = batch(town, 'ma-on-shan-town-facades', grid);
   const palettes = [
     [0xf4e3c9,0xbc8976,0x597582], [0xd3e5da,0x88aaa2,0x365979],
     [0xf4d8bc,0xba765c,0x507884], [0xf4eddf,0xabbdbd,0x43667c],
   ];
   for (const [id,[h,ring,e,s,r]] of inland.blocks.entries()) {
-    if (civicTown.has(id) || poolTown.has(id) || id===272) continue;
+    if (id && id%140===0) yield;
+    if (civicTown.has(id) || poolTown.has(id) || lakeClubhouses.includes(id) || id===272) continue;
     const [x,z] = ring[0];
-    const palette = palettes[(Math.floor(x/240)+Math.floor(z/220))%palettes.length];
+    const palette = inlandTones.get(id) ?? palettes[(Math.floor(x/240)+Math.floor(z/220))%palettes.length];
     // Double Cove Place rises from an 8 mPD site above the road.
     const roof = id===320 ? 16.1 : LEVEL+h;
     facade(facades,deck,'town-'+id,ring,roof-.8,palette[0],palette);
     deck.sides(ring, roof-.8, roof, h > 42 ? palette[1] : 0xe4ded4);
     deck.face(ring, roof, h > 42 ? 0xd1d9da : h < 11 ? 0xaaa9a0 : 0xb9beba);
-    if (r) {
-      const screen = oval(e,s,r,r,.4,4);
-      deck.sides(screen,roof,roof+3,palette[1]);
-      deck.face(screen,roof+3,0xe6e2d9);
-    }
+    if (r) liftHouse(deck,rectangle,ring,e,s,r,roof,3,palette);
+    else if (h>=7 && h<=11 && ring.length===4) villageRoof(deck,ring,roof,id);
   }
   yield;
   facades.finish();
   for (const [school,ring] of inland.parks) {
     deck.face(ring, LEVEL + (school ? .09 : .05), school ? 0xc9bbaa : 0x84a657);
   }
-  for (const [sport,ring] of inland.courts) {
-    const pool = sport === 'pool';
-    const tint = pool ? 0x4dafa9 : sport === 'tennis' ? 0x458786
-      : sport === 'soccer' ? 0x6b984c : 0xbd7360;
-    deck.face(ring, LEVEL+.15, tint);
-    if (pool || ring.length !== 4) continue;
-    const [a,b,c,d] = ring;
-    const mid = (p,q) => [(p[0]+q[0])/2,(p[1]+q[1])/2];
-    const length = (p,q) => Math.hypot(q[0]-p[0], q[1]-p[1]);
-    const half = length(a,b)>length(b,c) ? [mid(a,b),mid(c,d)] : [mid(b,c),mid(d,a)];
-    ribbon(deck, [...ring,a], -.11,.11,.21,0xfff6e7);
-    ribbon(deck, half, -.09,.09,.22,0xfff6e7);
-    if (sport==='basketball' || sport==='soccer') {
-      const circle = oval(...mid(...half),1.85,1.85,0,16);
-      ribbon(deck, [...circle,circle[0]], -.09,.09,.23,0xfff6e7);
-    }
+  yield;
+  const stadium = batch(town,'ma-on-shan-sports-ground');
+  sportsGround({deck:stadium,rectangle,ribbon});
+  // Group smaller courts by neighbourhood so orbiting one station
+  // does not submit every school and recreation ground in the town.
+  const fields = ['south','central','north'].map(area=>batch(town,'ma-on-shan-local-'+area));
+  const district=z=>fields[z>2200 ? 0 : z>1180 ? 1 : 2];
+  streetDetails(district,rectangle);
+  wuKaiShaBypass({deck:fields[2],offset,rectangle,nearLine},inland);
+  taiShuiHang({deck:fields[0],offset,along,rectangle,ribbon,nearLine},inland);
+  yield;
+  for (const [id,[sport,ring]] of inland.courts.entries()) {
+    sportCourt(id===10 ? stadium : district(ring[0][1]),ring,sport,id===10 ? 4.35 : 4.15);
   }
-
+  podiumGardens(fields[2],inland.blocks,sportCourt);
+  stadium.finish();
+  fields.forEach(field=>field.finish());
   // Reject distant streets before checking each segment against every dash.
   const streets = inland.streets.map(([width, line]) => {
     const xs = line.map(p => p[0]), zs = line.map(p => p[1]), r = width + 2;
@@ -922,7 +958,8 @@ function* addDistricts(town) {
   });
   yield;
   stationStreet({deck,rectangle,oval,ribbon});
-  for (const [index,[w,source]] of inland.streets.entries()) for(const line of streetEnds(index,source)) {
+  for (const [index,[w,source]] of inland.streets.entries()) for(const line of streetEnds(index,surfaceStreet(index,source))) {
+    if (flyoverStreets.has(index) || index===377) continue; // Hang Fai is in ACCESS.
     ribbon(deck,line,-w-1.25,w+1.25,.24,0xbeb9aa);
     ribbon(deck,line,-w,w,.32,0x4a515a);
     if (w < 3) continue;
@@ -1507,7 +1544,7 @@ function addTuenMaLine(deck) {
   }
 }
 
-function addWaterfront(deck, shore) {
+function* addWaterfront(deck, shore) {
   const land = [...shore, [920, 3800], [6700, 4800], [6700, 235], [4620,235], ...inland.inlet];
   deck.face(land, LEVEL, 0x668659, links.lower.holes);
   deck.sides(land, -3, LEVEL, 0x968c7c);
@@ -1520,24 +1557,20 @@ function addWaterfront(deck, shore) {
   ribbon(null,JOG,-1.6,1.6,.37,path,true);
   ribbon(null,CYCLE,-2.05,2.05,.46,path,true);
   addStreets(deck, strip);
+  yield;
   addParks(deck, strip);
-  strip(shore.slice(6, 17), 0, 15, .22, sand);
+  strip(shore.slice(6,15),0,15,.22,sand);
 
-  // Ma On Shan pier, park amphitheatre, swimming complex and sports
-  // ground traced at landscape scale from Lands Department imagery.
-  const pier = [[3131, 737], [3137, 731], [3042, 632], [3034, 638]];
-  deck.face(pier, LEVEL + .4, path);
-  deck.sides(pier, -2, LEVEL + .4, 0x8e8c84);
+  yield;
+  wuKaiShaBay({deck,oval,rectangle,offset,ribbon},shore);
   swimmingComplex({deck,oval,rectangle},survey.blocks,inland.blocks);
   for(const line of poolWalks) ribbon(deck,line,-1.62,1.62,.44,path,true);
   addGardens(deck);
-  deck.face(track(48), LEVEL + .4, 0xbf6052);
-  deck.face(track(38), LEVEL + .6, 0x92b56d);
 
   return front;
 }
 
-function addTrees(town, front, deck) {
+function* addTrees(town, front, deck, woodland) {
   const pruned = new Set(inland.prune);
   const trees = survey.trees.filter(([x,z],i) => !pruned.has(i) && !GARDENS.some(([e,s,rx,rz,yaw,h]) => {
     if (h) return false;
@@ -1579,46 +1612,26 @@ function addTrees(town, front, deck) {
       !PATHS.some(line => nearLine(x,z,line,5)) &&
       !ACCESS.some(line => nearLine(x,z,line,9));
   };
-  const approaches=[...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC,links.parkRamp,...links.links,...squareRoutes,...poolWalks];
+  const approaches=[beachPath,...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC,links.parkRamp,...links.links,...squareRoutes,...poolWalks];
   const onStationStreet = (x,z) => {
     const [u,v]=centreLocal([x,z]);
     return Math.abs(u)<153 && Math.abs(v)<33.5;
   };
-  const awayFromEntries = ([x,z]) => !onStationStreet(x,z) && !approaches.some(r=>nearLine(x,z,r,6))
+  const awayFromEntries = ([x,z]) => approachClear(x,z,nearLine) && streetClear(x,z) && stadiumClear(x,z) && !onStationStreet(x,z) && !approaches.some(r=>nearLine(x,z,r,6))
     && Math.hypot((x-2755)/34,(z-810)/31)>1
     && !streetAxes.some(r=>nearLine(x,z,r,7.4)) && !parkSidewalks.some(r=>nearLine(x,z,r,5))
     && !links.stairs.some(r=>nearLine(x,z,r,6)) && !inland.bridges.some(r=>nearLine(x,z,r,6));
   const planted = trees.filter(p=>clear(p) && awayFromEntries(p));
+  yield;
   addFurniture(town, front, planted, deck);
+  yield;
   const gardens=batch(town,'ma-on-shan-centre-gardens');
   addCentreGardens({deck:gardens,rectangle,oval,offset,trees:planted},survey.blocks);
   gardens.finish();
+  yield;
   // Lift the crowns above the pavement at pedestrian scale.
   const streetTrees = inland.trees.filter(p=>awayFromEntries(p) && gardenClear(...p.slice(0,2),nearLine));
-  const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.3,4,5),
-    new THREE.MeshLambertMaterial({color:0x695545}),streetTrees.length);
-  const trunk = new THREE.Matrix4();
-  streetTrees.forEach(([e,s],i) => {
-    stems.setMatrixAt(i,trunk.makeTranslation(e,LEVEL+2,s));
-    planted.push([e,s,3,3.4+.81*Math.sin(i*7)]);
-  });
-  stems.name = 'ma-on-shan-tree-trunks';
-  stems.userData.noCast = true;
-  town.add(stems);
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
-    new THREE.MeshLambertMaterial(), planted.length);
-  const matrix = new THREE.Matrix4();
-  const tint = new THREE.Color();
-  planted.forEach(([x, z, base = 0, radius, color], i) => {
-    const r = radius ?? (base ? 2.6 : 4.6 + 1.5 * Math.sin(i * 67));
-    crowns.setMatrixAt(i, matrix.makeScale(r, r * 1.35, r).setPosition(x, LEVEL + base + r, z));
-    crowns.setColorAt(i, tint.setHex(color ?? [0x376e49, 0x63894a, 0x42743f, 0x396450][i % 4]));
-  });
-  crowns.name = 'ma-on-shan-promenade-trees';
-  crowns.material.toneMapped = false;
-  crowns.material.color.multiplyScalar(2);
-  crowns.userData.noCast = true;
-  town.add(crowns);
+  treeInstances(town,planted.concat(woodland),streetTrees);
 }
 
 export function* maOnShanSteps(parent, coast, project, scale, hillMaterial) {
@@ -1629,13 +1642,17 @@ export function* maOnShanSteps(parent, coast, project, scale, hillMaterial) {
   town.userData.noBatch = true;
   const deck = batch(town, 'ma-on-shan-shore');
   yield;
-  const front = addWaterfront(deck, shore);
+  const front = yield* addWaterfront(deck, shore);
   yield;
-  parent.userData.estates = addEstates(town, deck, project, scale);
+  const grid=estateWindows();
+  parent.userData.estates = yield* addEstates(town, deck, project, scale, grid);
   yield;
-  yield* addDistricts(town);
+  yield* addDistricts(town,grid);
   yield;
-  addTrees(town, front, deck);
+  hillMaterial.map=canopyTexture();
+  const woodland=addWoodland(town,batch,hillMaterial.map,ridgeHeight);
+  yield;
+  yield* addTrees(town, front, deck, woodland);
   yield;
   deck.finish();
   // The atmospheric shader uses scene-space distances for ridge haze.

@@ -464,3 +464,86 @@ bake. The west slip lanes follow OpenStreetMap ways 150664430–31 and
   landings and the lawn stair (150664534) are continuous in Ground
   view. Intermediate levels, step counts, canopy, planting and
   the three masts are estimates from photos and the zoom 19 aerial.
+
+### Ma On Shan Sports Ground and the neighbouring courts
+
+[LCSD facilities](https://www.lcsd.gov.hk/clpss/en/webApp/Facility/Details.do?fid=413) ·
+[2025 view](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_Sports_Ground_2025.jpg) ·
+[Grandstand](https://commons.wikimedia.org/wiki/File:HK_MaOnShanSportsGround_Platform.jpg) ·
+[Track](https://commons.wikimedia.org/wiki/File:HK_MaOnShanSportsGround_RunningTrack.jpg).
+
+* LCSD describes an eight-lane 400 m track, grass football pitch,
+  covered 1,387-seat stand and floodlights. The local origin is
+  (2453.05, 1594.7) in survey metres. OpenStreetMap ways 156496311,
+  915049682, 150664677 and 150664687 and the Lands Department level 19
+  aerial give the orientation, infield, run-off and parking layout.
+  The lane model uses a 36.5 m inside radius and 1.22 m lane spacing.
+* Waterfront building 61 supplies the grandstand canopy. The blue
+  seating is grouped in banks with aisle gaps. Floodlight height, seat
+  rows, aisle widths, jump pits and individual parking lines are estimates.
+* For local pitches, match the sport tag and fit lines to all four
+  corners of the surveyed surface. Irregular courts and surfaces with
+  no recorded game retain their outlines without guessed line markings.
+
+### Wu Kai Sha and the outer estates
+
+[Public pier](https://commons.wikimedia.org/wiki/File:Wu_Kai_Sha_Public_Pier_2026.jpg) ·
+[Earlier view](https://commons.wikimedia.org/wiki/File:Wu_Kai_Sha_Public_Pier_2023.jpg) ·
+[Chevalier Garden](https://commons.wikimedia.org/wiki/File:Chevalier_Garden_201408.jpg) ·
+[Heng On](https://commons.wikimedia.org/wiki/File:Heng_On_Estate.jpg) ·
+[Kam Tai](https://commons.wikimedia.org/wiki/File:HK_KamTaiCourt2.JPG) ·
+[Kam Ying](https://commons.wikimedia.org/wiki/File:Kam_Ying_Court.jpg) ·
+[Saddle Ridge](https://commons.wikimedia.org/wiki/File:Saddle_Ridge_Garden_202102.jpg) ·
+[Kam Lung](https://commons.wikimedia.org/wiki/File:Kam_Lung_Court.jpg).
+
+* Wu Kai Sha beach and its footway follow ways 256538274 and 163931607.
+  Pier 111103518 and its head 883812249 have a five-wave canopy, a
+  raised transverse cap, blue rails and open piles. Ground view follows
+  the footway to the pier head. The two flights down into the water
+  (883812251–52) are scenery. Dimensions of the rails, steps, piles
+  and roof profile are visual estimates.
+* Lands Department building footprints and estate groupings govern the
+  wall finishes and orientation of the lift houses. Rooftop vents,
+  village stair heads and terraces are representative. Recheck the
+  block IDs in `ma-on-shan-estates.js` after regenerating either survey.
+* Lake Silver clubhouses 355, 356 and 662 sit on podium 358. The pool
+  outlines, tennis courts and planting strips on the private decks
+  at Lake Silver, Double Cove and Monte Vista use the orthophoto and
+  ways 493866607, 493480020, 1189061520 and 169669568. The private
+  decks are excluded from the public walking network.
+
+### Tai Shui Hang, streets and woodland
+
+[Lands Department aerial layer](https://mapapi.geodata.gov.hk/) ·
+[Yiu On terminus](https://commons.wikimedia.org/wiki/File:Yiu_On_Bus_Terminus.jpg) ·
+[© OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright).
+
+* Ma On Shan Road and its missing links at Tai Shui Hang use ways
+  406755617, 739045954–55 and 755452770. The Tate's Cairn approach
+  uses 24285413, 87304054, 41856611 and 41887981. The eastern spans
+  meet the two 16 m decks in `campus-foothills.js` at elevation 11 m.
+  The model leaves Hang Shun Street and the paths under the viaducts
+  open. The ramps, pier spacing and vertical clearances are estimates.
+* At Wu Kai Sha, the bypass carries both carriageways over the walking
+  path and the two slip roads. Ways 120521416 and 150664359 locate the
+  flyover. The pale overhead covers follow the level 18 orthophoto.
+  The four portals of 41888392 and 41888399 are exterior models only.
+  The landscape and trails across them remain continuous in Ground view.
+* At Hang Fai Street, ways 41888216, 41888276, 156336181 and 884322535
+  restore the approaches and the western arc of the roundabout beneath
+  the railway. Routes 150664283 and 150664473 help position the
+  neighbouring Sui Tai and Hang Tai Road approaches.
+* The 46 additional crossings come from signal or zebra tags within
+  three metres of a modeled road and walking path intersection. The 40
+  roadside shelters use mapped roof positions, with small shifts for
+  road clearance. The two island roofs at Chevalier Garden use
+  1318431777–78. The Yiu On roof follows the photographed boarding
+  island. Posts, paving, colours and signal details are indicative.
+  Additional parking outlines use 494611761, 799949559, 1432532371 and
+  1488766735. Painted bays do not establish parking capacity.
+* Zoom 16–19 imagery, mapped woods and bare-rock outlines guide the
+  mountain fringe, 56 smaller wooded patches and 17 exposed rock
+  formations. Individual tree positions and the rock profiles are
+  procedural. The terrain grid determines the elevation of each
+  cluster. Instanced trees are grouped by district so that a nearby
+  view can skip distant crowns and trunks.

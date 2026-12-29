@@ -83,6 +83,48 @@ def instrument(route):
               || !(y > roof.groundY + roof.height))
             throw Error('Off-roof label ' + label.id);
         }
+        // Inspect the source meshes before batching. Both sides of each
+        // elevated deck must reach a wall, and equipment must stay on its roof.
+        const parkWings = scienceParkExteriors.sites.filter(s =>
+          parkLabels.some(l => l.id === s.id)).map(s => ({
+            id: s.id, outer: makeBuildingClearance([s.ring]), court: makeBuildingClearance(s.holes),
+          }));
+        const parkBanks = new Set();
+        let parkSpans = 0;
+        sciencePark.traverse(mesh => {
+          const bridge = mesh.name === 'park-skybridge-deck';
+          if (!bridge && !mesh.name.startsWith('roof-bank-')) return;
+          const {width, depth} = mesh.geometry.parameters;
+          const ends = [];
+          for (const z of [-depth / 2, depth / 2]) {
+            const edge = [-width / 2, width / 2].map(x => {
+              const p = new THREE.Vector3(x, 0, z).applyMatrix4(mesh.matrixWorld);
+              return sceneToSurvey(p.x, p.z);
+            });
+            const hit = parkWings.find(w => (bridge || mesh.parent.name === w.id) &&
+              edge.every(p => w.outer(...p) && !w.court(...p)));
+            if (!hit) throw Error('Unseated ' + mesh.name + ' at ' + edge);
+            ends.push(hit.id);
+          }
+          if (bridge) {
+            if (ends[0] === ends[1]) throw Error('Skybridge inside one building');
+            parkSpans++;
+          } else parkBanks.add(mesh.parent.name);
+        });
+        if (parkSpans < 6 || parkBanks.size !== parkLabels.length) throw Error('Missing Science Park detail');
+
+        // Verify the two sports terraces, including both levels at the
+        // Estates Management Office. Keep all gates and corners off asphalt.
+        for (const name of ['haddon-tennis','university-tennis-court-7','hill-tennis','hill-basketball']) {
+          const group = lower.getObjectByName(name);
+          const deck = group.children.find(obj => obj.userData.walkDeck);
+          const { width, height, depth } = deck.geometry.parameters;
+          for (const u of [-.5,0,.5]) for (const v of [-.5,0,.5]) {
+            const pt = new THREE.Vector3(width*u,height/2,depth*v).applyMatrix4(deck.matrixWorld);
+            if (onRoad(...sceneToSurvey(pt.x,pt.z),0)) throw Error('Road overlaps '+name);
+            if (pt.y < surfaces.terrain(pt.x,pt.z)) throw Error('Buried '+name);
+          }
+        }
         const court = surfaces.height(...surveyToScene(710,2080),Infinity,'terrace');
         if (!(Math.abs(court-8.38)<.01)) throw Error('Missing walkable WMY court');
         const drum = lower.getObjectByName('yia-south-atrium');
@@ -135,6 +177,87 @@ def instrument(route):
           return part;
         });
     """)
+    script = script.replace("  await loading(9,", """
+        {
+          const office = lower.getObjectByName('estates-office');
+          const court7 = lower.getObjectByName('university-tennis-court-7');
+          if (!(court7.position.y > office.position.y+3.7*.55+.22)) throw Error('Office projects through court 7');
+          const move = (from, to, n) => {
+            const eye = new THREE.Vector3();
+            const pt = new THREE.Vector3();
+            for (let i=0; i<=n; i++) {
+              pt.set(from[0]+i/n*(to[0]-from[0]),0,from[1]+i/n*(to[1]-from[1])).applyMatrix4(court7.matrixWorld);
+              if (!i) eye.set(pt.x, surfaces.height(pt.x,pt.z,Infinity)+EYE, pt.z);
+              if (!tryWalk(eye,pt)) throw Error('Blocked court approach at '+sceneToSurvey(pt.x,pt.z));
+            }
+            return eye.y-EYE;
+          };
+          const top = move([-7,-19],[.1,-19],60);
+          if (Math.abs(top-court7.position.y)>.02) throw Error('Stair misses court');
+          move([.1,-19],[.1,-10],60);
+          // Stop in front of the glazing, allowing the collision radius at the sill.
+          const street = move([10.8,11.6],[7.9,11.6],32);
+          if (street+EYE > top-.18) throw Error('Low headroom under court');
+          // Follow the actual passage across the Forum stepping stones
+          // and the open, granite-paved route towards the eastern steps.
+          for (const [e,s,u,v] of [[91.8,1731,91.8,1715.5],[107,1738.3,204,1738.6]]) {
+            const [x,z] = surveyToScene(e,s);
+            const eye = new THREE.Vector3(x,surfaces.height(x,z)+EYE,z);
+            const next = new THREE.Vector3();
+            for (let j=1; j<=500; j++) {
+              const [a,b] = surveyToScene(e+(u-e)*j/500,s+(v-s)*j/500);
+              if (!tryWalk(eye,next.set(a,eye.y,b))) throw Error('Blocked Mall at '+sceneToSurvey(a,b));
+            }
+          }
+          if (!relief || relief.height(-1800,1120)<120 || !coastlineRoot.getObjectByName('foothill-facades'))
+            throw Error('Incomplete foothills');
+          for (const name of ['residence-play-area-10','residence-play-area-14',
+            'residence-basketball','residence-mini-tennis','haddon-practice-turf']) {
+            const site = lower.getObjectByName(name);
+            const [x,z] = [site.matrixWorld.elements[12],site.matrixWorld.elements[14]];
+            if (solidWall(...sceneToSurvey(x,z),.1) || onRoad(...sceneToSurvey(x,z),.2))
+              throw Error('Obstructed play area ' + name);
+          }
+          for (const name of ['le-cap-villas','riverfront-basins','sha-tin-racecourse',
+            'tolo-innopark','tai-wo-east-rail','ma-on-shan-sports-ground']) {
+            const mesh = coastlineRoot.getObjectByName(name);
+            if (!mesh?.geometry.attributes.position.count) throw Error('Missing district mesh ' + name);
+          }
+          // Sample both banks where different terrain meshes overlap.
+          // A road can have the correct plan coordinates and still be buried.
+          const road = coastlineRoot.getObjectByName('foothill-roads');
+          const layers = [road, campusRoot.getObjectByName('cuhk-terrain'),
+            campusRoot.getObjectByName('cuhk-hillside-apron'),
+            coastlineRoot.getObjectByName('needle-hill-west-ridge'),
+            coastlineRoot.getObjectByName('tolo-landward-shelf')].filter(Boolean);
+          const checkDeck = new THREE.Raycaster();
+          for (const line of [
+            [[786,2787],[780.9,2826.7],[765,2900]],
+            [[770,2780],[758,2843],[745.3,2900.6]],
+            // A Kung Kok Street and the approaches past the Twin Bridges.
+            [[1377.2,3533.4],[1351.3,3548],[1210.6,3626.5],[1144.5,3664.4],
+              [1102.5,3691.3],[1076.7,3711.1],[1048.9,3735.3],[1022.5,3761.9],
+              [989.1,3799.5],[961.8,3830]],
+            [[1114.9,3616.9],[1103.1,3627.3],[1064.3,3661.8],[1030.3,3692.6],
+              [994.2,3727.1],[936,3789.2],[871.7,3859.9],[818,3922],[758,4000],[707.7,4075.2]],
+            [[1154,3628.8],[1132.2,3644.1],[1086,3677],[1063,3696.9],
+              [1030.4,3726.8],[984.2,3773.2],[964.2,3795.6],[864.9,3906.2]],
+          ]) {
+            for (let j=0; j<line.length-1; j++) {
+              const [e,s]=line[j], [u,v]=line[j+1];
+              for (let i=1; i<12; i++) {
+                const [x,z]=surveyToScene(e+(u-e)*i/12,s+(v-s)*i/12);
+                checkDeck.set(new THREE.Vector3(x,100,z),new THREE.Vector3(0,-1,0));
+                const front=checkDeck.intersectObjects(layers,false)[0];
+                if (front?.object !== road)
+                  throw Error('Road behind '+front?.object.name+' at '+sceneToSurvey(x,z));
+              }
+            }
+          }
+          if (campusRoot.userData.infillCount<6900 || !campusRoot.children.some(m=>m.name.startsWith('campus-roof-base-')))
+            throw Error('Campus canopy or rooftop details missing');
+        }
+        await loading(9,""")
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {railLine: campusRailway.centerline, mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
             makeBuildingClearance, surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey, tryWalk,
