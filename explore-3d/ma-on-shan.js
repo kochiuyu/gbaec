@@ -3,6 +3,7 @@
  * See tools/bake_ma_on_shan.py for the three source building layers.
  */
 import * as THREE from 'three';
+import { stops, tracks, rise } from './tuen-ma-line.js';
 import { addStationWalks, stations } from './station-walks.js';
 import survey from './data/ma-on-shan.json' with { type: 'json' };
 import inland from './data/ma-on-shan-town.json' with { type: 'json' };
@@ -1279,8 +1280,7 @@ function addTuenMaLine(deck) {
 
   // Ease the tracks up between Heng On and Ma On Shan. Sample the same
   // grade on all four rails and keep the supports out of bridge openings.
-  const rise = x => 4.4*THREE.MathUtils.smoothstep(x,2270,2540);
-  for (const line of inland.tracks) {
+  for (const line of tracks) {
     const bed = [...offset(line,-2.22), ...offset(line,2.22).reverse()];
     deck.sides(bed.map(([x,z])=>[x,z,rise(x)]),LEVEL+8,LEVEL+9.6,concrete);
     const track = (u,v,y,tint) => {
@@ -1304,12 +1304,15 @@ function addTuenMaLine(deck) {
 
   // Narrow ribbed canopies, deep concrete edge beams, brick ventilation
   // panels and open platform bays. Wu Kai Sha has a broad blue roof inset.
-  for (const [x,z,length,width,yaw,roof,accent] of [
-    [1885,2947,241,20,-1.121,25,0x8f6656], [2188,1959,211,15,-1.232,17,0xa06c59],
-    [2792,1151,215,18,-.301,25,0x80658a], [4054,668,193,24,-.227,23,0x9c654f],
-  ]) {
-    const c=Math.cos(yaw), sin=Math.sin(yaw), half=length/2;
-    const at=(u,v)=>[x+u*c-v*sin,z+u*sin+v*c];
+  for (const [i,[x,length,width,yaw,roof,accent]] of [
+    [1885,241,20,-1.121,25,0x8f6656], [2188,211,20,-1.232,17,0xa06c59],
+    [2792,215,20,-.301,25,0x80658a], [4054,193,24,-.227,23,0x9c654f],
+  ].entries()) {
+    const half=length/2;
+    // Centre the portals on the island, allowing for the surveyed
+    // offset between roof and track axes at Tai Shui Hang.
+    const r=stops[i];
+    const at=(u,v)=>r.at((r.start+r.end)/2+u,v);
     const rect=(u,v,l,w)=>rectangle(...at(u,v),l,w,yaw);
     const base=LEVEL+8+rise(x), top=LEVEL+roof;
     const floor=rect(0,0,length,width);
@@ -1332,19 +1335,19 @@ function addTuenMaLine(deck) {
       const outer=rect(0,v,length,.78);
       deck.sides(outer,base,base+2.3,accent);
       deck.sides(outer,base+2.3,base+3.15,pearl);
-      deck.sides(rect(0,v*.81,length,.18),base+3.15,base+4.4,0x69929a);
+      deck.sides(rect(0,v*.91,length,.18),base+3.15,base+4.4,0x69929a);
       for (let u=5-half;u<half;u+=10) {
         deck.sides(rect(u,v,.75,1.1),base,top-1.2,silver);
-        deck.sides(rect(u,v*.89,1,1),base+3.15,top-1.2,accent);
+        deck.sides(rect(u,v*.94,1,1),base+3.15,top-1.2,accent);
         for (let j=0;j<3;j++) {
           deck.sides(rect(u,v+sign*.4,8,.14),base+.6+j*.47,base+.71+j*.47,steel);
         }
       }
-      const core=rect(sign*(half-9),0,16,width-.3);
+      const core=rect(sign*(half-9),0,12,8.8);
       deck.sides(core,base,top+2,pearl);
       deck.face(core,top+2,0xb4b8b9);
       for (let i=0;i<5;i++) {
-        deck.sides(rect(sign*(half-9),0,13,width),top-5+i*.49,top-4.8+i*.49,steel);
+        deck.sides(rect(sign*(half-9),0,12,8.9),top-5+i*.49,top-4.8+i*.49,steel);
       }
     }
   }

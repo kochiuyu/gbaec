@@ -2,6 +2,12 @@
 // the island. The same local frame drives doors, collision and lift travel.
 import links from './data/ma-on-shan-bridges.json' with { type: 'json' };
 
+// Eight short cars with four aligned platform doors apiece.
+export const pitch = 4.6;
+export const cars = 8;
+export const centre = r => (r.start+r.end)/2;
+export const doorAt = i => (i-2*cars+.5)*pitch;
+
 export const stations = links.stations.map(station => {
   const {gate, lift, ends, floor, platform, id} = station;
   const dx=lift[0]-gate[0], dz=lift[1]-gate[1], length=Math.hypot(dx,dz);
@@ -143,7 +149,7 @@ export function addStationWalks(deck,tiles,lights) {
     deck.sides(slab,h-1.53,h,0x98999b);
     tiles.face(slab,h,0xe0ddda,[],yaw);
     lights.face(slab,roof,0x848a8b);
-    const bays=Math.round((end-start)/4.6), pitch=(end-start)/bays;
+    const bays=cars*4;
     for (const sign of [-1,1]) {
       const v=sign*edge;
       walk(start+.5,end-.5,sign*2,sign*4.16,h);
@@ -151,20 +157,26 @@ export function addStationWalks(deck,tiles,lights) {
         const z=v-sign*inset;
         deck.face(rect(start,end,z-w/2,z+w/2),h+.025,tint);
       }
-      deck.panel(at(start,v),at(end,v),h,h+.52,silver);
-      deck.panel(at(start,v),at(end,v),h+1.48,h+1.59,steel);
+      const fence=(a,b)=>{
+        deck.panel(at(a,v),at(b,v),h,h+.52,silver);
+        deck.panel(at(a,v),at(b,v),h+1.48,h+1.59,steel);
+        for (const y of [.68,1.27]) deck.panel(at(a,v),at(b,v),h+y,h+y+.06,steel);
+      };
+      let last=start;
       for (let i=0;i<bays;i++) {
-        const u=start+pitch*(i+.5);
-        box(u,v,.13,.17,h,1.61,dark);
+        const u=centre(station)+doorAt(i);
+        fence(last,u-.84);
+        last=u+.84;
+        for (const x of [u-.9,u+.9]) box(x,v,.12,.17,h,1.61,dark);
         // Paired boarding marks leave the middle clear for alighting.
         for (const side of [-1,1]) {
           const x=u+side*.87, z=v-sign*.76;
           deck.face([[x-.15,z],[x+.15,z],[x,z+.26*sign]].map(p=>at(...p)),h+.038,0x399c99);
         }
         box(u-pitch/2,v,.65,.29,h,1.64,silver);
-        for (const y of [.68,1.27]) deck.panel(at(u-pitch/2,v),at(u+pitch/2,v),h+y,h+y+.06,steel);
         lights.face(rect(u-pitch/2,u+pitch/2,v*.78-.13,v*.78+.13),roof-.53,0xfffeed);
       }
+      fence(last,end);
       for (const inset of [.72,1,1.35,2.84]) {
         const z=v-sign*inset;
         deck.face(rect(start,end,z-.09,z+.09),roof-.23,steel);

@@ -466,7 +466,7 @@
     font: 650 .82rem/1.4 var(--sans);
     pointer-events: none;
   }
-  #map-stage:has(#passage-card:not([hidden])) .look-hint { display: none; }
+  #map-stage:has(:is(#passage-card, #mtr-card):not([hidden])) .look-hint { display: none; }
 }
 @media (max-height: 460px) {
   #move-stick { width: 6.5rem; }
@@ -1088,6 +1088,8 @@
   flex: 1;
   background: var(--plum-soft);
 }
+#walk-picker div:has(#walk-train:not([hidden])) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+#walk-picker #walk-train { color: white; background: #955020; }
 #walk-picker #walk-preset { background: var(--plum); color: white; }
 .explore-stage:has(#walk-picker:not([hidden])) .explore-viewport { cursor: crosshair; }
 .explore-stage:has(#walk-picker:not([hidden]))::after {
@@ -1156,7 +1158,7 @@
   #walk-picker div button { min-height: 2.25rem; font-size: .82rem; }
 }
 
-#passage-card {
+:is(#passage-card, #mtr-card) {
   position: absolute;
   z-index: 8;
   right: var(--hud-right);
@@ -1170,8 +1172,8 @@
   box-shadow: var(--shadow);
   font-size: .91rem;
 }
-#passage-card span { display: block; font-size: .8rem; color: var(--ink-soft); }
-#passage-card button {
+:is(#passage-card, #mtr-card) span { display: block; font-size: .8rem; color: var(--ink-soft); }
+:is(#passage-card, #mtr-card) button {
   width: 100%;
   min-height: 2.75rem;
   margin-top: .4rem;
@@ -1182,13 +1184,13 @@
   font-weight: 650;
   cursor: pointer;
 }
-#passage-card button:hover { background: var(--plum-deep); }
+:is(#passage-card, #mtr-card) button:hover { background: var(--plum-deep); }
 @media (max-width: 480px) {
-  #passage-card { width: calc(100% - 11.5rem); font-size: .84rem; padding: .42rem; }
+  :is(#passage-card, #mtr-card) { width: calc(100% - 11.5rem); font-size: .84rem; padding: .42rem; }
 }
 
 /* Distant building pins would otherwise appear on the corridor walls. */
-.explore-stage:has(> #passage-card:not([hidden])) > .label-layer { display: none !important; }
+.explore-stage:has(> :is(#passage-card, #mtr-card):not([hidden])) > .label-layer { display: none !important; }
 
 #map-tools #map-tilt { font: 750 .95rem/1 var(--sans); }
 .explore-viewport canvas { cursor: grab; }
@@ -1333,4 +1335,12 @@
   #place-card #photo-open { width: 100%; aspect-ratio: 2.15; }
   #photo-open :is(img, canvas) { object-position: center 45%; }
   #photo-info { margin-top: 0; }
+}
+
+#mtr-card progress { width: 100%; accent-color: #955020; height: .6rem; }
+#mtr-card button + button { background: var(--plum-soft); color: var(--plum); }
+#mtr-card button + button:hover { background: #e2d6eb; }
+#map-stage:has(#mtr-card:is([data-stage="riding"],[data-stage="stopped"])) .walk-pad { display: none; }
+@media (max-width: 480px) {
+  #mtr-card:is([data-stage="riding"],[data-stage="stopped"]) { width: min(17rem, calc(100% - 2rem)); }
 }

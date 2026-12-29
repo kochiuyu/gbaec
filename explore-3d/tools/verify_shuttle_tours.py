@@ -1452,6 +1452,7 @@ def verify_tolo_harbour(page, press):
       click('[data-mode="orbit"]');
     }""")
     verify_station_lifts(page, press)
+    verify_mtr(page, press)
     for lang, park, tower in [('zh-Hant','大埔海濱公園','香港回歸紀念塔'),
                               ('zh-Hans','大埔海滨公园','香港回归纪念塔'),
                               ('en','Tai Po Waterfront Park','Spiral Lookout Tower')]:
@@ -1542,6 +1543,92 @@ def verify_station_lifts(page, press):
         assert page.locator('#passage-card').is_hidden()
         press('[data-mode="orbit"]')
     print('Four station lift round trips, five fare lines and eight platform edges passed')
+
+
+def verify_mtr(page, press):
+    """Exercise the rendered controls and use simulation time for the six running legs."""
+    page.evaluate("""async ()=>{
+      const {stops,lines,forward,trackOffset}=await import('./tuen-ma-line.js');
+      const {doorAt,cars,centre}=await import('./station-walks.js');
+      const {harbourFloor}=await import('./tolo-harbour.js');
+      for (const line of lines) for (const [i,r] of stops.entries()) {
+        for (let k=0;k<cars*4;k++) {
+          const along=doorAt(k), p=line.sample(line.marks[i]+along);
+          const [u,v]=r.local([p.x,p.z]);
+          if (Math.abs(u-centre(r)-forward(r)*along)>.02 ||
+              Math.abs(v-forward(r)*line.side*trackOffset)>.02 ||
+              Math.abs(p.y-r.platform)>.01) throw Error('Door mismatch '+r.id+' '+k);
+        }
+      }
+      window.railTest={
+        start(i){__explore.jumpTo(stops[i].id,{instant:true});frame()},
+        advance(){
+          const first=cam.position.clone();
+          let count=0;
+          while (__explore.getState().mtr.stage==='riding' && count++<300) {
+            const before=cam.position.clone();
+            state.lastTs=performance.now()-250;
+            frame();
+            if (cam.position.distanceTo(before)>4.6 || !Number.isFinite(cam.position.y)) throw Error('Camera jump');
+          }
+          if (count<100 || count>=300 || first.distanceTo(cam.position)<450) throw Error('Incomplete ride '+count);
+        },
+        check(i,onboard){
+          const r=stops[i], [x,z]=sceneToSurvey(cam.position.x,cam.position.z);
+          const [u,v]=r.local([x,z]), h=cam.position.y/.55-1.62;
+          if (Math.abs(r.platform-h)>.02 || u<r.start || u>r.end ||
+              Math.abs(Math.abs(v)-(onboard?6.90:3.15))>.03) throw Error('Wrong landing '+r.id+' '+[u,v,h]);
+          if (!onboard) {
+            if (Math.abs(harbourFloor(x,z,h)-h)>.01) throw Error('Missing island');
+            const p=cam.position.clone();
+            state.stick.z=1;stepWalk(.05);state.stick.z=0;
+            if (cam.position.distanceTo(p)<.15) throw Error('Stranded passenger');
+          }
+        }
+      };
+    }""")
+    def act(key):
+        press('#mtr-card [data-action="'+key+'"]')
+        page.evaluate('frame()')
+    def start(index):
+        page.evaluate('i=>railTest.start(i)',index)
+        press('[data-mode="walk"]')
+        press('#walk-train')
+        page.evaluate('frame()')
+    for origin, direction in [(0,1),(3,-1)]:
+        start(origin)
+        key='east' if direction==1 else 'west'
+        act(key)
+        act('cancel')
+        act(key)
+        act('board')
+        for n in range(1,4):
+            dest=origin+direction*n
+            page.evaluate('railTest.advance()')
+            page.evaluate('i=>railTest.check(i,true)',dest)
+            assert page.locator('#mtr-card').get_attribute('data-stage')=='stopped'
+            if n==2:
+                act('continue')
+            else:
+                act('exit')
+                page.evaluate('i=>railTest.check(i,false)',dest)
+                if n<3:
+                    act(key)
+                    act('board')
+        press('[data-mode="orbit"]')
+        assert page.locator('#mtr-card').is_hidden()
+    start(1)
+    act('east')
+    act('board')
+    act('skip')
+    act('exit')
+    page.evaluate('railTest.check(2,false)')
+    act('west')
+    act('board')
+    press('[data-mode="orbit"]')
+    page.evaluate('frame(); delete window.railTest')
+    assert page.locator('#mtr-card').is_hidden()
+    print('MTR trains passed six running legs, 256 doors, boarding, alighting, continuation and map return')
 
 
 def verify(browser, port, mobile):
