@@ -403,3 +403,22 @@ stops outside the paid enclosure.
   roads, ramps, boarding bays and the private drive under the tracks
   form a single polygon network. Aerial checks use the Lands Department
   zoom 19 mosaic. The station and both malls conceal parts of the road.
+
+### The two Sai Sha Road junctions
+
+The approaches at On Luk Street and On Chiu Street use the same station
+frame and [generator](tools/bake_sai_sha.py). They continue to the
+existing roads and stop at the two north seams from the On Chun Street
+bake. The west slip lanes follow OpenStreetMap ways 150664430–31 and
+150664456–57. The southeast approach is Ma On Shan Road.
+
+* On Luk north uses the crossing points 5368134026 and 12379333985.
+  South of the MTR the four sections use 7273731520, 7273731522,
+  1635556721 and 12379333986. The On Chiu crossing uses 6275421620
+  and 6275421618. Curb lines, lane transitions and the yellow stripes
+  are aligned to the Lands Department zoom 19 mosaic where visible.
+  The elevated line obscures parts of Sai Sha Road. Pole positions
+  and lane paint spacing are estimates.
+* The marked surface crossings carry continuous Ground view paths.
+  The crossing south of On Chiu on Ma On Shan Road is an underpass
+  (ways 772502063–64), omitted from the surface network.
