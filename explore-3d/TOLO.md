@@ -2,6 +2,9 @@
 
 Choose **Places → Tolo Harbour** or **Places → Tai Po Waterfront Park**.
 **More harbour views** includes the tower, the Lam Tsuen River and the islands.
+**Tai Po housing estates** opens 21 estate views, including
+[Tai Po Centre](?view=tai-po-centre), [Kwong Fuk Estate](?view=kwong-fuk)
+and [Fu Shin Estate](?view=fu-shin). Tap a roof label to focus the estate.
 The same views open with `?view=tolo-harbour`, `?view=tai-po` and the other
 IDs in [harbour-views.js](harbour-views.js).
 
@@ -24,10 +27,10 @@ geocoding request is needed when viewing it.
   Cut the river polygons out of the mainland before triangulation. Keep
   the first cycle vertex at the end of the existing Science Park track.
 * [Lands Department buildings](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637211194312_35158)
-  from FeatureServer layer 0 supply the 492 selected footprints. Use the
+  from FeatureServer layer 0 supply 516 selected building components. Use the
   difference between top and base heights, or 3.1 m per storey when those
   heights are unavailable. Omit overlapping duplicate shells and simplify
-  the outline by roughly 1–2 m. The façades, colours and rooftop details
+  general outlines by roughly 1–2 m. The façades, colours and rooftop details
   are illustrative. The park and rail station have additional custom geometry.
 * [CEDD 2019–20 LiDAR](https://portal.csdi.gov.hk/geoportal/?datasetId=cedd_rcd_1629267205233_87895)
   supplies park ground levels (7NW10A), surface profiles (7NW10A/B and
@@ -46,6 +49,42 @@ geocoding request is needed when viewing it.
   Government data and imagery © Government of the Hong Kong SAR.
   Road grades, bridge profiles and trains are visual approximations.
 
+## Tai Po housing and riverbanks
+
+* Match the estate groups to named Lands Department blocks, OSM estate
+  boundaries and aerial imagery. Check against the plan at ground level.
+  High roofs in oblique aerials can appear displaced from their bases.
+  For 120 residential blocks, retain the finer recesses (about 0.6 m
+  simplification), inner rings, storey count and absolute top elevation
+  relative to the local 1.4 mPD water datum. Place the label 3 m above
+  one representative roof core. One label covers the estate, including
+  where only the waterfront-facing blocks are modelled.
+* Compare [Tai Po Centre](https://commons.wikimedia.org/wiki/File:Tai_Po_Centre_2014.jpg)
+  and its [podium gardens](https://commons.wikimedia.org/wiki/File:Tai_Po_Centre_Swimming_Pool,_Podium_Garden_and_Children%27s_Playground.jpg)
+  with the mapped pool outlines. Other façade references include
+  [Kwong Fuk](https://commons.wikimedia.org/wiki/File:Kwong_Fuk_Estate_2009.jpg),
+  [Fu Shin](https://commons.wikimedia.org/wiki/File:Fu_Shin_Estate_2009.jpg),
+  [Ming Nga](https://commons.wikimedia.org/wiki/File:Ming_Nga_Court_after_renovation.jpg),
+  [Yee Nga](https://commons.wikimedia.org/wiki/File:Yee_Nga_Court_%28blue_sky%29.jpg),
+  [Tai Yuen](https://commons.wikimedia.org/wiki/File:Tai_Yuen_Estate_%28sky-blue_version%29.JPG),
+  [Fu Tip phase one](https://commons.wikimedia.org/wiki/File:2021年11月-富蝶邨一期A.jpg)
+  and [Sun Hing Garden](https://commons.wikimedia.org/wiki/File:Sun_Hing_Garden_%28clear_view%29.jpg).
+  Photographs span several years. Colours, roof plant and garden details
+  are approximations. **Wang Fuk Court (2024)** deliberately depicts
+  the [pre-fire buildings](https://commons.wikimedia.org/wiki/File:Wang_Fuk_Court_2024_01_part2.jpg).
+* Use CEDD surface tiles 7NW9A–D, 7NW10A–D and 7NW4C/D and 7NW5C/D
+  for likely tree crowns. Combine height peaks with Lands Department
+  imagery at zooms 17–18 and local surface variation in shaded areas.
+  Exclude mapped structures, sports surfaces and transport corridors.
+  The hillside at Fu Tip has changed since the LiDAR survey. Blend
+  7NW4B and 7NW5A ground levels into building bases on a 30 m mesh
+  and use the aerial vegetation pattern for hillside planting.
+* Use OSM footways, cycleways, playing surfaces and pools as town scenery.
+  The three river crossings follow the mapped spans. The covered walkway
+  at Tai Po Centre and the two open decks have estimated clearances.
+  The town paths and bridges outside the existing walking network are
+  visual context only. Ground view from an estate offers the park start.
+
 ## Geometry and checks
 
 Coordinates are HK1980 Grid (EPSG:2326) in metres, relative to the campus
@@ -59,9 +98,14 @@ levels, with the main waterfront platform around 4 m.
   walking and rendering.
 * `blocks` stores height, façade class and footprint. `roads` stores width,
   bridge flag and centreline. `paths` stores bridge flag and centreline.
+  Optional fourth and fifth block fields hold a residential profile
+  (estate ID, floors, top, core east and south, radius, yaw, optional voids)
+  and a podium or secondary building top level. `grounds` pairs a surface
+  type with a polygon. `townPaths` pairs a cycle flag with a centreline.
   `rail` is the **promenade railing**. East Rail is in
   [campus-railway.js](campus-railway.js).
 * Run `python tools/verify_shuttle_tours.py` with Playwright and Chromium.
   The harbour checks cover the water and land masks, track joins, road
   clearances, ramp ascent and descent, language switching, camera limits,
-  Ground view starts and return to map.
+  Ground view starts, return to map, all 21 estate anchors, their label
+  visibility, language changes and river deck heights.

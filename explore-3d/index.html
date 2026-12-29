@@ -12,13 +12,13 @@
   {
     "imports": {
       "./building-directory.js": "./building-directory.js?lang=5",
-      "./ma-on-shan.js": "./ma-on-shan.js?waterfront=7",
-      "./tolo-harbour.js": "./tolo-harbour.js?park=1",
-      "./harbour-views.js": "./harbour-views.js?park=1",
-      "./data/tolo-harbour.json": "./data/tolo-harbour.json?park=1",
+      "./ma-on-shan.js": "./ma-on-shan.js?waterfront=8",
+      "./tolo-harbour.js": "./tolo-harbour.js?park=2",
+      "./harbour-views.js": "./harbour-views.js?park=2",
+      "./data/tolo-harbour.json": "./data/tolo-harbour.json?park=2",
       "./data/ma-on-shan.json": "./data/ma-on-shan.json?estates=1",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=13",
+      "./data/map-zh.json": "./data/map-zh.json?names=14",
       "./place-card.js": "./place-card.js?lang=4",
       "./building-photos.js": "./building-photos.js?sites=4",
       "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=7",
@@ -52,7 +52,7 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=21">
+  <link rel="modulepreload" href="./explore.js?art=22">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=4">
   <link rel="modulepreload" href="./campus-roads.js?roads=20">
   <link rel="modulepreload" href="./campus.js?hill=6">
@@ -377,7 +377,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=21').catch(error => {
+    import('./explore.js?art=22').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

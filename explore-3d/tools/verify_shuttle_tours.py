@@ -1263,6 +1263,30 @@ def verify_tolo_harbour(page, press):
         }
       }
       const click = selector => document.querySelector(selector).click();
+      const {taiPoEstates} = await import('./harbour-views.js');
+      const estateIds = new Set(taiPoEstates.map(e=>e.id));
+      const towers=data.blocks.filter(b=>b[3]);
+      if (estateIds.size!==21 || towers.length<120 || towers.some(b=>!estateIds.has(b[3][0])))
+        throw Error('Incomplete estate coverage');
+      if (towers.reduce((n,b)=>n+(b[3][7]?.length || 0),0)!==8)
+        throw Error('Missing Kwong Fuk courtyards');
+      for (const {id,orbit,harbour} of taiPoEstates) {
+        const [x,y,z]=harbour.anchor, [e,s]=sceneToSurvey(x,z);
+        const roof=level(deck,e,s);
+        if (!(Math.abs(roof+3-y/.55)<.1) || !towers.some(([,,,p])=>
+            p[0]===id && Math.hypot(e-p[3],s-p[4])<.1))
+          throw Error('Estate pin off roof '+[id,e,s,roof]);
+        __explore.jumpTo(id,{instant:true});
+        frame();
+        for(let i=0;i<25;i++) updateLabels();
+        const btn=document.querySelector('#label-layer [data-id="'+id+'"]');
+        if (!btn || btn.hidden || cam.position.distanceTo(new T.Vector3(...orbit.pos))>.1)
+          throw Error('Missing estate label or clamped view '+id);
+      }
+      for (const [e,s,h] of [[-3600,-1708,13.72],[-3265.35,-1629,4.26],[-3021.1,-1636.95,4.26],
+                              [-3344,-1707,4.2],[-2846,-1552,4.2]]) {
+        if (!(Math.abs(level(deck,e,s)-h)<.08)) throw Error('River deck '+[e,s,level(deck,e,s)]);
+      }
       for (const {id,orbit} of harbourViews) {
         __explore.jumpTo(id,{instant:true});
         frame();
@@ -1289,6 +1313,15 @@ def verify_tolo_harbour(page, press):
         page.select_option('#map-language', lang)
         assert page.locator('#waypoint-list [data-id="tai-po"]').text_content().endswith(park)
         assert page.locator('#label-layer [data-id="lookout-tower"]').text_content() == tower
+        names = page.locator('#label-layer [data-tai-po-estate]').all_text_contents()
+        assert len(set(names)) == 21
+        assert all(any('\u4e00' <= c <= '\u9fff' for c in name) == (lang != 'en') for name in names)
+        assert {'zh-Hant':'廣福邨','zh-Hans':'广福邨','en':'Kwong Fuk Estate'}[lang] in names
+    press('#drawer-toggle')
+    press('#waypoint-list .harbour-list:has([data-id="fu-shin"]) summary')
+    press('#waypoint-list [data-id="fu-shin"]')
+    assert page.evaluate("state.waypointId==='fu-shin'")
+    print('Tai Po estate roof anchors, labels, translations and river crossings passed')
     press('#drawer-toggle')
     press('#waypoint-list [data-id="tai-po"]')
     page.wait_for_timeout(1550)

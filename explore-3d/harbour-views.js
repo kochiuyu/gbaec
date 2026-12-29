@@ -1,6 +1,7 @@
 /** Cameras, label pins and starting points in survey metres. Open water and
  * island views share an explicitly named mainland start for Ground view. */
 import { surveyToScene } from './campus.js';
+import data from './data/tolo-harbour.json' with { type: 'json' };
 
 const promenade = [-2670,-1567.6];
 const tower = [-2480,-1624];
@@ -37,4 +38,42 @@ export const harbourViews = [
   view('centre-island','Centre Island',[1420,44,213],[1792,-449,6],55,2120,null,49),
   view('yim-tin-tsai','Yim Tin Tsai',[470,-1120,462],[1004,-1807,52],140,2600,null,52),
   view('ma-shi-chau','Ma Shi Chau',[1360,-1115,430],[2440,-2040,54],135,2700,null,52),
+];
+
+// The reference point chooses a representative block within the estate.
+// Use its surveyed roof core for the actual pin, not the estate centroid
+// (often a courtyard, river bank or shopping centre).
+function estate(id, title, east, south, dx, dz, range) {
+  const blocks = data.blocks.filter(block => block[3]?.[0] === id);
+  const distance = ([,,,profile]) => Math.hypot(profile[3]-east, profile[4]-south);
+  const [,,,profile] = blocks.reduce((a,b) => distance(a) < distance(b) ? a : b);
+  const [,,top,x,z] = profile;
+  const height = Math.hypot(dx,dz)*.43;
+  const wp = view(id,title,[x+dx,z+dz,top+height],[x,z,top*.62],top+3,range,null,48);
+  wp.harbour.estate = true;
+  return wp;
+}
+
+export const taiPoEstates = [
+  estate('chung-nga', 'Chung Nga Court', -3495, -2710, 150, 112, 390),
+  estate('elegance', 'Elegance Garden', -3760, -1004, 131, 147, 365),
+  estate('fortune-plaza', 'Fortune Plaza', -3750, -1928, 83, 159, 350),
+  estate('fu-heng', 'Fu Heng Estate', -3445, -2410, 234, 211, 740),
+  estate('fu-shin', 'Fu Shin Estate', -2990, -1970, 256, 147, 830),
+  estate('fu-tip', 'Fu Tip Estate', -2890, -3100, 189, 278, 810),
+  estate('jade-plaza', 'Jade Plaza', -3740, -1980, 75, -143, 354),
+  estate('kwong-fuk', 'Kwong Fuk Estate', -3140, -1540, 257, -152, 820),
+  estate('ming-nga', 'Ming Nga Court', -3008, -1840, 111, 141, 568),
+  estate('plover-cove', 'Plover Cove Garden', -3680, -1548, 132, -144, 453),
+  estate('sun-hing', 'Sun Hing Garden', -3196, -2040, 170, 66, 390),
+  estate('tai-po-centre', 'Tai Po Centre', -3515, -1830, 157, 274, 800),
+  estate('tai-po-plaza', 'Tai Po Plaza', -3504, -1963, 158, 133, 405),
+  estate('tai-yuen', 'Tai Yuen Estate', -3543, -2260, 80, 234, 620),
+  estate('paragon', 'The Paragon', -3167, -849, 88, -89, 346),
+  estate('ting-nga', 'Ting Nga Court', -3868, -2190, 90, 104, 320),
+  estate('uptown-plaza', 'Uptown Plaza', -3620, -924, 107, -180, 550),
+  estate('wan-tau-tong', 'Wan Tau Tong Estate', -3680, -835, 121, 128, 470),
+  estate('wang-fuk', 'Wang Fuk Court (2024)', -2950, -1244, 173, 107, 485),
+  estate('yat-nga', 'Yat Nga Court', -3778, -889, 110, 147, 350),
+  estate('yee-nga', 'Yee Nga Court', -3144, -2163, 171, -108, 412),
 ];
