@@ -1251,6 +1251,16 @@ function pickHarbour(pointer) {
   },camera);
   if (ray.ray.direction.y >= -.02) return;
   const point = new THREE.Vector3();
+  // Hit the visible Ma On Shan canopy before projecting onto the street.
+  const canopy=(14.59*.55-camera.position.y)/ray.ray.direction.y;
+  if (canopy>0) {
+    ray.ray.at(canopy,point);
+    const [e,s]=sceneToSurvey(point.x,point.z);
+    if (e>2500 && s>500 && s<1300) {
+      const raised=harbourStart(e,s,2.1,10.5);
+      if (raised) return raised;
+    }
+  }
   let y=4*.55;
   for (let i=0;i<4;i++) {
     const d=(y-camera.position.y)/ray.ray.direction.y;
@@ -1641,7 +1651,7 @@ function updateLabels() {
   const candidates = [];
   mapLabels.forEach(({ btn, pos, tier }) => {
     const selected = btn === selectedBuilding || btn === focusedAreaLabel
-      || (btn.dataset.taiPoEstate === '1' && state.waypointId === btn.dataset.id);
+      || (btn.dataset.harbour && state.mode === 'orbit' && state.waypointId === btn.dataset.id);
     const hide = () => { if (!btn.hidden) fadeLabel(btn, 0, dt); };
     if (btn.dataset.scene !== state.sceneKey) {
       hide();

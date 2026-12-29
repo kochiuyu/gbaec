@@ -153,6 +153,10 @@ export function harbourFloor(x,z,feet) {
     // Choose the nearest landing to the previous step. A new tap starts
     // at ground level and can only enter the ramp from the bridge.
     if (level==null || (feet==null && level>8.2 && Math.hypot(x+2514,z+1661)<17)) continue;
+    // The first flight at Ma On Shan Plaza runs over the pavement.
+    // Step up at its foot, then follow the nosings instead of the path
+    // beneath. Keep a walker under the upper deck on the lower level.
+    if (x>2500 && a[2]!==d[2] && feet!=null && Math.abs(level-feet)<.3) return level;
     if (h==null || (feet==null || terrace ? level>h : Math.abs(level-feet)<Math.abs(h-feet))) h=level;
   }
   if (h!=null) return Math.max(h,harbourHeight(x,z));
@@ -160,7 +164,7 @@ export function harbourFloor(x,z,feet) {
 
 // Snap to a clear centreline and face along the segment. Use a bounded
 // radius for taps, so a tap out in the harbour never teleports to shore.
-export function harbourStart(x,z,limit=45) {
+export function harbourStart(x,z,limit=45,storey) {
   let best;
   for (const [a,b,c,d] of walks) {
     const u=(a[0]+b[0])/2, v=(a[1]+b[1])/2;
@@ -170,11 +174,16 @@ export function harbourStart(x,z,limit=45) {
     const k=clamp(((x-u)*dx+(z-v)*dz)/(len*len),.02,.98);
     const e=u+k*dx, s=v+k*dz, dist=Math.hypot(x-e,z-s);
     if (dist>=limit) continue;
-    const h=harbourFloor(e,s);
-    if (h==null) continue;
+    // A road and a covered footbridge can share the same plan position.
+    // Snap to the actual candidate surface, preserving its facing direction.
+    const height = a[2]+k*(c[2]-a[2]);
+    if (storey!=null && Math.abs(height-storey)>.45) continue;
+    const h=harbourFloor(e,s,x>2500 ? height : undefined);
+    if (h==null || (storey!=null && Math.abs(h-storey)>.45)) continue;
     for (const sign of [1,-1]) {
       const de=sign*dx/len, ds=sign*dz/len;
-      if (harbourFloor(e+de,s+ds)==null) continue;
+      const next=harbourFloor(e+de,s+ds,h);
+      if (next==null || Math.abs(next-h)>.7) continue;
       best={e,s,h,de,ds};
       limit=dist;
       break;
