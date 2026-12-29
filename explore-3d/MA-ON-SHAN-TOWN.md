@@ -422,3 +422,28 @@ bake. The west slip lanes follow OpenStreetMap ways 150664430–31 and
 * The marked surface crossings carry continuous Ground view paths.
   The crossing south of On Chiu on Ma On Shan Road is an underpass
   (ways 772502063–64), omitted from the surface network.
+
+### Station skyline
+
+[Residential references](#the-four-podiums-around-ma-on-shan-station) ·
+[Lands Department Building layer](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637211194312_35158/FeatureServer/0) ·
+[Rebuild script](tools/bake_station_towers.py).
+
+* Use the same Building FeatureServer/0 tile as the town generator.
+  After regenerating the town and waterfront, run
+  `python tools/bake_station_towers.py /path/to/tiles/block2400_800`,
+  then rebake the bridges. The former two offset tower returns are
+  replaced after the main estate lookup so its historic centroid keys
+  remain stable. Both new outlines lie wholly on their respective podiums.
+* Each of the 22 towers on Ma On Shan Plaza, Ma On Shan Centre and
+  both MOSTown podiums has a record in `stationTowers`, keyed by block
+  index with the storey count and Lands Department object ID. The Tolo
+  Place Block 1 comes from the town supplement. The local crest is
+  TopHeight minus the shopping centre's ground BaseHeight plus the
+  four-metre shelf datum. The lift enclosure sits within that envelope.
+* Ma On Shan Centre Block 1 (70780) reaches 124 mPD and The Tolo Place
+  Block 4 (225626) reaches 113.2 mPD. The changes in model height are
+  +42.9 m and +40.8 m. Standardised podium heights remain in place to
+  keep the concourses and bridge connections level. The window spacing
+  distributes each tower's storeys above that podium. Screen sections,
+  grille shapes and parapet heights are visual estimates from the imagery.

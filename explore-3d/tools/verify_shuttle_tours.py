@@ -674,7 +674,7 @@ def verify_startup_geometry(page):
         for (let i = 0; i < vertices.count; i++) {
           v.fromBufferAttribute(vertices, i).applyMatrix4(shoreDeck.matrixWorld);
           if (v.y < 7) continue;
-          roofs.add([...sceneToSurvey(v.x, v.z).map(Math.round), Math.round((v.y / .55 - 4) * 10)].join());
+          roofs.add([...sceneToSurvey(v.x, v.z).map(n=>Math.round(n*10)), Math.round((v.y / .55 - 4) * 10)].join());
         }
         if (survey.blocks.length < 240) throw Error('Missing Ma On Shan estates');
         // Curved/stepped civic roofs have eaves below the measured crest.
@@ -698,7 +698,7 @@ def verify_startup_geometry(page):
             continue;
           }
           for (const [e,s] of ring) {
-            if (!roofs.has([e,s,Math.round(height * 10)].join()))
+            if (!roofs.has([Math.round(e*10),Math.round(s*10),Math.round(height * 10)].join()))
               throw Error('Misplaced Ma On Shan roof at ' + [e,s]);
           }
         }
@@ -718,6 +718,14 @@ def verify_startup_geometry(page):
             if (!hit || Math.abs(hit.point.y - (h + 8) * .55) > .01)
               throw Error('Misplaced rooftop screen ' + name + ' ' + block);
           }
+        }
+        // TopHeight minus local ground, plus the 4 m town datum.
+        for(const [e,s,crest] of [[2890.7,1075.2,121.9],[2606.8,1160.6,111.8],
+                                  [2581.1,1102,99.3]]) {
+          const [x,z]=surveyToScene(e,s);
+          ray.set(v.set(x,100,z),new THREE.Vector3(0,-1,0));
+          const hit=ray.intersectObject(shoreDeck,false)[0];
+          if (!hit || Math.abs(hit.point.y/.55-crest)>.02) throw Error('Estate crest '+[e,s]);
         }
         // Sample both sides of the formerly missing strip, including the
         // seam at the start of the Shing Mun River bank.
