@@ -1350,3 +1350,20 @@
 @media (max-width: 480px) {
   #mtr-card { width: calc(100% - 10rem); }
 }
+
+/* Keep the canvas and its camera controls usable as the rest of the map arrives. */
+.explore-loading.is-progressive {
+  inset: auto 0 var(--hud-bottom);
+  pointer-events: none;
+  background: transparent;
+}
+.is-progressive .loading-card {
+  padding: .8rem 1rem;
+  background: rgba(255,255,255,.96);
+  border-radius: .85rem;
+  box-shadow: var(--map-shadow);
+  pointer-events: auto;
+}
+.is-progressive .loading-card h2 { font: 650 .86rem/1.35 var(--sans); margin: 0 0 .65rem; }
+.is-progressive .loading-card p { margin: .4rem 0 0; }
+.explore-loading.is-progressive ~ #map-tools { visibility: visible; }

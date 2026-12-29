@@ -462,10 +462,12 @@ function buildBatch(THREE, bucket, invTargetMatrix, name, repMat) {
 // A single road or pavement mesh can still span the entire map. Subdivide
 // only the index buffer. Vertices, smooth normals and seams stay identical.
 // Use all three corners for bounds, including long triangles across cells.
-function splitWideBatch(THREE, mesh, size) {
+export function splitWideBatch(THREE, mesh, size) {
   const geo = mesh.geometry;
-  if (!size || mesh.material.transparent || geo.index.count < 54000 ||
-      geo.boundingSphere.radius < size * 1.25) return [mesh];
+  if (!size || mesh.material.transparent || !geo.index || geo.index.count < 54000) return [mesh];
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  if (geo.boundingSphere.radius < size * 1.25) return [mesh];
+  if (!geo.boundingBox) geo.computeBoundingBox();
 
   const cells = new Map();
   const p = geo.attributes.position.array, index = geo.index.array;
@@ -560,7 +562,14 @@ function detachSource(THREE, mesh) {
  * skippedMeshes includes protected subtrees, unsupported meshes, empty draw
  * ranges and singleton buckets. mergedMeshes counts removed source meshes.
  */
-export function batchStaticRoots(THREE, targetRoot, sourceRoots, options = {}) {
+export function batchStaticRoots(...args) {
+  const steps = batchStaticRootsSteps(...args);
+  let result;
+  do result = steps.next(); while (!result.done);
+  return result.value;
+}
+
+export function* batchStaticRootsSteps(THREE, targetRoot, sourceRoots, options = {}) {
   const roots = [...new Set(sourceRoots.filter(Boolean))];
   const rootSet = new Set(roots);
   const allRoots = new Set([targetRoot, ...roots]);
@@ -666,7 +675,10 @@ export function batchStaticRoots(THREE, targetRoot, sourceRoots, options = {}) {
 
   // A singular target has no valid world-to-target coordinate transform.
   if (targetRoot.matrixWorld.determinant() !== 0) {
-    for (const root of roots) visit(root);
+    for (const root of roots) {
+      visit(root);
+      yield;
+    }
   }
   visited.clear();
 
@@ -686,6 +698,7 @@ export function batchStaticRoots(THREE, targetRoot, sourceRoots, options = {}) {
       const name = (targetRoot.name || 'static') + '-batch-' + merged.length;
       const mesh = buildBatch(THREE, cell, invTargetMatrix, name, material);
       merged.push(...splitWideBatch(THREE, mesh, 1.5 * options.cellSize));
+      yield;
     }
   }
 
@@ -745,7 +758,8 @@ export function batchStaticRoots(THREE, targetRoot, sourceRoots, options = {}) {
   let geometriesDisposed = 0;
   for (const geo of retiredGeometries) {
     if (!survivingGeometries.has(geo)) {
-      geo.dispose();
+      if (options.retire) options.retire(geo);
+      else geo.dispose();
       geometriesDisposed++;
     }
   }

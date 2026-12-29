@@ -1243,7 +1243,7 @@ function sail(deck,beam,x,z,yaw,size) {
   deck.slope(pt(.28,0),pt(5.1,0),pt(.3,0),1.2*size,10.65*size,0xffcc72);
 }
 
-export function addNorthHarbour(parent,project,scale) {
+export function* northHarbourSteps(parent,project,scale) {
   walks.length=0;
   pavement.clear();
   // Underground floors support walking but are hidden from aerial picking.
@@ -1258,13 +1258,18 @@ export function addNorthHarbour(parent,project,scale) {
   district.position.set(x,0,z);
   district.scale.setScalar(scale);
   parent.add(district);
+  yield;
   terrain(district);
   const landscape=batch(district,'tai-po-shore');
   data.coast.forEach(line=>quay(landscape,line));
+  yield;
   buildings(district,landscape);
   const {beam,finish}=steelwork(district);
+  yield;
   streets(landscape,beam);
+  yield;
   townscape(landscape,beam);
+  yield;
   approaches(landscape,beam);
   marketStation(landscape,beam);
   drawGrid(landscape,data.bore,-1594,-424,12,0x3e693e);
@@ -1275,14 +1280,17 @@ export function addNorthHarbour(parent,project,scale) {
       slab(landscape,rectangle(x-d*Math.sin(yaw),z+d*Math.cos(yaw),11,1.8,yaw),3.9,12.5,0xa29e8f);
     }
   }
+  yield;
   shoreline(landscape,beam);
   garden(landscape,beam);
   lookout(landscape,beam);
+  yield;
   landscaping(district,landscape,beam);
   for (const spec of [[-1580,-1380,.4,1.2],[-2130,-1280,1,1],[-980,-1040,2,.85],
     [-230,-1240,2.7,1],[1050,-830,2,1.5],[1340,-1020,.5,.86],[180,-635,1.3,1.1]]) {
     sail(landscape,beam,...spec);
   }
+  yield;
   landscape.finish();
   finish();
   return data.coast.map(line=>line.map(p=>project(...p)));

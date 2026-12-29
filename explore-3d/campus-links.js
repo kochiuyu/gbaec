@@ -1,5 +1,6 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
+import { finishSteps } from './progressive.js';
 import { ENGINEERING_LANDING } from './bridge-levels.js';
 import graph from './data/cuhk-walks.json' with { type: 'json' };
 import data from './data/cuhk-pedestrian.json' with { type: 'json' };
@@ -614,7 +615,11 @@ function handrails(THREE, group) {
   return span;
 }
 
-export function addConnections(THREE, group, surfaces, blocked, clearance, podiumY = -Infinity) {
+export function addConnections(...args) {
+  return finishSteps(addConnectionsSteps(...args));
+}
+
+export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance, podiumY = -Infinity) {
   const rail = handrails(THREE, group);
   const stairs = [], bridgesTop = [], paths = [], stone = [], metal = [], trim = [], glass = [];
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
@@ -770,6 +775,7 @@ export function addConnections(THREE, group, surfaces, blocked, clearance, podiu
   const stadium = links.find(link => link.id === 923320410);
   emit(stadium);
   for (const link of links) {
+    yield;
     if (link === mongStairs || link === stadium) continue;
     if (link.id === 218318692) {
       // Library Boulevard rises to meet Central Avenue. Fit just the
