@@ -1364,7 +1364,7 @@ def verify_tolo_harbour(page, press):
         state.stick.z=0;
         const [e,s]=sceneToSurvey(cam.position.x,cam.position.z);
         if (state.mode!=='walk' || !(start.distanceTo(cam.position)>1.25)
-            || !(cam.position.y>harbourHeight(e,s)*.55+1.5))
+            || !(cam.position.y>harbourHeight(e,s)*.55+(e>1280 ? .85 : 1.5)))
           throw Error('Invalid waterfront start '+id);
         click('[data-mode="orbit"]');
         if (cam.position.distanceTo(pos)>.05) throw Error('Lost return view '+id);
@@ -1392,7 +1392,7 @@ def verify_tolo_harbour(page, press):
       frame();
       const pose=([e,s],h)=>{
         const [x,z]=surveyToScene(e,s);
-        return new T.Vector3(x,h*.55+1.62,z);
+        return new T.Vector3(x,(h+1.62)*.55,z);
       };
       for (const [n,[line,from,to]] of routes.entries()) {
         const total=line.slice(1).reduce((v,[x,z],i)=>v+Math.hypot(x-line[i][0],z-line[i][1]),0);
@@ -1451,6 +1451,7 @@ def verify_tolo_harbour(page, press):
       }
       click('[data-mode="orbit"]');
     }""")
+    verify_station_lifts(page, press)
     for lang, park, tower in [('zh-Hant','大埔海濱公園','香港回歸紀念塔'),
                               ('zh-Hans','大埔海滨公园','香港回归纪念塔'),
                               ('en','Tai Po Waterfront Park','Spiral Lookout Tower')]:
@@ -1477,6 +1478,70 @@ def verify_tolo_harbour(page, press):
     assert page.evaluate("state.waypointId==='lookout-tower'")
     page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
     print('Tolo Harbour cycleway, labels, 35 views and walking starts passed')
+
+
+def verify_station_lifts(page, press):
+    """Walk the fare line, car and both platform edges without moving the camera by hand."""
+    for station in ['ma-on-shan', 'wu-kai-sha', 'heng-on', 'tai-shui-hang']:
+        page.evaluate("id=>{__explore.jumpTo(id,{instant:true});frame()}", station+'-station')
+        press('[data-mode="walk"]')
+        press('#walk-gates')
+        page.evaluate("""async id=>{
+          const {stations}=await import('./station-walks.js');
+          const {length:L,at,start,end,floor,platform}=stations.find(s=>s.id===id);
+          const T=await import('three'), ray=new T.Raycaster();
+          const town=mapRuntime.scene.getObjectByName('ma-on-shan-waterfront');
+          town.updateWorldMatrix(true,true);
+          const meshes=town.children.filter(m=>!m.isInstancedMesh);
+          const pose=([u,v],h)=>{
+            const [x,z]=surveyToScene(...at(u,v));
+            return new T.Vector3(x,(h+1.62)*.55,z);
+          };
+          function walk(line,h) {
+            if (cam.position.distanceTo(pose(line[0],h))>.05) throw Error(id+' wrong landing');
+            for (const p of line.slice(1)) {
+              const target=pose(p,h), delta=target.clone().sub(cam.position);
+              const len=delta.length(), n=Math.ceil(len/.12);
+              ray.far=len;
+              ray.set(cam.position,delta.normalize());
+              const hit=ray.intersectObjects(meshes,false)[0];
+              if (hit) throw Error(id+' obstruction '+hit.object.name+' toward '+p);
+              state.yaw=Math.atan2(delta.x,delta.z);
+              state.stick.z=1;
+              for (let i=0;i<n;i++) stepWalk(len/n/3.4);
+              state.stick.z=0;
+              protectCamera();
+              if (cam.position.distanceTo(target)>.05) throw Error(id+' blocked to '+p);
+            }
+            frame();
+          }
+          walk([[0,0],[L,0]],floor);
+          window.stationWalk={
+            platform:()=>walk([[L,0],[L-3,0],[L-3,3],[start+1,3],[end-1,3],
+              [end-1,-3],[start+1,-3],[L-3,-3],[L-3,0],[L,0]],platform),
+            exitC:()=>walk([[L,0],[L+28,0],[L,0]],4.44),
+            out:()=>walk([[L,0],[0,0]],floor)
+          };
+          const {harbourFloor}=await import('./tolo-harbour.js');
+          for (const u of [start+3,end-3]) for (const v of [-5,5]) {
+            if (Math.abs(harbourFloor(...at(u,v),platform)-platform)<.8)
+              throw Error(id+' track reachable');
+          }
+        }""", station+'-station')
+        button = '#passage-card button:first-child'
+        assert page.locator(button).inner_text() == 'Lift to Platforms'
+        press(button)
+        page.evaluate('stationWalk.platform()')
+        if station == 'heng-on':
+            press('#passage-card button:last-child')
+            page.evaluate('stationWalk.exitC()')
+            press('#passage-card button:last-child')
+        assert page.locator(button).inner_text() == 'Lift to Concourse'
+        press(button)
+        page.evaluate("stationWalk.out(); delete window.stationWalk")
+        assert page.locator('#passage-card').is_hidden()
+        press('[data-mode="orbit"]')
+    print('Four station lift round trips, five fare lines and eight platform edges passed')
 
 
 def verify(browser, port, mobile):
