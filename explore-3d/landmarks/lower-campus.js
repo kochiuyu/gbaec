@@ -2543,7 +2543,7 @@ function buildServiceBuilding(THREE, mats, getGroundY, site) {
   if (site.id === 'staff-quarters-e-site') return buildQuartersESite(THREE, mats, getGroundY, site);
   if (site.yard) return buildStationYard(THREE, mats, getGroundY, site);
   if (site.levels) {
-    return buildHillsideHall(THREE, mats, getGroundY, site, mats.stonePale, (face, span, h) => {
+    return buildHillsideHall(THREE, mats, getGroundY, site, mats.stonePale, (face, span, h, edge) => {
       const bays = Math.max(1, Math.round(span / 2.4));
       for (let level = 0; level < site.levels; level++) {
         const y = h * (level + 0.5) / site.levels;
@@ -2552,6 +2552,12 @@ function buildServiceBuilding(THREE, mats, getGroundY, site) {
           panel(THREE, face, span / bays * 0.73, 0.97, 0.06, mats.glassDeep, x, y, 0.04, false);
         }
         panel(THREE, face, span, 0.13, 0.17, mats.whiteSoft, 0, y - 0.56, 0.07);
+        if (site===ESTATES_OFFICE && edge===3) {
+          // Street-facing glazed entrance under the projecting court slab.
+          panel(THREE,face,2.3,1.66,.14,mats.glassDark,.52,.83,.15);
+          for (const u of [-1.1,0,1.1]) panel(THREE,face,.065,1.66,.09,mats.silver,u+.52,.83,.24);
+          panel(THREE,face,2.6,.14,.51,mats.silver,.52,1.72,.25);
+        }
       }
     });
   }

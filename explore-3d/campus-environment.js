@@ -4,9 +4,9 @@
  * Applied on top of campus.js so landmark modules can stay untouched.
  */
 import * as THREE from 'three';
-import { addCampusRocks, onRockFace } from './campus-rocks.js?banks=1';
+import { addCampusRocks, onRockFace } from './campus-rocks.js?banks=2';
 import slopeCover from './data/cuhk-slope-cover.json' with { type: 'json' };
-import { surveyToScene, sceneToSurvey, nearRingBounds, isParkingRoof, isDuplicateCampusShell } from './campus.js';
+import { COURT_BANKS, PRACTICE_FIELDS, courtDistance, surveyToScene, sceneToSurvey, nearRingBounds, isParkingRoof, isDuplicateCampusShell } from './campus.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
@@ -2061,6 +2061,23 @@ function gradeWestTerrainRim(campusRoot) {
     maxZ = Math.max(maxZ, pos.getZ(i));
   }
   const band = 44;
+  // The coast arrives after the forest. Keep the offset above the original
+  // ground for each trunk and crown near this seam, including the adjoining
+  // triangle row, then seat them again on the finished hillside.
+  const rim = [];
+  const sample = campusRoot.userData.getTerrainY;
+  for (const tree of campusRoot.children) {
+    if (!tree.isInstancedMesh || !tree.name.startsWith('campus-forest-')) continue;
+    const matrix = tree.instanceMatrix.array;
+    const offsets = [];
+    for (let j=0; j<matrix.length; j+=16) {
+      const x = matrix[j+12], z = matrix[j+14];
+      if (Math.min(x-minX, maxZ-z, z-minZ) <= band+12) {
+        offsets.push([j, matrix[j+13]-sample(x,z)]);
+      }
+    }
+    if (offsets.length) rim.push([tree,offsets]);
+  }
   if (!mesh.userData.w8dWestRimBase) {
     mesh.userData.w8dWestRimBase = Float32Array.from({ length: pos.count }, (_, i) => pos.getY(i));
   }
@@ -2113,6 +2130,14 @@ function gradeWestTerrainRim(campusRoot) {
   if (!dirty) return;
   pos.needsUpdate = true;
   mesh.geometry.computeVertexNormals();
+  for (const [tree,offsets] of rim) {
+    const matrix = tree.instanceMatrix.array;
+    for (const [j,offset] of offsets) {
+      matrix[j+13] = sample(matrix[j+12],matrix[j+14]) + offset;
+    }
+    tree.instanceMatrix.needsUpdate = true;
+    tree.computeBoundingSphere();
+  }
   campusRoot.userData.w8dWestRimGraded = true;
 }
 
@@ -2342,7 +2367,7 @@ export function finishCampusEnvironment(campusRoot, data) {
   blendCampusHillsideApron(campusRoot, data);
 }
 
-function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank) {
+function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodland) {
   const terrain = data.terrain;
   const occ = makeOccupancy(data);
 
@@ -2354,18 +2379,23 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank) {
   const occupied = new Set();
   const cover = [];
   const bin = (x,z) => Math.round(x/5)*1024 + Math.round(z/5);
-  function plantCrown(east, south, n, sizeClass, bank = false) {
+  function plantCrown(east, south, n, sizeClass, bank = false, infill = false) {
+    if (COURT_BANKS.some(c=>courtDistance(east,south,c)<6)
+        || PRACTICE_FIELDS.some(c=>courtDistance(east,south,c)<2.2)) return;
     if (!bank && (occ.blocked(east, south, sampler) || onRoad?.(east, south, 0.55))) return;
     if (!bank && onRockFace(east,south)) return;
     occupied.add(bin(east,south));
     const [x, z] = surveyToScene(east, south);
-    const y = bank ? group.userData.getTerrainY(x,z) : sampler.sceneHeight(east, south, flatten);
+    const y = group.userData.getTerrainY(x,z);
     const hillside = sampler.sample(east, south).elev > 24;
     const item = {
-      x, y, z, n, bank, shrub: bank && n < .35,
-      scale: bank ? bankScale(n) : (hillside ? 2.35 : 1.95) + sizeClass * 0.42 + n * 0.5,
+      x, y, z, n, bank, infill, shrub: bank && (infill ? !sizeClass : n < .35),
+      scale: infill ? (2.12 + sizeClass*.78 + n*.24) * SCALE : bank ? bankScale(n) : (hillside ? 2.35 : 1.95) + sizeClass * 0.42 + n * 0.5,
       shade: Math.floor(hash2(east + 1.7, south - 2.2) * FOLIAGE.length),
     };
+    // Grow the trunk into its own crown, including on steep terrain.
+    item.rise = item.shrub ? .28 : infill ? item.scale*(1.28 + .56*n) : 1.85 + item.scale*.22;
+    item.depth = item.scale * (infill ? .61+.31*n : bank ? .47+.17*n : .46+.20*n);
     const key = Math.floor(x / 168) + ',' + Math.floor(z / 168);
     let cell = cells.get(key);
     if (!cell) {
@@ -2375,6 +2405,7 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank) {
     if (!bank && n > 0.9 && nearRingBounds(east, south, occ.lakeRing, 36) && distToRing(east, south, occ.lakeRing) < 36) autumn.push(item);
     else cell.crowns.push(item);
     if (!item.shrub) cell.trunks.push(item);
+    return true;
   }
 
   const groveStep = 16.8;
@@ -2407,11 +2438,38 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank) {
       plantCrown(e,s,n,0,true);
     }
   }
+  // Aerial canopy infill, pre-cleared against rendered roads, roofs,
+  // walking links, stops and rail in tools/prepare_woodland.py. Each record
+  // has two 11-bit coordinates in survey metres and a 2-bit crown class.
+  let infillCount = 0;
+  for (const row of woodland) {
+    const bytes = atob(row);
+    for (let i = 0; i < bytes.length; i += 3) {
+      const code = bytes.charCodeAt(i)*65536 + bytes.charCodeAt(i+1)*256 + bytes.charCodeAt(i+2);
+      const e = (code >> 13)-430, s = ((code >> 2)&2047)+800, size = code&3;
+      const n = hash2(e+.5, s-.5);
+      if (!plantCrown(e, s, n, size, true, true)) continue;
+      cover.push([e,s,2.5 + size*1.05]);
+      infillCount++;
+    }
+  }
+  group.userData.infillCount = infillCount;
   const crownGeo = new THREE.IcosahedronGeometry(1, 1);
   const farCrown = new THREE.IcosahedronGeometry(1, 0);
+  // Keep the silhouettes low-poly. Vary the vertex tint from the shaded
+  // underside to sunlit branch tips so adjacent crowns remain legible.
+  for (const geo of [crownGeo, farCrown]) {
+    const p = geo.attributes.position;
+    const tint = [];
+    for (let i=0; i<p.count; i++) {
+      const light = .98 + p.getY(i)*.42;
+      tint.push(light*light, light, .96*light);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(tint,3));
+  }
   const stands = [];
   const crownMat = new THREE.MeshStandardMaterial({
-    roughness: 0.94, metalness: 0, emissive: 0x102010, emissiveIntensity: 0.035,
+    vertexColors: true, roughness: 0.94, metalness: 0, emissive: 0x102010, emissiveIntensity: 0.035,
   });
   const shades = FOLIAGE.map(color => new THREE.Color(color));
   const trunkGeo = new THREE.CylinderGeometry(0.08, 0.14, 1.35, 5);
@@ -2421,9 +2479,8 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank) {
     if (crowns.length) {
       const mesh = new THREE.InstancedMesh(crownGeo, crownMat, crowns.length);
       crowns.forEach((item, i) => {
-        const rise = item.shrub ? .28 : 1.85 + item.scale * .22;
-        dummy.position.set(item.x, item.y + rise, item.z);
-        dummy.scale.set(item.scale * 1.05, item.scale * (item.bank ? .47+.17*item.n : .35+.15*item.n), item.scale);
+        dummy.position.set(item.x, item.y + item.rise, item.z);
+        dummy.scale.set(item.scale * 1.05, item.depth, item.scale);
         dummy.rotation.set(item.n * 0.2, item.n * Math.PI * 2, item.n * 0.15);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
@@ -2439,9 +2496,10 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank) {
     if (!trunks.length) continue;
     const mesh = new THREE.InstancedMesh(trunkGeo, trunkMat, trunks.length);
     trunks.forEach((item, i) => {
-      const scale = item.bank ? 1.57 : 0.85 + item.n * 0.35;
-      dummy.position.set(item.x, item.y + (item.bank ? .84 : .68*scale), item.z);
-      dummy.scale.setScalar(scale);
+      const top = item.rise - item.depth*.36;
+      const radius = .72 + .21*item.scale;
+      dummy.position.set(item.x, item.y + (top-.34)/2, item.z);
+      dummy.scale.set(radius, (top+.34)/1.35, radius);
       dummy.rotation.set(0, 0, 0);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -2475,8 +2533,8 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank) {
     for (const { crown, trunk } of stands) {
       const sphere = crown.boundingSphere;
       const range = camera.position.distanceTo(sphere.center) - sphere.radius;
-      crown.geometry = range > 240 ? farCrown : crownGeo;
-      if (trunk) trunk.visible = range < 280;
+      crown.geometry = range > 115 ? farCrown : crownGeo;
+      if (trunk) trunk.visible = range < 190;
       crown.castShadow = range < 125;
     }
   };
@@ -2730,7 +2788,7 @@ function upgradeHarbour(group) {
   });
 }
 
-export function applyCampusEnvironment(campusRoot, data, onRoad, inBuilding) {
+export function applyCampusEnvironment(campusRoot, data, onRoad, inBuilding, woodland = []) {
   if (!campusRoot || !data) return campusRoot;
   const sampler = campusRoot.userData.sampler;
   const flatten = campusRoot.userData.flatten;
@@ -2743,7 +2801,7 @@ export function applyCampusEnvironment(campusRoot, data, onRoad, inBuilding) {
     // The stepped entrance terrace is built later, outside the road mesh.
     !pointInRing(e,s,SHAW_PLAZA) && distToRing(e,s,SHAW_PLAZA) > pad &&
     !pointInHighwayCorridor(e,s,pad) && !pointOnCycleTrack(e,s,pad);
-  const cover = addForestCanopy(campusRoot, data, sampler, flatten, onRoad, clearBank);
+  const cover = addForestCanopy(campusRoot, data, sampler, flatten, onRoad, clearBank, woodland);
   addCampusRocks(campusRoot, (e,s,ring,pad) =>
     pointInRing(e,s,ring) && distToRing(e,s,ring) >= pad && clearBank(e,s,pad), cover);
   addCutSlopeWalls(campusRoot, data, sampler, flatten);

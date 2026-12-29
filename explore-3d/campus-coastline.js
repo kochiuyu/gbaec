@@ -1306,8 +1306,19 @@ function westShore(data, southLimit) {
   return stripPierJut(data.cuhkShore || []).filter((p) => p[1] <= southLimit);
 }
 
-function harbourFacingWestShore(data) {
-  return chaikin(densify(westShore(data, 3020), 10), 1);
+function harbourFacingWestShore(data, relief) {
+  const coast=westShore(data,3020);
+  // Continue through the surveyed Shing Mun channel beside Fo Tan. Keep
+  // the promenade endpoint on the original campus coastline.
+  if (relief) {
+    let south=coast[0][1];
+    for(const pt of data.southShore.slice(0,-1).reverse()) {
+      if(pt[1]<=south) break;
+      coast.unshift(pt);
+      south=pt[1];
+    }
+  }
+  return chaikin(densify(coast,10),1);
 }
 
 // A single district can stretch for kilometres along the shore. Its
@@ -1316,8 +1327,9 @@ function harbourFacingWestShore(data) {
 // before submitting the waterfront meshes, including all plant instances.
 function shorelineCulling(group) {
   const layers = [];
-  for (const name of ['ma-on-shan-waterfront', 'tolo-north-bank']) {
+  for (const name of ['ma-on-shan-waterfront', 'tolo-north-bank', 'kau-to-and-fo-tan', 'kau-to-le-cap']) {
     const district = group.getObjectByName(name);
+    if (!district) continue;
     district.updateWorldMatrix(true, true);
     for (const mesh of district.children) {
       // Snapshot only fixed, shadowless scenery. The trains are added later.
@@ -1347,8 +1359,13 @@ function shorelineCulling(group) {
       downward = ray.y < 0;
       if (downward) footprint.expandByPoint(ray.multiplyScalar((floor - eye.y) / ray.y).add(eye));
     }
+    // Only small fixtures opt into a distance limit. Include altitude
+    // so a steep orbit keeps the detail below the camera in view.
+    const altitude = Math.max(0, eye.y - 120);
     for (const { mesh, bounds } of layers) {
-      mesh.visible = (!downward || footprint.intersectsBox(bounds)) && frustum.intersectsBox(bounds);
+      const range = mesh.userData.detailRange;
+      mesh.visible = (!downward || footprint.intersectsBox(bounds)) && frustum.intersectsBox(bounds)
+        && (!range || bounds.distanceToPoint(eye) <= range + altitude);
     }
   };
 }
@@ -1368,20 +1385,25 @@ export function* prepareDistrict(data, { district, eastOnly } = {}) {
   return district;
 }
 
-function addHorizon({ group, mats, farEast, banks }) {
-  group.userData.cullShore = shorelineCulling(group);
+function addHorizon({ group, mats, farEast, banks }, relief) {
+  // The southern hills and villas attach after the two shore districts.
+  // Collect all their bounds once, on the first full map frame.
+  let cull;
+  group.userData.cullShore = camera => (cull ??= shorelineCulling(group))(camera);
 
-  const shaTin = buildMassif(
-    [
-      { e: 420, s: 3680, h: 180, base: 16, rx: 620, rz: 340 },
-      { e: 980, s: 3920, h: 220, base: 18, rx: 560, rz: 360 },
-      { e: -80, s: 3540, h: 140, base: 12, rx: 420, rz: 280 },
-    ],
-    { e0: -480, e1: 1580, s0: 3220, s1: 4380 },
-    36,
-    { near: 0x4e6a60, valley: 0x456056, peak: 0x748890, haze: 0x849aa2, hazeAmt: 0.18, minH: 16 }
-  );
-  keepHorizonVisible(addMesh(group, shaTin, mats.hillFar, 'sha-tin-fo-tan-horizon'));
+  if (!relief) {
+    const shaTin = buildMassif(
+      [
+        { e: 420, s: 3680, h: 180, base: 16, rx: 620, rz: 340 },
+        { e: 980, s: 3920, h: 220, base: 18, rx: 560, rz: 360 },
+        { e: -80, s: 3540, h: 140, base: 12, rx: 420, rz: 280 },
+      ],
+      { e0: -480, e1: 1580, s0: 3220, s1: 4380 },
+      36,
+      { near: 0x4e6a60, valley: 0x456056, peak: 0x748890, haze: 0x849aa2, hazeAmt: 0.18, minH: 16 }
+    );
+    keepHorizonVisible(addMesh(group, shaTin, mats.hillFar, 'sha-tin-fo-tan-horizon'));
+  }
 
   const lionRock = buildMassif(
     [
@@ -1398,7 +1420,7 @@ function addHorizon({ group, mats, farEast, banks }) {
   );
   keepHorizonVisible(addMesh(group, lionRock, mats.hillFar, 'lion-rock-sha-tin-ridge'));
 
-  const westRidge = buildMassif(
+  const westRidge = relief?.geometry ?? buildMassif(
     [
       { e: -980, s: 2140, h: 228, base: 22, rx: 420, rz: 520 },
       { e: -1420, s: 2680, h: 256, base: 20, rx: 460, rz: 480 },
@@ -1522,8 +1544,8 @@ export function createCampusCoastline(data, opts = {}) {
   addShoreFoam(group, mats, toe);
   addRailingsAndLamps(group, mats, crest);
 
-  const horizon = addHorizon(district);
-  const westWaterShore = toSceneLine(harbourFacingWestShore(data));
+  const horizon = addHorizon(district, opts.relief);
+  const westWaterShore = toSceneLine(harbourFacingWestShore(data, opts.relief));
   const landShelf = addMesh(
     group,
     buildLandwardShelf(westWaterShore.length > 2 ? westWaterShore : shore),

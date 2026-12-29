@@ -24,6 +24,7 @@ def verify(browser, port, mobile):
     page.on("pageerror", lambda error: errors.append(str(error)))
     held = []
     page.route("**/data/tolo-harbour.json*", lambda route: held.append(route))
+    page.route("**/data/cuhk-foothills.json*", lambda route: held.append(route))
     page.goto(f"http://127.0.0.1:{port}/explore-3d/", wait_until="commit")
     page.wait_for_function("document.querySelector('#loading.is-progressive') || window.__error")
     assert not page.evaluate("window.__error") and not errors, errors
@@ -52,8 +53,9 @@ def verify(browser, port, mobile):
     # Road and college construction must finish even on a slow harbour request.
     page.wait_for_function("document.querySelector('#load-progress').value >= 6 || window.__error")
     assert not page.evaluate("window.__error")
-    assert len(held) == 1 and not page.evaluate("!!window.__ready")
-    held.pop().continue_()
+    assert len(held) == 2 and not page.evaluate("!!window.__ready")
+    for route in held:
+        route.continue_()
     page.wait_for_function("window.__ready || window.__error")
     assert not page.evaluate("window.__error") and not errors, errors
     assert page.locator("#loading").is_hidden()

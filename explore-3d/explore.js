@@ -31,10 +31,10 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=4';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=5';
 import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=21';
 import { createCampusRailway } from './campus-railway.js?station=2';
-import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=6';
+import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
   createHarbourCuhkExteriors,
   harbourIdsCoveredByExclusions,
@@ -484,7 +484,7 @@ let waterfront, rail, destinations;
 // For a waterfront link they are needed before the first camera is set.
 async function loadWaterfront() {
   const [coast, views, walks, trains] = await Promise.all([
-    import('./campus-coastline.js?shore=4'), import('./harbour-views.js'),
+    import('./campus-coastline.js?shore=5'), import('./harbour-views.js'),
     import('./tolo-harbour.js'), import('./mtr-ride.js'),
   ]);
   destinations = views;
@@ -560,6 +560,7 @@ let stationBackdrop = null;
 let medicalCentre = null;
 let highwayRoot = null;
 let coastlineRoot = null;
+let relief = null;
 let cycleTrackRoot = null;
 let fly = null;
 const EXTENT = campusExtent();
@@ -2022,8 +2023,11 @@ function protectCamera() {
   const p = camera.position;
   if (isInteriorView() && stationFloor(p.x, p.z)) return;
   const walking = state.mode === 'walk' && !state.flying;
-  const minimum = ((walking && harbourWalk(p.x,p.z)) || offshore(p.x,p.z)) ? northGround(p.x,p.z)+(walking ? walkEye(p.x) : .8)
+  let minimum = ((walking && harbourWalk(p.x,p.z)) || offshore(p.x,p.z)) ? northGround(p.x,p.z)+(walking ? walkEye(p.x) : .8)
     : walking ? surfaces.terrain(p.x, p.z) + EYE : surfaces.cameraFloor(p.x, p.z);
+  if (!walking && relief && (p.x < EXTENT.minX || p.z > EXTENT.maxZ)) {
+    minimum = Math.max(minimum, .55*relief.height(...sceneToSurvey(p.x,p.z)) + .8);
+  }
   if (p.y >= minimum) return;
   p.y = minimum;
   if (state.mode === 'orbit') camera.lookAt(controls.target);
@@ -2623,6 +2627,7 @@ function drawFrame(ts) {
   paintedView.copy(camera.matrixWorld);
   paintedProjection.copy(camera.projectionMatrix);
   campusRoot.userData.forestDetail(camera);
+  campusRoot.userData.roofDetail?.(camera);
   if (campusRoads.visible) campusRoads.userData.railDetail(camera);
   if (coastlineRoot.visible) coastlineRoot.userData.cullShore(camera);
   renderExplore(state.sceneKey === 'route' && state.mode !== 'guide' && !isInteriorView()
@@ -2744,8 +2749,21 @@ async function boot() {
   bindInput();
   startPreview();
   await loading(5, 'Connecting roads and paths');
-  // A slow district download must not hold up campus streets or colleges.
-  // Capture any network error now and surface it at the waterfront stage.
+  // Start optional scenery concurrently after first interaction. Only
+  // wait on the layer currently being drawn, so a slow valley download
+  // cannot delay the campus. Keep the original skyline as a fallback.
+  const optional = task => task.catch(error => {
+    console.warn('Optional map detail unavailable', error);
+  });
+  const woodlandTask = optional(readMap('./data/cuhk-woodland.json'));
+  const roofTask = optional(Promise.all([
+    import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json'),
+  ]));
+  const courtTask = optional(import('./campus-courts.js?courts=1'));
+  const westTask = optional(import('./campus-west.js?ridge=1'));
+  const hillTask = optional(Promise.all([
+    import('./campus-foothills.js?ridge=1'), readMap('./data/cuhk-foothills.json'),
+  ]));
   const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
   campusRoads = await inBackground(roads);
   surfaces.addRoads(campusRoads);
@@ -2819,7 +2837,7 @@ async function boot() {
   const nearPier = makeBuildingClearance(pierFootprints);
   applyCampusEnvironment(campusRoot, campusData, (east, south, pad) =>
     nearPier(east, south, pad + 2) || onRoad(east, south, pad) || onWalk(east, south, pad) ||
-    bays.some(([e, s]) => (east - e) ** 2 + (south - s) ** 2 < 8.5 ** 2), solidWall);
+    bays.some(([e, s]) => (east - e) ** 2 + (south - s) ** 2 < 8.5 ** 2), solidWall, await woodlandTask);
   const rocks = campusRoot.getObjectByName('campus-rock-ledges');
   if (rocks) surfaces.add(rocks.geometry, 'terrace');
   const lakeMesh = campusRoot.getObjectByName('lake-ad-excellentiam');
@@ -2847,6 +2865,13 @@ async function boot() {
     sampler: campusSampler,
   });
   shawWest ??= createShawWestLandmarks(THREE, { campusData, getGroundY, sampler: campusSampler });
+  const [courts, roofs] = await Promise.all([courtTask, roofTask]);
+  if (courts) {
+    const playingFields = courts.campusCourts(campusRoot, lower);
+    lower.add(playingFields);
+    indexLandings(playingFields,surfaces);
+  }
+  if (roofs) roofs[0].campusRooftops(campusRoot, roofs[1], surveyToScene, .55);
   indexLandings(naUc, surfaces);
   indexLandings(shawWest, surfaces);
   if (!district) {
@@ -2910,7 +2935,9 @@ async function boot() {
   await yieldMap();
   const banks = await inBackground(coast.prepareDistrict(coastData, { district }));
   await yieldMap();
-  coastlineRoot = coast.createCampusCoastline(coastData, { campusRoot, getGroundY, district: banks });
+  const hills = await hillTask;
+  if (hills) relief = hills[0].foothills(hills[1], surveyToScene, .55, coastData.southShore);
+  coastlineRoot = coast.createCampusCoastline(coastData, { campusRoot, getGroundY, district: banks, relief });
   runtime.scene.add(coastlineRoot);
   const inBuilding = makeBuildingClearance([...campusData.buildings, ...extraClearance, WATER_LANDING]);
   await yieldMap();
@@ -2936,6 +2963,11 @@ async function boot() {
   runtime.scene.updateMatrixWorld(true);
   await loading(8, 'Preparing routes and stops');
   finishCampusEnvironment(campusRoot, campusData);
+  if (relief) {
+    await inBackground(relief.populate(coastlineRoot));
+    const west = await westTask;
+    west?.westHills(coastlineRoot, surveyToScene, .55, campusRoot.userData.getTerrainY, relief);
+  }
   campusRoutes = createCampusRoutesLayer(THREE, routesData, {
     roads: campusRoads.userData.shuttleRoads,
     roadGeometry: campusRoads.getObjectByName('campus-roads').geometry,

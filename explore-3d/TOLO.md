@@ -133,6 +133,52 @@ geocoding request is needed when viewing it.
   The town paths and bridges outside the existing walking network are
   visual context only. Ground view from an estate offers the park start.
 
+## North shore, islands and outer districts
+
+[District scenery](tolo-districts.js) uses a second
+[local survey](data/tolo-districts.json). It loads with the harbour and
+adds visual context outside the mapped walking network. The fixed East
+Rail tracks continue from Tai Po Market through Tai Wo. The train service,
+boarding locations and Ground view starts are unchanged.
+
+* The Lands Department layer above supplied 4,990 additional active block
+  outlines. Retain larger blocks in the outer villages and smaller houses
+  at Sam Mun Tsai. Simplify walls by about 0.7–2.2 m and remove overlaps
+  with other buildings and transport corridors. Use the height difference
+  when available. Fill gaps with a storey estimate and seat the skirts
+  against the rendered hillside. Façade colours and roof equipment are
+  illustrative. The two wings of Tai Wo Plaza follow blocks 71173 and
+  336166. The white monument at Tsz Shan Monastery uses block 98571 and
+  its measured top of 130 mPD. The sculpted profile is approximate.
+* OSM supplied the outlying street and trail alignments, playing surfaces,
+  parking areas, industrial yards, tanks and basins, tidal flats, mangroves,
+  beaches, ponds, the Plover Cove Reservoir shoreline and dam alignments.
+  Compare the two fish culture areas with Lands Department imagery at
+  zoom 16. The 94 raft groups approximate the clusters visible in the
+  aerial view. Individual pens, boats and berths can change. The three
+  mooring groups are scenic placements within mapped anchorages.
+* Compare the platform roofs, adjacent malls, waterfront embankments,
+  wooded slopes and industrial compounds with Lands Department imagery
+  at zooms 15–18. The 15 m land-cover colours represent broad classes
+  from OSM, with estimated ground cover in the gaps. Tree clusters use
+  woodland, roadside and wetland masks. Exclude transport corridors and
+  building outlines. Individual tree positions are illustrative.
+  Reservoir levels, rail and bridge heights, lane and bay markings, and
+  details obscured by trees or shadows remain estimates.
+* Coordinate pairs in this supplemental file begin with an absolute
+  position followed by deltas. The default unit is one metre. Wall,
+  lane, court, parking, plaza, link, span and rail support outlines
+  use quarter metres. The track centreline uses decimetres. The first
+  two values in each block give height in metres and façade class.
+  `lakeRim` and `trackRim` identify terrain vertices where coarse
+  elevation samples would penetrate water or railway structures.
+  `prune` identifies old tree indices displaced by mapped features.
+* Check [Yim Tin Tsai](?view=yim-tin-tsai),
+  [Ma Shi Chau](?view=ma-shi-chau), [Tai Po Market](?view=tai-po-market),
+  [INNOPARK](?view=tai-po-innopark) and [Pak Shek Kok](?view=pak-shek-kok)
+  at desktop and phone widths. Return to the park after visiting the
+  campus to confirm that the local vegetation and metalwork reappear.
+
 ## Geometry and checks
 
 Coordinates are HK1980 Grid (EPSG:2326) in metres, relative to the campus

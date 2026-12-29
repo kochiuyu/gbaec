@@ -462,35 +462,14 @@ function makeCanvasTexture(THREE, draw, w = 512, h = 512) {
 }
 
 function drawMallPaving(ctx, w, h) {
-  ctx.fillStyle = '#6a6d68';
+  ctx.fillStyle = '#938e83';
   ctx.fillRect(0, 0, w, h);
-  const tile = 28;
-  for (let y = 0; y < h; y += tile) {
-    for (let x = 0; x < w; x += tile) {
-      const shade = 98 + ((x * 13 + y * 7) % 18);
-      ctx.fillStyle = `rgb(${shade},${shade + 2},${shade - 3})`;
-      ctx.fillRect(x + 1, y + 1, tile - 2, tile - 2);
+  for (let y = 0; y < h; y += 32) {
+    for (let x = 0; x < w; x += 32) {
+      const shade = 176 + ((x*13 + y*7) % 15);
+      ctx.fillStyle = `rgb(${shade},${shade - 2},${shade - 8})`;
+      ctx.fillRect(x, y, 31, 31);
     }
-  }
-  ctx.strokeStyle = '#ece8de';
-  ctx.lineWidth = 3.2;
-  const fret = (x, y, s) => {
-    ctx.strokeRect(x, y, s, s);
-    ctx.strokeRect(x + s * 0.22, y + s * 0.22, s * 0.56, s * 0.56);
-    ctx.beginPath();
-    ctx.moveTo(x, y + s * 0.5);
-    ctx.lineTo(x + s * 0.22, y + s * 0.5);
-    ctx.moveTo(x + s, y + s * 0.5);
-    ctx.lineTo(x + s * 0.78, y + s * 0.5);
-    ctx.moveTo(x + s * 0.5, y);
-    ctx.lineTo(x + s * 0.5, y + s * 0.22);
-    ctx.moveTo(x + s * 0.5, y + s);
-    ctx.lineTo(x + s * 0.5, y + s * 0.78);
-    ctx.stroke();
-  };
-  for (let x = 6; x < w - 6; x += 34) {
-    fret(x, 8, 26);
-    fret(x, h - 34, 26);
   }
 }
 
@@ -638,9 +617,9 @@ function makePalette(THREE) {
       envMapIntensity: 2.4,
     }),
     darkWater: new THREE.MeshStandardMaterial({
-      color: 0x071016,
-      roughness: 0.012,
-      metalness: 0.86,
+      color: 0x416e69,
+      roughness: 0.15,
+      metalness: 0.31,
       transparent: false,
       opacity: 1,
       envMapIntensity: 2.8,
@@ -689,7 +668,6 @@ function makePalette(THREE) {
     chevron: mat(THREE, 0xe8ecee, { roughness: 0.6, map: chevronTex }),
     rainbow: mat(THREE, 0xffffff, { roughness: 0.28, metalness: 0.12, map: rainbowTex }),
     crest: mat(THREE, 0xffffff, { roughness: 0.45, map: crestTex }),
-    flagRed: mat(THREE, 0xb4232a, { roughness: 0.55 }),
     water: mat(THREE, 0x4aa8b8, { roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.88 }),
   };
 }
@@ -1176,6 +1154,99 @@ function addMallBasin(THREE, parent, mats, x, z, width, depth, grade) {
   }
 }
 
+// The Forum lies north of The Beacon. The pool edges, stepping stones,
+// round platform and raked seats follow the mapped garden (OSM 230088369).
+function buildForum(THREE, g, mats, grade) {
+  const { top, bottom } = grade;
+  const [x,z] = surveyToScene(91.95,1715.5);
+  const [cx,cz] = surveyToScene(92.55,1718.1);
+  const base = box(THREE,g,38*SCALE,top-bottom,5.8*SCALE,
+    mats.graniteLite,cx,(top+bottom)/2,cz,false);
+  base.userData.walkDeck = 'terrace';
+  for (const [a,b] of [[73.8,84.6],[84.6,99.7],[99.7,111.3]]) {
+    const [px,pz] = surveyToScene((a+b)/2,1720.7);
+    addMallBasin(THREE,g,mats,px,pz,(b-a)*SCALE,7.8*SCALE,top);
+  }
+  const platform = cyl(THREE,g,3.25*SCALE,3.25*SCALE,1.05,mats.graniteLite,
+    x,top-.285,z,32,false);
+  platform.userData.walkDeck = 'terrace';
+  for (let i=0; i<7; i++) {
+    const [u,v] = surveyToScene(91.8,1719.12+i*.85);
+    const stone = box(THREE,g,1.7*SCALE,.16,.72*SCALE,
+      mats.limestone,u,top+.16,v,false);
+    stone.userData.walkDeck = 'terrace';
+  }
+  // Four concentric seat rows with alternating light and dark stone. Their backs extend
+  // down into the slope and the outer rail is open towards the stage.
+  for (let i=0; i<4; i++) {
+    const r = (3.62+.78*i)*SCALE;
+    const h = top+.24+(i+1)*.23;
+    for (let j=0; j<16; j++) {
+      const a = (j+.5)*Math.PI/16;
+      const u = x+r*Math.cos(a), v = z-r*Math.sin(a);
+      const w = (r+.22)*.199;
+      const seat = box(THREE,g,.44,h-bottom,w,i%2 ? mats.warmGrey : mats.ribbed,
+        u,(h+bottom)/2,v,false);
+      seat.rotation.y = a;
+      seat.userData.walkDeck = 'terrace';
+      if (i === 3) {
+        box(THREE,g,.055,.06,w,mats.silver,u,h+.53,v,false).rotation.y = a;
+        if (j%2 === 0) cyl(THREE,g,.024,.024,.54,mats.silver,u,h+.27,v,6);
+      }
+    }
+  }
+
+  // The open pergola (437403496) bends around the seats and returns
+  // over the two straight benches. Keep a clear gap behind the rail.
+  const roof = top+3.03;
+  function bay(u,v,a,width,pillar) {
+    const plinth = box(THREE,g,1.88,top+1.045-bottom,width+.08,
+      mats.graniteLite,u,(top+1.045+bottom)/2,v,false);
+    plinth.rotation.y = a;
+    plinth.userData.walkDeck = 'terrace';
+    for (const side of [-1,1]) {
+      const px = u + side*.71*Math.cos(a), pz = v - side*.71*Math.sin(a);
+      box(THREE,g,.09,.13,width,mats.ribbed,px,roof,pz,false).rotation.y = a;
+      if (pillar) cyl(THREE,g,.075,.09,roof-bottom,mats.librarySand,
+        px,(roof+bottom)/2,pz,7);
+    }
+    box(THREE,g,1.83,.095,.095,mats.libraryWhite,u,roof+.1,v,false).rotation.y = a;
+    if (!pillar) {
+      box(THREE,g,.32,top+1.31-bottom,width*.76,mats.ribbed,
+        u+.59*Math.cos(a),(top+1.31+bottom)/2,v-.59*Math.sin(a),false).rotation.y = a;
+    }
+  }
+  for (let i=0; i<=24; i++) {
+    const a = .16 + (Math.PI-.32)*i/24;
+    bay(x+4.98*Math.cos(a),z-4.98*Math.sin(a),a,.72,i%3 === 0);
+  }
+  for (const [start,end] of [[73.6,81.8],[102,111.25]]) {
+    for (let i=0; i<=8; i++) {
+      const [u,v] = surveyToScene(start+(end-start)*i/8,1713.75);
+      bay(u,v,Math.PI/2,.68,i%4 === 0);
+    }
+  }
+}
+
+// Broad granite bands around The Beacon and between the two rows of
+// trees are visible from the air. Preserve the through walk in both axes.
+function mallPaving(THREE,g,mats,y) {
+  const band = (e,s,w,d) => {
+    const [x,z] = surveyToScene(e,s);
+    box(THREE,g,w*SCALE,.018,d*SCALE,mats.limestoneLite,x,y+.009,z,false);
+  };
+  for (const side of [-1,1]) {
+    band(91.8+side*13,1739.9,1,26);
+    band(91.8,1739.9+side*12.5,25,1);
+    band(91.8+side*6.8,1739.9,.69,14);
+    band(91.8,1739.9+side*6.65,12.9,.7);
+    for (let e=122; e<=202; e+=16) {
+      band(e,1739+side*5.1,11.8,1.28);
+      for (const edge of [-1,1]) band(e+edge*5.37,1739+side*2.23,1.06,4.46);
+    }
+  }
+}
+
 function buildMall(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'university-mall';
@@ -1224,22 +1295,10 @@ function buildMall(THREE, mats, getGroundY) {
     box(THREE, g, 7.3 * SCALE, 0.04, 1.35 * SCALE, mats.graniteLite, x, y + 0.18, z + 9.2 * SCALE, false);
   }
 
-  const [px, pz] = surveyToScene(86, 1740);
-  const py = yMall - 0.2;
+  buildForum(THREE,g,mats,grade);
+  mallPaving(THREE,g,mats,yMall);
 
-  // The plaza and all reflecting basins share the same finished paving level.
-  for (const side of [-1, 1]) {
-    const [bx, bz] = surveyToScene(106, 1739 + side * 11.4);
-    addMallBasin(THREE, g, mats, bx, bz, 15.6 * SCALE, 5.8 * SCALE, yMall);
-  }
-  // Leave the central approach open between the two reflecting basins.
-  for (const south of [1731, 1750]) {
-    const [x, z] = surveyToScene(76, south);
-    addMallBasin(THREE, g, mats, x, z, 6.4 * SCALE, 7.4 * SCALE, yMall);
-  }
-
-  // Narrow beds between the north walk and the basin. Leave gaps at
-  // the crossing paths and at the change in grade beyond the terrace.
+  // Keep the gaps between beds at the crossing paths and entrances.
   const northRow = 1732.35;
   const southRow = 1747.55;
   function lawnBed(start, end, south) {
@@ -1258,7 +1317,24 @@ function buildMall(THREE, mats, getGroundY) {
     lawnBed(a, b, southRow);
   }
 
-  // Terraced lawn planters and a long reflecting pool along the mall axis.
+  // Clipped hedges and the paired globe lights flanking the Mall.
+  const globe = new THREE.SphereGeometry(.13,8,6);
+  for (const south of [northRow,southRow]) {
+    for (const e of [121,145,160,181,201]) {
+      const [x,z] = surveyToScene(e,south);
+      box(THREE,g,2.85,.33,.87,mats.graniteLite,x,yMall+.175,z,false);
+      box(THREE,g,2.62,.34,.68,mats.leaf,x,yMall+.49,z,false);
+      cyl(THREE,g,.035,.055,2,mats.charcoal,x,yMall+1,z,7);
+      box(THREE,g,.8,.05,.05,mats.charcoal,x,yMall+1.97,z,false);
+      for (const k of [-1,1]) {
+        const light = new THREE.Mesh(globe,mats.limestoneLite);
+        light.position.set(x+k*.38,yMall+2.11,z);
+        g.add(light);
+      }
+    }
+  }
+
+  // Terraced lawn planters along the east end of the mall.
   for (const side of [-1, 1]) {
     for (let east = 140; east <= 292; east += 22) {
       if (east <= (side < 0 ? 250 : 206)) continue;
@@ -1269,14 +1345,6 @@ function buildMall(THREE, mats, getGroundY) {
       box(THREE, g, 19.2 * SCALE, 0.14, 7.6 * SCALE, mats.lawn, x, y + 0.3, z, false);
       box(THREE, g, 17.6 * SCALE, 0.1, 6.2 * SCALE, mats.lawnLite, x, y + 0.4, z, false);
     }
-  }
-
-  const [rx, rz] = surveyToScene(176, 1738.4);
-  addMallBasin(THREE, g, mats, rx, rz, 46 * SCALE, 8.4 * SCALE, yMall);
-
-  for (const side of [-1, 1]) {
-    cyl(THREE, g, 0.07, 0.09, 7.4, mats.silver, px + side * 4.6, py + 3.9, pz - 8.8, 10);
-    box(THREE, g, 1.5, 0.9, 0.04, mats.flagRed, px + side * 4.6 + 0.78, py + 6.9, pz - 8.8, false);
   }
 
   for (const side of [-1, 1]) {
@@ -1313,11 +1381,7 @@ function buildMall(THREE, mats, getGroundY) {
     }
   }
 
-  // A single axial Beacon basin replaces the overlapping plaza pool meshes.
-  const [gx, gz] = surveyToScene(118.5, 1740);
-  addMallBasin(THREE, g, mats, gx, gz, 22.4 * SCALE, 13.2 * SCALE, yMall);
-
-  // Keep secondary flights beyond the level reflecting-pool terrace.
+  // Secondary flights beyond the level terrace.
   for (const east of [214, 278]) {
     const [x, z] = surveyToScene(east, 1738.2);
     const y = getGroundY(x, z);
