@@ -1661,6 +1661,10 @@ function updateLabels() {
       placed.push({left:x-half, right:x+half, top:y-half, bottom:y+half});
     }
   }
+  // At street scale in Ma On Shan, distant CUHK labels used to appear
+  // on the walls across the square. Restore the longer range on zoom-out.
+  const labelRange = camera.position.x <= EXTENT.maxX ? Infinity
+    : state.mode === 'walk' ? 85 : Math.max(110, camera.position.distanceTo(controls.target)*2);
   const candidates = [];
   mapLabels.forEach(({ btn, pos, tier }) => {
     const selected = btn === selectedBuilding || btn === focusedAreaLabel
@@ -1681,6 +1685,7 @@ function updateLabels() {
       return;
     }
     const dist = camera.position.distanceTo(pos);
+    if (!selected && dist > labelRange) { hide(); return; }
     if (btn.dataset.harbour && (dist > Number(btn.dataset.harbour)
         || (btn.dataset.id === 'tai-po' && dist < 170)
         || (!btn.dataset.taiPoEstate && btn.dataset.id === state.waypointId && (dist < 90 || btn.dataset.id === 'tai-po'))

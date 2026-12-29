@@ -3,6 +3,7 @@
  * See tools/bake_ma_on_shan.py for the three source building layers.
  */
 import { addCentreGardens, centreTowers, centreShopfront, at as centreAt, local as centreLocal } from './ma-on-shan-centre.js';
+import { civicShore, civicTown, civicSquare, squareRoutes } from './ma-on-shan-civic.js';
 import * as THREE from 'three';
 import { stops, tracks, rise } from './tuen-ma-line.js';
 import { addStationWalks, stations } from './station-walks.js';
@@ -136,6 +137,7 @@ function addEstates(town, deck, project, scale) {
 
   const finishes = [0xecd5bd, 0xf5e8d7, 0xdbe7e9, 0xf3dcc7, 0xf7f2e8, 0xd3e0d9];
   survey.blocks.forEach(([height, ring], id) => {
+    if (civicShore.has(id)) return;
     const [e, s] = ring[0];
     const tower = towers.get(id);
     const palette = tower?.estate.palette;
@@ -905,12 +907,17 @@ function ribbon(deck, line, from, to, height, color, walk = false) {
 
 function addDistricts(town) {
   const deck = batch(town, 'ma-on-shan-town');
+  const square = batch(town,'ma-on-shan-civic');
+  civicSquare({deck:square,rectangle,oval},survey.blocks,inland.blocks);
+  square.finish();
+  for (const line of squareRoutes) ribbon(deck,line,-1.15,1.15,.44,path,true);
   const facades = batch(town, 'ma-on-shan-town-facades', windows());
   const palettes = [
     [0xf4e3c9,0xbc8976,0x597582], [0xd3e5da,0x88aaa2,0x365979],
     [0xf4d8bc,0xba765c,0x507884], [0xf4eddf,0xabbdbd,0x43667c],
   ];
   for (const [id,[h,ring,e,s,r]] of inland.blocks.entries()) {
+    if (civicTown.has(id)) continue;
     const [x,z] = ring[0];
     const palette = palettes[(Math.floor(x/240)+Math.floor(z/220))%palettes.length];
     // Double Cove Place rises from an 8 mPD site above the road.
@@ -1569,7 +1576,7 @@ function addTrees(town, front, deck) {
       !PATHS.some(line => nearLine(x,z,line,5)) &&
       !ACCESS.some(line => nearLine(x,z,line,9));
   };
-  const approaches=[...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC,links.parkRamp,...links.links];
+  const approaches=[...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC,links.parkRamp,...links.links,...squareRoutes];
   const awayFromEntries = ([x,z]) => !approaches.some(r=>nearLine(x,z,r,6))
     && !links.stairs.some(r=>nearLine(x,z,r,6)) && !inland.bridges.some(r=>nearLine(x,z,r,6));
   const planted = trees.filter(p=>clear(p) && awayFromEntries(p));
