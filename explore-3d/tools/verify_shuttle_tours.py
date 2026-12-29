@@ -1389,16 +1389,19 @@ def verify_tolo_harbour(page, press):
       const {default:links}=await import('./data/ma-on-shan-bridges.json',{with:{type:'json'}});
       const {default:district}=await import('./data/ma-on-shan-town.json',{with:{type:'json'}});
       const obstacles=town.children.filter(m=>!m.isInstancedMesh);
-      const {lower}=links;
+      const {lower,parkRamp,parkLift}=links;
       const levelWalk=(paths,h)=>paths.map(line=>[line,h,h]);
       const routes=[
         ...levelWalk([...district.bridges,...links.links],10.5),
         ...links.stairs.map(line=>[line,4.44,10.5]),
+        [parkRamp.slice(0,2),4.44,7.47],
+        [parkRamp.slice(1,-1),7.47,7.47],
+        [parkRamp.slice(-2),7.47,10.5],
         ...levelWalk(lower.routes,.38),
         ...lower.approaches.map(([,a,b])=>[[a,b],4.44,.38]),
         ...levelWalk([links.exitC,...links.landings],4.44),
       ];
-      if (district.bridges.length!==10 || links.stairs.length!==2 || lower.approaches.length!==9
+      if (district.bridges.length!==10 || links.stairs.length!==3 || lower.approaches.length!==9
           || links.halls.length!==4) throw Error('Missing pedestrian spans or entrances');
       __explore.jumpTo('ma-on-shan-bridges',{instant:true});
       click('[data-mode="walk"]');
@@ -1463,8 +1466,40 @@ def verify_tolo_harbour(page, press):
           }
         }
       }
-      click('[data-mode="orbit"]');
+      // Go from the station through the plaza to the park, then return
+      // by ramp, without resetting height or position at any junction.
+      const climb=(path,h)=>{
+        for (const p of path) {
+          const goal=pose(p,h);
+          const dx=goal.x-cam.position.x, dz=goal.z-cam.position.z;
+          const distance=Math.hypot(dx,dz), n=Math.ceil(distance/.1);
+          if (!n) continue;
+          state.yaw=Math.atan2(dx,dz);
+          state.stick.z=1;
+          for (let k=0;k<n;k++) stepWalk(distance/n/3.4);
+          state.stick.z=0;
+        }
+        protectCamera();
+        if (cam.position.distanceTo(pose(path.at(-1),h))>.06) throw Error('Park access '+path.at(-1));
+      };
+      const parkBridge=links.links[15], parkStair=links.stairs[2], approachPaths=links.landings;
+      cam.position.copy(pose(district.bridges[0][1],10.5));
+      climb(parkBridge.slice(0,4),10.5);
+      climb(reverse(parkStair),4.44);
+      climb([...approachPaths[4].slice(1,3),...reverse(approachPaths[2]).slice(1,-1),approachPaths[5][1]],4.44);
+      climb([...reverse(approachPaths[5]),...parkRamp],10.5);
+      climb([...reverse(parkBridge),district.bridges[0][1]],10.5);
+      climb([...parkBridge.slice(0,5),parkLift[1]],10.5);
+      frame();
     }""")
+    lift = '#passage-card button:first-child'
+    assert page.locator(lift).inner_text() == 'Lift to Street level'
+    press(lift)
+    assert page.locator(lift).inner_text() == 'Lift to Footbridge'
+    press(lift)
+    assert page.locator(lift).inner_text() == 'Lift to Street level'
+    press('[data-mode="orbit"]')
+    print('On Chun Street crossing, park stairs, ramp and lift passed')
     verify_station_lifts(page, press)
     verify_mtr(page, press)
     for lang, park, tower in [('zh-Hant','大埔海濱公園','香港回歸紀念塔'),

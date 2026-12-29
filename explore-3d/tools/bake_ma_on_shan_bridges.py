@@ -20,7 +20,13 @@ bridges = town['bridges']
 stairs = [
     [[2747.6,1133.8], [2736,1137.2], [2720.5,1137.5]],
     [[4015.1,608.3], [4030.4,604.3]],
+    [[2730,1017], [2742.5,1013.4]],
 ]
+# Two long flights with a level turn beside the park. All three branches
+# meet the same covered crossing over On Chun Street.
+park_ramp = [[2739.7,1005.2], [2699.6,1016.265], [2697.3,1016.9],
+             [2698.8,1021.7], [2701.1,1021.038], [2740.5,1009.7]]
+park_lift = [[2745.8,1008.2], [2750.4,1006.8]]
 # Unpaid links and shopping galleries only. Short returns inside the
 # building entrances are schematic where no interior way was mapped.
 links = [
@@ -39,6 +45,11 @@ links = [
     [[4097.1,679.9], [4098.6,686.2]],
     [stairs[0][-1], [2717.5,1139.6]],
     [stairs[1][-1], [4036.2,602.8]],
+    [bridges[0][0], [2768.8,1086.4], [2756.1,1042.3], [2747,1012.1],
+     park_lift[0], park_ramp[-1]],
+    [stairs[2][-1], [2747,1012.1]],
+    park_lift,
+    [[2749.8,1110.4], [2795,1097.7]],
 ]
 
 
@@ -146,8 +157,23 @@ def lower_level():
 def bake():
     routes = bridges + links
     upper_halls = hall_area(halls[:2]).union(paid(stations[:2]))
-    deck = outline(routes, 2).union(upper_halls)
-    entrances = outline(stairs, 1.66)
+    # Bayshore podium skylight in the Sai Sha Road frame. The galleries
+    # on either side of the atrium are open to the covered walkway.
+    def ellipse(rx, rz):
+        def at(t):
+            x = -5 + rx * math.cos(t)
+            z = -51 + rz * math.sin(t)
+            c, s = math.cos(.301), math.sin(.301)
+            return (2792+c*x+s*z, 1151-s*x+c*z)
+        return Polygon([at(i*math.pi/32) for i in range(64)])
+
+    atrium = ellipse(21.5, 10.7)
+    opening = ellipse(17, 8.2)
+    assert Polygon(shore['blocks'][194][1]).contains(atrium)
+    deck = outline(routes, 2).union(upper_halls).union(atrium)
+    # Only cut the upper end of the ramp. Its foot passes under the
+    # landing, where the bridge still needs an unbroken handrail.
+    entrances = outline(stairs + [park_ramp[-2:]], 1.66)
     # Keep the stairwell open at the high end, with no fascia or guardrail
     # projecting across the last tread.
     openings = deck.buffer(.12).union(entrances)
@@ -175,8 +201,13 @@ def bake():
         [[2173,1854.8], [2167.4,1853], [2166.2,1855.3], approaches[1][1]],
         [approaches[5][1], [1770.3,3034], [1767.7,3031.8], [1780.9,3012.3],
          [1814.5,2948.9], [1816.5,2945.9], [1819.6,2947.6], approaches[8][1]],
+        [park_ramp[0], [2743.5,1004.3], [2745,1009.7], [2746.3,1015]],
+        [[2745,1009.7], park_lift[-1]],
+        [stairs[2][0], [2727.7,1020.4], [2746.3,1015], [2755.9,1012.3]],
+        [[2743.5,1004.3], [2747,975]],
     ]
-    return dict(lower=lower_level(), halls=halls, landings=landings, stations=stations,
+    hall = dict(floor=coords(atrium.exterior)[:-1], voidRing=coords(opening.exterior)[:-1])
+    return dict(atrium=hall, parkRamp=park_ramp, parkLift=park_lift, lower=lower_level(), halls=halls, landings=landings, stations=stations,
                 exitC=[[2226.7,1852.5], [2217.6,1878]],
                 links=links, stairs=stairs, slabs=slabs, cuts=cuts,
                 gallery=lines(walls.intersection(interior)),
