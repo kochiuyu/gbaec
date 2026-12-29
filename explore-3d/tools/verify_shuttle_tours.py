@@ -1332,6 +1332,19 @@ def verify_tolo_harbour(page, press):
       }
       const town = scene.getObjectByName('ma-on-shan-waterfront');
       const districts = town.getObjectByName('ma-on-shan-town');
+      const terraces=town.getObjectByName('ma-on-shan-centre-gardens');
+      const {at}=await import('./ma-on-shan-centre.js');
+      town.updateWorldMatrix(true,true);
+      for (const [x,z,h] of [[-31,49,25.663], [4.5,50,25.663], [5,-96,29.363],
+                              [212,-49,29.363], [-131,49,25.59], [110,63,25.59],
+                              [-5,-51,31.35], [-157,-82,29.32]]) {
+        const actual=level(terraces,...at([x,z]).slice(0,2));
+        if (Math.abs(actual-h)>.05 || !Number.isFinite(actual)) throw Error('Terrace at '+[x,z,h,actual]);
+      }
+      for (const id of [22,194,215,220]) {
+        const wall=town.getObjectByName('apartments-'+id);
+        if (!wall || !wall.geometry.attributes.uv.count) throw Error('Missing apartment bays '+id);
+      }
       const waterfront = town.getObjectByName('ma-on-shan-shore');
       town.updateWorldMatrix(true,true);
       // Check the bridge and entrance roof on both sides of the join.
