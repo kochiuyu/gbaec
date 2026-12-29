@@ -1340,7 +1340,13 @@
 #mtr-card progress { width: 100%; accent-color: #955020; height: .6rem; }
 #mtr-card button + button { background: var(--plum-soft); color: var(--plum); }
 #mtr-card button + button:hover { background: #e2d6eb; }
-#map-stage:has(#mtr-card:is([data-stage="riding"],[data-stage="stopped"])) .walk-pad { display: none; }
+#mtr-card small {
+  display: block;
+  margin-bottom: .18rem;
+  font-weight: 700;
+  color: #89420d;
+}
+#mtr-card small[hidden] { display: none; }
 @media (max-width: 480px) {
-  #mtr-card:is([data-stage="riding"],[data-stage="stopped"]) { width: min(17rem, calc(100% - 2rem)); }
+  #mtr-card { width: calc(100% - 10rem); }
 }

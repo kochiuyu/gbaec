@@ -2084,7 +2084,6 @@ function walkBounds(pos) {
 }
 
 function stepWalk(dt) {
-  if (mtr?.aboard) return;
   if (state.mode !== 'walk' || state.flying) return;
   const { camera } = runtime;
   let ix = state.stick.x;
@@ -2094,6 +2093,7 @@ function stepWalk(dt) {
   if (state.keys.has('KeyA') || state.keys.has('ArrowLeft')) ix -= 1;
   if (state.keys.has('KeyD') || state.keys.has('ArrowRight')) ix += 1;
   if (!ix && !iz) {
+    if (mtr?.aboard) return;
     const floor = floorHeight(camera.position.x, camera.position.z, camera.position.y);
     if (!Number.isFinite(floor)) return;
     if (state.sceneKey === 'route') {
@@ -2114,7 +2114,10 @@ function stepWalk(dt) {
   // At low frame rates a full stride can skip a short tread or thin wall.
   const count = Math.ceil(Math.hypot(dx, dz) / .075);
   for (let i = 0; i < count; i++) {
-    moveWalker(camera.position, dx / count, dz / count);
+    // Match the train's local metre scale. Keep ordinary outdoor
+    // movement unchanged until a step reaches an open gate.
+    if (mtr?.aboard) mtr.move(dx/count,dz/count);
+    else if (!mtr?.tryDoor(dx/count/.55,dz/count/.55)) moveWalker(camera.position, dx / count, dz / count);
   }
   lookFromYawPitch();
   maybeLiftTransfer();

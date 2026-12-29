@@ -55,27 +55,35 @@ Directions and shuttle planning still cover CUHK.
 From the platform, choose a direction toward **Wu Kai Sha Station** or
 **Tai Shui Hang Station**. You can also select **Ground view → Ride MTR**
 at any of the four station views to start on the island. Choosing a train
-skips the wait and places you at an open door. Select **Board train** to
-depart. Drag to look around the carriage or through the windows.
+skips the wait and places you facing an open door. Walk forward through
+the platform gate and into the carriage. The train departs once you are
+clear of the doorway. **Board train** can walk you in and turn you toward
+the aisle.
 
-The train stops at every station. Use **Get off** to resume walking along
-the platform toward the lift, or continue to the next station. **Skip to
-next stop** advances just one leg. You can also return to the map mid-ride.
-On a keyboard, **E** activates the first available action.
+Use **WASD**, the arrow keys or the touch joystick to walk. Drag to turn.
+Follow the aisle through the flexible gangways between all eight carriages.
+The panel shows your current carriage. The driving cabs at the ends stay closed.
+
+The train stops at every station. Walk out through any open door on the
+platform side, even in a different car. **Get off** guides you along the
+aisle and out through the nearest doorway. You can also stay aboard and
+continue at intermediate stops. **Skip to next stop** advances just one
+leg. On a keyboard, **E** activates the first available action.
 
 The model runs two independent eight-car shuttles on the four-station
 section. Each reverses on its own track at the edge of this simulation.
 Tai Shui Hang is the limit of the model. Real Tuen Ma Line services continue
 beyond it. The running times, turnbacks, car lengths and door spacing are
-illustrative. This is an interactive ride with a fixed standing position in
-the carriage. The train waits for your choice at each stop.
+illustrative. The train waits for your choice at each stop.
 
 The track mesh and moving carriages share the same smoothed alignments
 and viaduct gradient in [tuen-ma-line.js](tuen-ma-line.js). Track centres
 ease onto parallel tangents along the platform edges. The four sets of
 doors on each car use the platform gate spacing in
-[station-walks.js](station-walks.js). The platform remains a hard walking
-boundary. Boarding and alighting transfer you across the gap.
+[station-walks.js](station-walks.js). The platform boundary opens only at
+aligned doors on a stationary train. Each gangway and the walking camera
+interpolate between the same two moving car ends on curves and grades.
+Walking space around seats, poles and door frames is approximate.
 
 ## Sources
 
