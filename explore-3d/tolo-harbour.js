@@ -2,7 +2,7 @@
  * frame until the final group transform. See TOLO.md for source coverage. */
 import * as THREE from 'three';
 import data from './data/tolo-harbour.json' with { type: 'json' };
-import { batch, offset, oval, rectangle, windows } from './ma-on-shan.js';
+import { batch, offset, oval, rectangle, ridgeHeight, townWalks, windows } from './ma-on-shan.js';
 
 const { terrain: [points, triangles], relief, cycle, promenade } = data;
 const clamp = (n, lo=0, hi=1) => Math.max(lo, Math.min(hi,n));
@@ -68,6 +68,7 @@ function hill(x,z) {
 
 // Local 8 m grid of the raised gardens above the 4 m waterfront platform.
 export function harbourHeight(x,z) {
+  if (x>1280 && z>235) return Math.max(0,ridgeHeight(x,z));
   if (z>-500 && x<-800) return gridHeight(data.bore,x,z,-1594,-424,12);
   return gridHeight(relief,x,z,-2800,-1930,8);
 }
@@ -1235,6 +1236,7 @@ function sail(deck,beam,x,z,yaw,size) {
 export function addNorthHarbour(parent,project,scale) {
   walks.length=0;
   pavement.clear();
+  for (const quad of townWalks) indexPath(quad);
   const district=new THREE.Group();
   district.name='tolo-north-bank';
   // These are already district-wide material batches. Do not copy them

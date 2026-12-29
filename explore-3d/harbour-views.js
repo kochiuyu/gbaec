@@ -80,3 +80,22 @@ export const taiPoEstates = [
   estate('yat-nga', 'Yat Nga Court', -3778, -889, 110, 147, 350),
   estate('yee-nga', 'Yee Nga Court', -3144, -2163, 171, -108, 412),
 ];
+
+// Keep the cameras on the rail corridor or above the adjacent roofs.
+// Walking starts are exterior paths, independent of the elevated label pins.
+export const maOnShanViews = [
+  view('ma-on-shan-town','Ma On Shan',[1520,540,1240],[2750,1620,50],172,1620,[2717,1143.8],54),
+  view('tai-shui-hang-station','Tai Shui Hang Station',[2010,3100,160],[1885,2947,16],35,815,[1923.8,3016.5],51),
+  view('heng-on-station','Heng On Station',[2140,2175,155],[2188,1959,17],30,785,[2207.4,2011.5],50),
+  view('ma-on-shan-station','Ma On Shan Station',[3038,1093,179],[2792,1151,21],38,1060,[2717,1143.8],53),
+  view('wu-kai-sha-station','Wu Kai Sha Station',[3942,514,157],[4054,668,22],36,980,[4055.9,633.9],52),
+  view('chevalier-garden','Chevalier Garden',[1710,3308,221],[2030,3478,38],73,735,[2031.3,3451.7]),
+  view('yan-on-estate','Yan On Estate',[1880,2470,207],[2189,2285,72],120,575,[2148.3,2369.4]),
+  view('yiu-on-estate','Yiu On Estate',[2410,1520,240],[2638,1806,60],110,720,[2685.8,1796.2]),
+  view('kam-ying-court','Kam Ying Court',[3012,1575,209],[3268,1421,60],113,610,[3223,1437]),
+  view('saddle-ridge-garden','Saddle Ridge Garden',[3640,897,213],[3603,1217,65],110,659,[3577.4,1196.4]),
+  view('lee-on-estate','Lee On Estate',[3630,850,215],[3847,1017,67],115,620,[3816.6,1045.2]),
+  view('monte-vista','Monte Vista',[4176,1108,194],[3986,925,52],97,520,[3957.1,841.4]),
+  view('lake-silver','Lake Silver',[4250,508,257],[4050,706,84],145,646,[4018.6,643.3]),
+  view('double-cove','Double Cove',[3530,379,272],[3887,482,70],126,855,[3857.2,539.5]),
+];
