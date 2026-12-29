@@ -1340,7 +1340,7 @@ def verify_tolo_harbour(page, press):
       }
       if (maOnShanViews.length!==16) throw Error('Missing Ma On Shan destinations');
       for (const {id,harbour} of maOnShanViews) {
-        if (id==='ma-on-shan-town' || harbour.start[3]!=null) continue;
+        if (['ma-on-shan-town','ma-on-shan-bridges','wu-kai-sha-bridge'].includes(id)) continue;
         const [x,y,z]=harbour.anchor, [e,s]=sceneToSurvey(x,z);
         const roof=Math.max(level(districts,e,s) || 0,level(waterfront,e,s) || 0);
         if (!(roof>17 && y/.55>roof && y/.55-roof<9)) throw Error('Incorrect roof pin '+id);
@@ -1375,8 +1375,17 @@ def verify_tolo_harbour(page, press):
       const {default:links}=await import('./data/ma-on-shan-bridges.json',{with:{type:'json'}});
       const {default:district}=await import('./data/ma-on-shan-town.json',{with:{type:'json'}});
       const obstacles=town.children.filter(m=>!m.isInstancedMesh);
-      const routes=[...district.bridges,...links.links,...links.stairs];
-      if (district.bridges.length!==10 || links.stairs.length!==2) throw Error('Missing pedestrian spans');
+      const {lower}=links;
+      const levelWalk=(paths,h)=>paths.map(line=>[line,h,h]);
+      const routes=[
+        ...levelWalk([...district.bridges,...links.links],10.5),
+        ...links.stairs.map(line=>[line,4.44,10.5]),
+        ...levelWalk(lower.routes,.38),
+        ...lower.approaches.map(([,a,b])=>[[a,b],4.44,.38]),
+        ...levelWalk([links.exitC,...links.landings],4.44),
+      ];
+      if (district.bridges.length!==10 || links.stairs.length!==2 || lower.approaches.length!==9
+          || links.halls.length!==4) throw Error('Missing pedestrian spans or entrances');
       __explore.jumpTo('ma-on-shan-bridges',{instant:true});
       click('[data-mode="walk"]');
       click('#walk-preset');
@@ -1385,13 +1394,12 @@ def verify_tolo_harbour(page, press):
         const [x,z]=surveyToScene(e,s);
         return new T.Vector3(x,h*.55+1.62,z);
       };
-      for (const [n,line] of routes.entries()) {
-        const slope=links.stairs.includes(line);
+      for (const [n,[line,from,to]] of routes.entries()) {
         const total=line.slice(1).reduce((v,[x,z],i)=>v+Math.hypot(x-line[i][0],z-line[i][1]),0);
         for (const sign of [1,-1]) {
           let walked=0;
           const path=sign>0?line:line.slice().reverse();
-          const height=()=>!slope?10.5:4.44+6.06*(sign===1?walked/total:1-walked/total);
+          const height=()=>from+(to-from)*(sign===1?walked/total:1-walked/total);
           cam.position.copy(pose(path[0],height()));
           for (let i=1;i<path.length;i++) {
             const a=path[i-1], b=path[i], dx=b[0]-a[0], dz=b[1]-a[1], len=Math.hypot(dx,dz);
@@ -1400,9 +1408,10 @@ def verify_tolo_harbour(page, press):
             state.stick.z=1;
             for (let j=1;j<=steps;j++) {
               stepWalk(len*.55/steps/3.4);
+              protectCamera();
               walked+=len/steps;
               const target=pose([a[0]+dx*j/steps,a[1]+dz*j/steps],height());
-              if (cam.position.distanceTo(target)>.16) throw Error('Lost bridge '+[n,sign,i,j]);
+              if (cam.position.distanceTo(target)>.16) throw Error('Lost station walk '+[n,sign,i,j]);
             }
             state.stick.z=0;
             if (sign===1) {
@@ -1410,8 +1419,33 @@ def verify_tolo_harbour(page, press):
               ray.far=diff.length();
               ray.set(start,diff.normalize());
               const hit=ray.intersectObjects(obstacles,false)[0];
-              if (hit) throw Error('Obstruction '+hit.object.name+' on bridge '+[n,i]);
+              if (hit) throw Error('Obstruction '+hit.object.name+' on station walk '+[n,i]);
             }
+          }
+        }
+      }
+      // Join the approaches through each unpaid A–B hall without
+      // resetting either camera height or position at the portal seams.
+      const reverse=line=>line.slice().reverse();
+      const access=i=>[lower.approaches[i][1], ...lower.routes[6+i]];
+      const passages=[
+        [...access(1),...lower.routes[0].slice(1),...reverse(access(0)).slice(1)],
+        [...access(5),...lower.routes[1].slice(1),...reverse(access(6)).slice(1)],
+      ];
+      for (const passage of passages) {
+        cam.position.copy(pose(passage[0],4.44));
+        for (const path of [passage,reverse(passage)]) {
+          for (const [i,p] of path.entries()) {
+            if (!i) continue;
+            const expected=pose(p,i===path.length-1 ? 4.44 : .38);
+            const dx=expected.x-cam.position.x, dz=expected.z-cam.position.z;
+            const length=Math.hypot(dx,dz), count=Math.ceil(length/.11);
+            state.stick.z=1;
+            state.yaw=Math.atan2(dx,dz);
+            for (let k=0;k<count;k++) stepWalk(length/count/3.4);
+            state.stick.z=0;
+            protectCamera();
+            if (cam.position.distanceTo(expected)>.08) throw Error('Disconnected subway at '+p);
           }
         }
       }

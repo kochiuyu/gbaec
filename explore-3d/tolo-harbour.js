@@ -184,7 +184,7 @@ export function harbourStart(x,z,limit=45,storey) {
       const de=sign*dx/len, ds=sign*dz/len;
       const next=harbourFloor(e+de,s+ds,h);
       if (next==null || Math.abs(next-h)>.7) continue;
-      best={e,s,h,de,ds};
+      best={e,s,h,de,ds,descent:a[2]>=4 && c[2]<1 && next<h ? next-h : 0};
       limit=dist;
       break;
     }
@@ -1245,7 +1245,8 @@ function sail(deck,beam,x,z,yaw,size) {
 export function addNorthHarbour(parent,project,scale) {
   walks.length=0;
   pavement.clear();
-  for (const quad of townWalks) indexPath(quad);
+  // Underground floors support walking but are hidden from aerial picking.
+  for (const quad of townWalks) indexPath(quad,quad[0][2]>=4);
   const district=new THREE.Group();
   district.name='tolo-north-bank';
   // These are already district-wide material batches. Do not copy them

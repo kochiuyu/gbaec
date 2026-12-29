@@ -19,11 +19,27 @@ Choose **Places → Ma On Shan town** and open either of these views. Select
   to the street.
 
 Tapping a covered span also selects the upper level. Walking beneath it
-keeps you on the pavement. Paths, galleries and stairs are exploratory.
-They may include private areas. The map does not model paid station areas,
-platform access, trains, shops or underground passages. Heng On and Tai
-Shui Hang have surface approaches to pedestrian subways. Directions and
-shuttle planning still cover CUHK.
+keeps you on the pavement.
+
+### Walk the station passages
+
+Open a station from **Places → Ma On Shan town**, select **Ground view**,
+then select the station name. Follow the dark floor strip through the public hall.
+
+* [Heng On](?view=heng-on-station) starts on the Heng On Estate side.
+  Go down the stairs and turn left at the bottom for the A–B passage.
+  Continue round the bend for the western stairs. Exit C has a separate
+  street-level approach.
+* [Tai Shui Hang](?view=tai-shui-hang-station) starts on the Chevalier
+  Garden side. Descend and turn left toward the hall and Kam Tai Court.
+  The two sides have six stair or ramp connections in total.
+* [Ma On Shan](?view=ma-on-shan-station) and
+  [Wu Kai Sha](?view=wu-kai-sha-station) start upstairs. Walk past the gates
+  for the shopping galleries, or turn around for the footbridges.
+
+Paths, galleries and stairs are exploratory. They may include private areas.
+The model stops at the fare line and omits lifts, platforms, trains and shop
+interiors. Directions and shuttle planning still cover CUHK.
 
 ## Sources
 
@@ -68,7 +84,29 @@ The renderer uses local geometry and loads no photographs.
   [exterior](https://commons.wikimedia.org/wiki/File:Tai_Shui_Hang_Station_exterior_2025_10_part2.jpg)
   and [Exit B](https://commons.wikimedia.org/wiki/File:Tai_Shui_Hang_Station_Exit_B_2025_10_part2.jpg).
 
+Additional references for the public halls, gates, paving, lighting and walls
+include [Ma On Shan gates](https://commons.wikimedia.org/wiki/File:Ma_On_Shan_gate_02-03-2020.jpg),
+[Wu Kai Sha concourse](https://commons.wikimedia.org/wiki/File:Wu_Kai_Sha_Station_concourse_2025_10_part2.jpg),
+[Wu Kai Sha Exit B](https://commons.wikimedia.org/wiki/File:Wu_Kai_Sha_Station_Exit_B_2021_07_part3.jpg),
+[Heng On Exit A](https://commons.wikimedia.org/wiki/File:Heng_On_Station_Exit_A_2025_10_part1.jpg),
+[Heng On Exit C](https://commons.wikimedia.org/wiki/File:Heng_On_Station_Exit_C_2025_10_part1.jpg),
+[Heng On concourse](https://commons.wikimedia.org/wiki/File:Heng_On_Station_concourse_2025_10_part2.jpg),
+[Tai Shui Hang Exit A](https://commons.wikimedia.org/wiki/File:Tai_Shui_Hang_Station_Exit_A_2025_10_part1.jpg)
+and [Tai Shui Hang concourse](https://commons.wikimedia.org/wiki/File:Tai_Shui_Hang_Station_concourse_2025_10_part2.jpg).
+
 ## Geometry and limits
+
+For the lower walks, the MTR plans establish the station connections and
+fare boundaries. Passage centrelines follow OSM ways 41888466, 407671787–88,
+779024420 and 1179640818 at Heng On, and 191392939, 407671786, 407671790
+and 258736884 at Tai Shui Hang. The surface positions were compared with
+Lands Department imagery. Aerial views cannot establish tunnel depths.
+The model uses a common floor 4.06 m below the walking surface. Stair counts,
+landings, hall widths, gate positions and the approach to Exit C are illustrative.
+The western Heng On stair is offset slightly to clear the adjacent building.
+All nine shafts use the same outlines for the cuts in the land and tunnel roof.
+Map taps can start on a descent or at street level. Hidden passages are excluded from picking.
+
 
 The [town data](data/ma-on-shan-town.json) uses east and south metres from
 114.2045° E, 22.4352° N in HK1980 Grid. Each block stores height, an exterior

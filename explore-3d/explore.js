@@ -1238,7 +1238,9 @@ function harbourPose(start) {
   // On the bridge look uphill toward the tower rather than out to sea.
   const towardTower = Math.hypot(e+2480,s+1624)<10;
   const dir = towardTower && de>0 ? -1 : 1;
-  return {pos:[x,y,z],look:[x+de*dir,y+(towardTower ? .11 : 0),z+ds*dir],fov:65};
+  // Look down the flight on entry so the first treads are in frame.
+  const pitch = towardTower ? .11 : start.descent ? start.descent-.14 : 0;
+  return {pos:[x,y,z],look:[x+de*dir,y+pitch,z+ds*dir],fov:65};
 }
 
 function pickHarbour(pointer) {
