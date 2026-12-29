@@ -523,7 +523,7 @@ function scenePointInHaddonApron(x, z, pad = 0.6) {
   return inHaddonApron(east, south, pad);
 }
 
-function clearHaddonCaveSceneIntrusions(campusGroup) {
+export function clearHaddonCaveSceneIntrusions(campusGroup) {
   const scene = campusGroup && campusGroup.parent;
   if (!scene) return false;
   // S.H. Ho now sits on its surveyed halls, ~115 m west of the drawn oval.
@@ -546,20 +546,6 @@ function clearHaddonCaveSceneIntrusions(campusGroup) {
     });
   }
   return true;
-}
-
-function scheduleHaddonCaveSceneClearance(campusGroup) {
-  let tries = 0;
-  const tick = () => {
-    tries += 1;
-    const done = clearHaddonCaveSceneIntrusions(campusGroup);
-    if (!done && tries < 120) requestAnimationFrame(tick);
-    else if (done && tries < 8) requestAnimationFrame(tick);
-  };
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
-  setTimeout(() => clearHaddonCaveSceneIntrusions(campusGroup), 240);
-  setTimeout(() => clearHaddonCaveSceneIntrusions(campusGroup), 900);
-  setTimeout(() => clearHaddonCaveSceneIntrusions(campusGroup), 1800);
 }
 
 // Long, narrow roofs beside University Residences 10–15. The road
@@ -1924,7 +1910,6 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   // The interactive map supplies a separate, road-aware forest.
   if (!useEnvironmentTrees) addTrees(group, data, sampler, flatten);
   claimArticulatedOsmFacades(group);
-  scheduleHaddonCaveSceneClearance(group);
 
   group.userData.sampler = sampler;
   group.userData.flatten = flatten;

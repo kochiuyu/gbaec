@@ -16,8 +16,9 @@
  * orbits never show a rectangular water-plane edge against the sky.
  */
 import * as THREE from 'three';
-import { addNorthHarbour } from './tolo-harbour.js';
-import { addMaOnShan } from './ma-on-shan.js';
+import { finishSteps } from './progressive.js';
+import { northHarbourSteps } from './tolo-harbour.js';
+import { maOnShanSteps } from './ma-on-shan.js';
 import { instanceRuns } from './static-batch.js';
 
 const SCALE = 0.55;
@@ -1352,9 +1353,22 @@ function shorelineCulling(group) {
   };
 }
 
-function addHorizon(group, mats, data) {
-  const farEast = addMaOnShan(group, data, surveyToScene, SCALE, mats.hillNear);
-  const banks = addNorthHarbour(group, surveyToScene, SCALE);
+// Build the requested bank first and attach it once when its neighbours
+// are ready. Ma On Shan must precede Tai Po's shared walk index.
+export function* prepareDistrict(data, { district, eastOnly } = {}) {
+  if (!district) {
+    const group = new THREE.Group();
+    const mats = makeMaterials();
+    const farEast = yield* maOnShanSteps(group, data, surveyToScene, SCALE, mats.hillNear);
+    district = { group, mats, farEast };
+  }
+  if (!eastOnly && !district.banks) {
+    district.banks = yield* northHarbourSteps(district.group, surveyToScene, SCALE);
+  }
+  return district;
+}
+
+function addHorizon({ group, mats, farEast, banks }) {
   group.userData.cullShore = shorelineCulling(group);
 
   const shaTin = buildMassif(
@@ -1459,9 +1473,9 @@ function ensureNorthernHarbourExtent(geometry, targetZ) {
 }
 
 export function createCampusCoastline(data, opts = {}) {
-  const group = new THREE.Group();
+  const district = opts.district ?? finishSteps(prepareDistrict(data));
+  const { group, mats } = district;
   group.name = 'cuhk-tolo-coastline';
-  const mats = makeMaterials();
   const getGroundY = opts.getGroundY;
 
   hideCrudeHarbour(opts.campusRoot);
@@ -1508,7 +1522,7 @@ export function createCampusCoastline(data, opts = {}) {
   addShoreFoam(group, mats, toe);
   addRailingsAndLamps(group, mats, crest);
 
-  const horizon = addHorizon(group, mats, data);
+  const horizon = addHorizon(district);
   const westWaterShore = toSceneLine(harbourFacingWestShore(data));
   const landShelf = addMesh(
     group,

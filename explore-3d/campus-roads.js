@@ -6,6 +6,7 @@
  *   scene_x = (east - 636) * 0.55
  *   scene_z = 50 + (south - 2529) * 0.55
  */
+import { finishSteps } from './progressive.js';
 import * as THREE from 'three';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { surveyToScene, sceneToSurvey, isParkingRoof } from './campus.js';
@@ -5079,7 +5080,6 @@ function addStationFrontage(buffers) {
 
 function addStationInterchange(group, buffers, getGroundY) {
   // Ground follows the paved terminus, service roads and planted edges.
-  emitPrecinctGround(buffers, getGroundY);
   const lawnBeds = [
     [538, 2495, 2.8, 1.8, 0.2],
     [588, 2588, 8.2, 5.0, -0.15],
@@ -5094,7 +5094,6 @@ function addStationInterchange(group, buffers, getGroundY) {
     emitSurveyRect(buffers.verge, getGroundY, east, south, hl, hw, 0.03, yaw);
   }
 
-  addStationFrontage(buffers);
   // The paved terminus already supplies the bus manoeuvring surface. Do not
   // stack independent marked roads on each individual bay or return loop.
   drawChakRoad(group, buffers, getGroundY, INTERCHANGE_SPINE, 2.05, true);
@@ -5225,7 +5224,11 @@ const ADDITIONAL_ROADS = [
  * @param {typeof THREE} THREE
  * @param {{ campusData: object, routesData?: object, getGroundY: Function, getTerrainY?: Function }} options
  */
-export function createCampusRoads(THREE, options) {
+export function createCampusRoads(...args) {
+  return finishSteps(createCampusRoadsSteps(...args));
+}
+
+export function* createCampusRoadsSteps(THREE, options) {
   const { campusData, routesData, osmRoads, osmOverlay, extraClearance } = options;
   const podiumY = scienceParkPodiumY(options.getGroundY);
   const getGroundY = (x, z) => {
@@ -5371,6 +5374,12 @@ export function createCampusRoads(THREE, options) {
     warm: new MeshBuf(),
   };
 
+  // Start the shared road buffers at the station. The early view takes a
+  // snapshot before the rest of the campus is appended to these same buffers.
+  emitPrecinctGround(buffers, getGroundY);
+  addStationFrontage(buffers);
+  yield buffers;
+
   const osmList = [...(osmRoads?.roads || [])];
   for (const road of ADDITIONAL_ROADS) {
     if (!osmList.some((r) => String(r.id) === road.id)) osmList.push({ ...road, highway: 'service' });
@@ -5381,6 +5390,7 @@ export function createCampusRoads(THREE, options) {
   const roadHalves = [];
   const roadMargins = [];
   for (const road of osmList) {
+    yield;
     // Remove the isolated north-lake spur before junction collection as well
     // as rendering. Keep the neighbouring surveyed access road unless clipped.
     const id = String(road.id ?? road.osmId ?? road.osm_id ?? '').replace(/^way\//, '');
@@ -5583,6 +5593,7 @@ export function createCampusRoads(THREE, options) {
   let renderedRoadCount = 0;
 
   for (let i = 0; i < smoothedRoads.length; i++) {
+    yield;
     const line = smoothedRoads[i];
     // The last 24 cm of Residence Road used to be dropped by dedupe.
     // Keep the shared Lane 4 junction in both the asphalt and its grade.
@@ -5733,7 +5744,9 @@ export function createCampusRoads(THREE, options) {
     const level = Math.max(...cheungTaiLanding.map((h) => h.deck));
     for (const h of cheungTaiLanding) h.deck = level;
   }
+  yield;
   fitStreetEnds(sections);
+  yield;
   matchRoadGrades(sections);
   // This short modelled descent is steeper than the upper campus.
   // Match the split lanes locally without lifting the lower approach
@@ -5741,6 +5754,7 @@ export function createCampusRoads(THREE, options) {
   const descent = sections.filter((section) => section.laiPing);
   for (const section of descent) section.samples = roadProfile(section.frames, getGroundY, section);
   matchRoadGrades(descent, 0.58);
+  yield;
   fitRoadMouths(sections, getGroundY);
   // The short return from the medical centre roundabout dipped below
   // both junctions. Span the depression between the fitted landings so
@@ -5774,8 +5788,10 @@ export function createCampusRoads(THREE, options) {
   const shelters = fitShelters(routesData, sections, surveyRoads);
   fitCrossings(sections, surveyRoads);
   roundaboutPatterns(sections);
+  yield;
   buildParkingRows(buffers, sections, options.getTerrainY || getGroundY);
   for (const section of sections) {
+    yield;
     // Use the existing grade. A path on the slope must not raise the
     // road deck or alter the fit of the adjoining bus and stair landings.
     section.oneWayEdge = ONE_WAY_EDGES.has(section.way);
@@ -5820,6 +5836,7 @@ export function createCampusRoads(THREE, options) {
   ]);
   const nearCarriageway = roadProximity(surveyRoads);
   for (const line of rawWalks) {
+    yield;
     if (onDeck.has(line[0] + '/' + line.at(-1))) continue;
     // The graph supplies the more detailed north approach to Little Bridge.
     if (line[0][0] === 252 && line[0][1] === 2063 && line[1][0] === 234) continue;
@@ -5890,6 +5907,7 @@ export function createCampusRoads(THREE, options) {
       emitStrip(buffers.path, run, -pathHalf, pathHalf, deckOf, deckOf, 0, 1, crossesRoof);
     }
   }
+  yield;
   if (options.getTerrainY) fitFootpaths(buffers.path, buffers.skirt, options.getTerrainY);
 
   // Use one apron on the sloping site. A disc at every OSM endpoint
@@ -5897,6 +5915,7 @@ export function createCampusRoads(THREE, options) {
   let renderedJunctionCount = 0;
   if (roadIds.some((id) => UNITED_ARCS.has(id))) renderedJunctionCount++;
   for (const j of junctions) {
+    yield;
     if (inOpenJunction(j.e, j.s)) continue;
     const reach = 4.15 / SCALE;
     if (inHero(j.e, j.s, reach) || inRoadKeepClear(j.e, j.s, reach)
@@ -5916,6 +5935,7 @@ export function createCampusRoads(THREE, options) {
 
   // East Rail and Tolo Highway / Tai Po Road are owned by campus-railway.js and campus-highways.js.
 
+  yield;
   addNamedAvenues(group, buffers, getGroundY);
   addStationInterchange(group, buffers, getGroundY);
   if (osmOverlay) addOsmOverlay(group, surveyRoads, getGroundY);

@@ -865,7 +865,7 @@ function ribbon(deck, line, from, to, height, color, walk = false) {
   }
 }
 
-function addDistricts(town) {
+function* addDistricts(town) {
   const deck = batch(town, 'ma-on-shan-town');
   const square = batch(town,'ma-on-shan-civic');
   civicSquare({deck:square,rectangle,oval},survey.blocks,inland.blocks);
@@ -891,6 +891,7 @@ function addDistricts(town) {
       deck.face(screen,roof+3,0xe6e2d9);
     }
   }
+  yield;
   facades.finish();
   for (const [school,ring] of inland.parks) {
     deck.face(ring, LEVEL + (school ? .09 : .05), school ? 0xc9bbaa : 0x84a657);
@@ -919,6 +920,7 @@ function addDistricts(town) {
     return { line, r, left: Math.min(...xs)-r, right: Math.max(...xs)+r,
       top: Math.min(...zs)-r, bottom: Math.max(...zs)+r };
   });
+  yield;
   stationStreet({deck,rectangle,oval,ribbon});
   for (const [index,[w,source]] of inland.streets.entries()) for(const line of streetEnds(index,source)) {
     ribbon(deck,line,-w-1.25,w+1.25,.24,0xbeb9aa);
@@ -930,6 +932,7 @@ function addDistricts(town) {
       deck.face(rectangle(e,s,4,.23,yaw), LEVEL+.41,0xf6edcf);
     });
   }
+  yield;
   for (const [i,line] of inland.walks.entries()) {
     // The two On Luk crossings are now continuous walk surfaces with
     // separate stripes. Keep the southern sidewalk behind the curb.
@@ -948,8 +951,10 @@ function addDistricts(town) {
     ribbon(deck,line,-1.85,1.85,.5,cycleRed,true);
     along(line,7,(x,z,yaw) => deck.face(rectangle(x,z,2.4,.17,yaw),LEVEL+.57,0xffedd7));
   }
+  yield;
   addBridges(town,deck);
   podiums(deck);
+  yield;
   addTuenMaLine(deck);
   deck.finish();
 }
@@ -1616,17 +1621,22 @@ function addTrees(town, front, deck) {
   town.add(crowns);
 }
 
-export function addMaOnShan(parent, coast, project, scale, hillMaterial) {
+export function* maOnShanSteps(parent, coast, project, scale, hillMaterial) {
   const shore = [...coast.oppositeShore, ...coast.southShore.filter(([e, s]) => e >= 1440 && s > 2560)];
   const town = new THREE.Group();
   town.name = 'ma-on-shan-waterfront';
   // The district meshes already batch each material across all blocks.
   town.userData.noBatch = true;
   const deck = batch(town, 'ma-on-shan-shore');
+  yield;
   const front = addWaterfront(deck, shore);
+  yield;
   parent.userData.estates = addEstates(town, deck, project, scale);
-  addDistricts(town);
+  yield;
+  yield* addDistricts(town);
+  yield;
   addTrees(town, front, deck);
+  yield;
   deck.finish();
   // The atmospheric shader uses scene-space distances for ridge haze.
   const hill = new THREE.Mesh(ridge(project, scale), hillMaterial);

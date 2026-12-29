@@ -3,6 +3,8 @@
  * Reuses the Rev 91 walkthrough scene in ./scene/walkthrough.js; video rendering stays on renderAt().
  */
 import * as THREE from 'three';
+import { inBackground, yieldMap } from './progressive.js';
+import { firstView } from './first-view.js';
 import { bindMapControls, mapHint } from './map-controls.js';
 import { bindGroundControls } from './ground-controls.js';
 import { bindDaylight, daylight } from './daylight.js';
@@ -16,9 +18,9 @@ import {
   cameraPose,
   renderExplore,
 } from './scene/walkthrough.js?station=5';
-import { addConnections, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
+import { addConnectionsSteps, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
-import { buildCampus, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
+import { buildCampus, clearHaddonCaveSceneIntrusions, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { addStopCanopies } from './landmarks/stop-canopies.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
@@ -30,7 +32,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=4';
-import { createCampusRoads, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=20';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=21';
 import { createCampusRailway } from './campus-railway.js?station=2';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js?roads=6';
 import {
@@ -51,14 +53,10 @@ import {
 } from './landmarks/shaw-west.js';
 import { createScienceParkLandmarks } from './landmarks/science-park.js';
 import * as ScienceParkModule from './landmarks/science-park.js';
-import { harbourViews, maOnShanViews, taiPoEstates } from './harbour-views.js';
-import { createRide, platformStart } from './mtr-ride.js';
 import { stations, stationLift } from './station-walks.js';
-import { harbourHeight, harbourStart, harbourFloor } from './tolo-harbour.js';
-import { createCampusCoastline } from './campus-coastline.js?shore=3';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
-import { batchStaticGroup, batchStaticRoots } from './static-batch.js';
+import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js?station=1';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
@@ -478,9 +476,25 @@ const CAMPUS_WAYPOINTS = [
   },
 ];
 
-const northViews = [...harbourViews, ...taiPoEstates, ...maOnShanViews];
-CAMPUS_WAYPOINTS.push(...northViews);
 const ALL_WAYPOINTS = WAYPOINTS.concat(CAMPUS_WAYPOINTS);
+const northViews = [];
+let waterfront, rail, destinations;
+
+// Keep the large harbour and town surveys out of the initial module graph.
+// For a waterfront link they are needed before the first camera is set.
+async function loadWaterfront() {
+  const [coast, views, walks, trains] = await Promise.all([
+    import('./campus-coastline.js?shore=4'), import('./harbour-views.js'),
+    import('./tolo-harbour.js'), import('./mtr-ride.js'),
+  ]);
+  destinations = views;
+  waterfront = walks;
+  rail = trains;
+  northViews.push(...views.harbourViews, ...views.taiPoEstates, ...views.maOnShanViews);
+  CAMPUS_WAYPOINTS.push(...northViews);
+  ALL_WAYPOINTS.push(...northViews);
+  return coast;
+}
 
 const LABELS = {
   route: [
@@ -525,6 +539,7 @@ const state = {
 };
 
 let runtime = null;
+let preview = null;
 let controls = null;
 let routeLine = null;
 let corridorLine = null;
@@ -552,7 +567,7 @@ const [HARBOUR_WEST,HARBOUR_NORTH] = surveyToScene(-3710,-3330);
 const [HARBOUR_EAST,PAK_SOUTH] = surveyToScene(4650,700);
 const [,TOWN_SOUTH] = surveyToScene(0,3790);
 const offshore = (x,z) => x > EXTENT.maxX || z < PAK_SOUTH || (x < EXTENT.minX && z < EXTENT.minZ);
-const northGround = (x,z) => .55*harbourHeight(...sceneToSurvey(x,z));
+const northGround = (x,z) => waterfront ? .55*waterfront.harbourHeight(...sceneToSurvey(x,z)) : 0;
 // Beyond the old campus boundary, constrain steps to the actual waterfront
 // surfaces. Choose by position so a walker can cross the seam both ways.
 // The eastern district is modelled in survey metres, then scaled as a
@@ -827,12 +842,14 @@ function resize() {
   const frame = activeOrbitFrame && state.mode === 'orbit' ? captureCameraFrame() : null;
   const w = Math.max(1, Math.floor(els.viewport.clientWidth || window.innerWidth));
   const h = Math.max(1, Math.floor(els.viewport.clientHeight || window.innerHeight));
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const ratio = preview ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
   // updateStyle=true replaces the 1920×1080 CSS size left by the video renderer init.
   renderer.setSize(w, h, true);
   camera.aspect = w / h;
   if (frame) setCameraPose(frame);
   else camera.updateProjectionMatrix();
+  preview?.refresh?.();
 }
 
 function setCameraPose(pose, { updateControls = true } = {}) {
@@ -1272,7 +1289,7 @@ function pickHarbour(pointer) {
     ray.ray.at(canopy,point);
     const [e,s]=sceneToSurvey(point.x,point.z);
     if (e>2500 && s>500 && s<1300) {
-      const raised=harbourStart(e,s,2.1,10.5);
+      const raised=waterfront.harbourStart(e,s,2.1,10.5);
       if (raised) return raised;
     }
   }
@@ -1285,7 +1302,7 @@ function pickHarbour(pointer) {
     y = Math.max(northGround(point.x,point.z),surfaces.height(point.x,point.z,Infinity,'promenade'));
   }
   const [e,s] = sceneToSurvey(point.x,point.z);
-  const start = harbourStart(e,s,9);
+  const start = waterfront.harbourStart(e,s,9);
   if (start) return start;
   const deck = surfaces.height(point.x,point.z,Infinity,'promenade');
   if (!Number.isFinite(deck)) return;
@@ -1848,7 +1865,7 @@ function jumpTo(id, { instant = false } = {}) {
   state.playing = false;
   write(els.playBtn, 'Play');
   const useWalk = state.mode === 'walk';
-  const start = useWalk && wp.harbour && harbourStart(...wp.harbour.start);
+  const start = useWalk && wp.harbour && waterfront.harbourStart(...wp.harbour.start);
   const spec = start ? harbourPose(start) : useWalk ? wp.walk : (wp.orbit || wp.walk);
   const pose = { ...poseFromSpec(spec, wp.t, wp.scene) };
   // Authored orbit coordinates identify exterior views. Time-based indoor
@@ -2015,7 +2032,7 @@ function protectCamera() {
 
 function floorHeight(x, z, yHint) {
   if (state.sceneKey === 'route' && harbourWalk(x,z)) {
-    const h = harbourFloor(...sceneToSurvey(x,z),(yHint-walkEye(x))/.55);
+    const h = waterfront.harbourFloor(...sceneToSurvey(x,z),(yHint-walkEye(x))/.55);
     if (h != null) return h*.55;
     // The older promenade continues ~550 metres north of the campus DEM.
     return surfaces.height(x,z,Infinity,'promenade');
@@ -2259,12 +2276,9 @@ function bindUi(routesData) {
     setStatus(currentHelp());
     els.viewport.focus({preventScroll:true});
   }, () => setMode('walk'), shuttleTour.openBuildings, focusBuilding);
-  for (const action of ['in','out','north','tilt']) {
-    document.getElementById('map-' + action).addEventListener('click', () => adjustMap(action));
-  }
   trainStart.addEventListener('click', () => {
     const station=stations.find(r=>r.id===walkLandmark().id);
-    if (station) setMode('walk',{harbour:platformStart(station)});
+    if (station) setMode('walk',{harbour:rail.platformStart(station)});
   });
   gateStart.addEventListener('click', () => {
     const station=stations.find(r=>r.id===walkLandmark().id);
@@ -2413,6 +2427,7 @@ function bindUi(routesData) {
     item.append(views);
     els.list.append(item);
   }
+  const { maOnShanViews, taiPoEstates, harbourViews } = destinations;
   addHarbourList('Ma On Shan town', maOnShanViews);
   addHarbourList('Tai Po housing estates', taiPoEstates);
   addHarbourList('More harbour views', harbourViews.filter(wp => !SCENIC_PRESET_IDS.includes(wp.id)));
@@ -2441,13 +2456,51 @@ function bindUi(routesData) {
 
 }
 
-function bindInput() {
+function updateCompass() {
+  if (!mapTools.hidden) {
+    const topDown = controls.getPolarAngle() < .02;
+    const label = topDown ? '3D' : '2D';
+    if (tiltButton.textContent !== label) {
+      tiltButton.textContent = label;
+      const hint = topDown ? 'Tilt the map' : 'View from above';
+      attribute(tiltButton, 'title', hint);
+      attribute(tiltButton, 'aria-label', hint);
+    }
+    const angle = Math.round(1000 * controls.getAzimuthalAngle()) / 1000;
+    if (angle !== compassAngle) {
+      compassAngle = angle;
+      compass.style.transform = 'rotate(' + angle + 'rad)';
+    }
+  }
+}
+
+function bindOrbit() {
+  resize();
+
+  controls = new OrbitControls(runtime.camera, runtime.renderer.domElement);
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+  for (const action of ['in','out','north','tilt']) {
+    document.getElementById('map-' + action).addEventListener('click', () => adjustMap(action));
+  }
   const canvas = runtime.renderer.domElement;
   mapInput = bindMapControls({
     canvas, controls, begin:beginMapGesture, constrain:clampOrbitTarget, adjust:adjustMap,
     enabled:()=>state.mode==='orbit' && !isInteriorView() && !shuttleTour?.following,
     pick:e=>{ if (!walkPicker.hidden) walkAt(e); },
   });
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
+  if (window.ResizeObserver) {
+    const size = new THREE.Vector2();
+    new ResizeObserver(() => {
+      runtime.renderer.getSize(size);
+      if (size.x !== els.viewport.clientWidth || size.y !== els.viewport.clientHeight) resize();
+    }).observe(els.viewport);
+  }
+}
+
+function bindInput() {
+  const canvas = runtime.renderer.domElement;
   groundInput = bindGroundControls({
     canvas, pad:els.walkPad, state, takeControl,
     look(dx,dy,sensitivity) {
@@ -2503,11 +2556,6 @@ function bindInput() {
     if (e.target.closest('dialog,input,textarea,select')) cancelInput();
   });
   window.addEventListener('keyup', (ev) => state.keys.delete(ev.code));
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', resize);
-  if (window.ResizeObserver) {
-    new ResizeObserver(() => resize()).observe(els.viewport);
-  }
 }
 
 function drawFrame(ts) {
@@ -2541,21 +2589,7 @@ function drawFrame(ts) {
     if (!shuttleTour?.following && !shuttleTour?.overview) clampOrbitTarget();
   }
   updateCampusFog();
-  if (!mapTools.hidden) {
-    const topDown = controls.getPolarAngle() < .02;
-    const label = topDown ? '3D' : '2D';
-    if (tiltButton.textContent !== label) {
-      tiltButton.textContent = label;
-      const hint = topDown ? 'Tilt the map' : 'View from above';
-      attribute(tiltButton, 'title', hint);
-      attribute(tiltButton, 'aria-label', hint);
-    }
-    const angle = Math.round(1000 * controls.getAzimuthalAngle()) / 1000;
-    if (angle !== compassAngle) {
-      compassAngle = angle;
-      compass.style.transform = 'rotate(' + angle + 'rad)';
-    }
-  }
+  updateCompass();
   stepWalk(dt);
   mtr.update(document.hidden?0:elapsed,moving);
   updatePassage();
@@ -2578,15 +2612,7 @@ function drawFrame(ts) {
   // again when the user has paused ambient motion. Retain live route
   // overlays, damping, touch input, daylight and resize invalidations.
   const camera = runtime.camera;
-  // At high altitude a 5 cm near plane rounds the harbour surface and
-  // reclaimed land into the same depth pixels. Preserve close-up precision
-  // in Ground view, indoor scenes and on the guided walk.
-  const near = outside && state.mode === 'orbit'
-    ? THREE.MathUtils.clamp((camera.position.y - 110) * .004, .05, 2) : .05;
-  if (camera.near !== near) {
-    camera.near = near;
-    camera.updateProjectionMatrix();
-  }
+  setOrbitNear(camera, outside && state.mode === 'orbit');
   camera.updateMatrixWorld();
   if (!moving && !state.playing && !state.shuttleOn && !state.routeOn
       && !repaint && paintedView.equals(camera.matrixWorld) && paintedProjection.equals(camera.projectionMatrix)) {
@@ -2612,8 +2638,40 @@ function tick(ts) {
   requestAnimationFrame(tick);
 }
 
-// Report completed stages, not an estimate of time remaining. Give the
-// browser a paint between expensive synchronous scene builders.
+function setOrbitNear(camera, outside) {
+  // At high altitude a 5 cm near plane rounds the harbour surface and
+  // reclaimed land into the same depth pixels. Preserve close-up precision
+  // in Ground view, indoor scenes and on the guided walk.
+  const near = outside
+    ? THREE.MathUtils.clamp((camera.position.y - 110) * .004, .05, 2) : .05;
+  if (camera.near !== near) {
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  }
+}
+
+function startPreview() {
+  let queued = false;
+  function paint() {
+    queued = false;
+    if (!preview) return;
+    protectCamera();
+    updateCompass();
+    setOrbitNear(runtime.camera, true);
+    preview.draw();
+  }
+  preview.refresh = () => {
+    if (!queued) requestAnimationFrame(paint);
+    queued = true;
+  };
+  controls.addEventListener('change', preview.refresh);
+  paint();
+  write(els.loading.querySelector('h2'), mapHint());
+  els.loading.classList.add('is-progressive');
+  performance.mark('map-interactive');
+}
+
+// Report completed stages and allow the progress bar to paint.
 async function loading(step, label) {
   const bar = document.getElementById('load-progress');
   bar.value = step - 1;
@@ -2630,15 +2688,21 @@ async function readMap(path) {
 
 async function boot() {
   await loading(2, 'Reading campus data');
-  const [foot, campusData, osmRoads, routesData, coastData] = await Promise.all([
-    './scene/lae-cyt-footprint.json', './data/cuhk-campus.json', './data/cuhk-osm-roads.json',
-    './data/cuhk-routes.json?legs=4', './data/tolo-coastline.json',
-  ].map(readMap));
+  const viewId = new URLSearchParams(location.search).get('view');
+  const [foot, campusData, osmRoads, routesData, coastData, earlyCoast] = await Promise.all([
+    readMap('./scene/lae-cyt-footprint.json'), readMap('./data/cuhk-campus.json'),
+    readMap('./data/cuhk-osm-roads.json'), readMap('./data/cuhk-routes.json?legs=4'),
+    readMap('./data/tolo-coastline.json'),
+    viewId && !ALL_WAYPOINTS.some(wp => wp.id === viewId) ? loadWaterfront() : null,
+  ]);
   await loading(3, 'Preparing University Station and Cheng Yu Tung Building');
   await init(foot, els.viewport);
   runtime = getExploreRuntime();
   runtime.renderer.domElement.setAttribute('aria-hidden', 'true');
   els.viewport.appendChild(runtime.renderer.domElement);
+  const requested = northViews.find(view => view.id === viewId);
+  preview = firstView(runtime);
+  bindOrbit();
   await loading(4, 'Shaping the campus terrain');
   campusRoot = buildCampus(campusData, { useEnvironmentTrees: true });
   campusSampler = campusRoot.userData.sampler;
@@ -2650,9 +2714,19 @@ async function boot() {
     if (mesh) mesh.visible = false;
   }
   const getGroundY = campusRoot.userData.getGroundY;
+  surfaces = createSurfaces(campusRoot.userData.getTerrainY);
   const extraClearance = collectRoadClearanceRings();
-  await loading(5, 'Connecting roads and paths');
-  campusRoads = createCampusRoads(THREE, {
+  hideRev91Fillers(runtime.route);
+  const district = requested && await inBackground(earlyCoast.prepareDistrict(coastData, {
+    eastOnly: destinations.maOnShanViews.includes(requested),
+  }));
+  let shawWest, railway;
+  if (!district) {
+    shawWest = createShawWestLandmarks(THREE, { campusData, getGroundY, sampler: campusSampler });
+    railway = createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
+  }
+  jumpTo(requested?.id || 'overview', { instant: true });
+  const roads = createCampusRoadsSteps(THREE, {
     campusData,
     routesData,
     getGroundY,
@@ -2662,8 +2736,25 @@ async function boot() {
     osmOverlay: new URLSearchParams(location.search).has('osm'),
     extraClearance,
   });
-  surfaces = createSurfaces(campusRoot.userData.getTerrainY);
+  if (district) preview.include(district.group);
+  else {
+    preview.include(campusRoot, runtime.route, shawWest, railway.group);
+    preview.station(roads.next().value);
+  }
+  bindInput();
+  startPreview();
+  await loading(5, 'Connecting roads and paths');
+  // A slow district download must not hold up campus streets or colleges.
+  // Capture any network error now and surface it at the waterfront stage.
+  const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
+  campusRoads = await inBackground(roads);
   surfaces.addRoads(campusRoads);
+  if (!district) {
+    preview.clearPaving();
+    preview.include(campusRoads);
+    preview.refresh();
+  }
+  await yieldMap();
   runtime.route.userData.interchange.setRoadHeight((x,z) => {
     if (z >= 2) return .16;
     const y = surfaces.height(x,z,Infinity,'campus-roads');
@@ -2683,18 +2774,21 @@ async function boot() {
   ]);
   const onRoad = roadSurfaceClearance(campusRoads);
   // Grade the stair approaches against the actual University Mall terrace.
+  await yieldMap();
   const central = createCentralUpperLandmarks(THREE, {
     campusData,
     getGroundY,
     sampler: campusSampler,
   });
   indexLandings(central, surfaces);
+  await yieldMap();
   const chungChi = createChungChiAcademicLandmarks(THREE, {
     campusData,
     getGroundY,
     sampler: campusSampler,
   });
   indexLandings(chungChi, surfaces);
+  await yieldMap();
   const sciencePark = await createScienceParkLandmarks(THREE, {
     scienceParkData: scienceParkExteriors,
     onRoad,
@@ -2710,11 +2804,14 @@ async function boot() {
   }
   // Grade the path arriving from the west against the finished corners
   // of the Tai Po Road entrance before connecting the rest of the walks.
+  await yieldMap();
   highwayRoot = createCampusHighways(THREE, {
     campusData, getGroundY, surveyToScene, surfaces, gateEdges: campusRoads.userData.gateEdges,
   });
-  const links = addConnections(THREE, campusRoads, surfaces, solidWall,
-    (e, s, pad) => onRoad(e, s, pad) || onTolo(e, s, pad), sciencePark.userData.podiumY);
+  await yieldMap();
+  const links = await inBackground(addConnectionsSteps(THREE, campusRoads, surfaces, solidWall,
+    (e, s, pad) => onRoad(e, s, pad) || onTolo(e, s, pad), sciencePark.userData.podiumY));
+  await yieldMap();
   const onWalk = makeBuildingClearance(links);
   // A trunk can clear the road while its crown hides a stop from above.
   // Allow for the largest hillside crown and the stop ring in survey metres.
@@ -2743,19 +2840,25 @@ async function boot() {
   addStopCanopies(THREE, lower, surfaces);
   indexLandings(lower, surfaces);
   surfaces.add(lower.getObjectByName('yia-wmy-court').geometry, 'terrace');
+  await yieldMap();
   const naUc = createNaUcLandmarks(THREE, {
     campusData,
     getGroundY,
     sampler: campusSampler,
   });
-  const shawWest = createShawWestLandmarks(THREE, {
-    campusData,
-    getGroundY,
-    sampler: campusSampler,
-  });
+  shawWest ??= createShawWestLandmarks(THREE, { campusData, getGroundY, sampler: campusSampler });
   indexLandings(naUc, surfaces);
   indexLandings(shawWest, surfaces);
+  if (!district) {
+    preview.include(lower, chungChi, naUc, central);
+    // At station scale the colleges are offscreen. Pick them up on the
+    // next gesture without redrawing the unchanged foreground.
+    if (!activeOrbitFrame) preview.refresh();
+  }
   await loading(7, 'Adding Science Park and the waterfront');
+  const [result] = await coastTask;
+  if (result.status === 'rejected') throw result.reason;
+  const coast = result.value;
   landmarkRoot = new THREE.Group();
   landmarkRoot.name = 'cuhk-hero-landmarks';
   const art = createOutdoorArt(surveyToScene, surfaces, EYE);
@@ -2796,7 +2899,7 @@ async function boot() {
     ]),
   ]);
   runtime.scene.add(campusRoads);
-  campusRailway = createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
+  campusRailway = railway ?? createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
   runtime.scene.add(campusRailway.group);
   runtime.scene.add(highwayRoot);
   // Coastline and cycle-track modules own the waterfront; hide the highway copies so they cannot Z-fight.
@@ -2804,9 +2907,13 @@ async function boot() {
     const mesh = highwayRoot.getObjectByName(name);
     if (mesh) mesh.visible = false;
   }
-  coastlineRoot = createCampusCoastline(coastData, { campusRoot, getGroundY });
+  await yieldMap();
+  const banks = await inBackground(coast.prepareDistrict(coastData, { district }));
+  await yieldMap();
+  coastlineRoot = coast.createCampusCoastline(coastData, { campusRoot, getGroundY, district: banks });
   runtime.scene.add(coastlineRoot);
   const inBuilding = makeBuildingClearance([...campusData.buildings, ...extraClearance, WATER_LANDING]);
+  await yieldMap();
   cycleTrackRoot = createCampusCycleTrack({
     blocked: (e, s, pad) => onRoad(e, s, pad) || inBuilding(e, s, pad),
     coastData,
@@ -2824,6 +2931,8 @@ async function boot() {
   // Keep the coast ahead of the large building groups for named terrain
   // lookups. Attach all roots before the next frame's clearance checks.
   runtime.scene.add(landmarkRoot, harbourRoot);
+  // A timer or fixed frame budget could expire before the colleges arrive.
+  clearHaddonCaveSceneIntrusions(campusRoot);
   runtime.scene.updateMatrixWorld(true);
   await loading(8, 'Preparing routes and stops');
   finishCampusEnvironment(campusRoot, campusData);
@@ -2834,7 +2943,6 @@ async function boot() {
   });
   runtime.scene.add(campusRoutes.group, campusRoutes.ambient);
   setShuttle(false);
-  hideRev91Fillers(runtime.route);
   runtime.scene.traverse((obj) => {
     if (obj.isMesh && obj.geometry && obj.geometry.type === 'SphereGeometry' && obj.geometry.parameters && obj.geometry.parameters.radius >= 400) {
       obj.scale.setScalar(4.2);
@@ -2894,7 +3002,7 @@ async function boot() {
     const shouldSkip = (obj) =>
       isTrafficObject(obj) || obj.name === 'cyt-walkthrough-interior';
 
-    batchStats.push(batchStaticRoots(THREE, staticBatchRoot, [
+    batchStats.push(await inBackground(batchStaticRootsSteps(THREE, staticBatchRoot, [
       landmarkRoot,
       harbourRoot,
       campusRoads,
@@ -2903,7 +3011,7 @@ async function boot() {
       coastlineRoot,
       cycleTrackRoot,
       runtime.route,
-    ], { skipObjects, shouldSkip, cellSize: 140 }));
+    ], { skipObjects, shouldSkip, cellSize: 140, retire: preview.retire })));
 
     // The explicit exclusion and noBatch boundary protect the interior from
     // cross-root batching. It remains the visibility target even if the aerial
@@ -2943,12 +3051,9 @@ async function boot() {
     }
   }
 
+  await yieldMap();
   runtime.scene.updateMatrixWorld(true);
 
-  resize();
-
-  controls = new OrbitControls(runtime.camera, runtime.renderer.domElement);
-  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
   const journeyHeight = journeySurface(surfaces);
   pathHeight = (x,z,from,to) => passages.landingHeight(x,z,from,to) ?? journeyHeight(x,z,from,to);
   shuttleTour = createShuttleTour(routesData, campusRoutes, runtime.camera, controls, focusShuttle,
@@ -2962,7 +3067,7 @@ async function boot() {
     sunlight = value;
     updateCampusFog();
   });
-  mtr=createRide(coastlineRoot.getObjectByName('ma-on-shan-waterfront'),{
+  mtr=rail.createRide(coastlineRoot.getObjectByName('ma-on-shan-waterfront'),{
     state, camera:runtime.camera, look:lookFromYawPitch,
     locate:()=>{
       const {x,y,z}=runtime.camera.position;
@@ -2977,12 +3082,16 @@ async function boot() {
     },
   });
   bindUi(routesData);
-  bindInput();
-  // The station view renders a much smaller part of campus on first load.
-  const viewId = new URLSearchParams(location.search).get('view');
-  const requested = northViews.find(view => view.id === viewId);
-  jumpTo(requested?.id || 'overview', { instant: true });
   await loading(10, 'Drawing the map');
+  // Preserve every pan, pinch and rotation made during construction.
+  controls.removeEventListener('change', preview.refresh);
+  preview.dispose();
+  preview = null;
+  resize();
+  syncModeUi();
+  applyScene('route', state.sceneT);
+  configureOrbit();
+  protectCamera();
 
   const meta = getMeta();
   window.__explore = {
@@ -3081,7 +3190,7 @@ async function boot() {
   drawFrame(performance.now());
   document.getElementById('load-progress').value = 10;
   await new Promise(resolve => requestAnimationFrame(resolve));
-  els.loading.classList.add('is-done');
+  els.loading.classList.replace('is-progressive', 'is-done');
   els.drawerToggle.disabled = els.directions.disabled = false;
   window.__ready = true;
   requestAnimationFrame(tick);
@@ -3090,5 +3199,6 @@ async function boot() {
 boot().catch((err) => {
   console.error(err);
   window.__error = String(err && err.stack || err);
+  els.loading.classList.remove('is-progressive');
   els.loading.innerHTML = '<p>The 3D map could not start. <a href="">Reload the map</a></p>';
 });

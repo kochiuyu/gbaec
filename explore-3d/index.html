@@ -7,7 +7,7 @@
   <meta name="description" content="Explore CUHK in 3D. Find buildings and colleges, plan walking and bus trips, and follow campus shuttle routes.">
   <link rel="icon" href="./campus-map.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="./explore.css?controls=10">
+  <link rel="stylesheet" href="./explore.css?controls=11">
   <script type="importmap">
   {
     "imports": {
@@ -17,7 +17,7 @@
       "./tuen-ma-line.js": "./tuen-ma-line.js?mtr=2",
       "./mtr-trains.js": "./mtr-trains.js?mtr=3",
       "./mtr-ride.js": "./mtr-ride.js?mtr=3",
-      "./ma-on-shan.js": "./ma-on-shan.js?waterfront=25",
+      "./ma-on-shan.js": "./ma-on-shan.js?waterfront=26",
       "./sai-sha.js": "./sai-sha.js?road=2",
       "./data/sai-sha.json": "./data/sai-sha.json?road=2",
       "./on-chun.js": "./on-chun.js?street=1",
@@ -28,7 +28,7 @@
       "./data/ma-on-shan-park.json": "./data/ma-on-shan-park.json?park=1",
       "./ma-on-shan-civic.js": "./ma-on-shan-civic.js?civic=1",
       "./ma-on-shan-centre.js": "./ma-on-shan-centre.js?centre=3",
-      "./tolo-harbour.js": "./tolo-harbour.js?park=8",
+      "./tolo-harbour.js": "./tolo-harbour.js?park=9",
       "./harbour-views.js": "./harbour-views.js?park=11",
       "./data/tolo-harbour.json": "./data/tolo-harbour.json?park=4",
       "./data/ma-on-shan-town.json": "./data/ma-on-shan-town.json?estates=2",
@@ -44,9 +44,10 @@
       "./shuttle-tour.js": "./shuttle-tour.js?lang=1",
       "./shuttle-journey.js": "./shuttle-journey.js?lang=1",
       "./journey-player.js": "./journey-player.js?lang=1",
-      "./campus.js": "./campus.js?hill=7",
+      "./campus.js": "./campus.js?hill=8",
       "./building-planner.js": "./building-planner.js?walk=5",
-      "./campus-links.js": "./campus-links.js?walk=8",
+      "./static-batch.js": "./static-batch.js?stages=1",
+      "./campus-links.js": "./campus-links.js?walk=9",
       "./landmarks/stop-canopies.js": "./landmarks/stop-canopies.js?site=4",
       "./landmarks/science-park.js": "./landmarks/science-park.js?park=3",
       "./data/science-park-exteriors.json": "./data/science-park-exteriors.json?park=2",
@@ -68,16 +69,16 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=31">
+  <link rel="modulepreload" href="./explore.js?art=32">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=5">
-  <link rel="modulepreload" href="./campus-roads.js?roads=20">
-  <link rel="modulepreload" href="./campus.js?hill=7">
+  <link rel="modulepreload" href="./campus-roads.js?roads=21">
+  <link rel="modulepreload" href="./campus.js?hill=8">
   <link rel="modulepreload" href="./campus-environment.js?rocks=4">
-  <link rel="preload" href="./data/cuhk-campus.json" as="fetch" crossorigin>
+  <link rel="preload" href="./data/cuhk-campus.json" fetchpriority="high" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-routes.json?legs=4" as="fetch" crossorigin>
   <link rel="preload" href="./data/tolo-coastline.json" as="fetch" crossorigin>
-  <link rel="preload" href="./scene/lae-cyt-footprint.json" as="fetch" crossorigin>
+  <link rel="preload" href="./scene/lae-cyt-footprint.json" fetchpriority="high" as="fetch" crossorigin>
   <!-- Station setup awaits all six images. Fetch them alongside the modules. -->
   <link rel="preload" href="./scene/gba-hero.svg" as="image">
   <link rel="preload" href="./scene/mtr-oval.png" as="image">
@@ -402,7 +403,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=31').catch(error => {
+    import('./explore.js?art=32').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =
