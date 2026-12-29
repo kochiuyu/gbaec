@@ -1373,6 +1373,14 @@ def verify_tolo_harbour(page, press):
       }
       const waterfront = town.getObjectByName('ma-on-shan-shore');
       town.updateWorldMatrix(true,true);
+      const {poolWalks}=await import('./ma-on-shan-pool.js');
+      // Competition, teaching, training, round pool, launch platform,
+      // spectator roof and the separate curved canopy over the approach.
+      for(const [x,z,h] of [[2617.35,911.8,4.53],[2589.2,847.7,4.53],[2593.7,863.9,4.53],
+          [2570.86,872.36,4.53],[2544.8,860.4,4.54],[2510,869,12.85],[2580,925,17.8],
+          [2596.4,947.38,8.58]]) {
+        if (!(Math.abs(level(waterfront,x,z)-h)<.015)) throw Error('Swimming complex '+[x,z]);
+      }
       // The western loop, both carriageways and their approaches should
       // all be asphalt, including where they used to end in grass.
       if (onChun.stripes.length!==12 || onChun.crossings.length!==7 ||
@@ -1393,7 +1401,7 @@ def verify_tolo_harbour(page, press):
         if (!(Math.abs(level(districts,e,s)-h)<.05))
           throw Error('Gap at Wu Kai Sha concourse '+[e,s]);
       }
-      if (maOnShanViews.length!==18) throw Error('Missing Ma On Shan destinations');
+      if (maOnShanViews.length!==19) throw Error('Missing Ma On Shan destinations');
       for (const {id,harbour} of maOnShanViews) {
         if (['ma-on-shan-town','ma-on-shan-bridges','wu-kai-sha-bridge'].includes(id)) continue;
         const [x,y,z]=harbour.anchor, [e,s]=sceneToSurvey(x,z);
@@ -1440,7 +1448,7 @@ def verify_tolo_harbour(page, press):
         [parkRamp.slice(-2),7.47,10.5],
         ...levelWalk(lower.routes,.38),
         ...lower.approaches.map(([,a,b])=>[[a,b],4.44,.38]),
-        ...levelWalk([links.exitC,...links.landings,...squareRoutes],4.44),
+        ...levelWalk([links.exitC,...links.landings,...squareRoutes,...poolWalks],4.44),
         ...levelWalk(onChun.crossings,4.4),
         ...levelWalk(onChun.walks,4.45),
       ];
@@ -1569,6 +1577,8 @@ def verify_tolo_harbour(page, press):
         assert page.locator('#waypoint-list [data-id="wu-kai-sha-station"]').text_content() == station
         library = {'zh-Hant':'馬鞍山公共圖書館','zh-Hans':'马鞍山公共图书馆','en':'Ma On Shan Public Library'}[lang]
         arena = {'zh-Hant':'馬鞍山體育館','zh-Hans':'马鞍山体育馆','en':'Ma On Shan Sports Centre'}[lang]
+        pool = {'zh-Hant':'馬鞍山游泳池','zh-Hans':'马鞍山游泳池','en':'Ma On Shan Swimming Pool'}[lang]
+        assert page.locator('#label-layer [data-id="ma-on-shan-pool"]').text_content() == pool
         assert page.locator('#label-layer [data-id="ma-on-shan-library"]').text_content() == library
         assert page.locator('#label-layer [data-id="ma-on-shan-sports-centre"]').text_content() == arena
         names = page.locator('#label-layer [data-tai-po-estate]').all_text_contents()
@@ -1587,7 +1597,7 @@ def verify_tolo_harbour(page, press):
     press('#label-layer [data-id="lookout-tower"]')
     assert page.evaluate("state.waypointId==='lookout-tower'")
     page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
-    print('Tolo Harbour cycleway, labels, 37 views and walking starts passed')
+    print('Tolo Harbour cycleway, labels, 38 views and walking starts passed')
 
 
 def verify_station_lifts(page, press):
