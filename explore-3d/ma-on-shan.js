@@ -912,7 +912,14 @@ function addDistricts(town) {
       deck.face(rectangle(e,s,4,.23,yaw), LEVEL+.41,0xf6edcf);
     });
   }
-  for (const line of inland.walks) {
+  for (const [i,line] of inland.walks.entries()) {
+    // The two On Luk crossings are now continuous walk surfaces with
+    // separate stripes. Keep the southern sidewalk behind the curb.
+    if (i===665 || i===668) continue;
+    if (i===702) {
+      ribbon(deck,[...line.slice(0,-1),centreAt([-203.4,79.21])],-1.2,1.2,.44,path,true);
+      continue;
+    }
     // The last segment at Heng On is a ramp down to the subway.
     const end=line.at(-1);
     const ramp=end[0]===2230.5 && end[1]===1929.8;

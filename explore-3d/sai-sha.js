@@ -18,17 +18,45 @@ export const terminalWalks=[
   [[-55,67],[-34,67],[33,67],[52,67]],
 ].map(line=>line.map(p=>at(p).slice(0,2)));
 
-// The two long OSM ways continue through the rest of Ma On Shan.
-// Keep their original approaches. The short internal drive below
-// MOSTown and the private road beneath the train are both replaced.
+// On Luk and On Chiu meet the existing roads at their last common
+// vertex with the baked arms. The two longitudinal roads continue in
+// separate ways 356 and 357 east of the junction.
 export function streetEnds(index,line) {
-  if(index===61 || index===64) return [];
-  if(index!==340 && index!==343) return [line];
-  const eastbound=index===340;
-  const r=eastbound?line:line.slice().reverse();
-  const west=r.filter(p=>local(p)[0]<-142),east=r.filter(p=>local(p)[0]>146);
-  return [[...west,at([-142,eastbound?-20.03:19.05])],
-          [at([146,eastbound?-14.84:16.56]),...east]];
+  if(index===340) return [line.slice(0,9)];
+  if(index===343) return [line.slice(6)];
+  if([298,349,357].includes(index)) return [line.slice(0,-1)];
+  if([299,351,356].includes(index)) return [line.slice(1)];
+  if([61,64,205,206,207,208,304,305,352,353,354,355].includes(index)) return [];
+  return [line];
+}
+
+const joins=roads.junctions;
+export const junctionWalks=[...joins.crossings,...joins.links]
+  .map(line=>line.map(p=>at(p).slice(0,2)));
+
+function junctions({deck,face,line,rectangle,post,box},ribbon) {
+  for(const [list,y,c] of [[joins.asphalt,4.34,asphalt],[joins.pavement,4.385,paving],
+                          [joins.kerb,4.405,cream]]) {
+    for(const [r,holes] of list) deck.face(r.map(at),y,c,holes.map(h=>h.map(at)));
+  }
+  for (const [p,q] of joins.markings) line(p,q,.14,4.371,paint);
+  for (const [u,v,angle] of joins.stripes) face(rectangle(u,v,.32,3.87,angle),4.43,gold);
+  for (const [i,path] of junctionWalks.entries()) {
+    // Only paint the stripes over the road. The walk surface across
+    // each carriageway and refuge stays continuous at shoe height.
+    ribbon(i<joins.crossings.length?null:deck,path,-1.11,1.11,.42,paving,true);
+  }
+  const signal=(u,v,a)=>{
+    post(u,v,.085,4.34,2.95,metal);
+    box(u,v,.27,.44,6.36,.86,metal,a);
+    for(const [c,y] of [[0x508967,6.47],[0xbb725d,6.9]]) {
+      box(u+.14*Math.cos(a),v+.14*Math.sin(a),.03,.22,y,.21,c,a);
+    }
+  };
+  for(const [u,v] of [[-227,-32.14],[-217,-32.5],[-206,-32.76],[-225.21,31.94],
+                       [-214.37,32.08],[-203.79,32.44],[257.51,-20.96],[267.19,-20.29],[276.83,-19.7]]) {
+    signal(u,v,u===-206 || u===-203.79 || u===276.83 ? Math.PI : 0);
+  }
 }
 
 function fixtures({deck,rectangle,oval}) {
@@ -180,6 +208,7 @@ function stationEdge({deck,box,post,panel,oval,face},side) {
 export function stationStreet(api) {
   const parts=fixtures(api);
   lanes(parts);
+  junctions(parts,api.ribbon);
   interchange(parts);
   for(const x of [-18.3,-1.7,18.5]) stop(parts,x,-28.31,-1,8.6);
   for(const x of [-30,-13,2,15,29.35]) stop(parts,x,28.91,1,7.34);
