@@ -12,10 +12,14 @@ Open a view from **Places**, then select **Ground view**.
   the covered middle passage from either landing. To reach the lower
   riverside walk, return to the Ting Kok Road side and take the stairs
   just east of the landing.
-  Both banks have paths that continue beneath the bridge.
+  Both banks have paths that continue beneath the bridge. Follow the
+  south bank upstream for the shaded ramp to the higher riverside walk.
 * [Shan Tong Road Footbridge](?view=shan-tong-bridge) opens beside the
   vehicle crossing. The two footbridges follow opposite sides of the
-  road. The southern approaches meet the paths under Tolo Highway.
+  road. At the north landing, take the shaded bend towards Hiu Wan Road
+  or follow the island across Shan Tong Road. At the south landing,
+  follow the river, cross to the opposite footway beneath Tolo Highway,
+  or walk up Shan Tong Road.
 
 These are outdoor walking surfaces for exploring the model. Check site
 access and restrictions locally, especially at sports facilities, on
@@ -69,8 +73,8 @@ The district wall index uses the same building rings as the façades.
   9.23–9.28 mPD, consistent with route 160022801 rising from 7.91 to
   9.34 mPD. Subtract the 1.4 mPD harbour datum and grade the modelled
   road from 6.80 to 7.86 m. Both footways share the rise with a 63 mm
-  lip. The approach lengths, kerb offset and sections hidden by trees
-  remain estimates. No ground photograph resolved the southern landing.
+  lip. See the landing profiles below for the separate grades on each
+  side of the river.
 * For the [athletics ground](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/18/214203/114285.png)
   use the painted track edges, adjacent service lane and open sections
   of the paved apron. The two short links to the track are approximate.
@@ -82,3 +86,54 @@ The district wall index uses the same building rings as the façades.
   moored boats, lights, handrails, tread counts, pier spacing and path
   widths are illustrative. Imagery and survey data © Government of
   the Hong Kong SAR. No external imagery is fetched by the app.
+
+## Walking levels under trees and viaducts
+
+Use the [CEDD 2019–20 LiDAR terrain and surface models](https://portal.csdi.gov.hk/geoportal/?datasetId=cedd_rcd_1629267205233_87895)
+on the same half-metre grid. Compare the median of the nine bare-earth
+pixels around each path sample with the surface return above it. Use
+the [Lands Department pedestrian routes](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0)
+to separate the ground, bridge and highway. Route numbers below are
+`PedestrianRouteID` values. Heights in mPD are above Hong Kong Principal
+Datum. The local metres used by Ground view include adjustments to join
+the town mesh. These are model checks, not surveyed clearances.
+
+### Shan Tong Road
+
+* On the north side, routes 160022632–635 identify two signal crossings
+  and a traffic island. Their 7.69–7.87 mPD levels fall between the
+  Nam Wan Road ramp and the shaded approaches to the bridge. The
+  [aerial](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428416/228590.png)
+  and [Wan Tau Tong photograph](https://commons.wikimedia.org/wiki/File:Wan_Tau_Tong_201707.jpg)
+  show the road alignment and tree cover. Follow routes 160022813,
+  160022812 and 160022804 around the bend to Hiu Wan Road. Tile 7NW9D
+  has exposed readings of about 8.2 mPD and shaded ground around
+  7.5–8.5 mPD here, with foliage reaching over 20 mPD.
+* On the south side, follow 160022640, 160022641 and 160022639 across
+  Shan Tong Road, then 160022986, 160022671 and 160022670 across the
+  branch. Both are cautionary crossings. From the bridge the footway
+  rises through 9.34–10.00 mPD before the steeper climb along
+  160022750 and 160022901. At survey coordinates (−3492.61, −790.20)
+  the model has 8.66 m at walking level and 19.52 m at the underside
+  of the highway. The 124 m path beside the river follows 160008760.
+  Terrain samples through its first 95 m fall from 9.61 to 9.05 mPD
+  while the surface repeatedly jumps above 20 mPD. Continue that low
+  grade to the clipped end beyond the tile. The route height rising
+  towards 11.69 mPD near the verge conflicts with these terrain samples.
+* Compare the [barrier seen from Tolo Highway](https://commons.wikimedia.org/wiki/File:Wang_Fuk_Court_after_fire_via_Tolo_Highway.jpg)
+  with the green screen on the river side. Tile 7NW9D shows a fall
+  from approximately 24.0 to 20.2 mPD along the exposed carriageway.
+  The screen, piers and deck thickness are approximate. No photograph
+  resolves the sheltered turns under the highway. The grade beyond the
+  sampled approaches blends back into the surrounding terrain.
+
+### Kwong Fuk Bridge
+
+On tile 7NW9A the north ramp from Ting Kok Road passes ground returns
+of 5.03, 5.34, 6.03 and 6.29 mPD beneath trees and rises to the deck.
+The west stair landing is beside returns around 6.3–6.6 mPD. On the south
+bank, sample upstream from (−4094, −1640) to (−4122.5, −1629). The
+bare-earth heights rise from about 3.5 to 5.0 mPD over 30 m while the
+tree canopy reaches 15 mPD. Keep that relative rise from the model's
+4.12 m lower towpath to the 5.63 m upper landing. Tie the branches
+back to the existing paths on both sides of the shaded ramp.

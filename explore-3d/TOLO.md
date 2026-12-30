@@ -12,7 +12,8 @@ IDs in [harbour-views.js](harbour-views.js).
 
 **Places → Sha Tin and Tai Po walks** opens the [Twin Bridges](?view=twin-bridges),
 [Pak Shek Kok waterfront](?view=pak-shek-kok-east), [Tai Po Centre Footbridge](?view=tai-po-centre-bridge),
-[Penfold Park Access Tunnel](?view=penfold-tunnel) and five other starts.
+[Penfold Park Access Tunnel](?view=penfold-tunnel), [Yuen Shin Park](?view=yuen-shin-park),
+[Yuen Shin Road Bridge](?view=yuen-shin-road) and five other starts.
 Select **Ground view** and choose the named start or tap a path.
 The 21 estate views offer nearby outdoor starts. Where
 there is no mapped walk, including on the islands, the suggested start
@@ -73,11 +74,46 @@ geocoding request is needed when viewing it.
 * Compare road widths, medians and turning areas with the aerial view
   from Yuen Shin Road to Dai King Street. Merge asphalt outlines before
   clipping lane markings at junctions. Widths and paint are approximate.
-* CEDD tile 7NW10A places the Yuen Shin bridge approaches at about
-  8.5 mPD and the Lam Tsuen riverside path near 3.4 mPD. Interpolate the
-  decks and lower path through the obscured crossing. The model allows
-  walking along both levels and across the Kwong Fuk cycle bridge.
-  The grades and clearances are illustrative.
+
+### Yuen Shin Park and the Lam Tsuen River
+
+From **Yuen Shin Park**, climb either side of the palm-lined steps to the
+Star Lookout. The spiral garden walk also reaches the plaza. The ground
+arches are open. The curved stair on the structure itself has a gate in
+[the photograph](https://commons.wikimedia.org/wiki/File:HK_Yuen_Shin_Park_Look_Out_Area.jpg).
+The model stops there because current access is uncertain. The
+[steps](https://commons.wikimedia.org/wiki/File:Yuen_Shin_Park_Area_D.jpg)
+and [aerial view](https://commons.wikimedia.org/wiki/File:Kwong_Fuk_Estate_overview_2017.jpg)
+show the landings, paired palms, cream walls, centre rail and circular walk.
+
+The lower garden path connects by steps to the riverside pavement under
+Yuen Shin Road. Walk east to the park crossing, or use **Yuen Shin Road
+Bridge** to start on the upper footway beside the cycle track. Follow the
+south steps to the lower pavement on that bank. Compare the
+[bridge profile](https://commons.wikimedia.org/wiki/File:Kwong_Fuk_Estate_2009.jpg)
+and [waterfront](https://commons.wikimedia.org/wiki/File:Tai_Po_Waterfront_Park_1.jpg).
+
+* [Lands Department 3D Pedestrian Network](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637222018065_52265)
+  links 160006755, 160006232, 160006971 and 160006649 trace the garden.
+  Links 160006869, 160006584, 160006369 and 160006088 mark the four
+  main flights. Links 160006413, 160007094–95 and 160007268 locate the
+  lower connection. Links 160007244, 160024429, 160007217, 160007235
+  and 160006398 locate the upper walk, bend and south stair.
+* Compare CEDD 2020 [bare ground](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NW10A(e836n834,e836n834).zip)
+  with the [surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NW10A(e836n834,e836n834).zip).
+  Under trees on the eastern bend the surface reaches 12.8–13.2 mPD,
+  while the ground falls from 9.3 to 6.3 mPD. The summit paving is
+  about 15.2 mPD. The model subtracts about 1.4 m to match the existing
+  waterfront. The 4 m relief grid is graded below the path edges and
+  fades into the surrounding terrain. The paving supplies the walking
+  heights. Points beside the water with no ground return stay level.
+* The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+  subtiles 7-NW-10A-7, 12 and 17 show the lookout crest around 19–20 mPD,
+  the bridge at about 8.3–8.9 mPD and the lower path around 3.2–3.8 mPD.
+  The crossing uses the upper deck profile where the route elevations
+  drop towards the river. The two walking surfaces have separate pick
+  and movement triangles. Under foliage, landing transitions, tread counts,
+  handrail positions and the precise arch openings remain estimates.
 
 ### Shaded paths and furniture
 

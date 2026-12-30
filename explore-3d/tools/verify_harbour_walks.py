@@ -7,6 +7,7 @@ def verify_harbour_walks(page, press, mobile):
     tap = page.touchscreen.tap if mobile else page.mouse.click
     for waypoint, e, s, roof in [('tai-po-centre-bridge', -3600.5, -1708, 14.45),
                                   ('lam-tsuen-bridge', -4084.2, -1665.27, 10.60),
+                                  ('yuen-shin-road', -2827.3, -1552, None),
                                   ('twin-bridges', 952.7, 3588.25, None)]:
         page.evaluate("id=>{__explore.jumpTo(id,{instant:true});frame()}", waypoint)
         press('[data-mode="walk"]')
@@ -106,6 +107,43 @@ def verify_harbour_walks(page, press, mobile):
       both('Lam Tsuen',[[-4034.9,-1771.3],[-4045.8,-1769.3],[-4050.4,-1765.8],[-4065.3,-1744.9],
         [-4082.2,-1719.9],[-4089.8,-1710.5],[-4094,-1705.6],[-4093,-1701.3],...span(0),
         [-4070.5,-1636.3],[-4069,-1633.1],[-4062.5,-1613.6],[-4061,-1607.4]],4.17,4.18);
+      // Walk the shaded approach, every landing, the summit, then back
+      // down the other side. Check each side of the centre handrail.
+      const path=i=>data.townPaths[i][1];
+      both('Yuen Shin outer',[...path(1330),...path(1352),...path(1444)],4.12,4.9);
+      both('Yuen Shin spiral',[...path(1382),...path(1383),...path(1421)],7.9,13.82);
+      both('Lookout stairs',[[-2962.5,-1697.4],[-2954.4,-1694],[-2948.45,-1692.1],[-2943.86,-1690.51],
+        [-2938.9,-1688.8],[-2935.9,-1688.5],[-2933.06,-1686.85],[-2928.2,-1685.05],[-2924.64,-1683.77],
+        [-2919.8,-1681.77],[-2917.84,-1682.15]],4.12,13.82);
+      both('Lookout steps north',[[-2962.5,-1697.4],[-2953.6,-1696],[-2947.7,-1694.1],[-2943.2,-1692.6],
+        [-2938.2,-1690.8],[-2935.9,-1690.5],[-2932.4,-1688.9],[-2927.55,-1687.1],[-2924,-1685.8],
+        [-2919.06,-1683.8],[-2917.7,-1683.1]],4.12,13.82);
+      both('Lookout arch',[[-2911.6,-1687.6],[-2911.26,-1683.84],[-2910.9,-1680.2]],13.82,13.82);
+      both('Yuen Shin riverside',[...path(1351),...path(1359),...path(1445),[-2880,-1612.58],
+        [-2878.63,-1610.05],[-2879.1,-1607.5],[-2880,-1605],[-2881,-1602.4],[-2860,-1595.94],
+        [-2822,-1585.23],[-2798.6,-1580.61],[-2792.94,-1579.7],[-2783.6,-1578.1],[-2779.77,-1581.79],
+        [-2774.8,-1589.18],[-2769.9,-1586.2],[-2766.1,-1583.8]],4.12,4.21);
+      both('Yuen Shin footway',[[-2821.2,-1346.2],[-2830.8,-1425.8],[-2832.6,-1453.8],[-2834.4,-1484.1],
+        [-2832.76,-1503.8],[-2820.3,-1612.8],[-2810.6,-1627],[-2770.4,-1601],[-2769.4,-1599.1],
+        [-2774.8,-1589.18],[-2769.9,-1586.2]],4.35,4.21);
+      both('Park bend',path(1497),7.23,4.47);
+      both('Yuen Shin south',[[-2811.8,-1490.5],[-2818.6,-1483.8],[-2824.7,-1469.3],[-2827.7,-1462.3],
+        [-2833,-1461.7],[-2834.4,-1484.1],[-2832.76,-1503.8],[-2827.3,-1552]],4.12,7.23);
+      both('South bank walk',way(98),8.11,7.72);
+      both('Hiu Wan Road',way(768),4.12,6.66);
+      both('Kwong Fuk shaded ramp',way(921),5.52,4.12);
+      // At a stacked crossing a valid step count alone can hide an
+      // accidental jump to the deck overhead or to a terrain sample.
+      for(const [e,s,y] of [[-2823.4,-1585.64,2.04],[-2823.4,-1585.64,7.23],[-2909.4,-1671.3,13.82],
+        [952.7,3588.25,16.18],[940.8,3604.85,15.89],[575.1,3208.9,15.57],[-392.3,4808.8,13.83]]) {
+        const h=harbourFloor(e,s,y);
+        if(!Number.isFinite(h) || Math.abs(h-y)>.15) throw Error('Wrong deck '+[e,s,h,y]);
+      }
+      both('Shan Tong south',[[-3513,-794.5],[-3510.25,-791.25],[-3508.91,-793.33],[-3507.38,-794.51],
+        [-3500.78,-799.59],[-3499.39,-800.66],[-3498.26,-798.93],[-3496.94,-796.91],[-3493.49,-791.48],
+        [-3492.61,-790.2]],harbourFloor(-3513,-794.5),8.66);
+      both('Shan Tong north',[[-3554,-846],[-3556.29,-841.92],[-3554.3,-836.23],[-3553.64,-830.68],
+        [-3554.13,-827.82],[-3554.85,-823.63]],harbourFloor(-3554,-846),6.77);
       both('Shan Tong east',[...way(447),...way(6),...span(2),...way(705)],harbourFloor(...way(447)[0]));
       both('Shan Tong west',[...way(45),...way(791).reverse(),...span(3),[-3500,-798.5],[-3495.2,-789.4]],harbourFloor(...way(45)[0]));
       both('Tai Po stadium',decode(west.lanes[559],4,1),4.14);
@@ -121,7 +159,7 @@ def verify_harbour_walks(page, press, mobile):
         [854.5,3527.5],[838.1,3513],[812.6,3490.8],[810.8,3489.2],[571.1,3279.8],
         [562.1,3272.6],[560.2,3270.8]],14.20,15.16);
       both('Ma On Shan riverside',[[1034.2,3659],[1038,3654.8],[1039.8,3649.2],[1057.4,3627.9],[1061.6,3622.8],
-        [1099.5,3580.7],[1196.8,3472],[1332.3,3321.7],[1347.6,3304.6],[1433.2,3208.8]],8.26,4.44);
+        [1099.5,3580.7],[1196.8,3472],[1332.3,3321.7],[1347.6,3304.6],[1433.2,3208.8]],15.85,4.44);
       both('Sha Tin riverside',[[-471.1,4796.1],[-444.2,4766.3],[-438.7,4767.5],[-434.2,4771.6],[-344.7,4851.2],
         [-341.3,4854.4],[-339.4,4856.9],[-327.2,4868.9],[-318.7,4869.2],[-314.1,4863.9],
         [111.9,4378.5],[115.5,4373.1],[133.2,4355.5],[137.7,4356.2],[142.9,4352],
@@ -138,7 +176,7 @@ def verify_harbour_walks(page, press, mobile):
         [-387.4,4879.3],[-430.1,4842.6]],13.97,14.16);
       both('Ma On Shan bank south',[[1034.2,3659],[1032.5,3661.2],[1030.3,3661.6],[1025,3667.7],
         [1020.5,3672.7],[1017.9,3675.6],[1007.2,3688.3],[972.5,3717.1],[933.5,3760.1],[924.6,3770],
-        [807.6,3900],[705.6,4013.5],[703.6,4016.2]],8.26,13.94);
+        [807.6,3900],[705.6,4013.5],[703.6,4016.2]],15.85,13.94);
       both('Fo Tan opposite bank',[[-478.9,4788.9],[-452.3,4759.1],[-448.6,4762.7],[-444.2,4766.3]],14.16,14.16);
       both('Twin Bridges northwest',[[892.4,3474.6],[882.7,3486],[862.4,3509.8],[867,3513.7],[873.7,3519.7]],14.8,15.90);
       both('Shui Chong Street long leg',[[587.8,3231.4],[581.7,3222.7],[583.2,3221.4],[590.1,3214.4],[654.3,3147.8],
@@ -173,8 +211,16 @@ def verify_harbour_walks(page, press, mobile):
         [224,4048],[238,4046],[250,4028],[298,3972],[314,3965],
         [327,3975]],14.05);
       both('Tolo Highway',[[560.2,3270.8],[558.6,3261.3],[559.6,3257],[565.5,3246.8],[568.6,3241.9],
-        [568.5,3239.1],[578.2,3226.6],[581.7,3222.7],[578.1,3216.2],[578.6,3212.5],[580.3,3210.5],
+        [568.5,3239.1],[578.2,3226.6],[581.7,3222.7],[576.9,3217.6],[574.5,3213.1],[575.1,3208.9],[579.9,3203.8],[607,3182.2],
         [612.2,3177.2],[648.9,3142.5],[650.9,3140.7],[620.9,3112],[622.2,3110.5],[655.6,3069.3],[658.4,3064.9]],15.16,17.10);
+      // Approach from both sides of each flared abutment. A central
+      // probe misses wedges between independently offset deck edges.
+      for(const [x,z,h,u,v] of [[579.9,3203.8,15.83,7.8,-6.2],[655.6,3069.3,17.49,15.8,-19.4]]) {
+        for(const side of [-1.76,1.76]) {
+          const p=t=>[x+(t*u-side*v)/Math.hypot(u,v),z+(t*v+side*u)/Math.hypot(u,v)];
+          both('Tolo Highway ramp edge',[p(-.42),p(.42)],h,h);
+        }
+      }
       both('Plover Cove passage',[[-3105.5,-1534.1],[-3100.3,-1529.2],[-3091.2,-1520.3],[-3082.2,-1519.6],
         [-3050.5,-1489.6],[-3042.6,-1482.1],[-3039.4,-1479.4]],4.14,4.14);
       both('Plover Cove Road',[[-3115.5,-1535.8],[-3104.3,-1524.9],[-3097,-1517.1],[-3050.7,-1473.3],[-3049.2,-1472]],4.2,4.2);
@@ -201,24 +247,38 @@ def verify_harbour_walks(page, press, mobile):
     # every step in both directions, including the turn at the stair foot.
     page.evaluate("""()=>{
       frame();
-      const path=[[-16.48,3971.41,15.16],[-31.11,3989.05,9.96],[-29.58,3996.28,9.96],
-        [28.37,4045.27,9.96],[29.41,4046.15,9.96],[40.75,4055.46,12.66],
-        [46.02,4060.19,14.05],[52.63,4066.13,14.07]];
       state.stick.z=1;
-      for (const [e,s,h] of [...path.slice(1),...path.slice(0,-1).reverse()]) {
-        const [x,z]=surveyToScene(e,s);
-        const dx=x-cam.position.x,dz=z-cam.position.z,len=Math.hypot(dx,dz);
-        const n=Math.ceil(len/.08);
-        state.yaw=Math.atan2(dx,dz);
-        for(let i=0;i<n;i++) {
-          const y=cam.position.y;
-          stepWalk(len/n/3.4);
-          protectCamera();
-          if(Math.abs(cam.position.y-y)>.12) throw Error('Jump in tunnel '+cam.position.toArray());
+      function roundTrip(path) {
+        for (const [e,s,h] of [...path.slice(1),...path.slice(0,-1).reverse()]) {
+          const [x,z]=surveyToScene(e,s);
+          const dx=x-cam.position.x,dz=z-cam.position.z,len=Math.hypot(dx,dz);
+          const n=Math.ceil(len/.08);
+          state.yaw=Math.atan2(dx,dz);
+          for(let i=0;i<n;i++) {
+            const y=cam.position.y;
+            stepWalk(len/n/3.4);
+            protectCamera();
+            if(Math.abs(cam.position.y-y)>.12) throw Error('Jump during walk '+cam.position.toArray());
+          }
+          if(Math.hypot(cam.position.x-x,cam.position.z-z)>.02 ||
+             Math.abs((cam.position.y-walkEye(x,z))/.55-h)>.2)
+            throw Error('Missed walk landing '+[e,s,h,cam.position.toArray()]);
         }
-        if(Math.hypot(cam.position.x-x,cam.position.z-z)>.02 ||
-           Math.abs((cam.position.y-walkEye(x,z))/.55-h)>.2)
-          throw Error('Missed tunnel landing '+[e,s,h,cam.position.toArray()]);
+      }
+      roundTrip([[-16.48,3971.41,15.16],[-31.11,3989.05,9.96],[-29.58,3996.28,9.96],
+        [28.37,4045.27,9.96],[29.41,4046.15,9.96],[40.75,4055.46,12.66],
+        [46.02,4060.19,14.05],[52.63,4066.13,14.07]]);
+      // The same camera clamp runs on top of and below the Yuen Shin
+      // road crossing, and on the raised shelf on the eastern river bank.
+      for (const path of [
+        [[-2883.8,-1620.6,4.6],[-2880,-1612.58,4.06],[-2878.63,-1610.05,3.49],[-2879.1,-1607.5,2.54],
+          [-2880,-1605,2.24],[-2881,-1602.4,2.34],[-2860,-1595.94,2.04],[-2822,-1585.23,2.04]],
+        [[-2832.76,-1503.8,7.23],[-2827.3,-1552,7.23],[-2823.4,-1585.64,7.23]],
+        [[952.7,3588.25,16.18],[1031.7,3656.8,15.85],[1034.2,3659,15.85]],
+      ]) {
+        const [e,s,h]=path[0], [x,z]=surveyToScene(e,s);
+        cam.position.set(x,h*.55+walkEye(x,z),z);
+        roundTrip(path);
       }
       state.stick.z=0;
     }""")
