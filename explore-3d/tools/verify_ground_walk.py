@@ -12,7 +12,7 @@ def verify_ground_walk(page, press, mobile):
         page.keyboard.down("ArrowUp")
     try:
         result = page.evaluate("""async () => {
-          const {default: {nodes, access}} = await import('./data/cuhk-walks.json', {with:{type:'json'}});
+          const {default: {nodes, access, edges}} = await import('./data/cuhk-walks.json', {with:{type:'json'}});
           const {default: {links}} = await import('./data/cuhk-pedestrian.json', {with:{type:'json'}});
           if (state.stick.z && (state.stick.x !== 0 || state.stick.z !== 1))
             throw Error('Forward joystick drift');
@@ -36,6 +36,22 @@ def verify_ground_walk(page, press, mobile):
           state.yaw = -Math.PI/2;
           for (let i=0; i<55; i++) stepWalk(.05);
           if (!(p.x > -20.4 && p.x < -16)) throw Error('Station wall ' + p.x);
+
+          // Include the short links between the Exit B crossings and
+          // boarding islands. A railing can cut one without blocking the
+          // main walking route. Sample both ends and the intervening span.
+          const inForecourt = ([x,z]) => x>=-24 && x<=40 && z>=-16 && z<=49;
+          for (const [i,j] of edges) {
+            const a = surveyToScene(...nodes[i]), b = surveyToScene(...nodes[j]);
+            if (!inForecourt(a) || !inForecourt(b)) continue;
+            const dx=b[0]-a[0], dz=b[1]-a[1];
+            const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.06));
+            for (let k=0;k<=n;k++) {
+              const x=a[0]+dx*k/n, z=a[1]+dz*k/n;
+              const y=Math.max(.02,surfaces.height(x,z));
+              if (nearWall(x,z,y,y+1.62)) throw Error('Blocked station link '+[i,j,x,z]);
+            }
+          }
 
           // From the Ming Hua Tang side, cross at the marked zebra
           // and climb the bank to the south gate of tennis courts 3–5.
@@ -445,6 +461,19 @@ def verify_ground_walk(page, press, mobile):
           for (let i=0;i<38;i++) stepWalk(.05);
           const {lift} = passages.locate(p,1.62);
           if (lift?.lift !== 'ksc' || lift.to !== 'Lower bridge') throw Error('Kunkle start');
+          // Closed adjacent lift and both sides of the open G/F doorway.
+          for (const z of [57.85, 61.2, 61.55, 60.85]) {
+            p.set(7.2,1.67,z);
+            state.yaw = Math.PI/2;
+            for (let j=0;j<11 && state.sceneKey==='route';j++) stepWalk(.05);
+            if (z<60) {
+              if (state.sceneKey!=='route' || p.x>8.42) throw Error('Entered closed CYT lift');
+            } else {
+              if (state.sceneKey!=='corridor' || state.waypointId!=='floor9')
+                throw Error('Missed open CYT lift at '+[z,p.x,p.z]);
+              __explore.jumpTo('station',{instant:true});
+            }
+          }
           return [samples,doors.length];
         }""")
     finally:

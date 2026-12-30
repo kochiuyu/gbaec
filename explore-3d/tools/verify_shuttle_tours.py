@@ -25,6 +25,28 @@ def instrument(route):
         surfaces.addRoads(campusRoads);
         window.footpaths = campusRoads.getObjectByName('campus-footpaths').geometry;
     """)
+    # An extrusion has four open edges at each end. Every edge between
+    # those ends must be shared by two triangles, including the side
+    # facing Exit B. Check before static batching discards the indices.
+    script = script.replace("runtime.scene.add(campusRailway.group);", """
+        runtime.scene.add(campusRailway.group);
+        for (const name of ['university-viaduct','east-rail-embankment']) {
+          const panels = campusRailway.group.getObjectsByProperty('name',name);
+          if (!panels.length) throw Error('Missing ' + name);
+          for (const {geometry} of panels) {
+            const ids = geometry.index.array, count = geometry.attributes.position.count;
+            const edges = new Map();
+            for (let i=0; i<ids.length; i+=3) for (let k=0; k<3; k++) {
+              const a=ids[i+k], b=ids[i+(k+1)%3];
+              const edge=Math.min(a,b)*count + Math.max(a,b);
+              edges.set(edge,(edges.get(edge)||0)+1);
+            }
+            const uses = [...edges.values()];
+            if (uses.some(n=>n>2) || uses.filter(n=>n===1).length!==8)
+              throw Error('Gap in '+name);
+          }
+        }
+    """)
     # Retain the two source meshes for line-of-sight checks after batching.
     script = script.replace("runtime.scene.add(highwayRoot);", """
         runtime.scene.add(highwayRoot);
