@@ -351,6 +351,23 @@ def verify_parking(page, press):
     print('All 89 parking pins and mixed search passed')
 
 
+def verify_hyatt_route(page, press):
+    start, end = '#trip-building-from', '#trip-building-to'
+    page.select_option(start, 'place-station-b')
+    page.select_option(end, 'place-136')
+    walk = page.locator('.trip-card').first
+    assert 'University Station · Exit B' in walk.inner_text()
+    assert 'Lower forecourt' in walk.inner_text()
+    page.select_option('#trip-entrance-to', 'place-136')
+    assert 'Upper drop-off' in walk.inner_text()
+    press('#trip-swap')
+    assert 'Upper drop-off' in walk.inner_text()
+    page.select_option('#trip-entrance-from', '')
+    assert 'Lower forecourt' in walk.inner_text()
+    press('#trip-swap')
+    assert 'Lower forecourt' in walk.inner_text()
+
+
 def verify_directions(page, press):
     """Run building walks, transfers and route playback on the same map as stop trips."""
     press('#drawer-toggle')
@@ -361,7 +378,9 @@ def verify_directions(page, press):
     start, end = '#trip-building-from', '#trip-building-to'
     assert page.locator(start).input_value() == 'place-135'
     for selector in (start, end):
-        assert page.locator(selector + ' option').count() == 179
+        assert page.locator(selector + ' option').count() == 180
+    verify_hyatt_route(page, press)
+    page.select_option(start, 'place-135')
     page.select_option(end, 'place-135')
     assert not page.locator('.trip-card').count()
     page.select_option(start, 'place-12')

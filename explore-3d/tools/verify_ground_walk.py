@@ -106,6 +106,23 @@ def verify_ground_walk(page, press, mobile):
           follow([[-15,-5],[-3.7,-5]],.06);
           follow([[-9.4,-14],[-11.38,-6],[-11,6]],.08,true);
           follow([[-9.4,-14],[-6.5,-6],[-2,2.5]],.08,true);
+          // Walk the planner's actual route continuously from the Exit B
+          // preset, then reverse it. A roof must not replace the floor.
+          const {createBuildingPlanner} = await import('./building-planner.js');
+          const {default: routes} = await import('./data/cuhk-routes.json', {with:{type:'json'}});
+          const trips = createBuildingPlanner(routes)('place-station-b','place-136');
+          const lower = trips.find(t => !t.buses).legs[0];
+          if (lower.toAccess !== 'place-136-station') throw Error('Unexpected hotel arrival');
+          follow([[-14.6,-5],...lower.points.map(pt => surveyToScene(...pt))],.25);
+          for (const route of [[4350,4358,4359,4357],[4335,4356,4355,4354,4353,4351,4352,4339,4357,4360]]) {
+            follow(route.map(i => surveyToScene(...nodes[i])),.11);
+          }
+          startOutsideBuilding(walkingStart('place-136','place-136-station'));
+          if (Math.hypot(p.x-20.55,p.z-67.8)>.1 || Math.abs(p.y-1.842)>.04)
+            throw Error('Wrong start under the hotel canopy '+p.toArray());
+          for (const [x,z] of [[17.83,65.91],[23.32,66.03],[20.55,68.94]]) {
+            if (!nearWall(x,z,.222,1.842)) throw Error('Missing pier or glass at '+[x,z]);
+          }
           // The Hyatt drive rises above the lower approach. Check the
           // paving through the bend and both ways down to the garden.
           follow([2732,2733,2734,2735,2736,2737,2738,2739,2740,2741,2742,2743,

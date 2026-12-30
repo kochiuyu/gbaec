@@ -1,6 +1,13 @@
 {
   "simplified": ["宮宫", "綫线", "銀银", "擁拥", "烏乌", "緩缓", "寶宝", "莊庄", "歸归", "鹽盐", "聽听", "濤涛", "豐丰", "灣湾", "恆恒", "栢柏", "頌颂", "軒轩", "嵐岚", "曉晓", "峯峰", "錦锦", "並并", "亞亚", "佈布", "倉仓", "個个", "倫伦", "偉伟", "側侧", "備备", "傾倾", "僅仅", "儀仪", "優优", "儷俪", "內内", "兩两", "凱凯", "別别", "創创", "劃划", "劇剧", "動动", "務务", "勞劳", "匯汇", "區区", "參参", "員员", "啟启", "單单", "國国", "圍围", "園园", "圓圆", "圖图", "堯尧", "場场", "娛娱", "孫孙", "學学", "實实", "寫写", "將将", "專专", "尋寻", "對对", "導导", "層层", "屬属", "嶺岭", "師师", "庫库", "廂厢", "廣广", "廳厅", "張张", "彎弯", "後后", "徑径", "從从", "悅悦", "態态", "慮虑", "應应", "戶户", "搖摇", "擇择", "擬拟", "攝摄", "數数", "於于", "時时", "暫暂", "書书", "會会", "東东", "柵栅", "桿杆", "條条", "棟栋", "業业", "極极", "樂乐", "樓楼", "標标", "樹树", "橋桥", "機机", "檯台", "櫃柜", "權权", "沒没", "涼凉", "湯汤", "準准", "溫温", "滾滚", "漢汉", "潤润", "澤泽", "濱滨", "瀏浏", "瀾澜", "灘滩", "為为", "無无", "營营", "爾尔", "牆墙", "獅狮", "獲获", "獻献", "現现", "瑤瑶", "環环", "發发", "盡尽", "盤盘", "眾众", "確确", "碼码", "礙碍", "禮礼", "稱称", "節节", "範范", "築筑", "籤签", "紀纪", "約约", "紅红", "級级", "終终", "結结", "絡络", "絲丝", "經经", "綜综", "網网", "線线", "編编", "縮缩", "總总", "繪绘", "繼继", "續续", "羅罗", "習习", "聯联", "聲声", "職职", "臨临", "與与", "興兴", "舉举", "舊旧", "華华", "萬万", "葉叶", "蓋盖", "藝艺", "蘭兰", "處处", "號号", "術术", "衛卫", "裏里", "製制", "規规", "視视", "覽览", "觀观", "計计", "訖讫", "記记", "訪访", "設设", "許许", "詞词", "詢询", "試试", "該该", "詳详", "認认", "語语", "誠诚", "課课", "誼谊", "調调", "請请", "論论", "講讲", "謝谢", "證证", "議议", "讀读", "讓让", "貢贡", "貨货", "貯贮", "費费", "資资", "賓宾", "質质", "賽赛", "車车", "較较", "載载", "輝辉", "輪轮", "輸输", "轉转", "辦办", "迴回", "這这", "連连", "進进", "運运", "過过", "達达", "遙遥", "遠远", "選选", "邊边", "鄭郑", "鄰邻", "醫医", "釋释", "鈕钮", "銅铜", "銘铭", "錄录", "錕锟", "錢钱", "鍵键", "鎖锁", "鐘钟", "鐵铁", "長长", "門门", "閉闭", "開开", "間间", "閘闸", "閣阁", "關关", "陳陈", "陽阳", "階阶", "際际", "隨随", "險险", "雙双", "離离", "雲云", "頂顶", "須须", "領领", "頭头", "類类", "顧顾", "顯显", "風风", "飯饭", "餘余", "館馆", "馬马", "馮冯", "駛驶", "驗验", "驟骤", "體体", "鳳凤", "麗丽", "黃黄", "點点", "龍龙", "龐庞", "龔龚"],
   "ui": {
+    "Hotel driveway, upper drop-off and covered approach from University Station.": "酒店車道、上層落客處及大學站旁的有蓋入口。",
+    "Upper drop-off entrance via the hotel ramp": "經酒店斜路到達上層落客處入口",
+    "Upper level · hotel drop-off": "上層 · 酒店落客處",
+    "Station level · lower entrance": "車站層 · 下層入口",
+    "Lower forecourt under the hotel, beside Cheng Yu Tung Building. Door position is approximate": "酒店下層有蓋前庭，鄰近鄭裕彤樓。大門位置僅供參考",
+    "University Station Exit B, on the interchange side": "大學站 B 出口，公共運輸交匯處一側",
+    "Auto · recommended entrance": "自動 · 建議入口",
     "Skip to 3D map": "跳至立體地圖",
     "CUHK Campus Map": "香港中文大學地圖",
     "Language": "語言",
@@ -120,7 +127,7 @@
     "Visitors · paid minibuses only": "訪客 · 只乘收費小巴",
     "Include short walks between stops": "包括車站之間的短程步行",
     "Other buses are for CUHK students and staff only. Check departure times. Walks are approximate. Follow marked crossings and local signs.": "其他校巴只供中大學生及教職員乘搭。請查核開車時間。步行路線僅供參考，請使用行人過路處並遵從現場指示。",
-    "Auto chooses the shortest mapped approach for each route. Indoor connections are excluded from distances. Paths can include steps and restricted entrances. Ranking weighs walking, riding, stops and boardings, without live wait times. Paths ©": "自動模式會為每條路線選擇圖上最短的入口路徑。距離不包括室內通道。沿途可能有樓梯或限制進入的入口。排序考慮步行、乘車、站數及上車次數，不包括即時候車時間。路徑 © ",
+    "Auto selects an entrance based on your route. Indoor connections are excluded from distances. Paths can include steps and restricted entrances. Ranking weighs walking, riding, stops and boardings, without live wait times. Paths ©": "自動模式會按路線選擇入口。距離不包括室內通道。沿途可能有樓梯或限制進入的入口。排序考慮步行、乘車、站數及上車次數，不包括即時候車時間。路徑 © ",
     "University Station overview": "大學站概覽",
     "University Station & Exit B": "大學站及 B 出口",
     "MTR University Station and Exit B, facing the interchange.": "港鐵大學站及面向交匯處的 B 出口。",

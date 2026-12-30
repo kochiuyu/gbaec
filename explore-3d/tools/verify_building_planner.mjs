@@ -86,15 +86,28 @@ assert.deepEqual(location('place-155-uphill'), [737.26, 2088.99]);
 assert(entranceChoices('place-155').some(c => c.key === 'place-155-uphill' && c.manual));
 assert.deepEqual(plan('place-12', 'place-55', 'all', false, true, 'place-95-east'), []);
 const walkOnly = trips => trips.find(t => !t.buses);
-// Default to the upper drop-off. The shorter covered meeting point
-// below the hotel is available only when deliberately selected.
+// Keep the upper entrance for general arrivals and the lower forecourt
+// for the walk from Exit B. Explicit choices override both defaults.
 const lobby = walkOnly(plan('place-135','place-136')).legs[0];
 const covered = walkOnly(plan('place-135','place-136','all',false,true,'','place-136-station')).legs[0];
 assert.equal(lobby.toAccess,'place-136');
-assert(lobby.points.includes(graph.nodes[4344]) && !lobby.points.includes(graph.nodes[2788]));
+assert(lobby.points.includes(graph.nodes[4344]) && !lobby.points.includes(graph.nodes[4357]));
 assert.equal(covered.toAccess,'place-136-station');
-assert(covered.points.includes(graph.nodes[2788]) && !covered.points.includes(graph.nodes[4340]));
-assert.deepEqual(location('place-136-station'),[673.69,2556.51]);
+assert(covered.points.includes(graph.nodes[4350]) && !covered.points.includes(graph.nodes[4340]));
+assert.deepEqual(location('place-136-station'),[673.36,2561.87]);
+const exit = 'place-station-b', hyatt = 'place-136';
+const stationWalk = walkOnly(plan(exit,hyatt)).legs[0];
+assert.equal(stationWalk.toAccess, 'place-136-station');
+assert.equal(stationWalk.points[0], graph.nodes[2494]);
+assert.equal(stationWalk.points.at(-1), location('place-136-station'));
+assert(stationWalk.points.includes(graph.nodes[2436]) && stationWalk.points.includes(graph.nodes[4350]));
+assert.deepEqual(walkOnly(plan(hyatt,exit)).legs[0].points, stationWalk.points.slice().reverse());
+for (const trip of [plan(exit,hyatt,'all',false,true,'',hyatt),plan(hyatt,exit,'all',false,true,hyatt)]) {
+  assert(walkOnly(trip).legs[0].points.includes(graph.nodes[4344]));
+}
+for (const place of ids) {
+  assert.equal(walkOnly(plan(exit,place)).metres, walkOnly(plan(place,exit)).metres);
+}
 assert.equal(defaultKey('place-23'), 'place-23');
 assert.match(arrivalGuide('place-25'), /Guest-house/);
 assert.equal(walkOnly(plan('place-23', 'place-25', 'all', false, true, 'place-25')).metres, 0);

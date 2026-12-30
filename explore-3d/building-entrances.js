@@ -1,6 +1,7 @@
 // CUHK directory IDs, independent of the non-unique map codes. Directions
 // apply in either direction. See ENTRANCES.md for the supporting evidence.
 const entrances = {
+  'station-b': 'University Station Exit B, on the interchange side',
   1: 'North colonnade facing the University Administration Building',
   3: 'North forecourt on the University Mall side',
   4: 'North frontage beside the University Administration Building',
@@ -402,8 +403,8 @@ for (const [id, label] of [[107, 'Block 1 · east'], [108, 'Block 2 · northeast
 doors(129, 'South · covered bays',
   ['129-drive', 'Access drive', 'Approximate approach at the Water Sports Centre drive. Check entry at the gate', true]);
 doors(136, 'Upper level · hotel drop-off',
-  ['136-station', 'Station level · covered approach',
-    'Covered meeting point below the hotel, near University Station Exit B. Check the entrance on arrival', true]);
+  ['136-station', 'Station level · lower entrance',
+    'Lower forecourt under the hotel, beside Cheng Yu Tung Building. Door position is approximate', true]);
 doors(139, 'North entrance',
   [32, 'Via Lee Shau Kee', 'Lee Shau Kee west approach. Continue indoors via 2/F or 3/F', true]);
 doors(145, 'Southeast · main',

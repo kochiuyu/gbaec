@@ -47,11 +47,26 @@ rises from 22.06 to 22.81 mPD. The south garden is on two levels at 15.31 and
 
 [Hyatt's transport guide](https://www.hyatt.com/hyatt-regency/en-US/shahr-hyatt-regency-hong-kong-sha-tin/parking-and-transportation)
 describes access beneath the hotel from Exit B. The [3D pedestrian network](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637222018065_52265)
-separates the covered approach (links 150042027 and 150008836) from the
-pavement climbing the inner bend (150008864). The upper drop-off is the
-default arrival. The station option ends between the columns under the
-11.75 mPD soffit. The exact door is obscured. Keep the [service tunnel](https://www.openstreetmap.org/way/804319426)
-out of public directions.
+separates the pavement around the lower loop (150008836) from the climb
+along the inside of the ramp (150008864). The walk from University Station
+Exit B follows the canopy beside the bus bays and turns around Cheng Yu
+Tung Building. The pavement also connects to the east side of the loop.
+Both approaches lead between the piers under the 11.75 mPD soffit. The
+upper drop-off remains an explicit choice for this trip and the default
+for arrivals from other buildings. The [service tunnel](https://www.openstreetmap.org/way/804319426)
+stays outside public directions.
+
+On 3D Visualisation Map sheet 7-NE-22D, tile 6, a horizontal section
+below the canopy locates the two piers and the back wall. The fascia
+above them gives the curved edge over the turning circle. The aerial
+shows the island, divider and paired traffic humps at the approach.
+The [view from above the interchange](https://www.flickr.com/photos/pandamak/51258042896)
+and [2016 view](https://commons.wikimedia.org/wiki/File:MaLiuShuiPTI_2016.jpg)
+show the trees, vents and separation of the two drives. The
+[entrance planting photograph](https://www.flickr.com/photos/real_cheung/3462333197)
+informs the low planting and stone finishes. The precise planting, paving
+details, short pavement join beside CYT and glazed bay are estimates.
+The route ends on the covered apron outside the doors.
 
 The road between the hotel and Tolo Highway is a separate part of the
 [Ma Liu Shui interchange](https://www.openstreetmap.org/way/435904526).

@@ -20,7 +20,10 @@ for (const route of [
   [2851,3656,3657,3658,973,945,951,940,3661,3662,2437],
   [973,972,971,2853,964], [945,944,2854,873], [951,950,949,1877],
   [3361,3362], [2437,3662,3661,940,939,938,4330,1877,1876,1875,1874,2438,3363],
-  [874,4334,4335,4336,4337,2788,4338,4339],
+  [graph.access['place-station-b'],2495,2496,2424],
+  [4324,4346,4347,4348,4349,4350,4351,4352,4339,4357,graph.access['place-136-station']],
+  [4350,4358,4359,4357],
+  [874,4334,4335,4336,4337,2788,4338,4339,4352,4351,4353,4354,4355,4356,4335],
   [4336,4340,4341,4342,4343,4344,4345,2796,2797,2798,2799,2800,2801,2802,2781,2803,2804,2805,2806,2807,2808,2809],
   [2804,graph.access['place-136']],
 ]) {
@@ -44,6 +47,23 @@ for (const [i,metres] of [
   const y = .155 + (metres-7.13)*.55;
   assert(Math.abs(hotel.height(x,z)-y)<.12, 'Hyatt level at '+i);
   if (metres > 8) assert(!Number.isFinite(hotel.height(x,z,.4,'campus-roads')), 'Duplicate lane at '+i);
+}
+// Check the full length of the lower paths. A gap at the planted fork
+// can leave both endpoints on the pavement but drop a walker in between.
+for (const path of [
+  [4347,4348,4349,4350,4351,4352,4339,4357,4360],
+  [4350,4358,4359,4357],
+  [4351,4353,4354,4355,4356,4335],
+]) {
+  for (let i=1; i<path.length; i++) {
+    const [x,z] = surveyToScene(...graph.nodes[path[i-1]]);
+    const [u,v] = surveyToScene(...graph.nodes[path[i]]);
+    const n = Math.ceil(Math.hypot(u-x,v-z)/.05);
+    for (let j=0; j<=n; j++) {
+      const y = hotel.height(x+(u-x)*j/n,z+(v-z)*j/n);
+      assert(y >= .2 && y <= .23, 'Lower Hyatt pavement at '+[path[i-1],path[i],j/n,y]);
+    }
+  }
 }
 const seen = new Set();
 for (const link of paths.links) {

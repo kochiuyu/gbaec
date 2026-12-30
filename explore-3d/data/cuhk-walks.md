@@ -201,6 +201,15 @@ two nodes follow the modelled entrance, with the outdoor stop at survey
 `[639.36, 2523.95]`. The station end and the corner beside the porch
 are fitted to the model. The entrance angle follows route 150008690.
 
+The building planner also offers University Station Exit B as
+`place-station-b` at node 2494. This pedestrian entrance is separate
+from the shuttle stop and the CUHK building directory. The walk to the
+[Hyatt lower entrance](../BRIDGES.md#university-station-cyt-and-the-hyatt)
+continues around the CYT frontage (150008690 and 150008900), across a
+short fitted join and along the outer pavement of the turning circle
+(150008836). It meets the eastern approach under the canopy. The last
+point is on the apron outside the glass, below the upper driveway.
+
 At Cheng Yu Tung, the lobby has two modelled flights above the indexed
 floor slab. Ground view checks and applies the same tread height on each
 step. The centre landing stays open between flights and the top landing

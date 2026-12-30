@@ -4,6 +4,7 @@
 const street = .155;
 const level = mPD => street + (mPD - 7.13) * .55;
 export const HYATT_DECK = level(15.309);
+export const HYATT_SOFFIT = level(11.747);
 
 const sections = [
   [32.32, 61.58, 32.99, 54.10, 7.13],
@@ -190,12 +191,12 @@ export function hyattDrive(THREE) {
   fill(drive,apron,deck,0xaaa39a,rings);
   // The western pool shares the garden terrace. Continue the podium
   // under the existing water and coping, meeting the upper garden path.
-  const pool=[[12.45,65.9],[15,65.15],[15,69.1],[24,69.1],[24,111.99],
+  const pool=[[13.54,69.11],[24,69.11],[24,111.99],
     [16.3,113.93],[11.3,113.7],[5.2,111.45],[.8,108.1],[-4.1,92.8],
     [-3.8,88.23],[.94,79.02],[.94,73.22],[9.38,70.3],[8.76,68.52],[12.88,67.14]];
   fill(walk,pool,deck-.05,0xd1c4ab);
   wall(loop(pool),-.6,deck-.05,stone);
-  line(pool.slice(7),deck-.05,.23,.65,coping);
+  line(pool.slice(5),deck-.05,.23,.65,coping);
   const parapet = [[26.64,61.95],...inner.slice(0,15),...island];
   line(parapet,deck,.26,.72,stone);
   line(parapet,deck+.72,.3,.055,coping);
@@ -251,44 +252,139 @@ export function hyattDrive(THREE) {
   block(bed,deck,deck+.18,kerb);
   fill(body,bed,deck+.2,0x658345);
 
-  // CYT side. The station street passes the hotel service yard and divides
-  // at the foot of the incline. The lower portal has an 11.747 mPD soffit.
-  const portal = [[14.83,64.76],[26.49,61.55],[32.02,61.57],[32,69.15],[15,69.11]];
-  const soffit = level(11.747);
+  // The canopy curves back over the turning head. The underside of the
+  // source mesh spans this arc with one chord, so use the fascia for the
+  // outline. The first pier is square to the CYT wall, not the garage.
+  const lipEdge = [[12.88,67.13],[12.32,65.51],[14.83,64.76],[16.2,64.3],
+    [17.36,65.02],[18.55,65.43],[19.82,65.63],[21.11,65.58],[22.37,65.29],
+    [23.55,64.78],[24.61,64.05],[25.53,63.13],[26.49,61.55],[32.02,61.57]];
+  const portal = [...lipEdge,[31.99,69.15],[13.54,69.11]];
+  const soffit = HYATT_SOFFIT;
   block(portal,soffit,deck-.025,stone);
-  fill(body,portal,soffit,0x736451);
-  line(portal.slice(0,3),deck,.22,.72,stone);
-  line(portal.slice(0,3),deck+.72,.24,.055,coping);
-  line(portal.slice(0,3),soffit,.12,.09,shadow);
-  wall(portal.slice(2),-.42,soffit,shadow);
-  wall([[15,69.11],[14.83,64.76]],-.42,soffit,stone);
-  for(const [x,z] of [[17.68,66.25],[23.32,66.39]]) post(x,z,-.2,.78,soffit+.2,stone);
-  line([[24,68.91],[31.82,68.91]],street,.22,soffit-street,0x1e2629);
-  for (let j=0;j<4;j++) line([[26.2,62.7+j*1.55],[30.8,62.7+j*1.55]],soffit-.04,.12,.025,0xffe7be);
+  fill(body,portal,soffit-.005,0x756c62);
+  line(lipEdge,deck-.025,.22,.745,stone);
+  line(lipEdge,deck+.72,.24,.055,coping);
+  line(lipEdge,soffit,.09,.076,shadow);
+  line(lipEdge,level(13.437),.032,.023,0x967b65);
+  // Return into the retaining wall at the foot of the incline.
+  wall([[32.02,61.57],[32.32,61.58]],-.4,deck,stone);
+  wall([[32.02,61.57],[31.99,69.15],[13.54,69.11],[12.88,67.13]],-.4,soffit,stone);
+  const piers = [
+    [[17.45,65.74],[17.14,66.43],[17.91,66.77],[18.21,66.08]],
+    [[23.74,66.02],[22.9,66.04],[22.92,66.8],[23.76,66.77]],
+  ];
+  for (const column of piers) {
+    block(column,-.3,soffit,stone);
+    line(loop(column),.21,.053,.19,shadow);
+    for (const y of [.92,1.63,2.34]) line(loop(column),y,.017,.015,0x967b65);
+  }
+  // The back wall is surveyed. The position of the glazed bay between
+  // the columns is an estimate. End the public walk outside the glazing.
+  function panel(x,u,z,y,h,w,color) {
+    line([[x,z],[u,z]],y,w,h,color);
+  }
+  panel(24.1,31.75,69,.16,soffit-.16,.16,0x20292b);
+  for (let j=0;j<10;j++) panel(24.13,31.72,68.9,.38+.225*j,.044,.058,0x414b4b);
+  for (const x of [15.15,18.4,20.55,22.7,25.8,29.5]) {
+    panel(x-.45,x+.45,67.55,soffit-.058,.045,.142,0xffe8c0);
+  }
+  const bronze = 0x8b7f6a;
+  panel(17.8,23.3,68.98,.22,2.29,.11,glass);
+  panel(17.76,23.34,68.91,2.48,.115,.22,bronze);
+  panel(17.8,23.3,68.9,1.93,.066,.13,bronze);
+  panel(17.8,23.3,68.9,.23,.105,.13,bronze);
+  for (const x of [17.8,18.7,19.64,20.55,21.46,22.4,23.3]) {
+    post(x,68.91,.22,.057,2.27,bronze);
+  }
+  for (const x of [20.4,20.7]) post(x,68.81,.78,.042,.56,coping);
+  panel(19.49,21.61,68.49,.237,.008,.74,0x474343);
+  // Horizontal grilles in the curved wall overlooking the ramp. Keep
+  // every slat on the pavement-facing surface as the ramp turns.
+  function grille(start,end,y,h,n) {
+    for (let i=Math.floor(start);i<end;i++) {
+      const a=high[i], b=high[i+1];
+      const w=[mix(a,b,Math.max(0,start-i)),mix(a,b,Math.min(1,end-i))];
+      line(w,y,.052,h,0x394445);
+      for (let j=0;j<n;j++) line(w,y+(j+.35)*h/n,.086,.034,0x7e827b);
+    }
+  }
+  for(const [a,b] of [[.5,1.6],[2.55,3.15],[3.5,4.6],[5.5,6.7]]) grille(a,b,.42,1.32,9);
+  grille(2.03,2.42,.18,1.58,0);
+  for(const [a,b] of [[2.45,3.15],[5.65,6.65],[9.68,10.36]]) grille(a,b,3.69,.32,3);
 
-  // Recessed, glazed front beside the covered pedestrian stop. This
-  // frontage and the garage are separate from the upper lobby doors.
-  const recess = [[15,68.9],[18,68.9],[20.73,68.9],[23.48,68.9],[24,68.9]];
-  wall(recess,street,soffit,glass);
-  for (const [x,z] of recess) post(x,z,street,.118,soffit-street,0x878580);
-  line(recess,1.99,.09,.079,coping);
-  const junction = [[31.32,43.3],[36.06,45.62],[33.09,51.11],
-    outer[0],inner[0],[32,68.94],[15.3,68.94],[15.3,55.9],[17.95,52.1],
-    [21.3,51.1],[24.8,52.5],[26.99,53],[27.72,49.65]];
-  const circle=arc(21.04,58.31,2.72,32).slice(0,-1);
-  fill(drive,junction,street+.025,0x343940,[circle]);
-  block(circle,street,street+.125,0x487544,beds);
-  line(loop(circle),street+.125,.13,.045,kerb);
-  arrow(21,53.55,Math.PI/2,street+.025);
-  const footway = [[23.97,45.7],[24.68,51.13],[26.15,59.9],[25.11,61.6],
-    [23.07,63.69],[20.39,64.4],[18.17,64.13],[15.45,62.55]];
+  // The entrance loop is distinct from the upper ramp. Use one kerb
+  // outline for both the asphalt and the curving outer footway.
+  const kerbEdge = [[24.7,52.25],[25.25,53.84],[26.17,59.88],[25.53,61.49],
+    [24.63,62.73],[23.11,63.86],[21.72,64.28],[20.38,64.45],[18.41,64.17],
+    [16.58,63.31],[15.31,62.28],[14.48,60.83],[13.98,58.52],[14.32,54.06],
+    [15.39,52.73],[17.23,51.67],[18.37,51.49],[21.79,52.1]];
+  const fork = [[23.48,52.67],kerbEdge[1]];
+  const junction = [[31.32,43.3],[36.06,45.62],[34.71,51.09],
+    [33.44,52.22],outer[0],inner[0],[32,68.94],[15.3,68.94],...kerbEdge.slice(10),
+    ...fork,[26.18,52.83],[25.9,50.53],[25.23,45.65]];
+  const islandEdge = [[20.2,54.95],[21.17,54.65],[22.09,54.88],[22.48,55.55],
+    [22.42,56.48],[22.06,57.02],[22.24,57.68],[22.46,58.81],[22.16,59.95],
+    [21.39,60.88],[20.35,61.38],[19.21,61.31],[18.13,60.78],[17.41,59.8],
+    [17.2,58.48],[17.48,57.28],[18.09,56.37],[19.04,55.58]];
+  fill(drive,junction,.18,0x3e4247,[islandEdge]);
+  block(islandEdge,street,.28,0x4a633c,beds);
+  line(loop(islandEdge),.24,.12,.074,kerb);
+  arrow(15.79,57.98,3.03,.18);
+  arrow(21.18,63.09,-1.67,.18);
+  arrow(24.14,57.95,.14,.18);
+  // Two halves of the speed hump at the start of the incline.
+  for (const [a,b] of [[[26.22,50.58],[28.83,51.15]],[[29.62,51.33],[32.72,52.02]]]) {
+    for (let j=0;j<12;j++) line([mix(a,b,j/12),mix(a,b,(j+1)/12)],.181,.28,.028,j%2 ? 0xf6c043 : 0x24272a);
+  }
+  const median = [[29,50.56],[29.91,47.25],[30.35,47.41],[29.48,50.7]];
+  block(median,.18,.266,kerb,beds);
+  line([[23.37,52.89],[22.78,54.56]],.18,.21,.076,kerb);
+
+  // Carry the pavement past the garage and along the CYT return to the
+  // lower entrance. A continuous apron between the piers is walkable.
   const outerWalk = [[25.13,45.58],[26.08,50.94],[27.55,60.18],[26.29,62.43],
-    [23.88,64.94],[20.86,65.9],[17.82,65.57],[14.79,63.86]];
-  strip(walk,at(footway,.22),at(outerWalk,.22),kerb);
-  wall(footway,-.28,.22,coping);
-  wall(outerWalk,-.28,.22,coping);
+    [24.04,65.11],[23.93,69.09],[13.54,69.09],[11.57,62.6],[11.31,59.75],
+    [9.05,56.77],[7.27,52.53],[3.09,47.92],[2.26,47.18]];
+  const footway = [[23.97,45.7],...kerbEdge.slice(0,16),[16.46,50.43],[11.73,47.77],
+    [7.09,46.24],[4.91,45.16],[2.26,45.34]];
+  const forecourt=[...outerWalk,...footway.slice().reverse()];
+  block(forecourt,.015,.222,0xd4cbbb,walk);
+  // Ease down to the CYT vestibule along the first two paving panels.
+  strip(walk,[[1.35,46.05,.033],[2.26,47.18,.222]],
+    [[2.2,44.5,.033],[2.26,45.34,.222]],0xd4cbbb);
+  line(kerbEdge.slice(1,16),.221,.133,.014,kerb);
   fill(walk,[[26.13,59.25],[32.72,59.55],[32.28,60.98],[26.5,60.67]],.22,kerb);
-  block([[18.15,64.56],[23.85,64.9],[24.59,68.97],[18.02,68.97]],street,.213,kerb);
+  // Flush stone bands guide the eye round the pillars. Keep the ramp
+  // connection, the public turning loop and the CYT lobby thresholds open.
+  for (const z of [67.07,68.09]) panel(14.13,23.91,z,.222,.006,.064,0xb9af9e);
+  for (let x=14.5;x<23.95;x+=1.02) line([[x,66.92],[x,68.86]],.223,.018,.004,0xaea598);
+  const seam = [[3,46.31],[7.94,50.94],[10.91,56.64],[12.51,59.98],[13.06,62.4],[15.23,66.89]];
+  line(seam,.222,.103,.006,0xb2a38e);
+  for (const [a,b] of [[[8.18,54.92],[13.23,52.39]],[[9.53,57.69],[13.79,56.14]],
+    [[11.67,60.76],[14.18,60.02]],[[12.16,63.56],[14.98,62.41]],
+    [[12.84,65.48],[15.96,63.36]]]) line([a,b],.223,.023,.004,0xb4aa97);
+  // The two trees on the station side grow on a separate paved island.
+  const clump = [[14.09,48.73],[15.69,46.91],[19.23,47.06],[23.39,47.41],
+    [23.95,49.68],[22.09,50.74],[17.01,50.09],[15.05,49.62]];
+  block(clump,.013,.31,0x535e3a,beds);
+  line(loop(clump),.29,.17,.079,kerb);
+  // Share the entire edge with the road at the fork, including the
+  // triangular return where the two paths meet behind the trees.
+  const treeWalk = [[13.03,45.77],[16.5,45.72],[19.48,45.67],[21.5,45.88],[24.31,46.15]];
+  fill(walk,[...treeWalk,[25.02,51.06],
+    ...fork.slice().reverse(),...kerbEdge.slice(15).reverse(),[12,47.84]],.205,0xc5bdb1);
+  // Ease the east approach up from the CYT paving alongside the curved
+  // interchange kerb. Leave the yellow lines on the carriageway.
+  strip(walk,[[11.5,43.48,.02],[13.03,43.85,.032],[16.5,44.99,.154],
+    [19.48,45.49,.166],[21.5,45.67,.18],[24.31,45.57,.205]],
+    [[11.5,44.9,.02],...at(treeWalk,.205)],0xc5bdb1);
+  // Raised planting between the parking aisle and ramp, shaped to
+  // leave the lane and the service portal clear at the eastern end.
+  const verge = [[33.44,52.22],[34.71,51.09],[37.4,51.18],[45.17,53.12],
+    [52.64,54.89],[55.4,56.42],[56.18,58.47],[54.24,60.77],[51.36,58.83],
+    [48.03,56.96],[43.92,55.78],[36.32,54.62],[33.88,53.91]];
+  block(verge,-.18,.37,0x566438,beds);
+  line(loop(verge),.29,.15,.13,stone);
   // The ground-level branch goes under the ramp. End it at the shaded
   // garage, well short of the public arrival above.
   const branch = [[53.65,50.2],[58.9,55.27],[59.7,57.74],[58.8,60.8],
@@ -361,16 +457,52 @@ export function hyattDrive(THREE) {
   }
   tree(56.46,95.44,deck+.2,1.64,0x326734);
   tree(57.29,92.53,deck+.2,1.22,0x517833);
-  for (const [x,z,r] of [[37.2,52.8,1.61],[45.7,54.9,1.4],[52.3,56.4,1.99]]) {
-    tree(x,z,street,r,0x345e30,true);
+  // Broad crowns on the lower court, fan palms at the ramp. Reuse one
+  // unit mesh for the clipped hedge and the overlapping leaf clusters.
+  const leaves = new THREE.IcosahedronGeometry(1,0).attributes.position;
+  function shrub(x,z,y,r,h,color) {
+    for (let j=0;j<leaves.count;j+=3) {
+      body.face(color,...[j,j+1,j+2].map(i=>[x+r*leaves.getX(i),z+r*leaves.getZ(i),y+h*leaves.getY(i)]));
+    }
+  }
+  function foliage(x,z,y,r,top) {
+    const trunk=top-1.15*r;
+    post(x,z,y,.148*r,trunk-y,0x67533b);
+    shrub(x,z,trunk+.52*r,r,.77*r,0x375f31);
+    for(let j=0;j<8;j++) {
+      const a=2.4*j+x, dx=.54*r*Math.cos(a), dz=.54*r*Math.sin(a);
+      const peak=j%3*.24+.14;
+      beam([x,z,trunk-.34*r],[x+dx,z+dz,trunk+.16*r],.07*r,.09*r,0x6d553b);
+      shrub(x+dx,z+dz,trunk+r*peak,r*.66,r*.63,[0x567637,0x426833,0x668841][j%3]);
+    }
+  }
+  function hedge(pts,cx,cz,y) {
+    for (let i=1;i<pts.length;i++) {
+      const [a,b]=[pts[i-1],pts[i]].map(p=>mix(p,[cx,cz],.15));
+      const count=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/.4);
+      for (let j=0;j<count;j++) {
+        const k=Math.sin(i*1.29+j*2.4);
+        shrub(...mix(a,b,j/count),y+.155,.35+.038*k,.27+.042*k,
+          [0x7a913f,0x91a04a,0x637d3d,0x729047][(3*j+i)%4]);
+      }
+    }
+  }
+  foliage(19.81,58.74,.28,2.43,6.89);
+  foliage(20.85,55.88,.28,1.32,2.94);
+  foliage(17.1,49.03,.31,2.41,5.43);
+  foliage(22.06,49.24,.31,2.48,5.52);
+  hedge(loop(islandEdge),20,58.4,.28);
+  hedge(loop(clump),19,48.5,.31);
+  for (let i=0;i<7;i++) {
+    shrub(16.32+i,48.13+.5*Math.sin(i),.52,.63,.39,i%2 ? 0x577639 : 0x6f883d);
+  }
+  hedge(loop(verge),44,54.7,.37);
+  for (const [x,z,r] of [[34.9,52.79,.76],[37.14,52.88,1.51],[40.17,53.56,.74],
+    [45.7,54.89,1.33],[48.7,55.84,.99],[52.25,56.93,1.79],[54.31,58.02,1.14]]) {
+    tree(x,z,.37,r,0x345e30,true);
   }
   for (const [x,z] of [[50.1,80.8],[51.6,78.4],[53.3,75.98]]) {
     tree(x,z,deck+.72,.99,0x345b38,true);
-  }
-  // The palms outside the lower portal stand inside the turning
-  // circle. The station footpath and the ring of paving stay clear.
-  for (const [x,z,r] of [[19.86,57.91,1.64],[21.26,59.36,2.31],[22.29,57.82,1.92]]) {
-    tree(x,z,street+.125,r,0x305731,true);
   }
   for(let j=0;j<71;j++) {
     const z=35.2+j*1.34+1.3*Math.sin(3.5*j);

@@ -48,7 +48,7 @@ import {
   SHAW_WEST_EXCLUSIONS,
   MORNINGSIDE_BASES,
   LWS_BASES,
-  HYATT_SHA_TIN,
+  HYATT_SHA_TIN, HYATT_BASE,
   CUHK_MEDICAL_CENTRE,
 } from './landmarks/shaw-west.js';
 import { createScienceParkLandmarks } from './landmarks/science-park.js';
@@ -136,9 +136,9 @@ function collectRoadClearanceRings() {
     // offset campus copy reaches north into Central Avenue at the bend.
     const medicalWing = b.id === 'cuhk-choh-ming-li-basic-medical-sciences-building';
     push(b.id, b.roofSurvey, {
-      // The amphitheatre is open. YIA and Architecture have recessed ground floors.
+      // The amphitheatre is open. YIA, Architecture and the Hyatt have recessed ground floors.
       // Their walls and columns still participate in mesh collision.
-      blocksWalks: !['cuhk-health-centre', 'cuhk-amphitheatre', 'cuhk-yasumoto', 'cuhk-architecture'].includes(b.id),
+      blocksWalks: !['cuhk-health-centre', 'cuhk-amphitheatre', 'cuhk-yasumoto', 'cuhk-architecture', 'cuhk-hyatt-sha-tin'].includes(b.id),
       replaces: medicalWing ? [173, 274] : surveyCopies[b.id],
     });
   }
@@ -2849,7 +2849,7 @@ async function boot() {
     ...campusRoot.userData.solidFootprints,
     ...campusRoads.userData.parkingColumns,
     ...pierFootprints,
-    YIA_WEST_BASE, ARCHITECTURE_BASE,
+    YIA_WEST_BASE, ARCHITECTURE_BASE, HYATT_BASE,
     ...extraClearance.filter(item => item.blocksWalks),
   ]);
   const onRoad = roadSurfaceClearance(campusRoads);
