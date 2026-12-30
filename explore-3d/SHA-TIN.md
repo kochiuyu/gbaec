@@ -131,28 +131,57 @@ returns on **both** shared-bridge landings are near 7 mPD.
 | Tolo Highway | 290054897–900 | 5.6 at the junction, 10.5 partway up, 14.5 to 12.9 across the span, about 8.9 near East Rail |
 | Fo Tan channel | 150027286, 150027294, 150027311, 150027304, 150041538 | 5.2 at the institute bridge and 5.9 at the separate footbridge by the river |
 
-[The red deck and pale railings](https://commons.wikimedia.org/wiki/File:Twin_Bridges,_Shing_Mun_River_01.jpg)
-and [the other span seen from the shared bridge](https://commons.wikimedia.org/wiki/File:Twin_Bridges,_Shing_Mun_River_04.jpg)
-show the straight bridge edges and open bars. Water masks in
-[7SE2D](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7SE2D(e839n828,e840n829).zip)
-leave the middle of both spans unsampled. We joined the two ends with a
-steady grade. The west-bank model adds 8.74 m to local heights and the
-east landings add 1.15 m. The visible slope across the river reflects
-this change of datum. The east path blends into the existing Tai Shui
-Hang pavement.
+### Twin Bridges
 
-[Tolo Highway west](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7SE2A(e839n829,e839n830).zip)
-and [east](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7SE2B(e839n829,e840n830).zip)
-use the same 8.74 m offset. The [2017 aerial photo](https://commons.wikimedia.org/wiki/File:Shatin_Sewage_Treatment_Works_Aerial_view_201712.jpg)
-shows the crossing just east of the railway. The long ramp starts beside
-Shui Chong Street. The section under tree crowns interpolates between
-visible landings. Over the highway, returns include both the road and the deck.
-The model follows the upper, continuous surface.
+[The red deck and pale railings](https://commons.wikimedia.org/wiki/File:Twin_Bridges,_Shing_Mun_River_01.jpg),
+[the other span seen from the shared bridge](https://commons.wikimedia.org/wiki/File:Twin_Bridges,_Shing_Mun_River_04.jpg)
+and the [2017 aerial photo](https://commons.wikimedia.org/wiki/File:Shatin_Sewage_Treatment_Works_Aerial_view_201712.jpg)
+show the relative widths, deck edges, piers and open bars. The water mask
+in the [CEDD surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7SE2D(e839n828,e840n829).zip)
+omits the middle of both spans. The [Lands Department 3D Visualisation
+Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+covers this gap in OBJ subtiles 7-SE-2D-2, 3, 7 and 8. Sampling across the
+deck triangles at quarter-metre intervals gives these approximate profiles.
 
-The [Fo Tan channel](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7SE6D(e838n827,e839n828).zip)
-uses a local offset of 8.96 m at the crossings. Its water mask is about
-26 m wide. [Aerial imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/228671/428461)
-shows the riverside bridge beside the rowing centre. Its pedestrian strip
-now connects the Yuen Wo Road bank to the promenade independently of the
-cycle lane. Step counts, pier spacing, rails, short transitions to the
-existing paths and heights beneath trees remain estimates.
+| Span | Full width | High point | Six pier distances from the western path junction |
+| --- | --- | --- | --- |
+| Northern footbridge | 12.8 m | 7.48 mPD | 19, 50, 84, 117, 151 and 183 m |
+| Southern shared bridge | 6.8 m | 7.16 mPD | 18, 49, 83, 116, 150 and 182 m |
+
+Both ends now use the same local height offset of 8.74 m. Previously the
+east bank used an offset of 1.15 m, producing a 7.59 m descent on each
+crossing. The promenade and cycleway carry the correction back to the
+existing relief at south coordinates 3208.8 and 3900. A retaining wall
+behind the paths leaves the highway at its original level. The
+[terrain model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7SE2D(e839n828,e840n829).zip)
+puts the eastern descent at 5.46 mPD beneath trees near (1057, 3628)
+and 5.23 mPD near (1069, 3615). At the narrow western stair, foliage
+and adjacent structures obscure the treads. Their count remains an estimate.
+
+### Tolo Highway
+
+The [view from Kau To Shan](https://commons.wikimedia.org/wiki/File:Kau_To_Shan_201712.jpg)
+shows the open bridge between the highway and East Rail. Structure
+`I396892968503062H0` in the [Lands Department 3D-BIT00 model](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306559892_42396)
+locates the deck edges, abutments and intermediate supports. Its upper
+surface descends by roughly 1.6 m across the carriageways. Ground view
+uses the [western](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7SE2A(e839n829,e839n830).zip)
+and [eastern](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7SE2B(e839n829,e840n830).zip)
+LiDAR deck heights with the 8.74 m offset. A bend in pedestrian route
+290054897 takes the approach west to (575.1, 3208.9) under the trees.
+Subtiles 7-SE-2A-10 and 15 show the rising deck. The
+[bare terrain](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7SE2A(e839n829,e839n830).zip)
+there drops below the ramp. For example at (612.2, 3177.2) the ground
+reads 6.42 mPD and the walking surface 10.46 mPD.
+
+### Fo Tan channel
+
+The [surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7SE6D(e838n827,e839n828).zip)
+has a water mask about 26 m wide. [Aerial imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/228671/428461)
+shows the riverside bridge beside the rowing centre. The 3D Visualisation
+Map in sheet 7-SE-6D places its central deck at about 5.98 mPD. The
+[terrain model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7SE6D(e838n827,e839n828).zip)
+resolves the shaded footway on the institute bank at 4.8 to 4.9 mPD
+where surface returns can reach 16 mPD in the trees. These paths use
+a local offset of 8.96 m. Tree cover, transitions between datasets
+and simplified railings and support shapes limit the model's accuracy.

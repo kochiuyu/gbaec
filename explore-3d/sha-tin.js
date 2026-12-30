@@ -6,19 +6,43 @@ const asphalt=0x515960, cycle=0xb46253;
 const mix=(a,b,t)=>a.map((v,i)=>v+t*(b[i]-v));
 const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 
+// The old relief raises the west riverfront 7.59 m more than the
+// opposite bank. Carry the west datum across both bridges. Ease back
+// into the existing promenade on either side, including the cycleway.
+export function eastBankRise(s) {
+  return 7.59*Math.max(0,Math.min(1,(s-3208.8)/(3580.7-3208.8),(3900-s)/130));
+}
+
+// Interpolate the eastern ramps for both adjacent paths. The two
+// landing levels are only 16 cm apart. Blend back into the existing
+// Tai Shui Hang paving at (1433.2, 3208.8).
+const eastProfile=[[3208.8,4.44],[3472,5.88],[3580.7,6.39],[3614.6,6.38],[3622.8,6.61],
+  [3627.9,6.61],[3649.2,8.1],[3654.8,8.26],[3661.6,8.26],[3670.4,8.1],
+  [3680.7,8.1],[3688.3,7.69],[3717.1,4.7],[3721.6,4.44]];
+export function eastPromenade(s,bankLevel) {
+  if (s<=eastProfile[0][0] || s>=eastProfile.at(-1)[0]) return bankLevel(s,1)+.44+eastBankRise(s);
+  const i=eastProfile.findIndex(([z])=>s<z);
+  const [z,h]=eastProfile[i-1],[t,y]=eastProfile[i];
+  return h+(y-h)*(s-z)/(t-z)+eastBankRise(s);
+}
+
 export function shaTinWalks({quad,paving,cell,bankLevel}) {
   function box(x,y,z,l,h,w,a,c) {
     cell(x,z).solids.push([x,y,z,l,h,w,a,c]);
   }
   // A shared normal at each bend keeps the rendered joints and the walk
   // triangles closed. The third coordinate of a sample is the deck level.
-  function strip(line,width,color,grade,{draw=paving,rail=false,dash=false,lip=0,mixed=false}={}) {
+  function strip(line,width,color,grade,{draw=paving,rail=false,dash=false,lip=0,mixed=false,first,last}={}) {
     const ring=line.map(([x,z,y],i)=>{
       const a=line[Math.max(0,i-1)],b=line[Math.min(i+1,line.length-1)];
       const k=width/(2*dist(a,b)), dx=k*(a[1]-b[1]), dz=k*(b[0]-a[0]);
       const h=y ?? (typeof grade==='function'?grade(z):grade);
       return [[x-dx,h,z-dz],[x+dx,h,z+dz]];
     });
+    // Reuse the deck section exactly where a narrower approach flares
+    // into a footbridge. Independent end normals leave triangular holes.
+    if (first) ring[0]=first;
+    if (last) ring[ring.length-1]=last;
     let next=2;
     for(let j=1;j<ring.length;j++) {
       const a=ring[j-1],b=ring[j],length=dist(line[j-1],line[j]);
@@ -60,6 +84,7 @@ export function shaTinWalks({quad,paving,cell,bankLevel}) {
         }
       }
     }
+    return ring;
   }
   // Short level treads with the same nosing height on screen and underfoot.
   function steps(a,b,n) {
@@ -91,28 +116,38 @@ export function shaTinWalks({quad,paving,cell,bankLevel}) {
     box(x+.43*Math.cos(a),y+4.54,z+.43*Math.sin(a),1.16,.18,.42,a,stripe);
   }
 
-  // CEDD 2020 LiDAR gives nearly level ends on each bridge (7.16 mPD
-  // north and 6.97 south). Shift the datum linearly across the water
-  // between our differently raised banks, without adding a false arch.
-  // Leave a flush landing at the shared eastern junction.
-  function crossing(a,b,width,color) {
-    const line=Array.from({length:33},(_,i)=>{
-      const p=mix(a,b,i/32);
-      p[2]=a[2]+(b[2]-a[2])*Math.min(1,i/31);
-      return p;
-    });
-    strip(line,width,color,null,{rail:'pickets',lip:1.15,mixed:color===cycle});
-    const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
-    for(let i=4;i<32;i+=4) {
-      const [x,z,h]=line[i];
-      box(x,h-1.2,z,3,.68,width*.95,angle,stone);
-      box(x,h*.5-1,z,2,h,width*.56,angle,stone);
-      if (color!==cycle) lamp(x+width*.48*Math.sin(angle),h,z-width*.48*Math.cos(angle),angle+Math.PI/2);
+  // Sample the two LandsD meshes independently. Distances are measured
+  // along each span from the west. The small transverse shift keeps the
+  // deck edges on the survey while preserving the four path junctions.
+  const northWest=15.90,southWest=15.73,northEast=15.85,southEast=15.69;
+  function crossing(a,b,width,color,profile) {
+    const shared=color===cycle, angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const sin=Math.sin(angle),cos=Math.cos(angle);
+    const line=[a,...profile.map(([d,h])=>{
+      const shift=shared ? 1.27-.0062*d : -.57+.0076*d;
+      return [a[0]+d*cos-shift*sin,a[1]+d*sin+shift*cos,h+8.74];
+    }),b];
+    strip(line,width,color,null,{rail:'pickets',lip:shared?1.7:1.82,mixed:shared});
+    // Fill the two abutments down to the local bank, with the top
+    // just below the paving. Keep the abutments out of the river.
+    box(a[0]+cos,a[2]-1.3,a[1]+sin,2,2.5,width-.12,angle,stone);
+    box(b[0]-4*cos,b[2]-2.3,b[1]-4*sin,8,4.5,width-.2,angle,stone);
+    // The mesh has six distinct pier groups per span. Additional
+    // samples describe the crest and the east landing.
+    for (let i=0;i<profile.length;i++) {
+      if (profile[i][2]===false) continue;
+      const [x,z,h]=line[i+1];
+      box(x,h-1.9,z,3,.65,width*.95,angle,stone);
+      box(x,h/2-1.5,z,1.65,h-1.2,width*.58,angle,stone);
+      if (!shared) lamp(x+width*.48*sin,h,z-width*.48*cos,angle+Math.PI/2);
     }
   }
-  const northWest=15.90,southWest=15.73,northEast=8.26,southEast=8.10;
-  crossing([873.7,3519.7,northWest],[1031.7,3656.8,northEast],6.6,stone);
-  crossing([862,3534.6,southWest],[1019.6,3675.1,southEast],4.7,cycle);
+  crossing([873.7,3519.7,northWest],[1031.7,3656.8,northEast],12.8,stone,
+    [[7,7.35,false],[18.9,7.37],[50,7.43],[83.5,7.48],[117,7.41],
+      [150.7,7.44],[182.6,7.35],[202,7.26,false]]);
+  crossing([862,3534.6,southWest],[1019.6,3675.1,southEast],6.8,cycle,
+    [[17.9,7.03],[49.2,7.05],[82.8,7.03],[102,7.16,false],[115.6,7.11],
+      [133,7,false],[149.9,7.01],[181.8,7.00],[204,6.95,false]]);
   strip([[892.4,3474.6,14.8],[882.7,3486,15.08],[862.4,3509.8,15.12]],3.25,cream,null,{lip:2});
   strip([[862.4,3509.8,15.12],[864,3511.2,15.12],[867,3513.7,15.83],[873.7,3519.7,northWest]],4.4,stone,null,{lip:2.5});
   strip([[867,3513.7],[863.6,3517.8]],3,cream,15.83,{lip:2.5});
@@ -154,39 +189,36 @@ export function shaTinWalks({quad,paving,cell,bankLevel}) {
   strip([[578.2,3226.6,14.36],[581.7,3222.7,14.37],[583.2,3221.4,14.41],[590.1,3214.4,14.7],
     [654.3,3147.8,15.6],[727.5,3062.5,14.79],[732.1,3057,14.7],[743.3,3042.9,14.52],
     [755.7,3012.6,14.1]],4.6,cycle,null,{mixed:true,lip:2.4});
-  strip([[587.8,3231.4,13.97],[586.3,3229.3,13.99],[583.3,3225,14.36],
-    [581.7,3222.7,14.37],[580.4,3220.3,14.39],[578.1,3216.2,14.94],
-    [578.6,3212.5,15.23],[580.3,3210.5,15.36]],3,cream,null,{lip:2});
+  // Route 290054897 bends west under the trees. The terrain model
+  // samples the verge below the rising deck on the old shortcut.
   const high=23.26,low=21.62;
-  strip([[580.3,3210.5,15.36],[612.2,3177.2,19.2],[649.3,3142.2,23.23],[650.9,3140.7,high],
+  const overpass=strip([[579.9,3203.8,15.83],[587.7,3197.6,16.59],[601.8,3186.3,18.18],[607,3182.2,18.71],
+    [612.2,3177.2,19.2],[649.3,3142.2,23.23],[650.9,3140.7,high],
     [648.7,3138.6,23.2],[637.9,3128.3,22.64],[623,3114,21.74],[620.9,3112,low],
     [622.3,3110.3,21.6],[639.8,3088.7,19.49],[655.6,3069.3,17.49]],
-    3.7,stone,null,{rail:true,lip:.92});
-  for(const [e,z,h] of [[598,3192,17.48],[617,3172.7,19.72],[634,3156.6,21.62],
-    [649.2,3141.3,high],[621.8,3112.3,low],[635,3094.7,20.06],[651.2,3074.7,18.05]]) {
-    box(e,(h+12.3)/2,z,2.75,h-14.3,1.3,.76,stone);
-    box(e,h-1.1,z,3.7,.46,2.5,.76,stone);
+    4.4,stone,null,{rail:true,lip:.92});
+  strip([[587.8,3231.4,13.97],[586.3,3229.3,13.99],[583.3,3225,14.36],
+    [581.7,3222.7,14.37],[579.9,3220.8,14.41],[576.9,3217.6,14.92],
+    [574.5,3213.1,15.38],[575.1,3208.9,15.57],[579.9,3203.8,15.83]],3,cream,null,{lip:2.6,last:overpass[0]});
+  // Broad abutments and small intermediate piers follow LandsD
+  // infrastructure I396892968503062H0. Keep both carriageways clear.
+  for(const [e,z,h,w=1] of [[593,3193.3,17.18],[605,3183.8,18.53],[612.5,3177.4,19.2,3],
+    [621.6,3169.5,20.18,3],[628.3,3163.1,20.9],[633.7,3157.7,21.54],[639,3152.2,22.13],
+    [644.4,3146.7,22.72],[649.2,3141.3,high,3],[621.8,3112.3,low,3],
+    [628.1,3103,20.76],[631.9,3098.4,20.25],[635.6,3094,19.85],[639.9,3088.8,19.49,3],
+    [647.4,3077.3,18.34,3]]) {
+    box(e,(h+12.3)/2,z,w,h-14.3,1,.76,stone);
+    box(e,h-1.1,z,4.1,.46,1.5,.76,stone);
   }
-  strip([[655.6,3069.3,17.49],[658.4,3064.9,17.1]],2.7,cream,null,{lip:4.2});
+  strip([[655.6,3069.3,17.49],[658.4,3064.9,17.1]],2.7,cream,null,{lip:4.2,first:overpass.at(-1)});
   strip([[658.4,3064.9,17.1],[668.1,3046,15.55],[675.6,3028.2,14.12]],3.1,cycle,null,
     {draw:quad,dash:true,lip:4.2});
 
-  // Interpolate the eastern ramps for both adjacent paths. The two
-  // landing levels are only 16 cm apart. Blend back into the existing
-  // Tai Shui Hang paving at (1433.2, 3208.8).
-  const profile=[[3208.8,4.44],[3472,5.88],[3580.7,6.39],[3622.8,6.61],
-    [3649.2,8.1],[3654.8,northEast],[3661.6,northEast],[3670.4,southEast],
-    [3680.7,southEast],[3688.3,7.69],[3717.1,4.7],[3721.6,4.44]];
-  function east(s) {
-    if (s<=profile[0][0] || s>=profile.at(-1)[0]) return bankLevel(s,1)+.44;
-    const i=profile.findIndex(([z])=>s<z);
-    const [z,h]=profile[i-1],[t,y]=profile[i];
-    return h+(y-h)*(s-z)/(t-z);
-  }
+  const east=s=>eastPromenade(s,bankLevel);
   strip([[703.6,4016.2],[705.6,4013.5],[807.6,3900],[924.6,3770],[933.5,3760.1],
     [968.4,3721.6],[972.5,3717.1],[1007.2,3688.3],[1013.6,3680.7],[1017.9,3675.6],
     [1020.5,3672.7],[1025,3667.7],[1030.3,3661.6],[1032.5,3661.2],[1034.2,3659],
-    [1038,3654.8],[1039.8,3649.2],[1057.4,3627.9],[1061.6,3622.8],[1099.5,3580.7],
+    [1038,3654.8],[1039.8,3649.2],[1057.4,3627.9],[1061.6,3622.8],[1069,3614.6],[1099.5,3580.7],
     [1196.8,3472],[1332.3,3321.7],[1347.6,3304.6],[1433.2,3208.8]],3.3,cream,east,{lip:4.5});
   strip([[1031.7,3656.8],[1034.2,3659],[1032.5,3661.2]],4.6,stone,northEast,{lip:4.5});
   strip([[1019.6,3675.1],[1017.8,3673.3],[1017.1,3670.7],[1020.1,3670.9],
@@ -257,7 +289,9 @@ function sportsAccess({strip,lamp,box,quad,cell}) {
   path([[-471.1,4796.1],[-401.4,4857.2,13.97],[-390.3,4867,13.97],
     [-381.6,4874.7,13.97],[-370.4,4884.7,14.77],[-369.3,4885.6,14.82],
     [-368.1,4886.7,14.82],[-367,4887.6,14.84],[-365.8,4886.3,14.85]]);
-  strip([[-365.8,4886.3,14.85],[-356.9,4876.2,14.89],[-341.5,4859.8,14.84]],
+  // A level 5.98 mPD deck joins the two slightly lower approaches.
+  strip([[-365.8,4886.3,14.85],[-361.2,4881.1,14.94],[-356.9,4876.2,14.94],
+    [-346.3,4864.9,14.94],[-341.5,4859.8,14.84]],
     2.3,cream,null,{rail:true,lip:1.2});
   path([[-341.5,4859.8,14.84],[-339.4,4857.4,14.72],[-339.4,4856.9,14.69]]);
   path([[-390.3,4867,13.97],[-391.3,4867.9,14],[-392.1,4868.9,14.09],
@@ -273,8 +307,9 @@ function sportsAccess({strip,lamp,box,quad,cell}) {
     strip([p,q],2.25,cream,14.16,{rail:true,lip:1.1});
     strip([q,b],2.25,cream,14.16,{lip:1.1});
   }
-  path([[-452.3,4759.1],[-448.6,4762.7],[-444.2,4766.3],[-438.7,4767.5,14.07],[-434.2,4771.6,13.96],
-    [-350.5,4846,13.94],[-344.7,4851.2,14.51],[-341.3,4854.4,14.69]]);
+  path([[-452.3,4759.1],[-448.6,4762.7],[-444.2,4766.3],[-438.7,4767.5,14],[-434.2,4771.6,13.86],
+    [-428.2,4776.9,13.83],[-410.3,4792.9,13.88],[-392.3,4808.8,13.83],[-374.4,4824.8,13.87],
+    [-350.5,4846,13.81],[-344.7,4851.2,14.51],[-341.3,4854.4,14.69]]);
   path([[-478.9,4788.9],[-487.8,4798.9],[-472.7,4801.9],[-471.1,4796.1]]);
   path([[-472.7,4801.9],[-472,4805.6],[-469,4809.4],[-430.1,4842.6],[-387.4,4879.3]]);
   road([[-446.9,4760.6],[-441.4,4758.2],[-419.4,4734.7],[-411.9,4721.7]],3.8);

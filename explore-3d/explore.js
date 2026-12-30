@@ -2807,7 +2807,7 @@ async function boot() {
   const courtTask = optional(import('./campus-courts.js?courts=2'));
   const westTask = optional(import('./campus-west.js?ridge=2'));
   const hillTask = optional(Promise.all([
-    import('./campus-foothills.js?ridge=4'), readMap('./data/cuhk-foothills.json'),
+    import('./campus-foothills.js?ridge=5'), readMap('./data/cuhk-foothills.json'),
   ]));
   const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
   campusRoads = await inBackground(roads);

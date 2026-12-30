@@ -2,7 +2,7 @@
  * survey metres until the final scene transform. See data/campus-detail.md. */
 import * as THREE from 'three';
 import { openPenfoldWells, penfoldAccess, penfoldLift } from './penfold-tunnel.js';
-import { shaTinWalks } from './sha-tin.js';
+import { eastBankRise, eastPromenade, shaTinWalks } from './sha-tin.js';
 import { TATE_APPROACHES, southernHighwayLevel } from './campus-highways.js';
 
 const clamp = x => Math.min(1, Math.max(0, x));
@@ -293,7 +293,10 @@ export function foothills(data, project, scale, shoreline) {
           const pinch=clamp(Math.min(s-4350,4760-s)/52);
           offset-=(offset-10)*.74*pinch;
         }
-        return [edge(line,s)+side*offset,h,s];
+        // Lift only the strip carrying the promenade, with a retaining
+        // wall behind the cycleway. Tate's Cairn Highway keeps its grade.
+        const rise=side>0 ? eastBankRise(s)*clamp((28-offset)/3) : 0;
+        return [edge(line,s)+side*offset,h+rise,s];
       };
       const level=s=>bankLevel(s,side);
       for(let s=start;s<end;s+=12) {
@@ -317,7 +320,11 @@ export function foothills(data, project, scale, shoreline) {
             band(5,10,.22,.22,0xb96455);
           }
           band(10,19,.22,.22,0x699448);
-          band(19,32,.22,.22,side>0 ? 0x728550 : s>4350 && s<4880 ? 0x758b55 : 0x575c5d);
+          if (side>0 && s<3900) {
+            band(19,25,.22,.22,0x728550);
+            band(25,28,.22,.22,0x988e7d);
+            band(28,32,.22,.22,0x728550);
+          } else band(19,32,.22,.22,side>0 ? 0x728550 : s>4350 && s<4880 ? 0x758b55 : 0x575c5d);
           band(32,56,.22,.22,side>0 ? 0x728550 : 0x758b55);
           band(56,88,.22,0,side>0 ? 0x728550 : 0x758b55);
           const [e,h,z]=point(s,mapped && side>0 ? 4 : 14,2.6+a);
@@ -538,7 +545,18 @@ export function foothills(data, project, scale, shoreline) {
       instances('foothill-groves',tree,foliage,groves);
     }
   }
-  return {geometry,height,populate,walks,belowGround,penfoldLift};
+  // Orbit clearance follows the raised pedestrian shelf. Keep the
+  // original terrain sampler for road construction and the indexed
+  // paving for choosing the walker's exact floor on either bank.
+  function cameraHeight(e,s) {
+    const base=height(e,s);
+    if (s<3208.8 || s>3900) return base;
+    const r=e-edge(east,s);
+    if (r<0 || r>=28) return base;
+    const bank=bankLevel(s,1), deck=eastPromenade(s,bankLevel);
+    return Math.max(base,bank+(deck-bank)*clamp((28-r)/3));
+  }
+  return {geometry,height:cameraHeight,populate,walks,belowGround,penfoldLift};
 }
 
 // The far side of the Sha Tin valley is visible behind the lower campus.

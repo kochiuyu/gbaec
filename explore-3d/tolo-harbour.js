@@ -5,7 +5,9 @@ import data from './data/tolo-harbour.json' with { type: 'json' };
 import { pakShekKok } from './pak-shek-kok.js';
 import { centreCrossing, centrePavement } from './tai-po-centre.js';
 export { centreLift, centreRoof } from './tai-po-centre.js';
-import { districtWall, shanTongGrade, districtPlanting, displacedTrees, drawDistricts, landCover, outdoorCourts, terrainBench } from './tolo-districts.js';
+import { districtWall, shanTongGrade, shanTongViaduct, districtPlanting, displacedTrees, drawDistricts, landCover, outdoorCourts, terrainBench } from './tolo-districts.js';
+import { hillGrid, parkWays, riversideBank, riverEdge, yuenShinPark } from './yuen-shin.js';
+import { lookoutWall } from './star-lookout.js';
 import { stationWalks } from './station-walks.js';
 import { batch, offset, oval, rectangle, ridgeHeight, townWalks, windows } from './ma-on-shan.js';
 
@@ -27,7 +29,11 @@ function terrain(parent) {
   const ridge = new THREE.Color(0xffdc91);
   for (let i=0;i<points.length;i+=3) {
     const x=points[i]/10, z=points[i+1]/10, h=terrainBench.has(i/3) ? 4 : points[i+2]/10;
-    pos.set([x,h,z],i);
+    // The old terrain cut only accommodated the cycle track. Carry
+    // both copies of each bank vertex (trench and rim) out together.
+    if (x>-2917 && x<-2779 && z>-1624 && z<-1574)
+      pos.set(riverEdge(x,z,h),i);
+    else pos.set([x,h,z],i);
     tint.setHex(0xffffff)
       .lerp(forest,clamp((z-385)/321))
       .lerp(forest,clamp((h-4)/98)).lerp(ridge,clamp((h-120)/416))
@@ -75,6 +81,7 @@ export function harbourHeight(x,z) {
   if (z>2780 && x<=1280 && southernHeight) return southernHeight(x,z);
   if (x>1280 && z>235) return Math.max(0,ridgeHeight(x,z));
   if (z>-500 && x<-800) return gridHeight(data.bore,x,z,-1594,-424,12);
+  if (x<-2850 && z<-1610) return gridHeight(hillGrid,x,z,-2970,-1742,4);
   return gridHeight(relief,x,z,-2800,-1930,8);
 }
 
@@ -207,6 +214,7 @@ function triangleHeight(x,z,a,b,c) {
 export function harbourFloor(x,z,feet) {
   const nearby=pavement.get(cellKey(x,z));
   if (!nearby || Math.hypot(x+2514,z+1661)<5 || Math.hypot(x+2594,z+1738)<1.55) return;
+  if (x>-2920 && x<-2898 && z<-1670 && z>-1690 && lookoutWall(x,z)) return;
   if (x<-1180 && (inBlock(x,z) || districtWall(x,z))) return;
   // The semicircular terrace is solid. Always stand on the highest
   // tread over the paving, including on approach from below.
@@ -690,6 +698,7 @@ function townscape(deck,beam) {
   const westWays=new Set([849,855,925,930,941,943,944]);
   const eastWays=new Set([1207,1280,1646,1647]);
   for (const [id,[cycleway,r]] of data.townPaths.entries()) {
+    if (parkWays.has(id)) continue; // profiled walks and stairs below
     // The same northern fork at Yuen Shin Road is already built with its
     // full grade in cycleways(). A flat duplicate traps the uphill walker
     // on a lower surface until the clipped end of the town survey.
@@ -699,7 +708,7 @@ function townscape(deck,beam) {
     // These cycle approaches already have their own graded decks.
     if(id===1640 || id===1643 || id===1645) continue;
     const level=centreWays.has(id)?centrePavement : westWays.has(id)?openSpans[0].level
-      : eastWays.has(id)?openSpans[1].level : [367,546,654].includes(id)?shanTongGrade:null;
+      : eastWays.has(id)?openSpans[1].level : [367,546,654,1591,1592].includes(id)?shanTongGrade:null;
     if(level) {
       approach(r,w,level,cycleway?0xad5143:0xe4d5bc);
       continue;
@@ -710,6 +719,8 @@ function townscape(deck,beam) {
     const grade=(e,z)=>(cycleway ? .16 : .12)+(rise ? Math.max(4,harbourHeight(e,z)) : 4);
     strip(deck,rise ? subdivide(r,2) : r,-w,w,grade,cycleway ? 0xad5143 : 0xe4d5bc,true);
   }
+  drawGrid(deck,hillGrid,-2970,-1742,4,0x659952);
+  yuenShinPark(deck,beam,data.townPaths,indexPath);
   // The Plover Cove Road through lanes and both pedestrian passages
   // continue under the podium between the previously clipped road ends.
   for(const line of [
@@ -804,7 +815,9 @@ function parkRoads(deck) {
 
 // CEDD approach levels are close to 8.6 mPD. The north-bank path
 // passes underneath at about 3.4 mPD. Interpolate across the river.
-const bridgeRise=z=>clamp((128-Math.abs(z+1550))/87);
+// Do not follow the riverbed heights of the draped pedestrian link.
+// The southern embankment continues well past the last bridge pier.
+const bridgeRise=z=>Math.min(clamp((z+1680)/84),clamp((-z-1346)/153));
 
 function yuenShin(deck,beam,line,width) {
   const road=subdivide(line,7), r=width/2;
@@ -870,7 +883,7 @@ function streets(deck,beam) {
       continue;
     }
     const r=width/2, highway=width>=12;
-    const shanApproach=[102,218,219,329].includes(id);
+    const shanApproach=[9,18,102,218,219,329].includes(id);
     const road=subdivide(line,shanApproach ? 3 : bridge ? 6 : highway ? 16 : 24);
     if (highway && road[0][1]>800) {
       road[0]=[road[0][0]+.9,road[0][1]+.6];
@@ -896,20 +909,21 @@ function streets(deck,beam) {
         inset(x,z,road[0],road[1]),inset(x,z,road.at(-1),road.at(-2)))/20) : 1;
       // The parallel Shan Tong Road footbridges emerge under both
       // carriageways. Taper the viaduct to the adjoining road sections.
-      const shanTong=highway ? 6.8*clamp((104-Math.hypot(x+3497,z+775))/64) : 0;
+      const shanTong=highway ? shanTongViaduct(x,z) : 0;
       const overpass=Math.max(shanTong,rail*10,bridge ? .95*taper : 0);
       return Math.max(1,harbourHeight(x,z))+(highway ? .46 : .2)+overpass;
     };
     strip(deck,road,-r-.6,r+.6,(x,z)=>y(x,z)-.06,0xb6b3a5);
     strip(deck,road,-r,r,y,asphalt,!highway && !slips.has(id));
-    if (shanApproach || bridge || (line.some(([x,z])=>x<-2810 && Math.abs(z+1010)<135) && width>=8)) {
+    if (shanApproach || bridge || (highway && line.some(p=>shanTongViaduct(...p)>0)) || (line.some(([x,z])=>x<-2810 && Math.abs(z+1010)<135) && width>=8)) {
       strip(deck,road,-r,r,(x,z)=>y(x,z)-.64,0xb9ac9c);
       for (const side of [-1,1]) {
         const edge=offset(road,side*r);
         for (let i=1;i<edge.length;i++) {
           const a=edge[i-1],b=edge[i];
           const base=y(...a);
-          if (base>harbourHeight(...a)+1) deck.sides([[...a,base],[...b,y(...b)]],-.65,0,0xab9a8c);
+          if (shanApproach && !bridge && base>4.3) deck.panel([...a,base],[...b,y(...b)],3.94-Math.max(base,y(...b)),0,0xb9afa1);
+          else if (base>harbourHeight(...a)+1) deck.sides([[...a,base],[...b,y(...b)]],-.65,0,0xab9a8c);
         }
       }
     }
@@ -1045,14 +1059,31 @@ function cycleways(deck,beam) {
   lane(spur,1.65,1.89,(x,z)=>4.34+rise(x,z));
   // The bridge has its own cycle deck. Only the approach is separate.
   lane(subdivide(kwongFuk.slice(1),2),1.65,1.89,bank,null,true);
-  deck.sides(data.underpass,1.56,4.04,0xb9afa1);
+  riversideBank(deck,data.underpass,river,bank,indexPath);
   // Leave the branch mouth open. Continue the outside barrier along the
   // spur, turning the inside barrier back onto the park approach.
-  const crossing=line.filter(([x,z])=>x<-2768 && z<-1410);
+  const crossing=line.filter(([x,z])=>x<-2768 && z<-1341);
+  // Continuous footway alongside the cycle bridge. Pull the outer
+  // parapet back to the edge, leaving a gap at the south stair landing.
   const split=crossing.findIndex(p=>distance(p,fork[0])<.01);
+  const span=crossing.slice(0,crossing.findIndex(([x])=>x>-2769)+1);
+  const foot=offset(span,-4.38), kerb=offset(span,-2.12);
+  // The inside of the turn by the fork widens towards the surveyed
+  // park path (way 1497). Ease out the parapet along the same curve.
+  for(let j=split-2;j<=split+2;j++) {
+    const t=1-Math.abs(j-split)/3;
+    foot[j][0]-=.38*t;
+    foot[j][1]+=2.45*t;
+  }
+  for(let j=1;j<span.length;j++) {
+    const quad=[foot[j-1],kerb[j-1],kerb[j],foot[j]].map(([x,z])=>[x,z,track(x,z)+.045]);
+    deck.face(quad,0,0xe3d5be);
+    indexPath(quad);
+  }
+  const stairMouth=(x,z)=>x<-2820 && Math.abs(z+1462)<3.3;
   const west=offset(crossing,2.32), outer=offset(spur,1.8), inner=offset(spur,-1.8);
   const edges=[
-    offset(crossing,-2.32),
+    foot,
     west.slice(0,split).concat(outer),
     inner.slice(1).reverse().concat(west.slice(split+1)),
   ];
@@ -1062,6 +1093,7 @@ function cycleways(deck,beam) {
   for (const edge of edges) {
     for (let i=1;i<edge.length;i++) {
       const [x,z]=edge[i-1], [e,s]=edge[i];
+      if(edge===foot && (stairMouth(x,z)||stairMouth(e,s))) continue;
       if(atMouth(x,z) || atMouth(e,s) || atMouth((x+e)/2,(z+s)/2)) continue;
       const a=track(x,z), b=track(e,s);
       if (Math.max(a,b)<4.36) continue;
@@ -1072,7 +1104,7 @@ function cycleways(deck,beam) {
     }
     along(edge,2.75,(e,s)=>{
       const h=track(e,s);
-      if (h>4.34 && !atMouth(e,s)) beam([e,h-.09,s],[e,h+1.12,s],.095,steel);
+      if (h>4.34 && !atMouth(e,s) && !(edge===foot && stairMouth(e,s))) beam([e,h-.09,s],[e,h+1.12,s],.095,steel);
     });
   }
   along([[-2836,-1504.1],[-2823.4,-1613.9]],27,(e,s)=>
@@ -1523,12 +1555,15 @@ function* landscaping(parent,deck,beam) {
 
   for (const [index,[x,z,r]] of data.trees.entries()) {
     if (displacedTrees.has(index)) continue;
+    // The palm avenue and lookout have their own foreground planting.
+    if (x>-2961 && x<-2898 && z<-1670 && z>-1704 &&
+        (Math.hypot(x+2909.8,z+1679.6)<11 || Math.abs(z+1696.7-(x+2959.7)*.35)<6)) continue;
     if (x<-2775 && z<-820 && harbourFloor(x,z)!=null) continue;
     const y=harbourHeight(x,z);
     if (!y || (x>500 && y<3)) continue;
-    // The crown beside the raised Kwong Fuk landing extends over the
-    // footway. Lift the canopy while keeping its trunk rooted in the bank.
-    const base=index===11805?y+2.35:y;
+    // Crowns at the raised Kwong Fuk and Shan Tong landings extend over
+    // the footways. Keep their trunks rooted in the lower banks.
+    const base=index===11805 ? y+2.35 : index===2259 ? y+2.55 : y;
     beam([x,y-.55,z],[x,base+r*1.7,z],.37,0x79513a);
     plants.push([x,base+1.73*r,z,r,r*.89,[0x2f693d,0x578346,0x426f35,0x3a7244][plants.length%4]]);
   }

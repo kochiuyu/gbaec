@@ -172,14 +172,100 @@ function addWall(r,inside) {
   }
 }
 
-// Shan Tong Road. LandsD 3D-BIT00 resolves the road deck even under
-// Tolo Highway. Project along its axis to keep both footways alongside
-// the carriageway. Blend onto the modelled banks beyond the abutments.
+// Road and path profiles use the same local cross-section. The western
+// bank walk runs parallel to the river. Its ground survey is distinct
+// from the highway above it and the hillside climb to the south.
 export function shanTongGrade(x,z) {
+  if(x<-3690 || x>-3350 || z<-895 || z>-630) return 4.2;
   const t=(x+3533.4)*.6035+(z+829.8)*.7974;
-  const side=Math.abs((x+3533.4)*.7974-(z+829.8)*.6035);
-  const fade=clamp((t+38)/38)*clamp((90-t)/49)*clamp((45-side)/35);
-  return 4.2+fade*(2.6+1.06*clamp(t/40.75));
+  const d=(x+3533.4)*.7974-(z+829.8)*.6035;
+  const mix=(a,b,v)=>a+(b-a)*clamp(v);
+  // LandsD structure I35575336640206010, road surface 8.13–9.28 mPD.
+  const deck=mix(6.8,7.86,t/40.75);
+  if(t<18) {
+    // Signal crossings descend across a refuge island beside Nam Wan
+    // Road. Hiu Wan Road follows the higher contour to the west.
+    const island=mix(6.47,6.02,(d+4)/17);
+    const bank=mix(mix(6.48,6.78,(-d-7)/18),6.20,(-d-73)/45);
+    const approach=mix(mix(deck,island,-t/9),bank,(-d-7)/13);
+    const ramp=mix(clamp((x+3601)/42),1,(z+840)/10);
+    const edge=clamp((z+895)/26)*clamp((45-d)/23)*clamp((144+d)/26);
+    return mix(4.2,approach,ramp*edge);
+  }
+  // Preserve the low turn under Tolo Highway before the roads diverge.
+  // 160008760 follows the river, 160022750/901 climb Shan Tong Road.
+  // The bare-earth profile falls slightly under the trees. Reject the
+  // high return on the parallel bank where the route crosses the verge.
+  const riverside=mix(mix(8.10,7.83,(-d-5)/38),7.65,(-d-43)/55);
+  const climb=mix(7.86,8.58,(t-40.75)/15)+4.05*clamp((t-56)/40);
+  const hill=mix(climb,riverside,clamp((-d-5)/13)*clamp((70-t)/18));
+  const local=t<=40.75 && d>=-7 ? deck : mix(deck,hill,(t-18)/22.75);
+  // Finish the blend before the branch junction with the existing
+  // hillside roads, which stay on the town mesh beyond the landing.
+  return mix(4.2,local,clamp((166-t)/70)*clamp((65-d)/22));
+}
+
+// Exposed CEDD 7NW9D returns on the upper carriageways descend towards
+// Tai Po Market. Blend into the existing highway on both sides. The two
+// western survey sections meet exactly at the district boundary.
+export function shanTongViaduct(x,z) {
+  if(x<-3810 || x>-3240 || z<-1000 || z>-480) return 0;
+  const run=(x+3497)*.774-(z+775)*.634;
+  const level=Math.min(24.55,Math.max(18.6,21.96-.0305*run));
+  return (level-1.4-4.46)*clamp((run+335)/249)*clamp((292-run)/197);
+}
+
+// South bank near Kwong Fuk Bridge. Hold the low walk beneath the
+// bridge, then follow the 1.5 m ascent to the tree-shaded upper landing.
+function lamBank(x,z) {
+  const low=clamp((-x-4093)/29);
+  const upper=clamp((z+1635)/6)*clamp((-x-4083)/14);
+  const ramp=Math.max(1.51*low,1.18*upper);
+  return 4.12+ramp*clamp((x+4171)/30)*clamp((-1609-z)/15);
+}
+
+// The green noise screen follows the river side of Tolo Highway. The
+// east and west carriageways stand on separate piers. Keep both rows of
+// bearings outside the Shan Tong crossings and the path beside the river.
+function shanTongStructures(parent,{beam}) {
+  const runs=[
+    [[-3575.5,-717.3],[-3452.1,-819],[13,49,85,148]],
+    [[-3438,-800.1],[-3559.6,-701.1],[10,50,84,120,151]],
+  ];
+  for(const [a,b,stations] of runs) {
+    const dir=direction(a,b), u=Math.cos(dir), v=Math.sin(dir);
+    for(const t of stations) {
+      const x=a[0]+t*u,z=a[1]+t*v,y=shanTongViaduct(x,z)+3.26;
+      beam([x,3.87,z],[x,y,z],1.54,0xada99d);
+      beam([x-4*v,y,z+4*u],[x+4*v,y,z-4*u],1.18,0xc0bcb1);
+    }
+  }
+  const [a,b]=offset(runs[0].slice(0,2),6.65);
+  const panels=[],index=[], trim=0x465862;
+  let last;
+  for(let i=0;i<=52;i++) {
+    const x=a[0]+(b[0]-a[0])*i/52, z=a[1]+(b[1]-a[1])*i/52;
+    const y=4.46+shanTongViaduct(x,z);
+    const p=h=>[x,y+h,z];
+    beam(p(-.12),p(5.54),.14,trim);
+    if(last) {
+      beam(last(.59),p(.59),1.15,0xb7b4af,.3);
+      for(const h of [1.15,2.61,4.05,5.5]) beam(last(h),p(h),.085,trim);
+      const k=panels.length/3;
+      panels.push(...last(1.15),...p(1.15),...p(5.5),...last(5.5));
+      index.push(k,k+1,k+2,k,k+2,k+3);
+    }
+    last=p;
+  }
+  const glass=new THREE.BufferGeometry();
+  glass.setAttribute('position',new THREE.Float32BufferAttribute(panels,3));
+  glass.setIndex(index);
+  const screen=new THREE.Mesh(glass,new THREE.MeshBasicMaterial({
+    color:0x317872,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,
+  }));
+  screen.name='tolo-shan-tong-screen';
+  screen.userData.noCast=true;
+  parent.add(screen);
 }
 
 const roadPaint=[0xcab891,0xab5147,0x73787a,0x565f65,0x4d5860,0x475059];
@@ -190,8 +276,13 @@ const widths=[.8,1.55,1.98,2.84,3.65,5.7];
 function districtRoad(deck,spec,{height,subdivide,indexPath}) {
   const kind=spec[0], w=widths[kind], drive=kind>=3;
   const route=line(spec,1,.25);
-  const river=kind<2 && route.some(([x,z])=>x>-3600 && x<-3415 && z>-902 && z<-705);
-  const road=subdivide(route,river ? 2 : drive ? 12 : 15);
+  const river=kind<=2 && route.some(([x,z])=>x>-3600 && x<-3415 && z>-888 && z<-705);
+  const lam=kind===0 && route.some(([x,z])=>x>-4165 && x<-4092 && z>-1645 && z<-1616);
+  if(kind===5) {
+    if(length(route[0],[-3621.5,-649.75])<.5) route.unshift([-3616.4,-653.8]);
+    if(length(route.at(-1),[-3649.25,-657.75])<.5) route.push([-3644.4,-661.8]);
+  }
+  const road=subdivide(route,river || lam ? 2 : drive ? 12 : 15);
   const left=offset(road,w),right=offset(road,-w);
   let prev,run=0;
   for (let i=0;i<road.length;i++) {
@@ -200,8 +291,11 @@ function districtRoad(deck,spec,{height,subdivide,indexPath}) {
     const rise=kind===5 ? 7.2*clamp((112-Math.hypot(x+4072,z+461))/85) : 0;
     const rim=p=>{
       const [e,s]=p;
-      if (river && shanTongGrade(e,s)>4.2)
-        return point(p,shanTongGrade(e,s)+.063);
+      if(kind===5 && shanTongViaduct(e,s)>0)
+        return point(p,4.46+shanTongViaduct(e,s));
+      if(river && shanTongGrade(e,s)>4.2)
+        return point(p,shanTongGrade(e,s)+(kind<2 ? .063 : 0));
+      if(lam && lamBank(e,s)>4.12) return point(p,lamBank(e,s));
       return point(p,(height(e,s)||level)+lift+rise);
     };
     const edge=[rim(left[i]),rim(right[i])];
@@ -211,12 +305,12 @@ function districtRoad(deck,spec,{height,subdivide,indexPath}) {
       if (kind<5 && x>-4900 && x<-2920 && z>-2620 && z<-645 && level>2) {
         indexPath([a,b,c,d].map(p=>[p.x,p.z,p.y]));
       }
-      if (river && Math.max(a.y,b.y,c.y,d.y)>4.27) {
+      if ((river || lam) && Math.max(a.y,b.y,c.y,d.y)>4.18) {
         const foot=p=>({x:p.x,y:3.99,z:p.z});
         deck.quad(a,d,foot(d),foot(a),0xb9afa1);
         deck.quad(b,c,foot(c),foot(b),0xb9afa1);
       }
-      if (kind===5 && rise>.1) {
+      if (kind===5 && (rise>.1 || shanTongViaduct(x,z)>0)) {
         const lower=p=>({x:p.x,y:p.y-.87,z:p.z});
         deck.quad(a,d,lower(d),lower(a),0xaaac9e);
         deck.quad(b,c,lower(c),lower(b),0xaaac9e);
@@ -494,7 +588,7 @@ function sampans(deck,{slab,beam}) {
 // Lam Tsuen River. Keep the lower towpaths walkable underneath both
 // bridges. A single list drives the paving, railings, panels and floor
 // triangles, including ascending and descending grades at path joins.
-function riverSpans(deck,{beam,along,indexPath,slab}) {
+function riverSpans(deck,{beam,along,indexPath,slab,subdivide}) {
   sampans(deck,{slab,beam});
   const at=([x,z,h],dy=0)=>[x,h+dy,z];
   const depth=.30;
@@ -581,12 +675,12 @@ function riverSpans(deck,{beam,along,indexPath,slab}) {
   // The northern footway comes down from Ting Kok Road. The paired
   // cycleway has its own approach west of the pedestrian deck.
   const north=[[-4034.9,-1771.3,4.17],[-4045.8,-1769.3,4.17],[-4050.4,-1765.8,4.18],
-    [-4065.3,-1744.9,4.17],[-4082.2,-1719.9,5.27],[-4089.8,-1710.5,6.02],
-    [-4094,-1705.6,6.25],[-4093,-1701.3,6.47],[-4090.5,-1694,6.79]];
+    [-4065.3,-1744.9,5.03],[-4082.2,-1719.9,5.34],[-4089.8,-1710.5,6.03],
+    [-4094,-1705.6,6.29],[-4093,-1701.3,6.51],[-4090.5,-1694,6.79]];
   const south=[[-4071.5,-1638.5,6.47],[-4070.5,-1636.3,6.28],[-4069,-1633.1,6.09],
     [-4062.5,-1613.6,4.16],[-4061,-1607.4,4.18]];
-  const west=[[-4129.9,-1685.2,4.16],[-4128.6,-1682.9,4.16],[-4104,-1700.6,5.97],
-    [-4100.9,-1701.3,6.17],[-4096.2,-1701,6.39],[-4093,-1701.3,6.47],[-4087.2,-1701.7,6.52]];
+  const west=[[-4129.9,-1685.2,4.16],[-4128.6,-1682.9,4.16],[-4104,-1700.6,6.29],
+    [-4100.9,-1701.3,6.32],[-4096.2,-1701,6.56],[-4093,-1701.3,6.51],[-4087.2,-1701.7,6.52]];
   const cycleN=[[-4047.1,-1770.2,4.15],[-4059.8,-1756.5,4.16],[-4083.5,-1721.8,5.25],
     [-4089,-1714.8,5.66],[-4097.1,-1706.6,6.17],[-4098.9,-1704.2,6.24],
     [-4097.8,-1696.3,6.53],[-4096.5,-1692,6.72]];
@@ -594,7 +688,8 @@ function riverSpans(deck,{beam,along,indexPath,slab}) {
     [-4071.9,-1616.2,4.62],[-4072.8,-1612.5,4.42],[-4080.2,-1606.2,4.17]];
   for(const way of [north,south,west]) deckLine(way,1.33,0xe3d5be,{walls:true,edge:1.33});
   for(const way of [cycleN,cycleS]) deckLine(way,1.5,0xad5341,{walls:true,edge:1.5});
-  deckLine([south[1],cycleS[1],[-4096.9,-1628.9,4.17],[-4119.4,-1623.7,4.15]],1.06,0xdccdad,{walls:true});
+  deckLine([south[1],cycleS[1],[-4096.9,-1628.9,lamBank(-4096.9,-1628.9)],
+    [-4119.4,-1623.7,lamBank(-4119.4,-1623.7)]],1.06,0xdccdad,{walls:true});
   deckLine([south[2],[-4058.7,-1636.6,5.57],[-4045.4,-1634,4.15],
     [-4039.7,-1626.1,4.16]],1.06,0xdccdad,{walls:true});
   deckLine([cycleN.at(-2),[-4108.5,-1691.7,5.68],[-4127,-1680.5,4.17]],1.5,0xad5341,{walls:true});
@@ -652,9 +747,29 @@ function riverSpans(deck,{beam,along,indexPath,slab}) {
     const u=i/16,v=(i+1)/16,h=head[2]+u*(foot[2]-head[2]);
     slab(deck,[p(left,u),p(right,u),p(right,v),p(left,v)],h-.18,h+.02,i%2?0xd3cbbd:0xc8c3ba);
   }
-  // Short cast-stone landing beside the quieter Shan Tong Road exits.
-  deckLine([[-3502,-801],[-3500,-798.5],[-3495.2,-789.4]].map(([x,z])=>
-    [x,z,shanTongGrade(x,z)+.063]),1.12,0xd9cdbb,{walls:true});
+  // North landing. The traffic island is between the two signal
+  // crossings. Join the shaded return on Hiu Wan Road at its bend.
+  const landing=(line,w=.96,tint=0xd9cdbb)=>deckLine(
+    subdivide(line,1.6).map(([x,z])=>[x,z,shanTongGrade(x,z)+.063]),w,tint,{walls:true,edge:w-.09});
+  landing([[-3554,-846],[-3556.29,-841.92],[-3554.3,-836.23],
+    [-3553.64,-830.68],[-3554.13,-827.82],[-3554.85,-823.63],[-3556,-815.5]]);
+  landing([[-3554.85,-823.63],[-3554.3,-824.33],[-3543.7,-832.6],[-3542.11,-833.85]]);
+  landing([[-3554,-846],[-3551.53,-847.06],[-3547.75,-840.5]]);
+  landing([[-3545.56,-852.25],[-3542.59,-852.66],[-3542.06,-848.76],[-3540.35,-848.79]],1.34);
+  // South landing. The two cautionary crossings (160022641 and
+  // 160022671) have no zebra stripes. Keep the turning pads level with
+  // the low street below the highway and join both the uphill paths.
+  landing([[-3510.25,-791.25],[-3508.91,-793.33],[-3507.38,-794.51],
+    [-3500.78,-799.59],[-3499.39,-800.66]]);
+  landing([[-3502,-801],[-3500,-798.5],[-3495.2,-789.4]],1.12);
+  landing([[-3499.39,-800.66],[-3498.26,-798.93],[-3496.94,-796.91],
+    [-3493.49,-791.48],[-3492.61,-790.2]]);
+  landing([[-3499.39,-800.66],[-3495.17,-803.66],[-3481,-813.76],[-3476.11,-813.76]]);
+  landing([[-3492.61,-790.2],[-3489.43,-794.87],[-3483.12,-800],[-3478.88,-802.64],
+    [-3476.5,-802.12],[-3475.37,-800.83],[-3467.7,-801.1]]);
+  landing([[-3504,-783],[-3500.93,-781.21],[-3494.98,-767.33],[-3490.4,-756.66],[-3485.3,-744.76]]);
+  landing([[-3492.61,-790.2],[-3485.5,-775.18],[-3480.96,-764.48],[-3476.3,-753.49],
+    [-3471.74,-742.72],[-3469.61,-741.14],[-3465.93,-741.44],[-3462.43,-735.1],[-3472.9,-729.1]]);
 }
 
 function seascape(deck,{height,beam,slab,piers}) {
@@ -1073,6 +1188,7 @@ export function* drawDistricts(parent,helpers) {
   const coast=batch(parent,'tolo-beaches');
   seascape(coast,helpers);
   riverSpans(coast,helpers);
+  shanTongStructures(parent,helpers);
   coast.finish();
   const temple=batch(parent,'tolo-monastery');
   monastery(temple,helpers);
@@ -1084,13 +1200,19 @@ export function* drawDistricts(parent,helpers) {
 export function districtPlanting(plants,coast,height,along,beam) {
   const leaves=[0x3e6739,0x3a603c,0x52723e,0x355c38,0x47663a];
   function treesAlong(rows) {
-    for (const [x,z] of line(rows)) {
+    for (let [x,z] of line(rows)) {
+      // The sampling points here are crowns above the Hiu Wan turn.
+      // Set their trunks on the verge, keeping the shade over the path.
+      if(x===-3554 && z===-824) x-=4;
+      if(x===-3555 && z===-832) x-=2;
+      if(x===-3548 && z===-831) z-=2;
       const y=height(x,z);
       if (!y) continue;
       const i=plants.length;
       const r=2.53+Math.cos(i*1.6)*.63;
-      beam([x,y-.46,z],[x,y+r*1.74,z],.31,0x705138);
-      plants.push([x,y+r*1.82,z,r,r*.95,leaves[(i+2)%5]]);
+      const base=x>-3566 && x<-3543 && z>-840 && z<-815 ? shanTongGrade(x,z)+1.2 : y;
+      beam([x,y-.46,z],[x,base+r*1.74,z],.31,0x705138);
+      plants.push([x,base+r*1.82,z,r,r*.95,leaves[(i+2)%5]]);
     }
   }
   treesAlong(survey.avenues);

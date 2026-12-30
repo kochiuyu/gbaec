@@ -53,6 +53,8 @@ export const districtViews = [
   view('hong-kong-sports-institute','Hong Kong Sports Institute',[-88,4964,236],[-303,4750,16],54,1100,[-271.1,4786.8,7],50),
   view('tai-po-centre-bridge','Tai Po Centre Footbridge',[-3478,-1615,100],[-3600,-1720,7],20,537,[-3600,-1760,3,10.3],45),
   view('lam-tsuen-bridge','Lam Tsuen River Footbridge',[-4143,-1754,83],[-4081,-1665,6],19,536,[-4085.5,-1679,4],42),
+  view('yuen-shin-park','Yuen Shin Park',[-2991,-1736,68],[-2910,-1680,10],21,385,[-2956.4,-1694.6,2],47),
+  view('yuen-shin-road','Yuen Shin Road Bridge',[-2731,-1558,85],[-2827,-1552,6],14,472,[-2827.3,-1552,2],52),
   view('shan-tong-bridge','Shan Tong Road Footbridge',[-3428,-894,79],[-3512,-807,6],22,438,[-3520.94,-824.44,3],46),
   view('tai-po-sports-ground','Tai Po Sports Ground',[-4151,-2077,195],[-4346,-2224,9],34,901,[-4342.5,-2315.75,6],50),
 ];
