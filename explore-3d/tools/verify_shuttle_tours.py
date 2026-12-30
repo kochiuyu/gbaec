@@ -1447,7 +1447,7 @@ def verify_tolo_harbour(page, press):
         if (Number.isFinite(level(terrain,e,s)) || harbourHeight(e,s)!==0)
           throw Error('Terrain in open water at '+[e,s]);
       }
-      for (const [e,s] of [[-2480,-1558],[-2831,-1559]]) {
+      for (const [e,s] of [[-2480,-1558],[-2831,-1559],[-4131.7,-1642.3],[-4493,-1541]]) {
         if (!Number.isFinite(level(scene.getObjectByName('tolo-harbour-water'),e,s)))
           throw Error('Missing water at '+[e,s]);
       }
@@ -1568,10 +1568,12 @@ def verify_tolo_harbour(page, press):
         if (!btn || btn.hidden || cam.position.distanceTo(new T.Vector3(...orbit.pos))>.1)
           throw Error('Missing estate label or clamped view '+id);
       }
-      for (const [e,s,h] of [[-3600,-1708,13.72],[-3265.35,-1629,4.26],[-3021.1,-1636.95,4.34],
+      for (const [e,s,h] of [[-3600,-1708,14.45],[-3265.35,-1629,6.34],[-3021.1,-1636.95,7.35],
                               [-3344,-1707,4.2],[-2846,-1552,7.25]]) {
         if (!(Math.abs(level(deck,e,s)-h)<.08)) throw Error('River deck '+[e,s,level(deck,e,s)]);
       }
+      const kwongFuk=level(bank.getObjectByName('tolo-beaches'),-4084.2,-1665.27);
+      if (!(Math.abs(kwongFuk-10.6)<.08)) throw Error('Kwong Fuk Bridge canopy '+kwongFuk);
       const town = scene.getObjectByName('ma-on-shan-waterfront');
       const districts = town.getObjectByName('ma-on-shan-town');
       const terraces=town.getObjectByName('ma-on-shan-centre-gardens');

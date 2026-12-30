@@ -5,7 +5,8 @@ def verify_harbour_walks(page, press, mobile):
     # Project a visible roof and a sloping open span into the actual canvas.
     # Picking the terrain plane here would leave the walker in the river.
     tap = page.touchscreen.tap if mobile else page.mouse.click
-    for waypoint, e, s, roof in [('tai-po-centre-bridge', -3600.5, -1708, 13.72),
+    for waypoint, e, s, roof in [('tai-po-centre-bridge', -3600.5, -1708, 14.45),
+                                  ('lam-tsuen-bridge', -4084.2, -1665.27, 10.60),
                                   ('twin-bridges', 952.7, 3588.25, None)]:
         page.evaluate("id=>{__explore.jumpTo(id,{instant:true});frame()}", waypoint)
         press('[data-mode="walk"]')
@@ -99,13 +100,14 @@ def verify_harbour_walks(page, press, mobile):
       both('Upper lift doors',[[-3594.6,-1779.4],[-3599.4,-1779.7],[-3599.9,-1736.8],
         [-3595.1,-1736.8],[-3599.9,-1736.8],[-3600.8,-1674],[-3595.7,-1674.1]],10.3,10.3);
       both('West bank',[...data.townPaths[849][1].slice(3),[-3292.9,-1648.2],[-3237.8,-1609.8],
-        [-3233.1,-1603.9],[-3230.6,-1597.6]],4.12,4.12);
+        [-3233.1,-1603.9],[-3230.6,-1597.6]],4.12,5.18);
       both('Kwong Fuk',[[-3061.4,-1588.5],[-3044.1,-1606.9],[-3000.5,-1668.8],[-2980.3,-1696.7]],4.12,4.12);
+      both('Kwong Fuk Bridge arcade',[[-4090.5,-1694],[-4093.5,-1693],[-4074.875,-1637.5],[-4071.5,-1638.5]],6.79,6.47);
       both('Lam Tsuen',[[-4034.9,-1771.3],[-4045.8,-1769.3],[-4050.4,-1765.8],[-4065.3,-1744.9],
         [-4082.2,-1719.9],[-4089.8,-1710.5],[-4094,-1705.6],[-4093,-1701.3],...span(0),
         [-4070.5,-1636.3],[-4069,-1633.1],[-4062.5,-1613.6],[-4061,-1607.4]],4.17,4.18);
-      both('Shan Tong east',[...way(447),...way(6),...span(2),...way(705)],4.12);
-      both('Shan Tong west',[...way(45),...way(791).reverse(),...span(3),[-3500,-798.5],[-3495.2,-789.4]],4.12);
+      both('Shan Tong east',[...way(447),...way(6),...span(2),...way(705)],harbourFloor(...way(447)[0]));
+      both('Shan Tong west',[...way(45),...way(791).reverse(),...span(3),[-3500,-798.5],[-3495.2,-789.4]],harbourFloor(...way(45)[0]));
       both('Tai Po stadium',decode(west.lanes[559],4,1),4.14);
       both('Fo Chun Road',fo(766467405),harbourFloor(...fo(766467405)[0]));
       both('Fo Yin Road',[[331.2,502.6],[334.7,498.1],[343.2,488],[391.7,525.5],[490.8,602.7],
@@ -117,25 +119,62 @@ def verify_harbour_walks(page, press, mobile):
         [873.7,3519.7],[1031.7,3656.8],[1034.2,3659],[1032.5,3661.2],[1030.3,3661.6],
         [1025,3667.7],[1020.5,3672.7],[1019.6,3675.1],[862,3534.6],[860.8,3533.6],
         [854.5,3527.5],[838.1,3513],[812.6,3490.8],[810.8,3489.2],[571.1,3279.8],
-        [562.1,3272.6],[560.2,3270.8]],13.94);
+        [562.1,3272.6],[560.2,3270.8]],14.20,15.16);
       both('Ma On Shan riverside',[[1034.2,3659],[1038,3654.8],[1039.8,3649.2],[1057.4,3627.9],[1061.6,3622.8],
-        [1099.5,3580.7],[1196.8,3472],[1332.3,3321.7],[1347.6,3304.6],[1433.2,3208.8]],4.44);
+        [1099.5,3580.7],[1196.8,3472],[1332.3,3321.7],[1347.6,3304.6],[1433.2,3208.8]],8.26,4.44);
       both('Sha Tin riverside',[[-471.1,4796.1],[-444.2,4766.3],[-438.7,4767.5],[-434.2,4771.6],[-344.7,4851.2],
         [-341.3,4854.4],[-339.4,4856.9],[-327.2,4868.9],[-318.7,4869.2],[-314.1,4863.9],
         [111.9,4378.5],[115.5,4373.1],[133.2,4355.5],[137.7,4356.2],[142.9,4352],
-        [587.9,3845.7],[796.2,3607.4],[847.8,3550.4],[853.2,3544.5]],14.16);
+        [587.9,3845.7],[796.2,3607.4],[847.8,3550.4],[853.2,3544.5]],14.16,14.20);
       both('Sports Institute',[[-473.9,4811.6],[-475.5,4808.4],[-477.6,4798.5],[-475.5,4792.2],[-448.6,4762.7],
         [-446.9,4760.6],[-441.4,4758.2],[-419.4,4734.7],[-411.9,4721.7],[-389.6,4728.4],
         [-384.6,4731.7],[-380.9,4739.5],[-378.8,4784.4],[-375.6,4790.7],[-369.3,4793.2],
         [-300.2,4788.6],[-296.1,4785.2],[-295.1,4780.5],[-280.3,4788.1],[-261.9,4785.5],
         [-238.3,4763.5],[-164.4,4682]],14.1);
+      both('Fo Tan footway',[[-471.1,4796.1],[-401.4,4857.2],[-390.3,4867],[-381.6,4874.7],
+        [-370.4,4884.7],[-369.3,4885.6],[-368.1,4886.7],[-367,4887.6],[-365.8,4886.3],
+        [-356.9,4876.2],[-341.5,4859.8],[-339.4,4857.4],[-339.4,4856.9],[-341.3,4854.4]],14.16,14.69);
+      both('Fo Tan bank',[[-390.3,4867],[-391.3,4867.9],[-392.1,4868.9],[-393.6,4870.3],
+        [-387.4,4879.3],[-430.1,4842.6]],13.97,14.16);
+      both('Ma On Shan bank south',[[1034.2,3659],[1032.5,3661.2],[1030.3,3661.6],[1025,3667.7],
+        [1020.5,3672.7],[1017.9,3675.6],[1007.2,3688.3],[972.5,3717.1],[933.5,3760.1],[924.6,3770],
+        [807.6,3900],[705.6,4013.5],[703.6,4016.2]],8.26,13.94);
+      both('Fo Tan opposite bank',[[-478.9,4788.9],[-452.3,4759.1],[-448.6,4762.7],[-444.2,4766.3]],14.16,14.16);
+      both('Twin Bridges northwest',[[892.4,3474.6],[882.7,3486],[862.4,3509.8],[867,3513.7],[873.7,3519.7]],14.8,15.90);
+      both('Shui Chong Street long leg',[[587.8,3231.4],[581.7,3222.7],[583.2,3221.4],[590.1,3214.4],[654.3,3147.8],
+        [727.5,3062.5],[732.1,3057],[743.3,3042.9],[755.7,3012.6]],13.97,14.1);
+      const tunnel=[[-31.11,3989.05],[-29.58,3996.28],[28.37,4045.27]];
+      both('Penfold Park access',[[-19.76,3965.8],[-15.63,3969.05],[-17.35,3971.89],...tunnel,
+        [29.41,4046.15],[40.75,4055.46],[46.02,4060.19],[40,4075],[56,4112],[54,4132],[95,4157]],15.1,14.05);
+      both('Tunnel lift doors',[[-35.1,3992.72],[-33.71,3990.77],...tunnel,
+        [31.04,4041.92],[32.13,4042.89],[33.66,4044.17]],9.96,9.96);
+      both('Park lift ramp',[[33.88,4043.86],[35.77,4045.51],[49.23,4056.5],
+        [46.02,4060.19],[52.63,4066.13]],12.79,14.07);
+      both('Racecourse lift',[[-35.62,3992.37],[-36.84,3993.79],[-60.12,4021.96],[-63.87,4018.42],
+        [-57.38,4010.57],[-32.77,3980.83],[-19.76,3965.8]],14.67,15.1);
+      // A height index can succeed even if a turf triangle spans a stair
+      // well. Check the rendered surfaces above each flight and the track.
+      const skins=['needle-hill-west-ridge','sha-tin-racecourse'].map(name=>mapRuntime.scene.getObjectByName(name));
+      for(const mesh of skins) mesh.updateWorldMatrix(true,false);
+      const ray=new T.Raycaster(), down=new T.Vector3(0,-1,0);
+      for(const [a,b] of [[[-17.35,3971.89],tunnel[0]],[[29.41,4046.15],[46.02,4060.19]],
+                          [[35.77,4045.51],[49.23,4056.5]]]) {
+        for(let j=1;j<12;j++) {
+          const sample=a.map((v,i)=>v+(b[i]-v)*j/12);
+          ray.set(pose(sample,21),down);
+          if(ray.intersectObjects(skins,false).length) throw Error('Covered well '+sample);
+        }
+      }
+      ray.set(pose([0,4021.29],21),down);
+      if(!ray.intersectObject(skins[1],false).length) throw Error('Missing racecourse over tunnel');
+      if(harbourStart(0,4021,5)) throw Error('Can enter the tunnel through the turf');
       both('Penfold Park',[[95,4157],[119,4161],[147,4148],[162,4128],[174,4090],
         [172,4066],[179,4052],[187,4050],[209,4066],[215,4053],
         [224,4048],[238,4046],[250,4028],[298,3972],[314,3965],
         [327,3975]],14.05);
       both('Tolo Highway',[[560.2,3270.8],[558.6,3261.3],[559.6,3257],[565.5,3246.8],[568.6,3241.9],
         [568.5,3239.1],[578.2,3226.6],[581.7,3222.7],[578.1,3216.2],[578.6,3212.5],[580.3,3210.5],
-        [612.2,3177.2],[648.9,3142.5],[650.9,3140.7],[620.9,3112],[622.2,3110.5],[655.6,3069.3],[658.4,3064.9]],14.1,14.15);
+        [612.2,3177.2],[648.9,3142.5],[650.9,3140.7],[620.9,3112],[622.2,3110.5],[655.6,3069.3],[658.4,3064.9]],15.16,17.10);
       both('Plover Cove passage',[[-3105.5,-1534.1],[-3100.3,-1529.2],[-3091.2,-1520.3],[-3082.2,-1519.6],
         [-3050.5,-1489.6],[-3042.6,-1482.1],[-3039.4,-1479.4]],4.14,4.14);
       both('Plover Cove Road',[[-3115.5,-1535.8],[-3104.3,-1524.9],[-3097,-1517.1],[-3050.7,-1473.3],[-3049.2,-1472]],4.2,4.2);
@@ -144,15 +183,54 @@ def verify_harbour_walks(page, press, mobile):
     }""")
     print('District walks passed', stats, 'steps, metres and local estate starts')
     lift = '#passage-card button:first-child'
-    for e, s in [(-3594.6, -1779.4), (-3595.1, -1736.8), (-3595.7, -1674.1)]:
+    for e, s, street in [(-3594.6, -1779.4, 6), (-3595.1, -1736.8, 4.65), (-3595.7, -1674.1, 5.12)]:
         page.evaluate("""([e,s])=>{
           const [x,z]=surveyToScene(e,s);
           cam.position.set(x,10.3*.55+walkEye(x,z),z); frame();
         }""", [e, s])
-        for label, h in [('Street level', 4.12), ('Footbridge', 10.3)]:
+        for label, h in [('Street level', street), ('Footbridge', 10.3)]:
             assert page.locator(lift).inner_text() == 'Lift to '+label
             press(lift)
             assert page.evaluate('h=>Math.abs(cam.position.y-(h+1.62)*.55)<.02', h)
     press('[data-mode="orbit"]')
-    page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
     print('Three Tai Po lift round trips passed')
+    page.evaluate("__explore.jumpTo('penfold-tunnel',{instant:true}); frame()")
+    press('[data-mode="walk"]')
+    press('#walk-preset')
+    # The terrain clamp also runs when the camera is moving. Exercise it at
+    # every step in both directions, including the turn at the stair foot.
+    page.evaluate("""()=>{
+      frame();
+      const path=[[-16.48,3971.41,15.16],[-31.11,3989.05,9.96],[-29.58,3996.28,9.96],
+        [28.37,4045.27,9.96],[29.41,4046.15,9.96],[40.75,4055.46,12.66],
+        [46.02,4060.19,14.05],[52.63,4066.13,14.07]];
+      state.stick.z=1;
+      for (const [e,s,h] of [...path.slice(1),...path.slice(0,-1).reverse()]) {
+        const [x,z]=surveyToScene(e,s);
+        const dx=x-cam.position.x,dz=z-cam.position.z,len=Math.hypot(dx,dz);
+        const n=Math.ceil(len/.08);
+        state.yaw=Math.atan2(dx,dz);
+        for(let i=0;i<n;i++) {
+          const y=cam.position.y;
+          stepWalk(len/n/3.4);
+          protectCamera();
+          if(Math.abs(cam.position.y-y)>.12) throw Error('Jump in tunnel '+cam.position.toArray());
+        }
+        if(Math.hypot(cam.position.x-x,cam.position.z-z)>.02 ||
+           Math.abs((cam.position.y-walkEye(x,z))/.55-h)>.2)
+          throw Error('Missed tunnel landing '+[e,s,h,cam.position.toArray()]);
+      }
+      state.stick.z=0;
+    }""")
+    for e, s, upper in [(-35.62, 3992.37, 14.67), (33.88, 4043.86, 12.79)]:
+        page.evaluate("""([e,s,h])=>{
+          const [x,z]=surveyToScene(e,s);
+          cam.position.set(x,h*.55+walkEye(x,z),z); frame();
+        }""", [e, s, upper])
+        for label, h in [('Tunnel', 9.96), ('Street level', upper)]:
+            assert page.locator(lift).inner_text() == 'Lift to '+label
+            press(lift)
+            assert page.evaluate('h=>{protectCamera();return Math.abs(cam.position.y-(h+1.62)*.55)<.02}', h)
+    press('[data-mode="orbit"]')
+    page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
+    print('Penfold Park tunnel, stairs and two lift round trips passed')

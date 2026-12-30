@@ -43,13 +43,20 @@ export function shaTinWalks({quad,paving,cell,bankLevel}) {
         const wall=(lo,hi,tint)=>quad(up(a[side],lo),up(a[side],hi),up(b[side],lo),up(b[side],hi),tint);
         if (lip) wall(-lip,0,stone);
         if (!rail || (mixed && j===ring.length-1)) continue;
-        wall(0,.2,0xc5c5ba);
-        wall(.53,.59,steel);
-        wall(1.05,1.15,steel);
+        const pickets=rail==='pickets', tint=pickets ? 0xc0c8c9 : steel;
+        wall(0,pickets ? .07 : .2,0xc5c5ba);
+        if (!pickets) wall(.53,.59,steel);
+        wall(1.05,1.15,tint);
         const n=Math.ceil(length/2.8);
         for(let i=0;i<n;i++) {
           const [x,y,z]=mix(a[side],b[side],i/n);
-          box(x,y+.57,z,.11,1.14,.11,0,steel);
+          box(x,y+.57,z,.11,1.14,.11,0,tint);
+          // Pale vertical bars on the two river crossings.
+          if (pickets) for(let k=1;k<6;k++) {
+            const bar=dt=>mix(a[side],b[side],(i+k/6)/n+dt/length);
+            const l=bar(-.021),r=bar(.021);
+            quad(l,r,up(l,1.07),up(r,1.07),tint);
+          }
         }
       }
     }
@@ -57,12 +64,19 @@ export function shaTinWalks({quad,paving,cell,bankLevel}) {
   // Short level treads with the same nosing height on screen and underfoot.
   function steps(a,b,n) {
     const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const halfRise=(b[2]-a[2])/(2*n);
+    const riser=(p,lo,hi)=>{
+      const edge=(k,y)=>[p[0]-k*Math.sin(angle),y,p[1]+k*Math.cos(angle)];
+      quad(edge(-1.45,lo),edge(1.45,lo),edge(-1.45,hi),edge(1.45,hi),stone);
+    };
     for(let i=0;i<n;i++) {
       const p=mix(a,b,i/n),q=mix(a,b,(i+1)/n);
-      q[2]=p[2]+(b[2]-a[2])/(2*n);
-      p[2]=q[2];
-      strip([p,q],2.9,i%2?stone:cream,0,{lip:1.8});
+      riser(p,p[2]-(i ? halfRise : 0),p[2]+halfRise);
+      p[2]+=halfRise;
+      q[2]=p[2];
+      strip([p,q],2.9,i%2?stone:cream,0,{lip:2.5});
     }
+    riser(b,b[2]-halfRise,b[2]);
     for (const k of [-1,1]) {
       const at=(p,y)=>[p[0]-k*1.38*Math.sin(angle),p[2]+y,p[1]+k*1.38*Math.cos(angle)];
       quad(at(a,.94),at(a,1.05),at(b,.94),at(b,1.05),steel);
@@ -77,87 +91,111 @@ export function shaTinWalks({quad,paving,cell,bankLevel}) {
     box(x+.43*Math.cos(a),y+4.54,z+.43*Math.sin(a),1.16,.18,.42,a,stripe);
   }
 
-  // The northern deck is for pedestrians. The red southern deck carries
-  // the shared route. The higher west-bank stairs arrive on different
-  // landings and the east-bank paths meet at the level of the cycleway.
+  // CEDD 2020 LiDAR gives nearly level ends on each bridge (7.16 mPD
+  // north and 6.97 south). Shift the datum linearly across the water
+  // between our differently raised banks, without adding a false arch.
+  // Leave a flush landing at the shared eastern junction.
   function crossing(a,b,width,color) {
     const line=Array.from({length:33},(_,i)=>{
       const p=mix(a,b,i/32);
-      p[2]+=2.6*Math.sin(Math.PI*i/32);
-      if (i===31) p[2]=b[2]; // Flush landing along the east-bank walk.
+      p[2]=a[2]+(b[2]-a[2])*Math.min(1,i/31);
       return p;
     });
-    strip(line,width,color,null,{rail:true,lip:1.15,mixed:color===cycle});
+    strip(line,width,color,null,{rail:'pickets',lip:1.15,mixed:color===cycle});
     const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
     for(let i=4;i<32;i+=4) {
       const [x,z,h]=line[i];
       box(x,h-1.2,z,3,.68,width*.95,angle,stone);
       box(x,h*.5-1,z,2,h,width*.56,angle,stone);
-      lamp(x+width*.48*Math.sin(angle),h,z-width*.48*Math.cos(angle),angle+Math.PI/2);
+      if (color!==cycle) lamp(x+width*.48*Math.sin(angle),h,z-width*.48*Math.cos(angle),angle+Math.PI/2);
     }
   }
-  crossing([873.7,3519.7,15.35],[1031.7,3656.8,4.44],6.6,stone);
-  crossing([862,3534.6,14.5],[1019.6,3675.1,4.44],4.7,cycle);
-  strip([[892.4,3474.6,13.94],[862.4,3509.8,15.35]],3.25,cream,null,{lip:2});
-  strip([[862.4,3509.8],[867,3513.7],[873.7,3519.7]],4.4,stone,15.35,{lip:2});
-  strip([[867,3513.7],[863.6,3517.8]],3,cream,15.35,{lip:2});
-  steps([857.1,3524.9,14.5],[863.6,3517.8,15.35],6);
-  strip([[854.5,3527.5],[855.4,3526.9],[857.1,3524.9]],3,cream,14.5,{lip:1});
-  strip([[858.9,3535.5],[860.8,3533.6]],3,stone,14.5,{lip:1});
-  steps([855.4,3539.9,13.94],[858.9,3535.5,14.5],4);
-  strip([[853.2,3544.5],[855.4,3539.9]],3,cream,13.94,{lip:.36});
+  const northWest=15.90,southWest=15.73,northEast=8.26,southEast=8.10;
+  crossing([873.7,3519.7,northWest],[1031.7,3656.8,northEast],6.6,stone);
+  crossing([862,3534.6,southWest],[1019.6,3675.1,southEast],4.7,cycle);
+  strip([[892.4,3474.6,14.8],[882.7,3486,15.08],[862.4,3509.8,15.12]],3.25,cream,null,{lip:2});
+  strip([[862.4,3509.8,15.12],[864,3511.2,15.12],[867,3513.7,15.83],[873.7,3519.7,northWest]],4.4,stone,null,{lip:2.5});
+  strip([[867,3513.7],[863.6,3517.8]],3,cream,15.83,{lip:2.5});
+  // The northern step is under trees. Only a short stair segment is
+  // mapped, unlike the flight up from the lower west-bank footway.
+  steps([862.3,3519.2,southWest],[863.6,3517.8,15.83],1);
+  strip([[854.5,3527.5],[855.4,3526.9],[857.1,3524.9],[862.3,3519.2]],3,cream,southWest,{lip:2.5});
+  strip([[857.5,3537.3,15.66],[858.9,3535.5,15.69],[860.8,3533.6,southWest]],3,stone,null,{lip:2.5});
+  steps([855.4,3539.9,14.36],[857.5,3537.3,15.66],8);
+  strip([[853.2,3544.5,14.2],[855.4,3539.9,14.36]],3,cream,null,{lip:.9});
 
   // West-bank trail. The two alignments diverge near the stables and
   // wrap the Fo Tan nullah at the south end of the sports institute.
-  strip([[-341.3,4854.4,14.16],[-339.4,4856.9],[-327.2,4868.9],[-318.7,4869.2],[-314.1,4863.9],
+  strip([[-341.3,4854.4,14.69],[-339.4,4856.9,14.69],[-337.7,4858.6,14.68],[-327.2,4868.9,13.98],
+    [-318.7,4869.2,13.96],[-314.1,4863.9],
     [111.9,4378.5],[115.5,4373.1],[133.2,4355.5],[137.7,4356.2],[142.9,4352],[587.9,3845.7],
-    [796.2,3607.4],[847.8,3550.4],[853.2,3544.5]],3.25,cream,13.94,{lip:.38});
-  strip([[-338.5,4853.1],[-308.4,4854.2],[-176.3,4698.5],[116.4,4365.9],[125.5,4358.2],
+    [796.2,3607.4],[847.8,3550.4],[853.2,3544.5,14.2]],3.25,cream,13.94,{lip:.9});
+  strip([[-338.5,4853.1,14.66],[-308.4,4854.2],[-176.3,4698.5],[116.4,4365.9],[125.5,4358.2],
     [132.7,4352.7],[136,4351.5],[138.4,4351.4],[142.5,4348.5],[144.1,4346.7],[840.7,3554.3],
-    [845.3,3548.5],[849.3,3543.5],[851.4,3540.6],[851.8,3539.4],[850.5,3534.6],[848.9,3532.8],
-    [836.9,3522],[835.4,3518.7],[835.5,3517.4],[838.1,3513]],3.6,cycle,13.9,{draw:quad,dash:true,lip:.3});
+    [845.3,3548.5,14],[849.3,3543.5,14.18],[851.4,3540.6,14.34],[851.8,3539.4,14.43],
+    [850.5,3534.6,14.78],[848.9,3532.8,14.94],[836.9,3522,15.53],[835.4,3518.7,15.57],
+    [835.5,3517.4,15.59],[838.1,3513,15.58]],3.6,cycle,13.9,{draw:quad,dash:true,lip:2.3});
   for(let i=0;i<33;i++) lamp(825-i*30.76,13.73,3564+i*35,.72);
 
   // Route to Shui Chong Street, separate from the fenced works driveway.
-  strip([[862,3534.6,14.5],[860.8,3533.6,14.5],[854.5,3527.5,14.5],[838.1,3513,14.15],
-    [812.6,3490.8,14],[810.8,3489.2,14],[571.1,3279.8,14],[562.1,3272.6,14],[560.2,3270.8,14]],
-    4.25,cycle,null,{lip:1,dash:true});
-  strip([[560.2,3270.8],[558.6,3261.3],[559.6,3257],[565.5,3246.8],[568.6,3241.9],
-    [568.5,3239.1],[578.2,3226.6]],2.7,cream,14.1,{lip:.6});
-  strip([[560.2,3270.8],[552.7,3274.8]],2.4,cream,14.1,{lip:.6});
+  // The clear west-bank footway reads 5.20 mPD at 13.94 in this model.
+  // Retain that +8.74 m translation through to the highway overpass.
+  strip([[862,3534.6,southWest],[860.8,3533.6,southWest],[854.5,3527.5,15.7],[838.1,3513,15.61],
+    [812.6,3490.8,15.6],[810.8,3489.2,15.6],[747.5,3433.9,15.63],[684.3,3378.7,15.14],
+    [638.1,3337.7,15.08],[571.1,3279.8,15.14],[562.1,3272.6,15.16],[560.2,3270.8,15.16]],
+    4.25,cycle,null,{lip:2.5,dash:true});
+  strip([[560.2,3270.8,15.16],[558.6,3261.3,15.06],[559.6,3257,14.98],[565.5,3246.8,14.64],
+    [568.6,3241.9,14.47],[568.5,3239.1,14.45],[578.2,3226.6,14.36]],2.7,cream,null,{lip:2});
+  strip([[560.2,3270.8],[552.7,3274.8]],2.4,cream,15.16,{lip:2});
 
-  // The western branch crosses both carriageways of Tolo Highway
-  // between the works and East Rail. Follow the opposing access ramps.
-  strip([[578.2,3226.6],[581.7,3222.7],[583.2,3221.4],[590.1,3214.4],[727.5,3062.5],
-    [732.1,3057],[743.3,3042.9],[755.7,3012.6]],4.6,cycle,14.1,{mixed:true,lip:.7});
-  strip([[587.8,3231.4,13.97],[581.7,3222.7],[578.1,3216.2],[578.6,3212.5],[580.3,3210.5],[612.2,3177.2]],
-    3,cream,14.15,{lip:.7});
-  strip([[612.2,3177.2,14.15],[650.9,3140.7,20.95],
-    [620.9,3112,20.95],[655.6,3069.3,14.15]],
+  // Tolo Highway. The southeast ramp already rises beside Shui Chong
+  // Street, well before it clears the trees at (612,3177). The crossing
+  // falls towards East Rail, then the northwest ramp resumes the descent.
+  strip([[578.2,3226.6,14.36],[581.7,3222.7,14.37],[583.2,3221.4,14.41],[590.1,3214.4,14.7],
+    [654.3,3147.8,15.6],[727.5,3062.5,14.79],[732.1,3057,14.7],[743.3,3042.9,14.52],
+    [755.7,3012.6,14.1]],4.6,cycle,null,{mixed:true,lip:2.4});
+  strip([[587.8,3231.4,13.97],[586.3,3229.3,13.99],[583.3,3225,14.36],
+    [581.7,3222.7,14.37],[580.4,3220.3,14.39],[578.1,3216.2,14.94],
+    [578.6,3212.5,15.23],[580.3,3210.5,15.36]],3,cream,null,{lip:2});
+  const high=23.26,low=21.62;
+  strip([[580.3,3210.5,15.36],[612.2,3177.2,19.2],[649.3,3142.2,23.23],[650.9,3140.7,high],
+    [648.7,3138.6,23.2],[637.9,3128.3,22.64],[623,3114,21.74],[620.9,3112,low],
+    [622.3,3110.3,21.6],[639.8,3088.7,19.49],[655.6,3069.3,17.49]],
     3.7,stone,null,{rail:true,lip:.92});
-  for(const [e,z] of [[649.2,3141.3],[621.8,3112.3]]) {
-    box(e,16.56,z,2.75,7.4,1.3,.76,stone);
-    box(e,19.85,z,3.7,.46,2.5,.76,stone);
+  for(const [e,z,h] of [[598,3192,17.48],[617,3172.7,19.72],[634,3156.6,21.62],
+    [649.2,3141.3,high],[621.8,3112.3,low],[635,3094.7,20.06],[651.2,3074.7,18.05]]) {
+    box(e,(h+12.3)/2,z,2.75,h-14.3,1.3,.76,stone);
+    box(e,h-1.1,z,3.7,.46,2.5,.76,stone);
   }
-  strip([[655.6,3069.3],[658.4,3064.9]],2.7,cream,14.15,{lip:.7});
-  strip([[658.4,3064.9],[668.1,3046],[675.6,3028.2]],3.1,cycle,14.12,{draw:quad,dash:true,lip:.7});
+  strip([[655.6,3069.3,17.49],[658.4,3064.9,17.1]],2.7,cream,null,{lip:4.2});
+  strip([[658.4,3064.9,17.1],[668.1,3046,15.55],[675.6,3028.2,14.12]],3.1,cycle,null,
+    {draw:quad,dash:true,lip:4.2});
 
-  // East bank. Carry the promenade into Tai Shui Hang at the shared
-  // survey node on the older Ma On Shan paving. Sample every grade break.
-  const east=s=>bankLevel(s,1)+.44;
+  // Interpolate the eastern ramps for both adjacent paths. The two
+  // landing levels are only 16 cm apart. Blend back into the existing
+  // Tai Shui Hang paving at (1433.2, 3208.8).
+  const profile=[[3208.8,4.44],[3472,5.88],[3580.7,6.39],[3622.8,6.61],
+    [3649.2,8.1],[3654.8,northEast],[3661.6,northEast],[3670.4,southEast],
+    [3680.7,southEast],[3688.3,7.69],[3717.1,4.7],[3721.6,4.44]];
+  function east(s) {
+    if (s<=profile[0][0] || s>=profile.at(-1)[0]) return bankLevel(s,1)+.44;
+    const i=profile.findIndex(([z])=>s<z);
+    const [z,h]=profile[i-1],[t,y]=profile[i];
+    return h+(y-h)*(s-z)/(t-z);
+  }
   strip([[703.6,4016.2],[705.6,4013.5],[807.6,3900],[924.6,3770],[933.5,3760.1],
-    [972.5,3717.1],[1007.2,3688.3],[1017.9,3675.6],[1020.5,3672.7],[1025,3667.7],
-    [1030.3,3661.6],[1032.5,3661.2],[1034.2,3659],[1038,3654.8],[1039.8,3649.2],
-    [1057.4,3627.9],[1061.6,3622.8],[1099.5,3580.7],[1196.8,3472],[1332.3,3321.7],
-    [1347.6,3304.6],[1433.2,3208.8]],3.3,cream,east,{lip:.3});
-  strip([[1031.7,3656.8],[1034.2,3659],[1032.5,3661.2]],4.6,stone,4.44,{lip:.3});
+    [968.4,3721.6],[972.5,3717.1],[1007.2,3688.3],[1013.6,3680.7],[1017.9,3675.6],
+    [1020.5,3672.7],[1025,3667.7],[1030.3,3661.6],[1032.5,3661.2],[1034.2,3659],
+    [1038,3654.8],[1039.8,3649.2],[1057.4,3627.9],[1061.6,3622.8],[1099.5,3580.7],
+    [1196.8,3472],[1332.3,3321.7],[1347.6,3304.6],[1433.2,3208.8]],3.3,cream,east,{lip:4.5});
+  strip([[1031.7,3656.8],[1034.2,3659],[1032.5,3661.2]],4.6,stone,northEast,{lip:4.5});
   strip([[1019.6,3675.1],[1017.8,3673.3],[1017.1,3670.7],[1020.1,3670.9],
-    [1022.7,3670.4]],2.7,cream,4.44,{lip:.45});
+    [1022.7,3670.4]],2.7,cream,southEast,{lip:4.5});
   strip([[706.5,4018.2],[813,3900],[929.4,3770],[974,3720.3],[976.9,3717.6],
     [1009.7,3690.8],[1021.8,3677.2],[1027.9,3670.1],[1033.2,3664],[1032.5,3661.2],
     [1038,3654.8],[1043.2,3652.7],[1070,3617.9],[1100.2,3584],[1215.4,3456.3]],
-    3.6,cycle,s=>east(s)-.035,{draw:quad,dash:true,lip:.33});
-  for(let i=0;i<10;i++) lamp(1056+i*35.1,4.22,3635-i*39,3.8);
+    3.6,cycle,s=>east(s)-.035,{draw:quad,dash:true,lip:4.5});
+  for(let i=0;i<10;i++) lamp(1056+i*35.1,east(3635-i*39)-.22,3635-i*39,3.8);
 
   // Stable Block 20 (556471706). Two pitched wings form an L beside
   // the steep west stairs. Small openings beneath the pale hip roofs.
@@ -188,12 +226,13 @@ export function shaTinWalks({quad,paving,cell,bankLevel}) {
 // institute gate, then into the drive along the front of the pool.
 function sportsAccess({strip,lamp,box,quad,cell}) {
   const road=(line,width=5.8)=>strip(line,width,asphalt,14.1,{lip:.68,dash:width>5});
-  const path=line=>strip(line,2.7,cream,14.16,{lip:.75});
+  const path=line=>strip(line,2.7,cream,14.16,{lip:1.5});
   // The canal is represented by a water inset and parallel wall caps
   // on the raised terrain. Stop it behind the river mouth retaining wall.
-  const canal=[[-558,4692.6],[-466,4774],[-334.2,4890.7]];
-  strip(canal,40,0xb3a58e,13.79,{draw:quad});
-  strip(canal,36.6,0x32616a,13.84,{draw:quad});
+  // The masked water in 7SE6D spans ~26 m. Keep both banks dry.
+  const canal=[[-557,4691.4],[-465,4772.8],[-333.2,4889.5]];
+  strip(canal,29.5,0xb3a58e,13.79,{draw:quad});
+  strip(canal,26.5,0x32616a,13.84,{draw:quad});
   // Follow both arms of the Yuen Wo Road loop back to the existing
   // junction. The public pavement follows the inside of the west bend.
   road([[-492.2,4811.3],[-473.9,4811.6],[-434.1,4846.9],[-427.8,4852.4],[-398.6,4877.6],
@@ -210,16 +249,32 @@ function sportsAccess({strip,lamp,box,quad,cell}) {
     [-491.7,4818.5],[-489,4816.4],[-485.9,4815.2],[-482.4,4814.7],[-476.1,4816.6],
     [-437.8,4850.9],[-399.6,4883.4]]);
   path([[-437.8,4850.9],[-430.1,4842.6]]);
-  // Separate cycle crossing towards the sports institute.
-  strip([[-367.8,4883.5],[-343.9,4856.5],[-338.5,4853.1]],3.5,cycle,14.03,
-    {draw:quad,dash:true,lip:.49});
+  // Two crossings at the river mouth. LandsD 150027304 gives a
+  // pedestrian deck alongside the cycle lane, 0.7 m higher than the
+  // institute drive. Keep the rail clear of both corner entrances.
+  strip([[-367.8,4883.5,14.79],[-343.9,4856.5,14.8],[-338.5,4853.1,14.66]],
+    3.5,cycle,null,{draw:quad,dash:true,lip:1.2});
+  path([[-471.1,4796.1],[-401.4,4857.2,13.97],[-390.3,4867,13.97],
+    [-381.6,4874.7,13.97],[-370.4,4884.7,14.77],[-369.3,4885.6,14.82],
+    [-368.1,4886.7,14.82],[-367,4887.6,14.84],[-365.8,4886.3,14.85]]);
+  strip([[-365.8,4886.3,14.85],[-356.9,4876.2,14.89],[-341.5,4859.8,14.84]],
+    2.3,cream,null,{rail:true,lip:1.2});
+  path([[-341.5,4859.8,14.84],[-339.4,4857.4,14.72],[-339.4,4856.9,14.69]]);
+  path([[-390.3,4867,13.97],[-391.3,4867.9,14],[-392.1,4868.9,14.09],
+    [-393.6,4870.3],[-387.4,4879.3]]);
   road([[-473.9,4811.6],[-475.5,4808.4],[-477.6,4798.5],[-475.5,4792.2],[-448.6,4762.7],[-446.9,4760.6]],6.8);
   for (const [a,b] of [
     [[-471.1,4796.1],[-444.2,4766.3]],
     [[-478.9,4788.9],[-452.3,4759.1]],
-  ]) strip([a,b],2.25,cream,14.16,{rail:true,lip:1.1});
-  path([[-452.3,4759.1],[-448.6,4762.7],[-444.2,4766.3],[-438.7,4767.5],[-434.2,4771.6],
-    [-344.7,4851.2],[-341.3,4854.4]]);
+  ]) {
+    // Stop the rail short of the turn onto the canal-side footways.
+    const p=mix(a,b,.07),q=mix(a,b,.93);
+    strip([a,p],2.25,cream,14.16,{lip:1.1});
+    strip([p,q],2.25,cream,14.16,{rail:true,lip:1.1});
+    strip([q,b],2.25,cream,14.16,{lip:1.1});
+  }
+  path([[-452.3,4759.1],[-448.6,4762.7],[-444.2,4766.3],[-438.7,4767.5,14.07],[-434.2,4771.6,13.96],
+    [-350.5,4846,13.94],[-344.7,4851.2,14.51],[-341.3,4854.4,14.69]]);
   path([[-478.9,4788.9],[-487.8,4798.9],[-472.7,4801.9],[-471.1,4796.1]]);
   path([[-472.7,4801.9],[-472,4805.6],[-469,4809.4],[-430.1,4842.6],[-387.4,4879.3]]);
   road([[-446.9,4760.6],[-441.4,4758.2],[-419.4,4734.7],[-411.9,4721.7]],3.8);
@@ -256,8 +311,7 @@ function sportsAccess({strip,lamp,box,quad,cell}) {
 }
 
 // Inside the horse track, keep to the park service loop and paved paths.
-// A separate entrance is necessary as the public access tunnel runs below
-// the track and cannot be reached by walking across the race surface.
+// The western path meets the head of the subway in penfold-tunnel.js.
 function penfold({strip,box,cell}) {
   strip([[334.8,3709.3],[355.1,3703.7],[374,3701.9],[393.6,3703.3],[408.4,3706.7],[423.5,3714.4],
     [435.9,3723.9],[446.3,3737.1],[452.9,3750.8],[456.5,3766.3],[458.3,3798.5],[454.6,3821.8],
@@ -265,7 +319,7 @@ function penfold({strip,box,cell}) {
     [116.7,4196],[95.3,4196],[78.7,4193.3],[58.5,4185],[38.5,4169.8],[26.8,4152],[18.6,4136.4],
     [13.9,4109.9],[14.9,4090.9],[17.7,4078.9],[21.7,4069.3]],5,0x8d8677,14.11);
   // Walks at both ends of the lawn meet the trackside lane.
-  strip([[35,4046],[32,4048.9],[21.7,4069.3]],3.3,0xe0cbab,14.09);
+  strip([[46.02,4060.19],[43,4064.9],[21.7,4069.3]],3.3,0xe0cbab,14.09);
   strip([[355,3721],[345.3,3714.4],[334.8,3709.3]],3,0xe0cbab,14.09);
   for(const [x,z,a] of [[87,4176,-.1],[123,4176,-.04],[216,4081,-.76],[257,4048,-.7],
     [275,3962,2.2],[155,4016,2.1],[169,4091,-1.2],[329,3969,-.85],[90,4132,.4]]) {

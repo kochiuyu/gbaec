@@ -1,20 +1,40 @@
 // The covered crossing at Tai Po Centre spans Tai Po Tai Wo Road and
 // Lam Tsuen River. Positions are in survey metres. See TOLO.md.
-const top=10.3, pavement=4.12;
+// Hold the local deck datum. LandsD's three lift rises differ by up to
+// 1.35 m. Do not use the flat town mesh as a landing inside the shafts.
+const top=10.3;
+const clamp=t=>Math.max(0,Math.min(1,t));
 const lifts=[
-  [-3594.6,-1779.4,-1],
+  [-3594.6,-1779.4,-1,6,15.6],
   // Set the shaft against the south edge of the riverside pavement.
-  [-3595.1,-1736.8,1],
-  [-3595.7,-1674.1,-1],
-].map(([e,s,out])=>{
-  const stops=[{name:'Street level',h:pavement},{name:'Footbridge',h:top}];
+  [-3595.1,-1736.8,1,4.65,15.6],
+  [-3595.7,-1674.1,-1,5.12,16.3],
+].map(([e,s,out,lower,cap])=>{
+  const stops=[{name:'Street level',h:lower},{name:'Footbridge',h:top}];
   for (const stop of stops) {
     stop.title='Footbridge lift';
     stop.arrival={e,s,h:stop.h,de:stop.h===top ? -1 : out,ds:0,pitch:-.12};
     stop.targets=stops.filter(other=>other!==stop);
   }
-  return {e,s,out,stops};
+  return {e,s,out,lower,cap,stops};
 });
+
+// Tie the lift doors and stair feet into their respective bank walks,
+// tapering onto the town mesh outside the measured landings.
+export function centrePavement(e,s) {
+  const i=s<-1760?0:s<-1700?1:2;
+  const fade=(d,r,run)=>clamp(1-(Math.abs(d)-r)/run);
+  const weight=i===0 ? fade(e+3599.25,6.45,12)
+    : i===1 ? fade(e+3595.1,5,8)
+    : fade(e+3592,5.5,11)*fade(s+1669.3,7.5,4.8);
+  return 4.12+(lifts[i].lower-4.12)*weight;
+}
+
+// Exposed roof profile in CEDD 7NW9B. The visible canopy and the
+// selection ray must agree even when the camera looks along the roof.
+export function centreRoof(s) {
+  return 13.84+.61*clamp((s+1787)/65)-.18*clamp((s+1687)/23);
+}
 
 export function centreLift(e,s,h) {
   if (e < -3597 || e > -3593) return;
@@ -32,13 +52,14 @@ const stairs=[
 ];
 const north=[-3599.4,-1789.1], south=[-3601.1,-1664.4];
 const axis=z=>north[0]+(south[0]-north[0])*(z-north[1])/(south[1]-north[1]);
-const cream=0xf4eddd, stone=0xd9cbb0, edge=0xafa695, steel=0x47606c, windowBlue=0x69929c;
+const cream=0xf4eddd, stone=0xd9cbb0, edge=0xafa695, steel=0x303c42, windowBlue=0x69929c;
 
-export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing}) {
+export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing,approach}) {
   const box=(x,z,w,d,base,h,c)=>slab(deck,rectangle(x,z,w,d,0),base,base+h,c);
   const tube=(a,b,y,w,c)=>beam([a[0],y,a[1]],[b[0],y,b[1]],w,c);
   const post=(x,z,base,h,w,c)=>beam([x,base,z],[x,base+h,z],w,c);
-  const link=(line,r,y)=>strip(deck,line,-r,r,()=>y,stone,true);
+  const link=(line,r,y)=>y==null ? approach(line,r,centrePavement,stone)
+    : strip(deck,line,-r,r,()=>y,stone,true);
   function run(a,b,y1,y2,r,steps,enter,leave) {
     const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
     const p=(t,u,h)=>[a[0]+dx*t-u*dz/len,a[1]+dz*t+u*dx/len,h];
@@ -69,7 +90,7 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
       for(let j=0;j<=count;j++) {
         const t=start+(end-start)*j/count;
         const [x,z,h]=p(t,side,y1+(y2-y1)*t);
-        post(x,z,h,3.08,.11,cream);
+        post(x,z,h,3.08,.11,0xb04c37);
       }
     }
   }
@@ -78,42 +99,69 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
   const rect=rectangle(axis(mid),mid,south[1]-north[1],5.2,Math.atan2(south[1]-north[1],south[0]-north[0]));
   slab(deck,rect,top-.68,top,stone,edge);
   link([north,south],2.36,top);
-  const roof=rectangle(axis(mid),mid,125.1,5.8,Math.atan2(south[1]-north[1],south[0]-north[0]));
-  slab(deck,roof,top+3.1,top+3.42,cream);
-  deck.face(roof,top+3.08,cream);
+  const joints=[north[1]-.2,-1787,-1722,-1687,south[1]+.2];
+  for(let i=1;i<joints.length;i++) {
+    const a=joints[i-1],b=joints[i];
+    const p=(s,d,h=0)=>[axis(s)+d,s,centreRoof(s)+h];
+    const roof=[p(a,-2.9),p(a,2.9),p(b,2.9),p(b,-2.9)];
+    slab(deck,roof,-.49,0,cream,edge);
+    deck.face(roof,-.49,cream);
+    for(const d of [-2.49,2.49]) {
+      beam([axis(a)+d,centreRoof(a)-.51,a],[axis(b)+d,centreRoof(b)-.51,b],.23,cream);
+    }
+  }
+  for(let s=north[1]+3;s<south[1];s+=4.6) {
+    tube([axis(s)-1.6,s],[axis(s)-.23,s],centreRoof(s)-.56,.1,0xfff9ef);
+  }
   for(const side of [-1,1]) {
     const exits=side===-1?[-1775.1,-1742.4]:[...lifts.map(l=>l.s),-1670.3];
     const portal=z=>[axis(z)+side*2.49,z];
     let start=north[1];
     for(const end of [...exits.map(z=>z-1.31),south[1]]) {
       if(end>start) {
-        const n=Math.ceil((end-start)/2.7);
-        for(let i=0;i<=n;i++) post(...portal(start+(end-start)*i/n),top,3.12,.13,cream);
-        for(const y of [.5,1.1]) tube(portal(start),portal(end),top+y,.1,steel);
+        const n=Math.ceil((end-start)/4.6);
+        for(let i=0;i<=n;i++) {
+          const s=start+(end-start)*i/n;
+          post(...portal(s),top,centreRoof(s)-top-.43,.17,0xb04c37);
+        }
+        for(let s=start+.28;s<end-.15;s+=.28) post(...portal(s),top,1.1,.034,steel);
+        for(const y of [.14,1.1]) tube(portal(start),portal(end),top+y,.1,steel);
       }
       start=end+2.62;
     }
-    tube(portal(north[1]),portal(south[1]),top+3.03,.25,cream);
   }
-  for(const z of [-1787,-1747,-1722,-1697,-1667]) post(axis(z),z,-.3,top-.37,1.32,edge);
+  for(const z of [-1787,-1747,-1667]) post(axis(z),z,-.3,top-.37,1.32,edge);
+  for(const z of [-1722,-1697]) {
+    for(const d of [-2.7,2.7]) post(axis(z)+d,z,-.3,centreRoof(z)-.5,.66,cream);
+    box(axis(z),z,6.42,1.18,top-1.31,.66,cream);
+    box(axis(z),z,6.42,.77,centreRoof(z)-.85,.46,cream);
+  }
   tube([axis(south[1])-2.49,south[1]],[axis(south[1])+2.49,south[1]],top+1.1,.11,steel);
 
   for(const [e,s] of [stairs[0][3],stairs[1][3]]) {
-    link([[e,s],[e,s<-1750?-1784.5:-1739.3]],1.17,pavement);
+    link([[e,s],[e,s<-1750?-1784.5:-1739.3]],1.17);
   }
-  link([[-3588.3,-1662.2],[-3591,-1661],[-3599,-1661],[-3601.1,-1657.2]],1.07,pavement);
-  link([[-3591,-1661],[-3584.3,-1660.3]],1.06,pavement);
+  link([[-3588.3,-1662.2],[-3591,-1661],[-3599,-1661],[-3601.1,-1657.2]],1.07);
+  link([[-3591,-1661],[-3584.3,-1660.3]],1.06);
   // Three exits. The inner stair on the south bank turns through 45
   // degrees midway down. A level pad covers each change in direction.
   stairs.forEach(([a,b,c,d],i)=>{
-    const h=(top+pavement)/2, side=i===2?1:-1;
+    const h=[8.28,8.01,8.44][i], side=i===2?1:-1;
+    const pavement=lifts[i].lower;
     const start=[axis(a[1])+side*2.5,a[1]];
     link([a,start],1.16,top);
-    const bend=i===2?h-1.42:h;
+    const bend=i===2?6.75:h;
     const turn=i===1?-1:1;
-    run(start,b,top,h,1.13,18,0,turn);
-    run(b,c,h,bend,1.13,i===2?9:0,turn,turn);
-    run(c,d,bend,pavement,1.13,i===2?10:18,turn,-1);
+    const steps=rise=>Math.ceil(rise/.166);
+    run(start,b,top,h,1.13,steps(top-h),0,turn);
+    run(b,c,h,bend,1.13,steps(h-bend),turn,turn);
+    // A second, short change in level connects the middle return
+    // flight to the riverbank beside the lift (route 160023754).
+    if(i===1) {
+      const foot=[-3604.83,-1736.6];
+      run(c,foot,bend,6,1.13,steps(bend-6),turn,0);
+      run(foot,d,6,pavement,1.13,steps(6-pavement),0,-1);
+    } else run(c,d,bend,pavement,1.13,steps(bend-pavement),turn,-1);
     for(const [p,y] of [[b,h],[c,bend],[d,pavement]]) {
       const square=rectangle(...p,2.25,2.25,0);
       slab(deck,square,y-.35,y-.01,stone,edge);
@@ -124,23 +172,23 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
       }
     }
   });
-  for(const {e,s,out} of lifts) {
+  for(const {e,s,out,lower,cap} of lifts) {
     // Recess the cabin walls beyond the standing area. The middle
     // ground-floor door faces east, the other doors face west.
     link([[axis(s),s],[e,s]],1.03,top);
     const door=[e+out*2.4,s];
-    link([[e,s],door],1.03,pavement);
-    link([door,[e+out*3.6,s],out===1?[-3588.9,-1739.3]:[e+out*4,s]],1.03,pavement);
+    link([[e,s],door],1.03);
+    link([door,[e+out*3.6,s],out===1?[-3588.9,-1739.3]:[e+out*4,s]],1.03);
     for(const sign of [-1,1]) {
-      box(e,s+sign*1.25,2.74,.17,4,10.5,windowBlue);
-      for(const end of [-1,1]) post(e+end*1.27,s+sign*1.23,4,10.52,.2,cream);
+      box(e,s+sign*1.25,2.74,.17,4,cap-4.2,windowBlue);
+      for(const end of [-1,1]) post(e+end*1.27,s+sign*1.23,4,cap-4.16,.2,cream);
     }
-    box(e-out*1.29,s,.12,2.5,4,2.73,steel);
+    box(e-out*1.29,s,.12,2.5,lower,2.73,steel);
     box(e+1.29,s,.12,2.5,top,2.83,steel);
-    box(e,s,2.68,2.62,6.76,top-6.78,windowBlue);
-    box(e,s,3,2.95,top+2.8,1.45,cream);
-    box(e,s,2.81,2.74,top+3.96,.36,edge);
-    for(const y of [pavement,top]) {
+    box(e,s,2.68,2.62,lower+2.73,top-lower-2.76,windowBlue);
+    box(e,s,3,2.95,top+2.8,cap-top-3,cream);
+    box(e,s,2.81,2.74,cap-.2,.2,edge);
+    for(const y of [lower,top]) {
       box(e,s,2.54,2.47,y-.14,.13,edge);
       landing(rectangle(e,s,2.22,2.24,0),y);
     }

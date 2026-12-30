@@ -48,6 +48,7 @@ export const harbourViews = [
 export const districtViews = [
   view('pak-shek-kok-east','Pak Shek Kok Waterfront',[600,190,325],[238,500,13],30,1050,[331.2,502.6],48),
   view('twin-bridges','Twin Bridges',[1055,3400,207],[953,3588,12],27,1230,[873.7,3519.7,5],53),
+  view('penfold-tunnel','Penfold Park Access Tunnel',[-74,4029,68],[-25,3983,13],19,390,[-16.46,3971.42,2,15.16],47),
   view('penfold-park','Penfold Park',[411,4378,305],[129,4180,12],49,1280,[129,4180,12],50),
   view('hong-kong-sports-institute','Hong Kong Sports Institute',[-88,4964,236],[-303,4750,16],54,1100,[-271.1,4786.8,7],50),
   view('tai-po-centre-bridge','Tai Po Centre Footbridge',[-3478,-1615,100],[-3600,-1720,7],20,537,[-3600,-1760,3,10.3],45),

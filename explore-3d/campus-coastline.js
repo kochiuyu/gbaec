@@ -902,7 +902,10 @@ function westCoastXAtZ(shoreByZ, z) {
 
 function buildUnifiedWater(shoreScene, farShores) {
   const shoreByZ = shoreScene.map((p) => p.slice()).sort((a, b) => a[1] - b[1]);
-  const minX = -2800;
+  // The Lam Tsuen River continues upstream past Kwong Fuk Bridge to
+  // survey east -4654. Extend only those rows under the mapped channel,
+  // keeping the existing 12-unit grid alignment elsewhere.
+  const minX = -2944;
   const maxX = 6400;
   const minZ = -5200;
   const maxZ = 4200;
@@ -930,10 +933,12 @@ function buildUnifiedWater(shoreScene, farShores) {
   const zSouth = shoreByZ[shoreByZ.length - 1][1];
 
   const pakSouth = surveyToScene(0, 950)[1];
+  const upstreamNorth = surveyToScene(0, -1682)[1] - 2 * step;
+  const upstreamSouth = surveyToScene(0, -1522)[1] + 2 * step;
   for (let j = 0; j < rows; j++) {
     const z = minZ + j * step;
     const northBank = z >= zNorth - step && z <= pakSouth;
-    const coastX = westCoastXAtZ(shoreByZ, z);
+    const coastX = z >= upstreamNorth && z <= upstreamSouth ? minX : westCoastXAtZ(shoreByZ, z);
     // All vertices in a row use the same shoreline and tint bounds.
     const followCoast = !northBank && z >= zNorth && z <= zSouth;
     const firstX = minX + Math.ceil((coastX - 24 - minX) / step) * step;
