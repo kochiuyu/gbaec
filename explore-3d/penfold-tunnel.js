@@ -30,7 +30,7 @@ export function penfoldLift(e,z,h) {
 // Remove only the staircase wells from the two ground skins. The race
 // surfaces between them must still be visible from the stands. Clip each
 // intersected triangle in local coordinates, preserving winding and colour.
-const wells=[[-8.65,-3.45,-26.52,-4.53],[77.25,99,-6.4,2.1]];
+const wells=[[-9.35,-4.15,-26.52,-4.53],[77.25,99,-6.4,2.1]];
 export function openPenfoldWells(geometry,project,scale) {
   const {position}=geometry.attributes, indices=geometry.index.array;
   const [x,z]=project(east,south);
@@ -123,12 +123,12 @@ export function penfoldAccess({cell,quad,paving,covered,guard}) {
   // cannot place a walker downstairs.
   flat(-2.5,77.25,-2.1,2.1,floor,0x777269,covered);
   for (let i=0;i<25;i++) flat(i*3,i*3+.025,-2.1,2.1,floor+.006,0x66635e);
-  flat(-8.65,-2.5,-4.53,2.1,floor,concrete,covered);
+  flat(-9.35,-2.5,-4.53,2.1,floor,concrete,covered);
   flat(74.25,77.25,-5.94,-2.1,floor,concrete,covered);
   flat(77.25,80.4,-5.85,-3.08,floor,concrete,covered);
   const ceiling=floor+2.73;
-  flat(-8.65,77.25,-2.1,2.1,ceiling,0xcecec4);
-  flat(-8.65,-2.5,-4.53,-2.1,ceiling,0xcecec4);
+  flat(-9.35,77.25,-2.1,2.1,ceiling,0xcecec4);
+  flat(-9.35,-2.5,-4.53,-2.1,ceiling,0xcecec4);
   flat(74.25,77.25,-5.94,-2.1,ceiling,0xcecec4);
   flat(77.25,80.4,-5.85,-3.08,park-.17,trim);
   function lining(a,b,d,e) {
@@ -136,8 +136,8 @@ export function penfoldAccess({cell,quad,paving,covered,guard}) {
     panel(a,b,d,e,floor+.17,floor+1.36,olive);
     panel(a,b,d,e,floor+1.36,ceiling,wall);
   }
-  lining(-8.65,2.1,77.25,2.1);
-  lining(-8.65,2.1,-8.65,-4.53);
+  lining(-9.35,2.1,77.25,2.1);
+  lining(-9.35,2.1,-9.35,-4.53);
   lining(-2.5,-4.53,-2.5,-2.1);
   lining(-2.5,-2.1,74.25,-2.1);
   lining(74.25,-2.1,74.25,-5.94);
@@ -183,51 +183,58 @@ export function penfoldAccess({cell,quad,paving,covered,guard}) {
   // the tunnel axis. At the other end, the park gates are straight ahead.
   function flight(cross,a,b,lo,hi,count) {
     const at=(u,v,y)=>cross?point(v,y,u):point(u,y,v);
-    const left=cross?-8.65:-2.1, right=cross?-3.45:2.1;
+    const left=cross?-9.35:-2.1, right=cross?-4.15:2.1;
+    const divider=cross?-6.84:-.44;
     const dy=(hi-lo)/count, step=(b-a)/count;
     for(let j=0;j<count;j++) {
       const x=a+j*step, z=x+step, y=lo+dy*j;
       const surface=(l,r)=>paving(at(x,l,y),at(x,r,y),at(z,l,y),at(z,r,y),dy?0x958f84:concrete);
-      // Leave a gap in the walking surface for the dividing rail.
-      if(cross) surface(left+.08,right-.08);
-      else {
-        surface(left+.08,-.54);
-        surface(-.34,right-.08);
-        quad(at(x,-.54,y),at(x,-.34,y),at(z,-.54,y),at(z,-.34,y),steel);
-      }
+      // The grandstand also has a divider. Keep its pickets and the
+      // walking boundary on the same axis through the intermediate landings.
+      surface(left+.08,divider-.10);
+      surface(divider+.10,right-.08);
+      quad(at(x,divider-.10,y),at(x,divider+.10,y),
+        at(z,divider-.10,y),at(z,divider+.10,y),steel);
       if(!dy) continue;
       quad(at(z,left,y),at(z,right,y),at(z,left,y+dy),at(z,right,y+dy),0x696962);
-      quad(at(z-.058,left,y+.008),at(z-.058,right,y+.008),
-        at(z,left,y+.008),at(z,right,y+.008),trim);
+      // Place each contrast band on the high side of the riser in
+      // either direction, including the lip of the upper landing.
+      const high=Math.max(y,y+dy)+.008, edge=z+Math.sign(dy)*.058;
+      quad(at(edge,left,high),at(edge,right,high),at(z,left,high),at(z,right,high),trim);
     }
-    for(const v of cross?[left+.17,right-.17]:[left+.16,-.44,right-.16]) {
-      const center=v===-.44, n=Math.ceil((b-a)/(center ? .16 : 1.8));
+    for(const v of [left+.16,divider,right-.16]) {
+      const center=v===divider, n=Math.ceil((b-a)/(center ? .16 : 1.8));
+      const colour=center?wall:silver;
       const base=(u,h)=>[...(cross?plan(v,u):plan(u,v)),h];
       guard(base(a,lo),base(b,hi));
       for(let j=0;j<=n;j++) {
         const start=a+(b-a)*j/n, y=lo+(hi-lo)*j/n;
         const [x,,z]=at(start,v,y);
-        cell(x,z).solids.push([x,y+.37,z,.044,1.16,.044,angle,silver]);
+        cell(x,z).solids.push([x,y+.37,z,.044,1.16,.044,angle,colour]);
       }
-      quad(at(a,v,lo+.89),at(a,v,lo+.95),at(b,v,hi+.89),at(b,v,hi+.95),silver);
+      quad(at(a,v,lo+.89),at(a,v,lo+.95),at(b,v,hi+.89),at(b,v,hi+.95),colour);
       quad(at(a,v-.03,lo+.95),at(a,v+.03,lo+.95),at(b,v-.03,hi+.95),at(b,v+.03,hi+.95),trim);
     }
   }
   const stair=(...args)=>flight(true,...args);
-  stair(-26.52,-20.4,15.16,15.16,1);
-  stair(-20.4,-15.7,15.16,13.43,10);
-  stair(-15.7,-14.7,13.43,13.43,1);
-  stair(-14.7,-10,13.43,11.7,10);
-  stair(-10,-9.2,11.7,11.7,1);
-  stair(-9.2,-4.53,11.7,floor,10);
+  // Orthorectified 7-SE-2C-16/17 textures constrain the pitches
+  // and the landings. The shaded flights are estimates (SHA-TIN.md).
+  stair(-26.52,-24.7,15.16,15.16,1);
+  stair(-24.7,-21.8,15.16,13.43,10);
+  stair(-21.8,-18.9,13.43,13.43,1);
+  stair(-18.9,-15.7,13.43,11.7,10);
+  stair(-15.7,-12,11.7,11.7,1);
+  stair(-12,-8.8,11.7,floor,10);
+  stair(-8.8,-4.53,floor,floor,1);
   const exit=(...args)=>flight(false,...args);
-  exit(77.25,80.6,floor,floor,1);
-  exit(80.6,85.4,floor,11.31,8);
-  exit(85.4,87.12,11.31,11.31,1);
-  exit(87.12,91.92,11.31,12.66,8);
-  exit(91.92,94.2,12.66,12.66,1);
-  exit(94.2,99,12.66,14.05,8);
-  for(const u of [-8.65,-3.45]) {
+  exit(77.25,78.65,floor,floor,1);
+  exit(78.65,81.25,floor,11.17,8);
+  exit(81.25,83.25,11.17,11.17,1);
+  exit(83.25,86.5,11.17,12.66,10);
+  exit(86.5,88,12.66,12.66,1);
+  exit(88,90.8,12.66,14.05,9);
+  flat(90.8,99,-2.1,2.1,14.05,path,paving);
+  for(const u of [-9.35,-4.15]) {
     box(u,-15.525,floor,.15,22,5.82,wall);
     box(u,-15.525,15.78,.2,22,.1,rail);
   }
@@ -235,8 +242,8 @@ export function penfoldAccess({cell,quad,paving,covered,guard}) {
     box(88.125,v,floor,21.75,.15,4.84,wall);
     box(88.125,v,14.8,21.75,.2,.1,rail);
   }
-  panel(-8.65,-26.52,-3.45,-26.52,13,15.16,concrete);
-  panel(-8.65,-4.53,-3.45,-4.53,ceiling,15.78,wall);
+  panel(-9.35,-26.52,-4.15,-26.52,13,15.16,concrete);
+  panel(-9.35,-4.53,-4.15,-4.53,ceiling,15.78,wall);
   panel(77.25,-2.1,77.25,2.1,ceiling,14.8,wall);
   panel(77.25,-6.4,77.25,-2.1,park,14.8,wall);
   panel(99,-6.4,99,2.1,12,14,concrete);
@@ -282,8 +289,13 @@ export function penfoldAccess({cell,quad,paving,covered,guard}) {
     const base=([a0,,b0])=>[a0,13.3,b0];
     for(const [p,q] of [[a,b],[a,d],[b,e],[d,e]]) quad(p,q,base(p),base(q),concrete);
   }
-  pathSegment(-6.05,-31,-6.05,-26.52,15.16,15.16,5.2);
-  pathSegment(-12.18,-29.62,-8.65,-29.62,15.1,15.16,2.7);
+  // The apron stays level across its full width, but each half must
+  // snap to its own stair lane. A single centreline faces the divider.
+  for(const [left,right] of [[-9.35,-6.84],[-6.84,-4.15]]) {
+    const middle=(left+right)/2;
+    pathSegment(middle,-31,middle,-26.52,15.16,15.16,right-left);
+  }
+  pathSegment(-12.18,-29.62,-9.35,-29.62,15.1,15.16,2.7);
   pathSegment(-12.18,-31,-12.41,-9.74,15.1,15.5,3.3);
   pathSegment(-12.41,-9.74,-11.89,40.65,15.5,15.44,3.3);
   pathSegment(-11.89,39.05,-6.74,39.33,15.44,15.31,2.6);
@@ -292,20 +304,23 @@ export function penfoldAccess({cell,quad,paving,covered,guard}) {
   pathSegment(-16.05,27.83,-15.57,38.84,15.65,15.46,2.7);
   pathSegment(-15.57,38.84,-11.89,39.05,15.46,15.44,2.7);
   pathSegment(-24,-9.74,-12.41,-9.74,15.51,15.5,3);
-  flat(98.97,104,-6.4,2.1,14.05,path,paving);
+  flat(99,104,-6.4,2.1,14.05,path,paving);
   pathSegment(104,0,107.88,.27,14.05,14.07,3.8);
   // The closely spaced stair balusters change to double tubes on the
   // level approach. Leave room beyond the ends for the lift ramp turn.
   for(const v of [-1.94,-.44,1.94]) {
-    guard([...plan(99,v),14.05],[...plan(101.45,v),14.05]);
-    for(const u of [99,100.22,101.45]) {
+    guard([...plan(90.8,v),14.05],[...plan(95.6,v),14.05]);
+    for(const u of [90.8,92.4,94,95.6]) {
       box(u,v,14.05,.15,.15,.045,steel);
       box(u,v,14.05,.053,.053,.95,silver);
     }
-    for(const y of [14.49,14.97]) box(100.225,v,y,2.45,.061,.061,silver);
+    for(const y of [14.49,14.97]) box(93.2,v,y,4.8,.061,.061,silver);
   }
+  // The divider ends before the gate. The retaining wall between the
+  // landing and lift ramp continues past it to the open plaza.
+  guard([...plan(81.69,-2.1),park],[...plan(99,-2.1),14.05]);
   // Green tiled ridge and upturned eaves on the park side.
-  const gate=102;
+  const gate=96.4;
   for(const sign of [-1,1]) {
     guard([...plan(gate-.24,sign*2.24),14.05],[...plan(gate+.24,sign*2.24),14.05],.42);
     box(gate,sign*2.24,14.05,.75,.75,.5,trim);

@@ -5,18 +5,18 @@
 const top=10.3;
 const clamp=t=>Math.max(0,Math.min(1,t));
 const lifts=[
-  [-3594.6,-1779.4,-1,6,15.6],
+  [-3594.6,-1779.4,6,15.6],
   // Set the shaft against the south edge of the riverside pavement.
-  [-3595.1,-1736.8,1,4.65,15.6],
-  [-3595.7,-1674.1,-1,5.12,16.3],
-].map(([e,s,out,lower,cap])=>{
+  [-3595.1,-1736.8,4.65,15.6],
+  [-3595.7,-1674.1,5.12,16.3],
+].map(([e,s,lower,cap])=>{
   const stops=[{name:'Street level',h:lower},{name:'Footbridge',h:top}];
   for (const stop of stops) {
     stop.title='Footbridge lift';
-    stop.arrival={e,s,h:stop.h,de:stop.h===top ? -1 : out,ds:0,pitch:-.12};
+    stop.arrival={e,s,h:stop.h,de:-1,ds:0,pitch:-.12};
     stop.targets=stops.filter(other=>other!==stop);
   }
-  return {e,s,out,lower,cap,stops};
+  return {e,s,lower,cap,stops};
 });
 
 // Tie the lift doors and stair feet into their respective bank walks,
@@ -46,9 +46,9 @@ export function centreLift(e,s,h) {
 // A returning flight descends on the opposite side of a level landing.
 // Keep the full tread width at each turn, with openings in the main rails.
 const stairs=[
-  [[-3599.5,-1775.1],[-3616,-1775],[-3616,-1779.6],[-3603.9,-1779.7]],
-  [[-3599.9,-1742.4],[-3615.7,-1742.2],[-3615.7,-1736.6],[-3597.9,-1736.6]],
-  [[-3601,-1670.3],[-3589,-1670.3],[-3584.8,-1666],[-3588.3,-1662.2]],
+  [[-3599.5,-1775.26],[-3615.77,-1775.26],[-3615.77,-1779.41],[-3603.9,-1779.41]],
+  [[-3599.9,-1741.7],[-3615.77,-1741.7],[-3615.77,-1737.25],[-3597.9,-1737.25]],
+  [[-3601,-1670.3],[-3590,-1670.3],[-3584.8,-1666],[-3588.3,-1662.2]],
 ];
 const north=[-3599.4,-1789.1], south=[-3601.1,-1664.4];
 const axis=z=>north[0]+(south[0]-north[0])*(z-north[1])/(south[1]-north[1]);
@@ -60,21 +60,25 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
   const post=(x,z,base,h,w,c)=>beam([x,base,z],[x,base+h,z],w,c);
   const link=(line,r,y)=>y==null ? approach(line,r,centrePavement,stone)
     : strip(deck,line,-r,r,()=>y,stone,true);
-  const r=1.13;
+  const silver=0xbdc5c6, westWidth=1.48, southWidth=1.27;
   // Use the same foot line for pickets, cap and Ground view. Cap each
   // section separately so it can follow a change of pitch on the pad.
-  function balustrade(a,b) {
-    const [x,z,h]=a, [e,s,k]=b, n=Math.ceil(Math.hypot(e-x,s-z)/.22);
-    guard(a,b);
-    for(const y of [.13,1.08]) beam([x,h+y,z],[e,k+y,s],.082,steel);
-    for(let j=0;j<n;j++) {
-      const t=j/n;
-      post(x+(e-x)*t,z+(s-z)*t,h+(k-h)*t,1.08,.037,steel);
+  function balustrade(a,b,insetA,insetB) {
+    const [x,z,h]=a, [e,s,k]=b, bays=Math.ceil(Math.hypot(e-x,s-z)/1.68);
+    guard(insetA,insetB);
+    for(const y of [.12,1.12]) beam([x,h+y,z],[e,k+y,s],.074,steel);
+    const tube=p=>[p[0],p[2]+.89,p[1]];
+    beam(tube(insetA),tube(insetB),.056,silver);
+    for(let j=0;j<=bays*11;j++) {
+      const t=j/(bays*11), support=j%11===0;
+      const p=[x+(e-x)*t,z+(s-z)*t,h+(k-h)*t];
+      post(...p,1.12,support?.073:.026,steel);
+      if(support) beam(tube(p),tube(insetA.map((v,i)=>v+t*(insetB[i]-v))),.04,silver);
     }
   }
   // Trim the two flights to the common inside corner. The landing is
   // level all the way to the outer corner, even on the oblique return.
-  function turn(a,b,c,h) {
+  function turn(a,b,c,h,r) {
     const unit=(p,q)=>{
       const x=q[0]-p[0], z=q[1]-p[1], len=Math.hypot(x,z);
       return [x/len,z/len];
@@ -91,19 +95,30 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
     indexPath(pad,false);
     slab(deck,pad,3.04,3.27,cream,edge);
     deck.face(pad,3.025,cream);
-    balustrade(left,outer);
-    balustrade(outer,right);
-    post(outer[0],outer[1],h,3.08,.11,0xb04c37);
-    post(...b,3.92,h-4.19,.48,edge);
+    // Offset the handhold towards the walker, mitring the outside
+    // corner and closing the small joint between the two inside tubes.
+    const f=.115/r, move=(p,q)=>[p[0]+f*(q[0]-p[0]),p[1]+f*(q[1]-p[1]),h];
+    const l=move(left,entry), t=move(outer,b), end=move(right,exit);
+    balustrade(left,outer,l,t);
+    balustrade(outer,right,t,end);
+    tube(move(inner,entry),move(inner,exit),h+.89,.057,silver);
+    if(r===westWidth) {
+      // The pier stands against the end fascia, clear of the turning pad.
+      box(outer[0]-.2,outer[1],.48,.55,3.9,h-.63,cream);
+      guard(outer,t,.31);
+    } else {
+      post(outer[0],outer[1],h,3.08,.18,cream);
+      post(...b,3.92,h-4.19,.48,edge);
+    }
     return {entry,exit};
   }
-  function run(a,b,y1,y2) {
-    const steps=Math.ceil((y1-y2)/.166);
+  function run(a,b,y1,y2,r,risers=12) {
+    const steps=y1===y2?0:risers;
     const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
     const p=(t,u,h)=>[a[0]+dx*t-u*dz/len,a[1]+dz*t+u*dx/len,h];
     const span=(t,u,w,h,k)=>[p(t,-w,h),p(t,w,h),p(u,w,k),p(u,-w,k)];
-    const girder=(side,y,w,c,t=0,u=1)=> {
-      const [x,z,h]=p(t,side,y1+(y2-y1)*t+y),[e,s,k]=p(u,side,y1+(y2-y1)*u+y);
+    const girder=(side,y,w,c)=> {
+      const [x,z,h]=p(0,side,y1+y),[e,s,k]=p(1,side,y2+y);
       beam([x,h,z],[e,k,s],w,c);
     };
     const n=steps||1;
@@ -118,13 +133,18 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
     slab(deck,roof,3.04,3.27,cream,edge);
     deck.face(roof,3.025,cream);
     for(const side of [-r,r]) {
-      balustrade(p(0,side,y1),p(1,side,y2));
+      const inside=side-Math.sign(side)*.115;
+      balustrade(p(0,side,y1),p(1,side,y2),p(0,inside,y1),p(1,inside,y2));
+      girder(side,-.12,.28,cream);
       girder(side,3.03,.18,cream);
-      const count=Math.ceil(len/2.7);
-      for(let j=0;j<=count;j++) {
-        const t=j/count;
-        const [x,z,h]=p(t,side,y1+(y2-y1)*t);
-        post(x,z,h,3.08,.11,0xb04c37);
+      // The western roofs cantilever from the portal and deck. Keep
+      // intermediate supports off the pickets and the handhold.
+      if(r===southWidth) {
+        const spans=Math.ceil(len/2.7);
+        for(let j=0;j<=spans;j++) {
+          const [x,z,h]=p(j/spans,side,y1+(y2-y1)*j/spans);
+          post(x,z,h,3.08,.18,cream);
+        }
       }
     }
   }
@@ -148,10 +168,12 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
     tube([axis(s)-1.6,s],[axis(s)-.23,s],centreRoof(s)-.56,.1,0xfff9ef);
   }
   for(const side of [-1,1]) {
-    const exits=side===-1?[-1775.1,-1742.4]:[...lifts.map(l=>l.s),-1670.3];
+    const exits=side===-1 ? stairs.slice(0,2).map(([a])=>[a[1],westWidth+.08])
+      : [...lifts.map(l=>[l.s,1.31]),[stairs[2][0][1],southWidth+.08]];
     const portal=z=>[axis(z)+side*2.49,z];
     let start=north[1];
-    for(const end of [...exits.map(z=>z-1.31),south[1]]) {
+    for(const [z,r] of [...exits,[south[1],0]]) {
+      const end=z-r;
       if(end>start) {
         const n=Math.ceil((end-start)/4.6);
         for(let i=0;i<=n;i++) {
@@ -162,7 +184,7 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
         guard([...portal(start),top],[...portal(end),top]);
         for(const y of [.14,1.1]) tube(portal(start),portal(end),top+y,.1,steel);
       }
-      start=end+2.62;
+      start=z+r;
     }
   }
   for(const z of [-1787,-1747,-1667]) post(axis(z),z,-.3,top-.37,1.32,edge);
@@ -173,9 +195,8 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
   }
   tube([axis(south[1])-2.49,south[1]],[axis(south[1])+2.49,south[1]],top+1.1,.11,steel);
 
-  for(const [e,s] of [stairs[0][3],stairs[1][3]]) {
-    link([[e,s],[e,s<-1750?-1784.5:-1739.3]],1.17);
-  }
+  link([stairs[0][3],[-3603.9,-1784.5]],1.17);
+  link([stairs[1][3],[-3597.9,-1739.96]],1.02);
   link([[-3588.3,-1662.2],[-3591,-1661],[-3599,-1661],[-3601.1,-1657.2]],1.07);
   link([[-3591,-1661],[-3584.3,-1660.3]],1.06);
   // Three exits. The inner stair on the south bank turns through 45
@@ -184,36 +205,51 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
     const h=[8.28,8.01,8.44][i], side=i===2?1:-1;
     const pavement=lifts[i].lower;
     const start=[axis(a[1])+side*2.5,a[1]];
-    link([a,start],1.16,top);
+    const r=i===2?southWidth:westWidth;
+    link([a,start],r,top);
     const bend=i===2?6.75:h;
-    const first=turn(start,b,c,h), second=turn(b,c,d,bend);
-    run(start,first.entry,top,h);
-    run(first.exit,second.entry,h,bend);
-    // Set the last riser back from the street so the walker can
-    // turn onto the bank without having to cross a post or side rail.
+    const first=turn(start,b,c,h,r), second=turn(b,c,d,bend,r);
     const len=Math.hypot(c[0]-d[0],c[1]-d[1]);
     const end=d.map((x,j)=>x+(c[j]-x)*1.06/len);
-    if(i===1) {
-      const foot=[-3604.83,-1736.6];
-      run(second.exit,foot,bend,6);
-      run(foot,end,6,pavement);
-    } else run(second.exit,end,bend,pavement);
-    const square=rectangle(...d,2.26,2.26,Math.atan2(d[1]-c[1],d[0]-c[0]));
+    // 7-NW-9B-7 resolves repeated groups of twelve treads. Use their
+    // horizontal breaks with the local pedestrian-network landing levels.
+    if(i===2) {
+      run(start,[-3596.88,a[1]],top,top,r);
+      run([-3596.88,a[1]],[-3592.93,a[1]],top,h,r);
+      run([-3592.93,a[1]],first.entry,h,h,r);
+      run(first.exit,second.entry,h,bend,r);
+      run(second.exit,end,bend,pavement,r);
+    } else {
+      const upper=(top+h)/2, foot=i===0?pavement:6, lower=(h+foot)/2;
+      const high=x=>[x,b[1]], low=x=>[x,c[1]];
+      run(start,high(-3606.37),top,top,r);
+      run(high(-3606.37),high(-3609.42),top,upper,r);
+      run(high(-3609.42),high(-3611.45),upper,upper,r);
+      run(high(-3611.45),first.entry,upper,h,r);
+      run(first.exit,second.entry,h,h,r);
+      const left=low(i===0?-3611.03:-3610.35), right=low(i===0?-3609.13:-3608.44);
+      run(second.exit,left,h,lower,r);
+      run(left,right,lower,lower,r);
+      const bottom=low(i===0?-3606.7:-3604.27);
+      run(right,bottom,lower,foot,r);
+      // Route 160023754 continues beneath the main deck, beyond
+      // the last exposed tread. Its riser count remains estimated.
+      run(bottom,end,foot,pavement,r,9);
+    }
+    const square=rectangle(...d,2.26,2*r,Math.atan2(d[1]-c[1],d[0]-c[0]));
     slab(deck,square,pavement-.35,pavement-.01,stone,edge);
     landing(square,pavement);
   });
-  for(const {e,s,out,lower,cap} of lifts) {
-    // Recess the cabin walls beyond the standing area. The middle
-    // ground-floor door faces east, the other doors face west.
+  for(const {e,s,lower,cap} of lifts) {
+    // Route 160023757 reaches the middle lift from the stair foot
+    // to its west. Keep the parallel riverbank path outside the rail.
     link([[axis(s),s],[e,s]],1.03,top);
-    const door=[e+out*2.4,s];
-    link([[e,s],door],1.03);
-    link([door,[e+out*3.6,s],out===1?[-3588.9,-1739.3]:[e+out*4,s]],1.03);
+    link([[e,s],s===lifts[1].s?stairs[1][3]:[e-4,s]],1.03);
     for(const sign of [-1,1]) {
       box(e,s+sign*1.25,2.74,.17,4,cap-4.2,windowBlue);
       for(const end of [-1,1]) post(e+end*1.27,s+sign*1.23,4,cap-4.16,.2,cream);
     }
-    box(e-out*1.29,s,.12,2.5,lower,2.73,steel);
+    box(e+1.29,s,.12,2.5,lower,2.73,steel);
     box(e+1.29,s,.12,2.5,top,2.83,steel);
     box(e,s,2.68,2.62,lower+2.73,top-lower-2.76,windowBlue);
     box(e,s,3,2.95,top+2.8,cap-top-3,cream);

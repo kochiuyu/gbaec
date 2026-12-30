@@ -97,9 +97,19 @@ do not establish whether visitors can climb the separate tower stair.
 The July 2021 [entrance](https://commons.wikimedia.org/wiki/File:HK_大埔_Tai_Po_完善公園_Yuen_Shin_Park_July_2021_S64_001.jpg)
 and [approach](https://commons.wikimedia.org/wiki/File:HK_大埔_Tai_Po_完善公園_Yuen_Shin_Park_July_2021_S64_005.jpg)
 show the shallow threshold, curved apron, contrasting nosings on the right,
-silver centre tubes and side rails. Compare the textured surfaces on
-7-NW-10A-6 and 7-NW-10A-7. The two halves of the main stair share a
-crossing with the green path midway up. Ground view can switch sides there.
+silver centre tubes and side rails. Compare the [intermediate
+landings](https://commons.wikimedia.org/wiki/File:TaiPo_YuenShinPark.jpg).
+Counting the visible leading edges gives four groups of seven up to
+the spiral, plus the separate entrance lip. The paired handhold begins
+on the second flared step. The path crosses the open apron on the north
+side. In Ground view, start on the flat approach and walk straight up
+the left lane. Both sides connect to the spiral between the rail ends.
+
+Compare the textured surfaces on 7-NW-10A-6 and 7-NW-10A-7. Above the
+spiral the pictures show at least 20 edges. The intervening rests hide
+parts of the upper runs. Four groups of seven fit the remaining 4.66 m
+rise from the upper junction to the last tread with a similar pitch.
+Those upper counts, landing lengths and post spacings are estimates.
 Across the river, 7-NW-10A-17 shows the narrow diagonal approach curving
 towards the lower path, with a lamp near (−2825.7, −1476.2).
 
@@ -207,12 +217,28 @@ to OpenStreetMap.
   The street levels for lifts 160023763, 160023756 and 160023747 are
   6.00, 4.65 and 5.12 m respectively from north to south. The steps
   follow routes 160019517, 160019838 and 160019504. On the middle
-  return, 160023754 descends from 6 m to the lower landing beside
-  the lift. Individual risers, doors and tapers back onto the 4.12 m
-  town mesh are approximations. The textured model on 7-NW-9B-7 shows
-  the covered returns. Each bend now has a level landing with a continuous
-  outside railing. The stair railing finish follows the visible portion
-  of the main deck. The roofs obscure the individual uprights.
+  return, 160023754 descends from 6 m to the lower landing. Follow
+  160023755, 160023758 and 160023757 east to the lift's west door.
+  Pavement 535 shifts 0.66 m north beside the lower steps so its full
+  width clears the railing. It rejoins 573 at the mapped position.
+* On the [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261),
+  inspect horizontal tread faces beneath the canopy in tile 7-NW-9B-7.
+  The two western returns each resolve into four groups of twelve.
+  On the upper legs the flat between flights spans east −3611.45 to
+  −3609.42 m. On the lower legs the breaks span −3611.03 to −3609.13 m
+  and −3610.35 to −3608.44 m. The angled south stair has three groups.
+  These are counts from the mesh. The real risers are partly hidden in
+  the photographs. Interpolate each group between network levels and
+  use a level rest where the mesh has inconsistent adjoining heights.
+  The nine steps on the continuation under the deck, the intermediate
+  heights, door widths and transitions to the town mesh are estimated.
+* [Tai Po Tai Wo Road in 2021](https://commons.wikimedia.org/wiki/File:Tai_Po_Tai_Wo_Road_2021.jpg)
+  shows pale corner piers at the western turns, dark pickets and silver
+  handholds inset below the cap. Compare the [south stair by Tung Cheong
+  Street](https://commons.wikimedia.org/wiki/File:2021年2月-大埔東昌街康體大樓B.jpg)
+  for white posts on the slope and at changes of pitch. The railing
+  offsets and dimensions are estimates. Ground view uses the handhold
+  line as the limit of travel on both stairs and landings.
 * Check the [covered passage](https://commons.wikimedia.org/wiki/File:HK_Tai_Po_footbridge_Lam_Tsuen_River_night_July_2021_SS2.jpg)
   and [river piers](https://commons.wikimedia.org/wiki/File:Tai_Po_Central,_Hong_Kong.jpg)
   for colours, posts, lighting and framing. Exposed roof returns on

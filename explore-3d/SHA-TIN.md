@@ -109,12 +109,36 @@ OpenStreetMap ways 179092825 and 1197599866 and the subway follows
 two wells. Ground view follows the treads and the lower level under the
 track. Map taps cannot select the buried floor through the turf.
 
+The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+textures for 7-SE-2C-16 and 17 give more detail than the 0.5 m surface
+model. We projected the two textured meshes onto the tunnel axes at
+18 pixels per metre. In this frame *u* increases towards the park and
+*v* points right, from the origin (−29.58, 3996.28).
+
+* The grandstand stair has a central line of posts near *u* = −6.84 m.
+  About ten edges are visible at roughly 0.29 m intervals in the first
+  flight. The lower flights are partly in shadow. The model uses three
+  flights of ten to descend 5.20 m. The upper apron is continuous
+  across both lanes. Ground view starts on the park-bound side of the
+  divider and faces down the staircase.
+* The park stair shows two bands of treads near *u* = 83–86.5 m and
+  88–91 m. Their spacing is about 0.31 m. The last tread opens onto a
+  level landing before the gate roof at *u* ≈ 96.4 m. Surface returns are
+  already near 6 mPD at this gate. We keep the network's overall rise
+  of 4.09 m and use 8, 10 and 9 risers from the tunnel upwards. The first
+  flight is largely obscured. The gate and rail positions across the
+  passage follow the modelled bore so the adjacent lift ramp stays clear.
+
+Counts are interpretations of the visible stripes and total rises.
+Neither the texture nor the pedestrian network gives a surveyed count.
+
 The [2006 interior](https://commons.wikimedia.org/wiki/File:PenfoldPark_Tunnel.jpg),
 [2016 passage and exit photos](https://hk.news.yahoo.com/遊車河揸車去彭福寵物盡情放電-032015556.html),
 and [gate approach](https://hkmytravel.com/image/penfold-park-3.jpg) inform
 the finishes. The closely spaced vertical balusters on the park stair
 change to double silver tubes on the upper landing. Both lanes lead
-through the gate. The lift ramp rejoins beyond the end of the railing. Width, ceiling height, individual treads, railings, furnishings
+through the gate. The lift ramp rejoins beyond the end of the railing.
+Width, ceiling height, individual treads, railings, furnishings
 and short joins to the older park paths are estimates. The [Hong Kong
 Jockey Club](https://charities.hkjc.com/en-us/about-us/community-footprint/community-footprint-details?id=generalpage/about-us/community-footprint/index/facility-cards/penfold-park)
 reports works on the tunnel and park connections. The model illustrates
@@ -172,7 +196,9 @@ obscures the individual steps. Eight even risers approximate that rise.
 
 [The southern railing](https://commons.wikimedia.org/wiki/File:Twin_Bridges,_Shing_Mun_River_03.jpg)
 shows twelve narrow uprights per panel, a low crossbar and a drain
-beside the track. The photograph looking across to the northern span
+beside the track. A [second view along the drain](https://commons.wikimedia.org/wiki/File:Twin_Bridges,_Shing_Mun_River_02.jpg)
+shows the posts mounted outside the drain on the river edge. Neither
+photo resolves the lower stair under the trees. The view of the northern span
 shows the curved dark lamp heads. Post spacing and lamp heights are
 estimates from these views.
 

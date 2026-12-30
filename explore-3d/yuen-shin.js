@@ -155,17 +155,21 @@ function bankRails(beam,guard,line,r=1.05) {
 }
 
 // East, south, tread level, risers, half width, bow of the nosing.
-// The threshold and lower apron flare out to the green approach. Let the
-// spiral cross between the second and third main flights.
+// Four groups of seven below the spiral crossing, including the
+// flared flight. Above it, fit the partially obscured groups to the
+// pedestrian route and the surveyed crest. See TOLO.md.
+const crossing=[-2935.9,-1689.5,8.8,0,2.95];
 const stair=[
   [-2962.5,-1697.4,4.12,0,3.8],[-2960.9,-1696.96,4.12,0,3.8],
   [-2960.36,-1696.81,4.24,1,3.8],[-2958.1,-1696.18,4.24,0,3.8,.36],
-  [-2955.3,-1695.41,4.68,3,2.5,.18],[-2954,-1695.05,4.71,0,2.1],
-  [-2948.06,-1693.1,6.32,11,2.1],[-2943.5,-1691.54,6.66,0,2.1],
-  [-2938.55,-1689.84,8.59,12,2.1],[-2935.9,-1689.5,8.8,0,2.95],
-  [-2932.72,-1687.88,9.03,0,2.1],[-2927.87,-1686.08,11.14,13,2.1],
-  [-2924.27,-1684.79,11.49,0,2.1],[-2919.42,-1682.79,13.69,14,2.1],
-  [-2917.84,-1682.15,13.82,0,2.1],
+  [-2954.86,-1695.29,5.33,7,2.25,.18],[-2953.25,-1694.8,5.33,0,2.1],
+  [-2949.8,-1693.67,6.42,7,2.1],[-2948.06,-1693.1,6.42,0,2.1],
+  [-2945.07,-1692.08,7.51,7,2.1],[-2943.5,-1691.54,7.51,0,2.1],
+  [-2938.55,-1689.84,8.6,7,2.1],crossing,[-2932.72,-1687.88,9.03,0,2.1],
+  [-2930.54,-1687.07,10.2,7,2.1],[-2929.51,-1686.69,10.2,0,2.1],
+  [-2927.3,-1685.88,11.36,7,2.1],[-2925.05,-1685.07,11.36,0,2.1],
+  [-2922.76,-1684.17,12.52,7,2.1],[-2921.72,-1683.74,12.52,0,2.1],
+  [-2919.42,-1682.79,13.69,7,2.1],[-2917.84,-1682.15,13.82,0,2.1],
 ];
 
 function mainStairs(deck,beam,index,guard) {
@@ -208,24 +212,44 @@ function mainStairs(deck,beam,index,guard) {
         deck.face([at(t,u),at(t,u+.012),at(.98,u+.012),at(.98,u)],.012,0x918672);
       }
     }
-    if(i===1 || i===9 || i===10 || i===stair.length-1) continue;
+    if(i===1 || a===crossing || b===crossing || i===stair.length-1) continue;
+    // A single spine carries both handholds. The rails return across
+    // the ends, leaving the apron and spiral crossing open to both lanes.
+    if(i>=4) {
+      const t0=i===4?1/n:0, start=at(t0,0), end=at(1,0);
+      const tube=(t,side,y)=>{
+        const [x,z,h]=at(t,0);
+        const [nx,nz]=normals[i-1].map((v,j)=>v+t*(normals[i][j]-v));
+        return [x+.085*nx*side,h+y,z+.085*nz*side];
+      };
+      guard(start,end,.255);
+      for(const side of [-1,1]) beam(tube(t0,side,1.06),tube(1,side,1.06),.055,silver);
+      const spacing=Math.ceil(Math.hypot(end[0]-start[0],end[1]-start[1])/1.85);
+      const last=stair[i+1]===crossing || i===stair.length-2;
+      for(let j=0;j<spacing+(last?1:0);j++) {
+        const t=t0+(1-t0)*j/spacing;
+        beam(tube(t,0,0),tube(t,0,1.06),.073,silver);
+        beam(tube(t,-1,1.06),tube(t,1,1.06),.055,silver);
+      }
+    }
     for(const side of [-1,1]) {
       // Ivory cheeks step down with the flights. Both sides return
       // across the intermediate landings, clear of the garden junction.
+      // Path 1352 crosses the north corner of the apron. Set back
+      // both the wall and its collision edge beyond the diagonal walk.
+      if(side===1 && i===2) continue;
+      const start=side===1 && i===3 ? .7 : 0;
       const count=Math.ceil(n/2);
       for(let j=0;j<count;j++) {
-        const t=j/count, v=(j+1)/count, h=at(v,side)[2]+(i<5?.68:.36);
+        const t=start+(1-start)*j/count, v=start+(1-start)*(j+1)/count, h=at(v,side)[2]+(i<5?.68:.36);
         const ring=[at(t,side*.96),at(t,side*1.1),at(v,side*1.1),at(v,side*.96)].map(p=>p.slice(0,2));
         deck.sides(ring,3.87,h,chalk);
         deck.face(ring,h,0xf2edd9);
         beam([ring[0][0],h+.01,ring[0][1]],[ring[1][0],h+.01,ring[1][1]],.036,dark);
       }
       if(i>=4) rail(beam,guard,at(0,side*.93),at(1,side*.93),.066,silver);
-      if(i>=4) {
-        const t=i===4?1/3:0;
-        rail(beam,guard,at(t,side*.028),at(1,side*.028),.054,silver);
-      }
-      if(b[3] && i>=6) palm(deck,beam,...offset([a,b],side*4.35)[0],a[2]);
+      else guard(at(start,side*.96),at(1,side*.96));
+      if(i===6 || i===10 || i===13 || i===17) palm(deck,beam,...offset([a,b],side*4.35)[0],a[2]);
     }
   }
 }

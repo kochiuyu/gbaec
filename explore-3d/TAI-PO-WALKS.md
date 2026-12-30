@@ -149,15 +149,19 @@ back to the existing paths on both sides of the shaded ramp.
 The [Lands Department pedestrian network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0)
 records `Location=1`, `FeatureType=12` and `PositionCertainty=1` for the
 14 staircase segments below. Use the plan positions, adjoining paths
-and changes in bare-earth height to place each flight. Tread counts,
-rail lengths, materials and post spacing are estimates. In Ground view
-each slab top supports a step. A rail blocks movement at its own height,
-leaving the path below a bridge open.
+and changes in bare-earth height to place each flight. Unless noted
+below, tread counts, rail lengths, materials and post spacing are
+estimates. In Ground view each slab top supports a step. A rail blocks
+movement at its own height, leaving the path below a bridge open.
 
 * **Ting Kok Road** — route 160017476 ends about 4 m short of the lower
   towpath. Tile 7NW9A falls from 6.47 to 3.46 mPD and briefly levels
   near 5.1 mPD. The two modelled flights meet at a short landing.
   Follow 160018062 across the level return to the north bank.
+  At both ends of the landing, the paving and walking boundary share
+  the end face of each flight. Independent offsets left small gaps
+  half a metre either side of the centreline. Both the Ting Kok and
+  Po Yick landings continue the paired stair rails around the turn.
 * **Po Yick Lane** — 160018001 leaves the eastern edge of the bridge.
   Stair 160017405 turns at (−4063.36, −1643.81). The bare-earth profile
   climbs from 3.47 to 5.10 mPD by the turn and reaches 5.47 mPD on
@@ -177,6 +181,16 @@ leaving the path below a bridge open.
   The network rises from 6.82 to 12.92 mPD. The measured profile on
   [CEDD tile 7NW8B](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NW8B%28e833n834,e834n834%29.zip)
   rises from 6.82 through 10.00 to 12.91 mPD.
+  The Commons camera location projects to (−4625.62, −1497.66),
+  across the road from the foot of these steps. At the right edge of
+  the [full-resolution photograph from 21 March 2017](https://upload.wikimedia.org/wikipedia/commons/6/68/Kam_Shan_Village.jpg),
+  a shallow lip and eight steps reach the first rest. Eleven more tread
+  edges lead to the next rest. The model uses seven, five and ten
+  above that. The upper counts are less certain in shadow. The green
+  guard on the right ascending and low masonry on the left follow
+  the visible lower runs. Their continuation uphill and the precise
+  landing lengths are estimates. Both sides block lateral movement
+  on the intermediate landings as well as on the stairs.
   The existing hill mesh is higher here, so join its two footways at
   about 13.89 and 18.87 local metres. Further east, short stairs
   160017439, 160017339, 160018236, 160017997, 160018155 and 160017601

@@ -737,7 +737,11 @@ function townscape(deck,beam) {
     const level=centreWays.has(id)?centrePavement : westWays.has(id)?openSpans[0].level
       : eastWays.has(id)?openSpans[1].level : [367,546,654,1591,1592].includes(id)?shanTongGrade:null;
     if(level) {
-      approach(r,w,level,cycleway?0xad5143:0xe4d5bc);
+      // The south edge of 535 used to run inside the last returning
+      // flight. Keep its full width beside the stringer and taper back
+      // to the surveyed join with 573 beyond the lift approach.
+      const line=id===535 ? [[r[0][0],-1739.96],[-3597.9,-1739.96],r[1]] : r;
+      approach(line,w,level,cycleway?0xad5143:0xe4d5bc);
       continue;
     }
     // Four clipped ways continue up the raised west garden. Keep their
