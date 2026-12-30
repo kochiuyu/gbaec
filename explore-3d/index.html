@@ -11,7 +11,7 @@
   <script type="importmap">
   {
     "imports": {
-      "./campus-motion.js?station=1": "./campus-motion.js?station=5",
+      "./campus-motion.js?station=1": "./campus-motion.js?station=6",
       "./building-directory.js": "./building-directory.js?lang=5",
       "./data/ma-on-shan-bridges.json": "./data/ma-on-shan-bridges.json?station=5",
       "./station-walks.js": "./station-walks.js?mtr=5",
@@ -84,8 +84,8 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=42">
-  <link rel="modulepreload" href="./scene/walkthrough.js?station=9">
+  <link rel="modulepreload" href="./explore.js?art=43">
+  <link rel="modulepreload" href="./scene/walkthrough.js?station=10">
   <link rel="modulepreload" href="./campus-roads.js?roads=23">
   <link rel="modulepreload" href="./campus.js?hill=10">
   <link rel="modulepreload" href="./campus-environment.js?rocks=6">
@@ -418,7 +418,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=42').catch(error => {
+    import('./explore.js?art=43').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

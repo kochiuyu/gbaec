@@ -68,16 +68,19 @@ def verify_ground_walk(page, press, mobile):
           }
           // CYT has 16 risers below the landing and 13 above. The
           // lobby slab below must not block the third step or the return.
-          for (const x of [-3.4, -1.68, -5.12]) {
+          for (const x of [-5, -2.4, -7.6]) {
             p.set(x,1.64,48);
+            let up=0, down=0;
             for (let i=1; i<=314; i++) {
               const y=p.y;
               advance(x,48+Math.min(i,314-i)*.08);
               if (Math.abs(p.y-y)>.26) throw Error('CYT stair jump at '+p.z);
-              if (i===81 && Math.abs(p.y-4.54)>.05) throw Error('Missed CYT intermediate landing');
+              if (p.y-y>.1) up++;
+              if (y-p.y>.1) down++;
+              if (i===81 && (up!==16 || Math.abs(p.y-4.54)>.05)) throw Error('Missed CYT intermediate landing');
               if (i===157 && Math.abs(p.y-6.88)>.05) throw Error('Missed CYT top landing');
             }
-            if (Math.abs(p.y-1.64)>.04) throw Error('Missed lobby floor');
+            if (up!==29 || down!==29 || Math.abs(p.y-1.64)>.04) throw Error('Missed CYT steps at '+x);
           }
 
           // Check both Exit B lanes, the refuge, service return, car park
@@ -470,14 +473,14 @@ def verify_ground_walk(page, press, mobile):
           for (let z=53; z<65.9; z+=.12)
             for (let x=1.36; x<4.35; x+=.12) clearHall(x,z);
           for (let z=66; z<69.17; z+=.12) clearHall(1.95,z);
-          for (const center of [57.5,61.2,63.9,66.6])
+          for (const center of [57.6,61.2,63.9,66.6])
             for (let x=5.8; x<8.18; x+=.08)
               for (const side of x<7.89 ? [-.54,0,.54] : [-.32,0,.32]) clearHall(x,center+side);
-          for (const [x,z] of [[.99,61.25],[.99,63.12],[5.46,53.78],[5.33,53.43],
-                               [-.24,49.14],[-.26,49.48],[.86,66.51],[3,69.15],[8.35,66.6]])
+          for (const [x,z] of [[.99,59.5],[.99,61.45],[5.46,53.78],[5.33,53.43],
+                               [-.24,49.85],[-.24,50.21],[.86,66.51],[2.93,69.06],[8.35,66.6]])
             if (!nearWall(x,z,.05,1.67)) throw Error('Missing CYT collision at '+[x,z]);
           // Closed adjacent lift and both sides of the open G/F doorway.
-          for (const z of [57.5, 61.2, 61.55, 60.85]) {
+          for (const z of [57.6, 61.2, 61.55, 60.85]) {
             p.set(7.2,1.67,z);
             state.yaw = Math.PI/2;
             for (let j=0;j<11 && state.sceneKey==='route';j++) stepWalk(.05);

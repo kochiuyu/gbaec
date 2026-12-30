@@ -126,11 +126,15 @@ export const forecourt = circuit([
 // accelerate, turn and brake in local scene metres. See BRIDGES.md.
 export const period = 300;
 // Seconds at the front door, independent of the compressed service clock.
-// A KMB video gives an opening of about 1.2 s, 16 s clear and 2 s closing.
-// Two local photos 17 s apart show a minibus with its door open. The
-// allowances for settling and pulling away are estimates. See BRIDGES.md.
-const bus = { dwell:21.5, settle:.4, opening:1.2, closing:2, departure:1.7 };
-const minibus = { dwell:23, settle:.5, opening:1.5, closing:1.5, departure:1.5 };
+// Split dwell into independent phases. The KMB clip shows a 2.2 s
+// pause after the doors shut. Station photos 23 s apart show the same
+// minibus open. The 24 s allowance is an estimate (see BRIDGES.md).
+function boardingCycle(settle, opening, clear, closing, departure) {
+  const dwell = settle + opening + clear + closing + departure;
+  return { dwell, settle, opening, closing, departure };
+}
+const bus = boardingCycle(.4, 1.2, 16.2, 2, 2.2);
+const minibus = boardingCycle(.5, 1.5, 24, 1.5, 1.5);
 function doorPosition(age, cycle) {
   const opening = (age-cycle.settle)/cycle.opening;
   const closing = (cycle.dwell-cycle.departure-age)/cycle.closing;
@@ -140,7 +144,8 @@ function doorPosition(age, cycle) {
 
 // Move the 87K up from its closed-door hold at CYT early enough to
 // preserve the departure at the covered kerb and the following merge.
-const kerbLead = 66.5;
+// Keep the approach plus the layover in sync with the 272A departure.
+const kerbLead = 88 - bus.dwell;
 const ranks = [
   {profile:5, pitch:3.4, first:29, slots:2, times:[0,75,150,225]},
   {profile:4, pitch:3.4, first:42, slots:2, times:[0,75,150,225]},
@@ -249,6 +254,9 @@ function service({v,stop,entry,leave},lane) {
     for(const at of advances) d+=advance(t-at);
     const pose=path.pose(d,wheelbase);
     pose.door=route ? doorPosition(age,cycle) : 0;
+    // The kerbside lamps flash at about 1.15 s intervals in the KMB
+    // clip. Tie them to the boarding stop, including the closed-door pause.
+    pose.flash=cycle===bus && !!route && age>=.25 && age<cycle.dwell && (age-.25)%1.15<.55;
     return pose;
   };
 }
@@ -262,9 +270,9 @@ export function createInterchange(vehicles) {
     for (const [i,vehicle] of vehicles.entries()) {
       const { departure, lane, wheelbase } = fleet[i];
       const t = (elapsed + period - departure) % period;
-      const { x,z,yaw,door } = services[lane](t,fleet[i]);
+      const { x,z,yaw,door,flash } = services[lane](t,fleet[i]);
       vehicle.userData.boarding = door;
-      vehicle.userData.setDoor?.(door);
+      vehicle.userData.setDoor?.(door,flash);
       const dx = Math.sin(yaw)*wheelbase/2, dz = Math.cos(yaw)*wheelbase/2;
       const front = height(x+dx,z+dz), rear = height(x-dx,z-dz);
       vehicle.position.set(x,(front+rear)/2,z);
