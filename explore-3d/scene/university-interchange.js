@@ -2,7 +2,7 @@
 // x is scene east. v is the south intercept of the parallel boarding lanes.
 // The fleet, collision tests and rendered kerbs all use the same outlines.
 import * as THREE from 'three';
-import { bays, forecourt, islands, rankPoint as at } from '../campus-motion.js?station=4';
+import { bays, forecourt, islands, rankPoint as at } from '../campus-motion.js?station=5';
 
 export function buildForecourt(group, paving, { extrudeFootprint, mat, cartoonTree, makeNoiseCanvas }) {
   const white = mat(0xf9f7ec), charcoal = mat(0x373c41), yellow = mat(0xffc62f);

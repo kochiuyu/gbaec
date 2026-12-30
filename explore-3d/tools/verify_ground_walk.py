@@ -66,15 +66,16 @@ def verify_ground_walk(page, press, mobile):
               for (let j=1; j<=steps; j++) advance(u+(r-u)*j/steps,v+(t-v)*j/steps);
             }
           }
-          // CYT has two 18-riser flights and a through landing. The
+          // CYT has 16 risers below the landing and 13 above. The
           // lobby slab below must not block the third step or the return.
-          for (const x of [-3.4, -2.35, -4.7]) {
+          for (const x of [-3.4, -1.68, -5.12]) {
             p.set(x,1.64,48);
             for (let i=1; i<=314; i++) {
               const y=p.y;
               advance(x,48+Math.min(i,314-i)*.08);
               if (Math.abs(p.y-y)>.26) throw Error('CYT stair jump at '+p.z);
-              if (i===157 && Math.abs(p.y-7.96)>.05) throw Error('Missed CYT top landing');
+              if (i===81 && Math.abs(p.y-4.54)>.05) throw Error('Missed CYT intermediate landing');
+              if (i===157 && Math.abs(p.y-6.88)>.05) throw Error('Missed CYT top landing');
             }
             if (Math.abs(p.y-1.64)>.04) throw Error('Missed lobby floor');
           }
@@ -469,14 +470,14 @@ def verify_ground_walk(page, press, mobile):
           for (let z=53; z<65.9; z+=.12)
             for (let x=1.36; x<4.35; x+=.12) clearHall(x,z);
           for (let z=66; z<69.17; z+=.12) clearHall(1.95,z);
-          for (const center of [57.95,61.2,63.8,66.4])
+          for (const center of [57.5,61.2,63.9,66.6])
             for (let x=5.8; x<8.18; x+=.08)
-              for (const side of [-.45,0,.45]) clearHall(x,center+side);
+              for (const side of x<7.89 ? [-.54,0,.54] : [-.32,0,.32]) clearHall(x,center+side);
           for (const [x,z] of [[.99,61.25],[.99,63.12],[5.46,53.78],[5.33,53.43],
-                               [-.31,51.92],[.86,66.51],[3,69.15],[8.35,66.4]])
+                               [-.24,49.14],[-.26,49.48],[.86,66.51],[3,69.15],[8.35,66.6]])
             if (!nearWall(x,z,.05,1.67)) throw Error('Missing CYT collision at '+[x,z]);
           // Closed adjacent lift and both sides of the open G/F doorway.
-          for (const z of [57.85, 61.2, 61.55, 60.85]) {
+          for (const z of [57.5, 61.2, 61.55, 60.85]) {
             p.set(7.2,1.67,z);
             state.yaw = Math.PI/2;
             for (let j=0;j<11 && state.sceneKey==='route';j++) stepWalk(.05);

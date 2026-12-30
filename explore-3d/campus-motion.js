@@ -125,6 +125,22 @@ export const forecourt = circuit([
 // 87K, and one for 289K. Only intervals are compressed. The vehicles still
 // accelerate, turn and brake in local scene metres. See BRIDGES.md.
 export const period = 300;
+// Seconds at the front door, independent of the compressed service clock.
+// A KMB video gives an opening of about 1.2 s, 16 s clear and 2 s closing.
+// Two local photos 17 s apart show a minibus with its door open. The
+// allowances for settling and pulling away are estimates. See BRIDGES.md.
+const bus = { dwell:21.5, settle:.4, opening:1.2, closing:2, departure:1.7 };
+const minibus = { dwell:23, settle:.5, opening:1.5, closing:1.5, departure:1.5 };
+function doorPosition(age, cycle) {
+  const opening = (age-cycle.settle)/cycle.opening;
+  const closing = (cycle.dwell-cycle.departure-age)/cycle.closing;
+  const f = Math.max(0, Math.min(1, opening, closing));
+  return f*f*(3-2*f);
+}
+
+// Move the 87K up from its closed-door hold at CYT early enough to
+// preserve the departure at the covered kerb and the following merge.
+const kerbLead = 66.5;
 const ranks = [
   {profile:5, pitch:3.4, first:29, slots:2, times:[0,75,150,225]},
   {profile:4, pitch:3.4, first:42, slots:2, times:[0,75,150,225]},
@@ -132,7 +148,7 @@ const ranks = [
   {profile:1, pitch:4.2, first:122, slots:1, times:[0,120,210], route:'807A'},
   {profile:0, pitch:7.1, first:90, slots:0, times:[0], route:'289K'},
   {profile:2, pitch:7.1, first:3, slots:2, times:[0,75,150,225], route:'272K'},
-  {profile:3, pitch:7.1, first:56, slots:2, times:[0,75,150,225], route:'272A'},
+  {profile:3, pitch:7.1, first:56, slots:2, times:[0,kerbLead,150,150+kerbLead], route:'272A'},
 ];
 
 // Each vehicle returns to the back and advances when its own predecessors
@@ -219,16 +235,21 @@ function service({v,stop,entry,leave},lane) {
     // 87K returns. Its first target is one place nearer the head.
     onward=drivingRun(path,boarding,back+spacing,false);
   }
-  const dwell=13;
   return (t,vehicle) => {
-    const {route,wheelbase,advances}=vehicle;
-    let d;
+    const {route,wheelbase,advances,profile}=vehicle;
+    const cycle = profile===1 ? minibus : bus;
+    // In the straight ranks most of the wait is layover. Only open at
+    // the head of the queue, shortly before the scheduled departure.
+    let age=t-period+cycle.dwell, d;
     if(route==='87K') {
-      const after=t-approach.duration-dwell;
+      age=t-approach.duration;
+      const after=age-cycle.dwell;
       d=after<0 ? approach.distance(t) : onward.distance(after);
     } else d=run.distance(t);
     for(const at of advances) d+=advance(t-at);
-    return path.pose(d,wheelbase);
+    const pose=path.pose(d,wheelbase);
+    pose.door=route ? doorPosition(age,cycle) : 0;
+    return pose;
   };
 }
 
@@ -241,7 +262,9 @@ export function createInterchange(vehicles) {
     for (const [i,vehicle] of vehicles.entries()) {
       const { departure, lane, wheelbase } = fleet[i];
       const t = (elapsed + period - departure) % period;
-      const { x,z,yaw } = services[lane](t,fleet[i]);
+      const { x,z,yaw,door } = services[lane](t,fleet[i]);
+      vehicle.userData.boarding = door;
+      vehicle.userData.setDoor?.(door);
       const dx = Math.sin(yaw)*wheelbase/2, dz = Math.cos(yaw)*wheelbase/2;
       const front = height(x+dx,z+dz), rear = height(x-dx,z-dz);
       vehicle.position.set(x,(front+rear)/2,z);
