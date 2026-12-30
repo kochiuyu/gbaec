@@ -1,13 +1,17 @@
 // Tai Po Kau outlet by Tolo Harbour Garden, Zone 3. The light patches
 // inside tidal flat 822207252 are submerged in the Lands Department
 // aerial (19/428441/228593). Keep the harbour surface and its waves.
-const sand = {r:.11, g:.31, b:.29};
+const sand = {r:.16, g:.256, b:.182};
+const tidal = {r:.036, g:.139, b:.15};
 const patch = (a,b) => Math.exp(-a*a-b*b);
 export function tintToloShoal(x,z,tint) {
   // The shared water grid uses scene coordinates. Reject all but the
   // few rows over the fan before converting to survey metres.
-  if (x < -1335 || x > -1230 || z < -1703 || z > -1613) return;
+  if (x < -1620 || x > -950 || z < -1830 || z > -1440) return;
   const e=x/.55+636, s=(z-50)/.55+2529;
+  // The wooded outlet has a muted green cast. Blend it back into
+  // the blue harbour gradually, retaining the waves and the tide.
+  tint.lerp(tidal,.82*patch((e+1694)/242,(s+517)/137));
   const shallows=.66*patch((e+1720)/27,(s+562)/26)
     + .46*patch((e+1683)/25,(s+592)/33)
     + .17*patch((e+1749)/16,(s+538)/20)

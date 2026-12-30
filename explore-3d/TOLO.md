@@ -113,23 +113,48 @@ geocoding request is needed when viewing it.
   On both open approaches the hillside follows the railway cutting. The
   simplified twin archways span the animated track pair at the Tai Po Kau
   tunnel (208047841 and 208047843). The real tracks diverge farther at
-  the portals. The three hillside houses follow ways 808678216–218.
+  the portals. On the hill the roof plates follow ways 808678216–218
+  with the Girassol Barretto cross-wing traced on the zoom 20 aerial.
+  [Lands Department Buildings](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637211194312_35158/FeatureServer/0)
+  records 164585, 241299 and 164584 give heights of 5.8, 7.6 and 6.6 m
+  respectively for Girassol Barretto, Casa Orquidia and Casa Pequena.
   The compact woodland layer samples likely canopy from the imagery and
   excludes the rail corridor, mapped streets, buildings, water and paths.
-* [Lake Egret Nature Park photographs](https://commons.wikimedia.org/wiki/Category:Lake_Egret_Nature_Park)
-  inform the pale walls, red roof slopes and openings. Keep the two original
-  building footprints together with the water rings (OpenStreetMap ways
-  157735360 and 157735347) and landing (448480833). Tolo Pond (224754473)
-  has a tidal culvert (245447239). The Chinese description of this pond
-  retains its mapped English name.
+* The [April 2024 view over Lake Egret](https://commons.wikimedia.org/wiki/File:Lake_Egret_Nature_Park_30-04-2024.jpg)
+  and [earlier photos](https://commons.wikimedia.org/wiki/Category:Lake_Egret_Nature_Park)
+  show the pale arcades, roof lantern, planted terrace and red tile roofs.
+  The main building record 301478 has one top at 14.3 m above Hong Kong
+  Principal Datum (mPD). The 2020 CEDD 0.5 m surface on sheets
+  [7NW15D](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NW15D%28e836n832,e837n833%29.zip)
+  and [7NE11C](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE11C%28e837n832,e838n833%29.zip)
+  resolves the arcade at 10.3, planted terrace at 14.7, tower at 21.8
+  and rear ridge at 21.9 mPD. Add 0.7 m to these levels to carry the
+  building from its 3.3 m base to local ground at 4 m. The lower arcade
+  projects 4.2 m beyond the upper drum. The west wing (59892) rises
+  7 m. The two smaller buildings (184460, 184676) retain the recorded
+  heights of 5.3 and 6.2 m despite lower laser samples near their centres.
+  Generic meshes are suppressed at the two wings and landing (448480833).
+* The lake (157735360, 157735347), reed pool, Tolo Pond (224754473) and
+  inlet share one locally generated texture atlas, with a separate
+  shoreline gradient for each. The inlet continues under the highway.
+  At Tolo Pond the tidal culvert (245447239) breaks the armoured bank.
+  CEDD 2020 surface minus terrain heights on 7NE11A and 7NE11B guide
+  groups of trees and scrub. The west bank carries 9–12 m woodland.
+  Open stone on the eastern apron separates two groups of trees.
+  The Chinese description of the pond retains its mapped English name.
 * The harbour surface changes colour gradually over tidal flat 822207252.
   The detached breakwater (253335374) is separate from the shore armour
   (1518438186). The garden (201059731) has a six-sided shelter (617550503)
   and a loop (200965619) joining the through path (56061358). The inlet
   cuts the land mesh beneath the promenade, cycleway and carriageways.
-  Water levels and colours, bridge substructure, roof heights, furniture,
-  individual trees and boat positions are estimates. Tide and moorings vary.
-  Sources © Lands Department, HKSAR and © OpenStreetMap contributors.
+  The Lands Department 3D Visualisation Map (7-NW-15B, +249/+222)
+  puts the shelter apex at 10.48 mPD above paving at about 7.07 mPD.
+  The 3.41 m rise is relative to the existing walkable terrace.
+  The supports under the eaves, individual arches, furniture, trees,
+  bridge substructure, water levels and colours are estimates. Tide,
+  reflections and moorings vary with conditions and date.
+  Sources © Lands Department and Civil Engineering and Development
+  Department, HKSAR Government and © OpenStreetMap contributors.
 
 ### Yuen Shin Park and the Lam Tsuen River
 

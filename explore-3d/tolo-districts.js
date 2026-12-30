@@ -2,6 +2,7 @@
 // coverage, source attribution, simplification and approximate details.
 import * as THREE from 'three';
 import { batch, offset, oval, rectangle, windows } from './ma-on-shan.js';
+import { pondWater } from './tolo-pond-water.js';
 import { northPond, northPondPlanting } from './tolo-north-pond.js';
 import { southPond, southPondPlanting } from './tolo-south-pond.js';
 import { toloShoal } from './tolo-shoal.js';
@@ -20,10 +21,18 @@ export function landCover(geometry) {
   const pixels=new Uint8Array(width*rows*4);
   let j=0;
   for (let i=0;i<runs.length;i++) {
-    const code=runs.charCodeAt(i), c=groundColours[code&15];
+    const code=runs.charCodeAt(i), kind=code&15;
     let n=1+(code>>4);
     if (n===16) n+=runs.charCodeAt(++i);
     for (;n>0;n--) {
+      // The coarse water cells used to extend past the two precise
+      // pond outlines. Keep woodland under the separately drawn water.
+      let c=groundColours[kind];
+      if (kind===10) {
+        const x=(j/4%width+.5)*15-5200, z=(Math.floor(j/4/width)+.5)*15-7400;
+        if ((x>-1710 && x<-1380 && z>-285 && z<-85) ||
+            (x>-1070 && x<-750 && z>-430 && z<-165)) c=groundColours[2];
+      }
       pixels[j++]=c>>16;
       pixels[j++]=c>>8;
       pixels[j++]=c;
@@ -76,6 +85,8 @@ export const displacedTrees=new Set([
   629,630,631,632,633,634,4134,
   // Keep the exposed East Rail approaches and tunnel mouths clear.
   2522,2531,2625,3133,7190,7242,7270,7330,7383,7452,7462,7471,7476,7545,
+  // Highway, off-ramp and exposed shoreline armour at Tolo Pond.
+  2521,3338,2618,
   // Canopies sampled over the three pale roofs above the tunnel.
   7211,7212,7284,7335,7436,
 ]);
@@ -958,8 +969,7 @@ function seascape(deck,helpers) {
     const r=line(row);
     if (row===survey.ponds[2]) {
       const buildings=lakeBuildings.map(i=>line(survey.blocks[i],2,.25));
-      for (const wall of buildings) addWall(wall,helpers.inside);
-      northPond(deck,helpers,r,buildings);
+      for (const wall of northPond(deck,helpers,r,buildings)) addWall(wall,helpers.inside);
     } else if (row===survey.ponds[3]) southPond(deck,helpers,r);
     else deck.face(r,4.21,0x437f76);
   }
@@ -1364,8 +1374,11 @@ export function* drawDistricts(parent,helpers) {
   fishing(boats,helpers);
   boats.finish();
   const coast=batch(parent,'tolo-beaches');
-  seascape(coast,helpers);
-  toloGarden(coast,helpers);
+  const ponds=pondWater(parent);
+  const waterfront={...helpers,pond:ponds.surface};
+  seascape(coast,waterfront);
+  toloGarden(coast,waterfront);
+  ponds.finish();
   riverSpans(coast,helpers);
   shanTongStructures(parent,helpers);
   coast.finish();
