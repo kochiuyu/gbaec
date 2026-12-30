@@ -17,7 +17,7 @@ import {
   prepareCorridor,
   cameraPose,
   renderExplore,
-} from './scene/walkthrough.js?station=10';
+} from './scene/walkthrough.js?station=11';
 import { addConnectionsSteps, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
 import { buildCampus, clearHaddonCaveSceneIntrusions, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
@@ -31,9 +31,9 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=6';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=24';
-import { createCampusRailway } from './campus-railway.js?station=3';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=7';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=25';
+import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
   createHarbourCuhkExteriors,
@@ -580,6 +580,8 @@ const [HARBOUR_EAST,PAK_SOUTH] = surveyToScene(4650,700);
 const [SHATIN_WEST,SHATIN_SOUTH] = surveyToScene(-870,5210);
 const [,TOWN_SOUTH] = surveyToScene(0,3790);
 const [,RIVER_NORTH] = surveyToScene(0,3000);
+const [CUT_WEST,CUT_NORTH] = surveyToScene(420,2840);
+const [CUT_EAST] = surveyToScene(780,2840);
 const offshore = (x,z) => z>RIVER_NORTH || x > EXTENT.maxX || z < PAK_SOUTH || (x < EXTENT.minX && z < EXTENT.minZ);
 const northGround = (x,z) => waterfront ? .55*waterfront.harbourHeight(...sceneToSurvey(x,z)) : 0;
 // Beyond the old campus boundary, constrain steps to the actual waterfront
@@ -588,6 +590,7 @@ const northGround = (x,z) => waterfront ? .55*waterfront.harbourHeight(...sceneT
 // distances. Ease the eye height into the older campus promenade at the join.
 const walkEye = (x,z) => {
   if (x>EXTENT.maxX || z>RIVER_NORTH) return .55*EYE;
+  if (z>RIVER_NORTH-40) return EYE*(.55+.45*(RIVER_NORTH-z)/40);
   return EYE*(1-.45*THREE.MathUtils.clamp((EXTENT.minZ-z)/45,0,1));
 };
 const harbourWalk = (x,z) => x>EXTENT.maxX || z<EXTENT.minZ+8 || z>RIVER_NORTH;
@@ -2068,7 +2071,7 @@ function protectCamera() {
   if (isInteriorView() && stationFloor(p.x, p.z)) return;
   const walking = state.mode === 'walk' && !state.flying;
   let minimum = ((walking && harbourWalk(p.x,p.z)) || offshore(p.x,p.z)) ? northGround(p.x,p.z)+(walking ? walkEye(p.x,p.z) : .8)
-    : walking ? surfaces.terrain(p.x, p.z) + EYE : surfaces.cameraFloor(p.x, p.z);
+    : walking ? surfaces.terrain(p.x, p.z) + walkEye(p.x,p.z) : surfaces.cameraFloor(p.x, p.z);
   if (!walking && relief && (p.x < EXTENT.minX || p.z > EXTENT.maxZ)) {
     minimum = Math.max(minimum, .55*relief.height(...sceneToSurvey(p.x,p.z)) + .8);
   }
@@ -2087,14 +2090,21 @@ function protectCamera() {
 
 function floorHeight(x, z, yHint) {
   if (state.sceneKey === 'route' && harbourWalk(x,z)) {
-    const h = waterfront.harbourFloor(...sceneToSurvey(x,z),(yHint-walkEye(x,z))/.55);
+    const [e,s] = sceneToSurvey(x,z);
+    // The graded Tai Po Road pavement and carriageway continue across
+    // the district boundary before joining the Kau To Shan roundabout.
+    if (s>3000 && s<3193 && e>450 && e<612) {
+      const road=surfaces.height(x,z,Infinity,'path');
+      if (Number.isFinite(road)) return road;
+    }
+    const h = waterfront.harbourFloor(e,s,(yHint-walkEye(x,z))/.55);
     if (h != null) return h*.55;
     // The older promenade continues ~550 metres north of the campus DEM.
     return surfaces.height(x,z,Infinity,'promenade');
   }
   // Batching moves static meshes out of the walkthrough hierarchy. Use
   // indexed paving outside and keep only the authored lobby and 9/F ray hits.
-  const feet = yHint - EYE;
+  const feet = yHint - walkEye(x,z);
   const outdoor = state.sceneKey === 'route';
   const base = outdoor ? surfaces.walk(x, z, feet) : .04;
   if (outdoor && !stationFloor(x,z)) return base;
@@ -2155,7 +2165,10 @@ function walkBounds(pos) {
   if (state.sceneKey === 'route' && harbourWalk(pos.x,pos.z)) return;
   if (state.sceneKey === 'route') {
     pos.x = THREE.MathUtils.clamp(pos.x, EXTENT.minX + 8, EXTENT.maxX - 8);
-    pos.z = THREE.MathUtils.clamp(pos.z, EXTENT.minZ + 8, EXTENT.maxZ - 8);
+    // Allow a continuous walk from University Station across the old
+    // survey boundary. Elsewhere keep the existing campus guard band.
+    const south = relief && pos.x>=CUT_WEST && pos.x<=CUT_EAST ? RIVER_NORTH : EXTENT.maxZ-8;
+    pos.z = THREE.MathUtils.clamp(pos.z, EXTENT.minZ + 8, south);
   } else {
     pos.x = THREE.MathUtils.clamp(pos.x, -52, 14);
     pos.z = THREE.MathUtils.clamp(pos.z, -16, 16);
@@ -2780,7 +2793,13 @@ async function boot() {
     if (mesh) mesh.visible = false;
   }
   const getGroundY = campusRoot.userData.getGroundY;
-  surfaces = createSurfaces(campusRoot.userData.getTerrainY);
+  const terrain = campusRoot.userData.getTerrainY;
+  surfaces = createSurfaces((x,z) => {
+    if (relief && z > CUT_NORTH && z <= RIVER_NORTH && x>=CUT_WEST && x<=CUT_EAST) {
+      return relief.height(...sceneToSurvey(x,z))*.55;
+    }
+    return terrain(x,z);
+  });
   const extraClearance = collectRoadClearanceRings();
   hideRev91Fillers(runtime.route);
   const district = requested && await inBackground(earlyCoast.prepareDistrict(coastData, {
@@ -2824,7 +2843,7 @@ async function boot() {
   const courtTask = optional(import('./campus-courts.js?courts=3'));
   const westTask = optional(import('./campus-west.js?ridge=2'));
   const hillTask = optional(Promise.all([
-    import('./campus-foothills.js?ridge=7'), readMap('./data/cuhk-foothills.json'),
+    import('./campus-foothills.js?ridge=8'), readMap('./data/cuhk-foothills.json'),
   ]));
   const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
   campusRoads = await inBackground(roads);
@@ -2988,6 +3007,7 @@ async function boot() {
   runtime.scene.add(campusRoads);
   campusRailway = railway ?? createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
   runtime.scene.add(campusRailway.group);
+  indexLandings(campusRailway.footbridge, surfaces);
   runtime.scene.add(highwayRoot);
   // Coastline and cycle-track modules own the waterfront; hide the highway copies so they cannot Z-fight.
   for (const name of ['tolo-cycle-track', 'tolo-promenade', 'tolo-seawall']) {
@@ -3026,7 +3046,9 @@ async function boot() {
   await loading(8, 'Preparing routes and stops');
   finishCampusEnvironment(campusRoot, campusData);
   if (relief) {
-    await inBackground(relief.populate(coastlineRoot));
+    await inBackground(relief.populate(coastlineRoot, terrain, (e,s,r) =>
+      onRoad(e,s,r) || onWalk(e,s,r) || solidWall(e,s,r) || onTolo(e,s,r)));
+    indexLandings(relief.cycle, surfaces);
     waterfront.registerSouthernWalks(relief.walks,relief.height,relief.belowGround,relief.guards);
     const west = await westTask;
     if (west) {
@@ -3076,7 +3098,7 @@ async function boot() {
 
   passages = buildPassages(THREE, landmarkRoot, surfaces, surveyToScene,
     runtime.route.getObjectByName('University Station'));
-  const walls = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot],
+  const walls = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot, campusRailway.footbridge],
     new Set(runtime.route.userData.interchange.vehicles), surfaces.terrain);
   nearWall = (x,z,feet,eye) => walls(x,z,feet,eye) || art.blocks(x,z,feet);
 

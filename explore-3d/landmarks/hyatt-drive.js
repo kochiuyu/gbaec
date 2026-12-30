@@ -1,6 +1,8 @@
 // Hyatt Regency Sha Tin. Points are [x, z] in the station scene. The two
 // edges of the ramp follow LandsD 7-NE-22D-6/11. The last column is the
 // centre grade in mPD. Reference the survey to the existing street joint.
+import { paveSlab } from '../campus-asphalt.js';
+
 const street = .155;
 const level = mPD => street + (mPD - 7.13) * .55;
 export const HYATT_DECK = level(15.309);
@@ -33,7 +35,7 @@ const sections = [
   [53.26, 83.10, 60.45, 87.15, 15.309],
 ];
 const stone = 0xba9679, coping = 0xe3d7c2, shadow = 0x765c48, glass = 0x213f45;
-const paving = 0x948e87, kerb = 0xdad4c5, white = 0xf6f4e8;
+const kerb = 0xdad4c5, white = 0xf6f4e8;
 const mix = (a,b,t) => a.map((v,i) => v + (b[i]-v)*t);
 const raise = ([x,z,y],dy) => [x,z,y+dy];
 const at = (points,y) => points.map(([x,z]) => [x,z,y]);
@@ -51,23 +53,24 @@ export function hyattDrive(THREE) {
   const deck = HYATT_DECK;
   const colors = new Map();
   function batch(name, walkDeck) {
+    const road = walkDeck === 'campus-roads';
     const positions = [], rgb = [];
     function face(color,...points) {
-      if (!colors.has(color)) colors.set(color,new THREE.Color(color));
+      if (!road && !colors.has(color)) colors.set(color,new THREE.Color(color));
       const c = colors.get(color);
       for (let i=1; i<points.length-1; i++) {
         for (const [x,z,y] of [points[0],points[i],points[i+1]]) {
           positions.push(x,y,z);
-          rgb.push(c.r,c.g,c.b);
+          if (!road) rgb.push(c.r,c.g,c.b);
         }
       }
     }
     function finish() {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-      geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+      if (!road) geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
       geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+      const m = new THREE.Mesh(geo,road ? paveSlab(THREE,geo) : new THREE.MeshStandardMaterial({
         vertexColors:true,side:THREE.DoubleSide,roughness:.85,
       }));
       m.name = name;
@@ -135,7 +138,7 @@ export function hyattDrive(THREE) {
   const inner = sections.map(([x,z,,,h])=>[x,z,level(h)]);
   const outer = sections.map(([,,x,z,h])=>[x,z,level(h)]);
   const inset = k => inner.map((p,i)=>mix(p,outer[i],k));
-  strip(drive,inner,outer,paving);
+  strip(drive,inner,outer);
   // Narrow raised pavement on the inside of the bend. Continue it past
   // the flared mouth. The last slab is flush with the hotel forecourt.
   const lip=pts=>pts.map((p,i)=>raise(p,i===0 || i===pts.length-1 ? .01 : .075));
@@ -188,7 +191,7 @@ export function hyattDrive(THREE) {
     [33.34,76.44],[27.94,70.29],[22.45,65.25],[24.8,64.28],[25.76,63.33]];
   const circles = [[39.52,69.22,2.62],[48.02,122.56,3.04]];
   const rings = circles.map(([x,z,r]) => arc(x,z,r,40).slice(0,-1));
-  fill(drive,apron,deck,0xaaa39a,rings);
+  fill(drive,apron,deck,null,rings);
   // The western pool shares the garden terrace. Continue the podium
   // under the existing water and coping, meeting the upper garden path.
   const pool=[[13.54,69.11],[24,69.11],[24,111.99],
@@ -326,7 +329,7 @@ export function hyattDrive(THREE) {
     [22.42,56.48],[22.06,57.02],[22.24,57.68],[22.46,58.81],[22.16,59.95],
     [21.39,60.88],[20.35,61.38],[19.21,61.31],[18.13,60.78],[17.41,59.8],
     [17.2,58.48],[17.48,57.28],[18.09,56.37],[19.04,55.58]];
-  fill(drive,junction,.18,0x3e4247,[islandEdge]);
+  fill(drive,junction,.18,null,[islandEdge]);
   block(islandEdge,street,.28,0x4a633c,beds);
   line(loop(islandEdge),.24,.12,.074,kerb);
   arrow(15.79,57.98,3.03,.18);
@@ -390,7 +393,7 @@ export function hyattDrive(THREE) {
   const branch = [[53.65,50.2],[58.9,55.27],[59.7,57.74],[58.8,60.8],
     [55,64.9],[52.3,67.86],[55.55,70.41],[61.06,64.45],[63.58,60.8],
     [63.96,56.6],[62.57,53.32],[56.7,47.31]];
-  fill(drive,branch,street+.02,0x343940);
+  fill(drive,branch,street+.02);
   line(branch.slice(0,6),street,.15,.11,kerb);
   line(branch.slice(6),street,.15,.11,kerb);
   const mouth = [[51.97,67.42],[55.58,70.53]];
@@ -401,7 +404,7 @@ export function hyattDrive(THREE) {
   // road and the pedestrian crossing clear.
   const yard=street+.065;
   fill(drive,[[35.21,40.4],[38.47,29.72],[55.26,34.05],[55.66,46.17],
-    [53.67,48.91],[47.49,48.73],[38.54,46.51],[35.58,44.47]],yard,0x373e44);
+    [53.67,48.91],[47.49,48.73],[38.54,46.51],[35.58,44.47]],yard);
   parking([40.58,37.48],[54.38,40.92],10,-2.79,yard);
   parking([39.76,40.97],[53.56,44.41],10,2.79,yard);
 

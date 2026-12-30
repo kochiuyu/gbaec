@@ -10,7 +10,8 @@
 import * as THREE from 'three';
 import { createInterchange, fleet } from '../campus-motion.js?station=6';
 import { buildStationWalk } from './station-walkway.js';
-import { buildForecourt } from './university-interchange.js?bays=5';
+import { buildForecourt } from './university-interchange.js?bays=6';
+import { campusAsphalt } from '../campus-asphalt.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const W = 1920;
@@ -3471,9 +3472,12 @@ function buildRouteContents(g, foot, interactive) {
     geo.add(makePathStrip(bay, -0.28, 0.28, 0.09, bayMat));
   }
 
-  const asphalt = asphaltTex();
-  asphalt.repeat.set(2, 28);
-  const roadMat = new THREE.MeshStandardMaterial({ map: asphalt, color: interactive ? 0x9298a0 : 0xdce0e3, roughness: 0.94, side: THREE.DoubleSide });
+  let roadMat = campusAsphalt(THREE);
+  if (!interactive) {
+    const asphalt = asphaltTex();
+    asphalt.repeat.set(2, 28);
+    roadMat = new THREE.MeshStandardMaterial({ map: asphalt, color: 0xdce0e3, roughness: 0.94, side: THREE.DoubleSide });
+  }
   const curbMat = new THREE.MeshStandardMaterial({ color: 0xe7e9ea, roughness: 0.8, side: THREE.DoubleSide });
   const laneMat = mat(0xf7f8f4, { roughness: 0.7 });
   function slicePathFrom(pts, startS) {

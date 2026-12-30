@@ -1152,6 +1152,9 @@ function blendCampusHillsideApron(campusRoot, data) {
       // independently sampled hillside across its surface.
       if (shoreLimit && z < minZ && x >= minX - 0.01) continue;
       const [east0, south0] = sceneToSurvey(x, z);
+      // The 2 m station grid and 3 m district grid already meet here.
+      // An extra strip draped across the rim bridges over the rail cutting.
+      if (needleMesh && south0>2800 && east0>420 && east0<780) continue;
       const wobble = (hash2(east0 * 0.04, south0 * 0.037) - 0.5) * 3.2;
       if (outside0 > 40 && outside0 < 70) {
         x += wobble * 0.35;
@@ -1838,6 +1841,9 @@ function blendLandwardShelfNearCampus(campusRoot) {
     // The Tai Po ground and Tolo Highway now cover this corner.
     // Keep the old low-detail infill below both carriageways.
     const [east,south] = sceneToSurvey(x,z);
+    // The southern cutting now has its own continuous graded terrain.
+    // The 40-unit shelf otherwise roofs over the railway and lower steps.
+    if (south >= 2835 && south <= 3500 && east > 110 && east < 830) y=Math.min(y,-.5);
     if (south < 884 && east > -640 && east < 188) {
       const transition = smoothstep(823,884,south);
       y = lerp(Math.min(y,.06),y,transition);
@@ -2100,6 +2106,7 @@ function gradeWestTerrainRim(campusRoot) {
     // shelf loads after the walk meshes. Raising this rim towards it can
     // bury paths that have already been fitted to the shore.
     if (onNorth && y0 <= 0) continue;
+    if (onSouth && x>=surveyToScene(510,0)[0] && x<=surveyToScene(750,0)[0]) continue;
     let hill = null;
     let edgeDist = band;
     if (onWest && needleSample) {

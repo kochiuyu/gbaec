@@ -3,6 +3,7 @@
  * Survey metres come from harbour-dispatch; scene units match walkthrough.js.
  */
 import * as THREE from 'three';
+import { stationBank } from './ma-liu-shui.js';
 import { receivingHill, terrainPatch, triangleHeight } from './receiving-hill.js?terrace=1';
 import { SILICON_BASE, SILICON_COURTS, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { LOWER_CAMPUS_EXCLUSIONS, TRACK_RING, SPORTS_COURTS, stadiumPad, HADDON_CAVE, haddonDistance } from './landmarks/lower-campus.js';
@@ -1714,9 +1715,18 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   }
   const villageCourt=singleCourt(village,-470,920,(village.level-datum)*SCALE);
   const lodgeCourt=singleCourt(lodge,-230,2020,(lodge.level-datum)*SCALE);
-  const hotelCourt=singleCourt(hotel,650,2680,.04);
+  // The former isolated hotel court patch is now part of the larger
+  // cutting shared with the road, stream and railway south of the station.
+  const stationCut=terrainPatch(510,2620,240,220,2,(e,s)=>{
+    const raw=terrainAt(e,s);
+    const edge=Math.min(e-510,750-e,s-2620);
+    const bank=stationBank(e,s,raw/SCALE)*SCALE;
+    const y=lerp(raw,bank,Math.min(1,edge/10));
+    return lerp(.04,y,Math.min(1,Math.max(0,(courtDistance(e,s,hotel)-1.6)/6)));
+  });
+  stationCut.add(positions,colors,indices,surveyToScene,new THREE.Color(0x4b753d));
   const courtHeight = (e,s) => eastCourts.height(e,s) ?? westCourts.height(e,s)
-    ?? villageCourt.height(e,s) ?? lodgeCourt.height(e,s) ?? hotelCourt.height(e,s);
+    ?? villageCourt.height(e,s) ?? lodgeCourt.height(e,s);
   const coarseHeight = sampler.sceneHeight;
   sampler.sceneHeight = (e, s, flat) => stationHill.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s) ?? coarseHeight(e, s, flat);
   stationHill.add(positions, colors, indices, surveyToScene, hill);
@@ -1724,7 +1734,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     for (let i = 0; i < cols - 1; i++) {
       const e = t.east0 + (i - border + .5) * interval;
       const s = t.south0 + (j - border + .5) * interval;
-      if (stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || field.height(e, s) !== undefined || tennis.height(e, s) !== undefined || courtHeight(e,s) !== undefined) continue;
+      if (stationCut.height(e,s) !== undefined || stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || field.height(e, s) !== undefined || tennis.height(e, s) !== undefined || courtHeight(e,s) !== undefined) continue;
       const a = j * cols + i;
       indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
     }
@@ -1988,7 +1998,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const read = k => terrain.getY(k);
   group.userData.getTerrainY = (x, z) => {
     const [e, s] = sceneToSurvey(x, z);
-    const h = stationHill.height(e, s) ?? stadium.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s);
+    const h = stationCut.height(e,s) ?? stationHill.height(e, s) ?? stadium.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s);
     if (h !== undefined) return h;
     const u = Math.max(0, Math.min(cols - 1, (x - terrain.getX(0)) / dx));
     const v = Math.max(0, Math.min(rows - 1, (z - terrain.getZ(0)) / dz));

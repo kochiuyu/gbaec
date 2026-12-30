@@ -136,6 +136,40 @@ def verify_ground_walk(page, press, mobile):
           follow([[707,2489],[721.8,2492.3],[739,2498],[738.4,2523.5],
                   [736.2,2527],[731.2,2528.7],[719.8,2527.4],[700,2520.5]]
                  .map(point => surveyToScene(...point)),.09,true);
+          // Carry one held forward input through the Tai Po Road switchback,
+          // over East Rail and onto the Sha Tin approach. The eye height and
+          // the source of walkable triangles both change near the boundary.
+          const { SOUTH_CYCLE } = await import('./southern-cycle.js');
+          const crossing = [[655.75,2883.5,18.57],[669.4,2883.5,16.53],[669.4,2893.4,14.49],
+            [671.35,2893.4,14.49],[671.35,2882.12,12.75],[700,2881.54,12.75],
+            [701.4,2881.1,12.75],[724.6,2881.1,3.53]];
+          const landing = SOUTH_CYCLE.findIndex(([,s]) => s === 2881.1);
+          if (landing < 1) throw Error('Missing East Rail landing');
+          const south = [...crossing, ...SOUTH_CYCLE.slice(landing+1),
+            [668.1,3046,15.55],[658.4,3064.9,17.1],[655.6,3069.3,17.49]];
+          const north = SOUTH_CYCLE.slice(0,landing+1);
+          for (const path of [north, south, south.slice().reverse(), north.slice().reverse()]) {
+            const [x,z] = surveyToScene(...path[0]);
+            p.set(x,path[0][2]*.55+walkEye(x,z),z);
+            for (let j=1; j<path.length; j++) {
+              const [e,s,h]=path[j-1], [u,v,k]=path[j];
+              const onSpan=crossing.includes(path[j-1]) && crossing.includes(path[j]);
+              const n=Math.ceil(Math.hypot(u-e,v-s)*.55/.09);
+              for (let i=1; i<=n; i++) {
+                const t=i/n, E=e+(u-e)*t, S=s+(v-s)*t, [X,Z]=surveyToScene(E,S);
+                const dx=X-p.x, dz=Z-p.z;
+                const previous=p.y-walkEye(p.x,p.z);
+                state.yaw=Math.atan2(dx,dz);
+                stepWalk(Math.hypot(dx,dz)/3.4);
+                protectCamera();
+                const feet=p.y-walkEye(p.x,p.z);
+                const level=onSpan ? surfaces.height(X,Z,Infinity,'bridge') : (h+(k-h)*t)*.55;
+                if (!(Math.hypot(X-p.x,Z-p.z)<.001 && Math.abs(feet-previous)<.15 && Math.abs(feet-level)<.08))
+                  throw Error('East Rail stairs or cycle path blocked at '+[E,S,level,feet]);
+                samples++;
+              }
+            }
+          }
           // Enter from Station Road and continue through the hatched
           // apron to the service drive. Test both directions at eye level.
           follow([nodes[2245], nodes[2902], nodes[2898], [652.7,2188.6], [645.8,2197.7]]
