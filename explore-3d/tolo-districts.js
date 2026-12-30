@@ -62,8 +62,8 @@ function line(row,i=0,unit=1) {
 // Terrain tiles contain spurious hills in the reservoir. Only lower the
 // vertices belonging to faces that intersect its surveyed outline.
 // In the western town, roof samples in the coarse elevation grid
-// otherwise protrude through the East Rail deck and the platforms.
-export const terrainBench=new Set([...survey.lakeRim,...survey.trackRim]);
+// otherwise protrude through East Rail and the adjoining sports ground.
+export const terrainBench=new Set([...survey.lakeRim,...survey.trackRim,...survey.sportsRim]);
 export const displacedTrees=new Set(survey.prune);
 export const outdoorCourts=survey.courts.map(row=>[row[0],line(row,1,.25)]);
 const plantRooms=new Map(survey.plant.map(([id,...roof])=>[id,roof]));
@@ -602,6 +602,206 @@ function parking(deck,strip,inside) {
   }
 }
 
+// Tai Po Sports Ground and Swimming Pool. The two sites have different
+// axes. Keep dimensions in metres, including around the northern bend.
+function sportsComplex(deck,{beam,slab,strip}) {
+  const frame=(x,z,a)=>(u,v)=>[x+u*Math.cos(a)-v*Math.sin(a),z+u*Math.sin(a)+v*Math.cos(a)];
+  const pitch=frame(-4345.6,-2224.1,.018), pool=frame(-4188.4,-2218,-.505);
+  const box=(at,u,v,w,d)=>rectangle(...at(u,v),w,d,direction(at(0,0),at(1,0)));
+  const paint=(line,y=4.26,w=.087)=>strip(deck,line,-w,w,()=>y,0xfffae8);
+  const loop=r=>[...r,r[0]];
+  const pole=(p,y,t,r=.28,c=chalk)=>beam([p[0],y,p[1]],[p[0],t,p[1]],r,c);
+
+  // The main and curved stands both have folded roofs about 12.5 m
+  // above the concourse. The pool has a shorter blue and white stand.
+  function stand(at,bays,roof,poolside=false) {
+    const base=poolside ? 4.6 : 7.2;
+    const colours=poolside ? [0x54aabc,0xf1e2ce,0x70b2c2] : [0xe1b95a,0x4a8d58,0xb54e3a];
+    for (let i=0;i<bays;i++) {
+      const a=i/bays,b=(i+1)/bays;
+      const panel=(l,r,t,u)=>[at(l,t),at(r,t),at(r,u),at(l,u)];
+      slab(deck,panel(a,b,.09,.96),4,base,0xd2c5ae,0xb0a28c);
+      const rise=poolside ? .39 : .57;
+      for (let j=0;j<9;j++) {
+        const d=.09+j*.08, y=base+j*rise;
+        deck.face(panel(a,b,d,d+.08),y+rise,colours[Math.floor(j/3)]);
+        deck.panel(at(a,d),at(b,d),y,y+rise,0xb7ab92);
+        if (i===0) deck.panel(at(a,d),at(a,d+.08),base,y+rise,chalk);
+        if (i===bays-1) deck.panel(at(b,d),at(b,d+.08),base,y+rise,chalk);
+        deck.face(panel(a,a+.016,d,d+.08),y+rise+.036,chalk);
+      }
+      deck.panel(at(a,.81),at(b,.81),base,base+9*rise,sandstone);
+      for (const f of i ? [b] : [a,b]) pole(at(f,.9),base,roof,.55);
+      slab(deck,panel(a,b,0,1),roof-.5,roof,0xe3e6e5,0xb9c6c7);
+      for (let j=0;j<5;j++) {
+        const s=a+(b-a)*j/5;
+        slab(deck,panel(s,s+(b-a)*.061,0,1),roof,roof+.36,chalk,0x92a0a6);
+      }
+    }
+  }
+
+  // The six full courts use townscape's court markings and nets. Two
+  // short practice courts face a shared rebound wall beside them.
+  deck.face([[-4583,-2271],[-4553,-2270],[-4553,-2294],[-4470,-2296],
+    [-4469,-2259],[-4512,-2260],[-4513,-2232],[-4583,-2234]],4.046,0x417e94);
+  for (const x of [-4539.6,-4527.5]) {
+    const r=rectangle(x,-2281.7,11.2,11.1,.016);
+    deck.face(r,4.106,0x569085);
+    paint(loop(r),4.18);
+    paint([[x,-2287],[x,-2276.2]],4.18);
+  }
+  slab(deck,rectangle(-4533.7,-2288,25,.36,.016),4,7.62,0x417480);
+  for (const x of [-4580,-4563,-4548,-4534,-4515,-4495,-4472]) {
+    const z=x<-4515 ? -2271 : -2289;
+    pole([x,z],4,13.9,.2,slate);
+    slab(deck,rectangle(x,z,1.75,.51,0),13.7,14.33,chalk,slate);
+  }
+  // Tai Po Tau Road sitting-out area. Leave gaps at the two footways.
+  deck.face([[-4486,-2251],[-4439,-2252],[-4440,-2241],[-4451,-2225],
+    [-4461,-2221],[-4476,-2230]],4.053,0x85a96d);
+  deck.face(rectangle(-4471,-2234,10,11,-.72),4.11,0xc58b64);
+  for (const [x,z,r,a] of [[-4470.5,-2251.5,5,-.73],[-4538,-2220,7.5,.08]]) {
+    const shade=rectangle(x,z,r,r,a);
+    for (let i=0;i<4;i++) {
+      pole(shade[i],4,7.1,.18);
+      deck.slope(shade[i],shade[(i+1)%4],[x,z],7,8.45,0xb27951);
+    }
+  }
+
+  // The 400 m lane is measured 30 cm outside the inner kerb.
+  const arc=(r,t)=>pitch(r*Math.sin(t),-42.195-r*Math.cos(t));
+  const track=[];
+  for (const sign of [-1,1]) for (let i=0;i<=28;i++) {
+    const a=i*Math.PI/28;
+    track.push(pitch(sign*46.26*Math.cos(a),sign*(42.195+46.26*Math.sin(a))));
+  }
+  deck.face([[-4422,-2176],[-4424,-2299],[-4403,-2309],[-4387,-2323],[-4363,-2337],
+    [-4345,-2340],[-4324,-2336],[-4301,-2325],[-4281,-2302],[-4274,-2283],[-4279,-2172],
+    [-4315,-2138],[-4344,-2129],[-4370,-2134],[-4395,-2150]],4.065,0xc3bcae,[track]);
+  // Cut out the turf and track so the large coplanar surfaces do not
+  // flicker into one another in a distant oblique view.
+  deck.face(track,4.14,0xac5040,[box(pitch,0,0,11*6.36,105)]);
+  deck.face(box(pitch,48.85,-3,5.5,78),4.15,0xb35d4b);
+  for (let lane=0;lane<=8;lane++) {
+    const line=offset([track.at(-1),...track,track[0]],1.22*(lane-8)).slice(1,-1);
+    paint(loop(line),4.214,.084);
+  }
+  for (let i=0;i<11;i++) {
+    deck.face(box(pitch,(i-5)*6.36,0,6.36,105),4.18,i%2 ? 0x63974e : 0x6c9f55);
+  }
+  paint(loop(box(pitch,0,0,64,100)));
+  paint([pitch(-32,0),pitch(32,0)]);
+  paint(loop(circle(...pitch(0,0),9.15,24)));
+  for (const side of [-1,1]) {
+    for (const [w,d] of [[20.16,16.5],[9.16,5.5]]) {
+      const z=50*side;
+      paint([pitch(-w,z),pitch(-w,z-d*side),pitch(w,z-d*side),pitch(w,z)]);
+    }
+    const [a,b]=[-3.66,3.66].map(x=>{
+      const p=pitch(x,side*50),q=pitch(x,side*51.7);
+      pole(p,4.18,6.62,.14);
+      const head=[p[0],6.62,p[1]];
+      beam(head,[q[0],4.18,q[1]],.09,slate);
+      return head;
+    });
+    beam(a,b,.14,chalk);
+    slab(deck,box(pitch,side*8,-side*69,6,4),4.14,4.96,0x5383b0,slate);
+  }
+  stand((s,d)=>pitch(-52-20*d,96*s-49),9,16.45);
+  stand((s,d)=>arc(52.7+19*d,1.26*(s-.5)),8,16.45);
+  // The masts on the west stand pass through its roof. The shorter
+  // bank faces them from between the finishing straight and car park.
+  for (const [u,zs,top] of [[-65.4,[-47,-17,15,45],28.4],[53.35,[-36,-16,15,33],24.8]]) {
+    for (const z of zs) {
+      pole(pitch(u,z),4,top,.36,slate);
+      slab(deck,box(pitch,u,z,.51,4.5),top-2.1,top,slate);
+      for (const v of [-1.6,-.53,.53,1.6]) {
+        const p=pitch(u-Math.sign(u)*.29,z+v);
+        pole(p,top-1.79,top-.26,.73,chalk);
+      }
+    }
+  }
+  // The score display is unlettered. Keep parking behind the east masts.
+  const screen=rectangle(-4310,-2140,15,2.7,-.71);
+  slab(deck,screen,4,14.2,0xc5c8c5);
+  deck.panel(...rectangle(-4310,-2140,13.5,2.85,-.71).slice(0,2),8.3,13.6,0x334555);
+  deck.face(box(pitch,61,-11,9.7,88),4.105,0x797a79);
+  for (let i=0;i<=31;i++) {
+    const v=-53+2.56*i;
+    paint([pitch(61,v),pitch(65.9,v)],4.17,.072);
+  }
+
+  // The village car parks adjoin the access lane north of the pool.
+  // Their paved areas are visible but shadows obscure individual bays.
+  deck.face([[-4238,-2375],[-4195,-2335],[-4198,-2328],[-4207,-2332],
+    [-4246,-2367]],4.077,0x807f79);
+  deck.face([[-4249,-2343],[-4229,-2324],[-4261,-2292],[-4280,-2312]],4.08,0x787979);
+  const poolDeck=[[-4263,-2171],[-4261,-2282],[-4232,-2314],[-4213,-2317],[-4196,-2313],
+    [-4177,-2294],[-4164,-2277],[-4136,-2259],[-4118,-2206],[-4219,-2150],[-4248,-2155]];
+  const water=[];
+  stand((s,d)=>pool(-30+45*s,19.4+10*d),5,13.4,true);
+  // LCSD basin sizes and OSM outlines. The main pool is rotated by
+  // about 29 degrees and the diving well sits behind the teaching pools.
+  function basin(r,colour) {
+    water.push(r);
+    deck.face(r,4.16,colour);
+    strip(deck,loop(r),-.19,.48,()=>4.21,0xf2efdb);
+  }
+  basin(box(pool,0,0,50,25),0x3aa9be);
+  for (const v of [-6.2,9.6]) basin(box(pool,50.1,v,20,12),0x56bac3);
+  basin(box(pool,42.4,-25.1,11,12),0x288aaf);
+  for (let i=-4;i<=4;i++) {
+    const v=i*2.5;
+    deck.face(box(pool,0,v,46,.27),4.213,0x287f9e);
+    for (const u of [-23,23]) deck.face(box(pool,u,v,.24,1.75),4.215,0x287f9e);
+  }
+  basin([[-4246,-2235],[-4250,-2226],[-4239,-2222],[-4235,-2224],[-4234,-2228],
+    [-4236,-2231]],0x77cfc4);
+  basin([[-4237,-2268],[-4237,-2275],[-4231,-2284],[-4222,-2286],[-4212,-2282],
+    [-4216,-2278],[-4226,-2278],[-4232,-2272],[-4232,-2269]],0x54b9ca);
+  basin([[-4235,-2263],[-4227,-2265],[-4222,-2273],[-4218,-2271],[-4210,-2278],
+    [-4200,-2271],[-4194,-2262],[-4197,-2253],[-4203,-2247],[-4213,-2242],[-4224,-2240],
+    [-4231,-2241],[-4236,-2253]],0x5bc8c7);
+  deck.face(poolDeck,4.075,0xe0cfb4,water);
+  for (const [x,z] of [[-4241,-2241],[-4235,-2237],[-4229,-2234],[-4222,-2236],
+    [-4215,-2237],[-4206,-2240],[-4195,-2249],[-4189,-2256],[-4187,-2263]]) {
+    pole([x,z],4,6.6,.15);
+    const shade=circle(x,z,1.95,8);
+    for (let i=0;i<8;i++) deck.slope(shade[i],shade[(i+1)%8],[x,z],6.29,6.93,
+      i%2 ? chalk : x%2 ? 0xdd7354 : 0x379bac);
+  }
+  // Two banks of flumes. Follow the aerial bends and approximate the
+  // drops between the platforms and the narrow receiving pool.
+  function flume(path,upper,tint) {
+    // Stagger the drops and supports so the chutes pass over one
+    // another without sending a support through the lower flume.
+    const supports=upper ? [3,7,11,14,18,22] : [3,6,10,14,18,22];
+    const curve=new THREE.CatmullRomCurve3(path.map(([x,z])=>new THREE.Vector3(x,0,z)));
+    const mid=curve.getSpacedPoints(24).map(p=>[p.x,p.z]);
+    const rim=[offset(mid,-.63),offset(mid,.63)];
+    for (let i=0;i<=24;i++) {
+      const y=14.4-10.09*(i/24)**(upper ? 1.3 : .8);
+      if (supports.includes(i)) pole(mid[i],4,y,.24);
+      for (const edge of rim) edge[i].push(y);
+      if (!i) continue;
+      const [l,r]=rim;
+      deck.face([l[i-1],l[i],r[i],r[i-1]],0,tint);
+      for (const edge of rim) deck.panel(edge[i-1],edge[i],-.1,.45,tint);
+    }
+  }
+  for (const [x,z] of [[-4251,-2262],[-4192,-2287]]) {
+    const r=rectangle(x,z,5,4,-.45);
+    slab(deck,r,14,14.4,chalk,slate);
+    for (const p of r) pole(p,4,14);
+  }
+  flume([[-4252,-2263],[-4252,-2282],[-4242,-2296],[-4230,-2283]],true,0xe57238);
+  flume([[-4250,-2263],[-4243,-2285],[-4258,-2278],[-4253,-2273],[-4235,-2278]],false,0x277da8);
+  flume([[-4193,-2288],[-4198,-2296],[-4214,-2309],[-4224,-2303],[-4217,-2299],
+    [-4204,-2306],[-4190,-2302],[-4194,-2295],[-4212,-2292],[-4217,-2282]],true,0x267caa);
+  flume([[-4191,-2286],[-4184,-2298],[-4194,-2306],[-4207,-2285],
+    [-4212,-2290],[-4205,-2303],[-4220,-2312],[-4228,-2306],[-4226,-2283]],false,0x749c3f);
+}
+
 export function* drawDistricts(parent,helpers) {
   const water=batch(parent,'plover-cove-reservoir');
   water.face(line(survey.lake),4.22,0x387c89);
@@ -622,6 +822,10 @@ export function* drawDistricts(parent,helpers) {
   const lots=batch(parent,'tolo-car-parks');
   parking(lots,helpers.strip,helpers.inside);
   lots.finish();
+  yield;
+  const sports=batch(parent,'tai-po-sports-complex');
+  sportsComplex(sports,helpers);
+  sports.finish();
   yield;
   const works=batch(parent,'tolo-innopark');
   waterworks(works,helpers);
@@ -648,14 +852,17 @@ export function* drawDistricts(parent,helpers) {
 
 export function districtPlanting(plants,coast,height,along,beam) {
   const leaves=[0x3e6739,0x3a603c,0x52723e,0x355c38,0x47663a];
-  for (const [x,z] of line(survey.avenues)) {
-    const y=height(x,z);
-    if (!y) continue;
-    const i=plants.length;
-    const r=2.53+Math.cos(i*1.6)*.63;
-    beam([x,y-.46,z],[x,y+r*1.74,z],.31,0x705138);
-    plants.push([x,y+r*1.82,z,r,r*.95,leaves[(i+2)%5]]);
+  function treesAlong(rows) {
+    for (const [x,z] of line(rows)) {
+      const y=height(x,z);
+      if (!y) continue;
+      const i=plants.length;
+      const r=2.53+Math.cos(i*1.6)*.63;
+      beam([x,y-.46,z],[x,y+r*1.74,z],.31,0x705138);
+      plants.push([x,y+r*1.82,z,r,r*.95,leaves[(i+2)%5]]);
+    }
   }
+  treesAlong(survey.avenues);
   for (const [x,z] of line(survey.wood)) {
     const y=height(x,z);
     if (y<1) continue;
@@ -684,5 +891,12 @@ export function districtPlanting(plants,coast,height,along,beam) {
       // The rocks meet the water at the foot of the retaining face.
       plants.push([e,.13,s,r,Math.min(r,2.22+.52*Math.sin(e)),rock[n%5]]);
     });
+  }
+  // Append the sports ground and hillside trees after the existing
+  // scenery so their number never changes the shapes of other woods or coastal rocks.
+  treesAlong(survey.verges);
+  for (const [x,z] of line(survey.groves)) {
+    const i=plants.length, r=11.65+1.93*Math.sin(2.78*i);
+    plants.push([x,height(x,z)+r*.39,z,r,r*.72,leaves[i%5]]);
   }
 }

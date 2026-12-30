@@ -125,6 +125,12 @@ export function indexLandings(group, surfaces) {
   group.updateWorldMatrix(true, true);
   group.traverse(obj => {
     if (!obj.userData.walkDeck) return;
+    // A graded apron uses a subdivided plane. Preserve its vertex heights
+    // instead of inferring a level top from the dimensions of a box.
+    if (obj.geometry.type==='PlaneGeometry') {
+      surfaces.add(obj.geometry.clone().applyMatrix4(obj.matrixWorld),obj.userData.walkDeck);
+      return;
+    }
     const { width, height, depth } = obj.geometry.parameters;
     const corners = [];
     const v = obj.position.clone();

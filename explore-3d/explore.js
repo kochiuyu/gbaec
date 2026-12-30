@@ -32,7 +32,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=5';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=21';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=22';
 import { createCampusRailway } from './campus-railway.js?station=2';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
@@ -2759,10 +2759,10 @@ async function boot() {
   const roofTask = optional(Promise.all([
     import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json'),
   ]));
-  const courtTask = optional(import('./campus-courts.js?courts=1'));
-  const westTask = optional(import('./campus-west.js?ridge=1'));
+  const courtTask = optional(import('./campus-courts.js?courts=2'));
+  const westTask = optional(import('./campus-west.js?ridge=2'));
   const hillTask = optional(Promise.all([
-    import('./campus-foothills.js?ridge=1'), readMap('./data/cuhk-foothills.json'),
+    import('./campus-foothills.js?ridge=2'), readMap('./data/cuhk-foothills.json'),
   ]));
   const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
   campusRoads = await inBackground(roads);
@@ -2966,7 +2966,14 @@ async function boot() {
   if (relief) {
     await inBackground(relief.populate(coastlineRoot));
     const west = await westTask;
-    west?.westHills(coastlineRoot, surveyToScene, .55, campusRoot.userData.getTerrainY, relief);
+    if (west) {
+      west.westHills(coastlineRoot, surveyToScene, .55, campusRoot.userData.getTerrainY, relief);
+      // The optional houses and their collisions appear in the same frame.
+      const village = makeBuildingClearance(west.villageRings);
+      west.clearVillageTrees(campusRoot, sceneToSurvey, village, makeBuildingClearance(west.villageVerge));
+      const campusWalls = solidWall;
+      solidWall = (e,s,pad) => campusWalls(e,s,pad) || (e < -250 && s < 1120 && village(e,s,pad));
+    }
   }
   campusRoutes = createCampusRoutesLayer(THREE, routesData, {
     roads: campusRoads.userData.shuttleRoads,

@@ -262,6 +262,32 @@ Shadows cover parts of the planting and the pool outlines.
   and [The Tolo Place](https://commons.wikimedia.org/wiki/File:HK_SunshineCity_ToloPlace.JPG)
   inform the window bays and concrete finishes.
 
+### Sunshine City and On Shing Street Garden
+
+From Ma On Shan Station in Ground view, follow the Phase 4 gallery south
+across On Luk Street. The first lift and stairs on the left lead down to
+the garden. The open ramp on the right at the clock curves back through
+the trees to the garden paths. Continue straight across On Shing Street
+for the Phase 3 and Phase 1 entrances and a second street lift.
+
+The [MTR location map](https://www.mtr.com.hk/archive/en/services/maps/mos.pdf)
+and [Lands Department imagery](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/857012/457241.png)
+show the crossings and the curved return. A [2017 view from the garden](https://commons.wikimedia.org/wiki/File:Sunshine_City_Phase_1%262_201707.jpg)
+shows the clock gable, pale pink roof, square posts and dark rails.
+
+* OpenStreetMap ways 1111439596, 169227813 and 169271461 give the
+  gallery and covered bridge axes. The 167 m route includes the stretch
+  inside Phase 4. The two southern entrances lead into short lobbies.
+  The model stops 3.2 m inside each doorway.
+* Ways 169271435 and 620136041 give the 75 m ramp. The stairs follow
+  ways 169271443 and 463370174 with the upper landing shifted about
+  1 m north to clear the return flight. Ways 1208114198 and 1208113776
+  lead to the lifts at nodes 11194353424 and 11194351186 respectively.
+* The deck height, ramp gradient, stair geometry, pier spacing and
+  roof details are estimates. The piers leave room for the paths
+  and roads below. The regression walks through both doors, descends
+  the ramp, climbs the stairs and uses both lifts in each direction.
+
 ### On Chun Street and the park entrance
 
 From the station the covered bridge now leads through Ma On Shan Plaza,
@@ -484,6 +510,33 @@ bake. The west slip lanes follow OpenStreetMap ways 150664430–31 and
 * For local pitches, match the sport tag and fit lines to all four
   corners of the surveyed surface. Irregular courts and surfaces with
   no recorded game retain their outlines without guessed line markings.
+
+### Ma On Shan Recreation Ground and neighbourhood parks
+
+The recreation ground is immediately south of the stadium. The Lands
+Department orthophotos show the [smaller hard court](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428499/228626.png),
+[grass pitch](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428501/228627.png)
+and [curved shelter](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428500/228626.png).
+
+* OpenStreetMap ways 915049655, 915049665, 915049669, 915049670 and
+  915049674 give the five enclosures for the six playing surfaces. The
+  two basketball courts share a fence. All twelve mapped gates have
+  openings where the paths end. Eight covered benches occupy the fence
+  recesses. Way 915049666 traces the curved wall between the pitches.
+* The [school basketball court](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/857008/457245.png)
+  at Fung Yiu King Memorial Secondary School uses way 174903005. Its
+  mapped position overlaps the model of the school hall. The court
+  moves 4.2 m east and 2.7 m south to clear that building.
+* [On Shing Street Garden](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428505/228620.png)
+  has seven mapped shelters and [Heng Fai Street Park](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428498/228632.png)
+  has three. The long Heng Fai roof extends west of its path junction.
+  Ways 620136037 and 258068795 locate the two play surfaces. The model
+  omits individual play equipment.
+* The tree positions are sampled in park polygons 169271433, 218451811,
+  150664389 and 533837094, including On Luk Street Park. They leave room
+  for the paths, courts, shelters and surrounding streets. The colours,
+  roof profiles under foliage, bench lengths, fence and lamp heights,
+  fixture positions and paving edges are estimates.
 
 ### Wu Kai Sha and the outer estates
 

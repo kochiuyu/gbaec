@@ -45,19 +45,23 @@ export const stations = links.stations.map(station => {
     entrance:pose(0,0,floor,1)};
 });
 
-// This independent public lift connects the park pavement to the plaza
-// bridge. It never enters the fare zone or changes the train state.
-const [approach,[east,south]]=links.parkLift;
-const heading=Math.atan2(approach[1]-south,approach[0]-east);
-const parkStops=[{name:'Street level',h:4.44},{name:'Footbridge',h:10.5}];
-for (const stop of parkStops) {
-  stop.title='Park lift';
-  stop.arrival={e:east,s:south,h:stop.h,de:Math.cos(heading),ds:Math.sin(heading),pitch:-.12};
-  stop.targets=parkStops.filter(other=>other!==stop);
-}
+// The three public lifts stay outside the fare zone. Each one points
+// the arriving passenger through the opening of that particular cabin.
+const parkLifts=[links.parkLift,...links.gardenLifts].map(([approach,[east,south]])=>{
+  const heading=Math.atan2(approach[1]-south,approach[0]-east);
+  const stops=[{name:'Street level',h:4.44},{name:'Footbridge',h:10.5}];
+  for (const stop of stops) {
+    stop.title='Park lift';
+    stop.arrival={e:east,s:south,h:stop.h,de:Math.cos(heading),ds:Math.sin(heading),pitch:-.12};
+    stop.targets=stops.filter(other=>other!==stop);
+  }
+  return {east,south,stops};
+});
 
 export function stationLift(e,s,h) {
-  if (Math.hypot(e-east,s-south)<1.04) return parkStops.find(stop=>Math.abs(stop.h-h)<.18);
+  for(const {east,south,stops} of parkLifts) {
+    if(Math.hypot(e-east,s-south)<1.04) return stops.find(stop=>Math.abs(stop.h-h)<.18);
+  }
   for (const station of stations) {
     const [u,v]=station.local([e,s]);
     if (Math.abs(u-station.length)>1.22 || Math.abs(v)>1.05) continue;

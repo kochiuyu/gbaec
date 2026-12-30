@@ -113,9 +113,10 @@ def instrument(route):
         });
         if (parkSpans < 6 || parkBanks.size !== parkLabels.length) throw Error('Missing Science Park detail');
 
-        // Verify the two sports terraces, including both levels at the
+        // Verify the sports terraces, including both levels at the
         // Estates Management Office. Keep all gates and corners off asphalt.
-        for (const name of ['haddon-tennis','university-tennis-court-7','hill-tennis','hill-basketball']) {
+        for (const name of ['haddon-tennis','university-tennis-court-7','hill-tennis','hill-basketball',
+                            'cheung-shue-tan-basketball','lodge-tennis','hyatt-tennis']) {
           const group = lower.getObjectByName(name);
           const deck = group.children.find(obj => obj.userData.walkDeck);
           const { width, height, depth } = deck.geometry.parameters;
@@ -218,7 +219,38 @@ def instrument(route):
             if (solidWall(...sceneToSurvey(x,z),.1) || onRoad(...sceneToSurvey(x,z),.2))
               throw Error('Obstructed play area ' + name);
           }
-          for (const name of ['le-cap-villas','riverfront-basins','sha-tin-racecourse',
+          // Check the as-built road surfaces, including the wider modelled
+          // return on Cheung Shue Tan Road, against each new house wall.
+          const { villageRings } = await westTask;
+          if (villageRings.length<100) throw Error('Missing Cheung Shue Tan village');
+          for (const ring of villageRings) {
+            for (const [i,[e,s]] of ring.entries()) {
+              const [u,v] = ring[(i+1)%ring.length];
+              const n = Math.ceil(Math.hypot(u-e,v-s)/.35);
+              for (let j=0; j<n; j++) {
+                const a=e+(u-e)*j/n, b=s+(v-s)*j/n;
+                if (onRoad(a,b,.3) || onWalk(a,b,.2) || !solidWall(a,b,.04))
+                  throw Error('Village wall clearance '+[a,b]);
+              }
+            }
+          }
+          const nearHome = makeBuildingClearance(villageRings);
+          for (const mesh of campusRoot.children) {
+            if (!mesh.isInstancedMesh || !mesh.name.startsWith('campus-forest-')) continue;
+            const a=mesh.instanceMatrix.array;
+            for (let j=0; j<mesh.count*16; j+=16) {
+              const [e,s]=sceneToSurvey(a[j+12],a[j+14]);
+              if (e < -250 && s < 1120 && nearHome(e,s,2.6)) throw Error('Village tree at '+[e,s]);
+            }
+          }
+          // The visitor bays follow the grade at the back of the hotel.
+          for (const s of [2700,2715,2725,2733]) {
+            const [x,z]=surveyToScene(713,s);
+            const rise=surfaces.height(x,z,Infinity,'terrace') - surfaces.terrain(x,z);
+            if (!(rise>=.025 && rise<.41)) throw Error('Hyatt apron at '+s+': '+rise);
+          }
+          for (const name of ['le-cap-villas','cheung-shue-tan-houses','tai-po-sports-complex',
+            'riverfront-basins','sha-tin-racecourse',
             'tolo-innopark','tai-wo-east-rail','ma-on-shan-sports-ground']) {
             const mesh = coastlineRoot.getObjectByName(name);
             if (!mesh?.geometry.attributes.position.count) throw Error('Missing district mesh ' + name);
@@ -230,6 +262,29 @@ def instrument(route):
             campusRoot.getObjectByName('cuhk-hillside-apron'),
             coastlineRoot.getObjectByName('needle-hill-west-ridge'),
             coastlineRoot.getObjectByName('tolo-landward-shelf')].filter(Boolean);
+          // The village roads cross two terrain grids and the hillside
+          // apron. Check both edges, not just the centre of each span.
+          const villageY = createSurfaces(()=>-Infinity);
+          for (const m of [...layers.slice(0,4),coastlineRoot.getObjectByName('cheung-shue-tan-roofs')]) {
+            villageY.add(m.geometry.clone().applyMatrix4(m.matrixWorld),
+              m===road || m.name==='cheung-shue-tan-roofs' ? 'lane' : 'bank');
+          }
+          for (const line of [
+            [[-521.8,999.8],[-511,982.2],[-501.4,951.3],[-492,930.6],[-489.2,925.6],
+              [-482.7,918.3],[-476.7,912.8],[-469.6,908.1],[-423.2,881.5]],
+            [[-521.8,999.8],[-492,1028.1],[-489.9,1030],[-486.8,1032.4],[-481.8,1035.2],
+              [-475.7,1037.2],[-469.8,1039.1],[-464.9,1041],[-443.7,1052.2],[-435.9,1056.8],[-427.4,1061.8]],
+          ]) {
+            for (let j=1;j<line.length;j++) {
+              const [a,b]=line[j-1], dx=line[j][0]-a, dz=line[j][1]-b, d=Math.hypot(dx,dz);
+              for (let i=0;i<=d;i+=1.2) for (const k of [-2,0,2]) {
+                const [x,z]=surveyToScene(a+(dx*i-dz*k)/d,b+(dz*i+dx*k)/d);
+                const lane=villageY.height(x,z,Infinity,'lane');
+                if (!Number.isFinite(lane) || lane<=villageY.height(x,z,Infinity,'bank'))
+                  throw Error('Buried village road at '+sceneToSurvey(x,z));
+              }
+            }
+          }
           const checkDeck = new THREE.Raycaster();
           for (const line of [
             [[786,2787],[780.9,2826.7],[765,2900]],
@@ -1618,7 +1673,7 @@ def verify_tolo_harbour(page, press):
       const {default:links}=await import('./data/ma-on-shan-bridges.json',{with:{type:'json'}});
       const {default:district}=await import('./data/ma-on-shan-town.json',{with:{type:'json'}});
       const obstacles=town.children.filter(m=>!m.isInstancedMesh);
-      const {lower,parkRamp,parkLift}=links;
+      const {lower,parkRamp,parkLift,gardenRamp,gardenLifts}=links;
       const levelWalk=(paths,h)=>paths.map(line=>[line,h,h]);
       const routes=[
         ...levelWalk([...district.bridges,...links.links],10.5),
@@ -1626,6 +1681,8 @@ def verify_tolo_harbour(page, press):
         [parkRamp.slice(0,2),4.44,7.47],
         [parkRamp.slice(1,-1),7.47,7.47],
         [parkRamp.slice(-2),7.47,10.5],
+        [gardenRamp,4.44,10.5],
+        ...levelWalk([835,837,851].map(i=>district.walks[i]),4.44),
         ...levelWalk(lower.routes,.38),
         ...lower.approaches.map(([,a,b])=>[[a,b],4.44,.38]),
         ...levelWalk([links.exitC,...links.landings,...squareRoutes,...poolWalks],4.44),
@@ -1638,7 +1695,8 @@ def verify_tolo_harbour(page, press):
         ...levelWalk(mazePaths,4.92),
         ...gardenSteps.map(r=>[r,4.44,4.92]),
       ];
-      if (district.bridges.length!==10 || links.stairs.length!==3 || lower.approaches.length!==9
+      if (district.bridges.length!==10 || links.stairs.length!==4 || lower.approaches.length!==9
+          || gardenLifts.length!==2 || gardenRamp.length<8
           || links.halls.length!==4) throw Error('Missing pedestrian spans or entrances');
       __explore.jumpTo('ma-on-shan-bridges',{instant:true});
       click('[data-mode="walk"]');
@@ -1719,6 +1777,16 @@ def verify_tolo_harbour(page, press):
         protectCamera();
         if (cam.position.distanceTo(pose(path.at(-1),h))>.06) throw Error('Park access '+path.at(-1));
       };
+      // Sunshine City. Follow the Phase 4 gallery to both entrances,
+      // descend through the garden, return by stair and enter each lift.
+      const [crossing,doors,turn,rampTop]=links.links.slice(19);
+      cam.position.copy(pose(links.links[3][0],10.5));
+      climb([...crossing,...reverse(doors.slice(0,3))],10.5);
+      climb(doors.slice(1),10.5);
+      climb([...reverse(doors.slice(3,-1)),...rampTop,...reverse(gardenRamp.slice(0,-1))],4.44);
+      climb([...district.walks[819].slice(1),district.walks[837][1]],4.44);
+      climb([...links.stairs[3].slice(1),...reverse(turn.slice(0,-1)),...gardenLifts[0]],10.5);
+      climb([gardenLifts[0][0],...crossing.slice(3),gardenLifts[1][1]],10.5);
       // Turn into each entrance from the park footway without resetting the eye.
       cam.position.copy(pose(links.landings[4][1],4.44));
       climb(squareRoutes[0],4.44);
@@ -1748,8 +1816,20 @@ def verify_tolo_harbour(page, press):
     assert page.locator(lift).inner_text() == 'Lift to Footbridge'
     press(lift)
     assert page.locator(lift).inner_text() == 'Lift to Street level'
-    press('[data-mode="orbit"]')
     print('On Chun Street crossing, park stairs, ramp and lift passed')
+    for index in range(2):
+        page.evaluate("""async i=>{
+          const {default:data}=await import('./data/ma-on-shan-bridges.json',{with:{type:'json'}});
+          const [x,z]=surveyToScene(...data.gardenLifts[i][1]);
+          cam.position.set(x,(10.5+1.62)*.55,z);
+          frame();
+        }""",index)
+        for label,h in [('Street level',4.44),('Footbridge',10.5)]:
+            assert page.locator(lift).inner_text() == 'Lift to '+label
+            press(lift)
+            assert page.evaluate("""h=>Math.abs(cam.position.y-(h+1.62)*.55)<.02""",h)
+    press('[data-mode="orbit"]')
+    print('Sunshine City galleries, ramp, stairs and both lifts passed')
     verify_station_lifts(page, press)
     verify_mtr(page, press)
     for lang, park, tower in [('zh-Hant','大埔海濱公園','香港回歸紀念塔'),

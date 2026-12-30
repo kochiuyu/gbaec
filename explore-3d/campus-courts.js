@@ -2,7 +2,7 @@
  * Layouts share the terrain masks so the same terrace is used at eye level. */
 import * as THREE from 'three';
 import { COURT_BANKS, surveyToScene } from './campus.js';
-import { campusRecreation } from './campus-recreation.js?fields=1';
+import { campusRecreation } from './campus-recreation.js?fields=2';
 
 const red=0xb75745, green=0x519072, white=0xf7f5e9, dark=0x375f51, net=0x355457;
 export function campusCourts(campus,lower) {
@@ -18,9 +18,9 @@ export function campusCourts(campus,lower) {
     group.add(mesh);
     return mesh;
   }
-  function tennis(group,x,z) {
+  function tennis(group,x,z,surface=green) {
     // Doubles court, 10.97 by 23.77 metres.
-    box(group,x,.012,z,11,.024,23.8,green);
+    box(group,x,.012,z,11,.024,23.8,surface);
     for (const side of [-1,1]) {
       for(const line of [4.115,5.485]) box(group,x+side*line,.034,z,.102,.018,23.86,white);
       box(group,x,.036,z+side*11.885,11.04,.02,.12,white);
@@ -31,12 +31,18 @@ export function campusCourts(campus,lower) {
     for(let j=0;j<5;j++) box(group,x,.23+j*.17,z,12.76,.045,.04,net);
     box(group,x,1,z,12.76,.09,.07,white);
   }
-  function basketball(group) {
-    box(group,0,.012,0,28,.024,15,0x537e77);
+  function basketball(group,village=false) {
+    box(group,0,.012,0,28,.024,15,village ? 0x80956b : 0x537e77);
+    if (village) {
+      const disk=new THREE.Mesh(new THREE.CircleGeometry(1.8,32),material(0xb85847));
+      disk.rotation.x=-Math.PI/2;
+      disk.position.y=.029;
+      group.add(disk);
+    }
     for(const sign of [-1,1]) {
       box(group,0,.035,sign*7.5,28,.02,.11,white);
       box(group,sign*14,.035,0,.11,.02,15,white);
-      box(group,sign*11.1,.036,0,5.72,.02,4.9,0x92504a);
+      box(group,sign*11.1,.036,0,5.72,.02,4.9,village ? 0xbe965e : 0x92504a);
       for(const side of [-1,1]) box(group,sign*11.1,.055,side*2.45,5.84,.02,.11,white);
       box(group,sign*8.2,.055,0,.11,.02,4.95,white);
       box(group,sign*15,1.75,0,.18,3.5,.18,dark);
@@ -172,6 +178,31 @@ export function campusCourts(campus,lower) {
     g.position.set(x,campus.userData.getTerrainY(x,z)+.065,z);
     g.rotation.y=-angle;
     root.add(g);
+    if (name==='cheung-shue-tan-basketball') {
+      // The 12 x 24 m painted court has a wider blue surround. Scale the
+      // linework horizontally, leaving the height of the baskets intact.
+      box(g,0,-.15,0,w,.30,d,0x436c87).userData.walkDeck='terrace';
+      const lines=new THREE.Group();
+      lines.scale.set(24/28,1,12/15);
+      basketball(lines,true);
+      g.add(lines);
+      for (const k of [-1,1]) {
+        fence(g,0,k*(d/2-.1),w-.2,false,true);
+        fence(g,k*(w/2-.1),0,d-.2,true);
+      }
+      continue;
+    }
+    if (name==='lodge-tennis' || name==='hyatt-tennis') {
+      const lodge=name==='lodge-tennis';
+      box(g,0,-.15,0,w,.30,d,lodge ? 0xb47359 : 0x417364).userData.walkDeck='terrace';
+      tennis(g,0,0,lodge ? 0x778b61 : 0x608978);
+      // Leave one opening towards the residence or hotel garden.
+      for (const k of [-1,1]) {
+        fence(g,0,k*(d/2-.1),w-.2,false,!lodge && k<0);
+        fence(g,k*(w/2-.1),0,d-.2,true,lodge && k>0);
+      }
+      continue;
+    }
     const east=name==='haddon-tennis', basket=name==='hill-basketball';
     // The other two eastern courts share a fenced playing surface below.
     const length=east ? 2*d/3 : d;

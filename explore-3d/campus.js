@@ -554,6 +554,11 @@ export const COURT_BANKS = [
   {name:'haddon-tennis', e:849.6, s:1799.5, angle:.056, w:17.2, d:107.4, level:20.6},
   {name:'hill-tennis', e:147.65, s:1211.65, angle:.36, w:46.4, d:35.8, level:39},
   {name:'hill-basketball', e:154.2, s:1245.1, angle:.36, w:39.8, d:20.2, level:39},
+  {name:'cheung-shue-tan-basketball', e:-423.4, s:962.9, angle:-1.507, w:30.5, d:16.3, level:17.4},
+  // Single courts. The mapped Lodge ring traces the playing lines, while
+  // the Hyatt ring already includes the run-off on all four sides.
+  {name:'lodge-tennis', e:-191, s:2058.3, angle:-.472, w:17.6, d:34.6, level:153},
+  {name:'hyatt-tennis', e:689.4, s:2710.9, angle:.127, w:17.8, d:32.4},
 ];
 // Smaller practice surfaces follow the existing grade. They need crown
 // clearance and use the existing terrain beneath the slabs.
@@ -1678,7 +1683,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   field.add(positions, colors, indices, surveyToScene, land);
   // The 5 m DTM resolves two additional playing terraces hidden by
   // canopy at the coarser survey spacing. End the cut at the road edge.
-  const [eastBank,westBank,basketball] = COURT_BANKS;
+  const [eastBank,westBank,basketball,village,lodge,hotel] = COURT_BANKS;
   const eastCourts = terrainPatch(830,1740,40,120,1,(e,s)=>{
     const t=Math.min(1,Math.max(0,(courtDistance(e,s,eastBank)-.86)/2.5));
     return lerp((eastBank.level-datum)*SCALE,terrainAt(e,s),t);
@@ -1696,7 +1701,22 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   });
   eastCourts.add(positions,colors,indices,surveyToScene,land);
   westCourts.add(positions,colors,indices,surveyToScene,land);
-  const courtHeight = (e,s) => eastCourts.height(e,s) ?? westCourts.height(e,s);
+  // At the Lodge the 40 m grid tilts through an otherwise level shelf.
+  // The hotel court meets the recessed station lawn on its north side.
+  // Blend into existing triangles before either drive or the rail corridor.
+  function singleCourt(bank,west,north,y) {
+    const patch=terrainPatch(west,north,80,80,2,(e,s)=>{
+      const t=Math.min(1,Math.max(0,(courtDistance(e,s,bank)-1.6)/6));
+      return lerp(y,terrainAt(e,s),t);
+    });
+    patch.add(positions,colors,indices,surveyToScene,land);
+    return patch;
+  }
+  const villageCourt=singleCourt(village,-470,920,(village.level-datum)*SCALE);
+  const lodgeCourt=singleCourt(lodge,-230,2020,(lodge.level-datum)*SCALE);
+  const hotelCourt=singleCourt(hotel,650,2680,.04);
+  const courtHeight = (e,s) => eastCourts.height(e,s) ?? westCourts.height(e,s)
+    ?? villageCourt.height(e,s) ?? lodgeCourt.height(e,s) ?? hotelCourt.height(e,s);
   const coarseHeight = sampler.sceneHeight;
   sampler.sceneHeight = (e, s, flat) => stationHill.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s) ?? coarseHeight(e, s, flat);
   stationHill.add(positions, colors, indices, surveyToScene, hill);
