@@ -121,6 +121,7 @@ function templeHall(deck,r,bottom,top,beam,slab) {
 function building(deck,walls,spec,i,helpers) {
   const {height,beam,slab}=helpers;
   const [h,kind]=spec, r=line(spec,2,.25);
+  if (r.some(([x,z])=>x< -1180 && z< -500)) addWall(r,helpers.inside);
   let low=Infinity, high=-Infinity;
   for (const [x,z] of r) {
     const y=height(x,z);
@@ -153,12 +154,38 @@ function building(deck,walls,spec,i,helpers) {
   }
 }
 
+// Walkable district roads meet mapped footways along the Lam Tsuen
+// and Tai Po rivers. Use the same walls as the rendered town blocks.
+const walls = new Map();
+const key = (x,z)=>Math.floor(x/32)*2048+Math.floor(z/32);
+export function districtWall(x,z) {
+  return walls.get(key(x,z))?.some(contains=>contains(x,z)) ?? false;
+}
+function addWall(r,inside) {
+  const xx=r.map(p=>p[0]/32),zz=r.map(p=>p[1]/32), test=(x,z)=>inside(x,z,r);
+  for(let i=Math.floor(Math.min(...xx));i<=Math.max(...xx);i++) {
+    for(let j=Math.floor(Math.min(...zz));j<=Math.max(...zz);j++) {
+      const k=i*2048+j;
+      if(!walls.has(k)) walls.set(k,[]);
+      walls.get(k).push(test);
+    }
+  }
+}
+
+// The decks over the Tai Po River follow Shan Tong Road. CEDD DSM
+// 7NW9D resolves a modest rise on the exposed northern approach. Tie
+// the estimated profile to the model's 4 m level on the two banks.
+export function shanTongGrade(x,z) {
+  const t=(x+3533.4)*.6035+(z+829.8)*.7974;
+  return 4.2+clamp((t+21)/21)*clamp((60-t)/19)*(.52+.67*clamp(t/40));
+}
+
 const roadPaint=[0xcab891,0xab5147,0x73787a,0x565f65,0x4d5860,0x475059];
 const widths=[.8,1.55,1.98,2.84,3.65,5.7];
 
-// Small roads and hillside tracks are scenery. Triangulate both sides
-// against the same hills as the camera and derive paint from that deck.
-function districtRoad(deck,spec,{height,subdivide}) {
+// The western links share their deck triangles with Ground view. Keep
+// motorways and the outlying hillside trails outside the walking area.
+function districtRoad(deck,spec,{height,subdivide,indexPath}) {
   const kind=spec[0], w=widths[kind], drive=kind>=3;
   const road=subdivide(line(spec,1,.25),drive ? 12 : 15);
   const left=offset(road,w),right=offset(road,-w);
@@ -167,11 +194,19 @@ function districtRoad(deck,spec,{height,subdivide}) {
     const [x,z]=road[i];
     const level=height(x,z), lift=.115+kind*.016;
     const rise=kind===5 ? 7.2*clamp((112-Math.hypot(x+4072,z+461))/85) : 0;
-    const rim=p=>point(p,(height(...p)||level)+lift+rise);
+    const rim=p=>{
+      const [e,s]=p;
+      if (kind<2 && e>-3560 && e<-3470 && s>-865 && s<-765)
+        return point(p,shanTongGrade(e,s)+.063);
+      return point(p,(height(e,s)||level)+lift+rise);
+    };
     const edge=[rim(left[i]),rim(right[i])];
     if (prev) {
       const [a,b]=prev, [d,c]=edge;
       deck.quad(a,b,c,d,roadPaint[kind]);
+      if (kind<5 && x>-4900 && x<-2920 && z>-2620 && z<-645 && level>2) {
+        indexPath([a,b,c,d].map(p=>[p.x,p.z,p.y]));
+      }
       if (kind===5 && rise>.1) {
         const lower=p=>({x:p.x,y:p.y-.87,z:p.z});
         deck.quad(a,d,lower(d),lower(a),0xaaac9e);
@@ -213,6 +248,7 @@ function* neighbourhoods(parent,helpers) {
   }
   survey.blocks.forEach((row,i)=>group(row,2).houses.push(i));
   for (const row of survey.lanes) group(row,1).roads.push(row);
+  for (const row of survey.footways) group(row,1).roads.push(row);
   let remaining=180;
   for (const [key,{houses,roads}] of groups) {
     const deck=batch(parent,'tolo-streets-'+key);
@@ -421,25 +457,149 @@ function fishing(deck,{beam,slab}) {
   }));
 }
 
-// Paired walking and cycle bridges at the west end of the Lam Tsuen
-// River, and two smaller spans by the railway. Leave their decks out
-// of routing until both approaches and their grades have been checked.
-function riverSpans(deck,{beam,along,strip}) {
-  survey.spans.forEach((row,index)=>{
-    const way=line(row,0,.25);
-    const half=index===1 ? 1.55 : 1.16;
-    strip(deck,way,-half,half,()=>4.43,index===1 ? 0xb35948 : 0xd7cfb8);
-    for (const side of [-1,1]) {
-      const rail=offset(way,side*(half-.06));
-      for (let i=1;i<rail.length;i++) {
-        const a=rail[i-1],b=rail[i];
-        deck.panel(a,b,3.7,4.42,0xb59e82);
-        beam([a[0],5.52,a[1]],[b[0],5.52,b[1]],.124,chalk);
-      }
-      along(rail,2.87,(x,z)=>beam([x,4.36,z],[x,5.56,z],.12,slate));
+// Small craft visible on the river, kept clear of the two deck spans.
+// The shapes, orientation and mooring positions change over time.
+function sampans(deck,{slab,beam}) {
+  const anchors=[[-4131.7,-1642.3,-.55],[-4111.5,-1645.1,-.38],[-4069.2,-1686.6,-.28],
+    [-4073.4,-1661.4,-1.82],[-4068.1,-1664.7,-2.09],[-4061.2,-1666.4,-1.87],
+    [-4056.8,-1667.5,-1.79],[-4048.2,-1667.8,-1.94],[-4044.6,-1679.9,-1.04],
+    [-4027.2,-1679.9,-.36],[-4008.2,-1686.3,-.09],[-3967.3,-1701.7,.27]];
+  anchors.forEach(([x,z,angle],i)=>{
+    const c=Math.cos(angle),s=Math.sin(angle), scale=.85+.11*(i%4);
+    const at=(u,v)=>[x+scale*(u*c-v*s),z+scale*(u*s+v*c)];
+    const rim=[[2.7,0],[1.8,.85],[-2.18,.82],[-2.42,.59],[-2.42,-.59],[-2.18,-.82],[1.8,-.85]];
+    const color=[0xe3d9ca,0x7794a2,0x43697d,0x6b8984][i%4];
+    slab(deck,rim.map(p=>at(...p)),-1.16,.17,0xe5dfc9,color);
+    deck.face(rim.map(([u,v])=>at(.89*u,.75*v)),.19,0x4b5b60);
+    for(const u of [-1.5,-.5,.5,1.5]) {
+      const [e,a]=at(u,-.72),[f,b]=at(u,.72);
+      beam([e,.23,a],[f,.23,b],.14,color,.28);
     }
-    along(way,21,(x,z)=>beam([x,-1.3,z],[x,4.4,z],1.38,0xb6aba0));
+    if (i%3!==2) return;
+    const top=rectangle(...at(-.86,0),2.17*scale,1.64*scale,angle);
+    for(const [e,a] of top) beam([e,.16,a],[e,1.62,a],.066,chalk);
+    slab(deck,top,1.57,1.67,i%2?0x598893:0xb6b9a9);
   });
+}
+
+// Lam Tsuen River. Keep the lower towpaths walkable underneath both
+// bridges. A single list drives the paving, railings, panels and floor
+// triangles, including ascending and descending grades at path joins.
+function riverSpans(deck,{beam,along,indexPath,slab}) {
+  sampans(deck,{slab,beam});
+  const at=([x,z,h],dy=0)=>[x,h+dy,z];
+  const depth=.30;
+  function deckLine(r,half,colour,{guard=false,walls=false,edge=half-.22,railEnd=0}={}) {
+    const curve=offset(r,-half),other=offset(r,half);
+    for(let i=1;i<r.length;i++) {
+      const q=[[...curve[i-1],r[i-1][2]],[...other[i-1],r[i-1][2]],
+        [...other[i],r[i][2]],[...curve[i],r[i][2]]];
+      deck.face(q,0,colour);
+      if (edge===half) indexPath(q);
+      else {
+        const inset=1-edge/half;
+        indexPath(q.map(([x,z,h],j)=>{
+          const p=r[j<2?i-1:i];
+          return [x+(p[0]-x)*inset,z+(p[1]-z)*inset,h];
+        }));
+      }
+      for(const [a,b] of [[q[0],q[3]],[q[1],q[2]]]) {
+        const [x,z]=a;
+        const upper=point(a,a[2]), end=point(b,b[2]);
+        deck.quad(upper,end,point(b,walls?3.87:b[2]-depth),
+          point(a,walls?3.87:a[2]-depth),0xb5a88e);
+        if (!guard) continue;
+        // The last handrail post stands clear of the towpath below.
+        const tip=railEnd ? b.map((v,k)=>v+(a[k]-v)*railEnd/length(a,b)) : b;
+        for(const h of [.36,.68,1.1]) beam(at(a,h),at(tip,h),h===1.1 ? .12 : .062,chalk);
+        const n=Math.ceil(length(a,tip)/2.68);
+        if (i===r.length-1) beam(at(tip),at(tip,1.14),.095,slate);
+        for(let j=0;j<n;j++) {
+          const t=j/n,p=[x+(tip[0]-x)*t,z+(tip[1]-z)*t,a[2]+(tip[2]-a[2])*t];
+          beam(at(p),at(p,1.14),.095,slate);
+        }
+      }
+      if (!walls) deck.face(q.map(([x,z,y])=>[x,z,y-depth]),0,0xaca395);
+    }
+  }
+
+  // The northern footway comes down from Ting Kok Road. The paired
+  // cycleway has its own approach west of the pedestrian deck.
+  const north=[[-4034.9,-1771.3,4.17],[-4045.8,-1769.3,4.17],[-4050.4,-1765.8,4.18],
+    [-4065.3,-1744.9,4.17],[-4082.2,-1719.9,5.27],[-4089.8,-1710.5,6.02],
+    [-4094,-1705.6,6.25],[-4093,-1701.3,6.47],[-4090.5,-1694,6.79]];
+  const south=[[-4071.5,-1638.5,6.47],[-4070.5,-1636.3,6.28],[-4069,-1633.1,6.09],
+    [-4062.5,-1613.6,4.16],[-4061,-1607.4,4.18]];
+  const west=[[-4129.9,-1685.2,4.16],[-4128.6,-1682.9,4.16],[-4104,-1700.6,5.97],
+    [-4100.9,-1701.3,6.17],[-4096.2,-1701,6.39],[-4093,-1701.3,6.47],[-4087.2,-1701.7,6.52]];
+  const cycleN=[[-4047.1,-1770.2,4.15],[-4059.8,-1756.5,4.16],[-4083.5,-1721.8,5.25],
+    [-4089,-1714.8,5.66],[-4097.1,-1706.6,6.17],[-4098.9,-1704.2,6.24],
+    [-4097.8,-1696.3,6.53],[-4096.5,-1692,6.72]];
+  const cycleS=[[-4078.25,-1636.5,6.38],[-4077.4,-1634.2,6.12],
+    [-4071.9,-1616.2,4.62],[-4072.8,-1612.5,4.42],[-4080.2,-1606.2,4.17]];
+  for(const way of [north,south,west]) deckLine(way,1.33,0xe3d5be,{walls:true,edge:1.33});
+  for(const way of [cycleN,cycleS]) deckLine(way,1.5,0xad5341,{walls:true,edge:1.5});
+  deckLine([south[1],cycleS[1],[-4096.9,-1628.9,4.17],[-4119.4,-1623.7,4.15]],1.06,0xdccdad,{walls:true});
+  deckLine([south[2],[-4058.7,-1636.6,5.57],[-4045.4,-1634,4.15],
+    [-4039.7,-1626.1,4.16]],1.06,0xdccdad,{walls:true});
+  deckLine([cycleN.at(-2),[-4108.5,-1691.7,5.68],[-4127,-1680.5,4.17]],1.5,0xad5341,{walls:true});
+  // The lead-in rails stop at side paths, before the stair landing.
+  for (const run of [north.slice(3,7),west.slice(1,4),south.slice(2,4),cycleS.slice(1,4)]) {
+    const width=run[0]===cycleS[1]?1.47:1.28;
+    for (const side of [-1,1]) {
+      const rail=offset(run,side*width);
+      for (let i=1;i<rail.length;i++) {
+        const a=[...rail[i-1],run[i-1][2]], b=[...rail[i],run[i][2]];
+        const count=Math.ceil(length(a,b)/2.5);
+        for (const h of [.49,1.06]) beam(at(a,h),at(b,h),.09,slate);
+        for (let j=0;j<count;j++) {
+          const p=a.map((v,k)=>v+(b[k]-v)*j/count);
+          beam(at(p),at(p,1.09),.089,slate);
+        }
+        if (i===rail.length-1) beam(at(b),at(b,1.09),.089,slate);
+      }
+    }
+  }
+  const grade=[[6.79,6.91,6.91,6.74,6.6,6.47],[6.72,6.84,6.84,6.38]];
+  survey.spans.forEach((row,i)=>{
+    const half=i===1?1.66:1.41, way=line(row,0,.25);
+    if(i===1) way.splice(1,0,[-4091.4,-1676.5],[-4083.8,-1653.4]);
+    if(i>=2) way.splice(1,0,...[1,2,3].map(t=>[way[0][0]+t*(way[1][0]-way[0][0])/4,
+      way[0][1]+t*(way[1][1]-way[0][1])/4]));
+    const deckY=way.map(([x,z],j)=>[x,z,i<2?grade[i][j]:shanTongGrade(x,z)+.063]);
+    deckLine(deckY,half,i===1?0x9f5d46:0xd8cbb4,{guard:true,edge:half-.29});
+    if (!i) {
+      const lamps=offset(way,half-.05);
+      for (const j of [1,2,3]) {
+        const [x,z]=lamps[j], h=deckY[j][2];
+        beam([x,h,z],[x,h+4.38,z],.14,slate);
+        beam([x,h+4.3,z],[x-.7,h+4.5,z+.24],.11,slate);
+        slab(deck,rectangle(x-.84,z+.29,.85,.36,-.34),h+4.36,h+4.56,slate,chalk);
+      }
+    }
+    // Keep both lower bank paths clear of piers.
+    for(const t of [.31,.69]) {
+      const [x,z]=[0,1].map(j=>way[0][j]+(way.at(-1)[j]-way[0][j])*t);
+      const h=i<2?6.5:shanTongGrade(x,z)-.28;
+      beam([x,-1.4,z],[x,h,z],1.04,0xaeac9f);
+      slab(deck,rectangle(x,z,2,2,0),h-.36,h+.17,0xa6a598,0xb8ada1);
+    }
+  });
+
+  // Beside the footbridge, stone steps join the paved lower walk
+  // running parallel to the water. The continuous stepping surface
+  // smooths the camera over the 16 individual treads.
+  const foot=[-4083.7,-1691.2,4.156], head=west.at(-1);
+  const steps=[head,foot],left=offset(steps,-.92),right=offset(steps,.92);
+  const p=(r,u)=>[r[0][0]+u*(r[1][0]-r[0][0]),r[0][1]+u*(r[1][1]-r[0][1])];
+  deckLine(steps,.92,0xa7a293,{walls:true,guard:true,edge:.76,railEnd:.86});
+  for(let i=0;i<16;i++) {
+    const u=i/16,v=(i+1)/16,h=head[2]+u*(foot[2]-head[2]);
+    slab(deck,[p(left,u),p(right,u),p(right,v),p(left,v)],h-.18,h+.02,i%2?0xd3cbbd:0xc8c3ba);
+  }
+  // Short cast-stone landing beside the quieter Shan Tong Road exits.
+  deckLine([[-3502,-801],[-3500,-798.5],[-3495.2,-789.4]].map(([x,z])=>
+    [x,z,shanTongGrade(x,z)+.063]),1.12,0xd9cdbb,{walls:true});
 }
 
 function seascape(deck,{height,beam,slab,piers}) {
@@ -604,7 +764,7 @@ function parking(deck,strip,inside) {
 
 // Tai Po Sports Ground and Swimming Pool. The two sites have different
 // axes. Keep dimensions in metres, including around the northern bend.
-function sportsComplex(deck,{beam,slab,strip}) {
+function sportsComplex(deck,{beam,slab,strip,indexPath}) {
   const frame=(x,z,a)=>(u,v)=>[x+u*Math.cos(a)-v*Math.sin(a),z+u*Math.sin(a)+v*Math.cos(a)];
   const pitch=frame(-4345.6,-2224.1,.018), pool=frame(-4188.4,-2218,-.505);
   const box=(at,u,v,w,d)=>rectangle(...at(u,v),w,d,direction(at(0,0),at(1,0)));
@@ -685,6 +845,20 @@ function sportsComplex(deck,{beam,slab,strip}) {
   for (let lane=0;lane<=8;lane++) {
     const line=offset([track.at(-1),...track,track[0]],1.22*(lane-8)).slice(1,-1);
     paint(loop(line),4.214,.084);
+  }
+  // Athletic lanes run between the painted oval and the inner kerb.
+  // Follow the same sampled curves, with entrances from the service
+  // road between the stands and the north curve, and by the east apron.
+  const inner=offset([track.at(-1),...track,track[0]],-1.22*8).slice(1,-1);
+  const lane=(a,b,c,d,y)=>indexPath([a,b,c,d].map(([x,z])=>[x,z,y]));
+  for(let i=0;i<track.length;i++) {
+    const j=(i+1)%track.length;
+    lane(track[i],track[j],inner[j],inner[i],4.14);
+  }
+  for(const [[x,z],u,v] of [[[-4342.5,-2315.75],.65,-87],[[-4287.5,-2200],45,23]]) {
+    const path=[[x,z],pitch(u,v)];
+    const a=offset(path,1.52),b=offset(path,-1.52);
+    lane(a[0],b[0],b[1],a[1],4.1);
   }
   for (let i=0;i<11;i++) {
     deck.face(box(pitch,(i-5)*6.36,0,6.36,105),4.18,i%2 ? 0x63974e : 0x6c9f55);
@@ -803,6 +977,8 @@ function sportsComplex(deck,{beam,slab,strip}) {
 }
 
 export function* drawDistricts(parent,helpers) {
+  walls.clear();
+  for(const [,row] of survey.plaza) addWall(line(row,0,.25),helpers.inside);
   const water=batch(parent,'plover-cove-reservoir');
   water.face(line(survey.lake),4.22,0x387c89);
   water.finish();

@@ -2,7 +2,10 @@
  * frame until the final group transform. See TOLO.md for source coverage. */
 import * as THREE from 'three';
 import data from './data/tolo-harbour.json' with { type: 'json' };
-import { districtPlanting, displacedTrees, drawDistricts, landCover, outdoorCourts, terrainBench } from './tolo-districts.js';
+import { pakShekKok } from './pak-shek-kok.js';
+import { centreCrossing } from './tai-po-centre.js';
+export { centreLift } from './tai-po-centre.js';
+import { districtWall, shanTongGrade, districtPlanting, displacedTrees, drawDistricts, landCover, outdoorCourts, terrainBench } from './tolo-districts.js';
 import { stationWalks } from './station-walks.js';
 import { batch, offset, oval, rectangle, ridgeHeight, townWalks, windows } from './ma-on-shan.js';
 
@@ -69,6 +72,7 @@ function hill(x,z) {
 
 // Local 8 m grid of the raised gardens above the 4 m waterfront platform.
 export function harbourHeight(x,z) {
+  if (z>2780 && x<=1280 && southernHeight) return southernHeight(x,z);
   if (x>1280 && z>235) return Math.max(0,ridgeHeight(x,z));
   if (z>-500 && x<-800) return gridHeight(data.bore,x,z,-1594,-424,12);
   return gridHeight(relief,x,z,-2800,-1930,8);
@@ -104,13 +108,73 @@ function along(line,interval,draw) {
 }
 
 // The same ground triangles support pointer picking and first-person movement.
-const walks = [];
+const walks = new Set();
 const pavement = new Map();
-const buildingsByPath = data.blocks.filter(([,kind])=>kind===3);
+const nosings = new WeakSet();
+// Upper-floor outlines span public passages. Split the street storey
+// at both edges of Plover Cove Road and recess the return by the station
+// forecourt. Share these walls with Ground view. Keep the surveyed roof.
+function ploverFrontages(ring) {
+  const side=([x,z])=>.726*(x+3106.45)-.687*(z+1522.5);
+  return [-1,1].map(dir=>{
+    const outline=[];
+    let a=ring.at(-1), prev=dir*side(a)-20.2;
+    for (const b of ring) {
+      const d=dir*side(b)-20.2;
+      if ((d>0)!==(prev>0)) {
+        const t=prev/(prev-d);
+        outline.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+      }
+      if (d>0) outline.push(b);
+      a=b;
+      prev=d;
+    }
+    return outline;
+  });
+}
+const lowerWalls=new Map([
+  [177,ploverFrontages(data.blocks[177][2])],
+  [499,ploverFrontages(data.blocks[499][2])],
+  [289,[
+    [...data.blocks[289][2].slice(1,11),[-3555.8,-978.8],[-3571.2,-984.3],
+      [-3594.5,-1003.5],[-3676.5,-1024.7],[-3689.3,-1023.9]],
+    [...data.blocks[289][2].slice(11,14),[-3578.6,-999.4],[-3567.8,-990.3],[-3554,-985.5]],
+  ]],
+]);
+
+// Test only nearby walls, including the holes inside the Kwong Fuk
+// courtyards. Most city blocks never share a cell with the walker.
+const facades = new Map();
+for (const [id,[,,roof,profile]] of data.blocks.entries()) {
+  for (const ring of lowerWalls.get(id) || [roof]) indexWalls(ring,profile?.[7]);
+}
+function indexWalls(ring,holes) {
+  const east=ring.map(p=>Math.floor(p[0]/64)), south=ring.map(p=>Math.floor(p[1]/64));
+  for (let i=Math.min(...east);i<=Math.max(...east);i++) {
+    for (let j=Math.min(...south);j<=Math.max(...south);j++) {
+      const key=i*4096+j;
+      if (!facades.has(key)) facades.set(key,[]);
+      facades.get(key).push([ring,holes]);
+    }
+  }
+}
+function inBlock(x,z) {
+  const nearby=facades.get(Math.floor(x/64)*4096+Math.floor(z/64));
+  return nearby?.some(([ring,holes])=>inside(x,z,ring) && !holes?.some(hole=>inside(x,z,hole)));
+}
 const cellKey = (x,z) => Math.floor(x/16)*4096 + Math.floor(z/16);
 
-function indexPath(r, pickable=true) {
-  if (pickable) walks.push(r);
+// The Sha Tin relief arrives after the northern meshes. Add its rendered
+// decks to this same index so a walk can continue onto the Ma On Shan bank.
+let southernHeight;
+export function registerSouthernWalks(quads,height) {
+  southernHeight=height;
+  for (const quad of quads) indexPath(quad);
+}
+
+function indexPath(r, pickable=true, tread=false) {
+  if (tread) nosings.add(r);
+  if (pickable) walks.add(r);
   const xs=r.map(p=>p[0]/16), zs=r.map(p=>p[1]/16);
   for (let i=Math.floor(Math.min(...xs));i<=Math.max(...xs);i++) {
     for (let j=Math.floor(Math.min(...zs));j<=Math.max(...zs);j++) {
@@ -138,17 +202,18 @@ function triangleHeight(x,z,a,b,c) {
   if (u>=-1e-6 && v>=-1e-6 && u+v<=1.000001) return a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]);
 }
 
-// Only permit the waterfront pavements, cycleway and park paths. A missing
+// Only permit indexed paths, local streets and bridge decks. A missing
 // surface is a hard boundary, including at the open ends of the river banks.
 export function harbourFloor(x,z,feet) {
   const nearby=pavement.get(cellKey(x,z));
   if (!nearby || Math.hypot(x+2514,z+1661)<5 || Math.hypot(x+2594,z+1738)<1.55) return;
-  if (x<-1180 && z<-1530 && buildingsByPath.some(([, ,r])=>inside(x,z,r))) return;
+  if (x<-1180 && (inBlock(x,z) || districtWall(x,z))) return;
   // The semicircular terrace is solid. Always stand on the highest
   // tread over the paving, including on approach from below.
   const terrace=Math.hypot(x+1208.2,z+1775.1)<14;
   let h;
-  for (const [a,b,c,d] of nearby) {
+  for (const quad of nearby) {
+    const [a,b,c,d]=quad;
     const level=triangleHeight(x,z,a,b,c) ?? triangleHeight(x,z,a,c,d);
     // On the helix the same plan position has several different floors.
     // Choose the nearest landing to the previous step. A new tap starts
@@ -157,17 +222,61 @@ export function harbourFloor(x,z,feet) {
     // The first flight at Ma On Shan Plaza runs over the pavement.
     // Step up at its foot, then follow the nosings instead of the path
     // beneath. Keep a walker under the upper deck on the lower level.
-    if (x>2500 && a[2]!==d[2] && feet!=null && Math.abs(level-feet)<.3) return level;
+    if (feet!=null && Math.abs(level-feet)<.3 && (nosings.has(quad) || (x>2500 && a[2]!==d[2]))) return level;
     if (h==null || (feet==null || terrace ? level>h : Math.abs(level-feet)<Math.abs(h-feet))) h=level;
   }
-  if (h!=null) return Math.max(h,harbourHeight(x,z));
+  if (h!=null) return z>3000 && x<1550 ? h : Math.max(h,harbourHeight(x,z));
+}
+
+// Pick the uppermost visible deck along the pointer ray, before the
+// terrain fallback. A point on an elevated crossing can project into the
+// river several metres away in an oblique view. Follow the ray through
+// the same 16 m cells used by Ground view, including sloping approaches.
+export function pickCrossing(e,s,height,dx,dz) {
+  const start=Math.min(25,height);
+  const count=Math.ceil(Math.hypot(dx,dz)*start/7) || 1;
+  const ray=new THREE.Ray(new THREE.Vector3(e,height,s),new THREE.Vector3(dx,-1,dz).normalize());
+  const verts=Array.from({length:4},()=>new THREE.Vector3());
+  const hit=new THREE.Vector3();
+  let best=0,result;
+  for (let i=0;i<=count;i++) {
+    const y=start*(1-i/count);
+    if (best>y+7) break;
+    const x=e+(height-y)*dx, z=s+(height-y)*dz;
+    if (!(x < -2750 || z>3000 && x<1550)) continue;
+    for (const a of [-4,4]) for (const b of [-4,4]) {
+      const cell=pavement.get(cellKey(x+a,z+b));
+      if (!cell) continue;
+      for(const q of cell) {
+        if (!walks.has(q) || !q.some(v=>v[2]>best)) continue;
+        for (let j=0;j<4;j++) verts[j].set(q[j][0],q[j][2],q[j][1]);
+        const [u,v,w,t]=verts;
+        if (!ray.intersectTriangle(u,v,w,false,hit) && !ray.intersectTriangle(u,w,t,false,hit)) continue;
+        if (hit.y<=best) continue;
+        const pose=harbourStart(hit.x,hit.z,5,hit.y);
+        if (pose) {
+          best=hit.y;
+          result=pose;
+        }
+      }
+    }
+  }
+  return result;
 }
 
 // Snap to a clear centreline and face along the segment. Use a bounded
 // radius for taps, so a tap out in the harbour never teleports to shore.
 export function harbourStart(x,z,limit=45,storey) {
   let best;
-  for (const [a,b,c,d] of walks) {
+  // Search local cells only. A long ramp can span several cells.
+  const nearby=new Set();
+  for (let i=Math.floor((x-limit)/16);i<=Math.floor((x+limit)/16);i++) {
+    for (let j=Math.floor((z-limit)/16);j<=Math.floor((z+limit)/16);j++) {
+      const cell=pavement.get(i*4096+j);
+      if (cell) for (const quad of cell) if (walks.has(quad)) nearby.add(quad);
+    }
+  }
+  for (const [a,b,c,d] of nearby) {
     const u=(a[0]+b[0])/2, v=(a[1]+b[1])/2;
     const dx=(c[0]+d[0])/2-u, dz=(c[1]+d[1])/2-v;
     const len=Math.hypot(dx,dz);
@@ -179,7 +288,7 @@ export function harbourStart(x,z,limit=45,storey) {
     // Snap to the actual candidate surface, preserving its facing direction.
     const height = a[2]+k*(c[2]-a[2]);
     if (storey!=null && Math.abs(height-storey)>.45) continue;
-    const h=harbourFloor(e,s,x>1280 ? height : undefined);
+    const h=harbourFloor(e,s,storey!=null || x>1280 ? height : undefined);
     if (h==null || (storey!=null && Math.abs(h-storey)>.45)) continue;
     for (const sign of [1,-1]) {
       const de=sign*dx/len, ds=sign*dz/len;
@@ -361,8 +470,13 @@ function buildings(parent,deck) {
     if (profile) return estateBlock(walls,deck,r,base,height,profile);
     const palette=palettes[kind], tint=palette[i%palette.length];
     const sill=roof ? Math.max(base,top-height) : base;
-    if (sill>base) deck.sides(r,base-.45,sill,0xb3a795);
-    walls.sides(r,sill-.45,top-.83,tint,[tint,kind===1?0xb1bdc0:0xaaa498,0xb2c4c7]);
+    const arcade=lowerWalls.get(i);
+    const floor=arcade ? 8.85 : sill-.45;
+    if (arcade) {
+      for (const wall of arcade) deck.sides(wall,base-.45,floor,0xb3a795);
+      deck.face(r,floor,0xdcd4c6);
+    } else if (sill>base) deck.sides(r,base-.45,sill,0xb3a795);
+    walls.sides(r,floor,top-.83,tint,[tint,kind===1?0xb1bdc0:0xaaa498,0xb2c4c7]);
     slab(deck,r,top-.83,top,kind===1?0xc0cbd1:0xdedbd0,tint);
     if (height<30) return;
     const x=r.reduce((n,p)=>n+p[0],0)/r.length;
@@ -383,7 +497,7 @@ function approaches(deck,beam) {
       const ramp=bridge ? 10.3*clamp((z-512)/78)*clamp((720-z)/82) : 0;
       return harbourHeight(x,z)+.2+ramp;
     };
-    strip(deck,line,-half,half,surface,asphalt);
+    strip(deck,line,-half,half,surface,asphalt,true);
     for (const side of [-1,1]) {
       const kerb=side*half;
       strip(deck,line,kerb,kerb+side*.65,(x,z)=>surface(x,z)+.05,0xcfcac1);
@@ -498,8 +612,7 @@ function marketStation(deck,beam) {
   slab(deck,rectangle(-3532,-1047,60,27,.04),16.86,18.1,0xd6d5c9);
 }
 
-// Ground-level town detail is scenery. Keep these paths out of the
-// first-person network until the building entrances and levels are known.
+// Tai Po town paths share the same road, riverbank and podium datum.
 function townscape(deck,beam) {
   const finishes={estate:0xc4bfa8,park:0x70a24f,pool:0x4db9c3,play:0xc78863,
     basketball:0x468784,tennis:0x487f68,soccer:0x669f55};
@@ -534,28 +647,72 @@ function townscape(deck,beam) {
     }
   }
   for (const [cycleway,r] of data.townPaths) {
+    // The same northern fork at Yuen Shin Road is already built with its
+    // full grade in cycleways(). A flat duplicate traps the uphill walker
+    // on a lower surface until the clipped end of the town survey.
+    const fork=data.cycleLinks[1];
+    if (cycleway && distance(r.at(-1),fork.at(-1))<.1 && distance(r[0],fork[0])<4) continue;
     const w=cycleway ? 1.58 : 1.14;
-    strip(deck,r,-w,w,()=>cycleway ? 4.16 : 4.12,cycleway ? 0xad5143 : 0xe4d5bc);
+    // Four clipped ways continue up the raised west garden. Keep their
+    // edges above the 8 m grid there, including the short hairpin.
+    const rise=r.some(([e,z])=>e>-2804 && z<-1580);
+    const grade=(e,z)=>(cycleway ? .16 : .12)+(rise ? Math.max(4,harbourHeight(e,z)) : 4);
+    strip(deck,rise ? subdivide(r,2) : r,-w,w,grade,cycleway ? 0xad5143 : 0xe4d5bc,true);
   }
-  // Tai Po Centre's covered link runs over the road to the mall.
+  // The Plover Cove Road through lanes and both pedestrian passages
+  // continue under the podium between the previously clipped road ends.
+  for(const line of [
+    [[-3104.3,-1524.9],[-3097,-1517.1],[-3050.7,-1473.3],[-3049.2,-1472]],
+    [[-3108.6,-1520.2],[-3101.2,-1512.4],[-3056,-1467.5],[-3055,-1466.6]],
+  ]) {
+    strip(deck,line,-2.64,2.64,()=>4.16,0xbdb5a6);
+    strip(deck,line,-2.25,2.25,()=>4.2,asphalt,true);
+    along(line,8,(x,z,a)=>deck.face(rectangle(x,z,3.3,.13,a),4.241,cream));
+    along(line,9,(x,z)=>beam([x,8.61,z],[x+1,8.61,z],.12,cream));
+  }
+  for(const line of [
+    [[-3105.5,-1534.1],[-3100.3,-1529.2],[-3091.2,-1520.3],[-3082.2,-1519.6],
+      [-3050.5,-1489.6],[-3042.6,-1482.1],[-3039.4,-1479.4]],
+    [[-3119.8,-1519.9],[-3115.4,-1515.8],[-3106.6,-1508.1],[-3102.1,-1492.9],
+      [-3073.7,-1464.6],[-3062.8,-1461.8],[-3059.5,-1458.7]],
+  ]) strip(deck,line,-1.39,1.39,()=>4.14,paving,true);
+  for(let j=0;j<6;j++) {
+    const x=-3102.8+8.5*j,z=-1518.8+8.3*j;
+    beam([x,3.95,z],[x,8.85,z],.57,0xbdb5a6);
+  }
+  const landing=(ring,y)=>indexPath(ring.map(([x,z])=>[x,z,y]),false);
+  centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing});
+  // Short links from the clipped path ends to the two open spans.
+  for (const line of [
+    [[-3602.2,-1784.3],[-3601.1,-1784.3]],
+    [[-3297,-1647.9],[-3292.9,-1648.2]],
+    [[-3297,-1647.9],[-3295.4,-1654.3],[-3295.8,-1658],[-3298.6,-1663.8]],
+    [[-3237.8,-1609.8],[-3233.1,-1603.9],[-3230.6,-1597.6]],
+  ]) strip(deck,line,-1.2,1.2,()=>4.13,paving,true);
   // The two open bridges east of Nam Wan Road land on the embankments.
-  for (const [a,b,w,covered] of [
-    [[-3599.4,-1790],[-3601.1,-1657.9],5.2,true],
-    [[-3292.9,-1648.2],[-3237.8,-1609.8],3.5,false],
-    [[-2999.3,-1667.9],[-3042.9,-1606.0],6.1,false],
+  for (const [a,b,w] of [
+    [[-3292.9,-1648.2],[-3237.8,-1609.8],3.5],
+    [[-2999.3,-1667.9],[-3042.9,-1606.0],6.1],
   ]) {
     const length=distance(a,b), yaw=bearing(a,b);
     const centre=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    const h=covered ? 10.3 : 4.26;
+    const h=4.26;
     slab(deck,rectangle(...centre,length,w,yaw),h-.68,h,0xdfd4bc,0xa8a08f);
-    if (covered) slab(deck,rectangle(...centre,length,w+.6,yaw),h+3.1,h+3.42,cream);
+    const half=w/2-.22;
+    const left=offset([a,b],-half), right=offset([a,b],half);
+    indexPath([left[0],right[0],right[1],left[1]].map(([x,z])=>[x,z,h]));
+    // The eastern span carries parallel pedestrian and cycle decks.
+    if (w>5) {
+      strip(deck,[a,b],.05,half,()=>h+.026,0xb76051);
+      strip(deck,[a,b],-.07,.07,()=>h+.044,cream);
+    }
     for (const side of [-1,1]) {
       const rail=offset([a,b],side*(w/2-.12));
       const [[x,z],[u,v]]=rail;
       beam([x,h+1.13,z],[u,h+1.13,v],.125,steel);
-      along(rail,2.5,(e,s)=>beam([e,h,s],[e,h+(covered?3.12:1.13),s],.12,cream));
+      along(rail,2.5,(e,s)=>beam([e,h,s],[e,h+1.13,s],.12,cream));
     }
-    along([a,b],length/(covered?5:3),(x,z)=>beam([x,-.3,z],[x,h-.6,z],1.32,0xb4ac99));
+    along([a,b],length/3,(x,z)=>beam([x,-.3,z],[x,h-.6,z],1.32,0xb4ac99));
   }
 }
 
@@ -564,8 +721,18 @@ function townscape(deck,beam) {
 function parkRoads(deck) {
   const {surface,paving,edge,mark}=data.streets;
   for (const [r,...holes] of data.streets.yards) deck.face(r,4.11,0xb5afa1,holes);
-  for (const [r,...holes] of paving) deck.face(r,4.17,0xcfc3ad,holes);
-  for (const [r,...holes] of surface) deck.face(r,4.215,asphalt,holes);
+  // Respect the traffic islands. Picking a surface here uses the same
+  // triangulation as the visible paving, including the interior rings.
+  for (const [areas,y,tint] of [[paving,4.17,0xcfc3ad],[surface,4.215,asphalt]]) {
+    for (const [r,...holes] of areas) {
+      deck.face(r,y,tint,holes);
+      const point=ring=>ring.map(([x,z])=>new THREE.Vector2(x,z));
+      const vertices=[...r,...holes.flat()].map(([x,z])=>[x,z,y]);
+      for (const [a,b,c] of THREE.ShapeUtils.triangulateShape(point(r),holes.map(point))) {
+        indexPath([vertices[a],vertices[b],vertices[c],vertices[c]]);
+      }
+    }
+  }
   for (const line of edge) strip(deck,line,-.078,.078,()=>4.25,0xf6da80);
   for (const [centre,line] of mark) {
     if (centre) {
@@ -635,13 +802,16 @@ function highwayFixtures(road,r,grade,beam) {
 
 function streets(deck,beam) {
   parkRoads(deck);
-  for (const [width,bridge,line,profile] of data.roads) {
+  // The narrower Yuen Shin Road flyovers and slips are motorway links
+  // too. Their width alone cannot distinguish them from a town street.
+  const slips=new Set([235,239,242,243,245,246,251,253,254,255,258,259,296,298,300,301]);
+  for (const [id,[width,bridge,line,profile]] of data.roads.entries()) {
     if (profile==='yuen') {
       yuenShin(deck,beam,line,width);
       continue;
     }
     const r=width/2, highway=width>=12;
-    const road=subdivide(line,highway ? 16 : 24);
+    const road=subdivide(line,bridge ? 6 : highway ? 16 : 24);
     if (highway && road[0][1]>800) {
       road[0]=[road[0][0]+.9,road[0][1]+.6];
     } else if (highway && road.at(-1)[1]>800) {
@@ -653,18 +823,25 @@ function streets(deck,beam) {
     // Tolo Highway and Tat Wan Road pass above the East Rail corridor.
     // Apply the same grade to both parts of each split way at the joint.
     const y=(x,z)=>{
+      if (width<6 && x>-3560 && x<-3470 && z>-865 && z<-765) return shanTongGrade(x,z);
       // Keep the Lam Tsuen and Kwong Fuk crossings level over open water.
       if (bridge && x<-2800 && z<-1400 && z>-1770) return 4.2;
+      // Parallel road decks across Tai Po River must not sample the
+      // river bed. Both banks are on the same four-metre datum.
+      if (id===287 || id===288) return 4.2;
       const rail=highway ? clamp((159-Math.hypot(x+3162,z+1032))/107)
         : width===8 ? clamp((98-Math.hypot(x+2900,z+981))/75) : 0;
       // Taper short bridge decks to both adjoining carriageways.
-      const taper=highway && bridge ? clamp(Math.min(
+      const taper=bridge ? clamp(Math.min(
         inset(x,z,road[0],road[1]),inset(x,z,road.at(-1),road.at(-2)))/20) : 1;
-      const overpass=Math.max(rail*10,bridge ? .95*taper : 0);
+      // The parallel Shan Tong Road footbridges emerge under both
+      // carriageways. Taper the viaduct to the adjoining road sections.
+      const shanTong=highway ? 6.8*clamp((104-Math.hypot(x+3497,z+775))/64) : 0;
+      const overpass=Math.max(shanTong,rail*10,bridge ? .95*taper : 0);
       return Math.max(1,harbourHeight(x,z))+(highway ? .46 : .2)+overpass;
     };
     strip(deck,road,-r-.6,r+.6,(x,z)=>y(x,z)-.06,0xb6b3a5);
-    strip(deck,road,-r,r,y,asphalt);
+    strip(deck,road,-r,r,y,asphalt,!highway && !slips.has(id));
     if (bridge || (line.some(([x,z])=>x<-2810 && Math.abs(z+1010)<135) && width>=8)) {
       strip(deck,road,-r,r,(x,z)=>y(x,z)-.64,0xb9ac9c);
       for (const side of [-1,1]) {
@@ -1279,6 +1456,7 @@ function* landscaping(parent,deck,beam) {
 
   for (const [index,[x,z,r]] of data.trees.entries()) {
     if (displacedTrees.has(index)) continue;
+    if (x<-2775 && z<-820 && harbourFloor(x,z)!=null) continue;
     const y=harbourHeight(x,z);
     if (!y || (x>500 && y<3)) continue;
     beam([x,y-.55,z],[x,y+r*1.7,z],.37,0x79513a);
@@ -1388,7 +1566,7 @@ function sail(deck,beam,x,z,yaw,size) {
 }
 
 export function* northHarbourSteps(parent,project,scale) {
-  walks.length=0;
+  walks.clear();
   pavement.clear();
   // Underground floors support walking but are hidden from aerial picking.
   for (const quad of townWalks) indexPath(quad,quad[0][2]>=4);
@@ -1412,6 +1590,8 @@ export function* northHarbourSteps(parent,project,scale) {
   yield;
   streets(landscape,beam);
   yield;
+  pakShekKok(district,landscape,{beam,slab,strip,along,indexPath,subdivide,harbourHeight});
+  yield;
   townscape(landscape,beam);
   yield;
   approaches(landscape,beam);
@@ -1430,7 +1610,7 @@ export function* northHarbourSteps(parent,project,scale) {
   lookout(landscape,beam);
   yield;
   yield* drawDistricts(district,{
-    height:harbourHeight, beam, slab, along, subdivide, strip, inside,
+    height:harbourHeight, beam, slab, along, subdivide, strip, inside, indexPath,
     blocks:data.blocks, piers:data.piers,
   });
   yield* landscaping(district,landscape,beam);

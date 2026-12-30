@@ -8,9 +8,9 @@ furniture, are culled by distance. [Tai Po and the islands](../TOLO.md) and
 
 Coordinates are local metres east and south from 114.2045° E, 22.4352° N in
 the Hong Kong 1980 grid, scaled by 0.55 for the scene. The model uses separate
-vertical datums for the campus and the harbour. The scenery beyond the
-existing map boundary is for views from within the map. It doesn't extend the
-Ground view, transit or routing network into Sha Tin.
+vertical datums for the campus and the harbour. [Sha Tin walks](../SHA-TIN.md) cover
+the Twin Bridges, riverside, Penfold Park and Sports Institute approaches.
+Campus transit and route planning retain their existing boundaries.
 
 ## Places to compare
 
@@ -138,7 +138,7 @@ compare the turf chute (1068023548), sand arenas (1472939033–35)
 and Penfold Park walks (163970367–75, 179092824, 1197599871,
 1472939027–40 and 1550271955). The track paint, stands, canopies,
 small ponds, planting and path connections are simplified from imagery.
-These outer districts are scenery beyond the Ground view network.
+The racecourse track and stables are scenery. Penfold Park has a separate Ground view start.
 
 Survey sources include the Hong Kong Lands Department and ©
 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),

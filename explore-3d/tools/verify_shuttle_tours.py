@@ -13,6 +13,7 @@ import threading
 from playwright.sync_api import sync_playwright
 from verify_buildings import verify_buildings, verify_directions, verify_parking
 from verify_ground_walk import verify_ground_walk
+from verify_harbour_walks import verify_harbour_walks
 from verify_navigation import verify_navigation
 from verify_shuttles import Handler, ROOT, SERVICES
 
@@ -316,7 +317,7 @@ def instrument(route):
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {railLine: campusRailway.centerline, mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
             makeBuildingClearance, surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey, tryWalk,
-            state, pathHeight, stepWalk, startOutsideBuilding, solidWall, nearWall, passages, corridor: runtime.corridor,
+            state, pathHeight, stepWalk, walkEye, startOutsideBuilding, solidWall, nearWall, passages, corridor: runtime.corridor,
             frame: () => tick(performance.now()),
             advanceFrame: ms => { const now=performance.now(); state.lastTs=now-ms; tick(now); }});
         window.__ready = true;""")
@@ -1481,7 +1482,7 @@ def verify_tolo_harbour(page, press):
       function walkLine(line) {
         let prev=line[0], y=harbourFloor(...prev), distance=0;
         const [x,z]=surveyToScene(...prev);
-        const walker=new T.Vector3(x,y*.55+1.62,z), dest=walker.clone();
+        const walker=new T.Vector3(x,y*.55+walkEye(x,z),z), dest=walker.clone();
         for (const p of line.slice(1)) {
           const dx=p[0]-prev[0], dz=p[1]-prev[1], length=Math.hypot(dx,dz);
           distance+=length;
@@ -1491,7 +1492,7 @@ def verify_tolo_harbour(page, press):
             const h=harbourFloor(e,s,y);
             const [u,v]=surveyToScene(e,s);
             if (!Number.isFinite(h) || Math.abs(h-y)>.18 || !tryWalk(walker,dest.set(u,walker.y,v))
-                || Math.abs(walker.y-h*.55-1.62)>.01) throw Error('Path gap at '+[e,s,h,y]);
+                || Math.abs(walker.y-h*.55-walkEye(u,v))>.01) throw Error('Path gap at '+[e,s,h,y]);
             y=h;
           }
           prev=p;
@@ -1537,7 +1538,7 @@ def verify_tolo_harbour(page, press):
       const track=scene.getObjectByName('tolo-harbour-cycle-track').userData.centre;
       const approach=track.filter(([x,z])=>sceneToSurvey(x,z)[1]<810);
       const [x,z]=approach[0];
-      const eye=new T.Vector3(x,surfaces.height(x,z,Infinity,'promenade')+1.62,z);
+      const eye=new T.Vector3(x,surfaces.height(x,z,Infinity,'promenade')+walkEye(x,z),z);
       const seam=approach.concat(data.cycle.slice(0,9).map(p=>surveyToScene(...p)));
       for (const [u,v] of seam.concat(seam.slice().reverse())) {
         const a=eye.x,b=eye.z,n=Math.ceil(Math.hypot(u-a,v-b)/.07);
@@ -1662,7 +1663,7 @@ def verify_tolo_harbour(page, press):
         state.stick.z=0;
         const [e,s]=sceneToSurvey(cam.position.x,cam.position.z);
         if (state.mode!=='walk' || !(start.distanceTo(cam.position)>1.25)
-            || !(cam.position.y>harbourHeight(e,s)*.55+(e>1280 ? .85 : 1.5)))
+            || !(cam.position.y>harbourHeight(e,s)*.55+walkEye(cam.position.x,cam.position.z)-.05))
           throw Error('Invalid waterfront start '+id);
         click('[data-mode="orbit"]');
         if (cam.position.distanceTo(pos)>.05) throw Error('Lost return view '+id);
@@ -1867,7 +1868,7 @@ def verify_tolo_harbour(page, press):
     press('#label-layer [data-id="lookout-tower"]')
     assert page.evaluate("state.waypointId==='lookout-tower'")
     page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
-    print('Tolo Harbour cycleway, labels, 41 views and walking starts passed')
+    print('Tolo Harbour cycleway, labels, district views and walking starts passed')
 
 
 def verify_station_lifts(page, press):
@@ -2196,6 +2197,7 @@ def verify(browser, port, mobile):
     assert page.evaluate('!corridor.children.length && !corridor.visible')
     verify_startup_geometry(page)
     verify_tolo_harbour(page, press)
+    verify_harbour_walks(page, press, mobile)
     verify_rock_clearance(page)
     verify_stop_canopies(page)
     verify_surfaces(page)

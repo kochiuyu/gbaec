@@ -31,7 +31,7 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=5';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=6';
 import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=22';
 import { createCampusRailway } from './campus-railway.js?station=2';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -490,7 +490,7 @@ async function loadWaterfront() {
   destinations = views;
   waterfront = walks;
   rail = trains;
-  northViews.push(...views.harbourViews, ...views.taiPoEstates, ...views.maOnShanViews);
+  northViews.push(...views.harbourViews, ...views.districtViews, ...views.taiPoEstates, ...views.maOnShanViews);
   CAMPUS_WAYPOINTS.push(...northViews);
   ALL_WAYPOINTS.push(...northViews);
   return coast;
@@ -564,17 +564,22 @@ let relief = null;
 let cycleTrackRoot = null;
 let fly = null;
 const EXTENT = campusExtent();
-const [HARBOUR_WEST,HARBOUR_NORTH] = surveyToScene(-3710,-3330);
+const [HARBOUR_WEST,HARBOUR_NORTH] = surveyToScene(-4700,-3330);
 const [HARBOUR_EAST,PAK_SOUTH] = surveyToScene(4650,700);
+const [SHATIN_WEST,SHATIN_SOUTH] = surveyToScene(-870,5210);
 const [,TOWN_SOUTH] = surveyToScene(0,3790);
-const offshore = (x,z) => x > EXTENT.maxX || z < PAK_SOUTH || (x < EXTENT.minX && z < EXTENT.minZ);
+const [,RIVER_NORTH] = surveyToScene(0,3000);
+const offshore = (x,z) => z>RIVER_NORTH || x > EXTENT.maxX || z < PAK_SOUTH || (x < EXTENT.minX && z < EXTENT.minZ);
 const northGround = (x,z) => waterfront ? .55*waterfront.harbourHeight(...sceneToSurvey(x,z)) : 0;
 // Beyond the old campus boundary, constrain steps to the actual waterfront
 // surfaces. Choose by position so a walker can cross the seam both ways.
-// The eastern district is modelled in survey metres, then scaled as a
-// group. Scale the eye too, otherwise it is almost 3 m above the tiles.
-const walkEye = x => x > EXTENT.maxX ? .55*EYE : EYE;
-const harbourWalk = (x,z) => x > EXTENT.maxX || z < EXTENT.minZ + 8;
+// The harbour districts use the same scale for vertical and horizontal
+// distances. Ease the eye height into the older campus promenade at the join.
+const walkEye = (x,z) => {
+  if (x>EXTENT.maxX || z>RIVER_NORTH) return .55*EYE;
+  return EYE*(1-.45*THREE.MathUtils.clamp((EXTENT.minZ-z)/45,0,1));
+};
+const harbourWalk = (x,z) => x>EXTENT.maxX || z<EXTENT.minZ+8 || z>RIVER_NORTH;
 const raycaster = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
 const tmpV = new THREE.Vector3();
@@ -890,11 +895,11 @@ function clampOrbitTarget() {
   if (!controls) return;
   const t = controls.target;
   if (state.sceneKey === 'route') {
-    const shore = t.x > EXTENT.maxX;
+    const river = t.z > EXTENT.maxZ;
     // Continue north from Science Park without a jump or a mode change.
     const north = t.z < EXTENT.minZ;
-    t.x = THREE.MathUtils.clamp(t.x, north ? HARBOUR_WEST : EXTENT.minX + 20, HARBOUR_EAST);
-    t.z = THREE.MathUtils.clamp(t.z, HARBOUR_NORTH, shore ? TOWN_SOUTH : EXTENT.maxZ - 20);
+    t.x = THREE.MathUtils.clamp(t.x, north ? HARBOUR_WEST : river ? SHATIN_WEST : EXTENT.minX + 20, HARBOUR_EAST);
+    t.z = THREE.MathUtils.clamp(t.z, HARBOUR_NORTH, t.x>EXTENT.maxX ? TOWN_SOUTH : SHATIN_SOUTH);
     const ground = offshore(t.x,t.z) ? northGround(t.x,t.z) : surfaces.terrain(t.x,t.z);
     const min = isInteriorView() ? .4 : Math.max(.4,ground);
     t.y = THREE.MathUtils.clamp(t.y, min, Math.max(min, 90));
@@ -1265,7 +1270,7 @@ function syncTools() {
 function harbourPose(start) {
   const {e,s,h,de,ds} = start;
   const [x,z] = surveyToScene(e,s);
-  const y = h*.55 + walkEye(x);
+  const y = h*.55 + walkEye(x,z);
   // On the bridge look uphill toward the tower rather than out to sea.
   const towardTower = Math.hypot(e+2480,s+1624)<10;
   const dir = towardTower && de>0 ? -1 : 1;
@@ -1294,6 +1299,19 @@ function pickHarbour(pointer) {
       if (raised) return raised;
     }
   }
+  const {origin,direction}=ray.ray;
+  const roof=(13.72*.55-origin.y)/direction.y;
+  if (roof>0) {
+    ray.ray.at(roof,point);
+    const [e,s]=sceneToSurvey(point.x,point.z);
+    if (Math.abs(e+3600)<4 && s>-1789 && s<-1664) {
+      const deck=waterfront.harbourStart(e,s,3.3,10.3);
+      if (deck) return deck;
+    }
+  }
+  const crossing=waterfront.pickCrossing(...sceneToSurvey(origin.x,origin.z),
+    origin.y/.55,-direction.x/direction.y,-direction.z/direction.y);
+  if (crossing) return crossing;
   let y=4*.55;
   for (let i=0;i<4;i++) {
     const d=(y-camera.position.y)/ray.ray.direction.y;
@@ -2023,7 +2041,7 @@ function protectCamera() {
   const p = camera.position;
   if (isInteriorView() && stationFloor(p.x, p.z)) return;
   const walking = state.mode === 'walk' && !state.flying;
-  let minimum = ((walking && harbourWalk(p.x,p.z)) || offshore(p.x,p.z)) ? northGround(p.x,p.z)+(walking ? walkEye(p.x) : .8)
+  let minimum = ((walking && harbourWalk(p.x,p.z)) || offshore(p.x,p.z)) ? northGround(p.x,p.z)+(walking ? walkEye(p.x,p.z) : .8)
     : walking ? surfaces.terrain(p.x, p.z) + EYE : surfaces.cameraFloor(p.x, p.z);
   if (!walking && relief && (p.x < EXTENT.minX || p.z > EXTENT.maxZ)) {
     minimum = Math.max(minimum, .55*relief.height(...sceneToSurvey(p.x,p.z)) + .8);
@@ -2036,7 +2054,7 @@ function protectCamera() {
 
 function floorHeight(x, z, yHint) {
   if (state.sceneKey === 'route' && harbourWalk(x,z)) {
-    const h = waterfront.harbourFloor(...sceneToSurvey(x,z),(yHint-walkEye(x))/.55);
+    const h = waterfront.harbourFloor(...sceneToSurvey(x,z),(yHint-walkEye(x,z))/.55);
     if (h != null) return h*.55;
     // The older promenade continues ~550 metres north of the campus DEM.
     return surfaces.height(x,z,Infinity,'promenade');
@@ -2063,14 +2081,14 @@ function floorHeight(x, z, yHint) {
 function tryWalk(eye, next) {
   const floor = floorHeight(next.x, next.z, eye.y);
   if (blocked(eye, next, floor)) return false;
-  eye.set(next.x, floor + walkEye(next.x), next.z);
+  eye.set(next.x, floor + walkEye(next.x,next.z), next.z);
   return true;
 }
 
 function blocked(from, to, floor) {
   if (!Number.isFinite(floor)) return true;
   if (state.sceneKey === 'route') {
-    const feet = from.y - walkEye(from.x);
+    const feet = from.y - walkEye(from.x,from.z);
     if (Math.abs(floor - feet) > 0.42) return true;
     if (harbourWalk(to.x,to.z)) return false;
     if (!surfaces.headroom(to.x, to.z, floor, floor + EYE)
@@ -2125,7 +2143,7 @@ function stepWalk(dt) {
     const floor = floorHeight(camera.position.x, camera.position.z, camera.position.y);
     if (!Number.isFinite(floor)) return;
     if (state.sceneKey === 'route') {
-      camera.position.y = floor + walkEye(camera.position.x);
+      camera.position.y = floor + walkEye(camera.position.x,camera.position.z);
     } else {
       const dy = floor + EYE - camera.position.y;
       camera.position.y = Math.abs(dy) < .001 ? floor + EYE : camera.position.y + dy * Math.min(1, dt * 8);
@@ -2169,8 +2187,12 @@ const passageCard = document.getElementById('passage-card');
 let shownHall, shownLift;
 function updatePassage() {
   const eye=runtime.camera.position;
-  const stop=!mtr?.aboard && state.mode==='walk' && state.sceneKey==='route' && harbourWalk(eye.x,eye.z)
-    && stationLift(...sceneToSurvey(eye.x,eye.z),(eye.y-walkEye(eye.x))/.55);
+  let stop;
+  if (!mtr?.aboard && state.mode==='walk' && state.sceneKey==='route' && harbourWalk(eye.x,eye.z)) {
+    const [e,s]=sceneToSurvey(eye.x,eye.z), h=(eye.y-walkEye(eye.x,eye.z))/.55;
+    // Wu Kai Sha and Tai Po both extend north of the campus terrain.
+    stop=waterfront.centreLift(e,s,h) || stationLift(e,s,h);
+  }
   if (stop) {
     if (shownLift===stop) return;
     shownLift=stop;
@@ -2431,8 +2453,9 @@ function bindUi(routesData) {
     item.append(views);
     els.list.append(item);
   }
-  const { maOnShanViews, taiPoEstates, harbourViews } = destinations;
+  const { maOnShanViews, taiPoEstates, harbourViews, districtViews } = destinations;
   addHarbourList('Ma On Shan town', maOnShanViews);
+  addHarbourList('Sha Tin and Tai Po walks', districtViews);
   addHarbourList('Tai Po housing estates', taiPoEstates);
   addHarbourList('More harbour views', harbourViews.filter(wp => !SCENIC_PRESET_IDS.includes(wp.id)));
   addGroup('Outdoor art', CAMPUS_WAYPOINTS.filter(wp => wp.art));
@@ -2762,7 +2785,7 @@ async function boot() {
   const courtTask = optional(import('./campus-courts.js?courts=2'));
   const westTask = optional(import('./campus-west.js?ridge=2'));
   const hillTask = optional(Promise.all([
-    import('./campus-foothills.js?ridge=2'), readMap('./data/cuhk-foothills.json'),
+    import('./campus-foothills.js?ridge=3'), readMap('./data/cuhk-foothills.json'),
   ]));
   const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
   campusRoads = await inBackground(roads);
@@ -2965,6 +2988,7 @@ async function boot() {
   finishCampusEnvironment(campusRoot, campusData);
   if (relief) {
     await inBackground(relief.populate(coastlineRoot));
+    waterfront.registerSouthernWalks(relief.walks,relief.height);
     const west = await westTask;
     if (west) {
       west.westHills(coastlineRoot, surveyToScene, .55, campusRoot.userData.getTerrainY, relief);
@@ -2973,6 +2997,23 @@ async function boot() {
       west.clearVillageTrees(campusRoot, sceneToSurvey, village, makeBuildingClearance(west.villageVerge));
       const campusWalls = solidWall;
       solidWall = (e,s,pad) => campusWalls(e,s,pad) || (e < -250 && s < 1120 && village(e,s,pad));
+    }
+  }
+  // Walk from a nearby outdoor path when an estate is selected. Keep the
+  // named park fallback on unmapped shores and if optional relief failed.
+  for (const wp of northViews) {
+    const {id,harbour,title}=wp;
+    const district=destinations.districtViews.includes(wp);
+    if (!district && !harbour.estate && id!=='tai-po-market' && id!=='tai-po-innopark') continue;
+    const [x,,z]=harbour.anchor;
+    const candidate=district ? harbour.start : [...sceneToSurvey(x,z),125];
+    const start=waterfront.harbourStart(...candidate);
+    if (start) {
+      harbour.start=candidate;
+      harbour.walkName=title;
+    } else {
+      harbour.start=destinations.harbourViews.find(v=>v.id==='tai-po').harbour.start;
+      harbour.walkName='Tai Po Waterfront Park';
     }
   }
   campusRoutes = createCampusRoutesLayer(THREE, routesData, {
@@ -3110,7 +3151,7 @@ async function boot() {
     state, camera:runtime.camera, look:lookFromYawPitch,
     locate:()=>{
       const {x,y,z}=runtime.camera.position;
-      return [...sceneToSurvey(x,z),(y-walkEye(x))/.55];
+      return [...sceneToSurvey(x,z),(y-walkEye(x,z))/.55];
     },
     stand:pose=>setCameraPose(harbourPose(pose),{updateControls:false}),
     release:()=>{
