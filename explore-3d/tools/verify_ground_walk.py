@@ -122,6 +122,13 @@ def verify_ground_walk(page, press, mobile):
             [[-435,888.5],[-423.2,881.5],[-412,874.9]],
           ]) follow(project(link),.15);
 
+          // The village road joins Tai Po Road at a shallow angle.
+          // Its kerb must not continue into the highway running lane.
+          for (const [x,z] of project([[-397.25,1775.85],[-399.72,1772.01],[-403.48,1765.34],
+            [-410.22,1760.11],[-413.98,1757.12],[-420.74,1750.57]])) {
+            if (['campus-sidewalks','campus-curbs'].some(k => Number.isFinite(surfaces.height(x,z,Infinity,k))))
+              throw Error('Kerb in Tai Po Road at '+[x,z]);
+          }
           // The footway on each side meets the marked carriageway.
           follow([3491,3495,3483].map(i => surveyToScene(...nodes[i])),.24);
           follow([[-15,-5],[-3.7,-5]],.06);

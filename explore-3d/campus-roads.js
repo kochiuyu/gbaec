@@ -3308,6 +3308,17 @@ const ONE_WAY_EDGES = new Set([
 // one index per arm, including the outer arcs of split roundabouts.
 function branchClearance(road) {
   const tests = [];
+  if (road.way === '299581831' || road.way === '299581824') {
+    // Tai Po Road belongs to two other meshes, so it is absent from
+    // road.neighbours. Keep the village kerb and paint out of its lanes.
+    const main = [[-441.9,1740.4],[-427.3,1749.1],[-414,1759],[-390,1778],[-373,1792]];
+    tests.push((e,s,pad) => {
+      for (let i=1; i<main.length; i++) {
+        if (distToSegment(e,s,main[i-1],main[i]).d < 6.1+pad) return true;
+      }
+      return false;
+    });
+  }
   for (const arm of road.neighbours || []) {
     if (road.continues?.has(arm) || (arm.circle && arm.circle === road.circle)) continue;
     // Sibling arms share asphalt before the splitter. Only their outer
