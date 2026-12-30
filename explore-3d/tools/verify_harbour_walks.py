@@ -364,8 +364,28 @@ def verify_harbour_walks(page, press, mobile):
         [-1715.2,-486.5],[-1707.2,-489.8],[-1696.4,-488.8],[-1685.6,-480.5],
         [-1683,-472.5],[-1682.9,-458.6]],4.31,4.31);
       both('Garden shelter',[[-1704.9,-465.35],[-1702.26,-476.05],[-1711,-480]],4.17,4.225);
-      if(harbourFloor(-1701.8,-479.1)!=null || harbourFloor(-1658,-382)!=null)
-        throw Error('Walkable roof post or tidal channel');
+      // Test the six supports under the fascias, not the corners of
+      // the overhanging roof. Keep the way through the centre clear.
+      for(const [e,s] of [[-1703.25,-478.55],[-1704.9,-476.45],[-1703.9,-473.95],
+        [-1701.25,-473.55],[-1699.6,-475.65],[-1700.6,-478.15],[-1658,-382]]) {
+        if(harbourFloor(e,s)!=null) throw Error('Walkable post or tidal channel at '+[e,s]);
+      }
+      // Check the rendered faces on the local terrain datum. A shared
+      // water material must preserve four separate levels and upward winding.
+      for(const [mesh,points] of [
+        ['tai-po-kau-water',[[-1602,-156,4.21],[-1480,-71,5.64],[-915,-286,4.24],[-1658,-382,-.83]]],
+        ['tolo-beaches',[[-1702.26,-476.05,7.635],[-1627.46,-101.29,22.5],
+          [-1610.37,-76.08,22.6],[-1605.4,-96,15.4],[-1662,-113,11]]],
+      ]) {
+        const target=mapRuntime.scene.getObjectByName(mesh);
+        target.updateWorldMatrix(true,false);
+        for(const [e,s,h] of points) {
+          ray.set(pose([e,s],26),down);
+          const hit=ray.intersectObject(target,false)[0];
+          if(!hit || Math.abs(hit.point.y/.55-h)>.16)
+            throw Error('Unexpected surface at '+[mesh,e,s,h,hit?.point.y/.55]);
+        }
+      }
       // Keep the 12 m relief off both tracks outside the tunnel mouths.
       for (const p of railLine) {
         const [e,s]=sceneToSurvey(p.x,p.z);

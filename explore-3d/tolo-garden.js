@@ -36,11 +36,11 @@ export function inletClearance(x,z) {
 }
 
 const concrete=0xbfb6a5, pale=0xfff1d6, metal=0x516661;
-function channel(deck,{beam,slab}) {
+function channel(deck,{pond,beam,slab}) {
   // The tidal bed continues under both highway spans. Run the toe of the
   // muddy banks down to the basin, keeping the throat open to the sea.
   const toe=offset(bank,5.1);
-  deck.face(toe,-.83,0x447977);
+  pond(toe,-.83,'inlet');
   for(let i=1;i<bank.length;i++) {
     const a=bank[i-1], b=bank[i], c=toe[i], d=toe[i-1];
     const bridge=i<3 || i>bank.length-3;
@@ -118,37 +118,55 @@ export function toloGarden(deck,helpers) {
     slab(deck,rectangle(x,z,1.94,.51,yaw),4.61,4.73,0x945e3f);
     guard([x-Math.cos(yaw),z-Math.sin(yaw),h],[x+Math.cos(yaw),z+Math.sin(yaw),h],.35);
   }
-  const eaves=shelter.map(([x,z])=>[x+(x-centre[0])*.18,z+(z-centre[1])*.18]);
-  deck.sides(eaves,7.18,7.39,pale);
-  for(let i=0;i<6;i++) {
-    const [x,z]=shelter[i],a=eaves[i],b=eaves[(i+1)%6];
-    slab(deck,rectangle(x,z,.34,.34,0),h,4.73,concrete);
-    beam([x,4.68,z],[x,7.34,z],.22,pale);
-    guard([x-.06,z,h],[x+.06,z,h],.24);
-    deck.slope(a,b,centre,7.38,8.84,i%2?0x904e42:0x995945);
-    beam([a[0],7.4,a[1]],[centre[0],8.87,centre[1]],.138,pale);
+  // The Lands Department 3D Visualisation Map (7-NW-15B, tile +249/+222)
+  // puts the peak at 10.48 mPD and paving at ~7.07 mPD. Carry the relief
+  // onto our continuous promenade datum. The hexagon maps the roof edge,
+  // not the posts. Centre inferred posts on each fascia to keep the central bays open.
+  const eave=h+2.39, peak=h+3.41;
+  deck.sides(shelter,eave-.14,eave,pale);
+  for(let i=0;i<shelter.length;i++) {
+    const a=shelter[i],b=shelter[(i+1)%shelter.length];
+    const x=(a[0]+b[0])*.5, z=(a[1]+b[1])*.5;
+    slab(deck,rectangle(x,z,.36,.36,0),h,h+.42,concrete);
+    beam([x,h+.4,z],[x,eave,z],.22,pale);
+    guard([x-.05,z,h],[x+.05,z,h],.24);
+    deck.slope(a,b,centre,eave,peak,i%2?0x77534a:0x876252);
+    beam([a[0],eave,a[1]],[centre[0],peak,centre[1]],.14,pale);
   }
 }
 
 export function inletPlanting(plants,beam) {
+  // Approximate crown heights above the bank at successive bends. The
+  // 7-NE-11A DSM minus DTM rises from ~3 m in the east to 10–11 m in
+  // the north. The 7-NW-15B mesh shows low cover along the rail side.
+  const heights=[2.8,4,6,5,6,7,8,6,2,10,11,8]; // bank[15] to bank[26]
   const colours=[0x476e36,0x42704b,0x37643b,0x608243,0x365e34];
-  function crown(x,z,r,y) {
-    plants.push([x,y,z,r,r*.83,colours[plants.length%5]]);
-  }
-  // Dense fringe around the inland reed bed, with a lower belt of
-  // shrubs on the narrow bank between the outlet and the railway.
   for(let i=3;i<bank.length-3;i++) {
     const [x,z]=bank[i], [a,b]=bank[i+1], len=Math.hypot(a-x,b-z);
     for(let d=1.1;d<len;d+=3.6) {
       const t=d/len,s=Math.sin(x+d*17), e=x+t*(a-x), u=z+t*(b-z);
-      crown(e,u,2.34+.62*s,4.64);
+      const tint=colours[plants.length%5];
+      if(i<15) {
+        // Low, interrupted reed margins with open mud between clumps.
+        if(s<-.7) continue;
+        plants.push([e,4.07,u,1.72+.46*s,.64+.31*s,s<0?0x928948:0x738640]);
+        continue;
+      }
+      plants.push([e,4.4,u,1.86+.42*s,1.31+.46*s,tint]);
       const k=(7.1+1.52*s)/len, w=e-(b-z)*k, v=u+(a-x)*k;
-      if (v>-400 && v<-280 && (v<-356 || w>-1633)) crown(w,v,5.62+1.25*s,6.42);
+      if(v<-400) continue; // Tolo Highway
+      const rise=(heights[i-15]*(1-t)+heights[i-14]*t)*(1+.13*s);
+      plants.push([w,4+rise*.46,v,Math.min(5.7,rise*.68),rise*.54,colours[(plants.length+2)%5]]);
     }
   }
-  for(const [x,z,r] of [[-1718,-487,2.5],[-1712,-494,3.2],[-1698,-494.7,3.4],[-1691,-489.9,3],
-    [-1681.4,-482.5,2.7],[-1679.2,-475.2,2.6],[-1730.5,-482.8,2.62]]) {
-    beam([x,3.8,z],[x,8.65,z],.29,0x735438);
-    crown(x,z,r,8.3);
+
+  // Distinct clusters flanking the loop in the aerial and +249/+222
+  // mesh. Leave the north-facing riprap and both path entrances open.
+  for(const [x,z,r,top] of [[-1727.6,-475,2.36,5.38],[-1724.3,-482.2,1.85,3.67],
+    [-1716.7,-480.9,1.22,3.24],[-1712,-492.3,1.44,1.93],[-1690.7,-491,2.48,3.03],
+    [-1686.1,-471,1.32,3.17],[-1686.1,-468.7,1.25,2.93]]) {
+    const y=4+top*.67;
+    beam([x,3.8,z],[x,y,z],.22,0x735438);
+    plants.push([x,y,z,r,top*.33,colours[plants.length%5]]);
   }
 }

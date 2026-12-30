@@ -6,6 +6,10 @@ import { rectangle } from './ma-on-shan.js';
 export function cutting(grid) {
   return grid.map((row,j)=>row.map((h,i)=>{
     const x=i*12-1594, z=j*12-424;
+    // Retain the lower building bench west of Girassol. 12 m cells
+    // otherwise interpolate the upper garden into the lower storey.
+    if (x>=-1210 && x<=-1186 && z>=-280 && z<=-232)
+      return Math.min(h,654);
     if (!h || (x>-1318 && x<-1018)) return h;
     const centre=x<-1521 ? -257+.35*(x+1521)
       : x<-1310 ? -225+.162*(x+1324) : -186+.074*(x+1020);
@@ -49,24 +53,57 @@ export function tunnelPortals(deck,{height,slab,beam}) {
     box(8,0,11.9,15.8,14.8,15.1,0x638049);
   }
 
-  // Houses visible in the clearing above the tunnel (808678216–18).
-  // Skirts follow the hill below the individual flat, pale roof plates.
-  const houses=[
-    [[-1184.7,-268.4],[-1184.7,-263],[-1187.7,-263],[-1187.7,-257.6],
-      [-1182.3,-257.6],[-1182.2,-248.4],[-1185.5,-248.4],[-1185.5,-239.5],[-1172.5,-239.6],[-1172.6,-268.4]],
-    [[-1201.3,-269.6],[-1201.6,-257.4],[-1190.7,-257.2],[-1190.4,-269.4]],
-    [[-1201.7,-254.9],[-1202.2,-239.2],[-1196.7,-239.1],[-1196.2,-254.7]],
-  ];
-  for(const ring of houses) {
-    const levels=ring.map(p=>height(...p)), y=Math.max(...levels);
-    deck.sides(ring,Math.min(...levels)-2,y,0x928771);
-    slab(deck,ring,y,y+3.67,0xdad7cb,0xe8ddc4);
-    deck.sides(ring,y+3.67,y+4,0xf9f6e9);
+  // CEDD 7NE11A resolves the pair of lower terraces and the higher
+  // white ridges. Use the LandsD base and top levels here, independent
+  // of the coarser ground grid under the downhill side of each wall.
+  function house(ring,base,roof,floors,paint) {
+    const toe=Math.min(base,...ring.map(p=>height(...p)))-1.5;
+    deck.sides(ring,toe,base,0x978d77);
+    slab(deck,ring,base,roof,paint,0xe9dec6);
+    const floor=(roof-base)/floors;
     for(let i=0;i<ring.length;i++) {
       const [a,b]=ring[i],[u,v]=ring[(i+1)%ring.length];
-      const n=Math.floor(Math.hypot(u-a,v-b)/3.1);
-      const at=t=>[a+((u-a)*t-(v-b)*.014)/n,b+((v-b)*t+(u-a)*.014)/n];
-      for(let j=0;j<n;j++) deck.panel(at(j+.23),at(j+.77),y+1.12,y+2.59,0x5f747d);
+      const n=Math.floor(Math.hypot(u-a,v-b)/2.85);
+      if(!n) continue;
+      const at=t=>[a+((u-a)*t-(v-b)*.015)/n,b+((v-b)*t+(u-a)*.015)/n];
+      for(let level=0;level<floors;level++) {
+        const sill=base+floor*(level+.27);
+        for(let j=0;j<n;j++) {
+          deck.panel(at(j+.21),at(j+.79),sill,sill+.49*floor,0x556d72);
+          deck.panel(at(j+.17),at(j+.83),sill-.12,sill,0xfff9e5);
+        }
+      }
     }
   }
+  // Casa Orquidia (241299) and Casa Pequena (164584). The visible
+  // roof plates follow ways 808678217–218 beyond the wall survey.
+  for(const [ring,base,top] of [
+    [[[-1201.3,-269.6],[-1201.6,-257.4],[-1190.7,-257.2],[-1190.4,-269.4]],69.6,77.2],
+    [[[-1201.7,-254.9],[-1202.2,-239.2],[-1196.7,-239.1],[-1196.2,-254.7]],69.7,76.3],
+  ]) {
+    house(ring,base,top-.36,2,0xb2a190);
+    deck.sides(ring,top-.36,top,0xf6efde);
+    for(let i=0;i<4;i++) {
+      const [x,z]=ring[i],[u,v]=ring[(i+1)%4];
+      beam([x,top-.07,z],[u,top-.07,v],.14,0xe7dbcc);
+    }
+  }
+  // Girassol Barretto (164585). Projected eaves traced on the z20
+  // aerial, including the transverse southern wing and west return.
+  const footprint=[[-1181.5,-265.9],[-1181.7,-262.4],[-1187.1,-262.6],
+    [-1187.3,-256.7],[-1182,-256.5],[-1182.4,-249.3],[-1186.1,-249.4],
+    [-1186.4,-242],[-1172.3,-241.5],[-1172,-249],[-1174.8,-249.1],[-1174.2,-265.6]];
+  house(footprint,74.8,78.26,1,0xe2dfd2);
+  const pt=([x,z],y)=>({x,y,z});
+  const a=[-1178,-265.76],b=[-1178.8,-245.4],c=[-1186.25,-245.7],d=[-1172.14,-245.2];
+  const side=(p,q,r,s,tint)=>deck.quad(pt(p,78.26),pt(q,78.26),pt(r,80.6),pt(s,80.6),tint);
+  side(footprint[0],footprint[5],b,a,0xfff9ed);
+  side(footprint[10],footprint[11],a,b,0xd1d3d6);
+  side(footprint[7],footprint[8],d,c,0xfffbf4);
+  side(footprint[9],footprint[6],c,d,0xdfdfe1);
+  for (const [i,p] of [[11,a],[6,c],[8,d]])
+    deck.slope(footprint[i],footprint[(i+1)%footprint.length],p,78.26,80.6,0xf6f1df);
+  for(let i=1;i<=4;i++)
+    deck.slope(footprint[i],footprint[i===4?1:i+1],[-1184.5,-259.5],78.26,80.35,
+      i%2?0xe6e0d8:0xfff9ec);
 }

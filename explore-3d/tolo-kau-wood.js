@@ -91,4 +91,19 @@ export function kauWood(plants, height) {
     const r = 5 + Math.abs(11*x + 7*z) % 5;
     plants.push([x, height(x,z) + r*.49, z, r, r*.77, leaves[Math.abs(3*x + z) % 5]]);
   }
+
+  // Additional crown groups around the roof clearing. Rounded local
+  // maxima of the 2020 CEDD surface minus terrain, avoiding the roofs
+  // and existing crowns. The lower crown fills the shaded understory.
+  for(const [e,s,h] of [
+    [-1177,-293,11],[-1207,-289,12],[-1157,-288,11],[-1223,-285,11],
+    [-1215,-281,15],[-1231,-278,9],[-1175,-275,8],[-1156,-267,8],
+    [-1231,-254,15],[-1221,-254,12],[-1206,-248,6],[-1150,-242,17],
+    [-1233,-239,17],[-1177,-233,7],[-1184,-231,8],[-1150,-231,12],
+    [-1231,-227,15],[-1169,-226,11],[-1216,-223,13],[-1175,-217,9],[-1207,-216,11],
+  ]) {
+    const y=height(e,s),r=Math.min(6,h*.42);
+    plants.push([e,y+.63*h,s,r,.37*h,leaves[h%5]],
+      [e,y+.22*h,s,r*.92,.35*h,0x2e5336]);
+  }
 }
