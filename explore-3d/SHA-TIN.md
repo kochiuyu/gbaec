@@ -188,11 +188,17 @@ and 5.23 mPD near (1069, 3615).
 
 The 7-SE-2D-2 model texture shows the turn around trees on the west
 bank. Routes 150023185, 150023151 and 150023238 locate the upper flight
-between (863.2, 3520.7) and (864.4, 3519.1). Three pale stripes suggest
-three risers. The model estimates 13 cm per riser. On the lower flight
-the LiDAR surface rises from about 5.6 to 6.9 mPD between (855.4, 3539.9)
-and (857.5, 3537.3), then levels out before the cycle track. Foliage
-obscures the individual steps. Eight even risers approximate that rise.
+between (863.2, 3520.7) and (864.4, 3519.1). In the orthographic
+projection of 7-SE-2D-2, three pale stripes run obliquely to that link.
+The model follows the normal to these stripes from (862.72, 3520.47)
+to (864.46, 3519.43), about 22 degrees off the link heading. The
+estimated width between side rails is 2.65 m, with three 13 cm rises.
+Both approaches use the actual end sections of this rotated flight.
+
+On the lower flight the LiDAR surface rises from about 5.6 to 6.9 mPD
+between (855.4, 3539.9) and (857.5, 3537.3), then levels out before
+the cycle track. Foliage obscures the individual steps. Eight even
+risers approximate that rise.
 
 [The southern railing](https://commons.wikimedia.org/wiki/File:Twin_Bridges,_Shing_Mun_River_03.jpg)
 shows twelve narrow uprights per panel, a low crossbar and a drain
@@ -249,3 +255,18 @@ The 2020 terrain model rises from 5.12 to 5.45 mPD between
 (−391.3, 4867.9) and (−392.1, 4868.9). The 3D texture shows the tree
 canopy here. Two 16.5 cm risers are an estimate. The remaining rise to
 the turn at (−393.6, 4870.3) follows the terrain.
+
+The top landing has two exits. The 3D Pedestrian Network places link
+150026990 along the higher footway under the trees, with 150026583
+leading to the institute crossing. The terrain model rises gradually
+from 5.10 mPD near (−471.9, 4801.4) to 5.27 at (−447.7, 4822.5),
+5.47 near (−408, 4858) and 5.69 at the head of the steps. Ground view
+also retains the roadside approach and eases both ends into the
+existing pavements.
+
+In the other direction link 150027410 curves toward the
+[rowing centre](https://commons.wikimedia.org/wiki/File:HK_ShatinRowingCentre.JPG).
+The 7-SE-6D-9 texture shows the bend and the crossing of the cycle
+track at (−377.1, 4900.5). Links 150027443–445 and 150026746 return
+to the bridge along the river. The photograph confirms the curve and
+the separate paving. It does not show the two shaded stair edges.

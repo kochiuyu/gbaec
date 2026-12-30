@@ -50,6 +50,15 @@ export function shaTinWalks({quad,paving,cell,bankLevel,guard}) {
           wall(.66,.72,tint);
         }
         const length=Math.hypot(a[0]-b[0],a[2]-b[2]);
+        if (stair) {
+          // A vertical ribbon alone vanishes from above. Give the grip
+          // a top face between the same posts as the walk boundary.
+          const cap=p=>{
+            const dx=(a[2]-b[2])*.034/length,dz=(b[0]-a[0])*.034/length;
+            return [[p[0]-dx,p[1]+top,p[2]-dz],[p[0]+dx,p[1]+top,p[2]+dz]];
+          };
+          quad(...cap(a),...cap(b),tint);
+        }
         const n=Math.max(1,Math.round(length/spacing));
         for (let i=0;i<n;i++) {
           const [x,y,z]=mix(a,b,i/n);
@@ -199,13 +208,12 @@ export function shaTinWalks({quad,paving,cell,bankLevel,guard}) {
   strip([[892.4,3474.6,14.8],[882.7,3486,15.08],[862.4,3509.8,15.12]],3.25,cream,null,{lip:2});
   strip([[862.4,3509.8,15.12],[864,3511.2,15.12],[867,3513.7,15.83],[873.7,3519.7,northWest]],4.4,stone,null,{lip:2.5});
   // LandsD 150023185/151/238 turns at the foot of the upper stair.
-  // Follow the dogleg around the trees.
-  // Three pale nosings are visible in the 7-SE-2D-2 texture. The
-  // precise rise under the trees is interpolated between the landings.
-  const upper=steps([863.2,3520.7,15.44],[864.4,3519.1,15.83],3,2.05,1);
-  strip([[852.2,3525,15.7],[854.6,3523.8,southWest],[858.7,3521.7,southWest],[863.2,3520.7,15.44]],
+  // Set the heading perpendicular to the three pale nosings in the
+  // 7-SE-2D-2 texture. Interpolate the rise between the landings.
+  const upper=steps([862.72,3520.47,15.44],[864.46,3519.43,15.83],3,2.65,1);
+  strip([[852.2,3525,15.7],[854.6,3523.8,southWest],[858.7,3521.7,southWest],[862.72,3520.47,15.44]],
     3,cream,null,{lip:2.5,last:upper.first});
-  strip([[864.4,3519.1],[868.6,3514]],3,cream,15.83,{lip:2.5,first:upper.last});
+  strip([[864.46,3519.43],[868.6,3514]],3,cream,15.83,{lip:2.5,first:upper.last});
   // The LiDAR profile levels out before the cycle track. Leave that
   // landing level and end the handrails before the turn onto the bridge.
   const lower=steps([855.4,3539.9,14.37],[857.5,3537.3,15.66],8,2.15,2.8);
@@ -354,8 +362,15 @@ function sportsAccess({strip,steps,railing,lamp,box,quad,cell}) {
   // the remainder of the climb on the approach to Yuen Wo Road.
   const link=steps([-391.3,4867.9,14.08],[-392.1,4868.9,14.41],2,2.3,.9);
   strip([[-390.3,4867,13.97],[-391.3,4867.9,14.08]],2.3,cream,null,{lip:1.5,last:link.first});
-  strip([[-392.1,4868.9,14.41],[-393.6,4870.3,14.65],[-387.4,4879.3,14.16]],
-    2.3,cream,null,{lip:1.5,first:link.last});
+  const head=[-393.6,4870.3,14.65];
+  strip([[-392.1,4868.9,14.41],head],2.3,cream,null,{lip:1.5,first:link.last});
+  // The top of the steps is a T. The higher shaded path (150026990)
+  // runs beside the lower roadside pavement, then turns round the bend
+  // (150027410) and crosses to the rowing centre (150027443–445 and 150026746).
+  path([[-460.7,4814.8,14.16],[-447.7,4822.5,14.23],[-427.8,4840.1,14.31],
+    [-407.8,4857.7,14.47],head,[-384.4,4882,14.76],[-380.7,4889.4,14.77],
+    [-380.1,4895.7,14.78],[-380.8,4899.3,14.71],[-378.9,4899.9,14.67],
+    [-375.4,4901.1,14.68],[-373.4,4901.6,14.69],[-371.4,4894.6,14.76],[-367,4887.6,14.84]]);
 
   // The institute entrance span is 13.5 m across. Its 7.5 m carriageway
   // and both 3 m footways share the same section at each end of the span.
@@ -374,8 +389,9 @@ function sportsAccess({strip,steps,railing,lamp,box,quad,cell}) {
     [-428.2,4776.9,13.83],[-410.3,4792.9,13.88],[-392.3,4808.8,13.83],[-374.4,4824.8,13.87],
     [-350.5,4846,13.81],[-344.7,4851.2,14.51],[-341.3,4854.4,14.69]]);
   railing(east.slice(3,-1),'bank',[1]);
-  path([[-478.9,4788.9],[-487.8,4798.9],[-472.7,4801.9],[-471.1,4796.1]]);
-  path([[-472.7,4801.9],[-472,4805.6],[-469,4809.4],[-430.1,4842.6],[-387.4,4879.3]]);
+  path([[-478.9,4788.9],[-487.8,4798.9],[-471.9,4801.4],[-471.9,4798.3],[-471.1,4796.1]]);
+  path([[-471.9,4801.4],[-471.2,4804.6],[-468.4,4808.6],[-460.7,4814.8],
+    [-430.1,4842.6],[-387.4,4879.3,14.73]]);
   road([[-446.9,4760.6],[-441.4,4758.2],[-419.4,4734.7],[-411.9,4721.7]],3.8);
   road([[-446.9,4760.6],[-445.2,4757],[-437.9,4748.3],[-433.8,4739],[-424.5,4729.6],[-411.9,4721.7]],3.8);
   road([[-411.9,4721.7],[-389.6,4728.4],[-384.6,4731.7],[-380.9,4739.5],[-378.8,4784.4],

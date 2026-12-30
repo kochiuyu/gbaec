@@ -174,7 +174,10 @@ movement at its own height, leaving the path below a bridge open.
   southern paths. The four drops on 7NW9A measure 0.57, 0.74, 0.84
   and 0.85 m respectively. Match these local differences above the
   existing paths. The [garden photograph](https://commons.wikimedia.org/wiki/File:Kwong_Fuk_Bridge_Garden_2024.jpg)
-  shows pale paving and dark rails beneath the trees.
+  shows pale paving and dark rails beneath the trees. The
+  [view from Po Heung Road Bridge](https://commons.wikimedia.org/?curid=142009593)
+  shows a wider riverside stair with a central divider. There is no
+  basis for copying it onto the four short garden flights.
 * **Kam Shan** — the long [shopfront stair](https://commons.wikimedia.org/wiki/File:Kam_Shan_Village.jpg)
   rises behind the pavement beside [Kam Shan Road](https://commons.wikimedia.org/wiki/File:Kam_Shan_Road_2024.jpg).
   Routes 160017158–9 run uphill to the path near (−4617, −1467).
@@ -199,3 +202,30 @@ movement at its own height, leaving the path below a bridge open.
   The [aerial view](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/17/107100/57145.png)
   resolves the village and wooded slopes. Individual stair edges and
   rail positions under the trees remain approximate.
+
+### Shaded stair checks
+
+Sample the [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+at 20 cm intervals along each pedestrian centreline. The highest
+surface often follows foliage. Tile 7-NW-9A-9 returns roughly 19–20 mPD
+over garden route 160018203, where the bare ground is near 4 mPD.
+Tile 7-NW-9A-14 shows the south flight falling from 6.0 to 5.3 mPD
+with a 15.1 mPD obstruction in the middle of the profile. Tile
+7-NW-9A-10 rises at the low end of the east flight. None resolves
+individual treads or post positions reliably.
+
+At Kam Shan, tile 7-NW-9A-12 rises from 6.5 to 7.7 mPD along
+160018155, close to the network rise of 1.16 m. On 7-NW-9A-16
+the lower part of 160017601 rises from 29.1 to 30.3 mPD before the
+surface jumps above 44 mPD. The route ends at (−4463.33, −1422.99),
+leaving space for the west turn. The model follows the footway to
+the surveyed start latitude, 0.55 m before the old join.
+
+The six village flights use the absolute network height changes in
+the order above (2.27, 2.57, 2.81, 0.81, 1.16 and 2.07 m). Dividing
+by 0.16 m and rounding gives **estimated** counts of 14, 16, 18, 5,
+7 and 13. The local terrain compresses these rises, so the treads
+fit between the existing paths. On all ten garden and village runs,
+each path meets the same end corners as its stair. Check both ways
+at the centre and 0.30 and 0.50 m to each side to catch gaps near
+the rails.
