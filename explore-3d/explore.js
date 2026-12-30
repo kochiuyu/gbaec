@@ -31,8 +31,9 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=7';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=25';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=8';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=26';
+import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
@@ -59,7 +60,7 @@ import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js?station=6';
 import { createPlaceCard } from './place-card.js';
-import { pickPath, nearestPath } from './map-walk.js?walk=2';
+import { pickPath, nearestPath } from './map-walk.js?walk=3';
 import { buildPassages } from './bridge-passages.js?indoor=5';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
@@ -358,6 +359,33 @@ const CAMPUS_WAYPOINTS = [
     walk: { pos: [32.4, 1.82, 60.21], look: [44, 2.94, 61.38], fov: 66 },
   },
   {
+    id: 'red-bridge',
+    kicker: 'Scenic',
+    title: 'Lai Ping Road roundabout',
+    help: 'The bungalows below Lai Ping Road, near the junction with Tai Po Road.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-41, 100, 249], look: [-101, 12, 153], fov: 46 },
+    walk: { pos: [-93, 9, 142], look: [-99, 9, 146] },
+  },
+  {
+    id: 'chek-nai-ping',
+    kicker: 'Scenic',
+    title: 'Chek Nai Ping Village',
+    help: 'Tai Po Road and the village lanes west of Shaw College.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-511, 218, -239], look: [-560, 76, -398], fov: 50 },
+    walk: { pos: [-613, 83, -389], look: [-615, 83, -396] },
+  },
+  {
+    id: 'tai-po-mei',
+    kicker: 'Scenic',
+    title: 'Tai Po Mei',
+    help: 'The hillside between Cheung Shue Tan and Chek Nai Ping.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-421, 220, -479], look: [-643, 66, -622], fov: 49 },
+    walk: { pos: [-613, 60, -602], look: [-615, 60, -609] },
+  },
+  {
     id: 'yia',
     kicker: 'Campus',
     title: 'Yasumoto International Academic Park',
@@ -572,6 +600,12 @@ let medicalCentre = null;
 let highwayRoot = null;
 let coastlineRoot = null;
 let relief = null;
+const hillsideStreets = [...RED_BRIDGE_PATHS];
+const [VILLAGE_WEST,VILLAGE_NORTH] = surveyToScene(-925,845);
+const [VILLAGE_EAST,VILLAGE_SOUTH] = surveyToScene(-420,2230);
+const [CAMPUS_RIM] = surveyToScene(-490,0);
+const hasVillage = () => hillsideStreets.length > RED_BRIDGE_PATHS.length;
+const westernSlope = z => hasVillage() && z >= VILLAGE_NORTH && z <= VILLAGE_SOUTH;
 let cycleTrackRoot = null;
 let fly = null;
 const EXTENT = campusExtent();
@@ -810,13 +844,13 @@ function mixExplorePose(a, b, k) {
 }
 
 function resolveOrbitFrame(frame, aspect) {
-  if (frame.terminal) {
-    // Keep both returns in view even on tall phones. The extra ten units
-    // allow for the near end of the tilted road and high vehicle roofs.
+  if (frame.fitWidth) {
+    // Fit the full road layout even on tall phones. Allow ten more units
+    // for the near end of a tilted approach and vehicle roofs.
     const blend = THREE.MathUtils.smoothstep(aspect, .52, 1.52);
     const pose = mixExplorePose(frame.portrait, frame, blend);
     const offset = new THREE.Vector3().fromArray(pose.pos).sub(new THREE.Vector3().fromArray(pose.look));
-    const required = 62 / (2 * aspect * Math.tan(THREE.MathUtils.degToRad(pose.fov / 2))) + 10;
+    const required = frame.fitWidth / (2 * aspect * Math.tan(THREE.MathUtils.degToRad(pose.fov / 2))) + 10;
     if (offset.length() < required) {
       pose.pos = offset.setLength(required).add(new THREE.Vector3().fromArray(pose.look)).toArray();
     }
@@ -912,7 +946,11 @@ function clampOrbitTarget() {
     const river = t.z > EXTENT.maxZ;
     // Continue north from Science Park without a jump or a mode change.
     const north = t.z < EXTENT.minZ;
-    t.x = THREE.MathUtils.clamp(t.x, north ? HARBOUR_WEST : river ? SHATIN_WEST : EXTENT.minX + 20, HARBOUR_EAST);
+    // Ease back to the campus edge when panning past the village survey.
+    const edge = Math.max(VILLAGE_NORTH - t.z, t.z - VILLAGE_SOUTH, 0);
+    const west = hasVillage()
+      ? THREE.MathUtils.lerp(VILLAGE_WEST, EXTENT.minX + 20, Math.min(1, edge / 90)) : EXTENT.minX + 20;
+    t.x = THREE.MathUtils.clamp(t.x, north ? HARBOUR_WEST : river ? SHATIN_WEST : west, HARBOUR_EAST);
     t.z = THREE.MathUtils.clamp(t.z, HARBOUR_NORTH, t.x>EXTENT.maxX ? TOWN_SOUTH : SHATIN_SOUTH);
     const ground = offshore(t.x,t.z) ? northGround(t.x,t.z) : surfaces.terrain(t.x,t.z);
     const min = isInteriorView() ? .4 : Math.max(.4,ground);
@@ -1372,7 +1410,7 @@ function walkAt(pointer) {
     return;
   }
   const start = pickPath(THREE, runtime.camera, runtime.renderer.domElement,
-    pointer, surveyToScene, pathHeight, solidWall);
+    pointer, surveyToScene, pathHeight, solidWall, hillsideStreets);
   if (!start) {
     write(walkPrompt, 'No path nearby. Zoom in and tap a campus path.');
     return;
@@ -1854,14 +1892,14 @@ function updateFly(now) {
   const u = THREE.MathUtils.clamp((now - fly.t0) / fly.duration, 0, 1);
   const k = ease(u);
   const { from, to } = fly;
-  const terminal = from.terminal || to.terminal;
+  const fitWidth = from.fitWidth || to.fitWidth;
   const frameAt = frame => resolveOrbitFrame(frame, runtime.camera.aspect);
-  const pose = u >= 1 ? to : terminal
+  const pose = u >= 1 ? to : fitWidth
     ? mixExplorePose(frameAt(from), frameAt(to), k)
     : mixExplorePose(from, to, k);
   // Interpolate both frames before resolving the current viewport aspect. This
   // also fades portrait compensation away smoothly when entering an interior.
-  if (!terminal && u < 1 && (from.portrait || to.portrait)) {
+  if (!fitWidth && u < 1 && (from.portrait || to.portrait)) {
     pose.portrait = mixExplorePose(from.portrait || from, to.portrait || to, k);
   }
   if (u < 1 && state.mode === 'orbit' && state.sceneKey === 'route' && !isInteriorView()) {
@@ -1926,8 +1964,13 @@ function jumpTo(id, { instant = false } = {}) {
       fov: Math.min(68, pose.fov + 16),
     };
     if (wp.id === 'interchange') {
-      pose.terminal = true;
+      pose.fitWidth = 62;
       pose.portrait = { pos: [10, 74, 43], look: [10, 0, 22], fov: 68 };
+    } else if (wp.id === 'red-bridge') {
+      // Keep the tennis court and the roundabout on opposite sides of
+      // the valley visible together at the height of the bungalow roofs.
+      pose.fitWidth = 144;
+      pose.portrait = { pos: [-36, 100, 246], look: [-96, 12, 150], fov: 62 };
     } else if (wp.id === 'overview') {
       // Align the station-to-CYT axis with the tall screen and reduce the
       // medical centre roof in the foreground without losing the east side.
@@ -1952,7 +1995,7 @@ function jumpTo(id, { instant = false } = {}) {
     configureOrbit();
     if (useWalk && wp.walk?.pos && !wp.art) {
       const [x,,z] = pose.pos;
-      const start = nearestPath(x, z, surveyToScene, groundPose);
+      const start = nearestPath(x, z, surveyToScene, groundPose, hillsideStreets);
       if (start) setCameraPose(start, { updateControls: false });
       else jumpTo('station', { instant: true });
     } else {
@@ -2000,7 +2043,7 @@ function startOutsideBuilding([from, to, fraction]) {
   // Step slightly away from the wall, staying on the first edge.
   const t = fraction ?? Math.min(.5, .7 / Math.hypot(u - x, v - z));
   const a = x + t * (u - x), b = z + t * (v - z);
-  const pose = groundPose(a, b, from, to) || nearestPath(a, b, surveyToScene, groundPose);
+  const pose = groundPose(a, b, from, to) || nearestPath(a, b, surveyToScene, groundPose, hillsideStreets);
   if (pose) setCameraPose(pose, { updateControls: false });
   else jumpTo('station', { instant: true });
 }
@@ -2161,10 +2204,16 @@ function blocked(from, to, floor) {
   return false;
 }
 
-function walkBounds(pos) {
+function walkBounds(pos, previous = pos) {
   if (state.sceneKey === 'route' && harbourWalk(pos.x,pos.z)) return;
   if (state.sceneKey === 'route') {
-    pos.x = THREE.MathUtils.clamp(pos.x, EXTENT.minX + 8, EXTENT.maxX - 8);
+    // Stop at the near boundary instead of snapping hundreds of metres
+    // east when a step leaves the north or south end of the village.
+    if (previous.x < EXTENT.minX + 8 && westernSlope(previous.z)) {
+      pos.z = THREE.MathUtils.clamp(pos.z, VILLAGE_NORTH, VILLAGE_SOUTH);
+    }
+    const west = westernSlope(pos.z) ? VILLAGE_WEST : EXTENT.minX + 8;
+    pos.x = THREE.MathUtils.clamp(pos.x, west, EXTENT.maxX - 8);
     // Allow a continuous walk from University Station across the old
     // survey boundary. Elsewhere keep the existing campus guard band.
     const south = relief && pos.x>=CUT_WEST && pos.x<=CUT_EAST ? RIVER_NORTH : EXTENT.maxZ-8;
@@ -2219,7 +2268,7 @@ function moveWalker(eye, dx, dz) {
   const next = eye.clone();
   next.x += dx;
   next.z += dz;
-  walkBounds(next);
+  walkBounds(next, eye);
   if (tryWalk(eye, next)) return;
   // Slide along a wall if one component of a diagonal was blocked.
   if (dx && dz) {
@@ -2795,6 +2844,12 @@ async function boot() {
   const getGroundY = campusRoot.userData.getGroundY;
   const terrain = campusRoot.userData.getTerrainY;
   surfaces = createSurfaces((x,z) => {
+    // In the western overlap both grids are visible. Use the same
+    // upper surface as the road decks and the building foundations.
+    if (x<VILLAGE_EAST && westernSlope(z)) {
+      const h = relief.height(...sceneToSurvey(x,z))*.55;
+      return x<CAMPUS_RIM ? h : Math.max(h,terrain(x,z));
+    }
     if (relief && z > CUT_NORTH && z <= RIVER_NORTH && x>=CUT_WEST && x<=CUT_EAST) {
       return relief.height(...sceneToSurvey(x,z))*.55;
     }
@@ -2841,13 +2896,14 @@ async function boot() {
     import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json'),
   ]));
   const courtTask = optional(import('./campus-courts.js?courts=3'));
-  const westTask = optional(import('./campus-west.js?ridge=2'));
+  const westTask = optional(import('./campus-west.js?ridge=3'));
   const hillTask = optional(Promise.all([
-    import('./campus-foothills.js?ridge=8'), readMap('./data/cuhk-foothills.json'),
+    import('./campus-foothills.js?ridge=9'), readMap('./data/cuhk-foothills.json'),
   ]));
   const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
   campusRoads = await inBackground(roads);
   surfaces.addRoads(campusRoads);
+  campusRoads.add(createRedBridge(THREE, surfaces, surveyToScene));
   if (!district) {
     preview.clearPaving();
     preview.include(campusRoads);
@@ -2867,6 +2923,7 @@ async function boot() {
   solidWall = makeBuildingClearance([
     ...campusRoot.userData.solidFootprints,
     ...campusRoads.userData.parkingColumns,
+    ...RED_BRIDGE_WALLS,
     ...pierFootprints,
     YIA_WEST_BASE, ARCHITECTURE_BASE, HYATT_BASE,
     ...extraClearance.filter(item => item.blocksWalks),
@@ -2918,6 +2975,7 @@ async function boot() {
   const nearPier = makeBuildingClearance(pierFootprints);
   applyCampusEnvironment(campusRoot, campusData, (east, south, pad) =>
     nearPier(east, south, pad + 2) || onRoad(east, south, pad) || onWalk(east, south, pad) ||
+    redBridgeClearance(east,south,Math.max(4,pad)) ||
     bays.some(([e, s]) => (east - e) ** 2 + (south - s) ** 2 < 8.5 ** 2), solidWall, await woodlandTask);
   const rocks = campusRoot.getObjectByName('campus-rock-ledges');
   if (rocks) surfaces.add(rocks.geometry, 'terrace');
@@ -3017,8 +3075,8 @@ async function boot() {
   await yieldMap();
   const banks = await inBackground(coast.prepareDistrict(coastData, { district }));
   await yieldMap();
-  const hills = await hillTask;
-  if (hills) relief = hills[0].foothills(hills[1], surveyToScene, .55, coastData.southShore);
+  const [hills, west] = await Promise.all([hillTask, westTask]);
+  if (hills) relief = hills[0].foothills(hills[1], surveyToScene, .55, coastData.southShore, west);
   coastlineRoot = coast.createCampusCoastline(coastData, { campusRoot, getGroundY, district: banks, relief });
   runtime.scene.add(coastlineRoot);
   const inBuilding = makeBuildingClearance([...campusData.buildings, ...extraClearance, WATER_LANDING]);
@@ -3046,18 +3104,19 @@ async function boot() {
   await loading(8, 'Preparing routes and stops');
   finishCampusEnvironment(campusRoot, campusData);
   if (relief) {
+    const village = west && makeBuildingClearance(west.villageRings);
+    const verge = west && makeBuildingClearance(west.villageVerge);
     await inBackground(relief.populate(coastlineRoot, terrain, (e,s,r) =>
-      onRoad(e,s,r) || onWalk(e,s,r) || solidWall(e,s,r) || onTolo(e,s,r)));
+      (west && e < -175 && (village(e,s,r) || verge(e,s,r))) ||
+      redBridgeClearance(e,s,r) || onRoad(e,s,r) || onWalk(e,s,r) || solidWall(e,s,r) || onTolo(e,s,r)));
     indexLandings(relief.cycle, surfaces);
     waterfront.registerSouthernWalks(relief.walks,relief.height,relief.belowGround,relief.guards);
-    const west = await westTask;
     if (west) {
-      west.westHills(coastlineRoot, surveyToScene, .55, campusRoot.userData.getTerrainY, relief);
+      hillsideStreets.push(...west.westHills(coastlineRoot, surveyToScene, .55, terrain, relief, surfaces));
       // The optional houses and their collisions appear in the same frame.
-      const village = makeBuildingClearance(west.villageRings);
-      west.clearVillageTrees(campusRoot, sceneToSurvey, village, makeBuildingClearance(west.villageVerge));
+      west.clearVillageTrees(campusRoot, sceneToSurvey, village, verge);
       const campusWalls = solidWall;
-      solidWall = (e,s,pad) => campusWalls(e,s,pad) || (e < -250 && s < 1120 && village(e,s,pad));
+      solidWall = (e,s,pad) => campusWalls(e,s,pad) || (e < -175 && s < 2330 && village(e,s,pad));
     }
   }
   // Walk from a nearby outdoor path when an estate is selected. Keep the

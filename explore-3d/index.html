@@ -48,7 +48,7 @@
       "./data/ma-on-shan-town.json": "./data/ma-on-shan-town.json?estates=2",
       "./data/ma-on-shan.json": "./data/ma-on-shan.json?estates=2",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=29",
+      "./data/map-zh.json": "./data/map-zh.json?names=30",
       "./place-card.js": "./place-card.js?lang=4",
       "./building-photos.js": "./building-photos.js?sites=4",
       "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=7",
@@ -58,9 +58,9 @@
       "./shuttle-tour.js": "./shuttle-tour.js?lang=1",
       "./shuttle-journey.js": "./shuttle-journey.js?lang=1",
       "./journey-player.js": "./journey-player.js?lang=1",
-      "./campus-highways.js": "./campus-highways.js?roads=9",
-      "./campus-highways.js?roads=6": "./campus-highways.js?roads=9",
-      "./campus.js": "./campus.js?hill=11",
+      "./campus-highways.js": "./campus-highways.js?roads=10",
+      "./campus-highways.js?roads=6": "./campus-highways.js?roads=10",
+      "./campus.js": "./campus.js?hill=12",
       "./building-planner.js": "./building-planner.js?walk=6",
       "./static-batch.js": "./static-batch.js?stages=1",
       "./campus-links.js": "./campus-links.js?walk=11",
@@ -86,11 +86,11 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=46">
+  <link rel="modulepreload" href="./explore.js?art=47">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=11">
-  <link rel="modulepreload" href="./campus-roads.js?roads=25">
-  <link rel="modulepreload" href="./campus.js?hill=11">
-  <link rel="modulepreload" href="./campus-environment.js?rocks=7">
+  <link rel="modulepreload" href="./campus-roads.js?roads=26">
+  <link rel="modulepreload" href="./campus.js?hill=12">
+  <link rel="modulepreload" href="./campus-environment.js?rocks=8">
   <link rel="preload" href="./data/cuhk-campus.json" fetchpriority="high" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-routes.json?legs=4" as="fetch" crossorigin>
@@ -420,7 +420,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=46').catch(error => {
+    import('./explore.js?art=47').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

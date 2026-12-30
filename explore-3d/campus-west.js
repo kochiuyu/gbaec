@@ -6,6 +6,11 @@
  * Other wings west of this strip belong to the larger foothills grid.
  */
 import * as THREE from 'three';
+import { westernRoads, onWestRoad } from './western-roads.js';
+export { onWestRoad };
+import { westernHomes, westernRings } from './western-homes.js';
+export { westernGrade, replacesWestRoad } from './western-roads.js';
+export { replacedWesternBlock } from './western-homes.js';
 import { batch, offset, rectangle, windows } from './ma-on-shan.js';
 
 const blocks=[
@@ -38,12 +43,9 @@ const blocks=[
   [105,-460.8,2199.2,18,19.4,[[-462.9,2191.4],[-463.2,2192.3],[-464.9,2191.8],[-465.0,2192.2],[-471.3,2190.1],[-475.1,2201.5],[-450.8,2209.6],[-447.0,2198.2],[-453.4,2196.1],[-453.0,2194.9]]],
 ];
 
-// OSM ways 157658057/8 and 214589614 close the gap in Lai Ping Road.
 // Keep the private drive (599554536/41/42) outside the walls of houses
 // 19 and 23. These short stretches are scenery, outside campus routing.
 const roads=[
-  [[-492,2093.4],[-458,2109.7],[-410.5,2137.4]],
-  [[-492,2103.4],[-482.1,2103.7],[-458,2109.7]],
   [[-475.8,2178.9],[-460.0,2183.2]],
   [[-431.3,2198.8],[-436,2198.2],[-440.8,2197],[-444.7,2194.8],[-449.3,2192.2],
     [-456,2189.7],[-459.4,2186.9],[-460,2183.2],[-456,2177.7],[-451.6,2168.1],
@@ -51,11 +53,37 @@ const roads=[
     [-467,2152],[-473.3,2150.3],[-489.2,2145.8],[-492,2145.2],[-496.8,2144.2]],
 ];
 
+// Ten-metre canopy mask from Lands Department aerials, one bit per
+// cell. Each row runs east from -980 to -340, most significant bit
+// first. The first row starts at south 820. Masked gaps include the
+// clearings above Le Cap and the terraces through Tai Po Mei.
+const foliage=atob(
+  'j/+Qf////rAPv/B////+CH+/8H////8Av//+/////wCf/P//////wN/8//////+A39z//////Exn/f////g4UH//7f//+DB+' +
+  'H/fw///8n7/6F/////A/P+MOf///8Cf/wcY+///wBmvBp3////CAAMCDf///+AAA4Efr+f+QAAD8B4B//7FCAP4XgH//8YAA' +
+  '/gbkP2/gAAD/AOA/7+AAAP4A4e/H9AAA/gD/n+G4BAD/gP6P8DgABv6Aww/8MAAG/wGDH/w6AD/8gYP//B/C///Dgf/8H2Df' +
+  '//cP/v4fcP7/8////w/IA//7v///pxwA//+///xgBQD//3//eAAAAP/+f/94AAAA//5///AAAMD//v///yAA8P/////+PAEQ' +
+  '//////88AQH///////gAD///////+AA////////8AH////v///fD////m////wP///+f///9I/////////lv8///////8A/4' +
+  '///////gB/j//f///+AH8f/9////zDfw//3////8H/D///////wf2P///////F/q///////+H/z///////4f/P/6/////wf9' +
+  '/+P/////B/n/5v////8f8v/i/////x/g/+f5///+L8D///H///5/wP//+P///n+A///4///Mf8D///h//sH/gP///H/7gf/B' +
+  '///8P/8B/4f//v7/+EH///89z//YB////////8AD////+///wAf////////gD////+f/vzA/////5/r/AD/////v+34Af///' +
+  '/8///EH/+f//z//8M//+///f//j///7/////8P///j/////gP///sP/P/8A///8w/9/njn///zD////Y////IP/P3/z///4w' +
+  '9/+f/////mD/5//5///8QP/nf/3///gA/+T////j+AD//////8fwAP/7////w/AA///////v4AD///8f//wQAP///wf//DCA' +
+  '///////++gD////3/8LBwP//////7/nA/////////wD/////////AP////////+A/////////+D/////////8f/////////4' +
+  '//////////7/////////////////////////////////////////////////////////////////////////////////////' +
+  '////////////////////////////////////////////////////////////////////////////////////////////////' +
+  '/+//////////z////////9///7//////////////////3/+///////////////////7//////////////8P//3/////3wf//' +
+  'f//////Af/9//////8Af///7/7/7gA//f/////8QA/9//////0AB/3//////gAA/P/////+CAD+//////4AQH3+/////owAP' +
+  '/z////9ggAP////z/gA4Yf///9P+AAAR+///3/4AAAn7////584wCP/////DR/4A//f/+8Az/wL/9///gD//gf////+Af//g'
+);
+export function wooded(i,j) {
+  return (foliage.charCodeAt(8*j+(i>>3)) & (128>>(i&7))) !== 0;
+}
+
 const distance=([x,z],[e,s])=>Math.hypot(e-x,s-z);
 const cream=0xeee6d6, stone=0xb7a493;
 
 // Sample both margins over the same triangles as the two terrain meshes.
-// The end sections touch the 5 m and 4 m strips on the foothills grid.
+// The private lane joins the 4 m strip on the foothills grid.
 function drive(deck,line,half,grade) {
   const centre=[line[0]];
   for (let i=1;i<line.length;i++) {
@@ -65,18 +93,15 @@ function drive(deck,line,half,grade) {
     ]);
   }
   const left=offset(centre,-half),right=offset(centre,half);
-  // The two arms of Lai Ping Road meet above a depression in the
-  // coarse terrain. Carry the grade from the western deck across it.
-  // On the service lane, ease the short step at the campus mesh edge.
+  // Ease the short step on the service lane at the campus mesh edge.
   const rim=([x,z])=>{
     const level=grade(x,z)+.47;
-    const ramp=half>2 ? 202.85-.176*(x+492)
-      : x<-485 ? grade(-490,z)+.47-.19*Math.abs(x+490) : 0;
+    const ramp=x<-485 ? grade(-490,z)+.47-.19*Math.abs(x+490) : 0;
     return [x,z,Math.max(level,ramp)];
   };
   for (let i=1;i<centre.length;i++) {
     const a=rim(left[i-1]), b=rim(right[i-1]), c=rim(right[i]), d=rim(left[i]);
-    deck.face([a,b,c,d],0,half>2 ? 0x50575d : 0x767979);
+    deck.face([a,b,c,d],0,0x767979);
     deck.panel(a,d,-7,0,stone);
     deck.panel(b,c,-7,0,stone);
   }
@@ -196,7 +221,7 @@ const village=[
   [8.2,[[-330.5,995.0],[-323.6,998.2],[-325.1,1001.4],[-324.2,1001.8],[-325.6,1004.8],[-326.9,1004.2],[-327.6,1005.7],[-333.4,1002.9],[-332.5,1001.0],[-333.2,1000.7]]],
   [8.2,[[-329.8,995.3],[-325.9,987.1],[-321.4,989.2],[-322.3,991.1],[-319.3,992.5],[-320.9,995.9],[-321.8,995.4],[-323.2,998.4]]]
 ];
-export const villageRings=village.map(([,ring])=>ring);
+export const villageRings=[...westernRings, ...village.map(([,ring])=>ring), ...blocks.map(row=>row.at(-1))];
 
 // The forest is already visible when this district arrives. Compact only
 // instances that meet the western houses, keeping trunk and crown paired.
@@ -207,7 +232,7 @@ export function clearVillageTrees(campus,unproject,blocked,verge) {
     let next=0;
     for (let i=0;i<mesh.count;i++) {
       const [e,s]=unproject(matrix[i*16+12],matrix[i*16+14]);
-      if (e<-250 && s<1120 && (blocked(e,s,2.7) || verge(e,s,2))) continue;
+      if (e<-175 && s<2330 && (blocked(e,s,3) || onWestRoad(e,s,3) || verge(e,s,2))) continue;
       if (next!==i) {
         matrix.copyWithin(next*16,i*16,i*16+16);
         colors?.copyWithin(next*3,i*3,i*3+3);
@@ -222,56 +247,12 @@ export function clearVillageTrees(campus,unproject,blocked,verge) {
   }
 }
 
-// Reinstate just the missing spans between the north-west road cutoffs
-// and the two 5 m roads through the foothills. The spur ends at the
-// east gate of the village basketball court.
-const villageLanes=[
-  [2.5,[[-493,933],[-489.2,925.6],[-482.7,918.3],[-476.7,912.8],[-469.6,908.1],[-422.7,881.2]]],
-  [2.5,[[-493,1027.1],[-489.9,1030],[-486.8,1032.4],[-481.8,1035.2],[-475.7,1037.2],
-    [-469.8,1039.1],[-464.9,1041],[-443.7,1052.2],[-435.9,1056.8],[-427.4,1061.8],[-425.6,1062.5]]],
-  [.76,[[-435.9,1056.8],[-430.2,1051.9],[-426.6,1047.1],[-424.3,1040.9],[-419.5,1023.1],
-    [-418.1,1013.9],[-416.9,1010.1],[-412.7,1002.9],[-406.7,990],[-404.5,986.2],[-396.5,977.4],
-    [-391.8,968.9],[-390.2,964.6],[-389,959],[-385.7,951.4],[-381.8,945.8],[-379.5,943.3],
-    [-369.7,944.9],[-363.3,944.6],[-358.7,946.2],[-347.8,951.3]]],
-  [.8,[[-404.5,986.2],[-406.6,984.7],[-409.4,974.7],[-405,969.3],[-405.5,968],[-412.7,970.2],
-    [-414.9,968.8],[-415.25,963.5]]],
-];
-export const villageVerge=villageLanes.map(([half,line])=>
-  [...offset(line,half),...offset(line,-half).reverse()]);
+// The two private drive reaches are scenery. The public village
+// lanes and their connecting footways share the western road mesh.
+export const villageVerge=roads.map(line=>
+  [...offset(line,2),...offset(line,-2).reverse()]);
 
-function villageRoads(deck,grade) {
-  for(const [half,line] of villageLanes) {
-    const lane=half>1;
-    const points=[line[0]];
-    for (let i=1;i<line.length;i++) {
-      const a=line[i-1],b=line[i],n=Math.ceil(distance(a,b)/1.6);
-      for(let j=1;j<=n;j++) points.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);
-    }
-    const rim=width=>offset(points,width).map(([e,s])=>{
-      const rise=lane ? .28+Math.min(.19,Math.max(0,(-e-485)*.038)) : .128;
-      // Carry the north lane over the raised first campus row. At
-      // -490 the two edges of this five-metre strip are on different
-      // meshes. A common crest avoids a depression in the centre.
-      const crest=lane && s<946 && e<-470 ? 12.44-.083*Math.abs(e+490) : 0;
-      return [e,s,Math.max(crest,grade(e,s)+rise)];
-    });
-    const l=rim(-half),r=rim(half);
-    function strip(a,b,color) {
-      for(let i=1;i<a.length;i++) deck.face([a[i-1],b[i-1],b[i],a[i]],0,color);
-    }
-    if (lane) {
-      const middle=rim(0);
-      strip(l,middle,0x424b56);
-      strip(middle,r,0x424b56);
-    } else strip(l,r,0xcfc7ae);
-    for(const [side,edge] of [[-1,l],[1,r]]) {
-      if (lane) strip(edge,rim(side*(half+.22)),0xc6c0b0);
-      for(let j=1;j<edge.length;j++) deck.panel(edge[j-1],edge[j],-1,0,stone);
-    }
-  }
-}
-
-export function westHills(root,project,scale,ground,relief) {
+export function westHills(root,project,scale,ground,relief,surfaces) {
   const site=new THREE.Group();
   site.name='kau-to-le-cap';
   site.userData.noBatch=true;
@@ -283,6 +264,15 @@ export function westHills(root,project,scale,ground,relief) {
   function grade(e,s) {
     const campus=e>=-490 ? ground(...project(e,s))/scale : 0;
     return Math.max(campus,relief.height(e,s));
+  }
+  // Close the narrow vertical edge where the 20 m CUHK triangles
+  // meet the coarser ridge. Do not stretch a surface over the roads.
+  for (let s=840;s<2280;s+=20) {
+    const end=s+20;
+    const a=[-490,s,ground(...project(-490,s))/scale];
+    const b=[-490,end,ground(...project(-490,end))/scale];
+    const drop=Math.max(0,a[2]-relief.height(-490,s),b[2]-relief.height(-490,end));
+    if (drop>0) deck.panel(a,b,-drop-1,0,0x596940);
   }
   function slab(r,y,top,paint,side) {
     deck.sides(r,y,top,side);
@@ -304,7 +294,7 @@ export function westHills(root,project,scale,ground,relief) {
       }
     }
   }
-  roads.forEach((road,i)=>drive(deck,road,i<2?2.5:2,grade));
+  for (const road of roads) drive(deck,road,2,grade);
 
   // Pool 599554534 sits on a level terrace between the stepped houses
   // and Tower 3. Keep the coping outside the water.
@@ -333,10 +323,12 @@ export function westHills(root,project,scale,ground,relief) {
     roofs.sides(penthouse,top,top+1.25,cream);
     roofs.face(penthouse,top+1.25,0x9ca7a7);
   }
-  villageRoads(roofs,grade);
   homes.finish();
   roofs.finish();
   walls.finish();
   deck.finish();
+  westernHomes(site,grade);
+  const paths=westernRoads(site,grade,surfaces,project,scale);
   root.add(site);
+  return paths;
 }

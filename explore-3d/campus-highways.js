@@ -116,7 +116,9 @@ export const pierFootprints = FOUR_PILLARS.map(([e, s]) => {
 // The ramp and the highway share a level crossing. Keep the pavement
 // through the paired piers level, then follow the uphill bend.
 export function mainEntranceY(e, s) {
-  return Math.max(52.25 - .087 * Math.max(0, hypot2(e,s,-159.4,1914.1) - 11),
+  // The uphill approach and the outside wheel track on Tai Po Road
+  // meet here. Carry the crown across the entire width of the crossing.
+  return Math.max(52.72 - .087 * Math.max(0, hypot2(e,s,-159.4,1914.1) - 11),
     50.64 - .07 * Math.max(0, hypot2(e,s,-148.12,1883.27) - 7));
 }
 
@@ -527,6 +529,33 @@ function lerpLaneFrame(a, b, u) {
     deck: lerp(a.deck, b.deck, u),
     dist: lerp(a.dist, b.dist, u),
   };
+}
+
+// The aerial over Chek Nai Ping shows white hatching along the centre
+// of Tai Po Road, including the gap between the two hillside meshes.
+// Each half starts at the same survey station and runs away from it.
+export function villageMedian(points, scale, quad) {
+  const half = 1.18 * scale, line = .075 * scale;
+  const at = (p,k) => [p.x+k*p.nx, p.y+.086*scale, p.z+k*p.nz];
+  for (let i=1; i<points.length; i++) {
+    const a=points[i-1], b=points[i];
+    for (const k of [-half,half]) {
+      quad(at(a,k-line),at(a,k+line),at(b,k-line),at(b,k+line));
+    }
+    // Interpolate across each pair of sections so stripes stay on the
+    // crown through the bend and the change in gradient.
+    const corner = (d,k) => {
+      const t=(d-a.d)/(b.d-a.d), end=at(b,k);
+      return at(a,k).map((v,j)=>lerp(v,end[j],t));
+    };
+    const period=2.8*scale, span=1.42*scale;
+    for (let d=period*Math.floor(a.d/period)+.68*scale; d<b.d; d+=period) {
+      const lo=Math.max(a.d,d), hi=Math.min(b.d,d+span);
+      if (lo>=hi) continue;
+      const k=half*(1-2*(lo-d)/span), m=half*(1-2*(hi-d)/span);
+      quad(corner(lo,k-line*2),corner(lo,k+line*2),corner(hi,m-line*2),corner(hi,m+line*2));
+    }
+  }
 }
 
 function addDashedLane(buf, frames, lateral, yLift, dash = 3.8, gap = 2.8, halfW = 0.09) {
@@ -1740,6 +1769,9 @@ export function createCampusHighways(THREE, options) {
     f.hR = getGroundY(...offsetPoint(f, taiPoHalf + 1.25));
   }
   for (const f of taiPo) {
+    // Finish the Chek Nai Ping taper on the same crown as way
+    // 299581831, including its end cap at (-390.3,1778.1).
+    f.deck = Math.max(f.deck, (110.09 - .14 * Math.max(0, f.e + 385)) * SCALE);
     // Allow for the uphill edge of the pavement where the long
     // approach crosses the terrain triangles below Chung Chi.
     const lift = Math.max(0, Math.min(0.14, f.e * 0.005, (385 - f.e) * 0.005));
@@ -1748,17 +1780,38 @@ export function createCampusHighways(THREE, options) {
   // Break kerbs, retaining walls and lane markings at the
   // hillside junctions but carry the asphalt through each one.
   const wallMaterial = retainingFinish(THREE);
+  // Record just this at-grade section before adding the campus paths.
+  // The Tai Po Road footway (1314644864) needs both kerb heights while
+  // fitting its profile. The same buffers also hold distant flyovers.
+  const hillsideStart = [buffers.asphalt.idx.length, buffers.walk.idx.length];
+  let hillsideEnd;
   let first = 0;
-  function edgedRoad(frames) {
-    drawCarriageway(buffers, frames, taiPoHalf, { lanes: 2, edge: true, centerDash: true, doubleYellow: true });
+  function edgedRoad(frames, centerDash = true) {
+    drawCarriageway(buffers, frames, taiPoHalf, { lanes: 2, edge: true, centerDash, doubleYellow: true });
     drawSidewalk(buffers, frames, taiPoHalf + 0.08, taiPoHalf + 1.25);
     drawSidewalk(buffers, frames, -(taiPoHalf + 1.25), -(taiPoHalf + 0.08));
     addRetainingWalls(THREE, group, frames, taiPoHalf + 1.3, getGroundY, wallMaterial);
   }
+  // Chek Nai Ping joins almost parallel to the highway. Open the kerb
+  // on the village side through the merge and keep the opposite footway.
+  first = taiPo.findIndex(f => f.e >= -388);
+  const merge = taiPo.slice(0, first + 1);
+  drawCarriageway(buffers, merge, taiPoHalf, { lanes: 2 });
+  drawSidewalk(buffers, merge, taiPoHalf + .08, taiPoHalf + 1.25);
+  emitStrip(buffers.white, merge, taiPoHalf - .28, taiPoHalf - .06, f => f.deck + .055, f => f.deck + .055);
   for (const [west, east] of [[-264, -238], [-166, -152], [294, 310], [394, 407], [420, 435]]) {
     const start = taiPo.findIndex((f) => f.e > west);
     const end = taiPo.findIndex((f) => f.e > east);
-    edgedRoad(taiPo.slice(first, start));
+    edgedRoad(taiPo.slice(first, start), west !== -264);
+    if (west === -264) {
+      const paint = buffers.white;
+      const line = taiPo.slice(0,start).map(p => ({...p, y:p.deck, d:p.dist}));
+      villageMedian(line, SCALE, (a,b,c,d) => {
+        const vertex = p => paint.vert(...p, 0, 0);
+        paint.quad(vertex(a), vertex(b), vertex(d), vertex(c));
+      });
+    }
+    if (west === -166) hillsideEnd = [buffers.asphalt.idx.length, buffers.walk.idx.length];
     const crossing = taiPo.slice(start - 1, end + 1);
     drawCarriageway(buffers, crossing, taiPoHalf, { lanes: 2, openUnderside: true });
     // The outer pavement continues past the turn on the valley side.
@@ -1808,11 +1861,20 @@ export function createCampusHighways(THREE, options) {
   addChungChiGate(THREE, group, surveyToScene, getGroundY);
 
   addMesh(THREE, group, buffers.skirt, mats.skirt, 'highway-skirts');
-  addMesh(THREE, group, buffers.asphalt, mats.asphalt, 'highway-asphalt');
+  const asphalt = addMesh(THREE, group, buffers.asphalt, mats.asphalt, 'highway-asphalt');
   addMesh(THREE, group, buffers.cycle, mats.cycle, 'tolo-cycle-track');
   addMesh(THREE, group, buffers.promenade, mats.promenade, 'tolo-promenade');
   addMesh(THREE, group, buffers.seawall, mats.seawall, 'tolo-seawall');
-  addMesh(THREE, group, buffers.walk, mats.walk, 'highway-sidewalks');
+  const sidewalk = addMesh(THREE, group, buffers.walk, mats.walk, 'highway-sidewalks');
+  if (options.surfaces && hillsideEnd) {
+    for (const [i,mesh] of [asphalt,sidewalk].entries()) {
+      const { attributes, index } = mesh.geometry;
+      const array = index.array.subarray(hillsideStart[i], hillsideEnd[i]);
+      // Treat the road as asphalt so footway 1314644866 stops paving
+      // at the kerb. Ground view still traverses the shared surface.
+      options.surfaces.add({ attributes, index: { array } }, i === 0 ? 'campus-roads' : 'path');
+    }
+  }
   addMesh(THREE, group, buffers.curb, mats.curb, 'highway-curbs');
   addMesh(THREE, group, buffers.white, mats.white, 'highway-white-marks');
   addMesh(THREE, group, buffers.yellow, mats.yellow, 'highway-yellow-marks');

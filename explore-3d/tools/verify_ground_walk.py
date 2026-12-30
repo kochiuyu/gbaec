@@ -103,6 +103,34 @@ def verify_ground_walk(page, press, mobile):
               }
             }
           }
+          // Driveways below the Lai Ping roundabout and both halves of
+          // the split approach. Test the road surface as well as movement.
+          const { RED_BRIDGE_PATHS } = await import('./red-bridge.js');
+          const project = line => line.map(([e,s]) => surveyToScene(e,s));
+          for (const line of RED_BRIDGE_PATHS) follow(project(line),.15,true);
+
+          // Cross the old west boundary in both directions. The highway,
+          // village streets and original campus have separate terrain grids.
+          for (const link of [
+            [[-494.4,1730.5],[-487.7,1729.9],[-478.5,1730.2],[-471.4,1731],
+              [-465.9,1732.1],[-453.1,1735.6],[-441.9,1740.4],[-434,1744.9],
+              [-427.3,1749.1],[-419.6,1754.6],[-414,1759],[-390,1778]],
+            [[-433,1735.4],[-426.6,1739],[-417.4,1745.9],[-409.7,1752.6],[-400.8,1761.7]],
+            [[-446.6,1218.4],[-430.4,1215.2],[-412.9,1211.1],[-396.2,1204.3]],
+            [[-434,2123.7],[-410.5,2137.4],[-401,2143]],
+            [[-435.9,1056.8],[-425.6,1062.5],[-417.2,1064.7]],
+            [[-435,888.5],[-423.2,881.5],[-412,874.9]],
+          ]) follow(project(link),.15);
+
+          // The village road joins Tai Po Road at a shallow angle.
+          // Its kerb must not continue into the highway running lane.
+          for (const [x,z] of project([[-397.25,1775.85],[-399.72,1772.01],[-403.48,1765.34],
+            [-410.22,1760.11],[-413.98,1757.12],[-420.74,1750.57]])) {
+            if (['campus-sidewalks','campus-curbs'].some(k => Number.isFinite(surfaces.height(x,z,Infinity,k))))
+              throw Error('Kerb in Tai Po Road at '+[x,z]);
+          }
+          // The footway on each side meets the marked carriageway.
+          follow([3491,3495,3483].map(i => surveyToScene(...nodes[i])),.24);
           follow([[-15,-5],[-3.7,-5]],.06);
           follow([[-9.4,-14],[-11.38,-6],[-11,6]],.08,true);
           follow([[-9.4,-14],[-6.5,-6],[-2,2.5]],.08,true);
