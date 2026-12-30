@@ -1,4 +1,4 @@
-// LandsD orthophotos 7-NE-16D and 7-NE-21B. Each cross section gives
+// LandsD orthophotos 7-NE-16B, 7-NE-16D and 7-NE-21B. Each cross section gives
 // the two margins of a surfaced yard, in east / south survey metres.
 // These are local apron surfaces, not new public streets or bus routes.
 import { batch } from './ma-on-shan.js';
@@ -21,13 +21,39 @@ const yards=[
   [[-547.9,1435.9,-548.9,1439.7],[-538.4,1439.7,-539.4,1443.5],[-522.3,1445.4,-523.2,1448.2]],
 ];
 
+// Cheung Shue Tan Road and the bend of its eastern branch. Orthophoto
+// 7-NE-16B and LandsD imagery tiles 856919–25 / 457229–34 show cars
+// using the two wider aprons, but no clear painted stalls. Follow the
+// margins of the hardstanding up to the rendered pavement edges.
+const villageAprons=[
+  [[-410.4,1032.5,-410.4,1048.8],[-404.7,1032.9,-404.7,1049.5],
+   [-401.3,1033.6,-401.3,1056],[-398.5,1033.6,-398.5,1057.97],
+   [-393,1029.6,-393,1054.41],[-391,1034,-391,1053.07],
+   [-388.5,1039.4,-388.5,1051.4],[-380.5,1039.4,-380.5,1046.07],[-379,1040,-379,1045.07]],
+  [[-307,981.5,-311.4,987.6],[-304,985.74,-313.8,995.4],
+   [-300.75,990.36,-311.4,1000.1],[-299.39,993.7,-308.2,1001.5]],
+  [[-318,970.3,-315.8,975.8],[-309.7,964.7,-310.3,975.9],
+   [-305.5,963.8,-307,977.7],[-302,967.3,-300,973],[-299,968,-297.6,971.2],[-290,968.9,-291,971.5]],
+  [[-373,1034.1,-374.1,1040.4],[-366.7,1032.3,-367.7,1036.1],[-351,1024.7,-353.2,1026.4]],
+];
+
 const carPark=[
   [-524.7,1180.6],[-510,1177.9],[-510,1165],[-504,1161],[-499,1162],
   [-494,1168],[-476.5,1164.5],[-472,1197],[-483,1207],[-511,1209.9],
   [-526.7,1204],[-525,1190],
 ];
 const outline=rows=>[...rows.map(p=>p.slice(0,2)),...rows.map(p=>p.slice(2)).reverse()];
-export const yardEdges=[carPark,...yards.map(outline)];
+const sites=[...yards,...villageAprons];
+
+// Clearance over the ground and finish colour in each neighbourhood.
+// The steep Tai Po Mei yards cross several terrain diagonals.
+function yardFinish(i) {
+  if (i>=yards.length) return [.12,0x998f82];
+  if (i<4) return [.1,i===0 ? 0xb89b7f : 0xa89581];
+  return [.2,0xb5aea1];
+}
+
+export const yardEdges=[carPark,...sites.map(outline)];
 
 // Parking rows in the oblique grid of the one-way aisles. The aerial
 // resolves the rows, but individual line spacings are approximate.
@@ -61,11 +87,8 @@ export function villageYards(site,grade,project,scale,surfaces) {
   const mix=(a,b,t)=>a+(b-a)*t;
   const [ex,ez]=project(-361.9,1688.7);
   const crown=surfaces?.height(ex,ez,Infinity,'campus-roads')/scale;
-  for (const [i,rows] of yards.entries()) {
-    // The steeper Tai Po Mei yards cross several terrain diagonals.
-    // Give them a slightly deeper base to keep the corners covered.
-    const base=i<4 ? .1 : .2;
-    const tint=i===0 ? 0xb89b7f : i<4 ? 0xa89581 : 0xb5aea1;
+  for (const [i,rows] of sites.entries()) {
+    const [base,tint]=yardFinish(i);
     const columns=Math.max(...rows.map(([x,z,u,v])=>Math.ceil(Math.hypot(x-u,z-v)/1.6)));
     let last;
     for(let j=1;j<rows.length;j++) {

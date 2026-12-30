@@ -2,6 +2,8 @@
  * frame until the final group transform. See TOLO.md for source coverage. */
 import * as THREE from 'three';
 import data from './data/tolo-harbour.json' with { type: 'json' };
+import { yauKingLane } from './yau-king.js';
+import { yauKingSports, inSportsGround } from './yau-king-sports.js';
 import { pakShekKok } from './pak-shek-kok.js';
 import { centreCrossing, centrePavement } from './tai-po-centre.js';
 export { centreLift, centreRoof } from './tai-po-centre.js';
@@ -526,6 +528,7 @@ function buildings(parent,deck) {
 // Pok Yin Road is on the upper deck where it crosses Tolo Highway.
 function approaches(deck,beam) {
   data.approaches.forEach((points,i)=>{
+    if (!i) return yauKingLane(deck,points,{harbourHeight,indexPath,subdivide});
     const line=subdivide(points,6);
     const bridge=i===1, half=i<2 ? 3.6 : 3.2;
     const surface=(x,z)=>{
@@ -1716,6 +1719,7 @@ function* landscaping(parent,deck,beam) {
     if (y>=3) plants.push([x,y+.49,z,.92,.55+.08*(i%4),[0x6e8c35,0x447135,0x375f38][i%3]]);
   }
   toloCorner(deck,beam,plants);
+  yauKingSports(deck,{beam,slab,strip,harbourHeight,sportsEquipment,plants});
   yield;
 
   // The canopy reaches over raised decks. Keep the trunks rooted on
@@ -1723,7 +1727,7 @@ function* landscaping(parent,deck,beam) {
   const crowns=new Map([[11805,2.35],[2259,2.55], // Kwong Fuk and Shan Tong
     [9740,2.1],[10316,2.5],[11395,2.75]]); // Yuen Shin and the park bend
   for (const [index,[x,z,r]] of data.trees.entries()) {
-    if (displacedTrees.has(index)) continue;
+    if (displacedTrees.has(index) || inSportsGround(x,z)) continue;
     // The palm avenue and lookout have their own foreground planting.
     if (x>-2961 && x<-2898 && z<-1670 && z>-1704 &&
         (Math.hypot(x+2909.8,z+1679.6)<11 || Math.abs(z+1696.7-(x+2959.7)*.35)<6)) continue;

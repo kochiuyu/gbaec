@@ -1,11 +1,13 @@
 // The west edge of the campus terrain bisects four hillside settlements.
 // Each row holds Lands Department TopHeight minus BaseHeight (metres),
 // roof colour class, optional rooftop core [east,south,bearing,radius]
-// footprint in survey metres and optional storey count and finish. The
+// footprint in survey metres, optional storey count, finish and tower
+// BaseHeight (mPD). A tower's height excludes the podium below it. The
 // small outbuilding at (-415,1025) has no BaseHeight. Its three-metre
 // height uses the neighbouring grade. See data/campus-detail.md.
 import * as THREE from 'three';
-import { batch, offset, rectangle, windows } from './ma-on-shan.js';
+import { batch, offset, rectangle } from './ma-on-shan.js';
+import { universityHill } from './university-hill.js';
 import homes from './data/western-homes.json' with { type: 'json' };
 
 export const westernRings=Object.values(homes).flatMap(rows=>rows.map(row=>row[3]));
@@ -34,7 +36,39 @@ function windowBay(style) {
     ctx.fillRect(x,y,w,h);
   }
   rect('#fafaf8',0,0,128,128);
-  if (style==='gallery') {
+  if (style==='silicon') {
+    // University Hill. Paired recessed balconies with alternating
+    // copper and silver fascias, beside a full-height glazed bay.
+    rect('#4e5058',0,0,128,128);
+    rect('#20212b',2,0,60,128);
+    for (const x of [3,20,47]) rect('#758ea4',x,5,x===20?26:15,118);
+    for (const y of [0,64]) {
+      rect('#323a46',2,y,60,4);
+      rect('#425467',3,y+5,59,9);
+      rect('#3c4853',3,y+43,59,2);
+      rect('#e6e1d7',76,y,2,64);
+      rect('#232429',78,y,48,64);
+      for (const x of [80,103]) {
+        rect('#524039',x,y+2,21,17);
+        rect('#35404d',x,y+19,21,34);
+        rect('#7a97a4',x,y+33,21,20);
+        rect('#bfd0d3',x,y+31,21,2);
+        rect(y?'#c58b6d':'#b9b6ae',x,y+53,21,6);
+      }
+      rect('#8798a2',65,y+10,8,35);
+      rect('#2c343f',65,y+24,8,2);
+    }
+  } else if (style==='deerhill') {
+    // East-facing blue-green glass and salmon stone at Deerhill Bay.
+    rect('#c8a393',0,0,128,128);
+    rect('#415051',6,5,116,113);
+    for (const x of [9,46,85]) {
+      rect(x===46?'#598c91':'#609ea3',x,9,34,105);
+      rect('#315453',x,35,34,4);
+      rect('#447574',x,91,34,3);
+    }
+    rect('#e4d4c7',0,118,128,4);
+  } else if (style==='gallery') {
     // Chek Nai Ping, 7-NE-21B-3 B386673115501063A0. Two storeys
     // of paired arched lights and roundels over a tiled gallery.
     rect('#e8e4de',0,0,128,128);
@@ -307,15 +341,93 @@ function villageRoof(deck,core,ring,top,tint,kind) {
   plantRoom(deck,core,top,false);
 }
 
+// The rooflines of University Hill's Scenic and Marina rows meet at
+// about 50 mPD despite the 8.5 m difference in their lower levels.
+// Carry the support down inside each footprint. The full podium rings
+// from the same survey would roof over the drives and the courtyard.
+function hillsideTower(deck,walls,grade,ring,base,height,floors,core,deerhill) {
+  const low=Math.min(base,...ring.map(p=>grade(...p)))-1;
+  const stone=deerhill?0xd1b4a5:0xbdb9b4;
+  const frame=deerhill?0xc2a393:0x57565a;
+  const reveal=deerhill?0x625759:0x434750;
+  const roof=base+height-2.55;
+  // Recessed ventilation strips on the downhill podium face.
+  let y=base-.32;
+  deck.sides(ring,y,base,stone);
+  while (y-low>2.9) {
+    deck.sides(ring,y-.53,y,reveal);
+    deck.sides(ring,y-2.9,y-.53,stone);
+    y-=2.9;
+  }
+  deck.sides(ring,low,y,stone);
+  deck.sides(ring,base,base+.38,reveal);
+  for (let i=0;i<ring.length;i++) {
+    const p=ring[i], q=ring[(i+1)%ring.length];
+    const span=Math.hypot(q[0]-p[0],q[1]-p[1]);
+    if (span<.01) continue;
+    if (span<2.3) {
+      deck.panel(p,q,base+.38,roof,span<1.4?stone:frame);
+      continue;
+    }
+    const bays=Math.max(1,Math.round(span/(deerhill?3.4:7.1)));
+    // Limit the short returns to the glazed part of the bay.
+    const width=!deerhill && span<4.45 ? .49 : bays;
+    walls.panel(p,q,base+.38,roof,white,width,deerhill?floors:floors/2);
+  }
+  deck.face(ring,roof,deerhill?0xb9a79a:0xd8cfc1);
+  deck.sides(ring,roof,roof+.31,stone);
+  plantRoom(deck,core,roof,true);
+}
+
+// Five narrow Cheung Shue Tan houses in tile 7-NE-16D-2. The white
+// end walls have sparse square lights. Their long party walls are solid.
+// The end parapets enclose a small stair head at the northwest end.
+function terraceHouse(deck,grade,ring,height,floors) {
+  const base=foundation(deck,grade,ring,height), roof=base+height-2.23;
+  const floor=(roof-base)/floors;
+  const west=ring.some(([x])=>x<-597), east=ring.some(([x])=>x>-572);
+  const glass=0x53626a;
+  for (let i=0;i<ring.length;i++) {
+    const p=ring[i], q=ring[(i+1)%ring.length];
+    const dx=q[0]-p[0], dz=q[1]-p[1], length=Math.hypot(dx,dz);
+    const side=length>8, outer=(west && dz<0) || (east && dz>0);
+    if (length<2.5 || (side && !outer)) {
+      deck.panel(p,q,base,roof,white);
+      continue;
+    }
+    const at=t=>[p[0]+dx*t,p[1]+dz*t];
+    const columns=side?4:2;
+    for (let j=0;j<floors;j++) {
+      const y=base+floor*j;
+      const sill=y+floor*(side ? .42 : .27), head=y+floor*.81;
+      deck.panel(p,q,y,sill,white);
+      deck.panel(p,q,head,y+floor,white);
+      for (let k=0;k<columns;k++) {
+        const left=at((k+.21)/columns), right=at((k+.79)/columns);
+        deck.panel(at(k/columns),left,sill,head,white);
+        deck.panel(left,right,sill,head,glass);
+        deck.panel(right,at((k+1)/columns),sill,head,white);
+      }
+    }
+  }
+  deck.face(ring,roof,0xaaa39a);
+  deck.sides(ring,roof,roof+.67,white);
+  const [a,b]=[...ring].sort((p,q)=>p[1]-q[1]);
+  const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  const room=rectangle((a[0]+b[0])/2+.63,(a[1]+b[1])/2+1.25,4.28,2.47,angle);
+  slab(deck,room,roof,base+height,white,0x958f8a);
+}
+
 export function westernHomes(site,grade,blocks=[]) {
-  const village=windowBay('village'), balcony=windowBay('balcony'), apartment=windows();
+  const village=windowBay('village'), balcony=windowBay('balcony');
   // Each settlement remains a separate culling cell. Add the apartment
   // terrace mesh once at Lai Ping Road, including the 27 blocks
   // from the original campus survey.
   for (const [area,rows] of Object.entries(homes)) {
     const towers=area==='silicon' || area==='deerhill';
-    const walls=batch(site,area+'-facades',towers?apartment:village);
+    const walls=batch(site,area+'-facades',towers?windowBay(area):village);
     const deck=batch(site,area+'-roofs');
+    if (area==='silicon') universityHill(deck,grade);
     const balconies=towers || area==='lai' ? null : batch(site,area+'-balconies',balcony);
     const gallery=area==='ping' ? batch(site,'chek-nai-gallery',windowBay('gallery')) : null;
     const bronze=area==='lai' ? batch(site,'st-moritz-frontage',windowBay('bronze')) : null;
@@ -325,7 +437,18 @@ export function westernHomes(site,grade,blocks=[]) {
       const radius=id>100?6.5:id===18?1.6:2.2;
       leCapBlock(deck,cap,grade,ring,h,[e,s,angle,radius]);
     }
-    for (const [h,tint,core,ring,storeys,kind] of rows) {
+    for (const [h,tint,core,ring,storeys,kind,level] of rows) {
+      if (towers) {
+        // The clamped site at University Hill places the 5.8 mPD
+        // forecourt at zero. Deerhill lies on the outer relief, in mPD.
+        const base=area==='silicon'?level-5.8:level;
+        hillsideTower(deck,walls,grade,ring,base,h,storeys,core,area==='deerhill');
+        continue;
+      }
+      if (kind==='court') {
+        terraceHouse(deck,grade,ring,h,storeys);
+        continue;
+      }
       if (kind==='turf') {
         turfRoof(deck,grade,ring,h);
         continue;
@@ -336,8 +459,8 @@ export function westernHomes(site,grade,blocks=[]) {
       }
       const base=foundation(deck,grade,ring,h);
       const [e,s]=ring[0], seed=Math.floor(Math.abs(e+3*s)*10);
-      const paint=towers?cream:kind==='solar'?0xcfcac4:finishes[seed%finishes.length];
-      const roof=base+h-(towers?2.55:kind==='gallery'?1.15:0), sill=base+(towers ? .54 : .23);
+      const paint=kind==='solar'?0xcfcac4:finishes[seed%finishes.length];
+      const roof=base+h-(kind==='gallery'?1.15:0), sill=base+.23;
       deck.sides(ring,base,sill,0xc5b7a7);
       const floors=storeys ?? Math.max(1,Math.round((roof-base)/2.95));
       for (let i=0;i<ring.length;i++) {
@@ -358,8 +481,7 @@ export function westernHomes(site,grade,blocks=[]) {
         (rail?balconies:walls).panel(a,b,sill,roof-.28,paint,bays,floors);
       }
       slab(deck,ring,roof-.28,roof,cream,roofs[tint]);
-      if (towers) plantRoom(deck,core,roof,true);
-      else if (core.length) villageRoof(deck,core,ring,roof,tint,kind);
+      if (core.length) villageRoof(deck,core,ring,roof,tint,kind);
     }
     walls.finish();
     balconies?.finish();

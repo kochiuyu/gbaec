@@ -122,6 +122,43 @@ def verify_ground_walk(page, press, mobile):
             [[-435,888.5],[-423.2,881.5],[-412,874.9]],
           ]) follow(project(link),.15);
 
+          // Yau King Lane changes both surface index and walking bounds
+          // at the campus edge. Exercise normal input on both pavements,
+          // not only the centreline or an isolated height query.
+          const {harbourFloor}=await import('./tolo-harbour.js');
+          const {offset}=await import('./ma-on-shan.js');
+          const {default:{approaches}}=await import('./data/tolo-harbour.json',{with:{type:'json'}});
+          const bend=[...approaches[0].slice(0,-1),[-420.8,782.4],[-393.3,809.4],[-364.8,835.2]];
+          const normals=offset(bend,1);
+          for (const side of [-1,0,1]) {
+            const path=bend.map(([e,s],i)=>{
+              const d=side*(5+1.4*Math.min(1,(s-614.8)/24));
+              return surveyToScene(e+d*(normals[i][0]-e),s+d*(normals[i][1]-s));
+            });
+            for (const route of [path.slice(1),path.slice(1).reverse()]) {
+              const [x,z]=route[0];
+              const h=harbourFloor(...sceneToSurvey(x,z));
+              p.set(x,(h==null ? surfaces.height(x,z) : h*.55)+walkEye(x,z),z);
+              for (let j=1;j<route.length;j++) {
+                const [a,b]=route[j-1],[c,d]=route[j], n=Math.ceil(Math.hypot(c-a,d-b)/.12);
+                for (let i=1;i<=n;i++) {
+                  const u=a+(c-a)*i/n, v=b+(d-b)*i/n, y=p.y;
+                  state.yaw=Math.atan2(u-p.x,v-p.z);
+                  stepWalk(Math.hypot(u-p.x,v-p.z)/3.4);
+                  if (Math.hypot(u-p.x,v-p.z)>.001 || Math.abs(y-p.y)>.09 ||
+                    p.y-walkEye(u,v)<surfaces.terrain(u,v)-.001)
+                    throw Error('Yau King Lane step '+[side,...sceneToSurvey(u,v),y,p.y]);
+                  samples++;
+                }
+              }
+            }
+          }
+          for (const [e,s,kind] of [[-420.09,793.76,'campus-sidewalks'],[-423.6,785.9,'campus-roads']]) {
+            const [x,z]=surveyToScene(e,s);
+            if (!(surfaces.height(x,z,Infinity,kind)>surfaces.terrain(x,z)))
+              throw Error('Buried Yau King Lane '+kind);
+          }
+
           // The two slopes overlap at the inside of the Lai Ping Road
           // bend. Check full width, including the high side of the kerb.
           for (const [x,z] of project([[-431.13,2181.4],[-432.5,2190],

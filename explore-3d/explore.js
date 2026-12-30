@@ -627,6 +627,15 @@ const walkEye = (x,z) => {
   if (z>RIVER_NORTH-40) return EYE*(.55+.45*(RIVER_NORTH-z)/40);
   return EYE*(1-.45*THREE.MathUtils.clamp((EXTENT.minZ-z)/45,0,1));
 };
+// The original Yau King Lane mesh continues past the campus walking
+// bounds. Keep its exact kerbs and footways available across the join.
+const [LANE_WEST,LANE_NORTH] = surveyToScene(-428,776);
+const [LANE_EAST,LANE_SOUTH] = surveyToScene(-390,806);
+function yauKingFloor(x,z) {
+  if (x<LANE_WEST || x>LANE_EAST || z<LANE_NORTH || z>LANE_SOUTH) return -Infinity;
+  return Math.max(surfaces.height(x,z,Infinity,'campus-roads'),
+    surfaces.height(x,z,Infinity,'campus-sidewalks'),surfaces.height(x,z,Infinity,'campus-curbs'));
+}
 const harbourWalk = (x,z) => x>EXTENT.maxX || z<EXTENT.minZ+8 || z>RIVER_NORTH;
 const raycaster = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
@@ -1387,6 +1396,8 @@ function pickHarbour(pointer) {
     y = Math.max(northGround(point.x,point.z),surfaces.height(point.x,point.z,Infinity,'promenade'));
   }
   const [e,s] = sceneToSurvey(point.x,point.z);
+  const lane = yauKingFloor(point.x,point.z);
+  if (Number.isFinite(lane)) return {e,s,h:lane/.55,de:.714,ds:.7};
   const start = waterfront.harbourStart(e,s,9);
   if (start) return start;
   const deck = surfaces.height(point.x,point.z,Infinity,'promenade');
@@ -2140,6 +2151,8 @@ function floorHeight(x, z, yHint) {
       const road=surfaces.height(x,z,Infinity,'path');
       if (Number.isFinite(road)) return road;
     }
+    const lane=yauKingFloor(x,z);
+    if (Number.isFinite(lane)) return lane;
     const h = waterfront.harbourFloor(e,s,(yHint-walkEye(x,z))/.55);
     if (h != null) return h*.55;
     // The older promenade continues ~550 metres north of the campus DEM.
@@ -2213,6 +2226,7 @@ function walkBounds(pos, previous = pos) {
       pos.z = THREE.MathUtils.clamp(pos.z, VILLAGE_NORTH, VILLAGE_SOUTH);
     }
     const west = westernSlope(pos.z) ? VILLAGE_WEST : EXTENT.minX + 8;
+    if (pos.x<west && Number.isFinite(yauKingFloor(pos.x,pos.z))) return;
     pos.x = THREE.MathUtils.clamp(pos.x, west, EXTENT.maxX - 8);
     // Allow a continuous walk from University Station across the old
     // survey boundary. Elsewhere keep the existing campus guard band.
@@ -2846,7 +2860,7 @@ async function boot() {
   surfaces = createSurfaces((x,z) => {
     // In the western overlap both grids are visible. Use the same
     // upper surface as the road decks and the building foundations.
-    if (x<VILLAGE_EAST && westernSlope(z)) {
+    if (x<VILLAGE_EAST && (westernSlope(z) || (relief && x>=LANE_WEST && z>=LANE_NORTH && z<VILLAGE_NORTH))) {
       const h = relief.height(...sceneToSurvey(x,z))*.55;
       return x<CAMPUS_RIM ? h : Math.max(h,terrain(x,z));
     }
@@ -2896,9 +2910,9 @@ async function boot() {
     import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json'),
   ]));
   const courtTask = optional(import('./campus-courts.js?courts=3'));
-  const westTask = optional(import('./campus-west.js?ridge=4'));
+  const westTask = optional(import('./campus-west.js?ridge=5'));
   const hillTask = optional(Promise.all([
-    import('./campus-foothills.js?ridge=10'), readMap('./data/cuhk-foothills.json'),
+    import('./campus-foothills.js?ridge=11'), readMap('./data/cuhk-foothills.json'),
   ]));
   const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
   campusRoads = await inBackground(roads);

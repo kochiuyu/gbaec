@@ -43,9 +43,14 @@ export const harbourViews = [
   view('ma-shi-chau','Ma Shi Chau',[1360,-1115,430],[2440,-2040,54],135,2700,null,52),
 ];
 
+// Frame both the road and the estate, but pin the name to the bend.
+const yauKing = view('yau-king-lane','Yau King Lane',[-340,874,125],[-422,751,4],6,560,[-440,771],47);
+yauKing.harbour.anchor = xyz([...data.approaches[0].at(-2),6]);
+
 // Start on the actual public deck or an outdoor approach. Camera and
 // walking locations are independent so labels can sit over the landmark.
 export const districtViews = [
+  yauKing,
   view('pak-shek-kok-east','Pak Shek Kok Waterfront',[600,190,325],[238,500,13],30,1050,[331.2,502.6],48),
   view('twin-bridges','Twin Bridges',[1055,3400,207],[953,3588,12],27,1230,[873.7,3519.7,5],53),
   view('penfold-tunnel','Penfold Park Access Tunnel',[-74,4029,68],[-25,3983,13],19,390,[-16.46,3971.42,2,15.16],47),

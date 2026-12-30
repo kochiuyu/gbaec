@@ -67,6 +67,24 @@ function stableBank({groves},quad) {
   }
 }
 
+// The 30 m ridge overlaps both the harbour terrain and the campus at
+// Yau King Lane. Cap its posts below the finer surfaces on the downhill
+// side of the cut. Columns -540 to -420, rows 560 to 830. The 16B terrain
+// and aerials show a low terrace beside the pitches, rising west of the
+// outer pavement. At the last row ease back into the 10 m village inset.
+const yauKingCut = [
+  [5.5, 3.35, 3.35, 3.35, 3.35],
+  [5.3, 3.35, 3.35, 3.35, 3.35],
+  [4.6, 3.35, 3.35, 3.35, 3.35],
+  [3.1, 2.85, 2.85, 2.85, 2.85],
+  [4.5, 1.35, 1.35, 1.35, 1.35],
+  [6.8,  .05,   .05,   .05,   .05],
+  [13.5, 2.2,   .05,   .05,   .05],
+  [18.9,10.8,   .05,   .05,   .05],
+  [44.2,31.3, 15.25,   .05,   .05],
+  [37.5,36.9, 25.6,   8.4,  1.25],
+];
+
 export function foothills(data, project, scale, shoreline, western) {
   // The two banks share the source used by the harbour water boundary.
   const west=[[1076,2790],[1132,2844],...shoreline.slice(19).reverse()];
@@ -109,6 +127,9 @@ export function foothills(data, project, scale, shoreline, western) {
       if (e<=-480 && e>-690 && s>800 && s<1190) {
         const blend=clamp(Math.min((e+690)/150,(s-800)/100,(1190-s)/120));
         h=Math.max(0,h-12*blend);
+      }
+      if (e>=-540 && e<=-420 && s>=560 && s<=830) {
+        h=Math.min(h,yauKingCut[(s-560)/30][(e+540)/30]);
       }
       if (western) h=western.westernGrade(e,s,h);
       // Recess coarse triangles, then add the precise riverwalls. Otherwise
