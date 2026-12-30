@@ -74,55 +74,82 @@ const outside = [
   // before the bend. Returning via the entry would require a U-turn.
   [66.5,-53.2],[60,-55.1],[55,-56.98],
   ...streetLane(-1).slice(3), [-7.95,-10],[-6.35,-6],[-3.1,.7],[-.8,2.9],
-  [17,7.15],[29,10],
+  [17,7.15],
 ];
 
-// Westbound boarding lanes, north to south. The shelter and vehicle use
-// the same axis. The split by taxi colour is illustrative.
+// The loading lanes run 0.24 south per unit east in the Lands Department
+// orthophoto. Use the intercept v at x=0 for paving, furniture and vehicles.
+export const rankPoint = (x,v) => [x,v+.24*x];
 export const bays = [
-  { z:9.6, slope:.21, turn:[28,14.43], exit:[-11.25,6.18] },
-  { z:13.45, slope:.21, turn:[29,18.49], exit:[-11.6,9.96] },
-  { z:17.5, slope:.19, turn:[33,22.82], exit:[-13.6,13.97] },
-  { z:21.65, slope:.16, turn:[31,25.81], exit:[-16,18.29] },
-  { z:25.85, slope:.15, turn:[28,29.3], exit:[-14,23] },
+  { v:11.6, stop:6,   entry:[[24,4],[25.7,7.9],[24.9,11.6]], leave:[[1,11.6],[-4,14.5],[-10.8,15.1],[-12.5,11]] },
+  { v:14.8, stop:5,   entry:[[26,4],[27,10],[27,14.8]], leave:[[1,14.8],[-4,15.28],[-12.1,15.62],[-13.3,11]] },
+  { v:25.05, stop:-5,  entry:[[36,17],[35,25.05]], leave:[[-14,25.05],[-15.7,20],[-13.55,12.25]] },
+  { v:28.775, stop:-5,  entry:[[34,19],[29,28.775]], leave:[[-15,28.775],[-16.3,21],[-13.55,12.25]] },
+  { v:32.15, stop:-2,  entry:[[34,20],[31,32.15]], leave:[[-15.5,32.15],[-16.5,22],[-13.55,12.25]] },
+  { v:35.45, stop:-2,  entry:[[35,21],[29,35.45]], leave:[[-14.8,34.8],[-16.9,25],[-13.55,12.25]] },
+  { v:38.85, stop:-2,  entry:[[35,22],[28,33],[19,38.85]], leave:[[-10,38.85],[-16.3,32],[-16.8,24],[-13.55,12.25]] },
 ];
+
+// The green splitter, taxi queue, shared pedestrian peninsula and narrow
+// boarding islands. All polygons are convex so clearance tests can sweep
+// the actual vehicle bodies against the same outlines used for rendering.
+function island(start,end,v,width) {
+  const r=width/2;
+  return [[start,v-.17],[start+.35,v-r],[end-.35,v-r],[end,v-.17],
+    [end,v+.17],[end-.35,v+r],[start+.35,v+r],[start,v+.17]];
+}
+export const islands = [
+  [[-10,10],[-8.8,7.4],[-6,6.45],[4.2,6.45],[.25,10.4],[-5,13.1],[-8,13.25],[-9.65,12.2]],
+  island(4,20,13.2,1.24),
+  [[-13.55,20.65],[-12.9,18.6],[-11.45,17.9],[-7.15,16.8],[-5.9,17.7],[-5.9,23.8],
+    [-10.8,23.9],[-12.6,23.2]],
+  // Taxi kerb and the central pick-up lane meet the head of the peninsula.
+  island(-1,20.3,16.18,1.04),
+  island(-6.65,30.15,22.09,3.6),
+  island(-9.85,22.5,27.1,1.29),
+  island(-9.55,19.5,30.45,1.34),
+  island(-7.2,16.5,33.85,1.23),
+  island(-5,12.2,37.05,1.17),
+].map(ring=>ring.map(p=>rankPoint(...p)));
+// East splitter 1230631550, in scene coordinates.
+islands.push([[28.1,12.8],[33.4,13.9],[36.2,16.7],[36.9,20.7],[34,22.8],[29.9,20.8],[28.1,15.7]]);
+
 export const forecourt = circuit([
   [-4,2.5],[-4.8,1.45],[-.1,1.45],[1,1.55],[18,5.45],[33,9],
-  [40.3,12.4],[41.3,21.5],[35,29.6],[29,33.6],[17,30.8],[2,29.25],
-  [-6,28],[-14.7,25.8],[-18.4,20],[-17.7,14],[-13,6],[-12.8,1.6],
-  [-9.45,1.6],[-9.1,4.4],[-6.5,4],
+  [40.3,12.4],[41,20],[37,30],[32,41.6],[25,45.8],[18,45.6],[13,43.8],[5,41.2],
+  [-6,39.3],[-11,37.9],[-16.7,32.4],[-18.4,25],[-18.4,18],[-17.7,14],
+  [-13,6],[-12.8,1.6],[-9.45,1.6],[-9.1,4.4],[-6.5,4],
 ]).points;
-// Stagger the merges on both sides of the refuge. Each row is one
-// vehicle, with its model profile, boarding lane and departure in seconds.
-export const fleet = [
-  [0,4,2], [1,2,13], [2,3,8], [3,4,62], [1,2,83], [0,3,71],
-  [4,0,19], [5,1,30], [4,0,56], [5,1,76], [4,0,95], [5,1,113],
-].map(([profile,lane,departure]) => ({
-  profile, lane, departure, wheelbase: profile >= 4 ? 1.52 : profile === 1 ? 1.91 : 3.32,
-}));
-export const period = 120;
-const travel = 87;
+// Models sharing a rank run at the same interval, each taking the rear
+// position on return. Offsets separate the merges on Chak Cheung Street.
+export const period = 216;
+const travel = 90;
+const ranks = [
+  {profile:4, count:3, pitch:3.4, first:0},
+  {profile:5, count:3, pitch:3.4, first:36},
+  {profile:1, count:4, pitch:4.2, first:12},
+  {profile:1, count:4, pitch:4.2, first:30},
+  {profile:0, count:2, pitch:7.1, first:51},
+  {profile:3, count:2, pitch:7.1, first:96},
+  {profile:2, count:2, pitch:7.1, first:59},
+];
+export const fleet = ranks.flatMap(({profile,count,first},lane)=>
+  Array.from({length:count},(_,i)=>({
+    profile,lane,departure:first+i*period/count,
+    wheelbase:profile>=4 ? 1.52 : profile===1 ? 1.91 : 3.32,
+  })));
 
-function service({z,slope,turn,exit}, lane) {
-  const axis = x => [x,z+(x-5)*slope];
-  const west = [
-    [],
-    [],
-    [[-11.3,7]],
-    [[-15.5,13],[-11.6,8]],
-    [[-16.7,18],[-15.4,13],[-11.6,8]],
-  ][lane];
-  const east = [
-    [[34.5,11.4],[33,15.65]],
-    [[37.5,12.3],[36,19.96]],
-    [[38.1,12.7],[38.6,20.5]],
-    [[38.1,12.7],[38.6,20.5]],
-    [[38.1,12.7],[38.6,20.5],[34,27]],
-  ][lane];
-  const path = circuit([axis(10), axis(0), axis(-4), exit, ...west,
-    ...outside, ...east, turn, axis(18)]);
-  // Anchor the timetable at the stop, independent of approach length.
-  const start = path.points.findIndex(([x,v]) => x <= 5 && Math.abs(v-z) < 1);
+function service({v,stop,entry,leave},lane) {
+  const axis = x => rankPoint(x,v);
+  const side = points => points.map(p=>rankPoint(...p));
+  // The taxi ranks turn before the eastern planted island. All the
+  // larger vehicles go around the harbour side and cross the yellow box.
+  const east = lane<2 ? [] : [[30,10.35],[37.5,12],[39.2,16.7],[37.3,23]];
+  const path = circuit([axis(stop+4),axis(stop),axis(stop-4),...side(leave),
+    [-11.6,8], ...outside, ...east, ...side(entry),axis(16),axis(11)]);
+  // Anchor the timetable to the actual boarding position, in the straight
+  // section between the two fans. Transit time varies with circuit length.
+  const start = path.points.findIndex(([x,z]) => x <= stop && Math.abs(z-.24*x-v) < .01);
   // Give the narrow turns and passenger crossings more time than the
   // open street. Interpolate the distance table before sampling each axle.
   const times = [0], distances = [0];
@@ -135,8 +162,20 @@ function service({z,slope,turn,exit}, lane) {
     times.push(times[i] + ds*(1 + .95*slow));
     distances.push(distances[i] + ds);
   }
-  const run = stoppingRun(times[count], travel, 3);
+  // The rear stop is still on the straight final approach (cost 1.95
+  // per distance unit). Wait for the preceding vehicle to pull away,
+  // then move the whole queue forward one place with eased starts.
+  const headway=period/ranks[lane].count;
+  const waiting=Math.floor((period-travel)/headway);
+  const pitch=Math.hypot(...rankPoint(ranks[lane].pitch,0));
+  const run=stoppingRun(times[count]-waiting*pitch*1.95,travel,3);
+  const advance=stoppingRun(pitch,5,1.5);
   return (t,base) => {
+    if(t>=travel) {
+      let d=path.lengths[start]-waiting*pitch;
+      for(let i=1;i<=waiting;i++) d+=advance(t-(period-i*headway)-2);
+      return path.pose(d,base);
+    }
     const cost = run(t);
     let lo = 0, hi = count;
     while (hi-lo > 1) {
@@ -174,7 +213,7 @@ export function createInterchange(vehicles) {
 // when the station is close enough for mirrors and wheel arches to show.
 export function addFleetDetail(THREE, vehicles, batch) {
   const profiles = [
-    [10.8, 2.44, 4.46, 0x28b850, 0x38c960],
+    [10.8, 2.44, 4.46, 0xbe2330, 0xd23a3f],
     [6.2, 2, 2.36, 0xf5f2e9, 0x1ea866],
     [10.8, 2.44, 4.46, 0xcfb98b, 0xdccaa2],
     [8.6, 2.38, 3.1, 0xcfb98b, 0xdccaa2],

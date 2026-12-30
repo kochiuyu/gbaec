@@ -1,6 +1,6 @@
 // Node 22+. Sweep the full bodies, not just the axle coordinates.
 import assert from 'node:assert/strict';
-import { bays, forecourt, fleet as schedule, period, createInterchange } from '../campus-motion.js';
+import { rankPoint, bays, islands, forecourt, fleet as schedule, period, createInterchange } from '../campus-motion.js';
 import { Group } from '../vendor/three.module.min.js';
 
 function hull({ x, z, yaw }, length, width) {
@@ -10,8 +10,8 @@ function hull({ x, z, yaw }, length, width) {
 }
 
 function separated(a,b) {
-  return [a,b].some(poly => poly.slice(0,2).some(([x,z], i) => {
-    const nx = z - poly[i+1][1], nz = poly[i+1][0] - x;
+  return [a,b].some(poly => poly.some(([x,z], i) => {
+    const nx = z - poly[(i+1)%poly.length][1], nz = poly[(i+1)%poly.length][0] - x;
     const project = ([u,v]) => u*nx + v*nz;
     const p = a.map(project), q = b.map(project);
     return Math.max(...p) < Math.min(...q) || Math.max(...q) < Math.min(...p);
@@ -21,18 +21,44 @@ function separated(a,b) {
 const sizes = [[6.06,1.55],[3.5,1.27],[6.06,1.55],[4.86,1.5],[2.64,1.07],[2.64,1.07]];
 const fleet = schedule.map(() => new Group());
 const simulation = createInterchange(fleet);
-const islands = bays.map(({z,slope}) => hull({x:6,z:z+slope+2.05,yaw:-Math.atan(slope)},1.52,20));
-function onApron(x,z) {
+
+function contains(ring,x,z) {
   let inside = false;
-  for (let i=1; i<forecourt.length; i++) {
-    const [a,b] = forecourt[i-1], [u,v] = forecourt[i];
+  for (let i=0,j=ring.length-1; i<ring.length; j=i++) {
+    const [a,b] = ring[j], [u,v] = ring[i];
     if ((b>z) !== (v>z) && x < a + (u-a)*(z-b)/(v-b)) inside = !inside;
   }
   return inside;
 }
 
+// Lands Department 3D Pedestrian Network, in scene coordinates. The paths
+// continue across the road at the noses. Check just the shared straight run.
+// Comments give the last three digits of each 150008xxx pedestrian link.
+for (const [id,path] of [
+  [1, [[4.899,14.163],[7.082,14.683],[20.469,17.869]]], // 844, 827
+  [3, [[3.089,16.689],[5.018,17.161],[22.944,21.537]]], // 970, 855
+  [4, [[.499,23.307],[1.157,23.461],[31.395,30.632]]], // 712, 713
+  [5, [[-11.646,24.501],[-.424,27.241],[1.157,27.627],[13.92,30.743],[23.232,33.148]]], // 590
+  [6, [[-10.964,27.996],[19.538,35.812]]], // 572
+  [7, [[-8.516,31.76],[17.018,38.294]]], // 463
+  [8, [[-6.096,35.558],[11.898,40.175]]], // 554
+]) {
+  const xs = islands[id].map(([x]) => x);
+  const start = Math.max(path[0][0], Math.min(...xs) + .5);
+  const end = Math.min(path.at(-1)[0], Math.max(...xs) - .5);
+  assert(end > start, 'Missing island ' + id);
+  for (let i=0; i<80; i++) {
+    const x = i===79 ? end : start + (end-start)*i/79;
+    const j = path.findIndex(([u],k) => k>0 && u>=x);
+    const [a,b] = path[j-1], [u,v] = path[j];
+    const z = b+(v-b)*(x-a)/(u-a);
+    assert(contains(islands[id],x,z), ['outside boarding kerb',id,x,z]);
+  }
+}
+
 const origin = fleet.map(o => o.position.clone());
 const previous = origin.map(p => p.clone());
+const queues = fleet.map(() => new Set());
 const stops = fleet.map(() => new Set());
 const excursions = fleet.map(() => new Set());
 const fps = 60;
@@ -47,13 +73,17 @@ for (let frame=1; frame<=period*fps; frame++) {
     }
     occupied.push(polygon);
     for (const [u,v] of polygon) {
-      if (v>4) assert(onApron(u,v), ['off apron',frame,i,u,v]);
+      if (v>4) assert(contains(forecourt,u,v), ['off apron',frame,i,u,v]);
     }
     const ds = mesh.position.distanceTo(previous[i]);
     assert(ds < 8/fps, ['jump',frame,i,ds]);
     if (ds < 1e-7) {
-      const lane = bays.findIndex(bay => Math.abs(bay.z+(x-5)*bay.slope-z) < .01);
-      assert(lane >= 0 && Math.abs(x-5) < 1, ['off stop',frame,i,x,z]);
+      const lane = bays.findIndex(bay => Math.abs(rankPoint(x,bay.v)[1]-z) < .01);
+      assert(lane >= 0, ['off stop',frame,i,x,z]);
+      const step=lane<2?3.4:lane<4?4.2:7.1;
+      const slot=Math.round((x-bays[lane].stop)/step);
+      assert(Math.abs(x-bays[lane].stop-slot*step)<.3, ['queue drift',frame,i,x,z]);
+      queues[i].add(slot);
       stops[i].add(lane);
     }
     if (x > 80) excursions[i].add('roundabout');
@@ -66,7 +96,8 @@ for (const [i,mesh] of fleet.entries()) {
   assert.equal(excursions[i].size,3);
   assert.deepEqual([...stops[i]], [schedule[i].lane]);
   const lane = [...stops[i]][0], profile = schedule[i].profile;
-  assert(profile >= 4 ? lane === profile-4 : profile === 1 ? lane === 2 : lane >= 3);
+  assert.deepEqual([...queues[i]].sort(), profile===1 ? [0,1,2] : [0,1]);
+  assert(profile >= 4 ? lane === profile-4 : profile === 1 ? [2,3].includes(lane) : lane >= 4);
 }
-assert.equal(new Set(stops.flatMap(s => [...s])).size,5);
-console.log('PASS full fleet cycle, five loading lanes, roundabout, swept bodies and shelter clearance');
+assert.equal(new Set(stops.flatMap(s => [...s])).size,7);
+console.log('PASS full fleet cycle, seven loading lanes, roundabout, swept bodies and shelter clearance');

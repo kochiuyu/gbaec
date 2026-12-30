@@ -228,7 +228,7 @@ def extend_graph(graph):
     paved = [
         (77, 'path', None, [(503.6, 2399.3), (504.5, 2405.2), (507.3, 2422),
                             (508.45, 2432), (510, 2441.8), (513.95, 2441.03)]),
-        (135, 'path', None, [(638.2, 2499.2), (638.2, 2501.9)]),
+        (135, 'path', None, [(639.05, 2520.82), (639.36, 2523.95)]),
     ]
     for place, kind, _, points in APPROACHES + paved:
         key = 'place-' + str(place)

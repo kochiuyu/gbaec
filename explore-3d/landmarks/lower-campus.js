@@ -2139,46 +2139,19 @@ function addGranitePlanter(THREE, mats, group, x, z, w, d) {
   addMesh(group, box(THREE, w - 0.28, 0.22, d - 0.28, mats.hedge, x, 0.68, z), false);
 }
 
-function buildCytArrivalPlaza(THREE, mats, toScene, getGroundY) {
+function buildCytArrivalPlaza(THREE, mats) {
   const g = new THREE.Group();
   g.name = 'cyt-arrival-plaza';
-  // Preserve the CYT door and guided-walk coordinates. Keep all arrival
-  // paving on the entrance side rather than extending toward the interchange.
-  const [x, z] = toScene(636, 2486);
-  g.position.set(x, Math.max(0.06, getGroundY(x, z) + 0.24), z);
-  const landing = [[-12.5, 5.55], [-11.65, 4.8], [11.95, 4.8], [12.8, 5.55], [12.8, 8.32], [-12.5, 8.32]];
-  addMesh(g, extrudeLocalRing(THREE, landing, 0.12, 0.02, mats.warmGranite), false);
-  addMesh(g, box(THREE, 23.5, 0.045, 0.18, mats.stonePale, 0.15, 0.16, 4.91), false);
-  for (let i = 0; i < 6; i++) {
-    addMesh(g, box(THREE, 11.8 - i * 0.1, 0.14, 0.42, mats.stonePale, 0.3, 0.16 + i * 0.12, 5.17 + i * 0.38), false);
-  }
-  addGranitePlanter(THREE, mats, g, -8.0, 5.68, 2.7, 1.04);
-  addGranitePlanter(THREE, mats, g, 8.4, 5.68, 2.7, 1.04);
-  addGranitePlanter(THREE, mats, g, -10.85, 5.91, 2.22, 1.12);
-  addGranitePlanter(THREE, mats, g, 11.25, 5.91, 2.22, 1.12);
-  addCampusTree(THREE, mats, g, -8.0, 0.1, 5.68, 1.08, true);
-  addCampusTree(THREE, mats, g, 8.4, 0.1, 5.68, 1.08, true);
-  addCampusTree(THREE, mats, g, -10.85, 0.1, 5.91, 0.98, false);
-  addCampusTree(THREE, mats, g, 11.25, 0.1, 5.91, 0.98, false);
-
-  // Glass-and-stone atrium wings flanking the CYT doors. Centre |x|<4.4 stays
-  // open so the guided walk into Room 928 is unchanged.
-  for (const side of [-1, 1]) {
-    const sx = side * 9.1;
-    addMesh(g, box(THREE, 6.2, 5.55, 0.55, mats.stonePale, sx, 2.82, 7.85), false);
-    addMesh(g, box(THREE, 5.3, 4.85, 0.1, mats.atriumGlass, sx, 2.72, 8.18), false);
-    addMesh(g, box(THREE, 6.4, 0.18, 1.85, mats.warmGranite, sx, 5.68, 7.55), false);
-    for (let i = 0; i < 9; i++) {
-      addMesh(g, box(THREE, 5.5, 0.07, 0.22, mats.bronzeLouver, sx, 1.05 + i * 0.48, 8.32), false);
-    }
-    addMesh(g, box(THREE, 0.28, 5.6, 2.05, mats.stonePale, sx + side * 3.15, 2.84, 7.35), false);
-  }
-  addMesh(g, box(THREE, 13.6, 0.16, 2.85, mats.white, 0.2, 5.78, 7.15), false);
-  addMesh(g, box(THREE, 13.2, 0.06, 2.55, mats.canopyUnder, 0.2, 5.66, 7.15), false);
-  for (const lx of [-4.8, -1.6, 1.8, 5.0]) {
-    addMesh(g, cyl(THREE, 0.14, 0.14, 0.07, mats.porticoGlow, lx, 5.58, 6.55, 10), false);
-  }
-  addMesh(g, box(THREE, 12.4, 0.2, 0.14, mats.bronzeLouver, 0.2, 5.96, 8.48), false);
+  // Continue the Exit B paving around the blade wall and up to the glazing.
+  // The entrance is level. Keep the threshold and all columns on the
+  // surveyed building side of the new walk, clear of both bus lanes.
+  const landing = [
+    [-15.72,39.43],[-12.52,38.54],[-9.4,41.0],[-7.1,41.95],[1.2,43.54],
+    [6.3,44.14],[11.72,45.7],[13.8,47.8],[10.77,52.1],[11.07,56.5],
+    [9.15,56.7],[7.38,52.55],[3.4,48.35],[-3.03,45.26],[-7.5,44.98],
+    [-12.95,44.42],[-14.7,49.72],
+  ];
+  addMesh(g, extrudeLocalRing(THREE, landing,.16,0,mats.paving),false);
   return g;
 }
 
@@ -3129,7 +3102,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   for (const site of GYM_ROW) root.add(buildGymRowHall(THREE, mats, getGroundY, site));
   root.add(buildServiceBuilding(THREE, mats, getGroundY, ESTATES_OFFICE));
   for (const site of STATION_SITES) root.add(buildServiceBuilding(THREE, mats, getGroundY, site));
-  root.add(buildCytArrivalPlaza(THREE, mats, toScene, getGroundY));
+  root.add(buildCytArrivalPlaza(THREE, mats));
   root.add(buildCuhkmcApron(THREE, mats, toScene, getGroundY));
   root.add(buildHyattGardenTerrace(THREE, mats, toScene, getGroundY));
   root.add(buildMorningsideSurrounds(THREE, mats, toScene, getGroundY));

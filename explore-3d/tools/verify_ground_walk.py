@@ -53,10 +53,10 @@ def verify_ground_walk(page, press, mobile):
           // CYT has two 18-riser flights and a through landing. The
           // lobby slab below must not block the third step or the return.
           for (const x of [-3.4, -2.35, -4.7]) {
-            p.set(x,1.64,38);
+            p.set(x,1.64,48);
             for (let i=1; i<=314; i++) {
               const y=p.y;
-              advance(x,38+Math.min(i,314-i)*.08);
+              advance(x,48+Math.min(i,314-i)*.08);
               if (Math.abs(p.y-y)>.26) throw Error('CYT stair jump at '+p.z);
               if (i===157 && Math.abs(p.y-7.96)>.05) throw Error('Missed CYT top landing');
             }
@@ -170,6 +170,9 @@ def verify_ground_walk(page, press, mobile):
             [3716,3715,4159,3714,3713], [3714,3717], [3712,3711],
             // Station frontage, crossing, bus bays and the Science Park waterfront.
             [1289,1288,1287,1982,2421,2422,2423,2424,2425,2426],
+            [2421,2422,2423,2424,2425,2426,2427,2428,2429,2430,2431,2432,2433,2434,2435,2436,2437,4093,4324,4325],
+            [2851,3656,3657,3658,973,945,951,940,3661,3662,2437],
+            [973,972,971,2853,964], [945,944,2854,873], [951,950,949,1877],
             [2493,2494,2495,2496,2424], [2495,2821], [1288,2497],
             [2817,961,960,2852], [946,947], [3658,3659], [951,940,3661,3662], [941,940,939,938],
             [1892,3887,3886,3662], [874,4329,4093,4324], [938,4330,2450],

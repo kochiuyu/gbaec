@@ -2928,6 +2928,14 @@ function roadProfile(frames, getGroundY, opts) {
       h.deck = Math.max(h.deck, height);
     }
   }
+  // Feather the ends of the two asphalt service roads beneath the
+  // concrete apron (y=.16), including the turn under the east crossing.
+  if (opts.apron) {
+    for (const {frame,h} of samples) {
+      const outside = Math.max(0,frame.x-40,frame.z-40);
+      h.deck = Math.min(h.deck, .105 + .04*outside);
+    }
+  }
   return samples;
 }
 
@@ -4924,10 +4932,12 @@ const INTERCHANGE_JUNCTIONS = [INTERCHANGE_EAST_ARM.at(-1), [707.0, 2489.0], [72
 
 function drawChakRoad(group, buffers, getGroundY, points, half = 2.55, service = false) {
   const spacing = service ? 1.2 : 3.0;
-  // Join the bus return at its actual tangent before the three-way
-  // service junction. Retain the full northern loop for fixture clearance.
-  const centre = points === INTERCHANGE_SPINE
-    ? [[699.3, 2484.1], [703.2, 2487.6], ...points.slice(11)] : points;
+  // Start the service spur at the apron edge beside the eastern crossing.
+  // The old bus return ran under the yellow box and its asphalt depth bias
+  // showed through the concrete when tilted. Keep the full survey line
+  // for fixture clearance, and draw only the exposed end of the road.
+  const centre = points === INTERCHANGE_SPINE ? points.slice(11)
+    : points === INTERCHANGE_EAST_ARM ? [[704.25, 2488.1], ...points] : points;
   const frames = framesFromSurvey(smoothResample(centre, spacing));
   const sidewalk = !service;
   const runs = clearRoadRuns(frames, half, sidewalk, (a, b, e, s) => {
@@ -4942,6 +4952,7 @@ function drawChakRoad(group, buffers, getGroundY, points, half = 2.55, service =
       sidewalk,
       markings: !service,
       deckLift: 0.045,
+      apron: points === INTERCHANGE_SPINE || points === INTERCHANGE_EAST_ARM,
       junctions: service ? INTERCHANGE_JUNCTIONS : null,
     });
     if (!service || points === INTERCHANGE_SPINE) {
