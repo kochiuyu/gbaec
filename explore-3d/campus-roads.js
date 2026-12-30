@@ -2831,10 +2831,13 @@ function roadProfile(frames, getGroundY, opts) {
   }
   if (opts.way === '299581831' || opts.way === '299581824') {
     // Carry the Tai Po Road crown across the Chek Nai Ping merge.
-    // The coarse DEM is 3–5 m below the asphalt at this junction.
+    // Only the parallel approach shares the long taper. Start descending
+    // on the village arm as soon as it clears the highway pavement.
     for (const { frame, h } of samples) {
       const d = hypot2(frame.e, frame.s, -400.8, 1761.7);
-      h.deck = Math.max(h.deck, (110.09 - .14 * Math.max(0, d - 23)) * SCALE);
+      const fall = opts.way === '299581824'
+        ? .18 * Math.max(0, d - 8) : .14 * Math.max(0, d - 23);
+      h.deck = Math.max(h.deck, (110.09 - fall) * SCALE);
     }
   }
   if (opts.mainEntrance) {
@@ -5649,7 +5652,8 @@ export function* createCampusRoadsSteps(THREE, options) {
           || (roadIds[i] === '914973825' && run[0].e < 150),
         shawSpur: roadIds[i] === '135313708',
         hungKiu: roadIds[i] === '157658087' || roadIds[i] === '1361374672',
-        laiPing: LAI_PING_RING.has(roadIds[i]) || LAI_PING_LANES.has(roadIds[i]) || roadIds[i] === '1365978928' || roadIds[i] === '214589614',
+        laiPing: LAI_PING_RING.has(roadIds[i]) || LAI_PING_LANES.has(roadIds[i]) || roadIds[i] === '1365978928' || roadIds[i] === '214589614'
+          || roadIds[i] === '1185438246',
         stationRoad: roadIds[i] === STATION_ROAD,
         sideClearance: roadIds[i] === SILICON_DRIVE ? underSiliconLane : null,
         continuousSkirt: CONTINUOUS_SKIRTS.has(roadIds[i]),
@@ -5761,6 +5765,11 @@ export function* createCampusRoadsSteps(THREE, options) {
     if ((section.sidewalk || (section.markings && !section.circle && section.neighbours))
       && !section.mainEntrance && !section.flyover && !section.bridge && !section.medical && !section.bypass) {
       section.inBranch = branchClearance(section);
+    }
+    if (section.way === '1185438246') {
+      // The upper service drive meets Lai Ping at a skew. Open both
+      // retaining caps where they would otherwise cross the carriageway.
+      for (const f of section.frames) if (f.e>299) f.parking=3;
     }
     if (section.hungKiu) {
       // Omit the kerb and lamps through the two bungalow forecourts

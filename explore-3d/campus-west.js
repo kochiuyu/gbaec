@@ -8,8 +8,10 @@
 import * as THREE from 'three';
 import { westernRoads, onWestRoad } from './western-roads.js';
 export { onWestRoad };
+import { villageYards, yardEdges } from './western-gardens.js';
+export { gardenCanopy } from './western-canopy.js';
 import { westernHomes, westernRings } from './western-homes.js';
-export { westernGrade, replacesWestRoad } from './western-roads.js';
+export { westernRelief, westernGrade, replacesWestRoad } from './western-roads.js';
 export { replacedWesternBlock } from './western-homes.js';
 import { batch, offset, rectangle, windows } from './ma-on-shan.js';
 
@@ -250,7 +252,7 @@ export function clearVillageTrees(campus,unproject,blocked,verge) {
 // The two private drive reaches are scenery. The public village
 // lanes and their connecting footways share the western road mesh.
 export const villageVerge=roads.map(line=>
-  [...offset(line,2),...offset(line,-2).reverse()]);
+  [...offset(line,2),...offset(line,-2).reverse()]).concat(yardEdges);
 
 export function westHills(root,project,scale,ground,relief,surfaces) {
   const site=new THREE.Group();
@@ -260,7 +262,6 @@ export function westHills(root,project,scale,ground,relief,surfaces) {
   site.position.set(x,0,z);
   site.scale.setScalar(scale);
   const deck=batch(site,'le-cap-terraces');
-  const walls=batch(site,'le-cap-villas',windows());
   function grade(e,s) {
     const campus=e>=-490 ? ground(...project(e,s))/scale : 0;
     return Math.max(campus,relief.height(e,s));
@@ -277,22 +278,6 @@ export function westHills(root,project,scale,ground,relief,surfaces) {
   function slab(r,y,top,paint,side) {
     deck.sides(r,y,top,side);
     deck.face(r,top,paint);
-  }
-  for (const [id,e,s,angle,h,ring] of blocks) {
-    const levels=ring.map(p=>grade(...p)), tower=id>100;
-    const base=Math.max(...levels)+.1, roof=base+h-.95;
-    slab(ring,Math.min(...levels)-.75,base+.46,cream,stone);
-    walls.sides(ring,base+.45,roof,id%2 ? 0xe7d7c8 : 0xefe2d5,[cream,stone,cream]);
-    slab(ring,roof,roof+.32,id<=16 ? 0xbda998 : 0xada69d,cream);
-    const a=angle*Math.PI/180;
-    const cap=rectangle(e,s,tower?8.7:3.65,tower?4.65:2.5,a);
-    slab(cap,roof+.3,roof+.95,cream,0xd4bdac);
-    if (tower) {
-      for (const side of [-1,1]) {
-        const plant=rectangle(e+side*8*Math.cos(a),s+side*8*Math.sin(a),3.8,3.1,a);
-        slab(plant,roof+.3,roof+.89,0x899599,cream);
-      }
-    }
   }
   for (const road of roads) drive(deck,road,2,grade);
 
@@ -325,10 +310,10 @@ export function westHills(root,project,scale,ground,relief,surfaces) {
   }
   homes.finish();
   roofs.finish();
-  walls.finish();
   deck.finish();
-  westernHomes(site,grade);
+  westernHomes(site,grade,blocks);
   const paths=westernRoads(site,grade,surfaces,project,scale);
+  villageYards(site,grade,project,scale,surfaces);
   root.add(site);
   return paths;
 }

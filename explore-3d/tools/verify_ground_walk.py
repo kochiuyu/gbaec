@@ -122,6 +122,18 @@ def verify_ground_walk(page, press, mobile):
             [[-435,888.5],[-423.2,881.5],[-412,874.9]],
           ]) follow(project(link),.15);
 
+          // Descend from the Tai Po Road crown and keep walking past
+          // the end of the asphalt onto the Chek Nai Ping turning yard.
+          follow(project([[-400.8,1761.7],[-392.8,1747.3],[-390.4,1736.4],
+            [-385.4,1722.8],[-381.5,1708],[-373.8,1698.2],[-361.9,1688.7],
+            [-358.5,1686.5],[-349,1681],[-341,1675],[-334.4,1670]]),.15);
+          // Check that both aprons are rendered walkable surfaces.
+          // A terrain-only fallback used to leave a drop at the lane cap.
+          for (const [x,z] of project([[-358.5,1686.5],[-349,1681],[-510,1187],[-495,1195]])) {
+            const y=surfaces.height(x,z,Infinity,'path');
+            if (!Number.isFinite(y) || y<surfaces.terrain(x,z)) throw Error('Missing yard at '+[x,z]);
+          }
+
           // The village road joins Tai Po Road at a shallow angle.
           // Its kerb must not continue into the highway running lane.
           for (const [x,z] of project([[-397.25,1775.85],[-399.72,1772.01],[-403.48,1765.34],

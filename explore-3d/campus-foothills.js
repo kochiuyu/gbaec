@@ -83,7 +83,9 @@ export function foothills(data, project, scale, shoreline, western) {
   const rows = lines.length, cols = atob(lines[0]).length;
   const geometry = new THREE.BufferGeometry();
   geometry.userData.westernSurvey = !!western;
-  const xyz = new Float32Array(rows*cols*3);
+  const inset = western?.westernRelief;
+  const extra = inset ? (1+inset.width/inset.step)*(1+inset.depth/inset.step) : 0;
+  const xyz = new Float32Array((rows*cols+extra)*3);
   const rgb = new Float32Array(xyz.length);
   const indices = [];
   const forest = new THREE.Color(0x385c3f), valley = new THREE.Color(0x698a51);
@@ -114,12 +116,31 @@ export function foothills(data, project, scale, shoreline, western) {
       const channel = s>=2800 && s<6070 && e>edge(west,s)-39 && (s<3188 || e<edge(east,s)+39);
       xyz.set([x, h && !channel ? scale*h : -1, z], k*3);
       if (!i || !j || (e > -420 && s <= 2780)) continue;
+      if (inset && e>inset.west && e<=inset.west+inset.width &&
+          s>inset.north && s<=inset.north+inset.depth) continue;
       // The 2 m campus cut reaches s=2840. Resume below it at 3 m
       // spacing, instead of leaving the old DEM across the corridor.
       if (e>330 && e<=420 && s>2780 && s<=2900 ||
           e>420 && e<=780 && s>2780 && s<=3260 ||
           e>180 && e<=420 && s>3200 && s<=3380) continue;
       indices.push(k-cols-1,k-1,k-cols, k-cols,k-1,k);
+    }
+  }
+  // Subdivide on complete coarse cells. Keep the perimeter on the old
+  // triangles so the new slopes share their edge and terrain colours.
+  let village;
+  if (inset) {
+    const {west, north, width, depth, step} = inset;
+    village = terrainPatch(west,north,width,depth,step,(e,s)=>
+      inset.level(e,s,coarse(Math.min(e,west+width-.0001),s)));
+    const count=1+width/step;
+    let k=rows*cols;
+    for (let s=north;s<=north+depth;s+=step) {
+      for (let e=west;e<=west+width;e+=step,k++) {
+        const [x,z]=project(e,s);
+        xyz.set([x,village.height(e,s)*scale,z],k*3);
+        if (e>west && s>north) indices.push(k-count-1,k-1,k-count,k-count,k-1,k);
+      }
     }
   }
   geometry.setIndex(indices);
@@ -168,7 +189,7 @@ export function foothills(data, project, scale, shoreline, western) {
         if (h!==undefined) return h;
       }
     }
-    return coarse(e,s);
+    return village?.height(e,s) ?? coarse(e,s);
   }
   function* populate(root,terrain,blocked) {
     const district = new THREE.Group();
@@ -598,6 +619,17 @@ export function foothills(data, project, scale, shoreline, western) {
         const h=4.4+noise(j+11,i)*3.8;
         stems.push([e,y+h/2-1,s,.38,h+2,.38,n*6,0x5e4f39]);
         foliage.push([e,y+h,s,r,.78*r,r,n*6,greens[Math.floor(n*23)%5]]);
+      }
+      // Smaller roadside crowns fill the narrow strips that cannot
+      // fit a forest cell. Reuse the two western instance buffers.
+      for (const [e,s,size] of western.gardenCanopy) {
+        const r=size/10, pad=r+.38;
+        if (western.onWestRoad(e,s,pad) || blocked?.(e,s,pad)) continue;
+        const y=Math.max(height(e,s),e>=-490 ? campusLevel(e,s) : 0);
+        const shrub=r<2, h=shrub ? r*.54 : r*1.52;
+        const n=noise(e,s);
+        if (!shrub) stems.push([e,y+h/2-.48,s,.18,h+.96,.18,n*6,0x715842]);
+        foliage.push([e,y+h,s,r,r*(shrub ? .72 : .94),r*.93,n*6,greens[Math.floor(n*17)%5]]);
       }
       instances('western-tree-trunks',new THREE.CylinderGeometry(.62,1,1,5),leaves,stems);
       instances('western-tree-crowns',new THREE.IcosahedronGeometry(1,0),leaves,foliage);
