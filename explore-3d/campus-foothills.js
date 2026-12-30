@@ -1,6 +1,7 @@
 /** Relief and distant settlement beyond the campus terrain. Coordinates are
  * survey metres until the final scene transform. See data/campus-detail.md. */
 import * as THREE from 'three';
+import { shaTinWalks } from './sha-tin.js';
 import { TATE_APPROACHES, southernHighwayLevel } from './campus-highways.js';
 
 const clamp = x => Math.min(1, Math.max(0, x));
@@ -91,7 +92,10 @@ export function foothills(data, project, scale, shoreline) {
       // Resolve the narrow wooded outcrop beside the stables separately.
       // Its 30 m sample otherwise slopes right across the exercise yard.
       const [x,z] = project(e,s);
-      let h = e===-30 && s===4490 ? 13.5 : row.charCodeAt(i)*unit;
+      // A second isolated high sample on the Yuen Wo Road loop also
+      // crosses the mapped pavement. Match the surrounding flat bank.
+      const level=(e===-30 && s===4490) || (e===-540 && s===4940);
+      let h = level ? 13.5 : row.charCodeAt(i)*unit;
       // The campus subtracts 12 m from the survey elevations. Carry
       // that datum through the two Cheung Shue Tan approaches, fading
       // into the wider relief beyond the western junction.
@@ -141,6 +145,7 @@ export function foothills(data, project, scale, shoreline) {
     return Math.max(0,y/scale);
   }
 
+  const walks=[];
   function* populate(root) {
     const district = new THREE.Group();
     district.name='kau-to-and-fo-tan';
@@ -236,6 +241,7 @@ export function foothills(data, project, scale, shoreline) {
     }
     function ribbon(path,width,rail=false) {
       const start=roadXYZ.length/3;
+      const shuiChong=width===5 && path[0][0]===578.4 && path[0][1]===3242.3;
       const village=path[0][0]===-521.8 && path[0][1]===999.8;
       for (let j=1;j<path.length;j++) {
         const [x,z]=path[j-1],dx=path[j][0]-x,dz=path[j][1]-z;
@@ -253,7 +259,13 @@ export function foothills(data, project, scale, shoreline) {
             roadXYZ.push(u,height(u,v)+.47+lip,v);
             roadRGB.push(...(rail ? [.38,.35,.32] : width>=10 ? [.034,.045,.06] : [.118,.132,.154]));
           }
-          if(k>start) roadIdx.push(k-2,k-1,k, k-1,k+1,k);
+          if(k>start) {
+            roadIdx.push(k-2,k-1,k, k-1,k+1,k);
+            // Only the local street beside the trail. Stop at its last
+            // complete segment before the Ma Liu Shui highway merge.
+            if (shuiChong && s>=3014.4) walks.push([k-1,k-2,k,k+1].map(i=>
+              [roadXYZ[i*3],roadXYZ[i*3+2],roadXYZ[i*3+1]]));
+          }
         }
       }
     }
@@ -293,24 +305,38 @@ export function foothills(data, project, scale, shoreline) {
           (s>3010 && s<3090) || (s>3470 && s<3545);
         if (side<0 || s>=3190) {
           band(0,0,-18,.22,0x988e7d);
-          band(0,5,.22,.22,0xd0c6b6);
-          band(5,10,.22,.22,0xb96455);
+          // The walking and cycling strips at the Twin Bridges now
+          // follow the mapped paths. Keep the bank underneath as grass.
+          const mapped=side>0 ? s<4040 : s>=3500 && s<4870;
+          if (mapped) band(0,10,.22,.22,0x739155);
+          else {
+            band(0,5,.22,.22,0xd0c6b6);
+            band(5,10,.22,.22,0xb96455);
+          }
           band(10,19,.22,.22,0x699448);
-          band(19,32,.22,.22,side>0 ? 0x758b55 : 0x575c5d);
+          band(19,32,.22,.22,side>0 ? 0x728550 : s>4350 && s<4880 ? 0x758b55 : 0x575c5d);
           band(32,56,.22,.22,side>0 ? 0x728550 : 0x758b55);
           band(56,88,.22,0,side>0 ? 0x728550 : 0x758b55);
-          const [e,h,z]=point(s,14,2.6+a);
-          const verge=side>0 || s<4350 || s>4760;
+          const [e,h,z]=point(s,mapped && side>0 ? 4 : 14,2.6+a);
+          const verge=side>0 || s<4330 || s>4940;
           if (!bridge && verge && s<5660 && (side<0 || s>3500)) cell(e,z).groves.push([e,h,z,3.3,3.6,3.3,s,0x416437]);
         }
       }
     }
     embankment(west,6060,-1);
     embankment(east,6060,1);
-    shaTinSports(height(165,3920), cell, quad);
+    // Capture the rendered winding paths in Penfold Park as well as
+    // the public riverbank routes. Triangles share the same diagonal
+    // as quad(). The walker uses [east,south,height] survey metres.
+    const paving=(a,b,c,d,color)=>{
+      quad(a,b,c,d,color);
+      walks.push([b,a,c,d].map(([x,h,z])=>[x,z,h]));
+    };
+    shaTinSports(height(165,3920),cell,quad,paving);
+    shaTinWalks({quad,paving,cell,bankLevel});
     stableBank(cell(-29,4490),quad);
 
-    // Tate’s Cairn Highway, Twin Bridges, Sha Tin Road and Fo Tan Road.
+    // Tate’s Cairn Highway, Sha Tin Road and Fo Tan Road.
     // Join the bridge approaches to the graded riverbanks. The height
     // profiles are illustrative, outside the campus road simulation.
     function span(x,z,u,v,width,high,low=13.5) {
@@ -323,11 +349,11 @@ export function foothills(data, project, scale, shoreline) {
       const half=width/2;
       for(let j=0;j<24;j++) {
         const t=j/24,t1=(j+1)/24;
-        quad(at(t,-half,1),at(t,half,1),at(t1,-half,1),at(t1,half,1),width>7?0x42494f:0xb68967);
+        quad(at(t,-half,1),at(t,half,1),at(t1,-half,1),at(t1,half,1),0x42494f);
         for(const k of [-half,half]) {
           quad(at(t,k,-1),at(t,k,1.68),at(t1,k,-1),at(t1,k,1.68),0xc9c9bd);
         }
-        if(width>7 && j%2===0) {
+        if(j%2===0) {
           for (const center of [-width/6,width/6])
             quad(at(t,center-.13,1.04),at(t,center+.13,1.04),
               at(t1,center-.13,1.04),at(t1,center+.13,1.04),0xeae8dc);
@@ -340,8 +366,6 @@ export function foothills(data, project, scale, shoreline) {
     }
     span(1176,3054,1314.5,3180.2,16,3.5,10);
     span(1184,3041,1334.2,3179.6,16,3.5,10);
-    span(862,3509.5,1031.7,3656.8,5,6,3.45);
-    span(849,3523.1,1019.6,3675.1,5,6,3.45);
     span(-572,4980,-356,5331,19,9);
     span(-642,5159,-429,5344,17,5);
     // Continue both east-bank carriageways to the same surveyed ends
@@ -506,7 +530,7 @@ export function foothills(data, project, scale, shoreline) {
       instances('foothill-groves',tree,foliage,groves);
     }
   }
-  return {geometry,height,populate};
+  return {geometry,height,populate,walks};
 }
 
 // The far side of the Sha Tin valley is visible behind the lower campus.
@@ -594,7 +618,7 @@ function addRacecourse(parent,tracks,height) {
 // Hong Kong Sports Institute and Penfold Park. These use the same flat
 // grade as the track and the existing foothill batches. Measurements in
 // metres are local to each compound, with angles clockwise from east.
-function shaTinSports(base, cell, quad) {
+function shaTinSports(base, cell, quad, paving) {
   const white=0xf4f1dd, steel=0x536775, cream=0xe3ddcd;
   function frame(e,s,degrees) {
     const a=degrees*Math.PI/180, c=Math.cos(a), t=Math.sin(a);
@@ -607,7 +631,7 @@ function shaTinSports(base, cell, quad) {
       cell(e,s).solids.push([...point(x,z,bottom+h/2),w,h,d,a,color]);
     }
     // Two half circles joined by straights, or a circle for the courts.
-    function oval(x,z,r,straight,y,w,color,steps=10,grassEnd=0) {
+    function oval(x,z,r,straight,y,w,color,steps=10,grassEnd=0,draw=quad) {
       let first, prev;
       for(const sign of [1,-1]) for(let i=0;i<=steps;i++) {
         const angle=i*Math.PI/steps;
@@ -619,7 +643,7 @@ function shaTinSports(base, cell, quad) {
         if(grassEnd) inner=Math.min(inner/Math.abs(Math.cos(angle)),grassEnd/Math.sin(angle));
         const pair=[edge(r),edge(inner)];
         if (!first) first=pair;
-        if (prev && (i || straight)) quad(...prev,...pair,color);
+        if (prev && (i || straight)) draw(...prev,...pair,color);
         prev=pair;
       }
       if(straight) quad(...prev,...first,color);
@@ -801,7 +825,7 @@ function shaTinSports(base, cell, quad) {
       const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
       const dx=width*(b[1]-a[1])/(2*length),dz=width*(a[0]-b[0])/(2*length);
       const pair=[[x+dx,base+y,z+dz],[x-dx,base+y,z-dz]];
-      if(prev) quad(...prev,...pair,color);
+      if(prev) paving(...prev,...pair,color);
       prev=pair;
     });
   }
@@ -822,8 +846,8 @@ function shaTinSports(base, cell, quad) {
     [[72,4120],[78,4096],[102,4114],[124,4119],[137,4120],[169,4107]],
     [[137,4120],[129,4140],[149,4146]],[[144,4083],[182,4091]],[[103,4074],[83,4070],[45,4087]],[[45,4060],[35,4046]],
   ]) path(branch);
-  frame(125,4074,0).oval(0,0,22,0,.55,3.5,0xe0cbab);
-  frame(187,4092,0).oval(0,0,6.5,0,.55,3,0xe0cbab);
+  frame(125,4074,0).oval(0,0,22,0,.55,3.5,0xe0cbab,24,0,paving);
+  frame(187,4092,0).oval(0,0,6.5,0,.55,3,0xe0cbab,16,0,paving);
   for(const [x,z,w,d,a] of [[354,3761,62,51,-26.4],[190.6,3932,22.6,62,-19],
     [214,3916,22,62,-18.5]]) {
     const ring=frame(x,z,a);

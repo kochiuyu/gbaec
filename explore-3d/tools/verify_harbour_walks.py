@@ -1,0 +1,158 @@
+"""Check real camera movement across district boundaries, turns and split levels."""
+
+
+def verify_harbour_walks(page, press, mobile):
+    # Project a visible roof and a sloping open span into the actual canvas.
+    # Picking the terrain plane here would leave the walker in the river.
+    tap = page.touchscreen.tap if mobile else page.mouse.click
+    for waypoint, e, s, roof in [('tai-po-centre-bridge', -3600.5, -1708, 13.72),
+                                  ('twin-bridges', 952.7, 3588.25, None)]:
+        page.evaluate("id=>{__explore.jumpTo(id,{instant:true});frame()}", waypoint)
+        press('[data-mode="walk"]')
+        u, v, level = page.evaluate("""async ([e,s,roof])=>{
+          const {harbourFloor}=await import('./tolo-harbour.js');
+          const [x,z]=surveyToScene(e,s), h=harbourFloor(e,s);
+          const r=mapRuntime.renderer.domElement.getBoundingClientRect();
+          cam.updateMatrixWorld();
+          const p=cam.position.clone().set(x,(roof??h)*.55,z).project(cam);
+          return [r.left+r.width*(1+p.x)/2,r.top+r.height*(1-p.y)/2,h];
+        }""", [e, s, roof])
+        tap(u, v)
+        assert page.evaluate("""([e,s,h])=>{
+          const {x,y,z}=cam.position, [u,v]=sceneToSurvey(x,z);
+          return state.mode==='walk' && Math.hypot(u-e,v-s)<3 &&
+                 Math.abs((y-walkEye(x,z))/.55-h)<.25;
+        }""", [e, s, level]), waypoint
+        press('[data-mode="orbit"]')
+    print('Covered and open bridge picks passed')
+    stats = page.evaluate("""async () => {
+      const {districtViews,taiPoEstates} = await import('./harbour-views.js');
+      const {harbourFloor,harbourStart} = await import('./tolo-harbour.js');
+      const {default:data} = await import('./data/tolo-harbour.json',{with:{type:'json'}});
+      const {default:west} = await import('./data/tolo-districts.json',{with:{type:'json'}});
+      const {default:pak} = await import('./data/pak-shek-kok.json',{with:{type:'json'}});
+      const T=await import('three');
+      const pose=([x,z],h)=>{
+        const [u,v]=surveyToScene(x,z);
+        return new T.Vector3(u,h*.55+walkEye(u,v),v);
+      };
+      const click=s=>document.querySelector(s).click();
+      const local=taiPoEstates.filter(wp=>wp.harbour.walkName===wp.title);
+      if (local.length!==21) throw Error('Missing Tai Po estate starts '+local.length);
+      for (const {id,title,harbour,orbit} of [...districtViews,...local]) {
+        if (harbour.walkName!==title || !harbourStart(...harbour.start))
+          throw Error('Missing local preset '+id);
+        __explore.jumpTo(id,{instant:true}); frame();
+        const before=cam.position.clone();
+        if(before.distanceTo(new T.Vector3(...orbit.pos))>.1) throw Error('Clamped '+id);
+        click('[data-mode="walk"]'); click('#walk-preset'); frame();
+        const p=cam.position.clone(), [x,z]=sceneToSurvey(p.x,p.z);
+        if (Math.hypot(x-harbour.start[0],z-harbour.start[1])>harbour.start[2]+.01)
+          throw Error('Distant walk preset '+id);
+        state.stick.z=1;
+        for(let n=0;n<12;n++) stepWalk(.025);
+        state.stick.z=0;
+        if(p.distanceTo(cam.position)<.5 || state.mode!=='walk') throw Error('Blocked start '+id);
+        click('[data-mode="orbit"]'); frame();
+        if(before.distanceTo(cam.position)>.05) throw Error('Lost camera at '+id);
+      }
+      __explore.jumpTo('tai-po-centre-bridge',{instant:true}); frame();
+      click('[data-mode="walk"]'); click('#walk-preset'); frame();
+      let steps=0, length=0;
+      function traverse(name,line,level) {
+        const eye=pose(line[0],level), next=eye.clone();
+        for(const [e,s] of line.slice(1)) {
+          const dest=pose([e,s],0), x=eye.x, z=eye.z;
+          const dist=Math.hypot(dest.x-x,dest.z-z), n=Math.ceil(dist/.071);
+          for(let i=1;i<=n;i++){
+            next.set(x+(dest.x-x)*i/n,eye.y,z+(dest.z-z)*i/n);
+            if(!tryWalk(eye,next))throw Error('Blocked '+name+' at '+sceneToSurvey(next.x,next.z));
+            steps++;
+          }
+          length+=dist/.55;
+        }
+        return (eye.y-walkEye(eye.x,eye.z))/.55;
+      }
+      function both(name,path,h,end) {
+        const last=traverse(name,path,h);
+        if(end!=null && Math.abs(last-end)>.3) throw Error('Wrong arrival level '+name+' '+last);
+        const returned=traverse(name,path.slice().reverse(),last);
+        if(Math.abs(h-returned)>.3) throw Error('Wrong return level '+name+' '+returned);
+      }
+      const decode=(row,unit=4,offset=0)=>{
+        let e=0,s=0;
+        const pts=[];
+        for(let i=offset;i<row.length;i+=2)pts.push([(e+=row[i])/unit,(s+=row[i+1])/unit]);
+        return pts;
+      };
+      const way=i=>decode(west.footways[i],4,1);
+      const span=i=>decode(west.spans[i]);
+      const fo=id=>decode(pak.walks.find(w=>w[0]===id)[3],10);
+      // Do not teleport between the bank paths, stairs and upper decks.
+      both('Centre stairs',[[-3619,-1784.85],[-3603.8,-1784.4],[-3603.9,-1779.7],[-3616,-1779.6],
+        [-3616,-1775],[-3599.5,-1775.1],[-3601,-1670.3],[-3589,-1670.3],[-3584.8,-1666],
+        [-3588.3,-1662.2],[-3591,-1661],[-3599,-1661],[-3601.1,-1657.2],[-3610.1,-1656.9]],4.12,4.12);
+      both('River stairs',[[-3600,-1760],[-3599.9,-1742.4],[-3615.7,-1742.2],[-3615.7,-1736.6],
+        [-3597.9,-1736.6],[-3597.7,-1739.3],[-3577,-1739.3]],10.3,4.12);
+      both('Pavement below',[[-3640,-1785],[-3620.6,-1784.9],[-3602.2,-1784.3],[-3560,-1784.8]],4.12,4.12);
+      both('Tai Po Tai Wo Road',[[-3650,-1765],[-3550,-1765]],4.2,4.2);
+      both('Upper lift doors',[[-3594.6,-1779.4],[-3599.4,-1779.7],[-3599.9,-1736.8],
+        [-3595.1,-1736.8],[-3599.9,-1736.8],[-3600.8,-1674],[-3595.7,-1674.1]],10.3,10.3);
+      both('West bank',[...data.townPaths[849][1].slice(3),[-3292.9,-1648.2],[-3237.8,-1609.8],
+        [-3233.1,-1603.9],[-3230.6,-1597.6]],4.12,4.12);
+      both('Kwong Fuk',[[-3061.4,-1588.5],[-3044.1,-1606.9],[-3000.5,-1668.8],[-2980.3,-1696.7]],4.12,4.12);
+      both('Lam Tsuen',[[-4034.9,-1771.3],[-4045.8,-1769.3],[-4050.4,-1765.8],[-4065.3,-1744.9],
+        [-4082.2,-1719.9],[-4089.8,-1710.5],[-4094,-1705.6],[-4093,-1701.3],...span(0),
+        [-4070.5,-1636.3],[-4069,-1633.1],[-4062.5,-1613.6],[-4061,-1607.4]],4.17,4.18);
+      both('Shan Tong east',[...way(447),...way(6),...span(2),...way(705)],4.12);
+      both('Shan Tong west',[...way(45),...way(791).reverse(),...span(3),[-3500,-798.5],[-3495.2,-789.4]],4.12);
+      both('Tai Po stadium',decode(west.lanes[559],4,1),4.14);
+      both('Fo Chun Road',fo(766467405),harbourFloor(...fo(766467405)[0]));
+      both('Fo Yin Road',[[331.2,502.6],[334.7,498.1],[343.2,488],[391.7,525.5],[490.8,602.7],
+        [496.7,602.6],[504,603.4],[511.4,605.4],[519.3,610.3],[501,634.4],[495,642.3],
+        ...fo(766467396).slice(9),[469.4,713.9],[465.6,719.1],[450.9,708.9],[405.6,769.2],
+        [393.5,785.3],[376,808.8]],.98);
+      both('Twin Bridges',[[853.2,3544.5],[855.4,3539.9],[858.9,3535.5],[860.8,3533.6],[858.1,3531],
+        [854.5,3527.5],[855.4,3526.9],[857.1,3524.9],[863.6,3517.8],[867,3513.7],
+        [873.7,3519.7],[1031.7,3656.8],[1034.2,3659],[1032.5,3661.2],[1030.3,3661.6],
+        [1025,3667.7],[1020.5,3672.7],[1019.6,3675.1],[862,3534.6],[860.8,3533.6],
+        [854.5,3527.5],[838.1,3513],[812.6,3490.8],[810.8,3489.2],[571.1,3279.8],
+        [562.1,3272.6],[560.2,3270.8]],13.94);
+      both('Ma On Shan riverside',[[1034.2,3659],[1038,3654.8],[1039.8,3649.2],[1057.4,3627.9],[1061.6,3622.8],
+        [1099.5,3580.7],[1196.8,3472],[1332.3,3321.7],[1347.6,3304.6],[1433.2,3208.8]],4.44);
+      both('Sha Tin riverside',[[-471.1,4796.1],[-444.2,4766.3],[-438.7,4767.5],[-434.2,4771.6],[-344.7,4851.2],
+        [-341.3,4854.4],[-339.4,4856.9],[-327.2,4868.9],[-318.7,4869.2],[-314.1,4863.9],
+        [111.9,4378.5],[115.5,4373.1],[133.2,4355.5],[137.7,4356.2],[142.9,4352],
+        [587.9,3845.7],[796.2,3607.4],[847.8,3550.4],[853.2,3544.5]],14.16);
+      both('Sports Institute',[[-473.9,4811.6],[-475.5,4808.4],[-477.6,4798.5],[-475.5,4792.2],[-448.6,4762.7],
+        [-446.9,4760.6],[-441.4,4758.2],[-419.4,4734.7],[-411.9,4721.7],[-389.6,4728.4],
+        [-384.6,4731.7],[-380.9,4739.5],[-378.8,4784.4],[-375.6,4790.7],[-369.3,4793.2],
+        [-300.2,4788.6],[-296.1,4785.2],[-295.1,4780.5],[-280.3,4788.1],[-261.9,4785.5],
+        [-238.3,4763.5],[-164.4,4682]],14.1);
+      both('Penfold Park',[[95,4157],[119,4161],[147,4148],[162,4128],[174,4090],
+        [172,4066],[179,4052],[187,4050],[209,4066],[215,4053],
+        [224,4048],[238,4046],[250,4028],[298,3972],[314,3965],
+        [327,3975]],14.05);
+      both('Tolo Highway',[[560.2,3270.8],[558.6,3261.3],[559.6,3257],[565.5,3246.8],[568.6,3241.9],
+        [568.5,3239.1],[578.2,3226.6],[581.7,3222.7],[578.1,3216.2],[578.6,3212.5],[580.3,3210.5],
+        [612.2,3177.2],[648.9,3142.5],[650.9,3140.7],[620.9,3112],[622.2,3110.5],[655.6,3069.3],[658.4,3064.9]],14.1,14.15);
+      both('Plover Cove passage',[[-3105.5,-1534.1],[-3100.3,-1529.2],[-3091.2,-1520.3],[-3082.2,-1519.6],
+        [-3050.5,-1489.6],[-3042.6,-1482.1],[-3039.4,-1479.4]],4.14,4.14);
+      both('Plover Cove Road',[[-3115.5,-1535.8],[-3104.3,-1524.9],[-3097,-1517.1],[-3050.7,-1473.3],[-3049.2,-1472]],4.2,4.2);
+      both('Pak Shek Kok Landing',[[402,533.5],[410,524.6],[443.5,550.6],[435.7,559.7]],harbourFloor(402,533.5));
+      return [steps,Math.round(length),local.length];
+    }""")
+    print('District walks passed', stats, 'steps, metres and local estate starts')
+    lift = '#passage-card button:first-child'
+    for e, s in [(-3594.6, -1779.4), (-3595.1, -1736.8), (-3595.7, -1674.1)]:
+        page.evaluate("""([e,s])=>{
+          const [x,z]=surveyToScene(e,s);
+          cam.position.set(x,10.3*.55+walkEye(x,z),z); frame();
+        }""", [e, s])
+        for label, h in [('Street level', 4.12), ('Footbridge', 10.3)]:
+            assert page.locator(lift).inner_text() == 'Lift to '+label
+            press(lift)
+            assert page.evaluate('h=>Math.abs(cam.position.y-(h+1.62)*.55)<.02', h)
+    press('[data-mode="orbit"]')
+    page.evaluate("__explore.jumpTo('cuhk-overview',{instant:true}); frame()")
+    print('Three Tai Po lift round trips passed')

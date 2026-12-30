@@ -10,9 +10,18 @@ and [Fu Shin Estate](?view=fu-shin). Tap a roof label to focus the estate.
 The same views open with `?view=tolo-harbour`, `?view=tai-po` and the other
 IDs in [harbour-views.js](harbour-views.js).
 
-Ground view uses the path triangles, the cycleway and the tower ramp. Where
-there is no mapped walk, including on the islands, the suggested start is
-explicitly Tai Po Waterfront Park. The visualisation does not establish
+**Places → Sha Tin and Tai Po walks** opens the [Twin Bridges](?view=twin-bridges),
+[Pak Shek Kok waterfront](?view=pak-shek-kok-east), [Tai Po Centre Footbridge](?view=tai-po-centre-bridge)
+and five other starts. Select **Ground view** and choose the named start
+or tap a path. The 21 estate views offer nearby outdoor starts. Where
+there is no mapped walk, including on the islands, the suggested start
+is Tai Po Waterfront Park. See [Sha Tin](SHA-TIN.md), [Pak Shek Kok](PAK-SHEK-KOK.md)
+and [western Tai Po](TAI-PO-WALKS.md) for route notes.
+
+Ground view follows the rendered triangles of mapped footways, local
+streets, cycleways, stairs and bridge decks. At stacked crossings it uses
+your current floor to distinguish the street and deck. Motorways and
+unmapped building interiors are outside the walking network. The visualisation does not establish
 public access, current closures or permission to walk on cycle tracks.
 Building directions and shuttle planning remain limited to CUHK.
 
@@ -127,11 +136,30 @@ geocoding request is needed when viewing it.
   The hillside at Fu Tip has changed since the LiDAR survey. Blend
   7NW4B and 7NW5A ground levels into building bases on a 30 m mesh
   and use the aerial vegetation pattern for hillside planting.
-* Use OSM footways, cycleways, playing surfaces and pools as town scenery.
-  The three river crossings follow the mapped spans. The covered walkway
-  at Tai Po Centre and the two open decks have estimated clearances.
-  The town paths and bridges outside the existing walking network are
-  visual context only. Ground view from an estate offers the park start.
+### Tai Po town and the Lam Tsuen River
+
+Coordinates follow the HK1980 transform below. Use the Lands Department
+aerials together with © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+for the geometry beneath roofs and tree canopy. Way and node IDs refer
+to OpenStreetMap.
+
+* At [Tai Po Centre](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856830/457154.png),
+  compare covered way 111523998, stairways 244056978, 244055716 and 547080890
+  and lift nodes 5742334468, 5742334472 and 5742334476 with
+  [the bridge model](tai-po-centre.js). Approach a lift landing and
+  select the other floor. The model uses 4.12 m at the pavement and
+  10.3 m at the deck. These are estimates, as are the stair risers,
+  columns, cladding and colours. The south stairs turn clear of the podium.
+* Compare the two open spans [east of the covered crossing](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856840/457157.png)
+  and [at Kwong Fuk](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856847/457157.png)
+  with ways 111523999, 111524000 and 610569006. The approaches use
+  190670641, 515657015 and 610587046. Deck heights and grades are approximate.
+* Under the [Plover Cove Road podium](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428422/228580.png)
+  follow ways 191342045, 605602390, 1074504366, 1074504367, 191342052,
+  193316169, 1454666468 and 1454666471. The road and footways pass
+  beneath the upper floors. [Tat Wan Road at Tai Po Market Station](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428415/228587.png)
+  uses 193316164 and 438006968. The extent of each opening under cover
+  is inferred from the centreline and roof outline.
 
 ### Tai Po sports facilities
 
@@ -150,7 +178,8 @@ geocoding request is needed when viewing it.
   the aerial. The water level depicts the swimming season. The stands,
   [slides](https://commons.wikimedia.org/wiki/File:TaiPoSwimmingPool_FunPool.jpg),
   colours, furniture, planting and parking layout are simplified. These
-  facilities and the surrounding footways are scenery outside Ground view.
+  facilities are scenery. The adjoining streets and paths and the stadium
+  running track are available in Ground view.
 
 * North of the stadium, compare the 141 smaller blocks around San Wai
   Tsai Road and Serenity Villa with Lands Department aerials at zooms
@@ -164,9 +193,9 @@ geocoding request is needed when viewing it.
 
 [District scenery](tolo-districts.js) uses a second
 [local survey](data/tolo-districts.json). It loads with the harbour and
-adds visual context outside the mapped walking network. The fixed East
-Rail tracks continue from Tai Po Market through Tai Wo. The train service,
-boarding locations and Ground view starts are unchanged.
+adds western Tai Po walking surfaces and outer district scenery. The fixed
+East Rail tracks continue from Tai Po Market through Tai Wo. Train service
+and boarding locations are unchanged.
 
 * The Lands Department layer above supplied 5,131 additional active block
   outlines. Retain larger blocks in the outer villages and smaller houses
@@ -204,7 +233,7 @@ boarding locations and Ground view starts are unchanged.
   `prune` identifies old tree indices displaced by mapped features.
 * Check [Yim Tin Tsai](?view=yim-tin-tsai),
   [Ma Shi Chau](?view=ma-shi-chau), [Tai Po Market](?view=tai-po-market),
-  [INNOPARK](?view=tai-po-innopark) and [Pak Shek Kok](?view=pak-shek-kok)
+  [INNOPARK](?view=tai-po-innopark) and [Pak Shek Kok](?view=pak-shek-kok-east)
   at desktop and phone widths. Return to the park after visiting the
   campus to confirm that the local vegetation and metalwork reappear.
 
@@ -242,3 +271,6 @@ levels, with the main waterfront platform around 4 m.
   clearances, ramp ascent and descent, language switching, camera limits,
   Ground view starts, return to map, all 21 estate anchors, their label
   visibility, language changes and river deck heights.
+  [District checks](tools/verify_harbour_walks.py) also exercise the
+  two directions of each test walk, all three lift round trips, starting
+  near each estate and returning to the original map camera.

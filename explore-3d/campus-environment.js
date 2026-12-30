@@ -1014,10 +1014,12 @@ function addPakShekKokGround(campusRoot, terrain, minX, maxX, minZ, shoreLimit) 
       // Keep the coastal apron below the promenade (0.32) and
       // provide room for the grass under the cycle racks and shelters.
       const targetY = lerp(inlandY, 0.12, coastT);
-      // Ease the old grass infill below the new Pak Shek Kok streets.
+      // The reclaimed estates east of the original cut have level gardens
+      // and pavements. Do not extrapolate the campus rim through them.
       const [east] = sceneToSurvey(x,z);
-      const join = 1-smoothstep(14, 45, east);
-      const y = lerp(lerp(rimY - 0.085, targetY, blend), .025, join);
+      const join = smoothstep(14,45,east);
+      const lawn = Math.min(.19,lerp(rimY - .085,targetY,blend));
+      const y = lerp(.025,lawn,join);
       const c = a.color.clone().lerp(b.color, u);
       c.lerp(green.clone().lerp(park, coastT), blend);
       positions.push(x, y, z);
