@@ -52,7 +52,10 @@ def verify_harbour_walks(page, press, mobile):
         if (Math.hypot(x-harbour.start[0],z-harbour.start[1])>harbour.start[2]+.01)
           throw Error('Distant walk preset '+id);
         state.stick.z=1;
-        for(let n=0;n<12;n++) stepWalk(.025);
+        const climb=id==='yuen-shin-park';
+        for(let n=0;n<(climb?160:12);n++) stepWalk(.025);
+        if(climb && (cam.position.y-p.y<2.4 || p.distanceTo(cam.position)<13.5))
+          throw Error('Yuen Shin preset stalled before the spiral crossing');
         state.stick.z=0;
         if(p.distanceTo(cam.position)<.5 || state.mode!=='walk') throw Error('Blocked start '+id);
         click('[data-mode="orbit"]'); frame();
@@ -91,11 +94,16 @@ def verify_harbour_walks(page, press, mobile):
       const span=i=>decode(west.spans[i]);
       const fo=id=>decode(pak.walks.find(w=>w[0]===id)[3],10);
       // Do not teleport between the bank paths, stairs and upper decks.
-      both('Centre stairs',[[-3619,-1784.85],[-3603.8,-1784.4],[-3603.9,-1779.7],[-3616,-1779.6],
-        [-3616,-1775],[-3599.5,-1775.1],[-3601,-1670.3],[-3589,-1670.3],[-3584.8,-1666],
+      both('Centre stairs',[[-3619,-1784.85],[-3603.8,-1784.4],[-3603.9,-1779.41],[-3615.77,-1779.41],
+        [-3615.77,-1775.26],[-3599.5,-1775.26],[-3601,-1670.3],[-3590,-1670.3],[-3584.8,-1666],
         [-3588.3,-1662.2],[-3591,-1661],[-3599,-1661],[-3601.1,-1657.2],[-3610.1,-1656.9]],4.12,4.12);
-      both('River stairs',[[-3600,-1760],[-3599.9,-1742.4],[-3615.7,-1742.2],[-3615.7,-1736.6],
-        [-3597.9,-1736.6],[-3597.7,-1739.3],[-3577,-1739.3]],10.3,4.12);
+      both('River stairs',[[-3600,-1760],[-3599.9,-1741.7],[-3615.77,-1741.7],[-3615.77,-1737.25],
+        [-3597.9,-1737.25],[-3597.7,-1739.3],[-3577,-1739.3]],10.3,4.12);
+      both('Centre riverbank',data.townPaths[535][1],4.12,4.57);
+      for(const z of [-1740.83,-1739.09]) {
+        both('Riverbank edge',[[-3610.7,z],[-3598,z]],4.12,4.65);
+      }
+      both('Middle lift approach',[[-3597.7,-1739.3],[-3597.9,-1737.25],[-3595.1,-1736.8]],4.65,4.65);
       both('Pavement below',[[-3640,-1785],[-3620.6,-1784.9],[-3602.2,-1784.3],[-3560,-1784.8]],4.12,4.12);
       both('Tai Po Tai Wo Road',[[-3650,-1765],[-3550,-1765]],4.2,4.2);
       both('Upper lift doors',[[-3594.6,-1779.4],[-3599.4,-1779.7],[-3599.9,-1736.8],
@@ -126,6 +134,7 @@ def verify_harbour_walks(page, press, mobile):
       both('Lookout steps north',[[-2962.5,-1697.4],[-2953.6,-1696],[-2947.7,-1694.1],[-2943.2,-1692.6],
         [-2938.2,-1690.8],[-2935.9,-1690.5],[-2932.4,-1688.9],[-2927.55,-1687.1],[-2924,-1685.8],
         [-2919.06,-1683.8],[-2917.7,-1683.1]],4.12,13.82);
+      both('Spiral crossing',[[-2935.9,-1688.5],[-2935.9,-1690.5]],8.8,8.8);
       both('Lookout arch',[[-2911.6,-1687.6],[-2911.26,-1683.84],[-2910.9,-1680.2]],13.82,13.82);
       both('Yuen Shin riverside',[...path(1351),...path(1359),...path(1445),[-2880,-1612.58],
         [-2878.63,-1610.05],[-2879.1,-1607.5],[-2880,-1605],[-2881,-1602.4],[-2860,-1595.94],
@@ -210,20 +219,54 @@ def verify_harbour_walks(page, press, mobile):
       // its ends, at the foot of the steps and the upper plaza.
       const penfold=(u,v)=>[-29.58+(57.95*u-48.99*v)/Math.hypot(57.95,48.99),
         3996.28+(48.99*u+57.95*v)/Math.hypot(57.95,48.99)];
+      const stairStart=harbourStart(-16.46,3971.42,2,15.16);
+      if(!stairStart || stairStart.ds<.7 || stairStart.de>-.6)
+        throw Error('Grandstand preset faces away from the stairs');
       both('Park stair lanes',[penfold(76,0),penfold(76,-1.2),penfold(102.8,-1.2),
         penfold(102.8,.85),penfold(76,.85)],9.96,9.96);
+      both('Grandstand stair lanes',[penfold(-7.78,-27.5),penfold(-7.78,-4),
+        penfold(-5.5,-4),penfold(-5.5,-27.5)],15.16,15.16);
+      // Sample more finely than a tread. Count distinct risers and
+      // reject a missing step, vertical jump or drop to a lower path.
+      function checkFlight(name,line,h,expected) {
+        let risers=0;
+        for(let j=1;j<line.length;j++) {
+          const [x,z]=line[j-1], dx=line[j][0]-x, dz=line[j][1]-z;
+          const n=Math.ceil(Math.hypot(dx,dz)/.05);
+          for(let k=1;k<=n;k++) {
+            const y=harbourFloor(x+dx*k/n,z+dz*k/n,h);
+            const rise=Math.abs(y-h);
+            if(!(rise<.18)) throw Error('Missing tread on '+name);
+            if(rise>.06) risers++;
+            h=y;
+          }
+        }
+        if(risers!==expected) throw Error(name+' has '+risers+' risers');
+      }
+      checkFlight('Northern return',[[-3604,-1775.26],[-3615.77,-1775.26],[-3615.77,-1779.41],[-3605.2,-1779.41]],10.3,48);
+      checkFlight('River return',[[-3604,-1741.7],[-3615.77,-1741.7],[-3615.77,-1737.25],[-3604.15,-1737.25]],10.3,48);
+      checkFlight('South steps',[[-3597.9,-1670.3],[-3590,-1670.3],[-3584.8,-1666],[-3588.3,-1662.2]],10.3,36);
+      checkFlight('Park lower flights',[[-2958.9,-1695.54],[-2954.4,-1694],[-2948.45,-1692.1],
+        [-2943.86,-1690.51],[-2938.9,-1688.8],[-2935.9,-1688.5]],4.24,28);
+      checkFlight('Grandstand steps',[penfold(-7.78,-26),penfold(-7.78,-5)],15.16,30);
+      checkFlight('Park entrance steps',[penfold(78,.85),penfold(91,.85)],9.96,27);
       // Check both access and exclusion. A route can pass along the
       // correct centreline even if a walker can cut through a handrail.
-      for(const [x,z,h] of [[-2951.03,-1694.075,5.59],[-4063.58,-1647.29,5.1],
-        [-4065.32,-1646.69,5.1],[-457.155,4782.513,14.16],[...penfold(93,-.44),12.66],
-        [...penfold(100,-.44),14.05],[...penfold(102,2.24),14.05]]) {
+      for(const [x,z,h] of [[-2951.03,-1694.075,6.11],[-2959.85,-1693.03,4.24],[-4063.58,-1647.29,5.1],
+        [-4065.32,-1646.69,5.1],[-457.155,4782.513,14.16],[...penfold(89,-.44),13.3],
+        [...penfold(94,-.44),14.05],[...penfold(96.4,2.24),14.05],[...penfold(-6.84,-23),14.3],
+        [...penfold(98,-2.1),14.05],[-4620.145,-1477.918,16.42],[-4618.775,-1478.202,16.42],
+        [-3610.5,-1773.9,9.29],[-3610,-1780.77,7.14],[-3609.4,-1735.89,7.005]]) {
         if(harbourFloor(x,z,h)!=null) throw Error('Walkable railing or gate post at '+[x,z]);
       }
       const start=harbourStart(-2951.03,-1694.075,2);
-      if(!start || Math.hypot(start.e+2951.03,start.s+1694.075)<.7 || Math.abs(start.h-5.59)>.17)
+      if(!start || Math.hypot(start.e+2951.03,start.s+1694.075)<.7 || Math.abs(start.h-6.11)>.17)
         throw Error('Start on the lookout divider');
-      for(const [x,z,h] of [[-2951.35,-1693.06,5.59],[-2950.72,-1695.08,5.59],[-4064.45,-1646.99,5.1],
-        [-458.27,4781.51,14.16],[-3602.22,-1765,4.2],[-3616.9,-1775.8,8.28],[-3616,-1775,8.28]]) {
+      for(const [x,z,h] of [[-2951.35,-1693.06,6.11],[-2950.72,-1695.08,6.11],[-4064.45,-1646.99,5.1],
+        [-458.27,4781.51,14.16],[-3602.22,-1765,4.2],[-3616.9,-1775.8,8.28],[-3616,-1775,8.28],
+        [-4619.46,-1478.06,16.42],[-4620.46,-1483.12,15.23],[-4618.69,-1474.5,17.23],
+        [-4086.71425,-1697.22160,5.32],[-4086.20558,-1698.86788,5.32],
+        [-3610.5,-1775.26,9.29],[-3610,-1779.41,7.14],[-3610.5,-1741.7,9.155],[-3609.4,-1737.25,7.005]]) {
         if(!(Math.abs(harbourFloor(x,z,h)-h)<.04)) throw Error('Lost stair or lower path at '+[x,z]);
       }
       both('Tunnel lift doors',[[-35.1,3992.72],[-33.71,3990.77],...tunnel,
@@ -307,8 +350,14 @@ def verify_harbour_walks(page, press, mobile):
             throw Error('Missed walk landing '+[e,s,h,cam.position.toArray()]);
         }
       }
-      roundTrip([[-16.48,3971.41,15.16],[-31.11,3989.05,9.96],[-29.58,3996.28,9.96],
-        [28.37,4045.27,9.96],[29.41,4046.15,9.96],[40.75,4055.46,12.66],
+      // Walk straight from the preset. A centreline snap used to face
+      // away from the divider and block the first descent.
+      const origin=cam.position.clone();
+      for(let j=0;j<32;j++) {stepWalk(.025);protectCamera()}
+      if(cam.position.y>origin.y-.55) throw Error('Preset missed the first flight');
+      cam.position.copy(origin);
+      roundTrip([[-16.05,3971.77,15.16],[-31.11,3989.05,9.96],[-29.58,3996.28,9.96],
+        [28.37,4045.27,9.96],[29.41,4046.15,9.96],[40.75,4055.46,14.05],
         [46.02,4060.19,14.05],[52.63,4066.13,14.07]]);
       // The same camera clamp runs on top of and below the Yuen Shin
       // road crossing, and on the raised shelf on the eastern river bank.
