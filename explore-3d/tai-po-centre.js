@@ -54,13 +54,51 @@ const north=[-3599.4,-1789.1], south=[-3601.1,-1664.4];
 const axis=z=>north[0]+(south[0]-north[0])*(z-north[1])/(south[1]-north[1]);
 const cream=0xf4eddd, stone=0xd9cbb0, edge=0xafa695, steel=0x303c42, windowBlue=0x69929c;
 
-export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing,approach}) {
+export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing,approach,guard}) {
   const box=(x,z,w,d,base,h,c)=>slab(deck,rectangle(x,z,w,d,0),base,base+h,c);
   const tube=(a,b,y,w,c)=>beam([a[0],y,a[1]],[b[0],y,b[1]],w,c);
   const post=(x,z,base,h,w,c)=>beam([x,base,z],[x,base+h,z],w,c);
   const link=(line,r,y)=>y==null ? approach(line,r,centrePavement,stone)
     : strip(deck,line,-r,r,()=>y,stone,true);
-  function run(a,b,y1,y2,r,steps,enter,leave) {
+  const r=1.13;
+  // Use the same foot line for pickets, cap and Ground view. Cap each
+  // section separately so it can follow a change of pitch on the pad.
+  function balustrade(a,b) {
+    const [x,z,h]=a, [e,s,k]=b, n=Math.ceil(Math.hypot(e-x,s-z)/.22);
+    guard(a,b);
+    for(const y of [.13,1.08]) beam([x,h+y,z],[e,k+y,s],.082,steel);
+    for(let j=0;j<n;j++) {
+      const t=j/n;
+      post(x+(e-x)*t,z+(s-z)*t,h+(k-h)*t,1.08,.037,steel);
+    }
+  }
+  // Trim the two flights to the common inside corner. The landing is
+  // level all the way to the outer corner, even on the oblique return.
+  function turn(a,b,c,h) {
+    const unit=(p,q)=>{
+      const x=q[0]-p[0], z=q[1]-p[1], len=Math.hypot(x,z);
+      return [x/len,z/len];
+    };
+    const [u,v]=unit(a,b), [x,z]=unit(b,c);
+    const cross=u*z-v*x, d=r*Math.abs(cross)/(1+u*x+v*z), side=Math.sign(cross)*r;
+    const entry=[b[0]-d*u,b[1]-d*v], exit=[b[0]+d*x,b[1]+d*z];
+    const inner=[entry[0]-v*side,entry[1]+u*side,h];
+    const left=[entry[0]+v*side,entry[1]-u*side,h];
+    const outer=[2*b[0]-inner[0],2*b[1]-inner[1],h];
+    const right=[exit[0]+z*side,exit[1]-x*side,h];
+    const pad=[inner,left,outer,right];
+    slab(deck,pad,-.35,0,stone,edge);
+    indexPath(pad,false);
+    slab(deck,pad,3.04,3.27,cream,edge);
+    deck.face(pad,3.025,cream);
+    balustrade(left,outer);
+    balustrade(outer,right);
+    post(outer[0],outer[1],h,3.08,.11,0xb04c37);
+    post(...b,3.92,h-4.19,.48,edge);
+    return {entry,exit};
+  }
+  function run(a,b,y1,y2) {
+    const steps=Math.ceil((y1-y2)/.166);
     const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
     const p=(t,u,h)=>[a[0]+dx*t-u*dz/len,a[1]+dz*t+u*dx/len,h];
     const span=(t,u,w,h,k)=>[p(t,-w,h),p(t,w,h),p(u,w,k),p(u,-w,k)];
@@ -80,15 +118,11 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
     slab(deck,roof,3.04,3.27,cream,edge);
     deck.face(roof,3.025,cream);
     for(const side of [-r,r]) {
-      // Stop the inner handrail and its posts at the edge of the next
-      // flight. A post at the corner itself would cross the walking line.
-      const start=enter*side>0 ? (r+.12)/len : 0;
-      const end=leave*side>0 ? 1-(r+.12)/len : 1;
-      for(const y of [.5,1.06]) girder(side,y,.085,steel,start,end);
+      balustrade(p(0,side,y1),p(1,side,y2));
       girder(side,3.03,.18,cream);
-      const count=Math.max(1,Math.ceil(len*(end-start)/2.7));
+      const count=Math.ceil(len/2.7);
       for(let j=0;j<=count;j++) {
-        const t=start+(end-start)*j/count;
+        const t=j/count;
         const [x,z,h]=p(t,side,y1+(y2-y1)*t);
         post(x,z,h,3.08,.11,0xb04c37);
       }
@@ -125,6 +159,7 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
           post(...portal(s),top,centreRoof(s)-top-.43,.17,0xb04c37);
         }
         for(let s=start+.28;s<end-.15;s+=.28) post(...portal(s),top,1.1,.034,steel);
+        guard([...portal(start),top],[...portal(end),top]);
         for(const y of [.14,1.1]) tube(portal(start),portal(end),top+y,.1,steel);
       }
       start=end+2.62;
@@ -151,26 +186,21 @@ export function centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing
     const start=[axis(a[1])+side*2.5,a[1]];
     link([a,start],1.16,top);
     const bend=i===2?6.75:h;
-    const turn=i===1?-1:1;
-    const steps=rise=>Math.ceil(rise/.166);
-    run(start,b,top,h,1.13,steps(top-h),0,turn);
-    run(b,c,h,bend,1.13,steps(h-bend),turn,turn);
-    // A second, short change in level connects the middle return
-    // flight to the riverbank beside the lift (route 160023754).
+    const first=turn(start,b,c,h), second=turn(b,c,d,bend);
+    run(start,first.entry,top,h);
+    run(first.exit,second.entry,h,bend);
+    // Set the last riser back from the street so the walker can
+    // turn onto the bank without having to cross a post or side rail.
+    const len=Math.hypot(c[0]-d[0],c[1]-d[1]);
+    const end=d.map((x,j)=>x+(c[j]-x)*1.06/len);
     if(i===1) {
       const foot=[-3604.83,-1736.6];
-      run(c,foot,bend,6,1.13,steps(bend-6),turn,0);
-      run(foot,d,6,pavement,1.13,steps(6-pavement),0,-1);
-    } else run(c,d,bend,pavement,1.13,steps(bend-pavement),turn,-1);
-    for(const [p,y] of [[b,h],[c,bend],[d,pavement]]) {
-      const square=rectangle(...p,2.25,2.25,0);
-      slab(deck,square,y-.35,y-.01,stone,edge);
-      landing(square,y);
-      if(p!==d) {
-        box(...p,2.55,2.55,y+3,.24,cream);
-        post(...p,3.92,y-4.19,.48,edge);
-      }
-    }
+      run(second.exit,foot,bend,6);
+      run(foot,end,6,pavement);
+    } else run(second.exit,end,bend,pavement);
+    const square=rectangle(...d,2.26,2.26,Math.atan2(d[1]-c[1],d[0]-c[0]));
+    slab(deck,square,pavement-.35,pavement-.01,stone,edge);
+    landing(square,pavement);
   });
   for(const {e,s,out,lower,cap} of lifts) {
     // Recess the cabin walls beyond the standing area. The middle

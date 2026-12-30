@@ -9,11 +9,12 @@ Open a view from **Places**, then select **Ground view**.
   Road and the pedestrian paths by the tennis courts.
 * [Lam Tsuen River Footbridge](?view=lam-tsuen-bridge) faces the south
   bank on Kwong Fuk Bridge. Walk across the open side, or turn into
-  the covered middle passage from either landing. To reach the lower
-  riverside walk, return to the Ting Kok Road side and take the stairs
-  just east of the landing.
-  Both banks have paths that continue beneath the bridge. Follow the
-  south bank upstream for the shaded ramp to the higher riverside walk.
+  the covered middle passage from either landing. The stairs on the
+  Ting Kok Road side lead to the lower north bank. On the opposite
+  side, turn left through the gap in the railing and follow the stairs
+  around the corner to Po Yick Lane. Both paths pass under the bridge.
+  Follow the south bank upstream for the shaded ramp or downstream for
+  the steps into Kwong Fuk Bridge Garden.
 * [Shan Tong Road Footbridge](?view=shan-tong-bridge) opens beside the
   vehicle crossing. The two footbridges follow opposite sides of the
   road. At the north landing, take the shaded bend towards Hiu Wan Road
@@ -126,6 +127,11 @@ the town mesh. These are model checks, not surveyed clearances.
   The screen, piers and deck thickness are approximate. No photograph
   resolves the sheltered turns under the highway. The grade beyond the
   sampled approaches blends back into the surrounding terrain.
+* The mapped riverside approaches on both banks continue on a slope.
+  No outdoor staircase in the pedestrian network crosses either bridge
+  mouth. The model adds edge rails to the raised bank sections and leaves
+  the turns and crossing entrances open. The exposed bank line guides
+  their placement. The trees obscure the exact rail ends and finish.
 
 ### Kwong Fuk Bridge
 
@@ -137,3 +143,45 @@ bare-earth heights rise from about 3.5 to 5.0 mPD over 30 m while the
 tree canopy reaches 15 mPD. Keep that relative rise from the model's
 4.12 m lower towpath to the 5.63 m upper landing. Tie the branches
 back to the existing paths on both sides of the shaded ramp.
+
+### Stairs and railings
+
+The [Lands Department pedestrian network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0)
+records `Location=1`, `FeatureType=12` and `PositionCertainty=1` for the
+14 staircase segments below. Use the plan positions, adjoining paths
+and changes in bare-earth height to place each flight. Tread counts,
+rail lengths, materials and post spacing are estimates. In Ground view
+each slab top supports a step. A rail blocks movement at its own height,
+leaving the path below a bridge open.
+
+* **Ting Kok Road** — route 160017476 ends about 4 m short of the lower
+  towpath. Tile 7NW9A falls from 6.47 to 3.46 mPD and briefly levels
+  near 5.1 mPD. The two modelled flights meet at a short landing.
+  Follow 160018062 across the level return to the north bank.
+* **Po Yick Lane** — 160018001 leaves the eastern edge of the bridge.
+  Stair 160017405 turns at (−4063.36, −1643.81). The bare-earth profile
+  climbs from 3.47 to 5.10 mPD by the turn and reaches 5.47 mPD on
+  the upper branch. Apply those proportions between the local 4.12 m
+  bank and 6.60 m deck. The [lane photograph](https://commons.wikimedia.org/wiki/File:Po_Yick_Lane_2024.jpg)
+  shows the shaded pavement and metal railing. It does not resolve the
+  individual treads.
+* **Kwong Fuk Bridge Garden** — 160017581 and 160018203 flank path
+  160017437. Stairs 160017446 and 160017960 join the eastern and
+  southern paths. The four drops on 7NW9A measure 0.57, 0.74, 0.84
+  and 0.85 m respectively. Match these local differences above the
+  existing paths. The [garden photograph](https://commons.wikimedia.org/wiki/File:Kwong_Fuk_Bridge_Garden_2024.jpg)
+  shows pale paving and dark rails beneath the trees.
+* **Kam Shan** — the long [shopfront stair](https://commons.wikimedia.org/wiki/File:Kam_Shan_Village.jpg)
+  rises behind the pavement beside [Kam Shan Road](https://commons.wikimedia.org/wiki/File:Kam_Shan_Road_2024.jpg).
+  Routes 160017158–9 run uphill to the path near (−4617, −1467).
+  The network rises from 6.82 to 12.92 mPD. The measured profile on
+  [CEDD tile 7NW8B](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NW8B%28e833n834,e834n834%29.zip)
+  rises from 6.82 through 10.00 to 12.91 mPD.
+  The existing hill mesh is higher here, so join its two footways at
+  about 13.89 and 18.87 local metres. Further east, short stairs
+  160017439, 160017339, 160018236, 160017997, 160018155 and 160017601
+  connect hillside paths and their branches. Use the grade
+  directions on tile 7NW9A and the heights of the paths on each side.
+  The [aerial view](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/17/107100/57145.png)
+  resolves the village and wooded slopes. Individual stair edges and
+  rail positions under the trees remain approximate.

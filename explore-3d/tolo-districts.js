@@ -47,6 +47,7 @@ const length=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 const direction=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
 const point=([x,z],y)=>({ x, y, z });
 const clamp=t=>Math.min(1,Math.max(0,t));
+const mix=(a,b,v)=>a+(b-a)*clamp(v);
 
 // Delta-coded pairs in metres, or quarter metres for streets and walls.
 function line(row,i=0,unit=1) {
@@ -179,7 +180,6 @@ export function shanTongGrade(x,z) {
   if(x<-3690 || x>-3350 || z<-895 || z>-630) return 4.2;
   const t=(x+3533.4)*.6035+(z+829.8)*.7974;
   const d=(x+3533.4)*.7974-(z+829.8)*.6035;
-  const mix=(a,b,v)=>a+(b-a)*clamp(v);
   // LandsD structure I35575336640206010, road surface 8.13–9.28 mPD.
   const deck=mix(6.8,7.86,t/40.75);
   if(t<18) {
@@ -271,11 +271,18 @@ function shanTongStructures(parent,{beam}) {
 const roadPaint=[0xcab891,0xab5147,0x73787a,0x565f65,0x4d5860,0x475059];
 const widths=[.8,1.55,1.98,2.84,3.65,5.7];
 
+// Kwong Fuk Bridge Garden. Four surveyed stair links join these short
+// footways at different levels. Fall back to the town grade at each end.
+const gardenGrades=new Map([
+  [survey.footways[91],[4.15,5.43]], [survey.footways[492],[4.86,4.86]],
+  [survey.footways[159],[4.12,4.96]], [survey.footways[494],[4.12,4.97]],
+]);
+
 // The western links share their deck triangles with Ground view. Keep
 // motorways and the outlying hillside trails outside the walking area.
 function districtRoad(deck,spec,{height,subdivide,indexPath}) {
   const kind=spec[0], w=widths[kind], drive=kind>=3;
-  const route=line(spec,1,.25);
+  const route=line(spec,1,.25), garden=gardenGrades.get(spec);
   const river=kind<=2 && route.some(([x,z])=>x>-3600 && x<-3415 && z>-888 && z<-705);
   const lam=kind===0 && route.some(([x,z])=>x>-4165 && x<-4092 && z>-1645 && z<-1616);
   if(kind===5) {
@@ -291,6 +298,7 @@ function districtRoad(deck,spec,{height,subdivide,indexPath}) {
     const rise=kind===5 ? 7.2*clamp((112-Math.hypot(x+4072,z+461))/85) : 0;
     const rim=p=>{
       const [e,s]=p;
+      if(garden) return point(p,mix(garden[0],garden[1],i/(road.length-1)));
       if(kind===5 && shanTongViaduct(e,s)>0)
         return point(p,4.46+shanTongViaduct(e,s));
       if(river && shanTongGrade(e,s)>4.2)
@@ -305,7 +313,7 @@ function districtRoad(deck,spec,{height,subdivide,indexPath}) {
       if (kind<5 && x>-4900 && x<-2920 && z>-2620 && z<-645 && level>2) {
         indexPath([a,b,c,d].map(p=>[p.x,p.z,p.y]));
       }
-      if ((river || lam) && Math.max(a.y,b.y,c.y,d.y)>4.18) {
+      if ((river || lam || garden) && Math.max(a.y,b.y,c.y,d.y)>4.18) {
         const foot=p=>({x:p.x,y:3.99,z:p.z});
         deck.quad(a,d,foot(d),foot(a),0xb9afa1);
         deck.quad(b,c,foot(c),foot(b),0xb9afa1);
@@ -588,11 +596,43 @@ function sampans(deck,{slab,beam}) {
 // Lam Tsuen River. Keep the lower towpaths walkable underneath both
 // bridges. A single list drives the paving, railings, panels and floor
 // triangles, including ascending and descending grades at path joins.
-function riverSpans(deck,{beam,along,indexPath,slab,subdivide}) {
+function riverSpans(deck,{beam,along,indexPath,slab,subdivide,height,guard:barrier}) {
   sampans(deck,{slab,beam});
   const at=([x,z,h],dy=0)=>[x,h+dy,z];
   const depth=.30;
-  function deckLine(r,half,colour,{guard=false,walls=false,edge=half-.22,railEnd=0,openSide=0}={}) {
+  const between=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t));
+  // Use identical rail extents for the mesh and the walking boundary.
+  function handrail(a,b,{bridge=false,metal=slate,endPost=true}={}) {
+    barrier(a,b);
+    for(const h of bridge?[.36,.68,1.1]:[.51,1.03])
+      beam(at(a,h),at(b,h),h===1.1 ? .12 : .074,bridge?chalk:metal);
+    const n=Math.max(1,Math.ceil(length(a,b)/2.5));
+    for(let j=0;j<n+(endPost?1:0);j++) {
+      const post=between(a,b,j/n);
+      beam(at(post),at(post,bridge?1.14:1.06),.091,metal);
+    }
+  }
+  // Each slab top is also a Ground view tread. Keep the nosing inside
+  // its tread so walking uphill never selects a suspended bottom face.
+  function flight(head,foot,w=.92,hillside=false) {
+    const n=Math.ceil((head[2]-foot[2])/.16), r=[head,foot];
+    const left=offset(r,-w),right=offset(r,w);
+    const metal=hillside?0x9ca6a9:slate;
+    for(const [a,b] of [left,right]) handrail([...a,head[2]],[...b,foot[2]],{metal});
+    const cross=t=>[between(...left,t),between(...right,t)];
+    for(let i=0;i<n;i++) {
+      const level=mix(head[2],foot[2],(i+.5)/n);
+      const [a,b]=cross(i/n),[d,c]=cross((i+1)/n);
+      const tread=[a,b,c,d];
+      // The hillside also slopes across the flight. Clear every corner
+      // so that turf cannot obscure one side of a tread.
+      const y=hillside?Math.max(level,...tread.map(p=>height(...p)+.035)):level;
+      slab(deck,tread,hillside?y-.68:3.99,y,hillside?0xaaa59e:0xd2cabc,hillside?0x827d74:0xa89d8b);
+      deck.face([...cross((i+.85)/n),c,d],y+.008,chalk);
+      indexPath(tread.map(p=>[...p,y]),true,true);
+    }
+  }
+  function deckLine(r,half,colour,{guard=false,walls=false,edge=half-.22,opening,openSide=0}={}) {
     const curve=offset(r,-half),other=offset(r,half);
     for(let i=1;i<r.length;i++) {
       const q=[[...curve[i-1],r[i-1][2]],[...other[i-1],r[i-1][2]],
@@ -607,20 +647,14 @@ function riverSpans(deck,{beam,along,indexPath,slab,subdivide}) {
         }));
       }
       for(const [a,b] of [[q[0],q[3]],[q[1],q[2]]]) {
-        const [x,z]=a;
         const upper=point(a,a[2]), end=point(b,b[2]);
         deck.quad(upper,end,point(b,walls?3.87:b[2]-depth),
           point(a,walls?3.87:a[2]-depth),0xb5a88e);
         if (!guard || (a===q[0]?-1:1)===openSide) continue;
-        // The last handrail post stands clear of the towpath below.
-        const tip=railEnd ? b.map((v,k)=>v+(a[k]-v)*railEnd/length(a,b)) : b;
-        for(const h of [.36,.68,1.1]) beam(at(a,h),at(tip,h),h===1.1 ? .12 : .062,chalk);
-        const n=Math.ceil(length(a,tip)/2.68);
-        if (i===r.length-1) beam(at(tip),at(tip,1.14),.095,slate);
-        for(let j=0;j<n;j++) {
-          const t=j/n,p=[x+(tip[0]-x)*t,z+(tip[1]-z)*t,a[2]+(tip[2]-a[2])*t];
-          beam(at(p),at(p,1.14),.095,slate);
-        }
+        // Leave an opening on both sides of the Po Yick Lane landing.
+        const cut=1.16/length(a,b);
+        handrail(i-1===opening?between(a,b,cut):a,i===opening?between(b,a,cut):b,
+          {bridge:true,endPost:i===opening || i===r.length-1});
       }
       if (!walls) deck.face(q.map(([x,z,y])=>[x,z,y-depth]),0,0xaca395);
     }
@@ -680,7 +714,7 @@ function riverSpans(deck,{beam,along,indexPath,slab,subdivide}) {
   const south=[[-4071.5,-1638.5,6.47],[-4070.5,-1636.3,6.28],[-4069,-1633.1,6.09],
     [-4062.5,-1613.6,4.16],[-4061,-1607.4,4.18]];
   const west=[[-4129.9,-1685.2,4.16],[-4128.6,-1682.9,4.16],[-4104,-1700.6,6.29],
-    [-4100.9,-1701.3,6.32],[-4096.2,-1701,6.56],[-4093,-1701.3,6.51],[-4087.2,-1701.7,6.52]];
+    [-4100.9,-1701.3,6.32],[-4096.2,-1701,6.56],[-4093,-1701.3,6.51],[-4087.82,-1702.1,6.52]];
   const cycleN=[[-4047.1,-1770.2,4.15],[-4059.8,-1756.5,4.16],[-4083.5,-1721.8,5.25],
     [-4089,-1714.8,5.66],[-4097.1,-1706.6,6.17],[-4098.9,-1704.2,6.24],
     [-4097.8,-1696.3,6.53],[-4096.5,-1692,6.72]];
@@ -700,13 +734,9 @@ function riverSpans(deck,{beam,along,indexPath,slab,subdivide}) {
       const rail=offset(run,side*width);
       for (let i=1;i<rail.length;i++) {
         const a=[...rail[i-1],run[i-1][2]], b=[...rail[i],run[i][2]];
-        const count=Math.ceil(length(a,b)/2.5);
-        for (const h of [.49,1.06]) beam(at(a,h),at(b,h),.09,slate);
-        for (let j=0;j<count;j++) {
-          const p=a.map((v,k)=>v+(b[k]-v)*j/count);
-          beam(at(p),at(p,1.09),.089,slate);
-        }
-        if (i===rail.length-1) beam(at(b),at(b,1.09),.089,slate);
+        // The short cycle link meets the west ramp diagonally.
+        handrail(run[0]===west[1] && i===1 ? between(a,b,1.25/length(a,b)):a,b,
+          {endPost:i===rail.length-1});
       }
     }
   }
@@ -717,7 +747,8 @@ function riverSpans(deck,{beam,along,indexPath,slab,subdivide}) {
     if(i>=2) way.splice(1,0,...[1,2,3].map(t=>[way[0][0]+t*(way[1][0]-way[0][0])/4,
       way[0][1]+t*(way[1][1]-way[0][1])/4]));
     const deckY=way.map(([x,z],j)=>[x,z,i<2?grade[i][j]:shanTongGrade(x,z)+.063]);
-    deckLine(deckY,half,i===1?0x616468:0xd8cbb4,{guard:true,edge:half-.29,openSide:i===0?-1:i===1?1:0});
+    deckLine(deckY,half,i===1?0x616468:0xd8cbb4,{guard:true,edge:half-.29,
+      openSide:i===0?-1:i===1?1:0,opening:i===0?4:undefined});
     if (!i) {
       const lamps=offset(way,half-.05);
       for (const j of [1,2,3]) {
@@ -736,16 +767,67 @@ function riverSpans(deck,{beam,along,indexPath,slab,subdivide}) {
     }
   });
 
-  // Beside the footbridge, stone steps join the paved lower walk
-  // running parallel to the water. The continuous stepping surface
-  // smooths the camera over the 16 individual treads.
-  const foot=[-4083.7,-1691.2,4.156], head=west.at(-1);
-  const steps=[head,foot],left=offset(steps,-.92),right=offset(steps,.92);
-  const p=(r,u)=>[r[0][0]+u*(r[1][0]-r[0][0]),r[0][1]+u*(r[1][1]-r[0][1])];
-  deckLine(steps,.92,0xa7a293,{walls:true,guard:true,edge:.76,railEnd:.86});
-  for(let i=0;i<16;i++) {
-    const u=i/16,v=(i+1)/16,h=head[2]+u*(foot[2]-head[2]);
-    slab(deck,[p(left,u),p(right,u),p(right,v),p(left,v)],h-.18,h+.02,i%2?0xd3cbbd:0xc8c3ba);
+  // Ting Kok Road (160017476). Match the shallow middle section and
+  // the flat return to the lower path on the bare-earth profile.
+  const mid=[-4086.68,-1698.71,5.32], tail=[-4086.24,-1697.38,5.32];
+  const foot=[-4085.36,-1694.77,4.14];
+  const head=[-4087.46,-1701.04,6.52];
+  deckLine([west.at(-1),head],.92,0xd2cabc,{walls:true});
+  flight(head,mid);
+  deckLine([mid,tail],.92,0xd2cabc,{guard:true,walls:true});
+  flight(tail,foot);
+  deckLine([foot,[-4084.76,-1692.87,4.13],[-4083.75,-1691.25,4.12]],.92,0xd2cabc,{walls:true});
+
+  // Po Yick Lane (160017405) turns a right angle before the steeper
+  // lower flight. Keep the inner corner clear for walking in both directions.
+  const turn=[-4063.36,-1643.81,6.09], upper=[-4069.67,-1641.72,6.6];
+  const base=[-4065.13,-1648.96,4.12];
+  const start=between(turn,upper,.16), finish=between(turn,base,.19);
+  start[2]=finish[2]=turn[2];
+  deckLine([[-4072.25,-1640.75,6.6],upper],.92,0xd2cabc,{walls:true});
+  const high=[-4067.75,-1642.36,6.09];
+  flight(upper,high);
+  deckLine([high,start,turn,finish],.92,0xd2cabc,{walls:true,guard:true});
+  flight(finish,base);
+  deckLine([base,[-4065.5,-1649.75,4.12]],.92,0xd2cabc,{walls:true});
+
+  // Four short flights between the garden paths and the lower bank.
+  const gardenEnd=(i,j)=>[...line(survey.footways[i],1,.25).at(j),
+    gardenGrades.get(survey.footways[i])?.at(j)??4.12];
+  for(const [from,to] of [[91,492],[159,493],[494,58]]) flight(gardenEnd(from,-1),gardenEnd(to,0),.8);
+  flight(gardenEnd(492,-1),[-4051.36,-1653.34,4.12],.8);
+  deckLine([[-4051.36,-1653.34,4.12],[-4051.87,-1654.46,4.12]],.8,0xd2cabc,{walls:true});
+
+  // Short outdoor flights above Kam Shan Road. Snap to the hillside
+  // footways on either side so the steps follow the local terrain mesh.
+  const hillEnd=(i,j)=>{
+    const p=line(survey.footways[i],1,.25).at(j);
+    return [...p,height(...p)+.115];
+  };
+  for(const [high,low] of [
+    [[298,0],[299,-1]], [[297,0],[296,-1]], [[294,0],[295,-1]],
+    [[293,0],[292,-1]], [[425,0],[426,-1]], [[276,0],[277,-1]],
+  ]) flight(hillEnd(...high),hillEnd(...low),.72,true);
+
+  // Kam Shan village shops (160017158–9). Keep the bottom of the rail
+  // above the busy pavement and the opposite dogleg clear for the turn.
+  const lower=[-4621.22,-1486.94], middle=[-4619.46,-1478.06], top=[-4617.25,-1467.89];
+  const villageLevel=([x,z])=>[x,z,height(x,z)+.16];
+  const villagePath=(a,b)=>deckLine([a,b],.8,0xaaa59e,{edge:.79});
+  const turnIn=villageLevel(between(middle,lower,.065)), turnOut=villageLevel(between(middle,top,.06));
+  villagePath(villageLevel([-4621.5,-1488.16]),villageLevel(lower));
+  flight(turnIn,villageLevel(lower),.8,true);
+  villagePath(turnIn,turnOut);
+  flight(villageLevel(top),turnOut,.8,true);
+  villagePath(villageLevel(top),hillEnd(391,-1));
+
+  // Shan Tong. Guard the river side of both raised paths, leaving
+  // clear gaps at the Hiu Wan turn and the southern crossing.
+  for(const i of [98,768]) {
+    const route=line(survey.footways[i],1,.25);
+    const r=subdivide(i===98?route:route.slice(-3,-1),2);
+    const rail=offset(r,-.8).map(([x,z])=>[x,z,shanTongGrade(x,z)+.063]);
+    for(let j=2;j<rail.length-1;j++) handrail(rail[j-1],rail[j],{endPost:j===rail.length-2});
   }
   // North landing. The traffic island is between the two signal
   // crossings. Join the shaded return on Hiu Wan Road at its bend.
@@ -1206,6 +1288,8 @@ export function districtPlanting(plants,coast,height,along,beam) {
       if(x===-3554 && z===-824) x-=4;
       if(x===-3555 && z===-832) x-=2;
       if(x===-3548 && z===-831) z-=2;
+      // Clear the turning landing of the Po Yick Lane staircase.
+      if(x===-4063 && z===-1642) x+=2;
       const y=height(x,z);
       if (!y) continue;
       const i=plants.length;

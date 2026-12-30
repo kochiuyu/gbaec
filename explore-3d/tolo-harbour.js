@@ -174,9 +174,36 @@ const cellKey = (x,z) => Math.floor(x/16)*4096 + Math.floor(z/16);
 // The Sha Tin relief arrives after the northern meshes. Add its rendered
 // decks to this same index so a walk can continue onto the Ma On Shan bank.
 let southernHeight;
-export function registerSouthernWalks(quads,height,belowGround) {
+export function registerSouthernWalks(quads,height,belowGround,guards) {
+  for (const segment of guards) guard(...segment);
   southernHeight=height;
   for (const quad of quads) indexPath(quad,!belowGround?.has(quad));
+}
+
+// Rails are thin enough to step across between frames. Index a narrow
+// buffer at walking height, using the same endpoints as the visible rail.
+// The pavement beneath an overpass must stay open.
+const barriers=new Map();
+function guard([x,z,h],[e,s,k],radius=.18) {
+  const dx=e-x, dz=s-z, length2=dx*dx+dz*dz;
+  if (!length2) return;
+  const rail={x,z,h,dx,dz,dh:k-h,length2,r2:radius*radius};
+  for(let i=Math.floor((Math.min(x,e)-radius)/16);i<=Math.floor((Math.max(x,e)+radius)/16);i++) {
+    for(let j=Math.floor((Math.min(z,s)-radius)/16);j<=Math.floor((Math.max(z,s)+radius)/16);j++) {
+      const key=i*4096+j;
+      if(!barriers.has(key)) barriers.set(key,[]);
+      barriers.get(key).push(rail);
+    }
+  }
+}
+
+function clearFloor(x,z,height) {
+  const rails=barriers.get(cellKey(x,z));
+  if(rails) for(const r of rails) {
+    const u=x-r.x, v=z-r.z, t=clamp((u*r.dx+v*r.dz)/r.length2,0,1);
+    if(Math.abs(height-r.h-t*r.dh)<1 && (u-t*r.dx)**2+(v-t*r.dz)**2<r.r2) return;
+  }
+  return height;
 }
 
 function indexPath(r, pickable=true, tread=false) {
@@ -230,10 +257,10 @@ export function harbourFloor(x,z,feet) {
     // The first flight at Ma On Shan Plaza runs over the pavement.
     // Step up at its foot, then follow the nosings instead of the path
     // beneath. Keep a walker under the upper deck on the lower level.
-    if (feet!=null && Math.abs(level-feet)<.3 && (nosings.has(quad) || (x>2500 && a[2]!==d[2]))) return level;
+    if (feet!=null && Math.abs(level-feet)<.3 && (nosings.has(quad) || (x>2500 && a[2]!==d[2]))) return clearFloor(x,z,level);
     if (h==null || (feet==null || terrace ? level>h : Math.abs(level-feet)<Math.abs(h-feet))) h=level;
   }
-  if (h!=null) return z>3000 && x<1550 ? h : Math.max(h,harbourHeight(x,z));
+  if (h!=null) return clearFloor(x,z,z>3000 && x<1550 ? h : Math.max(h,harbourHeight(x,z)));
 }
 
 // Pick the uppermost visible deck along the pointer ray, before the
@@ -720,7 +747,7 @@ function townscape(deck,beam) {
     strip(deck,rise ? subdivide(r,2) : r,-w,w,grade,cycleway ? 0xad5143 : 0xe4d5bc,true);
   }
   drawGrid(deck,hillGrid,-2970,-1742,4,0x659952);
-  yuenShinPark(deck,beam,data.townPaths,indexPath);
+  yuenShinPark(deck,beam,data.townPaths,indexPath,guard);
   // The Plover Cove Road through lanes and both pedestrian passages
   // continue under the podium between the previously clipped road ends.
   for(const line of [
@@ -743,7 +770,7 @@ function townscape(deck,beam) {
     beam([x,3.95,z],[x,8.85,z],.57,0xbdb5a6);
   }
   const landing=(ring,y)=>indexPath(ring.map(([x,z])=>[x,z,y]),false);
-  centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing,approach});
+  centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing,approach,guard});
   approach([[-3602.2,-1784.3],[-3601.1,-1784.3]],1.2,centrePavement,paving);
   // The west span extends beyond the clipped bank paths at both ends.
   for (const line of [
@@ -1059,7 +1086,7 @@ function cycleways(deck,beam) {
   lane(spur,1.65,1.89,(x,z)=>4.34+rise(x,z));
   // The bridge has its own cycle deck. Only the approach is separate.
   lane(subdivide(kwongFuk.slice(1),2),1.65,1.89,bank,null,true);
-  riversideBank(deck,data.underpass,river,bank,indexPath);
+  riversideBank(deck,data.underpass,river,bank,indexPath,beam,guard);
   // Leave the branch mouth open. Continue the outside barrier along the
   // spur, turning the inside barrier back onto the park approach.
   const crossing=line.filter(([x,z])=>x<-2768 && z<-1341);
@@ -1080,7 +1107,17 @@ function cycleways(deck,beam) {
     deck.face(quad,0,0xe3d5be);
     indexPath(quad);
   }
-  const stairMouth=(x,z)=>x<-2820 && Math.abs(z+1462)<3.3;
+  // Split only the two parapet spans at the landing. Dropping whole
+  // 5 m panels on either side left the adjacent deck unguarded.
+  const stairMouth=(x,z)=>x<-2820 && Math.abs(z+1461.9)<1.39;
+  for(const s of [-1463.3,-1460.5]) {
+    const i=foot.findIndex(([x,z],j)=>j && x<-2820 && (z-s)*(foot[j-1][1]-s)<0);
+    if(i<1) continue;
+    const [x,z]=foot[i-1], [e,t]=foot[i];
+    const a=x+(e-x)*(s-z)/(t-z), h=track(a,s);
+    foot.splice(i,0,[a,s]);
+    beam([a,h-.09,s],[a,h+1.12,s],.095,steel);
+  }
   const west=offset(crossing,2.32), outer=offset(spur,1.8), inner=offset(spur,-1.8);
   const edges=[
     foot,
@@ -1093,10 +1130,11 @@ function cycleways(deck,beam) {
   for (const edge of edges) {
     for (let i=1;i<edge.length;i++) {
       const [x,z]=edge[i-1], [e,s]=edge[i];
-      if(edge===foot && (stairMouth(x,z)||stairMouth(e,s))) continue;
+      if(edge===foot && stairMouth((x+e)/2,(z+s)/2)) continue;
       if(atMouth(x,z) || atMouth(e,s) || atMouth((x+e)/2,(z+s)/2)) continue;
       const a=track(x,z), b=track(e,s);
       if (Math.max(a,b)<4.36) continue;
+      if(edge===foot && Math.abs((s+z)/2+1462)<20) guard([x,z,a],[e,s,b]);
       if ((s+z)/2<-1603 || (s+z)/2>-1500)
         deck.panel([x,z,a],[e,s,b],-3.4,-.15,0xa49d93);
       beam([x,a-.38,z],[e,b-.38,s],.62,0x9f998e);
@@ -1408,14 +1446,33 @@ function garden(deck,beam) {
     const surface=(x,z)=>tower?Math.max(7.63-3.37*clamp((Math.hypot(x+2514,z+1661)-37)/21),harbourHeight(x,z)+.22)
       :Math.max(x>-1205 ? 4 : 0,harbourHeight(x,z))+(bridge ? .52 : .21);
     strip(deck,line,-half,half,surface,bridge?0xb88d60:formal?0xbb5750:paving,true);
+    if(tower) {
+      // Transverse timber joints, running across the sloping approach.
+      along(line,.44,(x,z,a)=>{
+        const p=localFrame(x,z,a);
+        const seam=[p(0,-half),p(.024,-half),p(.024,half),p(0,half)];
+        deck.face(seam.map(([e,s])=>[e,s,surface(e,s)]),.012,0x916d50);
+      });
+    }
     if (bridge) for (const side of [-1,1]) {
       const rail=offset(line,side*half);
       for (let i=1;i<rail.length;i++) {
-        const [x,z]=rail[i-1], [a,b]=rail[i];
-        beam([x,surface(x,z)+1,z],[a,surface(a,b)+1,b],.095,cream);
-        beam([x,surface(x,z)-.15,z],[a,surface(a,b)-.15,b],.32,steel);
+        const [x,z]=rail[i-1], [a,b]=rail[i], h=surface(x,z), k=surface(a,b);
+        beam([x,h-.15,z],[a,k-.15,b],.32,steel);
+        // The helical ramp joins the southwest edge of the bridge.
+        if(tower && side<0 && i>=2 && i<=3) continue;
+        beam([x,h+1,z],[a,k+1,b],.095,cream);
+        if(tower) {
+          guard([x,z,h],[a,b,k]);
+          beam([x,h+.12,z],[a,k+.12,b],.067,steel);
+          const n=Math.ceil(Math.hypot(x-a,z-b)/.18);
+          for(let j=0;j<n;j++) {
+            const t=j/n, e=x+(a-x)*t, s=z+(b-z)*t, y=h+(k-h)*t;
+            beam([e,y+.09,s],[e,y+1,s],j===0?.088:.023,steel);
+          }
+        }
       }
-      along(rail,2.6,(e,s)=>beam([e,surface(e,s)-.17,s],[e,surface(e,s)+1,s],.09,cream));
+      if(!tower) along(rail,2.6,(e,s)=>beam([e,surface(e,s)-.17,s],[e,surface(e,s)+1,s],.09,cream));
     }
   }
   for (const r of data.jog) {
@@ -1486,9 +1543,13 @@ function lookout(deck,beam) {
     slab(deck,turn,-.43,0,0xe7daae,0x9d7043);
     indexPath(turn,false);
     for (const r of [0,3.25]) {
+      beam(edge(i,r,-.45),edge(i+1,r,-.45),.19,cream);
+      // Leave the bridge entry and summit landing open for the turn.
+      if((i<2 && r===0) || (i>=steps-2 && r>0)) continue;
+      guard(plan(edge(i,r)),plan(edge(i+1,r)));
       beam(edge(i,r,1.08),edge(i+1,r,1.08),.1,cream);
       beam(edge(i,r),edge(i,r,1.08),.072,steel);
-      beam(edge(i,r,-.45),edge(i+1,r,-.45),.19,cream);
+      for(const y of [.19,.47,.75]) beam(edge(i,r,y),edge(i+1,r,y),.041,steel);
     }
     if (i>0 && i%6===0) {
       const [e,h,s]=edge(i,2.25);
@@ -1517,9 +1578,10 @@ function lookout(deck,beam) {
   }
   for (const t of [.54,.81]) {
     const e=-2510+36*t,s=-1655+37*t;
+    beam([e-2.14,13,s+2.14],[e+2.14,13,s-2.14],.34,cream);
     for (const side of [-1,1]) {
       const a=e+side*2.14,b=s-side*2.14;
-      beam([a,5.5,b],[a,14,b],.19,cream);
+      beam([a,5.5,b],[a,14,b],.29,0x926e4b);
       for (const d of [-7,7]) beam([a,13.9,b],[a+d,7.68,b+d],.08,cream);
     }
   }
@@ -1673,6 +1735,7 @@ function sail(deck,beam,x,z,yaw,size) {
 export function* northHarbourSteps(parent,project,scale) {
   walks.clear();
   pavement.clear();
+  barriers.clear();
   // Underground floors support walking but are hidden from aerial picking.
   for (const quad of townWalks) indexPath(quad,quad[0][2]>=4);
   for (const quad of stationWalks) indexPath(quad,false);
@@ -1715,7 +1778,7 @@ export function* northHarbourSteps(parent,project,scale) {
   lookout(landscape,beam);
   yield;
   yield* drawDistricts(district,{
-    height:harbourHeight, beam, slab, along, subdivide, strip, inside, indexPath,
+    height:harbourHeight, beam, slab, along, subdivide, strip, inside, indexPath, guard,
     blocks:data.blocks, piers:data.piers,
   });
   yield* landscaping(district,landscape,beam);
