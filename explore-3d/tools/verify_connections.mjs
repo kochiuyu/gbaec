@@ -8,7 +8,9 @@ import { campusAsphalt } from '../campus-asphalt.js';
 import { placeId } from '../building-planner.js';
 import { entranceChoices } from '../building-entrances.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
-import { NA_UC_EXCLUSIONS, sceneToSurvey, surveyToScene } from '../landmarks/na-uc-colleges.js';
+import { naPavilionBlocked, naPavilionY } from '../landmarks/na-pavilion.js';
+import { naGroundsBlocked } from '../landmarks/na-grounds.js';
+import { createNaUcLandmarks, NEW_ASIA_BUILDINGS, NA_UC_EXCLUSIONS, sceneToSurvey, surveyToScene } from '../landmarks/na-uc-colleges.js';
 import harbour from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
 import paths from '../data/cuhk-pedestrian.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
@@ -196,6 +198,37 @@ for (const [id, count,, mesh] of group.userData.connections.features) {
 }
 assert.equal(walls.size, 0, 'Missing building sills');
 console.log('PASS college turn and threshold winding');
+
+// Use the rendered terrace triangles and the same collision masks as
+// Ground view. The former selection box hid the entire pavilion floor.
+{
+  const terrain = (x,z) => 60 - .04*x + .02*(z + 500);
+  const college = createNaUcLandmarks(THREE,{ getGroundY: terrain });
+  const floors = createSurfaces(terrain);
+  indexLandings(college,floors);
+  const endpoint = name => graph.nodes[graph.access['place-' + name]];
+  const underGlass = endpoint('Pavilion of Harmony');
+  assert(!naPavilionBlocked(...underGlass));
+  assert(naPavilionBlocked(561,1516) && naPavilionBlocked(568,1519));
+  for (const point of [underGlass,[555.7,1522.6]]) {
+    const [x,z] = surveyToScene(...point);
+    assert(Math.abs(floors.height(x,z,Infinity,'terrace') - naPavilionY(terrain)) < .001);
+  }
+  assert(!naGroundsBlocked(...endpoint('New Asia Amphitheatre')));
+  assert(naGroundsBlocked(427,1604.5));
+  const clock = directory.places.find(p => p.landmark === 'na-clock');
+  const [e,s] = endpoint(clock.name);
+  assert(Math.hypot(e - clock.survey[0],s - clock.survey[1]) < 5);
+  assert.equal(NEW_ASIA_BUILDINGS.length,10);
+  for (const {id,ring} of NEW_ASIA_BUILDINGS) {
+    const name = id === 'leung-hung-kee-staff-student-centre' ? 'leung-hung-kee' : id;
+    const models = college.getObjectsByProperty('name',name);
+    assert.equal(models.length,1,id);
+    assert.deepEqual(models[0].userData.ring,ring,id);
+  }
+  console.log('PASS New Asia buildings, clock approach, stage and pool deck');
+}
+
 // A sloping site must not lift Ho Tim's roof by the full uphill rise.
 const chungChi = createChungChiAcademicLandmarks(THREE, {
   getGroundY: x => 6.3 - (x + 150) * .105,

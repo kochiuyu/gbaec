@@ -25,14 +25,16 @@ import { addStopCanopies } from './landmarks/stop-canopies.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
-import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=6';
-import { createNaUcLandmarks } from './landmarks/na-uc-colleges.js';
+import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=7';
+import { createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS } from './landmarks/na-uc-colleges.js';
+import { naGroundsBlocked } from './landmarks/na-grounds.js';
+import { naPavilionBlocked, naPavilionY } from './landmarks/na-pavilion.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=8';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=27';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=9';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=28';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -44,7 +46,6 @@ import {
 import { LOWER_CAMPUS_EXCLUSIONS, YIA_WEST_BASE, ARCHITECTURE_BASE } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
-import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import {
   SHAW_WEST_EXCLUSIONS,
   MORNINGSIDE_BASES,
@@ -104,6 +105,8 @@ function ringAreaM2(ring) {
   return Math.abs(a) * 0.5;
 }
 
+const newAsiaSites = new Set(['cuhk-harmony', 'cuhk-amphitheatre', 'cuhk-new-asia-clock', 'cuhk-new-asia-water-tower']);
+
 function collectRoadClearanceRings() {
   const rings = [];
   const push = (id, ring, opts = {}) => {
@@ -129,6 +132,9 @@ function collectRoadClearanceRings() {
     'cuhk-university-residence-no-15': [95, 301],
   };
   for (const b of HARBOUR_EXTERIOR_DATA.buildings || []) {
+    // The New Asia points of interest have approximate selection boxes,
+    // not building walls. The actual pool, clock and stands block walking.
+    if (newAsiaSites.has(b.id)) continue;
     // The custom gallery at Lee Woo Sing spans the entrance drive.
     if (b.id === 'cuhk-lee-woo-sing') continue;
     // Use the roofs and raised terraces for pedestrian clearance. A
@@ -139,7 +145,7 @@ function collectRoadClearanceRings() {
     push(b.id, b.roofSurvey, {
       // The amphitheatre is open. YIA, Architecture and the Hyatt have recessed ground floors.
       // Their walls and columns still participate in mesh collision.
-      blocksWalks: !['cuhk-health-centre', 'cuhk-amphitheatre', 'cuhk-yasumoto', 'cuhk-architecture', 'cuhk-hyatt-sha-tin'].includes(b.id),
+      blocksWalks: !['cuhk-health-centre', 'cuhk-yasumoto', 'cuhk-architecture', 'cuhk-hyatt-sha-tin'].includes(b.id),
       replaces: medicalWing ? [173, 274] : surveyCopies[b.id],
     });
   }
@@ -314,6 +320,7 @@ const SCENIC_PRESET_IDS = [
   'chungchi',
   'mall',
   'new-asia',
+  'harmony',
   'sports',
   'science-park',
   'tolo-cycle',
@@ -446,14 +453,23 @@ const CAMPUS_WAYPOINTS = [
   {
     id: 'new-asia',
     kicker: 'Scenic',
-    title: 'New Asia & Pavilion of Harmony',
+    title: 'New Asia College',
     help: 'New Asia College hillside, water tower, and Pavilion of Harmony.',
     scene: 'route',
     t: 0.7,
     campus: true,
     scenic: true,
-    orbit: { pos: [-18, 124, -398], look: [-98, 72, -492], fov: 46 },
+    orbit: { pos: [85, 181, -536], look: [-71, 70, -492], fov: 44 },
     walk: { pos: [-78, 78, -468], look: [-108, 74, -498] },
+  },
+  {
+    id: 'harmony',
+    kicker: 'Scenic',
+    title: 'Pavilion of Harmony',
+    help: 'Look across the reflecting pool towards Tolo Harbour.',
+    scene: 'route', t: .7, campus: true, scenic: true,
+    // Stay west of Chih Hsing Hall. Its north wing rises above the pool.
+    orbit: { pos: [-43.45,75,-496.7], look: [-41.5,64.2,-506.6], fov: 45 },
   },
   {
     id: 'united-shaw',
@@ -1243,7 +1259,7 @@ function campusJumpId(id) {
     rrs: 'science-eng',
     'lady-shaw': 'science-eng',
     mmw: 'science-eng',
-    harmony: 'new-asia',
+    harmony: 'harmony',
     'new-asia-water-tower': 'new-asia',
     'united-water-tower': 'united-shaw',
     chungchi: 'chungchi',
@@ -1479,7 +1495,10 @@ function focusBuilding(place, query) {
   setDrawer(false);
   if (state.shuttleOn) setShuttle(false);
   state.mode = 'orbit';
-  jumpTo('cuhk-overview', { instant: true });
+  // Reuse the landmark camera and walking preset while keeping the
+  // directory's photo, name and directions on the same selection.
+  const landmarkView = place.landmark === 'harmony' || place.landmark === 'na-clock';
+  jumpTo(landmarkView ? place.landmark : 'cuhk-overview', { instant: true });
   if (!state.labelsOn) els.labelsBtn.click();
   let btn = buildingButtons.get(place);
   if (place.parkingId) {
@@ -1506,9 +1525,21 @@ function focusBuilding(place, query) {
   const [x, y, z] = btn.dataset.pos.split(',').map(Number);
   const distance = place.parkingId ? 53 : runtime.camera.aspect < 1 ? 74 : 56;
   const look = [x, Math.min(y, 90), z];
-  // Approach Yasumoto from the bus stop so the staircase and atrium
-  // face the viewer. The default southeast view shows the service core.
-  if (place.landmark === 'yia') {
+  if (landmarkView) {
+    // Frame the selected roof pin above the photo card. The scenic
+    // presets can use a closer crop without the card on screen.
+    const clock = place.landmark === 'na-clock';
+    setCameraPose({
+      pos: clock ? [x+11,y+3,z+11] : [x+2,y+9,z+13],
+      look: [x+(clock ? 0 : 3), y-2.6, z], fov: 46,
+      portrait: {
+        pos: clock ? [x+12,y+4,z+12] : [x+2,y+11,z+16],
+        look: [x+(clock ? 0 : 2.5),y-3.5,z], fov: 54,
+      },
+    });
+  } else if (place.landmark === 'yia') {
+    // Approach Yasumoto from the bus stop so the staircase and atrium
+    // face the viewer. The default southeast view shows the service core.
     const view = waypointById('yia').orbit;
     // Leave space between the map controls and the bottom detail card
     // for both the selected roof label and the entrance on tall screens.
@@ -1671,7 +1702,8 @@ function buildCampusLabels() {
     const y = place.roofY != null ? place.roofY + 0.75 : campusRoot.userData.getGroundY(x, z) + place.lift;
     const existing = merged.find(label => label.place === place);
     if (existing) {
-      existing.pos = [x, y, z];
+      // Art labels already point to the crown of the rendered work.
+      if (!isOutdoorArt(existing.id)) existing.pos = [x, y, z];
     } else {
       merged.push({
         id: 'building-' + (place.id || place.name), place, pos: [x, y, z],
@@ -1982,6 +2014,9 @@ function jumpTo(id, { instant = false } = {}) {
       // the valley visible together at the height of the bungalow roofs.
       pose.fitWidth = 144;
       pose.portrait = { pos: [-36, 100, 246], look: [-96, 12, 150], fov: 62 };
+    } else if (wp.id === 'new-asia') {
+      pose.fitWidth = 151;
+      pose.portrait = { pos: [92, 259, -508], look: [-76, 70, -491], fov: 59 };
     } else if (wp.id === 'overview') {
       // Align the station-to-CYT axis with the tall screen and reduce the
       // medical centre roof in the foreground without losing the east side.
@@ -2004,7 +2039,7 @@ function jumpTo(id, { instant = false } = {}) {
     // Raise orbit limits before placing the camera so a jump out of Room 928
     // is not clamped by the interior maxDistance left from the corridor.
     configureOrbit();
-    if (useWalk && wp.walk?.pos && !wp.art) {
+    if (useWalk && wp.walk?.pos && !wp.art && !wp.walk.onDeck) {
       const [x,,z] = pose.pos;
       const start = nearestPath(x, z, surveyToScene, groundPose, hillsideStreets);
       if (start) setCameraPose(start, { updateControls: false });
@@ -2835,7 +2870,7 @@ async function boot() {
     readMap('./scene/lae-cyt-footprint.json'), readMap('./data/cuhk-campus.json'),
     readMap('./data/cuhk-osm-roads.json'), readMap('./data/cuhk-routes.json?legs=4'),
     readMap('./data/tolo-coastline.json'),
-    viewId && !ALL_WAYPOINTS.some(wp => wp.id === viewId) ? loadWaterfront() : null,
+    viewId && !isOutdoorArt(viewId) && !ALL_WAYPOINTS.some(wp => wp.id === viewId) ? loadWaterfront() : null,
   ]);
   await loading(3, 'Preparing University Station and Cheng Yu Tung Building');
   await init(foot, els.viewport);
@@ -2880,7 +2915,12 @@ async function boot() {
     railway = createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
   }
   const routeView = ALL_WAYPOINTS.find(wp => wp.id === viewId && wp.scene === 'route');
-  jumpTo(requested?.id || routeView?.id || 'overview', { instant: true });
+  // Art cameras are registered after the walk surfaces are ready. Show
+  // the college during loading and keep any camera move the visitor makes.
+  const pendingArt = isOutdoorArt(viewId);
+  const initialId = requested?.id || routeView?.id || (viewId === 'na-clock' ? 'new-asia' : 'overview');
+  jumpTo(initialId, { instant: true });
+  const initialCamera = pendingArt && runtime.camera.position.clone();
   const roads = createCampusRoadsSteps(THREE, {
     campusData,
     routesData,
@@ -2934,7 +2974,7 @@ async function boot() {
   apron.updateMatrix();
   surfaces.add(apron.geometry.clone().applyMatrix4(apron.matrix), 'station');
   for (const geometry of runtime.route.userData.paving) surfaces.add(geometry, 'station');
-  solidWall = makeBuildingClearance([
+  const buildingWall = makeBuildingClearance([
     ...campusRoot.userData.solidFootprints,
     ...campusRoads.userData.parkingColumns,
     ...RED_BRIDGE_WALLS,
@@ -2942,6 +2982,8 @@ async function boot() {
     YIA_WEST_BASE, ARCHITECTURE_BASE, HYATT_BASE,
     ...extraClearance.filter(item => item.blocksWalks),
   ]);
+  solidWall = (e,s,pad) => buildingWall(e,s,pad) ||
+    (e > 370 && e < 580 && s > 1505 && s < 1610 && (naPavilionBlocked(e,s) || naGroundsBlocked(e,s)));
   const onRoad = roadSurfaceClearance(campusRoads);
   // Grade the stair approaches against the actual University Mall terrace.
   await yieldMap();
@@ -3024,8 +3066,20 @@ async function boot() {
     lower.add(playingFields);
     indexLandings(playingFields,surfaces);
   }
-  if (roofs) roofs[0].campusRooftops(campusRoot, roofs[1], surveyToScene, .55);
+  if (roofs) {
+    // The ten New Asia buildings now carry their own roof equipment.
+    // Old absolute levels float over the lower wings and open courts.
+    const boxes = NEW_ASIA_BUILDINGS.map(site => site.surveyBox);
+    const rows = roofs[1].filter(([e,s]) => !boxes.some(([x,z,X,Z]) => e >= x && e <= X && s >= z && s <= Z));
+    roofs[0].campusRooftops(campusRoot, rows, surveyToScene, .55);
+  }
   indexLandings(naUc, surfaces);
+  // Look past the glass canopy and banyan from the south lip of the pool.
+  const [px,pz] = surveyToScene(555.7,1522.6);
+  const eye = naPavilionY(getGroundY) + EYE;
+  waypointById('harmony').walk = {
+    pos: [px,eye,pz], look: [px + 5.25,eye - 1,pz - 6.04], fov: 56, onDeck: true,
+  };
   indexLandings(shawWest, surfaces);
   if (!district) {
     preview.include(lower, chungChi, naUc, central);
@@ -3043,6 +3097,10 @@ async function boot() {
   indexLandings(art.root, surfaces);
   CAMPUS_WAYPOINTS.push(...art.views);
   ALL_WAYPOINTS.push(...art.views);
+  if (pendingArt && state.mode === 'orbit' && state.waypointId === initialId
+      && runtime.camera.position.distanceToSquared(initialCamera) < .0001) {
+    jumpTo(viewId, { instant: true });
+  }
   landmarkRoot.add(lower, central, chungChi, naUc, shawWest, sciencePark, art.root);
   hideLegacyLakeside(landmarkRoot);
   landmarkRoot.userData.labels = [
@@ -3056,6 +3114,7 @@ async function boot() {
   ];
   landmarkRoot.userData.scienceParkBuildings = sciencePark.userData.buildingCount;
   harbourRoot = createHarbourCuhkExteriors(THREE, getGroundY, [
+    ...newAsiaSites,
     'cuhk-leung-fung-yee-building', // The two bridge portals require an individually cut shell.
     'cuhk-yasumoto',
     'cuhk-architecture',

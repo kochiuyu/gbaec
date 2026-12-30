@@ -1359,7 +1359,12 @@ def verify_ground_view(page, press, mobile):
 def verify_outdoor_art(page, press):
     for locale, couplet in [('zh-Hant', '崇聯'), ('zh-Hans', '崇联'), ('en', 'College Couplet')]:
         page.select_option('#map-language', locale)
-        for key, title in [('cc-couplet', couplet), ('cc-zhong', 'Zhong' if locale == 'en' else '众')]:
+        clock = {'en': 'New Asia College Clock Tower', 'zh-Hant': '新亞書院鐘樓', 'zh-Hans': '新亚书院钟楼'}[locale]
+        towers = [text for text in page.locator('.map-label').all_text_contents()
+                  if text.endswith(('Clock Tower', '鐘樓', '钟楼'))]
+        assert towers == [clock], towers
+        assert page.locator('.map-label[data-id="na-clock"][data-building]').count() == 1
+        for key, title in [('na-clock', clock), ('cc-couplet', couplet), ('cc-zhong', 'Zhong' if locale == 'en' else '众')]:
             assert page.locator(f'.map-label[data-id="{key}"]').text_content() == title
             assert title in page.locator(f'#waypoint-list [data-id="{key}"]').text_content()
     heights = page.evaluate("window.artHeights")

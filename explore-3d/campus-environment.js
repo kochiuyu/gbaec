@@ -10,6 +10,7 @@ import { COURT_BANKS, PRACTICE_FIELDS, courtDistance, surveyToScene, sceneToSurv
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
+import { NA_TREES } from './landmarks/na-grounds.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
 import { SHAW_WEST_EXCLUSIONS, SHAW_PLAZA } from './landmarks/shaw-west.js';
 import { pointInHighwayCorridor } from './campus-highways.js';
@@ -2403,6 +2404,15 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
   const cover = [];
   const bin = (x,z) => Math.round(x/5)*1024 + Math.round(z/5);
   function plantCrown(east, south, n, sizeClass, bank = false, infill = false) {
+    // The aerial infill bypasses normal occupancy checks. Reserve the
+    // open stage, clock apron, pool and the individually placed crowns.
+    if (east > 300 && east < 650 && south > 1460 && south < 1630 && (
+      (east > 546 && east < 578 && south > 1506 && south < 1529) ||
+      Math.hypot(east-392.5,south-1562.7) < 18.4 ||
+      Math.hypot(east-427,south-1604.5) < 8.3 ||
+      Math.hypot(east-526.37,south-1535.4) < 6.5 ||
+      NA_TREES.some(([e,s,r]) => Math.hypot(east-e,south-s) < r+1.4)
+    )) return;
     if (COURT_BANKS.some(c=>courtDistance(east,south,c)<6)
         || PRACTICE_FIELDS.some(c=>courtDistance(east,south,c)<2.2)) return;
     if (!bank && (occ.blocked(east, south, sampler) || onRoad?.(east, south, 0.55))) return;
@@ -2419,6 +2429,15 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     // Grow the trunk into its own crown, including on steep terrain.
     item.rise = item.shrub ? .28 : infill ? item.scale*(1.28 + .56*n) : 1.85 + item.scale*.22;
     item.depth = item.scale * (infill ? .61+.31*n : bank ? .47+.17*n : .46+.20*n);
+    // CEDD 7-NE-17C at the foot of the pavilion retaining wall measures
+    // 135.3 mPD over 134.4 mPD terrain. The aerial infill had placed a
+    // full tree through the harbour sightline above the reflecting pool.
+    if (infill && east === 564 && south === 1504) {
+      item.shrub = true;
+      item.scale = 1.45 * SCALE;
+      item.rise = .4 * SCALE;
+      item.depth = .5 * SCALE;
+    }
     const key = Math.floor(x / 168) + ',' + Math.floor(z / 168);
     let cell = cells.get(key);
     if (!cell) {
