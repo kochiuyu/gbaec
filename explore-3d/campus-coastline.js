@@ -15,6 +15,7 @@
  * Harbour water continues as a radial ocean to the far clip so wide aerial
  * orbits never show a rectangular water-plane edge against the sky.
  */
+import { tintToloShoal } from './tolo-shoal.js';
 import * as THREE from 'three';
 import { finishSteps } from './progressive.js';
 import { northHarbourSteps } from './tolo-harbour.js';
@@ -981,6 +982,7 @@ function buildUnifiedWater(shoreScene, farShores) {
       indexOf[id] = positions.length / 3;
       positions.push(x, y, z);
       waterColorAt(shoreDist, horizonT, wave, tint);
+      tintToloShoal(x,z,tint);
       colors.push(tint.r, tint.g, tint.b, harbourFadeAlpha(radius));
     }
   }

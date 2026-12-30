@@ -2,6 +2,11 @@
 // coverage, source attribution, simplification and approximate details.
 import * as THREE from 'three';
 import { batch, offset, oval, rectangle, windows } from './ma-on-shan.js';
+import { northPond, northPondPlanting } from './tolo-north-pond.js';
+import { southPond, southPondPlanting } from './tolo-south-pond.js';
+import { toloShoal } from './tolo-shoal.js';
+import { toloGarden, inletPlanting } from './tolo-garden.js';
+import { kauWood } from './tolo-kau-wood.js';
 import survey from './data/tolo-districts.json' with { type: 'json' };
 
 // The land-use atlas is a palette of 15 m squares, not aerial tiles.
@@ -65,7 +70,15 @@ function line(row,i=0,unit=1) {
 // In the western town, roof samples in the coarse elevation grid
 // otherwise protrude through East Rail and the adjoining sports ground.
 export const terrainBench=new Set([...survey.lakeRim,...survey.trackRim,...survey.sportsRim]);
-export const displacedTrees=new Set(survey.prune);
+export const displacedTrees=new Set([
+  ...survey.prune,
+  // Replace the generic avenue across the garden terrace and western fork.
+  629,630,631,632,633,634,4134,
+  // Keep the exposed East Rail approaches and tunnel mouths clear.
+  2522,2531,2625,3133,7190,7242,7270,7330,7383,7452,7462,7471,7476,7545,
+  // Canopies sampled over the three pale roofs above the tunnel.
+  7211,7212,7284,7335,7436,
+]);
 export const outdoorCourts=survey.courts.map(row=>[row[0],line(row,1,.25)]);
 const plantRooms=new Map(survey.plant.map(([id,...roof])=>[id,roof]));
 
@@ -346,7 +359,7 @@ function districtRoad(deck,spec,{height,subdivide,indexPath}) {
     if (prev) {
       const [a,b]=prev, [d,c]=edge;
       deck.quad(a,b,c,d,roadPaint[kind]);
-      if (kind<5 && x>-4900 && x<-2920 && z>-2620 && z<-645 && level>2) {
+      if (spec===survey.lanes[815] || (kind<5 && x>-4900 && x<-2920 && z>-2620 && z<-645 && level>2)) {
         indexPath([a,b,c,d].map(p=>[p.x,p.z,p.y]));
       }
       if ((river || lam || garden) && Math.max(a.y,b.y,c.y,d.y)>4.18) {
@@ -402,6 +415,7 @@ function* neighbourhoods(parent,helpers) {
     if (houses.length) {
       const walls=batch(parent,'tolo-houses-'+key,grid);
       for (const i of houses) {
+        if (lakeBuildings.includes(i)) continue;
         building(deck,walls,survey.blocks[i],i,helpers);
         if (!--remaining) { remaining=180; yield; }
       }
@@ -923,9 +937,16 @@ function riverSpans(deck,{beam,along,indexPath,slab,subdivide,height,guard:barri
     [-3471.74,-742.72],[-3469.61,-741.14],[-3465.93,-741.44],[-3462.43,-735.1],[-3472.9,-729.1]]);
 }
 
-function seascape(deck,{height,beam,slab,piers}) {
+// Nature Park's two connected wings share a custom exterior.
+const lakeBuildings=[949,3875];
+function seascape(deck,helpers) {
+  const {height,beam,slab,piers}=helpers;
   for (const row of survey.breakwaters) slab(deck,line(row),-2,1.05,0xa09482,0x786d5d);
   for (const row of survey.shoals) {
+    if (row===survey.shoals[16]) {
+      toloShoal(deck);
+      continue;
+    }
     const kind=row[0], r=line(row,1);
     if (kind===2) {
       // Sand extends across the waterline. Clip its rise at the inland
@@ -935,11 +956,17 @@ function seascape(deck,{height,beam,slab,piers}) {
   }
   for (const row of survey.ponds) {
     const r=line(row);
-    deck.face(r,4.21,0x437f76);
+    if (row===survey.ponds[2]) {
+      const buildings=lakeBuildings.map(i=>line(survey.blocks[i],2,.25));
+      for (const wall of buildings) addWall(wall,helpers.inside);
+      northPond(deck,helpers,r,buildings);
+    } else if (row===survey.ponds[3]) southPond(deck,helpers,r);
+    else deck.face(r,4.21,0x437f76);
   }
   // Open pier spans need support below the tan decks. Avoid duplicating
   // the solid landing platforms and the custom structures at the park.
   for (const path of piers) {
+    if (path===piers[5]) continue; // Lake Egret pontoons
     if (length(path[0],path.at(-1))<.1 || path[0][0]<-2000) continue;
     for (const v of [-1.16,1.16]) {
       const rail=offset(path,v);
@@ -1338,6 +1365,7 @@ export function* drawDistricts(parent,helpers) {
   boats.finish();
   const coast=batch(parent,'tolo-beaches');
   seascape(coast,helpers);
+  toloGarden(coast,helpers);
   riverSpans(coast,helpers);
   shanTongStructures(parent,helpers);
   coast.finish();
@@ -1390,7 +1418,7 @@ export function districtPlanting(plants,coast,height,along,beam) {
     if (i===2 || i===9 || i===10 || i===11) continue;
     const spacing=i===8 || i===7 ? 3.9 : i===12 ? 7.3 : 5.9;
     along(coast[i],spacing,(x,z,a)=>{
-      if (i===0 && (x<-2660 || z<-990)) return;
+      if (i===0 && (x<-2660 || z<-990 || (x>-1870 && x<-1626))) return;
       const n=plants.length, r=spacing*(.51+.12*Math.sin(n*1.79));
       const d=r*(.24+.34*Math.sin(n*.89));
       const e=x-Math.sin(a)*d, s=z+Math.cos(a)*d;
@@ -1405,4 +1433,8 @@ export function districtPlanting(plants,coast,height,along,beam) {
     const i=plants.length, r=11.65+1.93*Math.sin(2.78*i);
     plants.push([x,height(x,z)+r*.39,z,r,r*.72,leaves[i%5]]);
   }
+  northPondPlanting(plants,height,beam);
+  southPondPlanting(plants,height,beam);
+  inletPlanting(plants,beam);
+  kauWood(plants,height);
 }

@@ -29,7 +29,7 @@ def verify_harbour_walks(page, press, mobile):
     print('Covered and open bridge picks passed')
     stats = page.evaluate("""async () => {
       const {districtViews,taiPoEstates} = await import('./harbour-views.js');
-      const {harbourFloor,harbourStart} = await import('./tolo-harbour.js');
+      const {harbourFloor,harbourStart,harbourHeight} = await import('./tolo-harbour.js');
       const {default:data} = await import('./data/tolo-harbour.json',{with:{type:'json'}});
       const {default:west} = await import('./data/tolo-districts.json',{with:{type:'json'}});
       const {default:pak} = await import('./data/pak-shek-kok.json',{with:{type:'json'}});
@@ -356,6 +356,28 @@ def verify_harbour_walks(page, press, mobile):
       both('Plover Cove passage',[[-3105.5,-1534.1],[-3100.3,-1529.2],[-3091.2,-1520.3],[-3082.2,-1519.6],
         [-3050.5,-1489.6],[-3042.6,-1482.1],[-3039.4,-1479.4]],4.14,4.14);
       both('Plover Cove Road',[[-3115.5,-1535.8],[-3104.3,-1524.9],[-3097,-1517.1],[-3050.7,-1473.3],[-3049.2,-1472]],4.2,4.2);
+      // Cross the tidal outlet and take both branches at the garden.
+      // A guard rail used to cut through the path at the western fork.
+      both('Tai Po Kau outlet',[[-1627,-460.1],[-1667,-462.1],[-1688.9,-462.5],
+        [-1725.9,-469.1],[-1741,-472.6],[-1765.7,-484.9]],4.16,4.17);
+      both('Tolo Harbour Garden',[[-1726.8,-464.7],[-1725.9,-469.1],[-1722.2,-478.7],
+        [-1715.2,-486.5],[-1707.2,-489.8],[-1696.4,-488.8],[-1685.6,-480.5],
+        [-1683,-472.5],[-1682.9,-458.6]],4.31,4.31);
+      both('Garden shelter',[[-1704.9,-465.35],[-1702.26,-476.05],[-1711,-480]],4.17,4.225);
+      if(harbourFloor(-1701.8,-479.1)!=null || harbourFloor(-1658,-382)!=null)
+        throw Error('Walkable roof post or tidal channel');
+      // Keep the 12 m relief off both tracks outside the tunnel mouths.
+      for (const p of railLine) {
+        const [e,s]=sceneToSurvey(p.x,p.z);
+        if (e<-1700 || e>-821 || (e>-1326 && e<-1009)) continue;
+        for (const offset of [-4.9,0,4.9]) {
+          if (harbourHeight(e,s+offset)*.55>=p.y)
+            throw Error('Buried East Rail approach at '+[e,s,offset]);
+        }
+      }
+      const egret=decode(west.lanes[815],4,1);
+      both('Lake Egret lane',egret,harbourFloor(...egret[0]),harbourFloor(...egret.at(-1)));
+      both('Tolo Pond waterfront',[[-855,-413.57],[-954,-469.35]],4.16,4.16);
       both('Pak Shek Kok Landing',[[402,533.5],[410,524.6],[443.5,550.6],[435.7,559.7]],harbourFloor(402,533.5));
       return [steps,Math.round(length),local.length];
     }""")

@@ -51,6 +51,9 @@ yauKing.harbour.anchor = xyz([...data.approaches[0].at(-2),6]);
 // walking locations are independent so labels can sit over the landmark.
 export const districtViews = [
   yauKing,
+  view('lake-egret','Lake Egret',[-1320,-398,211],[-1536,-173,5],10,640,[-1614,-67.27,4],50),
+  view('tolo-harbour-garden','Tolo Harbour Garden (Zone 3)',[-1568,-636,123],[-1702,-487,4],8,408,[-1718,-483.38,3],46),
+  view('tolo-pond','Tolo Pond',[-660,-510,190],[-908,-284,4],9,555,[-900,-439,6],49),
   view('pak-shek-kok-east','Pak Shek Kok Waterfront',[600,190,325],[238,500,13],30,1050,[331.2,502.6],48),
   view('twin-bridges','Twin Bridges',[1055,3400,207],[953,3588,12],27,1230,[873.7,3519.7,5],53),
   view('penfold-tunnel','Penfold Park Access Tunnel',[-74,4029,68],[-25,3983,13],19,390,[-16.46,3971.42,2,15.16],47),
