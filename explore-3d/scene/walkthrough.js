@@ -8,7 +8,8 @@
  * Coord: +X = east = screen LEFT when looking +Z into CYT.
  */
 import * as THREE from 'three';
-import { bays, forecourt, createInterchange, fleet } from '../campus-motion.js?station=1';
+import { createInterchange, fleet } from '../campus-motion.js?station=2';
+import { buildForecourt } from './university-interchange.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const W = 1920;
@@ -1787,8 +1788,7 @@ function tallLobbyStair() {
   const nosingShadow = new THREE.MeshBasicMaterial({
     color: 0x5c5954, transparent: true, opacity: 0.28, depthWrite: false,
   });
-  // The crescent turns back across the stairwell at z = 52. Finish
-  // both flights and the guarded top landing inside that face.
+  // Both flights now run inside the podium, below its roof terrace.
   const rise = 0.175, run = 0.26;
   const W1 = 4.6;
   // Flight A: ground → 2/F (~3.15 m). Flight B: 2/F → toward 3/F (~another 3.15 m).
@@ -1914,13 +1914,6 @@ function extrudeSurvey(pts, y0, y1, color, opts = {}) {
   const m = new THREE.Mesh(geo, mat(color, { roughness: 0.7, ...opts }));
   m.position.y = y0;
   return m;
-}
-function addCytMassing(g, foot) {
-  const rings = foot?.rings || {};
-  if (rings['275653']) g.add(extrudeSurvey(rings['275653'], 0, 22, 0xe4e3de));
-  for (const id of ['104442', '131747', '274917']) {
-    if (rings[id]) g.add(extrudeSurvey(rings[id], 0, 18, 0xd6d9d7));
-  }
 }
 function extrudeFootprint(pts, y0, y1, color, opts = {}) {
   const shape = new THREE.Shape();
@@ -2074,8 +2067,6 @@ function cytWordSign(text, widthM, heightM) {
   c.width = 1600;
   c.height = Math.max(160, Math.round(1600 * heightM / widthM));
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#f7f6f2';
-  ctx.fillRect(0, 0, c.width, c.height);
   ctx.fillStyle = '#1a1a1a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -2087,6 +2078,7 @@ function cytWordSign(text, widthM, heightM) {
   }
   ctx.fillText(text, c.width / 2, c.height / 2);
   const mesh = artMesh(c, widthM);
+  mesh.material.alphaTest = .4;
   mesh.userData.noCast = true;
   return mesh;
 }
@@ -2097,314 +2089,262 @@ function cytVerticalSign(text, widthM, heightM) {
   c.width = 280;
   c.height = 900;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#f7f6f2';
-  ctx.fillRect(0, 0, c.width, c.height);
   ctx.fillStyle = '#1a1a1a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 150px ' + FONT;
   chars.forEach((ch, i) => ctx.fillText(ch, c.width / 2, (i + 0.5) * (c.height / chars.length)));
   const mesh = artMesh(c, widthM);
+  mesh.material.alphaTest = .4;
   mesh.userData.noCast = true;
   mesh.scale.y = heightM / mesh.userData.height;
   return mesh;
 }
 
-// OSM way 185266979 / LAE crescent, survey east-south metres.
-const CYT_OSM_RING = [
-  [652.97, 2565.13], [662.42, 2561.37], [657.28, 2547.16], [655.80, 2543.06],
-  [652.91, 2536.95], [648.76, 2531.58], [642.11, 2525.59], [632.07, 2521.11],
-  [622.37, 2519.49], [610.97, 2518.63], [615.64, 2531.97], [621.59, 2532.13],
-  [627.15, 2533.05], [630.04, 2534.05], [632.72, 2534.97], [636.27, 2536.76],
-  [639.48, 2538.83], [644.06, 2542.26], [646.51, 2547.00], [648.96, 2554.06],
-];
+// LandsD 3D-BIT, Ma Liu Shui. The crescent, L-shaped rear wing, west
+// return and courtyard are four distinct volumes. All rise from 6.6 mPD.
+// Their footprints are already in the LAE plan loaded by the explorer.
+const cytHeight = mPD => (mPD - 6.6) * SURVEY_SCALE;
+const portalAngle = Math.atan(2/4.2); // Pedestrian Network 150008690
+function portalPoint(along) {
+  const offset = along - 1.85;
+  return [DOOR_FACE[0]+offset*Math.cos(portalAngle), DOOR_FACE[2]+offset*Math.sin(portalAngle)];
+}
 
-function addCytRoofExtension(g, ring, base) {
-  // Offset adjacent edges inward rather than scaling the crescent about its
-  // centroid, which would push the concave edge beyond the surveyed roof.
-  const points = ring.map(([x, z]) => new THREE.Vector2(x, z));
-  const winding = THREE.ShapeUtils.isClockWise(points) ? 1 : -1;
-  const normals = points.map((p, i) => {
-    const q = points[(i + 1) % points.length];
-    return new THREE.Vector2(q.y - p.y, p.x - q.x).normalize().multiplyScalar(winding);
-  });
-  const inset = (distance) => points.map((p, i) => {
-    const a = normals[(i + points.length - 1) % points.length];
-    const b = normals[i];
-    const scale = distance / Math.max(0.25, 1 + a.dot(b));
-    return [p.x + (a.x + b.x) * scale, p.y + (a.y + b.y) * scale];
-  });
-  const crown = new THREE.Group();
-  crown.name = 'CYT stepped rooftop architectural enclosure';
-  const course = (setback, bottom, top, color, roughness = 0.48, metalness = 0.08) => {
-    const mesh = extrudeFootprint(inset(setback), base + bottom, base + top, color, { roughness, metalness });
+function addCytShell(g, foot) {
+  const outline = id => foot.rings[id].map(([e,s]) => surveyToScene(e,s));
+  const ring = outline('275653');
+  const rear = outline('274917'), west = outline('104442');
+  const white = mat(0xf8f7f2, {roughness: .45});
+  const reveal = mat(0xb6bfc2, {metalness: .23});
+  const dark = mat(0x53636d, {metalness: .31});
+  const glass = mat(0x55707f, {roughness: .14, metalness: .25});
+  const atrium = mat(0x849fa9, {roughness: .18, metalness: .19});
+  const window = glassMat({color: 0x87aebf, opacity: .38});
+  const stone = mat(0xe8e6df);
+  const top = cytHeight(77.1), wing = cytHeight(57.6), terrace = cytHeight(34.5);
+  const fascia = terrace-1.62, arcade = cytHeight(11.9);
+  const roof = (plan, y, color) => {
+    const mesh = extrudeFootprint(plan, y-.28, y, color);
     mesh.userData.roof = true;
-    mesh.userData.noCast = true;
-    mesh.castShadow = false;
-    crown.add(mesh);
-  };
-  // A low architectural plinth, a recessed upper storey and a continuous
-  // ventilated ribbon. All courses begin above the existing roof and parapet.
-  course(0.72, 0, 0.83, 0xc8cfd4);
-  course(0.65, 0.83, 0.95, 0xe8e4dc);
-  course(1.42, 0.95, 1.43, 0xd9dde0);
-  course(1.48, 1.43, 2.17, 0x354b59, 0.17, 0.42);
-  for (let i = 0; i < 4; i++) {
-    const y = 1.51 + i * 0.17;
-    course(1.36, y, y + 0.055, 0x657783, 0.3, 0.32);
-  }
-  course(1.42, 2.17, 2.48, 0xd9dde0);
-  course(1.33, 2.48, 2.59, 0xf4f2ec);
-  course(1.56, 2.59, 2.65, 0xc8cfd4);
-  g.add(crown);
-}
-
-function isCytLobbyOpening(x, z) {
-  return (x > 2.4 && x < 8.8 && z > 48.4 && z < 63.2)
-    || (x > -0.4 && x < 6.0 && z > 45.6 && z < 51.0);
-}
-
-function addCytClerestory(g, mx, mz, nx, nz, width, top, stone, glazing) {
-  const trim = new THREE.Group();
-  trim.name = 'CYT exterior clerestory return';
-  trim.position.set(mx, top, mz);
-  trim.rotation.y = Math.atan2(nx, nz);
-  const piece = (w, h, d, material, x, y, z) => {
-    const mesh = box(w, h, d, material, x, y, z);
-    mesh.userData.noCast = true;
-    mesh.castShadow = false;
-    trim.add(mesh);
-  };
-  piece(width + 0.04, 0.19, 0.22, stone, 0, -0.095, 0.055);
-  piece(width, 0.82, 0.055, glazing, 0, -0.6, 0.035);
-  piece(width + 0.02, 0.1, 0.16, stone, 0, -1.06, 0.045);
-  const bays = Math.max(1, Math.round(width / 1.32));
-  for (let i = 0; i <= bays; i++) {
-    piece(0.065, 0.84, 0.105, stone, width * (i / bays - 0.5), -0.6, 0.062);
-  }
-  g.add(trim);
-}
-
-function addCytShell(g) {
-  // Closed crescent on OSM way 185266979. The roof stays on that ring.
-  // Dark glass bays, white fins and floor bands sit proud of the outer wall
-  // so the cartoon facade reads from the aerial and from eye level.
-  // Ground-floor lobby, stairs, lifts, 9/F and Room 928 stay where the
-  // walkthrough placed them, so the street-level wall opens only where the
-  // guided walk crosses the crescent.
-  const H = 25.4;
-  const y0 = 6.35;
-  const white = mat(0xf7f6f2, { roughness: 0.46 });
-  const whiteSoft = mat(0xfbfaf6, { roughness: 0.36 });
-  const fin = mat(0xf4f2ec, { roughness: 0.3 });
-  const glass = mat(0x3a4f5e, { roughness: 0.08, metalness: 0.5, envMapIntensity: 1.12 });
-  const curtain = mat(0x6a808e, { roughness: 0.12, metalness: 0.4, envMapIntensity: 1.05 });
-  const roof = extrudeSurvey(CYT_OSM_RING, H - 0.42, H, 0xf7f6f2, { roughness: 0.42 });
-  roof.userData.roof = true;
-  g.add(roof);
-  const parapet = extrudeSurvey(CYT_OSM_RING, H, H + 0.38, 0xf4f2ec, { roughness: 0.36 });
-  parapet.userData.noCast = true;
-  g.add(parapet);
-
-  const sceneRing = CYT_OSM_RING.map(([e, s]) => surveyToScene(e, s));
-  addCytRoofExtension(g, sceneRing, H + 0.38);
-  const lobbyStone = mat(0xe8e4dc, { roughness: 0.52 });
-  const cx = sceneRing.reduce((sum, p) => sum + p[0], 0) / sceneRing.length;
-  const cz = sceneRing.reduce((sum, p) => sum + p[1], 0) / sceneRing.length;
-  const floors = 12;
-  const y1 = H - 1.15;
-  const fh = (y1 - y0) / floors;
-  const outward = (mx, mz, dx, dz, len) => {
-    let nx = -dz / len;
-    let nz = dx / len;
-    if ((mx - cx) * nx + (mz - cz) * nz < 0) {
-      nx = -nx;
-      nz = -nz;
-    }
-    return [nx, nz];
-  };
-  const addRun = (thick, height, len, material, mx, mz, y, yaw, noCast) => {
-    const mesh = box(thick, height, len, material, mx, y, mz);
-    mesh.rotation.y = yaw;
-    if (noCast) mesh.userData.noCast = true;
     g.add(mesh);
-    return mesh;
   };
-  let north = null;
-  for (let i = 0; i < sceneRing.length; i++) {
-    const a = sceneRing[i];
-    const b = sceneRing[(i + 1) % sceneRing.length];
-    const dx = b[0] - a[0];
-    const dz = b[1] - a[1];
-    const len = Math.hypot(dx, dz);
-    if (len < 0.28) continue;
-    const mx = (a[0] + b[0]) / 2;
-    const mz = (a[1] + b[1]) / 2;
-    const yaw = Math.atan2(dx, dz);
-    const [nx, nz] = outward(mx, mz, dx, dz, len);
-    if (!north || mz < north.mz) north = { mx, mz, nx, nz, yaw, len };
-    // White shell sits just inside the surveyed ring. Glass, fins and bands
-    // stand outside that shell so they are not buried in the wall.
-    addRun(0.36, H - y0, len + 0.04, white, mx - nx * 0.2, mz - nz * 0.2, (y0 + H) / 2, yaw, false);
-    const bays = Math.max(1, Math.round(len / 1.42));
-    for (let k = 0; k < bays; k++) {
-      const t = (k + 0.5) / bays;
-      const bx = a[0] + dx * t;
-      const bz = a[1] + dz * t;
-      const blen = len / bays;
-      addRun(0.1, y1 - y0, Math.max(0.28, blen * 0.72), glass, bx + nx * 0.06, bz + nz * 0.06, (y0 + y1) / 2, yaw, true);
-      for (let f = 0; f <= floors; f += 2) {
-        addRun(0.14, 0.09, blen * 0.94, whiteSoft, bx + nx * 0.1, bz + nz * 0.1, y0 + f * fh, yaw, true);
-      }
-      const edgeT = k / bays;
-      const fx = a[0] + dx * edgeT;
-      const fz = a[1] + dz * edgeT;
-      addRun(0.28, y1 - y0 - 0.28, 0.34, fin, fx + nx * 0.16, fz + nz * 0.16, (y0 + y1) / 2, yaw, false);
+
+  // Local x follows the edge and local +z faces out on a clockwise plan.
+  function face([x,z], [u,v]) {
+    const width = Math.hypot(u - x, v - z);
+    const nx = (z - v) / width, nz = (u - x) / width;
+    const yaw = Math.atan2(nx, nz);
+    function mount(mesh, along, y, out) {
+      mesh.position.set(x + along*nz + out*nx, y, z - along*nx + out*nz);
+      mesh.rotation.y = yaw;
+      mesh.userData.noCast = true;
+      g.add(mesh);
     }
-    addRun(0.3, y1 - y0 - 0.28, 0.34, fin, b[0] + nx * 0.16, b[1] + nz * 0.16, (y0 + y1) / 2, yaw, false);
-    // Ground-floor walls follow the OSM crescent. The guided walk crosses
-    // the north curve and continues along the inner east edge, below the
-    // upper wall band, so only those street-level bays stay open.
-    const walkGap = isCytLobbyOpening(mx, mz);
-    // A north bay beside the existing lobby opening crosses the stairs.
-    // Retain the ground-floor wall and cut only the stairwell above it.
-    const crossesStair = mz > 44 && mz < 47 && Math.min(a[0], b[0]) < -.8 && Math.max(a[0], b[0]) > -6;
-    if (crossesStair && !walkGap) {
-      const sill = 3.15;
-      addRun(.46, sill - .08, len + .04, white, mx - nx*.08, mz - nz*.08, (sill + .08)/2, yaw, false);
-      const start = Math.min(a[0], b[0]), end = Math.max(a[0], b[0]);
-      for (const [lo, hi] of [[start, Math.min(-6, end)], [Math.max(-.8, start), end]]) {
-        if (hi <= lo) continue;
-        const x = (lo + hi) / 2;
-        const z = mz + (x - mx) * dz / dx;
-        addRun(.46, y0 - sill, len * (hi - lo) / Math.abs(dx), white,
-          x - nx*.08, z - nz*.08, (sill + y0)/2, yaw, false);
-      }
-    } else if (!walkGap) {
-      // Finish only the existing solid returns adjoining the lobby opening.
-      // The entrance and the entire ground-level walking gap remain open.
-      const lobbyReturn = isCytLobbyOpening(a[0], a[1]) || isCytLobbyOpening(b[0], b[1]);
-      addRun(0.46, y0 - 0.08, len + 0.04, lobbyReturn ? lobbyStone : white, mx - nx * 0.08, mz - nz * 0.08, (0.08 + y0) / 2, yaw, false);
-      if (lobbyReturn) {
-        addCytClerestory(g, mx + nx * 0.15, mz + nz * 0.15, nx, nz, len, y0, fin, curtain);
-      }
+    function panel(finish, bottom, high, out=0, depth=.08, from=0, to=width) {
+      mount(box(to-from, high-bottom, depth, finish, 0, 0, 0),
+        (from+to)/2, (bottom+high)/2, out);
     }
+    return {width, mount, panel};
   }
-
-  // Full name sits outside the OSM north face so the last letters stay readable.
-  const face = north || { mx: -8.6, mz: 44.3, nx: 0, nz: -1, yaw: Math.PI, len: 6.6 };
-  const signW = Math.min(5.6, Math.max(4.8, face.len * 0.78));
-  const eng = cytWordSign('CHENG YU TUNG BUILDING', signW, 0.52);
-  eng.position.set(face.mx + face.nx * 0.42, 14.15, face.mz + face.nz * 0.42);
-  eng.rotation.y = Math.atan2(face.nx, face.nz);
-  g.add(eng);
-  const chi = cytVerticalSign('鄭裕彤樓', 0.62, 3.15);
-  chi.position.set(face.mx + face.nx * 0.4 - 2.4, 7.6, face.mz + face.nz * 0.4);
-  chi.rotation.y = Math.atan2(face.nx, face.nz);
-  g.add(chi);
-  // Local Z is the panel thickness, so align it with the facade normal.
-  // The outer glass surface is at 0.20 m, behind both signs (0.40/0.42 m).
-  const upper = box(4.6, 5.8, 0.12, curtain, face.mx + face.nx * 0.14, 17.6, face.mz + face.nz * 0.14);
-  upper.rotation.y = Math.atan2(face.nx, face.nz);
-  upper.userData.noCast = true;
-  g.add(upper);
-}
-
-function finishCytLobbyExterior(g) {
-  // Fit the exterior finish to the existing horizontal G/F lobby lid after
-  // route assembly. Never replace, move or resize a lobby or interior mesh.
-  const ring = CYT_OSM_RING.map(([e, s]) => surveyToScene(e, s));
-  const outsideShell = (x, z) => {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [ax, az] = ring[i];
-      const [bx, bz] = ring[j];
-      if ((az > z) !== (bz > z) && x < ax + (bx - ax) * (z - az) / (bz - az)) inside = !inside;
-    }
-    return !inside;
-  };
-  g.updateWorldMatrix(true, true);
-  const inverse = g.matrixWorld.clone().invert();
-  const local = new THREE.Matrix4();
-  let lid = null;
-  g.traverse((mesh) => {
-    if (!mesh.isMesh || mesh.isInstancedMesh || !mesh.visible) return;
-    const geo = mesh.geometry;
-    const plane = geo.type === 'PlaneGeometry';
-    if (!plane && geo.type !== 'BoxGeometry') return;
-    if (!geo.parameters || mesh.userData.roof) return;
-    local.multiplyMatrices(inverse, mesh.matrixWorld);
-    const e = local.elements;
-    const x = e[12];
-    const z = e[14];
-    if (!isCytLobbyOpening(x, z) || e[13] < 3.2 || e[13] > 6.55) return;
-    // Preserve the actual slab orientation, including rotated lobby boxes.
-    const k = plane ? 4 : 8;
-    if (Math.abs(e[1]) > 0.0001 || Math.abs(e[k + 1]) > 0.0001) return;
-    const w = geo.parameters.width;
-    const d = plane ? geo.parameters.height : geo.parameters.depth;
-    const height = plane ? 0 : Math.abs(e[5]) * geo.parameters.height;
-    const width = Math.hypot(e[0], e[2]) * w;
-    const depth = Math.hypot(e[k], e[k + 2]) * d;
-    const top = e[13] + height / 2;
-    if (height > 0.7 || top < 3.5 || top > 6.7) return;
-    if (Math.min(width, depth) < 2.5 || Math.max(width, depth) > 22) return;
-    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [
-      x + (u * w * e[0] + v * d * e[k]) / 2,
-      z + (u * w * e[2] + v * d * e[k + 2]) / 2,
-    ]);
-    if (!corners.some(([px, pz]) => outsideShell(px, pz))) return;
-    const area = width * depth;
-    if (!lid || area > lid.area) lid = { corners, top, area, x, z };
+  // The twin white ribs flank each two-level bay. There are eight office
+  // floors above the continuous fascia and a recessed core at the west end.
+  const edges = ring.map((p,i) => face(p, ring[(i+1)%ring.length]));
+  // White partitions and three paired rooftop plant bays visible in the
+  // aerial. Recess the equipment below the survey's 77.1 mPD coping.
+  const tray = mat(0x90948e), grill = mat(0x44535a);
+  roof(ring,top-.48,0x98958c);
+  ring.forEach((a,i)=>{
+    const b=ring[(i+1)%ring.length];
+    const k=.18/edges[i].width;
+    const inset=([x,z])=>[x+(b[1]-a[1])*k,z-(b[0]-a[0])*k];
+    const edge=extrudeFootprint([a,b,inset(b),inset(a)],top-.50,top,0xf8f7f2);
+    edge.userData.roof=true;
+    g.add(edge);
   });
-  if (!lid) return;
-
-  const exterior = new THREE.Group();
-  exterior.name = 'CYT ground-floor lobby exterior finish';
-  const stone = mat(0xf4f2ec, { roughness: 0.42 });
-  const glazing = mat(0x587383, { roughness: 0.14, metalness: 0.38, envMapIntensity: 1.05 });
-  const cap = extrudeFootprint(lid.corners, lid.top + 0.005, lid.top + 0.115, 0xe8e4dc, { roughness: 0.55 });
-  cap.userData.noCast = true;
-  cap.castShadow = false;
-  exterior.add(cap);
-  for (let i = 0; i < lid.corners.length; i++) {
-    const a = lid.corners[i];
-    const b = lid.corners[(i + 1) % lid.corners.length];
-    const dx = b[0] - a[0];
-    const dz = b[1] - a[1];
-    const len = Math.hypot(dx, dz);
-    if (len < 0.1) continue;
-    let nx = -dz / len;
-    let nz = dx / len;
-    if ((a[0] - lid.x) * nx + (a[1] - lid.z) * nz < 0) {
-      nx = -nx;
-      nz = -nz;
+  for (const [a,b] of [[0,3],[26,5],[23,8],[21,11],[19,15]]) {
+    face(ring[a],ring[b]).panel(white,top-.48,top,0,.22);
+  }
+  for (const [x,z,angle] of [[-.94,49.49,.39],[3.94,53.2,.81],[7.06,58.54,1.2]]) {
+    const unit = new THREE.Group();
+    unit.position.set(x,top-.48,z);
+    unit.rotation.y=-angle;
+    unit.add(box(2.9,.2,1.56,tray,0,.1,0));
+    for (const offset of [-.7,.7]) {
+      const fan = new THREE.Mesh(new THREE.CylinderGeometry(.54,.54,.09,12),grill);
+      fan.position.set(offset,.23,0);
+      unit.add(fan);
+      for (const dz of [-.28,0,.28]) unit.add(box(.86,.035,.04,reveal,offset,.295,dz));
     }
-    // Split at bay scale so returns stop as the lid enters the main shell.
-    const bays = Math.max(1, Math.ceil(len / 1.35));
-    let start = -1;
-    for (let j = 0; j <= bays; j++) {
-      const t = (j + 0.5) / bays;
-      const exposed = j < bays && outsideShell(a[0] + dx * t, a[1] + dz * t);
-      if (exposed && start < 0) start = j;
-      if (!exposed && start >= 0) {
-        const mid = (start + j) / (2 * bays);
-        const mx = a[0] + dx * mid;
-        const mz = a[1] + dz * mid;
-        const width = len * (j - start) / bays;
-        addCytClerestory(exterior, mx, mz, nx, nz, width, lid.top + 0.115, stone, glazing);
-        start = -1;
+    g.add(unit);
+  }
+  for (const [a,b] of [[[-11.1,43.7],[-12.2,50.1]],[[-8.1,44.2],[-9.3,50.69]],
+    [[-14.16,47.03],[-6.5,48.23]],[[5.77,63.86],[11.46,61.58]],
+    [[6.74,66.4],[12.19,64.36]],[[8.81,68.27],[6.42,61.53]]]) {
+    face(a,b).panel(white,top-.48,top,0,.16);
+  }
+  for (const [i, {width, panel}] of edges.entries()) {
+    const end = i===1 || i===16;
+    const core = i===15;
+    const lobby = i>=8 && i<=14;
+    const bottom = i>=17 || i===0 ? terrace-.28 : (lobby || core ? terrace : arcade);
+    const bays = Math.max(1,Math.round(width/1.66));
+    const bay = width/bays;
+    panel(white,bottom,top,-.14,.24,-.04,width+.04);
+    panel(white,top-.32,top-.014,-.02,.32,-.035,width+.035);
+    if (end) {
+      for (let j=0; j<11; j++) {
+        const y = top-2.2-j*(top-terrace)/8;
+        panel(reveal,y-.28,y,.015,.08,.5,width-.5);
+        panel(dark,y-.16,y,.055,.05,.5,width-.5);
+      }
+      continue;
+    }
+    const inset = core ? .8 : 0;
+    panel(glass,bottom,top-.36-inset,.02,.09,inset,width-inset);
+    for (let j=1; j<13; j++) {
+      const y = top-j*(top-terrace)/8;
+      if (y <= bottom+.02) break;
+      panel(dark,y-.32,y+.04,.084,.045,inset,width-inset);
+      panel(j%2 ? reveal : white,y-.05,y+.05,.12,.095,inset,width-inset);
+    }
+    for (let j=0; j<bays; j++) {
+      const t = j*bay;
+      panel(reveal,bottom,top-.36-inset,.098,.05,t+bay*.49,t+bay*.51);
+      if (core) continue;
+      panel(white,bottom,top,.17,.34,t-.148,t-.016);
+      panel(white,bottom,top,.17,.34,t+.016,t+.148);
+      panel(dark,bottom,top-.06,.17,.035,t-.016,t+.016);
+    }
+    if (core) {
+      panel(white,bottom,top,.18,.42,-.02,inset);
+      panel(white,bottom,top,.18,.42,width-inset,width+.02);
+      panel(white,top-inset-.36,top,.18,.42);
+    }
+    if (lobby || core) {
+      panel(white,fascia,terrace,.12,.48,-.075,width+.075);
+      panel(reveal,fascia-.1,fascia,0,.27);
+      panel(core ? white : atrium,arcade,fascia,0,.16,-.025,width+.025);
+      if (lobby) {
+        for (let j=0; j<bays*2; j++) {
+          const t = j*bay/2;
+          panel(reveal,arcade,fascia,.125,.105,t-.028,t+.028);
+        }
+        for (let j=1; j<=3; j++) {
+          const y = arcade + (fascia-arcade)*j/4;
+          panel(dark,y-.07,y+.045,.09,.05);
+          panel(reveal,y-.023,y+.045,.16,.10);
+        }
       }
     }
   }
-  g.add(exterior);
+
+  // Bend the existing lettering around the fascia. Keep one continuous
+  // texture, with its horizontal coordinate proportional to arc length.
+  const name = cytWordSign('CHENG YU TUNG BUILDING', 14, 1.26);
+  const course = ring.slice(9,16);
+  const [x,z] = course.at(-1);
+  course.push([x+(ring[16][0]-x)*.42, z+(ring[16][1]-z)*.42]);
+  const lengths = [0];
+  for (let i=1; i<course.length; i++) {
+    lengths.push(lengths[i-1]+Math.hypot(course[i][0]-course[i-1][0],course[i][1]-course[i-1][1]));
+  }
+  const label = new THREE.PlaneGeometry(1,1,course.length-1);
+  const {position,uv} = label.attributes;
+  course.forEach(([x,z],j) => {
+    const a=course[Math.max(0,j-1)], b=course[Math.min(course.length-1,j+1)];
+    const scale=.42/Math.hypot(b[0]-a[0],b[1]-a[1]);
+    for (let row=0; row<2; row++) {
+      const k=j+row*course.length;
+      position.setXYZ(k,x-(b[1]-a[1])*scale,terrace-.18-row*1.26,z+(b[0]-a[0])*scale);
+      uv.setX(k,lengths[j]/lengths.at(-1));
+    }
+  });
+  label.computeVertexNormals();
+  name.geometry = label;
+  g.add(name);
+  edges[15].mount(cytVerticalSign('鄭裕彤樓',1.2,4.7),3.86,10.6,.14);
+
+  // Ground-floor circulation and the two stair flights are inside these
+  // volumes. Keep the walls hollow up to the top landing and terrace.
+  roof(outline('131747'),terrace,0x51784b);
+  roof(west,terrace,0xd0d3d3);
+  roof(rear,wing,0xc8cfd4);
+  for (const [plan, high] of [[west,terrace],[rear,wing]]) {
+    for (let i=0; i<plan.length; i++) {
+      const {width,panel}=face(plan[i],plan[(i+1)%plan.length]);
+      panel(stone,terrace-.32,high,-.1,.18,-.03,width+.03);
+      panel(white,high-.46,high,-.05,.23,-.055,width+.055);
+      if (width<1.3) continue;
+      for (let j=1; j<=4; j++) {
+        const y=high-2.9*j;
+        if (y<terrace) break;
+        panel(glass,y-.8,y+.65,.01,.08,.16,width-.16);
+        panel(white,y-.94,y-.82,.11,.24,.12,width-.12);
+        for (let t=1.42;t<width-.18;t+=1.42) panel(reveal,y-.82,y+.65,.07,.06,t-.025,t+.025);
+      }
+    }
+  }
+  const back = [ring[17],west[6],west[7],rear[8],rear[11],ring[1]];
+  for (let i=1; i<back.length; i++) {
+    const {width,panel} = face(back[i-1],back[i]);
+    panel(stone,.02,terrace,0,.18,-.04,width+.04);
+    for (let j=0; j<4; j++) {
+      const y=2.3+j*3.4;
+      panel(glass,y-1,y+.56,.094,.07,.21,width-.21);
+      panel(white,y-1.12,y-1,.14,.22,.16,width-.16);
+      for (let t=1.4;t<width-.25;t+=1.4) panel(reveal,y-1,y+.56,.15,.06,t-.025,t+.025);
+    }
+  }
+
+  // The doors face the curve of the public footway. Cut the two door
+  // openings out of the fixed panes rather than drawing glass across them.
+  const doors = [portalPoint(3.58),portalPoint(-3.58)];
+  const vestibule = [ring[1],[11.65,62.6],[9.15,56.7],[7.38,52.55],
+    ...doors,[-7.5,44.98],[-12.95,44.42],ring[17]];
+  for (let i=1; i<vestibule.length; i++) {
+    if (i===5) continue;
+    const {width,panel} = face(vestibule[i-1],vestibule[i]);
+    if (i<=3 || i>=7) {
+      panel(white,.02,arcade,0,.18,-.04,width+.04);
+      for (let j=1; j<width/1.5; j++) panel(reveal,.24,arcade-.15,.093,.03,j*1.5-.014,j*1.5+.014);
+      panel(reveal,.02,.22,.075,.12);
+    } else {
+      panel(window,.15,arcade-.12,0,.06);
+      panel(dark,.12,.21,0,.12);
+      panel(dark,2.32,2.40,0,.12);
+      const bays = Math.round(width/1.15);
+      for (let j=0; j<=bays; j++) {
+        const x = j*width/bays;
+        panel(reveal,.16,arcade-.1,0,.14,x-.047,x+.047);
+      }
+    }
+  }
+
+  // The front lip of the concrete awning follows the LandsD 3D model
+  // (7-NE-22C-10 and 7-NE-22D-6). It meets the covered station walkway
+  // at the west end and tapers around the eastern glazed corner.
+  const canopy = [[-15.7,39.8],[-14,40.1],[-10,41.4],[-7,42],[-4,43.3],
+    [-1,44.1],[0,44.7],[2,45.6],[4,46.8],[5,47.5],[8.35,50.46],[9.11,55.96],
+    [7.05,54.1],[2.3,49.6],[-4.52,46.15],[-13.23,45.17],ring[16]];
+  g.add(extrudeFootprint(canopy,arcade-.165,arcade,0xf8f8f4));
+  const liner = mat(0xf5f3ed);
+  const lamp = mat(0xfff8e3,{emissive:0xffe6b5,emissiveIntensity:.36});
+  for (const [x,z] of [[-12.94,41.87],[-9.9,42.43],[-6.79,43.52],[-3.85,44.16],
+    [-.91,45.45],[2.03,46.56],[5.18,49.1]]) {
+    const bulb=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.036,12),lamp);
+    bulb.position.set(x,arcade-.18,z);
+    g.add(bulb);
+  }
+  for (const [x,z] of [[-12.76,43.64],[-8.14,44.55],[-3.32,44.77],[3.96,48.16],[7.63,51.97]]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.138,.15,arcade-.31,12),liner);
+    post.position.set(x,arcade/2,z);
+    g.add(post,box(.34,.14,.34,reveal,x,.215,z));
+  }
 }
 
 function buildRoute(foot, interactive) {
-  const g = new THREE.Group();
-  const result = buildRouteContents(g, foot, interactive);
-  finishCytLobbyExterior(g);
-  return result;
+  return buildRouteContents(new THREE.Group(), foot, interactive);
 }
 
 function buildRouteContents(g, foot, interactive) {
@@ -3469,7 +3409,7 @@ function buildRouteContents(g, foot, interactive) {
   }
 
   // The walking line is shared with the camera. Positive offsets face the bus lane.
-  const walk = densify([[-14.16, 1.83, 0.4], CYT_POS, WALK_A, WALK_B, WALK_C, WALK_D, FRONT, [5.6, 1.66, 34.2]], 3.4);
+  const walk = densify([[-14.16, 1.83, 0.4], SHELTER_START, WALK_A, WALK_B, WALK_C, WALK_D, FRONT, [5.6, 1.66, 44.2]], 3.4);
   const walkPoints = walk.samples.map(({ x, z }) => [x, z]);
   const walkLen = polyLen(walkPoints);
   function walkPoint(distance, offset, height) {
@@ -3497,61 +3437,63 @@ function buildRouteContents(g, foot, interactive) {
   g.add(makePathStrip(walkPoints, 0.97, 1.06, deckY + 0.005, edgePaint));
   g.add(makePathStrip(walkPoints, 1.15, 1.32, deckY + 0.004, mat(0xffffff, { map: drain })));
 
-  // Framed glazing over the station walk, opening into the white CYT colonnade.
-  const frame = mat(0xa2b1b8, { metalness: 0.42, roughness: 0.36 });
-  const white = mat(0xf5f6f3, { metalness: 0.12, roughness: 0.4 });
-  const glazing = glassMat({ color: 0xb3d4cf, opacity: 0.58, roughness: 0.3, envMapIntensity: 0.5 });
-  const light = mat(0xfff9e5, { emissive: 0xfff7de, emissiveIntensity: 0.65 });
-  g.add(makePathStrip(walkPoints, -1.78, 1.55, 3.42, glazing));
-  const bayCount = Math.ceil(walkLen / 3.8);
-  const bayLength = walkLen / bayCount;
-  for (let i = 0; i <= bayCount; i++) {
-    const distance = i * bayLength;
-    const bay = new THREE.Group();
-    placeOnPath(bay, walkPoints, distance, 0);
-    g.add(bay);
-    const atCyt = bay.position.z > 25;
-    const finish = atCyt ? white : frame;
-    const postX = -1.24;
-    // Leave the full double-door opening clear.
-    if (bay.position.z < 31 || Math.abs(bay.position.x) > 3.8) {
-      const radius = atCyt ? 0.15 : 0.11;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 3.1, 20), finish);
-      post.position.set(postX, deckY + 1.55, 0);
-      bay.add(post);
-      bay.add(box(0.38, 0.12, 0.38, frame, postX, deckY + 0.06, 0));
-      if (!atCyt) {
-        bay.add(rodBetween(V(postX, 2.63, 0), V(0.12, 3.26, 0), 0.055, frame));
-      }
-    }
-    bay.add(box(3.36, 0.15, 0.14, finish, -0.115, 3.29, 0));
-    bay.add(box(0.88, 0.035, 0.105, light, -0.12, 3.2, 0));
-    if (i === bayCount) break;
-    const mid = new THREE.Group();
-    placeOnPath(mid, walkPoints, distance + bayLength / 2, 0);
-    mid.add(box(3.34, 0.065, 0.065, finish, -0.115, 3.38, 0));
-    g.add(mid);
+  // Twin banks of ribbed glass discharge to a dark centre channel. End the
+  // station roof where the higher solid entrance soffit takes over.
+  const frame = mat(0xa2b1b8, { metalness:.42, roughness:.36 });
+  const light = mat(0xfff9e5, { emissive:0xfff7de, emissiveIntensity:.65 });
+  const flutes = makeNoiseCanvas(128,128,(ctx,w,h)=>{
+    ctx.fillStyle='#d5ebe3';
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#91ada5';
+    for(let j=0;j<h;j+=8) ctx.fillRect(0,j,w,2);
+  });
+  const join = walkPoints.findIndex(([x,z])=>z>36 && x>=-5.5);
+  const canopyPath = join>0 ? walkPoints.slice(0,join+1) : walkPoints;
+  const length = polyLen(canopyPath);
+  flutes.repeat.y=length/1.16;
+  const glazing = glassMat({color:0xf5fffa, opacity:.9, roughness:.33, envMapIntensity:.4,
+    extra:{map:flutes,side:THREE.DoubleSide}});
+  for(const [l,r] of [[-1.78,-.22],[-.01,1.55]]) {
+    g.add(makePathStrip(canopyPath,l,r,2.9,glazing));
   }
-
-  // Follow the bend in short sections so rails stay outside the walking line.
-  const rail = mat(0xc7d1d6, { metalness: 0.68, roughness: 0.26 });
-  const sections = Math.ceil(walkLen / 1.35);
-  for (let i = 0; i < sections; i++) {
-    const start = walkLen * i / sections;
-    const end = walkLen * (i + 1) / sections;
-    const finish = walkPoint(start, 0, 0).z > 25 ? white : frame;
-    for (const offset of [-1.75, -0.65, 0.45, 1.52]) {
-      const radius = Math.abs(offset) > 1 ? 0.065 : 0.032;
-      g.add(rodBetween(walkPoint(start, offset, 3.39), walkPoint(end, offset, 3.39), radius, finish));
+  g.add(makePathStrip(canopyPath,-.22,-.01,2.86,mat(0x657275)));
+  const guide = makeNoiseCanvas(64,64,(ctx,w,h)=>{
+    ctx.fillStyle='#e2b556'; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#b98738';
+    for(let i=4;i<w;i+=16) ctx.fillRect(i,3,4,h-6);
+  });
+  guide.repeat.y=walkLen/.36;
+  g.add(makePathStrip(walkPoints,-.72,-.41,deckY+.008,mat(0xffffff,{map:guide})));
+  const count = Math.ceil(length/3.8);
+  for(let k=0;k<=2*count;k++) {
+    const bay=new THREE.Group();
+    placeOnPath(bay,canopyPath,k*length/(2*count),0);
+    g.add(bay);
+    bay.add(box(3.36,.098,.076,frame,-.115,2.87,0));
+    if(k%2) continue;
+    const postX=-1.24;
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,2.63,12),frame);
+    post.position.set(postX,deckY+1.315,0);
+    bay.add(post);
+    bay.add(box(.35,.12,.35,frame,postX,deckY+.06,0));
+    bay.add(rodBetween(V(postX,2.22,0),V(.12,2.78,0),.052,frame));
+    bay.add(box(3.36,.11,.12,frame,-.115,2.79,0));
+    bay.add(box(.86,.032,.105,light,-.12,2.72,0));
+  }
+  const rail = mat(0xb4c1c4, { metalness:.55, roughness:.36 });
+  const sections = Math.ceil(length/1.34);
+  for(let i=0;i<sections;i++) {
+    const start=length*i/sections,end=length*(i+1)/sections;
+    for(const offset of [-1.75,-.22,-.01,1.52]) {
+      g.add(rodBetween(walkPoint(start,offset,2.89),walkPoint(end,offset,2.89),.04,frame));
     }
-    if (start < 1.5 || (start > 15 && start < 26)) continue;
-    for (const height of [0.63, 1.08]) {
-      g.add(rodBetween(walkPoint(start, 1.43, height), walkPoint(end, 1.43, height), 0.025, rail));
+    // Unobstructed gaps at the Exit B crossing, loading kerb and CYT.
+    const z=walkPoint(start,0,0).z;
+    if(z<2 || z>29 || (z>12 && z<19)) continue;
+    for(const h of [.53,.81]) {
+      g.add(rodBetween(walkPoint(start,1.43,h),walkPoint(end,1.43,h),.023,rail));
     }
-    g.add(rodBetween(walkPoint(start, 1.43, deckY), walkPoint(start, 1.43, 1.08), 0.033, rail));
-    if (i === sections - 1 || (start <= 15 && end > 15)) {
-      g.add(rodBetween(walkPoint(end, 1.43, deckY), walkPoint(end, 1.43, 1.08), 0.033, rail));
-    }
+    g.add(rodBetween(walkPoint(start,1.43,deckY),walkPoint(start,1.43,.81),.031,rail));
   }
   g.add(cartoonTree(-24.8, 0, 15.6, 1.05));
   g.add(cartoonTree(-24.2, 0, 18.4, 0.72));
@@ -3970,9 +3912,9 @@ function buildRouteContents(g, foot, interactive) {
   // Local +Z is the front. Flush two-level glazed front, integrated amber destination blind, 3 axles.
   function makeDeckBus(route, livery) {
     const bus = new THREE.Group();
-    const green = livery === 'green';
-    const paint = mat(green ? 0x28b850 : 0xcfb98b, { roughness: 0.38, metalness: 0.1 });
-    const roofPaint = mat(green ? 0x38c960 : 0xdccaa2, { roughness: 0.42, metalness: 0.06 });
+    const green = livery === 'green', red = livery === 'red';
+    const paint = mat(green ? 0x28b850 : red ? 0xbe2330 : 0xcfb98b, { roughness: 0.38, metalness: 0.1 });
+    const roofPaint = mat(green ? 0x38c960 : red ? 0xd23a3f : 0xdccaa2, { roughness: 0.42, metalness: 0.06 });
     const skirt = mat(0x202428, { roughness: 0.72 });
     const frame = mat(0x141a20, { roughness: 0.34, metalness: 0.28 });
     const trim = mat(green ? 0xeef6ee : 0xebe1cc, { roughness: 0.42 });
@@ -4385,9 +4327,9 @@ function buildRouteContents(g, foot, interactive) {
     const vehicles = fleet.map(({profile,wheelbase},i) => {
       const taxi = profile >= 4;
       const vehicle = taxi ? makeTaxi(profile === 5) :
-        profile === 0 ? makeDeckBus('87K','green') :
+        profile === 0 ? makeDeckBus('289K','red') :
         profile === 1 ? makeMinibus() :
-        profile === 2 ? makeDeckBus('272K','kmb') : makeSingleBus('82K');
+        profile === 2 ? makeDeckBus(i % 2 ? '272K' : '87K','kmb') : makeSingleBus('272A');
       vehicle.name = 'interchange-' + (taxi ? 'taxi-' : 'bus-') + i;
       vehicle.userData.taxi = taxi;
       vehicle.userData.wheelbase = wheelbase;
@@ -4397,75 +4339,7 @@ function buildRouteContents(g, foot, interactive) {
     });
     g.userData.interchange = createInterchange(vehicles);
 
-    const yellow = mat(0xf3c244);
-    const steel = mat(0x507269, { metalness: .25 });
-    const roof = mat(0x64a391);
-    // One paved surface from the drop kerb to the eastern service road.
-    // The two north arms overlap the graded frontage in campus-roads.
-    const apron = extrudeFootprint(forecourt,0,.16,0x353b44,{roughness:.96});
-    geo.add(apron);
-    g.userData.paving.push(apron.geometry);
-    function piece(x,z,yaw,w,h,d,y,material) {
-      const obj = box(w,h,d,material,x,y,z);
-      obj.rotation.y = yaw;
-      obj.userData.noCast = y < .25;
-      geo.add(obj);
-    }
-    // Keep the west crossing and east service junction free of edge paint.
-    for (let k=1; k<forecourt.length; k++) {
-      const [x,z] = forecourt[k-1], [u,v] = forecourt[k];
-      const dx=u-x, dz=v-z, len=Math.hypot(dx,dz);
-      const a=(u+x)/2, b=(v+z)/2;
-      if (b<3 || (a>32 && b>19 && b<28) || (a<-14 && b>12 && b<19)) continue;
-      for (const inset of [.16,.32]) {
-        piece(a-dz*inset/len,b+dx*inset/len,-Math.atan2(dz,dx),len+.02,.012,.065,.17,yellow);
-      }
-    }
-    // Painted noses lead drivers into the westbound loading lanes. The
-    // north side remains a continuous eastbound circulation lane.
-    function arrow(x,z,angle) {
-      piece(x,z,angle,2.2,.012,.16,.17,laneMat);
-      for (const side of [-1,1]) {
-        const u=.7, v=side*.24;
-        piece(x+u*Math.cos(angle)+v*Math.sin(angle),
-          z-u*Math.sin(angle)+v*Math.cos(angle),angle+side*.58,.98,.012,.16,.17,laneMat);
-      }
-    }
-    for (const x of [5,19,28]) arrow(x,3.15+x*.234,-.23);
-    arrow(-11.3,4.4,1.56);
-    arrow(-14.65,14.15,1.12);
-    arrow(38,18,-1.6);
-    for (let k=0; k<8; k++) piece(1+k*3,5.5+k*.69,-.226,1.7,.012,.09,.17,laneMat);
-    bays.forEach(({z,slope},i) => {
-      const angle = -Math.atan(slope);
-      function onBay(x,offset,w,h,d,y,m) {
-        piece(x,z+(x-5)*slope+offset,angle,w,h,d,y,m);
-      }
-      const taxi = i < 2;
-      arrow(20,z+15*slope,Math.PI+angle);
-      for (const x of [17,19,21,23]) onBay(x,1.65,1.08,.012,.085,.17,laneMat);
-      // Passenger refuges, pick-up lines and box ends.
-      onBay(6,2.05,20,.12,1.24,.22,curbMat);
-      onBay(6,1.37,20,.012,.1,.17,yellow);
-      for (let k=-3; k<=15; k+=2) onBay(k,-1.29,1.26,.012,.085,.17,laneMat);
-      for (let k=-3; k<=16; k+=taxi ? 3.65 : 8.1) onBay(k,0,.09,.012,2.3,.17,laneMat);
-      for (let j=0; j<6; j++) onBay(-6, (j-2.5)*.69,2.32,.012,.32,.17,yellow);
-      if (taxi) {
-        for (let k=-3; k<16; k+=3.6) onBay(k,2.05,2.5,.09,.09,.72,steel);
-        for (let k=-3; k<=16; k+=1.8) onBay(k,2.05,.075,.52,.075,.5,steel);
-        return;
-      }
-      onBay(6,2.05,17.6,.14,1.44,2.48,roof);
-      // Place supports on the refuge edges, clear of the diagonal
-      // pedestrian links between the platforms and CYT.
-      const posts = i === 2 ? [[-2,2.55],[2,2.55],[6,1.55],[10,1.55],[14,1.55]]
-        : i === 3 ? [[-2,2.5],[2,2.5],[6,2.5],[10,2.5],[14,1.55]]
-        : [[-2,2.5],[2,2.5],[6,2.5],[10,1.55],[14,1.55]];
-      for (const [x,offset] of posts) {
-        onBay(x,offset,.09,2.16,.09,1.37,steel);
-        onBay(x,2.05,.08,.07,1.5,2.56,steel);
-      }
-    });
+    buildForecourt(geo, g.userData.paving, { extrudeFootprint, mat, cartoonTree, makeNoiseCanvas });
   } else {
     // South leg, beside the covered walk and Cheng Yu Tung. Same stations as before.
     onRoad(makeDeckBus('87K', 'kmb'), 0.70, -0.05);
@@ -4880,35 +4754,11 @@ function buildRouteContents(g, foot, interactive) {
 
   g.add(geo);
 
-  // CYT massing (v16): LAE plan rings placed with ONE common anchor so the
-  // building keeps its surveyed shape, behind the entrance facade.
-  // v16: do NOT extrude the surveyed CYT rings here: they sit at z 43-75, i.e.
-  // inside the lobby (z 36-62), and walled off the stairs and lifts. Use a hollow
-  // exterior shell instead so the lobby interior stays clear.
-  addCytShell(g);
-  // The interactive campus has the surveyed hotel south of the service road.
+  // The entrance is part of the exterior in both aerial and Ground view.
+  // Only the furnishings and inner rooms are hidden in the overview.
+  addCytShell(g, foot);
   if (!interactive) addHyatt(g);
-  const cytInteriorFrom = g.children.length;
-
-  const FZ = 36;
-  const GROUND = 5.7;
-  const colM = mat(0xf7f7f4, { roughness: 0.45 });
-  const curtain = glassMat({ color: 0xd4eef8, opacity: 0.22, envMapIntensity: 1.25, extra: { side: THREE.DoubleSide } });
-  // Ground-floor curved glass only. The tower fins above are in addCytShell.
-  // Door bays stay open.
-  const glassSpans = [[-14.2, -3.65], [3.65, 13.4]];
-  for (const [a, b] of glassSpans) {
-    g.add(box(b - a, GROUND - 0.35, 0.06, curtain, (a + b) / 2, (GROUND - 0.35) / 2 + 0.15, FZ - 0.45));
-  }
-  const columnXs = [-13.6, -10.7, -7.8, -5.0, -3.55, 3.55, 5.0, 7.8, 10.7, 13.2];
-  for (const x of columnXs) {
-    g.add(box(0.32, GROUND, 0.55, colM, x, GROUND / 2, FZ - 0.55));
-  }
-  g.add(box(29.0, 0.16, 0.7, colM, 0, 0.2, FZ - 0.5));
-  g.add(box(12.2, 0.22, 2.4, mat(0xf4f4f1, { roughness: 0.5 }), 0, 4.15, FZ - 1.05));
-  g.add(box(1.5, 4.65, 0.05, glassMat({ color: 0x9fd0e2, opacity: 0.28 }), -4.4, 2.4, FZ - 0.58));
-  g.add(box(1.5, 4.65, 0.05, glassMat({ color: 0x9fd0e2, opacity: 0.28 }), 4.4, 2.4, FZ - 0.58));
-
+  const FZ = 53.7;
   function glassPaneLeaf(w, h, x, z, rotY) {
     const leaf = new THREE.Group();
     const pane = box(w, h, 0.04, glassMat({ color: 0x9fc9dc, opacity: 0.34, extra: { side: THREE.DoubleSide } }), 0, h / 2, 0);
@@ -4925,77 +4775,62 @@ function buildRouteContents(g, foot, interactive) {
     return leaf;
   }
   // Screen left (+X) is the automatic bay. Screen right (-X) is the manual door.
-  // The walk passes through the gap around x = 1.7.
-  const autoZ = FZ - 0.62;
+  const entry = new THREE.Group();
+  const [entryX,entryZ] = portalPoint(0);
+  entry.position.set(entryX,0,entryZ);
+  entry.rotation.y = -portalAngle;
+  entry.scale.y = .75;
+  g.add(entry);
+  const autoZ = 0;
   const jamb = mat(0x313b42, { metalness: 0.55, roughness: 0.38 });
-  g.add(box(0.12, 3.85, 0.14, jamb, 0.2, 1.92, autoZ));
-  g.add(box(0.12, 3.85, 0.14, jamb, 3.5, 1.92, autoZ));
-  g.add(box(3.4, 0.12, 0.14, jamb, 1.85, 3.85, autoZ));
-  g.add(glassPaneLeaf(0.82, 3.55, 0.68, autoZ, 0));
-  g.add(glassPaneLeaf(0.82, 3.55, 3.02, autoZ, 0));
-  g.add(box(0.12, 3.85, 0.14, jamb, -3.5, 1.92, autoZ));
-  g.add(box(0.12, 3.85, 0.14, jamb, -0.2, 1.92, autoZ));
-  g.add(box(3.4, 0.12, 0.14, jamb, -1.85, 3.85, autoZ));
+  entry.add(box(0.12, 3.85, 0.14, jamb, 0.2, 1.92, autoZ));
+  entry.add(box(0.12, 3.85, 0.14, jamb, 3.5, 1.92, autoZ));
+  entry.add(box(3.4, 0.12, 0.14, jamb, 1.85, 3.85, autoZ));
+  entry.add(glassPaneLeaf(0.82, 3.55, 0.68, autoZ, 0));
+  entry.add(glassPaneLeaf(0.82, 3.55, 3.02, autoZ, 0));
+  entry.add(box(0.12, 3.85, 0.14, jamb, -3.5, 1.92, autoZ));
+  entry.add(box(0.12, 3.85, 0.14, jamb, -0.2, 1.92, autoZ));
+  entry.add(box(3.4, 0.12, 0.14, jamb, -1.85, 3.85, autoZ));
   const manualPivot = new THREE.Group();
   manualPivot.position.set(-0.28, 0, autoZ);
   manualPivot.rotation.y = 0.18;
   const manualLeaf = glassPaneLeaf(1.5, 3.55, -0.75, 0, 0);
   manualLeaf.add(box(0.05, 1.15, 0.05, mat(0xd4d8dc, { metalness: 0.85, roughness: 0.3 }), -0.52, 1.6, 0.08));
   manualPivot.add(manualLeaf);
-  g.add(manualPivot);
-  const soffit = box(8.4, 0.08, 2.2, mat(0xf3efe6, { roughness: 0.7 }), 0, 3.55, autoZ - 1.15);
-  soffit.userData.noCast = true;
-  g.add(soffit);
-  for (let i = 0; i < 6; i++) {
-    const rib = box(7.6, 0.08, 0.1, mat(0xd9d3c6, { roughness: 0.55 }), 0.2, 3.42, autoZ - 0.4 - i * 0.32);
-    rib.userData.noCast = true;
-    g.add(rib);
-  }
-  g.add(box(8.6, 0.18, 0.12, mat(0xc8b89a, { roughness: 0.62 }), 0, 0.12, autoZ + 0.2));
-  g.add(box(6.2, 0.025, 1.7, mat(0x2e3236, { roughness: 0.92 }), 1.5, 0.167, FZ - 1.05));
-  // The building name is the white band on the curved front, not a purple plate.
+  entry.add(manualPivot);
+  // The glazed head and narrow stainless sill frame both pairs of doors.
+  entry.add(box(7.2, 0.26, 0.18, jamb, 0, 3.74, autoZ));
+  const sill = mat(0xaaa8a2, { roughness: .46, metalness: .28 });
+  entry.add(box(7.2, .08, .28, sill, 0, .164, autoZ));
+  entry.add(box(7.2, .094, .72, sill, 0, .095, autoZ + .38));
+  entry.add(box(2.94, .032, .92, mat(0x313639), 1.85, .216, autoZ - .54));
+  entry.add(box(.45, .085, .13, jamb, 1.85, 3.4, autoZ - .1));
+  for (const x of [-3.55, 0, 3.55]) entry.add(box(.32, 3.52, .27, jamb, x, 1.76, autoZ + .03));
+  const cytInteriorFrom = g.children.length;
   // One continuous stone grid from the mat to the lift thresholds.
   const tiles = stoneTileTex();
   tiles.repeat.set(10, 17.5);
   const lobbyFloor = mat(0xc6cdd5, {
     map: tiles, roughness: 0.26, metalness: 0.08, envMapIntensity: 0.28,
   });
-  g.add(box(20, 0.05, 35, lobbyFloor, 0, 0.025, 53.5));
+  g.add(box(16.4,.05,16,lobbyFloor,.65,.025,62));
+  g.add(box(7,.05,8.9,lobbyFloor,-4,.025,49.55));
+  g.add(box(7.9,.05,1.44,lobbyFloor,3.45,.025,53.28));
+  const returnTile = extrudeFootprint([[-.5,46.55],[3.38,48.39],[7.4,52.56],[-.5,52.56]],
+    0,.05,0xb9bfc6);
+  g.add(returnTile);
   // The entrance opens into a narrower aisle before the recessed lift bank.
   const ceilingHeight = 3.48;
   const aisleLeft = 7.35;
   const aisleRight = 0.85;
-  const stairReturn = 42.4;
-  const bankStart = 51.8;
-  const landingEnd = 54;
+  const stairReturn = 52.4;
+  // The four lift portals retain their spacing. The shorter aisle fits the
+  // bank into the east wing while leaving the stairwell open on the west.
+  const LZ = 63;
+  const bankStart = 56;
+  const landingEnd = 56;
   const wallFinish = plasterMat(0xedeae4);
-  g.add(box(0.3, 12.5, 18, wallFinish, 9, 6.25, 44));
-  g.add(box(20, 6.8, 0.28, wallFinish, 0, 3.4, 71));
-  g.add(box(0.28, 6.8, 20, wallFinish, -9.4, 3.4, 61));
 
-  // Exterior G/F lift-hall roof, independent of the interior suspended ceiling.
-  {
-    const roofStone = plasterMat(0xe6e2da);
-    const roofCoping = plasterMat(0xf4f2ec);
-    const clerestoryGlass = new THREE.MeshStandardMaterial({
-      color: 0x9eb5b9,
-      roughness: 0.28,
-      metalness: 0.12
-    });
-
-    // Slight overhang closes the wall heads from oblique aerial views.
-    g.add(box(18.72, 0.24, 20.32, roofStone, -0.2, 6.72, 61));
-
-    // Raised warm-stone perimeter coping with flush corner joints.
-    g.add(box(18.84, 0.22, 0.32, roofCoping, -0.2, 6.95, 51));
-    g.add(box(18.84, 0.22, 0.32, roofCoping, -0.2, 6.95, 71));
-    g.add(box(0.32, 0.22, 19.68, roofCoping, -9.46, 6.95, 61));
-    g.add(box(0.32, 0.22, 19.68, roofCoping, 9.06, 6.95, 61));
-
-    // Recessed-looking glazed bands beneath the west and south roof edges.
-    g.add(box(0.045, 0.26, 19.4, clerestoryGlass, -9.565, 6.39, 61));
-    g.add(box(17.8, 0.26, 0.045, clerestoryGlass, -0.2, 6.39, 71.165));
-  }
   const stoneBase = mat(0x746e67, { roughness: 0.48 });
   const panelJoint = mat(0xb0a899);
   const aisleWood = mat(0xffffff, { map: veneerTex('#a77b52'), roughness: 0.54 });
@@ -5022,16 +4857,20 @@ function buildRouteContents(g, foot, interactive) {
   const slatWood = mat(0xffffff, { map: woodTex('#895634'), roughness: 0.56 });
   const warmStrip = mat(0xffedcd, { emissive: 0xffc279, emissiveIntensity: 1.55 });
   const atriumWhite = plasterMat(0xf1eee9);
-  g.add(box(9, 0.12, 26, atriumWhite, -4.6, 12.4, 50));
+  // Follow the glass at the stairwell head. Its raised ceiling meets the
+  // downstand above the timber aisle so the roof garden stays outside.
+  const stairLid = [[-7.5,45.1],[-3.1,45.58],[3.32,48.78],[7.52,52.76],
+    [7.52,54.06],[-.54,54.06],[-.54,62],[-7.5,62]];
+  g.add(extrudeFootprint(stairLid,8.72,8.87,0xf1eee9));
   const aisleLength = landingEnd - FZ;
   const aisleCenter = FZ + aisleLength / 2;
-  g.add(box(9.6, 0.16, aisleLength, ceilingBack, 4.2, ceilingHeight + 0.08, aisleCenter));
-  g.add(box(9.6, 1.05, 0.24, atriumWhite, 4.2, ceilingHeight + 0.48, 36));
-  g.add(box(0.16, 1.05, aisleLength, atriumWhite, -0.6, ceilingHeight + 0.48, aisleCenter));
-  g.add(box(8.4, 2.6, 0.16, atriumWhite, -4.8, ceilingHeight + 1.25, landingEnd));
+  g.add(box(8.1, 0.16, aisleLength, ceilingBack, 3.45, ceilingHeight + 0.08, aisleCenter));
+  g.add(box(8.1, 5.36, .24, atriumWhite, 3.45, 6.16, FZ));
+  g.add(box(.16, 5.36, 62-FZ, atriumWhite, -.6, 6.16, (62+FZ)/2));
+  g.add(box(7.4, 8.8, .16, atriumWhite, -4.3, 4.4, 62));
   for (let i = 0; i < aisleLength / 0.2; i++) {
     const z = FZ + 0.1 + i * 0.2;
-    const slat = box(9.4, 0.11, 0.145, slatWood, 4.2, ceilingHeight - 0.05, z);
+    const slat = box(8.1, 0.11, 0.145, slatWood, 3.45, ceilingHeight - 0.05, z);
     slat.userData.noCast = true;
     g.add(slat);
     if (i % 8 === 4) {
@@ -5049,15 +4888,11 @@ function buildRouteContents(g, foot, interactive) {
   // open lobby / path to lifts stays on the LEFT (+X).
   const stairIn = tallLobbyStair();
   // v17: straight climb on RIGHT; pull slightly toward -X and keep foot near entrance
-  stairIn.position.set(-3.4, 0, FZ + 2.6);
+  stairIn.position.set(-3.4, 0, 48.6);
   g.add(stairIn);
-  // tall stairwell: remove low lobby ceiling over the stair (done below) and add high back wall
-  g.add(box(0.3, 12.5, 27, plasterMat(0xf2f0ea), -9, 6.25 + 0.0, 50));
-  // (HUD hint covers lobby-left / stairs-right cue)
-
+  g.add(box(.3, 8.7, 16.86, wallFinish, -7.5, 4.35, 53.57));
 
   // Four lifts on the left. Keep the second bay open for the walk-in.
-  const LZ = 61.0; // lobby depth centre
   const wtex2 = veneerTex('#c48b48');
   wtex2.repeat.set(2.2, 3.0);
   const woodWall = new THREE.MeshStandardMaterial({
@@ -5072,11 +4907,11 @@ function buildRouteContents(g, foot, interactive) {
   const doorPlaneX = pierFrontX + bayRecess;
   // Wood piers between and outside the four recessed lift portals
   const pierRanges = [
-    [LZ - 9.2, liftZs[0] - bayHalfW],
+    [bankStart, liftZs[0] - bayHalfW],
     [liftZs[0] + bayHalfW, liftZs[1] - bayHalfW],
     [liftZs[1] + bayHalfW, liftZs[2] - bayHalfW],
     [liftZs[2] + bayHalfW, liftZs[3] - bayHalfW],
-    [liftZs[3] + bayHalfW, LZ + 9.2],
+    [liftZs[3] + bayHalfW, LZ + 6.95],
   ];
   const grooveMat = mat(0x9a6b35, { roughness: 0.55 });
   const kickSteel = brushedMetalMat(0xc8cfd4, 0.24);
@@ -5348,17 +5183,17 @@ function buildRouteContents(g, foot, interactive) {
   g.add(wallPoster(pierFrontX - 0.012, 2.02, posterPierZs[2] - 0.12, 0.36, drawEventPoster('festival')));
 
   // Brushed metal lighting channels line up with the four recessed portals.
-  const hallLength = LZ + 10 - landingEnd;
-  g.add(box(18, 0.16, hallLength, ceilingBack, 0, ceilingHeight + 0.08, landingEnd + hallLength / 2));
+  const hallLength = LZ + 6.95 - landingEnd;
+  g.add(box(9, .16, hallLength, ceilingBack, 4.5, ceilingHeight + .08, landingEnd + hallLength / 2));
   const lamp = mat(0xfff5e0, { emissive: 0xffebca, emissiveIntensity: 1.8 });
   for (let i = 0; i < hallLength / 0.2; i++) {
     const z = landingEnd + 0.1 + 0.2 * i;
     const inChannel = liftZs.some(center => Math.abs(z - center) < 0.4);
-    const slat = box(inChannel ? 11 : 17.1, 0.11, 0.145, slatWood,
-      inChannel ? -3.5 : -0.45, ceilingHeight - 0.05, z);
+    const slat = box(inChannel ? 2 : 8.2, .11, .145, slatWood,
+      inChannel ? 1 : 4.1, ceilingHeight - .05, z);
     slat.userData.noCast = true;
     g.add(slat);
-    if (i % 8 === 4) g.add(box(3.3, 0.03, 0.095, warmStrip, -0.15, ceilingHeight - 0.12, z));
+    if (i % 8 === 4) g.add(box(1.1, .03, .095, warmStrip, 1.2, ceilingHeight - .12, z));
   }
   for (const z of liftZs) {
     g.add(box(6.1, 0.08, 0.8, portalSteel, 5.05, ceilingHeight - 0.06, z));
@@ -5384,10 +5219,10 @@ function buildRouteContents(g, foot, interactive) {
   entranceKiosk.rotation.y = Math.PI * 0.9;
   g.add(entranceKiosk);
   g.add(floorShadowStrip(1.9, 0.42, aisleRight - 0.95, 0.053, stairReturn - 0.33, Math.PI));
-  g.add(infoKiosk(3.1, 65.8));
+  g.add(infoKiosk(3.1, LZ + 4.8));
 
   // The pale end wall and glazed return frame the far end of the lift hall.
-  const endWallZ = LZ + 8.1;
+  const endWallZ = LZ + 6.9;
   const hallRight = 0.35;
   aisleWall(hallRight, 1, landingEnd, endWallZ, aisleWood, 1.25);
   g.add(box(aisleRight - hallRight, ceilingHeight, 0.18, aisleWood,
@@ -5404,20 +5239,15 @@ function buildRouteContents(g, foot, interactive) {
     g.add(box(0.035, 0.7, 0.06, kickSteel, x + Math.sign(1.71 - x) * 0.44, 1.14, endWallZ - 0.3));
   }
 
-  g.add(floorShadowStrip(18, 0.5, 7.81, 0.053, LZ, -Math.PI / 2));
-  for (const [x, z] of [[3.8, 40], [4.5, 48], [5.8, 55.6], [5.8, 62.8], [4.4, 66.2]]) {
+  g.add(floorShadowStrip(14, 0.5, 7.81, 0.053, LZ, -Math.PI / 2));
+  for (const [x, z] of [[3.8, 49], [4.5, 54], [5.8, 57.6], [5.8, 64.8], [4.4, 68.2]]) {
     const pool = new THREE.PointLight(0xffd8a6, 8, 9, 2);
     pool.position.set(x, ceilingHeight - 0.4, z);
     g.add(pool);
   }
 
-  // The lobby, stairs, lifts and entrance porch stay intact for the walk,
-  // which never climbs above y 40. From the aerial and top-down cameras they
-  // would otherwise read as a brown roof and a rectangular porch outside the
-  // OSM crescent, so those walkthrough pieces hide while the camera is high.
-  // Wave 12 Pass 2: isolate the camera-gated interior behind a stable
-  // visibility boundary. Route-level batching must not absorb its meshes;
-  // its static contents are batched separately in interior-local space.
+  // Batch the furnishing and interior walls independently so hiding them
+  // above the roof leaves the public doors and arcade in place.
   const cytInterior = g.children.slice(cytInteriorFrom);
   const cytInteriorGroup = new THREE.Group();
   cytInteriorGroup.name = 'cyt-walkthrough-interior';
@@ -6652,17 +6482,19 @@ const STATION_FOV = 72;
 const PLAQUE_LOOK = [-1.45, 1.50, 0.73];
 const EXIT_STAND = [-10.9, 2.05, -8.4];
 const EXIT_LOOK = [-15.5, 1.85, -4.1];
-const CYT_POS = [-14.5, 1.83, 1.33];
-const CYT_LOOK = [-12.35, 11.15, 37.00];
+const SHELTER_START = [-14.5, 1.83, 1.33];
+// Pause on the kerb side to see the full name past the gutter.
+const CYT_POS = [-13.78, 1.83, 1.33];
+const CYT_LOOK = [-5.4, 14.5, 44.85];
 const WALK_A = [-16.3, 1.72, 6.2];
 const WALK_B = [-20.1, 1.72, 16.9];
-const WALK_C = [-16.54, 1.72, 27.79];
-const WALK_D = [-6.10, 1.72, 32.65];
-const FRONT = [1.20, 1.66, 33.60];
-const LIFT_STAGE = [5.05, 1.60, 56.30];
-const LIFT_DOOR = [7.35, 1.58, 59.20];
-const LOBBY_PAUSE = [2.37, 1.64, 36.90];
-const DOOR_FACE = [1.70, 2.05, 36.20];
+const WALK_C = [-16.75, 1.72, 32.7];
+const WALK_D = [-7.80, 1.72, 41.00];
+const FRONT = [1.20, 1.66, 43.60];
+const LIFT_STAGE = [5.05, 1.60, 58.30];
+const LIFT_DOOR = [7.35, 1.58, 61.20];
+const LOBBY_PAUSE = [2.37, 1.64, 48.90];
+const DOOR_FACE = [1.85, 1.58, 47.65];
 // Rotate local +Z towards -X at G/F. On 9/F the door faces +Z.
 const CABIN_X = 8.40 + 1.48;
 const CABIN_Z = -6.47 - 1.48;
@@ -6671,7 +6503,7 @@ const LIFT_STOP = [0, 1.56, CABIN_Z + 0.70];
 const FLOOR9_IN = [0, 1.62, -5.60];
 const PLAQUE_STOP = [0.00, 1.62, -1.20];
 const HALL_END = [-28.0, 1.62, -1.20];
-const STAIRS = [-3.4, 1.40, 39.2];
+const STAIRS = [-3.4, 1.40, 49.2];
 const PANEL = [-1.12, 1.28, CABIN_Z + 0.35];
 const PLAQUE = [-1.45, 1.78, 0.73];
 

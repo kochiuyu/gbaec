@@ -184,6 +184,23 @@ camera. See [entrance sources](../ENTRANCES.md) and [bridge levels](../BRIDGES.m
 
 Terrain data © Lands Department, HKSAR Government.
 
+## University Station and Cheng Yu Tung Building
+
+The [Lands Department 3D Pedestrian Network](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637222018065_52265)
+places the main boarding path on routes 150008586, 150008712 and
+150008713. Routes 150008688, 150008673, 150008686, 150008658 and
+150008515 form a staggered crossing. Each landing meets the next island
+walk along routes 150008590, 150008572, 150008463 and 150008554.
+The graph keeps the original OSM junction IDs while fitting those turns
+to the modelled kerbs and leaving the queue rails clear.
+
+The shorter approach from Exit B follows covered way 562054444 to the
+porch. Its final branch runs under the canopy to the glass doors.
+The eastern path uses the same approach to the automatic bay. The last
+two nodes follow the modelled entrance, with the outdoor stop at survey
+`[639.36, 2523.95]`. The station end and the corner beside the porch
+are fitted to the model. The entrance angle follows route 150008690.
+
 At Cheng Yu Tung, the lobby has two modelled flights above the indexed
 floor slab. Ground view checks and applies the same tread height on each
 step. The centre landing stays open between flights and the top landing

@@ -33,7 +33,27 @@ Indoor widths, finishes, level changes and precise door positions are schematic.
 
 The [MTR station layout](https://www.mtr.com.hk/archive/ch/services/layouts/uni.pdf) distinguishes the unpaid concourse from the platforms. The [station area map](https://www.mtr.com.hk/archive/ch/services/maps/uni.pdf), [aisle photo](https://commons.wikimedia.org/wiki/File:University_Station_aisle_2024_09_part1.jpg) and [Exit C photo](https://commons.wikimedia.org/wiki/File:University_Station_Exit_C_2025_04_part1.jpg) show the relationship to the covered approaches. The model follows [the mapped passage](https://www.openstreetmap.org/way/1228641962) across the railway. The pier offset, width and headroom are estimates for the interactive model.
 
-The [CUHK map](https://www.cuhk.edu.hk/english/images/campus/campus-map.pdf), [CYT exterior](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/135.jpg), [hotel exterior](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/136.jpg) and [Lands Department imagery](https://mapapi.geodata.gov.hk/) locate the forecourts. CYT uses a dedicated cutaway for the indoor walk. Its walls extend into the surveyed interchange. The walking graph connects both sides via the station-facing pavement and preserves the door approach. At the Hyatt the walk follows the curved drive to the lobby approach. The [service tunnel](https://www.openstreetmap.org/way/804319426) has no confirmed public walkway. These are exterior routes fitted to the model. Aerial photos do not establish access through a building.
+The [CUHK map](https://www.cuhk.edu.hk/english/images/campus/campus-map.pdf), [CYT exterior](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/135.jpg), [hotel exterior](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/136.jpg) and [Lands Department imagery](https://mapapi.geodata.gov.hk/) locate the forecourts. At the Hyatt the walk follows the curved drive to the lobby approach. The [service tunnel](https://www.openstreetmap.org/way/804319426) has no confirmed public walkway. These are exterior routes fitted to the model. Aerial photos do not establish access through a building.
+
+The [2026 forecourt photo](https://commons.wikimedia.org/wiki/File:UniversityStationPTI2026.jpg)
+and [view across the covered walk](https://commons.wikimedia.org/wiki/File:Ma_Liu_Shui_Public_Transport_Interchange.jpg)
+show the yellow crossings, railings, minibus queues and the approach to the glass doors.
+The apron, vehicles and islands share one layout in `campus-motion.js`. The straight
+ranks follow the aerial at a slope of 0.24 scene units south per unit east.
+The [walking graph](data/cuhk-walks.md#university-station-and-cheng-yu-tung-building)
+follows the staggered crossings. The station end is shortened to meet the existing
+Exit B model. The taxi order, allocation of vehicles to bays, departures, smaller
+awnings, trees and street furniture are illustrative.
+
+The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+tiles 7-NE-22C-10 and 7-NE-22D-6 resolve two longer taxi roofs, two short bus shelters
+and the entrance canopy at 11.9 mPD. The model allows extra headroom under the
+shelters for Ground view. The [3D-BIT](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306559892_42396)
+sheets 7-NE-22C and 7-NE-22D put the main CYT roof at 77.1 mPD, 70.5 m above
+the 6.6 mPD base. The wing and terrace reach 57.6 and 34.5 mPD. The four
+plan outlines come from `scene/lae-cyt-footprint.json`. Pedestrian link 150008690
+sets the entrance angle. The door leaves, internal layout and façade details are
+estimates from photographs and the existing walkthrough.
 
 ## Ho Tim Building
 

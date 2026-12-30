@@ -369,47 +369,9 @@ def attach(positions, graph):
         '2531469774': (689.6, 938.6), '14008712684': (702.8, 943.9),
         '12448770923': (711.7, 955.8), '12448770922': (714, 956.6),
     })
-    # Station frontage, Exit B railings and CYT plaza crossings.
-    positions.update({
-        '1958278770': (622.5, 2493.2), '11412760141': (612.7, 2495.3),
-        '12600190004': (612.6, 2497.6), '12628677794': (607.2, 2484.8),
-        '1958278782': (604.4, 2483.2), '1958278811': (609.2, 2456.1),
-        '7523272042': (610.6, 2451.4), '2616048367': (604.6, 2424.5),
-        '11830263547': (605.2, 2421.5), '11830294171': (605.4, 2417.3),
-        '4614615020': (604, 2426.3), '11830294181': (605.2, 2434.5),
-        '6769203045': (605.15, 2436.5), '11830263549': (606.9, 2437.5),
-        '11830294180': (606.9, 2449), '5418802858': (605.6, 2458),
-        '11830263548': (609.5, 2426.2), '6893579486': (609.3, 2432.1),
-        '7523272046': (609.1, 2433.3), '6769203043': (606.3, 2435.3),
-        '12628677788': (610.5, 2443.6), '11412812870': (604.4, 2460.2),
-        '12600190001': (612.4, 2472), '12600164791': (687.1, 2490.1),
-        '12600190005': (607.6, 2502.6), '12628677786': (607.7, 2502.1),
-    })
-    # The two approaches from the east run in front of the CYT glass
-    # wings. Keep the service lane and the door path separate. A straight
-    # chord between either pair of junctions would enter the lobby wall.
-    for turn, a, b, point in [
-        ('cyt-door-turn', '1958278764', 'place-135', (659.5, 2494)),
-        ('cyt-drive-turn', '1958278770', '1958278761', (655, 2493)),
-    ]:
-        attrs = graph.edges[a, b].copy()
-        graph.remove_edge(a, b)
-        positions[turn] = point
-        graph.add_edge(a, turn, **attrs)
-        graph.add_edge(turn, b, **attrs)
-    # The interchange bus lane (390267245) and covered walk (562054444)
-    # project into the cutaway CYT model. Join the eastern ends to the
-    # station-facing forecourt instead of walking through the stairwell.
-    # Retain the western junctions and the separate approach to the doors.
-    graph.remove_edge('378021485', '12600190006')
-    graph.add_edge('378021485', 'cyt-drive-turn', label='')
-    graph.remove_edge('12600190007', '6769203067')
-    graph.add_edge('6769203067', '11412760140', label='')
-    positions.update({
-        '12600190007': (615.6, 2514), '12600190006': (615.5, 2507),
-        '378021485': (661.7, 2493.8), '11862396539': (663.5, 2498.5),
-        '4356090205': (664.2, 2507.1), '6769203067': (664.7, 2521.6),
-    })
+    # Keep the split on the original OSM way. Once the junctions are
+    # known, fit the forecourt and covered walk to the rendered kerbs.
+    fit_interchange(positions, graph)
 
     # Way 804319426 is the Hyatt service tunnel. Route the public walk
     # along the hotel side of the curved entrance drive, with a junction
@@ -430,6 +392,91 @@ def attach(positions, graph):
                           ('76-piazza', 'piazza'), ('142-east', 'east')]:
         terminals['place-' + meeting] = terminals['bus-' + stop]
     return terminals
+
+
+def fit_interchange(positions, graph):
+    # Scene metres, north at negative z. The station model compresses the
+    # west end, so the covered walk follows the same curve as the guide.
+    def survey(x, z):
+        return round(636 + x/.55, 2), round(2529 + (z-50)/.55, 2)
+
+    def rank(x, v):
+        return x, v + .24*x
+
+    positions.update({
+        '1958278811': (609.2, 2456.1), '7523272042': (610.6, 2451.4),
+        '2616048367': (604.6, 2424.5), '11830263547': (605.2, 2421.5),
+        '11830294171': (605.4, 2417.3), '4614615020': (604, 2426.3),
+        '11830294181': (605.2, 2434.5), '6769203045': (605.15, 2436.5),
+        '11830263549': (606.9, 2437.5), '11830294180': (606.9, 2449),
+        '11830263548': (609.5, 2426.2), '6893579486': (609.3, 2432.1),
+        '7523272046': (609.1, 2433.3), '6769203043': (606.3, 2435.3),
+        '12628677788': (610.5, 2443.6), '11412812870': (604.4, 2460.2),
+    })
+    fitted = {
+        # OSM 562054444, beneath the canopy from Exit B to the porch.
+        '5418802858': (-17.02, 10.95), '5418802859': (-18.15, 13.65),
+        '12600164787': (-18.7, 15.18), '7213871807': (-19.45, 16.95),
+        '5418802860': (-19.5, 19.7), '6769203078': (-18.9, 22.6),
+        '5418802861': (-17.96, 27), '5418802862': (-17.31, 29.54),
+        '7752000781': (-17, 31), '5418802863': (-16, 33),
+        '5418802864': (-13.15, 36), '5418802865': (-10.2, 38.8),
+        '12600190007': (-7.8, 41), 'place-135': (1.2, 43.6),
+        # LandsD 150008527, 586, 713 and the staggered crossings between
+        # islands (688, 673, 686, 658, 515). Stop on each island in turn.
+        '12600164789': (-17.1, 16.1), '12600164790': (-13.1, 17.5),
+        '12600190001': (-10.8, 20.7), '12600164791': (31.4, 30.6),
+        '12600190002': (-11.6, 24.5), '6553095459': (-11, 28),
+        '12600190003': (-8.5, 31.8), '12600190004': (-6.1, 35.6),
+        '12600190005': (-6.2, 36.1), '12600190006': (-7.2, 40.2),
+        # Boarding paths 150008590, 572, 463 and 554. Align the long
+        # segments with the shelter centrelines and use the end openings.
+        '11412760168': rank(-.4, 27.1), '1958278784': rank(1.2, 27.1),
+        '14400895701': rank(13.9, 27.1), '1958278769': (23.2, 33.1),
+        '1958278777': rank(2.3, 30.45), '14400858600': rank(19.5, 30.45),
+        '11412760142': rank(4, 33.85), '1958278774': rank(17, 33.85),
+        '11412760141': rank(-4, 37.05), '1958278770': rank(2, 37.05),
+        'cyt-drive-turn': rank(11.9, 37.05),
+        # The planted splitter and two taxi queues. Retain the OSM fan
+        # junctions but follow the outer edge and both shelter rows.
+        '7523272044': (4.65, 6.95), '4614615023': (3.15, 13.18),
+        '1958278793': rank(-6.4, 16.94), '12628677795': rank(-4.5, 15.6),
+        '12628677796': rank(-2, 15.6), '1958278801': rank(3.1, 16.18),
+        '14400895702': rank(-8.4, 15.6), '1958278794': rank(-9.84, 15.6),
+        '12600164795': rank(7.1, 13.2), '12600164798': rank(4.1, 13.2),
+        '12600164794': rank(5, 16.18), '1958278792': rank(20.5, 13.2),
+        '1958278788': rank(22.9, 16.18),
+        # West turning apron and outer approach below the hotel driveway.
+        '12628677794': (-15.84, 25.69), '1958278782': (-16.4, 24.81),
+        '7231973809': (-18.65, 21.84), '12628677787': (-19.25, 19.97),
+        '13705311324': (-18.35, 22.6), '1958278779': (-17.94, 25),
+        '1958278775': (-16.2, 28.2), '11412812869': (-15.5, 29.1),
+        '1958278773': (-13.55, 31), '11412760165': (-14.8, 30.2),
+        '1958278768': (-9, 38.24), '12628677786': (-10.8, 36.2),
+        '378021490': (-12.21, 34.57), '378021485': (18.5, 41.5),
+        '11862396539': (18.1, 43), '4356090205': (17.3, 44.8),
+        '11412760140': (16.8, 46), '6769203067': (16.8, 47.4),
+        '1958278764': (24.5, 46.1), 'cyt-door-turn': (13, 44.5),
+    }
+    positions.update({ref: survey(*point) for ref, point in fitted.items()})
+    for turn, a, b in [
+        ('cyt-door-turn', '1958278764', 'place-135'),
+        ('cyt-drive-turn', '1958278770', '1958278761'),
+    ]:
+        attrs = graph.edges[a, b].copy()
+        graph.remove_edge(a, b)
+        graph.add_edge(a, turn, **attrs)
+        graph.add_edge(turn, b, **attrs)
+
+    # Keep a continuous covered route to the doors. The former diagonal
+    # from the bus lane cut across the last two bays and their shelters.
+    graph.remove_edge('1958278774', 'place-135')
+    graph.add_edge('12600190007', 'place-135', label='')
+    graph.add_edge('1958278774', '378021485', label='')
+    graph.remove_edge('378021485', '12600190006')
+    graph.add_edge('378021485', 'cyt-drive-turn', label='')
+    graph.remove_edge('12600190007', '6769203067')
+    graph.add_edge('6769203067', '11412760140', label='')
 
 
 def bake(path):

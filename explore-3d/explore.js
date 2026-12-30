@@ -17,7 +17,7 @@ import {
   prepareCorridor,
   cameraPose,
   renderExplore,
-} from './scene/walkthrough.js?station=5';
+} from './scene/walkthrough.js?station=6';
 import { addConnectionsSteps, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
 import { buildCampus, clearHaddonCaveSceneIntrusions, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
@@ -32,7 +32,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=6';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=22';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=23';
 import { createCampusRailway } from './campus-railway.js?station=2';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
@@ -57,7 +57,7 @@ import { stations, stationLift } from './station-walks.js';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
-import { addFleetDetail } from './campus-motion.js?station=1';
+import { addFleetDetail } from './campus-motion.js?station=2';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
 import { buildPassages } from './bridge-passages.js?indoor=5';
@@ -243,7 +243,7 @@ const WAYPOINTS = [
     scene: 'route',
     t: 10.6,
     orbit: { pos: [-36, 22, 18], look: [-8, 4, -10], fov: 50 },
-    walk: { t: 10.6 },
+    walk: { pos: [-14.6, 1.76, -5], look: [-14.6, 1.62, -1.2], fov: 65 },
   },
   {
     id: 'interchange',
@@ -252,7 +252,7 @@ const WAYPOINTS = [
     help: 'Covered interchange between Exit B and the walk to Cheng Yu Tung Building.',
     scene: 'route',
     t: 12.4,
-    orbit: { pos: [5, 37, 41], look: [10, 0, 18], fov: 52 },
+    orbit: { pos: [7, 54, 47], look: [10, 0, 22], fov: 52 },
     walk: { t: 12.4 },
   },
   {
@@ -500,11 +500,11 @@ const LABELS = {
   route: [
     // Anchors follow the Rev 91 structures in walkthrough.js.
     { id: 'station', text: 'Exit B', pos: [-15.48, 5.6, -3.85], aerial: true, priority: 3 },
-    { id: 'interchange', text: 'Bus / minibus / taxi', pos: [1.2, 6.2, 17.4], aerial: true, priority: 4 },
+    { id: 'interchange', text: 'Bus / minibus / taxi', pos: [1.2, 6.2, 23.4], aerial: true, priority: 4 },
     { id: 'walk', text: 'Covered walk', pos: [-18.4, 5.2, 22.2], aerial: true, priority: 5 },
-    { id: 'lobby', text: 'Cheng Yu Tung Building entrance', pos: [1.2, 7.6, 33.6], aerial: true, priority: 6 },
-    { id: 'lobby', text: 'G/F lobby', pos: [2.4, 4.6, 37.2], interior: true, priority: 8 },
-    { id: 'lift', text: 'Lift lobby', pos: [5.1, 4.4, 56.3], interior: true, priority: 9 },
+    { id: 'lobby', text: 'Cheng Yu Tung Building entrance', pos: [1.85, 7.6, 47.65], aerial: true, priority: 6 },
+    { id: 'lobby', text: 'G/F lobby', pos: [2.4, 4.6, 48.9], interior: true, priority: 8 },
+    { id: 'lift', text: 'Lift lobby', pos: [5.1, 4.4, 58.3], interior: true, priority: 9 },
   ],
   corridor: [
     { id: 'floor9', text: '9/F lobby', pos: [0, 3.1, -2.4], interior: true, priority: 2 },
@@ -1554,7 +1554,7 @@ function buildCampusLabels() {
     { id: 'ma-on-shan', text: 'Ma On Shan Promenade', survey: [2013, 1537], lift: 9, band: 'far', priority: 10 },
     { id: 'tolo', text: 'Tolo Harbour', survey: [1180, 2360], lift: 8, band: 'far', priority: 16 },
     { id: 'cycle-track', text: 'Tolo Harbour Cycling Track', survey: [1040, 1864], lift: 8, band: 'far', priority: 11 },
-    { id: 'cyt', text: 'Cheng Yu Tung Building', survey: [636, 2529], lift: 26, band: 'mid', priority: 1 },
+    { id: 'cyt', text: 'Cheng Yu Tung Building', survey: [636, 2529], lift: 39.5, band: 'mid', priority: 1 },
     { id: 'station', text: 'University Station', survey: [603, 2417], lift: 12, band: 'mid', priority: 2 },
   ];
   // Reuse the landmark priority, but always display the full directory name.
@@ -1913,7 +1913,7 @@ function jumpTo(id, { instant = false } = {}) {
     };
     if (wp.id === 'interchange') {
       pose.terminal = true;
-      pose.portrait = { pos: [10, 62, 40], look: [10, 0, 18], fov: 68 };
+      pose.portrait = { pos: [10, 74, 43], look: [10, 0, 22], fov: 68 };
     } else if (wp.id === 'overview') {
       // Align the station-to-CYT axis with the tall screen and reduce the
       // medical centre roof in the foreground without losing the east side.
@@ -2088,7 +2088,7 @@ function floorHeight(x, z, yHint) {
   const base = outdoor ? surfaces.walk(x, z, feet) : .04;
   if (outdoor && !stationFloor(x,z)) return base;
   const pad = outdoor ? Math.max(.02,base) : base;
-  if (outdoor && (x < -11 || x > 16 || z < 33 || z > 78)) return pad;
+  if (outdoor && (x < -11 || x > 16 || z < 43 || z > 78)) return pad;
   const root = outdoor ? runtime.route : runtime.corridor;
   raycaster.set(tmpV.set(x, feet + .42, z), down);
   raycaster.far = 2;
@@ -2775,7 +2775,8 @@ async function boot() {
     shawWest = createShawWestLandmarks(THREE, { campusData, getGroundY, sampler: campusSampler });
     railway = createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
   }
-  jumpTo(requested?.id || 'overview', { instant: true });
+  const routeView = WAYPOINTS.find(wp => wp.id === viewId && wp.scene === 'route');
+  jumpTo(requested?.id || routeView?.id || 'overview', { instant: true });
   const roads = createCampusRoadsSteps(THREE, {
     campusData,
     routesData,
