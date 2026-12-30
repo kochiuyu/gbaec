@@ -531,6 +531,33 @@ function lerpLaneFrame(a, b, u) {
   };
 }
 
+// The aerial over Chek Nai Ping shows white hatching along the centre
+// of Tai Po Road, including the gap between the two hillside meshes.
+// Each half starts at the same survey station and runs away from it.
+export function villageMedian(points, scale, quad) {
+  const half = 1.18 * scale, line = .075 * scale;
+  const at = (p,k) => [p.x+k*p.nx, p.y+.086*scale, p.z+k*p.nz];
+  for (let i=1; i<points.length; i++) {
+    const a=points[i-1], b=points[i];
+    for (const k of [-half,half]) {
+      quad(at(a,k-line),at(a,k+line),at(b,k-line),at(b,k+line));
+    }
+    // Interpolate across each pair of sections so stripes stay on the
+    // crown through the bend and the change in gradient.
+    const corner = (d,k) => {
+      const t=(d-a.d)/(b.d-a.d), end=at(b,k);
+      return at(a,k).map((v,j)=>lerp(v,end[j],t));
+    };
+    const period=2.8*scale, span=1.42*scale;
+    for (let d=period*Math.floor(a.d/period)+.68*scale; d<b.d; d+=period) {
+      const lo=Math.max(a.d,d), hi=Math.min(b.d,d+span);
+      if (lo>=hi) continue;
+      const k=half*(1-2*(lo-d)/span), m=half*(1-2*(hi-d)/span);
+      quad(corner(lo,k-line*2),corner(lo,k+line*2),corner(hi,m-line*2),corner(hi,m+line*2));
+    }
+  }
+}
+
 function addDashedLane(buf, frames, lateral, yLift, dash = 3.8, gap = 2.8, halfW = 0.09) {
   if (!frames || frames.length < 2) return;
   const period = dash + gap;
@@ -1759,8 +1786,8 @@ export function createCampusHighways(THREE, options) {
   const hillsideStart = [buffers.asphalt.idx.length, buffers.walk.idx.length];
   let hillsideEnd;
   let first = 0;
-  function edgedRoad(frames) {
-    drawCarriageway(buffers, frames, taiPoHalf, { lanes: 2, edge: true, centerDash: true, doubleYellow: true });
+  function edgedRoad(frames, centerDash = true) {
+    drawCarriageway(buffers, frames, taiPoHalf, { lanes: 2, edge: true, centerDash, doubleYellow: true });
     drawSidewalk(buffers, frames, taiPoHalf + 0.08, taiPoHalf + 1.25);
     drawSidewalk(buffers, frames, -(taiPoHalf + 1.25), -(taiPoHalf + 0.08));
     addRetainingWalls(THREE, group, frames, taiPoHalf + 1.3, getGroundY, wallMaterial);
@@ -1769,13 +1796,21 @@ export function createCampusHighways(THREE, options) {
   // on the village side through the merge and keep the opposite footway.
   first = taiPo.findIndex(f => f.e >= -388);
   const merge = taiPo.slice(0, first + 1);
-  drawCarriageway(buffers, merge, taiPoHalf, { lanes: 2, centerDash: true });
+  drawCarriageway(buffers, merge, taiPoHalf, { lanes: 2 });
   drawSidewalk(buffers, merge, taiPoHalf + .08, taiPoHalf + 1.25);
   emitStrip(buffers.white, merge, taiPoHalf - .28, taiPoHalf - .06, f => f.deck + .055, f => f.deck + .055);
   for (const [west, east] of [[-264, -238], [-166, -152], [294, 310], [394, 407], [420, 435]]) {
     const start = taiPo.findIndex((f) => f.e > west);
     const end = taiPo.findIndex((f) => f.e > east);
-    edgedRoad(taiPo.slice(first, start));
+    edgedRoad(taiPo.slice(first, start), west !== -264);
+    if (west === -264) {
+      const paint = buffers.white;
+      const line = taiPo.slice(0,start).map(p => ({...p, y:p.deck, d:p.dist}));
+      villageMedian(line, SCALE, (a,b,c,d) => {
+        const vertex = p => paint.vert(...p, 0, 0);
+        paint.quad(vertex(a), vertex(b), vertex(d), vertex(c));
+      });
+    }
     if (west === -166) hillsideEnd = [buffers.asphalt.idx.length, buffers.walk.idx.length];
     const crossing = taiPo.slice(start - 1, end + 1);
     drawCarriageway(buffers, crossing, taiPoHalf, { lanes: 2, openUnderside: true });
@@ -1835,7 +1870,9 @@ export function createCampusHighways(THREE, options) {
     for (const [i,mesh] of [asphalt,sidewalk].entries()) {
       const { attributes, index } = mesh.geometry;
       const array = index.array.subarray(hillsideStart[i], hillsideEnd[i]);
-      options.surfaces.add({ attributes, index: { array } }, 'path');
+      // Treat the road as asphalt so footway 1314644866 stops paving
+      // at the kerb. Ground view still traverses the shared surface.
+      options.surfaces.add({ attributes, index: { array } }, i === 0 ? 'campus-roads' : 'path');
     }
   }
   addMesh(THREE, group, buffers.curb, mats.curb, 'highway-curbs');

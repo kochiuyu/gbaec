@@ -122,6 +122,8 @@ def verify_ground_walk(page, press, mobile):
             [[-435,888.5],[-423.2,881.5],[-412,874.9]],
           ]) follow(project(link),.15);
 
+          // The footway on each side meets the marked carriageway.
+          follow([3491,3495,3483].map(i => surveyToScene(...nodes[i])),.24);
           follow([[-15,-5],[-3.7,-5]],.06);
           follow([[-9.4,-14],[-11.38,-6],[-11,6]],.08,true);
           follow([[-9.4,-14],[-6.5,-6],[-2,2.5]],.08,true);

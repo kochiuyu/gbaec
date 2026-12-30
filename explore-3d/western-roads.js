@@ -2,6 +2,7 @@
 // Lands Department aerials. Coordinates are HK1980 east/south metres
 // relative to the harbour origin. Negative half widths denote footways.
 import * as THREE from 'three';
+import { villageMedian } from './campus-highways.js';
 import { paveSlab } from './campus-asphalt.js';
 
 const network = [
@@ -446,13 +447,16 @@ export function westernRoads(site,grade,surfaces,project,scale) {
   const roadbed=buffer(), verges=buffer(), sides=buffer();
   const routes=profiles(grade);
   for(const {road,width,points} of routes) {
+    if (road==='tai-po') {
+      villageMedian(points.filter(p=>p.d<=52),1,(a,b,c,d)=>sides.quad(a,b,c,d,0xf8fafb));
+    }
     for(let i=1;i<points.length;i++) {
       const a=points[i-1], b=points[i];
       if(width>0) roadbed.quad(at(a,-a.half),at(a,a.half),at(b,-b.half),at(b,b.half));
       else verges.quad(at(a,-a.half),at(a,a.half),at(b,-b.half),at(b,b.half),0xcfc4b0);
       const main=road==='tai-po';
       const arm=(road==='lai-ping-road' && b.d<48) || (road==='tai-po-mei' && b.d<26);
-      if(main || arm) dash(sides,a,b,main);
+      if((main && b.d>52) || arm) dash(sides,a,b,main);
       for(const sign of [-1,1]) {
         const u=sign<0?a.left:a.right, v=sign<0?b.left:b.right;
         const e=sign*(a.half+u), f=sign*(b.half+v);
