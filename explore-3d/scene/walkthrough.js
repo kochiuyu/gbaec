@@ -8,9 +8,9 @@
  * Coord: +X = east = screen LEFT when looking +Z into CYT.
  */
 import * as THREE from 'three';
-import { createInterchange, fleet } from '../campus-motion.js?station=5';
+import { createInterchange, fleet } from '../campus-motion.js?station=6';
 import { buildStationWalk } from './station-walkway.js';
-import { buildForecourt } from './university-interchange.js?bays=4';
+import { buildForecourt } from './university-interchange.js?bays=5';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const W = 1920;
@@ -1760,6 +1760,10 @@ function extrudeRing(points2d, height, color, scale) {
   return mesh;
 }
 
+// The Level 1 plan measures 70 px across the treads. At the estimated
+// .10 m/px interior scale the stair takes up most of the atrium width.
+const cytStair = { x: -5, z: 48.6, width: 7, wallX: -9, railInset: .06 };
+
 /**
  * The two straight flights between Levels 1 and 2 climb along +Z.
  * Local origin = foot of the first step (front edge centre).
@@ -1791,10 +1795,10 @@ function tallLobbyStair() {
   // Both flights lead from Level 1 to Level 2. The Business School
   // stair photograph and Level 2 plan give 16 and 13 risers. Fit them
   // to the existing stairwell, with the top tread at the gallery sill.
-  const rise = .18, run = .31;
-  const W1 = 4.6;
+  const rise = .18, run = .305;
+  const W1 = cytStair.width;
   const N1 = 16, N2 = 13;
-  const LAND = 1.96;
+  const LAND = 2.1;
   const fl1 = N1 * run;
   const fl2 = N2 * run;
   const fh1 = N1 * rise;
@@ -1823,7 +1827,7 @@ function tallLobbyStair() {
     soffit.rotation.x = -dir * ang;
     f.add(soffit);
     for (const s of [-1, 1]) {
-      const gx = s * (W1 / 2 + 0.06);
+      const gx = s * (W1 / 2 + cytStair.railInset);
       const panel = box(0.025, 0.92, slopeLen, railGlass(), gx, base + fh / 2 + 0.52, dir * fl / 2);
       panel.rotation.x = -dir * ang;
       panel.userData.noCast = true;
@@ -3801,8 +3805,9 @@ function buildRouteContents(g, foot, interactive) {
   }
   // Extrude the lower body around a real stepwell. Viewed along +Z,
   // the kerb is on the +X side. Close the far side behind the driver.
-  function boardingDoor(group, shell, width, rear, front, bottom, top, paint, sliding = false) {
+  function boardingDoor(group, shell, width, rear, front, bottom, top, paint, indicator) {
     if (!interactive) return;
+    const sliding = !indicator; // Only the minibus has the sliding panel.
     const span = front - rear, mid = (rear + front) / 2, edge = width / 2;
     shell.lineTo(rear, bottom);
     shell.lineTo(rear, top);
@@ -3825,13 +3830,40 @@ function buildRouteContents(g, foot, interactive) {
       group.add(box(.038, .76, 1.13, window, edge + .029, 1.53, front + .67));
     }
     // Inside handrail and fare reader, recessed beyond the inward door swing.
-    group.add(box(.034, top - step, .034, 0xf5c146, edge - .65, (top + step) / 2, front - .15));
-    group.add(box(.04, top - step, .04, 0xf5c146, edge - .55, (top + step)/2, rear + .12));
-    group.add(box(.12, .22, .15, 0x344049, edge - .6, step + .89, front - .15));
-    group.add(box(.025, .075, .104, 0x72c9ed, edge - .535, step + .946, front - .15));
+    group.add(box(.034, top - step, .034, 0xf5c146, edge - .65, (top + step) / 2, front - .22));
+    group.add(box(.04, top - step, .04, 0xf5c146, edge - .55, (top + step)/2, rear + .20));
+    group.add(box(.12, .22, .15, 0x344049, edge - .6, step + .89, front - .22));
+    group.add(box(.025, .075, .104, 0x72c9ed, edge - .535, step + .946, front - .22));
     if (sliding) group.add(box(.46, .19, span, 0x465057, edge - .61, step + .1, mid));
 
-    // Keep just the moving leaves out of the vehicle's static mesh.
+    // The double-decker footage shows cool light across the step and
+    // two flashing amber lamps on the kerb side. Keep the visible surfaces
+    // separate from the static vehicle batch without adding point lights.
+    let stepLamp, signal;
+    if (!sliding) {
+      stepLamp = new THREE.Group();
+      stepLamp.name = 'boarding-light';
+      stepLamp.userData.animated = true;
+      const floorLight = new THREE.MeshBasicMaterial({ color: 0x689fd9 });
+      const light = new THREE.MeshBasicMaterial({ color: 0xceeeff });
+      stepLamp.add(box(.71, .008, span - .09, floorLight, edge - .47, step + .015, mid));
+      stepLamp.add(box(.042, .035, span - .09, light, edge - .19, top - .05, mid));
+      // Shaded driver partition behind the reader, above a dark kick plate.
+      group.add(box(.022, 1.18, span - .10, mat(0x354657), edge - .80, top - .69, mid));
+      group.add(box(.042, .04, span - .29, 0xf5c146, edge - .73, step + 1.41, mid));
+      signal = new THREE.Group();
+      signal.name = 'boarding-indicator';
+      signal.userData.animated = true;
+      const amber = new THREE.MeshBasicMaterial({ color: 0xffc43f });
+      const [lampX, lampY, nose] = indicator;
+      signal.add(box(.125, .13, .018, amber, lampX, lampY, nose + .075));
+      signal.add(box(.04, .104, .15, amber, edge + .025, 1.21, rear - .16));
+      for (const lamps of [stepLamp, signal]) {
+        for (const bulb of lamps.children) bulb.castShadow = false;
+        group.add(lamps);
+      }
+    }
+
     const leaves = [];
     const length = sliding ? span : span / 2;
     for (const side of sliding ? [1] : [1, -1]) {
@@ -3848,11 +3880,13 @@ function buildRouteContents(g, foot, interactive) {
       leaves.push(hinge);
     }
     group.userData.entry = {rear, front, top};
-    group.userData.setDoor = open => {
+    group.userData.setDoor = (open, flash) => {
       if (sliding) {
         leaves[0].position.x = edge + .012 + .066 * Math.min(1, open * 5);
         leaves[0].position.z = rear - (span + .03) * Math.max(0, (open - .2) / .8);
       } else {
+        stepLamp.visible = open > 0;
+        signal.visible = flash;
         leaves[0].rotation.y = -open * Math.PI / 2;
         leaves[1].rotation.y = open * Math.PI / 2;
       }
@@ -3933,7 +3967,7 @@ function buildRouteContents(g, foot, interactive) {
     const trim = mat(green ? 0xeef6ee : 0xebe1cc, { roughness: 0.42 });
     const bumper = mat(0x282d32, { roughness: 0.48, metalness: 0.2 });
     const grille = mat(0x181c20, { roughness: 0.55 });
-    const amber = mat(0xf59e0b, { emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.3 });
+    const amber = mat(0xb36712, { roughness: .3 });
     const tint = busGlass();
     const L = 10.8;
     const W = 2.44;
@@ -3942,7 +3976,7 @@ function buildRouteContents(g, foot, interactive) {
     // Main body shell: keep front nose flush & clean (accounting for 0.06 bevel -> front surface ~front+0.02)
     const shell = new THREE.Shape();
     shell.moveTo(-front + 0.16, 0.46);
-    boardingDoor(bus, shell, W, front - 1.3, front - .39, .46, 2.24, paint);
+    boardingDoor(bus, shell, W, front - 1.3, front - .39, .46, 2.24, paint, [.98, .86, front]);
     shell.lineTo(front - 0.28, 0.46);
     shell.quadraticCurveTo(front - 0.04, 0.5, front - 0.04, 0.92);
     shell.lineTo(front - 0.06, 2.25);
@@ -4040,7 +4074,7 @@ function buildRouteContents(g, foot, interactive) {
     const frame = mat(0x141a20, { roughness: 0.34, metalness: 0.28 });
     const bumper = mat(0x282d32, { roughness: 0.48, metalness: 0.2 });
     const grille = mat(0x181c20, { roughness: 0.55 });
-    const amber = mat(0xf59e0b, { emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.3 });
+    const amber = mat(0xb36712, { roughness: .3 });
     const tint = busGlass();
     const L = 8.6;
     const W = 2.38;
@@ -4048,7 +4082,7 @@ function buildRouteContents(g, foot, interactive) {
 
     const shell = new THREE.Shape();
     shell.moveTo(-front + 0.16, 0.44);
-    boardingDoor(bus, shell, W, front - 1.16, front - .33, .44, 2.36, paint);
+    boardingDoor(bus, shell, W, front - 1.16, front - .33, .44, 2.36, paint, [.96, .84, front]);
     shell.lineTo(front - 0.24, 0.44);
     shell.quadraticCurveTo(front - 0.04, 0.48, front - 0.04, 0.92);
     shell.lineTo(front - 0.12, 2.65);
@@ -4132,7 +4166,7 @@ function buildRouteContents(g, foot, interactive) {
     // Main cream body from sill (0.42) up to upper window header (2.02) — true Toyota Coaster height
     const shell = new THREE.Shape();
     shell.moveTo(-front + 0.14, 0.42);
-    boardingDoor(van, shell, W, .46, 1.34, .42, 1.93, cream, true);
+    boardingDoor(van, shell, W, .46, 1.34, .42, 1.93, cream);
     shell.lineTo(front - 0.22, 0.42);
     shell.quadraticCurveTo(front - 0.02, 0.46, front - 0.02, 0.88);
     shell.lineTo(front - 0.06, 1.12);
@@ -4852,30 +4886,22 @@ function buildRouteContents(g, foot, interactive) {
   const endWallZ = 67.85;
   const suiteZ = 69.54;
   const hallRight = .35;
-  const suiteEdge = 3.44;
+  const suiteEdge = 3.42;
   // Extrusion cap UVs use local metres. Carry one stone grid all the way
   // through the diagonal vestibule instead of stretching tiles on each slab.
   const tiles = stoneTileTex();
-  // Frame 03 floor lines converge on the lift bank. At a 3.36 clear
-  // height they suggest courses about .85 wide, with staggered joints.
+  // A projection onto the floor in the lift walk gives .84 by .405 m
+  // stones. Offset one column of the two-by-two pattern by half a stone.
   const joints = tiles.image.getContext('2d');
-  joints.strokeStyle = 'rgba(215,209,194,.56)';
-  joints.lineWidth = 1.45;
-  joints.beginPath();
-  for (const x of [0, 256, 511]) {
-    joints.moveTo(x, 0);
-    joints.lineTo(x, 512);
-  }
-  for (let i = 0; i < 4; i++) {
-    const x = (i % 2) * 256;
-    joints.moveTo(x, 64 + i * 128);
-    joints.lineTo(x + 256, 64 + i * 128);
-  }
-  joints.stroke();
-  tiles.repeat.set(1 / 1.7, 1 / 1.94);
-  const lobbyFloor = extrudeFootprint([[-7.5,44.98], portalPoint(-3.58), portalPoint(3.58),
+  const half = tiles.image.width / 2, shift = tiles.image.height / 4;
+  const tileColumn = joints.getImageData(0, 0, half, tiles.image.height);
+  joints.putImageData(tileColumn, 0, shift);
+  joints.putImageData(tileColumn, 0, shift - tiles.image.height);
+  tiles.repeat.set(1 / 1.68, 1 / .81);
+  const wallX = cytStair.wallX;
+  const lobbyFloor = extrudeFootprint([[wallX,44.83], [-7.5,44.98], portalPoint(-3.58), portalPoint(3.58),
     [7.38,52.55], [7.65,54], [8.85,bankStart], [8.85,66.58], [8.2,endWallZ],
-    [suiteEdge,endWallZ], [suiteEdge,suiteZ], [-7.5,suiteZ]], 0, .05, 0xe0e6e9,
+    [suiteEdge,endWallZ], [suiteEdge,suiteZ], [-7.5,suiteZ], [wallX,62]], 0, .05, 0xe0e6e9,
     {roughness: .29, metalness: .08});
   lobbyFloor.material.map = tiles;
   lobbyFloor.material.envMapIntensity = .28;
@@ -4911,8 +4937,8 @@ function buildRouteContents(g, foot, interactive) {
   const atriumWhite = plasterMat(0xf1eee9);
   // Follow the glass at the stairwell head. Its raised ceiling meets the
   // downstand above the timber aisle so the roof garden stays outside.
-  const stairLid = [[-7.5,45.1],[-3.1,45.58],[3.32,48.78],[7.52,52.76],
-    [7.52,54.06],[-.54,54.06],[-.54,62],[-7.5,62]];
+  const stairLid = [[wallX,44.9],[-7.5,45.1],[-3.1,45.58],[3.32,48.78],[7.52,52.76],
+    [7.52,54.06],[-.54,54.06],[-.54,62],[wallX,62]];
   g.add(extrudeFootprint(stairLid,8.72,8.87,0xf1eee9));
   const aisleLength = bankStart - FZ;
   const aisleCenter = FZ + aisleLength / 2;
@@ -4935,23 +4961,25 @@ function buildRouteContents(g, foot, interactive) {
   const returnDepth = FZ - stairReturn;
   g.add(box(.16, 5.24, returnDepth, atriumWhite, aisleRight - .08, 6.10, stairReturn + returnDepth / 2));
   g.add(box(.16, 5.36, 62-stairReturn, atriumWhite, -.6, 6.16, (62+stairReturn)/2));
-  g.add(box(7.4, 8.8, .16, atriumWhite, -4.3, 4.4, 62));
-  // The Business School atrium photos show a deep timber soffit,
-  // illuminated slots and a glazed return above the upper landing.
+  const galleryWidth = -.6 - wallX, galleryX = wallX + galleryWidth / 2;
+  g.add(box(galleryWidth, 8.8, .16, atriumWhite, galleryX, 4.4, 62));
+  // Timber soffit and glazing across the full width of the landing.
   const reveal = mat(0x45545c);
-  g.add(box(6.68, .14, 3.94, slatWood, -4, 8.59, 59.92));
-  g.add(box(6.68, .39, .16, atriumWhite, -4, 8.515, 57.94));
-  for (const x of [-6.15, -4.05, -1.95]) {
-    for (const z of [58.85, 60.6]) g.add(box(1.36, .024, .092, warmStrip, x, 8.508, z));
+  const span = galleryWidth - .44;
+  g.add(box(span, .14, 3.94, slatWood, galleryX, 8.59, 59.92));
+  g.add(box(span, .39, .16, atriumWhite, galleryX, 8.515, 57.94));
+  for (const x of [galleryX - 2.5, galleryX, galleryX + 2.5]) {
+    for (const z of [58.85, 60.6]) g.add(box(1.65, .024, .092, warmStrip, x, 8.508, z));
   }
-  g.add(box(6.58, 3.26, .074, reveal, -4, gallerySill + 1.63, 61.86));
-  for (let i = 0; i < 6; i++) {
-    const x = -6.68 + i * 1.07;
-    g.add(box(1.01, 2.96, .035, galleryGlass, x, gallerySill + 1.57, 61.79));
-    g.add(box(.053, 3.14, .086, satin, x - .534, gallerySill + 1.57, 61.77));
+  g.add(box(span, 3.26, .074, reveal, galleryX, gallerySill + 1.63, 61.86));
+  for (let i = 0; i <= 7; i++) {
+    const x = galleryX + (i / 7 - .5) * span;
+    g.add(box(.053, 3.14, .086, satin, x, gallerySill + 1.57, 61.77));
+    if (i < 7) g.add(box(span / 7 - .053, 2.96, .035, galleryGlass,
+      x + span / 14, gallerySill + 1.57, 61.79));
   }
-  g.add(box(6.54, .085, .084, satin, -4, gallerySill + 2.38, 61.735));
-  g.add(box(6.56, .16, 1.04, stoneBase, -4, gallerySill - .08, 61.42));
+  g.add(box(span, .085, .084, satin, galleryX, gallerySill + 2.38, 61.735));
+  g.add(box(span, .16, 1.04, stoneBase, galleryX, gallerySill - .08, 61.42));
   // Keep the fluted column on the return, clear of the entrance-to-lift
   // aisle. The flutes are painted into a repeat for the mobile renderer.
   const lobbyFlutes = makeNoiseCanvas(32, 8, ctx => {
@@ -4969,11 +4997,11 @@ function buildRouteContents(g, foot, interactive) {
     mesh.position.set(x, y, z);
     g.add(mesh);
   }
-  // The Level 1 plan shows a second round column just outside the
-  // glass rail, a quarter flight up from the foot. The stair photo
-  // shows white cladding here and frame 01 shows flutes by the seat.
-  lobbyCylinder(.71, 8.56, atriumWhite, -.26, 4.44, 50.18, 32);
-  lobbyCylinder(.71, .14, satin, -.26, .12, 50.18, 32);
+  // White column (583,124) relative to the stair foot (607,112).
+  const stairColumnX = cytStair.x + cytStair.width / 2 + cytStair.railInset + 1.2;
+  const stairColumnZ = cytStair.z + 2.4;
+  lobbyCylinder(.8, 8.56, atriumWhite, stairColumnX, 4.44, stairColumnZ, 32);
+  lobbyCylinder(.8, .14, satin, stairColumnX, .12, stairColumnZ, 32);
   const columnX = 5.46, columnZ = 54.55;
   lobbyCylinder(.78, ceilingHeight - .18, mat(0xffffff, {map: lobbyFlutes}),
     columnX, (ceilingHeight + .18) / 2, columnZ, 32);
@@ -4999,16 +5027,18 @@ function buildRouteContents(g, foot, interactive) {
   benchStrip(1.16, .73, .17, .423, 0x845e40);
   benchStrip(1.17, .68, .423, .48, 0xa17b56);
   g.add(floorShadowStrip(1.38, .53, aisleLeft - .62, .053, 54.5, -Math.PI / 2));
-  lobbyCylinder(.135, .42, satin, 7.12, .26, 53.63);
-  lobbyCylinder(.105, .016, ceilingBack, 7.12, .47, 53.63);
+  const bin = new THREE.Mesh(new THREE.CylinderGeometry(.15, .12, .46, 16), satin);
+  bin.position.set(7.12, .28, 53.63);
+  g.add(bin);
+  lobbyCylinder(.16, .035, wallFinish, 7.12, .515, 53.63, 16);
+  lobbyCylinder(.124, .006, ceilingBack, 7.12, .535, 53.63, 16);
 
   // purple-riser staircase on the RIGHT (screen-right = -X when looking +Z);
   // open lobby / path to lifts stays on the LEFT (+X).
   const stairIn = tallLobbyStair();
-  // v17: straight climb on RIGHT; pull slightly toward -X and keep foot near entrance
-  stairIn.position.set(-3.4, 0, 48.6);
+  stairIn.position.set(cytStair.x, 0, cytStair.z);
   g.add(stairIn);
-  g.add(box(.3, 8.7, 16.86, wallFinish, -7.5, 4.35, 53.57));
+  g.add(box(.3, 8.7, 17.17, wallFinish, wallX, 4.35, 53.415));
 
   // Four lifts on the left. Keep the second bay open for the walk-in.
   const wtex2 = veneerTex('#c48b48');
@@ -5019,10 +5049,10 @@ function buildRouteContents(g, foot, interactive) {
   // LEFT wall (+X): honey-wood piers alternating with deeply recessed full-height stainless lift bays
   const LX = 8.2; // front plane of wood piers (x = LX - 0.14)
   // CUHK Business School Grad18_CYT-Floor-Map, Level 1. From the
-  // entrance, door centres are at x=339,302,275,248 px. The plan has
+  // entrance, door centres are at x=338,302,275,248 px. The plan has
   // no scale bar. A perspective fit to frames 03–05 gives about 2.7
   // per regular bay. Retain the walkable cabin as the shared anchor.
-  const liftZs = [339, 302, 275, 248].map(x => LIFT_DOOR[2] + (302 - x) / 10);
+  const liftZs = [338, 302, 275, 248].map(x => LIFT_DOOR[2] + (302 - x) / 10);
   const halfWidths = [.74, .85, .74, .74];
   const bayRecess = .34;
   const pierFrontX = LX - .14;
@@ -5204,7 +5234,7 @@ function buildRouteContents(g, foot, interactive) {
   // 03–06. The white outline sits directly on the grey tile.
   const wait = mat(0xeae7e0, { roughness: 0.55, emissive: 0xfff6e8, emissiveIntensity: 0.04 });
   const padStart = bankStart + .32, padEnd = pierCenters[0] + .14;
-  const padWidth = 1.36, padDepth = padEnd - padStart;
+  const padWidth = 1.32, padDepth = padEnd - padStart;
   for (const z of [padStart, padEnd]) {
     g.add(box(padWidth, .009, .035, wait, pierFrontX - padWidth / 2, .056, z));
   }
@@ -5364,8 +5394,8 @@ function buildRouteContents(g, foot, interactive) {
   }
   // On the door side of the white column, at the foot of the stair.
   // Keep the pedestal just to its left as seen from the entrance.
-  const stairDisplayZ = 49.14;
-  infoKiosk(-.24, stairDisplayZ, Math.PI * .94, true);
+  const stairDisplayZ = stairColumnZ - 1.15;
+  infoKiosk(stairColumnX, stairDisplayZ, Math.PI * .94, true);
   infoKiosk(columnX - .13, columnZ - 1.12, -Math.PI * .86, true);
   g.add(floorShadowStrip(1.9, .42, aisleRight - .95, .053, stairReturn - .33, Math.PI));
   // Slim silver pedestal beside the display in frame 01.
@@ -5397,36 +5427,36 @@ function buildRouteContents(g, foot, interactive) {
     g.add(box(.89, 2.29, .035, suiteDoorGlass, x, 1.23, suiteZ - .14));
     g.add(box(.035, .84, .06, kickSteel, x + Math.sign(1.53 - x) * .37, 1.14, suiteZ - .18));
   }
-  infoKiosk(3, suiteZ - .39, Math.PI, false);
+  infoKiosk(suiteEdge - .49, suiteZ - .48, Math.PI, false);
   infoKiosk(.86, 66.51, Math.PI * .90, true);
 
   // Frame 04 shows six chrome posts with their feet nearly touching
   // beneath a monitor roughly 1/4 of the width of the light wall.
-  g.add(box(1.26, .76, .08, bezel, endCenter, 1.9, endWallZ - .18));
-  g.add(box(1.18, .68, .02, screen, endCenter, 1.9, endWallZ - .23));
+  g.add(box(1.24, .77, .08, bezel, endCenter, 1.92, endWallZ - .18));
+  g.add(box(1.16, .69, .02, screen, endCenter, 1.92, endWallZ - .23));
   for (let i = 0; i < 6; i++) {
-    const x = pierFrontX - .25 - .371 * i, z = endWallZ - .33;
+    const x = pierFrontX - .27 - .374 * i, z = endWallZ - .48;
     lobbyCylinder(.176, .032, kickSteel, x, .068, z);
     lobbyCylinder(.067, .047, satin, x, .099, z);
-    lobbyCylinder(.027, .82, satin, x, .51, z);
-    lobbyCylinder(.045, .11, bezel, x, .94, z);
+    lobbyCylinder(.027, .76, satin, x, .5, z);
+    lobbyCylinder(.045, .10, bezel, x, .914, z);
+    lobbyCylinder(.046, .012, kickSteel, x, .97, z);
   }
 
-  // Two low mobile units are parked along the panelled wall (frame
-  // 02). Their pale upper faces sit over dark, recessed wheeled bases.
+  // The two folded mobile units line up with the first lift bays in
+  // frame 02. Their tops are about 1.13 m above the floor.
   const cabinetFinish = mat(0xd6c09d);
-  for (const z of [61.25, 63.12]) {
+  for (const z of [59.5, 61.45]) {
     const x = hallRight + .36;
-    // One tall panel per unit keeps its face in the walking collision mesh.
-    g.add(box(.52, .15, 1.7, stoneBase, x, .265, z));
-    g.add(box(.56, .64, 1.79, cabinetFinish, x, .66, z));
-    g.add(box(.58, .036, 1.81, cabinetFinish, x, .994, z));
-    for (const dz of [-.72, 0, .72]) {
-      g.add(box(.016, .046, .046, bezel, x + .28, .55, z + dz));
-      if (dz) {
-        for (const dx of [-.18, .18]) castor(g, .072, x + dx, z + dz);
-      }
+    g.add(box(.46, .07, 1.73, bezel, x, .23, z));
+    g.add(box(.52, .25, 1.79, stoneBase, x, .39, z));
+    g.add(box(.56, .64, 1.79, cabinetFinish, x, .835, z));
+    g.add(box(.58, .036, 1.81, cabinetFinish, x, 1.17, z));
+    for (const dz of [-.72, .72]) {
+      g.add(box(.022, .07, .045, kickSteel, x + .285, .56, z + dz));
+      for (const dx of [-.18, .18]) castor(g, .072, x + dx, z + dz);
     }
+    g.add(box(.016, .046, .046, bezel, x + .28, .77, z));
     g.add(floorShadowStrip(1.83, .62, x + .28, .053, z, Math.PI / 2));
   }
   g.add(floorShadowStrip(hallLength, .5, 7.81, .053, hallCenter, -Math.PI / 2));
@@ -6751,7 +6781,7 @@ const LIFT_STOP = [0, 1.56, CABIN_Z + 0.70];
 const FLOOR9_IN = [0, 1.62, -5.60];
 const PLAQUE_STOP = [0.00, 1.62, -1.20];
 const HALL_END = [-28.0, 1.62, -1.20];
-const STAIRS = [-3.4, 1.40, 49.2];
+const STAIRS = [cytStair.x, 1.40, cytStair.z + .6];
 const PANEL = [-1.12, 1.28, CABIN_Z + 0.35];
 const PLAQUE = [-1.45, 1.78, 0.73];
 

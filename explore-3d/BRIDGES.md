@@ -78,22 +78,33 @@ photographs from 8 June 2025 show the same 87K beside CYT over a 23-second
 span. At [13:47:27](https://commons.wikimedia.org/wiki/File:HK_STD_沙田_Sha_Tin_馬料水_Ma_Liu_Shui_PTI_澤祥街_Chak_Cheung_Street_KMB_bus_stop_June_2025_R12S_23.jpg)
 a different 87K is at the covered ST904 stop. In the simulation the 87K
 waits with doors closed in the outer rank, moves to the curve and opens
-there. The last two frames of the first series show the same minibus
-with its door open 17 seconds apart. The times come from the camera's
-DateTimeOriginal field. The gaps between stills leave the full durations unknown.
+there. A blue minibus has its door open at 13:46:38 and 13:46:55.
+The pink and white minibus is open at 13:46:38 and again at
+[13:47:01](https://commons.wikimedia.org/wiki/File:HK_STD_沙田_Sha_Tin_馬料水_Ma_Liu_Shui_PTI_澤祥街_Chak_Cheung_Street_green_minibus_stop_n_CUHK_Medical_Centre_June_2025_R12S_02.jpg). The 24-second fully open interval allows for that
+23-second span. Camera timestamps establish two observed states. The
+door could have closed and reopened between the photographs.
 
-A [KMB recording at Yen Chow Street, Sham Shui Po](https://commons.wikimedia.org/wiki/File:KMB_Route_286D_first_service_(20250526175451).webm)
-shows a complete double-decker door cycle at about 02:09.6–02:29.0.
-Sampling every 0.2 seconds puts the doors fully open at about 02:10.8 and
-starting to close near 02:27.0. This provides a comparison for KMB buses.
-No full University Station boarding cycle was visible in the station walk.
-All durations below are simulation estimates in seconds. The longer
-wait between services is separate.
+Earlier photos from 29 August 2013 show the 272K at its stand from
+[18:50:59](https://commons.wikimedia.org/wiki/File:HK_馬料水_Ma_Liu_Shui_渾祥街_Chak_Cheung_Street_Bus_Terminus_evening_Aug-2013_KMBus_272K_282K_stop.JPG) to [18:51:47](https://commons.wikimedia.org/wiki/File:HK_馬料水_Ma_Liu_Shui_渾祥街_Chak_Cheung_Street_Bus_Terminus_evening_Aug-2013_KMBus_272K.JPG) and the 289K from
+[18:50:43](https://commons.wikimedia.org/wiki/File:HK_馬料水_Ma_Liu_Shui_渾祥街_Chak_Cheung_Street_Bus_Terminus_evening_Aug-2013_KMBus_289K_minibus_stop_sign.JPG) to [18:51:14](https://commons.wikimedia.org/wiki/File:HK_馬料水_Ma_Liu_Shui_渾祥街_Chak_Cheung_Street_Bus_Terminus_evening_Aug-2013_KMBus_289K_head.JPG). Use these as historical checks
+on total stand time. The animation models boarding separately from
+the longer wait between services.
+
+In a [KMB video at Yen Chow Street, Sham Shui Po](https://commons.wikimedia.org/wiki/File:KMB_Route_286D_first_service_(20250526175451).webm),
+the double-decker preceding the featured service starts opening at about
+02:09.6. Sampling every 0.2 seconds puts the doors fully open at 02:10.8,
+starting to close near 02:27.0 and shut at 02:29.0. At 0.1-second intervals
+the horizontal separation between its headlight and the fixed red stop
+marker first increases steadily near 02:31.2. The resulting delay before
+movement is about 2.2 seconds. The amber lamp brightens near 02:29.0,
+02:30.2 and 02:31.3. The model uses a 1.15-second period, with a cool
+step light while the door is open. The University Station walk does not
+show a complete boarding cycle. All times below are estimates in seconds.
 
 | Vehicle | Settle | Open | Fully open | Close | Closed before moving | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Bus | 0.4 | 1.2 | 16.2 | 2.0 | 1.7 | 21.5 |
-| Minibus | 0.5 | 1.5 | 18.0 | 1.5 | 1.5 | 23.0 |
+| Bus | 0.4 | 1.2 | 16.2 | 2.0 | 2.2 | 22.0 |
+| Minibus | 0.5 | 1.5 | 24.0 | 1.5 | 1.5 | 29.0 |
 
 Run `node tools/verify_campus_motion.mjs` for a full cycle at 60 Hz.
 The clearance checks include the vehicle bodies, the CYT hold and
@@ -101,17 +112,31 @@ the positions and speeds at which the doors can open.
 
 ### Cheng Yu Tung Building lobby
 
-The [Business School Level 1 and 2 plan](https://www.bschool.cuhk.edu.hk/wp-content/uploads/Grad18_CYT-Floor-Map.jpg)
-shows the entrance level, a curved recess and two round columns. In the
-862 × 515 image, successive lift centres on Level 1 fall near horizontal
-pixels 339, 302, 275 and 248. The model keeps those 37:27:27 spacings and
-the second lift's existing accessible route. Its opening stays wider to
-accommodate the moving doors and walk trigger. The plan has no dimension
-scale. A perspective fit across three lift hall frames assumes a 3.36 m
-ceiling. It suggests about 2.7 m for the shorter spacing and about 1.1 m
-for a typical opening. The model uses 1.2 m for the three closed bays.
-The fit is local to the interior. The exterior uses the campus survey
-transform.
+The [2018 Business School plan](https://www.bschool.cuhk.edu.hk/wp-content/uploads/Grad18_CYT-Floor-Map.jpg)
+shows Levels 1 and 2 with no printed scale. The [CUHK accessibility schedule](https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf)
+places the main entrance on Level 1. Four lift openings, two column
+centres and two stair corners align the two drawings to within 0.8 pixels
+on the original 862 × 515 image. To convert a Level 1 pixel to Level 2,
+multiply both coordinates by 1.083 and add (−48.24, 250.75).
+
+For scale, fit the curved Level 2 façade to the [Lands Department 3D-BIT](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306559892_42396)
+outline B39736303420106013 on sheet 7-NE-22C. Varying the traced span,
+orientation (±0.5°) and fit tolerance across 36 fits gave 0.090–0.097 m/px
+on Level 2 and 0.097–0.105 m/px on Level 1. These ranges describe fit
+sensitivity only. Wall setbacks and changes since the survey remain
+possible. The model uses rounded estimates of 0.094 and 0.10 m/px.
+
+| Feature | Source and position in pixels | Model |
+| --- | --- | --- |
+| Clear stair width | Level 1 y = 42–112, Level 2 y = 297–372 | 7 m |
+| White column from stair corner | Level 1 (583,124) relative to (607,112) | 2.4 m along, 1.2 m across |
+| Lift centres | Level 1 x = 338, 302, 275, 248 | 3.6, 2.7 and 2.7 m intervals |
+| Typical lift opening | Level 1 about 12 px | 1.2 m |
+
+The exterior retains the campus survey transform. The lobby fits between
+the existing door and lift anchors. The wider second opening accommodates
+the moving lift and walk trigger. The hall is compressed across its width
+and the bench recess is shallower than in the footage.
 
 The [stair photograph](https://www.bschool.cuhk.edu.hk/wp-content/uploads/MBA-stair-art-e1527144873785-1.jpg)
 and Level 2 plan show 16 lower risers, a landing, 13 upper risers and two
@@ -127,7 +152,12 @@ guided the entrance mats, stair glazing, stone floor, timber soffit, lighting,
 columns and stainless lift surrounds. The column and adjacent display set
 the relative widths at the bench recess. The lift hall end wall, screen
 and row of six queue posts use proportions from the approach to the bank.
-The wheeled cabinets stand against the side wall. The [Business School](https://www.bschool.cuhk.edu.hk/cuhk-business-school/venues-and-facilities/#ees)
+A perspective fit to four approach frames assumes a 3.36 m clear ceiling
+and gives a 2.69 m typical lift spacing, a 4.64 m end wall and a 1.32 m
+waiting area depth out from the lift bank. Frame 02 places the wheeled
+cabinets about 5–9 m from the end wall, with tops about 1.13 m above the
+floor. The six posts follow the spacing in frame 04 (about 0.37 m).
+The staggered stone pattern follows the grout lines in frame 03. The [Business School](https://www.bschool.cuhk.edu.hk/cuhk-business-school/venues-and-facilities/#ees)
 identifies the Executive Education Suite on the ground floor. The open
 second lift and its G/F trigger share the cabin position and moving door gap.
 Roof slopes, furniture positions, lobby dimensions and the wall return behind

@@ -1220,7 +1220,8 @@ def verify_map_controls(page, press):
             if (leaves.length !== count) throw Error('Boarding door lost during batching '+o.name);
             return leaves;
         });
-        const opened = new Set();
+        const lamps=vehicles.map(o=>[o.getObjectByName('boarding-light'),o.getObjectByName('boarding-indicator')]);
+        const opened = new Set(), signalled = new Set();
         for (let i=0; i<mapRuntime.route.userData.interchange.period*10; i++) {
             mapRuntime.route.userData.interchange.update(.1);
             vehicles.forEach((o,k) => {
@@ -1228,6 +1229,10 @@ def verify_map_controls(page, press):
                 const {boarding,entry} = o.userData;
                 if (boarding===1) opened.add(k);
                 if (panels[k].length===2) {
+                    const [light,indicator]=lamps[k];
+                    if (light?.visible !== (boarding>0) || !indicator)
+                        throw Error('Missing or mistimed boarding light '+o.name);
+                    if (indicator.visible) signalled.add(k);
                     const [a,b] = panels[k].map(d=>d.rotation.y);
                     if (Math.abs(a+b)>.001 || Math.abs(b-boarding*Math.PI/2)>.001)
                         throw Error('Out of sync front doors '+o.name);
@@ -1250,6 +1255,7 @@ def verify_map_controls(page, press):
             });
         }
         if (visited.some(v => v.size !== 2)) throw Error('Incomplete interchange run');
+        if (panels.some((leaves,i)=>signalled.has(i)!==(leaves.length===2))) throw Error('KMB indicator cycle');
         if (vehicles.some((o,i)=>opened.has(i)===o.userData.taxi)) throw Error('Missed boarding cycle');
         const station = railLine.filter(p => Math.abs(p.z) < 90);
         for (let i=1; i<station.length; i++) {

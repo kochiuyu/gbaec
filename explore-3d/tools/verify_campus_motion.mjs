@@ -29,7 +29,11 @@ function separated(first,second) {
 }
 
 const sizes = [[6.06,1.55],[3.5,1.27],[6.06,1.55],[4.86,1.5],[2.64,1.07],[2.64,1.07]];
-const fleet = schedule.map(() => new Group());
+const fleet = schedule.map(() => {
+  const mesh = new Group();
+  mesh.userData.setDoor = (open,flash) => { mesh.userData.flash = flash; };
+  return mesh;
+});
 const simulation = createInterchange(fleet);
 
 function contains(ring,x,z) {
@@ -75,7 +79,7 @@ const excursions = fleet.map(() => new Set());
 // 87K boards at the kerb and its roll out of the staging queue is excluded.
 const fps = 60;
 const kerbFrames = fleet.map(() => 0);
-const cycles = fleet.map(o => ({ last:o.userData.boarding, opening:0, clear:0, closing:0, hold:0, count:0 }));
+const cycles = fleet.map(o => ({ last:o.userData.boarding, lit:o.userData.flash, opening:0, clear:0, closing:0, hold:0, count:0, lastShut:null, pullAway:[], flashes:[], atStand:0 }));
 const boarding = fleet.map(() => false);
 const departures = new Map();
 const kerbs = islands.map(bounds);
@@ -110,6 +114,17 @@ for (let frame=1; frame<=period*fps; frame++) {
       else cycle.closing++;
     }
     if (route==='87K' && stopped && Math.abs(x-bays[rank].stop)<.3) cycle.hold++;
+    if (stopped && atStop) cycle.atStand++;
+    if (mesh.userData.flash) {
+      assert(stopped && atStop && route && schedule[i].profile!==1, ['flashing outside stop',i]);
+      if (!cycle.lit) cycle.flashes.push(frame);
+    }
+    cycle.lit=mesh.userData.flash;
+    if (!door && cycle.last) cycle.lastShut=frame;
+    if (cycle.lastShut!==null && !stopped) {
+      cycle.pullAway.push((frame-cycle.lastShut)/fps);
+      cycle.lastShut=null;
+    }
     cycle.last=door;
     if (route && boarding[i] && !stopped) {
       if (!departures.has(route)) departures.set(route,[]);
@@ -144,13 +159,24 @@ for (const [i,mesh] of fleet.entries()) {
   const { count, opening, clear, closing, hold } = cycles[i];
   assert.equal(count, schedule[i].route ? 1 : 0);
   if (count) {
-    const expected = profile===1 ? [1.5,18,1.5] : [1.2,16.2,2];
+    const expected = profile===1 ? [1.5,24,1.5] : [1.2,16.2,2];
     [opening,clear,closing].forEach((n,k) => assert(Math.abs(n/fps-expected[k])<.05,
       ['boarding phase',i,k,n/fps]));
+    const [delay] = cycles[i].pullAway;
+    assert(Math.abs(delay-(profile===1?1.5:2.2))<.05,['pull-away delay',i,delay]);
   }
+  if (schedule[i].route==='272K') assert(cycles[i].atStand/fps>=48, '272K stand time');
+  if (schedule[i].route==='289K') assert(cycles[i].atStand/fps>=31, '289K stand time');
+  const flashes=cycles[i].flashes;
+  if (count && profile!==1) {
+    assert.equal(flashes.length,19, 'one KMB boarding sequence');
+    // Intervals do not include the long time the vehicle is off the stand.
+    const gaps=flashes.map((t,k)=>(t-(flashes[k-1] ?? flashes.at(-1)-period*fps))/fps);
+    assert.equal(gaps.filter(dt=>Math.abs(dt-1.15)<.03).length,18,'KMB flashes');
+  } else assert.equal(flashes.length,0);
   if (schedule[i].route === '87K') {
     assert(hold/fps>=23,'87K CYT layover');
-    assert(Math.abs(kerbFrames[i]/fps-21.5)<.05,'87K boarding time');
+    assert(Math.abs(kerbFrames[i]/fps-22)<.05,'87K boarding time');
   }
   assert(profile >= 4 ? lane === 5-profile : profile === 1 ? [2,3].includes(lane) : lane >= 4);
 }
