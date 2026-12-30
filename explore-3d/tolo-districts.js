@@ -278,11 +278,42 @@ const gardenGrades=new Map([
   [survey.footways[159],[4.12,4.96]], [survey.footways[494],[4.12,4.97]],
 ]);
 
+// Each stair joins the last point of a path to the first of the next.
+// Align both edges to the flight even where the footway arrives at
+// an angle. Separate offsets left a triangular gap near the handrail.
+const gardenSteps=[[91,492],[159,493],[494,58]], bankFoot=[-4051.36,-1653.34,4.12];
+// Third value is the measured change in height along the LandsD
+// pedestrian route. The coarse hill under the village compresses it.
+const villageSteps=[[299,298,2.27],[296,297,2.57],[295,294,2.81],
+  [292,293,.81],[426,425,1.16],[277,276,2.07]];
+// Route 160017601 reaches the top before the sharp west turn.
+const villageCrest=[-4463.33,-1422.99];
+const villageApproach=line(survey.footways[277],1,.25);
+const villageFoot=villageApproach[0].map((v,i)=>mix(v,villageApproach[1][i],3.95/4.5));
+const stairEdges=new Map();
+function footEnd(i,j) {
+  if(i===276 && j===0) return villageCrest;
+  if(i===277 && j===-1) return villageFoot;
+  return line(survey.footways[i],1,.25).at(j);
+}
+for(const [from,to] of [...gardenSteps,[492,null],...villageSteps]) {
+  const run=[footEnd(from,-1),to==null?bankFoot:footEnd(to,0)];
+  const a=offset(run,.8),b=offset(run,-.8);
+  for(const [i,end] of [[from,0],[to,1]]) {
+    if(i==null) continue;
+    const path=survey.footways[i];
+    if(!stairEdges.has(path)) stairEdges.set(path,[]);
+    stairEdges.get(path).push([end,a[end],b[end]]);
+  }
+}
+
 // The western links share their deck triangles with Ground view. Keep
 // motorways and the outlying hillside trails outside the walking area.
 function districtRoad(deck,spec,{height,subdivide,indexPath}) {
   const kind=spec[0], w=widths[kind], drive=kind>=3;
   const route=line(spec,1,.25), garden=gardenGrades.get(spec);
+  if(spec===survey.footways[276]) route.unshift(villageCrest);
+  if(spec===survey.footways[277]) route[route.length-1]=villageFoot;
   const river=kind<=2 && route.some(([x,z])=>x>-3600 && x<-3415 && z>-888 && z<-705);
   const lam=kind===0 && route.some(([x,z])=>x>-4165 && x<-4092 && z>-1645 && z<-1616);
   if(kind===5) {
@@ -291,6 +322,11 @@ function districtRoad(deck,spec,{height,subdivide,indexPath}) {
   }
   const road=subdivide(route,river || lam ? 2 : drive ? 12 : 15);
   const left=offset(road,w),right=offset(road,-w);
+  for(const [end,a,b] of stairEdges.get(spec)??[]) {
+    const i=end===0 ? road.length-1 : 0;
+    left[i]=a;
+    right[i]=b;
+  }
   let prev,run=0;
   for (let i=0;i<road.length;i++) {
     const [x,z]=road[i];
@@ -802,22 +838,21 @@ function riverSpans(deck,{beam,along,indexPath,slab,subdivide,height,guard:barri
   deckLine([base,[-4065.5,-1649.75,4.12]],.92,0xd2cabc,{walls:true,before:finish});
 
   // Four short flights between the garden paths and the lower bank.
-  const gardenEnd=(i,j)=>[...line(survey.footways[i],1,.25).at(j),
+  const gardenEnd=(i,j)=>[...footEnd(i,j),
     gardenGrades.get(survey.footways[i])?.at(j)??4.12];
-  for(const [from,to] of [[91,492],[159,493],[494,58]]) flight(gardenEnd(from,-1),gardenEnd(to,0),.8);
-  flight(gardenEnd(492,-1),[-4051.36,-1653.34,4.12],.8);
-  deckLine([[-4051.36,-1653.34,4.12],[-4051.87,-1654.46,4.12]],.8,0xd2cabc,{walls:true,before:gardenEnd(492,-1)});
+  for(const [from,to] of gardenSteps) flight(gardenEnd(from,-1),gardenEnd(to,0),.8);
+  flight(gardenEnd(492,-1),bankFoot,.8);
+  deckLine([bankFoot,[-4051.87,-1654.46,4.12]],.8,0xd2cabc,{walls:true,before:gardenEnd(492,-1)});
 
   // Short outdoor flights above Kam Shan Road. Snap to the hillside
   // footways on either side so the steps follow the local terrain mesh.
   const hillEnd=(i,j)=>{
-    const p=line(survey.footways[i],1,.25).at(j);
+    const p=footEnd(i,j);
     return [...p,height(...p)+.115];
   };
-  for(const [high,low] of [
-    [[298,0],[299,-1]], [[297,0],[296,-1]], [[294,0],[295,-1]],
-    [[293,0],[292,-1]], [[425,0],[426,-1]], [[276,0],[277,-1]],
-  ]) flight(hillEnd(...high),hillEnd(...low),.72,true);
+  for(const [low,high,rise] of villageSteps) {
+    flight(hillEnd(high,0),hillEnd(low,-1),.8,true,{risers:Math.round(rise/.16)});
+  }
 
   // Kam Shan village shops (160017158–9). The original shopfront photo
   // resolves five runs, with a shallow lip at the pavement. Carry the

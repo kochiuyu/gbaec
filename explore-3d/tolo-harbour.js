@@ -1349,6 +1349,7 @@ function toloCorner(deck,beam,plants) {
   }
   for (const sign of [-1,1]) {
     for (const u of [2.48,3.38,6,6.84]) {
+      guard([...at(sign*u,-.21),4.45],[...at(sign*u,.21),4.45],.36);
       pad(sign*u,0,.36,.42,4.15,7.67,0xffd0b3);
       pad(sign*u,0,.56,.6,4.18,4.85,cream);
     }
@@ -1369,6 +1370,7 @@ function toloCorner(deck,beam,plants) {
   along(rim,2.1,(x,z)=>beam([x,4.16,z],[x,5.3,z],.11,steel));
   for (let i=1;i<rim.length;i++) {
     const [x,z]=rim[i-1], [e,s]=rim[i];
+    guard([x,z,4.16],[e,s,4.16]);
     for (const y of [4.64,5.24]) beam([x,y,z],[e,y,s],.076,steel);
   }
   for (const [x,z] of [[-1199.8,-1748.8],[-1191.5,-1738.3],[-1184.4,-1729.1]]) {
@@ -1445,38 +1447,19 @@ function garden(deck,beam) {
   }
   for (const [bridge,r] of data.paths) {
     const line=subdivide(r,3.5), half=bridge?1.65:1.38;
-    const tower=bridge && distance(r[0],[-2513,-1661])<19;
+    if(bridge && distance(r[0],[-2513,-1661])<19) continue; // lookoutBridge
     const formal=r[0][0]>-1850 && r[0][0]<-1785 && r[0][1]<-1940;
-    const surface=(x,z)=>tower?Math.max(7.63-3.37*clamp((Math.hypot(x+2514,z+1661)-37)/21),harbourHeight(x,z)+.22)
-      :Math.max(x>-1205 ? 4 : 0,harbourHeight(x,z))+(bridge ? .52 : .21);
+    const surface=(x,z)=>Math.max(x>-1205 ? 4 : 0,harbourHeight(x,z))+(bridge ? .52 : .21);
     strip(deck,line,-half,half,surface,bridge?0xb88d60:formal?0xbb5750:paving,true);
-    if(tower) {
-      // Transverse timber joints, running across the sloping approach.
-      along(line,.44,(x,z,a)=>{
-        const p=localFrame(x,z,a);
-        const seam=[p(0,-half),p(.024,-half),p(.024,half),p(0,half)];
-        deck.face(seam.map(([e,s])=>[e,s,surface(e,s)]),.012,0x916d50);
-      });
-    }
     if (bridge) for (const side of [-1,1]) {
       const rail=offset(line,side*half);
       for (let i=1;i<rail.length;i++) {
         const [x,z]=rail[i-1], [a,b]=rail[i], h=surface(x,z), k=surface(a,b);
         beam([x,h-.15,z],[a,k-.15,b],.32,steel);
-        // The helical ramp joins the southwest edge of the bridge.
-        if(tower && side<0 && i>=2 && i<=3) continue;
         beam([x,h+1,z],[a,k+1,b],.095,cream);
-        if(tower) {
-          guard([x,z,h],[a,b,k]);
-          beam([x,h+.12,z],[a,k+.12,b],.067,steel);
-          const n=Math.ceil(Math.hypot(x-a,z-b)/.18);
-          for(let j=0;j<n;j++) {
-            const t=j/n, e=x+(a-x)*t, s=z+(b-z)*t, y=h+(k-h)*t;
-            beam([e,y+.09,s],[e,y+1,s],j===0?.088:.023,steel);
-          }
-        }
+        guard([x,z,h],[a,b,k]);
       }
-      if(!tower) along(rail,2.6,(e,s)=>beam([e,surface(e,s)-.17,s],[e,surface(e,s)+1,s],.09,cream));
+      along(rail,2.6,(e,s)=>beam([e,surface(e,s)-.17,s],[e,surface(e,s)+1,s],.09,cream));
     }
   }
   for (const r of data.jog) {
@@ -1538,23 +1521,28 @@ function lookout(deck,beam) {
   slab(deck,rectangle(x,z,4,4,0),foot,27,0x869ba6);
   const steps=144, turns=2.75;
   const edge=(i,inner=0,lift=0)=>{
-    const f=i/steps;
-    return at(16.6-6.9*f-inner,.8+turns*2*Math.PI*f,foot+14.8*f+lift);
+    const f=Math.min(1,i/steps);
+    return at(16.6-6.9*f-inner,.8+turns*2*Math.PI*i/steps,foot+14.8*f+lift);
   };
-  for (let i=0;i<steps;i++) {
+  const cap=(a,b)=>{
+    guard(plan(a),plan(b));
+    const up=([e,h,s],dy)=>[e,h+dy,s];
+    beam(up(a,1.08),up(b,1.08),.1,0xbec8c9);
+    beam(a,up(a,1.08),.072,steel);
+    for(const y of [.19,.47,.75]) beam(up(a,y),up(b,y),.041,steel);
+  };
+  // Add a level bay beyond the last sloping segment for the turn in.
+  for (let i=0;i<=steps;i++) {
     const a=edge(i), b=edge(i+1), c=edge(i+1,3.25), d=edge(i,3.25);
     const turn=[a,b,c,d].map(plan);
-    slab(deck,turn,-.43,0,0xe7daae,0x9d7043);
+    slab(deck,turn,-.43,0,0xe7daae,0x805737);
     indexPath(turn,false);
     for (const r of [0,3.25]) {
-      beam(edge(i,r,-.45),edge(i+1,r,-.45),.19,cream);
-      // Leave the bridge entry and summit landing open for the turn.
+      for(const h of [-.45,-.78]) beam(edge(i,r,h),edge(i+1,r,h),.36,0x855e3e);
       if((i<2 && r===0) || (i>=steps-2 && r>0)) continue;
-      guard(plan(edge(i,r)),plan(edge(i+1,r)));
-      beam(edge(i,r,1.08),edge(i+1,r,1.08),.1,cream);
-      beam(edge(i,r),edge(i,r,1.08),.072,steel);
-      for(const y of [.19,.47,.75]) beam(edge(i,r,y),edge(i+1,r,y),.041,steel);
+      cap(edge(i,r),edge(i+1,r));
     }
+    if(i===steps) cap(b,c);
     if (i>0 && i%6===0) {
       const [e,h,s]=edge(i,2.25);
       beam([x,h-2.25,z],[e,h-.4,s],.34,cream);
@@ -1567,11 +1555,19 @@ function lookout(deck,beam) {
     beam(at(6,angle,foot),at(5,angle-Math.PI/2,22.5),.32,cream);
     beam(at(5,angle,22.5),at(.75,angle,29.2),.24,cream);
   }
-  slab(deck,circle(x,z,8.1),21.88,22.43,cream,steel);
-  for (let i=0;i<24;i++) {
-    const a=i*Math.PI/12, b=(i+1)*Math.PI/12;
-    indexPath([at(5,a,22.43),at(8,a,22.43),at(8,b,22.43),at(5,b,22.43)].map(plan),false);
+  // Stop the summit at the inside of the ramp. A larger solid disc
+  // cuts through the last ascending turn at head height.
+  const summit=[];
+  for(let i=0;i<52;i++) {
+    const a=.8+turns*2*Math.PI*(steps+1)/steps+i*2*Math.PI/52;
+    const b=a+2*Math.PI/52;
+    const p=at(6.45,a,22.43), q=at(6.45,b,22.43);
+    summit.push(plan(p));
+    indexPath([at(4.95,a,22.43),p,q,at(4.95,b,22.43)].map(plan),false);
+    if(i<49) cap(p,q);
+    else indexPath([p,q,at(6.65,b,22.43),at(6.65,a,22.43)].map(plan),false);
   }
+  slab(deck,summit,-.55,0,cream,steel);
   slab(deck,circle(x,z,1,12),25,33.8,cream);
   // White tapered fin and beacon. The LiDAR peak is 39.8 mPD.
   beam([x,33.7,z],[x+.27,38.4,z],.36,cream);
@@ -1580,14 +1576,113 @@ function lookout(deck,beam) {
     deck.face(blade,0,cream);
     beam([x+2.1,30,z+dir*.27],[x+.27,38.25,z+dir*.27],.14,steel);
   }
-  for (const t of [.54,.81]) {
-    const e=-2510+36*t,s=-1655+37*t;
-    beam([e-2.14,13,s+2.14],[e+2.14,13,s-2.14],.34,cream);
-    for (const side of [-1,1]) {
-      const a=e+side*2.14,b=s-side*2.14;
-      beam([a,5.5,b],[a,14,b],.29,0x926e4b);
-      for (const d of [-7,7]) beam([a,13.9,b],[a+d,7.68,b+d],.08,cream);
+  lookoutBridge(deck,beam);
+}
+
+// Local u goes seaward along the timber bridge, v across it to the
+// southwest. LandsD 160007302 and 160006528 share the same upper deck.
+// The pedestrian route doubles back twice, passing under the top flight.
+function lookoutBridge(deck,beam) {
+  const angle=Math.atan2(27.73,27.9);
+  const at=localFrame(-2479.27,-1623.41,angle);
+  const point=(u,v,y)=>[...at(u,v),y];
+  const bar=(u,v,y)=>{const [x,z]=at(u,v);return [x,y,z]};
+  const timber=0xb88d60, brown=0x765039, silver=0xaebbc0, top=7.63;
+  function floor(u,w,v,d,h,step=false) {
+    const quad=[point(u,v,h),point(w,v,h),point(w,d,h),point(u,d,h)];
+    slab(deck,quad,step?-.2:-.14,0,timber,brown);
+    indexPath(quad,true,step);
+  }
+  function rail(u,v,w,d,h,k=h) {
+    guard(point(u,v,h),point(w,d,k));
+    const n=Math.ceil(Math.hypot(u-w,v-d)/.136);
+    const p=(i,dy)=>bar(u+(w-u)*i/n,v+(d-v)*i/n,h+(k-h)*i/n+dy);
+    for(const y of [.1,1.04]) beam(p(0,y),p(n,y),y===.1?.061:.086,silver);
+    for(let i=0;i<=n;i++) beam(p(i,-.11),p(i,1.04),i%10 && i<n?.021:.07,silver);
+  }
+  // End just inside the first opening of the helix. A level bridge
+  // leaves clearance for the lower walk all the way to the staircase.
+  floor(-38.3,-.76,-1.65,1.65,top);
+  // The last bay flares north to meet the radial end of the spiral.
+  floor(-38.3,-30,-2.65,-1.65,top);
+  rail(-38.3,-2.65,-30,-2.65,top);
+  rail(-30,-2.65,-30,-1.65,top);
+  rail(-38.3,-2.65,-38.3,-1.55,top);
+  for(let u=-38;u<-.8;u+=.44) beam(bar(u,-1.65,top),bar(u,1.65,top),.018,brown);
+  rail(-34.55,1.65,-.76,1.65,top);
+  rail(-30,-1.65,-.76,-1.65,top);
+  for(const u of [-25,-10]) {
+    beam(bar(u,-2,13),bar(u,2,13),.34,cream);
+    for(const v of [-2,2]) {
+      beam(bar(u,v,4),bar(u,v,14),.29,brown);
+      for(const delta of [-7,7]) beam(bar(u,v,13.9),bar(u+delta,v,7.5),.08,cream);
     }
+  }
+  // Keep the turns flat and break the long middle run at the landing.
+  // The three rises are measured. Tread divisions are estimates.
+  function flight(u,w,v,d,h,k,n) {
+    for(let i=1;i<=n;i++) {
+      const a=v+(d-v)*(i-1)/n, b=v+(d-v)*i/n, y=h+(k-h)*i/n;
+      floor(u,w,a,b,y,true);
+      // Put the light strip on the exposed edge. On the back edge
+      // the preceding riser hides it from anyone descending the stairs.
+      const lip=b+(a-b)*.1;
+      deck.face([point(u,lip,y),point(w,lip,y),point(w,b,y),point(u,b,y)],.009,cream);
+    }
+    for(const x of [u,w]) rail(x,v,x,d,h,k);
+  }
+  floor(-.76,.76,-1.65,2.64,top);
+  rail(-.76,-1.65,.76,-1.65,top);
+  rail(-.76,1.65,-.76,2.64,top);
+  rail(.76,1.65,.76,2.64,top);
+  // The bridge continues beyond the side stair onto the sheltered
+  // viewing platform. The returning middle flight passes below it.
+  floor(.76,4.42,-1.65,1.65,top);
+  floor(4.42,8.34,-4.64,4.64,top);
+  for(const side of [-1,1]) {
+    rail(.76,side*1.65,4.42,side*1.65,top);
+    rail(4.42,side*1.65,4.42,side*4.64,top);
+    rail(4.42,side*4.64,8.34,side*4.64,top);
+  }
+  rail(8.34,-4.64,8.34,4.64,top);
+  for(let u=.94;u<8.3;u+=.44) {
+    const v=u<4.42?1.65:4.64;
+    beam(bar(u,-v,top),bar(u,v,top),.018,brown);
+  }
+  flight(-.76,.76,2.64,4.84,top,6.37,8);
+  for(const side of [-1,1]) {
+    const a=side*4.84, b=side*6.41, h=side>0?6.37:4.85;
+    floor(-.76,2.28,a,b,h);
+    rail(-.76,a,-.76,b,h);
+    rail(-.76,b,2.28,b,h);
+    rail(2.28,b,2.28,a,h);
+  }
+  // Each surveyed return has staggered ends. The first turn reaches
+  // v=4.84 on its outside flight and v=4.42 on the inside.
+  function landing(u,w,v,d,h) {
+    floor(u,w,v,d,h);
+    for(const x of [u,w]) rail(x,v,x,d,h);
+  }
+  landing(.76,2.28,4.84,4.41,6.37);
+  flight(.76,2.28,4.41,2.41,6.37,5.61,5);
+  landing(.76,2.28,2.41,-2.65,5.61);
+  flight(.76,2.28,-2.65,-4.65,5.61,4.85,5);
+  landing(-.76,2.28,-4.65,-4.84,4.85);
+  flight(-.76,.76,-4.65,-2.13,4.85,4.21,4);
+  // The park path crosses below the deck (160006925, 160007294).
+  // Leave the bottom stair mouth open towards both the park and sea.
+  strip(deck,[at(-2,-10),at(-2,7.6)],-1.2,1.2,()=>4.21,paving,true);
+  strip(deck,[at(-2,0),at(-2,2.65),at(.05,2.65),at(.05,-2.14)],-.78,.78,()=>4.21,paving,true);
+  strip(deck,[at(-2,-8.2),at(8.42,-8.2)],-1.17,1.17,()=>4.21,paving,true);
+  // Crosswise pale canopy above the seaward end, clear of the cycleway.
+  for(const v of [-3.65,3.65]) {
+    beam(bar(5.6,v,4),bar(5.6,v,14),.31,brown);
+    beam(bar(4.5,v,12.65),bar(8.5,v,12.65),.24,cream);
+    for(const y of [4.21,top]) guard(point(5.6,v-.14,y),point(5.6,v+.14,y),.24);
+  }
+  for(let i=0;i<=15;i++) {
+    const u=4.5+i*.27;
+    beam(bar(u,-5.35,12.89),bar(u,5.35,12.89),.22,cream);
   }
 }
 
@@ -1596,6 +1691,8 @@ function* landscaping(parent,deck,beam) {
   // Crown heights come from local DSM peaks. Keep low branches above
   // head height and use an asymmetric crown along the cycling corridor.
   for (const [i,[x,z,r,h]] of data.shade.entries()) {
+    // The bright return above the switchback is the landing canopy.
+    if(x===-2474 && z===-1622.5) continue;
     const y=harbourHeight(x,z);
     if (y<3) continue;
     const top=y+h, depth=Math.min(r*1.12,(h-3.6)/2);
@@ -1609,16 +1706,22 @@ function* landscaping(parent,deck,beam) {
   for (const [x,z,r,h] of data.branches) {
     const y=harbourHeight(x,z);
     if (y<3) continue;
+    if(x===-2473 && z===-1620) continue;
     const depth=Math.min(r*.73,(h-3.65)/2);
     plants.push([x,y+h-depth,z,r,depth,0x45703c]);
   }
   for (const [i,[x,z]] of data.understory.entries()) {
     const y=harbourHeight(x,z);
+    if(x===-2472.8 && z===-1621.8) continue;
     if (y>=3) plants.push([x,y+.49,z,.92,.55+.08*(i%4),[0x6e8c35,0x447135,0x375f38][i%3]]);
   }
   toloCorner(deck,beam,plants);
   yield;
 
+  // The canopy reaches over raised decks. Keep the trunks rooted on
+  // the slope and provide headroom from the deck, not the lower bank.
+  const crowns=new Map([[11805,2.35],[2259,2.55], // Kwong Fuk and Shan Tong
+    [9740,2.1],[10316,2.5],[11395,2.75]]); // Yuen Shin and the park bend
   for (const [index,[x,z,r]] of data.trees.entries()) {
     if (displacedTrees.has(index)) continue;
     // The palm avenue and lookout have their own foreground planting.
@@ -1627,9 +1730,7 @@ function* landscaping(parent,deck,beam) {
     if (x<-2775 && z<-820 && harbourFloor(x,z)!=null) continue;
     const y=harbourHeight(x,z);
     if (!y || (x>500 && y<3)) continue;
-    // Crowns at the raised Kwong Fuk and Shan Tong landings extend over
-    // the footways. Keep their trunks rooted in the lower banks.
-    const base=index===11805 ? y+2.35 : index===2259 ? y+2.55 : y;
+    const base=y+(crowns.get(index) || 0);
     beam([x,y-.55,z],[x,base+r*1.7,z],.37,0x79513a);
     plants.push([x,base+1.73*r,z,r,r*.89,[0x2f693d,0x578346,0x426f35,0x3a7244][plants.length%4]]);
   }

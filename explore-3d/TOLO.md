@@ -77,6 +77,25 @@ geocoding request is needed when viewing it.
   The [view into the tower](https://commons.wikimedia.org/wiki/File:Tai_Po_Waterfront_Park_Spiral_lookout_tower_view1_2017.jpg)
   shows the horizontal handrails on the spiral. The mesh infill is
   simplified. Ground view uses the outer ramp to the observation deck.
+  The final turn steps in through the opening in the summit rail.
+* Compare the [official side view](https://www.gohk.gov.hk/en/spots/spot_detail.php?spot=Tai+Po+Waterfront+Park)
+  with the [view down the bridge](https://hkmytravel.com/image/tai-po-waterfront-park-3-1024x768.jpg)
+  and [timber fascia](https://hkmytravel.com/image/tai-po-waterfront-park-5-1024x768.jpg).
+  The two brown portals stand over a level deck. The seaward landing
+  has a pale crosswise canopy. Lands Department 3D Visualisation Map
+  tiles 7-NW-10A-9, 10 and 15 show its footprint. Sharp height changes
+  over the bridge include the portal frames and canopy.
+* Use 3D Pedestrian Network 160007302 for the bridge axis and 160006689
+  and 160006528 for the turns at the sea end. The network gives levels
+  of 9.96, 8.66, 7.10 and 6.44 mPD. The scene uses the existing tower
+  base and promenade levels (7.63 and 4.21), scaling the three drops
+  between them. The model uses 8, 10 and 4 risers. These counts,
+  the middle rest and rail offsets are estimates. Follow 160007294
+  underneath and turn onto 160006925 at the foot of the steps.
+  The deck, stair and underpass are separate walking surfaces.
+* At Tolo Corner, 7-NE-6A-8 shows the terracotta apron and the nested
+  pale arcs. Check the three steps in both directions through the
+  centre of the pergola. The posts and landing rail stop lateral travel.
 * Compare road widths, medians and turning areas with the aerial view
   from Yuen Shin Road to Dai King Street. Merge asphalt outlines before
   clipping lane markings at junctions. Widths and paint are approximate.
@@ -126,6 +145,20 @@ and [waterfront](https://commons.wikimedia.org/wiki/File:Tai_Po_Waterfront_Park_
   main flights. Links 160006413, 160007094–95 and 160007268 locate the
   lower connection. Links 160007244, 160024429, 160007217, 160007235
   and 160006398 locate the upper walk, bend and south stair.
+* The [July 2021 view from Lam Tsuen River footbridge](https://commons.wikimedia.org/wiki/File:HK_大埔_Tai_Po_林村河_Lam_Tsuen_River_footbridge_July_2021_S64_002.jpg)
+  shows the **western** stair (160006127), a landing between two
+  flights, pale cheeks and a rail on each side. Ten upper bands are
+  visible. The parapet obscures the bottom, so the lower ten are
+  estimated. Links 160007101, 160007100 and 160007225 cross the cycle
+  route to bank path 160006331. The textured surface ranges from
+  about 6.9 to 3.6 mPD. The scene eases onto the existing cycle deck.
+* At the separate north approach, the textured profile drops near
+  southings −1618 and −1614 m. The two groups of six on 160006413
+  are estimates. The bend beyond them (160007095) is a sloping footway
+  into crossing 160007094. On the opposite bank the approach turns
+  before the first tread. The surface falls from about 7.6 to 4.3 mPD
+  along 160006398. Two estimated groups of seven meet the existing park
+  level. Check headroom beneath the crowns on both bridge approaches.
 * Compare CEDD 2020 [bare ground](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NW10A(e836n834,e836n834).zip)
   with the [surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NW10A(e836n834,e836n834).zip).
   Under trees on the eastern bend the surface reaches 12.8–13.2 mPD,

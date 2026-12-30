@@ -55,7 +55,7 @@ const loops=new Map([
 ]);
 // 1483, 1487, 1494 and 1497 now form one continuous sidewalk on the
 // east side of the cycle deck. 1486 branches off to the south steps.
-export const parkWays=new Set([...loops.keys(),1421,1483,1486,1487,1494,1497]);
+export const parkWays=new Set([...loops.keys(),1349,1421,1483,1486,1487,1494,1497]);
 
 // One cross-section for both rendering and collision. A flight uses
 // horizontal treads with solid risers. Sloping paths use linked quads.
@@ -90,6 +90,61 @@ export function riverEdge(x,z,h) {
   return [x,h,z];
 }
 
+// Yuen Shin Park Staircase (160006127), west of the road underpass.
+// The two flights have a level return in the side rails. The river
+// parapet hides the lowest nosing, so ten lower risers is an estimate.
+function westGardenSteps(deck,river,level,index,beam,guard) {
+  const path=[[-2954.2,-1662.2,4.9],[-2955.61,-1661.67,4.99],
+    [-2963.37,-1658.76,6.9],
+    [-2967.04,-1657.53,5.65,10],[-2968.87,-1656.92,5.65],
+    [-2972.54,-1655.69,4.4,10],[-2975.84,-1655.08,4.35],
+    [-2976.98,-1653.38,4.35]];
+  walk(deck,index,path,1.14);
+  for(const side of [-1,1]) {
+    const rim=r=>offset(path,side*r).map(([x,z],i)=>[x,z,path[i][2]]);
+    const inner=rim(1.14), outer=rim(1.35), hand=rim(1.05);
+    // The mapped stairs are cut into a slope. Taper both cheeks down
+    // to the coarse park terrain without raising the adjacent paths.
+    const verge=offset(path,side*5.3).map(p=>[...p,3.94]);
+    for(let i=2;i<=5;i++) {
+      deck.face([inner[i-1],inner[i],verge[i],verge[i-1]],0,0x659952);
+    }
+    for(let i=3;i<=5;i++) {
+      const panel=[inner[i-1],outer[i-1],outer[i],inner[i]];
+      deck.sides(panel,-.18,.79,chalk);
+      deck.face(panel,.79,chalk);
+      rail(beam,guard,hand[i-1],hand[i],.065,0x687274);
+    }
+  }
+  // Cross on the existing cycle surface (160007100), then turn onto
+  // the waterside footway (160006331). Keep the cycle markings exposed.
+  const j=river.findIndex(([x])=>x===-2880);
+  const shelf=offset(river.slice(j-2,j+2),-2.74);
+  // Follow the surveyed bank until the walkway narrows into the cut.
+  const bank=[[-2981.3,-1649.26],[-2973.76,-1644.59],[-2957.68,-1635.72],
+    [-2941.61,-1627.32],[-2933.8,-1623.35],shelf[1],[-2915,-1616.68],shelf[2]]
+    .map(([x,z])=>[x,z,level(x,z)+.04]);
+  // The cycle centreline and the survey points diverge by up to 4.5 m.
+  // Match the inner edge to the painted lane, including at each bend.
+  const track=offset(river.slice(j-4,j+2),-1.61);
+  const match=(i,t)=>track[i].map((v,k)=>v+t*(track[i+1][k]-v));
+  const paving=[match(0,.93),match(1,.276),track[2],match(2,.432),
+    match(2,.652),track[3],match(3,.14),track[4]]
+    .map(([x,z])=>[x,z,level(x,z)+.01]);
+  const edge=r=>offset(bank,r).map(([x,z],i)=>[x,z,bank[i][2]]);
+  const kerb=edge(-.98), cap=edge(-1.23);
+  for(let i=1;i<bank.length;i++) {
+    const tile=[paving[i-1],paving[i],kerb[i],kerb[i-1]];
+    deck.face(tile,0,sand);
+    index(tile,true);
+    deck.panel(paving[i-1],paving[i],-.08,0,stone);
+    const wall=[kerb[i-1],kerb[i],cap[i],cap[i-1]];
+    deck.sides(wall,-.5,.7,stone);
+    deck.face(wall,.7,chalk);
+    guard(kerb[i-1],kerb[i]);
+  }
+}
+
 export function riversideBank(deck,ring,river,level,index,beam,guard) {
   // Open the north wall at the foot of the staircase. Leave the sloping
   // verge behind it intact. Only the southern edge needs a wider shelf.
@@ -118,23 +173,26 @@ export function riversideBank(deck,ring,river,level,index,beam,guard) {
   // Miter the bottom turn together so there is no hairline crack
   // between the foot of the descent and the riverside pavement.
   walk(deck,index,[[-2880,-1605,level(-2880)],...riverside],.98);
-  const descent=[[-2883.8,-1620.6,4.6],[-2880,-1612.58,4.06,5],
-    [-2878.63,-1610.05,3.49,4],[-2879.1,-1607.5,2.54,6],
+  westGardenSteps(deck,river,level,index,beam,guard);
+  // The two breaks in slope are above the bend (160006413).
+  // The bend itself is a footway into crossing 160007094.
+  const descent=[[-2883.8,-1620.6,4.6],[-2883.28,-1619.5,4.57],
+    [-2882.1,-1617,3.73,6],[-2881.27,-1615.25,3.69],[-2880,-1612.58,2.85,6],
+    [-2878.63,-1610.05,2.67],[-2879.1,-1607.5,2.54],
     [-2880,-1605,level(-2880)],[-2880.2,-1604.35,level(-2880.2)]];
   walk(deck,index,descent,1.19);
-  bankRails(beam,guard,descent.slice(0,4));
+  bankRails(beam,guard,descent,1.05,6);
   // Continue around the inside of the north bend and cross to the park.
   walk(deck,index,[[-2770.4,-1601,4.47],[-2769.4,-1599.1,4.4],
     [-2774.8,-1589.18,4.24],[-2779.77,-1581.79,4.28]],1.18);
   walk(deck,index,[[-2774.8,-1589.18,4.24],[-2769.9,-1586.2,4.21]],1.16);
   // Link the bridge to the existing lower pavement beyond the trees on
   // the south bank. The steps must meet the balcony outside the railing.
-  const south=[[-2833,-1461.7,6.55],[-2827.7,-1462.3,6.51],
-    [-2827.2,-1464.8,6.5],[-2825.9,-1468,6.3],[-2824.3,-1472.1,5.74,4],
-    [-2822.6,-1475.9,5.15,4],[-2821,-1479.9,4.56,4],[-2819.1,-1482.8,4.12,3],
-    [-2818.6,-1483.8,4.12]];
+  const south=[[-2833,-1461.7,6.55],[-2831.5,-1461.89,6.54],[-2827.65,-1462.39,6.51],
+    [-2824.8,-1469.27,6.16],[-2822.18,-1475.64,5.14,7],
+    [-2821.8,-1476.55,5.1],[-2819.18,-1482.92,4.12,7],[-2818.6,-1483.8,4.12]];
   walk(deck,index,south,1.02);
-  bankRails(beam,guard,south.slice(1,-1),.93);
+  bankRails(beam,guard,south.slice(1),.93,5);
   beam([-2825.7,3.96,-1476.2],[-2825.7,8.33,-1476.2],.12,steel);
   beam([-2825.7,8.33,-1476.2],[-2825.1,8.33,-1476],.28,chalk);
 }
@@ -147,10 +205,10 @@ function rail(beam,guard,a,b,width=.06,colour=steel) {
   for(let i=0;i<=count;i++) beam(at(i/count,-.14),at(i/count,1.04),width,colour);
 }
 
-function bankRails(beam,guard,line,r=1.05) {
+function bankRails(beam,guard,line,r=1.05,end=line.length-1) {
   for(const side of [-1,1]) {
     const edge=offset(line,side*r).map(([x,z],i)=>[x,z,line[i][2]]);
-    for(let i=1;i<edge.length;i++) rail(beam,guard,edge[i-1],edge[i]);
+    for(let i=1;i<=end;i++) rail(beam,guard,edge[i-1],edge[i]);
   }
 }
 
