@@ -146,6 +146,41 @@ the existing model at Lai Ping Road. Hidden pool edges, planting and
 façades are approximate. Ground view supports exploring these roads
 without adding private access to the public directions network.
 
+#### Field and aerial checks
+
+The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+supplies the building photo textures. In 7-NE-22C, tiles 13–15 and
+18–20 show the arched windows at No. 6, the entrance piers at No. 3
+and the stone wall opposite. The glazed rotunda and the solar canopy
+follow the [overhead image](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856944/457281.png).
+The [Lai Ping Road approach](https://commons.wikimedia.org/wiki/File:Lai_Ping_Road_2026.jpg)
+shows the cut bank, vegetation and roadside rail. The positions of
+individual plants and canopy supports are estimates.
+
+The terrace fronts, garden divisions and two visible pools at Le Cap
+follow the [August 2023 oblique](https://commons.wikimedia.org/wiki/File:2023年8月-新九肚.jpg).
+Tiles 7-NE-21B-3/4/18/19 show the contrast between the white villas,
+bronze trim at St. Moritz and Chek Nai Ping's small houses. The tiled
+gallery on B386673115501063A0 is shown on the west face, which is an
+estimate. Tiles 7-NE-16D-8/12/13/19 show the village façades and three
+solar roofs in Tai Po Mei. Other window and railing details reuse these
+patterns. The photos establish appearance for a sample of buildings.
+
+The [3D-BIT00 terrain](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306559892_42396)
+on sheets 7-NE-16A–D and 7-NE-21A–D is sampled every ten metres on the
+west slope and checked against the five-metre terrain model. On the
+campus side of Chek Nai Ping, twenty-metre posts ease the measured
+slope into the existing, higher Tai Po Road junction. This introduces
+a local height offset. Absolute road levels at the joins, grades under
+trees and driveway crossfalls are approximate.
+
+The [yard surfaces](../western-gardens.js) and
+[small patches of vegetation](../western-canopy.js) use the orthophotos
+on 7-NE-16D and 7-NE-21B. The car park north of Cheung Tai Road follows
+the visible aisles. Painted spaces indicate the row layout, not an
+official capacity or availability. Ground view uses the same surface
+triangles as the model. These details do not imply public access.
+
 ### Outer relief
 
 The [foothills file](cuhk-foothills.json) covers the western ridge, Kau To,

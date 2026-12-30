@@ -2,6 +2,7 @@
 // Lands Department aerials. Coordinates are HK1980 east/south metres
 // relative to the harbour origin. Negative half widths denote footways.
 import * as THREE from 'three';
+export { westernRelief } from './western-relief.js';
 import { villageMedian } from './campus-highways.js';
 import { paveSlab } from './campus-asphalt.js';
 
@@ -331,7 +332,7 @@ function frames(road,width,line,grade) {
       const level=k=>grade(x+nx*k,z+nz*k);
       const y=.26+Math.max(level(-half-left),level(-half),level(0),level(half),level(half+right));
       const knot=i===0?a:i===count?b:null;
-      result.push({x,z,d,nx,nz,y,half,left,right,id:knot?.join(',')});
+      result.push({x,z,d,nx,nz,y,bed:y-.06,half,left,right,id:knot?.join(',')});
     }
     length+=len;
   }
@@ -341,6 +342,25 @@ function frames(road,width,line,grade) {
     p.x+=step*p.nz;
     p.z-=step*p.nx;
   }
+  // On the steepest banks a 10 m terrain diagonal can cut a shoulder
+  // between adjacent sections. Check the crossing itself and keep a
+  // small clearance through the subsequent profile smoothing.
+  for(let i=1;i<result.length;i++) {
+    const a=result[i-1], b=result[i];
+    if (Math.max(a.x,b.x)>-490) continue;
+    for(const edge of [p=>-p.half-p.left,p=>p.half+p.right]) {
+      const [x,,z]=at(a,edge(a)), [u,,v]=at(b,edge(b));
+      const s=x+z, end=u+v;
+      const cut=Math.ceil(Math.min(s,end)/10)*10;
+      if(cut>=Math.max(s,end)) continue;
+      const t=(cut-s)/(end-s);
+      const lift=grade(mix(x,u,t),mix(z,v,t))+.08-mix(a.bed,b.bed,t);
+      if(lift>0) {
+        a.y+=lift; a.bed+=lift;
+        b.y+=lift; b.bed+=lift;
+      }
+    }
+  }
   return result;
 }
 
@@ -348,9 +368,23 @@ function profiles(grade) {
   const routes=network.map(([road,width,line])=>({
     road,width,points:frames(road,width,line,grade),
     slope:road==='tai-po' ? .085 : width<0 || road==='cheung-shue-tan' ? .32
-      : road==='po-min' || road==='lower-village' ? .25 : .19,
+      : road==='po-min' || road==='lower-village' ? .25
+      : road==='chek-nai-village' || road==='lai-ping-road' ? .15
+      : road==='tai-po-mei' ? .165 : .19,
   }));
   for(const route of routes) {
+    // Round short crests and dips in the terrain samples before the
+    // grade and landing constraints. Never lower a cut through its bed.
+    const {points}=route;
+    for(let pass=0;pass<8;pass++) {
+      let prev=points[0].y;
+      for(let i=1;i<points.length-1;i++) {
+        const a=points[i-1], p=points[i], b=points[i+1];
+        const y=mix(prev,b.y,(p.d-a.d)/(b.d-a.d));
+        prev=p.y;
+        p.y=Math.max(p.bed,mix(p.y,y,.65));
+      }
+    }
     const x=route.points.map(p=>p.x), z=route.points.map(p=>p.z);
     route.box=[Math.min(...x)-10,Math.max(...x)+10,Math.min(...z)-10,Math.max(...z)+10];
   }
@@ -396,6 +430,28 @@ function profiles(grade) {
       for(let i=1;i<points.length;i++) lift(points[i],points[i-1]);
       for(let i=points.length-2;i>=0;i--) lift(points[i],points[i+1]);
     }
+  }
+  // Where two decks converge, the higher shoulder can introduce
+  // a tiny dip between adjacent contact points. Fill those hollows
+  // without cutting below the terrain, shifting a landing or extending
+  // the pavement into an adjoining lane.
+  for(const {points,width} of routes) {
+    if (width<0) continue;
+    for(let pass=0;pass<6;pass++) {
+      for(let i=1;i<points.length-1;i++) {
+        const a=points[i-1], p=points[i], b=points[i+1];
+        const chord=mix(a.y,b.y,(p.d-a.d)/(b.d-a.d));
+        p.y=Math.max(p.y,chord-.012);
+      }
+    }
+  }
+  // Ease down from the elevated shoulder of Tai Po Road to the
+  // separate service road at the eastern end of Chek Nai Ping.
+  const approach=routes.find(r=>r.road==='chek-nai').points;
+  const end=approach.at(-1);
+  for(const p of approach) {
+    const y=joints.get(end.id)+.08*(end.d-p.d);
+    p.y=Math.max(p.bed,Math.min(p.y,y));
   }
   return routes;
 }

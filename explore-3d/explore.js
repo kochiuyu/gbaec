@@ -32,7 +32,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=8';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=26';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=27';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -2896,9 +2896,9 @@ async function boot() {
     import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json'),
   ]));
   const courtTask = optional(import('./campus-courts.js?courts=3'));
-  const westTask = optional(import('./campus-west.js?ridge=3'));
+  const westTask = optional(import('./campus-west.js?ridge=4'));
   const hillTask = optional(Promise.all([
-    import('./campus-foothills.js?ridge=9'), readMap('./data/cuhk-foothills.json'),
+    import('./campus-foothills.js?ridge=10'), readMap('./data/cuhk-foothills.json'),
   ]));
   const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
   campusRoads = await inBackground(roads);

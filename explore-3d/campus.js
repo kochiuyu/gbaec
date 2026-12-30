@@ -1559,6 +1559,32 @@ function addPenthouses(group, houses) {
   group.add(mesh);
 }
 
+// Lands Department 3D terrain at Cheung Tai Road and Chek Nai Ping.
+// Replace only the three extrapolated columns west of the campus grid.
+// These also join the edge of western-relief.js at e=-490.
+const westApron = [
+  [0.95,1.7,3],[3.9,4.6,5.4],[7,5.35,5.4],[8.1,7.4,6.5],[10.5,9,8.1],
+  [12,10.1,9],[14.3,11.7,10.3],[18,13.5,12.8],[23,15.3,14.9],[25,18.9,16.3],
+  [31.5,22.7,19.2],[39.4,30,21.5],[44,35,25],[48,39,28.3],[51,43.6,32.5],
+  [58,47.5,38.1],[64,52,45],[71,58,49],[74.8,62.3,54],[77.5,67,65.2],
+  [78.7,77.3,80],[87.9,92,96],[97,100,102],[101,103.3,104.6],[103,104,105.6],
+  [104,105,108],[106.4,107.4,111],[107.7,109.4,110.3],[108.25,108.8,110.4],
+];
+
+// Chek Nai Ping, 20 m posts east from -410 and south from 1640.
+// LandsD 7-NE-16D / 21B terrain, tied into the higher Tai Po Road in
+// this model. Fade the junction offset down the lane and across the
+// turning yard. The unadjusted last asphalt slab stood 9.8 m above it.
+const chekNaiBank = [
+  [101,92.2,90.7,88.8,86.9,87],
+  [99.8,95.2,92.8,90.4,88.7,87.4],
+  [99,97.6,95.8,94.7,90.2,88.3],
+  [100.9,99.5,98.5,96.9,95.3,94.3],
+  [103.8,103.4,102.1,99.3,97,95.3],
+  [107.5,106.2,103.5,99.5,95.2,94],
+  [107.6,107.1,102.8,97.8,93.7,91.3],
+];
+
 export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const group = new THREE.Group();
   group.name = 'cuhk-campus';
@@ -1621,10 +1647,16 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
           const inlandDist = Math.hypot(inlandEast - edgeEast, inlandSouth - edgeSouth) || t.step;
           const delta = (yEdge - yIn) * (dist / inlandDist);
           y = yEdge + Math.max(-12, Math.min(12, delta));
+          if (east <= -450 && south >= 1180 && south <= 1740) {
+            y = westApron[(south-1180)/20][(-450-east)/20] * SCALE;
+          }
           // The north-west extrapolation crosses the incoming Pak Shek
           // Kok road. Match the flat infill here, outside the survey only.
           if (east <= -430 && south <= 780) y = Math.min(y, 0);
         }
+      }
+      if (east>=-410 && east<=-310 && south>=1640 && south<=1760) {
+        y=chekNaiBank[(south-1640)/20][(east+410)/20]*SCALE;
       }
       positions.push(x, y, z);
       const n = hash2(east * 0.07, south * 0.07);
@@ -1718,7 +1750,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const lodgeCourt=singleCourt(lodge,-230,2020,(lodge.level-datum)*SCALE);
   // The former isolated hotel court patch is now part of the larger
   // cutting shared with the road, stream and railway south of the station.
-  const stationCut=terrainPatch(330,2620,420,220,2,(e,s)=>{
+  const stationCut=terrainPatch(210,2620,540,220,2,(e,s)=>{
     const raw=terrainAt(e,s);
     const edge=Math.min(e-510,750-e,s-2620);
     const bank=stationBank(e,s,raw/SCALE)*SCALE;
@@ -2008,6 +2040,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   };
   group.userData.getGroundY = (x, z) => {
     const [east, south] = sceneToSurvey(x, z);
+    if (east>-430 && east<-290 && south>1620 && south<1780) return group.userData.getTerrainY(x,z);
     return sampler.sceneHeight(east, south, flatten);
   };
   group.userData.landmarks = (data.landmarks || []).map((lm) => {
