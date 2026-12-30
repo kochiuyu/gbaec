@@ -8,6 +8,7 @@
  */
 import { finishSteps } from './progressive.js';
 import * as THREE from 'three';
+import { RED_BRIDGE_PATHS, redBridgeClearance, redBridgeRoad } from './red-bridge.js';
 import { campusAsphalt } from './campus-asphalt.js';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { surveyToScene, sceneToSurvey, isParkingRoof } from './campus.js';
@@ -394,6 +395,7 @@ const MOORE_TURN = [488.3, 2072.2];
 // Residential service drives have tighter clearances than the main
 // roads. Half widths in survey metres, keeping the full wall setback.
 const ESTATE_DRIVES = new Map([
+  ['157658087', 2.7], ['1361374672', 2],
   ['599638043', 2.6], ['655057312', 2.6], ['688206553', 1.95],
   ['723796952', 1.95], ['751038766', 2.3], ['751038769', 1.95],
 ]);
@@ -671,6 +673,7 @@ const VILLAGE_BEND = new Set([CHEUNG_SHUE_TAN, '935023446', '935023447']);
 
 // Lai Ping Road splits around a narrow island, rejoins, then splits
 // again on the descent. Keep each shared section in the mesh only once.
+const LAI_PING_MAX_FALL = .3;
 const LAI_PING_EXIT = '214590802';
 const LAI_PING_ENTRY = '214589617';
 const LAI_PING_WEST = [466.5, 2647.8];
@@ -745,6 +748,8 @@ const SILICON_SPUR = '721592487';
 const SILICON_ROADS = new Set([SILICON_DRIVE, SILICON_SPUR]);
 
 function fitCampusRoad(id, line) {
+  if (id === '157658087') return RED_BRIDGE_PATHS[0];
+  if (id === '1361374672') return RED_BRIDGE_PATHS[1];
   if (id === SILICON_DRIVE) {
     // The long straight on the east side of the drive needs intermediate
     // samples so its tangent does not reverse the short return bend.
@@ -2790,7 +2795,11 @@ function roadProfile(frames, getGroundY, opts) {
     }
   }
   if (opts.laiPing || opts.hungKiu) {
-    for (const { frame, h } of samples) h.deck = Math.max(h.deck, laiPingLandingY(frame.e, frame.s));
+    // The narrow lane is down in the valley beneath the coarse DEM.
+    for (const { frame, h } of samples) {
+      const deck = Math.max(h.deck, laiPingLandingY(frame.e, frame.s));
+      h.deck = redBridgeRoad(frame.e, frame.s, opts.way, deck);
+    }
   }
   if (opts.northRim) {
     // The horizon blend raises the northern terrain after roads are built.
@@ -2819,6 +2828,14 @@ function roadProfile(frames, getGroundY, opts) {
   if (opts.circle === STATION_CIRCLES.get(STATION_CIRCLE_NORTH)) {
     // Set a common landing just above the uphill edge of the island.
     for (const { h } of samples) h.deck = Math.max(h.deck, 9.4);
+  }
+  if (opts.way === '299581831' || opts.way === '299581824') {
+    // Carry the Tai Po Road crown across the Chek Nai Ping merge.
+    // The coarse DEM is 3–5 m below the asphalt at this junction.
+    for (const { frame, h } of samples) {
+      const d = hypot2(frame.e, frame.s, -400.8, 1761.7);
+      h.deck = Math.max(h.deck, (110.09 - .14 * Math.max(0, d - 23)) * SCALE);
+    }
   }
   if (opts.mainEntrance) {
     for (const { frame, h } of samples) h.deck = Math.max(h.deck, mainEntranceY(frame.e, frame.s));
@@ -3009,7 +3026,7 @@ function fitRoadMouths(sections, getGroundY) {
 
   // Preserve steeper fitted ramps. Never steepen one to make a join.
   for (const { samples, laiPing } of affected) {
-    const maxFall = laiPing ? 0.58 : 0.22;
+    const maxFall = laiPing ? LAI_PING_MAX_FALL : 0.22;
     for (let i = 1; i < samples.length; i++) {
       const a = samples[i - 1], b = samples[i];
       b.fall = Math.max(maxFall * (b.frame.dist - a.frame.dist), Math.abs(b.h.deck - a.h.deck));
@@ -4622,6 +4639,8 @@ function emitPrecinctGround(buffers, getGroundY) {
       // Leave protected tiles to the walkthrough's own floor geometry.
       const tileReach = Math.max(e1 - east, s1 - south) * 0.5;
       if (inRoadKeepClear(ce, cs, tileReach)) continue;
+      // The coarse station lawn would span the cut on Hung Kiu Lane.
+      if (redBridgeClearance(ce, cs, tileReach * Math.SQRT2)) continue;
       const paved = pointInSurveyRing(ce, cs, TERMINUS_PAVE)
         && !buffers.inBuilding(ce, cs, Math.hypot(e1 - east, s1 - south) * 0.5);
       // Between the surveyed lanes the forecourt is pedestrian space.
@@ -5137,7 +5156,7 @@ const MATCHED_ROAD_GRADES = new Set([
   ...INNOPORT_LANES,
 ]);
 const CONTINUOUS_SKIRTS = new Set([
-  STATION_ROAD, ...SILICON_ROADS, '157658087',
+  STATION_ROAD, ...SILICON_ROADS, '157658087', '1361374672', '214589614',
   ...YAU_KING_LANES, ...POK_YIN_ARCS, '721592474', '721592482', CHEUNG_TAI, VILLAGE_LINK,
   ...POK_YIN_LANES,
   ...LAI_PING_LANES, ...LAI_PING_RING, '1365978928',
@@ -5618,7 +5637,7 @@ export function* createCampusRoadsSteps(THREE, options) {
         northRim: roadIds[i] === '914973801'
           || (roadIds[i] === '914973825' && run[0].e < 150),
         shawSpur: roadIds[i] === '135313708',
-        hungKiu: roadIds[i] === '157658087',
+        hungKiu: roadIds[i] === '157658087' || roadIds[i] === '1361374672',
         laiPing: LAI_PING_RING.has(roadIds[i]) || LAI_PING_LANES.has(roadIds[i]) || roadIds[i] === '1365978928' || roadIds[i] === '214589614',
         stationRoad: roadIds[i] === STATION_ROAD,
         sideClearance: roadIds[i] === SILICON_DRIVE ? underSiliconLane : null,
@@ -5685,7 +5704,7 @@ export function* createCampusRoadsSteps(THREE, options) {
   // to the grade of the hillside above it.
   const descent = sections.filter((section) => section.laiPing);
   for (const section of descent) section.samples = roadProfile(section.frames, getGroundY, section);
-  matchRoadGrades(descent, 0.58);
+  matchRoadGrades(descent, LAI_PING_MAX_FALL);
   yield;
   fitRoadMouths(sections, getGroundY);
   // The short return from the medical centre roundabout dipped below
@@ -5732,6 +5751,16 @@ export function* createCampusRoadsSteps(THREE, options) {
       && !section.mainEntrance && !section.flyover && !section.bridge && !section.medical && !section.bypass) {
       section.inBranch = branchClearance(section);
     }
+    if (section.hungKiu) {
+      // Omit the kerb and lamps through the two bungalow forecourts
+      // and where the east drive turns off the lane.
+      for (const f of section.frames) {
+        if (section.way === '1361374672') {
+          if (f.e > 488 || f.e < 470) f.parking = 3;
+        } else if (f.e < 442 && f.s < 2714) f.parking = 1;
+        else if (hypot2(f.e, f.s, 466.4, 2696.1) < 4) f.parking = 3;
+      }
+    }
     const samples = buildRoad(buffers, section.frames, getGroundY, section);
     const stops = shelters.get(section);
     for (const stop of stops || []) boardingShelter(group, section, samples, stop);
@@ -5743,7 +5772,8 @@ export function* createCampusRoadsSteps(THREE, options) {
     }
     if (!section.circle && !section.flyover && !section.medical && !section.covered && !section.bridge
         && section.way !== PARKING_GATE && section.way !== PARKING_DRIVE) {
-      addRoadLamps(group, section.frames, getGroundY, section.half + 0.75, stops);
+      const grade = (section.hungKiu || section.laiPing) && section.getTerrainY || getGroundY;
+      addRoadLamps(group, section.frames, grade, section.half + 0.75, stops);
     }
   }
 

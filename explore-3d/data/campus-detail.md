@@ -113,6 +113,39 @@ fence around the Heung Shu Yan Basketball Court (783103741). The blue
 surround extends beyond the playing rectangle. The surface and the
 ground camera share a local terrain patch near the west edge.
 
+### Western hillside and Red Bridge Bungalows
+
+The [western building data](western-homes.json) adds 376 profiles from
+the [Lands Department building layer](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637211194312_35158/FeatureServer/0).
+These replace 162 simplified foothill blocks between Cheung Shue Tan,
+Tai Po Mei, Chek Nai Ping and the Kau To neighbourhoods. The coordinates
+are east and south metres from the harbour origin, in HK1980. Heights
+use TopHeight minus BaseHeight, except for a small outbuilding at
+(-415, 1025) where the adjacent grade gives an estimated three metres.
+Only 30 profiles have a reported storey count. Window spacing, roof
+equipment and finishes are illustrative.
+
+The [western road network](../western-roads.js) includes Tai Po Road,
+village streets and footways. The source way numbers are beside each
+group (© OpenStreetMap contributors). The original Cheung Shue Tan gaps
+and court approach above now share this mesh. The roads, Ground view
+and foundations share the higher surface where the two hillside grids
+overlap. Widths, paint, retaining walls and grades are estimates.
+Tree cover follows ten-metre samples from Lands Department aerials,
+with individual trunks moved or omitted for clearance.
+
+At the other end of the campus, [Hung Kiu Lane](../red-bridge.js)
+follows ways 157658087 and 1361374672 off Tai Po Road. The model uses
+the Lands Department 3D Visualisation Map sheet 7-NE-22C and
+[the aerial view over No. 6](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856945/457282.png)
+to position the roofs and step them above the private drives. The roof
+of No. 6 is about three metres east of the older 584589627 outline.
+The upper roof there reaches 57.96 mPD. The north and east wings of
+No. 3 reach 43.73 and 31.41 mPD respectively. The terrain blends into
+the existing model at Lai Ping Road. Hidden pool edges, planting and
+façades are approximate. Ground view supports exploring these roads
+without adding private access to the public directions network.
+
 ### Outer relief
 
 The [foothills file](cuhk-foothills.json) covers the western ridge, Kau To,

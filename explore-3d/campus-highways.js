@@ -116,7 +116,9 @@ export const pierFootprints = FOUR_PILLARS.map(([e, s]) => {
 // The ramp and the highway share a level crossing. Keep the pavement
 // through the paired piers level, then follow the uphill bend.
 export function mainEntranceY(e, s) {
-  return Math.max(52.25 - .087 * Math.max(0, hypot2(e,s,-159.4,1914.1) - 11),
+  // The uphill approach and the outside wheel track on Tai Po Road
+  // meet here. Carry the crown across the entire width of the crossing.
+  return Math.max(52.72 - .087 * Math.max(0, hypot2(e,s,-159.4,1914.1) - 11),
     50.64 - .07 * Math.max(0, hypot2(e,s,-148.12,1883.27) - 7));
 }
 
@@ -1740,6 +1742,9 @@ export function createCampusHighways(THREE, options) {
     f.hR = getGroundY(...offsetPoint(f, taiPoHalf + 1.25));
   }
   for (const f of taiPo) {
+    // Finish the Chek Nai Ping taper on the same crown as way
+    // 299581831, including its end cap at (-390.3,1778.1).
+    f.deck = Math.max(f.deck, (110.09 - .14 * Math.max(0, f.e + 385)) * SCALE);
     // Allow for the uphill edge of the pavement where the long
     // approach crosses the terrain triangles below Chung Chi.
     const lift = Math.max(0, Math.min(0.14, f.e * 0.005, (385 - f.e) * 0.005));
@@ -1755,6 +1760,13 @@ export function createCampusHighways(THREE, options) {
     drawSidewalk(buffers, frames, -(taiPoHalf + 1.25), -(taiPoHalf + 0.08));
     addRetainingWalls(THREE, group, frames, taiPoHalf + 1.3, getGroundY, wallMaterial);
   }
+  // Chek Nai Ping joins almost parallel to the highway. Open the kerb
+  // on the village side through the merge and keep the opposite footway.
+  first = taiPo.findIndex(f => f.e >= -388);
+  const merge = taiPo.slice(0, first + 1);
+  drawCarriageway(buffers, merge, taiPoHalf, { lanes: 2, centerDash: true });
+  drawSidewalk(buffers, merge, taiPoHalf + .08, taiPoHalf + 1.25);
+  emitStrip(buffers.white, merge, taiPoHalf - .28, taiPoHalf - .06, f => f.deck + .055, f => f.deck + .055);
   for (const [west, east] of [[-264, -238], [-166, -152], [294, 310], [394, 407], [420, 435]]) {
     const start = taiPo.findIndex((f) => f.e > west);
     const end = taiPo.findIndex((f) => f.e > east);

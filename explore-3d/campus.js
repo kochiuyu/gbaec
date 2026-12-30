@@ -3,6 +3,7 @@
  * Survey metres come from harbour-dispatch; scene units match walkthrough.js.
  */
 import * as THREE from 'three';
+import { redBridgeBank } from './red-bridge.js';
 import { stationBank } from './ma-liu-shui.js';
 import { receivingHill, terrainPatch, triangleHeight } from './receiving-hill.js?terrace=1';
 import { SILICON_BASE, SILICON_COURTS, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
@@ -1717,12 +1718,13 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const lodgeCourt=singleCourt(lodge,-230,2020,(lodge.level-datum)*SCALE);
   // The former isolated hotel court patch is now part of the larger
   // cutting shared with the road, stream and railway south of the station.
-  const stationCut=terrainPatch(510,2620,240,220,2,(e,s)=>{
+  const stationCut=terrainPatch(330,2620,420,220,2,(e,s)=>{
     const raw=terrainAt(e,s);
     const edge=Math.min(e-510,750-e,s-2620);
     const bank=stationBank(e,s,raw/SCALE)*SCALE;
-    const y=lerp(raw,bank,Math.min(1,edge/10));
-    return lerp(.04,y,Math.min(1,Math.max(0,(courtDistance(e,s,hotel)-1.6)/6)));
+    const y=lerp(raw,bank,Math.max(0,Math.min(1,edge/10)));
+    const ground=lerp(.04,y,Math.min(1,Math.max(0,(courtDistance(e,s,hotel)-1.6)/6)));
+    return redBridgeBank(e,s,ground);
   });
   stationCut.add(positions,colors,indices,surveyToScene,new THREE.Color(0x4b753d));
   const courtHeight = (e,s) => eastCourts.height(e,s) ?? westCourts.height(e,s)

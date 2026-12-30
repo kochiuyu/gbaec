@@ -1154,7 +1154,8 @@ function blendCampusHillsideApron(campusRoot, data) {
       const [east0, south0] = sceneToSurvey(x, z);
       // The 2 m station grid and 3 m district grid already meet here.
       // An extra strip draped across the rim bridges over the rail cutting.
-      if (needleMesh && south0>2800 && east0>420 && east0<780) continue;
+      if (needleMesh && south0>2800 && east0>330 && east0<780) continue;
+      if (needleMesh?.geometry.userData.westernSurvey && east0<-420 && south0>840 && south0<2270) continue;
       const wobble = (hash2(east0 * 0.04, south0 * 0.037) - 0.5) * 3.2;
       if (outside0 > 40 && outside0 < 70) {
         x += wobble * 0.35;
@@ -1711,7 +1712,8 @@ function blendLandwardShelfNearCampus(campusRoot) {
   // Restore the authored shelf, then lift the south lip toward the campus
   // rim. The first shelf row sits ~19 m south of the survey edge, so hold that
   // row at rim height and ease out along a noisy contour.
-  const needleSample = makeMeshHeightSampler(scene.getObjectByName('needle-hill-west-ridge'), 28, 56);
+  const needle = scene.getObjectByName('needle-hill-west-ridge');
+  const needleSample = makeMeshHeightSampler(needle, 28, 56);
   const terrainSample = makeMeshHeightSampler(terrain, 18, 36);
   const southRim = [];
   for (let i = 0; i < tpos.count; i++) {
@@ -1844,6 +1846,9 @@ function blendLandwardShelfNearCampus(campusRoot) {
     // The southern cutting now has its own continuous graded terrain.
     // The 40-unit shelf otherwise roofs over the railway and lower steps.
     if (south >= 2835 && south <= 3500 && east > 110 && east < 830) y=Math.min(y,-.5);
+    // The low-resolution coastal shelf also runs underneath the village.
+    // Keep its large faces below the western road and house foundations.
+    if (needle?.geometry.userData.westernSurvey && east>-1100 && east<-334 && south>780 && south<2350) y=Math.min(y,-.5);
     if (south < 884 && east > -640 && east < 188) {
       const transition = smoothstep(823,884,south);
       y = lerp(Math.min(y,.06),y,transition);
@@ -1878,6 +1883,10 @@ function stitchNeedleHillToCampus(campusRoot) {
   const ncol = needle.geometry.getAttribute('color');
   const tcol = terrain.geometry.getAttribute('color');
   if (!npos || !tpos) return;
+  // The western streets and foundations are already fitted to both grids.
+  // The distant ridge blend would bury the lanes by up to ten metres.
+  const [,start] = surveyToScene(0,840), [,end] = surveyToScene(0,2270);
+  const surveyed = z => needle.geometry.userData.westernSurvey && z>=start && z<=end;
   if (!needle.userData.w8dNeedleBaseY) {
     needle.userData.w8dNeedleBaseY = Float32Array.from({ length: npos.count }, (_, i) => npos.getY(i));
   }
@@ -1925,6 +1934,7 @@ function stitchNeedleHillToCampus(campusRoot) {
   for (let i = 0; i < npos.count; i++) {
     const x = npos.getX(i);
     const z = npos.getZ(i);
+    if (surveyed(z)) continue;
     const y0 = base[i];
     let target = y0;
     const underCampus = z >= minZ - 1.5 && z <= maxZ + 1.5;
@@ -1951,7 +1961,7 @@ function stitchNeedleHillToCampus(campusRoot) {
   for (let i = 0; i < npos.count; i++) {
     const x = npos.getX(i);
     const z = npos.getZ(i);
-    if (x > minX + 28 || z < minZ - 48 || z > maxZ + 48) continue;
+    if (surveyed(z) || x > minX + 28 || z < minZ - 48 || z > maxZ + 48) continue;
     if (x > minX - 2 && z >= minZ - 1.5 && z <= maxZ + 1.5) continue;
     const y0 = npos.getY(i);
     const hit = rimAt(clamp(z, minZ, maxZ));
@@ -2056,7 +2066,8 @@ function gradeWestTerrainRim(campusRoot) {
   const pos = mesh.geometry.getAttribute('position');
   if (!pos) return;
   const scene = campusRoot.parent;
-  const needleSample = makeMeshHeightSampler(scene && scene.getObjectByName('needle-hill-west-ridge'));
+  const needle = scene && scene.getObjectByName('needle-hill-west-ridge');
+  const needleSample = makeMeshHeightSampler(needle);
   const shelfSample = makeShelfSampler(scene);
   let minX = Infinity;
   let maxX = -Infinity;
@@ -2090,6 +2101,8 @@ function gradeWestTerrainRim(campusRoot) {
     mesh.userData.w8dWestRimBase = Float32Array.from({ length: pos.count }, (_, i) => pos.getY(i));
   }
   const base = mesh.userData.w8dWestRimBase;
+  const [,rimStart] = surveyToScene(0,840), [,rimEnd] = surveyToScene(0,2270);
+  const [cutStart] = surveyToScene(330,0), [cutEnd] = surveyToScene(750,0);
   let dirty = false;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -2102,11 +2115,12 @@ function gradeWestTerrainRim(campusRoot) {
     const onSouth = south >= -0.2 && south <= band && x >= minX - 0.2 && x <= maxX + 0.2;
     const onNorth = north >= -0.2 && north <= band && x >= minX - 0.2 && x <= maxX + 0.2;
     if (!onWest && !onSouth && !onNorth) continue;
+    if (onWest && needle?.geometry.userData.westernSurvey && z>=rimStart && z<=rimEnd) continue;
     // Keep the low northern shoreline at its survey level. The distant
     // shelf loads after the walk meshes. Raising this rim towards it can
     // bury paths that have already been fitted to the shore.
     if (onNorth && y0 <= 0) continue;
-    if (onSouth && x>=surveyToScene(510,0)[0] && x<=surveyToScene(750,0)[0]) continue;
+    if (onSouth && x>=cutStart && x<=cutEnd) continue;
     let hill = null;
     let edgeDist = band;
     if (onWest && needleSample) {

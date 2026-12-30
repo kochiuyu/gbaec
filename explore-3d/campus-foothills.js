@@ -67,7 +67,7 @@ function stableBank({groves},quad) {
   }
 }
 
-export function foothills(data, project, scale, shoreline) {
+export function foothills(data, project, scale, shoreline, western) {
   // The two banks share the source used by the harbour water boundary.
   const west=[[1076,2790],[1132,2844],...shoreline.slice(19).reverse()];
   const east=shoreline.slice(8,19);
@@ -82,6 +82,7 @@ export function foothills(data, project, scale, shoreline) {
   const [left, top, step, unit, lines] = data.grid;
   const rows = lines.length, cols = atob(lines[0]).length;
   const geometry = new THREE.BufferGeometry();
+  geometry.userData.westernSurvey = !!western;
   const xyz = new Float32Array(rows*cols*3);
   const rgb = new Float32Array(xyz.length);
   const indices = [];
@@ -107,6 +108,7 @@ export function foothills(data, project, scale, shoreline) {
         const blend=clamp(Math.min((e+690)/150,(s-800)/100,(1190-s)/120));
         h=Math.max(0,h-12*blend);
       }
+      if (western) h=western.westernGrade(e,s,h);
       // Recess coarse triangles, then add the precise riverwalls. Otherwise
       // each 30 m cell leaves a tooth of dry land in the water.
       const channel = s>=2800 && s<6070 && e>edge(west,s)-39 && (s<3188 || e<edge(east,s)+39);
@@ -114,7 +116,8 @@ export function foothills(data, project, scale, shoreline) {
       if (!i || !j || (e > -420 && s <= 2780)) continue;
       // The 2 m campus cut reaches s=2840. Resume below it at 3 m
       // spacing, instead of leaving the old DEM across the corridor.
-      if (e>420 && e<=780 && s>2780 && s<=3260 ||
+      if (e>330 && e<=420 && s>2780 && s<=2900 ||
+          e>420 && e<=780 && s>2780 && s<=3260 ||
           e>180 && e<=420 && s>3200 && s<=3380) continue;
       indices.push(k-cols-1,k-1,k-cols, k-cols,k-1,k);
     }
@@ -202,6 +205,7 @@ export function foothills(data, project, scale, shoreline) {
       cut.userData.noCast=true;
       district.add(cut);
     }
+    southPatch(330,2840,90,60);
     southPatch(420,2840,360,420);
     southPatch(180,3200,240,180);
     southRidges(district,data.back);
@@ -232,6 +236,7 @@ export function foothills(data, project, scale, shoreline) {
     // with a darker foundation on steep hills and lighter roof plant.
     const walls=[0xe6d9c6,0xe9e7dc,0xdfd4c0,0xeac0a2,0xced6da,0xe2d7cc,0xffedd8];
     for (const [e,s,w,d,angle,h] of data.blocks) {
+      if (western?.replacedWesternBlock(e,s)) continue;
       const n=noise(e,s), a=angle*Math.PI/180, target=cell(e,s);
       const y=height(e,s);
       if(y<1) continue;
@@ -523,7 +528,7 @@ export function foothills(data, project, scale, shoreline) {
     // The mainline continues beyond the detailed ramp geometry. Keep the
     // same edge markings through the bend and the merge on the river side.
     for(const section of data.roads) {
-      if(eastRoad(section)) continue;
+      if(eastRoad(section) || western?.replacesWestRoad(section)) continue;
       // Superseded by the detailed Tai Po Road deck from Lai Ping Road.
       if (section[1][0][0]===466.8 && section[1].at(-1)[0]===642.8) continue;
       const [width,path]=section;
@@ -557,7 +562,9 @@ export function foothills(data, project, scale, shoreline) {
     network.userData.noCast=true;
     district.add(network);
     yield;
-    for(const [e,s,w,d] of data.blocks) avoid(e,s,Math.hypot(w,d)/2+5);
+    for(const [e,s,w,d] of data.blocks) {
+      if (!western?.replacedWesternBlock(e,s)) avoid(e,s,Math.hypot(w,d)/2+5);
+    }
     const greens=[0x325736,0x52703b,0x3f6936,0x4b7846,0x475928];
     // Aerial imagery shows continuous cover on the west cut and two
     // separate narrow strips between the transport corridors. Reuse the
@@ -576,6 +583,25 @@ export function foothills(data, project, scale, shoreline) {
     const leaves=new THREE.MeshLambertMaterial({emissive:0x182f12,emissiveIntensity:.58});
     instances('ma-liu-shui-trunks',new THREE.CylinderGeometry(.62,1,1,5),leaves,trunks);
     instances('ma-liu-shui-canopy',new THREE.IcosahedronGeometry(1,0),leaves,crowns);
+    // Replace the coarse groves at the west rim. A shaded cell still
+    // has to clear the mapped roads, walkable edges and new roof rings.
+    if (western) {
+      const stems=[], foliage=[];
+      for (let j=0;j<144;j++) for (let i=0;i<64;i++) {
+        if (!western.wooded(i,j)) continue;
+        const n=noise(i,j), e=-978+10*i+6*n, s=822+10*j+6*noise(j,i);
+        if (n<.08 || e>-410 && n<.56 || occupied.has(code(e,s))) continue;
+        const r=4.4+3.6*noise(i+8,j), pad=r+.6;
+        if (western.onWestRoad(e,s,pad) || blocked?.(e,s,pad)) continue;
+        const y=Math.max(height(e,s),e>=-490 ? campusLevel(e,s) : 0);
+        if (y<.3) continue;
+        const h=4.4+noise(j+11,i)*3.8;
+        stems.push([e,y+h/2-1,s,.38,h+2,.38,n*6,0x5e4f39]);
+        foliage.push([e,y+h,s,r,.78*r,r,n*6,greens[Math.floor(n*23)%5]]);
+      }
+      instances('western-tree-trunks',new THREE.CylinderGeometry(.62,1,1,5),leaves,stems);
+      instances('western-tree-crowns',new THREE.IcosahedronGeometry(1,0),leaves,foliage);
+    }
     // Forest above the two rows of A Kung Kok houses. Stay clear of
     // the river, the estate lanes and the Tai Shui Hang flyovers.
     for(let z=3640;z<4260;z+=13) for(let x=927;x<1460;x+=13) {
@@ -589,6 +615,7 @@ export function foothills(data, project, scale, shoreline) {
     // Broad clusters read as wooded folds beyond the detailed campus crowns.
     for(let z=728;z<4300;z+=18) for(let x=-2830;x<736;x+=18) {
       const n=noise(x,z), e=x+18*n, s=z+18*noise(z,x);
+      if (western && e>=-990 && e<-340 && s>810 && s<2270) continue;
       if(e>=355 && e<754 && s<=3148 || e>=424 && e<555 && s>3148 && s<3208 || e>-488 && s<2860 || occupied.has(code(e,s)) || (s>3300 && s+e>3560)) continue;
       const h=height(e,s);
       const grove=.4*Math.sin(e*.029+s*.023)+.3*Math.sin(s*.054)+.26*Math.sin(e*.046);
