@@ -2,7 +2,7 @@
 // x is scene east. v is the south intercept of the parallel boarding lanes.
 // The fleet, collision tests and rendered kerbs all use the same outlines.
 import * as THREE from 'three';
-import { bays, forecourt, islands, rankPoint as at } from '../campus-motion.js?station=3';
+import { bays, forecourt, islands, rankPoint as at } from '../campus-motion.js?station=4';
 
 export function buildForecourt(group, paving, { extrudeFootprint, mat, cartoonTree, makeNoiseCanvas }) {
   const white = mat(0xf9f7ec), charcoal = mat(0x373c41), yellow = mat(0xffc62f);
@@ -11,6 +11,9 @@ export function buildForecourt(group, paving, { extrudeFootprint, mat, cartoonTr
   const amber = mat(0xeb591f);
   const light = mat(0xfff7de,{emissive:0xfff4cb,emissiveIntensity:.4});
   const angle = -Math.atan2(at(1,0)[1],1);
+  // at(x,v) fixes the east coordinate. For the sides of a fitting use
+  // the actual perpendicular to the kerb, including its east component.
+  const across=(x,v,d)=>[x+d*Math.sin(angle),at(x,v)[1]+d*Math.cos(angle)];
   const cube = new THREE.BoxGeometry();
   const cylinder = new THREE.CylinderGeometry(.5,.5,1,12);
   function bar([x,z],yaw,w,h,d,y,m,geometry=cube) {
@@ -219,88 +222,126 @@ export function buildForecourt(group, paving, { extrudeFootprint, mat, cartoonTr
   // Galvanised queue rails, orange bins and bracket lamps flank the
   // pedestrian line. Keep all four boarding island centrelines unobstructed.
   function rail(start,end,v,w=v) {
-    const n=Math.ceil(Math.hypot(end-start,w-v)/1.16);
-    for(const h of [.41,.615,.82]) line(at(start,v),at(end,w),.026,steel,h,.031);
-    for(let k=0;k<=n;k++) round(at(start+(end-start)*k/n,v+(w-v)*k/n),.049,.59,.54,steel);
+    const [x,z]=at(start,v), [u,t]=at(end,w);
+    const n=Math.ceil(Math.hypot(u-x,t-z)/1.16);
+    for(const h of [.41,.615,.82]) line([x,z],[u,t],.022,steel,h,.023);
+    for(let k=0;k<=n;k++) round(at(start+(end-start)*k/n,v+(w-v)*k/n),.039,.59,.54,steel);
   }
   rail(-12.5,-11.5,18.94,18.12);
   rail(-11.48,-7.5,18.12,17.12);
   rail(-12.72,-12.55,22.26,22.82);
   rail(-12.54,-11.6,22.84,23.36);
   rail(-9.7,-6.84,23.79);
-  rail(-5.85,17.7,20.6);
+  // The rail beside the first 807 runs along the van side, leaving
+  // the pick-up kerb opposite the taxi shelters open.
+  rail(-6.29,-4.98,23.68);
+  rail(-4.74,-1.32,23.68);
   rail(5.24,8.5,13.65);
   rail(9.5,19.4,13.65);
-  rail(2.2,12.9,16.57);
-  rail(-.53,1.87,16.55);
   // Leave the front doors of the two waiting minibuses clear.
-  rail(-5.12,-2.79,26.61);
-  rail(-2.42,1.6,26.61);
-  rail(-5.12,-1.3,29.97);
+  rail(-5.12,1.6,26.61);
+  rail(-5.12,-3.4,29.97);
+  rail(-3.16,-1.3,29.97);
   rail(.33,5.58,34.31);
   rail(3.25,8.4,37.46);
-  // Rounded, flared Hong Kong litter bins with a recessed front mouth.
+  // Rounded, flared Hong Kong litter bins with a curved front opening.
   const dome = new THREE.SphereGeometry(.5,12,5,0,Math.PI*2,0,Math.PI/2);
-  for(const [x,v] of [[-8.51,26.74],[-8.28,30.09],[-6.04,33.48],[-3.8,36.72],[-10.7,18.28],[-4,23.56],[5.77,12.94]]) {
+  const mouth = new THREE.CylinderGeometry(.5,.5,1,6,1,true,-Math.PI/2-.66,1.32);
+  for(const [x,v] of [[-8.51,26.74],[-8.28,30.09],[-5.92,33.48],[-3.73,36.72],[4.91,12.83]]) {
     const p=at(x,v);
-    round(p,.36,.47,.481,amber);
-    round(p,.38,.042,.323,amber);
-    bar(p,angle,.36,.19,.36,.716,amber,dome);
-    bar(at(x-.166,v),angle,.03,.119,.213,.613,charcoal);
+    round(p,.36,.482,.487,amber);
+    round(p,.394,.048,.312,amber);
+    round(p,.364,.012,.34,iron);
+    bar(p,angle,.36,.14,.36,.728,amber,dome);
+    bar(p,angle,.365,.129,.365,.617,charcoal,mouth);
   }
-  for(const [x,v,sides] of [[-8,18.35,[1]],[5.3,21.2,[-1,1]],[20.25,21.65,[-1,1]],
-      [-2.6,26.64,[1]],[14.1,30.9,[-1,1]],[-7.1,8.3,[-1]]]) {
+  // The April 2025 views show single brackets facing out from opposite
+  // sides of the broad island, with twin heads by the bus lanes.
+  for(const [x,v,sides] of [[-4.86,23.68,[1]],[5.3,20.63,[-1]],[20.25,20.63,[1]],
+      [-3.28,29.97,[-1,1]],[14.1,30.9,[-1,1]],[-7.1,8.3,[-1]]]) {
     const p=at(x,v);
-    round(p,.078,4.99,2.74,steel);
-    round(p,.141,.42,.455,slate);
+    round(p,.078,4.52,2.506,steel);
+    round(p,.088,.585,5.057,slate);
+    round(p,.142,.62,.556,slate);
+    round(p,.153,.045,.855,steel);
+    const s=sides[0];
+    const tail=sides.length===2 ? -1.3 : -.55;
+    bar(across(x,v,s*(tail+1.3)/2),angle,.029,.028,1.3-tail,4.985,slate);
     for(const side of sides) {
-      const q=at(x,v+side*1.36);
-      bar(at(x,v+side*.58),0,.046,.046,1.6,4.91,slate);
-      bar(at(x,v+side*.57),0,.044,.036,1.18,5.045,slate).rotation.x=side*.236;
-      round(q,.38,.094,4.882,enamel);
-      round(q,.313,.041,4.818,light);
+      const q=across(x,v,side*1.32);
+      bar(across(x,v,side*.59),angle,.043,.049,1.23,5.134,slate).rotateX(side*.24);
+      bar(q,angle,.386,.211,.386,4.89,enamel,dome);
+      round(q,.416,.027,4.887,iron);
+      round(q,.362,.038,4.858,light);
     }
   }
 
-  // The two long taxi shelters have pale, inclined metal roofs on an
-  // open frame with a line of diagonal knees. The two short KMB roofs
-  // are flatter and edged in dark grey. The two green rectangles between
-  // them in aerial photos are minibuses, not another pair of roofs.
-  function shelter(a,b,v,y,taxi) {
-    const n=Math.ceil((b-a)/(taxi?1.32:1.7));
-    const rake=taxi ? .14 : .035;
-    // Offsets across a roof are perpendicular to its fascia, whereas
-    // at(x,v) uses a constant east coordinate along a survey transect.
-    const offset=(x,d)=>[x+d*Math.sin(angle),at(x,v)[1]+d*Math.cos(angle)];
+  // The two taxi shelters have an arched sheet and swept-back ribs.
+  // Extrude the same cross section along the kerb for all their panels.
+  function canopy(hasKnee) {
+    const s=new THREE.Shape();
+    s.moveTo(.48,-.09);
+    s.quadraticCurveTo(-.16,.14,-.46,-.185);
+    if(hasKnee) {
+      s.bezierCurveTo(-.56,-.32,-.38,-.37,-.38,-.52);
+      s.lineTo(-.32,-.52);
+      s.bezierCurveTo(-.32,-.35,-.48,-.29,-.405,-.22);
+    } else s.lineTo(-.43,-.22);
+    s.quadraticCurveTo(-.14,.064,.48,-.13);
+    s.closePath();
+    return new THREE.ExtrudeGeometry(s,{depth:1,bevelEnabled:false,curveSegments:7});
+  }
+  const sheet=canopy(false), rib=canopy(true);
+  for(const [a,b,v] of [[6.9,18.9,13.2],[2.3,14.3,16.18]]) {
+    const span=(b-a)/Math.cos(angle);
+    bar(at(a,v),angle+Math.PI/2,1,1,span,2.26,enamel,sheet);
+    for(let k=0;k<=15;k++) {
+      const x=a+.06+(b-a-.12)*k/15;
+      round(across(x,v,.35),.059,1.47,.981,steel);
+      bar(at(x-.024,v),angle+Math.PI/2,1,1,.049,2.226,steel,rib);
+    }
+    // The city taxi canopy has one low tie between its own posts.
+    if(v===16.18) line(across(a+.06,v,.35),across(b-.06,v,.35),.03,steel,.49,.035);
+  }
+  // The two short KMB roofs are flatter and edged in dark grey.
+  function shelter(a,b,v,y) {
+    const n=Math.ceil((b-a)/1.7);
+    const rake=.035;
+    const offset=(x,d)=>across(x,v,d);
     for(let k=0;k<=n;k++) {
       const x=a+.19+(b-a-.38)*k/n;
-      round(offset(x,.37),taxi ? .063 : .089,y-.4,(y+.092)/2,steel);
+      round(offset(x,.37),.089,y-.4,(y+.092)/2,steel);
       bar(at(x,v),angle,.063,.075,.91,y-.137,steel).rotateX(rake);
-      if(taxi) bar(offset(x,.18),angle,.052,.055,.49,y-.285,steel).rotateX(.705);
       if(k<n) {
         const span=(b-a)/n;
         bar(at(a+span*(k+.5),v),angle,span/Math.cos(angle)-.008,.066,.93,y-.056,enamel).rotateX(rake);
       }
     }
     for(const d of [-.444,.444])
-      line(offset(a,d),offset(b,d),.053,taxi?steel:iron,y-.068-d*rake,.097);
+      line(offset(a,d),offset(b,d),.053,iron,y-.068-d*rake,.097);
     line(offset(a+.15,-.1),offset(b-.15,-.1),.065,light,y-.101,.035);
-    if(!taxi) rail(a+.23,b-.22,v+.37);
+    rail(a+.23,b-.22,v+.37);
   }
   // Preserve sufficient headroom for the full-height Ground view camera.
-  shelter(6.9,18.9,13.2,2.26,true);
-  shelter(2.3,14.3,16.18,2.26,true);
-  shelter(-6.25,.05,33.85,2.38,false);
-  shelter(-3.65,2.95,37.05,2.38,false);
-  // Green awnings with a low ridge and hanging front valance behind
-  // the pick-up kerb. The open side faces the minibus queues.
-  for(const x of [-4.7,.1]) {
-    for(const side of [-1,1])
-      bar(at(x,21.96+side*.34),angle,3,.063,.71,2.257,green).rotateX(side*.22);
-    for(const t of [-1.28,1.28]) bar(at(x+t,21.42),angle,.073,1.96,.073,1.22,steel);
-    band(x-1.45,x+1.45,22.64,.04,green,2.112,.174);
+  shelter(-6.25,.05,33.85,2.38);
+  shelter(-3.65,2.95,37.05,2.38);
+  // In the elevated view the green cover wraps a pale booth between
+  // the first trees. Keep both long sides of the island open for walking.
+  const booth=-2.05, strip=21.94;
+  const pane = mat(0x536763,{roughness:.35});
+  bar(at(booth,strip),angle,2.78,1.41,1.13,.951,enamel);
+  for(const side of [-1,1]) {
+    const edge=(x,d)=>across(x,strip,side*d);
+    bar(edge(booth,.573),angle,2.54,.675,.022,1.219,pane);
+    for(let i=-3;i<=3;i++)
+      bar(edge(booth+.41*i,.59),angle,.029,.69,.027,1.22,steel);
+    bar(edge(booth,.603),angle,2.67,.058,.112,.887,steel);
+    bar(edge(booth,.339),angle,3.13,.053,.709,1.789,green).rotateX(side*.235);
+    bar(edge(booth,.682),angle,3.13,.167,.035,1.636,green);
+    bar(at(booth+side*1.363,strip),angle,.039,1.31,1.146,1.058,green);
+    bar(at(booth+side*1.363,strip),angle,.045,.101,.666,1.764,green);
   }
-  // Planted splitter and the continuous shaded strip along the pick-up kerb.
+  // Planted splitters.
   for(const [i,u,v] of [[0,-5,8.8],[9,32,18]]) {
     const bed=islands[i].map(([x,z])=>[u+(x-u)*.9,v+(z-v)*.9]);
     group.add(extrudeFootprint(bed,.246,.32,0x66854b));
@@ -308,9 +349,38 @@ export function buildForecourt(group, paving, { extrudeFootprint, mat, cartoonTr
   for(const [x,z,k] of [[31.6,15.2,2.25],[33.4,19.2,2.65],[-5.7,8.48,2.55],[-2.25,8.15,2.23],[-7.84,7.5,1.63]]) {
     group.add(cartoonTree(x,.32,z,k));
   }
-  for(const [x,k] of [[-7.22,1.3],[-2.08,1.37],[3.2,1.7],[7.2,1.52],[11.2,1.8],[15.85,1.64],[19.2,1.49],[23.1,1.61]]) {
-    bar(at(x,21.65),angle,1.3,.18,.86,.32,green);
-    const [u,z]=at(x,21.65);
-    group.add(cartoonTree(u,.4,z,k));
+  // Alternating concrete planters and open gaps along the pick-up strip.
+  // Their low clipped shrubs sit well below the umbrella-shaped crowns.
+  const stone=mat(0xb9ad99), lip=mat(0xcbb698), bark=mat(0x655341);
+  const leaves=[0x457138,0x6c8a42,0x8b9d4c,0x59793b].map(c=>mat(c));
+  const foliage=new THREE.IcosahedronGeometry(.5,1);
+  const hoop=new THREE.TorusGeometry(.175,.013,4,12);
+  for(const [a,b] of [[.68,3.98],[5.59,8.32],[11.93,15.47],[16.51,19.26],[21.26,24.15]]) {
+    const x=(a+b)/2, span=(b-a)/Math.cos(angle);
+    bar(at(x,strip),angle,span,.332,.74,.412,stone);
+    bar(at(x,strip),angle,span+.045,.071,.78,.587,lip);
+    for(let i=0;i<6;i++) {
+      const p=at(a+(b-a)*(i+.5)/6,strip+(i%2 ? .048 : -.039));
+      bar(p,angle,.3*span,.47+.063*(i%3),.73,.697,leaves[i%4],foliage);
+    }
+  }
+  for(const [i,[x,h,r]] of [[-4.12,2.18,1.23],[.26,2.34,1.55],[5.17,2.52,1.46],[9.78,2.07,1.17],
+      [13.76,2.16,1.2],[17.52,2.07,1.34],[21.09,2.32,1.43],[24.71,2.06,1.18]].entries()) {
+    const p=at(x,strip);
+    round(p,.113,h-.246,(h+.246)/2,bark);
+    // Slender metal guards around the exposed trunks near the booth.
+    if(i<4) {
+      for(const y of [.32,.91]) bar(p,angle,1,1,1,y,iron,hoop).rotateX(Math.PI/2);
+      for(let k=0;k<6;k++) {
+        const a=angle+Math.PI*k/3;
+        round([p[0]+.175*Math.cos(a),p[1]-.175*Math.sin(a)],.017,.67,.581,iron);
+      }
+    }
+    for(const side of [-1,1]) {
+      const q=at(x+side*r*.255,strip);
+      bar(q,angle,.079,.77*r,.079,h-.24*r,bark,cylinder).rotateZ(-side*.81);
+      bar(at(x+side*r*.51,strip),angle,1.23*r,.59*r,1.19*r,h+.06*r,leaves[(i+side+1)%4],foliage);
+    }
+    bar(p,angle,1.61*r,.78*r,1.51*r,h+.27*r,leaves[(i+1)%4],foliage);
   }
 }

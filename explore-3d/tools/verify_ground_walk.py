@@ -461,6 +461,20 @@ def verify_ground_walk(page, press, mobile):
           for (let i=0;i<38;i++) stepWalk(.05);
           const {lift} = passages.locate(p,1.62);
           if (lift?.lift !== 'ksc' || lift.to !== 'Lower bridge') throw Error('Kunkle start');
+          // Keep a clear aisle past the CYT bench, displays and queue posts,
+          // including the two far lift thresholds by the diagonal façade.
+          function clearHall(x,z) {
+            if (nearWall(x,z,.05,1.67)) throw Error('CYT lobby obstruction '+[x,z]);
+          }
+          for (let z=53; z<65.9; z+=.12)
+            for (let x=1.36; x<4.35; x+=.12) clearHall(x,z);
+          for (let z=66; z<69.17; z+=.12) clearHall(1.95,z);
+          for (const center of [57.95,61.2,63.8,66.4])
+            for (let x=5.8; x<8.18; x+=.08)
+              for (const side of [-.45,0,.45]) clearHall(x,center+side);
+          for (const [x,z] of [[.99,61.25],[.99,63.12],[5.46,53.78],[5.33,53.43],
+                               [-.31,51.92],[.86,66.51],[3,69.15],[8.35,66.4]])
+            if (!nearWall(x,z,.05,1.67)) throw Error('Missing CYT collision at '+[x,z]);
           // Closed adjacent lift and both sides of the open G/F doorway.
           for (const z of [57.85, 61.2, 61.55, 60.85]) {
             p.set(7.2,1.67,z);

@@ -1203,7 +1203,7 @@ def verify_map_controls(page, press):
         frame();
         if (vehicles.some((o,i) => o.position.distanceTo(position[i]) > .001))
             throw Error('Live campus failed to pause');
-        if (vehicles.length !== 20 || !layer.ambient.visible) throw Error('Missing traffic');
+        if (vehicles.length !== 23 || !layer.ambient.visible) throw Error('Missing traffic');
         // Through traffic can be well outside the shot. Check the whole
         // terminal, including both ends of the bays, at every departure.
         const check = (v, name) => {
@@ -1213,7 +1213,7 @@ def verify_map_controls(page, press):
         for (const [x,z] of [[-16,17], [38,18], [-6,6], [-6,38], [17,43], [17,12]])
             check(cam.position.clone().set(x, 2, z), [x,z]);
         const visited = vehicles.map(() => new Set());
-        for (let i=0; i<2160; i++) {
+        for (let i=0; i<mapRuntime.route.userData.interchange.period*10; i++) {
             mapRuntime.route.userData.interchange.update(.1);
             vehicles.forEach((o,k) => {
                 const {x,y,z} = o.position;

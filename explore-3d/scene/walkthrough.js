@@ -8,9 +8,9 @@
  * Coord: +X = east = screen LEFT when looking +Z into CYT.
  */
 import * as THREE from 'three';
-import { createInterchange, fleet } from '../campus-motion.js?station=3';
+import { createInterchange, fleet } from '../campus-motion.js?station=4';
 import { buildStationWalk } from './station-walkway.js';
-import { buildForecourt } from './university-interchange.js?bays=2';
+import { buildForecourt } from './university-interchange.js?bays=3';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const W = 1920;
@@ -4753,31 +4753,36 @@ function buildRouteContents(g, foot, interactive) {
   entry.add(box(.45, .085, .15, jamb, 1.85, 3.4, autoZ - .16));
   for (const x of [-3.55, 0, 3.55]) entry.add(box(.32, 3.52, .27, jamb, x, 1.76, autoZ + .03));
   const cytInteriorFrom = g.children.length;
-  // Extrusion cap UVs use local metres. Carry one stone grid all the way
-  // through the diagonal vestibule instead of stretching tiles on each slab.
-  const tiles = stoneTileTex();
-  tiles.repeat.set(1 / 1.52, 1 / 2.08);
-  const lobbyFloor = extrudeFootprint([[-7.5,44.98], portalPoint(-3.58), portalPoint(3.58),
-    [7.38,52.55], [7.38,54], [8.85,54], [8.85,70], [-7.5,70]], 0, .05, 0xe0e6e9,
-    {roughness: .29, metalness: .08});
-  lobbyFloor.material.map = tiles;
-  lobbyFloor.material.envMapIntensity = .28;
-  g.add(lobbyFloor);
   // The entrance opens into a narrower aisle before the recessed lift bank.
   const ceilingHeight = 3.48;
   const aisleLeft = 7.35;
   const aisleRight = 0.85;
   const stairReturn = 52.4;
-  // The four lift portals retain their spacing. The shorter aisle fits the
-  // bank into the east wing while leaving the stairwell open on the west.
-  const LZ = 63;
-  const bankStart = 56;
-  const landingEnd = 56;
+  // Estimated from the lift walk (ONuqnSEsL64, frames 01–06). In frame
+  // 04 the light end wall spans about 1.35 ceiling heights. The dark
+  // glazed return is recessed behind it. Stay inside the angled east
+  // facade, which turns across the old fourth doorway near z = 68.4.
+  const bankStart = 56.4;
+  const endWallZ = 67.62;
+  const suiteZ = 69.54;
+  const hallRight = .35;
+  const suiteEdge = 3.56;
+  // Extrusion cap UVs use local metres. Carry one stone grid all the way
+  // through the diagonal vestibule instead of stretching tiles on each slab.
+  const tiles = stoneTileTex();
+  tiles.repeat.set(1 / 1.28, 1 / 1.86);
+  const lobbyFloor = extrudeFootprint([[-7.5,44.98], portalPoint(-3.58), portalPoint(3.58),
+    [7.38,52.55], [7.65,54], [8.85,bankStart], [8.85,66.58], [8.2,endWallZ],
+    [suiteEdge,endWallZ], [suiteEdge,suiteZ], [-7.5,suiteZ]], 0, .05, 0xe0e6e9,
+    {roughness: .29, metalness: .08});
+  lobbyFloor.material.map = tiles;
+  lobbyFloor.material.envMapIntensity = .28;
+  g.add(lobbyFloor);
   const wallFinish = plasterMat(0xedeae4);
 
   const stoneBase = mat(0x746e67, { roughness: 0.48 });
-  const panelJoint = mat(0xb0a899);
-  const aisleWood = mat(0xffffff, { map: veneerTex('#a77b52'), roughness: 0.54 });
+  const panelJoint = mat(0x715742);
+  const aisleWood = mat(0xffffff, { map: veneerTex('#806046'), roughness: 0.54 });
   function aisleWall(x, side, start, end, finish, spacing) {
     const depth = end - start;
     const center = (start + end) / 2;
@@ -4788,13 +4793,14 @@ function buildRouteContents(g, foot, interactive) {
       g.add(box(0.012, ceilingHeight - 0.2, 0.012, panelJoint, x, ceilingHeight / 2 + 0.1, z));
     }
   }
-  aisleWall(aisleLeft, -1, FZ, bankStart, wallFinish, 1.6);
-  g.add(box(1.5, ceilingHeight, 0.24, wallFinish, aisleLeft + 0.75, ceilingHeight / 2, bankStart));
+  aisleWall(aisleLeft, -1, FZ, bankStart, aisleWood, .9);
+  g.add(box(2.64, ceilingHeight, .24, wallFinish, 6.82, ceilingHeight / 2, bankStart));
+  g.add(box(2.64, .14, .04, stoneBase, 6.82, .12, bankStart - .12));
   // The stair remains visible from the glass doors. The wing wall screens the
   // open volume beneath its landing once the camera turns toward the lifts.
   g.add(box(1.9, 8.72, 0.24, wallFinish, aisleRight - 0.95, 4.36, stairReturn));
   g.add(box(1.9, 0.14, 0.05, stoneBase, aisleRight - 0.95, 0.12, stairReturn - 0.12));
-  aisleWall(aisleRight, 1, stairReturn, landingEnd, aisleWood, 1.16);
+  aisleWall(aisleRight, 1, stairReturn, bankStart, aisleWood, 1.16);
   // Suspended timber ceiling over the entrance aisle. Keep the double-height
   // stairwell open on the right until the upper landing clears the lift hall.
   const ceilingBack = mat(0x392b22, { roughness: 0.86 });
@@ -4806,22 +4812,24 @@ function buildRouteContents(g, foot, interactive) {
   const stairLid = [[-7.5,45.1],[-3.1,45.58],[3.32,48.78],[7.52,52.76],
     [7.52,54.06],[-.54,54.06],[-.54,62],[-7.5,62]];
   g.add(extrudeFootprint(stairLid,8.72,8.87,0xf1eee9));
-  const aisleLength = landingEnd - FZ;
+  const aisleLength = bankStart - FZ;
   const aisleCenter = FZ + aisleLength / 2;
   g.add(box(8.1, 0.16, aisleLength, ceilingBack, 3.45, ceilingHeight + 0.08, aisleCenter));
-  // A white fascia with an inset glazed gallery is visible high above
-  // the timber return in the entrance photograph (step 2 frame 01).
-  g.add(box(8.1, 1.12, .24, atriumWhite, 3.45, ceilingHeight + .56, FZ));
-  g.add(box(8.1, 4.2, .16, aisleWood, 3.45, 6.7, FZ + .85));
-  g.add(box(8.1, .16, .94, wallFinish, 3.45, 4.52, FZ + .37));
-  g.add(box(8.1, 2.1, .24, atriumWhite, 3.45, 7.75, FZ));
-  g.add(box(.18, 2.1, 1, wallFinish, 7.4, 5.65, FZ + .38));
+  // In frame 01 the white fascia is just over half the height of
+  // the opening below. Thin vertical blinds show behind the glazing.
+  const gallerySill = 5.26;
+  g.add(box(8.1, gallerySill - ceilingHeight, .24, atriumWhite, 3.45, (ceilingHeight + gallerySill) / 2, FZ));
+  g.add(box(8.1, 3.5, .16, aisleWood, 3.45, gallerySill + 1.75, FZ + .85));
+  g.add(box(8.1, .16, .94, wallFinish, 3.45, gallerySill - .08, FZ + .37));
+  g.add(box(8.1, 1.44, .24, atriumWhite, 3.45, gallerySill + 2.82, FZ));
+  g.add(box(.18, 2.1, 1, wallFinish, 7.4, gallerySill + 1.05, FZ + .38));
   const galleryGlass = glassMat({ color: 0xbdd6d8, opacity: .32 });
-  g.add(box(7.95, 2.1, .03, galleryGlass, 3.4, 5.65, FZ + .05));
-  for (let i = 0; i <= 8; i++) {
-    g.add(box(.055, 2.1, .09, satin, -.55 + i * .99, 5.65, FZ));
+  g.add(box(7.95, 2.1, .03, galleryGlass, 3.4, gallerySill + 1.05, FZ + .05));
+  for (let i = 0; i <= 64; i++) {
+    const mullion = i % 8 === 0;
+    g.add(box(mullion ? .055 : .024, 2.1, .09, mullion ? satin : atriumWhite,
+      -.55 + i * .124, gallerySill + 1.05, FZ + (mullion ? 0 : .22)));
   }
-  g.add(box(7.95, .055, .09, satin, 3.4, 5.66, FZ));
   const returnDepth = FZ - stairReturn;
   g.add(box(.16, 5.24, returnDepth, atriumWhite, aisleRight - .08, 6.10, stairReturn + returnDepth / 2));
   g.add(box(.16, 5.36, 62-stairReturn, atriumWhite, -.6, 6.16, (62+stairReturn)/2));
@@ -4843,10 +4851,23 @@ function buildRouteContents(g, foot, interactive) {
     mesh.position.set(x, y, z);
     g.add(mesh);
   }
-  const columnX = 6.82, columnZ = 54.34;
-  lobbyCylinder(.61, ceilingHeight - .18, mat(0xffffff, {map: lobbyFlutes}),
+  // The column is about two display widths across in frame 01. Keep
+  // the bench on its outer side, with a clear aisle to the lift on the other.
+  const columnX = 5.46, columnZ = 54.55;
+  lobbyCylinder(.78, ceilingHeight - .18, mat(0xffffff, {map: lobbyFlutes}),
     columnX, (ceilingHeight + .18) / 2, columnZ, 32);
-  lobbyCylinder(.6, .15, satin, columnX, .11, columnZ, 32);
+  lobbyCylinder(.77, .15, satin, columnX, .12, columnZ, 32);
+
+  const columnShade = contactDisc(1.13);
+  columnShade.position.set(columnX, .054, columnZ);
+  g.add(columnShade);
+  const seatZ = 55.01;
+  g.add(box(.43, .31, 2.16, aisleWood, aisleLeft - .23, .285, seatZ));
+  g.add(box(.49, .069, 2.2, aisleWood, aisleLeft - .245, .472, seatZ));
+  g.add(box(.36, .095, 2.06, stoneBase, aisleLeft - .18, .097, seatZ));
+  g.add(floorShadowStrip(2.22, .53, aisleLeft - .62, .053, seatZ, -Math.PI / 2));
+  lobbyCylinder(.135, .42, satin, 7.12, .26, 53.63);
+  lobbyCylinder(.105, .016, ceilingBack, 7.12, .47, 53.63);
 
   // purple-riser staircase on the RIGHT (screen-right = -X when looking +Z);
   // open lobby / path to lifts stays on the LEFT (+X).
@@ -4864,19 +4885,17 @@ function buildRouteContents(g, foot, interactive) {
   });
   // LEFT wall (+X): honey-wood piers alternating with deeply recessed full-height stainless lift bays
   const LX = 8.2; // front plane of wood piers (x = LX - 0.14)
-  const liftZs = [LZ - 5.4, LZ - 1.8, LZ + 1.8, LZ + 5.4];
-  const bayHalfW = 1.08; // half-width of each stainless portal opening
-  const bayRecess = 0.34; // deep architectural stainless reveal
-  const pierFrontX = LX - 0.14;
+  // Keep the active second bay on the cabin centreline with its full
+  // 1.88 clear opening. Fit the narrower closed bays inside the return.
+  const liftZs = [57.95, LIFT_DOOR[2], 63.8, 66.4];
+  const halfWidths = [.83, 1.08, .83, .83];
+  const bayRecess = .34;
+  const pierFrontX = LX - .14;
   const doorPlaneX = pierFrontX + bayRecess;
-  // Wood piers between and outside the four recessed lift portals
-  const pierRanges = [
-    [bankStart, liftZs[0] - bayHalfW],
-    [liftZs[0] + bayHalfW, liftZs[1] - bayHalfW],
-    [liftZs[1] + bayHalfW, liftZs[2] - bayHalfW],
-    [liftZs[2] + bayHalfW, liftZs[3] - bayHalfW],
-    [liftZs[3] + bayHalfW, LZ + 6.95],
-  ];
+  const pierRanges = liftZs.map((z, i) => [
+    i ? liftZs[i - 1] + halfWidths[i - 1] : bankStart, z - halfWidths[i],
+  ]);
+  pierRanges.push([liftZs.at(-1) + halfWidths.at(-1), endWallZ]);
   const grooveMat = mat(0x9a6b35, { roughness: 0.55 });
   const kickSteel = brushedMetalMat(0xc8cfd4, 0.24);
   for (const [za, zb] of pierRanges) {
@@ -4986,12 +5005,14 @@ function buildRouteContents(g, foot, interactive) {
     map: drawCallPanelTex(), metalness: 0.72, roughness: 0.28, envMapIntensity: 1.2,
   });
 
+  const pierCenters = pierRanges.slice(1, -1).map(([a, b]) => (a + b) / 2);
   const leafBand = mat(0x7e965a, {roughness: .54});
   const ledNums = ['G', 'G', '15', '1'];
   liftZs.forEach((z, i) => {
     const open = i === 1; // walk into this bay
+    const bayHalfW = halfWidths[i];
     const doorH = 2.58;
-    const innerHalfW = bayHalfW - 0.14; // 0.94m half-width clear opening (1.88m wide)
+    const innerHalfW = bayHalfW - 0.14;
 
     // Wide flush stainless cheek trims on the pier edges (full height up to ceiling)
     g.add(box(0.03, ceilingHeight, 0.18, portalSteel, pierFrontX - 0.008, ceilingHeight / 2, z - bayHalfW + 0.04));
@@ -5038,8 +5059,8 @@ function buildRouteContents(g, foot, interactive) {
     }
 
     // Slim flush stainless call panel on the wood pier beside each lift (extending to floor)
-    const callZ = z + bayHalfW + 0.72;
-    if (callZ < LZ + 6.9) {
+    const callZ = pierCenters[i];
+    if (callZ !== undefined) {
       g.add(box(0.032, 1.48, 0.12, portalSteel, pierFrontX - 0.016, 0.74, callZ));
       const callFace = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 1.46), callPanelMat);
       callFace.rotation.y = -Math.PI / 2;
@@ -5050,7 +5071,7 @@ function buildRouteContents(g, foot, interactive) {
 
   // One taped waiting pad beside the first call panel in frames 03–06.
   const wait = mat(0xeae7e0, { roughness: 0.55, emissive: 0xfff6e8, emissiveIntensity: 0.04 });
-  const padZ = liftZs[0] + .68;
+  const padZ = pierCenters[0] - 1.07;
   g.add(box(1.68, .009, 2.14, mat(0x98908a), pierFrontX - .84, .055, padZ));
   for (const z of [padZ - 1.07, padZ + 1.07]) {
     g.add(box(1.68, .012, .045, wait, pierFrontX - .84, .062, z));
@@ -5132,112 +5153,149 @@ function buildRouteContents(g, foot, interactive) {
     return m;
   }
 
-  // Pier before Lift 1 and between Lift 1 & Lift 2 (most visible in keyframe 08)
-  const posterPierZs = [
-    (liftZs[0] + liftZs[1]) / 2,
-    (liftZs[1] + liftZs[2]) / 2,
-    (liftZs[2] + liftZs[3]) / 2,
-  ];
   // First pier (left of open bay): trio of colourful posters + small white notice above
-  g.add(wallPoster(pierFrontX - 0.012, 1.8, posterPierZs[0] - 0.42, 0.36, drawEventPoster('concert')));
-  g.add(wallPoster(pierFrontX - 0.012, 1.8, posterPierZs[0] - 0.02, 0.36, drawEventPoster('symposium')));
-  g.add(wallPoster(pierFrontX - 0.012, 1.8, posterPierZs[0] + 0.38, 0.36, drawEventPoster('festival')));
-  g.add(wallPoster(pierFrontX - 0.012, 2.31, posterPierZs[0] - 0.06, 0.24, drawEventPoster('notice')));
+  g.add(wallPoster(pierFrontX - 0.012, 1.8, pierCenters[0] - 0.42, 0.36, drawEventPoster('concert')));
+  g.add(wallPoster(pierFrontX - 0.012, 1.8, pierCenters[0] - 0.02, 0.36, drawEventPoster('symposium')));
+  g.add(wallPoster(pierFrontX - 0.012, 1.8, pierCenters[0] + 0.38, 0.36, drawEventPoster('festival')));
+  g.add(wallPoster(pierFrontX - 0.012, 2.31, pierCenters[0] - 0.06, 0.24, drawEventPoster('notice')));
   // Second pier (right of open bay): slim dark digital wall screen + small white notice above
-  g.add(box(0.04, 0.68, 0.34, mat(0x181c20, { roughness: 0.35 }), pierFrontX - 0.02, 1.78, posterPierZs[1] - 0.24));
-  g.add(box(0.01, 0.58, 0.26, mat(0x283440, { emissive: 0x1e2c3a, emissiveIntensity: 0.4, roughness: 0.2 }), pierFrontX - 0.042, 1.78, posterPierZs[1] - 0.24));
-  g.add(wallPoster(pierFrontX - 0.012, 2.31, posterPierZs[1] - 0.24, 0.22, drawEventPoster('notice')));
+  g.add(box(0.04, 0.68, 0.21, mat(0x181c20, { roughness: 0.35 }), pierFrontX - 0.02, 1.78, pierCenters[1] - 0.155));
+  g.add(box(0.01, 0.58, 0.16, mat(0x283440, { emissive: 0x1e2c3a, emissiveIntensity: 0.4, roughness: 0.2 }), pierFrontX - 0.042, 1.78, pierCenters[1] - 0.155));
+  g.add(wallPoster(pierFrontX - 0.012, 2.31, pierCenters[1] - 0.155, 0.22, drawEventPoster('notice')));
   // Third pier: bright event poster
-  g.add(wallPoster(pierFrontX - 0.012, 1.8, posterPierZs[2] - 0.12, 0.36, drawEventPoster('festival')));
+  g.add(wallPoster(pierFrontX - 0.012, 1.8, pierCenters[2] - 0.10, 0.36, drawEventPoster('festival')));
 
-  // Brushed metal lighting channels line up with the four recessed portals.
-  const hallLength = LZ + 6.95 - landingEnd;
-  g.add(box(9, .16, hallLength, ceilingBack, 4.5, ceilingHeight + .08, landingEnd + hallLength / 2));
+  // In frames 03–05 the paired runs of warm light pass the much
+  // narrower steel channels. Each channel contains two rows of spots.
+  const hallLength = endWallZ - bankStart;
+  const hallCenter = bankStart + hallLength / 2;
+  g.add(box(8.2, .16, hallLength, ceilingBack, 4.1, ceilingHeight + .08, hallCenter));
   const lamp = mat(0xfff5e0, { emissive: 0xffebca, emissiveIntensity: 1.8 });
-  // The paired lines of short warm lamps continue from the entrance
-  // through the hall. The steel spot channels stay over the lift side.
-  for (let i = 0; i < (aisleLength + hallLength) / .2; i++) {
-    const z = FZ + .1 + .2 * i;
-    const channel = liftZs.some(center => Math.abs(z - center) < .4);
-    const left = z < landingEnd ? 7.45 : channel ? 4.3 : 8.2;
-    const right = z < landingEnd ? -.6 : 0;
-    const slat = box(left - right, .11, .145, slatWood, (left + right) / 2, ceilingHeight - .05, z);
+  for (let i = 0; i < (aisleLength + hallLength) / .14; i++) {
+    const z = FZ + .07 + .14 * i;
+    const channel = liftZs.some(center => Math.abs(z - center) < .33);
+    const left = z < bankStart ? 7.45 : channel ? 4.28 : 8.2;
+    const right = z < bankStart ? -.6 : 0;
+    const slat = box(left - right, .085, .108, slatWood, (left + right) / 2, ceilingHeight - .04, z);
     slat.userData.noCast = true;
     g.add(slat);
     if (i % 6 === 2) {
-      for (const x of [1.85, 3.6]) g.add(box(1.13, .03, .095, warmStrip, x, ceilingHeight - .12, z));
+      for (const x of [1.34, 3.21]) g.add(box(1.19, .025, .061, warmStrip, x, ceilingHeight - .092, z));
     }
   }
   for (const z of liftZs) {
     g.add(box(3.8, .08, .8, portalSteel, 6.2, ceilingHeight - .06, z));
-    for (const x of [4.85, 6.2, 7.55]) {
-      lobbyCylinder(.093, .025, revealShadow, x, ceilingHeight - .11, z);
-      lobbyCylinder(.067, .018, lamp, x, ceilingHeight - .125, z);
+    g.add(box(.46, .03, .8, ceilingBack, 4.51, ceilingHeight - .10, z));
+    for (const x of [5.24, 6.31, 7.38]) {
+      for (const dz of [-.18, .18]) lobbyCylinder(.045, .018, lamp, x, ceilingHeight - .112, z + dz);
     }
   }
 
-  // The two black displays stand at the stair return and against the
-  // timber column, leaving the centre of the lift hall unobstructed.
+  // Frame 01 shows the thin silver edge and castors on both entrance
+  // screens. Two more stand at the far return in frames 02–04.
   const bezel = mat(0x16191b, {roughness: .28});
-  const screen = mat(0x293036, {metalness: .38, roughness: .16});
+  const screenGlare = makeNoiseCanvas(64, 64, ctx => {
+    const tint = ctx.createLinearGradient(0, 0, 64, 12);
+    tint.addColorStop(0, '#272f39');
+    tint.addColorStop(.23, '#4a5461');
+    tint.addColorStop(.24, '#36404c');
+    tint.addColorStop(.72, '#29323e');
+    tint.addColorStop(1, '#424752');
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, 64, 64);
+  });
+  const screen = mat(0xffffff, {map: screenGlare, metalness: .24, roughness: .16});
   const bronze = mat(0xd3ad69, {metalness: .32, roughness: .4});
-  function infoKiosk(x, z, yaw) {
+  function castor(parent, radius, x, z) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, .045, 10), bezel);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(x, .05 + radius, z);
+    parent.add(wheel);
+  }
+  function infoKiosk(x, z, yaw, band) {
     const k = new THREE.Group();
-    k.add(box(.72, 1.88, .13, bezel, 0, 1.13, 0));
-    k.add(box(.64, 1.32, .018, screen, 0, 1.35, .066));
-    k.add(box(.72, .11, .014, bronze, 0, .61, .066));
-    k.add(box(.72, .075, .46, bezel, 0, .158, 0));
-    for (const side of [-1, 1]) k.add(box(.075, .08, .28, stoneBase, side * .27, .09, 0));
+    k.add(box(.77, 1.82, .105, satin, 0, 1.125, 0));
+    k.add(box(.75, 1.8, .02, bezel, 0, 1.125, .056));
+    k.add(box(.66, 1.17, .012, screen, 0, 1.38, .067));
+    if (band) k.add(box(.75, .135, .012, bronze, 0, .66, .067));
+    k.add(box(.81, .052, .45, bezel, 0, .159, 0));
+    k.add(box(.47, .055, .12, bezel, 0, .198, 0));
+    for (const dx of [-.31, .31]) {
+      for (const dz of [-.15, .15]) castor(k, .045, dx, dz);
+    }
+    const shade = contactDisc(.68, .42);
+    shade.position.y = .054;
+    k.add(shade);
     k.position.set(x, 0, z);
     k.rotation.y = yaw;
     g.add(k);
   }
-  infoKiosk(-.23, stairReturn - .49, Math.PI * .92);
-  infoKiosk(columnX - .16, columnZ - .92, -Math.PI * .92);
+  infoKiosk(-.31, stairReturn - .48, Math.PI * .94, true);
+  infoKiosk(columnX - .13, columnZ - 1.12, -Math.PI * .86, true);
   g.add(floorShadowStrip(1.9, .42, aisleRight - .95, .053, stairReturn - .33, Math.PI));
   // Slim silver pedestal beside the display in frame 01.
   g.add(box(.36, 1.21, .09, satin, .46, .68, stairReturn - .43));
   g.add(box(.29, .45, .016, wallFinish, .46, 1, stairReturn - .48));
   g.add(box(.4, .04, .34, satin, .46, .07, stairReturn - .43));
 
-  // The pale end wall and glazed return frame the far end of the lift hall.
-  const endWallZ = LZ + 6.9;
-  const hallRight = 0.35;
-  aisleWall(hallRight, 1, landingEnd, endWallZ, aisleWood, 1.25);
-  g.add(box(aisleRight - hallRight, ceilingHeight, 0.18, aisleWood,
-    (aisleRight + hallRight) / 2, ceilingHeight / 2, landingEnd));
-  const endWidth = pierFrontX - hallRight;
-  const endCenter = (hallRight + pierFrontX) / 2;
-  g.add(box(endWidth, ceilingHeight, 0.24, wallFinish, endCenter, ceilingHeight / 2, endWallZ));
-  g.add(box(endWidth, 0.14, 0.04, kickSteel, endCenter, 0.12, endWallZ - 0.13));
-  g.add(floorShadowStrip(endWidth, 0.5, endCenter, 0.053, endWallZ - 0.38, Math.PI));
-  const darkGlass = mat(0x465254, { metalness: 0.38, roughness: 0.19 });
-  g.add(box(3.1, ceilingHeight, .06, darkGlass, 1.92, ceilingHeight / 2, endWallZ - .15));
-  for (const x of [1.14, 2.28]) {
-    g.add(box(1.14, 2.8, 0.1, portalSteel, x, 1.45, endWallZ - 0.18));
-    g.add(box(1.04, 2.6, 0.04, darkGlass, x, 1.45, endWallZ - 0.25));
-    g.add(box(0.035, 0.7, 0.06, kickSteel, x + Math.sign(1.71 - x) * 0.44, 1.14, endWallZ - 0.3));
+  // The light wall stops short of the opposite side. Set the dark
+  // doors back into the recess and leave a narrow strip for the screen.
+  aisleWall(hallRight, 1, bankStart, suiteZ, aisleWood, .89);
+  g.add(box(aisleRight - hallRight, ceilingHeight, .18, aisleWood,
+    (aisleRight + hallRight) / 2, ceilingHeight / 2, bankStart));
+  const endWidth = pierFrontX - suiteEdge;
+  const endCenter = (suiteEdge + pierFrontX) / 2;
+  g.add(box(endWidth, ceilingHeight, .24, wallFinish, endCenter, ceilingHeight / 2, endWallZ));
+  g.add(box(endWidth, .14, .04, kickSteel, endCenter, .12, endWallZ - .13));
+  g.add(floorShadowStrip(endWidth, .5, endCenter, .053, endWallZ - .38, Math.PI));
+  aisleWall(suiteEdge, -1, endWallZ, suiteZ, wallFinish, 1);
+  const suiteWidth = suiteEdge - hallRight;
+  const suiteCenter = (hallRight + suiteEdge) / 2;
+  const darkGlass = mat(0x465254, { metalness: .38, roughness: .19 });
+  g.add(box(suiteWidth, ceilingHeight, .09, darkGlass, suiteCenter, ceilingHeight / 2, suiteZ));
+  g.add(box(suiteWidth, .14, suiteZ - endWallZ, slatWood, suiteCenter,
+    ceilingHeight - .04, (endWallZ + suiteZ) / 2));
+  for (const z of [68.1, 69.04]) g.add(box(1.14, .025, .34, lamp, 1.52, ceilingHeight - .12, z));
+  const suiteDoorGlass = mat(0x697675, {metalness: .24, roughness: .13});
+  for (const x of [1.06, 2]) {
+    g.add(box(.94, 2.36, .08, portalSteel, x, 1.23, suiteZ - .08));
+    g.add(box(.89, 2.29, .035, suiteDoorGlass, x, 1.23, suiteZ - .14));
+    g.add(box(.035, .84, .06, kickSteel, x + Math.sign(1.53 - x) * .37, 1.14, suiteZ - .18));
+  }
+  infoKiosk(3, suiteZ - .39, Math.PI, false);
+  infoKiosk(.86, 66.51, Math.PI * .90, true);
+
+  // Frame 04 shows six chrome posts with their feet nearly touching
+  // beneath a monitor roughly 1/4 of the width of the light wall.
+  g.add(box(1.26, .76, .08, bezel, endCenter, 1.9, endWallZ - .18));
+  g.add(box(1.18, .68, .02, screen, endCenter, 1.9, endWallZ - .23));
+  for (let i = 0; i < 6; i++) {
+    const x = pierFrontX - .29 - .366 * i, z = endWallZ - .35;
+    lobbyCylinder(.176, .032, kickSteel, x, .068, z);
+    lobbyCylinder(.067, .047, satin, x, .099, z);
+    lobbyCylinder(.027, .82, satin, x, .51, z);
+    lobbyCylinder(.045, .11, bezel, x, .94, z);
   }
 
-  // The end-wall monitor and nested queue posts sit behind the last
-  // doorway. The pale low cabinets run along the opposite timber wall.
-  g.add(box(1.26, .76, .08, bezel, 5.3, 1.88, endWallZ - .18));
-  g.add(box(1.18, .68, .02, screen, 5.3, 1.88, endWallZ - .23));
-  for (let i = 0; i < 5; i++) {
-    const x = 5.74 + .36 * i, z = endWallZ - .37;
-    lobbyCylinder(.16, .035, kickSteel, x, .07, z);
-    lobbyCylinder(.025, .86, satin, x, .5, z);
-    lobbyCylinder(.044, .15, bezel, x, .98, z);
-  }
-  g.add(box(.36, .2, 3.8, stoneBase, hallRight + .18, .16, 61.1));
+  // Two low mobile units are parked along the panelled wall (frame
+  // 02). Their pale upper faces sit over dark, recessed wheeled bases.
   const cabinetFinish = mat(0xd6c09d);
-  for (const z of [59.68, 60.63, 61.58, 62.53]) {
-    g.add(box(.42, .64, .94, cabinetFinish, hallRight + .21, .57, z));
-    g.add(box(.025, .04, .14, satin, hallRight + .43, .79, z));
+  for (const z of [61.25, 63.12]) {
+    const x = hallRight + .36;
+    // One tall panel per unit keeps its face in the walking collision mesh.
+    g.add(box(.52, .15, 1.7, stoneBase, x, .265, z));
+    g.add(box(.56, .64, 1.79, cabinetFinish, x, .66, z));
+    g.add(box(.58, .036, 1.81, cabinetFinish, x, .994, z));
+    for (const dz of [-.72, 0, .72]) {
+      g.add(box(.016, .046, .046, bezel, x + .28, .55, z + dz));
+      if (dz) {
+        for (const dx of [-.18, .18]) castor(g, .072, x + dx, z + dz);
+      }
+    }
+    g.add(floorShadowStrip(1.83, .62, x + .28, .053, z, Math.PI / 2));
   }
-
-  g.add(floorShadowStrip(14, 0.5, 7.81, 0.053, LZ, -Math.PI / 2));
-  for (const [x, z] of [[3.8, 49], [4.5, 54], [5.8, 57.6], [5.8, 64.8], [4.4, 68.2]]) {
+  g.add(floorShadowStrip(hallLength, .5, 7.81, .053, hallCenter, -Math.PI / 2));
+  for (const [x, z] of [[3.8, 49], [3.32, 54], [5.8, liftZs[0]], [5.8, liftZs[2]], [4.4, 66.4]]) {
     const pool = new THREE.PointLight(0xffd8a6, 8, 9, 2);
     pool.position.set(x, ceilingHeight - 0.4, z);
     g.add(pool);

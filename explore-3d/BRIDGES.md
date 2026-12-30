@@ -55,15 +55,32 @@ central drain, and the two shorter bus roofs. The bus lanes follow the
 and [2019 view](https://commons.wikimedia.org/wiki/File:Ma_Liu_Shui_Public_Transport_Interchange_28-11-2019.jpg).
 The 807K and 807A represent two of the
 [minibus services](https://data.etagmb.gov.hk/stop-route/20002275) seen in
-the 2026 photo. Vehicle liveries, the 87K staging lane, queue sizes, six-second
-pause and departures illustrate circulation. These are not live service data.
+the 2026 photo. The taxi roofs curve over the waiting strips. Their ribs,
+railings and bins sit back from the tactile paths and the crossing.
+
+The animation holds the weekday 08:48 Hong Kong time service frequencies
+constant throughout a five-minute loop. The [Transport Department GTFS](https://static.data.gov.hk/td/pt-headway-en/gtfs.zip)
+weekday service 287 lists 5 minutes for 272K, 10 for 272A and 87K and 20 for
+289K at that time. The [807A](https://data.etagmb.gov.hk/route/NT/807A) and
+[807K](https://data.etagmb.gov.hk/route/NT/807K) list 6–8 minutes. Compressing
+these intervals by four gives 75, 150, 300 and 90–120 seconds respectively.
+The vehicles slow for bends and accelerate away from the stands at normal
+speed. The loop represents local circulation as far as the roundabout.
+The taxi frequency, vehicle liveries, 87K staging lane, 13-second boarding
+pause, departures within the cycle and 1.8-second queue reactions are
+illustrative. The animation is independent of live service and lighting presets.
 
 The [station approach](https://www.youtube.com/watch?v=L4axLBhOnk4)
 and [walk to the lifts](https://www.youtube.com/watch?v=ONuqnSEsL64)
 guided the entrance mats, stair glazing, stone floor, timber soffit, lighting,
-columns and stainless lift surrounds. The open second lift and its G/F trigger
-share the cabin position and moving door gap. Roof slopes, street furniture
-positions, lobby dimensions and the wall return behind the lift are estimates.
+columns and stainless lift surrounds. The column and adjacent display set
+the relative widths at the bench recess. The lift hall end wall, screen
+and row of six queue posts use proportions from the approach to the bank.
+The wheeled cabinets stand against the side wall. The [Business School](https://www.bschool.cuhk.edu.hk/cuhk-business-school/venues-and-facilities/#ees)
+identifies the Executive Education Suite on the ground floor. The open
+second lift and its G/F trigger share the cabin position and moving door gap.
+Roof slopes, furniture positions, lobby dimensions and the wall return behind
+the lift are estimates. The available Level 9 plan does not dimension the lobby.
 
 The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
 tiles 7-NE-22C-10 and 7-NE-22D-6 resolve two longer taxi roofs, two short bus shelters
