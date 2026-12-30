@@ -31,6 +31,7 @@
  * Wu Yee Sun College footprint. These models follow OSM / Lands footprints.
  */
 
+import { HYATT_DECK, hyattDrive } from './hyatt-drive.js';
 import {
   SCALE, ANCHOR_EAST, ANCHOR_SOUTH, CYT_SCENE_Z, surveyToScene, sceneToSurvey,
   harbourSite, lerp, addMesh, box, surveyRingGround, shapeFromLocalXZ, extrudeLocalRing,
@@ -1942,7 +1943,7 @@ function buildHyattRegency(THREE, mats, getGroundY) {
   const { ring, tower, heightM } = HYATT_SHA_TIN;
   const [x, z] = surveyToScene(...ringCentroid(tower));
   const bottom = surveyRingGround(getGroundY, ring, 2).minY - 0.48;
-  const podiumH = 6.95;
+  const podiumH = HYATT_DECK + 3.76;
   const towerH = heightM * SCALE;
   const cap = 1.86;
   const floors = 22;
@@ -1966,19 +1967,34 @@ function buildHyattRegency(THREE, mats, getGroundY) {
   g.add(extrudeSurveyRing(THREE, ring, podiumH - bottom, mats.hyattPodium, bottom));
   faces(ring, -1, (face, span, i) => {
     if (span < 1.3) return;
+    // The guest entrance is on the upper drive. The lower two levels
+    // behind the retaining wall are only exposed on the station side.
     const end = i === 2 || i === 12;
-    for (let f = 0; f < 3; f++) {
-      if (!f && i === 9) continue;
-      const width = span - (end ? 1.04 : 0.28);
-      box(THREE, face, width, end && f ? 0.54 : 1.15, 0.08, mats.hyattTeal, 0, 1.07 + f * 2.27, 0.05, false);
+    const frontage = i>=8 && i<=11;
+    const y = HYATT_DECK;
+    const width = span - (end ? 1.04 : .14);
+    if (i>=12) {
+      for (const level of [1.07,3.34]) {
+        box(THREE, face, width, end ? .54 : 1.15, .08, mats.hyattTeal, 0, level, .05, false);
+      }
+    }
+    if (frontage) {
+      box(THREE, face, width, 3.52, .09, mats.hyattTeal, 0, y+1.76, .05);
+      const count = Math.ceil(width/1.4);
+      for (let j=0;j<=count;j++) box(THREE, face, .043, 3.5, .08, mats.mcSilver,
+        width*(j/count-.5), y+1.76, .108, false);
+      box(THREE, face, width, .48, .12, mats.hyattCream, 0, y+2.77, .108, false);
+    } else {
+      for (const h of [1.09,2.75]) {
+        box(THREE, face, width, end ? .5 : .92, .08, mats.hyattTeal, 0, y+h, .05, false);
+      }
     }
     if (i === 9) {
-      // Project the existing arrival from the drive onto the survey wall.
-      const entry = 5.47 * SCALE;
-      box(THREE, face, 2.29, 1.86, 0.1, mats.glassDeep, entry, 0.95, 0.06);
-      box(THREE, face, 0.085, 1.86, 0.12, mats.mcSilver, entry, 0.95, 0.11);
-      box(THREE, face, 4.16, 0.19, 2.42, mats.hyattBand, entry, 2.26, 1.19);
-      box(THREE, face, 2.55, 0.19, 1.92, mats.hyattStone, entry, -0.07, 0.95);
+      const entry = 5.47*SCALE;
+      box(THREE,face,2.8,2.26,.16,mats.glassDeep,entry,y+1.2,.18);
+      for (const u of [-1.4,0,1.4]) box(THREE,face,.075,2.26,.12,mats.mcSilver,entry+u,y+1.2,.28);
+      box(THREE,face,2.91,.09,.2,mats.mcSilver,entry,y+2.34,.24);
+      for (const u of [-.16,.16]) box(THREE,face,.055,.64,.09,mats.hyattStone,entry+u,y+1.02,.32);
     }
     box(THREE, face, span, 0.24, 0.2, mats.hyattBand, 0, podiumH - 0.12, 0.08);
   });
@@ -2021,6 +2037,7 @@ function buildHyattRegency(THREE, mats, getGroundY) {
   roof.userData.roof = true;
   g.add(roof);
   addHyattRoofPlant(THREE, g, mats, tower, towerH);
+  g.add(hyattDrive(THREE));
   g.userData.anchor = [x, towerH + 2, z];
   return g;
 }

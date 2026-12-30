@@ -7,6 +7,7 @@
 
 import { seatSurveyMass, addSurveySkirt, harbourSite, buildHillsideHall, surveyRingGround, roofFrame, box as panel, boxGeometry } from './survey-building.js';
 
+import { HYATT_DECK } from './hyatt-drive.js';
 import { addResearchBuildings, LAB_SITES } from './chung-chi-labs.js';
 
 const HUA_LIEN = harbourSite('hua-lien-tang', 'hua-lien', [58, 690]);
@@ -2194,7 +2195,7 @@ function buildCuhkmcApron(THREE, mats, toScene, getGroundY) {
   return g;
 }
 
-function buildHyattGardenTerrace(THREE, mats, toScene, getGroundY) {
+function buildHyattGardenTerrace(THREE, mats, toScene) {
   const g = new THREE.Group();
   g.name = 'hyatt-garden-terrace';
   // West pool and rounded shallow end, digitised from the aerial.
@@ -2208,7 +2209,7 @@ function buildHyattGardenTerrace(THREE, mats, toScene, getGroundY) {
     [653, 2635], [643, 2636], [639, 2629],
   ];
   const rim = water.map(([x, z]) => [645 + (x - 645) * 1.07, 2616 + (z - 2616) * 1.04]);
-  const y = Math.max(0, ...deck.map(point => getGroundY(...toScene(...point))));
+  const y = HYATT_DECK - .26;
   addMesh(g, extrudeSurveyRing(THREE, toScene, deck, 0.58, y - 0.32, mats.poolDeck), false);
   addMesh(g, extrudeSurveyRing(THREE, toScene, rim, 0.12, y + 0.26, mats.stonePale), false);
   addMesh(g, extrudeSurveyRing(THREE, toScene, water, 0.06, y + 0.38, mats.pool), false);
@@ -3104,7 +3105,7 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   for (const site of STATION_SITES) root.add(buildServiceBuilding(THREE, mats, getGroundY, site));
   root.add(buildCytArrivalPlaza(THREE, mats));
   root.add(buildCuhkmcApron(THREE, mats, toScene, getGroundY));
-  root.add(buildHyattGardenTerrace(THREE, mats, toScene, getGroundY));
+  root.add(buildHyattGardenTerrace(THREE, mats, toScene));
   root.add(buildMorningsideSurrounds(THREE, mats, toScene, getGroundY));
 
   const labels = LOWER_CAMPUS_LABELS.map((label) => {

@@ -10,7 +10,7 @@ The first review identified 28 approaches. The next pass checked the remaining 1
 
 ### Eighth review and current coverage
 
-Of 178 destinations, **160 have a named outdoor approach**, one has floor guidance with approximate locations, eight have unconfirmed doors and nine are grounds. **63 destinations offer 132 selectable arrivals**. These include approaches to different doors, outdoor meeting places and alternative stops. A named approach can lead to a lane or steps where the visitor should meet a resident. It does not establish a public right of access.
+Of 178 destinations, **160 have a named outdoor approach**, one has floor guidance with approximate locations, eight have unconfirmed doors and nine are grounds. **64 destinations offer 134 selectable arrivals**. These include approaches to different doors, outdoor meeting places and alternative stops. A named approach can lead to a lane or steps where the visitor should meet a resident. It does not establish a public right of access.
 
 This review covered the previous 14 unconfirmed records and Chan Chun Ha Hostel. The pull request includes a 15-site register, source links, Lands Department aerial overlays and matched 3D views. At sites where aerial imagery shows construction, use completed-building photographs to interpret the façade. All threshold coordinates and outdoor stair geometry are estimates.
 
@@ -205,7 +205,7 @@ The coordinates in the regression tests are local survey metres. The positions b
 | 82, 83, 84 | The [New Asia map](https://www.na.cuhk.edu.hk/college-life/facilities-and-hostels/campus-map/) shows the bus stop and courtyard stairs. Use Cheng Ming's bus stop side, Humanities' courtyard stairs and the courtyard side of Ch'ien Mu Library. Compare the [ground floor plan](https://www.lib.cuhk.edu.hk/en/floorplan/nal/) and [recessed entrance photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/84.jpg). These three positions are inferred from the mapped frontages. |
 | 98 | Hang Seng Hall. Use the [west wing door](https://www.openstreetmap.org/node/14241213745). |
 | 135 | [Business School](https://www.bschool.cuhk.edu.hk/contact-us/) and [station map](https://www.mtr.com.hk/archive/en/services/maps/uni.pdf). Follow the covered walk from Exit B around the bus bays to the angled glass entrance under the curved canopy. The [entrance survey](BRIDGES.md#university-station-cyt-and-the-hyatt) locates the approach. The door opening is fitted to the model. The Room 928 guide continues inside. |
-| 136 | Hyatt. Use the [north arrival loop](https://www.openstreetmap.org/node/1958106247) and avoid the route through the footprint. |
+| 136 | Hyatt Regency Hong Kong, Sha Tin. The default route climbs the [hotel ramp](BRIDGES.md#university-station-cyt-and-the-hyatt) to the upper drop-off. Select the station level for the covered meeting point below the hotel near Exit B. Check the lower door on arrival. |
 | 139 | Li Dak Sum. Stop just outside the [north door](https://www.openstreetmap.org/node/14188651462) along the public path. |
 | 141 | Art Museum East Wing. The [north door](https://www.openstreetmap.org/node/13097334988) faces the path across the two wings. |
 | 145 | Pommerenke. Use the [southeast main entrance](https://www.openstreetmap.org/node/13096567675). The northwest approach serves a different side. |
