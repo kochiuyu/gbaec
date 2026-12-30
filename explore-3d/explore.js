@@ -17,7 +17,7 @@ import {
   prepareCorridor,
   cameraPose,
   renderExplore,
-} from './scene/walkthrough.js?station=8';
+} from './scene/walkthrough.js?station=9';
 import { addConnectionsSteps, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
 import { buildCampus, clearHaddonCaveSceneIntrusions, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
@@ -57,7 +57,7 @@ import { stations, stationLift } from './station-walks.js';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
-import { addFleetDetail } from './campus-motion.js?station=4';
+import { addFleetDetail } from './campus-motion.js?station=5';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
 import { buildPassages } from './bridge-passages.js?indoor=5';

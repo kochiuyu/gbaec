@@ -1213,10 +1213,30 @@ def verify_map_controls(page, press):
         for (const [x,z] of [[-16,17], [38,18], [-6,6], [-6,38], [17,43], [17,12]])
             check(cam.position.clone().set(x, 2, z), [x,z]);
         const visited = vehicles.map(() => new Set());
+        const panels = vehicles.map(o => {
+            const leaves = [];
+            o.traverse(child => { if (child.name==='boarding-door') leaves.push(child); });
+            const count = o.userData.taxi ? 0 : o.userData.route.startsWith('807') ? 1 : 2;
+            if (leaves.length !== count) throw Error('Boarding door lost during batching '+o.name);
+            return leaves;
+        });
+        const opened = new Set();
         for (let i=0; i<mapRuntime.route.userData.interchange.period*10; i++) {
             mapRuntime.route.userData.interchange.update(.1);
             vehicles.forEach((o,k) => {
                 const {x,y,z} = o.position;
+                const {boarding,entry} = o.userData;
+                if (boarding===1) opened.add(k);
+                if (panels[k].length===2) {
+                    const [a,b] = panels[k].map(d=>d.rotation.y);
+                    if (Math.abs(a+b)>.001 || Math.abs(b-boarding*Math.PI/2)>.001)
+                        throw Error('Out of sync front doors '+o.name);
+                } else if (panels[k].length===1) {
+                    const panel = panels[k][0].position;
+                    if ((boarding===1 && panel.z>entry.rear-(entry.front-entry.rear)) ||
+                        (!boarding && Math.abs(panel.z-entry.rear)>.001))
+                        throw Error('Minibus door failed to slide '+o.name);
+                }
                 if (z > 3) {
                     visited[k].add('terminal');
                     check(o.position, o.name);
@@ -1230,6 +1250,7 @@ def verify_map_controls(page, press):
             });
         }
         if (visited.some(v => v.size !== 2)) throw Error('Incomplete interchange run');
+        if (vehicles.some((o,i)=>opened.has(i)===o.userData.taxi)) throw Error('Missed boarding cycle');
         const station = railLine.filter(p => Math.abs(p.z) < 90);
         for (let i=1; i<station.length; i++) {
             const a=station[i-1], b=station[i];

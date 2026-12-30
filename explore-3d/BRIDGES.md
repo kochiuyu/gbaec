@@ -66,9 +66,60 @@ weekday service 287 lists 5 minutes for 272K, 10 for 272A and 87K and 20 for
 these intervals by four gives 75, 150, 300 and 90–120 seconds respectively.
 The vehicles slow for bends and accelerate away from the stands at normal
 speed. The loop represents local circulation as far as the roundabout.
-The taxi frequency, vehicle liveries, 87K staging lane, 13-second boarding
-pause, departures within the cycle and 1.8-second queue reactions are
-illustrative. The animation is independent of live service and lighting presets.
+Taxi frequency, vehicle liveries, departure offsets and 1.8-second queue
+reactions are illustrative. Lighting presets and live services do not change this loop.
+
+### Waiting and boarding
+
+The [13:46:32](https://commons.wikimedia.org/wiki/File:HK_STD_沙田_Sha_Tin_馬料水_Ma_Liu_Shui_PTI_澤祥街_Chak_Cheung_Street_KMB_bus_87K_stop_June_2025_R12S_19.jpg),
+[13:46:38](https://commons.wikimedia.org/wiki/File:HK_STD_沙田_Sha_Tin_馬料水_Ma_Liu_Shui_PTI_澤祥街_Chak_Cheung_Street_KMB_bus_87K_stop_n_CUHK_Medical_Centre_June_2025_R12S.jpg) and
+[13:46:55](https://commons.wikimedia.org/wiki/File:HK_STD_沙田_Sha_Tin_馬料水_Ma_Liu_Shui_PTI_澤祥街_Chak_Cheung_Street_bus_station_n_Cheng_Yu_Tung_Building_June_2025_R12S.jpg)
+photographs from 8 June 2025 show the same 87K beside CYT over a 23-second
+span. At [13:47:27](https://commons.wikimedia.org/wiki/File:HK_STD_沙田_Sha_Tin_馬料水_Ma_Liu_Shui_PTI_澤祥街_Chak_Cheung_Street_KMB_bus_stop_June_2025_R12S_23.jpg)
+a different 87K is at the covered ST904 stop. In the simulation the 87K
+waits with doors closed in the outer rank, moves to the curve and opens
+there. The last two frames of the first series show the same minibus
+with its door open 17 seconds apart. The times come from the camera's
+DateTimeOriginal field. The gaps between stills leave the full durations unknown.
+
+A [KMB recording at Yen Chow Street, Sham Shui Po](https://commons.wikimedia.org/wiki/File:KMB_Route_286D_first_service_(20250526175451).webm)
+shows a complete double-decker door cycle at about 02:09.6–02:29.0.
+Sampling every 0.2 seconds puts the doors fully open at about 02:10.8 and
+starting to close near 02:27.0. This provides a comparison for KMB buses.
+No full University Station boarding cycle was visible in the station walk.
+All durations below are simulation estimates in seconds. The longer
+wait between services is separate.
+
+| Vehicle | Settle | Open | Fully open | Close | Closed before moving | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bus | 0.4 | 1.2 | 16.2 | 2.0 | 1.7 | 21.5 |
+| Minibus | 0.5 | 1.5 | 18.0 | 1.5 | 1.5 | 23.0 |
+
+Run `node tools/verify_campus_motion.mjs` for a full cycle at 60 Hz.
+The clearance checks include the vehicle bodies, the CYT hold and
+the positions and speeds at which the doors can open.
+
+### Cheng Yu Tung Building lobby
+
+The [Business School Level 1 and 2 plan](https://www.bschool.cuhk.edu.hk/wp-content/uploads/Grad18_CYT-Floor-Map.jpg)
+shows the entrance level, a curved recess and two round columns. In the
+862 × 515 image, successive lift centres on Level 1 fall near horizontal
+pixels 339, 302, 275 and 248. The model keeps those 37:27:27 spacings and
+the second lift's existing accessible route. Its opening stays wider to
+accommodate the moving doors and walk trigger. The plan has no dimension
+scale. A perspective fit across three lift hall frames assumes a 3.36 m
+ceiling. It suggests about 2.7 m for the shorter spacing and about 1.1 m
+for a typical opening. The model uses 1.2 m for the three closed bays.
+The fit is local to the interior. The exterior uses the campus survey
+transform.
+
+The [stair photograph](https://www.bschool.cuhk.edu.hk/wp-content/uploads/MBA-stair-art-e1527144873785-1.jpg)
+and Level 2 plan show 16 lower risers, a landing, 13 upper risers and two
+interior handrails. [Looking upstairs](https://www.bschool.cuhk.edu.hk/wp-content/uploads/278_CYT-interior.jpg)
+and [toward the entrance](https://www.bschool.cuhk.edu.hk/wp-content/uploads/CYT_2000x1125.jpg)
+show the white column beside the glazed stair. The model omits temporary
+event booths and stair artwork. Riser height, tread depth, the landing
+and the simplified upper gallery are estimates.
 
 The [station approach](https://www.youtube.com/watch?v=L4axLBhOnk4)
 and [walk to the lifts](https://www.youtube.com/watch?v=ONuqnSEsL64)
@@ -80,7 +131,8 @@ The wheeled cabinets stand against the side wall. The [Business School](https://
 identifies the Executive Education Suite on the ground floor. The open
 second lift and its G/F trigger share the cabin position and moving door gap.
 Roof slopes, furniture positions, lobby dimensions and the wall return behind
-the lift are estimates. The available Level 9 plan does not dimension the lobby.
+the lift are estimates. The in-cabin rail and mirror follow the open-door
+frame. The mirror approximates nearby cabin surfaces only.
 
 The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
 tiles 7-NE-22C-10 and 7-NE-22D-6 resolve two longer taxi roofs, two short bus shelters

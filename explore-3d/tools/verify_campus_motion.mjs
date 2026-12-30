@@ -75,6 +75,7 @@ const excursions = fleet.map(() => new Set());
 // 87K boards at the kerb and its roll out of the staging queue is excluded.
 const fps = 60;
 const kerbFrames = fleet.map(() => 0);
+const cycles = fleet.map(o => ({ last:o.userData.boarding, opening:0, clear:0, closing:0, hold:0, count:0 }));
 const boarding = fleet.map(() => false);
 const departures = new Map();
 const kerbs = islands.map(bounds);
@@ -99,6 +100,17 @@ for (let frame=1; frame<=period*fps; frame++) {
     const stopped = ds < 1e-7;
     const atStop = route === '87K' ? x < -16 && x > -17 && z > 21 && z <= 24
       : Math.abs(x - bays[rank].stop)<.3 && Math.abs(rankPoint(x,bays[rank].v)[1]-z)<.01;
+    const cycle = cycles[i], door = mesh.userData.boarding;
+    assert(door>=0 && door<=1 && Math.abs(door-cycle.last)<.025, ['door jump',frame,i]);
+    if (door>0) {
+      assert(route && stopped && atStop, ['opened outside boarding stop',frame,i]);
+      if (!cycle.last) cycle.count++;
+      if (door===1) cycle.clear++;
+      else if (door>cycle.last) cycle.opening++;
+      else cycle.closing++;
+    }
+    if (route==='87K' && stopped && Math.abs(x-bays[rank].stop)<.3) cycle.hold++;
+    cycle.last=door;
     if (route && boarding[i] && !stopped) {
       if (!departures.has(route)) departures.set(route,[]);
       departures.get(route).push(frame);
@@ -129,7 +141,17 @@ for (const [i,mesh] of fleet.entries()) {
   const lane = [...stops[i]][0], profile = schedule[i].profile;
   const slots = lane === 4 ? [0] : profile===1 || schedule[i].route==='87K' ? [0,1] : [0,1,2];
   assert.deepEqual([...queues[i]].sort(), slots);
-  if (schedule[i].route === '87K') assert(Math.abs(kerbFrames[i]/fps-13)<.05,'87K boarding time');
+  const { count, opening, clear, closing, hold } = cycles[i];
+  assert.equal(count, schedule[i].route ? 1 : 0);
+  if (count) {
+    const expected = profile===1 ? [1.5,18,1.5] : [1.2,16.2,2];
+    [opening,clear,closing].forEach((n,k) => assert(Math.abs(n/fps-expected[k])<.05,
+      ['boarding phase',i,k,n/fps]));
+  }
+  if (schedule[i].route === '87K') {
+    assert(hold/fps>=23,'87K CYT layover');
+    assert(Math.abs(kerbFrames[i]/fps-21.5)<.05,'87K boarding time');
+  }
   assert(profile >= 4 ? lane === 5-profile : profile === 1 ? [2,3].includes(lane) : lane >= 4);
 }
 for (const [route,minutes] of Object.entries({
