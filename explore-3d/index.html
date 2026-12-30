@@ -47,20 +47,20 @@
       "./data/ma-on-shan-town.json": "./data/ma-on-shan-town.json?estates=2",
       "./data/ma-on-shan.json": "./data/ma-on-shan.json?estates=2",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=28",
+      "./data/map-zh.json": "./data/map-zh.json?names=29",
       "./place-card.js": "./place-card.js?lang=4",
       "./building-photos.js": "./building-photos.js?sites=4",
       "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=7",
       "./ground-controls.js": "./ground-controls.js?lang=1",
       "./shuttle-walks.js": "./shuttle-walks.js?bays=2",
-      "./shuttle-trip.js": "./shuttle-trip.js?lang=2",
+      "./shuttle-trip.js": "./shuttle-trip.js?lang=3",
       "./shuttle-tour.js": "./shuttle-tour.js?lang=1",
       "./shuttle-journey.js": "./shuttle-journey.js?lang=1",
       "./journey-player.js": "./journey-player.js?lang=1",
       "./campus-highways.js": "./campus-highways.js?roads=8",
       "./campus-highways.js?roads=6": "./campus-highways.js?roads=8",
       "./campus.js": "./campus.js?hill=10",
-      "./building-planner.js": "./building-planner.js?walk=5",
+      "./building-planner.js": "./building-planner.js?walk=6",
       "./static-batch.js": "./static-batch.js?stages=1",
       "./campus-links.js": "./campus-links.js?walk=11",
       "./landmarks/stop-canopies.js": "./landmarks/stop-canopies.js?site=4",
@@ -69,14 +69,15 @@
       "./landmarks/lower-campus.js": "./landmarks/lower-campus.js?site=11",
       "./landmarks/east-campus.js": "./landmarks/east-campus.js?sports=1",
       "./landmarks/central-upper.js": "./landmarks/central-upper.js?labs=4",
-      "./landmarks/shaw-west.js": "./landmarks/shaw-west.js?hotel=7",
+      "./landmarks/hyatt-drive.js": "./landmarks/hyatt-drive.js?arrival=2",
+      "./landmarks/shaw-west.js": "./landmarks/shaw-west.js?hotel=8",
       "./landmarks/na-uc-colleges.js": "./landmarks/na-uc-colleges.js?hill=2",
       "./landmarks/survey-building.js": "./landmarks/survey-building.js?halls=4",
       "./landmarks/chung-chi-neighbours.js": "./landmarks/chung-chi-neighbours.js?quarters=1",
       "./landmarks/chung-chi-academic.js": "./landmarks/chung-chi-academic.js?laboratory=1",
-      "./building-entrances.js": "./building-entrances.js?site=9",
+      "./building-entrances.js": "./building-entrances.js?site=10",
       "./data/cuhk-buildings.json": "./data/cuhk-buildings.json?site=9",
-      "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=9",
+      "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=10",
       "./data/cuhk-pedestrian.json": "./data/cuhk-pedestrian.json?walk=5",
       "three": "./vendor/three.module.min.js",
       "three/addons/": "./vendor/addons/"
@@ -84,7 +85,7 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=44">
+  <link rel="modulepreload" href="./explore.js?art=45">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=10">
   <link rel="modulepreload" href="./campus-roads.js?roads=24">
   <link rel="modulepreload" href="./campus.js?hill=10">
@@ -411,14 +412,14 @@
       <label class="trip-visitor"><input type="checkbox" id="trip-visitor"> Visitors · paid minibuses only</label>
       <label class="trip-visitor"><input type="checkbox" id="trip-walk" checked> Include short walks between stops</label>
       <p class="trip-note">Other buses are for CUHK students and staff only. Check departure times. Walks are approximate. Follow marked crossings and local signs.</p>
-      <p class="trip-note" id="trip-access" hidden>Auto chooses the shortest mapped approach for each route. Indoor connections are excluded from distances. Paths can include steps and restricted entrances. Ranking weighs walking, riding, stops and boardings, without live wait times. Paths © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+      <p class="trip-note" id="trip-access" hidden>Auto selects an entrance based on your route. Indoor connections are excluded from distances. Paths can include steps and restricted entrances. Ranking weighs walking, riding, stops and boardings, without live wait times. Paths © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
       <p id="trip-status" role="status"></p>
       <div id="trip-results"></div>
     </div>
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=44').catch(error => {
+    import('./explore.js?art=45').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

@@ -31,7 +31,7 @@
  * Wu Yee Sun College footprint. These models follow OSM / Lands footprints.
  */
 
-import { HYATT_DECK, hyattDrive } from './hyatt-drive.js';
+import { HYATT_DECK, HYATT_SOFFIT, hyattDrive } from './hyatt-drive.js';
 import {
   SCALE, ANCHOR_EAST, ANCHOR_SOUTH, CYT_SCENE_Z, surveyToScene, sceneToSurvey,
   harbourSite, lerp, addMesh, box, surveyRingGround, shapeFromLocalXZ, extrudeLocalRing,
@@ -235,6 +235,18 @@ export const HYATT_SHA_TIN = {
     [686.8, 2616.4], [681, 2604.3], [673.6, 2594.4], [679.7, 2588.9], [674.1, 2581],
   ],
 };
+
+function hotelBase(ring) {
+  // Only the upper levels reach the pointed corner above the lower
+  // entrance. The ground floor is set back behind the surveyed piers.
+  const foot = ring.map(p => surveyToScene(...p));
+  function atBackWall(i) {
+    const [x,z] = foot[i], [u,v] = foot[12];
+    return sceneToSurvey(x+(u-x)*(69.22-z)/(v-z),69.22);
+  }
+  return [...ring.slice(0,12),atBackWall(11),atBackWall(13),...ring.slice(13)];
+}
+export const HYATT_BASE = hotelBase(HYATT_SHA_TIN.ring);
 
 const CUHK_MEDICAL_CENTRE_RING = [
   [629.87, 2427.83], [630.70, 2420.29], [632.66, 2412.16], [643.92, 2357.75],
@@ -1964,7 +1976,8 @@ function buildHyattRegency(THREE, mats, getGroundY) {
     });
   }
 
-  g.add(extrudeSurveyRing(THREE, ring, podiumH - bottom, mats.hyattPodium, bottom));
+  g.add(extrudeSurveyRing(THREE, HYATT_BASE, HYATT_SOFFIT - bottom, mats.hyattPodium, bottom));
+  g.add(extrudeSurveyRing(THREE, ring, podiumH - HYATT_SOFFIT, mats.hyattPodium, HYATT_SOFFIT));
   faces(ring, -1, (face, span, i) => {
     if (span < 1.3) return;
     // The guest entrance is on the upper drive. The lower two levels
@@ -1974,7 +1987,7 @@ function buildHyattRegency(THREE, mats, getGroundY) {
     const y = HYATT_DECK;
     const width = span - (end ? 1.04 : .14);
     if (i>=12) {
-      for (const level of [1.07,3.34]) {
+      for (const level of end ? [3.34] : [1.07,3.34]) {
         box(THREE, face, width, end ? .54 : 1.15, .08, mats.hyattTeal, 0, level, .05, false);
       }
     }

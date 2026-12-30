@@ -51,7 +51,10 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
   const doors = [get('entrance-from'), get('entrance-to')];
   let [from, to] = stopPair;
   let buildingMode = false;
+  // Exit B is a pedestrian destination, separate from the shuttle stop
+  // and from the directory of CUHK buildings.
   const places = new Map(buildings.map(p => [placeId(p), p]));
+  places.set('place-station-b', { routeKey: 'station-b', name: 'University Station · Exit B', zh: '大學站 B 出口' });
   const planBuildings = createBuildingPlanner(data, services);
   const period = get('period'), visitor = get('visitor'), walking = get('walk');
   const results = get('results'), status = get('status');
@@ -71,7 +74,7 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
     select.add(option('Choose a stop', ''));
     for (const id of ids) select.add(option(() => name(id), id));
   }
-  const sorted = [...buildings].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+  const sorted = [...places.values()].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
   for (const select of buildingPair) {
     select.add(option('Choose a building', ''));
     for (const place of sorted) {
@@ -215,7 +218,8 @@ export function setupTripDialog(data, services, enable, showLeg, showJourney) {
     select.parentNode.hidden = !buildingMode || choices.length < 2;
     select.replaceChildren();
     if (choices.length < 2) return;
-    if (choices.filter(c => !c.manual).length > 1) select.add(option('Auto · shortest approach', ''));
+    if (id === 'place-136') select.add(option('Auto · recommended entrance', ''));
+    else if (choices.filter(c => !c.manual).length > 1) select.add(option('Auto · shortest approach', ''));
     for (const { key, label } of choices) select.add(option(label, key));
     if (choices.some(c => c.key === pinned)) select.value = pinned;
   }

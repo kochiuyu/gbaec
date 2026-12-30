@@ -174,6 +174,10 @@ export function createBuildingPlanner(data, services) {
           fromDoor = '', toDoor = '') => {
     if (origin === destination || !origin.startsWith('place-') || !destination.startsWith('place-') ||
         access[origin] == null || access[destination] == null) return [];
+    // Exit B approaches the lower forecourt on foot. Honour an explicit
+    // upper drop-off selection in either direction.
+    if (origin === 'place-station-b' && destination === 'place-136') toDoor ||= 'place-136-station';
+    if (destination === 'place-station-b' && origin === 'place-136') fromDoor ||= 'place-136-station';
     const outward = paths(origin, fromDoor), inward = paths(destination, toDoor);
     if (!outward || !inward) return [];
     const direct = walk(origin, destination, outward, inward.roots);

@@ -501,12 +501,28 @@ def fit_hyatt(result):
         return start
 
     fork = route(874, (25.24, 51.09), (25.51, 52.91), (26.81, 60.01))
-    result['access']['place-136-station'] = route(
+    turn = route(
         fork, (25.71, 62.03), 2788, (23.42, 64.37), (20.73, 65.13))
     # 150008864 is the separate climb. Neither end of the service tunnel
     # is a vertical connection to it.
     route(fork, (32.4, 60.21), (40.7, 60.99), (43.71, 61.36), (46.7, 62.4),
           (49.28, 63.93), (52.04, 66.68), 2796)
+
+    # University Station Exit B is a walking origin separate from the
+    # shuttle stop on the other side of the railway. LandsD 150008690
+    # and 150008900 follow the CYT frontage. Bend around the G/F lift.
+    result['access']['place-station-b'] = 2494
+    corner = route(4324, (3.22, 47.15), (7.63, 51.43), (10.64, 56.94),
+                   (12.11, 59.69), (12.52, 62.6))
+    # Fit the west end of 150008836 to the shared apron beside CYT.
+    west = route(corner, (14.71, 62.71))
+    route(west, (18.76, 65.09), turn)
+    route(west, (13.26, 58.52), (13.61, 53.41), (16.97, 50.92),
+          (21.99, 51.51), 4335)
+    # Stop under the canopy, clear of both piers and the garage.
+    landing = route(turn, (20.55, 67.53))
+    route(corner, (13.84, 66.75), (15.3, 67.64), landing)
+    result['access']['place-136-station'] = route(landing, (20.55, 68.08))
 
 
 def bake(path):
