@@ -32,7 +32,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=6';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=23';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=24';
 import { createCampusRailway } from './campus-railway.js?station=3';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
@@ -345,6 +345,17 @@ const CAMPUS_WAYPOINTS = [
     scenic: true,
     orbit: { pos: [58, 62, -18], look: [-10, 6, 14], fov: 46 },
     walk: { t: 10.6 },
+  },
+  {
+    id: 'hyatt',
+    kicker: 'Campus',
+    title: 'Hyatt Regency Hong Kong, Sha Tin',
+    help: 'Hotel driveway, upper drop-off and covered approach from University Station.',
+    scene: 'route',
+    t: 0.7,
+    campus: true,
+    orbit: { pos: [130, 60, 43], look: [55, 3, 76], fov: 51 },
+    walk: { pos: [32.4, 1.82, 60.21], look: [44, 2.94, 61.38], fov: 66 },
   },
   {
     id: 'yia',
@@ -1205,7 +1216,7 @@ function campusJumpId(id) {
     'mong-engineering': 'science-eng',
     'new-asia': 'new-asia',
     united: 'united-shaw',
-    hyatt: 'station-cyt',
+    hyatt: 'hyatt',
     cuhkmc: 'station-cyt',
     'golden-egg': 'science-park',
     'science-park': 'science-park',
@@ -2780,7 +2791,7 @@ async function boot() {
     shawWest = createShawWestLandmarks(THREE, { campusData, getGroundY, sampler: campusSampler });
     railway = createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
   }
-  const routeView = WAYPOINTS.find(wp => wp.id === viewId && wp.scene === 'route');
+  const routeView = ALL_WAYPOINTS.find(wp => wp.id === viewId && wp.scene === 'route');
   jumpTo(requested?.id || routeView?.id || 'overview', { instant: true });
   const roads = createCampusRoadsSteps(THREE, {
     campusData,
@@ -2810,10 +2821,10 @@ async function boot() {
   const roofTask = optional(Promise.all([
     import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json'),
   ]));
-  const courtTask = optional(import('./campus-courts.js?courts=2'));
+  const courtTask = optional(import('./campus-courts.js?courts=3'));
   const westTask = optional(import('./campus-west.js?ridge=2'));
   const hillTask = optional(Promise.all([
-    import('./campus-foothills.js?ridge=6'), readMap('./data/cuhk-foothills.json'),
+    import('./campus-foothills.js?ridge=7'), readMap('./data/cuhk-foothills.json'),
   ]));
   const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
   campusRoads = await inBackground(roads);

@@ -57,26 +57,26 @@
       "./shuttle-tour.js": "./shuttle-tour.js?lang=1",
       "./shuttle-journey.js": "./shuttle-journey.js?lang=1",
       "./journey-player.js": "./journey-player.js?lang=1",
-      "./campus-highways.js": "./campus-highways.js?roads=7",
-      "./campus-highways.js?roads=6": "./campus-highways.js?roads=7",
+      "./campus-highways.js": "./campus-highways.js?roads=8",
+      "./campus-highways.js?roads=6": "./campus-highways.js?roads=8",
       "./campus.js": "./campus.js?hill=10",
       "./building-planner.js": "./building-planner.js?walk=5",
       "./static-batch.js": "./static-batch.js?stages=1",
-      "./campus-links.js": "./campus-links.js?walk=10",
+      "./campus-links.js": "./campus-links.js?walk=11",
       "./landmarks/stop-canopies.js": "./landmarks/stop-canopies.js?site=4",
       "./landmarks/science-park.js": "./landmarks/science-park.js?park=5",
       "./data/science-park-exteriors.json": "./data/science-park-exteriors.json?park=2",
-      "./landmarks/lower-campus.js": "./landmarks/lower-campus.js?site=10",
+      "./landmarks/lower-campus.js": "./landmarks/lower-campus.js?site=11",
       "./landmarks/east-campus.js": "./landmarks/east-campus.js?sports=1",
       "./landmarks/central-upper.js": "./landmarks/central-upper.js?labs=4",
-      "./landmarks/shaw-west.js": "./landmarks/shaw-west.js?hotel=6",
+      "./landmarks/shaw-west.js": "./landmarks/shaw-west.js?hotel=7",
       "./landmarks/na-uc-colleges.js": "./landmarks/na-uc-colleges.js?hill=2",
       "./landmarks/survey-building.js": "./landmarks/survey-building.js?halls=4",
       "./landmarks/chung-chi-neighbours.js": "./landmarks/chung-chi-neighbours.js?quarters=1",
       "./landmarks/chung-chi-academic.js": "./landmarks/chung-chi-academic.js?laboratory=1",
-      "./building-entrances.js": "./building-entrances.js?site=8",
+      "./building-entrances.js": "./building-entrances.js?site=9",
       "./data/cuhk-buildings.json": "./data/cuhk-buildings.json?site=9",
-      "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=8",
+      "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=9",
       "./data/cuhk-pedestrian.json": "./data/cuhk-pedestrian.json?walk=5",
       "three": "./vendor/three.module.min.js",
       "three/addons/": "./vendor/addons/"
@@ -84,9 +84,9 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=43">
+  <link rel="modulepreload" href="./explore.js?art=44">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=10">
-  <link rel="modulepreload" href="./campus-roads.js?roads=23">
+  <link rel="modulepreload" href="./campus-roads.js?roads=24">
   <link rel="modulepreload" href="./campus.js?hill=10">
   <link rel="modulepreload" href="./campus-environment.js?rocks=6">
   <link rel="preload" href="./data/cuhk-campus.json" fetchpriority="high" as="fetch" crossorigin>
@@ -418,7 +418,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=43').catch(error => {
+    import('./explore.js?art=44').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

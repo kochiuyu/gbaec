@@ -128,16 +128,6 @@ const RAMPS = [
     points: [[935, 1847], [915, 1929], [902, 1979], [875, 2058], [832, 2254], [811, 2285], [780.2, 2308.9], [772.4, 2320.2]],
     elevate: true,
   },
-  {
-    id: 'chak-cheung-west-approach',
-    points: [[771.9, 2351.4], [780, 2361], [793, 2386], [796, 2405], [781, 2530]],
-    elevate: false,
-  },
-  {
-    id: 'ma-liu-shui-loop',
-    points: [[728, 2951], [733, 2900], [736, 2858], [743, 2762], [770, 2625], [775, 2586], [781, 2530]],
-    elevate: false,
-  },
 ];
 
 const CHAK_CHEUNG_FLYOVER = [
@@ -150,7 +140,7 @@ const CHUNG_CHI_GATE = { east: 436.5, south: 2453.7 };
 // The two approaches to the bridge leave the campus survey at the
 // southeast corner. Share their centrelines with the tree clearance mask.
 export const TATE_APPROACHES = [
-  [[810,2663],[813.6,2686],[820.1,2727.5],[839,2755.2],[866.1,2783.8],[934.5,2843.5],[1176,3054]],
+  [[820.1,2727.5],[839,2755.2],[866.1,2783.8],[934.5,2843.5],[1176,3054]],
   [[833.4,2542],[841,2593],[849,2655],[856.9,2683.6],[867.2,2720.3],[891.8,2767],[944,2826],[1036.8,2915.5],[1084.5,2958.7],[1184,3041]],
 ];
 
@@ -1163,6 +1153,131 @@ function addChungChiGate(THREE, group, surveyToScene, getGroundY) {
   group.add(root);
 }
 
+// Ma Liu Shui interchange, LandsD 7-NE-22D. Cross sections are
+// [scene z, west x, east x, mPD]. Adjacent legs share their edge
+// vertices at the forks. Keep the main highway free below the span.
+const aboveStreet = mPD => .155 + (mPD-7.13)*SCALE;
+export const TATE_JOIN = aboveStreet(17.05)/SCALE;
+export const HOTEL_SLIP_JOIN = aboveStreet(10.25)/SCALE;
+
+function drawMaLiuShui(buffers, getGroundY) {
+  const { asphalt, skirt, white, curb } = buffers;
+  // The hospital circle has a fitted height. Blend to the observed
+  // retaining wall before reaching the hotel and the parking area.
+  const stem = [
+    [-42.2,76.3,82.3,7.13+(MEDICAL_CIRCLE_Y-.155)/SCALE],[-38,79,85.3,12.02],[-33.7,81.2,86.9,12.54],
+    [-29,83.25,88.86,12.97],[-23.5,84.65,89.98,13.13],[-18,85.15,90.37,13.23],
+    [-12.5,85.05,90.26,13.1],[0,83.45,88.71,13],[10,81.91,87.15,12.9],
+    [20,80.28,85.64,12.9],[30,79.02,84.21,13.2],[40,77.93,83.04,13.5],
+    [50.4,76.85,81.95,13.8],[61,75.6,81.7,14.35],[70,74.77,81.87,14.8],
+    [76,74.29,82.07,15.01],[82,73.7,82.43,15.31],
+  ];
+  const hotel = [
+    [82,73.7,78.34,15.31],[90,73.23,77.99,15.6],[100,71.76,76.51,15.5],
+    [110,69.99,74.74,15.3],[120,68.06,72.78,14.6],[130,66.13,70.95,14],
+    [140,64.17,68.91,13.4],[150,61.96,66.68,12.5],[160,59.93,64.45,11.8],
+    [170,58.27,62.39,10.9],[178.15,57.15,60.55,10.25],
+  ];
+  const west = [
+    [82,78.34,82.43,15.31],[90,78.1,81.9,15.44],[95,78.0,81.7,15.55],
+    [100,78.3,81.8,15.62],
+  ];
+  // The inland arm has two lanes. Its kerbs converge with the
+  // single-lane arm at the start of the three-lane span.
+  const east = [
+    [-54,116.78,120.96,6.98],[-44,111.15,116.04,6.98],[-34,106.44,111.64,6.98],
+    [-24,103.16,108.26,7.02],[-10,99.72,105.2,7.43],[0,97.7,103.3,8.06],
+    [10,95.6,101.4,8.68],[20,93.5,99.4,9.31],[35,90.4,96.6,10.22],
+    [50,87.3,93.8,11.21],[65,84.4,91.0,12.34],[80,83,89.2,13.89],
+    [82,82.83,88.95,14.09],[90,82.3,88.3,14.72],[95,82.1,88,15.06],
+    [100,81.8,87.7,15.62],
+  ];
+  const [[e,s],[e1,s1]]=TATE_APPROACHES[0];
+  const [x,z]=defaultSurveyToScene(e,s);
+  const k=8*SCALE/Math.hypot(e1-e,s1-s);
+  const joined = [
+    [100,78.3,87.7,15.62],[110,79.7,88.7,15.8],[120,81.4,89.7,16.11],
+    [130,84.0,92.3,16.55],[140,86.9,95.4,16.9,.45],[150,91.1,99.3,17,1.25],
+    [z,x-k*(s1-s),x+k*(s1-s),17.05,k*(e1-e)],
+  ];
+  function point([z,l,r,h,skew=0],t,dy=0) {
+    return [lerp(l,r,t),aboveStreet(h)+dy,z+skew*(1-2*t)];
+  }
+  function quad(buf,a,b,c,d) {
+    buf.quad(buf.vert(...a,0,0),buf.vert(...b,1,0),buf.vert(...c,1,1),buf.vert(...d,0,1));
+  }
+  function band(buf,a,b,l,r,h) {
+    quad(buf,point(a,l,h),point(a,r,h),point(b,r,h),point(b,l,h));
+  }
+  function segment(rows,bridgeStart=Infinity,lanes=1) {
+    for (let i=1;i<rows.length;i++) {
+      const a=rows[i-1], b=rows[i];
+      const bridge=a[0]>=bridgeStart;
+      band(asphalt,a,b,0,1,0);
+      if (bridge) band(skirt,a,b,0,1,-1.32);
+      // White lane dividers measured along the road, independent of
+      // the irregular spacing of the cross sections.
+      const pitch=5.5;
+      const sample = z => a.map((n,j)=>lerp(n,b[j],(z-a[0])/(b[0]-a[0])));
+      for(let z=Math.floor(a[0]/pitch)*pitch;z<b[0];z+=pitch) {
+        if(z+2.6<=a[0]) continue;
+        const start=sample(Math.max(z,a[0])), end=sample(Math.min(z+2.6,b[0]));
+        for(let j=1;j<lanes;j++) band(white,start,end,j/lanes-.008,j/lanes+.008,.028);
+      }
+      for(const side of [0,1]) {
+        // No transverse wall or paint across the two branch mouths.
+        const opening=(rows===east && a[0]<-34) || (a===stem[0]);
+        const nose=(rows===east && side===0 || rows===west && side===1) && a[0]>=95;
+        const [x,y,z]=point(a,side), [u,v,w]=point(b,side);
+        const bottom=bridge?y-1.32:getGroundY(x,z)-.4;
+        const end=bridge?v-1.32:getGroundY(u,w)-.4;
+        quad(skirt,[x,y,z],[u,v,w],[u,end,w],[x,bottom,z]);
+        if(opening || nose) continue;
+        const toward=side? -1:1;
+        const inner=side+toward*.04;
+        const high=.47;
+        quad(curb,point(a,side),point(b,side),point(b,side,high),point(a,side,high));
+        quad(curb,point(a,inner),point(b,inner),point(b,inner,high),point(a,inner,high));
+        band(curb,a,b,side,inner,high);
+        band(white,a,b,side+toward*.065,side+toward*.087,.025);
+      }
+    }
+  }
+  segment(stem.slice(0,13),Infinity,2);
+  segment(stem.slice(12));
+  segment(hotel);
+  segment(west,82);
+  segment(east,82,2);
+  segment(joined,100,3);
+  // Both lanes lead toward the roundabout. Separate them at the fork.
+  for(let i=13;i<stem.length;i++) {
+    const a=stem[i-1],b=stem[i];
+    const split = r => Math.max(0,(r[0]-50.4)/31.6)*.175;
+    for(const side of [-1,1]) {
+      const m=.5+side*(split(a)+.015), n=.5+side*(split(b)+.015);
+      quad(white,point(a,m-.009,.025),point(a,m+.009,.025),point(b,n+.009,.025),point(b,n-.009,.025));
+    }
+    for(let t=.25;t<1;t+=.5) {
+      const c=a.map((v,j)=>lerp(v,b[j],t)), d=split(c);
+      const tip=[c[0]-.82,...c.slice(1)];
+      for (const end of [.5-d,.5+d]) {
+        quad(white,point(c,end,.028),point(tip,.5,.028),point([tip[0]+.28,...tip.slice(1)],.5,.028),
+          point([c[0]+.28,...c.slice(1)],end,.028));
+      }
+    }
+  }
+  // The surveyed shafts sit beside the highway and in the central gap.
+  for(const [x,z,w,d,h] of [[83.7,106.13,1.6,1.22,15.68],[88.93,134.07,1.4,1.29,16.7],
+                           [96.92,153.56,1.5,1.28,17.02],[97.81,155.08,1.5,1.28,17.02]]) {
+    const base=getGroundY(x,z)-.35, top=aboveStreet(h)-1.05;
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+w*a/2,z+d*b/2]);
+    for(let i=0;i<4;i++) {
+      const [u,v]=corners[i], [r,s]=corners[(i+1)%4];
+      quad(skirt,[u,base,v],[u,top,v],[r,top,s],[r,base,s]);
+    }
+  }
+}
+
 function drawCarriageway(buffers, frames, half, opts) {
   const deckOf = (f) => f.deck;
   emitStrip(buffers.asphalt, frames, -half, half, deckOf, deckOf);
@@ -1321,6 +1436,9 @@ export function createCampusHighways(THREE, options) {
     }
   }
   for (const road of [coastal,inland]) for (const f of road) {
+    // Clear the station lawn across the full width of the two low
+    // carriageways, including the crossing below the interchange.
+    if (f.s>2370 && f.s<2780) f.deck = Math.max(f.deck,.14-.03*Math.max(0,2400-f.s));
     if (f.s>2738) f.deck = Math.max(f.deck, southernHighwayLevel(f.s)*SCALE);
   }
   drawCarriageway(buffers, coastal, toloHalf, { lanes: 3, edge: true });
@@ -1389,11 +1507,12 @@ export function createCampusHighways(THREE, options) {
     );
   });
 
+  drawMaLiuShui(buffers,getGroundY);
   for (const ramp of RAMPS) {
     const frames = prepareFrames(ramp.points, surveyToScene, getGroundY, 1.7, ramp.elevate ? 0.2 : 0.14, 5);
     if (frames.length < 2) continue;
-    if (ramp.id === 'tolo-sb-slip-science-park' || ramp.id === 'chak-cheung-west-approach') {
-      const joint = ramp.elevate ? frames.at(-1) : frames[0];
+    if (ramp.id === 'tolo-sb-slip-science-park') {
+      const joint = frames.at(-1);
       for (const f of frames) {
         const d = Math.hypot(f.x - joint.x, f.z - joint.z);
         f.deck = Math.max(f.deck, MEDICAL_CIRCLE_Y - 0.09 * d);
@@ -1407,9 +1526,6 @@ export function createCampusHighways(THREE, options) {
     }
     if (frames.some((f) => inStationCore(f.e, f.s) && f.deck > getGroundY(f.x, f.z) + 2.8)) {
       continue;
-    }
-    if (ramp.id === 'ma-liu-shui-loop') for (const f of frames) {
-      if (f.s>2738) f.deck = Math.max(f.deck, southernHighwayLevel(f.s)*SCALE);
     }
     const subways = ramp.id === 'tolo-nb-exit-chak-cheung' ? [2173, 2314.5] : null;
     if (subways) {

@@ -33,7 +33,34 @@ Indoor widths, finishes, level changes and precise door positions are schematic.
 
 The [MTR station layout](https://www.mtr.com.hk/archive/ch/services/layouts/uni.pdf) distinguishes the unpaid concourse from the platforms. The [station area map](https://www.mtr.com.hk/archive/ch/services/maps/uni.pdf), [aisle photo](https://commons.wikimedia.org/wiki/File:University_Station_aisle_2024_09_part1.jpg) and [Exit C photo](https://commons.wikimedia.org/wiki/File:University_Station_Exit_C_2025_04_part1.jpg) show the relationship to the covered approaches. The model follows [the mapped passage](https://www.openstreetmap.org/way/1228641962) across the railway. The pier offset, width and headroom are estimates for the interactive model.
 
-The [CUHK map](https://www.cuhk.edu.hk/english/images/campus/campus-map.pdf), [CYT exterior](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/135.jpg), [hotel exterior](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/136.jpg) and [Lands Department imagery](https://mapapi.geodata.gov.hk/) locate the forecourts. At the Hyatt the walk follows the curved drive to the lobby approach. The [service tunnel](https://www.openstreetmap.org/way/804319426) has no confirmed public walkway. These are exterior routes fitted to the model. Aerial photos do not establish access through a building.
+The [CUHK map](https://www.cuhk.edu.hk/english/images/campus/campus-map.pdf), [CYT exterior](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/135.jpg), [hotel exterior](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/136.jpg) and [Lands Department imagery](https://mapapi.geodata.gov.hk/) locate the forecourts.
+
+The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+shows the hotel driveway climbing from 7.13 to 15.31 metres above Hong Kong
+Principal Datum (mPD). The sections in `landmarks/hyatt-drive.js` use the
+inner and outer edges on sheet 7-NE-22D, tiles 6 and 11. The local scene
+height at the foot of the ramp is 0.155. Heights elsewhere on the driveway
+are relative to this joint at 0.55 scene units per metre. The [station-side photograph](https://commons.wikimedia.org/wiki/File:HK_STD_沙田_Sha_Tin_馬料水_Ma_Liu_Shui_澤祥街_Chak_Cheung_Street_中大_鄭裕彤樓_CUHK_Cheng_Yu_Tung_Building_facade_n_Hyatt_Regency_June_2025_R12S_09.jpg)
+shows the stone facing, palms and canopy. The front edge of the canopy
+rises from 22.06 to 22.81 mPD. The south garden is on two levels at 15.31 and
+11.98 mPD. The individual treads, railings, plants and garage details are estimates.
+
+[Hyatt's transport guide](https://www.hyatt.com/hyatt-regency/en-US/shahr-hyatt-regency-hong-kong-sha-tin/parking-and-transportation)
+describes access beneath the hotel from Exit B. The [3D pedestrian network](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637222018065_52265)
+separates the covered approach (links 150042027 and 150008836) from the
+pavement climbing the inner bend (150008864). The upper drop-off is the
+default arrival. The station option ends between the columns under the
+11.75 mPD soffit. The exact door is obscured. Keep the [service tunnel](https://www.openstreetmap.org/way/804319426)
+out of public directions.
+
+The road between the hotel and Tolo Highway is a separate part of the
+[Ma Liu Shui interchange](https://www.openstreetmap.org/way/435904526).
+The fork reaches about 15.3 mPD above the two through roads at roughly
+6.6 mPD. The hotel-side slip descends on an embankment. The other two
+arms meet on a deck spanning both carriageways. The cross sections in
+`campus-highways.js` follow the aerial and 3D surfaces on sheet 7-NE-22D.
+The north end blends into the existing hospital roundabout. The two
+southern ends meet the wider terrain model in `campus-foothills.js`.
 
 The [2026 forecourt photo](https://commons.wikimedia.org/wiki/File:UniversityStationPTI2026.jpg)
 and [view across the covered walk](https://commons.wikimedia.org/wiki/File:Ma_Liu_Shui_Public_Transport_Interchange.jpg)

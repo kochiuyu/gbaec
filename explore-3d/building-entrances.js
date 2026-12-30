@@ -123,7 +123,7 @@ const entrances = {
   131: 'Northeast approach to the greenhouse at the car park. Check research access',
   133: 'Approximate meeting point on the east side of the track, beside the modelled annex. Confirm field access and the room location',
   135: 'Glass lobby doors under the covered walkway from University Station',
-  136: 'North drop-off entrance',
+  136: 'Upper drop-off entrance via the hotel ramp',
   138: 'South row facing the track. Confirm the hut number before entering',
   139: 'North entrance on the Lee Shau Kee Building side',
   140: 'North entrance of the west wing',
@@ -401,6 +401,9 @@ for (const [id, label] of [[107, 'Block 1 · east'], [108, 'Block 2 · northeast
 }
 doors(129, 'South · covered bays',
   ['129-drive', 'Access drive', 'Approximate approach at the Water Sports Centre drive. Check entry at the gate', true]);
+doors(136, 'Upper level · hotel drop-off',
+  ['136-station', 'Station level · covered approach',
+    'Covered meeting point below the hotel, near University Station Exit B. Check the entrance on arrival', true]);
 doors(139, 'North entrance',
   [32, 'Via Lee Shau Kee', 'Lee Shau Kee west approach. Continue indoors via 2/F or 3/F', true]);
 doors(145, 'Southeast · main',

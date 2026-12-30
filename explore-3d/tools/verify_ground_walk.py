@@ -106,6 +106,16 @@ def verify_ground_walk(page, press, mobile):
           follow([[-15,-5],[-3.7,-5]],.06);
           follow([[-9.4,-14],[-11.38,-6],[-11,6]],.08,true);
           follow([[-9.4,-14],[-6.5,-6],[-2,2.5]],.08,true);
+          // The Hyatt drive rises above the lower approach. Check the
+          // paving through the bend and both ways down to the garden.
+          follow([2732,2733,2734,2735,2736,2737,2738,2739,2740,2741,2742,2743,
+                  2744,2745,2746,2747,2748,2749,955,956,957,958,959,893]
+            .map(i => surveyToScene(...nodes[i])),.13,true);
+          const garden = [[47,117.8],[40.8,119.45],[32.7,119.7],[28.95,119.72],[24.3,120.52],[24.3,125.85]];
+          follow([...garden,[40.7,125.85],[40.7,129.15],[24.9,129.15],[24.9,133.93],
+                  [30.55,133.93],[30.55,130.94],[46.5,130.94]],.13);
+          follow([...garden,[16.95,125.85],[16.95,133.95],[24.9,133.95],[24.9,130.1]],.13);
+          follow([[28.94,119.75],[23.6,120.4],[11.8,111.45]],.13);
           follow([[707,2489],[721.8,2492.3],[739,2498],[738.4,2523.5],
                   [736.2,2527],[731.2,2528.7],[719.8,2527.4],[700,2520.5]]
                  .map(point => surveyToScene(...point)),.09,true);
@@ -206,7 +216,8 @@ def verify_ground_walk(page, press, mobile):
             ].includes(link.id)).map(link => link.nodes),
             // CYT forecourt, public hotel approach and both Ho Tim doors.
             [2436,2437,3662,3661,940,939,938,4330,1877,1876,1875,1874,2438,3363],
-            [2796,2797,2798,2799,2800,2801,2802,2781,2803,2804,2805,2806,2807,2808,2809,2788],
+            [874,4334,4335,4336,4337,2788,4338,4339],
+            [4336,4340,4341,4342,4343,4344,4345,2796,2797,2798,2799,2800,2801,2802,2781,2803,2804,2805,2806,2807,2808,2809],
             [2804,2780], [4044,4272], [2482,4001],
             [795,796,797,2534,2533,2532],
             [1539,2054,2053,4004], [2052,2053], // Hang Seng Hall covered path
@@ -284,6 +295,32 @@ def verify_ground_walk(page, press, mobile):
           // retaining wall. Check the actual faces on both ferry paths.
           const {Raycaster,Vector3} = await import('three');
           const ray = new Raycaster();
+          // Check the two slip roads beside the Hyatt and the clear
+          // space above both Tolo carriageways below the joined span.
+          for (const [x,z,h] of [[78.3,60,14.3],[75.6,90,15.6],[67.5,135,13.7],
+                [80.4,90,15.44],[85.5,90,14.72],[85.2,124,16.3],[94,140,16.9]]) {
+            ray.set(new Vector3(x,16,z),new Vector3(0,-1,0));
+            const decks=ray.intersectObject(highwayFaces[1],false);
+            const expected=.155+(h-7.13)*.55;
+            if (!decks.length || Math.abs(decks[0].point.y-expected)>.15)
+              throw Error('Ma Liu Shui slip road grade at '+[x,z]);
+            if (z===124 || z===140) {
+              const bottom=ray.intersectObject(highwayFaces[0],false)[0];
+              if (!bottom || bottom.point.y-decks.at(-1).point.y<2.85)
+                throw Error('Missing clearance above Tolo Highway at '+[x,z]);
+            }
+          }
+          for (const x of [94.15,104.43]) for (const offset of [-3.45,0,3.45]) {
+            const direction = new Vector3(-.1925,0,1);
+            ray.far=88*direction.length();
+            direction.normalize();
+            for (const y of [.34,1.4,2.85]) {
+              ray.set(new Vector3(x+offset,y,80),direction);
+              if (ray.intersectObject(highwayFaces[0],false).length)
+                throw Error('Obstruction on Tolo Highway at '+[x,offset,y]);
+            }
+          }
+          ray.far=Infinity;
           for (const id of [255891650,558847076]) {
             ids.push(id);
             const path = links.find(link => link.id === id).nodes;

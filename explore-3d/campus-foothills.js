@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { openPenfoldWells, penfoldAccess, penfoldLift } from './penfold-tunnel.js';
 import { eastBankRise, eastPromenade, shaTinWalks } from './sha-tin.js';
-import { TATE_APPROACHES, southernHighwayLevel } from './campus-highways.js';
+import { TATE_APPROACHES, TATE_JOIN, HOTEL_SLIP_JOIN, southernHighwayLevel } from './campus-highways.js';
 
 const clamp = x => Math.min(1, Math.max(0, x));
 function noise(x, z) {
@@ -452,11 +452,14 @@ export function foothills(data, project, scale, shoreline) {
       else approach(path,width,eastGrade,2,true);
     }
     const eastEnd=roadIdx.length;
-    // Both ramps diverge from Tolo Highway. The northwest ends must
-    // share its low deck, then lift to span the local access road.
-    for (const path of TATE_APPROACHES) {
+    // The western span arrives above Tolo Highway. The eastern one
+    // still joins its coastal carriageway at road level.
+    for (const [i,path] of TATE_APPROACHES.entries()) {
       const start=path[0][1];
-      approach(path,16,(e,s)=>Math.max(height(e,s)+.42, .38+14.12*clamp((s-start)/207)),3);
+      const grade=s=>i===0
+        ? TATE_JOIN-.6*clamp((s-start)/56)+(15.1-TATE_JOIN)*clamp((s-start-56)/151)
+        : .38+14.12*clamp((s-start)/207);
+      approach(path,16,(e,s)=>Math.max(height(e,s)+.42,grade(s)),3);
     }
     // The first two lines meet the mapped through lanes. The last
     // line carries the narrower exit from the Ma Liu Shui interchange.
@@ -464,7 +467,8 @@ export function foothills(data, project, scale, shoreline) {
       height(e-6,s)+.45,height(e+6,s)+.45);
     approach([[786,2787],[780.9,2826.7],[765,2900]],12.9,highway,3);
     approach([[770,2780],[758,2843],[745.3,2900.6]],12.9,highway,3);
-    approach([[743,2762],[736,2858],[733,2900],[728,2951]],6.2,highway,1);
+    approach([[743,2762],[736,2858],[733,2900],[728,2951]],6.2,(e,s)=>
+      Math.max(HOTEL_SLIP_JOIN-.075*(s-2762),highway(e,s)),1);
     // The mainline continues beyond the detailed ramp geometry. Keep the
     // same edge markings through the bend and the merge on the river side.
     for(const section of data.roads) {

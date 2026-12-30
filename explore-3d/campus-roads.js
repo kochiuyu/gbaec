@@ -144,41 +144,11 @@ const STATION_TERMINUS_LOOP = [
   [606.2, 2497.2], [602.5, 2489.5], [600.5, 2483.6], [599.4, 2479.2],
   [600.1, 2471.0], [603.9, 2459.9], [607.7, 2456.0],
 ];
-const STATION_TO_CYT = [
-  [703.1, 2487.3], [706.3, 2495.4], [705.3, 2499.0], [701.0, 2515.1],
-  [700.3, 2520.5], [695.1, 2519.7], [693.2, 2521.7], [690.7, 2527.8],
-  [689.4, 2532.4], [690.2, 2538.1], [695.4, 2543.0],
-];
-const CYT_EAST_LOOP = [
-  [695.4, 2543.0], [710.0, 2544.3], [719.1, 2545.8], [727.6, 2549.6],
-  [735.3, 2556.6], [741.5, 2567.1], [743.0, 2573.2], [742.7, 2584.5],
-  [739.1, 2594.2], [732.9, 2598.7], [724.8, 2598.8], [718.4, 2593.0],
-  [713.3, 2580.8], [710.7, 2572.6],
-];
-const CYT_WEST_LOOP = [
-  [690.2, 2538.1], [683.2, 2541.2], [679.8, 2536.7], [674.4, 2535.0],
-  [668.5, 2537.1], [665.3, 2542.5], [665.3, 2545.7], [668.4, 2551.1],
-  [674.2, 2553.4], [680.0, 2551.5], [682.7, 2555.2],
-];
-// OSM way 804319426, the service loop on the north side of the Hyatt.
-// Several surveyed nodes fall inside the hotel ring, so those vertices are
-// held just outside the OSM building outline and the loop stays on the road.
-const HYATT_NORTH_DRIVE = [
-  [742.9, 2554.5], [734.2, 2562.9], [725.4, 2571.3], [722.0, 2576.7],
-  [719.7, 2583.1], [718.3, 2590.8], [715.7, 2595.7], [714.8, 2588.5],
-  [711.6, 2582.4], [706.4, 2576.2], [700.6, 2570.4], [694.8, 2565.2],
-  [689.2, 2560.6], [684.4, 2557.2], [682.7, 2555.2],
-];
-const HYATT_CENTRE = [723.31, 2660.93];
-const HYATT_SOUTH_DRIVE = [
-  [724.8, 2598.8], [724.6, 2605.2], [725.5, 2611.8], [731.7, 2639.7],
-  [732.0, 2647.7], [731.6, 2652], [730.3, 2655.45],
-];
 const CHAK_CHEUNG_MC_TURN = [
   [687.5, 2456.3], [689.1, 2451.2], [690.1, 2447.2],
 ];
 const TOLO_WEST_BUFFER = [
-  [812, 2368], [808, 2424], [802, 2488], [794, 2556], [786, 2628], [778, 2708],
+  [812, 2368], [808, 2424], [802, 2488], [787, 2556], [775, 2628], [762, 2708],
 ];
 
 function lerp(a, b, t) {
@@ -3212,7 +3182,7 @@ function emitRoundaboutIsland(buffers, frames, half, deckOf, circle, pattern) {
     prev = point;
   }
   // Only multi-lane roundabouts have a lane divider.
-  if (half >= 3.15 * SCALE && circle !== HYATT_CENTRE
+  if (half >= 3.15 * SCALE
       && circle !== SHAW_CENTRE && circle !== BIOTECHNOLOGY_CENTRE) {
     emitCentreDashes(buffers.white, frames, deckOf, half, 0.075, pattern);
   }
@@ -4696,10 +4666,6 @@ function emitPrecinctGround(buffers, getGroundY) {
   // grid opening and ran underneath the CYT lobby and Exit B.
 }
 
-function nearToloHighway(east, south) {
-  return east >= 778 && south >= 2360 && south <= 2720;
-}
-
 function lawnY(getGroundY, x, z) {
   return Math.max(0.012, getGroundY(x, z) + 0.045);
 }
@@ -4906,15 +4872,12 @@ function emitSurveyRect(buf, getGroundY, east, south, halfE, halfS, yLift, yaw =
   buf.quad(ids[0], ids[1], ids[2], ids[3]);
 }
 
-// One continuous service spine replaces the intersecting station bay loops,
-// CYT west loop and the two competing Hyatt return lanes. The eastern station
-// spur and hotel entrance meet this spine once each, as unmarked T arms.
+// Continue as far as the hotel fork. The Hyatt landmark supplies the
+// rising drive, the elevated turning heads and the lower service portal.
 const INTERCHANGE_SPINE = [
   ...STATION_TERMINUS_NORTH.slice(0, 11),
   [707.0, 2489.0], [705.3, 2499.0], [701.0, 2515.1],
-  [699.0, 2524.0], [698.0, 2534.0],
-  ...CYT_EAST_LOOP.slice(0, 11),
-  ...HYATT_SOUTH_DRIVE.slice(1),
+  [700.3, 2520.5], [695.1, 2519.7], [693.2, 2521.7], [690.7, 2527.8],
 ];
 const INTERCHANGE_EAST_ARM = [
   // Return along the south side of the service yard (way 185266995).
@@ -4922,13 +4885,7 @@ const INTERCHANGE_EAST_ARM = [
   [739.1, 2497.3], [740.3, 2500.8], [738.4, 2523.5], [736.2, 2527],
   [731.2, 2528.7], [719.8, 2527.4], [710.8, 2525], [704.9, 2523.5], [699.85, 2520.5],
 ];
-const HYATT_ENTRANCE_ARM = [
-  // Join the east loop at its actual knot. Follow the curved facade
-  // outside the entrance canopy, preserving the CYT pedestrian apron.
-  [724.8, 2598.8], [721.6, 2593.6], [717.0, 2585.6],
-  [710.6, 2576.9], [704.6, 2568.7], [698.3, 2561.3], [691.5, 2556.5],
-];
-const INTERCHANGE_JUNCTIONS = [INTERCHANGE_EAST_ARM.at(-1), [707.0, 2489.0], [724.8, 2598.8], HYATT_SOUTH_DRIVE.at(-1)];
+const INTERCHANGE_JUNCTIONS = [INTERCHANGE_EAST_ARM.at(-1), [707.0, 2489.0]];
 
 function drawChakRoad(group, buffers, getGroundY, points, half = 2.55, service = false) {
   const spacing = service ? 1.2 : 3.0;
@@ -4960,25 +4917,6 @@ function drawChakRoad(group, buffers, getGroundY, points, half = 2.55, service =
     }
   }
   return runs;
-}
-
-// The hotel access ends on the northeast side of a planted island.
-// Lands Department imagery gives an outer radius of about 12 m.
-function addHyattTurn(buffers, getGroundY) {
-  const [e, s] = HYATT_CENTRE;
-  const radius = 8.9, width = 3.45;
-  if (inRoadKeepClear(e, s, radius + width) || buffers.inBuilding(e, s, radius + width)) return;
-  const frames = framesFromSurvey(Array.from({ length: 49 }, (_, i) => {
-    const a = (i % 48) * Math.PI / 24;
-    return [e + radius * Math.cos(a), s + radius * Math.sin(a)];
-  }));
-  for (const f of frames) {
-    f.nx = (e - f.e) / radius;
-    f.nz = (s - f.s) / radius;
-  }
-  buildRoad(buffers, frames, getGroundY, {
-    half: width * SCALE, circle: HYATT_CENTRE, deckLift: 0.045,
-  });
 }
 
 function addStreetTree(group, getGroundY, east, south, scale = 1, palm = false) {
@@ -5114,8 +5052,6 @@ function addStationInterchange(group, buffers, getGroundY) {
   // stack independent marked roads on each individual bay or return loop.
   drawChakRoad(group, buffers, getGroundY, INTERCHANGE_SPINE, 2.05, true);
   drawChakRoad(group, buffers, getGroundY, INTERCHANGE_EAST_ARM, 1.75, true);
-  drawChakRoad(group, buffers, getGroundY, HYATT_ENTRANCE_ARM, 1.75, true);
-  addHyattTurn(buffers, getGroundY);
 
   const medianPts = [
     [628, 2462, 2.8, 1.15, 0.2],
@@ -5123,8 +5059,6 @@ function addStationInterchange(group, buffers, getGroundY) {
     [742, 2500, 3.8, 1.3, 0.14],
     [652, 2448, 2.4, 1.5, 0.1],
     [598, 2468, 2.5, 1.2, 0.3],
-    [690, 2536, 3.2, 1.2, -0.2],
-    [730, 2588, 2.8, 1.15, 0.4],
     [618, 2504, 3.4, 1.4, 0.12],
     [654, 2518, 3.6, 1.35, -0.08],
     [712, 2462, 3.1, 1.25, 0.22],
@@ -5132,7 +5066,7 @@ function addStationInterchange(group, buffers, getGroundY) {
     [584, 2528, 2.8, 1.3, 0.1],
     [776, 2442, 3.2, 1.25, -0.16],
   ];
-  const serviceLines = [INTERCHANGE_SPINE, INTERCHANGE_EAST_ARM, HYATT_ENTRANCE_ARM];
+  const serviceLines = [INTERCHANGE_SPINE, INTERCHANGE_EAST_ARM];
   for (const [east, south, hl, hw, yaw] of medianPts) {
     const reach = Math.hypot(hl + 0.18, hw + 0.18) / SCALE;
     if (roadFixtureBlocked(group, east, south, reach)
@@ -5145,7 +5079,7 @@ function addStationInterchange(group, buffers, getGroundY) {
 
   const trees = [
     [618, 2492, 1.0, false], [646, 2504, 1.05, true], [678, 2518, 0.98, false],
-    [710, 2532, 1.08, true], [742, 2548, 1.0, false], [770, 2520, 1.12, true],
+    [770, 2520, 1.12, true],
     [784, 2488, 0.95, false], [792, 2448, 1.04, true], [786, 2408, 0.96, false],
     [760, 2388, 1.02, false], [724, 2468, 0.9, true], [688, 2456, 1.0, false],
     [650, 2438, 0.94, true], [572, 2460, 1.06, false], [556, 2428, 0.98, true],
@@ -5156,12 +5090,15 @@ function addStationInterchange(group, buffers, getGroundY) {
     [664, 2568, 1.0, false], [700, 2608, 1.04, true], [742, 2628, 0.96, false],
     [622, 2496, 1.12, true], [650, 2498, 1.08, false], [608, 2516, 1.04, true],
     [658, 2526, 1.0, false], [694, 2428, 1.06, true], [718, 2422, 0.98, false],
-    [736, 2558, 1.1, true], [768, 2596, 1.02, false], [676, 2618, 1.08, true],
+    [768, 2596, 1.02, false], [676, 2618, 1.08, true],
     [590, 2544, 1.0, false], [812, 2480, 1.12, true], [816, 2588, 1.04, false],
   ];
   for (const [east, south, sc, palm] of trees) {
     if (inBuildingPad(east, south) || inRoadKeepClear(east, south, 1.5)
       || nearSurveyRoads(east, south, serviceLines, 4.5)) continue;
+    // The original roadside trees ran straight through the deck of
+    // the Ma Liu Shui fork. Plant the hotel side along its curve below.
+    if (east>760 && south>=2380 && south<=2708) continue;
     addStreetTree(group, getGroundY, east, south, sc, palm);
   }
 
@@ -5172,9 +5109,12 @@ function addStationInterchange(group, buffers, getGroundY) {
     emitStrip(buffers.lawn, bufferFrames, -7.4, 5.2, vergeY, vergeY, 0, 1);
     emitStrip(buffers.verge, bufferFrames, -4.2, -1.4, (f) => vergeY(f) + 0.03, (f) => vergeY(f) + 0.03, 0, 1);
   }
-  for (let south = 2380; south <= 2696; south += 18) {
-    const east = 798 - (south - 2380) * 0.045;
-    if (nearToloHighway(east, south)) addStreetTree(group, getGroundY, east, south, 1.05, south % 36 === 0);
+  // Keep the denser belt of trees west of the viaduct. The hotel
+  // landmark fills the gap beside the driveway and the south garden.
+  for (const [e,s] of [[777,2404],[784,2418],[783,2429],[780,2442],[779,2456],
+    [777,2467],[771,2478],[770,2490],[764,2506],[763,2522],[762,2533],
+    [747,2677],[744,2689],[741,2700],[739,2711]]) {
+    addStreetTree(group, getGroundY, e, s, 1.2, false);
   }
 }
 
@@ -5339,7 +5279,9 @@ export function* createCampusRoadsSteps(THREE, options) {
       roughness: 0.78,
       side: THREE.DoubleSide,
       polygonOffset: true,
-      polygonOffsetFactor: -1,
+      // Keep the backing tiles behind the short-stay bays. A full
+      // slope offset pulls the plaza through asphalt at oblique angles.
+      polygonOffsetFactor: 0,
       polygonOffsetUnits: -1,
     }),
     warmGranite: new THREE.MeshStandardMaterial({

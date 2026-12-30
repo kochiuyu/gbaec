@@ -125,9 +125,9 @@ export function indexLandings(group, surfaces) {
   group.updateWorldMatrix(true, true);
   group.traverse(obj => {
     if (!obj.userData.walkDeck) return;
-    // A graded apron uses a subdivided plane. Preserve its vertex heights
+    // Graded aprons use planes or custom triangles. Preserve their heights
     // instead of inferring a level top from the dimensions of a box.
-    if (obj.geometry.type==='PlaneGeometry') {
+    if (obj.geometry.type==='PlaneGeometry' || obj.geometry.type==='BufferGeometry') {
       surfaces.add(obj.geometry.clone().applyMatrix4(obj.matrixWorld),obj.userData.walkDeck);
       return;
     }

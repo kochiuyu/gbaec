@@ -373,19 +373,6 @@ def attach(positions, graph):
     # known, fit the forecourt and covered walk to the rendered kerbs.
     fit_interchange(positions, graph)
 
-    # Way 804319426 is the Hyatt service tunnel. Route the public walk
-    # along the hotel side of the curved entrance drive, with a junction
-    # to the existing lobby approach, clear of the hotel wall.
-    positions.update({
-        '7523272032': (736.5, 2562.9), '7056673184': (740, 2570),
-        '7056673179': (740.5, 2576.6),
-        '7056673178': (740.5, 2585), '7056673176': (737.4, 2592.2),
-        '7056673181': (731.6, 2596.9), '7056673183': (725.7, 2596.6),
-        '7056673182': (719.0, 2589.5), '7056694185': (712.9, 2585.4),
-        '7056694187': (707.6, 2578.3), '7056694190': (701.4, 2570.4),
-        '7056673172': (695.9, 2563.8), '7056673175': (692.7, 2560.9),
-        '7056673177': (689.4, 2558.5), '7056673180': (686.1, 2554.6),
-    })
     graph.add_edge('7056694187', terminals['place-136'], label='')
     # Reuse the real platform nodes, including the correct side of the road.
     for meeting, stop in [('99-shuttle', 'chan'), ('99-minibus', 'paid-chan'),
@@ -479,6 +466,49 @@ def fit_interchange(positions, graph):
     graph.add_edge('6769203067', '11412760140', label='')
 
 
+def fit_hyatt(result):
+    # Preserve the graph indices shared with the architectural landings.
+    # Way 804319426 is a lower service tunnel. The two portals cannot
+    # connect directly to the upper walk. Join the latter on the ramp.
+    edges = result['edges']
+    portals = {(2793, 2796), (2788, 2809)}
+    edges[:] = [e for e in edges if tuple(sorted(e[:2])) not in portals]
+    def point(x, z):
+        return [round(636 + x/.55, 2), round(2529 + (z-50)/.55, 2)]
+
+    # Keep the public walk just inside the kerb on the surveyed ramp.
+    nodes = result['nodes']
+    for i, (x, z) in {
+        2796: (54.42, 68.95), 2797: (55.94, 73.31), 2798: (56.09, 77.3),
+        2799: (55.43, 81.12), 2800: (53.76, 84.49), 2801: (51.9, 85.94),
+        2802: (49.2, 85.86), 2781: (45.65, 83.58), 2803: (42.3, 80.35),
+        2804: (39.38, 77.12), 2805: (36.15, 72.81), 2806: (33, 69.53),
+        2807: (30, 66.85), 2808: (28, 65.9), 2809: (27.92, 63.95),
+    }.items():
+        nodes[i] = point(x, z)
+
+    # 150008836, 150042027 and 150008863 branch from the station path
+    # at street level. The covered meeting point is under the upper drive.
+    def route(start, *via):
+        for item in via:
+            if isinstance(item, int):
+                target = item
+            else:
+                target = len(nodes)
+                nodes.append(point(*item))
+            edges.append([start, target, 0])
+            start = target
+        return start
+
+    fork = route(874, (25.24, 51.09), (25.51, 52.91), (26.81, 60.01))
+    result['access']['place-136-station'] = route(
+        fork, (25.71, 62.03), 2788, (23.42, 64.37), (20.73, 65.13))
+    # 150008864 is the separate climb. Neither end of the service tunnel
+    # is a vertical connection to it.
+    route(fork, (32.4, 60.21), (40.7, 60.99), (43.71, 61.36), (46.7, 62.4),
+          (49.28, 63.93), (52.04, 66.68), 2796)
+
+
 def bake(path):
     positions, graph = network(ET.parse(path))
     terminals = attach(positions, graph)
@@ -514,6 +544,7 @@ def bake(path):
             if n in ids:
                 result['edges'].append([ids[n], ids[turn], names.index(data['label'])])
     architecture_doors(result)
+    fit_hyatt(result)
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 

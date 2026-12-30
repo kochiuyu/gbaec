@@ -2,7 +2,7 @@
  * Layouts share the terrain masks so the same terrace is used at eye level. */
 import * as THREE from 'three';
 import { COURT_BANKS, surveyToScene } from './campus.js';
-import { campusRecreation } from './campus-recreation.js?fields=2';
+import { campusRecreation } from './campus-recreation.js?fields=3';
 
 const red=0xb75745, green=0x519072, white=0xf7f5e9, dark=0x375f51, net=0x355457;
 export function campusCourts(campus,lower) {

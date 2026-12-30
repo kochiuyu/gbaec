@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
 import { createSurfaces } from '../campus-surfaces.js';
 import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
+import { hyattDrive } from '../landmarks/hyatt-drive.js';
 import { placeId } from '../building-planner.js';
 import { entranceChoices } from '../building-entrances.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
-import { NA_UC_EXCLUSIONS, sceneToSurvey } from '../landmarks/na-uc-colleges.js';
+import { NA_UC_EXCLUSIONS, sceneToSurvey, surveyToScene } from '../landmarks/na-uc-colleges.js';
 import harbour from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
 import paths from '../data/cuhk-pedestrian.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
@@ -19,7 +20,8 @@ for (const route of [
   [2851,3656,3657,3658,973,945,951,940,3661,3662,2437],
   [973,972,971,2853,964], [945,944,2854,873], [951,950,949,1877],
   [3361,3362], [2437,3662,3661,940,939,938,4330,1877,1876,1875,1874,2438,3363],
-  [2796,2797,2798,2799,2800,2801,2802,2781,2803,2804,2805,2806,2807,2808,2809,2788],
+  [874,4334,4335,4336,4337,2788,4338,4339],
+  [4336,4340,4341,4342,4343,4344,4345,2796,2797,2798,2799,2800,2801,2802,2781,2803,2804,2805,2806,2807,2808,2809],
   [2804,graph.access['place-136']],
 ]) {
   for (let i=1; i<route.length; i++) {
@@ -27,7 +29,22 @@ for (const route of [
     assert(edges.has([Math.min(a,b),Math.max(a,b)].join('/')));
   }
 }
+assert(!edges.has('2788/2809') && !edges.has('2793/2796'));
 assert(!edges.has('1877/3662') && !edges.has('2437/2438'));
+// Centreline samples from the Lands Department 3D Visualisation Map.
+// A flat replacement or a second road under the ramp must fail here.
+const hotel = createSurfaces(() => -.18);
+indexLandings(hyattDrive(THREE),hotel);
+for (const [i,metres] of [
+  [2732,7.13],[2733,8.55],[2735,9.51],[2737,10.69],[2739,11.74],
+  [2741,12.87],[2742,13.30],[2744,14.79],[2746,15.309],[955,15.309],
+  [958,15.309],[2780,15.309],[2788,7.13],[4339,7.13],
+]) {
+  const [x,z] = surveyToScene(...graph.nodes[i]);
+  const y = .155 + (metres-7.13)*.55;
+  assert(Math.abs(hotel.height(x,z)-y)<.12, 'Hyatt level at '+i);
+  if (metres > 8) assert(!Number.isFinite(hotel.height(x,z,.4,'campus-roads')), 'Duplicate lane at '+i);
+}
 const seen = new Set();
 for (const link of paths.links) {
   if (!link.nodes) {
