@@ -71,6 +71,12 @@ geocoding request is needed when viewing it.
   are separate from the two service buildings by the cycle gate.
   Roof pitches, furniture, planting and trail sections under trees are
   estimates. The paving colours distinguish surfaces in the model.
+* At the [Spiral Lookout Tower](?view=lookout-tower), follow the timber
+  approach around the turn onto the ramp. The [2017 approach](https://commons.wikimedia.org/wiki/File:Tai_Po_Waterfront_Park_Spiral_lookout_tower_view_2017.jpg)
+  shows transverse boards, paired brown uprights, pale crossbars and stays.
+  The [view into the tower](https://commons.wikimedia.org/wiki/File:Tai_Po_Waterfront_Park_Spiral_lookout_tower_view1_2017.jpg)
+  shows the horizontal handrails on the spiral. The mesh infill is
+  simplified. Ground view uses the outer ramp to the observation deck.
 * Compare road widths, medians and turning areas with the aerial view
   from Yuen Shin Road to Dai King Street. Merge asphalt outlines before
   clipping lane markings at junctions. Widths and paint are approximate.
@@ -85,6 +91,17 @@ The model stops there because current access is uncertain. The
 [steps](https://commons.wikimedia.org/wiki/File:Yuen_Shin_Park_Area_D.jpg)
 and [aerial view](https://commons.wikimedia.org/wiki/File:Kwong_Fuk_Estate_overview_2017.jpg)
 show the landings, paired palms, cream walls, centre rail and circular walk.
+The photograph of the grille dates from 2009. The park's published hours
+do not establish whether visitors can climb the separate tower stair.
+
+The July 2021 [entrance](https://commons.wikimedia.org/wiki/File:HK_大埔_Tai_Po_完善公園_Yuen_Shin_Park_July_2021_S64_001.jpg)
+and [approach](https://commons.wikimedia.org/wiki/File:HK_大埔_Tai_Po_完善公園_Yuen_Shin_Park_July_2021_S64_005.jpg)
+show the shallow threshold, curved apron, contrasting nosings on the right,
+silver centre tubes and side rails. Compare the textured surfaces on
+7-NW-10A-6 and 7-NW-10A-7. The two halves of the main stair share a
+crossing with the green path midway up. Ground view can switch sides there.
+Across the river, 7-NW-10A-17 shows the narrow diagonal approach curving
+towards the lower path, with a lamp near (−2825.7, −1476.2).
 
 The lower garden path connects by steps to the riverside pavement under
 Yuen Shin Road. Walk east to the park crossing, or use **Yuen Shin Road
@@ -192,7 +209,10 @@ to OpenStreetMap.
   follow routes 160019517, 160019838 and 160019504. On the middle
   return, 160023754 descends from 6 m to the lower landing beside
   the lift. Individual risers, doors and tapers back onto the 4.12 m
-  town mesh are approximations.
+  town mesh are approximations. The textured model on 7-NW-9B-7 shows
+  the covered returns. Each bend now has a level landing with a continuous
+  outside railing. The stair railing finish follows the visible portion
+  of the main deck. The roofs obscure the individual uprights.
 * Check the [covered passage](https://commons.wikimedia.org/wiki/File:HK_Tai_Po_footbridge_Lam_Tsuen_River_night_July_2021_SS2.jpg)
   and [river piers](https://commons.wikimedia.org/wiki/File:Tai_Po_Central,_Hong_Kong.jpg)
   for colours, posts, lighting and framing. Exposed roof returns on

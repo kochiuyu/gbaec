@@ -148,7 +148,7 @@ export function foothills(data, project, scale, shoreline) {
     return Math.max(0,y/scale);
   }
 
-  const walks=[], belowGround=new Set();
+  const walks=[], guards=[], belowGround=new Set();
   function* populate(root) {
     const district = new THREE.Group();
     district.name='kau-to-and-fo-tan';
@@ -343,12 +343,13 @@ export function foothills(data, project, scale, shoreline) {
       walks.push([b,a,c,d].map(([x,h,z])=>[x,z,h]));
     };
     shaTinSports(height(165,3920),cell,quad,paving);
-    shaTinWalks({quad,paving,cell,bankLevel});
+    const guard=(a,b,r)=>guards.push([a,b,r]);
+    shaTinWalks({quad,paving,cell,bankLevel,guard});
     const covered=(...args)=>{
       paving(...args);
       belowGround.add(walks.at(-1));
     };
-    penfoldAccess({cell,quad,paving,covered});
+    penfoldAccess({cell,quad,paving,covered,guard});
     stableBank(cell(-29,4490),quad);
 
     // Tate’s Cairn Highway, Sha Tin Road and Fo Tan Road.
@@ -556,7 +557,7 @@ export function foothills(data, project, scale, shoreline) {
     const bank=bankLevel(s,1), deck=eastPromenade(s,bankLevel);
     return Math.max(base,bank+(deck-bank)*clamp((28-r)/3));
   }
-  return {geometry,height:cameraHeight,populate,walks,belowGround,penfoldLift};
+  return {geometry,height:cameraHeight,populate,walks,guards,belowGround,penfoldLift};
 }
 
 // The far side of the Sha Tin valley is visible behind the lower campus.
@@ -868,7 +869,7 @@ function shaTinSports(base, cell, quad, paving) {
     [[298,3972],[314,3965],[327,3975]],
     [[197,4013],[208,4040],[224,4048]],
     [[250,4028],[238,4046],[224,4048],[215,4053],[209,4066],[187,4050],[179,4052],[172,4066],
-      [174,4090],[162,4128],[147,4148],[119,4161],[95,4157],[54,4132],[56,4112],[40,4075],[46.02,4060.19]],
+      [174,4090],[162,4128],[147,4148],[119,4161],[95,4157],[54,4132],[56,4112],[40,4075],[47.59,4065.5],[49.46,4063.07]],
     [[56,4112],[72,4120],[76,4133],[74,4145]],
     [[72,4120],[78,4096],[102,4114],[124,4119],[137,4120],[169,4107]],
     [[137,4120],[129,4140],[149,4146]],[[144,4083],[182,4091]],[[103,4074],[83,4070],[45,4087]],

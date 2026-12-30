@@ -34,11 +34,13 @@
       "./ma-on-shan-sports.js": "./ma-on-shan-sports.js?sports=2",
       "./ma-on-shan-recreation.js": "./ma-on-shan-recreation.js?park=1",
       "./ma-on-shan-streets.js": "./ma-on-shan-streets.js?detail=1",
-      "./sha-tin.js": "./sha-tin.js?levels=2",
-      "./tai-po-centre.js": "./tai-po-centre.js?levels=1",
-      "./tolo-districts.js": "./tolo-districts.js?district=5",
+      "./sha-tin.js": "./sha-tin.js?levels=3",
+      "./tai-po-centre.js": "./tai-po-centre.js?levels=2",
+      "./tolo-districts.js": "./tolo-districts.js?district=6",
       "./data/tolo-districts.json": "./data/tolo-districts.json?district=3",
-      "./tolo-harbour.js": "./tolo-harbour.js?park=13",
+      "./penfold-tunnel.js": "./penfold-tunnel.js?rails=1",
+      "./yuen-shin.js": "./yuen-shin.js?steps=1",
+      "./tolo-harbour.js": "./tolo-harbour.js?park=14",
       "./harbour-views.js": "./harbour-views.js?park=14",
       "./data/tolo-harbour.json": "./data/tolo-harbour.json?park=4",
       "./data/ma-on-shan-town.json": "./data/ma-on-shan-town.json?estates=2",
@@ -81,7 +83,7 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=37">
+  <link rel="modulepreload" href="./explore.js?art=38">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=5">
   <link rel="modulepreload" href="./campus-roads.js?roads=22">
   <link rel="modulepreload" href="./campus.js?hill=10">
@@ -415,7 +417,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=37').catch(error => {
+    import('./explore.js?art=38').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

@@ -69,14 +69,7 @@ function walk(deck,index,line,w,colour=sand) {
       const h=a+(b-a)*j/n, prev=a+(b-a)*(j-1)/n;
       const l=at(left,(j-1)/n,steps?h:prev), r=at(right,(j-1)/n,steps?h:prev);
       const quad=[l,r,at(right,j/n,h),at(left,j/n,h)];
-      if(w>2) {
-        // Centreline snapping on these wide flights otherwise puts
-        // Ground view directly on the handrail.
-        const mid=(u,v)=>u.map((x,k)=>(x+v[k])/2);
-        const m=mid(l,r), end=mid(quad[2],quad[3]);
-        index([l,m,end,quad[3]],true,!!steps);
-        index([m,r,quad[2],end],true,!!steps);
-      } else index(quad,true,!!steps);
+      index(quad,true,!!steps);
       deck.face(quad,0,steps && j%2?chalk:colour);
       if(steps) deck.panel(l,r,prev-h,0,stone);
       const low=Math.min(3.9,h-.2)-Math.max(prev,h);
@@ -97,7 +90,7 @@ export function riverEdge(x,z,h) {
   return [x,h,z];
 }
 
-export function riversideBank(deck,ring,river,level,index) {
+export function riversideBank(deck,ring,river,level,index,beam,guard) {
   // Open the north wall at the foot of the staircase. Leave the sloping
   // verge behind it intact. Only the southern edge needs a wider shelf.
   const wall=ring.map(([x,z])=>{
@@ -125,27 +118,117 @@ export function riversideBank(deck,ring,river,level,index) {
   // Miter the bottom turn together so there is no hairline crack
   // between the foot of the descent and the riverside pavement.
   walk(deck,index,[[-2880,-1605,level(-2880)],...riverside],.98);
-  walk(deck,index,[[-2883.8,-1620.6,4.6],[-2880,-1612.58,4.06,5]],1.25);
-  walk(deck,index,[[-2880,-1612.58,4.06],[-2878.63,-1610.05,3.49,4],
-    [-2879.1,-1607.5,2.54,6],[-2880,-1605,level(-2880)],[-2880.2,-1604.35,level(-2880.2)]],1.19);
+  const descent=[[-2883.8,-1620.6,4.6],[-2880,-1612.58,4.06,5],
+    [-2878.63,-1610.05,3.49,4],[-2879.1,-1607.5,2.54,6],
+    [-2880,-1605,level(-2880)],[-2880.2,-1604.35,level(-2880.2)]];
+  walk(deck,index,descent,1.19);
+  bankRails(beam,guard,descent.slice(0,4));
   // Continue around the inside of the north bend and cross to the park.
   walk(deck,index,[[-2770.4,-1601,4.47],[-2769.4,-1599.1,4.4],
     [-2774.8,-1589.18,4.24],[-2779.77,-1581.79,4.28]],1.18);
   walk(deck,index,[[-2774.8,-1589.18,4.24],[-2769.9,-1586.2,4.21]],1.16);
   // Link the bridge to the existing lower pavement beyond the trees on
   // the south bank. The steps must meet the balcony outside the railing.
-  walk(deck,index,[[-2833,-1461.7,6.55],[-2827.7,-1462.3,6.51],[-2824.7,-1469.3,6.3]],1.16);
-  walk(deck,index,[[-2824.7,-1469.3,6.3],[-2818.6,-1483.8,4.12,15]],1.16);
+  const south=[[-2833,-1461.7,6.55],[-2827.7,-1462.3,6.51],
+    [-2827.2,-1464.8,6.5],[-2825.9,-1468,6.3],[-2824.3,-1472.1,5.74,4],
+    [-2822.6,-1475.9,5.15,4],[-2821,-1479.9,4.56,4],[-2819.1,-1482.8,4.12,3],
+    [-2818.6,-1483.8,4.12]];
+  walk(deck,index,south,1.02);
+  bankRails(beam,guard,south.slice(1,-1),.93);
+  beam([-2825.7,3.96,-1476.2],[-2825.7,8.33,-1476.2],.12,steel);
+  beam([-2825.7,8.33,-1476.2],[-2825.1,8.33,-1476],.28,chalk);
 }
 
-// The four successive flights share a landing with the spiral halfway up.
-// Leave both landings open to crossing walkers and the arched entry clear.
+function rail(beam,guard,a,b,width=.06,colour=steel) {
+  guard(a,b);
+  const at=(t,h)=>[a[0]+t*(b[0]-a[0]),a[2]+t*(b[2]-a[2])+h,a[1]+t*(b[1]-a[1])];
+  beam(at(0,1.04),at(1,1.04),width,colour);
+  const count=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/1.65);
+  for(let i=0;i<=count;i++) beam(at(i/count,-.14),at(i/count,1.04),width,colour);
+}
+
+function bankRails(beam,guard,line,r=1.05) {
+  for(const side of [-1,1]) {
+    const edge=offset(line,side*r).map(([x,z],i)=>[x,z,line[i][2]]);
+    for(let i=1;i<edge.length;i++) rail(beam,guard,edge[i-1],edge[i]);
+  }
+}
+
+// East, south, tread level, risers, half width, bow of the nosing.
+// The threshold and lower apron flare out to the green approach. Let the
+// spiral cross between the second and third main flights.
 const stair=[
-  [-2962.5,-1697.4,4.12],[-2954,-1695.05,4.44],[-2948.06,-1693.1,6.32,12],
-  [-2943.5,-1691.54,6.66],[-2938.55,-1689.84,8.59,12],[-2935.9,-1689.5,8.8],
-  [-2932.72,-1687.88,9.03],[-2927.87,-1686.08,11.14,13],[-2924.27,-1684.79,11.49],
-  [-2919.42,-1682.79,13.69,14],[-2917.84,-1682.15,13.82],
+  [-2962.5,-1697.4,4.12,0,3.8],[-2960.9,-1696.96,4.12,0,3.8],
+  [-2960.36,-1696.81,4.24,1,3.8],[-2958.1,-1696.18,4.24,0,3.8,.36],
+  [-2955.3,-1695.41,4.68,3,2.5,.18],[-2954,-1695.05,4.71,0,2.1],
+  [-2948.06,-1693.1,6.32,11,2.1],[-2943.5,-1691.54,6.66,0,2.1],
+  [-2938.55,-1689.84,8.59,12,2.1],[-2935.9,-1689.5,8.8,0,2.95],
+  [-2932.72,-1687.88,9.03,0,2.1],[-2927.87,-1686.08,11.14,13,2.1],
+  [-2924.27,-1684.79,11.49,0,2.1],[-2919.42,-1682.79,13.69,14,2.1],
+  [-2917.84,-1682.15,13.82,0,2.1],
 ];
+
+function mainStairs(deck,beam,index,guard) {
+  const silver=0xbcc6c6, dark=0x5f625a;
+  const normals=offset(stair,1).map(([x,z],i)=>[x-stair[i][0],z-stair[i][1]]);
+  function point(i,u) {
+    const [x,z,h,,w,bow=0]=stair[i], [nx,nz]=normals[i];
+    const inset=bow*(1-u*u);
+    return [x+nx*w*u+nz*inset,z+nz*w*u-nx*inset,h];
+  }
+  for(let i=1;i<stair.length;i++) {
+    const a=stair[i-1], b=stair[i], n=b[3]||1;
+    const at=(t,u,h)=>{
+      const p=point(i-1,u),q=point(i,u);
+      return [p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1]),h??(a[2]+t*(b[2]-a[2]))];
+    };
+    const segments=a[5]||b[5] ? 10 : 2;
+    for(let j=0;j<n;j++) {
+      const t=j/n, v=(j+1)/n, base=at(t,0)[2], h=at(v,0)[2];
+      for(let k=0;k<segments;k++) {
+        const u=2*k/segments-1, w=2*(k+1)/segments-1;
+        const front=b[3]?h:base, l=at(t,u,front), r=at(t,w,front);
+        const tile=[l,r,at(v,w),at(v,u)];
+        deck.face(tile,0,i===1?0x60b59d:j%2?0xe6dbc3:0xede3ce);
+        // Snap to either half of the stair, clear of the divider.
+        index(tile,true,!!b[3]);
+        if(b[3]) {
+          deck.panel(l,r,base-h,0,stone);
+          if(i>=6 && w<=0) deck.face([l,r,at(t+.14/n,w,h),at(t+.14/n,u,h)],.009,0xdca03b);
+        }
+        if(k===0) deck.panel(l,tile[3],3.85-h,0,stone);
+        if(k===segments-1) deck.panel(r,tile[2],3.85-h,0,stone);
+      }
+    }
+    // Short contrasting ribs on the two stone landings follow the
+    // curve of the next riser. They sit flush with the walking surface.
+    if(i===3 || i===5) {
+      for(let j=0;j<64;j++) {
+        const t=.88, u=(j-32)/35;
+        deck.face([at(t,u),at(t,u+.012),at(.98,u+.012),at(.98,u)],.012,0x918672);
+      }
+    }
+    if(i===1 || i===9 || i===10 || i===stair.length-1) continue;
+    for(const side of [-1,1]) {
+      // Ivory cheeks step down with the flights. Both sides return
+      // across the intermediate landings, clear of the garden junction.
+      const count=Math.ceil(n/2);
+      for(let j=0;j<count;j++) {
+        const t=j/count, v=(j+1)/count, h=at(v,side)[2]+(i<5?.68:.36);
+        const ring=[at(t,side*.96),at(t,side*1.1),at(v,side*1.1),at(v,side*.96)].map(p=>p.slice(0,2));
+        deck.sides(ring,3.87,h,chalk);
+        deck.face(ring,h,0xf2edd9);
+        beam([ring[0][0],h+.01,ring[0][1]],[ring[1][0],h+.01,ring[1][1]],.036,dark);
+      }
+      if(i>=4) rail(beam,guard,at(0,side*.93),at(1,side*.93),.066,silver);
+      if(i>=4) {
+        const t=i===4?1/3:0;
+        rail(beam,guard,at(t,side*.028),at(1,side*.028),.054,silver);
+      }
+      if(b[3] && i>=6) palm(deck,beam,...offset([a,b],side*4.35)[0],a[2]);
+    }
+  }
+}
 
 function palm(deck,beam,x,z,h) {
   const top=h+9.8+.8*Math.sin(x*4);
@@ -164,36 +247,12 @@ function palm(deck,beam,x,z,h) {
   }
 }
 
-export function yuenShinPark(deck,beam,paths,index) {
+export function yuenShinPark(deck,beam,paths,index,guard) {
   for(const [id,profile] of loops) {
     const line=paths[id][1].map(([x,z],i)=>[x,z,profile[i]]);
     walk(deck,index,line,1.14,id===1382 || id===1383 ? 0x91ad85 : sand);
   }
-  walk(deck,index,stair,2.1);
-  for(let i=1;i<stair.length;i++) {
-    const a=stair[i-1], b=stair[i], count=b[3];
-    if(!count) continue;
-    for(const shift of [-2.09,0,2.09]) {
-      const [p,q]=offset([a,b],shift);
-      const at=(t,h)=>[p[0]+t*(q[0]-p[0]),a[2]+t*(b[2]-a[2])+h,p[1]+t*(q[1]-p[1])];
-      if(shift) {
-        // Step the masonry in short runs with level caps. Extend each
-        // return down into the cut bank, including the two top flights.
-        const [dx,dz]=[(q[1]-p[1])*.19/Math.hypot(q[0]-p[0],q[1]-p[1]),
-          (p[0]-q[0])*.19/Math.hypot(q[0]-p[0],q[1]-p[1])];
-        for(let j=0;j<count;j+=2) {
-          const t=Math.min(j+2,count)/count;
-          const [x,,z]=at(j/count,0), [e,y,s]=at(t,.34);
-          const ring=[[x+dx,z+dz],[x-dx,z-dz],[e-dx,s-dz],[e+dx,s+dz]];
-          deck.sides(ring,3.9,y,0xe2d5bb);
-          deck.face(ring,y,chalk);
-        }
-      }
-      beam(at(0,1.06),at(1,1.06),.073,steel);
-      for(const t of [0,.33,.66,1]) beam(at(t,.03),at(t,1.06),.074,steel);
-    }
-    for(const shift of [-4.35,4.35]) palm(deck,beam,...offset([a,b],shift)[0],a[2]);
-  }
+  mainStairs(deck,beam,index,guard);
   const centre=[-2909.8,-1679.6], rim=oval(...centre,9.76,9.76);
   deck.face(rim,13.82,0xe7dfd1);
   deck.sides(rim,10,13.82,stone);
@@ -206,6 +265,7 @@ export function yuenShinPark(deck,beam,paths,index) {
     const deg=(i+.5)*360/rim.length;
     if((deg>52 && deg<98) || (deg>177 && deg<215)) continue;
     const [x,z]=rim[i], [e,s]=rim[(i+1)%rim.length];
+    guard([x,z,13.82],[e,s,13.82]);
     beam([x,13.81,z],[x,14.92,z],.068,steel);
     for(const y of [14.03,14.9]) beam([x,y,z],[e,y,s],.074,steel);
     for(let j=1;j<=4;j++) {

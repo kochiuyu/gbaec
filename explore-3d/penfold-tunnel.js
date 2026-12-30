@@ -106,9 +106,9 @@ function plan(u,v) {
   return [e,z];
 }
 
-export function penfoldAccess({cell,quad,paving,covered}) {
+export function penfoldAccess({cell,quad,paving,covered,guard}) {
   const concrete=0xb8b4a7, trim=0xe3ded0, wall=0xe9e7d8, olive=0x898e60;
-  const rail=0x6e4e41, steel=0x536066, path=0xd8c8ab;
+  const silver=0xa5adb0, rail=0x6e4e41, steel=0x536066, path=0xd8c8ab;
   function box(u,v,y,width,depth,h,color) {
     const [x,,z]=point(u,y,v);
     cell(x,z).solids.push([x,y+h/2,z,width,h,depth,angle,color]);
@@ -201,14 +201,16 @@ export function penfoldAccess({cell,quad,paving,covered}) {
         at(z,left,y+.008),at(z,right,y+.008),trim);
     }
     for(const v of cross?[left+.17,right-.17]:[left+.16,-.44,right-.16]) {
-      const center=v===-.44, n=Math.ceil((b-a)/(center ? .37 : 2.2));
+      const center=v===-.44, n=Math.ceil((b-a)/(center ? .16 : 1.8));
+      const base=(u,h)=>[...(cross?plan(v,u):plan(u,v)),h];
+      guard(base(a,lo),base(b,hi));
       for(let j=0;j<=n;j++) {
         const start=a+(b-a)*j/n, y=lo+(hi-lo)*j/n;
         const [x,,z]=at(start,v,y);
-        cell(x,z).solids.push([x,y+.35,z,.046,1.1,.046,angle,rail]);
+        cell(x,z).solids.push([x,y+.37,z,.044,1.16,.044,angle,silver]);
       }
-      quad(at(a,v,lo+.85),at(a,v,lo+.93),at(b,v,hi+.85),at(b,v,hi+.93),rail);
-      quad(at(a,v-.042,lo+.93),at(a,v+.042,lo+.93),at(b,v-.042,hi+.93),at(b,v+.042,hi+.93),trim);
+      quad(at(a,v,lo+.89),at(a,v,lo+.95),at(b,v,hi+.89),at(b,v,hi+.95),silver);
+      quad(at(a,v-.03,lo+.95),at(a,v+.03,lo+.95),at(b,v-.03,hi+.95),at(b,v+.03,hi+.95),trim);
     }
   }
   const stair=(...args)=>flight(true,...args);
@@ -292,9 +294,20 @@ export function penfoldAccess({cell,quad,paving,covered}) {
   pathSegment(-24,-9.74,-12.41,-9.74,15.51,15.5,3);
   flat(98.97,104,-6.4,2.1,14.05,path,paving);
   pathSegment(104,0,107.88,.27,14.05,14.07,3.8);
+  // The closely spaced stair balusters change to double tubes on the
+  // level approach. Leave room beyond the ends for the lift ramp turn.
+  for(const v of [-1.94,-.44,1.94]) {
+    guard([...plan(99,v),14.05],[...plan(101.45,v),14.05]);
+    for(const u of [99,100.22,101.45]) {
+      box(u,v,14.05,.15,.15,.045,steel);
+      box(u,v,14.05,.053,.053,.95,silver);
+    }
+    for(const y of [14.49,14.97]) box(100.225,v,y,2.45,.061,.061,silver);
+  }
   // Green tiled ridge and upturned eaves on the park side.
   const gate=102;
   for(const sign of [-1,1]) {
+    guard([...plan(gate-.24,sign*2.24),14.05],[...plan(gate+.24,sign*2.24),14.05],.42);
     box(gate,sign*2.24,14.05,.75,.75,.5,trim);
     box(gate,sign*2.24,14.55,.41,.41,2.28,0xa33527);
     box(gate,sign*2.24,16.63,.77,.8,.3,0xd0ab68);

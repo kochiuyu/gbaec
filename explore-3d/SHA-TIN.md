@@ -39,7 +39,8 @@ instance batches. The Sha Tin additions introduce no new runtime imagery.
   OpenStreetMap ways [217397651](https://www.openstreetmap.org/way/217397651)
   and [1068023495](https://www.openstreetmap.org/way/1068023495). The
   pedestrian span excludes bicycles. The other has a marked foot strip
-  beside two riding lanes. Ways 1068023511–12 provide the stair axes.
+  beside two riding lanes. Way 1068023511 locates the lower stair. The
+  upper stair follows Lands Department route 150023151.
   The adjoining stable follows the L-shaped outline 556471706.
 * [Shui Chong Street](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/17/107118/57161.png)
   follows way 135716459. Ways 1068023552 and 1076075935 locate the
@@ -72,7 +73,10 @@ mesh. Each quad has four [east, south, height] vertices. Reordering the
 vertices preserves the exact triangle diagonal, including on bends and
 uneven grades. `sha-tin.js` contributes only the top faces of the walk
 strips, local roads and individual treads. Piers, sidewalls, water, rails
-and the separate cycling surfaces are excluded.
+and the separate cycling surfaces are excluded. The rail segments also
+act as walking boundaries at deck height, leaving lower paths open.
+At a staircase the side rails follow the horizontal landings and the
+slope of the flight. Each visible tread has its own level walking surface.
 
 ## Penfold Park subway
 
@@ -107,9 +111,10 @@ track. Map taps cannot select the buried floor through the turf.
 
 The [2006 interior](https://commons.wikimedia.org/wiki/File:PenfoldPark_Tunnel.jpg),
 [2016 passage and exit photos](https://hk.news.yahoo.com/遊車河揸車去彭福寵物盡情放電-032015556.html),
-[roof and columns](https://hkmytravel.com/image/penfold-park-3.jpg)
-and [stair rails](https://hkmytravel.com/image/penfold-park-4.jpg) inform
-the finishes. Width, ceiling height, individual treads, railings, furnishings
+and [gate approach](https://hkmytravel.com/image/penfold-park-3.jpg) inform
+the finishes. The closely spaced vertical balusters on the park stair
+change to double silver tubes on the upper landing. Both lanes lead
+through the gate. The lift ramp rejoins beyond the end of the railing. Width, ceiling height, individual treads, railings, furnishings
 and short joins to the older park paths are estimates. The [Hong Kong
 Jockey Club](https://charities.hkjc.com/en-us/about-us/community-footprint/community-footprint-details?id=generalpage/about-us/community-footprint/index/facility-cards/penfold-park)
 reports works on the tunnel and park connections. The model illustrates
@@ -155,8 +160,21 @@ existing relief at south coordinates 3208.8 and 3900. A retaining wall
 behind the paths leaves the highway at its original level. The
 [terrain model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7SE2D(e839n828,e840n829).zip)
 puts the eastern descent at 5.46 mPD beneath trees near (1057, 3628)
-and 5.23 mPD near (1069, 3615). At the narrow western stair, foliage
-and adjacent structures obscure the treads. Their count remains an estimate.
+and 5.23 mPD near (1069, 3615).
+
+The 7-SE-2D-2 model texture shows the turn around trees on the west
+bank. Routes 150023185, 150023151 and 150023238 locate the upper flight
+between (863.2, 3520.7) and (864.4, 3519.1). Three pale stripes suggest
+three risers. The model estimates 13 cm per riser. On the lower flight
+the LiDAR surface rises from about 5.6 to 6.9 mPD between (855.4, 3539.9)
+and (857.5, 3537.3), then levels out before the cycle track. Foliage
+obscures the individual steps. Eight even risers approximate that rise.
+
+[The southern railing](https://commons.wikimedia.org/wiki/File:Twin_Bridges,_Shing_Mun_River_03.jpg)
+shows twelve narrow uprights per panel, a low crossbar and a drain
+beside the track. The photograph looking across to the northern span
+shows the curved dark lamp heads. Post spacing and lamp heights are
+estimates from these views.
 
 ### Tolo Highway
 
@@ -174,6 +192,11 @@ Subtiles 7-SE-2A-10 and 15 show the rising deck. The
 there drops below the ramp. For example at (612.2, 3177.2) the ground
 reads 6.42 mPD and the walking surface 10.46 mPD.
 
+Across the highway, cross sections of the 3D-BIT00 model measure
+4.8 m between deck edges. The top rail is about 1.2 m above the deck.
+The 7-SE-2A-10 texture shows the dark surface and pale outer rails at
+the turn beside East Rail. Intermediate rail details are approximate.
+
 ### Fo Tan channel
 
 The [surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7SE6D(e838n827,e839n828).zip)
@@ -185,3 +208,18 @@ resolves the shaded footway on the institute bank at 4.8 to 4.9 mPD
 where surface returns can reach 16 mPD in the trees. These paths use
 a local offset of 8.96 m. Tree cover, transitions between datasets
 and simplified railings and support shapes limit the model's accuracy.
+
+The [view from the riverside bridge](https://commons.wikimedia.org/wiki/File:Fo_Tan_Nullah_2016.JPG)
+and [the canal-side path](https://commons.wikimedia.org/wiki/File:Fo_Tan_Nullah,_Hong_Kong.jpg)
+show light posts with red-brown handrails along the banks. The texture
+and cross sections of 7-SE-6D-9 show a single 6.15–6.21 m deck beside the
+rowing centre. The red cycle track occupies the upstream half, with
+guardrails at the two outer edges. The 7-SE-6D-3 model at the
+[institute entrance](https://commons.wikimedia.org/wiki/File:HKSI_entrance_2014.jpg)
+shows a 13.5 m deck. Its two footways are about 3 m wide each.
+
+Lands Department staircase 150027012 links the bank to Yuen Wo Road.
+The 2020 terrain model rises from 5.12 to 5.45 mPD between
+(−391.3, 4867.9) and (−392.1, 4868.9). The 3D texture shows the tree
+canopy here. Two 16.5 cm risers are an estimate. The remaining rise to
+the turn at (−393.6, 4870.3) follows the terrain.
