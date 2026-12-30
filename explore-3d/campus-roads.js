@@ -1661,6 +1661,8 @@ function fitCampusRoad(id, line) {
       [307.5, 1858], line.at(-1),
     ];
   }
+  // End the service spur at the west apron of the New Asia stage.
+  if (id === CHENG_MING_SPUR) return [line[0], [384,1557.6]];
   if (id === '135905416') {
     return [line[0], [291.4, 1532], [291.5, 1514.1], [292.5, 1508],
       [297, 1504], [307.5, 1498.9]];
@@ -3651,7 +3653,7 @@ const PARKING_ROWS = [
   // Run Run Shaw Hall
   ['33412230', -1, [261, 1698], [293, 1698], 22, [2.5, 17]],
   // New Asia Amphitheatre
-  ['135905417', 1, [364, 1558], [385, 1558], 21, [15.8]],
+  ['135905417', 1, [364, 1558], [384, 1558], 20, [15.8]],
   // Bethlehem Hall west
   ['135193914', -1, [182, 1558], [183, 1575], 4.2],
   // Shanghai Fraternity Association Research Services Centre

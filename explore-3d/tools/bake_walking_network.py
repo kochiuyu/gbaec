@@ -144,6 +144,11 @@ def attach(positions, graph):
     places = json.loads((DATA / 'cuhk-buildings.json').read_text())['places']
     stops = json.loads((DATA / 'cuhk-routes.json').read_text())['stops']
     targets = {'place-' + str(p.get('id', p.get('routeKey', p['name']))): p['survey'] for p in places}
+    # Preserve original OSM splits and IDs shared by the landing meshes.
+    # fit_new_asia replaces the three stops after the network is indexed.
+    targets.update({'place-New Asia College Clock Tower': [518, 1557],
+                    'place-New Asia Amphitheatre': [382, 1574],
+                    'place-Pavilion of Harmony': [564, 1518]})
     targets.update({s['id']: s['survey'] for s in stops if s['kind'] == 'shuttle'})
     # Stop outside the private High View Road driveway. Reach the WYS
     # wings from Residence Lane 1 rather than crossing the hillside.
@@ -267,9 +272,6 @@ def attach(positions, graph):
     positions['west-turn'] = (459.8, 1686.4)
     graph.add_edge(start, 'west-turn', **attrs)
     graph.add_edge('west-turn', bottom, **attrs)
-    # Stop on the path along the north rim of the Pavilion of Harmony,
-    # outside both the pool terrace and its retaining wall.
-    positions[terminals['place-Pavilion of Harmony']] = (565.1, 1509.4)
     positions[terminals['place-98']] = (47.1, 1373.6)
     # Follow the drive beneath Morningside's north wing around the
     # high block foundations. Keep the steps to the lobby on the court.
@@ -525,6 +527,24 @@ def fit_hyatt(result):
     result['access']['place-136-station'] = route(landing, (20.55, 68.08))
 
 
+def fit_new_asia(result):
+    # The college's overview pins are on the slope. Use the Xuesi-side
+    # canopy, clock apron and west entrance to the stage as destinations.
+    nodes, edges, access = result['nodes'], result['edges'], result['access']
+    nodes[1436] = [554.2, 1513]
+    nodes[access['place-Pavilion of Harmony']] = [555.6, 1513.5]
+
+    def approach(start, *points):
+        for xy in points:
+            edges.append([start, len(nodes), 0])
+            start = len(nodes)
+            nodes.append(list(xy))
+        return start
+
+    access['place-New Asia College Clock Tower'] = approach(775, (529.8, 1538.8))
+    access['place-New Asia Amphitheatre'] = approach(712, (384, 1557.6), (389.4, 1559.7), (392.5, 1562.7))
+
+
 def bake(path):
     positions, graph = network(ET.parse(path))
     terminals = attach(positions, graph)
@@ -561,6 +581,7 @@ def bake(path):
                 result['edges'].append([ids[n], ids[turn], names.index(data['label'])])
     architecture_doors(result)
     fit_hyatt(result)
+    fit_new_asia(result)
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 

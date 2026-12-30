@@ -232,7 +232,36 @@ function terraceSteps(root,x,z,surfaces) {
   }
 }
 
-function clock(g) {
+function clock(g, ground, barrier) {
+  // The paved strip from the library ends beside the base, short of
+  // New Asia Circle. Carry it to the curved kerb at the local grade.
+  // https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/15.jpg
+  const points = [];
+  for (let i = 0; i <= 9; i++) {
+    const x = i - 2.5, z = i < 8 ? 4.75 : i === 8 ? 4.1 : 3.55;
+    points.push(x,ground(x,-1.56)+.13,-1.56,x,ground(x,z)+.13,z);
+  }
+  const court = new THREE.BufferGeometry();
+  court.setAttribute('position', new THREE.Float32BufferAttribute(points,3));
+  const index = [];
+  for (let j = 0; j < 18; j += 2) index.push(j,j+1,j+2, j+2,j+1,j+3);
+  court.setIndex(index);
+  court.computeVertexNormals();
+  mesh(g,court,0xbcbab2,0,0,0).userData.walkDeck = 'terrace';
+
+  // The low concrete return and clipped shrubs back the clock. Leave
+  // the pedestrian approach clear in front and on the side by Xuesi.
+  for (let i = 0; i < 8; i++) {
+    const x = i - 3.5, y = ground(x,-1.88);
+    block(g,0xa9a99e,x,y+.26,-1.76,1.01,.88,.28);
+    block(g,0xdad7ca,x,y+.73,-1.76,1.01,.07,.34);
+    oval(g,i%2 ? 0x46703a : 0x355b36,x,y+.9,-2.22,.79,.48,.69);
+  }
+  barrier(0,-2.05,4,.65,0,true);
+  const base = ground(-3.26,-2.26);
+  mesh(g,new THREE.CylinderGeometry(.045,.073,3.75,8),0x545951,-3.26,base+1.87,-2.26);
+  oval(g,0xf1f2e5,-3.26,base+3.85,-2.26,.26,.26,.26);
+
   // Square base and paired triangular piers under a round crown.
   // https://commons.wikimedia.org/wiki/File:New_Asia_College_Clock_Tower_2016.jpg
   block(g,0xa6a59d,0,-.08,0,2.19,.84,2.19);
@@ -824,7 +853,7 @@ const sites = [
   { id:'na-universe', title:'Universe', college:'New Asia College',
     site:[423.5,1572.2], build:universe, height:1.1, offset:[1.25,3.7,8.8], walk:[.5,4.5] },
   // Leave the full width of footway 230182603 south of the plinth.
-  { id:'na-clock', title:'New Asia Clock Tower', college:'New Asia College',
+  { id:'na-clock', title:'New Asia College Clock Tower', college:'New Asia College',
     site:[526.37,1535.4], build:clock, height:8.15, offset:[5.7,.95,5.66], walk:[3.42,3.42] },
   { id:'shaw-sun', title:'Statue of Sun Yat-sen', college:'Shaw College',
     site:[-263.79,1250.32], build:sun, height:3.3, offset:[-3.15,.74,3.62], walk:[-2.8,1.93] },

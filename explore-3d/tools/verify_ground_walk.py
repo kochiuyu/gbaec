@@ -319,7 +319,9 @@ def verify_ground_walk(page, press, mobile):
             [2713,2714], [1200,539], // Hillside kerbs
             [1626,1648,4067,4288], [4067,4068,2705], [2688,2710], [2689,2709], // T.C. Cheng and Adam Schall
             [4073,4292,4293], [4104,4299], [4097,4276], // Kuo Mou, Morningside, East Wing
-            [773,1437,1436,4124], // Pavilion of Harmony
+            [773,1437,1436,access['place-Pavilion of Harmony']], // Under the glass canopy
+            [775,access['place-New Asia College Clock Tower']],
+            [712,4362,4363,access['place-New Asia Amphitheatre']],
             [1799,1800,1805], [2754,2780], // Station D and Hyatt
             [2482,4002,4003], [63,4327,4328,437], // Chung Chi, Hui Yeung Shing stair
             [1359,4216], [4331,4241], [4332,4333], [4331,4332], [4110,4308,4309,4310],
