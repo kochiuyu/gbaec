@@ -7,13 +7,16 @@ import { yauKingSports, inSportsGround } from './yau-king-sports.js';
 import { pakShekKok } from './pak-shek-kok.js';
 import { centreCrossing, centrePavement } from './tai-po-centre.js';
 export { centreLift, centreRoof } from './tai-po-centre.js';
+import { cutting, tunnelPortals } from './tolo-cutting.js';
+import { kauTerrain, inletClearance } from './tolo-garden.js';
 import { districtWall, shanTongGrade, shanTongViaduct, districtPlanting, displacedTrees, drawDistricts, landCover, outdoorCourts, terrainBench } from './tolo-districts.js';
 import { hillGrid, parkWays, riversideBank, riverEdge, yuenShinPark } from './yuen-shin.js';
 import { lookoutWall } from './star-lookout.js';
 import { stationWalks } from './station-walks.js';
 import { batch, offset, oval, rectangle, ridgeHeight, townWalks, windows } from './ma-on-shan.js';
 
-const { terrain: [points, triangles], relief, cycle, promenade } = data;
+const { relief, cycle, promenade } = data;
+const bore=cutting(data.bore);
 const clamp = (n, lo=0, hi=1) => Math.max(lo, Math.min(hi,n));
 const distance = (a,b) => Math.hypot(b[0]-a[0],b[1]-a[1]);
 const bearing = (a,b) => Math.atan2(b[1]-a[1],b[0]-a[0]);
@@ -25,6 +28,7 @@ const cell = (e,s) => Math.floor(e/120)*1024 + Math.floor(s/120);
 // Index triangles in survey coordinates. Reading the same triangle as
 // the renderer keeps both the map camera and road decks above the hills.
 function terrain(parent) {
+  const {points,triangles}=kauTerrain(data.terrain);
   const geometry = new THREE.BufferGeometry();
   const pos = new Float32Array(points.length), colors = new Float32Array(points.length);
   const tint = new THREE.Color(), forest = new THREE.Color(0xbbc4af);
@@ -70,6 +74,8 @@ function terrain(parent) {
 }
 
 function hill(x,z) {
+  // Retain the deck datum above the tidal opening under Tolo Highway.
+  if (x>-1684 && x<-1621 && z>-465 && z<-408) return 4;
   const bucket=slopes.get(cell(x,z));
   if (bucket) for (const p of bucket) {
     const a=x-p[0], b=z-p[1], u=a*p[3]+b*p[4], v=a*p[5]+b*p[6];
@@ -82,7 +88,7 @@ function hill(x,z) {
 export function harbourHeight(x,z) {
   if (z>2780 && x<=1280 && southernHeight) return southernHeight(x,z);
   if (x>1280 && z>235) return Math.max(0,ridgeHeight(x,z));
-  if (z>-500 && x<-800) return gridHeight(data.bore,x,z,-1594,-424,12);
+  if (z>-500 && x<-800) return gridHeight(bore,x,z,-1594,-424,12);
   if (x<-2850 && z<-1610) return gridHeight(hillGrid,x,z,-2970,-1742,4);
   return gridHeight(relief,x,z,-2800,-1930,8);
 }
@@ -351,6 +357,7 @@ function strip(deck,line,left,right,y,color,walk=false) {
 function quay(deck,line) {
   for (let i=1;i<line.length;i++) {
     const a=line[i-1], b=line[i];
+    if (line===data.coast[0] && a[0]===-1626.6 && b[0]===-1674.4) continue;
     // Triangulated land covers the top, leaving a sheer face to the water.
     deck.sides([a,b],-3,Math.max(1,hill(...a),hill(...b)),0x8e8979);
   }
@@ -970,6 +977,7 @@ function streets(deck,beam) {
     }
   }
   for (const r of data.piers) {
+    if (r===data.piers[5]) continue; // Custom floating pier at Lake Egret
     if (distance(r[0],r[r.length-1])<.1) slab(deck,r.slice(0,-1),0,3.8,0xd6c6ac);
     else strip(deck,r,-1.5,1.5,()=>3.8,0xd6c6ac);
   }
@@ -1727,7 +1735,7 @@ function* landscaping(parent,deck,beam) {
   const crowns=new Map([[11805,2.35],[2259,2.55], // Kwong Fuk and Shan Tong
     [9740,2.1],[10316,2.5],[11395,2.75]]); // Yuen Shin and the park bend
   for (const [index,[x,z,r]] of data.trees.entries()) {
-    if (displacedTrees.has(index) || inSportsGround(x,z)) continue;
+    if (displacedTrees.has(index) || inSportsGround(x,z) || inletClearance(x,z)) continue;
     // The palm avenue and lookout have their own foreground planting.
     if (x>-2961 && x<-2898 && z<-1670 && z>-1704 &&
         (Math.hypot(x+2909.8,z+1679.6)<11 || Math.abs(z+1696.7-(x+2959.7)*.35)<6)) continue;
@@ -1873,14 +1881,8 @@ export function* northHarbourSteps(parent,project,scale) {
   yield;
   approaches(landscape,beam);
   marketStation(landscape,beam);
-  drawGrid(landscape,data.bore,-1594,-424,12,0x3e693e);
-  for (const [x,z] of [[-1320,-225],[-1025,-187]]) {
-    const yaw=.123;
-    slab(landscape,rectangle(x,z,11,17,yaw),12.45,13.6,0xa9a69a);
-    for (const d of [-7.5,7.5]) {
-      slab(landscape,rectangle(x-d*Math.sin(yaw),z+d*Math.cos(yaw),11,1.8,yaw),3.9,12.5,0xa29e8f);
-    }
-  }
+  drawGrid(landscape,bore,-1594,-424,12,0x3e693e);
+  tunnelPortals(landscape,{height:harbourHeight,slab,beam});
   yield;
   shoreline(landscape,beam);
   garden(landscape,beam);

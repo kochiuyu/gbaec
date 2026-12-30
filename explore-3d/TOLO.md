@@ -13,7 +13,10 @@ IDs in [harbour-views.js](harbour-views.js).
 **Places → Sha Tin and Tai Po walks** opens the [Twin Bridges](?view=twin-bridges),
 [Pak Shek Kok waterfront](?view=pak-shek-kok-east), [Tai Po Centre Footbridge](?view=tai-po-centre-bridge),
 [Penfold Park Access Tunnel](?view=penfold-tunnel), [Yuen Shin Park](?view=yuen-shin-park),
-[Yuen Shin Road Bridge](?view=yuen-shin-road) and five other starts.
+[Yuen Shin Road Bridge](?view=yuen-shin-road) and other starts along the coast.
+[Lake Egret](?view=lake-egret) starts on the access lane. [Tolo Harbour Garden](?view=tolo-harbour-garden)
+opens on the garden loop. [Tolo Pond](?view=tolo-pond) starts on the public
+waterfront across Tolo Highway. The tidal banks and private moorings are scenery.
 Select **Ground view** and choose the named start or tap a path.
 The 21 estate views offer nearby outdoor starts. Where
 there is no mapped walk, including on the islands, the suggested start
@@ -99,6 +102,34 @@ geocoding request is needed when viewing it.
 * Compare road widths, medians and turning areas with the aerial view
   from Yuen Shin Road to Dai King Street. Merge asphalt outlines before
   clipping lane markings at junctions. Widths and paint are approximate.
+
+### Tai Po Kau and Tolo Pond
+
+* The Lands Department aerial at zooms 18–20 shows the arcades, pontoons
+  and clustered roofs at Lake Egret, the tidal outlet under Tolo Highway,
+  and the armoured edges of Tolo Pond. Compare [Tai Po Kau from above](https://commons.wikimedia.org/wiki/File:Tai_Po_Kau_201707.jpg),
+  [the railway](https://commons.wikimedia.org/wiki/File:MLR_Train_near_Tai_Po_Kau_2012.jpg)
+  and [the seaward breakwater](https://commons.wikimedia.org/wiki/File:Tolo_Highway_Aerial_View_201707.jpg).
+  On both open approaches the hillside follows the railway cutting. The
+  simplified twin archways span the animated track pair at the Tai Po Kau
+  tunnel (208047841 and 208047843). The real tracks diverge farther at
+  the portals. The three hillside houses follow ways 808678216–218.
+  The compact woodland layer samples likely canopy from the imagery and
+  excludes the rail corridor, mapped streets, buildings, water and paths.
+* [Lake Egret Nature Park photographs](https://commons.wikimedia.org/wiki/Category:Lake_Egret_Nature_Park)
+  inform the pale walls, red roof slopes and openings. Keep the two original
+  building footprints together with the water rings (OpenStreetMap ways
+  157735360 and 157735347) and landing (448480833). Tolo Pond (224754473)
+  has a tidal culvert (245447239). The Chinese description of this pond
+  retains its mapped English name.
+* The harbour surface changes colour gradually over tidal flat 822207252.
+  The detached breakwater (253335374) is separate from the shore armour
+  (1518438186). The garden (201059731) has a six-sided shelter (617550503)
+  and a loop (200965619) joining the through path (56061358). The inlet
+  cuts the land mesh beneath the promenade, cycleway and carriageways.
+  Water levels and colours, bridge substructure, roof heights, furniture,
+  individual trees and boat positions are estimates. Tide and moorings vary.
+  Sources © Lands Department, HKSAR and © OpenStreetMap contributors.
 
 ### Yuen Shin Park and the Lam Tsuen River
 

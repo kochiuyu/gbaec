@@ -523,7 +523,7 @@ let waterfront, rail, destinations;
 // For a waterfront link they are needed before the first camera is set.
 async function loadWaterfront() {
   const [coast, views, walks, trains] = await Promise.all([
-    import('./campus-coastline.js?shore=6'), import('./harbour-views.js'),
+    import('./campus-coastline.js?shore=7'), import('./harbour-views.js'),
     import('./tolo-harbour.js'), import('./mtr-ride.js'),
   ]);
   destinations = views;
