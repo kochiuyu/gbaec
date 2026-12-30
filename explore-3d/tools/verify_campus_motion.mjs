@@ -9,7 +9,17 @@ function hull({ x, z, yaw }, length, width) {
     [x + a*s*length/2 + b*c*width/2, z + a*c*length/2 - b*s*width/2]);
 }
 
-function separated(a,b) {
+// Most vehicles are well apart. Only project the hulls onto every edge
+// normal when their bounds overlap, including any contact on an edge.
+function bounds(ring) {
+  const xs = ring.map(([x]) => x), zs = ring.map(([,z]) => z);
+  return { ring, left:Math.min(...xs), right:Math.max(...xs), top:Math.min(...zs), bottom:Math.max(...zs) };
+}
+
+function separated(first,second) {
+  if (first.right < second.left || second.right < first.left ||
+      first.bottom < second.top || second.bottom < first.top) return true;
+  const a = first.ring, b = second.ring;
   return [a,b].some(poly => poly.some(([x,z], i) => {
     const nx = z - poly[(i+1)%poly.length][1], nz = poly[(i+1)%poly.length][0] - x;
     const project = ([u,v]) => u*nx + v*nz;
@@ -61,26 +71,42 @@ const previous = origin.map(p => p.clone());
 const queues = fleet.map(() => new Set());
 const stops = fleet.map(() => new Set());
 const excursions = fleet.map(() => new Set());
+// Measure intervals between actual departures, including the cyclic seam.
+// 87K boards at the kerb and its roll out of the staging queue is excluded.
 const fps = 60;
-let kerbFrames = 0;
+const kerbFrames = fleet.map(() => 0);
+const boarding = fleet.map(() => false);
+const departures = new Map();
+const kerbs = islands.map(bounds);
 for (let frame=1; frame<=period*fps; frame++) {
   simulation.update(1/fps);
-  const occupied = [...islands];
+  const occupied = [...kerbs];
   for (const [i,mesh] of fleet.entries()) {
     const {x,z} = mesh.position;
     const polygon = hull({x,z,yaw:mesh.rotation.y}, ...sizes[schedule[i].profile]);
+    const vehicle = bounds(polygon);
     for (const [j,body] of occupied.entries()) {
-      assert(separated(body,polygon), ['overlap',frame,i,j,x,z]);
+      assert(separated(body,vehicle), ['overlap',frame,i,j,x,z]);
     }
-    occupied.push(polygon);
+    occupied.push(vehicle);
     for (const [u,v] of polygon) {
       if (v>4) assert(contains(forecourt,u,v), ['off apron',frame,i,u,v]);
     }
     const ds = mesh.position.distanceTo(previous[i]);
     assert(ds < 8/fps, ['jump',frame,i,ds]);
-    if (ds < 1e-7) {
-      if (schedule[i].route === '87K' && x < -16 && x > -17 && z > 21 && z <= 24) {
-        kerbFrames++;
+    if (z>0) assert(ds<2.8/fps, ['apron speed',frame,i,ds*fps]);
+    const {route,lane:rank} = schedule[i];
+    const stopped = ds < 1e-7;
+    const atStop = route === '87K' ? x < -16 && x > -17 && z > 21 && z <= 24
+      : Math.abs(x - bays[rank].stop)<.3 && Math.abs(rankPoint(x,bays[rank].v)[1]-z)<.01;
+    if (route && boarding[i] && !stopped) {
+      if (!departures.has(route)) departures.set(route,[]);
+      departures.get(route).push(frame);
+    }
+    boarding[i] = stopped && atStop;
+    if (stopped) {
+      if (route === '87K' && atStop) {
+        kerbFrames[i]++;
         continue;
       }
       const lane = bays.findIndex(bay => Math.abs(rankPoint(x,bay.v)[1]-z) < .01);
@@ -101,10 +127,19 @@ for (const [i,mesh] of fleet.entries()) {
   assert.equal(excursions[i].size,3);
   assert.deepEqual([...stops[i]], [schedule[i].lane]);
   const lane = [...stops[i]][0], profile = schedule[i].profile;
-  assert.deepEqual([...queues[i]].sort(), profile===1 ? [0,1,2] : [0,1]);
+  const slots = lane === 4 ? [0] : profile===1 || schedule[i].route==='87K' ? [0,1] : [0,1,2];
+  assert.deepEqual([...queues[i]].sort(), slots);
+  if (schedule[i].route === '87K') assert(Math.abs(kerbFrames[i]/fps-13)<.05,'87K boarding time');
   assert(profile >= 4 ? lane === 5-profile : profile === 1 ? [2,3].includes(lane) : lane >= 4);
 }
-assert(Math.abs(kerbFrames/fps - 6) < .05, 'Missing 87K stop on the covered curve');
+for (const [route,minutes] of Object.entries({
+  '807K':[6,6,8], '807A':[6,6,8], '289K':[20], '272K':[5,5,5,5], '272A':[10,10], '87K':[10,10],
+})) {
+  const times=departures.get(route);
+  assert.equal(times?.length,minutes.length,route);
+  const intervals=times.map((t,i)=>((times[i+1] ?? times[0]+period*fps)-t)/fps).sort((a,b)=>a-b);
+  minutes.forEach((m,i)=>assert(Math.abs(intervals[i]-m*60/4)<.05, [route,intervals]));
+}
 assert.deepEqual(bays.map((_,i) => schedule.find(v => v.lane === i).route),
   [undefined, undefined, '807K', '807A', '289K', '272K', '272A']);
 assert.equal(new Set(stops.flatMap(s => [...s])).size,7);

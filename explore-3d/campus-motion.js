@@ -120,31 +120,78 @@ export const forecourt = circuit([
   [-6,39.3],[-11,37.9],[-16.7,32.4],[-18.4,25],[-18.4,18],[-17.7,14],
   [-13,6],[-12.8,1.6],[-9.45,1.6],[-9.1,4.4],[-6.5,4],
 ]).points;
-// Models sharing a rank run at the same interval, each taking the rear
-// position on return. Offsets separate the merges on Chak Cheung Street.
-export const period = 216;
-const travel = 90;
-// April 2025 forecourt views show green taxis on the hospital side and
-// red taxis next to the pickup lane. The 87K uses the outside lane to
-// approach its separate boarding point on the curve beside the station.
+// One weekday morning frequency sample (08:48 HKT), compressed fourfold.
+// The 20 minute sample has four 272K departures, two each for 272A and
+// 87K, and one for 289K. Only intervals are compressed. The vehicles still
+// accelerate, turn and brake in local scene metres. See BRIDGES.md.
+export const period = 300;
 const ranks = [
-  {profile:5, count:3, pitch:3.4, first:49},
-  {profile:4, count:3, pitch:3.4, first:13},
-  {profile:1, count:4, pitch:4.2, first:26, route:'807K'},
-  {profile:1, count:4, pitch:4.2, first:10, route:'807A'},
-  {profile:0, count:2, pitch:7.1, first:61, route:'289K'},
-  {profile:2, count:2, pitch:7.1, first:41, route:'272K'},
-  {profile:3, count:2, pitch:7.1, first:95, route:'272A'},
+  {profile:5, pitch:3.4, first:29, slots:2, times:[0,75,150,225]},
+  {profile:4, pitch:3.4, first:42, slots:2, times:[0,75,150,225]},
+  {profile:1, pitch:4.2, first:109, slots:1, times:[0,90,210], route:'807K'},
+  {profile:1, pitch:4.2, first:122, slots:1, times:[0,120,210], route:'807A'},
+  {profile:0, pitch:7.1, first:90, slots:0, times:[0], route:'289K'},
+  {profile:2, pitch:7.1, first:3, slots:2, times:[0,75,150,225], route:'272K'},
+  {profile:3, pitch:7.1, first:56, slots:2, times:[0,75,150,225], route:'272A'},
 ];
-export const fleet = ranks.flatMap(({profile,count,first,route},lane) =>
-  Array.from({length:count},(_,i) => {
-    const kerb = lane === 6 && i === 1;
+
+// Each vehicle returns to the back and advances when its own predecessors
+// leave. 87K shares the outer staging lane and boards at the covered curve.
+export const fleet = ranks.flatMap(({profile,first,times,route,slots},lane) =>
+  times.map((time,i) => {
+    const kerb = lane === 6 && i%2 === 1;
+    const advances = [];
+    for(let k=kerb ? 1 : slots;k>0;k--) {
+      const preceding=times[(i-k+times.length)%times.length];
+      // Drivers at the tail pull forward a little later than the front.
+      advances.push((preceding-time+period)%period + 1.8*k);
+    }
     return {
       profile:kerb ? 2 : profile, lane, route:kerb ? '87K' : route,
-      departure:first+i*period/count,
+      departure:(first+time)%period, advances,
       wheelbase:profile>=4 ? 1.52 : profile===1 ? 1.91 : 3.32,
     };
   }));
+
+// Limit speed by bend radius and leave enough distance to slow before a
+// tighter curve. Integrating between adjacent samples keeps velocity
+// continuous even across the join between the apron and Chak Cheung Street.
+function drivingRun(path, start, end, taxi) {
+  const n = Math.ceil((end-start)/.38);
+  const step = (end-start)/n;
+  const speeds = new Float64Array(n+1);
+  const times = new Float64Array(n+1);
+  const acceleration = taxi ? .91 : .67;
+  const braking = taxi ? 1.06 : .80;
+  for (let i=1;i<n;i++) {
+    const s = start+step*i;
+    const {x,z} = path.pose(s);
+    const delta = path.pose(s+1).yaw-path.pose(s-1).yaw;
+    const curvature = Math.abs(Math.sin(delta/2));
+    const limit = z > -10 ? (taxi ? 2.72 : 2.32) : x>58 ? 3.6 : 6.1;
+    speeds[i] = Math.min(limit, Math.sqrt(.88/Math.max(.001,curvature)),
+      Math.sqrt(speeds[i-1]**2+2*step*acceleration));
+  }
+  for(let i=n-1;i>0;i--)
+    speeds[i] = Math.min(speeds[i], Math.sqrt(speeds[i+1]**2+2*step*braking));
+  for(let i=1;i<=n;i++) times[i] = times[i-1]+2*step/(speeds[i]+speeds[i-1]);
+  return {
+    duration:times[n],
+    distance(t) {
+      if (t<=0) return start;
+      if (t>=times[n]) return end;
+      let lo=0, hi=n;
+      while(hi-lo>1) {
+        const mid=(lo+hi)>>1;
+        if(times[mid]<=t) lo=mid;
+        else hi=mid;
+      }
+      const dt=t-times[lo];
+      const a=(speeds[hi]-speeds[lo])/(times[hi]-times[lo]);
+      return start+lo*step+dt*(speeds[lo]+.5*a*dt);
+    },
+  };
+}
 
 function service({v,stop,entry,leave},lane) {
   const axis = x => rankPoint(x,v);
@@ -157,56 +204,31 @@ function service({v,stop,entry,leave},lane) {
   // Anchor the timetable to the actual boarding position, in the straight
   // section between the two fans. Transit time varies with circuit length.
   const start = path.points.findIndex(([x,z]) => x <= stop && Math.abs(z-.24*x-v) < .01);
-  // Give the narrow turns and passenger crossings more time than the
-  // open street. Interpolate the distance table before sampling each axle.
-  const times = [0], distances = [0];
-  const count = path.points.length - 1;
-  for (let i=0; i<count; i++) {
-    const k = (start+i) % count;
-    const [x,v] = path.points[k];
-    const ds = path.lengths[k+1]-path.lengths[k];
-    const slow = Math.min(1, Math.max(0, (v+24)/22, (x-58)/17));
-    times.push(times[i] + ds*(1 + .95*slow));
-    distances.push(distances[i] + ds);
+  // Place the rear of the returning queue on the straight part of the rank.
+  const {pitch,slots} = ranks[lane];
+  const spacing = Math.hypot(...rankPoint(pitch,0));
+  const origin = path.lengths[start], back = origin+path.length-slots*spacing;
+  const run = drivingRun(path,origin,back,lane<2);
+  const advance = stoppingRun(spacing,lane<2 ? 4 : lane<4 ? 5 : 7,1.5);
+  let approach, onward;
+  if (lane===6) {
+    const k=path.points.findIndex(([x,z])=>x< -16 && z<24);
+    const boarding=path.lengths[k];
+    approach=drivingRun(path,origin,boarding,false);
+    // The extra boarding stop lets the queue advance once before the
+    // 87K returns. Its first target is one place nearer the head.
+    onward=drivingRun(path,boarding,back+spacing,false);
   }
-  // The rear stop is still on the straight final approach (cost 1.95
-  // per distance unit). Wait for the preceding vehicle to pull away,
-  // then move the whole queue forward one place with eased starts.
-  const headway=period/ranks[lane].count;
-  const waiting=Math.floor((period-travel)/headway);
-  const pitch=Math.hypot(...rankPoint(ranks[lane].pitch,0));
-  const total = times[count]-waiting*pitch*1.95;
-  const run = stoppingRun(total,travel,3);
-  // Brake before the Exit B crossing and leave a full bus length of
-  // kerb open for boarding. Use the same road and queue on the return.
-  const brakeTime = 10, dwell = 6, extraTime = 9;
-  let kerbRun;
-  if (lane === 6) {
-    const i = distances.findIndex((_,k) => {
-      const [x,z] = path.points[(start+k)%count];
-      return x < -16 && z < 24;
-    });
-    const approach = stoppingRun(times[i],brakeTime,2.5);
-    const leave = stoppingRun(total-times[i],travel+extraTime-brakeTime-dwell,3);
-    kerbRun = t => approach(t) + leave(t-brakeTime-dwell);
-  }
-  const advance=stoppingRun(pitch,5,1.5);
-  return (t,base,route) => {
-    const viaKerb = route === '87K';
-    if (t >= travel + (viaKerb ? extraTime : 0)) {
-      let d=path.lengths[start]-waiting*pitch;
-      for(let i=1;i<=waiting;i++) d+=advance(t-(period-i*headway)-2);
-      return path.pose(d,base);
-    }
-    const cost = viaKerb ? kerbRun(t) : run(t);
-    let lo = 0, hi = count;
-    while (hi-lo > 1) {
-      const mid = (hi+lo) >> 1;
-      if (times[mid] <= cost) lo = mid;
-      else hi = mid;
-    }
-    const f = (cost-times[lo]) / (times[hi]-times[lo]);
-    return path.pose(path.lengths[start]+distances[lo]+f*(distances[hi]-distances[lo]),base);
+  const dwell=13;
+  return (t,vehicle) => {
+    const {route,wheelbase,advances}=vehicle;
+    let d;
+    if(route==='87K') {
+      const after=t-approach.duration-dwell;
+      d=after<0 ? approach.distance(t) : onward.distance(after);
+    } else d=run.distance(t);
+    for(const at of advances) d+=advance(t-at);
+    return path.pose(d,wheelbase);
   };
 }
 
@@ -217,9 +239,9 @@ export function createInterchange(vehicles) {
   function update(dt) {
     elapsed = (elapsed + dt) % period;
     for (const [i,vehicle] of vehicles.entries()) {
-      const { departure, lane, wheelbase, route } = fleet[i];
+      const { departure, lane, wheelbase } = fleet[i];
       const t = (elapsed + period - departure) % period;
-      const { x,z,yaw } = services[lane](t,wheelbase,route);
+      const { x,z,yaw } = services[lane](t,fleet[i]);
       const dx = Math.sin(yaw)*wheelbase/2, dz = Math.cos(yaw)*wheelbase/2;
       const front = height(x+dx,z+dz), rear = height(x-dx,z-dz);
       vehicle.position.set(x,(front+rear)/2,z);
@@ -227,7 +249,7 @@ export function createInterchange(vehicles) {
     }
   }
   update(0);
-  return { vehicles, update, setRoadHeight(sample) { height = sample; update(0); } };
+  return { vehicles, period, update, setRoadHeight(sample) { height = sample; update(0); } };
 }
 
 // A taxi at the campus scale is only a few pixels long. Keep recognisable
