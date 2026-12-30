@@ -158,10 +158,16 @@ export const westernRelief = {
   level(e,s,base) {
     const i=2*((s-830)/10*58+(e+990)/10);
     const h=(heights.charCodeAt(i)+256*heights.charCodeAt(i+1))/10;
+    // The campus mesh carries the inner bend of Lai Ping Road and
+    // the northern road mouth. Blend down behind the existing kerb.
+    // Otherwise a survey post west of the seam can bury the pavement
+    // even when the carriageway centreline is clear.
+    const kerb=h>base && ((s>=2150 && s<=2250) || (s>=860 && s<=900))
+      ? (-440-e)/30 : 1;
     // Along the Chek Nai Ping cut the two decks run side-by-side.
     // Keep the surveyed uphill shoulder up to the last 10 m cell.
     const edge = s>=1720 && s<=1750 ? 10 : 30;
-    const blend=clamp(Math.min((e+990)/80,(s-830)/70,(2270-s)/75,(-420-e)/edge));
+    const blend=clamp(Math.min((e+990)/80,(s-830)/70,(2270-s)/75,(-420-e)/edge,kerb));
     return base+(h-base)*blend;
   }
 };

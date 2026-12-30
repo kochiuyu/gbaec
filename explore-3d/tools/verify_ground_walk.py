@@ -122,6 +122,14 @@ def verify_ground_walk(page, press, mobile):
             [[-435,888.5],[-423.2,881.5],[-412,874.9]],
           ]) follow(project(link),.15);
 
+          // The two slopes overlap at the inside of the Lai Ping Road
+          // bend. Check full width, including the high side of the kerb.
+          for (const [x,z] of project([[-431.13,2181.4],[-432.5,2190],
+            [-431.4,2200],[-430,2211.15]])) {
+            const y=Math.max(...['campus-sidewalks','campus-roads'].map(k=>surfaces.height(x,z,Infinity,k)));
+            if (!Number.isFinite(y) || y<surfaces.terrain(x,z)) throw Error('Buried Lai Ping bend at '+[x,z]);
+          }
+
           // Descend from the Tai Po Road crown and keep walking past
           // the end of the asphalt onto the Chek Nai Ping turning yard.
           follow(project([[-400.8,1761.7],[-392.8,1747.3],[-390.4,1736.4],
