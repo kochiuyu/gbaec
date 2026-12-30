@@ -42,8 +42,28 @@ The apron, vehicles and islands share one layout in `campus-motion.js`. The stra
 ranks follow the aerial at a slope of 0.24 scene units south per unit east.
 The [walking graph](data/cuhk-walks.md#university-station-and-cheng-yu-tung-building)
 follows the staggered crossings. The station end is shortened to meet the existing
-Exit B model. The taxi order, allocation of vehicles to bays, departures, smaller
-awnings, trees and street furniture are illustrative.
+Exit B model.
+
+The [April 2025 taxi photo](https://commons.wikimedia.org/wiki/File:Ma_Liu_Shui_Public_Transport_Interchange_2025_04_part2.jpg)
+puts the green rank next to the medical centre and the red rank beside the
+pick-up lane. The paired broken lines, give-way triangle, short crossing and
+shelter frames follow that view. The [2025 boarding view](https://commons.wikimedia.org/wiki/File:Ma_Liu_Shui_Public_Transport_Interchange_2025_04_part1.jpg)
+and [elevated photo](https://commons.wikimedia.org/wiki/File:Ma_Liu_Shui_Public_Transport_Interchange.jpg)
+show the 87K at the curved kerb, tactile branches, the fluted canopy with a
+central drain, and the two shorter bus roofs. The bus lanes follow the
+[2016 view](https://commons.wikimedia.org/wiki/File:MaLiuShuiPTI_2016.jpg)
+and [2019 view](https://commons.wikimedia.org/wiki/File:Ma_Liu_Shui_Public_Transport_Interchange_28-11-2019.jpg).
+The 807K and 807A represent two of the
+[minibus services](https://data.etagmb.gov.hk/stop-route/20002275) seen in
+the 2026 photo. Vehicle liveries, the 87K staging lane, queue sizes, six-second
+pause and departures illustrate circulation. These are not live service data.
+
+The [station approach](https://www.youtube.com/watch?v=L4axLBhOnk4)
+and [walk to the lifts](https://www.youtube.com/watch?v=ONuqnSEsL64)
+guided the entrance mats, stair glazing, stone floor, timber soffit, lighting,
+columns and stainless lift surrounds. The open second lift and its G/F trigger
+share the cabin position and moving door gap. Roof slopes, street furniture
+positions, lobby dimensions and the wall return behind the lift are estimates.
 
 The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
 tiles 7-NE-22C-10 and 7-NE-22D-6 resolve two longer taxi roofs, two short bus shelters

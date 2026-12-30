@@ -17,7 +17,7 @@ import {
   prepareCorridor,
   cameraPose,
   renderExplore,
-} from './scene/walkthrough.js?station=6';
+} from './scene/walkthrough.js?station=7';
 import { addConnectionsSteps, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
 import { buildCampus, clearHaddonCaveSceneIntrusions, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
@@ -33,7 +33,7 @@ import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=6';
 import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=23';
-import { createCampusRailway } from './campus-railway.js?station=2';
+import { createCampusRailway } from './campus-railway.js?station=3';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
   createHarbourCuhkExteriors,
@@ -57,7 +57,7 @@ import { stations, stationLift } from './station-walks.js';
 import { createCampusCycleTrack } from './campus-cycle-track.js';
 import * as CycleTrackModule from './campus-cycle-track.js';
 import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
-import { addFleetDetail } from './campus-motion.js?station=2';
+import { addFleetDetail } from './campus-motion.js?station=3';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=2';
 import { buildPassages } from './bridge-passages.js?indoor=5';
@@ -2276,7 +2276,12 @@ function updatePassage() {
 function maybeLiftTransfer() {
   const { camera } = runtime;
   if (state.sceneKey === 'route') {
-    const inCabin = camera.position.x > 8.3 && camera.position.x < 11.4 && camera.position.z > 57.6 && camera.position.z < 61.2;
+    // Ground floor faces west. Use the open leaves on the second bay,
+    // including its centreline, and wait until the walker clears the sill.
+    const { position, userData } = runtime.lift;
+    const opening = Math.abs(userData.doors[0].position.x) - .36;
+    const inCabin = camera.position.x > position.x - 1.47 && camera.position.x < position.x + 1.47
+      && Math.abs(camera.position.z - position.z) < opening;
     if (inCabin) {
       applyScene('corridor', 51.2);
       camera.position.set(0, EYE, -7.2);

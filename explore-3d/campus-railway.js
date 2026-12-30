@@ -504,7 +504,9 @@ function extrudeStrip(samples, halfWidth, yTop, yBot) {
     indices.push(a.lT, b.lT, a.rT, a.rT, b.lT, b.rT);
     indices.push(a.lB, a.rB, b.lB, a.rB, b.rB, b.lB);
     indices.push(a.lT, a.lB, b.lT, b.lT, a.lB, b.lB);
-    indices.push(a.rT, b.rT, a.rB, a.rT, a.rB, b.rB);
+    // Share the diagonal, not the vertical end of the panel. Otherwise
+    // the viaduct over the covered walk has a triangular hole in every span.
+    indices.push(a.rT, b.rT, a.rB, a.rB, b.rT, b.rB);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));

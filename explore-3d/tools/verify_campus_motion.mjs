@@ -62,6 +62,7 @@ const queues = fleet.map(() => new Set());
 const stops = fleet.map(() => new Set());
 const excursions = fleet.map(() => new Set());
 const fps = 60;
+let kerbFrames = 0;
 for (let frame=1; frame<=period*fps; frame++) {
   simulation.update(1/fps);
   const occupied = [...islands];
@@ -78,6 +79,10 @@ for (let frame=1; frame<=period*fps; frame++) {
     const ds = mesh.position.distanceTo(previous[i]);
     assert(ds < 8/fps, ['jump',frame,i,ds]);
     if (ds < 1e-7) {
+      if (schedule[i].route === '87K' && x < -16 && x > -17 && z > 21 && z <= 24) {
+        kerbFrames++;
+        continue;
+      }
       const lane = bays.findIndex(bay => Math.abs(rankPoint(x,bay.v)[1]-z) < .01);
       assert(lane >= 0, ['off stop',frame,i,x,z]);
       const step=lane<2?3.4:lane<4?4.2:7.1;
@@ -97,7 +102,10 @@ for (const [i,mesh] of fleet.entries()) {
   assert.deepEqual([...stops[i]], [schedule[i].lane]);
   const lane = [...stops[i]][0], profile = schedule[i].profile;
   assert.deepEqual([...queues[i]].sort(), profile===1 ? [0,1,2] : [0,1]);
-  assert(profile >= 4 ? lane === profile-4 : profile === 1 ? [2,3].includes(lane) : lane >= 4);
+  assert(profile >= 4 ? lane === 5-profile : profile === 1 ? [2,3].includes(lane) : lane >= 4);
 }
+assert(Math.abs(kerbFrames/fps - 6) < .05, 'Missing 87K stop on the covered curve');
+assert.deepEqual(bays.map((_,i) => schedule.find(v => v.lane === i).route),
+  [undefined, undefined, '807K', '807A', '289K', '272K', '272A']);
 assert.equal(new Set(stops.flatMap(s => [...s])).size,7);
-console.log('PASS full fleet cycle, seven loading lanes, roundabout, swept bodies and shelter clearance');
+console.log('PASS full fleet cycle, seven loading lanes, 87K kerb, roundabout, swept bodies and shelter clearance');

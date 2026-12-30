@@ -81,8 +81,8 @@ const outside = [
 // orthophoto. Use the intercept v at x=0 for paving, furniture and vehicles.
 export const rankPoint = (x,v) => [x,v+.24*x];
 export const bays = [
-  { v:11.6, stop:6,   entry:[[24,4],[25.7,7.9],[24.9,11.6]], leave:[[1,11.6],[-4,14.5],[-10.8,15.1],[-12.5,11]] },
-  { v:14.8, stop:5,   entry:[[26,4],[27,10],[27,14.8]], leave:[[1,14.8],[-4,15.28],[-12.1,15.62],[-13.3,11]] },
+  { v:11.6, stop:6.25,  entry:[[24,4],[25.7,7.9],[24.9,11.6]], leave:[[1,11.6],[-4,14.5],[-10.8,15.1],[-12.5,11]] },
+  { v:14.8, stop:6.7,  entry:[[26,4],[27,10],[27,14.8]], leave:[[1,14.8],[-4,15.28],[-12.1,15.62],[-13.3,11]] },
   { v:25.05, stop:-5,  entry:[[36,17],[35,25.05]], leave:[[-14,25.05],[-15.7,20],[-13.55,12.25]] },
   { v:28.775, stop:-5,  entry:[[34,19],[29,28.775]], leave:[[-15,28.775],[-16.3,21],[-13.55,12.25]] },
   { v:32.15, stop:-2,  entry:[[34,20],[31,32.15]], leave:[[-15.5,32.15],[-16.5,22],[-13.55,12.25]] },
@@ -124,20 +124,27 @@ export const forecourt = circuit([
 // position on return. Offsets separate the merges on Chak Cheung Street.
 export const period = 216;
 const travel = 90;
+// April 2025 forecourt views show green taxis on the hospital side and
+// red taxis next to the pickup lane. The 87K uses the outside lane to
+// approach its separate boarding point on the curve beside the station.
 const ranks = [
-  {profile:4, count:3, pitch:3.4, first:0},
-  {profile:5, count:3, pitch:3.4, first:36},
-  {profile:1, count:4, pitch:4.2, first:12},
-  {profile:1, count:4, pitch:4.2, first:30},
-  {profile:0, count:2, pitch:7.1, first:51},
-  {profile:3, count:2, pitch:7.1, first:96},
-  {profile:2, count:2, pitch:7.1, first:59},
+  {profile:5, count:3, pitch:3.4, first:49},
+  {profile:4, count:3, pitch:3.4, first:13},
+  {profile:1, count:4, pitch:4.2, first:26, route:'807K'},
+  {profile:1, count:4, pitch:4.2, first:10, route:'807A'},
+  {profile:0, count:2, pitch:7.1, first:61, route:'289K'},
+  {profile:2, count:2, pitch:7.1, first:41, route:'272K'},
+  {profile:3, count:2, pitch:7.1, first:95, route:'272A'},
 ];
-export const fleet = ranks.flatMap(({profile,count,first},lane)=>
-  Array.from({length:count},(_,i)=>({
-    profile,lane,departure:first+i*period/count,
-    wheelbase:profile>=4 ? 1.52 : profile===1 ? 1.91 : 3.32,
-  })));
+export const fleet = ranks.flatMap(({profile,count,first,route},lane) =>
+  Array.from({length:count},(_,i) => {
+    const kerb = lane === 6 && i === 1;
+    return {
+      profile:kerb ? 2 : profile, lane, route:kerb ? '87K' : route,
+      departure:first+i*period/count,
+      wheelbase:profile>=4 ? 1.52 : profile===1 ? 1.91 : 3.32,
+    };
+  }));
 
 function service({v,stop,entry,leave},lane) {
   const axis = x => rankPoint(x,v);
@@ -168,15 +175,30 @@ function service({v,stop,entry,leave},lane) {
   const headway=period/ranks[lane].count;
   const waiting=Math.floor((period-travel)/headway);
   const pitch=Math.hypot(...rankPoint(ranks[lane].pitch,0));
-  const run=stoppingRun(times[count]-waiting*pitch*1.95,travel,3);
+  const total = times[count]-waiting*pitch*1.95;
+  const run = stoppingRun(total,travel,3);
+  // Brake before the Exit B crossing and leave a full bus length of
+  // kerb open for boarding. Use the same road and queue on the return.
+  const brakeTime = 10, dwell = 6, extraTime = 9;
+  let kerbRun;
+  if (lane === 6) {
+    const i = distances.findIndex((_,k) => {
+      const [x,z] = path.points[(start+k)%count];
+      return x < -16 && z < 24;
+    });
+    const approach = stoppingRun(times[i],brakeTime,2.5);
+    const leave = stoppingRun(total-times[i],travel+extraTime-brakeTime-dwell,3);
+    kerbRun = t => approach(t) + leave(t-brakeTime-dwell);
+  }
   const advance=stoppingRun(pitch,5,1.5);
-  return (t,base) => {
-    if(t>=travel) {
+  return (t,base,route) => {
+    const viaKerb = route === '87K';
+    if (t >= travel + (viaKerb ? extraTime : 0)) {
       let d=path.lengths[start]-waiting*pitch;
       for(let i=1;i<=waiting;i++) d+=advance(t-(period-i*headway)-2);
       return path.pose(d,base);
     }
-    const cost = run(t);
+    const cost = viaKerb ? kerbRun(t) : run(t);
     let lo = 0, hi = count;
     while (hi-lo > 1) {
       const mid = (hi+lo) >> 1;
@@ -195,9 +217,9 @@ export function createInterchange(vehicles) {
   function update(dt) {
     elapsed = (elapsed + dt) % period;
     for (const [i,vehicle] of vehicles.entries()) {
-      const { departure, lane, wheelbase } = fleet[i];
+      const { departure, lane, wheelbase, route } = fleet[i];
       const t = (elapsed + period - departure) % period;
-      const { x,z,yaw } = services[lane](t,wheelbase);
+      const { x,z,yaw } = services[lane](t,wheelbase,route);
       const dx = Math.sin(yaw)*wheelbase/2, dz = Math.cos(yaw)*wheelbase/2;
       const front = height(x+dx,z+dz), rear = height(x-dx,z-dz);
       vehicle.position.set(x,(front+rear)/2,z);
