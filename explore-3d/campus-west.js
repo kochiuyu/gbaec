@@ -252,7 +252,7 @@ export function clearVillageTrees(campus,unproject,blocked,verge) {
 export const villageVerge=roads.map(line=>
   [...offset(line,2),...offset(line,-2).reverse()]);
 
-export function westHills(root,project,scale,ground,relief,surfaces,highwayRoot) {
+export function westHills(root,project,scale,ground,relief,surfaces) {
   const site=new THREE.Group();
   site.name='kau-to-le-cap';
   site.userData.noBatch=true;
@@ -328,7 +328,7 @@ export function westHills(root,project,scale,ground,relief,surfaces,highwayRoot)
   walls.finish();
   deck.finish();
   westernHomes(site,grade);
-  const paths=westernRoads(site,grade,surfaces,project,scale,highwayRoot);
+  const paths=westernRoads(site,grade,surfaces,project,scale);
   root.add(site);
   return paths;
 }

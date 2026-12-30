@@ -442,7 +442,7 @@ function dash(batch,a,b,highway) {
     highway ? 0xe0b423 : 0xf8fafb);
 }
 
-export function westernRoads(site,grade,surfaces,project,scale,highwayRoot) {
+export function westernRoads(site,grade,surfaces,project,scale) {
   const roadbed=buffer(), verges=buffer(), sides=buffer();
   const routes=profiles(grade);
   for(const {road,width,points} of routes) {
@@ -493,22 +493,6 @@ export function westernRoads(site,grade,surfaces,project,scale,highwayRoot) {
     const pos=g.getAttribute('position').clone();
     for(let i=0;i<pos.count;i++) pos.setXYZ(i,x+scale*pos.getX(i),scale*pos.getY(i),z+scale*pos.getZ(i));
     surfaces?.add({attributes:{position:pos},index:g.index},'path');
-  }
-  // Continue onto the existing at-grade section of Tai Po Road
-  // up to the CUHK Main Entrance, well outside the flyover network.
-  if(surfaces && highwayRoot) {
-    const [gate]=project(-153,0);
-    for(const name of ['highway-asphalt','highway-sidewalks']) {
-      const mesh=highwayRoot.getObjectByName(name);
-      if(!mesh) continue;
-      const {attributes,index}=mesh.geometry, triangles=[];
-      for(let i=0;i<index.count;i+=3) {
-        const a=index.getX(i), b=index.getX(i+1), c=index.getX(i+2);
-        if(Math.min(attributes.position.getX(a),attributes.position.getX(b),attributes.position.getX(c))<gate)
-          triangles.push(a,b,c);
-      }
-      surfaces.add({attributes,index:{array:triangles}},'path');
-    }
   }
   return routes.map(({points})=>points.map(({x,z,step=0,nx,nz})=>[x-step*nz,z+step*nx]));
 }

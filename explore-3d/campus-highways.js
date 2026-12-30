@@ -1753,6 +1753,11 @@ export function createCampusHighways(THREE, options) {
   // Break kerbs, retaining walls and lane markings at the
   // hillside junctions but carry the asphalt through each one.
   const wallMaterial = retainingFinish(THREE);
+  // Record just this at-grade section before adding the campus paths.
+  // The Tai Po Road footway (1314644864) needs both kerb heights while
+  // fitting its profile. The same buffers also hold distant flyovers.
+  const hillsideStart = [buffers.asphalt.idx.length, buffers.walk.idx.length];
+  let hillsideEnd;
   let first = 0;
   function edgedRoad(frames) {
     drawCarriageway(buffers, frames, taiPoHalf, { lanes: 2, edge: true, centerDash: true, doubleYellow: true });
@@ -1771,6 +1776,7 @@ export function createCampusHighways(THREE, options) {
     const start = taiPo.findIndex((f) => f.e > west);
     const end = taiPo.findIndex((f) => f.e > east);
     edgedRoad(taiPo.slice(first, start));
+    if (west === -166) hillsideEnd = [buffers.asphalt.idx.length, buffers.walk.idx.length];
     const crossing = taiPo.slice(start - 1, end + 1);
     drawCarriageway(buffers, crossing, taiPoHalf, { lanes: 2, openUnderside: true });
     // The outer pavement continues past the turn on the valley side.
@@ -1820,11 +1826,18 @@ export function createCampusHighways(THREE, options) {
   addChungChiGate(THREE, group, surveyToScene, getGroundY);
 
   addMesh(THREE, group, buffers.skirt, mats.skirt, 'highway-skirts');
-  addMesh(THREE, group, buffers.asphalt, mats.asphalt, 'highway-asphalt');
+  const asphalt = addMesh(THREE, group, buffers.asphalt, mats.asphalt, 'highway-asphalt');
   addMesh(THREE, group, buffers.cycle, mats.cycle, 'tolo-cycle-track');
   addMesh(THREE, group, buffers.promenade, mats.promenade, 'tolo-promenade');
   addMesh(THREE, group, buffers.seawall, mats.seawall, 'tolo-seawall');
-  addMesh(THREE, group, buffers.walk, mats.walk, 'highway-sidewalks');
+  const sidewalk = addMesh(THREE, group, buffers.walk, mats.walk, 'highway-sidewalks');
+  if (options.surfaces && hillsideEnd) {
+    for (const [i,mesh] of [asphalt,sidewalk].entries()) {
+      const { attributes, index } = mesh.geometry;
+      const array = index.array.subarray(hillsideStart[i], hillsideEnd[i]);
+      options.surfaces.add({ attributes, index: { array } }, 'path');
+    }
+  }
   addMesh(THREE, group, buffers.curb, mats.curb, 'highway-curbs');
   addMesh(THREE, group, buffers.white, mats.white, 'highway-white-marks');
   addMesh(THREE, group, buffers.yellow, mats.yellow, 'highway-yellow-marks');

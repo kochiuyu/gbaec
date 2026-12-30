@@ -3112,7 +3112,7 @@ async function boot() {
     indexLandings(relief.cycle, surfaces);
     waterfront.registerSouthernWalks(relief.walks,relief.height,relief.belowGround,relief.guards);
     if (west) {
-      hillsideStreets.push(...west.westHills(coastlineRoot, surveyToScene, .55, terrain, relief, surfaces, highwayRoot));
+      hillsideStreets.push(...west.westHills(coastlineRoot, surveyToScene, .55, terrain, relief, surfaces));
       // The optional houses and their collisions appear in the same frame.
       west.clearVillageTrees(campusRoot, sceneToSurvey, village, verge);
       const campusWalls = solidWall;
