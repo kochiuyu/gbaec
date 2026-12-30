@@ -4673,7 +4673,12 @@ function emitPrecinctGround(buffers, getGroundY) {
         surveyToScene(east, s1),
       ];
       const ids = corners.map((p, i) => {
-        const y = planted ? lawnY(getGroundY, p[0], p[1]) : plazaY(getGroundY, p[0], p[1]);
+        let y = planted ? lawnY(getGroundY, p[0], p[1]) : plazaY(getGroundY, p[0], p[1]);
+        // The last rows of the coarse lawn reach over the north half
+        // of the hotel court. Seat them below its level playing terrace.
+        const e = i === 0 || i === 3 ? east : e1;
+        const s = i < 2 ? south : s1;
+        if (planted && s >= 2688 && e >= 670 && e <= 711) y = Math.min(y, .012);
         return buf.vert(p[0], y, p[1], i % 2, i > 1 ? 1 : 0);
       });
       buf.quad(ids[0], ids[1], ids[2], ids[3]);

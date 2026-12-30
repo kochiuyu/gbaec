@@ -9,6 +9,59 @@ function noise(x, z) {
   return n - Math.floor(n);
 }
 
+// A Kung Kok village court, OSM 299581529. Fit the short playing area
+// inside the mapped perimeter and leave the east side open to the lane.
+function villageBasketball({solids,groves},height) {
+  const e=1138.5,s=3691,angle=-.529,c=Math.cos(angle),v=Math.sin(angle);
+  const y=height(e,s)+.24, chalk=0xe8e1c8, steel=0x355550;
+  function bar(u,z,l,w,h,r,tint) {
+    solids.push([e+c*u-v*z,y+h,s+v*u+c*z,l,r,w,angle,tint]);
+  }
+  bar(0,0,23.8,13.6,-.62,1.24,0x939080);
+  bar(0,0,23.6,13.4,.024,.048,0x638674);
+  bar(0,0,.11,10.8,.06,.03,chalk);
+  for (const side of [-1,1]) {
+    bar(side*8.7,0,3.56,3.9,.06,.03,0xb9775e);
+    bar(side*10.5,0,.12,11,.08,.036,chalk);
+    bar(0,side*5.45,21,.1,.08,.036,chalk);
+    bar(side*10.82,0,.14,.14,1.68,3.36,steel);
+    bar(side*10,0,1.61,.1,3.38,.12,steel);
+    bar(side*9.2,0,.1,1.72,3.46,1.02,chalk);
+    bar(side*8.92,0,.5,.51,3.05,.085,0xd46432);
+    for(let j=-2;j<=2;j++) bar(side*11.6,j*3.22,.11,.11,1.47,2.94,steel);
+    for (const h of [.6,1.6,2.86]) bar(side*11.6,0,.075,12.9,h,.08,steel);
+  }
+  for (const [x,z] of [[1124,3688],[1120,3694],[1133,3705],[1139,3705],[1153,3684]]) {
+    groves.push([x,height(x,z)+2.1,z,3,3.6,3,.3,0x48733b]);
+  }
+}
+
+// The 5 m terrain grid shows a steep western face and a wooded spur
+// between the stable wall and the riverside path. Taper the ends back
+// under the graded bank without lifting either of the neighbouring decks.
+function stableBank({groves},quad) {
+  const rows=[
+    [4466,13,13,13,13,13],
+    [4476,13,23,24,20,13],
+    [4486,13,27,28,22,13],
+    [4496,13,25,25,17,13],
+    [4506,13,25,21,14,13],
+    [4517,13,13,13,13,13],
+  ];
+  let last;
+  for(const [s,...heights] of rows) {
+    const strip=[-34,-29,-23,-15,-6].map((e,i)=>[e,heights[i],s]);
+    if (last) for(let i=0;i<4;i++) {
+      quad(last[i],strip[i],last[i+1],strip[i+1],i===0 ? 0x737864 : 0x445f37);
+    }
+    if (heights[1]>13) for(const i of [1,2,3]) {
+      const [e,y]=strip[i], n=noise(e,s);
+      groves.push([e,y+.6,s+n*3,3+n,4+n,4+n*1.2,n*6, n<.5 ? 0x3e663a : 0x4c703d]);
+    }
+    last=strip;
+  }
+}
+
 export function foothills(data, project, scale, shoreline) {
   // The two banks share the source used by the harbour water boundary.
   const west=[[1076,2790],[1132,2844],...shoreline.slice(19).reverse()];
@@ -35,7 +88,17 @@ export function foothills(data, project, scale, shoreline) {
     const row = atob(lines[j]);
     for (let i=0; i<cols; i++) {
       const k = i + j*cols, e = left + i*step, s = top + j*step;
-      const [x,z] = project(e,s), h = row.charCodeAt(i)*unit;
+      // Resolve the narrow wooded outcrop beside the stables separately.
+      // Its 30 m sample otherwise slopes right across the exercise yard.
+      const [x,z] = project(e,s);
+      let h = e===-30 && s===4490 ? 13.5 : row.charCodeAt(i)*unit;
+      // The campus subtracts 12 m from the survey elevations. Carry
+      // that datum through the two Cheung Shue Tan approaches, fading
+      // into the wider relief beyond the western junction.
+      if (e<=-480 && e>-690 && s>800 && s<1190) {
+        const blend=clamp(Math.min((e+690)/150,(s-800)/100,(1190-s)/120));
+        h=Math.max(0,h-12*blend);
+      }
       // Recess coarse triangles, then add the precise riverwalls. Otherwise
       // each 30 m cell leaves a tooth of dry land in the water.
       const channel = s>=2800 && s<6070 && e>edge(west,s)-39 && (s<3188 || e<edge(east,s)+39);
@@ -95,6 +158,7 @@ export function foothills(data, project, scale, shoreline) {
       if (!cells.has(id)) cells.set(id,{walls:[],solids:[],groves:[]});
       return cells.get(id);
     }
+    villageBasketball(cell(1138,3691),height);
     const matrix=new THREE.Matrix4(), size=new THREE.Vector3(), tint=new THREE.Color();
     function instances(name, geo, mat, items) {
       if (!items.length) return;
@@ -172,9 +236,10 @@ export function foothills(data, project, scale, shoreline) {
     }
     function ribbon(path,width,rail=false) {
       const start=roadXYZ.length/3;
+      const village=path[0][0]===-521.8 && path[0][1]===999.8;
       for (let j=1;j<path.length;j++) {
         const [x,z]=path[j-1],dx=path[j][0]-x,dz=path[j][1]-z;
-        const len=Math.hypot(dx,dz), count=Math.ceil(len/6);
+        const len=Math.hypot(dx,dz), count=Math.ceil(len/(village ? 1 : 6));
         const east=-dz/len*width/2, south=dx/len*width/2;
         for (let t=j===1?0:1;t<=count;t++) {
           const e=x+dx*t/count,s=z+dz*t/count;
@@ -182,7 +247,10 @@ export function foothills(data, project, scale, shoreline) {
           const k=roadXYZ.length/3;
           for(const side of [-1,1]) {
             const u=e+east*side,v=s+south*side;
-            roadXYZ.push(u,height(u,v)+.47,v);
+            // Keep the outside wheel track above the lip of the campus
+            // hillside apron. Ease the rise along the northern approach.
+            const lip=village ? .49*clamp((17-Math.abs(v-950))/10) : 0;
+            roadXYZ.push(u,height(u,v)+.47+lip,v);
             roadRGB.push(...(rail ? [.38,.35,.32] : width>=10 ? [.034,.045,.06] : [.118,.132,.154]));
           }
           if(k>start) roadIdx.push(k-2,k-1,k, k-1,k+1,k);
@@ -203,7 +271,15 @@ export function foothills(data, project, scale, shoreline) {
     // seawall. A lower toe hides the junction with the harbour water.
     function embankment(line,end,side) {
       const start=side>0 ? 3190 : line[0][1];
-      const point=(s,offset,h)=>[edge(line,s)+side*offset,h,s];
+      // Narrow the riverside service strip beside the stables and HKSI.
+      // The cycle path and pedestrian promenade keep their full widths.
+      const point=(s,offset,h)=>{
+        if(side<0 && offset>10 && offset<=32) {
+          const pinch=clamp(Math.min(s-4350,4760-s)/52);
+          offset-=(offset-10)*.74*pinch;
+        }
+        return [edge(line,s)+side*offset,h,s];
+      };
       const level=s=>bankLevel(s,side);
       for(let s=start;s<end;s+=12) {
         const t=Math.min(end,s+12);
@@ -224,12 +300,15 @@ export function foothills(data, project, scale, shoreline) {
           band(32,56,.22,.22,side>0 ? 0x728550 : 0x758b55);
           band(56,88,.22,0,side>0 ? 0x728550 : 0x758b55);
           const [e,h,z]=point(s,14,2.6+a);
-          if (!bridge && s<5660 && (side<0 || s>3500)) cell(e,z).groves.push([e,h,z,3.3,3.6,3.3,s,0x416437]);
+          const verge=side>0 || s<4350 || s>4760;
+          if (!bridge && verge && s<5660 && (side<0 || s>3500)) cell(e,z).groves.push([e,h,z,3.3,3.6,3.3,s,0x416437]);
         }
       }
     }
     embankment(west,6060,-1);
     embankment(east,6060,1);
+    shaTinSports(height(165,3920), cell, quad);
+    stableBank(cell(-29,4490),quad);
 
     // Tate’s Cairn Highway, Twin Bridges, Sha Tin Road and Fo Tan Road.
     // Join the bridge approaches to the graded riverbanks. The height
@@ -457,8 +536,7 @@ function southRidges(parent,[east,south,step,unit,grid]) {
   parent.add(mesh);
 }
 
-// The nested turf and all-weather tracks, pond and parade ring are one
-// low-detail landmark between the stands and the river.
+// The nested turf and all-weather tracks, ponds and parade ring.
 function addRacecourse(parent,tracks,height) {
   const positions=[],colors=[],indices=[];
   const tint=new THREE.Color();
@@ -483,15 +561,26 @@ function addRacecourse(parent,tracks,height) {
     });
   }
   const [outer,inner,working,paddock,pond]=tracks;
-  field(outer,.36,0x799d50);
+  field(outer,.36,0x758f50);
+  field(working,.4,0x889f59);
   lane(outer,32,.58,0xe4e2c4);
-  lane(outer,29,.72,0x5a9b42);
+  lane(outer,29,.72,0x4f8741);
   lane(inner,23,.8,0xeae4ce);
-  lane(inner,20,.98,0xb79466);
-  lane(working,7,.92,0x6b934a);
+  lane(inner,20,.98,0x956f51);
+  lane(working,9,.84,0xefe5c9);
+  lane(working,7,.92,0xb59a78);
   field(paddock,.67,0x6ea04a);
   lane(paddock,4,.8,0xefe1bf);
-  field(pond,.74,0x367483);
+  // Northern pond from the mapped ring, smaller waters traced on the
+  // imagery. Keep the pale margins clear of the paths by the west lawn.
+  for (const water of [pond,
+    [[207,3992],[219,3980],[232,3985],[251,3974],[262,3954],[267,3972],
+      [265,3992],[254,4008],[238,4016],[220,4012],[205,4005],[207,3992]],
+    [[336,3910],[341,3899],[353,3892],[358,3895],[355,3909],[348,3918],[338,3917],[336,3910]],
+  ]) {
+    lane(water,2.8,.68,0xc7b898);
+    field(water,.74,0x367483);
+  }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
@@ -500,4 +589,261 @@ function addRacecourse(parent,tracks,height) {
   mesh.name='sha-tin-racecourse';
   mesh.userData.noCast=true;
   parent.add(mesh);
+}
+
+// Hong Kong Sports Institute and Penfold Park. These use the same flat
+// grade as the track and the existing foothill batches. Measurements in
+// metres are local to each compound, with angles clockwise from east.
+function shaTinSports(base, cell, quad) {
+  const white=0xf4f1dd, steel=0x536775, cream=0xe3ddcd;
+  function frame(e,s,degrees) {
+    const a=degrees*Math.PI/180, c=Math.cos(a), t=Math.sin(a);
+    const point=(x,z,y=0)=>[e+x*c-z*t,base+y,s+x*t+z*c];
+    function slab(x,z,w,d,y,color) {
+      quad(point(x-w/2,z-d/2,y),point(x-w/2,z+d/2,y),
+        point(x+w/2,z-d/2,y),point(x+w/2,z+d/2,y),color);
+    }
+    function box(x,z,w,d,bottom,h,color) {
+      cell(e,s).solids.push([...point(x,z,bottom+h/2),w,h,d,a,color]);
+    }
+    // Two half circles joined by straights, or a circle for the courts.
+    function oval(x,z,r,straight,y,w,color,steps=10,grassEnd=0) {
+      let first, prev;
+      for(const sign of [1,-1]) for(let i=0;i<=steps;i++) {
+        const angle=i*Math.PI/steps;
+        const edge=radius=>point(x+sign*radius*Math.cos(angle),
+          z+sign*(straight/2+radius*Math.sin(angle)),y);
+        // Meet the rectangular turf at its edges so the track cannot
+        // show through at a shallow camera angle.
+        let inner=r-w;
+        if(grassEnd) inner=Math.min(inner/Math.abs(Math.cos(angle)),grassEnd/Math.sin(angle));
+        const pair=[edge(r),edge(inner)];
+        if (!first) first=pair;
+        if (prev && (i || straight)) quad(...prev,...pair,color);
+        prev=pair;
+      }
+      if(straight) quad(...prev,...first,color);
+    }
+    return {slab,box,oval,point};
+  }
+
+  // OSM 1071046920–31. The first pair sits under the large white roof.
+  // The next two pairs are blue-green, the last is terracotta. The
+  // basketball pair has a darker hard surface at the river end.
+  const courts=frame(-126.3,4526.5,-3.35);
+  for(const [z,length,apron,paint] of [[-72,36,0x859879,0x54768c],
+    [-36,36,0x82956c,0x507793],[0,36,0x82956c,0x507793],[37,38,0xb66750,0xc67a5d]]) {
+    courts.slab(0,z,39,length,.48,apron);
+    for(const x of [-9.7,9.7]) {
+      courts.slab(x,z,11,23.8,.52,paint);
+      for(const k of [-1,1]) {
+        for(const offset of [4.12,5.49]) courts.slab(x+k*offset,z,.16,23.8,.56,white);
+        courts.slab(x,z+k*11.89,11,.16,.56,white);
+        courts.slab(x,z+k*6.4,8.23,.16,.56,white);
+      }
+      courts.slab(x,z,.16,12.8,.56,white);
+      courts.box(x,z,12.8,.12,.5,1,steel);
+      courts.box(x,z,12.8,.14,1.5,.1,white);
+    }
+  }
+  courts.slab(0,72,39,32,.48,0x526367);
+  for (const x of [-9.7,9.7]) {
+    courts.slab(x,72,15,.16,.56,white);
+    courts.oval(x,72,1.8,0,.56,.15,white);
+    for(const k of [-1,1]) {
+      courts.slab(x+k*7.5,72,.16,28,.56,white);
+      courts.slab(x,72+k*14,15,.16,.56,white);
+      courts.slab(x,72+k*11.1,4.9,5.8,.52,0x777b73);
+      courts.oval(x,72+k*8.2,1.8,0,.56,.15,white);
+      courts.box(x,72+k*15,.27,.27,.5,3.5,steel);
+      courts.box(x,72+k*13.9,.22,2.35,3.9,.24,steel);
+      courts.box(x,72+k*12.8,1.8,.14,3.5,1.1,white);
+      courts.oval(x,72+k*12.5,.26,0,3.55,.08,0xd96330,6);
+    }
+  }
+  for (const x of [-19.4,0,19.4]) {
+    courts.box(x,-1,.15,178,3.9,.16,steel);
+    for(let z=-90;z<=88;z+=8) courts.box(x,z,.19,.19,.46,3.5,steel);
+  }
+  for(const z of [-90,-54,-18,18,56,88]) courts.box(0,z,39,.17,3.9,.16,steel);
+  for(const x of [-21,21]) for(const z of [-104,-92,-80,-68,-56]) courts.box(x,z,.65,.65,0,11,cream);
+  courts.box(0,-80,45.6,51.4,11,1.2,white);
+  courts.box(0,-80,42,48,12.2,.18,0xe9e6dd);
+
+  // The 400 m oval sits within the red apron (26255365, 1226671986).
+  const field=frame(-203,4600,-3.35), red=0xb35f52;
+  const grassEnd=34.8*Math.tan(Math.PI/11);
+  field.oval(0,0,46.3,84.4,.49,11.5,red,22,grassEnd);
+  field.slab(0,0,69.6,84.4+2*grassEnd,.49,0x71884b);
+  for(let i=0;i<=8;i++) field.oval(0,0,36.5+1.22*i,84.4,.61,.17,0xf2dbc7,22);
+  for(const k of [-1,1]) {
+    field.slab(k*33,0,.19,101,.59,white);
+    field.slab(0,k*50,66,.19,.59,white);
+    field.slab(0,k*42,40,.19,.59,white);
+    for(const x of [-20,20]) field.slab(x,k*46,.19,8,.59,white);
+    field.box(0,k*50,7.3,.12,2.9,.14,white);
+    for(const x of [-3.6,3.6]) field.box(x,k*50,.15,.15,.54,2.4,white);
+    field.slab(k*41,k*42,10,.3,.63,white);
+  }
+  field.box(51,0,5,104,5,.58,white);
+  for(let z=-51;z<=51;z+=17) field.box(51,z,.4,.4,.15,5,steel);
+  field.oval(0,0,9.15,0,.59,.2,white);
+  field.slab(0,0,66,.19,.59,white);
+
+  for(const k of [-1,1]) for(const side of [-1,1]) {
+    field.box(k*47,side*51,.6,.6,0,22,steel);
+    field.box(k*47,side*51,.55,5.5,22,2.2,white);
+  }
+
+  // Sports Complex, trackside seating and the swimming hall. Roof
+  // sections and heights are approximate, with the visible roof lights
+  // and photovoltaic strips picked out against the pale slabs.
+  const hall=frame(-239.7,4453.2,-48.7);
+  hall.box(0,0,126,62,0,17,cream);
+  hall.box(0,0,128,64,17,1.2,white);
+  hall.box(-17,-6,92,48,18.2,.2,0xb8b9b8);
+  for(let x=-57;x<=25;x+=14) hall.box(x,-6,2,3,18.4,.38,white);
+  for(const z of [-20,22]) for(let i=0;i<7;i++) hall.box(46,z+1.35*(i-3),27,1,18.2,.25,steel);
+  const wing=frame(-222,4482,-3.35);
+  wing.box(0,0,48,46,0,10,cream);
+  wing.box(0,0,49,47,10,.65,0xc7c5c1);
+  wing.box(14,11,15,15,10.65,.7,white);
+  wing.box(14,11,12,12,11.35,.21,steel);
+  const stand=frame(-270,4618,-3.35);
+  stand.box(-2,0,15,123,0,11,cream);
+  stand.box(0,0,20,126,11,1,white);
+  for(let i=0;i<5;i++) stand.box(6+i*1.4,0,1.5,118,0,8-i*1.5,0x6e8a8a);
+  const pool=frame(-311,4600,41);
+  pool.box(0,0,42,36,0,8,cream);
+  pool.box(0,0,43,37,8,.8,0xb8c3bf);
+
+  // Four U-shaped stable blocks with open circular yards, between the
+  // courts and the river. The entries of the two rows face each other.
+  for(const [e,s,side] of [[-66,4499,1],[-69,4438,1],[-5,4433,-1],[-8,4372,-1]]) {
+    const stable=frame(e,s,-3.3);
+    stable.slab(0,0,56,53,.32,0x828176);
+    stable.oval(5*side,0,11.8,0,.42,2.5,0xc1b197);
+    stable.oval(5*side,0,9.3,0,.42,9.3,0x6c8550);
+    for(const [x,z,w,d] of [[-19*side,0,17,53],[9*side,-20,39,13],[9*side,20,39,13]]) {
+      stable.box(x,z,w,d,0,9,cream);
+      stable.box(x,z,w+.6,d+.6,9,.65,white);
+      stable.box(x,z,w-5,d-5,9.65,.2,0x68787e);
+    }
+  }
+  const yard=frame(-102,4344,-49.9);
+  yard.slab(0,0,98,42,.45,cream);
+  yard.slab(0,0,96,40,.5,0xd7b586);
+  yard.oval(38,11,8,0,.55,.7,steel);
+
+  // Training ovals on either side of the racecourse. The southwest
+  // sand strip and neighbouring stable roofs parallel the turf chute.
+  const training=frame(574,3638,-49);
+  training.oval(0,0,41,37,.48,13,0xceb28b,16);
+  training.oval(0,0,28,37,.48,28,0x728347,16);
+  training.oval(0,0,29,37,.6,.9,cream,16);
+  training.oval(0,0,39,37,.6,.8,cream,16);
+  const trainingYard=frame(511,3583,-49);
+  trainingYard.slab(0,0,52,45,.48,0xd8b88f);
+  const sand=frame(-297,4414,40.1);
+  sand.oval(0,0,17,58,.48,17,0xe0c5a7);
+  sand.slab(0,0,34,58,.5,0xe0c5a7);
+  sand.oval(0,0,17,58,.58,.9,cream);
+
+  // The southwest starting chute joins the turf on the same tangent
+  // (1068023548). Stop short of the service road at its closed end.
+  const chute=frame(-245,4280,129.6);
+  chute.slab(0,0,557,31,.62,cream);
+  chute.slab(0,0,557,29,.72,0x4f8741);
+
+  // The grandstand terraces sit on the two existing podiums. Retain
+  // their rear service blocks and step the seating down towards the turf.
+  for(const [e,s,d,a,h] of [[-3.3,3860.6,61.6,130,4],[144.7,3679,80.1,128,6]]) {
+    const deck=frame(e,s,a), edge=-d/2;
+    // The end towers cut into the terraces at different angles.
+    const limits=t=>e<0 ? [-105,t<13.6 ? 105 : 95-3.75*(t-13.6)] : [-92+.76*t,105];
+    for(let row=0;row<9;row++) {
+      const t=2+row*2.4, [left,right]=limits(t+1.25);
+      deck.box((left+right)/2,edge+t,right-left,2.5,h+.5,1+row*1.12,row%3===0?0x718c8d:0x486e70);
+      for(let x=-80;x<=80;x+=20) {
+        if(x>left+1 && x<right-1) deck.slab(x,edge+t,1.2,2.4,h+1.54+row*1.12,0xc9c6b5);
+      }
+    }
+    const [left,right]=limits(23), bay=(right-left)/9;
+    for(let i=0;i<9;i++) {
+      const x=left+(i+.5)*bay;
+      deck.box(x,edge+22,bay-.44,2,h+11.4,7,0x476371);
+      deck.box(x,edge+18,bay-.18,10,h+18.4,.7,white);
+    }
+  }
+
+  // Six pale roof bays above the parade ring. Each span uses a handful
+  // of facets so that its shallow arch reads even in the overhead view.
+  const canopy=frame(125,3623,-46);
+  for(let i=-3;i<3;i++) {
+    for(let j=0;j<6;j++) {
+      const u=i*15+j*2.5, p=k=>36+2.8*Math.sin(k*Math.PI/6);
+      quad(canopy.point(u,-35,p(j)),canopy.point(u,35,p(j)),
+        canopy.point(u+2.5,-35,p(j+1)),canopy.point(u+2.5,35,p(j+1)),
+        [0xb0b7ba,0xe2e5dc,0xfffdf2,0xf6f3e5,0xe0e0d7,0xc5ccc9][j]);
+    }
+  }
+  for(let x=-45;x<=45;x+=15) {
+    canopy.box(x,-32,1.1,1.1,0,36,cream);
+    canopy.box(x,32,1.1,1.1,6.5,29.5,cream);
+  }
+
+  // Penfold Park. Follow the paths inside the service loop, including
+  // the circular west lawn, the sidings by the pond and the sand rings.
+  function path(points,width=3.3,y=.55,color=0xe0cbab) {
+    let prev;
+    points.forEach(([x,z],i)=>{
+      const a=points[Math.max(0,i-1)],b=points[Math.min(i+1,points.length-1)];
+      const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const dx=width*(b[1]-a[1])/(2*length),dz=width*(a[0]-b[0])/(2*length);
+      const pair=[[x+dx,base+y,z+dz],[x-dx,base+y,z-dz]];
+      if(prev) quad(...prev,...pair,color);
+      prev=pair;
+    });
+  }
+  for(const branch of [
+    [[46,4087],[32,4100],[30,4121],[33,4132],[46,4146],[55,4162],[83,4177],[98,4181],
+      [129,4180],[138,4175],[210,4092],[264,4047],[365,3932],[380,3906],[431,3856],[443,3829],
+      [446,3812],[442,3778],[436,3764],[428,3740],[419,3732],[392,3720],[355,3721]],
+    [[435,3764],[408,3776],[352,3795],[314,3816],[277,3842],[266,3873],[250,3882],[236,3901],
+      [236,3920],[241,3939],[232,3954],[200,3972],[168,3980],[157,3991],[152,4018],[164,4025],[144,4065]],
+    [[380,3906],[375,3890],[382,3856],[378,3846],[369,3839],[309,3858],[286,3878]],
+    [[164,4025],[191,4013],[206,4013],[216,4018],[225,4030],[250,4028],[298,3972]],
+    [[286,3878],[277,3889],[265,3906],[253,3910],[236,3912]],
+    [[298,3972],[314,3965],[327,3975]],
+    [[197,4013],[208,4040],[224,4048]],
+    [[250,4028],[238,4046],[224,4048],[215,4053],[209,4066],[187,4050],[179,4052],[172,4066],
+      [174,4090],[162,4128],[147,4148],[119,4161],[95,4157],[54,4132],[56,4112],[40,4075],[45,4060]],
+    [[56,4112],[72,4120],[76,4133],[74,4145]],
+    [[72,4120],[78,4096],[102,4114],[124,4119],[137,4120],[169,4107]],
+    [[137,4120],[129,4140],[149,4146]],[[144,4083],[182,4091]],[[103,4074],[83,4070],[45,4087]],[[45,4060],[35,4046]],
+  ]) path(branch);
+  frame(125,4074,0).oval(0,0,22,0,.55,3.5,0xe0cbab);
+  frame(187,4092,0).oval(0,0,6.5,0,.55,3,0xe0cbab);
+  for(const [x,z,w,d,a] of [[354,3761,62,51,-26.4],[190.6,3932,22.6,62,-19],
+    [214,3916,22,62,-18.5]]) {
+    const ring=frame(x,z,a);
+    ring.slab(0,0,w,d,.62,white);
+    ring.slab(0,0,w-2,d-2,.7,0xe0bf93);
+    for(const k of [-1,1]) {
+      ring.box(k*w/2,0,.32,d,.67,.86,cream);
+      ring.box(0,k*d/2,w,.32,.67,.86,cream);
+    }
+  }
+  // Individual crowns suggest clusters visible at this scale. Avoid
+  // the training surfaces, service lanes, railings and covered courts.
+  for(const [x,z] of [[124,4067],[84,4087],[99,4099],[111,4102],[126,4107],[145,4103],
+    [111,4142],[94,4124],[46,4114],[66,4151],[98,4170],[123,4169],[150,4131],[182,4104],
+    [85,4059],[114,4037],[137,4023],[151,3983],[172,3999],[175,3993],[193,3990],[223,3970],
+    [242,3961],[255,3938],[264,3926],[235,3880],[229,3849],[287,3785],[307,3764],
+    [324,3819],[400,3765],[409,3757],[412,3747],[399,3757],[397,3736],[345,3865],[351,3872],
+    [-164,4407],[-170,4438],[-178,4472],[-174,4482],[-188,4505],[-300,4538],[-249,4684],
+    [-239,4692],[-220,4698],[-232,4711],[-210,4703],[-194,4697],[-89,4550],[-83,4538]]) {
+    const r=3.5+noise(x,z)*2.8;
+    cell(x,z).groves.push([x,base+r*.89,z,r,r*.91,r*1.1,x,noise(z,x)>.5?0x315b37:0x597c42]);
+  }
 }

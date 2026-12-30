@@ -133,6 +133,33 @@ geocoding request is needed when viewing it.
   The town paths and bridges outside the existing walking network are
   visual context only. Ground view from an estate offers the park start.
 
+### Tai Po sports facilities
+
+* Check [Tai Po Sports Ground](https://www.lcsd.gov.hk/clpss/en/webApp/Facility/Details.do?ftid=38&did=12)
+  against Lands Department aerials at zooms 18 and 19. The eight-lane
+  400 m track surrounds the grass pitch. Its centre in survey metres is
+  approximately (−4346, −2224). Keep the service lane between the northern
+  bend and the [curved stand](https://commons.wikimedia.org/wiki/File:HK_TaiPoSportsGround_SubStand.JPG).
+  CEDD surface tile 7NW4C puts both canopies about 12.5 m above the
+  concourse and the floodlight banks about 21–24 m above it. The adjoining
+  Squash and Tennis Centre has [six full courts](https://www.lcsd.gov.hk/clpss/en/webApp/Facility/Details.do?ftid=42&did=12)
+  and [two practice courts](https://www.lcsd.gov.hk/clpss/en/webApp/Facility/Details.do?ftid=50&did=12).
+* Use the [LCSD pool directory](https://www.lcsd.gov.hk/clpss/en/webApp/Swimming.do?dist=loc16)
+  for the 50 × 25 m main basin, two 20 × 12 m teaching pools and 12 × 11 m
+  diving well. Check the three smaller free-form outlines against OSM and
+  the aerial. The water level depicts the swimming season. The stands,
+  [slides](https://commons.wikimedia.org/wiki/File:TaiPoSwimmingPool_FunPool.jpg),
+  colours, furniture, planting and parking layout are simplified. These
+  facilities and the surrounding footways are scenery outside Ground view.
+
+* North of the stadium, compare the 141 smaller blocks around San Wai
+  Tsai Road and Serenity Villa with Lands Department aerials at zooms
+  17–18. OSM supplies nine service-lane segments, 84 footpath segments
+  and the two paved lots beside the pool approach. Bays obscured by
+  trees are left unmarked. The aerial also guides the 15 m land-cover
+  classes here. `groves` and `verges` store canopy groups and smaller
+  trees as metre-grid points. Paths under foliage are approximate.
+
 ## North shore, islands and outer districts
 
 [District scenery](tolo-districts.js) uses a second
@@ -141,9 +168,10 @@ adds visual context outside the mapped walking network. The fixed East
 Rail tracks continue from Tai Po Market through Tai Wo. The train service,
 boarding locations and Ground view starts are unchanged.
 
-* The Lands Department layer above supplied 4,990 additional active block
+* The Lands Department layer above supplied 5,131 additional active block
   outlines. Retain larger blocks in the outer villages and smaller houses
-  at Sam Mun Tsai. Simplify walls by about 0.7–2.2 m and remove overlaps
+  at Sam Mun Tsai and north of Tai Po Sports Ground.
+  Simplify walls by about 0.7–2.2 m and remove overlaps
   with other buildings and transport corridors. Use the height difference
   when available. Fill gaps with a storey estimate and seat the skirts
   against the rendered hillside. Façade colours and roof equipment are
@@ -170,8 +198,9 @@ boarding locations and Ground view starts are unchanged.
   lane, court, parking, plaza, link, span and rail support outlines
   use quarter metres. The track centreline uses decimetres. The first
   two values in each block give height in metres and façade class.
-  `lakeRim` and `trackRim` identify terrain vertices where coarse
-  elevation samples would penetrate water or railway structures.
+  `lakeRim`, `trackRim` and `sportsRim` identify terrain vertices where
+  coarse elevation samples would penetrate water, railway structures or
+  the sports surfaces.
   `prune` identifies old tree indices displaced by mapped features.
 * Check [Yim Tin Tsai](?view=yim-tin-tsai),
   [Ma Shi Chau](?view=ma-shi-chau), [Tai Po Market](?view=tai-po-market),

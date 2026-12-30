@@ -112,8 +112,8 @@ export function sportsGround({deck,rectangle,ribbon}) {
 // Fit painted fields to each surveyed quadrilateral. Use its actual
 // orientation and irregular corners, inset competition lines where the
 // surveyed surface includes a run-off area.
-export function sportCourt(deck,ring,sport,y) {
-  const tint=({pool:0x4dafa9, tennis:0x458786, soccer:0x6b984c, basketball:0xb87058,
+export function sportCourt(deck,ring,sport,y,finish) {
+  const tint=finish?.surface ?? ({pool:0x4dafa9, tennis:0x458786, soccer:0x6b984c, basketball:0xb87058,
     volleyball:0xbb795f, badminton:0x48857d, skateboard:0xb3b1a3})[sport] ?? 0xbd7360;
   deck.face(ring,y,tint);
   if (ring.length!==4) return;
@@ -133,10 +133,10 @@ export function sportCourt(deck,ring,sport,y) {
     const u=width/2,v=height/2;
     deck.face([point(x-u,z-v),point(x+u,z-v),point(x+u,z+v),point(x-u,z+v)],h,t);
   };
-  const arc=(x,r,side=0)=>{
+  const arc=(x,r,side=0,angle=Math.PI)=>{
     const steps=side ? 9 : 20;
     const p=i=>{
-      const a=(side ? (i/steps-.5) : 2*i/steps)*Math.PI;
+      const a=(side ? (i/steps-.5) : 2*i/steps)*angle;
       return [Math.cos(a)*(side || 1),Math.sin(a)];
     };
     const edge=([u,v],d)=>point(x+u*d,v*d);
@@ -148,8 +148,15 @@ export function sportCourt(deck,ring,sport,y) {
   const goal=sport==='soccer';
   const hoops=sport==='basketball';
   const net=['tennis','badminton','volleyball'].includes(sport);
-  if(hoops || net) area(0,0,l*2,w*2,y+.022,hoops ? 0x658261 : 0x357773);
-  if(goal || hoops) arc(0,Math.min(w*.25,goal ? 9.15 : 1.8));
+  if(hoops || net) area(0,0,l*2,w*2,y+.022,finish?.play ?? (hoops ? 0x658261 : 0x357773));
+  // The recreation ground's smaller pitch is a green hard court
+  // with blue insets, not a scaled copy of the neighbouring grass field.
+  if(finish?.seven) {
+    const disc=Array.from({length:20},(_,i)=>point(4*Math.cos(i*Math.PI/10),4*Math.sin(i*Math.PI/10)));
+    deck.face(disc,y+.023,finish.play);
+    for(const sign of [-1,1]) area(sign*(l-5),0,10,22,y+.023,finish.play);
+    arc(0,4);
+  } else if(goal || hoops) arc(0,finish && goal ? 9.15 : Math.min(w*.25,goal ? 9.15 : 1.8));
   area(0,0,.15,w*2);
   for (const sign of [-1,1]) {
     area(sign*l,0,.15,w*2);
@@ -168,14 +175,29 @@ export function sportCourt(deck,ring,sport,y) {
       area(sign*serve,0,.14,2*(sport==='volleyball' ? w : singles));
     }
     if (goal) {
-      box(l*.31,w*.593);
-      box(l*.105,w*.27);
-      const half=Math.min(w*.18,3.66),h=Math.min(half*.67,2.44);
+      if(finish?.seven) box(10,11);
+      else if(finish) {
+        box(16.5,20.16);
+        box(5.5,9.16);
+        arc(sign*(l-11),9.15,-sign,2*Math.acos(5.5/9.15));
+        area(sign*(l-11),0,.32,.32);
+      } else {
+        box(l*.31,w*.593);
+        box(l*.105,w*.27);
+      }
+      const half=finish?.seven ? 2.5 : Math.min(w*.18,3.66),h=finish ? 2.44 : Math.min(half*.67,2.44);
       const left=point(sign*l,-half),right=point(sign*l,half);
       for(const side of [-1,1]) {
         deck.panel(point(sign*l,side*half),point(sign*(l-.14),side*half),y,y+h,chalk);
       }
       deck.panel(left,right,y+h-.14,y+h,chalk);
+      if(finish) {
+        for(const side of [-1,1]) {
+          deck.panel(point(sign*l,side*half),point(sign*(l+1.7),side*half),y,y+.13,chalk);
+          deck.panel([...point(sign*l,side*half),h],point(sign*(l+1.7),side*half),y,y+.1,chalk);
+        }
+        deck.panel(point(sign*(l+1.7),-half),point(sign*(l+1.7),half),y,y+.13,chalk);
+      }
     }
     if (hoops) {
       const key=l*.42;
@@ -183,6 +205,18 @@ export function sportCourt(deck,ring,sport,y) {
       box(key,w*.325);
       arc(sign*(l-key),w*.24,-sign);
       arc(sign*(l-.97),w*.9,-sign);
+      if(finish) {
+        const across=(u,v,low,high,t)=>deck.panel(point(sign*u,-v),point(sign*u,v),y+low,y+high,t);
+        across(l+1.2,.13,0,3.35,steel);
+        deck.panel(point(sign*(l+1.2),0),point(sign*(l-1.2),0),y+3.22,y+3.45,steel);
+        across(l-1.2,.92,2.92,4.05,chalk);
+        across(l-1.21,.31,3.1,3.54,steel);
+        across(l-1.22,.26,3.15,3.49,chalk);
+        for(let i=0;i<8;i++) {
+          const rim=j=>point(sign*(l-1.55)+.24*Math.cos(j*Math.PI/4),.24*Math.sin(j*Math.PI/4));
+          deck.panel(rim(i),rim(i+1),y+3,y+3.08,0xba4528);
+        }
+      }
     }
   }
   if (net) {

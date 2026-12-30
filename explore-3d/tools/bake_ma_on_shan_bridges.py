@@ -21,12 +21,26 @@ stairs = [
     [[2747.6,1133.8], [2736,1137.2], [2720.5,1137.5]],
     [[4015.1,608.3], [4030.4,604.3]],
     [[2730,1017], [2742.5,1013.4]],
+    [[2827.6,1295.6], [2837.93,1293.382]],
 ]
 # Two long flights with a level turn beside the park. All three branches
 # meet the same covered crossing over On Chun Street.
 park_ramp = [[2739.7,1005.2], [2699.6,1016.265], [2697.3,1016.9],
              [2698.8,1021.7], [2701.1,1021.038], [2740.5,1009.7]]
 park_lift = [[2745.8,1008.2], [2750.4,1006.8]]
+# The exposed west return follows the embankment of way 169271435
+# before crossing the garden on 620136041. Keep the shelter junction
+# at ground level and end the climb just short of the clock pavilion.
+garden_ramp = [[2778.7,1316.8], [2778,1320.1], [2778.1,1325.8], [2779.9,1331.5],
+               [2783.7,1338], [2788.3,1341.2], [2793.8,1343.7], [2801.1,1344.1],
+               [2807.6,1343], [2833.65,1337.438]]
+assert town['walks'][818][::-1] == [p for p in garden_ramp if p in town['walks'][818]]
+garden_lifts = [[[2823.1,1288.9], [2828.9,1287.4]], [[2846.6,1377], [2848.6,1384.5]]]
+garden_link = [[2803.2,1216], [2815.6,1261], garden_lifts[0][0], [2824.403,1293.22],
+               [2824.7,1294.3], [2835.7,1337], garden_lifts[1][0]]
+garden_doors = [[2833.78,1381.77], [2836.8,1380.7], [2839.9,1379.6], garden_link[-1],
+                [2858,1372.5], [2860.98,1371.325]]
+garden_turn = [garden_link[3], [2838.867,1289.245], [2839.858,1292.852], stairs[3][-1]]
 # Unpaid links and shopping galleries only. Short returns inside the
 # building entrances are schematic where no interior way was mapped.
 links = [
@@ -50,6 +64,14 @@ links = [
     [stairs[2][-1], [2747,1012.1]],
     park_lift,
     [[2749.8,1110.4], [2795,1097.7]],
+    # Sunshine City Phase 4 to the shared Phase 3 and Phase 1 landing.
+    # Extend both surveyed doors 3.2 m into the podiums as short lobbies.
+    garden_link, garden_doors,
+    # Allow a level turn at the top of the stair without narrowing the
+    # return flight below the overhead gallery.
+    garden_turn,
+    [garden_link[5], garden_ramp[-1]],
+    *garden_lifts,
 ]
 
 
@@ -171,9 +193,19 @@ def bake():
     opening = ellipse(17, 8.2)
     assert Polygon(shore['blocks'][194][1]).contains(atrium)
     deck = outline(routes, 2).union(upper_halls).union(atrium)
-    # Only cut the upper end of the ramp. Its foot passes under the
-    # landing, where the bridge still needs an unbroken handrail.
-    entrances = outline(stairs + [park_ramp[-2:]], 1.66)
+    # The wider eaves cover the return flight. The west ramp stays open.
+    cover = outline([garden_link[1:], garden_doors, garden_turn, stairs[3], *garden_lifts], 2.64)
+    assert cover.geom_type == 'Polygon' and not cover.interiors
+    # No round cap across the top tread. The opening ends at the
+    # landing and leaves the main deck beside the lower flight intact.
+    entrances = outline(stairs[:3] + [park_ramp[-2:]], 1.66)
+    for flight in [stairs[3], garden_ramp[-2:]]:
+        well = LineString(flight).buffer(1.56, cap_style='flat')
+        deck = deck.difference(well)
+        # Only open the landing edge. Most of the stair runs parallel
+        # to a bridge that still needs a guardrail along its full length.
+        entrances = entrances.union(LineString([LineString(flight).interpolate(-.12),
+                                                flight[-1]]).buffer(1.6, cap_style='flat').buffer(.03))
     # Keep the stairwell open at the high end, with no fascia or guardrail
     # projecting across the last tread.
     openings = deck.buffer(.12).union(entrances)
@@ -196,6 +228,14 @@ def bake():
     slabs = [[coords(p.exterior)[:-1], [coords(h)[:-1] for h in p.interiors]]
              for p in get_parts(deck)]
     assert len(slabs) == 2
+    # These two podium roofs would only leave 1.8–1.9 m above the
+    # walkway. Trim just the two lobby outlines under the higher cover.
+    podium_tops = {}
+    for i in (547, 556):
+        podium = Polygon(town['blocks'][i][1])
+        rim = podium.difference(deck)
+        assert rim.geom_type == 'Polygon' and 15 < podium.area-rim.area < 26
+        podium_tops[i] = coords(rim.exterior)[:-1]
     # Short street landings omitted by the original coastal clipping mask.
     landings = [
         [[2173,1854.8], [2167.4,1853], [2166.2,1855.3], approaches[1][1]],
@@ -209,6 +249,8 @@ def bake():
     hall = dict(floor=coords(atrium.exterior)[:-1], voidRing=coords(opening.exterior)[:-1])
     return dict(atrium=hall, parkRamp=park_ramp, parkLift=park_lift, lower=lower_level(), halls=halls, landings=landings, stations=stations,
                 exitC=[[2226.7,1852.5], [2217.6,1878]],
+                gardenRamp=garden_ramp, gardenLifts=garden_lifts,
+                gardenCover=coords(cover.exterior)[:-1], podiumTops=podium_tops,
                 links=links, stairs=stairs, slabs=slabs, cuts=cuts,
                 gallery=lines(walls.intersection(interior)),
                 rail=lines(walls.difference(interior)))

@@ -31,8 +31,20 @@ Ground view, transit or routing network into Sha Tin.
   the turning head. The raised platforms and adjoining road use local
   terrain patches. The two smaller practice surfaces (230131247 and
   1316872000) retain the existing hillside. The two play areas use the
-  clear parts of 783554780–1. Their equipment is illustrative. The
-  tree-covered site on way 136637852 remains unconfirmed.
+  clear parts of 783554780–1. Their equipment is illustrative.
+* [CUHK in Focus, 26 February 2025](https://www.focus.cuhk.edu.hk/en/20250226/not-so-foolish/059-arts-humanities-culture-en/)
+  confirms a court at the Vice-Chancellor’s Lodge. The mapped rectangle
+  (136637852) corresponds to the white lines. The green court and red
+  run-off are clearest in the [2024 Wayback release](https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/16453/19/228631/428463)
+  of Esri World Imagery (Maxar, 4 May 2022). The Lands Department 5 m
+  terrain grid resolves a shelf at about 153 mPD. The final centre is
+  about 2 m from the mapped centre, clear of the Lodge and private drive.
+* South of the Hyatt, compare [the aerial](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856951/457280.png)
+  with the green court (755360164), garden walks (755564687–96) and
+  the exposed portion of the parking area (804319414–5). The model
+  uses the existing station datum. The pergola, garage threshold, fence
+  openings, tree positions and parking stripes are estimates. Neither
+  the hotel nor the Lodge court implies public access.
 * Check the two wings and courtyard of CUHK Medical Centre, the roof of
   the Hyatt, the Science Park lakefront and the adjoining pedestrian
   bridges. References for Hong Kong Science Park are in the
@@ -71,6 +83,22 @@ a visual approximation of roof character. Exact equipment types, heights
 and counts cannot be read reliably from nadir imagery. The Medical Centre,
 Hyatt and Science Park have their own fitted models.
 
+### Cheung Shue Tan
+
+The 110 village sections in [campus-west.js](../campus-west.js) cover the
+gap between the two building datasets. Each row holds height in metres
+and a simplified active Lands Department footprint in survey metres.
+Two walls beside the wider rendered return of Cheung Shue Tan Road
+are inset for clearance. Window grids, roof plant and finishes are
+illustrative. The optional district adds matching walls in Ground view
+and clears nearby forest instances when the houses arrive.
+
+The two missing road spans use 157735292, 1416937170 and 935023446.
+The pedestrian spur on 1024849528–9 reaches the east opening in the
+fence around the Heung Shu Yan Basketball Court (783103741). The blue
+surround extends beyond the playing rectangle. The surface and the
+ground camera share a local terrain patch near the west edge.
+
 ### Outer relief
 
 The [foothills file](cuhk-foothills.json) covers the western ridge, Kau To,
@@ -99,6 +127,18 @@ building sections. The lanes follow OpenStreetMap ways 145662392–4,
 houses meets the Ma On Shan platform at 4 m. The road and forest edge
 follow the village slope, with small adjustments for the coarse grid.
 Check the height and colour at the join with the Tai Shui Hang viaducts.
+
+At A Kung Kok the short court (299581529) occupies the gap between
+the village and the highway. Further south the Hong Kong Sports Institute
+track follows 26255365 and 1226671986. The hard courts, halls, stables
+and sand yard use 1071046920–29, 1071046931, 1071046934–37 and
+169412851–56. A finer strip beside the southern stables keeps the
+wooded bank in the 5 m grid out of the yard. At Sha Tin Racecourse,
+compare the turf chute (1068023548), sand arenas (1472939033–35)
+and Penfold Park walks (163970367–75, 179092824, 1197599871,
+1472939027–40 and 1550271955). The track paint, stands, canopies,
+small ponds, planting and path connections are simplified from imagery.
+These outer districts are scenery beyond the Ground view network.
 
 Survey sources include the Hong Kong Lands Department and ©
 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),

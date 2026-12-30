@@ -10,6 +10,7 @@ import { beachPath, wuKaiShaBay } from './ma-on-shan-bay.js';
 import { addWoodland, canopyTexture, treeInstances } from './ma-on-shan-woodland.js';
 import { additionalCores, inlandTones, shoreTones, liftHouse, villageRoof, podiumGardens, lakeClubhouses } from './ma-on-shan-estates.js';
 import { stadiumClear, grandstand, sportsGround, sportCourt } from './ma-on-shan-sports.js';
+import { recreationCourts, recreationGround, neighbourhoodGardens, parkTrees, clearPark } from './ma-on-shan-recreation.js';
 import { marineSquare } from './marine-square.js';
 import { maOnShanPark, gardenClear } from './ma-on-shan-park.js';
 import { stationStreet, streetEnds, cityOpening } from './sai-sha.js';
@@ -923,8 +924,11 @@ function* addDistricts(town,grid) {
     // Double Cove Place rises from an 8 mPD site above the road.
     const roof = id===320 ? 16.1 : LEVEL+h;
     facade(facades,deck,'town-'+id,ring,roof-.8,palette[0],palette);
-    deck.sides(ring, roof-.8, roof, h > 42 ? palette[1] : 0xe4ded4);
-    deck.face(ring, roof, h > 42 ? 0xd1d9da : h < 11 ? 0xaaa9a0 : 0xb9beba);
+    // Replace only the footprint of each low entrance lobby with
+    // the higher cover of the Sunshine City bridge.
+    const trimmed=links.podiumTops[id];
+    if(!trimmed) deck.sides(ring, roof-.8, roof, h > 42 ? palette[1] : 0xe4ded4);
+    deck.face(trimmed ?? ring, roof, h > 42 ? 0xd1d9da : h < 11 ? 0xaaa9a0 : 0xb9beba);
     if (r) liftHouse(deck,rectangle,ring,e,s,r,roof,3,palette);
     else if (h>=7 && h<=11 && ring.length===4) villageRoof(deck,ring,roof,id);
   }
@@ -945,8 +949,11 @@ function* addDistricts(town,grid) {
   taiShuiHang({deck:fields[0],offset,along,rectangle,ribbon,nearLine},inland);
   yield;
   for (const [id,[sport,ring]] of inland.courts.entries()) {
-    sportCourt(id===10 ? stadium : district(ring[0][1]),ring,sport,id===10 ? 4.35 : 4.15);
+    sportCourt(id===10 ? stadium : district(ring[0][1]),ring,sport,id===10 ? 4.35 : 4.15,recreationCourts.get(id));
   }
+  yield;
+  recreationGround({deck:fields[1],rectangle,oval,offset});
+  neighbourhoodGardens({deck:fields[1],rectangle,oval},sportCourt);
   podiumGardens(fields[2],inland.blocks,sportCourt);
   stadium.finish();
   fields.forEach(field=>field.finish());
@@ -974,6 +981,7 @@ function* addDistricts(town,grid) {
     // The two On Luk crossings are now continuous walk surfaces with
     // separate stripes. Keep the southern sidewalk behind the curb.
     if (i===665 || i===668) continue;
+    if (i===818) continue; // Rebuilt on the On Shing Street embankment.
     if (i===702) {
       ribbon(deck,[...line.slice(0,-1),centreAt([-203.4,79.21])],-1.2,1.2,.44,path,true);
       continue;
@@ -1163,13 +1171,13 @@ function addSubways(tiles,deck,lights) {
 
 // Clip just the storey crossed by the galleries. The same opening may
 // pass through both a podium and the footprint of a tower above it.
-function galleryWalls(deck,cuts,cladding) {
+function galleryWalls(deck,cuts,cladding,head=soffit) {
   for (const line of cuts) {
     for (let i=1; i<line.length; i++) {
       const a=line[i-1], b=line[i];
       deck.panel(a,b,upper-.04,upper+.88,cladding);
-      deck.panel(a,b,upper+.88,soffit-.43,0x456270);
-      deck.panel(a,b,soffit-.43,soffit,pearl);
+      deck.panel(a,b,upper+.88,head-.43,0x456270);
+      deck.panel(a,b,head-.43,head,pearl);
     }
   }
 }
@@ -1181,7 +1189,7 @@ function facade(walls,deck,key,ring,top,tint,palette) {
   const cladding = key==='town-358' ? 0xb99b78 : pearl;
   walls.sides(ring,LEVEL,upper-.45,podium ? cladding : tint,palette);
   deck.sides(ring,upper-.45,upper-.04,cladding);
-  galleryWalls(deck,cuts,cladding);
+  galleryWalls(deck,cuts,cladding,Math.min(top+.8,soffit));
   if (top>soffit) {
     deck.sides(ring,soffit,soffit+.48,pearl);
     walls.sides(ring,soffit+.48,top,tint,palette);
@@ -1262,10 +1270,13 @@ function parkApproaches(deck,lighting) {
   }
   covered(links.parkRamp,levels,true);
   covered(links.stairs[2],[low,upper],false);
+  for(const lift of [links.parkLift,...links.gardenLifts]) parkLift(deck,lighting,lift);
+}
 
-  // Open-front lift shared by the pavement and footbridge. The threshold
-  // faces west along the upper spur, with headroom on both levels.
-  const [entry,centre]=links.parkLift;
+// The upper and lower routes meet the same cabin. Align both open
+// thresholds with the spur, as in the Ground view arrival poses.
+function parkLift(deck,lighting,[entry,centre]) {
+  const low=street;
   const u=entry[0]-centre[0], v=entry[1]-centre[1], distance=Math.hypot(u,v);
   const at=(x,z)=>[centre[0]+(x*u-z*v)/distance,centre[1]+(x*v+z*u)/distance];
   const cabin=[at(1.42,-1.43),at(-1.26,-1.43),at(-1.26,1.43),at(1.42,1.43)];
@@ -1345,6 +1356,93 @@ function plazaHall(deck,lighting) {
   }
 }
 
+// Over On Luk and On Shing streets. The uncovered western arm
+// descends along the curved embankment shown in the station map.
+function gardenBridge(deck) {
+  const path=links.gardenRamp, concrete=0xc2bfb8, iron=0x485256;
+  const cover=links.gardenCover;
+  deck.face(cover,soffit+.13,0xd0c8bf);
+  deck.sides(cover,soffit+.13,soffit+.44,0x8a7d82);
+  deck.face(cover,soffit+.44,0xbba7a6);
+  const d=[0];
+  for(let i=1;i<path.length;i++) {
+    d.push(d[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+  }
+  const side=w=>offset(path,w).map(([x,z],i)=>[x,z,street+(upper-street)*d[i]/d.at(-1)]);
+  const a=side(-1.55),b=side(1.55),l=side(-1.26),r=side(1.26);
+  const outside=[offset(path,-3.05),offset(path,3.05)];
+  for(let i=1;i<path.length;i++) {
+    townWalks.push([l[i-1],r[i-1],r[i],l[i]]);
+    const span=[a[i-1],b[i-1],b[i],a[i]];
+    deck.face(span,0,0xcfc7b9);
+    deck.face(span,-.43,concrete);
+    for(const [j,edge] of [a,b].entries()) {
+      const p=edge[i-1], q=edge[i];
+      deck.panel(p,q,-.43,.22,concrete);
+      for(const dy of [.47,.76,1.07]) deck.panel(p,q,dy,dy+.08,iron);
+      const n=Math.ceil((d[i]-d[i-1])/2.6);
+      for(let k=0;k<n;k++) {
+        const t=k/n, h=p[2]+t*(q[2]-p[2]);
+        deck.sides(rectangle(p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1]),.1,.1,0),h+.21,h+1.15,iron);
+      }
+      if(i<path.length-1) {
+        const verge=outside[j];
+        deck.face([p,q,[...verge[i],LEVEL+.49],[...verge[i-1],LEVEL+.49]],-.41,0x739655);
+      }
+    }
+  }
+  const last=path.length-2;
+  deck.panel(a[last],b[last],LEVEL+.04-a[last][2],-.43,concrete);
+  // Keep the crossheads above the roads and the columns clear of
+  // the paths below, including the ramp access from the garden.
+  for(const [x,z,yaw,verge] of [
+    [2816.2,1263.2,1.31],[2821.1,1281.6,1.31],
+    [2827.64,1305.73,1.32,true],[2831.4,1320.3,1.32],
+    [2835.7,1337,1.31],[2840.4,1354.1,1.31],[2845.6,1373.4,1.31],
+  ]) {
+    const post=verge ? rectangle(x-1.25*Math.sin(yaw),z+1.25*Math.cos(yaw),.84,.8,yaw)
+      : rectangle(x,z,.87,1.48,yaw);
+    deck.sides(post,LEVEL,upper-.82,concrete);
+    const head=rectangle(x,z,1.03,3.68,yaw);
+    deck.face(head,upper-.82,concrete);
+    deck.sides(head,upper-.82,upper-.47,concrete);
+  }
+  for(const t of [.26,.72]) {
+    const [x,z,h]=a[last].map((v,k)=>v*(1-t)+a[last+1][k]*t);
+    const [u,v]=b[last].map((p,k)=>p*(1-t)+b[last+1][k]*t);
+    deck.sides(rectangle((x+u)/2,(z+v)/2,.86,1.27,-.21),LEVEL,h-.35,concrete);
+  }
+  // Clock facing the garden at the junction of the ramp and bridge.
+  const c=Math.cos(1.31), s=Math.sin(1.31);
+  const at=(u,v,h=0)=>[2835.7+c*u-s*v,1337+s*u+c*v,soffit+h];
+  for(const side of [-1,1]) {
+    const p=at(-3,side*2.3),q=at(3,side*2.3);
+    deck.panel(p,q,.22,2.27,0xd0cdc4);
+    deck.slope(at(-3,side*2.3,2.27),at(3,side*2.3,2.27),at(0,side*2.3,4.27),0,0,0xd0cdc4);
+    deck.panel(at(side*3,-2.3),at(side*3,2.3),.22,2.27,concrete);
+    deck.face([at(side*3.16,-2.46,2.19),at(side*3.16,2.46,2.19),
+      at(0,2.46,4.32),at(0,-2.46,4.32)],0,0x85828a);
+  }
+  const dial=(angle,r,y=2.35)=>at(r*Math.sin(angle),y,2.13+r*Math.cos(angle));
+  const hand=(angle,a,b,w)=>{
+    const p=(r,d)=>{
+      const [x,z,y]=at(r*Math.sin(angle)+d*Math.cos(angle),2.39,
+        2.13+r*Math.cos(angle)-d*Math.sin(angle));
+      return {x,y,z};
+    };
+    deck.quad(p(a,-w),p(b,-w),p(b,w),p(a,w),0x2c3033);
+  };
+  for(let i=0;i<24;i++) {
+    const angle=i*Math.PI/12;
+    deck.slope(dial(angle,.98),dial(angle+Math.PI/12,.98),dial(0,0),0,0,0xefeae0);
+    if(i%2===0) hand(angle,.77,.95,.045);
+  }
+  hand(-1.17,-.06,.52,.065);
+  hand(1.06,0,.75,.041);
+}
+
+const onShing=(x,z)=>z>1259 && x>2810 && x<2864;
+
 function addBridges(town,deck) {
   const lighting=batch(town,'ma-on-shan-bridge-lighting');
   const tiles=stationTiles(town);
@@ -1367,7 +1465,11 @@ function addBridges(town,deck) {
         const [e,s]=centreLocal(b);
         const glazed=!indoor && Math.max(Math.abs(u),Math.abs(e))<77 &&
           Math.max(Math.abs(v),Math.abs(s))<34 && Math.abs(s-v)>14;
-        if(glazed) {
+        const garden=!indoor && onShing(...a);
+        if(garden) {
+          deck.panel(a,b,upper-.48,upper+.27,0xc8c4bf);
+          for(const h of [.49,.79,1.1]) deck.panel(a,b,upper+h,upper+h+.08,0x485256);
+        } else if(glazed) {
           deck.panel(a,b,upper-.48,upper+.91,pearl);
           deck.panel(a,b,upper+.91,upper+1.02,steel);
           deck.panel(a,b,soffit-.86,soffit-.23,pearl);
@@ -1386,7 +1488,7 @@ function addBridges(town,deck) {
           deck.panel(a,b,upper+1.08,upper+1.18,steel);
           if (indoor) deck.panel(a,b,upper+1.18,soffit,0xf3eddf);
         }
-        deck.panel(a,b,soffit-.23,soffit+.24,indoor ? pearl : steel);
+        deck.panel(a,b,soffit-.23,soffit+.24,garden ? 0xb0a7aa : indoor ? pearl : steel);
         // Rose-coloured side screens and diagonal steel braces at Exit A1.
         if (!indoor && a[0]>4000 && a[1]<640) {
           deck.panel(a,b,upper+1.18,soffit-.23,0xd2a7a3);
@@ -1396,7 +1498,8 @@ function addBridges(town,deck) {
         }
       }
       along(line,indoor ? 3 : 4.5,(x,z,yaw)=>{
-        deck.sides(rectangle(x,z,.14,.19,yaw),upper,soffit,indoor ? 0xb8a792 : steel);
+        if(!indoor && onShing(x,z)) deck.sides(rectangle(x,z,.37,.37,yaw),upper,soffit,pearl);
+        else deck.sides(rectangle(x,z,.14,.19,yaw),upper,soffit,indoor ? 0xb8a792 : steel);
       });
     }
   }
@@ -1419,13 +1522,14 @@ function addBridges(town,deck) {
       lighting.face(rectangle(x,z,5.9,1.35,yaw),soffit-.025,0x99a6aa);
       lighting.face(rectangle(x,z,5.7,1.2,yaw),soffit-.06,0xf6fafb);
       deck.face(rectangle(x,z,.12,3.92,yaw),soffit-.1,steel);
-      deck.face(rectangle(x,z,3.8,1.46,yaw),soffit+.3,0x799aa5);
+      if(!onShing(x,z)) deck.face(rectangle(x,z,3.8,1.46,yaw),soffit+.3,0x799aa5);
     });
   }
   for (const hall of links.halls.slice(0,2)) concourse(deck,lighting,hall,upper,soffit);
   addSubways(tiles,deck,lighting);
   addStationWalks(deck,tiles,lighting);
   parkApproaches(deck,lighting);
+  gardenBridge(deck);
   plazaHall(deck,lighting);
   tiles.finish(true);
   lighting.finish(true);
@@ -1612,12 +1716,12 @@ function* addTrees(town, front, deck, woodland) {
       !PATHS.some(line => nearLine(x,z,line,5)) &&
       !ACCESS.some(line => nearLine(x,z,line,9));
   };
-  const approaches=[beachPath,...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC,links.parkRamp,...links.links,...squareRoutes,...poolWalks];
+  const approaches=[beachPath,...links.lower.approaches.map(([,a,b])=>[a,b]),...links.landings,links.exitC,links.parkRamp,links.gardenRamp,...links.links,...squareRoutes,...poolWalks];
   const onStationStreet = (x,z) => {
     const [u,v]=centreLocal([x,z]);
     return Math.abs(u)<153 && Math.abs(v)<33.5;
   };
-  const awayFromEntries = ([x,z]) => approachClear(x,z,nearLine) && streetClear(x,z) && stadiumClear(x,z) && !onStationStreet(x,z) && !approaches.some(r=>nearLine(x,z,r,6))
+  const awayFromEntries = ([x,z]) => approachClear(x,z,nearLine) && streetClear(x,z) && stadiumClear(x,z) && clearPark(x,z) && !onStationStreet(x,z) && !approaches.some(r=>nearLine(x,z,r,6))
     && Math.hypot((x-2755)/34,(z-810)/31)>1
     && !streetAxes.some(r=>nearLine(x,z,r,7.4)) && !parkSidewalks.some(r=>nearLine(x,z,r,5))
     && !links.stairs.some(r=>nearLine(x,z,r,6)) && !inland.bridges.some(r=>nearLine(x,z,r,6));
@@ -1631,7 +1735,7 @@ function* addTrees(town, front, deck, woodland) {
   yield;
   // Lift the crowns above the pavement at pedestrian scale.
   const streetTrees = inland.trees.filter(p=>awayFromEntries(p) && gardenClear(...p.slice(0,2),nearLine));
-  treeInstances(town,planted.concat(woodland),streetTrees);
+  treeInstances(town,planted.concat(woodland),streetTrees.concat(parkTrees.filter(p=>p[0]<2760 || p[1]>1390 || awayFromEntries(p))));
 }
 
 export function* maOnShanSteps(parent, coast, project, scale, hillMaterial) {
