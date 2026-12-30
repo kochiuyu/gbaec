@@ -1,6 +1,7 @@
 /** Relief and distant settlement beyond the campus terrain. Coordinates are
  * survey metres until the final scene transform. See data/campus-detail.md. */
 import * as THREE from 'three';
+import { openPenfoldWells, penfoldAccess, penfoldLift } from './penfold-tunnel.js';
 import { shaTinWalks } from './sha-tin.js';
 import { TATE_APPROACHES, southernHighwayLevel } from './campus-highways.js';
 
@@ -126,6 +127,8 @@ export function foothills(data, project, scale, shoreline) {
   }
   geometry.setAttribute('color',new THREE.BufferAttribute(rgb,3));
 
+  openPenfoldWells(geometry,project,scale);
+
   // Interpolate the actual two triangles after campus rim grading. The
   // blank quadrant belongs to CUHK and its separate collision model.
   function height(e,s) {
@@ -145,7 +148,7 @@ export function foothills(data, project, scale, shoreline) {
     return Math.max(0,y/scale);
   }
 
-  const walks=[];
+  const walks=[], belowGround=new Set();
   function* populate(root) {
     const district = new THREE.Group();
     district.name='kau-to-and-fo-tan';
@@ -334,6 +337,11 @@ export function foothills(data, project, scale, shoreline) {
     };
     shaTinSports(height(165,3920),cell,quad,paving);
     shaTinWalks({quad,paving,cell,bankLevel});
+    const covered=(...args)=>{
+      paving(...args);
+      belowGround.add(walks.at(-1));
+    };
+    penfoldAccess({cell,quad,paving,covered});
     stableBank(cell(-29,4490),quad);
 
     // Tate’s Cairn Highway, Sha Tin Road and Fo Tan Road.
@@ -530,7 +538,7 @@ export function foothills(data, project, scale, shoreline) {
       instances('foothill-groves',tree,foliage,groves);
     }
   }
-  return {geometry,height,populate,walks};
+  return {geometry,height,populate,walks,belowGround,penfoldLift};
 }
 
 // The far side of the Sha Tin valley is visible behind the lower campus.
@@ -609,6 +617,7 @@ function addRacecourse(parent,tracks,height) {
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.setIndex(indices);
+  openPenfoldWells(geometry,(x,z)=>[x,z],1);
   const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
   mesh.name='sha-tin-racecourse';
   mesh.userData.noCast=true;
@@ -841,10 +850,10 @@ function shaTinSports(base, cell, quad, paving) {
     [[298,3972],[314,3965],[327,3975]],
     [[197,4013],[208,4040],[224,4048]],
     [[250,4028],[238,4046],[224,4048],[215,4053],[209,4066],[187,4050],[179,4052],[172,4066],
-      [174,4090],[162,4128],[147,4148],[119,4161],[95,4157],[54,4132],[56,4112],[40,4075],[45,4060]],
+      [174,4090],[162,4128],[147,4148],[119,4161],[95,4157],[54,4132],[56,4112],[40,4075],[46.02,4060.19]],
     [[56,4112],[72,4120],[76,4133],[74,4145]],
     [[72,4120],[78,4096],[102,4114],[124,4119],[137,4120],[169,4107]],
-    [[137,4120],[129,4140],[149,4146]],[[144,4083],[182,4091]],[[103,4074],[83,4070],[45,4087]],[[45,4060],[35,4046]],
+    [[137,4120],[129,4140],[149,4146]],[[144,4083],[182,4091]],[[103,4074],[83,4070],[45,4087]],
   ]) path(branch);
   frame(125,4074,0).oval(0,0,22,0,.55,3.5,0xe0cbab,24,0,paving);
   frame(187,4092,0).oval(0,0,6.5,0,.55,3,0xe0cbab,16,0,paving);

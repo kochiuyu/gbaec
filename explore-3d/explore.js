@@ -484,7 +484,7 @@ let waterfront, rail, destinations;
 // For a waterfront link they are needed before the first camera is set.
 async function loadWaterfront() {
   const [coast, views, walks, trains] = await Promise.all([
-    import('./campus-coastline.js?shore=5'), import('./harbour-views.js'),
+    import('./campus-coastline.js?shore=6'), import('./harbour-views.js'),
     import('./tolo-harbour.js'), import('./mtr-ride.js'),
   ]);
   destinations = views;
@@ -1300,12 +1300,26 @@ function pickHarbour(pointer) {
     }
   }
   const {origin,direction}=ray.ray;
-  const roof=(13.72*.55-origin.y)/direction.y;
+  const roof=(14.45*.55-origin.y)/direction.y;
   if (roof>0) {
     ray.ray.at(roof,point);
-    const [e,s]=sceneToSurvey(point.x,point.z);
+    let [e,s]=sceneToSurvey(point.x,point.z);
+    if (Math.abs(e+3600)<12 && s>-1795 && s<-1658) {
+      ray.ray.at((waterfront.centreRoof(s)*.55-origin.y)/direction.y,point);
+      [e,s]=sceneToSurvey(point.x,point.z);
+    }
     if (Math.abs(e+3600)<4 && s>-1789 && s<-1664) {
       const deck=waterfront.harbourStart(e,s,3.3,10.3);
+      if (deck) return deck;
+    }
+  }
+  // The middle walkway of Kwong Fuk Bridge has a hipped roof.
+  const arcade=(10.6*.55-origin.y)/direction.y;
+  if (arcade>0) {
+    ray.ray.at(arcade,point);
+    const [e,s]=sceneToSurvey(point.x,point.z);
+    if (s>-1691 && s<-1641 && Math.abs(e+4093.5-(s+1693)*18.625/55.5)<2.55) {
+      const deck=waterfront.harbourStart(e,s,2.6,6.75);
       if (deck) return deck;
     }
   }
@@ -1885,6 +1899,7 @@ function jumpTo(id, { instant = false } = {}) {
   write(els.playBtn, 'Play');
   const useWalk = state.mode === 'walk';
   const start = useWalk && wp.harbour && waterfront.harbourStart(...wp.harbour.start);
+  if (start && wp.id==='penfold-tunnel') start.pitch=-.27;
   const spec = start ? harbourPose(start) : useWalk ? wp.walk : (wp.orbit || wp.walk);
   const pose = { ...poseFromSpec(spec, wp.t, wp.scene) };
   // Authored orbit coordinates identify exterior views. Time-based indoor
@@ -2046,6 +2061,13 @@ function protectCamera() {
   if (!walking && relief && (p.x < EXTENT.minX || p.z > EXTENT.maxZ)) {
     minimum = Math.max(minimum, .55*relief.height(...sceneToSurvey(p.x,p.z)) + .8);
   }
+  // A walker in the pedestrian subway has an indexed floor beneath the
+  // track. Keep the ordinary terrain clamp for orbit and unpaved ground.
+  if (walking && p.z>RIVER_NORTH && p.y<minimum) {
+    const eye=walkEye(p.x,p.z);
+    const h=waterfront.harbourFloor(...sceneToSurvey(p.x,p.z),(p.y-eye)/.55);
+    if (h!=null) minimum=h*.55+eye;
+  }
   if (p.y >= minimum) return;
   p.y = minimum;
   if (state.mode === 'orbit') camera.lookAt(controls.target);
@@ -2191,7 +2213,7 @@ function updatePassage() {
   if (!mtr?.aboard && state.mode==='walk' && state.sceneKey==='route' && harbourWalk(eye.x,eye.z)) {
     const [e,s]=sceneToSurvey(eye.x,eye.z), h=(eye.y-walkEye(eye.x,eye.z))/.55;
     // Wu Kai Sha and Tai Po both extend north of the campus terrain.
-    stop=waterfront.centreLift(e,s,h) || stationLift(e,s,h);
+    stop=waterfront.centreLift(e,s,h) || relief?.penfoldLift(e,s,h) || stationLift(e,s,h);
   }
   if (stop) {
     if (shownLift===stop) return;
@@ -2785,7 +2807,7 @@ async function boot() {
   const courtTask = optional(import('./campus-courts.js?courts=2'));
   const westTask = optional(import('./campus-west.js?ridge=2'));
   const hillTask = optional(Promise.all([
-    import('./campus-foothills.js?ridge=3'), readMap('./data/cuhk-foothills.json'),
+    import('./campus-foothills.js?ridge=4'), readMap('./data/cuhk-foothills.json'),
   ]));
   const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
   campusRoads = await inBackground(roads);
@@ -2988,7 +3010,7 @@ async function boot() {
   finishCampusEnvironment(campusRoot, campusData);
   if (relief) {
     await inBackground(relief.populate(coastlineRoot));
-    waterfront.registerSouthernWalks(relief.walks,relief.height);
+    waterfront.registerSouthernWalks(relief.walks,relief.height,relief.belowGround);
     const west = await westTask;
     if (west) {
       west.westHills(coastlineRoot, surveyToScene, .55, campusRoot.userData.getTerrainY, relief);

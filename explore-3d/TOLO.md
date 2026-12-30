@@ -11,9 +11,10 @@ The same views open with `?view=tolo-harbour`, `?view=tai-po` and the other
 IDs in [harbour-views.js](harbour-views.js).
 
 **Places → Sha Tin and Tai Po walks** opens the [Twin Bridges](?view=twin-bridges),
-[Pak Shek Kok waterfront](?view=pak-shek-kok-east), [Tai Po Centre Footbridge](?view=tai-po-centre-bridge)
-and five other starts. Select **Ground view** and choose the named start
-or tap a path. The 21 estate views offer nearby outdoor starts. Where
+[Pak Shek Kok waterfront](?view=pak-shek-kok-east), [Tai Po Centre Footbridge](?view=tai-po-centre-bridge),
+[Penfold Park Access Tunnel](?view=penfold-tunnel) and five other starts.
+Select **Ground view** and choose the named start or tap a path.
+The 21 estate views offer nearby outdoor starts. Where
 there is no mapped walk, including on the islands, the suggested start
 is Tai Po Waterfront Park. See [Sha Tin](SHA-TIN.md), [Pak Shek Kok](PAK-SHEK-KOK.md)
 and [western Tai Po](TAI-PO-WALKS.md) for route notes.
@@ -147,13 +148,39 @@ to OpenStreetMap.
   compare covered way 111523998, stairways 244056978, 244055716 and 547080890
   and lift nodes 5742334468, 5742334472 and 5742334476 with
   [the bridge model](tai-po-centre.js). Approach a lift landing and
-  select the other floor. The model uses 4.12 m at the pavement and
-  10.3 m at the deck. These are estimates, as are the stair risers,
-  columns, cladding and colours. The south stairs turn clear of the podium.
+  select the other floor. The [Lands Department 3D Pedestrian Network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0)
+  marks routes 160020601, 160020716 and 160021029 as field checked.
+  Keep their 10.29–10.30 mPD deck as the local 10.30 m reference.
+  The street levels for lifts 160023763, 160023756 and 160023747 are
+  6.00, 4.65 and 5.12 m respectively from north to south. The steps
+  follow routes 160019517, 160019838 and 160019504. On the middle
+  return, 160023754 descends from 6 m to the lower landing beside
+  the lift. Individual risers, doors and tapers back onto the 4.12 m
+  town mesh are approximations.
+* Check the [covered passage](https://commons.wikimedia.org/wiki/File:HK_Tai_Po_footbridge_Lam_Tsuen_River_night_July_2021_SS2.jpg)
+  and [river piers](https://commons.wikimedia.org/wiki/File:Tai_Po_Central,_Hong_Kong.jpg)
+  for colours, posts, lighting and framing. Exposed roof returns on
+  [CEDD surface tile 7NW9B](https://portal.csdi.gov.hk/geoportal/?datasetId=cedd_rcd_1629267205233_87895)
+  rise from 15.24 to 15.85 mPD then fall to around 15.67 mPD.
+  [LandsD 3D-BIT00](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306559892_42396)
+  objects B35517346460106010, B35516346060106010 and B35517345420106011
+  give shaft tops of 17.0, 17.0 and 17.7 mPD. Render these roofs
+  relative to the 1.4 mPD harbour datum. The deck uses a separate
+  local reference to preserve clearance above Tai Po Tai Wo Road.
+  Ceiling depths and the canopy over the river are interpolated.
 * Compare the two open spans [east of the covered crossing](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856840/457157.png)
   and [at Kwong Fuk](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856847/457157.png)
   with ways 111523999, 111524000 and 610569006. The approaches use
-  190670641, 515657015 and 610587046. Deck heights and grades are approximate.
+  190670641, 515657015 and 610587046. Compare the [open river span](https://commons.wikimedia.org/wiki/File:Lam_Tsuen_River_Near_Kwong_Fuk.jpg)
+  and [pedestrian and cycle lanes](https://commons.wikimedia.org/wiki/File:HK_大埔_Tai_Po_林村河_Lam_Tsuen_River_footbridge_July_2021_S64_003.jpg).
+  The first span follows field-checked route 160020937 from 7.92 to
+  7.56 mPD, or 6.52 to 6.16 m relative to the water. At the paired
+  span near Kwong Fuk Estate, route 160007107 follows the lower bank
+  level across the water. Use the exposed 6.58–7.24 mPD returns from
+  CEDD tile 7NW10A directly on the local town datum to clear the
+  towpath below. The 7.31 m crown and approach slopes interpolate
+  missing returns. This crossing is distinct from [Kwong Fuk Bridge
+  upstream and the Shan Tong Road crossing](TAI-PO-WALKS.md).
 * Under the [Plover Cove Road podium](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428422/228580.png)
   follow ways 191342045, 605602390, 1074504366, 1074504367, 191342052,
   193316169, 1454666468 and 1454666471. The road and footways pass

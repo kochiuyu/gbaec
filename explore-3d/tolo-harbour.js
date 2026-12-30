@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import data from './data/tolo-harbour.json' with { type: 'json' };
 import { pakShekKok } from './pak-shek-kok.js';
-import { centreCrossing } from './tai-po-centre.js';
-export { centreLift } from './tai-po-centre.js';
+import { centreCrossing, centrePavement } from './tai-po-centre.js';
+export { centreLift, centreRoof } from './tai-po-centre.js';
 import { districtWall, shanTongGrade, districtPlanting, displacedTrees, drawDistricts, landCover, outdoorCourts, terrainBench } from './tolo-districts.js';
 import { stationWalks } from './station-walks.js';
 import { batch, offset, oval, rectangle, ridgeHeight, townWalks, windows } from './ma-on-shan.js';
@@ -167,9 +167,9 @@ const cellKey = (x,z) => Math.floor(x/16)*4096 + Math.floor(z/16);
 // The Sha Tin relief arrives after the northern meshes. Add its rendered
 // decks to this same index so a walk can continue onto the Ma On Shan bank.
 let southernHeight;
-export function registerSouthernWalks(quads,height) {
+export function registerSouthernWalks(quads,height,belowGround) {
   southernHeight=height;
-  for (const quad of quads) indexPath(quad);
+  for (const quad of quads) indexPath(quad,!belowGround?.has(quad));
 }
 
 function indexPath(r, pickable=true, tread=false) {
@@ -612,7 +612,40 @@ function marketStation(deck,beam) {
   slab(deck,rectangle(-3532,-1047,60,27,.04),16.86,18.1,0xd6d5c9);
 }
 
-// Tai Po town paths share the same road, riverbank and podium datum.
+// Two open Lam Tsuen spans. Parameterise both the deck and its paths
+// from the same cross-sections, including the painted cycle surface.
+// See TOLO.md for which parts of the profiles are interpolated.
+const openSpans=[
+  {a:[-3292.9,-1648.2],b:[-3237.8,-1609.8],width:3.5,profile:[6.52,6.16]},
+  {a:[-2999.3,-1667.9],b:[-3042.9,-1606.0],width:6.1,profile:[6.58,7.13,7.27,7.31,7.26,7.11,6.69]},
+].map(({a,b,width,profile})=>{
+  const dx=b[0]-a[0], dz=b[1]-a[1], length=distance(a,b);
+  const point=t=>[a[0]+dx*t,a[1]+dz*t];
+  const level=(x,z)=>{
+    const t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(length*length));
+    const j=t*(profile.length-1), i=Math.min(profile.length-2,Math.floor(j));
+    const h=profile[i]+(profile[i+1]-profile[i])*(j-i);
+    // Roll the bank paths back onto the existing town level. The
+    // lower towpath at Kwong Fuk stays beneath the southern abutment.
+    const run=width>5?22:26;
+    return 4.12+(h-4.12)*clamp(1-(distance(point(t),[x,z])-width/2)/run);
+  };
+  return {level,width,point,line:profile.map((h,i)=>point(i/(profile.length-1)))};
+});
+
+// Retain the raised portions of the town and cycle approaches. Stop
+// at the underside of the border and leave the walking surface clear.
+function bankSides(deck,path,w,level,lip=0) {
+  for(const d of [-w,w]) {
+    const side=offset(path,d).map(([x,z])=>[x,z,level(x,z)]);
+    for(let i=1;i<side.length;i++) {
+      const a=side[i-1], b=side[i];
+      const high=Math.max(a[2],b[2]);
+      if(high>(lip?4.37:4.17)) deck.panel(a,b,3.98-high,-lip,0xb9afa1);
+    }
+  }
+}
+
 function townscape(deck,beam) {
   const finishes={estate:0xc4bfa8,park:0x70a24f,pool:0x4db9c3,play:0xc78863,
     basketball:0x468784,tennis:0x487f68,soccer:0x669f55};
@@ -646,13 +679,31 @@ function townscape(deck,beam) {
       }
     }
   }
-  for (const [cycleway,r] of data.townPaths) {
+  // Raised approaches need both a solid edge and a matching walk mesh.
+  // Densify only the affected ways, leaving flat town paths batched.
+  function approach(line,w,level,color) {
+    const path=subdivide(line,1.5);
+    strip(deck,path,-w,w,level,color,true);
+    bankSides(deck,path,w,level);
+  }
+  const centreWays=new Set([508,533,535,536,537,540,550,551,564,573,581]);
+  const westWays=new Set([849,855,925,930,941,943,944]);
+  const eastWays=new Set([1207,1280,1646,1647]);
+  for (const [id,[cycleway,r]] of data.townPaths.entries()) {
     // The same northern fork at Yuen Shin Road is already built with its
     // full grade in cycleways(). A flat duplicate traps the uphill walker
     // on a lower surface until the clipped end of the town survey.
     const fork=data.cycleLinks[1];
     if (cycleway && distance(r.at(-1),fork.at(-1))<.1 && distance(r[0],fork[0])<4) continue;
     const w=cycleway ? 1.58 : 1.14;
+    // These cycle approaches already have their own graded decks.
+    if(id===1640 || id===1643 || id===1645) continue;
+    const level=centreWays.has(id)?centrePavement : westWays.has(id)?openSpans[0].level
+      : eastWays.has(id)?openSpans[1].level : [367,546,654].includes(id)?shanTongGrade:null;
+    if(level) {
+      approach(r,w,level,cycleway?0xad5143:0xe4d5bc);
+      continue;
+    }
     // Four clipped ways continue up the raised west garden. Keep their
     // edges above the 8 m grid there, including the short hairpin.
     const rise=r.some(([e,z])=>e>-2804 && z<-1580);
@@ -681,38 +732,46 @@ function townscape(deck,beam) {
     beam([x,3.95,z],[x,8.85,z],.57,0xbdb5a6);
   }
   const landing=(ring,y)=>indexPath(ring.map(([x,z])=>[x,z,y]),false);
-  centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing});
-  // Short links from the clipped path ends to the two open spans.
+  centreCrossing(deck,{beam,slab,strip,indexPath,rectangle,landing,approach});
+  approach([[-3602.2,-1784.3],[-3601.1,-1784.3]],1.2,centrePavement,paving);
+  // The west span extends beyond the clipped bank paths at both ends.
   for (const line of [
-    [[-3602.2,-1784.3],[-3601.1,-1784.3]],
     [[-3297,-1647.9],[-3292.9,-1648.2]],
     [[-3297,-1647.9],[-3295.4,-1654.3],[-3295.8,-1658],[-3298.6,-1663.8]],
     [[-3237.8,-1609.8],[-3233.1,-1603.9],[-3230.6,-1597.6]],
-  ]) strip(deck,line,-1.2,1.2,()=>4.13,paving,true);
-  // The two open bridges east of Nam Wan Road land on the embankments.
-  for (const [a,b,w] of [
-    [[-3292.9,-1648.2],[-3237.8,-1609.8],3.5],
-    [[-2999.3,-1667.9],[-3042.9,-1606.0],6.1],
-  ]) {
-    const length=distance(a,b), yaw=bearing(a,b);
-    const centre=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    const h=4.26;
-    slab(deck,rectangle(...centre,length,w,yaw),h-.68,h,0xdfd4bc,0xa8a08f);
-    const half=w/2-.22;
-    const left=offset([a,b],-half), right=offset([a,b],half);
-    indexPath([left[0],right[0],right[1],left[1]].map(([x,z])=>[x,z,h]));
-    // The eastern span carries parallel pedestrian and cycle decks.
-    if (w>5) {
-      strip(deck,[a,b],.05,half,()=>h+.026,0xb76051);
-      strip(deck,[a,b],-.07,.07,()=>h+.044,cream);
+  ]) approach(line,1.2,openSpans[0].level,paving);
+  for(const {line,point,level,width} of openSpans) {
+    const rim=width/2, half=rim-.22, dual=width>5;
+    const left=offset(line,-rim), right=offset(line,rim);
+    for(let i=1;i<line.length;i++) {
+      const tile=[left[i-1],right[i-1],right[i],left[i]].map(([e,s])=>[e,s,level(e,s)]);
+      slab(deck,tile,-.44,0,0xdfd4bc,0xa8a08f);
+      deck.face(tile,-.44,0xa8a08f);
     }
-    for (const side of [-1,1]) {
-      const rail=offset([a,b],side*(w/2-.12));
-      const [[x,z],[u,v]]=rail;
-      beam([x,h+1.13,z],[u,h+1.13,v],.125,steel);
-      along(rail,2.5,(e,s)=>beam([e,h,s],[e,h+1.13,s],.12,cream));
+    strip(deck,line,-half,half,(x,z)=>level(x,z)+.01,0xdfd4bc,true);
+    if(dual) {
+      strip(deck,line,.05,half,(x,z)=>level(x,z)+.026,0xb76051);
+      strip(deck,line,-.07,.07,(x,z)=>level(x,z)+.044,cream);
     }
-    along([a,b],length/3,(x,z)=>beam([x,-.3,z],[x,h-.6,z],1.32,0xb4ac99));
+    for(const side of [-1,1]) {
+      // The older cycle path crosses the northern end of the paired
+      // deck. Leave the width of that junction free of kerbs and bars.
+      const railLine=dual ? [point(3.6/distance(line[0],line.at(-1))),...line.slice(1)] : line;
+      const rail=offset(railLine,side*(rim-.12));
+      for(let i=1;i<rail.length;i++) {
+        const [x,z]=rail[i-1], [u,v]=rail[i];
+        for(const h of [.14,1.13]) beam([x,level(x,z)+h,z],[u,level(u,v)+h,v],.125,
+          dual && h<1 ? 0xa9423a:steel);
+      }
+      along(rail,dual ? .27 : 1.6,(x,z)=>{
+        const h=level(x,z);
+        beam([x,h,z],[x,h+1.13,z],dual ? .048 : .11,cream);
+      });
+    }
+    for(const t of [.31,.69]) {
+      const [x,z]=point(t);
+      beam([x,-.3,z],[x,level(x,z)-.35,z],1.32,0x918e83);
+    }
   }
 }
 
@@ -811,7 +870,8 @@ function streets(deck,beam) {
       continue;
     }
     const r=width/2, highway=width>=12;
-    const road=subdivide(line,bridge ? 6 : highway ? 16 : 24);
+    const shanApproach=[102,218,219,329].includes(id);
+    const road=subdivide(line,shanApproach ? 3 : bridge ? 6 : highway ? 16 : 24);
     if (highway && road[0][1]>800) {
       road[0]=[road[0][0]+.9,road[0][1]+.6];
     } else if (highway && road.at(-1)[1]>800) {
@@ -823,7 +883,7 @@ function streets(deck,beam) {
     // Tolo Highway and Tat Wan Road pass above the East Rail corridor.
     // Apply the same grade to both parts of each split way at the joint.
     const y=(x,z)=>{
-      if (width<6 && x>-3560 && x<-3470 && z>-865 && z<-765) return shanTongGrade(x,z);
+      if (shanApproach && shanTongGrade(x,z)>4.2) return shanTongGrade(x,z);
       // Keep the Lam Tsuen and Kwong Fuk crossings level over open water.
       if (bridge && x<-2800 && z<-1400 && z>-1770) return 4.2;
       // Parallel road decks across Tai Po River must not sample the
@@ -842,7 +902,7 @@ function streets(deck,beam) {
     };
     strip(deck,road,-r-.6,r+.6,(x,z)=>y(x,z)-.06,0xb6b3a5);
     strip(deck,road,-r,r,y,asphalt,!highway && !slips.has(id));
-    if (bridge || (line.some(([x,z])=>x<-2810 && Math.abs(z+1010)<135) && width>=8)) {
+    if (shanApproach || bridge || (line.some(([x,z])=>x<-2810 && Math.abs(z+1010)<135) && width>=8)) {
       strip(deck,road,-r,r,(x,z)=>y(x,z)-.64,0xb9ac9c);
       for (const side of [-1,1]) {
         const edge=offset(road,side*r);
@@ -942,8 +1002,9 @@ function cycleways(deck,beam) {
   // Break the centre paint where the pavilion links cross the lanes.
   const crossings=[[-2470,-1615],[-2182,-1944],[-2098,-1944],[-2014,-1944],
     [-1745,-1947],[-1467,-1877],[-1383,-1832],[-1337,-1819]];
-  function lane(line,half,border,y,parkStart) {
+  function lane(line,half,border,y,parkStart,bankEdge=false) {
     strip(deck,line,-border,border,(x,z)=>y(x,z)-.07,cream);
+    if(bankEdge) bankSides(deck,line,border,y,.07);
     const park=parkStart ? line.findIndex(p=>distance(p,parkStart)<.01) : -1;
     const left=offset(line,-half), right=offset(line,half);
     for (let i=1;i<line.length;i++) {
@@ -978,10 +1039,12 @@ function cycleways(deck,beam) {
   strip(deck,gate,-2.5,2.5,()=>4.38,paving);
   const lower=x=>4.34-2.34*clamp(Math.min((x+2915)/39,(-2781-x)/31));
   const [river,fork,kwongFuk]=data.cycleLinks;
-  lane(subdivide(river,3),1.65,1.89,lower);
+  const bank=(x,z)=>x<-2950 ? Math.max(4.34,openSpans[1].level(x,z)+.03) : lower(x);
+  lane(subdivide(river,3),1.65,1.89,bank,null,true);
   const spur=subdivide(fork,4);
   lane(spur,1.65,1.89,(x,z)=>4.34+rise(x,z));
-  lane(subdivide(kwongFuk,5),1.65,1.89,()=>4.34);
+  // The bridge has its own cycle deck. Only the approach is separate.
+  lane(subdivide(kwongFuk.slice(1),2),1.65,1.89,bank,null,true);
   deck.sides(data.underpass,1.56,4.04,0xb9afa1);
   // Leave the branch mouth open. Continue the outside barrier along the
   // spur, turning the inside barrier back onto the park approach.
@@ -993,9 +1056,13 @@ function cycleways(deck,beam) {
     west.slice(0,split).concat(outer),
     inner.slice(1).reverse().concat(west.slice(split+1)),
   ];
+  // Leave the lower river path open at its junction with the track.
+  const mouth=river.at(-1);
+  const atMouth=(x,z)=>x<mouth[0] && distance([x,z],mouth)<3.5;
   for (const edge of edges) {
     for (let i=1;i<edge.length;i++) {
       const [x,z]=edge[i-1], [e,s]=edge[i];
+      if(atMouth(x,z) || atMouth(e,s) || atMouth((x+e)/2,(z+s)/2)) continue;
       const a=track(x,z), b=track(e,s);
       if (Math.max(a,b)<4.36) continue;
       if ((s+z)/2<-1603 || (s+z)/2>-1500)
@@ -1005,7 +1072,7 @@ function cycleways(deck,beam) {
     }
     along(edge,2.75,(e,s)=>{
       const h=track(e,s);
-      if (h>4.34) beam([e,h-.09,s],[e,h+1.12,s],.095,steel);
+      if (h>4.34 && !atMouth(e,s)) beam([e,h-.09,s],[e,h+1.12,s],.095,steel);
     });
   }
   along([[-2836,-1504.1],[-2823.4,-1613.9]],27,(e,s)=>
@@ -1459,8 +1526,11 @@ function* landscaping(parent,deck,beam) {
     if (x<-2775 && z<-820 && harbourFloor(x,z)!=null) continue;
     const y=harbourHeight(x,z);
     if (!y || (x>500 && y<3)) continue;
-    beam([x,y-.55,z],[x,y+r*1.7,z],.37,0x79513a);
-    plants.push([x,y+1.73*r,z,r,r*.89,[0x2f693d,0x578346,0x426f35,0x3a7244][plants.length%4]]);
+    // The crown beside the raised Kwong Fuk landing extends over the
+    // footway. Lift the canopy while keeping its trunk rooted in the bank.
+    const base=index===11805?y+2.35:y;
+    beam([x,y-.55,z],[x,base+r*1.7,z],.37,0x79513a);
+    plants.push([x,base+1.73*r,z,r,r*.89,[0x2f693d,0x578346,0x426f35,0x3a7244][plants.length%4]]);
   }
   yield;
   // Paired rows of tapered evergreens framing the Formal Garden axis.
