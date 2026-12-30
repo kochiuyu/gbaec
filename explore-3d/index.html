@@ -42,13 +42,13 @@
       "./data/tolo-districts.json": "./data/tolo-districts.json?district=3",
       "./penfold-tunnel.js": "./penfold-tunnel.js?rails=2",
       "./yuen-shin.js": "./yuen-shin.js?steps=3",
-      "./tolo-harbour.js": "./tolo-harbour.js?park=16",
-      "./harbour-views.js": "./harbour-views.js?park=15",
+      "./tolo-harbour.js": "./tolo-harbour.js?park=17",
+      "./harbour-views.js": "./harbour-views.js?park=18",
       "./data/tolo-harbour.json": "./data/tolo-harbour.json?park=4",
       "./data/ma-on-shan-town.json": "./data/ma-on-shan-town.json?estates=2",
       "./data/ma-on-shan.json": "./data/ma-on-shan.json?estates=2",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=30",
+      "./data/map-zh.json": "./data/map-zh.json?names=31",
       "./place-card.js": "./place-card.js?lang=4",
       "./building-photos.js": "./building-photos.js?sites=4",
       "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=7",
@@ -62,9 +62,11 @@
       "./campus-highways.js?roads=6": "./campus-highways.js?roads=10",
       "./campus.js": "./campus.js?hill=13",
       "./red-bridge.js": "./red-bridge.js?site=2",
+      "./western-canopy.js": "./western-canopy.js?ridge=2",
+      "./western-gardens.js": "./western-gardens.js?ridge=2",
       "./western-roads.js": "./western-roads.js?ridge=2",
-      "./western-homes.js": "./western-homes.js?ridge=2",
-      "./data/western-homes.json": "./data/western-homes.json?ridge=2",
+      "./western-homes.js": "./western-homes.js?ridge=3",
+      "./data/western-homes.json": "./data/western-homes.json?ridge=3",
       "./building-planner.js": "./building-planner.js?walk=6",
       "./static-batch.js": "./static-batch.js?stages=1",
       "./campus-links.js": "./campus-links.js?walk=11",
@@ -90,7 +92,7 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=48">
+  <link rel="modulepreload" href="./explore.js?art=49">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=11">
   <link rel="modulepreload" href="./campus-roads.js?roads=27">
   <link rel="modulepreload" href="./campus.js?hill=13">
@@ -424,7 +426,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=48').catch(error => {
+    import('./explore.js?art=49').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

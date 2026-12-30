@@ -181,6 +181,46 @@ the visible aisles. Painted spaces indicate the row layout, not an
 official capacity or availability. Ground view uses the same surface
 triangles as the model. These details do not imply public access.
 
+#### Yau King Lane and Pak Shek Kok
+
+[The aerial at the bend](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428460/228613.png)
+and the 7-NE-16B orthophoto show the road between University Hill and
+the wooded slope. The new [northern section](../yau-king.js) follows
+way 721592482 between footways 1058569040 and 1058569041. The upper
+carriageway narrows to the existing harbour road. Both pavements use
+the same triangles for display and Ground view.
+
+At survey (−420.09, 793.76) the 3D-BIT00 terrain reads 6.52 mPD and
+the five-metre terrain model reads 6.0 mPD. Both are below the campus
+model's 12 m reference. A coarse triangle previously rose 3.51 model
+metres through the west pavement here. The [ridge cut](../campus-foothills.js)
+keeps overlapping posts below the finer meshes. Road levels blend
+into the harbour relief to the north. Crossfalls, kerbs, line markings
+and tree positions under the canopy are approximate.
+
+[University Hill](https://commons.wikimedia.org/wiki/File:University_Hill.jpg)
+and [Silicon Hill](https://commons.wikimedia.org/wiki/File:Silicon_Hill.jpg)
+show the blue glazing and stacked balcony bays. The nine Scenic and
+Marina blocks use the 7-NE-16B tower outlines and a common 5.8 mPD
+site reference. The [pool and terraces](../university-hill.js) follow
+1162853134 and 1314751041–43. The pale frames and green glazing at
+[Deerhill Bay](https://commons.wikimedia.org/wiki/File:Deerhill_Bay_2018.jpg)
+are also visible [from CUHK](https://commons.wikimedia.org/wiki/File:Deerhill_Bay_from_Chinese_University.JPG).
+Sheet 7-NE-16D, tile 2, shows five stepped houses at Cheung Shue Tan.
+The [eastern yards](../western-gardens.js) follow paved clearings in
+the [aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856922/457231.png).
+Hidden façades, grade changes and plant sizes are estimates.
+
+The [Pak Shek Kok Sports Centre](../yau-king-sports.js) uses aerial
+and 3D Visualisation Map sheet 7-NE-16B imagery and outlines 157735352,
+174307348–358 and 1058569057–59. The grandstand B38614323330106012
+spans 6.1 to 21.1 mPD. The seating, floodlight heights and individual
+trees are illustrative. The courts and private gardens add visual
+detail without introducing public walking routes.
+
+Imagery and terrain © Lands Department, HKSAR Government. Road,
+sports and garden outlines © OpenStreetMap contributors.
+
 ### Outer relief
 
 The [foothills file](cuhk-foothills.json) covers the western ridge, Kau To,
