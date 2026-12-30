@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { stoppingRun } from './campus-motion.js?station=1';
 import { instanceRuns } from './static-batch.js';
+import { CHANNEL, SOUTH_RAIL, SOUTH_PORTALS, southernBallast } from './southern-rail.js';
 
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
@@ -47,8 +48,7 @@ const EAL_SURVEY = [
   [900, 1670], [906, 1727], [907, 1810], [903, 1849], [892, 1913], [877, 1962],
   [867, 1986], [842, 2031], [820, 2064], [794, 2094], [685, 2199], [643, 2243],
   [615, 2282], [590, 2332], [578, 2368], [568, 2415], [565, 2462], [566, 2493],
-  [569, 2519], [578, 2561], [590, 2596], [605, 2629], [620, 2666], [628, 2685],
-  [639, 2710], [664, 2770], [672, 2796], [682, 2844],
+  [569, 2519], [578, 2561], [590, 2596], ...SOUTH_RAIL.map(([e,s]) => [e,s]),
 ];
 
 /** Rev 91 University Station rail centre-line, scene units. */
@@ -73,6 +73,8 @@ function surveyToSceneDefault(east, south) {
     CYT_SCENE[1] + (south - ANCHOR[1]) * SCALE,
   ];
 }
+
+const surveySouth = z => ANCHOR[1] + (z-CYT_SCENE[1])/SCALE;
 
 function lerp(a, b, t) {
   return a + (b - a) * t;
@@ -579,6 +581,57 @@ function corridorStretches(centerline) {
   return [north, south].filter((s) => s.length >= 2);
 }
 
+// The embankment south of the station carries both tracks over the
+// drainage channel (OSM 584589620/621). A pair of coincident sections at
+// each end closes the abutments without filling the opening below the slab.
+function formationSections(samples) {
+  if (samples.at(-1).z < HERO_Z1) return samples;
+  const sections = [];
+  let bridge = false;
+  for (const p of samples) {
+    const s = surveySouth(p.z), span = s>=2665 && s<2685;
+    const bank = {...p,ground: lerp(p.ground,-.45,clamp((s-2520)/40,0,1))};
+    const soffit = {...p,ground:p.y-.62};
+    if (span!==bridge) sections.push(bridge ? soffit : bank);
+    sections.push(span ? soffit : bank);
+    bridge = span;
+  }
+  return sections;
+}
+
+// OSM 1365978944 enters a culvert under the cycle track.
+// Bank slopes and channel width are illustrative beneath the tree cover.
+function addStream(group, toScene, mats) {
+  const pts = CHANNEL.map(([e,s])=>toScene(e,s));
+  const channel = densify(pts,.9).map(p=>{
+    const i = p.x<=pts[1][0] ? 0 : 1;
+    const t = (p.x-pts[i][0])/(pts[i+1][0]-pts[i][0]);
+    return {...p,y:lerp(CHANNEL[i][2],CHANNEL[i+1][2],t)*SCALE};
+  });
+  const water = new THREE.MeshStandardMaterial({color:0x527f7d,roughness:.43});
+  addMesh(group,ribbonGeometry(channel,-.86,.86,0,0),water,'rail-bridge-stream').castShadow=false;
+  addMesh(group,extrudeStrip(channel,2,-.02,-1),mats.formation,'rail-bridge-bed');
+  for (const side of [-1,1]) {
+    const left = side<0;
+    addMesh(group,ribbonGeometry(channel,left ? -2 : .86,left ? -.86 : 2,
+      left ? .61 : 0,left ? 0 : .61),mats.formation,'rail-bridge-stream-bank');
+    addMesh(group,ribbonGeometry(channel,side*2,side*2,left ? -.03 : .61,
+      left ? .61 : -.03),mats.formation,'rail-bridge-stream-edge');
+  }
+  function end(p,width,height,x,y,z,material,depth=.33) {
+    const mesh = addMesh(group,new THREE.BoxGeometry(width,height,depth),material,'stream-culvert');
+    mesh.position.set(p.x+Math.cos(p.yaw)*x+Math.sin(p.yaw)*z,p.y+y,
+      p.z-Math.sin(p.yaw)*x+Math.cos(p.yaw)*z);
+    mesh.rotation.y=p.yaw;
+  }
+  end(channel[0],4.05,1.66,0,-.18,-.15,mats.formation);
+  const inlet=channel.at(-1);
+  for (const side of [-1,1]) end(inlet,1.28,1.8,side*1.53,.3,0,mats.retain);
+  end(inlet,4.35,.25,0,1.3,0,mats.concrete);
+  end(inlet,1.82,1.28,0,.59,.11,mats.wire);
+  end(inlet,4.24,1.77,0,.18,1.63,mats.formation,2.96);
+}
+
 function addBallastAndFormation(group, samples, mats, getGroundY) {
   if (samples.length < 2) return;
   addMesh(
@@ -608,7 +661,7 @@ function addBallastAndFormation(group, samples, mats, getGroundY) {
   addMesh(
     group,
     extrudeStrip(
-      samples,
+      formationSections(samples),
       FORMATION_HALF + 0.35,
       (p) => p.y - 0.02,
       (p) => Math.min(p.ground - 0.04, p.y - 0.18),
@@ -745,7 +798,15 @@ function addCatenary(group, samples, mats) {
   const posts = [];
   for (let s = 8; s < length - 4; s += spacing) {
     const p = sampleAlong(samples, s);
-    posts.push(p);
+    const south = surveySouth(p.z);
+    if (south < SOUTH_PORTALS[0]-16 || south > SOUTH_PORTALS.at(-1)+12) posts.push(p);
+  }
+  let i = samples.length - 1;
+  for (const south of [...SOUTH_PORTALS].reverse()) {
+    const z = CYT_SCENE[1]+(south-ANCHOR[1])*SCALE;
+    while (i>0 && samples[i-1].z >= z) i--;
+    const a = samples[i-1], b = samples[i];
+    posts.push(sampleAlong(samples, lerp(a.s,b.s,(z-a.z)/(b.z-a.z))));
   }
   if (!posts.length) return;
 
@@ -830,22 +891,130 @@ function addCatenary(group, samples, mats) {
     run.push(p);
   }
   if (run.length >= 2) stretches.push(run);
+  // Ease the wires below the 16.69 mPD bridge soffit, returning to
+  // the existing heights at the neighbouring portals.
+  const wire = h => p => p.y+h-.3*clamp(1-Math.abs(surveySouth(p.z)-2881)/28,0,1);
   for (const stretch of stretches) {
     for (const track of [-TRACK_SEP, TRACK_SEP]) {
       addMesh(
         group,
-        ribbonGeometry(stretch, track - 0.016, track + 0.016, 4.28, 4.28),
+        ribbonGeometry(stretch, track - 0.016, track + 0.016, wire(4.28), wire(4.28)),
         mats.wire,
         'east-rail-contact-wire',
       );
       addMesh(
         group,
-        ribbonGeometry(stretch, track - 0.012, track + 0.012, 4.62, 4.62),
+        ribbonGeometry(stretch, track - 0.012, track + 0.012, wire(4.62), wire(4.62)),
         mats.wire,
         'east-rail-messenger-wire',
       );
     }
   }
+}
+
+// Tai Po Road to the cycle track. OSM 830378834–38 establishes the
+// connections. LandsD 3D Visualisation Map 7-SE-2B-1 locates the switchback
+// and the 17.89 mPD deck (16.69 mPD soffit). Individual risers are estimates
+// fitted between the landings in the campus and district vertical datums.
+function railFootbridge(toScene, mats) {
+  const group = new THREE.Group();
+  group.name = 'tai-po-road-rail-crossing';
+  const deck = [], concrete = [], steel = [], screen = [];
+  const point = ([e,s,h]) => {
+    const [x,z] = toScene(e,s);
+    return [x,h*SCALE,z];
+  };
+  function quad(out, a,b,c,d) { out.push(...a,...b,...c,...a,...c,...d); }
+  function span(a,b,width,depth,out,top=out,skew=false) {
+    const [e,s] = a, length = Math.hypot(b[0]-e,b[1]-s);
+    const dx = skew ? 0 : (s-b[1])*width/(2*length), dz = skew ? width/2 : (b[0]-e)*width/(2*length);
+    const edge = ([x,z,h],side,down=0) => point([x+dx*side,z+dz*side,h-down]);
+    const corners = down => [edge(a,-1,down),edge(a,1,down),edge(b,1,down),edge(b,-1,down)];
+    const v = corners(0), low = corners(depth);
+    quad(top,...v);
+    for (let i=0;i<4;i++) {
+      const j=(i+1)%4;
+      quad(out,v[j],v[i],low[i],low[j]);
+    }
+    quad(out,...low.reverse());
+  }
+  // Use full-height parapets on the rail span. Short guard panels on each
+  // flight keep collision at the same elevation as the individual steps.
+  function guard(a,b,overRail=false) {
+    const offset = ([e,s,h],r) => [e,s,h+r];
+    const n = Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.45);
+    const at = i => a.map((v,j) => lerp(v,b[j],i/n));
+    const high = overRail ? 1.94 : 1.14;
+    span(offset(a,high),offset(b,high),.105,.075,steel);
+    span(offset(a,.59),offset(b,.59),.06,.055,steel);
+    if (overRail) span(offset(a,1.02),offset(b,1.02),.26,1.05,concrete);
+    for (let i=0;i<=n;i++) {
+      const p=at(i), [e,s,h]=p;
+      span([e-.04,s,h+high],[e+.04,s,h+high],.08,high+.08,steel);
+      if (i>0) quad(screen,point(at(i-1)),point(p),point(offset(p,high)),point(offset(at(i-1),high)));
+    }
+  }
+  function flight(a,b,width,count=1) {
+    const at = t => a.map((v,j) => lerp(v,b[j],t));
+    for (let i=0;i<count;i++) {
+      const p=at(i/count), q=at((i+1)/count);
+      if (count>1) p[2] = q[2] = (p[2]+q[2])/2;
+      span(p,q,width,.37,concrete,deck);
+    }
+    const d=(width-.12)/(2*Math.hypot(b[0]-a[0],b[1]-a[1]));
+    for (const sign of [-1,1]) {
+      const side=([e,s,h]) => [e+(b[1]-a[1])*sign*d,s-(b[0]-a[0])*sign*d,h];
+      const [e,s,h]=side(a), [u,v,k]=side(b);
+      span([e,s,h+.13],[u,v,k+.13],.15,.61,concrete);
+      guard(side(a),side(b));
+    }
+  }
+  const top=12.75;
+  // Leave the uphill pavement and both ends of the U-turn open.
+  span([655.75,2883.5,18.57],[658,2883.5,18.57],1.9,.4,concrete,deck);
+  for (const s of [2882.61,2884.39]) guard([656.8,s,18.57],[658,s,18.57]);
+  flight([658,2883.5,18.57],[668.45,2883.5,16.53],1.9,12);
+  span([668.45,2883.5,16.53],[670.35,2883.5,16.53],1.9,.4,concrete,deck);
+  guard([668.45,2882.61,16.53],[670.29,2882.61,16.53]);
+  guard([670.29,2882.61,16.53],[670.29,2884.45,16.53]);
+  flight([669.4,2884.45,16.53],[669.4,2892.45,14.49],1.9,12);
+  span([668.45,2893.4,14.49],[672.3,2893.4,14.49],1.9,.45,concrete,deck);
+  guard([668.51,2894.29,14.49],[672.24,2894.29,14.49]);
+  for (const e of [668.51,672.24]) guard([e,2892.45,14.49],[e,2894.29,14.49]);
+  flight([671.35,2892.45,14.49],[671.35,2884.555,top],1.9,10);
+  span([670.4,2882.12,top],[671.35,2882.12,top],4.87,1.2,concrete,deck);
+  span([671.35,2882.12,top],[701.55,2881.54,top],4.87,1.2,concrete,deck,true);
+  guard([670.46,2879.75,top],[670.46,2884.555,top]);
+  guard([670.46,2879.91,top],[701.55,2879.33,top],true);
+  guard([672.3,2884.32,top],[701.55,2883.75,top],true);
+  guard([701.55,2882.5,top],[701.55,2883.75,top]);
+  guard([701.55,2879.33,top],[701.55,2879.7,top]);
+  // Four runs of stairs with level rests down to the tree-lined path.
+  for (let i=0;i<4;i++) {
+    const e=701.55+5.2*i;
+    const h=lerp(top,3.53,i/4), next=lerp(top,3.53,(i+1)/4);
+    flight([e,2881.1,h],[e+4.1,2881.1,next],2.8,14);
+    if (i<3) flight([e+4.1,2881.1,next],[e+5.2,2881.1,next],2.8);
+  }
+  span([721.25,2881.1,3.53],[724.6,2881.1,3.53],2.8,.34,concrete,deck);
+  // Piers under landings only, outside both tracks and the overhead line.
+  for (const [e,s,h,w] of [[669.4,2883.5,16.3,1.5],[670.4,2893.4,14.2,1.55],
+    [674.15,2882.07,11.6,3.7],[697.5,2881.62,11.6,3.7],
+    [706.2,2881.1,10.18,2.2],[711.4,2881.1,7.9,2.2],[716.6,2881.1,5.55,2.2]]) {
+    span([e-.39,s,h],[e+.39,s,h],w,h+.45,concrete);
+  }
+  function mesh(parts,material,name) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(parts,3));
+    geo.computeVertexNormals();
+    return addMesh(group,geo,material,name);
+  }
+  mesh(deck,mats.concrete,'rail-crossing-treads').userData.walkDeck = 'bridge';
+  mesh(concrete,mats.retain,'rail-crossing-structure');
+  mesh(steel,mats.mast,'rail-crossing-handrails');
+  const glass = new THREE.MeshStandardMaterial({color:0x728480,side:THREE.DoubleSide,transparent:true,opacity:.28});
+  mesh(screen,glass,'rail-crossing-guards').castShadow=false;
+  return group;
 }
 
 function addNoiseBarriers(group, samples, mats) {
@@ -1422,7 +1591,10 @@ export function createCampusRailway(ThreeLib = THREE, helpers = {}) {
   // northern formation instead, keeping the track level through the bore
   // and lifting it onto the Tai Po Market viaduct above Nam Wan Road.
   const formation = (x,z) => {
-    const s = ANCHOR[1]+(z-CYT_SCENE[1])/SCALE;
+    const s = surveySouth(z);
+    // The southern DEM climbs the flank of the cutting. Keep the tracks
+    // on their own grade through to the Racecourse branch instead.
+    if (s>=2517) return southernBallast(s)*SCALE - .58;
     if (s>955) return getGroundY(x,z);
     const e = ANCHOR[0]+x/SCALE;
     const grade = 4.25 - 3.85*clamp((s-257)/444,0,1) + 6*clamp((-e-3140)/215,0,1);
@@ -1453,7 +1625,10 @@ export function createCampusRailway(ThreeLib = THREE, helpers = {}) {
 
   group.userData.centerline = centerline;
   group.userData.surveyToScene = toScene;
-  return { group, centerline };
+  addStream(group, toScene, mats);
+  const footbridge = railFootbridge(toScene, mats);
+  group.add(footbridge);
+  return { group, centerline, footbridge };
 }
 
 export { EAL_SURVEY, REV91_RAIL, surveyToSceneDefault as surveyToScene };

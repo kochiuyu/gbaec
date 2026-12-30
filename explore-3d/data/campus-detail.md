@@ -45,6 +45,20 @@ Campus transit and route planning retain their existing boundaries.
   uses the existing station datum. The pergola, garage threshold, fence
   openings, tree positions and parking stripes are estimates. Neither
   the hotel nor the Lodge court implies public access.
+* Follow Tai Po Road south from the [Lai Ping Road roundabout](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856948/457279.png)
+  to the [footbridge over East Rail](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856952/457285.png).
+  The [Lai Ping shelter](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856950/457282.png),
+  track portals and switchback landings use Lands Department aerials and
+  3D Visualisation Map sheets 7-NE-22C/D and 7-SE-2A/B. The two terrain
+  grids meet along the cutting at south 2840. The road, railway and path
+  grades transition between local height references. Individual steps,
+  bus bay tapers, stream banks and tree cover are estimates.
+* OpenStreetMap contributors supply the Tai Po Road alignment (772685378),
+  paired railway ways (458959994, 1442742849, 315893591, 1442603920),
+  stream crossing (584589620–1, 1365978944), footbridge (830378834–8)
+  and path (1076075949). In Ground view the steps descend to the shared
+  surface route beside Tolo Highway and the Shui Chong Street crossing.
+  The separate underground cycle approach is outside this model.
 * Check the two wings and courtyard of CUHK Medical Centre, the roof of
   the Hyatt, the Science Park lakefront and the adjoining pedestrian
   bridges. References for Hong Kong Science Park are in the

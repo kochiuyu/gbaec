@@ -2,6 +2,7 @@
 // x is scene east. v is the south intercept of the parallel boarding lanes.
 // The fleet, collision tests and rendered kerbs all use the same outlines.
 import * as THREE from 'three';
+import { paveSlab } from '../campus-asphalt.js';
 import { bays, forecourt, islands, rankPoint as at } from '../campus-motion.js?station=6';
 
 export function buildForecourt(group, paving, { extrudeFootprint, mat, cartoonTree, makeNoiseCanvas }) {
@@ -44,28 +45,11 @@ export function buildForecourt(group, paving, { extrudeFootprint, mat, cartoonTr
     return mesh;
   }
 
-  // Concrete panels stop at the two asphalt approaches. Texture coordinates
-  // follow the lanes, even at the curved edges of the apron.
-  const apron = deck(forecourt,.16,0xb7afa4);
-  const joints = makeNoiseCanvas(256,256,(ctx,w,h)=>{
-    ctx.fillStyle='#fffcf8';
-    ctx.fillRect(0,0,w,h);
-    // A little aggregate visible at walking height. Deterministic so the
-    // apron doesn't change between time-of-day presets or reloads.
-    let seed=5219;
-    const random=()=>(seed=(seed*16807)%2147483647)/2147483647;
-    ctx.fillStyle='#86786934';
-    for (let i=0;i<2500;i++) ctx.fillRect(random()*w,random()*h,1.5,1.5);
-    ctx.fillStyle='#b2aca3';
-    ctx.fillRect(0,0,w,2);
-    ctx.fillRect(0,0,2,h);
-  });
-  const {position,uv} = apron.geometry.attributes;
-  for (let i=0;i<position.count;i++) {
-    const x=position.getX(i),z=position.getZ(i);
-    uv.setXY(i,(x*Math.cos(angle)-z*Math.sin(angle))/3.7,(z*Math.cos(angle)+x*Math.sin(angle))/2.8);
-  }
-  apron.material.map=joints;
+  // Keep the raised boarding islands and pedestrian apron light. The
+  // entire vehicle loop continues the asphalt on Chak Cheung Street.
+  const apron = deck(forecourt,.16,0xffffff);
+  apron.name = 'station-carriageway';
+  apron.material = paveSlab(THREE,apron.geometry);
   islands.forEach(ring=>deck(ring,.246,0xd1cdc2));
   // Black-and-white kerbs at the four minibus and KMB boarding tips.
   // The April 2025 taxi view shows plain concrete on the other islands.

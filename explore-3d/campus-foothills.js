@@ -1,6 +1,9 @@
 /** Relief and distant settlement beyond the campus terrain. Coordinates are
  * survey metres until the final scene transform. See data/campus-detail.md. */
 import * as THREE from 'three';
+import { terrainPatch } from './receiving-hill.js?terrace=1';
+import { stationBank, stationWoods } from './ma-liu-shui.js';
+import { buildSouthernCycle } from './southern-cycle.js';
 import { openPenfoldWells, penfoldAccess, penfoldLift } from './penfold-tunnel.js';
 import { eastBankRise, eastPromenade, shaTinWalks } from './sha-tin.js';
 import { TATE_APPROACHES, TATE_JOIN, HOTEL_SLIP_JOIN, southernHighwayLevel } from './campus-highways.js';
@@ -109,6 +112,10 @@ export function foothills(data, project, scale, shoreline) {
       const channel = s>=2800 && s<6070 && e>edge(west,s)-39 && (s<3188 || e<edge(east,s)+39);
       xyz.set([x, h && !channel ? scale*h : -1, z], k*3);
       if (!i || !j || (e > -420 && s <= 2780)) continue;
+      // The 2 m campus cut reaches s=2840. Resume below it at 3 m
+      // spacing, instead of leaving the old DEM across the corridor.
+      if (e>420 && e<=780 && s>2780 && s<=3260 ||
+          e>180 && e<=420 && s>3200 && s<=3380) continue;
       indices.push(k-cols-1,k-1,k-cols, k-cols,k-1,k);
     }
   }
@@ -131,7 +138,7 @@ export function foothills(data, project, scale, shoreline) {
 
   // Interpolate the actual two triangles after campus rim grading. The
   // blank quadrant belongs to CUHK and its separate collision model.
-  function height(e,s) {
+  function coarse(e,s) {
     const u=(e-left)/step, v=(s-top)/step, i=Math.floor(u), j=Math.floor(v);
     if (i<0 || j<0 || i>=cols-1 || j>=rows-1 || (e>=-420 && s<2780)) return 0;
     const k=3*(i+j*cols)+1, dx=u-i, dz=v-j;
@@ -149,7 +156,18 @@ export function foothills(data, project, scale, shoreline) {
   }
 
   const walks=[], guards=[], belowGround=new Set();
-  function* populate(root) {
+  const cycle=buildSouthernCycle(THREE,walks);
+  const patches=[];
+  function height(e,s) {
+    if (e>=180 && e<=780 && s>=2840 && s<=3380) {
+      for (const patch of patches) {
+        const h=patch.height(e,s);
+        if (h!==undefined) return h;
+      }
+    }
+    return coarse(e,s);
+  }
+  function* populate(root,terrain,blocked) {
     const district = new THREE.Group();
     district.name='kau-to-and-fo-tan';
     district.userData.noBatch=true;
@@ -157,6 +175,35 @@ export function foothills(data, project, scale, shoreline) {
     district.position.set(x,0,z);
     district.scale.setScalar(scale);
     root.add(district);
+    district.add(cycle);
+    const campusLevel=(e,s)=>terrain ? terrain(...project(e,s))/scale : coarse(e,s);
+    function southPatch(left,top,width,depth) {
+      const patch=terrainPatch(left,top,width,depth,3,(e,s)=>{
+        const h=coarse(e,s);
+        const rim=clamp((s-2840)/24);
+        if (!rim) return campusLevel(e,s);
+        const bank=stationBank(e,s,h);
+        return rim<1 ? bank*rim+campusLevel(e,2840)*(1-rim) : bank;
+      });
+      patches.push(patch);
+      const pos=[],rgb=[],idx=[];
+      patch.add(pos,rgb,idx,(e,s)=>[e,s],forest);
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      for (let i=0;i<pos.length;i+=3) {
+        const n=noise(pos[i],pos[i+2]), slope=g.attributes.normal.getY(i/3);
+        color.copy(forest).lerp(valley,.15+n*.28).lerp(rock,clamp((.81-slope)*2.1)).toArray(rgb,i);
+      }
+      g.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+      const cut=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));
+      cut.name='ma-liu-shui-cutting';
+      cut.userData.noCast=true;
+      district.add(cut);
+    }
+    southPatch(420,2840,360,420);
+    southPatch(180,3200,240,180);
     southRidges(district,data.back);
     addRacecourse(district,data.tracks,height);
     yield;
@@ -242,8 +289,12 @@ export function foothills(data, project, scale, shoreline) {
     function avoid(e,s,r) {
       for (let x=e-r;x<=e+r+17;x+=18) for (let z=s-r;z<=s+r+17;z+=18) occupied.add(code(x,z));
     }
+    const roadTint=new THREE.Color(0x2f3338).toArray();
     function ribbon(path,width,rail=false) {
       const start=roadXYZ.length/3;
+      const nearJunction=path.some(([e,s])=>e>340 && e<620 && s>=3000 && s<3220);
+      const rgb=rail ? [.38,.35,.32] : nearJunction ? roadTint :
+        width>=10 ? [.034,.045,.06] : [.118,.132,.154];
       const shuiChong=width===5 && path[0][0]===578.4 && path[0][1]===3242.3;
       const village=path[0][0]===-521.8 && path[0][1]===999.8;
       for (let j=1;j<path.length;j++) {
@@ -260,7 +311,7 @@ export function foothills(data, project, scale, shoreline) {
             // hillside apron. Ease the rise along the northern approach.
             const lip=village ? .49*clamp((17-Math.abs(v-950))/10) : 0;
             roadXYZ.push(u,height(u,v)+.47+lip,v);
-            roadRGB.push(...(rail ? [.38,.35,.32] : width>=10 ? [.034,.045,.06] : [.118,.132,.154]));
+            roadRGB.push(...rgb);
           }
           if(k>start) {
             roadIdx.push(k-2,k-1,k, k-1,k+1,k);
@@ -473,12 +524,20 @@ export function foothills(data, project, scale, shoreline) {
     // same edge markings through the bend and the merge on the river side.
     for(const section of data.roads) {
       if(eastRoad(section)) continue;
+      // Superseded by the detailed Tai Po Road deck from Lai Ping Road.
+      if (section[1][0][0]===466.8 && section[1].at(-1)[0]===642.8) continue;
       const [width,path]=section;
       const [e,s]=path[0];
       if(width===11 && s<=3170 && e>=570 && e<=770) approach(path,12.9,highway,3);
       else ribbon(path,width);
     }
-    data.rail.forEach(path=>ribbon(path,4,true));
+    // The two mapped tracks are now continuous to the Racecourse fork.
+    for (const path of data.rail) {
+      const north=Math.min(path[0][1],path.at(-1)[1]);
+      const south=Math.max(path[0][1],path.at(-1)[1]);
+      if (north>=2900 && south<=3349 && path[0][0]>220 && path[0][0]<690) continue;
+      ribbon(path,4,true);
+    }
     const roads=new THREE.BufferGeometry();
     roads.setAttribute('position',new THREE.Float32BufferAttribute(roadXYZ,3));
     roads.setAttribute('color',new THREE.Float32BufferAttribute(roadRGB,3));
@@ -500,6 +559,23 @@ export function foothills(data, project, scale, shoreline) {
     yield;
     for(const [e,s,w,d] of data.blocks) avoid(e,s,Math.hypot(w,d)/2+5);
     const greens=[0x325736,0x52703b,0x3f6936,0x4b7846,0x475928];
+    // Aerial imagery shows continuous cover on the west cut and two
+    // separate narrow strips between the transport corridors. Reuse the
+    // existing instancing pass but vary crown radius and trunk height.
+    const trunks=[],crowns=[];
+    for (let x=365;x<746;x+=5) for (let z=2648;z<3130;z+=5) {
+      const n=noise(x,z), e=x+5*n, s=z+5*noise(z,x);
+      const r=2.9+noise(x+7,z)*2.7;
+      if (n<.11 || !stationWoods(e,s,r) || s<2840 && blocked?.(e,s,r+.65)) continue;
+      if (s>2860 && e<620 && occupied.has(code(e,s))) continue;
+      const y=s<2840 ? campusLevel(e,s) : height(e,s);
+      const h=3.6+3.2*noise(z+11,x);
+      trunks.push([e,y+h/2-1,s,.26,h+2,.26,n*6,0x63513d]);
+      crowns.push([e,y+h,s,r,r*.94,r*1.12,n*6,greens[Math.floor(n*23)%5]]);
+    }
+    const leaves=new THREE.MeshLambertMaterial({emissive:0x182f12,emissiveIntensity:.58});
+    instances('ma-liu-shui-trunks',new THREE.CylinderGeometry(.62,1,1,5),leaves,trunks);
+    instances('ma-liu-shui-canopy',new THREE.IcosahedronGeometry(1,0),leaves,crowns);
     // Forest above the two rows of A Kung Kok houses. Stay clear of
     // the river, the estate lanes and the Tai Shui Hang flyovers.
     for(let z=3640;z<4260;z+=13) for(let x=927;x<1460;x+=13) {
@@ -513,7 +589,7 @@ export function foothills(data, project, scale, shoreline) {
     // Broad clusters read as wooded folds beyond the detailed campus crowns.
     for(let z=728;z<4300;z+=18) for(let x=-2830;x<736;x+=18) {
       const n=noise(x,z), e=x+18*n, s=z+18*noise(z,x);
-      if(e>-488 && s<2860 || occupied.has(code(e,s)) || (s>3300 && s+e>3560)) continue;
+      if(e>=355 && e<754 && s<=3148 || e>=424 && e<555 && s>3148 && s<3208 || e>-488 && s<2860 || occupied.has(code(e,s)) || (s>3300 && s+e>3560)) continue;
       const h=height(e,s);
       const grove=.4*Math.sin(e*.029+s*.023)+.3*Math.sin(s*.054)+.26*Math.sin(e*.046);
       if(h<16 || n<.20+grove*.33 || h>230+n*206) continue;
@@ -561,7 +637,7 @@ export function foothills(data, project, scale, shoreline) {
     const bank=bankLevel(s,1), deck=eastPromenade(s,bankLevel);
     return Math.max(base,bank+(deck-bank)*clamp((28-r)/3));
   }
-  return {geometry,height:cameraHeight,populate,walks,guards,belowGround,penfoldLift};
+  return {geometry,height:cameraHeight,populate,cycle,walks,guards,belowGround,penfoldLift};
 }
 
 // The far side of the Sha Tin valley is visible behind the lower campus.

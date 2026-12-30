@@ -8,6 +8,7 @@
  */
 import { finishSteps } from './progressive.js';
 import * as THREE from 'three';
+import { campusAsphalt } from './campus-asphalt.js';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { surveyToScene, sceneToSurvey, isParkingRoof } from './campus.js';
 import { LAI_PING_NORTH, LAI_PING_SOUTH, LAI_PING_ARM_HALF, LAI_PING_CENTRE, laiPingLandingY } from './campus-highways.js?roads=6';
@@ -1948,22 +1949,6 @@ function makeCanvasTexture(draw, w = 256, h = 256) {
   tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
-}
-
-function makeAsphaltTexture() {
-  return makeCanvasTexture((ctx, w, h) => {
-    ctx.fillStyle = '#2f3338';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2200; i++) {
-      const x = (i * 73) % w;
-      const y = (i * 149) % h;
-      const g = 42 + ((i * 17) % 26);
-      ctx.fillStyle = `rgba(${g},${g + 2},${g + 5},${0.2 + ((i * 13) % 20) / 80})`;
-      ctx.fillRect(x, y, 1 + (i % 2), 1 + ((i >> 2) % 2));
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.028)';
-    for (let y = 0; y < h; y += 18) ctx.fillRect(0, y, w, 1);
-  }, 256, 256);
 }
 
 function makeWalkTexture() {
@@ -5234,7 +5219,7 @@ export function* createCampusRoadsSteps(THREE, options) {
   ]);
   ROAD_FIXTURES.set(group, { inBuilding, canopies: [] });
 
-  const asphaltTex = makeAsphaltTexture();
+  const asphalt = campusAsphalt(THREE);
   const walkTex = makeWalkTexture();
   const graniteTex = makeGraniteTexture();
   const grassTex = makeGrassTexture();
@@ -5242,18 +5227,7 @@ export function* createCampusRoadsSteps(THREE, options) {
   const warmGraniteTex = makeWarmGraniteTexture();
   const ballastTex = makeBallastTexture();
   const mats = {
-    asphalt: new THREE.MeshStandardMaterial({
-      map: asphaltTex,
-      color: 0xffffff,
-      roughness: 0.88,
-      metalness: 0.02,
-      emissive: 0x1c2024,
-      emissiveIntensity: 0.06,
-      side: THREE.DoubleSide,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    }),
+    asphalt,
     walk: new THREE.MeshStandardMaterial({ map: walkTex, color: 0xd8dbdd, roughness: 0.86, side: THREE.DoubleSide }),
     curb: new THREE.MeshStandardMaterial({ color: 0xcfc6b6, roughness: 0.78, side: THREE.DoubleSide }),
     skirt: new THREE.MeshStandardMaterial({ color: 0xb7b1a6, roughness: 0.94, side: THREE.DoubleSide }),
@@ -5298,7 +5272,7 @@ export function* createCampusRoadsSteps(THREE, options) {
     ballast: new THREE.MeshStandardMaterial({ map: ballastTex, color: 0x9a9184, roughness: 0.95 }),
     rail: new THREE.MeshStandardMaterial({ color: 0x5c656c, roughness: 0.35, metalness: 0.55 }),
     highway: new THREE.MeshStandardMaterial({
-      map: asphaltTex,
+      map: asphalt.map,
       color: 0xffffff,
       roughness: 0.86,
       side: THREE.DoubleSide,

@@ -4,6 +4,7 @@
  * illustrative, particularly under the tree canopy beside the residences.
  */
 import * as THREE from 'three';
+import { paveSlab } from './campus-asphalt.js';
 import { HYATT_DECK } from './landmarks/hyatt-drive.js';
 import { PRACTICE_FIELDS, surveyToScene } from './campus.js';
 
@@ -245,11 +246,11 @@ function hotelGarden(campus,material) {
       p.setXYZ(i,e-690,level(e,s)+lift,s-2690);
     }
     plane.computeVertexNormals();
-    const m=new THREE.Mesh(plane,material(paint));
+    const m=new THREE.Mesh(plane,lift ? material(paint) : paveSlab(THREE,plane));
     if(!lift) m.userData.walkDeck='terrace';
     group.add(m);
   }
-  strip(706.2,718.75,2688,2735,0x666664);
+  strip(706.2,718.75,2688,2735);
   // Way 804319414 continues under the garden. Model only the visible
   // threshold, with the shaded opening and green roof facing the bays.
   piece(712.8,2688.6,12.62,1.06,lower,lower+.3,0x293337);
@@ -264,10 +265,10 @@ function hotelGarden(campus,material) {
   const crown=new THREE.IcosahedronGeometry(1,0);
   for (const [e,s,r] of [[666,2654,2.8],[686.8,2662.4,2.4],[698,2662.4,3.3],[704.4,2662.4,2.7],
     [660,2649,3.2],[663.3,2670,2.7],[674,2677.2,3.2],[671,2689,3.7],[678,2690.6,3.4],
-    [674,2701,4.8],[673,2711,4.7],[673,2721,3.8],[678,2730,3.6],[701,2715,2.6],
+    [674,2701,4.8],[674.6,2710,4.4],[660,2721,3.8],[665,2730,3.6],[701,2715,2.6],
     [702.5,2707,2.45],[703,2699,2],[704.3,2691,2.1],[721.6,2692,2.6],[722,2697,4.2],
     [724,2705,4.2],[724,2712,4.8],[721.5,2721,4.1],[721,2729,3.5],[696,2733,3.6],[659,2667,4.7],[662,2681,4.2],[664,2690,4.9],
-    [666,2699,4.1],[667,2708,4.3],[697,2691,2.3],[727.5,2719,5.3],[732,2707,4.8]]) {
+    [668.8,2698,4.1],[653,2708,4.3],[697,2691,2.3],[727.5,2719,5.3],[732,2707,4.8]]) {
     const y=s<2663 ? upper : s<2694 ? lower : level(e,s);
     piece(e,s,.32,.32,y+r,r+.8,0x745943);
     const m=new THREE.Mesh(crown,material(r>4 ? 0x365e40 : r>3 ? 0x4c773b : 0x6b8947));

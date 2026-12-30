@@ -8,6 +8,8 @@
  * campus-roads.js and campus-railway.js can skip these corridors through
  * HIGHWAY_CORRIDOR_EXCLUSIONS so the highway, rail and Tai Po Road sit side by side.
  */
+import { campusAsphalt } from './campus-asphalt.js';
+
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
 const CYT_SCENE = [0, 50];
@@ -58,8 +60,33 @@ export function laiPingLandingY(e, s) {
   return 7.85 - Math.max(0, hypot2(e, s, ...LAI_PING_CENTRE) - 33) * SCALE * 0.21;
 }
 
+// OSM 772685378 from the Lai Ping fork to the foothills road. The third
+// ordinate is metres above the model datum. The LandsD 3D map
+// (7-NE-22C, 7-SE-2A/B) puts the crest at ~33 mPD and the footbridge at
+// ~30 mPD. Blend the campus vertical offset out towards the southern join.
+export const TAI_PO_SOUTH = [
+  [...LAI_PING_SOUTH, 7.85 / SCALE], [561.2, 2696.6, 7.85 / SCALE],
+  [566.8, 2708.9, 14.75], [574.5, 2723.4, 15.53], [583.4, 2735.9, 16.28],
+  [596.5, 2753.2, 17.55], [611.6, 2771.5, 18.91], [632.1, 2796.3, 20.48],
+  [641.3, 2809.7, 20.84], [646.1, 2820.5, 20.66], [649.7, 2831.4, 20.41],
+  [651.8, 2843.8, 20.04], [652.3, 2855.1, 19.53], [651.8, 2865.3, 19.03],
+  [649.9, 2876.2, 18.48], [647.2, 2887.8, 18.15], [643.2, 2899.1, 18.08],
+  [634.1, 2920.1, 18.14], [616.4, 2954.6, 18.55], [604.8, 2979.5, 19.05],
+  [594.3, 3007.9, 19.66], [582.2, 3055.3, 20.29], [574.9, 3082.8, 20.01],
+  [570.6, 3095.8, 19.79], [563.7, 3110.4, 19.39], [554.7, 3126.1, 18.97],
+  [548.3, 3134.8, 18.8], [541.9, 3142.5, 18.57], [532.5, 3150.3, 18.35],
+  [522.9, 3157.1, 18.16], [508.8, 3165, 18.05], [501, 3168.9, 18.07],
+  [480.9, 3176.8, 18.91], [466.8, 3182.2, 19.64],
+];
+
+// Share a cross-slope level with the terrain cut and footbridge landing.
+export function taiPoSouthLevel(e, s) {
+  const { index, t } = nearestOnLine(e, s, TAI_PO_SOUTH);
+  return lerp(TAI_PO_SOUTH[index][2], TAI_PO_SOUTH[index + 1][2], t);
+}
+
 // Tai Po Road – Ma Liu Shui, OSM 3-lane alignment along the western / southern ridge.
-const TAI_PO_ROAD = [
+const TAI_PO_NORTH = [
   [-414, 1759], [-390, 1778], [-321, 1834], [-269, 1875], [-238, 1893], [-217, 1900],
   [-194, 1905], [-159, 1914], [-126, 1930], [-103, 1948], [-59, 1992],
   // Follow the mapped bend with a small uphill offset past the
@@ -68,8 +95,7 @@ const TAI_PO_ROAD = [
   [238.6, 2268.4], [258.5, 2288.9], [279.8, 2312.9], [301.6, 2339.8],
   [334.2, 2382.5], [370.8, 2417.4], [400.5, 2442.7], [427.9, 2466], [501, 2525], [522, 2542], [529, 2551],
   [541, 2572], [548, 2594], [549.1, 2612.6], [549.7, 2622.9], [550.3, 2633.1],
-  LAI_PING_NORTH, LAI_PING_SOUTH, [561.2, 2696.6], [567, 2709], [574, 2723],
-  [641, 2810],
+  LAI_PING_NORTH,
 ];
 
 // Four individual OSM artwork nodes (5265896248, 6238, 6254, 6231)
@@ -152,7 +178,7 @@ export function southernHighwayLevel(s) {
 
 export const HIGHWAY_CORRIDOR_EXCLUSIONS = [
   { id: 'tolo-highway', halfWidthM: 32, points: midpointLine(TOLO_COASTAL, TOLO_INLAND) },
-  { id: 'tai-po-road-ma-liu-shui', halfWidthM: 16, points: TAI_PO_ROAD },
+  { id: 'tai-po-road-ma-liu-shui', halfWidthM: 16, points: [...TAI_PO_NORTH, ...TAI_PO_SOUTH] },
   { id: 'chak-cheung-flyover', halfWidthM: 14, points: CHAK_CHEUNG_FLYOVER },
   ...TATE_APPROACHES.map((points,i) => ({id:'tate-approach-'+i, halfWidthM:8.5, points})),
 ];
@@ -213,7 +239,7 @@ function nearestOnLine(east, south, line) {
     const d = Math.hypot(east - e, south - s);
     if (d < best.d) {
       const len = Math.hypot(dx, dz) || 1;
-      best = { d, e, s, tx: dx / len, tz: dz / len };
+      best = { d, e, s, tx: dx / len, tz: dz / len, index: i, t };
     }
   }
   return best;
@@ -258,7 +284,7 @@ function catmullRom(p0, p1, p2, p3, t) {
 }
 
 function smoothResample(line, step = 6) {
-  const pts = dedupe(clipToTerrain(line));
+  const pts = dedupe(line);
   if (pts.length < 2) return pts;
   if (pts.length === 2) {
     const len = hypot2(pts[0][0], pts[0][1], pts[1][0], pts[1][1]);
@@ -390,20 +416,6 @@ function makeCanvasTexture(THREE, draw, w = 256, h = 256) {
   return tex;
 }
 
-function makeAsphaltTexture(THREE) {
-  return makeCanvasTexture(THREE, (ctx, w, h) => {
-    ctx.fillStyle = '#2a2e33';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2600; i++) {
-      const x = (i * 73) % w;
-      const y = (i * 149) % h;
-      const g = 38 + ((i * 17) % 28);
-      ctx.fillStyle = `rgba(${g},${g + 2},${g + 4},${0.18 + ((i * 13) % 18) / 90})`;
-      ctx.fillRect(x, y, 1 + (i % 2), 1 + ((i >> 2) % 2));
-    }
-  });
-}
-
 const SIGN_FONT_CJK = '"WenQuanYi Micro Hei", "Droid Sans Fallback", "Noto Sans CJK TC", sans-serif';
 const SIGN_FONT_LATIN = '"Noto Sans", "WenQuanYi Micro Hei", Arial, sans-serif';
 
@@ -491,7 +503,7 @@ function smoothHeights(frames, key, radius = 3) {
 }
 
 function prepareFrames(line, surveyToScene, getGroundY, half, lift, step) {
-  const frames = framesFromSurvey(smoothResample(line, step), surveyToScene);
+  const frames = framesFromSurvey(smoothResample(clipToTerrain(line), step), surveyToScene);
   for (const frame of frames) {
     const sample = sampleDeck(getGroundY, frame, half, lift);
     frame.hL = sample.hL;
@@ -1354,6 +1366,170 @@ function drawSidewalk(buffers, frames, inner, outer) {
   emitWall(buffers.curb, frames, inner, (f) => f.deck + 0.12, (f) => f.deck);
 }
 
+// Paint the splitter between the Lai Ping lanes on a continuous apron.
+// Keep the asphalt below the six arm meshes.
+function laiPingAprons(THREE, buffers, surveyToScene, surfaces) {
+  const top = new MeshBuf(), y = laiPingLandingY(...LAI_PING_CENTRE);
+  function point(buf, [e,s], level) {
+    const [x,z] = surveyToScene(e,s);
+    return buf.vert(x,level,z,x/4,z/4);
+  }
+  for (const ring of [
+    [[547,2657],[551,2647],[553,2651],[553,2658]],
+    [[548,2683],[555,2679],[559,2684],[558,2689],[551,2688]],
+  ]) {
+    for (const buf of [buffers.asphalt, top]) {
+      const v = ring.map(p => point(buf,p,y-.012));
+      for (let i=2;i<v.length;i++) buf.tri(v[0],v[i-1],v[i]);
+    }
+  }
+  if (surfaces) surfaces.add(top.geometry(THREE), 'path');
+  const paint = buffers.white;
+  function stripe(a,b) {
+    const dx = b[0]-a[0], dz = b[1]-a[1], r = .105/Math.hypot(dx,dz);
+    const at = ([e,s],k) => point(paint,[e-k*dz*r,s+k*dx*r],y+.028);
+    paint.quad(at(a,1),at(a,-1),at(b,-1),at(b,1));
+  }
+  const a=[550.4,2683.9], b=[556.3,2682.9], c=[560.7,2694.8];
+  stripe(a,b);
+  stripe(b,c);
+  stripe(c,a);
+  for (let i=1;i<7;i++) {
+    const edge = p => [lerp(p[0],c[0],i/7),lerp(p[1],c[1],i/7)];
+    stripe(edge(a),edge(b));
+  }
+}
+
+// Three lanes south of Lai Ping, with two northbound climbing lanes.
+// OSM footways 772685375 / 830378833 flank the road. Use the same
+// sections for mesh and walk heights, including the East Rail landing.
+function drawTaiPoSouth(THREE, group, buffers, frames, half, wallMaterial, surfaces, surveyToScene) {
+  const deck = f => f.deck;
+  const pavement = f => f.deck + .12;
+  const top = new MeshBuf(), walls = new MeshBuf();
+  const outer = half + 1.25;
+  // KMB platforms 5001221340/1 at Lai Ping, 5001221342 at Seaview
+  // Villa and 3035867003 at Kau To Shan. Approximate the tapers under
+  // the trees, carrying both kerbs outwards with the paved bays.
+  function bays(side, stops) {
+    const shifted = frames.slice();
+    for (const [centre, extent, taper, width] of stops) {
+      const start = frames.findLastIndex(f => f.s <= centre-extent-taper);
+      const end = frames.findIndex(f => f.s >= centre+extent+taper);
+      const turn = frames.slice(start, end+1);
+      turn.forEach((f,i) => {
+        const t = Math.min(1, Math.max(0, (extent+taper-Math.abs(f.s-centre))/taper));
+        const [x,z] = offsetPoint(f, side*width*t*SCALE);
+        shifted[start+i] = { ...f, x, z };
+      });
+      addDashedLane(buffers.white, turn, side*(half-.08), .03, 1.15, .85, .044);
+    }
+    return shifted;
+  }
+  const east = bays(-1, [[2767,7,8,3.35], [3176.5,2.2,2.8,1.65]]);
+  const west = bays(1, [[2741,7,9,3.1], [2981,8,10,2.6]]);
+  // Keep the centre markings fixed. Only the road edges widen.
+  const deckFrames = frames.map((f,i) => {
+    const [ax,az] = offsetPoint(east[i],-half);
+    const [bx,bz] = offsetPoint(west[i],half);
+    return { dist:f.dist, deck:f.deck, x:(ax+bx)/2, z:(az+bz)/2, nx:(bx-ax)/2, nz:(bz-az)/2 };
+  });
+  emitStrip(buffers.asphalt, deckFrames, -1, 1, deck, deck);
+  emitStrip(top, deckFrames, -1, 1, deck, deck);
+  // The two 9 m hillside ribbons diverge with different end normals.
+  // Span the intervening wedges with a common apron at Kau To Shan,
+  // tying its first edge to the actual three-lane deck.
+  const endFrame = frames.at(-1);
+  const tie = [
+    [offsetPoint(endFrame,half),offsetPoint(endFrame,-half)],
+    [surveyToScene(459.8,3177.8),surveyToScene(466.2,3189.5)],
+    [surveyToScene(452,3180.5),surveyToScene(456.7,3193.5)],
+    [surveyToScene(449.6,3184.3),surveyToScene(452.6,3192.9)],
+  ];
+  for (const buf of [buffers.asphalt, top]) {
+    let previous;
+    tie.forEach((points,i) => {
+      const row = points.map(([x,z],j) => buf.vert(x,endFrame.deck + (i ? .025 : 0),z,j,i*.43));
+      if (previous) buf.quad(previous[0],previous[1],row[1],row[0]);
+      previous = row;
+    });
+  }
+  addDashedLane(buffers.white, frames, half/3, .035, 2.35, 2.7, .045);
+  for (const offset of [-.085, .085]) {
+    const k = -half/3 + offset;
+    emitStrip(buffers.white, frames, k-.04, k+.04, f => f.deck+.035, f => f.deck+.035);
+  }
+
+  function verge(part, side) {
+    const kerb = side * half, edge = side * outer;
+    drawSidewalk(buffers, part, kerb, edge);
+    emitStrip(top, part, kerb, edge, pavement, pavement);
+    emitStrip(buffers.white, part, kerb-side*.18, kerb-side*.09, f => f.deck+.03, f => f.deck+.03);
+    let last;
+    for (const f of part) {
+      const [x,z] = offsetPoint(f, edge);
+      const y = pavement(f);
+      // The campus DEM clamps outside the survey. Continue the wall into
+      // the neighbouring foothill cut instead of sampling a distant hill.
+      const base = f.s < TERRAIN.south1-8 ? Math.min(y-.35, (side<0 ? f.hL : f.hR)-.25)
+        : f.s < 2845 ? -.5 : y-2;
+      const u = f.dist/(8*SCALE);
+      const a = walls.vert(x,y,z,u,1);
+      const b = walls.vert(x,base,z,u,1-(y-base)/(5*SCALE));
+      if (last) walls.quad(last[0],a,b,last[1]);
+      last = [a,b];
+    }
+    // Close the exposed pavement ends at Hung Kiu Lane and the drive.
+    for (const f of [part[0], part.at(-1)]) {
+      const [x,z] = offsetPoint(f,edge), [u,v] = offsetPoint(f,kerb);
+      const y = pavement(f), low = f.s < 2780 ? Math.min(y-.35, (side<0 ? f.hL : f.hR)-.25) : y-.65;
+      walls.quad(walls.vert(x,y,z,0,1), walls.vert(u,y,v,.28,1),
+        walls.vert(u,low,v,.28,1-(y-low)/(5*SCALE)), walls.vert(x,low,z,0,1-(y-low)/(5*SCALE)));
+    }
+  }
+  verge(east, -1);
+  // Leave the uphill service drive (446719421) clear of kerbs and walls.
+  const start = frames.findLastIndex(f => f.s < 3005.6);
+  const end = frames.findIndex(f => f.s > 3010.2);
+  verge(west.slice(0, start+1), 1);
+  verge(west.slice(end), 1);
+  addMesh(THREE, group, walls, wallMaterial, 'tai-po-south-retaining-walls');
+
+  // A low two-rail parapet along the drop to East Rail. Keep the
+  // footbridge landing open, with no triangles spanning its mouth.
+  const rail = -outer+.08;
+  for (const part of [east.filter(f => f.s < 2882), east.filter(f => f.s > 2885)]) {
+    for (const h of [.44, .73]) {
+      emitWall(buffers.curb, part, rail, f => f.deck+h, f => f.deck+h-.045);
+      emitStrip(buffers.curb, part, rail-.023, rail+.023, f => f.deck+h, f => f.deck+h);
+    }
+    for (const f of part) {
+      const [x,z] = offsetPoint(f,rail);
+      const b = buffers.curb;
+      const at = (d,h) => b.vert(x+d*f.tx, f.deck+h, z+d*f.tz, 0, 0);
+      b.quad(at(-.033,.12),at(.033,.12),at(.033,.73),at(-.033,.73));
+    }
+  }
+  // The pale blue Lai Ping roof appears on both the LandsD aerial
+  // and the 3D mesh (~35.5 mPD over a ~32.5 mPD pavement).
+  const stop = nearestFrameBySouth(east, 2770);
+  const [x,z] = offsetPoint(stop, -outer+.47);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(3.05,.085,1.03),
+    new THREE.MeshStandardMaterial({color:0x79a7ad, roughness:.65}));
+  roof.position.set(x, pavement(stop)+1.58, z);
+  roof.rotation.y = Math.atan2(-stop.tz,stop.tx);
+  roof.name = 'lai-ping-road-shelter';
+  group.add(roof);
+  const postGeo = new THREE.BoxGeometry(.07,1.68,.07);
+  const steel = new THREE.MeshStandardMaterial({ color:0xb7bec4, metalness:.45 });
+  for (const d of [-1.22, 0, 1.22]) {
+    const post = new THREE.Mesh(postGeo, steel);
+    post.position.set(d,-.84,-.36);
+    roof.add(post);
+  }
+  if (surfaces) surfaces.add(top.geometry(THREE), 'path');
+}
+
 function addCoastalShoulderGrass(THREE, group, frames, getGroundY) {
   if (frames.length < 2) return;
   const grass = new THREE.MeshStandardMaterial({ color: 0x5b9740, roughness: 0.95, side: THREE.DoubleSide });
@@ -1390,12 +1566,8 @@ export function createCampusHighways(THREE, options) {
   const group = new THREE.Group();
   group.name = 'cuhk-campus-highways';
 
-  const asphaltTex = makeAsphaltTexture(THREE);
   const mats = {
-    asphalt: new THREE.MeshStandardMaterial({
-      map: asphaltTex, color: 0xffffff, roughness: 0.9, metalness: 0.02,
-      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, side: THREE.DoubleSide,
-    }),
+    asphalt: campusAsphalt(THREE),
     cycle: new THREE.MeshStandardMaterial({ color: 0xb85a3c, roughness: 0.78, side: THREE.DoubleSide }),
     walk: new THREE.MeshStandardMaterial({ color: 0xd5d1c8, roughness: 0.9, side: THREE.DoubleSide }),
     curb: new THREE.MeshStandardMaterial({ color: 0xc2c6c8, roughness: 0.76, side: THREE.DoubleSide }),
@@ -1559,10 +1731,15 @@ export function createCampusHighways(THREE, options) {
   emitStrip(buffers.seawall, seawall, -0.2, 0.55, (f) => f.deck, (f) => f.deck);
 
   const taiPoHalf = 3.35;
-  const split = TAI_PO_ROAD.indexOf(LAI_PING_SOUTH);
-  const taiPo = prepareFrames(TAI_PO_ROAD.slice(0, split), surveyToScene, getGroundY, taiPoHalf + 1.3, 0.18, 6);
-  const south = prepareFrames(TAI_PO_ROAD.slice(split), surveyToScene, getGroundY, taiPoHalf + 1.3, 0.18, 4);
-  for (const f of [...taiPo, ...south]) {
+  const taiPo = prepareFrames(TAI_PO_NORTH, surveyToScene, getGroundY, taiPoHalf + 1.3, 0.18, 6);
+  // This road deliberately crosses the southern edge of the campus DEM.
+  const south = framesFromSurvey(smoothResample(TAI_PO_SOUTH, 2.35), surveyToScene);
+  for (const f of south) {
+    f.deck = taiPoSouthLevel(f.e, f.s) * SCALE;
+    f.hL = getGroundY(...offsetPoint(f, -taiPoHalf - 1.25));
+    f.hR = getGroundY(...offsetPoint(f, taiPoHalf + 1.25));
+  }
+  for (const f of taiPo) {
     // Allow for the uphill edge of the pavement where the long
     // approach crosses the terrain triangles below Chung Chi.
     const lift = Math.max(0, Math.min(0.14, f.e * 0.005, (385 - f.e) * 0.005));
@@ -1612,11 +1789,17 @@ export function createCampusHighways(THREE, options) {
       return { ...f, nx: f.nx * ratio, nz: f.nz * ratio };
     });
     drawCarriageway(buffers, approach, taiPoHalf, { lanes: 2 });
+    if (tip === south[0] && options.surfaces) {
+      const top = new MeshBuf();
+      emitStrip(top, approach, -taiPoHalf, taiPoHalf, f => f.deck, f => f.deck);
+      options.surfaces.add(top.geometry(THREE), 'path');
+    }
   }
   addHighwayTraffic(THREE, group, coastal, inland, taiPo.slice(0, northEnd));
+  laiPingAprons(THREE, buffers, surveyToScene, options.surfaces);
   drawFork(taiPo.slice(northEnd - 1), taiPo.at(-1));
   drawFork(south.slice(0, southStart + 1), south[0]);
-  edgedRoad(south.slice(southStart));
+  drawTaiPoSouth(THREE, group, buffers, south.slice(southStart), taiPoHalf, wallMaterial, options.surfaces, surveyToScene);
   addBusLayby(THREE, group, taiPo, -75.76, 1958.93, getGroundY, 'main-entrance');
   addBusLayby(THREE, group, taiPo, 401.5, 2431.6, getGroundY, 'chung-chi');
 

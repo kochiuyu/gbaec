@@ -35,7 +35,8 @@
       "./ma-on-shan-sports.js": "./ma-on-shan-sports.js?sports=2",
       "./ma-on-shan-recreation.js": "./ma-on-shan-recreation.js?park=1",
       "./ma-on-shan-streets.js": "./ma-on-shan-streets.js?detail=1",
-      "./sha-tin.js": "./sha-tin.js?levels=4",
+      "./campus-recreation.js?fields=3": "./campus-recreation.js?fields=4",
+      "./sha-tin.js": "./sha-tin.js?levels=5",
       "./tai-po-centre.js": "./tai-po-centre.js?levels=3",
       "./tolo-districts.js": "./tolo-districts.js?district=8",
       "./data/tolo-districts.json": "./data/tolo-districts.json?district=3",
@@ -57,9 +58,9 @@
       "./shuttle-tour.js": "./shuttle-tour.js?lang=1",
       "./shuttle-journey.js": "./shuttle-journey.js?lang=1",
       "./journey-player.js": "./journey-player.js?lang=1",
-      "./campus-highways.js": "./campus-highways.js?roads=8",
-      "./campus-highways.js?roads=6": "./campus-highways.js?roads=8",
-      "./campus.js": "./campus.js?hill=10",
+      "./campus-highways.js": "./campus-highways.js?roads=9",
+      "./campus-highways.js?roads=6": "./campus-highways.js?roads=9",
+      "./campus.js": "./campus.js?hill=11",
       "./building-planner.js": "./building-planner.js?walk=6",
       "./static-batch.js": "./static-batch.js?stages=1",
       "./campus-links.js": "./campus-links.js?walk=11",
@@ -69,7 +70,7 @@
       "./landmarks/lower-campus.js": "./landmarks/lower-campus.js?site=11",
       "./landmarks/east-campus.js": "./landmarks/east-campus.js?sports=1",
       "./landmarks/central-upper.js": "./landmarks/central-upper.js?labs=4",
-      "./landmarks/hyatt-drive.js": "./landmarks/hyatt-drive.js?arrival=2",
+      "./landmarks/hyatt-drive.js": "./landmarks/hyatt-drive.js?arrival=3",
       "./landmarks/shaw-west.js": "./landmarks/shaw-west.js?hotel=8",
       "./landmarks/na-uc-colleges.js": "./landmarks/na-uc-colleges.js?hill=2",
       "./landmarks/survey-building.js": "./landmarks/survey-building.js?halls=4",
@@ -85,11 +86,11 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=45">
-  <link rel="modulepreload" href="./scene/walkthrough.js?station=10">
-  <link rel="modulepreload" href="./campus-roads.js?roads=24">
-  <link rel="modulepreload" href="./campus.js?hill=10">
-  <link rel="modulepreload" href="./campus-environment.js?rocks=6">
+  <link rel="modulepreload" href="./explore.js?art=46">
+  <link rel="modulepreload" href="./scene/walkthrough.js?station=11">
+  <link rel="modulepreload" href="./campus-roads.js?roads=25">
+  <link rel="modulepreload" href="./campus.js?hill=11">
+  <link rel="modulepreload" href="./campus-environment.js?rocks=7">
   <link rel="preload" href="./data/cuhk-campus.json" fetchpriority="high" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-routes.json?legs=4" as="fetch" crossorigin>
@@ -419,7 +420,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=45').catch(error => {
+    import('./explore.js?art=46').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

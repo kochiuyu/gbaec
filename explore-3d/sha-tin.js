@@ -275,7 +275,7 @@ export function shaTinWalks({quad,paving,cell,bankLevel,guard}) {
   }
   strip([[655.6,3069.3,17.49],[658.4,3064.9,17.1]],2.7,cream,null,{lip:4.2,first:overpass.at(-1)});
   strip([[658.4,3064.9,17.1],[668.1,3046,15.55],[675.6,3028.2,14.12]],3.1,cycle,null,
-    {draw:quad,dash:true,lip:4.2});
+    {dash:true,lip:4.2});
 
   const east=s=>eastPromenade(s,bankLevel);
   strip([[703.6,4016.2],[705.6,4013.5],[807.6,3900],[924.6,3770],[933.5,3760.1],

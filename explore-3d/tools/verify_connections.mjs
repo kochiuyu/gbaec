@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createSurfaces } from '../campus-surfaces.js';
 import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
 import { hyattDrive } from '../landmarks/hyatt-drive.js';
+import { campusAsphalt } from '../campus-asphalt.js';
 import { placeId } from '../building-planner.js';
 import { entranceChoices } from '../building-entrances.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
@@ -37,7 +38,14 @@ assert(!edges.has('1877/3662') && !edges.has('2437/2438'));
 // Centreline samples from the Lands Department 3D Visualisation Map.
 // A flat replacement or a second road under the ramp must fail here.
 const hotel = createSurfaces(() => -.18);
-indexLandings(hyattDrive(THREE),hotel);
+const arrival = hyattDrive(THREE);
+const asphalt = campusAsphalt(THREE);
+const drive = arrival.getObjectByName('hyatt-paving');
+assert.equal(drive.material.map,asphalt.map,'Hotel and station share the campus road texture');
+assert.equal(drive.material.polygonOffset,false,'The paint on a broad slab must remain visible');
+assert.equal(drive.geometry.attributes.uv.count,drive.geometry.attributes.position.count);
+assert.notEqual(arrival.getObjectByName('hyatt-pavements').material.map,asphalt.map);
+indexLandings(arrival,hotel);
 for (const [i,metres] of [
   [2732,7.13],[2733,8.55],[2735,9.51],[2737,10.69],[2739,11.74],
   [2741,12.87],[2742,13.30],[2744,14.79],[2746,15.309],[955,15.309],
