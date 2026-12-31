@@ -11,6 +11,7 @@
  * Sino Building, Elisabeth Luce Moore Library, Theology and Administration.
  */
 import { addSurveySkirt, seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, box } from './survey-building.js';
+import { buildLadyShaw } from './lady-shaw.js?lsb=2';
 
 import { addChungChiNeighbours, CHUNG_CHI_NEIGHBOURS } from './chung-chi-neighbours.js';
 import { ENGINEERING_LANDING } from '../bridge-levels.js';
@@ -245,7 +246,7 @@ export const CHUNG_CHI_ACADEMIC_LABELS = [
   labelAt('hui-yeung-shing', 'Hui Yeung Shing Building', 340.9, 2269.5, 38, { band: 'mid', priority: 7 }),
   labelAt('ho-tim', 'Ho Tim Building', 350, 2208, 30, { band: 'mid', priority: 8 }),
   labelAt('elm-library', 'Elisabeth Luce Moore Library', 438.5, 2065.0, 20, { band: 'mid', priority: 9 }),
-  labelAt('lady-shaw', 'Lady Shaw Building', 248.2, 1803.9, 18, { band: 'mid', priority: 16 }),
+  labelAt('lady-shaw', 'Lady Shaw Building', 248.2, 1803.9, 12, { band: 'mid', priority: 16 }),
   labelAt('chung-chi-admin', 'Chung Chi College Administration', 376.09, 2292.97, 22, { band: 'mid', priority: 11 }),
   labelAt('wen-lin-tang', 'Wen Lin Tang', 336.18, 2426.19, 14, { band: 'mid', priority: 12 }),
   labelAt('theology', 'Theology Building', 194.23, 1976.99, 24, { band: 'mid', priority: 13 }),
@@ -1804,40 +1805,8 @@ function buildAcademicOne(THREE, mats, getGroundY) {
   return academicRoof(THREE, block, mats, site);
 }
 
-function buildLadyShaw(THREE, mats, getGroundY) {
-  const hall = buildHillsideHall(THREE, mats, getGroundY, LADY_SHAW, mats.cream, (face, span, h, i) => {
-    const arcade = i === 0 || i < 0;
-    const bays = Math.max(1, Math.round(span / (arcade ? 2.95 : 2.27)));
-    const pitch = (h - 0.14) / LADY_SHAW.floors;
-    for (let floor = 0; floor < LADY_SHAW.floors; floor++) {
-      const y = floor * pitch;
-      if (floor === 0 && arcade) {
-        box(THREE, face, span - 0.26, pitch, 0.08, mats.glassDark, 0, pitch / 2, 0.05);
-        for (let j = 0; j <= bays; j++) {
-          const x = (span - 0.48) * (j / bays - 0.5);
-          box(THREE, face, 0.32, pitch, 0.43, mats.tileWhite, x, pitch / 2, 0.79);
-        }
-        box(THREE, face, span, 0.21, 1.19, mats.trim, 0, pitch, 0.59);
-        continue;
-      }
-      // Five round lights on the splayed east stair wall.
-      if (i === 21) {
-        const pane = cyl(THREE, face, 0.52, 0.52, 0.11, mats.glassDeep, 0, y + pitch / 2, 0.05, 20, false);
-        pane.rotation.x = Math.PI / 2;
-        continue;
-      }
-      box(THREE, face, span - 0.34, 0.96, 0.08, mats.glassDeep, 0, y + pitch / 2, 0.055, false);
-      box(THREE, face, span, 0.16, 0.25, mats.tileWhite, 0, y + pitch - 0.14, 0.125);
-      for (let j = 1; j < bays; j++) {
-        const x = (span - 0.32) * (j / bays - 0.5);
-        box(THREE, face, 0.15, 1.18, 0.24, mats.mullion, x, y + pitch / 2, 0.14, false);
-      }
-    }
-  });
-  const plant = roofFrame(THREE, hall, LADY_SHAW, 247, 1785, 24);
-  box(THREE, plant, 6.4, 1.28, 4.2, mats.slate, 0, 0.64, 0);
-  box(THREE, plant, 6.64, 0.16, 4.44, mats.tileWhite, 0, 1.36, 0);
-  return hall;
+function buildLadyShawHall(THREE, mats, getGroundY) {
+  return buildLadyShaw(THREE, mats, getGroundY, LADY_SHAW);
 }
 
 function buildAcademicCore(THREE, mats, getGroundY) {
@@ -1855,7 +1824,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
   for (const site of SOUTH_HOUSES) g.add(buildSouthHouse(THREE, mats, getGroundY, site));
   g.add(buildTheologyBuilding(THREE, mats, getGroundY));
   g.add(buildLiWaiChun(THREE, mats, getGroundY));
-  g.add(buildLadyShaw(THREE, mats, getGroundY));
+  g.add(buildLadyShawHall(THREE, mats, getGroundY));
   g.add(buildAcademicOne(THREE, mats, getGroundY));
 
   // Hillside walk paving and cartoon trees framing Chung Chi academic core.
