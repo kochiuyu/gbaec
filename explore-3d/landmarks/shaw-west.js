@@ -1067,10 +1067,9 @@ function shawHallGradeY(getGroundY, east, south) {
 }
 
 export function gradeShawHallForecourt(THREE, campusRoot, getGroundY) {
-  // The south frontage DEM climbs toward the east door. West of the
-  // coarse tile the grid is 2 m and can be levelled under the wall.
-  // East of east 270 the grid jumps to 20 m, so the north row inside
-  // the hall has to drop or the interpolated slope cuts the facade.
+  // The south frontage DEM climbs toward the east door. The 2 m mesh now
+  // continues across the hall, so this cut can level the wall without
+  // pulling a 20 m triangle down through Central Avenue.
   const [wx, wz] = surveyToScene(252.0, 1690.6);
   const pad = getGroundY(wx, wz);
   const mesh = campusRoot.getObjectByName('cuhk-terrain');
@@ -1092,6 +1091,14 @@ export function gradeShawHallForecourt(THREE, campusRoot, getGroundY) {
         const southT = south <= 1692.2 ? 0 : Math.min(1, (south - 1692.2) / 1.2);
         const edge = southT * southT * (3 - 2 * southT);
         next = Math.min(next, pad * (1 - edge) + y * edge);
+      }
+      // East of the old seam the court climbs with the street. Drop only
+      // the visible 2 m vertices under the paving; getTerrainY still reads
+      // the patch, so the sidewalk and carriageway keep this grade.
+      if (east > 273.5 && east <= 301.5 && south >= wall - 2.4 && south <= 1693.4) {
+        const southT = south <= 1692.2 ? 0 : Math.min(1, (south - 1692.2) / 1.2);
+        const edge = southT * southT * (3 - 2 * southT);
+        next = Math.min(next, (y - 0.22) * (1 - edge) + y * edge);
       }
       if (east >= 286 && east <= 314 && south >= 1677 && south <= 1683) {
         const flat = southRow.get(Math.round(east));
