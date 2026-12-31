@@ -23,8 +23,10 @@ import graph from '../data/cuhk-walks.json' with { type: 'json' };
 import directory from '../data/cuhk-buildings.json' with { type: 'json' };
 
 const edges = new Set(graph.edges.map(([a,b]) => [Math.min(a,b), Math.max(a,b)].join('/')));
+assert.ok(!edges.has('728/729'), 'United stairs must not cross the kerb guard');
 // Public approaches must join the network, not just pass close to it.
 for (const route of [
+  [713,714,715,716,717,718,719,720,721,722,723,724,725,726,727,728,4497,4498,4499,4500,4501,4502,4503,4504,4505,156],
   [2421,2422,2423,2424,2425,2426,2427,2428,2429,2430,2431,2432,2433,2434,2435,2436,2437,4093,4324,4325],
   [2851,3656,3657,3658,973,945,951,940,3661,3662,2437],
   [973,972,971,2853,964], [945,944,2854,873], [951,950,949,1877],
@@ -122,6 +124,38 @@ const ground = (x, z) => 45 - .07 * z;
 const surfaces = createSurfaces(ground);
 const group = new THREE.Group();
 addConnections(THREE, group, surfaces, () => false, () => false);
+// Check the exposed Central Avenue stair in local metres, from the
+// pier towards the intermediate rest. The grab rail follows the noses.
+{
+  const [e,s] = graph.nodes[727], [u,v] = graph.nodes[728];
+  const length = Math.hypot(u-e,v-s), dx = (u-e)/length, dz = (v-s)/length;
+  const local = (attr,i) => {
+    const [x,z] = sceneToSurvey(attr.getX(i),attr.getZ(i));
+    return [(x-e)*dx+(z-s)*dz,(z-s)*dx-(x-e)*dz,attr.getY(i)/.55+12];
+  };
+  const rails = group.getObjectByName('campus-united-handrails').geometry.attributes.position;
+  const firstNose = 1+(length-2-1.35)/28;
+  for (const side of [-1,1]) {
+    const offsets = [];
+    for (let i=0; i<rails.count; i++) {
+      const [d,w,h] = local(rails,i);
+      if (Math.abs(d-firstNose)<.002 && w*side>0 && Math.abs(h-110.88-.96)<.002) offsets.push(Math.abs(w));
+    }
+    assert(Math.abs(Math.min(...offsets)-.625)<.002 && Math.abs(Math.max(...offsets)-.675)<.002,
+      'Handrail height or width at the first nosing');
+  }
+  // Open undersides still need a vertical face between successive treads.
+  const span = group.getObjectByName('campus-united-span').geometry.attributes.position;
+  let faces = 0;
+  for (let i=0; i<span.count; i+=3) {
+    const [a,b,c] = [0,1,2].map(j=>local(span,i+j));
+    if (a[0]<1.2 || a[0]>length-.9 || Math.abs(b[0]-a[0])>.002 || Math.abs(c[0]-a[0])>.002) continue;
+    const rise = Math.max(a[2],b[2],c[2])-Math.min(a[2],b[2],c[2]);
+    const width = Math.max(a[1],b[1],c[1])-Math.min(a[1],b[1],c[1]);
+    if (width>1.4 && rise>.14 && rise<.19) faces++;
+  }
+  assert.equal(faces, 28*2, 'Open riser on the two lower flights');
+}
 // The overview must not pay to expand handrails. On a nearby stair they
 // should appear immediately, survive a round trip, and never change footing.
 const camera = new THREE.PerspectiveCamera();

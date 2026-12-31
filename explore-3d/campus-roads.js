@@ -4215,6 +4215,13 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       if (united) {
         for (const part of contiguousRuns(run, atStop)) emitCentreDashes(buffers.white, part, deckOf, half, .065);
         for (const part of contiguousRuns(run, f => !atStop(f))) unitedStopPaint(buffers, part, deckOf, half);
+      } else if (opts.way === CENTRAL_AVENUE_WEST) {
+        const atStair = f => f.e > -62 && f.e < -35;
+        for (const part of contiguousRuns(run, atStair)) emitCentreDashes(buffers.white, part, deckOf, half, .065);
+        for (const part of contiguousRuns(run, f=>!atStair)) {
+          for (const x of [-.065,.065])
+            emitStrip(buffers.white,part,x-.035,x+.035,f=>deckOf(f)+.016,f=>deckOf(f)+.016,0,1);
+        }
       } else emitCentreDashes(buffers.white, run, deckOf, half, .065);
     }
     for (const side of [-1, 1]) {
@@ -4226,6 +4233,14 @@ function buildRoad(buffers, frames, getGroundY, opts) {
         } else emitDoubleYellow(buffers.yellow, run, half, deckOf, [side]);
       }
     }
+  }
+  // Turn the south pavement of Central Avenue into the east
+  // footway on Library Boulevard (LandsD 150007312/150008025).
+  // Keep the inside edge just below the road at the merge.
+  if (opts.way === LIBRARY_EAST) {
+    const turn = frames.filter(f => f.s >= 1701.4 && f.s <= 1712);
+    const grade = f => deckOf(f) - .012 - .16 * Math.max(0, Math.min(1, (1706 - f.s) / 3.5));
+    emitStrip(buffers.walk, turn, -half - 2.95*SCALE, -half, grade, f => deckOf(f)-.012, 0, 1);
   }
   if (separateEdges) {
     for (const run of opts.stationRoad ? approaches : [frames]) {
@@ -4282,8 +4297,18 @@ function buildRoad(buffers, frames, getGroundY, opts) {
           if (width) emitStrip(buffers.walk, part, edge, outer, lip, outside, 0, 1,
             (a, b) => widths.get(a) <= curbW && widths.get(b) <= curbW);
           if (opts.way === UNITED_ROAD && side > 0) {
-            const stop = part.filter(f => f.e >= 66 && f.e <= 109);
+            const stop = part.filter(f => f.e >= 54 && f.e <= 109);
             emitStrip(buffers.stopPaving, stop, edge, outer, lip, outside, 0, 1);
+          }
+          if (opts.way === CENTRAL_AVENUE_WEST) {
+            // The street photographs show a continuous pair of rails
+            // below the steps. End the south run at Library Boulevard.
+            const walk = part.filter(f => f.e >= -54 && f.e <= (side > 0 ? 3.5 : -36));
+            emitStrip(buffers.stopPaving,walk,edge,outer,lip,outside,0,1);
+            if (walk.length > 1) buffers.avenueRails.push(walk.map(f => {
+              const [x,z] = offsetPoint(f,edge(f)-side*.16);
+              return { x,z,y:lip(f),nx:f.nx,nz:f.nz };
+            }));
           }
           if (vergeW) emitStrip(buffers.verge, part, outer, verge, vergeY, vergeY, 0, 1,
             (a, b) => outer(a) === verge(a) && outer(b) === verge(b));
@@ -5658,6 +5683,7 @@ export function* createCampusRoadsSteps(THREE, options) {
     asphalt: new MeshBuf(),
     walk: new MeshBuf(),
     stopPaving: new MeshBuf(),
+    avenueRails: [],
     curb: new MeshBuf(),
     skirt: new MeshBuf(),
     retain: new MeshBuf(),
@@ -6304,7 +6330,8 @@ export function* createCampusRoadsSteps(THREE, options) {
   addMesh(group, buffers.asphalt, mats.asphalt, 'campus-roads');
   addMesh(group, buffers.path, mats.walk, 'campus-footpaths');
   addMesh(group, buffers.walk, mats.walk, 'campus-sidewalks');
-  // Tint just the boarding strip, sharing the walkable mesh's triangles.
+  group.userData.avenueRails = buffers.avenueRails;
+  // Tint the two United College pavements, sharing the walkable mesh's triangles.
   addMesh(group, buffers.stopPaving, new THREE.MeshStandardMaterial({
     map: walkTex, color: 0xd0917c, side: THREE.DoubleSide, roughness: .91,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
