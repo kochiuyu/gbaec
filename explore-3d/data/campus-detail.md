@@ -214,7 +214,9 @@ stop. E and S are metres east and south of 839111.90 E, 832867.42 N in the Hong 
 grid. The model samples the CEDD sheets at 5 m intervals in `united-road-terrain.json`, taking
 the median within a metre of each location. The two-metre terrain mesh follows the road, crest
 and landings between samples. The lower patch extends to Library Boulevard and the
-New Asia Road junction. The western approach beyond the footbridge and the eastern
+New Asia Road junction. A further two-metre strip carries Central Avenue across the
+Sir Run Run Shaw Hall frontage, where the older mesh stepped from 2 m to 20 m at
+east 270. The western approach beyond the footbridge and the eastern
 continuation beyond New Asia Road blend back to the adjoining roads. These transitions
 and the flat area where Library Boulevard joins are approximate.
 
