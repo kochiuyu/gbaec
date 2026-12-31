@@ -51,6 +51,15 @@ ROAD_CHECK = """() => {
     const { height, terrain } = surfaces;
     const asphalt = (x,z) => height(x,z,Infinity,'campus-roads');
     let count = 0, underpass = 0, maxGap = 0, maxPaint = 0;
+    // Recessed returns alongside the Library Boulevard and New Asia
+    // Road turns must stay below the asphalt, even near the kerb.
+    for (const [west,east,north,south] of [[-37,-10,1698,1706],[165,180,1685,1694]]) {
+        for (let e=west; e<east; e+=.1) for (let s=north; s<south; s+=.1) {
+            const [x,z] = surveyToScene(e,s), road = asphalt(x,z);
+            if (Number.isFinite(road) && height(x,z,Infinity,'campus-sidewalks') > road + .001)
+                throw Error('Paving covers Central Avenue turn at '+[e,s]);
+        }
+    }
     // At Area 39 the opposite edge of the two bays is an island between
     // two separate ways. Check the bed, its paved corners and the loop.
     const deck39 = asphalt(...surveyToScene(-7.2,841));
@@ -144,7 +153,7 @@ ROAD_CHECK = """() => {
             }
         }
     }
-    if (crossings !== 34) throw Error('Missing crossing ' + crossings);
+    if (crossings !== 35) throw Error('Missing crossing ' + crossings);
     const stop = campusRoads.getObjectByName('shuttle-stop-sports');
     if (!stop || stop.children.length !== 5) throw Error('Missing Sports Centre shelter');
     for (const post of stop.children.slice(0,3)) {

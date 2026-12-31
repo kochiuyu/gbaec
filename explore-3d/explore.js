@@ -38,8 +38,8 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=14';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=34';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=15';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=35';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -67,7 +67,7 @@ import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js?station=6';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=3';
-import { buildPassages } from './bridge-passages.js?indoor=5';
+import { buildPassages } from './bridge-passages.js?indoor=6';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
@@ -477,6 +477,15 @@ const CAMPUS_WAYPOINTS = [
     orbit: { pos: [-43.45,HARMONY_Y+10.85,-496.7], look: [-41.5,HARMONY_Y+.05,-506.6], fov: 45 },
   },
   {
+    id: 'central-avenue',
+    kicker: 'Campus',
+    title: 'Central Avenue',
+    help: 'The rock cutting and stairs up to United Road. Ground view starts at the foot of the stairs.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-356.4,112,-383.95], look: [-352,60,-419.15], fov: 56 },
+    walk: { pos: [-373.34,52.53,-411.505], look: [-367.4,55.14,-411.605], fov: 66, onDeck: true },
+  },
+  {
     id: 'united-road',
     kicker: 'Campus',
     title: 'United Road',
@@ -662,9 +671,13 @@ const [humanitiesX,humanitiesZ] = surveyToScene(375,1499);
 // Keep a 1.62 m eye in the same survey scale as their clearances.
 const [driveX,driveZ] = surveyToScene(381,2712);
 const [unitedX,unitedZ] = surveyToScene(99,1625);
+const [avenueX,avenueZ] = surveyToScene(60,1677);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
     Math.max(Math.abs(x-unitedX)-39, Math.abs(z-unitedZ)-29),
+    // Use the real-scale eye down the full stair, tapering back before
+    // the bridge and the Lee Shau Kee lift on the opposite pavement.
+    2*Math.max(Math.abs(x-avenueX)-57.5, Math.abs(z-avenueZ)-12),
     Math.max(Math.abs(x-centreX)-13, Math.abs(z-centreZ)-11),
     Math.max(Math.abs(x-humanitiesX)-37, Math.abs(z-humanitiesZ)-12));
   if (margin < 8) return EYE*(.55+.45*THREE.MathUtils.smoothstep(margin,0,8));
@@ -3269,7 +3282,7 @@ async function boot() {
     ...campusRoads.userData.crestBarriers, ...(campusRoads.userData.stopBarriers || []),
   ]);
   nearWall = (x,z,feet,eye) => walls(x,z,feet,eye) || art.blocks(x,z,feet)
-    || (Math.abs(x-unitedX)<35 && Math.abs(z-unitedZ)<28 && unitedBarriers(...sceneToSurvey(x,z),.12))
+    || (Math.abs(x-unitedX)<82 && Math.abs(z-unitedZ)<42 && unitedBarriers(...sceneToSurvey(x,z),.12))
     || centreBlocked(...sceneToSurvey(x,z),feet) || humanitiesBlocked(...sceneToSurvey(x,z),feet);
 
   // Wave 12 Pass 3: all eight static outdoor layers share the route-only

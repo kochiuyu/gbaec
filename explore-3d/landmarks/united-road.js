@@ -1,7 +1,7 @@
 // United Road, the Lady Tower bank and the crest of cutting C45.
 // Five-metre median samples of CEDD 7-NE-17C/22A in mPD. Survey
 // coordinates increase east and south. See data/campus-detail.md.
-import grid from '../data/united-road-terrain.json' with { type: 'json' };
+import grid from '../data/united-road-terrain.json?grade=2' with { type: 'json' };
 import { terrainPatch, triangleHeight } from '../receiving-hill.js?terrace=1';
 
 const clamp = t => Math.max(0, Math.min(1, t));
@@ -23,7 +23,27 @@ const terrace = [[63.9,1650.2,138.2],[71.8,1663,138.38],[92,1667.8,138.53],
   [139.4,1658.4,138.66],[141.5,1654.7,138.7],[155.3,1619.9,139.63]];
 const steps = [[63.9,1650.2,138.2],[63,1653.5,138.2],[61.2,1660,135.95],
   [56.5,1659.1,134.47],[55.2,1666,132.08],[45.2,1662.4,129.84],
-  [41.7,1672.2,126],[33.6,1670.3,125.05],[18.6,1669.4,124.7]];
+  [41.7,1672.2,126],[33.6,1670.3,125.05],[18.6,1669.4,124.7],
+  [-1.2,1674.1,122],[-2.5,1673.4,122],[-13.5,1679.1,117.2],[-25.3,1679.7,116],
+  [-27.5,1683.5,114.56],[-30.6,1683.5,113.28],[-30.7,1689.7,110.88],[-42.8,1689.9,105.93]];
+
+// Control the grade independently of the grid on the steep cutting.
+// The DTM at a five-metre grid point can be several metres above the
+// road just a metre or two away. Keep the kerbs on the same bench.
+const avenue = [
+  [-113,1697,119.3],[-100,1696.7,116.8],[-65,1695.9,109.1],[-54,1695.7,106.8],
+  [-43,1696.4,105.75],[-32.2,1697.6,104.8],[-25,1697.5,104.3],[-15.1,1697.3,103.75],
+  [-5,1697.3,103.3],[5,1697.2,103.1],[26.5,1697.1,102.7],[76,1696.4,101.91],
+  [105,1696.05,101.5],[121,1695.85,101.26],[149,1695.8,100.79],[172.2,1696.2,100.5],
+  [181,1696.1,100.6],[211,1696,105.4],[244,1696.2,105.6],
+];
+const boulevard = [[-32.2,1697.6,104.8],[-25.5,1709.9,103.93],[-25.5,1735,103],
+  [-25.8,1759,103.1],[-29,1774,103.4]];
+const eastLane = [[-15.1,1697.3,103.75],[-15,1709.5,103.45],[-15,1735,102.6],
+  [-15,1759,102.8],[-15,1774,103.3]];
+const asia = [[172.2,1696.2,100.5],[172.1,1682,100.7],[172,1669.2,101.4],
+  [173.7,1663.4,101.8],[178.5,1657.1,102.8],[185.6,1652.4,104],[198,1645.8,106.6],
+  [234,1626,115.1],[262,1610.4,122.0],[278,1598,125.8]];
 
 function section(line,e,s) {
   let d = Infinity, level;
@@ -37,16 +57,47 @@ function section(line,e,s) {
   return {d:Math.sqrt(d),level};
 }
 
+function survey(e,s) {
+  return triangleHeight((Math.max(e,-110)+110)/5,(s-1560)/5,grid[0].length,grid.length,
+    k=>grid[Math.floor(k/grid[0].length)][k%grid[0].length]);
+}
+
+// A continuous cut from the stair landings down to the avenue. Blend
+// the outlying streets back before their next junctions, and stop short
+// of the University Mall deck and the United College bridge abutment.
+function lowerBank(e,s,old) {
+  const across = Math.min((e+114)/35,(246-e)/31,(s-(e<10 ? 1657 : 1670))/12,(1721-s)/15);
+  const library = Math.min((e+73)/22,(24-e)/26,(s-1690)/10,(1780-s)/42);
+  let h=blend(old,survey(e,s),Math.max(across,library));
+  const cut=section(steps,e,s);
+  if (e<22) h=blend(h,Math.min(h,cut.level-.8),(5-cut.d)/2.4);
+  // The last landing runs along the toe of the wall. Leave the outer
+  // edge of its treads intact beside the lower north pavement.
+  const west=section(boulevard,e,s), east=section(eastLane,e,s);
+  if (s>=1698) {
+    for (const lane of [west,east])
+      h=blend(h,lane.level-.24,Math.min((10.5-lane.d)/4,(1780-s)/16));
+  }
+  const climb=section(asia,e,s);
+  if (e>=150) h=blend(h,climb.level-.25,Math.min((14-climb.d)/6,(s-1600)/15,(270-e)/13));
+  const main=section(avenue,e,s);
+  const width=6.6+1.65*clamp((e+22)/27);
+  h=blend(h,main.level-.17,Math.min((width+3-main.d)/3,(e+130)/22,(248-e)/17));
+  // Keep the Lee Shau Kee LG pedestrian passage clear beneath the bridge.
+  if (e<-39 && s>1705) h=blend(h,Math.min(h,104.7),
+    Math.min((e+68)/9,(-39-e)/3,(s-1705)/4,(1726-s)/10));
+  return h;
+}
+
 export function unitedTerrain(base, scale, datum) {
   function level(e,s) {
     const old = base(e,s);
     // Feather before the existing building thresholds, receiving
-    // station and Central Avenue. Do not move the lower road.
+    // station and lower cutting, which has its own controls.
     const edge = Math.min((e-10)/8,(191-e)/31,(s-1564)/20,(1689-s)/8,
       Math.max((170-e)/16,(s-1600)/13), Math.max((e-41)/10,(s-1635)/13));
     if (edge<=0) return old;
-    let h=triangleHeight((e-10)/5,(s-1560)/5,grid[0].length,grid.length,
-      k=>grid[Math.floor(k/grid[0].length)][k%grid[0].length]);
+    let h=survey(e,s);
     // Conservatively cap returns under dense tree cover. Preserve the
     // open tower platform and the basin of The Cascade on its west.
     if (s<1640 && e>=64 && e<146) h=Math.min(h,157);
@@ -67,7 +118,11 @@ export function unitedTerrain(base, scale, datum) {
   // Follow parent cell edges. The receiving station occupies the
   // north-east corner, so split this patch at its southern edge.
   const north=terrainPatch(10,1560,160,40,2,level);
-  const south=terrainPatch(10,1600,200,100,2,level);
+  const south=terrainPatch(-130,1600,400,180,2,(e,s)=>{
+    const upper = level(e,s);
+    if (s<=1600 || e<=-130 || e>=270 || s>=1780) return upper;
+    return (lowerBank(e,s,upper/scale+datum)-datum)*scale;
+  });
   return {
     height:(e,s)=>north.height(e,s) ?? south.height(e,s),
     add(...args) { north.add(...args); south.add(...args); },

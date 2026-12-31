@@ -75,6 +75,7 @@ const CROSSINGS = [
   // New Asia Circle opposite Friendship Lodge. The trees obscure the paint.
   ['157735086', 429.535, 1489.96, 'limits'], // LandsD 150001432
   // Central campus and University Avenue
+  ['516258172', 5.55, 1697.2, 'yellow'], // LandsD 150007767, 7-NE-22A-1
   ['33412230', 436.4, 1707.7, 'yellow'], // 2270174329
   ['135191013', 496.3, 1722.8, 'limits'], // 13233200406
   ['195863152', 64.2, 1821.1, 'limits'], // 11133590330
@@ -1244,8 +1245,8 @@ function fitCampusRoad(id, line) {
     return [
       line[0], [488.2, 1725.1], [483.4, 1723.1], [477.6, 1722.5], [459, 1718.4],
       [448.2, 1715.2], [442.7, 1712.4], [433, 1702.4], [426, 1697.6],
-      [417, 1697], [375, 1697.2], [315, 1697.5], [238, 1697.8],
-      [216, 1698], [193, 1697.2], line.at(-1),
+      [417, 1697], [375, 1697.2], [315, 1697.5], [263, 1697.45], [250, 1696.35], [238, 1696],
+      [216, 1696], [193, 1696], line.at(-1),
     ];
   }
   if (id === CENTRAL_AVENUE_EAST) {
@@ -3464,11 +3465,9 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
   for (const f of frames) {
     const at = d => sceneToSurvey(...offsetPoint(f, side * (half + d / (f.edgeScale || 1))));
     const blocks = (test, width, margin) => test(...at(width / 2), width / (2 * SCALE) + margin);
-    // The steps from University Mall (230238509) and the Ho Tim fork
-    // (213506943) descend immediately from the kerb. Leave their full
-    // landings open so the sidewalk cannot lift the first few treads.
-    const stairs = (opts.way === CENTRAL_AVENUE_WEST && side < 0 && Math.abs(f.e - 117.4) < 1.8)
-      || (opts.way === POND_THROUGH && side > 0 && f.s < 2231)
+    // The Ho Tim fork (213506943) descends from the kerb. University
+    // Mall now meets the south pavement on a shared level landing.
+    const stairs = (opts.way === POND_THROUGH && side > 0 && f.s < 2231)
       || (opts.way === CENTRAL_AVENUE_EAST && side > 0 && Math.abs(f.s - 1743) < 4)
       || (opts.way === UPPER_AVENUE && side < 0 && Math.abs(f.e - 109) < 2.5)
       // The Mong Man Wai approach drops under the University Avenue kerb.
@@ -3523,7 +3522,9 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
     // Stay outside the sloping corner of the fire stair while preserving
     // the through path under its projecting top landing.
     const fireStair = opts.way === NEW_ASIA_NORTH && side > 0 && f.s < 1483 && f.e >= 405 && f.e < 415;
-    const margin = opts.stationRoad ? 1.25 : fireStair ? .07 : .4;
+    const alongFacade = (opts.way === CENTRAL_AVENUE_WEST || opts.way === CENTRAL_AVENUE_NORTH)
+      && side < 0 && f.e > 155 && f.e < 244;
+    const margin = opts.stationRoad ? 1.25 : fireStair ? .07 : alongFacade ? .17 : .4;
     while (width > curb && blocks(inBuilding, width, margin)) width -= 0.1;
     widths.set(f, Math.max(curb, width));
   }
@@ -4189,6 +4190,10 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       if (gap < .35) return .024;
       if (gap < 1) return (full+.024)/2;
     }
+    // Lower the exposed ends of the pavements at the three mouths.
+    if (opts.way === CENTRAL_AVENUE_WEST && offset < 0 && frame.e > -38 && frame.e < -9) return .03;
+    if ((opts.way === CENTRAL_AVENUE_WEST || opts.way === CENTRAL_AVENUE_NORTH)
+      && offset > 0 && Math.abs(frame.e-172.2) < 9) return .03;
     if (opts.way === UNITED_CRESCENT && frame.s > 1624) return .03;
     if (opts.way === UNITED_ROAD && offset < 0 && Math.abs(frame.e-59)<9) return .03;
     if (opts.way === '214589614' && offset > 0 && Math.abs(frame.e-304.3)<7) return .035;
@@ -4238,6 +4243,18 @@ function buildRoad(buffers, frames, getGroundY, opts) {
         const lip = f => deckOf(f) + kerbHeight(f, edge(f), .11);
         const outside = f => deckOf(f) + kerbHeight(f, outer(f), .11);
         const vergeY = f => deckOf(f) + .04;
+        // Bridge the footway cuts at Library Boulevard and New Asia
+        // Road. Recess the returns so the through lanes keep their grade.
+        if (opts.way === CENTRAL_AVENUE_WEST || (opts.way === CENTRAL_AVENUE_NORTH && side > 0)) {
+          const mouth = run.filter(f => side > 0 ? f.e >= 162 && f.e <= 182 : f.e >= -40 && f.e <= -8);
+          const apron = f => deckOf(f) - .012;
+          // Library Boulevard descends beyond the first metre. Stop at
+          // the pavement and tuck the far edge below both falling lanes.
+          const end = f => side > 0 ? outer(f) : Math.max(outer(f), -half - .55);
+          const bottom = f => side > 0 ? apron(f) :
+            deckOf(f) - (f.e > -19 && f.e < -11 ? .11 : .045);
+          emitStrip(buffers.walk,mouth,side * half,end,apron,bottom,0,1);
+        }
         // Carry the two pavements up to the cross street. The normal
         // branch cut leaves a gap at each corner of United Crescent.
         // Recess these short returns beneath the overlapping asphalt.
@@ -5861,6 +5878,10 @@ export function* createCampusRoadsSteps(THREE, options) {
     // United Road's outer terrace and the first switchbacks are now
     // carried by pedestrian links 230085262 and 136991777.
     if ((e === 64 && s === 1650) || (e === 60 && s === 1645)) continue;
+    // The Lee Shau Kee bridge, indoor passage and both approaches
+    // to University Mall have their own continuous walking surfaces.
+    if ((e === -57 && s === 1662) || (e === -56 && s === 1704) || (e === -44 && s === 1712)
+      || (e === 117 && s === 1711) || (e === 71 && s === 1714)) continue;
     if ((e === 573 && s === 1513) || (e === 594 && s === 1512) || (e === 536 && s === 1548)) continue;
     // The college quadrangle and staff centre have surveyed levels.
     // The garden path goes beneath the walk from the amphitheatre.
@@ -5973,7 +5994,10 @@ export function* createCampusRoadsSteps(THREE, options) {
       // cover the full edge, so a narrow wall cannot hide between samples.
       if (!medical && roadIds[i] !== '33276973' && inHero(e, s, reach)) return true;
       const quarter = Math.hypot(b.e - a.e, b.s - a.s) * 0.25;
-      const radius = half / SCALE + margin + quarter;
+      // Building 259 stands just beyond the junction. Use the same
+      // clearance as the continuation past its north facade.
+      const narrow = roadIds[i] === CENTRAL_AVENUE_WEST && e > 155;
+      const radius = half / SCALE + (narrow ? .25 : margin) + quarter;
       return blocked(a.e, a.s, radius) || blocked(e, s, radius) || blocked(b.e, b.s, radius);
     }, medical || roadIds[i] === '33276973').filter((run) => !isolatedTerraceRun(run));
     if (runs.length) renderedRoadCount++;

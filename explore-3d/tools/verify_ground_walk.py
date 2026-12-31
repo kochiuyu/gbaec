@@ -130,7 +130,8 @@ def verify_ground_walk(page, press, mobile):
           // descends the rock cutting. Also check the path past the Cascade.
           for (const id of [230085262,136991777,746662482]) {
             const line=links.find(link=>link.id===id).nodes.map(n=>nodes[n]);
-            for (const d of [-.6,0,.6]) follow(project(offset(line,d)),.15);
+            const margin = id === 136991777 ? .45 : .6;
+            for (const d of [-margin,0,margin]) follow(project(offset(line,d)),.15);
           }
           for (const [e,s,level] of [[63.9,1650.2,138.2],[105,1667.8,138.5],[138,1659.55,138.65]]) {
             const [x,z] = surveyToScene(e,s);
@@ -138,6 +139,43 @@ def verify_ground_walk(page, press, mobile):
             if (Math.abs(y/.55+12-level)>.25 || y-surfaces.terrain(x,z)>.25)
               throw Error('Unsupported United terrace at '+[e,s,y]);
           }
+
+          // Count actual drops on the three visible flights of the
+          // lower switchback. Sample more finely than a tread and
+          // exclude the continuous grade on the intervening footway.
+          for (const [start,count] of [[723,6],[724,9],[725,8]]) {
+            const [a,b]=surveyToScene(...nodes[start]), [c,d]=surveyToScene(...nodes[start+1]);
+            const n=Math.ceil(Math.hypot(c-a,d-b)/.04);
+            let previous=surfaces.height(a,b), drops=0;
+            for (let i=1;i<=n;i++) {
+              const y=surfaces.height(a+(c-a)*i/n,b+(d-b)*i/n);
+              if (previous-y>.06) drops++;
+              previous=y;
+            }
+            if (drops!==count) throw Error('United stair profile '+[start,drops]);
+          }
+          for (const s of [1689.04,1690.56]) {
+            const [x,z]=surveyToScene(-36.75,s), feet=surfaces.height(x,z);
+            if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('United stair rail missing at '+s);
+          }
+          // Stay on Central Avenue below the Lee Shau Kee bridge, past
+          // both arms of Library Boulevard and across New Asia Road.
+          const avenue = [[-66,1695.94],[-54,1695.7],[-43,1696.4],[-32.2,1697.6],[-15.1,1697.3],
+            [26.5,1697.1],[76,1696.4],[121,1695.85],[149,1695.8],[172.2,1696.2],[193,1696]];
+          follow(project(avenue),.15,true,true);
+          for (const d of [-4.35,4.35]) follow(project(offset(avenue,d)),.16,false,true);
+          for (const [e,s,level] of [[-42.9,1697.3,105.75],[5.5,1697.2,103.1],
+            [105,1696.05,101.5],[172.2,1696.2,100.5]]) {
+            const [x,z]=surveyToScene(e,s);
+            const h=surfaces.height(x,z,Infinity,'campus-roads')/.55+12;
+            if (!Number.isFinite(h) || Math.abs(h-level)>.15)
+              throw Error('Central Avenue road level '+[e,s,h]);
+          }
+          // Check the landing on the north pavement and both flights
+          // to the raised University Mall on the opposite bank.
+          follow(project([[-42.8,1689.9],[-43.8,1693.4],[-43.7,1700.8]]),.15);
+          for (const id of [217711329,230238509])
+            follow(project(links.find(link=>link.id===id).nodes.map(n=>nodes[n])),.15);
 
           for (const line of RED_BRIDGE_PATHS) follow(project(line),.15,true);
 
@@ -544,14 +582,14 @@ def verify_ground_walk(page, press, mobile):
             for (const [from,to] of [[a,b],[b,a]]) {
               const [u,v]=surveyToScene(...from), [r,s]=surveyToScene(...to);
               const startY=surfaces.height(u,v,Infinity,'campus-roads');
-              p.set(u,startY+1.62,v);
+              p.set(u,startY+walkEye(u,v),v);
               const n=Math.ceil(Math.hypot(r-u,s-v)/.12);
               for (let i=1;i<=n;i++) {
                 const x=u+(r-u)*i/n, z=v+(s-v)*i/n;
                 const y=p.y;
                 advance(x,z);
                 const road=surfaces.height(x,z,Infinity,'campus-roads');
-                if (!Number.isFinite(road) || Math.abs(p.y-y)>.12 || Math.abs(p.y-road-1.62)>.13)
+                if (!Number.isFinite(road) || Math.abs(p.y-y)>.12 || Math.abs(p.y-road-walkEye(x,z))>.13)
                   throw Error('Uneven junction at '+[from,to,i,p.y,y,road]);
               }
             }
@@ -571,7 +609,7 @@ def verify_ground_walk(page, press, mobile):
               if (!(Math.abs(bed-road-.1)<.01)) throw Error('Missing turn or island at '+[e,s,i]);
               if (!i) p.set(x,road+1.62,z);
               else advance(x,z);
-              if (Math.abs(p.y-road-1.62)>.13) throw Error('Step on turn at '+[e,s,i,p.y,road]);
+              if (Math.abs(p.y-road-walkEye(x,z))>.13) throw Error('Step on turn at '+[e,s,i,p.y,road]);
             }
           }
 
@@ -694,7 +732,7 @@ def verify_ground_walk(page, press, mobile):
             ['Mong north', [1247,756,755,3884,3883], 33.24],
             ['Mong east', [579,3883], 27.75],
             ['Lee Shau Kee', [164,1060,3885], 62.1],
-            ['Lee east', [151,1471,3885], 56.43],
+            ['Lee east', [151,1471,3885], 51.15],
             ['Benjamin Franklin', [1455,3239,1446], 43.6],
             ['University Station', [3361,3362], .04],
             ['Chung Chi Admin', [3252,3082,3058], 11],

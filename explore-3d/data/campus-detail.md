@@ -75,7 +75,7 @@ shows the shelter on the south side of the road and yellow transverse markings i
 carriageway. The [aerial over the rock
 face](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856935/457251.png)
 shows the path running just inside the crest. The [Lands Department 3D Pedestrian
-Network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0/query?geometry=839074,831145,839302,831300&geometryType=esriGeometryEnvelope&outFields=*&returnZ=true&f=json)
+Network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0/query?geometry=838981,831111,839302,831300&geometryType=esriGeometryEnvelope&outFields=*&returnZ=true&f=json)
 identifies the upper path as 150007428. At E63 S1653.5, a separate route descends towards
 Central Avenue. Its stair sections are 150007548, 150006849 and 150006895, with footways
 150006802 and 150006774 in between. The linework identifies the routes. Trees hide the
@@ -96,10 +96,33 @@ Use `?view=united-road` to compare the bend and choose Ground view to start besi
 stop. E and S are metres east and south of 839111.90 E, 832867.42 N in the Hong Kong 1980
 grid. The model samples the CEDD sheets at 5 m intervals in `united-road-terrain.json`, taking
 the median within a metre of each location. The two-metre terrain mesh follows the road, crest
-and landings between samples. The patch blends into the existing lower road and the
-continuation towards Bethlehem Hall. At E105 the model still places Central Avenue around 115
-mPD, about 14 m above the surveyed road. The lower stair tie-in and the simulated total drop
-remain approximate.
+and landings between samples. The lower patch extends to Library Boulevard and the
+New Asia Road junction. The western approach beyond the footbridge and the eastern
+continuation beyond New Asia Road blend back to the adjoining roads. These transitions
+and the flat area where Library Boulevard joins are approximate.
+
+Use `?view=central-avenue` for the lower approach. In Ground view look uphill from
+the last landing. The [western aerial](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856931/457251.png)
+shows the footbridge, tree canopy and stair opening. The slope survey includes
+[street photos of the cutting](cuhk-slopes.md).
+The following levels use metres above Hong Kong Principal Datum (mPD).
+
+| Control | Source | Model |
+| --- | ---: | ---: |
+| Crest at the stair fork, 150007548 | 138.20 | 138.20 |
+| Bottom pavement, 150007076 | 105.84 | 105.87 |
+| Road at the stair access, CEDD 7-NE-22A | 105.75 | 105.74 |
+| Yellow crossing, 150007767 | 103.07 | 103.09 |
+| Road under the terrace at E105 | 101.49 | 101.49 |
+| New Asia Road junction | 100.51 | 100.53 |
+
+The 37 m drop at E105 runs straight down the rock face. The stairs descend about
+32.3 m because they finish further west, where the avenue is higher. The pedestrian
+network also traces a crossing at the bottom of the stairs (150007744). The yellow
+bars are about 49 m east in the photos. The bridge across the avenue (290045929)
+meets Lee Shau Kee Building at 125.4 mPD. The lower lift approach is fitted at
+105 mPD from the adjoining walk and Library Boulevard crossing at about 104 mPD.
+Its exact indoor level is an estimate.
 
 The first five modelled flights have 14, 9, 15, 14 and 24 risers based on the surveyed drops
 and a nominal 160 mm rise. The first 3.4 m are a shared landing. The [downhill stop
@@ -107,6 +130,23 @@ photo](https://www.google.com/maps/@22.420349,114.2053565,0a,73.7y,165h,90t/data
 shows the open shelter, paving, notice cases, purple pole and pale three-bar guard. The 1.1 m
 guard height, post spacing and furniture positions are estimates. The tree groups use the
 aerial extent and local surface heights. Individual crowns are illustrative.
+
+The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+photo textures on 7-NE-17C-16/17 and 7-NE-22A-1/2 show the lower switchbacks.
+At E−13 S1679 the pedestrian line is about 7 m above the photogrammetric surface and
+terrain. The landing follows the latter two at about 117 mPD. The western end of
+footway 150006774 shows about six pale edges before the turn, followed by about
+nine on the diagonal and eight towards the west. Two final runs share a rest near
+E−36. The south elevation shows a median picket repeat near 0.30 m, close to the
+visible tread spacing. The model uses one picket per tread on these two runs.
+The short eight-step return has a tighter going of about 0.22 m to clear both
+corners. The upper flights and landings are partly obscured.
+
+The model has 188 risers in all, including 31 in the final two runs. These are
+reconstruction counts. The image suggests about 1.3–1.5 m between rails and a top
+rail roughly 0.9–1.05 m above the stair. The model allows about 1.47 m clear and
+uses a 1.05 m rail with a second bar at 0.55 m. Section sizes, post spacing under
+cover and the exact heights cannot be measured reliably in these images.
 
 For [the Lady
 Tower](https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/25.jpg), the
