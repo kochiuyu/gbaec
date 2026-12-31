@@ -121,6 +121,7 @@ def verify_ground_walk(page, press, mobile):
             for (const d of [-4.8,-4.35,4.35,4.8]) follow(project(offset(road,d)),.15);
           }
           follow(project([[78,1650.5],[94,1650.4]]),.1);
+          follow(project([[102,1648.8],[84,1650.4],[64,1650.2],[63,1653.5]]),.15);
           for (const [e,s] of [[98,1649.9],[93.3,1652],[105,1668.62]]) {
             const [x,z] = surveyToScene(e,s), feet=surfaces.height(x,z);
             if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('United barrier missing at '+[e,s]);
@@ -140,23 +141,30 @@ def verify_ground_walk(page, press, mobile):
               throw Error('Unsupported United terrace at '+[e,s,y]);
           }
 
-          // Count actual drops on the three visible flights of the
-          // lower switchback. Sample more finely than a tread and
-          // exclude the continuous grade on the intervening footway.
-          for (const [start,count] of [[723,6],[724,9],[725,8]]) {
-            const [a,b]=surveyToScene(...nodes[start]), [c,d]=surveyToScene(...nodes[start+1]);
-            const n=Math.ceil(Math.hypot(c-a,d-b)/.04);
-            let previous=surfaces.height(a,b), drops=0;
+          // Model regression, including the estimated flights under trees.
+          // Count the actual walking surface drops, excluding graded links.
+          const risers = [14,11,13,15,24,0,0,9,0,30,6,9,8,15,28,2];
+          for (const [index,count] of risers.entries()) {
+            const start = 713 + index;
+            const [a,b]=surveyToScene(...nodes[start]), [c,d]=surveyToScene(...nodes[start===728 ? 4497 : start+1]);
+            const length=Math.hypot(c-a,d-b)/.55, n=Math.ceil(length/.04);
+            let previous=surfaces.height(a,b);
+            const drops=[];
             for (let i=1;i<=n;i++) {
               const y=surfaces.height(a+(c-a)*i/n,b+(d-b)*i/n);
-              if (previous-y>.06) drops++;
+              if (previous-y>.06) drops.push(length*i/n);
               previous=y;
             }
-            if (drops!==count) throw Error('United stair profile '+[start,drops]);
+            if (drops.length!==count) throw Error('United stair profile '+[start,drops.length]);
+            if (start===713 && drops[0]<5) throw Error('Step on the crest apron');
+            if (start===725 && drops.at(-1)-drops[0]<2) throw Error('Compressed treads on the return');
+            if (start===727 && (drops[14]-drops[13]<1.6 || drops[14]-drops[13]>1.8))
+              throw Error('Missing rest between the two fourteen-riser flights');
           }
-          for (const s of [1689.04,1690.56]) {
-            const [x,z]=surveyToScene(-36.75,s), feet=surfaces.height(x,z);
-            if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('United stair rail missing at '+s);
+          for (const [e,s] of [[-36.75,1689.15],[-36.75,1690.45],[59.7,1652.16],[65.5,1654.65],
+                                [-43.8,1692.3],[-43.8,1700.4]]) {
+            const [x,z]=surveyToScene(e,s), feet=surfaces.height(x,z);
+            if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('United guard missing at '+[e,s]);
           }
           // Stay on Central Avenue below the Lee Shau Kee bridge, past
           // both arms of Library Boulevard and across New Asia Road.
@@ -171,9 +179,10 @@ def verify_ground_walk(page, press, mobile):
             if (!Number.isFinite(h) || Math.abs(h-level)>.15)
               throw Error('Central Avenue road level '+[e,s,h]);
           }
-          // Check the landing on the north pavement and both flights
-          // to the raised University Mall on the opposite bank.
-          follow(project([[-42.8,1689.9],[-43.8,1693.4],[-43.7,1700.8]]),.15);
+          // The two kerb rails are continuous below the steps. Take
+          // the marked crossing to the east, then turn into Library Boulevard.
+          follow(project([728,4497,4498,4499,4500,4501,4502,4503,4504,4505,156].map(i=>nodes[i])),.15);
+          follow(project([nodes[4497],[-52,1690.4]]),.15);
           for (const id of [217711329,230238509])
             follow(project(links.find(link=>link.id===id).nodes.map(n=>nodes[n])),.15);
 

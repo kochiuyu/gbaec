@@ -2400,6 +2400,12 @@ export function finishCampusEnvironment(campusRoot, data) {
 const UNITED_GROVES = [
   // Tree bands along the western switchbacks. Tops follow 7-NE-17C
   // and 22A surface returns, leaving the tread and rail envelope open.
+  // Tall trees over the two sides of the entrance. The optional fifth
+  // value reserves trunk clearance where the high canopy overhangs.
+  [50,1657,3.8,149], [58,1656,2.75,146,1.3], [65,1658,2.9,147,1.2],
+  [52,1661,2.5,140,1.3], [53,1668,2.4,139,1.25], [60,1665,3.2,141],
+  // Canopy behind the concrete span, with a clear space for the pier.
+  [-46,1685,2.2,117], [-39,1686,2.1,116], [-35,1684,2.5,121], [-26,1687,2.4,116],
   [-38,1681,2.2,119], [-8,1672,2.5,129], [-14,1684,3.4,125], [15,1676,2.0,127], [-41,1684,2.1,118],
   [-42,1678,2.9,123], [-27,1673,2.8,133], [29,1666,2.7,138], [46,1675,2.4,132], [36,1663,3.8,138],
   [14,1666,3.1,136], [-41,1668,2.6,131], [-2,1668,2.8,137], [-34,1669,3.7,137], [40,1676,2.3,129],
@@ -2418,7 +2424,7 @@ const UNITED_GROVES = [
   [73,1629,3.8,153], [79,1627,3.6,158], [85,1626,3.9,157], [93,1627,3.7,158], [100,1626,2.8,155],
   [106,1628,3.4,156], [112,1626,2.8,162], [119,1625,4.2,158], [125,1624,3.8,154],
   [68,1633,3.4,152], [75,1634,3.1,152], [82,1634,3.2,151], [114,1631,2.4,153],
-  [64.7,1662.5,1.6,147], [72,1658,1.7,140], [84,1658.5,3.3,147], [93,1658,2.9,144], [100,1662,2.5,145],
+  [64.7,1662.5,2.65,147], [72,1658,1.7,140], [84,1658.5,3.3,147], [93,1658,2.9,144], [100,1662,2.5,145],
   [105,1662,2.7,144], [114.5,1659,2.5,143], [121,1652,3,145], [125,1651,2.6,144], [133,1652,3,142], [139.5,1665,2.4,142], [145,1659,2.6,143],
 ];
 
@@ -2507,7 +2513,7 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
 
   for (const site of UNITED_GROVES) {
     const [e,s,r] = site;
-    const pad = r * 1.05 + .35;
+    const pad = site[4] ?? (r * 1.05 + .35);
     if (clearBank(e,s,pad) && plantCrown(e,s,hash2(e+.5,s-.5),0,true,false,site)) {
       cover.push([e,s,pad]);
     }

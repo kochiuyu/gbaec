@@ -1,5 +1,6 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
+import { addUnitedLanding } from './landmarks/united-landing.js';
 import { finishSteps } from './progressive.js';
 import { ENGINEERING_LANDING } from './bridge-levels.js';
 import graph from './data/cuhk-walks.json' with { type: 'json' };
@@ -11,7 +12,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const scene = ([e, s]) => [(e - 636) * scale, 50 + (s - 2529) * scale];
 const dist = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
 const unitedFlight = 136991777, unitedCrest = 230085262;
-const unitedHalf = .45; // Approx. 1.64 m wide, with 1.47 m clear between the rails.
+const unitedHalf = .71 * scale; // 1.30 m rail centres with a narrow concrete margin.
 const namedStairs = new Set([191766973, 191770423, 230172579, 746662490]);
 // Only spans with identifiable landings. The other bridge tags include
 // sidewalks on road bridges, elevated stations and building interiors.
@@ -472,122 +473,151 @@ function hillsideProfiles(surfaces, podiumY) {
   return { profiles, levelAt };
 }
 
-// LandsD 150007428 follows the crest above Central Avenue. The photo
-// from the United Road stop shows three pale bars on the cutting side.
-// Leave the stair fork and both approaches open. Spacings are estimates.
-function unitedGuard(out, run, barriers, stair) {
+// LandsD 150007428 and the UC Down photo show a pale three-bar guard.
+// Keep it separate from the much narrower rails on the stair.
+function unitedGuard(pale, run, barriers, dark) {
+  const stair = !!dark;
   const [west] = scene([70, 0]), [east] = scene([150, 0]);
-  const points = stair ? run.slice(1, -2) : run.filter(p => p.x >= west && p.x <= east);
+  const points = stair ? run.slice(1) : run.filter(p => p.x >= west && p.x <= east);
   if (points.length < 2) return;
+  // Measurements across the two exposed turns put the centres about
+  // 1.30 m apart. Sections and heights in the shade are estimated.
+  const offset = stair ? .65 * scale / unitedHalf : .93;
+  const radius = stair ? .025 * scale / unitedHalf : .03;
   const corners = points.flatMap((p, i) => p.node != null || p.post || !i || i === points.length - 1 ? [i] : []);
-  const heights = stair ? [.55, 1.05] : [.35, .71, 1.1];
-  const sides = stair ? [-.93, .93] : [.93];
-  const upright = p => {
-    for (const side of sides) post(out, p, side, p.y, p.y + heights.at(-1) * scale, .04 * scale);
-  };
-  // In the south elevation of the last two runs one slender picket
-  // repeats per tread (about 0.30 m). Keep larger end and landing posts.
-  const lastTurn = stair ? points.findIndex(p => p.node === 727) : -1;
-  upright(points[0]);
-  for (let i = 1; i < corners.length; i++) {
-    const first = corners[i - 1], last = corners[i];
-    const pickets = lastTurn >= 0 && first >= lastTurn && !points[first].landing;
-    const spans = pickets ? last - first :
-      Math.ceil((points[last].d - points[first].d) / ((stair ? 1.8 : 2.4) * scale));
-    let a = points[first];
-    for (let j = 1; j <= spans; j++) {
-      const b = points[Math.round(mix(first, last, j / spans))];
-      for (const side of sides) {
-        const lo = side - .03, hi = side + .03;
-        for (const h of heights) strip(out, a, b, lo, hi, h * scale, .055 * scale);
-        // Share the mitred inner and outer edges with Ground view.
-        barriers.push([at(a,lo),at(b,lo),at(b,hi),at(a,hi)]
-          .map(([x,,z])=>[x/scale+636,(z-50)/scale+2529]));
+  const lastTurn = stair ? points.findIndex(p => p.node === 726) : -1;
+  for (const side of stair ? [-offset,offset] : [offset]) {
+    const lo = side - radius, hi = side + radius;
+    // Finish the outside of the last turn. The inside opens directly
+    // onto the pavement, giving walkers the full width of the landing.
+    const end = stair && side < 0 ? corners.findIndex(i => points[i].node === 728) : corners.length;
+    const anchor = i => {
+      const p = points[i], prev = points[i-1];
+      // Treads are level at their uphill end's height all the way to
+      // the nosing. Refer the rail to that edge, not the next step down.
+      const nose = stair && prev && !prev.landing;
+      const y = nose ? prev.y - .09 * scale : p.y;
+      const [x,,z] = at(p, side);
+      return { ...p, x, z, y, base: p.y };
+    };
+    let a = anchor(0), lastPost = a;
+    const support = (out,p,r) => post(out,p,0,p.base,p.y+(stair ? 1.05 : 1.10)*scale,r*scale);
+    support(pale,a,.032);
+    for (let i=1; i<end; i++) {
+      const j = corners[i-1], k = corners[i], b = anchor(k);
+      const bars = lastTurn >= 0 && j >= lastTurn;
+      const out = bars ? dark : pale;
+      const heights = !stair ? [.35,.71,1.10] : bars ? [.13,1.05] : [.55,1.05];
+      // The centred anchors retain the mitre normals, so both the
+      // rail and its collision strip turn at exactly the same place.
+      for (const h of heights) strip(out,a,b,-radius,radius,h*scale,(h < .2 ? .026 : .05)*scale);
+      barriers.push([at(points[j],lo),at(points[k],lo),at(points[k],hi),at(points[j],hi)]
+        .map(([x,,z])=>[x/scale+636,(z-50)/scale+2529]));
+
+      // Space posts on each edge independently. Otherwise three posts
+      // can overlap on the inside and leave a wide gap on the outside.
+      const length = dist(a,b)/scale;
+      const spans = Math.max(1,Math.ceil(length / (stair ? 1.8 : 2.4)));
+      const divisions = bars ? spans * Math.ceil(length / spans / .15) : spans;
+      for (let n=1; n<divisions; n++) {
+        const t = n/divisions;
+        const p = { nx:0, nz:0, x:mix(a.x,b.x,t), z:mix(a.z,b.z,t), y:mix(a.y,b.y,t),
+          base:mix(a.base,b.base,t) };
+        support(out,p, n % (divisions/spans) === 0 ? .029 : .011);
       }
-      if (pickets && j < spans) {
-        for (const side of sides) post(out, b, side, b.y, b.y + heights.at(-1)*scale, .016*scale);
-      } else upright(b);
+      if (dist(lastPost,b) > .16*scale) {
+        support(out,b,.032);
+        lastPost = b;
+      }
       a = b;
     }
   }
 }
 
-// LandsD 150007548, 150006849 and 150006895 are stair sections separated
-// by sloping walks 150006802 and 150006774. Use CEDD 7-NE-17C / 22A for
-// landing levels, distributing the final drop across the tight turns where
-// the ground raster samples the bank. Riser counts under trees are estimates.
+// The 2010 and 2020 CEDD profiles locate the level stretches under
+// trees. The upper and middle counts are fits to those drops. See
+// data/campus-detail.md for the photo counts on the exposed flights.
 function unitedSteps(run, surfaces) {
   const corners = run.filter(p => p.node != null);
   const foot = corners[15];
   const sidewalk = surfaces.height(foot.x, foot.z, Infinity, 'campus-sidewalks');
-  const levels = [138.2, 135.95, 134.47, 132.08, 129.84, 126, 125.05, 124.7,
+  const levels = [138.2, 135.88, 134.12, 132.04, 129.64, 125.8, 124.8, 124.28,
     122, 122, 117.2, 116, 114.56, 113.28, 110.88, 105.84].map(h => (h - 12) * scale);
   levels[0] = Math.max(levels[0], corners[0].y);
-  if (Number.isFinite(sidewalk)) levels[15] = sidewalk + .012;
+  const street = Number.isFinite(sidewalk) ? sidewalk + .012 : levels[15];
+  levels[15] = street + .32*scale;
   const result = [{ ...corners[0], y: levels[0], landing: true }];
-  // Half-lengths of the mitred landings, in metres along the centreline.
-  const landings = [3.4, 1.1, 1.1, 1.25, 1.1, 1.1, 1.1, 1.1,
-    1.1, 1.1, 1.1, .7, .5, .84, 1, 1];
+  // Half-lengths of the mitred landings in metres along the centreline.
+  const landings = [4.85, .91, .85, 1.05, 1.1, 1.1, 1.1, 1.1,
+    1.1, 1.1, 1.1, 1.15, .43, .73, 1, 1];
   for (let i = 1; i < levels.length; i++) {
-    const a = corners[i - 1], b = corners[i];
-    const length = dist(a, b);
-    const from = levels[i - 1], to = levels[i];
+    const a = corners[i-1], b = corners[i];
+    const length = dist(a,b) / scale;
+    const from = levels[i-1], to = levels[i];
     if (i === 6 || i === 7 || i === 9) {
-      for (const p of run.slice(run.indexOf(a) + 1, run.indexOf(b) + 1)) {
-        result.push({ ...p, y: mix(from, to, (p.d - a.d) / length), landing: true });
+      for (const p of run.slice(run.indexOf(a)+1, run.indexOf(b)+1)) {
+        result.push({ ...p, y: mix(from,to,(p.d-a.d)/(length*scale)), landing:true });
       }
       continue;
     }
-    // Only the flat ends turn with the mitres. Keep the nosings square
-    // to each flight and add a level rest to the longer descents.
-    const first = landings[i - 1] * scale;
-    const last = length - landings[i] * scale;
+    const first = landings[i-1], last = length - landings[i];
     function sample(d, y, landing, post) {
-      const x = mix(a.x, b.x, d / length), z = mix(a.z, b.z, d / length);
-      result.push({ x, z, d: a.d + d, y,
-        nx: (a.z - b.z) * unitedHalf / length, nz: (b.x - a.x) * unitedHalf / length,
-        bed: surfaces.terrain(x, z), landing, post });
+      const x = mix(a.x,b.x,d/length), z = mix(a.z,b.z,d/length);
+      result.push({ x,z,d:a.d+d*scale,y,
+        nx:(a.z-b.z)*unitedHalf/(length*scale), nz:(b.x-a.x)*unitedHalf/(length*scale),
+        bed:surfaces.terrain(x,z), landing, post });
     }
-    function flight(start, end, top, bottom) {
-      const count = Math.round((top - bottom) / (.16 * scale));
-      const rest = count > 18 ? .9 * scale : 0;
-      const mid = Math.floor(count / 2);
-      for (let j = 0; j <= count; j++) {
-        const d = mix(start, end - rest, j / count) + (j > mid ? rest : 0);
-        const y = mix(top, bottom, j / count);
-        const landing = j === count || (rest > 0 && j === mid);
-        sample(d, y, landing, !j || landing);
-        if (rest && j === mid) sample(d + rest, y, false, true);
+    function flight(start, end, top, bottom, count, rest=0) {
+      const mid = Math.floor(count/2);
+      for (let j=0; j<=count; j++) {
+        const d = mix(start,end-rest,j/count) + (j>mid ? rest : 0);
+        const y = mix(top,bottom,j/count);
+        const landing = j===count || (rest>0 && j===mid);
+        sample(d,y,landing, j<=1 || landing || (rest>0 && j===mid+1));
+        if (rest && j===mid) sample(d+rest,y,false,true);
       }
     }
-    function walk(start, end, top, bottom) {
-      const spans = Math.ceil((end - start) / (1.8 * scale));
-      for (let j = 1; j < spans; j++) {
-        sample(mix(start, end, j / spans), mix(top, bottom, j / spans), true, false);
-      }
-    }
-    if (i === 8) {
-      // The DTM and DSM agree on a graded stretch between two short flights.
-      const high = (123.5 - 12) * scale, low = (122.8 - 12) * scale;
-      flight(first, 4.5 * scale, from, high);
-      walk(4.5 * scale, 15.5 * scale, high, low);
-      flight(15.5 * scale, last, low, to);
+    if (i === 1) {
+      // Set the first guard posts back from the level, paved fork.
+      sample(3.4,from,true,true);
+      flight(first,last,from,to,14);
+    } else if (i === 4) {
+      // The last three metres are nearly level before the south turn.
+      flight(first,7.35,from,to,15);
+    } else if (i === 8) {
+      // Graded walk between two short descents. Keep the second close
+      // to the bend rather than stretching its treads down the path.
+      const high = (123.48-12)*scale, low = (122.64-12)*scale;
+      flight(3.1,4.6,from,high,5);
+      flight(17.7,18.9,low,to,4);
     } else if (i === 11) {
-      // LandsD textured mesh 7-NE-22A-1 shows six nosings just before the turn.
-      const lip = (116.96 - 12) * scale;
-      walk(0, last - 1.8 * scale, from, lip);
-      flight(last - 1.8 * scale, last, lip, to);
+      flight(8.6,10.4,(116.96-12)*scale,to,6);
+    } else if (i === 13) {
+      // Eight visible nosings, seven full goings. The first tread
+      // shares the level top of the turn, leaving both mitres clear.
+      result.at(-1).landing = false;
+      for (let j=1; j<=8; j++)
+        sample(mix(first,last,(j-1)/7),mix(from,to,j/8),j===8,j===1 || j===8);
+    } else if (i === 15) {
+      // Central Avenue side photographs show fourteen risers on
+      // each side of the rest, on a concrete span over the bank.
+      flight(first,last,from,to,28,1.35);
     } else {
-      flight(first, last, from, to);
+      const count = Math.round((from-to)/(.16*scale));
+      flight(first,last,from,to,count,count>18 ? .9 : 0);
     }
-    result.push({ ...b, y: to, landing: true });
+    result.push({ ...b, y:to, landing:true });
   }
-  // Complete the outside of the turn before handing off to the sidewalk.
-  // Terminating on the mitre would leave the west corner on bare ground.
-  const end = corners[16], t = 1.05 * scale / dist(foot, end);
-  const x = mix(foot.x, end.x, t), z = mix(foot.z, end.z, t);
-  result.push({ ...end, x, z, d: mix(foot.d, end.d, t), y: levels[15],
-    bed: surfaces.terrain(x, z), road: -Infinity, landing: true });
+  // Two final risers face the pavement at right angles to the
+  // suspended stair. The first one clears the whole inside mitre.
+  const end = corners[16], length = dist(foot,end);
+  result.at(-1).landing = false;
+  for (const [d,rise] of [[.78,.16],[1.08,0]]) {
+    const t = d*scale/length;
+    const x = mix(foot.x,end.x,t), z = mix(foot.z,end.z,t);
+    result.push({ x,z,nx:end.nx,nz:end.nz,d:foot.d+d*scale,y:street+rise*scale,
+      bed:surfaces.terrain(x,z), post:true, landing:!rise });
+  }
   return result;
 }
 
@@ -795,7 +825,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   const stairs = [], bridgesTop = [], paths = [], stone = [], metal = [], trim = [], glass = [];
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
-  const integrationCourt = [], crestRail = [];
+  const integrationCourt = [], crestRail = [], stairRail = [], concrete = [];
   group.userData.crestBarriers = [];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
   const { profiles, levelAt } = hillsideProfiles(surfaces, podiumY);
@@ -837,7 +867,11 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
       grade(run, bridge, stair, surfaces, link.id, level, start);
     }
     if (link.id === unitedCrest || link.id === unitedFlight)
-      unitedGuard(crestRail, run, group.userData.crestBarriers, link.id === unitedFlight);
+      unitedGuard(crestRail, run, group.userData.crestBarriers, link.id === unitedFlight ? stairRail : null);
+    // The last turn rests on a pier above the wooded bank. The deck
+    // continues back into the hill on the short perpendicular flight.
+    const pier = link.id === unitedFlight && run.find(p => p.node === 727);
+    if (pier) post(concrete, pier, 0, pier.bed - .45, pier.y - .1, .42*scale);
     if (link.id === 744824703) {
       // The Integration sits inside a circular paved court. At this end of
       // the waterfront the terrain is well below the level promenade. Join
@@ -883,12 +917,13 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
       const A = tread ? { ...a, y: high } : a;
       const B = tread ? { ...b, y: high } : b;
       strip(bridge ? bridgesTop : stair ? stairs : paths, A, B, -1, 1);
-      const thickness = bridge ? .23 : Math.max(.11, high - Math.min(a.bed, b.bed) + .18);
+      const suspended = pier && a.d >= pier.d - 4.5*scale && b.d <= run.at(-2).d;
+      const thickness = suspended ? .26*scale : bridge ? .23 : Math.max(.11, high - Math.min(a.bed, b.bed) + .18);
       for (const side of [-1, 1]) {
         const p = at(A, side), q = at(B, side);
-        const lowA = bridge ? A.y - thickness : Math.min(A.y - thickness, surfaces.terrain(p[0], p[2]) - .04);
-        const lowB = bridge ? B.y - thickness : Math.min(B.y - thickness, surfaces.terrain(q[0], q[2]) - .04);
-        quad(stone, p, q, at(B, side, lowB), at(A, side, lowA));
+        const lowA = suspended ? a.y - thickness : bridge ? A.y - thickness : Math.min(A.y - thickness, surfaces.terrain(p[0], p[2]) - .04);
+        const lowB = suspended ? b.y - thickness : bridge ? B.y - thickness : Math.min(B.y - thickness, surfaces.terrain(q[0], q[2]) - .04);
+        quad(suspended ? concrete : stone, p, q, at(B, side, lowB), at(A, side, lowA));
         const traffic = (fitted || profile) && (has('campus-roads') || (link.id === 'place-12' && a.d < 4.5 * scale) ||
           Number.isFinite(surfaces.height(p[0], p[2], Infinity, 'campus-roads')));
         // Keep the west side of the Lee Woo Sing landing open to its
@@ -902,10 +937,20 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
           rail(a, b, side * .9, bridge || raisedWalk, start || a.d - last >= 1.2, i === run.length - 1);
         }
       }
+      if (suspended) {
+        // Continuous sloping soffit and a deeper recessed spine. Leave
+        // the space below the rest open, as in the Central Avenue photos.
+        const u = a.y-thickness, v = b.y-thickness;
+        quad(concrete,at(a,1,u),at(b,1,v),at(b,-1,v),at(a,-1,u));
+        strip(concrete,a,b,-.64,.64,-thickness,.55*scale);
+      }
       if (start || a.d - last >= 1.2) last = a.d;
       if (tread && (!fitted || Math.abs(a.y - b.y) > .001)) {
         const lip = a.y < b.y ? A : B;
-        quad(stone, at(lip, -1), at(lip, 1), at(lip, 1, high - thickness), at(lip, -1, high - thickness));
+        // On the open span, close only the rise between the two walking
+        // faces. Both ends of the upper tread are at the higher level.
+        const base = suspended ? Math.min(a.y, b.y) : high - thickness;
+        quad(suspended ? concrete : stone, at(lip,-1), at(lip,1), at(lip,1,base), at(lip,-1,base));
         const t = Math.min(.22, .046 / dist(a, b));
         const near = { ...lip, x: mix(lip.x, lip === A ? B.x : A.x, t), z: mix(lip.z, lip === A ? B.z : A.z, t) };
         strip(trim, lip, near, -1, 1, .008);
@@ -983,9 +1028,27 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     // Only the first segment of this long footpath climbs to the bridge.
     if (link.id === 170336287) emit({ ...link, id: 'lake-east-bank', nodes: link.nodes.slice(1) });
   }
+  // The survey graph places a crossing at the stair. Both kerbs
+  // are fenced in the photos, so use the marked crossing to the east.
+  for (const kerb of group.userData.avenueRails || []) {
+    let previous;
+    for (const [i,p] of kerb.entries()) {
+      if (i) {
+        const a = kerb[i-1];
+        for (const h of [.47,.94]) strip(crestRail,a,p,-.014,.014,h*scale,.028);
+        group.userData.crestBarriers.push([at(a,-.014),at(p,-.014),at(p,.014),at(a,.014)]
+          .map(([x,,z])=>[x/scale+636,(z-50)/scale+2529]));
+      }
+      if (!previous || dist(previous,p)>1.9*scale || i===kerb.length-1) {
+        post(crestRail,p,0,p.y-.04,p.y+.94*scale,.016);
+        previous=p;
+      }
+    }
+  }
   for (const [array, name, color, kind] of [
     [stairs, 'stone-treads', 0xd9c6a7, 'steps'], [bridgesTop, 'bridge-pavement', 0xe8d7b8, 'bridge'],
-    [crestRail, 'united-guard', 0xc9cece],
+    [crestRail, 'united-guard', 0xc9cece], [stairRail, 'united-handrails', 0x33393a],
+    [concrete, 'united-span', 0xbcb7ac],
     [integrationCourt, 'integration-court', 0xe3dacf, 'path'],
     [paths, 'pedestrian-links', 0xd3c7b5, 'path'], [stone, 'retaining-stone', 0x998c79],
     [glass, 'landing-glass', 0x365e68], [metal, 'porch-frames', 0x415d60], [trim, 'step-edges', 0xf9e4b3],
@@ -1000,9 +1063,10 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     }));
     mesh.name = 'campus-' + name;
     mesh.receiveShadow = true;
-    mesh.castShadow = array === metal || array === stone || array === crestRail;
+    mesh.castShadow = array === metal || array === stone || array === crestRail || array === stairRail || array === concrete;
     group.add(mesh);
   }
+  addUnitedLanding(THREE, group, surfaces, group.userData.crestBarriers);
   stats.length = Math.round(stats.length);
   group.userData.connections = stats;
   return vegetation;
