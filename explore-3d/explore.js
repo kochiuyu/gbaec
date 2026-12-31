@@ -492,7 +492,7 @@ const CAMPUS_WAYPOINTS = [
     help: 'Follow Library Boulevard past Tin Ka Ping Building to Central Avenue.',
     scene: 'route', t: .7, campus: true,
     orbit: { pos: [-355.3,85,-312.45], look: [-361.9,48,-381.2], fov: 39 },
-    walk: { pos: [-359.15,48.69,-374.6], look: [-359.15,49.89,-384.6], fov: 66, onDeck: true },
+    walk: { pos: [-367.125,48.79,-375.0125], look: [-365.475,49.99,-385.05], fov: 66, onDeck: true },
   },
   {
     id: 'library-court',

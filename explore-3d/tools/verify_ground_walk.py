@@ -190,6 +190,16 @@ def verify_ground_walk(page, press, mobile):
           // asphalt independently of the walking face at each crossing.
           for (const e of [-28,-17])
             follow(project([[e,1710],[e,e===-28 ? 1755 : 1790]]),.13,true);
+          // Follow both pavements across the three building approaches.
+          for (const e of [-31.5,-13.75]) {
+            follow(project([[e,1756.25],[e,1709.5]]),.08);
+            for (let s=1709.5; s<=1756.25; s+=.25) {
+              const [x,z]=surveyToScene(e,s);
+              const footway=surfaces.height(x,z,Infinity,'campus-sidewalks');
+              if (!Number.isFinite(footway) || Math.abs(surfaces.height(x,z)-footway)>.05)
+                throw Error('Uneven Library Boulevard pavement at '+[e,s]);
+            }
+          }
           for (const s of [1709.5,1754.7])
             follow(project([[-31.5,s],[-13.5,s]]),.15);
           for (const [e,s,level] of [[-28,1710,103.64],[-17,1710,103.43],[-28,1740,100.62],

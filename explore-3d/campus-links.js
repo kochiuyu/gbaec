@@ -744,6 +744,19 @@ function fitLanding(link, run, surfaces, levelAt) {
     }
     trimAtRoad(p, atRoad);
   }
+  // Keep the crossfall of the Library Boulevard footways through all
+  // three doorways. Climbing from the road edge instead produced a lip
+  // across the pavement at the Lee Shau Kee bridge approach.
+  if (link.approach && (id === 218318692 || id === 'place-32-east' || id === 'place-6')) {
+    const paving = p => surfaces.height(p.x,p.z,Infinity,'campus-sidewalks');
+    const edge = span.findLastIndex(p => Number.isFinite(paving(p)));
+    if (edge > 0 && edge < span.length - 1) {
+      span.splice(0, edge);
+      const start = span[0], h = paving(start) + .004;
+      const length = Math.max(.01, end.d - start.d - flat);
+      for (const p of span) p.y = Math.max(p.bed + .06, mix(h, to, limit((p.d-start.d)/length)));
+    }
+  }
   if (link.sill && span.at(-1) === end) {
     const [left, right] = link.sill.map(d => (d - .02) * scale);
     const dx = end.nz / .59, dz = -end.nx / .59;
