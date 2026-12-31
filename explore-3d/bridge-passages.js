@@ -159,7 +159,7 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   hall(mong,'Mong Engineering',[[-146.45,-293.73],3883],[27.35,27.75],{lift:'mong',to:'East exit',approach:579});
   hall('lee-shau-kee-building','Lee Shau Kee',[[-380.59,-405.8],3885],slab(1060,164),
     {lift:'lee',to:'United College bridge',approach:1060});
-  hall('lee-shau-kee-building','Lee Shau Kee',[[-373.15,-399.56],3885],56.43,
+  hall('lee-shau-kee-building','Lee Shau Kee',[[-373.15,-399.56],3885],51.15,
     {lift:'lee',to:'East exit',approach:1471});
   hall('chan-chun-ha-hostel','Chan Chun Ha · check access',
     [[-314.87,-526.35],[-324,-526.46],3879,3878,[-333.3,-525.49]],
@@ -268,7 +268,7 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   hall('shaw-hostel-ii-low','Hostel II · residents',
     [4233,[-543.55,-642]],[17.5,18.72],{lift:'shaw',to:'North exit'});
 
-  // Join the path to the curb at both east exits and the north end of
+  // Join the path to the curb at Mong’s east exit and the north end of
   // Engineering Bridge. Small gaps can otherwise catch a short stride.
   function apron(x,z,y,slope,north=false) {
     const geo = new THREE.PlaneGeometry(.84,1.12).rotateX(-Math.PI/2);
@@ -282,7 +282,6 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   }
   apron(-143.1,-293.75,27.46,.14);
   apron(-145.52,-293.73,27.27,.15);
-  apron(-365.45,-400.35,56.91,.21);
   apron(-189.53,-333.76,40.85,.56,true);
 
   // Mapped covered walks (985480337/336 and 1018457592). Fit the

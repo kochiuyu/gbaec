@@ -2398,6 +2398,15 @@ export function finishCampusEnvironment(campusRoot, data) {
 // local CEDD 7-NE-17C surface returns. Keep the open strip along the bend,
 // the Cascade, the shuttle apron and the path above the rock face clear.
 const UNITED_GROVES = [
+  // Tree bands along the western switchbacks. Tops follow 7-NE-17C
+  // and 22A surface returns, leaving the tread and rail envelope open.
+  [-38,1681,2.2,119], [-8,1672,2.5,129], [-14,1684,3.4,125], [15,1676,2.0,127], [-41,1684,2.1,118],
+  [-42,1678,2.9,123], [-27,1673,2.8,133], [29,1666,2.7,138], [46,1675,2.4,132], [36,1663,3.8,138],
+  [14,1666,3.1,136], [-41,1668,2.6,131], [-2,1668,2.8,137], [-34,1669,3.7,137], [40,1676,2.3,129],
+  [21,1665,2.8,139], [-17,1673,3.1,131], [25,1674,2.2,127], [-5,1682,2.0,121], [1,1680,2.3,124],
+  [-27,1667,2.8,137], [7,1668,2.7,130], [-44,1672,2.8,132], [-51,1680,2.4,121], [-51,1675,2.2,124],
+  [-34,1677,3.6,133], [-19,1666,2.9,136], [-12,1674,2.6,131], [-13,1666,2.4,132], [33,1674,1.9,127],
+  [6,1677,2.8,129], [-48,1669,2.2,130], [21,1674,2.0,128],
   [75,1602,3.4,156], [82,1601,3.5,156], [88,1598,3.5,153], [96,1598,2.8,153], [102,1599,2.4,154],
   [109,1598,3.5,161], [116,1599,3.7,162], [124,1598,3.4,159], [131,1601,3.6,161], [136,1598,3,154],
   [69,1607,3,157], [76,1608,4.1,157], [83,1607,3.2,153], [90,1605,4.1,155], [98,1605,3.8,156],
@@ -2432,6 +2441,7 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
         (east >= 52 || south >= 1640)) return;
     // Precomputed hillside crowns bypass onRoad. Keep their bases and
     // branches out of the excavated ramp and B2 loading spaces.
+    if (!site && east >= -52 && east < 43 && south >= 1666 && south <= 1687) return;
     if (infill && EL_FUTURO.covers(east,south,2.5 + sizeClass*1.05)) return;
     if (nearNewAsiaSteps(east, south)) return;
     if (east >= 536 && east <= 565 && (Math.abs(south-1528.6)<3 || Math.abs(south-1554)<4
