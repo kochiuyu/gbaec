@@ -1,7 +1,7 @@
 // Club Silicon at University Hill. OSM 1162853134 and 1314751041–43,
 // checked against the Lands Department 7-NE-16B ortho. Keep the south
 // edge behind the modelled bend in the private service drive.
-import { oval } from './ma-on-shan.js';
+import { oval } from './harbour-mesh.js';
 
 const pool=[
   [-318.7,791.6],[-318.0,790.6],[-317.6,789.4],[-317.6,788.2],[-317.9,787.0],

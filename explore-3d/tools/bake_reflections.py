@@ -46,7 +46,20 @@ def bake():
         }""")
         browser.close()
         server.shutdown()
-    (ROOT / 'scene/sky-reflections.png').write_bytes(base64.b64decode(png))
+    raw = base64.b64decode(png)
+    target = ROOT / 'scene/sky-reflections.webp'
+    try:
+        from io import BytesIO
+        from PIL import Image
+        image = Image.open(BytesIO(raw))
+        image.save(target, 'WEBP', lossless=True, quality=100, method=6, exact=True)
+    except Exception:
+        import subprocess
+        import tempfile
+        with tempfile.NamedTemporaryFile(suffix='.png') as tmp:
+            tmp.write(raw)
+            tmp.flush()
+            subprocess.check_call(['cwebp', '-lossless', '-exact', '-quiet', tmp.name, '-o', str(target)])
 
 
 if __name__ == '__main__':

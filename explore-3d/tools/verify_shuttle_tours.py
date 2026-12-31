@@ -272,9 +272,7 @@ def instrument(route):
             const rise=surfaces.height(x,z,Infinity,'terrace') - surfaces.terrain(x,z);
             if (!(rise>=.025 && rise<.41)) throw Error('Hyatt apron at '+s+': '+rise);
           }
-          for (const name of ['le-cap-villas','cheung-shue-tan-houses','tai-po-sports-complex',
-            'riverfront-basins','sha-tin-racecourse',
-            'tolo-innopark','tai-wo-east-rail','ma-on-shan-sports-ground']) {
+          for (const name of ['le-cap-villas','cheung-shue-tan-houses']) {
             const mesh = coastlineRoot.getObjectByName(name);
             if (!mesh?.geometry.attributes.position.count) throw Error('Missing district mesh ' + name);
           }
@@ -339,7 +337,7 @@ def instrument(route):
     script = script.replace("window.__ready = true;", """
         Object.assign(window, {railLine: campusRailway.centerline, mapRuntime: runtime, layer: campusRoutes, tour: shuttleTour, controls, cam: runtime.camera, updateLabels,
             makeBuildingClearance, surfaces, protectCamera, clampOrbitTarget, walkingStart, surveyToScene, sceneToSurvey, tryWalk,
-            state, pathHeight, stepWalk, walkEye, startOutsideBuilding, solidWall, nearWall, passages, corridor: runtime.corridor,
+            state, pathHeight, stepWalk, walkEye, startOutsideBuilding, solidWall, nearWall, passages, corridor: runtime.corridor, coastlineRoot,
             frame: () => tick(performance.now()),
             advanceFrame: ms => { const now=performance.now(); state.lastTs=now-ms; tick(now); }});
         window.__ready = true;""")
@@ -2211,6 +2209,15 @@ def verify(browser, port, mobile):
     page.goto(f"http://127.0.0.1:{port}/explore-3d/", wait_until="domcontentloaded")
     page.wait_for_function("window.__ready || window.__error", timeout=1800000)
     assert page.evaluate("window.__ready"), page.evaluate("String(window.__error)")
+    page.wait_for_function("window.__harbourReady || window.__error", timeout=1800000)
+    assert page.evaluate("window.__harbourReady"), page.evaluate("String(window.__error)")
+    page.evaluate("""() => {
+      for (const name of ['tai-po-sports-complex','riverfront-basins','sha-tin-racecourse',
+        'tolo-innopark','tai-wo-east-rail','ma-on-shan-sports-ground']) {
+        const mesh = coastlineRoot.getObjectByName(name);
+        if (!mesh?.geometry.attributes.position.count) throw Error('Missing district mesh ' + name);
+      }
+    }""")
 
     assert page.evaluate('window.progressVisible')
     assert page.evaluate('window.stages') == list(range(11))

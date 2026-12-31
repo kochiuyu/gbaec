@@ -622,19 +622,47 @@ const ALL_WAYPOINTS = WAYPOINTS.concat(CAMPUS_WAYPOINTS);
 const northViews = [];
 let waterfront, rail, destinations;
 
+const WATERFRONT_VIEW_IDS = new Set([
+  'science-park', 'golden-egg', 'grand-plaza', 'cwc',
+  'ma-on-shan', 'tolo-cycle', 'cycle-track',
+  'tolo-harbour', 'tolo', 'tai-po',
+]);
+let harbourReady = false;
+let harbourStream = null;
+let pendingHarbourJump = null;
+let campusCoast = null;
+let bindHarbourPlaces = () => {};
+
+function campusHasView(id) {
+  return ALL_WAYPOINTS.some(wp => wp.id === id);
+}
+
+function needsHarbourView(id) {
+  if (!id || isOutdoorArt(id)) return false;
+  if (WATERFRONT_VIEW_IDS.has(id)) return true;
+  return !campusHasView(id);
+}
+
 // Keep the large harbour and town surveys out of the initial module graph.
-// For a waterfront link they are needed before the first camera is set.
+// Waterfront deep links still pull them before the first camera is set.
+async function loadCampusCoast() {
+  campusCoast ??= await import('./campus-coastline.js?shore=7');
+  return campusCoast;
+}
+
 async function loadWaterfront() {
   const [coast, views, walks, trains] = await Promise.all([
-    import('./campus-coastline.js?shore=7'), import('./harbour-views.js'),
+    loadCampusCoast(), import('./harbour-views.js'),
     import('./tolo-harbour.js'), import('./mtr-ride.js'),
   ]);
   destinations = views;
   waterfront = walks;
   rail = trains;
-  northViews.push(...views.harbourViews, ...views.districtViews, ...views.taiPoEstates, ...views.maOnShanViews);
-  CAMPUS_WAYPOINTS.push(...northViews);
-  ALL_WAYPOINTS.push(...northViews);
+  if (!northViews.length) {
+    northViews.push(...views.harbourViews, ...views.districtViews, ...views.taiPoEstates, ...views.maOnShanViews);
+    CAMPUS_WAYPOINTS.push(...northViews);
+    ALL_WAYPOINTS.push(...northViews);
+  }
   return coast;
 }
 
@@ -1476,6 +1504,7 @@ function harbourPose(start) {
 }
 
 function pickHarbour(pointer) {
+  if (!waterfront) return;
   const {camera, renderer} = runtime;
   const rect = renderer.domElement.getBoundingClientRect();
   const ray = new THREE.Raycaster();
@@ -1831,7 +1860,7 @@ function buildCampusLabels() {
       });
     }
   }
-  for (const { text, pos, tier, roof } of coastlineRoot.userData.estates) {
+  for (const { text, pos, tier, roof } of coastlineRoot.userData.estates || []) {
     push({ id: 'estate-' + roof, text, pos, estate: tier, tier: 2, priority: 20 + tier });
   }
   for (const {id,title,harbour} of northViews) {
@@ -2106,6 +2135,11 @@ function takeControl(nextMode) {
 }
 
 function jumpTo(id, { instant = false } = {}) {
+  if (!harbourReady && needsHarbourView(id)) {
+    pendingHarbourJump = { id, instant };
+    harbourStream?.catch(() => {});
+    return;
+  }
   mtr?.clear();
   picking(false);
   clearBuilding();
@@ -2296,7 +2330,7 @@ function protectCamera() {
   // track. Keep the ordinary terrain clamp for orbit and unpaved ground.
   if (walking && p.z>RIVER_NORTH && p.y<minimum) {
     const eye=walkEye(p.x,p.z);
-    const h=waterfront.harbourFloor(...sceneToSurvey(p.x,p.z),(p.y-eye)/.55);
+    const h=waterfront?.harbourFloor(...sceneToSurvey(p.x,p.z),(p.y-eye)/.55);
     if (h!=null) minimum=h*.55+eye;
   }
   if (p.y >= minimum) return;
@@ -2316,7 +2350,7 @@ function floorHeight(x, z, yHint) {
     }
     const lane=yauKingFloor(x,z);
     if (Number.isFinite(lane)) return lane;
-    const h = waterfront.harbourFloor(e,s,(yHint-walkEye(x,z))/.55);
+    const h = waterfront?.harbourFloor(e,s,(yHint-walkEye(x,z))/.55);
     if (h != null) return h*.55;
     // The older promenade continues ~550 metres north of the campus DEM.
     return surfaces.height(x,z,Infinity,'promenade');
@@ -2465,7 +2499,7 @@ function updatePassage() {
   if (!mtr?.aboard && state.mode==='walk' && state.sceneKey==='route' && harbourWalk(eye.x,eye.z)) {
     const [e,s]=sceneToSurvey(eye.x,eye.z), h=(eye.y-walkEye(eye.x,eye.z))/.55;
     // Wu Kai Sha and Tai Po both extend north of the campus terrain.
-    stop=waterfront.centreLift(e,s,h) || relief?.penfoldLift(e,s,h) || stationLift(e,s,h);
+    stop=waterfront?.centreLift(e,s,h) || relief?.penfoldLift(e,s,h) || stationLift(e,s,h);
   }
   if (stop) {
     if (shownLift===stop) return;
@@ -2583,7 +2617,7 @@ function bindUi(routesData) {
   }, () => setMode('walk'), shuttleTour.openBuildings, focusBuilding);
   trainStart.addEventListener('click', () => {
     const station=stations.find(r=>r.id===walkLandmark().id);
-    if (station) setMode('walk',{harbour:rail.platformStart(station)});
+    if (station && rail) setMode('walk',{harbour:rail.platformStart(station)});
   });
   gateStart.addEventListener('click', () => {
     const station=stations.find(r=>r.id===walkLandmark().id);
@@ -2693,7 +2727,7 @@ function bindUi(routesData) {
       els.list.appendChild(li);
     });
   };
-  addGroup('Campus views', SCENIC_PRESET_IDS.map((id) => waypointById(id)));
+  addGroup('Campus views', SCENIC_PRESET_IDS.filter(campusHasView).map((id) => waypointById(id)));
   const estates = document.createElement('details');
   const summary = document.createElement('summary');
   write(summary, 'Ma On Shan housing estates');
@@ -2732,14 +2766,52 @@ function bindUi(routesData) {
     item.append(views);
     els.list.append(item);
   }
-  const { maOnShanViews, taiPoEstates, harbourViews, districtViews } = destinations;
-  addHarbourList('Ma On Shan town', maOnShanViews);
-  addHarbourList('Sha Tin and Tai Po walks', districtViews);
-  addHarbourList('Tai Po housing estates', taiPoEstates);
-  addHarbourList('More harbour views', harbourViews.filter(wp => !SCENIC_PRESET_IDS.includes(wp.id)));
   addGroup('Outdoor art', CAMPUS_WAYPOINTS.filter(wp => wp.art));
   addGroup('More places', CAMPUS_WAYPOINTS.filter((wp) => !wp.scenic && wp.id !== 'colleges'));
   addGroup('University Station and Cheng Yu Tung Building', WAYPOINTS);
+  bindHarbourPlaces = () => {
+    if (!destinations || els.list.querySelector('.harbour-list')) return;
+    const campusViews = [...els.list.querySelectorAll('button[data-id]')];
+    for (const id of SCENIC_PRESET_IDS) {
+      if (campusViews.some(btn => btn.dataset.id === id) || !campusHasView(id)) continue;
+      const wp = waypointById(id);
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.id = wp.id;
+      const kicker = document.createElement('span');
+      kicker.className = 'wp-kicker';
+      write(kicker, wp.kicker);
+      btn.append(kicker, translated(wp.title));
+      btn.dataset.preset = wp.scenic ? '1' : '0';
+      btn.addEventListener('click', () => {
+        jumpTo(wp.id);
+        if (wp.scenic || window.matchMedia('(max-width: 760px)').matches) setDrawer(false);
+      });
+      li.appendChild(btn);
+      const heading = [...els.list.children].find(item => item.classList.contains('waypoint-group'));
+      heading?.after(li);
+    }
+    const estateDetails = els.list.querySelector('.estate-list details');
+    if (estateDetails) {
+      const estateLabels = mapLabels.filter(({ btn }) => btn.dataset.estate);
+      estateLabels.sort((a, b) => a.pos.z - b.pos.z);
+      for (const { btn } of estateLabels) {
+        if ([...estateDetails.querySelectorAll('button')].some(button => button.textContent === btn.dataset.estateName)) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        write(button, btn.dataset.estateName);
+        button.addEventListener('click', () => btn.click());
+        estateDetails.append(button);
+      }
+    }
+    const { maOnShanViews, taiPoEstates, harbourViews, districtViews } = destinations;
+    addHarbourList('Ma On Shan town', maOnShanViews);
+    addHarbourList('Sha Tin and Tai Po walks', districtViews);
+    addHarbourList('Tai Po housing estates', taiPoEstates);
+    addHarbourList('More harbour views', harbourViews.filter(wp => !SCENIC_PRESET_IDS.includes(wp.id)));
+  };
+  if (destinations) bindHarbourPlaces();
 
   document.getElementById('guide-exit').addEventListener('click', () => {
     setMode('orbit');
@@ -2897,7 +2969,7 @@ function drawFrame(ts) {
   updateCampusFog();
   updateCompass();
   stepWalk(dt);
-  mtr.update(document.hidden?0:elapsed,moving);
+  mtr?.update(document.hidden?0:elapsed,moving);
   updatePassage();
   if (campusRoutes && campusRoutes.update) {
     campusRoutes.update(dt, {
@@ -2996,12 +3068,14 @@ async function readMap(path) {
 async function boot() {
   await loading(2, 'Reading campus data');
   const viewId = new URLSearchParams(location.search).get('view');
+  const harbourFirst = needsHarbourView(viewId);
   const [foot, campusData, osmRoads, routesData, coastData, earlyCoast] = await Promise.all([
     readMap('./scene/lae-cyt-footprint.json'), readMap('./data/cuhk-campus.json'),
     readMap('./data/cuhk-osm-roads.json'), readMap('./data/cuhk-routes.json?legs=5'),
     readMap('./data/tolo-coastline.json'),
-    viewId && !isOutdoorArt(viewId) && !ALL_WAYPOINTS.some(wp => wp.id === viewId) ? loadWaterfront() : null,
+    harbourFirst ? loadWaterfront() : loadCampusCoast(),
   ]);
+  if (harbourFirst) harbourReady = true;
   await loading(3, 'Preparing University Station and Cheng Yu Tung Building');
   await init(foot, els.viewport);
   runtime = getExploreRuntime();
@@ -3084,7 +3158,6 @@ async function boot() {
   const hillTask = optional(Promise.all([
     import('./campus-foothills.js?ridge=11'), readMap('./data/cuhk-foothills.json'),
   ]));
-  const coastTask = Promise.allSettled([earlyCoast || loadWaterfront()]);
   campusRoads = await inBackground(roads);
   surfaces.addRoads(campusRoads);
   campusRoads.add(createRedBridge(THREE, surfaces, surveyToScene));
@@ -3219,10 +3292,8 @@ async function boot() {
     // next gesture without redrawing the unchanged foreground.
     if (!activeOrbitFrame) preview.refresh();
   }
-  await loading(7, 'Adding Science Park and the waterfront');
-  const [result] = await coastTask;
-  if (result.status === 'rejected') throw result.reason;
-  const coast = result.value;
+  await loading(7, harbourFirst ? 'Adding Science Park and the waterfront' : 'Adding Science Park and the campus shore');
+  const coast = earlyCoast;
   landmarkRoot = new THREE.Group();
   landmarkRoot.name = 'cuhk-hero-landmarks';
   const art = createOutdoorArt(surveyToScene, surfaces, EYE);
@@ -3278,7 +3349,9 @@ async function boot() {
     if (mesh) mesh.visible = false;
   }
   await yieldMap();
-  const banks = await inBackground(coast.prepareDistrict(coastData, { district }));
+  const banks = harbourFirst
+    ? await inBackground(coast.prepareDistrict(coastData, { district }))
+    : (district || coast.emptyDistrict());
   await yieldMap();
   const [hills, west] = await Promise.all([hillTask, westTask]);
   if (hills) relief = hills[0].foothills(hills[1], surveyToScene, .55, coastData.southShore, west);
@@ -3316,7 +3389,7 @@ async function boot() {
       (west && e < -175 && (village(e,s,r) || verge(e,s,r))) ||
       redBridgeClearance(e,s,r) || onRoad(e,s,r) || onWalk(e,s,r) || solidWall(e,s,r) || onTolo(e,s,r)));
     indexLandings(relief.cycle, surfaces);
-    waterfront.registerSouthernWalks(relief.walks,relief.height,relief.belowGround,relief.guards);
+    if (waterfront) waterfront.registerSouthernWalks(relief.walks,relief.height,relief.belowGround,relief.guards);
     if (west) {
       hillsideStreets.push(...west.westHills(coastlineRoot, surveyToScene, .55, terrain, relief, surfaces));
       // The optional houses and their collisions appear in the same frame.
@@ -3327,21 +3400,25 @@ async function boot() {
   }
   // Walk from a nearby outdoor path when an estate is selected. Keep the
   // named park fallback on unmapped shores and if optional relief failed.
-  for (const wp of northViews) {
-    const {id,harbour,title}=wp;
-    const district=destinations.districtViews.includes(wp);
-    if (!district && !harbour.estate && id!=='tai-po-market' && id!=='tai-po-innopark') continue;
-    const [x,,z]=harbour.anchor;
-    const candidate=district ? harbour.start : [...sceneToSurvey(x,z),125];
-    const start=waterfront.harbourStart(...candidate);
-    if (start) {
-      harbour.start=candidate;
-      harbour.walkName=title;
-    } else {
-      harbour.start=destinations.harbourViews.find(v=>v.id==='tai-po').harbour.start;
-      harbour.walkName='Tai Po Waterfront Park';
+  const registerHarbourWalks = () => {
+    if (!waterfront || !destinations) return;
+    for (const wp of northViews) {
+      const {id,harbour,title}=wp;
+      const districtView=destinations.districtViews.includes(wp);
+      if (!districtView && !harbour.estate && id!=='tai-po-market' && id!=='tai-po-innopark') continue;
+      const [x,,z]=harbour.anchor;
+      const candidate=districtView ? harbour.start : [...sceneToSurvey(x,z),125];
+      const start=waterfront.harbourStart(...candidate);
+      if (start) {
+        harbour.start=candidate;
+        harbour.walkName=title;
+      } else {
+        harbour.start=destinations.harbourViews.find(v=>v.id==='tai-po').harbour.start;
+        harbour.walkName='Tai Po Waterfront Park';
+      }
     }
-  }
+  };
+  registerHarbourWalks();
   campusRoutes = createCampusRoutesLayer(THREE, routesData, {
     roads: campusRoads.userData.shuttleRoads,
     roadGeometry: campusRoads.getObjectByName('campus-roads').geometry,
@@ -3413,7 +3490,8 @@ async function boot() {
       if (obj) skipObjects.add(obj);
     }
     const shouldSkip = (obj) =>
-      isTrafficObject(obj) || obj.name === 'cyt-walkthrough-interior';
+      isTrafficObject(obj) || obj.name === 'cyt-walkthrough-interior'
+      || obj.name === 'tolo-harbour-water' || obj.name === 'tolo-horizon-ocean';
 
     batchStats.push(await inBackground(batchStaticRootsSteps(THREE, staticBatchRoot, [
       landmarkRoot,
@@ -3480,20 +3558,25 @@ async function boot() {
     sunlight = value;
     updateCampusFog();
   });
-  mtr=rail.createRide(coastlineRoot.getObjectByName('ma-on-shan-waterfront'),{
-    state, camera:runtime.camera, look:lookFromYawPitch,
-    locate:()=>{
-      const {x,y,z}=runtime.camera.position;
-      return [...sceneToSurvey(x,z),(y-walkEye(x,z))/.55];
-    },
-    stand:pose=>setCameraPose(harbourPose(pose),{updateControls:false}),
-    release:()=>{
-      state.keys.clear();
-      groundInput.release();
-      els.viewport.focus({preventScroll:true});
-      repaint=true;
-    },
-  });
+  const startHarbourRide = () => {
+    const town = coastlineRoot.getObjectByName('ma-on-shan-waterfront');
+    if (!rail || !town || mtr) return;
+    mtr=rail.createRide(town,{
+      state, camera:runtime.camera, look:lookFromYawPitch,
+      locate:()=>{
+        const {x,y,z}=runtime.camera.position;
+        return [...sceneToSurvey(x,z),(y-walkEye(x,z))/.55];
+      },
+      stand:pose=>setCameraPose(harbourPose(pose),{updateControls:false}),
+      release:()=>{
+        state.keys.clear();
+        groundInput.release();
+        els.viewport.focus({preventScroll:true});
+        repaint=true;
+      },
+    });
+  };
+  if (harbourFirst) startHarbourRide();
   bindUi(routesData);
   await loading(10, 'Drawing the map');
   // Preserve every pan, pinch and rotation made during construction.
@@ -3522,7 +3605,7 @@ async function boot() {
       mode: state.mode,
       sceneKey: state.sceneKey,
       waypointId: state.waypointId,
-      mtr: mtr.status(),
+      mtr: mtr?.status() ?? null,
       guideT: state.guideT,
       playing: state.playing,
       live,
@@ -3600,13 +3683,63 @@ async function boot() {
         };
       }),
   };
-  drawFrame(performance.now());
-  document.getElementById('load-progress').value = 10;
-  await new Promise(resolve => requestAnimationFrame(resolve));
-  els.loading.classList.replace('is-progressive', 'is-done');
-  els.drawerToggle.disabled = els.directions.disabled = false;
-  window.__ready = true;
-  requestAnimationFrame(tick);
+  const finishHarbour = async () => {
+    const districtState = coastlineRoot.userData.district;
+    if (!districtState?.farEast || !districtState?.banks) {
+      const coast = await loadWaterfront();
+      await yieldMap();
+      const built = await inBackground(coast.prepareDistrict(coastData, { district: districtState }));
+      coastlineRoot.userData.district = built;
+      coast.refreshHarbourWater(coastData, built, relief);
+      if (relief) waterfront.registerSouthernWalks(relief.walks, relief.height, relief.belowGround, relief.guards);
+      registerHarbourWalks();
+      await yieldMap();
+    } else if (!waterfront) {
+      await loadWaterfront();
+    }
+    startHarbourRide();
+    if (landmarkRoot) {
+      buildLabels();
+      buildCampusLabels();
+    }
+    bindHarbourPlaces();
+    harbourReady = true;
+    window.__harbourReady = true;
+    window.__explore.waypoints = ALL_WAYPOINTS.map((w) => w.id);
+    if (pendingHarbourJump) {
+      const next = pendingHarbourJump;
+      pendingHarbourJump = null;
+      jumpTo(next.id, { instant: next.instant });
+    }
+    repaint = true;
+  };
+
+  const revealCampus = async () => {
+    drawFrame(performance.now());
+    document.getElementById('load-progress').value = 10;
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    els.loading.classList.replace('is-progressive', 'is-done');
+    els.drawerToggle.disabled = els.directions.disabled = false;
+    window.__campusReady = true;
+    window.__ready = true;
+    requestAnimationFrame(tick);
+  };
+
+  if (harbourFirst) {
+    harbourReady = true;
+    window.__harbourReady = true;
+    if (pendingHarbourJump) {
+      const next = pendingHarbourJump;
+      pendingHarbourJump = null;
+      jumpTo(next.id, { instant: next.instant });
+    }
+    await revealCampus();
+  } else {
+    await revealCampus();
+    harbourStream = finishHarbour().catch(error => {
+      console.warn('Distant harbour detail unavailable', error);
+    });
+  }
 }
 
 boot().catch((err) => {

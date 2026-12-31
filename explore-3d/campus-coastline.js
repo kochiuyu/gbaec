@@ -17,9 +17,6 @@
  */
 import { tintToloShoal } from './tolo-shoal.js';
 import * as THREE from 'three';
-import { finishSteps } from './progressive.js';
-import { northHarbourSteps } from './tolo-harbour.js';
-import { maOnShanSteps } from './ma-on-shan.js';
 import { instanceRuns } from './static-batch.js';
 
 const SCALE = 0.55;
@@ -1377,16 +1374,21 @@ function shorelineCulling(group) {
   };
 }
 
+export function emptyDistrict() {
+  return { group: new THREE.Group(), mats: makeMaterials() };
+}
+
 // Build the requested bank first and attach it once when its neighbours
 // are ready. Ma On Shan must precede Tai Po's shared walk index.
-export function* prepareDistrict(data, { district, eastOnly } = {}) {
-  if (!district) {
-    const group = new THREE.Group();
-    const mats = makeMaterials();
-    const farEast = yield* maOnShanSteps(group, data, surveyToScene, SCALE, mats.hillNear);
-    district = { group, mats, farEast };
+// Harbour builders stay off the campus module graph until districts stream.
+export async function* prepareDistrict(data, { district, eastOnly } = {}) {
+  if (!district) district = emptyDistrict();
+  if (!district.farEast) {
+    const { maOnShanSteps } = await import('./ma-on-shan.js');
+    district.farEast = yield* maOnShanSteps(district.group, data, surveyToScene, SCALE, district.mats.hillNear);
   }
   if (!eastOnly && !district.banks) {
+    const { northHarbourSteps } = await import('./tolo-harbour.js');
     district.banks = yield* northHarbourSteps(district.group, surveyToScene, SCALE);
   }
   return district;
@@ -1396,6 +1398,7 @@ function addHorizon({ group, mats, farEast, banks }, relief) {
   // The southern hills and villas attach after the two shore districts.
   // Collect all their bounds once, on the first full map frame.
   let cull;
+  group.userData.resetShoreCull = () => { cull = undefined; };
   group.userData.cullShore = camera => (cull ??= shorelineCulling(group))(camera);
 
   if (!relief) {
@@ -1501,10 +1504,52 @@ function ensureNorthernHarbourExtent(geometry, targetZ) {
   geometry.computeBoundingSphere();
 }
 
+function dropNamed(group, name) {
+  const obj = group.getObjectByName(name);
+  if (!obj) return;
+  obj.parent.remove(obj);
+  obj.geometry?.dispose();
+}
+
+function addHarbourWater(group, mats, data, district, relief, shore) {
+  const westWaterShore = toSceneLine(harbourFacingWestShore(data, relief));
+  const farShoreLines = [
+    district.farEast,
+    ...(district.banks || []),
+  ].filter((l) => l && l.length).map((line) => densify(line, 18));
+  const waterShore = westWaterShore.length > 2 ? westWaterShore : shore;
+  const { geo: waterGeo, bands } = buildUnifiedWater(waterShore, farShoreLines);
+  ensureNorthernHarbourExtent(waterGeo, -1220);
+  const water = addMesh(group, waterGeo, mats.water, 'tolo-harbour-water');
+  water.renderOrder = 2;
+  keepHorizonVisible(water);
+  clipWaterRows(water, bands);
+  const horizonOcean = addMesh(
+    group,
+    buildHorizonOcean(waterShore, farShoreLines),
+    mats.ocean,
+    'tolo-horizon-ocean'
+  );
+  ensureNorthernHarbourExtent(horizonOcean.geometry, -1420);
+  horizonOcean.renderOrder = 1;
+  keepHorizonVisible(horizonOcean);
+}
+
+// Rebuild the shared harbour surface once distant banks supply their
+// surveyed shorelines. Campus promenade, piers and ferries stay put.
+export function refreshHarbourWater(data, district, relief) {
+  const { group, mats } = district;
+  dropNamed(group, 'tolo-harbour-water');
+  dropNamed(group, 'tolo-horizon-ocean');
+  addHarbourWater(group, mats, data, district, relief, group.userData.shore);
+  group.userData.resetShoreCull?.();
+}
+
 export function createCampusCoastline(data, opts = {}) {
-  const district = opts.district ?? finishSteps(prepareDistrict(data));
+  const district = opts.district ?? emptyDistrict();
   const { group, mats } = district;
   group.name = 'cuhk-tolo-coastline';
+  group.userData.district = district;
   const getGroundY = opts.getGroundY;
 
   hideCrudeHarbour(opts.campusRoot);
@@ -1551,7 +1596,7 @@ export function createCampusCoastline(data, opts = {}) {
   addShoreFoam(group, mats, toe);
   addRailingsAndLamps(group, mats, crest);
 
-  const horizon = addHorizon(district, opts.relief);
+  addHorizon(district, opts.relief);
   const westWaterShore = toSceneLine(harbourFacingWestShore(data, opts.relief));
   const landShelf = addMesh(
     group,
@@ -1561,25 +1606,7 @@ export function createCampusCoastline(data, opts = {}) {
   );
   keepHorizonVisible(landShelf);
   landShelf.renderOrder = 0;
-  const farShoreLines = [
-    horizon.farEast,
-    ...horizon.banks,
-  ].filter((l) => l && l.length).map((line) => densify(line, 18));
-  const { geo: waterGeo, bands } = buildUnifiedWater(westWaterShore.length > 2 ? westWaterShore : shore, farShoreLines);
-  ensureNorthernHarbourExtent(waterGeo, -1220);
-  const water = addMesh(group, waterGeo, mats.water, 'tolo-harbour-water');
-  water.renderOrder = 2;
-  keepHorizonVisible(water);
-  clipWaterRows(water, bands);
-  const horizonOcean = addMesh(
-    group,
-    buildHorizonOcean(westWaterShore.length > 2 ? westWaterShore : shore, farShoreLines),
-    mats.ocean,
-    'tolo-horizon-ocean'
-  );
-  ensureNorthernHarbourExtent(horizonOcean.geometry, -1420);
-  horizonOcean.renderOrder = 1;
-  keepHorizonVisible(horizonOcean);
+  addHarbourWater(group, mats, data, district, opts.relief, shore);
 
   addCoveredPier(group, mats, data.piers.maLiuShuiFerryPier, 'ma-liu-shui-ferry-pier');
   addNewPier(group, mats, data.piers.maLiuShuiNewFerryPier, data.piers.landingNo1);

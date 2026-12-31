@@ -7338,10 +7338,10 @@ export async function init(footprintData, viewport) {
   [conferenceArt, officialLogoImage, mtrOvalImage, mcFacadeMarkImage, mcCrestImage, reflections] = await Promise.all([
     loadHtmlImage(new URL('./gba-hero.svg', import.meta.url).href),
     loadHtmlImage(new URL('./cuhk-bschool-logo.jpg', import.meta.url).href),
-    loadHtmlImage(new URL('./mtr-oval.png', import.meta.url).href),
-    loadHtmlImage(new URL('./mc-facade-mark.png', import.meta.url).href),
-    loadHtmlImage(new URL('./mc-crest.png', import.meta.url).href),
-    viewport ? loadHtmlImage(new URL('./sky-reflections.png', import.meta.url).href).catch(() => null) : null,
+    loadHtmlImage(new URL('./mtr-oval.webp', import.meta.url).href),
+    loadHtmlImage(new URL('./mc-facade-mark.webp', import.meta.url).href),
+    loadHtmlImage(new URL('./mc-crest.webp', import.meta.url).href),
+    viewport ? loadHtmlImage(new URL('./sky-reflections.webp', import.meta.url).href).catch(() => null) : null,
   ]);
   try {
     if (reflections) {
