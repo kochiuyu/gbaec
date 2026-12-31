@@ -25,6 +25,8 @@ assert.equal(walkingStart('unknown'), null);
 // Starting at either end of the covered hall should face out onto campus.
 assert.equal(walkingStart('place-46')[1], graph.nodes[3058]);
 assert.equal(walkingStart('place-46-north')[1], graph.nodes[3253]);
+// The chapel's south porch opens towards the bend in Chapel Road.
+assert.equal(walkingStart('place-52')[1], graph.nodes[1080]);
 // Prevent a network rebake from snapping a reviewed entrance back to
 // the street closest to the centre of the roof.
 for (const [id, expected] of Object.entries({
@@ -40,7 +42,7 @@ for (const [id, expected] of Object.entries({
   12: [211, 1704.8], 14: [251.2, 1687.55], 15: [324.7, 1774.6], 16: [433.4, 1780],
   34: [291.3, 1881.2], 39: [469.5, 1687.375], 48: [332.62, 2281.27], 49: [302.48, 2247.3],
   55: [365.55, 2211.67], 85: [493.45, 1563.39], 89: [630, 1514.9], 104: [-290.2, 1443.1],
-  13: [211, 1689.55], 40: [334, 1889.8], 44: [400, 2313.5], 52: [238.5, 2134],
+  13: [211, 1689.55], 40: [334, 1889.8], 44: [400, 2313.5], 52: [245.68, 2137.98],
   77: [513.95, 2441.03], 82: [350.42, 1548.4], 83: [389.4, 1505.55], 84: [400.5, 1522],
   98: [47.1, 1373.6], 135: [639.36, 2523.95], 136: [701.4, 2576.7],
   139: [-74.7, 1749.5], 141: [194, 1753.5], 145: [466.8, 2026.3],

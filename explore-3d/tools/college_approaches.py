@@ -130,7 +130,7 @@ APPROACHES = [
     (141, 'path', None, [(194, 1753.5)]),
     (153, 'path', None, [(650.8, 2108.1)]),
     # Chung Chi
-    (52, 'steps', 17.90, [(238.5, 2134)]),
+    (52, 'path', 16.61, [(245.68, 2137.98)]),
     (69, 'path', None, [(634, 2064.9)]),
     (71, 'path', None, [(733, 1975.4)]),
     # New Asia
@@ -213,7 +213,7 @@ SILLS = {
     37: (.60, .60), 39: (1.55, 1.55), 48: (1.76, 1.77), 49: (.63, .58),
     55: (.64, .65), 85: (.50, .50), 89: (1, .33),
     13: (.55, .55), 141: (.5, .5), 153: (.66, 1.37),
-    52: (.64, .38), 69: (.55, .69), 71: (.57, .59),
+    52: (.60, .60), 69: (.55, .69), 71: (.57, .59),
     82: (1.4, 1.4), 83: (1.25, 1.25), 84: (.50, .50), 86: (.65, .65), 90: (.50, .50),
     91: (1.1, 1.1), 93: (.60, .60), 94: (.49, .48), 99: (.6, .6),
     100: (1.05, 1.08), 101: (1.39, 1.39), 103: (.67, .54), 105: (.68, .83),
@@ -235,6 +235,10 @@ def extend_graph(graph):
     for place, kind, _, points in APPROACHES + paved:
         key = 'place-' + str(place)
         node = graph['access'][key]
+        if place == 52:
+            # Keep the original west road split (4043) and all later indices.
+            # The covered south entrance branches off at the bend instead.
+            node = 1080
         if kind == 'crossing':
             # Split the east arm of the street, keeping both halves on grade.
             street = next(edge for edge in graph['edges'] if edge[1] == node

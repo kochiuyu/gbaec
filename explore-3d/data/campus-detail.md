@@ -455,6 +455,62 @@ directions. Walk through the joins up to 0.35 m off centre, including the
 turn from the last tread onto the path. Also check the west path,
 crossings, uphill pavement and pool approach.
 
+### Chung Chi College Chapel
+
+Open `?view=chapel` to see the gable from the southeast. Ground view
+starts on the walk below the lawn steps. Directions to the chapel take
+the uphill bend on Chapel Road to the south porch.
+
+**Entrances.** The [college plan](https://www.ccc.cuhk.edu.hk/attachment/upload/files/Pastoral%20Care/Venue%20Booking/Internal%20Parties/%E5%B9%B3%E9%9D%A2%E5%9C%96_%E6%A0%A1%E5%85%A7%E9%83%A8%E9%96%80%E5%B0%88%E7%94%A8.pdf)
+dated July 2022 marks the main door on the long south wall, opposite
+the accessible entrance. The [college's approach map](https://www.ccc.cuhk.edu.hk/attachment/upload/files/Pastoral%20Care/Venue%20Booking/Internal%20Parties/%E5%89%8D%E5%BE%80%E5%B4%87%E5%9F%BA%E5%AD%B8%E9%99%A2%E7%A6%AE%E6%8B%9C%E5%A0%82%E8%B7%AF%E5%BE%91%E5%9C%96_%E6%AD%A5%E8%A1%8C%E3%80%81%E7%A7%81%E5%AE%B6%E8%BB%8A%E5%8F%8A%E5%B0%8F%E5%B7%B4%E9%81%A9%E7%94%A8_20260717.pdf)
+shows the uphill arrival. Compare the
+[south canopy](https://www.google.com/maps/@22.4158362,114.2068438,0a,73.7y,39h,100t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDaxauvugE!2e10)
+and the [rear windows](https://www.google.com/maps/@22.4162422,114.206785,0a,73.7y,152h,100t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDaxZu0oQE!2e10).
+The canopy spans roughly 5.7 by 4.6 m. Its column centres are fitted
+inside the outline to leave the forecourt approach open. On the south
+side the plan shows three spaces around this entrance and seven at
+the lower level. The Lands Department base map shows the
+[entrance apron](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856939/457264.png)
+and [lower court](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856940/457264.png)
+separated by a bank. Both join the road at its modelled grade.
+Outdoor walks end at the doors.
+
+**Building.** On sheet 7-NE-22A of the [Lands Department 3D-BIT00 map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306559892_42396),
+building B39370307400106013 has a main footprint about 36.8 by
+21.0 m centred on (258.28, 2128.17). Its long axis runs 6.64° south
+of east. The [2010](https://bulkdata.csdi.gov.hk/cedd/lidar/2010dsm/e839n830_DSM.zip)
+and [2020 CEDD surface models](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22A%28e839n830%2Ce839n831%29.zip)
+place the ridge about 0.75 m north of this axis, around 42.35 mPD.
+The eaves are near 40.76 mPD and the aisle roofs near 34.49 mPD.
+The [aerial image](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856940/457264.png)
+and [3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+show the pointed overhangs and the shadow of the slender spire.
+Its height of about 5.5 m above the ridge is a perspective estimate
+from [two](https://www.flickr.com/photos/maisw/1327398968/)
+[views](https://www.flickr.com/photos/ja1806/2839728838/).
+
+**Ground levels.** The lower pavement is around 23.6 mPD, the gallery
+27.4 mPD and the uphill porch 30.7 mPD. The local model adds 11.5 m
+to these levels to meet the adjoining campus roads. This preserves the
+7.1 m difference between entrances. The [pedestrian network](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637222018065_52265)
+links 150007292, 150007400 and 150007406 locate the east approach.
+The [street view looking uphill](https://www.google.com/maps/@22.4159522,114.2074585,0a,73.7y,248h,85t/data=!3m4!1e1!3m2!1sTKKWbigcTzee6i5dtQEz0g!2e0)
+shows eight risers flanked by clipped bushes. Local path grades and
+the pedestrian link across the lawn are fitted to the existing map.
+
+**Exterior.** The [university photograph](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/52.jpg)
+and December 2025 [front](https://www.flickr.com/photos/44440547@N05/55091937195)
+and [side](https://www.flickr.com/photos/44440547@N05/55091937200)
+views show the granite facing, four-bay window with a white cross,
+pale grilles, lilac panels, gallery and blue rails with yellow inserts.
+The [lower doors](https://www.google.com/maps/@22.4159695,114.207238,0a,73.7y,260h,99t/data=!3m4!1e1!3m2!1sNcWqkfyFJpK3cHsZNXq6vQ!2e0)
+open onto the lawn. Compare the [north return stairs](https://www.google.com/maps/@22.4161594,114.2071733,0a,73.7y,199h,102t/data=!3m4!1e1!3m2!1sEHUFYxGS-KMGD0uwuRt7sQ!2e0)
+with [the opposite side](https://www.flickr.com/photos/catabell/137691720).
+Eleven risers per lower flight and ten per upper flight are estimates
+from the level differences. The rail sizes, rock pattern, door widths
+and individual tree positions are inferred from the images.
+
 ### Chung Chi College stream and Little Bridge
 
 Open `?view=chung-chi-stream` to look upstream from Little Bridge

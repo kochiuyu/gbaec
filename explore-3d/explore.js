@@ -40,7 +40,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=22';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=41';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=42';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -149,9 +149,9 @@ function collectRoadClearanceRings() {
     // offset campus copy reaches north into Central Avenue at the bend.
     const medicalWing = b.id === 'cuhk-choh-ming-li-basic-medical-sciences-building';
     push(b.id, b.roofSurvey, {
-      // The amphitheatre is open. YIA, Architecture and the Hyatt have recessed ground floors.
-      // Their walls and columns still participate in mesh collision.
-      blocksWalks: !['cuhk-health-centre', 'cuhk-yasumoto', 'cuhk-architecture', 'cuhk-hyatt-sha-tin'].includes(b.id),
+      // The chapel roof also spans two open stairs. As at the other recessed entrances,
+      // use the actual walls and columns for collisions.
+      blocksWalks: !['cuhk-chapel', 'cuhk-health-centre', 'cuhk-yasumoto', 'cuhk-architecture', 'cuhk-hyatt-sha-tin'].includes(b.id),
       replaces: medicalWing ? [173, 274] : surveyCopies[b.id],
     });
   }
@@ -503,6 +503,15 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route', t: .7, campus: true,
     orbit: { pos: [-109.45,113,-207.95], look: [-183.70,12,-189.25], fov: 48 },
     walk: { pos: [-211.48,19.30,-204.375], look: [-215.55,16.77,-206.13], fov: 66, onDeck: true },
+  },
+  {
+    id: 'chapel',
+    kicker: 'Campus',
+    title: 'Chung Chi College Chapel',
+    help: 'Ground view starts below the lawn steps. The main chapel entrance is under the canopy on the uphill side of Chapel Road.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-180.95, 29.7, -157.95], look: [-202.95, 16.5, -169.45], fov: 48 },
+    walk: { pos: [-188.49, 12.9008, -168.6302], look: [-196.7721, 16.225, -169.5943], fov: 72, onDeck: true },
   },
   {
     id: 'chung-chi-pond',
@@ -1358,7 +1367,7 @@ function campusJumpId(id) {
     pavilion: 'chungchi',
     arch: 'chungchi',
     crooked: 'chungchi',
-    chapel: 'chungchi',
+    chapel: 'chapel',
     stadium: 'sports',
     'haddon-cave': 'sports',
     mall: 'mall',
@@ -1963,6 +1972,11 @@ function updateLabels() {
       hide();
       return;
     }
+    // From the chapel lawn the roof label would sit across the cross.
+    if (state.mode === 'walk' && btn.dataset.placeId === 'place-52' && dist < 27) {
+      hide();
+      return;
+    }
     // Let the viewer see the entire sculpture at close range.
     if (dist < 14 && isOutdoorArt(btn.dataset.id)) { hide(); return; }
     if (state.mode === 'walk' && btn.dataset.campus === '1' && dist > 85) {
@@ -2120,6 +2134,9 @@ function jumpTo(id, { instant = false } = {}) {
     if (wp.id === 'interchange') {
       pose.fitWidth = 62;
       pose.portrait = { pos: [10, 74, 43], look: [10, 0, 22], fov: 68 };
+    } else if (wp.id === 'chapel') {
+      // Keep the frame on the lawn side of the tall neighbouring block.
+      pose.fitWidth = 18.9;
     } else if (wp.id === 'red-bridge') {
       // Keep the tennis court and the roundabout on opposite sides of
       // the valley visible together at the height of the bungalow roofs.

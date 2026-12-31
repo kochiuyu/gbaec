@@ -85,7 +85,7 @@ const hillside = new Set([
   1426636982, 1426636983, 1426728928, 1426728932,
   ...waterfront, ...links.filter(link => link.verge).map(link => link.id),
   // Chung Chi Chapel, concert hall steps and the library approaches.
-  1379216536, 230397275, 230397276, 1442185678, 1442185682, 1442185683, 1561388755,
+  1379216536, 230397275, 230397276, 1442185678, 1442185679, 1442185682, 1442185683, 1561388755,
   923320411, 923320412, 923320415, 1568123092, 746662484, 746662480,
   // Hang Seng Hall west wing and the Mong Man Wai west stair
   1328111904, 213510395, 523681723, 523681724, 1564297938, 1492178657,
@@ -416,6 +416,29 @@ function hillsideProfiles(surfaces, podiumY) {
         if (!junctions.has(p.node)) junctions.set(p.node, []);
         junctions.get(p.node).push(p);
       }
+    }
+  }
+
+  // Square the slanting chapel path off against the straight kerb.
+  // Otherwise its western corner stops short of the road surface.
+  const chapel = profiles.get(1442185679).run;
+  const kerb = chapel.findIndex(p => Number.isFinite(p.road));
+  if (kerb > 0) {
+    const a = chapel[kerb - 1], b = chapel[kerb];
+    a.nx = -1.08 * scale;
+    a.nz = -.2 * scale;
+    a.left = 1;
+    b.nx = -1.27 * scale;
+    b.nz = 0;
+  }
+  // Share the mitre at the other end. Ease the two strips into the
+  // diagonal across the turn so the inside edges cannot fold back.
+  const east = profiles.get(1442185678).run;
+  for (const [run, tip] of [[east, east.at(-1)], [chapel, chapel[0]]]) {
+    for (const p of run) {
+      const t = Math.min(1, Math.abs(p.d - tip.d) / (3 * scale));
+      p.nx = mix(-.92 * scale, p.nx, t);
+      p.nz = mix(.75 * scale, p.nz, t);
     }
   }
 
@@ -880,6 +903,10 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   let mongLanding, stadiumLanding;
   function emit(link, landing) {
     if (library && (libraryPaving.has(link.id) || museumPaving.has(link.id))) return;
+    // The chapel's covered south apron carries the final approach. Keep
+    // a plain path only when the college model has not been indexed.
+    if (link.id === 'place-52' && Number.isFinite(surfaces.height(
+      ...scene(graph.nodes[link.nodes.at(-1)]), Infinity, 'path'))) return;
     // These paths run on retaining walls above the reclaimed shore.
     // Keep the road joint open and guard the exposed section like a bridge.
     const raisedWalk = ['place-126', 'place-127', 'place-128'].includes(link.id);
@@ -1061,6 +1088,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
       'place-1', 'place-3-south', 'place-19', 'place-31', 'place-39', 'place-80', 'place-88',
       'place-37-east', 'place-50-west',
       'place-129', 'place-172', 'place-Feng Yu Building',
+      'place-52', // The chapel model includes its own south entrance.
       'place-105', // Yat Sen Hall has a walk-through portal at the end of this path.
     ].includes(link.id)) {
       porch(run.at(-1), trim, glass, metal);

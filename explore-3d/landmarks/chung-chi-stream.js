@@ -1,3 +1,4 @@
+import { chapelBank } from './chapel-site.js';
 // Little Bridge to the pond beside the Chung Chi Staff Club.
 // Cross sections in local east/south metres, full width, and water level
 // in the existing campus model. See data/campus-detail.md for the survey.
@@ -95,7 +96,7 @@ export function belowChungChiBank(e,s,feet) {
 export function chungChiValley(THREE,group,base) {
   const columns=201, rows=121, samples=[];
   const patch=terrainPatch(190,2040,columns-1,rows-1,1,(x,s)=>{
-    const y=base(x,s), bed=section(x,s);
+    const y=sceneY(chapelBank(x,s,metres(base(x,s)))), bed=section(x,s);
     if (!bed) {
       samples.push(null);
       return sceneY(pondLawn(x,s,metres(y),Infinity));

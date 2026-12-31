@@ -9,6 +9,7 @@
 import { finishSteps } from './progressive.js';
 import * as THREE from 'three';
 import { RED_BRIDGE_PATHS, redBridgeClearance, redBridgeRoad } from './red-bridge.js';
+import { chapel, chapelPoint } from './landmarks/chapel-site.js';
 import { libraryCourtLevel } from './landmarks/library-grade.js';
 import { campusAsphalt } from './campus-asphalt.js';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
@@ -3711,8 +3712,6 @@ const PARKING_ROWS = [
   // United College staff residences
   ['546379281', 1, [87, 1290], [102, 1303], 4.8],
   ['546379281', -1, [95, 1297], [102, 1303], 4.8],
-  // Chung Chi Chapel
-  ['191725162', 1, [249, 2154], [269, 2156], 4.6],
   // Orchid Lodge
   ['923320404', 1, [306, 2155], [311, 2172], 4.8],
   // Residence Lane 4
@@ -3948,10 +3947,60 @@ function buildNewAsiaParking({asphalt, white, yellow, skirt}, sections, terrain)
     [[440.24,474.70,14], [477,486.97,4], [492.87,522.82,12]]);
 }
 
+// The lower car park is beside the chapel, separated from the uphill
+// entrance by a planted bank. Keep the intervening pavement continuous.
+function chapelDrives({walk, skirt}, sections, terrain) {
+  // The footpath junction divides Chapel Road into separate sections.
+  const roads = sections.filter(r => r.way === CHAPEL_ROAD);
+  const point = (u,v,h) => {
+    const [x,z] = surveyToScene(...chapelPoint(u,v));
+    return [x,(h-12)*SCALE,z];
+  };
+  const face = (buffer,...points) => buffer.quad(...points.map(([x,y,z]) =>
+    buffer.vert(x,y,z,x*.1,z*.1)));
+  const foot = ([x,,z]) => [x,terrain(x,z)-.1,z];
+  const wall = (a,b) => face(skirt,a,b,foot(b),foot(a));
+  function drive(low,high,first,last,v,level) {
+    const here = ({frame:f}) => f.e >= low && f.e <= high && f.s > 2146;
+    const road = roads.find(r => r.samples.some(here));
+    if (!road) return;
+    const edge = road.samples.filter(here);
+    if (edge.length < 3) return;
+    const run = edge.map(({frame:f,h},i) => {
+      if (i && i < edge.length-1) f.parking |= 2;
+      const [x,z] = offsetPoint(f,road.half);
+      const t = (f.dist-edge[0].frame.dist)/(edge.at(-1).frame.dist-edge[0].frame.dist);
+      return {lip:[x,h.deck,z], back:point(first+t*(last-first),v,level)};
+    });
+    for (let i=1; i<run.length; i++) {
+      const a = run[i-1], b = run[i];
+      face(walk,a.lip,a.back,b.back,b.lip);
+    }
+    wall(run[0].lip,run[0].back);
+    return run.at(-1);
+  }
+  const porch = drive(238,248,-5.5,-17.85,16.6,chapel.upper);
+  if (porch) wall(porch.back,porch.lip);
+
+  // Turn into the seven bays from the low end. Carry the small fall
+  // from the kerb into the aisle without tilting the marked stalls.
+  const h = chapel.lower-.048;
+  const end = drive(281,288,28.84,23.4,16.25,h);
+  if (!end) return;
+  const a = point(11.02,16.25,h), b = point(11.02,20.45,h), c = point(20,20.45,h);
+  const mid = point(20,16.25,h);
+  face(walk,end.lip,end.back,mid,c);
+  face(walk,c,mid,a,b);
+  wall(b,a);
+  wall(c,b);
+  wall(end.lip,c);
+}
+
 // Share the actual road edge, including its grade, with the parking apron.
 // Keep a small grid across the slope so that paint follows the same faces
 // as the asphalt. All vertices join the existing road and marking batches.
 function buildParkingRows(buffers, sections, terrain) {
+  chapelDrives(buffers, sections, terrain);
   buildHumanitiesParking(buffers, sections, terrain);
   buildNewAsiaParking(buffers, sections, terrain);
   const { asphalt, white, skirt } = buffers;
