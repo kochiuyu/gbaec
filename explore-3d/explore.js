@@ -25,7 +25,7 @@ import { buildCampus, clearHaddonCaveSceneIntrusions, campusExtent, surveyToScen
 import { addStopCanopies } from './landmarks/stop-canopies.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
-import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
+import { createChungChiAcademicLandmarks, hideLegacyLakeside, gradeHoSinHangEntrance } from './landmarks/chung-chi-academic.js';
 import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=8';
 import { UNITED_CASCADE, createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS, humanitiesBlocked, humanitiesRecess } from './landmarks/na-uc-colleges.js';
 import { newAsiaStepsBlocked } from './landmarks/na-steps.js';
@@ -3280,6 +3280,7 @@ async function boot() {
   runtime.scene.updateMatrixWorld(true);
   await loading(8, 'Preparing routes and stops');
   finishCampusEnvironment(campusRoot, campusData);
+  gradeHoSinHangEntrance(campusRoot, landmarkRoot);
   if (relief) {
     const village = west && makeBuildingClearance(west.villageRings);
     const verge = west && makeBuildingClearance(west.villageVerge);
