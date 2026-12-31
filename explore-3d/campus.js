@@ -3,6 +3,7 @@
  * Survey metres come from harbour-dispatch; scene units match walkthrough.js.
  */
 import * as THREE from 'three';
+import { chungChiValley } from './landmarks/chung-chi-stream.js';
 import { unitedTerrain } from './landmarks/united-road.js?grade=6';
 import { newAsiaTerrain, newAsiaLoopBank } from './landmarks/na-terrain.js';
 import { EL_FUTURO, redBridgeBank } from './red-bridge.js';
@@ -1678,6 +1679,8 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     const v = (s - t.south0) / interval + border;
     return triangleHeight(u, v, cols, rows, k => positions[k * 3 + 1]);
   };
+  const valley = chungChiValley(THREE, group, terrainAt);
+  valley.add(positions, colors, indices, surveyToScene, hill);
   const united = unitedTerrain(terrainAt, SCALE, datum);
   united.add(positions, colors, indices, surveyToScene, hill);
   const newAsia = newAsiaTerrain(terrainAt, datum);
@@ -1774,7 +1777,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     for (let i = 0; i < cols - 1; i++) {
       const e = t.east0 + (i - border + .5) * interval;
       const s = t.south0 + (j - border + .5) * interval;
-      if (united.height(e,s) !== undefined || newAsia.height(e,s) !== undefined || stationCut.height(e,s) !== undefined || stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || field.height(e, s) !== undefined || tennis.height(e, s) !== undefined || courtHeight(e,s) !== undefined) continue;
+      if (valley.height(e,s) !== undefined || united.height(e,s) !== undefined || newAsia.height(e,s) !== undefined || stationCut.height(e,s) !== undefined || stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || field.height(e, s) !== undefined || tennis.height(e, s) !== undefined || courtHeight(e,s) !== undefined) continue;
       const a = j * cols + i;
       indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
     }
@@ -2045,7 +2048,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const read = k => terrain.getY(k);
   group.userData.getTerrainY = (x, z) => {
     const [e, s] = sceneToSurvey(x, z);
-    const h = united.height(e,s) ?? newAsia.height(e,s) ?? stationCut.height(e,s) ?? stationHill.height(e, s) ?? stadium.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s);
+    const h = valley.height(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationCut.height(e,s) ?? stationHill.height(e, s) ?? stadium.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s);
     if (h !== undefined) return h;
     const u = Math.max(0, Math.min(cols - 1, (x - terrain.getX(0)) / dx));
     const v = Math.max(0, Math.min(rows - 1, (z - terrain.getZ(0)) / dz));

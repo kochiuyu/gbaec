@@ -5927,6 +5927,12 @@ export function* createCampusRoadsSteps(THREE, options) {
     // The old simplified New Asia traces cross the pool, the eastern
     // staircase and a hostel wall. Use the fitted routes on this terrace.
     const [e,s] = line[0];
+    // Link 1379216536 follows the chapel bank. The old four-point
+    // shortcut to Little Bridge cuts diagonally across the stream.
+    if (e === 284 && s === 2154) continue;
+    // The rounded path also duplicates the steps beside the pond,
+    // poking through the outer treads on the way to the lower path.
+    if ((e === 338 && s === 2086) || (e === 376 && s === 2094)) continue;
     // The four Mall garden walks exist in both rounded and full
     // coordinates. Both draped copies cut into the upper stair flight.
     if (line.every(([x,z])=>x>=58 && x<=117 && z>=1752 && z<=1781)) continue;
