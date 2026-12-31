@@ -11,6 +11,7 @@ import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '
 import { NEW_ASIA_STAIR_WALK, CHIH_HSING_RAMP_WALK } from '../landmarks/na-steps.js';
 import { newAsiaTerrain } from '../landmarks/na-terrain.js';
 import { naPavilionBlocked, NA_PAVILION } from '../landmarks/na-pavilion.js';
+import { centreBlocked } from '../landmarks/na-centre.js';
 import { forecourtBlocked } from '../landmarks/na-forecourt.js';
 import { naGroundsBlocked } from '../landmarks/na-grounds.js';
 import { createNaUcLandmarks, NEW_ASIA_BUILDINGS, NA_UC_EXCLUSIONS, sceneToSurvey, surveyToScene } from '../landmarks/na-uc-colleges.js';
@@ -39,8 +40,13 @@ for (const route of [
   [4402,1600,4060], [4059,4403,4404,4281], [4399,4403,4423,4414],
   [4364,4363,4414,4415,4416,4417,1601,1600],
   [4364,4418,4419,4420,4421,4422,3261,3262,3263,3264,3265,3266,4424,3267],
-  [1601,1602,1603,1604,1605,1606,3259,3260,3261], [1606,1607,1608],
-  [776,1438,1439,4390,4285], [1439,4386,4365,4366], [4386,4387,4388,4389,4390], [774,4368,4367,4365],
+  [1601,1602,1603,1604,1605,1606,3259,3260,3261], // Staff Student Centre, both levels of the bridge
+  [1606,1607,1608,4425,4426,4427,4428,4429,4430,4431,4432,4433,4434],
+  [770,4436,4437,4438,4439,4440,4441,4442,4443,4444,4430,4431,4432,4433,4434],
+  [4441,4447,4448,4449,4427,4435,4433,4434], [4442,4445,4446,4361,775],
+  [4437,4450,4451,4452,4453,4454,4455,4456,4457,4458],
+  [1618,4459,4460,4461,1619,4273],
+  [776,1438,1439,4390,4285], [1438,4387,4386,4365,4366], [1438,4388,4389,4390], [774,4368,4367,4365],
   [4367,4369,1437], [1437,4369,4370,4371,...NEW_ASIA_STAIR_WALK.map((_,i)=>i+4372)],
   [2804,graph.access['place-136']],
 ]) {
@@ -158,14 +164,14 @@ for (const link of paths.links.filter(w => w.sill)) {
 }
 assert.deepEqual(areas, new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]));
 // The custom stairways have their own walkable treads and thresholds.
-for (const key of ['place-82', 'place-83', 'place-84', 'place-155', 'place-155-uphill', 'place-86', 'place-86-north', 'place-89-west']) {
+for (const key of ['place-82', 'place-83', 'place-84', 'place-85', 'place-85-south', 'place-85-west', 'place-155', 'place-155-uphill', 'place-86', 'place-86-north', 'place-89-west']) {
   const end = graph.access[key];
   assert(Number.isInteger(end) && !stops.has(end));
   assert(!paths.links.some(link => link.id === key));
   assert.equal(graph.edges.filter(([a,b]) => a === end || b === end).length, key === 'place-84' ? 2 : 1);
   stops.add(end);
 }
-assert.equal(stops.size, 137);
+assert.equal(stops.size, 139);
 const residenceSteps = paths.links.find(l => l.id === 230131246);
 assert.equal(residenceSteps.nodes[0], graph.access['place-ih-fork']);
 assert.equal(paths.links.find(l => l.id === 'place-107').nodes[0], residenceSteps.nodes[0]);
@@ -233,12 +239,12 @@ console.log('PASS college turn and threshold winding');
   const endpoint = name => graph.nodes[graph.access['place-' + name]];
   const underGlass = endpoint('Pavilion of Harmony');
   assert.deepEqual(graph.nodes.slice(4372,4386), NEW_ASIA_STAIR_WALK);
-  assert.deepEqual([...graph.nodes.slice(4386,4391),endpoint('86')], CHIH_HSING_RAMP_WALK);
+  assert.deepEqual([graph.nodes[1438],...graph.nodes.slice(4388,4391),endpoint('86')], CHIH_HSING_RAMP_WALK);
   // Check the final render triangles, including every bend and each
   // mapped landing, rather than just the graph endpoints.
   function level(point) {
     const [x,z] = surveyToScene(...point);
-    const y = Math.max(floors.height(x,z,Infinity,'terrace'), floors.height(x,z,Infinity,'steps'));
+    const y = Math.max(floors.height(x,z,Infinity,'terrace'), floors.height(x,z,Infinity,'steps'), floors.height(x,z,Infinity,'bridge'));
     assert(Number.isFinite(y) && y >= terrain(x,z), 'Missing or buried paving at '+point);
     return y/.55 + 12;
   }
@@ -265,7 +271,7 @@ console.log('PASS college turn and threshold winding');
       for (let j=0; j<=n; j++) {
         const p = [x+(u-x)*j/n,z+(v-z)*j/n];
         const next = level(p);
-        assert(!forecourtBlocked(...p) && !naGroundsBlocked(...p), 'Blocked at '+p);
+        assert(!forecourtBlocked(...p) && !naGroundsBlocked(...p) && !centreBlocked(...p,(next-12)*.55), 'Blocked at '+p);
         const rise = next - (last ?? next);
         assert(rise >= -.055 && rise < .18, 'Bad rise at '+p);
         if (rise > .08) risers++;
@@ -289,13 +295,32 @@ console.log('PASS college turn and threshold winding');
   assert(forecourtBlocked(315,1514.4) && forecourtBlocked(396,1518.4));
   assert.equal(graph.edges.find(([a,b]) => a === 4283 && b === 4284)[2],0);
   console.log('PASS New Asia bus stop steps, library forecourt, both ramps, stage aisles and tower');
+  // Follow the lower entrance beneath the same east-west span used
+  // by the upper entrance. Distinguish the two decks in directions too.
+  const staffLevel = journeySurface(floors);
+  for (const [a,b,mpd] of [[1608,4425,142.90],[4454,4455,139.86]]) {
+    const [x,z] = surveyToScene(476,1553.38);
+    for (const [u,v] of [[a,b],[b,a]]) {
+      const y = staffLevel(x,z,graph.nodes[u],graph.nodes[v]);
+      assert(Math.abs((y/.55+12)-mpd)<.02);
+      assert(floors.headroom(x,z,y,y+1.62*.55));
+      assert(!centreBlocked(476,1553.38,y));
+    }
+  }
+  assert(centreBlocked(476,1551.9,(142.90-12)*.55));
+  assert(!centreBlocked(476,1551.9,(139.82-12)*.55));
+  climb([4430,4429,4428,4427,4426,4425,1608,1607,1606],12,143.65);
+  climb([4439,4440,4441,4442,4443,4444,4430,4431,4432,4433,4434],24,143.45);
+  climb([4441,4447,4448,4449,4427,4435,4433,4434],0,143.45);
+  console.log('PASS Staff Student Centre steps, ramp and independent crossing levels');
   const east = graph.nodes.slice(4369,4386);
   assert(Math.abs(checkRoute(east,.19) - 128.03) < .01);
   const landings = [139.95,137.06,137.08,137.13,134.65,133.82,133.75,130.95,129.12,128.84];
   landings.forEach((h,i) => assert(Math.abs(level(NEW_ASIA_STAIR_WALK[i+2])-h) < .19));
-  for (const ids of [[1438,1439,4390,4285],[4369,4367,4365,4366]]) {
-    assert(Math.abs(checkRoute(ids.map(i => graph.nodes[i]),.19) - 141.28) < .01);
-  }
+  climb([1438,1439,4390,4285],6,141.28);
+  climb([1438,4387,4386,4365,4366],5,141.28);
+  climb([1438,4388,4389,4390,4285],0,141.28);
+  assert(Math.abs(checkRoute([4369,4367,4365,4366].map(i => graph.nodes[i]),.19) - 141.28) < .01);
   assert(Math.abs(checkRoute(CHIH_HSING_RAMP_WALK,.02) - 141.28) < .01);
   const inside = ([e,s],[x,z]) => (x-e)*(underGlass[1]-s) > (z-s)*(underGlass[0]-e);
   assert(NA_PAVILION.roof.every((p,i,r) => inside(p,r[(i+1)%r.length])));

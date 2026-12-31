@@ -546,6 +546,7 @@ def fit_new_asia(result):
 
     fit_harmony_paths(result)
     fit_new_asia_court(result)
+    fit_staff_centre(result)
 
 
 def fit_new_asia_court(graph):
@@ -602,6 +603,60 @@ def fit_new_asia_court(graph):
     connect(3266, 3267, (419.3, 1598.2), flights=(0,), replace=True)
 
 
+def fit_staff_centre(graph):
+    """LandsD 7-NE-17C. The two paths at the west bridge cross on different levels."""
+    nodes, edges, access = graph['nodes'], graph['edges'], graph['access']
+    steps = graph['names'].index('Steps')
+    assert len(nodes) == 4425
+
+    def path(start, *points, flights=()):
+        for i, p in enumerate(points):
+            if isinstance(p, int):
+                end = p
+            else:
+                end = len(nodes)
+                nodes.append(list(p))
+            edges.append([start, end, steps if i in flights else 0])
+            start = end
+        return start
+
+    # Across the bank from the amphitheatre, over the lower path. The
+    # landing on the far side is also the top of the garden ramp.
+    nodes[1607:1609] = [[468.5,1553.38], [470,1553.38]]
+    edges.remove([1607,1608,0])
+    edges.append([1607,1608,steps])
+    junction = path(1608, (478.5,1553.38), (480,1553.38), (485.05,1553.38), flights=(1,))
+    middle = path(junction, (487.25,1553.38), (488.5,1553.38), (492.35,1553.4), flights=(1,))
+    porch = path(middle, (493.45,1555.1), (493.45,1558.66), (493.45,1562.5), flights=(1,))
+    south = access['place-85']
+    access['place-85-south'] = south
+    access['place-85'] = path(porch, (493.45,1563.39))
+    # Ramp around the west side of the upper entrance flight.
+    path(junction, (485.05,1562.5), porch)
+
+    # New Asia Circle to the four steps beside the parking bays. The
+    # paved forecourt runs east from the top of that stair to the clock.
+    lane = path(770, (495,1524.8), (487.5,1522.6))
+    foot = path(lane, (489.55,1524.95), (489.55,1529.36))
+    lower = path(foot, (489.55,1530.6), (489.55,1532), flights=(0,))
+    court = path(lower, (489.62,1539.54))
+    path(court, (489.68,1545.4), (489.62,1547.8), middle, flights=(1,))
+    path(court, (526.92,1539.61), (528.48,1539.61),
+         access['place-New Asia College Clock Tower'], flights=(1,))
+    path(lower, (486.6,1532), (486.6,1540), (486.6,1551.5), junction)
+
+    # Separate lower entrance, reached through the marked gap in the
+    # parking row and the underpass, never through the upper landing.
+    access['place-85-west'] = path(lane, (475.85,1522.8), (475.85,1530),
+        (475.85,1537), (475.85,1546), (476,1551.5), (476,1555.5),
+        (476,1562.55), (474.18,1564.4), (474.18,1566.45))
+    # South hillside approach (150001074, 150001376).
+    nodes[south] = [476.71,1609.55]
+    nodes[1619] = [476.73,1618.33]
+    edges.remove([1618,1619,steps])
+    path(1618, (478.65,1624.96), (479.84,1621.63), (477.52,1619.48), 1619, flights=(1,2,3))
+
+
 def fit_harmony_paths(result):
     # Preserve the indices shared with roads and building approaches.
     # LandsD pedestrian network 150001231 and 150001324 and both upper bridges
@@ -609,7 +664,7 @@ def fit_harmony_paths(result):
     nodes, edges, access = result['nodes'], result['edges'], result['access']
     assert len(nodes) == 4365
     nodes[776] = [536.73, 1554.24]
-    nodes[1438:1440] = [[544.11, 1554.32], [557.71, 1555.28]]
+    nodes[1438:1440] = [[544.11, 1555.65], [557.71, 1556]]
     nodes.extend([[557.82, 1534.23], [563.35, 1534.23], [557.85, 1528.6],
                   [543, 1528.65], [557.8, 1525.1]])
     access['place-86-north'] = 4366
@@ -631,15 +686,15 @@ def fit_harmony_paths(result):
         nodes.append([e, s])
     access['place-89-west'] = start
 
-    # A short flight faces the courtyard. The longer return ramp runs
-    # alongside the steps and rejoins the deck, north of the doorway.
+    # The Chih Hsing ramp goes straight east next to the stair. The
+    # northern approach branches off at the foot, outside both rails.
     assert len(nodes) == 4386
-    nodes.extend([[557.76, 1542.35], [559.57, 1542.35], [559.57, 1552.50],
-                  [561.58, 1552.50], [561.58, 1555.28]])
+    nodes.extend([[557.72,1552.28], [543.98,1551.92], [545.20,1554.04],
+                  [560.40,1554.04], [561.58,1555.28]])
     edges.remove([1439, 4285, 0])
-    edges.extend([[1439, 4386, 0], [4386, 4365, 0], [4365, 4366, steps],
-                  [1439, 4390, steps], [4390, 4285, 0]])
-    edges.extend([i, i+1, 0] for i in range(4386, 4390))
+    edges.extend([[1438,4387,0], [4387,4386,0], [4386,4365,0], [4365,4366,steps],
+                  [1438,4388,0], [4388,4389,0], [4389,4390,0],
+                  [1439,4390,steps], [4390,4285,0]])
 
 
 def bake(path):

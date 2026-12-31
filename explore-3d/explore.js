@@ -25,8 +25,10 @@ import { addStopCanopies } from './landmarks/stop-canopies.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
-import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=7';
+import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=8';
 import { createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS } from './landmarks/na-uc-colleges.js';
+import { centreBlocked } from './landmarks/na-centre.js';
+import { southStepsBlocked } from './landmarks/na-south.js';
 import { forecourtBlocked } from './landmarks/na-forecourt.js';
 import { naGroundsBlocked } from './landmarks/na-grounds.js';
 import { HARMONY_Y } from './landmarks/na-terrain.js';
@@ -35,8 +37,8 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=11';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=30';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=12';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=31';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -640,7 +642,12 @@ const northGround = (x,z) => waterfront ? .55*waterfront.harbourHeight(...sceneT
 // surfaces. Choose by position so a walker can cross the seam both ways.
 // The harbour districts use the same scale for vertical and horizontal
 // distances. Ease the eye height into the older campus promenade at the join.
+// The staff centre underpass is 2.7 survey metres high. Ease into the
+// same scale as the measured steps and guard rails before going under it.
+const [centreX,centreZ] = surveyToScene(487,1547);
 const walkEye = (x,z) => {
+  const margin = Math.max(Math.abs(x-centreX)-13, Math.abs(z-centreZ)-11);
+  if (margin < 8) return EYE*(.55+.45*THREE.MathUtils.smoothstep(margin,0,8));
   if (x>EXTENT.maxX || z>RIVER_NORTH) return .55*EYE;
   if (z>RIVER_NORTH-40) return EYE*(.55+.45*(RIVER_NORTH-z)/40);
   return EYE*(1-.45*THREE.MathUtils.clamp((EXTENT.minZ-z)/45,0,1));
@@ -2069,20 +2076,20 @@ function applyGuideTime(t) {
 
 function groundPose(x, z, from, to) {
   const feet = pathHeight(x, z, from, to);
-  if ((!surfaces.inPassage(x,z,feet) && solidWall(...sceneToSurvey(x, z), .22)) || nearWall(x, z, feet, feet + EYE)
-    || !surfaces.headroom(x, z, feet, feet + EYE)
+  if ((!surfaces.inPassage(x,z,feet) && solidWall(...sceneToSurvey(x, z), .22)) || nearWall(x, z, feet, feet + walkEye(x,z))
+    || !surfaces.headroom(x, z, feet, feet + walkEye(x,z))
     || Math.abs(surfaces.walk(x, z, feet) - feet) > .42) return false;
   // Face an open stretch of path so the first forward step leaves the door.
   const [u, v] = surveyToScene(...to);
   const length = Math.hypot(u - x, v - z);
   if (length < .01) return false;
-  const eye = new THREE.Vector3(x, feet + EYE, z);
+  const eye = new THREE.Vector3(x, feet + walkEye(x,z), z);
   const next = eye.clone();
   for (let d = .07; d <= .63; d += .07) {
     next.set(x + d * (u - x) / length, eye.y, z + d * (v - z) / length);
     if (!tryWalk(eye, next)) return false;
   }
-  const y = feet + EYE;
+  const y = feet + walkEye(x,z);
   return { pos: [x, y, z], look: [u, y, v], fov: 64 };
 }
 
@@ -2228,8 +2235,8 @@ function blocked(from, to, floor) {
     const feet = from.y - walkEye(from.x,from.z);
     if (Math.abs(floor - feet) > 0.42) return true;
     if (harbourWalk(to.x,to.z)) return false;
-    if (!surfaces.headroom(to.x, to.z, floor, floor + EYE)
-      || nearWall(to.x, to.z, floor, floor + EYE)) return true;
+    if (!surfaces.headroom(to.x, to.z, floor, floor + walkEye(to.x,to.z))
+      || nearWall(to.x, to.z, floor, floor + walkEye(to.x,to.z))) return true;
     // The authored concourse and lobby have real doorways inside roof rings.
     return !stationFloor(to.x, to.z) && !surfaces.inPassage(to.x,to.z,floor)
       && solidWall(...sceneToSurvey(to.x, to.z), .22);
@@ -2986,7 +2993,7 @@ async function boot() {
     ...extraClearance.filter(item => item.blocksWalks),
   ]);
   solidWall = (e,s,pad) => buildingWall(e,s,pad) ||
-    forecourtBlocked(e,s) ||
+    forecourtBlocked(e,s) || southStepsBlocked(e,s) ||
     (e > 370 && e < 580 && s > 1505 && s < 1610 && (naPavilionBlocked(e,s) || naGroundsBlocked(e,s)));
   const onRoad = roadSurfaceClearance(campusRoads);
   // Grade the stair approaches against the actual University Mall terrace.
@@ -3236,7 +3243,8 @@ async function boot() {
     runtime.route.getObjectByName('University Station'));
   const walls = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot, campusRailway.footbridge],
     new Set(runtime.route.userData.interchange.vehicles), surfaces.terrain);
-  nearWall = (x,z,feet,eye) => walls(x,z,feet,eye) || art.blocks(x,z,feet);
+  nearWall = (x,z,feet,eye) => walls(x,z,feet,eye) || art.blocks(x,z,feet)
+    || centreBlocked(...sceneToSurvey(x,z),feet);
 
   // Wave 12 Pass 3: all eight static outdoor layers share the route-only
   // visibility lifecycle. Consolidate them into one cross-root material pool

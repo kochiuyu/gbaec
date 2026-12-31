@@ -80,7 +80,7 @@ const entrances = {
   82: 'South steps facing the amphitheatre car park',
   83: 'Steps and ramp on the north side of the courtyard',
   84: 'From New Asia College bus stop, climb the broad steps and cross the courtyard. The ramp is left of the doors',
-  85: 'South steps from the New Asia road',
+  85: 'From the clock tower, cross the terrace and climb the two flights beside the round stair tower',
   86: 'West entrance facing the New Asia courtyard',
   87: 'South approach by the bend below Friendship Lodge. Check the entrance with the host',
   88: 'South frontage beside the hostel drive',
@@ -361,6 +361,9 @@ doors(55, 'Pond Crescent steps',
   ['55-north', 'Chung Chi Road side', 'Secondary doorway on the Chung Chi Road side. Check access', true]);
 doors(81, 'Low block · south',
   ['81-west', 'Low block · west', 'West approach to the low block']);
+doors(85, 'North · main stairs',
+  ['85-west', 'West · lower entrance', 'Follow the path from the parking bays under the footbridge to the lower door', true],
+  ['85-south', 'South · New Asia Circle', 'Climb the hillside steps from New Asia Circle to the south door', true]);
 doors(86, 'West · main footbridge',
   ['86-north', 'West · north footbridge', 'Narrow footbridge near the Pavilion of Harmony. Check hostel access', true]);
 doors(89, 'Cheng Ming Link',

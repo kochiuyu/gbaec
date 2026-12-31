@@ -663,9 +663,9 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     const bridge = chakSpans.has(link.id) || bridges.has(link.id) || collegeSpans.has(link.id) || link.kind === 'gallery';
     // The 101 steps between Residence Lane 2 and the upper road need both
     // road levels. Following the coarse hillside leaves a drop at the I-House turn.
-    // At New Asia Circle both southern flights need a flush road
+    // At New Asia Circle the southern stairs need a flush road
     // landing and the closer tread pitch used by the fitted stairways.
-    const newAsiaFlight = link.id === 230286876 || link.id === 333976465;
+    const newAsiaFlight = link.id === 333976465;
     const fitted = newAsiaFlight || link.id === 213506943 || link.id === 230131246 || link.approach || collegeSpans.has(link.id) || link.id === leeFlight || link.id === 742501025;
     // The short northern sidewalk is carried by the road bridge itself.
     if ((link.tunnel && !underpasses.has(link.id)) || existing.has(link.id) || (!stair && !bridge && link.bridge && link.id !== 721592500)) return;

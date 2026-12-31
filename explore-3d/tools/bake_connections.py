@@ -35,12 +35,12 @@ def bake(path, output):
     for way in osm.findall('way'):
         # Re-surveyed nodes are no longer coincident with the OSM points.
         # The hostel paths use their own walkable meshes in na-steps.js.
-        if way.get('id') in ('213511172', '230286884', '1568032424', '1021573536'):
+        if way.get('id') in ('213511172', '230286876', '230286884', '1568032424', '1021573536'):
             continue
-        # The amphitheatre carries the upper curve and the west end of
-        # the staff-centre walk. Keep its eastern continuation only.
+        # Only the crossing spans the lower approach. Its deck and
+        # steps are built in na-centre.js. Mark the span for directions.
         if way.get('id') == '230182605':
-            links.append(dict(id=230182605, kind='footway', nodes=[1606, 1607, 1608]))
+            links.append(dict(id=230182605, kind='footway', bridge='yes', nodes=[1608, 4425]))
             continue
         if way.get('id') == '213510395':
             links.append(dict(id=213510395, kind='footway', nodes=[4124, 1436, 1437, 773]))

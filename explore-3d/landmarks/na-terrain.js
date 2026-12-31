@@ -64,6 +64,19 @@ export function newAsiaTerrain(base, datum) {
       h = Math.min(h, s === 1545 ? 142.95 : s === 1550 ? 141.37 : 139.90);
     }
     if (e >= 405 && e <= 415 && s >= 1565 && s <= 1590) h = Math.min(h,143.41);
+    // The bare-earth raster fills the lower path with the top of the
+    // bridge. Cut the bank down to the lower path, retaining the higher
+    // walkway on its own slab. Keep the lawn level up to the terrace.
+    if (e>=415 && e<=470 && (s===1550 || s===1555)) h=Math.min(h,e===470 ? 142.72 : 143.39);
+    if (e>=475 && e<=525 && s===1530) h=Math.min(h,e===475 ? 139.94 : e===480 ? 139.8 : 139.60);
+    if (e>=475 && e<=525 && s>=1535 && s<=1545) {
+      h = e===475 ? (s===1545 ? 139.86 : 140.16) : 140.33;
+    }
+    if (e===475 && s>=1550 && s<=1565) h=s<=1555 ? 139.38 : 139.77;
+    if (e===480 && s>=1550 && s<=1565) h=Math.min(h,140.21);
+    if (e>=485 && e<=500 && s===1550) h=Math.min(h,140.6);
+    if (e>=485 && e<=500 && s===1555) h=Math.min(h,141.57);
+    if (e===530 && (s===1540 || s===1545)) h=Math.min(h,139.63);
     h = Math.min(h, stairCuts.get(e * 10000 + s) ?? Infinity);
     return y + ((h - datum) * SCALE - y) * t*t*(3-2*t);
   });

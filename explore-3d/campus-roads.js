@@ -363,10 +363,12 @@ const CHENG_MING_LINK = '43391397';
 const CHENG_MING_CIRCLE = '191906086';
 const CHENG_MING_CENTRE = [639.5, 1520.5];
 const NEW_ASIA_NORTH = '157735086';
+const NEW_ASIA_AISLE = '970266665';
+const NEW_ASIA_AISLE_JOIN = [500, 1521.8];
 const NEW_ASIA_SOUTH = '561427008';
 const CHENG_MING_SPUR = '135905417';
 const NEW_ASIA_TURNS = new Set([
-  NEW_ASIA_NORTH, NEW_ASIA_SOUTH, CHENG_MING_SPUR, CHENG_MING_LINK, CHENG_MING_CIRCLE, '135905416', '561810755', '970266664', '970266665',
+  NEW_ASIA_NORTH, NEW_ASIA_SOUTH, CHENG_MING_SPUR, CHENG_MING_LINK, CHENG_MING_CIRCLE, '135905416', '561810755', '970266664', NEW_ASIA_AISLE,
 ]);
 const MORNINGSIDE_DRIVE = '205165369';
 // The bundled line doubles back at the nose of the traffic island.
@@ -1681,11 +1683,14 @@ function fitCampusRoad(id, line) {
         CHENG_MING_CENTRE[1] + 6.36 * Math.sin(angle)];
     });
   }
+  // The parking aisle continues straight across the bend below Xuesi Hall.
+  if (id === NEW_ASIA_AISLE) return [NEW_ASIA_AISLE_JOIN, [440.1, 1521.8]];
   if (id === NEW_ASIA_NORTH) {
     return [line[0], [307, 1537], [307.2, 1514], [307.5, 1505], [307.5, 1498.9],
       [324, 1486], [353, 1479], line[5], [406, 1478], [416, 1479],
       [426, 1485], [443, 1497], line[8], [474, 1506], [489, 1506.5],
-      [496, 1514], line[10], [517, 1522],
+      [492.6, 1511.5], [493.5, 1517.2], [495.3, 1520.5], [497.8, 1521.8],
+      NEW_ASIA_AISLE_JOIN, [503, 1521.8], [517, 1521.8], [523, 1522.15],
       [528, 1524], [534, 1529], [536, 1538], ...line.slice(14)];
   }
   if (id === NEW_ASIA_SOUTH) {
@@ -3612,7 +3617,6 @@ const PARKING_ROWS = [
   ['135905416', 1, [291, 1550], [291, 1519], 5],
   ['157735086', -1, [307, 1552], [307, 1519], 5],
   // Ch’ien Mu Building
-  ['970266665', 1, [449, 1522], [486, 1520], 4.8],
   // United Crescent
   ['135193911', -1, [57, 1572], [57, 1609], 4.8],
   // Bethlehem Hall
@@ -3729,10 +3733,87 @@ function addParkingShelter({shelters, curb, columns}, dividers, depth, point) {
   }
 }
 
+// LandsD 7-NE-17C. The south row continues around the bend, interrupted
+// by the hatched underpass approach and the Staff Student Centre steps.
+// Interpolate the partly tree-covered western bays at the visible pitch.
+function buildNewAsiaParking({asphalt, white, yellow, skirt}, sections, terrain) {
+  const aisle = sections.find(s => s.way === NEW_ASIA_AISLE);
+  const main = sections.find(s => s.way === NEW_ASIA_NORTH && s.frames.some(f => f.e === NEW_ASIA_AISLE_JOIN[0]));
+  if (!aisle || !main) return;
+  const edge = ({samples,half}, side) => samples.map(({frame:f, h}) => ({
+    e:f.e + f.nx * side * half / SCALE, s:f.s + f.nz * side * half / SCALE, y:h.deck,
+  }));
+  for (const f of aisle.frames) f.parking = 3;
+  for (const f of main.frames) if (f.s >= 1517 && f.s < 1525 && f.e > 493 && f.e < 525) f.parking |= 2;
+  const north = edge(aisle, 1).reverse().filter(p => p.e <= 488);
+  const south = edge(aisle, -1).reverse().concat(edge(main, 1)
+    .filter(p => p.e > NEW_ASIA_AISLE_JOIN[0] && p.e < 524 && p.s > 1520 && p.s < 1527));
+
+  function apron(row, back, bays) {
+    if (row.length < 2) return;
+    const upper = row === north;
+    function point(e, t) {
+      const i = Math.max(1, row.findIndex(p => p.e >= e));
+      const a = row[i-1], b = row[i], u = (e-a.e)/(b.e-a.e);
+      const s = lerp(lerp(a.s,b.s,u), back(e), t);
+      const [x,z] = surveyToScene(e,s);
+      const front = lerp(a.y,b.y,u);
+      // Match the two lower landings at 140.10 and 139.75 mPD.
+      const rear = upper ? front - .06 : (Math.min(140.45, Math.max(139.75,
+        140.10 - (e-475.85)*.35/13.7)) - 12) * SCALE;
+      const bed = terrain(x,z);
+      const y = t ? Math.max(bed + .025, lerp(front,rear,t)) : front;
+      return {x,y,z,bed};
+    }
+    const top = (buffer, p) => buffer.vert(p.x, p.y + (buffer === asphalt ? 0 : .018), p.z, p.x*.1, p.z*.1);
+    const wall = (a,b) => {
+      const v = (p,y) => skirt.vert(p.x,y,p.z,0,0);
+      skirt.quad(v(a,a.y),v(b,b.y),v(b,b.bed-.12),v(a,a.bed-.12));
+    };
+    const cap = (buf,a,b,c,d) => {
+      const face = upper ? [a,d,c,b] : [a,b,c,d];
+      buf.quad(...face.map(p => top(buf,p)));
+    };
+    let prev;
+    for (const {e} of row) {
+      const line = [0,.25,.5,.75,1].map(t => point(e,t));
+      for (let i=1; i<line.length; i++) {
+        if (!prev || e === row.at(-1).e) wall(line[i-1],line[i]);
+        if (prev) cap(asphalt, prev[i-1],prev[i],line[i],line[i-1]);
+      }
+      if (prev) wall(prev.at(-1),line.at(-1));
+      prev = line;
+    }
+    function stripe(buffer, x0,t0,x1,t1, width=.1) {
+      const dx=x1-x0, dt=(t1-t0)*5, w=width/(2*Math.hypot(dx,dt));
+      const part = (x,t,sign) => point(x-dt*w*sign,t+dx*w*sign/5);
+      cap(buffer,part(x0,t0,-1),part(x0,t0,1),part(x1,t1,1),part(x1,t1,-1));
+    }
+    for (const [a,b,n] of bays) {
+      for (let j=0; j<=n; j++) {
+        const e = lerp(a,b,j/n);
+        stripe(white,e,.08,e,.97);
+        if (j<n) stripe(white,e,.96,lerp(a,b,(j+1)/n),.96);
+      }
+    }
+    if (!upper) {
+      for (const t of [.08,.52]) {
+        stripe(yellow,474.76,t,476.93,t+.44);
+        stripe(yellow,476.93,t,474.76,t+.44);
+      }
+      for (const t of [.08,.96]) stripe(yellow,474.7,t,477,t);
+    }
+  }
+  apron(north, () => 1513.55, [[442.2,486.6,18]]);
+  apron(south, e => 1529.36 + .64 * Math.max(0, Math.min(1,(485-e)/6)),
+    [[440.24,474.70,14], [477,486.97,4], [492.87,522.82,12]]);
+}
+
 // Share the actual road edge, including its grade, with the parking apron.
 // Keep a small grid across the slope so that paint follows the same faces
 // as the asphalt. All vertices join the existing road and marking batches.
 function buildParkingRows(buffers, sections, terrain) {
+  buildNewAsiaParking(buffers, sections, terrain);
   const { asphalt, white, skirt } = buffers;
   let fultonJoin;
   const researchEdges = [];
@@ -5439,7 +5520,7 @@ export function* createCampusRoadsSteps(THREE, options) {
       || (LAI_PING_LANES.has(id) && !LAI_PING_TURNS.has(id))
       || VILLAGE_BEND.has(id)
       || id === MEDICAL_DRIVE || id === PIER_SLIP || id === WEST_ARCADE || PARK_SERVICE.has(id) || id === '962850266' || id === '1481293106' || id === '1213043953' || id === '138220803'
-      || id === '936110793' || id === '135787437' || id === '135787429' || RESIDENCE_LANES.has(id) || id === CHU_DRIVE || id === STORES_LANE || id === ESTATES_DRIVE.id || id === CHENG_MING_SPUR || id === '970266664' || id === '970266665'
+      || id === '936110793' || id === '135787437' || id === '135787429' || RESIDENCE_LANES.has(id) || id === CHU_DRIVE || id === STORES_LANE || id === ESTATES_DRIVE.id || id === CHENG_MING_SPUR || id === '970266664'
       || id === MORNINGSIDE_DRIVE || id === POMMERENKE_BRIDGE || id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
       || id === STATION_WEST || INNOPORT_LANES.has(id)
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === HALL_FOUR_ENTRY.id
@@ -5539,12 +5620,12 @@ export function* createCampusRoadsSteps(THREE, options) {
     // staircase and a hostel wall. Use the fitted routes on this terrace.
     const [e,s] = line[0];
     if ((e === 573 && s === 1513) || (e === 594 && s === 1512) || (e === 536 && s === 1548)) continue;
-    // The paved quadrangle, lower aisles and tower approach have their
-    // own levels. Preserve the staff centre path beyond the upper ring.
+    // The college quadrangle and staff centre have surveyed levels.
+    // The garden path goes beneath the walk from the amphitheatre.
     if ((e === 393 && s === 1511) || (e === 321 && (s === 1559 || s === 1529))
-      || (e === 410 && s === 1553)) continue;
-    const trace = e === 390 && s === 1525 ? [[413,1553],line.at(-1)] : line;
-    const pieces = splitAtHero(dedupe(trace));
+      || (e === 410 && s === 1553) || (e === 390 && s === 1525)
+      || (e === 487 && s === 1531) || (e === 488 && s === 1538)) continue;
+    const pieces = splitAtHero(dedupe(line));
     for (const piece of pieces) {
       if (pathLength(piece) < 8) continue;
       rawWalks.push(piece);
@@ -5650,7 +5731,7 @@ export function* createCampusRoadsSteps(THREE, options) {
         half,
         sidewalk,
         markings: half > SINGLE_LANE_HALF && !ESTATE_DRIVES.has(roadIds[i]) && !LAI_PING_TURNS.has(roadIds[i])
-          && roadIds[i] !== PARKING_DRIVE && roadIds[i] !== PARKING_GATE,
+          && roadIds[i] !== PARKING_DRIVE && roadIds[i] !== PARKING_GATE && roadIds[i] !== NEW_ASIA_AISLE,
         divided: CHAK_DECKS.has(roadIds[i]) || SCIENCE_PARK_PAIR.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]),
         mainEntrance: roadIds[i] === MAIN_GATE_RAMP.id,
         gateApproach: roadIds[i] === CHUNG_CHI_SLIP || roadIds[i] === CHUNG_CHI_LOWER ? roadIds[i] : null,

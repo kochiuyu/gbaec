@@ -2406,7 +2406,7 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
   const bin = (x,z) => Math.round(x/5)*1024 + Math.round(z/5);
   function plantCrown(east, south, n, sizeClass, bank = false, infill = false) {
     if (nearNewAsiaSteps(east, south)) return;
-    if (east >= 536 && east <= 565 && (Math.abs(south-1528.6)<3 || Math.abs(south-1555)<3
+    if (east >= 536 && east <= 565 && (Math.abs(south-1528.6)<3 || Math.abs(south-1554)<4
       || (Math.abs(east-558)<3 && south>1528 && south<1555))) return;
     // The aerial infill bypasses normal occupancy checks. Reserve the
     // open stage, clock apron, pool and the individually placed crowns.
@@ -2414,6 +2414,8 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
       (east > 546 && east < 578 && south > 1506 && south < 1529) ||
       (east >= 310 && east <= 404 && south >= 1506 && south <= 1556) ||
       (east >= 358 && east <= 396 && south > 1556 && south < 1597) ||
+      (east >= 474 && east <= 482 && south >= 1608 && south <= 1627) ||
+      (east >= 450 && east <= 530 && south >= 1514 && south <= 1568) ||
       (east >= 380 && east <= 461 && south >= 1538 && south <= 1617) ||
       Math.hypot(east-526.37,south-1535.4) < 6.5 ||
       NA_TREES.some(([e,s,r]) => Math.hypot(east-e,south-s) < r+1.4)

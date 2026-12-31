@@ -24,7 +24,7 @@ def verify_ground_walk(page, press, mobile):
             if (distance > .171) throw Error('Missed step');
             state.yaw = Math.atan2(dx,dz);
             stepWalk(distance/3.4);
-            if (!(Math.hypot(x-p.x,z-p.z) < .001 && p.y >= surfaces.terrain(x,z)+1.619))
+            if (!(Math.hypot(x-p.x,z-p.z) < .001 && p.y >= surfaces.terrain(x,z)+walkEye(x,z)-.001))
               throw Error('Blocked or below terrain at ' + [x,z,p.x,p.y,p.z]);
             samples++;
           }
@@ -59,7 +59,7 @@ def verify_ground_walk(page, press, mobile):
             .map(([e,s]) => surveyToScene(e,s));
           for (const route of [approach, approach.slice().reverse()]) {
             const [x,z] = route[0];
-            p.set(x,surfaces.height(x,z)+1.62,z);
+            p.set(x,surfaces.height(x,z)+walkEye(x,z),z);
             for (let i=1; i<route.length; i++) {
               const [u,v] = route[i-1], [r,t] = route[i];
               const steps = Math.ceil(Math.hypot(r-u,t-v)/.08);
@@ -85,17 +85,20 @@ def verify_ground_walk(page, press, mobile):
 
           // Check both Exit B lanes, the refuge, service return, car park
           // and the last stretches from hillside pavements to entrances.
-          function follow(points, limit, lane = false) {
+          function follow(points, limit, lane = false, lowerPath = false) {
             for (const route of [points, points.slice().reverse()]) {
               const [x,z] = route[0];
-              p.set(x,surfaces.height(x,z)+1.62,z);
+              p.set(x,surfaces.height(x,z)+walkEye(x,z),z);
               for (let j=1; j<route.length; j++) {
                 const [u,v] = route[j-1], [r,s] = route[j];
                 const n = Math.ceil(Math.hypot(r-u,s-v)/.09);
                 for (let i=1; i<=n; i++) {
                   const x=u+(r-u)*i/n, z=v+(s-v)*i/n, y=p.y;
                   advance(x,z);
-                  if (Math.abs(p.y-y)>limit || Math.abs(p.y-surfaces.height(x,z)-1.62)>.04)
+                  // Check the lower entrance against its own walking face
+                  // when passing under the Staff Student Centre bridge.
+                  const expected = surfaces.height(x,z,Infinity,null,lowerPath ? 'bridge' : null);
+                  if (Math.abs(p.y-y)>limit || Math.abs(p.y-expected-walkEye(x,z))>.04)
                     throw Error('Uneven approach at '+[x,z,y,p.y]);
                   if (lane && !Number.isFinite(surfaces.height(x,z,Infinity,'campus-roads')))
                     throw Error('Unpaved approach at '+[x,z]);
@@ -299,10 +302,12 @@ def verify_ground_walk(page, press, mobile):
           }
           // The Daisy Li turn shares the foot of an angled stair. Check
           // both edges of the junction and the flights off New Asia Circle.
-          for (const way of [[1596,4064,4286],[1618,1619],[1845,1846],
+          for (const way of [[1596,4064,4286],[1845,1846],
                              [4062,4265],[773,1437,1436,access['place-Pavilion of Harmony']]]) {
             follow(way.map(i => surveyToScene(...nodes[i])),.12);
           }
+          follow([4437,4450,4451,4452,4453,4454,4455,4456,4457,4458]
+                 .map(i => surveyToScene(...nodes[i])),.12,false,true);
           // Carry the actual eye position through both directions at
           // every landing, including turns between different survey ways.
           for (const way of [
@@ -312,7 +317,7 @@ def verify_ground_walk(page, press, mobile):
             [2125,2126,1015], [1623,1624], // Shaw and upper residences
             [714,713,168], [713,1505,1506], // United College stairs
             [1187,1599,1598,1597,4064,4286], // Daisy Li
-            [776,1438,1439,4390,4285], [1439,4386,4365,4366], [4386,4387,4388,4389,4390], // Chih Hsing footbridges
+            [776,1438,1439,4390,4285], [1438,4387,4386,4365,4366], [1438,4388,4389,4390], // Chih Hsing footbridges
             [774,4368,4367,4365], [1437,4369,4367],
             [1437,...Array.from({ length:17 }, (_,i) => 4369+i)], // Grace Tien stairs
             [3830,3831,3832,3833,3834,3835,1163,1162], // I-House
@@ -336,7 +341,11 @@ def verify_ground_walk(page, press, mobile):
             [4402,1600,4060], [4059,4403,4404,4281], [4399,4403,4423,4414],
             [4364,4363,4414,4415,4416,4417,1601,1600],
             [4364,4418,4419,4420,4421,4422,3261,3262,3263,3264,3265,3266,4424,3267],
-            [1601,1602,1603,1604,1605,1606,3259,3260,3261], [1606,1607,1608],
+            [1601,1602,1603,1604,1605,1606,3259,3260,3261], // Staff Student Centre, both levels of the bridge
+            [1606,1607,1608,4425,4426,4427,4428,4429,4430,4431,4432,4433,4434],
+            [770,4436,4437,4438,4439,4440,4441,4442,4443,4444,4430,4431,4432,4433,4434],
+            [4441,4447,4448,4449,4427,4435,4433,4434], [4442,4445,4446,4361,775],
+            [1618,4459,4460,4461,1619,4273],
             [712,4362,4363,access['place-New Asia Amphitheatre']],
             [1799,1800,1805], [2754,2780], // Station D and Hyatt
             [2482,4002,4003], [63,4327,4328,437], // Chung Chi, Hui Yeung Shing stair
@@ -643,10 +652,10 @@ def verify_ground_walk(page, press, mobile):
           for(const key of doors){
             startOutsideBuilding(walkingStart(key));
             const origin=p.clone();
-            if(solidWall(...sceneToSurvey(p.x,p.z),.22) || nearWall(p.x,p.z,p.y-1.62,p.y))
+            if(solidWall(...sceneToSurvey(p.x,p.z),.22) || nearWall(p.x,p.z,p.y-walkEye(p.x,p.z),p.y))
               throw Error('Inside wall at '+key);
             for(let i=0;i<3;i++) stepWalk(.05);
-            if(Math.hypot(p.x-origin.x,p.z-origin.z)<.49 || p.y<surfaces.terrain(p.x,p.z)+1.619)
+            if(Math.hypot(p.x-origin.x,p.z-origin.z)<.49 || p.y<surfaces.terrain(p.x,p.z)+walkEye(p.x,p.z)-.001)
               throw Error('No clear exit at '+key);
           }
           // The place card starts facing out onto the lower deck. A half
@@ -717,7 +726,7 @@ def verify_ground_walk(page, press, mobile):
               frame();
               return Math.hypot(p.x-b.x+dx,p.z-b.z+dz)<.01 && Math.abs(p.y-b.y-1.62)<.35
                 && Math.sin(state.yaw)*dx + Math.cos(state.yaw)*dz < -.99
-                && !nearWall(p.x,p.z,p.y-1.62,p.y);
+                && !nearWall(p.x,p.z,p.y-walkEye(p.x,p.z),p.y);
             }""", j), (name, dest)
             press(f'#passage-card button:text-is("Lift to {name}")')
     press('[data-mode="orbit"]')

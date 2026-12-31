@@ -233,12 +233,12 @@ function terraceSteps(root,x,z,surfaces) {
 }
 
 function clock(g, ground, barrier) {
-  // The paved strip from the library ends beside the base, short of
-  // New Asia Circle. Carry it to the curved kerb at the local grade.
+  // Stop the apron before the clock court steps (150001311). On the
+  // road side it continues to the kerb, clear of the descending treads.
   // https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/15.jpg
   const points = [];
   for (let i = 0; i <= 9; i++) {
-    const x = i - 2.5, z = i < 8 ? 4.75 : i === 8 ? 4.1 : 3.55;
+    const x = i - 2.5, z = i < 6 ? 1.94 : i < 8 ? 4.75 : i === 8 ? 4.1 : 3.55;
     points.push(x,ground(x,-1.56)+.13,-1.56,x,ground(x,z)+.13,z);
   }
   const court = new THREE.BufferGeometry();

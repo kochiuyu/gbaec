@@ -22,8 +22,8 @@ export const NEW_ASIA_STAIR_WALK = [
 ];
 
 export const CHIH_HSING_RAMP_WALK = [
-  [557.76,1542.35], [559.57,1542.35], [559.57,1552.50],
-  [561.58,1552.50], [561.58,1555.28], [565.35,1555.28],
+  [544.11,1555.65], [545.20,1554.04], [560.40,1554.04],
+  [561.58,1555.28], [565.35,1555.28],
 ];
 
 export function nearNewAsiaSteps(e, s) {
@@ -114,8 +114,8 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
     for (const side of [0,1]) {
       const p = edges[i-1][side], q = edges[i][side];
       if (raised) {
-        // Low solid upstands with a short dark steel guard above. The
-        // infill spacing is indicative, taken from the mesh's rail texture.
+        // Grace Tien Hall.JPG shows a single rail on spaced uprights.
+        // The mesh gives the overall height, the spacing is approximate.
         const width = side ? .215 : .244;
         const offset = normals[i-1].clone().multiplyScalar((side ? 1 : -1)*width/2);
         const centre = p.clone().lerp(q,.5).add(offset);
@@ -128,10 +128,10 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
         tube(shifted(p,-.04),shifted(p,1.06),.032);
         tube(shifted(p,.83),shifted(start,.83),.024);
         tube(shifted(start,.83),shifted(end,.83),.024);
-        const bars = Math.ceil(length/.19);
+        const bars = Math.ceil(length/1.45);
         for (let j=0; j<=bars; j++) {
           const v = start.clone().lerp(end,j/bars);
-          tube(shifted(v,.58),shifted(v,.83),j%9 ? .012 : .024);
+          tube(shifted(v,.58),shifted(v,.83),.022);
         }
         continue;
       }
@@ -155,35 +155,34 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
   }
   // Chih Hsing Hall. The two bridges cross the lowered garden separately
   // on LandsD sheet 7-NE-17C. The south doorway photo shows six risers,
-  // with a longer handrailed ramp on the left. Its bend and the north
-  // riser count are inferred from the available rise and frontage.
+  // with the long straight ramp on the left. The smaller north flight
+  // has an estimated five risers based on the available rise.
   const hostel = [], brick = [];
   const point = (x,z,y) => new THREE.Vector3(x,y,z);
-  const rail = (p,q) => {
-    for (const h of [.54,1.02]) tube(shifted(p,h),shifted(q,h),.027);
-    const n = Math.ceil(p.distanceTo(q)/1.5);
+  const rail = (p,q,heights=[.54,1.02],n=Math.ceil(p.distanceTo(q)/1.5)) => {
+    for (const h of heights) tube(shifted(p,h),shifted(q,h),.024);
     for (let j=0; j<=n; j++) {
       const post = p.clone().lerp(q,j/n);
-      tube(shifted(post,-.04),shifted(post,1.04),.035);
+      tube(shifted(post,-.04),shifted(post,heights.at(-1)),.024);
     }
   };
   // Each slab shares its end section with the next. Keep the garden
   // visible below the two bridges, and retain the cut along the path.
-  function slab(list,a,b,c,d,bridge=false) {
+  function slab(list,a,b,c,d,depth=0) {
     quad(list,a,b,c,d);
-    const base = p => fixed(p,bridge ? p.y-.26 : Math.min(p.y-.18,ground(p)-.35));
+    const base = p => fixed(p,depth ? p.y-depth : Math.min(p.y-.18,ground(p)-.35));
     for (const [p,q] of [[a,b],[b,c],[c,d],[d,a]]) {
       quad(stone,q,p,base(p),base(q));
     }
-    if (bridge) quad(stone,base(d),base(c),base(b),base(a));
+    if (depth) quad(stone,base(d),base(c),base(b),base(a));
   }
-  const east = (list,x0,x1,z0,z1,h0,h1=h0,bridge=false) =>
-    slab(list,point(x0,z0,h0),point(x0,z1,h0),point(x1,z1,h1),point(x1,z0,h1),bridge);
+  const east = (list,x0,x1,z0,z1,h0,h1=h0,depth=0) =>
+    slab(list,point(x0,z0,h0),point(x0,z1,h0),point(x1,z1,h1),point(x1,z0,h1),depth);
   const south = (list,x0,x1,z0,z1,h0,h1=h0) =>
     slab(list,point(x0,z0,h0),point(x0,z1,h1),point(x1,z1,h1),point(x1,z0,h0));
 
   // A red paved court at the pavilion, two paths to New Asia Circle
-  // and a continuous lower walk at the foot of both stairs.
+  // and a lower walk beside the ramp to the north bridge.
   const west = 556.75, foot = 558.75, north = 140.48, main = 140.26, sill = 141.28;
   // Follow the red forecourt's south lip, which is skew to the hall.
   // Recess the common edge by a centimetre so the two surfaces meet
@@ -200,13 +199,17 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
   south(hostel,west,foot,1530.12,1533.535,140.56,north);
   south(hostel,west,foot,1533.535,1535.5,north);
   south(hostel,west,foot,1535.5,1542.35,north,140.43);
-  south(hostel,west,foot,1542.35,1553.27,140.43,main);
-  south(hostel,west,foot,1553.27,1557.29,main);
-  east(hostel,538.55,544.11,1552.7,1555.94,139.67,139.96);
-  slab(hostel,point(544.11,1552.7,139.96),point(544.11,1555.94,139.96),
-    point(west,1557.29,main),point(west,1553.27,main));
+  // The photo from 2016 shows the handrail starting out in front of
+  // the steps. LandsD 150001123 and 150001231 run parallel to each other.
+  const start = 545.2, end = 560.4, low = 140, left = 1553.27, split = 1554.81;
+  south(hostel,west,foot,1542.35,1551.31,140.43,140.38);
+  south(hostel,west,foot,1551.31,left,140.38);
+  east(hostel,start,west,1551.31,left,low,140.38);
+  east(hostel,538.55,543,1552.7,1555.94,139.67,low);
+  east(hostel,543,start,1551.31,1557.29,low);
+  east(hostel,start,foot,split,1557.29,low,main);
 
-  function bridge(z0,z1,level,count,end,wall) {
+  function flight(z0,z1,level,count) {
     const dx = (end-foot)/count, dh = (sill-level)/count;
     for (let i=0; i<count; i++) {
       const x = foot+i*dx, y = level+(i+1)*dh;
@@ -214,32 +217,28 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
       const h = y+.004;
       quad(noses,point(x,z0,h),point(x,z1,h),point(x+.045,z1,h),point(x+.045,z0,h));
     }
-    east(hostel,end,wall,z0,z1,sill,sill,true);
-    for (const z of [z0,z1]) {
-      // Guard the high ramp edge, leaving its upper turn unobstructed.
-      const byRamp = z === 1553.27;
-      rail(point(foot,z,byRamp ? sill : level),point(end,z,sill));
-      rail(point(byRamp ? 562.4 : end,z,sill),point(wall,z,sill));
+  }
+  // B396903132001063A0. Solid depths are 0.66 and 0.68 m respectively.
+  flight(1533.535,1534.925,north,5);
+  east(hostel,end,564,1533.535,1534.925,sill,sill,.66);
+  for (const z of [1533.535,1534.925]) {
+    rail(point(foot,z,north),point(end,z,sill));
+    rail(point(end,z,sill),point(564,z,sill));
+  }
+  flight(split,1557.29,main,6);
+  east(hostel,start,end,left,split,low,sill);
+  east(hostel,end,566,left,1557.29,sill,sill,.68);
+  // Single rails on the lower ramp, with denser guarding over the drop.
+  // End the divider at the top so both approaches share the level deck.
+  for (const z of [left,split]) rail(point(start,z,low),point(end,z,sill),[.94],10);
+  rail(point(foot,1557.29,main),point(end,1557.29,sill),[.94]);
+  for (const z of [left,1557.29]) {
+    rail(point(end,z,sill),point(566,z,sill),[.14,1.02]);
+    for (let j=1; j<40; j++) {
+      const p = point(end+(566-end)*j/40,z,sill);
+      tube(shifted(p,.14),shifted(p,1.02),.012);
     }
   }
-  bridge(1533.535,1534.925,north,5,560.4,564);
-  bridge(1553.27,1557.29,main,6,560.7,566);
-
-  // Ramp up the northern edge of the main entrance. Level landings
-  // leave room to turn at both ends without crossing a handrail.
-  const bend = 1551.73, start = 1543.17, low = 140.43;
-  south(hostel,foot,560.39,1541.53,start,low);
-  south(hostel,foot,560.39,start,bend,low,sill);
-  south(hostel,foot,560.39,bend,1553.27,sill);
-  east(hostel,560.39,562.4,bend,1553.27,sill);
-  for (const e of [foot,560.39]) {
-    rail(point(e,start,low),point(e,bend,sill));
-    if (e===foot) rail(point(e,bend,sill),point(e,1553.27,sill));
-    else rail(point(e,1541.53,low),point(e,start,low));
-  }
-  rail(point(foot,1541.53,low),point(560.39,1541.53,low));
-  rail(point(560.39,bend,sill),point(562.4,bend,sill));
-  rail(point(562.4,bend,sill),point(562.4,1553.27,sill));
   finish('chih-hsing-entries',hostel,0xd2cabc).userData.walkDeck = 'terrace';
   finish('chih-hsing-court',brick,0x9f5643).userData.walkDeck = 'terrace';
   finish('harmony-treads',top,0xcac3b3).userData.walkDeck = 'terrace';
