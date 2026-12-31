@@ -458,7 +458,8 @@ crossings, uphill pavement and pool approach.
 ### Chung Chi College stream and Little Bridge
 
 Open `?view=chung-chi-stream` to look upstream from Little Bridge
-(小橋流水) in Ground view. The wooded hollow is between Chung Chi
+(小橋流水) in Ground view. Open `?view=chung-chi-pond` to start below
+the three lawn flights by Orchid Lodge. The wooded hollow is between Chung Chi
 College Chapel and Staff Quarters A, downhill from the President Chi-Tung
 Yung Memorial Building. The essay 「未圓湖畔訪三雕」 in the
 [Chung Chi College anniversary volume, p. 74](https://www.ccc.cuhk.edu.hk/attachment/upload/files/publication/ChungChi_60Book.pdf#page=75)
@@ -484,8 +485,13 @@ the outlet into Lake Ad Excellentiam. The pond is north of the Staff Club.
   strip rises about 0.75 m. The model rises 0.92 m over that distance
   and the arch stands 0.575 m above its chord at midspan. The north end
   is under trees. The 1.42 m rail spacing, 0.10 m kerb and pipe centres
-  0.51 and 0.97 m above the walk are photo fits. The lower and upper
-  pipe diameters are estimated at 60 and 90 mm respectively.
+  0.45 and 0.97 m above the walk are photo fits. In the
+  [north approach](https://www.flickr.com/photos/cyalex/9109287456)
+  photo (640 × 424), both red bands have a median vertical thickness
+  of five pixels between columns 310 and 361, with centres about
+  39–40 pixels apart. The model uses similar pipe diameters of 72 and
+  80 mm. The photo supports their proportions but provides no scale
+  for a precise diameter.
 * Looking [upstream](https://www.google.com/maps/@22.4165437,114.2069602,0a,73.7y,265h,66t/data=!3m4!1e1!3m2!1sCCrCkfeXm7Ylzytx7Kql1Q!2e0)
   and [down from the north bank](https://www.google.com/maps/@22.416565,114.2069602,0a,73.7y,275h,56t/data=!3m4!1e1!3m2!1spILtDzYE747GtZZTBMv2mQ!2e0)
   shows the shallow pool, straight lower lip, the pale guard on the
@@ -497,16 +503,20 @@ the outlet into Lake Ad Excellentiam. The pond is north of the Staff Club.
   [close-up of the sill](https://www.flickr.com/photos/johnchanmk2/7426289880)
   and [second angle](https://www.flickr.com/photos/agnesleung/16329996351)
   show the split slab on the left and wedges below the falling water.
-  The central notch concentrates the model flow. Stone outlines, the
-  drain opening and the division of the drop between falls are estimates.
+  The [closer view of the rock apron](https://www.flickr.com/photos/johnchanmk2/7426289644)
+  shows two streams separated over the crest, a diagonal fracture on
+  the left, dark wedges in the flow and a mossy block on the right.
+  The model seats the stones in the bed and carries the shoulders of
+  the side arch into the pool. Individual stone outlines, the drain
+  opening and the division of the drop between falls are estimates.
 * The two terrain epochs support about 2 m of fall between E200 and
   E239, then 1.7–1.9 m of bed relief over E242–250. The model drops
   1.89 m and 2.03 m respectively. The upstream levels use a local offset
   of about 19 m to meet the existing arch and campus paths. The canopy
   in the 3D mesh reaches 39–46 mPD over the north approach and falls
   away over the south end of the deck. Individual trunks are inferred.
-  Compare the [north approach](https://www.flickr.com/photos/cyalex/9109287456)
-  and [view down to the shelf](https://www.google.com/maps/@22.4165161,114.2069588,0a,73.7y,304h,47t/data=!3m4!1e1!3m2!1srdzvh4pWFY4hXT8OYl-ljw!2e0).
+  Compare the north approach above with the
+  [view down to the shelf](https://www.google.com/maps/@22.4165161,114.2069588,0a,73.7y,304h,47t/data=!3m4!1e1!3m2!1srdzvh4pWFY4hXT8OYl-ljw!2e0).
   The model uses chain attachments at 0.46 and 0.91 m, and 48 mm pipes
   at 0.43 and 0.91 m over the shelf. These are visual estimates.
 * The views [from the Staff Club](https://www.google.com/maps/@22.4161555,114.2075568,0a,73.7y,71h,80t/data=!3m4!1e1!3m2!1sfPwsFBttp2dr1V0YTvtlYA!2e0)
@@ -516,16 +526,54 @@ the outlet into Lake Ad Excellentiam. The pond is north of the Staff Club.
   behind the bin. The model fits 22 panels along the pavement, a 0.15 m
   sill and a top centre height of 1.14 m. On the flight the two 50 mm
   pipes have centre heights of 0.49 and 0.93 m. The upper pipe looks
-  roughly four fifths as high as the road guard. Perspective and trees
-  obscure the exact dimensions and counts.
-* From the Staff Club lawn, follow Lands Department pedestrian links
-  150007559, 150007498, 150007229, 150007307, 150006813 and 150006789.
-  The two links classed as staircases have drops of 0.90 and 1.87 m.
-  The model fits six and twelve risers plus a final 0.16 m drop at the
-  turn. The [view across the hedge](https://www.google.com/maps/@22.4158904,114.2083013,0a,73.7y,259h,86t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDaxevgtwE!2e10)
-  does not resolve individual treads. Link 150006789 follows a sloping
-  path to 8.21 mPD at the shelter. It gives no evidence for a separate
-  flight beside the platform.
+  roughly four fifths as high as the road guard. The
+  [reverse angle from Chung Chi Road](https://www.google.com/maps/@22.4164443,114.2078689,0a,73.7y,178h,61t/data=!3m4!1e1!3m2!1swaDLx4uot5TqJwxN0NIhzw!2e0)
+  shows a separate short guard at the kerb opposite the blue bin.
+  It has three open bays, four posts and rounded ends. The model uses
+  0.46 and 0.92 m tube centres. All these dimensions are estimates.
+
+#### Stair checks around the water-lily pond
+
+Lands Department pedestrian links locate the stairs and paths. The
+0.5 m terrain and surface grids help estimate relative heights. Neither
+the network nor the repeated basemap stair symbols give counts.
+
+* **From Chung Chi Road.** OpenStreetMap way 230397276 combines stair
+  290023029 (24.38 to 23.18 mPD), sloping path 150006779 and stair
+  150007544 (21.59 to 14.50 mPD). The last flight opens onto path
+  150006834. The first drop is modelled as eight 0.15 m risers after
+  the full width of the street pavement clears the stair. The first
+  riser is displaced east from the mapped start because the model road
+  and pavement cover part of the link. The slope between flights
+  blends the campus road level into the local pond datum.
+* **Lower stair.** On the 3D Visualisation Map, sheet 7-NE-22A,
+  tile `+263_+205`, measure southeast from E363.68 S2080.36 along
+  150007544. Twelve dark bands are visible between 13.58 and 16.85 m,
+  spaced about 0.30 m apart. The two light edges are about 1.3 m apart.
+  The model repeats that spacing at the foot. The two terrain epochs
+  put the largest drop in the first six metres. The full count of 44
+  risers and positions of the two breaks are fits to the 7.09 m fall.
+* **From Orchid Lodge.** Links 150007559 and 150007498 meet 150007229.
+  The [wide view](https://www.google.com/maps/@22.4156897,114.2079782,0a,73.7y,354h,59t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIC4u9bMLQ!2e10)
+  shows the stair climbing east beside two catchpits. The
+  [first flight](https://www.google.com/maps/@22.4156897,114.2079782,0a,21.2y,7h,72t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIC4u9bMLQ!2e10),
+  [middle flight](https://www.google.com/maps/@22.4156897,114.2079782,0a,21.2y,17h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIC4u9bMLQ!2e10)
+  and [upper return](https://www.google.com/maps/@22.4156897,114.2079782,0a,21.2y,30h,80t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIC4u9bMLQ!2e10)
+  suggest 6, 8 and 8 risers. The paired pale tubes flatten over both
+  landings. The upper flight is partly foreshortened. The model uses
+  1.28 m between rail axes, centres at 0.49 and 0.93 m, and rounded ends.
+  Both terrain grids rise from about 11.8 to 14.7 mPD, and the exposed
+  strip in 3D tile `+263_+204` also rises east. This agrees with the
+  photos and reverses the 13.90 to 13.00 mPD link profile.
+* **Across the lawn.** Path 150007307 is nearly level. On link 150006813
+  the [view across the hedge](https://www.google.com/maps/@22.4158904,114.2083013,0a,73.7y,259h,86t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDaxevgtwE!2e10)
+  leaves the steps obscured. In both terrain surveys the first 0.8 m
+  are level, followed by a drop from 14.44 to 9.69 mPD. Exposed surface
+  returns along the descent agree with this slope. The model fits 30
+  risers to this 4.75 m drop in place of the network's 1.87 m drop.
+  The estimated rails follow the upper edges of the treads. Path
+  150006789 descends gently, then levels off at the shelter. Neither
+  terrain survey supports an isolated final step by the turn.
 * The [Lands Department 3D-BIT00 terrain](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306559892_42396)
   on sheet 7-NE-22A, object T39000306000106E1Z, gives 8.20 mPD at all
   four platform corners. In local east/south metres these are
@@ -545,9 +593,11 @@ level near 6.9 m above Hong Kong Principal Datum. Water and trees make
 the returns unreliable elsewhere. Both epochs place the eastern bed
 near 5.44 mPD in a patch around E369–377, S2115–2126. There is no mapped
 dividing wall or confirmed lower waterline, so the model has a deeper
-eastern bed under the same surface. Near E363.4 S2113 the two surface
-models agree on a small raised patch around 8.11 mPD. Its material cannot
-be identified. The stones and vegetation there are illustrative.
+eastern bed under the same surface. At E363.35 S2113.17 the surface
+models give 8.12 and 8.13 mPD. Nearby returns at E362.85 S2113.67
+(8.49 and 8.45 mPD) and E364.35 S2114.67 (8.58 and 8.59 mPD)
+confirm a raised patch. The data do not identify the material.
+The stones and vegetation there are illustrative.
 
 Local model heights differ from mPD. The model adds 10.25 m to the pond,
 platform and lawn profile to meet the existing ground at the Staff Club.
@@ -557,7 +607,8 @@ The terrain and photos cannot establish water depth or today's stage.
 Run `node tools/verify_chung_chi_stream.mjs` to check the water mesh,
 shoreline, road, arch and pond walk. The browser movement suite follows
 both bends onto Little Bridge, the stair opening at Chung Chi Road and
-the route from the lawn to the shelter on three lines in both directions.
+the route from the lawn to the shelter. It checks the centre and two
+offsets on each side of the pond paths in both directions.
 
 ### Woodland
 

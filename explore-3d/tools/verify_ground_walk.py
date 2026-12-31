@@ -312,7 +312,9 @@ def verify_ground_walk(page, press, mobile):
             [375.92,2146.27],[377.31,2146.64],[377.39,2146.01],[378.31,2136.71],[378.34,2136.3],
             [359.56,2132.33],[357.01,2127.14],[356.18,2125.75],[355.22,2122.04],
             [353.195,2119.355],[353.36,2118.25]];
-          for (const d of [-.32,0,.32]) follow(project(offset(pondWalk,d)),.12);
+          for (const [x,z] of project(pondWalk))
+            if (Math.abs(walkEye(x,z)/.55-1.62)>.001) throw Error('Pond eye height '+[x,z]);
+          for (const d of [-.42,-.32,0,.32,.42]) follow(project(offset(pondWalk,d)),.12);
           for (const [e,s] of [[251.19,2062.5],[252.61,2062.5],[251.19,2072.5],[252.61,2072.5],
             [347.52,2086.44],[248.02,2065.95],[353.475,2117.17]]) {
             const [x,z]=surveyToScene(e,s), feet=surfaces.height(x,z);
@@ -326,7 +328,28 @@ def verify_ground_walk(page, press, mobile):
           // The diagonal landing has to clear the pavement even at
           // its north edge. A centreline-only walk misses the drop.
           const pondSteps=[...museumRun(230397276),...museumRun(230397275).slice(1)];
-          for (const d of [-.6,-.32,0,.32,.6]) follow(project(offset(pondSteps,d)),.15);
+          for (const d of [-.42,-.32,0,.32,.42]) follow(project(offset(pondSteps,d)),.11);
+          // The kerb is wider than the 1.30 m between the lower rails.
+          const pondCrossing=[...pondSteps.slice(0,2),[347.5,2085.41]];
+          for (const d of [-.6,.6]) follow(project(offset(pondCrossing,d)),.15);
+          // Stay between the three roadside bays and the blue bin.
+          follow(project([[347.7,2083.45],[348.9,2082.4],[350.74,2080.62]]),.12);
+          // Separate both stair links from the intervening sloping path.
+          // The final twelve exposed nosings are spaced about 30 cm apart.
+          for (const [i,expected] of [[1,8],[2,44]]) {
+            const [[e,s],[u,v]]=pondSteps.slice(i,i+2);
+            const length=Math.hypot(u-e,v-s),nosings=[];
+            let previous;
+            for (let d=0;d<length;d+=.025) {
+              const x=e+(u-e)*d/length,z=s+(v-s)*d/length;
+              const y=surfaces.height(...surveyToScene(x,z))/.55;
+              if (previous-y>.10) nosings.push(d);
+              previous=y;
+            }
+            if (nosings.length!==expected) throw Error('Pond stair risers '+[i,nosings.length]);
+            if (i===2) for (let k=nosings.length-11;k<nosings.length;k++)
+              if (Math.abs(nosings[k]-nosings[k-1]-.30)>.035) throw Error('Pond stair pitch '+k);
+          }
 
           // The fork is shared by the brick approach, both stair flights
           // and Alumni Trail. Walk the actual graph bends in both directions.

@@ -505,6 +505,15 @@ const CAMPUS_WAYPOINTS = [
     walk: { pos: [-211.48,19.30,-204.375], look: [-215.55,16.77,-206.13], fov: 66, onDeck: true },
   },
   {
+    id: 'chung-chi-pond',
+    kicker: 'Campus',
+    title: 'Chung Chi water-lily pond',
+    help: 'Climb the three short flights to the lawn. Follow the path across the lawn and turn left down the steps to the pond.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-143,30,-146], look: [-152,6,-166], fov: 53 },
+    walk: { pos: [-156.552,6.33,-158.0925], look: [-152.14,6.91,-159.97], fov: 66, onDeck: true },
+  },
+  {
     id: 'alumni-steps',
     kicker: 'Campus',
     title: 'Alumni Trail steps',
@@ -733,7 +742,9 @@ const walkEye = (x,z) => {
     Math.max(2*(libraryX-x-39), x-libraryX-45, Math.abs(z-libraryZ)-28),
     // The wooded stairs and their handrails use survey metres too.
     Math.max(Math.abs(x-alumniX)-16, Math.abs(z-alumniZ)-20),
-    Math.max(Math.abs(x-valleyX)-45, Math.abs(z-valleyZ)-31),
+    // Keep the full lawn approach inside the survey-scale eye region,
+    // including the low turning point beside the catchpit.
+    Math.max(Math.abs(x-valleyX)-45, valleyZ-z-31, z-valleyZ-33.5),
     Math.max(Math.abs(x-poolStairX)-4, Math.abs(z-poolStairZ)-8),
     Math.max(Math.abs(x-centreX)-13, Math.abs(z-centreZ)-11),
     Math.max(Math.abs(x-humanitiesX)-37, Math.abs(z-humanitiesZ)-12));
