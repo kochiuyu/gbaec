@@ -4,6 +4,7 @@
  * Applied on top of campus.js so landmark modules can stay untouched.
  */
 import * as THREE from 'three';
+import { EL_FUTURO } from './red-bridge.js';
 import { nearNewAsiaSteps } from './landmarks/na-steps.js';
 import { addCampusRocks, onRockFace } from './campus-rocks.js?banks=2';
 import slopeCover from './data/cuhk-slope-cover.json' with { type: 'json' };
@@ -2405,6 +2406,9 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
   const cover = [];
   const bin = (x,z) => Math.round(x/5)*1024 + Math.round(z/5);
   function plantCrown(east, south, n, sizeClass, bank = false, infill = false) {
+    // Precomputed hillside crowns bypass onRoad. Keep their bases and
+    // branches out of the excavated ramp and B2 loading spaces.
+    if (infill && EL_FUTURO.covers(east,south,2.5 + sizeClass*1.05)) return;
     if (nearNewAsiaSteps(east, south)) return;
     if (east >= 536 && east <= 565 && (Math.abs(south-1528.6)<3 || Math.abs(south-1554)<4
       || (Math.abs(east-558)<3 && south>1528 && south<1555))) return;

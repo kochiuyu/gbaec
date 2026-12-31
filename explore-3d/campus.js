@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { newAsiaTerrain, newAsiaLoopBank } from './landmarks/na-terrain.js';
-import { redBridgeBank } from './red-bridge.js';
+import { EL_FUTURO, redBridgeBank } from './red-bridge.js';
 import { stationBank } from './ma-liu-shui.js';
 import { receivingHill, terrainPatch, triangleHeight } from './receiving-hill.js?terrace=1';
 import { SILICON_BASE, SILICON_COURTS, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
@@ -1827,7 +1827,10 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const solidFootprints = [];
   let kept = 0;
   let skipped = 0;
-  (data.buildings || []).forEach((b, index) => {
+  const shells = [...(data.buildings || [])];
+  const secondTower = { r: EL_FUTURO.west, h: EL_FUTURO.height / SCALE };
+  if (shells[EL_FUTURO.index]) shells.push(secondTower);
+  shells.forEach((b, index) => {
     if (!b.r || b.r.length < 3) return;
     if (isParkingRoof(index) || isDuplicateCampusShell(data.buildings, index) || buildingExcluded(b.r, index, lakeRing)) {
       skipped += 1;
@@ -1835,7 +1838,11 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     }
     kept += 1;
     const podium = index === SILICON_PODIUM;
-    const overDrive = podium || GREENWOOD_TOWERS.includes(index);
+    // The B2 loading aisle passes below Tower 1 and the service ramp
+    // climbs below Tower 2. Ground view collides with the pier and
+    // retaining wall contours instead of the upper apartment shells.
+    const aboveGarage = index === EL_FUTURO.index || b === secondTower;
+    const overDrive = aboveGarage || podium || GREENWOOD_TOWERS.includes(index);
     if (!overDrive) solidFootprints.push(b.r);
     const e = b.r.reduce((s, p) => s + p[0], 0) / b.r.length;
     const s = b.r.reduce((s0, p) => s0 + p[1], 0) / b.r.length;
@@ -1843,8 +1850,8 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     // roof elevations and start the upper shells at a common soffit,
     // about 5.8 m above the road in this model.
     const ground = sampler.sceneHeight(e, s, flatten);
-    const y = overDrive ? 3.35 : ground;
-    const height = Math.max(3.2, b.h * SCALE - (y - ground));
+    const y = aboveGarage ? EL_FUTURO.base : overDrive ? 3.35 : ground;
+    const height = aboveGarage ? EL_FUTURO.height : Math.max(3.2, b.h * SCALE - (y - ground));
     const style = buildingStyle(index, b.h, e, s, b.n || b.name);
     const floors = Math.max(1, Math.round((overDrive ? height / SCALE : b.h) / 3.35));
     const storeyH = height / floors;

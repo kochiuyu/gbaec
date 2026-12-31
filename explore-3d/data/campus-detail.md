@@ -157,6 +157,48 @@ The [Lai Ping Road approach](https://commons.wikimedia.org/wiki/File:Lai_Ping_Ro
 shows the cut bank, vegetation and roadside rail. The positions of
 individual plants and canopy supports are estimates.
 
+#### Hung Kiu Lane bridge and parking
+
+The [fork aerial](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856945/457280.png)
+and the photo mesh on 7-NE-22C-14 show flared rails around one unmarked
+deck. The straight part is about 10 metres wide. At HK1980 grid
+839581.75 E, 830180.25 N, the 2020 CEDD
+[surface](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22C%28e839n830%2Ce839n830%29.zip)
+and [terrain](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22C%28e839n830%2Ce839n830%29.zip)
+rasters give 28.53 and 24.42 mPD. This difference includes the structure.
+The model follows the Lands Department deck at about 28.9 mPD.
+The rail height of about a metre comes from the edge returns.
+
+The western solar roof spans about 25 by 5 metres. The photo mesh puts
+its top at 36.8–37.0 mPD and the parking floor near 34.5 mPD. Ten spaces
+at 2.5 m intervals are an estimate under the opaque roof. The marked
+spaces and supports share a baseline. The [lower turning court](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856946/457281.png)
+has cars in photo texture B395963014502062A0_002 but no clearly visible
+bay dividers. The sill at No. 3 follows the road gradient up to the
+closed gate in B395693014501062A0_003.
+
+#### EL FUTURO, 18 Lai Ping Road
+
+The [Lands Department aerial](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856941/457280.png)
+shows the exposed approach. The photo textures on B393863018802062A0
+and the developer’s [layout plan](https://www.el-futuro.com.hk/apartment/master-plan-layout.html)
+locate the two openings below the pool terrace. The
+[parking plans on pages 60–61](https://www.el-futuro.com.hk/residential-property/ELFUTURO/brochure/ELFUTURO_br_en_2026122811363522.pdf#page=33)
+place the residential and visitor spaces in B1 and B2. The model
+includes the B2 approach, two 11 × 3.5 m loading bays and a 12 × 5 m
+refuse vehicle bay. It omits the deeper parking rows. Placement within
+the covered area is approximate to about a metre.
+
+The [sections on pages 95–105](https://www.el-futuro.com.hk/residential-property/ELFUTURO/brochure/ELFUTURO_br_en_2026122811363623.pdf#page=1)
+and 7-NE-22C-13 distinguish the driveway at about 62.2 mPD from the
+upper court near 71.2 mPD. The emergency access bends around the portal
+pier before climbing. The ramp grade, wall returns and transition back
+to the older terrain near Yung Ping Path are approximate. Ground view
+allows inspection of these private approaches without routing pedestrians
+through the estate.
+
+#### Western hillside estates
+
 The terrace fronts, garden divisions and two visible pools at Le Cap
 follow the [August 2023 oblique](https://commons.wikimedia.org/wiki/File:2023年8月-新九肚.jpg).
 Tiles 7-NE-21B-3/4/18/19 show the contrast between the white villas,

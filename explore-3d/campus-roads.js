@@ -400,7 +400,7 @@ const MOORE_TURN = [488.3, 2072.2];
 // Residential service drives have tighter clearances than the main
 // roads. Half widths in survey metres, keeping the full wall setback.
 const ESTATE_DRIVES = new Map([
-  ['157658087', 2.7], ['1361374672', 2],
+  ['157658087', 2.7], ['1361374672', 2], ['1185438246', 2.9], ['1185438245', 3.1],
   ['599638043', 2.6], ['655057312', 2.6], ['688206553', 1.95],
   ['723796952', 1.95], ['751038766', 2.3], ['751038769', 1.95],
 ]);
@@ -755,6 +755,10 @@ const SILICON_ROADS = new Set([SILICON_DRIVE, SILICON_SPUR]);
 function fitCampusRoad(id, line) {
   if (id === '157658087') return RED_BRIDGE_PATHS[0];
   if (id === '1361374672') return RED_BRIDGE_PATHS[1];
+  if (id === '1185438246') return RED_BRIDGE_PATHS[4];
+  // Pave beyond the final walking points. A float-rounded end face
+  // can otherwise drop the walker onto the bank below the turning head.
+  if (id === '1185438245') return [[221.35,2692.61],RED_BRIDGE_PATHS[5][1],[250.35,2675.39]];
   if (id === SILICON_DRIVE) {
     // The long straight on the east side of the drive needs intermediate
     // samples so its tangent does not reverse the short return bend.
@@ -4162,7 +4166,15 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   // On steep ramps the outside edge can stand well above
   // the hillside. Support it under the open junctions as well.
   if (opts.continuousSkirt || separateEdges) {
-    if (!opts.circle) for (const side of [-1, 1]) emitSkirt(buffers.skirt, frames, foundationY, half, side, deckOf, true);
+    if (!opts.circle) {
+      // The bridge has an exposed soffit between its abutments.
+      const spans = opts.way === '157658087'
+        ? contiguousRuns(frames, f => f.e > 465 && f.s > 2679.5 && f.s < 2692.6)
+        : [frames];
+      for (const span of spans) for (const side of [-1, 1]) {
+        emitSkirt(buffers.skirt, span, foundationY, half, side, deckOf, true);
+      }
+    }
   }
   // At an at-grade landing, taper only the side that touches the
   // pedestrian link. Sample before the sidewalk and wall are emitted so
@@ -4173,6 +4185,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       if (gap < .35) return .024;
       if (gap < 1) return (full+.024)/2;
     }
+    if (opts.way === '214589614' && offset > 0 && Math.abs(frame.e-304.3)<7) return .035;
     if (opts.way === NEW_ASIA_NORTH && frame.s < 1503 && frame.e > 310 && frame.e < 447) return .15 * SCALE;
     // The Area 39 forecourt meets the west side of the loop at deck
     // level. Keep the retaining cap on the island, clear the boarding side.
@@ -4210,6 +4223,17 @@ function buildRoad(buffers, frames, getGroundY, opts) {
         const lip = f => deckOf(f) + kerbHeight(f, edge(f), .11);
         const outside = f => deckOf(f) + kerbHeight(f, outer(f), .11);
         const vergeY = f => deckOf(f) + .04;
+        // The skew service entrance interrupts the northern footway.
+        // Extend the apron from the road edge to the back of the walk,
+        // between the actual cut ends. Leave the driveway free of kerbs.
+        if (opts.way === '214589614' && side > 0) {
+          for (let i=1; i<runs.length; i++) {
+            const a=runs[i-1].at(-1), b=runs[i][0];
+            if (a.e<304.3 || b.e>304.3) continue;
+            const mouth=run.slice(run.indexOf(a),run.indexOf(b)+1);
+            emitStrip(buffers.asphalt, mouth, half, outer, deckOf, deckOf, 0, 1);
+          }
+        }
         for (const part of runs) {
           if (opts.stationRoad) emitDoubleYellow(buffers.yellow, part, half, deckOf, [side]);
           emitStrip(buffers.curb, part, side * half, edge, deckOf, lip, 0, 1);
@@ -5877,7 +5901,7 @@ export function* createCampusRoadsSteps(THREE, options) {
         shawSpur: roadIds[i] === '135313708',
         hungKiu: roadIds[i] === '157658087' || roadIds[i] === '1361374672',
         laiPing: LAI_PING_RING.has(roadIds[i]) || LAI_PING_LANES.has(roadIds[i]) || roadIds[i] === '1365978928' || roadIds[i] === '214589614'
-          || roadIds[i] === '1185438246',
+          || roadIds[i] === '1185438246' || roadIds[i] === '1185438245',
         stationRoad: roadIds[i] === STATION_ROAD,
         sideClearance: roadIds[i] === SILICON_DRIVE ? underSiliconLane : null,
         continuousSkirt: CONTINUOUS_SKIRTS.has(roadIds[i]),
@@ -5990,20 +6014,19 @@ export function* createCampusRoadsSteps(THREE, options) {
       && !section.mainEntrance && !section.flyover && !section.bridge && !section.medical && !section.bypass) {
       section.inBranch = branchClearance(section);
     }
-    if (section.way === '1185438246') {
-      // The upper service drive meets Lai Ping at a skew. Open both
-      // retaining caps where they would otherwise cross the carriageway.
-      for (const f of section.frames) if (f.e>299) f.parking=3;
-    }
-    if (section.hungKiu) {
-      // Omit the kerb and lamps through the two bungalow forecourts
-      // and where the east drive turns off the lane.
-      for (const f of section.frames) {
-        if (section.way === '1361374672') {
-          if (f.e > 488 || f.e < 470) f.parking = 3;
-        } else if (f.e < 442 && f.s < 2714) f.parking = 1;
-        else if (hypot2(f.e, f.s, 466.4, 2696.1) < 4) f.parking = 3;
-      }
+    // Private driveways, bridge shoulders and forecourts replace the
+    // kerb locally. Only the actual roadside parking rows own parking bits.
+    if (section.hungKiu || section.laiPing) for (const f of section.frames) {
+      const { e, s } = f;
+      if (section.way === '157658087') {
+        if (s >= 2728.3 && s <= 2733.7) f.customEdge = 2; // No. 3 gate
+        if (e < 439 && s >= 2704 && s <= 2713) f.customEdge = 1;
+        if (e > 461 && e < 474 && s >= 2677) f.customEdge = 3;
+      } else if (section.way === '1361374672') {
+        if (e >= 489 || s < 2699) f.customEdge = 3;
+      } else if (section.way === '1185438246') {
+        if (e >= 281 || e < 237) f.customEdge = 3;
+      } else if (section.way === '1185438245' && Math.abs(e-234.5) < 3.6) f.customEdge = 2;
     }
     const samples = buildRoad(buffers, section.frames, getGroundY, section);
     const stops = shelters.get(section);
@@ -6014,7 +6037,7 @@ export function* createCampusRoadsSteps(THREE, options) {
       shuttleRoads.get(section.way).push(samples.map(({ frame: { e, s, x, z }, h }) =>
         ({ e, s, x, z, y: h.deck })));
     }
-    if (!section.circle && !section.flyover && !section.medical && !section.covered && !section.bridge
+    if (section.way !== '1185438246' && !section.circle && !section.flyover && !section.medical && !section.covered && !section.bridge
         && section.way !== PARKING_GATE && section.way !== PARKING_DRIVE) {
       const grade = (section.hungKiu || section.laiPing) && section.getTerrainY || getGroundY;
       addRoadLamps(group, section.frames, grade, section.half + 0.75, stops);

@@ -11,27 +11,32 @@ const mix = (a,b,t) => a + (b-a)*clamp(t);
 
 // Keep the mapped bends and fork (OSM 157658087 and 1361374672). The
 // driveway ends in the lower motor court, just north of the garden wing.
-const fork = [466.4,2696.1,28.9];
+// The span is east of the old centreline. Both wheel tracks need a
+// level landing across the turn onto the bridge and the south branch.
+const fork = [470.1,2695.6,28.9];
 const HUNG_KIU = [
   [438.1,2763.1,40.5], [438.1,2756,39.3], [438.35,2744,37.75],
   [438.65,2731,36.4], [438.5,2721,35.1],
-  [438.1,2713,34.7], [437.9,2706,34.7], [439.2,2703.2,34.3],
-  [442,2701.5,33.9], [453,2699.1,31.05], [459,2697.8,29.9], [463.4,2696.8,29.35],
-  fork, [467,2685,28.9], [468.9,2681.3,28.8],
-  [471.4,2678.3,28.9], [476.9,2675.7,29], [484.6,2673.7,29.1],
+  [438.1,2713,34.53], [437.9,2706,34.53], [439.2,2703.2,34.15],
+  [442,2701.5,33.55], [453,2699.1,31.05], [459,2697.8,29.9],
+  [463.4,2696.8,29.13], [465.6,2696.45,28.9], [468.1,2696,28.9],
+  fork, [470.3,2692,28.9], [470.4,2683,28.9], [471.3,2679.4,28.9],
+  [473.6,2677.1,28.97], [476.9,2675.7,29], [484.6,2673.7,29.1],
   [490.1,2674,29.2], [496.9,2675.6,29.6], [508,2680.1,29.8],
   [522.9,2687.2,30.3], [541.9,2696.1,31.4], [549.9,2697.7,31.5],
   [553.9,2697.3,31.5], [561.2,2696.6,31.5],
 ];
 const BUNGALOW_DRIVE = [
-  fork, [470.8,2700.6,28.9], [474.8,2703.1,28.9],
+  fork, [470.8,2700.6,28.9], [474.8,2703.1,28.82],
   [482.8,2705.5,28.55], [491.4,2708.3,28.54], [499,2717,28.54], [502.2,2721.3,28.54],
 ];
 // Median elevations of the open road in 7-NE-22C-13 to -15 and -18. The
 // lower 20 metres blend to the existing level landing at Tai Po Road.
 const laiPing = [
-  [228.8,2721.3,77.8], [248.6,2721.8,73.7], [263.3,2718.4,70.35],
-  [277.7,2714.6,67.1], [294.4,2706.6,63.5], [304.3,2698.2,62.3],
+  // Blend uphill to the adjoining estate junction on the older mesh.
+  [228.8,2721.3,70.9], [248.6,2721.8,68.4], [263.3,2718.4,66.65],
+  [277.7,2714.6,65.24], [294.4,2706.6,63.43],
+  [299,2702.7,62.3], [304.3,2698.2,62.3], [308.5,2694.7,62.3],
   [317.8,2687,60.3], [340.2,2670.1,57.4], [360.1,2661.6,54.5],
   [379.5,2655.2,52.1], [401.9,2651,49.3], [422.1,2645.9,46.9],
   [443.9,2645,44.2], [454.1,2645.2,43.1], [466.5,2647.8,41.6],
@@ -39,14 +44,21 @@ const laiPing = [
   [523,2668,33.6], [531,2669,31.5], [535.4,2670.4,31.5],
 ];
 // The service entrance at the upper bend shares the same landing.
-// Retain the existing level at the estate end of the lane.
+// The drive rises under the pool terrace. Use the lower returns on
+// LandsD 7-NE-22C-13, including the short transverse drive at its head.
 const sideDrive = [
-  [234.5,2684.8,79.5], [242.9,2698.2,76], [253.9,2704.6,73.2],
-  [259.5,2704.6,72], [273,2698.3,68.7], [281.3,2688.9,65.9],
-  [287.5,2686.9,64.45], [290.7,2687.1,63.8], [296.3,2689.8,62.4], [304.3,2698.2,62.3],
+  [234.5,2684.8,71.55], [242.9,2698.2,69.26], [253.9,2704.6,67.33],
+  [259.5,2704.6,66.43], [268,2701.05,65.12], [274.22,2697.78,64.32],
+  [276.35,2695.48,64.04], [278.3,2691.9,63.65],
+  // Round the inner end of the divider before turning uphill. The
+  // older centreline ran through the support for the entrance canopy.
+  [282.15,2684.58,62.67], [285.24,2680.24,62.25], [287.7,2679.85,62.25],
+  [290.7,2682.5,62.25], [294,2686,62.29], [297.4,2691,62.31],
+  [298,2691.4,62.3], [301.5,2695.3,62.3], [304.3,2698.2,62.3],
 ];
-const approach = laiPing.slice(0,15);
-const common = laiPing.slice(16,18);
+const turningHead = [[221.7,2692.4,72.3],sideDrive[0],[250,2675.6,71.2]];
+const approach = laiPing.filter(([e])=>e<=466.5);
+const common = laiPing.filter(([e])=>e>=485.8 && e<=513.9);
 // Follow each arm around the islands. The median itself has no road deck.
 export const RED_BRIDGE_PATHS = [
   HUNG_KIU, BUNGALOW_DRIVE,
@@ -54,7 +66,7 @@ export const RED_BRIDGE_PATHS = [
     ...common,[523.1,2665.4],[529.9,2665],[536.5,2665]],
   [approach.at(-1),[471.4,2651.6],[476.3,2653.7],[479.4,2655],...common,
     [522.4,2672.7],[530.1,2675],[537,2675.5]],
-  sideDrive,
+  sideDrive, turningHead,
 ].map(line => line.map(([e,s]) => [e,s]));
 
 function section(line,e,s) {
@@ -75,15 +87,16 @@ function section(line,e,s) {
 export function redBridgeRoad(e,s,way,current) {
   if (way==='157658087') return y(section(HUNG_KIU,e,s).level);
   if (way==='1361374672') return y(section(BUNGALOW_DRIVE,e,s).level);
-  if (way==='1185438246') return mix(current,y(section(sideDrive,e,s).level),(e-234)/20);
+  if (way==='1185438246') return y(section(sideDrive,e,s).level);
+  if (way==='1185438245') return y(section(turningHead,e,s).level);
   if (e<=220 || e>=535) return current;
   const height=y(section(laiPing,e,s).level);
   // Preserve the upper kerb until the entire cross section lies on the cut.
-  return mix(current,height,(e-220)/23);
+  return mix(current,height,(e-220)/17);
 }
 
 export function redBridgeBank(e,s,base) {
-  if (e<=220 || e>=550 || s<=2620 || s>=2840) return base;
+  if (e<=210 || e>=550 || s<=2620 || s>=2840) return base;
   const lane=section(HUNG_KIU,e,s), drive=section(BUNGALOW_DRIVE,e,s);
   const slope=section(laiPing,e,s);
   let h=base/scale+datum;
@@ -102,19 +115,27 @@ export function redBridgeBank(e,s,base) {
   h=mix(h,28.05,Math.min((e-458)/12,(540-e)/13,(s-2680)/16,(2765-s)/25));
   h=mix(h,slope.level-.68,Math.min((29-slope.dist)/19,(e-220)/20,(s-2620)/12));
   if (e<320) {
+    // Keep the car-park approach below the pool and behind its
+    // retaining walls. Only the lower service aisle meets the ramp.
+    h=mix(h,Math.min(h,61.3),Math.min((e-262)/12,(319-e)/12,(s-2634)/12,(2693-s)/6));
+    const head=section(turningHead,e,s);
+    h=mix(h,head.level-.82,(19-head.dist)/12);
     const spur=section(sideDrive,e,s);
-    h=mix(h,Math.min(h,spur.level-.82),Math.min((20-spur.dist)/12,(e-229)/12));
+    h=mix(h,Math.min(h,spur.level-.82),(20-spur.dist)/12);
   }
   h=mix(h,lane.level-.52,(19-lane.dist)/14);
   h=mix(h,drive.level-.52,(13-drive.dist)/8);
-  return mix(base,y(h),Math.min((e-220)/11,(550-e)/12,(s-2620)/10,(2840-s)/16));
+  // 2020 bare-earth samples put the gully about four metres below
+  // the deck. Cut the bank only between the two abutments.
+  if (s>2677 && s<2698) h=mix(h,24.4,Math.min((482-e)/7,(e-458)/7,(s-2677)/6,(2698-s)/7));
+  return mix(base,y(h),Math.min((e-210)/7,(550-e)/12,(s-2620)/10,(2840-s)/16));
 }
 
 export function redBridgeClearance(e,s,pad=0) {
   if (e<220-pad || e>565+pad || s<2620-pad || s>2802+pad) return false;
   const within=(a,b,c,d)=>e>=a-pad && e<=c+pad && s>=b-pad && s<=d+pad;
-  return within(358,2720,435,2765) || within(379,2757,425,2796) ||
-    within(388,2710,436,2722) || within(440,2705,490,2755) ||
+  return EL_FUTURO.covers(e,s,pad) || within(458,2676,478,2700) || within(358,2720,435,2765) || within(379,2757,425,2796) ||
+    within(393,2698,440,2725) || within(440,2705,490,2755) ||
     within(485,2706,528,2738) || section(HUNG_KIU,e,s).dist<3.7+pad ||
     section(BUNGALOW_DRIVE,e,s).dist<3+pad || section(laiPing,e,s).dist<7.5+pad;
 }
@@ -159,7 +180,47 @@ const longPool=[[365.5,2734.5],[371.3,2729.7],[397.6,2717.1],[400.5,2726],[395.3
 const tennis=rect(364.2,2736,397.6,2757.2);
 const poolDeck=rect(379.6,2764.6,407.3,2782.4);
 const gardenPool=[[470.2,2735.2],[484,2735.55],[484,2740],[478.5,2745.3],[469.9,2745.3]];
-export const RED_BRIDGE_WALLS = [...wings.map(([ring])=>ring),tennis,longPool,poolDeck,gardenPool];
+const westRail=[[465.2,2679],[465.5,2683.4],[463.2,2690.8],[461.6,2693.1]];
+const eastRail=[[476.3,2679],[475.6,2683.4],[475,2688],[476.9,2693.2],[478.4,2696.3]];
+const pv=(u,v)=>[404+.914*u+.406*v,2715.24-.406*u+.914*v];
+const piers=Array.from({length:6},(_,j)=>{
+  const [e,s]=pv(5*j,.34);
+  return rect(e-.1,s-.1,e+.1,s+.1);
+});
+function strip(a,b,w) {
+  const d=Math.hypot(b[0]-a[0],b[1]-a[1]), u=(b[1]-a[1])*w/(2*d), v=(a[0]-b[0])*w/(2*d);
+  return [[a[0]-u,a[1]-v],[b[0]-u,b[1]-v],[b[0]+u,b[1]+v],[a[0]+u,a[1]+v]];
+}
+const parapets=[westRail,eastRail].flatMap(bank=>bank.slice(1).map((b,i)=>strip(bank[i],b,.29)));
+// EL FUTURO at the upper bend of Lai Ping Road. The middle pier
+// separates the two portal openings. Keep the exit to the ramp open.
+// The two blocks share a podium above B2. The campus file has
+// only the eastern shell, with its base on the hillside. Keep the
+// indices of all other campus buildings stable when adding Tower 2.
+export const EL_FUTURO = {
+  covers:(e,s,pad=0)=>e>=245-pad && e<=305+pad && s>=2645-pad && s<=2708+pad,
+  index:737, base:y(71.26), height:(146.73-71.26)*scale,
+  west:[[245.1,2702],[251,2705.2],[251.4,2707.8],[258,2711.5],[260,2708.2],
+    [258.4,2707.3],[263,2698.7],[267.7,2701.1],[272,2695.4],[267.7,2691.5],
+    [269.4,2686.5],[267.8,2684.1],[271.3,2679.5],[260,2674],[257.5,2678.2],
+    [254.2,2679.6],[249,2687.7],[250.2,2692.7]],
+};
+const portalWalls=[
+  strip([301.1,2688.07],[298.45,2684.1],.95),
+  strip([292.6,2693.8],[286.3,2684.4],.85),
+  strip([287.37,2696.69],[285,2693.1],.74),
+  strip([259.61,2711.08],[287.37,2696.69],.65),
+  strip([305.28,2685.03],[305.5,2675.98],.7),
+  strip([305.5,2675.98],[298.91,2662.72],.7),
+  strip([298.91,2662.72],[293.57,2656.43],.7),
+  strip([293.57,2656.43],[278,2648],.7),
+  strip([277,2656],[283,2674],.65),
+  strip([301.1,2688.07],[305.28,2685.03],.85),
+  strip([283,2674],[282,2678],.62),
+  strip([278,2648],[277,2656],.65),
+];
+export const RED_BRIDGE_WALLS = [...wings.map(([ring])=>ring),tennis,longPool,poolDeck,gardenPool,
+  ...portalWalls,...piers,...parapets,rect(443.22,2728.51,443.85,2733.48)];
 
 // Build in survey space. Keep the private terraces out of the walking
 // index while allowing Ground view to reach both arrival courts.
@@ -186,12 +247,82 @@ export function createRedBridge(THREE, surfaces, surveyToScene) {
     top(ring,high,roof,layer);
   }
   function rail(a,b,h,w,high,color=ivory) {
-    const d=Math.hypot(b[0]-a[0],b[1]-a[1]), u=(b[1]-a[1])*w/(2*d), v=(a[0]-b[0])*w/(2*d);
-    slab([[a[0]-u,a[1]-v],[b[0]-u,b[1]-v],[b[0]+u,b[1]+v],[a[0]+u,a[1]+v]],h,h+high,color);
+    slab(strip(a,b,w),h,h+high,color);
   }
   function rim(ring,h,w,high,color) {
     for(let i=0;i<ring.length;i++) rail(ring[i],ring[(i+1)%ring.length],h,w,high,color);
   }
+  // LandsD B393863018802062A0 and the developer's B2 plan. The
+  // approach forks below a setback pool terrace. Keep the upper slabs
+  // out of the floor index so walkers stay at the level of the ramp.
+  const garage=[[280,2680],[287,2696.7],[302,2687.45],[305.28,2685.03],
+    [305.5,2675.98],[298.91,2662.72],[293.57,2656.43],[278,2648],[274,2655]];
+  const canopy=[[259.61,2711.08],[288.43,2696.61],[293.03,2696.39],
+    [303.78,2688.21],[302.86,2686.93],[296.5,2683.45],[283.78,2688.99],[259,2706]];
+  const terrace=[[278.6,2699.06],[295.59,2690.55],[303.44,2683.04],
+    [303.44,2678.72],[302.53,2671.04],[298.89,2665.48],[293.57,2656.43],
+    [278,2648],[267.83,2665],[273.54,2692.88]];
+  const basin=[[287.65,2692.9],[293.5,2679],[296.7,2673],[293.5,2667],
+    [298.7,2667],[301.8,2673],[301.7,2679],[298.2,2687],[293.8,2691],[289,2693]];
+  slab(garage,53,62.18,stone,stone,batch.drive);
+  // The flared entry apron meets the footway at the outer edge.
+  slab([[287,2696.7],[292.8,2699.5],[298,2697.6],[305.2,2690.4],
+    [302,2687.45],[299,2686.2],[290,2691]],55,62.21,stone,stone,batch.drive);
+  // Side cheeks and back of the podium. Keep both openings free
+  // beneath the overhang and close the return beside the refuse bay.
+  slab([[260,2665.5],[271.4,2679.6],[282.5,2674.8],[293.6,2656.45],
+    [277.2,2644.7],[270.5,2654.1],[266,2654.1]],66.68,71.26,stone,cream);
+  slab([[245,2702.2],[257.3,2712.86],[268.1,2700.2],[272,2695.5],
+    [268.3,2684.8],[271.3,2679.4],[260,2674],[253.1,2680]],70.93,71.26,stone,cream);
+  // The loading court is enclosed on its north and east sides.
+  for(const [i,wall] of portalWalls.entries()) {
+    slab(wall,54,i<4 || i===9?67.75:66.7,i===1?slate:stone);
+    if(i<3) for(let j=0;j<7;j++) rail(wall[0],wall[3],62.7+j*.63,.09,.052,sand);
+  }
+  // Loading spaces LP1, LP2 and the refuse vehicle bay. Their
+  // dimensions are printed on the plan. Positions are registered
+  // against the east portal to about a metre.
+  for(const [e,s,u,v,len,width] of [
+    [296.75,2669.42,.268,.963,11,3.5],[285.24,2653.65,.875,.484,11,3.5],
+    [296.91,2680.15,.875,.484,12,5],
+  ]) rim(strip([e-u*len/2,s-v*len/2],[e+u*len/2,s+v*len/2],width),62.2,.12,.018,ivory);
+  // Warm pale stone over the entrances with a folded bronze fascia.
+  slab(canopy,67.74,68.5,ivory,cream);
+  top(canopy,67.74,0xb8ada0);
+  slab(terrace,66.68,71.26,0xc9c0ad,cream);
+  top(terrace,66.68,0xabaaa4);
+  // The terrace steps back from the B2 perimeter. Carry the ceiling
+  // over the narrow return to the wall above the loading spaces.
+  top(garage,66.7,0xabaaa4);
+  rim(terrace,71.26,.23,.88,ivory);
+  top(basin,71.3,0x62acbc);
+  rim(basin,71.3,.37,.09,ivory);
+  for(let i=0;i<3;i++) {
+    const a=canopy[i],b=canopy[i+1];
+    rail(a,b,67.76,.28,.09,slate);
+    rail(a,b,68.38,.26,.12,sand);
+    if (i===2) for(let j=0;j<18;j++) {
+      const t=j/18, wave=67.96+.12*Math.cos(4*Math.PI*t);
+      const along=k=>[mix(a[0],b[0],k),mix(a[1],b[1],k)];
+      rail(along(t),along(t+1/18),wave,.18,.18,0xb59a68);
+    }
+  }
+  // Retaining wall along the rising service ramp and flush ceiling
+  // strips visible when approaching the loading area in Ground view.
+  const retaining=[[246.1,2695.2],[254.9,2700],[259.1,2700.1],[267,2696.85],
+    [272.3,2693.8],[278.4,2682.4],[282,2678]];
+  for(let i=1;i<retaining.length;i++) rail(retaining[i-1],retaining[i],56,.48,15.26,stone);
+  for(const [e,s] of [[247,2696],[254,2699],[260,2699],[264,2697.8],[268,2696]]) {
+    slab(rect(e-.47,s-.47,e+.47,s+.47),56,71.26,sand);
+  }
+  for(const s of [2660,2666,2672,2678,2684]) {
+    rail([284,s],[291,s],66.54,.19,.15,ivory);
+  }
+  for(const [e,s] of [[290,2671],[286.3,2678.4],[283.2,2686],[280.2,2692]]) {
+    top(oval(e,s,1.45,2.7),71.33,green);
+    palm(e,s,75.2,1.85);
+  }
+
   // The photo textures attached to LandsD B395263008901062A0 show
   // two storeys of round-headed windows and a taller central pair.
   function arch(along,t,w,lo,hi,r) {
@@ -248,7 +379,16 @@ export function createRedBridge(THREE, surfaces, surveyToScene) {
 
   // Palm court and iron double gate in the western return of No. 3
   // (B395693014501062A0). The sill steps up from Hung Kiu Lane.
-  slab(rect(441.62,2728.51,443.71,2733.48),32.2,36.53,sand);
+  // Ramp from the actual sloping kerb to a level threshold. A single
+  // horizontal doorstep made a half-metre ledge at the downhill jamb.
+  const sill = rect(441.22,2728.51,443.71,2733.48);
+  const lip = [36.06,36.53,36.53,36.64];
+  const [a,b,c,d] = sill.map((p,i)=>point(p,lip[i]));
+  batch.drive.push([a,c,b,sand],[a,d,c,sand]);
+  for (const [l,r] of [[a,b],[c,d]]) {
+    const foot = ([x,,z])=>[x,y(34.5),z];
+    batch.walls.push([l,r,foot(l),stone],[foot(l),r,foot(r),stone]);
+  }
   for(const s of [2728.71,2733.41]) slab(rect(443.11,s-.27,443.85,s+.27),36.53,40.75,stone);
   panel([443.43,2728.94],[443.34,2733.18],36.54,40.42,iron);
   for(let i=0;i<14;i++) {
@@ -283,34 +423,49 @@ export function createRedBridge(THREE, surfaces, surveyToScene) {
 
   // The north-west parking strip and turning head face the retaining
   // walls. Keep the asphalt continuous at both estate gates.
-  const parking=[[403,2714.9],[435,2700.7],[437.9,2706],[438.1,2712.4],[408.1,2724.5]];
+  const parking=[[403,2714.9],[434.9,2700.7],[436.5,2703.65],
+    [436.5,2713.44],[434.7,2714.68],[408.1,2724.5]];
   const arrival=[[494,2703.7],[510.4,2713.4],[510,2724.9],[492,2724.1],
     [492,2716.9],[489.2,2716.9],[489.2,2708.6]];
-  slab(parking,22,34.64,sand,sand,batch.drive);
+  slab(parking,22,34.55,sand,sand,batch.drive);
   slab(arrival,20,28.53,sand,sand,batch.drive);
-  for(let i=0;i<=10;i++) {
-    const a=403.8+2.3*i,b=2715.2-i*1.02;
-    rail([a,b],[a+2.04,b+4.59],34.68,.095,.035);
-  }
   for(const [e,s] of [[434.8,2762.8],[441.2,2762.9],[473.65,2705.86],[475.86,2700.26]]) {
     const h=s>2750 ? 40.5 : 28.9;
     slab(rect(e-.26,s-.26,e+.26,s+.26),h-3,h+1.8,sand,ivory);
   }
 
-  // The gridded canopy spans the parking bays on the aerial.
-  // Model the modules and posts with an estimated 3.4 m clearance.
-  // Keep the support row at the back, clear of the turning aisle.
-  const pv=(u,v)=>[404+.914*u+.406*v,2715.24-.406*u+.914*v];
+  // Panel surface 36.8–37.0 mPD, parking floor about 34.5 mPD.
+  // Use a common frame for the estimated stalls, posts and panel grid.
+  for(let j=0;j<=10;j++) rail(pv(2.5*j,.2),pv(2.5*j,5.15),34.565,.095,.022);
   for(let j=0;j<=5;j++) {
-    const [e,s]=pv(5*j,.34);
-    slab(rect(e-.1,s-.1,e+.1,s+.1),34.62,38.04,slate);
-    rail(pv(5*j,.14),pv(5*j,4.87),37.92,.14,.12,slate);
+    slab(piers[j],34.54,36.8,slate);
+    rail(pv(5*j,.14),pv(5*j,4.87),36.68,.14,.12,slate);
   }
   const array=[pv(0,.12),pv(25,.12),pv(25,4.9),pv(0,4.9)];
-  slab(array,38.04,38.23,slate,0x394e60);
-  rim(array,38.23,.13,.08,sand);
-  for(let j=1;j<20;j++) rail(pv(j*1.25,.14),pv(j*1.25,4.88),38.23,.058,.05,0xa5b3bc);
-  for(let j=1;j<4;j++) rail(pv(0,j*1.24),pv(25,j*1.24),38.23,.058,.05,0xa5b3bc);
+  slab(array,36.79,36.94,slate,0x394e60);
+  rim(array,36.94,.13,.08,sand);
+  for(let j=1;j<20;j++) rail(pv(j*1.25,.14),pv(j*1.25,4.88),36.94,.058,.05,0xa5b3bc);
+  for(let j=1;j<4;j++) rail(pv(0,j*1.24),pv(25,j*1.24),36.94,.058,.05,0xa5b3bc);
+
+  // The flared bridge over the gully is a single unmarked deck.
+  // 7-NE-22C shows light parapets returning along both approaches.
+  const span=[...westRail,[463,2695.7],[466.4,2696.45],[470,2698.6],[472.5,2699.9],
+    [475,2698.7],...eastRail.slice().reverse(),[475,2676],[471,2676.5],[467,2677.4]];
+  slab(span,28.22,28.915,stone,stone,batch.drive);
+  for (const s of [2679.4,2692.65]) slab(rect(465.5,s-.38,475.5,s+.38),22,28.23,stone);
+  for (const bank of [westRail,eastRail]) {
+    for(let i=1;i<bank.length;i++) {
+      const a=bank[i-1],b=bank[i], n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.8);
+      rail(a,b,28.87,.29,.17,stone);
+      for(const h of [29.32,29.86]) rail(a,b,h,.08,.08,ivory);
+      for(let j=0;j<n;j++) {
+        const e=mix(a[0],b[0],j/n), s=mix(a[1],b[1],j/n);
+        slab(rect(e-.06,s-.06,e+.06,s+.06),29,29.94,ivory);
+      }
+    }
+    const [e,s]=bank.at(-1);
+    slab(rect(e-.11,s-.11,e+.11,s+.11),28.88,29.94,ivory);
+  }
 
   // Palm crowns visible behind the road-facing ironwork. Vary the
   // frond tips and use one folded plane per leaflet in the same batch.

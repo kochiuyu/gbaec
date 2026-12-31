@@ -167,7 +167,8 @@ ROAD_CHECK = """() => {
     }
     // A parking row replaces the kerb on its own side of the road.
     // Sample the finished meshes, including both arms of the Fulton lot.
-    let aprons = 0;
+    let aprons = 0, humanities = 0;
+    const privateDrives = new Set(['157658087','1361374672','1185438245','1185438246']);
     for (const road of window.sections) {
         for (const side of [-1, 1]) {
             const parked = f => f?.parking & (side === -1 ? 1 : 2);
@@ -178,7 +179,10 @@ ROAD_CHECK = """() => {
                 if (!Number.isFinite(y) || Math.abs(y - h.deck) > .1)
                     throw Error('Parking disconnected from road ' + [road.way, i]);
                 if (parked(road.samples[i-1]?.frame)) continue;
+                if (privateDrives.has(road.way))
+                    throw Error('Driveway marked as a roadside row ' + road.way);
                 aprons++;
+                if (road.way === '157735086' && side === 1 && f.e > 358 && f.e < 390) humanities++;
                 // Check midway along the opening, beyond the footway returns.
                 let last = i;
                 while (parked(road.samples[last+1]?.frame)) last++;
@@ -189,7 +193,25 @@ ROAD_CHECK = """() => {
             }
         }
     }
-    if (aprons !== 60) throw Error('Missing parking strips ' + aprons);
+    // The separate Humanities recess joined the previous 60 openings.
+    if (aprons !== 61 || humanities !== 1) throw Error('Incorrect parking strips ' + [aprons,humanities]);
+    // The private parking is off the lane, under a 25 m solar array.
+    // Probe each modelled stall from the aisle, including the end bays.
+    const bungalow = campusRoads.getObjectByName('red-bridge-walls');
+    for (let i=0; i<10; i++) {
+        const u=2.5*i+1.25;
+        for (const v of [1,3,4.5,6.5,8]) {
+            const [x,z]=surveyToScene(404+.914*u+.406*v,2715.24-.406*u+.914*v);
+            const floor=height(x,z,Infinity,'terrace');
+            if (!Number.isFinite(floor) || height(x,z)>floor+.01 || solidWall(...sceneToSurvey(x,z),.22))
+                throw Error('Obstructed Hung Kiu bay ' + [i,v]);
+            if (v>4.9) continue;
+            probe.ray.origin.set(x,floor+3,z);
+            const clearance=probe.intersectObject(bungalow,false)[0]?.point.y-floor;
+            if (!(clearance>2.25*.55 && clearance<2.6*.55))
+                throw Error('Missing or misplaced solar canopy ' + [i,v,clearance]);
+        }
+    }
     // At Humanities the footway returns to the kerb beyond each end
     // of the opening and runs behind both the marked bays and loading area.
     for (const [e,s] of [[358.62,1488.7],[365,1491],[380,1491],[386.4,1485]]) {

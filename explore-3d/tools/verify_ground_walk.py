@@ -109,8 +109,74 @@ def verify_ground_walk(page, press, mobile):
           // Driveways below the Lai Ping roundabout and both halves of
           // the split approach. Test the road surface as well as movement.
           const { RED_BRIDGE_PATHS } = await import('./red-bridge.js');
+          const {offset}=await import('./ma-on-shan.js');
           const project = line => line.map(([e,s]) => surveyToScene(e,s));
           for (const line of RED_BRIDGE_PATHS) follow(project(line),.15,true);
+
+          // Both sides of the bridge must meet the fork above the stream.
+          // Check the outer edge of the bend as well as the straight drive.
+          for (const side of [-1.4,1.4]) {
+            for (const line of [
+              [[463.4,2696.8],[468.1,2696],[470.1,2695.6],[470.3,2692],[470.4,2683],[471.3,2679.4]],
+              [[470.4,2683],[470.3,2692],[470.1,2695.6],[470.8,2700.6],[474.8,2703.1]],
+            ]) follow(project(offset(line,side)),.08,true);
+          }
+          // The shoulders alongside both parapets are wider than the road.
+          for (const line of [
+            [[471.3,2679.4],[466.9,2680.9],[466.8,2683.4],[464.6,2690.8],[463.5,2692.2],[468.1,2696]],
+            [[471.3,2679.4],[474.8,2680.9],[474.3,2683.4],[473.7,2688],[475.6,2693.2],[477.1,2695.5],[470.5,2698.5]],
+          ]) follow(project(line),.15);
+          // Tai Po Road uses a separate walking surface between the end
+          // of Hung Kiu Lane and the southern arm of the roundabout.
+          follow(project([[553.9,2697.3],[561.2,2696.6],[559.2,2691.9],[550.9,2689.3],
+            [549.1,2687.4],[546.8,2684.7],[541.9,2678.7],[538.8,2677],[537,2675.5],[530.1,2675]]),.08);
+
+          // Follow both Lai Ping pavements to the first splitter. The uphill
+          // footway must continue across the service entrance at the bend.
+          const laiPing = RED_BRIDGE_PATHS[2].filter(([e]) => e <= 454.1);
+          for (const side of [-5.75,5.75]) follow(project(offset(laiPing,side)),.15);
+          follow(project([[304.3,2698.2],[297,2692]]),.15,true);
+
+          // Stay below the podium through the east portal. Take the
+          // service aisle to each of the three spaces on the B2 plan.
+          const aisle = [[304.3,2698.2],[297,2691],[291,2683],[286.2,2678]];
+          for (const spur of [
+            [[296.91,2680.15]],
+            [[288.6,2670.7],[296.75,2669.42]],
+            [[288.6,2670.7],[290.3,2662.2],[285.24,2653.65]],
+          ]) {
+            follow(project([...aisle,...spur]),.15);
+            const [x,z] = surveyToScene(...spur.at(-1));
+            const floor = surfaces.height(x,z,Infinity,'terrace');
+            if (Math.abs(floor-((62.18-31.5)*.55+7.85)) > .01 || surfaces.height(x,z) > floor+.02)
+              throw Error('Missing B2 service paving at '+spur.at(-1));
+          }
+
+          if (!solidWall(277.5,2652,.22)) throw Error('Open back of B2 loading court');
+
+          // Cross the street frontage, turn under the parking canopy and
+          // follow the driveways to the No. 3 gate and lower turning court.
+          for (const line of [
+            [[434.8,2702.1],[434.8,2713.4]],
+            [[438.1,2713],[438,2709.5],[432,2710.6],[426,2713],[414,2718.2],[408.3,2720.4]],
+            [[414,2718.2],[414.9,2715]],
+            [[491.4,2708.3],[499,2717],[502.2,2721.3],[508,2722],[508.3,2715.5],[498,2709.4],[492.7,2708.4]],
+          ]) follow(project(line),.15);
+          // The gate has a sloping sill. Check both jambs and the centre.
+          for (const s of [2729.45,2731,2732.65]) follow(project([[438.65,s],[442.8,s]]),.08);
+          // The gate, canopy posts and bridge parapets must stop a walker.
+          for (const [e,s] of [[443.36,2731],[413.28,2711.49],[464.35,2687.1],[475.3,2685.7]]) {
+            if (!solidWall(e,s,.22)) throw Error('Missing Hung Kiu barrier at '+[e,s]);
+          }
+          for (const [x,z] of project([[466.8,2683.4],[474.3,2683.4],[434.8,2706],
+            [408.3,2720.4],[414.9,2715],[442.8,2731],[508,2722]])) {
+            const y = surfaces.height(x,z,Infinity,'terrace');
+            if (!(y > surfaces.terrain(x,z))) throw Error('Missing Hung Kiu paving at '+[x,z]);
+          }
+          // The solar canopy beams are only 2.13 survey metres above the
+          // stalls. An unscaled eye would appear on top of the panels.
+          if (walkEye(...surveyToScene(414.9,2715)) >= 2.13*.55)
+            throw Error('Eye above Hung Kiu parking canopy');
 
           // Cross the old west boundary in both directions. The highway,
           // village streets and original campus have separate terrain grids.
@@ -129,7 +195,6 @@ def verify_ground_walk(page, press, mobile):
           // at the campus edge. Exercise normal input on both pavements,
           // not only the centreline or an isolated height query.
           const {harbourFloor}=await import('./tolo-harbour.js');
-          const {offset}=await import('./ma-on-shan.js');
           const {default:{approaches}}=await import('./data/tolo-harbour.json',{with:{type:'json'}});
           const bend=[...approaches[0].slice(0,-1),[-420.8,782.4],[-393.3,809.4],[-364.8,835.2]];
           const normals=offset(bend,1);

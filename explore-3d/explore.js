@@ -38,8 +38,8 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=12';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=32';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=13';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=33';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -649,8 +649,12 @@ const [centreX,centreZ] = surveyToScene(487,1547);
 // The stacked fire escape and recessed lower doors also need the
 // 1.62 m eye height, including the approach from the bus stop.
 const [humanitiesX,humanitiesZ] = surveyToScene(375,1499);
+// These private drives pass under a low solar canopy and a podium.
+// Keep a 1.62 m eye in the same survey scale as their clearances.
+const [driveX,driveZ] = surveyToScene(381,2712);
 const walkEye = (x,z) => {
-  const margin = Math.min(Math.max(Math.abs(x-centreX)-13, Math.abs(z-centreZ)-11),
+  const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
+    Math.max(Math.abs(x-centreX)-13, Math.abs(z-centreZ)-11),
     Math.max(Math.abs(x-humanitiesX)-37, Math.abs(z-humanitiesZ)-12));
   if (margin < 8) return EYE*(.55+.45*THREE.MathUtils.smoothstep(margin,0,8));
   if (x>EXTENT.maxX || z>RIVER_NORTH) return .55*EYE;
