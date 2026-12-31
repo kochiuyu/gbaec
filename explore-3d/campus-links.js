@@ -1,5 +1,7 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
+import { addPondWalk } from './landmarks/pond-walk.js';
+import { fitLittleBridge, addStreamDetails } from './landmarks/chung-chi-stream.js';
 import { addMuseumWalk, museumPaving } from './landmarks/museum-walk.js';
 import { addLibraryCourt, libraryPaving } from './landmarks/library-court.js';
 import { addUnitedLanding } from './landmarks/united-landing.js';
@@ -873,7 +875,8 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     // The short northern sidewalk is carried by the road bridge itself.
     if ((link.tunnel && !underpasses.has(link.id)) || existing.has(link.id) || (!stair && !bridge && link.bridge && link.id !== 721592500)) return;
     // At the switchback leave a gap between parallel flights.
-    const half = link.id === leeFlight ? .31 : link.id === 230172775 ? .49
+    const littleBridge = library && link.id === 219389533;
+    const half = littleBridge ? .82*scale : link.id === leeFlight ? .31 : link.id === 230172775 ? .49
       : link.approach ? .59 : bridge ? .79 : link.id === 191770423 ? .68
       : namedStairs.has(link.id) ? .86 : stair ? .56 : .49;
     const profile = !link.approach && profiles.get(link.id);
@@ -894,6 +897,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
       const start = link.id === 230238510 ? levelAt(link.nodes[0]) : undefined;
       grade(run, bridge, stair, surfaces, link.id, level, start);
     }
+    if (library) fitLittleBridge(link.id, run);
     // These trail ends join the stair landings. Fitting the path to the
     // highest edge of the bank can bury the last riser at a diagonal join.
     if (library && [445173964,219393507,217710457].includes(link.id)) {
@@ -949,7 +953,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         || (verge ? Number.isFinite(a.road) && Number.isFinite(b.road) : has('campus-roads'))
         || has('university-station-plaza')
         || (!stair && !verge && !lakeside && (has('campus-footpaths') || has('campus-sidewalks')
-          || has('chak-cheung-warm-granite') || (!mallApproach && high - Math.min(a.bed, b.bed) > .85))))) {
+          || has('chak-cheung-warm-granite') || (!mallApproach && !a.bankApproach && high - Math.min(a.bed, b.bed) > .85))))) {
         start = true;
         continue;
       }
@@ -972,7 +976,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         const plaza = (link.id === 'place-172' || link.id === 'place-Feng Yu Building')
           && a.d >= run.at(-2).d - 3.42;
         const fork = side < 0 && forks.some(p => Math.abs((a.d + b.d) / 2 - p.d) < .84);
-        if (link.id === unitedFlight) continue;
+        if (link.id === unitedFlight || littleBridge) continue;
         if ((stair || bridge || raisedWalk) && !traffic && !junction && !plaza && !fork) {
           rail(a, b, side * .9, bridge || raisedWalk, start || a.d - last >= 1.2, i === run.length - 1);
         }
@@ -1003,7 +1007,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         quad(stone, at(a, -1, a.y - thickness), at(b, -1, b.y - thickness),
           at(b, 1, b.y - thickness), at(a, 1, a.y - thickness));
         const lowerPath = chakSpans.has(link.id) && Math.abs(a.z - scene(graph.nodes[1747])[1]) < 2;
-        if (!lowerPath && (start || i % 19 === 0 || i === run.length - 1) && a.y - a.bed > .5
+        if (!littleBridge && !lowerPath && (start || i % 19 === 0 || i === run.length - 1) && a.y - a.bed > .5
           && !inside(a.x, a.z, .25) && !clearance(a.x / scale + 636, (a.z - 50) / scale + 2529, 1.2)) {
           post(stone, a, 0, surfaces.terrain(a.x, a.z) - .18, a.y - .18, .18);
         }
@@ -1106,6 +1110,10 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     group.add(mesh);
   }
   addUnitedLanding(THREE, group, surfaces, group.userData.crestBarriers);
+  if (library) {
+    addPondWalk(THREE, group, surfaces, group.userData.crestBarriers);
+    addStreamDetails(THREE, group, surfaces, group.userData.crestBarriers);
+  }
   stats.length = Math.round(stats.length);
   group.userData.connections = stats;
   return vegetation;

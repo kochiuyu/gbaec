@@ -299,9 +299,21 @@ def verify_ground_walk(page, press, mobile):
             }
           }
 
+          const museumRun=id=>links.find(l=>l.id===id).nodes.map(i=>nodes[i]);
+          // Both turns onto Little Bridge, including the narrow passage between
+          // the red rails and the bank at the high end of the arch.
+          const littleBridge=[...museumRun(1379216536).slice(-3),...museumRun(219389533).slice(1),
+            ...museumRun(1379216535).slice(1,3)];
+          for (const d of [-.32,0,.32]) follow(project(offset(littleBridge,d)),.11);
+          follow(project([[377.39,2146.51],[378.34,2136.3],[359.56,2132.33],[357.01,2127.14],
+            [356.18,2125.75],[355.22,2122.04],[353.17,2119.32],[353.25,2118.25]]),.13);
+          // The two footways turn differently where the creek passes
+          // below Chung Chi Road. The end posts must clear both paths.
+          follow(project([[306.5,2113.3],[308.9,2109.9],[311.2,2106.6],[314.6,2102.9]]),.11);
+          follow(project([[314.7,2118],[317.2,2113.7],[319.8,2110.6],[323.3,2107],[325.3,2105]]),.11);
+
           // The fork is shared by the brick approach, both stair flights
           // and Alumni Trail. Walk the actual graph bends in both directions.
-          const museumRun=id=>links.find(l=>l.id===id).nodes.map(i=>nodes[i]);
           for (const id of [1442185681,1442185674,1442185675,1379216538,1379216539,217710677,217710676])
             follow(project(museumRun(id)),.13);
           // Walk just inside both handrails, including the tight bends.

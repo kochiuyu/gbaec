@@ -20,6 +20,7 @@ import {
 } from './scene/walkthrough.js?station=11';
 import { addConnectionsSteps, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=2';
+import { belowChungChiBank } from './landmarks/chung-chi-stream.js';
 import { buildCampus, clearHaddonCaveSceneIntrusions, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { addStopCanopies } from './landmarks/stop-canopies.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
@@ -38,7 +39,7 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=21';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=22';
 import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=40';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
@@ -495,6 +496,15 @@ const CAMPUS_WAYPOINTS = [
     walk: { pos: [-235.73,41.94,-326.255], look: [-240.13,46.9,-332.9], fov: 66, onDeck: true },
   },
   {
+    id: 'chung-chi-stream',
+    kicker: 'Campus',
+    title: 'Little Bridge and the Chung Chi stream',
+    help: 'Ground view starts on Little Bridge facing the cascade. The stream runs beneath Chung Chi Road to the water-lily pond.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-109.45,113,-207.95], look: [-183.70,12,-189.25], fov: 48 },
+    walk: { pos: [-211.48,19.68,-204.375], look: [-215.55,16.91,-206.13], fov: 66, onDeck: true },
+  },
+  {
     id: 'alumni-steps',
     kicker: 'Campus',
     title: 'Alumni Trail steps',
@@ -710,6 +720,7 @@ const [unitedX,unitedZ] = surveyToScene(99,1625);
 const [avenueX,avenueZ] = surveyToScene(60,1677);
 const [libraryX,libraryZ] = surveyToScene(37,1745);
 const [alumniX,alumniZ] = surveyToScene(172,1872);
+const [valleyX,valleyZ] = surveyToScene(309,2093);
 const [poolStairX,poolStairZ] = surveyToScene(127.48,1872);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
@@ -722,6 +733,7 @@ const walkEye = (x,z) => {
     Math.max(2*(libraryX-x-39), x-libraryX-45, Math.abs(z-libraryZ)-28),
     // The wooded stairs and their handrails use survey metres too.
     Math.max(Math.abs(x-alumniX)-16, Math.abs(z-alumniZ)-20),
+    Math.max(Math.abs(x-valleyX)-45, Math.abs(z-valleyZ)-31),
     Math.max(Math.abs(x-poolStairX)-4, Math.abs(z-poolStairZ)-8),
     Math.max(Math.abs(x-centreX)-13, Math.abs(z-centreZ)-11),
     Math.max(Math.abs(x-humanitiesX)-37, Math.abs(z-humanitiesZ)-12));
@@ -2313,11 +2325,13 @@ function blocked(from, to, floor) {
     const feet = from.y - walkEye(from.x,from.z);
     if (Math.abs(floor - feet) > 0.42) return true;
     if (harbourWalk(to.x,to.z)) return false;
+    const [east,south] = sceneToSurvey(to.x,to.z);
+    if (belowChungChiBank(east,south,floor)) return true;
     if (!surfaces.headroom(to.x, to.z, floor, floor + walkEye(to.x,to.z))
       || nearWall(to.x, to.z, floor, floor + walkEye(to.x,to.z))) return true;
     // The authored concourse and lobby have real doorways inside roof rings.
     return !stationFloor(to.x, to.z) && !surfaces.inPassage(to.x,to.z,floor)
-      && solidWall(...sceneToSurvey(to.x, to.z), .22);
+      && solidWall(east,south, .22);
   }
   tmpV.copy(to).sub(from);
   const dist = tmpV.length();

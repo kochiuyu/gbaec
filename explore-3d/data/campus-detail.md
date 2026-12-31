@@ -453,6 +453,55 @@ directions. Walk through the joins up to 0.35 m off centre, including the
 turn from the last tread onto the path. Also check the west path,
 crossings, uphill pavement and pool approach.
 
+### Chung Chi College stream and Little Bridge
+
+Open `?view=chung-chi-stream` to look upstream from Little Bridge
+(小橋流水) in Ground view. The wooded hollow is between Chung Chi
+College Chapel and Staff Quarters A, downhill from the President Chi-Tung
+Yung Memorial Building. The essay 「未圓湖畔訪三雕」 in the
+[Chung Chi College anniversary volume, p. 74](https://www.ccc.cuhk.edu.hk/attachment/upload/files/publication/ChungChi_60Book.pdf#page=75)
+describes a rocky stream beside the chapel, the water-lily pond and
+the outlet into Lake Ad Excellentiam. The pond is north of the Staff Club.
+
+* The Lands Department basemap shows the [upper stream and bridge](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856939/457262.png),
+  [bend](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856940/457263.png),
+  [road crossing](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856941/457263.png)
+  and [pond](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856942/457264.png).
+  Widths are taken across the mapped water areas. The [aerial image](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856939/457262.png)
+  shows dense tree cover. The model keeps the channel under Chung Chi
+  Road and the buried outlet covered. Compare OpenStreetMap ways
+  1492201030–32 and 1492201025–29.
+* [Views from the north](https://www.google.com/maps/@22.4165975,114.2069322,0a,73.7y,174h,80t/data=!3m4!1e1!3m2!1s7m6nxizaXGqwnzlWn7f-Xg!2e0)
+  and [south](https://www.google.com/maps/@22.4164894,114.2069562,0a,73.7y,345h,80t/data=!3m4!1e1!3m2!1s8duw6vBPk9aCZZfdLyU3xQ!2e0)
+  show the curved concrete span and red tubular rails. The
+  [upstream view](https://www.google.com/maps/@22.4165813,114.2069502,0a,73.7y,265h,76t/data=!3m4!1e1!3m2!1sk7V9vmc1Ex7svHCTJhZGQQ!2e0)
+  shows a small cascade over ledges. The span follows OpenStreetMap
+  219389533 and [Lands Department pedestrian link](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637222018065_52265)
+  150006746. The 10 m span is mapped. The 1.04 m crown above the chord,
+  1.42 m between rail centres and 0.94 m top rail are photo fits.
+* The [roadside view](https://www.google.com/maps/@22.4161555,114.2075568,0a,73.7y,276h,73t/data=!3m4!1e1!3m2!1sfPwsFBttp2dr1V0YTvtlYA!2e0)
+  shows the metal guards. Follow links 150006813 and 150006789 from
+  the lawn onto the small roofed platform on the south bank. The
+  [2010 surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2010dsm/e839n830_DSM.zip)
+  has a compact return around 10 mPD near E353 S2118 over a basin
+  around 7 mPD. The seven modelled risers near the water, 1.02 m
+  guards, roof finishes, plants and individual stones are estimates.
+
+The [2010 terrain](https://bulkdata.csdi.gov.hk/cedd/lidar/2010dtm/e839n830_DTM.zip),
+[2020 terrain](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22A%28e839n830%2Ce839n831%29.zip)
+and [2020 surface](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22A%28e839n830%2Ce839n831%29.zip)
+give a bed near 23 mPD under Little Bridge and a road deck near
+21.5 mPD at the culvert. The campus model puts the road at about
+31.6 m and has a larger offset uphill. The stream therefore uses
+local model levels fitted to both crossings, with a flatter water
+surface at the eastern end. The road by the pond sits lower than
+the model pond, so the lawn approach uses a gentle grade. Do not
+read these model levels as surveyed water heights.
+
+Run `node tools/verify_chung_chi_stream.mjs` to check the water mesh,
+shoreline, road and arch. The browser movement suite traverses the
+bridge and both bends, and follows the pond path onto the platform.
+
 ### Woodland
 
 [prepare_woodland.py](../tools/prepare_woodland.py) samples Lands Department
