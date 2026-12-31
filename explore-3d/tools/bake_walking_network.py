@@ -545,6 +545,61 @@ def fit_new_asia(result):
     access['place-New Asia Amphitheatre'] = approach(712, (384, 1557.6), (389.4, 1559.7), (392.5, 1562.7))
 
     fit_harmony_paths(result)
+    fit_new_asia_court(result)
+
+
+def fit_new_asia_court(graph):
+    # LandsD 3D Pedestrian Network. Keep the original road, stop and door
+    # indices shared with other layers. Upper and lower walks meet by steps.
+    nodes, edges = graph['nodes'], graph['edges']
+    assert len(nodes) == 4391
+    steps = graph['names'].index('Steps')
+
+    def connect(a, b, *points, flights=(), replace=False):
+        if replace:
+            old, = [edge for edge in edges if set(edge[:2]) == {a, b}]
+            edges.remove(old)
+        run = [a, *range(len(nodes), len(nodes) + len(points)), b]
+        nodes.extend([list(p) for p in points])
+        edges.extend([x, y, steps if i in flights else 0]
+                     for i, (x, y) in enumerate(zip(run, run[1:])))
+
+    # Bus stop to the top of the two broad flights (150001227). The
+    # south return beside Cheng Ming is a separate stair (150001060).
+    nodes[1625] = [329.6, 1520.4]
+    nodes[4060] = [389.35, 1520.45]
+    nodes[1600] = [389.2, 1531.8]
+    connect(1221, 1625, (311.4, 1538.1), (311.4, 1528), (311.9, 1520.4),
+            (313.6, 1520.4), (317, 1520.4), (318.45, 1520.4), (321.95, 1520.4),
+            flights=(4, 6))
+    connect(711, 1625, (321.1, 1554.2), (329.5, 1554.2), (329.5, 1553.3),
+            (329.55, 1543.5), (329.6, 1531.8), flights=(3,), replace=True)
+    connect(4402, 1600)
+    nodes[4059] = [350.42, 1558.1]
+    connect(4059, 4281, (350.42, 1554.1), (350.42, 1553.18), flights=(2,), replace=True)
+    connect(4399, 4403)
+
+    # Library doors face the paved east side of the quadrangle. No
+    # hillside stair on the forecourt. Both short ramps have a return.
+    edges.remove([1600, 4283, 0])
+    connect(4060, 4283, (393.72, 1522))
+    connect(4405, 4284, (393.72, 1517.5), (399.81, 1517.5), (399.81, 1522))
+    connect(4060, 4282, (389.4, 1515), (389.4, 1512.05), (389.4, 1506.35),
+            flights=(1,), replace=True)
+    connect(4060, 4411, (392.16, 1516.8), (392.16, 1506.35))
+
+    # Ascend either aisle from the stage, joining the upper circular
+    # walk. Keep the cross-aisle landing in each route.
+    connect(4363, 1601, (389.07, 1553.88), (389.09, 1553.1),
+            (389.12, 1548.47), (389.1, 1546.7), flights=(2, 4))
+    connect(4364, 3261, (395.56, 1564.31), (400.81, 1564.12), (401.55, 1564.14),
+            (406.55, 1564.22), (408.3, 1564.2), flights=(3, 5))
+    connect(4403, 4414, (366.5, 1554))
+    # Follow the parking aisle around the curved planting beds.
+    nodes[824:827] = [[369.9, 1570.3], [372.4, 1575.3], [375.6, 1579.1]]
+    nodes[4125] = [378, 1582]
+    nodes[3265:3268] = [[409.3, 1587.1], [414.3, 1592.3], [421.5, 1601.2]]
+    connect(3266, 3267, (419.3, 1598.2), flights=(0,), replace=True)
 
 
 def fit_harmony_paths(result):

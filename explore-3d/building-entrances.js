@@ -1,6 +1,8 @@
 // CUHK directory IDs, independent of the non-unique map codes. Directions
 // apply in either direction. See ENTRANCES.md for the supporting evidence.
 const entrances = {
+  'New Asia Water Tower': 'Follow the upper path from the amphitheatre and climb the steps to the tower',
+  'New Asia Amphitheatre': 'The stage is below the library courtyard. The stairs on either side lead up to the courtyard',
   'Pavilion of Harmony': 'From New Asia Circle, follow the brick path beside Xuesi Hall to the glass canopy',
   'station-b': 'University Station Exit B, on the interchange side',
   1: 'North colonnade facing the University Administration Building',
@@ -75,9 +77,9 @@ const entrances = {
   79: 'North frontage off Progress Road',
   80: 'High block · south canopy facing the lawn',
   81: 'Low block entrance',
-  82: 'Steps on the bus stop side',
-  83: 'Steps facing the New Asia courtyard',
-  84: 'Ground floor entrance facing the courtyard',
+  82: 'South steps facing the amphitheatre car park',
+  83: 'Steps and ramp on the north side of the courtyard',
+  84: 'From New Asia College bus stop, climb the broad steps and cross the courtyard. The ramp is left of the doors',
   85: 'South steps from the New Asia road',
   86: 'West entrance facing the New Asia courtyard',
   87: 'South approach by the bend below Friendship Lodge. Check the entrance with the host',
@@ -288,8 +290,8 @@ export function entranceGuide(id) {
 }
 
 const outdoor = new Set([
-  '134', 'New Asia Amphitheatre', 'Lions Pavilion',
-  'New Asia College Clock Tower', 'New Asia Water Tower', 'United College Water Tower',
+  '134', 'Lions Pavilion',
+  'New Asia College Clock Tower', 'United College Water Tower',
   'University Swimming Pool', 'Sir Philip Haddon-Cave Sports Field',
 ]);
 

@@ -3652,8 +3652,6 @@ const PARKING_ROWS = [
   ['230172681', -1, [-5, 1303], [4, 1307], 4.7],
   // Run Run Shaw Hall
   ['33412230', -1, [261, 1698], [293, 1698], 22, [2.5, 17]],
-  // New Asia Amphitheatre
-  ['135905417', 1, [364, 1558], [384, 1558], 20, [15.8]],
   // Bethlehem Hall west
   ['135193914', -1, [182, 1558], [183, 1575], 4.2],
   // Shanghai Fraternity Association Research Services Centre
@@ -3778,9 +3776,8 @@ function buildParkingRows(buffers, sections, terrain) {
     for (let v = 1.5; v < depth; v += 1.5) across.add(v);
     const sorted = set => [...set].sort((a, b) => a - b);
     const us = sorted(along), vs = sorted(across);
-    // Slope the apron gently away from the road. The deep New Asia
-    // apron descends to the walk along its rear boundary.
-    const fall = way === '135905417' ? .065 : .012;
+    // Slope the apron gently away from the road.
+    const fall = .012;
     for (const p of row) {
       const rear = terrain(p.x + p.nx * depth * SCALE, p.z + p.nz * depth * SCALE);
       p.rise = Math.max(-fall, (rear + .065 - p.y) / depth);
@@ -5542,7 +5539,12 @@ export function* createCampusRoadsSteps(THREE, options) {
     // staircase and a hostel wall. Use the fitted routes on this terrace.
     const [e,s] = line[0];
     if ((e === 573 && s === 1513) || (e === 594 && s === 1512) || (e === 536 && s === 1548)) continue;
-    const pieces = splitAtHero(dedupe(line));
+    // The paved quadrangle, lower aisles and tower approach have their
+    // own levels. Preserve the staff centre path beyond the upper ring.
+    if ((e === 393 && s === 1511) || (e === 321 && (s === 1559 || s === 1529))
+      || (e === 410 && s === 1553)) continue;
+    const trace = e === 390 && s === 1525 ? [[413,1553],line.at(-1)] : line;
+    const pieces = splitAtHero(dedupe(trace));
     for (const piece of pieces) {
       if (pathLength(piece) < 8) continue;
       rawWalks.push(piece);

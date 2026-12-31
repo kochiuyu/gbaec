@@ -41,7 +41,7 @@ for (const [id, expected] of Object.entries({
   34: [291.3, 1881.2], 39: [469.5, 1687.375], 48: [332.62, 2281.27], 49: [302.48, 2247.3],
   55: [365.55, 2211.67], 85: [485.6, 1609.5], 89: [630, 1514.9], 104: [-290.2, 1443.1],
   13: [211, 1689.55], 40: [334, 1889.8], 44: [400, 2313.5], 52: [238.5, 2134],
-  77: [513.95, 2441.03], 82: [349.0, 1548.4], 83: [381.0, 1505.25], 84: [400.5, 1522],
+  77: [513.95, 2441.03], 82: [350.42, 1548.4], 83: [389.4, 1505.55], 84: [400.5, 1522],
   98: [47.1, 1373.6], 135: [639.36, 2523.95], 136: [701.4, 2576.7],
   139: [-74.7, 1749.5], 141: [194, 1753.5], 145: [466.8, 2026.3],
   153: [650.8, 2108.1], 154: [731.1, 2072.2], 177: [690, 2448],
@@ -55,7 +55,7 @@ assert.deepEqual(location('place-133'), [819.4, 1817]);
 assert(location('place-Sir Philip Haddon-Cave Sports Field')[0] < 821);
 assert.equal(ids.filter(entranceGuide).length, 73);
 const defaultKey = id => entranceChoices(id).find(c => !c.manual).key;
-assert.equal(ids.filter(id => !entranceNote(id, defaultKey(id)).includes('Approximate')).length, 161);
+assert.equal(ids.filter(id => !entranceNote(id, defaultKey(id)).includes('Approximate')).length, 163);
 assert.match(entranceNote('place-Pavilion of Harmony'), /Xuesi Hall/);
 assert.equal(entranceGuide('bus-rail'), null);
 assert.match(entranceNote('place-134'), /grounds/);

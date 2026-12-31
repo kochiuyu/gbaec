@@ -328,6 +328,15 @@ def verify_ground_walk(page, press, mobile):
             [1626,1648,4067,4288], [4067,4068,2705], [2688,2710], [2689,2709], // T.C. Cheng and Adam Schall
             [4073,4292,4293], [4104,4299], [4097,4276], // Kuo Mou, Morningside, East Wing
             [775,access['place-New Asia College Clock Tower']],
+            // New Asia Circle to Ch'ien Mu Library, its side ramp,
+            // Humanities, Cheng Ming and both amphitheatre aisles.
+            [1221,4391,4392,4393,4394,4395,4396,4397,1625,4060,4405,4283,4284],
+            [4405,4406,4407,4408,4284], [4060,4409,4410,4411,4282],
+            [4060,4412,4413,4411], [711,4398,4399,4400,4401,4402,1625],
+            [4402,1600,4060], [4059,4403,4404,4281], [4399,4403,4423,4414],
+            [4364,4363,4414,4415,4416,4417,1601,1600],
+            [4364,4418,4419,4420,4421,4422,3261,3262,3263,3264,3265,3266,4424,3267],
+            [1601,1602,1603,1604,1605,1606,3259,3260,3261], [1606,1607,1608],
             [712,4362,4363,access['place-New Asia Amphitheatre']],
             [1799,1800,1805], [2754,2780], // Station D and Hyatt
             [2482,4002,4003], [63,4327,4328,437], // Chung Chi, Hui Yeung Shing stair
@@ -355,7 +364,7 @@ def verify_ground_walk(page, press, mobile):
             [3607,3608,3609,3610], [3922,3923,3924,3120], [3956,3957,3958,3959],
             // Stop outside projecting windows, fins and canopies at these thresholds.
             ...links.filter(link => [
-              'place-174','place-162','place-mona-passage','place-100','place-83','place-82',
+              'place-174','place-162','place-mona-passage','place-100',
               'place-91','place-37-east','place-4','place-3-south','place-10','place-31',
               'place-38','place-30','place-80','place-70','place-50-west',
             ].includes(link.id)).map(link => link.nodes),

@@ -11,6 +11,7 @@ import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '
 import { NEW_ASIA_STAIR_WALK, CHIH_HSING_RAMP_WALK } from '../landmarks/na-steps.js';
 import { newAsiaTerrain } from '../landmarks/na-terrain.js';
 import { naPavilionBlocked, NA_PAVILION } from '../landmarks/na-pavilion.js';
+import { forecourtBlocked } from '../landmarks/na-forecourt.js';
 import { naGroundsBlocked } from '../landmarks/na-grounds.js';
 import { createNaUcLandmarks, NEW_ASIA_BUILDINGS, NA_UC_EXCLUSIONS, sceneToSurvey, surveyToScene } from '../landmarks/na-uc-colleges.js';
 import harbour from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
@@ -30,6 +31,15 @@ for (const route of [
   [4350,4358,4359,4357],
   [874,4334,4335,4336,4337,2788,4338,4339,4352,4351,4353,4354,4355,4356,4335],
   [4336,4340,4341,4342,4343,4344,4345,2796,2797,2798,2799,2800,2801,2802,2781,2803,2804,2805,2806,2807,2808,2809],
+  // New Asia Circle to Ch'ien Mu Library, its side ramp,
+  // Humanities, Cheng Ming and both amphitheatre aisles.
+  [1221,4391,4392,4393,4394,4395,4396,4397,1625,4060,4405,4283,4284],
+  [4405,4406,4407,4408,4284], [4060,4409,4410,4411,4282],
+  [4060,4412,4413,4411], [711,4398,4399,4400,4401,4402,1625],
+  [4402,1600,4060], [4059,4403,4404,4281], [4399,4403,4423,4414],
+  [4364,4363,4414,4415,4416,4417,1601,1600],
+  [4364,4418,4419,4420,4421,4422,3261,3262,3263,3264,3265,3266,4424,3267],
+  [1601,1602,1603,1604,1605,1606,3259,3260,3261], [1606,1607,1608],
   [776,1438,1439,4390,4285], [1439,4386,4365,4366], [4386,4387,4388,4389,4390], [774,4368,4367,4365],
   [4367,4369,1437], [1437,4369,4370,4371,...NEW_ASIA_STAIR_WALK.map((_,i)=>i+4372)],
   [2804,graph.access['place-136']],
@@ -148,11 +158,11 @@ for (const link of paths.links.filter(w => w.sill)) {
 }
 assert.deepEqual(areas, new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]));
 // The custom stairways have their own walkable treads and thresholds.
-for (const key of ['place-155', 'place-155-uphill', 'place-86', 'place-86-north', 'place-89-west']) {
+for (const key of ['place-82', 'place-83', 'place-84', 'place-155', 'place-155-uphill', 'place-86', 'place-86-north', 'place-89-west']) {
   const end = graph.access[key];
   assert(Number.isInteger(end) && !stops.has(end));
   assert(!paths.links.some(link => link.id === key));
-  assert.equal(graph.edges.filter(([a,b]) => a === end || b === end).length, 1);
+  assert.equal(graph.edges.filter(([a,b]) => a === end || b === end).length, key === 'place-84' ? 2 : 1);
   stops.add(end);
 }
 assert.equal(stops.size, 137);
@@ -207,10 +217,10 @@ console.log('PASS college turn and threshold winding');
 {
   const base = (e,s) => 60 - .04*e + .02*s;
   const bank = newAsiaTerrain(base,12);
-  for (const e of [450,690]) for (let s=1440; s<=1640; s+=2.5) {
+  for (const e of [290,690]) for (let s=1440; s<=1640; s+=2.5) {
     assert(Math.abs(bank.height(e,s) - base(e,s)) < 1e-5);
   }
-  for (const s of [1440,1640]) for (let e=450; e<=690; e+=2.5) {
+  for (const s of [1440,1640]) for (let e=290; e<=690; e+=2.5) {
     assert(Math.abs(bank.height(e,s) - base(e,s)) < 1e-5);
   }
   const terrain = (x,z) => {
@@ -228,7 +238,7 @@ console.log('PASS college turn and threshold winding');
   // mapped landing, rather than just the graph endpoints.
   function level(point) {
     const [x,z] = surveyToScene(...point);
-    const y = floors.height(x,z,Infinity,'terrace');
+    const y = Math.max(floors.height(x,z,Infinity,'terrace'), floors.height(x,z,Infinity,'steps'));
     assert(Number.isFinite(y) && y >= terrain(x,z), 'Missing or buried paving at '+point);
     return y/.55 + 12;
   }
@@ -245,6 +255,40 @@ console.log('PASS college turn and threshold winding');
     }
     return h;
   }
+  // Climb at 4 cm intervals so two adjacent risers cannot count as
+  // one jump. Verify the walking face, including the return ramps.
+  function climb(route, expectedSteps, finish) {
+    let last, risers = 0;
+    for (let i=1; i<route.length; i++) {
+      const [x,z] = graph.nodes[route[i-1]], [u,v] = graph.nodes[route[i]];
+      const n = Math.ceil(Math.hypot(u-x,v-z)/.04);
+      for (let j=0; j<=n; j++) {
+        const p = [x+(u-x)*j/n,z+(v-z)*j/n];
+        const next = level(p);
+        assert(!forecourtBlocked(...p) && !naGroundsBlocked(...p), 'Blocked at '+p);
+        const rise = next - (last ?? next);
+        assert(rise >= -.055 && rise < .18, 'Bad rise at '+p);
+        if (rise > .08) risers++;
+        last = next;
+      }
+    }
+    assert.equal(risers,expectedSteps,route.join(" / "));
+    assert(Math.abs(last-finish) < .01, 'Landing at '+route.at(-1)+' is '+last);
+  }
+  climb([4393,4394,4395,4396,4397,1625,4060,4405,4283],22,143.615);
+  climb([4283,4284],2,143.88);
+  climb([4405,4406,4407,4408,4284],0,143.88);
+  climb([4060,4409,4410,4411,4282],7,144.65);
+  climb([4060,4412,4413,4411,4282],0,144.65);
+  climb([4399,4400,4401,4402,1625],21,143.60);
+  climb([4403,4404,4281],15,142.90);
+  climb([4364,4363,4414,4415,4416,4417,1601],19,143.65);
+  climb([4364,4418,4419,4420,4421,4422,3261],19,143.65);
+  climb([3264,3265,3266,4424,3267],20,147.39);
+  assert(Math.abs(level(graph.nodes[4364])-140.6) < .01);
+  assert(forecourtBlocked(315,1514.4) && forecourtBlocked(396,1518.4));
+  assert.equal(graph.edges.find(([a,b]) => a === 4283 && b === 4284)[2],0);
+  console.log('PASS New Asia bus stop steps, library forecourt, both ramps, stage aisles and tower');
   const east = graph.nodes.slice(4369,4386);
   assert(Math.abs(checkRoute(east,.19) - 128.03) < .01);
   const landings = [139.95,137.06,137.08,137.13,134.65,133.82,133.75,130.95,129.12,128.84];
