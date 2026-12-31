@@ -2,12 +2,13 @@
 // Cross sections in local east/south metres, full width, and water level
 // in the existing campus model. See data/campus-detail.md for the survey.
 import { terrainPatch } from '../receiving-hill.js?terrace=1';
+import { poolLevel, pondLawn } from './pond-walk.js';
 import { railTube } from './library-rails.js';
-import { SCALE, surveyToScene } from './survey-building.js';
+import { SCALE, surveyToScene, sceneToSurvey } from './survey-building.js';
 
 const stream = [
-  [196.9,2047.6,2.8,53.35],[198,2049.9,4.1,52.8],[200,2052.4,2.5,52.2],[205.9,2055.8,1.7,51.2],[214.1,2060,1.5,50],
-  [219.5,2061.2,3.1,49.1],[225.3,2062.7,3.5,47.8],[232.3,2063.4,3.2,45.24],
+  [196.9,2047.6,2.8,46.52],[198,2049.9,4.1,46.35],[200,2052.4,2.5,46.04],[205.9,2055.8,1.7,45.93],[214.1,2060,1.5,45.4],
+  [219.5,2061.2,3.1,45.37],[225.3,2062.7,3.5,45.32],[231,2063.4,3.2,44.97],[232.3,2063.4,3.2,44.21],
   [239.4,2063.3,4,44.15],[242,2063.4,4,44.1],[243,2063.5,4,43.37],
   [246,2063.6,4.1,43.34],[247,2063.7,4.1,42.22],[249.5,2063.9,4,42.08],
   [251.9,2064.9,3.6,42.04],[254.1,2065.1,3.6,42],[258.4,2066.7,5.1,41.3],
@@ -26,7 +27,6 @@ const pond = [
   [357,2122.3],[354.2,2122.4],[350.1,2121],[342.5,2120.4],[331.2,2115.3],
   [320.8,2113.4],[317.1,2113.4],
 ];
-const poolLevel=21.4;
 const clamp=t=>Math.min(1,Math.max(0,t));
 const mix=(a,b,t)=>a+(b-a)*clamp(t);
 const sceneY=h=>(h-12)*SCALE;
@@ -38,8 +38,8 @@ const roadDistance=(x,s)=>.8*(x-313.7)+.6*(s-2111);
 // and would give two different water levels at the same cross section.
 const ledges=stream.filter(([x])=>x>=232 && x<=255).map(([x,,,h])=>[x,h]);
 const shallows=stream.filter(([x])=>x>=286).map(([x,,,h])=>[x,h]).concat([
-  [328,26],[332,24.8],[339.6,23.64],
-  [344,23.3],[350,21.53],[351,poolLevel],
+  [328,24.7],[332,23.26],[339.6,21.33],
+  [344,19.86],[350,17.34],[351,poolLevel],
 ]);
 function grade(profile,x) {
   for (let i=1;i<profile.length;i++) {
@@ -80,7 +80,8 @@ export function nearChungChiWater(e,s) {
   const bed=section(e,s);
   if (bed && bed.distance<3.6) return true;
   // Preserve a clear walking corridor along the south bank and to the road.
-  return (s>=2130 && s<=2148 && Math.abs(e-378)<2.5)
+  return (s>=2142 && s<=2153 && e>=345 && e<=380)
+    || (s>=2130 && s<=2148 && Math.abs(e-378)<2.5)
     || (e>=356 && e<=380 && Math.abs(s-2132.33-.22*(e-359.56))<2.2);
 }
 
@@ -92,27 +93,44 @@ export function belowChungChiBank(e,s,feet) {
 // Use the same one-metre triangles for the bed and its wet edge. Clip
 // each face at the waterline, so neither bank can leave a floating lip.
 export function chungChiValley(THREE,group,base) {
-  const columns=201, rows=101, samples=[];
+  const columns=201, rows=121, samples=[];
   const patch=terrainPatch(190,2040,columns-1,rows-1,1,(x,s)=>{
     const y=base(x,s), bed=section(x,s);
-    if (!bed) {samples.push(null);return y;}
+    if (!bed) {
+      samples.push(null);
+      return sceneY(pondLawn(x,s,metres(y),Infinity));
+    }
     const {level,road,distance:d}=bed;
-    const depth=d<0 ? Math.max(-.88,d*.61) : Math.min(d*.54,1.4);
-    const edge=Math.min((x-190)/5,(2140-s)/4,(road-4.8)/1.1,(8-d)/6);
-    const h=mix(y,sceneY(level+depth),edge);
+    // The two LiDAR epochs pick up a deeper eastern bed, and a steep
+    // north bank that flattens out towards the east of the pond.
+    const hollow=clamp((x-365)/5)*clamp((s-2112)/4);
+    const bank=clamp((2106-s)/2)*clamp((x-338)/6)*clamp((360-x)/8);
+    const depth=d<0 ? Math.max(-.88-.58*hollow,d*.61)
+      : Math.min(d*(.54+.26*bank),1.4+1.3*bank);
+    const edge=Math.min((x-190)/5,(road-4.8)/1.1,(8-d)/6);
+    let terrain=mix(metres(y),level+depth,edge);
+    // Fill the uphill side of the north landing, on the far side of
+    // the chains. Carry the grass up to the path and the lamp base.
+    const along=-.711*(x-251.9)-.703*(s-2062.5);
+    const across=.703*(x-251.9)-.711*(s-2062.5);
+    if (d>0 && across>0 && across<6 && along>-3 && along<13) {
+      const blend=Math.min(1,across*1.5,(6-across)/3,(along+3)/3,(13-along)/4,d/.85);
+      terrain=mix(terrain,Math.max(terrain,45.14+.235*along),blend);
+    }
+    const h=sceneY(pondLawn(x,s,terrain,d));
     samples.push([x,s,level,d>0 ? Math.max(0,metres(h)-level) : metres(h)-level]);
     return h;
   });
   const water=[], shades=[];
   const deep=new THREE.Color(0x306a62), shoal=new THREE.Color(0x7ba692);
-  const shaded=new THREE.Color(0x384439), rim=new THREE.Color(0x797e5b);
+  const shaded=new THREE.Color(0x304134), rim=new THREE.Color(0x626746);
   const colour=new THREE.Color(), edge=new THREE.Color();
   function vertex([x,s,h,d]) {
     const [e,z]=surveyToScene(x,s);
     water.push(e,sceneY(h),z);
     const shade=clamp((274-x)/18);
     colour.copy(deep).lerp(shaded,shade);
-    colour.lerp(edge.copy(shoal).lerp(rim,shade),clamp(1+d+.04*Math.sin(x*.54+Math.sin(.7*s))));
+    colour.lerp(edge.copy(shoal).lerp(rim,shade),clamp(.81+d+.07*Math.sin(x*.54+Math.sin(.7*s))));
     shades.push(colour.r,colour.g,colour.b);
   }
   function wet(a,b,c) {
@@ -201,32 +219,25 @@ function bridgeRails({tube,guard,face,ground,surfaces}) {
     }
     for (const t of [0,1])
       face(0x777874,at(t,.1,-.1),at(t,.1,.1),at(t,0,.1),at(t,0,-.1));
-    guard(at(.014,0),at(.986,0));
+    guard(at(.008,0),at(.994,0));
   }
   // Short cable return above the cut bank. Use the same mitres as
   // the path rather than sending a straight railing across the turn.
   const cable=[[251.19,2062.5,arch(1)]];
-  for (let i=1;i<=4;i++) {
+  for (let i=1;i<=7;i++) {
     const x=251.9-9.3*i/9,s=2062.5-9.2*i/9;
     const y=surfaces.height(...surveyToScene(x,s),Infinity,'path');
     if (Number.isFinite(y)) cable.push([x-.56,s+.57,metres(y)]);
   }
-  for (let i=1;i<cable.length;i++) {
-    const a=cable[i-1], b=cable[i];
-    guard(a,b);
+  chainReturn(cable,tube,guard);
+  for (const b of cable.slice(1))
     tube([shift(b,-.06),shift(b,.98)],.035,0xacafaa);
-    for (const h of [.46,.91]) {
-      const chain=Array.from({length:9},(_,j)=>{
-        const t=j/8;
-        return shift(a.map((v,k)=>mix(v,b[k],t)),h-.55*t*(1-t));
-      });
-      tube(chain,.012,0x727977);
-    }
-  }
-  const lamp=[252.96,2061.47,ground(252.96,2061.47)];
-  tube([shift(lamp,-.35),shift(lamp,3.06)],.042,0x343d36);
-  tube([shift(lamp,2.93),shift(lamp,3.19)],.17,0xe1dfc8);
-  tube([shift(lamp,3.19),shift(lamp,3.25)],.19,0x343d36);
+  const lamp=[252.96,2061.47,arch(1)];
+  tube([[lamp[0],lamp[1],ground(lamp[0],lamp[1])-.15],shift(lamp,3.06)],.042,0x343d36);
+  tube([shift(lamp,2.87),shift(lamp,2.96)],.14,0x343d36);
+  for (let i=0;i<7;i++)
+    tube([shift(lamp,2.96+i*.055),shift(lamp,3.015+i*.055)],
+      .195-.009*(i-3)**2,i%2 ? 0xe2e2d5 : 0xf5f2df);
   for (const s of [2062.5,2072.5]) {
     const top=arch(s===2062.5 ? 1 : 0)-.3;
     const ring=[[251.08,s-.17],[252.72,s-.17],[252.72,s+.17],[251.08,s+.17]];
@@ -239,7 +250,7 @@ function bridgeRails({tube,guard,face,ground,surfaces}) {
 
 // Follow the outside edge of the actual paving, including its turn at
 // the culvert. A straight line here would cut across both footways.
-function roadGuards({surfaces,tube,face,guard}) {
+function roadGuards({surfaces,tube,face,guard},stairRails) {
   const steel=0xb1b9b9;
   // Sample the actual outer kerb along the bend. d runs uphill, w towards
   // the pond. Keep the concrete sill just inside the outside paving edge.
@@ -288,20 +299,174 @@ function roadGuards({surfaces,tube,face,guard}) {
     const h=surfaces.height(...surveyToScene(...corner),Infinity,'steps');
     if (Number.isFinite(h)) corner[2]=metres(h);
   }
-  const foot=[346.52,2086.79];
-  const y=surfaces.height(...surveyToScene(...foot),Infinity,'steps');
-  if (Number.isFinite(y)) line.push([...foot,metres(y)]);
+  // The mesh returns across the whole south cheek to the first stair
+  // post. The last two metres sit beyond the pavement, on the landing.
+  for (const foot of [[346.52,2086.79],[347.52,2086.44],[348.50,2086.12]]) {
+    const y=surfaces.height(...surveyToScene(...foot),Infinity,'steps');
+    if (Number.isFinite(y)) line.push([...foot,metres(y)]);
+  }
   fence(line,true);
   fence(Array.from({length:8},(_,i)=>edge(43.2+i*1.72,1)),false);
+  // Two open pipes follow the stair nosings. Both the post positions
+  // and the Ground view barriers come from the edges used for paving.
+  for (const strip of stairRails) {
+    const points=strip.map(([x,y,z])=>[...sceneToSurvey(x,z),metres(y)]);
+    if (points.length<2) continue;
+    for (const h of [.49,.93]) tube(points.map(p=>shift(p,h)),.025,steel);
+    let since=0;
+    for (const [i,p] of points.entries()) {
+      if (i) {
+        const q=points[i-1];
+        guard(p,q);
+        since+=Math.hypot(p[0]-q[0],p[1]-q[1]);
+      }
+      if (!i || since>=1.65 || i===points.length-1) {
+        tube([shift(p,-.05),shift(p,.93)],.03,steel);
+        since=0;
+      }
+    }
+  }
   const bin=edge(43.9,1);
   if (bin) {
     const p=[bin[0]-.24,bin[1]-.24,bin[2]];
+    guard([p[0]-.16,p[1]],[p[0]+.16,p[1]],.16);
     tube([p,shift(p,.88)],.2,0x397b9b);
     tube([shift(p,.88),shift(p,.9)],.16,0x213d49);
   }
 }
 
-function streamGarden({ground,face,tube,surfaces}) {
+function chainReturn(posts,tube,guard) {
+  for (let i=1;i<posts.length;i++) {
+    const a=posts[i-1],b=posts[i];
+    guard(a,b);
+    for (const h of [.46,.91]) {
+      const chain=Array.from({length:9},(_,j)=>{
+        const t=j/8;
+        return shift(a.map((v,k)=>mix(v,b[k],t)),h-.55*t*(1-t));
+      });
+      tube(chain,.012,0x727977);
+    }
+  }
+}
+
+// Behind the main sill, the stone return crosses a small drain on
+// the north bank. The opening and edge stones are photographic fits.
+function stoneBanks({ground,face,tube,guard},random) {
+  const stone=[0x615d50,0x827763,0x636552,0x706654,0x555747,0x8c826b];
+  const pale=0xcccdb8;
+  // Broken courses of fieldstone in the long chapel-side retaining wall.
+  const wall=[[227,2065.1,48.2],[236,2065.7,47.51],[242,2066.1,47.13],
+    [246,2066.6,46.74],[249,2067.48,46.38],[250.45,2067.9,46.13]];
+  const between=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t));
+  for (let i=1;i<wall.length;i++) {
+    const a=wall[i-1],b=wall[i],span=b[0]-a[0];
+    guard(a,b);
+    const row=(t,d,back=0)=>{
+      const [x,s,h]=between(a,b,t);
+      return [x,s+back,h-d];
+    };
+    face(0x4f4a42,a,b,shift(b,-4.6),shift(a,-4.6));
+    face(0x918779,a,b,row(1,0,.46),row(0,0,.46));
+    face(0x615c50,row(0,0,.46),row(1,0,.46),row(1,4,.46),row(0,4,.46));
+    for (const t of [0,1]) face(0x595545,row(t,0),row(t,0,.46),row(t,4,.46),row(t,4));
+    for (let j=0;j<10;j++) {
+      for (let u=0,v;u<.999;u=v) {
+        v=Math.min(1,u+(.33+.63*random())/span);
+        const d=.38*j+.02;
+        if (row(u,d)[2]<ground(...row(u,d))-.25) continue;
+        const p=row(u,d+.08*random(),-.023),q=row(v,d+.05*random(),-.021);
+        const r=row(v,d+.35,-.032),s=row(u,d+.35,-.028);
+        const c=row((u+v)/2,d+.19,-.045-.07*random());
+        const shade=stone[Math.floor(random()*stone.length)];
+        face(shade,p,q,c);
+        face(shade,q,r,c);
+        face(0x504e44,r,s,c);
+        face(shade,s,p,c);
+      }
+    }
+  }
+  const at=(u,v,h)=>[244.24+u*.94+v*.34,2061.86-u*.34+v*.94,43.33+h];
+  const rim=(u,h)=>at(u,0,h);
+  const top=1.10;
+  const width=1.63;
+  const left=rim(-width,top),right=rim(width,top);
+  face(0x988f77,left,right,at(width,-1.55,top),at(-width,-1.55,top));
+  for (const side of [-1,1]) {
+    const u=width*side;
+    face(0x655e50,rim(u,top),rim(u,-.33),rim(.61*side,-.33),rim(.61*side,top));
+    face(0x555047,rim(u,top),rim(u,-.33),at(u,-1.55,-.33),at(u,-1.55,top));
+  }
+  for (const side of [-1,1]) {
+    for (let i=0;i<4;i++) {
+      for (let j=0;j<3;j++) {
+        const u=side*(.64+j*.33),v=u+side*.31,h=.01+i*.26;
+        face(stone[(i+2*j)%6],at(u,.02,h),at(v,.02,h-.02),at(v,.02,h+.23),at(u,.025,h+.21));
+      }
+    }
+  }
+  const archPoint=(i,r,v=0)=>at(r*Math.cos(i*Math.PI/10),v,.08+r*.86*Math.sin(i*Math.PI/10));
+  for (let i=0;i<10;i++) {
+    const p=archPoint(i,.61),q=archPoint(i+1,.61);
+    face(0x756b57,p,q,rim(.61*Math.cos((i+1)*Math.PI/10),top),rim(.61*Math.cos(i*Math.PI/10),top));
+    face(stone[i%stone.length],archPoint(i,.61,.015),archPoint(i+1,.61,.015),
+      archPoint(i+1,.82,.02),archPoint(i,.82,.02));
+    face(0x332f26,p,q,archPoint(i+1,.61,-.35),archPoint(i,.61,-.35));
+    face(0x171e17,archPoint(i,.61,-.35),archPoint(i+1,.61,-.35),at(0,-.35,-.31));
+  }
+  face(0x1b211c,rim(-.61,.08),rim(.61,.08),rim(.61,-.25),rim(-.61,-.25));
+  for (const v of [-.09,-1.46]) {
+    const posts=[-1.5,0,1.5].map(u=>at(u,v,top));
+    for (const p of posts) tube([p,shift(p,.92)],.029,0x858473);
+    chainReturn(posts,tube,guard);
+  }
+  // Pale parallel tubes above the narrow stone shelf south of the fall.
+  const shelf=[[246.55,2065.72,43.66],[248.02,2065.95,43.05],[249.47,2066.28,42.89],
+    [250.42,2066.57,42.85]];
+  for (const h of [.43,.91]) tube(shelf.map(p=>shift(p,h)),.024,pale);
+  const foot=([x,s])=>[x,s,ground(x,s)-.18];
+  const close=(a,b,c)=>face(c,a,b,foot(b),foot(a));
+  const back=([x,s,h])=>[x,s+.57,h];
+  for (const [i,a] of shelf.entries()) {
+    tube([foot(a),shift(a,.93)],.03,0xc1c5bb);
+    if (!i || i===shelf.length-1) close(a,back(a),0x655e4e);
+    if (!i) continue;
+    const b=shelf[i-1];
+    guard(a,b);
+    face(0x928e77,a,b,back(b),back(a));
+    close(a,b,0x56534c);
+    close(back(b),back(a),0x685f4b);
+  }
+}
+
+// The lower cascade has one split slab, then broken wedges in the
+// current. Keep their silhouettes and the open throat independent of
+// the scattered stones on the surrounding banks.
+function fallRocks(face) {
+  // Faceted slabs, local offsets left/right across the lip and downstream.
+  function slab(e,s,base,height,outline,moss) {
+    const cap=outline.map(([x,z,h])=>[e+x,s+z,base+h*height]);
+    const tip=[e,s,base+height];
+    for (const [i,p] of cap.entries()) {
+      const q=cap[(i+1)%cap.length];
+      face(i===1 && moss ? 0x5a663c : i%2 ? 0x434a46 : 0x595951,tip,p,q);
+      face(i%2 ? 0x343b36 : 0x2c312c,p,q,[q[0],q[1],base-.15],[p[0],p[1],base-.15]);
+    }
+  }
+  const wedge=[[-.46,-.33,.85],[.32,-.23,.41],[.56,.11,.29],[.03,.34,.73],[-.34,.25,.62]];
+  slab(246.93,2064.89,42.14,1.17,[[-.74,-.19,.94],[.18,-.53,.59],[.63,-.24,.35],
+    [.77,.34,.22],[.12,.62,.78],[-.41,.32,.92]],true);
+  face(0x262c27,[246.93,2064.89,43.32],[247.56,2064.65,42.56],[247.21,2064.97,43.03]);
+  slab(247.48,2063.93,42.14,.69,wedge,false);
+  slab(247.93,2063.26,42.08,.38,wedge,false);
+  slab(248.48,2064.05,42.03,.32,wedge,false);
+  slab(249.08,2062.91,42,.44,wedge,true);
+  slab(246.94,2062.31,42.14,.89,wedge,true);
+}
+
+function streamGarden(detail) {
+  const {ground,face,tube,surfaces,guard}=detail;
+  const onShelf=(e,s,r)=>e+r>246.5 && e-r<250.48 && s+r>2065.6+.21*(e-246.5) && s-r<2066.36+.21*(e-246.5);
+  const opening=(e,s,r)=>e+r>242.6 && e-r<245.95 && s+r>2059.7 && s-r<2062.5;
   let seed=219389533;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const choose=list=>list[Math.floor(random()*list.length)];
@@ -323,6 +488,8 @@ function streamGarden({ground,face,tube,surfaces}) {
         [x+dx,s+dz,h-r*(.23+.32*random())],
         [x+.64*dx+.06*r,s+.67*dz,h-r*.23*random()]];
     });
+    if (onShelf(x,s,r) || opening(x,s,r)
+      || (x+r>245.9 && x-r<249 && s+r>2062.3 && s-r<2065.18)) return;
     for (const [i,a] of ring.entries()) {
       const b=ring[(i+1)%ring.length];
       face(0x535654,a[0],b[0],b[1],a[1]);
@@ -333,11 +500,11 @@ function streamGarden({ground,face,tube,surfaces}) {
   // Two short rock shelves upstream of Little Bridge, then the broad
   // inside bend, the shallows at the road and the head of the pond.
   for (const [e,s,r] of [[219,2060,1],[232,2064.8,.85],[241,2061.5,1.45],
-    [243,2065.4,1.25],[246,2061.8,1.6],[247,2065.1,1.3],[249,2065.5,.8],
+    [243,2065.4,1.25],[246.5,2061.63,.76],[247,2065.1,.61],[249,2065.5,.8],
     [256,2063.8,1.15],[260,2069,1.3],[270,2071.4,1.1],[276,2084,1.4],
     [277.8,2093,1.05],[275.5,2100,.9],[287,2105,1.2],[295,2110,1.3],
     [301,2107,1.4],[325,2113.7,1.15],[333,2109,1.2],[339,2117,1.28],
-    [343.4,2110.7,1],[348.4,2107.2,1.12],[350.9,2110.7,.72],[363.4,2107.7,.83]]) {
+    [343.4,2110.7,1],[348.4,2107.2,1.12],[350.9,2110.7,.72],[360.9,2105.61,.78]]) {
     rock(e,s,r);
     for (let k=0;k<7;k++) {
       const a=random()*6.28,d=(.8+random()*1.38)*r;
@@ -347,7 +514,7 @@ function streamGarden({ground,face,tube,surfaces}) {
   // The nearer lip is almost straight in the upstream photograph.
   // Dark split stone covers the sloping part of the terrain mesh, with
   // individual threads of water breaking over the edge into the pool.
-  for (const [x,centre,half] of [[242,2063.45,.62],[246,2063.59,1.24]]) {
+  for (const [x,centre,half] of [[231,2063.4,.54],[242,2063.45,.63],[246,2063.59,1.24]]) {
     const high=grade(ledges,x)+.015,low=grade(ledges,x+1);
     const lip=x+.84;
     const stone=[0x464842,0x524e44,0x575746,0x3e423d];
@@ -362,15 +529,18 @@ function streamGarden({ground,face,tube,surfaces}) {
       rock(x+1.13,s,.22+random()*.31);
     }
     const sheen=[0xcadbd5,0x94b8b3,0xe9f0ef,0x779d97];
-    for (let i=0;i<half*50;i++) {
-      const s=centre+half*(2*random()-1),w=.012+.054*random();
-      const tint=choose(sheen),end=x+1.05+random()*.27;
+    const throat=x===246 ? .58 : .26;
+    for (let i=0;i<half*65;i++) {
+      const s=centre+(i%6 ? throat : half)*(2*random()-1),w=.018+.061*random();
+      const tint=choose(sheen),end=x+1.22+random()*.42;
       const a=[x+.6,s,high+.052],b=[lip,s,high+.047];
       const c=[lip+.073,s,high-.036],d=[end,s+.13*random()-.065,low];
       const side=([e,z,h],r)=>[e,z+r*w,h];
       face(tint,a,b,side(b,.86));
       face(tint,b,c,side(c,.62),side(b,.86));
-      face(tint,c,d,side(d,1.2),side(c,.62));
+      const knee=[lip+.19,s+.04*random(),mix(high,low,.41+random()*.2)];
+      face(tint,c,knee,side(knee,.88),side(c,.62));
+      face(tint,knee,d,side(d,1.34),side(knee,.88));
       for (let j=0;j<3;j++) {
         const e=end+random()*.51,z=s+.22*random()-.11;
         const h=grade(ledges,e)+.026;
@@ -391,6 +561,7 @@ function streamGarden({ground,face,tube,surfaces}) {
       const a=j*Math.PI/3,w=r*(.83+.27*random());
       return [x+w*Math.cos(a),s+w*Math.sin(a),y+r*(random()*.42+.17)];
     });
+    if (onShelf(x,s,r) || opening(x,s,r)) return;
     for (let i=0;i<6;i++) {
       const p=ring[i],q=ring[(i+1)%6];
       face(c,p,q,[x,s,y-r]);
@@ -415,19 +586,6 @@ function streamGarden({ground,face,tube,surfaces}) {
     shrub(e,z,ground(e,z)+.18,.62,i%3 ? 0x476930 : 0x4b7131);
   }
 
-  // A pale pipe guard follows the low stone shelf beside the cascade,
-  // below the red bridge. Keep the high end clear of the chapel path.
-  const shelf=[[246.55,2065.72,43.66],[248.02,2065.95,43.05],[249.47,2066.28,42.89],
-    [250.42,2066.57,42.85]];
-  for (const h of [.43,.91]) tube(shelf.map(p=>shift(p,h)),.024,0xd2d2bd);
-  for (const [i,a] of shelf.entries()) {
-    tube([shift(a,-.83),shift(a,.93)],.03,0xc1c5bb);
-    if (!i) continue;
-    const b=shelf[i-1];
-    const back=([x,s,h])=>[x,s+.57,h];
-    face(0x928e77,a,b,back(b),back(a));
-    face(0x56534c,a,b,shift(b,-.94),shift(a,-.94));
-  }
   // Short layered outcrops and ferns on the shaded faces. Keep a clear
   // sightline through the middle of both pools from the deck.
   for (const [x,s,n] of [[236.8,2064.9,12],[241.8,2061.58,9],[244.1,2065.58,13],
@@ -438,6 +596,7 @@ function streamGarden({ground,face,tube,surfaces}) {
       const y=ground(e,z);
       if (metres(surfaces.height(...surveyToScene(e,z)))>y+.02) continue;
       const r=.4+.49*random();
+      if (onShelf(e,z,r) || opening(e,z,r)) continue;
       shrub(e,z,y,r,choose([0x30512c,0x43582b,0x284c2e]));
       for (let k=0;k<9;k++) {
         const t=k*.7+random()*.52,u=Math.cos(t),v=Math.sin(t);
@@ -455,6 +614,7 @@ function streamGarden({ground,face,tube,surfaces}) {
   for (let i=0;i<1250;i++) {
     const x=201+random()*176,s=2052+random()*80;
     const b=section(x,s);
+    if (onShelf(x,s,.47) || opening(x,s,.47)) continue;
     if (!b || b.distance<.05 || b.distance>2.1 || b.road<6 || Math.abs(x-252)<2) continue;
     const y=ground(x,s);
     if (metres(surfaces.height(...surveyToScene(x,s)))>y+.1) continue;
@@ -464,10 +624,13 @@ function streamGarden({ground,face,tube,surfaces}) {
         [x-v*.1,s+u*.1,y-.14],[x+l*u,s+l*v,y+l*(.6+random()*.6)]);
     }
   }
+  const pads=[];
   for (const [e,z] of [[355,2111],[360,2119],[368,2111],[371,2127],[363,2127],[374,2120]]) {
     for (let n=0;n<27;n++) {
       const x=e+4*(random()-.5),s=z+4*(random()-.5),r=.14+.23*random();
       if (x<353.3 || section(x,s)?.distance>-.55) continue;
+      if (pads.some(([a,b,w])=>Math.hypot(a-x,b-s)<.91*(r+w))) continue;
+      pads.push([x,s,r]);
       const h=poolLevel+.024+n*.0006,colour=choose([0x49844b,0x79994d,0x77a060]),a=random()*6.28;
       const rim=k=>[x+r*Math.cos(a+k*.75),s+r*Math.sin(a+k*.75),h];
       for (let j=0;j<7;j++) face(colour,[x,s,h],rim(j),rim(j+1));
@@ -477,9 +640,83 @@ function streamGarden({ground,face,tube,surfaces}) {
       }
     }
   }
+  stoneBanks(detail,random);
+  fallRocks(face);
+  // Tree groups fitted to the shaded margins in 7-NE-22A. The mesh
+  // resolves canopy, not individual trunks. Leave the southern deck
+  // and the water over the east end of the sill open to the sky.
+  function overhang(x,s,dx,dz,height,r) {
+    const y=ground(x,s);
+    const start=[x,s,y-.32],fork=[x+dx*.33,s+dz*.33,y+height*.35];
+    tube([start,fork],r*.054,0x504534);
+    guard([x-.12,s],[x+.12,s],.14);
+    for (let i=0;i<4;i++) {
+      const t=i*1.65+random()*.42;
+      const u=Math.cos(t), v=Math.sin(t);
+      const end=[x+dx+r*u*.69,s+dz+r*v*.69,y+height*(.62+.23*random())];
+      const knee=[fork[0]+u*.85,fork[1]+v*.8,fork[2]+height*.16];
+      tube([fork,knee,end],r*.026,0x564838);
+      shrub(...end,r*(.77+.31*random()),choose([0x234c30,0x34582b,0x31552f,0x224632]));
+      for (const side of [-1,1]) {
+        const twig=[end[0]+r*u*.56+side*v,end[1]+r*v*.56-side*u,end[2]-r*.38];
+        shrub(...twig,r*.62,choose([0x386238,0x477537,0x40672c]));
+      }
+    }
+    shrub(x,s,y+.47,1.05,0x305431);
+  }
+  for (const tree of [
+    [238,2061,1,2,21,4.2],[243,2059.48,2,2,19,4],[248,2062,1,1,14,2.7],
+    [253.92,2062.2,-1,.5,13,3.1],[254.64,2069.8,1,-1,17,3.4],
+    [349.34,2122,2,-2,15,3.6],[353.5,2124,2,-3,14,3.3],
+    [358.17,2124,1,-3,10.4,2.5],[345.5,2103.76,1,-1,15,3.4],
+    [375.1,2115.8,-2,2,9,2.75],
+  ]) overhang(...tree);
+  // Ground-cover wraps around the masonry, leaving a dark opening
+  // and clear tops to both falls. Small fronds break up the bank line.
+  for (const [x,s,r,count] of [
+    [244.7,2065.49,.63,8],[242.5,2065.46,.85,10],[238.7,2065.38,.56,11],
+    [242.11,2061.92,.78,13],[246.19,2061.48,.82,10],[248.05,2061.41,1.14,16],
+    [249.66,2061.95,.85,12],[249.92,2062.63,.69,8],[245.95,2065.24,.48,8],
+    [241.86,2059.5,1.06,16],[237.5,2061.38,.84,16],[233.03,2061.36,1.25,12],
+    [254.02,2061.25,1.07,14],[254.2,2064.04,1.1,12],[254.18,2068.9,1.11,12],
+    [347.72,2120.68,.88,10],[351.1,2121.65,.84,8],[358.54,2122.6,.74,7],
+    [354.2,2125.9,.75,9],[374.8,2116.06,1.24,14],[368.2,2107.9,.99,10],
+  ]) {
+    for (let i=0;i<count;i++) {
+      const e=x+random()*1.7-.85, z=s+random()*1.08-.54;
+      const y=ground(e,z),size=r*(.31+random()*.53);
+      const bed=section(e,z);
+      if (!bed || bed.distance<-.28 || onShelf(e,z,size)
+        || metres(surfaces.height(...surveyToScene(e,z)))>y+.03) continue;
+      const shade=choose([0x2d582c,0x1d4523,0x496827,0x2c532a,0x346335]);
+      shrub(e,z,y+.39*size,size,shade);
+      if (i%3) continue;
+      for (let j=0;j<9;j++) {
+        const theta=.7*j+.3*random(),w=size*(.69+.51*random());
+        const dx=Math.cos(theta)*w,dz=Math.sin(theta)*w;
+        const mid=[e+dx*.54,z+dz*.54,y+size*1.52];
+        const tip=[e+dx,z+dz,y+size*(.63+.61*random())];
+        for (const side of [-1,1]) {
+          const p=[mid[0]-.08*dz*side,mid[1]+.08*dx*side,mid[2]-.066];
+          face(side<0 ? 0x4d7d37 : 0x789243,[e,z,y+.75*size],p,tip,mid);
+        }
+      }
+    }
+  }
+  // A persistent low return within the pond. Its material is unclear
+  // under the canopy, so keep a small irregular vegetated mass here.
+  rock(363.38,2112.89,1);
+  rock(363.68,2113.4,.58);
+  shrub(363.36,2112.89,poolLevel+.54,.7,0x4d692f);
+  for (let i=0;i<60;i++) {
+    const x=338+random()*22,s=2104.3-random()*3.1;
+    const bed=section(x,s);
+    if (!bed || bed.distance<.23) continue;
+    shrub(x,s,ground(x,s)+.22,.44+random()*.87,choose([0x41602f,0x697a34,0x3c6631]));
+  }
 }
 
-export function addStreamDetails(THREE,group,surfaces,barriers) {
+export function addStreamDetails(THREE,group,surfaces,barriers,stairRails=[]) {
   const points=[],colors=[],palette=new Map();
   function face(c,a,b,d,f) {
     if (!palette.has(c)) palette.set(c,new THREE.Color(c));
@@ -491,15 +728,15 @@ export function addStreamDetails(THREE,group,surfaces,barriers) {
     }
   }
   const tube=(line,r,c)=>railTube(THREE,face,line,r,c);
-  function guard(a,b) {
-    const k=.046/Math.hypot(b[0]-a[0],b[1]-a[1]);
+  function guard(a,b,width=.046) {
+    const k=width/Math.hypot(b[0]-a[0],b[1]-a[1]);
     const at=([x,s],sign)=>[x+sign*k*(a[1]-b[1]),s+sign*k*(b[0]-a[0])];
     barriers.push([at(a,-1),at(a,1),at(b,1),at(b,-1)]);
   }
   const ground=(x,s)=>metres(surfaces.terrain(...surveyToScene(x,s)));
   const detail={ground,face,tube,guard,surfaces};
   bridgeRails(detail);
-  roadGuards(detail);
+  roadGuards(detail,stairRails);
   streamGarden(detail);
   batch(THREE,group,'chung-chi-stream-details',points,colors,.86);
 }

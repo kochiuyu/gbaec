@@ -847,6 +847,7 @@ export function addConnections(...args) {
 
 export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance, podiumY = -Infinity) {
   const rail = handrails(THREE, group);
+  const pondRails = [[], []];
   const stairs = [], bridgesTop = [], littleDeck = [], paths = [], stone = [], metal = [], trim = [], glass = [];
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
@@ -1004,7 +1005,11 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         const fork = side < 0 && forks.some(p => Math.abs((a.d + b.d) / 2 - p.d) < .84);
         if (link.id === unitedFlight || littleBridge || (pondSteps && a.landing)) continue;
         if ((stair || bridge || raisedWalk) && !traffic && !junction && !plaza && !fork) {
-          rail(a, b, side * .9, bridge || raisedWalk, start || a.d - last >= 1.2, i === run.length - 1);
+          if (pondSteps) {
+            const edge = pondRails[side < 0 ? 0 : 1];
+            if (!edge.length) edge.push(at(a, side * .9));
+            edge.push(at(b, side * .9));
+          } else rail(a, b, side * .9, bridge || raisedWalk, start || a.d - last >= 1.2, i === run.length - 1);
         }
       }
       if (suspended) {
@@ -1139,7 +1144,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   addUnitedLanding(THREE, group, surfaces, group.userData.crestBarriers);
   if (library) {
     addPondWalk(THREE, group, surfaces, group.userData.crestBarriers);
-    addStreamDetails(THREE, group, surfaces, group.userData.crestBarriers);
+    addStreamDetails(THREE, group, surfaces, group.userData.crestBarriers, pondRails);
   }
   stats.length = Math.round(stats.length);
   group.userData.connections = stats;

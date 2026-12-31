@@ -305,8 +305,19 @@ def verify_ground_walk(page, press, mobile):
           const littleBridge=[...museumRun(1379216536).slice(-3),...museumRun(219389533).slice(1),
             ...museumRun(1379216535).slice(1,3)];
           for (const d of [-.32,0,.32]) follow(project(offset(littleBridge,d)),.11);
-          follow(project([[377.39,2146.51],[378.34,2136.3],[359.56,2132.33],[357.01,2127.14],
-            [356.18,2125.75],[355.22,2122.04],[353.17,2119.32],[353.25,2118.25]]),.13);
+          // From the Staff Club lawn via both staircase links to the
+          // shelter. Check both shoulders where the rail turns at the foot.
+          const pondWalk=[[347.29,2147.29],[350.88,2150.89],[352.09,2150.29],[360.33,2146.78],
+            [362.51,2146.67],[364.29,2145.36],[367.03,2144.57],[369.17,2144.57],[372.9,2145.16],
+            [375.92,2146.27],[377.31,2146.64],[377.39,2146.01],[378.31,2136.71],[378.34,2136.3],
+            [359.56,2132.33],[357.01,2127.14],[356.18,2125.75],[355.22,2122.04],
+            [353.195,2119.355],[353.36,2118.25]];
+          for (const d of [-.32,0,.32]) follow(project(offset(pondWalk,d)),.12);
+          for (const [e,s] of [[251.19,2062.5],[252.61,2062.5],[251.19,2072.5],[252.61,2072.5],
+            [347.52,2086.44],[248.02,2065.95],[353.475,2117.17]]) {
+            const [x,z]=surveyToScene(e,s), feet=surfaces.height(x,z);
+            if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('Missing stream guard '+[e,s]);
+          }
           // The two footways turn differently where the creek passes
           // below Chung Chi Road. The end posts must clear both paths.
           follow(project([[306.5,2113.3],[308.9,2109.9],[311.2,2106.6],[314.6,2102.9]]),.11);
