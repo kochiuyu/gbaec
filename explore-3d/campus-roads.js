@@ -5166,7 +5166,7 @@ const ROAD_LAMP_RESOURCES = {
   headGeo: new THREE.BoxGeometry(0.42, 0.1, 0.22),
 };
 
-function addRoadLamps(group, frames, getGroundY, lateral, stops) {
+function addRoadLamps(group, frames, getGroundY, lateral, stops, way) {
   if (!frames || frames.length < 3) return;
   const { poleMat, armMat, headMat, poleGeo, armGeo, headGeo } = ROAD_LAMP_RESOURCES;
   let next = frames[0].dist + 7;
@@ -5174,8 +5174,18 @@ function addRoadLamps(group, frames, getGroundY, lateral, stops) {
     if (frame.dist < next) continue;
     next = frame.dist + 22;
     const side = Math.floor(frame.dist / 22) % 2 === 0 ? 1 : -1;
-    const x = frame.x + frame.nx * lateral * side;
-    const z = frame.z + frame.nz * lateral * side;
+    let x = frame.x + frame.nx * lateral * side;
+    let z = frame.z + frame.nz * lateral * side;
+    // Keep the northern crossing and the Tin Ka Ping treads clear.
+    // Anchor the offset lamps in the adjoining beds on Library Boulevard.
+    if (way === LIBRARY_WEST || way === LIBRARY_EAST) {
+      const [e,s] = sceneToSurvey(x,z);
+      if (s > 1707 && s < 1712) {
+        [x,z] = e < -30 ? surveyToScene(-34.25,1717.4) : surveyToScene(-21.1,1712.5);
+      } else if (e > -15 && s > 1746.6 && s < 1752.2) {
+        [x,z] = surveyToScene(-13.8,s);
+      }
+    }
     // Test the actual offset pole, not the centreline. Include the arm and
     // luminaire, which reach just over one scene unit from the pole axis.
     const [east, south] = sceneToSurvey(x, z);
@@ -6195,7 +6205,7 @@ export function* createCampusRoadsSteps(THREE, options) {
     if (section.way !== '1185438246' && !section.circle && !section.flyover && !section.medical && !section.covered && !section.bridge
         && section.way !== PARKING_GATE && section.way !== PARKING_DRIVE) {
       const grade = (section.hungKiu || section.laiPing) && section.getTerrainY || getGroundY;
-      addRoadLamps(group, section.frames, grade, section.half + 0.75, stops);
+      addRoadLamps(group, section.frames, grade, section.half + 0.75, stops, section.way);
     }
   }
 
