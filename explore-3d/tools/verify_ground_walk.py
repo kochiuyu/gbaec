@@ -191,8 +191,8 @@ def verify_ground_walk(page, press, mobile):
           for (const e of [-28,-17])
             follow(project([[e,1710],[e,e===-28 ? 1755 : 1790]]),.13,true);
           // Follow both pavements across the three building approaches.
-          for (const e of [-31.5,-13.75]) {
-            follow(project([[e,1756.25],[e,1709.5]]),.08);
+          for (const e of [-32.3,-12.05]) {
+            follow(project([[e,1756.25],[e,1709.5]]),e===-12.05 ? .105 : .08);
             for (let s=1709.5; s<=1756.25; s+=.25) {
               const [x,z]=surveyToScene(e,s);
               const footway=surfaces.height(x,z,Infinity,'campus-sidewalks');
@@ -200,8 +200,19 @@ def verify_ground_walk(page, press, mobile):
                 throw Error('Uneven Library Boulevard pavement at '+[e,s]);
             }
           }
+          // LandsD 150007472 returns behind the planted verge, with
+          // 150007506 on the street side. Test the doorway link too.
+          follow(project([[-33.95,1709.47],[-33.93,1716.01],[-41.73,1716.01],
+            [-41.21,1764.62],[-33.52,1764.94],[-32.56,1754.86],[-32.07,1716.02],
+            [-33.93,1716.01]]),.1);
+          follow(project([[-28,1731.6],[-41.1,1731.5]]),.12);
+          // The east walk lies behind the planters and turns inland
+          // to Tin Ka Ping. The adjacent road is a distinct surface.
+          follow(project([[-11.9,1709.62],[-12,1724.38],[-12.06,1739.74],[-12.12,1757.36],
+            [-12,1763.5]]),.12);
+          follow(project([[-17,1740.4],[-12.06,1739.74],[-9.4,1739.74]]),.12);
           for (const s of [1709.5,1754.7])
-            follow(project([[-31.5,s],[-13.5,s]]),.15);
+            follow(project([[-32.5,s],[-12.05,s]]),.15);
           for (const [e,s,level] of [[-28,1710,103.64],[-17,1710,103.43],[-28,1740,100.62],
             [-17,1740,100.63],[-28,1754.7,99.15],[-17,1754.7,99.15],[-17,1790,95.62]]) {
             const [x,z]=surveyToScene(e,s);
@@ -227,9 +238,13 @@ def verify_ground_walk(page, press, mobile):
             if (!Number.isFinite(h) || Math.abs(h-level)>.35)
               throw Error('Cho Yiu approach level '+[e,s,h]);
           }
-          // Measure the completed mesh at three offsets, including the
+          // Check the walk up and down alongside each wall-mounted
+          // rail, as well as the full-width turn in front of the ends.
+          for (const s of [1760,1776.4]) follow(project([[52,s],[64,s]]),.12);
+          follow(project([[52.2,1760.99],[52.27,1768.48],[52.38,1778.69]]),.12);
+          // Measure the completed mesh at five offsets, including the
           // landing. Counting only the declared steps misses buried risers.
-          for (const s of [1762,1768.3,1775]) {
+          for (const s of [1760,1762,1768.3,1775,1776.4]) {
             const rises=[];
             let y=surfaces.height(...surveyToScene(54,s));
             for (let i=1;i<=200;i++) {
@@ -241,7 +256,8 @@ def verify_ground_walk(page, press, mobile):
             if (rises.length!==14 || Math.abs(rises[7]-rises[6]-1.57)>.06)
               throw Error('Library garden steps or landing '+[s,rises]);
           }
-          for (const [e,s] of [[-22.5,1730],[15,1769],[73.5,1761.6],[54.95,1759.36]]) {
+          for (const [e,s] of [[-22.5,1730],[-36,1719],[-36,1741],[-14,1744],[-9.9,1729],[-22.4,1758],
+            [-3.1,1769],[15,1765.5],[62.5,1778.25],[57,1779.28],[73.5,1761.6],[54.95,1759.36],[58,1776.8],[60.8,1759.62]]) {
             const [x,z]=surveyToScene(e,s), feet=surfaces.height(x,z);
             if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('Missing planter or stair wall '+[e,s]);
           }

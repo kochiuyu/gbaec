@@ -84,11 +84,45 @@ Segments 150007838, 150006865 and 150007681 cross the mouth of the court.
 The [main stair photograph](https://www.google.com/maps/@22.4192467,114.2050033,0a,73.7y,90h,90t/data=!3m4!1e1!3m2!1stQzOO5nrxlkBlLdfsmsYUQ!2e0)
 and the textured mesh show two flights of seven, with about 1.57 m between the
 seventh and eighth leading edges. [Side views](https://www.google.com/maps/@22.419266,114.2049886,0a,73.7y,55h,90t/data=!3m4!1e1!3m2!1ssK43QmrPVkI1YhTU4fjYRQ!2e0)
-show the pale cheek walls and outside handrails. Network stair 150007327
+show silver handrails mounted on the inner faces of the pale cheek walls. Network stair 150007327
 connects to paths 150007427 and 150006968. Its recorded 98.18 mPD near the
 upper end falls below both the terrain model and photo mesh. The model uses
 97.50 mPD for the lower court and 99.94 mPD across the garden and University Mall.
 The three paths between the hedge beds stay on the upper terrace.
+
+The [opposite wall](https://www.google.com/maps/@22.4192351,114.205019,0a,73.7y,121h,90t/data=!3m4!1e1!3m2!1sU0mlEnHrtNp93czedYH8AA!2e0)
+and [upper landing](https://www.google.com/maps/@22.4192042,114.205095,0a,73.7y,220h,70t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDc5bTdeQ!2e10)
+show where the rails level off and turn into the masonry. Scaling the side
+views to the fourteen leading edges gives about 0.90 m to the grip centre
+and 1.11–1.16 m to the wall top above the line through the step edges.
+Allow about 0.10 m uncertainty. The model uses 1.14 m for the coping.
+The mesh resolves the ridges near S1759.4 and S1777 but cannot resolve a
+tube. The 45 mm diameter, 90 mm centre offset from the wall, bracket spacing
+of about 1.2 m and 300 mm wall thickness are estimates.
+
+The [CEDD 2020 surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22A%28e839n830%2Ce839n831%29.zip)
+minus the terrain model gives crown heights of 10.3–13.4 m along the median.
+The [palm row](https://www.google.com/maps/@22.4195049,114.2042313,0a,73.7y,7h,90t/data=!3m4!1e1!3m2!1s9oCgNO7vqnSyCmNMb62AFg!2e0)
+has six crowns over the long bed and one at each end beyond the crossings.
+Along Lee Shau Kee Building, path 150007472 runs behind the trees and
+150007506 follows the kerb. On the opposite side, 150007881, 150007880,
+150007895 and 150007896 run behind the planters. Links 150007893–894
+turn into Tin Ka Ping Building beneath the canopy. The row of narrow trees
+behind the rails at S1725–1735 follows the 3–4 m crowns in the surface grid.
+Heights beyond that point include the entrance canopy and building.
+
+The [paired rails](https://www.google.com/maps/@22.4196145,114.2043548,0a,73.7y,95h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a2bLA!2e10)
+and [short flights](https://www.google.com/maps/@22.4193346,114.2043439,0a,73.7y,79h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a27WQ!2e10)
+follow the changes in level on the east walk. The 0.5 m surface grid
+cannot distinguish each tread. The six drops use an estimated 2, 4, 5, 3,
+3 and 3 risers, 0.15–0.17 m each, with a clear landing at the doorway.
+The two rail heights there, 0.69 and 0.94 m, are also approximate.
+
+On the [upper terrace](https://www.google.com/maps/@22.4192867,114.2050156,0a,73.7y,90h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIC4u5b9VA!2e10)
+the low clipped beds rise about 0.37–0.65 m above the adjacent path in
+the surface data. The model uses 0.55 m. Compare the [stone island](https://www.google.com/maps/@22.4192467,114.2050033,0a,73.7y,270h,90t/data=!3m4!1e1!3m2!1stQzOO5nrxlkBlLdfsmsYUQ!2e0)
+and the library frontage photograph for the staggered granite courses,
+dark border planting and fan palms in the lower court.
 
 The [CEDD 2020 terrain model, sheet 7-NE-22A](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22A%28e839n830%2Ce839n831%29.zip)
 places the east lane at about 103.4 mPD at S1710, 100.6 at S1740 and 95.6 at S1790.
@@ -97,8 +131,8 @@ E240 S1860 in the same local frame as United Road. The paving follows the
 survey profiles where the coarser terrain would bury a tread or raise a door.
 The 113 rooftop fixtures on the affected buildings follow the revised roof
 levels. Each base was checked at its centre and all four corners.
-Individual riser heights, handrail dimensions, vegetation, façade details and
-the tree-covered stairs south of Cho Yiu Hall are estimates.
+Plant species, façade details and the tree-covered stairs south of Cho Yiu Hall
+are estimates.
 
 Imagery and survey data © Government of the Hong Kong SAR.
 

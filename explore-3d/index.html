@@ -76,6 +76,9 @@
       "./building-planner.js": "./building-planner.js?walk=6",
       "./static-batch.js": "./static-batch.js?stages=1",
       "./campus-links.js": "./campus-links.js?walk=18",
+      "./landmarks/library-court.js": "./landmarks/library-court.js?garden=2",
+      "./landmarks/library-boulevard.js": "./landmarks/library-boulevard.js?garden=2",
+      "./landmarks/library-gardens.js": "./landmarks/library-gardens.js?garden=2",
       "./landmarks/stop-canopies.js": "./landmarks/stop-canopies.js?site=4",
       "./landmarks/science-park.js": "./landmarks/science-park.js?park=5",
       "./data/science-park-exteriors.json": "./data/science-park-exteriors.json?park=2",
@@ -104,11 +107,11 @@
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=60">
+  <link rel="modulepreload" href="./explore.js?art=61">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=11">
-  <link rel="modulepreload" href="./campus-roads.js?roads=37">
+  <link rel="modulepreload" href="./campus-roads.js?roads=38">
   <link rel="modulepreload" href="./campus.js?hill=20">
-  <link rel="modulepreload" href="./campus-environment.js?rocks=17">
+  <link rel="modulepreload" href="./campus-environment.js?rocks=18">
   <link rel="preload" href="./data/cuhk-campus.json" fetchpriority="high" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-routes.json?legs=5" as="fetch" crossorigin>
@@ -438,7 +441,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=60').catch(error => {
+    import('./explore.js?art=61').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =
