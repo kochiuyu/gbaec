@@ -26,7 +26,8 @@ import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
 import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=8';
-import { createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS } from './landmarks/na-uc-colleges.js';
+import { createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS, humanitiesBlocked, humanitiesRecess } from './landmarks/na-uc-colleges.js';
+import { newAsiaStepsBlocked } from './landmarks/na-steps.js';
 import { centreBlocked } from './landmarks/na-centre.js';
 import { southStepsBlocked } from './landmarks/na-south.js';
 import { forecourtBlocked } from './landmarks/na-forecourt.js';
@@ -38,7 +39,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=12';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=31';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=32';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -645,8 +646,12 @@ const northGround = (x,z) => waterfront ? .55*waterfront.harbourHeight(...sceneT
 // The staff centre underpass is 2.7 survey metres high. Ease into the
 // same scale as the measured steps and guard rails before going under it.
 const [centreX,centreZ] = surveyToScene(487,1547);
+// The stacked fire escape and recessed lower doors also need the
+// 1.62 m eye height, including the approach from the bus stop.
+const [humanitiesX,humanitiesZ] = surveyToScene(375,1499);
 const walkEye = (x,z) => {
-  const margin = Math.max(Math.abs(x-centreX)-13, Math.abs(z-centreZ)-11);
+  const margin = Math.min(Math.max(Math.abs(x-centreX)-13, Math.abs(z-centreZ)-11),
+    Math.max(Math.abs(x-humanitiesX)-37, Math.abs(z-humanitiesZ)-12));
   if (margin < 8) return EYE*(.55+.45*THREE.MathUtils.smoothstep(margin,0,8));
   if (x>EXTENT.maxX || z>RIVER_NORTH) return .55*EYE;
   if (z>RIVER_NORTH-40) return EYE*(.55+.45*(RIVER_NORTH-z)/40);
@@ -2878,7 +2883,7 @@ async function boot() {
   const viewId = new URLSearchParams(location.search).get('view');
   const [foot, campusData, osmRoads, routesData, coastData, earlyCoast] = await Promise.all([
     readMap('./scene/lae-cyt-footprint.json'), readMap('./data/cuhk-campus.json'),
-    readMap('./data/cuhk-osm-roads.json'), readMap('./data/cuhk-routes.json?legs=4'),
+    readMap('./data/cuhk-osm-roads.json'), readMap('./data/cuhk-routes.json?legs=5'),
     readMap('./data/tolo-coastline.json'),
     viewId && !isOutdoorArt(viewId) && !ALL_WAYPOINTS.some(wp => wp.id === viewId) ? loadWaterfront() : null,
   ]);
@@ -2992,8 +2997,8 @@ async function boot() {
     YIA_WEST_BASE, ARCHITECTURE_BASE, HYATT_BASE,
     ...extraClearance.filter(item => item.blocksWalks),
   ]);
-  solidWall = (e,s,pad) => buildingWall(e,s,pad) ||
-    forecourtBlocked(e,s) || southStepsBlocked(e,s) ||
+  solidWall = (e,s,pad) => (buildingWall(e,s,pad) && !humanitiesRecess(e,s,pad)) ||
+    forecourtBlocked(e,s) || southStepsBlocked(e,s) || newAsiaStepsBlocked(e,s) ||
     (e > 370 && e < 580 && s > 1505 && s < 1610 && (naPavilionBlocked(e,s) || naGroundsBlocked(e,s)));
   const onRoad = roadSurfaceClearance(campusRoads);
   // Grade the stair approaches against the actual University Mall terrace.
@@ -3244,7 +3249,7 @@ async function boot() {
   const walls = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot, campusRailway.footbridge],
     new Set(runtime.route.userData.interchange.vehicles), surfaces.terrain);
   nearWall = (x,z,feet,eye) => walls(x,z,feet,eye) || art.blocks(x,z,feet)
-    || centreBlocked(...sceneToSurvey(x,z),feet);
+    || centreBlocked(...sceneToSurvey(x,z),feet) || humanitiesBlocked(...sceneToSurvey(x,z),feet);
 
   // Wave 12 Pass 3: all eight static outdoor layers share the route-only
   // visibility lifecycle. Consolidate them into one cross-root material pool

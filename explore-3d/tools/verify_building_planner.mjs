@@ -80,7 +80,7 @@ for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
   assert(Math.hypot(x - stop.survey[0], z - stop.survey[1]) < 6, stop.id);
 }
 assert.match(tactileGuide('place-89').text, /G\/F rear/);
-assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 67);
+assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 68);
 assert.deepEqual(location('place-86'), [565.35, 1555.28]);
 assert.deepEqual(location('place-86-north'), [563.35, 1534.23]);
 assert.deepEqual(location('place-89-west'), [613.4, 1526.9]);
@@ -90,6 +90,16 @@ assert.deepEqual(location('place-155-uphill'), [737.26, 2088.99]);
 assert(entranceChoices('place-155').some(c => c.key === 'place-155-uphill' && c.manual));
 assert.deepEqual(plan('place-12', 'place-55', 'all', false, true, 'place-95-east'), []);
 const walkOnly = trips => trips.find(t => !t.buses);
+// The courtyard is two levels above the New Asia Circle entrances.
+assert.deepEqual(location('place-83-west'), [344.82, 1495.35]);
+assert.deepEqual(location('place-83-east'), [358.62, 1491.72]);
+assert.equal(walkOnly(plan('place-84','place-83')).legs[0].toAccess,'place-83');
+for (const side of ['west', 'east']) {
+  const access = 'place-83-' + side;
+  const leg = walkOnly(plan('place-84','place-83','all',false,true,'',access)).legs[0];
+  assert.equal(leg.toAccess,access);
+  assert(leg.points.includes(graph.nodes[4474]));
+}
 // The west entrance is below the walk to the north entrance.
 assert.deepEqual(location('place-85-west'), [474.18, 1566.45]);
 assert.deepEqual(location('place-85-south'), [476.71, 1609.55]);

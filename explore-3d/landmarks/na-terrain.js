@@ -38,15 +38,43 @@ const stairCuts = new Map([
   [595,1525,129.8], [595,1530,130.1], [600,1525,126.4], [600,1530,127.3],
 ].map(([e,s,h]) => [e * 10000 + s, h]));
 
+// New Asia Circle straddles the common edge of the two 5 m patches.
+// CEDD 7-NE-17C puts the two bus lanes on the same bench. Support the
+// parking strip, then blend down to the existing United Road approach.
+export function newAsiaLoopBank(e,s,y,datum) {
+  if (e<=275 || e>=305 || s<=1490 || s>=1570) return y;
+  const profile = [138.54,138.78,139.03,139.22,139.49,139.62,139.74,139.76,
+    139.79,139.8,139.02,138.22,137.54,137.49,137.3];
+  const h = profile[(s-1495)/5];
+  const w = Math.min(1,(e-275)/10,(305-e)/5,(s-1490)/12,(1570-s)/12);
+  return y + w*Math.max(0,(h-datum)*SCALE-y);
+}
+
 // Retain the original 20 m triangles along the boundary. The same finer
 // triangles support roads, building foundations, the visible bank and feet.
 export function newAsiaTerrain(base, datum) {
   return terrainPatch(west, north, width, depth, step, (e, s) => {
     const u = e - west, v = s - north;
-    const t = Math.min(1, u / 20, (width - u) / 35, v / 55, (depth - v) / (e < 445 ? 32 : 45));
+    let t = Math.min(1, u / 20, (width - u) / 35, v / 55, (depth - v) / (e < 445 ? 32 : 45));
     const y = base(e,s);
-    if (t === 0) return y;
+    if (t === 0) return newAsiaLoopBank(e,s,y,datum);
     let h = grid[v / step][u / step] / 10;
+    // New Asia Circle runs along a narrow bench above the wooded bank.
+    // Keep the real drop under the lodge bridge and the lower level
+    // under Humanities, including the exposed wall at the west end.
+    if (e>=320 && e<=445 && s>=1475 && s<=1510) {
+      const bench = e>=340 && e<=420 && s<=1495;
+      if (e<=330 && (s===1490 || s===1495)) h=Math.min(h,s===1495 ? 137.73 : 137.9);
+      if ((e===325 || e===330) && s===1485) h=Math.min(h,137.7);
+      if (e===335 && s>=1485 && s<=1495) h=Math.min(h,137.66);
+      if (bench) h = s<1480 ? Math.min(h,137.52) : 137.57;
+      if (e>=425 && s>=1480 && s<=1500) h=Math.min(h,137.73);
+      if (e<=330 && s>=1500) h=Math.min(h,s===1500 ? 138.45 : s===1505 ? 140.95 : 142.66);
+      if (bench || (e>=320 && s>=1485)) t = 1;
+    }
+    if (e>=440 && e<=455 && (s===1505 || s===1510)) {
+      h=Math.min(h,[138.12,138.30,138.56,139.10][(e-440)/5]);
+    }
     // The finished paving and water have their own walk and collision
     // surfaces. Keep the interpolated ground under the retaining slab.
     if (e >= 545 && e <= 580 && s >= 1505 && s <= 1535) {
@@ -78,6 +106,6 @@ export function newAsiaTerrain(base, datum) {
     if (e>=485 && e<=500 && s===1555) h=Math.min(h,141.57);
     if (e===530 && (s===1540 || s===1545)) h=Math.min(h,139.63);
     h = Math.min(h, stairCuts.get(e * 10000 + s) ?? Infinity);
-    return y + ((h - datum) * SCALE - y) * t*t*(3-2*t);
+    return newAsiaLoopBank(e,s,y + ((h - datum) * SCALE - y) * t*t*(3-2*t),datum);
   });
 }

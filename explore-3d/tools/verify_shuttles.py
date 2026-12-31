@@ -134,7 +134,7 @@ ROAD_CHECK = """() => {
             }
         }
     }
-    if (crossings !== 33) throw Error('Missing crossing ' + crossings);
+    if (crossings !== 34) throw Error('Missing crossing ' + crossings);
     const stop = campusRoads.getObjectByName('shuttle-stop-sports');
     if (!stop || stop.children.length !== 5) throw Error('Missing Sports Centre shelter');
     for (const post of stop.children.slice(0,3)) {
@@ -190,6 +190,14 @@ ROAD_CHECK = """() => {
         }
     }
     if (aprons !== 60) throw Error('Missing parking strips ' + aprons);
+    // At Humanities the footway returns to the kerb beyond each end
+    // of the opening and runs behind both the marked bays and loading area.
+    for (const [e,s] of [[358.62,1488.7],[365,1491],[380,1491],[386.4,1485]]) {
+        const [x,z] = surveyToScene(e,s);
+        const walk = height(x,z,Infinity,'campus-sidewalks');
+        if (!Number.isFinite(walk) || Number.isFinite(asphalt(x,z)) || terrain(x,z) > walk)
+            throw Error('Humanities footway gap or conflict at ' + [e,s]);
+    }
     // One independent roof quad per stall. Test the aisle-facing edge,
     // middle and rear against the finished paving and collision mask.
     const roof = campusRoads.getObjectByName('parking-shelters').geometry.attributes.position;

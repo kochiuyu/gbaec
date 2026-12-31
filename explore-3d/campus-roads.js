@@ -72,6 +72,8 @@ const CROSSINGS = [
   ['188007447', 134.7, 953.9, 'yellow'], // 6778586253
   ['246067110', 627.6, 1042.5, 'limits'], // 1490222344
   ['86127486', 816.3, 1154.8, 'limits'], // 999598541
+  // New Asia Circle opposite Friendship Lodge. The trees obscure the paint.
+  ['157735086', 429.535, 1489.96, 'limits'], // LandsD 150001432
   // Central campus and University Avenue
   ['33412230', 436.4, 1707.7, 'yellow'], // 2270174329
   ['135191013', 496.3, 1722.8, 'limits'], // 13233200406
@@ -363,6 +365,7 @@ const CHENG_MING_LINK = '43391397';
 const CHENG_MING_CIRCLE = '191906086';
 const CHENG_MING_CENTRE = [639.5, 1520.5];
 const NEW_ASIA_NORTH = '157735086';
+const HUMANITIES_FORK = [309.44, 1498.57];
 const NEW_ASIA_AISLE = '970266665';
 const NEW_ASIA_AISLE_JOIN = [500, 1521.8];
 const NEW_ASIA_SOUTH = '561427008';
@@ -1667,7 +1670,7 @@ function fitCampusRoad(id, line) {
   if (id === CHENG_MING_SPUR) return [line[0], [384,1557.6]];
   if (id === '135905416') {
     return [line[0], [291.4, 1532], [291.5, 1514.1], [292.5, 1508],
-      [297, 1504], [307.5, 1498.9]];
+      [297, 1504], HUMANITIES_FORK];
   }
   if (id === CHENG_MING_LINK) {
     // Round the south corner of Grace Tien to reach the turning circle.
@@ -1686,9 +1689,14 @@ function fitCampusRoad(id, line) {
   // The parking aisle continues straight across the bend below Xuesi Hall.
   if (id === NEW_ASIA_AISLE) return [NEW_ASIA_AISLE_JOIN, [440.1, 1521.8]];
   if (id === NEW_ASIA_NORTH) {
-    return [line[0], [307, 1537], [307.2, 1514], [307.5, 1505], [307.5, 1498.9],
-      [324, 1486], [353, 1479], line[5], [406, 1478], [416, 1479],
-      [426, 1485], [443, 1497], line[8], [474, 1506], [489, 1506.5],
+    // Follow the actual north kerb of Humanities. The old approximation
+    // put the road on the wooded bank beyond the retaining wall.
+    return [line[0], [307, 1537], [307.2, 1514], [307.45, 1506], [307.5, 1503.8],
+      [307.72, 1501.92], [308.38, 1500.14], HUMANITIES_FORK, [310.84, 1497.29], [312.5, 1496.38],
+      [317, 1494.6], [325.6, 1491.15], [336, 1487.7], [345, 1485.55],
+      [353.4, 1483.93], [365, 1482], [380, 1480.1], [389, 1479.8], [408, 1479.8],
+      [418.1, 1481.35], [424.7, 1485.9], [429.535, 1489.96], [442.9, 1499],
+      line[8], [474, 1506], [489, 1506.5],
       [492.6, 1511.5], [493.5, 1517.2], [495.3, 1520.5], [497.8, 1521.8],
       NEW_ASIA_AISLE_JOIN, [503, 1521.8], [517, 1521.8], [523, 1522.15],
       [528, 1524], [534, 1529], [536, 1538], ...line.slice(14)];
@@ -2789,16 +2797,47 @@ function roadProfile(frames, getGroundY, opts) {
       h.deck += .19 * Math.max(0, Math.min(1, (f.s - 1206) / 18));
     }
   }
-  // On these two side slopes the uphill parking edge is higher than
-  // the pavement. Carry the rise into the road before fitting junctions.
-  if (opts.getTerrainY && (opts.way === CLINIC_SOUTH || opts.way === NEW_ASIA_NORTH)) {
-    const clinic = opts.way === CLINIC_SOUTH;
+  // CEDD 7-NE-17C places the west parking row near 140.2 mPD.
+  // The coarse terrain blend dips five metres here. Carry the bench
+  // around the north bend, easing down to the existing United Road fork.
+  if (opts.way === '135905416') {
+    const grade = [[1498.57,139.28], [1504,139.45], [1508,139.65], [1511.4,140],
+      [1516.8,140], [1525,140.2], [1541,140.28], [1554,138.08]];
+    for (const { frame: {s}, h } of samples) {
+      if (s <= grade[0][0] || s > grade.at(-1)[0]) continue;
+      const i = grade.findIndex(([z]) => z >= s);
+      const [a,lo] = grade[i-1], [b,hi] = grade[i];
+      h.deck = Math.max(h.deck, (lerp(lo,hi,(s-a)/(b-a)) - 12) * SCALE);
+    }
+  }
+  if (opts.way === '970266664') {
+    // The short link crosses the same shelf between the two bus lanes.
+    for (const { frame: {e}, h } of samples) {
+      const t = Math.max(0, Math.min(1, (e-294.5)/9.5));
+      h.deck = Math.max(h.deck, (lerp(140,139.86,t) - 12) * SCALE);
+    }
+  }
+  // The uphill Clinic Road parking edge is higher than the pavement.
+  if (opts.getTerrainY && opts.way === CLINIC_SOUTH) {
     for (const { frame: f, h } of samples) {
-      const d = clinic ? Math.abs(f.e - 568) - 11 : Math.abs(f.e - 370) - 18;
-      if (d > 16 || (!clinic && f.s > 1500)) continue;
-      const edge = offsetPoint(f, (clinic ? -1 : 1) * (half + 4.6 * SCALE));
+      const d = Math.abs(f.e - 568) - 11;
+      if (d > 16) continue;
+      const edge = offsetPoint(f, -half - 4.6 * SCALE);
       const rise = opts.getTerrainY(...edge) - h.deck - .09;
       h.deck += Math.max(0, rise) * (1 - Math.max(0, d) / 16);
+    }
+  }
+  if (opts.way === NEW_ASIA_NORTH) {
+    // CEDD 7-NE-17C. The road follows a shelf too narrow for the 5 m
+    // terrain mesh. Keep the kerb top at 137.90 mPD along the entrances.
+    const grade = [[310, 139.24], [324, 138.07], [336, 137.82], [344, 137.75],
+      [407, 137.75], [416, 137.84], [429.535, 137.98], [447, 138.25]];
+    for (const { frame: {e,s}, h } of samples) {
+      if (s > 1503 || e <= 310 || e >= 447) continue;
+      const i = grade.findIndex(([x]) => x >= e);
+      const [l,a] = grade[i-1], [r,b] = grade[i];
+      const y = (lerp(a,b,(e-l)/(r-l)) - 12) * SCALE;
+      h.deck = lerp(h.deck, y, Math.min(1, (447-e)/9));
     }
   }
   if (opts.laiPing || opts.hungKiu) {
@@ -3436,8 +3475,13 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
     const crossing = (opts.way === '135020312' && side < 0 && Math.abs(f.s - 1963) < 3)
       || (opts.way === NEW_ASIA_SOUTH && side < 0 && Math.abs(f.e - 464) < 5)
       || (opts.way === CHAPEL_ROAD && side > 0 && f.e > 294);
-    if (stairs || crossing || atParking(f, side) || blocks(opts.inBranch, curb + walk + verge, .4)) open.add(f);
+    if (stairs || crossing || customRoadEdge(f, side) || blocks(opts.inBranch, curb + walk + verge, .4)) open.add(f);
     let width = curb + walk + verge;
+    if (opts.way === NEW_ASIA_NORTH && side > 0 && f.s < 1499 && f.e > 311 && f.e < 427) {
+      // Carry the south pavement out to the Humanities door landings.
+      width += .35 * Math.min(1, (f.e - 311) / 5, (427 - f.e) / 6);
+      paved.add(f);
+    }
     if (opts.way === UNIVERSITY_APPROACH && side < 0 && Math.abs(f.e - 617) < 5.5) {
       paved.add(f);
       width = 2.05;
@@ -3468,7 +3512,11 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
         width = Math.min(width, (distToSegment(f.e, f.s, a, b).d - 1.15) * SCALE - half);
       }
     }
-    while (width > curb && blocks(inBuilding, width, opts.stationRoad ? 1.25 : .4)) width -= 0.1;
+    // Stay outside the sloping corner of the fire stair while preserving
+    // the through path under its projecting top landing.
+    const fireStair = opts.way === NEW_ASIA_NORTH && side > 0 && f.s < 1483 && f.e >= 405 && f.e < 415;
+    const margin = opts.stationRoad ? 1.25 : fireStair ? .07 : .4;
+    while (width > curb && blocks(inBuilding, width, margin)) width -= 0.1;
     widths.set(f, Math.max(curb, width));
   }
   for (const order of [frames, frames.slice().reverse()]) {
@@ -3667,9 +3715,8 @@ const PARKING_ROWS = [
   // Estates and Maintenance Building. Leave the driveway and the path to the stairs open.
   [UNIVERSITY_APPROACH, 1, [590, 1914], [596, 1916], 11.7, []],
   [UNIVERSITY_APPROACH, 1, [596, 1916], [614, 1919], 11.7, [1.4]],
-  // Clinic Road and New Asia Humanities
+  // Clinic Road
   [CLINIC_SOUTH, -1, [558, 1742], [577, 1736], 4.6],
-  [NEW_ASIA_NORTH, 1, [353, 1479], [387, 1479], 4.6],
   // Narrow parallel rows on New Asia Road and Pond Crescent
   [NEW_ASIA_ROAD, 1, [211, 1638], [247, 1619], 2.3],
   [POND_NORTH, -1, [393, 2140], [416, 2108], 2.35],
@@ -3733,6 +3780,72 @@ function addParkingShelter({shelters, curb, columns}, dividers, depth, point) {
   }
 }
 
+// LandsD 7-NE-17C, north face of Humanities. Four painted bays are
+// followed by a wider service apron. Carry the footway behind both,
+// returning to the kerb at the entrance and at the service gallery.
+function buildHumanitiesParking({ asphalt, walk, curb, white, skirt }, sections, terrain) {
+  const road = sections.find(r => r.way === NEW_ASIA_NORTH && r.frames.some(f => f.e === 365));
+  if (!road) return;
+  const row = road.samples.filter(({frame:f}) => f.s < 1490 && f.e >= 356 && f.e <= 387.4);
+  if (row.length < 4) return;
+  const deck = (137.75 - 12) * SCALE, lip = deck + .15 * SCALE;
+  const point = (e, s, y = lip) => {
+    const [x,z] = surveyToScene(e,s);
+    return [x,y,z];
+  };
+  function face(buf, a, b, c, d) {
+    buf.quad(...[a,b,c,d].map(([x,y,z]) => buf.vert(x,y,z,x*.1,z*.1)));
+  }
+  function wall(buf, a, b, height) {
+    const foot = ([x,,z]) => [x, height ?? terrain(x,z)-.12, z];
+    face(buf, a, b, foot(b), foot(a));
+  }
+  const cross = row.map(({frame:f, h}) => {
+    const at = (offset, y) => [f.x + f.nx*(road.half+offset), y, f.z + f.nz*(road.half+offset)];
+    const e = f.e + f.nx*road.half/SCALE;
+    return {e, road:at(0,h.deck), kerb:at(.18,lip), outer:at(1.47,lip)};
+  });
+  const first = cross.findIndex(p => p.e >= 359.5);
+  const last = cross.findIndex(p => p.e >= 385.25);
+  if (first < 1 || last <= first || last === cross.length-1) return;
+  // Only the opening has driveable asphalt. The footway returns at
+  // both ends also replace the regular street kerb and edge paint.
+  for (let i=1; i<row.length-1; i++) {
+    if (i > first && i < last) row[i].frame.parking |= 2;
+    else row[i].frame.customEdge |= 2;
+  }
+  for (let i=1; i<cross.length; i++) {
+    const a = cross[i-1], b = cross[i];
+    if (i <= first || i > last) {
+      face(curb, a.road, a.kerb, b.kerb, b.road);
+      face(walk, a.kerb, a.outer, b.outer, b.kerb);
+      const near = point(a.e,1491.72), far = point(b.e,1491.72);
+      face(walk, a.outer, near, far, b.outer);
+      wall(skirt, near, far);
+      if (i === 1) wall(skirt, a.outer, near);
+      if (i === cross.length-1) wall(skirt, far, b.outer);
+      continue;
+    }
+    const back = p => point(p.e,1490.12,deck);
+    const edge = p => point(p.e,1490.32);
+    const rear = p => point(p.e,1491.72);
+    face(asphalt, a.road, back(a), back(b), b.road);
+    face(curb, back(a), edge(a), edge(b), back(b));
+    face(walk, edge(a), rear(a), rear(b), edge(b));
+    wall(skirt, rear(a), rear(b));
+    for (const p of [a,b]) if (p === cross[first] || p === cross[last]) {
+      wall(curb,p.kerb,p.outer,deck);
+      wall(curb,p.outer,edge(p),deck);
+    }
+  }
+  const paint = (l,r,a,b) => {
+    const v = (e,s) => point(e,s,deck+.018);
+    face(white,v(l,a),v(l,b),v(r,b),v(r,a));
+  };
+  for (const e of [360.3,362.77,365,367.44,370.1]) paint(e-.05,e+.05,1485.85,1489.98);
+  paint(360.25,370.15,1485.85,1485.95);
+}
+
 // LandsD 7-NE-17C. The south row continues around the bend, interrupted
 // by the hatched underpass approach and the Staff Student Centre steps.
 // Interpolate the partly tree-covered western bays at the visible pitch.
@@ -3743,11 +3856,20 @@ function buildNewAsiaParking({asphalt, white, yellow, skirt}, sections, terrain)
   const edge = ({samples,half}, side) => samples.map(({frame:f, h}) => ({
     e:f.e + f.nx * side * half / SCALE, s:f.s + f.nz * side * half / SCALE, y:h.deck,
   }));
-  for (const f of aisle.frames) f.parking = 3;
-  for (const f of main.frames) if (f.s >= 1517 && f.s < 1525 && f.e > 493 && f.e < 525) f.parking |= 2;
   const north = edge(aisle, 1).reverse().filter(p => p.e <= 488);
   const south = edge(aisle, -1).reverse().concat(edge(main, 1)
     .filter(p => p.e > NEW_ASIA_AISLE_JOIN[0] && p.e < 524 && p.s > 1520 && p.s < 1527));
+  // The north bays end before the junction. Leave the turn open
+  // without counting the unpaved corners as parking aprons.
+  for (const f of aisle.frames) {
+    f.parking = f.e <= north.at(-1).e ? 3 : 1;
+    f.customEdge = 3;
+  }
+  for (const f of main.frames) {
+    if (f.s < 1517 || f.s >= 1525 || f.e <= 493 || f.e >= 525) continue;
+    if (f.e >= NEW_ASIA_AISLE_JOIN[0] && f.e <= south.at(-1).e) f.parking |= 2;
+    else f.customEdge |= 2;
+  }
 
   function apron(row, back, bays) {
     if (row.length < 2) return;
@@ -3813,6 +3935,7 @@ function buildNewAsiaParking({asphalt, white, yellow, skirt}, sections, terrain)
 // Keep a small grid across the slope so that paint follows the same faces
 // as the asphalt. All vertices join the existing road and marking batches.
 function buildParkingRows(buffers, sections, terrain) {
+  buildHumanitiesParking(buffers, sections, terrain);
   buildNewAsiaParking(buffers, sections, terrain);
   const { asphalt, white, skirt } = buffers;
   let fultonJoin;
@@ -3946,7 +4069,7 @@ function buildParkingRows(buffers, sections, terrain) {
   }
 }
 
-const atParking = (frame, side) => frame.parking & (side < 0 ? 1 : 2);
+const customRoadEdge = (frame, side) => (frame.parking | frame.customEdge) & (side < 0 ? 1 : 2);
 
 function buildRoad(buffers, frames, getGroundY, opts) {
   const half = opts.half;
@@ -4050,6 +4173,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       if (gap < .35) return .024;
       if (gap < 1) return (full+.024)/2;
     }
+    if (opts.way === NEW_ASIA_NORTH && frame.s < 1503 && frame.e > 310 && frame.e < 447) return .15 * SCALE;
     // The Area 39 forecourt meets the west side of the loop at deck
     // level. Keep the retaining cap on the island, clear the boarding side.
     if (opts.way === BIOMEDICAL_LOOP && frame.e < -5 && offset * frame.nx < 0) return .024;
@@ -4108,7 +4232,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     const retainHalf = half + walkW + curbW + 0.08;
     for (const edge of sideEdgeRuns) {
       for (const side of opts.divided ? [-1] : [-1, 1]) {
-        for (const run of contiguousRuns(edge, f => atParking(f, side))) {
+        for (const run of contiguousRuns(edge, f => customRoadEdge(f, side))) {
           emitRetainingWall(buffers.retain, buffers.curb, run, foundationY, retainHalf, side, deckOf, kerbHeight);
         }
       }
@@ -4148,8 +4272,8 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     }
   } else {
     for (const edge of sideEdgeRuns) {
-      emitStrip(buffers.curb, edge, -half - 0.1, -half, (f) => deckOf(f) + kerbHeight(f, -half, .05), deckOf, 0, 1, (a, b) => atParking(a, -1) || atParking(b, -1));
-      emitStrip(buffers.curb, edge, half, half + 0.1, deckOf, (f) => deckOf(f) + kerbHeight(f, half, .05), 0, 1, (a, b) => atParking(a, 1) || atParking(b, 1));
+      emitStrip(buffers.curb, edge, -half - 0.1, -half, (f) => deckOf(f) + kerbHeight(f, -half, .05), deckOf, 0, 1, (a, b) => customRoadEdge(a, -1) || customRoadEdge(b, -1));
+      emitStrip(buffers.curb, edge, half, half + 0.1, deckOf, (f) => deckOf(f) + kerbHeight(f, half, .05), 0, 1, (a, b) => customRoadEdge(a, 1) || customRoadEdge(b, 1));
     }
   }
 
@@ -4239,7 +4363,7 @@ function emitDoubleYellow(buf, frames, half, deckOf, sides = [-1, 1]) {
     for (const off of offsets) {
       let prev = null;
       for (const frame of frames) {
-        if (frame.crossing || atParking(frame, side)) { prev = null; continue; }
+        if (frame.crossing || customRoadEdge(frame, side)) { prev = null; continue; }
         const lat = side * (half - (half - off) / (frame.edgeScale || 1));
         const y = deckOf(frame) + 0.016;
         const a = buf.vert(frame.x + frame.nx * (lat - 0.035), y, frame.z + frame.nz * (lat - 0.035), 0, frame.dist);
@@ -4893,7 +5017,7 @@ function addRoadLamps(group, frames, getGroundY, lateral, stops) {
     // luminaire, which reach just over one scene unit from the pole axis.
     const [east, south] = sceneToSurvey(x, z);
     if (stops?.some(s => s.side === side && frame.dist >= s.start-1 && frame.dist <= s.end+1)) continue;
-    if (atParking(frame, side) || inOpenJunction(east, south)
+    if (customRoadEdge(frame, side) || inOpenJunction(east, south)
       || roadFixtureBlocked(group, east, south, 1.05 / SCALE)
       || lampInsideRestoredBuilding(x, z)) continue;
     const y = getGroundY(x, z);
@@ -5655,6 +5779,17 @@ export function* createCampusRoadsSteps(THREE, options) {
     const half = roadHalves[i];
     const sidewalk = (half >= 2.0 || roadIds[i] === MAIN_GATE_RAMP.id) && !LAI_PING_RING.has(roadIds[i]) && !POK_YIN_ARCS.has(roadIds[i]);
     const frames = framesFromSurvey(line);
+    if (roadIds[i] === NEW_ASIA_NORTH) {
+      // The bend at the bus stop is an 8 m arc. Use radial normals here
+      // so the inside pavement cannot fold at unevenly sampled knots.
+      for (const f of frames) {
+        if (f.e > 312.5 || f.s > 1503.8) continue;
+        const dx = 315.5 - f.e, dz = 1503.8 - f.s;
+        const r = Math.hypot(dx,dz);
+        f.nx = dx/r;
+        f.nz = dz/r;
+      }
+    }
     // Narrow into each split or the single-lane village bend. Keep
     // the full width for building clearance along each approach.
     const villageLink = roadIds[i] === VILLAGE_LINK;
