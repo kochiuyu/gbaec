@@ -1,6 +1,10 @@
 // Shared scene height of the two Ho Sin-Hang footbridge entrances (5/F).
 export const ENGINEERING_LANDING = 42.35;
 
+// Lady Shaw R/F roof garden. High enough for the north parking road
+// clearance, and level with the University Mall footbridge landing.
+export const LADY_SHAW_RF = 49.18;
+
 // 7-NE-22A. Upper landing at Lee Shau Kee Building's east doors.
 export const LEE_EAST_MPD = 105.45;
 

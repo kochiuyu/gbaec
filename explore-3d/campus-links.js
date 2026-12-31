@@ -6,7 +6,7 @@ import { addMuseumWalk, museumPaving } from './landmarks/museum-walk.js';
 import { addLibraryCourt, libraryPaving } from './landmarks/library-court.js';
 import { addUnitedLanding } from './landmarks/united-landing.js';
 import { finishSteps } from './progressive.js';
-import { ENGINEERING_LANDING, LEE_EAST_MPD } from './bridge-levels.js';
+import { ENGINEERING_LANDING, LEE_EAST_MPD, LADY_SHAW_RF } from './bridge-levels.js';
 import graph from './data/cuhk-walks.json' with { type: 'json' };
 import data from './data/cuhk-pedestrian.json' with { type: 'json' };
 const { links } = data;
@@ -295,12 +295,14 @@ function grade(run, bridge, stair, surfaces, id, endLanding = -Infinity, startLa
     // Some bridges meet a building on one side and a paved apron on
     // the other. Attach that end to the apron, not to an overhead deck.
     const portal = id === 188010214;
-    const north = portal || id === 188010215 || id === 230238510;
+    const ladyShaw = id === 230238510;
+    const north = portal || id === 188010215 || ladyShaw;
     const landing = Math.max(startLanding, run[0].y, run[0].road + .05);
     // LandsD 290045929 reaches the Lee Shau Kee bridge entrance at
     // 125.4 mPD. Do not let the ground at the base of the tower pull
     // the upper passage down when grading Central Avenue below it.
-    let left = landing, right = portal ? (125.4 - 12) * scale : Math.max(end.y, endLanding);
+    let left = landing, right = portal ? (125.4 - 12) * scale
+      : ladyShaw ? LADY_SHAW_RF : Math.max(end.y, endLanding);
     for (const p of run) {
       // Respect the road grade along the entire crossing, including the two
       // edges of the deck. No columns are placed in the carriageway.
@@ -316,7 +318,10 @@ function grade(run, bridge, stair, surfaces, id, endLanding = -Infinity, startLa
       // Carry the level north pavement through the start of the span.
       const t = portal ? Math.max(0, (p.d - 3.3) / (end.d - 3.3)) : p.d / end.d;
       const deck = id === 188010215 ? ENGINEERING_LANDING : mix(left, right, t) + .18 * Math.sin(t * Math.PI);
-      p.y = Math.max(p.minimum, north ? Math.min(deck, landing + p.d * .44) : deck);
+      // University Mall meets Lady Shaw on R/F. The old north cap kept
+      // the deck from rising, so the span hit a mid-floor window.
+      p.y = Math.max(p.minimum, ladyShaw ? deck : north ? Math.min(deck, landing + p.d * .44) : deck);
+      if (ladyShaw && p === end) p.y = LADY_SHAW_RF;
     }
   }
   for (const direction of [1, -1]) {
@@ -902,7 +907,8 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     else if (landing) gradeLakeSteps(run, surfaces, landing);
     else if (fitted) run = fitLanding(link, run, surfaces, levelAt);
     else if (!profile) {
-      const level = link.id === 136995431 ? mongLanding : link.id === 475648093 ? stadiumLanding : undefined;
+      const level = link.id === 136995431 ? mongLanding : link.id === 475648093 ? stadiumLanding
+        : link.id === 230238510 ? LADY_SHAW_RF : undefined;
       const start = link.id === 230238510 ? levelAt(link.nodes[0]) : undefined;
       grade(run, bridge, stair, surfaces, link.id, level, start);
     }

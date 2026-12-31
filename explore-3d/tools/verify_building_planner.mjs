@@ -84,7 +84,10 @@ for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
   assert(Math.hypot(x - stop.survey[0], z - stop.survey[1]) < 6, stop.id);
 }
 assert.match(tactileGuide('place-89').text, /G\/F rear/);
-assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 68);
+assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 69);
+assert.deepEqual(location('place-33'), [253.2, 1773.4]);
+assert.deepEqual(location('place-33-roof'), [245.7, 1778.4]);
+assert.deepEqual(location('place-33-exit-d'), [278.8, 1830.3]);
 assert.deepEqual(location('place-86'), [565.35, 1555.28]);
 assert.deepEqual(location('place-86-north'), [563.35, 1534.23]);
 assert.deepEqual(location('place-89-west'), [613.4, 1526.9]);

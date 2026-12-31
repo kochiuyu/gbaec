@@ -45,7 +45,7 @@
     {"id": 30, "code": "H21", "name": "University Sports Centre", "zh": "大學體育中心", "area": 1, "landmark": "sports-centre", "survey": [674.79, 1845.92], "roofY": 20.74},
     {"id": 31, "code": "H22", "name": "Kwok Sports Building", "zh": "汾陽體育館", "area": 1, "short": "KSB", "survey": [638.34, 1846.75], "roofY": 24.94},
     {"id": 32, "code": "H23a", "name": "Lee Shau Kee Building", "zh": "李兆基樓", "area": 1, "short": "LSK", "landmark": "lsk", "survey": [-57.85, 1732.13], "roofY": 80.72},
-    {"id": 33, "code": "H24", "name": "Lady Shaw Building", "zh": "邵逸夫夫人樓", "area": 1, "short": "LSB", "landmark": "lady-shaw", "survey": [241, 1786], "roofY": 55.08},
+    {"id": 33, "code": "H24", "name": "Lady Shaw Building", "zh": "邵逸夫夫人樓", "area": 1, "short": "LSB", "landmark": "lady-shaw", "survey": [241, 1786], "roofY": 49.18},
     {"id": 34, "code": "H25", "name": "Ho Sin-Hang Engineering Building", "zh": "何善衡工程學大樓", "area": 1, "short": "SHB", "landmark": "ho-sin-hang", "survey": [284.05, 1908.06], "roofY": 60.5},
     {"id": 35, "code": "H26", "name": "Security and Transport Building", "zh": "保安交通中心", "area": 1, "survey": [-60.32, 1848.0], "roofY": 50.58},
     {"id": 36, "code": "H27", "name": "Fung King Hey Building", "zh": "馮景禧樓", "area": 1, "short": "KHB", "survey": [-131.86, 1736.26], "roofY": 67.31},
