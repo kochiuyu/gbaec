@@ -852,6 +852,7 @@ function shawHallSignMaterial(THREE) {
   tex.needsUpdate = true;
   return new THREE.MeshStandardMaterial({
     map: tex, transparent: true, roughness: 0.62, metalness: 0.04,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
 }
 
@@ -964,13 +965,18 @@ function buildSirRunRunShawHall(THREE, mats, getGroundY) {
 
   // Main south wall, east of the foyer: smooth white ground floor,
   // two dark recessed strips, and the hall name. Local +X is east.
-  const eastDrop = Math.max(0, hall.position.y - shawHallGradeY(getGroundY, 296.4, 1688.4));
-  box(THREE, southFace, 20.8, floorH + eastDrop + 0.15, 0.16, mats.shawHallWhite,
-    2.85, (floorH - eastDrop - 0.15) / 2, 0.12);
+  const [eastRecessE] = shawHallFaceSurvey(hall, southFace, 12.15, 0.36);
+  const eastPaveLocal = shawHallGradeY(getGroundY, eastRecessE, shawHallSouthWallSouth(eastRecessE) + 3.2) - 0.02 - hall.position.y;
+  const wallBottom = Math.min(-0.12, eastPaveLocal - 0.08);
+  box(THREE, southFace, 20.8, floorH - wallBottom, 0.16, mats.shawHallWhite,
+    2.85, (floorH + wallBottom) / 2, 0.12);
   box(THREE, southFace, 0.78, floorH - 0.12, 0.24, mats.shawHallRecess, -7.15, floorH / 2, 0.18, false);
-  box(THREE, southFace, 0.78, floorH - 0.12, 0.24, mats.shawHallRecess, 12.15, floorH / 2, 0.18, false);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 0.52), shawHallSignMaterial(THREE));
-  sign.position.set(4.55, 1.22, 0.22);
+  const eastRecessBottom = eastPaveLocal - 0.02;
+  box(THREE, southFace, 0.78, floorH - 0.04 - eastRecessBottom, 0.2, mats.shawHallRecess,
+    12.15, (floorH - 0.04 + eastRecessBottom) / 2, 0.24, false);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 0.46), shawHallSignMaterial(THREE));
+  sign.position.set(4.55, 1.86, 0.36);
+  sign.rotation.set(0, 0, 0);
   southFace.add(sign);
 
   for (let j = 1; j < 16; j++) {
@@ -999,32 +1005,50 @@ function buildSirRunRunShawHall(THREE, mats, getGroundY) {
   });
 
   // Three low steps from the foyer down to the Central Avenue forecourt.
-  const walkY = shawHallGradeY(getGroundY, 251.2, 1691.4) + 0.1;
-  const footY = Math.min(-0.02, walkY - hall.position.y);
+  // The approach slab sits on the same grade as the north sidewalk so the
+  // last tread meets the pavement without a raised lip.
+  const sidewalkY = shawHallSidewalkDeckY(getGroundY, 251.2);
+  const footY = sidewalkY - hall.position.y;
   const stepW = 6.2;
   const rise = Math.max(0.08, (0.34 - footY) / 3);
   const landing = box(THREE, southFace, stepW + 0.3, 0.1, 0.7, mats.paveLite, foyerX, 0.32, 0.22);
   landing.userData.walkDeck = 'steps';
   for (let i = 0; i < 3; i++) {
-    const top = 0.34 - i * rise;
+    const top = 0.34 - (i + 1) * rise;
     const tread = box(THREE, southFace, stepW, rise + 0.04, 0.38, mats.stone,
       foyerX, top - rise / 2, 0.58 + i * 0.38);
     tread.userData.walkDeck = 'steps';
   }
+  const approach = box(THREE, southFace, stepW, 0.025, 1.55, mats.paveLite,
+    foyerX, footY - 0.012, 2.15);
+  approach.userData.walkDeck = true;
 
   // Ramp and low white planter east of the steps, with silver handrails.
   const rampX = -6.35;
   const rampRun = 2.35;
-  const rampHead = 0.28;
+  const rampZ = 0.42 + rampRun / 2;
+  const [rampHeadE, rampHeadS] = shawHallFaceSurvey(hall, southFace, rampX, 0.42);
+  const [rampFootE, rampFootS] = shawHallFaceSurvey(hall, southFace, rampX, 0.42 + rampRun);
+  const rampHead = Math.max(0.32, shawHallForecourtY(getGroundY, rampHeadE, rampHeadS) - hall.position.y + 0.1);
+  const rampFoot = shawHallForecourtY(getGroundY, rampFootE, rampFootS) - hall.position.y + 0.08;
+  const rampPitch = Math.atan2(rampHead - rampFoot, rampRun);
   const ramp = box(THREE, southFace, 1.7, 0.08, rampRun, mats.paveLite,
-    rampX, (rampHead + footY) / 2, 0.38 + rampRun / 2);
-  ramp.rotation.x = Math.atan2(rampHead - footY, rampRun);
+    rampX, (rampHead + rampFoot) / 2 + 0.02, rampZ);
+  ramp.rotation.x = rampPitch;
   ramp.userData.walkDeck = true;
-  box(THREE, southFace, 0.28, 0.42, rampRun, mats.shawHallWhite,
-    rampX + 1.05, (rampHead + footY) / 2 + 0.12, 0.38 + rampRun / 2);
+  const planter = box(THREE, southFace, 0.28, 0.36, rampRun, mats.shawHallWhite,
+    rampX + 1.05, (rampHead + rampFoot) / 2 + 0.2, rampZ);
+  planter.rotation.x = rampPitch;
   for (const side of [-0.72, 0.72]) {
-    box(THREE, southFace, 0.04, 0.04, rampRun * 0.9, mats.metal,
-      rampX + side, (rampHead + footY) / 2 + 0.4, 0.38 + rampRun / 2, false);
+    const rail = box(THREE, southFace, 0.045, 0.045, rampRun * 0.92, mats.metal,
+      rampX + side, (rampHead + rampFoot) / 2 + 0.42, rampZ, false);
+    rail.rotation.x = rampPitch;
+    for (const end of [-0.42, 0.42]) {
+      const along = end * rampRun;
+      const postY = (rampHead + rampFoot) / 2 - Math.sin(rampPitch) * along;
+      box(THREE, southFace, 0.04, 0.42, 0.04, mats.metal,
+        rampX + side, postY + 0.22, rampZ + along, false);
+    }
   }
 
   const plant = roofFrame(THREE, hall, SHAW_HALL, 292, 1667, 10);
@@ -1042,7 +1066,100 @@ function shawHallGradeY(getGroundY, east, south) {
   return getGroundY(x, z);
 }
 
-function shawHallDrapedPaving(THREE, getGroundY, material, east0, east1, south0, south1) {
+export function gradeShawHallForecourt(THREE, campusRoot, getGroundY) {
+  // The south frontage DEM climbs toward the east door. West of the
+  // coarse tile the grid is 2 m and can be levelled under the wall.
+  // East of east 270 the grid jumps to 20 m, so the north row inside
+  // the hall has to drop or the interpolated slope cuts the facade.
+  const [wx, wz] = surveyToScene(252.0, 1690.6);
+  const pad = getGroundY(wx, wz);
+  const mesh = campusRoot.getObjectByName('cuhk-terrain');
+  const pos = mesh?.geometry?.attributes?.position;
+  if (pos) {
+    const southRow = new Map();
+    for (let i = 0; i < pos.count; i++) {
+      const [east, south] = sceneToSurvey(pos.getX(i), pos.getZ(i));
+      if (south > 1698.5 && south < 1701.5 && east > 268 && east < 322) {
+        southRow.set(Math.round(east), pos.getY(i));
+      }
+    }
+    for (let i = 0; i < pos.count; i++) {
+      const [east, south] = sceneToSurvey(pos.getX(i), pos.getZ(i));
+      const y = pos.getY(i);
+      let next = y;
+      const wall = shawHallSouthWallSouth(Math.max(247, Math.min(297, east)));
+      if (east >= 244.5 && east <= 273.5 && south >= wall - 2.4 && south <= 1693.4) {
+        const southT = south <= 1692.2 ? 0 : Math.min(1, (south - 1692.2) / 1.2);
+        const edge = southT * southT * (3 - 2 * southT);
+        next = Math.min(next, pad * (1 - edge) + y * edge);
+      }
+      if (east >= 286 && east <= 314 && south >= 1677 && south <= 1683) {
+        const flat = southRow.get(Math.round(east));
+        if (flat != null) {
+          const eastT = east <= 302 ? 0 : Math.min(1, (east - 302) / 12);
+          const blend = eastT * eastT * (3 - 2 * eastT);
+          next = Math.min(next, flat * (1 - blend) + y * blend);
+        }
+      }
+      if (next !== y) pos.setY(i, next);
+    }
+    pos.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+    mesh.geometry.computeBoundingSphere();
+  }
+  const terrainY = campusRoot.userData.getTerrainY;
+  const wrapped = (x, z) => {
+    const raw = getGroundY(x, z);
+    const [east, south] = sceneToSurvey(x, z);
+    const wall = shawHallSouthWallSouth(Math.max(247, Math.min(297, east)));
+    if (east < 245 || east > 302 || south < wall - 0.4 || south > 1695.2) return raw;
+    const visible = typeof terrainY === 'function' ? terrainY(x, z) : raw;
+    const southT = south <= 1693.3 ? 0 : Math.min(1, (south - 1693.3) / 1.9);
+    const blend = southT * southT * (3 - 2 * southT);
+    const court = Math.min(raw, visible);
+    return court * (1 - blend) + raw * blend;
+  };
+  campusRoot.userData.getGroundY = wrapped;
+  return wrapped;
+}
+
+function shawHallSouthWallSouth(east) {
+  const t = Math.max(0, Math.min(1, (east - 247) / 50));
+  return 1686 + 2 * t;
+}
+
+function shawHallSidewalkDeckY(getGroundY, east) {
+  // Central Avenue's west sidewalk sits about 0.29 m above the graded
+  // terrain. The deck settles onto the ground toward the east end.
+  const ground = shawHallGradeY(getGroundY, east, 1694.8);
+  const west = Math.max(0, Math.min(1, (270 - east) / 19));
+  return ground + 0.29 * west;
+}
+
+function shawHallForecourtY(getGroundY, east, south) {
+  // Paving stays outside the south wall and follows the frontage, then
+  // eases onto the Central Avenue sidewalk so the court meets the kerb.
+  const north = shawHallSouthWallSouth(east) + 0.28;
+  const southEdge = 1694.2;
+  const [x, z] = surveyToScene(east, south);
+  const draped = getGroundY(x, z) + 0.06;
+  const deck = shawHallSidewalkDeckY(getGroundY, east);
+  const u = Math.max(0, Math.min(1, (south - north) / Math.max(0.4, southEdge - north)));
+  if (u < 0.42) return Math.max(draped, deck);
+  const t = (u - 0.42) / 0.58;
+  const blend = t * t * (3 - 2 * t);
+  return draped * (1 - blend) + deck * blend;
+}
+
+function shawHallFaceSurvey(hall, southFace, x, z) {
+  const c = Math.cos(southFace.rotation.y);
+  const s = Math.sin(southFace.rotation.y);
+  const lx = southFace.position.x + x * c + z * s;
+  const lz = southFace.position.z - x * s + z * c;
+  return sceneToSurvey(hall.position.x + lx, hall.position.z + lz);
+}
+
+function shawHallDrapedPaving(THREE, getGroundY, material, east0, east1, south1) {
   const cols = 28;
   const rows = 8;
   const positions = [];
@@ -1050,9 +1167,10 @@ function shawHallDrapedPaving(THREE, getGroundY, material, east0, east1, south0,
   for (let j = 0; j <= rows; j++) {
     for (let i = 0; i <= cols; i++) {
       const east = east0 + (east1 - east0) * (i / cols);
+      const south0 = shawHallSouthWallSouth(east) + 0.28;
       const south = south0 + (south1 - south0) * (j / rows);
       const [x, z] = surveyToScene(east, south);
-      positions.push(x, getGroundY(x, z) + 0.08, z);
+      positions.push(x, shawHallForecourtY(getGroundY, east, south), z);
     }
   }
   for (let j = 0; j < rows; j++) {
@@ -1080,12 +1198,12 @@ function buildShawHallForecourt(THREE, mats, getGroundY) {
   // does not bury a level slab, and the west entrance stays at street level.
   const court = new THREE.Group();
   court.name = 'shaw-hall-forecourt';
-  const pave = shawHallDrapedPaving(THREE, getGroundY, mats.paveLite, 245.8, 298.2, 1686.55, 1693.55);
+  const pave = shawHallDrapedPaving(THREE, getGroundY, mats.paveLite, 245.8, 298.2, 1694.2);
   court.add(pave);
 
   const hedge = (east, south, w, d) => {
     const [x, z] = surveyToScene(east, south);
-    const y = getGroundY(x, z) + 0.22;
+    const y = shawHallForecourtY(getGroundY, east, south) + 0.14;
     box(THREE, court, w * SCALE, 0.28, d * SCALE, mats.leafDark, x, y, z);
   };
   hedge(268.5, 1691.5, 8.5, 0.7);
@@ -1093,7 +1211,7 @@ function buildShawHallForecourt(THREE, mats, getGroundY) {
   hedge(292.4, 1692.0, 5.4, 0.7);
   for (const [east, south] of [[263.2, 1692.4], [274.8, 1692.7], [287.6, 1692.9]]) {
     const [x, z] = surveyToScene(east, south);
-    const y = getGroundY(x, z);
+    const y = shawHallForecourtY(getGroundY, east, south);
     cyl(THREE, court, 0.08, 0.1, 0.55, mats.bark, x, y + 0.4, z, 6);
     const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), mats.leaf);
     crown.position.set(x, y + 0.84, z);
@@ -1102,7 +1220,7 @@ function buildShawHallForecourt(THREE, mats, getGroundY) {
   }
   for (const [east, south] of [[249.6, 1693.1], [258.8, 1693.3], [296.2, 1693.6]]) {
     const [x, z] = surveyToScene(east, south);
-    const y = getGroundY(x, z);
+    const y = shawHallForecourtY(getGroundY, east, south);
     cyl(THREE, court, 0.05, 0.06, 1.35, mats.metal, x, y + 0.8, z, 8, false);
     const globe = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), mats.shawHallWhite);
     globe.position.set(x, y + 1.54, z);
