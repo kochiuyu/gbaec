@@ -2454,6 +2454,9 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     // The art gallery bank, brick court and stair fork have their own
     // planting. Older crowns can obscure the road or sit on a stair.
     if (east>=104 && east<=205 && south>=1810 && south<=1860) return;
+    // Infill includes low crowns crossing the bottom flight. Replace
+    // the corridor with high-canopy samples and clear the stair bends.
+    if (south>1860 && south<=1909 && east>=173 && east<=199) return;
     if (infill && east>=130 && east<=205 && south>1860 && south<=1915
         && onRoad?.(east,south,1.35)) return;
     // The aerial infill predates the formal Library Boulevard gardens.

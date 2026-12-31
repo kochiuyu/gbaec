@@ -2,7 +2,7 @@
 // are in metres, including the exposed edges of the two stair flights.
 import { SCALE, surveyToScene } from './survey-building.js';
 import { railTube } from './library-rails.js';
-import { descent, poolStair } from './museum-grade.js';
+import { descent, poolStair, trailFork } from './museum-grade.js';
 
 export const museumPaving = new Set([1379216538,1379216539,1442185675,1442185674,217710677,217710676]);
 const brick=0xbb806a, ivory=0xe1ded0, iron=0x364245;
@@ -55,7 +55,66 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
     }
   }
 
-  function flights(profile,ends) {
+  // Handrails follow the tread nosings. At a landing, run level up to
+  // the first nose. Posts stand on the treads, clear of the exposed edge.
+  function stairRail(profile,edges,side,start,end) {
+    const inset=.055, top=.90, mid=.465, radius=.025;
+    const line=[];
+    const entry=profile===descent && start===0;
+    // The exposed upper return reads about 1 m to the top of the tube.
+    // Ease back to the estimated grip height over the first seven risers.
+    function height(p,h) {
+      if (!entry) return h;
+      const k=Math.max(0,Math.min(1,(p[2]-87.83)/(89-87.83)));
+      return h+k*(h===top ? .075 : .035);
+    }
+    function post(p,lift) {
+      tube([shift(p,-.06),shift(p,height(shift(p,lift),top)+lift)],.026,ivory);
+      tube([shift(p,-.015),shift(p,.047)],.044,0x858785);
+    }
+    let prev, overrun=0;
+    for (let i=start;i<=end;i++) {
+      const [a,b]=edges[i];
+      const t=inset/length(a,b);
+      const foot=between(a,b,side ? 1-t : t);
+      if (prev) {
+        const count=profile[i][3]-profile[i-1][3];
+        const span=length(prev,foot);
+        const halfRise=count ? (prev[2]-foot[2])/(2*count) : 0;
+        // At a riser the tread is half a rise above the fitted grade.
+        // Extend the line of nosings by half a tread onto the landing.
+        if (count && !overrun) line.push(shift(between(prev,foot,.5/count),halfRise));
+        if (!count && overrun) line.push(between(prev,foot,Math.min(.5,overrun/span)));
+        guard(prev,foot);
+        const intervals=Math.ceil(span/1.6);
+        for (let j=1;j<intervals;j++) {
+          const u=count ? Math.round(j*count/intervals)/count : j/intervals;
+          post(between(prev,foot,u),halfRise);
+        }
+        line.push(shift(foot,halfRise));
+        post(foot,halfRise);
+        overrun=count ? span/(2*count) : 0;
+      } else {
+        line.push(foot);
+        post(foot,0);
+      }
+      prev=foot;
+    }
+    for (const h of [top,mid]) tube(line.map(p=>shift(p,height(p,h))),radius,ivory);
+    if (entry) {
+      // Each rail turns outward over the hedge, leaving a gap to the
+      // separate roadside barrier. Keep the brick approach open.
+      const p=line[0],opposite=edges[0][1-side];
+      const end=between(p,opposite,-.32/length(p,opposite));
+      const at=(t,h)=>shift(between(p,end,t),h);
+      const hi=height(p,top),lo=height(p,mid);
+      tube([at(0,hi),at(.82,hi),at(.95,hi-.017),at(1,hi-.06),
+        at(1,lo+.06),at(.95,lo+.017),at(.82,lo),at(0,lo)],radius,ivory);
+      guard(p,end);
+    }
+  }
+
+  function flights(profile,ends,widthAt) {
     // Construct both edges from a shared mitre. Each level landing and
     // every tread finishes on the exact edge where the next begins.
     const normals=profile.slice(1).map((b,i)=>{
@@ -64,7 +123,7 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
     });
     const edges=profile.map(([x,z,h],i)=>{
       const a=normals[i-1]||normals[0], b=normals[i]||a;
-      const k=1.11/(1+a[0]*b[0]+a[1]*b[1]);
+      const k=widthAt(i)/2/(1+a[0]*b[0]+a[1]*b[1]);
       return [-1,1].map(t=>[x+k*t*(a[0]+b[0]),z+k*t*(a[1]+b[1]),h]);
     });
     // Extend the end slabs just through the butt joint. Float32 survey
@@ -111,13 +170,16 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
     }
     return edges;
   }
-  const pool=flights(poolStair,new Map([[poolStair.length-1,217710676]]));
-  for (const side of [0,1]) railing(pool.slice(1,-1).map(pair=>pair[side]),[.49,.96],1.8,ivory);
-  const edges=flights(descent,new Map([[13,1379216538],[descent.length-1,1379216539]]));
+  const pool=flights(poolStair,new Map([[poolStair.length-1,217710676]]),()=>1.66);
+  for (const side of [0,1]) stairRail(poolStair,pool,side,1,pool.length-1);
+  // LandsD mapped paving widths, not distances between the rails.
+  const fork=descent.indexOf(trailFork);
+  const widthAt=i=>i<fork ? 1.25 : descent[i][1]<=1894.38 ? 1.35 : 1.2;
+  const edges=flights(descent,new Map([[fork,1379216538],[descent.length-1,1379216539]]),widthAt);
+  stairRail(descent,edges,0,0,edges.length-1);
   // The inside of the turn is open to the near-level Alumni Trail.
-  railing(edges.map(pair=>pair[0]),[.49,.96],1.8,ivory);
-  railing(edges.slice(0,12).map(pair=>pair[1]),[.49,.96],1.8,ivory);
-  railing(edges.slice(14).map(pair=>pair[1]),[.49,.96],1.8,ivory);
+  stairRail(descent,edges,1,0,fork-1);
+  stairRail(descent,edges,1,fork+1,edges.length-1);
   const [a,b]=edges[0];
   const west=[145.47,1836.97,88.97],east=[149.68,1837.55,88.87];
   draw('path',brick,west,east,a,b);
@@ -276,6 +338,10 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
       [180,1850,14.5],[190,1850,14],[156,1842,13.3],[140,1854,12.3],[136,1848,11.7],
       [200,1854,11.5],[164,1858,9.8],[154,1850,8.6],[174,1846,8.6],[146,1844,8.4],
       [138,1840,8.4],[134,1858,8],[138,1811,12.9],[142,1817,12.4],[152,1817,12.2],
+      [184,1864,10.4],[189,1867,15.1],[175,1871,13.2],[187,1871,9.6],
+      [178,1876,14.9],[190,1876,12.8],[175,1883,17.9],[187,1883,8.8],[196,1883,10.2],
+      [178,1891,18.6],[188,1891,6.6],[178,1897,8.3],[190,1897,7.2],[196,1897,11.1],
+      [178,1902,19.7],[181,1907,22.6],
       [134,1817,11.7],[160,1827,11.5],[152,1825,11.4],[168,1827,11.3],[154,1807,10.3],
     ];
     for (const [x,s,h] of trees) {
@@ -285,7 +351,17 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
       oval(crown,x,s,mid,w,w*.92,w*.86,palette[(x+s)%3]);
       oval(crown,x-w*.43,s+w*.31,mid-.79,w*.78,w*.69,w*.68,palette[(x+s+1)%3]);
       if (h>10) oval(crown,x+w*.5,s-w*.38,mid+.3,w*.62,w*.7,w*.76,0x477334);
-      if (x>134) bush(x+.3,s+.4,1.79,1.41,1.42,0x456029);
+      if (x>134 && s<1860) bush(x+.3,s+.4,1.79,1.41,1.42,0x456029);
+    }
+    // Pockets of low foliage on the banks. Leave the west footway and
+    // the open bend at the bottom clear, including the sightline downhill.
+    for (const [x,s] of [[150,1846],[156,1843],[159,1847],[159,1852],[164,1849],
+      [162,1854],[165,1857],[169,1854],[174,1857],[177,1859],[181,1861],
+      [176,1866],[182,1867],[177,1870],[183,1873],[179,1876],[179,1879],
+      [185,1881],[186,1886],[181,1889],[187,1891],[182,1894],[188,1896],[191,1899]]) {
+      bush(x,s,1.13,.92,1.1,0x41662e);
+      bush(x-.58,s+.63,.88,.74,.74,0x63813b);
+      bush(x+.47,s-.75,.91,.83,.86,0x315736);
     }
     for (let i=0;i<18;i++) {
       const x=172+i*1.46;
@@ -305,9 +381,9 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
       const x=(east ? 151.55 : 135)+j*.93;
       const s=(east ? 1839.98 : 1836.32)+j*.225;
       bush(x,s,1.3,1.01,1.33,i%3 ? 0x5b7d35 : 0x789042);
-      bush(x,s-.43,.8,.58,.81,i%2 ? 0xa2863a : 0x848435);
+      bush(x,s-.43,.8,.58,.81,east ? (i%2 ? 0x994639 : 0x703e2d) : 0x848435);
     }
-    for (const [x,s] of [[144.56,1839.67],[166.05,1851.38],[181.17,1862.24],
+    for (const [x,s] of [[149.98,1840.3],[166.05,1851.38],[181.17,1862.24],
       [185.98,1887.88],[134,1851]]) {
       const y=ground(x,s);
       tube([[x,s,y-.35],[x,s,y+3.49]],.067,iron);
