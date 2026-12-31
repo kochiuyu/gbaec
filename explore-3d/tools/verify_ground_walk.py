@@ -304,6 +304,16 @@ def verify_ground_walk(page, press, mobile):
           const museumRun=id=>links.find(l=>l.id===id).nodes.map(i=>nodes[i]);
           for (const id of [1442185681,1442185674,1442185675,1379216538,1379216539,217710677,217710676])
             follow(project(museumRun(id)),.13);
+          // Walk just inside both handrails, including the tight bends.
+          const descent=[...museumRun(1379216538).reverse(),...museumRun(1379216539).reverse().slice(1)];
+          for (const d of [-.32,.32]) {
+            follow(project(offset(descent,d)),.13);
+            follow(project(offset(museumRun(217710676),d)),.13);
+          }
+          for (const point of [...descent,...museumRun(217710676)]) {
+            if (Math.abs(walkEye(...surveyToScene(...point))-1.62*.55)>.001)
+              throw Error('Stair eye height '+point);
+          }
           follow(project(museumRun(217710457).slice(0,3)),.13);
           follow(project(museumRun(445173964).slice(0,14)),.13);
           follow(project(museumRun(219393507).slice(-3)),.13);

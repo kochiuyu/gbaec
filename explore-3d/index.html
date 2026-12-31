@@ -54,7 +54,7 @@
       "./data/ma-on-shan-town.json": "./data/ma-on-shan-town.json?estates=2",
       "./data/ma-on-shan.json": "./data/ma-on-shan.json?estates=2",
       "./language.js": "./language.js?photos=1",
-      "./data/map-zh.json": "./data/map-zh.json?names=39",
+      "./data/map-zh.json": "./data/map-zh.json?names=40",
       "./place-card.js": "./place-card.js?lang=4",
       "./building-photos.js": "./building-photos.js?sites=4",
       "./data/cuhk-place-photos.json": "./data/cuhk-place-photos.json?sites=7",
@@ -77,6 +77,8 @@
       "./static-batch.js": "./static-batch.js?stages=1",
       "./campus-links.js": "./campus-links.js?walk=20",
       "./bridge-levels.js": "./bridge-levels.js?library=1",
+      "./landmarks/museum-grade.js": "./landmarks/museum-grade.js?stairs=1",
+      "./landmarks/museum-walk.js": "./landmarks/museum-walk.js?stairs=1",
       "./landmarks/library-grade.js": "./landmarks/library-grade.js?garden=3",
       "./landmarks/library-court.js": "./landmarks/library-court.js?garden=3",
       "./landmarks/library-boulevard.js": "./landmarks/library-boulevard.js?garden=3",
@@ -102,19 +104,19 @@
       "./landmarks/chung-chi-academic.js": "./landmarks/chung-chi-academic.js?laboratory=1",
       "./building-entrances.js": "./building-entrances.js?site=15",
       "./data/cuhk-buildings.json": "./data/cuhk-buildings.json?site=10",
-      "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=18",
-      "./data/cuhk-pedestrian.json": "./data/cuhk-pedestrian.json?walk=12",
+      "./data/cuhk-walks.json": "./data/cuhk-walks.json?walk=19",
+      "./data/cuhk-pedestrian.json": "./data/cuhk-pedestrian.json?walk=13",
       "three": "./vendor/three.module.min.js",
       "three/addons/": "./vendor/addons/"
     }
   }
   </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
-  <link rel="modulepreload" href="./explore.js?art=63">
+  <link rel="modulepreload" href="./explore.js?art=64">
   <link rel="modulepreload" href="./scene/walkthrough.js?station=11">
   <link rel="modulepreload" href="./campus-roads.js?roads=40">
   <link rel="modulepreload" href="./campus.js?hill=21">
-  <link rel="modulepreload" href="./campus-environment.js?rocks=20">
+  <link rel="modulepreload" href="./campus-environment.js?rocks=21">
   <link rel="preload" href="./data/cuhk-campus.json" fetchpriority="high" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-osm-roads.json" as="fetch" crossorigin>
   <link rel="preload" href="./data/cuhk-routes.json?legs=5" as="fetch" crossorigin>
@@ -444,7 +446,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=63').catch(error => {
+    import('./explore.js?art=64').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

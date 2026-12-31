@@ -340,13 +340,69 @@ Tree crowns approximate clusters of high surface returns over the bank.
 | Lower landing | 194.27, 1903.92 | 57.32 | 57.30 |
 | Pool-side landing | 127.48, 1879.03 | 86.18 | 86.27 |
 
-The 83 and 85 risers are the existing OpenStreetMap counts on ways
-1379216538 and 1379216539. Trees obscure individual treads. Flight
-breaks, the 22 risers beside Benjamin Franklin Centre, the 2.22 m stair
-width and 0.96 m top rail are model estimates. Run
-`node tools/verify_museum.mjs` to check tread counts, terrain clearance and
-the museum arrival. The browser walk also traverses the two crossings,
-the uphill pavement, the stair fork and the pool approach in both directions.
+#### Stairs between University Avenue and Alumni Trail
+
+Use `?view=alumni-steps` and enter Ground view to start at the fork facing
+uphill. The two Lands Department footway links there measure 3.13 and
+1.67 m. Neither carries a step. The path west stays open between the rail
+ends. Two extra planner vertices follow the outer bend below the straight.
+
+| Lands Department link | Length along plan | Paved width used | Modelled risers |
+|---|---:|---:|---:|
+| 150006944, upper zigzag | 36.5 m | 1.25 m | 83 |
+| 150007576, lower descent | 45.3 m | 1.35 m narrowing to 1.20 m | 85 |
+| 150007196, beside the pool | 8.75 m | 1.66 m | 22 |
+
+The widths are approximate distances between outlines on the Lands
+Department [upper](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856937/457256.png),
+[lower](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856937/457257.png)
+and [pool](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856936/457257.png)
+basemap tiles. Sample cross-sections normal to each route, omitting the
+first and last 0.3 m at bends. One pixel spans about 0.14 m. Allow
+roughly 0.15–0.20 m uncertainty. The stair hatching is symbolic.
+
+The [April 2025 survey edit](https://www.openstreetmap.org/changeset/165216758)
+records 85 steps on [the lower way](https://www.openstreetmap.org/way/1379216539/history).
+The [upper way](https://www.openstreetmap.org/way/1379216538/history)
+had 113 before an [October split](https://www.openstreetmap.org/changeset/173286560)
+allocated 83 there and 30 to a [footway](https://www.openstreetmap.org/way/1442185675/history)
+on the mostly level approach. The OSM fork is about 6.9 m from the
+Lands Department junction. Keep 83 and 85 as provisional totals.
+Neither the photographs nor the height grids give a full independent
+count. The 10 + 12 pool split is a model estimate.
+
+The landing positions follow changes in slope in the 2020 CEDD grids.
+Sample every 0.25 m along each Lands Department centreline and take
+the median terrain height over the central metre. The upper canopy hides
+much of the walk. At the last bend, the [3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+sheet 7-NE-22A-8 also shows a nearly level span followed by a descent.
+By the pool, use the surface at the centreline instead. Bare ground drops
+below the raised approach, while the deck stays near 89.9 mPD to
+S1870.28. The scan shows a landing near 88.2 mPD from S1873.5 to S1874.5.
+The mean absolute differences between the step mesh and these grids
+are 0.12 m over the upper run (147 samples), 0.13 m below the fork
+(182 samples) and 0.12 m beside the pool (36 samples). These describe
+the fit to the reference grids. Individual steps are finer than the grid.
+
+The Lands Department [Streetscape 360](https://3d.map.gov.hk/?l=en-US)
+[panorama of 28 July 2023](https://hc2105.github.io/landsd-streetscape-360-lite/#22.41866,114.205932)
+(NTEFG, 20230728AFPD, camera E839260.33 N831035.95, heading 165°)
+shows pale paired rails turning down the stairs, a separate roadside
+barrier and a globe lamp. Two Height tool readings at the west return
+gave 1.1 and 1.0 m. Both snaps missed the post base slightly. The model
+uses 1.0 m to the top at the entrance. The 0.50 m intermediate rail is
+estimated from the photograph. The laser could not resolve that member.
+In the [close approach photograph](https://www.google.com/maps/@22.4186635,114.2059859,0a,41.1y,204h,81t/data=!3m4!1e1!3m2!1s9a8eFoZCrzMcGvSlXYS3UQ!2e0)
+the intermediate tube sits halfway up the post. The visible post subtends
+about 5° at roughly 10 m. Its apparent thickness is only four pixels.
+Below the entrance the model uses 50 mm tubes centred 0.90 and 0.465 m
+above the line through the stair noses. Diameter, post pitch, clear width
+and rail heights below the canopy are estimates.
+
+Run `node tools/verify_museum.mjs` for tread counts, landing levels,
+rail sections, paved widths, terrain clearance and the museum arrival.
+The browser suite walks the two sides and centre of the descent in both
+directions, plus the west path, crossings, uphill pavement and pool approach.
 
 ### Woodland
 
