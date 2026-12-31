@@ -84,11 +84,93 @@ Segments 150007838, 150006865 and 150007681 cross the mouth of the court.
 The [main stair photograph](https://www.google.com/maps/@22.4192467,114.2050033,0a,73.7y,90h,90t/data=!3m4!1e1!3m2!1stQzOO5nrxlkBlLdfsmsYUQ!2e0)
 and the textured mesh show two flights of seven, with about 1.57 m between the
 seventh and eighth leading edges. [Side views](https://www.google.com/maps/@22.419266,114.2049886,0a,73.7y,55h,90t/data=!3m4!1e1!3m2!1ssK43QmrPVkI1YhTU4fjYRQ!2e0)
-show the pale cheek walls and outside handrails. Network stair 150007327
+show silver handrails mounted on the inner faces of the pale cheek walls. Network stair 150007327
 connects to paths 150007427 and 150006968. Its recorded 98.18 mPD near the
 upper end falls below both the terrain model and photo mesh. The model uses
 97.50 mPD for the lower court and 99.94 mPD across the garden and University Mall.
 The three paths between the hedge beds stay on the upper terrace.
+
+The [opposite wall](https://www.google.com/maps/@22.4192351,114.205019,0a,73.7y,121h,90t/data=!3m4!1e1!3m2!1sU0mlEnHrtNp93czedYH8AA!2e0)
+and [upper landing](https://www.google.com/maps/@22.4192042,114.205095,0a,73.7y,220h,70t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDc5bTdeQ!2e10)
+show where the rails level off and turn into the masonry. Scaling the side
+views to the fourteen leading edges gives about 0.90 m to the grip centre
+and 1.11–1.16 m to the wall top above the line through the step edges.
+Allow about 0.10 m uncertainty. The model uses 1.14 m for the coping.
+Aligning the [north wall](https://www.google.com/maps/@22.419266,114.2049886,0a,21.2y,65h,93t/data=!3m4!1e1!3m2!1ssK43QmrPVkI1YhTU4fjYRQ!2e0)
+and [south wall](https://www.google.com/maps/@22.4192351,114.205019,0a,21.2y,143h,87t/data=!3m4!1e1!3m2!1sU0mlEnHrtNp93czedYH8AA!2e0)
+separately to the visible step edges gives roughly 0.215 and 0.245 m of
+wall thickness. Both walls use 0.23 m. Eight supports are visible on the
+north and seven on the south. The corresponding centres agree to within
+0.05 m in the fit. The hidden eighth south support follows the north wall.
+The photo mesh resolves the walls but cannot resolve the tubes. The 45 mm
+diameter, 90 mm centre offset, fixings and return lengths are estimates.
+
+The [CEDD 2020 surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22A%28e839n830%2Ce839n831%29.zip)
+minus the terrain model gives crown heights of 10.3–13.4 m along the median.
+The [palm row](https://www.google.com/maps/@22.4195049,114.2042313,0a,73.7y,7h,90t/data=!3m4!1e1!3m2!1s9oCgNO7vqnSyCmNMb62AFg!2e0)
+has six crowns over the long bed and one at each end beyond the crossings.
+Along Lee Shau Kee Building, path 150007472 runs behind the trees and
+150007506 follows the kerb. On the opposite side, 150007881, 150007880,
+150007895 and 150007896 run behind the planters. Links 150007893–894
+turn into Tin Ka Ping Building beneath the canopy. The row of narrow trees
+behind the rails at S1725–1735 follows the 3–4 m crowns in the surface grid.
+Heights beyond that point include the entrance canopy and building.
+
+#### Tin Ka Ping Building, east pavement
+
+The [2010 surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2010dsm/e839n831_DSM.zip)
+and the 2020 grid help separate the walking surface from overhanging
+branches. The table gives median 2020 surface levels in metres above
+Principal Datum within 0.8 m before and after each flight, sampled from
+E−12.65 to E−11.65. The 0.5 m grid cannot count individual treads.
+The counts use the pale stone bands in the Lands Department mesh and
+the street photographs, with the measured drops as a cross-check.
+
+| Flight from north, street photograph | Top (mPD) | Foot (mPD) | Modelled risers |
+| --- | ---: | ---: | ---: |
+| [S1718, behind hedge](https://www.google.com/maps/@22.4196009,114.2043545,0a,41.1y,38h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a2bbA!2e10) | 103.20 | 102.87 | 2, estimated |
+| [S1723, behind hedge](https://www.google.com/maps/@22.4195367,114.2043524,0a,41.1y,40h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a2bfA!2e10) | 102.83 | 102.10 | 4, estimated |
+| [S1732, beside trees](https://www.google.com/maps/@22.4195026,114.2043513,0a,41.1y,45h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a274QE!2e10) | 101.95 | 101.03 | 6 |
+| [S1746, south of the door](https://www.google.com/maps/@22.419398,114.204347,0a,41.1y,44h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a27yQE!2e10) | 100.85 | 100.38 | 3 |
+| [S1751, high wall](https://www.google.com/maps/@22.4193261,114.2043434,0a,41.1y,40h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a37Og!2e10) | 100.34 | 99.79 | 4 |
+| [S1753, lower crossing](https://www.google.com/maps/@22.4193146,114.2043427,0a,41.1y,40h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a37ugE!2e10) | 99.77 | 99.19 | 4 |
+
+The paired rails continue across the long landing north of the door.
+South of the door they change to a single grip above the raised wall,
+then plain coping. The wall and the planter lamps follow the step edges.
+The paired grip centres here and across the road use approximately
+0.97 and 0.74 m above the line through the upper step edges. Allow about
+0.10 m for perspective and partial views. Tube diameters and post spacing
+are model estimates.
+
+#### Lee Shau Kee Building, west pavement
+
+The [east doors](https://www.google.com/maps/@22.4197348,114.2042135,0a,21.2y,263h,87t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cXqQw!2e10)
+on path 150007261 show ten steps. The repeated edges in the textured mesh
+are about 0.267 m apart. The walking surface falls from about 105.45 mPD
+at the door to 104.15 mPD on the pavement. The pavement descends continuously
+to the [southern approach](https://www.google.com/maps/@22.4191616,114.2041672,0a,41.1y,263h,83t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cWq-wE!2e10)
+on path 150007891. The bottom flight runs into sloping brick paving.
+Its level landing near 99 mPD exposes about five steps at the north end,
+nine in the middle and thirteen at the south end. The model uses a
+0.15 m rise and 0.29 m going. This count ends at the first landing.
+
+The [wider view](https://www.google.com/maps/@22.419147,114.2041621,0a,41.1y,269h,83t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cWquwE!2e10)
+shows the stair continuing beneath the south wing, beside a lower covered
+bay. The roof obscures the interior in both the mesh and surface grid.
+A break in the visible bands suggests a landing about halfway up.
+The model approximates this stair with two groups of twelve steps,
+a 1.31 m landing and an overall rise of 3.6 m. The exact count, covered
+dimensions, doors and rail details remain uncertain. Ground view goes
+as far as the upper doors and the back of the lower bay.
+
+#### Library garden and survey limits
+
+On the [upper terrace](https://www.google.com/maps/@22.4192867,114.2050156,0a,73.7y,90h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIC4u5b9VA!2e10)
+the low clipped beds rise about 0.37–0.65 m above the adjacent path in
+the surface data. The model uses 0.55 m. Compare the [stone island](https://www.google.com/maps/@22.4192467,114.2050033,0a,73.7y,270h,90t/data=!3m4!1e1!3m2!1stQzOO5nrxlkBlLdfsmsYUQ!2e0)
+and the library frontage photograph for the staggered granite courses,
+dark border planting and fan palms in the lower court.
 
 The [CEDD 2020 terrain model, sheet 7-NE-22A](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22A%28e839n830%2Ce839n831%29.zip)
 places the east lane at about 103.4 mPD at S1710, 100.6 at S1740 and 95.6 at S1790.
@@ -97,8 +179,8 @@ E240 S1860 in the same local frame as United Road. The paving follows the
 survey profiles where the coarser terrain would bury a tread or raise a door.
 The 113 rooftop fixtures on the affected buildings follow the revised roof
 levels. Each base was checked at its centre and all four corners.
-Individual riser heights, handrail dimensions, vegetation, façade details and
-the tree-covered stairs south of Cho Yiu Hall are estimates.
+Plant species, façade details and the tree-covered stairs south of Cho Yiu Hall
+are estimates.
 
 Imagery and survey data © Government of the Hong Kong SAR.
 
@@ -210,6 +292,117 @@ width of about 12.86 m, depth of 7.91 m and parapet at 182.54 mPD. CUHK's [Casca
 photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/23.jpg) shows a
 three-drop fall among rocks. Its basin and ledges on the wooded side facing United Crescent
 are estimates. Imagery and survey data © Government of the Hong Kong SAR.
+
+### University Avenue at Lo Kwee Seong Pavilion
+
+Use `?view=museum-avenue` for the hillside between the Art Museum and
+Benjamin Franklin Centre. Ground view starts across University Avenue
+from the gallery. To reach the gallery, use the [museum's walking
+guide](https://www.artmuseum.cuhk.edu.hk/en/download/Directions_eng_walking_from_SRRS_hall.pdf#page=2)
+from University Mall. See [entrance 10](../ENTRANCES.md) for the outdoor
+arrival and its limits.
+
+The [Campus Development Office photograph](https://www.cdo.cuhk.edu.hk/wp-content/uploads/2021/06/DSC_1704-scaled.jpg)
+and [CUHK corner view](https://www.cpr.cuhk.edu.hk/wp-content/uploads/newscentre/pressrelease/ArtMuseum_newwing_05.jpg)
+show a planted slope below the balcony, a projecting gallery, recessed
+glass and a separate uphill service lane. They also show the sapling
+supports, chain posts and yellow crossing. The model keeps the existing
+gallery roof level. Its overhang, recessed glazing, fittings, staked trees
+and retaining wall are photographic estimates. The old downhill doorway
+and stairs had no supporting evidence.
+
+The Lands Department [western crossing](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856935/457255.png),
+[forecourt](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856936/457256.png),
+[pavilion](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856937/457256.png)
+and [wooded bank](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856937/457257.png)
+locate the kerbs and planted island. The textured mesh for 7-NE-22A-7
+suggests four canopy panels above the front of the island. Their depth and
+support layout are approximate. The [street view at the fork](https://www.google.com/maps/@22.4186635,114.2059859,0a,73.7y,212h,85t/data=!3m4!1e1!3m2!1s9a8eFoZCrzMcGvSlXYS3UQ!2e0)
+shows brick paving and white double rails beside the road. That view
+predates the new gallery.
+
+The [Lands Department pedestrian network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0/query?geometry=839210,830954,839330,831060&geometryType=esriGeometryEnvelope&outFields=*&returnZ=true&f=json)
+places the stair entrance on 150006938. Follow 150006944 to 150007233 and
+150007302 at the fork with 150007168. The lower flight follows 150007576.
+The pool-side approach beside Benjamin Franklin Centre follows 150007858
+and 150007196. The [CEDD terrain](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22A%28e839n830%2Ce839n831%29.zip)
+and [surface heights](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22A%28e839n830%2Ce839n831%29.zip)
+are from 2020, before construction of the new pavilion.
+`museum-terrain.json` holds 5 m samples of the median bare-earth height
+within 0.8 m in each grid direction, from E90 S1800 to E270 S1980.
+The scene fits the road, stair beds and gallery bank on a 2 m mesh.
+Tree crowns approximate clusters of high surface returns over the bank.
+
+| Stair location | Local E, S (m) | CEDD ground (mPD) | Walking surface (mPD) |
+|---|---|---:|---:|
+| At the brick fork | 148.52, 1840.37 | 89.00 | 89.00 |
+| Junction with Alumni Trail | 178.88, 1862.29 | 75.39 | 75.30 |
+| Lower landing | 194.27, 1903.92 | 57.32 | 57.30 |
+| Pool-side landing | 127.48, 1879.03 | 86.18 | 86.27 |
+
+#### Stairs between University Avenue and Alumni Trail
+
+Use `?view=alumni-steps` and enter Ground view to start at the fork facing
+uphill. The two Lands Department footway links there measure 3.13 and
+1.67 m. Neither carries a step. The path west stays open between the rail
+ends. Two extra planner vertices follow the outer bend below the straight.
+
+| Lands Department link | Length along plan | Paved width used | Modelled risers |
+|---|---:|---:|---:|
+| 150006944, upper zigzag | 36.5 m | 1.25 m | 83 |
+| 150007576, lower descent | 45.3 m | 1.35 m narrowing to 1.20 m | 85 |
+| 150007196, beside the pool | 8.75 m | 1.66 m | 22 |
+
+The widths are approximate distances between outlines on the Lands
+Department [upper](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856937/457256.png),
+[lower](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856937/457257.png)
+and [pool](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856936/457257.png)
+basemap tiles. Sample cross-sections normal to each route, omitting the
+first and last 0.3 m at bends. One pixel spans about 0.14 m. Allow
+roughly 0.15–0.20 m uncertainty. The stair hatching is symbolic.
+
+The [April 2025 survey edit](https://www.openstreetmap.org/changeset/165216758)
+records 85 steps on [the lower way](https://www.openstreetmap.org/way/1379216539/history).
+The [upper way](https://www.openstreetmap.org/way/1379216538/history)
+had 113 before an [October split](https://www.openstreetmap.org/changeset/173286560)
+allocated 83 there and 30 to a [footway](https://www.openstreetmap.org/way/1442185675/history)
+on the mostly level approach. The OSM fork is about 6.9 m from the
+Lands Department junction. Keep 83 and 85 as provisional totals.
+Neither the photographs nor the height grids give a full independent
+count. The 10 + 12 pool split is a model estimate.
+
+The landing positions follow changes in slope in the 2020 CEDD grids.
+Sample every 0.25 m along each Lands Department centreline and take
+the median terrain height over the central metre. The upper canopy hides
+much of the walk. At the last bend, the [3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+sheet 7-NE-22A-8 also shows a nearly level span followed by a descent.
+By the pool, use the surface at the centreline instead. Bare ground drops
+below the raised approach, while the deck stays near 89.9 mPD to
+S1870.28. The scan shows a landing near 88.2 mPD from S1873.5 to S1874.5.
+The mean absolute differences between the step mesh and these grids
+are 0.12 m over the upper run (147 samples), 0.13 m below the fork
+(182 samples) and 0.12 m beside the pool (36 samples). These describe
+the fit to the reference grids. Individual steps are finer than the grid.
+
+The Lands Department [Streetscape 360](https://3d.map.gov.hk/?l=en-US)
+[panorama of 28 July 2023](https://hc2105.github.io/landsd-streetscape-360-lite/#22.41866,114.205932)
+(NTEFG, 20230728AFPD, camera E839260.33 N831035.95, heading 165°)
+shows pale paired rails turning down the stairs, a separate roadside
+barrier and a globe lamp. Two Height tool readings at the west return
+gave 1.1 and 1.0 m. Both snaps missed the post base slightly. The model
+uses 1.0 m to the top at the entrance. The 0.50 m intermediate rail is
+estimated from the photograph. The laser could not resolve that member.
+In the [close approach photograph](https://www.google.com/maps/@22.4186635,114.2059859,0a,41.1y,204h,81t/data=!3m4!1e1!3m2!1s9a8eFoZCrzMcGvSlXYS3UQ!2e0)
+the intermediate tube sits halfway up the post. The visible post subtends
+about 5° at roughly 10 m. Its apparent thickness is only four pixels.
+Below the entrance the model uses 50 mm tubes centred 0.90 and 0.465 m
+above the line through the stair noses. Diameter, post pitch, clear width
+and rail heights below the canopy are estimates.
+
+Run `node tools/verify_museum.mjs` for tread counts, landing levels,
+rail sections, paved widths, terrain clearance and the museum arrival.
+The browser suite walks the two sides and centre of the descent in both
+directions, plus the west path, crossings, uphill pavement and pool approach.
 
 ### Woodland
 

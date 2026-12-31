@@ -12,7 +12,7 @@ const entrances = {
   6: 'West canopy on the driveway beside the library podium',
   7: 'South approach from the curved drive. Check the East Wing access level',
   8: 'Museum entrance in the Chinese Studies complex',
-  10: 'Steps to the south canopy on the University Avenue side. Check gallery access',
+  10: 'Use the north entrance of the Art Museum East Wing from University Mall. Ask inside for directions to Lo Kwee Seong Pavilion',
   11: 'Recessed south frontage facing University Mall',
   12: 'Steps on the Y.C. Liang Hall side',
   13: 'South entrance facing University Mall',
@@ -326,8 +326,11 @@ doors(7, 'South · curved drive',
   [8, 'West · museum side', 'Museum entrance on the west of the Chinese Studies complex. Check the door for your destination', true]);
 doors(8, 'Museum approach',
   [7, 'Chinese Studies car park side', 'Approximate approach on the Institute of Chinese Studies side. Check the LG/F East Wing entrance by the car park', true]);
-doors(10, 'South · pavilion canopy',
-  [8, 'Via the Art Museum', 'Museum entrance at the Institute of Chinese Studies. Ask about access to the pavilion', true]);
+options.set('place-10', [
+  { key: 'place-141', label: 'University Mall · Art Museum East Wing', note: entrances[10] },
+  { key: 'place-8', label: 'Institute of Chinese Studies · Art Museum', manual: true,
+    note: 'Museum entrance at the Institute of Chinese Studies. Ask about access to the pavilion' },
+]);
 doors(12, 'Y.C. Liang Hall steps',
   ['12-mall', 'University Mall side', 'South frontage facing University Mall']);
 doors(17, 'South · Science Centre',
@@ -523,6 +526,9 @@ export function guideForArrival(id, access, language) {
 export function arrivalGuide(access, language = 'en') {
   const en = language === 'en';
   const locale = en ? 'en' : language === 'zh-Hans' ? 'sc' : 'tc';
+  if (access === 'place-10' || access === 'place-141') {
+    return `https://www.artmuseum.cuhk.edu.hk/${en ? 'en' : 'zh'}/visit/direction/`;
+  }
   if (access === 'place-43' || access === 'place-151') return 'https://www.iseis.cuhk.edu.hk/en/contact.html';
   if (access === 'place-45') return 'https://www.ccc.cuhk.edu.hk/en/content.php?wid=869';
   if (access === 'place-78') return 'https://www.ccc.cuhk.edu.hk/en/content.php?wid=1479';

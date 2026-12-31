@@ -33,8 +33,10 @@ APPROACHES = [
     ('Morningside College Dining Hall', 'steps', None, [(635.99, 1790.3)]),
     # Court, canopy and roadside arrivals. A fitted landing only identifies
     # the outdoor frontage. See ENTRANCES.md for door confidence.
-    (6, 'steps', 54.33, [(-9.05, 1740.4)]),
-    (10, 'steps', 46.53, [(189.45, 1825.1)]),
+    (6, 'path', None, [(-9.05, 1740.4)]),
+    # Keep the node numbering by using the former south stair slot for the
+    # University Avenue crossing (Lands Dept PedestrianRouteID 150007730).
+    (10, 'crossing', None, [(194.2, 1838.3)]),
     (23, 'steps', None, [(639.41, 1711.92)]),
     (26, 'steps', None, [(514.81, 1712.01)]),
     (27, 'steps', None, [(537.77, 1699.98)]),
@@ -184,7 +186,7 @@ SILLS = {
     151: (0.6, 0.6), 'Charles Kuen Kao Building': (0.6, 0.6), 'Ma Lin Building': (0.6, 0.6),
     'Choi Kai Yau Residence': (0.6, 0.6), 'Mona Shaw Hall': (0.6, 0.6), 'mona-passage': (1.1, 1.1), 'huts-east': (0.6, 0.6),
     'Morningside College Dining Hall': (0.6, 0.53),
-    6: (0.6, 0.61), 10: (1.1, 1.1), 23: (0.17, 1.02),
+    6: (0.6, 0.61), 23: (0.17, 1.02),
     26: (0.9, 0.3), 27: (0.97, 0.23), '37-east': (1.03, 1.03),
     42: (0.62, 0.62), 47: (0.64, 0.55), 61: (0.72, 0.48),
     62: (0.58, 0.62), 97: (0.82, 0.37), 111: (0.82, 0.38),
@@ -233,6 +235,15 @@ def extend_graph(graph):
     for place, kind, _, points in APPROACHES + paved:
         key = 'place-' + str(place)
         node = graph['access'][key]
+        if kind == 'crossing':
+            # Split the east arm of the street, keeping both halves on grade.
+            street = next(edge for edge in graph['edges'] if edge[1] == node
+                          and graph['names'][edge[2]] == 'University Avenue'
+                          and graph['nodes'][edge[0]][0] > points[0][0])
+            street[1] = len(graph['nodes'])
+            graph['nodes'].append(points[0])
+            graph['edges'].append([street[1], node, street[2]])
+            continue
         label = graph['names'].index('Steps' if kind == 'steps' else '')
         for point in points:
             other = len(graph['nodes'])
@@ -241,6 +252,8 @@ def extend_graph(graph):
             node = other
         graph['access'][key] = node
 
+    # Lo Kwee Seong Pavilion shares the outdoor Art Museum East Wing approach.
+    graph['access']['place-10'] = graph['access']['place-141']
     # The PE Unit places the fitness room inside the University Sports Centre.
     graph['access']['place-University Fitness Room'] = graph['access']['place-30']
 
@@ -264,6 +277,8 @@ def architecture_doors(graph):
 
 def approaches(graph):
     for place, kind, level, points in APPROACHES:
+        if kind == 'crossing':
+            continue  # Road surface, no building sill.
         # Custom Architecture and New Asia stairs already extend to the sills.
         if place in (82, 83, 84, 85, 86, 87, 155):
             continue

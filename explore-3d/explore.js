@@ -38,8 +38,8 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=17';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=37';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=21';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=40';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -67,7 +67,7 @@ import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js?station=6';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=3';
-import { buildPassages } from './bridge-passages.js?indoor=6';
+import { buildPassages } from './bridge-passages.js?indoor=7';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
@@ -486,6 +486,24 @@ const CAMPUS_WAYPOINTS = [
     walk: { pos: [-373.34,52.70,-411.505], look: [-367.4,55.31,-411.605], fov: 66, onDeck: true },
   },
   {
+    id: 'museum-avenue',
+    kicker: 'Campus',
+    title: 'University Avenue at the Art Museum',
+    help: 'Ground view starts on the pavement opposite Lo Kwee Seong Pavilion. Follow the steps down to Alumni Trail.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-256.85,111,-270.65], look: [-261.8,42,-329.5], fov: 45 },
+    walk: { pos: [-235.73,41.94,-326.255], look: [-240.13,46.9,-332.9], fov: 66, onDeck: true },
+  },
+  {
+    id: 'alumni-steps',
+    kicker: 'Campus',
+    title: 'Alumni Trail steps',
+    help: 'Ground view starts at the Alumni Trail junction facing uphill towards University Avenue.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-224,69,-301], look: [-253,34,-315], fov: 51 },
+    walk: { pos: [-251.416,35.706,-316.6905], look: [-257.13,37.15,-318.51], fov: 66, onDeck: true },
+  },
+  {
     id: 'library-boulevard',
     kicker: 'Campus',
     title: 'Library Boulevard',
@@ -691,6 +709,8 @@ const [driveX,driveZ] = surveyToScene(381,2712);
 const [unitedX,unitedZ] = surveyToScene(99,1625);
 const [avenueX,avenueZ] = surveyToScene(60,1677);
 const [libraryX,libraryZ] = surveyToScene(37,1745);
+const [alumniX,alumniZ] = surveyToScene(172,1872);
+const [poolStairX,poolStairZ] = surveyToScene(127.48,1872);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
     Math.max(Math.abs(x-unitedX)-39, Math.abs(z-unitedZ)-29),
@@ -700,6 +720,9 @@ const walkEye = (x,z) => {
     // Return to the indoor eye height before the east entrance
     // of Lee Shau Kee, which shares its lift with the bridge.
     Math.max(2*(libraryX-x-39), x-libraryX-45, Math.abs(z-libraryZ)-28),
+    // The wooded stairs and their handrails use survey metres too.
+    Math.max(Math.abs(x-alumniX)-16, Math.abs(z-alumniZ)-20),
+    Math.max(Math.abs(x-poolStairX)-4, Math.abs(z-poolStairZ)-8),
     Math.max(Math.abs(x-centreX)-13, Math.abs(z-centreZ)-11),
     Math.max(Math.abs(x-humanitiesX)-37, Math.abs(z-humanitiesZ)-12));
   if (margin < 8) return EYE*(.55+.45*THREE.MathUtils.smoothstep(margin,0,8));

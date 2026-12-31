@@ -13,6 +13,19 @@ import xml.etree.ElementTree as ET
 
 from bake_walking_network import DATA, network, attach
 from college_approaches import approaches
+from museum_paths import RUNS as MUSEUM_RUNS
+
+
+# The fitted library and museum turns move away from their original
+# OSM coordinates. Keep the same connected node runs as the planner.
+LIBRARY_RUNS = {
+    136991777: [*range(713, 729), 4497],
+    192060068: [539, 1203, 534],
+    218318692: [1471, 151, 156],
+    230240340: [532, 1617],
+    955764572: [3226, 3225, 3227, 3228, 1617],
+}
+RUNS = {**LIBRARY_RUNS, **MUSEUM_RUNS}
 
 
 def bake(path, output):
@@ -58,6 +71,10 @@ def bake(path, output):
         # Draw the flight but do not create an unverified through route.
         if way.get('id') == '746662490' and all(i in positions for i in refs):
             links.append({'id': 746662490, 'kind': 'steps', 'points': [positions[i] for i in refs]})
+            continue
+        if int(way.get('id')) in RUNS:
+            tags_to_keep = {k: tags[k] for k in ('footway', 'step_count', 'incline') if k in tags}
+            links.append(dict(id=int(way.get('id')), kind=kind, nodes=RUNS[int(way.get('id'))], **tags_to_keep))
             continue
         # Keep surface identity at grade-separated crossings. A shared XZ
         # alone cannot establish a link. Match endpoints to an actual edge.

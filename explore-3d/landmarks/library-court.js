@@ -3,19 +3,20 @@
 import { paveSlab } from '../campus-asphalt.js';
 import { SCALE, surveyToScene } from './survey-building.js';
 import { COURT_LEVEL, MALL_LEVEL, libraryCourtLevel } from './library-grade.js';
+import { addLibraryRails, cheekWidth } from './library-rails.js';
 import { addLibraryGardens } from './library-gardens.js';
 import { addLibraryBoulevard } from './library-boulevard.js';
 
 // These graph links lie on the finished paving. A second strip fitted
 // to bare ground would protrude through the steps and garden terrace.
 export const libraryPaving = new Set([230240340,955764571,955764572,1072300295,1072300297,
-  'central-walk-158-534','central-walk-532-533']);
+  'central-walk-158-534','central-walk-532-533','place-32-east','place-6']);
 
 // Leading edges in the LandsD 7-NE-22A textured mesh. The long interval
 // is the intermediate landing. The photographs show clear centre space.
 const nosings = [54.93,55.39,55.72,56.11,56.46,56.83,57.17,
   58.74,59.09,59.46,59.81,60.20,60.57,60.93];
-const north = 1759.5, south = 1777, rise = (MALL_LEVEL-COURT_LEVEL)/nosings.length;
+const north = 1759.55, south = 1776.85, rise = (MALL_LEVEL-COURT_LEVEL)/nosings.length;
 
 export function addLibraryCourt(THREE,group,surfaces,barriers) {
   // The standalone link preview has no roads or landmark deck.
@@ -61,30 +62,18 @@ export function addLibraryCourt(THREE,group,surfaces,barriers) {
 
   for (let i=0;i<nosings.length;i++) {
     const x = nosings[i], h = COURT_LEVEL + rise*(i+1);
-    slab('steps',0xc8c2b5,x,north,nosings[i+1] ?? 61.5,south,h);
-    wall(0x938b7f,[x,north,h],[x,south,h],rise+.01);
+    const end=nosings[i+1] ?? 61.5;
+    slab('steps',0xc7c4bb,x,north,end,south,h);
+    wall(0x928e86,[x,north,h],[x,south,h],rise+.01);
+    // Stagger the joints of the stone treads and risers. The whole
+    // tread remains a single walkable surface with an unbroken edge.
+    for (let s=north+(i%2 ? .6 : 1.2); s<south-.02; s+=1.2) {
+      slab('inlay',0x9d9a94,x+.068,s,end,s+.012,h+.004);
+      wall(0x77736e,[x-.003,s,h],[x-.003,s+.012,h],rise);
+    }
     slab('inlay',0xeae4d8,x,north,x+.068,south,h+.006);
   }
-  // Sloping masonry cheeks with a slender metal rail just inside each.
-  for (const z of [north,south]) {
-    const sign = z===north ? -1 : 1;
-    const rail = z-sign*.075;
-    const w = 54.48, e = 61.5, outside = z+sign*.36;
-    barriers.push([[w,z],[e,z],[e,outside],[w,outside]]);
-    const profile = [[w,0],[54.93,0],[57.17,7],[58.74,7],[60.93,14],[e,14]];
-    for (let i=1;i<profile.length;i++) {
-      const [a,j] = profile[i-1], [b,k] = profile[i];
-      const y = COURT_LEVEL+j*rise+.84, h = COURT_LEVEL+k*rise+.84;
-      const n = Math.min(z,outside), s = Math.max(z,outside);
-      face('detail',0xf4efe7,[a,n,y],[a,s,y],[b,s,h],[b,n,h]);
-      for (const side of [n,s]) wall(0xe7e1d6,[a,side,y],[b,side,h],1.55);
-      face('detail',0xb3bbc0,[a,rail-.027,y+.095],[a,rail+.027,y+.095],
-        [b,rail+.027,h+.095],[b,rail-.027,h+.095]);
-      wall(0x727c83,[a,rail,y+.095],[b,rail,h+.095],.055);
-      block(0x889497,a-.022,rail-.022,a+.022,rail+.022,y+.085,.46);
-      if (i===1) wall(0xe7e1d6,[a,n,y],[a,s,y],1.2);
-    }
-  }
+  addLibraryRails(THREE,(...args)=>face('detail',...args),barriers,nosings,north,south,COURT_LEVEL,rise);
 
   // Shared paving around the return lane. At its mouth the two lanes
   // meet the sloping boulevard at different levels.
@@ -110,7 +99,7 @@ export function addLibraryCourt(THREE,group,surfaces,barriers) {
   for (let x=-5.7;x<36.2;x+=2.59) apron(0xefe8d7,x,1779.32,x+.105,1783.08,.017,'inlay');
 
   // Fill both returns between the stair cheek walls and the buildings.
-  for (const [n,s] of [[1757,north-.36],[south+.36,1779.58]]) {
+  for (const [n,s] of [[1757,north-cheekWidth],[south+cheekWidth,1779.58]]) {
     slab('path',0xd7d1c6,54.93,n,61.5,s,(x)=>COURT_LEVEL+(x-54.93)/6.57*(MALL_LEVEL-COURT_LEVEL));
   }
   addCourtDetails();
@@ -163,14 +152,6 @@ export function addLibraryCourt(THREE,group,surfaces,barriers) {
       const arc=(t,r)=>[44.5+r*Math.sin(t*Math.PI/22),1769+r*Math.cos(t*Math.PI/22),COURT_LEVEL+.08];
       face('inlay',ivory,arc(i,4.22),arc(i,4.32),arc(i+1,4.32),arc(i+1,4.22));
     }
-    // Granite courses around the long planter, flared towards the base.
-    for (const [s,side] of [[1766,-1],[1771.9,1]]) {
-      for (let i=0;i<4;i++) {
-        const edge=s+side*(.34-.075*i);
-        const y=COURT_LEVEL+.22+.113*i;
-        block(i%2 ? 0xbcb9a9 : 0xcac7b9,-2.75,edge-.045,34.4,edge+.045,y,.125);
-      }
-    }
     // Recessed service openings along the south wall of the Library.
     for (const e of [-4.2,2.25,9.8,16.25]) {
       const base=grade(e,1758);
@@ -182,8 +163,8 @@ export function addLibraryCourt(THREE,group,surfaces,barriers) {
 
     const globe = new THREE.SphereGeometry(.23,10,6).toNonIndexed();
     const pos = globe.attributes.position;
-    for (const [e,s] of [[-3.6,1765.5],[-3.6,1772.46],[35,1765.5],[35,1772.46],
-      [53.95,1759.25],[53.95,1777.26]]) {
+    for (const [e,s] of [[-3.9,1765.5],[-3.9,1772.46],[35.5,1765.5],[35.5,1772.46],
+      [53.95,1759.25],[53.95,1779.43]]) {
       const y = grade(e,s);
       block(0x404345,e-.06,s-.06,e+.06,s+.06,y+3.42,3.42);
       block(0x363b3c,e-.14,s-.14,e+.14,s+.14,y+.49,.49);

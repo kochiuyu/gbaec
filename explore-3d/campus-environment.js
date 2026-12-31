@@ -2448,6 +2448,17 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     // Precomputed hillside crowns bypass onRoad. Keep their bases and
     // branches out of the excavated ramp and B2 loading spaces.
     if (!site && east >= -52 && east < 43 && south >= 1666 && south <= 1687) return;
+    // The west verge has its own crowns and low shrubs. A centre-only
+    // road test lets older crowns spread across the narrow pavements.
+    if (east >= -46 && east <= -28 && south >= 1707 && south <= 1779) return;
+    // The art gallery bank, brick court and stair fork have their own
+    // planting. Older crowns can obscure the road or sit on a stair.
+    if (east>=104 && east<=205 && south>=1810 && south<=1860) return;
+    // Infill includes low crowns crossing the bottom flight. Replace
+    // the corridor with high-canopy samples and clear the stair bends.
+    if (south>1860 && south<=1909 && east>=173 && east<=199) return;
+    if (infill && east>=130 && east<=205 && south>1860 && south<=1915
+        && onRoad?.(east,south,1.35)) return;
     // The aerial infill predates the formal Library Boulevard gardens.
     // Apply the new paving and planter clearances here as well.
     if (infill && east >= -45 && east <= 117 && south >= 1703 && south <= 1816

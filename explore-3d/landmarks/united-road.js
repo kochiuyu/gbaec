@@ -1,6 +1,7 @@
 // United Road, the Lady Tower bank and the crest of cutting C45.
 // Five-metre median samples of CEDD 7-NE-17C/22A in mPD. Survey
 // coordinates increase east and south. See data/campus-detail.md.
+import { museumGround } from './museum-grade.js';
 import { libraryGround } from './library-grade.js';
 import grid from '../data/united-road-terrain.json?grade=2' with { type: 'json' };
 import { terrainPatch, triangleHeight } from '../receiving-hill.js?terrace=1';
@@ -121,13 +122,17 @@ export function unitedTerrain(base, scale, datum) {
   const north=terrainPatch(10,1560,160,40,2,level);
   const south=terrainPatch(-130,1600,400,260,2,(e,s)=>{
     const upper = level(e,s);
-    if (s<=1600 || e<=-130 || e>=270 || s>=1860) return upper;
+    if (s<=1600 || e<=-130 || e>=270 || s>1860) return upper;
     const old = upper/scale + datum;
     const bank = s < 1780 ? lowerBank(e,s,old) : old;
-    return (libraryGround(e,s,bank)-datum)*scale;
+    return (museumGround(e,s,libraryGround(e,s,bank),section)-datum)*scale;
+  });
+  const toe=terrainPatch(90,1860,180,120,2,(e,s)=>{
+    const old=base(e,s);
+    return (museumGround(e,s,old/scale+datum,section)-datum)*scale;
   });
   return {
-    height:(e,s)=>north.height(e,s) ?? south.height(e,s),
-    add(...args) { north.add(...args); south.add(...args); },
+    height:(e,s)=>north.height(e,s) ?? south.height(e,s) ?? toe.height(e,s),
+    add(...args) { north.add(...args); south.add(...args); toe.add(...args); },
   };
 }

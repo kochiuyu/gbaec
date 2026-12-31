@@ -35,6 +35,10 @@ export function libraryGround(e,s,old) {
   let h = mix(old,raw-.17,edge);
   const corridor = Math.min((e+43)/8,(-3-e)/7,(s-1703)/9,(1820-s)/22);
   h = mix(h,boulevardLevel(s)-.19,corridor);
+  // The bottom tread of the six-step flight sits below the smooth
+  // road profile. Cut the coarse ground back beneath the whole landing.
+  const recess=Math.min((e+17)/2,(-6-e)/2,(s-1729)/2,(1739-s)/2);
+  h=mix(h,h-.24,recess);
   // Level surfaces must extend slightly beyond a stair edge on this
   // 2 m terrain grid. A diagonal through a cell cannot bury a nosing.
   const court = Math.min((e+18)/4,(s-1750)/6,(1792-s)/7,(66-e)/7);

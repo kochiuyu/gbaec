@@ -191,8 +191,8 @@ def verify_ground_walk(page, press, mobile):
           for (const e of [-28,-17])
             follow(project([[e,1710],[e,e===-28 ? 1755 : 1790]]),.13,true);
           // Follow both pavements across the three building approaches.
-          for (const e of [-31.5,-13.75]) {
-            follow(project([[e,1756.25],[e,1709.5]]),.08);
+          for (const e of [-32.3,-12.05]) {
+            follow(project([[e,1756.25],[e,1709.5]]),e===-12.05 ? .105 : .08);
             for (let s=1709.5; s<=1756.25; s+=.25) {
               const [x,z]=surveyToScene(e,s);
               const footway=surfaces.height(x,z,Infinity,'campus-sidewalks');
@@ -200,8 +200,19 @@ def verify_ground_walk(page, press, mobile):
                 throw Error('Uneven Library Boulevard pavement at '+[e,s]);
             }
           }
+          // LandsD 150007472 returns behind the planted verge, with
+          // 150007506 on the street side. Test the doorway link too.
+          follow(project([[-33.95,1709.47],[-33.93,1716.01],[-41.73,1716.01],
+            [-41.21,1764.62],[-33.52,1764.94],[-32.56,1754.86],[-32.07,1716.02],
+            [-33.93,1716.01]]),.1);
+          follow(project([[-28,1731.6],[-41.1,1731.5]]),.12);
+          // The east walk lies behind the planters and turns inland
+          // to Tin Ka Ping. The adjacent road is a distinct surface.
+          follow(project([[-11.9,1709.62],[-12,1724.38],[-12.06,1739.74],[-12.12,1757.36],
+            [-12,1763.5]]),.12);
+          follow(project([[-17,1740.4],[-12.06,1739.74],[-9.4,1739.74]]),.12);
           for (const s of [1709.5,1754.7])
-            follow(project([[-31.5,s],[-13.5,s]]),.15);
+            follow(project([[-32.5,s],[-12.05,s]]),.15);
           for (const [e,s,level] of [[-28,1710,103.64],[-17,1710,103.43],[-28,1740,100.62],
             [-17,1740,100.63],[-28,1754.7,99.15],[-17,1754.7,99.15],[-17,1790,95.62]]) {
             const [x,z]=surveyToScene(e,s);
@@ -209,6 +220,33 @@ def verify_ground_walk(page, press, mobile):
             if (!Number.isFinite(road) || Math.abs(road/.55+12-level)>.3 || surfaces.height(x,z)-road>.1)
               throw Error('Library Boulevard road level '+[e,s,road/.55+12]);
           }
+          // Count the actual walking edges, so terrain or another path
+          // covering a lower tread cannot pass the geometry-only check.
+          function countRises(line,expected) {
+            const [[x,z],[u,v]]=project(line);
+            const n=Math.ceil(Math.hypot(u-x,v-z)/.018);
+            let last=surfaces.height(x,z), rises=0;
+            for (let i=1;i<=n;i++) {
+              const h=surfaces.height(x+(u-x)*i/n,z+(v-z)*i/n);
+              if (h-last>.055) rises++;
+              last=h;
+            }
+            if (rises!==expected) throw Error('Library steps '+[line,rises,expected]);
+            follow(project(line),.105);
+          }
+          for (const e of [-13,-12.05,-11.35])
+            countRises([[e,1755],[e,1717]],23);
+          for (const s of [1708.56,1709.4,1711.5])
+            countRises([[-34.4,s],[-42.32,s]],10);
+          // The lower edge of the wide flight intersects a sloping plaza.
+          for (const [s,count] of [[1768.17,5],[1772.17,9],[1776.17,13]])
+            countRises([[-37.4,s],[-44,s]],count);
+          follow(project([[-33.53,1764.92],[-36.6,1773.3],[-39.7,1772.9],[-44.4,1772.9]]),.105);
+          // The upper flights run under the south wing. Check both
+          // sides of the stair, the middle landing and the lower bay.
+          for (const s of [1771.84,1773.7,1776])
+            countRises([[-44.3,s],[-54.26,s]],24);
+          follow(project([[-43.8,1769.6],[-54.12,1769.6]]),.105);
           // The former Tin Ka Ping approach climbed over eight metres
           // between the carriageway and the west entrance.
           follow(project([nodes[4012],nodes[4192]]),.12);
@@ -227,9 +265,13 @@ def verify_ground_walk(page, press, mobile):
             if (!Number.isFinite(h) || Math.abs(h-level)>.35)
               throw Error('Cho Yiu approach level '+[e,s,h]);
           }
-          // Measure the completed mesh at three offsets, including the
+          // Check the walk up and down alongside each wall-mounted
+          // rail, as well as the full-width turn in front of the ends.
+          for (const s of [1760,1776.4]) follow(project([[52,s],[64,s]]),.12);
+          follow(project([[52.2,1760.99],[52.27,1768.48],[52.38,1778.69]]),.12);
+          // Measure the completed mesh at five offsets, including the
           // landing. Counting only the declared steps misses buried risers.
-          for (const s of [1762,1768.3,1775]) {
+          for (const s of [1760,1762,1768.3,1775,1776.4]) {
             const rises=[];
             let y=surfaces.height(...surveyToScene(54,s));
             for (let i=1;i<=200;i++) {
@@ -241,7 +283,8 @@ def verify_ground_walk(page, press, mobile):
             if (rises.length!==14 || Math.abs(rises[7]-rises[6]-1.57)>.06)
               throw Error('Library garden steps or landing '+[s,rises]);
           }
-          for (const [e,s] of [[-22.5,1730],[15,1769],[73.5,1761.6],[54.95,1759.36]]) {
+          for (const [e,s] of [[-22.5,1730],[-36,1719],[-36,1741],[-14,1744],[-9.9,1729],[-22.4,1758],
+            [-3.1,1769],[15,1765.5],[62.5,1778.25],[57,1779.28],[73.5,1761.6],[54.95,1759.36],[58,1776.8],[60.8,1759.62]]) {
             const [x,z]=surveyToScene(e,s), feet=surfaces.height(x,z);
             if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('Missing planter or stair wall '+[e,s]);
           }
@@ -256,6 +299,27 @@ def verify_ground_walk(page, press, mobile):
             }
           }
 
+          // The fork is shared by the brick approach, both stair flights
+          // and Alumni Trail. Walk the actual graph bends in both directions.
+          const museumRun=id=>links.find(l=>l.id===id).nodes.map(i=>nodes[i]);
+          for (const id of [1442185681,1442185674,1442185675,1379216538,1379216539,217710677,217710676])
+            follow(project(museumRun(id)),.13);
+          // Walk just inside both handrails, including the tight bends.
+          const descent=[...museumRun(1379216538).reverse(),...museumRun(1379216539).reverse().slice(1)];
+          for (const d of [-.32,.32]) {
+            follow(project(offset(descent,d)),.13);
+            follow(project(offset(museumRun(217710676),d)),.13);
+          }
+          for (const point of [...descent,...museumRun(217710676)]) {
+            if (Math.abs(walkEye(...surveyToScene(...point))-1.62*.55)>.001)
+              throw Error('Stair eye height '+point);
+          }
+          follow(project(museumRun(217710457).slice(0,3)),.13);
+          follow(project(museumRun(445173964).slice(0,14)),.13);
+          follow(project(museumRun(219393507).slice(-3)),.13);
+          follow(project([[204.45,1814],[204.45,1834],[204.45,1835.6],[200,1835.21],[194.46,1834.6]]),.13);
+          follow(project([[194.46,1834.6],[194.2,1838.8],[193.91,1843.35]]),.13);
+          follow(project([[152,1833],[165,1836.1],[175,1837.5],[194.2,1838.8],[208.3,1840.1]]),.13,true);
           for (const line of RED_BRIDGE_PATHS) follow(project(line),.15,true);
 
           // Both sides of the bridge must meet the fork above the stream.
@@ -615,7 +679,7 @@ def verify_ground_walk(page, press, mobile):
             // Stop outside projecting windows, fins and canopies at these thresholds.
             ...links.filter(link => [
               'place-174','place-162','place-mona-passage','place-100',
-              'place-91','place-37-east','place-4','place-3-south','place-10','place-31',
+              'place-91','place-37-east','place-4','place-3-south','place-31',
               'place-38','place-30','place-80','place-70','place-50-west',
             ].includes(link.id)).map(link => link.nodes),
             // CYT forecourt, public hotel approach and both Ho Tim doors.
@@ -812,7 +876,8 @@ def verify_ground_walk(page, press, mobile):
             ['Mong north', [1247,756,755,3884,3883], 33.24],
             ['Mong east', [579,3883], 27.75],
             ['Lee Shau Kee', [164,1060,3885], 62.1],
-            ['Lee east', [151,1471,3885], 51.15],
+            ['Lee east', [151,1471,3885], 51.3975],
+            ['Lee east centre', [surveyToScene(-36.6,1710.27),surveyToScene(-44.2,1710.27),3885], 51.3975],
             ['Benjamin Franklin', [1455,3239,1446], 43.6],
             ['University Station', [3361,3362], .04],
             ['Chung Chi Admin', [3252,3082,3058], 11],
