@@ -405,6 +405,13 @@ function hillsideProfiles(surfaces, podiumY) {
       }
     }
   }
+  // Level the diagonal through-path across the full width of the Daisy
+  // Li landing. The grade pass below eases both approaches into it.
+  const daisy = profiles.get(230177369).run;
+  const hall = daisy.find(p => p.node === 4064);
+  for (const p of daisy) {
+    if (Math.abs(p.d - hall.d) < 1.1) p.y = Math.max(p.y, hall.y);
+  }
   const westPath = profiles.get(1492178657).run;
   const turn = westPath.find(p => p.node === 4033);
   for (const p of westPath) {
