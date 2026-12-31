@@ -55,7 +55,8 @@ assert.deepEqual(location('place-133'), [819.4, 1817]);
 assert(location('place-Sir Philip Haddon-Cave Sports Field')[0] < 821);
 assert.equal(ids.filter(entranceGuide).length, 73);
 const defaultKey = id => entranceChoices(id).find(c => !c.manual).key;
-assert.equal(ids.filter(id => !entranceNote(id, defaultKey(id)).includes('Approximate')).length, 160);
+assert.equal(ids.filter(id => !entranceNote(id, defaultKey(id)).includes('Approximate')).length, 161);
+assert.match(entranceNote('place-Pavilion of Harmony'), /Xuesi Hall/);
 assert.equal(entranceGuide('bus-rail'), null);
 assert.match(entranceNote('place-134'), /grounds/);
 assert.match(entranceNote('place-89'), /4.F main/);
@@ -79,7 +80,10 @@ for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
   assert(Math.hypot(x - stop.survey[0], z - stop.survey[1]) < 6, stop.id);
 }
 assert.match(tactileGuide('place-89').text, /G\/F rear/);
-assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 64);
+assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 66);
+assert.deepEqual(location('place-86'), [565.35, 1555.28]);
+assert.deepEqual(location('place-86-north'), [563.35, 1534.23]);
+assert.deepEqual(location('place-89-west'), [613.4, 1526.9]);
 assert.equal(defaultKey('place-155'), 'place-155');
 assert.deepEqual(location('place-155'), [732.83, 2101.59]);
 assert.deepEqual(location('place-155-uphill'), [737.26, 2088.99]);

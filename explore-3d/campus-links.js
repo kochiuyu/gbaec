@@ -86,7 +86,7 @@ const hillside = new Set([
   696387724, 696387722, 545778816, 230286882,
   230085262, 136991777, 746662482, 136993548, 192060067,
   // New Asia and the paths beside International House
-  230177369, 213511172, 1442185688, 1442185689, 1442185690, 191767357,
+  230177369, 1442185688, 1442185689, 1442185690, 191767357,
   // Stair gap between Hui Yeung Shing and Wong Foo Yuan
   696387734,
   // University Mall and the approaches to Sir Run Run Shaw Hall
@@ -108,8 +108,9 @@ const mallFlights = new Set([955764571, 1072300295, 1072300297, 1072300308]);
 // Survey metres. The road renderer uses the same paths to drop the
 // outer wall caps and lips before we sample those surfaces for walking.
 export function hillsideWalks() {
+  const hostel = [[776,1438,1439], [774,4368,4367]].map(run => run.map(i => graph.nodes[i]));
   return links.filter(link => hillside.has(link.id) && !link.bridge && !link.tunnel)
-    .map(link => link.nodes.map(i => graph.nodes[i]));
+    .map(link => link.nodes.map(i => graph.nodes[i])).concat(hostel);
 }
 const leeFlight = 696387725;
 // The short approaches to the arched and crooked bridges meet the end
@@ -404,6 +405,13 @@ function hillsideProfiles(surfaces, podiumY) {
       }
     }
   }
+  // Level the diagonal through-path across the full width of the Daisy
+  // Li landing. The grade pass below eases both approaches into it.
+  const daisy = profiles.get(230177369).run;
+  const hall = daisy.find(p => p.node === 4064);
+  for (const p of daisy) {
+    if (Math.abs(p.d - hall.d) < 1.1) p.y = Math.max(p.y, hall.y);
+  }
   const westPath = profiles.get(1492178657).run;
   const turn = westPath.find(p => p.node === 4033);
   for (const p of westPath) {
@@ -513,6 +521,16 @@ function fitLanding(link, run, surfaces, levelAt) {
       : (p.d - a.d) / slope;
     const target = mix(from, to, limit(progress));
     p.y = Math.max(target, p.y);
+  }
+  if (id === 'place-90') {
+    // The path crosses the foot of the Daisy Li steps diagonally. Keep
+    // the first 1.25 m at its level so a walker passing the hall stays
+    // on the landing instead of clipping the side of a higher tread.
+    const landing = levelAt(a.node) ?? from;
+    for (const p of run) {
+      const rise = limit((p.d - .69) / (end.d - .69 - flat));
+      p.y = mix(landing, to, rise);
+    }
   }
   // Feather the edge of an elevated road into the first tread. Use a
   // short overlap at road grade and keep railing posts out of traffic.
@@ -642,7 +660,10 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     const bridge = chakSpans.has(link.id) || bridges.has(link.id) || collegeSpans.has(link.id) || link.kind === 'gallery';
     // The 101 steps between Residence Lane 2 and the upper road need both
     // road levels. Following the coarse hillside leaves a drop at the I-House turn.
-    const fitted = link.id === 213506943 || link.id === 230131246 || link.approach || collegeSpans.has(link.id) || link.id === leeFlight || link.id === 742501025;
+    // At New Asia Circle both southern flights need a flush road
+    // landing and the closer tread pitch used by the fitted stairways.
+    const newAsiaFlight = link.id === 230286876 || link.id === 333976465;
+    const fitted = newAsiaFlight || link.id === 213506943 || link.id === 230131246 || link.approach || collegeSpans.has(link.id) || link.id === leeFlight || link.id === 742501025;
     // The short northern sidewalk is carried by the road bridge itself.
     if ((link.tunnel && !underpasses.has(link.id)) || existing.has(link.id) || (!stair && !bridge && link.bridge && link.id !== 721592500)) return;
     // At the switchback leave a gap between parallel flights.
@@ -682,6 +703,10 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     let metres = 0, count = 0, last = -10, start = true;
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1], b = run[i], x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
+      // The pavilion mesh carries the brick approach and the shelter
+      // walk. Keep the graph and its road junction, with no second grey
+      // surface through the pool terrace or over the finished brickwork.
+      if (link.id === 213510395 && x >= (536 - 636) * scale) continue;
       const has = kind => Number.isFinite(surfaces.height(x, z, Infinity, kind));
       const high = Math.max(a.y, b.y);
       // Respect the authored station concourse and its driveways, the mall

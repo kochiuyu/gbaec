@@ -11,6 +11,7 @@
  * arcade, Wu Chung stacked slabs, T.C. Cheng walkway, and United tennis courts.
  */
 import { seatSurveyMass, addSurveySkirt, extrudeLocalRing, surveyRingGround, box } from './survey-building.js';
+import { addNewAsiaSteps } from './na-steps.js';
 import { buildNaPavilion, NA_PAVILION } from './na-pavilion.js';
 import { buildNaGrounds } from './na-grounds.js';
 import harbourData from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
@@ -752,9 +753,8 @@ function newAsiaBlock(THREE, mats, getGroundY, name, ring, elevation) {
       const project = (x, z) => (x - a[0]) * dx + (z - a[1]) * dz;
       const grade = (x, z) => (roof + ground.maxY - getGroundY(...surveyToScene(x, z))) / SCALE;
       const street = x => grade(a[0] + dx * x, a[1] + dz * x);
-      function entry(east, south, width, cover = mats.trim) {
+      function entry(east, south, width, cover = mats.trim, level = grade(east, south)) {
         const x = project(east, south);
-        const level = grade(east, south);
         panel(x, level - 2.95, width, 3.45, 0x24353e, .18);
         for (const s of [-1, 1]) {
           rib(x + s * (width / 2 + .08), level - 2.9, .22, 3.45, .41, mats.concrete);
@@ -975,10 +975,14 @@ function surveyHostel(THREE, mats, getGroundY, spec) {
   const b = newAsiaBlock(THREE, mats, getGroundY, id, ring, elevation);
   const daisy = id === 'daisy-li-hall', xuesi = id === 'xuesi-hall';
   const lodge = id === 'friendship-lodge', grace = id === 'grace-tien-hall';
-  const [edge, east, south] = door;
   const walls = b.edges();
-  const opening = walls[edge].project(east, south);
-  const sill = walls[edge].grade(east, south);
+  // A bridge terminates above the hillside. Measure the opening from
+  // the finished deck level, not the trench below the window wall.
+  const doors = [door, spec.second].filter(Boolean).map(([edge,e,s,mpd,w=4.2]) => ({
+    edge, e, s, w, opening: walls[edge].project(e,s),
+    sill: mpd != null ? elevation - mpd : walls[edge].grade(e,s),
+  }));
+  const { sill } = doors[0];
   b.mass(mats.white, court ? [court] : []);
   for (const [i, face] of walls.entries()) {
     const { length, mid, panel, rib, coping, bays, street } = face;
@@ -1009,7 +1013,7 @@ function surveyHostel(THREE, mats, getGroundY, spec) {
       const width = coreBay ? .93 : step * (daisy ? .72 : .76);
       const pitch = spec.storey;
       for (let t = spec.top; t + 1.5 < level; t += pitch) {
-        if (i === edge && Math.abs(x - opening) < 2.1 + width / 2 && t > sill - 5.3) continue;
+        if (doors.some(d => i === d.edge && Math.abs(x - d.opening) < (d.w + width) / 2 && t > d.sill - 5.3)) continue;
         if ((xuesi || court) && !coreBay) panel(x, t - .12, step, 1.8, 0xf2e4c2, .025);
         panel(x, t, width, 1.43, j % 3 ? 0x3d525e : 0x506674, coreBay ? .52 : .07);
         if (!coreBay) {
@@ -1026,7 +1030,7 @@ function surveyHostel(THREE, mats, getGroundY, spec) {
       }
     });
   }
-  walls[edge].entry(east, south, 4.2);
+  for (const d of doors) walls[d.edge].entry(d.e, d.s, d.w, mats.trim, d.sill);
   if (court) {
     // Open Chih Hsing's original light court all the way to its terrace.
     b.slab(court, 15.76, b.bottom, mats.paveGrey);
@@ -1064,13 +1068,14 @@ function buildNewAsiaHostels(THREE, mats, getGroundY) {
   // and Daisy Li are outside 7-NE-17C. Carry their west decks across.
   for (const spec of [
     { id: 'chih-hsing-hall', ring: NA_CHIH_HSING_RING, elevation: 152.4,
-      court: ringBox(573.5, 1541.2, 590.7, 1557.3), door: [12, 563.35, 1546.7], pitch: 3.85, storey: 3.36, top: 1.17 },
+      court: ringBox(573.5, 1541.2, 590.7, 1557.3), door: [14, 565.35, 1555.28, 141.28],
+      second: [12, 563.35, 1534.23, 141.28, 1.75], pitch: 3.85, storey: 3.36, top: 1.17 },
     { id: 'friendship-lodge', ring: NA_FRIENDSHIP_RING, elevation: 152.4,
       door: [7, 439.3, 1483.2], pitch: 3.35, storey: 3.32, top: 1.94 },
     { id: 'xuesi-hall', ring: NA_XUESI_RING, elevation: 156.8,
       door: [10, 525, 1518.1], pitch: 3.94, storey: 3.23, top: 1.45 },
     { id: 'grace-tien-hall', ring: NA_GRACE_TIEN_RING, elevation: 137.8,
-      door: [7, 630, 1514.9], pitch: 3.16, storey: 3.09, top: 1.45 },
+      door: [7, 630, 1514.9], second: [4, 613.4, 1526.91, 128.03, 2.7], pitch: 3.16, storey: 3.09, top: 1.45 },
     { id: 'daisy-li-hall', ring: NA_DAISY_LI_RING, elevation: 144,
       door: [7, 644.5, 1570.4], pitch: 3.58, storey: 3.38, top: 1.7 },
   ]) g.add(surveyHostel(THREE, mats, getGroundY, spec));
@@ -1337,6 +1342,7 @@ export function createNaUcLandmarks(THREE, helpers = {}) {
   root.name = 'cuhk-na-uc-landmarks';
   root.add(buildNaGrounds(THREE, mats, getGroundY));
   root.add(buildNaPavilion(THREE, mats, getGroundY));
+  addNewAsiaSteps(THREE, root, getGroundY);
   root.add(buildHumanities(THREE, mats, getGroundY));
   root.add(buildChengMing(THREE, mats, getGroundY));
   root.add(buildChienMuLibrary(THREE, mats, getGroundY));

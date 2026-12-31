@@ -1,9 +1,10 @@
 // New Asia College, Pavilion of Harmony (天人合一).
-// LandsD z20 / CEDD 7NE17C: glass shelter on the Xuesi side (144 mPD),
-// court at ~140.5 mPD, banyan crown 148–155 mPD. Use relative heights on
-// the campus terrain. The pool curve under the tree is photo-interpreted.
+// LandsD 7-NE-17C, glass at ~144 mPD, clear terrace at ~141 mPD.
+// CEDD 2020 7NE17C, pool edge ~140.5 mPD, walking aisle 140.7–140.9.
+// The pool curve under the tree is photo-interpreted.
 // https://www.na.cuhk.edu.hk/college-life/campus-environment/
 // https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/16.jpg
+import { HARMONY_Y, HARMONY_MPD } from './na-terrain.js';
 import { SCALE, surveyToScene, surveyRingGround, box, shapeFromLocalXZ, addMesh } from './survey-building.js';
 
 const origin = [551.7, 1509.7];
@@ -48,10 +49,6 @@ export function naPavilionBlocked(e, s) {
   return inside;
 }
 
-export function naPavilionY(getGroundY) {
-  return getGroundY(...surveyToScene(552,1524)) + .14;
-}
-
 // The walk-up view should have a continuous horizon and a reflection that
 // tracks the eye. Approximate the overhanging crown in the reflected ray
 // instead of rendering the campus a second time for a single small pond.
@@ -92,7 +89,7 @@ export function buildNaPavilion(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   const [x,z] = surveyToScene(...origin);
   g.name = 'pavilion-of-harmony';
-  g.position.set(x,naPavilionY(getGroundY),z);
+  g.position.set(x,HARMONY_Y,z);
   g.scale.setScalar(SCALE);
   g.rotation.y = -yaw;
   g.userData.ring = NA_PAVILION.deck;
@@ -128,9 +125,10 @@ export function buildNaPavilion(THREE, mats, getGroundY) {
   const approach = new THREE.BufferGeometry();
   const vertices = [], faces = [];
   const sections = [
-    [[536.1,1521.55],[535.9,1524.1]],
-    [[542,1522.1],[541.6,1525.4]],
-    [[546,1522.6],[545.6,1526.1]],
+    // Finished levels rise gently from the New Asia Circle kerb.
+    [[536.1,1521.55],[535.9,1524.1],139.91],
+    [[542,1522.1],[541.6,1525.4],140.31],
+    [[546,1522.6],[545.6,1526.1],140.53],
     [survey([0,depth]),survey([0,depth+3.8])],
     [survey([5,depth]),survey([5,depth+3.6])],
     [survey([13,depth]),survey([13,depth+3.2])],
@@ -138,11 +136,12 @@ export function buildNaPavilion(THREE, mats, getGroundY) {
   ];
   for (const [i,section] of sections.entries()) {
     const a = vertices.length/3;
-    for (const [e,s] of section) {
+    const top = (section[2] ?? HARMONY_MPD) - HARMONY_MPD;
+    for (const [e,s] of section.slice(0,2)) {
       const u = (e-origin[0])*cos + (s-origin[1])*sin;
       const v = (s-origin[1])*cos - (e-origin[0])*sin;
       const y = (getGroundY(...surveyToScene(e,s))-g.position.y)/SCALE;
-      vertices.push(u,i<3 ? y+.26 : .012,v, u,Math.min(-.24,y-.42),v);
+      vertices.push(u,top,v, u,Math.min(top-.24,y-.42),v);
     }
     // Two surface triangles and the two exposed retaining edges.
     if (i) faces.push(a-4,a-2,a, a-2,a+2,a, a-4,a,a-3, a-3,a,a+1,

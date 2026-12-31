@@ -531,8 +531,8 @@ def fit_new_asia(result):
     # The college's overview pins are on the slope. Use the Xuesi-side
     # canopy, clock apron and west entrance to the stage as destinations.
     nodes, edges, access = result['nodes'], result['edges'], result['access']
-    nodes[1436] = [554.2, 1513]
-    nodes[access['place-Pavilion of Harmony']] = [555.6, 1513.5]
+    nodes[1436] = [553.6, 1516]
+    nodes[access['place-Pavilion of Harmony']] = [554.3, 1513.3]
 
     def approach(start, *points):
         for xy in points:
@@ -543,6 +543,48 @@ def fit_new_asia(result):
 
     access['place-New Asia College Clock Tower'] = approach(775, (529.8, 1538.8))
     access['place-New Asia Amphitheatre'] = approach(712, (384, 1557.6), (389.4, 1559.7), (392.5, 1562.7))
+
+    fit_harmony_paths(result)
+
+
+def fit_harmony_paths(result):
+    # Preserve the indices shared with roads and building approaches.
+    # LandsD pedestrian network 150001231 and 150001324 and both upper bridges
+    # visible on 3D building B396903132001063A0.
+    nodes, edges, access = result['nodes'], result['edges'], result['access']
+    assert len(nodes) == 4365
+    nodes[776] = [536.73, 1554.24]
+    nodes[1438:1440] = [[544.11, 1554.32], [557.71, 1555.28]]
+    nodes.extend([[557.82, 1534.23], [563.35, 1534.23], [557.85, 1528.6],
+                  [543, 1528.65], [557.8, 1525.1]])
+    access['place-86-north'] = 4366
+    for run in ([4365, 4367, 4368, 774], [4367, 4369, 1437]):
+        edges.extend([a, b, 0] for a, b in zip(run, run[1:]))
+
+    # Pass south of the banyan and follow every turn on the staircase
+    # to the west facade of Grace Tien. See landmarks/na-steps.js.
+    start = 4369
+    steps = result['names'].index('Steps')
+    for e, s in [(567.2, 1524.35), (571.4, 1523.75), (572.4, 1521.8),
+                 (573.42, 1521.25), (578.31, 1518.63), (583.7, 1517.31),
+                 (583.86, 1518.62), (583.3, 1519.65), (587.35, 1521.2),
+                 (588.38, 1518.78), (589.4, 1518.85), (594.36, 1522.07),
+                 (597.25, 1525.08), (597.49, 1525.81), (598.46, 1526.6),
+                 (613.4, 1526.9)]:
+        edges.append([start, len(nodes), steps if 583 <= e < 600 else 0])
+        start = len(nodes)
+        nodes.append([e, s])
+    access['place-89-west'] = start
+
+    # A short flight faces the courtyard. The longer return ramp runs
+    # alongside the steps and rejoins the deck, north of the doorway.
+    assert len(nodes) == 4386
+    nodes.extend([[557.76, 1542.35], [559.57, 1542.35], [559.57, 1552.50],
+                  [561.58, 1552.50], [561.58, 1555.28]])
+    edges.remove([1439, 4285, 0])
+    edges.extend([[1439, 4386, 0], [4386, 4365, 0], [4365, 4366, steps],
+                  [1439, 4390, steps], [4390, 4285, 0]])
+    edges.extend([i, i+1, 0] for i in range(4386, 4390))
 
 
 def bake(path):
@@ -579,6 +621,10 @@ def bake(path):
         for n, data in graph[turn].items():
             if n in ids:
                 result['edges'].append([ids[n], ids[turn], names.index(data['label'])])
+    # Preserve the existing fit of the Biotechnology drive between the
+    # two rows of bays when rebuilding this shared graph from the extract.
+    result['nodes'][4087] = [918.0, 1432.4]
+    result['nodes'][625:628] = [[929.2, 1429.3], [933.0, 1428.4], [936.3, 1428.4]]
     architecture_doors(result)
     fit_hyatt(result)
     fit_new_asia(result)
