@@ -58,15 +58,17 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
   // Handrails follow the tread nosings. At a landing, run level up to
   // the first nose. Posts stand on the treads, clear of the exposed edge.
   function stairRail(profile,edges,side,start,end) {
-    const inset=.055, top=.90, mid=.465, radius=.025;
+    const hillside=profile===descent;
+    const inset=.055, radius=.025, top=hillside ? .975 : .90, mid=hillside ? .52 : .465;
     const line=[];
-    const entry=profile===descent && start===0;
-    // The exposed upper return reads about 1 m to the top of the tube.
-    // Ease back to the estimated grip height over the first seven risers.
+    const entry=hillside && start===1;
+    const exit=hillside && end===profile.length-1;
+    // The upper return has about 0.54 m between the tube centres.
+    // Ease the middle tube back to the photo estimate below the entrance.
     function height(p,h) {
-      if (!entry) return h;
+      if (!entry || h===top) return h;
       const k=Math.max(0,Math.min(1,(p[2]-87.83)/(89-87.83)));
-      return h+k*(h===top ? .075 : .035);
+      return h-.08*k;
     }
     function post(p,lift) {
       tube([shift(p,-.06),shift(p,height(shift(p,lift),top)+lift)],.026,ivory);
@@ -85,14 +87,20 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
         // Extend the line of nosings by half a tread onto the landing.
         if (count && !overrun) line.push(shift(between(prev,foot,.5/count),halfRise));
         if (!count && overrun) line.push(between(prev,foot,Math.min(.5,overrun/span)));
-        guard(prev,foot);
-        const intervals=Math.ceil(span/1.6);
+        const intervals=Math.ceil(span/(hillside ? 1.8 : 1.6));
         for (let j=1;j<intervals;j++) {
           const u=count ? Math.round(j*count/intervals)/count : j/intervals;
           post(between(prev,foot,u),halfRise);
         }
-        line.push(shift(foot,halfRise));
-        post(foot,halfRise);
+        // Only the slab should overlap the outbound path. Set the last
+        // post back on the final tread, following the line of nosings.
+        const setback=exit && i===end ? .4/count : 0;
+        const tip=between(foot,prev,setback);
+        const base=[tip[0],tip[1],foot[2]];
+        const grip=shift(tip,halfRise);
+        guard(prev,base);
+        line.push(grip);
+        post(base,grip[2]-base[2]);
         overrun=count ? span/(2*count) : 0;
       } else {
         line.push(foot);
@@ -102,15 +110,15 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
     }
     for (const h of [top,mid]) tube(line.map(p=>shift(p,height(p,h))),radius,ivory);
     if (entry) {
-      // Each rail turns outward over the hedge, leaving a gap to the
-      // separate roadside barrier. Keep the brick approach open.
-      const p=line[0],opposite=edges[0][1-side];
-      const end=between(p,opposite,-.32/length(p,opposite));
-      const at=(t,h)=>shift(between(p,end,t),h);
+      // The folded end points back along the landing. The 2023
+      // panoramas put the west bend about half a metre behind its post.
+      const p=line[0],back=edges[0][side];
+      const tip=between(p,back,.48/length(p,back));
+      const at=(t,h)=>shift(between(p,tip,t),h);
       const hi=height(p,top),lo=height(p,mid);
       tube([at(0,hi),at(.82,hi),at(.95,hi-.017),at(1,hi-.06),
         at(1,lo+.06),at(.95,lo+.017),at(.82,lo),at(0,lo)],radius,ivory);
-      guard(p,end);
+      guard(p,tip);
     }
   }
 
@@ -174,16 +182,38 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
   for (const side of [0,1]) stairRail(poolStair,pool,side,1,pool.length-1);
   // LandsD mapped paving widths, not distances between the rails.
   const fork=descent.indexOf(trailFork);
-  const widthAt=i=>i<fork ? 1.25 : descent[i][1]<=1894.38 ? 1.35 : 1.2;
+  const widthAt=i=>i>=fork && descent[i][1]<=1893.76 ? 1.40 : 1.25;
   const edges=flights(descent,new Map([[fork,1379216538],[descent.length-1,1379216539]]),widthAt);
-  stairRail(descent,edges,0,0,edges.length-1);
+  stairRail(descent,edges,0,1,edges.length-1);
   // The inside of the turn is open to the near-level Alumni Trail.
-  stairRail(descent,edges,1,0,fork-1);
+  stairRail(descent,edges,1,1,fork-1);
   stairRail(descent,edges,1,fork+1,edges.length-1);
-  const [a,b]=edges[0];
-  const west=[145.47,1836.97,88.97],east=[149.68,1837.55,88.87];
-  draw('path',brick,west,east,a,b);
-  skirt(b,west,0xa69d90); skirt(a,east,0xa69d90);
+  // The brick apron flares to meet the avenue between curved shrub beds.
+  // Continue each bed behind the free end of the folded rail.
+  const mouth=[
+    [[145.46,1837.40,88.94],[150.47,1838.46,88.73]],
+    [[146.34,1837.77,88.96],[149.87,1838.58,88.82]],
+    [[146.88,1838.20,88.97],[149.40,1838.92,88.88]],
+    [[147.28,1839.14,88.98],[149.12,1839.46,88.95]],
+    [edges[0][1],edges[0][0]],
+  ];
+  for (let i=1;i<mouth.length;i++) {
+    const [a,b]=mouth[i-1],[c,d]=mouth[i];
+    const rows=Math.round((length(a,c)+length(b,d))/.24);
+    for (let j=0;j<rows;j++) {
+      const [l,r]=[j/rows,(j+1)/rows].map(t=>[between(a,c,t),between(b,d,t)]);
+      draw('path',brick,l[0],l[1],r[1],r[0]);
+      // Stagger the short joints in successive courses.
+      const n=Math.round(length(...l)/.23);
+      const joint=0x965e4e;
+      draw('inlay',joint,l[0],l[1],between(l[1],r[1],.075),between(l[0],r[0],.075));
+      for (let k=1-j%2*.5;k<n;k++) {
+        draw('inlay',joint,between(...l,k/n),between(...l,(k+.04)/n),
+          between(...r,(k+.04)/n),between(...r,k/n));
+      }
+    }
+    skirt(a,c,0xa69d90); skirt(b,d,0xa69d90);
+  }
 
   // The broad paved apron in front of Benjamin Franklin Centre reaches
   // the kerb at the crossing and carries the walk around the planted bed.
@@ -269,6 +299,12 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
       }
     }
 
+    // These two fixed barriers are separate from the stair grips.
+    // The last posts flank the opening in the July 2023 panoramas.
+    railing([[144.74,1837.29,88.96],[146.18,1839.52,88.97],[148.1,1841.37,89]],
+      [.49,.99],2.4,ivory);
+    railing([[151.18,1838.66,88.69],[150.85,1840.16,88.87],[149.58,1840.57,89]],
+      [.49,.99],2.4,ivory);
     // A granite return retains the bank beside the east service lane.
     const wall=[[202.56,1816,95.55],[202.56,1822,93.7],[202.56,1833.6,86.15]];
     // The brick walk turns uphill in the gap between the service lane
@@ -383,12 +419,32 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
       bush(x,s,1.3,1.01,1.33,i%3 ? 0x5b7d35 : 0x789042);
       bush(x,s-.43,.8,.58,.81,east ? (i%2 ? 0x994639 : 0x703e2d) : 0x848435);
     }
-    for (const [x,s] of [[149.98,1840.3],[166.05,1851.38],[181.17,1862.24],
+    for (const side of [0,1]) {
+      const dir=side ? 1 : -1;
+      const foliage=side ? [0x944034,0x6c3e2e,0xaca240] : [0x59773f,0x7b974d,0x92a761];
+      const border=mouth.map(row=>row[side]);
+      border.push(edges[1][1-side]);
+      for (let i=1;i<border.length;i++) {
+        const a=border[i-1],b=border[i];
+        const curb=([x,z,y])=>[x+dir*.09,z,y+.07];
+        face(0x968471,a,b,curb(b),curb(a));
+        const count=Math.ceil(length(a,b)/.35);
+        for (let j=0;j<count;j++) {
+          const [x,z,h]=between(a,b,(j+.5)/count);
+          const u=x+dir*.51;
+          const y=h+.42+.10*Math.cos(5*i+j);
+          oval(crown,u,z,h-.08,.56,.52,.86,0x405d2d);
+          oval(crown,u,z,y,.47,.42,.43,foliage[(i+j)%3]);
+          oval(crown,u-dir*.19,z+.05,y+.11,.25,.25,.26,foliage[(2*i+j)%3]);
+        }
+      }
+    }
+    for (const [x,s,level] of [[149.74,1840.06,92.3],[166.05,1851.38],[181.17,1862.24],
       [185.98,1887.88],[134,1851]]) {
-      const y=ground(x,s);
-      tube([[x,s,y-.35],[x,s,y+3.49]],.067,iron);
+      const y=ground(x,s), bulb=level ?? y+3.66;
+      tube([[x,s,y-.35],[x,s,bulb-.17]],.067,iron);
       tube([[x,s,y-.1],[x,s,y+.61]],.13,iron);
-      oval(globe,x,s,y+3.66,.26,.26,.26,0xfffaed);
+      oval(globe,x,s,bulb,.26,.26,.26,0xfffaed);
     }
     for (let i=0;i<7;i++) {
       oval(crown,113.46+i*1.36,1836.6,91.11,1.1,1.24,1.25,i%2 ? 0x527e37 : 0x49733a);

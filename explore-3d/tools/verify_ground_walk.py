@@ -310,6 +310,16 @@ def verify_ground_walk(page, press, mobile):
             follow(project(offset(descent,d)),.13);
             follow(project(offset(museumRun(217710676),d)),.13);
           }
+          // Exercise the turns as single walks. Testing each link from a
+          // standing start misses the last post on the inside of the exit.
+          const topTurn=[...museumRun(1442185675).slice(0,3).reverse(),...descent.slice(1,3)];
+          const bottomTurn=[...descent.slice(-3),...museumRun(219393507).slice(-4,-1).reverse()];
+          const westBranch=museumRun(445173964).slice(1,4);
+          for (const turn of [topTurn,bottomTurn,
+            [...museumRun(1379216538).slice(0,4).reverse(),...westBranch],
+            [...museumRun(1379216539).slice(-4),...westBranch]]) {
+            for (const d of [-.35,0,.35]) follow(project(offset(turn,d)),.13);
+          }
           for (const point of [...descent,...museumRun(217710676)]) {
             if (Math.abs(walkEye(...surveyToScene(...point))-1.62*.55)>.001)
               throw Error('Stair eye height '+point);
