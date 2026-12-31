@@ -2412,8 +2412,9 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     // open stage, clock apron, pool and the individually placed crowns.
     if (east > 300 && east < 650 && south > 1460 && south < 1630 && (
       (east > 546 && east < 578 && south > 1506 && south < 1529) ||
-      Math.hypot(east-392.5,south-1562.7) < 18.4 ||
-      Math.hypot(east-427,south-1604.5) < 8.3 ||
+      (east >= 310 && east <= 404 && south >= 1506 && south <= 1556) ||
+      (east >= 358 && east <= 396 && south > 1556 && south < 1597) ||
+      (east >= 380 && east <= 461 && south >= 1538 && south <= 1617) ||
       Math.hypot(east-526.37,south-1535.4) < 6.5 ||
       NA_TREES.some(([e,s,r]) => Math.hypot(east-e,south-s) < r+1.4)
     )) return;

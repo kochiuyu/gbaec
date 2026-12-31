@@ -27,6 +27,7 @@ import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
 import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=7';
 import { createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS } from './landmarks/na-uc-colleges.js';
+import { forecourtBlocked } from './landmarks/na-forecourt.js';
 import { naGroundsBlocked } from './landmarks/na-grounds.js';
 import { HARMONY_Y } from './landmarks/na-terrain.js';
 import { naPavilionBlocked } from './landmarks/na-pavilion.js';
@@ -34,8 +35,8 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=10';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=29';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=11';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=30';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -455,13 +456,13 @@ const CAMPUS_WAYPOINTS = [
     id: 'new-asia',
     kicker: 'Scenic',
     title: 'New Asia College',
-    help: 'New Asia College hillside, water tower, and Pavilion of Harmony.',
+    help: 'Climb either side of the amphitheatre to reach the library courtyard.',
     scene: 'route',
     t: 0.7,
     campus: true,
     scenic: true,
-    orbit: { pos: [85, 181, -536], look: [-71, 70, -492], fov: 44 },
-    walk: { pos: [-78, 78, -468], look: [-108, 74, -498] },
+    orbit: { pos: [-178.2, 109, -443.9], look: [-132, 72.3, -485.7], fov: 46 },
+    walk: { pos: [-135.8, 72.35, -483.5], look: [-135.8, 74.45, -491.3], fov: 62, onDeck: true },
   },
   {
     id: 'harmony',
@@ -2017,8 +2018,8 @@ function jumpTo(id, { instant = false } = {}) {
       pose.fitWidth = 144;
       pose.portrait = { pos: [-36, 100, 246], look: [-96, 12, 150], fov: 62 };
     } else if (wp.id === 'new-asia') {
-      pose.fitWidth = 151;
-      pose.portrait = { pos: [92, 259, -508], look: [-76, 70, -491], fov: 59 };
+      pose.fitWidth = 86;
+      pose.portrait = { pos: [-179, 132, -422], look: [-133, 72, -484], fov: 59 };
     } else if (wp.id === 'overview') {
       // Align the station-to-CYT axis with the tall screen and reduce the
       // medical centre roof in the foreground without losing the east side.
@@ -2985,6 +2986,7 @@ async function boot() {
     ...extraClearance.filter(item => item.blocksWalks),
   ]);
   solidWall = (e,s,pad) => buildingWall(e,s,pad) ||
+    forecourtBlocked(e,s) ||
     (e > 370 && e < 580 && s > 1505 && s < 1610 && (naPavilionBlocked(e,s) || naGroundsBlocked(e,s)));
   const onRoad = roadSurfaceClearance(campusRoads);
   // Grade the stair approaches against the actual University Mall terrace.

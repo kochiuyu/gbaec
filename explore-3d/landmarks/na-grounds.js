@@ -4,28 +4,42 @@
 // https://www.na.cuhk.edu.hk/college-life/campus-environment/
 // https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/12.jpg
 // https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/14.jpg
+import { campusAsphalt, paveSlab } from '../campus-asphalt.js';
 import { SCALE, surveyToScene, box, addMesh } from './survey-building.js';
 
-const STAGE = [392.5, 1562.7];
+const STAGE = [392, 1563];
+const GARDEN = [394.7, 1560.1];
+const BEDS = [[90,122],[148,180]];
 const TOWER = [427, 1604.5];
 const RAD = Math.PI / 180;
-const FLOOR = 7.2;
-const ROWS = 11;
-const DEPTH = .81;
-const RISE = .3;
-const BACK = FLOOR + ROWS * DEPTH + .86;
+const FLOOR = 10.15;
+const CROSS = 14.35;
+const RETURN = 16.3;
+const UPPER = 17.9;
+const BACK = 21.7;
+const WEST = -3.9, SOUTH = 3.7;
+const STAGE_MPD = 140.60, LANDING_MPD = 142.84, PLAZA_MPD = 143.65;
 
-// The aisles at either end of the seating face onto the stage. Block the
-// retaining edges behind and beside them, leaving the two stage entrances open.
+// Keep the stairs open all the way up the two straight sides. The panel
+// wall spans only the curved centre of the upper walk.
 export function naGroundsBlocked(e, s) {
   if (e > TOWER[0] - 4.7 && e < TOWER[0] + 4.15 && Math.abs(s - TOWER[1]) < 3.1) return true;
   const x = e - STAGE[0], z = s - STAGE[1];
   const r = Math.hypot(x,z);
-  if (r < 6 || r > BACK + .65) return false;
+  if (r < 4 || r > BACK + 2) return false;
+  if (e < GARDEN[0] && s > GARDEN[1]) {
+    const dx = e-GARDEN[0], dz = s-GARDEN[1];
+    const radius = Math.hypot(dx,dz), azimuth = Math.atan2(dz,dx)/RAD;
+    if (radius >= 16.52 && radius <= 17.34 && azimuth >= 117 && azimuth <= 161) return true;
+    if (BEDS.some(([a,b]) => azimuth >= a && azimuth <= b) &&
+      ((radius >= 9.3 && radius <= 11.54) || (radius >= 13.05 && radius <= 13.9))) return true;
+  }
   const angle = Math.atan2(z,x) / RAD;
-  if (angle > 95 && angle < 175 && r >= 6.34 && r <= 7.3) return true;
-  return x >= -.22 && z <= .22 && (r >= BACK - .25 ||
-    (r > FLOOR + .8 && (x <= .22 || z >= -.22)));
+  if (r > 4.48 && r < 5.37 && (angle > 56 || angle < -145)) return true;
+  if (r > 17.96 && r < 18.94 && angle > -77.5 && angle < -9.5) return true;
+  // Guard against walking off the retaining cheeks halfway up a flight.
+  return (z < -FLOOR-.45 && z > -UPPER+.32 && Math.abs(x-WEST) < .18) ||
+    (x > FLOOR+.45 && x < UPPER-.32 && Math.abs(z-SOUTH) < .18);
 }
 
 function at(THREE, name, [e,s], getGroundY) {
@@ -39,13 +53,12 @@ function at(THREE, name, [e,s], getGroundY) {
 
 function amphitheatre(THREE, m, getGroundY) {
   const g = at(THREE, 'new-asia-circular-plaza', STAGE, getGroundY);
-  // 140.4 mPD stage and ~143.7 mPD upper walk. Keep the relative rise
-  // on the map's coarser hillside. The west and south returns meet grade.
-  const y0 = .76, high = y0 + ROWS * RISE;
-  const point = (r, a, y) => [r * Math.cos(a * RAD), y, r * Math.sin(a * RAD)];
-  const foot = (x,z) => (getGroundY(g.position.x + x*SCALE, g.position.z + z*SCALE) - g.position.y) / SCALE;
-  // Build just the visible treads and risers. Index the actual top
-  // triangles for Ground view so there is no invisible disc over the bowl.
+  // Fit to CEDD 7NE17C and the LandsD 3D Visualisation Map tile 19.
+  // The stair axes follow 150001283 and 150001310. Their network Zs
+  // miss the upper plaza, so use the measured landings in mPD instead.
+  g.position.y = (STAGE_MPD-12)*SCALE;
+  const mid = LANDING_MPD-STAGE_MPD, high = PLAZA_MPD-STAGE_MPD;
+  const point = (r,a,y) => [r*Math.cos(a*RAD), y, r*Math.sin(a*RAD)];
   const batches = new Map();
   function quad(material, deck, a,b,c,d) {
     const key = material.id + '/' + deck;
@@ -61,78 +74,168 @@ function amphitheatre(THREE, m, getGroundY) {
       quad(material,deck,point(r,a,y),point(r,b,y),point(R,b,Y),point(R,a,Y));
     }
   }
-
-  // Two paving rings and a round central inset, as in the college photograph.
-  strip(m.paveLite, 0,y0,2.15,y0,0,360,'terrace');
-  strip(m.stoneDark, 2.15,y0,2.19,y0,0,360,'terrace');
-  strip(m.paveGrey, 2.19,y0,FLOOR,y0,0,360,'terrace');
-  // The side aprons meet the adjacent car park at e=384.35. Three
-  // short returns take up the drop where there is little room for a ramp.
-  function apron(a, section, step) {
-    const run = Math.min(12.6, 8.15 / Math.max(.01,-Math.cos(a*RAD))) - FLOOR;
-    const [x,,z] = point(FLOOR+run,a,0);
-    const rise = foot(x,z) + .14 - y0;
-    const drop = Math.min(.18, Math.max(0, (-rise-run*.14)/4));
-    return point(FLOOR+run*section/3,a,y0 + (rise+4*drop)*section/3 - step*drop);
+  function skirt(p,q) {
+    quad(m.stoneDark,null,q,p,[p[0],-1.5,p[2]],[q[0],-1.5,q[2]]);
   }
-  for (let a = 0; a < 270; a += 3) {
-    const b = a+3;
-    for (let i = 0; i < 3; i++) {
-      quad(m.stoneDark,null,apron(a,i,i),apron(b,i,i),apron(b,i,i+1),apron(a,i,i+1));
-      quad(m.pave, 'steps',apron(a,i,i+1),apron(b,i,i+1),apron(b,i+1,i+1),apron(a,i+1,i+1));
+
+  // Level stage with stone inset. A straight west entry serves the car
+  // park and a second apron continues south alongside the plaque wall.
+  const outer = [[FLOOR,0],[FLOOR,8],[-8,8],[-8,-FLOOR],[0,-FLOOR]];
+  for (let a=-87; a<=0; a+=3) {
+    const [x,,z] = point(FLOOR,a,0);
+    outer.push([x,z]);
+  }
+  // Split the straight edges too, keeping the central inlay circular.
+  for (let i=1; i<outer.length; i++) {
+    const [x,z] = outer[i-1], [X,Z] = outer[i];
+    const n = i <= 4 ? Math.ceil(Math.hypot(X-x,Z-z)/.47) : 1;
+    const edge = t => [x+t*(X-x),0,z+t*(Z-z)];
+    const inset = (p,r) => point(r,Math.atan2(p[2],p[0])/RAD,0);
+    for (let j=0; j<n; j++) {
+      const a = edge(j/n), b = edge((j+1)/n);
+      quad(m.paveLite,'terrace',[0,0,0],[0,0,0],inset(b,2.12),inset(a,2.12));
+      quad(m.stoneDark,'terrace',inset(a,2.12),inset(b,2.12),inset(b,2.15),inset(a,2.15));
+      quad(m.paveGrey,'terrace',inset(a,2.15),inset(b,2.15),b,a);
     }
-    const p = apron(a,3,3), q = apron(b,3,3);
-    quad(m.stoneDark,null,p,q,[q[0],q[1]-.8,q[2]],[p[0],p[1]-.8,p[2]]);
+    if (i <= 4) skirt(edge(1),edge(0));
   }
 
-  // The centre seats rise twice as high as the flanking stair treads.
-  for (const [a,b,n] of [[-90,-78,2],[-78,-12,1],[-12,0,2]]) {
-    const tread = DEPTH / n, rise = RISE / n;
-    for (let i = 0; i < ROWS*n; i++) {
-      const r = FLOOR + i*tread, y = y0 + (i+1)*rise;
-      strip(m.stoneDark,r,y-rise,r,y-.035,a,b);
-      strip(m.step,r,y-.035,r,y,a,b);
-      strip(m.paveLite,r,y,r+.08,y,a,b,'steps');
-      strip(n === 1 ? m.step : m.paveGrey,r+.08,y,r+tread,y,a,b,'steps');
-      for (const t of [a,b]) {
-        const outside = t === -90 || t === 0;
-        if (!outside && n === 2) continue;
-        const R = r + (outside ? tread : tread/2);
-        const bottom = outside ? -1 : y - rise/2;
-        const face = [point(r,t,y),point(R,t,y),point(R,t,bottom),point(r,t,bottom)];
-        quad(m.stoneDark,null,...(t === b ? face.reverse() : face));
+  // Seven white-edged seat rows. Each row meets two half-height steps
+  // on the straight flights. Leave the cross-aisle clear at both ends.
+  function sides(material,r,y,R,Y,deck) {
+    quad(material,deck,[WEST,y,-r],[0,y,-r],[0,Y,-R],[WEST,Y,-R]);
+    quad(material,deck,[r,y,0],[r,y,SOUTH],[R,Y,SOUTH],[R,Y,0]);
+    if (deck) {
+      skirt([WEST,Y,-R],[WEST,y,-r]);
+      skirt([r,y,SOUTH],[R,Y,SOUTH]);
+    }
+  }
+  function curve(material,r,y,R,Y,deck) {
+    strip(material,r,y,R,Y,-90,0,deck);
+  }
+  function flight(draw,n,from,to,base,top,seat=false) {
+    const run = (to-from)/n, rise = (top-base)/n;
+    for (let i=0; i<n; i++) {
+      const r = from+i*run, y = base+(i+1)*rise;
+      draw(m.stoneDark,r,y-rise,r,y-.027);
+      draw(m.paveLite,r,y-.027,r,y);
+      draw(m.paveLite,r,y,r+.052,y,'steps');
+      draw(seat ? m.step : m.paveGrey,r+.052,y,r+run,y,'steps');
+      if (seat) {
+        const half = r+run/2;
+        quad(m.stoneDark,null,[0,y,-r],[0,y,-half],[0,y-rise/2,-half],[0,y-rise/2,-r]);
+        quad(m.stoneDark,null,[half,y,0],[r,y,0],[r,y-rise/2,0],[half,y-rise/2,0]);
       }
     }
   }
-  strip(m.paveGrey,BACK-.86,high,BACK,high,-90,0,'terrace');
-  for (const t of [-90,0]) {
-    const end = [point(BACK-.86,t,high),point(BACK,t,high),point(BACK,t,-1),point(BACK-.86,t,-1)];
-    quad(m.stoneDark,null,...(t === 0 ? end.reverse() : end));
+  flight(curve,7,FLOOR,CROSS,0,mid,true);
+  flight(sides,14,FLOOR,CROSS,0,mid);
+  for (const draw of [curve,sides]) {
+    draw(m.pave,CROSS,mid,RETURN,mid,'terrace');
+    flight(draw,5,RETURN,UPPER,mid,high);
+    draw(m.paveGrey,UPPER,high,BACK,high,'terrace');
+    draw(m.stoneDark,BACK,high,BACK,-1.5);
   }
 
-  // Two concentric memorial walls, one above the seating and one behind
-  // the stage. Individual stone/bronze panels are left unlettered.
-  function wall(r,y,h,a,b,count,finish) {
+  // The college photograph shows two banks of pale tablets separated
+  // by bare concrete above the seating and bronze panels behind the stage.
+  function wall(r,y,h,a,b,finish,count,gap=0) {
     strip(m.rawTowerDark,r,y,r,y+h,a,b);
-    strip(m.stone,r,y+h,r+.35,y+h,a,b);
-    strip(m.stoneDark,r+.35,y+h,r+.35,-1,a,b);
-    const pitch = (b-a) / count;
-    for (let i = 0; i < count; i++) {
-      const start = a + i*pitch;
-      strip(finish,r-.045,y+h*.37,r-.045,y+h*.92,start+.1,start+pitch-.1);
+    strip(m.stone,r,y+h,r+.42,y+h,a,b);
+    strip(m.stoneDark,r+.42,y+h,r+.42,y,a,b);
+    const pitch = (b-a-gap)/count;
+    for (let i=0; i<count; i++) {
+      const start = a + i*pitch + (i >= count/2 ? gap : 0);
+      strip(finish,r-.036,y+h*.31,r-.036,y+h*.91,start+.075,start+pitch-.075);
     }
     for (const t of [a,b]) {
-      const side = [point(r,t,y+h),point(r+.35,t,y+h),point(r+.35,t,y),point(r,t,y)];
+      const side = [point(r,t,y+h),point(r+.42,t,y+h),point(r+.42,t,y),point(r,t,y)];
       quad(m.stone,null,...(t === b ? side.reverse() : side));
     }
   }
-  wall(BACK,high,1.63,-90,0,28,m.ivory);
-  wall(6.64,y0,1.97,96,174,16,m.plaque);
+  wall(18.2,high,1.44,-77,-10,m.ivory,34,13);
+  wall(4.75,0,1.98,58,213,m.plaque,22);
+
+  // The rear garden is centred on the car park arc rather than the
+  // stage. Trace the two curved beds, breaks and returns from tile 19.
+  // Wall heights and the coping are estimates under the tree crowns.
+  function gardenBand(finish,r,R,a,b,base,top,walk=false) {
+    const n = Math.ceil((b-a)/3);
+    const edge = (radius,i,y) => {
+      const [x,,z] = point(radius,a+(b-a)*i/n,y);
+      return [x+GARDEN[0]-STAGE[0],y,z+GARDEN[1]-STAGE[1]];
+    };
+    for (let i=0; i<n; i++) {
+      const p = edge(r,i,top), q = edge(r,i+1,top);
+      const u = edge(R,i,top), v = edge(R,i+1,top);
+      quad(finish,walk ? 'terrace' : null,p,q,v,u);
+      if (base===null) continue;
+      quad(m.stoneDark,null,q,p,edge(r,i,base),edge(r,i+1,base));
+      quad(m.stoneDark,null,u,v,edge(R,i+1,base),edge(R,i,base));
+    }
+    if (base===null) return;
+    for (const i of [0,n]) {
+      const face = [edge(r,i,top),edge(R,i,top),edge(R,i,base),edge(r,i,base)];
+      quad(m.stoneDark,null,...(i === n ? face.reverse() : face));
+    }
+  }
+  gardenBand(m.lawn,9.35,17.5,90,180,-.8,.15,true);
+  gardenBand(m.stone,17.5,17.69,90,180,-.8,.19,true);
+  for (const [a,b] of BEDS) {
+    gardenBand(m.lawnLite,9.4,11.1,a,b,.15,.34);
+    gardenBand(m.stone,11.1,11.36,a,b,.15,.40);
+    gardenBand(m.paveGrey,11.36,13.3,a,b,.15,.18,true);
+    gardenBand(m.slate,13.3,13.64,a,b,.15,1.73);
+    gardenBand(m.stone,13.24,13.70,a,b,1.73,1.82);
+  }
+  gardenBand(m.paveGrey,15.9,17.45,116,162,.15,.18,true);
+  gardenBand(m.stone,16.74,17.12,118,160,.18,.62);
+
+
+  // The same centre sets the two fans of parking and their access lane.
+  // Approximate the divisions beneath trees using the clear bay pitches
+  // on LandsD tile 19. Share the campus road finish, including its UVs.
+  const asphalt = campusAsphalt(THREE);
+  const paint = new THREE.MeshStandardMaterial({ color:0xe7e5db, roughness:.86 });
+  const lot = .08, stripe = lot+.016;
+  gardenBand(asphalt,17.69,35.25,90,180,-1.2,lot,true);
+  gardenBand(m.stone,35.25,35.48,90,180,-1.2,lot+.11,true);
+  for (const [inside,outside,bays] of [[17.78,22.84,12],[30.28,35.15,20]]) {
+    const edge = inside<20 ? outside : inside;
+    gardenBand(paint,edge-.052,edge+.052,90,180,null,stripe);
+    for (let i=0; i<=bays; i++) {
+      const a = 90+90*i/bays, half = 3/(inside+outside)*2;
+      gardenBand(paint,inside,outside,a-half,a+half,null,stripe);
+    }
+  }
+  // Tie the opening to the Cheng Ming service spur and return the two
+  // footways to the west entry and the southern edge of the stage.
+  const apron = (mat,e,s,E,S,y,Y=y) => {
+    const v = (x,z,h) => [x-STAGE[0],h,z-STAGE[1]];
+    const p = v(e,s,y), q = v(e,S,Y), u = v(E,S,Y), w = v(E,s,y);
+    quad(mat,mat===paint ? null : 'terrace',p,q,u,w);
+    if (mat!==paint) {
+      skirt(p,q); skirt(q,u); skirt(u,w); skirt(w,p);
+    }
+  };
+  apron(asphalt,364,1559.47,371.9,1560.1,-.055,lot);
+  apron(m.pave,359.45,1559.57,364,1560.1,.10,lot+.07);
+  apron(m.pave,371.9,1559.57,384,1560.1,.10,lot+.07);
+  apron(m.pave,377.01,1560.1,384,1561.65,lot+.09);
+  apron(m.pave,394.7,1571,396.45,1583.1,.12);
+  apron(asphalt,396.45,1571,400.1,1583.1,lot);
+  apron(asphalt,394.7,1583.1,400.1,1595.35,lot);
+  apron(m.stone,394.7,1595.35,400.1,1595.58,lot+.11);
+  apron(m.stone,400.1,1571,400.33,1595.58,lot+.11);
+  apron(paint,394.7,1590.33,400.03,1590.44,stripe);
+  for (const e of [397.33,399.98]) apron(paint,e-.05,1590.4,e+.05,1595.25,stripe);
+
   for (const {material,deck,vertices} of batches.values()) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
     geometry.computeVertexNormals();
-    const mesh = addMesh(g,new THREE.Mesh(geometry,material),!deck);
+    const finish = material === asphalt ? paveSlab(THREE,geometry) : material;
+    const mesh = addMesh(g,new THREE.Mesh(geometry,finish),!deck);
     if (deck) mesh.userData.walkDeck = deck;
   }
   return g;
@@ -183,11 +286,11 @@ export const NA_TREES = [
   [411,1544,2.6,5], [421,1546,4.6,11], [428,1548,3.6,9],
   [440,1545,4.8,12], [447,1539,4.6,10], [453,1546,4.7,10], [461,1545,4.1,10],
   [423,1558,4.2,10], [440,1559,3.1,6], [446,1557,3.7,9], [454,1560,4.2,9],
-  [406,1571,3.6,11], [406,1583,4.5,10], [410,1594,3.8,8], [401,1597,4.4,9],
-  [391,1595,2.8,6], [416,1584,3,8], [421,1588,3.4,9], [431,1577,3.9,10],
+  [405.4,1571,2.7,10], [405.3,1583,2.6,10], [402,1597.5,2.7,9],
+  [389.6,1576.2,1.3,4.2], [391,1597.6,2.3,6], [416,1584,2.8,8], [431,1577,3.9,10],
   [436,1589,3.1,8], [441,1581,4.5,10], [450,1590,4.6,10], [454,1585,3.5,9],
-  [446,1575,3.1,8], [454,1569,4.4,11], [439,1600,3.4,7],
-  [447,1602,4.5,10], [455,1601,4.9,12], [431,1615,3.4,9], [437,1611,4.5,10],
+  [446,1575,3.1,8], [454,1569,4.4,11], [439,1600,2.7,7],
+  [447,1602,4.5,10], [455,1601,4.9,12], [437,1611,3.8,10],
   [508,1549,2.7,7], [526,1558,3.4,8], [523,1568,3.2,7], [520,1579,2.9,6],
   [542,1561,3.6,9], [545,1552,2.7,7], [552,1579,4,10],
   [565,1576,3.3,8], [577,1574,4.1,11],
@@ -219,8 +322,8 @@ function plant(THREE,m,getGroundY) {
   }
   // Narrow conifers rise just behind the low stage wall in the college photo.
   for (const [i,h] of [6.7,8.6,7.2,8.1,6.9].entries()) {
-    const a = (101 + i*12)*RAD;
-    const [x,z] = surveyToScene(STAGE[0]+8.4*Math.cos(a),STAGE[1]+8.4*Math.sin(a));
+    const a = (90 + i*20)*RAD;
+    const [x,z] = surveyToScene(STAGE[0]+6.45*Math.cos(a),STAGE[1]+6.45*Math.sin(a));
     const y = getGroundY(x,z), H = h*SCALE;
     part(trunk,m.bark,x,y+.2*H,z,.5,.5*H,.5);
     part(spire,i%2 ? m.pine : m.cypress,x,y+.61*H,z,.62,.78*H,.63).rotation.z = (i-2)*.032;

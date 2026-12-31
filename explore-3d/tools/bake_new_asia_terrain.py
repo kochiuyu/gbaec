@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 
 ORIGIN = 839111.8957, 832867.4188  # HK1980 grid, same origin as campus.js
-WEST, NORTH, EAST, SOUTH, STEP = 450, 1440, 690, 1640, 5
+WEST, NORTH, EAST, SOUTH, STEP = 290, 1440, 690, 1640, 5
 
 
 def bake(files):

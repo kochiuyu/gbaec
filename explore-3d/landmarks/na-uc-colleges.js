@@ -13,6 +13,8 @@
 import { seatSurveyMass, addSurveySkirt, extrudeLocalRing, surveyRingGround, box } from './survey-building.js';
 import { addNewAsiaSteps } from './na-steps.js';
 import { buildNaPavilion, NA_PAVILION } from './na-pavilion.js';
+import { buildForecourt } from './na-forecourt.js';
+import { buildCourtWalks } from './na-court-walks.js';
 import { buildNaGrounds } from './na-grounds.js';
 import harbourData from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
 
@@ -817,7 +819,7 @@ function buildChengMing(THREE, mats, getGroundY) {
     b.block(x, z + 3.86, 7.24, .09, 1.26, -2.28, mats.recessedGlass);
     b.block(x, z + 3.91, 7.65, .45, .46, -2.69, mats.slate);
   }
-  walls[0].entry(349, 1548.4, 5);
+  walls[0].entry(350.42, 1548.4, 5, mats.trim, 157.4 - 142.9);
   return b.finish();
 }
 
@@ -850,9 +852,10 @@ function buildChienMuLibrary(THREE, mats, getGroundY) {
     b.block(399.75, 1506 + x, .1, 1.23, 1.23, 2.91, mats.recessedGlass);
   }
   front.rib(16, 5.5, 30.6, .68, 1.34);
-  front.rib(16, 6.23, 26.5, 3.7, .4);
+  // Keep the overhang above the door head across the whole landing.
+  front.rib(16, 6.23, 26.5, 2.82, .4);
   for (const x of [3, 9.5, 12.2, 19.8, 22.5, 29]) front.rib(x, 9.93, .48, 4.96, .76);
-  front.entry(400.5, 1522, 5.7);
+  front.entry(400.5, 1522, 5.7, mats.trim, 156.2 - 143.88);
   b.block(406.6, 1522, 8.5, 14.1, 2.03, -2, mats.concrete);
   b.block(406.6, 1522, 8.9, 14.5, .2, -2.2, mats.white);
   b.block(417.4, 1509, 8.3, 4.9, 4.1, -4.08, mats.trim);
@@ -887,7 +890,7 @@ function buildHumanities(THREE, mats, getGroundY) {
       for (const x of [.4, length - .4]) rib(x, -.7, .77, 17.35, .85);
     }
   });
-  walls[17].entry(381, 1505.25, 5.2);
+  walls[17].entry(389.4, 1505.55, 4, mats.trim, 155.1 - 144.65);
   b.block(389, 1498.62, 3.9, 10.4, 2.11, -2.1, mats.concrete);
   b.block(334.4, 1502.7, 8.5, 5.7, 1.32, -1.31, mats.trim);
   b.block(343.7, 1502.7, 6.36, 3.2, .83, -.82, mats.slate);
@@ -1340,6 +1343,7 @@ export function createNaUcLandmarks(THREE, helpers = {}) {
   const mats = makePalette(THREE);
   const root = new THREE.Group();
   root.name = 'cuhk-na-uc-landmarks';
+  root.add(buildForecourt(THREE), buildCourtWalks(THREE));
   root.add(buildNaGrounds(THREE, mats, getGroundY));
   root.add(buildNaPavilion(THREE, mats, getGroundY));
   addNewAsiaSteps(THREE, root, getGroundY);

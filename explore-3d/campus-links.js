@@ -538,7 +538,10 @@ function fitLanding(link, run, surfaces, levelAt) {
     run[first].y = Math.max(run[first].y, from);
     run[--first].y = from;
     for (let i = first + 1; i <= last; i++) {
-      run[i].y = Math.max(run[i].y, run[i - 1].y - .18);
+      // Friendship Lodge drops from the high sidewalk to a lower
+      // landing. Keep each descent under 18 cm on the steep bank.
+      const limit = id === 'place-87' ? .098 : .18;
+      run[i].y = Math.max(run[i].y, run[i - 1].y - limit);
     }
   }
   if (last < run.length - 1) run[++last].y = to;
@@ -672,9 +675,13 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
       : namedStairs.has(link.id) ? .86 : stair ? .56 : .49;
     const profile = !link.approach && profiles.get(link.id);
     const verge = !!profile || roadside.has(link.id);
-    const spacing = verge ? .17 : landing ? .11 : link.id === mallNorth ? .24
+    // The Mei Yun Tang switchbacks cross a steep bank. The old pitch
+    // gave risers exceeding 30 cm. Fit both edges through the turns.
+    const meiYun = link.id === 191766973;
+    const spacing = meiYun ? .17 : link.id === 'place-87' ? .086
+      : verge ? .17 : landing ? .11 : link.id === mallNorth ? .24
       : fitted ? (stair ? .168 : .24) : stair ? .36 : bridge ? .34 : .85;
-    let run = profile ? profile.run : frames(link, spacing, half, fitted || verge);
+    let run = profile ? profile.run : frames(link, spacing, half, fitted || verge || meiYun);
     if (run.length < 2) return;
     if (landing) gradeLakeSteps(run, surfaces, landing);
     else if (fitted) run = fitLanding(link, run, surfaces, levelAt);

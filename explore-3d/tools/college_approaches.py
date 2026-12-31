@@ -132,9 +132,9 @@ APPROACHES = [
     (69, 'path', None, [(634, 2064.9)]),
     (71, 'path', None, [(733, 1975.4)]),
     # New Asia
-    (82, 'steps', 71.04, [(349.0, 1548.4)]),
-    (83, 'steps', 67.90, [(381.0, 1505.25)]),
-    (84, 'steps', 71.17, [(396, 1522), (400.5, 1522)]),
+    (82, 'steps', None, [(350.42, 1548.4)]),
+    (83, 'steps', None, [(389.4, 1505.55)]),
+    (84, 'path', None, [(398.2, 1522), (400.5, 1522)]),
     (86, 'path', None, [(565.35, 1555.28)]),
     (90, 'steps', None, [(644.5, 1570.4)]),
     # United
@@ -265,7 +265,7 @@ def architecture_doors(graph):
 def approaches(graph):
     for place, kind, level, points in APPROACHES:
         # Custom Architecture and New Asia stairs already extend to the sills.
-        if place in (86, 155):
+        if place in (82, 83, 84, 86, 155):
             continue
         key = 'place-' + str(place)
         end = graph['access'][key]

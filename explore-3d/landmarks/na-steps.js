@@ -1,6 +1,6 @@
 // Lands Department 3D Pedestrian Network, EPSG:2326, routes 150001301,
 // 150001297 and 150001045. The Z values are landing heights in mPD.
-// Tread counts, width, handrails and support details are estimates.
+// The stair counts and rails are estimated except where noted below.
 import { SCALE, surveyToScene, box } from './survey-building.js';
 import { HARMONY_MPD } from './na-terrain.js';
 
@@ -42,10 +42,19 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
   root.add(stairs);
   // Work in survey metres and use a common mitre on each landing. Give
   // the narrowest inside corner a positive tread length on both sides.
-  const centres = stations.map(([e,s,h]) => new THREE.Vector3(e,h,s));
+  const centres = stations.slice(0,-1).map(([e,s,h]) => new THREE.Vector3(e,h,s));
+  // I397123133907063A0, LandsD sheet 7-NE-17C tile 20. Flare the landing
+  // into the 2.29 m clear opening between the bridge parapets. Keep the
+  // network Z and stop at the modelled facade, 0.52 m short of the OBJ.
+  const deck = stations.at(-1)[2];
+  const depth = .687, upstand = .584;
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x908b7e, roughness: .82 });
+  centres.push(new THREE.Vector3(599.63,deck,1526.80), new THREE.Vector3(614.05,deck,1526.70));
+  const span = centres.length - 1;
   const normals = centres.slice(1).map((p,i) =>
     new THREE.Vector3(centres[i].z-p.z,0,p.x-centres[i].x).normalize());
   const edges = centres.map((p,i) => {
+    if (i >= span-1) return [-1.145,1.145].map(d => p.clone().addScaledVector(normals[span-1],d));
     const a = normals[i-1] || normals[0], b = normals[i] || a;
     const m = a.clone().add(b).multiplyScalar(.78/(1+a.dot(b)));
     return [p.clone().sub(m),p.clone().add(m)];
@@ -77,7 +86,7 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
   }
   for (let i=1; i<centres.length; i++) {
     const a = centres[i-1], b = centres[i], drop = a.y-b.y;
-    const raised = i === centres.length-1;
+    const raised = i === span;
     const length = Math.hypot(b.x-a.x,b.z-a.z);
     const flight = i >= 3 && drop > .12;
     const count = flight ? Math.round(drop/.165) : Math.ceil(length/.55);
@@ -91,18 +100,41 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
         const inset = (p,r) => shifted(p.clone().lerp(r,.11),.005);
         quad(noses,inset(w,u),inset(q,v),shifted(q,.005),shifted(w,.005));
       }
-      const toe = p => fixed(p,raised ? p.y-.28 : Math.min(p.y-.25,ground(p)-.25));
-      quad(stone,u,w,toe(w),toe(u));
-      quad(stone,v,toe(v),toe(q),q);
+      const toe = p => fixed(p,raised ? p.y-depth : Math.min(p.y-.25,ground(p)-.25));
       if (raised) {
+        // The two parapets enclose the sides down to the soffit.
         quad(stone,toe(u),toe(w),toe(q),toe(v));
-        // Close the stair abutment below the first elevated span.
-        if (!j) quad(stone,toe(u),toe(v),fixed(v,ground(v)-.15),fixed(u,ground(u)-.15));
+      } else {
+        quad(stone,u,w,toe(w),toe(u));
+        quad(stone,v,toe(v),toe(q),q);
+        if (i===span-1 && j===count-1) quad(stone,w,q,toe(q),toe(w));
       }
     }
     if (i === 1) continue;
     for (const side of [0,1]) {
       const p = edges[i-1][side], q = edges[i][side];
+      if (raised) {
+        // Low solid upstands with a short dark steel guard above. The
+        // infill spacing is indicative, taken from the mesh's rail texture.
+        const width = side ? .215 : .244;
+        const offset = normals[i-1].clone().multiplyScalar((side ? 1 : -1)*width/2);
+        const centre = p.clone().lerp(q,.5).add(offset);
+        const [x,z] = surveyToScene(centre.x,centre.z);
+        const parapet = box(THREE,stairs,length*SCALE,(depth+upstand)*SCALE,width*SCALE,concrete,
+          x,(deck-12+(upstand-depth)/2)*SCALE,z);
+        parapet.rotation.y = Math.atan2(p.z-q.z,q.x-p.x);
+        const start = p.clone().add(offset), end = q.clone().add(offset);
+        // Terminate the higher stair handrail on the start post here.
+        tube(shifted(p,-.04),shifted(p,1.06),.032);
+        tube(shifted(p,.83),shifted(start,.83),.024);
+        tube(shifted(start,.83),shifted(end,.83),.024);
+        const bars = Math.ceil(length/.19);
+        for (let j=0; j<=bars; j++) {
+          const v = start.clone().lerp(end,j/bars);
+          tube(shifted(v,.58),shifted(v,.83),j%9 ? .012 : .024);
+        }
+        continue;
+      }
       for (const h of [.54,1.04]) tube(shifted(p,h),shifted(q,h),.025);
       const posts = Math.ceil(p.distanceTo(q)/1.24);
       for (let j=0; j<posts; j++) {
@@ -115,7 +147,7 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
     geom.computeVertexNormals();
-    const mesh = new THREE.Mesh(geom,new THREE.MeshStandardMaterial({color,roughness:.82}));
+    const mesh = new THREE.Mesh(geom,color.isMaterial ? color : new THREE.MeshStandardMaterial({color,roughness:.82}));
     mesh.name = name;
     mesh.receiveShadow = true;
     stairs.add(mesh);
@@ -211,7 +243,7 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
   finish('chih-hsing-entries',hostel,0xd2cabc).userData.walkDeck = 'terrace';
   finish('chih-hsing-court',brick,0x9f5643).userData.walkDeck = 'terrace';
   finish('harmony-treads',top,0xcac3b3).userData.walkDeck = 'terrace';
-  const concrete = finish('harmony-risers',stone,0x908b7e).material;
+  finish('harmony-risers',stone,concrete);
   finish('harmony-nosings',noses,0xf3e7bf);
   finish('harmony-handrails',iron,0x496362);
   // The last level approach spans an increasingly steep drop to Cheng
@@ -219,7 +251,7 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
   for (const t of [.25,.56,.87]) {
     const p = centres.at(-2).clone().lerp(centres.at(-1),t);
     const [x,z] = surveyToScene(p.x,p.z);
-    const y = (p.y-12-.27)*SCALE, base = getGroundY(x,z)-.42;
+    const y = (p.y-12-depth)*SCALE, base = getGroundY(x,z)-.42;
     box(THREE,stairs,.47*SCALE,y-base,1.08*SCALE,concrete,x,(base+y)/2,z);
   }
 }
