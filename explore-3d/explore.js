@@ -38,8 +38,8 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=16';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=36';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=17';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=37';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -486,6 +486,24 @@ const CAMPUS_WAYPOINTS = [
     walk: { pos: [-373.34,52.70,-411.505], look: [-367.4,55.31,-411.605], fov: 66, onDeck: true },
   },
   {
+    id: 'library-boulevard',
+    kicker: 'Campus',
+    title: 'Library Boulevard',
+    help: 'Follow Library Boulevard past Tin Ka Ping Building to Central Avenue.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-355.3,85,-312.45], look: [-361.9,48,-381.2], fov: 39 },
+    walk: { pos: [-367.125,48.79,-375.0125], look: [-365.475,49.99,-385.05], fov: 66, onDeck: true },
+  },
+  {
+    id: 'library-court',
+    kicker: 'Campus',
+    title: 'University Library steps',
+    help: 'Climb the two flights beside University Library to the gardens on University Mall.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-376.2,105,-365.25], look: [-325.6,47,-368.55], fov: 40 },
+    walk: { pos: [-323.125,47.935,-368.385], look: [-313.125,48.935,-368.385], fov: 66, onDeck: true },
+  },
+  {
     id: 'united-road',
     kicker: 'Campus',
     title: 'United Road',
@@ -672,12 +690,16 @@ const [humanitiesX,humanitiesZ] = surveyToScene(375,1499);
 const [driveX,driveZ] = surveyToScene(381,2712);
 const [unitedX,unitedZ] = surveyToScene(99,1625);
 const [avenueX,avenueZ] = surveyToScene(60,1677);
+const [libraryX,libraryZ] = surveyToScene(37,1745);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
     Math.max(Math.abs(x-unitedX)-39, Math.abs(z-unitedZ)-29),
     // Use the real-scale eye down the full stair, tapering back before
     // the bridge and the Lee Shau Kee lift on the opposite pavement.
     2*Math.max(Math.abs(x-avenueX)-57.5, Math.abs(z-avenueZ)-12),
+    // Return to the indoor eye height before the east entrance
+    // of Lee Shau Kee, which shares its lift with the bridge.
+    Math.max(2*(libraryX-x-39), x-libraryX-45, Math.abs(z-libraryZ)-28),
     Math.max(Math.abs(x-centreX)-13, Math.abs(z-centreZ)-11),
     Math.max(Math.abs(x-humanitiesX)-37, Math.abs(z-humanitiesZ)-12));
   if (margin < 8) return EYE*(.55+.45*THREE.MathUtils.smoothstep(margin,0,8));
@@ -2990,7 +3012,7 @@ async function boot() {
   });
   const woodlandTask = optional(readMap('./data/cuhk-woodland.json'));
   const roofTask = optional(Promise.all([
-    import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json'),
+    import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json?grade=1'),
   ]));
   const courtTask = optional(import('./campus-courts.js?courts=3'));
   const westTask = optional(import('./campus-west.js?ridge=5'));
@@ -3282,7 +3304,7 @@ async function boot() {
     ...campusRoads.userData.crestBarriers, ...(campusRoads.userData.stopBarriers || []),
   ]);
   nearWall = (x,z,feet,eye) => walls(x,z,feet,eye) || art.blocks(x,z,feet)
-    || (Math.abs(x-unitedX)<82 && Math.abs(z-unitedZ)<42 && unitedBarriers(...sceneToSurvey(x,z),.12))
+    || unitedBarriers(...sceneToSurvey(x,z),.12)
     || centreBlocked(...sceneToSurvey(x,z),feet) || humanitiesBlocked(...sceneToSurvey(x,z),feet);
 
   // Wave 12 Pass 3: all eight static outdoor layers share the route-only

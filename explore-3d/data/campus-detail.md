@@ -67,6 +67,41 @@ Campus transit and route planning retain their existing boundaries.
 
 ## Local survey files
 
+### Library Boulevard and the University Library steps
+
+The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+tiles 7-NE-22A-1 and 7-NE-22A-2 show two one-way lanes, a narrow planted median
+and the loop between University Library and Cho Yiu Hall. Compare the
+[aerial photograph](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856934/457254.png)
+with street photographs of the [northbound lane](https://www.google.com/maps/@22.4198655,114.204233,0a,73.7y,180h,90t/data=!3m4!1e1!3m2!1sSC1MUyEA6RKuCpbwg-oZig!2e0),
+[lower crossing](https://www.google.com/maps/@22.4193216,114.2042279,0a,73.7y,1h,90t/data=!3m4!1e1!3m2!1sJwd5X_1a_BILMgZNQTwCYA!2e0),
+[west entrance](https://www.google.com/maps/@22.4196009,114.2043545,0a,73.7y,63h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a2bbA!2e10)
+and [library frontage](https://www.google.com/maps/@22.41927,114.2044002,0a,73.7y,89h,90t/data=!3m4!1e1!3m2!1snG36S81unikdiWEwoseDbA!2e0).
+The [3D Pedestrian Network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0/query?geometry=839000,830920,839315,831195&geometryType=esriGeometryEnvelope&outFields=*&returnZ=true&f=json)
+records crossings 150007850–852 and 150007688–690 on Library Boulevard.
+Segments 150007838, 150006865 and 150007681 cross the mouth of the court.
+
+The [main stair photograph](https://www.google.com/maps/@22.4192467,114.2050033,0a,73.7y,90h,90t/data=!3m4!1e1!3m2!1stQzOO5nrxlkBlLdfsmsYUQ!2e0)
+and the textured mesh show two flights of seven, with about 1.57 m between the
+seventh and eighth leading edges. [Side views](https://www.google.com/maps/@22.419266,114.2049886,0a,73.7y,55h,90t/data=!3m4!1e1!3m2!1ssK43QmrPVkI1YhTU4fjYRQ!2e0)
+show the pale cheek walls and outside handrails. Network stair 150007327
+connects to paths 150007427 and 150006968. Its recorded 98.18 mPD near the
+upper end falls below both the terrain model and photo mesh. The model uses
+97.50 mPD for the lower court and 99.94 mPD across the garden and University Mall.
+The three paths between the hedge beds stay on the upper terrace.
+
+The [CEDD 2020 terrain model, sheet 7-NE-22A](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22A%28e839n830%2Ce839n831%29.zip)
+places the east lane at about 103.4 mPD at S1710, 100.6 at S1740 and 95.6 at S1790.
+`library-terrain.json` stores 5 m samples of the bare earth from E−100 S1700 to
+E240 S1860 in the same local frame as United Road. The paving follows the
+survey profiles where the coarser terrain would bury a tread or raise a door.
+The 113 rooftop fixtures on the affected buildings follow the revised roof
+levels. Each base was checked at its centre and all four corners.
+Individual riser heights, handrail dimensions, vegetation, façade details and
+the tree-covered stairs south of Cho Yiu Hall are estimates.
+
+Imagery and survey data © Government of the Hong Kong SAR.
+
 ### United Road and the terrace above Central Avenue
 
 The [United Road

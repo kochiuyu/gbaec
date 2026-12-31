@@ -2448,6 +2448,10 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     // Precomputed hillside crowns bypass onRoad. Keep their bases and
     // branches out of the excavated ramp and B2 loading spaces.
     if (!site && east >= -52 && east < 43 && south >= 1666 && south <= 1687) return;
+    // The aerial infill predates the formal Library Boulevard gardens.
+    // Apply the new paving and planter clearances here as well.
+    if (infill && east >= -45 && east <= 117 && south >= 1703 && south <= 1816
+        && onRoad?.(east,south,.55)) return;
     if (infill && EL_FUTURO.covers(east,south,2.5 + sizeClass*1.05)) return;
     if (nearNewAsiaSteps(east, south)) return;
     if (east >= 536 && east <= 565 && (Math.abs(south-1528.6)<3 || Math.abs(south-1554)<4

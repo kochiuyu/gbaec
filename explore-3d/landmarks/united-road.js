@@ -1,6 +1,7 @@
 // United Road, the Lady Tower bank and the crest of cutting C45.
 // Five-metre median samples of CEDD 7-NE-17C/22A in mPD. Survey
 // coordinates increase east and south. See data/campus-detail.md.
+import { libraryGround } from './library-grade.js';
 import grid from '../data/united-road-terrain.json?grade=2' with { type: 'json' };
 import { terrainPatch, triangleHeight } from '../receiving-hill.js?terrace=1';
 
@@ -118,10 +119,12 @@ export function unitedTerrain(base, scale, datum) {
   // Follow parent cell edges. The receiving station occupies the
   // north-east corner, so split this patch at its southern edge.
   const north=terrainPatch(10,1560,160,40,2,level);
-  const south=terrainPatch(-130,1600,400,180,2,(e,s)=>{
+  const south=terrainPatch(-130,1600,400,260,2,(e,s)=>{
     const upper = level(e,s);
-    if (s<=1600 || e<=-130 || e>=270 || s>=1780) return upper;
-    return (lowerBank(e,s,upper/scale+datum)-datum)*scale;
+    if (s<=1600 || e<=-130 || e>=270 || s>=1860) return upper;
+    const old = upper/scale + datum;
+    const bank = s < 1780 ? lowerBank(e,s,old) : old;
+    return (libraryGround(e,s,bank)-datum)*scale;
   });
   return {
     height:(e,s)=>north.height(e,s) ?? south.height(e,s),

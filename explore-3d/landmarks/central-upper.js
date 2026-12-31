@@ -12,6 +12,7 @@
  * Benjamin Franklin Centre and the 50 m pool.
  */
 import { EAST_CAMPUS_SITES, buildEastCampus } from './east-campus.js';
+import { MALL_LEVEL } from './library-grade.js';
 import { harbourSite, surveyWing, buildHillsideHall, roofFrame, seatSurveyMass, addSurveySkirt, extrudeLocalRing, box } from './survey-building.js';
 
 const SCALE = 0.55;
@@ -705,11 +706,13 @@ function placeGroup(THREE, name, east, south, getGroundY) {
   return g;
 }
 
-function addMallColonnade(THREE, parent, mats, x, y, z, span, alongX = true, entrance = false) {
+function addMallColonnade(THREE, parent, mats, x, y, z, span, alongX = true, entrance = false, stair = false) {
   const n = Math.max(4, Math.round(span / 2.4));
   for (let i = 0; i < n; i++) {
     // The south colonnade has a wider opening at the East Wing door.
-    const inset = entrance && i === n - 1 ? .87 : 0;
+    // At the east end of the terrace the third post otherwise
+    // occupies the west edge of stair 217711476 (E208.55).
+    const inset = entrance && i === n - 1 ? .87 : stair && i === 2 ? .68 : 0;
     const t = -span / 2 + (span * (i + 0.5)) / n - inset;
     if (alongX) box(THREE, parent, 0.28, 2.55, 0.28, mats.white, x + t, y + 1.28, z);
     else box(THREE, parent, 0.28, 2.55, 0.28, mats.white, x, y + 1.28, z + t);
@@ -1127,17 +1130,17 @@ function buildScienceCentre(THREE, mats, getGroundY) {
 }
 
 function mallTerraceGrade(getGroundY) {
-  // Sample the complete terrace footprint, not individual paving modules.
-  let high = -Infinity;
-  let low = Infinity;
+  // The surveyed paving is level. The old maximum picked up the
+  // adjacent hillside and lifted the entire terrace by nine metres.
+  const top = (MALL_LEVEL-DATUM_M)*SCALE;
+  let low = top - .5;
   for (let east = 64; east <= 206; east += 1) {
     for (let south = 1721; south <= 1757; south += 1) {
       const y = getGroundY(...surveyToScene(east, south));
-      high = Math.max(high, y);
       low = Math.min(low, y);
     }
   }
-  return { top: high + 0.34, bottom: low - 0.24 };
+  return { top, bottom: low - 0.24 };
 }
 
 function addMallBasin(THREE, parent, mats, x, z, width, depth, grade) {
@@ -1377,7 +1380,8 @@ function buildMall(THREE, mats, getGroundY) {
         ? 1726.6 : 1738.2 + (bayEast - 106) * 0.003 + side * 12.15;
       const [x, z] = surveyToScene(bayEast, south);
       const y = bayEast <= 206 ? yMall : getGroundY(x, z) + 0.18;
-      addMallColonnade(THREE, g, mats, x, y, z, (east === 116 ? 9.6 : 16.4) * SCALE, true, side > 0 && east === 188);
+      addMallColonnade(THREE, g, mats, x, y, z, (east === 116 ? 9.6 : 16.4) * SCALE, true,
+        side > 0 && east === 188, side > 0 && east === 206);
     }
   }
 

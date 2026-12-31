@@ -3,7 +3,7 @@
  * Survey metres come from harbour-dispatch; scene units match walkthrough.js.
  */
 import * as THREE from 'three';
-import { unitedTerrain } from './landmarks/united-road.js?grade=3';
+import { unitedTerrain } from './landmarks/united-road.js?grade=4';
 import { newAsiaTerrain, newAsiaLoopBank } from './landmarks/na-terrain.js';
 import { EL_FUTURO, redBridgeBank } from './red-bridge.js';
 import { stationBank } from './ma-liu-shui.js';
