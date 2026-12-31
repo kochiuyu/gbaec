@@ -87,11 +87,11 @@ APPROACHES = [
     (155, 'steps', 7.42, [(732.83, 2101.59)]),
     (156, 'steps', None, [(588.4, 1794.4)]),
     (173, 'path', None, [(199.5, 996.3)]),
-    # Mall, science and west campus. Stop at the foot of Shaw Hall's
-    # existing recessed foyer steps. Mong Man Wai already has a porch.
+    # Mall, science and west campus. Stop at Shaw Hall's western foyer
+    # entrance on Central Avenue. Mong Man Wai already has a porch.
     (7, 'path', None, [(141.4, 1787.6)]),
     (12, 'steps', 53.1, [(211, 1704.8)]),
-    (14, 'path', None, [(272, 1687.65)]),
+    (14, 'path', None, [(251.2, 1687.55)]),
     (15, 'path', None, [(324.7, 1774.6)]),
     (16, 'path', None, [(433.4, 1780)]),
     (17, 'path', None, [(429, 1754.6)]),

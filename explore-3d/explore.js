@@ -34,7 +34,7 @@ import { forecourtBlocked } from './landmarks/na-forecourt.js';
 import { naGroundsBlocked } from './landmarks/na-grounds.js';
 import { HARMONY_Y } from './landmarks/na-terrain.js';
 import { naPavilionBlocked } from './landmarks/na-pavilion.js';
-import { createShawWestLandmarks } from './landmarks/shaw-west.js';
+import { createShawWestLandmarks, gradeShawHallForecourt } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
@@ -2978,7 +2978,7 @@ async function boot() {
     const mesh = campusRoot.getObjectByName(name);
     if (mesh) mesh.visible = false;
   }
-  const getGroundY = campusRoot.userData.getGroundY;
+  const getGroundY = gradeShawHallForecourt(THREE, campusRoot, campusRoot.userData.getGroundY);
   const terrain = campusRoot.userData.getTerrainY;
   surfaces = createSurfaces((x,z) => {
     // In the western overlap both grids are visible. Use the same

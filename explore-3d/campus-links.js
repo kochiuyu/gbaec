@@ -936,6 +936,9 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
       // walk. Keep the graph and its road junction, with no second grey
       // surface through the pool terrace or over the finished brickwork.
       if (link.id === 213510395 && x >= (536 - 636) * scale) continue;
+      // The Shaw Hall forecourt already carries this entrance walk.
+      // A second strip sat above the court and left a lip at the kerb.
+      if (link.id === 'place-14' && (z - 50) / scale + 2529 < 1694.35) continue;
       const has = kind => Number.isFinite(surfaces.height(x, z, Infinity, kind));
       const high = Math.max(a.y, b.y);
       // Respect the authored station concourse and its driveways, the mall
