@@ -353,6 +353,9 @@ doors(34, 'North · Engineering Bridge',
   ['34-east', 'East · Mong footbridge', 'East footbridge landing facing Mong Engineering']);
 doors(38, 'North · car park',
   ['38-south', 'South canopy', 'South canopy facing the lower drive']);
+doors(39, 'West porch',
+  ['39-south', 'Central Avenue · G/F', 'G/F entrance on Central Avenue beside the twin yellow cylinders'],
+  ['39-north', 'New Asia Circle · 7/F', '7/F north entrance facing New Asia Circle, under the curved canopy']);
 doors(40, 'West · Ho Sin-Hang bridge',
   ['40-north', 'North bridge landing', 'North end of the engineering footbridge']);
 doors(46, 'South end of passage',
