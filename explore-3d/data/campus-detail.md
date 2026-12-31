@@ -468,8 +468,13 @@ shows the uphill arrival. Compare the
 [south canopy](https://www.google.com/maps/@22.4158362,114.2068438,0a,73.7y,39h,100t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDaxauvugE!2e10)
 and the [rear windows](https://www.google.com/maps/@22.4162422,114.206785,0a,73.7y,152h,100t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDaxZu0oQE!2e10).
 The canopy spans roughly 5.7 by 4.6 m. Its column centres are fitted
-inside the outline to leave the forecourt approach open. Outdoor walks
-end at the doors. The model does not simulate an indoor passage.
+inside the outline to leave the forecourt approach open. On the south
+side the plan shows three spaces around this entrance and seven at
+the lower level. The Lands Department base map shows the
+[entrance apron](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856939/457264.png)
+and [lower court](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856940/457264.png)
+separated by a bank. Both join the road at its modelled grade.
+Outdoor walks end at the doors.
 
 **Building.** On sheet 7-NE-22A of the [Lands Department 3D-BIT00 map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306559892_42396),
 building B39370307400106013 has a main footprint about 36.8 by

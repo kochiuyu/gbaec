@@ -27,5 +27,9 @@ export function chapelBank(east,south,ground) {
   // The south side lane descends beside the lower car park.
   const drive = upper - 7.55*mix((u+14)/32);
   const shoulder = mix((v-16.3)/3.2);
-  return ground + mix(edge)*(h + shoulder*(drive-h)-ground);
+  const bank = h + shoulder*(drive-h);
+  // Cut the lower turning aisle into the grass below the south drive.
+  const court = mix((u-8.5)/2) * mix((v-14)/2) * mix((22.7-v)/1.7);
+  const level = bank + court*(Math.min(bank,lower-.09)-bank);
+  return ground + mix(edge)*(level-ground);
 }

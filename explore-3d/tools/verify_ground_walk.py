@@ -308,6 +308,9 @@ def verify_ground_walk(page, press, mobile):
           const {chapelPoint}=await import('./landmarks/chapel-site.js');
           const chapelPos=([u,v])=>surveyToScene(...chapelPoint(u,v));
           for (const d of [-.3,0,.3]) follow(project(offset(museumRun('place-52'),d)),.12);
+          // Walk from both kerb openings to the far end of each apron.
+          follow([[-11.5,24.8],[-11.5,11.25]].map(chapelPos),.11);
+          follow([[28,21],[26,17.5],[22,18.2],[12.4,18.2],[12.4,12]].map(chapelPos),.11);
           for (const side of [-1,1]) {
             const turn=[[19,9.6],[14,9.6],[14,7.85],[19,7.85]].map(([u,v])=>[u,side*v]);
             const tour=[[35.16,-.75],[20.97,-.75],[20.97,side*9.6],
