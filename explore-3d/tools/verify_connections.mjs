@@ -217,7 +217,16 @@ for (const key of [
   assert.equal(graph.edges.filter(([a,b]) => a === end || b === end).length, key === 'place-84' ? 2 : 1);
   stops.add(end);
 }
-assert.equal(stops.size, 141);
+assert.equal(stops.size, 140);
+// Lo Kwee Seong Pavilion shares the East Wing approach on University Mall.
+assert.equal(graph.access['place-10'], graph.access['place-141']);
+assert(stops.has(graph.access['place-10']));
+assert(!paths.links.some(link => link.id === 'place-10'));
+// The old stair node is now the street crossing. It has no branch to the glazing.
+assert.deepEqual(graph.nodes[4193], [194.2, 1838.3]);
+assert.deepEqual(graph.edges.filter(([a,b]) => a === 4193 || b === 4193)
+  .map(([a,b,label]) => [a === 4193 ? b : a, graph.names[label]]).sort((a,b) => a[0]-b[0]),
+  [[519, 'University Avenue'], [4014, 'University Avenue']]);
 const residenceSteps = paths.links.find(l => l.id === 230131246);
 assert.equal(residenceSteps.nodes[0], graph.access['place-ih-fork']);
 assert.equal(paths.links.find(l => l.id === 'place-107').nodes[0], residenceSteps.nodes[0]);

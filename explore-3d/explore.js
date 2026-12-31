@@ -38,8 +38,8 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=19';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=39';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=20';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=40';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -484,6 +484,15 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route', t: .7, campus: true,
     orbit: { pos: [-356.4,112,-383.95], look: [-352,60,-419.15], fov: 56 },
     walk: { pos: [-373.34,52.70,-411.505], look: [-367.4,55.31,-411.605], fov: 66, onDeck: true },
+  },
+  {
+    id: 'museum-avenue',
+    kicker: 'Campus',
+    title: 'University Avenue at the Art Museum',
+    help: 'Ground view starts on the pavement opposite Lo Kwee Seong Pavilion. Follow the steps down to Alumni Trail.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-256.85,111,-270.65], look: [-261.8,42,-329.5], fov: 45 },
+    walk: { pos: [-235.73,41.94,-326.255], look: [-240.13,46.9,-332.9], fov: 66, onDeck: true },
   },
   {
     id: 'library-boulevard',

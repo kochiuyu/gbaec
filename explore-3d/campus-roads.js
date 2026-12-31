@@ -83,6 +83,7 @@ const CROSSINGS = [
   // The museum drive flares farther west in the model. Keep all the
   // bars on the through deck and clear of its overlapping approach.
   ['195863152', 106.9, 1823.5, 'yellow'], // 2023479741
+  ['195863152', 194.2, 1838.8, 'yellow'], // Opposite the Lo Kwee Seong Pavilion
   ['33412273', 578.2, 1911.0, 'limits'], // 13233200432
   ['33412273', 660.3, 1929.8, 'zebra'], // 14206712232
   // Station Road and Chung Chi
@@ -1176,7 +1177,8 @@ function fitCampusRoad(id, line) {
   if (id === MAIN_GATE_IN) return [line[0], line[1], [-96.7, 1836.9], line[2], line[3]];
   if (id === UPPER_AVENUE) {
     // Include the museum, administration and both library junctions.
-    return [...line.slice(0, 3), [208.3, 1840.1], line[3], line[4], [111.8, 1823.8], line[5], [42, 1820.6],
+    return [...line.slice(0, 3), [208.3, 1840.1], [175,1837.5], [165,1836.1],
+      [130,1828.6], [111.8, 1823.8], line[5], [42, 1820.6],
       line[6], [-14.5, 1820.9], [-33.9, 1820.9], ...line.slice(7)];
   }
   if (id === ART_MUSEUM_DRIVE) {
@@ -3458,7 +3460,6 @@ const STATION_LOWER_WALKS = [
 
 const LOWER_LANDINGS = new Map([
   [RESIDENCE_MAIN, [[2.3, 1352.4], [5.7, 1361.2]]], // 230131246
-  [UPPER_AVENUE, [[109.6, 1830.1], [129, 1833.3]]], // 1442185674
   [UNIVERSITY_APPROACH, [[655.6, 1933.6], [659, 1935.3]]], // 1442185701
 ]);
 
@@ -4306,6 +4307,13 @@ function buildRoad(buffers, frames, getGroundY, opts) {
           if (opts.way === UNITED_ROAD && side > 0) {
             const stop = part.filter(f => f.e >= 54 && f.e <= 109);
             emitStrip(buffers.stopPaving, stop, edge, outer, lip, outside, 0, 1);
+          }
+          if (opts.way === UPPER_AVENUE) {
+            const brick = part.filter(f => f.e >= 102 && f.e <= 208);
+            emitStrip(buffers.stopPaving,brick,edge,outer,lip,outside,0,1);
+            if (brick.length>1) buffers.museumEdges.push({side,line:brick.map(f=>[
+              ...sceneToSurvey(...offsetPoint(f,outer(f)-side*.045)),outside(f)/SCALE+12,
+            ])});
           }
           if (opts.way === CENTRAL_AVENUE_WEST) {
             // The street photographs show a continuous pair of rails
@@ -5701,7 +5709,7 @@ export function* createCampusRoadsSteps(THREE, options) {
     asphalt: new MeshBuf(),
     walk: new MeshBuf(),
     stopPaving: new MeshBuf(),
-    avenueRails: [],
+    avenueRails: [], museumEdges: [],
     curb: new MeshBuf(),
     skirt: new MeshBuf(),
     retain: new MeshBuf(),
@@ -6226,6 +6234,9 @@ export function* createCampusRoadsSteps(THREE, options) {
   // Chung Chi spans would otherwise show through the deck or lead into
   // a hillside underneath it. Match both ends of each retired strip.
   const onDeck = new Set([
+    // Museum stair landings, split at Alumni Trail and the brick plaza.
+    '180,1869/149,1841', '197,1910/180,1869', '180,1869/40,1892', '247,1952/197,1910',
+    '132,1878/29,1887', '110,1830/135,1836', '149,1841/135,1836', '110,1830/132,1858', '132,1858/132,1878',
     '-267,1382/-288,1387', '-25,1466/-38,1444', '-38,1450/-36,1449',
     '421,1969/391,1940', '478,2027/534,2037', '534,2038/536,2017',
   ]);
@@ -6353,6 +6364,7 @@ export function* createCampusRoadsSteps(THREE, options) {
   addMesh(group, buffers.path, mats.walk, 'campus-footpaths');
   addMesh(group, buffers.walk, mats.walk, 'campus-sidewalks');
   group.userData.avenueRails = buffers.avenueRails;
+  group.userData.museumEdges = buffers.museumEdges;
   // Tint the two United College pavements, sharing the walkable mesh's triangles.
   addMesh(group, buffers.stopPaving, new THREE.MeshStandardMaterial({
     map: walkTex, color: 0xd0917c, side: THREE.DoubleSide, roughness: .91,

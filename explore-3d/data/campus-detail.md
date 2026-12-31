@@ -293,6 +293,61 @@ photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/23.j
 three-drop fall among rocks. Its basin and ledges on the wooded side facing United Crescent
 are estimates. Imagery and survey data © Government of the Hong Kong SAR.
 
+### University Avenue at Lo Kwee Seong Pavilion
+
+Use `?view=museum-avenue` for the hillside between the Art Museum and
+Benjamin Franklin Centre. Ground view starts across University Avenue
+from the gallery. To reach the gallery, use the [museum's walking
+guide](https://www.artmuseum.cuhk.edu.hk/en/download/Directions_eng_walking_from_SRRS_hall.pdf#page=2)
+from University Mall. See [entrance 10](../ENTRANCES.md) for the outdoor
+arrival and its limits.
+
+The [Campus Development Office photograph](https://www.cdo.cuhk.edu.hk/wp-content/uploads/2021/06/DSC_1704-scaled.jpg)
+and [CUHK corner view](https://www.cpr.cuhk.edu.hk/wp-content/uploads/newscentre/pressrelease/ArtMuseum_newwing_05.jpg)
+show a planted slope below the balcony, a projecting gallery, recessed
+glass and a separate uphill service lane. They also show the sapling
+supports, chain posts and yellow crossing. The model keeps the existing
+gallery roof level. Its overhang, recessed glazing, fittings, staked trees
+and retaining wall are photographic estimates. The old downhill doorway
+and stairs had no supporting evidence.
+
+The Lands Department [western crossing](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856935/457255.png),
+[forecourt](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856936/457256.png),
+[pavilion](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856937/457256.png)
+and [wooded bank](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856937/457257.png)
+locate the kerbs and planted island. The textured mesh for 7-NE-22A-7
+suggests four canopy panels above the front of the island. Their depth and
+support layout are approximate. The [street view at the fork](https://www.google.com/maps/@22.4186635,114.2059859,0a,73.7y,212h,85t/data=!3m4!1e1!3m2!1s9a8eFoZCrzMcGvSlXYS3UQ!2e0)
+shows brick paving and white double rails beside the road. That view
+predates the new gallery.
+
+The [Lands Department pedestrian network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0/query?geometry=839210,830954,839330,831060&geometryType=esriGeometryEnvelope&outFields=*&returnZ=true&f=json)
+places the stair entrance on 150006938. Follow 150006944 to 150007233 and
+150007302 at the fork with 150007168. The lower flight follows 150007576.
+The pool-side approach beside Benjamin Franklin Centre follows 150007858
+and 150007196. The [CEDD terrain](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22A%28e839n830%2Ce839n831%29.zip)
+and [surface heights](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22A%28e839n830%2Ce839n831%29.zip)
+are from 2020, before construction of the new pavilion.
+`museum-terrain.json` holds 5 m samples of the median bare-earth height
+within 0.8 m in each grid direction, from E90 S1800 to E270 S1980.
+The scene fits the road, stair beds and gallery bank on a 2 m mesh.
+Tree crowns approximate clusters of high surface returns over the bank.
+
+| Stair location | Local E, S (m) | CEDD ground (mPD) | Walking surface (mPD) |
+|---|---|---:|---:|
+| At the brick fork | 148.52, 1840.37 | 89.00 | 89.00 |
+| Junction with Alumni Trail | 178.88, 1862.29 | 75.39 | 75.30 |
+| Lower landing | 194.27, 1903.92 | 57.32 | 57.30 |
+| Pool-side landing | 127.48, 1879.03 | 86.18 | 86.27 |
+
+The 83 and 85 risers are the existing OpenStreetMap counts on ways
+1379216538 and 1379216539. Trees obscure individual treads. Flight
+breaks, the 22 risers beside Benjamin Franklin Centre, the 2.22 m stair
+width and 0.96 m top rail are model estimates. Run
+`node tools/verify_museum.mjs` to check tread counts, terrain clearance and
+the museum arrival. The browser walk also traverses the two crossings,
+the uphill pavement, the stair fork and the pool approach in both directions.
+
 ### Woodland
 
 [prepare_woodland.py](../tools/prepare_woodland.py) samples Lands Department

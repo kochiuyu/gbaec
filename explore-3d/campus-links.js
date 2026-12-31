@@ -1,5 +1,6 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
+import { addMuseumWalk, museumPaving } from './landmarks/museum-walk.js';
 import { addLibraryCourt, libraryPaving } from './landmarks/library-court.js';
 import { addUnitedLanding } from './landmarks/united-landing.js';
 import { finishSteps } from './progressive.js';
@@ -844,6 +845,8 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
   const library = addLibraryCourt(THREE, group, surfaces, group.userData.crestBarriers);
   if (library) {
+    addMuseumWalk(THREE, group, surfaces, group.userData.crestBarriers, stats);
+    vegetation.push([[103,1826],[132,1833],[133,1860],[103,1860]]);
     // Keep the generated woodland off the finished garden beds and paving.
     vegetation.push([[-15,1757],[116.5,1757],[116.5,1781],[-15,1781]],
       [[-44,1809],[-23,1764],[-18,1764],[-18,1815],[-39,1815]]);
@@ -855,7 +858,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   const { profiles, levelAt } = hillsideProfiles(surfaces, podiumY);
   let mongLanding, stadiumLanding;
   function emit(link, landing) {
-    if (library && libraryPaving.has(link.id)) return;
+    if (library && (libraryPaving.has(link.id) || museumPaving.has(link.id))) return;
     // These paths run on retaining walls above the reclaimed shore.
     // Keep the road joint open and guard the exposed section like a bridge.
     const raisedWalk = ['place-126', 'place-127', 'place-128'].includes(link.id);
@@ -890,6 +893,18 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
       const level = link.id === 136995431 ? mongLanding : link.id === 475648093 ? stadiumLanding : undefined;
       const start = link.id === 230238510 ? levelAt(link.nodes[0]) : undefined;
       grade(run, bridge, stair, surfaces, link.id, level, start);
+    }
+    // These trail ends join the stair landings. Fitting the path to the
+    // highest edge of the bank can bury the last riser at a diagonal join.
+    if (library && [445173964,219393507,217710457].includes(link.id)) {
+      const tip=link.id===219393507 ? run.at(-1) : run[0];
+      const floor=surfaces.height(tip.x,tip.z,Infinity,'steps');
+      if (Number.isFinite(floor)) {
+        for (const p of run) {
+          const t=Math.min(1,Math.abs(p.d-tip.d)/(scale*3.4));
+          p.y=mix(floor-.003,p.y,t);
+        }
+      }
     }
     if (link.id === unitedCrest || link.id === unitedFlight)
       unitedGuard(crestRail, run, group.userData.crestBarriers, link.id === unitedFlight ? stairRail : null);
@@ -1009,7 +1024,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     ].includes(link.id);
     if (link.sill && portal && !bridge && ![
       'place-1', 'place-3-south', 'place-19', 'place-31', 'place-39', 'place-80', 'place-88',
-      'place-10', 'place-37-east', 'place-50-west',
+      'place-37-east', 'place-50-west',
       'place-129', 'place-172', 'place-Feng Yu Building',
       'place-105', // Yat Sen Hall has a walk-through portal at the end of this path.
     ].includes(link.id)) {

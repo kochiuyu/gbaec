@@ -163,8 +163,8 @@ const CHINESE_STUDIES = {
 };
 const PAVILION = {
   ...harbourSite('lo-kwee-seong-pavilion', 'lo-kwee-seong', [213, 311]),
-  // Treat the local 4.4 m value as the podium and model the upper gallery
-  // above the downhill entrance, as in the Harbour Dispatch pavilion.
+  // Preserve the existing roof datum as the road bank below is regraded.
+  baseM: 96.392,
   h: 20,
 };
 const MUSEUM_SITE = harbourSite('art-museum', 'art-museum', [90, 366, 673]);
@@ -2615,36 +2615,111 @@ function buildMuseumWing(THREE, mats, getGroundY, site, mallY) {
 }
 
 function buildLoKweeSeongPavilion(THREE, mats, getGroundY) {
-  // The angular gallery floats above the glass entrance. Derive the
-  // changing depth of the soffit from the slope along University Avenue.
-  const cladding = mat(THREE, 0xc2b59e, { roughness: 0.8 });
-  const pavilion = buildHillsideHall(THREE, mats, getGroundY, PAVILION, mats.glassDeep, (face, span, h, i) => {
-    if (i > 0 && i < 5) return;
-    const lip = (j) => (8.9 + (PAVILION.roofSurvey[j][1] - 1805) * 0.085) * SCALE;
-    const left = lip(i);
-    const right = lip((i + 1) % PAVILION.roofSurvey.length);
-    const sheet = new THREE.Shape();
-    sheet.moveTo(-span / 2, left);
-    sheet.lineTo(span / 2, right);
-    sheet.lineTo(span / 2, h);
-    sheet.lineTo(-span / 2, h);
-    sheet.closePath();
-    const panel = new THREE.ExtrudeGeometry(sheet, { depth: 0.4, bevelEnabled: false });
-    addMesh(face, new THREE.Mesh(panel, cladding));
-    const bays = Math.ceil(span / 1.1);
-    for (let j = 0; j < bays; j++) {
-      const t = (j + 0.5) / bays;
-      const x = (t - 0.5) * span;
-      const y = left + t * (right - left);
-      box(THREE, face, 0.09, y, 0.15, mats.silver, x, y / 2, 0.08);
-      if (i === 9) box(THREE, face, 0.09, h - y - 0.22, 0.11, mats.limestoneLite, x, (h + y) / 2, 0.43);
+  // CUHK CDO DSC_1704 and CPR ArtMuseum_newwing_05/06. The survey ends
+  // at the balcony. Only the gallery projects out over the planted bank.
+  const pavilion = seatSurveyMass(THREE, getGroundY, PAVILION.roofSurvey, 2);
+  pavilion.name = PAVILION.id;
+  pavilion.position.y = (PAVILION.baseM - DATUM_M) * SCALE;
+  const { east, south } = pavilion.userData.ground;
+  const x = e => (e - east) * SCALE;
+  const z = s => (s - south) * SCALE;
+  const west = 176.5, edge = 202.4, windowS = 1821.7, balconyS = 1824, lip = 1831.5;
+  const soffit = 9.8;
+  const charcoal = mat(THREE, 0x25333b);
+  const glazing = mat(THREE, 0x385359, { roughness: 0.19, metalness: 0.15 });
+  const plinth = mat(THREE, 0x666663);
+  const concrete = mat(THREE, 0xb6ada1);
+  const grooves = makeCanvasTexture(THREE, (ctx, w, h) => {
+    ctx.fillStyle = '#e2dfd9';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i += 8) {
+      ctx.fillStyle = i % 24 ? '#d1cec8' : '#bbb9b3';
+      ctx.fillRect(i, 0, 2, h);
+      ctx.fillStyle = '#f4f3f0';
+      ctx.fillRect(i+2, 0, 1, h);
     }
-    if (i === 9) {
-      box(THREE, face, 6.2, 0.18, 1.47, mats.whiteConcrete, 0, 3.47, 0.72);
-      box(THREE, face, 4.28, 3.24, 0.1, mats.tealGlass, 0, 1.62, 0.19);
-      box(THREE, face, 0.12, 3.24, 0.16, mats.silver, 0, 1.62, 0.26);
+  }, 128, 8);
+  grooves.anisotropy = 1; // Allow the very fine grooves to mip out at a distance.
+  const cladding = mat(THREE, 0xc6c3ba, { map: grooves });
+  function slab(end, bottom, top, material) {
+    const ring = PAVILION.roofSurvey.map(([e, s]) => [x(e), z(s === balconyS ? end : s)]);
+    const mesh = extrudeLocalRing(THREE, ring, (top - bottom) * SCALE, material);
+    mesh.position.y = bottom * SCALE;
+    pavilion.add(mesh);
+    return mesh;
+  }
+  function panel(w, e, n, s, bottom, top, material) {
+    return box(THREE, pavilion, (e-w)*SCALE, (top-bottom)*SCALE, (s-n)*SCALE, material,
+      x((e+w)/2), (top+bottom)*SCALE/2, z((n+s)/2), false);
+  }
+  // Side elevation in south metres and height above the balcony deck.
+  function profile(points, w, e, material) {
+    const curve = new THREE.Shape(points.map(([s, h]) => new THREE.Vector2(-z(s), h*SCALE)));
+    const geo = new THREE.ExtrudeGeometry(curve, { depth: (e-w)*SCALE, bevelEnabled: false });
+    geo.rotateY(Math.PI/2);
+    const mesh = addMesh(pavilion, new THREE.Mesh(geo, material));
+    mesh.position.x = x(w);
+    return mesh;
+  }
+  slab(1816, -10, -0.84, plinth);
+  slab(balconyS, -0.84, 0, concrete);
+  slab(windowS, 0, soffit, glazing);
+  const gallery = slab(lip, soffit, PAVILION.h - 0.15, cladding);
+  const roof = slab(lip, PAVILION.h - 0.15, PAVILION.h, mats.roof);
+  roof.name = PAVILION.id + '-roof';
+  // The glass narrows uphill between the sloping balcony and gallery.
+  const fascia = profile([[1790.8, 6.45], [1796, 6.45], [1816, soffit], [1790.8, soffit]], west-0.04, edge+0.04, cladding);
+  for (const mesh of [gallery, fascia]) {
+    const { position, uv } = mesh.geometry.attributes;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (position.getX(i) + position.getZ(i) + mesh.position.x)/(1.4*SCALE), 0.5);
     }
-  });
+  }
+  panel(edge, edge+0.02, 1796, windowS, 0, soffit, mat(THREE, 0x658494, { roughness: 0.23 }));
+  profile([[1786.4, 0], [1786.4, 4.05], [1796, 4.05], [1816, 0]], edge, edge+0.08, plinth);
+  profile([[1796, 4.05], [1796, 4.66], [1816, 0.61], [1816, 0]], edge, edge+0.17, concrete);
+  for (let s = 1796; s < windowS; s += 1.25) {
+    const t = Math.max(0, (1816-s)/20);
+    panel(edge, edge+0.055, s-0.035, s+0.035, 4.05*t, soffit-3.35*t, charcoal);
+  }
+  for (const offset of [-2.2, 2.2]) {
+    profile([[1815.65, 0], [1816.35, 0], [1816.35+offset, 9.45], [1815.65+offset, 9.45]],
+      edge, edge+0.18, concrete);
+  }
+  // Glazed south wall and narrow seams beneath the cantilever.
+  for (let i = 0; i <= 16; i++) {
+    const e = west + (edge-west)*i/16;
+    panel(e-0.04, e+0.04, windowS, windowS+0.12, 0, soffit, charcoal);
+    panel(e-0.02, e+0.02, windowS, lip, soffit-0.035, soffit, charcoal);
+    if (i % 2 === 0) panel(e-0.14, e+0.14, 1816, balconyS-0.24, -1.13, -0.84, concrete);
+  }
+  panel(west, edge, lip, lip+0.07, soffit, soffit+0.17, mats.silver);
+  panel(196.65, 197.8, lip, lip+0.075, soffit+0.17, 19.1, charcoal);
+  panel(196.8, 197.65, lip+0.075, lip+0.105, 12.2, 18.45, glazing);
+  panel(west, edge, balconyS-0.16, balconyS, 0, 1.14, mats.glassDeep);
+  panel(west, edge, balconyS-0.17, balconyS, 1.14, 1.22, charcoal);
+  for (let e = west; e <= edge; e += 0.35) {
+    panel(e-0.035, e+0.035, balconyS-0.06, balconyS+0.04, 0, 1.14, charcoal);
+  }
+  for (const e of [west, edge]) {
+    panel(e-0.06, e+0.06, windowS, balconyS, 1.14, 1.22, charcoal);
+    for (let s = windowS; s < balconyS; s += 0.35) {
+      panel(e-0.04, e+0.04, s, s+0.075, 0, 1.14, charcoal);
+    }
+  }
+  const letters = makeCanvasTexture(THREE, (ctx, w) => {
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 44px serif';
+    ctx.fillText('文 物 館 ・ 羅 桂 祥 閣', 0, 48, w);
+    ctx.font = 'bold 62px serif';
+    ctx.fillText('A R T  M U S E U M', 0, 114, w);
+    ctx.font = 'bold 43px serif';
+    ctx.fillText('Lo Kwee Seong Pavilion', 0, 165, w);
+  }, 512, 176);
+  const sign = addMesh(pavilion, new THREE.Mesh(new THREE.PlaneGeometry(6*SCALE, 2.06*SCALE),
+    mat(THREE, 0xffffff, { map: letters, transparent: true, depthWrite: false })), false);
+  sign.rotation.y = Math.PI/2;
+  sign.position.set(x(edge+0.06), (soffit+2.4)*SCALE, z(lip-3.5));
   const lantern = roofFrame(THREE, pavilion, PAVILION, 191, 1807, 9);
   box(THREE, lantern, 4.4, 0.54, 6.6, mats.limestoneLite, 0, 0.27, 0);
   box(THREE, lantern, 4.1, 0.09, 6.28, mats.glassLite, 0, 0.57, 0);

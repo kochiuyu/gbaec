@@ -35,7 +35,7 @@ for (const [id, expected] of Object.entries({
   107: [-1.98, 1319.4], 116: [-133.66, 1535.03], 126: [916.35, 1418.79],
   127: [931.88, 1365.9], 128: [1032.97, 1452.84], 147: [195.55, 2030.4],
   156: [588.4, 1794.4],
-  6: [-9.05, 1740.4], 10: [189.45, 1825.1], 26: [514.81, 1712.01], 27: [537.77, 1699.98],
+  6: [-9.05, 1740.4], 10: [194, 1753.5], 26: [514.81, 1712.01], 27: [537.77, 1699.98],
   42: [357.9, 1786.7], 47: [267.5, 2223.26], 61: [614.66, 2201.3], 160: [574.29, 1677.73],
   12: [211, 1704.8], 14: [272, 1687.65], 15: [324.7, 1774.6], 16: [433.4, 1780],
   34: [291.3, 1881.2], 39: [469.5, 1687.375], 48: [332.62, 2281.27], 49: [302.48, 2247.3],
@@ -69,6 +69,10 @@ for (const key of ids.filter(entranceGuide)) {
 }
 assert.equal(ids.filter(buildingPhoto).length, 150);
 assert.match(buildingPhoto('place-10'), /DSC_1704/);
+assert.match(entranceNote('place-10', defaultKey('place-10')), /Art Museum East Wing/);
+assert.deepEqual(walkingStart('place-10'), walkingStart('place-141'));
+assert.match(arrivalGuide(defaultKey('place-10')), /artmuseum\.cuhk\.edu\.hk\/en\/visit\/direction/);
+assert.match(arrivalGuide(defaultKey('place-10'), 'zh-Hant'), /\/zh\/visit\/direction/);
 assert.match(buildingPhoto('place-77'), /Reception-Innoport/);
 for (const block of [26, 27]) assert.equal(buildingPhoto('place-' + block), null);
 assert.equal(buildingPhoto('place-76'), null);  // Old photo predates the redevelopment.
@@ -187,7 +191,7 @@ for (const [hall, host] of [[111, 110], [112, 110], [173, 174]]) {
   assert.equal(walkOnly(plan(id, key, 'all', false, true, key)).metres, 0);
 }
 assert.deepEqual(location('place-3-south'), [76.52, 1799.0]);
-for (const [a, b, shared] of [[18, 17, '17'], [165, 167, '167'], [169, 170, 'lee-lobby'], [171, 5, '5']]) {
+for (const [a, b, shared] of [[10, 141, '141'], [18, 17, '17'], [165, 167, '167'], [169, 170, 'lee-lobby'], [171, 5, '5']]) {
   const trip = walkOnly(plan('place-' + a, 'place-' + b));
   assert.equal(trip.metres, 0);
   assert.equal(trip.legs[0].fromAccess, 'place-' + shared);
