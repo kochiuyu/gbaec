@@ -299,6 +299,17 @@ def verify_ground_walk(page, press, mobile):
             }
           }
 
+          // The fork is shared by the brick approach, both stair flights
+          // and Alumni Trail. Walk the actual graph bends in both directions.
+          const museumRun=id=>links.find(l=>l.id===id).nodes.map(i=>nodes[i]);
+          for (const id of [1442185681,1442185674,1442185675,1379216538,1379216539,217710677,217710676])
+            follow(project(museumRun(id)),.13);
+          follow(project(museumRun(217710457).slice(0,3)),.13);
+          follow(project(museumRun(445173964).slice(0,14)),.13);
+          follow(project(museumRun(219393507).slice(-3)),.13);
+          follow(project([[204.45,1814],[204.45,1834],[204.45,1835.6],[200,1835.21],[194.46,1834.6]]),.13);
+          follow(project([[194.46,1834.6],[194.2,1838.8],[193.91,1843.35]]),.13);
+          follow(project([[152,1833],[165,1836.1],[175,1837.5],[194.2,1838.8],[208.3,1840.1]]),.13,true);
           for (const line of RED_BRIDGE_PATHS) follow(project(line),.15,true);
 
           // Both sides of the bridge must meet the fork above the stream.
@@ -658,7 +669,7 @@ def verify_ground_walk(page, press, mobile):
             // Stop outside projecting windows, fins and canopies at these thresholds.
             ...links.filter(link => [
               'place-174','place-162','place-mona-passage','place-100',
-              'place-91','place-37-east','place-4','place-3-south','place-10','place-31',
+              'place-91','place-37-east','place-4','place-3-south','place-31',
               'place-38','place-30','place-80','place-70','place-50-west',
             ].includes(link.id)).map(link => link.nodes),
             // CYT forecourt, public hotel approach and both Ho Tim doors.

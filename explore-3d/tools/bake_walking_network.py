@@ -6,6 +6,7 @@ then run python tools/bake_walking_network.py campus.osm from explore-3d.
 """
 from collections import defaultdict, deque
 from college_approaches import architecture_doors, extend_graph
+from museum_paths import fit_museum
 import json
 import math
 from pathlib import Path
@@ -206,6 +207,7 @@ def attach(positions, graph):
         128: [1039.2, 1465.2],
         147: [196.0, 2020.0],
         'Charles Kuen Kao Building': [367.5, 1697.5],
+        # University Avenue split only. extend_graph assigns the museum entrance.
         10: [189.4, 1838.0],
         23: [625.0, 1715.0],
         '37-east': [-155.2, 1668.0],
@@ -740,6 +742,41 @@ def fit_harmony_paths(result):
                   [1439,4390,steps], [4390,4285,0]])
 
 
+def fit_library(graph):
+    """Retain the surveyed Library Boulevard and Central Avenue junctions."""
+    nodes, edges = graph['nodes'], graph['edges']
+    assert len(nodes) == 4497
+    avenue = graph['names'].index('Central Avenue')
+    boulevard = graph['names'].index('Library Boulevard')
+    steps = graph['names'].index('Steps')
+    path = graph['names'].index('')
+    nodes[146:154] = [[-39, 1791.7], [-34, 1783], [-30, 1773.6], [-29, 1767.3],
+                      [-28, 1759.5], [-28, 1709.5], [-28.3, 1704.1], [-29.8, 1700.6]]
+    nodes[156:159] = [[-17, 1709.5], [-17, 1762.5], [-17, 1776.5]]
+    nodes[531:535] = [[48, 1762.5], [51, 1768.3], [50.9, 1776.5], [36.2, 1776.5]]
+    nodes[726] = [-30.73, 1683.66]
+    nodes[1203] = [33.4, 1787.7]
+    nodes[1617] = [61.5, 1768.3]
+    nodes[2687] = [-25, 1763]
+    nodes[4012] = [-17, 1740.4]
+    nodes[4160] = [-28, 1731.6]
+    # The stairs end on the upper footway. Follow the crossing to the
+    # boulevard rather than cutting straight across the retaining wall.
+    nodes.extend([[-42.82, 1691.48], [-38, 1691.71], [-32, 1692.15],
+                  [-15.1, 1691.9], [5.4, 1691.9], [5.55, 1697.3], [5.7, 1702.5],
+                  [-10.9, 1702.45], [-11.5, 1709.5], [-28, 1754.7], [-17, 1754.7]])
+    edges[edges.index([728, 729, steps])][1] = 4497
+    i = edges.index([155, 4113, avenue])
+    edges[i:i+1] = [[155, 4502, avenue], [4113, 4502, avenue]]
+    edges.extend([a, a+1, avenue] for a in range(4497, 4505))
+    edges.append([156, 4505, boulevard])
+    # Link the two arms of Library Boulevard at the median.
+    for a, b, split in [(150, 4160, 4506), (157, 4012, 4507)]:
+        edges.remove([a, b, boulevard])
+        edges.extend([[a, split, boulevard], [b, split, boulevard]])
+    edges.append([4506, 4507, path])
+
+
 def bake(path):
     positions, graph = network(ET.parse(path))
     terminals = attach(positions, graph)
@@ -781,6 +818,8 @@ def bake(path):
     architecture_doors(result)
     fit_hyatt(result)
     fit_new_asia(result)
+    fit_library(result)
+    fit_museum(result)
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 
