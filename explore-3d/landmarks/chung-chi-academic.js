@@ -7,10 +7,11 @@
  *
  * Architecture follows CUHK / Wikimedia photographs: Lake Ad Excellentiam
  * jade water, Lions Pavilion glazed roof, Crooked and Arched bridges,
- * Chung Chi Chapel gable and cross tower, Ho Tim, Esther Lee, Pommerenke,
+ * Chung Chi Chapel stone gable and glazed cross, Ho Tim, Esther Lee, Pommerenke,
  * Sino Building, Elisabeth Luce Moore Library, Theology and Administration.
  */
 import { addSurveySkirt, seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, box } from './survey-building.js';
+import { buildChapel } from './chapel.js';
 import { buildLadyShaw } from './lady-shaw.js?lsb=2';
 
 import { addChungChiNeighbours, CHUNG_CHI_NEIGHBOURS } from './chung-chi-neighbours.js';
@@ -436,36 +437,6 @@ function makePalette(THREE) {
     vermilion: mat(THREE, 0xb4332c, { roughness: 0.48 }),
     glaze: mat(THREE, 0x2f8a52, { roughness: 0.38, metalness: 0.12, emissive: 0x163d24, emissiveIntensity: 0.1 }),
     glazeDeep: mat(THREE, 0x246b40, { roughness: 0.44 }),
-    chapelStone: mat(THREE, 0x8a8174, { roughness: 0.88 }),
-    chapelWhite: mat(THREE, 0xf1f3f4, { roughness: 0.58 }),
-    stained: new THREE.MeshStandardMaterial({
-      color: 0x6aa0c8,
-      roughness: 0.18,
-      metalness: 0.08,
-      emissive: 0x3d6f9a,
-      emissiveIntensity: 0.22,
-      transparent: true,
-      opacity: 0.88,
-    }),
-    stainedAmber: new THREE.MeshStandardMaterial({
-      color: 0xc9a15a,
-      roughness: 0.2,
-      metalness: 0.06,
-      emissive: 0x8a5a22,
-      emissiveIntensity: 0.18,
-      transparent: true,
-      opacity: 0.86,
-    }),
-    stainedRuby: new THREE.MeshStandardMaterial({
-      color: 0xa84a58,
-      roughness: 0.2,
-      metalness: 0.06,
-      emissive: 0x6a2430,
-      emissiveIntensity: 0.16,
-      transparent: true,
-      opacity: 0.86,
-    }),
-    breeze: mat(THREE, 0xd8c7a4, { roughness: 0.78 }),
     cobble: mat(THREE, 0x8f877c, { roughness: 0.9 }),
     willow: mat(THREE, 0x3d6a38, { roughness: 0.88 }),
     willowLite: mat(THREE, 0x5a8a4a, { roughness: 0.86 }),
@@ -2144,14 +2115,12 @@ const LAKE_RING = [
 const PAVILION = { e: 496.62, s: 2120.83 };
 const ARCH = [[474, 2133], [474, 2150]];
 const CROOKED = [[551, 2168], [562, 2165], [569, 2162], [571, 2151], [573, 2141], [584, 2137], [595, 2133]];
-const CHAPEL = { e: 264.5, s: 2127.0, angle: 83.3 };
 const LEGACY_LAKESIDE = [
   'lake-ad-excellentiam-edge',
   'lakeside-willows',
   'arched-bridge',
   'crooked-bridge',
   'lions-pavilion',
-  'chung-chi-chapel',
 ];
 
 function lakeRingFromHelpers(helpers) {
@@ -2434,142 +2403,6 @@ function buildLakesideAccents(THREE, mats, getGroundY) {
   return g;
 }
 
-function buildChungChiChapel(THREE, mats, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'w4a-chung-chi-chapel';
-  const [x, z] = surveyToScene(CHAPEL.e, CHAPEL.s);
-  const yaw = THREE.MathUtils.degToRad(CHAPEL.angle);
-  const cosY = Math.cos(yaw);
-  const sinY = Math.sin(yaw);
-  const groundLocal = (lx, lz) => getGroundY(x + lx * cosY + lz * sinY, z - lx * sinY + lz * cosY);
-  let eastY = -Infinity;
-  let minY = Infinity;
-  for (const lx of [-7.3, -3.5, 0, 3.5, 7.3]) {
-    eastY = Math.max(eastY, groundLocal(lx, 11.2));
-    for (const lz of [-9.8, 0, 11.4]) {
-      minY = Math.min(minY, groundLocal(lx, lz));
-    }
-  }
-  const y = Number.isFinite(eastY) ? eastY : getGroundY(x, z);
-  const skirtBot = (Number.isFinite(minY) ? minY - y : 0) - 2.2;
-  g.position.set(x, y, z);
-  g.rotation.y = yaw;
-
-  // Photo: hillside chapel on two lower floors, white colonnade, blue rails,
-  // Ngo Tau Shek gable, tall glass wall, folded white roof and slim spire.
-  // East (+Z) faces downhill toward Lake Ad Excellentiam & Tolo Harbour;
-  // West (-Z) meets the uphill hillside beside Chapel Road.
-  const plinthH = 0.26 - skirtBot;
-  box(THREE, g, 14.2, plinthH, 18.8, mats.chapelStone, 0, 0.26 - plinthH / 2, 1.6, false);
-  const southApronH = 0.18 - skirtBot;
-  box(THREE, g, 2.6, southApronH, 4.4, mats.chapelStone, -6.9, 0.18 - southApronH / 2, 9.2, false);
-  box(THREE, g, 12.6, 2.7, 20.0, mats.cream, 0, 1.5, 0.7);
-  box(THREE, g, 12.8, 2.7, 20.0, mats.chapelWhite, 0, 4.25, 0.6);
-  for (const pz of [-8.6, -4.3, 0, 4.3, 8.6]) {
-    cyl(THREE, g, 0.28, 0.3, 2.65, mats.chapelWhite, 5.7, 1.45, pz, 12);
-    cyl(THREE, g, 0.28, 0.3, 2.65, mats.chapelWhite, -5.7, 1.45, pz, 12);
-    box(THREE, g, 0.95, 1.25, 0.08, mats.glassLite, 5.88, 1.48, pz, false);
-    box(THREE, g, 0.95, 1.25, 0.08, mats.glassLite, -5.88, 4.28, pz, false);
-  }
-  box(THREE, g, 13.0, 0.18, 20.4, mats.chapelWhite, 0, 2.88, 0.6, false);
-  box(THREE, g, 13.6, 0.16, 20.8, mats.chapelWhite, 0.1, 5.62, 0.6, false);
-  for (const side of [-1, 1]) {
-    box(THREE, g, 0.08, 0.08, 14.8, mats.railBlue, side * 6.5, 3.62, 3.2, false);
-    box(THREE, g, 0.08, 0.08, 20.0, mats.railBlue, side * 6.5, 6.28, 0.6, false);
-    for (let i = 0; i < 13; i++) {
-      box(THREE, g, 0.06, 0.95, 0.06, mats.railBlue, side * 6.5, 3.22, -3.8 + i * 1.2, false);
-    }
-    for (let i = 0; i < 17; i++) {
-      box(THREE, g, 0.06, 0.95, 0.06, mats.railBlue, side * 6.5, 5.88, -9.0 + i * 1.2, false);
-    }
-  }
-
-  // Elevated stone approach steps and zigzag stair beside the chapel terrace.
-  for (let i = 0; i < 18; i++) {
-    box(THREE, g, 2.05, 0.16, 0.46, i % 2 ? mats.step : mats.chapelStone, 6.55, 0.16 + i * 0.26, 9.85 - i * 0.34, false);
-  }
-  box(THREE, g, 0.08, 1.1, 6.2, mats.railBlue, 7.55, 2.55, 6.85, false);
-  box(THREE, g, 0.08, 1.1, 6.2, mats.railBlue, 5.55, 2.55, 6.85, false);
-  for (let i = 0; i < 8; i++) {
-    box(THREE, g, 2.6, 0.14, 0.7, mats.step, -6.9, 0.12 + i * 0.18, 11.1 - i * 0.55, false);
-  }
-
-  // Stone gable piers flanking the tall glazed lancet.
-  box(THREE, g, 2.35, 8.8, 0.72, mats.chapelStone, -3.55, 10.15, 10.45);
-  box(THREE, g, 2.35, 8.8, 0.72, mats.chapelStone, 3.55, 10.15, 10.45);
-  box(THREE, g, 4.15, 8.15, 0.18, mats.glassLite, 0, 10.05, 10.72, false);
-  for (let r = 0; r < 6; r++) {
-    for (let c = 0; c < 3; c++) {
-      const paneMat = (r + c) % 3 === 0 ? mats.stainedAmber : (r + c) % 3 === 1 ? mats.stained : mats.stainedRuby;
-      box(THREE, g, 1.15, 1.15, 0.08, paneMat, -1.25 + c * 1.25, 6.85 + r * 1.22, 10.84, false);
-    }
-  }
-  box(THREE, g, 0.18, 7.4, 0.12, mats.chapelWhite, 0, 10.15, 10.92, false);
-  box(THREE, g, 2.4, 0.18, 0.12, mats.chapelWhite, 0, 11.55, 10.92, false);
-  box(THREE, g, 4.4, 0.2, 1.7, mats.chapelWhite, 0, 6.15, 11.15, false);
-
-  // Cream breeze-block side screens from the chapel photographs.
-  for (const sx of [-4.55, 4.55]) {
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 4; c++) {
-        box(THREE, g, 0.38, 0.38, 0.1, mats.breeze, sx - 0.62 + c * 0.42, 7.35 + r * 0.72, 10.82, false);
-      }
-    }
-  }
-
-  box(THREE, g, 11.6, 7.6, 19.8, mats.chapelWhite, 0, 9.45, 0.4);
-  for (const side of [-1, 1]) {
-    box(THREE, g, 0.16, 3.7, 18.8, mats.breeze, side * 5.88, 7.75, 0, false);
-    for (let i = 0; i < 13; i++) {
-      box(THREE, g, 0.08, 0.55, 0.55, mats.chapelWhite, side * 5.98, 7.75, -8.6 + i * 1.42, false);
-    }
-    box(THREE, g, 0.12, 1.5, 19.0, mats.glassLite, side * 5.78, 11.2, 0, false);
-    for (let i = 0; i < 13; i++) {
-      box(THREE, g, 0.1, 1.5, 0.12, mats.chapelWhite, side * 5.84, 11.2, -8.7 + i * 1.45, false);
-    }
-  }
-
-  // Crisp white ribbed A-frame / pitched sanctuary roof.
-  const roofShape = new THREE.Shape();
-  roofShape.moveTo(-7.0, 0);
-  roofShape.lineTo(-2.3, 2.75);
-  roofShape.lineTo(0, 5.85);
-  roofShape.lineTo(2.3, 2.75);
-  roofShape.lineTo(7.0, 0);
-  roofShape.lineTo(7.0, -0.28);
-  roofShape.lineTo(0, 5.42);
-  roofShape.lineTo(-7.0, -0.28);
-  roofShape.closePath();
-  const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 21.2, bevelEnabled: false });
-  roofGeo.translate(0, 0, -9.8);
-  const roofMesh = new THREE.Mesh(roofGeo, mats.chapelWhite);
-  roofMesh.position.set(0, 13.05, 0);
-  addMesh(g, roofMesh);
-  for (let i = -4; i <= 6; i++) {
-    const rib = box(THREE, g, 0.1, 0.16, 8.6, mats.tileWhite, 0, 16.15, i * 1.12, false);
-    rib.rotation.z = 0.62;
-    const ribR = box(THREE, g, 0.1, 0.16, 8.6, mats.tileWhite, 0, 16.15, i * 1.12, false);
-    ribR.rotation.z = -0.62;
-  }
-  box(THREE, g, 0.28, 0.62, 20.8, mats.chapelWhite, 0, 18.62, 0.8, false);
-  box(THREE, g, 8.6, 0.12, 20.4, mats.glassLite, 0, 13.75, 0.8, false);
-  box(THREE, g, 0.16, 0.16, 20.6, mats.tileGrey, -2.5, 16.55, 0.8, false);
-  box(THREE, g, 0.16, 0.16, 20.6, mats.tileGrey, 2.5, 16.55, 0.8, false);
-
-  // Slender white bell tower with open belfry and cross.
-  box(THREE, g, 1.55, 16.4, 1.55, mats.chapelWhite, 0, 21.35, 8.7);
-  box(THREE, g, 1.95, 0.28, 1.95, mats.chapelWhite, 0, 29.65, 8.7, false);
-  box(THREE, g, 1.35, 2.15, 0.12, mats.glassLite, 0, 27.55, 9.5, false);
-  box(THREE, g, 0.12, 2.15, 1.35, mats.glassLite, 0.8, 27.55, 8.7, false);
-  box(THREE, g, 0.12, 2.15, 1.35, mats.glassLite, -0.8, 27.55, 8.7, false);
-  cyl(THREE, g, 0.22, 0.26, 0.55, mats.metal, 0, 27.35, 8.7, 10, false);
-  box(THREE, g, 0.22, 3.55, 0.22, mats.chapelWhite, 0, 31.55, 8.7, false);
-  box(THREE, g, 1.85, 0.22, 0.22, mats.chapelWhite, 0, 32.15, 8.7, false);
-  box(THREE, g, 0.72, 1.2, 0.1, mats.stained, 0.55, 23.1, 9.5, false);
-  box(THREE, g, 0.72, 1.2, 0.1, mats.stainedAmber, -0.55, 23.1, 9.5, false);
-  return g;
-}
-
 // Called once the lower and Chung Chi models share a parent. Waiting
 // for a timer can leave the old shore in the collision index on slow boots.
 // The west entrance steps drop to Chung Chi Road, but the grass bank in
@@ -2648,7 +2481,7 @@ export function createChungChiAcademicLandmarks(THREE, helpers = {}) {
   root.add(buildArchedBridge(THREE, mats, getGroundY));
   root.add(buildCrookedBridge(THREE, mats, getGroundY));
   root.add(buildLakesideAccents(THREE, mats, getGroundY));
-  root.add(buildChungChiChapel(THREE, mats, getGroundY));
+  root.add(buildChapel(THREE));
   root.userData.exclusions = CHUNG_CHI_ACADEMIC_EXCLUSIONS;
   root.userData.labels = resolveLabelPositions(getGroundY);
   root.userData.getGroundY = getGroundY;

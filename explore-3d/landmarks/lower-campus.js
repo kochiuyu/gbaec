@@ -176,7 +176,6 @@ const YIA_COMPLEX_RING = [
   [746.0, 2026.0], [754.0, 2023.0], [745.0, 2010.0], [732.0, 2025.0],
   [714.0, 2054.0], [688.0, 2066.0], [679.0, 2061.0], [654.9, 2071.0], [657, 2079],
 ];
-const CHAPEL = { e: 264.5, s: 2127.0, angle: 83.3 };
 const PAVILION = { e: 496.62, s: 2120.83 };
 const ARCH = [[474, 2133], [474, 2150]];
 const CROOKED = [[551, 2168], [569, 2162], [573, 2141], [595, 2133]];
@@ -406,36 +405,6 @@ function makeLatticeTexture(THREE) {
   }, [6, 3]);
 }
 
-function makeStainedGlassTexture(THREE) {
-  return canvasTex(THREE, 256, 512, (ctx, w, h) => {
-    const panes = ['#7eb7c9', '#d9c56a', '#c96b5a', '#6aa37a', '#8aa0d4', '#e8dcc0', '#5f8f9c'];
-    const cols = 4;
-    const rows = 10;
-    const pw = w / cols;
-    const ph = h / rows;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        ctx.fillStyle = panes[(r * 3 + c * 5) % panes.length];
-        ctx.fillRect(c * pw + 2, r * ph + 2, pw - 4, ph - 4);
-      }
-    }
-    ctx.strokeStyle = '#ece7dc';
-    ctx.lineWidth = 3;
-    for (let c = 0; c <= cols; c++) {
-      ctx.beginPath();
-      ctx.moveTo(c * pw, 0);
-      ctx.lineTo(c * pw, h);
-      ctx.stroke();
-    }
-    for (let r = 0; r <= rows; r++) {
-      ctx.beginPath();
-      ctx.moveTo(0, r * ph);
-      ctx.lineTo(w, r * ph);
-      ctx.stroke();
-    }
-  });
-}
-
 function makeTileTexture(THREE) {
   return canvasTex(THREE, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = '#2d6a45';
@@ -494,7 +463,6 @@ function makeTrackTexture(THREE) {
 function makeMaterials(THREE) {
   const stoneMap = makeStoneTexture(THREE);
   const latticeMap = makeLatticeTexture(THREE);
-  const glassMap = makeStainedGlassTexture(THREE);
   const tileMap = makeTileTexture(THREE);
   const waterMap = makeWaterTexture(THREE);
   const grassMap = makeGrassTexture(THREE);
@@ -509,12 +477,10 @@ function makeMaterials(THREE) {
     silver: mat(THREE, 0xc5ccd2, { roughness: 0.28, metalness: 0.72 }),
     silverLite: mat(THREE, 0xd5dbe0, { roughness: 0.32, metalness: 0.64 }),
     stone: mat(THREE, 0x7b7770, { map: stoneMap, roughness: 0.9 }),
-    chapelGranite: mat(THREE, 0x7a766e, { roughness: 0.86 }),
     stonePale: mat(THREE, 0xc8c4ba, { roughness: 0.82 }),
     stoneDark: mat(THREE, 0x5c5852, { roughness: 0.88 }),
     lattice: mat(THREE, 0xd8cfbc, { map: latticeMap, roughness: 0.86 }),
     cream: mat(THREE, 0xe8e0d0, { roughness: 0.74 }),
-    stained: mat(THREE, 0xffffff, { map: glassMap, roughness: 0.22, metalness: 0.08, transparent: true, opacity: 0.92 }),
     blueRail: mat(THREE, 0x2b5f9a, { roughness: 0.42, metalness: 0.28 }),
     coping: mat(THREE, 0xeeeae3),
     roof: mat(THREE, 0xbab4ad),
@@ -1290,93 +1256,6 @@ function addBlueRail(THREE, group, mats, x0, z0, x1, z1, y) {
     const t = i / posts;
     addMesh(group, box(THREE, 0.05, 0.95, 0.05, mats.blueRail, x0 + dx * t, y + 0.48, z0 + dz * t), false);
   }
-}
-
-function buildChapel(THREE, mats, toScene, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'chung-chi-chapel';
-  const eastRing = [[277.8, 2120.0], [278.8, 2126.2], [277.9, 2134.5], [275.3, 2140.7]];
-  const ring = [...eastRing, [241.3, 2115.6], [238.7, 2136.5]];
-  const eastPad = footprintGround(toScene, getGroundY, eastRing);
-  let minY = Infinity;
-  for (const [e, s] of ring) {
-    const [px, pz] = toScene(e, s);
-    minY = Math.min(minY, getGroundY(px, pz));
-  }
-  const y = eastPad.y;
-  const skirtBot = (Number.isFinite(minY) ? minY - y : 0) - 2.2;
-  const [x, z] = toScene(CHAPEL.e, CHAPEL.s);
-  g.position.set(x, y, z);
-  g.rotation.y = THREE.MathUtils.degToRad(CHAPEL.angle);
-
-  // Photo: hillside chapel with two lower floors, rubble-stone front, glass wall,
-  // breeze-block side screens, folded white roof and a slim spire.
-  const plinthH = 0.22 - skirtBot;
-  addMesh(g, box(THREE, 14.6, plinthH, 19.6, mats.paving, 0, 0.22 - plinthH / 2, 1.8), false);
-  addMesh(g, box(THREE, 11.6, 2.55, 20.8, mats.cream, 0, 1.38, 0));
-  addMesh(g, box(THREE, 11.8, 2.55, 20.4, mats.whiteSoft, 0, 4.05, 0));
-  for (const pz of [-8.4, -4.2, 0, 4.2, 8.4]) {
-    addMesh(g, cyl(THREE, 0.26, 0.28, 2.5, mats.white, 5.4, 1.35, pz, 12));
-    addMesh(g, cyl(THREE, 0.26, 0.28, 2.5, mats.white, -5.4, 1.35, pz, 12));
-    addMesh(g, box(THREE, 0.9, 1.15, 0.08, mats.glassClear, 5.55, 1.4, pz, false), false);
-  }
-  addMesh(g, box(THREE, 12.0, 0.2, 21.0, mats.white, 0, 2.72, 0), false);
-  addMesh(g, box(THREE, 12.8, 0.18, 21.6, mats.white, 0.15, 5.4, 0), false);
-  addBlueRail(THREE, g, mats, 6.2, -10.5, 6.2, 10.5, 2.72);
-  addBlueRail(THREE, g, mats, -6.1, -10.5, -6.1, 10.5, 2.72);
-  addBlueRail(THREE, g, mats, 6.25, -10.5, 6.25, 10.5, 5.4);
-  addBlueRail(THREE, g, mats, -6.15, -10.5, -6.15, 10.5, 5.4);
-
-  const stair = new THREE.Group();
-  stair.position.set(5.6, 0, 8.8);
-  for (let i = 0; i < 14; i++) {
-    addMesh(stair, box(THREE, 1.55, 0.16, 0.42, mats.concreteLite, 0, 0.18 + i * 0.28, 1.9 - i * 0.36), false);
-  }
-  addBlueRail(THREE, stair, mats, 0.82, 2.1, 0.82, -2.6, 0.2);
-  addBlueRail(THREE, stair, mats, -0.82, 2.1, -0.82, -2.6, 0.2);
-  g.add(stair);
-
-  addMesh(g, box(THREE, 8.8, 7.6, 0.48, mats.stone, 0, 9.4, 10.1));
-  addMesh(g, box(THREE, 2.7, 6.7, 0.16, mats.glassClear, 0, 9.5, 10.38), false);
-  addMesh(g, box(THREE, 0.18, 6.5, 0.2, mats.white, 0, 9.55, 10.5), false);
-  for (let i = 0; i < 5; i++) {
-    addMesh(g, box(THREE, 2.55, 0.08, 0.12, mats.white, 0, 6.6 + i * 1.25, 10.5), false);
-  }
-  addMesh(g, box(THREE, 3.1, 0.18, 1.4, mats.white, 0, 6.05, 10.7), false);
-
-  addMesh(g, box(THREE, 10.8, 6.8, 19.8, mats.cream, 0, 8.95, -0.2));
-  for (const side of [-1, 1]) {
-    addMesh(g, plane(THREE, 18.6, 3.6, mats.lattice, side * 5.52, 7.5, 0, 0, side > 0 ? Math.PI / 2 : -Math.PI / 2), false);
-    addMesh(g, box(THREE, 0.08, 1.4, 18.6, mats.glassClear, side * 5.48, 10.6, 0), false);
-    for (let i = 0; i < 12; i++) {
-      addMesh(g, box(THREE, 0.1, 1.4, 0.12, mats.white, side * 5.54, 10.6, -8.5 + i * 1.55), false);
-    }
-    addMesh(g, plane(THREE, 6.4, 2.4, mats.lattice, side * 5.7, 4.15, 7.4, 0, side > 0 ? Math.PI / 2 : -Math.PI / 2), false);
-  }
-
-  const roof = new THREE.Group();
-  const roofShape = new THREE.Shape();
-  roofShape.moveTo(-7.4, 0);
-  roofShape.lineTo(-2.2, 1.55);
-  roofShape.lineTo(0, 2.55);
-  roofShape.lineTo(2.2, 1.55);
-  roofShape.lineTo(7.4, 0);
-  roofShape.lineTo(7.4, -0.24);
-  roofShape.lineTo(0, 2.22);
-  roofShape.lineTo(-7.4, -0.24);
-  roofShape.closePath();
-  const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 22.8, bevelEnabled: false });
-  roofGeo.translate(0, 0, -11.4);
-  const roofMesh = new THREE.Mesh(roofGeo, mats.roofWhite);
-  roofMesh.position.set(0, 12.2, 0);
-  addMesh(roof, roofMesh);
-  g.add(roof);
-
-  addMesh(g, cyl(THREE, 0.09, 0.14, 5.4, mats.white, 0, 17.05, 8.1, 8));
-  addMesh(g, cyl(THREE, 0.025, 0.09, 1.25, mats.white, 0, 20.25, 8.1, 8), false);
-
-  g.userData.anchor = [x, y + 19.2, z];
-  return g;
 }
 
 function hexRoofGeometry(THREE, radius, rise, kick) {
@@ -3086,7 +2965,6 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildArchBridge(THREE, mats, toScene, getGroundY));
   root.add(buildCrookedBridge(THREE, mats, toScene, getGroundY));
   root.add(buildPavilion(THREE, mats, toScene, getGroundY));
-  root.add(buildChapel(THREE, mats, toScene, getGroundY));
   root.add(buildYIA(THREE, mats, toScene, getGroundY));
   root.add(buildYiaWings(THREE, mats, toScene, getGroundY));
   root.add(buildWuHoManYuen(THREE, mats, getGroundY));

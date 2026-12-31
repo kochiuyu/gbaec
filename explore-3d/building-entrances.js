@@ -52,7 +52,7 @@ const entrances = {
   49: 'Southwest entrance under the canopy',
   50: 'Northeast approach off the drive. For UG/F classrooms use the listed neighbouring lobbies',
   51: 'North approach from the drive. Check the car park lift level',
-  52: 'Uphill entrance on the Chapel Road side',
+  52: 'From Chapel Road, use the covered south entrance on the uphill side of Chung Chi College Chapel',
   53: 'Steps on the southeast side of the Theology Building',
   54: 'West approach along the path from the college side. Check access to the indoor court',
   55: 'Steps on the Pond Crescent side',

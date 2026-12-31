@@ -300,6 +300,35 @@ def verify_ground_walk(page, press, mobile):
           }
 
           const museumRun=id=>links.find(l=>l.id===id).nodes.map(i=>nodes[i]);
+          // Both sides of the east turn and its oblique join to Chapel Road.
+          const chapelSpur = [...museumRun(1442185678), ...museumRun(1442185679).slice(1)];
+          for (const d of [-.6,0,.6]) follow(project(offset(chapelSpur,d)),.12);
+          // Approach from the street, cross the lawn and walk under
+          // the balcony. Both return flights overlap the ones below.
+          const {chapelPoint}=await import('./landmarks/chapel-site.js');
+          const chapelPos=([u,v])=>surveyToScene(...chapelPoint(u,v));
+          for (const d of [-.3,0,.3]) follow(project(offset(museumRun('place-52'),d)),.12);
+          for (const side of [-1,1]) {
+            const turn=[[19,9.6],[14,9.6],[14,7.85],[19,7.85]].map(([u,v])=>[u,side*v]);
+            const tour=[[35.16,-.75],[20.97,-.75],[20.97,side*9.6],
+              ...turn,...turn,[19,8.86*side]];
+            const route=[...tour,...tour.slice(0,-1).reverse()].map(chapelPos);
+            const [x,z]=route[0];
+            p.set(x,surfaces.height(x,z)+walkEye(x,z),z);
+            for(let j=1;j<route.length;j++) {
+              const [u,v]=route[j-1],[a,b]=route[j];
+              const n=Math.ceil(Math.hypot(a-u,b-v)/.08);
+              for(let i=1;i<=n;i++) {
+                const old=p.y;
+                advance(u+(a-u)*i/n,v+(b-v)*i/n);
+                if (Math.abs(old-p.y)>.114) throw Error('Chapel step '+[j,old,p.y]);
+              }
+              const expected=[1,3,6,10,11,12,16,19,21,22].indexOf(j);
+              const h=(p.y-walkEye(a,b))/.55+12;
+              if(expected>=0 && Math.abs(h-[35.1,35.1,38.9,42.2,42.2,42.2,38.9,35.1,35.1,33.836][expected])>.04)
+                throw Error('Chapel landing '+[j,h]);
+            }
+          }
           // Both turns onto Little Bridge, including the narrow passage between
           // the red rails and the bank at the high end of the arch.
           const littleBridge=[...museumRun(1379216536).slice(-3),...museumRun(219389533).slice(1),

@@ -2056,6 +2056,9 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   };
   group.userData.getGroundY = (x, z) => {
     const [east, south] = sceneToSurvey(x, z);
+    // Sample the Chapel Road bend on the same triangles as the porch.
+    if (east>216 && east<305 && south>2097 && south<2160)
+      return group.userData.getTerrainY(x,z);
     if (east>-430 && east<-290 && south>1620 && south<1780) return group.userData.getTerrainY(x,z);
     return sampler.sceneHeight(east, south, flatten);
   };
