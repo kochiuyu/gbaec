@@ -297,6 +297,12 @@ def verify_ground_walk(page, press, mobile):
             const rise = (summit - levelAt(east,south)) / .55;
             if (rise < 10 || rise > 20) throw Error('Receiving station relief ' + rise);
           }
+          // The Daisy Li turn shares the foot of an angled stair. Check
+          // both edges of the junction and the flights off New Asia Circle.
+          for (const way of [[1596,4064,4286],[1618,1619],[1845,1846],
+                             [4062,4265],[773,1437,1436,access['place-Pavilion of Harmony']]]) {
+            follow(way.map(i => surveyToScene(...nodes[i])),.12);
+          }
           // Carry the actual eye position through both directions at
           // every landing, including turns between different survey ways.
           for (const way of [
@@ -305,8 +311,10 @@ def verify_ground_walk(page, press, mobile):
             [2475,2476,2474,4164,2377], // Lee Woo Sing court
             [2125,2126,1015], [1623,1624], // Shaw and upper residences
             [714,713,168], [713,1505,1506], // United College stairs
-            [1187,1599,1598,1597,4064,4286], [1596,4064,4286], // Daisy Li
-            [776,1438,1439,4285], // Chih Hsing Hall
+            [1187,1599,1598,1597,4064,4286], // Daisy Li
+            [776,1438,1439,4390,4285], [1439,4386,4365,4366], [4386,4387,4388,4389,4390], // Chih Hsing footbridges
+            [774,4368,4367,4365], [1437,4369,4367],
+            [1437,...Array.from({ length:17 }, (_,i) => 4369+i)], // Grace Tien stairs
             [3830,3831,3832,3833,3834,3835,1163,1162], // I-House
             [2954,61,2955,3253], [2957,2956,4044,4272], // Pond Crescent
             [1135,1433,1969,1968], [449,3837,3838,3839,1968], // Clinic Road
@@ -319,7 +327,6 @@ def verify_ground_walk(page, press, mobile):
             [2713,2714], [1200,539], // Hillside kerbs
             [1626,1648,4067,4288], [4067,4068,2705], [2688,2710], [2689,2709], // T.C. Cheng and Adam Schall
             [4073,4292,4293], [4104,4299], [4097,4276], // Kuo Mou, Morningside, East Wing
-            [773,1437,1436,access['place-Pavilion of Harmony']], // Under the glass canopy
             [775,access['place-New Asia College Clock Tower']],
             [712,4362,4363,access['place-New Asia Amphitheatre']],
             [1799,1800,1805], [2754,2780], // Station D and Hyatt

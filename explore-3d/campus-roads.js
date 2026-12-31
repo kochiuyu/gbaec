@@ -5538,6 +5538,10 @@ export function* createCampusRoadsSteps(THREE, options) {
   const rawWalks = [];
   for (const line of campusData.paths || []) {
     if (!line || line.length < 2) continue;
+    // The old simplified New Asia traces cross the pool, the eastern
+    // staircase and a hostel wall. Use the fitted routes on this terrace.
+    const [e,s] = line[0];
+    if ((e === 573 && s === 1513) || (e === 594 && s === 1512) || (e === 536 && s === 1548)) continue;
     const pieces = splitAtHero(dedupe(line));
     for (const piece of pieces) {
       if (pathLength(piece) < 8) continue;

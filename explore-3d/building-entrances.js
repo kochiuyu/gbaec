@@ -1,6 +1,7 @@
 // CUHK directory IDs, independent of the non-unique map codes. Directions
 // apply in either direction. See ENTRANCES.md for the supporting evidence.
 const entrances = {
+  'Pavilion of Harmony': 'From New Asia Circle, follow the brick path beside Xuesi Hall to the glass canopy',
   'station-b': 'University Station Exit B, on the interchange side',
   1: 'North colonnade facing the University Administration Building',
   3: 'North forecourt on the University Mall side',
@@ -287,7 +288,7 @@ export function entranceGuide(id) {
 }
 
 const outdoor = new Set([
-  '134', 'New Asia Amphitheatre', 'Pavilion of Harmony', 'Lions Pavilion',
+  '134', 'New Asia Amphitheatre', 'Lions Pavilion',
   'New Asia College Clock Tower', 'New Asia Water Tower', 'United College Water Tower',
   'University Swimming Pool', 'Sir Philip Haddon-Cave Sports Field',
 ]);
@@ -358,6 +359,10 @@ doors(55, 'Pond Crescent steps',
   ['55-north', 'Chung Chi Road side', 'Secondary doorway on the Chung Chi Road side. Check access', true]);
 doors(81, 'Low block · south',
   ['81-west', 'Low block · west', 'West approach to the low block']);
+doors(86, 'West · main footbridge',
+  ['86-north', 'West · north footbridge', 'Narrow footbridge near the Pavilion of Harmony. Check hostel access', true]);
+doors(89, 'Cheng Ming Link',
+  ['89-west', 'West · hillside stairs', 'Stairs from the Pavilion of Harmony to the west entrance. Check hostel access', true]);
 doors(95, 'West doorway',
   ['95-east', 'East doorway', 'East of the two south-side entrances']);
 // CUHK places the reception counters for these hall groups in PGH 4

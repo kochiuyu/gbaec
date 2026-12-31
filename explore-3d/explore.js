@@ -28,13 +28,14 @@ import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks
 import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=7';
 import { createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS } from './landmarks/na-uc-colleges.js';
 import { naGroundsBlocked } from './landmarks/na-grounds.js';
-import { naPavilionBlocked, naPavilionY } from './landmarks/na-pavilion.js';
+import { HARMONY_Y } from './landmarks/na-terrain.js';
+import { naPavilionBlocked } from './landmarks/na-pavilion.js';
 import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=9';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=28';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=10';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=29';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -469,7 +470,7 @@ const CAMPUS_WAYPOINTS = [
     help: 'Look across the reflecting pool towards Tolo Harbour.',
     scene: 'route', t: .7, campus: true, scenic: true,
     // Stay west of Chih Hsing Hall. Its north wing rises above the pool.
-    orbit: { pos: [-43.45,75,-496.7], look: [-41.5,64.2,-506.6], fov: 45 },
+    orbit: { pos: [-43.45,HARMONY_Y+10.85,-496.7], look: [-41.5,HARMONY_Y+.05,-506.6], fov: 45 },
   },
   {
     id: 'united-shaw',
@@ -1531,7 +1532,8 @@ function focusBuilding(place, query) {
     const clock = place.landmark === 'na-clock';
     setCameraPose({
       pos: clock ? [x+11,y+3,z+11] : [x+2,y+9,z+13],
-      look: [x+(clock ? 0 : 3), y-2.6, z], fov: 46,
+      // Centre the pin clear of the left-hand details card on desktop.
+      look: [x, y-2.6, z], fov: 46,
       portrait: {
         pos: clock ? [x+12,y+4,z+12] : [x+2,y+11,z+16],
         look: [x+(clock ? 0 : 2.5),y-3.5,z], fov: 54,
@@ -3076,7 +3078,7 @@ async function boot() {
   indexLandings(naUc, surfaces);
   // Look past the glass canopy and banyan from the south lip of the pool.
   const [px,pz] = surveyToScene(555.7,1522.6);
-  const eye = naPavilionY(getGroundY) + EYE;
+  const eye = HARMONY_Y + EYE;
   waypointById('harmony').walk = {
     pos: [px,eye,pz], look: [px + 5.25,eye - 1,pz - 6.04], fov: 56, onDeck: true,
   };

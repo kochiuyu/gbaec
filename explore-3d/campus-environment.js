@@ -4,6 +4,7 @@
  * Applied on top of campus.js so landmark modules can stay untouched.
  */
 import * as THREE from 'three';
+import { nearNewAsiaSteps } from './landmarks/na-steps.js';
 import { addCampusRocks, onRockFace } from './campus-rocks.js?banks=2';
 import slopeCover from './data/cuhk-slope-cover.json' with { type: 'json' };
 import { COURT_BANKS, PRACTICE_FIELDS, courtDistance, surveyToScene, sceneToSurvey, nearRingBounds, isParkingRoof, isDuplicateCampusShell } from './campus.js';
@@ -2404,6 +2405,9 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
   const cover = [];
   const bin = (x,z) => Math.round(x/5)*1024 + Math.round(z/5);
   function plantCrown(east, south, n, sizeClass, bank = false, infill = false) {
+    if (nearNewAsiaSteps(east, south)) return;
+    if (east >= 536 && east <= 565 && (Math.abs(south-1528.6)<3 || Math.abs(south-1555)<3
+      || (Math.abs(east-558)<3 && south>1528 && south<1555))) return;
     // The aerial infill bypasses normal occupancy checks. Reserve the
     // open stage, clock apron, pool and the individually placed crowns.
     if (east > 300 && east < 650 && south > 1460 && south < 1630 && (

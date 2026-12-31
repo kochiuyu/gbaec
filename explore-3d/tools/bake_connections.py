@@ -33,6 +33,13 @@ def bake(path, output):
 
     links = []
     for way in osm.findall('way'):
+        # Re-surveyed nodes are no longer coincident with the OSM points.
+        # The hostel paths use their own walkable meshes in na-steps.js.
+        if way.get('id') == '213511172':
+            continue
+        if way.get('id') == '213510395':
+            links.append(dict(id=213510395, kind='footway', nodes=[4124, 1436, 1437, 773]))
+            continue
         tags = {t.get('k'): t.get('v') for t in way.findall('tag')}
         kind = tags.get('highway')
         if kind not in {'footway', 'path', 'steps', 'pedestrian'}:

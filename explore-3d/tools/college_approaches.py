@@ -111,7 +111,7 @@ APPROACHES = [
     (51, 'path', None, [(276.6, 2160.8)]),
     (54, 'steps', None, [(427.9, 2245.7)]),
     (79, 'path', None, [(672, 2002.6)]),
-    (88, 'path', 66.57, [(525, 1518.1)]),
+    (88, 'path', None, [(525, 1518.1)]),
     (96, 'path', None, [(167.6, 1523.5)]),
     (102, 'path', None, [(-273.1, 1314)]),
     (110, 'path', None, [(48.4, 1260.5)]),
@@ -135,7 +135,7 @@ APPROACHES = [
     (82, 'steps', 71.04, [(349.0, 1548.4)]),
     (83, 'steps', 67.90, [(381.0, 1505.25)]),
     (84, 'steps', 71.17, [(396, 1522), (400.5, 1522)]),
-    (86, 'path', None, [(563.35, 1546.7)]),
+    (86, 'path', None, [(565.35, 1555.28)]),
     (90, 'steps', None, [(644.5, 1570.4)]),
     # United
     (91, 'steps', 70.87, [(9.7, 1636.1)]),
@@ -264,8 +264,8 @@ def architecture_doors(graph):
 
 def approaches(graph):
     for place, kind, level, points in APPROACHES:
-        # Both Architecture thresholds have custom paving in lower-campus.js.
-        if place == 155:
+        # Custom Architecture and New Asia stairs already extend to the sills.
+        if place in (86, 155):
             continue
         key = 'place-' + str(place)
         end = graph['access'][key]
