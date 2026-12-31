@@ -734,6 +734,13 @@ def verify_ground_walk(page, press, mobile):
             [2162,2163,2164,2165,2166,2167,2168,2169,2170,2171,2172,2173,2174,1745,1746,1749,1747],
             [2174,2175,2176,2177,2178,2179,2180,3237,1749], [2180,2181,2182],
           ]) follow(way.map(i => surveyToScene(...nodes[i])),.35);
+          // The Lady Shaw road clearance must leave the north landing
+          // flush with the last University Mall tread.
+          const mallEnd=surfaces.height(...surveyToScene(245.8,1753.96));
+          const spanStart=surfaces.height(...surveyToScene(245.8,1754.04),Infinity,'bridge');
+          const roofEnd=surfaces.height(...surveyToScene(245.7,1778.36),Infinity,'bridge');
+          if (!(Math.abs(spanStart-mallEnd)<.025 && Math.abs(roofEnd-49.18)<.02))
+            throw Error('Lady Shaw span levels '+[mallEnd,spanStart,roofEnd]);
           follow([59,3679,3680,3681,60,3682,3683,3684,3678]
                  .map(i => surveyToScene(...nodes[i])),.12,true);
           // Walk the centreline in both directions. The four pier
