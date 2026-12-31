@@ -3159,7 +3159,8 @@ async function boot() {
     // The ten New Asia buildings now carry their own roof equipment.
     // Old absolute levels float over the lower wings and open courts.
     const boxes = NEW_ASIA_BUILDINGS.map(site => site.surveyBox);
-    const rows = roofs[1].filter(([e,s]) => !boxes.some(([x,z,X,Z]) => e >= x && e <= X && s >= z && s <= Z));
+    const rows = roofs[1].filter(([e,s]) => !boxes.some(([x,z,X,Z]) => e >= x && e <= X && s >= z && s <= Z)
+      && !(e >= 215 && e <= 286 && s >= 1770 && s <= 1835));
     roofs[0].campusRooftops(campusRoot, rows, surveyToScene, .55);
   }
   indexLandings(naUc, surfaces);

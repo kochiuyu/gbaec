@@ -346,6 +346,9 @@ doors(43, 'North · outdoor path',
   [151, 'Institute · office building', 'Northwest steps at the Fok Ying Tung building. Contact the institute before visiting the receiving station', true]);
 doors(32, 'West · Fung King Hey side',
   ['32-east', 'East · podium steps', 'East podium steps on the Tin Ka Ping side. Check the entrance level']);
+doors(33, 'North · parking bays',
+  ['33-roof', 'R/F · University Mall bridge', 'Roof garden landing from the University Mall footbridge. Check the lift level'],
+  ['33-exit-d', 'Southeast · Exit D', 'LG1/F Exit D on the east wall, toward Engineering Bridge and the Science Centre steps']);
 doors(34, 'North · Engineering Bridge',
   ['34-east', 'East · Mong footbridge', 'East footbridge landing facing Mong Engineering']);
 doors(38, 'North · car park',
