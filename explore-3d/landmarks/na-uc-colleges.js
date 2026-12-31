@@ -233,6 +233,13 @@ export const NEW_ASIA_BUILDINGS = [
   exclusion('daisy-li-hall', NA_DAISY_LI_RING, { osmIds: [78, 208, 269], name: 'Daisy Li Hall' }),
 ];
 
+// CUHK landmark 23 occupies the bank on the east side of United Crescent.
+// Keep the clear path to its west separate from the rock pool.
+export const UNITED_CASCADE = [
+  [63.48,1595.6], [64.1,1593.8], [69.3,1592.8], [71.2,1595.2],
+  [71.2,1600.8], [69.3,1602.4], [64.1,1602], [63.48,1600.2],
+];
+
 export const NA_UC_EXCLUSIONS = [
   ...NEW_ASIA_BUILDINGS,
   exclusion('new-asia-circular-plaza', NA_PLAZA_RING, {
@@ -245,7 +252,9 @@ export const NA_UC_EXCLUSIONS = [
     name: 'Pavilion of Harmony', radius: 14,
   }),
   ...UNITED_SITES.map(({ id, ring, osmIds, name, blocksWalks }) => exclusion(id, ring, { osmIds, name, blocksWalks })),
-  exclusion('united-water-tower', ringBox(70.5, 1585.5, 84.5, 1597.5), {
+  exclusion('united-water-tower', [
+    [75.65,1587.27], [82.19,1587.35], [82.09,1595.27], [75.54,1595.18],
+  ], {
     osmIds: [169], name: 'United College Water Tower', radius: 8,
   }),
   exclusion('united-college-plaza', UC_PLAZA, {
@@ -417,8 +426,8 @@ function makePalette(THREE) {
     rawTower: mat(THREE, 0xcfc6b4, { roughness: 0.78 }),
     rawTowerLite: mat(THREE, 0xddd4c4, { roughness: 0.72 }),
     rawTowerDark: mat(THREE, 0x9e9688, { roughness: 0.84 }),
-    ladyTower: mat(THREE, 0xc4beb4, { roughness: 0.88 }),
-    ladyTowerBand: mat(THREE, 0xb5afa5, { roughness: 0.9 }),
+    ladyTower: mat(THREE, 0xb9b6ae, { roughness: 0.88 }),
+    ladyTowerBand: mat(THREE, 0x918e88, { roughness: 0.9 }),
     recessedGlass: glass(THREE, 0x304d5b, 1),
     timber: mat(THREE, 0x3d2a1c, { roughness: 0.68 }),
     pine: mat(THREE, 0x1f4a2c, { roughness: 0.88 }),
@@ -432,13 +441,7 @@ function makePalette(THREE) {
     }),
     limestone: mat(THREE, 0xe4d8c4, { roughness: 0.62 }),
     cypress: mat(THREE, 0x1a3d28, { roughness: 0.86 }),
-    cascade: new THREE.MeshStandardMaterial({
-      color: 0x4aa8b8,
-      roughness: 0.08,
-      metalness: 0.28,
-      transparent: true,
-      opacity: 0.82,
-    }),
+    cascade: mat(THREE, 0x586e51, { roughness: 0.18, metalness: 0.12 }),
     bronze: mat(THREE, 0x8b6746, { roughness: 0.42, metalness: 0.38 }),
     plaque: mat(THREE, 0xd8c48a, { roughness: 0.4, metalness: 0.28 }),
     metal: mat(THREE, 0xc5c0b4, { roughness: 0.38, metalness: 0.42 }),
@@ -642,49 +645,168 @@ function hideLegacyCollegeHeroes(root) {
   }, 120);
 }
 
-function buildUnitedWaterTower(THREE, mats, getGroundY) {
+// LandsD 7-NE-17C-17, B391893127401063A0. Work in metres and mPD.
+// The tank overhangs both sides of the shaft, which has a slight skew.
+function buildUnitedWaterTower(THREE, mats) {
   const g = new THREE.Group();
   g.name = 'united-water-tower';
-  placeAt(g, 77.5, 1591.5, getGroundY);
-  const h = 36.4 * SCALE;
+  const [x,z] = surveyToScene(78.865,1591.27);
+  g.position.set(x,-DATUM_M*SCALE,z);
+  g.rotation.y = -.013;
+  g.scale.setScalar(SCALE);
+  const block = (w,h,d,m,x,y,z) => box(THREE,g,w,h,d,m,x,y,z,false);
+  const concrete = mats.ladyTower, joint = mats.ladyTowerBand;
+  // A continuous extruded elevation gives the tank its curved underside
+  // and leaves the side faces flat, as in CUHK landmark photograph 25.
+  const profile = new THREE.Shape();
+  profile.moveTo(-3.274,145);
+  profile.lineTo(-3.274,173.26);
+  profile.bezierCurveTo(-3.274,175.52,-4.66,176.22,-6.69,176.22);
+  profile.lineTo(-6.69,181.47);
+  profile.quadraticCurveTo(-5.63,181.51,-5.52,182.54);
+  profile.lineTo(4.86,182.54);
+  profile.quadraticCurveTo(4.95,181.47,6.17,181.43);
+  profile.lineTo(6.17,176.22);
+  profile.bezierCurveTo(4.32,176.22,3.274,175.45,3.274,173.26);
+  profile.lineTo(3.274,145);
+  profile.closePath();
+  const body = new THREE.ExtrudeGeometry(profile,{depth:7.91,bevelEnabled:false,curveSegments:10});
+  body.translate(0,0,-3.955);
+  addMesh(g,new THREE.Mesh(body,concrete));
 
-  // Lady Tower: weathered warm-grey concrete, with shallow horizontal formwork joints.
-  box(THREE, g, 3.35, h - 8.6, 3.85, mats.ladyTower, 0, (h - 8.6) / 2, 0);
-  for (let yy = 0.82; yy < h - 9.0; yy += 0.76) {
-    box(THREE, g, 3.41, 0.045, 3.91, mats.ladyTowerBand, 0, yy, 0, false);
+  // Narrow vertical channels in the north and south faces. The concrete
+  // between them is proud of the two dark reveals in the photograph.
+  for (const side of [-1,1]) {
+    for (const u of [-1.22,1.22]) {
+      block(.235,30,.035,mats.stoneDark,u,160,side*3.973);
+      for (let j=0;j<10;j++) block(.24,.12,.09,joint,u,149+j*2.65,side*4.01);
+    }
+    block(2.21,30,.16,concrete,0,160,side*4.02);
+    for (let i=0;i<19;i++) {
+      const y=149.3+i*1.32;
+      block(2.23,.022,.025,joint,0,y,side*4.104);
+      block(.026,.024,7.91,joint,side*3.28,y,0);
+    }
+    for (let i=0;i<5;i++) {
+      const y=176.92+i*1.01;
+      block(12.86,.033,.025,joint,-.26,y,side*3.96);
+      block(.025,.033,7.91,joint,side<0?-6.69:6.17,y,0);
+    }
   }
-  for (const sx of [-0.95, -0.48, 0, 0.48, 0.95]) {
-    box(THREE, g, 0.12, h - 9.0, 0.52, mats.rawTowerDark, sx, (h - 9.0) / 2, 1.9, false);
-    box(THREE, g, 0.12, h - 9.0, 0.52, mats.rawTowerDark, sx, (h - 9.0) / 2, -1.9, false);
+  // Recessed central roof walk, raised end covers and perimeter guard.
+  block(9.99,.04,7.5,joint,-.33,182.55,0);
+  for (const u of [-3.74,3.1]) block(3.06,.13,7.22,concrete,u,182.615,0);
+  for (const side of [-1,1]) {
+    const e=-.33+side*5.15;
+    for (const h of [183,183.47]) {
+      block(10.37,.058,.064,mats.metal,-.33,h,side*3.91);
+      block(.064,.058,7.88,mats.metal,e,h,0);
+    }
+    for (let i=0;i<=5;i++) block(.068,1,.068,mats.metal,-5.48+2.06*i,183,side*3.91);
+    for (let i=1;i<=3;i++) block(.068,1,.068,mats.metal,e,183,-3.91+1.955*i);
   }
-  const left = new THREE.Mesh(new THREE.CylinderGeometry(3.85, 1.95, 5.4, 28, 1, false, 0, Math.PI), mats.ladyTower);
-  left.rotation.z = Math.PI / 2;
-  left.position.set(-3.15, h - 6.25, 0);
-  addMesh(g, left, true);
-  const right = left.clone();
-  right.position.x = 3.15;
-  right.rotation.z = -Math.PI / 2;
-  addMesh(g, right, true);
-  box(THREE, g, 13.4, 6.25, 7.25, mats.ladyTower, 0, h - 2.85, 0);
-  // Narrow casting lifts wrap the tank without obscuring the curved shoulders.
-  for (let i = 0; i < 8; i++) {
-    box(THREE, g, 13.48, 0.055, 7.33, mats.ladyTowerBand, 0, h - 5.55 + i * 0.74, 0, false);
+  return g;
+}
+
+// The Cascade is a three-drop waterfall behind United Crescent. The
+// official photograph (CUHK landmark 23) shows a dark pool, branching
+// streams and irregular ledges. Its map pin is an approach, so fit the
+// concealed rocks to the bank between the path and the tower terrace.
+function buildUnitedCascade(THREE, mats) {
+  const g = new THREE.Group();
+  g.name = 'united-cascade';
+  const [x,z] = surveyToScene(0,1598);
+  g.position.set(x,-DATUM_M*SCALE,z);
+  g.scale.setScalar(SCALE);
+  // A single flat-shaded mesh for weathered granite, moss and shrubs.
+  const faces=[], shades=[], tint=new THREE.Color();
+  const rock=[0x706150,0x756555,0x54443d,0x887564,0x69574b,0x51453e];
+  const foliage=[0x43633a,0x385731,0x617c3d,0x628344];
+  const stone=new THREE.DodecahedronGeometry(1,0).attributes.position;
+  function lump(e,h,s,w,r,d,colors=rock) {
+    const a=e*1.71+s*37, co=Math.cos(a), si=Math.sin(a);
+    for(let i=0;i<stone.count;i++) {
+      const x=stone.getX(i)*co-stone.getZ(i)*si, z=stone.getZ(i)*co+stone.getX(i)*si;
+      const y=stone.getY(i)+.09*x-.075*z;
+      faces.push(e+w*x,h+r*y,s+d*z);
+      if(i%3===0) tint.setHex(colors[Math.floor(Math.abs(a))%colors.length])
+        .multiplyScalar(.98+.135*Math.sin(i+a));
+      shades.push(tint.r,tint.g,tint.b);
+    }
   }
-  box(THREE, g, 13.56, 0.16, 7.41, mats.concrete, 0, h + 0.19, 0, false);
-  box(THREE, g, 12.6, 0.26, 7.25, mats.rawTowerLite, 0, h + 0.22, 0, false);
-  box(THREE, g, 8.2, 0.08, 0.08, mats.metal, 0, h + 0.56, 3.05, false);
-  box(THREE, g, 8.2, 0.08, 0.08, mats.metal, 0, h + 0.56, -3.05, false);
-  for (const sx of [-3.6, -1.8, 0, 1.8, 3.6]) {
-    box(THREE, g, 0.07, 0.62, 0.07, mats.metal, sx, h + 0.38, 3.05, false);
-    box(THREE, g, 0.07, 0.62, 0.07, mats.metal, sx, h + 0.38, -3.05, false);
+  // Deeply set stones anchor the face to the terrain at each level.
+  for(let j=0;j<5;j++) {
+    for(let k=-2;k<=2;k++) {
+      lump(66.99+j*.57+.17*Math.cos(k+j),139.75+j*1.57,k*1.61,
+        1.52,1.5,1.48);
+    }
   }
-  box(THREE, g, 5.0, 0.28, 5.2, mats.stone, 0, 0.14, 0, false);
-  // Cascade terraces at the tower foot.
-  for (let i = 0; i < 10; i++) {
-    box(THREE, g, 8.2 - i * 0.22, 0.16, 1.55, mats.stone, 5.2, 0.12 + i * 0.2, 3.2 + i * 0.92, false);
-    box(THREE, g, 7.2 - i * 0.2, 0.08, 1.25, mats.cascade, 5.2, 0.24 + i * 0.2, 3.2 + i * 0.92, false);
+  for (const [e,h,s,w,r,d] of [
+    [68.72,147.05,-.76,1.29,.43,1.69], [67.61,145.21,-.31,1.52,.43,1.77],
+    [66.62,143.15,.13,1.54,.5,1.95], [66.88,142.73,1.91,1.63,.43,1.4],
+  ]) lump(e,h,s,w,r,d);
+  for(const side of [-1,1]) {
+    for(let i=0;i<6;i++) {
+      const e=64.61+i*.98, s=side*(3.1+.37*Math.cos(i)), h=139.72+Math.max(0,i-1)*1.48;
+      lump(e,h,s,.68,.79,.94);
+      lump(e-.11,h+.4,s-.37*side,.88,.81,.91,foliage);
+      lump(e-.38,h+.83,s+.07*side,.5,.49,.61,foliage);
+    }
+    for(let j=0;j<5;j++) lump(68.23+.14*j,146.92+.093*j,side*2.1+.4*Math.sin(j),.49,.56,.49,foliage);
   }
-  box(THREE, g, 8.6, 0.12, 3.0, mats.cascade, 5.2, 0.18, 2.2, false);
+  // Trailing greenery in the shaded crevices beside the upper ledges.
+  for (const [e,h,s] of [[67.77,147.31,-1.88],[66.36,145.34,-1.61],[66.39,143.5,2.5]]) {
+    for (let i=0;i<6;i++) {
+      const size=.26-i*.023;
+      lump(e-.088*i,h-.21*i,s+.11*Math.cos(i*1.7),size,.26,size*1.18,foliage);
+    }
+  }
+  // The bottom pool and a low planted rim face the pavement.
+  for(let i=0;i<22;i++) {
+    const t=2*Math.PI*i/22, e=65.78+1.95*Math.cos(t), s=3.25*Math.sin(t);
+    lump(e,139.48,s,.37,.56,.66);
+    if(i%3) lump(e+.1,139.86,s,.39,.39,.52,foliage);
+  }
+  cyl(THREE,g,1,1,.51,mats.cascade,65.78,139.43,0,30,false).scale.set(2.02,1,3.26);
+
+  // Each falling sheet starts flat on its lip and narrows as it drops.
+  const water=[], highlights=[];
+  function spill(e,h,s,run,drop,width,drift) {
+    const p=(i,k)=>{
+      const t=i/10, u=k/12-.5;
+      const thread=.021*Math.sin(38*u+3*t);
+      return [e-run*t-thread,h-drop*t*t,s+drift*t+width*u*(1-.22*t)+t*thread];
+    };
+    for(let i=0;i<10;i++) for(let k=0;k<12;k++) {
+      const a=p(i,k), b=p(i+1,k), c=p(i+1,k+1), d=p(i,k+1);
+      water.push(...a,...b,...c,...a,...c,...d);
+      // Broken highlights on the outer threads and a darker, misty tail.
+      const sheen=.88+.12*Math.sin(k*8.8+i*.33+e)+.05*Math.cos(4*i+k*2);
+      tint.setHex(k===0 || k===11 ? 0xadc5bc : 0xe3eae5)
+        .multiplyScalar(sheen*(1-.35*Math.pow(i/9,3)));
+      for(let j=0;j<6;j++) highlights.push(tint.r,tint.g,tint.b);
+    }
+    for(let j=0;j<8;j++) {
+      const size=.12+.058*Math.cos(j*4.6);
+      lump(e-run+.11*Math.sin(5*j),h-drop+.13,s+drift*1.02+width*(j/7-.5),
+        drop>3 ? size*2.2 : size,size*.73,size*1.45,[0xe5f2ec,0xb8d5cf]);
+    }
+  }
+  spill(68.4,147.49,-.91,1.43,1.99,.66,.04);
+  spill(68.4,147.46,-.09,1.42,1.94,.26,.29);
+  spill(67.19,145.68,-.29,1.32,2.18,1.33,.39);
+  spill(67.27,145.66,.79,1.22,2.31,.17,.23);
+  spill(66.09,143.61,.98,1.24,4.05,1.04,.38);
+  spill(66.18,143.65,-1.15,1.14,4.1,.24,-.22);
+  for(const [positions,colors,flow] of [[faces,shades,false],[water,highlights,true]]) {
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geometry.computeVertexNormals();
+    const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness: flow ? .28 : .9,
+      side: flow ? THREE.DoubleSide : THREE.FrontSide});
+    addMesh(g,new THREE.Mesh(geometry,material),!flow);
+  }
   return g;
 }
 
@@ -1530,7 +1652,7 @@ function buildUnitedLandscape(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'united-college-landscape';
   const beds = [
-    [8, 1608, 16, 8], [58, 1588, 14, 10], [78, 1548, 12, 8],
+    [8, 1608, 16, 8], [78, 1548, 12, 8],
     [20, 1644, 18, 6], [150, 1548, 10, 12],
   ];
   for (const [e, s, wM, dM] of beds) {
@@ -1570,7 +1692,7 @@ export function createNaUcLandmarks(THREE, helpers = {}) {
   root.add(buildMeiYunTang(THREE, mats, getGroundY));
   root.add(buildStaffStudentCentre(THREE, mats, getGroundY));
   root.add(buildNewAsiaHostels(THREE, mats, getGroundY));
-  root.add(buildUnitedWaterTower(THREE, mats, getGroundY));
+  root.add(buildUnitedWaterTower(THREE, mats), buildUnitedCascade(THREE, mats));
   for (const site of UNITED_SITES) root.add(buildUnitedSite(THREE, mats, getGroundY, site));
   // Si Yuan occupies LG of T.C. Cheng. The south court is open,
   // with trees beyond the through path to the lecture theatres.

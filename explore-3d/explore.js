@@ -26,7 +26,7 @@ import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside } from './landmarks/chung-chi-academic.js';
 import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=8';
-import { createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS, humanitiesBlocked, humanitiesRecess } from './landmarks/na-uc-colleges.js';
+import { UNITED_CASCADE, createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS, humanitiesBlocked, humanitiesRecess } from './landmarks/na-uc-colleges.js';
 import { newAsiaStepsBlocked } from './landmarks/na-steps.js';
 import { centreBlocked } from './landmarks/na-centre.js';
 import { southStepsBlocked } from './landmarks/na-south.js';
@@ -38,8 +38,8 @@ import { createShawWestLandmarks } from './landmarks/shaw-west.js';
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=13';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=33';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=14';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=34';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -477,6 +477,15 @@ const CAMPUS_WAYPOINTS = [
     orbit: { pos: [-43.45,HARMONY_Y+10.85,-496.7], look: [-41.5,HARMONY_Y+.05,-506.6], fov: 45 },
   },
   {
+    id: 'united-road',
+    kicker: 'Campus',
+    title: 'United Road',
+    help: 'The shuttle stop, hillside walk and steps above Central Avenue.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-233.75,125,-449.4], look: [-296.45,69.4,-448.3], fov: 49 },
+    walk: { pos: [-293.7,70.8,-434.11], look: [-303,70.65,-433.4], fov: 66, onDeck: true },
+  },
+  {
     id: 'united-shaw',
     kicker: 'Campus',
     title: 'United & Shaw Colleges',
@@ -652,8 +661,10 @@ const [humanitiesX,humanitiesZ] = surveyToScene(375,1499);
 // These private drives pass under a low solar canopy and a podium.
 // Keep a 1.62 m eye in the same survey scale as their clearances.
 const [driveX,driveZ] = surveyToScene(381,2712);
+const [unitedX,unitedZ] = surveyToScene(99,1625);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
+    Math.max(Math.abs(x-unitedX)-39, Math.abs(z-unitedZ)-29),
     Math.max(Math.abs(x-centreX)-13, Math.abs(z-centreZ)-11),
     Math.max(Math.abs(x-humanitiesX)-37, Math.abs(z-humanitiesZ)-12));
   if (margin < 8) return EYE*(.55+.45*THREE.MathUtils.smoothstep(margin,0,8));
@@ -1279,7 +1290,7 @@ function campusJumpId(id) {
     mmw: 'science-eng',
     harmony: 'harmony',
     'new-asia-water-tower': 'new-asia',
-    'united-water-tower': 'united-shaw',
+    'united-water-tower': 'united-road',
     chungchi: 'chungchi',
     colleges: 'new-asia',
     shaw: 'united-shaw',
@@ -2996,7 +3007,7 @@ async function boot() {
   const buildingWall = makeBuildingClearance([
     ...campusRoot.userData.solidFootprints,
     ...campusRoads.userData.parkingColumns,
-    ...RED_BRIDGE_WALLS,
+    UNITED_CASCADE, ...RED_BRIDGE_WALLS,
     ...pierFootprints,
     YIA_WEST_BASE, ARCHITECTURE_BASE, HYATT_BASE,
     ...extraClearance.filter(item => item.blocksWalks),
@@ -3252,7 +3263,13 @@ async function boot() {
     runtime.route.getObjectByName('University Station'));
   const walls = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot, campusRailway.footbridge],
     new Set(runtime.route.userData.interchange.vehicles), surfaces.terrain);
+  // The exposed walk is narrow. Bound the actual rail and seats while
+  // leaving the stair opening and the aisle in front of the benches clear.
+  const unitedBarriers = makeBuildingClearance([
+    ...campusRoads.userData.crestBarriers, ...(campusRoads.userData.stopBarriers || []),
+  ]);
   nearWall = (x,z,feet,eye) => walls(x,z,feet,eye) || art.blocks(x,z,feet)
+    || (Math.abs(x-unitedX)<35 && Math.abs(z-unitedZ)<28 && unitedBarriers(...sceneToSurvey(x,z),.12))
     || centreBlocked(...sceneToSurvey(x,z),feet) || humanitiesBlocked(...sceneToSurvey(x,z),feet);
 
   // Wave 12 Pass 3: all eight static outdoor layers share the route-only

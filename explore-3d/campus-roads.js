@@ -3471,7 +3471,6 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
       || (opts.way === POND_THROUGH && side > 0 && f.s < 2231)
       || (opts.way === CENTRAL_AVENUE_EAST && side > 0 && Math.abs(f.s - 1743) < 4)
       || (opts.way === UPPER_AVENUE && side < 0 && Math.abs(f.e - 109) < 2.5)
-      || (opts.way === UNITED_ROAD && side > 0 && Math.abs(f.e - 64) < 3)
       // The Mong Man Wai approach drops under the University Avenue kerb.
       || (side < 0 && (opts.way === UPPER_AVENUE || opts.way === UNIVERSITY_APPROACH)
         && hypot2(f.e, f.s, 358.7, 1849.7) < 5);
@@ -3481,6 +3480,11 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
       || (opts.way === CHAPEL_ROAD && side > 0 && f.e > 294);
     if (stairs || crossing || customRoadEdge(f, side) || blocks(opts.inBranch, curb + walk + verge, .4)) open.add(f);
     let width = curb + walk + verge;
+    if (opts.way === UNITED_ROAD && side > 0 && f.e > 65 && f.e < 110) {
+      // The waiting area sits behind the through pavement at UC Down.
+      width += 2.5 * Math.min(1, (f.e-65)/13, (110-f.e)/13);
+      paved.add(f);
+    }
     if (opts.way === NEW_ASIA_NORTH && side > 0 && f.s < 1499 && f.e > 311 && f.e < 427) {
       // Carry the south pavement out to the Humanities door landings.
       width += .35 * Math.min(1, (f.e - 311) / 5, (427 - f.e) / 6);
@@ -4185,6 +4189,8 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       if (gap < .35) return .024;
       if (gap < 1) return (full+.024)/2;
     }
+    if (opts.way === UNITED_CRESCENT && frame.s > 1624) return .03;
+    if (opts.way === UNITED_ROAD && offset < 0 && Math.abs(frame.e-59)<9) return .03;
     if (opts.way === '214589614' && offset > 0 && Math.abs(frame.e-304.3)<7) return .035;
     if (opts.way === NEW_ASIA_NORTH && frame.s < 1503 && frame.e > 310 && frame.e < 447) return .15 * SCALE;
     // The Area 39 forecourt meets the west side of the loop at deck
@@ -4198,12 +4204,21 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   }
   const paint = opts.inBranch && !opts.circle && !opts.stationRoad && (opts.markings || opts.oneWayEdge) && markingRuns(frames, half, opts.inBranch);
   if (paint) {
-    if (!opts.oneWayEdge) for (const run of paint.centre) emitCentreDashes(buffers.white, run, deckOf, half, .065);
+    const united = opts.way === UNITED_ROAD;
+    const atStop = f => f.e >= 0 && f.e <= 126;
+    if (!opts.oneWayEdge) for (const run of paint.centre) {
+      if (united) {
+        for (const part of contiguousRuns(run, atStop)) emitCentreDashes(buffers.white, part, deckOf, half, .065);
+        for (const part of contiguousRuns(run, f => !atStop(f))) unitedStopPaint(buffers, part, deckOf, half);
+      } else emitCentreDashes(buffers.white, run, deckOf, half, .065);
+    }
     for (const side of [-1, 1]) {
       if (opts.oneWayEdge && side > 0) continue;
       for (const run of paint.sides[side < 0 ? 0 : 1]) {
         if (opts.divided) emitEdgeLines(buffers.white, run, half, deckOf, [side]);
-        else emitDoubleYellow(buffers.yellow, run, half, deckOf, [side]);
+        else if (united) {
+          for (const part of contiguousRuns(run, atStop)) emitDoubleYellow(buffers.yellow, part, half, deckOf, [side]);
+        } else emitDoubleYellow(buffers.yellow, run, half, deckOf, [side]);
       }
     }
   }
@@ -4223,6 +4238,15 @@ function buildRoad(buffers, frames, getGroundY, opts) {
         const lip = f => deckOf(f) + kerbHeight(f, edge(f), .11);
         const outside = f => deckOf(f) + kerbHeight(f, outer(f), .11);
         const vergeY = f => deckOf(f) + .04;
+        // Carry the two pavements up to the cross street. The normal
+        // branch cut leaves a gap at each corner of United Crescent.
+        // Recess these short returns beneath the overlapping asphalt.
+        if ((opts.way === UNITED_ROAD && side < 0) || opts.way === UNITED_CRESCENT) {
+          const main = opts.way === UNITED_ROAD;
+          const mouth = run.filter(f => main ? f.e >= 51 && f.e <= 67 : f.s > (side < 0 ? 1625 : 1635));
+          const apron = f => deckOf(f) - (main ? .02 : .018 + .09 * Math.max(0, Math.min(1,(f.s-1639)/3)));
+          emitStrip(buffers.walk,mouth,side * half,outer,apron,apron,0,1);
+        }
         // The skew service entrance interrupts the northern footway.
         // Extend the apron from the road edge to the back of the walk,
         // between the actual cut ends. Leave the driveway free of kerbs.
@@ -4240,6 +4264,10 @@ function buildRoad(buffers, frames, getGroundY, opts) {
           emitWall(buffers.curb, part, edge, lip, deckOf, side < 0 ? 0 : 1);
           if (width) emitStrip(buffers.walk, part, edge, outer, lip, outside, 0, 1,
             (a, b) => widths.get(a) <= curbW && widths.get(b) <= curbW);
+          if (opts.way === UNITED_ROAD && side > 0) {
+            const stop = part.filter(f => f.e >= 66 && f.e <= 109);
+            emitStrip(buffers.stopPaving, stop, edge, outer, lip, outside, 0, 1);
+          }
           if (vergeW) emitStrip(buffers.verge, part, outer, verge, vergeY, vergeY, 0, 1,
             (a, b) => outer(a) === verge(a) && outer(b) === verge(b));
           emitWall(buffers.skirt, part, outer, outside, f =>
@@ -4363,6 +4391,25 @@ function paintStrip(buf, a, b, ya, yb, half, start, end, offset, width) {
     return buf.vert(x, lerp(ya, yb, rise) + 0.018, z, side, along);
   };
   buf.quad(vertex(start, -1), vertex(start, 1), vertex(end, 1), vertex(end, -1));
+}
+
+// Transverse yellow bars on the south lane, in three runs separated
+// by the junction and the bus stop. Clip each stripe to the curved deck.
+function unitedStopPaint(buffers, run, deckOf, half) {
+  const bars = [1.9,4.9,7.9,10.9,13.9,16.9,19.9,22.9,25.7,28.6,31.5,34.5,37.6,40.6,43.6,
+    79,82,85,88,91,102.5,105.5,108.5,111.5,114.5,117.5];
+  for (let i=1; i<run.length; i++) {
+    const a=run[i-1], b=run[i];
+    if (a.crossing || b.crossing || b.e<=a.e) continue;
+    const line = (buf,start,end,offset,width) => paintStrip(buf,a,b,deckOf(a),deckOf(b),half,start,end,offset,width);
+    line(buffers.white,a.dist,b.dist,0,.055);
+    for (const e of bars) {
+      if (e<a.e-.24 || e>b.e+.24) continue;
+      const d=lerp(a.dist,b.dist,(e-a.e)/(b.e-a.e));
+      const start=Math.max(a.dist,d-.12), end=Math.min(b.dist,d+.12);
+      if (end>start) line(buffers.yellow,start,end,half/2,half/2-.13);
+    }
+  }
 }
 
 function emitCentreDashes(buf, frames, deckOf, half, halfWidth, pattern) {
@@ -4496,7 +4543,12 @@ function fitShelters(routes, sections, lines) {
 function boardingShelter(group, {half}, samples, {id, side, start, end, bays, style}) {
   const g = new THREE.Group();
   g.name = 'shuttle-stop-' + id;
-  const metal = style === 'metal';
+  // UC Down has a deeper paved forecourt with the canopy set back
+  // from the kerb. The roof is at 141.5 mPD in the surface model.
+  const united = id === 'united';
+  if (united) group.userData.stopBarriers = [];
+  const metal = style === 'metal' || united;
+  const setback = united ? 1.74 : 0;
   const peaked = style === 'peaked';
   const depth = metal || peaked ? 1.62 : 1.38;
   const frame = new THREE.MeshStandardMaterial({color: metal ? 0xebece5 : 0xa7b4bb});
@@ -4509,6 +4561,12 @@ function boardingShelter(group, {half}, samples, {id, side, start, end, bays, st
     mesh.position.set(x,y,z);
     mesh.rotation.set(0,yaw,slope,'YXZ');
     g.add(mesh);
+    if (united && ['post','bench','pole','upright','case'].includes(name)) {
+      group.userData.stopBarriers.push([[-1,-1],[-1,1],[1,1],[1,-1]].map(([a,b]) => {
+        const pt = new THREE.Vector3(a*w/2,0,b*d/2).applyQuaternion(mesh.quaternion);
+        return sceneToSurvey(x+pt.x,z+pt.z);
+      }));
+    }
   }
   // Open front with cantilever rafters. Keep uprights at the back of
   // the footway so boarding and through movement share a clear strip.
@@ -4520,7 +4578,7 @@ function boardingShelter(group, {half}, samples, {id, side, start, end, bays, st
     const t = i ? (dist-a.frame.dist)/(b.frame.dist-a.frame.dist) : 0;
     const nx = lerp(a.frame.nx,b.frame.nx,t), nz = lerp(a.frame.nz,b.frame.nz,t);
     const base = lerp(a.h.deck,b.h.deck,t);
-    const offset = side * (half + .12 + depth/2);
+    const offset = side * (half + .12 + depth/2 + setback);
     const x = lerp(a.frame.x,b.frame.x,t) + nx*offset;
     const z = lerp(a.frame.z,b.frame.z,t) + nz*offset;
     anchors.push({x,z,base,nx,nz});
@@ -4531,7 +4589,8 @@ function boardingShelter(group, {half}, samples, {id, side, start, end, bays, st
   const back = side * ((metal ? 1.58 : 1.025) - .12 - depth/2);
   let prev;
   for (const [j,{x,z,base,nx,nz}] of anchors.entries()) {
-    const y = Math.abs(pitch) < .55 ? high : anchors[0].base + pitch*j/bays;
+    const y = united ? (141.5-12)*SCALE - 2.05
+      : Math.abs(pitch) < .55 ? high : anchors[0].base + pitch*j/bays;
     const yaw = Math.atan2(nx,nz);
     box('post',frame,.085,y+2-base,.085,x+nx*back,(base+y+2)/2,z+nz*back,yaw);
     box('rafter',frame,.075,.09,depth,x,y+1.985,z,yaw);
@@ -4552,6 +4611,19 @@ function boardingShelter(group, {half}, samples, {id, side, start, end, bays, st
         box('roof',roof,length+.035,.065,depth,mid,h,mz,angle,slope);
       }
       if (metal) {
+        if (united) {
+          const seat = (base + prev.base)/2 + .36;
+          const at = (along, across) => [mid+along*Math.cos(angle)+across*Math.sin(angle),
+            mz-along*Math.sin(angle)+across*Math.cos(angle)];
+          for (const d of [0,.1,.2]) {
+            const [u,v] = at(0,d);
+            box('bench',frame,length-.34,.04,.087,u,seat,v,angle);
+          }
+          for (const side of [-1,1]) {
+            const [u,v] = at(side*length*.31,.1);
+            box('leg',frame,.055,.36,.13,u,seat-.18,v,angle);
+          }
+        }
         // Standing seams and a continuous stringer under the railway-side eave.
         for (let rib = -3; rib <= 3; ++rib) {
           const edge = rib * depth / 8;
@@ -4566,7 +4638,25 @@ function boardingShelter(group, {half}, samples, {id, side, start, end, bays, st
           h-.035,mz+edge*Math.cos(angle),angle,slope);
       }
     }
-    prev = {x,y,z};
+    prev = {x,y,z,base};
+  }
+  if (united) {
+    // Paired notice cases and purple pole beyond the eastern eave.
+    // Keep the approaches to the bench open on the road side.
+    const paper = new THREE.MeshStandardMaterial({color:0xf8f8ed});
+    const purple = new THREE.MeshStandardMaterial({color:0x622866});
+    const leg = (e,s,w,h,d,y,mat,name) => {
+      const [x,z] = surveyToScene(e,s);
+      box(name,mat,w,h,d,x,(138.8-12)*SCALE+y,z,0);
+    };
+    for (const e of [92,93.3,94.6]) leg(e,1652,.048,1.28,.048,.6,frame,'upright');
+    for (const e of [92.65,93.95]) {
+      leg(e,1652,.69,.67,.06,.87,frame,'case');
+      leg(e,1651.94,.62,.59,.015,.87,paper,'board');
+    }
+    leg(98,1649.9,.045,1.56,.045,.74,purple,'pole');
+    leg(98,1649.9,.31,.59,.056,1.27,purple,'flag');
+    leg(98,1649.845,.26,.41,.012,1.23,paper,'timetable');
   }
   group.add(g);
 }
@@ -5550,6 +5640,7 @@ export function* createCampusRoadsSteps(THREE, options) {
     columns: [],
     asphalt: new MeshBuf(),
     walk: new MeshBuf(),
+    stopPaving: new MeshBuf(),
     curb: new MeshBuf(),
     skirt: new MeshBuf(),
     retain: new MeshBuf(),
@@ -5767,6 +5858,9 @@ export function* createCampusRoadsSteps(THREE, options) {
     // The old simplified New Asia traces cross the pool, the eastern
     // staircase and a hostel wall. Use the fitted routes on this terrace.
     const [e,s] = line[0];
+    // United Road's outer terrace and the first switchbacks are now
+    // carried by pedestrian links 230085262 and 136991777.
+    if ((e === 64 && s === 1650) || (e === 60 && s === 1645)) continue;
     if ((e === 573 && s === 1513) || (e === 594 && s === 1512) || (e === 536 && s === 1548)) continue;
     // The college quadrangle and staff centre have surveyed levels.
     // The garden path goes beneath the walk from the amphitheatre.
@@ -6186,6 +6280,11 @@ export function* createCampusRoadsSteps(THREE, options) {
   addMesh(group, buffers.asphalt, mats.asphalt, 'campus-roads');
   addMesh(group, buffers.path, mats.walk, 'campus-footpaths');
   addMesh(group, buffers.walk, mats.walk, 'campus-sidewalks');
+  // Tint just the boarding strip, sharing the walkable mesh's triangles.
+  addMesh(group, buffers.stopPaving, new THREE.MeshStandardMaterial({
+    map: walkTex, color: 0xd0917c, side: THREE.DoubleSide, roughness: .91,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  }), 'united-stop-paving');
   addMesh(group, buffers.curb, mats.curb, 'campus-curbs');
   addMesh(group, buffers.white, mats.white, 'campus-road-white');
   addMesh(group, buffers.yellow, mats.yellow, 'campus-road-yellow');

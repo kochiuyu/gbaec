@@ -111,6 +111,34 @@ def verify_ground_walk(page, press, mobile):
           const { RED_BRIDGE_PATHS } = await import('./red-bridge.js');
           const {offset}=await import('./ma-on-shan.js');
           const project = line => line.map(([e,s]) => surveyToScene(e,s));
+          // Both kerbs, the service entrance and the through route behind
+          // UC Down. A height discontinuity can occur on just one side.
+          const unitedRoad = [[46,1647],[60.1,1644.8],[79.1,1643.5],[92.6,1643.2],[104,1643.3],
+            [115.7,1643.2],[123.4,1641.6],[130.5,1636.5],[141,1627.1],[151.4,1617.9],[157.3,1614.4],[164,1611.6]];
+          const crescent = [[60.1,1644.8],[57.3,1630.3],[57.3,1614],[57.2,1589],[57.2,1575]];
+          for (const road of [unitedRoad, crescent]) {
+            follow(project(road),.15,true);
+            for (const d of [-4.8,-4.35,4.35,4.8]) follow(project(offset(road,d)),.15);
+          }
+          follow(project([[78,1650.5],[94,1650.4]]),.1);
+          for (const [e,s] of [[98,1649.9],[93.3,1652],[105,1668.62]]) {
+            const [x,z] = surveyToScene(e,s), feet=surfaces.height(x,z);
+            if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('United barrier missing at '+[e,s]);
+          }
+          if (walkEye(...surveyToScene(85,1651.5)) > 1.63*.55) throw Error('UC Down eye height');
+          // LandsD 150007428 stays on the crest. Only the stair fork
+          // descends the rock cutting. Also check the path past the Cascade.
+          for (const id of [230085262,136991777,746662482]) {
+            const line=links.find(link=>link.id===id).nodes.map(n=>nodes[n]);
+            for (const d of [-.6,0,.6]) follow(project(offset(line,d)),.15);
+          }
+          for (const [e,s,level] of [[63.9,1650.2,138.2],[105,1667.8,138.5],[138,1659.55,138.65]]) {
+            const [x,z] = surveyToScene(e,s);
+            const y = surfaces.height(x,z);
+            if (Math.abs(y/.55+12-level)>.25 || y-surfaces.terrain(x,z)>.25)
+              throw Error('Unsupported United terrace at '+[e,s,y]);
+          }
+
           for (const line of RED_BRIDGE_PATHS) follow(project(line),.15,true);
 
           // Both sides of the bridge must meet the fork above the stream.

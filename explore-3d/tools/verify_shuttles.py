@@ -110,6 +110,16 @@ ROAD_CHECK = """() => {
         const hit = probe.intersectObject(campusRoads.getObjectByName(name), false)[0];
         return hit && hit.point.y >= asphalt(x,z);
     }
+    // The south lane at United College has transverse bars and gaps.
+    const uc = window.sections.find(section => section.way === '33412236');
+    for (const e of [31.5,79,85,91,96,102.5,111.5,117.5]) {
+        const i = uc.frames.findIndex(f => f.e >= e);
+        const a = uc.frames[i-1], b = uc.frames[i], t = (e-a.e)/(b.e-a.e);
+        const f = Object.fromEntries(['x','z','nx','nz'].map(k => [k,a[k]+t*(b[k]-a[k])]));
+        if (!hits(f,0,'campus-road-white') || hits(f,-.9,'campus-road-yellow') ||
+            Boolean(hits(f,.9,'campus-road-yellow')) !== (e !== 96))
+            throw Error('United Road stripe at '+e);
+    }
     // Cast through every bar on the finished road, including the two
     // rows of studs where only the crossing limits are known.
     let crossings = 0, bars = 0;
@@ -161,7 +171,11 @@ ROAD_CHECK = """() => {
         }
         for (const roof of panels) {
             const {x,y,z} = roof.position;
-            if (Number.isFinite(asphalt(x,z)) || !(y - height(x,z) > 1.72))
+            // UC uses a survey-scale eye. Check the actual soffit, including
+            // the beam, at the measured roof datum on all three bays.
+            if (id === 'united' && (Math.abs(y/.55+12-141.5) > .02 || y-.23-height(x,z) < 2*.55))
+                throw Error('United roof datum or soffit clearance');
+            if (Number.isFinite(asphalt(x,z)) || !(y - height(x,z) > (id === 'united' ? 2.4*.55 : 1.72)))
                 throw Error('Roof clearance ' + [id,x,z,y,height(x,z)]);
         }
     }
