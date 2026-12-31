@@ -67,6 +67,57 @@ Campus transit and route planning retain their existing boundaries.
 
 ## Local survey files
 
+### United Road and the terrace above Central Avenue
+
+The [United Road
+aerial](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856934/457250.png)
+shows the shelter on the south side of the road and yellow transverse markings in the
+carriageway. The [aerial over the rock
+face](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856935/457251.png)
+shows the path running just inside the crest. The [Lands Department 3D Pedestrian
+Network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0/query?geometry=839074,831145,839302,831300&geometryType=esriGeometryEnvelope&outFields=*&returnZ=true&f=json)
+identifies the upper path as 150007428. At E63 S1653.5, a separate route descends towards
+Central Avenue. Its stair sections are 150007548, 150006849 and 150006895, with footways
+150006802 and 150006774 in between. The linework identifies the routes. Trees hide the
+individual treads and much of the railing.
+
+The CEDD 2020 bare-earth sheets
+[7-NE-17C](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE17C%28e839n831%2Ce839n831%29.zip)
+and
+[7-NE-22A](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22A%28e839n830%2Ce839n831%29.zip)
+show the path on a shallow terrace, rising from about 138.2 to 139.4 mPD. Along E105 the road
+is at 138.8 mPD, the path at 138.5 and Central Avenue at 101.5. The steepest drop is beyond
+the path. The [surface
+model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE17C%28e839n831%2Ce839n831%29.zip)
+places the shelter roof near 141.5 mPD above ground near 138.7 mPD. Its exact clear height and
+support spacing are uncertain.
+
+Use `?view=united-road` to compare the bend and choose Ground view to start beside the shuttle
+stop. E and S are metres east and south of 839111.90 E, 832867.42 N in the Hong Kong 1980
+grid. The model samples the CEDD sheets at 5 m intervals in `united-road-terrain.json`, taking
+the median within a metre of each location. The two-metre terrain mesh follows the road, crest
+and landings between samples. The patch blends into the existing lower road and the
+continuation towards Bethlehem Hall. At E105 the model still places Central Avenue around 115
+mPD, about 14 m above the surveyed road. The lower stair tie-in and the simulated total drop
+remain approximate.
+
+The first five modelled flights have 14, 9, 15, 14 and 24 risers based on the surveyed drops
+and a nominal 160 mm rise. The first 3.4 m are a shared landing. The [downhill stop
+photo](https://www.google.com/maps/@22.420349,114.2053565,0a,73.7y,165h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0ZXQ8AE!2e10)
+shows the open shelter, paving, notice cases, purple pole and pale three-bar guard. The 1.1 m
+guard height, post spacing and furniture positions are estimates. The tree groups use the
+aerial extent and local surface heights. Individual crowns are illustrative.
+
+For [the Lady
+Tower](https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/25.jpg), the
+[Lands Department 3D Visualisation
+Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261) tile
+7-NE-17C-17, object B391893127401063A0, places the tank at E78.865 S1591.27 with an upper
+width of about 12.86 m, depth of 7.91 m and parapet at 182.54 mPD. CUHK's [Cascade
+photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/23.jpg) shows a
+three-drop fall among rocks. Its basin and ledges on the wooded side facing United Crescent
+are estimates. Imagery and survey data © Government of the Hong Kong SAR.
+
 ### Woodland
 
 [prepare_woodland.py](../tools/prepare_woodland.py) samples Lands Department

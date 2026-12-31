@@ -2393,6 +2393,26 @@ export function finishCampusEnvironment(campusRoot, data) {
   blendCampusHillsideApron(campusRoot, data);
 }
 
+// United Road. Crown centres and spread approximate the clusters in the
+// LandsD aerial. The fourth column is a target canopy top in mPD, based on
+// local CEDD 7-NE-17C surface returns. Keep the open strip along the bend,
+// the Cascade, the shuttle apron and the path above the rock face clear.
+const UNITED_GROVES = [
+  [75,1602,3.4,156], [82,1601,3.5,156], [88,1598,3.5,153], [96,1598,2.8,153], [102,1599,2.4,154],
+  [109,1598,3.5,161], [116,1599,3.7,162], [124,1598,3.4,159], [131,1601,3.6,161], [136,1598,3,154],
+  [69,1607,3,157], [76,1608,4.1,157], [83,1607,3.2,153], [90,1605,4.1,155], [98,1605,3.8,156],
+  [105,1607,4.1,160], [113,1604,4.2,159], [120,1605,3.5,157], [126,1607,3.9,154], [134,1606,4.1,160],
+  [68,1613,3.5,157], [74,1615,3.5,156], [80,1612,3.5,154], [87,1613,3.2,154], [94,1611,3.3,155],
+  [99,1614,3.7,157], [107,1614,3.5,158], [114,1612,3.4,162], [120,1611,3.9,156], [127,1613,3.5,158], [133,1614,4.1,160],
+  [68,1621,3.7,155], [76,1622,4.1,155], [82,1619,3.7,155], [89,1620,3.3,160], [95,1620,3.1,155],
+  [102,1621,3.3,157], [109,1621,3.3,159], [115,1619,2.9,159], [123,1619,4,157], [131,1620,4.1,159],
+  [73,1629,3.8,153], [79,1627,3.6,158], [85,1626,3.9,157], [93,1627,3.7,158], [100,1626,2.8,155],
+  [106,1628,3.4,156], [112,1626,2.8,162], [119,1625,4.2,158], [125,1624,3.8,154],
+  [68,1633,3.4,152], [75,1634,3.1,152], [82,1634,3.2,151], [114,1631,2.4,153],
+  [64.7,1662.5,1.6,147], [72,1658,1.7,140], [84,1658.5,3.3,147], [93,1658,2.9,144], [100,1662,2.5,145],
+  [105,1662,2.7,144], [114.5,1659,2.5,143], [121,1652,3,145], [125,1651,2.6,144], [133,1652,3,142], [139.5,1665,2.4,142], [145,1659,2.6,143],
+];
+
 function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodland) {
   const terrain = data.terrain;
   const occ = makeOccupancy(data);
@@ -2405,7 +2425,11 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
   const occupied = new Set();
   const cover = [];
   const bin = (x,z) => Math.round(x/5)*1024 + Math.round(z/5);
-  function plantCrown(east, south, n, sizeClass, bank = false, infill = false) {
+  function plantCrown(east, south, n, sizeClass, bank = false, infill = false, site = null) {
+    // Both the procedural canopy and the aerial infill used to obscure
+    // the tower, stair landings and upper walk. Replace just this bank.
+    if (!site && east >= 43 && east <= 151 && south >= 1581 && south <= 1674 &&
+        (east >= 52 || south >= 1640)) return;
     // Precomputed hillside crowns bypass onRoad. Keep their bases and
     // branches out of the excavated ramp and B2 loading spaces.
     if (infill && EL_FUTURO.covers(east,south,2.5 + sizeClass*1.05)) return;
@@ -2440,6 +2464,16 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     // Grow the trunk into its own crown, including on steep terrain.
     item.rise = item.shrub ? .28 : infill ? item.scale*(1.28 + .56*n) : 1.85 + item.scale*.22;
     item.depth = item.scale * (infill ? .61+.31*n : bank ? .47+.17*n : .46+.20*n);
+    if (site) {
+      const [, , radius, top] = site;
+      // On the ridge the bare-earth model nearly reaches the canopy.
+      // Use low foliage there, with trunks only on the deeper margins.
+      const height = Math.max(1.3, Math.min(11, top - (data.hero?.datumElevM ?? 12) - y / SCALE));
+      item.shrub = height < 3.4;
+      item.scale = radius * SCALE;
+      item.depth = Math.min(height * (item.shrub ? .63 : .43), radius * 1.2) * SCALE;
+      item.rise = height * SCALE - item.depth;
+    }
     // CEDD 7-NE-17C at the foot of the pavilion retaining wall measures
     // 135.3 mPD over 134.4 mPD terrain. The aerial infill had placed a
     // full tree through the harbour sightline above the reflecting pool.
@@ -2459,6 +2493,14 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     else cell.crowns.push(item);
     if (!item.shrub) cell.trunks.push(item);
     return true;
+  }
+
+  for (const site of UNITED_GROVES) {
+    const [e,s,r] = site;
+    const pad = r * 1.05 + .35;
+    if (clearBank(e,s,pad) && plantCrown(e,s,hash2(e+.5,s-.5),0,true,false,site)) {
+      cover.push([e,s,pad]);
+    }
   }
 
   const groveStep = 16.8;

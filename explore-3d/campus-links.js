@@ -10,7 +10,8 @@ const scale = 0.55;
 const mix = (a, b, t) => a + (b - a) * t;
 const scene = ([e, s]) => [(e - 636) * scale, 50 + (s - 2529) * scale];
 const dist = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
-const namedStairs = new Set([136991777, 191766973, 191770423, 230172579, 746662490]);
+const unitedFlight = 136991777, unitedCrest = 230085262;
+const namedStairs = new Set([191766973, 191770423, 230172579, 746662490]);
 // Only spans with identifiable landings. The other bridge tags include
 // sidewalks on road bridges, elevated stations and building interiors.
 const bridges = new Map([
@@ -84,7 +85,7 @@ const hillside = new Set([
   1328111904, 213510395, 523681723, 523681724, 1564297938, 1492178657,
   // Lee Woo Sing, Shaw and United College
   696387724, 696387722, 545778816, 230286882,
-  230085262, 136991777, 746662482, 136993548, 192060067,
+  unitedCrest, unitedFlight, 746662482, 136993548, 192060067,
   // New Asia and the paths beside International House
   230177369, 1442185688, 1442185689, 1442185690, 191767357,
   // Stair gap between Hui Yeung Shing and Wong Foo Yuan
@@ -348,7 +349,9 @@ function hillsideProfiles(surfaces, podiumY) {
     const steps = flight || mallFlights.has(link.id) || link.id === 1492178657;
     const spacing = steps ? .17 : waterfront.has(link.id) ? .42 : .26;
     const run = frames(way, spacing, namedStairs.has(link.id) ? .86 : flight ? .56 : .49, true);
-    const slope = span ? (flight ? .56 : .13) : link.id === 1492178657 ? .58
+    // Finish the steep Tsang Shiu Tim spur before the west pavement.
+    // Carrying its slope limit through the turn lifts the through walk.
+    const slope = link.id === 746662482 ? .44 : span ? (flight ? .56 : .13) : link.id === 1492178657 ? .58
       : mallFlights.has(link.id) ? .57 : (steps || link.id === 1310799186) ? .5 : .28;
     profiles.set(link.id, { run, slope });
     for (const p of run) {
@@ -361,6 +364,13 @@ function hillsideProfiles(surfaces, podiumY) {
         const [a,,b] = at(p, -1), [c,,d] = at(p, 1);
         p.y = Math.max(p.bed + .075, floor(p.x, p.z) + .035,
           floor(a, b) + .025, floor(c, d) + .025);
+      }
+      // The first flight opens onto the same level walk. Taper the
+      // landing along both arms to avoid a lip across the through path.
+      if (link.id === unitedCrest && !Number.isFinite(p.road)) {
+        const d = p.d / scale;
+        const outside = Math.max(0, 5.3 - d, d - 10);
+        p.y = Math.max(p.y, (138.2 - .07 * outside - 12) * scale);
       }
       // The shoreline terrain includes the seabed. Keep the walk on
       // the reclaimed bank, just below the paved promenade and cycleway.
@@ -454,6 +464,76 @@ function hillsideProfiles(surfaces, podiumY) {
   // Share the finished level with paths to individual doors.
   const levelAt = node => junctions.get(node)?.[0].y;
   return { profiles, levelAt };
+}
+
+// LandsD 150007428 follows the crest above Central Avenue. The photo
+// from the United Road stop shows three pale bars on the cutting side.
+// Leave the stair fork and both approaches open. Spacings are estimates.
+function unitedGuard(out, run, barriers) {
+  const [west] = scene([70, 0]), [east] = scene([150, 0]);
+  const points = run.filter(p => p.x >= west && p.x <= east);
+  if (points.length < 2) return;
+  const corners = points.flatMap((p, i) => p.node != null || !i || i === points.length - 1 ? [i] : []);
+  const upright = p => post(out, p, .93, p.y, p.y + 1.1 * scale, .04 * scale);
+  upright(points[0]);
+  for (let i = 1; i < corners.length; i++) {
+    const first = corners[i - 1], last = corners[i];
+    const spans = Math.ceil((points[last].d - points[first].d) / (2.4 * scale));
+    let a = points[first];
+    for (let j = 1; j <= spans; j++) {
+      const b = points[Math.round(mix(first, last, j / spans))];
+      for (const h of [.35, .71, 1.1]) strip(out, a, b, .90, .96, h * scale, .055 * scale);
+      // Share the mitred inner and outer edges with Ground view.
+      barriers.push([at(a,.90),at(b,.90),at(b,.96),at(a,.96)]
+        .map(([x,,z])=>[x/scale+636,(z-50)/scale+2529]));
+      upright(b);
+      a = b;
+    }
+  }
+}
+
+// The United Road turn is a level approach. LandsD 150007548 places its first
+// tread at E63 S1653.5. The next two legs (150006802) are a sloping walk.
+// Heights use CEDD 7-NE-17C and 7-NE-22A. Infer riser counts
+// from the drops where foliage obscures the nosings.
+function unitedSteps(run, surfaces) {
+  const corners = run.filter(p => p.node != null);
+  const levels = [138.2, 135.95, 134.47, 132.08, 129.84, 126, 125.05, 124.7]
+    .map(h => (h - 12) * scale);
+  const start = corners[0];
+  levels[0] = Math.max(levels[0], start.y);
+  const result = [{ ...start, y: levels[0], landing: true }];
+  for (let i = 1; i <= 5; i++) {
+    const a = corners[i - 1], b = corners[i];
+    const length = dist(a, b);
+    const from = levels[i - 1], to = levels[i];
+    const count = Math.round((from - to) / (.16 * scale));
+    // Only the flat ends turn with the mitres. Make the nosings and
+    // handrails square to each straight flight, even at the short dogleg.
+    const first = (i === 1 ? 3.4 : 1.15) * scale;
+    const last = length - 1.15 * scale;
+    for (let j = 0; j <= count; j++) {
+      const d = mix(first, last, j / count);
+      const x = mix(a.x, b.x, d / length), z = mix(a.z, b.z, d / length);
+      result.push({ x, z, d: a.d + d, y: mix(from, to, j / count),
+        nx: (a.z - b.z) * .56 / length, nz: (b.x - a.x) * .56 / length,
+        bed: surfaces.terrain(x, z), landing: j === count, post: j === 0 || j === count });
+    }
+    result.push({ ...b, y: to, landing: true });
+  }
+  for (const p of run.slice(run.indexOf(corners[5]) + 1)) {
+    if (p.d < corners[7].d) {
+      const i = p.d < corners[6].d ? 5 : 6;
+      const a = corners[i], b = corners[i + 1];
+      p.y = mix(levels[i], levels[i + 1], (p.d - a.d) / (b.d - a.d));
+      p.landing = true;
+    } else if (p.d < corners[8].d) {
+      // Tie back into the existing steps towards Central Avenue.
+      p.y = Math.max(p.y, mix(levels[7], corners[8].y, (p.d - corners[7].d) / (corners[8].d - corners[7].d)));
+    }
+    result.push(p);
+  }
+  return result;
 }
 
 // Profile each approach from the edge of its street (not the centre of
@@ -651,7 +731,8 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   const stairs = [], bridgesTop = [], paths = [], stone = [], metal = [], trim = [], glass = [];
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
-  const integrationCourt = [];
+  const integrationCourt = [], crestRail = [];
+  group.userData.crestBarriers = [];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
   const { profiles, levelAt } = hillsideProfiles(surfaces, podiumY);
   let mongLanding, stadiumLanding;
@@ -683,13 +764,15 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
       : fitted ? (stair ? .168 : .24) : stair ? .36 : bridge ? .34 : .85;
     let run = profile ? profile.run : frames(link, spacing, half, fitted || verge || meiYun);
     if (run.length < 2) return;
-    if (landing) gradeLakeSteps(run, surfaces, landing);
+    if (link.id === unitedFlight) run = unitedSteps(run, surfaces);
+    else if (landing) gradeLakeSteps(run, surfaces, landing);
     else if (fitted) run = fitLanding(link, run, surfaces, levelAt);
     else if (!profile) {
       const level = link.id === 136995431 ? mongLanding : link.id === 475648093 ? stadiumLanding : undefined;
       const start = link.id === 230238510 ? levelAt(link.nodes[0]) : undefined;
       grade(run, bridge, stair, surfaces, link.id, level, start);
     }
+    if (link.id === unitedCrest) unitedGuard(crestRail, run, group.userData.crestBarriers);
     if (link.id === 744824703) {
       // The Integration sits inside a circular paved court. At this end of
       // the waterfront the terrain is well below the level promenade. Join
@@ -731,7 +814,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         start = true;
         continue;
       }
-      const tread = stair || ((mallFlights.has(link.id) || link.id === 1492178657) && Math.abs(a.y - b.y) > .045);
+      const tread = (stair && !a.landing) || ((mallFlights.has(link.id) || link.id === 1492178657) && Math.abs(a.y - b.y) > .045);
       const A = tread ? { ...a, y: high } : a;
       const B = tread ? { ...b, y: high } : b;
       strip(bridge ? bridgesTop : stair ? stairs : paths, A, B, -1, 1);
@@ -749,8 +832,9 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         const plaza = (link.id === 'place-172' || link.id === 'place-Feng Yu Building')
           && a.d >= run.at(-2).d - 3.42;
         const fork = side < 0 && forks.some(p => Math.abs((a.d + b.d) / 2 - p.d) < .84);
+        if (link.id === unitedFlight && i === 1) continue;
         if ((stair || bridge || raisedWalk) && !traffic && !junction && !plaza && !fork) {
-          rail(a, b, side * .9, bridge || raisedWalk, start || a.d - last >= 1.2, i === run.length - 1);
+          rail(a, b, side * .9, bridge || raisedWalk, start || a.post || a.d - last >= 1.2, i === run.length - 1);
         }
       }
       if (start || a.d - last >= 1.2) last = a.d;
@@ -836,6 +920,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   }
   for (const [array, name, color, kind] of [
     [stairs, 'stone-treads', 0xd9c6a7, 'steps'], [bridgesTop, 'bridge-pavement', 0xe8d7b8, 'bridge'],
+    [crestRail, 'united-guard', 0xc9cece],
     [integrationCourt, 'integration-court', 0xe3dacf, 'path'],
     [paths, 'pedestrian-links', 0xd3c7b5, 'path'], [stone, 'retaining-stone', 0x998c79],
     [glass, 'landing-glass', 0x365e68], [metal, 'porch-frames', 0x415d60], [trim, 'step-edges', 0xf9e4b3],
@@ -850,7 +935,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     }));
     mesh.name = 'campus-' + name;
     mesh.receiveShadow = true;
-    mesh.castShadow = array === metal || array === stone;
+    mesh.castShadow = array === metal || array === stone || array === crestRail;
     group.add(mesh);
   }
   stats.length = Math.round(stats.length);
