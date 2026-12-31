@@ -5183,7 +5183,8 @@ function addRoadLamps(group, frames, getGroundY, lateral, stops, way) {
       if (s > 1707 && s < 1712) {
         [x,z] = e < -30 ? surveyToScene(-34.25,1717.4) : surveyToScene(-21.1,1712.5);
       } else if (e > -15 && s > 1746.6 && s < 1752.2) {
-        [x,z] = surveyToScene(-13.8,s);
+        // A planter light serves the flight. Keep tall poles off the steps.
+        continue;
       }
     }
     // Test the actual offset pole, not the centreline. Include the arm and

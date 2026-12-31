@@ -96,9 +96,14 @@ show where the rails level off and turn into the masonry. Scaling the side
 views to the fourteen leading edges gives about 0.90 m to the grip centre
 and 1.11–1.16 m to the wall top above the line through the step edges.
 Allow about 0.10 m uncertainty. The model uses 1.14 m for the coping.
-The mesh resolves the ridges near S1759.4 and S1777 but cannot resolve a
-tube. The 45 mm diameter, 90 mm centre offset from the wall, bracket spacing
-of about 1.2 m and 300 mm wall thickness are estimates.
+Aligning the [north wall](https://www.google.com/maps/@22.419266,114.2049886,0a,21.2y,65h,93t/data=!3m4!1e1!3m2!1ssK43QmrPVkI1YhTU4fjYRQ!2e0)
+and [south wall](https://www.google.com/maps/@22.4192351,114.205019,0a,21.2y,143h,87t/data=!3m4!1e1!3m2!1sU0mlEnHrtNp93czedYH8AA!2e0)
+separately to the visible step edges gives roughly 0.215 and 0.245 m of
+wall thickness. Both walls use 0.23 m. Eight supports are visible on the
+north and seven on the south. The corresponding centres agree to within
+0.05 m in the fit. The hidden eighth south support follows the north wall.
+The photo mesh resolves the walls but cannot resolve the tubes. The 45 mm
+diameter, 90 mm centre offset, fixings and return lengths are estimates.
 
 The [CEDD 2020 surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22A%28e839n830%2Ce839n831%29.zip)
 minus the terrain model gives crown heights of 10.3–13.4 m along the median.
@@ -111,12 +116,55 @@ turn into Tin Ka Ping Building beneath the canopy. The row of narrow trees
 behind the rails at S1725–1735 follows the 3–4 m crowns in the surface grid.
 Heights beyond that point include the entrance canopy and building.
 
-The [paired rails](https://www.google.com/maps/@22.4196145,114.2043548,0a,73.7y,95h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a2bLA!2e10)
-and [short flights](https://www.google.com/maps/@22.4193346,114.2043439,0a,73.7y,79h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a27WQ!2e10)
-follow the changes in level on the east walk. The 0.5 m surface grid
-cannot distinguish each tread. The six drops use an estimated 2, 4, 5, 3,
-3 and 3 risers, 0.15–0.17 m each, with a clear landing at the doorway.
-The two rail heights there, 0.69 and 0.94 m, are also approximate.
+#### Tin Ka Ping Building, east pavement
+
+The [2010 surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2010dsm/e839n831_DSM.zip)
+and the 2020 grid help separate the walking surface from overhanging
+branches. The table gives median 2020 surface levels in metres above
+Principal Datum within 0.8 m before and after each flight, sampled from
+E−12.65 to E−11.65. The 0.5 m grid cannot count individual treads.
+The counts use the pale stone bands in the Lands Department mesh and
+the street photographs, with the measured drops as a cross-check.
+
+| Flight from north, street photograph | Top (mPD) | Foot (mPD) | Modelled risers |
+| --- | ---: | ---: | ---: |
+| [S1718, behind hedge](https://www.google.com/maps/@22.4196009,114.2043545,0a,41.1y,38h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a2bbA!2e10) | 103.20 | 102.87 | 2, estimated |
+| [S1723, behind hedge](https://www.google.com/maps/@22.4195367,114.2043524,0a,41.1y,40h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a2bfA!2e10) | 102.83 | 102.10 | 4, estimated |
+| [S1732, beside trees](https://www.google.com/maps/@22.4195026,114.2043513,0a,41.1y,45h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a274QE!2e10) | 101.95 | 101.03 | 6 |
+| [S1746, south of the door](https://www.google.com/maps/@22.419398,114.204347,0a,41.1y,44h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a27yQE!2e10) | 100.85 | 100.38 | 3 |
+| [S1751, high wall](https://www.google.com/maps/@22.4193261,114.2043434,0a,41.1y,40h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a37Og!2e10) | 100.34 | 99.79 | 4 |
+| [S1753, lower crossing](https://www.google.com/maps/@22.4193146,114.2043427,0a,41.1y,40h,75t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0a37ugE!2e10) | 99.77 | 99.19 | 4 |
+
+The paired rails continue across the long landing north of the door.
+South of the door they change to a single grip above the raised wall,
+then plain coping. The wall and the planter lamps follow the step edges.
+The paired grip centres here and across the road use approximately
+0.97 and 0.74 m above the line through the upper step edges. Allow about
+0.10 m for perspective and partial views. Tube diameters and post spacing
+are model estimates.
+
+#### Lee Shau Kee Building, west pavement
+
+The [east doors](https://www.google.com/maps/@22.4197348,114.2042135,0a,21.2y,263h,87t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cXqQw!2e10)
+on path 150007261 show ten steps. The repeated edges in the textured mesh
+are about 0.267 m apart. The walking surface falls from about 105.45 mPD
+at the door to 104.15 mPD on the pavement. The pavement descends continuously
+to the [southern approach](https://www.google.com/maps/@22.4191616,114.2041672,0a,41.1y,263h,83t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cWq-wE!2e10)
+on path 150007891. The bottom flight runs into sloping brick paving.
+Its level landing near 99 mPD exposes about five steps at the north end,
+nine in the middle and thirteen at the south end. The model uses a
+0.15 m rise and 0.29 m going. This count ends at the first landing.
+
+The [wider view](https://www.google.com/maps/@22.419147,114.2041621,0a,41.1y,269h,83t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cWquwE!2e10)
+shows the stair continuing beneath the south wing, beside a lower covered
+bay. The roof obscures the interior in both the mesh and surface grid.
+A break in the visible bands suggests a landing about halfway up.
+The model approximates this stair with two groups of twelve steps,
+a 1.31 m landing and an overall rise of 3.6 m. The exact count, covered
+dimensions, doors and rail details remain uncertain. Ground view goes
+as far as the upper doors and the back of the lower bay.
+
+#### Library garden and survey limits
 
 On the [upper terrace](https://www.google.com/maps/@22.4192867,114.2050156,0a,73.7y,90h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIC4u5b9VA!2e10)
 the low clipped beds rise about 0.37–0.65 m above the adjacent path in

@@ -220,6 +220,33 @@ def verify_ground_walk(page, press, mobile):
             if (!Number.isFinite(road) || Math.abs(road/.55+12-level)>.3 || surfaces.height(x,z)-road>.1)
               throw Error('Library Boulevard road level '+[e,s,road/.55+12]);
           }
+          // Count the actual walking edges, so terrain or another path
+          // covering a lower tread cannot pass the geometry-only check.
+          function countRises(line,expected) {
+            const [[x,z],[u,v]]=project(line);
+            const n=Math.ceil(Math.hypot(u-x,v-z)/.018);
+            let last=surfaces.height(x,z), rises=0;
+            for (let i=1;i<=n;i++) {
+              const h=surfaces.height(x+(u-x)*i/n,z+(v-z)*i/n);
+              if (h-last>.055) rises++;
+              last=h;
+            }
+            if (rises!==expected) throw Error('Library steps '+[line,rises,expected]);
+            follow(project(line),.105);
+          }
+          for (const e of [-13,-12.05,-11.35])
+            countRises([[e,1755],[e,1717]],23);
+          for (const s of [1708.56,1709.4,1711.5])
+            countRises([[-34.4,s],[-42.32,s]],10);
+          // The lower edge of the wide flight intersects a sloping plaza.
+          for (const [s,count] of [[1768.17,5],[1772.17,9],[1776.17,13]])
+            countRises([[-37.4,s],[-44,s]],count);
+          follow(project([[-33.53,1764.92],[-36.6,1773.3],[-39.7,1772.9],[-44.4,1772.9]]),.105);
+          // The upper flights run under the south wing. Check both
+          // sides of the stair, the middle landing and the lower bay.
+          for (const s of [1771.84,1773.7,1776])
+            countRises([[-44.3,s],[-54.26,s]],24);
+          follow(project([[-43.8,1769.6],[-54.12,1769.6]]),.105);
           // The former Tin Ka Ping approach climbed over eight metres
           // between the carriageway and the west entrance.
           follow(project([nodes[4012],nodes[4192]]),.12);
@@ -828,7 +855,8 @@ def verify_ground_walk(page, press, mobile):
             ['Mong north', [1247,756,755,3884,3883], 33.24],
             ['Mong east', [579,3883], 27.75],
             ['Lee Shau Kee', [164,1060,3885], 62.1],
-            ['Lee east', [151,1471,3885], 51.15],
+            ['Lee east', [151,1471,3885], 51.3975],
+            ['Lee east centre', [surveyToScene(-36.6,1710.27),surveyToScene(-44.2,1710.27),3885], 51.3975],
             ['Benjamin Franklin', [1455,3239,1446], 43.6],
             ['University Station', [3361,3362], .04],
             ['Chung Chi Admin', [3252,3082,3058], 11],

@@ -2450,7 +2450,7 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     if (!site && east >= -52 && east < 43 && south >= 1666 && south <= 1687) return;
     // The west verge has its own crowns and low shrubs. A centre-only
     // road test lets older crowns spread across the narrow pavements.
-    if (east >= -46 && east <= -28 && south >= 1712 && south <= 1768) return;
+    if (east >= -46 && east <= -28 && south >= 1707 && south <= 1779) return;
     // The aerial infill predates the formal Library Boulevard gardens.
     // Apply the new paving and planter clearances here as well.
     if (infill && east >= -45 && east <= 117 && south >= 1703 && south <= 1816

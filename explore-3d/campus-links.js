@@ -3,7 +3,7 @@
 import { addLibraryCourt, libraryPaving } from './landmarks/library-court.js';
 import { addUnitedLanding } from './landmarks/united-landing.js';
 import { finishSteps } from './progressive.js';
-import { ENGINEERING_LANDING } from './bridge-levels.js';
+import { ENGINEERING_LANDING, LEE_EAST_MPD } from './bridge-levels.js';
 import graph from './data/cuhk-walks.json' with { type: 'json' };
 import data from './data/cuhk-pedestrian.json' with { type: 'json' };
 const { links } = data;
@@ -1035,10 +1035,9 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     yield;
     if (link === mongStairs || link === stadium) continue;
     if (link.id === 218318692) {
-      // Library Boulevard rises to meet Central Avenue. Fit just the
-      // west arm from the kerb to Lee Shau Kee's east corridor threshold.
-      // Node 1471 lies inside the doorway, beyond the exterior pavement.
-      emit({ ...link, approach: true, landing: 51.15,
+      // The fitted landing and ten treads replace the sloping strip
+      // between the west kerb and Lee Shau Kee's east doors.
+      if (!library) emit({ ...link, approach: true, landing: (LEE_EAST_MPD-12)*scale,
         points: [graph.nodes[151], [-42.5, 1711.54]] });
       emit({ ...link, nodes: link.nodes.slice(1) });
       continue;
