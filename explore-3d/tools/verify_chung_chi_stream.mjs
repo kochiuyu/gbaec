@@ -6,7 +6,7 @@ import { createSurfaces } from '../campus-surfaces.js';
 import { addPondWalk } from '../landmarks/pond-walk.js';
 import { terrainPatch } from '../receiving-hill.js';
 import { SCALE, sceneToSurvey, surveyToScene } from '../landmarks/survey-building.js';
-import { belowChungChiBank, chungChiValley, fitLittleBridge, nearChungChiWater } from '../landmarks/chung-chi-stream.js';
+import { addStreamDetails, belowChungChiBank, chungChiValley, fitLittleBridge, nearChungChiWater } from '../landmarks/chung-chi-stream.js';
 
 // Reproduce the 20 m parent mesh over the valley from the campus survey.
 const {east0,south0,step,cols,elev}=campus.terrain;
@@ -20,6 +20,8 @@ const group=new THREE.Group();
 const {height}=chungChiValley(THREE,group,base);
 const mesh=group.getObjectByName('chung-chi-water');
 for (const attr of Object.values(mesh.geometry.attributes)) assert(attr.array.every(Number.isFinite));
+for (let e=190;e<=390;e++) for (let s=2040;s<=2140;s++)
+  assert(Number.isFinite(height(e,s)),'Invalid dry or wet terrain at '+[e,s]);
 for (let i=0;i<=200;i++) {
   for (const [e,s] of [[190+i,2040],[190+i,2140],[190,2040+i/2],[390,2040+i/2]])
     assert(Math.abs(height(e,s)-base(e,s))<.0001,'Patch seam at '+[e,s]);
@@ -46,6 +48,18 @@ function water(e,s) {
   const [x,z]=surveyToScene(e,s);
   ray.set(new THREE.Vector3(x,60,z),new THREE.Vector3(0,-1,0));
   return ray.intersectObject(mesh)[0]?.point.y;
+}
+// Check the relative fall that is common to both LiDAR epochs, and
+// require one continuous waterline all the way under the shelter.
+const fall=(water(242,2063.5)-water(249.5,2063.8))/SCALE;
+assert(fall>1.6 && fall<2.3,'Wrong drop over the ledges');
+const pool=water(361,2110);
+for (const p of [[351.8,2117.5],[353.17,2119.32],[354.6,2118.4],[374,2125]])
+  assert(Math.abs(water(...p)-pool)<.0001,'Tilted pond at '+p);
+for (let e=292;e<300;e+=.25) {
+  const h=water(e,2108.5);
+  assert(Math.abs(h-water(e,e<293.5 ? 2109.5 : 2110.5))<.001,'Sideways drop on the shoal at '+e);
+  assert(Math.abs(h-water(e+.25,2108.5))<.1*SCALE,'Steep shoal at '+e);
 }
 // Independent LandsD centreline checks on both sides of Chung Chi Road.
 for (const run of [
@@ -77,6 +91,7 @@ for (const {d,y} of bridge) {
   const e=251.9, s=2072.5-d/SCALE;
   assert(y>height(e,s) && !belowChungChiBank(e,s,y),'Blocked Little Bridge at '+s);
 }
+assert(Math.abs((bridge[8].y-bridge[0].y)/SCALE-.84)<.13,'Southern slope differs from LandsD mesh');
 assert(bridge[10].y>Math.max(bridge[0].y,bridge.at(-1).y),'Missing arch');
 assert(!nearChungChiWater(325,2135),'Staff Club inside water buffer');
 // The roof and rails must not become walking surfaces. Check the actual
@@ -85,7 +100,29 @@ const surfaces=createSurfaces((x,z)=>{
   const [e,s]=sceneToSurvey(x,z);
   return height(e,s) ?? base(e,s);
 });
-addPondWalk(THREE,group,surfaces,[]);
+const barriers=[];
+addPondWalk(THREE,group,surfaces,barriers);
+addStreamDetails(THREE,group,surfaces,barriers);
+for (const item of group.children)
+  assert(item.geometry.attributes.position.array.every(Number.isFinite),item.name);
+const rails=barriers.filter(r=>r.every(([x,s])=>x>251 && x<253 && s>=2062.5 && s<=2072.5));
+assert.equal(rails.length,2);
+for (const r of rails) {
+  const x=(r[0][0]+r[1][0])/2;
+  assert(Math.abs(Math.abs(x-251.9)-.71)<.01,'Rail clear width');
+  // Verify the top surface of the actual tube against the walking plane.
+  const [u,v]=surveyToScene(x,2067.5);
+  ray.set(new THREE.Vector3(u,60,v),new THREE.Vector3(0,-1,0));
+  const hit=ray.intersectObject(group.getObjectByName('chung-chi-stream-details'))[0];
+  assert(Math.abs((hit.point.y-bridge[10].y)/SCALE-1.015)<.012,'Bridge guard height');
+}
+const deck=surfaces.height(...surveyToScene(353.25,2118.25),Infinity,'path');
+assert(Math.abs((deck-pool)/SCALE-.76)<.01,'Changed shelter clearance');
+// Start below the eaves to measure the north guard above the deck.
+const [frontX,frontZ]=surveyToScene(353.17+2.12*.076,2119.32-2.12*.997);
+ray.set(new THREE.Vector3(frontX,deck+1.65*SCALE,frontZ),new THREE.Vector3(0,-1,0));
+const front=ray.intersectObject(group.getObjectByName('chung-chi-pond-walk'))[0];
+assert(Math.abs((front.point.y-deck)/SCALE-1.048)<.01,'Pond guard height');
 const approach=[[377.39,2146.01],[378.34,2136.3],[359.56,2132.33],[357.01,2127.14],
   [356.18,2125.75],[355.22,2122.04],[353.17,2119.32],[353.25,2118.25]];
 for (const side of [-.35,0,.35]) {

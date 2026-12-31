@@ -40,7 +40,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=22';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=40';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=41';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -502,7 +502,7 @@ const CAMPUS_WAYPOINTS = [
     help: 'Ground view starts on Little Bridge facing the cascade. The stream runs beneath Chung Chi Road to the water-lily pond.',
     scene: 'route', t: .7, campus: true,
     orbit: { pos: [-109.45,113,-207.95], look: [-183.70,12,-189.25], fov: 48 },
-    walk: { pos: [-211.48,19.68,-204.375], look: [-215.55,16.91,-206.13], fov: 66, onDeck: true },
+    walk: { pos: [-211.48,19.30,-204.375], look: [-215.55,16.77,-206.13], fov: 66, onDeck: true },
   },
   {
     id: 'alumni-steps',

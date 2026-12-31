@@ -7,17 +7,16 @@ import { SCALE, surveyToScene } from './survey-building.js';
 
 const stream = [
   [196.9,2047.6,2.8,53.35],[198,2049.9,4.1,52.8],[200,2052.4,2.5,52.2],[205.9,2055.8,1.7,51.2],[214.1,2060,1.5,50],
-  [219.5,2061.2,3.1,49.1],[225.3,2062.7,3.5,47.8],[232.3,2063.4,3.2,46.5],
-  [239.4,2063.3,4,45.6],[242,2063.4,4,44.8],[243,2063.5,4,43.6],
-  [246,2063.6,4.1,43.55],[247,2063.7,4.1,42.1],[249.5,2063.9,4,42],
-  [251.9,2064.9,3.6,41.9],[254.1,2065.1,3.6,41.8],[258.4,2066.7,5.1,41.3],
+  [219.5,2061.2,3.1,49.1],[225.3,2062.7,3.5,47.8],[232.3,2063.4,3.2,45.24],
+  [239.4,2063.3,4,44.15],[242,2063.4,4,44.1],[243,2063.5,4,43.37],
+  [246,2063.6,4.1,43.34],[247,2063.7,4.1,42.22],[249.5,2063.9,4,42.08],
+  [251.9,2064.9,3.6,42.04],[254.1,2065.1,3.6,42],[258.4,2066.7,5.1,41.3],
   [263.5,2068.9,4,40.9],[270,2073.1,2.9,39.8],[274.8,2077.1,3,38.6],
   [277.2,2080.7,3.1,37.5],[277.7,2085.5,3.9,36.6],[276.7,2089.6,4.1,36.2],
   [275,2094.6,3.7,35.6],[275.4,2098.1,3,34.9],[279,2101.5,3,34.5],
   [286.2,2106.9,5.2,32.8],[291.5,2107.6,4.5,32.3],[295.7,2108,6.5,30.8],
   [300,2109.6,6.7,29.6],[305.6,2109.3,4.7,29.45],[310.6,2109.4,4.5,29.3],
-  [318.9,2111.1,4.6,27.8],[323.2,2111.3,5,27.1],[328.1,2111.8,5.9,26],
-  [332.5,2111.1,9.1,24.8],[339.6,2111.5,14.4,23.5],[345,2112.7,15.5,22],
+  [318.9,2111.1,4.6,27.8],[321,2111.2,5,27.5],
 ];
 // Preserve the re-entrant corner and the narrow eastern end of the pond.
 const pond = [
@@ -34,6 +33,22 @@ const sceneY=h=>(h-12)*SCALE;
 const metres=y=>y/SCALE+12;
 const roadDistance=(x,s)=>.8*(x-313.7)+.6*(s-2111);
 
+// On the straight reaches, take the grade perpendicular to the flow.
+// Nearest *bank* switches between wide and narrow sections midstream
+// and would give two different water levels at the same cross section.
+const ledges=stream.filter(([x])=>x>=232 && x<=255).map(([x,,,h])=>[x,h]);
+const shallows=stream.filter(([x])=>x>=286).map(([x,,,h])=>[x,h]).concat([
+  [328,26],[332,24.8],[339.6,23.64],
+  [344,23.3],[350,21.53],[351,poolLevel],
+]);
+function grade(profile,x) {
+  for (let i=1;i<profile.length;i++) {
+    const a=profile[i-1],b=profile[i];
+    if (x<=b[0]) return mix(a[1],b[1],(x-a[0])/(b[0]-a[0]));
+  }
+  return profile.at(-1)[1];
+}
+
 function section(x,s) {
   if (x<191 || s<2041 || x>388 || s>2139 || (s<2095 && x>301)) return;
   const pool=x>=321;
@@ -48,11 +63,13 @@ function section(x,s) {
     const gap=pool ? offset : offset-mix(w,v,t)*.5;
     if (gap<distance) {
       distance=gap;
-      level=pool ? Math.max(poolLevel,27.5-.19*(x-321)) : mix(h,k,t);
+      if (!pool) level=mix(h,k,t);
     }
   }
   if (inside) distance=-distance;
   if (distance>9) return;
+  if (x>=232.3 && x<=254.1) level=grade(ledges,x);
+  if (pool || (x>286.2 && s>2100)) level=grade(shallows,x);
   // The road covers the stream. Keep the deck and both pavements at
   // their existing grade. The bridge over the upper reach is open below.
   const road=x>295 && x<330 ? Math.abs(roadDistance(x,s)) : Infinity;
@@ -88,11 +105,14 @@ export function chungChiValley(THREE,group,base) {
   });
   const water=[], shades=[];
   const deep=new THREE.Color(0x306a62), shoal=new THREE.Color(0x7ba692);
-  const colour=new THREE.Color();
+  const shaded=new THREE.Color(0x384439), rim=new THREE.Color(0x797e5b);
+  const colour=new THREE.Color(), edge=new THREE.Color();
   function vertex([x,s,h,d]) {
     const [e,z]=surveyToScene(x,s);
     water.push(e,sceneY(h),z);
-    colour.copy(deep).lerp(shoal,clamp(1+d+.04*Math.sin(x*.54+Math.sin(.7*s))));
+    const shade=clamp((274-x)/18);
+    colour.copy(deep).lerp(shaded,shade);
+    colour.lerp(edge.copy(shoal).lerp(rim,shade),clamp(1+d+.04*Math.sin(x*.54+Math.sin(.7*s))));
     shades.push(colour.r,colour.g,colour.b);
   }
   function wet(a,b,c) {
@@ -134,7 +154,7 @@ function batch(THREE,group,name,points,colors,roughness) {
 // Both approaches share their final level with the concrete arch.
 // The 10 m span runs south to north in the campus pedestrian graph.
 function arch(t) {
-  return mix(44.38,45.66,t)+4.16*t*(1-t);
+  return 44.38+.91*t+2.30*t*(1-t);
 }
 export function fitLittleBridge(id,run) {
   if (id===219389533) {
@@ -149,8 +169,10 @@ export function fitLittleBridge(id,run) {
     const join=north ? run.find(p=>p.d>7*SCALE) : null;
     for (const p of run) {
       const distance=Math.abs(p.d-tip.d);
+      // Retain the whole first leg over the rocky bank, including the
+      // section just past the end of the landing blend.
+      if (north && p.d<13.1*SCALE) p.bankApproach=true;
       if (north && p.d<=join.d) {
-        p.bankApproach=true;
         p.y=mix(landing,join.y,p.d/join.d);
       } else if (!north) p.y=mix(landing,p.y,distance/(8*SCALE));
     }
@@ -159,15 +181,26 @@ export function fitLittleBridge(id,run) {
 
 const shift=([e,s,h],d)=>[e,s,h+d];
 function bridgeRails({tube,guard,face,ground,surfaces}) {
-  const red=0xa5273d;
+  const red=0x9e233c;
   for (const x of [251.19,252.61]) {
-    const at=(t,h)=>[x,2072.5-10*t,arch(t)+h];
-    for (const h of [.4,.94]) {
-      tube(Array.from({length:25},(_,i)=>at(i/24,h)),h>.5 ? .052 : .039,red);
+    const at=(t,h,dx=0)=>[x+dx,2072.5-10*t,arch(t)+h];
+    // Red pipe fixed to a narrow upstand on the arch. The pipes
+    // overrun the end posts slightly on the north landing.
+    for (const [h,r] of [[.51,.03],[.97,.045]]) {
+      const rail=Array.from({length:25},(_,i)=>at(i/24,h));
+      tube([...rail,at(1.014,h)],r,red);
     }
     for (const i of [0,1,1.94,2.06,3,3.94,4.06,5,6]) {
-      tube([at(i/6,-.08),at(i/6,.96)],.048,red);
+      tube([at(i/6,.09),at(i/6,.98)],.043,red);
     }
+    for (let i=0;i<24;i++) {
+      const a=i/24,b=(i+1)/24;
+      face(0xaaa89e,at(a,.1,-.1),at(a,.1,.1),at(b,.1,.1),at(b,.1,-.1));
+      for (const w of [-.1,.1])
+        face(0x777874,at(a,.1,w),at(b,.1,w),at(b,-.02,w),at(a,-.02,w));
+    }
+    for (const t of [0,1])
+      face(0x777874,at(t,.1,-.1),at(t,.1,.1),at(t,0,.1),at(t,0,-.1));
     guard(at(.014,0),at(.986,0));
   }
   // Short cable return above the cut bank. Use the same mitres as
@@ -178,11 +211,16 @@ function bridgeRails({tube,guard,face,ground,surfaces}) {
     const y=surfaces.height(...surveyToScene(x,s),Infinity,'path');
     if (Number.isFinite(y)) cable.push([x-.56,s+.57,metres(y)]);
   }
-  if (cable.length>1) {
-    for (const h of [.29,.6,.92]) tube(cable.map(p=>shift(p,h)),.014,0x898981);
-    for (let i=1;i<cable.length;i++) {
-      guard(cable[i-1],cable[i]);
-      tube([shift(cable[i],-.06),shift(cable[i],.98)],.041,0x594438);
+  for (let i=1;i<cable.length;i++) {
+    const a=cable[i-1], b=cable[i];
+    guard(a,b);
+    tube([shift(b,-.06),shift(b,.98)],.035,0xacafaa);
+    for (const h of [.46,.91]) {
+      const chain=Array.from({length:9},(_,j)=>{
+        const t=j/8;
+        return shift(a.map((v,k)=>mix(v,b[k],t)),h-.55*t*(1-t));
+      });
+      tube(chain,.012,0x727977);
     }
   }
   const lamp=[252.96,2061.47,ground(252.96,2061.47)];
@@ -203,43 +241,67 @@ function bridgeRails({tube,guard,face,ground,surfaces}) {
 // the culvert. A straight line here would cut across both footways.
 function roadGuards({surfaces,tube,face,guard}) {
   const steel=0xb1b9b9;
-  for (const side of [-1,1]) {
-    const line=[];
-    // The stream crosses at an angle. On the pond side the drop
-    // extends three bays farther along the curved pavement.
-    const bays=side<0 ? 5 : 8;
-    for (let i=0;i<=bays;i++) {
-      const d=i*2.1-(side<0 ? 6.25 : 5);
-      let last;
-      for (let w=3.3;w<=7;w+=.06) {
-        const x=313.7+d*.6+side*.8*w,s=2111-d*.8+side*.6*w;
-        const y=surfaces.height(...surveyToScene(x,s),Infinity,'campus-sidewalks');
-        if (Number.isFinite(y)) last=[x,s,metres(y)];
-      }
-      if (last) line.push(last);
+  // Sample the actual outer kerb along the bend. d runs uphill, w towards
+  // the pond. Keep the concrete sill just inside the outside paving edge.
+  function edge(d,side) {
+    for (let w=side<0 ? 7 : 15;w>3;w-=.04) {
+      const x=313.7+.6*d+side*.8*w,s=2111-.8*d+side*.6*w;
+      const y=surfaces.height(...surveyToScene(x,s),Infinity,'campus-sidewalks');
+      if (Number.isFinite(y)) return [x-side*.08,s-side*.06,metres(y)];
     }
-    if (line.length<2) continue;
-    for (const h of [.12,.55,1.07]) tube(line.map(p=>shift(p,h)),.03,steel);
+  }
+  function fence(line,mesh) {
+    if (line.length<2 || line.some(p=>!p)) return;
+    for (const h of mesh ? [.18,.59,1.14] : [.59,1.14]) tube(line.map(p=>shift(p,h)),.029,steel);
     for (const [i,a] of line.entries()) {
-      tube([shift(a,-.12),shift(a,1.07)],.042,steel);
+      tube([shift(a,.12),shift(a,1.14)],.037,steel);
       if (!i) continue;
       const b=line[i-1];
       guard(a,b);
-      // Fine mesh retained as thin strips between the round members.
-      for (let k=1;k<17;k++) {
-        const p=a.map((v,j)=>mix(v,b[j],k/17));
-        const q=a.map((v,j)=>mix(v,b[j],k/17+.006));
-        face(0x8e9899,shift(p,.12),shift(q,.12),shift(q,1.07),shift(p,1.07));
+      const k=.105/Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const lip=(p,t)=>[p[0]+t*(a[1]-b[1])*k,p[1]+t*(b[0]-a[0])*k,p[2]+.15];
+      const rim=[lip(a,-1),lip(a,1),lip(b,1),lip(b,-1)];
+      face(0xbeb9ae,...rim);
+      for (let j=0;j<4;j++) {
+        const p=rim[j],q=rim[(j+1)%4];
+        face(0x99968e,p,q,shift(q,-.21),shift(p,-.21));
       }
-      for (let k=0;k<7;k++) {
-        const h=.24+k*.115;
-        face(0x8e9899,shift(a,h),shift(b,h),shift(b,h+.011),shift(a,h+.011));
+      if (!mesh) continue;
+      // Galvanised square grid between the tubes, drawn as thin strips.
+      const along=t=>a.map((v,j)=>mix(v,b[j],t));
+      for (let j=1;j<30;j++) {
+        const p=along(j/30),q=along(j/30+.004);
+        face(0x929e9f,shift(p,.18),shift(q,.18),shift(q,1.14),shift(p,1.14));
+      }
+      for (let j=1;j<18;j++) {
+        const h=.18+j*.96/18;
+        face(0x929e9f,shift(a,h),shift(b,h),shift(b,h+.007),shift(a,h+.007));
       }
     }
   }
+  fence(Array.from({length:6},(_,i)=>edge(i*2.1-6.25,-1)),true);
+  // Staff Club to the stair landing (230397276). Turn down its south
+  // cheek, leaving the full stair mouth open before the plain pipe rail.
+  const line=Array.from({length:23},(_,i)=>edge(i*1.8-1.8,1));
+  const corner=line.at(-1);
+  if (corner) {
+    const h=surfaces.height(...surveyToScene(...corner),Infinity,'steps');
+    if (Number.isFinite(h)) corner[2]=metres(h);
+  }
+  const foot=[346.52,2086.79];
+  const y=surfaces.height(...surveyToScene(...foot),Infinity,'steps');
+  if (Number.isFinite(y)) line.push([...foot,metres(y)]);
+  fence(line,true);
+  fence(Array.from({length:8},(_,i)=>edge(43.2+i*1.72,1)),false);
+  const bin=edge(43.9,1);
+  if (bin) {
+    const p=[bin[0]-.24,bin[1]-.24,bin[2]];
+    tube([p,shift(p,.88)],.2,0x397b9b);
+    tube([shift(p,.88),shift(p,.9)],.16,0x213d49);
+  }
 }
 
-function streamGarden({ground,face,surfaces}) {
+function streamGarden({ground,face,tube,surfaces}) {
   let seed=219389533;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const choose=list=>list[Math.floor(random()*list.length)];
@@ -250,7 +312,8 @@ function streamGarden({ground,face,surfaces}) {
     const y=ground(x,s);
     if (metres(surfaces.height(...surveyToScene(x,s)))>y+.05) return;
     const h=Math.max(y,bed.level-.14)+r*(.36+.5*random());
-    const shade=choose([0x94877a,0x827e73,0xa99e8b,0x737875,0x8b8776]);
+    const shade=x<251 ? choose([0x645f54,0x6f695e,0x525956,0x786c63])
+      : choose([0x94877a,0x827e73,0xa99e8b,0x737875,0x8b8776]);
     const colour=choose([shade,shade,0x677448,0x898575]);
     const turn=random()*6.28, w=.57+.32*random();
     const ring=Array.from({length:6},(_,i)=>{
@@ -281,27 +344,43 @@ function streamGarden({ground,face,surfaces}) {
       rock(e+Math.cos(a)*d,s+Math.sin(a)*d,r*(.23+.48*random()));
     }
   }
-  // Broken foam across the two shallow drops. Use the same diagonal as
-  // the wet triangles when laying a tapered ripple over a change in grade.
-  function skim(x,s) {
-    const a=Math.floor(x),b=Math.floor(s),u=x-a,v=s-b;
-    const level=(i,j)=>section(a+i,b+j).level;
-    const h=u+v<=1 ? level(0,0)*(1-u-v)+level(1,0)*u+level(0,1)*v
-      : level(1,1)*(u+v-1)+level(1,0)*(1-v)+level(0,1)*(1-u);
-    return [x,s,h+.022];
-  }
-  for (const x of [242,246]) {
-    for (let i=0;i<68;i++) {
-      const s=2062.3+2.37*random(),w=.018+.05*random(),t=random();
-      const a=x+t,b=Math.min(x+1,a+.13+random()*.56);
-      const colour=choose([0xb8dbcc,0x81b3ab,0xc6ddd7,0x8dbbad]);
-      face(colour,skim(a,s),skim((a+b)/2,s+w),skim(b,s+.4*w),skim(b-.065,s-.1*w));
-      const r=x+1+.42*random();
-      face(colour,skim(r,s),skim(r+.12,s+2*w),skim(r+random()*.39,s+.08));
+  // The nearer lip is almost straight in the upstream photograph.
+  // Dark split stone covers the sloping part of the terrain mesh, with
+  // individual threads of water breaking over the edge into the pool.
+  for (const [x,centre,half] of [[242,2063.45,.62],[246,2063.59,1.24]]) {
+    const high=grade(ledges,x)+.015,low=grade(ledges,x+1);
+    const lip=x+.84;
+    const stone=[0x464842,0x524e44,0x575746,0x3e423d];
+    const count=Math.ceil(half*4);
+    for (let i=0;i<count;i++) {
+      const s=centre+half*(2*i/count-1), t=s+2*half/count;
+      const e=lip-random()*.075, h=high+.025*random();
+      const a=[e,s,h],b=[e,t,h];
+      face(choose(stone),[x,s,high],[x,t,high],b,a);
+      face(choose(stone),a,b,[e,t,low-.08],[e,s,low-.08]);
+      for (const z of [s,t]) face(0x44453d,[x,z,high],[e,z,h],[e,z,low-.08]);
+      rock(x+1.13,s,.22+random()*.31);
     }
-    for (const s of [2062.1,2064.8]) {
-      rock(x+.55,s,.76);
-      for (let i=0;i<9;i++) rock(x+.55+random()*1.5,s+random()-.5,.2+.44*random());
+    const sheen=[0xcadbd5,0x94b8b3,0xe9f0ef,0x779d97];
+    for (let i=0;i<half*50;i++) {
+      const s=centre+half*(2*random()-1),w=.012+.054*random();
+      const tint=choose(sheen),end=x+1.05+random()*.27;
+      const a=[x+.6,s,high+.052],b=[lip,s,high+.047];
+      const c=[lip+.073,s,high-.036],d=[end,s+.13*random()-.065,low];
+      const side=([e,z,h],r)=>[e,z+r*w,h];
+      face(tint,a,b,side(b,.86));
+      face(tint,b,c,side(c,.62),side(b,.86));
+      face(tint,c,d,side(d,1.2),side(c,.62));
+      for (let j=0;j<3;j++) {
+        const e=end+random()*.51,z=s+.22*random()-.11;
+        const h=grade(ledges,e)+.026;
+        face(choose(sheen),[e-.06,z,h],[e,z+.078,h+.13*random()],[e+.29*random(),z+.046,h]);
+      }
+    }
+    for (const side of [-1,1]) {
+      const s=centre+half*side;
+      rock(x+.5,s+.22*side,.81);
+      for (let i=0;i<8;i++) rock(x+.46+random()*1.67,s+side*random()*.5,.21+.46*random());
     }
   }
 
@@ -325,13 +404,52 @@ function streamGarden({ground,face,surfaces}) {
       const bed=section(e,z);
       if (!bed || bed.distance<.15 || bed.distance>4.2 || bed.road<6) continue;
       const y=ground(e,z),r=.3+random()*.74;
-      if (metres(surfaces.height(...surveyToScene(e,z)))>y+.08) continue;
+      // Keep the full crown clear at the inside of tight footpath turns.
+      if ([[e,z],[e+r,z],[e-r,z],[e,z+r],[e,z-r]].some(([u,v])=>
+        metres(surfaces.height(...surveyToScene(u,v)))>ground(u,v)+.025)) continue;
       shrub(e,z,y,r,choose([0x40683b,0x3d6229,0x628136,0x4f7439,0x306343]));
     }
   }
   for (let i=0;i<25;i++) {
     const e=379.8+.33*i,z=2131-.64*i;
     shrub(e,z,ground(e,z)+.18,.62,i%3 ? 0x476930 : 0x4b7131);
+  }
+
+  // A pale pipe guard follows the low stone shelf beside the cascade,
+  // below the red bridge. Keep the high end clear of the chapel path.
+  const shelf=[[246.55,2065.72,43.66],[248.02,2065.95,43.05],[249.47,2066.28,42.89],
+    [250.42,2066.57,42.85]];
+  for (const h of [.43,.91]) tube(shelf.map(p=>shift(p,h)),.024,0xd2d2bd);
+  for (const [i,a] of shelf.entries()) {
+    tube([shift(a,-.83),shift(a,.93)],.03,0xc1c5bb);
+    if (!i) continue;
+    const b=shelf[i-1];
+    const back=([x,s,h])=>[x,s+.57,h];
+    face(0x928e77,a,b,back(b),back(a));
+    face(0x56534c,a,b,shift(b,-.94),shift(a,-.94));
+  }
+  // Short layered outcrops and ferns on the shaded faces. Keep a clear
+  // sightline through the middle of both pools from the deck.
+  for (const [x,s,n] of [[236.8,2064.9,12],[241.8,2061.58,9],[244.1,2065.58,13],
+    [244.1,2061.5,9],[248.5,2061.7,11],[249,2066.89,9],[253.73,2062.6,8]]) {
+    for (let j=0;j<n;j++) {
+      const e=x+random()*3-1.5,z=s+.85*random()-.45;
+      if (j%3===0) rock(e,z,.5+.41*random());
+      const y=ground(e,z);
+      if (metres(surfaces.height(...surveyToScene(e,z)))>y+.02) continue;
+      const r=.4+.49*random();
+      shrub(e,z,y,r,choose([0x30512c,0x43582b,0x284c2e]));
+      for (let k=0;k<9;k++) {
+        const t=k*.7+random()*.52,u=Math.cos(t),v=Math.sin(t);
+        const height=y+r*(.82+.36*random()),w=.077*r;
+        const mid=[e+.47*r*u,z+.47*r*v,height];
+        const tip=[e+r*u,z+r*v,height-r*(.12+.42*random())];
+        for (const side of [-1,1]) {
+          const edge=[mid[0]-v*w*side,mid[1]+u*w*side,height-.054];
+          face(side>0 ? 0x638337 : 0x477039,[e,z,y+.21*r],edge,tip,mid);
+        }
+      }
+    }
   }
   // Sparse sedges in damp soil, with clusters of pads on still water.
   for (let i=0;i<1250;i++) {

@@ -312,6 +312,11 @@ def verify_ground_walk(page, press, mobile):
           follow(project([[306.5,2113.3],[308.9,2109.9],[311.2,2106.6],[314.6,2102.9]]),.11);
           follow(project([[314.7,2118],[317.2,2113.7],[319.8,2110.6],[323.3,2107],[325.3,2105]]),.11);
 
+          // The diagonal landing has to clear the pavement even at
+          // its north edge. A centreline-only walk misses the drop.
+          const pondSteps=[...museumRun(230397276),...museumRun(230397275).slice(1)];
+          for (const d of [-.6,-.32,0,.32,.6]) follow(project(offset(pondSteps,d)),.15);
+
           // The fork is shared by the brick approach, both stair flights
           // and Alumni Trail. Walk the actual graph bends in both directions.
           for (const id of [1442185681,1442185674,1442185675,1379216538,1379216539,217710677,217710676])
