@@ -11,8 +11,9 @@
  * Facades follow Wikimedia Commons / CUHK photographs:
  *   Shaw College — white tiled hillside slabs, recessed balcony bands, Kuo Mou
  *     high/low blocks, Wen Lan Tang steps, Ya Qun Lodge, glass-portal lecture theatre
- *   Sir Run Run Shaw Hall — cantilevered white auditorium box, fluted concrete
- *     mid-band, vertical panel joints and grand entrance terrace on University Mall
+ *   Sir Run Run Shaw Hall — cantilevered white auditorium box on four south
+ *     brackets, fluted concrete mid-band, solid Central Avenue wall and the
+ *     western foyer entrance with steps and ramp
  *   Lee Woo Sing — beige harbour slabs on pilotis, tall hostel tower, sky-gardens
  *   Wu Yee Sun — charcoal frame, white window field, cantilevered Sunny Terrace
  *   C.W. Chu — charcoal/white stepped blocks, green-roof terraces, pale sunscreens
@@ -421,6 +422,11 @@ function makePalette(THREE) {
     flute: mat(THREE, 0xd5d8d4, { roughness: 0.62 }),
     fluteDeep: mat(THREE, 0x7f888c, { roughness: 0.74 }),
     shawHallWhite: mat(THREE, 0xf6f4ee, { roughness: 0.58 }),
+    shawHallInk: mat(THREE, 0x2a2c2e, { roughness: 0.72 }),
+    shawHallRecess: mat(THREE, 0x1c1e20, { roughness: 0.78 }),
+    shawHallBanner: mat(THREE, 0x2f7a45, { roughness: 0.62 }),
+    shawHallBannerLite: mat(THREE, 0xf3efe4, { roughness: 0.64 }),
+    shawHallBannerWarm: mat(THREE, 0xc4a15a, { roughness: 0.64 }),
     shawTile: mat(THREE, 0xb7c2c6, { roughness: 0.62 }),
     cwcCharcoal: mat(THREE, 0x5c6468, { roughness: 0.68 }),
     cwcPale: mat(THREE, 0xd8d6d0, { roughness: 0.66 }),
@@ -822,31 +828,115 @@ function buildShawCollege(THREE, mats, getGroundY) {
   return root;
 }
 
+function shawHallLocal(hall, east, south) {
+  const [x, z] = surveyToScene(east, south);
+  return [x - hall.position.x, z - hall.position.z];
+}
+
+function shawHallSignMaterial(THREE) {
+  if (typeof document === 'undefined') {
+    return mat(THREE, 0xf6f4ee, { roughness: 0.58 });
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#2a2c2e';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 54px "Noto Sans CJK TC", "Noto Sans TC", sans-serif';
+  ctx.fillText('邵逸夫堂    SIR RUN RUN SHAW HALL', 512, 68);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return new THREE.MeshStandardMaterial({
+    map: tex, transparent: true, roughness: 0.62, metalness: 0.04,
+  });
+}
+
+function addShawHallBracket(THREE, parent, mats, x, y, z) {
+  // White triangular corbel in the south-face frame: +Z is outward.
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(1.05, 0);
+  shape.lineTo(0.16, -1.28);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.38, bevelEnabled: false });
+  geo.translate(0, 0, -0.19);
+  const mesh = new THREE.Mesh(geo, mats.shawHallWhite);
+  mesh.position.set(x, y, z);
+  mesh.rotation.y = -Math.PI / 2;
+  addMesh(parent, mesh, true);
+}
+
+function shawHallStreetY(getGroundY) {
+  // Central Avenue frontage. The survey ring also samples the University
+  // Mall slope, which sits a full storey above the public entrance.
+  return Math.min(
+    shawHallGradeY(getGroundY, 251.2, 1688.2),
+    shawHallGradeY(getGroundY, 258, 1688.4),
+    shawHallGradeY(getGroundY, 272, 1688.6),
+  ) + 0.38;
+}
+
+function shawHallSouthGrade(getGroundY) {
+  // Highest ground along the Central Avenue frontage. The survey ring also
+  // samples the University Mall slope, which sits a full storey higher.
+  const samples = [[247, 1686.2], [258, 1687.1], [272, 1687.5], [286, 1687.8], [297, 1688.2]];
+  let grade = -Infinity;
+  for (const [east, south] of samples) {
+    const [x, z] = surveyToScene(east, south);
+    grade = Math.max(grade, getGroundY(x, z));
+  }
+  return grade;
+}
+
 function buildSirRunRunShawHall(THREE, mats, getGroundY) {
   const hall = seatSurveyMass(THREE, getGroundY, SHAW_HALL.roofSurvey, 1);
   hall.name = SHAW_HALL.id;
   const { ground, local } = hall.userData;
-  const h = SHAW_HALL.h * SCALE;
+  // Keep the surveyed roof height, and set the floor on the Central
+  // Avenue frontage so the south wall and foyer meet the pavement.
+  const roofY = ground.maxY + SHAW_HALL.h * SCALE;
+  hall.position.y = shawHallStreetY(getGroundY);
+  const h = roofY - hall.position.y;
+  const floorH = 2.08;
+  const bandH = 1.78;
+  const bandY = floorH + bandH / 2;
+  const upperY = floorH + bandH;
+  const foyerH = upperY + 0.22;
+  const drop = Math.max(0.55, hall.position.y - ground.minY + 0.45);
 
-  // The long final edge faces University Mall. The hillside drops a full
-  // floor here. Recess the glass lobby and stairs under the auditorium
-  // instead of projecting a level terrace over the curb.
-  const front = local.length - 1;
-  const [x, z] = local[front];
-  const [u, v] = local[0];
-  const width = Math.hypot(u - x, v - z);
-  const setback = 4.12;
-  const lobby = local.map(([a, b], i) => [a, i === 0 || i === front ? b - setback : b]);
-  const drop = ground.maxY - ground.minY + 0.7;
-  const base = extrudeLocalRing(THREE, lobby, drop, mats.stoneDark);
-  base.position.y = -drop;
-  hall.add(base);
-  hall.add(extrudeLocalRing(THREE, local, h - 0.16, mats.shawHallWhite));
-  const roof = extrudeLocalRing(THREE, local, 0.16, mats.roof);
+  // Solid podium and foyer sit on the survey ring. The auditorium box
+  // oversails the south band on four brackets instead of open stilts.
+  const footing = extrudeLocalRing(THREE, local, drop, mats.stone);
+  footing.position.y = -drop;
+  hall.add(footing);
+  hall.add(extrudeLocalRing(THREE, local, foyerH, mats.shawHallWhite));
+
+  const auditoriumSurvey = [
+    [258.15, 1688.05], [258.15, 1650], [268, 1650], [268, 1647],
+    [294, 1647], [294, 1659], [301, 1659], [301, 1677],
+    [297, 1677], [297, 1689.55],
+  ];
+  const auditorium = auditoriumSurvey.map(([east, south]) => shawHallLocal(hall, east, south));
+  const upper = extrudeLocalRing(THREE, auditorium, h - upperY - 0.16, mats.shawHallWhite);
+  upper.position.y = upperY;
+  hall.add(upper);
+  const roof = extrudeLocalRing(THREE, auditorium, 0.16, mats.roof);
   roof.name = SHAW_HALL.id + '-roof';
   roof.position.y = h - 0.16;
   hall.add(roof);
+  const foyerRoofRing = [
+    [247, 1686], [247, 1675], [254, 1675], [254, 1671],
+    [258.15, 1671], [258.15, 1686.45],
+  ].map(([east, south]) => shawHallLocal(hall, east, south));
+  const foyerRoof = extrudeLocalRing(THREE, foyerRoofRing, 0.14, mats.roof);
+  foyerRoof.position.y = foyerH;
+  hall.add(foyerRoof);
 
+  const front = local.length - 1;
   for (let i = 0; i < local.length; i++) {
     const [a, b] = local[i];
     const [c, d] = local[(i + 1) % local.length];
@@ -855,56 +945,186 @@ function buildSirRunRunShawHall(THREE, mats, getGroundY) {
     face.position.set((a + c) / 2, 0, (b + d) / 2);
     face.rotation.y = Math.atan2(d - b, a - c);
     hall.add(face);
-    box(THREE, face, span, 0.22, 0.18, mats.coping, 0, h, -0.09, false);
     if (span < 2.5 || i === 2 || i === 3) continue;
-    const panels = Math.round(span / 1.7);
-    addFlutedBand(THREE, face, mats, span - 0.18, 3.14, 1.67, 0.085, panels * 3);
-    box(THREE, face, span, 0.22, 0.29, mats.coping, 0, 3.28, 0.14);
-    for (let j = 1; j < panels; j++) {
-      const offset = span * (j / panels - 0.5);
-      box(THREE, face, 0.055, h - 3.66, 0.07, mats.flute, offset, (h + 3.12) / 2, 0.05, false);
-    }
-    if (i !== front) continue;
-    const lobbyZ = -setback * (x - u) / width;
-    const gradeAt = (offset) => getGroundY(
-      hall.position.x + face.position.x + offset * (x - u) / width,
-      hall.position.z + face.position.z + offset * (z - v) / width,
-    ) - ground.maxY;
-    const grades = [-8.6, 0, 8.6].map(gradeAt);
-    const landing = Math.max(...grades) + 0.94;
-    const glassH = -landing - 0.26;
-    box(THREE, face, width - 0.9, glassH, 0.1, mats.glassDeep, 0, landing + glassH / 2, lobbyZ + 0.07);
-    for (let j = -6; j <= 6; j++) {
-      box(THREE, face, 0.11, glassH, 0.17, mats.trim, j * 2, landing + glassH / 2, lobbyZ + 0.15);
-    }
-    for (const side of [-1, 1]) {
-      box(THREE, face, 0.54, drop, 0.54, mats.shawHallWhite, side * 10.6, -drop / 2, -0.82);
-    }
-    box(THREE, face, width - 0.64, drop + landing, 1.15, mats.paveLite,
-      0, (landing - drop) / 2, lobbyZ + 0.57);
-    const count = 12;
-    const tread = (-lobbyZ - 1.15) / count;
-    for (let j = 0; j < count; j++) {
-      const top = lerp(landing, Math.min(...grades), j / count);
-      box(THREE, face, 17.2, drop + top, tread + 0.005, mats.step,
-        0, (top - drop) / 2, -(count - j - 0.5) * tread);
-    }
+    const south = i === front;
+    const panels = Math.max(2, Math.round(span / 1.7));
+    addFlutedBand(THREE, face, mats, span - 0.12, bandH - 0.08, bandY, 0.09, panels * 3);
+    box(THREE, face, span, 0.16, 0.26, mats.coping, 0, upperY + 0.02, 0.12, false);
+    box(THREE, face, span - 0.08, floorH, 0.1, mats.shawHallWhite,
+      0, floorH / 2, 0.06, false);
   }
+
+  const [sx, sz] = local[front];
+  const [wx, wz] = local[0];
+  const southFace = new THREE.Group();
+  southFace.position.set((sx + wx) / 2, 0, (sz + wz) / 2);
+  southFace.rotation.y = Math.atan2(wz - sz, sx - wx);
+  hall.add(southFace);
+  const southSpan = Math.hypot(wx - sx, wz - sz);
+
+  // Main south wall, east of the foyer: smooth white ground floor,
+  // two dark recessed strips, and the hall name. Local +X is east.
+  const eastDrop = Math.max(0, hall.position.y - shawHallGradeY(getGroundY, 296.4, 1688.4));
+  box(THREE, southFace, 20.8, floorH + eastDrop + 0.15, 0.16, mats.shawHallWhite,
+    2.85, (floorH - eastDrop - 0.15) / 2, 0.12);
+  box(THREE, southFace, 0.78, floorH - 0.12, 0.24, mats.shawHallRecess, -7.15, floorH / 2, 0.18, false);
+  box(THREE, southFace, 0.78, floorH - 0.12, 0.24, mats.shawHallRecess, 12.15, floorH / 2, 0.18, false);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 0.52), shawHallSignMaterial(THREE));
+  sign.position.set(4.55, 1.22, 0.22);
+  southFace.add(sign);
+
+  for (let j = 1; j < 16; j++) {
+    box(THREE, southFace, 0.05, h - upperY - 0.28, 0.07, mats.flute,
+      -6.4 + j * 1.12, upperY + (h - upperY) / 2, 1.42, false);
+  }
+  box(THREE, southFace, 21.6, 0.18, 1.55, mats.shawHallWhite, 2.95, upperY + 0.02, 0.55, false);
+  for (const x of [-5.35, -1.15, 3.05, 7.25]) {
+    addShawHallBracket(THREE, southFace, mats, x, upperY - 0.04, 0.48);
+  }
+
+  // Western foyer entrance: recessed glass, thin canopy and event banners.
+  const foyerX = -11.35;
+  box(THREE, southFace, 5.7, floorH - 0.08, 0.42, mats.shawHallRecess, foyerX, floorH / 2, -0.16);
+  box(THREE, southFace, 5.2, 1.78, 0.06, mats.glassLite, foyerX, 1.0, 0.12, false);
+  for (const dx of [-1.72, 0, 1.72]) {
+    box(THREE, southFace, 0.08, 1.78, 0.08, mats.trim, foyerX + dx, 1.0, 0.16, false);
+  }
+  box(THREE, southFace, 1.15, 1.78, 0.06, mats.glassLite, foyerX - 2.58, 1.0, 0.12, false);
+  box(THREE, southFace, 1.15, 1.78, 0.06, mats.glassLite, foyerX + 2.58, 1.0, 0.12, false);
+  box(THREE, southFace, 6.5, 0.1, 1.7, mats.shawHallWhite, foyerX, 2.04, 0.88, false);
+  box(THREE, southFace, 6.6, 0.06, 1.78, mats.coping, foyerX, 2.11, 0.9, false);
+  const banners = [mats.shawHallBanner, mats.shawHallBannerLite, mats.shawHallBannerWarm, mats.shawHallBanner];
+  banners.forEach((banner, i) => {
+    box(THREE, southFace, 0.64, 1.58, 0.05, banner, foyerX - 1.15 + i * 0.76, bandY + 0.1, 0.22, false);
+  });
+
+  // Three low steps from the foyer down to the Central Avenue forecourt.
+  const walkY = shawHallGradeY(getGroundY, 251.2, 1691.4) + 0.1;
+  const footY = Math.min(-0.02, walkY - hall.position.y);
+  const stepW = 6.2;
+  const rise = Math.max(0.08, (0.34 - footY) / 3);
+  const landing = box(THREE, southFace, stepW + 0.3, 0.1, 0.7, mats.paveLite, foyerX, 0.32, 0.22);
+  landing.userData.walkDeck = 'steps';
+  for (let i = 0; i < 3; i++) {
+    const top = 0.34 - i * rise;
+    const tread = box(THREE, southFace, stepW, rise + 0.04, 0.38, mats.stone,
+      foyerX, top - rise / 2, 0.58 + i * 0.38);
+    tread.userData.walkDeck = 'steps';
+  }
+
+  // Ramp and low white planter east of the steps, with silver handrails.
+  const rampX = -6.35;
+  const rampRun = 2.35;
+  const rampHead = 0.28;
+  const ramp = box(THREE, southFace, 1.7, 0.08, rampRun, mats.paveLite,
+    rampX, (rampHead + footY) / 2, 0.38 + rampRun / 2);
+  ramp.rotation.x = Math.atan2(rampHead - footY, rampRun);
+  ramp.userData.walkDeck = true;
+  box(THREE, southFace, 0.28, 0.42, rampRun, mats.shawHallWhite,
+    rampX + 1.05, (rampHead + footY) / 2 + 0.12, 0.38 + rampRun / 2);
+  for (const side of [-0.72, 0.72]) {
+    box(THREE, southFace, 0.04, 0.04, rampRun * 0.9, mats.metal,
+      rampX + side, (rampHead + footY) / 2 + 0.4, 0.38 + rampRun / 2, false);
+  }
+
   const plant = roofFrame(THREE, hall, SHAW_HALL, 292, 1667, 10);
   box(THREE, plant, 4.8, 1.85, 4.6, mats.shawHallWhite, 0, 0.925, 0);
   box(THREE, plant, 5.06, 0.16, 4.86, mats.coping, 0, 1.93, 0);
   box(THREE, plant, 3.8, 0.92, 0.1, mats.glassDeep, 0, 1.05, 2.31, false);
+
+  hall.userData.southFace = southFace;
+  hall.userData.southSpan = southSpan;
   return hall;
 }
 
+function shawHallGradeY(getGroundY, east, south) {
+  const [x, z] = surveyToScene(east, south);
+  return getGroundY(x, z);
+}
+
+function shawHallDrapedPaving(THREE, getGroundY, material, east0, east1, south0, south1) {
+  const cols = 28;
+  const rows = 8;
+  const positions = [];
+  const indices = [];
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= cols; i++) {
+      const east = east0 + (east1 - east0) * (i / cols);
+      const south = south0 + (south1 - south0) * (j / rows);
+      const [x, z] = surveyToScene(east, south);
+      positions.push(x, getGroundY(x, z) + 0.08, z);
+    }
+  }
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const a = j * (cols + 1) + i;
+      const b = a + 1;
+      const c = a + (cols + 1);
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.receiveShadow = true;
+  mesh.userData.walkDeck = true;
+  return mesh;
+}
+
+function buildShawHallForecourt(THREE, mats, getGroundY) {
+  // Continuous paving from the foyer steps to the north sidewalk of
+  // Central Avenue. Tiles follow the frontage grade so the east rise
+  // does not bury a level slab, and the west entrance stays at street level.
+  const court = new THREE.Group();
+  court.name = 'shaw-hall-forecourt';
+  const pave = shawHallDrapedPaving(THREE, getGroundY, mats.paveLite, 245.8, 298.2, 1686.55, 1693.55);
+  court.add(pave);
+
+  const hedge = (east, south, w, d) => {
+    const [x, z] = surveyToScene(east, south);
+    const y = getGroundY(x, z) + 0.22;
+    box(THREE, court, w * SCALE, 0.28, d * SCALE, mats.leafDark, x, y, z);
+  };
+  hedge(268.5, 1691.5, 8.5, 0.7);
+  hedge(281.5, 1691.8, 9.2, 0.7);
+  hedge(292.4, 1692.0, 5.4, 0.7);
+  for (const [east, south] of [[263.2, 1692.4], [274.8, 1692.7], [287.6, 1692.9]]) {
+    const [x, z] = surveyToScene(east, south);
+    const y = getGroundY(x, z);
+    cyl(THREE, court, 0.08, 0.1, 0.55, mats.bark, x, y + 0.4, z, 6);
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), mats.leaf);
+    crown.position.set(x, y + 0.84, z);
+    crown.scale.set(1.15, 0.7, 1.15);
+    addMesh(court, crown, true);
+  }
+  for (const [east, south] of [[249.6, 1693.1], [258.8, 1693.3], [296.2, 1693.6]]) {
+    const [x, z] = surveyToScene(east, south);
+    const y = getGroundY(x, z);
+    cyl(THREE, court, 0.05, 0.06, 1.35, mats.metal, x, y + 0.8, z, 8, false);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), mats.shawHallWhite);
+    globe.position.set(x, y + 1.54, z);
+    addMesh(court, globe, false);
+  }
+  return court;
+}
+
 function buildShawAnnex(THREE, mats, getGroundY) {
-  return buildHillsideHall(THREE, mats, getGroundY, SHAW_ANNEX, mats.shawHallWhite, (face, span, h, i) => {
+  const seated = seatSurveyMass(THREE, getGroundY, SHAW_ANNEX.roofSurvey, 2);
+  const streetY = shawHallStreetY(getGroundY);
+  const roofY = seated.position.y + SHAW_ANNEX.h * SCALE;
+  const site = { ...SHAW_ANNEX, h: (roofY - streetY) / SCALE };
+  const annex = buildHillsideHall(THREE, mats, getGroundY, site, mats.shawHallWhite, (face, span, h, i) => {
     if (i === 5 || i === 6) return; // party wall with the auditorium
     for (const y of [1.66, 4.44, 7.22]) {
       box(THREE, face, span - 0.56, 1.02, 0.08, mats.glassDeep, 0, y, 0.055, false);
       box(THREE, face, span, 0.16, 0.17, mats.coping, 0, y + 0.67, 0.08);
     }
   });
+  annex.position.y = streetY;
+  return annex;
 }
 
 function buildWuYeeSun(THREE, mats, getGroundY) {
@@ -2424,6 +2644,7 @@ export function createShawWestLandmarks(THREE, helpers = {}) {
   root.name = 'cuhk-shaw-west-landmarks';
   root.add(buildShawCollege(THREE, mats, getGroundY));
   root.add(buildSirRunRunShawHall(THREE, mats, getGroundY));
+  root.add(buildShawHallForecourt(THREE, mats, getGroundY));
   root.add(buildShawAnnex(THREE, mats, getGroundY));
   root.add(buildWuYeeSun(THREE, mats, getGroundY));
   root.add(buildLeeWooSing(THREE, mats, getGroundY));
@@ -2443,7 +2664,7 @@ export function createShawWestLandmarks(THREE, helpers = {}) {
     [170, 1088, 1.1, true], [230, 1120, 1.0, false], [160, 980, 1.15, true],
     [200, 1048, 1.05, false], [-30, 1240, 1.1, true], [70, 1220, 1.0, false],
     [760, 1620, 1.15, true], [800, 1688, 1.05, false],
-    [260, 1646, 0.95, false], [298, 1654, 1.05, true], [244, 1682, 0.9, false],
+    [260, 1646, 0.95, false], [298, 1654, 1.05, true], [243.2, 1678.4, 0.9, false],
   ]);
 
   root.userData.exclusions = SHAW_WEST_EXCLUSIONS;

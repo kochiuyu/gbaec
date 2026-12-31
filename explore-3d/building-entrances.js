@@ -16,7 +16,7 @@ const entrances = {
   11: 'Recessed south frontage facing University Mall',
   12: 'Steps on the Y.C. Liang Hall side',
   13: 'South entrance facing University Mall',
-  14: 'Foyer steps facing University Mall',
+  14: 'Western foyer entrance on Central Avenue, with steps and a side ramp',
   15: 'South Block frontage',
   16: 'West side of the East Block',
   17: 'South courtyard facing the Science Centre. Check the lift level',
