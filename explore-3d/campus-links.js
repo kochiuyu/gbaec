@@ -1,5 +1,6 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
+import { addLibraryCourt, libraryPaving } from './landmarks/library-court.js';
 import { addUnitedLanding } from './landmarks/united-landing.js';
 import { finishSteps } from './progressive.js';
 import { ENGINEERING_LANDING } from './bridge-levels.js';
@@ -105,9 +106,9 @@ const hillside = new Set([
   1314644861, 1314644862, 1314644863, 1314644864, 1314644865, 1314644866,
   58702475, 1310799186, 1310799196,
 ]);
-// These flights descend from the mall deck to the three paths on
-// the Administration Building side. Keep the cross path at its base.
-const mallFlights = new Set([955764571, 1072300295, 1072300297, 1072300308]);
+// Only the eastern end descends. The Administration Building
+// approaches cross the level garden terrace.
+const mallFlights = new Set([1072300308]);
 // Survey metres. The road renderer uses the same paths to drop the
 // outer wall caps and lips before we sample those surfaces for walking.
 export function hillsideWalks() {
@@ -828,9 +829,20 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   const integrationCourt = [], crestRail = [], stairRail = [], concrete = [];
   group.userData.crestBarriers = [];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
+  const library = addLibraryCourt(THREE, group, surfaces, group.userData.crestBarriers);
+  if (library) {
+    // Keep the generated woodland off the finished garden beds and paving.
+    vegetation.push([[-15,1757],[116.5,1757],[116.5,1781],[-15,1781]],
+      [[-44,1809],[-23,1764],[-18,1764],[-18,1815],[-39,1815]]);
+    stats.steps += library.risers;
+    stats.stairs++;
+    stats.length += library.length;
+    stats.features.push([230240340, library.risers, library.length, 'library-court-steps']);
+  }
   const { profiles, levelAt } = hillsideProfiles(surfaces, podiumY);
   let mongLanding, stadiumLanding;
   function emit(link, landing) {
+    if (library && libraryPaving.has(link.id)) return;
     // These paths run on retaining walls above the reclaimed shore.
     // Keep the road joint open and guard the exposed section like a bridge.
     const raisedWalk = ['place-126', 'place-127', 'place-128'].includes(link.id);
@@ -977,7 +989,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     // Open galleries and the C.W. Chu piazza already have their own
     // architecture. Some at-grade paths also meet bare skirts.
     const portal = link.landing != null || [
-      'place-3', 'place-18', 'place-21', 'place-29', 'place-99', 'place-147', 'place-47', 'place-61', 'place-35', 'place-57', 'place-70', 'place-156',
+      'place-3', 'place-6', 'place-18', 'place-21', 'place-29', 'place-99', 'place-147', 'place-47', 'place-61', 'place-35', 'place-57', 'place-70', 'place-156',
       'place-Mona Shaw Hall', 'place-Choi Kai Yau Residence',
       'place-7', 'place-13', 'place-15', 'place-16', 'place-24', 'place-25', 'place-32', 'place-36', 'place-37',
       'place-49', 'place-55', 'place-79', 'place-89', 'place-141', 'place-153',

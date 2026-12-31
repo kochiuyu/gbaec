@@ -9,6 +9,7 @@
 import { finishSteps } from './progressive.js';
 import * as THREE from 'three';
 import { RED_BRIDGE_PATHS, redBridgeClearance, redBridgeRoad } from './red-bridge.js';
+import { libraryCourtLevel } from './landmarks/library-grade.js';
 import { campusAsphalt } from './campus-asphalt.js';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { surveyToScene, sceneToSurvey, isParkingRoof } from './campus.js';
@@ -1153,17 +1154,16 @@ function fitCampusRoad(id, line) {
     ];
   }
   if (id === LIBRARY_WEST) {
-    return [...line.slice(0, 6), [-26.8, 1767.3], line[6], [-25.6, 1742],
-      [-25.5, 1723], line[7], line[8], [-29.1, 1700.6], line.at(-1)];
+    return [...line.slice(0,3), [-39,1791.7], [-34,1783], [-30,1773.6], [-29,1767.3],
+      [-28,1759.5], [-28,1723], [-28,1709.5], [-28.3,1704.1], [-29.8,1700.6], line.at(-1)];
   }
-  if (id === LIBRARY_EAST) return [line[0], [-14.8, 1765.3], [-14.8, 1778.7], line.at(-1)];
+  if (id === LIBRARY_EAST) return [line[0], [-17,1709.5], [-17,1762.5], [-17,1776.5], [-17,1790], line.at(-1)];
   if (id === LIBRARY_RETURN) {
     // Keep the turnaround between the library and Cho Yiu's north face.
     return [
-      line[0], line[1], [-14.8, 1765.3], [11, 1765.2], [31, 1765], [41, 1765], [47, 1765],
-      [50, 1765.6], [52, 1767.4], [52.4, 1769.4], [51.7, 1771.6],
-      [49.7, 1773.1], [46.5, 1773.6], [40, 1773.6],
-      [30, 1775.1], [18, 1778.2], [1, 1778.5], line.at(-1),
+      [-29,1767.3], [-25,1763], [-22,1762.5], [-17,1762.5], [0,1762.5],
+      [42,1762.5], [47,1762.5], [49.5,1763.4], [51,1765.4], [51,1773.7],
+      [49.5,1775.5], [47,1776.5], [42,1776.5], [0,1776.5], [-17,1776.5],
     ];
   }
   if (id === ADMIN_DRIVE) {
@@ -2962,6 +2962,13 @@ function roadProfile(frames, getGroundY, opts) {
       h.deck = Math.min(h.deck, .105 + .04*outside);
     }
   }
+  // The library loop sits on a paved court. Its apron transitions
+  // from the boulevard crossfall to the level foot of the Mall stairs.
+  if (opts.way === LIBRARY_RETURN) {
+    for (const {frame,h} of samples) {
+      if (frame.e > -14) h.deck = (libraryCourtLevel(frame.e,frame.s)-12)*SCALE;
+    }
+  }
   return samples;
 }
 
@@ -4238,9 +4245,9 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   // footway on Library Boulevard (LandsD 150007312/150008025).
   // Keep the inside edge just below the road at the merge.
   if (opts.way === LIBRARY_EAST) {
-    const turn = frames.filter(f => f.s >= 1701.4 && f.s <= 1712);
+    const turn = frames.filter(f => f.s >= 1701.4 && f.s <= 1708.4);
     const grade = f => deckOf(f) - .012 - .16 * Math.max(0, Math.min(1, (1706 - f.s) / 3.5));
-    emitStrip(buffers.walk, turn, -half - 2.95*SCALE, -half, grade, f => deckOf(f)-.012, 0, 1);
+    emitStrip(buffers.walk, turn, -half - 4.95*SCALE, -half, grade, f => deckOf(f)-.012, 0, 1);
   }
   if (separateEdges) {
     for (const run of opts.stationRoad ? approaches : [frames]) {
@@ -4262,12 +4269,12 @@ function buildRoad(buffers, frames, getGroundY, opts) {
         // Road. Recess the returns so the through lanes keep their grade.
         if (opts.way === CENTRAL_AVENUE_WEST || (opts.way === CENTRAL_AVENUE_NORTH && side > 0)) {
           const mouth = run.filter(f => side > 0 ? f.e >= 162 && f.e <= 182 : f.e >= -40 && f.e <= -8);
-          const apron = f => deckOf(f) - .012;
+          const apron = f => deckOf(f) - (side < 0 && f.e > -21.5 && f.e < -12 ? .09 : .012);
           // Library Boulevard descends beyond the first metre. Stop at
           // the pavement and tuck the far edge below both falling lanes.
           const end = f => side > 0 ? outer(f) : Math.max(outer(f), -half - .55);
           const bottom = f => side > 0 ? apron(f) :
-            deckOf(f) - (f.e > -19 && f.e < -11 ? .11 : .045);
+            deckOf(f) - (f.e > -21.5 && f.e < -11 ? .13 : .045);
           emitStrip(buffers.walk,mouth,side * half,end,apron,bottom,0,1);
         }
         // Carry the two pavements up to the cross street. The normal
@@ -5850,8 +5857,8 @@ export function* createCampusRoadsSteps(THREE, options) {
       : id === MAIN_GATE_RAMP.id ? 2.82 * SCALE
       : id === UPPER_AVENUE ? 3.35 * SCALE
       : id === ART_MUSEUM_DRIVE ? 1.8 * SCALE
-      : id === LIBRARY_RETURN ? 1.64 * SCALE
-      : id === LIBRARY_WEST || id === LIBRARY_EAST ? 2.6 * SCALE
+      : id === LIBRARY_RETURN ? 2.35 * SCALE
+      : id === LIBRARY_WEST || id === LIBRARY_EAST ? 2.5 * SCALE
       : id === NEW_ASIA_ROAD ? 2.6 * SCALE
       : CENTRAL_CLIMB.has(id) ? 3.35 * SCALE
       : id === STATION_CIRCLE_NORTH ? 3.15 * SCALE
@@ -5901,6 +5908,9 @@ export function* createCampusRoadsSteps(THREE, options) {
     // The old simplified New Asia traces cross the pool, the eastern
     // staircase and a hostel wall. Use the fitted routes on this terrace.
     const [e,s] = line[0];
+    // The four Mall garden walks exist in both rounded and full
+    // coordinates. Both draped copies cut into the upper stair flight.
+    if (line.every(([x,z])=>x>=58 && x<=117 && z>=1752 && z<=1781)) continue;
     // United Road's outer terrace and the first switchbacks are now
     // carried by pedestrian links 230085262 and 136991777.
     if ((e === 64 && s === 1650) || (e === 60 && s === 1645)) continue;
@@ -6033,7 +6043,8 @@ export function* createCampusRoadsSteps(THREE, options) {
         way: roadIds[i],
         half,
         sidewalk,
-        markings: half > SINGLE_LANE_HALF && !ESTATE_DRIVES.has(roadIds[i]) && !LAI_PING_TURNS.has(roadIds[i])
+        markings: half > SINGLE_LANE_HALF && roadIds[i] !== LIBRARY_WEST && roadIds[i] !== LIBRARY_EAST
+          && roadIds[i] !== LIBRARY_RETURN && !ESTATE_DRIVES.has(roadIds[i]) && !LAI_PING_TURNS.has(roadIds[i])
           && roadIds[i] !== PARKING_DRIVE && roadIds[i] !== PARKING_GATE && roadIds[i] !== NEW_ASIA_AISLE,
         divided: CHAK_DECKS.has(roadIds[i]) || SCIENCE_PARK_PAIR.has(roadIds[i]) || FO_YIN_PAIR.has(roadIds[i]),
         mainEntrance: roadIds[i] === MAIN_GATE_RAMP.id,

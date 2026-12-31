@@ -186,6 +186,66 @@ def verify_ground_walk(page, press, mobile):
           for (const id of [217711329,230238509])
             follow(project(links.find(link=>link.id===id).nodes.map(n=>nodes[n])),.15);
 
+          // Library Boulevard falls towards Cho Yiu Hall. Check the
+          // asphalt independently of the walking face at each crossing.
+          for (const e of [-28,-17])
+            follow(project([[e,1710],[e,e===-28 ? 1755 : 1790]]),.13,true);
+          for (const s of [1709.5,1754.7])
+            follow(project([[-31.5,s],[-13.5,s]]),.15);
+          for (const [e,s,level] of [[-28,1710,103.64],[-17,1710,103.43],[-28,1740,100.62],
+            [-17,1740,100.63],[-28,1754.7,99.15],[-17,1754.7,99.15],[-17,1790,95.62]]) {
+            const [x,z]=surveyToScene(e,s);
+            const road=surfaces.height(x,z,Infinity,'campus-roads');
+            if (!Number.isFinite(road) || Math.abs(road/.55+12-level)>.3 || surfaces.height(x,z)-road>.1)
+              throw Error('Library Boulevard road level '+[e,s,road/.55+12]);
+          }
+          // The former Tin Ka Ping approach climbed over eight metres
+          // between the carriageway and the west entrance.
+          follow(project([nodes[4012],nodes[4192]]),.12);
+          const tinKaPing = [4012,4192].map(i=>surfaces.height(...surveyToScene(...nodes[i])));
+          if (Math.abs(tinKaPing[1]-tinKaPing[0])>.55)
+            throw Error('Tin Ka Ping west entrance level '+tinKaPing);
+
+          // Both sides of the planted island, then across the broad
+          // eastward climb and along the terrace behind the library.
+          follow(project([[-12,1758],[-12,1763.5],[51,1763.5],[52,1768],[110.5,1768]]),.15);
+          follow(project([[-12,1776.4],[50,1776.4],[52,1768]]),.15);
+          for (const s of [1762,1775]) follow(project([[52,s],[64,s]]),.15);
+          follow(project(links.find(link=>link.id===192060068).nodes.map(i=>nodes[i])),.15);
+          for (const [e,s,level] of [[53,1768,97.46],[62,1768,99.9],[31.7,1800.2,94.4],[36.2,1778.1,97.47]]) {
+            const h=surfaces.height(...surveyToScene(e,s))/.55+12;
+            if (!Number.isFinite(h) || Math.abs(h-level)>.35)
+              throw Error('Cho Yiu approach level '+[e,s,h]);
+          }
+          // Measure the completed mesh at three offsets, including the
+          // landing. Counting only the declared steps misses buried risers.
+          for (const s of [1762,1768.3,1775]) {
+            const rises=[];
+            let y=surfaces.height(...surveyToScene(54,s));
+            for (let i=1;i<=200;i++) {
+              const e=54+i*.04;
+              const next=surfaces.height(...surveyToScene(e,s));
+              if (next-y>.055) rises.push(e);
+              y=next;
+            }
+            if (rises.length!==14 || Math.abs(rises[7]-rises[6]-1.57)>.06)
+              throw Error('Library garden steps or landing '+[s,rises]);
+          }
+          for (const [e,s] of [[-22.5,1730],[15,1769],[73.5,1761.6],[54.95,1759.36]]) {
+            const [x,z]=surveyToScene(e,s), feet=surfaces.height(x,z);
+            if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('Missing planter or stair wall '+[e,s]);
+          }
+          // All three paths share the Mall level. A high, flat deck can
+          // still pass the movement test while creating false staircases.
+          for (const e of [69.5,90.6,110.5]) {
+            follow(project([[e,1750],[e,1780]]),.12);
+            for (const s of [1750,1758,1768,1780]) {
+              const h=surfaces.height(...surveyToScene(e,s))/.55+12;
+              if (!Number.isFinite(h) || Math.abs(h-(s===1780 ? 99.6 : 99.95))>.35)
+                throw Error('University Mall terrace level '+[e,s,h]);
+            }
+          }
+
           for (const line of RED_BRIDGE_PATHS) follow(project(line),.15,true);
 
           // Both sides of the bridge must meet the fork above the stream.
@@ -684,7 +744,7 @@ def verify_ground_walk(page, press, mobile):
             if (id === 170336286) {way.unshift(2030); way.push(812);}
             for (const order of [way,way.slice().reverse()]) {
               const [x,z] = surveyToScene(...nodes[order[0]]);
-              p.set(x,pathHeight(x,z,nodes[order[0]],nodes[order[1]])+1.62,z);
+              p.set(x,pathHeight(x,z,nodes[order[0]],nodes[order[1]])+walkEye(x,z),z);
               for (let j=1; j<order.length; j++) {
                 const a=nodes[order[j-1]], b=nodes[order[j]];
                 const [u,v]=surveyToScene(...a), [r,s]=surveyToScene(...b);
@@ -696,7 +756,8 @@ def verify_ground_walk(page, press, mobile):
                   // treads. Stay on the higher of those two visible surfaces.
                   const expected = pathHeight(x,z,a,b);
                   const floor = surfaces.height(x,z,expected+.42);
-                  if (p.y < expected+1.6 || Math.abs(p.y-floor-1.62) > .02)
+                  const feet=p.y-walkEye(x,z);
+                  if (feet < expected-.02 || Math.abs(feet-floor) > .02)
                     throw Error('Lost deck ' + [id,x,z,p.y]);
                 }
               }
@@ -767,7 +828,7 @@ def verify_ground_walk(page, press, mobile):
             for (const order of [path,path.slice().reverse()]) {
               const [x,z] = order[0];
               const indoor=surfaces.height(x,z,level+.6,'passage');
-              p.set(x,Math.max(indoor,surfaces.height(x,z))+1.62,z);
+              p.set(x,Math.max(indoor,surfaces.height(x,z))+walkEye(x,z),z);
               let entered=false;
               for(let j=1;j<order.length;j++) {
                 const [a,b]=order[j-1], [c,d]=order[j];
@@ -780,7 +841,8 @@ def verify_ground_walk(page, press, mobile):
                   if (name === 'Upper' && Math.abs(u+128)<.08 && Math.abs(p.y-26.55-1.62)>.01)
                     throw Error('Fell onto lower Kunkle deck');
                   if (Number.isFinite(expected)) {
-                    if(p.y < expected+1.60 || p.y > expected+2.04) throw Error(name+' lost corridor');
+                    const feet=p.y-walkEye(u,v);
+                    if(feet < expected-.02 || feet > expected+.42) throw Error(name+' lost corridor');
                     entered=true;
                   }
                   if(Math.abs(p.y-previous)>.421) throw Error(name+' discontinuity');
@@ -799,11 +861,11 @@ def verify_ground_walk(page, press, mobile):
               const [x,z] = surveyToScene(...nodes[i]), [u,v] = surveyToScene(...nodes[j]);
               const floor = (x,z) => pathHeight(x,z,nodes[i],nodes[j]);
               const n = Math.ceil(Math.hypot(u-x,v-z)/.09);
-              p.set(x,floor(x,z)+1.62,z);
+              p.set(x,floor(x,z)+walkEye(x,z),z);
               for (let k=1; k<=n; k++) {
                 const X=x+(u-x)*k/n, Z=z+(v-z)*k/n;
                 advance(X,Z);
-                if (Math.abs(p.y-1.62-floor(X,Z))>.42) throw Error('Lost landing '+[i,j,k]);
+                if (Math.abs(p.y-walkEye(X,Z)-floor(X,Z))>.42) throw Error('Lost landing '+[i,j,k]);
               }
               if (j===b && destination && passages.locate(p,1.62).lift?.to !== destination)
                 throw Error('Wrong lift stop '+[i,j]);
