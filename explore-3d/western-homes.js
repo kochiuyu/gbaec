@@ -6,7 +6,7 @@
 // small outbuilding at (-415,1025) has no BaseHeight. Its three-metre
 // height uses the neighbouring grade. See data/campus-detail.md.
 import * as THREE from 'three';
-import { batch, offset, rectangle } from './ma-on-shan.js';
+import { batch, offset, rectangle } from './harbour-mesh.js';
 import { universityHill } from './university-hill.js';
 import homes from './data/western-homes.json' with { type: 'json' };
 

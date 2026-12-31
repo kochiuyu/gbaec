@@ -15,7 +15,7 @@ export function yieldMap() {
 export async function inBackground(steps) {
   let deadline = performance.now() + 16;
   for (;;) {
-    const step = steps.next();
+    const step = await steps.next();
     if (step.done) return step.value;
     if (performance.now() >= deadline) {
       await yieldMap();

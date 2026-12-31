@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the real WebGL handoff with the largest district download stalled."""
+"""Check the real WebGL handoff while distant harbour detail is stalled."""
 import functools
 import http.server
 from pathlib import Path
@@ -24,7 +24,6 @@ def verify(browser, port, mobile):
     page.on("pageerror", lambda error: errors.append(str(error)))
     held = []
     page.route("**/data/tolo-harbour.json*", lambda route: held.append(route))
-    page.route("**/data/cuhk-foothills.json*", lambda route: held.append(route))
     page.goto(f"http://127.0.0.1:{port}/explore-3d/", wait_until="commit")
     page.wait_for_function("document.querySelector('#loading.is-progressive') || window.__error")
     assert not page.evaluate("window.__error") and not errors, errors
@@ -50,25 +49,25 @@ def verify(browser, port, mobile):
         button = page.locator(selector)
         button.tap() if mobile else button.click()
     page.wait_for_function("document.querySelector('#map-tilt').textContent === '3D'")
-    # Road and college construction must finish even on a slow harbour request.
-    page.wait_for_function("document.querySelector('#load-progress').value >= 6 || window.__error")
-    assert not page.evaluate("window.__error")
-    assert len(held) == 2 and not page.evaluate("!!window.__ready")
-    for route in held:
-        route.continue_()
+    # Full campus construction must finish even while the harbour survey is stalled.
     page.wait_for_function("window.__ready || window.__error")
-    assert not page.evaluate("window.__error") and not errors, errors
+    assert not page.evaluate("window.__error")
+    assert held and not page.evaluate("!!window.__harbourReady")
     assert page.locator("#loading").is_hidden()
     assert page.locator("#directions").is_enabled()
     assert page.locator("#drawer-toggle").is_enabled()
     assert page.locator('[data-mode="walk"]').is_visible()
+    for route in held:
+        route.continue_()
+    page.wait_for_function("window.__harbourReady || window.__error")
+    assert not page.evaluate("window.__error") and not errors, errors
     assert page.locator("#map-tilt").text_content() == "3D"
     assert page.locator("#viewport canvas").evaluate("c => c.width === c.clientWidth * devicePixelRatio")
     cx, cy, cz = page.evaluate("__explore.getState().camera")
     tx, tz = (2, 22) if mobile else (-4, 16)
     assert abs(cx - tx) + abs(cz - tz) > 1, (cx, cy, cz)
     assert 100 < cy < 130, (cx, cy, cz)
-    print(width, "early pan, zoom, tilt, loaded camera and controls passed")
+    print(width, "early pan, zoom, tilt, campus-ready harbour stall and loaded camera passed")
     page.close()
 
 
