@@ -131,8 +131,23 @@ export function unitedTerrain(base, scale, datum) {
     const old=base(e,s);
     return (museumGround(e,s,old/scale+datum,section)-datum)*scale;
   });
+  // The 2 m United / Central Avenue mesh ends at east 270. East of that
+  // seam the 20 m triangles sag across Sir Run Run Shaw Hall, so the
+  // carriageway and north sidewalk pick up a sharp dip. Carry a 2 m
+  // patch through the hall frontage and bilinear the 20 m posts.
+  function bilinear20(e,s) {
+    const e0=Math.floor(e/20)*20, s0=Math.floor(s/20)*20;
+    const tx=(e-e0)/20, tz=(s-s0)/20;
+    return blend(blend(base(e0,s0),base(e0+20,s0),tx), blend(base(e0,s0+20),base(e0+20,s0+20),tx), tz);
+  }
+  const shaw=terrainPatch(270,1680,52,40,2,(e,s)=>{
+    if (e<=270) return south.height(e,s) ?? base(e,s);
+    const smooth=bilinear20(e,s);
+    const hold=Math.min((e-270)/2,(318-e)/8,(s-1686)/3,(1714-s)/6);
+    return blend(base(e,s),smooth,hold);
+  });
   return {
-    height:(e,s)=>north.height(e,s) ?? south.height(e,s) ?? toe.height(e,s),
-    add(...args) { north.add(...args); south.add(...args); toe.add(...args); },
+    height:(e,s)=>shaw.height(e,s) ?? north.height(e,s) ?? south.height(e,s) ?? toe.height(e,s),
+    add(...args) { shaw.add(...args); north.add(...args); south.add(...args); toe.add(...args); },
   };
 }

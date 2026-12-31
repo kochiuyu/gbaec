@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { EL_FUTURO } from './red-bridge.js';
+import { nearChungChiWater } from './landmarks/chung-chi-stream.js';
 import { nearNewAsiaSteps } from './landmarks/na-steps.js';
 import { addCampusRocks, onRockFace } from './campus-rocks.js?banks=2';
 import slopeCover from './data/cuhk-slope-cover.json' with { type: 'json' };
@@ -2441,6 +2442,7 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
   const cover = [];
   const bin = (x,z) => Math.round(x/5)*1024 + Math.round(z/5);
   function plantCrown(east, south, n, sizeClass, bank = false, infill = false, site = null) {
+    if (nearChungChiWater(east,south)) return;
     // Both the procedural canopy and the aerial infill used to obscure
     // the tower, stair landings and upper walk. Replace just this bank.
     if (!site && east >= 43 && east <= 151 && south >= 1581 && south <= 1674 &&
