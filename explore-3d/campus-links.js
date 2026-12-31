@@ -318,9 +318,10 @@ function grade(run, bridge, stair, surfaces, id, endLanding = -Infinity, startLa
       // Carry the level north pavement through the start of the span.
       const t = portal ? Math.max(0, (p.d - 3.3) / (end.d - 3.3)) : p.d / end.d;
       const deck = id === 188010215 ? ENGINEERING_LANDING : mix(left, right, t) + .18 * Math.sin(t * Math.PI);
-      // University Mall meets Lady Shaw on R/F. The old north cap kept
-      // the deck from rising, so the span hit a mid-floor window.
-      p.y = Math.max(p.minimum, ladyShaw ? deck : north ? Math.min(deck, landing + p.d * .44) : deck);
+      // Keep the north joint flush with University Mall. The clearance
+      // envelope above the parking road must not lift the path endpoint.
+      // Lady Shaw still meets R/F at the far end of the span.
+      p.y = Math.max(p.minimum, north ? Math.min(deck, landing + p.d * .44) : deck);
       if (ladyShaw && p === end) p.y = LADY_SHAW_RF;
     }
   }
@@ -852,6 +853,7 @@ export function addConnections(...args) {
 
 export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance, podiumY = -Infinity) {
   const rail = handrails(THREE, group);
+  const pondRails = [[], []];
   const stairs = [], bridgesTop = [], littleDeck = [], paths = [], stone = [], metal = [], trim = [], glass = [];
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
@@ -909,7 +911,10 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     else if (!profile) {
       const level = link.id === 136995431 ? mongLanding : link.id === 475648093 ? stadiumLanding
         : link.id === 230238510 ? LADY_SHAW_RF : undefined;
-      const start = link.id === 230238510 ? levelAt(link.nodes[0]) : undefined;
+      // The last descending tread is drawn at the higher of its two
+      // samples. Use the same height for the adjoining bridge.
+      const mall = link.id === 230238510 && profiles.get(1072300308);
+      const start = mall ? Math.max(levelAt(link.nodes[0]), mall.run.at(-2).y) : undefined;
       grade(run, bridge, stair, surfaces, link.id, level, start);
     }
     if (library) fitLittleBridge(link.id, run);
@@ -1010,7 +1015,11 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         const fork = side < 0 && forks.some(p => Math.abs((a.d + b.d) / 2 - p.d) < .84);
         if (link.id === unitedFlight || littleBridge || (pondSteps && a.landing)) continue;
         if ((stair || bridge || raisedWalk) && !traffic && !junction && !plaza && !fork) {
-          rail(a, b, side * .9, bridge || raisedWalk, start || a.d - last >= 1.2, i === run.length - 1);
+          if (pondSteps) {
+            const edge = pondRails[side < 0 ? 0 : 1];
+            if (!edge.length) edge.push(at(a, side * .9));
+            edge.push(at(b, side * .9));
+          } else rail(a, b, side * .9, bridge || raisedWalk, start || a.d - last >= 1.2, i === run.length - 1);
         }
       }
       if (suspended) {
@@ -1145,7 +1154,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   addUnitedLanding(THREE, group, surfaces, group.userData.crestBarriers);
   if (library) {
     addPondWalk(THREE, group, surfaces, group.userData.crestBarriers);
-    addStreamDetails(THREE, group, surfaces, group.userData.crestBarriers);
+    addStreamDetails(THREE, group, surfaces, group.userData.crestBarriers, pondRails);
   }
   stats.length = Math.round(stats.length);
   group.userData.connections = stats;

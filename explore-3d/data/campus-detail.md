@@ -488,23 +488,52 @@ the outlet into Lake Ad Excellentiam. The pond is north of the Staff Club.
   pipe diameters are estimated at 60 and 90 mm respectively.
 * Looking [upstream](https://www.google.com/maps/@22.4165437,114.2069602,0a,73.7y,265h,66t/data=!3m4!1e1!3m2!1sCCrCkfeXm7Ylzytx7Kql1Q!2e0)
   and [down from the north bank](https://www.google.com/maps/@22.416565,114.2069602,0a,73.7y,275h,56t/data=!3m4!1e1!3m2!1spILtDzYE747GtZZTBMv2mQ!2e0)
-  reveals a small upper fall, shaded pool, straight lower lip, broken
-  rock at the foot and two chains beside the path. Over E242–250 the
-  surveys give roughly 1.7–1.9 m of bed relief. The model drops about
-  2 m. The division between falls and individual stone shapes are
-  approximate. A second nearly flat reach at E298–307 precedes the road.
+  shows the shallow pool, straight lower lip, the pale guard on the
+  south shelf and two chains on the north approach. Compare the
+  [lower flow in March 2010](https://www.flickr.com/photos/jasonschlabach/4410066787)
+  with [higher flow in July 2018](https://www.flickr.com/photos/williamcklee/29328285448).
+  Both show another small upstream sill, a mortared south wall and a
+  stone arch carrying a chain-lined crossing over a side drain. The
+  [close-up of the sill](https://www.flickr.com/photos/johnchanmk2/7426289880)
+  and [second angle](https://www.flickr.com/photos/agnesleung/16329996351)
+  show the split slab on the left and wedges below the falling water.
+  The central notch concentrates the model flow. Stone outlines, the
+  drain opening and the division of the drop between falls are estimates.
+* The two terrain epochs support about 2 m of fall between E200 and
+  E239, then 1.7–1.9 m of bed relief over E242–250. The model drops
+  1.89 m and 2.03 m respectively. The upstream levels use a local offset
+  of about 19 m to meet the existing arch and campus paths. The canopy
+  in the 3D mesh reaches 39–46 mPD over the north approach and falls
+  away over the south end of the deck. Individual trunks are inferred.
+  Compare the [north approach](https://www.flickr.com/photos/cyalex/9109287456)
+  and [view down to the shelf](https://www.google.com/maps/@22.4165161,114.2069588,0a,73.7y,304h,47t/data=!3m4!1e1!3m2!1srdzvh4pWFY4hXT8OYl-ljw!2e0).
+  The model uses chain attachments at 0.46 and 0.91 m, and 48 mm pipes
+  at 0.43 and 0.91 m over the shelf. These are visual estimates.
 * The views [from the Staff Club](https://www.google.com/maps/@22.4161555,114.2075568,0a,73.7y,71h,80t/data=!3m4!1e1!3m2!1sfPwsFBttp2dr1V0YTvtlYA!2e0)
   and [back from the stairs](https://www.google.com/maps/@22.4163726,114.2077877,0a,73.7y,176h,78t/data=!3m4!1e1!3m2!1sp0Wpiaus3vFOC3PW-kJmsA!2e0)
-  show wire mesh above a concrete sill and a return at the landing.
-  The model fits 22 panels to the curved pavement, with a 0.15 m sill
-  and a top tube centre 1.14 m above the paving. Perspective makes the
-  exact panel count and sizes uncertain.
-* Follow links 150006813 and 150006789 onto the small roofed platform.
-  The [2010 surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2010dsm/e839n830_DSM.zip)
-  has a compact return around 10 mPD near E353 S2118. The later 3D
-  mesh picks up canopy here. The platform is modelled 0.76 m above the
-  water. Its seven risers, 1.02 m top rail centre, roof and vegetation
-  remain estimates.
+  show wire mesh above a concrete sill. The [downward view of the landing](https://www.google.com/maps/@22.4163726,114.2077877,0a,73.7y,130h,64t/data=!3m4!1e1!3m2!1sp0Wpiaus3vFOC3PW-kJmsA!2e0)
+  shows the mesh returning to the stair, with two open tubes descending
+  behind the bin. The model fits 22 panels along the pavement, a 0.15 m
+  sill and a top centre height of 1.14 m. On the flight the two 50 mm
+  pipes have centre heights of 0.49 and 0.93 m. The upper pipe looks
+  roughly four fifths as high as the road guard. Perspective and trees
+  obscure the exact dimensions and counts.
+* From the Staff Club lawn, follow Lands Department pedestrian links
+  150007559, 150007498, 150007229, 150007307, 150006813 and 150006789.
+  The two links classed as staircases have drops of 0.90 and 1.87 m.
+  The model fits six and twelve risers plus a final 0.16 m drop at the
+  turn. The [view across the hedge](https://www.google.com/maps/@22.4158904,114.2083013,0a,73.7y,259h,86t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDaxevgtwE!2e10)
+  does not resolve individual treads. Link 150006789 follows a sloping
+  path to 8.21 mPD at the shelter. It gives no evidence for a separate
+  flight beside the platform.
+* The [Lands Department 3D-BIT00 terrain](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306559892_42396)
+  on sheet 7-NE-22A, object T39000306000106E1Z, gives 8.20 mPD at all
+  four platform corners. In local east/south metres these are
+  (351.79, 2119.17), (352.10, 2116.98), (354.85, 2117.36) and
+  (354.60, 2119.54). This puts the deck about 1.30 m above the fitted
+  pond level. The [2010 surface model](https://bulkdata.csdi.gov.hk/cedd/lidar/2010dsm/e839n830_DSM.zip)
+  shows a compact return near 10 mPD here. The later mesh sees canopy.
+  The roof form and 1.02 m guard centre height remain estimates.
 
 The [2010 terrain](https://bulkdata.csdi.gov.hk/cedd/lidar/2010dtm/e839n830_DTM.zip),
 [2020 terrain](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22A%28e839n830%2Ce839n831%29.zip)
@@ -513,17 +542,22 @@ give a bed near 23 mPD under Little Bridge and a road deck near 21.5 mPD
 at the culvert. Around E354–362 S2107–2114, low-relief pond samples have
 medians of 6.87 mPD in 2010 and 6.83 mPD in 2020. This suggests a water
 level near 6.9 m above Hong Kong Principal Datum. Water and trees make
-the returns unreliable elsewhere. Neither survey establishes a separate
-eastern weir. The model uses one level under the shelter and eastward.
+the returns unreliable elsewhere. Both epochs place the eastern bed
+near 5.44 mPD in a patch around E369–377, S2115–2126. There is no mapped
+dividing wall or confirmed lower waterline, so the model has a deeper
+eastern bed under the same surface. Near E363.4 S2113 the two surface
+models agree on a small raised patch around 8.11 mPD. Its material cannot
+be identified. The stones and vegetation there are illustrative.
 
-Local model heights differ from mPD. The campus road model at the culvert
-is about 31.6 m, with a larger offset uphill. The grades tie into the
-existing crossings and the lower road by the lawn. The model cannot
-supply a surveyed water depth or current water level.
+Local model heights differ from mPD. The model adds 10.25 m to the pond,
+platform and lawn profile to meet the existing ground at the Staff Club.
+The stretch upstream of the culvert blends to the existing road height.
+The terrain and photos cannot establish water depth or today's stage.
 
 Run `node tools/verify_chung_chi_stream.mjs` to check the water mesh,
-shoreline, road and arch. The browser movement suite traverses the
-bridge and both bends, and follows the pond path onto the platform.
+shoreline, road, arch and pond walk. The browser movement suite follows
+both bends onto Little Bridge, the stair opening at Chung Chi Road and
+the route from the lawn to the shelter on three lines in both directions.
 
 ### Woodland
 
