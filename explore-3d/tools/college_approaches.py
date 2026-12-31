@@ -265,7 +265,7 @@ def architecture_doors(graph):
 def approaches(graph):
     for place, kind, level, points in APPROACHES:
         # Custom Architecture and New Asia stairs already extend to the sills.
-        if place in (82, 83, 84, 86, 155):
+        if place in (82, 83, 84, 85, 86, 155):
             continue
         key = 'place-' + str(place)
         end = graph['access'][key]

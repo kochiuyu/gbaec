@@ -10,7 +10,7 @@ Elevations here are metres above Hong Kong Principal Datum (mPD). The map uses 0
 | Eastern stairs | [Lands Department 3D Pedestrian Network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0), links 150001301, 150001297 and 150001045 | Follow the mapped landings from 139.95 to 128.84 mPD, ending on a raised approach at 128.03 mPD. The 3D route stays level as the hillside falls below the approach to Grace Tien Hall. |
 | Chih Hsing Hall | Building B396903132001063A0 on the same 3D sheet, [CUHK entrance photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/86.jpg) and [New Asia campus map](https://www.na.cuhk.edu.hk/college-life/facilities-and-hostels/campus-map/) | Model the two west bridges separately over the sunken garden. Their approximate widths are 1.4 and 4 m. The top of the solid mesh is about 141.3 mPD. Six steps and a ramp are visible at the main entrance. |
 
-The map estimates the finished bridge levels from the top of the solid slabs. The north flight, eastern tread counts, ramp bends, supporting piers and handrail dimensions are inferred. Secondary entrances are selectable manually. Outdoor routes end at the thresholds and do not imply public access to hostel interiors.
+The map estimates the finished bridge levels from the top of the solid slabs. The [2016 Chih Hsing Hall photograph](https://commons.wikimedia.org/wiki/File:New_Asia_College_Chih_Hsing_Hall_2016.jpg) and links 150001123 and 150001231 place a straight ramp alongside the main steps. The model allows a 15.2 m run and 1.54 m width with a 0.94 m handrail. The solid model gives slab depths of 0.66 m at the north door and 0.68 m at the main door. The five north steps, eastern stair counts, supporting piers and handrail dimensions remain estimates. Secondary entrances are selectable manually. Outdoor routes end at the thresholds and do not imply public access to hostel interiors.
 
 ## New Asia bus stop, courtyard and amphitheatre
 
@@ -28,7 +28,19 @@ These are model counts fitted to the available rise, run and photos. The imagery
 
 ## Grace Tien Hall west bridge
 
-Lands Department model I397123133907063A0 (tile 20) gives a 14.94 m span, 2.75 m overall width, 2.29 m clear opening, 0.687 m slab depth, 0.584 m parapets and guard tops about 0.85 m above the deck. The rail infill spacing is approximate. The modelled hall wall trims 0.52 m off the span. The 3D deck lies at 129.39 mPD, while the walk uses pedestrian link 150001045 at 128.03 mPD to meet the existing hall threshold. The absolute height remains unresolved.
+Lands Department model I397123133907063A0 (tile 20) gives a 14.94 m span, 2.75 m overall width, 2.29 m clear opening, 0.687 m slab depth, 0.584 m parapets and guard tops about 0.85 m above the deck. The [Grace Tien Hall photo](https://commons.wikimedia.org/wiki/File:Grace_Tien_Hall.JPG) shows spaced uprights supporting a single rail. Their spacing is approximate. The modelled hall wall trims 0.52 m off the span. The 3D deck lies at 129.39 mPD, while the walk uses pedestrian link 150001045 at 128.03 mPD to meet the existing hall threshold. The absolute height remains unresolved.
+
+## Staff Student Centre, Leung Hung Kee Building
+
+Compare the [CUHK entrance photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/85.jpg), [2006 frontal view](https://commons.wikimedia.org/wiki/File:Staff_Student_Centre_Leung_Hung_Kee_Building.JPG), [Lands Department parking aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856946/457247.png) and [building aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856946/457248.png). The pedestrian network locates the flights but smooths over the raised entrance. Use the surface returns on sheet 7-NE-17C and 3D tiles 14, 15, 19 and 20 to set the levels. The three thresholds are separate destinations. Directions default to the north doors.
+
+| Route | Modelled levels (mPD) | Evidence and limits |
+| --- | --- | --- |
+| Parking to clock court, 150001304 | 139.75 → 140.45 | Four estimated risers of 175 mm. The square has about 4 cm of crossfall over 39 m. Keep the two pedestrian openings clear among the 48 modelled parking bays. Spacing beneath the western trees is approximate. |
+| Court to north doors, 150001223 and 150001279 | 140.50 → 141.72 and 141.75 → 143.45 | Eight risers below the middle landing and twelve up to the canopy based on the two photos. Use 0.91 m rails and 0.93 m side walls as visual estimates. The ramp turns beside the upper flight. |
+| Upper walk from the amphitheatre, 150001146 | 143.65 → 142.90 → 142.17 → 141.72 | Allow 4, 5 and 3 risers. The bridge has a 0.32 m slab and 1.05 m guard, both estimated. |
+| Lower door, 150001026 and 150000966 | 140.10 → 140.35 → 139.86 → 140.15 | Interpolate beneath the deck from the exposed approaches. The model leaves about 2.72 m clear beneath the soffit. There is no turn between levels at the crossing. |
+| New Asia Circle to south door, 150001074 and 150001376 | 135.51 → 136.84 → 137.59 → 137.92 → 138.92 → 139.92 | The five flights use 8, 5, 2, 6 and 6 risers to match landing heights. Tree cover prevents an exact count. |
 
 ## Rebuilding the terrain
 

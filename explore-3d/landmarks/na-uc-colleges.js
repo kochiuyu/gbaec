@@ -14,6 +14,8 @@ import { seatSurveyMass, addSurveySkirt, extrudeLocalRing, surveyRingGround, box
 import { addNewAsiaSteps } from './na-steps.js';
 import { buildNaPavilion, NA_PAVILION } from './na-pavilion.js';
 import { buildForecourt } from './na-forecourt.js';
+import { buildCentreWalks } from './na-centre.js';
+import { buildSouthSteps } from './na-south.js';
 import { buildCourtWalks } from './na-court-walks.js';
 import { buildNaGrounds } from './na-grounds.js';
 import harbourData from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
@@ -929,45 +931,95 @@ function buildMeiYunTang(THREE, mats, getGroundY) {
 }
 
 function buildStaffStudentCentre(THREE, mats, getGroundY) {
-  const b = newAsiaBlock(THREE, mats, getGroundY, 'leung-hung-kee', NA_STAFF_CENTRE_RING, 158.2);
-  // Distinct 148 mPD terrace and 158 mPD hall. The round stair is the
-  // projecting north return in the photograph, facing the college lawn.
-  const hall = ringBox(477, 1564, 510, 1592);
-  const podium = [NA_STAFF_CENTRE_RING[0], ...NA_STAFF_CENTRE_RING.slice(7)];
+  const roof = 158.2;
+  const b = newAsiaBlock(THREE, mats, getGroundY, 'leung-hung-kee', NA_STAFF_CENTRE_RING, roof);
+  // LandsD 7-NE-17C, B396073128501063A0. The sports hall overhangs a
+  // recessed gallery. Its soffit is at 150.7 mPD, above the 148.2 m podium.
+  const hall = ringBox(476.7, 1564, 511.2, 1592.5);
+  const podium = [[510, 1564.67], [478.45, 1564.67], ...NA_STAFF_CENTRE_RING.slice(8)];
   b.slab(podium, 10.2, b.bottom, mats.ivory);
   b.slab(podium, 10, 10.2, mats.roof);
-  b.slab(hall, .16, 10, mats.white);
+  b.slab(ringBox(478.45, 1564.67, 510, 1592), 7.5, 10, mats.slate);
+  b.slab(hall, .16, 7.5, mats.white);
   b.slab(hall, 0, .16, mats.ivory);
-  b.edges(hall).forEach(({ length, mid, rib, panel, coping }) => {
+  b.edges(hall).forEach(({ length, mid, panel, coping }) => {
     coping();
-    for (const t of [2.5, 4.98, 7.46]) panel(mid, t, length, .085, 0xc7c6c4);
-    rib(mid, 9.36, length, .65, .36);
+    for (const t of [1.4, 6.6]) panel(mid, t, length, .055, 0xbcbab6);
   });
   const walls = b.edges();
-  walls.forEach((wall, i) => {
-    const { length, mid, panel, bays, rib } = wall;
-    if (length < 4 || (i > 0 && i < 6)) return;
-    for (const t of [10.65, 14.54, 18.43]) {
-      panel(mid, t, length - .53, 2.69, 0x36414a);
+  walls.forEach(({ length, mid, panel, bays, rib }, i) => {
+    if (length < 4 || i <= 7) return;
+    // The two street-level doors are one floor below the lawn entrance.
+    const door = i === 8 ? 479 - 474.18 : i === 12 ? 476.71 - 466 : -5;
+    for (const t of [10.65, 14.54]) {
+      panel(mid, t, length - .53, 2.98, 0x36414a);
       panel(mid, t + 1.7, length - .54, .74, 0x616569, .07);
       bays(5.5, x => {
-        const door = i === 6 ? 5 : i === 12 ? 19.6 : -5;
-        if (t < 14 || Math.abs(x - door) > 2.1) rib(x, t - .62, .37, 3.89, .51);
+        if (t < 14 || Math.abs(x - door) > 2.45) rib(x, t - .62, .37, 3.89, .51);
       });
     }
   });
-  const [u, v] = surveyToScene(499.5, 1558.55);
-  const { g } = b;
-  const stairTop = (153 - DATUM_M) * SCALE - g.position.y;
-  const foot = g.userData.ground.minY - g.position.y - .64;
-  b.block(499.8, 1562.13, 5.97, 4.1, b.bottom - 6, 6, mats.ivory);
-  cyl(THREE, g, 1.94, 1.94, stairTop - foot, mats.white, u - g.position.x,
-    (stairTop + foot) / 2, v - g.position.z, 32);
-  cyl(THREE, g, .21, .21, 2.3, mats.trim, u - g.position.x - .69, stairTop + 1.12, v - g.position.z + .42);
+  walls[8].entry(474.18, 1566.45, 3.9, mats.trim, roof - 140.15);
+  walls[12].entry(476.71, 1609.55, 4.3, mats.trim, roof - 139.92);
   b.block(491.5, 1598, 16.5, 9.5, 2.1, 7.9, mats.concrete);
   b.block(474, 1587, 4.04, 8.5, 1.48, 8.52, mats.slate);
-  walls[6].entry(492, 1563.4, 4, mats.pine);
-  walls[12].entry(485.6, 1609.5, 4.3);
+
+  // North elevation in CUHK's Staff Student Centre photograph. Three open
+  // bays, a clerestory behind the beams and a green awning above twin doors.
+  const front = b.edges(podium)[0];
+  const entrance = 493.45, sill = roof - 143.45;
+  const x = front.project(entrance, 1564.67);
+  const bay = 6;
+  for (let i = -2; i <= 3; i++) {
+    const e = entrance + (i - .5) * bay;
+    b.block(e, 1564.31, .49, .78, b.bottom - 7.5, 7.5, mats.white);
+    if (i === 1 || i === 3) continue;
+    const c = front.project(e + bay / 2, 1564.67);
+    front.panel(c, 8.13, 5.64, .85, 0x372f2e);
+    for (let j = -3; j <= 3; j++) front.panel(c + j * .8, 8.21, .73, .66, 0x354958, .07);
+    front.rib(c, 9.7, 5.59, 1.42, .55, mats.paveGrey);
+    front.rib(c, 11.09, 5.59, .09, .57, mats.slate);
+    if (i !== 0) {
+      front.panel(c, 11.46, 5.56, 2.54, 0x323d42);
+      for (const d of [-1, 1]) front.panel(c + d * 1.38, 11.54, 2.66, 1.43, 0x87989c, .07);
+    }
+  }
+  b.block(487.6, 1564.32, 18.3, .84, .21, sill, mats.paveGrey).userData.walkDeck = 'terrace';
+  front.rib(x, 7.5, 2.05, 2.21, .53, mats.concrete);
+  front.panel(x, 8.52, 1.82, 1.17, 0xbbbcb7, .53);
+  front.panel(x, 8.52, .055, 1.17, 0x787770, .55);
+  front.panel(x, sill - 3.05, 5.02, 3.05, 0x1d282d);
+  for (const side of [-1, 1]) {
+    front.panel(x + side * 2, sill - 2.68, .86, 2.61, 0x526972, .07);
+    for (const d of [.4, 1.13]) front.panel(x + side * d, sill - 2.59, .67, 2.49, 0x354850, .07);
+    for (const d of [.08, 1.52, 2.49]) front.rib(x + side * d, sill - 2.71, .065, 2.71, .12, mats.trim);
+    front.rib(x + side * .2, sill - 1.51, .049, .77, .22, mats.white);
+  }
+  front.rib(x, sill - 2.76, 5.05, .09, .13, mats.trim);
+  const green = mat(THREE, 0x165859);
+  const awning = b.block(entrance, 1563.61, 5.47, 1.94, .11, sill - 3.48, green);
+  awning.rotation.x = -.17;
+  b.block(entrance, 1562.68, 5.47, .09, .15, sill - 3.3, green);
+  b.block(entrance, 1562.68, 5.48, .1, .04, sill - 3.2, mats.white);
+
+  // The round stair occupies the east end of the steps. Keep the flue
+  // behind it against the hall, not on the leading edge of the cylinder.
+  const { g } = b;
+  const drum = (south, radius, top, base, material) => {
+    const [u, v] = surveyToScene(499.96, south);
+    cyl(THREE, g, radius * SCALE, radius * SCALE, (top - base) * SCALE, material,
+      u - g.position.x, ((top + base) / 2 - DATUM_M) * SCALE - g.position.y, v - g.position.z, 32);
+  };
+  b.block(499.96, 1561.46, 6.22, 6.66, b.bottom - 8.45, 8.45, mats.ivory);
+  drum(1558.13, 3.13, 152.84, roof - b.bottom, mats.white);
+  for (const h of [142.37, 146.47, 150.51]) drum(1558.13, 3.15, h, h - .056, mats.paveGrey);
+  drum(1563.05, .5, 159.38, 149.69, mats.trim);
+  for (const d of [-.42, .42]) b.block(499.96 + d, 1555.01, .66, .09, .92, 16, mats.finBlue);
+  for (const a of [-.14, -.62, -1.1]) {
+    const lamp = b.block(499.96 + 3.24 * Math.sin(a), 1558.13 - 3.24 * Math.cos(a),
+      .39, .29, .18, 11.53, mats.slate, -a);
+    lamp.rotation.x = -.34;
+  }
   return b.finish();
 }
 
@@ -1084,7 +1136,7 @@ function buildNewAsiaHostels(THREE, mats, getGroundY) {
   ]) g.add(surveyHostel(THREE, mats, getGroundY, spec));
 
   const plantings = [
-    [508, 1542, 1.2], [548, 1540, 1.05], [560, 1574, 1.15],
+    [548, 1540, 1.05], [560, 1574, 1.15],
     [604, 1524, 1.1], [608, 1578, 1.22], [658, 1524, 1.08],
     [470, 1548, 1.18], [455, 1497, 1.0],
   ];
@@ -1343,7 +1395,7 @@ export function createNaUcLandmarks(THREE, helpers = {}) {
   const mats = makePalette(THREE);
   const root = new THREE.Group();
   root.name = 'cuhk-na-uc-landmarks';
-  root.add(buildForecourt(THREE), buildCourtWalks(THREE));
+  root.add(buildForecourt(THREE), buildCourtWalks(THREE), buildCentreWalks(THREE), buildSouthSteps(THREE));
   root.add(buildNaGrounds(THREE, mats, getGroundY));
   root.add(buildNaPavilion(THREE, mats, getGroundY));
   addNewAsiaSteps(THREE, root, getGroundY);

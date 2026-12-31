@@ -39,7 +39,7 @@ for (const [id, expected] of Object.entries({
   42: [357.9, 1786.7], 47: [267.5, 2223.26], 61: [614.66, 2201.3], 160: [574.29, 1677.73],
   12: [211, 1704.8], 14: [272, 1687.65], 15: [324.7, 1774.6], 16: [433.4, 1780],
   34: [291.3, 1881.2], 39: [469.5, 1687.375], 48: [332.62, 2281.27], 49: [302.48, 2247.3],
-  55: [365.55, 2211.67], 85: [485.6, 1609.5], 89: [630, 1514.9], 104: [-290.2, 1443.1],
+  55: [365.55, 2211.67], 85: [493.45, 1563.39], 89: [630, 1514.9], 104: [-290.2, 1443.1],
   13: [211, 1689.55], 40: [334, 1889.8], 44: [400, 2313.5], 52: [238.5, 2134],
   77: [513.95, 2441.03], 82: [350.42, 1548.4], 83: [389.4, 1505.55], 84: [400.5, 1522],
   98: [47.1, 1373.6], 135: [639.36, 2523.95], 136: [701.4, 2576.7],
@@ -80,7 +80,7 @@ for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
   assert(Math.hypot(x - stop.survey[0], z - stop.survey[1]) < 6, stop.id);
 }
 assert.match(tactileGuide('place-89').text, /G\/F rear/);
-assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 66);
+assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 67);
 assert.deepEqual(location('place-86'), [565.35, 1555.28]);
 assert.deepEqual(location('place-86-north'), [563.35, 1534.23]);
 assert.deepEqual(location('place-89-west'), [613.4, 1526.9]);
@@ -90,6 +90,14 @@ assert.deepEqual(location('place-155-uphill'), [737.26, 2088.99]);
 assert(entranceChoices('place-155').some(c => c.key === 'place-155-uphill' && c.manual));
 assert.deepEqual(plan('place-12', 'place-55', 'all', false, true, 'place-95-east'), []);
 const walkOnly = trips => trips.find(t => !t.buses);
+// The west entrance is below the walk to the north entrance.
+assert.deepEqual(location('place-85-west'), [474.18, 1566.45]);
+assert.deepEqual(location('place-85-south'), [476.71, 1609.55]);
+const centre = walkOnly(plan('place-84','place-85')).legs[0];
+assert.equal(centre.toAccess,'place-85');
+assert(centre.points.includes(graph.nodes[1608]));
+const lower = walkOnly(plan('place-88','place-85','all',false,true,'','place-85-west')).legs[0];
+assert(lower.points.includes(graph.nodes[4454]) && !lower.points.includes(graph.nodes[1608]));
 // Keep the upper entrance for general arrivals and the lower forecourt
 // for the walk from Exit B. Explicit choices override both defaults.
 const lobby = walkOnly(plan('place-135','place-136')).legs[0];

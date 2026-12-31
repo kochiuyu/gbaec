@@ -23,6 +23,11 @@ const STAGE_MPD = 140.60, LANDING_MPD = 142.84, PLAZA_MPD = 143.65;
 // Keep the stairs open all the way up the two straight sides. The panel
 // wall spans only the curved centre of the upper walk.
 export function naGroundsBlocked(e, s) {
+  if (e>486 && e<501 && s>1535 && s<1562) {
+    if (e>486.05 && e<489.25 && s>1555 && s<1561.45) return true;
+    if (e>487.48 && e<487.94 && s<1545.4) return true;
+    if (e>498.95 && s>1545.35 && s<1551.55) return true;
+  }
   if (e > TOWER[0] - 4.7 && e < TOWER[0] + 4.15 && Math.abs(s - TOWER[1]) < 3.1) return true;
   const x = e - STAGE[0], z = s - STAGE[1];
   const r = Math.hypot(x,z);
@@ -291,6 +296,14 @@ export const NA_TREES = [
   [436,1589,3.1,8], [441,1581,4.5,10], [450,1590,4.6,10], [454,1585,3.5,9],
   [446,1575,3.1,8], [454,1569,4.4,11], [439,1600,2.7,7],
   [447,1602,4.5,10], [455,1601,4.9,12], [437,1611,3.8,10],
+  // Rows at the parking edge, open square and planting to either side
+  // of the north stair. Leave the crossing, ramps and lower path clear.
+  [455,1531,3.3,8], [463,1532,3.4,9], [470,1531,3.1,8],
+  [465,1539,3.2,8], [469,1544,2.7,7], [465,1559,3.6,9],
+  [493,1532,2.2,6], [498,1531.6,2.6,7], [503,1531.7,2.6,7],
+  [509,1531.8,2.8,8], [515,1532,2.5,7], [521,1531.6,2.6,7],
+  [501.5,1548.3,2.4,7], [515,1549,3.2,8], [522,1548,3.4,8],
+  [481,1559,2.4,6], [506,1558,3.4,8],
   [508,1549,2.7,7], [526,1558,3.4,8], [523,1568,3.2,7], [520,1579,2.9,6],
   [542,1561,3.6,9], [545,1552,2.7,7], [552,1579,4,10],
   [565,1576,3.3,8], [577,1574,4.1,11],
@@ -319,6 +332,28 @@ function plant(THREE,m,getGroundY) {
     part(crown,shade,x,y+.655*H,z,R,.37*H,.88*R).rotation.y = angle;
     part(crown,shade === m.pine ? m.leafDark : m.leaf,x+.44*R*Math.cos(angle),y+.706*H,
       z+.44*R*Math.sin(angle),.69*R,.285*H,.62*R).rotation.y = angle+.64;
+  }
+  // CUHK building photo 85. A clipped hedge borders the open square.
+  // Globe lamps and a raised bed sit outside the upper flight, between
+  // the return ramp and the stair wall. Keep the turning landing clear.
+  const bed = (e,s,w,d,top,material) => {
+    const [x,z] = surveyToScene(e,s);
+    const base = getGroundY(x,z), y = (top-12)*SCALE;
+    if (y > base) box(THREE,g,w*SCALE,y-base+.08,d*SCALE,material,x,(y+base)/2-.04,z);
+  };
+  bed(487.71,1540.45,.34,9.85,141.08,m.leafDark);
+  bed(499.63,1548.45,1.24,6.06,142.16,m.leafDark);
+  bed(487.65,1558.27,3,6.22,142.13,m.stone);
+  const globe = new THREE.SphereGeometry(.22*SCALE,10,6);
+  for (const [e,s,h] of [[488.58,1555.65,142.13],[499.5,1547.87,141.72]]) {
+    const [x,z]=surveyToScene(e,s), y=(h-12)*SCALE;
+    box(THREE,g,.055,3.52*SCALE,.055,m.slate,x,y+1.76*SCALE,z);
+    box(THREE,g,.19,.075,.19,m.slate,x,y+3.52*SCALE,z);
+    part(globe,m.white,x,y+3.76*SCALE,z,1,1,1);
+  }
+  for (let j=0;j<6;j++) {
+    const [x,z] = surveyToScene(487.62,1555.8+j);
+    part(crown,j%2 ? m.leaf : m.leafDark,x,(142.32-12)*SCALE,z,.78,.4,.47);
   }
   // Narrow conifers rise just behind the low stage wall in the college photo.
   for (const [i,h] of [6.7,8.6,7.2,8.1,6.9].entries()) {
