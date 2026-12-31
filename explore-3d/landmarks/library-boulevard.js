@@ -2,8 +2,8 @@
 // 7-NE-22A-1 photo mesh. Street views show the palms, paired clipped hedges
 // and broadleaf planting beside Lee Shau Kee. Species and heights are estimates.
 import { SCALE, surveyToScene } from './survey-building.js';
-
-import { railTube } from './library-rails.js';
+import { addLibraryWest } from './library-west.js';
+import { addLibraryFootway } from './library-footway.js';
 
 const tau = Math.PI * 2;
 const raise = ([e,s,y],h) => [e,s,y+h];
@@ -65,11 +65,12 @@ export function addLibraryBoulevard(THREE,group,surfaces,barriers) {
     }
     face(color,...top);
   }
-  function trunk([e,s,y],r,h,color) {
+  function trunk([e,s,y],r,h,color,base=-.25) {
     const ring=Array.from({length:8},(_,j)=>[...around(e,s,r,tau*j/8),y]);
     for (let j=0;j<8;j++) {
       const p=ring[j],q=ring[(j+1)%8];
-      face(color,raise(p,-.25),raise(q,-.25),raise(q,h),raise(p,h));
+      face(color,raise(p,base),raise(q,base),raise(q,h),raise(p,h));
+      if (base===0) face(color,raise(p,h),raise(q,h),[e,s,y+h]);
     }
   }
   // Crown tops come from the 2020 DSM minus DTM. Subtract the bed
@@ -154,7 +155,7 @@ export function addLibraryBoulevard(THREE,group,surfaces,barriers) {
   // crossing refuges on the same grade as the asphalt, even near the
   // junction where the inbound and outbound carriageways diverge.
   const paving=[];
-  function footway(from,to,row,tint) {
+  function footway(from,to,row,tint,depth=.58,stoneEdge=false) {
     const rows=[];
     const count=Math.ceil((to-from)/.5);
     for (let i=0;i<=count;i++) {
@@ -171,13 +172,18 @@ export function addLibraryBoulevard(THREE,group,surfaces,barriers) {
             face(0xc8c1b5,p,q,q[3],p[3]);
             paving.push(...positions.slice(-18));
           }
-          face(0xc8c1b5,p,q,raise(q,-.58),raise(p,-.58));
+          if (stoneEdge && p===d) {
+            // From below eye level only the vertical stone faces show.
+            // Wrap the pale nosing down the face of each granite step.
+            face(tint,p,q,raise(q,-.025),raise(p,-.025));
+            face(0x686d71,raise(p,-.025),raise(q,-.025),raise(q,-depth),raise(p,-depth));
+          } else face(0xc8c1b5,p,q,raise(q,-depth),raise(p,-depth));
         }
       }
       rows.push(next);
     }
     for (const [a,b] of [rows[0],rows.at(-1)])
-      face(0xc8c1b5,a,b,raise(b,-.58),raise(a,-.58));
+      face(0xc8c1b5,a,b,raise(b,-depth),raise(a,-depth));
   }
   // Both lanes ease into slight curves. Find the footprint at each
   // profile, keeping the kerb clear of the carriageway at the bends.
@@ -202,65 +208,6 @@ export function addLibraryBoulevard(THREE,group,surfaces,barriers) {
     const edge=westEdge(s);
     return [[edge,s,lip[2]],lip];
   },0xbca399);
-  // The inner walk passes behind the planters. A level strip at each
-  // landing and the breaks in the street photos correspond to drops in
-  // CEDD DSM 7-NE-22A. The split into individual steps is approximate.
-  const eastKerb=s=>kerb(-17,s,1,.086);
-  const tiers=[[1708,eastKerb(1708)[2]],[1709.5,eastKerb(1709.5)[2]]];
-  const smooth=[...tiers];
-  for (const [s,count,top,bottom] of [
-    [1718.12,2,103.17,102.87],[1722.72,4,102.84,102.16],
-    [1731.34,5,101.96,101.21],[1745.48,3,100.85,100.37],
-    [1750.54,3,100.33,99.82],[1753.03,3,99.75,99.30],
-  ]) {
-    // Stay flush with the crossing to the west door under the canopy.
-    if (s===1745.48) {
-      const approach=[[1735,101.02-12],[1739.74,eastKerb(1739.74)[2]],
-        [1740.4,eastKerb(1740.4)[2]],[1743.3,100.88-12]];
-      tiers.push(...approach);
-      smooth.push(...approach);
-    }
-    const tread=.36;
-    for (let i=0;i<count;i++) {
-      const at=s+i*tread;
-      tiers.push([at,blend(top,bottom,i/count)-12],[at,blend(top,bottom,(i+1)/count)-12]);
-    }
-    smooth.push([s-tread,top-12],[s+(count-1)*tread,bottom-12]);
-  }
-  tiers.push([1754.7,eastKerb(1754.7)[2]],[1758,eastKerb(1758)[2]]);
-  for (let i=1;i<tiers.length;i++) {
-    const [from,a]=tiers[i-1], [to,b]=tiers[i];
-    if (to===from) continue;
-    footway(from,to,s=>{
-      const lip=eastKerb(s), level=blend(a,b,(s-from)/(to-from));
-      const widening=Math.max(0,1.15-Math.abs(1740-s)*.55,2-.4*(s-1708));
-      return [[lip[0],s,level,lip[3]],[-10.69+widening,s,level]];
-    },0xc19783);
-  }
-
-  // Double silver rails along the building side, set back from the
-  // through walk. The door and its transverse approach remain clear.
-  function frontage(e,s,h) {
-    const i=smooth.findIndex(([t])=>t>=s);
-    const [n,a]=smooth[i-1], [m,b]=smooth[i];
-    return [e,s,blend(a,b,(s-n)/(m-n))+h];
-  }
-  for (const [n,s] of [[1717.4,1724.6],[1729.5,1735.3],[1743.65,1752.23]]) {
-    const e=-10.96;
-    const stations=[n,...smooth.map(p=>p[0]).filter(t=>t>n&&t<s),s];
-    barriers.push([[e-.14,n],[e+.14,n],[e+.14,s],[e-.14,s]]);
-    for (let i=1;i<stations.length;i++) {
-      const a=stations[i-1],b=stations[i];
-      hedge(frontage(e,a,-.34),frontage(e,b,-.34),.28,.57,0xebe3d9);
-    }
-    for (const h of [.69,.94])
-      railTube(THREE,face,stations.map(t=>frontage(e,t,h)),.0225,0xc4cdd0);
-    const posts=Math.ceil((s-n)/1.48);
-    for (let i=0;i<=posts;i++) {
-      const t=blend(n,s,i/posts);
-      railTube(THREE,face,[frontage(e,t,.2),frontage(e,t,.94)],.025,0x9da7aa);
-    }
-  }
   // Keep each tile on the same grade as the adjoining through walk.
   // Join the two footways at both ends and across the doorway.
   const earth=(e,s)=>surfaces.terrain(...surveyToScene(e,s))/SCALE;
@@ -276,26 +223,18 @@ export function addLibraryBoulevard(THREE,group,surfaces,barriers) {
     }
   }
 
-  // Planting in front of Tin Ka Ping, between the traffic and the walk.
-  // Keep the pedestrian entrance open across the paving at S1740.
-  function planter(w,e,n,s,colour) {
-    const point=(x,t,h)=>frontage(x,t,h);
-    const mid=(w+e)/2;
-    barriers.push([[w,n],[e,n],[e,s],[w,s]]);
-    const cuts=[n,...smooth.map(a=>a[0]).filter(t=>t>n&&t<s),s];
-    for (let i=1;i<cuts.length;i++) {
-      const a=cuts[i-1],b=cuts[i];
-      hedge(point(mid,a,-1.05),point(mid,b,-1.05),e-w,1.43,0xe6e2d6);
-      const l=Math.max(a,n+.09),r=Math.min(b,s-.09);
-      if (l<r) hedge(point(mid,l,.38),point(mid,r,.38),e-w-.16,.34,colour);
-    }
+  const leaves=new THREE.IcosahedronGeometry(1,0).attributes.position;
+  // The porch lies inside the mapped footprint. Index those same faces
+  // as a passage so Ground view can cross the threshold.
+  function passage(draw) {
+    const start=paving.length;
+    draw();
+    const floor=new THREE.BufferGeometry();
+    floor.setAttribute('position',new THREE.Float32BufferAttribute(paving.slice(start),3));
+    surfaces.add(floor,'passage');
   }
-  for (const [n,s] of [[1713.3,1718.5],[1718.56,1723.5],[1723.56,1728.5],
-    [1728.56,1733.5],[1733.56,1738.75],[1742,1746.5],[1746.56,1752.3]]) {
-    planter(-14.31,-13.28,n,s,0x486e32);
-  }
-  planter(-11.2,-10.4,1713.4,1717.32,0x5f7f37);
-
+  addLibraryWest(THREE,{face,footway,kerb,hedge,barriers,westEdge,westGrade,passage});
+  addLibraryFootway(THREE,{face,footway,kerb,hedge,trunk,leaves,barriers});
   const crossings=[1709.5,1754.7];
   for (const s of crossings) {
     footway(s-2,s+2,t=>[kerb(-28,t,1,.049),kerb(-17,t,-1,.049)],0xaaa9a5);
@@ -361,7 +300,6 @@ export function addLibraryBoulevard(THREE,group,surfaces,barriers) {
       }
     }
   }
-  const leaves=new THREE.IcosahedronGeometry(1,0).attributes.position;
   for (const [s,top] of [[1718.8,11.7],[1725.9,10.8],[1740.6,9.1],[1749.5,7.7]]) {
     const e=-36.6, y=earth(e,s);
     const r=Math.min(top*.32,3.16);
@@ -372,20 +310,6 @@ export function addLibraryBoulevard(THREE,group,surfaces,barriers) {
         y+top-r-(k ? r*.49 : 0)+r*leaves.getY(i)];
       for (let i=0;i<leaves.count;i+=3)
         face([0x366535,0x487739,0x5b803e][k%3],p(i),p(i+1),p(i+2));
-    }
-  }
-  // The narrow crowns behind the paired rails end at the entrance
-  // canopy. Beyond S1735 the DSM picks up the canopy and façade.
-  planter(-10.62,-9.18,1725.1,1735.35,0x425e32);
-  for (const [s,top] of [[1726.2,4.2],[1729.1,3.9],[1731.5,3.6],[1734.1,4.1]]) {
-    const [e,,y]=frontage(-9.9,s,0);
-    trunk([e,s,y],.1,1.55,0x6b5940);
-    for (const side of [-1,1]) {
-      const r=(top-.84)*.42;
-      const p=i=>[e+.49*leaves.getX(i),s+side*.24+.69*leaves.getZ(i),
-        y+top-r-(side<0 ? .33 : 0)+r*leaves.getY(i)];
-      for (let i=0;i<leaves.count;i+=3)
-        face(side<0 ? 0x294931 : 0x386038,p(i),p(i+1),p(i+2));
     }
   }
   const geometry=new THREE.BufferGeometry();

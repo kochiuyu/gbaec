@@ -2,7 +2,9 @@
 // local east / south / mPD frame. See data/campus-detail.md for the two
 // photographic fits and the limits of the Lands Department surface model.
 const gripHeight = .90, copingHeight = 1.14, inset = .09;
-const diameter = .045, cheek = .30;
+export const cheekWidth = .23;
+const diameter = .045;
+const mounts = [55.09,56.12,57.13,57.78,58.52,59.33,60.13,60.90];
 const metal = 0xbbc4c9;
 
 // Carry a common tubular section through the bends. Emit into the same
@@ -37,7 +39,8 @@ export function addLibraryRails(THREE, face, barriers, noses, north, south, lowe
   // The rail levels out sooner than the leading edge of the eighth tread.
   const first = noses[0], last = noses[13];
   const second = noses[7] - (last-noses[7])/6;
-  const profile = [[first,1],[noses[6],7],[second,7],[last,14],[last+.46,14]];
+  const back = last+.33;
+  const profile = [[first,1],[noses[6],7],[second,7],[last,14],[back,14]];
   const at = (e,h) => {
     const i = profile.findIndex(([x]) => x>=e);
     if (i<=0) return lower + (i===0 ? 1 : 14)*rise + h;
@@ -45,8 +48,8 @@ export function addLibraryRails(THREE, face, barriers, noses, north, south, lowe
     return lower + (j+(e-x)/(y-x)*(k-j))*rise + h;
   };
 
-  function parapet(s,sign) {
-    const outer=s+sign*cheek;
+  function parapet(s,sign,width) {
+    const outer=s+sign*width;
     for (let i=1; i<profile.length; i++) {
       const a=profile[i-1][0], b=profile[i][0];
       const ha=at(a,copingHeight), hb=at(b,copingHeight);
@@ -63,11 +66,11 @@ export function addLibraryRails(THREE, face, barriers, noses, north, south, lowe
 
   // The south photographs show another cheek behind the main one.
   // It is plain masonry. No second set of grips is visible there.
-  parapet(1779.15,1);
-  barriers.push([[first,1779.15],[last+.46,1779.15],[last+.46,1779.45],[first,1779.45]]);
+  parapet(1779.15,1,.30);
+  barriers.push([[first,1779.15],[back,1779.15],[back,1779.45],[first,1779.45]]);
 
   for (const [s,sign] of [[north,-1],[south,1]]) {
-    parapet(s,sign);
+    parapet(s,sign,cheekWidth);
     const z=s-sign*inset;
     const start=at(first,gripHeight);
     const end=at(last,gripHeight);
@@ -81,20 +84,21 @@ export function addLibraryRails(THREE, face, barriers, noses, north, south, lowe
       [first-.075,z,start-.105],
       [first-.075,z,start-.045],
       ...profile.slice(0,-1).map(([e]) => [e,z,at(e,gripHeight)]),
-      [last+.35,z,end],
-      [last+.39,z+sign*.04,end],
-      [last+.39,s+sign*.015,end],
+      [last+.15,z,end],
+      [last+.19,z+sign*.04,end],
+      [last+.19,s+sign*.015,end],
     ];
     railTube(THREE,face,grip,diameter/2,metal);
-    // Small brackets underneath the rail, fixed into the inside wall.
-    for (const e of [55.12,56.24,57.64,58.95,60.12,61.16]) {
+    // Fit the eight north mounts to the photographed nosings. The last
+    // south mount is obscured, so it shares the north mount's position.
+    for (const e of mounts) {
       const h=at(e,gripHeight);
-      railTube(THREE,face,[[e,s+sign*.01,h-.095],[e,z+sign*.022,h-.095],
-        [e,z,h-.07],[e,z,h]],.012,0x929fa5);
-      railTube(THREE,face,[[e,s,h-.095],[e,s-sign*.015,h-.095]],.036,metal);
+      railTube(THREE,face,[[e,s+sign*.01,h-.078],[e,z+sign*.022,h-.078],
+        [e,z,h-.053],[e,z,h]],.012,0x929fa5);
+      railTube(THREE,face,[[e,s,h-.078],[e,s-sign*.015,h-.078]],.036,metal);
     }
     // Include the low return and grip, leaving the full apron open.
-    const a=first-.1, b=last+.46, inside=z-sign*diameter/2, outside=s+sign*cheek;
+    const a=first-.1, b=back, inside=z-sign*diameter/2, outside=s+sign*cheekWidth;
     barriers.push([[a,inside],[b,inside],[b,outside],[a,outside]]);
   }
 }

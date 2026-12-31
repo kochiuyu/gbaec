@@ -1,3 +1,4 @@
+import { LEE_EAST_MPD, LEE_PORCH } from './bridge-levels.js';
 import graph from './data/cuhk-walks.json' with { type: 'json' };
 import { cutOpenings } from './passage-openings.js';
 
@@ -159,8 +160,24 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   hall(mong,'Mong Engineering',[[-146.45,-293.73],3883],[27.35,27.75],{lift:'mong',to:'East exit',approach:579});
   hall('lee-shau-kee-building','Lee Shau Kee',[[-380.59,-405.8],3885],slab(1060,164),
     {lift:'lee',to:'United College bridge',approach:1060});
-  hall('lee-shau-kee-building','Lee Shau Kee',[[-373.15,-399.56],3885],51.15,
-    {lift:'lee',to:'East exit',approach:1471});
+  hall('lee-shau-kee-building','Lee Shau Kee',[toScene(-43.52,1710.31),3885],(LEE_EAST_MPD-12)*.55,
+    {lift:'lee',to:'East exit',approach:1471},2.18);
+
+  // Recess the Lee Shau Kee south stair and the adjacent covered bay.
+  // Their walking faces and side walls are in library-west.js.
+  const porch=LEE_PORCH;
+  const opening=(n,s,h)=>{
+    const [x,z]=toScene(porch.back,n), [u,v]=toScene(porch.front,s);
+    const y=(porch.level-12)*.55, top=y+h*.55;
+    return {
+      bounds:new THREE.Box3(new THREE.Vector3(x,y-.05,z),new THREE.Vector3(u,top,v)),
+      planes:[p=>p[0]-x,p=>u-p[0],p=>p[1]-y+.05,p=>top-p[1],p=>p[2]-z,p=>v-p[2]],
+    };
+  };
+  cuts.set('lee-shau-kee-south-wing',[
+    opening(porch.north,porch.divide,porch.low),
+    opening(porch.divide,porch.south,porch.high),
+  ]);
   hall('chan-chun-ha-hostel','Chan Chun Ha · check access',
     [[-314.87,-526.35],[-324,-526.46],3879,3878,[-333.3,-525.49]],
     [66.96,67.08,66.61,66.12,66.12],null,1.46);

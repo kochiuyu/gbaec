@@ -3,14 +3,14 @@
 import { paveSlab } from '../campus-asphalt.js';
 import { SCALE, surveyToScene } from './survey-building.js';
 import { COURT_LEVEL, MALL_LEVEL, libraryCourtLevel } from './library-grade.js';
-import { addLibraryRails } from './library-rails.js';
+import { addLibraryRails, cheekWidth } from './library-rails.js';
 import { addLibraryGardens } from './library-gardens.js';
 import { addLibraryBoulevard } from './library-boulevard.js';
 
 // These graph links lie on the finished paving. A second strip fitted
 // to bare ground would protrude through the steps and garden terrace.
 export const libraryPaving = new Set([230240340,955764571,955764572,1072300295,1072300297,
-  'central-walk-158-534','central-walk-532-533','place-32-east']);
+  'central-walk-158-534','central-walk-532-533','place-32-east','place-6']);
 
 // Leading edges in the LandsD 7-NE-22A textured mesh. The long interval
 // is the intermediate landing. The photographs show clear centre space.
@@ -99,7 +99,7 @@ export function addLibraryCourt(THREE,group,surfaces,barriers) {
   for (let x=-5.7;x<36.2;x+=2.59) apron(0xefe8d7,x,1779.32,x+.105,1783.08,.017,'inlay');
 
   // Fill both returns between the stair cheek walls and the buildings.
-  for (const [n,s] of [[1757,north-.30],[south+.30,1779.58]]) {
+  for (const [n,s] of [[1757,north-cheekWidth],[south+cheekWidth,1779.58]]) {
     slab('path',0xd7d1c6,54.93,n,61.5,s,(x)=>COURT_LEVEL+(x-54.93)/6.57*(MALL_LEVEL-COURT_LEVEL));
   }
   addCourtDetails();
