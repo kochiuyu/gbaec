@@ -2461,6 +2461,8 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     if (south>1860 && south<=1909 && east>=173 && east<=199) return;
     if (infill && east>=130 && east<=205 && south>1860 && south<=1915
         && onRoad?.(east,south,1.35)) return;
+    // Keep aerial and bank crowns off the Ho Sin-Hang west entrance steps.
+    if (east >= 258.5 && east <= 270.2 && south >= 1921.8 && south <= 1932.2) return;
     // The aerial infill predates the formal Library Boulevard gardens.
     // Apply the new paving and planter clearances here as well.
     if (infill && east >= -45 && east <= 117 && south >= 1703 && south <= 1816
