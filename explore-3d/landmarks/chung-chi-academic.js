@@ -193,6 +193,11 @@ const CONCERT = {
 
 export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   surveyedExclusion(HO_SIN_HANG),
+  // Clear the roadside canopy trees from the west entrance steps without
+  // extending the ring onto Chung Chi Road.
+  exclusion('ho-sin-hang-west-entrance', 'Ho Sin-Hang west entrance',
+    ringBox(259.15, 1922.38, 269.8, 1931.68),
+    [[269.8, 1930.74], [269.0, 1922.38], [259.15, 1923.31], [259.95, 1931.68]]),
   surveyedExclusion(MONG_ENGINEERING),
   exclusion('mong-engineering-podium', 'Mong Engineering podium', ringBox(366, 1865, 412, 1892), RINGS.mongPodium),
   surveyedExclusion(ESTHER),
@@ -758,58 +763,324 @@ function addPhotoFacade(THREE, parent, local, opts) {
   }
 }
 
-// Looking south along the northern 5/F bridge, the pale service panels
-// are in pairs of storeys. Only the bay at the east end has ribbon
-// windows. See CUHK CSE's visitor photographs and CUHK building 34.
-function hoSinHangNorth(THREE, face, mats, span, height, deck, silver, smoke, glassBand) {
-  const stair = span*.156;
-  const left = span*.304;
-  const middle = span-left-stair;
-  const west = (span-stair)/2;
-  const east = (left-span)/2;
-  const centre = (left-stair)/2;
-  const bottom = deck+2.56;
-  const pitch = (height-bottom)/4;
+function hoSinHangMats(THREE) {
+  return {
+    mint: mat(THREE, 0xb7cdc6, { roughness: 0.62 }),
+    mintLite: mat(THREE, 0xc9dbd4, { roughness: 0.58 }),
+    slate: mat(THREE, 0x3f4a52, { roughness: 0.7 }),
+    panel: mat(THREE, 0xd2d5d3, { roughness: 0.74 }),
+    panelDeep: mat(THREE, 0xb7bbb9, { roughness: 0.76 }),
+    magenta: mat(THREE, 0xb24d78, { roughness: 0.55 }),
+    berry: mat(THREE, 0x8d3d68, { roughness: 0.58 }),
+    maroon: mat(THREE, 0x7c2434, { roughness: 0.48, metalness: 0.18 }),
+    glass: glass(THREE, 0x2a3d46, 0.9),
+    glassLite: glass(THREE, 0x6d8b96, 0.72),
+    canopyGlass: glass(THREE, 0xd7e4e2, 0.42),
+    seafoam: mat(THREE, 0x7eaea4, { roughness: 0.55 }),
+    lamp: mat(THREE, 0x8a3d78, { roughness: 0.42, metalness: 0.22 }),
+    lampGlow: mat(THREE, 0xf3e6c8, { roughness: 0.28, extra: { emissive: 0xc9b48a, emissiveIntensity: 0.35 } }),
+    step: mat(THREE, 0xc5c2ba, { roughness: 0.86 }),
+    truss: mat(THREE, 0xc4332c, { roughness: 0.46, metalness: 0.16 }),
+    louver: mat(THREE, 0x4c555c, { roughness: 0.58 }),
+  };
+}
 
-  // Deep shadow at the crossing. The existing through passage cuts
-  // these panels and the floor slab together at the bridge bearing.
-  box(THREE, face, span-stair, 2.51, .08, mats.glassDark, -stair/2, deck+1.25, .05, false);
-  for (let j = 0; j < 4; j++) {
-    const y = bottom+j*pitch;
-    box(THREE, face, middle, pitch-.2, .29, silver, centre, y+pitch/2, .15);
-    box(THREE, face, middle, .22, .36, smoke, centre, y, .21);
-    for (const side of [-1,0,1]) {
-      const x = centre+side*middle*.265;
-      box(THREE, face, .39, pitch, .28, smoke, x, y+pitch/2, .24);
-      box(THREE, face, .28, pitch*.45, .1, glassBand, x, y+pitch*.28, .41, false);
-      box(THREE, face, .26, .18, .1, mats.maroon, x, y+pitch*.55, .41, false);
+function hoSinHangSign(THREE) {
+  if (typeof document === 'undefined') {
+    return mat(THREE, 0xe8ece8, { roughness: 0.58 });
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#e4ebe7';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#2a3338';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 52px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif';
+  ctx.fillText('何善衡工程學大樓', 512, 62);
+  ctx.font = '600 30px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif';
+  ctx.fillText('HO SIN-HANG ENGINEERING BUILDING', 512, 132);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return new THREE.MeshStandardMaterial({
+    map: tex, roughness: 0.62, metalness: 0.04,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+}
+
+function hoFloorY(k, landing, height, below, floors) {
+  return k < below
+    ? landing * k / below
+    : landing + (height - landing) * (k - below) / (floors - below);
+}
+
+function hoStripeTower(THREE, face, ho, span, height, extra = 0, x = 0) {
+  const top = height + extra;
+  const bands = Math.max(8, Math.round(top / 1.18));
+  const pitch = top / bands;
+  box(THREE, face, span, top, 0.22, ho.mint, x, top / 2, 0.08);
+  for (let j = 0; j < bands; j++) {
+    const y = (j + 0.5) * pitch;
+    box(THREE, face, span - 0.08, pitch * 0.46, 0.16, ho.slate, x, y, 0.16);
+    if (j % 2 === 1) {
+      box(THREE, face, Math.min(1.15, span * 0.42), pitch * 0.28, 0.08, ho.glass, x, y, 0.26, false);
     }
-    box(THREE, face, left, pitch, .65, silver, east, y+pitch/2, .31);
-    box(THREE, face, left-.28, pitch*.43, .09, glassBand, east, y+pitch*.53, .69, false);
+  }
+  box(THREE, face, 0.18, top, 0.2, ho.slate, x + span * 0.38, top / 2, 0.2);
+}
+
+function hoPanelBay(THREE, face, ho, width, y, pitch, x = 0) {
+  box(THREE, face, width, pitch - 0.16, 0.22, ho.panel, x, y + pitch / 2, 0.12);
+  box(THREE, face, width, 0.16, 0.28, ho.slate, x, y + 0.08, 0.16);
+  const slits = Math.max(2, Math.round(width / 1.55));
+  for (let s = 0; s < slits; s++) {
+    const sx = x + (s - (slits - 1) / 2) * (width / slits);
+    box(THREE, face, 0.16, pitch * 0.62, 0.1, ho.glass, sx, y + pitch * 0.52, 0.26, false);
+    box(THREE, face, 0.34, 0.08, 0.12, ho.magenta, sx, y + pitch * 0.22, 0.28, false);
+  }
+}
+
+// Looking south along Engineering Bridge: NW striped tower on the right,
+// 4-row light-grey panel grid, NE ribbon wing, and a deep 5/F porch.
+function hoSinHangNorth(THREE, face, mats, ho, span, height, deck) {
+  const stair = span * 0.205;
+  const left = span * 0.292;
+  const middle = span - left - stair;
+  const west = (span - stair) / 2;
+  const east = (left - span) / 2;
+  const centre = (left - stair) / 2;
+  const porchW = Math.min(7.1, middle * 0.96);
+  const porchH = 2.85;
+
+  box(THREE, face, span, height, 0.08, ho.panelDeep, 0, height / 2, 0.02);
+  hoStripeTower(THREE, face, ho, stair, height, 4.2, west);
+  box(THREE, face, stair + 0.12, 1.7, 1.45, ho.louver, west, height + 4.35, -0.42);
+  for (let j = 0; j < 6; j++) {
+    box(THREE, face, stair - 0.18, 0.08, 1.28, ho.slate, west, height + 3.65 + j * 0.24, 0.28, false);
+  }
+  box(THREE, face, 0.22, height + 4.0, 0.28, ho.slate, west + stair * 0.42, (height + 4.0) / 2, 0.28);
+
+  const rows = 4;
+  const bottom = deck + porchH + 0.18;
+  const pitch = (height - bottom) / rows;
+  const paintRow = (y, rowPitch) => {
+    box(THREE, face, middle, rowPitch - 0.12, 0.26, ho.panel, centre, y + rowPitch / 2, 0.14);
+    box(THREE, face, middle, 0.18, 0.32, ho.slate, centre, y + 0.06, 0.18);
+    for (const side of [-1.5, -0.5, 0.5, 1.5]) {
+      const x = centre + side * middle * 0.2;
+      box(THREE, face, 0.42, rowPitch, 0.3, ho.slate, x, y + rowPitch / 2, 0.22);
+      box(THREE, face, 0.22, rowPitch * 0.58, 0.1, ho.glass, x, y + rowPitch * 0.5, 0.4, false);
+      box(THREE, face, 0.36, 0.1, 0.12, ho.magenta, x, y + rowPitch * 0.2, 0.42, false);
+    }
+    box(THREE, face, left, rowPitch, 0.58, ho.panel, east, y + rowPitch / 2, 0.28);
+    box(THREE, face, left - 0.22, rowPitch * 0.42, 0.1, ho.glassLite, east, y + rowPitch * 0.52, 0.62, false);
     for (let m = -4; m <= 4; m++) {
-      box(THREE, face, .064, pitch*.47, .07, mats.metal, east+m*left*.099, y+pitch*.53, .75, false);
+      box(THREE, face, 0.06, rowPitch * 0.46, 0.07, mats.metal, east + m * left * 0.1, y + rowPitch * 0.52, 0.7, false);
+    }
+  };
+  for (let j = 0; j < rows; j++) paintRow(bottom + j * pitch, pitch);
+  for (let j = 0; j < 4; j++) paintRow(deck * j / 4, deck / 4);
+
+  // Deep shaded 5/F porch. The solid survey shell cannot be carved, so the
+  // opening is a dark cavity framed by projecting cheeks and a soffit.
+  // Engineering Bridge lands on the porch floor.
+  const porchX = centre * 0.08;
+  box(THREE, face, porchW, porchH, 0.1, mats.glassDark, porchX, deck + porchH / 2, 0.04, false);
+  box(THREE, face, porchW - 1.1, porchH - 0.55, 0.06, ho.glass, porchX, deck + porchH / 2 - 0.08, 0.12, false);
+  box(THREE, face, 0.42, porchH + 0.2, 2.55, ho.panel, porchX - porchW / 2, deck + porchH / 2, 1.22);
+  box(THREE, face, 0.42, porchH + 0.2, 2.55, ho.panel, porchX + porchW / 2, deck + porchH / 2, 1.22);
+  box(THREE, face, porchW + 0.85, 0.22, 2.7, ho.slate, porchX, deck + porchH + 0.08, 1.28);
+  box(THREE, face, porchW + 0.2, 0.08, 2.45, mats.glassDark, porchX, deck + porchH - 0.08, 1.15, false);
+  box(THREE, face, porchW + 0.55, 0.16, 2.6, ho.panel, porchX, deck - 0.02, 1.22);
+  box(THREE, face, 0.36, porchH - 0.2, 0.36, ho.slate, porchX, deck + porchH / 2, 1.35);
+  box(THREE, face, 2.55, 2.15, 0.06, mats.glassDark, porchX, deck + 1.12, 0.2, false);
+  box(THREE, face, 0.08, 2.15, 0.06, mats.metal, porchX, deck + 1.12, 0.26, false);
+}
+
+function hoSinHangWest(THREE, face, mats, ho, span, height, landing, site, entrance, getGroundY) {
+  const floors = site.floors;
+  const below = 4;
+  const tower = Math.min(2.4, span * 0.22);
+  const towerX = entrance ? span / 2 - tower / 2 : -span / 2 + tower / 2;
+  hoStripeTower(THREE, face, ho, tower, height, entrance ? 1.8 : 2.6, towerX);
+  const body = span - tower - 0.2;
+  const bodyX = entrance ? -tower / 2 : tower / 2;
+  for (let k = 0; k < floors; k++) {
+    const y = hoFloorY(k, landing, height, below, floors);
+    const pitch = hoFloorY(k + 1, landing, height, below, floors) - y;
+    box(THREE, face, body, pitch * 0.42, 0.12, ho.mint, bodyX, y + pitch * 0.62, 0.08);
+    box(THREE, face, body, pitch * 0.28, 0.16, ho.slate, bodyX, y + pitch * 0.22, 0.12);
+    const bays = Math.max(2, Math.round(body / 1.7));
+    for (let j = 0; j < bays; j++) {
+      const x = bodyX + (j - (bays - 1) / 2) * (body / bays);
+      if (entrance && k === 0 && Math.abs(x) < 2.4) continue;
+      box(THREE, face, 0.72, pitch * 0.38, 0.08, ho.glass, x, y + pitch * 0.62, 0.2, false);
     }
   }
-  box(THREE, face, stair, height+2.32, .62, smoke, west, height/2+1.16, .3);
-  const step = height/8;
-  for (let j = 0; j < 8; j++) {
-    box(THREE, face, stair-.29, step-.42, .12, silver, west, (j+.5)*step, .66);
+  if (!entrance) return;
+
+  const hall = face.parent;
+  const yaw = face.rotation.y;
+  const outwardX = Math.sin(yaw);
+  const outwardZ = Math.cos(yaw);
+  // Chung Chi Road kerb sits about 7.4 scene units out from this west face.
+  const reach = 7.05;
+  const roadX = hall.position.x + face.position.x + outwardX * reach;
+  const roadZ = hall.position.z + face.position.z + outwardZ * reach;
+  const drop = Math.max(1.15, hall.position.y - getGroundY(roadX, roadZ));
+  const steps = 7;
+  const rise = drop / steps;
+  const run = 0.46;
+
+  box(THREE, face, 5.6, 3.15, 0.1, mats.glassDark, 0.15, 1.62, 0.08, false);
+  box(THREE, face, 5.2, 2.85, 0.08, ho.glassLite, 0.15, 1.52, 0.2, false);
+  for (const x of [-1.7, -0.55, 0.6, 1.75]) {
+    box(THREE, face, 0.08, 2.8, 0.08, mats.metal, x, 1.5, 0.28, false);
   }
-  box(THREE, face, stair, 2.35, 2.1, smoke, west, height+1.16, -.98);
-  for (let j = 0; j < 4; j++) {
-    box(THREE, face, span-stair, .19, .17, smoke, -stair/2, deck*j/4+.2, .08);
-    box(THREE, face, left-.35, 1.12, .09, glassBand, east, deck*(j+.55)/4, .07, false);
+
+  // Tao Ho maroon space-frame with zigzag translucent roof panels.
+  const canopyY = 3.55;
+  box(THREE, face, 7.4, 0.12, 0.12, ho.maroon, 0.15, canopyY, 0.55);
+  box(THREE, face, 7.4, 0.12, 0.12, ho.maroon, 0.15, canopyY, 3.35);
+  for (let j = -4; j <= 4; j++) {
+    const x = 0.15 + j * 0.82;
+    box(THREE, face, 0.1, 0.1, 2.95, ho.maroon, x, canopyY, 1.95);
+    box(THREE, face, 0.1, 0.72, 0.1, ho.maroon, x, canopyY - 0.36, 0.55);
+    const panel = box(THREE, face, 0.74, 0.06, 1.35, ho.canopyGlass, x, canopyY + 0.28, 1.55, false);
+    panel.rotation.x = (j % 2 === 0 ? 1 : -1) * 0.62;
+    const panel2 = box(THREE, face, 0.74, 0.06, 1.35, ho.canopyGlass, x, canopyY + 0.28, 2.55, false);
+    panel2.rotation.x = (j % 2 === 0 ? -1 : 1) * 0.62;
   }
+  box(THREE, face, 7.5, 0.1, 0.1, ho.maroon, 0.15, canopyY + 0.48, 1.95);
+
+  for (let s = 0; s < steps; s++) {
+    const z = 0.55 + s * run;
+    const y = -s * rise - rise / 2;
+    box(THREE, face, 5.8, rise, run, ho.step, 0.15, y, z);
+  }
+  const stepEnd = 0.55 + steps * run;
+  const landingDepth = Math.max(2.6, reach - stepEnd + 0.42);
+  const landingZ = stepEnd + landingDepth / 2 - 0.16;
+  box(THREE, face, 6.5, 0.14, landingDepth, ho.step, 0.15, -drop + 0.08, landingZ);
+  const wallLen = reach - 0.55;
+  const wallH = drop + 0.42;
+  for (const side of [-1, 1]) {
+    box(THREE, face, 0.32, wallH, wallLen, ho.seafoam, 0.15 + side * 3.25, -drop / 2 + 0.16, 0.4 + wallLen / 2);
+    box(THREE, face, 0.95, 0.46, 1.4, ho.mint, 0.15 + side * 3.25, 0.3, 1.15);
+    cyl(THREE, face, 0.07, 0.08, 2.55, ho.lamp, 0.15 + side * 2.15, 1.28, 2.15, 8);
+    cyl(THREE, face, 0.16, 0.12, 0.18, ho.lampGlow, 0.15 + side * 2.15, 2.62, 2.15, 8, false);
+  }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 0.78), hoSinHangSign(THREE));
+  sign.position.set(-4.15, 2.42, 0.24);
+  face.add(sign);
+}
+
+function hoSinHangSouth(THREE, face, ho, span, height, landing, site) {
+  const floors = site.floors;
+  const below = 4;
+  const tower = Math.min(2.6, span * 0.16);
+  hoStripeTower(THREE, face, ho, tower, height, 2.8, -span / 2 + tower / 2);
+  hoStripeTower(THREE, face, ho, tower, height, 2.2, span / 2 - tower / 2);
+  const body = span - tower * 2 - 0.3;
+  const bodyX = 0;
+  for (let k = 0; k < floors; k++) {
+    const y = hoFloorY(k, landing, height, below, floors);
+    const pitch = hoFloorY(k + 1, landing, height, below, floors) - y;
+    const gallery = k % 2 === 1;
+    if (gallery) {
+      box(THREE, face, body, pitch * 1.7, 0.12, ho.slate, bodyX, y + pitch * 0.75, 0.04, false);
+      box(THREE, face, body - 0.3, pitch * 1.45, 0.08, ho.glass, bodyX, y + pitch * 0.78, 0.18, false);
+      box(THREE, face, body - 0.4, 0.12, 1.15, ho.panel, bodyX, y + 0.1, 0.62);
+      box(THREE, face, body - 0.5, 0.08, 0.08, ho.magenta, bodyX, y + 0.62, 1.15, false);
+      for (let j = -2; j <= 2; j++) {
+        box(THREE, face, 0.12, pitch * 1.5, 0.12, ho.slate, bodyX + j * body * 0.18, y + pitch * 0.75, 0.7);
+      }
+    } else {
+      hoPanelBay(THREE, face, ho, body, y, pitch, bodyX);
+      for (let j = -3; j <= 3; j++) {
+        box(THREE, face, 0.1, pitch - 0.1, 0.28, ho.slate, bodyX + j * body * 0.13, y + pitch / 2, 0.28);
+      }
+    }
+  }
+}
+
+function hoSinHangEast(THREE, face, mats, ho, span, height, landing, site, portal, along) {
+  const floors = site.floors;
+  const below = 4;
+  const tower = Math.min(2.2, span * 0.2);
+  hoStripeTower(THREE, face, ho, tower, height, 2.4, -span / 2 + tower / 2);
+  for (let k = 0; k < floors; k++) {
+    const y = hoFloorY(k, landing, height, below, floors);
+    const pitch = hoFloorY(k + 1, landing, height, below, floors) - y;
+    if (portal && k === below) {
+      box(THREE, face, 3.4, 2.45, 0.1, mats.glassDark, along, y + 1.22, 0.08, false);
+      box(THREE, face, 0.26, 2.45, 1.55, ho.panel, along - 1.7, y + 1.22, 0.8);
+      box(THREE, face, 0.26, 2.45, 1.55, ho.panel, along + 1.7, y + 1.22, 0.8);
+      box(THREE, face, 3.7, 0.18, 1.7, ho.slate, along, y + 2.5, 0.85);
+      continue;
+    }
+    hoPanelBay(THREE, face, ho, span - tower - 0.3, y, pitch, tower / 2);
+  }
+}
+
+function hoSinHangFace(THREE, face, mats, ho, span, height, i, landing, site, getGroundY, along) {
+  if ([0, 5, 11, 12, 16, 17].includes(i)) {
+    hoStripeTower(THREE, face, ho, span, height, i === 16 || i === 17 || i === 0 ? 3.6 : 2.4);
+    if (i === 17 || i === 0) {
+      box(THREE, face, span, 1.4, 1.2, ho.louver, 0, height + 3.7, -0.35);
+    }
+    return;
+  }
+  if (i === 14) {
+    hoSinHangNorth(THREE, face, mats, ho, span, height, landing);
+    return;
+  }
+  if (i === 1 || i === 3) {
+    if (i === 3) face.userData.hoEntrance = true;
+    hoSinHangWest(THREE, face, mats, ho, span, height, landing, site, i === 3, getGroundY);
+    return;
+  }
+  if (i === 4 || i === 6) {
+    hoSinHangSouth(THREE, face, ho, span, height, landing, site);
+    return;
+  }
+  if (i === 9 || i === 13) {
+    hoSinHangEast(THREE, face, mats, ho, span, height, landing, site, i === 13, along);
+    return;
+  }
+  hoStripeTower(THREE, face, ho, span, height, 1.2);
+}
+
+function hoSinHangRoof(THREE, hall, site, ho) {
+  const plant = roofFrame(THREE, hall, site, 292, 1908, 4);
+  box(THREE, plant, 5.4, 1.7, 3.6, ho.panel, -2.4, 0.85, 0);
+  box(THREE, plant, 4.2, 2.4, 3.1, ho.mint, 2.6, 1.2, 0.2);
+  box(THREE, plant, 4.4, 0.16, 3.3, ho.slate, 2.6, 2.48, 0.2);
+  const stair = roofFrame(THREE, hall, site, 278, 1888, 17);
+  box(THREE, stair, 3.3, 3.1, 2.5, ho.mint, 0, 1.55, 0);
+  box(THREE, stair, 3.5, 1.15, 2.7, ho.louver, 0, 3.55, 0);
+  const truss = roofFrame(THREE, hall, site, 296, 1916, 4);
+  for (const x of [-4.4, -1.5, 1.5, 4.4]) {
+    box(THREE, truss, 0.14, 2.15, 0.14, ho.truss, x, 1.08, -1.8);
+    box(THREE, truss, 0.14, 2.15, 0.14, ho.truss, x, 1.08, 1.8);
+  }
+  box(THREE, truss, 9.0, 0.12, 0.12, ho.truss, 0, 2.15, -1.8);
+  box(THREE, truss, 9.0, 0.12, 0.12, ho.truss, 0, 2.15, 1.8);
+  box(THREE, truss, 0.12, 0.12, 3.7, ho.truss, -4.4, 2.15, 0);
+  box(THREE, truss, 0.12, 0.12, 3.7, ho.truss, 4.4, 2.15, 0);
+  box(THREE, truss, 9.0, 0.1, 0.1, ho.truss, 0, 1.15, 0);
 }
 
 function buildEngineeringPair(THREE, mats, getGroundY) {
   const group = new THREE.Group();
   group.name = 'engineering-pair';
-  const smoke = mat(THREE, 0x736867);
-  const silver = mat(THREE, 0xc7cbca);
   const graphite = mat(THREE, 0x656569);
   const sea = glass(THREE, 0x296f6d, .94);
   const glassBand = glass(THREE, 0x37454a, .94);
+  const hoMats = hoSinHangMats(THREE);
   const deckY = ENGINEERING_LANDING;
 
   // Ho Sin-Hang 5/F and Mong 9/F meet at the same bridge. Using the
@@ -824,7 +1095,7 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
   const ends = [];
   for (const { site, edge, below } of towers) {
     const ho = site.id === HO_SIN_HANG.id;
-    const wall = ho ? silver : mats.tileWhite;
+    const wall = ho ? hoMats.panel : mats.tileWhite;
     const pane = ho ? glassBand : sea;
     const hall = buildHillsideHall(THREE, mats, getGroundY, site, wall, (face, span, h, i) => {
       const landing = deckY - face.parent.position.y;
@@ -836,30 +1107,28 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
       if (door) {
         ends.push([face.parent.position.x+Math.cos(face.rotation.y)*along+face.position.x, targetZ]);
       }
-      if (ho && i === 14) {
-        hoSinHangNorth(THREE, face, mats, span, h, landing, silver, smoke, glassBand);
+      if (ho) {
+        hoSinHangFace(THREE, face, mats, hoMats, span, h, i, landing, site, getGroundY, along);
         return;
       }
       // Vertical service strips alternate with glazed labs in the CUHK
       // photos. Keep the returns on the stepped ends substantially solid.
-      const core = ho ? [0,5,9,17].includes(i) : [2,5,9].includes(i);
-      const entrance = ho ? i === 4 : i === 11;
-      const level = ho ? 0 : 2;
-      const entryX = ho ? 0 : -3.65;
+      const core = [2,5,9].includes(i);
+      const entrance = i === 11;
+      const level = 2;
+      const entryX = -3.65;
       const floorY = (k) => k < below
         ? landing*k/below
         : landing+(h-landing)*(k-below)/(site.floors-below);
       if (core) {
-        const side = ho ? smoke : mats.tileGrey;
-        box(THREE, face, .52, h, .24, side, -w/2+.21, h/2, .1);
+        box(THREE, face, .52, h, .24, mats.tileGrey, -w/2+.21, h/2, .1);
         for (let k = 0; k < site.floors; k++) {
           const y = floorY(k), pitch = floorY(k+1)-y;
-          if (ho) box(THREE, face, span, pitch*.19, .18, smoke, 0, y+pitch*.12, .09);
-          else box(THREE, face, 1.04, 1.39, .1, pane, .06, y+pitch*.52, .07, false);
+          box(THREE, face, 1.04, 1.39, .1, pane, .06, y+pitch*.52, .07, false);
         }
         return;
       }
-      const bays = Math.max(1, Math.round(w/(ho ? 2.27 : 2.03)));
+      const bays = Math.max(1, Math.round(w/2.03));
       const step = (w-.15)/bays;
       for (let k = 0; k < site.floors; k++) {
         const y = floorY(k);
@@ -867,16 +1136,15 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
         const bridge = door && k === below;
         const portal = bridge ? along : entryX;
         const open = bridge || (entrance && k === level);
-        const sill = ho ? .38 : .19;
-        box(THREE, face, w, pitch*(ho ? .43 : .64), .08, pane, 0, y+pitch*(sill+.25), .06, false);
-        box(THREE, face, span, pitch*(ho ? .19 : .31), .24, ho ? smoke : graphite, 0, y+pitch*.12, .1);
-        box(THREE, face, span, .09, .39, ho ? silver : mats.tileGrey, 0, y+pitch*.31, .19);
+        box(THREE, face, w, pitch*.64, .08, pane, 0, y+pitch*.44, .06, false);
+        box(THREE, face, span, pitch*.31, .24, graphite, 0, y+pitch*.12, .1);
+        box(THREE, face, span, .09, .39, mats.tileGrey, 0, y+pitch*.31, .19);
         for (let j = 0; j <= bays; j++) {
           const x = step*(j-bays/2);
           if (open && Math.abs(x-portal) < 1.76) continue;
-          const pier = ho ? j%3 === 0 : j%4 === 0;
+          const pier = j%4 === 0;
           box(THREE, face, pier ? .34 : .071, pitch-.13, pier ? .39 : .08,
-            pier ? (ho ? smoke : wall) : mats.metal, x, y+pitch/2, pier ? .16 : .12, pier);
+            pier ? wall : mats.metal, x, y+pitch/2, pier ? .16 : .12, pier);
         }
         if (open) {
           box(THREE, face, 3.23, 1.87, .09, mats.glassDark, portal, y+.94, .22);
@@ -886,19 +1154,14 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
       if (!entrance) return;
       const y = floorY(level)+2.17;
       box(THREE, face, 6.8, .13, 1.54, mats.canopy, entryX, y, .74);
-      if (ho) {
-        for (let j = -3; j <= 3; j++) box(THREE, face, .13, .16, 1.8, mats.maroon, j, y+.09, .9);
-        box(THREE, face, 6.82, .13, .14, mats.maroon, 0, y+.07, 1.64);
-      }
     });
-    const plant = roofFrame(THREE, hall, site, ...site.core, ho ? 4 : 10);
-    box(THREE, plant, 6.9, 1.56, 4.7, mats.concrete, 0, .78, 0);
-    box(THREE, plant, 7.15, .18, 4.94, wall, 0, 1.65, 0);
-    for (const x of [-2.1,0,2.1]) box(THREE, plant, 1.57, .98, .12, mats.slate, x, .81, 2.39);
     if (ho) {
-      const stair = roofFrame(THREE, hall, site, 305, 1907, 9);
-      box(THREE, stair, 3.72, 2.24, 2.41, smoke, 0, 1.12, 0);
-      box(THREE, stair, 3.88, .12, 2.54, silver, 0, 2.27, 0);
+      hoSinHangRoof(THREE, hall, site, hoMats);
+    } else {
+      const plant = roofFrame(THREE, hall, site, ...site.core, 10);
+      box(THREE, plant, 6.9, 1.56, 4.7, mats.concrete, 0, .78, 0);
+      box(THREE, plant, 7.15, .18, 4.94, wall, 0, 1.65, 0);
+      for (const x of [-2.1,0,2.1]) box(THREE, plant, 1.57, .98, .12, mats.slate, x, .81, 2.39);
     }
     group.add(hall);
   }
@@ -921,6 +1184,8 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
       box(THREE, bridge, 0.14, 2.34, 0.12, mats.tileGrey, x, 1.17, (k / 8 - 0.5) * length);
     }
   }
+  const pierDrop = Math.max(4.2, deckY - getGroundY((x0 + x1) / 2, (z0 + z1) / 2));
+  box(THREE, bridge, 0.55, pierDrop, 0.55, hoMats.panel, 0, -pierDrop / 2, 0);
   group.add(bridge);
   return group;
 }
@@ -2338,6 +2603,48 @@ function buildChungChiChapel(THREE, mats, getGroundY) {
 
 // Called once the lower and Chung Chi models share a parent. Waiting
 // for a timer can leave the old shore in the collision index on slow boots.
+// The west entrance steps drop to Chung Chi Road, but the grass bank in
+// front of the wall sits above that landing. Cut the stair corridor so the
+// treads and the paved landing stay visible down to the kerb.
+export function gradeHoSinHangEntrance(campusRoot, landmarkRoot) {
+  const mesh = campusRoot?.getObjectByName('cuhk-terrain');
+  const hall = landmarkRoot?.getObjectByName('ho-sin-hang-engineering');
+  const pos = mesh?.geometry?.attributes?.position;
+  if (!pos || !hall) return;
+  let face = null;
+  hall.traverse((obj) => { if (obj.userData?.hoEntrance) face = obj; });
+  if (!face) return;
+  hall.updateMatrixWorld(true);
+  const yaw = face.rotation.y;
+  const origin = face.getWorldPosition(face.position.clone());
+  const ox = Math.sin(yaw);
+  const oz = Math.cos(yaw);
+  const tx = Math.cos(yaw);
+  const tz = -Math.sin(yaw);
+  const cutY = hall.position.y - 2.05;
+  let dirty = false;
+  for (let i = 0; i < pos.count; i++) {
+    const dx = pos.getX(i) - origin.x;
+    const dz = pos.getZ(i) - origin.z;
+    const along = dx * ox + dz * oz;
+    const across = dx * tx + dz * tz;
+    if (along < 0.2 || along > 6.85 || Math.abs(across) > 4.6) continue;
+    const y = pos.getY(i);
+    const side = Math.max(0, Math.abs(across) - 3.55) / 1.05;
+    const end = along > 6.15 ? (along - 6.15) / 0.7 : 0;
+    const blend = Math.min(1, Math.max(side, end));
+    const next = cutY * (1 - blend) + y * blend;
+    if (next < y - 0.01) {
+      pos.setY(i, next);
+      dirty = true;
+    }
+  }
+  if (!dirty) return;
+  pos.needsUpdate = true;
+  mesh.geometry.computeVertexNormals();
+  mesh.geometry.computeBoundingSphere();
+}
+
 export function hideLegacyLakeside(root) {
   root.traverse(obj => {
     if (LEGACY_LAKESIDE.includes(obj.name)) obj.visible = false;
