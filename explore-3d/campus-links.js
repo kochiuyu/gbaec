@@ -1,6 +1,6 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
-import { addPondWalk } from './landmarks/pond-walk.js';
+import { addPondWalk, fitPondSteps } from './landmarks/pond-walk.js';
 import { fitLittleBridge, addStreamDetails } from './landmarks/chung-chi-stream.js';
 import { addMuseumWalk, museumPaving } from './landmarks/museum-walk.js';
 import { addLibraryCourt, libraryPaving } from './landmarks/library-court.js';
@@ -873,6 +873,10 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     stats.features.push([230240340, library.risers, library.length, 'library-court-steps']);
   }
   const { profiles, levelAt } = hillsideProfiles(surfaces, podiumY);
+  if (library) {
+    const stair = profiles.get(230397276);
+    stair.run = fitPondSteps(stair.run, profiles.get(230397275).run, surfaces);
+  }
   let mongLanding, stadiumLanding;
   function emit(link, landing) {
     if (library && (libraryPaving.has(link.id) || museumPaving.has(link.id))) return;
@@ -918,20 +922,6 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
       grade(run, bridge, stair, surfaces, link.id, level, start);
     }
     if (library) fitLittleBridge(link.id, run);
-    if (pondSteps) {
-      // The stair crosses the curved kerb obliquely. Carry a landing
-      // until both edges have cleared the pavement before descending.
-      let shoulder = -Infinity;
-      for (const p of run) {
-        const edge = Math.max(...[-1, 0, 1].map(side => surfaces.height(
-          p.x + side*p.nx, p.z + side*p.nz, Infinity, 'campus-sidewalks')));
-        if (Number.isFinite(edge)) {
-          shoulder = edge + .014;
-          p.landing = true;
-        } else shoulder -= .085;
-        p.y = Math.max(p.y, shoulder);
-      }
-    }
     // These trail ends join the stair landings. Fitting the path to the
     // highest edge of the bank can bury the last riser at a diagonal join.
     if (library && [445173964,219393507,217710457].includes(link.id)) {
@@ -1013,12 +1003,12 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         const plaza = (link.id === 'place-172' || link.id === 'place-Feng Yu Building')
           && a.d >= run.at(-2).d - 3.42;
         const fork = side < 0 && forks.some(p => Math.abs((a.d + b.d) / 2 - p.d) < .84);
-        if (link.id === unitedFlight || littleBridge || (pondSteps && a.landing)) continue;
+        if (link.id === unitedFlight || littleBridge || (pondSteps && a.pavement)) continue;
         if ((stair || bridge || raisedWalk) && !traffic && !junction && !plaza && !fork) {
           if (pondSteps) {
             const edge = pondRails[side < 0 ? 0 : 1];
             if (!edge.length) edge.push(at(a, side * .9));
-            edge.push(at(b, side * .9));
+            edge.push(at(B, side * .9));
           } else rail(a, b, side * .9, bridge || raisedWalk, start || a.d - last >= 1.2, i === run.length - 1);
         }
       }

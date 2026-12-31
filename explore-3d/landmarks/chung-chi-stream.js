@@ -202,13 +202,13 @@ function bridgeRails({tube,guard,face,ground,surfaces}) {
   const red=0x9e233c;
   for (const x of [251.19,252.61]) {
     const at=(t,h,dx=0)=>[x+dx,2072.5-10*t,arch(t)+h];
-    // Red pipe fixed to a narrow upstand on the arch. The pipes
-    // overrun the end posts slightly on the north landing.
-    for (const [h,r] of [[.51,.03],[.97,.045]]) {
+    // Both red pipes project past the end posts. Their apparent
+    // diameters are similar when seen against the same upright.
+    for (const [h,r] of [[.45,.036],[.97,.04]]) {
       const rail=Array.from({length:25},(_,i)=>at(i/24,h));
-      tube([...rail,at(1.014,h)],r,red);
+      tube([...rail,at(1.019,h)],r,red);
     }
-    for (const i of [0,1,1.94,2.06,3,3.94,4.06,5,6]) {
+    for (const i of [.108,1,1.94,2.06,3,3.94,4.06,5,6]) {
       tube([at(i/6,.09),at(i/6,.98)],.043,red);
     }
     for (let i=0;i<24;i++) {
@@ -219,7 +219,8 @@ function bridgeRails({tube,guard,face,ground,surfaces}) {
     }
     for (const t of [0,1])
       face(0x777874,at(t,.1,-.1),at(t,.1,.1),at(t,0,.1),at(t,0,-.1));
-    guard(at(.008,0),at(.994,0));
+    // The west end meets the diagonal chain at the turn.
+    guard(at(.005,0),at(x>252 ? 1.019 : 1,0));
   }
   // Short cable return above the cut bank. Use the same mitres as
   // the path rather than sending a straight railing across the turn.
@@ -305,8 +306,30 @@ function roadGuards({surfaces,tube,face,guard},stairRails) {
     const y=surfaces.height(...surveyToScene(...foot),Infinity,'steps');
     if (Number.isFinite(y)) line.push([...foot,metres(y)]);
   }
+  // Continue the last panel to the actual stair rail, even when the
+  // curved pavement moves its first post a fraction of a metre.
+  const end=stairRails[1]?.[0];
+  if (end) line.push([...sceneToSurvey(end[0],end[2]),metres(end[1])]);
   fence(line,true);
   fence(Array.from({length:8},(_,i)=>edge(43.2+i*1.72,1)),false);
+  // Three open bays along the roadside kerb opposite the bin. Both
+  // ends round down into the pavement without the forest-side sill.
+  const bays=[42.6,43.8,45,46.2].map(d=>{
+    const bank=edge(d,1);
+    if (!bank) return;
+    const x=bank[0]-.8*1.50,s=bank[1]-.6*1.50;
+    const y=surfaces.height(...surveyToScene(x,s),Infinity,'campus-sidewalks');
+    if (Number.isFinite(y)) return [x,s,metres(y)];
+  });
+  if (bays.every(Boolean)) {
+    const bend=(a,b,h)=>a.map((v,i)=>mix(v,b[i],h));
+    const [a,b,c,d]=bays;
+    const rounded=(p,q)=>[p,shift(p,.82),shift(bend(p,q,.025),.89),shift(bend(p,q,.085),.92)];
+    tube([...rounded(a,b),shift(b,.92),shift(c,.92),...rounded(d,c).reverse()],.026,steel);
+    tube(bays.map(p=>shift(p,.46)),.023,steel);
+    for (const p of [b,c]) tube([p,shift(p,.92)],.028,steel);
+    for (let i=1;i<bays.length;i++) guard(bays[i-1],bays[i]);
+  }
   // Two open pipes follow the stair nosings. Both the post positions
   // and the Ground view barriers come from the edges used for paving.
   for (const strip of stairRails) {
@@ -318,7 +341,14 @@ function roadGuards({surfaces,tube,face,guard},stairRails) {
       if (i) {
         const q=points[i-1];
         guard(p,q);
-        since+=Math.hypot(p[0]-q[0],p[1]-q[1]);
+        const length=Math.hypot(p[0]-q[0],p[1]-q[1]);
+        // Interpolate intermediate uprights on the sloping through-path.
+        const spans=Math.ceil(length/1.65);
+        for (let j=1;j<spans;j++) {
+          const foot=q.map((v,k)=>mix(v,p[k],j/spans));
+          tube([shift(foot,-.05),shift(foot,.93)],.03,steel);
+        }
+        since+=length;
       }
       if (!i || since>=1.65 || i===points.length-1) {
         tube([shift(p,-.05),shift(p,.93)],.03,steel);
@@ -387,7 +417,7 @@ function stoneBanks({ground,face,tube,guard},random) {
   }
   const at=(u,v,h)=>[244.24+u*.94+v*.34,2061.86-u*.34+v*.94,43.33+h];
   const rim=(u,h)=>at(u,0,h);
-  const top=1.10;
+  const top=.98;
   const width=1.63;
   const left=rim(-width,top),right=rim(width,top);
   face(0x988f77,left,right,at(width,-1.55,top),at(-width,-1.55,top));
@@ -399,12 +429,12 @@ function stoneBanks({ground,face,tube,guard},random) {
   for (const side of [-1,1]) {
     for (let i=0;i<4;i++) {
       for (let j=0;j<3;j++) {
-        const u=side*(.64+j*.33),v=u+side*.31,h=.01+i*.26;
+        const u=side*(.64+j*.33),v=u+side*.31,h=-.06+i*.25;
         face(stone[(i+2*j)%6],at(u,.02,h),at(v,.02,h-.02),at(v,.02,h+.23),at(u,.025,h+.21));
       }
     }
   }
-  const archPoint=(i,r,v=0)=>at(r*Math.cos(i*Math.PI/10),v,.08+r*.86*Math.sin(i*Math.PI/10));
+  const archPoint=(i,r,v=0)=>at(r*Math.cos(i*Math.PI/10),v,-.04+r*.96*Math.sin(i*Math.PI/10));
   for (let i=0;i<10;i++) {
     const p=archPoint(i,.61),q=archPoint(i+1,.61);
     face(0x756b57,p,q,rim(.61*Math.cos((i+1)*Math.PI/10),top),rim(.61*Math.cos(i*Math.PI/10),top));
@@ -413,7 +443,7 @@ function stoneBanks({ground,face,tube,guard},random) {
     face(0x332f26,p,q,archPoint(i+1,.61,-.35),archPoint(i,.61,-.35));
     face(0x171e17,archPoint(i,.61,-.35),archPoint(i+1,.61,-.35),at(0,-.35,-.31));
   }
-  face(0x1b211c,rim(-.61,.08),rim(.61,.08),rim(.61,-.25),rim(-.61,-.25));
+  face(0x1b211c,rim(-.61,-.04),rim(.61,-.04),rim(.61,-.25),rim(-.61,-.25));
   for (const v of [-.09,-1.46]) {
     const posts=[-1.5,0,1.5].map(u=>at(u,v,top));
     for (const p of posts) tube([p,shift(p,.92)],.029,0x858473);
@@ -441,26 +471,55 @@ function stoneBanks({ground,face,tube,guard},random) {
 // The lower cascade has one split slab, then broken wedges in the
 // current. Keep their silhouettes and the open throat independent of
 // the scattered stones on the surrounding banks.
-function fallRocks(face) {
+function fallRocks({face,ground}) {
   // Faceted slabs, local offsets left/right across the lip and downstream.
   function slab(e,s,base,height,outline,moss) {
     const cap=outline.map(([x,z,h])=>[e+x,s+z,base+h*height]);
     const tip=[e,s,base+height];
+    const feet=cap.map(([x,z])=>[x,z,Math.min(base-.15,ground(x,z)-.1)]);
     for (const [i,p] of cap.entries()) {
-      const q=cap[(i+1)%cap.length];
-      face(i===1 && moss ? 0x5a663c : i%2 ? 0x434a46 : 0x595951,tip,p,q);
-      face(i%2 ? 0x343b36 : 0x2c312c,p,q,[q[0],q[1],base-.15],[p[0],p[1],base-.15]);
+      const j=(i+1)%cap.length, q=cap[j];
+      const colour=moss && (i===1 || i===4) ? 0x627637 : i%2 ? 0x3b433e : 0x55554b;
+      const split=p.map((v,k)=>.41*v+.44*q[k]+.15*tip[k]);
+      split[2]-=.085*height;
+      face(colour,tip,p,split);
+      face(i%2 ? 0x475040 : colour,tip,split,q);
+      face(moss && !i ? 0x45562a : 0x333930,p,q,split);
+      face(i%2 ? 0x313733 : 0x292e29,p,q,feet[j],feet[i]);
     }
   }
   const wedge=[[-.46,-.33,.85],[.32,-.23,.41],[.56,.11,.29],[.03,.34,.73],[-.34,.25,.62]];
   slab(246.93,2064.89,42.14,1.17,[[-.74,-.19,.94],[.18,-.53,.59],[.63,-.24,.35],
     [.77,.34,.22],[.12,.62,.78],[-.41,.32,.92]],true);
   face(0x262c27,[246.93,2064.89,43.32],[247.56,2064.65,42.56],[247.21,2064.97,43.03]);
+  // Layered, fractured face of the triangular slab left of the flow.
+  const a=[247.20,2065.36,43.10],b=[247.69,2064.61,42.78],c=[247.59,2064.96,42.29];
+  const split=[247.52,2064.98,42.81];
+  face(0x67675e,a,b,split);
+  face(0x363934,b,c,split);
+  face(0x46483f,c,a,split);
+  face(0x23281f,b,[247.53,2064.96,42.85],[247.44,2065.13,42.65]);
   slab(247.48,2063.93,42.14,.69,wedge,false);
   slab(247.93,2063.26,42.08,.38,wedge,false);
   slab(248.48,2064.05,42.03,.32,wedge,false);
   slab(249.08,2062.91,42,.44,wedge,true);
   slab(246.94,2062.31,42.14,.89,wedge,true);
+  // The foreground has a broad green block on the right and smaller
+  // angular stones around the open tongue of water between the banks.
+  const block=[[-.42,-.49,.55],[.18,-.52,.83],[.58,-.1,.57],[.46,.34,.75],[-.28,.49,.63],[-.55,.11,.68]];
+  slab(249.06,2062.69,42.04,.69,block,true);
+  slab(247.47,2062.17,42.16,.74,block,true);
+  slab(247.89,2064.78,42.12,.38,block,false);
+  slab(248.58,2065.35,42.06,.49,block,true);
+  slab(248.9,2064.67,42.05,.29,wedge,false);
+  // Key the masonry arch into both banks. Keep the mouth and the
+  // chain-lined deck open. The west boulder projects into the pool.
+  slab(243.12,2062.56,43.30,.98,block,true);
+  slab(243.56,2062.58,43.28,.62,wedge,true);
+  slab(242.76,2061.94,43.31,1.08,block,true);
+  slab(245.54,2061.66,43.26,.84,block,true);
+  slab(245.18,2061.98,43.26,.54,wedge,true);
+  slab(245.83,2061.33,43.28,1.03,block,true);
 }
 
 function streamGarden(detail) {
@@ -531,9 +590,13 @@ function streamGarden(detail) {
     const sheen=[0xcadbd5,0x94b8b3,0xe9f0ef,0x779d97];
     const throat=x===246 ? .58 : .26;
     for (let i=0;i<half*65;i++) {
-      const s=centre+(i%6 ? throat : half)*(2*random()-1),w=.018+.061*random();
+      // The split rock divides the main fall into two ribbons. Retain a
+      // few much thinner rivulets across the rest of the wet crest.
+      const u=2*random()-1,thin=i%6===0;
+      const spread=x===246 ? (u<.25 ? .62*u-.05 : .44*u+.11) : u*throat;
+      const s=centre+(thin ? half*u : spread),w=(.018+.061*random())*(thin ? .32 : 1);
       const tint=choose(sheen),end=x+1.22+random()*.42;
-      const a=[x+.6,s,high+.052],b=[lip,s,high+.047];
+      const a=[x+.6+.11*Math.sin(i*15),s,high+.052],b=[lip,s,high+.047];
       const c=[lip+.073,s,high-.036],d=[end,s+.13*random()-.065,low];
       const side=([e,z,h],r)=>[e,z+r*w,h];
       face(tint,a,b,side(b,.86));
@@ -641,7 +704,19 @@ function streamGarden(detail) {
     }
   }
   stoneBanks(detail,random);
-  fallRocks(face);
+  fallRocks(detail);
+  // Short broken ripples on the downstream faces, draped on the same
+  // gradient as the bed mesh. Keep the pools between the sills still.
+  for (const [x,s,w] of [[243.65,2063.38,.44],[247.78,2063.57,.86],[248.4,2063.74,.57]]) {
+    for (let i=0;i<16;i++) {
+      const t=i*2.40, r=w*(1+i/11);
+      const p=(a,k)=> {
+        const e=x+.78*k*Math.cos(a);
+        return [e,s+.72*k*Math.sin(a),grade(ledges,e)+.012];
+      };
+      face(i%2 ? 0x7e9984 : 0x98aba0,p(t,r),p(t+.18,r+.02),p(t+.39,r),p(t+.18,r-.014));
+    }
+  }
   // Tree groups fitted to the shaded margins in 7-NE-22A. The mesh
   // resolves canopy, not individual trunks. Leave the southern deck
   // and the water over the east end of the sill open to the sky.
@@ -713,6 +788,26 @@ function streamGarden(detail) {
     const bed=section(x,s);
     if (!bed || bed.distance<.23) continue;
     shrub(x,s,ground(x,s)+.22,.44+random()*.87,choose([0x41602f,0x697a34,0x3c6631]));
+  }
+  // Keep a grassy opening on the lawn side of the gully. The hedge
+  // and tree crowns obscure the eastern stair from the high path.
+  for (const tree of [[352,2146.82,1,1,10.8,2.7],[358.1,2144.6,1.7,.4,11.4,3.5],
+    [375.6,2140.3,1.4,-.3,10,3.1],[380.25,2143.85,-.6,1,9.2,2.8]]) overhang(...tree);
+  for (let i=0;i<21;i++) {
+    const e=379.25+i*.051,s=2146.1-.47*i;
+    shrub(e,s,ground(e,s)+.18,.53+.25*random(),choose([0x436738,0x526e36,0x385c30]));
+  }
+  // Ivy on the abutments and the low wet stones downstream. Small
+  // overlapping leaves follow the rock, leaving the arch throat open.
+  for (const [x,s,h] of [[243.12,2062.56,44.28],[245.54,2061.66,44.10],
+    [245.83,2061.33,44.32],[247.47,2062.17,42.9],[249.06,2062.69,42.73]]) {
+    for (let i=0;i<27;i++) {
+      const t=i*2.4,r=.13+.4*random(),dx=Math.cos(t),dz=Math.sin(t);
+      const p=[x+r*dx,s+r*dz,h+.17-.68*r*r];
+      const tip=[p[0]+.17*dx,p[1]+.17*dz,p[2]-.14];
+      for (const w of [-.095,.095])
+        face(w<0 ? 0x486734 : 0x71923d,[x,s,h-.14],[p[0]-w*dz,p[1]+w*dx,p[2]-.06],tip,p);
+    }
   }
 }
 

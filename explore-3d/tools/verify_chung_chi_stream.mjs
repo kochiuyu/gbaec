@@ -108,7 +108,25 @@ addPondWalk(THREE,group,surfaces,barriers);
 addStreamDetails(THREE,group,surfaces,barriers);
 for (const item of group.children)
   assert(item.geometry.attributes.position.array.every(Number.isFinite),item.name);
-const rails=barriers.filter(r=>r.every(([x,s])=>x>251 && x<253 && s>=2062.5 && s<=2072.5));
+// Check a vertex on each of the split slab, the two central wedges
+// and the arch shoulders. Each side should cross the actual bed mesh
+// and extend out of the water, even in the deeper part of the channel.
+const details=group.getObjectByName('chung-chi-stream-details');
+const stones=details.geometry.attributes.position;
+for (const [e,s] of [[247.11,2064.36],[247.02,2063.60],[247.47,2062.93],
+  [243.30,2062.04],[245.72,2061.14]]) {
+  const [x,z]=surveyToScene(e,s);
+  let low=Infinity, high=-Infinity;
+  for (let i=0;i<stones.count;i++) {
+    if (Math.abs(stones.getX(i)-x)>.001 || Math.abs(stones.getZ(i)-z)>.001) continue;
+    low=Math.min(low,stones.getY(i));
+    high=Math.max(high,stones.getY(i));
+  }
+  assert(low<height(e,s) && high>height(e,s),'Detached or buried stone '+[e,s,low,high]);
+  const level=water(e,s);
+  if (Number.isFinite(level)) assert(high>level,'Drowned rock shoulder '+[e,s]);
+}
+const rails=barriers.filter(r=>r.every(([x])=>x>251 && x<253) && Math.abs(r[2][1]-r[0][1])>9);
 assert.equal(rails.length,2);
 for (const r of rails) {
   const x=(r[0][0]+r[1][0])/2;
@@ -116,8 +134,14 @@ for (const r of rails) {
   // Verify the top surface of the actual tube against the walking plane.
   const [u,v]=surveyToScene(x,2067.5);
   ray.set(new THREE.Vector3(u,bridge[10].y+1.6*SCALE,v),new THREE.Vector3(0,-1,0));
-  const hit=ray.intersectObject(group.getObjectByName('chung-chi-stream-details'))[0];
-  assert(Math.abs((hit.point.y-bridge[10].y)/SCALE-1.015)<.012,'Bridge guard height');
+  const hit=ray.intersectObject(details)[0];
+  assert(Math.abs((hit.point.y-bridge[10].y)/SCALE-1.01)<.012,'Bridge guard height');
+  // Measure between posts, where the lower red tube is exposed.
+  const [e,s]=surveyToScene(x,2068.5);
+  ray.set(new THREE.Vector3(e,bridge[8].y+1.5*SCALE,s),new THREE.Vector3(0,-1,0));
+  const profile=ray.intersectObject(details).map(h=>(h.point.y-bridge[8].y)/SCALE);
+  for (const h of [.45-.036,.45+.036,.97-.04,.97+.04])
+    assert(profile.some(y=>Math.abs(y-h)<.006),'Bridge tube section '+h);
 }
 const deck=surfaces.height(...surveyToScene(353.25,2118.25),Infinity,'path');
 assert(Math.abs((deck-pool)/SCALE-1.30)<.01,'Changed shelter clearance');
@@ -128,7 +152,7 @@ for (const p of [[351.79,2119.17],[352.10,2116.98],[354.85,2117.36],[354.60,2119
 // Start below the canopy for the two tubes on the narrow stone shelf.
 const [shelfX,shelfZ]=surveyToScene(249.945,2066.425);
 ray.set(new THREE.Vector3(shelfX,(44.5-12)*SCALE,shelfZ),new THREE.Vector3(0,-1,0));
-const shelf=ray.intersectObject(group.getObjectByName('chung-chi-stream-details'));
+const shelf=ray.intersectObject(details);
 for (const h of [.43,.91]) {
   const centre=(42.87+h-12)*SCALE;
   for (const radius of [-.024,.024]) {
@@ -140,19 +164,32 @@ const [frontX,frontZ]=surveyToScene(353.475,2117.17);
 ray.set(new THREE.Vector3(frontX,deck+1.65*SCALE,frontZ),new THREE.Vector3(0,-1,0));
 const front=ray.intersectObject(group.getObjectByName('chung-chi-pond-walk'))[0];
 assert(Math.abs((front.point.y-deck)/SCALE-1.048)<.01,'Pond guard height');
-// Compare against the LandsD profile independent of the model datum.
-// At a nosing the previous tread also touches the sample.
-const approach=[[347.29,2147.29,13.89],[350.88,2150.89,14.06],[352.09,2150.29,13.90],
-  [360.33,2146.78,13],[362.51,2146.67,12.96],[364.29,2145.36,12.78],
-  [367.03,2144.57,12.65],[369.17,2144.57,12.63],[372.90,2145.16,12.67],
-  [375.92,2146.27,12.68],[377.31,2146.64,12.31],[377.39,2146.01,12.29],
-  [378.31,2136.71,10.42],[378.34,2136.30,10.26],[359.56,2132.33,10.23],
-  [357.01,2127.14,9.45],[356.18,2125.75,9.26],[355.22,2122.04,8.63],
-  [353.11,2119.37,8.21],[353.36,2118.25,8.20]];
+// Check the two terrain strips relative to the pond. The lawn rises
+// eastwards, then falls steeply north and levels out at the shelter.
+const approach=[[347.29,2147.29,11.48],[350.88,2150.89,11.59],[352.09,2150.29,11.72],
+  [360.33,2146.78,14.69],[362.51,2146.67,14.62],[364.29,2145.36,14.58],
+  [367.03,2144.57,14.51],[369.17,2144.57,14.48],[372.90,2145.16,14.46],
+  [375.92,2146.27,14.44],[377.31,2146.64,14.44],[377.39,2146.01,14.44],
+  [378.31,2136.71,9.69],[378.34,2136.30,9.69],[359.56,2132.33,8.80],
+  [357.01,2127.14,8.20],[356.18,2125.75,8.20],[355.22,2122.04,8.20],
+  [353.11,2119.37,8.20],[353.36,2118.25,8.20]];
 for (const [e,s,h] of approach) {
   const y=surfaces.height(...surveyToScene(e,s),Infinity,'path');
-  const tolerance=h===13 || h===10.42 ? .17 : .025;
-  assert(Math.abs((y-pool)/SCALE-(h-6.9))<tolerance,'Pond route height at '+[e,s,h]);
+  assert(Math.abs((y-pool)/SCALE-(h-6.9))<.025,'Pond route height at '+[e,s,h]);
+}
+// Independent half-metre CEDD returns on the exposed part of the descent.
+for (const [x,s,h] of [[377.83,2141.53,12.36],[377.98,2140.04,11.5],[378.08,2139.04,10.91]]) {
+  const y=surfaces.height(...surveyToScene(x,s),Infinity,'path');
+  assert(Math.abs((y-pool)/SCALE-(h-6.9))<.2,'Eastern stair profile at '+s);
+}
+// Both pipes must clear both intermediate landings at the fitted height.
+for (const [d,h] of [[2.2,12.53],[5.45,13.61]]) for (const w of [-.64,.64]) {
+  const [e,s]=surveyToScene(352.09+.92*d+.392*w,2150.29-.392*d+.92*w);
+  const floor=pool+(h-6.9)*SCALE;
+  ray.set(new THREE.Vector3(e,floor+1.3*SCALE,s),new THREE.Vector3(0,-1,0));
+  const hits=ray.intersectObject(group.getObjectByName('chung-chi-pond-walk'));
+  for (const axis of [.49,.93]) for (const radius of [-.025,.025])
+    assert(hits.some(r=>Math.abs((r.point.y-floor)/SCALE-axis-radius)<.005),'West stair guard '+[d,w,axis]);
 }
 for (const side of [-.35,0,.35]) {
   // Offset continuously around the corners. Independently offsetting
@@ -163,7 +200,7 @@ for (const side of [-.35,0,.35]) {
     return [e-(d-b)*scale,s+(c-a)*scale];
   });
   let previous;
-  const drops=[];
+  const drops=[], climbs=[];
   for (let i=1;i<approach.length;i++) {
     const [a,b]=route[i-1], [c,d]=route[i], length=Math.hypot(c-a,d-b);
     const count=Math.ceil(length/.085);
@@ -174,12 +211,15 @@ for (const side of [-.35,0,.35]) {
       assert(Math.abs(y-surfaces.height(x,z))<.001,'Obstructed pond walk at '+[e,s]);
       assert(previous===undefined || Math.abs(y-previous)<.18*SCALE,'High step at '+[e,s]);
       if (previous-y>.1*SCALE) drops.push(e);
+      if (y-previous>.1*SCALE) climbs.push(e);
       previous=y;
     }
   }
-  // Fitted counts, not survey observations. No extra risers by the shelter.
-  assert.equal(drops.filter(e=>e<361).length,6,'West lawn steps');
-  assert.equal(drops.filter(e=>e>376).length,13,'East lawn steps and final drop');
-  assert.equal(drops.length,19,'Unexpected pond steps');
+  // Photo and terrain fits. A downhill western walk would invert these.
+  assert.deepEqual([climbs.filter(e=>e<354.1).length,climbs.filter(e=>e>=354.1 && e<357.1).length,
+    climbs.filter(e=>e>=357.1 && e<361).length],[6,8,8],'West lawn flights');
+  assert.equal(climbs.length,22,'Unexpected uphill step');
+  assert.equal(drops.filter(e=>e>376).length,30,'East lawn descent');
+  assert.equal(drops.length,30,'Unexpected step at foot or by shelter');
 }
 console.log('Chung Chi stream, pond, banks and crossings passed');
