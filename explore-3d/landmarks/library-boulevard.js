@@ -155,7 +155,7 @@ export function addLibraryBoulevard(THREE,group,surfaces,barriers) {
   // crossing refuges on the same grade as the asphalt, even near the
   // junction where the inbound and outbound carriageways diverge.
   const paving=[];
-  function footway(from,to,row,tint,depth=.58) {
+  function footway(from,to,row,tint,depth=.58,stoneEdge=false) {
     const rows=[];
     const count=Math.ceil((to-from)/.5);
     for (let i=0;i<=count;i++) {
@@ -172,7 +172,12 @@ export function addLibraryBoulevard(THREE,group,surfaces,barriers) {
             face(0xc8c1b5,p,q,q[3],p[3]);
             paving.push(...positions.slice(-18));
           }
-          face(0xc8c1b5,p,q,raise(q,-depth),raise(p,-depth));
+          if (stoneEdge && p===d) {
+            // From below eye level only the vertical stone faces show.
+            // Wrap the pale nosing down the face of each granite step.
+            face(tint,p,q,raise(q,-.025),raise(p,-.025));
+            face(0x686d71,raise(p,-.025),raise(q,-.025),raise(q,-depth),raise(p,-depth));
+          } else face(0xc8c1b5,p,q,raise(q,-depth),raise(p,-depth));
         }
       }
       rows.push(next);

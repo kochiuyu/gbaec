@@ -5,11 +5,11 @@ import { railTube } from './library-rails.js';
 
 export function addLibraryWest(THREE,{face,footway,kerb,hedge,barriers,westEdge,westGrade,passage}) {
   const brick=0xb98872, granite=0x7c8284, silver=0xc0c9cc;
-  const plane=(north,south,w,e,h,tint)=>footway(north,south,s=>[[w,s,h],[e,s,h]],tint,2.2);
+  const plane=(north,south,w,e,h,tint,nosing=false)=>footway(north,south,s=>[[w,s,h],[e,s,h]],tint,2.2,nosing);
   // The nosing strip is part of the actual walking face.
   function tread(n,s,w,e,h) {
     plane(n,s,w,e-.035,h,granite);
-    plane(n,s,e-.035,e,h,0xbfc0b9);
+    plane(n,s,e-.035,e,h,0xbfc0b9,true);
   }
   function guard(s,first,last,top,bottom) {
     const rail=(line,r)=>railTube(THREE,face,line,r,silver);
@@ -115,6 +115,8 @@ export function addLibraryWest(THREE,{face,footway,kerb,hedge,barriers,westEdge,
   panel(front-.62,front,north,divide,low,.38,0x404957);
   for (let i=0;i<9;i++)
     panel(front-.54,front-.17,north,divide,low+.62+.25*i,.07,0x8c979d);
-  for (let i=0;i<4;i++)
-    panel(upperToe-.6+i*1.97,upperToe+.07+i*1.97,north+1.6,north+1.85,low-.04,.041,0xfdf2cd);
+  for (let i=0;i<4;i++) {
+    const x=upperToe-.6+i*1.97, n=north+1.6, h=top+low-.04;
+    face(0xfdf2cd,[x,n,h],[x+.67,n,h],[x+.67,n+.25,h],[x,n+.25,h]);
+  }
 }
