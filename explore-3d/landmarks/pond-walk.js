@@ -102,7 +102,11 @@ export function addPondWalk(THREE,group,surfaces,barriers) {
     const step=steps.has(i);
     const dh=step ? line[i][2]-line[i+1][2] : 0;
     const a=edge(i,-.7), b=edge(i,.7), c=lift(edge(i+1,.7),dh), d=lift(edge(i+1,-.7),dh);
-    face(step ? (i%2 ? 0xc9bca6 : 0xd7c9b6) : 0xc8bda9,a,b,c,d);
+    // Triangulate across the short diagonal on the angled upper landing.
+    // The other diagonal concentrates the slope into a narrow sliver.
+    const tint=step ? (i%2 ? 0xc9bca6 : 0xd7c9b6) : 0xc8bda9;
+    if (i===turns[9] || i===turns[10]) face(tint,b,c,d,a);
+    else face(tint,a,b,c,d);
     if (step) side(c,d,dh);
     const depth=i>=turns[17] ? .23 : 1.18;
     side(a,d,depth);

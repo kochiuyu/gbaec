@@ -121,6 +121,20 @@ for (const r of rails) {
 }
 const deck=surfaces.height(...surveyToScene(353.25,2118.25),Infinity,'path');
 assert(Math.abs((deck-pool)/SCALE-1.30)<.01,'Changed shelter clearance');
+for (const p of [[351.79,2119.17],[352.10,2116.98],[354.85,2117.36],[354.60,2119.54]]) {
+  const floor=surfaces.height(...surveyToScene(...p),Infinity,'path');
+  assert(Math.abs(floor-deck)<.001 && Math.abs(water(...p)-pool)<.001,'Shelter corner '+p);
+}
+// Start below the canopy for the two tubes on the narrow stone shelf.
+const [shelfX,shelfZ]=surveyToScene(249.945,2066.425);
+ray.set(new THREE.Vector3(shelfX,(44.5-12)*SCALE,shelfZ),new THREE.Vector3(0,-1,0));
+const shelf=ray.intersectObject(group.getObjectByName('chung-chi-stream-details'));
+for (const h of [.43,.91]) {
+  const centre=(42.87+h-12)*SCALE;
+  for (const radius of [-.024,.024]) {
+    assert(shelf.some(hit=>Math.abs(hit.point.y-centre-radius*SCALE)<.004),'Low guard tube section');
+  }
+}
 // Start below the eaves to measure the north guard above the deck.
 const [frontX,frontZ]=surveyToScene(353.475,2117.17);
 ray.set(new THREE.Vector3(frontX,deck+1.65*SCALE,frontZ),new THREE.Vector3(0,-1,0));
@@ -149,6 +163,7 @@ for (const side of [-.35,0,.35]) {
     return [e-(d-b)*scale,s+(c-a)*scale];
   });
   let previous;
+  const drops=[];
   for (let i=1;i<approach.length;i++) {
     const [a,b]=route[i-1], [c,d]=route[i], length=Math.hypot(c-a,d-b);
     const count=Math.ceil(length/.085);
@@ -158,8 +173,13 @@ for (const side of [-.35,0,.35]) {
       assert(Number.isFinite(y) && !belowChungChiBank(e,s,y),'Missing pond walk at '+[e,s]);
       assert(Math.abs(y-surfaces.height(x,z))<.001,'Obstructed pond walk at '+[e,s]);
       assert(previous===undefined || Math.abs(y-previous)<.18*SCALE,'High step at '+[e,s]);
+      if (previous-y>.1*SCALE) drops.push(e);
       previous=y;
     }
   }
+  // Fitted counts, not survey observations. No extra risers by the shelter.
+  assert.equal(drops.filter(e=>e<361).length,6,'West lawn steps');
+  assert.equal(drops.filter(e=>e>376).length,13,'East lawn steps and final drop');
+  assert.equal(drops.length,19,'Unexpected pond steps');
 }
 console.log('Chung Chi stream, pond, banks and crossings passed');
