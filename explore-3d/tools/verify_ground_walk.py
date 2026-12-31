@@ -308,6 +308,37 @@ def verify_ground_walk(page, press, mobile):
           }
           follow([4437,4450,4451,4452,4453,4454,4455,4456,4457,4458]
                  .map(i => surveyToScene(...nodes[i])),.12,false,true);
+          // New Asia Circle pavement, lower doors, west stair and Lodge bridge.
+          for (const way of [
+            [4393,4468,4469,4470,4471,4472,4482,4483,4485,4486,4488,4489,4490,4491,4492,4493,4494,4495,4061,4496,4232],
+            [4472,4473,4474,4475,4476,4477,4478,4479,4480,4481,1625],
+            [4483,4484],[4486,4487],
+          ]) follow(way.map(i => surveyToScene(...nodes[i])),.12);
+          follow([nodes[4490],[389.35,1493.53]].map(pt=>surveyToScene(...pt)),.12);
+          // The Humanities switchback has three overlapping west landings.
+          // Carry the previous height through each turn, including the descent.
+          const flights = [[406.25,1484.45,137.9],[406.25,1487.08,137.9],
+            [411.38,1487.08,139.6],[411.38,1485.97,139.6],[406.25,1485.97,141.76],
+            [406.25,1487.08,141.76],[411.38,1487.08,143.83],[411.38,1485.97,143.83],
+            [406.25,1485.97,145.99],[406.25,1487.08,145.99]];
+          for (const route of [flights,flights.slice().reverse()]) {
+            const [x,z] = surveyToScene(...route[0]);
+            p.set(x,(route[0][2]-12)*.55+walkEye(x,z),z);
+            let count = 0;
+            for (let i=1; i<route.length; i++) {
+              const [u,v] = surveyToScene(...route[i-1]), [r,t] = surveyToScene(...route[i]);
+              const n = Math.ceil(Math.hypot(r-u,t-v)/.05);
+              for (let j=1; j<=n; j++) {
+                const h = p.y;
+                advance(u+(r-u)*j/n,v+(t-v)*j/n);
+                if (Math.abs(p.y-h)>.12) throw Error('Humanities landing jump '+[i,h,p.y]);
+                if (Math.abs(p.y-h)>.044) count++;
+              }
+              const height = (p.y-walkEye(p.x,p.z))/.55+12;
+              if (Math.abs(height-route[i][2])>.09) throw Error('Humanities landing '+[i,height]);
+            }
+            if (count!==48) throw Error('Humanities risers '+count);
+          }
           // Carry the actual eye position through both directions at
           // every landing, including turns between different survey ways.
           for (const way of [

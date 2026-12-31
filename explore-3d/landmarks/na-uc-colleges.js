@@ -865,37 +865,202 @@ function buildChienMuLibrary(THREE, mats, getGroundY) {
   return b.finish();
 }
 
+// Open switchback on the north wall of the eastern lecture rooms. LandsD
+// 7-NE-17C, B394853136901063A0. The mesh resolves the landings and parapets.
+// Tread counts interpolate the rise between each pair of landings.
+const FIRE_WEST = 405.05, FIRE_EAST = 412.17, FIRE_FRONT = 1485.37, FIRE_BACK = 1487.57;
+const TURN_WEST = 407.53, TURN_EAST = 410.67, DIVIDER = 1486.53;
+const FIRE_LEVELS = [137.90, 139.60, 141.76, 143.83, 145.99];
+
+// The general building footprint follows the roof. Leave the recessed
+// service bay and the external stair open up to their ground-floor walls.
+export function humanitiesRecess(e, s, pad) {
+  return (e > 387.44 + pad && e < 391.26 - pad && s > 1486 && s < 1494.11 - pad)
+    || (e > FIRE_WEST && e < FIRE_EAST && s > FIRE_FRONT - 1 && s < FIRE_BACK - pad);
+}
+
+export function humanitiesBlocked(e, s, feet) {
+  // The old roof line sits behind the lower windows and stair tower.
+  // Stop at the actual walls, including the columns inside the gallery.
+  if (s >= 1487.35 && s < 1497 && e > 326.8 && e < 415.69) {
+    if (e >= 391.04) return true;
+    if (e < 357.02 && s >= 1495.69) return true;
+    if (e >= 357.02 && e < 360.53 && s >= 1491.16 && (e < 357.74 || e > 359.82)) return true;
+    if (e >= 360.53 && e <= 387.66 && s >= 1491.53) return true;
+    if (Math.abs(s-1491.75) < .45 && (Math.abs(e-387.59) < .37 || Math.abs(e-391.11) < .37)) return true;
+  }
+  if (e < FIRE_WEST - .18 || e > FIRE_EAST + .18 || s < FIRE_FRONT - .18 || s > FIRE_BACK) return false;
+  // The outside wall opens only at the foot of the stair. Upper landings
+  // occupy the same plan position. Turn around the centre wall at each end.
+  if (e < FIRE_WEST + .22 || e > FIRE_EAST - .22) return true;
+  if (s < FIRE_FRONT + .23) return e > TURN_WEST - .18 || feet > (FIRE_LEVELS[0] + .6 - DATUM_M) * SCALE;
+  return e >= TURN_WEST - .17 && e <= TURN_EAST + .17 && Math.abs(s - DIVIDER) < .19;
+}
+
+// Vertical profiles use the same survey frame as the façades. A mitred
+// profile leaves no open corners between the inclined cheeks and landings.
+function humanitiesProfile(THREE, group, points, south, depth, material) {
+  const [east,level] = points[0];
+  const shape = new THREE.Shape();
+  shape.moveTo(0,0);
+  for (const [x,h] of points.slice(1)) shape.lineTo((x-east)*SCALE,(h-level)*SCALE);
+  shape.closePath();
+  const geometry = new THREE.ExtrudeGeometry(shape, {depth:depth*SCALE, bevelEnabled:false});
+  const mesh = addMesh(group, new THREE.Mesh(geometry,material));
+  const [x,z] = surveyToScene(east,south);
+  mesh.position.set(x,(level-DATUM_M)*SCALE,z).sub(group.position);
+}
+
+function humanitiesEscape(THREE, b, mats, roof, north) {
+  const deck = (l, r, a, z, h, d = .21) => {
+    b.block((l+r)/2, (a+z)/2, r-l, z-a, d, roof-h, mats.paveGrey).userData.walkDeck = 'bridge';
+  };
+  const middle = (FIRE_BACK+FIRE_FRONT)/2;
+  for (const [i,h] of FIRE_LEVELS.entries()) {
+    const west = i % 2 === 0;
+    const l = west ? FIRE_WEST : TURN_EAST, r = west ? TURN_WEST : FIRE_EAST;
+    deck(l,r,FIRE_FRONT,FIRE_BACK,h);
+    if (i > 0) b.block((l+r)/2, FIRE_FRONT+.08, r-l, .16, 1.07, roof-h-1.06, mats.fin);
+    b.block(west ? l+.08 : r-.08, middle, .16, FIRE_BACK-FIRE_FRONT, 1.07, roof-h-1.06, mats.ivory);
+    if (west) {
+      const door = north.project(406.25,FIRE_BACK);
+      north.panel(door, roof-h-2.36, 1.39, 2.36, 0x384651);
+      north.panel(door, roof-h-2.26, 1.25, 2.26, 0x626e73, .07);
+      north.panel(door-.48, roof-h-1.1, .12, .26, 0xe2ddd0, .09);
+    }
+    if (!i) continue;
+    const base = FIRE_LEVELS[i-1], count = [0,10,13,12,13][i];
+    const from = west ? TURN_EAST : TURN_WEST, to = west ? TURN_WEST : TURN_EAST;
+    const a = west ? FIRE_FRONT : DIVIDER, z = west ? DIVIDER : FIRE_BACK;
+    for (let j=0; j<count; j++) {
+      const p = from+(to-from)*j/count, q = from+(to-from)*(j+1)/count;
+      deck(Math.min(p,q),Math.max(p,q),a+.01,z-.01,base+(h-base)*(j+1)/count,.22);
+    }
+    // The inner flight backs directly onto the lecture-room wall.
+    for (const s of west ? [a,z-.072] : [a]) {
+      humanitiesProfile(THREE, b.g, [[from,base-.21],[from,base+1.06],
+        [to,h+1.06],[to,h-.21]], s,s===FIRE_FRONT ? .15 : .072,west ? mats.fin : mats.concrete);
+    }
+    humanitiesProfile(THREE, b.g, [[from,base-.23],[from,base-.02],
+      [to,h-.02],[to,h-.23]], a+.07,z-a-.14,mats.paveGrey);
+  }
+}
+
 function buildHumanities(THREE, mats, getGroundY) {
-  const b = newAsiaBlock(THREE, mats, getGroundY, 'humanities-building', NA_HUMANITIES_RING, 155.1);
-  // The east end steps down alongside the library. The concrete core
-  // rises above both roofs at the junction of the teaching wings.
-  const west = [[391,1505],[391,1488], ...NA_HUMANITIES_RING.slice(10)];
-  const east = [...NA_HUMANITIES_RING.slice(0,10),[391,1488]];
-  for (const [outline, drop] of [[west, 0], [east, 3.7]]) {
+  const roof = 155.1, street = 137.9;
+  const b = newAsiaBlock(THREE, mats, getGroundY, 'humanities-building', NA_HUMANITIES_RING, roof);
+  // The court is two levels above New Asia Circle. Follow the textured
+  // LandsD model at street level, where roof outlines close up the recesses
+  // beside the tall stair, the service bay and the external escape.
+  const west = [[391.26,1505],[391.26,1494.11],[387.44,1494.11],[387.44,1491.75],
+    [360.35,1491.75],[360.35,1492.26],[357.2,1492.26],[357.2,1495.91],
+    [327,1495.91], ...NA_HUMANITIES_RING.slice(15)];
+  const east = [[391.26,1505], ...NA_HUMANITIES_RING.slice(1,4),
+    [415.47,1499.61],[415.47,FIRE_BACK],[391.26,FIRE_BACK]];
+  for (const [outline, drop] of [[west, 0], [east, 4.82]]) {
     b.slab(outline, drop + .16, b.bottom, mats.white);
     b.slab(outline, drop, drop + .16, mats.roof);
   }
+
+  // Keep the campus-side ribbon windows, court entrance and ramp landing.
   const walls = b.edges();
-  walls.forEach((wall, i) => {
-    const { panel, length, mid, rib, bays } = wall;
+  for (const i of [0,1,2,3,14,15,16,17]) {
+    const { panel, length, mid, rib, bays, coping } = walls[i];
     const lower = i < 10;
-    wall.coping(lower ? 3.7 : 0);
-    if (length < 10) return;
+    coping(lower ? 4.82 : 0);
+    if (length < 10) continue;
     for (let f = lower ? 1 : 0; f < 5; f++) {
       const top = 1.5 + 3.7 * f;
       panel(mid, top, length - 1.1, 1.45, 0x3b545f);
       bays(2, x => panel(x, top, .11, 1.45, 0xb6c2c5, .08));
-      rib(mid, top + 1.44, length, .64, .58, mats.ivory);
-      rib(mid, top - .16, length, .15, .48, mats.trim);
+      // At the west end the lower sills must clear the ascending handrail.
+      const besideStair = i === 14 && f >= 2;
+      rib(mid, top + 1.44, length, .64, besideStair ? .11 : .58, mats.ivory);
+      rib(mid, top - .16, length, .15, besideStair ? .11 : .48, mats.trim);
     }
     if (length > 20) {
       for (const x of [.4, length - .4]) rib(x, -.7, .77, 17.35, .85);
     }
-  });
-  walls[17].entry(389.4, 1505.55, 4, mats.trim, 155.1 - 144.65);
-  b.block(389, 1498.62, 3.9, 10.4, 2.11, -2.1, mats.concrete);
+  }
+  walls[17].entry(389.4, 1505.55, 4, mats.trim, roof - 144.65);
   b.block(334.4, 1502.7, 8.5, 5.7, 1.32, -1.31, mats.trim);
   b.block(343.7, 1502.7, 6.36, 3.2, .83, -.82, mats.slate);
+
+  // North window groups and split units as seen from the lay-by. Set the
+  // lower apertures from the street rather than mirroring the south bands.
+  const back = b.edges(west), lecture = b.edges(east)[5];
+  function openings(wall, first, bays, pitch, levels, eastWing = false) {
+    for (const [floor, h] of levels.entries()) {
+      const top = roof-h;
+      for (let j=0; j<bays; j++) {
+        if ((eastWing && (j===6 || (floor===2 && j===7))) ||
+            (!eastWing && h>151 && (j===3 || j===7))) continue;
+        const x = first + j*pitch, w = pitch-.35;
+        wall.panel(x,top,w,1.81,0x25333d);
+        for (const d of [-1,1]) wall.panel(x+d*w/4,top+.42,w/2-.1,1.31,
+          (floor+j)%3 ? 0x41565e : 0x647884,.07);
+        wall.panel(x,top+.32,w,.09,0xd8d7cf,.08);
+        wall.panel(x,top,.075,1.8,0x979d9e,.09);
+        wall.rib(x,top+1.8,w+.08,.087,.19,mats.trim);
+      }
+    }
+  }
+  openings(back[7],1.46,11,2.72,[152.56,149.88,146.54,143.17]);
+  openings(back[3],1.42,10,2.69,[151.13,147.87,144.24,141.88],true);
+  openings(lecture,11.95,5,2.72,[144.64]);
+  for (const [h,units] of [[149.44,[1,2,4,6,8,9]], [145.87,[2,4,5,7]], [142.52,[3,4,6,8,9]]]) {
+    for (const i of units) {
+      const x = 1.19+i*2.69;
+      back[3].rib(x,roof-h,.98,.73,.44,mats.trim);
+      for (let j=-2; j<=2; j++) back[3].panel(x+.08*j,roof-h+.12,.055,.48,0x687478,.44);
+    }
+  }
+  b.block(373.9,1491.58,26.98,.54,2.91,.5,mats.slate);
+  b.block(373.9,1491.58,27.1,.76,.22,.26,mats.white);
+  for (let i=0; i<7; i++) b.block(360.55+i*4.43,1491.25,.15,.2,2.98,.43,mats.trim);
+  for (let i=0; i<6; i++) {
+    for (const d of [.9,2.31,3.56]) {
+      back[3].panel(26.89-i*4.43-d,.78,1.11,2.02,i%2 ? 0x405363 : 0x495d68,.46);
+    }
+  }
+  back[7].rib(back[7].mid,-1.03,back[7].length,2.13,.65,mats.ivory);
+  for (const x of [1.49,4.21,6.93,9.65]) back[7].panel(x,14.06,2.27,.45,0x596775);
+
+  // The lower doors are distinct from the upper entrance by the lawn.
+  // LandsD 150001140 and 150001027, approaches at e344.82 and e358.62.
+  function streetDoor(wall,e,width) {
+    const x = wall.project(e,1492), t = roof-street;
+    wall.panel(x,t-2.47,width,2.47,0x24343c);
+    for (const d of [-1,1]) {
+      wall.panel(x+d*width/4,t-2.34,width/2-.11,2.27,0x47616d,.065);
+      wall.panel(x+d*.12,t-1.3,.055,.58,0xe6dfd3,.079);
+    }
+  }
+  streetDoor(back[7],344.82,2.56);
+  streetDoor(back[5],358.62,1.96);
+  for (const e of [357.37,360.18]) b.block(e,1492.81,.34,2.9,roof-137,0,mats.white);
+  b.block(358.78,1493.17,3.16,3.6,16.25,roof-156.67,mats.ivory);
+  for (let i=0; i<5; i++) b.block(358.78,1491.33,2.52,.09,.24,.84+3.27*i,mats.slate);
+
+  // Recess beneath the service gallery. Keep the flat apron level with
+  // the parking court and outside the reach of the flanking columns.
+  b.block(389.35,1491.62,3.82,5,.28,roof-street,mats.paveGrey).userData.walkDeck = 'terrace';
+  b.block(389.35,1493,3.82,2.46,10.2,.3,mats.slate);
+  back[1].panel(1.91,roof-142.41,3.33,4.51,0x344047);
+  for (const e of [387.59,391.11]) b.block(e,1491.75,.3,.46,16.9,.27,mats.ivory);
+  for (const h of [142.86,146.32,150.74]) b.block(389.35,1491.68,3.82,.4,.95,roof-h,mats.paveGrey);
+  b.block(389.35,1490.58,3.82,2.92,.21,roof-150.95,mats.white);
+  b.block(389.35,1489.2,3.82,.16,.93,roof-151.87,mats.trim);
+  b.block(393.55,1500.22,4.11,2.64,9.11,roof-159.34,mats.concrete);
+  b.block(393.55,1500.22,4.17,2.7,.96,roof-160.04,mats.trim);
+
+  // Folded lecture-room parapet, east service ledge and return stair.
+  humanitiesProfile(THREE, b.g, [[391.26,149.5],[391.26,150.28],[394.2,153.15],
+    [401,151.12],[408,151.12],[415.47,153],[415.47,149.5]],1487.51,.31,mats.white);
+  b.block(416.98,1493.61,3.03,11.99,3.95,roof-147.6,mats.concrete);
+  b.block(417.07,1493.61,3.32,12.1,.25,roof-143.7,mats.white);
+  b.block(406.76,1497.5,3.13,3.3,4.82,.03,mats.concrete);
+  humanitiesEscape(THREE, b, mats, roof, lecture);
   return b.finish();
 }
 
@@ -1126,7 +1291,7 @@ function buildNewAsiaHostels(THREE, mats, getGroundY) {
       court: ringBox(573.5, 1541.2, 590.7, 1557.3), door: [14, 565.35, 1555.28, 141.28],
       second: [12, 563.35, 1534.23, 141.28, 1.75], pitch: 3.85, storey: 3.36, top: 1.17 },
     { id: 'friendship-lodge', ring: NA_FRIENDSHIP_RING, elevation: 152.4,
-      door: [7, 439.3, 1483.2], pitch: 3.35, storey: 3.32, top: 1.94 },
+      door: [7, 436.61, 1480.91, 138.065, 2.73], pitch: 3.35, storey: 3.32, top: 1.94 },
     { id: 'xuesi-hall', ring: NA_XUESI_RING, elevation: 156.8,
       door: [10, 525, 1518.1], pitch: 3.94, storey: 3.23, top: 1.45 },
     { id: 'grace-tien-hall', ring: NA_GRACE_TIEN_RING, elevation: 137.8,

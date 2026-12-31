@@ -75,7 +75,7 @@ APPROACHES = [
     (60, 'path', None, [(633.5, 2174.4)]),
     (70, 'path', None, [(695.22, 1966.48)]),
     (80, 'steps', 33.03, [(503.13, 1856.05)]),
-    (87, 'steps', None, [(439.3, 1483.2)]),
+    (87, 'path', None, [(436.61, 1480.91)]),
     (106, 'steps', None, [(-348.5, 1260.7)]),
     (108, 'steps', None, [(6, 1271.9)]),
     (109, 'steps', None, [(780.8, 1640.3)]),
@@ -265,7 +265,7 @@ def architecture_doors(graph):
 def approaches(graph):
     for place, kind, level, points in APPROACHES:
         # Custom Architecture and New Asia stairs already extend to the sills.
-        if place in (82, 83, 84, 85, 86, 155):
+        if place in (82, 83, 84, 85, 86, 87, 155):
             continue
         key = 'place-' + str(place)
         end = graph['access'][key]
@@ -288,7 +288,7 @@ def approaches(graph):
     for area, runs in {
         'north': [[2713,2714]],
         'residence': [[487,4076], [500,4080,499,498,2086,3911,3910]],
-        'new-asia': [[710,762], [772,773,774], [297,298], [464,465]],
+        'new-asia': [[710,4462,762], [772,773,774], [297,298], [464,465]],
         'clinic': [[455,456,457], [3199,3200], [1407,1408,4104]],
         'central': [[158,534], [532,533], [524,525], [732,733,734], [2079,2080]],
         'sports': [[186,244,245,4122,246]],

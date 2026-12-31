@@ -26,9 +26,30 @@ Compare the [college plan](https://www.na.cuhk.edu.hk/college-life/facilities-an
 
 These are model counts fitted to the available rise, run and photos. The imagery does not resolve every tread under the trees. Forecourt rail heights of 0.58 and 1.01 m and post spacing around 1.4 m are estimates. Ground view tests count the rises on the walking faces and check the continuous ramp options.
 
+## New Asia Circle and Humanities Building
+
+Compare Lands Department sheet 7-NE-17C tiles 13 and 14 with the 2020 LiDAR and [parking aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856942/457246.png). The model sets the central stretch of road at 137.75 mPD and the pavement behind the four bays and loading apron at 137.90 mPD. Pedestrian links 150001140 and 150001027 reach the two lower doors of B394853136901063A0. The [upper entrance](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/83.jpg) faces the courtyard at 144.65 mPD.
+
+| Stair | Modelled levels (mPD) | Evidence and limits |
+| --- | --- | --- |
+| [West stair](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856941/457246.png), 150001093 | 138.25 → 139.50 → 141.20 → 142.95 → 143.40 | The 2.02 m wide stair uses 8 + 10 + 10 + 3 risers. Trees obscure the middle flights. The last three steps extend beyond the mapped stair, followed by a gentle rise to 143.60. |
+| Return stair on the eastern lecture wing | 137.90 → 139.60 → 141.76 → 143.83 → 145.99 | The north façade has stacked landings within a 7.12 × 2.20 m footprint. Allow 10 + 13 + 12 + 13 risers based on the height differences. |
+
+At the centre of the western stair, the bare-earth raster gives 138.3, 139.5, 141.2, 142.9 and 143.4 mPD at southings 1497.55, 1499.65, 1504.70, 1507.50 and 1511.15. At e325.3 s1501 the surface raster reports 149.7 mPD and the ground raster reports 139.6 mPD. Under those crowns the grids constrain total rise, not the count of individual treads.
+
+The west stair has two rails each side at 0.58 and 1.01 m above the flight with posts at most 1.4 m apart. These are estimates. The 3D data resolves the eastern stair landings and cheeks but does not resolve each individual tread.
+
+The [Friendship Lodge crossing](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856944/457246.png) follows link 150001432. Trees obscure the paint, so the two crossing limits are approximate. Model B395553139201063A0 gives a 7.58 × 2.78 m bridge with a 138.065 mPD deck, 137.385 mPD soffit and side rails at 139.417 mPD. The model blends the first metre into the kerb at 138.024 mPD, 0.318 m below the surveyed abutment. The [CUHK photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/87.jpg) shows the canopy over the landing and two bars along the outside of the bend. The canopy footprint (2.72 × 2.84 m), pier positions, road rail heights (0.49 and 0.99 m) and post spacing are estimates. The bridge extends to the simplified wall, with an extra 0.86 m at the sill.
+
+The west lane of the New Asia bus loop straddles the terrain seam at e290. The [bare-earth raster](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE17C%28e839n831%2Ce839n831%29.zip) and [surface raster](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE17C%28e839n831%2Ce839n831%29.zip) agree at about 140.2 mPD on the straight. Both ground meshes now share the bank beneath the parking row. The curve eases to 140.0 mPD at the cross lane. The model retains the existing 138.09 mPD United Road junction to the south, with an estimated 16.9% transition over 13 m.
+
 ## Grace Tien Hall west bridge
 
 Lands Department model I397123133907063A0 (tile 20) gives a 14.94 m span, 2.75 m overall width, 2.29 m clear opening, 0.687 m slab depth, 0.584 m parapets and guard tops about 0.85 m above the deck. The [Grace Tien Hall photo](https://commons.wikimedia.org/wiki/File:Grace_Tien_Hall.JPG) shows spaced uprights supporting a single rail. Their spacing is approximate. The modelled hall wall trims 0.52 m off the span. The 3D deck lies at 129.39 mPD, while the walk uses pedestrian link 150001045 at 128.03 mPD to meet the existing hall threshold. The absolute height remains unresolved.
+
+## Cheng Ming Link footbridge
+
+On sheet 7-NE-17C tile 20, I397313132507063A0 spans about 14.68 m across Cheng Ming Link. The enclosed bridge is 2.77 m wide with a roof at 132.04 mPD. Pedestrian links 150001302, 150001495 and 150001195 give 128.03 mPD, 0.21 m below the 3D soffit. The floor level remains unresolved. Ground view keeps the road beneath the bridge open and the hostel doors closed.
 
 ## Staff Student Centre, Leung Hung Kee Building
 

@@ -3,7 +3,7 @@
  * Survey metres come from harbour-dispatch; scene units match walkthrough.js.
  */
 import * as THREE from 'three';
-import { newAsiaTerrain } from './landmarks/na-terrain.js';
+import { newAsiaTerrain, newAsiaLoopBank } from './landmarks/na-terrain.js';
 import { redBridgeBank } from './red-bridge.js';
 import { stationBank } from './ma-liu-shui.js';
 import { receivingHill, terrainPatch, triangleHeight } from './receiving-hill.js?terrace=1';
@@ -1679,7 +1679,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   };
   const newAsia = newAsiaTerrain(terrainAt, datum);
   newAsia.add(positions, colors, indices, surveyToScene, hill);
-  const stationHill = receivingHill(terrainAt, SCALE, datum);
+  const stationHill = receivingHill((e,s) => newAsiaLoopBank(e,s,terrainAt(e,s),datum), SCALE, datum);
   // The 5 m Lands Department grid shows a level playing field. Keep its
   // established lake-relative elevation and bank up to the retaining cap.
   // Stop short of the north path and the south-east roundabout.

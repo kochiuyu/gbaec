@@ -656,6 +656,49 @@ def fit_staff_centre(graph):
     edges.remove([1618,1619,steps])
     path(1618, (478.65,1624.96), (479.84,1621.63), (477.52,1619.48), 1619, flights=(1,2,3))
 
+    fit_north_pavement(graph, path)
+
+
+def fit_north_pavement(graph, path):
+    nodes, edges, access = graph["nodes"], graph["edges"], graph["access"]
+    # Keep existing road and stop indices. The surveyed western stair
+    # (150001093) links the New Asia Circle pavement to the upper court.
+    assert len(nodes) == 4462
+    nodes[762:768] = [[325.6,1491.15],[353.4,1483.93],[389,1479.8],
+                      [418.1,1481.35],[424.7,1485.9],[442.9,1499]]
+    nodes[4061] = [429.535,1489.96]
+    road = graph['names'].index('New Asia Circle')
+    for a, b, bends in [
+        (710,762,[(317,1494.6)]), (762,763,[(336,1487.7),(345,1485.55)]),
+        (763,764,[(365,1482),(380,1480.1)]), (764,765,[(408,1479.8)]),
+    ]:
+        edges.remove([a,b,road])
+        for point in bends:
+            edges.append([a,len(nodes),road])
+            a = len(nodes)
+            nodes.append(list(point))
+        edges.append([a,b,road])
+
+    corner = path(4393,(311.4,1514.4),(311.1,1504.7),(311.65,1501.75),(317,1499),
+                  (324.95,1495.71))
+    path(corner,(325.84,1497.55),(325.84,1499.65),(325.84,1501),(325.84,1503.75),
+         (325.84,1504.7),(325.84,1507.5),(325.84,1510.3),(325.84,1511.15),
+         (325.84,1520.4),1625,flights=(1,3,5,7))
+    # New Asia Circle 150001149, 150001072, and lower door spurs
+    # 150001140 and 150001027. Do not route through the building.
+    west = path(corner,(336,1491.9),(344.86,1489.74))
+    access['place-83-west'] = path(west,(344.82,1495.35))
+    east = path(west,(358.15,1487.84),(358.62,1490.98))
+    access['place-83-east'] = path(east,(358.62,1491.72))
+    path(east,(386.36,1490.98),(386.36,1484.44),(389.35,1484.44),(406.25,1484.45),
+         (411.67,1484.5),(414.8,1485.03),(417.86,1486.3),(427.01,1493.09),4061)
+    # The approach from crossing 150001432 is a level span on the
+    # building model B395553139201063A0. Its threshold is above the bank.
+    lodge = access['place-87']
+    edges.remove([4061,lodge,0])
+    nodes[lodge] = [436.61,1480.91]
+    path(4061,(432.366,1486.621),lodge)
+
 
 def fit_harmony_paths(result):
     # Preserve the indices shared with roads and building approaches.

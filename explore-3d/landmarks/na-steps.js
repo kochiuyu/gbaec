@@ -1,7 +1,7 @@
 // Lands Department 3D Pedestrian Network, EPSG:2326, routes 150001301,
 // 150001297 and 150001045. The Z values are landing heights in mPD.
 // The stair counts and rails are estimated except where noted below.
-import { SCALE, surveyToScene, box } from './survey-building.js';
+import { SCALE, surveyToScene, box, extrudeLocalRing } from './survey-building.js';
 import { HARMONY_MPD } from './na-terrain.js';
 
 // Approach from the south of the banyan well. Keep both edges at the
@@ -26,6 +26,87 @@ export const CHIH_HSING_RAMP_WALK = [
   [561.58,1555.28], [565.35,1555.28],
 ];
 
+// Shared by the rendered steelwork and the Ground view clearance test.
+// Keep the joins open between the top of the ramp and the main bridge.
+const foot = 558.75, northEdges = [1533.535,1534.925];
+const pier = [622.14,1531.19], radius = .586;
+const start = 545.2, left = 1553.27, split = 1554.81, end = 560.4, right = 1557.29;
+const guards = [
+  ...northEdges.map(z => [[foot,z],[564,z]]),
+  [[start,left],[566,left]], [[start,split],[end,split]], [[foot,right],[566,right]],
+];
+
+// I397123133907063A0, LandsD sheet 7-NE-17C tile 20. Flare the landing
+// into the 2.29 m clear opening between the bridge parapets. Keep the
+// network Z and stop at the modelled facade, 0.52 m short of the OBJ.
+const deck = stations.at(-1)[2];
+const route = [...stations.slice(0,-1), [599.63,1526.80,deck], [614.05,1526.70,deck]];
+const span = route.length - 1;
+const normals = route.slice(1).map(([x,z],i) => {
+  const dx = x-route[i][0], dz = z-route[i][1], length = Math.hypot(dx,dz);
+  return [-dz/length,dx/length];
+});
+// Share a mitre between flights so there are no gaps at acute bends.
+const sides = route.map(([x,z,h],i) => {
+  const a = i>=span-1 ? normals[span-1] : normals[i-1] || normals[0];
+  const b = i >= span-1 ? a : normals[i];
+  const k = (i >= span-1 ? 1.145 : .78)/(1+a[0]*b[0]+a[1]*b[1]);
+  return [-1,1].map(sign => [x+sign*k*(a[0]+b[0]),z+sign*k*(a[1]+b[1]),h]);
+});
+for (let i=2; i<=span; i++) {
+  for (const side of [0,1]) guards.push([sides[i-1][side],sides[i][side]]);
+}
+
+export function newAsiaStepsBlocked(e,s) {
+  if (e>621 && e<623 && Math.hypot(e-pier[0],s-pier[1]) < radius+.23) return true;
+  if (e<544 || e>615 || s<1515 || s>1558) return false;
+  return guards.some(([[x,z],[u,v]]) => {
+    const dx=u-x, dz=v-z;
+    const t=Math.max(0,Math.min(1,((e-x)*dx+(s-z)*dz)/(dx*dx+dz*dz)));
+    return Math.hypot(e-x-dx*t,s-z-dz*t) < .23;
+  });
+}
+
+// LandsD 7-NE-17C, tile 20, I397313132507063A0. Carry the skewed ends
+// through the last half metre to meet the simplified hostel walls. Both
+// doors are internal, so the public walking surface stays on the street.
+function addChengMingFootbridge(THREE,root) {
+  const group = new THREE.Group();
+  group.name = 'cheng-ming-link-footbridge';
+  root.add(group);
+  const ring = [[618.04,1528.96],[621.92,1528.96],[631.27,1538.37],[631.27,1542.26]];
+  const local = ring.map(([e,s]) => surveyToScene(e,s));
+  const m = color => new THREE.MeshStandardMaterial({ color, roughness: .78 });
+  const ivory = m(0xdad7c8), glass = m(0x54747c), metal = m(0x88979e);
+  const y = h => (h-12)*SCALE;
+  for (const [low,high,material] of [
+    [128.24,129.24,ivory], [129.24,131.58,glass], [131.58,132.04,ivory],
+  ]) {
+    const part = extrudeLocalRing(THREE,local,(high-low)*SCALE,material);
+    part.position.y = y(low);
+    group.add(part);
+  }
+  // The LandsD facade texture has a narrow row of opening lights above
+  // the larger panes. There are fewer bays along the shorter north face.
+  for (const [i,j,bays,side] of [[0,3,7,1],[1,2,4,-1]]) {
+    const [e,s] = ring[i], dx = ring[j][0]-e, dz = ring[j][1]-s;
+    const length = Math.hypot(dx,dz);
+    const trim = (t,h,w,d) => {
+      const [x,z] = surveyToScene(e+dx*t-side*dz*.04/length,s+dz*t+side*dx*.04/length);
+      box(THREE,group,w*SCALE,d*SCALE,.13*SCALE,metal,x,y(h),z,false).rotation.y = -Math.atan2(dz,dx);
+    };
+    for (const h of [129.24,131.04,131.58]) trim(.5,h,length,.08);
+    for (let k=1; k<bays; k++) trim(k/bays,130.41,.16,2.4);
+  }
+  const [x,z] = surveyToScene(...pier);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radius*SCALE,radius*SCALE,
+    (127.4-117.34)*SCALE,12),metal);
+  shaft.position.set(x,y((117.34+127.4)/2),z);
+  shaft.castShadow = shaft.receiveShadow = true;
+  group.add(shaft);
+  box(THREE,group,1.32*SCALE,.88*SCALE,2.72*SCALE,ivory,x,y(127.82),z).rotation.y = -Math.PI/4;
+}
+
 export function nearNewAsiaSteps(e, s) {
   if (e < 570 || e > 617 || s < 1514 || s > 1530) return false;
   for (let i=1; i<stations.length; i++) {
@@ -37,28 +118,15 @@ export function nearNewAsiaSteps(e, s) {
 }
 
 export function addNewAsiaSteps(THREE, root, getGroundY) {
+  addChengMingFootbridge(THREE,root);
   const stairs = new THREE.Group();
   stairs.name = 'harmony-grace-tien-steps';
   root.add(stairs);
-  // Work in survey metres and use a common mitre on each landing. Give
-  // the narrowest inside corner a positive tread length on both sides.
-  const centres = stations.slice(0,-1).map(([e,s,h]) => new THREE.Vector3(e,h,s));
-  // I397123133907063A0, LandsD sheet 7-NE-17C tile 20. Flare the landing
-  // into the 2.29 m clear opening between the bridge parapets. Keep the
-  // network Z and stop at the modelled facade, 0.52 m short of the OBJ.
-  const deck = stations.at(-1)[2];
   const depth = .687, upstand = .584;
   const concrete = new THREE.MeshStandardMaterial({ color: 0x908b7e, roughness: .82 });
-  centres.push(new THREE.Vector3(599.63,deck,1526.80), new THREE.Vector3(614.05,deck,1526.70));
-  const span = centres.length - 1;
-  const normals = centres.slice(1).map((p,i) =>
-    new THREE.Vector3(centres[i].z-p.z,0,p.x-centres[i].x).normalize());
-  const edges = centres.map((p,i) => {
-    if (i >= span-1) return [-1.145,1.145].map(d => p.clone().addScaledVector(normals[span-1],d));
-    const a = normals[i-1] || normals[0], b = normals[i] || a;
-    const m = a.clone().add(b).multiplyScalar(.78/(1+a.dot(b)));
-    return [p.clone().sub(m),p.clone().add(m)];
-  });
+  const vector = ([x,z,h]) => new THREE.Vector3(x,h,z);
+  const centres = route.map(vector);
+  const edges = sides.map(pair => pair.map(vector));
   const top = [], stone = [], iron = [], noses = [];
   const fixed = (p,h) => p.clone().setY(h);
   const shifted = (p,dy) => fixed(p,p.y+dy);
@@ -117,7 +185,8 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
         // Grace Tien Hall.JPG shows a single rail on spaced uprights.
         // The mesh gives the overall height, the spacing is approximate.
         const width = side ? .215 : .244;
-        const offset = normals[i-1].clone().multiplyScalar((side ? 1 : -1)*width/2);
+        const [nx,nz] = normals[i-1];
+        const offset = new THREE.Vector3(nx,0,nz).multiplyScalar((side ? 1 : -1)*width/2);
         const centre = p.clone().lerp(q,.5).add(offset);
         const [x,z] = surveyToScene(centre.x,centre.z);
         const parapet = box(THREE,stairs,length*SCALE,(depth+upstand)*SCALE,width*SCALE,concrete,
@@ -183,7 +252,7 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
 
   // A red paved court at the pavilion, two paths to New Asia Circle
   // and a lower walk beside the ramp to the north bridge.
-  const west = 556.75, foot = 558.75, north = 140.48, main = 140.26, sill = 141.28;
+  const west = 556.75, north = 140.48, main = 140.26, sill = 141.28;
   // Follow the red forecourt's south lip, which is skew to the hall.
   // Recess the common edge by a centimetre so the two surfaces meet
   // without flickering. The drop is spread across the whole court.
@@ -196,18 +265,18 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
     const [a,b] = curb[i-1], [d,c] = curb[i];
     slab(brick,a,b,c,d);
   }
-  south(hostel,west,foot,1530.12,1533.535,140.56,north);
-  south(hostel,west,foot,1533.535,1535.5,north);
+  south(hostel,west,foot,1530.12,northEdges[0],140.56,north);
+  south(hostel,west,foot,northEdges[0],1535.5,north);
   south(hostel,west,foot,1535.5,1542.35,north,140.43);
   // The photo from 2016 shows the handrail starting out in front of
   // the steps. LandsD 150001123 and 150001231 run parallel to each other.
-  const start = 545.2, end = 560.4, low = 140, left = 1553.27, split = 1554.81;
+  const low = 140;
   south(hostel,west,foot,1542.35,1551.31,140.43,140.38);
   south(hostel,west,foot,1551.31,left,140.38);
   east(hostel,start,west,1551.31,left,low,140.38);
   east(hostel,538.55,543,1552.7,1555.94,139.67,low);
-  east(hostel,543,start,1551.31,1557.29,low);
-  east(hostel,start,foot,split,1557.29,low,main);
+  east(hostel,543,start,1551.31,right,low);
+  east(hostel,start,foot,split,right,low,main);
 
   function flight(z0,z1,level,count) {
     const dx = (end-foot)/count, dh = (sill-level)/count;
@@ -219,20 +288,20 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
     }
   }
   // B396903132001063A0. Solid depths are 0.66 and 0.68 m respectively.
-  flight(1533.535,1534.925,north,5);
-  east(hostel,end,564,1533.535,1534.925,sill,sill,.66);
-  for (const z of [1533.535,1534.925]) {
+  flight(...northEdges,north,5);
+  east(hostel,end,564,...northEdges,sill,sill,.66);
+  for (const z of northEdges) {
     rail(point(foot,z,north),point(end,z,sill));
     rail(point(end,z,sill),point(564,z,sill));
   }
-  flight(split,1557.29,main,6);
+  flight(split,right,main,6);
   east(hostel,start,end,left,split,low,sill);
-  east(hostel,end,566,left,1557.29,sill,sill,.68);
+  east(hostel,end,566,left,right,sill,sill,.68);
   // Single rails on the lower ramp, with denser guarding over the drop.
   // End the divider at the top so both approaches share the level deck.
   for (const z of [left,split]) rail(point(start,z,low),point(end,z,sill),[.94],10);
-  rail(point(foot,1557.29,main),point(end,1557.29,sill),[.94]);
-  for (const z of [left,1557.29]) {
+  rail(point(foot,right,main),point(end,right,sill),[.94]);
+  for (const z of [left,right]) {
     rail(point(end,z,sill),point(566,z,sill),[.14,1.02]);
     for (let j=1; j<40; j++) {
       const p = point(end+(566-end)*j/40,z,sill);

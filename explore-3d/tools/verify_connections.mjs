@@ -8,13 +8,15 @@ import { campusAsphalt } from '../campus-asphalt.js';
 import { placeId } from '../building-planner.js';
 import { entranceChoices } from '../building-entrances.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
-import { NEW_ASIA_STAIR_WALK, CHIH_HSING_RAMP_WALK } from '../landmarks/na-steps.js';
-import { newAsiaTerrain } from '../landmarks/na-terrain.js';
+import { NEW_ASIA_STAIR_WALK, CHIH_HSING_RAMP_WALK, newAsiaStepsBlocked } from '../landmarks/na-steps.js';
+import { createWalkWalls } from '../walk-walls.js';
+import { receivingHill } from '../receiving-hill.js';
+import { newAsiaLoopBank, newAsiaTerrain } from '../landmarks/na-terrain.js';
 import { naPavilionBlocked, NA_PAVILION } from '../landmarks/na-pavilion.js';
 import { centreBlocked } from '../landmarks/na-centre.js';
 import { forecourtBlocked } from '../landmarks/na-forecourt.js';
 import { naGroundsBlocked } from '../landmarks/na-grounds.js';
-import { createNaUcLandmarks, NEW_ASIA_BUILDINGS, NA_UC_EXCLUSIONS, sceneToSurvey, surveyToScene } from '../landmarks/na-uc-colleges.js';
+import { createNaUcLandmarks, humanitiesBlocked, NEW_ASIA_BUILDINGS, NA_UC_EXCLUSIONS, sceneToSurvey, surveyToScene } from '../landmarks/na-uc-colleges.js';
 import harbour from '../data/cuhk-harbour-exteriors.json' with { type: 'json' };
 import paths from '../data/cuhk-pedestrian.json' with { type: 'json' };
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
@@ -35,6 +37,12 @@ for (const route of [
   // New Asia Circle to Ch'ien Mu Library, its side ramp,
   // Humanities, Cheng Ming and both amphitheatre aisles.
   [1221,4391,4392,4393,4394,4395,4396,4397,1625,4060,4405,4283,4284],
+  // Lower Humanities entrances, the climb to the courtyard and
+  // the path along New Asia Circle to the Friendship Lodge bridge.
+  [4393,4468,4469,4470,4471,4472,4482,4483,4485,4486,4488,4489,4490,4491,4492,4493,4494,4495,4061,4496,4232],
+  [4472,4473,4474,4475,4476,4477,4478,4479,4480,4481,1625],
+  [4483,4484], [4486,4487],
+  [710,4462,762,4463,4464,763,4465,4466,764,4467,765,766,4061,767,768],
   [4405,4406,4407,4408,4284], [4060,4409,4410,4411,4282],
   [4060,4412,4413,4411], [711,4398,4399,4400,4401,4402,1625],
   [4402,1600,4060], [4059,4403,4404,4281], [4399,4403,4423,4414],
@@ -164,14 +172,18 @@ for (const link of paths.links.filter(w => w.sill)) {
 }
 assert.deepEqual(areas, new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]));
 // The custom stairways have their own walkable treads and thresholds.
-for (const key of ['place-82', 'place-83', 'place-84', 'place-85', 'place-85-south', 'place-85-west', 'place-155', 'place-155-uphill', 'place-86', 'place-86-north', 'place-89-west']) {
+for (const key of [
+  'place-82', 'place-83', 'place-83-west', 'place-83-east', 'place-84',
+  'place-85', 'place-85-south', 'place-85-west', 'place-155', 'place-155-uphill',
+  'place-86', 'place-86-north', 'place-87', 'place-89-west',
+]) {
   const end = graph.access[key];
   assert(Number.isInteger(end) && !stops.has(end));
   assert(!paths.links.some(link => link.id === key));
   assert.equal(graph.edges.filter(([a,b]) => a === end || b === end).length, key === 'place-84' ? 2 : 1);
   stops.add(end);
 }
-assert.equal(stops.size, 139);
+assert.equal(stops.size, 141);
 const residenceSteps = paths.links.find(l => l.id === 230131246);
 assert.equal(residenceSteps.nodes[0], graph.access['place-ih-fork']);
 assert.equal(paths.links.find(l => l.id === 'place-107').nodes[0], residenceSteps.nodes[0]);
@@ -187,7 +199,7 @@ const walls = new Map([
   ['place-29', 'panacea-lodge'], ['place-122', 'university-residence-no-14'],
   ['place-Mona Shaw Hall', 'mona-shaw-hall'], ['place-mona-passage', 'mona-shaw-hall'],
   ['place-Choi Kai Yau Residence', 'choi-kai-yau-residence'], ['place-99-south', 'chan-chun-ha-hostel'],
-  ['place-87', 'friendship-lodge'], ['place-99', 'chan-chun-ha-hostel'],
+  ['place-99', 'chan-chun-ha-hostel'],
 ]);
 const turns = new Set([230172775, 696387725, 230129219, 230129224]);
 for (const [id, count,, mesh] of group.userData.connections.features) {
@@ -229,6 +241,15 @@ console.log('PASS college turn and threshold winding');
   for (const s of [1440,1640]) for (let e=290; e<=690; e+=2.5) {
     assert(Math.abs(bank.height(e,s) - base(e,s)) < 1e-5);
   }
+  // The two finer meshes share the raised parking terrace at e290.
+  // Check the actual boundary segments above a low coarse sample.
+  const low = () => (134-12)*.55;
+  const eastBank = newAsiaTerrain(low,12);
+  const westBank = receivingHill((e,s) => newAsiaLoopBank(e,s,low(),12),.55,12);
+  for (let s=1480; s<=1600; s+=.5) {
+    assert(Math.abs(eastBank.height(290,s)-westBank.height(290,s)) < 1e-5);
+  }
+  assert(eastBank.height(290,1530) > (139.5-12)*.55);
   const terrain = (x,z) => {
     const [e,s] = sceneToSurvey(x,z);
     return bank.height(e,s) ?? base(e,s);
@@ -255,7 +276,7 @@ console.log('PASS college turn and threshold winding');
       const n = Math.ceil(Math.hypot(u-x,v-z)/.08);
       for (let j=1; j<=n; j++) {
         const p = [x+(u-x)*j/n,z+(v-z)*j/n], next = level(p);
-        assert(!naPavilionBlocked(...p) && Math.abs(next-h) <= limit, 'Bad transition at '+p);
+        assert(!naPavilionBlocked(...p) && !newAsiaStepsBlocked(...p) && Math.abs(next-h) <= limit, 'Bad transition at '+p);
         h = next;
       }
     }
@@ -271,7 +292,8 @@ console.log('PASS college turn and threshold winding');
       for (let j=0; j<=n; j++) {
         const p = [x+(u-x)*j/n,z+(v-z)*j/n];
         const next = level(p);
-        assert(!forecourtBlocked(...p) && !naGroundsBlocked(...p) && !centreBlocked(...p,(next-12)*.55), 'Blocked at '+p);
+        assert(!forecourtBlocked(...p) && !naGroundsBlocked(...p) && !newAsiaStepsBlocked(...p)
+          && !centreBlocked(...p,(next-12)*.55) && !humanitiesBlocked(...p,(next-12)*.55), 'Blocked at '+p);
         const rise = next - (last ?? next);
         assert(rise >= -.055 && rise < .18, 'Bad rise at '+p);
         if (rise > .08) risers++;
@@ -282,6 +304,56 @@ console.log('PASS college turn and threshold winding');
     assert(Math.abs(last-finish) < .01, 'Landing at '+route.at(-1)+' is '+last);
   }
   climb([4393,4394,4395,4396,4397,1625,4060,4405,4283],22,143.615);
+  climb([4473,4474,4475,4476,4477,4478,4479,4480,4481,1625],31,143.60);
+  assert(forecourtBlocked(324.8,1501.6) && forecourtBlocked(326.82,1501.6));
+  for (const key of ['83-west','83-east']) {
+    assert(approaches.has('place-'+key));
+    assert(Math.abs(level(endpoint(key))-137.90)<.01, 'Lower Humanities entrance '+key);
+  }
+  // Stop at the actual lower façade and beside the recessed columns.
+  assert(humanitiesBlocked(344.82,1495.91) && humanitiesBlocked(387.59,1491.75));
+  assert(!humanitiesBlocked(344.82,1495.35) && !humanitiesBlocked(389.35,1491.75));
+  // The opening at the bottom of the switchback is closed upstairs.
+  assert(!humanitiesBlocked(406.25,1485.38,(137.90-12)*.55));
+  assert(humanitiesBlocked(406.25,1485.38,(139.60-12)*.55));
+  assert(humanitiesBlocked(408.5,1486.53,(139.60-12)*.55));
+  assert(forecourtBlocked(426.03,1481.11) && forecourtBlocked(435.35,1488.54));
+  assert(!forecourtBlocked(432.366,1486.621));
+  // Check the rendered posts too. The bank rail and bridge rail run on
+  // different axes and neither pair should cut across the landing.
+  college.updateMatrixWorld(true);
+  const posts = college.getObjectByName('forecourt-railings');
+  const railAt = createWalkWalls(THREE,[posts],new Set(),terrain);
+  const railBlocks = p => railAt(...surveyToScene(...p), (138-12)*.55, (139.62-12)*.55);
+  assert(railBlocks([426.03,1481.11]) && railBlocks([435.35,1488.54]));
+  const crossing = new THREE.Vector2(...graph.nodes[4061]);
+  for (let i=0; i<=70; i++) {
+    const p = crossing.clone().lerp(new THREE.Vector2(...graph.nodes[4496]),i/70);
+    assert(!railBlocks(p), 'Rail across Friendship Lodge crossing');
+  }
+  // The Friendship Lodge bridge runs obliquely to wall 7. Sample the
+  // full walk up to the door and both edges of the opening on the wall.
+  const foot = new THREE.Vector2(...graph.nodes[4496]);
+  const door = new THREE.Vector2(...endpoint('87'));
+  const along = door.clone().sub(foot).normalize();
+  const across = new THREE.Vector2(-along.y,along.x);
+  for (let d=.4; d<foot.distanceTo(door); d+=.08) {
+    const p = foot.clone().addScaledVector(along,d);
+    assert(!forecourtBlocked(...p));
+    assert(Math.abs(level(p)-138.065) < (d<1.32 ? .05 : .01), 'Friendship Lodge bridge at '+d);
+    if (d>1.32) for (const side of [-1,1]) {
+      assert(forecourtBlocked(...p.clone().addScaledVector(across,1.26*side)));
+      assert(!forecourtBlocked(...p.clone().addScaledVector(across,.8*side)));
+    }
+  }
+  const [a,b] = NA_UC_EXCLUSIONS.find(item=>item.id==='friendship-lodge').ring.slice(7,9);
+  const wall = new THREE.Vector2(...b).sub(new THREE.Vector2(...a)).normalize();
+  const corner = new THREE.Vector2(...a);
+  const centre = corner.clone().addScaledVector(wall,door.clone().sub(corner).dot(wall));
+  for (const offset of [-.85,0,.85]) {
+    assert(Math.abs(level(centre.clone().addScaledVector(wall,offset))-138.065)<.01, 'Friendship Lodge sill');
+  }
+  console.log('PASS New Asia Circle climb, lower Humanities doors and Friendship Lodge bridge');
   climb([4283,4284],2,143.88);
   climb([4405,4406,4407,4408,4284],0,143.88);
   climb([4060,4409,4410,4411,4282],7,144.65);
@@ -322,6 +394,13 @@ console.log('PASS college turn and threshold winding');
   climb([1438,4388,4389,4390,4285],0,141.28);
   assert(Math.abs(checkRoute([4369,4367,4365,4366].map(i => graph.nodes[i]),.19) - 141.28) < .01);
   assert(Math.abs(checkRoute(CHIH_HSING_RAMP_WALK,.02) - 141.28) < .01);
+  // Keep the central walk clear between each pair of hostel handrails.
+  // The glazed high-level bridge crosses the road on a single round pier.
+  for (const p of [[550,1553.27],[550,1554.81],[561,1533.535],[561,1534.925],
+    [606,1525.61],[606,1527.89],[622.14,1531.19]]) assert(newAsiaStepsBlocked(...p), 'Missing guard at '+p);
+  for (const p of [[550,1554.04],[561,1534.23],[606,1526.75],[623,1534]]) {
+    assert(!newAsiaStepsBlocked(...p), 'Blocked hostel approach at '+p);
+  }
   const inside = ([e,s],[x,z]) => (x-e)*(underGlass[1]-s) > (z-s)*(underGlass[0]-e);
   assert(NA_PAVILION.roof.every((p,i,r) => inside(p,r[(i+1)%r.length])));
   assert(Math.abs(bank.height(...underGlass)/.55+12 - 140.5) < .6);
