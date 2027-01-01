@@ -602,11 +602,12 @@ function addWestFacade(group, mats, stretch, getGroundY) {
   const apronIdx = [];
   for (let i = 0; i < stretch.length; i++) {
     const p = stretch[i];
-    const inner = offsetPoint(p, 0, 6.05);
-    const outer = offsetPoint(p, 0, 8.4);
+    const inner = offsetPoint(p, 0, 5.85);
+    const outer = offsetPoint(p, 0, 12.2);
+    // Seat the wall apron above the grass bank, matching the forecourt sheet.
     apron.push(
-      inner.x, paveY(getGroundY, inner.x, inner.z, 0.16), inner.z,
-      outer.x, paveY(getGroundY, outer.x, outer.z, 0.16), outer.z,
+      inner.x, plazaY(getGroundY, inner.x, inner.z) + 0.02, inner.z,
+      outer.x, plazaY(getGroundY, outer.x, outer.z) + 0.02, outer.z,
     );
     if (i < stretch.length - 1) {
       const j = i * 2;
@@ -697,7 +698,7 @@ function addCampusJunction(group, mats, centerline, toScene, getGroundY, signs) 
     headerAt.x,
     y + rise + 0.7,
     headerAt.z,
-    p.yaw + Math.PI / 2,
+    p.yaw - Math.PI / 2,
     'university-exit-c-header',
   ));
   const letterAt = offsetPoint(p, -3.1, 14.4);
@@ -711,7 +712,7 @@ function addCampusJunction(group, mats, centerline, toScene, getGroundY, signs) 
     letterAt.x,
     y + 1.85,
     letterAt.z,
-    p.yaw + Math.PI / 2,
+    p.yaw - Math.PI / 2,
     'university-exit-c-letter',
   ));
 
@@ -775,7 +776,7 @@ function addCampusJunction(group, mats, centerline, toScene, getGroundY, signs) 
     headerPos.x,
     y + 2.85,
     headerPos.z,
-    p.yaw + Math.PI / 2,
+    p.yaw - Math.PI / 2,
     'university-exit-a-name',
   ));
   const plaque = offsetPoint(p, 10.6, 6.95);
@@ -786,10 +787,24 @@ function addCampusJunction(group, mats, centerline, toScene, getGroundY, signs) 
     plaque.x,
     y + 2.05,
     plaque.z,
-    p.yaw + Math.PI / 2,
+    p.yaw - Math.PI / 2,
     'university-exit-a-letter',
   ));
   group.add(exitA);
+
+  // Solid paving at the Exit A threshold, covering the grass strip that
+  // otherwise shows between the forecourt and the station wall.
+  const threshold = new THREE.Group();
+  threshold.name = 'university-exit-a-threshold';
+  const padAt = offsetPoint(p, 10.4, 9.4);
+  const padY = plazaY(getGroundY, padAt.x, padAt.z) + 0.03;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.08, 12.5), mats.plaza);
+  pad.position.set(padAt.x, padY, padAt.z);
+  pad.rotation.y = p.yaw;
+  pad.receiveShadow = true;
+  pad.name = 'university-exit-a-threshold-pad';
+  threshold.add(pad);
+  group.add(threshold);
 
   // Tall light-blue lift tower on the north side of the junction.
   const towerAt = offsetPoint(p, -6.2, 7.6);
@@ -830,7 +845,10 @@ function addCampusJunction(group, mats, centerline, toScene, getGroundY, signs) 
   canopy.add(soffit);
   for (const along of [-9.4, -5.2, -1.0, 3.2, 7.4]) {
     for (const campus of [7.4, 15.0]) {
-      const col = offsetPoint(p, along + 1.6, campus);
+      // The inner column beside Exit A sat in the doorway and crossed the
+      // station-name sign. Keep that post on the south edge of the bay.
+      const shift = campus < 10 && along === 7.4 ? 2.4 : 0;
+      const col = offsetPoint(p, along + 1.6 + shift, campus);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 4.0, 10), mats.canopyWhite);
       post.position.set(col.x, y + 2.0, col.z);
       post.castShadow = true;
@@ -876,7 +894,7 @@ function addCampusJunction(group, mats, centerline, toScene, getGroundY, signs) 
     signAt.x,
     shelterY + 1.55,
     signAt.z,
-    p.yaw + Math.PI / 2,
+    p.yaw - Math.PI / 2,
     'university-piazza-station-sign',
   ));
   group.add(shelter);
