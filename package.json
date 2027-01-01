@@ -1,0 +1,12 @@
+{
+  "name": "gbaec",
+  "private": true,
+  "type": "module",
+  "description": "Greater Bay Area Economics Conference website, including the CUHK explore-3d map.",
+  "scripts": {
+    "build:explore": "node explore-3d/tools/build_explore.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.9"
+  }
+}
