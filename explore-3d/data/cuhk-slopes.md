@@ -56,15 +56,72 @@ the lowest face. Use the Lands Department Streetscape views from
 | --- | --- |
 | [West end](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4198224715,114.2095361301), 8° | A gate closes the narrow stair at about E516.5 S1697.7. The two-bar handrail rises on the right. |
 | [Lower cut](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4198475945,114.2095879861), 324° and 11° | Dark jointed rock, an open stepped drain near E522.7 S1695.4, silver guards, patchy grass and trees above. |
-| [Pipes](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4198919875,114.2097250361), 1° | A short concrete facing, two blue valves and pipes at E542 S1688.6. Parallel bays run along the uphill edge of the road. |
+| [Pipes](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4198919875,114.2097250361), 1° | A short concrete facing, a downpipe and five blue valve wheels near E542 S1688.6. Parallel bays run along the uphill edge of the road. |
 | [East bend](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4201370065,114.2100912191), 261° | Dense scrub and tree cover towards International House 3. |
 | [Near Panacea Lodge](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4202961685,114.2101702321), 270° | A smaller outcrop below another guard breaks through the trees. |
+| [Gate and planter](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4198224715,114.2095361301), 339° | Two mesh panels, a raised sill, a drain grate and bamboo in a block planter. |
+| [Side view of treads](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4198475945,114.2095879861), 287° | Count tread intervals along the right edge. A vehicle obscures the foot. |
+| [Oblique rail view](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4198666595,114.2096428261), 286° | Match posts against the west view. The lower rail changes direction above the rock. |
+| [Valve bank and netting](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4199192425,114.2098329521), 311° and 350° | Five blue wheels in two rows. Wire mesh covers the crag to the east, with vines at the edges. |
 
-The model follows the visible bands and keeps the gated maintenance
-route out of public directions. Fractures, individual plants, gate
-dimensions, maintenance step counts and guard spacing are estimates.
-Branches and wire mesh obscure parts of the face. The model simplifies
-these sections.
+### Gated slope stair
+
+The maintenance stair on Village Path is separate from the public side
+stair on New Asia Circle. The gate stays closed in Ground view. The
+model has **34 rises to the first ledge, a short rest and 8 more rises**
+to the upper ledge. This is an estimate. The sill and kerb are excluded.
+
+We matched the gate corners and post tops in the street views above,
+using the panorama camera positions and perspective rays through each
+image point. The first two full posts above the gate are about 1.74 m
+apart in plan. The side view shows eight tread intervals between them.
+The head-on view gives a similar spacing. This suggests a rise near
+0.20–0.21 m with about 0.22 m of horizontal travel on the lower run.
+The gate, parked vehicles and branches hide other treads. The slope
+inventory and terrain samples cannot resolve individual steps.
+
+| Model section | Height in mPD | Fitted rises | Basis |
+| --- | --- | ---: | --- |
+| Pavement to gate sill | 91.96–92.19 | Separate sill | Bottom of gate frame and pavement |
+| Sill to first full post | 92.19–93.82 | 8 | Partly hidden by gate |
+| First to second post | 93.82–95.49 | 8 | Visible tread spacing in two views |
+| Second to third post | 95.49–97.11 | 8 | Similar spacing, plants obscure edges |
+| Third post to first ledge | 97.11–99.13 | 6 + 4 | Estimated at changes of gradient |
+| Short rest to upper ledge | 99.13–100.84 | 5 + 3 | Least certain under vegetation |
+
+The heights above are model coordinates. For 14 observations of the
+first five posts from three camera positions, the median height from
+the apparent post foot to the top rail was 0.95 m. The median vertical
+distance between the rail centres was 0.44 m. Spreads across observations
+were about 0.07 m and 0.04 m respectively. For example, at a horizontal
+camera depth of 8.11 m the second post in the west view spans 63 pixels
+in a 960 × 640 perspective image with a focal length near 555 pixels.
+This gives about 0.93 m after correcting for pitch. Allow at least
+0.1 m for uncertain post feet, occlusion and panorama stitching.
+
+The model uses 0.95 m and 0.51 m rails, about 1.7–1.8 m post spacing
+on the lower stair and about 1.9 m on straight benches. The 52 mm tubes
+and 60 mm uprights represent widths of only a few pixels. The estimated
+gate post centres are 0.68 m apart with a roughly 0.54 m wide leaf.
+The two outer crossbar centres are about 1.07 m apart vertically.
+The gate turns about 24° from east and sits on the raised sill.
+
+### Exposed rock and woodland
+
+The lower western rock face uses cross-sections through the toe, 94 m,
+96 m and lip of the cut, fitted to CEDD terrain sheet 7NE22A and checked
+against the Lands Department textured surface. The profile retreats
+behind the uphill parking bays. The rainwater channel ends at a catchpit.
+The dark outcrop projecting beside the downpipe is distinct from the
+netted face east of the concrete panel. Fissures, net spacing, vines
+and small rock edges are illustrative.
+
+The aerial surface includes crowns, wires and railings. The lower bank
+uses the street views to separate low vegetation from trees. An isolated
+crown at E531 S1688 rises about 6 m above the shelf. Tree trunks towards
+the bend are placed on the verge, including one near E573 S1658.5 whose
+crown projects over the road. Shorter growth leaves the pipe crossing
+clear. Exact tree positions and individual crown shapes are estimates.
 
 ### Terrain and vegetation samples
 

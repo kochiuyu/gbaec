@@ -94,16 +94,17 @@
       "./data/science-park-exteriors.json": "./data/science-park-exteriors.json?park=2",
       "./landmarks/lower-campus.js": "./landmarks/lower-campus.js?site=12",
       "./landmarks/east-campus.js": "./landmarks/east-campus.js?sports=1",
-      "./landmarks/central-upper.js": "./landmarks/central-upper.js?labs=12",
+      "./landmarks/central-upper.js": "./landmarks/central-upper.js?labs=13",
       "./landmarks/run-run-shaw-science.js": "./landmarks/run-run-shaw-science.js?rrs=5",
       "./landmarks/hyatt-drive.js": "./landmarks/hyatt-drive.js?arrival=3",
       "./landmarks/shaw-west.js": "./landmarks/shaw-west.js?hall=16",
       "./landmarks/na-forecourt.js": "./landmarks/na-forecourt.js?court=1",
       "./landmarks/na-steps.js": "./landmarks/na-steps.js?court=6",
       "./landmarks/na-grounds.js": "./landmarks/na-grounds.js?court=3",
-      "./landmarks/village-cut.js": "./landmarks/village-cut.js?bank=1",
+      "./landmarks/village-rock.js": "./landmarks/village-rock.js?bank=1",
+      "./landmarks/village-cut.js": "./landmarks/village-cut.js?bank=2",
       "./data/village-path.json": "./data/village-path.json?bank=1",
-      "./landmarks/mong-hillside.js": "./landmarks/mong-hillside.js?grade=4",
+      "./landmarks/mong-hillside.js": "./landmarks/mong-hillside.js?grade=5",
       "./data/mong-hillside.json": "./data/mong-hillside.json?grade=1",
       "./landmarks/na-south.js": "./landmarks/na-south.js?grade=2",
       "./landmarks/na-terrain.js": "./landmarks/na-terrain.js?court=7",
@@ -128,7 +129,7 @@
     }
   }
   </script>
-  <link rel="modulepreload" href="./explore.js?art=77">
+  <link rel="modulepreload" href="./explore.js?art=78">
   <link rel="modulepreload" href="./vendor/three.module.min.js">
   <link rel="modulepreload" href="./progressive.js">
   <link rel="modulepreload" href="./first-view.js">
@@ -143,7 +144,7 @@
   <link rel="modulepreload" href="./campus.js?hill=28">
   <link rel="modulepreload" href="./landmarks/stop-canopies.js?site=4">
   <link rel="modulepreload" href="./landmarks/lower-campus.js?site=12">
-  <link rel="modulepreload" href="./landmarks/central-upper.js?labs=12">
+  <link rel="modulepreload" href="./landmarks/central-upper.js?labs=13">
   <link rel="modulepreload" href="./landmarks/run-run-shaw-science.js?rrs=5">
   <link rel="modulepreload" href="./landmarks/chung-chi-academic.js?erb=21">
   <link rel="modulepreload" href="./landmarks/mong-engineering.js?erb=29">
@@ -154,15 +155,16 @@
   <link rel="modulepreload" href="./landmarks/na-south.js?grade=2">
   <link rel="modulepreload" href="./landmarks/na-forecourt.js?court=1">
   <link rel="modulepreload" href="./landmarks/na-grounds.js?court=3">
-  <link rel="modulepreload" href="./landmarks/village-cut.js?bank=1">
-  <link rel="modulepreload" href="./landmarks/mong-hillside.js?grade=4">
+  <link rel="modulepreload" href="./landmarks/village-rock.js?bank=1">
+  <link rel="modulepreload" href="./landmarks/village-cut.js?bank=2">
+  <link rel="modulepreload" href="./landmarks/mong-hillside.js?grade=5">
   <link rel="modulepreload" href="./landmarks/na-terrain.js?court=7">
   <link rel="modulepreload" href="./landmarks/na-pavilion.js?level=3">
   <link rel="modulepreload" href="./landmarks/shaw-west.js?hall=16">
   <link rel="modulepreload" href="./landmarks/east-campus.js?sports=1">
   <link rel="modulepreload" href="./shuttle-tour.js?lang=1">
   <link rel="modulepreload" href="./routes-layer.js?ground=2">
-  <link rel="modulepreload" href="./campus-environment.js?rocks=25">
+  <link rel="modulepreload" href="./campus-environment.js?rocks=26">
   <link rel="modulepreload" href="./campus-roads.js?roads=45">
   <link rel="modulepreload" href="./red-bridge.js?site=3">
   <link rel="modulepreload" href="./campus-railway.js?station=4">
@@ -206,7 +208,7 @@
   <link rel="modulepreload" href="./shuttle-trip.js?lang=3">
   <link rel="modulepreload" href="./shuttle-overview.js">
   <link rel="modulepreload" href="./shuttle-path.js">
-  <link rel="modulepreload" href="./campus-rocks.js?banks=3">
+  <link rel="modulepreload" href="./campus-rocks.js?banks=4">
   <link rel="modulepreload" href="./southern-rail.js">
   <link rel="modulepreload" href="./building-entrances.js?site=20">
   <link rel="modulepreload" href="./landmarks/chapel.js?court=1">
@@ -570,7 +572,7 @@
   </dialog>
 
   <script type="module">
-    import('./explore.js?art=77').catch(error => {
+    import('./explore.js?art=78').catch(error => {
       console.error(error);
       window.__error = String(error);
       document.querySelector('#loading').innerHTML =

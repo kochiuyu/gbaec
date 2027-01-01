@@ -2,8 +2,29 @@
 // Survey metres, east/south/mPD. The benches carry drainage and access
 // for maintenance. The gated flight is outside the public walk network.
 import { SCALE, surveyToScene } from './survey-building.js';
+import { addVillageRock, cutFeet } from './village-rock.js';
 
-export const SERVICE_GATE = [[516.04,1697.63],[516.96,1697.63],[516.96,1697.77],[516.04,1697.77]];
+// Posts on the right going up. The last value is the fitted number of
+// rises since the previous post. The two lower posts span eight pitches.
+// The upper post feet are obscured. See data/cuhk-slopes.md.
+export const CUT_STAIR = [
+  [516.82,1697.55,92.19,0],
+  [516.27,1695.98,93.82,8],
+  [516.46,1694.25,95.49,8],
+  [516.78,1692.48,97.11,8],
+  [517.04,1690.83,98.33,6],
+  [517.48,1689.54,99.13,4],
+  [517.69,1689.08,99.13,0],
+  [518.14,1688.10,100.24,5],
+  [518.69,1687.26,100.84,3],
+  [519.31,1686.46,100.84,0],
+];
+const gateLeft=[516.20,1697.82,92.19];
+export const SERVICE_GATE = [[516.15,1697.78],[516.84,1697.48],[516.88,1697.61],[516.19,1697.90]];
+const planter=[[513.71,1699.43],[515.54,1698.97],[515.31,1698.21],[513.49,1698.67]];
+const planterReturn=[[515.25,1698.32],[516.23,1697.88],[515.93,1697.06],[515.01,1697.47]];
+const sump=[[522.21,1695.34],[523.08,1695.06],[523.33,1695.81],[522.46,1696.10]];
+const valveBox=[[540.40,1688.70],[543.28,1687.59],[543.80,1688.93],[540.92,1690.04]];
 
 // Paved forecourt between the tower and the stair. Rows run from the
 // wall to the kerb. Keep the crossfall in both rendering and Ground view.
@@ -24,6 +45,8 @@ const hurdles = [
 ];
 
 export function villageApron(quad,barriers) {
+  barriers.push(planter,planterReturn,sump,valveBox,...cutFeet,
+    [[515.2,1697.15],[516.08,1697.8],[516.87,1697.59],[517.1,1694.7],[514.98,1695]]);
   const paving=[];
   const vertex=(e,s,h)=>{
     const [x,z]=surveyToScene(e,s);
@@ -49,10 +72,11 @@ export function villageApron(quad,barriers) {
 // models. Preserve the gaps at the stair head and at the pipe crossing.
 const benches = [
   [[508.7,1689.6,98.84],[512,1689.4,98.86],[516.8,1689,98.91]],
-  [[518.3,1689,98.88],[521,1689.4,98.91],[523.9,1689.8,97.95]],
-  [[507.8,1686,101.1],[513,1685.3,101],[516.8,1685.2,100.86],[519.3,1685.4,100.8]],
+  [[518.3,1689,98.88],[520.46,1689.4,98.91]],
+  [[507.8,1687.6,101.1],[509.92,1687.41,100.85],[511.76,1687.05,100.88],
+   [513.55,1686.52,101.01],[515.43,1686.49,100.93],[517.48,1686.95,100.65]],
   [[520.5,1686.1,100.55],[523,1685.1,100.85],[527.5,1685,99.56],[529,1685.4,98.91],
-   [536.4,1684.5,98.22],[539.11,1685.35,98.47],[541.87,1684.12,98.66]],
+   [536.4,1684.5,98.22],[539.15,1685.25,98.69],[541.99,1683.96,98.88]],
   [[543,1683.3,98.64],[547.3,1678.9,99],[552,1676.8,99.36],[556,1675.6,99.52],[558.6,1672.6,99.7]],
   [[502.2,1675.2,111.6],[506.2,1675.7,111.4],[509,1675.9,111.45]],
   [[517.8,1678.3,109.1],[520.6,1677.8,109.55],[522.5,1677.2,109.7]],
@@ -83,12 +107,11 @@ export function addVillageCut(THREE, root) {
     batch.push([frame.setPosition(start.lerp(end,.5)),colour]);
   }
   const tube=(a,b,d=.052,col=steel)=>beam(a,b,d,d,col,pipes);
-  function guard(a,b,last) {
-    for (const y of [.50,1]) tube(up(a,y),up(b,y));
-    const n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/2.05);
+  function guard(a,b,last,n=Math.max(1,Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/1.88))) {
+    for (const y of [.51,.95]) tube(up(a,y),up(b,y));
     for (let i=0; i<n+Number(last); i++) {
       const p=mix(a,b,i/n);
-      tube(up(p,-.13),up(p,1.025),.057);
+      tube(up(p,-.13),up(p,.978),.06);
     }
   }
   // Blue pedestrian barriers and the lamp beside the service doors.
@@ -122,62 +145,180 @@ export function addVillageCut(THREE, root) {
 
   // The first diagonal is a narrow gated stair. The other two lines
   // climbing the cliff are an open gutter and a utility pipe run.
-  const flight=[[516.5,1697.7,91.98],[516.05,1695,94.14],[516.6,1690.9,97.84],
-    [517.8,1688,99.62],[519.6,1686.1,100.81]];
-  for (let i=1;i<flight.length;i++) {
-    const a=flight[i-1],b=flight[i],n=Math.round((b[2]-a[2])/.185);
-    for (let j=1;j<=n;j++) {
-      const p=mix(a,b,(j-1)/n),q=mix(a,b,j/n);
-      const h=Math.max(.42,q[2]-ground(p[0],p[1])+.24);
-      beam([p[0],p[1],q[2]-h/2],up(q,-h/2),.73,h,stone);
-      beam([p[0],p[1],q[2]],q,.73,.018,0x686058);
+  const right=CUT_STAIR.map(p=>p.slice(0,3));
+  const left=right.map((p,i)=>{
+    if (!i) return gateLeft;
+    const a=right[i-1], b=right[i+1]||p;
+    const dx=b[0]-a[0], ds=b[1]-a[1], k=.66/Math.hypot(dx,ds);
+    return offset(p,ds*k,-dx*k,0);
+  });
+  // Share the end of each tread with the next one even as the stair
+  // turns. Keep the tread noses level, with a rest on each ledge.
+  const concrete=0x6a6055;
+  const steps=[];
+  function face(...points) {
+    for (const i of [0,1,2,0,2,3]) steps.push(...point(points[i]).toArray());
+  }
+  for (let i=1;i<right.length;i++) {
+    const n=CUT_STAIR[i][3]||1;
+    for (let j=0;j<n;j++) {
+      const a=mix(left[i-1],left[i],j/n), b=mix(right[i-1],right[i],j/n);
+      const c=mix(right[i-1],right[i],(j+1)/n), d=mix(left[i-1],left[i],(j+1)/n);
+      const rise=c[2]-b[2];
+      const l=up(a,rise),r=up(b,rise);
+      face(l,r,c,d);
+      if (rise>.001) face(a,b,r,l);
+      beam(up(l,.004),up(r,.004),.045,.012,0x91887b);
+      const base=p=>[p[0],p[1],Math.min(p[2]-.28,ground(p[0],p[1])-.12)];
+      face(l,d,base(d),base(a));
+      face(c,r,base(b),base(c));
     }
-    guard(offset(a,.34,0,0),offset(b,.34,0,0),i===flight.length-1);
+    guard(right[i-1],right[i],i===right.length-1,1);
   }
-  const foot=flight[0];
-  for (const x of [-.395,.395]) tube(offset(foot,x,0,-.48),offset(foot,x,0,1.34),.064);
-  for (let i=0;i<12;i++) {
-    const x=.063*(i-5.5),h=.1+i*.109;
-    beam(offset(foot,-.38,0,h),offset(foot,.38,0,h),.018,i%11===0?.054:.014,steel);
-    beam(offset(foot,x,0,.1),offset(foot,x,0,1.3),.012,.012,steel);
-  }
-  beam(offset(foot,-.26,.026,.77),offset(foot,.26,.026,.77),.045,.34,0x24564b);
-  for (const h of [.71,.79,.84]) beam(offset(foot,-.16,.05,h),offset(foot,.16,.05,h),.008,.016,steel);
+  const treadGeo=new THREE.BufferGeometry();
+  treadGeo.setAttribute('position',new THREE.Float32BufferAttribute(steps,3));
+  treadGeo.computeVertexNormals();
+  const flight=new THREE.Mesh(treadGeo,new THREE.MeshStandardMaterial({
+    color:concrete,side:THREE.DoubleSide,roughness:.92,
+  }));
+  flight.name='village-cut-stair';
+  flight.receiveShadow=true;
+  root.add(flight);
 
-  const drain=[[522.66,1695.41,91.97],[521.6,1691.2,97.13],[520.93,1689.78,98.91],
-    [520.1,1686,100.55],[519.1,1678,109.43],[515,1664.4,120.65]];
+  // The gate clears a raised sill. A fine wire panel and a crossbar
+  // fill each half. The sign sits just above the centre bar.
+  const gate=(t,y=0)=>up(mix(gateLeft,right[0],t),y);
+  beam(gate(-.06,-.37),gate(1.06,-.37),.55,.74,concrete);
+  for (const x of [0,1]) tube(gate(x,-.08),gate(x,1.16),.066);
+  for (const x of [.1,.9]) tube(gate(x,.03),gate(x,1.11),.048);
+  for (const h of [.03,.56,1.10]) tube(gate(.08,h),gate(.92,h),.051);
+  for (let i=1;i<11;i++) {
+    const x=.1+.08*i;
+    tube(gate(x,.03),gate(x,1.1),.008,0x82908c);
+    for (const h of [.03,.56]) tube(gate(.1,h+i*.049),gate(.9,h+i*.049),.008,0x82908c);
+  }
+  beam(gate(.29,.76),gate(.71,.76),.036,.24,0x1e5348);
+  for (const h of [.73,.79,.83]) beam(offset(gate(.35,h),.01,.02,0),offset(gate(.65,h),.01,.02,0),.008,.009,steel);
+
+  // Grey block planter, higher return beside the gate and drain grate.
+  for (const [ring,top,n] of [[planter,92.56,4],[planterReturn,92.96,6]]) {
+    const at=i=>[...ring[i%4],top];
+    beam(mix(at(0),at(3),.5),mix(at(1),at(2),.5),.71,.05,0x57473a);
+    for (let i=0;i<4;i++) {
+      const a=at(i),b=at(i+1);
+      const count=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/.39));
+      for (let k=0;k<n;k++) {
+        for (let j=0;j<count+k%2;j++) {
+          const u=Math.max(0,(j-k%2*.5)/count),v=Math.min(1,(j+1-k%2*.5)/count);
+          const h=-.085-k*.17;
+          beam(up(mix(a,b,u+.005),h),up(mix(a,b,v-.005),h),.13,.165,
+            [0x82786c,0x908577,0x786f65][(k+i+j)%3]);
+        }
+      }
+    }
+  }
+  for (let i=0;i<2;i++) {
+    const a=[515.33-i*.12,1698.63-i*.28,91.947], b=offset(a,1.16,-.41,0);
+    beam(a,b,.27,.032,charcoal);
+    for(let j=0;j<=23;j++) {
+      const p=up(mix(a,b,j/23),.02);
+      beam(offset(p,-.045,-.12,0),offset(p,.045,.12,0),.019,.022,0x787671);
+    }
+  }
+  for (let j=0;j<19;j++) {
+    const small=j<=4;
+    const p=small ? [515+.16*Math.cos(j),1698.73,92.51]
+      : [515.43+.18*Math.sin(17*j),1697.79+.17*Math.cos(17*j),92.91];
+    const q=small ? offset(p,.25*Math.sin(j),.26*Math.cos(j),.74+.09*j)
+      : offset(p,Math.sin(j)*.62,Math.cos(j)*.54,2.1+1.34*Math.cos(13*j));
+    tube(p,q,.028,0x77653a);
+    for(const t of [.72,1]) {
+      const frame=new THREE.Matrix4().makeRotationZ(Math.sin(j)*.7);
+      frame.scale(new THREE.Vector3(.21,.39,.18).multiplyScalar(SCALE));
+      leaves.push([frame.setPosition(point(mix(p,q,t))),[0x637334,0x58652c,0x3d5626][j%3]]);
+    }
+  }
+
+  // Cascade open to the sky. Its square catchpit stands above the
+  // kerb beside the first bay, clear of the lower stair.
+  const drain=[[522.69,1695.23,93.05],[521.65,1691.74,97.6],[520.93,1689.78,99.42],
+    [520.1,1686,100.71],[519.1,1678,109.43],[515,1664.4,120.65]];
   for (let i=1;i<drain.length;i++) {
     const a=drain[i-1],b=drain[i];
-    beam(up(a,-.23),up(b,-.23),.75,.56,stone);
-    beam(up(a,.09),up(b,.09),.51,.11,charcoal);
-    for (const x of [-.33,.33]) beam(offset(a,x,0,.15),offset(b,x,0,.15),.13,.38,stone);
-    const n=Math.ceil((b[2]-a[2])/.48);
+    beam(up(a,-.23),up(b,-.23),.75,.56,concrete);
+    beam(up(a,.09),up(b,.09),.51,.11,0x302a25);
+    for (const x of [-.33,.33]) beam(offset(a,x,0,.15),offset(b,x,0,.15),.13,.38,0x77695e);
+    const n=Math.ceil((b[2]-a[2])/.42);
     for(let j=0;j<n;j++){
       const p=mix(a,b,j/n);
       beam(offset(p,-.27,0,.165),offset(p,.27,0,.165),.11,.105,0x625749);
     }
   }
-  // Concrete backing and two blue isolation valves by the second bay.
-  const low=[541.9,1688.64,92.19], high=[540.8,1684.58,98.49];
-  for (const side of [-1,1]) {
-    const p=offset(low,.62*side,-.22*side,0), q=offset(high,.62*side,-.22*side,0);
-    beam(up(p,-.24),up(q,-.24),1.27,.92,side<0?0x60534a:0x988f80);
+  for (let i=0;i<4;i++) {
+    const a=sump[i], b=sump[(i+1)%4];
+    beam([...a,92.38],[...b,92.38],.135,1.48,0x53493e);
+    beam([...a,93.12],[...b,93.12],.145,.07,concrete);
   }
-  for (const x of [-.94,.45,.94]) {
-    const a=offset(low,x,.52-.32*x,.2), b=offset(high,x,.52-.32*x,.26);
-    tube(a,b,.135,0x272729);
-    for(const t of [.14,.51,.86]){
-      tube(mix(a,b,t),mix(a,b,t+.018),.19,steel);
-    }
-    if (x>0) {
-      const valve=offset(a,0,.35,.09);
-      tube(a,valve,.19,blue);
-      tube(up(valve,-.31),up(valve,.41),.089,blue);
-      tube(up(valve,.41),up(valve,.46),.32,blue);
-    }
-    const c=offset([536,1672.4,110.81],x,-.32*x,0);
-    tube(b,c,.16,0x575e5d);
+  beam([522.36,1695.75,92.86],[523.21,1695.47,92.86],.79,.07,0x25201c);
+
+  // July 2023 views at 1° and 311° resolve one black downpipe and
+  // a bank of five blue valve wheels, three below and two above.
+  const black=0x262527, wheel=0x287091;
+  const pipe=(a,b,d=.14)=>tube(a,b,d,black);
+  const low=[540.98,1688.92,92.72], high=[540.54,1687.14,97.68];
+  for (let j=0;j<3;j++) {
+    const x=.38+.9*j;
+    beam(offset(low,x,-.48-.32*x,-.37),offset(high,x,-.46-.45*x,-.24),
+      1.03,.96,[0x514339,0x928678,0x817567][j]);
   }
+  beam([540.77,1688.4,92.16],[543.5,1687.48,92.16],1.04,1.06,concrete);
+  const feed=offset(high,1.26,-.73,.17);
+  pipe(low,high);
+  pipe(high,feed);
+  pipe(feed,[540.3,1685.18,98.99]);
+  for(const t of [.17,.43,.72,.96]){
+    tube(mix(low,high,t),mix(low,high,t+.018),.182,t===.17?0xbf892f:0x545350);
+  }
+  const line=[[540.3,1685.18,98.99],[539.24,1681.55,99.65],
+      [537.15,1676.3,106.4],[535.92,1673.05,110.37]];
+  const foot=offset(line[0],-.46,.15,0);
+  pipe(foot,offset(line[0],.46,-.15,0));
+  for (const x of [-.46,0,.46]) {
+    for(let i=1;i<line.length;i++) {
+      const a=offset(line[i-1],x,-.32*x,0), b=offset(line[i],x,-.32*x,0);
+      tube(a,b,.16,x===0?black:0x6c6d64);
+    }
+  }
+  const valves=[[541.54,1688.83,93.08],[542.48,1688.57,93.09],[542.99,1688.44,93.11],
+    [542.48,1688.57,93.74],[542.96,1688.43,93.75]];
+  const end=[543.51,1688.3,92.7];
+  pipe(low,end,.20);
+  pipe(end,up(end,-.56),.20);
+  for(const x of [542.19,543.25]) {
+    const a=[x,1688.67-(x-542.19)*.28,92.7];
+    pipe(a,up(a,.67),.18);
+  }
+  pipe([542.19,1688.67,93.37],[543.25,1688.37,93.37],.18);
+  for (const v of valves) {
+    const ring=t=>offset(v,.138*Math.sin(t),.138*Math.cos(t),0);
+    tube(up(v,-.44),up(v,-.17),.205,0x264854);
+    tube(up(v,-.17),v,.055,wheel);
+    for(let j=0;j<12;j++) {
+      const a=j*Math.PI/6;
+      tube(ring(a),ring(a+Math.PI/6),.029,wheel);
+      if (j%4===0) tube(v,ring(a),.022,wheel);
+    }
+  }
+  beam([540.7,1689.23,92.09],[543.54,1688.28,92.09],1.42,.46,concrete);
+  beam([541.61,1689.51,92.34],[543.53,1688.87,92.34],.84,.06,0x46413a);
+  // Lamppost between the crag and the rear of the bay.
+  const post=[532.3,1691.34,91.84];
+  tube(post,up(post,.95),.175,0x5d6062);
+  tube(post,up(post,7.35),.096,0x737472);
+  tube(up(post,7.28),offset(post,.26,.74,7.63),.055,0x737472);
+  beam(offset(post,.22,.68,7.6),offset(post,.46,1.38,7.6),.36,.168,0x535965);
+  beam(offset(post,.26,.75,7.5),offset(post,.42,1.32,7.5),.32,.05,0xe4e2cd);
+
   // Sparse scrambling plants on the worn ledges. The heavier tree
   // cover comes from the measured canopy in the normal forest batch.
   let seed=147;
@@ -195,6 +336,7 @@ export function addVillageCut(THREE, root) {
       leaves.push([frame.setPosition(point([x,z,ground(x,z)+.15])),[0x545b27,0x384624,0x596737,0x444f30][i%4]]);
     }
   }
+  addVillageRock(THREE,root,point,ground,tube,leaves);
   // Three local batches for the whole slope. No per-post draw calls.
   function draw(parts,geo,name) {
     const mesh=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.89}),parts.length);

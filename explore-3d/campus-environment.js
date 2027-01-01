@@ -9,7 +9,7 @@ import { nearChungChiWater } from './landmarks/chung-chi-stream.js';
 import { VILLAGE_CANOPY } from './landmarks/mong-hillside.js';
 import { addVillageCut } from './landmarks/village-cut.js';
 import { nearNewAsiaSteps } from './landmarks/na-steps.js';
-import { addCampusRocks, onRockFace } from './campus-rocks.js?banks=3';
+import { addCampusRocks, onRockFace } from './campus-rocks.js?banks=4';
 import slopeCover from './data/cuhk-slope-cover.json' with { type: 'json' };
 import { COURT_BANKS, PRACTICE_FIELDS, courtDistance, surveyToScene, sceneToSurvey, nearRingBounds, isParkingRoof, isDuplicateCampusShell } from './campus.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
@@ -2544,11 +2544,10 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
 
   // Ground-relative heights from co-registered DSM and DTM samples.
   // Filtering in the same batch avoids drawing a second distant forest.
-  for (const [e,s,r,h] of VILLAGE_CANOPY) {
-    const pad = r*.92;
+  for (const [e,s,r,h,pad=r*.92] of VILLAGE_CANOPY) {
     if (!clearBank(e,s,pad)) continue;
     const top = group.userData.getTerrainY(...surveyToScene(e,s))/SCALE+12+h;
-    if (plantCrown(e,s,hash2(e,s),0,true,false,[e,s,r,top])) cover.push([e,s,pad]);
+    if (plantCrown(e,s,hash2(e,s),0,true,false,[e,s,r,top])) cover.push([e,s,r*.92]);
   }
   for (const site of UNITED_GROVES) {
     const [e,s,r] = site;

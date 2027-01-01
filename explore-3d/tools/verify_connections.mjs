@@ -14,7 +14,7 @@ import { CLINIC_PATH, sidePoint } from '../landmarks/clinic-site.js';
 import { addEngineeringWalk } from '../landmarks/engineering-walk.js';
 import { createWalkWalls } from '../walk-walls.js';
 import { receivingHill } from '../receiving-hill.js';
-import { addVillageCut, SERVICE_GATE } from '../landmarks/village-cut.js';
+import { addVillageCut, CUT_STAIR, SERVICE_GATE } from '../landmarks/village-cut.js';
 import { mongBank, VILLAGE_CANOPY } from '../landmarks/mong-hillside.js';
 import { newAsiaLoopBank, newAsiaTerrain } from '../landmarks/na-terrain.js';
 import { naPavilionBlocked, NA_PAVILION } from '../landmarks/na-pavilion.js';
@@ -319,7 +319,11 @@ console.log('PASS college turn and threshold winding');
     assert(Math.abs(grade(e,s)-level)<.65,'Village Path bank '+[e,s,grade(e,s)]);
   }
   assert(VILLAGE_CANOPY.some(([e,s,r,h])=>s<1650 && h>9),'Missing woodland above C147');
-  assert(!VILLAGE_CANOPY.some(([e,s])=>e>517 && e<542 && s>1685),'Tree on the exposed face');
+  assert(!VILLAGE_CANOPY.some(([e,s])=>e>517 && e<542 && s>1685 && !(e===531 && s===1688)),
+    'Tree on the exposed face');
+  assert(VILLAGE_CANOPY.some(([e,s,r,h])=>e===531 && s===1688 && h>5),'Missing tree over the ledge');
+  assert(!VILLAGE_CANOPY.some(([e,s,r,h])=>s>=1671 && s<1685 && Math.abs(e-536-.4*(s-1672))<2 && h>3),
+    'Tree through the utility pipes');
   const cut = new THREE.Group();
   cut.userData.getTerrainY = (x,z) => (grade(...sceneToSurvey(x,z))-12)*.55;
   addVillageCut(THREE,cut);
@@ -330,7 +334,39 @@ console.log('PASS college turn and threshold winding');
     assert(detail.count>0 && detail.instanceMatrix.array.every(Number.isFinite));
     assert(Number.isFinite(detail.boundingSphere.radius));
   }
-  console.log('PASS Village Path cut, drainage, stair guards and canopy');
+  for (const name of ['stair','west','netting']) {
+    const detail=cut.getObjectByName('village-cut-'+name);
+    for (const attr of Object.values(detail.geometry.attributes)) {
+      assert(attr.count>0 && attr.array.every(Number.isFinite),'Invalid Village Path '+name);
+    }
+  }
+  // Count distinct, level tread tops in the actual geometry. The gate
+  // sill is separate. The rest shares its level with the preceding tread.
+  const risers=new Set();
+  const stair=cut.getObjectByName('village-cut-stair').geometry.attributes.position;
+  for (let i=0; i<stair.count; i+=3) {
+    if (stair.getY(i)===stair.getY(i+1) && stair.getY(i)===stair.getY(i+2)) {
+      risers.add(Math.round((stair.getY(i)/.55+12)*100));
+    }
+  }
+  assert.equal(risers.size,42);
+  assert.equal([...risers].filter(h=>h<=9913).length,34);
+  assert(risers.has(10084));
+  const metal=cut.getObjectByName('village-cut-metal');
+  const railEnds=[];
+  const matrix=new THREE.Matrix4();
+  for (let i=0;i<metal.count;i++) {
+    metal.getMatrixAt(i,matrix);
+    for (const end of [-.5,.5]) railEnds.push(new THREE.Vector3(0,0,end).applyMatrix4(matrix));
+  }
+  for (const [e,s,h] of CUT_STAIR) {
+    const [x,z]=surveyToScene(e,s);
+    for (const rise of [.51,.95]) {
+      const y=(h+rise-12)*.55;
+      assert(railEnds.some(p=>Math.hypot(p.x-x,p.y-y,p.z-z)<.001),'Missing rail at '+[e,s,rise]);
+    }
+  }
+  console.log('PASS Village Path rock, netting, 34 + 8 maintenance rises, rail heights and canopy');
   // The two finer meshes share the raised parking terrace at e290.
   // Check the actual boundary segments above a low coarse sample.
   const low = () => (134-12)*.55;

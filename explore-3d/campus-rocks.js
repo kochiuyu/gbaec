@@ -198,6 +198,9 @@ export function addCampusRocks(root, clear, cover) {
   }
   for (const [key,w,line] of faces) {
     const village = key === 'C147';
+    // Keep the colour mask under the roadside cut. Its measured profiles
+    // and the draped net east of the pipes replace the generic relief.
+    if (village && (line[0][0]===517.2 || line[0][0]===544.1)) continue;
     // Cracks on the steep Village Path cut run mostly down the face.
     // Keep the relief shallow against its maintenance stairs and pipes.
     const toe = village && (line[0][1]>=1690 || line[0][0]>543);
