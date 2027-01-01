@@ -1,12 +1,11 @@
 // Lake Ad Excellentiam. Coordinates in horizontal survey metres and mPD.
-// Keep all measured relative levels together when tying the basin into
-// the higher legacy road surface on Pond Crescent. See data/lake.md.
+// Use the same datum as the campus buildings and roads. See data/lake.md.
+import { cutLakeSteps } from './lake-steps.js';
 import site from '../data/lake-site.json' with {type:'json'};
 import { terrainPatch, triangleHeight } from '../receiving-hill.js?terrace=1';
 import { SCALE } from './survey-building.js';
 
-export const LAKE_OFFSET = 8.5;
-export const lakeHeight = h => (h + LAKE_OFFSET - 12) * SCALE;
+export const lakeHeight = h => (h - 12) * SCALE;
 export const WATER = 3.40;
 export const shore = site.shore;
 const edges = shore.map(([a,b],i) => {
@@ -15,7 +14,27 @@ const edges = shore.map(([a,b],i) => {
   return {u,v,b,dx,dz,inv:1/(dx*dx+dz*dz)};
 }).filter(edge=>Number.isFinite(edge.inv));
 const mix = (a,b,t) => a+(b-a)*Math.min(1,Math.max(0,t));
-const sample = i => site.terrain[Math.floor(i/49)][i%49]/10;
+const cols=site.terrain[0].length;
+const sample=i=>site.terrain[Math.floor(i/cols)][i%cols]/10;
+
+// Centrelines of the road cut, set just below the measured pavement.
+// The five metre grid alone picks up the bank outside the carriageway.
+const cut=[[384,2162,15],[388.5,2149,13.98],[394.3,2136.7,13.03],
+  [401.5,2125.2,12.36],[410,2114.5,11.92],[419.2,2104.8,11.75],
+  [441,2088.5,11.38],[465.7,2077.3,10.36],[478.8,2073.7,10.04],
+  [492,2072,9.76],[515,2069.7,9.56],[545,2072.2,9.77],[566,2075.3,9.82],
+  [596,2087.5,9.99],[620.4,2102.5,10.1]];
+function crescent(e,s,bank) {
+  for(let i=1;i<cut.length;i++) {
+    const [x,z,h]=cut[i-1],[u,v,k]=cut[i];
+    if(e<x-11 || e>u+11 || s<Math.min(z,v)-11 || s>Math.max(z,v)+11) continue;
+    const dx=u-x,dz=v-z;
+    const t=mix(0,1,((e-x)*dx+(s-z)*dz)/(dx*dx+dz*dz));
+    const d=Math.hypot(e-x-t*dx,s-z-t*dz);
+    bank=Math.min(bank,mix(h,k,t)+Math.max(0,d-6.3)*1.6);
+  }
+  return bank;
+}
 
 // Signed distance from the same wall used by the water, stonework,
 // vegetation and walk boundary. Positive on land, negative in water.
@@ -34,11 +53,17 @@ export function inLake(x,z,feet) {
 }
 
 export function lakeTerrain(base,track,distance,inside) {
-  return terrainPatch(390,2060,240,300,1.25,(e,s) => {
+  return terrainPatch(390,1980,260,400,1.25,(e,s) => {
     const original=base(e,s);
-    const blend=Math.min((e-398)/25,(625-e)/19,(s-2072)/13,(2354-s)/18);
+    // Return to the coarse grid beyond the approach roads, keeping the
+    // whole stadium and the dining hall inside the surveyed area.
+    const eastMargin=Math.min(26,10+Math.max(0,Math.abs(s-2175)-10)*.25);
+    // Keep the established Esther Lee entrance and the footpaths
+    // behind it on their common terrace west of the running track.
+    const west=mix((e-390)/18,(e-418)/37,(s-2200)/72);
+    const blend=Math.min(west,(650-e)/eastMargin,(s-1980)/55,(2380-s)/40);
     if (blend<=0) return original;
-    let h=triangleHeight((e-390)/5,(s-2060)/5,49,61,sample);
+    let h=triangleHeight((e-390)/5,(s-1980)/5,cols,site.terrain.length,sample);
     // One lawn carries the motto. The lower path skirts its foot.
     if (s<2094 && e>505 && e<563) {
       const slope=2080.8+.12*(e-519)-s;
@@ -74,6 +99,13 @@ export function lakeTerrain(base,track,distance,inside) {
       const garden=4.56+.49*Math.max(0,(2158-s)/27.4);
       h=mix(h,garden,Math.max((11.8-centre)/1.7,(4-Math.abs(e-path))/2));
     }
-    return mix(original,lakeHeight(h),blend);
+    let level=mix(original/SCALE+12,h,blend);
+    if(s>2050 && s<2175) level=crescent(e,s,level);
+    // Keep the recessed south entry at Chung Chi Tang open to the pavement.
+    if(e>529 && e<539 && s>2061 && s<2071) {
+      const rise=2067.3-s+.102*(e-534);
+      level=Math.min(level,9.95+.42*Math.max(0,rise)+Math.max(0,Math.abs(e-534)-3,-rise-1));
+    }
+    return lakeHeight(cutLakeSteps(e,s,level));
   });
 }

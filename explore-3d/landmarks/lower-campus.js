@@ -9,6 +9,7 @@ import { seatSurveyMass, addSurveySkirt, harbourSite, buildHillsideHall, surveyR
 
 import { HYATT_DECK } from './hyatt-drive.js';
 import { addResearchBuildings, LAB_SITES } from './chung-chi-labs.js';
+import { insetStair, entranceFlight } from './chung-chi-neighbours.js';
 
 const HUA_LIEN = harbourSite('hua-lien-tang', 'hua-lien', [58, 690]);
 const TANG = harbourSite('chung-chi-tang', 'chung-chi-tang', [62, 691]);
@@ -2174,21 +2175,34 @@ function buildHuaLien(THREE, mats, getGroundY) {
 }
 
 function buildChungChiTang(THREE, mats, getGroundY) {
-  const site = { ...TANG, baseM: 21.3 };
+  // CUHK photo 59 shows six tiled rises up from Pond Crescent.
+  // Recess the top landing between the two projecting dining bays.
+  const entry = { edge: 11, x: -3.94, width: 3.45, recess: 1.7, ceiling: 2.8,
+    foot: 1.26, low: 9.96, high: 11.04, risers: 6 };
+  const site = insetStair({ ...TANG, baseM: 11.1 },entry);
   // The light sheet roof is flanked by projecting concrete ribs.
   const sheet = mat(THREE, 0xbac1c1);
   const frame = mat(THREE, 0x888f93);
+  const tile = mat(THREE, 0xc59e89);
   const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.concreteLite, (face, span, h, i) => {
     const bays = i === 5 || i === 11 ? 9 : Math.max(1, Math.round(span / 2.2));
-    panel(THREE, face, span - 0.27, h - 0.9, 0.08, mats.glassDeep, 0, h / 2, 0.06);
+    if (i === entry.edge) {
+      const half = entry.width*SCALE/2;
+      for (const side of [-1,1]) {
+        const edge = side*(span-.27)/2, jamb = entry.x + side*half;
+        panel(THREE,face,Math.abs(edge-jamb),h-.9,.08,mats.glassDeep,(edge+jamb)/2,h/2,.06);
+      }
+    } else panel(THREE, face, span - 0.27, h - 0.9, 0.08, mats.glassDeep, 0, h / 2, 0.06);
     panel(THREE, face, span, 0.17, 0.37, mats.white, 0, h - 0.28, 0.17);
     for (let j = 0; j <= bays; j++) {
       const x = (span - 0.23) * (j / bays - 0.5);
+      if (i === entry.edge && Math.abs(x-entry.x) < entry.width*SCALE/2+.12) continue;
       panel(THREE, face, 0.22, h, 0.36, mats.whiteSoft, x, h / 2, 0.18);
     }
     panel(THREE, face, span, .19, .36, frame, 0, 1.68, .17);
-    if (i === 11) {
-      hostelEntrance(THREE, face, mats, -3.94, -1.04, 1.63, 3.4, frame);
+    if (i === entry.edge) {
+      const portal = entranceFlight(THREE,face,site,entry,tile);
+      hostelEntrance(THREE, portal, mats, 0, 0, 1.43, 1.73, frame);
       // Elevated dining bays over the lake terrace, either side of the entry.
       for (const x of [-9, 4.6]) {
         const w = x < 0 ? 6.1 : 12;
@@ -2204,8 +2218,10 @@ function buildChungChiTang(THREE, mats, getGroundY) {
   // The ridge is parallel to the long lake frontage. The rectangular
   // gable sits between two short flat-roofed wings at the ends.
   const roof = roofFrame(THREE, hall, site, 542.55, 2053.4, 11);
-  const run = 7.6;
-  const rise = 2.56;
+  // 7NE22A surface samples rise from 17.4 mPD at the eaves to
+  // about 25 mPD over the centre of the narrow pitched section.
+  const run = 5*SCALE;
+  const rise = 7.25*SCALE;
   const slope = Math.atan2(rise, run);
   const length = Math.hypot(rise, run);
   for (const side of [-1, 1]) {
