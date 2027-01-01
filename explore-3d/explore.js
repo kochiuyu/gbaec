@@ -1,3 +1,5 @@
+import { stationDrop, stationPoint } from './landmarks/station-datum.js';
+import { placeStationLayers } from './landmarks/station-placement.js';
 import { inLake, shore } from './landmarks/lake-site.js';
 import { lakeWalls } from './landmarks/lake.js';
 /**
@@ -17,11 +19,11 @@ import {
   getExploreRuntime,
   applyExploreScene,
   prepareCorridor,
-  cameraPose,
+  cameraPose as authoredPose,
   renderExplore,
-} from './scene/walkthrough.js?station=11';
+} from './scene/walkthrough.js?station=12';
 import { addConnectionsSteps, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
-import { createSurfaces } from './campus-surfaces.js?bridges=2';
+import { createSurfaces } from './campus-surfaces.js?bridges=3';
 import { belowChungChiBank } from './landmarks/chung-chi-stream.js';
 import { buildCampus, clearHaddonCaveSceneIntrusions, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { addStopCanopies } from './landmarks/stop-canopies.js';
@@ -46,7 +48,7 @@ import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=31';
 import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=51';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
-import { createCampusRailway } from './campus-railway.js?station=6';
+import { createCampusRailway } from './campus-railway.js?station=7';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
   createHarbourCuhkExteriors,
@@ -72,7 +74,7 @@ import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js?station=6';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=3';
-import { buildPassages } from './bridge-passages.js?indoor=10';
+import { buildPassages } from './bridge-passages.js?indoor=11';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
@@ -1014,6 +1016,11 @@ function waypointById(id) {
   return ALL_WAYPOINTS.find((w) => w.id === id) || WAYPOINTS[0];
 }
 
+function cameraPose(t) {
+  const p = authoredPose(t);
+  return p.key === 'route' ? {...p, pos:stationPoint(p.pos), look:stationPoint(p.look)} : p;
+}
+
 function poseFromSpec(spec, fallbackT, sceneHint) {
   if (spec && spec.pos && spec.look) {
     return {
@@ -1305,7 +1312,8 @@ function clampOrbitTarget() {
     t.x = THREE.MathUtils.clamp(t.x, north ? HARBOUR_WEST : river ? SHATIN_WEST : west, HARBOUR_EAST);
     t.z = THREE.MathUtils.clamp(t.z, HARBOUR_NORTH, t.x>EXTENT.maxX ? TOWN_SOUTH : SHATIN_SOUTH);
     const ground = offshore(t.x,t.z) ? northGround(t.x,t.z) : surfaces.terrain(t.x,t.z);
-    const min = isInteriorView() ? .4 : Math.max(.4,ground);
+    const base = .4-stationDrop(t.x,t.z);
+    const min = isInteriorView() ? base : Math.max(base,ground);
     t.y = THREE.MathUtils.clamp(t.y, min, Math.max(min, 90));
   } else {
     t.x = THREE.MathUtils.clamp(t.x, -52, 18);
@@ -1387,7 +1395,7 @@ function floorUnderPath(x, z, eyeY, sceneKey, pad) {
   raycaster.set(new THREE.Vector3(x, eyeY + 0.35, z), down);
   raycaster.far = 8;
   const hits = raycaster.intersectObject(root, true)
-    .filter((h) => h.face && h.point.y <= eyeY - 0.35);
+    .filter((h) => h.object.visible && h.face && h.point.y <= eyeY - 0.35);
   if (campusRoot && sceneKey === 'route') {
     // The station walk lies entirely on the authored station pad.
     // Include the pad and terrain without raycasting every building,
@@ -1438,8 +1446,8 @@ function updateRouteRibbon(now) {
   });
 }
 
-function resolveLabelPos(label) {
-  if (label.pos) return label.pos;
+function resolveLabelPos(label, sceneKey) {
+  if (label.pos) return sceneKey === 'route' ? stationPoint(label.pos) : label.pos;
   if (label.fromT != null) {
     const p = cameraPose(label.fromT);
     return [p.look[0], p.look[1] + 0.7, p.look[2]];
@@ -1457,7 +1465,7 @@ function buildLabels() {
       write(btn, label.text);
       btn.dataset.scene = sceneKey;
       btn.dataset.id = label.id;
-      btn.dataset.pos = resolveLabelPos(label).join(',');
+      btn.dataset.pos = resolveLabelPos(label,sceneKey).join(',');
       btn.dataset.aerial = label.aerial ? '1' : '0';
       btn.dataset.interior = label.interior ? '1' : '0';
       btn.dataset.campus = '0';
@@ -1959,7 +1967,7 @@ function addCampusLabel(label) {
   }
   if (label.park) btn.dataset.park = '1';
   if (label.id === 'science-park') btn.dataset.park = 'overview';
-  btn.dataset.pos = label.pos.join(',');
+  btn.dataset.pos = stationPoint(label.pos).join(',');
   btn.dataset.aerial = '1';
   btn.dataset.interior = '0';
   btn.dataset.campus = '1';
@@ -2444,6 +2452,12 @@ function jumpTo(id, { instant = false } = {}) {
     pose.fov = Math.max(pose.fov || 50, 58);
   }
   const sceneKey = wp.scene || pose.key;
+  if (sceneKey === 'route' && spec?.pos && !start) {
+    for (const view of [pose,pose.portrait]) if (view) {
+      view.pos = stationPoint(view.pos);
+      view.look = stationPoint(view.look);
+    }
+  }
   const sceneT = (spec && spec.t != null) ? spec.t : wp.t;
   if (state.mode === 'guide') state.mode = 'orbit';
   setStatus(wp.art ? () => t(wp.title) + ' · ' + t(wp.kicker) : wp.help);
@@ -2625,13 +2639,13 @@ function floorHeight(x, z, yHint) {
   const outdoor = state.sceneKey === 'route';
   const base = outdoor ? surfaces.walk(x, z, feet) : .04;
   if (outdoor && !stationFloor(x,z)) return base;
-  const pad = outdoor ? Math.max(.02,base) : base;
+  const pad = outdoor ? Math.max(.02-stationDrop(x,z),base) : base;
   if (outdoor && (x < -11 || x > 16 || z < 43 || z > 78)) return pad;
   const root = outdoor ? runtime.route : runtime.corridor;
   raycaster.set(tmpV.set(x, feet + .42, z), down);
   raycaster.far = 2;
   const hit = raycaster.intersectObject(root, true).find(h =>
-    h.face && Math.abs(h.face.normal.y) > .72 && h.object !== routeRibbon && h.object !== corridorRibbon);
+    h.object.visible && h.face && Math.abs(h.face.normal.y) > .72 && h.object !== routeRibbon && h.object !== corridorRibbon);
   return hit ? Math.max(pad,hit.point.y) : pad;
 }
 
@@ -3438,11 +3452,6 @@ async function boot() {
     preview.refresh();
   }
   await yieldMap();
-  runtime.route.userData.interchange.setRoadHeight((x,z) => {
-    if (z >= 2) return .16;
-    const y = surfaces.height(x,z,Infinity,'campus-roads');
-    return Number.isFinite(y) ? y : .11;
-  });
   // Use the raised forecourt and covered walk above the base station pad.
   const apron = campusRoot.getObjectByName('hero-pad');
   apron.updateMatrix();
@@ -3613,8 +3622,6 @@ async function boot() {
   runtime.scene.add(campusRoads);
   campusRailway = railway ?? createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
   runtime.scene.add(campusRailway.group);
-  indexLandings(campusRailway.footbridge, surfaces);
-  indexLandings(campusRailway.stationAccess, surfaces);
   runtime.scene.add(highwayRoot);
   // Coastline and cycle-track modules own the waterfront; hide the highway copies so they cannot Z-fight.
   for (const name of ['tolo-cycle-track', 'tolo-promenade', 'tolo-seawall']) {
@@ -3713,8 +3720,22 @@ async function boot() {
 
   passages = buildPassages(THREE, landmarkRoot, surfaces, surveyToScene,
     runtime.route.getObjectByName('University Station'));
+  // Index the B turn after path fitting so the generic pavement builder
+  // cannot stack another kerb over the level transfer.
+  surfaces.add(runtime.route.userData.passageLanding, 'station');
+  const moving = new Set(runtime.route.userData.interchange.vehicles);
+  placeStationLayers(THREE, [campusRoot, campusRoads, runtime.route, landmarkRoot, harbourRoot,
+    highwayRoot, cycleTrackRoot, coastlineRoot], moving);
+  surfaces.setDatum(stationDrop);
+  indexLandings(campusRailway.footbridge, surfaces);
+  indexLandings(campusRailway.stationAccess, surfaces);
+  runtime.route.userData.interchange.setRoadHeight((x,z) => {
+    if (z >= 2) return .16-stationDrop(x,z);
+    const y = surfaces.height(x,z,Infinity,'campus-roads');
+    return Number.isFinite(y) ? y : .11-stationDrop(x,z);
+  });
   const walls = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot, campusRailway.footbridge, campusRailway.stationAccess],
-    new Set(runtime.route.userData.interchange.vehicles), surfaces.terrain);
+    moving, surfaces.terrain);
   // The exposed walk is narrow. Bound the actual rail and seats while
   // leaving the stair opening and the aisle in front of the benches clear.
   const unitedBarriers = makeBuildingClearance([

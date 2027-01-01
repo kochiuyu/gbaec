@@ -21,10 +21,6 @@ from verify_shuttles import Handler, ROOT, SERVICES
 def instrument(route):
     # Drive the site's real animation clock deterministically between UI actions.
     script = (ROOT / "explore.js").read_text().replace("requestAnimationFrame(tick);", "")
-    script = script.replace("surfaces.addRoads(campusRoads);", """
-        surfaces.addRoads(campusRoads);
-        window.footpaths = campusRoads.getObjectByName('campus-footpaths').geometry;
-    """)
     # An extrusion has four open edges at each end. Every edge between
     # those ends must be shared by two triangles, including the side
     # facing Exit B. Check before static batching discards the indices.
@@ -47,13 +43,27 @@ def instrument(route):
           }
         }
     """)
-    # Retain the two source meshes for line-of-sight checks after batching.
-    script = script.replace("runtime.scene.add(highwayRoot);", """
-        runtime.scene.add(highwayRoot);
-        window.highwayFaces = ['highway-skirts', 'highway-asphalt'].map(n => highwayRoot.getObjectByName(n));
+    # Take the ground and clearance fixtures in survey coordinates, after
+    # the station datum correction and before batching removes mesh names.
+    script = script.replace("const batchStats = [];", """
+        const batchStats = [];
+        {
+          const paths = campusRoads.getObjectByName('campus-footpaths');
+          paths.updateWorldMatrix(true,false);
+          window.footpaths = paths.geometry.clone().applyMatrix4(paths.matrixWorld);
+          function retain(source, material=source.material) {
+            source.updateWorldMatrix(true,false);
+            const part = new THREE.Mesh(source.geometry,material);
+            part.matrixWorld.copy(source.matrixWorld);
+            return part;
+          }
+          window.highwayFaces = ['highway-skirts','highway-asphalt'].map(name =>
+            retain(highwayRoot.getObjectByName(name)));
+          const double = new THREE.MeshBasicMaterial({side: THREE.DoubleSide});
+          window.medicalDeck = ['medical-podium','medical-podium-wall'].map(name =>
+            retain(landmarkRoot.getObjectByName(name),double));
+        }
     """)
-    # Preserve the two original meshes before static batching combines
-    # the podium with trim, roof screens and the rest of the hospital.
     script = script.replace("runtime.scene.add(landmarkRoot, harbourRoot);", """
         runtime.scene.add(landmarkRoot, harbourRoot);
         // Check the authored meshes before batching removes their names.
@@ -192,13 +202,6 @@ def instrument(route):
           const [x, z] = surveyToScene(east, 1754.6);
           const ray = new THREE.Raycaster(new THREE.Vector3(x, 50.13, z), new THREE.Vector3(0, 0, -1));
           return ray.intersectObject(labs, true)[0]?.distance;
-        });
-        window.medicalDeck = ['medical-podium', 'medical-podium-wall'].map(name => {
-          const source = landmarkRoot.getObjectByName(name);
-          source.updateWorldMatrix(true, false);
-          const part = new THREE.Mesh(source.geometry, new THREE.MeshBasicMaterial({side: THREE.DoubleSide}));
-          part.matrixWorld.copy(source.matrixWorld);
-          return part;
         });
     """)
     script = script.replace("  await loading(9,", """
@@ -1195,7 +1198,8 @@ def verify_map_controls(page, press):
     press('#live-campus')
     assert not page.evaluate('__explore.getState().live')
     press('#view-traffic')
-    page.evaluate("""() => {
+    page.evaluate("""async () => {
+        const {stationDrop} = await import('./landmarks/station-datum.js');
         frame();
         const vehicles = mapRuntime.route.userData.interchange.vehicles;
         const position = vehicles.map(o => o.position.clone());
@@ -1209,8 +1213,9 @@ def verify_map_controls(page, press):
             const p = v.clone().project(cam);
             if (Math.abs(p.x) > .97 || Math.abs(p.y) > .94) throw Error('Cropped at ' + name);
         };
+        const world = cam.position.clone();
         for (const [x,z] of [[-16,17], [38,18], [-6,6], [-6,38], [17,43], [17,12]])
-            check(cam.position.clone().set(x, 2, z), [x,z]);
+            check(world.set(x, 2-stationDrop(x,z), z), [x,z]);
         const visited = vehicles.map(() => new Set());
         const panels = vehicles.map(o => {
             const leaves = [];
@@ -1224,7 +1229,7 @@ def verify_map_controls(page, press):
         for (let i=0; i<mapRuntime.route.userData.interchange.period*10; i++) {
             mapRuntime.route.userData.interchange.update(.1);
             vehicles.forEach((o,k) => {
-                const {x,y,z} = o.position;
+                const {x,y,z} = o.getWorldPosition(world);
                 const {boarding,entry} = o.userData;
                 if (boarding===1) opened.add(k);
                 if (panels[k].length===2) {
@@ -1243,7 +1248,10 @@ def verify_map_controls(page, press):
                 }
                 if (z > 3) {
                     visited[k].add('terminal');
-                    check(o.position, o.name);
+                    check(world, o.name);
+                    // At the bays both axles are on the .16 m forecourt.
+                    if (boarding===1 && Math.abs(y+stationDrop(x,z)-.16)>.01)
+                        throw Error('Vehicle above or below bay '+[o.name,x,y,z]);
                 }
                 if (z < -15) {
                     const road = surfaces.height(x,z,Infinity,'campus-roads');
@@ -1256,11 +1264,24 @@ def verify_map_controls(page, press):
         if (visited.some(v => v.size !== 2)) throw Error('Incomplete interchange run');
         if (panels.some((leaves,i)=>signalled.has(i)!==(leaves.length===2))) throw Error('KMB indicator cycle');
         if (vehicles.some((o,i)=>opened.has(i)===o.userData.taxi)) throw Error('Missed boarding cycle');
-        const station = railLine.filter(p => Math.abs(p.z) < 90);
+        const station = railLine.filter(p => p.z >= -116 && p.z < 90);
         for (let i=1; i<station.length; i++) {
             const a=station[i-1], b=station[i];
             if (b.z <= a.z || Math.abs(b.yaw-a.yaw) > .07)
                 throw Error('East Rail kink at ' + b.z);
+        }
+        // P1 starts two samples north of D. Check the actual indexed
+        // walking surface beside the running rail through the C gates.
+        const deck = station.filter(p => p.z <= -44.2).slice(2);
+        if (!deck.length || deck.at(-1).z < -48) throw Error('Incomplete D to C track');
+        for (const [i,p] of deck.entries()) {
+            const x=p.x-3.61*Math.cos(p.yaw), z=p.z+3.61*Math.sin(p.yaw);
+            const y=surfaces.height(x,z,Infinity,'bridge');
+            const height=12+y/.55;
+            if (!(Math.abs(y-p.y-.44)<.01) || height<11 || height>11.3)
+                throw Error('Platform 1 height at '+[x,z,height]);
+            if (i && Math.abs(p.y-deck[i-1].y)>.005*(p.s-deck[i-1].s))
+                throw Error('Steep track between D and C at '+[x,z]);
         }
     }""")
     distance = page.evaluate('controls.getDistance()')
@@ -2254,6 +2275,13 @@ def verify(browser, port, mobile):
     assert page.locator('#walk-picker').is_hidden()
     assert page.locator('#walk-pad').is_visible() and page.locator('#full-campus').is_hidden()
     assert page.evaluate("__explore.getState().waypointId === 'station' && __explore.getState().mode === 'walk'")
+    page.evaluate("""() => {
+        const {x,y,z}=cam.position;
+        const feet=y-walkEye(x,z);
+        const h=12+feet/.55;
+        if (!(h>5 && h<6.2 && Math.abs(feet-surfaces.walk(x,z,feet))<.04))
+            throw Error('Exit B Ground view starts off the pavement at '+[x,z,h]);
+    }""")
     press('[data-mode="orbit"]')
     assert page.locator('#walk-pad').is_hidden()
     assert page.evaluate("__explore.getState().waypointId === 'cuhk-overview'")
@@ -2355,9 +2383,24 @@ def verify(browser, port, mobile):
     page.evaluate("__explore.play()")
     assert page.evaluate("__explore.getState().playing")
     page.evaluate("__explore.pause()")
-    for t in range(91):
-        page.evaluate("t => __explore.applyGuideTime(t)", t)
-        assert page.evaluate("__explore.getState().camera.every(Number.isFinite)")
+    page.evaluate("""async () => {
+        const {stationDrop} = await import('./landmarks/station-datum.js');
+        // The authored camera pauses at B, on the covered walk, at the
+        // CYT entrance and at the lift. Only the outdoor set changed datum.
+        const pauses = new Map([[0,2.35],[10,2.05],[16,1.83],[30,1.66],
+                                [35,1.64],[42,1.58],[48,1.56]]);
+        for (let t=0; t<=90; t++) {
+            __explore.applyGuideTime(t);
+            const {camera,sceneKey}=__explore.getState();
+            if (!camera.every(Number.isFinite)) throw Error('Invalid guide camera at '+t);
+            if (!pauses.has(t)) continue;
+            const [x,y,z]=camera;
+            const outdoor=t<46.4;
+            const expected=pauses.get(t)-(outdoor ? stationDrop(x,z) : 0);
+            if (sceneKey!==(outdoor ? 'route' : 'corridor') || Math.abs(y-expected)>.01)
+                throw Error('Guide camera height at '+[t,sceneKey,y,expected]);
+        }
+    }""")
     assert page.evaluate("__explore.getState().sceneKey === 'corridor'")
     assert page.evaluate('corridor.visible && !!corridor.userData.welcome')
     hall_count = page.evaluate('corridor.children.length')

@@ -1,3 +1,4 @@
+import { stationDrop } from '../landmarks/station-datum.js';
 /**
  * GBAEC 2027 directions walkthrough, revision 91.
  * University Station and CUHK Medical Centre matched to the reference photos.
@@ -3433,7 +3434,16 @@ function buildRouteContents(g, foot, interactive) {
   const walkLen = polyLen(walkPoints);
   const approach = buildStationWalk(g, walkLen, s => samplePoly(walkPoints, s),
     { mat, box, rodBetween, glassMat, makeNoiseCanvas, pavingSlabTex });
-  if (interactive) g.userData.paving = [approach.geometry];
+  if (interactive) {
+    // The unpaid passage turns south at node 3362. Carry its level
+    // around the corner and across the existing Exit B apron.
+    const turn = extrudeFootprint([[-14.84,-28.55],[-12.75,-28.1],
+      [-12.75,-15.28],[-14.84,-15.28]],.01,.16,0xcad0d4);
+    turn.name = 'station-public-passage-landing';
+    g.add(turn);
+    g.userData.paving = [approach.geometry];
+    g.userData.passageLanding = turn.geometry;
+  }
   g.add(cartoonTree(-24.8, 0, 15.6, 1.05));
   g.add(cartoonTree(-24.2, 0, 18.4, 0.72));
   g.add(cartoonTree(-23.4, 0, 16.4, 1.1));
@@ -7176,7 +7186,7 @@ function setVisible(key, t = 0) {
   corridor.visible = !route.visible;
   // Transfer the cabin while stationary, facing the rear wall.
   lift.rotation.y = route.visible ? -Math.PI / 2 : 0;
-  if (route.visible) lift.position.set(CABIN_X, 0, LIFT_DOOR[2]);
+  if (route.visible) lift.position.set(CABIN_X, route.userData.liftBase || 0, LIFT_DOOR[2]);
   else lift.position.set(0, 0, CABIN_Z);
   const opening = route.visible ? 1 - smoother((t - 45.3) / 1.1) :
     smoother((t - 49.8) / 1.3);
@@ -7367,6 +7377,7 @@ export async function init(footprintData, viewport) {
   } finally {
     routeBoxes = null;
   }
+  if (viewport) route.userData.liftBase = -stationDrop(CABIN_X,LIFT_DOOR[2]);
   lift = buildLiftInterior(!!viewport);
   // The ninth floor has a separate coordinate system. Keep a stable root
   // for the explorer and build it only for the tour or a direct indoor jump.

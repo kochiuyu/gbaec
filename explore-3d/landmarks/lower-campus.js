@@ -1,3 +1,4 @@
+import { stationDrop } from './station-datum.js';
 /**
  * Photomatched hero landmarks for CUHK Lower Campus and Chung Chi College.
  * Standalone Three.js ES module. Scene transform matches Rev 91 / campus.js:
@@ -1345,6 +1346,11 @@ export function stadiumPad(getGroundY) {
 function buildStadium(THREE, mats, toScene, getGroundY) {
   const g = new THREE.Group();
   g.name = 'lingnan-stadium';
+  // This level pitch straddles the station transition. Build the whole
+  // stand on its surveyed plane and keep it out of the station warp.
+  g.userData.surveyed = true;
+  const localHeight = getGroundY;
+  getGroundY = (x,z) => localHeight(x,z)-stationDrop(x,z);
   const pad = stadiumPad(getGroundY);
   const [x, z] = toScene(pad.east, pad.south);
   g.position.set(x, pad.maxY + 0.06, z);

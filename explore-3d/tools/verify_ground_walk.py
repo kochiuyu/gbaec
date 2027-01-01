@@ -14,6 +14,7 @@ def verify_ground_walk(page, press, mobile):
         result = page.evaluate("""async () => {
           const {default: {nodes, access, edges}} = await import('./data/cuhk-walks.json', {with:{type:'json'}});
           const {default: {links}} = await import('./data/cuhk-pedestrian.json', {with:{type:'json'}});
+          const {stationDrop, PLAZA_DROP} = await import('./landmarks/station-datum.js');
           if (state.stick.z && (state.stick.x !== 0 || state.stick.z !== 1))
             throw Error('Forward joystick drift');
           const p = cam.position;
@@ -32,7 +33,7 @@ def verify_ground_walk(page, press, mobile):
           stepWalk(.05);
           if (start.distanceTo(p) < .16) throw Error('Station input did not move camera');
           // Approach Exit B from the interchange. The back wall lies at x = -20.4.
-          p.set(-15,1.74,-8);
+          p.set(-15,1.74-stationDrop(-15,-8),-8);
           state.yaw = -Math.PI/2;
           for (let i=0; i<55; i++) stepWalk(.05);
           if (!(p.x > -20.4 && p.x < -16)) throw Error('Station wall ' + p.x);
@@ -48,7 +49,7 @@ def verify_ground_walk(page, press, mobile):
             const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.06));
             for (let k=0;k<=n;k++) {
               const x=a[0]+dx*k/n, z=a[1]+dz*k/n;
-              const y=Math.max(.02,surfaces.height(x,z));
+              const y=Math.max(.02-stationDrop(x,z),surfaces.height(x,z));
               if (nearWall(x,z,y,y+1.62)) throw Error('Blocked station link '+[i,j,x,z]);
             }
           }
@@ -69,7 +70,8 @@ def verify_ground_walk(page, press, mobile):
           // CYT has 16 risers below the landing and 13 above. The
           // lobby slab below must not block the third step or the return.
           for (const x of [-5, -2.4, -7.6]) {
-            p.set(x,1.64,48);
+            const drop=stationDrop(x,48);
+            p.set(x,1.64-drop,48);
             let up=0, down=0;
             for (let i=1; i<=314; i++) {
               const y=p.y;
@@ -77,10 +79,10 @@ def verify_ground_walk(page, press, mobile):
               if (Math.abs(p.y-y)>.26) throw Error('CYT stair jump at '+p.z);
               if (p.y-y>.1) up++;
               if (y-p.y>.1) down++;
-              if (i===81 && (up!==16 || Math.abs(p.y-4.54)>.05)) throw Error('Missed CYT intermediate landing');
-              if (i===157 && Math.abs(p.y-6.88)>.05) throw Error('Missed CYT top landing');
+              if (i===81 && (up!==16 || Math.abs(p.y+drop-4.54)>.05)) throw Error('Missed CYT intermediate landing');
+              if (i===157 && Math.abs(p.y+drop-6.88)>.05) throw Error('Missed CYT top landing');
             }
-            if (up!==29 || down!==29 || Math.abs(p.y-1.64)>.04) throw Error('Missed CYT steps at '+x);
+            if (up!==29 || down!==29 || Math.abs(p.y+drop-1.64)>.04) throw Error('Missed CYT steps at '+x);
           }
 
           // Check both Exit B lanes, the refuge, service return, car park
@@ -151,6 +153,22 @@ def verify_ground_walk(page, press, mobile):
             follow([...project([...approach,[631.16,2220.046],[625.517,2228.78],
               [628.652,2231.264],[634.645,2223.699],[635.428,2224.32],[640.132,2228.046],
               [642.209,2229.691],[643.659,2230.84]]),deck(3)],.025);
+            // The unpaid aisle and its turn towards B stay on the same
+            // level. Ignore the platform and canopy above this route.
+            for (const [e,s] of [nodes[3361],nodes[3362],[611,2391],[611,2403]]) {
+              const [x,z]=surveyToScene(e,s);
+              const level=12+surfaces.height(x,z,(6-12)*.55)/.55;
+              if (Math.abs(level-5.60)>.06) throw Error('Transfer level '+[e,s,level]);
+            }
+            // Independent LandsD controls on the B apron, between the
+            // stands and at CYT. Sample the paving below any shelter.
+            for (const [e,s,h] of [[607.7,2417.7,5.64],[604.2,2432.1,5.63],
+              [621.8,2447.4,5.80],[605.8,2467.6,5.86],[614.8,2482.6,6.08],
+              [624.9,2502.7,6.33],[634.2,2520.2,6.57]]) {
+              const [x,z]=surveyToScene(e,s);
+              const level=12+surfaces.walk(x,z,(h-12)*.55)/.55;
+              if (!(Math.abs(level-h)<.15)) throw Error('Interchange level '+[e,s,h,level]);
+            }
             // A walk can be continuous but still sit on the wrong datum.
             // Check the absolute forecourt, every tread and the P1 sill.
             const atD = (x,z) => {
@@ -172,6 +190,8 @@ def verify_ground_walk(page, press, mobile):
               if (Math.abs(atD(x,.1)-11.25)>.01) throw Error('Exit D to P1 '+x);
             }
             const feet = z=>surfaces.height(...surveyToScene(...local(.91,z)));
+            if (Math.abs(12+feet(-7.5)/.55-5.60)>.03) throw Error('Exit C plaza elevation');
+            if (Math.abs(12+feet(-28)/.55-11.05)>.03) throw Error('Exit C concourse elevation');
             let rises=0;
             for (let i=0;i<75;i++) {
               const z=-10.6-.05*i;
@@ -825,10 +845,11 @@ def verify_ground_walk(page, press, mobile):
             follow(route.map(i => surveyToScene(...nodes[i])),.11);
           }
           startOutsideBuilding(walkingStart('place-136','place-136-station'));
-          if (Math.hypot(p.x-20.55,p.z-67.8)>.1 || Math.abs(p.y-1.842)>.04)
+          if (Math.hypot(p.x-20.55,p.z-67.8)>.1 || Math.abs(p.y+stationDrop(p.x,p.z)-1.842)>.04)
             throw Error('Wrong start under the hotel canopy '+p.toArray());
           for (const [x,z] of [[17.83,65.91],[23.32,66.03],[20.55,68.94]]) {
-            if (!nearWall(x,z,.222,1.842)) throw Error('Missing pier or glass at '+[x,z]);
+            const drop=stationDrop(x,z);
+            if (!nearWall(x,z,.222-drop,1.842-drop)) throw Error('Missing pier or glass at '+[x,z]);
           }
           // The Hyatt drive rises above the lower approach. Check the
           // paving through the bend and both ways down to the garden.
@@ -857,7 +878,7 @@ def verify_ground_walk(page, press, mobile):
           const north = SOUTH_CYCLE.slice(0,landing+1);
           for (const path of [north, south, south.slice().reverse(), north.slice().reverse()]) {
             const [x,z] = surveyToScene(...path[0]);
-            p.set(x,path[0][2]*.55+walkEye(x,z),z);
+            p.set(x,path[0][2]*.55-stationDrop(x,z)+walkEye(x,z),z);
             for (let j=1; j<path.length; j++) {
               const [e,s,h]=path[j-1], [u,v,k]=path[j];
               const onSpan=crossing.includes(path[j-1]) && crossing.includes(path[j]);
@@ -870,7 +891,7 @@ def verify_ground_walk(page, press, mobile):
                 stepWalk(Math.hypot(dx,dz)/3.4);
                 protectCamera();
                 const feet=p.y-walkEye(p.x,p.z);
-                const level=onSpan ? surfaces.height(X,Z,Infinity,'bridge') : (h+(k-h)*t)*.55;
+                const level=onSpan ? surfaces.height(X,Z,Infinity,'bridge') : (h+(k-h)*t)*.55-stationDrop(X,Z);
                 if (!(Math.hypot(X-p.x,Z-p.z)<.001 && Math.abs(feet-previous)<.15 && Math.abs(feet-level)<.08))
                   throw Error('East Rail stairs or cycle path blocked at '+[E,S,level,feet]);
                 samples++;
@@ -1105,7 +1126,8 @@ def verify_ground_walk(page, press, mobile):
               const a = i*Math.PI/160;
               const [x,z] = surveyToScene(e+r*Math.cos(a),s+r*Math.sin(a));
               const road = surfaces.height(x,z,Infinity,'campus-roads');
-              if (!(Math.abs(bed-road-.1)<.01)) throw Error('Missing turn or island at '+[e,s,i]);
+              const rise = bed+stationDrop(cx,cz)-road-stationDrop(x,z);
+              if (!(Math.abs(rise-.1)<.01)) throw Error('Missing turn or island at '+[e,s,i]);
               if (!i) p.set(x,road+1.62,z);
               else advance(x,z);
               if (Math.abs(p.y-road-walkEye(x,z))>.13) throw Error('Step on turn at '+[e,s,i,p.y,road]);
@@ -1125,7 +1147,7 @@ def verify_ground_walk(page, press, mobile):
                 [80.4,90,15.44],[85.5,90,14.72],[85.2,124,16.3],[94,140,16.9]]) {
             ray.set(new Vector3(x,16,z),new Vector3(0,-1,0));
             const decks=ray.intersectObject(highwayFaces[1],false);
-            const expected=.155+(h-7.13)*.55;
+            const expected=.155+(h-7.13)*.55-stationDrop(x,z);
             if (!decks.length || Math.abs(decks[0].point.y-expected)>.15)
               throw Error('Ma Liu Shui slip road grade at '+[x,z]);
             if (z===124 || z===140) {
@@ -1135,13 +1157,20 @@ def verify_ground_walk(page, press, mobile):
             }
           }
           for (const x of [94.15,104.43]) for (const offset of [-3.45,0,3.45]) {
-            const direction = new Vector3(-.1925,0,1);
-            ray.far=88*direction.length();
-            direction.normalize();
+            // Trace the grade under the slip road. A horizontal ray
+            // would leave the carriageway as the station offset tapers.
+            const point = (d,y) => {
+              const u=x+offset-.1925*d, v=80+d;
+              return new Vector3(u,y-stationDrop(u,v),v);
+            };
             for (const y of [.34,1.4,2.85]) {
-              ray.set(new Vector3(x+offset,y,80),direction);
-              if (ray.intersectObject(highwayFaces[0],false).length)
-                throw Error('Obstruction on Tolo Highway at '+[x,offset,y]);
+              for (let d=0;d<88;d+=2) {
+                const start=point(d,y), direction=point(d+2,y).sub(start);
+                ray.far=direction.length();
+                ray.set(start,direction.normalize());
+                if (ray.intersectObject(highwayFaces[0],false).length)
+                  throw Error('Obstruction on Tolo Highway at '+[x,offset,y,d]);
+              }
             }
           }
           ray.far=Infinity;
@@ -1152,7 +1181,7 @@ def verify_ground_walk(page, press, mobile):
             for (let i=1; i<path.length; i++) {
               const [x,z] = surveyToScene(...nodes[path[i-1]]);
               const [u,v] = surveyToScene(...nodes[path[i]]);
-              const direction = new Vector3(u-x,0,v-z);
+              const direction = new Vector3(u-x,stationDrop(x,z)-stationDrop(u,v),v-z);
               const eye = new Vector3(x,pathHeight(x,z,nodes[path[i-1]],nodes[path[i]])+1.62,z);
               ray.far = direction.length();
               ray.set(eye,direction.normalize());
@@ -1240,7 +1269,7 @@ def verify_ground_walk(page, press, mobile):
             ['Lee east centre', [surveyToScene(-36.6,1710.27),surveyToScene(-44.2,1710.27),3885], 51.3975],
             ['Benjamin Franklin', [1455,3239,1446], 43.6],
             ['University Station', [surveyToScene(556.69,2373.56),3361,3362,
-              surveyToScene(611,2391),surveyToScene(611,2403)], .161],
+              surveyToScene(611,2391),surveyToScene(611,2403)], .161-PLAZA_DROP],
             ['Chung Chi Admin', [3252,3082,3058], 11],
             ['Chan', [1542,1543,1609,3879,3878,1963], 66.96],
             // Both Kunkle decks share the same plan coordinates.
@@ -1339,8 +1368,12 @@ def verify_ground_walk(page, press, mobile):
           if (lift?.lift !== 'ksc' || lift.to !== 'Lower bridge') throw Error('Kunkle start');
           // Keep a clear aisle past the CYT bench, displays and queue posts,
           // including the two far lift thresholds by the diagonal façade.
+          function lobbyWall(x,z) {
+            const feet=.05-stationDrop(x,z);
+            return nearWall(x,z,feet,feet+1.62);
+          }
           function clearHall(x,z) {
-            if (nearWall(x,z,.05,1.67)) throw Error('CYT lobby obstruction '+[x,z]);
+            if (lobbyWall(x,z)) throw Error('CYT lobby obstruction '+[x,z]);
           }
           for (let z=53; z<65.9; z+=.12)
             for (let x=1.36; x<4.35; x+=.12) clearHall(x,z);
@@ -1350,10 +1383,10 @@ def verify_ground_walk(page, press, mobile):
               for (const side of x<7.89 ? [-.54,0,.54] : [-.32,0,.32]) clearHall(x,center+side);
           for (const [x,z] of [[.99,59.5],[.99,61.45],[5.46,53.78],[5.33,53.43],
                                [-.24,49.85],[-.24,50.21],[.86,66.51],[2.93,69.06],[8.35,66.6]])
-            if (!nearWall(x,z,.05,1.67)) throw Error('Missing CYT collision at '+[x,z]);
+            if (!lobbyWall(x,z)) throw Error('Missing CYT collision at '+[x,z]);
           // Closed adjacent lift and both sides of the open G/F doorway.
           for (const z of [57.6, 61.2, 61.55, 60.85]) {
-            p.set(7.2,1.67,z);
+            p.set(7.2,1.67-stationDrop(7.2,z),z);
             state.yaw = Math.PI/2;
             for (let j=0;j<11 && state.sceneKey==='route';j++) stepWalk(.05);
             if (z<60) {
@@ -1375,8 +1408,10 @@ def verify_ground_walk(page, press, mobile):
     assert page.evaluate("!state.stick.x && !state.stick.z && !state.keys.has('ArrowUp')")
     # Call the C lift from the ramp and the upper footbridge. The other
     # end of the trip must be clear of both the closed leaf and the call zone.
-    for e, s, dest, height in [(566.46,2359.79,'Platform 1',3.04),
-                               (567.86,2355.51,'Station Piazza',.26)]:
+    # The lower arrival is partway down the short ramp. Both elevations
+    # are in mPD, independently of the interchange's original coordinates.
+    for e, s, dest, height in [(566.46,2359.79,'Platform 1',11.05),
+                               (567.86,2355.51,'Station Piazza',5.80)]:
         page.evaluate("""([e,s])=>{
           const [x,z]=surveyToScene(e,s);
           cam.position.set(x,surfaces.height(x,z)+walkEye(x,z),z);
@@ -1386,7 +1421,7 @@ def verify_ground_walk(page, press, mobile):
         assert page.evaluate("""height=>{
           frame();
           const {x,y,z}=cam.position, feet=y-walkEye(x,z);
-          return Math.abs(feet-height)<.05 && !nearWall(x,z,feet,y) &&
+          return Math.abs(12+feet/.55-height)<.09 && !nearWall(x,z,feet,y) &&
             Math.abs(surfaces.walk(x,z,feet)-feet)<.01 &&
             document.getElementById('passage-card').hidden;
         }""", height), dest

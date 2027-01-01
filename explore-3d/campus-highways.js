@@ -1,3 +1,4 @@
+import { stationDrop } from './landmarks/station-datum.js';
 /**
  * Tolo Highway (Route 9) and Tai Po Road – Ma Liu Shui around the CUHK campus.
  *
@@ -985,6 +986,7 @@ function addHighwayTraffic(THREE, group, coastal, inland, taiPo) {
     const f = sampleHighwayFrame(item.frames, item.dist);
     const nlen = Math.hypot(f.nx, f.nz) || 1;
     item.mesh.position.set(f.x + (f.nx / nlen) * item.lane, f.deck + 0.012, f.z + (f.nz / nlen) * item.lane);
+    item.mesh.position.y -= stationDrop(item.mesh.position.x,item.mesh.position.z);
     const dir = Math.sign(item.speed);
     item.mesh.rotation.set(-f.pitch * dir, Math.atan2(f.tx * dir, f.tz * dir), 0, 'YXZ');
   };

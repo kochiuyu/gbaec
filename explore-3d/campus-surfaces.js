@@ -6,7 +6,12 @@ const key = (i, j) => i * 65536 + j;
 const pavement = new Set(['campus-road-islands', 'campus-roads', 'campus-sidewalks', 'campus-curbs',
   'campus-footpaths', 'university-station-plaza', 'chak-cheung-warm-granite']);
 
-export function createSurfaces(terrain) {
+export function createSurfaces(baseTerrain) {
+  // The walk index retains local buffers before batching. Switch once
+  // when the campus is placed, then add the already surveyed rail decks.
+  let datum;
+  const surveyed = new WeakSet();
+  const terrain = (x,z) => baseTerrain(x,z) - (datum ? datum(x,z) : 0);
   const grid = new Map();
   let triangles = 0;
 
@@ -14,6 +19,7 @@ export function createSurfaces(terrain) {
   // Batching can dispose the GPU buffers without invalidating these arrays.
   function add(geometry, kind) {
     const vertices = geometry.attributes.position.array;
+    if (datum) surveyed.add(vertices);
     const index = geometry.index?.array;
     const count = index?.length ?? vertices.length / 3;
     for (let k = 0; k < count; k += 3) {
@@ -43,6 +49,7 @@ export function createSurfaces(terrain) {
     let y = kind ? -Infinity : terrain(x, z);
     const bucket = grid.get(key(cell(x), cell(z)));
     if (!bucket) return y;
+    const drop = datum ? datum(x,z) : 0;
     for (const f of bucket) {
       // Indoor slabs participate in step and headroom tests. Leave the
       // outdoor height and journey preview independent of floors overhead.
@@ -54,7 +61,8 @@ export function createSurfaces(terrain) {
       if (u < -1e-5 || u > 1.00001) continue;
       const v = (dz * (p[b] - p[a]) - dx * (p[b + 2] - p[a + 2])) / det;
       if (v < -1e-5 || u + v > 1.00001) continue;
-      const surface = p[a + 1] * (1 - u - v) + p[b + 1] * u + p[c + 1] * v;
+      const surface = p[a + 1] * (1 - u - v) + p[b + 1] * u + p[c + 1] * v
+        - (drop && !surveyed.has(p) ? drop : 0);
       // Terraces and filled paths have no space underneath. Return the top
       // even on a high step so collision checks can stop at its edge.
       if (surface > y && (surface <= ceiling || f.kind === 'terrace'
@@ -91,5 +99,6 @@ export function createSurfaces(terrain) {
   }
 
   return { add, addRoads, height, walk, headroom, inPassage, cameraFloor, terrain,
+    setDatum(fn) { datum = fn; },
     stats: () => ({ triangles, cells: grid.size }) };
 }
