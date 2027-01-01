@@ -379,7 +379,8 @@ export function addCampusJunction(access, mats, stretch, toScene, signs) {
     frame.rotation.y=angle;
     group.add(frame);
   };
-  const turn=4.33;
+  // Spread the adjusted platform rise over both flights equally per step.
+  const turn=upper*26/(26+12);
   addReturn(-9.07,-23.54,-Math.atan2(4.02,13.72),13.19,2.23,0,turn,26);
   slab(-5.26,-37.13,2.69,2.49,turn,stone,'return-turn','path',turn);
   box(-5.26,turn+3.11,-37.13,2.86,.17,2.65,white);

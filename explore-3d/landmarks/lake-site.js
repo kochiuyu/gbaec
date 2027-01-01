@@ -1,5 +1,6 @@
 // Lake Ad Excellentiam. Coordinates in horizontal survey metres and mPD.
 // Use the same datum as the campus buildings and roads. See data/lake.md.
+import { universityRailBank } from './university-grade.js';
 import {yingGround} from './ying-site.js';
 import { cutLibrary } from './moore-library.js';
 import { cutCourt } from './moore-site.js';
@@ -76,7 +77,7 @@ export function lakeTerrain(base,track,distance,inside) {
     // behind it on their common terrace west of the running track.
     const west=mix((e-390)/18,(e-418)/37,(s-2200)/72);
     const blend=Math.min(west,(650-e)/eastMargin,(s-1980)/55,(2380-s)/40);
-    if (blend<=0) return lakeHeight(yingGround(e,s,original/SCALE+12));
+    if (blend<=0) return lakeHeight(universityRailBank(e,s,yingGround(e,s,original/SCALE+12)));
     let h=triangleHeight((e-390)/5,(s-1980)/5,cols,site.terrain.length,sample);
     // One lawn carries the motto. The lower path skirts its foot.
     if (s<2094 && e>505 && e<563) {
@@ -125,6 +126,6 @@ export function lakeTerrain(base,track,distance,inside) {
       level=Math.min(level,9.95+.42*Math.max(0,rise)+Math.max(0,Math.abs(e-534)-3,-rise-1));
     }
     if (s<2105 && e<565) level=cutLibrary(e,s,cutCourt(e,s,level));
-    return lakeHeight(cutLakeSteps(e,s,yingGround(e,s,level)));
+    return lakeHeight(universityRailBank(e,s,cutLakeSteps(e,s,yingGround(e,s,level))));
   });
 }

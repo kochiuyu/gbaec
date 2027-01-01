@@ -12,8 +12,8 @@
  * north end of Platform 1. Exit B faces Chak Cheung Street and the PTI.
  */
 import * as THREE from 'three';
-import { addExitD } from './landmarks/university-exit-d.js';
-import { addCampusJunction, westWallRuns, passageOffset } from './landmarks/university-junction.js';
+import { addExitD } from './landmarks/university-exit-d.js?level=1';
+import { addCampusJunction, westWallRuns, passageOffset } from './landmarks/university-junction.js?level=1';
 import { createEntranceSigns } from './landmarks/university-signs.js';
 
 const SIGN_FONT = '"WenQuanYi Micro Hei", "Noto Sans CJK HK", "Noto Sans", sans-serif';
@@ -226,7 +226,9 @@ const STATION_KEEP_CLEAR = [
   },
 ];
 
-const PLAZA_SOUTH0 = 2206;
+// The A/B podium sits on a separate datum. Stop its generic paving
+// before the northern cutting, where D has its own level forecourt.
+const PLAZA_SOUTH0 = 2290;
 const PLAZA_SOUTH1 = 2428;
 
 const PLATFORM_WEST = [
@@ -384,13 +386,14 @@ function addCampusPlaza(group, mats, stretch, getGroundY, toScene) {
   plaza.add(forecourt);
   group.add(plaza);
 
-  const under = new THREE.Mesh(groundRibbon(stretch, -5.4, 5.4, getGroundY), mats.concrete);
+  const concourse = stretch.filter(p => sceneToSurvey(p.x,p.z)[1] >= PLAZA_SOUTH0);
+  const under = new THREE.Mesh(groundRibbon(concourse, -5.4, 5.4, getGroundY), mats.concrete);
   under.name = 'university-concourse-floor';
   under.receiveShadow = true;
   group.add(under);
 
   const eastApron = new THREE.Mesh(
-    groundRibbon(stretch, 5.75, 10.6, getGroundY),
+    groundRibbon(concourse, 5.75, 10.6, getGroundY),
     mats.plaza,
   );
   eastApron.name = 'university-chak-cheung-apron';
@@ -459,7 +462,7 @@ function addWestFacade(group, mats, stretch, getGroundY) {
   retaining.receiveShadow = true;
   facade.add(retaining);
   for (const run of westWallRuns(stretch)) addGallery(facade,mats,run);
-  addApron(facade,mats,stretch.slice(3),getGroundY);
+  addApron(facade,mats,stretch.filter(p => sceneToSurvey(p.x,p.z)[1] >= PLAZA_SOUTH0),getGroundY);
   group.add(facade);
 }
 
@@ -597,7 +600,7 @@ export function addUniversityStationSurroundings(group, { centerline, mats, toSc
   addCampusPlaza(group, localMats, stretch, getGroundY, toScene);
   addWestFacade(group, localMats, stretch, getGroundY);
   addCampusJunction(access, localMats, stretch, toScene, signs);
-  addExitD(access, localMats, centerline, toScene, getGroundY, signs);
+  addExitD(access, localMats, centerline, toScene, signs);
   const east = new THREE.Mesh(passageWall(stretch.filter(p => p.z >= -48 && p.z <= 18),
     -6.15, p => p.ground+.05, p => p.y-.08), concWall);
   east.name = 'university-platform2-concourse';

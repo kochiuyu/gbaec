@@ -43,10 +43,10 @@ import { createShawWestLandmarks, gradeShawHallForecourt } from './landmarks/sha
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=30';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=50';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=31';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=51';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
-import { createCampusRailway } from './campus-railway.js?station=5';
+import { createCampusRailway } from './campus-railway.js?station=6';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
   createHarbourCuhkExteriors,
@@ -436,6 +436,15 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route', t: .7, campus: true,
     orbit: surveyPose([523,2402],44,[567,2358],15,49),
     walk: surveyPose([560.36,2368.5],13.9,[563.06,2360.25],14.26,70),
+  },
+  {
+    id: 'exit-d',
+    kicker: 'University Station',
+    title: 'University Station · Exit D',
+    help: 'Take the five steps or the ramp on the right to reach Platform 1.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([611,2197],29,[636,2222],12,46),
+    walk: surveyPose([628.8,2216.9],12.12,[641.01,2226.58],12.94,70),
   },
   {
     id: 'station-piazza',
@@ -1598,6 +1607,7 @@ function campusJumpId(id) {
     'shaw-hall': 'mall',
     sino: 'sino',
     'university-station': 'university-station',
+    'exit-d': 'exit-d',
     'station-piazza': 'station-piazza',
     'ying-lin': 'ying-lin',
     'hui-yeung-shing': 'hui-yeung-shing',
@@ -2385,6 +2395,8 @@ function jumpTo(id, { instant = false } = {}) {
       pose.portrait = surveyPose([518,2140],102,[467,2038],15,60);
     } else if (wp.id === 'university-station') {
       pose.portrait = surveyPose([526,2412],53,[565,2359],14,58);
+    } else if (wp.id === 'exit-d') {
+      pose.portrait = surveyPose([605,2193],36,[636,2222],12,59);
     } else if (wp.id === 'station-piazza') {
       pose.portrait = surveyPose([494,2417],62,[541,2355],12.2,57);
     } else if (wp.id === 'ying-lin') {

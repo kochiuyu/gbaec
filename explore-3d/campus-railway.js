@@ -11,11 +11,12 @@
  * onto the approved hero rails so the corridor stays seamless.
  */
 import * as THREE from 'three';
+import { universityRailLevel } from './landmarks/university-grade.js';
 import { stoppingRun } from './campus-motion.js?station=1';
 import { instanceRuns } from './static-batch.js';
 import { CHANNEL, SOUTH_RAIL, SOUTH_PORTALS, southernBallast } from './southern-rail.js';
-import { addUniversityStationSurroundings } from './university-station.js?entrances=1';
-import { westWallRuns } from './landmarks/university-junction.js';
+import { addUniversityStationSurroundings } from './university-station.js?entrances=2';
+import { westWallRuns } from './landmarks/university-junction.js?level=1';
 
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
@@ -558,6 +559,12 @@ function buildCenterline(toScene, getGroundY) {
     );
     spaced[i].hero = spaced[i].z >= HERO_Z0 - 1.2 && spaced[i].z <= HERO_Z1 + 1.2;
   }
+  // D and both connecting platforms must share the track profile.
+  const gates = stationPlatformSamples(spaced)[2];
+  if (gates) for (const p of spaced) {
+    const d = (p.s-gates.s)/SCALE;
+    p.y = (universityRailLevel(d,12+p.y/SCALE)-12)*SCALE;
+  }
   spaced.revLen = revLen;
   return spaced;
 }
@@ -661,6 +668,9 @@ function addBallastAndFormation(group, samples, mats, getGroundY) {
     'east-rail-embankment',
   );
 
+  // The retaining wall is inside the platform width. Terminate it at
+  // the canopy, even when another part of the cutting needs a high wall.
+  samples = samples.filter(p => p.z < -116 || p.z > 64);
   const cuts = [];
   for (let i = 0; i < samples.length; i++) {
     const p = samples[i];
@@ -1094,9 +1104,12 @@ function addCurvedCanopyRoof(group, stretch, plat, side, mats) {
 }
 
 function addPlatformPhotoDetail(group, centerline, mats, access) {
-  const stretch = stationPlatformSamples(centerline);
-  if (stretch.length < 2) return;
+  const full = stationPlatformSamples(centerline);
+  // OSM 138225493 starts south of D, opposite the cutting, unlike P1.
+  const east = full.filter(p => surveySouth(p.z) >= 2259);
   for (const side of [-1, 1]) {
+    const stretch = side < 0 ? full : east;
+    if (stretch.length < 2) continue;
     const plat = side * 4.25;
     const platform = side < 0 ? access : group;
     const deck = addMesh(platform, ribbonGeometry(stretch, plat - 1.38, plat + 1.38, .44, .44),
@@ -1175,6 +1188,8 @@ function addPlatformPhotoDetail(group, centerline, mats, access) {
     );
   }
 
+  if (full.length < 2) return;
+  const stretch = full;
   const dummy = new THREE.Object3D();
   const colGeo = new THREE.BoxGeometry(0.16, 2.72, 0.16);
   const length = stretch[stretch.length - 1].s - stretch[0].s;
@@ -1188,6 +1203,7 @@ function addPlatformPhotoDetail(group, centerline, mats, access) {
     const nx = Math.cos(p.yaw);
     const nz = -Math.sin(p.yaw);
     for (const side of [-1, 1]) {
+      if (side > 0 && (!east.length || p.z < east[0].z)) continue;
       dummy.position.set(p.x + nx * side * 4.25, p.y + 1.78, p.z + nz * side * 4.25);
       dummy.rotation.set(0, p.yaw, 0);
       dummy.updateMatrix();
@@ -1371,7 +1387,10 @@ function placeConsist(train, centerline, leadS, trackLat) {
     const nx = Math.cos(p.yaw);
     const nz = -Math.sin(p.yaw);
     car.position.set(p.x + nx * trackLat, p.y + 0.22, p.z + nz * trackLat);
-    car.rotation.y = p.yaw + (reverse ? Math.PI : 0);
+    // Match both ends of each car to the track on the vertical curves.
+    const rise = sampleAlong(centerline,s+CAR_LEN/2).y - sampleAlong(centerline,s-CAR_LEN/2).y;
+    const pitch = Math.atan2(rise,CAR_LEN);
+    car.rotation.set(reverse ? pitch : -pitch, p.yaw + (reverse ? Math.PI : 0), 0, 'YXZ');
   }
 }
 

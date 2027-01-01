@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { D_RISE } from './university-grade.js';
 
 // North pavilion, April 2025. Compare Commons University_Station_Exit_D_2025_04_part1.jpg,
 // part2.jpg, University_Station_Exit_D_concourse_2025_04_part1.jpg and the clearer
 // five nosings in University_Sta_Exit_D.JPG (2012). MTR layouts/uni.pdf puts the
 // shop, ticket machines and gates on P1 itself. No second flight or lift here.
 // Local metres: +X towards the track, +Z towards the main station, Y=0 at gates.
-export function addExitD(group, mats, centerline, toScene, getGroundY, signs) {
+export function addExitD(group, mats, centerline, toScene, signs) {
   const start = centerline.findIndex(p => p.z >= -116);
   if (start < 0 || !centerline[start + 3]) return;
   const p = centerline[start + 2], scale = .55;
@@ -59,46 +60,45 @@ export function addExitD(group, mats, centerline, toScene, getGroundY, signs) {
     }
   }
 
-  // LandsD pedestrian route 150008050 fixes the north approach in plan.
-  // Its 10.50 mPD is essentially level. The model's raised rail formation
-  // requires a graded tie-in to Station Road, not a surveyed gradient.
+  // Follow LandsD 150008050 at pavement level. Narrow the east edge
+  // around the kerb of the parking drive (923320389), then open out
+  // into the forecourt beside the stairs and the ramp.
   function local(e,s) {
     const [x,z] = toScene(e,s);
     const dx=x-p.x, dz=z-p.z, c=Math.cos(p.yaw), t=Math.sin(p.yaw);
-    return [(dx*c-dz*t)/scale, (getGroundY(x,z)+.12-pavilion.position.y)/scale,
-      (dx*t+dz*c)/scale];
+    return [(dx*c-dz*t)/scale, (dx*t+dz*c)/scale];
   }
-  const [roadX,roadY,roadZ] = local(636.2,2193.2);
-  const [bendX,,bendZ] = local(639.1,2196.3);
-  const [midX,,midZ] = local(632.9,2208.6);
-  const toe = -.75;
+  const [roadX,roadZ] = local(636.2,2193.2);
+  // Match the rendered Station Road footway at its outer kerb.
+  const roadY = -D_RISE + .145;
+  const [bendX,bendZ] = local(639.1,2196.3);
+  const [midX,midZ] = local(632.9,2208.6);
+  const toe = -D_RISE;
   const sections = [
     [[roadX,roadY,roadZ+1.55],[roadX,roadY,roadZ-1.55]],
-    [[bendX-1.45,roadY, bendZ+1.55],[bendX+1.55,roadY,bendZ-1.55]],
-    [[midX-2,0,midZ],[midX+2,0,midZ]],
-    [[-28.7,toe,-3.9],[-22.6,toe,-3.9]],
+    [[roadX+1,roadY,roadZ+1.55],[roadX+1,roadY,roadZ-1.55]],
+    [[bendX-1.45,toe,bendZ+1.55],[bendX+.9,toe,bendZ-1.55]],
+    [[-34.3,toe,-18],[-32.17,toe,-18]],
+    [[-33.7,toe,-15],[-31.4,toe,-15]],
+    [[-33.31,toe,-13],[-30.6,toe,-13]],
+    [[midX-2,toe,midZ],[midX+2,toe,midZ]],
+    [[-29.85,toe,-3.9],[-22.6,toe,-3.9]],
   ];
-  const midHeight = roadY+(toe-roadY)*(midZ-bendZ)/(-3.9-bendZ);
-  for (const point of sections[2]) point[1] = midHeight;
   for (let i=1; i<sections.length; i++) {
     const [a,b]=sections[i-1], [c,d]=sections[i];
     quad(a,c,d,b,floor,'approach','path');
     for (const [u,v] of [[a,c],[b,d]]) {
-      quad(u,v,[v[0],-11,v[2]],[u[0],-11,u[2]],mats.retaining,'bank');
+      quad(u,v,[v[0],toe-1,v[2]],[u[0],toe-1,u[2]],mats.retaining,'bank');
       guard(u,v,true);
     }
   }
   // The entrance landing aligns with OSM way 294923489. The ramp on
   // 294923516 returns across the windows to the same landing.
-  block(-25.65,toe-4.8,4.35,6.1,9.6,16.5,stone,'court','path');
-  block(-17.25,toe-4.8,4.35,10.7,9.6,16.5,mats.retaining,'base');
-  guard([-28.7,toe,-3.9],[-28.7,toe,12.6],true);
-  guard([-28.7,toe,12.6],[-22.6,toe,12.6],true);
-  // Break up the exposed cut on the downhill side of Station Road.
-  block(-28.72,toe-.16,4.35,.28,.32,16.46,mats.concWall,'coping');
-  for (let i=0;i<=6;i++) {
-    block(-28.73,toe-4.22,-3.78+2.71*i,.18,7.8,.21,mats.retaining,'joint');
-  }
+  block(-26.225,toe-.5,4.35,7.25,1,16.5,stone,'court','path');
+  block(-17.25,toe-.5,4.35,10.7,1,16.5,mats.retaining,'base');
+  guard([-29.85,toe,-3.9],[-29.85,toe,12.6],true);
+  guard([-29.85,toe,12.6],[-22.6,toe,12.6],true);
+  block(-29.87,toe-.16,4.35,.28,.32,16.46,mats.concWall,'coping');
   block(-27.63,toe+2.45,8.7,.115,4.9,.115,steel,'lamp');
   bar([-27.63,toe+4.88,8.7],[-26.58,toe+5.08,8.7],.09);
   block(-26.55,toe+5,8.7,.78,.16,.33,steel,'lamp-head');
@@ -108,7 +108,7 @@ export function addExitD(group, mats, centerline, toScene, getGroundY, signs) {
   block(-19.97,-.38,.35,1.94,.76,5.9,floor,'landing','path');
   const foot = -22.6, tread = (-20.94-foot)/5;
   for (let i=0; i<5; i++) {
-    const x=foot+i*tread, h=.15*(i+1);
+    const x=foot+i*tread, h=D_RISE*(i+1)/5;
     block(x+tread/2,toe+h/2,.35,tread,h,5.9,stone,'stairs','steps');
     block(x+.018,toe+h+.004,.35,.036,.008,5.65,ink,'nosing');
   }
