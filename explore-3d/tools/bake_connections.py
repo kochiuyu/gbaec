@@ -25,7 +25,13 @@ LIBRARY_RUNS = {
     230240340: [532, 1617],
     955764572: [3226, 3225, 3227, 3228, 1617],
 }
-RUNS = {**LIBRARY_RUNS, **MUSEUM_RUNS}
+RUNS = {
+    **LIBRARY_RUNS, **MUSEUM_RUNS,
+    # Keep both the bridge to the fitted roof door and the stair turning
+    # north from the lower walkway at Lady Shaw Building.
+    230238510: [1612, 1613],
+    188010211: [757, 4531, 1056, 1057, 1058, 1059, 525],
+}
 
 
 def bake(path, output):
@@ -73,7 +79,7 @@ def bake(path, output):
             links.append({'id': 746662490, 'kind': 'steps', 'points': [positions[i] for i in refs]})
             continue
         if int(way.get('id')) in RUNS:
-            tags_to_keep = {k: tags[k] for k in ('footway', 'step_count', 'incline') if k in tags}
+            tags_to_keep = {k: tags[k] for k in ('bridge', 'layer', 'footway', 'step_count', 'incline') if k in tags}
             links.append(dict(id=int(way.get('id')), kind=kind, nodes=RUNS[int(way.get('id'))], **tags_to_keep))
             continue
         # Keep surface identity at grade-separated crossings. A shared XZ

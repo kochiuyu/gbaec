@@ -24,8 +24,17 @@ import directory from '../data/cuhk-buildings.json' with { type: 'json' };
 
 const edges = new Set(graph.edges.map(([a,b]) => [Math.min(a,b), Math.max(a,b)].join('/')));
 assert.ok(!edges.has('728/729'), 'United stairs must not cross the kerb guard');
+// Only the uphill turn off Engineering Bridge should announce steps.
+for (const [a,b,name] of [[758,757,''],[757,4528,''],[757,4531,'Steps'],[4531,1056,'Steps'],
+  [1056,1057,''],[1057,1058,'Steps']]) {
+  const edge = graph.edges.find(([i,j]) => (a===i && b===j) || (a===j && b===i));
+  assert.equal(graph.names[edge?.[2]],name,'Engineering Bridge segment '+a+'/'+b);
+}
 // Public approaches must join the network, not just pass close to it.
 for (const route of [
+  [graph.access['place-22'],3349],
+  [graph.access['place-33-exit-d'],757,758,759],
+  [757,4531,1056,1057,1058,1059,525],
   [713,714,715,716,717,718,719,720,721,722,723,724,725,726,727,728,4497,4498,4499,4500,4501,4502,4503,4504,4505,156],
   [2421,2422,2423,2424,2425,2426,2427,2428,2429,2430,2431,2432,2433,2434,2435,2436,2437,4093,4324,4325],
   [2851,3656,3657,3658,973,945,951,940,3661,3662,2437],

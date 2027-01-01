@@ -145,6 +145,8 @@ def attach(positions, graph):
     places = json.loads((DATA / 'cuhk-buildings.json').read_text())['places']
     stops = json.loads((DATA / 'cuhk-routes.json').read_text())['stops']
     targets = {'place-' + str(p.get('id', p.get('routeKey', p['name']))): p['survey'] for p in places}
+    # Append H16 at its own landing after the shared pedestrian indices.
+    targets.pop('place-22', None)
     # Preserve original OSM splits and IDs shared by the landing meshes.
     # fit_new_asia replaces the three stops after the network is indexed.
     targets.update({'place-New Asia College Clock Tower': [518, 1557],
@@ -219,7 +221,8 @@ def attach(positions, graph):
         174: [112.0, 988.0],
         '50-west': [273.5, 2207.8],
         '17-north': [442.5, 1718.0],
-        12: [211, 1696], 14: [252.0, 1696.6], 39: [464.8, 1675.5],
+        # Keep the historic Central Avenue split (4017) for indexed walks.
+        12: [211, 1696], 14: [272.0, 1697.0], 39: [464.8, 1675.5],
         '39-south': [488.7, 1724.7], '39-north': [479.0, 1629.0],
         48: [328.5, 2283.8], 49: [299, 2249.4], 55: [373, 2207.2],
         85: [485.6, 1617.6], 89: [634, 1517], 133: [819.4, 1817], 178: [396, 1920.4],
@@ -778,6 +781,30 @@ def fit_library(graph):
     edges.append([4506, 4507, path])
 
 
+def fit_avenue_and_clinic(result):
+    nodes, edges, access = result['nodes'], result['edges'], result['access']
+    assert len(nodes) == 4527
+    # Shaw Hall moved to the west side of the original split.
+    edges.remove([4017, 4246, 0])
+    edges.append([138, 4246, 0])
+    # Lady Shaw roof, main entrance and Exit D on the west arm of the bridge.
+    nodes[1613] = [245.7, 1778.4]
+    nodes.extend([[253.2, 1773.4], [278.8, 1830.3], [253.2, 1775.6]])
+    access.update({'place-33': 4527, 'place-33-roof': 1613, 'place-33-exit-d': 4528})
+    edges.extend([[4527, 4529, 0], [4527, 523, 0], [4528, 757, 0]])
+    # H16 is immediately south of the Clinic Road roundabout.
+    nodes.append([594.2, 1744.6])
+    access['place-22'] = 4530
+    edges.append([3349, 4530, 0])
+    # Branch north from the level deck and turn at the landing.
+    nodes[1056:1060] = [[288.6, 1815.1], [287.8, 1783.6], [287.7, 1773.8], [288.4, 1771.8]]
+    nodes.append([287.3, 1821.6])
+    i = edges.index([757, 1056, 0])
+    steps = result['names'].index('Steps')
+    edges[i:i+1] = [[757, 4531, steps], [4531, 1056, steps]]
+    edges[edges.index([1057, 1058, 0])][2] = steps
+
+
 def bake(path):
     positions, graph = network(ET.parse(path))
     terminals = attach(positions, graph)
@@ -821,6 +848,7 @@ def bake(path):
     fit_new_asia(result)
     fit_library(result)
     fit_museum(result)
+    fit_avenue_and_clinic(result)
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 

@@ -1,6 +1,6 @@
 # Walking and bus directions
 
-The directory contains 178 places. Each place and shuttle stop has an
+The directory contains 179 places. Each place and shuttle stop has an
 `access` node in [cuhk-walks.json](cuhk-walks.json). Names with a CUHK
 record ID use `place-<id>`. Other named sites use `place-<name>`. This
 preserves distinct destinations that share a map code.

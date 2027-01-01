@@ -8,8 +8,8 @@ def verify_buildings(page, press):
     catalog = Path(__file__).resolve().parents[1] / 'data/cuhk-buildings.json'
     places = json.loads(catalog.read_text())['places']
     ids = [p['id'] for p in places if 'id' in p]
-    assert len(ids) == len(set(ids)) == 158
-    assert all(p.get('code') != 'H16' for p in places)
+    assert len(ids) == len(set(ids)) == 159
+    assert [p['id'] for p in places if p.get('code') == 'H16'] == [22]
     assert len(set(tuple(p['survey']) for p in places)) == len(places)
     assert page.locator('.map-label[data-building]').count() == len(places)
     press('#toggle-labels')
@@ -109,7 +109,11 @@ def verify_languages(page, press, places, data):
     """Search in any script, then change language without losing the place."""
     press('#drawer-toggle')
     search = page.locator('#building-search')
-    for query, expected in [('YIA', 'Yasumoto International Academic Park'),
+    for query, expected in [('H16', 'University Health Centre'),
+                            ('大學保健醫療中心', 'University Health Centre'),
+                            ('大学保健医疗中心', 'University Health Centre'),
+                            ('UMSO', 'University Health Centre'),
+                            ('YIA', 'Yasumoto International Academic Park'),
                             ('Staff Quarters E', 'Project E (former Staff Quarters E)'),
                             ('Science Centre Lecture Theatres', 'R.C. Lee Lecture Hall'),
                             ('銘澤樓', 'R.C. Lee Lecture Hall'),

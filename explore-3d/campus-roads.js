@@ -5976,6 +5976,9 @@ export function* createCampusRoadsSteps(THREE, options) {
     // The old simplified New Asia traces cross the pool, the eastern
     // staircase and a hostel wall. Use the fitted routes on this terrace.
     const [e,s] = line[0];
+    // The Engineering Bridge landing, both approaches and the Shaw
+    // Science branch step independently of the hillside below them.
+    if ((s === 1830 && [279,287,291].includes(e)) || (s === 1836 && e === 291)) continue;
     // Link 1379216536 follows the chapel bank. The old four-point
     // shortcut to Little Bridge cuts diagonally across the stream.
     if (e === 284 && s === 2154) continue;

@@ -295,6 +295,32 @@ photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/23.j
 three-drop fall among rocks. Its basin and ledges on the wooded side facing United Crescent
 are estimates. Imagery and survey data © Government of the Hong Kong SAR.
 
+### University Health Centre at the Clinic Road roundabout
+
+In `?view=health-centre`, walk south from the turning circle to the covered
+entrance. [CUHK's medical service](https://www.umso.cuhk.edu.hk/location-of-umso/)
+identifies H16 as a three-storey building. The service level sits below the
+entrance on the downhill side. The [CUHK photograph](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/22.jpg)
+shows the recessed doors, bilingual canopy sign, projecting bay, clerestories,
+window fins and hedge along the brick apron. The [Lands Department aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856948/457253.png)
+and 7-NE-22A building 139392 locate the roof and its service equipment.
+The model fits the threshold to the existing roundabout at about 81 mPD,
+roughly 8 m above the survey level. Use it for relative heights only.
+
+### Engineering Bridge and the Science Centre steps
+
+In `?view=engineering-bridge`, the deck continues west to Lady Shaw Building
+Exit D. Turn north for the Science Centre or take the east branch from the
+upper landing back down to University Avenue. The [Lands Department pedestrian
+network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0/query?geometry=839357,830961,839478,831144&geometryType=esriGeometryEnvelope&outFields=*&returnZ=true&f=json)
+puts the crossing at 87.6 mPD on links 150007945 and 150008015. The map keeps
+the deck level at 89 mPD to meet the Ho Sin-Hang Engineering Building.
+Links 150007204 and 150007266 locate the turn, 150007032, 150007554 and
+150007371 locate the steps to the north, and 150007187, 150007625, 150007432
+and 150007593–595 locate the branch to the east. Trees conceal sections in
+the 7-NE-22A textured mesh. Stair counts, clear widths and rail sizes are
+model estimates. The eastern return is available in Ground view only.
+
 ### University Avenue at Lo Kwee Seong Pavilion
 
 Use `?view=museum-avenue` for the hillside between the Art Museum and
@@ -310,8 +336,16 @@ show a planted slope below the balcony, a projecting gallery, recessed
 glass and a separate uphill service lane. They also show the sapling
 supports, chain posts and yellow crossing. The model keeps the existing
 gallery roof level. Its overhang, recessed glazing, fittings, staked trees
-and retaining wall are photographic estimates. The old downhill doorway
-and stairs had no supporting evidence.
+and retaining wall are photographic estimates. Neither view establishes
+a doorway or a flight up the middle of the bank to the glass façade.
+
+In `?view=museum-steps`, the [west flight](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856937/457255.png)
+climbs diagonally from the pavement to a lower landing. The [east stair](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856938/457255.png)
+climbs beside Lady Shaw Building to the upper service lane. Both can be
+walked in Ground view. The 2020 CEDD terrain below predates the gallery.
+The 15 western and 42 eastern risers, widths and handrail dimensions are
+fits to the mapped runs, photographs and local levels. Neither stair is
+used for directions to the public gallery entrance.
 
 The Lands Department [western crossing](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856935/457255.png),
 [forecourt](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856936/457256.png),

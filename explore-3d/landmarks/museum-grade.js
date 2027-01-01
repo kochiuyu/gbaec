@@ -2,6 +2,7 @@
 // LandsD pedestrian alignments, CEDD 7-NE-22A bare earth in mPD.
 // Last column is the cumulative number of risers, including the
 // intermediate landing at the junction with the west path.
+import { museumSideBank } from './museum-side.js';
 import grid from '../data/museum-terrain.json' with {type:'json'};
 import { triangleHeight } from '../receiving-hill.js?terrace=1';
 
@@ -53,7 +54,7 @@ const mix = (a,b,t) => a+(b-a)*Math.max(0,Math.min(1,t));
 export function museumGround(e,s,old,section) {
   const edge=Math.min((e-90)/21,(270-e)/39,(s-1800)/20,(1980-s)/57,
     Math.max((e-132)/22,(1884-s)/22,(s-1920)/26));
-  if (edge<=0) return old;
+  if (edge<=0) return museumSideBank(e,s,old,section);
   let h=triangleHeight((e-90)/5,(s-1800)/5,grid[0].length,grid.length,
     k=>grid[Math.floor(k/grid[0].length)][k%grid[0].length])-.16;
   // The grid predates construction of the new gallery. Grade the bank
@@ -72,5 +73,5 @@ export function museumGround(e,s,old,section) {
   h=mix(h,stair.level-.6,(4.6-stair.d)/2.2);
   const stairBed=mix(old,h,edge);
   const pool=section(poolBed,e,s);
-  return mix(stairBed,pool.level-.24,(4.6-pool.d)/2);
+  return museumSideBank(e,s,mix(stairBed,pool.level-.24,(4.6-pool.d)/2),section);
 }

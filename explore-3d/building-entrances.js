@@ -24,6 +24,7 @@ const entrances = {
   19: 'Steps to the west canopy of Lady Ho Tung Hall',
   20: 'South approach to the recessed entrance below the screen',
   21: 'Steps on the north side of the service compound. Check staff access',
+  22: 'From the Clinic Road turning circle, use the covered entrance to the University Health Centre',
   23: 'West approach by the garden path. For check-in select Chiang’s Building',
   24: 'West frontage off the shared postgraduate hall drive',
   25: 'South frontage at the covered entrance off the shared drive',
@@ -298,7 +299,7 @@ const outdoor = new Set([
 // Photos are opened only on request. Some directory records have no image,
 // use a smaller file or refer to another record's photo.
 const photos = new Set([
-  1, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 29, 30,
+  1, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 29, 30,
   31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53,
   54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 67, 68, 69, 70, 71, 72, 78, 79, 80, 81,
   82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 100, 101, 102, 103, 104,
@@ -532,6 +533,7 @@ export function guideForArrival(id, access, language) {
 export function arrivalGuide(access, language = 'en') {
   const en = language === 'en';
   const locale = en ? 'en' : language === 'zh-Hans' ? 'sc' : 'tc';
+  if (access === 'place-22') return 'https://www.umso.cuhk.edu.hk/location-of-umso/';
   if (access === 'place-10' || access === 'place-141') {
     return `https://www.artmuseum.cuhk.edu.hk/${en ? 'en' : 'zh'}/visit/direction/`;
   }

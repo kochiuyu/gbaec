@@ -15,7 +15,7 @@ for (const [a, b] of graph.edges) {
   segments.add(graph.nodes[a] + '/' + graph.nodes[b]);
   segments.add(graph.nodes[b] + '/' + graph.nodes[a]);
 }
-assert.equal(new Set(ids).size, 178);
+assert.equal(new Set(ids).size, 179);
 for (const id of ids) {
   const [start, next] = walkingStart(id);
   assert.equal(start, location(entranceChoices(id).find(c => !c.manual).key));
@@ -57,7 +57,7 @@ assert.deepEqual(location('place-133'), [819.4, 1817]);
 assert(location('place-Sir Philip Haddon-Cave Sports Field')[0] < 821);
 assert.equal(ids.filter(entranceGuide).length, 73);
 const defaultKey = id => entranceChoices(id).find(c => !c.manual).key;
-assert.equal(ids.filter(id => !entranceNote(id, defaultKey(id)).includes('Approximate')).length, 163);
+assert.equal(ids.filter(id => !entranceNote(id, defaultKey(id)).includes('Approximate')).length, 164);
 assert.match(entranceNote('place-Pavilion of Harmony'), /Xuesi Hall/);
 assert.equal(entranceGuide('bus-rail'), null);
 assert.match(entranceNote('place-134'), /grounds/);
@@ -69,7 +69,11 @@ for (const key of ids.filter(entranceGuide)) {
   assert.match(source.url, /^https:\/\/wacc\.osa\.cuhk\.edu\.hk\/accessibility-accessible-entrance-(central|lower|upper)\/$/);
   assert(entranceNote(key).includes(String(source.year)));
 }
-assert.equal(ids.filter(buildingPhoto).length, 150);
+assert.equal(ids.filter(buildingPhoto).length, 151);
+assert.match(buildingPhoto('place-22'), /buildings\/22\.jpg$/);
+assert.match(arrivalGuide('place-22'), /www\.umso\.cuhk\.edu\.hk/);
+assert.deepEqual(location('place-22'), [594.2, 1744.6]);
+assert.equal(walkingStart('place-22')[1], graph.nodes[3349]);
 assert.match(buildingPhoto('place-10'), /DSC_1704/);
 assert.match(entranceNote('place-10', defaultKey('place-10')), /Art Museum East Wing/);
 assert.deepEqual(walkingStart('place-10'), walkingStart('place-141'));

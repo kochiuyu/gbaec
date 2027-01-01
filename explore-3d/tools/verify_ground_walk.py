@@ -299,6 +299,20 @@ def verify_ground_walk(page, press, mobile):
             }
           }
 
+          for (const point of [[594.2,1744.6],[174,1825.2],[214.22,1836.45],[287.2,1830.3],[291.4,1845],[316.75,1836.5]]) {
+            if (Math.abs(walkEye(...surveyToScene(...point))/.55-1.62)>.001)
+              throw Error('Clinic or University Avenue eye height '+point);
+          }
+          // Walk in both directions, including off-centre approaches to turns.
+          for (const d of [-.32,0,.32]) {
+            follow(project(offset([nodes[3349], nodes[4530]],d)),.11);
+            follow(project(offset([[166.1,1831.33],[167.74,1829.91],[174.16,1825.28],[176.32,1825.28]],d)),.11);
+            follow(project(offset([[214.22,1836.45],[214.98,1833.57],[214.98,1821.52],[213.78,1814.32],[213.78,1792.22],[210.5,1792.22]],d)),.11);
+            follow(project(offset([[291.4,1854],[291.4,1830.3],[278.8,1830.3]],d)),.11);
+            follow(project(offset([757,4531,1056,1057,1058,1059,525].map(i=>nodes[i]),d)),.11);
+            follow(project(offset([[288.6,1816.1],[299.8,1816.2],[304,1816.2],[312,1828.9],[316.75,1836.5],
+              [314.15,1839.1],[310.3,1839],[306.2,1841.95],[302.5,1844.35]],d)),.11);
+          }
           const museumRun=id=>links.find(l=>l.id===id).nodes.map(i=>nodes[i]);
           // Both sides of the east turn and its oblique join to Chapel Road.
           const chapelSpur = [...museumRun(1442185678), ...museumRun(1442185679).slice(1)];
@@ -942,20 +956,20 @@ def verify_ground_walk(page, press, mobile):
           for (const sign of [1,-1]) {
             const x=-189.57;
             let z=sign>0 ? -330.5 : -307;
-            p.set(x,surfaces.height(x,z,Infinity,'bridge')+1.62,z);
+            p.set(x,surfaces.height(x,z,Infinity,'bridge')+walkEye(x,z),z);
             for (let i=0;i<150;i++) {
               z += sign*.155;
               advance(x,z);
-              if (Math.abs(p.y-surfaces.height(x,z,Infinity,'bridge')-1.62)>.01)
+              if (Math.abs(p.y-surfaces.height(x,z,Infinity,'bridge')-walkEye(x,z))>.01)
                 throw Error('Lost engineering deck');
             }
             for (const node of [[291.4,1848],[291.4,1866],[409.67,1958.51]]) {
               const [cx,cz]=surveyToScene(...node), x0=cx-sign*1.5;
-              p.set(x0,surfaces.height(x0,cz,Infinity,'campus-roads')+1.62,cz);
+              p.set(x0,surfaces.height(x0,cz,Infinity,'campus-roads')+walkEye(x0,cz),cz);
               for(let i=1;i<=20;i++){
                 const x=x0+sign*.15*i;
                 advance(x,cz);
-                if (p.y>surfaces.height(x,cz,Infinity,'campus-roads')+1.95)
+                if (p.y-walkEye(x,cz)>surfaces.height(x,cz,Infinity,'campus-roads')+.33)
                   throw Error('Jumped from road to deck at ' + node);
               }
             }

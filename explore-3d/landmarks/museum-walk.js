@@ -2,6 +2,7 @@
 // are in metres, including the exposed edges of the two stair flights.
 import { SCALE, surveyToScene } from './survey-building.js';
 import { railTube } from './library-rails.js';
+import { addMuseumSideSteps } from './museum-side.js';
 import { descent, poolStair, trailFork } from './museum-grade.js';
 
 export const museumPaving = new Set([1379216538,1379216539,1442185675,1442185674,217710677,217710676]);
@@ -122,7 +123,7 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
     }
   }
 
-  function flights(profile,ends,widthAt) {
+  function flights(profile,ends,widthAt,stone={riser:0x94867a,tread:0xd3c5af,landing:0xc1b6a4,side:0xb6ac9b}) {
     // Construct both edges from a shared mitre. Each level landing and
     // every tread finishes on the exact edge where the next begins.
     const normals=profile.slice(1).map((b,i)=>{
@@ -154,18 +155,18 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
           return [x,z,h];
         });
         if (j) {
-          face(0x94867a,p,q,[q[0],q[1],h],[p[0],p[1],h]);
+          face(stone.riser,p,q,[q[0],q[1],h],[p[0],p[1],h]);
           p=[p[0],p[1],h]; q=[q[0],q[1],h];
         }
-        draw('steps',count ? 0xd3c5af : 0xc1b6a4,p,q,v,u);
-        skirt(p,u,0xb6ac9b); skirt(q,v,0xb6ac9b);
+        draw('steps',count ? stone.tread : stone.landing,p,q,v,u);
+        skirt(p,u,stone.side); skirt(q,v,stone.side);
         if (j<count) {
           const k=Math.min(.44,.048/length(p,u));
           draw('inlay',ivory,u,v,between(v,q,k),between(u,p,k));
         }
         p=u; q=v;
       }
-      const id=ends.get(i);
+      const id=ends?.get(i);
       if (id) {
         const steps=b[3]-start;
         stats.steps+=steps;
@@ -252,6 +253,7 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
     block(x,1829.75,.085,4.74,93.18,.21,0x9babae);
     tube([[x+.08,1834.27,89.73],[x+.08,1834.27,93.05]],.07,iron);
   }
+  addMuseumSideSteps({flights,guard,tube,shift,between,length});
   addPlanting();
   for (const [kind,{positions,colors}] of batches) {
     const geo=new THREE.BufferGeometry();
@@ -378,7 +380,7 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
       [178,1876,14.9],[190,1876,12.8],[175,1883,17.9],[187,1883,8.8],[196,1883,10.2],
       [178,1891,18.6],[188,1891,6.6],[178,1897,8.3],[190,1897,7.2],[196,1897,11.1],
       [178,1902,19.7],[181,1907,22.6],
-      [134,1817,11.7],[160,1827,11.5],[152,1825,11.4],[168,1827,11.3],[154,1807,10.3],
+      [134,1817,11.7],[160,1827,11.5],[152,1825,11.4],[165,1825,11.3],[154,1807,10.3],
     ];
     for (const [x,s,h] of trees) {
       const y=ground(x,s), w=Math.min(h*.413,5.95),mid=y+h-w*.85;
@@ -399,7 +401,7 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
       bush(x-.58,s+.63,.88,.74,.74,0x63813b);
       bush(x+.47,s-.75,.91,.83,.86,0x315736);
     }
-    for (let i=0;i<18;i++) {
+    for (let i=4;i<18;i++) {
       const x=172+i*1.46;
       bush(x,1824.5+.68*Math.cos(i),1.19,1.45,2.17+.48*Math.sin(i),i%2 ? 0x385e30 : 0x4d6c33);
     }
