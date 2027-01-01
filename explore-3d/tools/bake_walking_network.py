@@ -7,6 +7,7 @@ then run python tools/bake_walking_network.py campus.osm from explore-3d.
 from collections import defaultdict, deque
 from college_approaches import architecture_doors, extend_graph
 from museum_paths import fit_museum
+from teaching_paths import fit_teaching_paths
 import json
 import math
 from pathlib import Path
@@ -944,6 +945,7 @@ def bake(path):
     fit_circle_steps(result)
     fit_lake(result)
     fit_chung_chi_court(result)
+    fit_teaching_paths(result)
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 

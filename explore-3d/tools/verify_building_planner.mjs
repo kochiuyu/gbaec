@@ -9,6 +9,7 @@ import { isPaid, operates, periods } from '../shuttle-planner.js';
 
 const ids = catalog.places.map(placeId).sort();
 const plan = createBuildingPlanner(data);
+const walkOnly = trips => trips.find(t => !t.buses);
 const location = id => graph.nodes[graph.access[id]];
 const segments = new Set();
 for (const [a, b] of graph.edges) {
@@ -92,6 +93,11 @@ for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
 assert.match(tactileGuide('place-89').text, /G\/F rear/);
 assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 73);
 assert.equal(defaultKey('place-47'), 'place-51');
+assert(entranceChoices('place-47').some(c=>c.key==='place-47-bank' && c.manual));
+assert.deepEqual(location('place-47-bank'), [298.8,2269.9]);
+const bank = walkOnly(plan('place-48','place-47','all',false,true,'','place-47-bank')).legs[0];
+assert.equal(bank.toAccess,'place-47-bank');
+assert(bank.points.includes(graph.nodes[436]));
 assert.deepEqual(location('place-48-west'), [324.8, 2268.06]);
 assert.deepEqual(location('place-49-west'), [302.48, 2247.3]);
 assert.deepEqual(location('place-51'), [291.92, 2185.02]);
@@ -108,7 +114,6 @@ assert.deepEqual(location('place-155'), [732.83, 2101.59]);
 assert.deepEqual(location('place-155-uphill'), [737.26, 2088.99]);
 assert(entranceChoices('place-155').some(c => c.key === 'place-155-uphill' && c.manual));
 assert.deepEqual(plan('place-12', 'place-55', 'all', false, true, 'place-95-east'), []);
-const walkOnly = trips => trips.find(t => !t.buses);
 // The courtyard is two levels above the New Asia Circle entrances.
 assert.deepEqual(location('place-83-west'), [344.82, 1495.35]);
 assert.deepEqual(location('place-83-east'), [358.62, 1491.72]);

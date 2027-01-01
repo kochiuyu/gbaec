@@ -472,6 +472,10 @@ shared(45, 44, 'Esther Lee · north entrance',
   'North entrance of Esther Lee Building. Follow directions inside to Lee Hysan Concert Hall on LG', 'East steps · meeting point');
 shared(47, 51, 'Sino Building · east',
   'Enter Sino Building and continue indoors via 3/F to Li Wai Chun Building', 'Covered lane · meeting point');
+options.get('place-47').push({
+  key: 'place-47-bank', label: 'South · bank steps', manual: true,
+  note: 'Steps to the bank entrance. For teaching rooms, use Sino Building and continue via 3/F',
+});
 shared('Li Koon Chun Hall', 51, 'Sino Building · east',
   'East steps at Sino Building. Ask inside for Li Koon Chun Hall', 'Covered passage · meeting point');
 shared('Si Yuan Amenities Centre', 93, 'T.C. Cheng · lecture theatre side',

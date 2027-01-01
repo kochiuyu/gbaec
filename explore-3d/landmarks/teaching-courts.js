@@ -1,3 +1,4 @@
+import { handrailTube } from './teaching-rail.js';
 // Coordinate system of the three linked buildings. x increases down
 // the slope towards Ho Tim Hall. s follows the spine towards Wong Foo Yuan.
 import { COURT_DATUM, laneLevel } from './teaching-site.js';
@@ -6,7 +7,9 @@ import { SCALE, surveyToScene } from './survey-building.js';
 
 const tile=0xe5e7e8, granite=0xc9bfb1, steel=0xa3a9ab, grey=0x93959b;
 const half=3.45;
-const rails=[1.03,1.27,half-.13];
+// Paired loops straddle a single row of uprights on each side of the
+// central lane. Ring and tube dimensions are approximate survey metres.
+const axis=1.15, radius=.12, grip=.048, heightAboveNosing=.93;
 const up=([e,s,h],d)=>[e,s,h+d];
 const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
 const point=(x,s,h)=>[284+.8660254*x+.5*s,2213.5-.5*x+.8660254*s,h+COURT_DATUM];
@@ -21,15 +24,20 @@ export function addTeachingCourts(THREE,parent) {
   const leaves=[];
   const globeShape=new THREE.SphereGeometry(.207*SCALE,10,6);
   const lampWhite=new THREE.MeshStandardMaterial({color:0xf2edcc});
+  const tube=handrailTube(face,steel,grip);
   function guard(a,b) {
     const n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/1.6);
     for(let i=0;i<=n;i++) post(mix(a,b,i/n),.06,1.08,steel);
-    beam(up(a,1.09),up(b,1.09),.075,.07,steel);
+    tube(up(a,1.09),up(b,1.09),.065);
+    beam(up(a,.84),up(b,.84),.048,.044,steel);
     beam(up(a,.23),up(b,.23),.065,.055,tile);
     face(null,0x80b2ac,up(a,.25),up(a,1.07),up(b,1.07),up(b,.25));
   }
-  for(const [centre,grade,rest,top,lower,upper] of [
-    [-20.7,24.35,25.75,27.5,10,10], [20.35,24.25,25.5,27.2,8,11],
+  // Breaks in the cross-court 7NE22C surface profiles. The lower
+  // landing at Wong Foo Yuan begins uphill of the one at Sino.
+  for(const [centre,grade,foot,ledge,rest,mid,top,upperFoot,lower,upper] of [
+    [-20.7,24.35,35.4,32.45,25.74,30.7,27.6,25.9,10,10],
+    [20.35,24.25,34.35,31.95,25.53,30.25,27.05,25.6,8,11],
   ]) {
     const p=(x,s,h)=>point(x,centre+s,h);
     const cross=(x,s,t,h,w,d,col)=>beam(p(x,s,h),p(x,t,h),w,d,col);
@@ -54,47 +62,68 @@ export function addTeachingCourts(THREE,parent) {
       }
       face(null,grey,p(x,-half,base-.29),p(u,-half,height-.29),
         p(u,half,height-.29),p(x,half,base-.29));
+      // Follow the nosings, then level off over the last tread. At
+      // each rest the wall rails continue and the central pairs return.
+      const run=(x-u)/count;
+      const first=[x,base+rise+heightAboveNosing];
+      const last=[u+run,height+heightAboveNosing];
       for(const side of [-1,1]) {
-        const outer=side*half;
-        beam(p(x,outer,base+.12),p(u,outer,height+.12),.25,.92,tile);
-        // Leave a gap between the paired centre rails and a clear lane
-        // on either side. No guard crosses the head or foot of a flight.
-        for(const distance of rails) {
-          const s=side*distance;
-          const a=p(x,s,base+rise),b=p(u,s,height);
-          beam(up(a,.93),up(b,.93),.054,.054,steel);
-          for(const t of [0,.5,1]) post(up(mix(a,b,t),-.09),.051,1.02,steel);
+        const edge=side*half, wall=side*(half-.24), centreline=side*axis;
+        // The tiled cheek rises past the grip at the two ends.
+        beam(p(x,edge,base+.48),p(u,edge,height+.48),.25,1.64,tile);
+        const line=(s,q)=>p(q[0],s,q[1]);
+        tube(line(wall,first),line(wall,last));
+        for(const off of [-radius,radius]) {
+          const s=centreline+off;
+          tube(line(s,first),line(s,last));
+        }
+        for(const i of [0,Math.floor(count/2),count-1]) {
+          const left=x-i*run,level=base+(i+1)*rise+heightAboveNosing;
+          // A crosshead joins each pair above a single post.
+          const support=p(left,centreline,level-.043);
+          tube(up(support,-heightAboveNosing-.11),support,.058);
+          cross(left,centreline-radius,centreline+radius,level-.043,.048,.048,steel);
+          // Each wall grip is fixed on short elbows, with no posts
+          // in the two outer walking lanes.
+          const bracket=p(left,wall,level-.096);
+          tube(bracket,up(bracket,.096),.031);
+          tube(bracket,p(left,edge,level-.096),.031);
+        }
+        for(const [[a,h],sign] of [[first,1],[last,-1]]) {
+          const tip=a+.20*sign;
+          for(const off of [-radius,radius])
+            tube(p(a,centreline+off,h),p(tip,centreline+off,h));
+          let prev=p(tip,centreline-radius,h);
+          for(let j=1;j<=8;j++) {
+            const angle=Math.PI*j/8;
+            const next=p(tip+sign*radius*Math.sin(angle),centreline-radius*Math.cos(angle),h);
+            tube(prev,next);
+            prev=next;
+          }
         }
       }
+      return {first,last};
     }
-    stair(34.7,32,grade,rest,lower);
-    deck(30.7,32,-half,half,rest,'steps');
-    stair(30.7,top,rest,27.3,upper);
-    deck(25.9,top,-half,half,27.3,'steps');
-    stair(25.9,23.5,27.3,28.6,8);
+    const low=stair(foot,ledge,grade,rest,lower);
+    deck(mid,ledge,-half,half,rest,'steps');
+    const middle=stair(mid,top,rest,27.3,upper);
+    deck(upperFoot,top,-half,half,27.3,'steps');
+    const high=stair(upperFoot,23.5,27.3,28.6,8);
     // Count the arrival platform as the head of the stair. The route
     // planner otherwise follows the car park below the bridge slab.
     deck(15,23.5,-half,half,28.6,'steps');
-    // The first nosing meets the pavement at the courtyard entrance.
-    face('steps',granite,p(34.699,-half,grade),p(36.18,-half,grade),
-      p(36.18,half,grade),p(34.699,half,grade));
+    face('steps',granite,p(foot-.001,-half,grade),p(36.18,-half,grade),
+      p(36.18,half,grade),p(foot-.001,half,grade));
     for(const side of [-1,1]) {
-      for(const distance of rails) {
-        const s=side*distance;
-        if(distance<2) {
-          // The two inner pairs turn back at the landing.
-          for(const [x,h] of [[32,rest],[30.7,rest+(27.3-rest)/upper]]) {
-            const nose=up(p(x,s,h),.93);
-            const bend=up(p(x+(x>31?-.23:.23),s,h),.93);
-            beam(nose,bend,.054,.054,steel);
-            if(distance===rails[0])
-              cross(x+(x>31?-.23:.23),s,side*rails[1],h+.93,.054,.054,steel);
-          }
-        } else {
-          beam(p(32,s,rest+.93),p(30.7,s,rest+.93+(27.3-rest)/upper),.054,.054,steel);
-        }
-        beam(p(top,s,28.23),p(25.9,s,28.23+1.3/8),.054,.054,steel);
+      const wall=side*(half-.24);
+      beam(p(top,side*half,27.78),p(upperFoot,side*half,27.78),.25,1.64,tile);
+      for(const [a,b] of [[low.last,middle.first],[middle.last,high.first]]) {
+        const bend=p(b[0]+.31,wall,a[1]);
+        tube(p(a[0],wall,a[1]),bend);
+        tube(bend,p(b[0],wall,b[1]));
       }
+      for(const [x,h] of [low.first,high.last])
+        tube(p(x,wall,h),p(x,side*half,h));
       // Raised decks with open parking below, pouring out from the
       // classroom wings on each side of the two flights.
       const outer=side*14.85,inner=side*half,notch=side*8.1;

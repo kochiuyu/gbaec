@@ -1,6 +1,7 @@
 import { SCALE, surveyToScene, box, extrudeLocalRing } from './survey-building.js';
 import { COURT_DATUM } from './teaching-site.js';
 import { stonework } from './lake-bridges.js';
+import { railTube } from './library-rails.js';
 
 // Survey 272259. Local u follows the long wall down the service lane,
 // v runs across the building towards Chung Chi Road. Heights in mPD.
@@ -19,11 +20,6 @@ function approaches(THREE,root,corner,door,sill) {
     for (const [l,r] of [[a,b],[b,d],[d,f],[f,a]])
       face(null,edge,l,up(l,-.57),up(r,-.57),r);
   }
-  function rail(a,b,count) {
-    for (const h of [.51,.97]) beam(up(a,h),up(b,h),.046,.046,metal);
-    for(let i=0;i<=count;i++) post(a.map((v,j)=>v+(b[j]-v)*i/count),.045,.97,metal);
-  }
-
   // Fill the recess under the column on the lower court. Keep a flat
   // strip at the glazing and meet the rising walk on Chung Chi Road.
   const apron=(q,h=26.25)=>[...q,h+COURT_DATUM];
@@ -53,9 +49,42 @@ function approaches(THREE,root,corner,door,sill) {
   }
   slab('path',stone,p(-.64,0,30.98),p(-.64,2.32,30.98),p(1.18,2.32,30.98),p(1.18,0,30.98));
   slab('path',stone,p(1.18,0,30.98),p(1.18,2.32,30.98),p(9.88,2.32,30.13),p(9.88,0,30.13));
-  rail(p(-1.6,2.25,30.66),p(-.64,2.25,30.98),1);
-  rail(p(-.64,2.25,30.98),p(1.18,2.25,30.98),1);
-  for(const z of [.16,2.25]) rail(p(1.18,z,30.98),p(9.88,z,30.13),6);
+  // The two street views show a returned two-bar guard at the kerb
+  // and one grip on brackets against the wall. The five bays continue
+  // down the ramp. Diameters and offsets are photographic estimates.
+  const tube=(line,r,tint=metal)=>railTube(THREE,
+    (colour,a,b,c,d=c)=>face(null,colour,a,b,c,d),line,r,tint);
+  const ramp=u=>30.98-(u-1.18)*.85/8.7;
+  const outer=(u,h)=>p(u,2.25,h);
+  // Follow the three nosings. The last tread is level with the landing.
+  const bar=h=>[outer(-1.88,30.66+h),outer(-1.6,30.66+h),
+    outer(-.96,30.98+h),outer(1.18,30.98+h),outer(9.88,30.13+h)];
+  tube([...bar(.90).reverse(),outer(-1.93,31.54),outer(-1.95,31.49),
+    outer(-1.95,31.19),outer(-1.93,31.14),...bar(.46)],.021);
+  function upright(u,h,top=h+.90) {
+    tube([outer(u,h),outer(u,top)],.022);
+    post(outer(u,h),.083,.018,metal);
+  }
+  upright(-1.48,30.66,31.62);
+  upright(-.87,30.98);
+  for(let i=0;i<=5;i++) {
+    const u=1.18+8.7*i/5;
+    upright(u,ramp(u));
+  }
+  // Turn into the wall at both ends without crossing the doorway.
+  tube([p(1.08,0,31.88),p(1.08,.09,31.88),p(1.12,.13,31.88),
+    p(1.18,.13,31.88),p(9.88,.13,31.03),p(9.95,.13,31.03),
+    p(9.99,.09,31.03),p(9.99,0,31.03)],.022);
+  for(let i=0;i<7;i++) {
+    const u=1.33+1.4*i,h=ramp(u)+.90;
+    tube([p(u,0,h-.08),p(u,.098,h-.08),p(u,.13,h-.05),p(u,.13,h)],.012);
+    tube([p(u,0,h-.08),p(u,.014,h-.08)],.033);
+  }
+  // White bollards on the brick apron stop short of the stair approach.
+  for (const u of [-7.72,-5.41,-3.1]) {
+    const t=(u+9.5)/7.9,h=30.79-.29*t,z=4.12-.9*t;
+    tube([p(u,z,h),p(u,z,h+.81)],.036,cream);
+  }
   finish();
 }
 

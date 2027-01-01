@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 from bake_walking_network import DATA, network, attach
 from college_approaches import approaches
 from museum_paths import RUNS as MUSEUM_RUNS
+from teaching_paths import RUNS as TEACHING_RUNS
 
 
 # The fitted library and museum turns move away from their original
@@ -26,7 +27,7 @@ LIBRARY_RUNS = {
     955764572: [3226, 3225, 3227, 3228, 1617],
 }
 RUNS = {
-    **LIBRARY_RUNS, **MUSEUM_RUNS,
+    **LIBRARY_RUNS, **MUSEUM_RUNS, **TEACHING_RUNS,
     1492178657: [4254, 4033, 4326, 3880, 3881, 4532, 3826],
     333976465: [1845, 1846],
     # Keep both the bridge to the fitted roof door and the stair turning
