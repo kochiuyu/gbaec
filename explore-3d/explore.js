@@ -3276,7 +3276,8 @@ async function boot() {
     const boxes = NEW_ASIA_BUILDINGS.map(site => site.surveyBox);
     const rows = roofs[1].filter(([e,s]) => !boxes.some(([x,z,X,Z]) => e >= x && e <= X && s >= z && s <= Z)
       && !(e >= 215 && e <= 286 && s >= 1770 && s <= 1835)
-      && !(e >= 463 && e <= 504 && s >= 1638 && s <= 1717));
+      && !(e >= 463 && e <= 504 && s >= 1638 && s <= 1717)
+      && !(e >= 362 && e <= 390 && s >= 2268 && s <= 2320));
     roofs[0].campusRooftops(campusRoot, rows, surveyToScene, .55);
   }
   indexLandings(naUc, surfaces);
