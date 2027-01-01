@@ -100,7 +100,7 @@ export function addLakeLawn(THREE,group,getGroundY) {
     batch.push([matrix,tint]);
   }
   const black=0x282d2c;
-  for (const [e,s] of [[488.4,2092.6],[514,2084.6],[519.4,2088.8],[537.6,2091.55]]) {
+  for (const [e,s] of [[488.4,2092.6],[513.25,2084.6],[519.4,2088.8],[537.6,2091.55]]) {
     const base=point(e,s);
     for (const [mid,r,h] of [[.14,.19,.51],[1.22,.084,1.81],[.42,.13,.092],
       [2.07,.15,.076],[2.15,.31,.065],[2.61,.39,.057],[2.71,.13,.16]]) {

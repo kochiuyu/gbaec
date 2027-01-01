@@ -1,7 +1,8 @@
 // Lake Ad Excellentiam and the Chung Chi Philosophy Path.
+import { addLakeSteps } from './lake-steps.js';
 import { addLakeEast, EAST_WALLS } from './lake-east.js';
 import { surveyToScene, SCALE } from './survey-building.js';
-import { LAKE_OFFSET, lakeHeight, WATER, shore, lakeDistance } from './lake-site.js';
+import { lakeHeight, WATER, shore, lakeDistance } from './lake-site.js';
 import { addBridges, stonework } from './lake-bridges.js';
 import { addLionsPavilion, PAVILION_WALLS } from './lake-pavilion.js';
 import { addLakeLawn } from './lake-lawn.js';
@@ -140,7 +141,7 @@ export function addLake(THREE,root,getGroundY) {
   const group=new THREE.Group();
   group.name='excellentiam-garden';
   const walls=group.userData.walls=[...PAVILION_WALLS,...EAST_WALLS];
-  const ground=(x,s)=>getGroundY(...surveyToScene(x,s))/SCALE+12-LAKE_OFFSET;
+  const ground=(x,s)=>getGroundY(...surveyToScene(x,s))/SCALE+12;
   const parts=stonework(THREE,group);
   let seed=233;
   const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
@@ -148,6 +149,7 @@ export function addLake(THREE,root,getGroundY) {
   addBridges(parts,walls,ground);
   addLionsPavilion(THREE,group);
   addLakeEast(THREE,group,getGroundY,parts);
+  addLakeSteps(THREE,parts,walls,ground);
   addLakeLawn(THREE,group,getGroundY);
   lakePlanting(THREE,group,parts,ground,random);
   parts.finish();

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
 import { createSurfaces } from '../campus-surfaces.js';
 import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
+import { lakeStairs, eastStair } from '../landmarks/lake-steps.js';
 import { inLake, lakeHeight, WATER } from '../landmarks/lake-site.js';
 import { hyattDrive } from '../landmarks/hyatt-drive.js';
 import { campusAsphalt } from '../campus-asphalt.js';
@@ -628,7 +629,44 @@ const chungChi = createChungChiAcademicLandmarks(THREE, {
   const deck = createSurfaces(()=>-Infinity);
   indexLandings(garden,deck);
   const height = (point,kind) => deck.height(...surveyToScene(...point),Infinity,kind);
-  assert.equal(garden.getObjectByName('excellentiam-water').position.y,lakeHeight(WATER));
+  // Use the campus datum independently of the lake conversion. The old
+  // translation left every relative measurement correct but 8.5 m high.
+  const mPD = y => y/.55+12;
+  assert(Math.abs(mPD(garden.getObjectByName('excellentiam-water').position.y)-3.40)<.001);
+  for (const p of [[571.05,2163.45],[573.45,2140.3]]) {
+    assert(Math.abs(mPD(height(p,'bridge'))-3.99)<.001,'Missing viewing bay at '+p);
+  }
+  for (const {line} of [...lakeStairs,{line:eastStair}]) {
+    for (let i=1;i<line.length;i++) {
+      const p=line[i-1],q=line[i],n=q[3];
+      if (!n) continue;
+      const rise=(q[2]-p[2])/n;
+      assert(Math.abs(rise)<.2);
+      for(let j=0;j<n;j++) {
+        const centre=p.slice(0,2).map((v,k)=>v+(q[k]-v)*(j+.5)/n);
+        const level=p[2]+j*rise+Math.max(0,rise);
+        assert(Math.abs(mPD(height(centre,'steps'))-level)<.005,'Missing tread at '+centre);
+      }
+    }
+  }
+  // The two-bar north inlet rails have a post at each end and halfway
+  // along the run. Measure the actual tube geometry across both sides
+  // at the top nosing, clear of the first pair of posts.
+  const work=garden.getObjectByName('excellentiam-stonework').geometry.attributes.position;
+  const railHeights=[[],[]];
+  for (let i=0;i<work.count;i++) {
+    const [e,s]=sceneToSurvey(work.getX(i),work.getZ(i));
+    if (Math.abs(e-422)>.3 || Math.abs(s-2119.32)>.7) continue;
+    const t=((e-421.5)*6.6+(s-2119.2)*1.5)/(6.6**2+1.5**2);
+    if (Math.abs(t-1/13)<.018) railHeights[Number(s>2119.32)].push(mPD(work.getY(i))-8.2);
+  }
+  for (const heights of railHeights) {
+    for (const [centre,r] of [[.45,.019],[.90,.024]]) {
+      const tube=heights.filter(h=>Math.abs(h-centre)<.04);
+      assert(Math.abs(Math.min(...tube)-(centre-r))<.003);
+      assert(Math.abs(Math.max(...tube)-(centre+r))<.003);
+    }
+  }
   for (const p of [[542,2138],[455,2140],[570,2224]]) {
     assert(inLake(...p,lakeHeight(WATER)), 'Missing water at '+p);
     assert.equal(height(p),-Infinity);
@@ -642,7 +680,7 @@ const chungChi = createChungChiAcademicLandmarks(THREE, {
     }
   }
   const crown=height([474.6,2140.7],'bridge');
-  assert(Math.abs(crown-lakeHeight(6.15))<.001);
+  assert(Math.abs(mPD(crown)-6.15)<.001);
   for (const end of [799,3187]) {
     // Sample one centimetre on either side of the shared float32 edge.
     const [e,s]=graph.nodes[end], inward=end===799 ? .01 : -.01;

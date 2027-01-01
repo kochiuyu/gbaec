@@ -1,9 +1,11 @@
 // Smaller Chung Chi blocks alongside the teaching buildings. Each record
 // supplies both the render footprint and the rings used to clear roads.
-import { SCALE, box, buildHillsideHall, harbourSite } from './survey-building.js';
+import { SCALE, box, buildHillsideHall, harbourSite, extrudeLocalRing } from './survey-building.js';
 
-const FONG_YUN = { ...harbourSite('fong-yun-wah-hall', 'fong-yun-wah-hall', [182, 703]), baseM: 15.4 };
-const FONG_SHU = { ...harbourSite('fong-shu-chuen-building', 'fong-shu-chuen-building', [161, 699]), baseM: 13.7 };
+// CEDD 7NE22A. The low rose fascia fronts the 13.7 mPD roof. The
+// white block behind it rises to 15 mPD at the north end of the hall.
+const FONG_YUN = { ...harbourSite('fong-yun-wah-hall', 'fong-yun-wah-hall', [182, 703]), baseM: 10.1, h: 3.6 };
+const FONG_SHU = { ...harbourSite('fong-shu-chuen-building', 'fong-shu-chuen-building', [161, 699]), baseM: 9.2 };
 const PORT = { ...harbourSite('innoport', 'innoport', [118, 733]), baseM: 25 };
 const CLUB = { ...harbourSite('staff-club', 'staff-club', [183, 184, 284]), baseM: 27.7 };
 const YUNG = { ...harbourSite('president-chi-tung-yung-memorial-building', 'president-chi-tung-yung-memorial-building', [128, 674]), baseM: 53.7 };
@@ -14,6 +16,43 @@ const QUARTERS = [
 ];
 
 export const CHUNG_CHI_NEIGHBOURS = [FONG_YUN, FONG_SHU, PORT, CLUB, YUNG, ...QUARTERS];
+
+// The two lake entrances sit back under their surveyed roofs. The
+// original face index and local x axis are unchanged above the recess.
+// Width, recess, foot projection and levels are survey metres. x is
+// the existing trim offset in scene units along a clockwise face.
+export function insetStair(site, { edge, x, width, recess, ceiling }) {
+  const ring = site.roofSurvey.slice();
+  const [a,b] = ring[edge], [u,v] = ring[(edge+1)%ring.length];
+  const length = Math.hypot(u-a,v-b);
+  const dx = (u-a)/length, dz = (v-b)/length;
+  const point = (side,back) => {
+    const along = length/2 + x/SCALE + side*width/2;
+    return [a+along*dx+back*dz, b+along*dz-back*dx];
+  };
+  ring.splice(edge+1,0,point(-1,0),point(-1,recess),point(1,recess),point(1,0));
+  return { ...site, footingSurvey: ring, setback: { bottom: 0, top: ceiling*SCALE, ring } };
+}
+
+export function entranceFlight(THREE, face, site, entry, material) {
+  const { x, width, recess, foot, low, high, risers } = entry;
+  const run = .28 * SCALE;
+  const rise = (high-low)*SCALE/risers;
+  const top = (high-site.baseM)*SCALE;
+  const edge = foot*SCALE;
+  const landing = edge-risers*run;
+  function deck(y,z,depth) {
+    const block = box(THREE,face,width*SCALE,y+1,depth,material,x,(y-1)/2,z,false);
+    block.userData.walkDeck = 'steps';
+    block.userData.recessed = true;
+  }
+  for (let i=0; i<risers; i++) deck(top-(risers-i-1)*rise,edge-(i+.5)*run,run);
+  deck(top,(landing-recess*SCALE)/2,landing+recess*SCALE);
+  const portal = new THREE.Group();
+  portal.position.set(x,top,-recess*SCALE);
+  face.add(portal);
+  return portal;
+}
 
 // The approaches end just outside the walls. Keep frames shallow at
 // eye height and put the projecting hoods above a pedestrian's head.
@@ -30,25 +69,39 @@ function buildFongHalls(THREE, mats, getGroundY) {
   // clerestories at the hall, deep vertical sunshades at the classroom wing.
   const rose = new THREE.MeshStandardMaterial({ color: 0xc38883 });
   const hall = buildHillsideHall(THREE, mats, getGroundY, FONG_YUN, mats.tileWhite, (face, span, h, i) => {
-    box(THREE, face, span, .69, .25, rose, 0, h-.34, .11);
+    box(THREE, face, span, .46, .25, rose, 0, h-.22, .11);
     const count = Math.ceil(span / 1.7);
     const step = (span-.17)/count;
     for (let j = 0; j < count; j++) {
       const x = (j-(count-1)/2)*step;
       if (i === 0 && Math.abs(x+.38) < 1.25) continue;
-      box(THREE, face, step-.12, .54, .06, mats.glassDark, x, h-1.12, .04, false);
-      box(THREE, face, step, .08, .18, mats.cream, x, h-1.44, .08);
+      box(THREE, face, step-.12, .37, .06, mats.glassDark, x, h-.71, .04, false);
+      box(THREE, face, step, .08, .18, mats.cream, x, h-.93, .08);
     }
-    if (i === 0) door(THREE, face, mats, -.38, -.04, 1.87, rose);
+    if (i === 0) {
+      box(THREE, face, 1.35, 1.48, .07, mats.glassDark, -.38, .74, .04);
+      box(THREE, face, .042, 1.48, .04, mats.tileWhite, -.38, .74, .09);
+    }
   });
-  const block = buildHillsideHall(THREE, mats, getGroundY, FONG_SHU, mats.tileWhite, (face, span, h, i) => {
+  const ring = hall.userData.local;
+  const back = ring[4].map((v,i) => (v+ring[5][i])/2);
+  const raised = extrudeLocalRing(THREE,[...ring.slice(1,5),back],1.3*SCALE,mats.tileWhite);
+  raised.position.y = FONG_YUN.h*SCALE;
+  hall.add(raised);
+  // The lower flight and two wall rails are visible in CUHK photo 61.
+  // The upper landing is screened by the opposite balustrade. The
+  // landing height and grip dimensions are estimates.
+  const entry = { edge: 4, x: -5.39, width: 2.5, recess: 2.7, ceiling: 3.8,
+    foot: .35, low: 9.33, high: 10.29, risers: 6 };
+  const site = insetStair(FONG_SHU,entry);
+  const block = buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face, span, h, i) => {
     if (span < 4.5) return;
     const count = Math.max(1, Math.round(span / 2.18));
     const step = (span-.32)/count;
     const pitch = (h-.94)/3;
     for (let j = 0; j < count; j++) {
       const x = (j-(count-1)/2)*step;
-      if (i === 4 && Math.abs(x+5.39) < 1.5) continue;
+      if (i === entry.edge && Math.abs(x-entry.x) < 1.5) continue;
       for (const side of [-1,1]) {
         box(THREE, face, .13, h-1.05, .39, rose, x+side*.59, (h+.67)/2, .18);
       }
@@ -59,8 +112,24 @@ function buildFongHalls(THREE, mats, getGroundY) {
         box(THREE, face, .44, .33, .26, mats.metal, x+.26, y-.41, .13, false);
       }
     }
-    box(THREE, face, span, .14, .18, mats.concrete, 0, .83, .1);
-    if (i === 4) door(THREE, face, mats, -5.39, -.19, 1.88, rose);
+    if (i !== entry.edge) {
+      box(THREE, face, span, .14, .18, mats.concrete, 0, .83, .1);
+      return;
+    }
+    const portal = entranceFlight(THREE,face,site,entry,mats.stone);
+    box(THREE, portal, 1.22, 1.36, .06, mats.glassDark, 0, .68, .035);
+    box(THREE, portal, .042, 1.36, .04, mats.tileWhite, 0, .68, .08);
+    box(THREE, face, 2.1, .27, 1.06, rose, entry.x, entry.ceiling*SCALE+.13, .49);
+    const run = (entry.risers-1)*.28, rise = (entry.high-entry.low)*(entry.risers-1)/entry.risers;
+    const grip = entry.high-site.baseM+.90;
+    for (const side of [-1,1]) {
+      const x = entry.x + side*(entry.width/2-.09)*SCALE;
+      const rail = box(THREE,face,.025,.025,Math.hypot(run,rise)*SCALE,mats.metal,x,
+        (grip-rise/2)*SCALE,(entry.foot-run/2)*SCALE);
+      rail.rotation.x = Math.atan2(rise,run);
+      for (const t of [0,.7]) box(THREE,face,.062,.021,.021,mats.metal,x+side*.026,
+        (grip-rise*t)*SCALE,(entry.foot-run+run*t)*SCALE);
+    }
   });
   return [hall, block];
 }

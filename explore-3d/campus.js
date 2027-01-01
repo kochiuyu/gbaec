@@ -1637,6 +1637,11 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
       if (east>=-410 && east<=-310 && south>=1640 && south<=1760) {
         y=chekNaiBank[(south-1640)/20][(east+410)/20]*SCALE;
       }
+      // Shared edge between the stream patch and the western stair.
+      // Keep Pond Crescent on one grade through both terrain meshes.
+      if (east===390 && south>=2120 && south<=2180) {
+        y=([15.8,13.45,15.25,17.65][(south-2120)/20]-datum)*SCALE;
+      }
       positions.push(x, y, z);
       const n = hash2(east * 0.07, south * 0.07);
       let c = sample.water > 0.55 && harbour ? waterCol : sample.elev > 70 ? hill : land;
@@ -2029,6 +2034,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     if (east>290 && east<650 && south>=1640 && south<1840) return clinic.height(east,south);
     if (east>390 && east<612 && south>1610 && south<1640) return newAsia.height(east,south);
     // Sample the Chapel Road bend on the same triangles as the porch.
+    if (east>380 && east<=390 && south>2110 && south<2180) return group.userData.getTerrainY(x,z);
     if (east>216 && east<305 && south>2097 && south<2160)
       return group.userData.getTerrainY(x,z);
     if (east>-430 && east<-290 && south>1620 && south<1780) return group.userData.getTerrainY(x,z);
