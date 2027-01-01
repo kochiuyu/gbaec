@@ -322,12 +322,8 @@ function addColonnade(THREE, hall, mats, getGroundY) {
     const height = Math.max(1.7, lower - gy);
     cyl(THREE, hall, 0.24, 0.26, height, mats.white, x, gy + height / 2, z, 14);
   }
-  for (let s = 1820; s <= 1834; s += 3.5) {
-    const [x, z] = localOf(hall, 213.2, s);
-    const gy = getGroundY(hall.position.x + x, hall.position.z + z) - hall.position.y;
-    const height = Math.max(1.7, lower - gy);
-    cyl(THREE, hall, 0.24, 0.26, height, mats.white, x, gy + height / 2, z, 14);
-  }
+  // The colonnade stops at the southwest corner. The stairs
+  // facing the Art Museum run beside an open railing.
   const [sx, sz] = localOf(hall, 247, 1835.8);
   box(THREE, hall, 31.5, 0.16, 1.5, mats.white, sx, lower, sz);
 }

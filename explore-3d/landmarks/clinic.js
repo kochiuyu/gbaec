@@ -42,9 +42,10 @@ export function buildClinic(THREE) {
   function block(m,u,y,v,w,h,d,cast=false) {
     return box(THREE,g,w,h,d,m,u,y,v,cast);
   }
-  function wing(u0,u1,v0,v1,bottom) {
+  function wing(u0,u1,v0,v1,lower=false) {
+    const bottom=lower ? -.25 : -.3;
     const u=(u0+u1)/2, v=(v0+v1)/2, w=u1-u0, d=v1-v0;
-    block(base,u,bottom-1,v,w,2,d);
+    if (!lower) block(base,u,bottom-1,v,w,2,d);
     block(wall,u,(6.42+bottom)/2,v,w,6.42-bottom,d,true);
     block(roof,u,6.48,v,w,.16,d);
     for(const side of [-1,1]) {
@@ -54,10 +55,16 @@ export function buildClinic(THREE) {
   }
   // The entrance is set back between two projections. Maintain an
   // exposed lower level where the western end sits above the rear lawn.
-  wing(0,38.6,0,15.2,-3.15);
-  wing(38.6,48.6,1.24,15.2,-.3);
-  wing(48.6,60,-3.8,15.2,-.3);
-  wing(35.7,52,15.2,21.1,-.3);
+  wing(0,38.6,0,15.2,true);
+  // LandsD 150007591 turns beneath the west end of the upper floors.
+  // Recess the basement wall instead of stopping the walk at the corner.
+  block(wall,20.4,-1.7,7.6,36.4,2.9,15.2,true);
+  block(base,20.4,-4.15,7.6,36.4,2,15.2);
+  block(wall,1.1,-1.7,3.05,2.2,2.9,6.1,true);
+  block(base,1.1,-4.15,3.05,2.2,2,6.1);
+  wing(38.6,48.6,1.24,15.2);
+  wing(48.6,60,-3.8,15.2);
+  wing(35.7,52,15.2,21.1);
 
   // The clinic rooms have narrow high windows below the screened floor.
   function windows(a,b,v,side,fins=false) {
@@ -76,7 +83,15 @@ export function buildClinic(THREE) {
       }
     }
   }
-  windows(.8,35.9,0,-1,true);
+  windows(.8,6.7,0,-1,true);
+  windows(11.5,35.9,0,-1,true);
+  // The west door is raised above Clinic Road. The footway, return
+  // flight and railings are indexed with the other clinic steps.
+  block(glass,8.5,2.86,-.065,2.45,2.45,.15);
+  for(const u of [7.27,8.2,9.15,9.74]) block(fin,u,2.86,-.15,.064,2.45,.08);
+  block(wall,8.5,4.21,-.38,3.35,.29,.84,true);
+  block(fin,8.5,4.18,-.86,3.49,.19,.22);
+  for(const u of [8.1,8.3]) block(frame,u,2.73,-.21,.05,.49,.07);
   // Projecting bay immediately to the right of the porch in CUHK
   // photo 22. Its lower face slopes back above the planting bed.
   block(wall,37.32,2.57,-.47,2.47,2.17,.98);
@@ -90,8 +105,8 @@ export function buildClinic(THREE) {
   windows(.7,35.1,15.2,1);
   windows(36.4,51.3,21.1,1);
   windows(52.7,59.45,15.2,1);
-  block(glass,11.8,-1.46,15.23,22.4,1.22,.07);
-  for(let i=1;i<14;i++) block(fin,i*1.65,-1.46,15.3,.12,1.33,.13);
+  block(glass,12.8,-1.46,15.23,20.4,1.22,.07);
+  for(let i=2;i<14;i++) block(fin,i*1.65,-1.46,15.3,.12,1.33,.13);
   for(const [end,side] of [[0,-1],[60,1]]) {
     for(const y of [2.17,4.55]) {
       block(glass,end+.035*side,y,7.4,.08,y<3 ? .58 : 1.76,12);
@@ -99,11 +114,16 @@ export function buildClinic(THREE) {
     }
   }
 
-  // A brick apron reaches onto the kerb at the roundabout. Index its
-  // surface before batching so the short walk ends inside the porch.
-  block(brick,43.6,-.24,-2.98,10,.48,8.56).userData.walkDeck='path';
-  block(fin,44.2,.018,-.94,4.6,.036,4.2).userData.walkDeck='path';
-  block(mat(0x813c36),44.2,.043,.21,2.4,.025,1.16);
+  // From the 72.79 m carriageway to the 72.91 m threshold. The
+  // directory photo shows a flush porch, with no flight at the doors.
+  const slope=Math.atan2(.112,4.22);
+  const apron=block(brick,43.6,-.064-.24*Math.cos(slope),-5.15+.24*Math.sin(slope),
+    10,.48,Math.hypot(4.22,.112));
+  apron.rotation.x=-slope;
+  apron.userData.walkDeck='path';
+  block(brick,43.6,-.248,-.87,10,.48,4.34).userData.walkDeck='path';
+  block(fin,44.2,-.018,-.94,4.6,.036,4.2).userData.walkDeck='path';
+  block(mat(0x813c36),44.2,.007,.21,2.4,.014,1.16);
   block(glass,43.6,2.86,1.19,9.82,5.67,.11);
   for(let i=0;i<=6;i++) block(fin,38.8+i*1.6,4.54,1.07,.085,2.31,.16);
   block(wall,43.6,6.03,.98,10,.88,.59);
@@ -124,7 +144,7 @@ export function buildClinic(THREE) {
   block(glass,47.62,1.42,-2.68,1.75,1.57,.08);
 
   // Low clipped hedge, with the two larger crowns visible in the DSM.
-  block(leaves,20.7,.22,-2.08,41.2,1,.83);
+  block(leaves,27.6,.22,-2.08,27.4,1,.83);
   block(leaves,53.85,.21,-5.12,10.3,1,.83);
   const shrub=new THREE.DodecahedronGeometry(1,0);
   function crown(u,y,v,w,h,m) {
@@ -133,7 +153,7 @@ export function buildClinic(THREE) {
     obj.scale.set(w,h,w);
     obj.rotation.y=u;
   }
-  for(let i=0;i<17;i++) crown(1.3+2.4*i,.38,-1.83,.71,.51,i%3?leaves:bright);
+  for(let i=6;i<17;i++) crown(1.3+2.4*i,.38,-1.83,.71,.51,i%3?leaves:bright);
   for(let i=0;i<5;i++) crown(39+i*.44,.57,-1.73,.64,.98-.08*i,i%2?leaves:bright);
   const trunk=mat(0x644b34);
   for(const u of [24.7,33.7]) {

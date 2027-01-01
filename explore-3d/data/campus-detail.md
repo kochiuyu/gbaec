@@ -304,8 +304,31 @@ entrance on the downhill side. The [CUHK photograph](https://www.cuhk.edu.hk/eng
 shows the recessed doors, bilingual canopy sign, projecting bay, clerestories,
 window fins and hedge along the brick apron. The [Lands Department aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856948/457253.png)
 and 7-NE-22A building 139392 locate the roof and its service equipment.
-The model fits the threshold to the existing roundabout at about 81 mPD,
-roughly 8 m above the survey level. Use it for relative heights only.
+
+The [2020 CEDD terrain grid](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22A%28e839n830%2Ce839n831%29.zip)
+gives 72.76 mPD at the island, 72.81 at the approach and 72.91 at the
+door. The model grades the road at the circle to 72.79 mPD, the threshold
+to 72.91 and the lower walk to 69.88. Here mPD means metres above Hong
+Kong Principal Datum. The western approach and I-House flights blend
+back into the existing higher campus roads. Their upper levels are fitted.
+
+In `?view=clinic-steps`, descend at the west end and walk behind the
+clinic to the east pavement. The [Lands Department pedestrian network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0/query?geometry=839548,831045,839760,831190&geometryType=esriGeometryEnvelope&outFields=*&returnZ=true&f=json)
+locates the steps and returns on links 150007151, 150007438, 150007590–592,
+150007020, 150007640–643 and 150007052. Follow the outside of the south
+wing where a straight line would cross the building. Some network levels
+disagree across the flat roundabout, so the horizontal alignment and
+ground heights come from separate sources.
+
+The [3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+shows tread edges at the west turn in tile 7-NE-22A-5 and metal rails on
+the west façade. The north façade of B396953111201062A0 shows a separate
+raised door with a quarter-turn stair. The model fits 8, 5 and 6 steps
+on the west descent, 18 on the rear return, and 3 then 7 at the side
+door. The lower runs are partly hidden. Counts and rail dimensions
+(0.94 and 0.48 m above the stair, 48 mm tubes) are estimates. The main
+door still has a continuous apron. The loop is for Ground view and
+does not establish access to the building interior.
 
 ### Engineering Bridge and the Science Centre steps
 
@@ -313,13 +336,25 @@ In `?view=engineering-bridge`, the deck continues west to Lady Shaw Building
 Exit D. Turn north for the Science Centre or take the east branch from the
 upper landing back down to University Avenue. The [Lands Department pedestrian
 network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0/query?geometry=839357,830961,839478,831144&geometryType=esriGeometryEnvelope&outFields=*&returnZ=true&f=json)
-puts the crossing at 87.6 mPD on links 150007945 and 150008015. The map keeps
-the deck level at 89 mPD to meet the Ho Sin-Hang Engineering Building.
-Links 150007204 and 150007266 locate the turn, 150007032, 150007554 and
-150007371 locate the steps to the north, and 150007187, 150007625, 150007432
-and 150007593–595 locate the branch to the east. Trees conceal sections in
-the 7-NE-22A textured mesh. Stair counts, clear widths and rail sizes are
-model estimates. The eastern return is available in Ground view only.
+puts the crossing at 87.6 mPD on links 150007945 and 150008015. The Ho
+Sin-Hang 5/F passage and the covered link to Mong Man Wai Building
+(150007304 and 150007360) share this level. The model carries it to Lady
+Shaw Exit D. Levels on 150007204 disagree with the connecting deck, so
+the western continuation remains a fit. Road profiles below the decks
+are approximate. The model leaves at least 4.6 m under the main crossing.
+
+The CUHK Computer Science and Engineering photos of the [open span](https://www.cse.cuhk.edu.hk/wp-content/uploads/general/eng_bldg_5F-1.jpg)
+and [covered span](https://www.cse.cuhk.edu.hk/wp-content/uploads/general/eng_bldg_5F-2.jpg)
+show glass panels, twin metal rails, recessed lights, dark paving and
+a partially glazed roof. The 4.4 m deck width and 1.19 m guard height
+are estimates. Links 150007204 and 150007266 locate the turn. The
+textured mesh shows the first level landing and a rise towards 88.8
+and 90.7 mPD on links 150007032, 150007554 and 150007371. The model
+uses 8 then 9 risers with landings at 88.96 and 90.85 to clear the
+terrain. The two rails on the steps are set at 1.04 and 0.48 m.
+Trees hide part of the staircase, so the counts and sizes are fitted.
+Links 150007187, 150007625, 150007432 and 150007593–595 locate the
+eastern return, which is available in Ground view only.
 
 ### University Avenue at Lo Kwee Seong Pavilion
 
@@ -343,9 +378,19 @@ In `?view=museum-steps`, the [west flight](https://mapapi.hkmapservice.gov.hk/gs
 climbs diagonally from the pavement to a lower landing. The [east stair](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/20/856938/457255.png)
 climbs beside Lady Shaw Building to the upper service lane. Both can be
 walked in Ground view. The 2020 CEDD terrain below predates the gallery.
-The 15 western and 42 eastern risers, widths and handrail dimensions are
-fits to the mapped runs, photographs and local levels. Neither stair is
-used for directions to the public gallery entrance.
+Lands Department 3D tiles 7-NE-22A-8 and 7-NE-22A-3 show a narrow
+lower path at about 86.89 mPD beside the 87.47 mPD landing. Six
+successive edges roughly 0.29 m apart are visible on the next flight.
+The east climb now has 43 risers (11, 3, 4, 6, 8, 5 and 6) between
+84.56 and 91.51 mPD. The west flight remains an estimate of 15 steps.
+
+The [CUHK corner photograph](https://www.cpr.cuhk.edu.hk/wp-content/uploads/newscentre/pressrelease/ArtMuseum_newwing_05.jpg)
+shows six horizontal bars below a rectangular rail and diagonal panels
+at the turns. Fitting the perspective against the terrace edges suggests
+a top rail around 1.10 m high (roughly 1.05–1.13 m). Neither this fit
+nor the visible tread bands establish exact measurements for the
+obscured sections. Both stairways are excluded from directions to
+the public gallery entrance.
 
 The Lands Department [western crossing](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856935/457255.png),
 [forecourt](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856936/457256.png),

@@ -1,5 +1,6 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
+import { addClinicSteps } from './landmarks/clinic-steps.js';
 import { addEngineeringWalk } from './landmarks/engineering-walk.js';
 import { addPondWalk, fitPondSteps } from './landmarks/pond-walk.js';
 import { fitLittleBridge, addStreamDetails } from './landmarks/chung-chi-stream.js';
@@ -94,7 +95,7 @@ const hillside = new Set([
   696387724, 696387722, 545778816, 230286882,
   unitedCrest, unitedFlight, 746662482, 136993548, 192060067,
   // New Asia and the paths beside International House
-  230177369, 1442185688, 1442185689, 1442185690, 191767357,
+  230177369, 1442185688, 1442185689, 1442185690, 1442185691, 1442185692, 191767357,
   // Stair gap between Hui Yeung Shing and Wong Foo Yuan
   696387734,
   // University Mall and the approaches to Sir Run Run Shaw Hall
@@ -365,12 +366,16 @@ function hillsideProfiles(surfaces, podiumY) {
     // The Library Boulevard corridor has a fitted threshold of its own.
     const way = link.id === 218318692 ? { ...link, nodes: link.nodes.slice(1) } : link;
     const steps = flight || mallFlights.has(link.id) || link.id === 1492178657;
-    const spacing = steps ? .17 : waterfront.has(link.id) ? .42 : .26;
+    // The lower road and the existing upper landing differ by nearly
+    // 27 m. Keep the steeper climb on the long flight, with shorter
+    // treads, so it does not lift the short return off Clinic Road.
+    const clinicStair = link.id === 191767357 || link.id === 1442185690;
+    const spacing = clinicStair ? .141 : steps ? .17 : waterfront.has(link.id) ? .42 : .26;
     const half = link.id === unitedFlight ? unitedHalf : namedStairs.has(link.id) ? .86 : flight ? .56 : .49;
     const run = frames(way, spacing, half, true);
     // Finish the steep Tsang Shiu Tim spur before the west pavement.
     // Carrying its slope limit through the turn lifts the through walk.
-    const slope = link.id === 746662482 ? .44 : span ? (flight ? .56 : .13) : link.id === 1492178657 ? .58
+    const slope = clinicStair ? .64 : link.id === 746662482 ? .44 : span ? (flight ? .56 : .13) : link.id === 1492178657 ? .58
       : mallFlights.has(link.id) ? .57 : (steps || link.id === 1310799186) ? .5 : .28;
     profiles.set(link.id, { run, slope });
     for (const p of run) {
@@ -739,6 +744,15 @@ function fitLanding(link, run, surfaces, levelAt) {
       else p.y = Math.max(p.bed + .08, mix(from,to,rise));
     }
   }
+  if (id === 'place-23') {
+    // Leave the Yali Guest House top landing flush with the full
+    // pavement width before descending to the door.
+    const edge = 5.6 * scale;
+    for (const p of run) {
+      const fall = limit((p.d - edge) / (end.d - edge - flat));
+      p.y = Math.max(p.y, mix(from, to, fall));
+    }
+  }
   if (id === 'place-90') {
     // The path crosses the foot of the Daisy Li steps diagonally. Keep
     // the first 1.25 m at its level so a walker passing the hall stays
@@ -757,7 +771,7 @@ function fitLanding(link, run, surfaces, levelAt) {
     for (let i = first + 1; i <= last; i++) {
       // Friendship Lodge drops from the high sidewalk to a lower
       // landing. Keep each descent under 18 cm on the steep bank.
-      const limit = id === 'place-87' ? .098 : .18;
+      const limit = id === 'place-87' || id === 'place-23' ? .098 : .18;
       run[i].y = Math.max(run[i].y, run[i - 1].y - limit);
     }
   }
@@ -904,7 +918,8 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   }
   let mongLanding, stadiumLanding;
   function emit(link, landing) {
-    if (library && (link.id === 136995432 || link.id === 188010211)) return;
+    // The surveyed deck, guards and approaches are a single assembly.
+    if (library && (link.id === 136995432 || link.id === 188010211 || link.id === 188010215)) return;
     if (library && (libraryPaving.has(link.id) || museumPaving.has(link.id))) return;
     // The chapel's covered south apron carries the final approach. Keep
     // a plain path only when the college model has not been indexed.
@@ -1174,7 +1189,10 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   }
   addUnitedLanding(THREE, group, surfaces, group.userData.crestBarriers);
   if (library) {
-    addEngineeringWalk(THREE, group, surfaces, group.userData.crestBarriers, stats);
+    addClinicSteps(THREE, group, surfaces, group.userData.crestBarriers, stats);
+    vegetation.push([[543,1752],[550,1752],[558,1766],[582,1762],[589,1767],[605,1764],
+      [611,1756],[611,1740],[609,1730],[604,1724],[608,1721],[615,1730],[617,1740],[617,1759],[609,1769],[585,1773],[580,1769],[553,1773]]);
+    vegetation.push(addEngineeringWalk(THREE, group, surfaces, group.userData.crestBarriers, stats));
     vegetation.push([[285,1771],[290,1771],[291,1814],[305,1814],[317,1828],
       [313,1830],[302,1818],[290,1818],[294,1837],[277,1833],[277,1827],[285,1827]]);
     addPondWalk(THREE, group, surfaces, group.userData.crestBarriers);

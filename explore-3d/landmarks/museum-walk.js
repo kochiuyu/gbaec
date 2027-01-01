@@ -149,7 +149,7 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
       let [p,q]=edges[i-1];
       for (let j=0;j<=count;j++) {
         const t=count ? Math.min(1,(j+.5)/count) : 1;
-        const h=a[2]+(b[2]-a[2])*j/(count||1);
+        const h=count ? a[2]+(b[2]-a[2])*j/count : b[2];
         const [u,v]=edges[i].map((end,k)=>{
           const [x,z]=between(edges[i-1][k],end,t);
           return [x,z,h];
@@ -253,7 +253,7 @@ export function addMuseumWalk(THREE,group,surfaces,barriers,stats) {
     block(x,1829.75,.085,4.74,93.18,.21,0x9babae);
     tube([[x+.08,1834.27,89.73],[x+.08,1834.27,93.05]],.07,iron);
   }
-  addMuseumSideSteps({flights,guard,tube,shift,between,length});
+  addMuseumSideSteps({flights,guard,tube,shift,between,length,face,draw,skirt});
   addPlanting();
   for (const [kind,{positions,colors}] of batches) {
     const geo=new THREE.BufferGeometry();

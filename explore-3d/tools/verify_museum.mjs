@@ -66,12 +66,23 @@ for (const [id,start,end] of [[1379216538,75.3,89],[1379216539,57.3,75.3],[21771
 // from the avenue, including the turn out onto the lane at the top.
 walkSteps('west corner',[[166.1,1831.33],[167.74,1829.91],[174.16,1825.28],
   [176.32,1825.28]],88.22,90.68,15);
-walkSteps('Lady Shaw west',[[214.22,1836.45],[214.98,1833.57],[214.98,1821.52],[213.78,1814.32],
-  [213.78,1792.22],[210.5,1792.22]],84.56,91.53,42);
+walkSteps('Lady Shaw west',[[214.22,1836.45],[214.9,1833.35],[214.9,1826.53],
+  [214.04,1823.03],[214.04,1817.1],[213.78,1814.36],
+  [213.78,1792.22],[210.5,1792.22]],84.56,91.51,43);
+walkSteps('Lady Shaw lower strip',[[214.88,1826.18],[215.90,1824.12],
+  [215.90,1819]],86.84,86.89,0);
+// CEDD 7-NE-22A samples across the split and along the gently rising
+// 12 m upper walk. The lower branch must never snap up to the steps.
+for (const [e,s,y] of [[214.35,1820.17,87.46],[215.85,1820.17,86.89],
+  [214.35,1811.17,89.71],[214.35,1800.17,89.80]]) {
+  const p=surveyToScene(e,s);
+  const h=surfaces.height(...p,Infinity,'steps');
+  assert(Math.abs(h/SCALE+12-y)<.04 && h>=surfaces.terrain(...p),'Survey level '+[e,s]);
+}
 // Neither LandsD connector at the trail fork is a flight. Also check
 // the pool approach above the ground and the breaks in the long descent.
 for (const [x,z,u,v,level] of [
-  [214.98,1826.4,214.98,1823,86.84],[213.78,1811.5,213.78,1799.5,89.72],
+  [214.04,1826.2,214.04,1823.3,86.84],[214.04,1821.5,214.04,1819.1,87.47],
   [175.77,1861.93,178.88,1862.29,75.3],[178.88,1862.29,179.13,1863.94,75.3],
   [180.13,1869.19,180.31,1870.13,72.28],[182.29,1880.53,182.48,1881.52,66.53],
   [184.61,1892.67,184.81,1893.76,61.8],
@@ -116,8 +127,13 @@ for (const [x,z,u,v,width,level,centres=[.52,.975],t=.5] of [
 // The rails stay on the two sides of the broad lower landing beside
 // Lady Shaw. Its opening is clear for the entire flight to the avenue.
 for (const sign of [-1,1]) {
-  const hits=railHits(surveyToScene(214.98+sign*1.315,1828.31),86.36);
-  assert(hits.some(h=>Math.abs(h-1.021)<.005),'Missing Lady Shaw grip '+sign);
+  const hits=railHits(surveyToScene(214.90+sign*1.785,1828.30),86.36);
+  assert(hits.some(h=>Math.abs(h-1.1)<.005),'Missing Lady Shaw grip '+sign);
+  const flight=railHits(surveyToScene(214.90+sign*1.785,1831.62),85.65);
+  const top=flight[0];
+  for (const offset of [.14,.284,.428,.572,.716,.86]) {
+    assert(flight.some(y=>Math.abs(top-y-offset)<.005),'Missing stair infill '+[sign,offset]);
+  }
 }
 // Halfway between the grips a horizontal ray should pass through
 // the open loop and meet its turned-down end 0.48 m from the post.

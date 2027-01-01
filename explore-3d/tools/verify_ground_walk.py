@@ -231,7 +231,7 @@ def verify_ground_walk(page, press, mobile):
               if (h-last>.055) rises++;
               last=h;
             }
-            if (rises!==expected) throw Error('Library steps '+[line,rises,expected]);
+            if (rises!==expected) throw Error('Stair count '+[line,rises,expected]);
             follow(project(line),.105);
           }
           for (const e of [-13,-12.05,-11.35])
@@ -299,15 +299,39 @@ def verify_ground_walk(page, press, mobile):
             }
           }
 
-          for (const point of [[594.2,1744.6],[174,1825.2],[214.22,1836.45],[287.2,1830.3],[291.4,1845],[316.75,1836.5]]) {
+          // Spot levels in metres above HKPD. Test the finished geometry,
+          // including the two edges of the clinic loop and its riser faces.
+          const {CLINIC_PATH,CLINIC_SIDE}=await import('./landmarks/clinic-site.js');
+          const clinicLoop=CLINIC_PATH.map(([e,s])=>[e,s]);
+          for (const [e,s,level] of [[542,1750,72.98],[566,1741.4,72.81],[593.6,1736.4,72.81],
+            [610,1717.1,72.89],[624.5,1701.5,72.46],[594.2,1744.6,72.91],[555.07,1770.06,69.88]]) {
+            const h=surfaces.height(...surveyToScene(e,s))/.55+12;
+            if (!Number.isFinite(h) || Math.abs(h-level)>.105)
+              throw Error('Clinic level '+[e,s,h]);
+          }
+          for (const [a,b,n] of [[2,1,8],[4,3,5],[7,6,6],[10,11,18]]) {
+            const [e,s]=clinicLoop[b], [u,v]=clinicLoop[a];
+            const past=[e+(e-u)*.04,s+(s-v)*.04];
+            countRises([[u+(u-e)*.025,v+(v-s)*.025],past],n);
+          }
+          const sideDoor=CLINIC_SIDE.map(([e,s])=>[e,s]);
+          countRises([sideDoor[0],sideDoor[3]],3);
+          countRises([sideDoor[3],sideDoor[6]],7);
+          for (const route of [[449,3836,1157,1158],[452,1158,1159,1160,1161,1162,1163],
+              [4022,4194],[3195,4022,3196,3197,3198,3199,3200]])
+            follow(project(route.map(i=>nodes[i])),.13);
+          for (const point of [...clinicLoop,...sideDoor,[594.2,1744.6],[174,1825.2],[214.22,1836.45],[287.2,1830.3],[291.4,1845],[316.75,1836.5]]) {
             if (Math.abs(walkEye(...surveyToScene(...point))/.55-1.62)>.001)
               throw Error('Clinic or University Avenue eye height '+point);
           }
           // Walk in both directions, including off-centre approaches to turns.
           for (const d of [-.32,0,.32]) {
-            follow(project(offset([nodes[3349], nodes[4530]],d)),.11);
+            follow(project(offset([451,452,453,454,455,456,457,3345,3346,3347,3348,3349,4530].map(i=>nodes[i]),d)),.12);
+            follow(project(offset(clinicLoop,d)),.11);
+            follow(project(offset(sideDoor,d)),.11);
             follow(project(offset([[166.1,1831.33],[167.74,1829.91],[174.16,1825.28],[176.32,1825.28]],d)),.11);
-            follow(project(offset([[214.22,1836.45],[214.98,1833.57],[214.98,1821.52],[213.78,1814.32],[213.78,1792.22],[210.5,1792.22]],d)),.11);
+            follow(project(offset([[214.22,1836.45],[214.90,1833.35],[214.90,1826.53],[214.04,1823.03],[214.04,1817.1],[213.78,1814.36],[213.78,1792.22],[210.5,1792.22]],d)),.11);
+            follow(project(offset([[214.88,1826.18],[215.9,1824.12],[215.9,1818.8]],d*.5)),.11);
             follow(project(offset([[291.4,1854],[291.4,1830.3],[278.8,1830.3]],d)),.11);
             follow(project(offset([757,4531,1056,1057,1058,1059,525].map(i=>nodes[i]),d)),.11);
             follow(project(offset([[288.6,1816.1],[299.8,1816.2],[304,1816.2],[312,1828.9],[316.75,1836.5],
@@ -986,7 +1010,7 @@ def verify_ground_walk(page, press, mobile):
               throw Error('Chung Chi Administration hillside through floor');
           }
           const spans = [
-            ['Engineering', [758,759,1061,1062,3970,760,761,3882,3883], 42.35],
+            ['Engineering', [758,759,1061,1062,3970,760,761,3882,3883], 41.58],
             ['Mong north', [1247,756,755,3884,3883], 33.24],
             ['Mong east', [579,3883], 27.75],
             ['Lee Shau Kee', [164,1060,3885], 62.1],
