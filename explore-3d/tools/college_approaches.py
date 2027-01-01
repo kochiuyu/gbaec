@@ -7,6 +7,7 @@ are *scene* levels of the represented terraces, not surveyed elevations.
 """
 
 from teaching_paths import DOORS
+from ying_paths import COURT
 
 # Place, kind, landing level (None follows grade), survey points to append.
 APPROACHES = [
@@ -133,7 +134,7 @@ APPROACHES = [
     (153, 'path', None, [(650.8, 2108.1)]),
     # Chung Chi
     (52, 'path', 16.61, [(245.68, 2137.98)]),
-    (69, 'path', None, [(634, 2064.9)]),
+    (69, 'path', None, [(642.5, 2067)]),
     (71, 'path', None, [(733, 1975.4)]),
     # New Asia
     (82, 'steps', None, [(350.42, 1548.4)]),
@@ -340,8 +341,7 @@ def approaches(graph):
     # carriageway. Continue the graph all the way to the next pavement.
     for name, kind, level, survey in [
         ('morningside-court', 'steps', 27.84, [[588.4, 1800.8], [595.2, 1799.9]]),
-        ('ying-lin-court', 'path', None, [[621.3, 2069.6], [630.5, 2066],
-                                         [633.6, 2066.5], [640.2, 2067.6], [645.9, 2068.6]]),
+        ('ying-lin-court', 'path', None, [graph['nodes'][i] for i in COURT]),
     ]:
         nodes = [graph['nodes'].index(p) for p in survey]
         for u, v in zip(nodes, nodes[1:]):

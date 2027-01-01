@@ -80,7 +80,7 @@
     {"id": 64, "code": "C17", "name": "Staff Quarters C", "zh": "崇基教職員宿舍C座", "area": 2, "survey": [361.95, 2012.93], "roofY": 24.26},
     {"id": 67, "code": "C20", "name": "Hua Lien Tang", "zh": "華連堂", "area": 2, "survey": [521.56, 1999.72], "roofY": 17.05},
     {"id": 68, "code": "C21", "name": "Ming Hua Tang", "zh": "明華堂", "area": 2, "landmark": "ming-hua", "survey": [602.94, 1969.83], "roofY": 19.97},
-    {"id": 69, "code": "C22", "name": "Ying Lin Tang", "zh": "應林堂", "area": 2, "survey": [634.52, 2061.19], "roofY": 15.24},
+    {"id": 69, "code": "C22", "name": "Ying Lin Tang", "zh": "應林堂", "area": 2, "survey": [634.52, 2061.19], "roofY": 12.93},
     {"id": 70, "code": "C23", "name": "Madam S.H. Ho Hall", "zh": "何善衡夫人宿舍", "area": 2, "survey": [689.61, 1960.53], "roofY": 21.95},
     {"id": 71, "code": "C24", "name": "Wen Chih Tang", "zh": "文質堂", "area": 2, "survey": [736.73, 1972.57], "roofY": 18.81},
     {"id": 72, "code": "C25", "name": "Staff Quarters S", "zh": "崇基教職員宿舍S座", "area": 2, "landmark": "staff-quarters-s", "survey": [703.67, 2021.67], "roofY": 19.31},

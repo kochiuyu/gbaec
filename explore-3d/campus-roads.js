@@ -14,6 +14,7 @@ import { clinicGrade } from './landmarks/clinic-site.js';
 import { chapel, chapelPoint } from './landmarks/chapel-site.js';
 import { libraryCourtLevel } from './landmarks/library-grade.js';
 import { COURT_DATUM, roadLevel, laneLevel } from './landmarks/teaching-site.js';
+import { hostelDrive, lowerBend, crescent, roadSection } from './landmarks/ying-site.js';
 import { pondBend } from './landmarks/lake-site.js';
 import { campusAsphalt } from './campus-asphalt.js';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
@@ -673,8 +674,7 @@ const SCIENCE_SERVICE = '135265605';
 const ENGINEERING_SERVICE = '135312911';
 const SCIENCE_LANES = new Set(['1424818903', SCIENCE_SERVICE, EAST_BLOCK_DRIVE, ENGINEERING_SERVICE, '230129215']);
 const CHUNG_CHI_HOSTELS = '201907992';
-const YING_LIN_TURN = [602, 2051.2];
-const POND_JUNCTION = [596, 2087.5];
+const YING_DRIVE = 'ying-lin-drive';
 
 const CHEUNG_SHUE_TAN = '157735220';
 const VILLAGE_LINK = '299581702';
@@ -1302,8 +1302,7 @@ function fitCampusRoad(id, line) {
     // Match the southern pavement on LandsD 150007322. The old road
     // covered the first two flights of the stairs to Philosophy Path.
     return [
-      ...line.slice(0, 11), MOORE_TURN, [502, 2070.45], [518, 2069.65], [545, 2072.2], [566, 2075.3],
-      [580, 2082.6], POND_JUNCTION, ...line.slice(15, 17), [630, 2119], line.at(-1),
+      ...line.slice(0, 11), MOORE_TURN, [502, 2070.45], [518, 2069.65], ...crescent.map(([e,s])=>[e,s]), line.at(-1),
     ];
   }
   // Keep the T on Pond Crescent. Beyond the apron the drive goes
@@ -1320,8 +1319,7 @@ function fitCampusRoad(id, line) {
       line[0], [386.5, 2041], [396, 2026], [403.6, 2000.8], POMMERENKE_TURN, [403.6, 1985.8], [402.3, 1971.8],
       [407.6, 1960.6], [422, 1949], [434, 1941], [441, 1939],
       [448, 1940], [457, 1947], [471, 1961], [478, 1971], [481, 1982],
-      ...pondBend.map(([e,s]) => [e,s]), YING_LIN_TURN, [595, 2067],
-      [594, 2074], POND_JUNCTION,
+      ...[...pondBend,...lowerBend.slice(1)].map(([e,s])=>[e,s]),
     ];
   }
   if (id === CHUNG_CHI_HOSTELS) {
@@ -2745,8 +2743,8 @@ function inOpenJunction(e, s) {
     || hypot2(e, s, 669.4, 1931.9) < 19 || hypot2(e, s, 755.5, 1946.7) < 12
     || hypot2(e, s, 360.6, 1849.5) < 12) return true;
   if (hypot2(e, s, ...POMMERENKE_TURN) < 9 || hypot2(e, s, ...MOORE_TURN) < 10
-    || hypot2(e, s, ...YING_LIN_TURN) < 9
-    || hypot2(e, s, ...POND_JUNCTION) < 12) return true;
+    || hypot2(e, s, ...hostelDrive[0]) < 9
+    || hypot2(e, s, ...lowerBend.at(-1)) < 12) return true;
   if (hypot2(e, s, 308.8, 1848.9) < 12 || hypot2(e, s, 376.1, 1977.4) < 12
     || hypot2(e, s, 374.5, 2051.8) < 22) return true;
   if (hypot2(e, s, ...CHUNG_CHI_GATE) < 11 || hypot2(e, s, 304.6, 2149.3) < 13) return true;
@@ -4316,6 +4314,8 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       if (united) {
         for (const part of contiguousRuns(run, atStop)) emitCentreDashes(buffers.white, part, deckOf, half, .065);
         for (const part of contiguousRuns(run, f => !atStop(f))) unitedStopPaint(buffers, part, deckOf, half);
+      } else if (opts.way === POND_NORTH || opts.way === POND_RESIDENTIAL) {
+        for (const part of contiguousRuns(run, f => f.e > 570)) emitCentreDashes(buffers.white, part, deckOf, half, .065);
       } else if (opts.way === CENTRAL_AVENUE_WEST) {
         const atStair = f => f.e > -62 && f.e < -35;
         for (const part of contiguousRuns(run, atStair)) emitCentreDashes(buffers.white, part, deckOf, half, .065);
@@ -5857,13 +5857,12 @@ export function* createCampusRoadsSteps(THREE, options) {
       continue;
     }
     if (id === CHUNG_CHI_HOSTELS) {
-      // The two service spurs share the residential road between
-      // their junctions. Do not draw a second strip over that road.
-      roadIds.push(id);
-      rawRoads.push([YING_LIN_TURN, [609, 2056], [610, 2064], [614, 2067],
-        [622, 2070], [631, 2071], [646, 2073]]);
-      roadHalves.push(SINGLE_LANE_HALF);
-      roadMargins.push(0.8);
+      // This is a separate driveway above the lower bend, connected
+      // to it at the northern end, not across the steep embankment.
+      roadIds.push(YING_DRIVE);
+      rawRoads.push(hostelDrive.map(([e,s])=>[e,s]));
+      roadHalves.push(1.71*SCALE);
+      roadMargins.push(.13);
     }
     if (VILLAGE_BEND.has(id) || id === VILLAGE_LINK) bendSteps.set(rawRoads.length, 0.55);
     if (LAI_PING_LANES.has(id) || LAI_PING_RING.has(id) || id === '1365978928') bendSteps.set(rawRoads.length, 0.55);
@@ -6098,6 +6097,18 @@ export function* createCampusRoadsSteps(THREE, options) {
     }
     // Narrow into each split or the single-lane village bend. Keep
     // the full width for building clearance along each approach.
+    // One lane either side of the raised island. Reserve the gap
+    // between the two kerbs for the brick ramp and its retaining wall.
+    if (roadIds[i]===POND_RESIDENTIAL || roadIds[i]===POND_NORTH) {
+      const upper=roadIds[i]===POND_RESIDENTIAL;
+      for (const f of frames) {
+        const t=upper ? Math.min((f.s-2023)/15,(f.e-567)/10) : Math.min((f.e-560)/18,(650-f.e)/22);
+        const ratio=lerp(1,(upper?1.88:2.27)*SCALE/half,Math.max(0,Math.min(1,t)));
+        f.nx*=ratio;
+        f.nz*=ratio;
+        f.edgeScale=ratio;
+      }
+    }
     const villageLink = roadIds[i] === VILLAGE_LINK;
     if (villageLink || roadIds[i] === '721592474' || roadIds[i] === '721592482') {
       const tip = villageLink ? frames[0] : frames.at(-1);
@@ -6272,6 +6283,36 @@ export function* createCampusRoadsSteps(THREE, options) {
       h.deck=lerp(h.deck,deck,fade);
     }
   }
+  // Keep the two adjacent drives independent and meet the main
+  // carriageway at its merge, beyond the retaining wall.
+  for(const {way,samples} of sections) {
+    const line = way===YING_DRIVE ? hostelDrive : way===POND_RESIDENTIAL ? lowerBend :
+      way===POND_NORTH ? crescent : null;
+    if(way===PARKING_GATE) {
+      for (const {h} of samples) h.deck=(10.46-12)*SCALE;
+      continue;
+    }
+    if(!line && way!==STATION_ROAD) continue;
+    for(const {frame:{e,s},h} of samples) {
+      if(!line) {
+        const d=hypot2(e,s,667.8,2149.7);
+        // The gate, parking apron and street share the valley floor.
+        // The climb starts beside the east stairs, past the junction.
+        if(d<74) {
+          const level=10.46+.01*Math.max(0,e-650.5)+.083*Math.max(0,e-675);
+          const weight=e<650 ? Math.max(0,(e-624)/23) : (74-d)/30;
+          h.deck=lerp(h.deck,(level-12)*SCALE,Math.min(1,weight));
+        }
+        continue;
+      }
+      if (e<544 || s<1994 || s>2151) continue;
+      const [d,y]=roadSection(e,s,line);
+      const weight=line===lowerBend ? Math.min(1,Math.max(0,(s-2012)/10)):
+        line===crescent ? Math.min(1,Math.max(0,(e-545)/18)) : 1;
+      if(d<2.5 || (line===crescent && e>655) || (line===lowerBend && s<2023 && e>609))
+        h.deck=lerp(h.deck,((line===lowerBend && s<2023 ? 15.57 : y)-12)*SCALE,weight);
+    }
+  }
   // The short return from the medical centre roundabout dipped below
   // both junctions. Span the depression between the fitted landings so
   // a bus can cross with both axles on the deck. Keep the two mouths flat.
@@ -6318,6 +6359,10 @@ export function* createCampusRoadsSteps(THREE, options) {
     }
     // Private driveways, bridge shoulders and forecourts replace the
     // kerb locally. Only the actual roadside parking rows own parking bits.
+    // Leave the stair mouth open on the high side of the island.
+    if (section.way===POND_RESIDENTIAL) for (const f of section.frames) {
+      if (f.e>604 && f.e<609 && f.s>2081) f.customEdge=2;
+    }
     if (section.hungKiu || section.laiPing) for (const f of section.frames) {
       const { e, s } = f;
       if (section.way === '157658087') {
@@ -6432,6 +6477,8 @@ export function* createCampusRoadsSteps(THREE, options) {
       // The paved verge widens at the station and Pond Crescent lay-bys.
       const station = f.e > 565 && f.e < 690 && f.s > 2120 && f.s < 2305;
       const pond = f.e > 330 && f.e < 509 && f.s > 2200 && f.s < 2378;
+      if(f.e>568 && f.e<589 && f.s>2069 && f.s<2082 &&
+          roadSection(f.e,f.s,crescent)[0]<6.2) return true;
       return inHero(f.e, f.s, 1) || inSportsField(f.e, f.s)
         || nearCarriageway(f.e, f.s, pond ? 6.9 : station ? 6 : 4.6);
     });

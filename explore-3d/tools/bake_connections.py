@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 
 from bake_walking_network import DATA, network, attach
 from college_approaches import approaches
+from ying_paths import HILL, CROSSING
 from museum_paths import RUNS as MUSEUM_RUNS
 from teaching_paths import RUNS as TEACHING_RUNS
 
@@ -27,6 +28,11 @@ LIBRARY_RUNS = {
     955764572: [3226, 3225, 3227, 3228, 1617],
 }
 RUNS = {
+    923320395: [1413,2904,2905,2906,2907,2908,1663,2909,2910,2911,2912,2913,
+                2914,2915,2916,2917,1976,2918,1305,2919,4046,2920,2921,2922,2923,
+                2924],
+    1426728928: [1356, *range(3736, 3754), 1281],
+    1426728933: HILL, 1426728934: [1356,3755],
     **LIBRARY_RUNS, **MUSEUM_RUNS, **TEACHING_RUNS,
     1492178657: [4254, 4033, 4326, 3880, 3881, 4532, 3826],
     333976465: [1845, 1846],
@@ -107,6 +113,10 @@ def bake(path, output):
                     link[key] = tags[key]
             links.append(link)
     links.extend(approaches(directory))
+    links.append(dict(id='ying-ramp',kind='footway',nodes=[2924,2925,4573]))
+    links.append(dict(id=923320395,kind='footway',footway='sidewalk',
+                      nodes=[2926,2927,2928,2609,2929,2930,2931,2932,2933,2934,2935,2936,2903]))
+    links.append(dict(id='ying-crossing',kind='steps',nodes=CROSSING))
     result = {'source': directory['source'], 'links': links}
     output.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(links), 'pedestrian runs')
