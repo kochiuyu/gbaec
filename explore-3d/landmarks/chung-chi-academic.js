@@ -1,3 +1,7 @@
+import { COURT_DATUM } from './teaching-site.js';
+import { buildHui } from './hui-building.js';
+import { addTeachingCourts } from './teaching-courts.js';
+import { addTeachingWalk } from './teaching-walk.js';
 import { addMooreCourt } from './moore-court.js';
 import { addLake } from './lake.js';
 /**
@@ -1243,97 +1247,297 @@ function buildPommerenke(THREE, mats, getGroundY) {
   return hub;
 }
 
-// The linked C3 blocks have separate floor levels and share two end
-// walls. The red sunshades and the open roof frames continue down the
-// row. CUHK photos 49–51 and Lands surveys 336095–336097.
-function buildTeachingRow(THREE, mats, getGroundY) {
-  const row = new THREE.Group();
-  row.name = 'chung-chi-teaching-row';
-  const blocks = [
-    { ...SINO, baseM:33.9, levels:8, party:[0], coreFace:16, door:11 },
-    { ...CHEN, baseM:32.4, levels:9, party:[5,24], coreFace:2, door:13 },
-    { ...WONG, baseM:33.9, levels:8, party:[21], coreFace:2, door:2 },
-  ];
-  for (const site of blocks) {
-    const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite,
-      (face,span,h,i) => {
-        if (site.party.includes(i)) return;
-        const core = i === site.coreFace;
-        const chenDoor = site.id===CHEN.id && core;
-        const wongDoor = site.id===WONG.id && core;
-        const portal = chenDoor ? -4.98 : 0;
-        const pitch = (h-.5)/site.levels;
-        const width = span-.22;
-        const count = Math.max(1, Math.round(width/1.8));
-        const bay = width/count;
-        const rise = site.levels*pitch;
-        // Narrow returns enclose the services. Leave solid ends against
-        // the stair turrets rather than continuing a glass curtain wall.
-        if (width<3.1) {
-          for (let j=1;j<site.levels;j++) {
-            box(THREE, face, width*.48,.47,.06,mats.glassDeep,0,(j+.58)*pitch,.05,false);
-          }
-          return;
-        }
-        for (let j=0;j<site.levels;j++) {
-          const y = (j+.58)*pitch;
-          const panes = j===0 && i===site.door ? mats.glassDark : mats.glassDeep;
-          box(THREE,face,width,pitch*.48,.09,panes,0,y,.055,false);
-          box(THREE,face,width,.055,.08,mats.mullion,0,y+.16,.12,false);
-          if (j) {
-            box(THREE,face,width,.13,.45,mats.oxide,0,y+pitch*.31,.2);
-            box(THREE,face,width,.12,.1,mats.roseTile,0,y+pitch*.31,.43,false);
-          }
-        }
-        for (let j=0;j<=count;j++) {
-          const end = !j || j===count;
-          // Recess the piers on the narrow northeast path.
-          const recess = site.id===CHEN.id && (i===13 || i===14);
-          const aboveDoor = (wongDoor || chenDoor) && Math.abs((j-count/2)*bay-portal)<1.7;
-          const from = aboveDoor ? pitch*(wongDoor ? 3 : 2) : recess ? pitch : 0;
-          box(THREE,face,end ? .19 : .073,rise-from,end ? .34 : .16,mats.tileWhite,
-            (j-count/2)*bay,(rise+from)/2,.09,false);
-        }
-        if (!core) return;
+// The C3 blocks share a spine with two open-sided parking courts below
+// its east terraces. LandsD surveys 336095–336097, 7NE22C DSM and CUHK
+// photos 49–51. Build the facades in metres with y at survey elevation.
+function teachingSign(THREE, group, name, zh, width, x, y, z, height=.92, plaque=true) {
+  if (typeof document === 'undefined') return;
+  const canvas=document.createElement('canvas');
+  canvas.width=768;
+  canvas.height=132;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#c3cbd2';
+  if (plaque) ctx.fillRect(0,0,768,132);
+  ctx.fillStyle='#242933';
+  ctx.textBaseline='middle';
+  ctx.textAlign='center';
+  ctx.font='bold 55px sans-serif';
+  ctx.fillText([...zh].join('  '),384,42);
+  ctx.font='600 30px sans-serif';
+  ctx.fillText(name.toUpperCase(),384,101);
+  const map=new THREE.CanvasTexture(canvas);
+  map.colorSpace=THREE.SRGBColorSpace;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(width,height),
+    new THREE.MeshStandardMaterial({map,roughness:.65,alphaTest:plaque ? 0 : .35}));
+  sign.position.set(x,y,z);
+  group.add(sign);
+}
 
-        // Recess the entrance under a projecting tiled stair and service
-        // bay. Start above the door to keep the pavement accessible.
-        const w = bay*4;
-        const x = chenDoor ? -4.15 : 0;
-        // Wong Foo Yuan enters one level above Chen Kou Bun on the slope.
-        const start = site.id===WONG.id ? 3 : site.id===CHEN.id ? 2 : 1;
-        const base = Math.max(start*pitch,chenDoor ? 4.48 : 0);
-        box(THREE,face,w,h-base,.56,mats.tileWhite,x,(h+base)/2,.3);
-        if (start>1) {
-          // Match the landings of place-49 and place-50-west.
-          const sill=(wongDoor ? 15.55 : 13.49)-face.parent.position.y;
-          const height=2.18;
-          const canopy = Math.max(base+.18,sill+height);
-          box(THREE,face,3.32,height,.05,mats.glassDark,portal,sill+height/2,.106);
-          box(THREE,face,4.33,.16,1.32,mats.sand,portal,canopy,.64);
-        }
-        for (let j=start;j<site.levels;j++) {
-          const y = (j+.54)*pitch;
-          for (let k=0;k<4;k++) {
-            const dx=x+bay*(k-1.5);
-            box(THREE,face,bay*.64,pitch*.51,.08,mats.glassDark,dx,y,.61,false);
-            box(THREE,face,bay*.69,.09,.18,mats.mullion,dx,y+.13,.67,false);
-          }
-        }
-        // Concrete lattice over the roof plant. Its rails sit inside
-        // the surveyed long wall and follow the rotation of each block.
-        const run=span-1.3;
-        box(THREE,face,run,.1,4.1,mats.slate,0,h+.09,-2.75);
-        for (let j=0;j<=2;j++) {
-          box(THREE,face,run,.19,.18,mats.salmon,0,h+.61,-.7-j*2.05);
-        }
-        for (let j=0;j<=4;j++) {
-          const dx=(j-2)*run/4;
-          box(THREE,face,.18,.19,4.28,mats.salmon,dx,h+.61,-2.75);
-          for (const z of [-.7,-4.8]) box(THREE,face,.18,.6,.18,mats.trim,dx,h+.3,z);
-        }
-      });
+// The projecting tiled bay above each court is pointed in plan. Its
+// neighbour is a round, banded glass-block stair shaft.
+function teachingBay(THREE, spine, mats, centre, site, zh) {
+  const bay=new THREE.Group();
+  bay.position.set(20.51,0,centre);
+  bay.rotation.y=Math.PI/2;
+  spine.add(bay);
+  const tile=mats.tileWhite, grey=mats.lkkPale;
+  box(THREE,bay,7.25,33.55,1.12,tile,0,45.37,-.56);
+  box(THREE,bay,6.6,3.34,.08,mats.glassDark,0,30.27,.05);
+  for(const x of [-3.17,-1.57,0,1.57,3.17])
+    box(THREE,bay,.086,3.35,.12,mats.metal,x,30.27,.11,false);
+  box(THREE,bay,6.36,.11,.12,mats.metal,0,31.01,.12,false);
+  for(const x of [-.17,.17])
+    box(THREE,bay,.069,.86,.13,mats.metal,x,29.77,.19,false);
+  box(THREE,bay,10.5,1.01,4.9,grey,0,32.13,.23);
+  box(THREE,bay,10.4,.09,4.81,mats.slate,0,31.6,.23);
+  teachingSign(THREE,bay,site.name,zh,5.3,0,32.13,2.69);
+  const shaftY=33.65;
+  for(const side of [-1,1]) {
+    const facet=new THREE.Group();
+    facet.position.set(side*.85,shaftY,.53);
+    facet.rotation.y=side*.49;
+    bay.add(facet);
+    box(THREE,facet,1.93,26.5,.4,tile,0,13.25,-.12);
+    for(let j=0;j<7;j++) {
+      const y=1.83+j*3.67;
+      box(THREE,facet,1.81,1.78,.085,mats.glassDark,0,y,.108,false);
+      box(THREE,facet,.07,1.8,.12,tile,side*.54,y,.151,false);
+      box(THREE,facet,1.87,.072,.105,mats.metal,0,y-.59,.154,false);
+      box(THREE,bay,1.98,.64,.08,grey,side*2.6,y+shaftY-1.35,.043,false);
+    }
+    box(THREE,facet,1.95,.36,.6,grey,0,.13,-.04);
+  }
+  box(THREE,bay,4.8,.4,1.3,tile,0,33.48,-.02);
+  const x=-5.47;
+  cyl(THREE,bay,1.86,1.86,29.4,mats.tileGrey,x,43.3,-3.8,24);
+  for(let j=0;j<8;j++)
+    cyl(THREE,bay,1.92,1.92,1.66,tile,x,29.46+3.65*j,-3.8,24);
+}
+
+function teachingFacade(THREE, face, mats, span, west, wing, portal, east) {
+  const chen=west===CHEN.id;
+  const service=west===WONG.id;
+  const base=west ? 31.7 : 28.6;
+  const tile=mats.tileWhite, pitch=3.66;
+  const cap=wing ? 54.55 : 57.95;
+  const width=span-.25;
+  box(THREE,face,span,.28,.24,mats.coping,0,cap+.1,-.1);
+  if(east) {
+    // Planted undercroft facing Chung Chi Road. Preserve the inset
+    // pavement and stop the column line before the Chen meeting point.
+    const left=-span/2+.38, right=portal ? .63 : -left;
+    const count=portal ? 2 : 3;
+    box(THREE,face,right-left,2.09,.08,mats.slate,(left+right)/2,26.04,.05,false);
+    box(THREE,face,right-left,.43,.16,mats.lkkPale,(left+right)/2,24.8,.1,false);
+    for(let i=0;i<=count;i++)
+      box(THREE,face,.44,3.25,.22,tile,left+i*(right-left)/count,25.68,.13);
+  }
+  if(service) {
+    // The west bay faces parked cars. The paired louvred utility doors
+    // here are distinct from the glazed main doors facing the east steps.
+    for(const x of [-1.85,1.85]) {
+      box(THREE,face,2.62,2.73,.14,mats.tileBlue,x,32.34,.078,false);
+      box(THREE,face,2.62,.81,.15,mats.slate,x,34.32,.094,false);
+      box(THREE,face,.065,2.68,.07,mats.slate,x,32.35,.159,false);
+      for(let j=0;j<7;j++) box(THREE,face,1.14,.077,.06,mats.slate,
+        x-Math.sign(x)*.64,31.2+.14*j,.161,false);
+    }
+    for(let j=0;j<18;j++) box(THREE,face,.85,.11,.14,mats.slate,0,31.1+.2*j,.08,false);
+  } else if(portal) {
+    const [x,sill,w]=portal;
+    box(THREE,face,w,3.15,.12,mats.glassDark,x,sill+1.575,.09,false);
+    for(const f of [-.5,0,.5]) box(THREE,face,.083,3.18,.16,mats.mullion,x+f*w,sill+1.59,.12,false);
+    box(THREE,face,w,.1,.15,mats.metal,x,sill+2.58,.12,false);
+    if(!chen) box(THREE,face,w+.74,.31,1.58,mats.lkkPale,x,sill+3.29,.73);
+  }
+  if(width<4.5) return;
+  const count=Math.max(2,Math.round(width/2.38));
+  const sill=portal ? Math.max(base,portal[1]+3.4) : base;
+  for(let j=0;j<(wing?7:8);j++) {
+    const y=28.6+pitch*(j+.52);
+    if(y-.89<sill-.47) continue;
+    box(THREE,face,width,1.74,.1,mats.glassDark,0,y,.058,false);
+    box(THREE,face,width,.069,.12,mats.mullion,0,y+.46,.12,false);
+    // A dark ventilation slot between the paired oxide sunshades.
+    box(THREE,face,width,.42,.08,mats.slate,0,y+1.16,.07,false);
+    for(const h of [.89,1.43]) box(THREE,face,width,.125,.68,mats.roseTile,0,y+h,.29);
+  }
+  for(let i=0;i<=count;i++) {
+    const pier=i%3===0 || i===count;
+    box(THREE,face,pier ? .33 : .082,cap-sill,pier ? .33 : .16,pier ? mats.lkkPale : tile,
+      (i/count-.5)*width,(cap+sill)/2,.1,false);
+  }
+  if(!chen && !service) return;
+  // Photo 50 shows four columns of small windows over the west opening
+  // and a continuous strip at the top, recessed behind the roof frame.
+  const [x,sillY]=portal, bottom=service ? 35.12 : sillY+3.18;
+  box(THREE,face,11.1,cap-bottom,1.31,mats.lkkPale,x,(bottom+cap)/2,.66);
+  for(const side of [-1,1]) {
+    const length=width/2-side*x-5.72;
+    if(length>1.7) {
+      const middle=x+side*(5.66+length/2);
+      box(THREE,face,length,1.76,.085,mats.glassDeep,middle,34.09,.05,false);
+      box(THREE,face,length,.13,.52,mats.roseTile,middle,34.98,.21);
+      for(let j=1;j<length/1.3;j++)
+        box(THREE,face,.093,1.77,.132,mats.mullion,x+side*(5.66+j*1.3),34.09,.1,false);
+    }
+    box(THREE,face,.94,bottom-sillY+.67,1.24,mats.lkkPale,x+side*4.77,(sillY+bottom-.67)/2,.62);
+    if(!chen) continue;
+    const u=x+side*3.52;
+    box(THREE,face,1.42,3.62,.23,tile,u,sillY+1.37,.19);
+    box(THREE,face,1.19,1.89,.06,mats.glassDeep,u,sillY+1.45,.34,false);
+    for(let i=1;i<=3;i++) box(THREE,face,.031,1.9,.06,mats.mullion,u+(i-2)*.29,sillY+1.45,.39,false);
+    for(let i=1;i<7;i++) box(THREE,face,1.2,.031,.06,mats.mullion,u,sillY+.5+i*.27,.39,false);
+    for(let j=0;j<2;j++)
+      box(THREE,face,.061,.68,.14,mats.metal,x+side*(.19+1.12*j),sillY+1.27,.245,false);
+  }
+  if(chen) {
+    // Two low treads behind the meeting point, set below the projecting bay.
+    box(THREE,face,7.92,.42,.28,mats.tileGrey,x,32.08-.21,.824)
+      .userData.walkDeck='steps';
+    box(THREE,face,7.92,.6,.69,mats.tileGrey,x,32.25-.30,.34)
+      .userData.walkDeck='steps';
+    box(THREE,face,8.62,.088,1.2,mats.tileBlue,x,bottom-.04,.64,false);
+    teachingSign(THREE,face,CHEN.name,'陳國本樓',5.15,x,bottom+.52,1.33);
+  }
+  for(const k of [-1.5,-.5,.5,1.5]) {
+    for(let i=0;i<5;i++) {
+      const u=x+2.47*k,y=bottom+2.59+3.68*i;
+      box(THREE,face,1.62,1.93,.1,mats.glassDeep,u,y,1.385,false);
+      box(THREE,face,1.69,.19,.15,tile,u,y+.45,1.44,false);
+      box(THREE,face,1.75,.108,.26,mats.tileGrey,u,y-.98,1.45,false);
+    }
+  }
+  box(THREE,face,10.21,1.85,.12,mats.glassDark,x,55.99,1.38,false);
+  for(let j=0;j<8;j++) box(THREE,face,.09,1.89,.12,tile,x+(j-3.5)*1.23,55.99,1.47,false);
+}
+
+// The pink roof frame projects in a shallow arc along the uphill side.
+// Its return beams and plant wells are visible in the LandsD orthophoto.
+function teachingRoof(THREE, spine, mats, slots) {
+  const slab=mats.lkkPale, beam=mats.salmon;
+  const end=slots.at(-1), start=slots[0];
+  const dx=t=>-.24-2.15*Math.sin(Math.PI*(t-start)/(end-start));
+  box(THREE,spine,7.6,.17,end-start,mats.slate,4.04,58.04,(end+start)/2);
+  for(const [i,s] of slots.entries()) {
+    const left=dx(s);
+    box(THREE,spine,7.8-left,.46,.43,beam,(7.8+left)/2,60.8,s);
+    for(const x of [.41,7.46]) box(THREE,spine,.43,2.85,.43,slab,x,59.38,s);
+    if(!i) continue;
+    const prev=slots[i-1],length=s-prev,mid=(s+prev)/2;
+    const a=dx(prev), yaw=Math.atan2(left-a,length);
+    box(THREE,spine,.48,.46,length+.34,beam,7.56,60.8,mid);
+    box(THREE,spine,.43,2.56,Math.hypot(length,left-a)+.16,slab,
+      (a+left)/2,59.64,mid).rotation.y=yaw;
+    box(THREE,spine,.18,1.63,length*.68,mats.slate,
+      (a+left)/2-.24,59.81,mid).rotation.y=yaw;
+    box(THREE,spine,4.25,1.24,Math.min(4,length-.7),mats.tileGrey,4.19,58.75,mid);
+    cyl(THREE,spine,1.28,1.28,.23,mats.slate,4.19,59.44,mid,12);
+  }
+}
+
+// The north approach leads to the car park beneath Sino. Recess this
+// first bay to the column line and carry an indoor walking face under
+// the survey outline. The upper floors still project over the entrance.
+function sinoParking(THREE, spine, mats) {
+  box(THREE,spine,9,.33,9.65,mats.concrete,23.5,25.135,-44.325)
+    .userData.walkDeck='passage';
+  const tile=mats.tileWhite;
+  box(THREE,spine,8.92,2.86,.14,mats.slate,23.5,26.73,-39.67);
+  for(const x of [19.34,22.21,27.72]) {
+    for(const z of [-46.81,-40.02]) {
+      box(THREE,spine,.48,2.98,.51,tile,x,26.79,z);
+      box(THREE,spine,.52,.53,.55,mats.slate,x,25.57,z);
+    }
+    box(THREE,spine,.52,.38,7.4,mats.lkkPale,x,28.08,-43.5);
+  }
+  for(const x of [20.71,24.98]) {
+    box(THREE,spine,.12,.1,6.84,mats.mullion,x,28.13,-43.48,false);
+    for(const z of [-46,-43,-40]) box(THREE,spine,.34,.08,1.13,mats.tileWhite,x,28.02,z,false);
+  }
+  cyl(THREE,spine,1.71,1.71,26.7,tile,19.47,41.55,-47.54,24);
+  for(let j=0;j<7;j++) cyl(THREE,spine,1.735,1.735,1.69,mats.tileGrey,19.47,30.53+3.66*j,-47.54,24);
+  for(const x of [21.23,28.16]) {
+    box(THREE,spine,.42,2.99,.56,tile,x,26.79,-47.25);
+    cyl(THREE,spine,.32,.32,.047,mats.vermilion,x,26.84,-47.58,20).rotation.x=Math.PI/2;
+    box(THREE,spine,.55,.11,.034,tile,x,26.84,-47.62,false);
+  }
+}
+
+function buildTeachingRow(THREE, mats, getGroundY) {
+  const row=new THREE.Group();
+  row.name='chung-chi-teaching-row';
+  const base=23.35;
+  const blocks=[
+    { ...SINO, join:[0], branch:[6,14], east:7, blank:[17,19], wing:-41.42,
+      doors:{}, ribs:[-52.55,-46.8,-35.7,-29.65,-25.7] },
+    { ...CHEN, join:[5,24], branch:[12,19], east:13, blank:[0,4], wing:0,
+      doors:{2:[-9.05,32.25,5.45],13:[2.98,24.4,3.56]}, ribs:[-16.1,-12,-6.1,5.9,10.9,15.7] },
+    { ...WONG, join:[21], branch:[5,15], east:7, blank:[0], wing:40.96,
+      doors:{2:[0,30.98,4.9]}, ribs:[24.6,29.4,35.3,46.4,52.15] },
+  ];
+  for(const site of blocks) {
+    const hall=seatSurveyMass(THREE,getGroundY,site.roofSurvey,2);
+    hall.name=site.id;
+    hall.position.y=(base+COURT_DATUM-DATUM_M)*SCALE;
+    const {ground,local}=hall.userData;
+    addSurveySkirt(THREE,hall,mats,local,{...ground,maxY:hall.position.y},1);
+    const [start,end]=site.branch;
+    const inset=local.filter((_,i)=>i<=start || i>=end);
+    // The projecting wings finish one floor below the spine. Keep the
+    // complete horizontal footprint and the internal party walls intact.
+    function mass(outline,lo,hi,mat,suffix) {
+      const mesh=extrudeLocal(THREE,outline,(hi-lo)*SCALE,mat);
+      mesh.position.y=(lo-base)*SCALE;
+      if(suffix) mesh.name=site.id+suffix;
+      hall.add(mesh);
+    }
+    if(site.id===SINO.id) {
+      const at=(x,s)=>{
+        const [a,b]=surveyToScene(284+.8660254*x+.5*s,2213.5-.5*x+.8660254*s);
+        return [a-hall.position.x,b-hall.position.z];
+      };
+      const parking=[...local.slice(0,9),at(28,-47.2),at(28,-39.5),at(19,-39.5),
+        at(19,-48.8),...local.slice(12)];
+      mass(parking,base,28.2,mats.tileWhite);
+      mass(local,28.2,54.29,mats.tileWhite);
+    } else mass(local,base,54.29,mats.tileWhite);
+    mass(local,54.29,54.55,mats.slate,'-wing-roof');
+    mass(inset,54.55,57.69,mats.tileWhite);
+    mass(inset,57.69,57.95,mats.slate,'-roof');
+    for(const [i,[x,z]] of local.entries()) {
+      if(site.join.includes(i) || site.blank.includes(i)) continue;
+      const [u,v]=local[(i+1)%local.length];
+      const span=Math.hypot(u-x,v-z)/SCALE;
+      if(span<2.35) continue;
+      const face=new THREE.Group();
+      face.scale.setScalar(SCALE);
+      face.position.set((x+u)/2,-base*SCALE,(z+v)/2);
+      face.rotation.y=Math.atan2(z-v,u-x);
+      hall.add(face);
+      const west=(site.id===SINO.id ? i===16 : i===2);
+      teachingFacade(THREE,face,mats,span,west && site.id,i>=start && i<end,site.doors[i],i===site.east);
+    }
     row.add(hall);
+  }
+  const spine=new THREE.Group(), [x,z]=surveyToScene(284,2213.5);
+  spine.position.set(x,(COURT_DATUM-DATUM_M)*SCALE,z);
+  spine.scale.setScalar(SCALE);
+  spine.rotation.y=Math.PI/6;
+  row.add(spine);
+  sinoParking(THREE,spine,mats);
+  for(const site of blocks) {
+    teachingRoof(THREE,spine,mats,site.ribs);
+    box(THREE,spine,6.75,.28,10.69,mats.tileGrey,29.55,54.69,site.wing);
+    box(THREE,spine,3.62,.37,6.95,mats.metal,23.84,54.74,site.wing);
+    box(THREE,spine,3.25,3.55,5.62,mats.lkkPale,19.54,56.32,site.wing-4.02);
+  }
+  for(const [s,site,zh] of [[-20.7,SINO,'信和樓'],[20.35,WONG,'王福元樓']]) {
+    teachingBay(THREE,spine,mats,s,site,zh);
+    box(THREE,spine,9.46,6.07,8.8,mats.lkkPale,3.45,60.985,s);
+    box(THREE,spine,9.4,4.24,7.68,mats.tileGrey,12.86,60.07,s);
+    box(THREE,spine,6.7,4.19,6.3,mats.lkkPale,16.87,60.045,s);
+    box(THREE,spine,4.28,.49,3.46,mats.slate,4.07,64.26,s);
   }
   return row;
 }
@@ -1343,18 +1547,26 @@ function buildLiKoonChun(THREE, mats, getGroundY) {
   const hall = seatSurveyMass(THREE, getGroundY, site.roofSurvey, 1);
   hall.name = site.id;
   const { ground, local } = hall.userData;
-  const h = site.h * SCALE;
-  const soffit = 5.4 * SCALE;
-  const drop = ground.maxY - ground.minY + 0.8;
+  // CEDD 7-NE-22C places the hall at 44.5 mPD over a 32 m lane.
+  // The underside is inferred from Li Wai Chun's gallery level. Anchoring
+  // it to the uphill terrain maximum floated the supports above the road.
+  hall.position.y = (39.7 + COURT_DATUM - DATUM_M) * SCALE;
+  const h = (44.5 - 39.7) * SCALE;
+  const soffit = -.35 * SCALE;
+  const drop = Math.max(hall.position.y-ground.minY, 8*SCALE) + .8;
   const base = site.base.map(([e, s]) => [(e - ground.east) * SCALE, (s - ground.south) * SCALE]);
   const wing = extrudeLocal(THREE, base, drop + soffit, mats.tileGrey);
   wing.position.y = -drop;
   hall.add(wing);
 
-  // Columns sit along the outer edge, leaving the centre of the bay open.
-  for (const [e, s] of [[268.8, 2191.6], [271.2, 2195.7], [273.5, 2199.8], [275.8, 2203.7]]) {
+  // Keep the columns by the kerb, out of the centre of the east
+  // pavement under the hall. Same lane frame as teaching-walk.js.
+  const a = -2.91;
+  for (const b of [-26.57, -21.81, -17.11, -12.59]) {
+    const e = 284 + .8660254*a + .5*b;
+    const s = 2213.5 - .5*a + .8660254*b;
     box(THREE, hall, 0.26, drop + soffit, 0.26, mats.concrete,
-      (e - ground.east) * SCALE, (soffit - drop) / 2, (s - ground.south) * SCALE);
+      (e - ground.east) * SCALE, (soffit - drop) / 2, (s - ground.south) * SCALE).rotation.y = Math.PI / 6;
   }
   const upper = extrudeLocal(THREE, local, h - soffit - 0.16, mats.cream);
   upper.position.y = soffit;
@@ -1376,6 +1588,10 @@ function buildLiKoonChun(THREE, mats, getGroundY) {
       box(THREE, face, span / 7.6, 1.26, 0.09, mats.glassDark, span * ((j + 0.5) / 6 - 0.5), 1.45, 0.04);
     }
     box(THREE, face, span, 0.16, 0.18, mats.maroon, 0, 0.27, 0.07);
+    box(THREE, face, span, .1, .24, mats.tileWhite, 0, 2.17, .09);
+    for (let j=0;j<6;j++) {
+      box(THREE,face,.04,1.26,.09,mats.mullion,span*((j+.5)/6-.5),1.45,.09,false);
+    }
   }
   return hall;
 }
@@ -1503,33 +1719,178 @@ function dividedWindows(THREE, face, mats, width, y, height, count, x=0, glassMa
   box(THREE,face,width+.08,.08,.18,mats.coping,x,y-height/2,.08,false);
 }
 
+// CUHK directory photo 47 looks into the return between the two wings.
+// The uphill block has two open galleries. The downhill wing exposes a
+// third row of windows and the covered stair along the signed gable.
 function buildLiWaiChun(THREE, mats, getGroundY) {
-  // Low concrete frame and green corridor screens. The uphill ends
-  // intersect the natural slope, leaving fewer exposed levels there.
-  const site = { ...LI, baseM:39.7 };
-  return buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face,span,h,i) => {
-    const gallery = i===0 || i===8;
-    const bays = Math.max(1,Math.round(span/2.25));
-    const pitch=h/site.floors;
-    for (let j=0;j<site.floors;j++) {
-      const y=(j+.55)*pitch;
-      if (i===1 || i===6) {
-        box(THREE,face,span,.18,.09,mats.tileBlue,0,y,.05);
-      } else {
-        dividedWindows(THREE,face,mats,span-.25,y,pitch*.66,bays*2);
-        box(THREE,face,span,.13,.29,mats.tileWhite,0,y+.7,.12);
-        if (gallery && j>0) {
-          box(THREE,face,span-.3,.41,.06,mats.greenRail,0,j*pitch+.31,.19);
-          box(THREE,face,span-.3,.05,.1,mats.metal,0,j*pitch+.56,.19);
+  const hall = seatSurveyMass(THREE, getGroundY, LI.roofSurvey, 1);
+  hall.name = LI.id;
+  const { ground, local } = hall.userData;
+  const floor = (39.7 + COURT_DATUM - DATUM_M) * SCALE;
+  hall.position.y = floor;
+  const pitch = 3.7 * SCALE;
+  const eave = pitch * 2;
+  const gallery = 2.15 * SCALE;
+  const stairWidth = 1.5 * SCALE;
+  const inset = (a,b,t) => a.map((x,i)=>lerp(x,b[i],t));
+  const body = local.slice();
+  // Recess the classroom wall behind the posts, keeping the surveyed
+  // footprint at the outer roof edge. Continue the end walls to meet it.
+  function retreat(a,b,d) {
+    return inset(a,b,d/Math.hypot(a[0]-b[0],a[1]-b[1]));
+  }
+  body[0] = retreat(local[0],local[8],-gallery);
+  body[1] = retreat(local[1],local[2], gallery);
+  const footing = new THREE.Group();
+  footing.position.y = -pitch;
+  hall.add(footing);
+  addSurveySkirt(THREE,footing,mats,body,{...ground,maxY:floor-pitch},1);
+  const walls = extrudeLocal(THREE,body,eave+pitch,mats.tileWhite);
+  walls.position.y = -pitch;
+  hall.add(walls);
+
+  // The CEDD surface profiles peak about 3 m back from each east
+  // eave, at 47.9 and 48.1 mPD. Split the two shallow pitches on the
+  // ridges instead of stretching a single plane across the offset.
+  const roof = new THREE.Group();
+  roof.name = LI.id + '-roof';
+  hall.add(roof);
+  function pitchedWing(front, end, back, start, rear, rise) {
+    const a = inset(front,start,.26), b = inset(end,back,.26);
+    function slope(points) {
+      const slab = extrudeLocal(THREE,points,.16,mats.tileGrey);
+      slab.position.y = eave;
+      const vertex = slab.geometry.attributes.position;
+      for (let i=0;i<vertex.count;i++) {
+        if (vertex.getY(i)<.01) continue;
+        const ridge = [a,b].some(([x,z])=>Math.hypot(x-vertex.getX(i),z-vertex.getZ(i))<.001);
+        vertex.setY(i,ridge ? rise*SCALE : .16);
+      }
+      slab.geometry.computeVertexNormals();
+      roof.add(slab);
+    }
+    slope([front,end,b,a]);
+    slope([a,b,back,...rear,start]);
+  }
+  pitchedWing(local[0],local[1],local[2],local[3],[local[4]],.8);
+  pitchedWing(local[8],local[7],local[6],local[4],[local[5]],1);
+
+  // Local x follows each survey edge, z points outside.
+  function edge(i) {
+    const [x,z]=local[i], [u,v]=local[(i+1)%local.length];
+    const wall = new THREE.Group();
+    wall.position.set(x,0,z);
+    wall.rotation.y = Math.atan2(z-v,u-x);
+    hall.add(wall);
+    return [wall,Math.hypot(u-x,v-z)];
+  }
+  const [front,width] = edge(0);
+  for (const y of [0,pitch,eave]) {
+    box(THREE,front,width,.18,gallery+.04,mats.tileWhite,width/2,y-.09,-gallery/2);
+  }
+  // Measure along the gallery from corner 0. Li Koon Chun Hall meets it
+  // from 23.32 to 40.31 m. Keep this party wall clear on both levels.
+  function colonnade(start,end,bays) {
+    const step=(end-start)/bays;
+    for (let i=0;i<=bays;i++) {
+      box(THREE,front,.15,eave,.17,mats.tileWhite,start+i*step,eave/2,-.085);
+    }
+    for (let i=0;i<bays;i++) {
+      const x=start+step*(i+.5);
+      for (const y of [0,pitch]) {
+        const door = i%3===1;
+        // The covered stair enters through the first half-bay. The
+        // glass guard continues across the full upper gallery.
+        const gap = !start && !i && !y ? step/2 : 0;
+        box(THREE,front,step-.14-gap,.44,.04,mats.greenRail,x+gap/2,y+.26,-.08,false);
+        box(THREE,front,step-.14-gap,.045,.05,mats.metal,x+gap/2,y+.56,-.08,false);
+        box(THREE,front,.04,.56,.06,mats.metal,x,y+.28,-.08,false);
+        const w=door ? 1.08 : step-.38;
+        box(THREE,front,w,door ? 1.37 : .72,.055,mats.glassDark,x,y+(door ? .69 : 1.06),-gallery+.034,false);
+        box(THREE,front,w,.055,.07,mats.mullion,x,y+1.2,-gallery+.07,false);
+        box(THREE,front,.05,door ? 1.2 : .53,.07,mats.mullion,x,y+(door ? .6 : .96),-gallery+.07,false);
+        if (door) {
+          for (const s of [-1,1]) {
+            box(THREE,front,.035,.22,.07,mats.metal,x+s*.075,y+.56,-gallery+.09,false);
+          }
+        } else if (i%3===2) {
+          box(THREE,front,1.14,.6,.06,mats.greenRail,x,y+.9,-gallery+.15,false);
+          for (const s of [-1,0,1]) {
+            box(THREE,front,.24,.36,.02,s===0?mats.sand:mats.tileWhite,x+s*.34,y+.9+s*.03,-gallery+.19,false);
+          }
         }
       }
     }
-    for (let k=0;k<=bays;k++) {
-      const x=(span-.18)*(k/bays-.5);
-      if (i===0 && Math.abs(x+12.1)<.72) continue; // Li Wai Chun entry landing
-      box(THREE,face,.17,h,.32,mats.coping,x,h/2,.12);
+  }
+  colonnade(0,23.32*SCALE,7);
+  colonnade(40.31*SCALE,width,8);
+
+  for (const i of [2,4,7]) {
+    const [face,span]=edge(i);
+    const bays=Math.round(span/(3.6*SCALE)), step=span/bays;
+    const low=i===7 ? -pitch : 0;
+    for (let j=0;j<=bays;j++) {
+      box(THREE,face,.18,eave-low,.23,mats.tileGrey,.09+j*(span-.18)/bays,(low+eave)/2,.09);
     }
-  });
+    for (let j=0;j<bays;j++) {
+      const x=(j+.5)*step;
+      for (let y=low;y<eave;y+=pitch) {
+        dividedWindows(THREE,face,mats,step-.5,y+1.09,1,3,x,mats.glassDark);
+        box(THREE,face,step-.2,.29,.07,mats.cream,x,y+.41,.04,false);
+      }
+      if (i!==7) continue;
+      // A line of condensers is bracketed below the lowest windows.
+      box(THREE,face,.71,.47,.35,mats.concrete,x,low+.33,.27);
+      box(THREE,face,.56,.35,.03,mats.slate,x,low+.33,.46,false);
+      for (const offset of [-.1,0,.1]) {
+        box(THREE,face,.56,.026,.04,mats.tileGrey,x,low+.33+offset,.48,false);
+      }
+    }
+  }
+  const [gable,span]=edge(8);
+  box(THREE,gable,span,.19,.04,mats.tileGrey,span/2,1.76,.04,false);
+  teachingSign(THREE,gable,LI.name,'李慧珍樓',2.38,span*.46,2.49,.05,.57,false);
+  // Visible flight to the lower return. Treads and rail heights are
+  // estimated from photo 47. There is no stair through the retaining wall.
+  const x0=1.14, run=span-x0, drop=2.55*SCALE, depth=stairWidth;
+  const length=Math.hypot(run,drop), angle=Math.atan2(drop,run);
+  // Support the lower landing on the bank rather than floating it at
+  // the nominal level of the three-storey wing.
+  box(THREE,gable,x0-.25,1.5,depth,mats.concrete,(x0+.25)/2,-drop-.75,depth/2);
+  const steps=15;
+  for (let i=0;i<steps;i++) {
+    const height=1.5+drop*(i+1)/steps;
+    box(THREE,gable,run/steps,height,depth,mats.tileGrey,x0+run*(i+.5)/steps,
+      -drop-1.5+height/2,depth/2);
+    box(THREE,gable,run/steps+.007,.04,depth,mats.slate,x0+run*(i+.5)/steps,
+      -drop*(1-(i+1)/steps),depth/2);
+  }
+  for (const [y,h,d,z,m] of [
+    [-.14,.16,.07,depth-.01,mats.tileWhite],[1.45,.15,depth,depth/2,mats.tileWhite],
+    [.26,.42,.04,depth-.04,mats.greenRail],[.58,.05,.06,depth-.04,mats.metal],
+  ]) {
+    if (y>0) box(THREE,gable,x0-.25,h,d,m,(x0+.25)/2,y-drop,z);
+    box(THREE,gable,length,h,d,m,x0+run/2,y-drop/2,z).rotation.z=angle;
+  }
+  for (let i=0;i<=4;i++) {
+    box(THREE,gable,.045,.59,.07,mats.metal,x0+run*i/4,.29-drop*(1-i/4),depth-.04);
+  }
+  for (const z of [.1,depth-.04]) {
+    box(THREE,gable,.07,1.54,.07,mats.metal,.28,.71-drop,z);
+  }
+  box(THREE,gable,.05,.49,depth,mats.greenRail,.27,.24-drop,depth/2);
+  // Low clipped planting follows the slope outside the rail and turns
+  // along the upper gallery. Sample the bank separately at each shrub.
+  function border(face,start,end,z) {
+    for (let x=start;x<end;x+=.49) {
+      const p=face.localToWorld(new THREE.Vector3(x,0,z));
+      const y=getGroundY(p.x,p.z)-floor;
+      addShrub(THREE,face,mats,x,y-.035,z,.92+.1*Math.cos(x*4));
+    }
+  }
+  border(gable,x0,span,depth+.39);
+  border(front,1.6,9,.44);
+  return hall;
 }
 
 function buildOrchidLodge(THREE, mats, getGroundY) {
@@ -1588,39 +1949,8 @@ function academicRoof(THREE, hall, mats, site) {
   return hall;
 }
 
-function buildHuiYeungShing(THREE, mats, getGroundY) {
-  const site = { ...HUI, baseM:36.3 };
-  const tile = mat(THREE,0xcdb8b3);
-  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.tileWhite, (face,span,h,i) => {
-    const bays=Math.max(1,Math.round(span/2.4));
-    const pitch=h/site.floors;
-    const atrium=i===11;
-    box(THREE,face,span,pitch*3,.09,tile,0,pitch*1.5,.045);
-    if (span<3.4) return;
-    for (let j=0;j<site.floors;j++) {
-      const y=(j+.54)*pitch;
-      if (atrium && (j===1 || j===2)) continue;
-      if (j<3) {
-        for (let k=0;k<bays;k++) {
-          dividedWindows(THREE,face,mats,span/bays*.58,y,1.08,2,span*((k+.5)/bays-.5));
-        }
-      } else {
-        dividedWindows(THREE,face,mats,span-.4,y,1.04,bays*2);
-        box(THREE,face,span-.23,.125,.32,mats.coping,0,y+.69,.15);
-        box(THREE,face,span-.24,.095,.12,mats.pinkBand,0,y-.44,.18);
-      }
-    }
-    if (!atrium) return;
-    // The entrance tucked below the low projection faces the uphill walk.
-    const x=span*.12;
-    box(THREE,face,5.1,2.45,.11,mats.glassDark,x,4.05,.12);
-    box(THREE,face,6.1,1.74,.94,tile,x,6.16,.46);
-    for (let j=-1;j<=1;j++) {
-      box(THREE,face,.95,.98,.1,mats.glassDark,x+j*1.26,6.16,.95);
-      box(THREE,face,.065,1,.1,mats.mullion,x+j*1.26,6.16,1.01);
-    }
-  });
-  return academicRoof(THREE,hall,mats,site);
+function buildHuiYeungShing(THREE, mats) {
+  return buildHui(THREE,mats,HUI,teachingSign);
 }
 
 function buildLeungKauKui(THREE, mats, getGroundY) {
@@ -1913,7 +2243,7 @@ function buildChungChiAdminGrounds(THREE, mats, getGroundY) {
   ]);
 
   const [rx, rz] = surveyToScene(357.8, 2298.1);
-  const ry = getGroundY(rx, rz) + 1.440;
+  const ry = (28.02 + COURT_DATUM - DATUM_M) * SCALE + .026;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.70, 0.92, 72), mats.roadPaint);
   ring.rotation.x = -Math.PI / 2;
   ring.position.set(rx, ry, rz);
@@ -2205,6 +2535,8 @@ export function createChungChiAcademicLandmarks(THREE, helpers = {}) {
   root.add(buildMoore(THREE, mats, MOORE));
   root.add(buildAcademicCore(THREE, mats, getGroundY));
   addLake(THREE,root,getGroundY);
+  addTeachingCourts(THREE,root);
+  addTeachingWalk(THREE,root);
   addMooreCourt(THREE,root);
   root.add(buildChapel(THREE));
   root.userData.exclusions = CHUNG_CHI_ACADEMIC_EXCLUSIONS;

@@ -39,6 +39,10 @@ for (const [a,b,name] of [[758,757,''],[757,4528,''],[757,4531,'Steps'],[4531,10
 }
 // Public approaches must join the network, not just pass close to it.
 for (const route of [
+  [2948,4539,4540,graph.access['place-48']],
+  [4039,4270,4542,graph.access['place-48-west']],
+  [graph.access['place-51'],3814,3815,4041,3816,graph.access['place-49']],
+  [4037,graph.access['place-47']],
   [graph.access['place-22'],3349],
   [graph.access['place-33-exit-d'],757,758,759],
   [757,4531,1056,1057,1058,1059,525],
@@ -241,7 +245,14 @@ assert.deepEqual(upper.nodes, [1845,4253,4254]);
 assert.equal(upper.sill, undefined);
 assert.equal(graph.access['place-39'], upper.nodes.at(-1));
 stops.add(upper.nodes.at(-1));
-assert.equal(stops.size, 140);
+// Hui Yeung Shing and the lane below Li Wai Chun replace the former
+// generic sills. Check their custom routes and the two new court stairs.
+for (const key of ['place-47','place-48','place-48-west','place-49','place-51']) {
+  const end=graph.access[key], link=paths.links.find(l=>l.id===key);
+  assert(link.approach && end===link.nodes.at(-1) && !stops.has(end),key);
+  stops.add(end);
+}
+assert.equal(stops.size, 143);
 // Lo Kwee Seong Pavilion shares the East Wing approach on University Mall.
 assert.equal(graph.access['place-10'], graph.access['place-141']);
 assert(stops.has(graph.access['place-10']));
@@ -651,6 +662,29 @@ const chungChi = createChungChiAcademicLandmarks(THREE, {
     }
   }
   console.log('PASS Moore and Pommerenke entrance levels, bridge, stairs and plaza');
+}
+// Fitted entrances and stairs on the two sides of Chung Chi Road.
+{
+  const site=createSurfaces(()=>-Infinity);
+  indexLandings(chungChi,site);
+  const level=i=>site.height(...surveyToScene(...graph.nodes[i]))/.55+12-10.25;
+  for (const [key,h] of [['48',26.25],['48-west',30.98],['49',28.6],['51',28.6],
+    ['50',24.4],['50-west',31.91],['51-north',25.30]]) {
+    assert(Math.abs(level(graph.access['place-'+key])-h)<.07,'Chung Chi door '+key);
+  }
+  for (const [a,b,rises] of [[3814,4545,28],[3816,4544,27],[4327,4328,27]]) {
+    const [e,s]=graph.nodes[a], [x,z]=graph.nodes[b];
+    let last=level(a), count=0;
+    for(let i=1;i<=850;i++) {
+      const pos=surveyToScene(e+(x-e)*i/850,s+(z-s)*i/850);
+      const h=site.height(...pos)/.55+12-10.25;
+      assert(Math.abs(h-last)<.205,'Broken stair at '+[a,b,i,h,last]);
+      if(h-last>.07) count++;
+      last=h;
+    }
+    assert.equal(count,rises,'Modelled risers '+a+' to '+b);
+  }
+  console.log('PASS Chung Chi courtyard flights, service lane and entrance levels');
 }
 // Sample the rendered deck triangles. A shoreline polygon can be correct
 // while an independent, simplified graph still puts a bend in open water.
