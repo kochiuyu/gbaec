@@ -126,29 +126,25 @@ function paintGridFloor(THREE, face, erb, span, y, pitch, kind, pane, skipCenter
 }
 
 function paintSouthRecess(THREE, face, erb, span, y0, y1) {
-  // Deep multi-storey opening in the middle/lower centre bay. The back wall
-  // stays dark and set in; floor plates sit inside the opening so the void
-  // reads as depth rather than a shallow white grille.
+  // One deep void in the middle of the south centre bay. Floor plates stay
+  // inside the opening so the recess reads as depth, not as shelves.
   const pierW = 0.72;
   const bay = (span - pierW * 4) / 3;
   const openH = y1 - y0;
   const openY = (y0 + y1) / 2;
-  const depth = 1.7;
-  // Shell stays solid, so the dark back sits just proud of the wall and the
-  // cheeks, soffit and floor plates project forward to make the depth readable.
-  box(THREE, face, bay - 0.1, openH - 0.06, 0.08, erb.interior, 0, openY, 0.08, false);
-  box(THREE, face, bay - 0.62, openH - 0.42, 0.05, erb.recess, 0, openY + 0.04, 0.22, false);
-  box(THREE, face, 0.3, openH + 0.1, depth, erb.pierDeep, -(bay - 0.02) / 2, openY, depth / 2 + 0.02);
-  box(THREE, face, 0.3, openH + 0.1, depth, erb.pierDeep, (bay - 0.02) / 2, openY, depth / 2 + 0.02);
-  box(THREE, face, bay + 0.22, 0.2, depth + 0.1, erb.spandrelLite, 0, y1 + 0.02, depth / 2 + 0.02);
-  box(THREE, face, bay + 0.22, 0.16, depth + 0.1, erb.spandrelLite, 0, y0 - 0.02, depth / 2 + 0.02);
+  const depth = 1.85;
+  box(THREE, face, bay - 0.08, openH - 0.04, 0.1, erb.interior, 0, openY, 0.06, false);
+  box(THREE, face, bay - 0.7, openH - 0.5, 0.06, erb.recess, 0, openY, 0.16, false);
+  box(THREE, face, 0.28, openH + 0.08, depth, erb.pierDeep, -(bay - 0.04) / 2, openY, depth / 2);
+  box(THREE, face, 0.28, openH + 0.08, depth, erb.pierDeep, (bay - 0.04) / 2, openY, depth / 2);
+  box(THREE, face, bay + 0.16, 0.16, depth, erb.pierDeep, 0, y1 - 0.02, depth / 2);
+  box(THREE, face, bay + 0.16, 0.14, depth, erb.pierDeep, 0, y0 + 0.02, depth / 2);
   const floors = 3;
   for (let i = 1; i < floors; i++) {
     const fy = y0 + openH * i / floors;
-    box(THREE, face, bay - 0.78, 0.08, 0.9, erb.panel, 0, fy, 0.58);
-    box(THREE, face, bay - 0.95, 0.34, 0.05, erb.tealDeep, 0, fy + 0.28, 0.28, false);
+    box(THREE, face, bay - 0.82, 0.06, 1.05, erb.interior, 0, fy, 0.62);
+    box(THREE, face, bay - 0.9, 0.025, 1.05, erb.spandrel, 0, fy + 0.04, 0.62, false);
   }
-  box(THREE, face, bay - 0.95, 0.4, 0.05, erb.tealDeep, 0, y0 + 0.36, 0.24, false);
 }
 
 function paintMongSign(ctx, canvas, kind) {
@@ -159,12 +155,14 @@ function paintMongSign(ctx, canvas, kind) {
   ctx.textBaseline = 'middle';
   const face = '"WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif';
   if (kind === 'core') {
+    // WenQuanYi Micro Hei contains these characters. Normal weight keeps the
+    // strokes separate; bold synthesis was closing the counters.
     ctx.fillStyle = '#10181c';
-    ctx.font = `700 150px ${face}`;
-    [...'蒙民偉工程學大樓'].forEach((ch, i) => ctx.fillText(ch, 156, 86 + i * 142));
-    ctx.font = `700 86px ${face}`;
+    ctx.font = `400 148px "WenQuanYi Micro Hei"`;
+    [...'蒙民偉工程學大樓'].forEach((ch, i) => ctx.fillText(ch, 168, 108 + i * 168));
+    ctx.font = `600 72px "WenQuanYi Micro Hei", sans-serif`;
     ['William', 'M.W. Mong', 'Engineering', 'Building'].forEach((line, i) => {
-      ctx.fillText(line, 620, 300 + i * 150);
+      ctx.fillText(line, 680, 390 + i * 168);
     });
   } else {
     ctx.fillStyle = '#10181c';
@@ -180,12 +178,17 @@ function mongSignMaterial(THREE, kind) {
     return mat(THREE, 0xf7f8f9, { roughness: 0.58 });
   }
   const canvas = document.createElement('canvas');
-  canvas.width = kind === 'core' ? 980 : 1600;
-  canvas.height = kind === 'core' ? 1220 : 300;
+  canvas.width = kind === 'core' ? 1100 : 1600;
+  canvas.height = kind === 'core' ? 1550 : 300;
   const ctx = canvas.getContext('2d');
   paintMongSign(ctx, canvas, kind);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = kind !== 'core';
+  if (kind === 'core') {
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+  }
   tex.needsUpdate = true;
   const material = new THREE.MeshBasicMaterial({
     map: tex,
@@ -197,11 +200,10 @@ function mongSignMaterial(THREE, kind) {
   };
   if (document.fonts?.load) {
     Promise.all([
-      document.fonts.load('700 132px "WenQuanYi Micro Hei"'),
-      document.fonts.load('700 62px "WenQuanYi Micro Hei"'),
-      document.fonts.load('700 92px "WenQuanYi Micro Hei"'),
-      document.fonts.load('700 118px "WenQuanYi Micro Hei"'),
-      document.fonts.load('700 58px "WenQuanYi Micro Hei"'),
+      document.fonts.load('400 148px "WenQuanYi Micro Hei"'),
+      document.fonts.load('600 72px "WenQuanYi Micro Hei"'),
+      document.fonts.load('700 124px "WenQuanYi Micro Hei"'),
+      document.fonts.load('700 72px "WenQuanYi Micro Hei"'),
     ]).then(redraw).catch(() => {});
   }
   return material;
@@ -236,10 +238,10 @@ function addWestCore(THREE, hall, erb, x, z, width, depth, height, extra, signed
   if (signed) {
     const westMat = mongSignMaterial(THREE, 'core');
     westMat.side = THREE.DoubleSide;
-    const southSign = new THREE.Mesh(new THREE.PlaneGeometry(4.15, 5.55), westMat);
+    const southSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 6.2), westMat);
     // The southwest review camera looks at the south face of this tower.
     // Keep the plaque centered on that solid white wall, clear of both returns.
-    southSign.position.set(0.02, top - 3.55, d / 2 + 0.07);
+    southSign.position.set(0.02, top - 3.85, d / 2 + 0.07);
     southSign.castShadow = false;
     southSign.userData.noBatch = true;
     core.add(southSign);
@@ -271,10 +273,10 @@ function mongFacade(THREE, face, erb, mats, span, height, i, landing, site, alon
     const entry = entrance && k === 2;
     const open = bridge || entry;
 
-    if (south && k >= 3 && k <= 5) {
+    if (south && k >= 6 && k <= 8) {
       paintGridFloor(THREE, face, erb, span, y, pitch, 'south', pane, true);
-      if (k === 3) {
-        const y1 = mongFloorY(6, landing, height, below, floors, lower);
+      if (k === 6) {
+        const y1 = mongFloorY(9, landing, height, below, floors, lower);
         paintSouthRecess(THREE, face, erb, span, y, y1);
       }
       continue;
