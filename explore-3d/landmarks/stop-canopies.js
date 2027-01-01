@@ -13,16 +13,21 @@ const piazza = [
 ];
 
 // The folded roof follows the path between the stair and station entrance.
-// The coach drop-off sits on the open side of the square.
+// Keep the western columns outside the turn onto LandsD link 150008576.
 const stationWalk = [
   [553.9,2346.2, 559.1,2349.1],
-  [551.8,2349.9, 557.1,2352.8],
-  [549.7,2353.7, 555,2356.3],
-  [548.8,2358.8, 554.7,2358.1],
-  [549.7,2363, 555.5,2361.7],
-  [550.7,2367.2, 556.6,2365.8],
-  [551.9,2371.4, 557.7,2370],
+  [550.55,2349.9, 557.1,2352.8],
+  [548.8,2353.7, 555,2356.3],
+  [548.15,2358.8, 554.7,2358.1],
+  [548.75,2363, 555.5,2361.7],
+  [549.25,2367.2, 556.6,2365.8],
+  [549.55,2371.4, 557.7,2370],
 ];
+
+// The station uses a local datum. Match the visible west forecourt
+// (y=.10) and carry it past both edges of the rectangular base slab.
+// LandsD links 150008604 and 150008576 meet at grade at the zebra.
+const plazaY = .125;
 
 // Match the glazed projections on the south face of the YIA west wing.
 // The door and its step-free approach pass between the middle supports.
@@ -72,6 +77,7 @@ export function addStopCanopies(THREE, root, surfaces) {
       const front = point(e,s), rear = point(u,v);
       const edge = r === undefined ? front : point(r,t);
       if (raised) front.y = rear.y = edge.y;
+      if (rows === stationWalk) front.y = rear.y = plazaY;
       if (rows === yasumoto) front.y = rear.y = edge.y = (10.4-12)*.55+.012;
       return {front,rear,edge};
     });
@@ -84,7 +90,7 @@ export function addStopCanopies(THREE, root, surfaces) {
       beam(group,a,b,.065);
       // Cantilever over the boarding edge. The station walkway has
       // paired columns flanking the central pedestrian route.
-      for (const t of raised ? [.88] : rows === stationWalk ? [.09,.91] : [.13]) {
+      for (const t of raised ? [.88] : rows === stationWalk ? [.035,.91] : [.13]) {
         const foot = r.front.clone().lerp(r.rear,t);
         const post = box(THREE,group,.107,top-foot.y+.08,.107,steel,
           foot.x,(foot.y+top)/2-.04,foot.z);
@@ -138,22 +144,48 @@ export function addStopCanopies(THREE, root, surfaces) {
       }
     }
     if (raised) {
-      // Continue down to the open drop-off, eliminating the old end wall
-      // between the departure shelter and the station-side covered walk.
+      // The queue meets the drop-off on a filled apron. Sampling the
+      // hillside beneath the station here left a trench below the
+      // covered walk and an impassable step at the edge of the slab.
       let {edge,rear} = ribs.at(-1);
       for (const [e,s,u,v] of [
         [530,2356.4,531,2364.4], [534,2354.4,535,2362.8],
         [538,2352.5,539,2361.2], [542,2350.5,543,2360],
-        [546,2348.9,546,2359.3], [549.7,2353.7,548.8,2358.8],
+        [546,2348.9,546,2359.3],
       ]) {
         const a = point(e,s), b = point(u,v);
-        // Flatten the upper part transversely to meet the tall kerb.
-        b.y = Math.max(b.y, a.y - .07*(e-526));
+        a.y = b.y = Math.max(plazaY, a.y);
         quad(floor,edge,a,b,rear);
         quad(walls,rear,b,toe(b),toe(rear));
         edge = a;
         rear = b;
       }
+      // Fan the last strip out to the crossing and share the exact
+      // folded canopy edge. Leave the through aisle and kerb open.
+      const at = (e,s) => point(e,s).setY(plazaY);
+      const [north,turn,mid,south] = stationWalk.map(([e,s])=>at(e,s));
+      const bend = at(549,2346.45), kerb = at(551.6,2343.45).setY(.03);
+      const corner = at(555.35,2345.85), east = at(...stationWalk[0].slice(2));
+      quad(floor,edge,mid,south,rear);
+      quad(floor,edge,bend,turn,mid);
+      quad(floor,bend,kerb,north,turn);
+      floor.push(kerb,corner,north,corner,east,north);
+      quad(walls,rear,south,toe(south),toe(rear));
+      quad(walls,corner,east,toe(east),toe(corner));
+
+      // The north pavement (545777839) comes up from the roundabout.
+      // Join its two sides to the same landing as the zebra, instead
+      // of ending the walk below the station's retaining face.
+      const start = point(575.4,2314.5);
+      const left = point(574.42,2313.82).setY(start.y);
+      const right = point(576.38,2315.18).setY(start.y);
+      quad(floor,left,right,corner,kerb);
+      quad(walls,left,kerb,toe(kerb),toe(left));
+      quad(walls,corner,right,toe(right),toe(corner));
+    }
+    if (rows === stationWalk) {
+      const {front,rear}=ribs.at(-1);
+      quad(floor,front,rear,point(557.8,2374.5),point(549.7,2375));
     }
     // Only the paved deck participates in height queries. Posts and
     // retaining faces are picked up by the normal Ground view wall test.

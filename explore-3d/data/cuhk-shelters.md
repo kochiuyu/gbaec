@@ -68,6 +68,12 @@ The [Campus Development Office photograph](https://www.cdo.cuhk.edu.hk/wp-conten
 
 The 17 January 2025 Esri World Imagery tiles for [Academic Building](https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/19/228630/428470) and [Area 39](https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/19/228613/428466) provide context. Trees and building shadows limit the views of the kerbs, and both images predate the works.
 
+## Station Piazza transfer
+
+[Ground view at Station Piazza](https://kochiuyu.github.io/gbaec/explore-3d/?view=station-piazza) starts between the shuttle shelter and the covered station approach. The [Lands Department pedestrian network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0/query?geometry=839590,830450,839720,830570&geometryType=esriGeometryEnvelope&outFields=*&returnZ=true&f=json) shows a continuous aisle from the boarding area to the zebra crossing and along the station canopy. Links 150008606 and 150008604 run from 5.10 to 5.22 mPD. Link 150008576 continues south to 5.50 mPD. The [2020 terrain grid](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22C%28e839n830%2Ce839n830%29.zip) also shows no sudden step at the turn.
+
+The scene uses a local height for the station concourse and a steeper approach from the western road. The crossing, alighting bay and covered walk share the station floor level, with transitions back to the existing roads. Absolute road heights and the grades on the outer approaches remain approximate. A previous apron followed the bank beneath the station, leaving a nearly two-metre obstruction at the western edge of the station slab. The replacement carries the paving across both slab edges and keeps the canopy posts clear of the pedestrian line.
+
 ## Checks
 
 Run `python tools/verify_shuttles.py` for the shelter posts, overhead clearance and all 18 service paths. Run `python tools/verify_shuttle_tours.py` for desktop and touch interactions, headroom and two-way Ground view walks through the covered areas and their approaches.

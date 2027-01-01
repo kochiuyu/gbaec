@@ -111,6 +111,18 @@ def verify_ground_walk(page, press, mobile):
           const { RED_BRIDGE_PATHS } = await import('./red-bridge.js');
           const {offset}=await import('./ma-on-shan.js');
           const project = line => line.map(([e,s]) => surveyToScene(e,s));
+          // Station Piazza. Cross both edges of the old rectangular
+          // station slab on the direct transfer and the LandsD aisle
+          // (150008606, 150008604 and 150008576). Neither has stairs.
+          follow(project([[516,2366.5],[523,2364.8],[526,2362],[531,2360],
+            [536,2358],[540,2356],[546,2355],[551.5,2358]]),.065);
+          follow(project([[510.36,2368.46],[517.94,2364.63],[520.51,2363.50],
+            [543.55,2353.31],[552.83,2346.80],[551.09,2351.09],[549.58,2358.07],
+            [550.43,2366.86],[550.71,2374.93],[555.27,2375.98]]),.085);
+          for (const ids of [[69,2117,2118],[2483,2484,2121,2122],
+            [2115,2116,2117,2118,2119,2120,2121,2122,2123,2124,1286]]) {
+            follow(project(ids.map(i=>nodes[i])),.135);
+          }
           const bankRoute = links.find(l=>l.id==='place-47-bank').nodes;
           const hillRoute = links.find(l=>l.id===696387734).nodes;
           // Test the two road levels, both eastern entrance stairs and
