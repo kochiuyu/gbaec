@@ -9,6 +9,9 @@ import { placeId } from '../building-planner.js';
 import { entranceChoices } from '../building-entrances.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
 import { NEW_ASIA_STAIR_WALK, CHIH_HSING_RAMP_WALK, newAsiaStepsBlocked } from '../landmarks/na-steps.js';
+import { addClinicSteps } from '../landmarks/clinic-steps.js';
+import { CLINIC_PATH, sidePoint } from '../landmarks/clinic-site.js';
+import { addEngineeringWalk } from '../landmarks/engineering-walk.js';
 import { createWalkWalls } from '../walk-walls.js';
 import { receivingHill } from '../receiving-hill.js';
 import { newAsiaLoopBank, newAsiaTerrain } from '../landmarks/na-terrain.js';
@@ -532,14 +535,77 @@ for (const [id, name, surveyId] of [
 }
 console.log('PASS Chung Chi roof slabs and replacement footprints');
 
-// Both ends of the engineering bridge share the same deck. The east
-// exit at Mong is six floor pitches below the bridge and clears the road.
-const mongHall = chungChi.getObjectByName('william-mong-engineering');
-const deckY = chungChi.getObjectByName('engineering-footbridge').position.y;
-const tower = harbour.buildings.find(b => b.id === 'cuhk-mong-engineering');
-const pitch = tower.h * .55 / tower.floors;
-assert(Math.abs(mongHall.position.y + 8*pitch - deckY) < .001);
-assert(Math.abs(mongHall.position.y + 2*pitch - 27.35) < .05);
+// Verify both handrail tubes against the actual walking faces on the
+// side-door landing and the first level return on the west descent.
+{
+  const model = new THREE.Group(), guards = [];
+  const floors = createSurfaces(() => 0);
+  const stats = {length:0,steps:0,stairs:0,paths:0,features:[]};
+  addClinicSteps(THREE,model,floors,guards,stats);
+  assert.deepEqual(stats.features.map(f => f[1]), [8,5,6,18,3,7]);
+  const detail = model.getObjectByName('clinic-detail');
+  const ray = new THREE.Raycaster();
+  const centreOf = points => [0,1].map(i => points.reduce((sum,p) => sum+p[i],0)/points.length);
+  for (const [guard,centre] of [
+    [sidePoint(8.41,-2.35,0),sidePoint(8.41,-1.45,0)],
+    [centreOf(guards[1]), centreOf(CLINIC_PATH.slice(2,4))],
+  ]) {
+    const [x,z] = surveyToScene(...guard);
+    const base = floors.height(...surveyToScene(...centre));
+    ray.set(new THREE.Vector3(x,base+1,z),new THREE.Vector3(0,-1,0));
+    const hit = ray.intersectObject(detail).map(r => (r.point.y-base)/.55);
+    for (const height of [.48,.94])
+      assert(hit.some(h => Math.abs(h-height)<.031),'Clinic guard at '+[x,z,height,hit]);
+  }
+}
+console.log('PASS clinic stair flights and paired handrail heights');
+
+// Survey links 150007945 / 150008015 and the connecting covered
+// bridge must meet one walkable level at Ho Sin-Hang 5/F. Check the
+// actual doors so a change of floor pitch cannot move the road exit.
+const deckY = (87.6-12)*.55;
+assert(Math.abs(chungChi.getObjectByName('engineering-footbridge').position.y-deckY)<.001);
+for (const [door,target] of [['mong-bridge-door',deckY],['mong-east-door',27.35]]) {
+  const threshold = new THREE.Box3().setFromObject(chungChi.getObjectByName(door),true).min.y;
+  assert(Math.abs(threshold-target)<.01, door+' at '+threshold);
+}
+{
+  const ground = () => (82.5-12)*.55;
+  const floors = createSurfaces(ground);
+  const guards = chungChi.getObjectByName('engineering-bridge-guards');
+  const blocked = createWalkWalls(THREE,[guards],new Set(),ground);
+  const stats = {bridges:0,length:0,steps:0,stairs:0,paths:0,features:[]};
+  addEngineeringWalk(THREE,new THREE.Group(),floors,[],stats);
+  for (const e of [290.6,291.3,292.5,294.4]) {
+    for (let s=1830.3;s<=1881.2;s+=.15) {
+      const p = surveyToScene(e,s);
+      assert(Math.abs(floors.height(...p)-deckY)<.001,'Engineering Bridge grade at '+[e,s]);
+    }
+  }
+  for (const s of [1848,1866]) {
+    for (const e of [290.435,294.565]) {
+      const p = surveyToScene(e,s);
+      assert(blocked(...p,deckY,deckY+.89),'Missing bridge glass at '+[e,s]);
+      assert(!blocked(...p,ground(),ground()+1.62),'Glass blocking the road');
+      assert.equal(floors.walk(...p,ground()),ground());
+    }
+    assert(!blocked(...surveyToScene(291.3,s),deckY,deckY+.89));
+  }
+  // Fitted stair counts. The reconstructed level foot is long enough
+  // for a walker to turn off the bridge before meeting the first rise.
+  const h = s => floors.height(...surveyToScene(287.4,s))/.55+12;
+  assert(Math.abs(h(1826.6)-87.6)<.001);
+  assert(Math.abs(h(1823)-88.96)<.001);
+  assert(Math.abs(h(1816.7)-90.85)<.001);
+  let rises=0;
+  for (let s=1828;s>1816.65;s-=.05) {
+    const rise = h(s-.05)-h(s);
+    if (rise>.08) rises++;
+    assert(rise>=-.001 && rise<.18,'Engineering stair rise '+[s,rise]);
+  }
+  assert.equal(rises,17);
+}
+console.log('PASS Engineering Bridge level, fitted stair flights and independent road clearance');
 const kunkle = chungChi.getObjectByName('kunkle-student-centre-roof');
 assert(new THREE.Box3().setFromObject(kunkle, true).min.y > 26.55 + 2.4);
 console.log('PASS Mong floor alignment and Kunkle upper bridge headroom');

@@ -12,9 +12,10 @@
  */
 import { addSurveySkirt, seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, box } from './survey-building.js';
 import { buildChapel } from './chapel.js';
-import { buildLadyShaw } from './lady-shaw.js?lsb=3';
+import { buildLadyShaw } from './lady-shaw.js?lsb=4';
 
 import { addChungChiNeighbours, CHUNG_CHI_NEIGHBOURS } from './chung-chi-neighbours.js';
+import { engineeringGuards } from './engineering-walk.js';
 import { ENGINEERING_LANDING } from '../bridge-levels.js';
 
 const SCALE = 0.55;
@@ -884,17 +885,17 @@ function hoSinHangNorth(THREE, face, mats, ho, span, height, deck) {
   for (let j = 0; j < rows; j++) paintRow(bottom + j * pitch, pitch);
   for (let j = 0; j < 4; j++) paintRow(deck * j / 4, deck / 4);
 
-  // Deep shaded 5/F porch. The solid survey shell cannot be carved, so the
-  // opening is a dark cavity framed by projecting cheeks and a soffit.
-  // Engineering Bridge lands on the porch floor.
-  const porchX = centre * 0.08;
+  // The portal passes west of the centre column in the CSE approach
+  // photo. Set its outer cheek clear of the full walking line. The
+  // entrance is cut through the wall by bridge-passages.js.
+  const porchX = 1.12;
   box(THREE, face, porchW, porchH, 0.1, mats.glassDark, porchX, deck + porchH / 2, 0.04, false);
   box(THREE, face, porchW - 1.1, porchH - 0.55, 0.06, ho.glass, porchX, deck + porchH / 2 - 0.08, 0.12, false);
   box(THREE, face, 0.42, porchH + 0.2, 2.55, ho.panel, porchX - porchW / 2, deck + porchH / 2, 1.22);
   box(THREE, face, 0.42, porchH + 0.2, 2.55, ho.panel, porchX + porchW / 2, deck + porchH / 2, 1.22);
   box(THREE, face, porchW + 0.85, 0.22, 2.7, ho.slate, porchX, deck + porchH + 0.08, 1.28);
   box(THREE, face, porchW + 0.2, 0.08, 2.45, mats.glassDark, porchX, deck + porchH - 0.08, 1.15, false);
-  box(THREE, face, porchW + 0.55, 0.16, 2.6, ho.panel, porchX, deck - 0.02, 1.22);
+  box(THREE, face, porchW + 0.55, 0.16, 2.6, ho.panel, porchX, deck - 0.09, 1.22);
   box(THREE, face, 0.36, porchH - 0.2, 0.36, ho.slate, porchX, deck + porchH / 2, 1.35);
   box(THREE, face, 2.55, 2.15, 0.06, mats.glassDark, porchX, deck + 1.12, 0.2, false);
   box(THREE, face, 0.08, 2.15, 0.06, mats.metal, porchX, deck + 1.12, 0.26, false);
@@ -1083,14 +1084,14 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
   const hoMats = hoSinHangMats(THREE);
   const deckY = ENGINEERING_LANDING;
 
-  // Ho Sin-Hang 5/F and Mong 9/F meet at the same bridge. Using the
-  // highest terrain corner as Mong's ground floor squeezed eight storeys
-  // into the space below the bridge. Fit the surveyed height to the
-  // crossing with a regular pitch. The east exit falls two levels up.
-  const mongPitch = MONG_ENGINEERING.h * SCALE / MONG_ENGINEERING.floors;
+  // Keep Mong's lower entrance on the east road and its roof at the
+  // surveyed height. Adjust floor pitches between the two entrances.
+  group.add(engineeringGuards(THREE));
+  const mongRoof = 52.34;
+  const eastDoor = 27.35;
   const towers = [
     { site: { ...HO_SIN_HANG, baseM: 66.3 }, edge: 13, below: 4 },
-    { site: { ...MONG_ENGINEERING, baseM: 12+(deckY-8*mongPitch)/SCALE }, edge: 7, below: 8 },
+    { site: { ...MONG_ENGINEERING, baseM: 12+mongRoof/SCALE-MONG_ENGINEERING.h }, edge: 7, below: 8 },
   ];
   const ends = [];
   for (const { site, edge, below } of towers) {
@@ -1117,8 +1118,9 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
       const entrance = i === 11;
       const level = 2;
       const entryX = -3.65;
-      const floorY = (k) => k < below
-        ? landing*k/below
+      const lower = eastDoor - face.parent.position.y;
+      const floorY = (k) => k <= level ? lower*k/level : k < below
+        ? lower+(landing-lower)*(k-level)/(below-level)
         : landing+(h-landing)*(k-below)/(site.floors-below);
       if (core) {
         box(THREE, face, .52, h, .24, mats.tileGrey, -w/2+.21, h/2, .1);
@@ -1147,7 +1149,8 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
             pier ? wall : mats.metal, x, y+pitch/2, pier ? .16 : .12, pier);
         }
         if (open) {
-          box(THREE, face, 3.23, 1.87, .09, mats.glassDark, portal, y+.94, .22);
+          const pane = box(THREE, face, 3.23, 1.87, .09, mats.glassDark, portal, y+.94, .22);
+          pane.name = bridge ? 'mong-bridge-door' : 'mong-east-door';
           box(THREE, face, .08, 1.85, .09, mats.mullion, portal, y+.93, .31, false);
         }
       }
@@ -1175,13 +1178,28 @@ function buildEngineeringPair(THREE, mats, getGroundY) {
   bridge.rotation.y = Math.atan2(x1 - x0, z1 - z0);
   const length = Math.hypot(x1 - x0, z1 - z0) + 1.3;
   box(THREE, bridge, 2.36, 0.23, length, mats.concrete, 0, -0.115, 0).userData.walkDeck = true;
-  box(THREE, bridge, 2.54, 0.15, length, mats.canopy, 0, 2.39, 0);
+  // CSE's station-side photograph shows only the north portion of the
+  // steel frame glazed. An open row of beams runs above the south rail.
+  const mint = glass(THREE, 0x90b9a2, .76);
+  const deckTile = mat(THREE, 0x837f76);
+  box(THREE, bridge, 2.05, .012, length, deckTile, 0, 0, 0);
+  box(THREE, bridge, 1.53, .045, length, mint, .39, 2.28, 0, false);
+  const bays = 10;
+  for (let k=0;k<=bays;k++) {
+    box(THREE, bridge, 2.4, .09, .075, graphite, 0, 2.22, (k/bays-.5)*length);
+  }
   for (const side of [-1, 1]) {
     const x = side * 1.11;
-    box(THREE, bridge, 0.08, 2.30, length, mats.glassLite, x, 1.16, 0, false);
-    box(THREE, bridge, 0.13, 0.12, length, mats.metal, x, 0.58, 0);
-    for (let k = 1; k < 8; k++) {
-      box(THREE, bridge, 0.14, 2.34, 0.12, mats.tileGrey, x, 1.17, (k / 8 - 0.5) * length);
+    box(THREE, bridge, .14, .36, length, mats.tileWhite, x, .18, 0);
+    box(THREE, bridge, .07, .09, length, graphite, x, 2.22, 0);
+    for (const y of [.39,.49,.60]) box(THREE, bridge, .048, .035, length, mats.metal, x, y, 0);
+    for (let k=1;k<bays;k++) {
+      const z = (k/bays-.5)*length;
+      box(THREE, bridge, .054, 1.87, .054, mats.metal, x, 1.285, z);
+      if (k%2) {
+        box(THREE, bridge, .018, .088, .18, graphite, side*1.04, .2, z, false);
+        box(THREE, bridge, .018, .051, .14, mats.tileWhite, side*1.034, .2, z, false);
+      }
     }
   }
   const pierDrop = Math.max(4.2, deckY - getGroundY((x0 + x1) / 2, (z0 + z1) / 2));

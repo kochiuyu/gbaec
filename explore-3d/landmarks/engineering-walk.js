@@ -11,6 +11,66 @@ const raised = ([e,s,h],dy) => [e,s,h+dy];
 const mix = (p,q,t) => p.map((v,i) => v + (q[i]-v)*t);
 const span = (a,b) => Math.hypot(b[0]-a[0],b[1]-a[1]);
 
+// At zoom 20 the LandsD basemap spans 32 pixels or about 4.4 m.
+// Keep the walking graph slightly west of centre to meet the Ho doors.
+const west = 290.3, eastEdge = 294.7, joint = 1836.4, porch = 1881.25;
+
+// The CSE visiting guide (eng_bldg_5F-1.jpg) shows stainless tubes
+// above glazing and recessed lights along white kerbs. Index the actual
+// glass as a wall at deck level, leaving both roads open below it.
+export function engineeringGuards(THREE) {
+  const positions = [], colors = [];
+  const box = new THREE.BoxGeometry().toNonIndexed();
+  const tube = new THREE.CylinderGeometry(.5,.5,1,10).rotateX(Math.PI/2).toNonIndexed();
+  function bar(e,s,h,w,d,height,colour,shape=box) {
+    const vertex = shape.getAttribute('position');
+    const [x,z] = surveyToScene(e,s);
+    const paint = new THREE.Color(colour);
+    for (let k=0;k<vertex.count;k++) {
+      positions.push(x+vertex.getX(k)*w*SCALE, ENGINEERING_LANDING+(h+vertex.getY(k)*height)*SCALE,
+        z+vertex.getZ(k)*d*SCALE);
+      colors.push(paint.r,paint.g,paint.b);
+    }
+  }
+  const group = new THREE.Group();
+  group.name = 'engineering-bridge-guards';
+  const length = porch-joint, mid = (joint+porch)/2, bays = 26;
+  const steel = 0xa3a8a9, white = 0xe3dfd6;
+  const glass = new THREE.MeshStandardMaterial({
+    color:0x97babc,transparent:true,opacity:.26,roughness:.23,depthWrite:false,
+  });
+  for (const side of [-1,1]) {
+    const e = (side < 0 ? west : eastEdge) - side*.135;
+    bar(e,mid,.125,.27,length,.25,white);
+    bar(e,mid,.275,.145,length,.05,steel);
+    for (const h of [.978,1.16]) bar(e,mid,h,.068,length,.068,steel,tube);
+    // Recess the glass into the kerb to keep its entire vertical edge
+    // in the collision index, including the joint with the deck.
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(.025*SCALE,1.04*SCALE,length*SCALE),glass);
+    const [x,z] = surveyToScene(e,mid);
+    pane.position.set(x,ENGINEERING_LANDING+.46*SCALE,z);
+    group.add(pane);
+    for (let i=0;i<=bays;i++) {
+      const s = joint+length*i/bays;
+      bar(e,s,.715,.06,.065,.89,steel);
+      if (i%2) {
+        bar(e-side*.135,s,.134,.02,.34,.15,0x465052);
+        bar(e-side*.148,s,.134,.012,.27,.092,0xeae9da);
+      }
+    }
+  }
+  box.dispose();
+  tube.dispose();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}));
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  return group;
+}
+
 export function addEngineeringWalk(THREE,group,surfaces,barriers,stats) {
   const batches = new Map(), palette = new Map();
   function draw(kind,colour,a,b,c,d) {
@@ -43,10 +103,10 @@ export function addEngineeringWalk(THREE,group,surfaces,barriers,stats) {
   // A single L-shaped deck joins the existing span, door and stair foot.
   const deck = (e,s) => [e,s,level];
   const ring = [deck(277.15,1828.3),deck(285.9,1828.3),deck(288.7,1828.3),
-    deck(292.84,1828.3),deck(292.84,1836.41),deck(289.96,1836.41),
-    deck(289.96,1832.5),deck(277.15,1832.5)];
-  const underside = p => raised(p,-.45);
-  const corner = deck(292.84,1832.5);
+    deck(eastEdge,1828.3),deck(eastEdge,joint),deck(west,joint),
+    deck(west,1832.5),deck(277.15,1832.5)];
+  const underside = p => raised(p,-.42);
+  const corner = deck(eastEdge,1832.5);
   for (const panel of [[ring[0],ring[7],corner,ring[3]],[ring[6],ring[5],ring[4],corner]]) {
     draw('path',stone,...panel);
     detail(edge,...panel.map(underside));
@@ -56,10 +116,36 @@ export function addEngineeringWalk(THREE,group,surfaces,barriers,stats) {
     detail(edge,a,b,underside(b),underside(a));
     guard(a,b);
   }
-  for (const e of [283.5,291.4]) {
-    const p = deck(e,1830.3);
-    railTube(THREE,detail,[ground(p),underside(p)],.38,edge);
+  for (const p of [deck(283.5,1830.3),deck(292.5,1830.3),deck(292.5,1857.5)]) {
+    if (ground(p)[2] < level-.42) railTube(THREE,detail,[ground(p),underside(p)],.38,edge);
   }
+
+  // Unlike a terrain-fitted flyover, this span meets two fixed sills.
+  // Keep the full width flat, with a continuous white fascia and soffit.
+  const smooth = 0xece8db, paving = 0x8d8b83;
+  const panel = (s,t,w=west,e=eastEdge) => [deck(w,s),deck(w,t),deck(e,t),deck(e,s)];
+  const spanPanel = panel(joint,porch);
+  draw('bridge',paving,...spanPanel);
+  detail(smooth,...spanPanel.map(underside));
+  for (const i of [0,2]) {
+    const a = spanPanel[i], b = spanPanel[i+1];
+    detail(smooth,a,b,underside(b),underside(a));
+  }
+  // Three pale square insets visible on the orthophoto and from Ho 5/F.
+  const inlay = (colour,...points) => detail(colour,...points.map(p=>raised(p,.006)));
+  for (const s of [1840.5,1856.2,1871.4]) {
+    inlay(0xded9c6,...panel(s-1,s+1,291.5,293.5));
+    detail(0xaaada2,...panel(s-.24,s+.24,292.26,292.74).map(p=>raised(p,.012)));
+  }
+  for (let s=joint+.55;s<porch;s+=.55) {
+    if (![1840.5,1856.2,1871.4].some(c=>Math.abs(c-s)<1.1)) {
+      inlay(0x79776f,...panel(s,s+.018,west+.27,eastEdge-.27));
+    }
+  }
+  for (const s of [1848.35,1863.8,1879.25]) inlay(0x776f65,...panel(s,s+.065));
+  stats.bridges++;
+  stats.length += porch-joint;
+  stats.features.push([188010215,1,porch-joint,'engineering-bridge']);
 
   // Sections are left and right edge points at each grade break. Keep the
   // walking surface on each actual tread. Counts are fitted, as the tree
@@ -97,10 +183,14 @@ export function addEngineeringWalk(THREE,group,surfaces,barriers,stats) {
   const across = (e,s,h) => [[e-1.4,s,h],[e+1.4,s,h]];
   const north = [
     [ring.slice(1,3)],
-    [across(287.3,1826.1,90.2),8],
-    [across(287.3,1821.8,90.2)],
-    [across(287.3,1817.9,92.1),12],
-    [across(288.6,1814.5,92.1),0,true],
+    // The mesh is level for the first two metres, then rises to
+    // ~88.8 mPD. Keep the rest clear of the coarser terrain grid.
+    [across(287.3,1826.5,level)],
+    [across(287.3,1823.6,88.96),8],
+    [across(287.3,1822,88.96)],
+    [across(287.3,1819.7,89.41)],
+    [across(288.2,1816.95,90.85),9],
+    [across(288.6,1814.5,90.85),0,true],
     [across(287.8,1783.6,94.85)],
     [across(287.8,1781.7,95.65),5],
     [across(287.7,1777.8,95.65)],
@@ -109,7 +199,7 @@ export function addEngineeringWalk(THREE,group,surfaces,barriers,stats) {
     [[[286.9,1767.7,96.88],[289.8,1767.7,96.88]],0,true],
   ];
   for (let i=1;i<north.length;i++) section(north[i-1][0],...north[i]);
-  guard(north[3][0][0],north[4][0][0]);
+  guard(north[5][0][0],north[6][0][0]);
   // Fan the upper landing east to the crossing. The road and kerb are
   // raised here, so leave no strip of low ground between the two paths.
   const cornerNE = [296,1768.6,96.58], cornerSE = [289.4,1773.1,96.45];
@@ -122,7 +212,7 @@ export function addEngineeringWalk(THREE,group,surfaces,barriers,stats) {
   // East branch (150007187 / 150007432 / 150007625 / 150007624)
   // leaves the upper landing, not the lawn below the bridge.
   const east = [
-    [north[4][0][1],north[3][0][1]],
+    [north[6][0][1],north[5][0][1]],
     [[299.8,1815,90.63],[299.8,1817.4,90.63]],
     [[302.4,1815,89.51],[302.4,1817.4,89.51]],
     [[304.6,1815,89.51],[303.4,1817.4,89.51]],
@@ -166,4 +256,7 @@ export function addEngineeringWalk(THREE,group,surfaces,barriers,stats) {
     mesh.castShadow = true;
     group.add(mesh);
   }
+  // Exclude tree crowns over the full-width crossing, as for other
+  // elevated walks emitted by addConnectionsSteps.
+  return spanPanel.map(([e,s]) => [e,s]);
 }

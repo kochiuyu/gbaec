@@ -1680,7 +1680,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     const v = (s - t.south0) / interval + border;
     return triangleHeight(u, v, cols, rows, k => positions[k * 3 + 1]);
   };
-  const clinic = terrainPatch(530, 1720, 100, 80, 1, (e,s) =>
+  const clinic = terrainPatch(450, 1660, 200, 180, 1, (e,s) =>
     (clinicBank(e,s,terrainAt(e,s)/SCALE+datum)-datum)*SCALE);
   clinic.add(positions, colors, indices, surveyToScene, hill);
   const valley = chungChiValley(THREE, group, terrainAt);
@@ -2060,6 +2060,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   };
   group.userData.getGroundY = (x, z) => {
     const [east, south] = sceneToSurvey(x, z);
+    if (east>450 && east<650 && south>1660 && south<1840) return clinic.height(east,south);
     // Sample the Chapel Road bend on the same triangles as the porch.
     if (east>216 && east<305 && south>2097 && south<2160)
       return group.userData.getTerrainY(x,z);

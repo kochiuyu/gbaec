@@ -285,13 +285,12 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   hall('shaw-hostel-ii-low','Hostel II · residents',
     [4233,[-543.55,-642]],[17.5,18.72],{lift:'shaw',to:'North exit'});
 
-  // Join the path to the curb at Mong’s east exit and the north end of
-  // Engineering Bridge. Small gaps can otherwise catch a short stride.
-  function apron(x,z,y,slope,north=false) {
+  // Join the path to the curb at Mong’s east exit. The other end of
+  // Engineering Bridge has a full level return in engineering-walk.js.
+  function apron(x,z,y,slope) {
     const geo = new THREE.PlaneGeometry(.84,1.12).rotateX(-Math.PI/2);
     const v = geo.attributes.position;
     for(let i=0; i<v.count; i++) v.setY(i,v.getX(i)*slope);
-    if (north) geo.rotateY(Math.PI/2);
     geo.translate(x,y,z);
     geo.computeVertexNormals();
     root.add(new THREE.Mesh(geo,tile));
@@ -299,7 +298,6 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   }
   apron(-143.1,-293.75,27.46,.14);
   apron(-145.52,-293.73,27.27,.15);
-  apron(-189.53,-333.76,40.85,.56,true);
 
   // Mapped covered walks (985480337/336 and 1018457592). Fit the
   // passage floors to the outside paths, keeping the side walls solid.

@@ -41,7 +41,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=22';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=43';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=44';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -69,7 +69,7 @@ import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js?station=6';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=3';
-import { buildPassages } from './bridge-passages.js?indoor=7';
+import { buildPassages } from './bridge-passages.js?indoor=8';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
@@ -493,8 +493,17 @@ const CAMPUS_WAYPOINTS = [
     title: 'University Health Centre',
     help: 'Walk from the Clinic Road roundabout to the covered entrance.',
     scene: 'route', t: .7, campus: true,
-    orbit: { pos: [-21,61.6,-410.9], look: [-29.7,39.6,-378.45], fov: 51 },
-    walk: { pos: [-23.32,38.83,-385.93], look: [-22.99,39.12,-381.2], fov: 66, onDeck: true },
+    orbit: { pos: [-21,57.16,-410.9], look: [-29.7,35.16,-378.45], fov: 51 },
+    walk: { pos: [-23.32,34.33,-385.93], look: [-22.99,34.62,-381.2], fov: 66, onDeck: true },
+  },
+  {
+    id: 'clinic-steps',
+    kicker: 'Campus',
+    title: 'University Health Centre steps',
+    help: 'Descend the west steps and follow the lower path around the clinic to return to Clinic Road.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-58.3,56.4,-368.2], look: [-44.6,33.6,-372.2], fov: 51 },
+    walk: { pos: [-49.51,34.44,-376.525], look: [-47.33,33.61,-373.72], fov: 66, onDeck: true },
   },
   {
     id: 'engineering-bridge',
@@ -502,8 +511,8 @@ const CAMPUS_WAYPOINTS = [
     title: 'Engineering Bridge',
     help: 'Cross the bridge to Lady Shaw Building or take the stairs up to the Science Centre.',
     scene: 'route', t: .7, campus: true,
-    orbit: { pos: [-174,58,-322], look: [-192,42.3,-335], fov: 55 },
-    walk: { pos: [-189.53,43.241,-326.2], look: [-190.6,43.12,-334.285], fov: 66, onDeck: true },
+    orbit: { pos: [-174,57.23,-322], look: [-192,41.53,-335], fov: 55 },
+    walk: { pos: [-188.925,42.471,-326.2], look: [-188.925,42.35,-334.285], fov: 66, onDeck: true },
   },
   {
     id: 'museum-steps',
@@ -805,7 +814,7 @@ const walkEye = (x,z) => {
     // back to the indoor camera before the Ho Sin-Hang passage.
     Math.max(Math.abs(x-museumX)-16, Math.abs(z-museumZ)-14),
     Math.max(Math.abs(x-engineeringX)-13, Math.abs(z-engineeringZ)-24),
-    Math.max(Math.abs(x-clinicX)-11, Math.abs(z-clinicZ)-10),
+    Math.max(Math.abs(x-clinicX)-31, Math.abs(z-clinicZ)-18),
     Math.max(Math.abs(x-unitedX)-39, Math.abs(z-unitedZ)-29),
     // Use the real-scale eye down the full stair, tapering back before
     // the bridge and the Lee Shau Kee lift on the opposite pavement.
@@ -1983,7 +1992,7 @@ function updateLabels() {
   // The hillside behind the clinic puts several distant labels at
   // eye level. Reserve the projected entrance while facing the porch.
   if (state.mode === 'walk') {
-    tmpV.set(clinicX, 39.29, clinicZ).applyMatrix4(camera.matrixWorldInverse);
+    tmpV.set(clinicX, 34.85, clinicZ).applyMatrix4(camera.matrixWorldInverse);
     if (tmpV.z < 0 && tmpV.length() < 11) {
       const pixels = .55 * canvasRect.height * camera.projectionMatrix.elements[5] / (-2 * tmpV.z);
       tmpV.applyMatrix4(camera.projectionMatrix);
@@ -2223,6 +2232,8 @@ function jumpTo(id, { instant = false } = {}) {
       pose.portrait = { pos: [10, 74, 43], look: [10, 0, 22], fov: 68 };
     } else if (wp.id === 'health-centre') {
       pose.fitWidth = 39;
+    } else if (wp.id === 'clinic-steps') {
+      pose.fitWidth = 26;
     } else if (wp.id === 'engineering-bridge') {
       pose.fitWidth = 22;
     } else if (wp.id === 'museum-steps') {

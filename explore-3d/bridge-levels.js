@@ -1,5 +1,6 @@
-// Shared scene height of the two Ho Sin-Hang footbridge entrances (5/F).
-export const ENGINEERING_LANDING = 42.35;
+// LandsD 150007945 and 150008015. Both bridge entrances on Ho Sin-Hang
+// 5/F meet this deck, including the passage to Mong 9/F.
+export const ENGINEERING_LANDING = (87.6 - 12) * .55;
 
 // Lady Shaw R/F roof garden. High enough for the north parking road
 // clearance, and level with the University Mall footbridge landing.

@@ -9,6 +9,7 @@
 import { finishSteps } from './progressive.js';
 import * as THREE from 'three';
 import { RED_BRIDGE_PATHS, redBridgeClearance, redBridgeRoad } from './red-bridge.js';
+import { clinicGrade } from './landmarks/clinic-site.js';
 import { chapel, chapelPoint } from './landmarks/chapel-site.js';
 import { libraryCourtLevel } from './landmarks/library-grade.js';
 import { campusAsphalt } from './campus-asphalt.js';
@@ -1853,7 +1854,7 @@ function fitCampusRoad(id, line) {
   if (id === CLINIC_NORTH) {
     // Stay west of the stair bay on the return from the island.
     return [[595.966, 1726.934], [610, 1717.1], [621, 1708.5],
-      [624.5, 1701.5], [627.6, 1684.6]];
+      [624.5, 1701.5], [627.68, 1684.15]];
   }
   if (id === CLINIC_SOUTH) {
     return [line[0], [446, 1816], [453, 1820], [461, 1820], [470, 1814],
@@ -2825,14 +2826,12 @@ function roadProfile(frames, getGroundY, opts) {
       h.deck = Math.max(h.deck, (lerp(140,139.86,t) - 12) * SCALE);
     }
   }
-  // The uphill Clinic Road parking edge is higher than the pavement.
-  if (opts.getTerrainY && opts.way === CLINIC_SOUTH) {
-    for (const { frame: f, h } of samples) {
-      const d = Math.abs(f.e - 568) - 11;
-      if (d > 16) continue;
-      const edge = offsetPoint(f, -half - 4.6 * SCALE);
-      const rise = opts.getTerrainY(...edge) - h.deck - .09;
-      h.deck += Math.max(0, rise) * (1 - Math.max(0, d) / 16);
+  // Grade all approaches against the same bench, including the spur.
+  // Preserve the cross-section clearance already measured above.
+  if (CLINIC_ROAD.has(opts.way)) {
+    for (const {frame,h} of samples) {
+      const level=clinicGrade(frame.e,frame.s);
+      if (level!==undefined) h.deck=Math.max(h.deck,(level-12)*SCALE);
     }
   }
   if (opts.way === NEW_ASIA_NORTH) {
