@@ -48,11 +48,11 @@ const entrances = {
   44: 'North entrance beside Lee Hysan Concert Hall',
   45: 'Approximate meeting point at the east steps. CUHK places the concert hall on LG of Esther Lee Building',
   46: 'South end of the covered passage',
-  47: 'East side across the lane from Chen Kou Bun. Check the entry level',
-  48: 'Southwest entrance by the covered steps',
-  49: 'Southwest entrance under the canopy',
+  47: 'Meeting point in the covered lane below Li Koon Chun Hall. Enter via Sino Building on 3/F',
+  48: 'Glass entrance facing Chung Chi Road',
+  49: 'Climb the east courtyard steps from Chung Chi Road',
   50: 'Northeast approach off the drive. For UG/F classrooms use the listed neighbouring lobbies',
-  51: 'North approach from the drive. Check the car park lift level',
+  51: 'Climb the east courtyard steps from Chung Chi Road',
   52: 'From Chapel Road, use the covered south entrance on the uphill side of Chung Chi College Chapel',
   53: 'Steps on the southeast side of the Theology Building',
   54: 'West approach along the path from the college side. Check access to the indoor court',
@@ -361,12 +361,16 @@ doors(40, 'West · Ho Sin-Hang bridge',
   ['40-north', 'North bridge landing', 'North end of the engineering footbridge']);
 doors(46, 'South end of passage',
   ['46-north', 'North end of passage', 'North end of the covered passage']);
-doors(47, 'East · across the lane',
-  [51, 'Via Sino Building', 'Approximate approach to Sino Building. Continue via 3/F indoors', true]);
+doors(48, 'Chung Chi Road · main entrance',
+  ['48-west', 'Upper lane · ramp', 'Ramp on the upper lane beside the short steps. Check access', true]);
+doors(49, 'East · courtyard steps',
+  ['49-west', 'West · service lane', 'Meeting point by the service doors. Use the east courtyard for the main entrance', true]);
+doors(51, 'East · courtyard steps',
+  ['51-north', 'North · Chapel Road', 'North car park approach from Chapel Road. Check access to the lift lobby', true]);
 doors(50, 'Northeast · driveway',
   ['50-west', 'West · covered lane', 'West canopy by the lane under Li Koon Chun Hall. For UG/F classrooms enter Wong Foo Yuan or Sino Building on LG/F', true],
   [49, 'Via Wong Foo Yuan', 'Wong Foo Yuan approach. For UG/F classrooms continue via its LG/F lobby', true],
-  [51, 'Via Sino Building', 'Approximate approach to Sino Building. For UG/F classrooms continue via its LG/F lobby', true]);
+  [51, 'Via Sino Building', 'Sino Building approach. For UG/F classrooms continue via its LG/F lobby', true]);
 doors(55, 'Pond Crescent steps',
   ['55-north', 'Chung Chi Road side', 'Secondary doorway on the Chung Chi Road side. Check access', true]);
 doors(81, 'Low block · south',
@@ -466,8 +470,10 @@ function shared(id, host, label, note, wing) {
 // buildings. The venue pin can be far from the entrance to its host.
 shared(45, 44, 'Esther Lee · north entrance',
   'North entrance of Esther Lee Building. Follow directions inside to Lee Hysan Concert Hall on LG', 'East steps · meeting point');
-shared('Li Koon Chun Hall', 51, 'Sino Building · north',
-  'North approach to Sino Building. Ask inside for Li Koon Chun Hall', 'Covered passage · meeting point');
+shared(47, 51, 'Sino Building · east',
+  'Enter Sino Building and continue indoors via 3/F to Li Wai Chun Building', 'Covered lane · meeting point');
+shared('Li Koon Chun Hall', 51, 'Sino Building · east',
+  'East steps at Sino Building. Ask inside for Li Koon Chun Hall', 'Covered passage · meeting point');
 shared('Si Yuan Amenities Centre', 93, 'T.C. Cheng · lecture theatre side',
   'T.C. Cheng Building entrance by the lecture theatres. Continue inside to Si Yuan Amenities Centre on LG', 'College court · meeting point');
 

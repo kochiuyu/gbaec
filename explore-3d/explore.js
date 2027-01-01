@@ -43,8 +43,8 @@ import { createShawWestLandmarks, gradeShawHallForecourt } from './landmarks/sha
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=28';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=47';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=29';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=48';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -427,6 +427,24 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route', t: .7, campus: true,
     orbit: surveyPose([509,2121],78,[467,2038],14,51),
     walk: surveyPose([489.7,2044],12.74,[468,2027],14,69),
+  },
+  {
+    id: 'hui-yeung-shing',
+    kicker: 'Chung Chi College',
+    title: 'Hui Yeung Shing Building',
+    help: 'Approach the glass doors from Chung Chi Road or climb the steps beside Wong Foo Yuan Building.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([406,2305],93,[330,2255],51,54),
+    walk: surveyPose([353.6,2266.1],37.53,[346.9,2273.05],38.9,70),
+  },
+  {
+    id: 'sino',
+    kicker: 'Chung Chi College',
+    title: 'Sino Building',
+    help: 'Follow the courtyard steps to Sino Building. The passage to Li Wai Chun Building is on 3/F.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([367,2157],99,[294,2205],51,54),
+    walk: surveyPose([307,2176.33],36.06,[291.92,2185.02],41.3,70),
   },
   {
     id: 'moore',
@@ -870,8 +888,10 @@ const [mongX,mongZ] = surveyToScene(482,1676);
 const [courtX,courtZ] = surveyToScene(469,2041);
 const [lakeX,lakeZ] = surveyToScene(514,2178);
 const [villageX,villageZ] = surveyToScene(548,1676);
+const [teachingX,teachingZ] = surveyToScene(299,2223);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
+    2*Math.max(teachingX-x-37, x-teachingX-32, Math.abs(z-teachingZ)-44),
     Math.max(Math.abs(x-courtX)-44, Math.abs(z-courtZ)-33),
     // The lake footways, bridge rails and pavilion share the survey scale.
     Math.max(lakeX-x-68,x-lakeX-56,Math.abs(z-lakeZ)-62),
@@ -1541,7 +1561,8 @@ function campusJumpId(id) {
     'elm-library': 'moore',
     moore: 'moore',
     'shaw-hall': 'mall',
-    sino: 'chungchi',
+    sino: 'sino',
+    'hui-yeung-shing': 'hui-yeung-shing',
     'ho-sin-hang': 'science-eng',
     'mong-eng': 'science-eng',
     'mong-engineering': 'science-eng',
@@ -2324,6 +2345,10 @@ function jumpTo(id, { instant = false } = {}) {
       pose.portrait = { pos: [-44.85,HARMONY_Y+16,-494.5], look: [-40.9,HARMONY_Y,-506.5], fov: 55 };
     } else if (wp.id === 'pommerenke') {
       pose.portrait = surveyPose([518,2140],102,[467,2038],15,60);
+    } else if (wp.id === 'hui-yeung-shing') {
+      pose.portrait = surveyPose([425,2323],109,[331,2258],51,60);
+    } else if (wp.id === 'sino') {
+      pose.portrait = surveyPose([395,2142],113,[293,2204],52,62);
     } else if (wp.id === 'moore') {
       pose.portrait = surveyPose([474,2162],70,[433,2066],18,60);
     } else if (wp.id === 'chungchi') {
@@ -3338,7 +3363,7 @@ async function boot() {
   });
   const woodlandTask = optional(readMap('./data/cuhk-woodland.json'));
   const roofTask = optional(Promise.all([
-    import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json?grade=2'),
+    import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json?grade=3'),
   ]));
   const courtTask = optional(import('./campus-courts.js?courts=3'));
   const westTask = optional(import('./campus-west.js?ridge=5'));

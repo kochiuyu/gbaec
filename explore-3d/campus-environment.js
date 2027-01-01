@@ -2476,6 +2476,11 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     if (east >= 334 && east <= 378 && south >= 1914 && south <= 1938) return;
     if (east >= 364 && east <= 376 && south >= 1885 && south <= 1895) return;
     if (east >= 346 && east <= 374 && south >= 1862 && south <= 1882) return;
+    // The service lane and the east courts have dedicated bank planting.
+    if (south>2157 && south<2297 && east>232 && east<355) {
+      const a=.866*(east-284)-.5*(south-2213.5);
+      if (a>-18 && a<40) return;
+    }
     // The underground cut would leave infill crowns sticking up
     // through the plaza and the two flights beside Pommerenke.
     if (east>450 && east<505 && south>1998 && south<2066 && east+south>2450) return;

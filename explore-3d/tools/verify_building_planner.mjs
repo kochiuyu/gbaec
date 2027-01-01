@@ -38,9 +38,9 @@ for (const [id, expected] of Object.entries({
   127: [931.88, 1365.9], 128: [1032.97, 1452.84], 147: [195.55, 2030.4],
   156: [588.4, 1794.4],
   6: [-9.05, 1740.4], 10: [194, 1753.5], 26: [514.81, 1712.01], 27: [537.77, 1699.98],
-  42: [357.9, 1786.7], 47: [267.5, 2223.26], 61: [614.66, 2201.3], 160: [574.29, 1677.73],
+  42: [357.9, 1786.7], 47: [270.54, 2208.87], 61: [614.66, 2201.3], 160: [574.29, 1677.73],
   12: [211, 1704.8], 14: [251.2, 1687.55], 15: [324.7, 1774.6], 16: [433.4, 1780],
-  34: [291.3, 1881.2], 39: [473.42, 1637.49], 48: [332.62, 2281.27], 49: [302.48, 2247.3],
+  34: [291.3, 1881.2], 39: [473.42, 1637.49], 48: [348.09, 2271.59], 49: [312.45, 2220.57],
   55: [365.55, 2211.67], 85: [493.45, 1563.39], 89: [630, 1514.9], 104: [-290.2, 1443.1],
   13: [211, 1689.55], 40: [334, 1889.8], 44: [400, 2313.5], 52: [245.68, 2137.98],
   77: [513.95, 2441.03], 82: [350.42, 1548.4], 83: [389.4, 1505.55], 84: [400.5, 1522],
@@ -90,7 +90,11 @@ for (const stop of data.stops.filter(s => s.kind === 'shuttle')) {
   assert(Math.hypot(x - stop.survey[0], z - stop.survey[1]) < 6, stop.id);
 }
 assert.match(tactileGuide('place-89').text, /G\/F rear/);
-assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 70);
+assert.equal(ids.filter(id => entranceChoices(id).length > 1).length, 73);
+assert.equal(defaultKey('place-47'), 'place-51');
+assert.deepEqual(location('place-48-west'), [324.8, 2268.06]);
+assert.deepEqual(location('place-49-west'), [302.48, 2247.3]);
+assert.deepEqual(location('place-51'), [291.92, 2185.02]);
 assert.deepEqual(location('place-39-south'), [488.7, 1724.7]);
 assert.deepEqual(location('place-39-north'), [479, 1629]);
 assert.deepEqual(location('place-33'), [253.2, 1773.4]);
