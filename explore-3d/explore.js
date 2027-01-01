@@ -2295,6 +2295,10 @@ function jumpTo(id, { instant = false } = {}) {
     } else if (wp.id === 'harmony') {
       pose.fitWidth = 10.5;
       pose.portrait = { pos: [-44.85,HARMONY_Y+16,-494.5], look: [-40.9,HARMONY_Y,-506.5], fov: 55 };
+    } else if (wp.id === 'village-path') {
+      // Keep the tower and the eastern end of the cut together in portrait.
+      pose.fitWidth = 71;
+      pose.portrait = surveyPose([589,1784],149,[518,1674],115,67);
     } else if (wp.id === 'health-centre') {
       pose.fitWidth = 39;
     } else if (wp.id === 'clinic-steps') {
