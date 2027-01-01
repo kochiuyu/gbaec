@@ -8,7 +8,7 @@ import { campusAsphalt } from '../campus-asphalt.js';
 import { placeId } from '../building-planner.js';
 import { entranceChoices } from '../building-entrances.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
-import { NEW_ASIA_STAIR_WALK, CHIH_HSING_RAMP_WALK, newAsiaStepsBlocked } from '../landmarks/na-steps.js';
+import { NEW_ASIA_STAIR_WALK, CHIH_HSING_RAMP_WALK, newAsiaStepsBlocked, nearNewAsiaSteps } from '../landmarks/na-steps.js';
 import { addClinicSteps } from '../landmarks/clinic-steps.js';
 import { CLINIC_PATH, sidePoint } from '../landmarks/clinic-site.js';
 import { addEngineeringWalk } from '../landmarks/engineering-walk.js';
@@ -472,6 +472,15 @@ console.log('PASS college turn and threshold winding');
         assert(Math.abs(hit?.point.y/.55+12-deck-h)<.003, 'Bridge section at '+[e,z,h]);
       }
     }
+  }
+  // Guard against foliage masking the rails. Check the planted trees
+  // in the scene as well as the clearance used for aerial infill.
+  for (const side of [-1,1]) {
+    assert(nearNewAsiaSteps(604,1526.75+side*4));
+    const [x,z]=surveyToScene(600,1526.80+side*1.03);
+    const dir = new THREE.Vector3(14.42,.19,-.10).normalize();
+    const ray = new THREE.Raycaster(new THREE.Vector3(x,(128.68+.82-12)*.55,z),dir,0,12*.55);
+    assert.equal(ray.intersectObject(college,true).length,0,'Obstruction inside Grace Tien rail');
   }
   const landings = [139.95,137.06,137.08,137.13,134.65,133.82,133.75,130.95,129.12,128.84];
   landings.forEach((h,i) => assert(Math.abs(level(NEW_ASIA_STAIR_WALK[i+2])-h) < .19));

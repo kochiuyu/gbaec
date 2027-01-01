@@ -1424,7 +1424,8 @@ function buildNewAsiaHostels(THREE, mats, getGroundY) {
 
   const plantings = [
     [548, 1540, 1.05], [560, 1574, 1.15],
-    [604, 1524, 1.1], [608, 1578, 1.22], [658, 1524, 1.08],
+    // Keep the crown clear of the Grace Tien bridge parapet.
+    [604, 1521.65, 1.1], [608, 1578, 1.22], [658, 1524, 1.08],
     [470, 1548, 1.18], [455, 1497, 1.0],
   ];
   for (const [e, s, sc] of plantings) {

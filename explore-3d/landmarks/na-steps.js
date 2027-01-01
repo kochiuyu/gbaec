@@ -127,6 +127,9 @@ function addChengMingFootbridge(THREE,root) {
 }
 
 export function nearNewAsiaSteps(e, s) {
+  // The bridge passes through the canopy at eye height. Reserve room
+  // for the parapets and the crowns of the trees on the bank below.
+  if (e>596 && e<616 && Math.abs(s-1526.75)<4.7) return true;
   if (e < 570 || e > 617 || s < 1514 || s > 1530) return false;
   for (let i=1; i<stations.length; i++) {
     const [x,z] = stations[i-1], dx = stations[i][0]-x, dz = stations[i][1]-z;

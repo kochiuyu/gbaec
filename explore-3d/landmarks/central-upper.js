@@ -2555,7 +2555,9 @@ function addMongNorthEntrance(THREE, hall, mats, sign) {
   addMongNorthSteps(THREE, north, mats);
   box(THREE, north, 1.38, 4.52, 1.16, brick, 4.33, 2.26, -0.1);
   const arch = mongCurvedCanopy(THREE, canopy);
-  arch.position.set(0, 4.65, -0.9);
+  // Stop the canopy at the jamb. The recessed side stair is open to the sky.
+  arch.scale.x=.73;
+  arch.position.set(1.03, 4.65, -0.9);
   north.add(arch);
 }
 
@@ -2565,7 +2567,7 @@ function addMongNorthEntrance(THREE, hall, mats, sign) {
 function addMongNorthSteps(THREE, north, mats) {
   const gold = mat(THREE, 0xd3a158, {metalness:.32, roughness:.44});
   const paving = mat(THREE, 0x8f8984), stripe = mat(THREE, 0xf0bf41);
-  const mosaic = mat(THREE, 0xffffff, {map:mongMosaicTexture(THREE,'#d1b990','#b59e76')});
+  const mosaic = mat(THREE, 0xffffff, {map:mongMosaicTexture(THREE,'#c8b899','#b4a580')});
   mosaic.map.repeat.set(4, 6);
   const deck = (x,w,z,depth,h) => {
     const height = h + .88;
@@ -2615,6 +2617,7 @@ function addMongNorthSteps(THREE, north, mats) {
   // apart. The centre post rises from 134.3 to about 135.1 mPD.
   const centre = -4.45, width=2.4;
   const rise = 3.60/21;
+  const lip = mat(THREE, 0xbab5ab);
   const tube = (x,z,y,v,h) => {
     const length=Math.hypot(v-z,h-y);
     const rail=cyl(THREE,north,.025,.025,length,gold,x,(y+h)/2,(z+v)/2,10);
@@ -2626,6 +2629,8 @@ function addMongNorthSteps(THREE, north, mats) {
     for (let i=0;i<steps;i++) {
       const depth=i===steps-1 ? 1.25 : .28;
       deck(centre,width,z,depth,++n*rise);
+      // A narrow stone edge stays visible when looking up from the pavement.
+      box(THREE,north,width,.024,.05,lip,centre,n*rise-.009,z-.022,false);
       z-=depth;
     }
     const end=z+1.25, high=n*rise;
