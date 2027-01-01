@@ -5981,7 +5981,8 @@ export function* createCampusRoadsSteps(THREE, options) {
     // walking graph. The rounded survey traces slice across the inlets.
     if (s>=2073 && s<=2168 && [
       '489,2127','551,2168','595,2133','516,2073','474,2151','498,2130',
-      '491,2090','492,2094','541,2090','474,2133','433,2117','439,2155'
+      '491,2090','492,2094','541,2090','474,2133','433,2117','439,2155',
+      '412,2145','398,2136'
     ].includes(e+','+s)) continue;
     // The Engineering Bridge landing, both approaches and the Shaw
     // Science branch step independently of the hillside below them.

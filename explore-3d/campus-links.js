@@ -1017,9 +1017,9 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     const meiYun = link.id === 191766973;
     const pondSteps = library && link.id === 230397276;
     const pondCrescent = fittedLake && (link.id === 218318261 || link.id === 445173970);
-    // The two shorter west-bank stairs need the same tread spacing
+    // The shorter west-bank stairs need the same tread spacing
     // through the inlet turns as the Pond Crescent flights.
-    const lakeFlight = pondCrescent || (fittedLake && (link.id === 475648085 || link.id === 475648087));
+    const lakeFlight = pondCrescent || (fittedLake && [475648085,475648086,475648087].includes(link.id));
     const spacing = lakeFlight ? .14 : meiYun ? .17 : link.id === 'place-87' ? .086
       : verge ? .17 : landing ? .11 : link.id === mallNorth ? .24
       : fitted ? (stair ? .168 : .24) : stair ? .36 : bridge ? .34 : .85;
@@ -1105,7 +1105,10 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
       // plaza, and the separate waterfront promenade and highway meshes.
       const mallApproach = link.id === mallNorth || link.id === 230238514;
       // Carry the last few metres over the older, lower lakeside paving.
-      const lakeside = link.id === 475648093 && run.at(-1).d - a.d < 5;
+      // Keep the west fork paved through the full turn at node 1994.
+      // The stairs approach at an angle and cover only part of the landing.
+      const lakeside = (link.id === 475648093 && run.at(-1).d - a.d < 5)
+        || (fittedLake && link.id === 475648084 && run.at(-1).d - a.d < 1.4);
       if (!landing && !fitted && !bridge && ((x > -34 && x < 85 && z > -28 && z < 155)
         || (!profile && (x > 77 || z < -804))
         || (link.id !== 523681723 && inside(x, z, profile ? .1 : half + .04))

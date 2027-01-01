@@ -854,7 +854,7 @@ const [villageX,villageZ] = surveyToScene(548,1676);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
     // The lake footways, bridge rails and pavilion share the survey scale.
-    Math.max(Math.abs(x-lakeX)-52,Math.abs(z-lakeZ)-62),
+    Math.max(lakeX-x-58,x-lakeX-52,Math.abs(z-lakeZ)-62),
     // Keep a 1.62 m eye through the trees all the way to Grace Tien Hall.
     Math.max(harmonyX-x-11, x-harmonyX-30, Math.abs(z-harmonyZ)-9),
     Math.max(Math.abs(x-mongX)-17, Math.abs(z-mongZ)-31),
