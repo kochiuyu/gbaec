@@ -253,24 +253,6 @@ function addCoveredWalk(group, mats, samples, lat, getGroundY) {
   group.add(posts);
 }
 
-function surveyQuad(toScene, getGroundY, e0, s0, e1, s1, lift = 0.22) {
-  const corners = [
-    toScene(e0, s0),
-    toScene(e1, s0),
-    toScene(e1, s1),
-    toScene(e0, s1),
-  ];
-  const positions = [];
-  const uvs = [0, 0, 1, 0, 1, 1, 0, 1];
-  for (const [x, z] of corners) positions.push(x, paveY(getGroundY, x, z, lift), z);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex([0, 2, 1, 0, 3, 2]);
-  geo.computeVertexNormals();
-  return geo;
-}
-
 function sceneToSurvey(x, z) {
   return [636 + x / 0.55, 2529 + (z - 50) / 0.55];
 }
@@ -313,12 +295,29 @@ const STATION_KEEP_CLEAR = [
     clear: 9.2,
     pts: [[498.1, 2367.4], [512.0, 2449.6]],
   },
+  // InnoPort service yard west of the south platform. Keep the forecourt
+  // off the carriageway and its verge.
+  {
+    clear: 6.4,
+    pts: [[504.5, 2405.2], [522.0, 2402.3], [534.8, 2400.2], [541.0, 2404.6], [541.8, 2409.5], [542.8, 2416.1]],
+  },
+  {
+    clear: 6.4,
+    pts: [[542.8, 2416.1], [533.6, 2417.6], [507.3, 2422.0]],
+  },
+  {
+    clear: 6.4,
+    pts: [[542.8, 2416.1], [542.8, 2450.5], [545.4, 2464.5]],
+  },
 ];
+
+const PLAZA_SOUTH0 = 2206;
+const PLAZA_SOUTH1 = 2428;
 
 const PLATFORM_WEST = [
   [650.1, 2231.3], [628.6, 2258.1], [613.1, 2282.0], [602.3, 2300.5],
   [593.1, 2319.9], [587.2, 2333.5], [582.7, 2346.0], [575.6, 2369.6],
-  [573.4, 2378.8], [569.7, 2394.9], [567.1, 2409.6],
+  [573.4, 2378.8], [569.7, 2394.9], [567.1, 2409.6], [564.6, 2428.0],
 ];
 
 function platformWestEast(south) {
@@ -339,80 +338,108 @@ function clearOfStationRoads(east, south) {
   return STATION_KEEP_CLEAR.every((road) => distToPolyline(east, south, road.pts) >= road.clear);
 }
 
-function plazaTileFits(east, south, half) {
-  if (south < 2208 || south > 2412) return false;
-  if (east > platformWestEast(south) - 0.6) return false;
-  if (distToPolyline(east, south, PLATFORM_WEST) > 26) return false;
-  const samples = [
-    [east, south],
-    [east - half, south - half],
-    [east + half, south - half],
-    [east - half, south + half],
-    [east + half, south + half],
-    [east - half, south],
-    [east + half, south],
-    [east, south - half],
-    [east, south + half],
-  ];
-  return samples.every(([e, s]) => clearOfStationRoads(e, s) && e <= platformWestEast(s) + 0.4);
+function plazaPointFits(east, south) {
+  return clearOfStationRoads(east, south) && distToPolyline(east, south, PLATFORM_WEST) <= 26;
 }
 
-function addClippedPlazaTiles(plaza, mats, toScene, getGroundY, south0, south1, east0, east1, step, lift, name) {
-  for (let south = south0; south < south1; south += step) {
-    for (let east = east0; east < east1; east += step) {
-      const e1 = Math.min(east1, east + step);
-      const s1 = Math.min(south1, south + step);
-      const cx = (east + e1) * 0.5;
-      const cz = (south + s1) * 0.5;
-      if (!plazaTileFits(cx, cz, step * 0.5)) continue;
-      const mesh = new THREE.Mesh(
-        surveyQuad(toScene, getGroundY, east, south, e1, s1, lift),
-        mats.plaza,
-      );
-      mesh.receiveShadow = true;
-      if (name) mesh.name = name;
-      plaza.add(mesh);
-    }
+function plazaBand(south) {
+  if (south < PLAZA_SOUTH0 || south > PLAZA_SOUTH1) return null;
+  const eastEdge = platformWestEast(south) - 0.35;
+  if (!plazaPointFits(eastEdge, south)) return null;
+  let lo = eastEdge - 28;
+  let hi = eastEdge;
+  // hi stays inside the plaza, lo walks west until the curb or the 26 m band.
+  for (let i = 0; i < 18; i++) {
+    const mid = (lo + hi) * 0.5;
+    if (plazaPointFits(mid, south)) hi = mid;
+    else lo = mid;
   }
+  const westEdge = hi;
+  if (eastEdge - westEdge < 1.2) return null;
+  return { south, west: westEdge, east: eastEdge };
 }
 
-function campusApronGeometry(stretch, getGroundY) {
+function smoothPlazaBands(bands) {
+  const west = bands.map((band) => band.west);
+  // Wide smoothing turns the curb contour into one continuous grass edge.
+  for (let pass = 0; pass < 10; pass++) {
+    const next = west.slice();
+    for (let i = 2; i < west.length - 2; i++) {
+      next[i] = (
+        west[i - 2] * 0.1
+        + west[i - 1] * 0.2
+        + west[i] * 0.4
+        + west[i + 1] * 0.2
+        + west[i + 2] * 0.1
+      );
+    }
+    for (let i = 0; i < west.length; i++) west[i] = next[i];
+  }
+  return bands.map((band, i) => {
+    let edge = Math.min(band.east - 1.2, west[i]);
+    // Keep the smoothed lip off the carriageway, roundabout, and sidewalk.
+    if (!plazaPointFits(edge, band.south) || edge < band.west - 0.15) {
+      edge = band.west;
+      while (edge < band.east - 1.2 && !plazaPointFits(edge, band.south)) edge += 0.05;
+    }
+    return { ...band, west: edge };
+  }).filter((band) => band.east - band.west >= 1.2);
+}
+
+function plazaY(getGroundY, x, z) {
+  // The grass slope is a triangulated bank. A paving sheet that only clears
+  // the sampled height lets those triangles cut a sawtooth through the edge.
+  // Seat the sheet above the local slope so the grass boundary stays smooth.
+  let ground = getGroundY(x, z);
+  for (const [dx, dz] of [
+    [1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1],
+    [0.8, 0.8], [-0.8, 0.8], [0.8, -0.8], [-0.8, -0.8],
+  ]) {
+    ground = Math.max(ground, getGroundY(x + dx, z + dz));
+  }
+  return Math.max(0.1, ground + 0.72);
+}
+
+function plazaRuns() {
+  const runs = [];
+  let run = [];
+  for (let south = PLAZA_SOUTH0; south <= PLAZA_SOUTH1; south += 0.4) {
+    const band = plazaBand(south);
+    if (!band) {
+      if (run.length) runs.push(run);
+      run = [];
+      continue;
+    }
+    run.push(band);
+  }
+  if (run.length) runs.push(run);
+  return runs.map((raw) => (raw.length < 2 ? null : smoothPlazaBands(raw))).filter((bands) => bands && bands.length > 1);
+}
+
+function smoothPlazaGeometry(toScene, getGroundY) {
   const positions = [];
   const uvs = [];
   const indices = [];
-  for (let i = 0; i < stretch.length; i++) {
-    const p = stretch[i];
-    const nx = Math.cos(p.yaw);
-    const nz = -Math.sin(p.yaw);
-    const inner = -5.55;
-    let outer = -5.55;
-    for (let lat = -5.7; lat >= -8.4; lat -= 0.25) {
-      const x = p.x + nx * lat;
-      const z = p.z + nz * lat;
-      const [east, south] = sceneToSurvey(x, z);
-      if (!clearOfStationRoads(east, south)) break;
-      if (east > platformWestEast(south) + 1.2) break;
-      outer = lat;
-    }
-    // Pull the outer lip back so the ribbon cannot bridge a curb between samples.
-    if (outer < inner - 0.4) outer += 0.55;
-    if (outer > inner) outer = inner;
-    {
-      const x = p.x + nx * outer;
-      const z = p.z + nz * outer;
-      const [east, south] = sceneToSurvey(x, z);
-      if (!clearOfStationRoads(east, south)) outer = inner;
-    }
-    const ix = p.x + nx * inner;
-    const iz = p.z + nz * inner;
-    const ox = p.x + nx * outer;
-    const oz = p.z + nz * outer;
-    positions.push(ox, paveY(getGroundY, ox, oz), oz);
-    positions.push(ix, paveY(getGroundY, ix, iz), iz);
-    uvs.push(0, i / Math.max(1, stretch.length - 1), 1, i / Math.max(1, stretch.length - 1));
-    if (i < stretch.length - 1) {
-      const j = i * 2;
-      indices.push(j, j + 1, j + 2, j + 1, j + 3, j + 2);
+  const cols = 36;
+  for (const bands of plazaRuns()) {
+    let written = 0;
+    for (const band of bands) {
+      for (let c = 0; c <= cols; c++) {
+        const t = c / cols;
+        const east = band.west + (band.east - band.west) * t;
+        const [x, z] = toScene(east, band.south);
+        positions.push(x, plazaY(getGroundY, x, z), z);
+          uvs.push(t, (band.south - PLAZA_SOUTH0) / (PLAZA_SOUTH1 - PLAZA_SOUTH0));
+      }
+      if (written > 0) {
+        const row = cols + 1;
+        const base = positions.length / 3 - row * 2;
+        for (let c = 0; c < cols; c++) {
+          const a = base + c;
+          indices.push(a, a + row, a + 1, a + 1, a + row, a + row + 1);
+        }
+      }
+      written += 1;
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -428,18 +455,15 @@ function addCampusPlaza(group, mats, stretch, getGroundY, toScene) {
   const plaza = new THREE.Group();
   plaza.name = 'university-campus-plaza';
 
-  // Pedestrian forecourt only: station wall / Exits A, C and D out to the
-  // Station Road curb. Tiles that would cover the carriageway, roundabout,
-  // sidewalk, or car-park access are left out.
-  addClippedPlazaTiles(plaza, mats, toScene, getGroundY, 2248, 2412, 552, 648, 1.25, 0.22, 'university-campus-plaza-tile');
-  addClippedPlazaTiles(plaza, mats, toScene, getGroundY, 2208, 2256, 618, 646, 3, 0.22, 'university-exit-d-forecourt');
-  addClippedPlazaTiles(plaza, mats, toScene, getGroundY, 2318, 2364, 556, 586, 2, 0.34, 'university-exit-c-forecourt');
+  // One continuous forecourt from the station wall to a smooth curb line.
+  // The road-side edge follows the Station Road, roundabout, car-park, and
+  // south service-yard clearance instead of axis-aligned tiles, so the grass
+  // boundary stays smooth through the slope beside Exit C and the south verge.
+  const forecourt = new THREE.Mesh(smoothPlazaGeometry(toScene, getGroundY), mats.plaza);
+  forecourt.name = 'university-campus-plaza-tile';
+  forecourt.receiveShadow = true;
+  plaza.add(forecourt);
   group.add(plaza);
-
-  const apron = new THREE.Mesh(campusApronGeometry(stretch, getGroundY), mats.plaza);
-  apron.name = 'university-campus-apron';
-  apron.receiveShadow = true;
-  group.add(apron);
 
   const under = new THREE.Mesh(groundRibbon(stretch, -5.4, 5.4, getGroundY), mats.concrete);
   under.name = 'university-concourse-floor';
