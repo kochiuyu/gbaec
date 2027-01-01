@@ -444,6 +444,16 @@ function makePalette(THREE) {
     hedge: mat(THREE, 0x4d7a3c, { roughness: 0.9 }),
     mosaicBlue: mat(THREE, 0x6d8eaa, { roughness: 0.52 }),
     finCream: mat(THREE, 0xddd4c4, { roughness: 0.7 }),
+    ccaWall: mat(THREE, 0xe6e8ea, { roughness: 0.56 }),
+    ccaTeal: mat(THREE, 0x3b7a72, { roughness: 0.46, metalness: 0.1 }),
+    ccaSlate: mat(THREE, 0x7d93a3, { roughness: 0.52 }),
+    ccaRecess: mat(THREE, 0x4a5560, { roughness: 0.78 }),
+    brickWalk: mat(THREE, 0xb45a45, { roughness: 0.82 }),
+    brickCurb: mat(THREE, 0xc47a62, { roughness: 0.8 }),
+    gold: mat(THREE, 0xd4a017, { roughness: 0.32, metalness: 0.62 }),
+    crapeBloom: mat(THREE, 0xc45b86, { roughness: 0.78 }),
+    crapeLeaf: mat(THREE, 0x5f8a48, { roughness: 0.86 }),
+    roadPaint: mat(THREE, 0xf4f6f7, { roughness: 0.42, extra: { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 } }),
   };
 }
 
@@ -456,6 +466,24 @@ function addTree(THREE, parent, mats, x, y, z, scale = 1) {
   leaf.position.set(x, y + 1.72 * scale, z);
   leaf.scale.set(1, 0.86, 1);
   addMesh(parent, leaf, true);
+}
+
+function addCrapeMyrtle(THREE, parent, mats, x, y, z, scale = 1) {
+  cyl(THREE, parent, 0.05 * scale, 0.08 * scale, 1.15 * scale, mats.bark, x, y + 0.58 * scale, z, 6);
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.62 * scale, 7, 5), mats.crapeLeaf);
+  crown.position.set(x, y + 1.42 * scale, z);
+  crown.scale.set(1.05, 0.78, 1.05);
+  addMesh(parent, crown, true);
+  const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.34 * scale, 6, 5), mats.crapeBloom);
+  bloom.position.set(x + 0.08 * scale, y + 1.58 * scale, z - 0.04 * scale);
+  addMesh(parent, bloom, false);
+}
+
+function addShrub(THREE, parent, mats, x, y, z, scale = 1) {
+  const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38 * scale, 0), mats.hedge);
+  bush.position.set(x, y + 0.28 * scale, z);
+  bush.scale.set(1.15, 0.72, 1.05);
+  addMesh(parent, bush, true);
 }
 
 function addWillow(THREE, parent, mats, x, y, z, scale = 1) {
@@ -1878,36 +1906,306 @@ function buildLeungKauKui(THREE, mats, getGroundY) {
   return academicRoof(THREE, hall, mats, site);
 }
 
-function buildChungChiAdmin(THREE, mats, getGroundY) {
-  // The public corridor passes through the exposed downhill basement.
-  const site = { ...ADMIN, baseM:33.6 };
-  const limestone = mat(THREE,0xd9cbc7);
-  const hall = buildHillsideHall(THREE,mats,getGroundY,site,limestone,(face,span,h,i) => {
-    const pitch=h/site.floors;
-    const bays=Math.max(1,Math.round(span/2.15));
-    for (let j=0;j<site.floors;j++) {
-      const y=pitch*(j+.53);
-      dividedWindows(THREE,face,mats,span-.31,y,1.08,bays*2);
-    }
-    for (let j=1;j<bays;j+=2) {
-      box(THREE,face,.41,h,.16,limestone,(j/bays-.5)*span,h/2,.105);
-    }
-    if (i===0 || i===22 || i===20) {
-      box(THREE,face,span,2.84,.18,limestone,0,-1.42,.04);
-      dividedWindows(THREE,face,mats,span-.3,-.95,1.25,bays*2);
-    }
-    if (i!==22) return;
-    // Recessed roof terrace with an open beam at the skyline.
-    for (const x of [-.44,0,.44]) box(THREE,face,.23,1.28,.23,limestone,x*span,h+.64,-.45);
-    box(THREE,face,span*.91,.2,.26,limestone,0,h+1.23,-.45);
+function ccaSignMaterial(THREE) {
+  if (typeof document === 'undefined') {
+    return mat(THREE, 0xf4f1ea, { roughness: 0.55 });
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 168;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#f3f0e8';
+  ctx.fillRect(0, 0, 1024, 168);
+  ctx.fillStyle = '#2c4d55';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 50px "WenQuanYi Micro Hei", "Noto Sans CJK TC", sans-serif';
+  ctx.fillText('崇基學院行政樓', 512, 66);
+  ctx.font = 'bold 28px sans-serif';
+  ctx.fillText('CHUNG CHI COLLEGE ADMINISTRATION BUILDING', 512, 122);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return new THREE.MeshStandardMaterial({
+    map: tex, roughness: 0.48, metalness: 0.04,
   });
-  // Rounded stair return with continuous narrow windows.
-  const corner=roofFrame(THREE,hall,site,377.5,2273.7,0);
-  cyl(THREE,corner,1.62,1.62,site.h*SCALE+2,limestone,0,-site.h*SCALE/2-1,0,20);
-  for (let j=0;j<site.floors;j++) {
-    cyl(THREE,corner,1.65,1.65,.68,mats.glassDeep,0,-site.h*SCALE*(j+.52)/site.floors,0,20);
+}
+
+function ccaPairedWindows(THREE, face, mats, span, y, height) {
+  const pairs = Math.max(1, Math.round(span / 2.35));
+  const step = (span - 0.28) / pairs;
+  for (let j = 0; j < pairs; j++) {
+    const x = step * (j - (pairs - 1) / 2);
+    const frameW = Math.min(1.18, step * 0.72);
+    box(THREE, face, frameW, height + 0.12, 0.07, mats.ccaTeal, x, y, 0.07, false);
+    box(THREE, face, frameW * 0.4, height - 0.04, 0.05, mats.glassLite, x - frameW * 0.23, y, 0.12, false);
+    box(THREE, face, frameW * 0.4, height - 0.04, 0.05, mats.glassLite, x + frameW * 0.23, y, 0.12, false);
+    box(THREE, face, 0.045, height, 0.06, mats.ccaTeal, x, y, 0.14, false);
+  }
+}
+
+function hallLocal(hall, east, south) {
+  const [x, z] = surveyToScene(east, south);
+  return [x - hall.position.x, z - hall.position.z];
+}
+
+function buildChungChiAdmin(THREE, mats, getGroundY) {
+  // Keep the surveyed roof slab at 21.45. Six storeys read as five
+  // teal-framed floors over the shaded ground-floor colonnade.
+  const site = { ...ADMIN, baseM: 33.6, floors: 6 };
+  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.ccaWall, (face, span, h, i) => {
+    const pitch = h / 6;
+    const long = span >= 3.4;
+    const colonnade = i === 10 || i === 20 || i === 21 || i === 22;
+    if (long) {
+      box(THREE, face, span - 0.12, pitch * 0.92, 0.16, mats.ccaRecess, 0, pitch * 0.46, 0.05, false);
+      if (colonnade) {
+        const cols = Math.max(2, Math.round(span / 2.6));
+        for (let j = 0; j < cols; j++) {
+          const x = (span - 0.5) * (j / (cols - 1) - 0.5);
+          box(THREE, face, 0.18, pitch * 0.9, 0.18, mats.tileWhite, x, pitch * 0.45, 0.28);
+        }
+        box(THREE, face, span - 0.2, 0.07, 0.08, mats.railBlue, 0, pitch * 0.42, 0.4, false);
+        box(THREE, face, span - 0.2, 0.05, 0.07, mats.railBlue, 0, pitch * 0.62, 0.4, false);
+      }
+      if (i === 0 || i === 11 || i === 20) {
+        box(THREE, face, Math.min(2.4, span * 0.42), pitch * 0.72, 0.08, mats.glassLite, 0, pitch * 0.4, 0.18, false);
+      }
+    }
+    for (let j = 1; j < 6; j++) {
+      const y = pitch * (j + 0.52);
+      if (span < 2.2) {
+        box(THREE, face, Math.max(0.7, span - 0.3), pitch * 0.42, 0.07, mats.glassDeep, 0, y, 0.06, false);
+      } else {
+        ccaPairedWindows(THREE, face, mats, span, y, pitch * 0.46);
+      }
+      box(THREE, face, span, 0.11, 0.16, mats.ccaSlate, 0, pitch * j, 0.09, false);
+    }
+    box(THREE, face, span, 0.16, 0.22, mats.tileWhite, 0, h - 0.04, 0.08, false);
+    if (i === 0 || i === 20 || i === 22) {
+      box(THREE, face, span, 1.7, 0.14, mats.ccaWall, 0, -0.92, 0.04);
+      if (span >= 2.4) ccaPairedWindows(THREE, face, mats, span, -0.88, 0.72);
+    }
+  });
+
+  const corner = roofFrame(THREE, hall, site, 377.5, 2273.7, 0);
+  const towerH = site.h * SCALE + 1.35;
+  cyl(THREE, corner, 2.05, 2.12, towerH, mats.ccaWall, 0, -site.h * SCALE / 2 - 0.55, 0, 24);
+  for (let j = 0; j < 6; j++) {
+    const y = -site.h * SCALE * ((j + 0.48) / 6);
+    for (const a of [-0.7, 0, 0.7]) {
+      const slot = box(THREE, corner, 0.72, 0.28, 0.08, mats.glassDark,
+        Math.sin(a) * 2.08, y, Math.cos(a) * 2.08, false);
+      slot.rotation.y = a;
+    }
+    cyl(THREE, corner, 2.12, 2.12, 0.07, mats.ccaSlate, 0, y + 0.34, 0, 24);
+  }
+  cyl(THREE, corner, 2.18, 2.18, 0.16, mats.tileWhite, 0, 0.08, 0, 24);
+
+  const roofY = site.h * SCALE;
+  const [plantX, plantZ] = hallLocal(hall, 374.8, 2296.2);
+  box(THREE, hall, 4.4, 1.2, 2.5, mats.tileWhite, plantX, roofY + 0.6, plantZ);
+  box(THREE, hall, 4.7, 0.12, 2.75, mats.ccaWall, plantX, roofY + 1.24, plantZ);
+  // Open rectangular concrete frame flush on the rectangular wing's east parapet,
+  // south of the rounded cylinder so the fin rises from the rectangular corner.
+  const [frameA0, frameA1] = hallLocal(hall, 385.35, 2286.55);
+  const [frameB0, frameB1] = hallLocal(hall, 386.15, 2295.35);
+  const frameYaw = Math.atan2(frameB0 - frameA0, frameB1 - frameA1);
+  const frameLen = Math.hypot(frameB0 - frameA0, frameB1 - frameA1);
+  const frameX = (frameA0 + frameB0) / 2;
+  const frameZ = (frameA1 + frameB1) / 2;
+  for (const t of [-0.5, 0.5]) {
+    const px = frameX + Math.sin(frameYaw) * frameLen * t;
+    const pz = frameZ + Math.cos(frameYaw) * frameLen * t;
+    box(THREE, hall, 0.16, 1.88, 0.16, mats.tileWhite, px, roofY + 0.94, pz).rotation.y = frameYaw;
+  }
+  box(THREE, hall, 0.16, 0.16, frameLen, mats.tileWhite, frameX, roofY + 1.86, frameZ).rotation.y = frameYaw;
+  box(THREE, hall, 0.18, 0.10, frameLen, mats.tileWhite, frameX, roofY + 0.06, frameZ).rotation.y = frameYaw;
+  // Thin vertical portal fin from the outer rectangular parapet corner.
+  const [finX, finZ] = hallLocal(hall, 385.55, 2285.85);
+  box(THREE, hall, 0.09, 3.72, 0.16, mats.tileWhite, finX, roofY + 1.86, finZ).rotation.y = frameYaw;
+
+  const signMat = ccaSignMaterial(THREE);
+  if (signMat.map) signMat.side = THREE.DoubleSide;
+  const [nx, nz] = surveyToScene(370.7, 2273.2);
+  const [sx, sz] = surveyToScene(379.2, 2289.2);
+  const northYaw = Math.atan2(nx - sx, nz - sz);
+  const southYaw = Math.atan2(sx - nx, sz - nz);
+  for (const [east, south, yaw, shift] of [
+    [370.7, 2273.2, northYaw, -0.72],
+    [379.2, 2289.2, southYaw, 0.78],
+  ]) {
+    const [lx, lz] = hallLocal(hall, east, south);
+    const ox = Math.sin(yaw) * 0.52;
+    const oz = Math.cos(yaw) * 0.52;
+    const rx = Math.cos(yaw) * shift;
+    const rz = -Math.sin(yaw) * shift;
+    const signY = 2.02;
+    const back = box(THREE, hall, 2.92, 0.52, 0.06, mats.tileWhite, lx + ox + rx, signY, lz + oz + rz);
+    back.rotation.y = yaw;
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(2.82, 0.46), signMat);
+    board.position.set(
+      lx + ox + rx + Math.sin(yaw) * 0.04,
+      signY,
+      lz + oz + rz + Math.cos(yaw) * 0.04,
+    );
+    board.rotation.y = yaw;
+    addMesh(hall, board, false);
+    const px = lx + Math.sin(yaw) * 0.16;
+    const pz = lz + Math.cos(yaw) * 0.16;
+    box(THREE, hall, 2.45, 0.12, 0.16, mats.tileWhite, px, 1.82, pz).rotation.y = yaw;
+    for (const side of [-1.12, 1.12]) {
+      const jx = px + Math.cos(yaw) * side;
+      const jz = pz - Math.sin(yaw) * side;
+      box(THREE, hall, 0.14, 1.78, 0.14, mats.tileWhite, jx, 0.90, jz);
+    }
   }
   return hall;
+}
+
+function seatSlab(THREE, parent, getGroundY, east, south, w, d, h, material, yaw = 0, lift = 0.03) {
+  const [x, z] = surveyToScene(east, south);
+  const y = getGroundY(x, z);
+  const slab = box(THREE, parent, w, h, d, material, x, y + h / 2 + lift, z, false);
+  slab.rotation.y = yaw;
+  return slab;
+}
+
+function paveSurvey(THREE, parent, getGroundY, points, width, material, height = 0.06, lift = 0.05, overlap = 0) {
+  for (let i = 0; i < points.length - 1; i++) {
+    const [e0, s0] = points[i];
+    const [e1, s1] = points[i + 1];
+    const [x0, z0] = surveyToScene(e0, s0);
+    const [x1, z1] = surveyToScene(e1, s1);
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len < 0.25) continue;
+    const y0 = getGroundY(x0, z0);
+    const y1 = getGroundY(x1, z1);
+    const slab = box(THREE, parent, width, height, len + overlap, material, (x0 + x1) / 2, (y0 + y1) / 2 + lift, (z0 + z1) / 2, false);
+    slab.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+    slab.rotation.x = Math.atan2(y0 - y1, len);
+  }
+}
+
+function addRailRun(THREE, parent, mats, getGroundY, points) {
+  for (let i = 0; i < points.length - 1; i++) {
+    const [e0, s0] = points[i];
+    const [e1, s1] = points[i + 1];
+    const [x0, z0] = surveyToScene(e0, s0);
+    const [x1, z1] = surveyToScene(e1, s1);
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const y0 = getGroundY(x0, z0);
+    const y1 = getGroundY(x1, z1);
+    const yaw = Math.atan2(x1 - x0, z1 - z0);
+    const mx = (x0 + x1) / 2;
+    const mz = (z0 + z1) / 2;
+    const my = (y0 + y1) / 2;
+    const rail = box(THREE, parent, 0.05, 0.05, len, mats.metal, mx, my + 0.92, mz, false);
+    rail.rotation.y = yaw;
+    const posts = Math.max(2, Math.round(len / 1.15));
+    for (let j = 0; j <= posts; j++) {
+      const t = j / posts;
+      const x = x0 + (x1 - x0) * t;
+      const z = z0 + (z1 - z0) * t;
+      box(THREE, parent, 0.05, 0.95, 0.05, mats.metal, x, getGroundY(x, z) + 0.48, z, false);
+    }
+  }
+}
+
+function buildChungChiAdminGrounds(THREE, mats, getGroundY) {
+  const g = new THREE.Group();
+  g.name = 'chung-chi-admin-grounds';
+
+  // Continuous red-brick sidewalk covering the Pond Crescent pavement,
+  // with a low curb at the road edge and lawn left inland of the walk.
+  const pondWalk = [
+    [385.19, 2272.62], [386.29, 2275.52], [387.40, 2278.42], [388.50, 2281.32],
+    [389.61, 2284.22], [390.86, 2287.09], [392.08, 2289.29], [393.36, 2291.59],
+    [394.64, 2293.89], [397.18, 2297.42], [399.58, 2299.82], [402.18, 2302.42],
+    [404.78, 2305.02], [408.56, 2308.14], [412.03, 2310.84], [415.76, 2313.74],
+    [419.49, 2316.64],
+  ];
+  paveSurvey(THREE, g, getGroundY, pondWalk, 1.34, mats.brickWalk, 0.035, 0.48, 0.42);
+  paveSurvey(THREE, g, getGroundY, [
+    [386.03, 2272.30], [387.13, 2275.20], [388.24, 2278.10], [389.34, 2281.00],
+    [390.45, 2283.90], [391.64, 2286.65], [392.87, 2288.85], [394.14, 2291.15],
+    [395.42, 2293.45], [397.82, 2296.78], [400.22, 2299.18], [402.82, 2301.78],
+    [405.42, 2304.38], [409.11, 2307.43], [412.58, 2310.13], [416.31, 2313.03],
+    [420.04, 2315.93],
+  ], 0.16, mats.brickCurb, 0.11, 0.51, 0.32);
+  // Tidy landing apron on the flat ground at the stair foot, not on the treads.
+  seatSlab(THREE, g, getGroundY, 388.20, 2283.20, 1.90, 1.40, 0.035, mats.brickWalk, 0.38, 0.48);
+  seatSlab(THREE, g, getGroundY, 389.05, 2282.40, 1.75, 0.14, 0.10, mats.brickCurb, 0.38, 0.51);
+
+  const myrtles = [
+    [381.4, 2276.4, 0.92], [382.2, 2282.6, 1.02], [383.0, 2288.4, 0.96],
+    [384.2, 2294.6, 1.05], [386.0, 2300.4, 0.98], [388.6, 2306.0, 1.04],
+    [392.6, 2311.4, 0.94], [380.8, 2273.2, 0.88], [380.0, 2271.6, 0.9],
+    [382.6, 2285.6, 0.95], [385.2, 2297.4, 1.02], [390.8, 2308.6, 0.97],
+  ];
+  for (const [e, s, sc] of myrtles) {
+    const [x, z] = surveyToScene(e, s);
+    addCrapeMyrtle(THREE, g, mats, x, getGroundY(x, z), z, sc);
+  }
+  for (const [e, s, sc] of [
+    [381.8, 2279.8, 1.05], [383.2, 2291.2, 0.95], [385.6, 2302.8, 1.1],
+    [389.6, 2309.2, 0.92], [354.2, 2296.4, 0.88], [360.6, 2303.8, 0.9],
+    [389.6, 2315.0, 1.08], [396.8, 2320.4, 0.96],
+  ]) {
+    const [x, z] = surveyToScene(e, s);
+    addShrub(THREE, g, mats, x, getGroundY(x, z), z, sc);
+  }
+
+  const [sx, sz] = surveyToScene(383.8, 2268.6);
+  const sy = getGroundY(sx, sz);
+  box(THREE, g, 0.95, 0.72, 0.95, mats.tileWhite, sx, sy + 0.36, sz);
+  const gold = new THREE.Mesh(new THREE.TorusKnotGeometry(0.38, 0.11, 56, 10), mats.gold);
+  gold.position.set(sx, sy + 1.18, sz);
+  gold.rotation.x = 0.55;
+  addMesh(g, gold, true);
+
+  addRailRun(THREE, g, mats, getGroundY, [
+    [361.6, 2270.4], [362.4, 2278.2], [363.2, 2286.4], [363.8, 2293.6],
+  ]);
+  addRailRun(THREE, g, mats, getGroundY, [
+    [391.8, 2282.4], [393.6, 2291.2], [395.2, 2300.4],
+  ]);
+
+  const [rx, rz] = surveyToScene(357.8, 2298.1);
+  const ry = getGroundY(rx, rz) + 1.440;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.70, 0.92, 72), mats.roadPaint);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(rx, ry, rz);
+  addMesh(g, ring, false);
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3 + 0.22;
+    for (let k = 0; k < 6; k++) {
+      const t = a + k * 0.13;
+      const seg = box(THREE, g, 0.11, 0.003, 0.16, mats.roadPaint,
+        rx + Math.sin(t) * 0.48, ry + 0.002, rz + Math.cos(t) * 0.48, false);
+      seg.rotation.y = t + Math.PI / 2;
+    }
+    const tip = a + 0.82;
+    const head = box(THREE, g, 0.22, 0.003, 0.14, mats.roadPaint,
+      rx + Math.sin(tip) * 0.48, ry + 0.002, rz + Math.cos(tip) * 0.48, false);
+    head.rotation.y = tip + Math.PI / 2 + 0.78;
+  }
+
+  for (const [e, s, yaw] of [[353.6, 2295.4, 0.7], [362.8, 2303.2, -0.9]]) {
+    const [x, z] = surveyToScene(e, s);
+    const y = getGroundY(x, z);
+    box(THREE, g, 0.08, 1.35, 0.08, mats.metal, x, y + 0.68, z, false);
+    const board = box(THREE, g, 0.72, 0.95, 0.06, mats.tileWhite, x, y + 1.42, z, false);
+    board.rotation.y = yaw;
+  }
+
+  // Seat the Esther Lee podium against CCA with a short retaining run.
+  paveSurvey(THREE, g, getGroundY, [
+    [382.4, 2314.6], [388.6, 2318.8], [396.2, 2324.4], [404.8, 2330.6],
+  ], 1.2, mats.step);
+  for (const [e, s] of [[386.4, 2316.8], [393.8, 2322.2], [401.6, 2328.4]]) {
+    seatSlab(THREE, g, getGroundY, e, s, 2.8 * SCALE, 0.42 * SCALE, 0.55, mats.brickCurb, 0.55);
+  }
+  return g;
 }
 
 function buildSouthHouse(THREE, mats, getGroundY, site) {
@@ -2056,6 +2354,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
   g.add(buildHuiYeungShing(THREE, mats, getGroundY));
   g.add(buildLeungKauKui(THREE, mats, getGroundY));
   g.add(buildChungChiAdmin(THREE, mats, getGroundY));
+  g.add(buildChungChiAdminGrounds(THREE, mats, getGroundY));
   g.add(buildWenLinTang(THREE, mats, getGroundY));
   for (const site of SOUTH_HOUSES) g.add(buildSouthHouse(THREE, mats, getGroundY, site));
   g.add(buildTheologyBuilding(THREE, mats, getGroundY));

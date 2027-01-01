@@ -86,7 +86,7 @@ const hillside = new Set([
   ...waterfront, ...links.filter(link => link.verge).map(link => link.id),
   // Chung Chi Chapel, concert hall steps and the library approaches.
   1379216536, 230397275, 230397276, 1442185678, 1442185679, 1442185682, 1442185683, 1561388755,
-  923320411, 923320412, 923320415, 1568123092, 746662484, 746662480,
+  923320411, 923320412, 923320413, 923320415, 1568123092, 746662484, 746662480,
   // Hang Seng Hall west wing and the Mong Man Wai west stair
   1328111904, 213510395, 523681723, 523681724, 1564297938, 1492178657,
   // Lee Woo Sing, Shaw and United College
