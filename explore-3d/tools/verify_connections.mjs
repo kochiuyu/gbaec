@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createSurfaces } from '../campus-surfaces.js';
 import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
 import { lakeStairs, eastStair } from '../landmarks/lake-steps.js';
+import { yingStair } from '../landmarks/ying-site.js';
 import { inLake, lakeHeight, WATER } from '../landmarks/lake-site.js';
 import { hyattDrive } from '../landmarks/hyatt-drive.js';
 import { campusAsphalt } from '../campus-asphalt.js';
@@ -789,7 +790,9 @@ const chungChi = createChungChiAcademicLandmarks(THREE, {
   for (const p of [[571.05,2163.45],[573.45,2140.3]]) {
     assert(Math.abs(mPD(height(p,'bridge'))-3.99)<.001,'Missing viewing bay at '+p);
   }
-  for (const {line} of [...lakeStairs,{line:eastStair}]) {
+  const hill=yingStair.line;
+  assert.deepEqual(hill.map(p=>p[3]).filter(Boolean),[8,8,8,9,9,8,9,8,11]);
+  for (const {line} of [...lakeStairs,{line:eastStair},yingStair]) {
     for (let i=1;i<line.length;i++) {
       const p=line[i-1],q=line[i],n=q[3];
       if (!n) continue;
@@ -802,6 +805,28 @@ const chungChi = createChungChiAcademicLandmarks(THREE, {
       }
     }
   }
+  // Actual upper faces of both tubes, clear of their posts. The rail
+  // must stay level until one going before the next uphill nosing.
+  const metal=garden.getObjectByName('excellentiam-stonework');
+  const ray=new THREE.Raycaster();
+  for(const side of [-1,1]) {
+    const railAt=e=>surveyToScene(e,2079.2+(e-604.2)/44+side*.862);
+    for(const [e,h] of [[606.78,13.62],[607.17,13.62],[610.48,14.91],
+      [611.0,14.91],[614.35,16.23],[614.78,16.23]]) {
+      const [x,z]=railAt(e);
+      ray.set(new THREE.Vector3(x,12,z),new THREE.Vector3(0,-1,0));
+      const hits=ray.intersectObject(metal,false).map(hit=>mPD(hit.point.y)-h);
+      for(const y of [.45-.019,.45+.019,.90-.024,.90+.024])
+        assert(hits.some(v=>Math.abs(v-y)<.005),'Ying Lin landing rail '+[side,e,y,hits]);
+    }
+    const [x,z]=railAt(603.72);
+    ray.set(new THREE.Vector3(x,(12.4+.6+.1525-12)*.55,z),new THREE.Vector3(1,0,0));
+    // Measure the projection relative to its own upright. The two
+    // first posts are slightly staggered along the mitred entrance.
+    const [a,b,c,d]=ray.intersectObject(metal,false).map(hit=>hit.distance/.55);
+    assert(Math.abs((c+d-a-b)/2-.24)<.008,'Ying Lin rail return '+side);
+  }
+  console.log('PASS Ying Lin Tang tread levels, landing rails and lower returns');
   // The two-bar north inlet rails have a post at each end and halfway
   // along the run. Measure the actual tube geometry across both sides
   // at the top nosing, clear of the first pair of posts.

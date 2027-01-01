@@ -44,7 +44,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=30';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=49';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=50';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -427,6 +427,15 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route', t: .7, campus: true,
     orbit: surveyPose([509,2121],78,[467,2038],14,51),
     walk: surveyPose([489.7,2044],12.74,[468,2027],14,69),
+  },
+  {
+    id: 'station-piazza',
+    kicker: 'University Station',
+    title: 'Station Piazza',
+    help: 'Walk from the shuttle stops across Station Piazza to the covered path at University Station.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([509,2405],48,[544,2356],12.2,49),
+    walk: surveyPose([538.5,2356.75],13.85,[551.5,2357.5],13.1,67),
   },
   {
     id: 'ying-lin',
@@ -895,6 +904,7 @@ const [clinicX,clinicZ] = surveyToScene(594.2,1744.6);
 const [harmonyX,harmonyZ] = surveyToScene(562,1517);
 const [mongX,mongZ] = surveyToScene(482,1676);
 const [courtX,courtZ] = surveyToScene(469,2041);
+const [piazzaX,piazzaZ] = surveyToScene(532,2358);
 const [yingX,yingZ] = surveyToScene(641,2085);
 const [lakeX,lakeZ] = surveyToScene(514,2178);
 const [villageX,villageZ] = surveyToScene(548,1676);
@@ -903,6 +913,7 @@ const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
     2*Math.max(teachingX-x-37, x-teachingX-32, Math.abs(z-teachingZ)-44),
     Math.max(Math.abs(x-courtX)-44, Math.abs(z-courtZ)-33),
+    Math.max(Math.abs(x-piazzaX)-15, Math.abs(z-piazzaZ)-10),
     Math.max(Math.abs(x-yingX)-31,Math.abs(z-yingZ)-31),
     // The lake footways, bridge rails and pavilion share the survey scale.
     Math.max(lakeX-x-68,x-lakeX-56,Math.abs(z-lakeZ)-62),
@@ -1573,6 +1584,7 @@ function campusJumpId(id) {
     moore: 'moore',
     'shaw-hall': 'mall',
     sino: 'sino',
+    'station-piazza': 'station-piazza',
     'ying-lin': 'ying-lin',
     'hui-yeung-shing': 'hui-yeung-shing',
     'ho-sin-hang': 'science-eng',
@@ -2357,6 +2369,8 @@ function jumpTo(id, { instant = false } = {}) {
       pose.portrait = { pos: [-44.85,HARMONY_Y+16,-494.5], look: [-40.9,HARMONY_Y,-506.5], fov: 55 };
     } else if (wp.id === 'pommerenke') {
       pose.portrait = surveyPose([518,2140],102,[467,2038],15,60);
+    } else if (wp.id === 'station-piazza') {
+      pose.portrait = surveyPose([494,2417],62,[541,2355],12.2,57);
     } else if (wp.id === 'ying-lin') {
       pose.portrait = surveyPose([552,2215],107,[628,2082],21,60);
     } else if (wp.id === 'hui-yeung-shing') {

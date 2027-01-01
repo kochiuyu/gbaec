@@ -121,16 +121,42 @@ export function addLakeSteps(THREE,parts,walls,ground) {
         const w=side*(half-.068),extent=i>last ? .47 : 1;
         const a=pt(w,0),b=pt(w,extent);
         const spans=(id===475648087 || (id===445173970 && i===last)) ? 2 : Math.ceil(length(a,b)/2.32);
+        // Ying Lin Tang's two rails run level over the rest platforms.
+        // Project the next flight's nosing line one going back onto the
+        // landing. Measure each side separately at the turns.
+        const next=line[i+1]?.[3];
+        const lead=id===yingStair.id && !n && next
+          ? Math.min(1,length(b,sections[i+1](w))/next/length(a,b)) : 0;
         const rail=t=>{
           const p=lerp(a,b,t);
           if(n) p[2]=Math.min(Math.max(a[2],b[2]),p[2]+Math.abs(a[2]-b[2])/n);
+          else if(lead) p[2]+=Math.max(0,1-(1-t)/lead)*(nose[i]-b[2]);
           else p[2]=nose[i-1]+t*(nose[i]-nose[i-1]);
           return p;
         };
-        const profile=n ? [0,a[2]>b[2] ? 1/n : 1-1/n,1] : [0,1];
+        const profile=n ? [0,a[2]>b[2] ? 1/n : 1-1/n,1] :
+          lead>0 && lead<1 ? [0,1-lead,1] : [0,1];
         for(const h of [.45,.90]) tube(profile.map(t=>raise(rail(t),h)),h===.90?.024:.019);
-        for(let j=0;j<spans+Number(i===endRail || (id===rampSteps.id && i===1 && side===1));j++) {
-          const t=j/spans;
+        const hill=id===yingStair.id;
+        if(hill && i===first) {
+          // The July 2023 LandsD panorama shows the two tubes turning
+          // back into each other just downhill of the first upright.
+          const turn=(d,h)=>{
+            const [x,z]=pt(w,-d/length(a,b));
+            return [x,z,rail(0)[2]+h];
+          };
+          tube([[0,.9],[.16,.82],[.215,.775],[.24,.71],[.24,.44],
+            [.222,.396],[.18,.373],[.13,.385],[0,.45]].map(p=>turn(...p)),.023);
+          const t=-.24/length(a,b);
+          walls.push([pt(w-.024,t),pt(w-.024,0),pt(w+.024,0),pt(w+.024,t)].map(p=>p.slice(0,2)));
+        }
+        // The posts on the hillside bracket each sloping run, with a
+        // post midway between the first and last nosings. Keep the
+        // intermediate post at the bend on split landings.
+        const lastPost=i===endRail || (id===rampSteps.id && i===1 && side===1);
+        const posts=hill ? (n ? spans+1 : Number(!line[i-1][3])) : spans+Number(lastPost);
+        for(let j=0;j<posts;j++) {
+          const t=hill && n ? j/spans*(1-1/n) : j/spans;
           tube([raise(lerp(a,b,t),-.06),raise(rail(t),.90)],.025);
         }
         walls.push([pt(w-.024,0),pt(w-.024,extent),pt(w+.024,extent),pt(w+.024,0)].map(p=>p.slice(0,2)));

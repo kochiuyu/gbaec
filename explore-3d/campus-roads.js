@@ -6286,6 +6286,17 @@ export function* createCampusRoadsSteps(THREE, options) {
   // Keep the two adjacent drives independent and meet the main
   // carriageway at its merge, beyond the retaining wall.
   for(const {way,samples} of sections) {
+    if(way===STATION_WEST) {
+      // The zebra and alighting bay meet the campus-side station slab.
+      // Continue its kerb grade around the bend, easing back to the
+      // roundabout instead of following the terrain underneath the slab.
+      const end=samples[0].h.deck;
+      for(const {frame:{s},h} of samples) {
+        const t=Math.max(0,Math.min(1,(s-2305)/34));
+        h.deck=Math.max(h.deck,lerp(end,-.015,t));
+      }
+      continue;
+    }
     const line = way===YING_DRIVE ? hostelDrive : way===POND_RESIDENTIAL ? lowerBend :
       way===POND_NORTH ? crescent : null;
     if(way===PARKING_GATE) {
