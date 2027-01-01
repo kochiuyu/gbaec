@@ -41,6 +41,12 @@ const PIAZZA_SHELTER = {
   id: 'pond-crescent-shelter', name: 'Pond Crescent shelter', buildingIds: [145, 732],
   roofSurvey: [[508, 2371], [511, 2374], [517, 2368], [527, 2366], [526, 2362], [515, 2365]],
 };
+// The detailed north pavilion replaces both source shells. Its actual
+// walls and openings are indexed with the railway for Ground view.
+const EXIT_D = {
+  id: 'station-approach', name: 'Station approach', buildingIds: [60, 706],
+  roofSurvey: [[647, 2227], [639, 2220], [628, 2232], [636, 2240]],
+};
 const STATION_SITES = [
   {
     id: 'station-yard-south', name: 'South service building', buildingIds: [77], h: 8, yard: true,
@@ -55,10 +61,6 @@ const STATION_SITES = [
     // Campus 278 bounds the cleared pad, not the future twin buildings.
     id: 'staff-quarters-e-site', name: 'Staff Quarters E redevelopment', buildingIds: [278],
     roofSurvey: [[489, 2400], [500, 2398], [504, 2431], [494, 2433]],
-  },
-  {
-    id: 'station-approach', name: 'Station approach', buildingIds: [60, 706], h: 5.8, station: true,
-    roofSurvey: [[647, 2227], [639, 2220], [628, 2232], [636, 2240]],
   },
   {
     id: 'station-trackside-south', name: 'South trackside building', buildingIds: [701, 194], h: 4.2,
@@ -1999,17 +2001,8 @@ function buildServiceBuilding(THREE, mats, getGroundY, site) {
   }
   return buildHillsideHall(THREE, mats, getGroundY, site, mats.whiteSoft, (face, span, h) => {
     const width = span - 0.32;
-    if (site.station) {
-      panel(THREE, face, width, h * 0.61, 0.07, mats.glassDark, 0, h * 0.44, 0.04, false);
-      panel(THREE, face, span, 0.18, 0.19, mats.blueRail, 0, h * 0.82, 0.09);
-      const count = Math.ceil(width / 1.45);
-      for (let j = 1; j < count; j++) {
-        panel(THREE, face, 0.09, h * 0.65, 0.13, mats.silver, width * (j / count - 0.5), h * 0.44, 0.08);
-      }
-    } else {
-      panel(THREE, face, width * 0.82, h * 0.38, 0.07, mats.glassDeep, 0, h * 0.58, 0.04, false);
-      panel(THREE, face, width * 0.88, 0.12, 0.18, mats.stonePale, 0, h * 0.36, 0.08);
-    }
+    panel(THREE, face, width * 0.82, h * 0.38, 0.07, mats.glassDeep, 0, h * 0.58, 0.04, false);
+    panel(THREE, face, width * 0.88, 0.12, 0.18, mats.stonePale, 0, h * 0.36, 0.08);
   });
 }
 
@@ -2470,6 +2463,7 @@ export const LOWER_CAMPUS_EXCLUSIONS = [
   ...GYM_ROW.map((site) => ({ ...lowerExclusion(site), blocksWalks: true })),
   { ...lowerExclusion(ESTATES_OFFICE), blocksWalks: true },
   lowerExclusion(PIAZZA_SHELTER),
+  lowerExclusion(EXIT_D),
   ...STATION_SITES.map((site) => ({ ...lowerExclusion(site), blocksWalks: true })),
   lowerExclusion(LADY_HO_ROOF),
   lowerExclusion(MISSION_LOW),

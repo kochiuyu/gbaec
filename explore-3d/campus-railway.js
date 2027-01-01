@@ -14,7 +14,8 @@ import * as THREE from 'three';
 import { stoppingRun } from './campus-motion.js?station=1';
 import { instanceRuns } from './static-batch.js';
 import { CHANNEL, SOUTH_RAIL, SOUTH_PORTALS, southernBallast } from './southern-rail.js';
-import { addUniversityStationSurroundings } from './university-station.js';
+import { addUniversityStationSurroundings } from './university-station.js?entrances=1';
+import { westWallRuns } from './landmarks/university-junction.js';
 
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
@@ -1092,17 +1093,18 @@ function addCurvedCanopyRoof(group, stretch, plat, side, mats) {
   }
 }
 
-function addPlatformPhotoDetail(group, centerline, mats) {
+function addPlatformPhotoDetail(group, centerline, mats, access) {
   const stretch = stationPlatformSamples(centerline);
   if (stretch.length < 2) return;
   for (const side of [-1, 1]) {
     const plat = side * 4.25;
-    addMesh(
-      group,
-      ribbonGeometry(stretch, plat - 1.38, plat + 1.38, 0.44, 0.44),
-      mats.platform,
-      'university-platform-deck',
-    );
+    const platform = side < 0 ? access : group;
+    const deck = addMesh(platform, ribbonGeometry(stretch, plat - 1.38, plat + 1.38, .44, .44),
+      mats.platform, 'university-platform-deck');
+    if (side < 0) {
+      deck.userData.walkDeck = 'bridge';
+      deck.userData.recessed = true;
+    }
     addMesh(
       group,
       ribbonGeometry(stretch, plat - side * 1.22 - 0.09, plat - side * 1.22 + 0.09, 0.565, 0.565),
@@ -1144,12 +1146,10 @@ function addPlatformPhotoDetail(group, centerline, mats) {
     }
 
     const back = plat + side * 1.42;
-    addMesh(
-      group,
-      wallGeometry(stretch, back, (p) => p.y + 0.46, (p) => p.y + 2.55),
-      mats.skyBlue,
-      'university-sky-blue-tiles',
-    );
+    for (const run of side < 0 ? westWallRuns(stretch) : [stretch]) {
+      addMesh(platform, wallGeometry(run, back, p => p.y + .46, p => p.y + 2.55),
+        mats.skyBlue, 'university-sky-blue-tiles');
+    }
     addMesh(
       group,
       wallGeometry(stretch, back, (p) => p.y + 2.55, (p) => p.y + 3.08),
@@ -1158,13 +1158,13 @@ function addPlatformPhotoDetail(group, centerline, mats) {
 
     const psdLat = plat - side * 1.28;
     addMesh(
-      group,
+      platform,
       wallGeometry(stretch, psdLat, (p) => p.y + 0.48, (p) => p.y + 1.18),
       mats.psd,
       'university-platform-screen',
     );
     addMesh(
-      group,
+      platform,
       wallGeometry(stretch, psdLat, (p) => p.y + 1.18, (p) => p.y + 1.72),
       mats.psdGlass,
     );
@@ -1214,13 +1214,9 @@ function addPlatformPhotoDetail(group, centerline, mats) {
   }
 }
 
-function addPlatformExtensions(group, centerline, mats) {
-  addPlatformPhotoDetail(group, centerline, mats);
-}
-
-function addStationConnections(group, centerline, mats, toScene, getGroundY) {
+function addStationConnections(group, centerline, mats, toScene, getGroundY, access) {
   const station = sampleAlong(centerline, closestOnPoly(centerline.map((p) => [p.x, p.z]), -22, -8).s);
-  addUniversityStationSurroundings(group, { centerline, mats, toScene, getGroundY });
+  addUniversityStationSurroundings(group, { centerline, mats, toScene, getGroundY, access });
   group.userData.station = { x: station.x, y: station.y, z: station.z };
 }
 
@@ -1454,8 +1450,11 @@ export function createCampusRailway(ThreeLib = THREE, helpers = {}) {
   addRails(group, centerline, mats);
   addSleepers(group, centerline, mats);
   addCatenary(group, centerline, mats);
-  addPlatformExtensions(group, centerline, mats);
-  addStationConnections(group, centerline, mats, toScene, getGroundY);
+  const stationAccess = new THREE.Group();
+  stationAccess.name = 'university-station-access';
+  group.add(stationAccess);
+  addPlatformPhotoDetail(group, centerline, mats, stationAccess);
+  addStationConnections(group, centerline, mats, toScene, getGroundY, stationAccess);
   addSignals(group, centerline, mats);
   addMovingTrains(group, centerline, mats);
 
@@ -1464,7 +1463,7 @@ export function createCampusRailway(ThreeLib = THREE, helpers = {}) {
   addStream(group, toScene, mats);
   const footbridge = railFootbridge(toScene, mats);
   group.add(footbridge);
-  return { group, centerline, footbridge };
+  return { group, centerline, footbridge, stationAccess };
 }
 
 export { EAL_SURVEY, REV91_RAIL, surveyToSceneDefault as surveyToScene };

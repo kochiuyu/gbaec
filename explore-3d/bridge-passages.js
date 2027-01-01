@@ -324,10 +324,10 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
 
   // The unpaid concourse crosses under the tracks (MTR University layout).
   // Cut just the station shell on the surveyed pedestrian axis, way 1228641962.
-  const [westExit, eastExit] = [node(3361), node(3362)];
-  const along = t => westExit.map((v, i) => v + t * (eastExit[i] - v));
+  // Follow the whole axis from the A-side turn to the public exit by B.
+  // Its width is three survey metres and the soffit clears the track slab.
   hall('University Station', 'University Station · public passage',
-    [along(.42), along(.93)], .04, null, 2.4);
+    [3361,3362], .161, null, 1.65, .73);
 
   for (const [id,boxes] of cuts) {
     cutOpenings(THREE, id === 'University Station' ? station : landmarks.getObjectByName(id), boxes);

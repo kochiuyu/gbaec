@@ -977,6 +977,8 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     // OSM 1492178657 and LandsD 150006963 connect through the building
     // by lift. Rendering this way on the hillside creates false steps.
     if (link.id === 1492178657 || link.id === 'place-39') return;
+    // The north pavilion includes the actual D stair and folded ramp.
+    if (link.id === 294923489 || link.id === 294923516) return;
     // The surveyed deck, guards and approaches are a single assembly.
     if (library && (link.id === 136995432 || link.id === 188010211 || link.id === 188010215)) return;
     if (library && (libraryPaving.has(link.id) || museumPaving.has(link.id))) return;

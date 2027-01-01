@@ -123,6 +123,42 @@ def verify_ground_walk(page, press, mobile):
             [2115,2116,2117,2118,2119,2120,2121,2122,2123,2124,1286]]) {
             follow(project(ids.map(i=>nodes[i])),.135);
           }
+          // Campus-side station, surveyed coordinates and local metres at A.
+          // Use the actual curved deck to walk all the way between C and D.
+          {
+            const local = (x,z) => [558+x*Math.cos(.316)-z*Math.sin(.316),
+              2372.8+x*Math.sin(.316)+z*Math.cos(.316)];
+            const track = railLine.filter(p=>p.z>=-116);
+            const deck = i => {
+              const p=track[i];
+              return [p.x-3.61*Math.cos(p.yaw),p.z+3.61*Math.sin(p.yaw)];
+            };
+            const approach=[[636.2,2193.2],[639.1,2196.3],[632.9,2208.6],[633.089,2215.195]];
+            follow(project([[554.8,2370.7],local(-4,4.65),local(-1,4.65),local(8,4.65)]),.06);
+            follow(project([[555.1,2368.9],local(-1.1,-8),local(.91,-7.5)]),.06);
+            follow([...project([local(.91,-4.82),local(.91,-14.5),local(1.03,-18),
+              local(1.03,-28),local(4.7,-33.42),local(14,-32.78),local(22,-32.78),
+              local(25,-32.78)]),deck(41)],.13);
+            follow(project([local(-.68,-7.5),local(-.68,-17),local(-1.05,-26),local(-1.05,-29)]),.13);
+            follow(project([local(-1.1,-8),local(3.97,-8),local(3.97,-15.1)]),.06);
+            follow(project([local(4,-19.4),local(4,-29),local(4.7,-33.42)]),.06);
+            follow(project([[551.5,2358],[553.1,2352],[556.7,2347.6],local(-5.3,-37),
+              local(-1,-37),local(1,-37),local(1,-28)]),.13);
+            follow(Array.from({length:40},(_,i)=>deck(41-i)),.08);
+            follow([...project([...approach,[633.465,2218.746],[634.562,2219.616],
+              [635.864,2220.647],[637.384,2221.851],[642.087,2225.577],
+              [644.165,2227.222],[645.615,2228.371]]),deck(2)],.13);
+            follow([...project([...approach,[631.16,2220.046],[625.517,2228.78],
+              [628.652,2231.264],[634.645,2223.699],[635.428,2224.32],[640.132,2228.046],
+              [642.209,2229.691],[643.659,2230.84]]),deck(3)],.13);
+            const feet = z=>surfaces.height(...surveyToScene(...local(.91,z)));
+            let rises=0;
+            for (let i=0;i<75;i++) {
+              const z=-10.6-.05*i;
+              if (feet(z-.05)-feet(z)>.045) rises++;
+            }
+            if(rises!==10) throw Error('Exit C first flight '+rises);
+          }
           const bankRoute = links.find(l=>l.id==='place-47-bank').nodes;
           const hillRoute = links.find(l=>l.id===696387734).nodes;
           // Test the two road levels, both eastern entrance stairs and
@@ -1183,7 +1219,8 @@ def verify_ground_walk(page, press, mobile):
             ['Lee east', [151,1471,3885], 51.3975],
             ['Lee east centre', [surveyToScene(-36.6,1710.27),surveyToScene(-44.2,1710.27),3885], 51.3975],
             ['Benjamin Franklin', [1455,3239,1446], 43.6],
-            ['University Station', [3361,3362], .04],
+            ['University Station', [surveyToScene(556.69,2373.56),3361,3362,
+              surveyToScene(611,2391),surveyToScene(611,2403)], .161],
             ['Chung Chi Admin', [3252,3082,3058], 11],
             ['Chan', [1542,1543,1609,3879,3878,1963], 66.96],
             // Both Kunkle decks share the same plan coordinates.
@@ -1316,6 +1353,23 @@ def verify_ground_walk(page, press, mobile):
         else:
             page.keyboard.up("ArrowUp")
     assert page.evaluate("!state.stick.x && !state.stick.z && !state.keys.has('ArrowUp')")
+    # Call the C lift from the ramp and the upper footbridge. The other
+    # end of the trip must be clear of both the closed leaf and the call zone.
+    for e, s, dest, height in [(566.46,2359.79,'Platform 1',3.64),
+                               (567.86,2355.51,'Station Piazza',.26)]:
+        page.evaluate("""([e,s])=>{
+          const [x,z]=surveyToScene(e,s);
+          cam.position.set(x,surfaces.height(x,z)+walkEye(x,z),z);
+          frame();
+        }""", [e,s])
+        press(f'#passage-card button:text-is("Lift to {dest}")')
+        assert page.evaluate("""height=>{
+          frame();
+          const {x,y,z}=cam.position, feet=y-walkEye(x,z);
+          return Math.abs(feet-height)<.05 && !nearWall(x,z,feet,y) &&
+            Math.abs(surfaces.walk(x,z,feet)-feet)<.01 &&
+            document.getElementById('passage-card').hidden;
+        }""", height), dest
     # Visit every destination through actual click/touch controls.
     lifts = page.evaluate("passages.lifts.map(({lift,to})=>[lift,to])")
     assert len(lifts) == 12
