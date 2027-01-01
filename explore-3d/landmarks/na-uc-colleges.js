@@ -1417,14 +1417,15 @@ function buildNewAsiaHostels(THREE, mats, getGroundY) {
     { id: 'xuesi-hall', ring: NA_XUESI_RING, elevation: 156.8,
       door: [10, 525, 1518.1], pitch: 3.94, storey: 3.23, top: 1.45 },
     { id: 'grace-tien-hall', ring: NA_GRACE_TIEN_RING, elevation: 137.8,
-      door: [7, 630, 1514.9], second: [4, 613.4, 1526.91, 128.03, 2.7], pitch: 3.16, storey: 3.09, top: 1.45 },
+      door: [7, 630, 1514.9], second: [4, 613.4, 1526.91, 128.87, 2.7], pitch: 3.16, storey: 3.09, top: 1.45 },
     { id: 'daisy-li-hall', ring: NA_DAISY_LI_RING, elevation: 144,
       door: [7, 644.5, 1570.4], pitch: 3.58, storey: 3.38, top: 1.7 },
   ]) g.add(surveyHostel(THREE, mats, getGroundY, spec));
 
   const plantings = [
     [548, 1540, 1.05], [560, 1574, 1.15],
-    [604, 1524, 1.1], [608, 1578, 1.22], [658, 1524, 1.08],
+    // Keep the crown clear of the Grace Tien bridge parapet.
+    [604, 1521.65, 1.1], [608, 1578, 1.22], [658, 1524, 1.08],
     [470, 1548, 1.18], [455, 1497, 1.0],
   ];
   for (const [e, s, sc] of plantings) {

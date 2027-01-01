@@ -6,6 +6,11 @@ import { HARMONY_MPD } from './na-terrain.js';
 
 // Approach from the south of the banyan well. Keep both edges at the
 // pavilion lip, recessed 14 mm to avoid a coplanar overlap.
+// 150001297 ends at 128.84. Link 150001045 is a path, not another
+// stair. Its 128.03 mPD would bury the apron in the bank. The 0.5 m
+// CEDD surface samples rise from ~128.6 by the abutment to ~128.9 by
+// the hall. Fit a short, gently sloping apron to the last mapped step.
+const deckWest = 128.68, deckEast = 128.87;
 const stations = [
   [572.05,1521.98,HARMONY_MPD-.014], [573.42,1521.25,HARMONY_MPD-.014],
   [578.31,1518.63,139.95], [583.70,1517.31,137.06],
@@ -13,7 +18,7 @@ const stations = [
   [587.35,1521.20,134.65], [588.38,1518.78,133.82],
   [589.40,1518.85,133.75], [594.36,1522.07,130.95],
   [597.25,1525.08,129.12], [597.49,1525.81,128.84],
-  [598.46,1526.60,128.03], [614.05,1526.91,128.03],
+  [598.46,1526.60,128.74], [614.05,1526.91,deckEast],
 ];
 
 // Stop before the west entrance, which has its own facade collision.
@@ -31,16 +36,38 @@ export const CHIH_HSING_RAMP_WALK = [
 const foot = 558.75, northEdges = [1533.535,1534.925];
 const pier = [622.14,1531.19], radius = .586;
 const start = 545.2, left = 1553.27, split = 1554.81, end = 560.4, right = 1557.29;
+// Set the rail ends in from the two corners of the ramp. The approach
+// cuts diagonally across the lower landing and exits beside the top step.
+const rampFoot = start+.26, rampCrest = end-.20;
+// The street panorama looks straight into the brick entrance through
+// two steel bollards. Leave the through walk clear on both sides of the
+// rectangular lawn, which is enclosed by low white pickets.
+// Centre the photo-fitted spacing on the walk from node 774 to 4368.
+const gateX = 538.02, gateZ = 1528.62, gateHalf = .84;
+const lawn = [[540.9,1530.18],[556.66,1530.18],[556.66,1551.23],[541.6,1551.23]];
+const fence = lawn.map((corner,i) => [corner,lawn[(i+1)%lawn.length]]);
 const guards = [
+  ...fence,
   ...northEdges.map(z => [[foot,z],[564,z]]),
-  [[start,left],[566,left]], [[start,split],[end,split]], [[foot,right],[566,right]],
+  [[rampFoot,left],[566,left]], [[rampFoot,split],[rampCrest,split]], [[foot-.30,right],[566,right]],
 ];
 
 // I397123133907063A0, LandsD sheet 7-NE-17C tile 20. Flare the landing
-// into the 2.29 m clear opening between the bridge parapets. Keep the
-// network Z and stop at the modelled facade, 0.52 m short of the OBJ.
-const deck = stations.at(-1)[2];
-const route = [...stations.slice(0,-1), [599.63,1526.80,deck], [614.05,1526.70,deck]];
+// into the 2.29 m clear opening between the bridge parapets. Use the
+// fitted grade and stop at the modelled facade, 0.52 m short of the OBJ.
+const route = [...stations.slice(0,-1), [599.63,1526.80,deckWest], [614.05,1526.70,deckEast]];
+// Chainage in metres along each link, elevation at the break and
+// estimated risers since the previous break. CEDD 7-NE-17C reveals
+// two intermediate rests invisible in the LandsD pedestrian polyline.
+// Keep these cross sections separate from the routing vertices.
+const profile = new Map([
+  [3, [[.31,139.95,0], [5.32,137.06,18]]],
+  [6, [[.77,137.13,0], [4.18,134.65,15]]],
+  [7, [[.89,134.65,0], [2.44,133.82,5]]],
+  [9, [[2.20,132.44,8], [3.22,132.44,0]]],
+  [10, [[.41,130.78,1], [1.46,130.78,0]]],
+]);
+const finalRisers = new Map([[9,9],[10,10],[11,2]]);
 const span = route.length - 1;
 const normals = route.slice(1).map(([x,z],i) => {
   const dx = x-route[i][0], dz = z-route[i][1], length = Math.hypot(dx,dz);
@@ -59,7 +86,8 @@ for (let i=2; i<=span; i++) {
 
 export function newAsiaStepsBlocked(e,s) {
   if (e>621 && e<623 && Math.hypot(e-pier[0],s-pier[1]) < radius+.23) return true;
-  if (e<544 || e>615 || s<1515 || s>1558) return false;
+  if (e<537 || e>615 || s<1515 || s>1558) return false;
+  if (Math.hypot(e-gateX,Math.abs(s-gateZ)-gateHalf)<.26) return true;
   return guards.some(([[x,z],[u,v]]) => {
     const dx=u-x, dz=v-z;
     const t=Math.max(0,Math.min(1,((e-x)*dx+(s-z)*dz)/(dx*dx+dz*dz)));
@@ -108,6 +136,9 @@ function addChengMingFootbridge(THREE,root) {
 }
 
 export function nearNewAsiaSteps(e, s) {
+  // The bridge passes through the canopy at eye height. Reserve room
+  // for the parapets and the crowns of the trees on the bank below.
+  if (e>596 && e<616 && Math.abs(s-1526.75)<4.7) return true;
   if (e < 570 || e > 617 || s < 1514 || s > 1530) return false;
   for (let i=1; i<stations.length; i++) {
     const [x,z] = stations[i-1], dx = stations[i][0]-x, dz = stations[i][1]-z;
@@ -127,7 +158,7 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
   const vector = ([x,z,h]) => new THREE.Vector3(x,h,z);
   const centres = route.map(vector);
   const edges = sides.map(pair => pair.map(vector));
-  const top = [], stone = [], iron = [], noses = [];
+  const top = [], stone = [], iron = [], stainless = [], noses = [], rails = [];
   const fixed = (p,h) => p.clone().setY(h);
   const shifted = (p,dy) => fixed(p,p.y+dy);
   const ground = p => getGroundY(...surveyToScene(p.x,p.z))/SCALE+12;
@@ -137,35 +168,62 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
       list.push(x,(p.y-12)*SCALE,z);
     }
   };
-  // Batch the two runs of square-section rail and their uprights.
-  function tube(a,b,r) {
+  // The stair rails are round. Keep the bridge and hostel sections square.
+  const square = [[-1,-1],[1,-1],[1,1],[-1,1]];
+  const circle = Array.from({length:8},(_,i) => [Math.cos(i*Math.PI/4),Math.sin(i*Math.PI/4)]);
+  function tube(a,b,r,list=iron) {
     const dir = b.clone().sub(a).normalize();
     const u = Math.abs(dir.y) > .99 ? new THREE.Vector3(1,0,0)
       : new THREE.Vector3(-dir.z,0,dir.x).normalize();
     const v = dir.clone().cross(u);
-    const ring = (p) => [[-r,-r],[r,-r],[r,r],[-r,r]].map(([x,y]) =>
-      p.clone().addScaledVector(u,x).addScaledVector(v,y));
+    const shape = list === rails ? circle : square;
+    const ring = p => shape.map(([x,y]) =>
+      p.clone().addScaledVector(u,x*r).addScaledVector(v,y*r));
     const lo = ring(a), hi = ring(b);
-    quad(iron,...hi);
-    for (let i=0; i<4; i++) {
-      const j = (i+1)%4;
-      quad(iron,lo[i],lo[j],hi[j],hi[i]);
+    for (let i=1; i+2<shape.length; i+=2) {
+      quad(list,hi[0],hi[i],hi[i+1],hi[i+2]);
+      quad(list,lo[i+2],lo[i+1],lo[i],lo[0]);
+    }
+    for (let i=0; i<shape.length; i++) {
+      const j = (i+1)%shape.length;
+      quad(list,lo[i],lo[j],hi[j],hi[i]);
     }
   }
-  for (let i=1; i<centres.length; i++) {
-    const a = centres[i-1], b = centres[i], drop = a.y-b.y;
+  // Split the existing bevels rather than adding new corners. The inside
+  // of a hairpin is shorter. Keep each cut on both edges and its midpoint
+  // at the measured distance, without inverting treads near the turn.
+  function crossSection(i, distance, height) {
+    const dir = centres[i].clone().sub(centres[i-1]).setY(0).normalize();
+    const station = p => p.clone().sub(centres[i-1]).dot(dir);
+    const lo = edges[i-1].map(station), hi = edges[i].map(station);
+    const left = THREE.MathUtils.clamp(distance,
+      Math.max(lo[0],2*distance-hi[1])+.01, Math.min(hi[0],2*distance-lo[1])-.01);
+    return [left,2*distance-left].map((d,j) => edges[i-1][j].clone()
+      .lerp(edges[i][j],(d-lo[j])/(hi[j]-lo[j])).setY(height));
+  }
+  function run(i, start, end, steps) {
     const raised = i === span;
-    const length = Math.hypot(b.x-a.x,b.z-a.z);
-    const flight = i >= 3 && drop > .12;
-    const count = flight ? Math.round(drop/.165) : Math.ceil(length/.55);
-    const section = t => edges[i-1].map((p,j) => p.clone().lerp(edges[i][j],t));
-    for (let j=0; j<count; j++) {
-      const [u,v] = section(j/count), [endL,endR] = section((j+1)/count);
-      const w = flight ? fixed(endL,u.y) : endL, q = flight ? fixed(endR,v.y) : endR;
+    const length = start[0].distanceTo(end[0]);
+    const count = steps || Math.max(1,Math.ceil(length/.55));
+    const section = t => start.map((p,j) => p.clone().lerp(end[j],t));
+    // The LiDAR break is the intersection of a stair grade with a
+    // landing. Centre each riser on its interval, with half a tread at
+    // both ends. None of the flat landing is taken up by a sloped face.
+    for (let j=0; j<count+(steps ? 1 : 0); j++) {
+      const [u,v] = section(steps ? Math.max(0,(j-.5)/count) : j/count);
+      const [endL,endR] = section(steps ? Math.min(1,(j+.5)/count) : (j+1)/count);
+      if (steps) {
+        u.y = v.y = THREE.MathUtils.lerp(start[0].y,end[0].y,j/count);
+        endL.y = endR.y = THREE.MathUtils.lerp(start[0].y,end[0].y,Math.min(1,(j+1)/count));
+      }
+      const w = steps ? fixed(endL,u.y) : endL, q = steps ? fixed(endR,v.y) : endR;
       quad(top,u,v,q,w);
-      if (flight) {
-        quad(stone,w,q,endR,endL);
-        const inset = (p,r) => shifted(p.clone().lerp(r,.11),.005);
+      if (steps && j < count) {
+        // Return the pale edge down the riser so it reads when ascending.
+        const lipL=shifted(w,-.022), lipR=shifted(q,-.022);
+        quad(stone,lipL,lipR,endR,endL);
+        quad(noses,shifted(w,.005),shifted(q,.005),lipR,lipL);
+        const inset = (p,r) => shifted(p.clone().lerp(r,j ? .11 : .22),.005);
         quad(noses,inset(w,u),inset(q,v),shifted(q,.005),shifted(w,.005));
       }
       const toe = p => fixed(p,raised ? p.y-depth : Math.min(p.y-.25,ground(p)-.25));
@@ -178,39 +236,65 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
         if (i===span-1 && j===count-1) quad(stone,w,q,toe(q),toe(w));
       }
     }
-    if (i === 1) continue;
+    if (i === 1) return;
     for (const side of [0,1]) {
-      const p = edges[i-1][side], q = edges[i][side];
+      const p = start[side], q = end[side];
       if (raised) {
-        // Grace Tien Hall.JPG shows a single rail on spaced uprights.
-        // The mesh gives the overall height, the spacing is approximate.
+        // LandsD I397123133907063A0 dimensions relative to the deck.
+        // Both parapets, their single rails and the slab share its grade.
         const width = side ? .215 : .244;
         const [nx,nz] = normals[i-1];
         const offset = new THREE.Vector3(nx,0,nz).multiplyScalar((side ? 1 : -1)*width/2);
-        const centre = p.clone().lerp(q,.5).add(offset);
-        const [x,z] = surveyToScene(centre.x,centre.z);
-        const parapet = box(THREE,stairs,length*SCALE,(depth+upstand)*SCALE,width*SCALE,concrete,
-          x,(deck-12+(upstand-depth)/2)*SCALE,z);
-        parapet.rotation.y = Math.atan2(p.z-q.z,q.x-p.x);
         const start = p.clone().add(offset), end = q.clone().add(offset);
-        // Terminate the higher stair handrail on the start post here.
+        const parapet = box(THREE,stairs,start.distanceTo(end)*SCALE,(depth+upstand)*SCALE,width*SCALE,
+          concrete,0,0,0);
+        const [x,z] = surveyToScene((start.x+end.x)/2,(start.z+end.z)/2);
+        parapet.position.set(x,((start.y+end.y+upstand-depth)/2-12)*SCALE,z);
+        parapet.rotation.set(0,Math.atan2(p.z-q.z,q.x-p.x),Math.atan2(q.y-p.y,length),'YXZ');
         tube(shifted(p,-.04),shifted(p,1.06),.032);
         tube(shifted(p,.83),shifted(start,.83),.024);
         tube(shifted(start,.83),shifted(end,.83),.024);
-        const bars = Math.ceil(length/1.45);
-        for (let j=0; j<=bars; j++) {
-          const v = start.clone().lerp(end,j/bars);
+        // The post lines in Grace_Tien_Hall.JPG fit nine regular bays
+        // from the hall and a shorter closing panel by the stairs.
+        for (let j=0; j<=10; j++) {
+          const v = end.clone().lerp(start,Math.min(1,j*.1066));
           tube(shifted(v,.58),shifted(v,.83),.022);
         }
         continue;
       }
-      for (const h of [.54,1.04]) tube(shifted(p,h),shifted(q,h),.025);
-      const posts = Math.ceil(p.distanceTo(q)/1.24);
+      for (const h of [.52,1.04]) tube(shifted(p,h),shifted(q,h),.025,rails);
+      // Carry the handrail flat over each rest. Avoid a double post
+      // where a new grade break almost coincides with a corner.
+      const posts = Math.ceil(p.distanceTo(q)/1.42);
       for (let j=0; j<posts; j++) {
+        if (!j && !steps && p.distanceTo(q)<.28) continue;
         const v = p.clone().lerp(q,j/posts);
-        tube(shifted(v,-.06),shifted(v,1.06),.032);
+        const treadY = steps ? THREE.MathUtils.lerp(p.y,q.y,Math.round(j*steps/posts)/steps) : v.y;
+        tube(fixed(v,treadY-.012),shifted(v,1.045),.025,rails);
       }
     }
+  }
+  for (let i=1; i<centres.length; i++) {
+    let start = edges[i-1];
+    for (const [distance,height,steps] of profile.get(i) || []) {
+      const end = crossSection(i,distance,height);
+      run(i,start,end,steps);
+      start = end;
+    }
+    run(i,start,edges[i],finalRisers.get(i) || 0);
+  }
+  // Grace_Tien_Hall.JPG shows two frosted globes above the lower
+  // switchback. Their bank positions and heights are photo estimates.
+  const poleMat = new THREE.MeshStandardMaterial({color:0x444d52,roughness:.55});
+  const globeMat = new THREE.MeshStandardMaterial({color:0xe4e1d1,roughness:.42});
+  for (const [e,s,h] of [[589.52,1520.76,4.7],[593.40,1519.81,4.36]]) {
+    const [x,z] = surveyToScene(e,s);
+    const y = getGroundY(x,z);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03*SCALE,.038*SCALE,h*SCALE,10),poleMat);
+    pole.position.set(x,y+h*SCALE/2,z);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(.18*SCALE,12,8),globeMat);
+    globe.position.set(x,y+h*SCALE,z);
+    stairs.add(pole,globe);
   }
   function finish(name,vertices,color) {
     const geom = new THREE.BufferGeometry();
@@ -278,13 +362,16 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
   east(hostel,543,start,1551.31,right,low);
   east(hostel,start,foot,split,right,low,main);
 
-  function flight(z0,z1,level,count) {
+  function flight(z0,z1,level,count,flare=0) {
     const dx = (end-foot)/count, dh = (sill-level)/count;
     for (let i=0; i<count; i++) {
       const x = foot+i*dx, y = level+(i+1)*dh;
-      east(hostel,x,x+dx,z0,z1,y);
+      // The two lowest treads continue past the right rail, just
+      // short of the name panel in the Chih Hsing Hall photo.
+      const edge = i<2 ? z1+flare : z1;
+      east(hostel,x,x+dx,z0,edge,y);
       const h = y+.004;
-      quad(noses,point(x,z0,h),point(x,z1,h),point(x+.045,z1,h),point(x+.045,z0,h));
+      quad(noses,point(x,z0,h),point(x,edge,h),point(x+.045,edge,h),point(x+.045,z0,h));
     }
   }
   // B396903132001063A0. Solid depths are 0.66 and 0.68 m respectively.
@@ -294,27 +381,115 @@ export function addNewAsiaSteps(THREE, root, getGroundY) {
     rail(point(foot,z,north),point(end,z,sill));
     rail(point(end,z,sill),point(564,z,sill));
   }
-  flight(split,right,main,6);
-  east(hostel,start,end,left,split,low,sill);
+  flight(split,right,main,6,.72);
   east(hostel,end,566,left,right,sill,sill,.68);
-  // Single rails on the lower ramp, with denser guarding over the drop.
-  // End the divider at the top so both approaches share the level deck.
-  for (const z of [left,split]) rail(point(start,z,low),point(end,z,sill),[.94],10);
-  rail(point(foot,right,main),point(end,right,sill),[.94]);
-  for (const z of [left,right]) {
-    rail(point(end,z,sill),point(566,z,sill),[.14,1.02]);
-    for (let j=1; j<40; j++) {
-      const p = point(end+(566-end)*j/40,z,sill);
-      tube(shifted(p,.14),shifted(p,1.02),.012);
+
+  // The 2016 Chih Hsing Hall entrance photo shows a level rest shorter
+  // than a single post bay, a flat lead-in and two runs of sloping rail.
+  // Fit those proportions to the space available between the bridges.
+  const restEnd = 553.61, restHeight = 140.65;
+  const ramp = [[start,low],[rampFoot+.30,low],[552.25,restHeight],
+    [restEnd,restHeight],[rampCrest,sill],[end,sill]];
+  const steel = (p,q,r=.023) => tube(p,q,r,stainless);
+  const returnRail = (p,length,h) => {
+    const bend = .08;
+    const post = point(p.x+length,p.z,p.y);
+    let last = shifted(post,h-bend);
+    steel(shifted(post,-.025),last);
+    for (let j=1; j<=5; j++) {
+      const t = j*Math.PI/10;
+      const next = point(post.x+bend*(1-Math.cos(t)),post.z,post.y+h-bend*(1-Math.sin(t)));
+      steel(last,next);
+      last = next;
+    }
+    steel(last,point(p.x+.30+length,p.z,p.y+h));
+  };
+  for (const z of [left,split]) returnRail(point(rampFoot,z,low),0,.94);
+  for (let i=1; i<ramp.length; i++) {
+    const [x0,y0] = ramp[i-1], [x1,y1] = ramp[i];
+    east(hostel,x0,x1,left,split,y0,y1);
+    if (i===1) continue;
+    for (const z of [left,split]) {
+      if (z===split && x0===rampCrest) continue;
+      const a = point(x0,z,y0), b = point(x1,z,y1);
+      const n = y1===y0 ? 1 : 4;
+      steel(shifted(a,.94),shifted(b,.94));
+      for (let j=1; j<=n; j++) {
+        const post = a.clone().lerp(b,j/n);
+        steel(shifted(post,-.03),shifted(post,.94));
+      }
     }
   }
+  // A separate stair-side return and fine vertical bars on the short
+  // divider above the six treads. Keep the top landing open to the ramp.
+  const bottom = point(foot,right,main), stairTop = point(end,right,sill);
+  returnRail(bottom,-.30,1.02);
+  steel(shifted(bottom,1.02),shifted(stairTop,1.02));
+  for (const z of [left,split]) {
+    const guardBase = restHeight+(sill-restHeight)*(foot-restEnd)/(rampCrest-restEnd);
+    const a = point(foot,z,guardBase), b = point(rampCrest,z,sill);
+    steel(shifted(a,.14),shifted(b,.14));
+    for (let j=0; j<12; j++) {
+      const v = a.clone().lerp(b,j/12);
+      steel(shifted(v,.14),shifted(v,.94),.011);
+    }
+  }
+  for (const z of [left,right]) {
+    const a = point(end,z,sill), b = point(566,z,sill);
+    for (const h of [.14,1.02]) steel(shifted(a,h),shifted(b,h));
+    for (let j=0; j<=40; j++) {
+      const v = a.clone().lerp(b,j/40), post = j%10===0;
+      steel(shifted(v,post ? -.03 : .14),shifted(v,1.02),post ? .024 : .012);
+    }
+  }
+  // LandsD Streetscape 360 at 22.42139658, 114.20968608. The drop
+  // kerb has two rows of four tactile tiles. Fit to the first sloping
+  // panel of the court so the tiles sit on the brickwork.
+  const entrance = (x,z) => point(x,z,139.86+.24*(x-537.75)/(541.6-537.75));
+  for (const z of [gateZ-gateHalf,gateZ+gateHalf]) {
+    const p = entrance(gateX,z);
+    steel(shifted(p,-.04),shifted(p,1.1),.04);
+  }
+  const tactile = [];
+  for (let i=0; i<2; i++) for (let j=0; j<4; j++) {
+    const x = gateX+.09+i*.30, z = gateZ-.60+j*.30;
+    quad(tactile,...[[0,0],[0,.292],[.292,.292],[.292,0]].map(([u,v]) =>
+      shifted(entrance(x+u,z+v),.008)));
+  }
+  finish('harmony-tactile',tactile,0xdfba61);
+  // About eight slim pickets per bay in the street view. Sample the
+  // sloping grass at each post instead of extending a level fence.
+  const pickets = [];
+  for (const [[x,z],[u,v]] of fence) {
+    const bays = Math.round(Math.hypot(x-u,z-v)/1.75);
+    let prev;
+    for (let i=0; i<=bays*9; i++) {
+      const t = i/(bays*9), p = point(x+t*(u-x),z+t*(v-z),0);
+      p.y = ground(p);
+      if (i<bays*9) {
+        const main = i%9===0;
+        tube(shifted(p,-.035),shifted(p,main ? .82 : .76),main ? .047 : .018,pickets);
+      }
+      if (i%9===0) {
+        if (prev) for (const h of [.23,.57]) tube(shifted(prev,h),shifted(p,h),.021,pickets);
+        prev = p;
+      }
+    }
+  }
+  finish('chih-hsing-pickets',pickets,0xebe9dc);
+  finish('chih-hsing-steel',stainless,new THREE.MeshStandardMaterial({
+    color:0xa4b0b7,roughness:.32,metalness:.36,
+  }));
   finish('chih-hsing-entries',hostel,0xd2cabc).userData.walkDeck = 'terrace';
   finish('chih-hsing-court',brick,0x9f5643).userData.walkDeck = 'terrace';
   finish('harmony-treads',top,0xcac3b3).userData.walkDeck = 'terrace';
   finish('harmony-risers',stone,concrete);
   finish('harmony-nosings',noses,0xf3e7bf);
   finish('harmony-handrails',iron,0x496362);
-  // The last level approach spans an increasingly steep drop to Cheng
+  finish('grace-tien-stair-rails',rails,new THREE.MeshStandardMaterial({
+    color:0xabb1b2,roughness:.4,metalness:.29,
+  }));
+  // The final approach spans an increasingly steep drop to Cheng
   // Ming Link. Keep the bank visible beneath the deck between piers.
   for (const t of [.25,.56,.87]) {
     const p = centres.at(-2).clone().lerp(centres.at(-1),t);

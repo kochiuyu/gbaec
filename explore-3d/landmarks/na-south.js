@@ -8,10 +8,12 @@ import { SCALE, surveyToScene } from './survey-building.js';
 // tightest turn on a level landing, and widen the apron at the entrance.
 const stations = [
   [478.78,1626.34,134.07], [478.74,1625.95,134.12], [478.65,1624.96,134.20],
-  [479.58,1622.36,135.99,11], [479.84,1621.63,135.99], [479.28,1621.11,135.99],
-  [477.52,1619.48,137.36,8], [476.73,1618.33,137.92,4],
-  [476.73,1617.77,137.92], [476.72,1615.52,138.92,6], [476.71,1614.32,138.92],
-  [476.70,1612.07,139.92,6], [476.71,1611.05,139.92], [476.71,1609.03,139.92],
+  // Eleven apparent risers to the first horizontal rail in the street panorama.
+  [479.71,1623.72,134.92,5], [479.87,1622.72,135.35,3], [479.85,1621.87,135.78,3],
+  [479.40,1621.09,135.78], [479.11,1620.74,135.94,1],
+  [478.12,1620.08,136.44,3], [477.52,1619.48,136.78,2], [476.73,1618.33,137.45,4],
+  [476.73,1617.90,137.45], [476.72,1615.62,138.60,7], [476.71,1614.48,138.60],
+  [476.70,1612.07,139.92,8], [476.71,1611.05,139.92], [476.71,1609.03,139.92],
 ];
 
 const normals = stations.slice(1).map(([x,z],i) => {
@@ -55,7 +57,7 @@ export function buildSouthSteps(THREE) {
     const section = t => edges[i-1].map((a,j) => mix(a,edges[i][j],t));
     for (let j=0; j<count; j++) {
       const [a,b] = section(j/count), [d,c] = section((j+1)/count);
-      if (count>1) {
+      if (stations[i][3]) {
         const left = lift(a,d[2]-a[2]), right = lift(b,c[2]-b[2]);
         quad(concrete,a,b,right,left);
         a[2] = b[2] = d[2];
@@ -107,6 +109,6 @@ export function buildSouthSteps(THREE) {
   add('south-entry-treads',paving,0xcac4bc).userData.walkDeck = 'terrace';
   add('south-entry-retaining-walls',concrete,0xaca69c);
   add('south-entry-nosing',edgesPaint,0xe7dfcd);
-  add('south-entry-handrails',steel,0x839398);
+  add('south-entry-handrails',steel,0xd9ddd5);
   return root;
 }

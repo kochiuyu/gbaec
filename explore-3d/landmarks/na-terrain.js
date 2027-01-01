@@ -35,7 +35,7 @@ const stairCuts = new Map([
   [410,1590,143.1], [415,1590,143.1], [415,1595,144], [420,1595,145],
   [415,1600,145.6], [420,1600,146.7], [425,1600,147.1], [420,1605,147.1],
   [580,1520,138.5], [580,1525,138.6], [585,1515,136.6], [585,1520,134.8],
-  [590,1515,132.7], [590,1520,133], [590,1525,132.8], [595,1520,130.3],
+  [590,1515,132.7], [590,1520,132.7], [590,1525,132.8], [595,1520,130.3],
   [595,1525,129.8], [595,1530,130.1], [600,1525,126.4], [600,1530,127.3],
 ].map(([e,s,h]) => [e * 10000 + s, h]));
 
@@ -108,7 +108,13 @@ export function newAsiaTerrain(base, datum) {
     if (e===530 && (s===1540 || s===1545)) h=Math.min(h,139.63);
     h = Math.min(h, stairCuts.get(e * 10000 + s) ?? Infinity);
     const original = y + ((h - datum) * SCALE - y) * t*t*(3-2*t);
-    if (s>1610 && e>390 && e<570) return (mongBank(e,s,original/SCALE+datum)-datum)*SCALE;
+    if (s>1610 && e>390 && e<570) {
+      let h = mongBank(e,s,original/SCALE+datum);
+      // Keep the 5 m triangles just beneath the two turns on 150001074.
+      if (e>=475 && e<=485 && s===1620) h=Math.min(h,135.95);
+      if (e>=475 && e<=485 && s===1615) h=Math.min(h,138.10);
+      return (h-datum)*SCALE;
+    }
     return newAsiaLoopBank(e,s,original,datum);
   });
 }

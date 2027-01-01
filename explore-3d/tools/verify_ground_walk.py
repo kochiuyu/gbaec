@@ -299,20 +299,57 @@ def verify_ground_walk(page, press, mobile):
             }
           }
 
-          // The three Mong Man Wai entrances are on different floors.
+          // The two north approaches meet on 7/F above the G/F doors.
           // A single flat building pad can leave either approach buried.
-          for (const [e,s,level] of [[475.32,1639.6,134.6],[469.5,1687.375,118],
+          for (const [e,s,level] of [[473.42,1637.49,134.35],
               [486.2,1715.6,94.35],[488.7,1724.7,93.34],[555.7,1522.6,140.8],[552.75,1518.5,140.8]]) {
             const [x,z]=surveyToScene(e,s), h=surfaces.height(x,z)/.55+12;
             if (!Number.isFinite(h) || Math.abs(h-level)>.09 || Math.abs(walkEye(x,z)/.55-1.62)>.01)
               throw Error('Incorrect entrance or eye height '+[e,s,h,walkEye(x,z)]);
           }
           for (const approach of [
-            [1618,4459,4460,4461,1619,4273].map(i=>nodes[i]),
-            [[479,1629],[474.5,1634],[475.32,1639.6]],
-            [[488.7,1724.7],[486.6,1718],[486.2,1715.6]],
+            [1618,4459,4535,4536,4460,4537,4538,4461,1619,4273].map(i=>nodes[i]),
+            [1618,4533,4254].map(i=>nodes[i]),
+            [1846,1845,4253,4254].map(i=>nodes[i]),
+            [121,4534,4532].map(i=>nodes[i]),
+            [3826,4532].map(i=>nodes[i]),
+            [[537.79,1528.61],nodes[4368],nodes[4367],nodes[4369]],
           ]) for (const d of [-.32,0,.32]) follow(project(offset(approach,d)),.11);
 
+          // The narrow, recessed 7/F side stair has two lanes.
+          const mmwPoint = (x,z) => [473.77-(6*x+z)/Math.sqrt(37),1639.69+(x-6*z)/Math.sqrt(37)];
+          const {mongStairPoint:stair} = await import('./landmarks/mong-hillside.js');
+          for (const x of [-.55,.55]) {
+            const toe=stair(x,1.15), turn=stair(x,-3.15), top=stair(x,-7.10);
+            countRises([toe,turn],10);
+            countRises([turn,top],11);
+            follow(project([toe,top]),.105);
+          }
+          // Compare the two treads picked in the LandsD panorama, the
+          // intermediate landing and the upper sill at the rotated stair.
+          for (const [z,level] of [[-.98,134.99],[-2.10,135.63],[-3.15,135.95],[-7.1,137.71]]) {
+            for (const x of [-.55,.55]) {
+              const pt=surveyToScene(...stair(x,z));
+              if (Math.abs(surfaces.height(...pt)/.55+12-level)>.01)
+                throw Error('Side stair level '+[x,z,level]);
+            }
+          }
+          const hill=nodes.slice(4374,4386);
+          for (const p of hill) {
+            if (Math.abs(walkEye(...surveyToScene(...p))/.55-1.62)>.001)
+              throw Error('Changing eye height on the Grace Tien approach');
+          }
+          for (const d of [-.30,.30]) follow(project(offset(hill,d)),.105);
+          // The centre rails break at the landing so either lane can
+          // reach the opposite flight without walking through a post.
+          follow(project([stair(-.55,-3.15),stair(.55,-3.15)]),.01);
+          countRises([mmwPoint(-9.47,4.7),mmwPoint(-9.47,.55)],0);
+          countRises([mmwPoint(0,4.1),mmwPoint(0,1.2)],2);
+          for (const [e,s] of [stair(0,-1),stair(0,-5),mmwPoint(-8.91,2.75),
+              mmwPoint(-10.03,2.75)]) {
+            const [x,z]=surveyToScene(e,s), feet=surfaces.height(x,z);
+            if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('Walk through railing '+[e,s]);
+          }
           // Spot levels in metres above HKPD. Test the finished geometry,
           // including the two edges of the clinic loop and its riser faces.
           const {CLINIC_PATH,CLINIC_SIDE}=await import('./landmarks/clinic-site.js');
@@ -833,7 +870,6 @@ def verify_ground_walk(page, press, mobile):
             [2804,2780], [4044,4272], [2482,4001],
             [795,796,797,2534,2533,2532],
             [1539,2054,2053,4004], [2052,2053], // Hang Seng Hall covered path
-            [1845,4033,4253,4254], [4033,4326,3880,3881,3826], // Mong Man Wai
             [1809,1810], [1205,1204,4056,4212], [3255,4104],
             [3207,3208,3485,3486,3487,3488],
             // Both branches of the stairs beside the Chak Cheung flyover.
@@ -1023,8 +1059,12 @@ def verify_ground_walk(page, press, mobile):
               throw Error('Chung Chi Administration hillside through floor');
           }
           const spans = [
+            ['Mong Man Wai upper',[4254,4033,4326,3880],67.2925],
+            ['Mong Man Wai ground',[4532,3881,3880],45.2925],
             ['Engineering', [758,759,1061,1062,3970,760,761,3882,3883], 41.58],
             ['Mong north', [1247,756,755,3884,3883], 33.24],
+            ...[-.15,.15].map(d=>['North bridge offset',
+              project(offset([1247,756,755,3884,3883].map(i=>nodes[i]),d)),33.24]),
             ['Mong east', [579,3883], 27.75],
             ['Lee Shau Kee', [164,1060,3885], 62.1],
             ['Lee east', [151,1471,3885], 51.3975],
@@ -1050,11 +1090,13 @@ def verify_ground_walk(page, press, mobile):
               const t=.65/Math.hypot(b[0]-a[0],b[1]-a[1]);
               for(let k=0;k<2;k++) a[k]+=(b[k]-a[k])*t;
             }
-            if(['Lower','Upper','Street','Shaw','Shaw north'].includes(name)) trim(-1,-2);
+            if(['Lower','Upper','Street','Shaw','Shaw north','Mong Man Wai upper','Mong Man Wai ground'].includes(name)) trim(-1,-2);
             for (const order of [path,path.slice().reverse()]) {
               const [x,z] = order[0];
               const indoor=surfaces.height(x,z,level+.6,'passage');
-              p.set(x,Math.max(indoor,surfaces.height(x,z))+walkEye(x,z),z);
+              // The Mong Man Wai stops share a shaft. Select the incoming floor.
+              const start = name.startsWith('Mong Man Wai') ? level : Math.max(indoor,surfaces.height(x,z));
+              p.set(x,start+walkEye(x,z),z);
               let entered=false;
               for(let j=1;j<order.length;j++) {
                 const [a,b]=order[j-1], [c,d]=order[j];
@@ -1080,6 +1122,7 @@ def verify_ground_walk(page, press, mobile):
           // Start each approach independently, including at the shared
           // graph point. The incoming edge must select the correct floor.
           for (const [a,b,destination] of [
+            [4326,3880,'New Asia Circle · 7/F'], [3881,3880,'Central Avenue · G/F'],
             [761,3882], [755,3884], [3882,3883,'Ho Sin-Hang'], [3884,3883,'North bridge'],
             [579,3883,'East exit'], [1060,3885,'United College bridge'], [1471,3885,'East exit'],
           ]) {
@@ -1093,14 +1136,14 @@ def verify_ground_walk(page, press, mobile):
                 advance(X,Z);
                 if (Math.abs(p.y-walkEye(X,Z)-floor(X,Z))>.42) throw Error('Lost landing '+[i,j,k]);
               }
-              if (j===b && destination && passages.locate(p,1.62).lift?.to !== destination)
+              if (j===b && destination && passages.locate(p,walkEye(p.x,p.z)).lift?.to !== destination)
                 throw Error('Wrong lift stop '+[i,j]);
             }
           }
           // The survey mask opens only inside the actual corridors.
           for(const {b,dx,dz,half} of passages.lifts) {
             for(const side of [0,-1,1]) {
-              p.set(b.x-dx,b.y+1.62,b.z-dz);
+              p.set(b.x-dx,b.y+walkEye(b.x-dx,b.z-dz),b.z-dz);
               state.yaw=Math.atan2(dx,dz)+side*Math.PI/2;
               for(let j=0;j<14;j++) stepWalk(.05);
               const distance=Math.hypot(p.x-b.x+dx,p.z-b.z+dz);
@@ -1122,7 +1165,7 @@ def verify_ground_walk(page, press, mobile):
           startOutsideBuilding(walkingStart('place-179'));
           state.yaw += Math.PI;
           for (let i=0;i<38;i++) stepWalk(.05);
-          const {lift} = passages.locate(p,1.62);
+          const {lift} = passages.locate(p,walkEye(p.x,p.z));
           if (lift?.lift !== 'ksc' || lift.to !== 'Lower bridge') throw Error('Kunkle start');
           // Keep a clear aisle past the CYT bench, displays and queue posts,
           // including the two far lift thresholds by the diagonal façade.
@@ -1162,16 +1205,18 @@ def verify_ground_walk(page, press, mobile):
     assert page.evaluate("!state.stick.x && !state.stick.z && !state.keys.has('ArrowUp')")
     # Visit every destination through actual click/touch controls.
     lifts = page.evaluate("passages.lifts.map(({lift,to})=>[lift,to])")
-    assert len(lifts) == 10
+    assert len(lifts) == 12
+    assert [dest for group, dest in lifts if group == 'mmw'] == [
+        'New Asia Circle · 7/F', 'Central Avenue · G/F']
     assert [dest for group, dest in lifts if group == 'ksc'] == [
         'Lower bridge', 'Upper bridge', 'Entrance steps']
     for i, (group, name) in enumerate(lifts):
         page.evaluate("""i=>{
           const {b,dx,dz}=passages.lifts[i];
-          cam.position.set(b.x-dx*1.8,b.y+1.62,b.z-dz*1.8);
+          cam.position.set(b.x-dx*1.8,b.y+walkEye(b.x-dx*1.8,b.z-dz*1.8),b.z-dz*1.8);
           frame();
         }""", i)
-        if group in ('ksc', 'shaw'):
+        if group in ('ksc', 'shaw', 'mmw'):
             assert 'lift location estimated' in page.locator('#passage-card span').inner_text()
         bounds = page.locator('#passage-card').bounding_box()
         pad = page.locator('#walk-pad').bounding_box()
@@ -1183,7 +1228,7 @@ def verify_ground_walk(page, press, mobile):
             assert page.evaluate("""j=>{
               const {b,dx,dz}=passages.lifts[j], p=cam.position;
               frame();
-              return Math.hypot(p.x-b.x+dx,p.z-b.z+dz)<.01 && Math.abs(p.y-b.y-1.62)<.35
+              return Math.hypot(p.x-b.x+dx,p.z-b.z+dz)<.01 && Math.abs(p.y-b.y-walkEye(p.x,p.z))<.35
                 && Math.sin(state.yaw)*dx + Math.cos(state.yaw)*dz < -.99
                 && !nearWall(p.x,p.z,p.y-walkEye(p.x,p.z),p.y);
             }""", j), (name, dest)

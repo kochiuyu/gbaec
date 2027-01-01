@@ -1,5 +1,6 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
+import { MMW_NORTH, mongNorthPoint, MMW_STAIR, MMW_RAMP, mongStairPoint } from './landmarks/mong-hillside.js';
 import { addClinicSteps } from './landmarks/clinic-steps.js';
 import { addEngineeringWalk } from './landmarks/engineering-walk.js';
 import { addPondWalk, fitPondSteps } from './landmarks/pond-walk.js';
@@ -89,8 +90,8 @@ const hillside = new Set([
   // Chung Chi Chapel, concert hall steps and the library approaches.
   1379216536, 230397275, 230397276, 1442185678, 1442185679, 1442185682, 1442185683, 1561388755,
   923320411, 923320412, 923320413, 923320415, 1568123092, 746662484, 746662480,
-  // Hang Seng Hall west wing and the Mong Man Wai west stair
-  1328111904, 213510395, 523681723, 523681724, 1564297938, 1492178657, 1442185687,
+  // Hang Seng Hall west wing and the Central Avenue pavement
+  1328111904, 213510395, 523681723, 523681724, 1564297938, 1442185687,
   // Lee Woo Sing, Shaw and United College
   696387724, 696387722, 545778816, 230286882,
   unitedCrest, unitedFlight, 746662482, 136993548, 192060067,
@@ -149,8 +150,11 @@ export function indexLandings(group, surfaces) {
         corners.push(...v.set(x, height / 2, z).applyMatrix4(obj.matrixWorld).toArray());
       }
     }
-    surfaces.add({ attributes: { position: { array: corners } },
-      index: { array: [0, 1, 2, 2, 1, 3] } }, obj.userData.walkDeck === true ? 'bridge' : obj.userData.walkDeck);
+    const face = { attributes: { position: { array: corners } }, index: { array: [0, 1, 2, 2, 1, 3] } };
+    // Exposed steps recessed into a building's plan are visible from
+    // above and have to clear the coarse footprint at street level.
+    if (obj.userData.recessed) surfaces.add(face, 'passage');
+    surfaces.add(face, obj.userData.walkDeck === true ? 'bridge' : obj.userData.walkDeck);
   });
 }
 
@@ -179,15 +183,15 @@ function frames(link, spacing, half, fitted) {
   }
   corners.push(run.length);
   run.push({ ...pts.at(-1), d: length });
-  // Both sides of the corner outside the Mong Man Wai apron need
-  // the same mitre, even though the crossing is a separate way.
+  // Use the same mitre on the two ways at each join. Even a small
+  // angle at node 756 leaves a crack between the bridge and stairs.
   const tip = node => {
     const [x, z] = scene(graph.nodes[node]);
     return { x, z };
   };
   for (const [i, p] of run.entries()) {
-    const a = run[i - 1] || (link.id === 1442185689 ? tip(3829) : p);
-    const b = run[i + 1] || (link.id === 1442185687 ? tip(458) : p);
+    const a = run[i - 1] || (link.id === 1442185689 ? tip(3829) : link.id === 1349568930 ? tip(755) : p);
+    const b = run[i + 1] || (link.id === 1442185687 ? tip(458) : link.id === 136995431 ? tip(1247) : p);
 
     const direction = (o, q) => [(q.x - o.x) / dist(o, q), (q.z - o.z) / dist(o, q)];
     const [x0, z0] = a === p ? direction(p, b) : direction(a, p);
@@ -372,17 +376,17 @@ function hillsideProfiles(surfaces, podiumY) {
     const span = chakSpans.has(link.id);
     // The Library Boulevard corridor has a fitted threshold of its own.
     const way = link.id === 218318692 ? { ...link, nodes: link.nodes.slice(1) } : link;
-    const steps = flight || mallFlights.has(link.id) || link.id === 1492178657;
+    const steps = flight || mallFlights.has(link.id);
     // The lower road and the existing upper landing differ by nearly
     // 27 m. Keep the steeper climb on the long flight, with shorter
     // treads, so it does not lift the short return off Clinic Road.
     const clinicStair = link.id === 191767357 || link.id === 1442185690;
-    const spacing = link.id === 1492178657 ? .121 : clinicStair ? .141 : steps ? .17 : waterfront.has(link.id) ? .42 : .26;
+    const spacing = clinicStair ? .141 : steps ? .17 : waterfront.has(link.id) ? .42 : .26;
     const half = link.id === unitedFlight ? unitedHalf : namedStairs.has(link.id) ? .86 : flight ? .56 : .49;
     const run = frames(way, spacing, half, true);
     // Finish the steep Tsang Shiu Tim spur before the west pavement.
     // Carrying its slope limit through the turn lifts the through walk.
-    const slope = clinicStair ? .64 : link.id === 746662482 ? .44 : span ? (flight ? .56 : .13) : link.id === 1492178657 ? .77
+    const slope = clinicStair ? .64 : link.id === 746662482 ? .44 : span ? (flight ? .56 : .13)
       : mallFlights.has(link.id) ? .57 : (steps || link.id === 1310799186) ? .5 : .28;
     profiles.set(link.id, { run, slope });
     for (const p of run) {
@@ -396,10 +400,8 @@ function hillsideProfiles(surfaces, podiumY) {
         p.y = Math.max(p.bed + .075, floor(p.x, p.z) + .035,
           floor(a, b) + .025, floor(c, d) + .025);
       }
-      // Both west routes cross the ground-floor apron. Carry its grade
-      // through the junction rather than letting the lower path undercut
-      // the paving on either side of the doors.
-      if ((link.id === 1442185687 || link.id === 1492178657) && !Number.isFinite(p.road)) {
+      // Carry the ground-floor apron across the Central Avenue path.
+      if (link.id === 1442185687 && !Number.isFinite(p.road)) {
         const e = 636 + p.x / scale, s = 2529 + (p.z - 50) / scale;
         if (e > 480) p.y = Math.max(p.y, scale * (94.08 - 12 - .1 * (s - 1717)
           - .15 * Math.max(0, 484 - e, e - 488.5)));
@@ -492,14 +494,6 @@ function hillsideProfiles(surfaces, podiumY) {
   for (const p of daisy) {
     if (Math.abs(p.d - hall.d) < 1.1) p.y = Math.max(p.y, hall.y);
   }
-  const westPath = profiles.get(1492178657).run;
-  const turn = westPath.find(p => p.node === 4033);
-  // The west branch leaves at a shallow angle. Keep the first metres
-  // of both flights on the same landing, using the mapped hillside.
-  const landing = westPath.filter(p => Math.abs(p.d - turn.d) < 1.5);
-  const level = Math.max(...landing.map(p => p.y));
-  for (const p of landing) p.y = level;
-
   // Carry a high landing back down the adjoining path. Stop at the
   // carriageway itself, where the asphalt fixes the crossing level.
   for (let pass = 0; pass < profiles.size; pass++) {
@@ -761,29 +755,14 @@ function fitLanding(link, run, surfaces, levelAt) {
       else p.y = Math.max(p.bed + .08, mix(from,to,rise));
     }
   }
-  if (id === 'place-39') {
-    // Turn across the west landing, descend towards the recessed
-    // entrance and leave the crosspiece in front of the doors level.
-    const start = 1.5, sill = run.find(p => p.node === 4253);
+  // The two broad risers, upper turn and threshold are part of
+  // the entrance model, indexed before these two street approaches.
+  if (id === 333976465 || id === 'mmw-north') {
+    const west = id === 333976465;
     for (const p of run) {
-      const t = limit((p.d-start)/(sill.d-start));
-      p.y = Math.max(p.bed + .08, mix(from, to, t));
+      p.y = mix(west ? (MMW_NORTH.level-.32-12)*scale : from, west ? to : (MMW_NORTH.level-.32-12)*scale, p.d/end.d);
+      p.landing = true;
     }
-    for (let i=1; i<run.length; i++) {
-      run[i].y = Math.max(run[i].y, run[i-1].y - .094);
-    }
-  }
-  if (id === 333976465) {
-    // Meet both the New Asia Circle pavement and the uphill end of the
-    // west path. Do not step directly off the raised kerb.
-    const level = levelAt(1845);
-    for (const p of run) {
-      p.y = Math.max(p.y, level - .4 * p.d);
-      for (const side of [-1, 0, 1]) {
-        p.y = Math.max(p.y, surfaces.height(p.x + side*p.nx, p.z + side*p.nz, Infinity, 'campus-sidewalks') + .004);
-      }
-    }
-    for (let i=run.length-2; i>=0; i--) run[i].y = Math.max(run[i].y, run[i+1].y - .091);
   }
   if (id === 'place-23') {
     // Leave the Yali Guest House top landing flush with the full
@@ -794,7 +773,7 @@ function fitLanding(link, run, surfaces, levelAt) {
       p.y = Math.max(p.y, mix(from, to, fall));
     }
   }
-  if (id === 'mmw-south' || id === 'mmw-north') {
+  if (id === 'mmw-south') {
     // Carry the pavement grade across the whole width of the apron,
     // easing back towards the threshold beyond the last kerb sample.
     const paving = p => surfaces.height(p.x,p.z,Infinity,'campus-sidewalks');
@@ -971,6 +950,9 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   }
   let mongLanding, stadiumLanding;
   function emit(link, landing) {
+    // OSM 1492178657 and LandsD 150006963 connect through the building
+    // by lift. Rendering this way on the hillside creates false steps.
+    if (link.id === 1492178657 || link.id === 'place-39') return;
     // The surveyed deck, guards and approaches are a single assembly.
     if (library && (link.id === 136995432 || link.id === 188010211 || link.id === 188010215)) return;
     if (library && (libraryPaving.has(link.id) || museumPaving.has(link.id))) return;
@@ -994,7 +976,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     // At the switchback leave a gap between parallel flights.
     const littleBridge = library && link.id === 219389533;
     const half = littleBridge ? .82*scale : link.id === leeFlight ? .31 : link.id === 230172775 ? .49
-      : link.id === 'mmw-south' || link.id === 'mmw-north' ? 1.08
+      : link.id === 'mmw-north' ? 1.75 : link.id === 'mmw-south' ? 1.08
       : link.approach ? .59 : bridge ? .79 : link.id === 191770423 ? .68
       : namedStairs.has(link.id) ? .86 : stair ? .56 : .49;
     const profile = !link.approach && profiles.get(link.id);
@@ -1033,6 +1015,21 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         }
       }
     }
+    if (newAsiaFlight) {
+      // The centre rail divides the two lanes along both flights.
+      const {railStart,railEnd}=MMW_RAMP;
+      for (const x of MMW_RAMP.rails) {
+        group.userData.crestBarriers.push([
+          mongNorthPoint(x-.03,railEnd), mongNorthPoint(x+.03,railEnd),
+          mongNorthPoint(x+.03,railStart), mongNorthPoint(x-.03,railStart),
+        ]);
+      }
+      for (const {railStart:a,railEnd:b} of MMW_STAIR.flights) {
+        group.userData.crestBarriers.push([
+          mongStairPoint(-.025,a), mongStairPoint(.025,a), mongStairPoint(.025,b), mongStairPoint(-.025,b),
+        ]);
+      }
+    }
     if (link.id === unitedCrest || link.id === unitedFlight)
       unitedGuard(crestRail, run, group.userData.crestBarriers, link.id === unitedFlight ? stairRail : null);
     // The last turn rests on a pier above the wooded bank. The deck
@@ -1056,9 +1053,6 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     }
     if (link.id === 1349568930) mongLanding = Math.max(run[0].y, run[1].y);
     const forks = link.id === 558847073 ? run.filter(p => p.node === 2174 || p.node === 2180) : [];
-    const west = link.id === 1492178657;
-    const westFork = west && run.find(p => p.node === 4033).d;
-    const westFoot = west && run.find(p => p.node === 3880).d;
     let metres = 0, count = 0, last = -10, start = true;
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1], b = run[i], x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
@@ -1086,7 +1080,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         start = true;
         continue;
       }
-      const tread = (stair && !a.landing) || ((mallFlights.has(link.id) || link.id === 1492178657) && Math.abs(a.y - b.y) > .045);
+      const tread = (stair && !a.landing) || (mallFlights.has(link.id) && Math.abs(a.y - b.y) > .045);
       const A = tread ? { ...a, y: high } : a;
       const B = tread ? { ...b, y: high } : b;
       strip(littleBridge ? littleDeck : bridge ? bridgesTop : stair ? stairs : paths, A, B, -1, 1);
@@ -1104,14 +1098,9 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         const junction = link.id === 230172775 && side < 0 && Math.abs(a.d - run.at(-1).d + 3.3) < .55;
         const plaza = (link.id === 'place-172' || link.id === 'place-Feng Yu Building')
           && a.d >= run.at(-2).d - 3.42;
-        const fork = (side < 0 && forks.some(p => Math.abs((a.d + b.d) / 2 - p.d) < .84)
-          || (side > 0 && link.id === 'place-39' && a.d < 2.1));
-        if (link.id === unitedFlight || littleBridge || (pondSteps && a.pavement)) continue;
-        // The two west flights flank the middle entrance. Leave their
-        // inside railing open across the branch and end above the road.
-        const westRail = west && b.d < westFoot - .65
-          && (side > 0 || b.d < westFork - .65 || a.d > westFork + 2.1);
-        if ((stair || bridge || raisedWalk || westRail) && !traffic && !junction && !plaza && !fork) {
+        const fork = side < 0 && forks.some(p => Math.abs((a.d + b.d) / 2 - p.d) < .84);
+        if (link.id === unitedFlight || newAsiaFlight || littleBridge || (pondSteps && a.pavement)) continue;
+        if ((stair || bridge || raisedWalk) && !traffic && !junction && !plaza && !fork) {
           if (pondSteps) {
             const edge = pondRails[side < 0 ? 0 : 1];
             if (!edge.length) edge.push(at(a, side * .9));
@@ -1187,8 +1176,8 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     // porthole screen and yellow cylinders, and the 7/F north canopy.
     emit({ id:'mmw-south', kind:'footway', approach:true, landing:(94.35-12)*scale,
       points:[[488.7,1724.7],[486.6,1718],[486,1714.4]] });
-    emit({ id:'mmw-north', kind:'footway', approach:true, landing:(134.6-12)*scale,
-      points:[[479,1629],[474.5,1634],[475.5,1640.8]] });
+    emit({ id:'mmw-north', kind:'footway', approach:true, landing:(MMW_NORTH.level-12)*scale,
+      points:[graph.nodes[1618],graph.nodes[4533],mongNorthPoint(0,4.2)] });
   }
   // The first tread at node 756 moves with the grade of University
   // Avenue. Fit the Mong bridge to it while keeping the indoor end fixed.
