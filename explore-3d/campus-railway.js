@@ -11,12 +11,13 @@
  * onto the approved hero rails so the corridor stays seamless.
  */
 import * as THREE from 'three';
+import { stationDrop } from './landmarks/station-datum.js';
 import { universityRailLevel } from './landmarks/university-grade.js';
 import { stoppingRun } from './campus-motion.js?station=1';
 import { instanceRuns } from './static-batch.js';
 import { CHANNEL, SOUTH_RAIL, SOUTH_PORTALS, southernBallast } from './southern-rail.js';
-import { addUniversityStationSurroundings } from './university-station.js?entrances=2';
-import { westWallRuns } from './landmarks/university-junction.js?level=1';
+import { addUniversityStationSurroundings } from './university-station.js?entrances=3';
+import { westWallRuns } from './landmarks/university-junction.js?level=2';
 
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
@@ -563,6 +564,9 @@ function buildCenterline(toScene, getGroundY) {
   const gates = stationPlatformSamples(spaced)[2];
   if (gates) for (const p of spaced) {
     const d = (p.s-gates.s)/SCALE;
+    const drop = stationDrop(p.x,p.z);
+    p.ground -= drop;
+    p.y -= drop;
     p.y = (universityRailLevel(d,12+p.y/SCALE)-12)*SCALE;
   }
   spaced.revLen = revLen;
@@ -588,7 +592,7 @@ function formationSections(samples) {
   let bridge = false;
   for (const p of samples) {
     const s = surveySouth(p.z), span = s>=2665 && s<2685;
-    const bank = {...p,ground: lerp(p.ground,-.45,clamp((s-2520)/40,0,1))};
+    const bank = {...p,ground: lerp(p.ground,-.45-stationDrop(p.x,p.z),clamp((s-2520)/40,0,1))};
     const soffit = {...p,ground:p.y-.62};
     if (span!==bridge) sections.push(bridge ? soffit : bank);
     sections.push(span ? soffit : bank);
@@ -604,7 +608,7 @@ function addStream(group, toScene, mats) {
   const channel = densify(pts,.9).map(p=>{
     const i = p.x<=pts[1][0] ? 0 : 1;
     const t = (p.x-pts[i][0])/(pts[i+1][0]-pts[i][0]);
-    return {...p,y:lerp(CHANNEL[i][2],CHANNEL[i+1][2],t)*SCALE};
+    return {...p,y:lerp(CHANNEL[i][2],CHANNEL[i+1][2],t)*SCALE-stationDrop(p.x,p.z)};
   });
   const water = new THREE.MeshStandardMaterial({color:0x527f7d,roughness:.43});
   addMesh(group,ribbonGeometry(channel,-.86,.86,0,0),water,'rail-bridge-stream').castShadow=false;
@@ -1120,13 +1124,13 @@ function addPlatformPhotoDetail(group, centerline, mats, access) {
     }
     addMesh(
       group,
-      ribbonGeometry(stretch, plat - side * 1.22 - 0.09, plat - side * 1.22 + 0.09, 0.565, 0.565),
+      ribbonGeometry(stretch, plat - side * 1.22 - 0.09, plat - side * 1.22 + 0.09, .446, .446),
       mats.tactile,
       'university-tactile-edge',
     );
     addMesh(
       group,
-      ribbonGeometry(stretch, plat - side * 1.08 - 0.05, plat - side * 1.08 + 0.05, 0.558, 0.558),
+      ribbonGeometry(stretch, plat - side * 1.08 - 0.05, plat - side * 1.08 + 0.05, .444, .444),
       mats.yellow,
     );
     addCurvedCanopyRoof(group, stretch, plat, side, mats);
@@ -1453,10 +1457,11 @@ export function createCampusRailway(ThreeLib = THREE, helpers = {}) {
     return Math.max(getGroundY(x,z), grade*SCALE-(s-717)*.012);
   };
   const centerline = buildCenterline(toScene, formation);
+  const surveyGround = (x,z) => getGroundY(x,z)-stationDrop(x,z);
   const stretches = corridorStretches(centerline);
 
   for (const open of stretches) {
-    addBallastAndFormation(group, open, mats, formation);
+    addBallastAndFormation(group, open, mats, (x,z) => formation(x,z)-stationDrop(x,z));
     addNoiseBarriers(group, open, mats);
   }
   // Bridge the exact cut edges of the two embankments with one shallow
@@ -1473,7 +1478,7 @@ export function createCampusRailway(ThreeLib = THREE, helpers = {}) {
   stationAccess.name = 'university-station-access';
   group.add(stationAccess);
   addPlatformPhotoDetail(group, centerline, mats, stationAccess);
-  addStationConnections(group, centerline, mats, toScene, getGroundY, stationAccess);
+  addStationConnections(group, centerline, mats, toScene, surveyGround, stationAccess);
   addSignals(group, centerline, mats);
   addMovingTrains(group, centerline, mats);
 

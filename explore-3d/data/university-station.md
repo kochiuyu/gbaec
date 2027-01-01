@@ -16,8 +16,25 @@ The [Lands Department pedestrian network](https://portal.csdi.gov.hk/server/rest
 
 At D the model uses **10.50 mPD on the court** and **11.25 mPD at the gates and platform edge**. Only the first few metres of the approach accommodate the Station Road pavement at 10.64 mPD. The roof, return ramp, stairs and gates share the same datum. The higher estimate previously came from the coarse terrain over the railway cutting. The 2020 terrain grid along the centre of the north approach is around 9.7–10.0 mPD. The separate north ends of [Platform 1](https://www.openstreetmap.org/way/138225491) and [Platform 2](https://www.openstreetmap.org/way/138225493) follow the mapped stagger.
 
-The interchange, public passage and Exit B still use the existing raised station datum. The modelled climb at C is now 5.25 m. Between D and C the track and both platforms rise together by 6.28 m, with level sections at the gates. This transition accommodates the different map datums. It is steeper than a real station platform and should not be used to infer the railway gradient. Indoor spans, roof equipment and individual trees are approximate. The escalators have walkable fixed treads. The East Rail trains are scenery.
+### Platform to interchange
+
+The [platform looking towards D](https://commons.wikimedia.org/wiki/File:University_Station_platforms_to_Exit_D_2024_09_part1.jpg) and [April 2025 view](https://commons.wikimedia.org/wiki/File:University_Station_platforms_2025_04_part1.jpg) show a gentle longitudinal grade. The [connecting ramp](https://commons.wikimedia.org/wiki/File:University_Station_Ramp_2024_09_part1.jpg) is a separate surface. The photos establish relative levels. They cannot measure a centimetre-scale slope.
+
+The Lands Department [3D-BIT](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637306559892_42396/FeatureServer/0) station envelope B39707304770106010 spans 5.60–11.30 mPD. These are building limits. Exposed platform strips in the [CEDD 2020 surface grid](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22C%28e839n830%2Ce839n830%29.zip) and adjoining sheets provide a closer check. On Platform 1 the sample north of the roof near map southings 2246–2255 is about 11.18 mPD. The median near 2482–2508 is about 11.0 mPD. The opposite platform gives about 11.0 and 10.9 mPD respectively. Roof returns and low points between the rails are excluded from the platform estimate.
+
+| Location | Height in the map | Basis |
+| --- | --- | --- |
+| D gates to C landing | 11.25 to 11.05 mPD | Fitted fall of 20 cm with level thresholds. Peak model grade about 0.20%. |
+| Southern platform end | 10.90 mPD | Interpolated from exposed platform edges. |
+| A to B public passage | 5.60–5.62 mPD | Pedestrian links 150008507 and 150008812 at 5.60 mPD. The C lift reaches the same upper deck as the steps. |
+| B apron to CYT | About 5.62 to 6.6 mPD | Links 150008629 and 150008556 give 5.64 and 5.63 mPD. Links 150008480, 150008527, 150008590 and 150008554 rise from 5.80 to 6.33 mPD towards 150008690 at 6.57 mPD. |
+
+The seven outdoor Ground view samples at those B–CYT links are within 0.12 m of the recorded pedestrian levels. This comparison checks those points only. The interchange uses a continuous fitted slope so that the boarding islands, buses and access paths meet.
+
+The [B gate line](https://commons.wikimedia.org/wiki/File:University_Station_Exit_B_2025_04_part1.jpg) is lower than the public exit. Link 150039758 gives 5.30 mPD on the gate side. The [concourse photograph](https://commons.wikimedia.org/wiki/File:MTR_University_Station_concourse_14-04-2025.jpg) shows a short flight and a separate ramp. The model simplifies this interior and the crossfalls of the bus bays. The unpaid transfer follows the exterior level.
+
+The same longitudinal profile drives the formation, platform surfaces and moving trains. The formation is a rendering reference 0.8 m below the deck. The actual rail-head profile under the canopies remains unmeasured. Beyond the platform ends the track blends into the existing district elevations. In particular the model still runs above surveyed heights farther south near the cutting. Indoor spans, roof equipment and individual trees are approximate. The escalators have walkable fixed treads. The East Rail trains are scenery.
 
 ## Regression checks
 
-The Ground view suite in `tools/verify_ground_walk.py` runs under `tools/verify_shuttle_tours.py`. It follows the routes in both directions, checks the D forecourt elevation, the five rises in all three stair lanes, the ramp and the level connection to Platform 1, counts the first C flight, calls the lift from both levels and checks the station passage underneath the platform.
+The Ground view suite in `tools/verify_ground_walk.py` runs under `tools/verify_shuttle_tours.py`. It follows the routes in both directions, checks the D forecourt elevation, the five rises in all three stair lanes, the ramp and the level connection to Platform 1, counts the first C flight, calls the lift from both levels and checks the station passage underneath the platform. The interchange tests sample the walkable Platform 1 deck against the rail profile, reject any D–C gradient over 0.5% and check boarding heights throughout a vehicle cycle.

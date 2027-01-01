@@ -1,3 +1,4 @@
+import { stationDrop } from './station-datum.js';
 // Lake Ad Excellentiam. Coordinates in horizontal survey metres and mPD.
 // Use the same datum as the campus buildings and roads. See data/lake.md.
 import { universityRailBank } from './university-grade.js';
@@ -114,6 +115,9 @@ export function lakeTerrain(base,track,distance,inside) {
       const garden=4.56+.49*Math.max(0,(2158-s)/27.4);
       h=mix(h,garden,Math.max((11.8-centre)/1.7,(4-Math.abs(e-path))/2));
     }
+    // The lake DEM is already in mPD. Convert only the measured part
+    // into the local frame before blending into the station terrain.
+    h+=stationDrop((e-636)*SCALE,50+(s-2529)*SCALE)/SCALE;
     let level=mix(original/SCALE+12,h,blend);
     if(s>2050 && s<2175) level=roadCut(e,s,level,cut,6.3,0);
     if(s<2037 && e>470 && e<628) {

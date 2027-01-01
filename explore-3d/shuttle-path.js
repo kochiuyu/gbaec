@@ -1,3 +1,4 @@
+import { stationDrop } from './landmarks/station-datum.js';
 // Route legs are [OSM way ID, entry east, entry south, exit east, exit south].
 // Resolve both ends on the SAME unbroken piece of rendered asphalt. At a
 // roundabout the first and last frame can coincide, so prefer the short arc.
@@ -48,7 +49,7 @@ export function shuttlePath(THREE, route, roads, stops, toScene, surface) {
       points.push(p);
     }
   }
-  for (const p of points) p.y = surface(p.x, p.z, p.y);
+  for (const p of points) p.y = surface(p.x, p.z, p.y) - stationDrop(p.x,p.z);
   // Ease the step where one deck overlaps the edge of another.
   for (const step of [1, -1]) {
     for (let i = step > 0 ? 1 : points.length - 2; i >= 0 && i < points.length; i += step) {

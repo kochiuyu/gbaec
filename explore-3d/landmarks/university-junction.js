@@ -1,9 +1,10 @@
 // University Station, campus side. See data/university-station.md for
 // surveyed control points, photographic references and fitted dimensions.
 import * as THREE from 'three';
+import { PLAZA_DROP } from './station-datum.js';
 
 const scale = .55, yaw = -.316;
-const A = [558,2372.8], grade = .15;
+const A = [558,2372.8], grade = .15-PLAZA_DROP;
 // The public passage (OSM 1228641962) uses the same endpoints as
 // bridge-passages.js. The small blue ticket portal is beside it.
 const start = [564.1,2376], end = [610.6,2386.9];
@@ -302,7 +303,10 @@ export function addCampusJunction(access, mats, stretch, toScene, signs) {
     const [e,s]=[A[0]+4*Math.cos(yaw)+z*Math.sin(yaw),A[1]-4*Math.sin(yaw)+z*Math.cos(yaw)];
     const height=grade/scale+h;
     const de=direction*Math.sin(yaw), ds=direction*Math.cos(yaw);
-    return {name, e, s, h:height, arrival:{e:e+de*1.74,s:s+ds*1.74,h:height,de,ds}};
+    // The exit point below is partway down the ramp, not on its sill.
+    const walkOut=1.74;
+    const floor=direction>0 ? grade/scale+h*(z+walkOut-foot)/(-15.8-foot) : height;
+    return {name, e, s, h:height, arrival:{e:e+de*walkOut,s:s+ds*walkOut,h:floor,de,ds}};
   }
   const lobby=liftLevel('Station Piazza',-15.7,.31,1);
   const platform=liftLevel('Platform 1',-18.65,upper,-1);

@@ -12,8 +12,9 @@
  * north end of Platform 1. Exit B faces Chak Cheung Street and the PTI.
  */
 import * as THREE from 'three';
+import { PLAZA_DROP, stationDrop } from './landmarks/station-datum.js';
 import { addExitD } from './landmarks/university-exit-d.js?level=1';
-import { addCampusJunction, westWallRuns, passageOffset } from './landmarks/university-junction.js?level=1';
+import { addCampusJunction, westWallRuns, passageOffset } from './landmarks/university-junction.js?level=2';
 import { createEntranceSigns } from './landmarks/university-signs.js';
 
 const SIGN_FONT = '"WenQuanYi Micro Hei", "Noto Sans CJK HK", "Noto Sans", sans-serif';
@@ -88,7 +89,8 @@ function offsetPoint(p, along, campus) {
 function paveY(getGroundY, x, z, lift = 0.22) {
   // chak-cheung-lawn uses polygonOffset, so the station paving has to sit
   // clearly above both the lawn and the terrain.
-  return Math.abs(passageOffset(x,z)) < 2.6 ? .1 : Math.max(0.1, getGroundY(x, z) + lift);
+  const floor = .1-stationDrop(x,z);
+  return Math.abs(passageOffset(x,z)) < 2.6 ? floor : Math.max(floor, getGroundY(x, z) + lift);
 }
 
 function groundRibbon(samples, latA, latB, getGroundY) {
@@ -318,7 +320,7 @@ function plazaY(getGroundY, x, z) {
   // 72 cm clearance there used to cover the A doorway and tactile strip.
   const [e,s] = sceneToSurvey(x,z);
   const apron = THREE.MathUtils.smoothstep(Math.min(e-539,s-2357,2409-s),0,9);
-  return Math.max(.1,ground+.72*(1-apron)+.04*apron);
+  return Math.max(.1-stationDrop(x,z),ground+.72*(1-apron)+.04*apron);
 }
 
 function plazaRuns() {
@@ -437,7 +439,7 @@ function passageWall(stretch, lat, bottom, top) {
       const j=positions.length/3;
       for (const t of [u,v]) {
         const at=k=>a[k]+(b[k]-a[k])*t;
-        positions.push(at('x'),lintel ? 1.92 : at('lo'),at('z'),at('x'),at('hi'),at('z'));
+        positions.push(at('x'),lintel ? 1.92-PLAZA_DROP : at('lo'),at('z'),at('x'),at('hi'),at('z'));
       }
       indices.push(j,j+2,j+1,j+1,j+2,j+3);
     }

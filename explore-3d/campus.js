@@ -1807,7 +1807,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   addLake(group, data.lake, waterY);
 
   const heroPad = new THREE.Mesh(
-    new THREE.PlaneGeometry(118, 132),
+    new THREE.PlaneGeometry(118, 132, 1, 66),
     new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: 0.92 })
   );
   heroPad.rotateX(-Math.PI / 2);

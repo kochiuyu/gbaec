@@ -1,3 +1,5 @@
+import { stationDrop } from './station-datum.js';
+
 // Heights in mPD, distance in metres south along the rails from the D gates.
 // LandsD 150008050 ends at 10.50. Five ~150 mm rises reach P1, whose
 // walking surface is 800 mm above the formation in campus-railway.js.
@@ -15,15 +17,21 @@ function grade(length, easing, distance) {
 }
 
 export function universityRailLevel(d, existing) {
-  if (d <= -395 || d >= 199) return existing;
+  if (d <= -395 || d >= 525) return existing;
   if (d < 0) {
     const y = north + (17.55-north)*grade(374,30,-d-7);
     return y + (existing-y)*clamp((-d-365)/30);
   }
-  // Tie into the legacy station datum over the public underpass. Leave
-  // both gate openings horizontal. The link between them is a model fit.
-  const c = 12 + 2.6/.55;
-  return north + (c-north)*grade(117,10,d-4) + (existing-c)*grade(58,10,d-141);
+  // Exposed platform edges give ~11.0 mPD south of the roof. Keep
+  // the two gate sills level and interpolate the sheltered middle.
+  if (d <= 141) return north-.20*grade(117,18,d-4);
+  const end = north-.35;
+  if (d <= 330) return north-.20-.15*grade(189,18,d-141);
+  // Ease out of the platform across the cutting. Match the district
+  // model at S2735 (11.46 mPD and 2.15%) with a cubic Hermite curve.
+  // This is a model transition, independent of the ground under it.
+  const t = (d-330)/(525-330);
+  return end + (11.46-end)*t*t*(3-2*t) - .0215*(525-d)*t*t;
 }
 
 // Simplified samples of the same curve [east, south, distance]. The
@@ -59,7 +67,9 @@ export function universityRailBank(e,s,ground) {
   }
   if (nearest===35) return ground;
   const width = west ? 12+11*clamp((22-Math.abs(d-4))/9) : 10+2*clamp((d-14)/10);
-  const bed = universityRailLevel(d,17.55)-.75;
+  // The lake and road builders still use the local frame. Put the
+  // formation back into that frame until the outdoor layers are joined.
+  const bed = universityRailLevel(d,17.55)-.75+stationDrop((e-636)*.55,50+(s-2529)*.55)/.55;
   const cut = Math.min(ground,bed+Math.max(0,nearest-width)*.68);
   return ground+(cut-ground)*clamp(Math.min((s-1920)/22,(2310-s)/15));
 }

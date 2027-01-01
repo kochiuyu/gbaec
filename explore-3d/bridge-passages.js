@@ -1,3 +1,4 @@
+import { stationDrop } from './landmarks/station-datum.js';
 import { MMW_NORTH, mongNorthPoint } from './landmarks/mong-hillside.js';
 import { LEE_EAST_MPD, LEE_PORCH } from './bridge-levels.js';
 import graph from './data/cuhk-walks.json' with { type: 'json' };
@@ -336,7 +337,7 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   root.updateWorldMatrix(true,true);
 
   function locate(p,eye) {
-    const feet=p.y-eye;
+    const feet=p.y-eye+stationDrop(p.x,p.z);
     let current;
     for (const h of halls) {
       if (Math.abs(feet-h.a.y)>1.2 || Math.abs(p.x-h.a.x)>h.length+2 || Math.abs(p.z-h.a.z)>h.length+2) continue;
@@ -354,7 +355,7 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   function landingHeight(x,z,from,to) {
     const ceiling = landings.get(from)?.get(to);
     if (ceiling == null) return;
-    const height = surfaces.height(x,z,ceiling,'passage');
+    const height = surfaces.height(x,z,ceiling-stationDrop(x,z),'passage');
     return Number.isFinite(height) ? height : surfaces.height(x,z,Infinity,null,'bridge');
   }
   return { locate, lifts, landingHeight };
