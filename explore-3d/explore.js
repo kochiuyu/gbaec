@@ -46,7 +46,7 @@ import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=30';
 import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=50';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
-import { createCampusRailway } from './campus-railway.js?station=4';
+import { createCampusRailway } from './campus-railway.js?station=5';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
   createHarbourCuhkExteriors,
@@ -72,7 +72,7 @@ import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js?station=6';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=3';
-import { buildPassages } from './bridge-passages.js?indoor=9';
+import { buildPassages } from './bridge-passages.js?indoor=10';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
@@ -427,6 +427,15 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route', t: .7, campus: true,
     orbit: surveyPose([509,2121],78,[467,2038],14,51),
     walk: surveyPose([489.7,2044],12.74,[468,2027],14,69),
+  },
+  {
+    id: 'university-station',
+    kicker: 'University Station',
+    title: 'University Station · Exits A and C',
+    help: 'Take the stairs to Platform 1 or follow the passage beside Exit A to the bus interchange.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([523,2402],44,[567,2358],15,49),
+    walk: surveyPose([560.36,2368.5],13.9,[563.06,2360.25],14.26,70),
   },
   {
     id: 'station-piazza',
@@ -913,7 +922,11 @@ const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
     2*Math.max(teachingX-x-37, x-teachingX-32, Math.abs(z-teachingZ)-44),
     Math.max(Math.abs(x-courtX)-44, Math.abs(z-courtZ)-33),
-    Math.max(Math.abs(x-piazzaX)-15, Math.abs(z-piazzaZ)-10),
+    // The west entrances, the unpaid passage and the northern platform
+    // share the campus scale. Blend back before the full-scale Exit B.
+    Math.max(piazzaX-x-15, x-piazzaX-49, piazzaZ-z-29, 2*(z-piazzaZ-12)),
+    Math.max(Math.abs(x-1)-24, -140-z, z+66),
+    Math.max(Math.abs(x+19)-17, -90-z, z+45),
     Math.max(Math.abs(x-yingX)-31,Math.abs(z-yingZ)-31),
     // The lake footways, bridge rails and pavilion share the survey scale.
     Math.max(lakeX-x-68,x-lakeX-56,Math.abs(z-lakeZ)-62),
@@ -1584,6 +1597,7 @@ function campusJumpId(id) {
     moore: 'moore',
     'shaw-hall': 'mall',
     sino: 'sino',
+    'university-station': 'university-station',
     'station-piazza': 'station-piazza',
     'ying-lin': 'ying-lin',
     'hui-yeung-shing': 'hui-yeung-shing',
@@ -2369,6 +2383,8 @@ function jumpTo(id, { instant = false } = {}) {
       pose.portrait = { pos: [-44.85,HARMONY_Y+16,-494.5], look: [-40.9,HARMONY_Y,-506.5], fov: 55 };
     } else if (wp.id === 'pommerenke') {
       pose.portrait = surveyPose([518,2140],102,[467,2038],15,60);
+    } else if (wp.id === 'university-station') {
+      pose.portrait = surveyPose([526,2412],53,[565,2359],14,58);
     } else if (wp.id === 'station-piazza') {
       pose.portrait = surveyPose([494,2417],62,[541,2355],12.2,57);
     } else if (wp.id === 'ying-lin') {
@@ -2736,6 +2752,9 @@ function updatePassage() {
     const [e,s]=sceneToSurvey(eye.x,eye.z), h=(eye.y-walkEye(eye.x,eye.z))/.55;
     // Wu Kai Sha and Tai Po both extend north of the campus terrain.
     stop=waterfront?.centreLift(e,s,h) || relief?.penfoldLift(e,s,h) || stationLift(e,s,h);
+  } else if (state.mode==='walk' && state.sceneKey==='route' && campusRailway) {
+    const [e,s]=sceneToSurvey(eye.x,eye.z);
+    stop=campusRailway.stationAccess.userData.liftAt(e,s,(eye.y-walkEye(eye.x,eye.z))/.55);
   }
   if (stop) {
     if (shownLift===stop) return;
@@ -3583,6 +3602,7 @@ async function boot() {
   campusRailway = railway ?? createCampusRailway(THREE, { campusData, getGroundY, surveyToScene });
   runtime.scene.add(campusRailway.group);
   indexLandings(campusRailway.footbridge, surfaces);
+  indexLandings(campusRailway.stationAccess, surfaces);
   runtime.scene.add(highwayRoot);
   // Coastline and cycle-track modules own the waterfront; hide the highway copies so they cannot Z-fight.
   for (const name of ['tolo-cycle-track', 'tolo-promenade', 'tolo-seawall']) {
@@ -3681,7 +3701,7 @@ async function boot() {
 
   passages = buildPassages(THREE, landmarkRoot, surfaces, surveyToScene,
     runtime.route.getObjectByName('University Station'));
-  const walls = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot, campusRailway.footbridge],
+  const walls = createWalkWalls(THREE, [runtime.route, landmarkRoot, harbourRoot, campusRailway.footbridge, campusRailway.stationAccess],
     new Set(runtime.route.userData.interchange.vehicles), surfaces.terrain);
   // The exposed walk is narrow. Bound the actual rail and seats while
   // leaving the stair opening and the aisle in front of the benches clear.

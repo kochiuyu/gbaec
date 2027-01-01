@@ -12,28 +12,11 @@
  * north end of Platform 1. Exit B faces Chak Cheung Street and the PTI.
  */
 import * as THREE from 'three';
+import { addExitD } from './landmarks/university-exit-d.js';
+import { addCampusJunction, westWallRuns, passageOffset } from './landmarks/university-junction.js';
+import { createEntranceSigns } from './landmarks/university-signs.js';
 
 const SIGN_FONT = '"WenQuanYi Micro Hei", "Noto Sans CJK HK", "Noto Sans", sans-serif';
-
-const EXITS = {
-  A: { east: 556.0, south: 2378.6 },
-  C: { east: 568.9, south: 2337.4 },
-  D: { east: 636.4, south: 2223.4 },
-  B: { east: 602.2, south: 2421.2 },
-};
-
-function closestOn(samples, x, z) {
-  let best = samples[0];
-  let bestD = Infinity;
-  for (const p of samples) {
-    const d = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z);
-    if (d < bestD) {
-      bestD = d;
-      best = p;
-    }
-  }
-  return best;
-}
 
 function makeSignTexture(draw, w, h) {
   if (typeof document === 'undefined') return null;
@@ -47,28 +30,6 @@ function makeSignTexture(draw, w, h) {
   tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
-}
-
-function stationNameTexture() {
-  return makeSignTexture((ctx, w, h) => {
-    ctx.fillStyle = '#f7f4ee';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#7c3548';
-    ctx.beginPath();
-    ctx.ellipse(78, h * 0.5, 46, 28, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `700 28px ${SIGN_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('MTR', 78, h * 0.5);
-    ctx.fillStyle = '#1b1f22';
-    ctx.textAlign = 'left';
-    ctx.font = `700 64px ${SIGN_FONT}`;
-    ctx.fillText('大學站', 140, h * 0.38);
-    ctx.font = `600 34px ${SIGN_FONT}`;
-    ctx.fillText('University Station', 140, h * 0.72);
-  }, 768, 160);
 }
 
 function exitLetterTexture(letter) {
@@ -89,6 +50,7 @@ function exitDBandTexture() {
   return makeSignTexture((ctx, w, h) => {
     ctx.fillStyle = '#1a2744';
     ctx.fillRect(0, 0, w, h);
+    ctx.translate(166,0);
     ctx.fillStyle = '#7c3548';
     ctx.beginPath();
     ctx.ellipse(70, h * 0.5, 40, 24, 0, 0, Math.PI * 2);
@@ -104,58 +66,6 @@ function exitDBandTexture() {
     ctx.font = `600 28px ${SIGN_FONT}`;
     ctx.fillText('University Station', 128, h * 0.72);
   }, 768, 160);
-}
-
-function calligraphyTexture() {
-  return makeSignTexture((ctx, w, h) => {
-    ctx.fillStyle = '#4eb7dc';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#f4fbfe';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = `700 168px ${SIGN_FONT}`;
-    ctx.fillText('大學', w * 0.42, h * 0.46);
-    ctx.font = `600 42px ${SIGN_FONT}`;
-    ctx.fillText('University', w * 0.78, h * 0.62);
-  }, 1024, 256);
-}
-
-function loWuTexture() {
-  return makeSignTexture((ctx, w, h) => {
-    ctx.fillStyle = '#1c2430';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#3dbe62';
-    ctx.beginPath();
-    ctx.moveTo(28, h * 0.7);
-    ctx.lineTo(52, h * 0.22);
-    ctx.lineTo(76, h * 0.7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillRect(46, h * 0.52, 12, h * 0.28);
-    ctx.fillStyle = '#3ec6e0';
-    ctx.beginPath();
-    ctx.arc(112, h * 0.5, 28, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `700 36px ${SIGN_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('1', 112, h * 0.52);
-    ctx.fillStyle = '#f4f7f8';
-    ctx.textAlign = 'left';
-    ctx.font = `700 34px ${SIGN_FONT}`;
-    ctx.fillText('往羅湖 / 落馬洲', 156, h * 0.36);
-    ctx.font = `600 24px ${SIGN_FONT}`;
-    ctx.fillText('Lo Wu / Lok Ma Chau', 156, h * 0.7);
-    ctx.strokeStyle = '#e23b3b';
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(w - 62, h * 0.28);
-    ctx.lineTo(w - 28, h * 0.72);
-    ctx.moveTo(w - 28, h * 0.28);
-    ctx.lineTo(w - 62, h * 0.72);
-    ctx.stroke();
-  }, 896, 128);
 }
 
 function trackFrame(p) {
@@ -175,34 +85,10 @@ function offsetPoint(p, along, campus) {
   };
 }
 
-function addBox(group, w, h, d, material, x, y, z, name) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  if (name) mesh.name = name;
-  group.add(mesh);
-  return mesh;
-}
-
-function addSign(texture, w, h, x, y, z, yaw, name) {
-  const mat = new THREE.MeshStandardMaterial({
-    map: texture,
-    roughness: 0.42,
-    metalness: 0.04,
-    side: THREE.DoubleSide,
-  });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-  mesh.position.set(x, y, z);
-  mesh.rotation.y = yaw;
-  if (name) mesh.name = name;
-  return mesh;
-}
-
 function paveY(getGroundY, x, z, lift = 0.22) {
   // chak-cheung-lawn uses polygonOffset, so the station paving has to sit
   // clearly above both the lawn and the terrain.
-  return Math.max(0.1, getGroundY(x, z) + lift);
+  return Math.abs(passageOffset(x,z)) < 2.6 ? .1 : Math.max(0.1, getGroundY(x, z) + lift);
 }
 
 function groundRibbon(samples, latA, latB, getGroundY) {
@@ -231,34 +117,6 @@ function groundRibbon(samples, latA, latB, getGroundY) {
   geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
-}
-
-function addStairs(group, mats, origin, yaw, rise, run, width, name) {
-  const stairs = new THREE.Group();
-  stairs.name = name;
-  const steps = Math.max(8, Math.round(rise / 0.16));
-  const stepH = rise / steps;
-  const stepD = run / steps;
-  for (let i = 0; i < steps; i++) {
-    const tread = new THREE.Mesh(new THREE.BoxGeometry(width, stepH, stepD), mats.concrete);
-    tread.position.set(0, stepH * (i + 0.5), -run * 0.5 + stepD * (i + 0.5));
-    tread.castShadow = true;
-    tread.receiveShadow = true;
-    stairs.add(tread);
-  }
-  for (const side of [-1, 1]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.14, Math.max(1.1, rise * 0.55), run), mats.stairBlue);
-    wall.position.set(side * (width * 0.5 + 0.08), Math.max(1.1, rise * 0.55) * 0.5, 0);
-    wall.castShadow = true;
-    stairs.add(wall);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, run), mats.steel);
-    rail.position.set(side * (width * 0.5 + 0.08), rise * 0.72, 0);
-    stairs.add(rail);
-  }
-  stairs.position.copy(origin);
-  stairs.rotation.y = yaw;
-  group.add(stairs);
-  return stairs;
 }
 
 function addCoveredWalk(group, mats, samples, lat, getGroundY) {
@@ -454,7 +312,11 @@ function plazaY(getGroundY, x, z) {
   ]) {
     ground = Math.max(ground, getGroundY(x + dx, z + dz));
   }
-  return Math.max(0.1, ground + 0.72);
+  // The legacy terrain rises to meet the Exit B pad. The unsampled
+  // 72 cm clearance there used to cover the A doorway and tactile strip.
+  const [e,s] = sceneToSurvey(x,z);
+  const apron = THREE.MathUtils.smoothstep(Math.min(e-539,s-2357,2409-s),0,9);
+  return Math.max(.1,ground+.72*(1-apron)+.04*apron);
 }
 
 function plazaRuns() {
@@ -535,8 +397,6 @@ function addCampusPlaza(group, mats, stretch, getGroundY, toScene) {
   eastApron.receiveShadow = true;
   group.add(eastApron);
 
-  // Leave the Exit A/C junction open so the piazza canopy and stairs stay visible.
-  addCoveredWalk(group, mats, stretch.filter((p) => p.z > -68 && p.z < -62), -10.2, getGroundY);
   addCoveredWalk(group, mats, stretch.filter((p) => p.z > -26 && p.z < -16), -10.2, getGroundY);
 }
 
@@ -559,20 +419,51 @@ function wallStrip(stretch, campusLat, y0fn, y1fn) {
   return geo;
 }
 
+// Cut the two retaining faces at the *same* northings. Their offsets
+// from the curved track differ, so a shared index would wall off one end.
+function passageWall(stretch, lat, bottom, top) {
+  const positions = [], indices = [];
+  const edge = stretch.map(p => ({ ...offsetPoint(p,0,lat), lo:bottom(p), hi:top(p) }));
+  for (let i=1; i<edge.length; i++) {
+    const a=edge[i-1], b=edge[i];
+    const da = passageOffset(a.x,a.z), db = passageOffset(b.x,b.z);
+    const side = d => THREE.MathUtils.clamp((d-da)/(db-da),0,1);
+    const start = side(-.825), end = side(.825);
+    for (const [u,v,lintel] of [[0,start,false],[start,end,true],[end,1,false]]) {
+      if (u===v) continue;
+      const j=positions.length/3;
+      for (const t of [u,v]) {
+        const at=k=>a[k]+(b[k]-a[k])*t;
+        positions.push(at('x'),lintel ? 1.92 : at('lo'),at('z'),at('x'),at('hi'),at('z'));
+      }
+      indices.push(j,j+2,j+1,j+1,j+2,j+3);
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+}
+
 function addWestFacade(group, mats, stretch, getGroundY) {
   if (stretch.length < 2) return;
   const facade = new THREE.Group();
   facade.name = 'university-west-concourse';
-
   const retaining = new THREE.Mesh(
-    wallStrip(stretch, 6.05, (p) => Math.min(p.ground, p.y - 0.2) - 0.35, (p) => p.y + 0.5),
+    passageWall(stretch, 6.05, p => Math.min(p.ground, p.y-.2)-.35, p => p.y+.5),
     mats.retaining,
   );
   retaining.name = 'university-campus-retaining-wall';
   retaining.castShadow = true;
   retaining.receiveShadow = true;
   facade.add(retaining);
+  for (const run of westWallRuns(stretch)) addGallery(facade,mats,run);
+  addApron(facade,mats,stretch.slice(3),getGroundY);
+  group.add(facade);
+}
 
+function addGallery(facade,mats,stretch) {
   const gallery = new THREE.Mesh(
     wallStrip(stretch, 6.35, (p) => p.y + 0.38, (p) => p.y + 2.72),
     mats.tealFrame,
@@ -613,6 +504,9 @@ function addWestFacade(group, mats, stretch, getGroundY) {
   mullions.instanceMatrix.needsUpdate = true;
   facade.add(mullions);
 
+}
+
+function addApron(facade,mats,stretch,getGroundY) {
   const apron = [];
   const apronIdx = [];
   for (let i = 0; i < stretch.length; i++) {
@@ -637,555 +531,13 @@ function addWestFacade(group, mats, stretch, getGroundY) {
   apronMesh.name = 'university-west-wall-apron';
   apronMesh.receiveShadow = true;
   facade.add(apronMesh);
-  group.add(facade);
 }
 
-function addCoveredSlope(parent, mats, p, campusHigh, campusLow, yHigh, yLow, width, name) {
-  const high = offsetPoint(p, 0, campusHigh);
-  const low = offsetPoint(p, 0, campusLow);
-  const dx = low.x - high.x;
-  const dz = low.z - high.z;
-  const run = Math.hypot(dx, dz) || 1;
-  const drop = yHigh - yLow;
-  const len = Math.hypot(run, drop);
-  const bay = new THREE.Group();
-  bay.name = name;
-  bay.position.set((high.x + low.x) * 0.5, (yHigh + yLow) * 0.5, (high.z + low.z) * 0.5);
-  // Local +Z points from the concourse down toward the piazza.
-  bay.rotation.y = Math.atan2(dx, dz);
-  const pitch = Math.atan2(drop, run);
-
-  // Open glazed sides only, so the escalator treads stay visible from the piazza.
-  for (const side of [-1, 1]) {
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.35, len * 0.98), mats.tealGlass);
-    glass.position.set(side * (width * 0.5), 0.15, 0);
-    glass.rotation.x = pitch;
-    bay.add(glass);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, len), mats.steel);
-    rail.position.set(side * (width * 0.5), 0.86, 0);
-    rail.rotation.x = pitch;
-    bay.add(rail);
-  }
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.45, 0.12, len + 0.55), mats.canopyWhite);
-  roof.position.y = 1.05;
-  roof.rotation.x = pitch;
-  roof.castShadow = true;
-  roof.name = `${name}-roof`;
-  bay.add(roof);
-  parent.add(bay);
-  return bay;
-}
-
-function addSlopedRail(group, mats, length, pitch, x, y, z) {
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, length), mats.steel);
-  rail.position.set(x, y, z);
-  rail.rotation.x = -pitch;
-  group.add(rail);
-  return rail;
-}
-
-function addPiazzaStairs(group, mats, origin, yaw, rise, run, width, name) {
-  const stairs = new THREE.Group();
-  stairs.name = name;
-  const steps = Math.max(10, Math.round(rise / 0.15));
-  const stepH = rise / steps;
-  const stepD = run / steps;
-  const pitch = Math.atan2(rise, run);
-  const slope = Math.hypot(run, rise);
-  for (let i = 0; i < steps; i++) {
-    const tread = new THREE.Mesh(new THREE.BoxGeometry(width, stepH, stepD * 1.02), mats.stairConcrete);
-    tread.position.set(0, stepH * (i + 0.5), -run * 0.5 + stepD * (i + 0.5));
-    tread.castShadow = true;
-    tread.receiveShadow = true;
-    stairs.add(tread);
-  }
-  for (const side of [-1, 1]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.05, slope), mats.stairBlue);
-    wall.position.set(side * (width * 0.5 + 0.1), rise * 0.5 + 0.42, 0);
-    wall.rotation.x = -pitch;
-    wall.castShadow = true;
-    stairs.add(wall);
-    addSlopedRail(stairs, mats, slope * 0.96, pitch, side * (width * 0.5 + 0.1), rise * 0.5 + 0.98, 0);
-  }
-  const centerRail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, slope * 0.94), mats.steel);
-  centerRail.position.set(0, rise * 0.5 + 0.98, 0);
-  centerRail.rotation.x = -pitch;
-  centerRail.name = 'university-exit-c-center-rail';
-  stairs.add(centerRail);
-  for (let i = 1; i < 5; i++) {
-    const t = i / 5;
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.92, 0.04), mats.steel);
-    post.position.set(0, rise * t + 0.46, -run * 0.5 + run * t);
-    stairs.add(post);
-  }
-  stairs.position.copy(origin);
-  stairs.rotation.y = yaw;
-  group.add(stairs);
-  return stairs;
-}
-
-function addEscalator(group, mats, origin, yaw, rise, run, width, name) {
-  const escalator = new THREE.Group();
-  escalator.name = name;
-  const steps = Math.max(12, Math.round(rise / 0.18));
-  const stepH = rise / steps;
-  const stepD = run / steps;
-  const pitch = Math.atan2(rise, run);
-  const slope = Math.hypot(run, rise);
-  for (let i = 0; i < steps; i++) {
-    const z = -run * 0.5 + stepD * (i + 0.5);
-    const y = stepH * (i + 0.5);
-    const tread = new THREE.Mesh(new THREE.BoxGeometry(width, stepH * 0.92, stepD * 0.92), mats.escalatorTread);
-    tread.position.set(0, y, z);
-    tread.castShadow = true;
-    escalator.add(tread);
-    const comb = new THREE.Mesh(new THREE.BoxGeometry(width * 0.98, 0.035, 0.055), mats.escalatorYellow);
-    comb.position.set(0, y + stepH * 0.5, z + stepD * 0.4);
-    escalator.add(comb);
-  }
-  for (const side of [-1, 1]) {
-    const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, slope), mats.steel);
-    skirt.position.set(side * (width * 0.5 + 0.05), rise * 0.5 + 0.08, 0);
-    skirt.rotation.x = -pitch;
-    escalator.add(skirt);
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.72, slope * 0.96), mats.escalatorGlass);
-    glass.position.set(side * (width * 0.5 + 0.08), rise * 0.5 + 0.62, 0);
-    glass.rotation.x = -pitch;
-    escalator.add(glass);
-    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, slope * 0.98), mats.handrail);
-    hand.position.set(side * (width * 0.5 + 0.08), rise * 0.5 + 1.02, 0);
-    hand.rotation.x = -pitch;
-    escalator.add(hand);
-  }
-  const combLow = new THREE.Mesh(new THREE.BoxGeometry(width, 0.04, 0.16), mats.escalatorYellow);
-  combLow.position.set(0, 0.03, -run * 0.5);
-  escalator.add(combLow);
-  const combHigh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.04, 0.16), mats.escalatorYellow);
-  combHigh.position.set(0, rise + 0.02, run * 0.5);
-  escalator.add(combHigh);
-  escalator.position.copy(origin);
-  escalator.rotation.y = yaw;
-  group.add(escalator);
-  return escalator;
-}
-
-function addCampusJunction(group, mats, centerline, toScene, getGroundY, signs) {
-  const [cx, cz] = toScene(EXITS.C.east, EXITS.C.south);
-  const p = closestOn(centerline, cx, cz);
-  const foot = offsetPoint(p, 0, 14.2);
-  const y = paveY(getGroundY, foot.x, foot.z);
-  const deck = p.y + 0.46;
-  const rise = Math.max(2.8, deck - y);
-  const lowerRise = Math.min(1.65, rise * 0.36);
-  const upperRise = Math.max(2.35, rise - lowerRise);
-  const stairRun = 6.8;
-  const stairWidth = 5.4;
-  const climbYaw = p.yaw + Math.PI / 2;
-
-  // Lower concrete flight from the piazza, then dual escalators and a side
-  // stair continue up into the Platform 1 west concourse.
-  const exitC = new THREE.Group();
-  exitC.name = 'university-exit-c';
-  const stairFootCampus = 15.1;
-  const stairHeadCampus = stairFootCampus - stairRun;
-  const stairCenter = offsetPoint(p, 0, (stairFootCampus + stairHeadCampus) * 0.5);
-  addPiazzaStairs(
-    exitC,
-    mats,
-    new THREE.Vector3(stairCenter.x, y, stairCenter.z),
-    climbYaw,
-    lowerRise,
-    stairRun,
-    stairWidth,
-    'university-exit-c-stairs',
-  );
-
-  const landingY = y + lowerRise;
-  // Keep most of each escalator in front of the retaining wall so the
-  // treads, skirts, and handrails read from the piazza.
-  const escRun = 3.3;
-  const escLowCampus = stairHeadCampus + 0.05;
-  const escHighCampus = escLowCampus - escRun;
-  for (const side of [-0.86, 0.86]) {
-    const at = offsetPoint(p, side, (escLowCampus + escHighCampus) * 0.5);
-    addEscalator(
-      exitC,
-      mats,
-      new THREE.Vector3(at.x, landingY, at.z),
-      climbYaw,
-      upperRise,
-      escRun,
-      1.38,
-      'university-exit-c-escalator',
-    );
-  }
-  const dividerAt = offsetPoint(p, 0, (escLowCampus + escHighCampus) * 0.5);
-  const divider = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, Math.hypot(escRun, upperRise)), mats.steel);
-  divider.position.set(dividerAt.x, landingY + upperRise * 0.5 + 0.08, dividerAt.z);
-  divider.rotation.y = climbYaw;
-  divider.rotation.x = -Math.atan2(upperRise, escRun);
-  divider.name = 'university-exit-c-escalator-divider';
-  exitC.add(divider);
-
-  const upperStairAt = offsetPoint(p, -2.15, (escLowCampus + escHighCampus) * 0.5);
-  addPiazzaStairs(
-    exitC,
-    mats,
-    new THREE.Vector3(upperStairAt.x, landingY, upperStairAt.z),
-    climbYaw,
-    upperRise,
-    escRun,
-    1.35,
-    'university-exit-c-upper-stairs',
-  );
-
-  const headerAt = offsetPoint(p, 0, stairHeadCampus + 0.85);
-  exitC.add(addSign(
-    signs.loWu,
-    5.8,
-    0.72,
-    headerAt.x,
-    landingY + 1.85,
-    headerAt.z,
-    p.yaw - Math.PI / 2,
-    'university-exit-c-header',
-  ));
-  const letterAt = offsetPoint(p, -3.4, 15.4);
-  const letterPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.1, 0.12), mats.canopyWhite);
-  letterPost.position.set(letterAt.x, y + 1.05, letterAt.z);
-  exitC.add(letterPost);
-  exitC.add(addSign(
-    signs.C,
-    0.85,
-    0.85,
-    letterAt.x,
-    y + 1.85,
-    letterAt.z,
-    p.yaw - Math.PI / 2,
-    'university-exit-c-letter',
-  ));
-
-  // Open glazed enclosure from the west concourse down to the stair head,
-  // meeting both the concourse roof and the piazza canopy.
-  const canopyY = y + 5.15;
-  addCoveredSlope(
-    exitC,
-    mats,
-    p,
-    escHighCampus - 1.1,
-    11.6,
-    deck + 2.35,
-    canopyY + 0.04,
-    6.4,
-    'university-exit-c-bridge',
-  );
-  const joinAt = offsetPoint(p, 0, 11.2);
-  const join = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.12, 1.6), mats.canopyWhite);
-  join.position.set(joinAt.x, canopyY + 0.02, joinAt.z);
-  join.rotation.y = p.yaw;
-  join.name = 'university-exit-c-roof-join';
-  exitC.add(join);
-
-  // Short accessible ramp south of the lower stairs, into the lift lobby.
-  const rampRun = 3.4;
-  const rampRise = 0.42;
-  const rampAt = offsetPoint(p, 3.55, stairFootCampus - 1.7);
-  const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.1, Math.hypot(rampRun, rampRise)), mats.stairConcrete);
-  ramp.position.set(rampAt.x, y + rampRise * 0.5, rampAt.z);
-  ramp.rotation.y = climbYaw;
-  ramp.rotation.x = -Math.atan2(rampRise, rampRun);
-  ramp.name = 'university-exit-c-ramp';
-  exitC.add(ramp);
-  const rampRail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, rampRun), mats.steel);
-  rampRail.position.set(rampAt.x, y + 0.95, rampAt.z);
-  rampRail.rotation.y = climbYaw;
-  exitC.add(rampRail);
-
-  const bay = offsetPoint(p, 4.15, stairHeadCampus + 1.3);
-  const bayGroup = new THREE.Group();
-  bayGroup.name = 'university-exit-c-lift-bay';
-  addBox(bayGroup, 2.6, 2.7, 3.4, mats.liftBlue, 0, y + 1.35, 0);
-  addBox(bayGroup, 0.08, 2.15, 1.25, mats.elevatorGlass, -1.32, y + 1.15, 0.1);
-  bayGroup.position.set(bay.x, 0, bay.z);
-  bayGroup.rotation.y = p.yaw;
-  exitC.add(bayGroup);
-  group.add(exitC);
-
-  // Exit A sits in the lower station wall, immediately south of the Exit C stairs.
-  const exitA = new THREE.Group();
-  exitA.name = 'university-exit-a';
-  const wallAt = offsetPoint(p, 8.2, 6.15);
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.15, 8.4), mats.liftBlue);
-  lower.position.set(wallAt.x, y + 1.58, wallAt.z);
-  lower.rotation.y = p.yaw;
-  lower.castShadow = true;
-  lower.name = 'university-exit-a-wall';
-  exitA.add(lower);
-  const openingAt = offsetPoint(p, 8.2, 6.85);
-  const opening = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.35, 2.5), mats.hallWall);
-  opening.position.set(openingAt.x, y + 1.2, openingAt.z);
-  opening.rotation.y = p.yaw;
-  exitA.add(opening);
-  const headerPos = offsetPoint(p, 8.2, 6.95);
-  exitA.add(addSign(
-    signs.name,
-    4.4,
-    0.86,
-    headerPos.x,
-    y + 2.85,
-    headerPos.z,
-    p.yaw - Math.PI / 2,
-    'university-exit-a-name',
-  ));
-  const plaque = offsetPoint(p, 10.6, 6.95);
-  exitA.add(addSign(
-    signs.A,
-    0.95,
-    0.95,
-    plaque.x,
-    y + 2.05,
-    plaque.z,
-    p.yaw - Math.PI / 2,
-    'university-exit-a-letter',
-  ));
-  group.add(exitA);
-
-  // Solid paving at the Exit A threshold, covering the grass strip that
-  // otherwise shows between the forecourt and the station wall.
-  const threshold = new THREE.Group();
-  threshold.name = 'university-exit-a-threshold';
-  const padAt = offsetPoint(p, 10.4, 9.4);
-  const padY = plazaY(getGroundY, padAt.x, padAt.z) + 0.03;
-  const pad = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.08, 12.5), mats.plaza);
-  pad.position.set(padAt.x, padY, padAt.z);
-  pad.rotation.y = p.yaw;
-  pad.receiveShadow = true;
-  pad.name = 'university-exit-a-threshold-pad';
-  threshold.add(pad);
-  group.add(threshold);
-
-  // Tall light-blue lift tower on the north side of the junction.
-  const towerAt = offsetPoint(p, -6.2, 7.6);
-  const towerH = Math.max(8.4, deck - y + 5.2);
-  const tower = new THREE.Group();
-  tower.name = 'university-lift-tower';
-  addBox(tower, 2.8, towerH, 2.8, mats.liftBlue, 0, y + towerH * 0.5, 0, 'university-lift-tower-shaft');
-  addBox(tower, 3.05, 0.2, 3.05, mats.canopyWhite, 0, y + towerH + 0.08, 0);
-  addBox(tower, 0.08, 2.2, 1.2, mats.elevatorGlass, -1.42, y + 1.2, 0);
-  tower.position.set(towerAt.x, 0, towerAt.z);
-  tower.rotation.y = p.yaw;
-  group.add(tower);
-
-  // Lower light-blue service volume tucked against the retaining wall, south of Exit A.
-  const serviceAt = offsetPoint(p, 13.4, 7.1);
-  const service = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.45, 6.2), mats.liftBlue);
-  service.position.set(serviceAt.x, y + 1.22, serviceAt.z);
-  service.rotation.y = p.yaw;
-  service.castShadow = true;
-  service.name = 'university-west-lower-concourse';
-  group.add(service);
-
-  // White steel-frame canopy over Exit A and the head of the Exit C stairs,
-  // reaching north toward the existing glass shelter.
-  const canopy = new THREE.Group();
-  canopy.name = 'university-piazza-canopy';
-  const roofCenter = offsetPoint(p, -0.4, 11.2);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.14, 20.4), mats.canopyWhite);
-  roof.position.set(roofCenter.x, canopyY, roofCenter.z);
-  roof.rotation.y = p.yaw;
-  roof.castShadow = true;
-  roof.name = 'university-piazza-canopy-roof';
-  canopy.add(roof);
-  const soffit = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.05, 20.0), mats.canopySilver);
-  soffit.position.set(roofCenter.x, canopyY - 0.12, roofCenter.z);
-  soffit.rotation.y = p.yaw;
-  canopy.add(soffit);
-  for (const along of [-9.4, -5.2, -1.0, 3.2, 7.4]) {
-    for (const campus of [7.4, 15.0]) {
-      // The inner column beside Exit A sat in the doorway and crossed the
-      // station-name sign. Keep that post on the south edge of the bay.
-      const shift = campus < 10 && along === 7.4 ? 2.4 : 0;
-      // Keep the stair mouth open: the inner post nearest Exit C sits beside the flight.
-      const stairClear = campus < 10 && along === -1.0 ? -2.3 : 0;
-      const col = offsetPoint(p, along + 1.6 + shift + stairClear, campus);
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 5.0, 10), mats.canopyWhite);
-      post.position.set(col.x, y + 2.5, col.z);
-      post.castShadow = true;
-      canopy.add(post);
-    }
-  }
-  for (const along of [-6.4, -1.6, 3.2, 7.4]) {
-    const beamAt = offsetPoint(p, along + 1.6, 10.4);
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.12, 0.14), mats.canopyWhite);
-    beam.position.set(beamAt.x, canopyY - 0.24, beamAt.z);
-    beam.rotation.y = p.yaw;
-    canopy.add(beam);
-    const cross = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 18.0), mats.canopyWhite);
-    cross.position.set(beamAt.x, canopyY - 0.24, beamAt.z);
-    cross.rotation.y = p.yaw;
-    canopy.add(cross);
-  }
-  group.add(canopy);
-
-  // Planter, bench, and station sign on the campus side of Exit C,
-  // beside the existing curved glass shelter.
-  const shelter = new THREE.Group();
-  shelter.name = 'university-piazza-planter-group';
-  const planterAt = offsetPoint(p, -5.2, 15.6);
-  const shelterY = paveY(getGroundY, planterAt.x, planterAt.z);
-  const planter = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.55, 0.58, 14), mats.retaining);
-  planter.position.set(planterAt.x, shelterY + 0.3, planterAt.z);
-  planter.name = 'university-piazza-planter';
-  shelter.add(planter);
-  const bench = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.12, 0.42), mats.concrete);
-  const benchAt = offsetPoint(p, -5.2, 17.1);
-  bench.position.set(benchAt.x, shelterY + 0.44, benchAt.z);
-  bench.rotation.y = p.yaw;
-  shelter.add(bench);
-  const signAt = offsetPoint(p, -7.0, 16.2);
-  const signPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.5, 0.1), mats.canopyWhite);
-  signPost.position.set(signAt.x, shelterY + 0.75, signAt.z);
-  shelter.add(signPost);
-  shelter.add(addSign(
-    signs.name,
-    3.1,
-    0.64,
-    signAt.x,
-    shelterY + 1.55,
-    signAt.z,
-    p.yaw - Math.PI / 2,
-    'university-piazza-station-sign',
-  ));
-  group.add(shelter);
-}
-
-function addExitD(group, mats, centerline, toScene, getGroundY, signs) {
-  const [sx, sz] = toScene(EXITS.D.east, EXITS.D.south);
-  const p = closestOn(centerline, sx, sz);
-  const nx = Math.cos(p.yaw);
-  const nz = -Math.sin(p.yaw);
-  // Keep the pavilion on the campus side of Platform 1, clear of the tracks.
-  const px = p.x + nx * -8.4;
-  const pz = p.z + nz * -8.4;
-  const y = paveY(getGroundY, px, pz);
-  const pavilion = new THREE.Group();
-  pavilion.name = 'university-exit-d';
-  pavilion.position.set(px, y, pz);
-  // Local -X faces the Station Road forecourt.
-  pavilion.rotation.y = p.yaw;
-
-  addBox(pavilion, 9.2, 0.14, 8.0, mats.concrete, 0.2, 0.07, 0);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.16, 8.8), mats.canopyWhite);
-  roof.position.set(0.3, 5.15, 0);
-  roof.rotation.z = 0.1;
-  roof.castShadow = true;
-  roof.name = 'university-exit-d-roof';
-  pavilion.add(roof);
-  const roofUnder = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.08, 8.4), mats.canopySilver);
-  roofUnder.position.set(0.3, 4.97, 0);
-  roofUnder.rotation.z = 0.1;
-  pavilion.add(roofUnder);
-  addBox(pavilion, 0.18, 4.5, 8.4, mats.canopyWhite, 4.8, 2.25, 0);
-  addBox(pavilion, 8.6, 3.5, 0.1, mats.glass, 0.2, 2.05, 4.15);
-  addBox(pavilion, 7.4, 3.2, 0.08, mats.glass, -0.4, 1.9, -3.85);
-  for (let i = 0; i < 7; i++) {
-    addBox(pavilion, 0.08, 3.3, 0.08, mats.canopyWhite, -3.2 + i * 1.05, 1.95, -3.85);
-  }
-  addBox(pavilion, 1.5, 3.6, 0.16, mats.canopyWhite, -4.15, 1.85, -2.6);
-  addBox(pavilion, 1.5, 3.6, 0.16, mats.canopyWhite, -4.15, 1.85, 2.6);
-  pavilion.add(addSign(signs.exitD, 4.8, 1.05, -4.55, 3.72, 0.15, -Math.PI / 2, 'university-exit-d-name'));
-  pavilion.add(addSign(signs.D, 0.82, 0.82, -4.55, 2.55, -1.7, -Math.PI / 2, 'university-exit-d-letter'));
-  group.add(pavilion);
-
-  addStairs(
-    group,
-    mats,
-    new THREE.Vector3(px + nx * -4.8, y, pz + nz * -4.8),
-    p.yaw + Math.PI / 2,
-    1.2,
-    3.6,
-    3.4,
-    'university-exit-d-stairs',
-  );
-  const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.1, 6.6), mats.concrete);
-  ramp.position.set(px + nx * -3.6 + Math.sin(p.yaw) * 4.4, y + 0.45, pz + nz * -3.6 + Math.cos(p.yaw) * 4.4);
-  ramp.rotation.y = p.yaw;
-  ramp.rotation.x = -0.12;
-  ramp.name = 'university-exit-d-ramp';
-  ramp.receiveShadow = true;
-  group.add(ramp);
-
-  const rise = Math.max(1.6, p.y - y + 0.1);
-  addStairs(
-    group,
-    mats,
-    new THREE.Vector3((px + p.x) * 0.5, y, (pz + p.z) * 0.5),
-    p.yaw + Math.PI / 2,
-    rise,
-    5.4,
-    2.4,
-    'university-exit-d-platform-stairs',
-  );
-
-  const lift = new THREE.Group();
-  lift.name = 'university-elevator-D';
-  addBox(lift, 1.45, rise + 1.3, 1.45, mats.elevatorGlass, 0, (rise + 1.3) * 0.5, 0);
-  addBox(lift, 1.6, 0.12, 1.6, mats.canopyWhite, 0, rise + 1.36, 0);
-  lift.position.set(px + Math.sin(p.yaw) * 3.6, y, pz + Math.cos(p.yaw) * 3.6);
-  group.add(lift);
-}
-
-function addUnpaidPassage(group, mats, centerline, getGroundY) {
-  const p = closestOn(centerline, -22, -28);
-  const passage = new THREE.Group();
-  passage.name = 'university-unpaid-passage';
-  const y = paveY(getGroundY, p.x, p.z);
-  const span = 16.4;
-  addBox(passage, span, 0.1, 3.6, mats.concrete, 0, y + 0.08, 0);
-  addBox(passage, span, 2.15, 0.12, mats.hallWall, 0, y + 1.2, -1.78);
-  addBox(passage, span, 2.15, 0.12, mats.hallWall, 0, y + 1.2, 1.78);
-  passage.position.set(p.x, 0, p.z);
-  passage.rotation.y = p.yaw + Math.PI / 2;
-  group.add(passage);
-}
-
-function addPlatform2Concourse(group, mats, stretch) {
-  if (stretch.length < 2) return;
-  const core = stretch.filter((p) => p.z >= -48 && p.z <= 18);
-  if (core.length < 2) return;
-  const positions = [];
-  const indices = [];
-  for (let i = 0; i < core.length; i++) {
-    const p = core[i];
-    const nx = Math.cos(p.yaw);
-    const nz = -Math.sin(p.yaw);
-    const lat = 6.15;
-    const x = p.x + nx * lat;
-    const z = p.z + nz * lat;
-    positions.push(x, p.ground + 0.05, z, x, p.y - 0.08, z);
-    if (i < core.length - 1) {
-      const j = i * 2;
-      indices.push(j, j + 2, j + 1, j + 1, j + 2, j + 3);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, mats.concWall);
-  mesh.name = 'university-platform2-concourse';
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  group.add(mesh);
-}
-
-export function addUniversityStationSurroundings(group, { centerline, mats, toScene, getGroundY }) {
+export function addUniversityStationSurroundings(group, { centerline, mats, toScene, getGroundY, access }) {
   const stretch = centerline.filter((p) => p.z >= -116 && p.z <= 64);
   const signs = {
-    name: stationNameTexture(),
+    ...createEntranceSigns(),
     exitD: exitDBandTexture(),
-    calligraphy: calligraphyTexture(),
-    loWu: loWuTexture(),
     A: exitLetterTexture('A'),
     C: exitLetterTexture('C'),
     D: exitLetterTexture('D'),
@@ -1244,8 +596,10 @@ export function addUniversityStationSurroundings(group, { centerline, mats, toSc
   };
   addCampusPlaza(group, localMats, stretch, getGroundY, toScene);
   addWestFacade(group, localMats, stretch, getGroundY);
-  addCampusJunction(group, localMats, centerline, toScene, getGroundY, signs);
-  addExitD(group, localMats, centerline, toScene, getGroundY, signs);
-  addUnpaidPassage(group, localMats, centerline, getGroundY);
-  addPlatform2Concourse(group, localMats, stretch);
+  addCampusJunction(access, localMats, stretch, toScene, signs);
+  addExitD(access, localMats, centerline, toScene, getGroundY, signs);
+  const east = new THREE.Mesh(passageWall(stretch.filter(p => p.z >= -48 && p.z <= 18),
+    -6.15, p => p.ground+.05, p => p.y-.08), concWall);
+  east.name = 'university-platform2-concourse';
+  group.add(east);
 }
