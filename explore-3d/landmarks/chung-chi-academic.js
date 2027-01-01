@@ -1912,16 +1912,16 @@ function ccaSignMaterial(THREE) {
   }
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
-  canvas.height = 220;
+  canvas.height = 168;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#f3f0e8';
-  ctx.fillRect(0, 0, 1024, 220);
+  ctx.fillRect(0, 0, 1024, 168);
   ctx.fillStyle = '#2c4d55';
   ctx.textAlign = 'center';
-  ctx.font = 'bold 62px "WenQuanYi Micro Hei", "Noto Sans CJK TC", sans-serif';
-  ctx.fillText('崇基學院行政樓', 512, 88);
-  ctx.font = 'bold 34px sans-serif';
-  ctx.fillText('CHUNG CHI COLLEGE ADMINISTRATION BUILDING', 512, 158);
+  ctx.font = 'bold 50px "WenQuanYi Micro Hei", "Noto Sans CJK TC", sans-serif';
+  ctx.fillText('崇基學院行政樓', 512, 66);
+  ctx.font = 'bold 28px sans-serif';
+  ctx.fillText('CHUNG CHI COLLEGE ADMINISTRATION BUILDING', 512, 122);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
@@ -2005,19 +2005,24 @@ function buildChungChiAdmin(THREE, mats, getGroundY) {
   const [plantX, plantZ] = hallLocal(hall, 374.8, 2296.2);
   box(THREE, hall, 4.4, 1.2, 2.5, mats.tileWhite, plantX, roofY + 0.6, plantZ);
   box(THREE, hall, 4.7, 0.12, 2.75, mats.ccaWall, plantX, roofY + 1.24, plantZ);
-  const [eastX, eastZ] = hallLocal(hall, 385.4, 2298.6);
-  // Open rectangular roof frame along the east parapet.
-  for (const dx of [-2.4, 2.4]) {
-    box(THREE, hall, 0.22, 2.05, 0.22, mats.tileWhite, eastX + dx * 0.35, roofY + 1.02, eastZ + dx);
+  // Open rectangular concrete frame flush on the rectangular wing's east parapet,
+  // south of the rounded cylinder so the fin rises from the rectangular corner.
+  const [frameA0, frameA1] = hallLocal(hall, 385.35, 2286.55);
+  const [frameB0, frameB1] = hallLocal(hall, 386.15, 2295.35);
+  const frameYaw = Math.atan2(frameB0 - frameA0, frameB1 - frameA1);
+  const frameLen = Math.hypot(frameB0 - frameA0, frameB1 - frameA1);
+  const frameX = (frameA0 + frameB0) / 2;
+  const frameZ = (frameA1 + frameB1) / 2;
+  for (const t of [-0.5, 0.5]) {
+    const px = frameX + Math.sin(frameYaw) * frameLen * t;
+    const pz = frameZ + Math.cos(frameYaw) * frameLen * t;
+    box(THREE, hall, 0.16, 1.88, 0.16, mats.tileWhite, px, roofY + 0.94, pz).rotation.y = frameYaw;
   }
-  box(THREE, hall, 0.24, 0.22, 5.1, mats.tileWhite, eastX, roofY + 2.02, eastZ);
-  box(THREE, hall, 0.2, 0.16, 5.1, mats.tileWhite, eastX, roofY + 0.12, eastZ);
-  // Tall thin white fin / spire portal above the rounded corner.
-  const [finX, finZ] = hallLocal(hall, 378.6, 2272.4);
-  box(THREE, hall, 0.2, 3.9, 0.42, mats.tileWhite, finX - 0.55, roofY + 1.95, finZ);
-  box(THREE, hall, 0.2, 3.9, 0.42, mats.tileWhite, finX + 0.55, roofY + 1.95, finZ);
-  box(THREE, hall, 1.3, 0.2, 0.42, mats.tileWhite, finX, roofY + 3.82, finZ);
-  box(THREE, hall, 0.14, 2.35, 0.14, mats.tileWhite, finX, roofY + 4.95, finZ);
+  box(THREE, hall, 0.16, 0.16, frameLen, mats.tileWhite, frameX, roofY + 1.86, frameZ).rotation.y = frameYaw;
+  box(THREE, hall, 0.18, 0.10, frameLen, mats.tileWhite, frameX, roofY + 0.06, frameZ).rotation.y = frameYaw;
+  // Thin vertical portal fin from the outer rectangular parapet corner.
+  const [finX, finZ] = hallLocal(hall, 385.55, 2285.85);
+  box(THREE, hall, 0.09, 3.72, 0.16, mats.tileWhite, finX, roofY + 1.86, finZ).rotation.y = frameYaw;
 
   const signMat = ccaSignMaterial(THREE);
   if (signMat.map) signMat.side = THREE.DoubleSide;
@@ -2025,40 +2030,47 @@ function buildChungChiAdmin(THREE, mats, getGroundY) {
   const [sx, sz] = surveyToScene(379.2, 2289.2);
   const northYaw = Math.atan2(nx - sx, nz - sz);
   const southYaw = Math.atan2(sx - nx, sz - nz);
-  for (const [east, south, yaw] of [
-    [370.7, 2273.2, northYaw],
-    [379.2, 2289.2, southYaw],
+  for (const [east, south, yaw, shift] of [
+    [370.7, 2273.2, northYaw, -0.72],
+    [379.2, 2289.2, southYaw, 0.78],
   ]) {
     const [lx, lz] = hallLocal(hall, east, south);
-    const ox = Math.sin(yaw) * 0.72;
-    const oz = Math.cos(yaw) * 0.72;
-    const back = box(THREE, hall, 3.72, 0.86, 0.08, mats.tileWhite, lx + ox, 2.62, lz + oz);
+    const ox = Math.sin(yaw) * 0.52;
+    const oz = Math.cos(yaw) * 0.52;
+    const rx = Math.cos(yaw) * shift;
+    const rz = -Math.sin(yaw) * shift;
+    const signY = 2.02;
+    const back = box(THREE, hall, 2.92, 0.52, 0.06, mats.tileWhite, lx + ox + rx, signY, lz + oz + rz);
     back.rotation.y = yaw;
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.78), signMat);
-    board.position.set(lx + ox + Math.sin(yaw) * 0.05, 2.62, lz + oz + Math.cos(yaw) * 0.05);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(2.82, 0.46), signMat);
+    board.position.set(
+      lx + ox + rx + Math.sin(yaw) * 0.04,
+      signY,
+      lz + oz + rz + Math.cos(yaw) * 0.04,
+    );
     board.rotation.y = yaw;
     addMesh(hall, board, false);
-    const px = lx + Math.sin(yaw) * 0.18;
-    const pz = lz + Math.cos(yaw) * 0.18;
-    box(THREE, hall, 2.7, 0.16, 0.18, mats.tileWhite, px, 2.18, pz).rotation.y = yaw;
-    for (const side of [-1.15, 1.15]) {
+    const px = lx + Math.sin(yaw) * 0.16;
+    const pz = lz + Math.cos(yaw) * 0.16;
+    box(THREE, hall, 2.45, 0.12, 0.16, mats.tileWhite, px, 1.82, pz).rotation.y = yaw;
+    for (const side of [-1.12, 1.12]) {
       const jx = px + Math.cos(yaw) * side;
       const jz = pz - Math.sin(yaw) * side;
-      box(THREE, hall, 0.16, 2.15, 0.16, mats.tileWhite, jx, 1.08, jz);
+      box(THREE, hall, 0.14, 1.78, 0.14, mats.tileWhite, jx, 0.90, jz);
     }
   }
   return hall;
 }
 
-function seatSlab(THREE, parent, getGroundY, east, south, w, d, h, material, yaw = 0) {
+function seatSlab(THREE, parent, getGroundY, east, south, w, d, h, material, yaw = 0, lift = 0.03) {
   const [x, z] = surveyToScene(east, south);
   const y = getGroundY(x, z);
-  const slab = box(THREE, parent, w, h, d, material, x, y + h / 2 + 0.03, z, false);
+  const slab = box(THREE, parent, w, h, d, material, x, y + h / 2 + lift, z, false);
   slab.rotation.y = yaw;
   return slab;
 }
 
-function paveSurvey(THREE, parent, getGroundY, points, width, material) {
+function paveSurvey(THREE, parent, getGroundY, points, width, material, height = 0.06, lift = 0.05, overlap = 0) {
   for (let i = 0; i < points.length - 1; i++) {
     const [e0, s0] = points[i];
     const [e1, s1] = points[i + 1];
@@ -2068,7 +2080,7 @@ function paveSurvey(THREE, parent, getGroundY, points, width, material) {
     if (len < 0.25) continue;
     const y0 = getGroundY(x0, z0);
     const y1 = getGroundY(x1, z1);
-    const slab = box(THREE, parent, width, 0.06, len, material, (x0 + x1) / 2, (y0 + y1) / 2 + 0.05, (z0 + z1) / 2, false);
+    const slab = box(THREE, parent, width, height, len + overlap, material, (x0 + x1) / 2, (y0 + y1) / 2 + lift, (z0 + z1) / 2, false);
     slab.rotation.y = Math.atan2(x1 - x0, z1 - z0);
     slab.rotation.x = Math.atan2(y0 - y1, len);
   }
@@ -2103,45 +2115,41 @@ function buildChungChiAdminGrounds(THREE, mats, getGroundY) {
   const g = new THREE.Group();
   g.name = 'chung-chi-admin-grounds';
 
+  // Continuous red-brick sidewalk covering the Pond Crescent pavement,
+  // with a low curb at the road edge and lawn left inland of the walk.
+  const pondWalk = [
+    [385.19, 2272.62], [386.29, 2275.52], [387.40, 2278.42], [388.50, 2281.32],
+    [389.61, 2284.22], [390.86, 2287.09], [392.08, 2289.29], [393.36, 2291.59],
+    [394.64, 2293.89], [397.18, 2297.42], [399.58, 2299.82], [402.18, 2302.42],
+    [404.78, 2305.02], [408.56, 2308.14], [412.03, 2310.84], [415.76, 2313.74],
+    [419.49, 2316.64],
+  ];
+  paveSurvey(THREE, g, getGroundY, pondWalk, 1.34, mats.brickWalk, 0.035, 0.48, 0.42);
   paveSurvey(THREE, g, getGroundY, [
-    [383.4, 2274.8], [386.6, 2284.2], [388.8, 2294.6], [389.4, 2305.2], [386.2, 2313.4],
-  ], 1.55, mats.brickWalk);
-  paveSurvey(THREE, g, getGroundY, [
-    [372.4, 2271.6], [376.8, 2270.4], [382.6, 2272.8], [385.8, 2278.4],
-  ], 1.35, mats.brickWalk);
-  paveSurvey(THREE, g, getGroundY, [
-    [380.6, 2291.4], [385.2, 2294.8], [390.4, 2301.6], [396.8, 2308.4],
-  ], 1.25, mats.brickWalk);
-  paveSurvey(THREE, g, getGroundY, [
-    [352.6, 2294.2], [354.8, 2298.6], [358.4, 2302.4], [363.2, 2304.6],
-  ], 1.15, mats.brickWalk);
-  paveSurvey(THREE, g, getGroundY, [
-    [351.4, 2292.8], [349.6, 2297.4], [351.2, 2302.2], [355.4, 2305.4],
-  ], 1.05, mats.brickWalk);
-
-  for (const [e, s, w, d] of [
-    [385.8, 2278.6, 2.4, 0.28], [388.2, 2288.4, 2.6, 0.28],
-    [389.6, 2298.8, 2.5, 0.28], [387.4, 2308.6, 2.3, 0.28],
-    [392.4, 2314.8, 3.4, 0.32], [398.6, 2318.2, 3.8, 0.34],
-  ]) {
-    seatSlab(THREE, g, getGroundY, e, s, w * SCALE, d * SCALE, 0.22, mats.brickCurb);
-  }
+    [386.03, 2272.30], [387.13, 2275.20], [388.24, 2278.10], [389.34, 2281.00],
+    [390.45, 2283.90], [391.64, 2286.65], [392.87, 2288.85], [394.14, 2291.15],
+    [395.42, 2293.45], [397.82, 2296.78], [400.22, 2299.18], [402.82, 2301.78],
+    [405.42, 2304.38], [409.11, 2307.43], [412.58, 2310.13], [416.31, 2313.03],
+    [420.04, 2315.93],
+  ], 0.16, mats.brickCurb, 0.11, 0.51, 0.32);
+  // Tidy landing apron on the flat ground at the stair foot, not on the treads.
+  seatSlab(THREE, g, getGroundY, 388.20, 2283.20, 1.90, 1.40, 0.035, mats.brickWalk, 0.38, 0.48);
+  seatSlab(THREE, g, getGroundY, 389.05, 2282.40, 1.75, 0.14, 0.10, mats.brickCurb, 0.38, 0.51);
 
   const myrtles = [
-    [384.8, 2276.2, 0.92], [386.4, 2280.4, 1.02], [387.6, 2284.6, 0.96],
-    [388.8, 2288.8, 1.05], [389.6, 2293.2, 0.98], [390.2, 2297.4, 1.04],
-    [389.8, 2301.6, 0.94], [388.6, 2305.6, 1.0], [386.8, 2309.4, 0.97],
-    [384.2, 2273.4, 0.9], [381.6, 2271.2, 0.88], [392.4, 2290.6, 1.02],
-    [393.6, 2298.8, 0.95],
+    [381.4, 2276.4, 0.92], [382.2, 2282.6, 1.02], [383.0, 2288.4, 0.96],
+    [384.2, 2294.6, 1.05], [386.0, 2300.4, 0.98], [388.6, 2306.0, 1.04],
+    [392.6, 2311.4, 0.94], [380.8, 2273.2, 0.88], [380.0, 2271.6, 0.9],
+    [382.6, 2285.6, 0.95], [385.2, 2297.4, 1.02], [390.8, 2308.6, 0.97],
   ];
   for (const [e, s, sc] of myrtles) {
     const [x, z] = surveyToScene(e, s);
     addCrapeMyrtle(THREE, g, mats, x, getGroundY(x, z), z, sc);
   }
   for (const [e, s, sc] of [
-    [383.2, 2278.8, 1.05], [385.6, 2286.4, 0.95], [387.4, 2295.8, 1.1],
-    [388.2, 2304.2, 0.92], [354.2, 2296.4, 0.88], [360.6, 2303.8, 0.9],
-    [397.4, 2316.4, 1.08], [401.2, 2320.6, 0.96],
+    [381.8, 2279.8, 1.05], [383.2, 2291.2, 0.95], [385.6, 2302.8, 1.1],
+    [389.6, 2309.2, 0.92], [354.2, 2296.4, 0.88], [360.6, 2303.8, 0.9],
+    [389.6, 2315.0, 1.08], [396.8, 2320.4, 0.96],
   ]) {
     const [x, z] = surveyToScene(e, s);
     addShrub(THREE, g, mats, x, getGroundY(x, z), z, sc);
@@ -2163,18 +2171,23 @@ function buildChungChiAdminGrounds(THREE, mats, getGroundY) {
   ]);
 
   const [rx, rz] = surveyToScene(357.8, 2298.1);
-  const ry = getGroundY(rx, rz) + 1.5;
-  const asphalt = mat(THREE, 0x2a2f33, { roughness: 0.9, extra: { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 } });
-  cyl(THREE, g, 1.72, 1.72, 0.03, mats.roadPaint, rx, ry, rz, 32, false);
-  cyl(THREE, g, 1.28, 1.28, 0.034, asphalt, rx, ry + 0.004, rz, 32, false);
+  const ry = getGroundY(rx, rz) + 1.440;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.70, 0.92, 72), mats.roadPaint);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(rx, ry, rz);
+  addMesh(g, ring, false);
   for (let i = 0; i < 3; i++) {
-    const a = i * Math.PI * 2 / 3 + 0.35;
-    const arrow = box(THREE, g, 0.16, 0.025, 0.95, mats.roadPaint,
-      rx + Math.sin(a) * 2.55, ry + 0.01, rz + Math.cos(a) * 2.55, false);
-    arrow.rotation.y = a;
-    const head = box(THREE, g, 0.42, 0.025, 0.28, mats.roadPaint,
-      rx + Math.sin(a) * 3.12, ry + 0.01, rz + Math.cos(a) * 3.12, false);
-    head.rotation.y = a;
+    const a = i * Math.PI * 2 / 3 + 0.22;
+    for (let k = 0; k < 6; k++) {
+      const t = a + k * 0.13;
+      const seg = box(THREE, g, 0.11, 0.003, 0.16, mats.roadPaint,
+        rx + Math.sin(t) * 0.48, ry + 0.002, rz + Math.cos(t) * 0.48, false);
+      seg.rotation.y = t + Math.PI / 2;
+    }
+    const tip = a + 0.82;
+    const head = box(THREE, g, 0.22, 0.003, 0.14, mats.roadPaint,
+      rx + Math.sin(tip) * 0.48, ry + 0.002, rz + Math.cos(tip) * 0.48, false);
+    head.rotation.y = tip + Math.PI / 2 + 0.78;
   }
 
   for (const [e, s, yaw] of [[353.6, 2295.4, 0.7], [362.8, 2303.2, -0.9]]) {
