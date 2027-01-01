@@ -588,10 +588,8 @@ export function buildMongSurroundings(THREE, mats, getGroundY) {
     }
   }
 
-  // The north walkway ends at node 755 on the north-east jog. Keep that
-  // deck untouched and close the last gap with a short porch, door and rails.
-  addNorthPortal(THREE, group, erb, mats);
-
+  // Bridge 136995431 runs all the way to node 755. The threshold and
+  // open frame are built by bridge-passages.js at the deck height.
   const trees = [
     [318, 1956, 1.05], [328, 1960, 1.1], [378, 1954, 1.05], [386, 1948, 0.95],
     [314, 1944, 0.9], [390, 1938, 0.9],
@@ -602,25 +600,4 @@ export function buildMongSurroundings(THREE, mats, getGroundY) {
   for (const [e, s, sc] of trees) addTree(THREE, group, erb, getGroundY, e, s, sc);
 
   return group;
-}
-
-function addNorthPortal(THREE, group, erb, mats) {
-  // The drawn deck of 136995431 stops short of the north wall. Close that
-  // last gap on the walkway centreline and keep the surveyed graph untouched.
-  const deck = 32.82;
-  const [ax, az] = surveyToScene(359.55, 1869.55);
-  const [bx, bz] = surveyToScene(360.05, 1874.35);
-  const length = Math.hypot(bx - ax, bz - az);
-  const porch = new THREE.Group();
-  porch.position.set((ax + bx) / 2, deck, (az + bz) / 2);
-  porch.rotation.y = Math.atan2(bx - ax, bz - az);
-  group.add(porch);
-  box(THREE, porch, 1.62, 0.12, length, erb.bridgeWhite, 0, 0.02, 0);
-  box(THREE, porch, 1.78, 0.1, length * 0.78, erb.bridgeWhite, 0, 2.42, length * 0.06);
-  box(THREE, porch, 1.42, 2.18, 0.08, mats.glassDark, 0, 1.14, length / 2 - 0.06, false);
-  box(THREE, porch, 0.07, 2.12, 0.07, erb.mullion, 0, 1.12, length / 2 - 0.01, false);
-  for (const side of [-0.74, 0.74]) {
-    box(THREE, porch, 0.07, 1.02, length, erb.rail, side, 0.54, 0, false);
-    box(THREE, porch, 0.07, 0.06, length, erb.rail, side, 1.06, 0, false);
-  }
 }

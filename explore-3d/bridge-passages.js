@@ -1,3 +1,4 @@
+import { MMW_NORTH, mongNorthPoint } from './landmarks/mong-hillside.js';
 import { LEE_EAST_MPD, LEE_PORCH } from './bridge-levels.js';
 import graph from './data/cuhk-walks.json' with { type: 'json' };
 import { cutOpenings } from './passage-openings.js';
@@ -33,7 +34,7 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
 
   // A mitred strip keeps the inside of a turn clear. The visual floor and
   // the walkable triangles use exactly the same vertices.
-  function hall(building, title, points, level, stop, width = 1.8) {
+  function hall(building, title, points, level, stop, width = 1.8, vertical = 1) {
     const half = width/2;
     const path = points.map((p,i) => {
       const [x,z] = typeof p === 'number' ? node(p) : p;
@@ -70,12 +71,15 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
       sections.push(section);
       halls.push(section);
       const reach = half+.12;
-      const low = Math.min(a.y,b.y)-.09, high = Math.max(a.y,b.y)+2.4;
+      const low = Math.min(a.y,b.y)-.09, high = Math.max(a.y,b.y)+2.4*vertical;
       const bounds = new THREE.Box3().setFromPoints([new THREE.Vector3(a.x,low,a.z),
         new THREE.Vector3(b.x,high,b.z)]).expandByScalar(2*reach);
       if (!cuts.has(building)) cuts.set(building,[]);
+      // Start the recess at the MMW door frame. Extending a passage
+      // width beyond it would remove the front apron under the walker.
+      const before = i === 1 && stop?.lift === 'mmw' ? .03 : reach;
       cuts.get(building).push({bounds,planes:[
-        p=>along(p)+reach, p=>length+reach-along(p),
+        p=>along(p)+before, p=>length+reach-along(p),
         p=>reach-across(p), p=>reach+across(p), p=>p[1]-low, p=>high-p[1],
       ]});
     }
@@ -85,7 +89,7 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
       p.nx=(a.dz+b.dz)*k;
       p.nz=-(a.dx+b.dx)*k;
     }
-    const corner = (p,side,h) => [p.x+p.nx*side,p.y+h,p.z+p.nz*side];
+    const corner = (p,side,h) => [p.x+p.nx*side,p.y+h*vertical,p.z+p.nz*side];
     function strip(a,b,left,right,low,high,mat) {
       const points=[corner(a,left,low),corner(b,left,low),corner(b,right,high),corner(a,right,high)];
       const geo=new THREE.BufferGeometry();
@@ -110,14 +114,14 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
       const count = Math.max(1,Math.round(length/2.3));
       for (let j=0; j<count; j++) {
         const t=(j+.5)/count;
-        panel(a.x+dx*t*length,a.y+(b.y-a.y)*t+2.30,a.z+dz*t*length,yaw,.74,.035,.32,lamp);
+        panel(a.x+dx*t*length,a.y+(b.y-a.y)*t+2.30*vertical,a.z+dz*t*length,yaw,.74,.035,.32,lamp);
       }
     }
     // The first end opens to a bridge or an approach. A through passage
     // has a second opening. A lift lobby has a solid back and a call panel.
     function threshold(p,yaw) {
-      const at = (s,h,w,height,d,mat) => panel(p.x+s*Math.cos(yaw),p.y+h,p.z-s*Math.sin(yaw),
-        yaw,w,height,d,mat);
+      const at = (s,h,w,height,d,mat) => panel(p.x+s*Math.cos(yaw),p.y+h*vertical,p.z-s*Math.sin(yaw),
+        yaw,w,height*vertical,d,mat);
       for(const sign of [-1,1]) at(sign*half,1.17,.14,2.42,.18,frame);
       at(0,2.27,width+.2,.22,.2,frame);
       at(0,2.22,width-.1,.045,.21,brass);
@@ -128,13 +132,13 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
     if (!stop) threshold(end.b,end.yaw);
     else {
       const {b,dx,dz,yaw} = end;
-      const face=(s,h,w,height,depth,mat) => panel(b.x+s*dz-dx*depth,b.y+h,b.z-s*dx-dz*depth,
-        yaw,w,height,.045,mat);
+      const face=(s,h,w,height,depth,mat) => panel(b.x+s*dz-dx*depth,b.y+h*vertical,b.z-s*dx-dz*depth,
+        yaw,w,height*vertical,.045,mat);
       face(0,1.16,width,2.34,0,frame);
       if (stop.lift) {
         for (const sign of [-1,1]) face(sign*.31,.97,.605,1.94,.04,steel);
         face(0,2.1,.32,.08,.05,brass);
-        face(.72,1.07,.085,.18,.065,lamp);
+        face(Math.min(.72,half-.08),1.07,.085,.18,.065,lamp);
         lifts.push({...end,...stop});
       } else {
         face(0,1.12,width-.14,2.12,.04,wall);
@@ -151,6 +155,15 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
 
   // Each lift joins distinct horizontal corridors. Never interpolate a
   // walkable ramp through the intermediate floors of a tower.
+  // OSM 1492178657 connects the two entrances through an elevator.
+  // Keep the floors independent where the two corridors overlap.
+  // The canopy and main roof give less headroom than the high bridge
+  // lobbies. Keep a 2.71 m ceiling and leave the bilingual signs intact.
+  const mmw = 'mong-man-wai-building', title = 'Mong Man Wai Building';
+  hall(mmw,title,[toScene(...mongNorthPoint(0,1.2)),4033,4326,3880],(MMW_NORTH.level-12)*.55,
+    {lift:'mmw',to:'New Asia Circle · 7/F',approach:4254},1.55,.64);
+  hall(mmw,title,[node(4532),3881,3880],(94.35-12)*.55,
+    {lift:'mmw',to:'Central Avenue · G/F',approach:4532},1.55,.64);
   const ho='ho-sin-hang-engineering', mong='william-mong-engineering';
   const east=deck(-172.24,-301.56);
   hall(ho,'Ho Sin-Hang · 5/F',[[-189.59,-307.1],3970,[-177.65,-301.56]],east,null);

@@ -351,15 +351,39 @@ wall as Central Avenue drops below New Asia Circle.
 | Ground view approach | Model level above HKPD | Basis |
 | --- | --- | --- |
 | Central Avenue | 93.34 m on the pavement, 94.35 m on the porch | The bare-earth and surface samples near the pavement are 93.38 and 93.41 m. |
-| West porch | 118.00 m | The approach crosses a cut. Bare earth under the landing is around 112.35 m. The previous path ended at 131.73 m. |
-| New Asia Circle | 134.03 m on the road, 134.60 m at the entrance | The bare-earth sample on the road is 134.04 m. The canopy and trees obscure the threshold. |
+| New Asia Circle and west approach | 134.03 m at the road, 134.35 m on the upper apron | The bare-earth sample on the road is 134.04 m. The 3D pedestrian link starts at 134.35 m. Two shallow steps have yellow nosings. |
+| Recessed side stair | 134.35 to 137.95 m | The two flights lead to the side door below the roof line. The upper landing height is fitted. |
 
-Door levels are fitted to the approaches. The west stair uses an estimated
-1.78 m width, rail centres 1.60 m apart and rail tops 1.13 m above the slope.
-Tread counts, west porch details, north glazing and rooftop plant remain
-estimates. These routes end outside each door. See the
-[terrain and stair notes](new-asia-terrain.md) for the connection
-across New Asia Circle.
+The [Lands Department Streetscape panorama](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4204754945,114.2091383371)
+looking south at about 192° shows the recessed stair, gold centre and wall
+rails, a gap in the centre rail at the landing and the blue-railed ramp.
+For comparison with the photo, use the [Lands Department measurement viewer](https://3d.map.gov.hk/)
+and point cloud NTEFG/20230726AFPD. The following HK1980 grid readings
+are rounded to 0.1 m. Thin rails and nearby walls can return different points.
+
+| Pick | Easting | Northing | mPD |
+| --- | ---: | ---: | ---: |
+| Western foot of stair | 839588.8 | 831229.3 | 134.4 |
+| Eastern foot of stair | 839591.1 | 831229.9 | 134.4 |
+| Centre post base | 839589.8 | 831230.0 | 134.3 |
+| Near first bend in rail | 839589.9 | 831229.8 | 135.1 |
+
+The toe picks span 2.38 m in plan. Use a 2.4 m opening and a rail
+centreline about 0.8 m above the lower landing. The two rail picks are
+0.22 m apart horizontally. The vertical difference is approximate.
+The photographs suggest 10 lower and 11 upper risers. The fit uses 0.28 m
+treads, 1.25 m landings, 50 mm gold tubing and a 1.6 m wide ramp.
+The point cloud does not establish every riser or the tube diameters.
+
+[Lands Department 3D Pedestrian Network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0)
+links 150006963 and 150007639 identify the building footway. The first
+is weatherproof and runs from 134.35 to 92.60 mPD. The [OSM route](https://www.openstreetmap.org/way/1492178657)
+includes an [elevator](https://www.openstreetmap.org/node/13674323069).
+Use separate floors connected by a lift. The G/F door follows the
+Central Avenue porch. The shaft position, passages and thresholds are
+approximations. The [CUHK entrance guide](https://wacc.osa.cuhk.edu.hk/accessibility-accessible-entrance-central/)
+lists the G/F main entrance. Check access on site. See also the
+[stair opposite on New Asia Circle](new-asia-terrain.md#new-asia-circle-and-the-mong-man-wai-hillside).
 
 ### Engineering Bridge and the Science Centre steps
 

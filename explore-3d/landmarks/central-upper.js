@@ -11,6 +11,7 @@
  * Run Run Shaw rainbow fins, Mong Man Wai twin yellow cylinders, Lee Shau Kee,
  * Benjamin Franklin Centre and the 50 m pool.
  */
+import { MMW_NORTH } from './mong-hillside.js';
 import { EAST_CAMPUS_SITES, buildEastCampus } from './east-campus.js';
 import { MALL_LEVEL } from './library-grade.js';
 import { harbourSite, surveyWing, buildHillsideHall, roofFrame, seatSurveyMass, addSurveySkirt, extrudeLocalRing, box } from './survey-building.js';
@@ -2417,7 +2418,7 @@ function mongPortholeScreen(THREE, material) {
 }
 
 // Detail in metres, with the local origin at the finished threshold and
-// +Z facing away from the wall. All three landings belong to the path mesh.
+// +Z facing away from the wall. The upper apron shares the local frame of the doors.
 function mongFrame(THREE, hall, east, south, level, yaw) {
   const [x, z] = mongLocal(hall, east, south);
   const frame = new THREE.Group();
@@ -2531,47 +2532,126 @@ function addMongSouthLandmark(THREE, hall, mats, yellow, sign) {
   mongDoors(THREE, south, mats, sign, 3.82);
 }
 
-function addMongNorthEntrance(THREE, hall, mats, yellow, sign) {
+function addMongNorthEntrance(THREE, hall, mats, sign) {
   // The upper New Asia Circle doors are only a few metres below the
   // parapet. The curved canopy peaks about 140 mPD in the 7-NE-17C DSM.
-  const north = mongFrame(THREE, hall, 475.5, 1640.8, 134.6, Math.PI + Math.atan(1 / 6));
+  const north = mongFrame(THREE, hall, MMW_NORTH.e, MMW_NORTH.s, MMW_NORTH.level, Math.PI + Math.atan(1 / 6));
   const tile = mat(THREE, 0xe8e4dc);
   const brick = mat(THREE, 0x4a4c4e);
   const canopy = mat(THREE, 0x9a9b98, { side: THREE.DoubleSide });
   box(THREE, north, 10.1, 2.45, 3.8, mats.stone, 0, -1.24, -1.36);
-  box(THREE, north, 10.1, 4.85, 3.55, mats.whiteConcrete, 0, 2.3, -2.16);
-  box(THREE, north, 7.4, 4.36, 0.24, mats.tealGlass, 0, 2.2, -0.29);
-  for (const x of [-3.6, -2.56, -1.52, 1.52, 2.56, 3.6]) {
+  box(THREE, north, 8.05, 4.85, 3.55, mats.whiteConcrete, 1.0, 2.3, -2.16);
+  box(THREE, north, 6.74, 4.36, 0.24, mats.tealGlass, .33, 2.2, -0.29);
+  for (const x of [-2.56, -1.52, 1.52, 2.56, 3.6]) {
     box(THREE, north, 0.085, 4.35, 0.16, tile, x, 2.2, -0.1);
   }
   for (const y of [0.15, 1.4, 2.73, 4.08]) {
-    box(THREE, north, 7.35, 0.085, 0.16, tile, 0, y, -0.1);
+    box(THREE, north, 6.7, 0.085, 0.16, tile, .33, y, -0.1);
   }
   mongDoors(THREE, north, mats, sign, 3);
   for (const x of [-2.08, 2.08]) {
     cyl(THREE, north, 0.17, 0.17, 4.74, mats.cream, x, 2.37, 0.28, 14);
   }
-  box(THREE, north, 1.38, 4.52, 1.16, yellow, -4.33, 2.26, -0.1);
+  addMongNorthSteps(THREE, north, mats);
   box(THREE, north, 1.38, 4.52, 1.16, brick, 4.33, 2.26, -0.1);
   const arch = mongCurvedCanopy(THREE, canopy);
   arch.position.set(0, 4.65, -0.9);
   north.add(arch);
 }
 
-function addMongWestEntrance(THREE, hall, mats, sign) {
-  const porch = mongFrame(THREE, hall, 469.5, 1687.375, 118, -Math.atan(4));
-  // Keep node 4254 just outside the handles, with a level threshold.
-  porch.translateZ(-0.45 * SCALE);
-  box(THREE, porch, 4.1, 0.18, 0.49, mats.stone, 0, -0.09, 0.205);
-  // The bridge spans a cut almost six metres deep at the threshold.
-  box(THREE, porch, 7.5, 9, 2.22, mats.stone, 0, -4.52, -1.12);
-  box(THREE, porch, 7.5, 4.3, 2.35, mats.cream, 0, 2.05, -1.31);
-  box(THREE, porch, 7, 0.92, 0.13, mats.tealGlass, 0, 3.85, -0.07, false);
-  box(THREE, porch, 7.8, 0.32, 3.6, mats.whiteConcrete, 0, 3.5, 0.45);
-  for (const x of [-3.33, 3.33]) {
-    box(THREE, porch, 0.3, 12.4, 0.3, mats.trim, x, -2.82, 1.92);
+// Both gold rails and the break at the landing are visible from New
+// Asia Circle. The two narrow flights occupy the notch in the roof plan.
+// Dimensions are fitted to the doorway, footprint and 138.2 mPD roof.
+function addMongNorthSteps(THREE, north, mats) {
+  const gold = mat(THREE, 0xd3a158, {metalness:.32, roughness:.44});
+  const paving = mat(THREE, 0x8f8984), stripe = mat(THREE, 0xf0bf41);
+  const mosaic = mat(THREE, 0xffffff, {map:mongMosaicTexture(THREE,'#d1b990','#b59e76')});
+  mosaic.map.repeat.set(4, 6);
+  const deck = (x,w,z,depth,h) => {
+    const height = h + .88;
+    const slab=box(THREE,north,w,height,depth,paving,x,h-height/2,z-depth/2);
+    slab.userData.walkDeck='steps';
+    slab.userData.recessed=true;
+  };
+  // Two long yellow nosings and the linear drain cross the entire
+  // frontage. The same boxes supply the walking faces on both routes.
+  deck(.5,23,5.1,1.7,-.30);
+  deck(1.65,20.7,3.4,.36,-.15);
+  deck(1.65,20.7,3.04,3.3,0);
+  for (const [z,h] of [[3.4,-.15],[3.04,0]]) {
+    box(THREE,north,11.8,.008,.058,stripe,-.05,h+.004,z-.03);
   }
-  mongDoors(THREE, porch, mats, sign, 3.54);
+  box(THREE,north,23,.009,.13,mats.trim,.5,-.295,3.56);
+
+  // The blue handrails at the east end flank a short ramp beside
+  // the gridded glazing. Its 300 mm rise matches both yellow nosings.
+  const blue = mat(THREE, 0x486f82);
+  deck(-9.5,1.6,1.12,1.38,0);
+  const pitch=Math.atan2(2.38,.30), length=Math.hypot(2.38,.30);
+  const ramp=addMesh(north,new THREE.Mesh(new THREE.PlaneGeometry(1.6,length),paving));
+  ramp.position.set(-9.5,-.15,2.31);
+  ramp.rotation.x=-pitch;
+  ramp.userData.walkDeck='steps';
+  for(const x of [-8.73,-10.27]) {
+    cyl(THREE,north,.026,.026,length,blue,x,.78,2.31,10).rotation.x=-pitch;
+    for (const z of [1.12,2.31,3.5]) cyl(THREE,north,.032,.032,1.02,blue,x,.42-(z-1.12)*.30/2.38,z,10);
+  }
+  box(THREE,north,4.05,2.95,.18,mats.tealGlass,-8.065,1.475,-.09);
+  for (let i=0;i<=6;i++) box(THREE,north,.065,3,.16,mats.trim,-6.05-i*.68,1.5,.03);
+  for (const h of [.06,.75,1.5,2.25,2.94]) box(THREE,north,4.1,.08,.16,mats.trim,-8.065,h,.03);
+  box(THREE,north,.22,3.5,1.96,mats.cream,-10.28,1.58,.52);
+  box(THREE,north,4.24,.4,.42,mats.cream,-8.14,3.16,-.06);
+
+  // A sloping marker in a light gravel bed stands just beyond the
+  // west end of the glazing, leaving the approach clear behind it.
+  box(THREE,north,1.65,.035,1.18,mats.cream,6.55,.0175,.72);
+  box(THREE,north,.81,.28,.32,mats.trim,6.55,.14,.64);
+  box(THREE,north,.92,1.13,.12,mats.silver,6.55,.76,.73).rotation.x=.33;
+  for (const z of [-4.7,-2.32,.06]) box(THREE,north,.36,2.78,.34,mats.cream,8.24,1.39,z);
+  box(THREE,north,.38,.34,5.12,mats.cream,8.24,2.65,-2.32);
+  for (const h of [.56,.99]) box(THREE,north,.06,.06,4.76,blue,8.24,h,-2.32);
+
+  // LandsD street-level point pairs at the lower toe are 2.38 m
+  // apart. The centre post rises from 134.3 to about 135.1 mPD.
+  const centre = -4.45, width=2.4;
+  const rise = 3.60/21;
+  const tube = (x,z,y,v,h) => {
+    const length=Math.hypot(v-z,h-y);
+    const rail=cyl(THREE,north,.025,.025,length,gold,x,(y+h)/2,(z+v)/2,10);
+    rail.rotation.x=Math.atan2(v-z,h-y);
+  };
+  let z=1.36, n=0;
+  for (const steps of [10,11]) {
+    const start=z, low=n*rise;
+    for (let i=0;i<steps;i++) {
+      const depth=i===steps-1 ? 1.25 : .28;
+      deck(centre,width,z,depth,++n*rise);
+      z-=depth;
+    }
+    const end=z+1.25, high=n*rise;
+    for (const x of [centre-1.10,centre,centre+1.10]) {
+      tube(x,start+.20,low+.80,end-.12,high+.80);
+      if (x === centre) {
+        tube(x,start+.20,low,start+.20,low+.80);
+        tube(x,end-.12,high,end-.12,high+.80);
+        tube(x,(start+end)/2,(high+low)/2,(start+end)/2,(high+low)/2+.80);
+      } else {
+        if (steps===10) tube(x,end-.12,high+.80,z+.2,high+.80);
+        for (const [a,b] of [[start+.2,low+.80],[end-.12,high+.80]]) {
+          box(THREE,north,.14,.05,.05,gold,x+Math.sign(x-centre)*.05,b,a);
+        }
+      }
+    }
+  }
+  for(const x of [centre-1.32,centre+1.32]) {
+    box(THREE,north,.24,5.42,1.82-z,mosaic,x,2.68,(z+1.82)/2);
+  }
+  box(THREE,north,3.15,6.2,.26,mats.cream,centre,3.1,z-.13);
+  box(THREE,north,1.68,2.24,.08,mats.glassDeep,centre,4.72,z+.04);
+  for (const x of [centre-.85,centre,centre+.85]) {
+    box(THREE,north,.08,2.24,.10,mats.trim,x,4.72,z+.10);
+  }
+  box(THREE,north,3.16,.18,1.58,mats.white,centre,5.98,z+.68);
 }
 
 function buildMongManWai(THREE, mats, getGroundY) {
@@ -2583,13 +2663,14 @@ function buildMongManWai(THREE, mats, getGroundY) {
   // The survey includes the drums and upper lobby in the silhouette.
   // Stop the coping behind these projections to avoid a horizontal slice
   // through the taller cylinders and the glass above the north doors.
+  const stairWell = [[483.87,1638.31], [479.77,1638.89], [481.22,1646.09], [477.62,1646.69]];
   const coping = [
-    ...r.slice(0, 2), [480, 1640.8], ...r.slice(3, 5), [477, 1641.2],
+    r[0], ...stairWell, [475.27, 1640.09],
     ...r.slice(6, 19), ...r.slice(31),
   ];
   // Set the body further back behind the open porch and overhang.
   const ring = [
-    ...r.slice(0, 4), [479, 1645], [478, 1641.85], [465, 1644.5],
+    r[0], ...stairWell, [476.27, 1640.74], [465, 1644.5],
     ...r.slice(7, 13), [477.5, 1711.7], [482.5, 1711.3], [495, 1710],
     ...r.slice(34),
   ];
@@ -2657,8 +2738,7 @@ function buildMongManWai(THREE, mats, getGroundY) {
   yellow.map.repeat.set(5, 16);
   const sign = mat(THREE, 0xffffff, { map: mongSignTexture(THREE) });
   addMongSouthLandmark(THREE, hall, mats, yellow, sign);
-  addMongNorthEntrance(THREE, hall, mats, yellow, sign);
-  addMongWestEntrance(THREE, hall, mats, sign);
+  addMongNorthEntrance(THREE, hall, mats, sign);
   return hall;
 }
 

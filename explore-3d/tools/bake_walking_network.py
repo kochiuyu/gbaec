@@ -91,8 +91,8 @@ def network(osm):
         '9381880827', '1492208066', '8431458522', '1490080870', '1492208115', '1490080868',
         '1492208087', '1490080867', '1492208111', '1492208091', '1490080866', '1492208151',
     ])
-    # Fit the outer walk to the west porch of Mong Man Wai. The old
-    # north-south line went straight through the tower.
+    # Preserve the split order used by the approach and crossing IDs.
+    # fit_mong_man_wai places these nodes on the two final levels.
     fitted.update({'13674323070': (458.9, 1641.5), '13674323068': (472.2, 1718),
                    '13674323069': (481.2, 1717.9)})
     # Trim the final flights at the outside of the surveyed walls.
@@ -267,11 +267,10 @@ def attach(positions, graph):
                 a = key
             terminals[key] = a
         graph.add_edge(a, b, **attributes)
-    # Keep the walking junction outside the Mong Man Wai canopy posts.
-    # The Hang Seng Hall door pin is on the face of its west wing.
+    # Preserve the intermediate OSM split IDs for fit_mong_man_wai.
     start = terminals['place-39']
     positions[start] = (462.4, 1677.5)
-    # Keep the split in both the planner and the pedestrian geometry.
+    # The two bends become sections of the covered corridor.
     bottom = '13674323068'
     attrs = graph.edges[start, bottom].copy()
     graph.remove_edge(start, bottom)
@@ -805,6 +804,49 @@ def fit_avenue_and_clinic(result):
     edges[edges.index([1057, 1058, 0])][2] = steps
 
 
+def fit_mong_man_wai(graph):
+    # Preserve graph IDs for the two doorways and shared lift landing.
+    # 333976465 is the short approach from New Asia Circle. 1492178657
+    # follows the building footway (LandsD 150006963 and 150007639).
+    # Keep the split nodes from the intermediate graph as indoor bends.
+    nodes, edges = graph['nodes'], graph['edges']
+    nodes[1845] = [465.92, 1639.09]
+    nodes[4033] = [477, 1650]
+    nodes[4326] = [485, 1700]
+    nodes[3880] = [487, 1709.5]
+    nodes[3881] = [485.3, 1710.5]
+    edges[edges.index([1845, 4033, 0])] = [1845, 4253, 0]
+    edges[edges.index([4033, 4253, 0])] = [4254, 4033, 0]
+    connect_mong_doors(graph)
+
+
+def connect_mong_doors(graph):
+    # Route via each door, keeping the north and south pavement connections
+    # available independently. Both indoor arms lead to the same lift.
+    nodes, edges = graph['nodes'], graph['edges']
+    assert len(nodes) == 4532
+    nodes.extend([[486.2, 1715.6], [473.0, 1634], [486.6, 1718]])
+    edges[edges.index([3826, 3881, 0])] = [3826, 4532, 0]
+    edges.extend([[4532, 3881, 0], [1618, 4533, 0], [4533, 4254, 0],
+                  [121, 4534, 0], [4534, 4532, 0]])
+    lift = len(graph['names'])
+    graph['names'].append('Mong Man Wai Building lift')
+    edges[edges.index([3880, 3881, 0])][2] = lift
+    edges[edges.index([3880, 4326, 0])][2] = lift
+
+
+def fit_circle_steps(graph):
+    # Retain the bends in 150001074, including the short first turn.
+    nodes, edges = graph['nodes'], graph['edges']
+    steps = graph['names'].index('Steps')
+    for lo, hi, bend in [(4459, 4460, [[479.71, 1623.72], [479.87, 1622.72]]),
+                         (4460, 4461, [[479.11, 1620.74], [478.12, 1620.08]])]:
+        i = len(nodes)
+        nodes.extend(bend)
+        edges.remove([lo, hi, steps])
+        edges.extend([[lo, i, steps], [i, i+1, steps], [i+1, hi, steps]])
+
+
 def bake(path):
     positions, graph = network(ET.parse(path))
     terminals = attach(positions, graph)
@@ -849,6 +891,8 @@ def bake(path):
     fit_library(result)
     fit_museum(result)
     fit_avenue_and_clinic(result)
+    fit_mong_man_wai(result)
+    fit_circle_steps(result)
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 

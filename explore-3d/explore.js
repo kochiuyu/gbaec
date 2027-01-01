@@ -69,7 +69,7 @@ import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js?station=6';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=3';
-import { buildPassages } from './bridge-passages.js?indoor=8';
+import { buildPassages } from './bridge-passages.js?indoor=9';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
@@ -2364,8 +2364,8 @@ function selectedWalk() {
   if (state.waypointId === 'harmony') return null;
   if (selectedBuilding.dataset.placeId === 'place-39') {
     if (placeCard.entrance === 'place-39-south') return null; // Central Avenue preset
-    if (placeCard.entrance === 'place-39-north') return [[474.5,1634],[475.32,1639.6],0];
-    return [[465.6,1688.35],[469.5,1687.375],.12];
+    if (placeCard.entrance === 'place-39-north') return [[473,1634],[473.42,1637.49],0];
+    return [[468.62,1637.74],[473.42,1637.49],0];
   }
   return walkingStart(selectedBuilding.dataset.placeId, placeCard.entrance);
 }
@@ -2641,14 +2641,14 @@ function updatePassage() {
     return;
   }
   const {current, lift} = state.mode === 'walk' && state.sceneKey === 'route'
-    ? passages.locate(runtime.camera.position, EYE) : {};
+    ? passages.locate(runtime.camera.position, walkEye(runtime.camera.position.x, runtime.camera.position.z)) : {};
   if (current === shownHall && lift === shownLift) return;
   shownHall = current;
   shownLift = lift;
   passageCard.hidden = !current;
   if (!current) return;
   write(passageCard.querySelector('strong'), current.title);
-  const estimatedLift = current.stop?.lift === 'ksc' || current.stop?.lift === 'shaw';
+  const estimatedLift = current.stop?.lift === 'ksc' || current.stop?.lift === 'shaw' || current.stop?.lift === 'mmw';
   write(passageCard.querySelector('span'), estimatedLift ? 'Layout and lift location estimated' : 'Approximate indoor layout');
   const choices = passageCard.querySelector('div');
   choices.replaceChildren();
@@ -2663,7 +2663,7 @@ function updatePassage() {
       const {b,dx,dz} = target;
       state.keys.clear();
       groundInput.stopStick();
-      const x=b.x-dx, z=b.z-dz, y=surfaces.walk(x,z,b.y)+EYE;
+      const x=b.x-dx, z=b.z-dz, y=surfaces.walk(x,z,b.y)+walkEye(x,z);
       setCameraPose({pos:[x,y,z],look:[x-dx,y,z-dz],fov:64}, {updateControls:false});
       els.viewport.focus({preventScroll:true});
       updatePassage();
