@@ -29,6 +29,7 @@ import { buildClinic } from './landmarks/clinic.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside, gradeHoSinHangEntrance } from './landmarks/chung-chi-academic.js';
 import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=8';
 import { UNITED_CASCADE, createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS, humanitiesBlocked, humanitiesRecess } from './landmarks/na-uc-colleges.js';
+import { mongStairPoint } from './landmarks/mong-hillside.js';
 import { newAsiaStepsBlocked } from './landmarks/na-steps.js';
 import { centreBlocked } from './landmarks/na-centre.js';
 import { southStepsBlocked } from './landmarks/na-south.js';
@@ -336,6 +337,12 @@ const SCENIC_PRESET_IDS = [
   'tai-po',
 ];
 
+// The stair links open directly on the approach. Ground view starts on
+// the surveyed walking surface, clear of the rails on either side.
+function stairPose([east,south], height, [toEast,toSouth], lookHeight, fov) {
+  const [x,z]=surveyToScene(east,south), [u,v]=surveyToScene(toEast,toSouth);
+  return {pos:[x,(height-12)*.55,z],look:[u,(lookHeight-12)*.55,v],fov,onDeck:true};
+}
 const CAMPUS_WAYPOINTS = [
   {
     id: 'cuhk-overview',
@@ -486,6 +493,20 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route', t: .7, campus: true,
     orbit: { pos: [-58.8,75,-354.5], look: [-81,60,-402], fov: 51 },
     walk: { pos: [-81.015,45.64,-392.365], look: [-82.5,47.42,-398], fov: 68, onDeck: true },
+  },
+  {
+    id: 'harmony-steps', kicker: 'Campus', title: 'Pavilion of Harmony hillside steps',
+    help: 'Ground view starts on the landing between Grace Tien Hall and the Pavilion of Harmony.',
+    scene: 'route', t: .7, campus: true,
+    orbit: stairPose([593.56,1521.55],133.82,[589.22,1518.73],134.28,64),
+    walk: stairPose([591.70,1520.34],134.06,[589.40,1518.85],134.62,68),
+  },
+  {
+    id: 'mong-man-wai-steps', kicker: 'Campus', title: 'Mong Man Wai Building side stair',
+    help: 'Ground view starts beside the centre rail on New Asia Circle.',
+    scene: 'route', t: .7, campus: true,
+    orbit: stairPose(mongStairPoint(-1.34,6.25),136.65,mongStairPoint(0,-1),136.32,57),
+    walk: stairPose(mongStairPoint(.55,1.15),135.97,mongStairPoint(.55,-2.52),136.69,68),
   },
   {
     id: 'central-avenue',
@@ -821,7 +842,8 @@ const [harmonyX,harmonyZ] = surveyToScene(562,1517);
 const [mongX,mongZ] = surveyToScene(482,1676);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
-    Math.max(Math.abs(x-harmonyX)-11, Math.abs(z-harmonyZ)-9),
+    // Keep a 1.62 m eye through the trees all the way to Grace Tien Hall.
+    Math.max(harmonyX-x-11, x-harmonyX-30, Math.abs(z-harmonyZ)-9),
     Math.max(Math.abs(x-mongX)-17, Math.abs(z-mongZ)-31),
     // Match the handrails on both sides of University Avenue. Blend
     // back to the indoor camera before the Ho Sin-Hang passage.

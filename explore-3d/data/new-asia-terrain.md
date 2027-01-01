@@ -7,10 +7,56 @@ Elevations here are metres above Hong Kong Principal Datum (mPD). The map uses 0
 | Feature | Evidence | Result |
 | --- | --- | --- |
 | Pavilion | [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261), sheet 7-NE-17C, 27 March 2025, tiles 15 and 20. [Aerial imagery](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856948/457246.png) and [CUHK photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/landmarks/16.jpg) | The 3D surface reaches about 144 mPD on the glass roof and 141 mPD on the open terrace. The 2020 LiDAR gives 140.7–140.9 mPD along the sheltered aisle. Use 140.8 mPD for the finished floor, camera and paved apron. |
-| Eastern stairs | [Lands Department 3D Pedestrian Network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0), links 150001301, 150001297 and 150001045 | Follow the mapped landings from 139.95 to 128.84 mPD. The six fitted runs use 18, 15, 5, 17, 11 and 2 risers. Under the trees the total of 68 remains an estimate. The last mapped link is a footpath. |
+| Eastern stairs | [Lands Department 3D Pedestrian Network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0), links 150001301, 150001297 and 150001045 | Follow the mapped landings from 139.95 to 128.84 mPD. The six descending links use an estimated 18, 15, 5, 17, 11 and 2 risers. Two of them contain intermediate landings. Under the trees the total of 68 remains an estimate. The last mapped link is a footpath. |
 | Chih Hsing Hall | Building B396903132001063A0 on the same 3D sheet, [CUHK entrance photo](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/86.jpg) and [New Asia campus map](https://www.na.cuhk.edu.hk/college-life/facilities-and-hostels/campus-map/) | Model the two west bridges separately over the sunken garden. Their approximate widths are 1.4 and 4 m. The top of the solid mesh is about 141.3 mPD. Six steps and a ramp are visible at the main entrance. |
 
 The map estimates the finished bridge levels from the top of the solid slabs. The [2016 Chih Hsing Hall photograph](https://commons.wikimedia.org/wiki/File:New_Asia_College_Chih_Hsing_Hall_2016.jpg) and links 150001123 and 150001231 place a straight ramp alongside the main steps. The [closer entrance view](https://commons.wikimedia.org/wiki/File:Chih_Hsing_Hall.JPG) supports six main steps and the wider bottom treads. The model allows a 15.2 m run and 1.54 m width, with a 1.36 m rest between inclines and a 0.94 m handrail. The solid model gives slab depths of 0.66 m at the north door and 0.68 m at the main door. The five north steps, eastern stair counts, supporting piers and handrail dimensions remain estimates. Secondary entrances are selectable manually. Outdoor routes end at the thresholds and do not imply public access to hostel interiors.
+
+## Pavilion hillside steps
+
+[Open the landing in the map](https://kochiuyu.github.io/gbaec/explore-3d/?view=harmony-steps).
+The Lands Department 3D Pedestrian Network records a drop of 11.116 m
+on route 150001297 (object 180774). It gives ten vertices. It has no
+riser count or railing dimensions. Its heights come from CEDD, so the
+match with the CEDD terrain at the vertices is expected.
+
+The table numbers vertices from zero at the upper end. Distances are
+horizontal metres along each segment, measured from its first vertex.
+The terrain indicates two short rests inside the longer lower runs.
+
+| Segment | Fitted descent in metres | Fitted risers | Landing level in mPD |
+| --- | --- | --- | --- |
+| 0–1 | 0.31–5.32 | 18 | 137.06 |
+| 3–4 | 0.77–4.18 | 15 | 134.65 |
+| 4–5 | 0.89–2.44 | 5 | 133.82 |
+| 6–7 | 0–2.20 and 3.22–5.91 | 8 + 9 | 132.44 and 130.95 |
+| 7–8 | 0–0.41 and 1.46–4.17 | 1 + 10 | 130.78 and 129.12 |
+| 8–9 | 0–0.77 | 2 | 128.84 |
+
+Compare CEDD 7-NE-17C [2020 terrain](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE17C%28e839n831%2Ce839n831%29.zip)
+and [2020 surface](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE17C%28e839n831%2Ce839n831%29.zip)
+with e839n831 [2010 terrain](https://bulkdata.csdi.gov.hk/cedd/lidar/2010dtm/e839n831_DTM.zip)
+and [2010 surface](https://bulkdata.csdi.gov.hk/cedd/lidar/2010dsm/e839n831_DSM.zip).
+At 2.35, 2.77 and 3.05 m along segment 6–7, the 2020 terrain is
+132.421, 132.443 and 132.450 mPD. At 0.41, 0.77 and 1.12 m along 7–8
+it reads 130.773, 130.791 and 130.813 mPD. The older survey also
+shows a pause in the descent at each location.
+
+For the surface check, project the 0.5 m terrain cell centres onto the six
+segments, allowing 0.08 m beyond their ends and 0.50 m on either side.
+There are 98 observations at 94 distinct points. Sampling the finished
+treads once at each distinct point gives median absolute differences
+of 0.037 m against 2020 and 0.071 m against 2010, down from 0.108 m
+and 0.093 m before the landing changes. The spacing is coarser than a
+tread. **68 is a fitted total**, even where both surveys agree.
+
+The [Grace Tien Hall photograph](https://commons.wikimedia.org/wiki/File:Grace_Tien_Hall.JPG)
+from August 2006 shows a pale tubular guard with a mid-bar about halfway
+up, and two globe lamps. The model uses rail centrelines 0.52 and 1.04 m
+above the grade, 50 mm tubes and typical post spacing up to 1.42 m.
+The rail heights, tube sizes, lamp positions and present-day finishes
+under the trees are estimates. The single rail on the bridge is a
+separate structure with the dimensions given above.
 
 ## New Asia bus stop, courtyard and amphitheatre
 

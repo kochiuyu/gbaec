@@ -461,6 +461,40 @@ console.log('PASS college turn and threshold winding');
   climb(Array.from({length:13},(_,i)=>4384-i),68,level(graph.nodes[4372]));
   const bridge = college.getObjectByName('harmony-grace-tien-steps');
   bridge.updateMatrixWorld(true);
+  // Sample the two CEDD rests across the actual walking width. These
+  // are inside graph edges, so checking node elevations alone misses them.
+  const steel = bridge.getObjectByName('grace-tien-stair-rails');
+  for (const [index,start,end,h,first,last] of [
+    [4380,2.2,3.22,132.44,8,9], [4381,.41,1.46,130.78,1,10],
+  ]) {
+    const [a,b] = graph.nodes[index], [u,v] = graph.nodes[index+1];
+    const len = Math.hypot(u-a,v-b), dx=(u-a)/len, dz=(v-b)/len;
+    const point = (t,d) => [a+t*dx-d*dz,b+t*dz+d*dx];
+    for (const d of [-.35,0,.35]) {
+      for (let t=start+.07;t<end-.07;t+=.06) {
+        assert(Math.abs(level(point(t,d))-h)<.003,'Uneven hillside landing at '+point(t,d));
+      }
+    }
+    const mid=(start+end)/2;
+    for (const side of [-1,1]) {
+      const rail=point(mid,side*.78);
+      assert(newAsiaStepsBlocked(...rail),'Unprotected landing at '+rail);
+      const [x,z]=surveyToScene(...rail);
+      const ray=new THREE.Raycaster(new THREE.Vector3(x,100,z),new THREE.Vector3(0,-1,0));
+      const hits=ray.intersectObject(steel).map(hit=>hit.point.y/.55+12-h);
+      for (const cap of [.545,1.065]) {
+        assert(hits.some(y=>Math.abs(y-cap)<.003),'Rail height at '+rail+' '+hits);
+      }
+    }
+    let previous=level(point(0,0)), counts=[0,0];
+    for (let t=.02;t<len;t+=.02) {
+      const height=level(point(t,0));
+      if(previous-height>.08) counts[Number(t>mid)]++;
+      previous=height;
+    }
+    assert.deepEqual(counts,[first,last],'Risers either side of landing '+h);
+  }
+  console.log('PASS Pavilion hillside rests, tubular guard levels and split flights');
   for (const e of [600,606,612]) {
     const t=(e-599.63)/14.42, s=1526.8-.1*t, deck=128.68+.19*t;
     for (const side of [-1,1]) {

@@ -12,6 +12,26 @@ export function mongNorthPoint(x,z) {
   return [MMW_NORTH.e-(6*x+z)/Math.sqrt(37), MMW_NORTH.s+(x-6*z)/Math.sqrt(37)];
 }
 
+// The side stair is skewed relative to the glazed porch. The midpoint
+// between the two LandsD toe picks is the local origin, uphill is -Z.
+// Keep the gap between the two centre rails walkable on the landing.
+export const MMW_STAIR = {
+  e:478.05, s:1637.82, angle:Math.PI/12,
+  flights: [
+    {count:10, tread:.28, start:0, railStart:.40, railEnd:-2.59},
+    {count:11, tread:.25, start:-4.18, railStart:-3.79, railEnd:-6.77},
+  ],
+};
+// The two-post blue rails occupy only the middle of the sloping apron.
+export const MMW_RAMP = {
+  x:-9.47, width:1.54, start:4.48, end:1.50,
+  rails:[-8.91,-10.03], railStart:3.60, railEnd:2.20,
+};
+export function mongStairPoint(x,z) {
+  const {e,s,angle} = MMW_STAIR, c = Math.cos(angle), t = Math.sin(angle);
+  return [e-c*x-t*z, s+t*x-c*z];
+}
+
 export function mongBank(e,s,original) {
   if (e<=290 || e>=570 || s<=1610 || s>=1770) return original;
   let grade = original;
