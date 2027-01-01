@@ -142,7 +142,9 @@ export function indexLandings(group, surfaces) {
     // Graded aprons use planes or custom triangles. Preserve their heights
     // instead of inferring a level top from the dimensions of a box.
     if (obj.geometry.type==='PlaneGeometry' || obj.geometry.type==='BufferGeometry') {
-      surfaces.add(obj.geometry.clone().applyMatrix4(obj.matrixWorld),obj.userData.walkDeck);
+      const world=obj.geometry.clone().applyMatrix4(obj.matrixWorld);
+      surfaces.add(world,obj.userData.walkDeck);
+      if (obj.userData.recessed) surfaces.add(world,'passage');
       return;
     }
     const { width, height, depth } = obj.geometry.parameters;
@@ -927,11 +929,15 @@ export function addConnections(...args) {
 
 export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance, podiumY = -Infinity) {
   const rail = handrails(THREE, group);
+  const fittedCourt = Number.isFinite(surfaces.height(...scene(graph.nodes[1516]), Infinity, 'bridge'));
+  const courtLinks = new Set([605860399,605860400,230129219,230129224,923320399,445173969,1424818914,1424818915,1561388755,1561388756]);
   const fittedLake = Number.isFinite(surfaces.height(...scene(graph.nodes[809]), Infinity, "bridge"));
   const pondRails = [[], []];
   const stairs = [], bridgesTop = [], littleDeck = [], paths = [], stone = [], metal = [], trim = [], glass = [];
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
+  if (fittedCourt) vegetation.push([[447,1994],[508,2025],[538,2029],[537,2039],
+    [507,2044],[501,2067],[469,2073],[416,2099],[399,2066],[437,2046],[427,2023]]);
   const integrationCourt = [], crestRail = [], stairRail = [], concrete = [];
   group.userData.crestBarriers = [SERVICE_GATE];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
@@ -1193,6 +1199,21 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   for (const link of links) {
     yield;
     if (link === mongStairs || link === stadium) continue;
+    if (fittedCourt && courtLinks.has(link.id)) {
+      const {id,nodes}=link;
+      const length=nodes.slice(1).reduce((total,i,k)=>{
+        const [x,z]=graph.nodes[i], [u,v]=graph.nodes[nodes[k]];
+        return total+Math.hypot(x-u,z-v);
+      },0);
+      const span=collegeSpans.has(id);
+      const steps=({923320399:24,1561388755:9,605860399:104,605860400:32})[id]||0;
+      if (span) stats.bridges++;
+      else if (steps) { stats.stairs++; stats.steps+=steps; }
+      else stats.paths++;
+      stats.length+=length;
+      stats.features.push([id,steps||nodes.length-1,Math.round(length),span?'moore-court-bridge':'moore-court']);
+      continue;
+    }
     if (fittedLake && (gardenLinks.has(link.id) || gardenPaths.some(path=>path.id===link.id))) continue;
     if (link.id === 218318692) {
       // The fitted landing and ten treads replace the sloping strip

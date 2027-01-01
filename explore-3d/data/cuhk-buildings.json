@@ -147,7 +147,7 @@
     {"id": 140, "code": "H4a", "name": "West Wing of the Art Museum", "zh": "文物館西翼", "area": 1, "survey": [168.54, 1768.85], "roofY": 62.08},
     {"id": 141, "code": "H4b", "name": "East Wing of the Art Museum", "zh": "文物館東翼", "area": 1, "short": "AMEW", "survey": [190.35, 1769.95], "roofY": 62.8},
     {"id": 142, "code": "H46", "name": "Estates Management Office Headquarters", "zh": "物業管理處總部", "area": 1, "survey": [849.0, 1774.77], "roofY": 7.08},
-    {"id": 145, "code": "C38", "name": "Pommerenke Student Centre", "zh": "龐萬倫學生中心", "area": 2, "landmark": "pommerenke", "survey": [432.1, 2007.57], "roofY": 30.13},
+    {"id": 145, "code": "C38", "name": "Pommerenke Student Centre", "zh": "龐萬倫學生中心", "area": 2, "landmark": "pommerenke", "survey": [446.55, 2022.4], "roofY": 16.18},
     {"id": 147, "code": "C5a", "name": "President Chi-tung Yung Memorial Building", "zh": "容啟東校長紀念樓", "area": 2, "survey": [192.67, 2037.4], "roofY": 33.66},
     {"id": 149, "code": "E13", "name": "Satellite Remote Sensing Receiving Station (Phase 3)", "zh": "衛星遙感地面接收站（第三期）", "area": 7, "aliases": "Phase 3 waterfront", "survey": [1027.55, 1742.9], "roofY": 6.94},
     {"id": 151, "code": "H40a", "name": "Fok Ying Tung Remote Sensing Science Building", "zh": "霍英東遙感科學館", "area": 1, "survey": [245.55, 1532.85], "roofY": 80.02},

@@ -1,5 +1,7 @@
 // Lake Ad Excellentiam. Coordinates in horizontal survey metres and mPD.
 // Use the same datum as the campus buildings and roads. See data/lake.md.
+import { cutLibrary } from './moore-library.js';
+import { cutCourt } from './moore-site.js';
 import { cutLakeSteps } from './lake-steps.js';
 import site from '../data/lake-site.json' with {type:'json'};
 import { terrainPatch, triangleHeight } from '../receiving-hill.js?terrace=1';
@@ -24,14 +26,25 @@ const cut=[[384,2162,15],[388.5,2149,13.98],[394.3,2136.7,13.03],
   [441,2088.5,11.38],[465.7,2077.3,10.36],[478.8,2073.7,10.04],
   [492,2072,9.76],[515,2069.7,9.56],[545,2072.2,9.77],[566,2075.3,9.82],
   [596,2087.5,9.99],[620.4,2102.5,10.1]];
-function crescent(e,s,bank) {
-  for(let i=1;i<cut.length;i++) {
-    const [x,z,h]=cut[i-1],[u,v,k]=cut[i];
+// LandsD 150007239, 150007983 and 150007984 follow the downhill edge.
+// Share the centreline with the asphalt. These are road levels in mPD,
+// just below the 15.30 m footbridge landing, not the adjacent hillside.
+export const pondBend = [
+  [482,1994,18.6],[484,2003,17.4],[489,2011.2,16.6],[495.2,2016,16.04],
+  [501,2017,15.76],[511,2017.9,15.53],[519,2019.6,15.38],[525,2021.9,15.30],
+  [531,2023,15.24],[536.2,2023.4,15.23],[541,2022.4,15.25],[546,2018.1,15.44],
+  [552,2011,15.72],[560,2003,16.18],[567,1999.2,16.34],[575,1997.2,16.58],
+  [584,1996.4,16.83],[594,1996.8,16.92],[605,1999.4,16.66],[612,2002.8,16.42],
+  [615.5,2008.2,16.11],[616,2014,15.92],[614.8,2022.8,15.57],
+];
+function roadCut(e,s,bank,line,radius,lower) {
+  for(let i=1;i<line.length;i++) {
+    const [x,z,h]=line[i-1],[u,v,k]=line[i];
     if(e<x-11 || e>u+11 || s<Math.min(z,v)-11 || s>Math.max(z,v)+11) continue;
     const dx=u-x,dz=v-z;
     const t=mix(0,1,((e-x)*dx+(s-z)*dz)/(dx*dx+dz*dz));
     const d=Math.hypot(e-x-t*dx,s-z-t*dz);
-    bank=Math.min(bank,mix(h,k,t)+Math.max(0,d-6.3)*1.6);
+    bank=Math.min(bank,mix(h,k,t)-lower+Math.max(0,d-radius)*1.6);
   }
   return bank;
 }
@@ -100,12 +113,17 @@ export function lakeTerrain(base,track,distance,inside) {
       h=mix(h,garden,Math.max((11.8-centre)/1.7,(4-Math.abs(e-path))/2));
     }
     let level=mix(original/SCALE+12,h,blend);
-    if(s>2050 && s<2175) level=crescent(e,s,level);
+    if(s>2050 && s<2175) level=roadCut(e,s,level,cut,6.3,0);
+    if(s<2037 && e>470 && e<628) {
+      const bench=roadCut(e,s,level,pondBend,4.65,.24);
+      level=mix(level,bench,(s-1980)/12);
+    }
     // Keep the recessed south entry at Chung Chi Tang open to the pavement.
     if(e>529 && e<539 && s>2061 && s<2071) {
       const rise=2067.3-s+.102*(e-534);
       level=Math.min(level,9.95+.42*Math.max(0,rise)+Math.max(0,Math.abs(e-534)-3,-rise-1));
     }
+    if (s<2105 && e<565) level=cutLibrary(e,s,cutCourt(e,s,level));
     return lakeHeight(cutLakeSteps(e,s,level));
   });
 }

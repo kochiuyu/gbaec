@@ -20,7 +20,7 @@ function offset(a,b,c) {
 
 // One colour batch for the structural details. Walking faces go in a
 // separate buffer so a walker can never step onto a post or a lamp.
-export function stonework(THREE,group) {
+export function stonework(THREE,group,prefix='excellentiam') {
   const cells=new Map(),palette=new Map();
   function face(kind,col,a,b,c,d) {
     if(!cells.has(kind)) cells.set(kind,{p:[],rgb:[]});
@@ -57,7 +57,7 @@ export function stonework(THREE,group) {
       const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
         vertexColors:true,side:THREE.DoubleSide,roughness:.87,
       }));
-      mesh.name='excellentiam-'+(kind||'stonework');
+      mesh.name=prefix+'-'+(kind||'stonework');
       if(kind) mesh.userData.walkDeck=kind;
       mesh.receiveShadow=true;
       mesh.castShadow=!kind;
