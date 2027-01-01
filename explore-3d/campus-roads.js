@@ -13,6 +13,7 @@ import { VILLAGE_LANE } from './landmarks/mong-hillside.js';
 import { clinicGrade } from './landmarks/clinic-site.js';
 import { chapel, chapelPoint } from './landmarks/chapel-site.js';
 import { libraryCourtLevel } from './landmarks/library-grade.js';
+import { COURT_DATUM, roadLevel, laneLevel } from './landmarks/teaching-site.js';
 import { pondBend } from './landmarks/lake-site.js';
 import { campusAsphalt } from './campus-asphalt.js';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
@@ -2973,6 +2974,30 @@ function roadProfile(frames, getGroundY, opts) {
     }
   }
   return samples;
+}
+
+function fitTeachingRoad(way,samples) {
+  // The Ho Tim steps meet the original Pond Crescent pavement at
+  // 24.55 in the scene. Keep the raised shoulder on Chung Chi Road
+  // from lifting this landing through the fork above it.
+  if (way===POND_NORTH || way===POND_THROUGH || way===HO_TIM_FORK) {
+    for (const {frame:{s},h} of samples) {
+      if (s<2188 || s>2235) continue;
+      const grade=24.42+.215*(s-2208);
+      const fade=Math.min(1,(s-2188)/16,(2235-s)/15);
+      h.deck=lerp(h.deck,Math.min(h.deck,(grade-12)*SCALE),fade);
+    }
+    return;
+  }
+  if (way!==CHUNG_CHI_MIDDLE && way!==CHUNG_CHI_SERVICE &&
+      way!==CHUNG_CHI_LOWER && way!==HO_TIM_LINK) return;
+  for (const {frame:{e,s},h} of samples) {
+    const weight=way===HO_TIM_LINK ? (364.9-e)/15 :
+      way===CHUNG_CHI_LOWER ? (2322-s)/20 :
+      way===CHUNG_CHI_MIDDLE ? (s-2149.3)/17 : 1;
+    const height=way===CHUNG_CHI_SERVICE ? laneLevel(e,s) : roadLevel(s);
+    h.deck=lerp(h.deck,(height+COURT_DATUM-12)*SCALE,Math.min(1,Math.max(0,weight)));
+  }
 }
 
 // Propagate only uphill corrections, with a limited fall on either side.
@@ -6231,6 +6256,8 @@ export function* createCampusRoadsSteps(THREE, options) {
   matchRoadGrades(descent, LAI_PING_MAX_FALL);
   yield;
   fitRoadMouths(sections, getGroundY);
+  // Junction matching can pull the lower road up to the podium.
+  for (const {way,samples} of sections) fitTeachingRoad(way,samples);
   // The grade solver propagates the high shoulder along the kerb.
   // Restore the surveyed cross-section after joining the roads and
   // blend the two ends back into the hostel approaches.

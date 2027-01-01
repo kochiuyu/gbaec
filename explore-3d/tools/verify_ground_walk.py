@@ -111,6 +111,16 @@ def verify_ground_walk(page, press, mobile):
           const { RED_BRIDGE_PATHS } = await import('./red-bridge.js');
           const {offset}=await import('./ma-on-shan.js');
           const project = line => line.map(([e,s]) => surveyToScene(e,s));
+          // Test the two road levels, both eastern entrance stairs and
+          // the separate service approaches through the covered lane.
+          for (const route of [
+            [2948,4539,4540,4541],[4039,4270,4542,4543],[4037,4214],
+            [4040,4271],[4042,4262],[4037,4199],[3814,4545],[3816,4544],
+            [1070,3810,3811,3812,3813,3814,3815,4041,3816,3817,3818,2949],
+            [428,2948,63,2949,4143,4144,2950,2951,2952,2953,378],
+            [428,429,430,431,432,433,4039,434,435,436,437,438,4040,439,4036,4037,4038],
+            [61,62,63,4327,4328,437],
+          ]) follow(project(route.map(i=>nodes[i])),.14);
           // Walk both ways between Pond Crescent, the two Pommerenke
           // doors, the first-floor bridge and the library porch.
           const {forecourt,garden:libraryReturn,hillside} = await import('./landmarks/moore-site.js');

@@ -1,3 +1,4 @@
+import { teachingLinks } from './landmarks/teaching-walk.js';
 import { lakeStairs as gardenPaths } from './landmarks/lake-steps.js';
 import { lakeWalks as gardenLinks } from './landmarks/lake-bridges.js';
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
@@ -929,6 +930,7 @@ export function addConnections(...args) {
 
 export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance, podiumY = -Infinity) {
   const rail = handrails(THREE, group);
+  const fittedTeaching = Number.isFinite(surfaces.height(...scene(graph.nodes[4327]),Infinity,'steps'));
   const fittedCourt = Number.isFinite(surfaces.height(...scene(graph.nodes[1516]), Infinity, 'bridge'));
   const courtLinks = new Set([605860399,605860400,230129219,230129224,923320399,445173969,1424818914,1424818915,1561388755,1561388756]);
   const fittedLake = Number.isFinite(surfaces.height(...scene(graph.nodes[809]), Infinity, "bridge"));
@@ -1199,19 +1201,20 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   for (const link of links) {
     yield;
     if (link === mongStairs || link === stadium) continue;
-    if (fittedCourt && courtLinks.has(link.id)) {
+    const teaching = fittedTeaching && teachingLinks.has(link.id);
+    if (teaching || (fittedCourt && courtLinks.has(link.id))) {
       const {id,nodes}=link;
       const length=nodes.slice(1).reduce((total,i,k)=>{
         const [x,z]=graph.nodes[i], [u,v]=graph.nodes[nodes[k]];
         return total+Math.hypot(x-u,z-v);
       },0);
       const span=collegeSpans.has(id);
-      const steps=({923320399:24,1561388755:9,605860399:104,605860400:32})[id]||0;
+      const steps=teaching ? teachingLinks.get(id) : ({923320399:24,1561388755:9,605860399:104,605860400:32})[id]||0;
       if (span) stats.bridges++;
       else if (steps) { stats.stairs++; stats.steps+=steps; }
       else stats.paths++;
       stats.length+=length;
-      stats.features.push([id,steps||nodes.length-1,Math.round(length),span?'moore-court-bridge':'moore-court']);
+      stats.features.push([id,steps||nodes.length-1,Math.round(length),teaching?'teaching-courts':span?'moore-court-bridge':'moore-court']);
       continue;
     }
     if (fittedLake && (gardenLinks.has(link.id) || gardenPaths.some(path=>path.id===link.id))) continue;
