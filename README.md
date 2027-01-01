@@ -78,6 +78,22 @@ listing and the "Previous events" cards; 2027 moves to `events/2027/`. Events ar
 by `startDate`, newest first. A summer workshop can be added the same way, following
 `2025-summer.json`.
 
+## Explore 3D build
+
+The interactive campus map lives in `explore-3d/`. Source `.js` files stay the
+single source of truth. GitHub Pages serves the committed `explore-3d/dist/`
+bundle with no Actions setup.
+
+Rebuild from the repository root after changing campus builders or data:
+
+```bash
+npm install
+npm run build:explore
+```
+
+That runs `explore-3d/tools/build_explore.mjs`. Open `explore-3d/?src=1` to
+debug the unbundled source modules.
+
 ## GitHub Pages
 
 The site is published from this repository with GitHub Pages: *Deploy from a branch*,

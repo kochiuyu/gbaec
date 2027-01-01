@@ -23,7 +23,10 @@ def verify(browser, port, mobile):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     held = []
+    # Source boots fetch the harbour survey JSON. Bundled boots inline that
+    # JSON into the deferred tolo-harbour chunk, so stall either request.
     page.route("**/data/tolo-harbour.json*", lambda route: held.append(route))
+    page.route("**/tolo-harbour*.js*", lambda route: held.append(route))
     page.goto(f"http://127.0.0.1:{port}/explore-3d/", wait_until="commit")
     page.wait_for_function("document.querySelector('#loading.is-progressive') || window.__error")
     assert not page.evaluate("window.__error") and not errors, errors
