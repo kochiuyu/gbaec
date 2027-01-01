@@ -98,7 +98,7 @@ APPROACHES = [
     (32, 'path', None, [(-68.6, 1731.8)]),
     (36, 'path', None, [(-131.9, 1730.4)]),
     (37, 'path', None, [(-180.6, 1684.8)]),
-    (39, 'steps', 65.85, [(465.6, 1688.35), (469.5, 1687.375)]),
+    (39, 'steps', 58.3, [(465.6, 1688.35), (469.5, 1687.375)]),
     # Meet the existing steps on the east side of Lee Shau Kee and
     # the two canopies at John Fulton. Stay outside the portico columns.
     ('32-east', 'path', None, [(-41.1, 1731.5)]),

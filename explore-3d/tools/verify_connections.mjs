@@ -14,6 +14,7 @@ import { CLINIC_PATH, sidePoint } from '../landmarks/clinic-site.js';
 import { addEngineeringWalk } from '../landmarks/engineering-walk.js';
 import { createWalkWalls } from '../walk-walls.js';
 import { receivingHill } from '../receiving-hill.js';
+import { mongBank } from '../landmarks/mong-hillside.js';
 import { newAsiaLoopBank, newAsiaTerrain } from '../landmarks/na-terrain.js';
 import { naPavilionBlocked, NA_PAVILION } from '../landmarks/na-pavilion.js';
 import { centreBlocked } from '../landmarks/na-centre.js';
@@ -293,8 +294,11 @@ console.log('PASS college turn and threshold winding');
   for (const e of [290,690]) for (let s=1440; s<=1640; s+=2.5) {
     assert(Math.abs(bank.height(e,s) - base(e,s)) < 1e-5);
   }
-  for (const s of [1440,1640]) for (let e=290; e<=690; e+=2.5) {
-    assert(Math.abs(bank.height(e,s) - base(e,s)) < 1e-5);
+  // The southern edge now continues across Central Avenue. At the
+  // shared vertices the two meshes must agree in absolute elevation.
+  for (const s of [1440,1640]) for (let e=290; e<=690; e+=5) {
+    const expected = (mongBank(e,s,base(e,s)/.55+12)-12)*.55;
+    assert(Math.abs(bank.height(e,s) - expected) < 1e-5);
   }
   // The two finer meshes share the raised parking terrace at e290.
   // Check the actual boundary segments above a low coarse sample.
@@ -460,8 +464,11 @@ console.log('PASS college turn and threshold winding');
   assert(NA_PAVILION.roof.every((p,i,r) => inside(p,r[(i+1)%r.length])));
   assert(Math.abs(bank.height(...underGlass)/.55+12 - 140.5) < .6);
   assert(!naPavilionBlocked(...underGlass));
-  assert(naPavilionBlocked(561,1516) && naPavilionBlocked(568,1519));
-  for (const point of [underGlass,[555.7,1522.6]]) {
+  for (const p of [[561,1516],[568,1519]]) {
+    assert(naPavilionBlocked(...p));
+    assert.equal(floors.height(...surveyToScene(...p),Infinity,'terrace'),-Infinity);
+  }
+  for (const point of [underGlass,[555.7,1522.6],[552.75,1518.5]]) {
     const [x,z] = surveyToScene(...point);
     assert(Math.abs(floors.height(x,z,Infinity,'terrace') - (140.8 - 12)*.55) < .001);
   }

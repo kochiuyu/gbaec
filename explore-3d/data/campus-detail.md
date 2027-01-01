@@ -330,6 +330,37 @@ door. The lower runs are partly hidden. Counts and rail dimensions
 door still has a continuous apron. The loop is for Ground view and
 does not establish access to the building interior.
 
+### Mong Man Wai Building
+
+The Central Avenue approach at `?view=mong-man-wai` serves **H30**.
+The Engineering Bridge leads to **H32**, William M.W. Mong Engineering
+Building. The two stops are on different parts of the hillside.
+
+The [campus photograph](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/39.jpg)
+and [CUHK Audio Visual Services Unit view](https://www.avsu.cuhk.edu.hk/cache/img/8cf55af6dd3db3fe6808af27c371d7c7.jpg)
+show two separate yellow shafts beside the entrance, a recessed lower
+wall with round openings, an overhang and triangular openings along the
+edge of the upper bays. The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+sheet 7-NE-22A, tiles 4 and 5, and the 2020 CEDD surface sheets
+[7-NE-17C](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE17C%28e839n831%2Ce839n831%29.zip)
+and [7-NE-22A](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22A%28e839n830%2Ce839n831%29.zip)
+put the main roof near 138.2 mPD, the highest shafts near 151 mPD
+and the low east wing near 103 mPD. The windows follow the exposed
+wall as Central Avenue drops below New Asia Circle.
+
+| Ground view approach | Model level above HKPD | Basis |
+| --- | --- | --- |
+| Central Avenue | 93.34 m on the pavement, 94.35 m on the porch | The bare-earth and surface samples near the pavement are 93.38 and 93.41 m. |
+| West porch | 118.00 m | The approach crosses a cut. Bare earth under the landing is around 112.35 m. The previous path ended at 131.73 m. |
+| New Asia Circle | 134.03 m on the road, 134.60 m at the entrance | The bare-earth sample on the road is 134.04 m. The canopy and trees obscure the threshold. |
+
+Door levels are fitted to the approaches. The west stair uses an estimated
+1.78 m width, rail centres 1.60 m apart and rail tops 1.13 m above the slope.
+Tread counts, west porch details, north glazing and rooftop plant remain
+estimates. These routes end outside each door. See the
+[terrain and stair notes](new-asia-terrain.md) for the connection
+across New Asia Circle.
+
 ### Engineering Bridge and the Science Centre steps
 
 In `?view=engineering-bridge`, the deck continues west to Lady Shaw Building
@@ -337,7 +368,7 @@ Exit D. Turn north for the Science Centre or take the east branch from the
 upper landing back down to University Avenue. The [Lands Department pedestrian
 network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0/query?geometry=839357,830961,839478,831144&geometryType=esriGeometryEnvelope&outFields=*&returnZ=true&f=json)
 puts the crossing at 87.6 mPD on links 150007945 and 150008015. The Ho
-Sin-Hang 5/F passage and the covered link to Mong Man Wai Building
+Sin-Hang 5/F passage and the covered link to William M.W. Mong Engineering Building
 (150007304 and 150007360) share this level. The model carries it to Lady
 Shaw Exit D. Levels on 150007204 disagree with the connecting deck, so
 the western continuation remains a fit. Road profiles below the decks

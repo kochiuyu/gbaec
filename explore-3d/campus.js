@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { clinicBank } from './landmarks/clinic-site.js';
 import { chungChiValley } from './landmarks/chung-chi-stream.js';
 import { unitedTerrain } from './landmarks/united-road.js?grade=6';
+import { mongBank } from './landmarks/mong-hillside.js';
 import { newAsiaTerrain, newAsiaLoopBank } from './landmarks/na-terrain.js';
 import { EL_FUTURO, redBridgeBank } from './red-bridge.js';
 import { stationBank } from './ma-liu-shui.js';
@@ -1680,14 +1681,17 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
     const v = (s - t.south0) / interval + border;
     return triangleHeight(u, v, cols, rows, k => positions[k * 3 + 1]);
   };
-  const clinic = terrainPatch(450, 1660, 200, 180, 1, (e,s) =>
-    (clinicBank(e,s,terrainAt(e,s)/SCALE+datum)-datum)*SCALE);
+  const newAsia = newAsiaTerrain(terrainAt, datum);
+  // Split the 5 m New Asia edge at its interpolated heights. Evaluating
+  // the hillside blend afresh at 1 m intervals leaves hairline gaps.
+  const clinic = terrainPatch(290, 1640, 360, 200, 1, (e,s) =>
+    s===1640 ? newAsia.height(e,s) :
+    (clinicBank(e,s,mongBank(e,s,terrainAt(e,s)/SCALE+datum))-datum)*SCALE);
   clinic.add(positions, colors, indices, surveyToScene, hill);
   const valley = chungChiValley(THREE, group, terrainAt);
   valley.add(positions, colors, indices, surveyToScene, hill);
   const united = unitedTerrain(terrainAt, SCALE, datum);
   united.add(positions, colors, indices, surveyToScene, hill);
-  const newAsia = newAsiaTerrain(terrainAt, datum);
   newAsia.add(positions, colors, indices, surveyToScene, hill);
   const stationHill = receivingHill((e,s) => newAsiaLoopBank(e,s,terrainAt(e,s),datum), SCALE, datum);
   // The 5 m Lands Department grid shows a level playing field. Keep its
@@ -1775,7 +1779,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const courtHeight = (e,s) => eastCourts.height(e,s) ?? westCourts.height(e,s)
     ?? villageCourt.height(e,s) ?? lodgeCourt.height(e,s);
   const coarseHeight = sampler.sceneHeight;
-  sampler.sceneHeight = (e, s, flat) => united.height(e,s) ?? newAsia.height(e,s) ?? stationHill.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s) ?? coarseHeight(e, s, flat);
+  sampler.sceneHeight = (e, s, flat) => clinic.height(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationHill.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s) ?? coarseHeight(e, s, flat);
   stationHill.add(positions, colors, indices, surveyToScene, hill);
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
@@ -2060,7 +2064,8 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   };
   group.userData.getGroundY = (x, z) => {
     const [east, south] = sceneToSurvey(x, z);
-    if (east>450 && east<650 && south>1660 && south<1840) return clinic.height(east,south);
+    if (east>290 && east<650 && south>=1640 && south<1840) return clinic.height(east,south);
+    if (east>390 && east<570 && south>1610 && south<1640) return newAsia.height(east,south);
     // Sample the Chapel Road bend on the same triangles as the porch.
     if (east>216 && east<305 && south>2097 && south<2160)
       return group.userData.getTerrainY(x,z);

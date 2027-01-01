@@ -52,7 +52,7 @@
     {"id": 36, "code": "H27", "name": "Fung King Hey Building", "zh": "馮景禧樓", "area": 1, "short": "KHB", "survey": [-131.86, 1736.26], "roofY": 67.31},
     {"id": 37, "code": "H28", "name": "Leung Kau Kui Building", "zh": "梁銶琚樓", "area": 1, "short": "KKB", "landmark": "leung-kau-kui", "survey": [-176.61, 1682.18], "roofY": 71.4, "aliases": "梁𨱇琚楼"},
     {"id": 38, "code": "H29", "name": "John Fulton Centre", "zh": "富爾敦樓", "area": 1, "aliases": "JFC", "landmark": "fulton", "survey": [5.0, 1879.01], "roofY": 53.79, "short": "JFC"},
-    {"id": 39, "code": "H30", "name": "Mong Man Wai Building", "zh": "蒙民偉樓", "area": 1, "short": "MMW", "landmark": "mmw", "survey": [483.94, 1677.38], "roofY": 91.05},
+    {"id": 39, "code": "H30", "name": "Mong Man Wai Building", "zh": "蒙民偉樓", "area": 1, "short": "MMW", "landmark": "mmw", "survey": [483.94, 1677.38], "roofY": 76.45},
     {"id": 40, "code": "H32", "name": "William M.W. Mong Engineering Building", "zh": "蒙民偉工程學大樓", "area": 1, "short": "ERB", "landmark": "mong-engineering", "survey": [347.29, 1898.98], "roofY": 52.34},
     {"id": 41, "code": "H33", "name": "Academic Building No. 1", "zh": "教研樓一座", "area": 1, "survey": [290.14, 1972.58], "roofY": 36.91},
     {"id": 42, "code": "H34", "name": "Run Run Shaw Science Building", "zh": "逸夫科學大樓", "area": 1, "aliases": "RRSSB RRS", "landmark": "rrs", "survey": [365, 1798], "lift": 22.5, "short": "RRSSB"},

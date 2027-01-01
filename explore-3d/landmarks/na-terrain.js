@@ -2,6 +2,7 @@
 // data/new-asia-terrain.md for the two CEDD sheets and LandsD checks.
 import grid from '../data/new-asia-terrain.json' with { type: 'json' };
 import { terrainPatch } from '../receiving-hill.js?terrace=1';
+import { mongBank } from './mong-hillside.js';
 import { SCALE } from './survey-building.js';
 
 export const HARMONY_MPD = 140.8;
@@ -57,7 +58,7 @@ export function newAsiaTerrain(base, datum) {
     const u = e - west, v = s - north;
     let t = Math.min(1, u / 20, (width - u) / 35, v / 55, (depth - v) / (e < 445 ? 32 : 45));
     const y = base(e,s);
-    if (t === 0) return newAsiaLoopBank(e,s,y,datum);
+    if (t === 0 && s<1640) return newAsiaLoopBank(e,s,y,datum);
     let h = grid[v / step][u / step] / 10;
     // New Asia Circle runs along a narrow bench above the wooded bank.
     // Keep the real drop under the lodge bridge and the lower level
@@ -106,6 +107,8 @@ export function newAsiaTerrain(base, datum) {
     if (e>=485 && e<=500 && s===1555) h=Math.min(h,141.57);
     if (e===530 && (s===1540 || s===1545)) h=Math.min(h,139.63);
     h = Math.min(h, stairCuts.get(e * 10000 + s) ?? Infinity);
-    return newAsiaLoopBank(e,s,y + ((h - datum) * SCALE - y) * t*t*(3-2*t),datum);
+    const original = y + ((h - datum) * SCALE - y) * t*t*(3-2*t);
+    if (s>1610 && e>390 && e<570) return (mongBank(e,s,original/SCALE+datum)-datum)*SCALE;
+    return newAsiaLoopBank(e,s,original,datum);
   });
 }
