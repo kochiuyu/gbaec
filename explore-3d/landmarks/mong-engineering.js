@@ -240,15 +240,19 @@ function addWestCore(THREE, hall, erb, x, z, height, extra, signed) {
   }
   box(THREE, core, w + 0.22, 0.26, d + 0.22, erb.core, 0, top + 0.1, 0);
   if (signed) {
-    const signMat = mongSignMaterial(THREE, 'core');
-    const westSign = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 3.55), signMat);
-    westSign.position.set(-w / 2 - 0.045, top - 4.35, 0.78);
+    const westMat = mongSignMaterial(THREE, 'core');
+    westMat.side = THREE.DoubleSide;
+    const westSign = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 2.63), westMat);
+    westSign.position.set(-w / 2 - 0.045, top - 4.35, 0.82);
+    // Face west toward SHB. A +PI/2 turn shows the back of the canvas.
     westSign.rotation.y = -Math.PI / 2;
     westSign.castShadow = false;
+    westSign.userData.noBatch = true;
     core.add(westSign);
-    const southSign = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 3.55), signMat);
-    southSign.position.set(0.48, top - 4.35, d / 2 + 0.045);
+    const southSign = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 2.94), mongSignMaterial(THREE, 'core'));
+    southSign.position.set(0.62, top - 4.45, d / 2 + 0.045);
     southSign.castShadow = false;
+    southSign.userData.noBatch = true;
     core.add(southSign);
   }
   return core;
@@ -260,7 +264,6 @@ function mongFacade(THREE, face, erb, mats, span, height, i, landing, site, alon
   const pane = erb.teal;
   const door = i === 7;
   const entrance = i === 11;
-  const northPortal = i === 0;
   const south = i === 10;
   const west = i >= 5 && i <= 9;
   const kind = south ? 'south' : west ? 'west' : 'side';
@@ -277,8 +280,7 @@ function mongFacade(THREE, face, erb, mats, span, height, i, landing, site, alon
     const pitch = mongFloorY(k + 1, landing, height, below, floors, lower) - y;
     const bridge = door && k === below;
     const entry = entrance && k === 2;
-    const north = northPortal && k === 2;
-    const open = bridge || entry || north;
+    const open = bridge || entry;
 
     if (south && (k === 3 || k === 4)) {
       paintGridFloor(THREE, face, erb, span, y, pitch, 'south', pane, true);
@@ -309,16 +311,6 @@ function mongFacade(THREE, face, erb, mats, span, height, i, landing, site, alon
     sign.position.set(-3.65, y - 1.55, 0.2);
     sign.castShadow = false;
     face.add(sign);
-  }
-  if (northPortal) {
-    // The north hillside buries the lower surveyed floors. Dress the
-    // visible walkway landing instead of the underground floor-2 line.
-    const y = 33.2 - face.parent.position.y;
-    box(THREE, face, 3.6, 2.35, 0.12, mats.glassDark, 0, y + 1.18, 0.16, false);
-    box(THREE, face, 4.1, 0.14, 1.35, erb.bridgeWhite, 0, y + 2.42, 0.62);
-    for (const side of [-1.85, 1.85]) {
-      box(THREE, face, 0.1, 1.05, 1.2, erb.rail, side, y + 0.55, 0.7, false);
-    }
   }
 }
 
@@ -560,26 +552,30 @@ export function buildMongSurroundings(THREE, mats, getGroundY) {
   box(THREE, podium, 1.7, 0.62, 1.3, erb.plant, -2.2, roofH + 0.36, 0.4);
 
   // Terrain-following paving so the hillside triangles cannot cut the slabs.
-  // Start at the annex lip so the forecourt meets the plinth.
-  // Tuck the north lip under the annex so the hillside joint stays closed.
-  paveSlope(THREE, group, getGroundY, 338.6, 1923.42, 365.4, 1927.15, erb.paveLite, 0.85);
-  paveCurb(THREE, group, getGroundY, 338.5, 1927.22, 365.5, 1927.22, erb.curb);
-  paveCurb(THREE, group, getGroundY, 338.5, 1923.55, 338.5, 1927.22, erb.curb);
-  paveCurb(THREE, group, getGroundY, 365.5, 1923.55, 365.5, 1927.22, erb.curb);
-  // Outdoor apron at the surveyed pin, south of the Phase II wall and west of the service road.
-  paveSlope(THREE, group, getGroundY, 368.35, 1886.95, 375.15, 1892.35, erb.pave, 0.45);
+  // Tuck the north lip under the annex, then carry a readable plaza south
+  // toward the service road without crossing the carriageway.
+  paveSlope(THREE, group, getGroundY, 338.4, 1922.55, 364.6, 1928.55, erb.paveLite, 0.8);
+  paveCurb(THREE, group, getGroundY, 338.3, 1928.62, 364.5, 1928.62, erb.curb);
+  paveCurb(THREE, group, getGroundY, 338.3, 1922.7, 338.3, 1928.62, erb.curb);
+  paveCurb(THREE, group, getGroundY, 364.5, 1922.7, 364.5, 1928.62, erb.curb);
+  // Outdoor apron at the surveyed pin, south of the Phase II wall.
+  // Keep the seam on the verge and stop before the service-road carriageway.
+  paveSlope(THREE, group, getGroundY, 368.35, 1886.95, 374.55, 1892.55, erb.pave, 0.45, false);
   for (let i = 0; i < 3; i++) {
-    const east = 369.15 + i * 2.05;
-    paveSlope(THREE, group, getGroundY, east, 1887.45, east + 0.1, 1891.85, erb.bay, 0.45, false);
+    const east = 369.05 + i * 1.85;
+    paveSlope(THREE, group, getGroundY, east, 1887.45, east + 0.1, 1891.95, erb.bay, 0.45, false);
   }
+  paveSlope(THREE, group, getGroundY, 372.35, 1892.4, 376.55, 1895.85, erb.pave, 0.4, false);
   paveCurb(THREE, group, getGroundY, 368.22, 1886.82, 368.22, 1892.48, erb.curb);
-  paveCurb(THREE, group, getGroundY, 375.28, 1886.82, 375.28, 1892.48, erb.curb);
-  paveCurb(THREE, group, getGroundY, 368.22, 1886.82, 375.28, 1886.82, erb.curb);
-  paveCurb(THREE, group, getGroundY, 368.22, 1892.48, 375.28, 1892.48, erb.curb);
+  paveCurb(THREE, group, getGroundY, 374.68, 1886.82, 374.68, 1892.28, erb.curb);
+  paveCurb(THREE, group, getGroundY, 368.22, 1886.82, 374.68, 1886.82, erb.curb);
+  paveCurb(THREE, group, getGroundY, 372.35, 1895.98, 376.55, 1895.98, erb.curb);
+  paveCurb(THREE, group, getGroundY, 376.68, 1892.55, 376.68, 1895.98, erb.curb);
+  paveCurb(THREE, group, getGroundY, 372.22, 1892.55, 372.22, 1895.98, erb.curb);
 
   // Low white rails along the south forecourt and north embankment.
   for (const [e0, s0, e1, s1] of [
-    [338.4, 1927.55, 365.6, 1927.55],
+    [338.4, 1928.85, 364.4, 1928.85],
     [338.2, 1869.4, 356.5, 1869.4],
   ]) {
     const steps = 8;
@@ -600,16 +596,9 @@ export function buildMongSurroundings(THREE, mats, getGroundY) {
     }
   }
 
-  // North bridge portal dressing at the ERB landing, without moving the deck.
-  // Node 755 sits on the walkway at about 33.2, just above the north hillside.
-  const [nx, nz] = surveyToScene(360.8, 1876.4);
-  const deck = 33.2;
-  box(THREE, group, 3.6, 0.12, 2.4, erb.bridgeWhite, nx, deck, nz);
-  box(THREE, group, 3.8, 0.1, 1.5, erb.bridgeWhite, nx, deck + 2.15, nz - 0.15);
-  for (const side of [-1.55, 1.55]) {
-    box(THREE, group, 0.08, 1.08, 2.3, erb.rail, nx + side, deck + 0.54, nz, false);
-    box(THREE, group, 0.08, 0.08, 2.3, erb.rail, nx + side, deck + 1.06, nz, false);
-  }
+  // The north walkway ends at node 755 on the north-east jog. Keep that
+  // deck untouched and close the last gap with a short porch, door and rails.
+  addNorthPortal(THREE, group, erb, mats);
 
   const trees = [
     [318, 1956, 1.05], [328, 1960, 1.1], [378, 1954, 1.05], [386, 1948, 0.95],
@@ -621,4 +610,25 @@ export function buildMongSurroundings(THREE, mats, getGroundY) {
   for (const [e, s, sc] of trees) addTree(THREE, group, erb, getGroundY, e, s, sc);
 
   return group;
+}
+
+function addNorthPortal(THREE, group, erb, mats) {
+  // The drawn deck of 136995431 stops short of the north wall. Close that
+  // last gap on the walkway centreline and keep the surveyed graph untouched.
+  const deck = 32.82;
+  const [ax, az] = surveyToScene(359.55, 1869.55);
+  const [bx, bz] = surveyToScene(360.05, 1874.35);
+  const length = Math.hypot(bx - ax, bz - az);
+  const porch = new THREE.Group();
+  porch.position.set((ax + bx) / 2, deck, (az + bz) / 2);
+  porch.rotation.y = Math.atan2(bx - ax, bz - az);
+  group.add(porch);
+  box(THREE, porch, 1.62, 0.12, length, erb.bridgeWhite, 0, 0.02, 0);
+  box(THREE, porch, 1.78, 0.1, length * 0.78, erb.bridgeWhite, 0, 2.42, length * 0.06);
+  box(THREE, porch, 1.42, 2.18, 0.08, mats.glassDark, 0, 1.14, length / 2 - 0.06, false);
+  box(THREE, porch, 0.07, 2.12, 0.07, erb.mullion, 0, 1.12, length / 2 - 0.01, false);
+  for (const side of [-0.74, 0.74]) {
+    box(THREE, porch, 0.07, 1.02, length, erb.rail, side, 0.54, 0, false);
+    box(THREE, porch, 0.07, 0.06, length, erb.rail, side, 1.06, 0, false);
+  }
 }

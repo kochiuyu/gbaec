@@ -19,7 +19,7 @@ import { engineeringGuards } from './engineering-walk.js';
 import { ENGINEERING_LANDING } from '../bridge-levels.js';
 import {
   MONG_PODIUM_RING, buildMongEngineering, buildMongSurroundings, dressEngineeringFootbridge, mongEngineeringMats,
-} from './mong-engineering.js?erb=15';
+} from './mong-engineering.js?erb=21';
 
 const SCALE = 0.55;
 const ANCHOR_EAST = 636;
