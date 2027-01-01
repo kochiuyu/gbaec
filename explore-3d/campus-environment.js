@@ -595,6 +595,7 @@ function makeOccupancy(data) {
   }
 
   function blocked(east, south, sampler) {
+    if (east>465 && east<565 && south>2078 && south<2098) return true;
     const sample = sampler.sample(east, south);
     if (sample.water > 0.22 || sample.elev < 7) return true;
     if (east > 1040) return true;

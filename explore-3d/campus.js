@@ -1,3 +1,4 @@
+import { lakeTerrain, shore as lakeBoundary, lakeHeight, WATER } from './landmarks/lake-site.js';
 /**
  * Wider CUHK campus grafted onto the Rev 91 survey frame.
  * Survey metres come from harbour-dispatch; scene units match walkthrough.js.
@@ -12,7 +13,7 @@ import { EL_FUTURO, redBridgeBank } from './red-bridge.js';
 import { stationBank } from './ma-liu-shui.js';
 import { receivingHill, terrainPatch, triangleHeight } from './receiving-hill.js?terrace=1';
 import { SILICON_BASE, SILICON_COURTS, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
-import { LOWER_CAMPUS_EXCLUSIONS, TRACK_RING, SPORTS_COURTS, stadiumPad, HADDON_CAVE, haddonDistance } from './landmarks/lower-campus.js';
+import { LOWER_CAMPUS_EXCLUSIONS, TRACK_RING, SPORTS_COURTS, HADDON_CAVE, haddonDistance } from './landmarks/lower-campus.js';
 import { CENTRAL_UPPER_EXCLUSIONS, pointInExclusion } from './landmarks/central-upper.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS } from './landmarks/chung-chi-academic.js';
 import { NA_UC_EXCLUSIONS } from './landmarks/na-uc-colleges.js';
@@ -238,12 +239,6 @@ function mergeGeometries(geometries) {
   merged.setIndex(new THREE.BufferAttribute(indices, 1));
   if (!geometries.length) return merged;
   return merged;
-}
-
-function scaleRing(ring, factor) {
-  const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
-  const cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
-  return ring.map((p) => [cx + (p[0] - cx) * factor, cz + (p[1] - cz) * factor]);
 }
 
 function shapeFromRing(ring) {
@@ -1260,26 +1255,8 @@ function addTerrainHillsideSkirt(group, positions, cols, rows, sampler) {
   return skirt;
 }
 
-function lakeLevel(lake, sampler, flatten) {
-  const ring = lake[0];
-  let sum = 0;
-  for (const p of ring) sum += sampler.sceneHeight(p[0], p[1], flatten);
-  return Math.max(0.18, sum / ring.length + 0.22);
-}
-
 function addLake(group, lake, waterY) {
   if (!lake || !lake[0] || lake[0].length < 3) return;
-  const shore = new THREE.Mesh(
-    new THREE.ShapeGeometry(shapeFromRing(scaleRing(lake[0], 1.08))),
-    new THREE.MeshStandardMaterial({ color: 0xc5d4a8, roughness: 0.92 })
-  );
-  shore.rotateX(-Math.PI / 2);
-  shore.position.y = waterY - 0.03;
-  shore.receiveShadow = true;
-  shore.userData.noCast = true;
-  shore.name = 'lake-shore';
-  group.add(shore);
-
   const mesh = new THREE.Mesh(
     new THREE.ShapeGeometry(shapeFromRing(lake[0])),
     new THREE.MeshStandardMaterial({
@@ -1593,12 +1570,13 @@ const chekNaiBank = [
 export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const group = new THREE.Group();
   group.name = 'cuhk-campus';
+  data = { ...data, lake: [lakeBoundary] };
   const datum = data.hero?.datumElevM ?? 12;
   const flatten = data.hero?.flatten;
   const sampler = makeTerrainSampler(data.terrain, datum);
   const t = data.terrain;
   const lakeRing = data.lake && data.lake[0];
-  const waterY = data.lake ? lakeLevel(data.lake, sampler, flatten) : 0.2;
+  const waterY = lakeHeight(WATER);
   const textures = makeFacadeTextures();
 
   // Upsample the baked 40 m survey grid so the hillside reads as a continuous slope.
@@ -1620,10 +1598,6 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
       const [x, z] = surveyToScene(east, south);
       const sample = sampler.sample(east, south);
       let y = sampler.sceneHeight(east, south, flatten);
-      if (nearRingBounds(east, south, lakeRing, 10) &&
-          (pointInRing(east, south, lakeRing) || distToRing(east, south, lakeRing) < 10)) {
-        y = Math.min(y, waterY - 0.42);
-      }
       const rim = Math.min(i, cols - 1 - i, j, rows - 1 - j);
       const harbour = harbourTerrainSample(east, south, sample);
       if (rim < border) {
@@ -1694,20 +1668,8 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   united.add(positions, colors, indices, surveyToScene, hill);
   newAsia.add(positions, colors, indices, surveyToScene, hill);
   const stationHill = receivingHill((e,s) => newAsiaLoopBank(e,s,terrainAt(e,s),datum), SCALE, datum);
-  // The 5 m Lands Department grid shows a level playing field. Keep its
-  // established lake-relative elevation and bank up to the retaining cap.
-  // Stop short of the north path and the south-east roundabout.
-  const pad = stadiumPad((x, z) => sampler.sceneHeight(...sceneToSurvey(x, z), flatten));
-  const stadium = terrainPatch(450, 2140, 120, 200, 2, (e, s) => {
-    const y = terrainAt(e, s);
-    const inside = pointInRing(e, s, TRACK_RING);
-    const distance = distToRing(e, s, TRACK_RING);
-    // At the tight north bend keep even the interpolated edge clear of
-    // the paved path. Start the bank behind the retaining face there.
-    if (s < 2176 && (!inside || distance < 1)) return y;
-    if (inside) return pad.maxY - .04;
-    return lerp(y, Math.max(y, pad.maxY - .4), Math.max(0, 1 - distance / 5));
-  });
+  // One bed for the lake, its paths and Lingnan Stadium.
+  const stadium = lakeTerrain(terrainAt,TRACK_RING,distToRing,pointInRing);
   stadium.add(positions, colors, indices, surveyToScene, land);
   // Courts 3–5 occupy one level terrace. Cut into the west slope and
   // blend the east bank back into the hillside before the road kerb.
@@ -1779,7 +1741,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const courtHeight = (e,s) => eastCourts.height(e,s) ?? westCourts.height(e,s)
     ?? villageCourt.height(e,s) ?? lodgeCourt.height(e,s);
   const coarseHeight = sampler.sceneHeight;
-  sampler.sceneHeight = (e, s, flat) => clinic.height(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationHill.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s) ?? coarseHeight(e, s, flat);
+  sampler.sceneHeight = (e, s, flat) => clinic.height(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationHill.height(e, s) ?? stadium.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s) ?? coarseHeight(e, s, flat);
   stationHill.add(positions, colors, indices, surveyToScene, hill);
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
@@ -1846,7 +1808,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   if (shells[EL_FUTURO.index]) shells.push(secondTower);
   shells.forEach((b, index) => {
     if (!b.r || b.r.length < 3) return;
-    if (isParkingRoof(index) || isDuplicateCampusShell(data.buildings, index) || buildingExcluded(b.r, index, lakeRing)) {
+    if (index === 66 || isParkingRoof(index) || isDuplicateCampusShell(data.buildings, index) || buildingExcluded(b.r, index, lakeRing)) {
       skipped += 1;
       return;
     }

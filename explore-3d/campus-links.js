@@ -1,3 +1,4 @@
+import { lakeWalks as gardenLinks } from './landmarks/lake-bridges.js';
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
 import { MMW_NORTH, mongNorthPoint, MMW_STAIR, MMW_RAMP, mongStairPoint } from './landmarks/mong-hillside.js';
@@ -346,6 +347,34 @@ function grade(run, bridge, stair, surfaces, id, endLanding = -Infinity, startLa
       if (roadside.has(id) && Number.isFinite(p.road)) continue;
       p.y = Math.max(p.y, q.y - Math.min(.21, (id === mallNorth ? .65 : stair || bridge ? .5 : .22) * dist(p, q)));
     }
+  }
+}
+
+// The DTM smooths both short switchbacks into the bank and the road
+// kerb sits above it. Grade the flights between the two actual pavements,
+// holding the turns level. Leave the last metre clear for crossing traffic.
+function gradePondCrescent(run, surfaces) {
+  const pavement = p => surfaces.height(p.x,p.z,Infinity,null,'bridge');
+  const bottom = pavement(run.at(-1));
+  const turns = run.filter(p=>p.node !== undefined);
+  const lengths = [0];
+  for (let i=1;i<turns.length;i++) {
+    const span = turns[i].d-turns[i-1].d;
+    lengths.push(lengths[i-1]+(i%2 ? span : 0));
+  }
+  const kerb = run.findLast(p=>p.d<turns[1].d &&
+    (Number.isFinite(surfaces.height(p.x,p.z,Infinity,'campus-sidewalks')) ||
+     Number.isFinite(surfaces.height(p.x,p.z,Infinity,'campus-roads')))) || run[0];
+  const top = pavement(kerb), first = kerb.d+.18*scale;
+  const end = lengths.at(-1)-.95*scale;
+  for (let j=0,i=1;j<run.length;j++) {
+    const p=run[j];
+    if (p.d>turns[i].d) i++;
+    const d=lengths[i-1]+(i%2 ? p.d-turns[i-1].d : 0);
+    p.bed=surfaces.terrain(p.x,p.z);
+    const y=d<kerb.d ? pavement(p) : mix(top,bottom,Math.max(0,Math.min(1,(d-first)/(end-first))));
+    p.y=Math.max(p.bed+.012,y);
+    p.landing=d<=first || d>=end || !(i%2);
   }
 }
 
@@ -925,6 +954,7 @@ export function addConnections(...args) {
 
 export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance, podiumY = -Infinity) {
   const rail = handrails(THREE, group);
+  const fittedLake = Number.isFinite(surfaces.height(...scene(graph.nodes[809]), Infinity, "bridge"));
   const pondRails = [[], []];
   const stairs = [], bridgesTop = [], littleDeck = [], paths = [], stone = [], metal = [], trim = [], glass = [];
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
@@ -986,12 +1016,17 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     // gave risers exceeding 30 cm. Fit both edges through the turns.
     const meiYun = link.id === 191766973;
     const pondSteps = library && link.id === 230397276;
-    const spacing = meiYun ? .17 : link.id === 'place-87' ? .086
+    const pondCrescent = fittedLake && (link.id === 218318261 || link.id === 445173970);
+    // The two shorter west-bank stairs need the same tread spacing
+    // through the inlet turns as the Pond Crescent flights.
+    const lakeFlight = pondCrescent || (fittedLake && (link.id === 475648085 || link.id === 475648087));
+    const spacing = lakeFlight ? .14 : meiYun ? .17 : link.id === 'place-87' ? .086
       : verge ? .17 : landing ? .11 : link.id === mallNorth ? .24
       : fitted ? (stair ? .168 : .24) : stair ? .36 : bridge ? .34 : .85;
-    let run = profile ? profile.run : frames(link, spacing, half, fitted || verge || meiYun);
+    let run = profile ? profile.run : frames(link, spacing, half, fitted || verge || meiYun || lakeFlight);
     if (run.length < 2) return;
     if (link.id === unitedFlight) run = unitedSteps(run, surfaces);
+    else if (pondCrescent) gradePondCrescent(run, surfaces);
     else if (landing) gradeLakeSteps(run, surfaces, landing);
     else if (fitted) run = fitLanding(link, run, surfaces, levelAt);
     else if (!profile) {
@@ -1100,6 +1135,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
         const plaza = (link.id === 'place-172' || link.id === 'place-Feng Yu Building')
           && a.d >= run.at(-2).d - 3.42;
         const fork = side < 0 && forks.some(p => Math.abs((a.d + b.d) / 2 - p.d) < .84);
+        if (pondCrescent && (run.at(-1).d-b.d < .9*scale || has('campus-sidewalks'))) continue;
         if (link.id === unitedFlight || newAsiaFlight || littleBridge || (pondSteps && a.pavement)) continue;
         if ((stair || bridge || raisedWalk) && !traffic && !junction && !plaza && !fork) {
           if (pondSteps) {
@@ -1190,6 +1226,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   for (const link of links) {
     yield;
     if (link === mongStairs || link === stadium) continue;
+    if (fittedLake && gardenLinks.has(link.id)) continue;
     if (link.id === 218318692) {
       // The fitted landing and ten treads replace the sloping strip
       // between the west kerb and Lee Shau Kee's east doors.

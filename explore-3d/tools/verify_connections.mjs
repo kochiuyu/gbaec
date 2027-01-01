@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
 import { createSurfaces } from '../campus-surfaces.js';
 import { addConnections, indexLandings, journeySurface } from '../campus-links.js';
+import { inLake, lakeHeight, WATER } from '../landmarks/lake-site.js';
 import { hyattDrive } from '../landmarks/hyatt-drive.js';
 import { campusAsphalt } from '../campus-asphalt.js';
 import { placeId } from '../building-planner.js';
@@ -620,6 +621,38 @@ console.log('PASS college turn and threshold winding');
 const chungChi = createChungChiAcademicLandmarks(THREE, {
   getGroundY: x => 6.3 - (x + 150) * .105,
 });
+// Sample the rendered deck triangles. A shoreline polygon can be correct
+// while an independent, simplified graph still puts a bend in open water.
+{
+  const garden = chungChi.getObjectByName('excellentiam-garden');
+  const deck = createSurfaces(()=>-Infinity);
+  indexLandings(garden,deck);
+  const height = (point,kind) => deck.height(...surveyToScene(...point),Infinity,kind);
+  assert.equal(garden.getObjectByName('excellentiam-water').position.y,lakeHeight(WATER));
+  for (const p of [[542,2138],[455,2140],[570,2224]]) {
+    assert(inLake(...p,lakeHeight(WATER)), 'Missing water at '+p);
+    assert.equal(height(p),-Infinity);
+  }
+  for (const [a,b] of [[808,809],[809,810],[810,811]]) {
+    const start=graph.nodes[a], end=graph.nodes[b];
+    for (let i=0;i<=80;i++) {
+      const p=start.map((v,j)=>v+(end[j]-v)*i/80);
+      const h=height(p,'bridge');
+      assert(Math.abs(h-lakeHeight(3.99))<.001 && !inLake(...p,h),'Crooked Bridge at '+p);
+    }
+  }
+  const crown=height([474.6,2140.7],'bridge');
+  assert(Math.abs(crown-lakeHeight(6.15))<.001);
+  for (const end of [799,3187]) {
+    // Sample one centimetre on either side of the shared float32 edge.
+    const [e,s]=graph.nodes[end], inward=end===799 ? .01 : -.01;
+    const h=height([e,s+inward],'bridge');
+    assert(crown-h>.65 && Math.abs(h-height([e,s-inward],'path'))<.002);
+  }
+  assert(Math.abs(height([496.3,2120.5])-lakeHeight(4.96))<.001);
+  console.log('PASS Lake Ad Excellentiam shore, Crooked Bridge, Arched Bridge and Lions Pavilion');
+}
+
 const hoTim = chungChi.getObjectByName('ho-tim-building');
 const survey = harbour.buildings.find(b => b.survey === 267054);
 assert.deepEqual(hoTim.userData.ring, survey.roofSurvey);

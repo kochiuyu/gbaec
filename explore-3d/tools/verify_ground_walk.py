@@ -111,6 +111,28 @@ def verify_ground_walk(page, press, mobile):
           const { RED_BRIDGE_PATHS } = await import('./red-bridge.js');
           const {offset}=await import('./ma-on-shan.js');
           const project = line => line.map(([e,s]) => surveyToScene(e,s));
+          // Philosophy Path, the island, all four pavilion entrances and
+          // both sides of the circular east-bank structure.
+          const {PAVILION_PATHS} = await import('./landmarks/lake-pavilion.js');
+          const {EAST_PATHS} = await import('./landmarks/lake-east.js');
+          for (const trail of [
+            [1990,2000,807,806,805,798,804,803,802],
+            [1990,1991,1992,1993,1994,1995,1996,1989,1988,1987,1986,1985],
+            [800,801,2937,2017],
+            [1467,1468,1469,1470],
+            [1977,1978,1979,1980,1981,820],
+            [798,799,3187,1985,2026,2027,2028,2029,2030,808,809,810,811,812],
+            [812,813,814,815,816,817,818,819,820,821,800,1470],
+            links.find(l=>l.id===475648091).nodes,
+            links.find(l=>l.id===923320398).nodes,
+          ]) follow(project(trail.map(i=>nodes[i])),.135);
+          follow(project([nodes[820],[514.7,2093.3]]),.115);
+          for(const line of [...PAVILION_PATHS,...EAST_PATHS]) follow(project(line),.115);
+          for(const [e,s] of [[542,2138],[455,2140],[570,2224]]) {
+            const [x,z]=surveyToScene(e,s);
+            p.set(x,surfaces.height(x,z)+walkEye(x,z),z);
+            if(tryWalk(p,p.clone())) throw Error('Walked into open lake at '+[e,s]);
+          }
           // Both kerbs, the service entrance and the through route behind
           // UC Down. A height discontinuity can occur on just one side.
           const unitedRoad = [[46,1647],[60.1,1644.8],[79.1,1643.5],[92.6,1643.2],[104,1643.3],

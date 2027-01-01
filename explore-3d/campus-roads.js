@@ -1297,10 +1297,11 @@ function fitCampusRoad(id, line) {
       [676, 1875.5], [659, 1870], line.at(-1)];
   }
   if (id === POND_NORTH) {
-    // Pond Crescent follows the lake side of the dining hall. Stay
-    // outside its two projecting ends and the west corner of YIA.
+    // Pond Crescent runs between the dining hall and the switchbacks.
+    // Match the southern pavement on LandsD 150007322. The old road
+    // covered the first two flights of the stairs to Philosophy Path.
     return [
-      ...line.slice(0, 11), MOORE_TURN, [502, 2073], [518, 2075], [545, 2077.6], [566, 2079.6],
+      ...line.slice(0, 11), MOORE_TURN, [502, 2070.8], [518, 2070.1], [545, 2072.2], [566, 2075.3],
       [580, 2082.6], POND_JUNCTION, ...line.slice(15, 17), [630, 2119], line.at(-1),
     ];
   }
@@ -5976,6 +5977,12 @@ export function* createCampusRoadsSteps(THREE, options) {
     // The old simplified New Asia traces cross the pool, the eastern
     // staircase and a hostel wall. Use the fitted routes on this terrace.
     const [e,s] = line[0];
+    // The refined Philosophy Path and four lake crossings follow the
+    // walking graph. The rounded survey traces slice across the inlets.
+    if (s>=2073 && s<=2168 && [
+      '489,2127','551,2168','595,2133','516,2073','474,2151','498,2130',
+      '491,2090','492,2094','541,2090','474,2133','433,2117','439,2155'
+    ].includes(e+','+s)) continue;
     // The Engineering Bridge landing, both approaches and the Shaw
     // Science branch step independently of the hillside below them.
     if ((s === 1830 && [279,287,291].includes(e)) || (s === 1836 && e === 291)) continue;
