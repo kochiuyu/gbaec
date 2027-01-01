@@ -2205,8 +2205,9 @@ def verify(browser, port, mobile):
                 window.progressVisible = document.elementFromPoint(b.x + b.width/2, b.y + b.height/2) === bar;
             }
         }).observe(document, {childList: true, subtree: true, attributes: true, attributeFilter: ['value']});""")
+    # The instrumentation injects hooks into the source module before bundling.
     page.route("**/explore.js*", instrument)
-    page.goto(f"http://127.0.0.1:{port}/explore-3d/", wait_until="domcontentloaded")
+    page.goto(f"http://127.0.0.1:{port}/explore-3d/?src=1", wait_until="domcontentloaded")
     page.wait_for_function("window.__ready || window.__error", timeout=1800000)
     assert page.evaluate("window.__ready"), page.evaluate("String(window.__error)")
     page.wait_for_function("window.__harbourReady || window.__error", timeout=1800000)

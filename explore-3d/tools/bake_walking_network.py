@@ -835,6 +835,22 @@ def connect_mong_doors(graph):
     edges[edges.index([3880, 4326, 0])][2] = lift
 
 
+def fit_lake(result):
+    # Lands Department links 150006794, 150007515, 150007059 and the
+    # lakeside walk 150006900, retaining the existing junction indices.
+    nodes = result['nodes']
+    nodes[798:800] = [[474.6, 2128.6], [474.6, 2132.6]]
+    nodes[3187] = [474.6, 2148.8]
+    nodes[1985] = [474.6, 2150.8]
+    nodes[804:807] = [[476.6, 2128.2], [470.3, 2129.5], [458.6, 2132.1]]
+    nodes[807] = [444.7, 2122.9]
+    nodes[808:813] = [[551.7, 2170.1], [570.3, 2163.4], [574.3, 2141], [597.7, 2132.4], [602.5, 2130.6]]
+    nodes[2026:2033] = [[493.6, 2150.3], [507.2, 2150], [522, 2152.5], [535.6, 2158.8],
+                        [547.4, 2171.6], [553.2, 2180.7], [555.3, 2193.3]]
+    nodes[801] = [492, 2093.8]
+    nodes[2937] = [494.6, 2106.3]
+
+
 def fit_circle_steps(graph):
     # Retain the bends in 150001074, including the short first turn.
     nodes, edges = graph['nodes'], graph['edges']
@@ -893,6 +909,7 @@ def bake(path):
     fit_avenue_and_clinic(result)
     fit_mong_man_wai(result)
     fit_circle_steps(result)
+    fit_lake(result)
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 
