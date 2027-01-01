@@ -1,6 +1,7 @@
 """Resample the CEDD 2020 bare-earth sheets for the New Asia hillside.
 
-Pass the two extracted 7NE17C and 7NE17D GeoTIFFs, in that order.
+Pass 7NE17C and 7NE17D, optionally followed by 7NE22A for the
+Mong Man Wai hillside south of New Asia Circle.
 Source and coordinate system are documented in data/new-asia-terrain.md.
 """
 import json
@@ -11,10 +12,10 @@ import numpy as np
 from PIL import Image
 
 ORIGIN = 839111.8957, 832867.4188  # HK1980 grid, same origin as campus.js
-WEST, NORTH, EAST, SOUTH, STEP = 290, 1440, 690, 1640, 5
 
 
-def bake(files):
+def bake(files, bounds, name):
+    WEST, NORTH, EAST, SOUTH, STEP = bounds
     samples = np.full(((SOUTH-NORTH)//STEP + 1, (EAST-WEST)//STEP + 1), np.nan)
     for path in files:
         with Image.open(path) as im:
@@ -31,9 +32,11 @@ def bake(files):
     if not np.all((samples > 45) & (samples < 170)):
         raise ValueError('Incomplete or unexpected New Asia terrain')
     lines = [json.dumps(row, separators=(',', ':')) for row in np.rint(samples * 10).astype(int).tolist()]
-    output = Path(__file__).resolve().parents[1] / 'data/new-asia-terrain.json'
+    output = Path(__file__).resolve().parents[1] / 'data' / name
     output.write_text('[\n' + ',\n'.join(lines) + '\n]\n')
 
 
 if __name__ == '__main__':
-    bake(sys.argv[1:])
+    bake(sys.argv[1:3], (290, 1440, 690, 1640, 5), 'new-asia-terrain.json')
+    if len(sys.argv) == 4:
+        bake([sys.argv[1], sys.argv[3]], (390, 1610, 570, 1770, 5), 'mong-hillside.json')

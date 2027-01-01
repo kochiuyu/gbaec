@@ -61,7 +61,33 @@ Compare the [CUHK entrance photo](https://www.cuhk.edu.hk/english/images/campus/
 | Court to north doors, 150001223 and 150001279 | 140.50 → 141.72 and 141.75 → 143.45 | Eight risers below the middle landing and twelve up to the canopy based on the two photos. Use 0.91 m rails and 0.93 m side walls as visual estimates. The ramp turns beside the upper flight. |
 | Upper walk from the amphitheatre, 150001146 | 143.65 → 142.90 → 142.17 → 141.72 | Allow 4, 5 and 3 risers. The bridge has a 0.32 m slab and 1.05 m guard, both estimated. |
 | Lower door, 150001026 and 150000966 | 140.10 → 140.35 → 139.86 → 140.15 | Interpolate beneath the deck from the exposed approaches. The model leaves about 2.72 m clear beneath the soffit. There is no turn between levels at the crossing. |
-| New Asia Circle to south door, 150001074 and 150001376 | 135.51 → 136.84 → 137.59 → 137.92 → 138.92 → 139.92 | The five flights use 8, 5, 2, 6 and 6 risers to match landing heights. Tree cover prevents an exact count. |
+| New Asia Circle to south door, 150001074 and 150001376 | 134.20 → 135.99 → 137.36 → 137.92 → 138.92 → 139.92 | The five flights use 11, 8, 4, 6 and 6 risers to match landing heights. Tree cover prevents an exact count. |
+
+## Pavilion of Harmony and the pool edge
+
+The [New Asia College campus tour](https://www.na.cuhk.edu.hk/social_media_columns/【campus-tour-the-pavilion-of-harmony】/),
+the [college grounds gallery](https://www.na.cuhk.edu.hk/college-life/campus-environment/)
+and the CUHK photograph above show a glass cantilever, an inscribed
+wall, brick paving, a curved pool edge and a mature tree on the right
+when facing Tolo Harbour. The model cuts the water and tree bed out of
+the walkable terrace. Ground view starts under the canopy
+at 142.42 mPD, 1.62 m above the paving. The tree, crescent edge, lettering and seal are simplified.
+The reflections use an approximation of the tree, canopy and sky.
+
+## New Asia Circle and the Mong Man Wai hillside
+
+The CEDD 7-NE-17C samples at east 479 m fall from 139.68 mPD near the
+Staff Student Centre to 134.04 mPD on the road at south 1629 m. The foot
+of the south staircase now meets this pavement at about 134.2 mPD.
+The fitted stair returns to the original entrance level of 139.92 mPD.
+The count in the table above is a reconstruction under tree cover.
+
+The [7-NE-22A bare-earth sheet](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22A%28e839n830%2Ce839n831%29.zip)
+continues the slope down to [Central Avenue](campus-detail.md#mong-man-wai-building).
+A 37 × 33 grid covers east 390–570 m and south 1610–1770 m. At south
+1640 m the 1 m mesh takes its northern edge from the 5 m New Asia
+triangles. Along the Central Avenue bend the road cuts into the bank.
+The transition back to the lower-resolution terrain to the west is fitted.
 
 ## Rebuilding the terrain
 
@@ -70,7 +96,7 @@ The [Lands Department 5 m grid](https://data.gov.hk/en-data/dataset/hk-landsd-op
 From explore-3d, run the following with NumPy and Pillow and the extracted TIFF files.
 
 ```sh
-python tools/bake_new_asia_terrain.py DTM7NE17C.tif DTM7NE17D.tif
+python tools/bake_new_asia_terrain.py DTM7NE17C.tif DTM7NE17D.tif DTM7NE22A.tif
 node tools/verify_connections.mjs
 ```
 

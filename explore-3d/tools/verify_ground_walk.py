@@ -299,6 +299,20 @@ def verify_ground_walk(page, press, mobile):
             }
           }
 
+          // The three Mong Man Wai entrances are on different floors.
+          // A single flat building pad can leave either approach buried.
+          for (const [e,s,level] of [[475.32,1639.6,134.6],[469.5,1687.375,118],
+              [486.2,1715.6,94.35],[488.7,1724.7,93.34],[555.7,1522.6,140.8],[552.75,1518.5,140.8]]) {
+            const [x,z]=surveyToScene(e,s), h=surfaces.height(x,z)/.55+12;
+            if (!Number.isFinite(h) || Math.abs(h-level)>.09 || Math.abs(walkEye(x,z)/.55-1.62)>.01)
+              throw Error('Incorrect entrance or eye height '+[e,s,h,walkEye(x,z)]);
+          }
+          for (const approach of [
+            [1618,4459,4460,4461,1619,4273].map(i=>nodes[i]),
+            [[479,1629],[474.5,1634],[475.32,1639.6]],
+            [[488.7,1724.7],[486.6,1718],[486.2,1715.6]],
+          ]) for (const d of [-.32,0,.32]) follow(project(offset(approach,d)),.11);
+
           // Spot levels in metres above HKPD. Test the finished geometry,
           // including the two edges of the clinic loop and its riser faces.
           const {CLINIC_PATH,CLINIC_SIDE}=await import('./landmarks/clinic-site.js');
@@ -781,7 +795,6 @@ def verify_ground_walk(page, press, mobile):
             [1606,1607,1608,4425,4426,4427,4428,4429,4430,4431,4432,4433,4434],
             [770,4436,4437,4438,4439,4440,4441,4442,4443,4444,4430,4431,4432,4433,4434],
             [4441,4447,4448,4449,4427,4435,4433,4434], [4442,4445,4446,4361,775],
-            [1618,4459,4460,4461,1619,4273],
             [712,4362,4363,access['place-New Asia Amphitheatre']],
             [1799,1800,1805], [2754,2780], // Station D and Hyatt
             [2482,4002,4003], [63,4327,4328,437], // Chung Chi, Hui Yeung Shing stair

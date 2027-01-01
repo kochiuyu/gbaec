@@ -136,10 +136,13 @@ const SCIENCE_COURT = {
 };
 // The low east return shares its two inner edges with the tower.
 const MONG_EAST = {
-  id: 'mong-east', name: 'Mong Man Wai east wing', buildingIds: [150], h: 8,
+  id: 'mong-east', name: 'Mong Man Wai east wing', buildingIds: [150], baseM: 92.25, h: 10.65,
   roofSurvey: [[508, 1692], [500, 1694], [500, 1704], [514, 1700], [513, 1698], [510, 1699]],
 };
-const MONG_MAN_WAI = harbourSite('mong-man-wai-building', 'mong-man-wai', [196, 277]);
+const MONG_MAN_WAI = {
+  ...harbourSite('mong-man-wai-building', 'mong-man-wai', [196, 277]),
+  baseM: 94.35, h: 138.2 - 94.35,
+};
 const PI_CHIU = harbourSite('pi-chiu-building', 'pi-chiu', [83, 259]);
 const SUI_LOONG_PAO = harbourSite('sui-loong-pao-building', 'sui-loong-pao', [117, 261]);
 // CUHK campus map, Central Campus 50. The Harbour Dispatch plan places
@@ -2413,342 +2416,249 @@ function mongPortholeScreen(THREE, material) {
   return mesh;
 }
 
-function mongSouthFrame(THREE, hall) {
-  const [x0, z0] = mongLocal(hall, 479.1, 1716.7);
-  const [x1, z1] = mongLocal(hall, 496.4, 1715.0);
+// Detail in metres, with the local origin at the finished threshold and
+// +Z facing away from the wall. All three landings belong to the path mesh.
+function mongFrame(THREE, hall, east, south, level, yaw) {
+  const [x, z] = mongLocal(hall, east, south);
   const frame = new THREE.Group();
-  frame.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
-  frame.rotation.y = Math.atan2(-(z1 - z0), x1 - x0);
-  hall.add(frame);
-  return frame;
-}
-
-function mongNorthFrame(THREE, hall) {
-  const [x0, z0] = mongLocal(hall, 466.2, 1642.4);
-  const [x1, z1] = mongLocal(hall, 484.8, 1639.2);
-  const frame = new THREE.Group();
-  frame.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
-  // Local +Z faces New Asia Circle to the north.
-  frame.rotation.y = Math.atan2(-(z0 - z1), x0 - x1);
+  frame.position.set(x, (level - DATUM_M) * SCALE - hall.position.y, z);
+  frame.rotation.y = yaw;
+  frame.scale.setScalar(SCALE);
   hall.add(frame);
   return frame;
 }
 
 function buildMongEast(THREE, mats, getGroundY) {
-  const wing = buildHillsideHall(THREE, mats, getGroundY, MONG_EAST, mats.whiteConcrete, (face, span, h, i) => {
+  // The low laboratory return is two storeys above Village Path. The
+  // wall common with the main tower is blind.
+  return buildHillsideHall(THREE, mats, getGroundY, MONG_EAST, mats.whiteConcrete, (face, span, h, i) => {
     if (i === 1) return;
-    const width = i === 0 ? span * 0.42 : span - 0.34;
-    const offset = i === 0 ? -span / 4 : 0;
+    const width = span - 0.4;
     for (let floor = 0; floor < 2; floor++) {
       const y = (floor + 0.5) * h / 2;
-      box(THREE, face, width, 1.18, 0.09, mats.tealGlass, offset, y, 0.05, false);
-      box(THREE, face, width, 0.14, 0.21, mats.white, offset, y - 0.67, 0.1);
+      box(THREE, face, width, 1.18, 0.09, mats.tealGlass, 0, y, 0.05, false);
+      box(THREE, face, width, 0.14, 0.21, mats.white, 0, y - 0.67, 0.1);
       const bays = Math.ceil(width / 1.45);
       for (let j = 1; j < bays; j++) {
-        box(THREE, face, 0.09, 1.25, 0.14, mats.white, offset + width * (j / bays - 0.5), y, 0.08);
+        box(THREE, face, 0.09, 1.25, 0.14, mats.white, width * (j / bays - 0.5), y, 0.08);
       }
     }
+    if (i === 2) {
+      // The south wall has a projecting white surround and a narrow
+      // vertically glazed bay next to the main building.
+      box(THREE, face, 4.45, h - 0.2, 0.26, mats.white, 0.9, h / 2, 0.18);
+      box(THREE, face, 3.7, h - 1.1, 0.14, mats.whiteConcrete, 0.9, h / 2, 0.33);
+      box(THREE, face, 0.1, h, 0.24, mats.white, -2.9, h / 2, 0.18);
+    }
   });
-  // Full-height blue-green atrium slot facing the twin cylinders.
-  const slot = new THREE.Group();
-  const [sx, sz] = mongLocal(wing, 500.05, 1698.8);
-  slot.position.set(sx, 0, sz);
-  slot.rotation.y = -Math.PI / 2;
-  wing.add(slot);
-  const h = MONG_EAST.h * SCALE;
-  box(THREE, slot, 2.35, h - 0.15, 0.22, mats.whiteConcrete, 0, h / 2, 0.04);
-  box(THREE, slot, 1.55, h - 0.45, 0.12, mats.tealGlass, 0, h / 2, 0.16, false);
-  box(THREE, slot, 0.08, h - 0.45, 0.14, mats.white, 0, h / 2, 0.22, false);
-  box(THREE, slot, 1.55, 0.08, 0.14, mats.white, 0, h * 0.52, 0.22, false);
-  const frame = new THREE.Group();
-  const [fx, fz] = mongLocal(wing, 506.4, 1701.2);
-  frame.position.set(fx, 0, fz);
-  wing.add(frame);
-  box(THREE, frame, 3.4, h - 0.4, 0.12, mats.white, 0, h / 2, 0.08, false);
-  box(THREE, frame, 2.7, h - 1.15, 0.08, mats.whiteConcrete, 0, h / 2, 0.14, false);
-  return wing;
 }
 
-function addMongSouthLandmark(THREE, hall, mats, getGroundY) {
-  const site = MONG_MAN_WAI;
-  const h = site.h * SCALE;
-  const south = mongSouthFrame(THREE, hall);
-  const yellow = mat(THREE, 0xe2d878, {
-    roughness: 0.62, map: mongMosaicTexture(THREE),
-  });
-  yellow.map.repeat.set(4.4, 12);
-  const greyMosaic = mat(THREE, 0xc8c4ba, {
-    roughness: 0.7, map: mongMosaicTexture(THREE, '#c8c4ba', '#b7b3aa'),
-  });
-  greyMosaic.map.repeat.set(1.4, 3.2);
+function mongDoors(THREE, frame, mats, sign, width) {
+  box(THREE, frame, width, 2.7, 0.08, mats.glassDeep, 0, 1.35, -0.04, false);
+  for (const side of [-1, 1]) {
+    for (const dx of [0.04, width / 2]) {
+      box(THREE, frame, 0.075, 2.76, 0.11, mats.trim, dx * side, 1.38, 0.02, false);
+    }
+    box(THREE, frame, 0.045, 0.62, 0.09, mats.white, side * 0.16, 1.14, 0.12, false);
+  }
+  const plaque = addMesh(frame, new THREE.Mesh(new THREE.PlaneGeometry(4.8, 0.6), sign), false);
+  plaque.position.set(0, 3.12, 0.07);
+}
+
+function addMongSouthLandmark(THREE, hall, mats, yellow, sign) {
+  // Central Avenue photograph (CUHK building 39 and AVSU). The cylinders
+  // are part of the surveyed silhouette, not an extension into the street.
+  const south = mongFrame(THREE, hall, 486, 1714.4, MONG_MAN_WAI.baseM, Math.atan(1 / 6));
+  const panel = (w, h, d, material, x, y, z) =>
+    box(THREE, south, w, h, d, material, x, y, z);
   const silver = mat(THREE, 0xc9d0d4, { roughness: 0.28, metalness: 0.48 });
-  const darkFin = mat(THREE, 0x2f3336, { roughness: 0.46, metalness: 0.2 });
-  const soffit = mat(THREE, 0xf4f1ea, { roughness: 0.58, side: THREE.DoubleSide });
-  const coffer = mat(THREE, 0xe4e0d6, { roughness: 0.64 });
-  const recess = mat(THREE, 0x8a8680, { roughness: 0.78 });
-  const hedge = mat(THREE, 0x3f6a38, { roughness: 0.9 });
-  const notch = mat(THREE, 0x6d7276, { roughness: 0.7 });
+  const dark = mat(THREE, 0x373b40);
+  const tile = mat(THREE, 0xfcfcfc, { map: mongMosaicTexture(THREE, '#c8c4ba', '#b7b3aa') });
+  tile.map.repeat.set(3, 6);
+  const glass = mat(THREE, 0x456d7d);
+  const h = MONG_MAN_WAI.h;
 
-  const southGround = getGroundY(
-    hall.position.x + south.position.x,
-    hall.position.z + south.position.z + 1.6,
-  );
-  const drop = Math.max(0.4, hall.position.y - southGround);
-  const street = -drop;
-  const shaftH = h + drop + 0.45;
-  const shaftY = (h - drop) / 2 + 0.1;
-  const cantBottom = street + 7.15;
-  const cantDepth = 4.15;
-  const cantZ = 2.25;
-
-  // Twin pastel-yellow mosaic cylinders at the south end, rising from
-  // the Central Avenue G/F to the roof.
-  for (const x of [1.22, 3.38]) {
-    cyl(THREE, south, 1.12, 1.16, shaftH, yellow, x, shaftY, 2.35, 32);
-    cyl(THREE, south, 1.2, 1.2, 0.18, silver, x, h + 0.12, 2.35, 32, false);
-    for (let k = 1; k <= 10; k++) {
-      const y = street + (shaftH * k) / 11;
-      cyl(THREE, south, 1.2, 1.2, 0.075, silver, x, y, 2.35, 32, false);
+  // Two separate drums, narrow centre spline and stainless hoop joints.
+  // The highest DSM returns (~151 mPD) are over the pair, not the main roof.
+  const shaftH = 56.65;
+  for (const x of [4.6, 8.05]) {
+    cyl(THREE, south, 1.71, 1.71, shaftH + 2.4, yellow, x, shaftH / 2 - 1.2, 0.18, 32);
+    for (let k = 1; k <= 13; k++) {
+      cyl(THREE, south, 1.735, 1.735, 0.09, silver, x, shaftH * k / 13, 0.18, 32, false);
     }
   }
-  box(THREE, south, 0.92, 7.4, 0.18, greyMosaic, 2.3, street + 3.7, 3.5, false);
-  const fin = box(THREE, south, 3.8, 0.32, 3.05, darkFin, 4.05, h + 0.95, 2.05);
-  fin.rotation.z = -0.42;
-  fin.rotation.x = 0.22;
+  // Continue foundations down to the falling grade on Village Path.
+  panel(16.3, 2.85, 3.05, mats.stoneDark, 4.72, -1.46, -1.62);
+  panel(4.05, 2.85, 1.48, mats.stoneDark, 11.16, -1.45, -1.25);
+  panel(0.58, shaftH, 0.9, mats.white, 6.32, shaftH / 2, 0.63);
+  panel(1.95, 10.2, 0.5, tile, 6.32, 2.7, 1.45);
+  panel(5.4, 0.48, 5.65, dark, 10, 55.3, -0.85).rotation.z = -0.17;
+  panel(6.7, 54, 10.5, mats.whiteConcrete, 8.55, 27, -5.9);
+  panel(5.65, 52.6, 1.8, mats.white, 10.4, 26.3, -1.4);
+  for (let k = 0; k < 13; k++) {
+    panel(3.1, 3.45, 0.12, glass, 11.1, 2.08 + k * 4, -0.43);
+    for (const y of [1.55, 2.65]) panel(3.12, 0.07, 0.15, silver, 11.1, y + k * 4, -0.34);
+  }
+  panel(0.25, 52.5, 0.45, mats.white, 11.8, 26.25, -0.23);
 
-  // Cantilevered south-west block over the G/F entrance: ribbon windows,
-  // triangular edge cutouts, coffered soffit and a slender corner column.
-  box(THREE, south, 6.15, h - cantBottom - 0.15, cantDepth, mats.white, -2.85, (h + cantBottom) / 2, cantZ);
-  box(THREE, south, 0.28, h - cantBottom - 0.15, cantDepth, mats.whiteConcrete, -5.85, (h + cantBottom) / 2, cantZ);
-  for (let y = cantBottom + 0.95; y < h - 0.85; y += 2.15) {
-    box(THREE, south, 5.55, 1.18, 0.12, mats.tealGlass, -2.85, y, cantZ + cantDepth / 2 + 0.04, false);
-    box(THREE, south, 5.75, 0.16, 0.24, mats.whiteConcrete, -2.85, y + 0.74, cantZ + cantDepth / 2 + 0.1, false);
+  // Six ribbon bands with diagonal reveals over the entrance. Keep the
+  // overhang genuinely open underneath, including the two circular holes.
+  const bottom = 17.4;
+  panel(11, h - bottom, 5, mats.white, -2.83, (h + bottom) / 2, -1);
+  for (let k = 0; k < 6; k++) {
+    const y = bottom + 2.15 + k * (h - bottom) / 6;
+    panel(7.25, 2.8, 0.12, glass, -4.42, y, 1.57);
+    for (const dy of [-0.58, 0.46]) panel(7.26, 0.06, 0.14, silver, -4.42, y + dy, 1.66);
+    panel(7.65, 0.17, 0.78, dark, -4.42, y - 1.3, 1.89);
+    const opening = mongTriangle(THREE, dark, 2.49, 1.97, 0.12);
+    opening.rotation.x = Math.PI;
+    opening.position.set(-0.27, y + 1.06, 1.6);
+    south.add(opening);
   }
-  // Diagonal concrete cutouts step down the inner edge beside the cylinders.
-  box(THREE, south, 0.36, h - cantBottom - 0.2, 0.42, mats.whiteConcrete, 0.02, (h + cantBottom) / 2, cantZ + cantDepth / 2 - 0.12);
-  for (let y = cantBottom + 0.55; y < h - 0.7; y += 2.15) {
-    const cut = mongTriangle(THREE, mats.white, 1.85, 1.55, 0.34);
-    cut.position.set(-1.55, y, cantZ + cantDepth / 2 + 0.02);
-    south.add(cut);
-    const shadow = mongTriangle(THREE, notch, 1.15, 0.95, 0.1);
-    shadow.position.set(-1.22, y + 0.16, cantZ + cantDepth / 2 + 0.34);
-    south.add(shadow);
-  }
-  // Solid white coffered ceiling under the cantilever. The slab closes
-  // the underside; ribs and recessed panels sit on that face so the
-  // grid reads as coffers rather than an open lattice.
-  const soffitY = cantBottom - 0.2;
-  box(THREE, south, 6.55, 0.58, cantDepth + 0.7, soffit, -2.85, soffitY, cantZ + 0.18);
-  const ribY = soffitY - 0.34;
-  for (let i = 0; i < 6; i++) {
-    box(THREE, south, 0.18, 0.14, cantDepth + 0.5, mats.white, -5.4 + i * 1.02, ribY, cantZ + 0.16, false);
-  }
-  for (let j = 0; j < 5; j++) {
-    box(THREE, south, 6.3, 0.14, 0.18, mats.white, -2.85, ribY, 0.38 + j * 0.9, false);
-  }
-  for (let i = 0; i < 5; i++) {
-    for (let j = 0; j < 4; j++) {
-      box(THREE, south, 0.82, 0.08, 0.7, coffer,
-        -4.9 + i * 1.02, ribY + 0.08, 0.72 + j * 0.9, false);
-    }
-  }
-  cyl(THREE, south, 0.18, 0.2, cantBottom - street, mats.white, -5.55, (cantBottom + street) / 2, cantZ + cantDepth / 2 - 0.15, 14);
-
-  // East of the cylinders, keep the south tower face glazed rather than blank.
-  for (let k = 0; k < 10; k++) {
-    const y = street + 1.3 + k * 2.2;
-    if (y > h - 0.8) break;
-    box(THREE, south, 2.35, 1.15, 0.1, mats.tealGlass, 5.55, y, 0.22, false);
-    box(THREE, south, 2.5, 0.12, 0.18, mats.whiteConcrete, 5.55, y + 0.7, 0.28, false);
-  }
-
-  // Lower southwest screen with two stacked circular portholes.
-  // Stand the wall in front of the cantilever so both circles stay
-  // clear of the soffit and of the Central Avenue verge.
-  const screenBase = street + 0.55;
-  box(THREE, south, 5.15, 0.55, 1.45, mats.whiteConcrete, -5.2, street + 0.28, 4.15, false);
+  panel(11.3, 0.6, 5.15, mats.white, -2.85, bottom, -0.96);
+  for (let i = 0; i < 6; i++) panel(0.22, 0.45, 4.75, mats.white, -8 + i * 2.06, 16.9, -0.83);
+  for (let j = 0; j < 3; j++) panel(11, 0.45, 0.22, mats.white, -2.85, 16.9, 1.42 - j * 2);
+  panel(4.68, 8.9, 0.22, glass, -5.74, 4.4, -2.35);
+  panel(4.55, 1.7, 3.5, mats.stone, -5.74, -0.86, -0.26);
+  panel(0.75, bottom, 0.75, mats.white, -7.75, bottom / 2, 0.7);
   const screen = mongPortholeScreen(THREE, mats.white);
-  screen.position.set(-5.2, screenBase, 3.72);
+  screen.scale.set(0.92, 1.42, 0.76);
+  screen.position.set(-5.74, -0.03, 0.78);
   south.add(screen);
-  box(THREE, south, 4.7, 6.15, 0.08, recess, -5.2, screenBase + 3.15, 3.68, false);
-  box(THREE, south, 5.05, 0.28, 1.12, mats.white, -5.2, screenBase + 6.42, 4.18, false);
-  box(THREE, south, 0.42, 6.85, 1.55, mats.white, -7.45, street + 3.5, 3.55);
-  box(THREE, south, 5.05, 0.18, 1.15, mats.white, -5.2, screenBase + 0.08, 4.18, false);
-
-  // Recessed grey-tiled G/F entrance between the screen and cylinders.
-  box(THREE, south, 3.45, 3.7, 1.35, recess, -1.05, street + 1.85, 2.15);
-  box(THREE, south, 2.6, 2.4, 0.1, mats.glassDeep, -1.05, street + 1.32, 2.82, false);
-  box(THREE, south, 0.08, 2.4, 0.12, mats.white, -1.05, street + 1.32, 2.88, false);
-  const sign = addMesh(south, new THREE.Mesh(new THREE.PlaneGeometry(4.55, 1.05),
-    mat(THREE, 0xffffff, { map: mongSignTexture(THREE) })), false);
-  sign.position.set(-1.45, street + 3.62, 3.18);
-  box(THREE, south, 3.85, 0.18, 1.5, greyMosaic, -1.05, street + 3.78, 2.35, false);
-
-  // Keep the steps and planters on the building side of Central Avenue.
-  for (let i = 0; i < 4; i++) {
-    box(THREE, south, 3.5, 0.12, 0.36, mats.stone, -1.05, street + 0.1 + i * 0.1, 2.95 + i * 0.26);
-  }
-  box(THREE, south, 1.15, 0.08, 1.05, mats.stone, 1.15, street + 0.08, 3.05, false);
-  for (const x of [-3.55, 1.85]) {
-    box(THREE, south, 1.25, 0.36, 0.48, hedge, x, street + 0.28, 3.22, false);
-    box(THREE, south, 1.35, 0.14, 0.56, mats.stone, x, street + 0.1, 3.22, false);
-  }
-
-  // East bay beside the cylinders, with a vertical glass atrium slot.
-  box(THREE, south, 1.85, h - street - 1.1, 0.28, mats.white, 5.45, (h + street) / 2, 0.72);
-  box(THREE, south, 1.22, h - street - 1.7, 0.12, mats.tealGlass, 5.45, (h + street) / 2, 0.9, false);
-  box(THREE, south, 2.45, 7.1, 0.32, mats.white, 6.75, street + 3.55, 0.55);
-  box(THREE, south, 1.75, 6.15, 0.12, mats.tealGlass, 6.75, street + 3.4, 0.76, false);
+  panel(0.55, 9, 3.9, mats.white, -7.76, 4.5, -0.9);
+  panel(6.85, 17, 3.3, tile, -0.28, 8.5, -1.75);
+  panel(2.4, 11, 0.34, tile, -2.14, 11.52, 0.02);
+  mongDoors(THREE, south, mats, sign, 3.82);
 }
 
-function addMongNorthEntrance(THREE, hall, mats, getGroundY) {
-  const north = mongNorthFrame(THREE, hall);
-  const yellow = mat(THREE, 0xe2d878, {
-    roughness: 0.6, map: mongMosaicTexture(THREE),
-  });
-  yellow.map.repeat.set(2.6, 4.4);
-  const pale = mat(THREE, 0xd8d48c, { roughness: 0.52 });
-  const brick = mat(THREE, 0x4a4c4e, { roughness: 0.84 });
-  const canopy = mat(THREE, 0x9a9b98, { roughness: 0.6, side: THREE.DoubleSide });
-  const tile = mat(THREE, 0xe8e4dc, { roughness: 0.56 });
-  const brickPave = mat(THREE, 0x9a5348, { roughness: 0.86 });
-  const stone = mat(THREE, 0xcfc8ba, { roughness: 0.78 });
-
-  // New Asia Circle sits above the north wall. Lift the 7/F landing,
-  // curtain wall and canopy onto a terrace that meets the circle approach.
-  const roadY = getGroundY(
-    hall.position.x + north.position.x,
-    hall.position.z + north.position.z - 4.4,
-  );
-  const deck = Math.max(0.4, Math.min(2.6, roadY - hall.position.y + 0.48));
-
-  box(THREE, north, 11.4, deck + 0.08, 1.85, stone, 0.2, (deck + 0.08) / 2, 0.55);
-
-  // Tall teal curtain wall with white grid mullions and twin pale shafts.
-  box(THREE, north, 7.5, 6.7, 0.16, mats.tealGlass, 0.1, deck + 3.4, 0.22, false);
-  for (let i = 0; i <= 6; i++) {
-    box(THREE, north, 0.09, 6.7, 0.1, mats.white, -3.5 + i * 1.2, deck + 3.4, 0.32, false);
+function addMongNorthEntrance(THREE, hall, mats, yellow, sign) {
+  // The upper New Asia Circle doors are only a few metres below the
+  // parapet. The curved canopy peaks about 140 mPD in the 7-NE-17C DSM.
+  const north = mongFrame(THREE, hall, 475.5, 1640.8, 134.6, Math.PI + Math.atan(1 / 6));
+  const tile = mat(THREE, 0xe8e4dc);
+  const brick = mat(THREE, 0x4a4c4e);
+  const canopy = mat(THREE, 0x9a9b98, { side: THREE.DoubleSide });
+  box(THREE, north, 10.1, 2.45, 3.8, mats.stone, 0, -1.24, -1.36);
+  box(THREE, north, 10.1, 4.85, 3.55, mats.whiteConcrete, 0, 2.3, -2.16);
+  box(THREE, north, 7.4, 4.36, 0.24, mats.tealGlass, 0, 2.2, -0.29);
+  for (const x of [-3.6, -2.56, -1.52, 1.52, 2.56, 3.6]) {
+    box(THREE, north, 0.085, 4.35, 0.16, tile, x, 2.2, -0.1);
   }
-  for (let k = 0; k <= 5; k++) {
-    box(THREE, north, 7.5, 0.09, 0.1, mats.white, 0.1, deck + 0.18 + k * 1.28, 0.32, false);
+  for (const y of [0.15, 1.4, 2.73, 4.08]) {
+    box(THREE, north, 7.35, 0.085, 0.16, tile, 0, y, -0.1);
   }
-  box(THREE, north, 2.15, 2.85, 0.12, mats.glassDeep, 0.1, deck + 1.48, 0.4, false);
-  box(THREE, north, 0.08, 2.85, 0.14, mats.white, 0.1, deck + 1.48, 0.48, false);
-  box(THREE, north, 2.35, 0.1, 0.14, mats.white, 0.1, deck + 2.92, 0.48, false);
-  for (const x of [-1.6, 1.8]) {
-    cyl(THREE, north, 0.17, 0.17, 6.55, pale, x, deck + 3.32, 0.48, 14);
+  mongDoors(THREE, north, mats, sign, 3);
+  for (const x of [-2.08, 2.08]) {
+    cyl(THREE, north, 0.17, 0.17, 4.74, mats.cream, x, 2.37, 0.28, 14);
   }
+  box(THREE, north, 1.38, 4.52, 1.16, yellow, -4.33, 2.26, -0.1);
+  box(THREE, north, 1.38, 4.52, 1.16, brick, 4.33, 2.26, -0.1);
+  const arch = mongCurvedCanopy(THREE, canopy);
+  arch.position.set(0, 4.65, -0.9);
+  north.add(arch);
+}
 
-  const canopyMesh = mongCurvedCanopy(THREE, canopy);
-  canopyMesh.position.set(0.1, deck + 6.82, -0.18);
-  north.add(canopyMesh);
-
-  box(THREE, north, 1.7, 6.55, 0.78, yellow, -4.45, deck + 3.28, 0.62);
-  box(THREE, north, 0.08, 0.08, 1.85, mats.trim, -3.55, deck + 1.12, 1.42, false);
-  box(THREE, north, 0.06, 0.9, 0.06, mats.trim, -3.55, deck + 0.7, 2.15, false);
-  box(THREE, north, 0.95, 6.6, 0.78, brick, 4.45, deck + 3.3, 0.5);
-  // White tiled portal frame on the east side of the north entrance.
-  box(THREE, north, 0.38, 6.35, 0.55, tile, 5.05, deck + 3.18, 0.72);
-  box(THREE, north, 0.38, 6.35, 0.55, tile, 6.65, deck + 3.18, 0.72);
-  box(THREE, north, 1.95, 0.4, 0.55, tile, 5.85, deck + 6.28, 0.72);
-  box(THREE, north, 1.2, 5.7, 0.1, mats.tealGlass, 5.85, deck + 3.05, 0.52, false);
-
-  // Terrace stays between the 7/F doors and the New Asia Circle carriageway.
-  box(THREE, north, 10.8, 0.28, 2.35, stone, 0.15, deck + 0.16, 1.28);
-  box(THREE, north, 6.6, 0.1, 1.7, brickPave, 1.55, deck + 0.34, 1.32, false);
-  box(THREE, north, 3.5, 0.1, 1.55, stone, -2.55, deck + 0.34, 1.28, false);
-  for (let i = 0; i < 3; i++) {
-    box(THREE, north, 4.4, 0.12, 0.34, stone, -1.35, deck + 0.28 + i * 0.08, 2.42 + i * 0.28);
+function addMongWestEntrance(THREE, hall, mats, sign) {
+  const porch = mongFrame(THREE, hall, 469.5, 1687.375, 118, -Math.atan(4));
+  // Keep node 4254 just outside the handles, with a level threshold.
+  porch.translateZ(-0.45 * SCALE);
+  box(THREE, porch, 4.1, 0.18, 0.49, mats.stone, 0, -0.09, 0.205);
+  // The bridge spans a cut almost six metres deep at the threshold.
+  box(THREE, porch, 7.5, 9, 2.22, mats.stone, 0, -4.52, -1.12);
+  box(THREE, porch, 7.5, 4.3, 2.35, mats.cream, 0, 2.05, -1.31);
+  box(THREE, porch, 7, 0.92, 0.13, mats.tealGlass, 0, 3.85, -0.07, false);
+  box(THREE, porch, 7.8, 0.32, 3.6, mats.whiteConcrete, 0, 3.5, 0.45);
+  for (const x of [-3.33, 3.33]) {
+    box(THREE, porch, 0.3, 12.4, 0.3, mats.trim, x, -2.82, 1.92);
   }
-  box(THREE, north, 1.55, 0.1, 1.45, stone, 2.45, deck + 0.32, 2.55, false);
-  box(THREE, north, 10.2, 0.12, 0.55, stone, 0.15, deck + 0.42, 3.35, false);
-  for (const x of [-4.85, 5.25]) {
-    box(THREE, north, 0.16, 0.78, 0.16, mats.white, x, deck + 0.62, 2.15, false);
-  }
+  mongDoors(THREE, porch, mats, sign, 3.54);
 }
 
 function buildMongManWai(THREE, mats, getGroundY) {
+  // CEDD 0.5 m surface sheets 7-NE-17C / 7-NE-22A put the principal roof
+  // near 138.2 mPD. Count the exposed storeys *from Central Avenue*. The
+  // New Asia Circle door is ~40 m higher, almost at roof level.
   const site = MONG_MAN_WAI;
-  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.white, (face, span, h, i) => {
-    const south = face.position.z > 14;
-    const north = face.position.z < -14;
-    if (south) return;
-    const entrance = i === site.front;
-    const glass = i === site.side || i === 5 ? mats.glassDeep : mats.tealGlass;
-    const width = span - 0.28;
-    const bays = Math.max(1, Math.round(width / 2.4));
-    const pitch = (h - 0.23) / site.floors;
-    // The 7/F New Asia Circle entrance occupies the lower north band.
-    const first = north ? 3 : 0;
-    for (let k = first; k < site.floors; k++) {
-      const y = k * pitch;
-      box(THREE, face, width, 1.18, 0.08, glass, 0, y + pitch / 2, 0.05, false);
-      box(THREE, face, span, 0.16, 0.28, mats.whiteConcrete, 0, y + pitch - 0.3, 0.13);
+  const r = site.roofSurvey;
+  // The survey includes the drums and upper lobby in the silhouette.
+  // Stop the coping behind these projections to avoid a horizontal slice
+  // through the taller cylinders and the glass above the north doors.
+  const coping = [
+    ...r.slice(0, 2), [480, 1640.8], ...r.slice(3, 5), [477, 1641.2],
+    ...r.slice(6, 19), ...r.slice(31),
+  ];
+  // Set the body further back behind the open porch and overhang.
+  const ring = [
+    ...r.slice(0, 4), [479, 1645], [478, 1641.85], [465, 1644.5],
+    ...r.slice(7, 13), [477.5, 1711.7], [482.5, 1711.3], [495, 1710],
+    ...r.slice(34),
+  ];
+  const inset = { ...site, roofSurvey: coping, footingSurvey: ring,
+    setback: { ring, bottom: 0, top: site.h * SCALE - 0.22 } };
+  const hall = buildHillsideHall(THREE, mats, getGroundY, inset, mats.white, (face, span, h, i) => {
+    if (i < 7 || (i >= 12 && i < coping.length - 4)) return;
+    const pitch = (h - 0.22) / site.floors;
+    const bays = Math.max(1, Math.round(span / 2.4));
+    const glass = i === site.side ? mats.glassDeep : mats.tealGlass;
+    const [e, s] = coping[i];
+    const [endE, endS] = coping[(i + 1) % coping.length];
+    const base = (site.baseM - DATUM_M) * SCALE;
+    const heights = Array.from({ length: bays }, (_, j) => {
+      const f = (j + 0.5) / bays;
+      return getGroundY(...surveyToScene(e + (endE - e) * f, s + (endS - s) * f)) - base;
+    });
+    // Trim the bands to the exposed part of the slope. Omit buried
+    // windows instead of placing a blank foundation across the valley.
+    for (let k = 0; k < site.floors; k++) {
+      const y = (k + 0.5) * pitch;
+      const first = heights.findIndex(v => v < y + 0.59);
+      if (first < 0) continue;
+      const last = heights.findLastIndex(v => v < y + 0.59);
+      const width = (last - first + 1) * span / bays;
+      const x = (last + first + 1 - bays) * span / (2 * bays);
+      box(THREE, face, width - 0.18, 1.22, 0.08, glass, x, y, 0.05, false);
+      box(THREE, face, width, 0.12, 0.21, mats.whiteConcrete, x, y - 0.66, 0.1);
     }
-    for (let k = 0; k <= bays; k++) {
-      const x = (width - 0.22) * (k / bays - 0.5);
-      box(THREE, face, 0.22, h - 0.26, 0.33, mats.whiteConcrete, x, (h - 0.26) / 2, 0.16);
-    }
-    if (!entrance) return;
-    // Harbour Dispatch places the porch on the long west elevation.
-    box(THREE, face, 11, 4.3, 0.55, mats.cream, 0, 2.15, 0.28);
-    box(THREE, face, 8.8, 1.79, 0.1, mats.tealGlass, 0, 3.16, 0.59);
-    box(THREE, face, 6.86, 2.04, 0.12, mats.glassDeep, 0, 1.04, 0.59);
-    box(THREE, face, 7.16, 0.23, 2.16, mats.whiteConcrete, 0, 2.18, 1.09);
-    for (const x of [-3.26, 3.26]) {
-      box(THREE, face, 0.31, 2.11, 0.31, mats.trim, x, 1.05, 1.85);
+    for (let j = 0; j <= bays; j++) {
+      const start = Math.max(0, Math.min(heights[Math.max(j - 1, 0)], heights[Math.min(j, bays - 1)]) - pitch);
+      if (start >= h - 0.26) continue;
+      box(THREE, face, 0.18, h - 0.26 - start, 0.28, mats.whiteConcrete,
+        (span - 0.18) * (j / bays - 0.5), (h - 0.26 + start) / 2, 0.12);
     }
   });
 
-  // The south end drops nearly 16 scene units. Continue the concrete
-  // piers down the retaining wall and vent the exposed service levels.
-  // Keep the Central Avenue landmark facade clear of the service grid.
-  const { local, ground } = hall.userData;
-  for (let i = 0; i < local.length; i++) {
-    const [x, z] = local[i];
-    const [u, v] = local[(i + 1) % local.length];
-    const span = Math.hypot(x - u, z - v);
-    const frame = new THREE.Group();
-    frame.position.set((x + u) / 2, 0, (z + v) / 2);
-    frame.rotation.y = Math.atan2(z - v, u - x);
-    const drop = ground.maxY - ground.minY + 0.65;
-    hall.add(frame);
-    const south = frame.position.z > 14;
-    if (!south && span < 2.2 && i >= 13 && i < 44) {
-      const pitch = (site.h * SCALE - 0.23) / site.floors;
-      for (let k = 0; k < site.floors; k++) {
-        const y = k * pitch;
-        box(THREE, frame, span - 0.11, 1.18, 0.08, mats.tealGlass, 0, y + pitch / 2, 0.05, false);
-        box(THREE, frame, span, 0.16, 0.22, mats.whiteConcrete, 0, y + pitch - 0.3, 0.1, false);
-      }
-    }
-    if (south) continue;
-    const count = Math.max(1, Math.round(span / 2.4));
-    const pitch = span / count;
-    for (let k = 0; k < count; k++) {
-      const t = (k + 0.5) / count;
-      const grade = getGroundY(hall.position.x + x + t * (u - x), hall.position.z + z + t * (v - z));
-      if (grade > ground.maxY - 0.15) continue;
-      const offset = (t - 0.5) * span;
-      box(THREE, frame, 0.14, drop, 0.22, mats.limestoneLite, offset - pitch / 2, -drop / 2, 0.09);
-      for (let y = -1; y > grade - ground.maxY + 0.4; y -= 3.2) {
-        box(THREE, frame, pitch - 0.2, 0.62, 0.11, mats.concreteDark, offset, y, 0.08, false);
-        box(THREE, frame, pitch, 0.13, 0.2, mats.stone, offset, y + 0.42, 0.1);
-      }
-    }
+  // The small segments of the rounded east return form one continuous
+  // wall facing Village Path.
+  const east = mongFrame(THREE, hall, 500, 1701, site.baseM, Math.PI / 2);
+  for (let k = 2; k < site.floors; k++) {
+    const y = 2 + k * (site.h - 0.4) / site.floors;
+    box(THREE, east, 13.56, 2.24, 0.14, mats.tealGlass, 0, y, 0.08, false);
+    box(THREE, east, 13.85, 0.23, 0.4, mats.whiteConcrete, 0, y - 1.26, 0.16);
+  }
+  for (const x of [-6.85, -3.43, 0, 3.43, 6.85]) {
+    box(THREE, east, 0.32, site.h - 8.32, 0.45, mats.whiteConcrete, x, site.h / 2 + 3.84, 0.21);
   }
 
+  // Stepped plant rooms follow the raised strips west of the 138 m roof.
   const roof = hall.getObjectByName(site.id + '-roof');
-  if (roof) roof.material = mat(THREE, 0x8b4a3c, { roughness: 0.84 });
-  const penthouse = roofFrame(THREE, hall, site, 484, 1676, 11);
-  const yellow = mat(THREE, 0xe2d878, { roughness: 0.58, map: mongMosaicTexture(THREE) });
-  box(THREE, penthouse, 4.4, 1.55, 3.2, mats.whiteConcrete, 0, 0.78, 0);
-  box(THREE, penthouse, 4.7, 0.14, 3.45, mats.white, 0, 1.62, 0);
-  box(THREE, penthouse, 1.15, 1.35, 0.12, yellow, -1.35, 0.78, 1.62, false);
-  box(THREE, penthouse, 1.15, 1.35, 0.12, yellow, 1.35, 0.78, 1.62, false);
-
-  addMongSouthLandmark(THREE, hall, mats, getGroundY);
-  addMongNorthEntrance(THREE, hall, mats, getGroundY);
+  roof.material = mat(THREE, 0xac7360, { roughness: 0.84 });
+  for (const [e, s, w, length, height] of [
+    [473.3, 1658, 9.7, 31, 1.9], [482.8, 1686, 13.5, 28.5, 3.25],
+    [485.1, 1708.1, 9, 5.7, 3.5], [494.4, 1699.5, 5, 9.3, 6.8],
+  ]) {
+    const frame = mongFrame(THREE, hall, e, s, site.baseM + site.h, Math.atan(0.25));
+    box(THREE, frame, w, height, length, mats.whiteConcrete, 0, height / 2, 0);
+    box(THREE, frame, w + 0.18, 0.17, length + 0.18, mats.roof, 0, height, 0);
+    for (const dx of [-0.28, 0, 0.28]) {
+      box(THREE, frame, w * 0.2, 0.9, 0.11, mats.trim, dx * w, height / 2, length / 2);
+    }
+  }
+  const yellow = mat(THREE, 0xffffff, { roughness: 0.62, map: mongMosaicTexture(THREE) });
+  yellow.map.repeat.set(5, 16);
+  const sign = mat(THREE, 0xffffff, { map: mongSignTexture(THREE) });
+  addMongSouthLandmark(THREE, hall, mats, yellow, sign);
+  addMongNorthEntrance(THREE, hall, mats, yellow, sign);
+  addMongWestEntrance(THREE, hall, mats, sign);
   return hall;
 }
 

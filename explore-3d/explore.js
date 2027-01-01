@@ -476,7 +476,16 @@ const CAMPUS_WAYPOINTS = [
     help: 'Look across the reflecting pool towards Tolo Harbour.',
     scene: 'route', t: .7, campus: true, scenic: true,
     // Stay west of Chih Hsing Hall. Its north wing rises above the pool.
-    orbit: { pos: [-43.45,HARMONY_Y+10.85,-496.7], look: [-41.5,HARMONY_Y+.05,-506.6], fov: 45 },
+    orbit: { pos: [-43.45,HARMONY_Y+12.6,-496.7], look: [-41,HARMONY_Y+.05,-506.6], fov: 47 },
+  },
+  {
+    id: 'mong-man-wai',
+    kicker: 'Campus',
+    title: 'Mong Man Wai Building',
+    help: 'Approach the yellow towers from Central Avenue.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-58.8,75,-354.5], look: [-81,60,-402], fov: 51 },
+    walk: { pos: [-81.015,45.64,-392.365], look: [-82.5,47.42,-398], fov: 68, onDeck: true },
   },
   {
     id: 'central-avenue',
@@ -808,8 +817,12 @@ const [poolStairX,poolStairZ] = surveyToScene(127.48,1872);
 const [museumX,museumZ] = surveyToScene(190,1814);
 const [engineeringX,engineeringZ] = surveyToScene(298,1807);
 const [clinicX,clinicZ] = surveyToScene(594.2,1744.6);
+const [harmonyX,harmonyZ] = surveyToScene(562,1517);
+const [mongX,mongZ] = surveyToScene(482,1676);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
+    Math.max(Math.abs(x-harmonyX)-11, Math.abs(z-harmonyZ)-9),
+    Math.max(Math.abs(x-mongX)-17, Math.abs(z-mongZ)-31),
     // Match the handrails on both sides of University Avenue. Blend
     // back to the indoor camera before the Ho Sin-Hang passage.
     Math.max(Math.abs(x-museumX)-16, Math.abs(z-museumZ)-14),
@@ -1450,7 +1463,7 @@ function campusJumpId(id) {
     kao: 'science-eng',
     rrs: 'science-eng',
     'lady-shaw': 'science-eng',
-    mmw: 'science-eng',
+    mmw: 'mong-man-wai',
     harmony: 'harmony',
     'new-asia-water-tower': 'new-asia',
     'united-water-tower': 'united-road',
@@ -1691,7 +1704,8 @@ function focusBuilding(place, query) {
   // Reuse the landmark camera and walking preset while keeping the
   // directory's photo, name and directions on the same selection.
   const landmarkView = place.landmark === 'harmony' || place.landmark === 'na-clock';
-  jumpTo(landmarkView ? place.landmark : 'cuhk-overview', { instant: true });
+  const destination = place.landmark === 'mmw' ? 'mong-man-wai' : landmarkView ? place.landmark : 'cuhk-overview';
+  jumpTo(destination, { instant: true });
   if (!state.labelsOn) els.labelsBtn.click();
   let btn = buildingButtons.get(place);
   if (place.parkingId) {
@@ -1718,7 +1732,11 @@ function focusBuilding(place, query) {
   const [x, y, z] = btn.dataset.pos.split(',').map(Number);
   const distance = place.parkingId ? 53 : runtime.camera.aspect < 1 ? 74 : 56;
   const look = [x, Math.min(y, 90), z];
-  if (landmarkView) {
+  if (place.landmark === 'mmw') {
+    const view = waypointById(destination).orbit;
+    setCameraPose({ ...view, look: [view.look[0]-5, view.look[1], view.look[2]],
+      portrait: { pos: [-61,78,-359], look: [-83,53,-414], fov: 62 } });
+  } else if (landmarkView) {
     // Frame the selected roof pin above the photo card. The scenic
     // presets can use a closer crop without the card on screen.
     const clock = place.landmark === 'na-clock';
@@ -2018,11 +2036,22 @@ function updateLabels() {
   // on the walls across the square. Restore the longer range on zoom-out.
   const labelRange = camera.position.x <= EXTENT.maxX ? Infinity
     : state.mode === 'walk' ? 85 : Math.max(110, camera.position.distanceTo(controls.target)*2);
+  // On these close views the hill projects labels from other colleges
+  // onto the towers or the canopy. Release the filter on pan or zoom out.
+  const focus = state.mode === 'orbit' &&
+    (state.waypointId === 'mong-man-wai' || state.waypointId === 'harmony')
+    && waypointById(state.waypointId).orbit;
+  const close = focus && camera.position.distanceTo(controls.target) < (state.waypointId === 'harmony' ? 31 : 82)
+    && Math.hypot(controls.target.x-focus.look[0],controls.target.z-focus.look[2]) < 9;
   const candidates = [];
   mapLabels.forEach(({ btn, pos, tier }) => {
     const selected = btn === selectedBuilding || btn === focusedAreaLabel
       || (btn.dataset.harbour && state.mode === 'orbit' && state.waypointId === btn.dataset.id);
     const hide = () => { if (!btn.hidden) fadeLabel(btn, 0, dt); };
+    if (close && !selected && btn.dataset.id !== state.waypointId) {
+      hide();
+      return;
+    }
     if (btn.dataset.scene !== state.sceneKey) {
       hide();
       return;
@@ -2218,8 +2247,8 @@ function jumpTo(id, { instant = false } = {}) {
   if (start && wp.id==='penfold-tunnel') start.pitch=-.27;
   const spec = start ? harbourPose(start) : useWalk ? wp.walk : (wp.orbit || wp.walk);
   const pose = { ...poseFromSpec(spec, wp.t, wp.scene) };
-  // Authored orbit coordinates identify exterior views. Time-based indoor
-  // cameras and all walking/guide poses retain their original projection.
+  // Include the canopy edge in the narrower upright field of view.
+  if (useWalk && wp.id === 'harmony' && runtime.camera.aspect < 1) pose.fov = 73;
   if (!useWalk && wp.orbit?.pos) {
     pose.fov = pose.fov || wp.orbit.fov || 50;
     pose.portrait = {
@@ -2230,6 +2259,9 @@ function jumpTo(id, { instant = false } = {}) {
     if (wp.id === 'interchange') {
       pose.fitWidth = 62;
       pose.portrait = { pos: [10, 74, 43], look: [10, 0, 22], fov: 68 };
+    } else if (wp.id === 'harmony') {
+      pose.fitWidth = 10.5;
+      pose.portrait = { pos: [-44.85,HARMONY_Y+16,-494.5], look: [-40.9,HARMONY_Y,-506.5], fov: 55 };
     } else if (wp.id === 'health-centre') {
       pose.fitWidth = 39;
     } else if (wp.id === 'clinic-steps') {
@@ -2326,6 +2358,18 @@ function startOutsideBuilding([from, to, fraction]) {
   else jumpTo('station', { instant: true });
 }
 
+function selectedWalk() {
+  // Keep the harbour vista and face each of the hillside entrances.
+  // The default directory bearing faces out along the nearest road.
+  if (state.waypointId === 'harmony') return null;
+  if (selectedBuilding.dataset.placeId === 'place-39') {
+    if (placeCard.entrance === 'place-39-south') return null; // Central Avenue preset
+    if (placeCard.entrance === 'place-39-north') return [[474.5,1634],[475.32,1639.6],0];
+    return [[465.6,1688.35],[469.5,1687.375],.12];
+  }
+  return walkingStart(selectedBuilding.dataset.placeId, placeCard.entrance);
+}
+
 // Save the actual view, including manual panning and zoom, for Back to map.
 let returnView;
 function setMode(mode, picked) {
@@ -2336,8 +2380,7 @@ function setMode(mode, picked) {
     returnView = previous === 'orbit' && !state.shuttleOn && !isInteriorView()
       ? { id: state.waypointId, frame: captureCameraFrame() } : null;
   }
-  const start = picked || (mode === 'walk' && selectedBuilding
-    && walkingStart(selectedBuilding.dataset.placeId, placeCard.entrance));
+  const start = picked || (mode === 'walk' && selectedBuilding && selectedWalk());
   clearBuilding();
   if (state.shuttleOn && mode !== 'orbit') setShuttle(false);
   if (state.mode === 'guide') {
@@ -3137,7 +3180,9 @@ async function readMap(path) {
 
 async function boot() {
   await loading(2, 'Reading campus data');
-  const viewId = new URLSearchParams(location.search).get('view');
+  const requestedView = new URLSearchParams(location.search).get('view');
+  const viewId = requestedView === 'mmw' ? 'mong-man-wai' :
+    requestedView === 'pavilion-of-harmony' ? 'harmony' : requestedView;
   const harbourFirst = needsHarbourView(viewId);
   const [foot, campusData, osmRoads, routesData, coastData, earlyCoast] = await Promise.all([
     readMap('./scene/lae-cyt-footprint.json'), readMap('./data/cuhk-campus.json'),
@@ -3352,11 +3397,11 @@ async function boot() {
     roofs[0].campusRooftops(campusRoot, rows, surveyToScene, .55);
   }
   indexLandings(naUc, surfaces);
-  // Look past the glass canopy and banyan from the south lip of the pool.
-  const [px,pz] = surveyToScene(555.7,1522.6);
-  const eye = HARMONY_Y + EYE;
+  // Look out from under the glass canopy, with the banyan on the right.
+  const [px,pz] = surveyToScene(552.75,1518.5);
+  const eye = HARMONY_Y + walkEye(px,pz);
   waypointById('harmony').walk = {
-    pos: [px,eye,pz], look: [px + 5.25,eye - 1,pz - 6.04], fov: 56, onDeck: true,
+    pos: [px,eye,pz], look: [px + 8.4,eye - .67,pz - 5.43], fov: 62, onDeck: true,
   };
   indexLandings(shawWest, surfaces);
   if (!district) {

@@ -1,15 +1,15 @@
 // Staff Student Centre south stair from New Asia Circle. Horizontal control
-// follows LandsD 150001074 and 150001376. At the foot the network passes
-// below the rendered road. Fit the rises to the pavement and the door.
+// follows LandsD 150001074 and 150001376. Use the 134 mPD road bench from
+// 7NE17C at the foot and keep the 139.92 mPD door landing level.
 // Width, riser counts and rail dimensions are estimates under the canopy.
 import { SCALE, surveyToScene } from './survey-building.js';
 
 // East, south, mPD, number of risers since the preceding point. Keep the
 // tightest turn on a level landing, and widen the apron at the entrance.
 const stations = [
-  [478.78,1626.34,135.25], [478.74,1625.95,135.42], [478.65,1624.96,135.51],
-  [479.58,1622.36,136.84,8], [479.84,1621.63,136.84], [479.28,1621.11,136.84],
-  [477.52,1619.48,137.59,5], [476.73,1618.33,137.92,2],
+  [478.78,1626.34,134.07], [478.74,1625.95,134.12], [478.65,1624.96,134.20],
+  [479.58,1622.36,135.99,11], [479.84,1621.63,135.99], [479.28,1621.11,135.99],
+  [477.52,1619.48,137.36,8], [476.73,1618.33,137.92,4],
   [476.73,1617.77,137.92], [476.72,1615.52,138.92,6], [476.71,1614.32,138.92],
   [476.70,1612.07,139.92,6], [476.71,1611.05,139.92], [476.71,1609.03,139.92],
 ];
