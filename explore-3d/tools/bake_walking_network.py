@@ -8,6 +8,7 @@ from collections import defaultdict, deque
 from college_approaches import architecture_doors, extend_graph
 from museum_paths import fit_museum
 from teaching_paths import fit_teaching_paths
+from ying_paths import fit_ying
 import json
 import math
 from pathlib import Path
@@ -154,6 +155,8 @@ def attach(positions, graph):
                     'place-New Asia Amphitheatre': [382, 1574],
                     'place-Pavilion of Harmony': [564, 1518]})
     targets.update({s['id']: s['survey'] for s in stops if s['kind'] == 'shuttle'})
+    # Keep YIA boarding access on the pavement beside the new bus centreline.
+    targets['bus-yiap'] = [645.28, 2132.03]
     # Stop outside the private High View Road driveway. Reach the WYS
     # wings from Residence Lane 1 rather than crossing the hillside.
     targets.update({'place-113': [-249.4, 1895.3], 'place-165': [-215, 1472],
@@ -946,6 +949,7 @@ def bake(path):
     fit_lake(result)
     fit_chung_chi_court(result)
     fit_teaching_paths(result)
+    fit_ying(result)
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 

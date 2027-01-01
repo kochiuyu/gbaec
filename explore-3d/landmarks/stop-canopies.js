@@ -32,8 +32,6 @@ const yasumoto = [
   [647.3,2111.2, 646.3,2107.5, 639,2120.5],
   [652,2109.7, 651,2106.2, 642,2123],
   [654.7,2108.8, 653.7,2105.5, 645,2125.6],
-  [658.3,2107.4, 657.3,2104.7, 648,2128],
-  [662,2105.8, 661,2103.6, 651,2130.5],
 ];
 
 export function addStopCanopies(THREE, root, surfaces) {
@@ -74,6 +72,7 @@ export function addStopCanopies(THREE, root, surfaces) {
       const front = point(e,s), rear = point(u,v);
       const edge = r === undefined ? front : point(r,t);
       if (raised) front.y = rear.y = edge.y;
+      if (rows === yasumoto) front.y = rear.y = edge.y = (10.4-12)*.55+.012;
       return {front,rear,edge};
     });
     const level = Math.max(...ribs.flatMap(r => [r.front.y,r.rear.y]));
@@ -136,20 +135,6 @@ export function addStopCanopies(THREE, root, surfaces) {
           quad(walls,end,p.rear,toe(p.rear),toe(end));
           floor.push(p.edge,p.rear,end);
         }
-      }
-    }
-    if (rows === yasumoto) {
-      // Continue the queue paving to the foot of the grand stair and
-      // around the curved glass end. Use the same grade for Ground view.
-      let {edge,front} = ribs.at(-1);
-      for (const [e,s,u,v] of [
-        [654,2133,666,2103],[659,2135,670,2100],
-        [664,2136,675,2100],[670,2133,680,2104],[682,2125,685,2110],
-      ]) {
-        const a = point(e,s), b = point(u,v);
-        quad(floor,edge,a,b,front);
-        edge = a;
-        front = b;
       }
     }
     if (raised) {

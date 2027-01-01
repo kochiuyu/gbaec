@@ -6,6 +6,8 @@ import { lakeHeight, WATER, shore, lakeDistance } from './lake-site.js';
 import { addBridges, stonework } from './lake-bridges.js';
 import { addLionsPavilion, PAVILION_WALLS } from './lake-pavilion.js';
 import { addLakeLawn } from './lake-lawn.js';
+import { addYingCourt } from './ying-court.js';
+import { addYingPlanting } from './ying-planting.js';
 import { lakePlanting } from './lake-trees.js';
 
 function lakeWater(THREE,group,parts,random) {
@@ -152,6 +154,8 @@ export function addLake(THREE,root,getGroundY) {
   addLakeSteps(THREE,parts,walls,ground);
   addLakeLawn(THREE,group,getGroundY);
   lakePlanting(THREE,group,parts,ground,random);
+  addYingCourt(parts,ground);
+  addYingPlanting(THREE,group,parts,ground);
   parts.finish();
   root.add(group);
 }

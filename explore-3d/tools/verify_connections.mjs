@@ -666,6 +666,37 @@ const chungChi = createChungChiAcademicLandmarks(THREE, {
   }
   console.log('PASS Moore and Pommerenke entrance levels, bridge, stairs and plaza');
 }
+// Pond Crescent has two street levels. Count the changes in the actual
+// walk meshes and check that the rest platforms join at the right height.
+{
+  const court=createSurfaces(()=>-Infinity);
+  indexLandings(chungChi,court);
+  const height=(e,s)=>court.height(...surveyToScene(e,s))/.55+12;
+  const point=p=>typeof p==='number'?graph.nodes[p]:p;
+  function climb(route,start,end,count) {
+    let y=height(...point(route[0])),rises=0;
+    assert(Math.abs(y-start)<.03,'Foot of flight '+[route[0],y]);
+    for(let i=1;i<route.length;i++) {
+      const [x,z]=point(route[i-1]),[u,v]=point(route[i]);
+      const n=Math.ceil(Math.hypot(u-x,v-z)*50);
+      for(let j=1;j<=n;j++){
+        const e=x+(u-x)*j/n,s=z+(v-z)*j/n;
+        const h=height(e,s);
+        assert(h-y<.195 && h-y>-.04,'Broken tread at '+[e,s,y,h]);
+        if(h-y>.1) rises++;
+        y=h;
+      }
+    }
+    assert(Math.abs(y-end)<.03,'Top of flight '+[route.at(-1),y]);
+    assert.equal(rises,count);
+  }
+  climb([2592,4569,4568,3758,4567,4566,3757,3756,3755],12.06,25.43,78);
+  climb([2926,4574,4570,4573,4571,4572,2597],10.46,11.64,8);
+  climb([[661.6,2113.7],[662.6,2112.7],[669.9,2105.2],[672.8,2101.6]],10.4,15.32,30);
+  climb([[656,2108.7],[657.2,2108],[668,2101.6],[670.2,2100.8]],10.4,15.32,30);
+  assert(Math.abs(height(...point(4277))-10.4)<.03);
+  console.log('PASS Ying Lin Tang stair landings and both Yasumoto approaches');
+}
 // Fitted entrances and stairs on the two sides of Chung Chi Road.
 {
   const site=createSurfaces(()=>-Infinity);

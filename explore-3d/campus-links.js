@@ -1,3 +1,4 @@
+import { yingStair, rampSteps, roadSection, crescent } from './landmarks/ying-site.js';
 import { teachingLinks } from './landmarks/teaching-walk.js';
 import { lakeStairs as gardenPaths } from './landmarks/lake-steps.js';
 import { lakeWalks as gardenLinks } from './landmarks/lake-bridges.js';
@@ -432,6 +433,15 @@ function hillsideProfiles(surfaces, podiumY) {
       }
       // Keep the through route level across the foot of the porch
       // stairs. Match the existing engineering lobby span at node 579.
+      // The covered walk continues across the cut to Wu Ho Man Yuen.
+      // Meet the west bridge on the hostel level above the lower plaza.
+      if (link.id===1426636969 || link.id===1426728932 || p.node===3736) {
+        p.y=Math.max(p.y,(25.47-12)*scale);
+      }
+      if (link.id===213507293) {
+        const t=p.d/run.at(-1).d;
+        p.y=Math.max(p.y,(12.93+2.79*t-12)*scale);
+      }
       if (p.node === 579) p.y = Math.max(p.y, 27.4);
       if (p.node === 98) p.y = Math.max(p.y, 18.76);
       if (p.node === 4104) p.y = Math.max(p.y, 27.84);
@@ -933,6 +943,8 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   const fittedTeaching = Number.isFinite(surfaces.height(...scene(graph.nodes[4327]),Infinity,'steps'));
   const fittedCourt = Number.isFinite(surfaces.height(...scene(graph.nodes[1516]), Infinity, 'bridge'));
   const courtLinks = new Set([605860399,605860400,230129219,230129224,923320399,445173969,1424818914,1424818915,1561388755,1561388756]);
+  const yingLinks = new Map([yingStair,rampSteps].map(({id,line})=>[id,line.reduce((s,p)=>s+(p[3]||0),0)]));
+  for (const id of ['ying-ramp','ying-lin-court','place-69','place-153',1426728934]) yingLinks.set(id,0);
   const fittedLake = Number.isFinite(surfaces.height(...scene(graph.nodes[809]), Infinity, "bridge"));
   const pondRails = [[], []];
   const stairs = [], bridgesTop = [], littleDeck = [], paths = [], stone = [], metal = [], trim = [], glass = [];
@@ -1014,6 +1026,17 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
       const mall = link.id === 230238510 && profiles.get(1072300308);
       const start = mall ? Math.max(levelAt(link.nodes[0]), mall.run.at(-2).y) : undefined;
       grade(run, bridge, stair, surfaces, link.id, level, start);
+    }
+    if (fittedLake && link.id===1426728929) {
+      for (const p of run) p.y=(25.47-12)*scale;
+    }
+    if (fittedLake && link.id===923320395) {
+      for (const p of run) {
+        const e=636+p.x/scale,s=2529+(p.z-50)/scale;
+        if (e<551 || s<2060) continue;
+        const t=Math.min(1,(e-551)/15);
+        p.y+=((roadSection(e,s,crescent)[1]+.1-12)*scale-p.y)*t;
+      }
     }
     if (library) fitLittleBridge(link.id, run);
     // These trail ends join the stair landings. Fitting the path to the
@@ -1203,19 +1226,20 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     yield;
     if (link === mongStairs || link === stadium) continue;
     const teaching = fittedTeaching && teachingLinks.has(link.id);
-    if (teaching || (fittedCourt && courtLinks.has(link.id))) {
+    const ying = fittedLake && yingLinks.has(link.id);
+    if (ying || teaching || (fittedCourt && courtLinks.has(link.id))) {
       const {id,nodes}=link;
       const length=nodes.slice(1).reduce((total,i,k)=>{
         const [x,z]=graph.nodes[i], [u,v]=graph.nodes[nodes[k]];
         return total+Math.hypot(x-u,z-v);
       },0);
       const span=collegeSpans.has(id);
-      const steps=teaching ? teachingLinks.get(id) : ({923320399:24,1561388755:9,605860399:104,605860400:32})[id]||0;
+      const steps=ying ? yingLinks.get(id) : teaching ? teachingLinks.get(id) : ({923320399:24,1561388755:9,605860399:104,605860400:32})[id]||0;
       if (span) stats.bridges++;
       else if (steps) { stats.stairs++; stats.steps+=steps; }
       else stats.paths++;
       stats.length+=length;
-      stats.features.push([id,steps||nodes.length-1,Math.round(length),teaching?'teaching-courts':span?'moore-court-bridge':'moore-court']);
+      stats.features.push([id,steps||nodes.length-1,Math.round(length),ying?'ying-lin-court':teaching?'teaching-courts':span?'moore-court-bridge':'moore-court']);
       continue;
     }
     if (fittedLake && (gardenLinks.has(link.id) || gardenPaths.some(path=>path.id===link.id))) continue;

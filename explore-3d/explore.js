@@ -43,8 +43,8 @@ import { createShawWestLandmarks, gradeShawHallForecourt } from './landmarks/sha
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=29';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=48';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=30';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=49';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -427,6 +427,15 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route', t: .7, campus: true,
     orbit: surveyPose([509,2121],78,[467,2038],14,51),
     walk: surveyPose([489.7,2044],12.74,[468,2027],14,69),
+  },
+  {
+    id: 'ying-lin',
+    kicker: 'Chung Chi College',
+    title: 'Ying Lin Tang',
+    help: 'Climb the wooded steps from Pond Crescent to Ying Lin Tang or follow the pavement to Yasumoto.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([573,2191],87,[626,2080],18,52),
+    walk: surveyPose([603.1,2079.18],14.02,[615,2079.46],17.7,66),
   },
   {
     id: 'hui-yeung-shing',
@@ -886,6 +895,7 @@ const [clinicX,clinicZ] = surveyToScene(594.2,1744.6);
 const [harmonyX,harmonyZ] = surveyToScene(562,1517);
 const [mongX,mongZ] = surveyToScene(482,1676);
 const [courtX,courtZ] = surveyToScene(469,2041);
+const [yingX,yingZ] = surveyToScene(641,2085);
 const [lakeX,lakeZ] = surveyToScene(514,2178);
 const [villageX,villageZ] = surveyToScene(548,1676);
 const [teachingX,teachingZ] = surveyToScene(299,2223);
@@ -893,6 +903,7 @@ const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
     2*Math.max(teachingX-x-37, x-teachingX-32, Math.abs(z-teachingZ)-44),
     Math.max(Math.abs(x-courtX)-44, Math.abs(z-courtZ)-33),
+    Math.max(Math.abs(x-yingX)-31,Math.abs(z-yingZ)-31),
     // The lake footways, bridge rails and pavilion share the survey scale.
     Math.max(lakeX-x-68,x-lakeX-56,Math.abs(z-lakeZ)-62),
     // Keep a 1.62 m eye through the trees all the way to Grace Tien Hall.
@@ -1562,6 +1573,7 @@ function campusJumpId(id) {
     moore: 'moore',
     'shaw-hall': 'mall',
     sino: 'sino',
+    'ying-lin': 'ying-lin',
     'hui-yeung-shing': 'hui-yeung-shing',
     'ho-sin-hang': 'science-eng',
     'mong-eng': 'science-eng',
@@ -2345,6 +2357,8 @@ function jumpTo(id, { instant = false } = {}) {
       pose.portrait = { pos: [-44.85,HARMONY_Y+16,-494.5], look: [-40.9,HARMONY_Y,-506.5], fov: 55 };
     } else if (wp.id === 'pommerenke') {
       pose.portrait = surveyPose([518,2140],102,[467,2038],15,60);
+    } else if (wp.id === 'ying-lin') {
+      pose.portrait = surveyPose([552,2215],107,[628,2082],21,60);
     } else if (wp.id === 'hui-yeung-shing') {
       pose.portrait = surveyPose([425,2323],109,[331,2258],51,60);
     } else if (wp.id === 'sino') {
@@ -3282,7 +3296,7 @@ async function boot() {
   const harbourFirst = needsHarbourView(viewId);
   const [foot, campusData, osmRoads, routesData, coastData, earlyCoast] = await Promise.all([
     readMap('./scene/lae-cyt-footprint.json'), readMap('./data/cuhk-campus.json'),
-    readMap('./data/cuhk-osm-roads.json'), readMap('./data/cuhk-routes.json?legs=5'),
+    readMap('./data/cuhk-osm-roads.json'), readMap('./data/cuhk-routes.json?legs=6'),
     readMap('./data/tolo-coastline.json'),
     harbourFirst ? loadWaterfront() : loadCampusCoast(),
   ]);
@@ -3363,7 +3377,7 @@ async function boot() {
   });
   const woodlandTask = optional(readMap('./data/cuhk-woodland.json'));
   const roofTask = optional(Promise.all([
-    import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json?grade=3'),
+    import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json?grade=4'),
   ]));
   const courtTask = optional(import('./campus-courts.js?courts=3'));
   const westTask = optional(import('./campus-west.js?ridge=5'));

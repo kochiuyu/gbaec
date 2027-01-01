@@ -2,6 +2,7 @@
 // the previous point. The landings and the approach paths have none.
 // See data/lake.md for the photographic evidence and count estimates.
 import graph from '../data/cuhk-walks.json' with {type:'json'};
+import {yingStair,rampSteps} from './ying-site.js';
 import { railTube } from './library-rails.js';
 
 const at=(node,h,n=0)=>[...graph.nodes[node],h,n];
@@ -44,7 +45,7 @@ export const eastStair=[
 // The 5 m DTM smooths through the descending stairs and short landings.
 // Cut just the band under the actual walking surfaces, including the
 // uphill edge. Keep the width of the paved through routes at each end.
-const runs=[...lakeStairs,{width:1.94,line:eastStair}].flatMap(({line,width})=>
+const runs=[...lakeStairs,yingStair,rampSteps,{width:1.94,line:eastStair}].flatMap(({line,width})=>
   line.slice(1).map(([u,v,k],i)=>{
     const [x,z,h]=line[i],dx=u-x,dz=v-z;
     return {x,z,h,dx,dz,dh:k-h,inv:1/(dx*dx+dz*dz),half:width/2,
@@ -115,6 +116,8 @@ export function addLakeSteps(THREE,parts,walls,ground) {
       }
       if(first<0 || i<first || i>endRail) continue;
       for(const side of [-1,1]) {
+        // The sloping brick walk enters the level landing from the west.
+        if(id===rampSteps.id && side===1 && i===2)continue;
         const w=side*(half-.068),extent=i>last ? .47 : 1;
         const a=pt(w,0),b=pt(w,extent);
         const spans=(id===475648087 || (id===445173970 && i===last)) ? 2 : Math.ceil(length(a,b)/2.32);
@@ -126,7 +129,7 @@ export function addLakeSteps(THREE,parts,walls,ground) {
         };
         const profile=n ? [0,a[2]>b[2] ? 1/n : 1-1/n,1] : [0,1];
         for(const h of [.45,.90]) tube(profile.map(t=>raise(rail(t),h)),h===.90?.024:.019);
-        for(let j=0;j<spans+Number(i===endRail);j++) {
+        for(let j=0;j<spans+Number(i===endRail || (id===rampSteps.id && i===1 && side===1));j++) {
           const t=j/spans;
           tube([raise(lerp(a,b,t),-.06),raise(rail(t),.90)],.025);
         }
@@ -135,5 +138,7 @@ export function addLakeSteps(THREE,parts,walls,ground) {
     }
   }
   for(const route of lakeStairs) flight(route);
+  flight(yingStair);
+  flight(rampSteps);
   flight({width:1.94,line:eastStair});
 }
