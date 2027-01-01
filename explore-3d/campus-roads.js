@@ -6019,6 +6019,8 @@ export function* createCampusRoadsSteps(THREE, options) {
     // The old simplified New Asia traces cross the pool, the eastern
     // staircase and a hostel wall. Use the fitted routes on this terrace.
     const [e,s] = line[0];
+    // Exit D has its own walkable approach, five steps and return ramp.
+    if (e===636 && s===2193) continue;
     // Surveyed courtyard, diagonal stair and elevated east link.
     if (s>=1989 && s<=2038 && ['558,1989','542,2004','478,2027','534,2038','485,2036','451,1998',
       '461,2029','432,2003','434,2000'].includes(e+','+s)) continue;

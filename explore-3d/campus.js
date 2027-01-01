@@ -1,3 +1,4 @@
+import { universityRailBank } from './landmarks/university-grade.js';
 import { lakeTerrain, shore as lakeBoundary, lakeHeight, WATER } from './landmarks/lake-site.js';
 /**
  * Wider CUHK campus grafted onto the Rev 91 survey frame.
@@ -1690,6 +1691,10 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   // One bed for the lake, its paths and Lingnan Stadium.
   const stadium = lakeTerrain(terrainAt,TRACK_RING,distToRing,pointInRing);
   stadium.add(positions, colors, indices, surveyToScene, land);
+  // Continue the 1.25 m railway cutting across the lake tile's east edge.
+  const railCut = terrainPatch(730,1920,220,280,1.25,(e,s) =>
+    (universityRailBank(e,s,terrainAt(e,s)/SCALE+datum)-datum)*SCALE);
+  railCut.add(positions, colors, indices, surveyToScene, land);
   // Courts 3–5 occupy one level terrace. Cut into the west slope and
   // blend the east bank back into the hillside before the road kerb.
   const courts = SPORTS_COURTS;
@@ -1763,13 +1768,13 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   // Keep the original survey interpolation for the Ho Tim and
   // administration entrances beyond the eastern edge of the cutting.
   const teachingHeight=(e,s)=>e<360 && s>=2160 && s<2310 ? teaching.height(e,s) : undefined;
-  sampler.sceneHeight = (e, s, flat) => clinic.height(e,s) ?? teachingHeight(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationHill.height(e, s) ?? stadium.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s) ?? coarseHeight(e, s, flat);
+  sampler.sceneHeight = (e, s, flat) => clinic.height(e,s) ?? teachingHeight(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationHill.height(e, s) ?? stadium.height(e, s) ?? railCut.height(e,s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s) ?? coarseHeight(e, s, flat);
   stationHill.add(positions, colors, indices, surveyToScene, hill);
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
       const e = t.east0 + (i - border + .5) * interval;
       const s = t.south0 + (j - border + .5) * interval;
-      if (clinic.height(e,s) !== undefined || valley.height(e,s) !== undefined || teaching.height(e,s) !== undefined || united.height(e,s) !== undefined || newAsia.height(e,s) !== undefined || stationCut.height(e,s) !== undefined || stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || field.height(e, s) !== undefined || tennis.height(e, s) !== undefined || courtHeight(e,s) !== undefined) continue;
+      if (clinic.height(e,s) !== undefined || valley.height(e,s) !== undefined || teaching.height(e,s) !== undefined || united.height(e,s) !== undefined || newAsia.height(e,s) !== undefined || stationCut.height(e,s) !== undefined || stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || railCut.height(e,s) !== undefined || field.height(e, s) !== undefined || tennis.height(e, s) !== undefined || courtHeight(e,s) !== undefined) continue;
       const a = j * cols + i;
       indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
     }
@@ -2040,7 +2045,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const read = k => terrain.getY(k);
   group.userData.getTerrainY = (x, z) => {
     const [e, s] = sceneToSurvey(x, z);
-    const h = clinic.height(e,s) ?? valley.height(e,s) ?? teaching.height(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationCut.height(e,s) ?? stationHill.height(e, s) ?? stadium.height(e, s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s);
+    const h = clinic.height(e,s) ?? valley.height(e,s) ?? teaching.height(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationCut.height(e,s) ?? stationHill.height(e, s) ?? stadium.height(e, s) ?? railCut.height(e,s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s);
     if (h !== undefined) return h;
     const u = Math.max(0, Math.min(cols - 1, (x - terrain.getX(0)) / dx));
     const v = Math.max(0, Math.min(rows - 1, (z - terrain.getZ(0)) / dz));

@@ -2446,6 +2446,8 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
   const bin = (x,z) => Math.round(x/5)*1024 + Math.round(z/5);
   function plantCrown(east, south, n, sizeClass, bank = false, infill = false, site = null) {
     if (nearChungChiWater(east,south)) return;
+    // Leave the station forecourt and the return ramp clear of infill.
+    if (east>=621 && east<=640 && south>=2215 && south<=2233) return;
     // Surveyed grove, queue and stair clearances at Ying Lin Tang.
     if (east>=574 && east<=645 && south>=2044 && south<=2108 ||
         east>=598 && east<=640 && south>=2024 && south<2044) return;

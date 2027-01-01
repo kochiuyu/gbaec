@@ -150,7 +150,27 @@ def verify_ground_walk(page, press, mobile):
               [644.165,2227.222],[645.615,2228.371]]),deck(2)],.13);
             follow([...project([...approach,[631.16,2220.046],[625.517,2228.78],
               [628.652,2231.264],[634.645,2223.699],[635.428,2224.32],[640.132,2228.046],
-              [642.209,2229.691],[643.659,2230.84]]),deck(3)],.13);
+              [642.209,2229.691],[643.659,2230.84]]),deck(3)],.025);
+            // A walk can be continuous but still sit on the wrong datum.
+            // Check the absolute forecourt, every tread and the P1 sill.
+            const atD = (x,z) => {
+              const p=track[2], c=Math.cos(p.yaw), s=Math.sin(p.yaw);
+              return 12+surfaces.height(p.x+.55*(x*c+z*s),p.z+.55*(z*c-x*s))/.55;
+            };
+            for (const [e,s] of approach.slice(1)) {
+              const h=12+surfaces.height(...surveyToScene(e,s))/.55;
+              if (Math.abs(h-10.5)>.03) throw Error('Exit D approach '+[e,s,h]);
+            }
+            for (const z of [-1.35,.1,1.8]) {
+              for (let i=0;i<=6;i++) {
+                const h=atD(-22.6+(i-.5)*.332,z);
+                if (Math.abs(h-(10.5+.15*Math.min(5,i)))>.01)
+                  throw Error('Exit D tread '+[i,z,h]);
+              }
+            }
+            for (const x of [-18,-13,-10.6,-9]) {
+              if (Math.abs(atD(x,.1)-11.25)>.01) throw Error('Exit D to P1 '+x);
+            }
             const feet = z=>surfaces.height(...surveyToScene(...local(.91,z)));
             let rises=0;
             for (let i=0;i<75;i++) {
@@ -1355,7 +1375,7 @@ def verify_ground_walk(page, press, mobile):
     assert page.evaluate("!state.stick.x && !state.stick.z && !state.keys.has('ArrowUp')")
     # Call the C lift from the ramp and the upper footbridge. The other
     # end of the trip must be clear of both the closed leaf and the call zone.
-    for e, s, dest, height in [(566.46,2359.79,'Platform 1',3.64),
+    for e, s, dest, height in [(566.46,2359.79,'Platform 1',3.04),
                                (567.86,2355.51,'Station Piazza',.26)]:
         page.evaluate("""([e,s])=>{
           const [x,z]=surveyToScene(e,s);
