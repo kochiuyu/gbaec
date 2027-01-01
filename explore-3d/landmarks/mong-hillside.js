@@ -43,7 +43,37 @@ export const VILLAGE_LANE = [
   [566.6,1673.4,92.58], [572,1665.2,92.69], [578.7,1654.2,92.85],
   [582.9,1646.8,92.93], [585.5,1641,92.88], [586.4,1636.5,92.78],
 ];
-export const VILLAGE_CANOPY = village.canopy;
+
+// Compare the two surface models. At the pipe crossing and
+// along the lower guards the textured mesh shows scrub and clear strips,
+// with three distinct trees at the road edge. Preserve the original LiDAR
+// candidates for the upper wood and check trunk clearance below the crowns.
+function* villagePlanting(candidates) {
+  for (const [e,s,r,h] of candidates) {
+    // Leave the rising utility pipes, the stepped drain and the guard
+    // returns uncovered. Refit the lower crowns below.
+    if (s>=1671 && s<1685 && Math.abs(e-536-.4*(s-1672))<2) continue;
+    if (s>=1679 && s<=1686 && e>=543 && e<555) continue;
+    if (s>1656 && s<1666 && e>532 && e<544 && Math.abs(s-1659.8+.47*(e-531))<1.4) continue;
+    if (s>=1669 && s<=1683 && e>=513 && e<=518 && h>4) continue;
+    if (Math.hypot(e-558,s-1680)<3 || Math.hypot(e-573,s-1658.5)<3.7) continue;
+    if (s>1669 && e>=530 && e<557 && h>=3.4) {
+      yield [e,s,Math.min(r,1.5),1.45];
+    } else if (s>1660 && s<=1666 && e>=552 && e<566 && h>=3.4) {
+      yield [e,s,1.7,1.6];
+    } else {
+      yield [e,s,r,h];
+    }
+  }
+  yield [515,1679,2.9,5.7];
+  yield [517,1676,2.45,5.4];
+  // Check trunk clearance for the three overhanging roadside crowns.
+  // The last tree leans over the road at E576. Keep its base at the kerb.
+  yield [531,1688,2.45,5.8,.65];
+  yield [558,1680,2.2,7.8,.65];
+  yield [573,1658.5,2.9,8.5,.65];
+}
+export const VILLAGE_CANOPY = [...villagePlanting(village.canopy)];
 const readCut = k => village.ground[Math.floor(k/61)][k%61] / 10;
 
 function villageBank(e,s,old) {

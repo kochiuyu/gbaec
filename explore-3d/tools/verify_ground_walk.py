@@ -346,10 +346,15 @@ def verify_ground_walk(page, press, mobile):
           countRises([mmwPoint(-9.47,4.7),mmwPoint(-9.47,.55)],0);
           countRises([mmwPoint(0,4.1),mmwPoint(0,1.2)],2);
           for (const [e,s] of [stair(0,-1),stair(0,-5),mmwPoint(-8.91,2.75),
-              mmwPoint(-10.03,2.75),[516.5,1697.7],[509,1706.85]]) {
+              mmwPoint(-10.03,2.75),[516.5,1697.7],[509,1706.85],
+              [516.22,1697.82],[516.82,1697.55],[514.8,1698.93],[522.7,1695.5],
+              [528,1692.35],[542,1688.86],[547,1684.5]]) {
             const [x,z]=surveyToScene(e,s), feet=surfaces.height(x,z);
             if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('Walk through railing '+[e,s]);
           }
+          // Approach the sill from the service apron and return. The
+          // maintenance flight has no public connection through its gate.
+          follow(project([[513,1705.5],[515,1701.3],[516.72,1698.2]]),.115);
           // The two map sheets meet just above the turn north of House 3.
           // The old interpolation put the road on top of the lower crag.
           const {VILLAGE_LANE}=await import('./landmarks/mong-hillside.js');

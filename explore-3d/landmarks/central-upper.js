@@ -1725,7 +1725,7 @@ function buildMongEast(THREE, mats, getGroundY) {
   const frame = mongFrame(THREE,hall,500,1704,wing.baseM,Math.atan(4/14));
   const panel = (...args) => box(THREE,frame,...args);
   const blue = mat(THREE,0x7097a7), steel = mat(THREE,0x345361);
-  const leaf = mat(THREE,0x62764a), screen = mat(THREE,0xbac5c3), door = mat(THREE,0x3d9599);
+  const screen = mat(THREE,0xbac5c3), door = mat(THREE,0x3d9599);
 
   // Village Path service doors and projecting box window. The wall by
   // the corner has the single circular opening seen from the east.
@@ -1770,12 +1770,6 @@ function buildMongEast(THREE, mats, getGroundY) {
     panel(.09,.39,.041,steel,14.02,.95,-3.09+a*.13);
   }
   panel(2.74,.1,2.78,blue,13.56,2.86,-3.29);
-  panel(1.42,.6,1.16,mats.stone,14.87,.3,-4.81);
-  for (const [x,z,y,r] of [[14.79,-4.93,1.35,.69],[14.54,-4.79,2.31,.81],[15.07,-4.83,2.02,.62]]) {
-    const shrub = addMesh(frame,new THREE.Mesh(new THREE.IcosahedronGeometry(r,0),leaf));
-    shrub.scale.set(.74,1.48,.8);
-    shrub.position.set(x,y,z);
-  }
   return hall;
 }
 
