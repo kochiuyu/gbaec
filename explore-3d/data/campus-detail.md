@@ -341,7 +341,10 @@ for four rows of paired dark blue sunshades, metallic louvres and the
 curved glazed upper strip. It reaches about 142.6 mPD above the 138.2 mPD
 terrace. From [the gate](https://hc2105.github.io/landsd-streetscape-360-lite/#22.419822472,114.209536130)
 look towards 317° for the two exterior service flights beside the lower
-wing. The details of the screens, stairs and planter are approximated.
+wing. From [the kerb](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4198202785,114.2095372841)
+look towards 261° for the paved service area, blue barriers and lamp.
+The screens, stair details, paving edges and barrier dimensions are
+estimates. The public walk stays outside the service wing.
 
 The Central Avenue approach at `?view=mong-man-wai` serves **H30**.
 The Engineering Bridge leads to **H32**, William M.W. Mong Engineering

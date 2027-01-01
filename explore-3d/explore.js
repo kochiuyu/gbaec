@@ -499,7 +499,7 @@ const CAMPUS_WAYPOINTS = [
     help: 'Walk beside the rock cutting below Mong Man Wai Building. The maintenance stair is gated.',
     scene: 'route', t: .7, campus: true,
     orbit: surveyPose([593,1782],149,[522,1672],115,51),
-    walk: surveyPose([526,1699.2],93.48,[515.5,1698.8],96.5,70),
+    walk: surveyPose([526,1699.2],93.48,[516.5,1696.4],96,70),
   },
   {
     id: 'harmony-steps', kicker: 'Campus', title: 'Pavilion of Harmony hillside steps',
@@ -847,11 +847,15 @@ const [engineeringX,engineeringZ] = surveyToScene(298,1807);
 const [clinicX,clinicZ] = surveyToScene(594.2,1744.6);
 const [harmonyX,harmonyZ] = surveyToScene(562,1517);
 const [mongX,mongZ] = surveyToScene(482,1676);
+const [villageX,villageZ] = surveyToScene(548,1676);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
     // Keep a 1.62 m eye through the trees all the way to Grace Tien Hall.
     Math.max(harmonyX-x-11, x-harmonyX-30, Math.abs(z-harmonyZ)-9),
     Math.max(Math.abs(x-mongX)-17, Math.abs(z-mongZ)-31),
+    // Follow Village Path as it turns north around the cut.
+    Math.max(Math.abs(x-villageX)-26, Math.abs(z-villageZ)-24,
+      Math.abs(x-villageX+z-villageZ)-14),
     // Match the handrails on both sides of University Avenue. Blend
     // back to the indoor camera before the Ho Sin-Hang passage.
     Math.max(Math.abs(x-museumX)-16, Math.abs(z-museumZ)-14),

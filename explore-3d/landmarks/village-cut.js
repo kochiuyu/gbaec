@@ -5,6 +5,46 @@ import { SCALE, surveyToScene } from './survey-building.js';
 
 export const SERVICE_GATE = [[516.04,1697.63],[516.96,1697.63],[516.96,1697.77],[516.04,1697.77]];
 
+// Paved forecourt between the tower and the stair. Rows run from the
+// wall to the kerb. Keep the crossfall in both rendering and Ground view.
+const apron = [
+  [499,1703.9,92.57,1717.65,92.67],
+  [502,1703.2,92.31,1714.46,92.32],
+  [505,1702.4,92.25,1711.79,92.07],
+  [507,1701.8,92.25,1709.75,92.01],
+  [510,1700.9,92.25,1706.28,91.92],
+  [512,1696.6,92.14,1704.18,91.87],
+  [514,1696.6,92.07,1702.48,91.86],
+  [516,1697.4,91.97,1701.08,91.86],
+  [517,1697.4,91.97,1700.48,91.86],
+];
+const hurdles = [
+  [[503.4,1712.68,92.19],[506.5,1709.7,92.03]],
+  [[507.7,1708.23,91.98],[510.1,1705.68,91.93]],
+];
+
+export function villageApron(quad,barriers) {
+  const paving=[];
+  const vertex=(e,s,h)=>{
+    const [x,z]=surveyToScene(e,s);
+    return [x,(h-12)*SCALE,z];
+  };
+  let last;
+  for (const [e,s,h,t,y] of apron) {
+    const a=vertex(e,s,h), b=vertex(e,t,y), c=vertex(e,t,y-.45);
+    if (last) {
+      quad(paving,last.a,last.b,b,a);
+      quad(paving,last.b,last.c,c,b);
+    }
+    if (!last || e===apron.at(-1)[0]) quad(paving,a,b,c,vertex(e,s,h-.45));
+    last={a,b,c};
+  }
+  for (const [[e,s],[u,v]] of hurdles) {
+    barriers.push([[e-.03,s-.03],[u-.03,v-.03],[u+.03,v+.03],[e+.03,s+.03]]);
+  }
+  return paving;
+}
+
 // Breaks and returns visible in the 7-NE-17C and 7-NE-22A textured
 // models. Preserve the gaps at the stair head and at the pipe crossing.
 const benches = [
@@ -51,6 +91,19 @@ export function addVillageCut(THREE, root) {
       tube(up(p,-.13),up(p,1.025),.057);
     }
   }
+  // Blue pedestrian barriers and the lamp beside the service doors.
+  for (const [a,b] of hurdles) {
+    for(const h of [.45,1.02]) tube(up(a,h),up(b,h),.052,blue);
+    for(let i=0;i<=14;i++) {
+      const p=mix(a,b,i/14),post=i%7===0;
+      tube(up(p,post?-.14:.45),up(p,1.02),post?.061:.026,blue);
+    }
+  }
+  const lamp=[512.4,1703.25,91.83];
+  tube(lamp,up(lamp,6.2),.127,0x666c6d);
+  tube(up(lamp,6.12),offset(lamp,.64,.63,6.43),.058,0x666c6d);
+  beam(offset(lamp,.57,.56,6.43),offset(lamp,1.08,1.07,6.43),.36,.18,0x595e61);
+  beam(offset(lamp,.62,.61,6.32),offset(lamp,1.04,1.03,6.32),.31,.05,0xe4e2cd);
   for (const row of benches) {
     for (let i=1;i<row.length;i++) {
       const a=row[i-1], b=row[i];
@@ -129,7 +182,8 @@ export function addVillageCut(THREE, root) {
   // cover comes from the measured canopy in the normal forest batch.
   let seed=147;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  for(const [e,s,rx,rz] of [[512,1692,3.4,2],[525,1687,3.2,1.4],[514,1675,3,1],
+  for(const [e,s,rx,rz] of [[512,1692,3.4,2],[514,1694,1.38,1.25],
+    [519,1690,1.4,1.25],[527,1691,3,1.6],[525,1687,3.2,1.4],[514,1675,3,1],
     [527,1678,3,1.6],[535,1685,2,1],[533,1667,6,2],[550,1678,5,2],[557,1675,3,3],
     [548,1666,5,2],[562,1664,4,3],[566,1658,3,4],[572,1654,4,2],[575,1645,3,3]]) {
     for(let i=0;i<22;i++){

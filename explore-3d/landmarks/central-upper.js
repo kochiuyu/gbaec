@@ -1761,7 +1761,14 @@ function buildMongEast(THREE, mats, getGroundY) {
     panel(.52,.65,.93,mats.trim,11.09,high-1.92,-.99);
   }
   panel(.32,10.45,5.22,mats.white,12.19,5.2,-4.53);
-  panel(.12,2.82,2.08,door,13.86,1.41,-3.09);
+  // Recess the door behind its two returns, down to the paving.
+  panel(1.8,3.05,2.35,mats.trim,12.99,1.31,-3.09);
+  panel(.12,3.01,2.08,door,13.91,1.3,-3.09);
+  panel(.08,3.01,.055,steel,13.99,1.3,-3.09);
+  for (const a of [-1,1]) {
+    panel(.33,3.08,.18,mats.white,14.02,1.29,-3.09+a*1.12);
+    panel(.09,.39,.041,steel,14.02,.95,-3.09+a*.13);
+  }
   panel(2.74,.1,2.78,blue,13.56,2.86,-3.29);
   panel(1.42,.6,1.16,mats.stone,14.87,.3,-4.81);
   for (const [x,z,y,r] of [[14.79,-4.93,1.35,.69],[14.54,-4.79,2.31,.81],[15.07,-4.83,2.02,.62]]) {

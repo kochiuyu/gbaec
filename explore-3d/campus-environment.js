@@ -2448,7 +2448,7 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     // Replace the sparse generic planting on C147 only. Keep the hostel
     // side of the road, the neighbouring New Asia lawn and C235 intact.
     if (!site && east>=491 && east<=589 && south>=1625 && south<=1700
-      && (south>=1644 || east>=530) && (south-1699)*.42+east>=470
+      && (south>=1644 || east>=530)
       && south<Math.min(1699-(east-518)*.4,1679-(east-562)*1.58)) return;
     // Both the procedural canopy and the aerial infill used to obscure
     // the tower, stair landings and upper walk. Replace just this bank.
