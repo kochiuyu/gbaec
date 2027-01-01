@@ -111,6 +111,32 @@ def verify_ground_walk(page, press, mobile):
           const { RED_BRIDGE_PATHS } = await import('./red-bridge.js');
           const {offset}=await import('./ma-on-shan.js');
           const project = line => line.map(([e,s]) => surveyToScene(e,s));
+          // Walk both ways between Pond Crescent, the two Pommerenke
+          // doors, the first-floor bridge and the library porch.
+          const {forecourt,garden:libraryReturn,hillside} = await import('./landmarks/moore-site.js');
+          for (const line of [
+            [1976,1975,1974,1973,2945,1514,1515,1516,1517,1518,1519],
+            [1519,2460,2459,2458,2457,1338], [2459,2461,2462],
+            [1974,3709,3708,3707], [3708,3710], [2910,3998,3999],
+            [3999,[424.2,2086.65],...forecourt],
+            [[413.95,2096.15],...libraryReturn,[462,2038],[467,2041.8],[472,2040],1974],
+            hillside, [[462,2032],[459.2,2027.1],[454.6,2022.5]],
+            [1515,[472.6,2013.1],[470.2,2010.6],[463,2003],[459.2,2006.9],
+              [451.7,1998.3],[449.22,2000.78]],
+          ]) follow(project(line.map(p=>Array.isArray(p)?p:nodes[p])),.15);
+          for (const [node,level] of [[3999,13.8],[3707,11.15],[3710,11.15],
+            [2945,13.36],[1516,15.02],[1519,15.23]]) {
+            const [x,z]=surveyToScene(...nodes[node]);
+            if (Math.abs(surfaces.height(x,z)/.55+12-level)>.18)
+              throw Error('Court elevation at '+node);
+          }
+          // Standing on the plaza over the driveway and entering from
+          // below must select independent surfaces at the same point.
+          {
+            const [x,z]=surveyToScene(479.05,2045);
+            if (Math.abs(surfaces.walk(x,z,(7.62-12)*.55)/.55+12-7.62)>.03 ||
+                Math.abs(surfaces.height(x,z)/.55+12-11.08)>.03) throw Error('Garage crossing');
+          }
           // Philosophy Path, the island, all four pavilion entrances and
           // both sides of the circular east-bank structure.
           const {PAVILION_PATHS} = await import('./landmarks/lake-pavilion.js');

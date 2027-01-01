@@ -2476,6 +2476,9 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     if (east >= 334 && east <= 378 && south >= 1914 && south <= 1938) return;
     if (east >= 364 && east <= 376 && south >= 1885 && south <= 1895) return;
     if (east >= 346 && east <= 374 && south >= 1862 && south <= 1882) return;
+    // The underground cut would leave infill crowns sticking up
+    // through the plaza and the two flights beside Pommerenke.
+    if (east>450 && east<505 && south>1998 && south<2066 && east+south>2450) return;
     // The aerial infill predates the formal Library Boulevard gardens.
     // Apply the new paving and planter clearances here as well.
     if (infill && east >= -45 && east <= 117 && south >= 1703 && south <= 1816
