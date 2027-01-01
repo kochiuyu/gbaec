@@ -41,8 +41,8 @@ import { createShawWestLandmarks, gradeShawHallForecourt } from './landmarks/sha
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=24';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=44';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=25';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=45';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -337,9 +337,9 @@ const SCENIC_PRESET_IDS = [
   'tai-po',
 ];
 
-// The stair links open directly on the approach. Ground view starts on
+// The hillside links open directly on the approach. Ground view starts on
 // the surveyed walking surface, clear of the rails on either side.
-function stairPose([east,south], height, [toEast,toSouth], lookHeight, fov) {
+function surveyPose([east,south], height, [toEast,toSouth], lookHeight, fov) {
   const [x,z]=surveyToScene(east,south), [u,v]=surveyToScene(toEast,toSouth);
   return {pos:[x,(height-12)*.55,z],look:[u,(lookHeight-12)*.55,v],fov,onDeck:true};
 }
@@ -495,18 +495,25 @@ const CAMPUS_WAYPOINTS = [
     walk: { pos: [-81.015,45.64,-392.365], look: [-82.5,47.42,-398], fov: 68, onDeck: true },
   },
   {
+    id: 'village-path', kicker: 'Campus', title: 'Village Path',
+    help: 'Walk beside the rock cutting below Mong Man Wai Building. The maintenance stair is gated.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([593,1782],149,[522,1672],115,51),
+    walk: surveyPose([526,1699.2],93.48,[516.5,1696.4],96,70),
+  },
+  {
     id: 'harmony-steps', kicker: 'Campus', title: 'Pavilion of Harmony hillside steps',
     help: 'Ground view starts on the landing between Grace Tien Hall and the Pavilion of Harmony.',
     scene: 'route', t: .7, campus: true,
-    orbit: stairPose([593.56,1521.55],133.82,[589.22,1518.73],134.28,64),
-    walk: stairPose([591.70,1520.34],134.06,[589.40,1518.85],134.62,68),
+    orbit: surveyPose([593.56,1521.55],133.82,[589.22,1518.73],134.28,64),
+    walk: surveyPose([591.70,1520.34],134.06,[589.40,1518.85],134.62,68),
   },
   {
     id: 'mong-man-wai-steps', kicker: 'Campus', title: 'Mong Man Wai Building side stair',
     help: 'Ground view starts beside the centre rail on New Asia Circle.',
     scene: 'route', t: .7, campus: true,
-    orbit: stairPose(mongStairPoint(-1.34,6.25),136.65,mongStairPoint(0,-1),136.32,57),
-    walk: stairPose(mongStairPoint(.55,1.15),135.97,mongStairPoint(.55,-2.52),136.69,68),
+    orbit: surveyPose(mongStairPoint(-1.34,6.25),136.65,mongStairPoint(0,-1),136.32,57),
+    walk: surveyPose(mongStairPoint(.55,1.15),135.97,mongStairPoint(.55,-2.52),136.69,68),
   },
   {
     id: 'central-avenue',
@@ -840,11 +847,15 @@ const [engineeringX,engineeringZ] = surveyToScene(298,1807);
 const [clinicX,clinicZ] = surveyToScene(594.2,1744.6);
 const [harmonyX,harmonyZ] = surveyToScene(562,1517);
 const [mongX,mongZ] = surveyToScene(482,1676);
+const [villageX,villageZ] = surveyToScene(548,1676);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
     // Keep a 1.62 m eye through the trees all the way to Grace Tien Hall.
     Math.max(harmonyX-x-11, x-harmonyX-30, Math.abs(z-harmonyZ)-9),
     Math.max(Math.abs(x-mongX)-17, Math.abs(z-mongZ)-31),
+    // Follow Village Path as it turns north around the cut.
+    Math.max(Math.abs(x-villageX)-26, Math.abs(z-villageZ)-24,
+      Math.abs(x-villageX+z-villageZ)-14),
     // Match the handrails on both sides of University Avenue. Blend
     // back to the indoor camera before the Ho Sin-Hang passage.
     Math.max(Math.abs(x-museumX)-16, Math.abs(z-museumZ)-14),
@@ -2284,6 +2295,10 @@ function jumpTo(id, { instant = false } = {}) {
     } else if (wp.id === 'harmony') {
       pose.fitWidth = 10.5;
       pose.portrait = { pos: [-44.85,HARMONY_Y+16,-494.5], look: [-40.9,HARMONY_Y,-506.5], fov: 55 };
+    } else if (wp.id === 'village-path') {
+      // Keep the tower and the eastern end of the cut together in portrait.
+      pose.fitWidth = 71;
+      pose.portrait = surveyPose([589,1784],149,[518,1674],115,67);
     } else if (wp.id === 'health-centre') {
       pose.fitWidth = 39;
     } else if (wp.id === 'clinic-steps') {

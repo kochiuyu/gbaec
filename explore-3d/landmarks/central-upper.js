@@ -1718,28 +1718,162 @@ function mongFrame(THREE, hall, east, south, level, yaw) {
 }
 
 function buildMongEast(THREE, mats, getGroundY) {
-  // The low laboratory return is two storeys above Village Path. The
-  // wall common with the main tower is blind.
-  return buildHillsideHall(THREE, mats, getGroundY, MONG_EAST, mats.whiteConcrete, (face, span, h, i) => {
-    if (i === 1) return;
-    const width = span - 0.4;
-    for (let floor = 0; floor < 2; floor++) {
-      const y = (floor + 0.5) * h / 2;
-      box(THREE, face, width, 1.18, 0.09, mats.tealGlass, 0, y, 0.05, false);
-      box(THREE, face, width, 0.14, 0.21, mats.white, 0, y - 0.67, 0.1);
-      const bays = Math.ceil(width / 1.45);
-      for (let j = 1; j < bays; j++) {
-        box(THREE, face, 0.09, 1.25, 0.14, mats.white, width * (j / bays - 0.5), y, 0.08);
+  // LandsD B396173116902062A0. Keep the easternmost 3.5 m of the
+  // original silhouette open for the stack of outside stair landings.
+  const wing = {...MONG_EAST, roofSurvey:[...MONG_EAST.roofSurvey.slice(0,3),[510.28,1701.06]]};
+  const hall = buildHillsideHall(THREE, mats, getGroundY, wing, mats.whiteConcrete, () => {});
+  const frame = mongFrame(THREE,hall,500,1704,wing.baseM,Math.atan(4/14));
+  const panel = (...args) => box(THREE,frame,...args);
+  const blue = mat(THREE,0x7097a7), steel = mat(THREE,0x345361);
+  const leaf = mat(THREE,0x62764a), screen = mat(THREE,0xbac5c3), door = mat(THREE,0x3d9599);
+
+  // Village Path service doors and projecting box window. The wall by
+  // the corner has the single circular opening seen from the east.
+  for (const [x,w] of [[3.4,1.9],[9.32,1.55]]) {
+    panel(w,2.6,.13,mats.trim,x,1.3,.07);
+    panel(.05,2.6,.08,mats.stone,x,1.3,.16);
+    for(let j=0;j<5;j++) panel(w-.15,.065,.08,steel,x,.23+j*.13,.15,false);
+  }
+  panel(5.85,5.25,.97,mats.white,5.43,7.68,.46);
+  panel(.96,3.75,.09,mats.tealGlass,3.27,7.71,.96);
+  for (const y of [6.86,8.6]) panel(1.02,.08,.15,blue,3.27,y,1.02);
+  panel(2.64,4,.1,mats.whiteConcrete,6.27,7.7,.98);
+
+  // Streetscape, July 2023. Two exposed flights descend away from
+  // Village Path. The lower landing is centred near E512 S1700.
+  const strip = (a,b,y,h,x,w,d,material) => {
+    const part=panel(w,d,Math.hypot(b-a,h-y),material,x,(y+h)/2,(a+b)/2);
+    part.rotation.x=-Math.atan2(h-y,b-a);
+  };
+  for(const high of [4.72,10.65]) {
+    for(const [a,b,y,h] of [[-9.0,-6.88,-2.98,-2.98],[-6.88,-1.84,-2.98,0],[-1.84,.03,0,0]]) {
+      strip(a,b,high+y-.22,high+h-.22,12.45,3.5,.4,steel);
+      strip(a,b,high+y,high+h,14.09,.23,.54,mats.white);
+      strip(a,b,high+y+.65,high+h+.65,14.08,.09,.77,screen);
+      strip(a,b,high+y+1.04,high+h+1.04,14.12,.075,.08,blue);
+      const count=Math.ceil((b-a)/1.3);
+      for(let j=0;j<count;j++) panel(.085,.94,.08,blue,14.12,high+y+(h-y)*j/count+.61,a+(b-a)*j/count);
+    }
+    panel(3.47,.54,.19,mats.white,12.45,high,0);
+    panel(3.4,.74,.08,screen,12.45,high+.65,.04);
+    panel(3.48,.08,.08,blue,12.45,high+1.04,.1);
+    for(let j=0;j<=4;j++) panel(.08,.91,.085,blue,10.77+j*.84,high+.62,.1);
+    panel(.52,.65,.93,mats.trim,11.09,high-1.92,-.99);
+  }
+  panel(.32,10.45,5.22,mats.white,12.19,5.2,-4.53);
+  // Recess the door behind its two returns, down to the paving.
+  panel(1.8,3.05,2.35,mats.trim,12.99,1.31,-3.09);
+  panel(.12,3.01,2.08,door,13.91,1.3,-3.09);
+  panel(.08,3.01,.055,steel,13.99,1.3,-3.09);
+  for (const a of [-1,1]) {
+    panel(.33,3.08,.18,mats.white,14.02,1.29,-3.09+a*1.12);
+    panel(.09,.39,.041,steel,14.02,.95,-3.09+a*.13);
+  }
+  panel(2.74,.1,2.78,blue,13.56,2.86,-3.29);
+  panel(1.42,.6,1.16,mats.stone,14.87,.3,-4.81);
+  for (const [x,z,y,r] of [[14.79,-4.93,1.35,.69],[14.54,-4.79,2.31,.81],[15.07,-4.83,2.02,.62]]) {
+    const shrub = addMesh(frame,new THREE.Mesh(new THREE.IcosahedronGeometry(r,0),leaf));
+    shrub.scale.set(.74,1.48,.8);
+    shrub.position.set(x,y,z);
+  }
+  return hall;
+}
+
+// The east elevation in the 3D Visualisation Map (B396003117801063A0)
+// and the July 2023 view from Village Path. The blue shades stop at the
+// change to the curved curtain wall. Work in metres above HKPD.
+function addMongValleyFacade(THREE, hall, mats, ground) {
+  const aqua = mat(THREE,0x56969c), grey = mat(THREE,0x97a9aa);
+  const navy = mat(THREE,0x324d65), shade = mat(THREE,0x243c50);
+  const louvre = mat(THREE,0x565b60);
+  const facade = ([a,b],[c,d]) => {
+    const face = mongFrame(THREE,hall,(a+c)/2,(b+d)/2,0,Math.atan2(b-d,c-a));
+    return [(...args)=>box(THREE,face,...args),Math.hypot(c-a,d-b)];
+  };
+  const ribbon = (draw,x,width,lo,hi,offset=0) => {
+    const height=hi-lo, panes=Math.round(width/2);
+    draw(width,height,.14,aqua,x,(lo+hi)/2,offset+.08,false);
+    for (let i=1;i<panes;i++)
+      draw(.054,height,.07,grey,x+width*(i/panes-.5),(lo+hi)/2,offset+.16,false);
+    for (let i=1;i<4;i++) draw(width,.064,.11,mats.trim,x,lo+i*height/4,offset+.18,false);
+  };
+  // Return above the low lab. The middle three spandrels recede into
+  // triangular reveals. The blue glass continues into each recess.
+  const [front] = facade([500,1710],[500,1694]);
+  front(16,32.02,2,mats.white,0,122.06,-.98);
+  const slabs=[106.18,111.41,117.47,121.69,125.91,130.13,134.35,138.2];
+  for(let i=1;i<slabs.length;i++) {
+    const y=slabs[i-1], h=slabs[i];
+    front(16.1,.78,.62,mats.white,0,y,.05);
+    if(i>=3 && i<=5) {
+      ribbon(front,-2.48,11.04,y+.39,h-.39,.24);
+      front(4.96,h-y-.78,.13,shade,5.52,(y+h)/2,.08);
+      const wedge = mongTriangle(THREE,aqua,4.96,h-y-.78,.12);
+      const [x,z]=mongLocal(hall,500.2,1698.96);
+      wedge.scale.setScalar(SCALE);
+      wedge.rotation.y=Math.PI/2;
+      wedge.position.set(x,(y+.39-DATUM_M)*SCALE-hall.position.y,z);
+      hall.add(wedge);
+    } else ribbon(front,0,16,y+.39,h-.39,.24);
+  }
+  front(16,.38,.8,mats.white,0,138.13,.18);
+  front(5.3,5.05,1.55,mats.whiteConcrete,4.36,141,-.46);
+  for(let j=0;j<5;j++) front(4.94,.54,.66,navy,4.36,139.21+j*.85,.36);
+  front(8.25,9.23,2.47,mats.whiteConcrete,-2.43,142.76,-1.16);
+  front(8.34,.24,3.08,mats.trim,-2.43,147.43,-1.02);
+  for(let j=0;j<4;j++) front(4.91,.52,1.07,navy,-.82,143.63+j*.89,.60);
+
+  // Four rows of paired projecting shades above two storeys of vents.
+  for (const [from,to,n] of [
+    [[504,1693],[497,1667],7], [[497,1667],[496,1665],1],
+    [[496,1665],[488,1645],6], [[488,1645],[486,1640],1],
+  ]) {
+    const [bay,len] = facade(from,to);
+    const pitch=len/n;
+    for (let j=0;j<n;j++) {
+      const u=(j+.5)/n, x=len*(u-.5);
+      const y0=ground(...surveyToScene(from[0]+u*(to[0]-from[0]),from[1]+u*(to[1]-from[1])))/SCALE+DATUM_M;
+      for (let i=0;i<6;i++) {
+        const lo=slabs[i]+.45, hi=slabs[i+1]-.44;
+        if (hi<y0) continue;
+        if (i<2) {
+          bay(pitch*.74,hi-lo,.12,louvre,x,(hi+lo)/2,.08,false);
+          bay(.09,hi-lo,.14,grey,x,(hi+lo)/2,.16,false);
+        } else {
+          bay(pitch*.72,hi-lo-1,.14,mats.glassDeep,x,(hi+lo)/2,.08,false);
+          for (const h of [hi-.3,hi-1.06]) {
+            bay(pitch*.74,.15,.94,navy,x,h,.47).rotation.x=.17;
+            bay(pitch*.74,.23,.12,shade,x,h-.14,.9,false);
+          }
+        }
       }
     }
-    if (i === 2) {
-      // The south wall has a projecting white surround and a narrow
-      // vertically glazed bay next to the main building.
-      box(THREE, face, 4.45, h - 0.2, 0.26, mats.white, 0.9, h / 2, 0.18);
-      box(THREE, face, 3.7, h - 1.1, 0.14, mats.whiteConcrete, 0.9, h / 2, 0.33);
-      box(THREE, face, 0.1, h, 0.24, mats.white, -2.9, h / 2, 0.18);
-    }
-  });
+    bay(len,.34,.46,mats.white,0,134.13,.18);
+    ribbon(bay,0,len,134.38,137.83);
+  }
+  // The upper ribbon stands above the 138 m terrace. Mesh vertices
+  // reach 142.6 m here. The setback grows to 3.5 m at the south end.
+  const arc = [[500.36,1694.38],[500.10,1689.2],[499.60,1683.9],
+    [498.20,1675.2],[496.50,1667.1],[494.70,1660.2],[490.52,1649.6],[488.72,1645.7]];
+  const ring = [...arc,[483.45,1647.2],[486.38,1661.5],[491.52,1696.7]];
+  const local = ring.map(p=>mongLocal(hall,...p));
+  for (const [y,h,material] of [[138.16,4.2,mats.white],[142.36,.24,mats.roof]]) {
+    const band = extrudeLocalRing(THREE,local,h*SCALE,material);
+    band.position.y=(y-DATUM_M)*SCALE-hall.position.y;
+    hall.add(band);
+  }
+  for (let i=1;i<arc.length;i++) {
+    const [wall,width] = facade(arc[i-1],arc[i]);
+    ribbon(wall,0,width,138.63,141.92);
+    wall(width,.19,.43,mats.white,0,142.21,.14);
+  }
+  const [end] = facade([500,1694],[504,1693]);
+  for(let i=0;i<4;i++) end(.96,.84,.17,mats.glassDeep,.64,119.25+i*4.22,.11,false);
+  const [base] = facade([500,1710],[500,1704]);
+  base(3.06,8.52,1.26,mats.white,-.04,96.45,.6);
+  const [x,z]=mongLocal(hall,501.26,1707.04);
+  cyl(THREE,hall,.72*SCALE,.72*SCALE,.1*SCALE,louvre,x,(99.04-DATUM_M)*SCALE-hall.position.y,z,24,false).rotation.z=Math.PI/2;
+  for (let i=-1;i<=1;i++) base(.58,1.8,.12,mats.trim,-.04+i*.72,93.14,1.26,false);
 }
 
 function mongDoors(THREE, frame, mats, sign, width) {
@@ -2003,7 +2137,7 @@ function buildMongManWai(THREE, mats, getGroundY) {
   const inset = { ...site, roofSurvey: coping, footingSurvey: ring,
     setback: { ring, bottom: 0, top: site.h * SCALE - 0.22 } };
   const hall = buildHillsideHall(THREE, mats, getGroundY, inset, mats.white, (face, span, h, i) => {
-    if (i < 7 || (i >= 12 && i < coping.length - 4)) return;
+    if (i < 7 || i >= 12) return;
     const pitch = (h - 0.22) / site.floors;
     const bays = Math.max(1, Math.round(span / 2.4));
     const glass = i === site.side ? mats.glassDeep : mats.tealGlass;
@@ -2034,21 +2168,11 @@ function buildMongManWai(THREE, mats, getGroundY) {
     }
   });
 
-  // The small segments of the rounded east return form one continuous
-  // wall facing Village Path.
-  const east = mongFrame(THREE, hall, 500, 1701, site.baseM, Math.PI / 2);
-  for (let k = 2; k < site.floors; k++) {
-    const y = 2 + k * (site.h - 0.4) / site.floors;
-    box(THREE, east, 13.56, 2.24, 0.14, mats.tealGlass, 0, y, 0.08, false);
-    box(THREE, east, 13.85, 0.23, 0.4, mats.whiteConcrete, 0, y - 1.26, 0.16);
-  }
-  for (const x of [-6.85, -3.43, 0, 3.43, 6.85]) {
-    box(THREE, east, 0.32, site.h - 8.32, 0.45, mats.whiteConcrete, x, site.h / 2 + 3.84, 0.21);
-  }
+  addMongValleyFacade(THREE, hall, mats, getGroundY);
 
   // Stepped plant rooms follow the raised strips west of the 138 m roof.
   const roof = hall.getObjectByName(site.id + '-roof');
-  roof.material = mat(THREE, 0xac7360, { roughness: 0.84 });
+  roof.material = mat(THREE, 0xb6afa2, { roughness: 0.84 });
   for (const [e, s, w, length, height] of [
     [473.3, 1658, 9.7, 31, 1.9], [482.8, 1686, 13.5, 28.5, 3.25],
     [485.1, 1708.1, 9, 5.7, 3.5], [494.4, 1699.5, 5, 9.3, 6.8],

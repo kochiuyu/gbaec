@@ -14,7 +14,8 @@ import { CLINIC_PATH, sidePoint } from '../landmarks/clinic-site.js';
 import { addEngineeringWalk } from '../landmarks/engineering-walk.js';
 import { createWalkWalls } from '../walk-walls.js';
 import { receivingHill } from '../receiving-hill.js';
-import { mongBank } from '../landmarks/mong-hillside.js';
+import { addVillageCut, SERVICE_GATE } from '../landmarks/village-cut.js';
+import { mongBank, VILLAGE_CANOPY } from '../landmarks/mong-hillside.js';
 import { newAsiaLoopBank, newAsiaTerrain } from '../landmarks/na-terrain.js';
 import { naPavilionBlocked, NA_PAVILION } from '../landmarks/na-pavilion.js';
 import { centreBlocked } from '../landmarks/na-centre.js';
@@ -308,6 +309,28 @@ console.log('PASS college turn and threshold winding');
     const expected = (mongBank(e,s,base(e,s)/.55+12)-12)*.55;
     assert(Math.abs(bank.height(e,s) - expected) < 1e-5);
   }
+  // Village Path crosses the foot of a rock cut. A coarser terrain
+  // blend raised the road by over 8 m and erased the lower terraces.
+  const grade = (e,s) => mongBank(e,s,base(e,s)/.55+12);
+  for (const [e,s,level] of [
+    [524,1699,91.62], [552,1687.5,92.02], [562.2,1679.9,92.24],
+    [513,1689,98.5], [536,1670,111], [514,1664,120.6],
+  ]) {
+    assert(Math.abs(grade(e,s)-level)<.65,'Village Path bank '+[e,s,grade(e,s)]);
+  }
+  assert(VILLAGE_CANOPY.some(([e,s,r,h])=>s<1650 && h>9),'Missing woodland above C147');
+  assert(!VILLAGE_CANOPY.some(([e,s])=>e>517 && e<542 && s>1685),'Tree on the exposed face');
+  const cut = new THREE.Group();
+  cut.userData.getTerrainY = (x,z) => (grade(...sceneToSurvey(x,z))-12)*.55;
+  addVillageCut(THREE,cut);
+  for (const [e,s] of SERVICE_GATE)
+    assert(Math.abs(grade(e,s)-91.8)<.5,'Gated stair above Village Path');
+  for (const name of ['concrete','metal','scrub']) {
+    const detail=cut.getObjectByName('village-cut-'+name);
+    assert(detail.count>0 && detail.instanceMatrix.array.every(Number.isFinite));
+    assert(Number.isFinite(detail.boundingSphere.radius));
+  }
+  console.log('PASS Village Path cut, drainage, stair guards and canopy');
   // The two finer meshes share the raised parking terrace at e290.
   // Check the actual boundary segments above a low coarse sample.
   const low = () => (134-12)*.55;

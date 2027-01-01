@@ -4,7 +4,7 @@ The model uses the Hong Kong Civil Engineering and Development Department (CEDD)
 
 ## How to read the landscape
 
-The 214 cut and combined cut/retaining-wall outlines constrain where rock can appear. Steepness alone does not show that a surface is bare. Eight bands in `campus-rocks.js` follow exposed stretches in five of the outlines. Positions are in survey metres. Terrain colour is clipped to each ring. Relief stops at paths, structures and narrow edges, leaving only the surface texture along C284. The existing terrain height field stays intact. Ground view tests the raised facets as solid surfaces.
+The 214 cut and combined cut/retaining-wall outlines constrain where rock can appear. Steepness alone does not show that a surface is bare. The bands in `campus-rocks.js` follow exposed stretches in six of the outlines. Positions are in survey metres. Terrain colour is clipped to each ring. Relief stops at paths, structures and narrow edges, leaving only the surface texture along C284. The existing terrain height field stays intact. Ground view tests the raised facets as solid surfaces.
 
 Lands Department imagery of the southern boulder zones [S7_751](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428466/228638.png) and [S7_752](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428468/228636.png), and the [north](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428461/228628.png) and [south](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428461/228631.png) sections of S7_753 on the western hillside shows tree cover and deep shadow. The inventory gives size observations without coordinates for individual rocks, so these zones no longer generate scattered stones.
 
@@ -20,7 +20,8 @@ The links pair Lands Department imagery with ground panoramas on Google Maps. Vi
 | Residence Road, C2 | [aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428466/228622.png), [road bend](https://www.google.com/maps/@22.4219588,114.2044631,0a,73.7y,203h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0dXtTA!2e10), [vines](https://www.google.com/maps/@22.421959,114.2042034,0a,73.7y,167h,90t/data=!3m4!1e1!3m2!1s6SeEvp8LHsx-n8d8S9A9vw!2e0) | Short dark outcrop partly obscured by vegetation. |
 | Campus Circuit East, C284 | [aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428478/228624.png), [north](https://www.google.com/maps/@22.4208048,114.2127189,0a,73.7y,254h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0fWgbw!2e10), [south](https://www.google.com/maps/@22.4205035,114.212786,0a,73.7y,312h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0fWYYw!2e10) | Narrow strip of exposed material. |
 | Hang Seng Hall, C59 | [aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428467/228620.png), [shelter](https://www.google.com/maps/@22.4233027,114.2051155,0a,73.7y,182h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0dWHOQ!2e10) | Earth tone behind the shelter. |
-| Eastern wooded banks, C147 and C38 | [aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428474/228625.png), [sports field](https://www.google.com/maps/@22.4193763,114.2116991,0a,73.7y,340h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgICcgv6agAE!2e10), [eastern road](https://www.google.com/maps/@22.4224551,114.2120281,0a,73.7y,231h,90t/data=!3m4!1e1!3m2!1sDa2UkCEGKP7knWo-R-Rlmg!2e0) | Canopy or obstructed views. Omit speculative ledges. |
+| Eastern wooded bank, C38 | [aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428474/228625.png), [sports field](https://www.google.com/maps/@22.4193763,114.2116991,0a,73.7y,340h,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgICcgv6agAE!2e10), [eastern road](https://www.google.com/maps/@22.4224551,114.2120281,0a,73.7y,231h,90t/data=!3m4!1e1!3m2!1sDa2UkCEGKP7knWo-R-Rlmg!2e0) | Canopy or obstructed views. Omit speculative ledges. |
+| Village Path, C147 | [aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856947/457251.png), [street and survey checks](#village-path-below-mong-man-wai-building) | Dark exposed rock below the west terraces. Scrub and trees cover much of the upper and eastern slopes. |
 | Southern approach | [aerial](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/19/428464/228636.png), [Lai Ping Road](https://www.google.com/maps/@22.4112154,114.2092127,0a,73.7y,321h,90t/data=!3m4!1e1!3m2!1sWJVs5eTni1cxUEMm-p3qjQ!2e0), [bank](https://www.google.com/maps/@22.4130785,114.2031029,0a,73.7y,355h,90t/data=!3m4!1e1!3m2!1secDaBe-CsEhurghw4E2Bjw!2e0) | Vegetated banks with low walls. |
 
 ## Rebuilding the extract
@@ -34,3 +35,57 @@ Each row contains a feature ID, the first slope angle in degrees (null for bould
 Use the Lands Department WGS84 XYZ imagery layer linked above. Cache the 560 zoom-19 tiles covering columns 428460–428479 and rows 228613–228640 as `19-{column}-{row}.png`. From `explore-3d`, run `python tools/prepare_slope_cover.py /path/to/tiles` with NumPy, Pillow, pyproj and Shapely installed.
 
 The script transforms a jittered nine-metre grid inside the registered polygons to tile pixels. A textured, predominantly green 24 × 24 pixel neighbourhood (about 6.6 m across) suggests canopy. Grass and deep shadow can be misclassified. The current extract contains 3,789 candidate positions in 203 registered areas. Only the survey coordinates and area keys ship in `cuhk-slope-cover.json`. The renderer rejects conflicts with exposed runs, existing stands, roads, walking links, stops and buildings, then varies the height and colour of the remaining plantings. Tree and shrub sizes are artistic estimates.
+
+## Village Path below Mong Man Wai Building
+
+[View the cut in the map](https://kochiuyu.github.io/gbaec/explore-3d/?view=village-path).
+CEDD feature 37539, 7NE-C/C147, records a cut about 140 m long and 40 m
+high with a first slope angle of 75°. The inventory gives the extent of
+the cut. The surface varies substantially within it. The retaining wall
+on CR148 belongs to the separate slope down to Clinic Road.
+
+The Lands Department [3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+covers the bank in tiles 20 on 7-NE-17C and 5 on 7-NE-22A. The textured
+model shows narrow ledges around 99–102, 110–112 and 121–122 mPD.
+The [aerial photograph](https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856947/457251.png)
+shows the crowns above them. The shadow east of the laboratory obscures
+the lowest face. Use the Lands Department Streetscape views from
+28 July 2023 (NTEFG/20230728AFPD) to see below the canopy.
+
+| Street view and direction | Visible detail |
+| --- | --- |
+| [West end](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4198224715,114.2095361301), 8° | A gate closes the narrow stair at about E516.5 S1697.7. The two-bar handrail rises on the right. |
+| [Lower cut](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4198475945,114.2095879861), 324° and 11° | Dark jointed rock, an open stepped drain near E522.7 S1695.4, silver guards, patchy grass and trees above. |
+| [Pipes](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4198919875,114.2097250361), 1° | A short concrete facing, two blue valves and pipes at E542 S1688.6. Parallel bays run along the uphill edge of the road. |
+| [East bend](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4201370065,114.2100912191), 261° | Dense scrub and tree cover towards International House 3. |
+| [Near Panacea Lodge](https://hc2105.github.io/landsd-streetscape-360-lite/#22.4202961685,114.2101702321), 270° | A smaller outcrop below another guard breaks through the trees. |
+
+The model follows the visible bands and keeps the gated maintenance
+route out of public directions. Fractures, individual plants, gate
+dimensions, maintenance step counts and guard spacing are estimates.
+Branches and wire mesh obscure parts of the face. The model simplifies
+these sections.
+
+### Terrain and vegetation samples
+
+CEDD 2020 terrain sheets [7NE17C](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE17C%28e839n831%2Ce839n831%29.zip)
+and [7NE22A](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22A%28e839n830%2Ce839n831%29.zip)
+place the roadway at about 91.7 mPD opposite House 5 and 92.3 mPD as it
+reaches House 3. The model blends a 2 m grid into the existing terrain
+and holds a level cross-section across the drive and parking. Both meshes
+share the edge at south 1640. Entrance and parking levels are fitted.
+The street turns away from the wall before the larger rise up the hill.
+
+Subtract those bare-earth samples from the matching surface sheets
+[7NE17C](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE17C%28e839n831%2Ce839n831%29.zip)
+and [7NE22A](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22A%28e839n830%2Ce839n831%29.zip)
+to estimate vegetation heights. The sampler skips the adjacent buildings,
+prefers high returns within each patch and discards overlapping candidates.
+The renderer checks clearances again. Low plants at the ledges are illustrative.
+
+To regenerate `data/village-path.json` from the extracted GeoTIFFs,
+install NumPy, Pillow and Shapely and run this from `explore-3d`.
+
+```sh
+python tools/bake_village_path.py DTM7NE17C.tif DTM7NE22A.tif DSM7NE17C.tif DSM7NE22A.tif
+```

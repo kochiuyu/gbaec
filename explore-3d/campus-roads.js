@@ -9,6 +9,7 @@
 import { finishSteps } from './progressive.js';
 import * as THREE from 'three';
 import { RED_BRIDGE_PATHS, redBridgeClearance, redBridgeRoad } from './red-bridge.js';
+import { VILLAGE_LANE } from './landmarks/mong-hillside.js';
 import { clinicGrade } from './landmarks/clinic-site.js';
 import { chapel, chapelPoint } from './landmarks/chapel-site.js';
 import { libraryCourtLevel } from './landmarks/library-grade.js';
@@ -1837,12 +1838,8 @@ function fitCampusRoad(id, line) {
   if (id === VILLAGE_PATH) {
     // A single service lane fits the gap between Mong Man Wai and
     // International House 5. Turn north west of Panacea Lodge.
-    return [
-      line[0], [497, 1722.9], [502.4, 1716.6], [507.5, 1711.9],
-      [513.3, 1705.4], [518, 1701.3], line[2], [540, 1689.9], [551, 1685.1],
-      line[3], [561.1, 1679.4], line[4], [569.2, 1667.9], [577.8, 1653.7],
-      [581.5, 1646.5], [583.5, 1640.2], [586.4, 1636.5],
-    ];
+    return [line[0], [497,1722.9], [502.4,1716.6],
+      ...VILLAGE_LANE.map(([e,s]) => [e,s])];
   }
   if (id === CLINIC_CIRCLE) {
     return Array.from({ length: 33 }, (_, i) => {
@@ -3737,7 +3734,9 @@ const PARKING_ROWS = [
   [POND_NORTH, -1, [393, 2140], [416, 2108], 2.35],
   // Madam S.H. Ho Hall and Minor Staff Quarters 2
   ['135020312', 1, [661, 1970], [658, 1984], 4.7],
-  [VILLAGE_PATH, 1, [537, 1691], [555, 1683], 4.8],
+  // Parallel bays below the cut. Leave access to the pipes between rows.
+  [VILLAGE_PATH, -1, [524,1699], [540,1693], 2.28],
+  [VILLAGE_PATH, -1, [546,1690], [557,1684], 2.28],
   // University residences and northern turning loop
   ['135264902', 1, [406, 1260], [426, 1269], 4.7],
   ['667720100', 1, [193, 984], [212, 995], 4.7],
@@ -4068,7 +4067,9 @@ function buildParkingRows(buffers, sections, terrain) {
     }
     // Carry the compact pavement around the parallel bays. The end
     // tapers meet the same cross-sections as the adjoining pavement.
-    if (parallel) {
+    // The uphill bays on Village Path back directly onto the rock cut.
+    // A standard rear pavement would sit several metres above the cars.
+    if (parallel && way !== VILLAGE_PATH) {
       const frames = run.map(({frame}) => frame);
       const back = new Map();
       const heights = new Map();

@@ -2065,7 +2065,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   group.userData.getGroundY = (x, z) => {
     const [east, south] = sceneToSurvey(x, z);
     if (east>290 && east<650 && south>=1640 && south<1840) return clinic.height(east,south);
-    if (east>390 && east<570 && south>1610 && south<1640) return newAsia.height(east,south);
+    if (east>390 && east<612 && south>1610 && south<1640) return newAsia.height(east,south);
     // Sample the Chapel Road bend on the same triangles as the porch.
     if (east>216 && east<305 && south>2097 && south<2160)
       return group.userData.getTerrainY(x,z);

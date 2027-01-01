@@ -108,7 +108,7 @@ export function newAsiaTerrain(base, datum) {
     if (e===530 && (s===1540 || s===1545)) h=Math.min(h,139.63);
     h = Math.min(h, stairCuts.get(e * 10000 + s) ?? Infinity);
     const original = y + ((h - datum) * SCALE - y) * t*t*(3-2*t);
-    if (s>1610 && e>390 && e<570) {
+    if (s>1610 && e>390 && e<612) {
       let h = mongBank(e,s,original/SCALE+datum);
       // Keep the 5 m triangles just beneath the two turns on 150001074.
       if (e>=475 && e<=485 && s===1620) h=Math.min(h,135.95);
