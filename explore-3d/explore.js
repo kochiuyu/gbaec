@@ -1,3 +1,5 @@
+import { inLake, shore } from './landmarks/lake-site.js';
+import { lakeWalls } from './landmarks/lake.js';
 /**
  * Interactive explorer for the approved Rev 91 GBAEC 2027 walkthrough world.
  * Reuses the Rev 91 walkthrough scene in ./scene/walkthrough.js; video rendering stays on renderAt().
@@ -26,7 +28,7 @@ import { addStopCanopies } from './landmarks/stop-canopies.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { buildClinic } from './landmarks/clinic.js';
-import { createChungChiAcademicLandmarks, hideLegacyLakeside, gradeHoSinHangEntrance } from './landmarks/chung-chi-academic.js';
+import { createChungChiAcademicLandmarks, gradeHoSinHangEntrance } from './landmarks/chung-chi-academic.js';
 import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=8';
 import { UNITED_CASCADE, createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS, humanitiesBlocked, humanitiesRecess } from './landmarks/na-uc-colleges.js';
 import { mongStairPoint } from './landmarks/mong-hillside.js';
@@ -41,8 +43,8 @@ import { createShawWestLandmarks, gradeShawHallForecourt } from './landmarks/sha
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=26';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=45';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=27';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=46';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -421,13 +423,13 @@ const CAMPUS_WAYPOINTS = [
     id: 'chungchi',
     kicker: 'Scenic',
     title: 'Lake Ad Excellentiam & Chung Chi',
-    help: 'Lake Ad Excellentiam (未圓湖) framed with Chung Chi College, chapel, and lakeside pavilions.',
+    help: 'Ground view starts on Crooked Bridge. Follow Philosophy Path to the Arched Bridge and Lions Pavilion.',
     scene: 'route',
     t: 0.7,
     campus: true,
     scenic: true,
-    orbit: { pos: [22, 64, -78], look: [-82, 9, -168], fov: 47 },
-    walk: { pos: [-40, 10, -140], look: [-70, 8, -172] },
+    orbit: surveyPose([582,2270],127,[517,2130],13,48),
+    walk: surveyPose([554.5,2169.09],14.11,[570.3,2163.4],13.7,69),
   },
   {
     id: 'sports',
@@ -847,9 +849,12 @@ const [engineeringX,engineeringZ] = surveyToScene(298,1807);
 const [clinicX,clinicZ] = surveyToScene(594.2,1744.6);
 const [harmonyX,harmonyZ] = surveyToScene(562,1517);
 const [mongX,mongZ] = surveyToScene(482,1676);
+const [lakeX,lakeZ] = surveyToScene(514,2178);
 const [villageX,villageZ] = surveyToScene(548,1676);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
+    // The lake footways, bridge rails and pavilion share the survey scale.
+    Math.max(lakeX-x-58,x-lakeX-52,Math.abs(z-lakeZ)-62),
     // Keep a 1.62 m eye through the trees all the way to Grace Tien Hall.
     Math.max(harmonyX-x-11, x-harmonyX-30, Math.abs(z-harmonyZ)-9),
     Math.max(Math.abs(x-mongX)-17, Math.abs(z-mongZ)-31),
@@ -2295,6 +2300,8 @@ function jumpTo(id, { instant = false } = {}) {
     } else if (wp.id === 'harmony') {
       pose.fitWidth = 10.5;
       pose.portrait = { pos: [-44.85,HARMONY_Y+16,-494.5], look: [-40.9,HARMONY_Y,-506.5], fov: 55 };
+    } else if (wp.id === 'chungchi') {
+      pose.portrait = surveyPose([603,2325],162,[517,2131],13,65);
     } else if (wp.id === 'village-path') {
       // Keep the tower and the eastern end of the cut together in portrait.
       pose.fitWidth = 71;
@@ -2538,7 +2545,7 @@ function blocked(from, to, floor) {
     if (Math.abs(floor - feet) > 0.42) return true;
     if (harbourWalk(to.x,to.z)) return false;
     const [east,south] = sceneToSurvey(to.x,to.z);
-    if (belowChungChiBank(east,south,floor)) return true;
+    if (inLake(east,south,floor) || belowChungChiBank(east,south,floor)) return true;
     if (!surfaces.headroom(to.x, to.z, floor, floor + walkEye(to.x,to.z))
       || nearWall(to.x, to.z, floor, floor + walkEye(to.x,to.z))) return true;
     // The authored concourse and lobby have real doorways inside roof rings.
@@ -3218,7 +3225,8 @@ async function readMap(path) {
 async function boot() {
   await loading(2, 'Reading campus data');
   const requestedView = new URLSearchParams(location.search).get('view');
-  const viewId = requestedView === 'mmw' ? 'mong-man-wai' :
+  const viewId = ['lake','lake-ad-excellentiam'].includes(requestedView) ? 'chungchi' :
+    requestedView === 'mmw' ? 'mong-man-wai' :
     requestedView === 'pavilion-of-harmony' ? 'harmony' : requestedView;
   const harbourFirst = needsHarbourView(viewId);
   const [foot, campusData, osmRoads, routesData, coastData, earlyCoast] = await Promise.all([
@@ -3227,6 +3235,7 @@ async function boot() {
     readMap('./data/tolo-coastline.json'),
     harbourFirst ? loadWaterfront() : loadCampusCoast(),
   ]);
+  campusData.lake = [shore];
   if (harbourFirst) harbourReady = true;
   await loading(3, 'Preparing University Station and Cheng Yu Tung Building');
   await init(foot, els.viewport);
@@ -3393,9 +3402,7 @@ async function boot() {
   const rocks = campusRoot.getObjectByName('campus-rock-ledges');
   if (rocks) surfaces.add(rocks.geometry, 'terrace');
   const lakeMesh = campusRoot.getObjectByName('lake-ad-excellentiam');
-  const lakeShore = campusRoot.getObjectByName('lake-shore');
   if (lakeMesh) lakeMesh.visible = false;
-  if (lakeShore) lakeShore.visible = false;
   // Ask the driver to start common terrain, foliage and façade programs
   // while the CPU constructs the colleges. Use the actual scene lights.
   if (runtime.renderer.extensions.has('KHR_parallel_shader_compile')) {
@@ -3460,7 +3467,7 @@ async function boot() {
     jumpTo(viewId, { instant: true });
   }
   landmarkRoot.add(lower, central, chungChi, naUc, shawWest, sciencePark, art.root);
-  hideLegacyLakeside(landmarkRoot);
+
   landmarkRoot.userData.labels = [
     ...(lower.userData.labels || []),
     ...(central.userData.labels || []),
@@ -3600,7 +3607,7 @@ async function boot() {
   // The exposed walk is narrow. Bound the actual rail and seats while
   // leaving the stair opening and the aisle in front of the benches clear.
   const unitedBarriers = makeBuildingClearance([
-    ...campusRoads.userData.crestBarriers, ...(campusRoads.userData.stopBarriers || []),
+    ...lakeWalls(chungChi), ...campusRoads.userData.crestBarriers, ...(campusRoads.userData.stopBarriers || []),
   ]);
   nearWall = (x,z,feet,eye) => walls(x,z,feet,eye) || art.blocks(x,z,feet)
     || unitedBarriers(...sceneToSurvey(x,z),.12)

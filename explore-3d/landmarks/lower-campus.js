@@ -130,21 +130,6 @@ const CYT_Z = 50;
 const DATUM = 12;
 const FLATTEN = { east: [575, 790], south: [2388, 2720] };
 
-const LAKE_RING = [
-  [463, 2120], [460, 2128], [459, 2130], [449, 2123], [454, 2118], [458, 2114],
-  [463, 2109], [466, 2104], [470, 2100], [475, 2097], [481, 2095], [486, 2094],
-  [492, 2094], [536, 2095], [542, 2096], [551, 2098], [562, 2103], [575, 2112],
-  [586, 2120], [594, 2127], [595, 2139], [590, 2150], [581, 2165], [579, 2174],
-  [583, 2184], [581, 2194], [577, 2201], [575, 2207], [576, 2217], [578, 2226],
-  [580, 2241], [580, 2257], [566, 2256], [565, 2242], [565, 2221], [563, 2191],
-  [561, 2179], [553, 2168], [540, 2158], [525, 2150], [506, 2146], [487, 2147],
-  [454, 2154], [446, 2152], [438, 2146], [436, 2138], [441, 2130], [449, 2128],
-  [457, 2132], [461, 2135], [493, 2133], [499, 2134], [504, 2133], [507, 2128],
-  [509, 2124], [510, 2116], [509, 2112], [508, 2111], [505, 2108], [499, 2107],
-  [495, 2106], [489, 2106], [484, 2106], [478, 2107], [473, 2109], [469, 2112],
-  [465, 2116],
-];
-
 export const TRACK_RING = [
   [459.3, 2193.5], [461.1, 2246.0], [463.1, 2295.3], [465.6, 2305.9], [467.9, 2312.1],
   [471.3, 2318.4], [477.3, 2325.2], [485.0, 2328.9], [494.6, 2332.8], [508.6, 2334.1],
@@ -176,9 +161,7 @@ const YIA_COMPLEX_RING = [
   [746.0, 2026.0], [754.0, 2023.0], [745.0, 2010.0], [732.0, 2025.0],
   [714.0, 2054.0], [688.0, 2066.0], [679.0, 2061.0], [654.9, 2071.0], [657, 2079],
 ];
-const PAVILION = { e: 496.62, s: 2120.83 };
-const ARCH = [[474, 2133], [474, 2150]];
-const CROOKED = [[551, 2168], [569, 2162], [573, 2141], [595, 2133]];
+
 // © OpenStreetMap contributors. Football pitches 170336290 / 170336289,
 // north courts 955764575–77 and south courts 174133740 / 42 / 43.
 const LINGNAN_FIELDS = [
@@ -273,8 +256,7 @@ function resolveHelpers(helpers = {}) {
     }
     return 0;
   };
-  const lake = (campus && campus.lake && campus.lake[0]) || LAKE_RING;
-  return { campus, toScene, getGroundY, sampler, lake };
+  return { campus, toScene, getGroundY, sampler };
 }
 
 function mat(THREE, color, opts = {}) {
@@ -1256,295 +1238,6 @@ function addBlueRail(THREE, group, mats, x0, z0, x1, z1, y) {
     const t = i / posts;
     addMesh(group, box(THREE, 0.05, 0.95, 0.05, mats.blueRail, x0 + dx * t, y + 0.48, z0 + dz * t), false);
   }
-}
-
-function hexRoofGeometry(THREE, radius, rise, kick) {
-  const positions = [];
-  const indices = [];
-  const rings = 7;
-  const sides = 6;
-  for (let r = 0; r <= rings; r++) {
-    const t = r / rings;
-    const rad = radius * t;
-    const y = rise * (1 - t) + kick * Math.pow(t, 3.2);
-    for (let s = 0; s <= sides; s++) {
-      const a = (s / sides) * Math.PI * 2 - Math.PI / 6;
-      const corner = s % 1 === 0;
-      const rr = rad * (1 + 0.04 * t);
-      positions.push(Math.cos(a) * rr, y + (corner ? kick * 0.15 * t : 0), Math.sin(a) * rr);
-    }
-  }
-  const stride = sides + 1;
-  for (let r = 0; r < rings; r++) {
-    for (let s = 0; s < sides; s++) {
-      const a = r * stride + s;
-      const b = a + 1;
-      const c = a + stride;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-function buildPavilion(THREE, mats, toScene, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'lions-pavilion';
-  placeSurvey(g, toScene, getGroundY, PAVILION.e, PAVILION.s, 0.04);
-
-  addMesh(g, cyl(THREE, 3.15, 3.25, 0.28, mats.stonePale, 0.4, 0.12, 0.8, 6));
-  addMesh(g, cyl(THREE, 2.55, 2.55, 0.12, mats.paving, 0, 0.3, 0, 6), false);
-  addMesh(g, box(THREE, 3.4, 0.22, 2.2, mats.stonePale, 1.6, 0.18, 1.5), false);
-
-  const colR = 1.72;
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    addMesh(g, cyl(THREE, 0.13, 0.15, 2.15, mats.vermilion, Math.cos(a) * colR, 1.38, Math.sin(a) * colR, 12));
-  }
-  addMesh(g, cyl(THREE, 2.05, 2.12, 0.16, mats.vermilion, 0, 2.5, 0, 6));
-  const eave = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.62, 0.16, 6), mats.tile);
-  eave.position.y = 2.68;
-  eave.rotation.y = Math.PI / 6;
-  addMesh(g, eave, false);
-
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.72, 1.72, 6), mats.tile);
-  roof.position.y = 3.42;
-  roof.rotation.y = Math.PI / 6;
-  roof.castShadow = true;
-  roof.receiveShadow = true;
-  g.add(roof);
-  const under = new THREE.Mesh(new THREE.ConeGeometry(2.55, 1.5, 6), mats.vermilion);
-  under.position.y = 3.28;
-  under.rotation.y = Math.PI / 6;
-  addMesh(g, under, false);
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    const tip = box(THREE, 0.22, 0.12, 0.72, mats.tile, Math.cos(a) * 2.55, 2.78, Math.sin(a) * 2.55);
-    tip.rotation.y = -a + Math.PI / 2;
-    tip.rotation.x = -0.55;
-    addMesh(g, tip, false);
-  }
-  addMesh(g, cyl(THREE, 0.08, 0.12, 0.48, mats.tileDeep, 0, 4.42, 0, 8));
-  addMesh(g, cyl(THREE, 0.18, 0.18, 0.12, mats.vermilion, 0, 4.7, 0, 8), false);
-
-  const [x, z] = toScene(PAVILION.e, PAVILION.s);
-  g.userData.anchor = [x, g.position.y + 6.2, z];
-  return g;
-}
-
-function addStoneRail(THREE, group, mats, x0, z0, x1, z1, y, width) {
-  const dx = x1 - x0;
-  const dz = z1 - z0;
-  const len = Math.hypot(dx, dz);
-  const yaw = Math.atan2(dx, dz);
-  for (const side of [-1, 1]) {
-    const ox = Math.cos(yaw) * side * width;
-    const oz = -Math.sin(yaw) * side * width;
-    const rail = box(THREE, 0.1, 0.1, len, mats.stonePale, (x0 + x1) / 2 + ox, y + 0.78, (z0 + z1) / 2 + oz);
-    rail.rotation.y = yaw;
-    addMesh(group, rail, false);
-    const posts = Math.max(2, Math.round(len / 1.15));
-    for (let i = 0; i <= posts; i++) {
-      const t = i / posts;
-      addMesh(
-        group,
-        box(THREE, 0.14, 0.82, 0.14, mats.stonePale, x0 + dx * t + ox, y + 0.42, z0 + dz * t + oz),
-        false
-      );
-    }
-  }
-}
-
-function buildArchBridge(THREE, mats, toScene, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'arched-bridge';
-  const [e0, s0] = ARCH[0];
-  const [e1, s1] = ARCH[1];
-  const [x0, z0] = toScene(e0, s0);
-  const [x1, z1] = toScene(e1, s1);
-  const y0 = getGroundY(x0, z0);
-  const y1 = getGroundY(x1, z1);
-  const base = Math.max(y0, y1, 0.18);
-  const dx = x1 - x0;
-  const dz = z1 - z0;
-  const len = Math.hypot(dx, dz);
-  const yaw = Math.atan2(dx, dz);
-  const segs = 22;
-  for (let i = 0; i < segs; i++) {
-    const t0 = i / segs;
-    const t1 = (i + 1) / segs;
-    const tm = (t0 + t1) / 2;
-    const rise = 1.35 * Math.sin(Math.PI * tm);
-    const slab = box(THREE, 2.15, 0.16, len / segs + 0.04, mats.stonePale, 0, 0, 0);
-    slab.position.set(x0 + dx * tm, base + 0.55 + rise, z0 + dz * tm);
-    slab.rotation.y = yaw;
-    addMesh(g, slab);
-    const soffit = box(THREE, 1.95, 0.2, len / segs + 0.02, mats.stonePale, 0, 0, 0);
-    soffit.position.set(x0 + dx * tm, base + 0.22 + rise * 0.28, z0 + dz * tm);
-    soffit.rotation.y = yaw;
-    addMesh(g, soffit, false);
-  }
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(len * 0.46, 0.2, 10, 24, Math.PI), mats.stonePale);
-  arch.position.set((x0 + x1) / 2, base + 0.12, (z0 + z1) / 2);
-  arch.rotation.y = yaw + Math.PI / 2;
-  arch.rotation.z = Math.PI;
-  addMesh(g, arch);
-  addStoneRail(THREE, g, mats, x0, z0, x1, z1, base + 1.15, 1.02);
-  g.userData.anchor = [(x0 + x1) / 2, base + 3.4, (z0 + z1) / 2];
-  return g;
-}
-
-function buildCrookedBridge(THREE, mats, toScene, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'crooked-bridge';
-  let maxY = 0;
-  for (let i = 0; i < CROOKED.length - 1; i++) {
-    const [x0, z0] = toScene(CROOKED[i][0], CROOKED[i][1]);
-    const [x1, z1] = toScene(CROOKED[i + 1][0], CROOKED[i + 1][1]);
-    const y = Math.max(getGroundY(x0, z0), getGroundY(x1, z1), 0.22) + 0.58;
-    maxY = Math.max(maxY, y);
-    const dx = x1 - x0;
-    const dz = z1 - z0;
-    const len = Math.hypot(dx, dz);
-    const yaw = Math.atan2(dx, dz);
-    const deck = box(THREE, 1.85, 0.14, len, mats.stonePale, (x0 + x1) / 2, y, (z0 + z1) / 2);
-    deck.rotation.y = yaw;
-    addMesh(g, deck);
-    const wall = box(THREE, 2.0, 0.26, len, mats.stoneDark, (x0 + x1) / 2, y - 0.16, (z0 + z1) / 2);
-    wall.rotation.y = yaw;
-    addMesh(g, wall, false);
-    addStoneRail(THREE, g, mats, x0, z0, x1, z1, y, 0.88);
-    if (i > 0) {
-      addMesh(g, box(THREE, 2.7, 0.14, 2.7, mats.stonePale, x0, y, z0));
-      addMesh(g, cyl(THREE, 0.26, 0.3, 0.62, mats.stoneDark, x0, y - 0.38, z0, 8));
-    }
-  }
-  const mid = CROOKED[1];
-  const [mx, mz] = toScene(mid[0], mid[1]);
-  g.userData.anchor = [mx, maxY + 2.4, mz];
-  return g;
-}
-
-function buildLakeEdge(THREE, mats, toScene, getGroundY, lake) {
-  const g = new THREE.Group();
-  g.name = 'lake-ad-excellentiam-edge';
-  const ring = lake && lake.length >= 3 ? lake : LAKE_RING;
-  let waterY = -0.2;
-  let cx = 0;
-  let cz = 0;
-  for (const [e, s] of ring) {
-    const [x, z] = toScene(e, s);
-    waterY = Math.max(waterY, getGroundY(x, z));
-    cx += x;
-    cz += z;
-  }
-  waterY = Math.max(0.16, waterY + 0.2);
-  cx /= ring.length;
-  cz /= ring.length;
-
-  const shape = new THREE.Shape();
-  ring.forEach((p, i) => {
-    const [x, z] = toScene(p[0], p[1]);
-    if (i === 0) shape.moveTo(x, -z);
-    else shape.lineTo(x, -z);
-  });
-  shape.closePath();
-  const water = new THREE.Mesh(new THREE.ShapeGeometry(shape), mats.water);
-  water.rotateX(-Math.PI / 2);
-  water.position.y = waterY + 0.12;
-  water.receiveShadow = true;
-  water.userData.noCast = true;
-  g.add(water);
-
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    const [x0, z0] = toScene(a[0], a[1]);
-    const [x1, z1] = toScene(b[0], b[1]);
-    const dx = x1 - x0;
-    const dz = z1 - z0;
-    const len = Math.hypot(dx, dz);
-    if (len < 0.2) continue;
-    const yaw = Math.atan2(dx, dz);
-    const mx = (x0 + x1) / 2;
-    const mz = (z0 + z1) / 2;
-    const ground = Math.max(getGroundY(mx, mz), waterY);
-    const wall = box(THREE, 0.42, 0.55, len + 0.05, mats.stoneDark, mx, waterY + 0.12, mz);
-    wall.rotation.y = yaw;
-    addMesh(g, wall, false);
-    const coping = box(THREE, 0.62, 0.12, len + 0.06, mats.stonePale, mx, Math.max(ground, waterY) + 0.28, mz);
-    coping.rotation.y = yaw;
-    addMesh(g, coping, false);
-    const walk = box(THREE, 1.2, 0.06, len + 0.03, mats.paving, mx, Math.max(ground, waterY) + 0.36, mz);
-    walk.rotation.y = yaw;
-    addMesh(g, walk, false);
-  }
-  g.userData.anchor = [cx, waterY + 4.5, cz];
-  g.userData.waterY = waterY;
-  return g;
-}
-
-function addWillow(THREE, mats, group, x, y, z, scale = 1) {
-  const tree = new THREE.Group();
-  tree.position.set(x, y, z);
-  tree.scale.setScalar(scale);
-  addMesh(tree, cyl(THREE, 0.11, 0.2, 1.85, mats.trunk, 0, 0.92, 0, 7));
-  const crown = new THREE.Mesh(new THREE.SphereGeometry(1.35, 8, 6), mats.willowLite);
-  crown.position.y = 2.45;
-  crown.scale.set(1.35, 0.55, 1.35);
-  addMesh(tree, crown);
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    const hang = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), i % 2 ? mats.willow : mats.willowLite);
-    hang.position.set(Math.cos(a) * 1.15, 1.25, Math.sin(a) * 1.15);
-    hang.scale.set(0.55, 2.4, 0.55);
-    addMesh(tree, hang, false);
-  }
-  group.add(tree);
-}
-
-function addCypress(THREE, mats, group, x, y, z, scale = 1) {
-  const tree = new THREE.Group();
-  tree.position.set(x, y, z);
-  tree.scale.setScalar(scale);
-  addMesh(tree, cyl(THREE, 0.1, 0.18, 2.6, mats.trunk, 0, 1.3, 0, 7));
-  for (let i = 0; i < 6; i++) {
-    const puff = new THREE.Mesh(
-      new THREE.SphereGeometry(0.72 - i * 0.07, 7, 6),
-      i % 2 ? mats.cypress : mats.cypressDeep
-    );
-    puff.position.y = 1.85 + i * 0.62;
-    puff.scale.set(1.05, 0.85, 1.05);
-    addMesh(tree, puff);
-  }
-  group.add(tree);
-}
-
-function buildLakesideTrees(THREE, mats, toScene, getGroundY) {
-  const g = new THREE.Group();
-  g.name = 'lakeside-willows';
-  const willows = [
-    [448, 2148, 1.05], [470, 2102, 0.95], [520, 2098, 1.1], [568, 2110, 1.0],
-    [590, 2148, 0.92], [588, 2208, 1.08], [554, 2197, 1.12], [442, 2134, 0.88],
-    [530, 2144, 0.86], [455, 2168, 1.0], [478, 2118, 0.9], [545, 2106, 1.02],
-  ];
-  const cypress = [
-    [572, 2250, 1.05], [544, 2167, 0.95], [512, 2092, 1.1], [584, 2128, 0.98],
-    [460, 2178, 0.92], [553, 2181, 1.0], [598, 2188, 1.08], [488, 2108, 0.9],
-  ];
-  for (const [e, s, sc] of willows) {
-    const [x, z] = toScene(e, s);
-    addWillow(THREE, mats, g, x, getGroundY(x, z), z, sc);
-  }
-  for (const [e, s, sc] of cypress) {
-    const [x, z] = toScene(e, s);
-    addCypress(THREE, mats, g, x, getGroundY(x, z), z, sc);
-  }
-  return g;
 }
 
 function ringCentroid(ring) {
@@ -2940,10 +2633,10 @@ export const LOWER_CAMPUS_LABELS = [
   labelAt('architecture', 'Lee Shau Kee Architecture Building · 李兆基建築學大樓', 751.5, 2099.7, 22.0, 2),
   labelAt('lee-shu-pui', 'Lee Shu Pui Hall · 利樹培堂', 672.47, 2008.96, 29.7, 3),
   labelAt('staff-quarters-s', 'Chung Chi Staff Quarters S', 709.75, 2020.32, 12.5, 4),
-  labelAt('lake', 'Lake Ad Excellentiam · 未圓湖', 516.0, 2142.0, 4.7, 2),
+  labelAt('lake', 'Lake Ad Excellentiam · 未圓湖', 532, 2126, 4.7, 2),
   labelAt('pavilion', 'Lions Pavilion · 獅子亭', 496.62, 2120.83, 6.4, 3),
-  labelAt('arch', 'Arched Bridge', 474.0, 2141.5, 5.9, 4),
-  labelAt('crooked', 'Crooked Bridge · 九曲橋', 572.0, 2152.0, 5.0, 5),
+  labelAt('arch', 'Arched Bridge', 474.6, 2140.5, 5.9, 4),
+  labelAt('crooked', 'Crooked Bridge · 曲橋', 572.0, 2152.0, 5.0, 5),
   labelAt('chapel', 'Chung Chi College Chapel', 259.0, 2128.5, 28.1, 6),
   labelAt('stadium', 'Lingnan Stadium', 504.9, 2242.8, 9.0, 7),
   labelAt('haddon-cave', 'Haddon-Cave Sports Field', 770.95, 1819.36, 8.0, 8),
@@ -2954,17 +2647,11 @@ export const LOWER_CAMPUS_LABELS = [
 ];
 
 export function createLowerCampusLandmarks(THREE, helpers = {}) {
-  const { toScene, getGroundY, lake } = resolveHelpers(helpers);
+  const { toScene, getGroundY } = resolveHelpers(helpers);
   const mats = makeMaterials(THREE);
   const root = new THREE.Group();
   root.name = 'cuhk-lower-campus-landmarks';
 
-  const lakeEdge = buildLakeEdge(THREE, mats, toScene, getGroundY, lake);
-  root.add(lakeEdge);
-  root.add(buildLakesideTrees(THREE, mats, toScene, getGroundY));
-  root.add(buildArchBridge(THREE, mats, toScene, getGroundY));
-  root.add(buildCrookedBridge(THREE, mats, toScene, getGroundY));
-  root.add(buildPavilion(THREE, mats, toScene, getGroundY));
   root.add(buildYIA(THREE, mats, toScene, getGroundY));
   root.add(buildYiaWings(THREE, mats, toScene, getGroundY));
   root.add(buildWuHoManYuen(THREE, mats, getGroundY));
