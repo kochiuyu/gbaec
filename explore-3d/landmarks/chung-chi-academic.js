@@ -12,7 +12,7 @@
  */
 import { addSurveySkirt, seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, box } from './survey-building.js';
 import { buildChapel } from './chapel.js';
-import { buildLadyShaw } from './lady-shaw.js?lsb=2';
+import { buildLadyShaw } from './lady-shaw.js?lsb=3';
 
 import { addChungChiNeighbours, CHUNG_CHI_NEIGHBOURS } from './chung-chi-neighbours.js';
 import { ENGINEERING_LANDING } from '../bridge-levels.js';

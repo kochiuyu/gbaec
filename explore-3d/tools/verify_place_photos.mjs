@@ -11,7 +11,8 @@ import views from '../data/cuhk-place-photos.json' with { type: 'json' };
 import rooms from '../data/cuhk-classrooms.json' with { type: 'json' };
 
 const keys = new Set(buildings.map(p => placeId(p).slice(6)));
-assert.equal(keys.size, 178);
+assert.equal(keys.size, 179);
+assert.equal(simplify('大學保健醫療中心'), '大学保健医疗中心');
 for (const key of [...Object.keys(rooms), ...Object.keys(views)]) assert(keys.has(key), key);
 for (const name of [p => p.name, p => p.zh, p => simplify(p.zh)]) {
   const names = buildings.map(name);

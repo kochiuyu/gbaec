@@ -2,9 +2,9 @@
 
 The Places drawer and outdoor labels use the same records in
 [cuhk-buildings.json](cuhk-buildings.json). The file is local to the map.
-It includes 158 active building entries from the
+It includes 159 active building entries from the
 [CUHK interactive map](https://www.cuhk.edu.hk/en/campus/cuhk-campus-map.html)
-with H16 excluded, plus 20 named buildings and landmarks. A directory
+plus 20 named buildings and landmarks. A directory
 entry can denote a wing, auditorium, hostel, sports facility or an entire
 complex. Several entries can therefore share one 3D model.
 
@@ -17,6 +17,11 @@ complex. Several entries can therefore share one 3D model.
   the named models in `landmarks/` and the harbour survey provide additional
   locations. Keep former directory names searchable when a use or name changes.
   Examples include InnoPort, International Houses 4 and 5, and Mei Yun Tang.
+- **University Health Centre** (H16, ID 22) is the [campus clinic on
+  Clinic Road](https://www.umso.cuhk.edu.hk/location-of-umso/). Its
+  [entrance photograph](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/22.jpg)
+  identifies the building in English and Traditional Chinese. The CUHK
+  Medical Centre near University Station has a separate record (E10).
 - The [University Fitness Room](https://www.peu.cuhk.edu.hk/en/facilities/fitness-room/the-university-fitness-room/)
   and [annex](https://www.peu.cuhk.edu.hk/en/facilities/fitness-room/university-fitness-room-annex/)
   share the H21 sports centre roof and entrance. Keep University Gymnasium

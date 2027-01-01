@@ -36,6 +36,7 @@
     {"id": 19, "code": "H12", "name": "Lady Ho Tung Hall", "zh": "何東夫人堂", "area": 1, "survey": [468.64, 1841.72], "roofY": 40.92},
     {"id": 20, "code": "H15", "name": "Chan Chun Ha Hall", "zh": "陳震夏館", "area": 1, "survey": [582.85, 1892.07], "roofY": 30.47},
     {"id": 21, "code": "H15a", "name": "Estates and Maintenance Building Annex", "zh": "營修樓偏樓", "area": 1, "survey": [514.03, 1909.31], "lift": 5.2},
+    {"id": 22, "code": "H16", "name": "University Health Centre", "zh": "大學保健醫療中心", "area": 1, "aliases": "University Health Center University Medical Service Office University Health Service UHS UMSO Clinic Road campus clinic dental clinic 大學醫務處 校醫 保健路", "survey": [584.21, 1756.09], "roofY": 42.9},
     {"id": 23, "code": "H17", "name": "Yali Guest House", "zh": "雅禮賓館", "area": 1, "survey": [644.24, 1716.59], "roofY": 37},
     {"id": 24, "code": "H17a", "name": "Chan Kwan Tung Inter-University Hall", "zh": "昆棟樓", "area": 1, "survey": [639.99, 1695.17], "roofY": 44.6},
     {"id": 25, "code": "H17b", "name": "Chiangs Building (Postgraduate Hall No. 2)", "zh": "曙光樓（研究生宿舍二座）", "area": 1, "aliases": "University Guest House Chiang’s Building", "survey": [629.1, 1673.59], "roofY": 53.39},

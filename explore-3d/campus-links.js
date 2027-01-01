@@ -1,5 +1,6 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
+import { addEngineeringWalk } from './landmarks/engineering-walk.js';
 import { addPondWalk, fitPondSteps } from './landmarks/pond-walk.js';
 import { fitLittleBridge, addStreamDetails } from './landmarks/chung-chi-stream.js';
 import { addMuseumWalk, museumPaving } from './landmarks/museum-walk.js';
@@ -296,7 +297,8 @@ function grade(run, bridge, stair, surfaces, id, endLanding = -Infinity, startLa
     // the other. Attach that end to the apron, not to an overhead deck.
     const portal = id === 188010214;
     const ladyShaw = id === 230238510;
-    const north = portal || id === 188010215 || ladyShaw;
+    // Engineering Bridge continues level into the Lady Shaw landing.
+    const north = portal || ladyShaw;
     const landing = Math.max(startLanding, run[0].y, run[0].road + .05);
     // LandsD 290045929 reaches the Lee Shau Kee bridge entrance at
     // 125.4 mPD. Do not let the ground at the base of the tower pull
@@ -902,6 +904,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   }
   let mongLanding, stadiumLanding;
   function emit(link, landing) {
+    if (library && (link.id === 136995432 || link.id === 188010211)) return;
     if (library && (libraryPaving.has(link.id) || museumPaving.has(link.id))) return;
     // The chapel's covered south apron carries the final approach. Keep
     // a plain path only when the college model has not been indexed.
@@ -1171,6 +1174,9 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   }
   addUnitedLanding(THREE, group, surfaces, group.userData.crestBarriers);
   if (library) {
+    addEngineeringWalk(THREE, group, surfaces, group.userData.crestBarriers, stats);
+    vegetation.push([[285,1771],[290,1771],[291,1814],[305,1814],[317,1828],
+      [313,1830],[302,1818],[290,1818],[294,1837],[277,1833],[277,1827],[285,1827]]);
     addPondWalk(THREE, group, surfaces, group.userData.crestBarriers);
     addStreamDetails(THREE, group, surfaces, group.userData.crestBarriers, pondRails);
   }

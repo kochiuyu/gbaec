@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
 import { createSurfaces } from '../campus-surfaces.js';
 import { addMuseumWalk } from '../landmarks/museum-walk.js';
+import { createWalkWalls } from '../walk-walls.js';
+import { buildLadyShaw } from '../landmarks/lady-shaw.js';
 import { unitedTerrain } from '../landmarks/united-road.js';
-import { surveyToScene, sceneToSurvey, SCALE } from '../landmarks/survey-building.js';
+import { harbourSite, surveyToScene, sceneToSurvey, SCALE } from '../landmarks/survey-building.js';
 import graph from '../data/cuhk-walks.json' with {type:'json'};
 import paths from '../data/cuhk-pedestrian.json' with {type:'json'};
 
@@ -18,9 +20,13 @@ addMuseumWalk(THREE,group,surfaces,[],stats);
 for (const mesh of group.children) {
   assert(mesh.geometry.attributes.position.array.every(Number.isFinite),mesh.name);
 }
-for (const [id,start,end] of [[1379216538,75.3,89],[1379216539,57.3,75.3],[217710676,90.04,86.27]]) {
-  const link=paths.links.find(l=>l.id===id);
-  const route=link.nodes.map(i=>graph.nodes[i]);
+// A fin on the west sawtooth wall used to cut straight across a flight.
+const site=harbourSite('lady-shaw-building','lady-shaw-building',[0,270]);
+const stone=new THREE.MeshBasicMaterial();
+const hall=buildLadyShaw(THREE,{stone,stoneDark:stone,lawn:stone},surfaces.terrain,site);
+hall.updateMatrixWorld(true);
+const wall=createWalkWalls(THREE,[hall],new Set(),surfaces.terrain);
+function walkSteps(id,route,start,end,expected) {
   for (const d of [-.32,0,.32]) {
     // Sample both shoulders of the actual route without depending on
     // the stair builder's edge coordinates or its number of divisions.
@@ -38,6 +44,7 @@ for (const [id,start,end] of [[1379216538,75.3,89],[1379216539,57.3,75.3],[21771
         const e=x+dx*j/n,s=z+dz*j/n, p=surveyToScene(e,s);
         const h=surfaces.height(...p,Infinity,'steps');
         assert(Number.isFinite(h) && h>=surfaces.terrain(...p), 'Missing or buried tread '+[id,e,s,h,surfaces.terrain(...p)]);
+        assert(!wall(...p,h,h+1.62),'Blocked at '+[id,e,s]);
         const mpd=h/SCALE+12, rise=(mpd-previous)*sign;
         assert(rise>=-.001 && rise<.23,'Invalid rise '+[id,e,s,rise]);
         if (rise>.05) count++;
@@ -45,13 +52,26 @@ for (const [id,start,end] of [[1379216538,75.3,89],[1379216539,57.3,75.3],[21771
       }
     }
     assert(Math.abs(previous-end)<.001);
-    assert.equal(count,Number(link.step_count || 22));
-    assert.equal(stats.features.find(f=>f[0]===id)[1],count);
+    assert.equal(count,expected);
   }
 }
+for (const [id,start,end] of [[1379216538,75.3,89],[1379216539,57.3,75.3],[217710676,90.04,86.27]]) {
+  const link=paths.links.find(l=>l.id===id);
+  const route=link.nodes.map(i=>graph.nodes[i]);
+  const expected=Number(link.step_count || 22);
+  walkSteps(id,route,start,end,expected);
+  assert.equal(stats.features.find(f=>f[0]===id)[1],expected);
+}
+// No graph links for these LandsD stairs. Test the walkable meshes
+// from the avenue, including the turn out onto the lane at the top.
+walkSteps('west corner',[[166.1,1831.33],[167.74,1829.91],[174.16,1825.28],
+  [176.32,1825.28]],88.22,90.68,15);
+walkSteps('Lady Shaw west',[[214.22,1836.45],[214.98,1833.57],[214.98,1821.52],[213.78,1814.32],
+  [213.78,1792.22],[210.5,1792.22]],84.56,91.53,42);
 // Neither LandsD connector at the trail fork is a flight. Also check
 // the pool approach above the ground and the breaks in the long descent.
 for (const [x,z,u,v,level] of [
+  [214.98,1826.4,214.98,1823,86.84],[213.78,1811.5,213.78,1799.5,89.72],
   [175.77,1861.93,178.88,1862.29,75.3],[178.88,1862.29,179.13,1863.94,75.3],
   [180.13,1869.19,180.31,1870.13,72.28],[182.29,1880.53,182.48,1881.52,66.53],
   [184.61,1892.67,184.81,1893.76,61.8],
@@ -93,6 +113,12 @@ for (const [x,z,u,v,width,level,centres=[.52,.975],t=.5] of [
     }
   }
 }
+// The rails stay on the two sides of the broad lower landing beside
+// Lady Shaw. Its opening is clear for the entire flight to the avenue.
+for (const sign of [-1,1]) {
+  const hits=railHits(surveyToScene(214.98+sign*1.315,1828.31),86.36);
+  assert(hits.some(h=>Math.abs(h-1.021)<.005),'Missing Lady Shaw grip '+sign);
+}
 // Halfway between the grips a horizontal ray should pass through
 // the open loop and meet its turned-down end 0.48 m from the post.
 for (const sign of [-1,1]) {
@@ -129,4 +155,4 @@ assert(!paths.links.some(l=>l.id==='place-10'));
 for (let s=1824;s<1837;s+=.3) {
   assert.equal(surfaces.height(...surveyToScene(189.45,s),Infinity,'steps'),-Infinity);
 }
-console.log('PASS 83 + 85 hillside steps, 22 modelled pool steps, widths, handrails, landings and Art Museum arrival');
+console.log('PASS 83 + 85 hillside steps, 22 modelled pool steps, both museum side stairs, widths, handrails, landings and Art Museum arrival');

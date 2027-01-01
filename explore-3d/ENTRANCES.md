@@ -8,7 +8,20 @@ The [CUHK campus map](https://www.cuhk.edu.hk/en/campus/cuhk-campus-map.html) an
 
 The first review identified 28 approaches. The next pass checked the remaining 150 directory and local records against the campus map, the model and the available photos. Of these, 118 have a CUHK directory image. Twelve numbered places and the 20 local records lack that source. The second pass adds 12 named approaches, giving 40 overall. It leaves 138 explicitly approximate, including nine destinations described as grounds. A named approach identifies a side or landing. All precise coordinates are model estimates.
 
-### Eighth review and current coverage
+### Clinic Road and University Avenue
+
+The current directory has 179 destinations. Choose **University Health Centre**
+(H16, record 22) for the [campus clinic](https://www.umso.cuhk.edu.hk/location-of-umso/).
+Walk south from the Clinic Road roundabout across the brick apron to the
+covered doors. For the hospital near University Station, choose **The Chinese
+University of Hong Kong Medical Centre** (E10).
+
+At Engineering Bridge, follow the level western arm to **Lady Shaw Building**
+Exit D. The north steps lead to the Science Centre. For the **Art Museum**,
+use the University Mall entrance. The stairs on either side of the planted
+bank reach outdoor landings. See the [model and source notes](data/campus-detail.md#university-health-centre-at-the-clinic-road-roundabout).
+
+### Eighth review
 
 Of 178 destinations, **160 have a named outdoor approach**, one has floor guidance with approximate locations, eight have unconfirmed doors and nine are grounds. **64 destinations offer 134 selectable arrivals**. These include approaches to different doors, outdoor meeting places and alternative stops. A named approach can lead to a lane or steps where the visitor should meet a resident. It does not establish a public right of access.
 

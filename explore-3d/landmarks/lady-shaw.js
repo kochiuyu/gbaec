@@ -3,7 +3,7 @@
  * Roof garden sits at University Mall / R/F. Occupied floors drop down
  * the south slope. Survey footprint keeps the sawtooth east and west wings.
  */
-import { LADY_SHAW_RF } from '../bridge-levels.js';
+import { ENGINEERING_LANDING, LADY_SHAW_RF } from '../bridge-levels.js';
 import {
   SCALE, surveyToScene, seatSurveyMass, addSurveySkirt, extrudeLocalRing, box,
 } from './survey-building.js';
@@ -132,12 +132,14 @@ function northFront(THREE, face, mats, span, h, hall, getGroundY) {
   }
 }
 
-function sawtoothFace(THREE, face, mats, span, h, lower, outward) {
+function sawtoothFace(THREE, face, mats, span, h, lower, outward, west) {
   if (span < 0.35) return;
   const pitch = (h - lower) / 4;
   box(THREE, face, Math.max(0.18, span - 0.04), h - 0.25, 0.06, mats.glass, 0, h / 2 + 0.05, 0.06, false);
   if (outward) {
-    box(THREE, face, 0.2, h - 0.08, 1.28, mats.white, span * 0.22, h / 2, 0.66);
+    // Leave headroom above the west stair alongside the projecting fins.
+    const start = west ? lower + pitch : 0;
+    box(THREE, face, 0.2, h - start - 0.08, 1.28, mats.white, span * 0.22, (h + start) / 2, 0.66);
   } else {
     box(THREE, face, Math.max(0.16, span * 0.7), 0.08, 0.22, mats.shade, 0, lower + 0.2, 0.14, false);
   }
@@ -330,15 +332,19 @@ function addColonnade(THREE, hall, mats, getGroundY) {
   box(THREE, hall, 31.5, 0.16, 1.5, mats.white, sx, lower, sz);
 }
 
-function addExitD(THREE, hall, mats, getGroundY) {
+function addExitD(THREE, hall, mats) {
   const [x, z] = localOf(hall, 277.6, 1830.2);
-  const gy = getGroundY(hall.position.x + x, hall.position.z + z) - hall.position.y;
-  const sill = Math.max(0.05, gy);
+  const sill = ENGINEERING_LANDING - hall.position.y;
   const door = new THREE.Group();
   door.position.set(x, 0, z);
   door.rotation.y = Math.PI / 2;
   hall.add(door);
   box(THREE, door, 2.3, 2.25, 0.1, mats.glassDark, 0, sill + 1.15, 0.1, false);
+  box(THREE, door, 2.3, .06, .07, mats.white, 0, sill + 1.54, .18);
+  box(THREE, door, .055, 1.54, .07, mats.white, 0, sill + .77, .18);
+  for (const side of [-1,1]) {
+    box(THREE, door, .025, .34, .06, mats.white, side * .12, sill + .61, .19);
+  }
   box(THREE, door, 2.7, 0.12, 0.95, mats.white, 0, sill + 2.38, 0.44);
   box(THREE, door, 0.12, 2.25, 0.12, mats.white, -1.2, sill + 1.15, 0.12);
   box(THREE, door, 0.12, 2.25, 0.12, mats.white, 1.2, sill + 1.15, 0.12);
@@ -390,7 +396,7 @@ export function buildLadyShaw(THREE, mats, getGroundY, site) {
       const a = survey[i], b = survey[(i + 1) % survey.length];
       const midE = (a[0] + b[0]) / 2;
       const outward = kind === 'east-tooth' ? midE > 277.3 : midE < 216.4;
-      sawtoothFace(THREE, face, palette, span, h, lower, outward);
+      sawtoothFace(THREE, face, palette, span, h, lower, outward, kind === 'west-tooth');
     } else if (span >= 1.1) {
       box(THREE, face, span, h - 0.15, 0.06, palette.white, 0, h / 2, 0.04);
     }
@@ -408,6 +414,6 @@ export function buildLadyShaw(THREE, mats, getGroundY, site) {
 
   addRoofGarden(THREE, hall, palette, site, h);
   addColonnade(THREE, hall, palette, getGroundY);
-  addExitD(THREE, hall, palette, getGroundY);
+  addExitD(THREE, hall, palette);
   return hall;
 }

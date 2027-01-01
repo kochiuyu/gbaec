@@ -25,6 +25,7 @@ import { buildCampus, clearHaddonCaveSceneIntrusions, campusExtent, surveyToScen
 import { addStopCanopies } from './landmarks/stop-canopies.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
+import { buildClinic } from './landmarks/clinic.js';
 import { createChungChiAcademicLandmarks, hideLegacyLakeside, gradeHoSinHangEntrance } from './landmarks/chung-chi-academic.js';
 import { createOutdoorArt, isOutdoorArt } from './landmarks/outdoor-art.js?art=8';
 import { UNITED_CASCADE, createNaUcLandmarks, NA_UC_EXCLUSIONS, NEW_ASIA_BUILDINGS, humanitiesBlocked, humanitiesRecess } from './landmarks/na-uc-colleges.js';
@@ -40,7 +41,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=22';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=42';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=43';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -487,6 +488,33 @@ const CAMPUS_WAYPOINTS = [
     walk: { pos: [-373.34,52.70,-411.505], look: [-367.4,55.31,-411.605], fov: 66, onDeck: true },
   },
   {
+    id: 'health-centre',
+    kicker: 'Campus',
+    title: 'University Health Centre',
+    help: 'Walk from the Clinic Road roundabout to the covered entrance.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-21,61.6,-410.9], look: [-29.7,39.6,-378.45], fov: 51 },
+    walk: { pos: [-23.32,38.83,-385.93], look: [-22.99,39.12,-381.2], fov: 66, onDeck: true },
+  },
+  {
+    id: 'engineering-bridge',
+    kicker: 'Campus',
+    title: 'Engineering Bridge',
+    help: 'Cross the bridge to Lady Shaw Building or take the stairs up to the Science Centre.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-174,58,-322], look: [-192,42.3,-335], fov: 55 },
+    walk: { pos: [-189.53,43.241,-326.2], look: [-190.6,43.12,-334.285], fov: 66, onDeck: true },
+  },
+  {
+    id: 'museum-steps',
+    kicker: 'Campus',
+    title: 'Art Museum steps',
+    help: 'Climb the steps beside Lady Shaw Building from University Avenue.',
+    scene: 'route', t: .7, campus: true,
+    orbit: { pos: [-273,73,-301], look: [-244.2,41,-336], fov: 52 },
+    walk: { pos: [-231.979,40.799,-330.9025], look: [-231.561,41.39,-334.4], fov: 66, onDeck: true },
+  },
+  {
     id: 'museum-avenue',
     kicker: 'Campus',
     title: 'University Avenue at the Art Museum',
@@ -768,8 +796,16 @@ const [libraryX,libraryZ] = surveyToScene(37,1745);
 const [alumniX,alumniZ] = surveyToScene(172,1872);
 const [valleyX,valleyZ] = surveyToScene(309,2093);
 const [poolStairX,poolStairZ] = surveyToScene(127.48,1872);
+const [museumX,museumZ] = surveyToScene(190,1814);
+const [engineeringX,engineeringZ] = surveyToScene(298,1807);
+const [clinicX,clinicZ] = surveyToScene(594.2,1744.6);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
+    // Match the handrails on both sides of University Avenue. Blend
+    // back to the indoor camera before the Ho Sin-Hang passage.
+    Math.max(Math.abs(x-museumX)-16, Math.abs(z-museumZ)-14),
+    Math.max(Math.abs(x-engineeringX)-13, Math.abs(z-engineeringZ)-24),
+    Math.max(Math.abs(x-clinicX)-11, Math.abs(z-clinicZ)-10),
     Math.max(Math.abs(x-unitedX)-39, Math.abs(z-unitedZ)-29),
     // Use the real-scale eye down the full stair, tapering back before
     // the bridge and the Lee Shau Kee lift on the opposite pavement.
@@ -1944,6 +1980,18 @@ function updateLabels() {
   const dt = Math.min(0.05, Math.max(0.008, (now - (updateLabels.lastTs || now)) / 1000));
   updateLabels.lastTs = now;
   const placed = [];
+  // The hillside behind the clinic puts several distant labels at
+  // eye level. Reserve the projected entrance while facing the porch.
+  if (state.mode === 'walk') {
+    tmpV.set(clinicX, 39.29, clinicZ).applyMatrix4(camera.matrixWorldInverse);
+    if (tmpV.z < 0 && tmpV.length() < 11) {
+      const pixels = .55 * canvasRect.height * camera.projectionMatrix.elements[5] / (-2 * tmpV.z);
+      tmpV.applyMatrix4(camera.projectionMatrix);
+      const x = canvasRect.left + (1+tmpV.x)*canvasRect.width/2;
+      const y = canvasRect.top + (1-tmpV.y)*canvasRect.height/2;
+      placed.push({left:x-5*pixels, right:x+5*pixels, top:y-3*pixels, bottom:y+2.5*pixels});
+    }
+  }
   // Keep distant building labels off the selected artwork, especially the
   // lettering on the college couplet. Follow the work as the camera pans.
   if (isOutdoorArt(state.waypointId)) {
@@ -1998,6 +2046,11 @@ function updateLabels() {
     }
     // The park-wide title would sit on top of 8W at building scale.
     if (btn.dataset.park === 'overview' && dist < 205) {
+      hide();
+      return;
+    }
+    // Keep the bilingual sign above the clinic entrance visible.
+    if (state.mode === 'walk' && btn.dataset.placeId === 'place-22' && dist < 16) {
       hide();
       return;
     }
@@ -2168,6 +2221,12 @@ function jumpTo(id, { instant = false } = {}) {
     if (wp.id === 'interchange') {
       pose.fitWidth = 62;
       pose.portrait = { pos: [10, 74, 43], look: [10, 0, 22], fov: 68 };
+    } else if (wp.id === 'health-centre') {
+      pose.fitWidth = 39;
+    } else if (wp.id === 'engineering-bridge') {
+      pose.fitWidth = 22;
+    } else if (wp.id === 'museum-steps') {
+      pose.fitWidth = 38;
     } else if (wp.id === 'chapel') {
       // Keep the frame on the lawn side of the tall neighbouring block.
       pose.fitWidth = 18.9;
@@ -3203,6 +3262,7 @@ async function boot() {
     getGroundY,
     sampler: campusSampler,
   });
+  chungChi.add(buildClinic(THREE));
   indexLandings(chungChi, surfaces);
   await yieldMap();
   const sciencePark = await createScienceParkLandmarks(THREE, {
