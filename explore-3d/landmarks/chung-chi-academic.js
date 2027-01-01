@@ -1,6 +1,7 @@
 import { COURT_DATUM } from './teaching-site.js';
 import { buildHui } from './hui-building.js';
 import { addTeachingCourts } from './teaching-courts.js';
+import { addLiStairs } from './li-stairs.js';
 import { addTeachingWalk } from './teaching-walk.js';
 import { addMooreCourt } from './moore-court.js';
 import { addLake } from './lake.js';
@@ -1784,6 +1785,8 @@ function buildLiWaiChun(THREE, mats, getGroundY) {
     hall.add(wall);
     return [wall,Math.hypot(u-x,v-z)];
   }
+  const guardGlass=glass(THREE,0x27796d,.61);
+  const cap=1.05*SCALE, tube=.05*SCALE;
   const [front,width] = edge(0);
   for (const y of [0,pitch,eave]) {
     box(THREE,front,width,.18,gallery+.04,mats.tileWhite,width/2,y-.09,-gallery/2);
@@ -1802,9 +1805,9 @@ function buildLiWaiChun(THREE, mats, getGroundY) {
         // The covered stair enters through the first half-bay. The
         // glass guard continues across the full upper gallery.
         const gap = !start && !i && !y ? step/2 : 0;
-        box(THREE,front,step-.14-gap,.44,.04,mats.greenRail,x+gap/2,y+.26,-.08,false);
-        box(THREE,front,step-.14-gap,.045,.05,mats.metal,x+gap/2,y+.56,-.08,false);
-        box(THREE,front,.04,.56,.06,mats.metal,x,y+.28,-.08,false);
+        box(THREE,front,step-.14-gap,cap-.09,.016,guardGlass,x+gap/2,y+cap/2,-.08,false);
+        box(THREE,front,step-.14-gap,tube,tube,mats.metal,x+gap/2,y+cap,-.08,false);
+        box(THREE,front,.035,cap,.035,mats.metal,x,y+cap/2,-.08,false);
         const w=door ? 1.08 : step-.38;
         box(THREE,front,w,door ? 1.37 : .72,.055,mats.glassDark,x,y+(door ? .69 : 1.06),-gallery+.034,false);
         box(THREE,front,w,.055,.07,mats.mullion,x,y+1.2,-gallery+.07,false);
@@ -1847,38 +1850,58 @@ function buildLiWaiChun(THREE, mats, getGroundY) {
       }
     }
   }
+  // The switchback arrives at the lower bank entrance. Its threshold
+  // is separate from the upper gallery and the stair by the east gable.
+  const [south]=edge(6);
+  const bankX=(Math.sqrt(170)-2.56)*SCALE, bankY=(36.63-39.7)*SCALE;
+  box(THREE,south,2.48,1.32,.07,mats.glassDark,bankX,bankY+.66,.05);
+  for(const side of [-1,1]) {
+    box(THREE,south,.16,1.9,.29,mats.tileWhite,bankX+side*1.24,bankY+.95,.16);
+    box(THREE,south,.028,1.29,.04,mats.metal,bankX+side*.45,bankY+.645,.1);
+    box(THREE,south,.025,.38,.08,mats.metal,bankX+side*.08,bankY+.54,.125);
+  }
+  box(THREE,south,2.36,.44,.18,mats.roseTile,bankX,bankY+1.45,.16);
+  teachingSign(THREE,south,'Li Wai Chun Building','李慧珍樓',2.36,bankX,bankY+1.94,.13,.48);
+  teachingSign(THREE,south,'BEA','東亞銀行',1.56,bankX,bankY+1.45,.26,.4,false);
+  box(THREE,south,2.56,.12,.63,mats.tileGrey,bankX,bankY+1.69,.31);
+
   const [gable,span]=edge(8);
   box(THREE,gable,span,.19,.04,mats.tileGrey,span/2,1.76,.04,false);
   teachingSign(THREE,gable,LI.name,'李慧珍樓',2.38,span*.46,2.49,.05,.57,false);
-  // Visible flight to the lower return. Treads and rail heights are
-  // estimated from photo 47. There is no stair through the retaining wall.
+  // CUHK building photo 47 shows sixteen apparent risers behind
+  // four tinted panels. One edge is hidden by a post. Keep the stair
+  // on this return above the retaining wall and away from the road.
   const x0=1.14, run=span-x0, drop=2.55*SCALE, depth=stairWidth;
   const length=Math.hypot(run,drop), angle=Math.atan2(drop,run);
-  // Support the lower landing on the bank rather than floating it at
-  // the nominal level of the three-storey wing.
+  const steps=16, rise=drop/steps;
   box(THREE,gable,x0-.25,1.5,depth,mats.concrete,(x0+.25)/2,-drop-.75,depth/2);
-  const steps=15;
   for (let i=0;i<steps;i++) {
-    const height=1.5+drop*(i+1)/steps;
-    box(THREE,gable,run/steps,height,depth,mats.tileGrey,x0+run*(i+.5)/steps,
+    const height=1.5+rise*(i+1);
+    box(THREE,gable,run/steps,height,depth,mats.slate,x0+run*(i+.5)/steps,
       -drop-1.5+height/2,depth/2);
-    box(THREE,gable,run/steps+.007,.04,depth,mats.slate,x0+run*(i+.5)/steps,
-      -drop*(1-(i+1)/steps),depth/2);
+    box(THREE,gable,run/steps+.007,.014,depth,mats.stoneDark,x0+run*(i+.5)/steps,
+      -drop+rise*(i+1),depth/2);
   }
+  // Keep the wall handrail below the outside guard. Return it into
+  // the wall at the top, as visible below the sloping cover.
   for (const [y,h,d,z,m] of [
-    [-.14,.16,.07,depth-.01,mats.tileWhite],[1.45,.15,depth,depth/2,mats.tileWhite],
-    [.26,.42,.04,depth-.04,mats.greenRail],[.58,.05,.06,depth-.04,mats.metal],
+    [-.015,.16,.07,depth-.01,mats.tileWhite],[1.45,.15,depth,depth/2,mats.tileWhite],
+    [cap/2,cap-.08,.018,depth-.04,guardGlass],[cap,tube,tube,depth-.04,mats.metal],
+    [.90*SCALE,tube,tube,.064,mats.metal],
   ]) {
     if (y>0) box(THREE,gable,x0-.25,h,d,m,(x0+.25)/2,y-drop,z);
     box(THREE,gable,length,h,d,m,x0+run/2,y-drop/2,z).rotation.z=angle;
   }
   for (let i=0;i<=4;i++) {
-    box(THREE,gable,.045,.59,.07,mats.metal,x0+run*i/4,.29-drop*(1-i/4),depth-.04);
+    const x=x0+run*i/4,y=-drop*(1-i/4);
+    box(THREE,gable,.036,cap,.036,mats.metal,x,y+cap/2,depth-.04);
+    box(THREE,gable,tube,tube,.071,mats.metal,x,y+.89*SCALE,.035);
   }
   for (const z of [.1,depth-.04]) {
     box(THREE,gable,.07,1.54,.07,mats.metal,.28,.71-drop,z);
   }
-  box(THREE,gable,.05,.49,depth,mats.greenRail,.27,.24-drop,depth/2);
+  box(THREE,gable,.018,cap-.08,depth,guardGlass,.27,cap/2-drop,depth/2);
+  box(THREE,gable,tube,tube,depth,mats.metal,.27,cap-drop,depth/2);
   // Low clipped planting follows the slope outside the rail and turns
   // along the upper gallery. Sample the bank separately at each shrub.
   function border(face,start,end,z) {
@@ -2537,6 +2560,7 @@ export function createChungChiAcademicLandmarks(THREE, helpers = {}) {
   addLake(THREE,root,getGroundY);
   addTeachingCourts(THREE,root);
   addTeachingWalk(THREE,root);
+  addLiStairs(THREE,root);
   addMooreCourt(THREE,root);
   root.add(buildChapel(THREE));
   root.userData.exclusions = CHUNG_CHI_ACADEMIC_EXCLUSIONS;

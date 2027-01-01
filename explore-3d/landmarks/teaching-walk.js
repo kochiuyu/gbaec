@@ -1,11 +1,13 @@
 import graph from '../data/cuhk-walks.json' with { type: 'json' };
 import { stonework } from './lake-bridges.js';
-import { COURT_DATUM, laneLevel } from './teaching-site.js';
+import { handrailTube } from './teaching-rail.js';
+import { surveyToScene, SCALE } from './survey-building.js';
+import { COURT_DATUM, HILL_FLIGHTS, laneLevel } from './teaching-site.js';
 
 // Entries here replace generic path strips. The numbered flights on
 // Chung Chi Road meet the signed doorways, above the open car parks.
 export const teachingLinks = new Map([
-  [696387734,39],[1442185680,0],[1442185682,0],[1442185683,0],['place-47',0],
+  [696387734,HILL_FLIGHTS.reduce((sum,r)=>sum+r[2],0)],['place-47-bank',32],[1442185680,0],[1442185682,0],[1442185683,0],['place-47',0],
   ['place-48',0],['place-48-west',0],['place-49',27],['place-49-west',0],
   ['place-50-west',0],['place-51',28],['place-51-north',0],
 ]);
@@ -19,14 +21,9 @@ const granite=0xc2b9ae, pink=0xb68c78, steel=0x929999, cream=0xd7d3cb;
 
 export function addTeachingWalk(THREE,root) {
   const {face,beam,post,finish}=stonework(THREE,root,'teaching-walk');
-  function rail(a,b) {
-    const n=Math.ceil(dist(a,b)/1.52);
-    for(let i=0;i<=n;i++) post(mix(a,b,i/n),.059,1.02,steel);
-    for(const h of [.48,1.02]) beam(up(a,h),up(b,h),.057,.055,steel);
-  }
   // Miter the edges about the route vertices. All the coordinates here
   // are in survey metres, including the widths and the rises.
-  function strip(line,width,tint=granite,guard=false) {
+  function strip(line,width,tint=granite) {
     const normal=(a,b)=>[(b[1]-a[1])/dist(a,b),(a[0]-b[0])/dist(a,b)];
     const sides=line.map((q,i)=>{
       const a=normal(line[i-1]||q,i===0?line[1]:q);
@@ -42,44 +39,107 @@ export function addTeachingWalk(THREE,root) {
         beam(mix(l,u,j/n),mix(r,v,j/n),.016,.009,0x8f8881);
       for(const [a,b] of [[l,u],[r,v]]) {
         face(null,0xa39788,a,b,up(b,-.62),up(a,-.62));
-        if(guard) rail(a,b);
       }
     }
   }
-  function flight(a,b,count) {
-    const w=1.39/dist(a,b);
-    const end=(q,d)=>[q[0]+(b[1]-a[1])*d,q[1]+(a[0]-b[0])*d,q[2]];
-    const rise=(b[2]-a[2])/count;
-    for(let i=0;i<count;i++) {
-      const p=mix(a,b,i/count),q=mix(a,b,(i+1)/count);
-      const l=end(p,-w),r=end(p,w),u=up(l,rise),v=up(r,rise);
-      face(null,0xa49587,l,r,v,u);
-      face('steps',cream,u,v,end(q,w),end(q,-w));
-      beam(up(u,.006),up(v,.006),.052,.012,0x8f8371);
-    }
-    for(const d of [-w,w]) {
-      const p=up(end(a,d),rise), q=end(b,d);
-      beam(up(p,-.18),up(q,-.18),.19,.58,granite);
-      face(null,0x978575,p,q,up(q,-1.8),up(p,-1.8));
-      rail(p,q);
+  // The lower flight starts at the brick square, well before the
+  // network's intermediate node. Along the flight, positive offsets
+  // point to Hui and negative offsets to the planted Wong Foo Yuan side.
+  const half=1, grip=.91, width=.045, railOffset=half-.065;
+  const tube=handrailTube(face,0xb4bcbf,width);
+  const low=at(4564,24.22), high=at(4328,30.55);
+  const length=dist(low,high), de=(high[0]-low[0])/length, ds=(high[1]-low[1])/length;
+  const p=(d,t,y)=>pt(low[0]+de*d+ds*t,low[1]+ds*d-de*t,y);
+  const plants=[];
+  // From the street, the pink planter steps up on the right. The rail
+  // follows its sloping coping. Low plants leave the landings visible.
+  function planter(d,u,base,top) {
+    const n=Math.ceil((u-d)/1.22);
+    for(let i=0;i<n;i++) {
+      const start=d+(u-d)*i/n, end=d+(u-d)*(i+1)/n;
+      const h=base+(top-base)*(i+.65)/n+.42;
+      const a=p(start,-1.05,h), b=p(end,-1.05,h), c=p(end,-2.03,h), f=p(start,-2.03,h);
+      for(const [x,y] of [[a,b],[b,c],[c,f],[f,a]]) {
+        face(null,0xc18a85,x,y,up(y,-1.4),up(x,-1.4));
+        beam(x,y,.067,.067,0xd8b6a5);
+      }
+      face(null,0x605336,a,b,c,f);
+      for (let j=0;j<3;j++) {
+        const centre=p(start+(end-start)*(j+.5)/3,-1.56+.1*Math.sin(start+j),h+.15);
+        plants.push([centre,.32+.07*Math.cos(end+j),[0x627f36,0x779647,0x436333][j]]);
+      }
     }
   }
-
-  // LandsD 150007173 and 150007001, with the level break beside the
-  // Wong Foo Yuan return and the upper landing on 150007080.
-  const low=pt(332.9,2248.7,24.16),mid=at(4327,26.2),high=at(4328,30.55);
-  strip([pt(342.7,2244.45,23.82),pt(338.85,2246.9,24),low],3.18);
-  const start=mix(low,mid,.42);
-  start[2]=low[2];
-  strip([low,start],2.78,granite,true);
-  flight(start,mid,12);
-  const second=mix(mid,high,.28), rest=mix(mid,high,.6), last=mix(mid,high,.70);
-  second[2]=mid[2];rest[2]=last[2]=28.46+COURT_DATUM;
-  strip([mid,second],2.78,granite,true);
-  flight(second,rest,14);
-  strip([rest,last],2.78,granite,true);
-  flight(last,high,13);
-  strip([high,pt(311.9,2261,30.68),pt(310.6,2263.6,30.66)],2.78,pink);
+  function handrail(d,u,h,k,side) {
+    const at=(f,y)=>p(d+(u-d)*f,side*railOffset,h+(k-h)*f+y);
+    tube(at(0,grip),at(1,grip));
+    const spans=Math.ceil((u-d)/1.42);
+    for(let i=0;i<=spans;i++) {
+      const pos=i/spans;
+      if(side>0) {
+        tube(at(pos,-.05),at(pos,grip));
+      } else {
+        const bracket=at(pos,grip-.07);
+        tube(bracket,at(pos,grip));
+        const anchor=p(d+(u-d)*pos,-1.035,h+(k-h)*pos+grip-.07);
+        tube(bracket,anchor,.036);
+        tube(anchor,up(anchor,-.36),.036);
+      }
+    }
+  }
+  strip([at(4562,23.82),at(4563,24),p(-.76,0,24.19),low],3.18,pink);
+  for(let j=1;j<HILL_FLIGHTS.length;j++) {
+    const [d,h]=HILL_FLIGHTS[j-1], [u,k,count]=HILL_FLIGHTS[j];
+    const rise=count ? (k-h)/count : 0, run=(u-d)/(count||1);
+    const last=u-(count ? run : 0);
+    for(let i=0;i<(count||1);i++) {
+      const x=d+i*run, y=h+i*rise;
+      const a=p(x,-half,y+rise), b=p(x,half,y+rise);
+      if(count) {
+        face(null,0x717e76,up(a,-rise),up(b,-rise),b,a);
+        beam(up(a,.005),up(b,.005),.041,.01,0xdedfd6);
+      }
+      face('steps',count?0xb5baad:pink,a,b,p(x+run,half,y+rise),p(x+run,-half,y+rise));
+    }
+    planter(d,u,h,k);
+    for(const side of [-1,1]) {
+      const a=p(d,side*half,h+rise), b=p(u,side*half,k);
+      face(null,0x988877,a,b,up(b,-1.32),up(a,-1.32));
+      beam(up(a,side<0?.12:-.14),up(b,side<0?.12:-.14),.135,side<0?.81:.43,
+        side<0?0xcb938d:granite);
+      handrail(d,last,h+rise,k,side);
+      // Connect across the last going, including the next flight's
+      // first rise. These pieces are trim, never walking surfaces.
+      const tail=p(last,side*railOffset,k+grip);
+      const next=HILL_FLIGHTS[j+1];
+      if(count) tube(tail,p(u,side*railOffset,k+grip));
+      if(next?.[2]) tube(tail,p(u,side*railOffset,k+grip+(next[1]-k)/next[2]));
+    }
+  }
+  // Returned grip at the foot, with the free-standing upright on the
+  // Hui side and the shorter return against the planted cheek opposite.
+  for(const side of [-1,1]) {
+    const y=24.22+(26.2-24.22)/13+grip;
+    const t=side*railOffset;
+    let a=p(0,t,y);
+    for(let j=1;j<=6;j++) {
+      const angle=j*Math.PI/6;
+      const b=p(-.09*Math.sin(angle),t,y-.09+.09*Math.cos(angle));
+      tube(a,b);a=b;
+    }
+    tube(a,p(.24,t,y-.18));
+  }
+  strip([high,at(4565,30.71),pt(310.6,2263.6,30.66)],2,pink);
+  const shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({flatShading:true}),plants.length);
+  plants.forEach(([q,r,c],i)=>{
+    const [x,z]=surveyToScene(...q);
+    shrubs.setMatrixAt(i,new THREE.Matrix4().makeScale(r*SCALE,.78*r*SCALE,r*SCALE)
+      .setPosition(x,(q[2]-12)*SCALE,z));
+    shrubs.setColorAt(i,new THREE.Color(c));
+  });
+  shrubs.name='hui-hillside-planters';
+  root.add(shrubs);
 
   // Continuous downhill pavement past both courtyards and Chen Kou Bun.
   const pavement=[at(3810,24.04),at(3811,24.07),at(3812,24.12),at(3813,24.16),
@@ -116,7 +176,7 @@ export function addTeachingWalk(THREE,root) {
   }
 
   // Red pavers and the retaining wall along the upper service lane.
-  // There is no direct public flight up the wall to Li Wai Chun.
+  // The bank steps start farther south, beyond the end of the wall.
   const side=(a,b)=>{
     const e=284+.8660254*a+.5*b, s=2213.5-.5*a+.8660254*b;
     return pt(e,s,laneLevel(e,s)+.12);

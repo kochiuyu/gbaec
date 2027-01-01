@@ -989,6 +989,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     const littleBridge = library && link.id === 219389533;
     const half = littleBridge ? .82*scale : link.id === leeFlight ? .31 : link.id === 230172775 ? .49
       : link.id === 'mmw-north' ? 1.75 : link.id === 'mmw-south' ? 1.08
+      : link.id === 'place-47-bank' ? .74*scale
       : link.approach ? .59 : bridge ? .79 : link.id === 191770423 ? .68
       : namedStairs.has(link.id) ? .86 : stair ? .56 : .49;
     const profile = !link.approach && profiles.get(link.id);

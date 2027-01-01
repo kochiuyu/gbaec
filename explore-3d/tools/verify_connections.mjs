@@ -7,6 +7,7 @@ import { lakeStairs, eastStair } from '../landmarks/lake-steps.js';
 import { inLake, lakeHeight, WATER } from '../landmarks/lake-site.js';
 import { hyattDrive } from '../landmarks/hyatt-drive.js';
 import { campusAsphalt } from '../campus-asphalt.js';
+import { LI_STAIR_LINE } from '../landmarks/li-stair-line.js';
 import { placeId } from '../building-planner.js';
 import { entranceChoices } from '../building-entrances.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
@@ -43,6 +44,8 @@ for (const route of [
   [4039,4270,4542,graph.access['place-48-west']],
   [graph.access['place-51'],3814,3815,4041,3816,graph.access['place-49']],
   [4037,graph.access['place-47']],
+  paths.links.find(l=>l.id==='place-47-bank').nodes,
+  paths.links.find(l=>l.id===696387734).nodes,
   [graph.access['place-22'],3349],
   [graph.access['place-33-exit-d'],757,758,759],
   [757,4531,1056,1057,1058,1059,525],
@@ -247,12 +250,12 @@ assert.equal(graph.access['place-39'], upper.nodes.at(-1));
 stops.add(upper.nodes.at(-1));
 // Hui Yeung Shing and the lane below Li Wai Chun replace the former
 // generic sills. Check their custom routes and the two new court stairs.
-for (const key of ['place-47','place-48','place-48-west','place-49','place-51']) {
+for (const key of ['place-47','place-47-bank','place-48','place-48-west','place-49','place-51']) {
   const end=graph.access[key], link=paths.links.find(l=>l.id===key);
   assert(link.approach && end===link.nodes.at(-1) && !stops.has(end),key);
   stops.add(end);
 }
-assert.equal(stops.size, 143);
+assert.equal(stops.size, 144);
 // Lo Kwee Seong Pavilion shares the East Wing approach on University Mall.
 assert.equal(graph.access['place-10'], graph.access['place-141']);
 assert(stops.has(graph.access['place-10']));
@@ -669,22 +672,77 @@ const chungChi = createChungChiAcademicLandmarks(THREE, {
   indexLandings(chungChi,site);
   const level=i=>site.height(...surveyToScene(...graph.nodes[i]))/.55+12-10.25;
   for (const [key,h] of [['48',26.25],['48-west',30.98],['49',28.6],['51',28.6],
-    ['50',24.4],['50-west',31.91],['51-north',25.30]]) {
+    ['50',24.4],['50-west',31.91],['51-north',25.30],['47-bank',36.63]]) {
     assert(Math.abs(level(graph.access['place-'+key])-h)<.07,'Chung Chi door '+key);
   }
-  for (const [a,b,rises] of [[3814,4545,28],[3816,4544,27],[4327,4328,27]]) {
-    const [e,s]=graph.nodes[a], [x,z]=graph.nodes[b];
-    let last=level(a), count=0;
-    for(let i=1;i<=850;i++) {
-      const pos=surveyToScene(e+(x-e)*i/850,s+(z-s)*i/850);
-      const h=site.height(...pos)/.55+12-10.25;
-      assert(Math.abs(h-last)<.205,'Broken stair at '+[a,b,i,h,last]);
-      if(h-last>.07) count++;
-      last=h;
+  // Count vertical discontinuities in the rendered walk surfaces. The
+  // link boundary between the first and second climbs is a level rest.
+  function risers(line,expected) {
+    let last, count=0;
+    for(let i=1;i<line.length;i++) {
+      const [e,s]=line[i-1], [x,z]=line[i];
+      const n=Math.ceil(Math.hypot(x-e,z-s)/.025);
+      for(let j=0;j<=n;j++) {
+        const pos=surveyToScene(e+(x-e)*j/n,s+(z-s)*j/n);
+        const h=site.height(...pos)/.55+12-10.25;
+        assert(Number.isFinite(h),'Gap in Chung Chi steps '+[e,s,j]);
+        if(last!==undefined) {
+          assert(Math.abs(h-last)<.205,'Broken stair at '+[e,s,j,h,last]);
+          if(h-last>.07) count++;
+        }
+        last=h;
+      }
     }
-    assert.equal(count,rises,'Modelled risers '+a+' to '+b);
+    assert.equal(count,expected,'Modelled rises from '+line[0]);
   }
-  console.log('PASS Chung Chi courtyard flights, service lane and entrance levels');
+  const court=(x,s)=>[284+.8660254*x+.5*s,2213.5-.5*x+.8660254*s];
+  for(const [centre,count] of [[-20.7,28],[20.35,27]]) {
+    for(const offset of [-2.2,0,2.2]) {
+      risers([court(36,centre+offset),court(21.1,centre+offset)],count);
+    }
+  }
+  const lower=graph.nodes[4564], upper=graph.nodes[4328];
+  const slope=(d,t=0)=>[lower[0]-.863*d+.506*t,lower[1]+.506*d+.863*t];
+  for(const offset of [-.55,0,.55]) {
+    risers([slope(-.3,offset),slope(5,offset)],13);
+    risers([slope(5,offset),slope(10,offset)],0);
+    risers([slope(10,offset),slope(16,offset)],14);
+    risers([slope(16,offset),slope(21.1,offset)],13);
+  }
+  assert(Math.abs(site.height(...surveyToScene(...upper))/.55+12-10.25-30.55)<.02);
+  risers([[322.831,2264.832],graph.nodes[4543]],3);
+  const bank=paths.links.find(l=>l.id==='place-47-bank').nodes.map(i=>graph.nodes[i]);
+  assert.deepEqual(bank,LI_STAIR_LINE.map(p=>p.slice(0,2)));
+  for(const start of [3,5,7,9,13]) risers(bank.slice(start,start+2),start===13?8:6);
+
+  // Check the guard heights against the actual top faces, independent
+  // of surface indexing. Metal and foliage must never become treads.
+  function grip(mesh,point,expected) {
+    const [x,z]=surveyToScene(...point);
+    const ray=new THREE.Raycaster(new THREE.Vector3(x,40,z),new THREE.Vector3(0,-1,0));
+    const surface=chungChi.getObjectByName(mesh+'-stonework');
+    assert(!surface.userData.walkDeck);
+    const heights=ray.intersectObject(surface).map(hit=>hit.point.y/.55+12-10.25);
+    assert(heights.some(y=>Math.abs(y-expected)<.035),'Missing handrail '+[point,expected,heights]);
+  }
+  for(const side of [-1,1]) {
+    grip('teaching-walk',slope(6,side*.935),26.2+.91+.0225);
+    for(const centre of [-20.7,20.35]) for(const t of [1.03,1.27]) {
+      grip('teaching-courts',court(23.81,centre+side*t),28.6+.93+.024);
+    }
+  }
+  // Midway down the entrance ramp, both bars of the outer guard
+  // should clear the pavement. There is just one wall-mounted grip.
+  const rampPoint=z=>[326+(14*5.53-23*z)/Math.hypot(14,23),2267+(23*5.53+14*z)/Math.hypot(14,23)];
+  const rampHeight=(30.98+30.13)/2;
+  for (const height of [.46,.9]) grip('hui-approaches',rampPoint(2.25),rampHeight+height+.021);
+  grip('hui-approaches',rampPoint(.13),rampHeight+.9+.022);
+  const [a,b]=bank.slice(3,5), dx=b[0]-a[0], dy=b[1]-a[1];
+  for(const side of [-1,1]) {
+    const k=side*.74/Math.hypot(dx,dy);
+    grip('li-bank',[(a[0]+b[0])/2+dy*k,(a[1]+b[1])/2-dx*k],31.535+1.03+.025);
+  }
+  console.log('PASS Chung Chi courtyard, bank and hillside stair counts, rail heights and thresholds');
 }
 // Sample the rendered deck triangles. A shoreline polygon can be correct
 // while an independent, simplified graph still puts a bend in open water.

@@ -6,6 +6,8 @@ are *scene* levels of the represented terraces, not surveyed elevations.
 'steps' describes a modelled change of level, not an accessibility claim.
 """
 
+from teaching_paths import DOORS
+
 # Place, kind, landing level (None follows grade), survey points to append.
 APPROACHES = [
     # Outdoor landings at the building edge, including provisional arrivals.
@@ -280,11 +282,14 @@ def architecture_doors(graph):
 
 
 def approaches(graph):
+    # Replace the provisional links after all shared indices are assigned.
+    for suffix, (kind, run, details) in DOORS.items():
+        yield dict(id='place-' + suffix, kind=kind, nodes=run, approach=True, **details)
     for place, kind, level, points in APPROACHES:
         if kind == 'crossing':
             continue  # Road surface, no building sill.
         # Custom Architecture and New Asia stairs already extend to the sills.
-        if place in (82, 83, 84, 85, 86, 87, 155):
+        if place in (82, 83, 84, 85, 86, 87, 155) or str(place) in DOORS:
             continue
         key = 'place-' + str(place)
         end = graph['access'][key]

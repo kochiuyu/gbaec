@@ -111,6 +111,8 @@ def verify_ground_walk(page, press, mobile):
           const { RED_BRIDGE_PATHS } = await import('./red-bridge.js');
           const {offset}=await import('./ma-on-shan.js');
           const project = line => line.map(([e,s]) => surveyToScene(e,s));
+          const bankRoute = links.find(l=>l.id==='place-47-bank').nodes;
+          const hillRoute = links.find(l=>l.id===696387734).nodes;
           // Test the two road levels, both eastern entrance stairs and
           // the separate service approaches through the covered lane.
           for (const route of [
@@ -119,8 +121,11 @@ def verify_ground_walk(page, press, mobile):
             [1070,3810,3811,3812,3813,3814,3815,4041,3816,3817,3818,2949],
             [428,2948,63,2949,4143,4144,2950,2951,2952,2953,378],
             [428,429,430,431,432,433,4039,434,435,436,437,438,4040,439,4036,4037,4038],
-            [61,62,63,4327,4328,437],
+            [61,62,...hillRoute],bankRoute,
           ]) follow(project(route.map(i=>nodes[i])),.14);
+          // Climb the three short treads onto the landing at Hui,
+          // then descend the parallel ramp back to the service lane.
+          follow(project([[322.831,2264.832],nodes[4543],nodes[4542],[330.37,2277.218]]),.14);
           // Walk both ways between Pond Crescent, the two Pommerenke
           // doors, the first-floor bridge and the library porch.
           const {forecourt,garden:libraryReturn,hillside} = await import('./landmarks/moore-site.js');
@@ -924,7 +929,7 @@ def verify_ground_walk(page, press, mobile):
             [4441,4447,4448,4449,4427,4435,4433,4434], [4442,4445,4446,4361,775],
             [712,4362,4363,access['place-New Asia Amphitheatre']],
             [1799,1800,1805], [2754,2780], // Station D and Hyatt
-            [2482,4002,4003], [63,4327,4328,437], // Chung Chi, Hui Yeung Shing stair
+            [2482,4002,4003], hillRoute, // Chung Chi, Hui Yeung Shing stair
             [1359,4216], [4331,4241], [4332,4333], [4331,4332], [4110,4308,4309,4310],
             // Yasumoto west bridge, plaza and both flights to Wu Ho Man Yuen.
             [3736,3754,3722,3723,3724,1415,1416,3727,3728,1306,3729,3730,1303,3731,3732,3725,3726,3733,3734,3735],
