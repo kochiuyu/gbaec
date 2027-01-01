@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { stoppingRun } from './campus-motion.js?station=1';
 import { instanceRuns } from './static-batch.js';
 import { CHANNEL, SOUTH_RAIL, SOUTH_PORTALS, southernBallast } from './southern-rail.js';
+import { addUniversityStationSurroundings } from './university-station.js';
 
 const SCALE = 0.55;
 const ANCHOR = [636, 2529];
@@ -56,13 +57,6 @@ const REV91_RAIL = [
   [-14.1, -58.2], [-19.2, -46.8], [-24.7, -31.0], [-27.0, -21.9], [-28.1, -15.7],
   [-29.0, -10.2], [-29.7, -4.1], [-30.1, 1.5], [-30.4, 9.3], [-29.6, 19.1],
   [-28.5, 26.6], [-26.9, 35.1], [-25.1, 43.4],
-];
-
-const STATION_EXITS = [
-  { id: 'A', east: 556, south: 2379, side: -1, label: 'Exit A', zh: 'A出口' },
-  { id: 'B', east: 608, south: 2432, side: -1, label: 'Exit B', zh: 'B出口' },
-  { id: 'C', east: 569, south: 2337, side: -1, label: 'Exit C', zh: 'C出口' },
-  { id: 'D', east: 636, south: 2223, side: 1, label: 'Exit D', zh: 'D出口' },
 ];
 
 const SIGN_FONT = '"WenQuanYi Micro Hei", "Noto Sans CJK HK", "Noto Sans", sans-serif';
@@ -242,10 +236,10 @@ function makeFasciaTexture() {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `700 92px ${SIGN_FONT}`;
-    ctx.fillText('大學', w * 0.5, h * 0.36);
-    ctx.font = `700 48px ${SIGN_FONT}`;
-    ctx.fillText('University', w * 0.5, h * 0.72);
+    ctx.font = `700 78px ${SIGN_FONT}`;
+    ctx.fillText('大學站', w * 0.5, h * 0.36);
+    ctx.font = `700 40px ${SIGN_FONT}`;
+    ctx.fillText('University Station', w * 0.5, h * 0.72);
   }, 768, 256);
   if (tex) {
     tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -264,8 +258,8 @@ function makeFasciaStripTexture() {
     ctx.textBaseline = 'middle';
     for (let i = 0; i < 4; i++) {
       const x = (i + 0.5) * (w / 4);
-      ctx.font = `700 54px ${SIGN_FONT}`;
-      ctx.fillText('大學  University', x, h * 0.48);
+      ctx.font = `700 36px ${SIGN_FONT}`;
+      ctx.fillText('大學站  University Station', x, h * 0.48);
     }
   }, 1024, 128);
   if (tex) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -372,14 +366,10 @@ function makeMaterials() {
       map: makeFasciaTexture(), roughness: 0.38, metalness: 0.06, emissive: 0x1a6f96, emissiveIntensity: 0.18,
       side: THREE.DoubleSide,
     }),
-    fasciaStrip: (() => {
-      const map = makeFasciaStripTexture();
-      if (map) map.repeat.set(1, 11);
-      return new THREE.MeshStandardMaterial({
-        map, roughness: 0.38, metalness: 0.06, emissive: 0x1a6f96, emissiveIntensity: 0.16,
-        side: THREE.DoubleSide,
-      });
-    })(),
+    fasciaStrip: new THREE.MeshStandardMaterial({
+      color: 0x3eb4e0, roughness: 0.38, metalness: 0.06, emissive: 0x1a6f96, emissiveIntensity: 0.16,
+      side: THREE.DoubleSide,
+    }),
     totem: new THREE.MeshStandardMaterial({
       map: makeTotemTexture(), roughness: 0.4, metalness: 0.06, side: THREE.DoubleSide,
     }),
@@ -1018,7 +1008,7 @@ function railFootbridge(toScene, mats) {
 }
 
 function addNoiseBarriers(group, samples, mats) {
-  const stretches = samples.filter((p) => p.z > -280 && p.z < -62);
+  const stretches = samples.filter((p) => p.z > -280 && p.z < -116);
   if (stretches.length < 2) return;
   const lat = -(FORMATION_HALF + 0.55);
   addMesh(
@@ -1038,7 +1028,7 @@ function addNoiseBarriers(group, samples, mats) {
     mats.steel,
   );
 
-  const fence = samples.filter((p) => p.z <= -280 || p.z >= 48);
+  const fence = samples.filter((p) => p.z <= -280 || p.z >= 66);
   if (fence.length > 2) {
     addMesh(
       group,
@@ -1050,7 +1040,9 @@ function addNoiseBarriers(group, samples, mats) {
 }
 
 function stationPlatformSamples(centerline) {
-  return centerline.filter((p) => p.z >= HERO_Z0 - 4 && p.z <= HERO_Z1 + 5);
+  // OSM platform ways 138225491/493 run from south ~2229 to ~2552,
+  // covering Exit D at the north end of Platform 1.
+  return centerline.filter((p) => p.z >= -116 && p.z <= 64);
 }
 
 function addCurvedCanopyRoof(group, stretch, plat, side, mats) {
@@ -1138,18 +1130,15 @@ function addPlatformPhotoDetail(group, centerline, mats) {
       mats.fasciaStrip,
       'university-canopy-fascia-outer',
     );
-    for (const frac of [0.18, 0.38, 0.58, 0.78]) {
+    // Station-name boards sit on the canopy lip. Keep them large enough to
+    // read from the plaza cameras; the continuous cyan band stays unlettered.
+    for (const frac of [0.34, 0.66]) {
       const fp = sampleAlong(centerline, stretch[0].s + fasciaLen * frac);
       const fnx = Math.cos(fp.yaw);
       const fnz = -Math.sin(fp.yaw);
-      const board = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.62, 4.85), mats.fascia);
-      board.position.set(fp.x + fnx * (plat - side * 1.52), fp.y + 2.42, fp.z + fnz * (plat - side * 1.52));
-      board.rotation.y = fp.yaw;
-      board.name = 'university-platform-fascia';
-      group.add(board);
-      const outerBoard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.48, 4.55), mats.fascia);
-      outerBoard.position.set(fp.x + fnx * (plat + side * 1.58), fp.y + 2.38, fp.z + fnz * (plat + side * 1.58));
-      outerBoard.rotation.y = fp.yaw;
+      const outerBoard = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.05), mats.fascia);
+      outerBoard.position.set(fp.x + fnx * (plat + side * 1.72), fp.y + 2.95, fp.z + fnz * (plat + side * 1.72));
+      outerBoard.rotation.y = fp.yaw + (side < 0 ? -Math.PI / 2 : Math.PI / 2);
       outerBoard.name = 'university-platform-fascia-outer';
       group.add(outerBoard);
     }
@@ -1228,163 +1217,9 @@ function addPlatformExtensions(group, centerline, mats) {
   addPlatformPhotoDetail(group, centerline, mats);
 }
 
-function makeExitPavilion(mats, title) {
-  const g = new THREE.Group();
-  g.name = `university-${title.toLowerCase().replace(' ', '-')}`;
-  const hall = new THREE.Mesh(new THREE.BoxGeometry(5.4, 4.2, 6.2), mats.concrete);
-  hall.position.y = 2.1;
-  hall.castShadow = true;
-  hall.receiveShadow = true;
-  g.add(hall);
-  const tile = new THREE.Mesh(new THREE.BoxGeometry(5.48, 1.15, 6.28), mats.skyBlue);
-  tile.position.y = 1.55;
-  g.add(tile);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.18, 7.0), mats.canopySilver);
-  roof.position.y = 4.32;
-  g.add(roof);
-  const band = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.42, 0.12), mats.skyBlueDeep);
-  band.position.set(0, 2.85, 2.74);
-  g.add(band);
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.15, 0.08), mats.glass);
-  glass.position.set(0, 1.25, 2.72);
-  g.add(glass);
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.1, 1.8), mats.canopyWhite);
-  canopy.position.set(0, 2.55, 3.4);
-  g.add(canopy);
-  const pole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.4, 0.12), mats.steel);
-  pole.position.set(-2.4, 5.9, 0);
-  g.add(pole);
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(2.05, 2.05, 0.16), mats.skyBlueDeep);
-  sign.position.set(-2.4, 7.85, 0);
-  g.add(sign);
-  const exitKey = title.slice(-1);
-  const exitMat = mats['exit' + exitKey] || mats.skyBlueDeep;
-  const letter = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.85, 0.08), exitMat);
-  letter.position.set(-2.4, 7.85, 0.12);
-  g.add(letter);
-  const exitSign = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.85, 0.1), exitMat);
-  exitSign.position.set(0, 3.42, 3.2);
-  g.add(exitSign);
-  const fascia = new THREE.Mesh(new THREE.BoxGeometry(4.15, 0.78, 0.1), mats.fascia);
-  fascia.position.set(0, 4.12, 3.18);
-  g.add(fascia);
-  g.userData.exit = title;
-  return g;
-}
-
-function addElevatorShaft(group, mats, x, y, z, yaw, name) {
-  const shaft = new THREE.Group();
-  shaft.name = name;
-  const core = new THREE.Mesh(new THREE.BoxGeometry(1.35, 4.6, 1.35), mats.elevatorGlass);
-  core.position.y = 2.3;
-  shaft.add(core);
-  for (const [dx, dz] of [[-0.68, -0.68], [0.68, -0.68], [-0.68, 0.68], [0.68, 0.68]]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.7, 0.08), mats.steel);
-    post.position.set(dx, 2.35, dz);
-    shaft.add(post);
-  }
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.12, 1.55), mats.skyBlue);
-  cap.position.y = 4.68;
-  shaft.add(cap);
-  shaft.position.set(x, y, z);
-  shaft.rotation.y = yaw;
-  group.add(shaft);
-}
-
-function addStationConnections(group, centerline, mats, toScene) {
+function addStationConnections(group, centerline, mats, toScene, getGroundY) {
   const station = sampleAlong(centerline, closestOnPoly(centerline.map((p) => [p.x, p.z]), -22, -8).s);
-
-  for (const exit of STATION_EXITS) {
-    const [sx, sz] = toScene(exit.east, exit.south);
-    const hit = closestOnPoly(centerline.map((p) => [p.x, p.z]), sx, sz);
-    const p = sampleAlong(centerline, hit.s);
-    const nx = Math.cos(p.yaw);
-    const nz = -Math.sin(p.yaw);
-    const pavilion = makeExitPavilion(mats, exit.label);
-    const lat = exit.side * 12.2;
-    pavilion.position.set(p.x + nx * lat, Math.max(p.ground, p.y - 0.4), p.z + nz * lat);
-    pavilion.scale.setScalar(exit.id === 'B' ? 0.92 : 1.15);
-    pavilion.rotation.y = p.yaw + (exit.side > 0 ? Math.PI : 0);
-    group.add(pavilion);
-    addElevatorShaft(
-      group,
-      mats,
-      p.x + nx * (lat - exit.side * 2.4),
-      Math.max(p.ground, p.y - 0.4),
-      p.z + nz * (lat - exit.side * 2.4),
-      p.yaw,
-      `university-elevator-${exit.id}`,
-    );
-  }
-
-  const bridge = sampleAlong(centerline, closestOnPoly(centerline.map((p) => [p.x, p.z]), -18, -68).s);
-  const deck = new THREE.Group();
-  deck.name = 'university-footbridge';
-  const span = 18.5;
-  const deckMesh = new THREE.Mesh(new THREE.BoxGeometry(span, 0.22, 3.1), mats.concrete);
-  deckMesh.position.y = bridge.y + 5.35;
-  deckMesh.castShadow = true;
-  deck.add(deckMesh);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(span - 0.4, 0.1, 3.3), mats.canopyWhite);
-  roof.position.y = bridge.y + 7.55;
-  deck.add(roof);
-  const fascia = new THREE.Mesh(new THREE.BoxGeometry(span - 0.2, 0.16, 3.38), mats.skyBlue);
-  fascia.position.y = bridge.y + 7.42;
-  deck.add(fascia);
-  for (const side of [-1, 1]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(span, 0.9, 0.06), mats.glass);
-    rail.position.set(0, bridge.y + 5.9, side * 1.52);
-    deck.add(rail);
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(0.55, 5.3, 0.55), mats.concrete);
-    pier.position.set(side * 7.6, bridge.y + 2.65, 0);
-    pier.castShadow = true;
-    deck.add(pier);
-  }
-  deck.position.set(bridge.x, 0, bridge.z);
-  deck.rotation.y = bridge.yaw + Math.PI / 2;
-  group.add(deck);
-
-  const walkHit = closestOnPoly(centerline.map((p) => [p.x, p.z]), ...toScene(556, 2379));
-  const walkP = sampleAlong(centerline, walkHit.s);
-  const walk = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.12, 2.4), mats.canopyWhite);
-  walk.position.set(
-    walkP.x + Math.cos(walkP.yaw) * -8.6,
-    walkP.y + 2.7,
-    walkP.z - Math.sin(walkP.yaw) * -8.6,
-  );
-  walk.rotation.y = walkP.yaw;
-  walk.name = 'university-exit-a-walk';
-  group.add(walk);
-
-  const under = sampleAlong(centerline, closestOnPoly(centerline.map((p) => [p.x, p.z]), -16, 8).s);
-  const underpass = new THREE.Group();
-  underpass.name = 'university-chak-cheung-underpass';
-  const tunnel = new THREE.Mesh(new THREE.BoxGeometry(16.8, 2.35, 3.4), mats.concrete);
-  tunnel.position.y = under.ground + 1.05;
-  underpass.add(tunnel);
-  const lining = new THREE.Mesh(new THREE.BoxGeometry(16.4, 2.05, 3.05), mats.skyBlue);
-  lining.position.y = under.ground + 1.08;
-  underpass.add(lining);
-  const mouthA = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.4, 3.5), mats.fascia);
-  mouthA.position.set(-8.3, under.ground + 1.15, 0);
-  underpass.add(mouthA);
-  const mouthB = mouthA.clone();
-  mouthB.position.x = 8.3;
-  underpass.add(mouthB);
-  underpass.position.set(under.x, 0, under.z);
-  underpass.rotation.y = under.yaw + Math.PI / 2;
-  group.add(underpass);
-
-  const cytWalk = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.12, 2.6), mats.canopyWhite);
-  cytWalk.position.set(
-    station.x + Math.cos(station.yaw) * -10.4,
-    Math.max(station.ground, 0.2) + 0.18,
-    station.z - Math.sin(station.yaw) * -10.4,
-  );
-  cytWalk.rotation.y = station.yaw;
-  cytWalk.name = 'university-cyt-connection';
-  group.add(cytWalk);
-
+  addUniversityStationSurroundings(group, { centerline, mats, toScene, getGroundY });
   group.userData.station = { x: station.x, y: station.y, z: station.z };
 }
 
@@ -1619,7 +1454,7 @@ export function createCampusRailway(ThreeLib = THREE, helpers = {}) {
   addSleepers(group, centerline, mats);
   addCatenary(group, centerline, mats);
   addPlatformExtensions(group, centerline, mats);
-  addStationConnections(group, centerline, mats, toScene);
+  addStationConnections(group, centerline, mats, toScene, getGroundY);
   addSignals(group, centerline, mats);
   addMovingTrains(group, centerline, mats);
 
