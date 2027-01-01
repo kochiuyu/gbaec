@@ -11,7 +11,7 @@
  * Run Run Shaw rainbow fins, Mong Man Wai twin yellow cylinders, Lee Shau Kee,
  * Benjamin Franklin Centre and the 50 m pool.
  */
-import { MMW_NORTH } from './mong-hillside.js';
+import { MMW_NORTH, MMW_STAIR, MMW_RAMP, mongStairPoint } from './mong-hillside.js';
 import { EAST_CAMPUS_SITES, buildEastCampus } from './east-campus.js';
 import { MALL_LEVEL } from './library-grade.js';
 import { harbourSite, surveyWing, buildHillsideHall, roofFrame, seatSurveyMass, addSurveySkirt, extrudeLocalRing, box } from './survey-building.js';
@@ -2338,7 +2338,7 @@ function mongMosaicTexture(THREE, base = '#e2d878', grout = '#cfc56a') {
     ctx.fillStyle = grout;
     ctx.fillRect(0, 0, w, h);
     const tile = 16;
-    const rgb = base === '#c8c4ba' ? [200, 196, 186] : [226, 216, 120];
+    const rgb = [1, 3, 5].map(i => parseInt(base.slice(i,i+2),16));
     for (let y = 0; y < h; y += tile) {
       for (let x = 0; x < w; x += tile) {
         const n = ((x * 17 + y * 11) % 15) - 7;
@@ -2552,7 +2552,9 @@ function addMongNorthEntrance(THREE, hall, mats, sign) {
   for (const x of [-2.08, 2.08]) {
     cyl(THREE, north, 0.17, 0.17, 4.74, mats.cream, x, 2.37, 0.28, 14);
   }
-  addMongNorthSteps(THREE, north, mats);
+  const stair = mongFrame(THREE,hall,MMW_STAIR.e,MMW_STAIR.s,MMW_NORTH.level,Math.PI+MMW_STAIR.angle);
+  stair.name = 'mong-man-wai-side-stair';
+  addMongNorthSteps(THREE,north,stair,mats);
   box(THREE, north, 1.38, 4.52, 1.16, brick, 4.33, 2.26, -0.1);
   const arch = mongCurvedCanopy(THREE, canopy);
   // Stop the canopy at the jamb. The recessed side stair is open to the sky.
@@ -2564,14 +2566,14 @@ function addMongNorthEntrance(THREE, hall, mats, sign) {
 // Both gold rails and the break at the landing are visible from New
 // Asia Circle. The two narrow flights occupy the notch in the roof plan.
 // Dimensions are fitted to the doorway, footprint and 138.2 mPD roof.
-function addMongNorthSteps(THREE, north, mats) {
+function addMongNorthSteps(THREE, north, stair, mats) {
   const gold = mat(THREE, 0xd3a158, {metalness:.32, roughness:.44});
   const paving = mat(THREE, 0x8f8984), stripe = mat(THREE, 0xf0bf41);
   const mosaic = mat(THREE, 0xffffff, {map:mongMosaicTexture(THREE,'#c8b899','#b4a580')});
   mosaic.map.repeat.set(4, 6);
-  const deck = (x,w,z,depth,h) => {
+  const deck = (x,w,z,depth,h,parent=north) => {
     const height = h + .88;
-    const slab=box(THREE,north,w,height,depth,paving,x,h-height/2,z-depth/2);
+    const slab=box(THREE,parent,w,height,depth,paving,x,h-height/2,z-depth/2);
     slab.userData.walkDeck='steps';
     slab.userData.recessed=true;
   };
@@ -2581,22 +2583,37 @@ function addMongNorthSteps(THREE, north, mats) {
   deck(1.65,20.7,3.4,.36,-.15);
   deck(1.65,20.7,3.04,3.3,0);
   for (const [z,h] of [[3.4,-.15],[3.04,0]]) {
-    box(THREE,north,11.8,.008,.058,stripe,-.05,h+.004,z-.03);
+    box(THREE,north,11.55,.008,.058,stripe,.075,h+.004,z-.03);
   }
   box(THREE,north,23,.009,.13,mats.trim,.5,-.295,3.56);
 
   // The blue handrails at the east end flank a short ramp beside
   // the gridded glazing. Its 300 mm rise matches both yellow nosings.
   const blue = mat(THREE, 0x486f82);
-  deck(-9.5,1.6,1.12,1.38,0);
-  const pitch=Math.atan2(2.38,.30), length=Math.hypot(2.38,.30);
-  const ramp=addMesh(north,new THREE.Mesh(new THREE.PlaneGeometry(1.6,length),paving));
-  ramp.position.set(-9.5,-.15,2.31);
+  const r=MMW_RAMP;
+  deck(r.x,r.width,r.end,r.end+.26,0);
+  const run=r.start-r.end, pitch=Math.atan2(run,.30);
+  const ramp=addMesh(north,new THREE.Mesh(new THREE.PlaneGeometry(r.width,Math.hypot(run,.30)),paving));
+  ramp.position.set(r.x,-.15,(r.start+r.end)/2);
   ramp.rotation.x=-pitch;
   ramp.userData.walkDeck='steps';
-  for(const x of [-8.73,-10.27]) {
-    cyl(THREE,north,.026,.026,length,blue,x,.78,2.31,10).rotation.x=-pitch;
-    for (const z of [1.12,2.31,3.5]) cyl(THREE,north,.032,.032,1.02,blue,x,.42-(z-1.12)*.30/2.38,z,10);
+  const rampY = z => -(z-r.end)*.30/run;
+  // Close the exposed cheeks below the sloping walk surface. Keep the
+  // fill out of the deck index so it can't introduce a flat step.
+  const fill = new THREE.BoxGeometry(r.width,.48,run);
+  const corners = fill.getAttribute('position');
+  for (let i=0; i<corners.count; i++) {
+    if (corners.getY(i)>0) corners.setY(i,.24+rampY(corners.getZ(i)+ramp.position.z)-.003);
+  }
+  fill.computeVertexNormals();
+  const base = addMesh(north,new THREE.Mesh(fill,paving));
+  base.position.set(r.x,-.24,ramp.position.z);
+  for(const x of r.rails) {
+    const mid=(r.railStart+r.railEnd)/2, length=(r.railStart-r.railEnd)/Math.sin(pitch);
+    cyl(THREE,north,.026,.026,length,blue,x,rampY(mid)+.88,mid,12).rotation.x=-pitch;
+    for (const z of [r.railStart,r.railEnd]) {
+      cyl(THREE,north,.03,.03,.94,blue,x,rampY(z)+.42,z,12);
+    }
   }
   box(THREE,north,4.05,2.95,.18,mats.tealGlass,-8.065,1.475,-.09);
   for (let i=0;i<=6;i++) box(THREE,north,.065,3,.16,mats.trim,-6.05-i*.68,1.5,.03);
@@ -2613,50 +2630,65 @@ function addMongNorthSteps(THREE, north, mats) {
   box(THREE,north,.38,.34,5.12,mats.cream,8.24,2.65,-2.32);
   for (const h of [.56,.99]) box(THREE,north,.06,.06,4.76,blue,8.24,h,-2.32);
 
-  // LandsD street-level point pairs at the lower toe are 2.38 m
-  // apart. The centre post rises from 134.3 to about 135.1 mPD.
-  const centre = -4.45, width=2.4;
-  const rise = 3.60/21;
-  const lip = mat(THREE, 0xbab5ab);
+  // Streetscape 360, 26 July 2023. Ten risers to the first landing
+  // (135.9–136.0 mPD) and eleven to the roof door (about 137.7 mPD).
+  // The blue ramp and the two yellow nosings are outside this count.
+  const width=2.4, rise=.16, railHeight=.80;
+  const lip = mat(THREE,0xbab5ab);
   const tube = (x,z,y,v,h) => {
     const length=Math.hypot(v-z,h-y);
-    const rail=cyl(THREE,north,.025,.025,length,gold,x,(y+h)/2,(z+v)/2,10);
+    const rail=cyl(THREE,stair,.025,.025,length,gold,x,(y+h)/2,(z+v)/2,12);
     rail.rotation.x=Math.atan2(v-z,h-y);
   };
-  let z=1.36, n=0;
-  for (const steps of [10,11]) {
-    const start=z, low=n*rise;
-    for (let i=0;i<steps;i++) {
-      const depth=i===steps-1 ? 1.25 : .28;
-      deck(centre,width,z,depth,++n*rise);
-      // A narrow stone edge stays visible when looking up from the pavement.
-      box(THREE,north,width,.024,.05,lip,centre,n*rise-.009,z-.022,false);
+  let z=0, n=0;
+  for (const [index,flight] of MMW_STAIR.flights.entries()) {
+    const {count,tread,start,railStart,railEnd}=flight;
+    const next=MMW_STAIR.flights[index+1], low=n*rise;
+    z=start;
+    for (let i=0;i<count;i++) {
+      const depth=i!==count-1 ? tread : next ? z-next.start : 1.12;
+      deck(0,width,z,depth,++n*rise,stair);
+      box(THREE,stair,width,.024,.05,lip,0,n*rise-.009,z-.022,false);
       z-=depth;
     }
-    const end=z+1.25, high=n*rise;
-    for (const x of [centre-1.10,centre,centre+1.10]) {
-      tube(x,start+.20,low+.80,end-.12,high+.80);
-      if (x === centre) {
-        tube(x,start+.20,low,start+.20,low+.80);
-        tube(x,end-.12,high,end-.12,high+.80);
-        tube(x,(start+end)/2,(high+low)/2,(start+end)/2,(high+low)/2+.80);
+    const high=n*rise;
+    for (const x of [-1.10,0,1.10]) {
+      tube(x,railStart,low+railHeight,railEnd,high+railHeight);
+      if (x===0) {
+        // Place the centre upright on a tread, not through a riser.
+        const mid=Math.floor((count-1)/2), post=start-(mid+.5)*tread;
+        const top=low+railHeight+(high-low)*(railStart-post)/(railStart-railEnd);
+        tube(x,railStart,low,railStart,low+railHeight);
+        tube(x,post,low+(mid+1)*rise,post,top);
+        tube(x,railEnd,high,railEnd,high+railHeight);
       } else {
-        if (steps===10) tube(x,end-.12,high+.80,z+.2,high+.80);
-        for (const [a,b] of [[start+.2,low+.80],[end-.12,high+.80]]) {
-          box(THREE,north,.14,.05,.05,gold,x+Math.sign(x-centre)*.05,b,a);
+        if (next) tube(x,railEnd,high+railHeight,next.railStart,high+railHeight);
+        for (const [a,b] of [[railStart,low],[railEnd,high]]) {
+          box(THREE,stair,.14,.05,.05,gold,x+Math.sign(x)*.05,b+railHeight,a);
         }
       }
     }
   }
-  for(const x of [centre-1.32,centre+1.32]) {
-    box(THREE,north,.24,5.42,1.82-z,mosaic,x,2.68,(z+1.82)/2);
+  // Cream half-dome lights below the west wall rail and pale coping
+  // are visible in the oblique street views. Positions are photo fits.
+  const shade = mat(THREE,0xf2e7ca,{emissive:0x302510});
+  for (const [d,h] of [[-1.06,1.23],[-3.06,2.10],[-6.30,3.76]]) {
+    box(THREE,stair,.06,.23,.18,mats.trim,1.18,h-.04,d);
+    const lamp=addMesh(stair,new THREE.Mesh(new THREE.SphereGeometry(.118,12,6,0,2*Math.PI,0,Math.PI/2),shade),false);
+    lamp.position.set(1.16,h,d);
+    cyl(THREE,stair,.115,.105,.025,mats.trim,1.16,h-.012,d,12,false);
   }
-  box(THREE,north,3.15,6.2,.26,mats.cream,centre,3.1,z-.13);
-  box(THREE,north,1.68,2.24,.08,mats.glassDeep,centre,4.72,z+.04);
-  for (const x of [centre-.85,centre,centre+.85]) {
-    box(THREE,north,.08,2.24,.10,mats.trim,x,4.72,z+.10);
+  for(const x of [-1.32,1.32]) {
+    box(THREE,stair,.24,5.42,.68-z,mosaic,x,2.68,(z+.68)/2);
+    box(THREE,stair,.265,.07,.70-z,mats.cream,x,5.425,(z+.70)/2);
   }
-  box(THREE,north,3.16,.18,1.58,mats.white,centre,5.98,z+.68);
+  const sill=n*rise;
+  box(THREE,stair,3.15,sill+2.60,.26,mats.cream,0,(sill+2.60)/2,z-.13);
+  box(THREE,stair,1.68,2.24,.08,mats.glassDeep,0,sill+1.12,z+.04);
+  for (const x of [-.85,0,.85]) {
+    box(THREE,stair,.08,2.24,.10,mats.trim,x,sill+1.12,z+.10);
+  }
+  box(THREE,stair,3.16,.18,1.58,mats.white,0,sill+2.38,z+.68);
 }
 
 function buildMongManWai(THREE, mats, getGroundY) {
@@ -2668,7 +2700,8 @@ function buildMongManWai(THREE, mats, getGroundY) {
   // The survey includes the drums and upper lobby in the silhouette.
   // Stop the coping behind these projections to avoid a horizontal slice
   // through the taller cylinders and the glass above the north doors.
-  const stairWell = [[483.87,1638.31], [479.77,1638.89], [481.22,1646.09], [477.62,1646.69]];
+  const stairWell = [[483.87,1638.31], mongStairPoint(-1.55,-1.26),
+    mongStairPoint(-1.55,-8.05), mongStairPoint(1.55,-8.05)];
   const coping = [
     r[0], ...stairWell, [475.27, 1640.09],
     ...r.slice(6, 19), ...r.slice(31),

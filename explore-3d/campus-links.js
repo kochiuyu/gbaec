@@ -1,6 +1,6 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
-import { MMW_NORTH, mongNorthPoint } from './landmarks/mong-hillside.js';
+import { MMW_NORTH, mongNorthPoint, MMW_STAIR, MMW_RAMP, mongStairPoint } from './landmarks/mong-hillside.js';
 import { addClinicSteps } from './landmarks/clinic-steps.js';
 import { addEngineeringWalk } from './landmarks/engineering-walk.js';
 import { addPondWalk, fitPondSteps } from './landmarks/pond-walk.js';
@@ -1017,12 +1017,17 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
     }
     if (newAsiaFlight) {
       // The centre rail divides the two lanes along both flights.
-      const local=mongNorthPoint;
-      for(const x of [-8.73,-10.27]) {
-        group.userData.crestBarriers.push([local(x-.03,0),local(x+.03,0),local(x+.03,3.5),local(x-.03,3.5)]);
+      const {railStart,railEnd}=MMW_RAMP;
+      for (const x of MMW_RAMP.rails) {
+        group.userData.crestBarriers.push([
+          mongNorthPoint(x-.03,railEnd), mongNorthPoint(x+.03,railEnd),
+          mongNorthPoint(x+.03,railStart), mongNorthPoint(x-.03,railStart),
+        ]);
       }
-      for (const [a,b] of [[1.56,-1.28],[-2.21,-5.33]]) {
-        group.userData.crestBarriers.push([local(-4.475,a),local(-4.425,a),local(-4.425,b),local(-4.475,b)]);
+      for (const {railStart:a,railEnd:b} of MMW_STAIR.flights) {
+        group.userData.crestBarriers.push([
+          mongStairPoint(-.025,a), mongStairPoint(.025,a), mongStairPoint(.025,b), mongStairPoint(-.025,b),
+        ]);
       }
     }
     if (link.id === unitedCrest || link.id === unitedFlight)

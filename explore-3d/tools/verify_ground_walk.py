@@ -318,16 +318,35 @@ def verify_ground_walk(page, press, mobile):
 
           // The narrow, recessed 7/F side stair has two lanes.
           const mmwPoint = (x,z) => [473.77-(6*x+z)/Math.sqrt(37),1639.69+(x-6*z)/Math.sqrt(37)];
-          for (const x of [-3.90,-5.00]) {
-            const toe=mmwPoint(x,2.35), turn=mmwPoint(x,-1.75), top=mmwPoint(x,-5.90);
+          const {mongStairPoint:stair} = await import('./landmarks/mong-hillside.js');
+          for (const x of [-.55,.55]) {
+            const toe=stair(x,1.15), turn=stair(x,-3.15), top=stair(x,-7.10);
             countRises([toe,turn],10);
             countRises([turn,top],11);
             follow(project([toe,top]),.105);
           }
-          countRises([mmwPoint(-9.5,4.1),mmwPoint(-9.5,.55)],0);
+          // Compare the two treads picked in the LandsD panorama, the
+          // intermediate landing and the upper sill at the rotated stair.
+          for (const [z,level] of [[-.98,134.99],[-2.10,135.63],[-3.15,135.95],[-7.1,137.71]]) {
+            for (const x of [-.55,.55]) {
+              const pt=surveyToScene(...stair(x,z));
+              if (Math.abs(surfaces.height(...pt)/.55+12-level)>.01)
+                throw Error('Side stair level '+[x,z,level]);
+            }
+          }
+          const hill=nodes.slice(4374,4386);
+          for (const p of hill) {
+            if (Math.abs(walkEye(...surveyToScene(...p))/.55-1.62)>.001)
+              throw Error('Changing eye height on the Grace Tien approach');
+          }
+          for (const d of [-.30,.30]) follow(project(offset(hill,d)),.105);
+          // The centre rails break at the landing so either lane can
+          // reach the opposite flight without walking through a post.
+          follow(project([stair(-.55,-3.15),stair(.55,-3.15)]),.01);
+          countRises([mmwPoint(-9.47,4.7),mmwPoint(-9.47,.55)],0);
           countRises([mmwPoint(0,4.1),mmwPoint(0,1.2)],2);
-          for (const [e,s] of [mmwPoint(-4.45,.38),mmwPoint(-4.45,-4),mmwPoint(-8.73,2),
-              mmwPoint(-10.27,2)]) {
+          for (const [e,s] of [stair(0,-1),stair(0,-5),mmwPoint(-8.91,2.75),
+              mmwPoint(-10.03,2.75)]) {
             const [x,z]=surveyToScene(e,s), feet=surfaces.height(x,z);
             if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('Walk through railing '+[e,s]);
           }
