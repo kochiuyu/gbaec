@@ -622,6 +622,36 @@ console.log('PASS college turn and threshold winding');
 const chungChi = createChungChiAcademicLandmarks(THREE, {
   getGroundY: x => 6.3 - (x + 150) * .105,
 });
+// A narrow gap can fall between Ground view strides. Sample the actual
+// mesh at centimetre intervals across the landing and apron joints.
+{
+  const court = createSurfaces(()=>-Infinity);
+  indexLandings(chungChi,court);
+  const {nodes,access}=graph;
+  for (const [key,expected] of [['place-58',13.8],['place-145',11.15],['place-145-west',11.15]]) {
+    const [x,z]=surveyToScene(...nodes[access[key]]);
+    assert(Math.abs(court.height(x,z)/.55+12-expected)<.02,'Wrong entrance level '+key);
+  }
+  for (const route of [
+    [1976,1975,1974,1973,2945,1514,1515,1516,1517,1518,[535.2,2027.4]],
+    [1515,[472.6,2013.1],[470.2,2010.6],[463,2003],[459.2,2006.9],
+      [451.7,1998.3],[449.22,2000.78]],
+    [2460,2459,2458,2457,1338], [2459,2461,2462],
+  ]) {
+    const pts=route.map(p=>Array.isArray(p)?p:nodes[p]);
+    let y=court.height(...surveyToScene(...pts[0]));
+    for(let i=1;i<pts.length;i++) {
+      const [a,b]=pts[i-1],[c,d]=pts[i], n=Math.ceil(Math.hypot(c-a,d-b)*100);
+      for(let j=1;j<=n;j++) {
+        const e=a+(c-a)*j/n,s=b+(d-b)*j/n;
+        const top=court.height(...surveyToScene(e,s));
+        assert(Math.abs(top-y)<.12,'Broken step or landing at '+[e,s]);
+        y=top;
+      }
+    }
+  }
+  console.log('PASS Moore and Pommerenke entrance levels, bridge, stairs and plaza');
+}
 // Sample the rendered deck triangles. A shoreline polygon can be correct
 // while an independent, simplified graph still puts a bend in open water.
 {

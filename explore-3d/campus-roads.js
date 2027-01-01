@@ -13,6 +13,7 @@ import { VILLAGE_LANE } from './landmarks/mong-hillside.js';
 import { clinicGrade } from './landmarks/clinic-site.js';
 import { chapel, chapelPoint } from './landmarks/chapel-site.js';
 import { libraryCourtLevel } from './landmarks/library-grade.js';
+import { pondBend } from './landmarks/lake-site.js';
 import { campusAsphalt } from './campus-asphalt.js';
 import { SILICON_BASE, SILICON_PODIUM, GREENWOOD_TOWERS } from './landmarks/silicon-lane.js';
 import { surveyToScene, sceneToSurvey, isParkingRoof } from './campus.js';
@@ -671,7 +672,6 @@ const SCIENCE_SERVICE = '135265605';
 const ENGINEERING_SERVICE = '135312911';
 const SCIENCE_LANES = new Set(['1424818903', SCIENCE_SERVICE, EAST_BLOCK_DRIVE, ENGINEERING_SERVICE, '230129215']);
 const CHUNG_CHI_HOSTELS = '201907992';
-const HUA_LIEN_TURN = [568.3, 1996.6];
 const YING_LIN_TURN = [602, 2051.2];
 const POND_JUNCTION = [596, 2087.5];
 
@@ -1305,6 +1305,9 @@ function fitCampusRoad(id, line) {
       [580, 2082.6], POND_JUNCTION, ...line.slice(15, 17), [630, 2119], line.at(-1),
     ];
   }
+  // Keep the T on Pond Crescent. Beyond the apron the drive goes
+  // beneath the paved court. Its walls and ramp share one section.
+  if (id === MOORE_DRIVE) return [[487.3,2065.8], MOORE_TURN];
   if (id === POMMERENKE_BRIDGE) {
     // The bridge reaches the student centre above the slope. Stop at
     // the approach to the facade and tie the other end into the bend.
@@ -1315,19 +1318,17 @@ function fitCampusRoad(id, line) {
     return [
       line[0], [386.5, 2041], [396, 2026], [403.6, 2000.8], POMMERENKE_TURN, [403.6, 1985.8], [402.3, 1971.8],
       [407.6, 1960.6], [422, 1949], [434, 1941], [441, 1939],
-      [448, 1940], [457, 1947], [471, 1961], [480, 1971], [484.5, 1979],
-      [487, 1990], [490, 2001], [495, 2008], [503, 2012], [519, 2015],
-      line[14], [553, 2007], HUA_LIEN_TURN,
-      ...line.slice(16, 23), YING_LIN_TURN, [595, 2067],
+      [448, 1940], [457, 1947], [471, 1961], [478, 1971], [481, 1982],
+      ...pondBend.map(([e,s]) => [e,s]), YING_LIN_TURN, [595, 2067],
       [594, 2074], POND_JUNCTION,
     ];
   }
   if (id === CHUNG_CHI_HOSTELS) {
-    // The hostel service drive passes through narrow gaps at Hua Lien
-    // and Ying Lin. The original return crossed the Ming Hua stair bay.
+    // The upper drive ends by Hua Lien. LandsD 150006876 and 150007112
+    // descend by steps from here to the separate road below the bank.
     return [
       [626, 1985], [612, 1979], [606, 1978], [585, 1984], [579, 1984],
-      ...line.slice(4, 9), [563, 1989], HUA_LIEN_TURN,
+      ...line.slice(4, 9),
     ];
   }
   if (id === '134820399') {
@@ -2743,7 +2744,7 @@ function inOpenJunction(e, s) {
     || hypot2(e, s, 669.4, 1931.9) < 19 || hypot2(e, s, 755.5, 1946.7) < 12
     || hypot2(e, s, 360.6, 1849.5) < 12) return true;
   if (hypot2(e, s, ...POMMERENKE_TURN) < 9 || hypot2(e, s, ...MOORE_TURN) < 10
-    || hypot2(e, s, ...HUA_LIEN_TURN) < 10 || hypot2(e, s, ...YING_LIN_TURN) < 9
+    || hypot2(e, s, ...YING_LIN_TURN) < 9
     || hypot2(e, s, ...POND_JUNCTION) < 12) return true;
   if (hypot2(e, s, 308.8, 1848.9) < 12 || hypot2(e, s, 376.1, 1977.4) < 12
     || hypot2(e, s, 374.5, 2051.8) < 22) return true;
@@ -4271,6 +4272,16 @@ function buildRoad(buffers, frames, getGroundY, opts) {
     if (buffers.nearWalk(e, s, 1.45)) return .024;
     if (buffers.nearWalk(e, s, 2.6)) return (full + .024) / 2;
     return full;
+  }
+  // Only the downhill side of this bend has the paved approach from
+  // Pommerenke. Meet the footbridge over the same kerb as the lane.
+  if (opts.way === POND_RESIDENTIAL) {
+    const walk = frames.filter(f => f.e >= 495 && f.e <= 555 && f.s > 2005);
+    const lip = f => deckOf(f) + kerbHeight(f,half+.10,.05);
+    const outer = f => half+.10+.72*Math.min(1,(f.e-495)/7,(555-f.e)/7);
+    emitStrip(buffers.walk,walk,half+.10,outer,lip,lip,0,1);
+    emitWall(buffers.skirt,walk,outer,lip,f =>
+      Math.min(deckOf(f)-.12,foundationY(...offsetPoint(f,outer(f)))-.06),0);
   }
   const paint = opts.inBranch && !opts.circle && !opts.stationRoad && (opts.markings || opts.oneWayEdge) && markingRuns(frames, half, opts.inBranch);
   if (paint) {
@@ -5886,7 +5897,7 @@ export function* createCampusRoadsSteps(THREE, options) {
       || VILLAGE_BEND.has(id)
       || id === MEDICAL_DRIVE || id === PIER_SLIP || id === WEST_ARCADE || PARK_SERVICE.has(id) || id === '962850266' || id === '1481293106' || id === '1213043953' || id === '138220803'
       || id === '936110793' || id === '135787437' || id === '135787429' || RESIDENCE_LANES.has(id) || id === CHU_DRIVE || id === STORES_LANE || id === ESTATES_DRIVE.id || id === CHENG_MING_SPUR || id === '970266664'
-      || id === MORNINGSIDE_DRIVE || id === POMMERENKE_BRIDGE || id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
+      || id === MORNINGSIDE_DRIVE || id === MOORE_DRIVE || id === POMMERENKE_BRIDGE || id === CHUNG_CHI_SERVICE || id === HO_TIM_FORK || id === HO_TIM_LINK
       || id === STATION_WEST || INNOPORT_LANES.has(id)
       || id === STATION_RETURN || id === HALL_FOUR_LOOP || id === HALL_FOUR_ENTRY.id
       || id === SHAW_HOSTEL_ACCESS || id === VILLAGE_PATH
@@ -5984,6 +5995,9 @@ export function* createCampusRoadsSteps(THREE, options) {
     // The old simplified New Asia traces cross the pool, the eastern
     // staircase and a hostel wall. Use the fitted routes on this terrace.
     const [e,s] = line[0];
+    // Surveyed courtyard, diagonal stair and elevated east link.
+    if (s>=1989 && s<=2038 && ['558,1989','542,2004','478,2027','534,2038','485,2036','451,1998',
+      '461,2029','432,2003','434,2000'].includes(e+','+s)) continue;
     // The refined Philosophy Path and four lake crossings follow the
     // walking graph. The rounded survey traces slice across the inlets.
     if (s>=2073 && s<=2168 && [
@@ -6217,6 +6231,20 @@ export function* createCampusRoadsSteps(THREE, options) {
   matchRoadGrades(descent, LAI_PING_MAX_FALL);
   yield;
   fitRoadMouths(sections, getGroundY);
+  // The grade solver propagates the high shoulder along the kerb.
+  // Restore the surveyed cross-section after joining the roads and
+  // blend the two ends back into the hostel approaches.
+  for (const {way,samples} of sections) {
+    if (way !== POND_RESIDENTIAL) continue;
+    for (const {frame:{e,s},h} of samples) {
+      if (s < 1994 || e < 481) continue;
+      const {d,i,t}=nearestOnLines(e,s,[pondBend]);
+      if (d > 1.4) continue;
+      const deck=(lerp(pondBend[i][2],pondBend[i+1][2],t)-12)*SCALE;
+      const fade=Math.min(1,hypot2(e,s,482,1994)/31,hypot2(e,s,614.8,2022.8)/31);
+      h.deck=lerp(h.deck,deck,fade);
+    }
+  }
   // The short return from the medical centre roundabout dipped below
   // both junctions. Span the depression between the fitted landings so
   // a bus can cross with both axles on the deck. Keep the two mouths flat.

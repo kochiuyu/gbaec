@@ -43,8 +43,8 @@ import { createShawWestLandmarks, gradeShawHallForecourt } from './landmarks/sha
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=27';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=46';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=28';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=47';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=4';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -418,6 +418,24 @@ const CAMPUS_WAYPOINTS = [
     campus: true,
     orbit: { pos: [-19, 34, -121], look: [24, 23, -190], fov: 46 },
     walk: { pos: [9, 5.3, -171], look: [17, 9, -182] },
+  },
+  {
+    id: 'pommerenke',
+    kicker: 'Chung Chi College',
+    title: 'Pommerenke Student Centre',
+    help: 'Cross the courtyard or climb the glass-sided stairs to the footbridge.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([509,2121],78,[467,2038],14,51),
+    walk: surveyPose([489.7,2044],12.74,[468,2027],14,69),
+  },
+  {
+    id: 'moore',
+    kicker: 'Chung Chi College',
+    title: 'Elisabeth Luce Moore Library',
+    help: 'Climb the entrance steps from Pond Crescent or follow the terrace around the library.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([457,2137],54,[433,2066],18,51),
+    walk: surveyPose([427.2,2092.9],13.55,[423.35,2085.15],16,69),
   },
   {
     id: 'chungchi',
@@ -849,10 +867,12 @@ const [engineeringX,engineeringZ] = surveyToScene(298,1807);
 const [clinicX,clinicZ] = surveyToScene(594.2,1744.6);
 const [harmonyX,harmonyZ] = surveyToScene(562,1517);
 const [mongX,mongZ] = surveyToScene(482,1676);
+const [courtX,courtZ] = surveyToScene(469,2041);
 const [lakeX,lakeZ] = surveyToScene(514,2178);
 const [villageX,villageZ] = surveyToScene(548,1676);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
+    Math.max(Math.abs(x-courtX)-44, Math.abs(z-courtZ)-33),
     // The lake footways, bridge rails and pavilion share the survey scale.
     Math.max(lakeX-x-68,x-lakeX-56,Math.abs(z-lakeZ)-62),
     // Keep a 1.62 m eye through the trees all the way to Grace Tien Hall.
@@ -1517,7 +1537,9 @@ function campusJumpId(id) {
     morningside: 'sports',
     shho: 'sports',
     'esther-lee': 'chungchi',
-    pommerenke: 'chungchi',
+    pommerenke: 'pommerenke',
+    'elm-library': 'moore',
+    moore: 'moore',
     'shaw-hall': 'mall',
     sino: 'chungchi',
     'ho-sin-hang': 'science-eng',
@@ -2300,6 +2322,10 @@ function jumpTo(id, { instant = false } = {}) {
     } else if (wp.id === 'harmony') {
       pose.fitWidth = 10.5;
       pose.portrait = { pos: [-44.85,HARMONY_Y+16,-494.5], look: [-40.9,HARMONY_Y,-506.5], fov: 55 };
+    } else if (wp.id === 'pommerenke') {
+      pose.portrait = surveyPose([518,2140],102,[467,2038],15,60);
+    } else if (wp.id === 'moore') {
+      pose.portrait = surveyPose([474,2162],70,[433,2066],18,60);
     } else if (wp.id === 'chungchi') {
       pose.portrait = surveyPose([603,2325],153.5,[517,2131],4.5,65);
     } else if (wp.id === 'village-path') {
@@ -3312,7 +3338,7 @@ async function boot() {
   });
   const woodlandTask = optional(readMap('./data/cuhk-woodland.json'));
   const roofTask = optional(Promise.all([
-    import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json?grade=1'),
+    import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json?grade=2'),
   ]));
   const courtTask = optional(import('./campus-courts.js?courts=3'));
   const westTask = optional(import('./campus-west.js?ridge=5'));

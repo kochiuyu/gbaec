@@ -1,3 +1,4 @@
+import { addMooreCourt } from './moore-court.js';
 import { addLake } from './lake.js';
 /**
  * Photo-accurate cartoon-3D landmarks for CUHK Chung Chi College.
@@ -12,6 +13,8 @@ import { addLake } from './lake.js';
  * Sino Building, Elisabeth Luce Moore Library, Theology and Administration.
  */
 import { addSurveySkirt, seatSurveyMass, harbourSite, buildHillsideHall, roofFrame, box } from './survey-building.js';
+import { buildMoore } from './moore-library.js';
+import { addPommerenke, POM, POM_WINGS } from './pommerenke.js';
 import { buildChapel } from './chapel.js';
 import { buildLadyShaw } from './lady-shaw.js?lsb=4';
 
@@ -81,31 +84,6 @@ function exclusion(id, name, surveyBox, ring) {
     sceneBox: sceneBoxFromSurvey(surveyBox),
   };
 }
-
-const POM = harbourSite('pommerenke-student-centre', 'pommerenke-student-centre', [119, 364], [429, 2011]);
-// Campus rings 120–122 complete the three lower Pommerenke wings.
-// Reuse the corner of the taller harbour section and split the shared
-// diagonal at the north wing's existing return so party walls coincide.
-const POM_WINGS = [
-  {
-    id: 'pommerenke-middle', name: 'Pommerenke middle wing', buildingIds: [120],
-    roofSurvey: [[444, 1986], [429, 2000], POM.roofSurvey[0], [463, 2012], [450, 2000], [456, 1998]],
-    party: [0, 1, 2, 3, 4, 5], front: 5,
-  },
-  {
-    id: 'pommerenke-east', name: 'Pommerenke east wing', buildingIds: [121],
-    roofSurvey: [
-      [450, 2000], [463, 2012], POM.roofSurvey[0], [447, 2028], [451, 2031],
-      [471, 2021], [468, 2018], [474, 2012], [458, 1996], [456, 1998],
-    ],
-    party: [0, 1, 2, 8, 9], front: 4,
-  },
-  {
-    id: 'pommerenke-north', name: 'Pommerenke north wing', buildingIds: [122],
-    roofSurvey: [[473, 1987], [458, 1972], [444, 1986], [456, 1998], [458, 1996], [461, 1999]],
-    party: [2, 3], front: 0,
-  },
-].map((wing) => ({ ...wing, h: 25.2, floors: 7 }));
 
 const ESTHER = harbourSite('esther-lee-block', 'esther-lee', [115, 729], [405, 2347]);
 // South of Tai Po Road, the composite residential record 722
@@ -1184,115 +1162,10 @@ function buildEstherLee(THREE, mats, getGroundY) {
 // entrance in front of the higher blocks. The campus records repeat a
 // single overall height across all four roofs. Keep the taller surveyed
 // west wing, step the central hall and use the local grade at the doors.
-function pommerenkeFront(THREE, face, mats, terracotta, span, h, i) {
-  const entry = i === 4;
-  const width = span-.28;
-  const deck = h*.45;
-  const count = Math.max(1, Math.round(width/1.57));
-  const step = width/count;
-  const right = span*.25;
-  for (let j = 0; j < count; j++) {
-    const x = step*(j-(count-1)/2);
-    const panel = entry && (j === 0 || j === count-1 || j === count-3);
-    box(THREE, face, step-.1, h-deck-.32, .1, panel ? terracotta : mats.glassDeep, x, (h+deck)/2, .06, false);
-    if (!panel) box(THREE, face, step, .08, .15, mats.metal, x, h-.86, .11, false);
-    box(THREE, face, step-.08, deck-.19, .06, mats.glassDark, x, deck*.46, .04, false);
-  }
-  for (let j = 0; j <= count; j++) {
-    box(THREE, face, .11, h-deck, .23, mats.tileWhite, step*(j-count/2), (deck+h)/2, .1);
-  }
-  box(THREE, face, span, .19, .38, mats.tileWhite, 0, h-.09, .17);
-  box(THREE, face, span, .15, .52, mats.tileWhite, 0, deck, .23);
-  if (!entry) return;
-  // West and east approaches end at different parts of the front.
-  // Fit the projected upper room over the east entrance and leave both
-  // ground-level thresholds clear.
-  for (const x of [-.69,2.78]) {
-    for (const side of [-1,0,1]) {
-      box(THREE, face, .065, 1.97, .1, mats.metal, x+side*.96, 1, .12);
-    }
-    box(THREE, face, 2.09, .1, .14, mats.tileWhite, x, 1.97, .14);
-  }
-  const w = span*.41;
-  box(THREE, face, w, .17, 1.25, mats.tileWhite, right, deck, .61);
-  box(THREE, face, w, .18, 1.25, mats.tileWhite, right, h-.09, .61);
-  box(THREE, face, w-.23, h-deck-.24, .08, mats.glassDark, right, (h+deck)/2, 1.16);
-  box(THREE, face, w-.2, 1.06, .1, terracotta, right, deck+.63, 1.24);
-  for (let j = 0; j <= 3; j++) {
-    box(THREE, face, .11, h-deck, .14, mats.tileWhite, right+(w-.1)*(j/3-.5), (h+deck)/2, 1.26);
-  }
-  for (const side of [-1,1]) {
-    box(THREE, face, .14, h-deck, 1.28, mats.tileWhite, right+side*w/2, (h+deck)/2, .63);
-  }
-}
-
 function buildPommerenke(THREE, mats, getGroundY) {
   const hub = new THREE.Group();
   hub.name = 'chung-chi-student-centres';
-  const terracotta = mat(THREE, 0xc49167);
-  for (const wing of [POM, ...POM_WINGS]) {
-    const north = wing.id === 'pommerenke-north';
-    const middle = wing.id === 'pommerenke-middle';
-    const east = wing.id === 'pommerenke-east';
-    const site = north ? { ...wing, baseM: 33.1 }
-      : middle ? { ...wing, baseM: 32.8, h: 12.6 }
-      : east ? { ...wing, baseM: 27.3, h: 9.4 }
-      : wing;
-    const tall = site === POM;
-    const block = buildHillsideHall(THREE, mats, getGroundY, site, tall ? mats.tileWhite : mats.warm,
-      (face, span, h, i) => {
-        if (tall && (i === 0 || i === 5)) {
-          // The upper part of this party wall is exposed above the hall.
-          const base = i === 0 ? 18.37 : 13.585;
-          const rise = h - (base - face.parent.position.y);
-          for (let j = 0; j < Math.floor(rise/2.18); j++) {
-            const y = h - 1.25 - j*2.18;
-            box(THREE, face, span-.45, 1.09, .08, mats.glassDeep, 0, y, .05, false);
-            box(THREE, face, span, .14, .25, mats.tileWhite, 0, y-.61, .12);
-          }
-          return;
-        }
-        if (east && !site.party.includes(i)) {
-          pommerenkeFront(THREE, face, mats, terracotta, span, h, i);
-          return;
-        }
-        if (!tall && site.party.includes(i)) return;
-        const terrace = tall ? i === 2 : i === site.front;
-        academicFront(THREE, face, mats, span, h, site.floors, mats.tileWhite, mats.sandstone, {
-          balcony: terrace, fins: true,
-        });
-        if (!terrace) return;
-        const width = Math.min(7.6, span - 0.6);
-        box(THREE, face, width, 1.8, 0.15, mats.glassLite, 0, 1.05, 0.62);
-        box(THREE, face, width + 0.24, 0.16, 1.3, mats.tileWhite, 0, 2.01, 0.65);
-        for (const sign of [-1, 1]) {
-          box(THREE, face, 0.2, 1.98, 0.2, mats.stoneRubble, sign * (width / 2 - 0.24), 1, 1.06);
-        }
-        for (let j = 0; j < 3; j++) {
-          box(THREE, face, width - 1, 0.09, 1.22 - j * 0.19, mats.step, 0, j * 0.09 + 0.05, 0.61 - j * 0.095);
-        }
-      });
-    if (tall) academicRoof(THREE, block, mats, site);
-    // The aerial image and CDO photograph show a solar array on the
-    // lower roof southeast of the Kunkle stair tower.
-    if (north) {
-      const rack = roofFrame(THREE, block, site, 458.4, 1985.4, 0);
-      const solar = mat(THREE, 0x354762);
-      for (let i = 0; i < 7; i++) {
-        for (let j = 0; j < 5; j++) {
-          box(THREE, rack, 1.17, .12, 1.19, solar, (i-3)*1.23, .16, (j-2)*1.25);
-        }
-      }
-    }
-    if (middle) {
-      const light = roofFrame(THREE, block, site, 445, 2005, 1);
-      box(THREE, light, 6.4, 0.22, 3.45, mats.tileWhite, 0, 0.11, 0);
-      for (let j = -2; j <= 2; j++) {
-        box(THREE, light, 1.1, 0.19, 3.15, mats.glassDeep, j * 1.2, 0.31, 0);
-      }
-    }
-    hub.add(block);
-  }
+  addPommerenke(THREE, hub, mats, getGroundY);
 
   // The CDO photographs distinguish a screened stair tower at Kunkle
   // from the blue glazing of the theatre block. Keep the shells separate
@@ -1368,47 +1241,6 @@ function buildPommerenke(THREE, mats, getGroundY) {
   box(THREE, stair, 12.45, .08, 2.39, mats.tileGrey, 0, .71, 0);
   hub.add(block);
   return hub;
-}
-
-function buildElmLibrary(THREE, mats, getGroundY) {
-  // The platform above the front steps is distinct from the west bank.
-  // CEDD 7NE22A gives 26.25 mPD over the main slab and 29.7 over plant.
-  const site = { ...MOORE, baseM: 13.4, h: 12.85 };
-  const lib = buildHillsideHall(THREE, { ...mats, stoneDark: mats.stoneRubble }, getGroundY, site, mats.libraryGrey,
-    (face, span, h, i) => {
-      // CUHK photo 58 shows two tiers of deep concrete screens.
-      const width = span - 0.2;
-      box(THREE, face, width, 2.12, 0.19, mats.cobble, 0, 1.07, 0.1);
-      box(THREE, face, width * 0.88, 1.18, 0.08, mats.glassDeep, 0, 1.24, 0.22);
-      const count = Math.ceil(width / 1.08);
-      const pitch = (h - 2.48) / 2;
-      for (let j = 0; j < 2; j++) {
-        const bottom = 2.25 + j * pitch;
-        box(THREE, face, width, pitch * 0.83, 0.12, mats.glassDark, 0, bottom + pitch / 2, 0.07);
-        for (let row = 1; row <= 3; row++) {
-          box(THREE, face, width, .065, .24, mats.cream, 0, bottom + pitch*row/4, .22);
-        }
-        box(THREE, face, span, 0.36, 0.47, mats.ribGrey, 0, bottom, 0.34);
-      }
-      for (let j = 0; j <= count; j++) {
-        const x = (width - 0.15) * (j / count - 0.5);
-        box(THREE, face, 0.09, h - 2.32, 0.38, mats.libraryGrey, x, (h + 2.12) / 2, 0.32);
-      }
-      if (i !== site.front) return;
-      // The entrance is at the east end (431.4, 2081.2), near the
-      // curved return. Follow the existing path grade at the threshold.
-      const door = -8.22;
-      box(THREE, face, 3.92, 2.14, .08, mats.glassDark, door, .89, .27);
-      for (const side of [-1, 0, 1]) {
-        box(THREE, face, .075, 2.14, .08, mats.cream, door + side*1.76, .89, .32);
-      }
-      box(THREE, face, 5.38, .19, 1.83, mats.tileWhite, door, 2.04, .91);
-      for (const x of [-2.33, 2.33]) cyl(THREE, face, .13, .15, 2.3, mats.concrete, door+x, .81, 1.49);
-    });
-  const plant = roofFrame(THREE, lib, site, 429.1, 2076.5, site.front);
-  box(THREE, plant, 7.65, 1.90, 4.18, mats.libraryGrey, -3.5, .95, 0);
-  box(THREE, plant, 6.7, 1.46, 1.24, mats.tileWhite, 6.53, .73, -1.35);
-  return lib;
 }
 
 // The linked C3 blocks have separate floor levels and share two end
@@ -2295,7 +2127,7 @@ function buildAcademicCore(THREE, mats, getGroundY) {
     [262, 2148, 1.15], [248, 2188, 1.05], [317, 2157, 1.2], [318, 2198, 1.1],
     [342, 2173, 1.25], [367, 2202, 1.05], [312, 2278, 1.18], [364, 2269, 1.08],
     [366, 2244, 1.12], [286, 2238, 1.0], [237, 2214, 1.22], [404, 2054, 1.16],
-    [482, 2038, 1.1], [438, 1988, 1.04], [404, 2308, 1.2], [448, 2347, 1.08],
+    [404, 2308, 1.2], [448, 2347, 1.08],
     [372, 2388, 1.14], [263, 1866, 1.18], [322, 1864, 1.06], [372, 1956, 1.18],
     [292, 1948, 1.1], [236, 1688, 1.16], [308, 1672, 1.24], [262, 1718, 1.08],
     [283, 1823, 1.12], [292, 1826, 1.2], [423, 1793, 1.05],
@@ -2370,9 +2202,10 @@ export function createChungChiAcademicLandmarks(THREE, helpers = {}) {
   root.add(buildEngineeringPair(THREE, mats, getGroundY));
   root.add(buildEstherLee(THREE, mats, getGroundY));
   root.add(buildPommerenke(THREE, mats, getGroundY));
-  root.add(buildElmLibrary(THREE, mats, getGroundY));
+  root.add(buildMoore(THREE, mats, MOORE));
   root.add(buildAcademicCore(THREE, mats, getGroundY));
   addLake(THREE,root,getGroundY);
+  addMooreCourt(THREE,root);
   root.add(buildChapel(THREE));
   root.userData.exclusions = CHUNG_CHI_ACADEMIC_EXCLUSIONS;
   root.userData.labels = resolveLabelPositions(getGroundY);

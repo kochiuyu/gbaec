@@ -835,6 +835,24 @@ def connect_mong_doors(graph):
     edges[edges.index([3880, 4326, 0])][2] = lift
 
 
+def fit_chung_chi_court(graph):
+    # The two flights off Pond Crescent rise to the Pommerenke deck.
+    # Follow the corners of bridges 150007597, 596, 570, 150006997
+    # and 957, with a separate ground route past the garage ramp.
+    p = graph['nodes']
+    p[1514:1519] = [[476.2,2025], [479.5,2020.1], [488.9,2029.9],
+                    [505.8,2031.8], [534.6,2034.5]]
+    p[1519] = [536.2,2023.4]
+    # Stair fork beyond the lower bend, 150006876 and 150007112.
+    p[2457:2462] = [[556.1,1995], [549,2003.2], [546,2009.2],
+                    [540.2,2020.7], [536.6,2010]]
+    p[2945] = [481.7,2030.55]
+    p[1973:1976] = [[487.2,2036.1], [488.2,2039.4], [492.6,2056.1]]
+    p[3709] = [475.3,2035.6]
+    # CCL entrance porch on the south side of the stacks.
+    p[3998:4000] = [[426.6,2091.8], [423.35,2085.15]]
+
+
 def fit_lake(result):
     # Lands Department links 150006794, 150007515, 150007059 and the
     # lakeside walk 150006900, retaining the existing junction indices.
@@ -925,6 +943,7 @@ def bake(path):
     fit_mong_man_wai(result)
     fit_circle_steps(result)
     fit_lake(result)
+    fit_chung_chi_court(result)
     (DATA / 'cuhk-walks.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(len(result['nodes']), 'nodes,', len(result['edges']), 'edges,', len(terminals), 'approaches')
 

@@ -594,6 +594,8 @@ export function isDuplicateCampusShell(buildings, index) {
 }
 
 function buildingExcluded(ring, buildingIndex, lakeRing) {
+  // Pommerenke east wing and the deck running through its north side.
+  if (buildingIndex === 112 || buildingIndex === 124) return true;
   const [east, south] = ringCentroid(ring);
   if (pointInExclusion(east, south, 2.2)) return true;
   if (lakeRing && nearRingBounds(east, south, lakeRing, 10) &&
@@ -1636,6 +1638,13 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
       }
       if (east>=-410 && east<=-310 && south>=1640 && south<=1760) {
         y=chekNaiBank[(south-1640)/20][(east+410)/20]*SCALE;
+      }
+      // Feather the coarse hostel bank down to the CEDD 7-NE-22C
+      // road cut. The last row is the shared edge of the 1.25 m patch.
+      // Retain the higher west shoulder at the existing footbridge.
+      if (east>=430 && east<=490 && south>=1940 && south<=1980) {
+        const bank = [[40,35,31,37.4],[42,33,26,30],[42,29,21,24.2]];
+        y = Math.min(y,(bank[(south-1940)/20][(east-430)/20]-datum)*SCALE);
       }
       // Shared edge between the stream patch and the western stair.
       // Keep Pond Crescent on one grade through both terrain meshes.
