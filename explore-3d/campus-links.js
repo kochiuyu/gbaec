@@ -1,6 +1,7 @@
 // Public outdoor connections in the CUHK survey frame. Keep the graph node
 // indices so route playback and the architecture follow identical bends.
 import { MMW_NORTH, mongNorthPoint, MMW_STAIR, MMW_RAMP, mongStairPoint } from './landmarks/mong-hillside.js';
+import { SERVICE_GATE } from './landmarks/village-cut.js';
 import { addClinicSteps } from './landmarks/clinic-steps.js';
 import { addEngineeringWalk } from './landmarks/engineering-walk.js';
 import { addPondWalk, fitPondSteps } from './landmarks/pond-walk.js';
@@ -929,7 +930,7 @@ export function* addConnectionsSteps(THREE, group, surfaces, blocked, clearance,
   const stats = { stairs: 0, steps: 0, bridges: 0, paths: 0, length: 0, features: [] };
   const vegetation = [];
   const integrationCourt = [], crestRail = [], stairRail = [], concrete = [];
-  group.userData.crestBarriers = [];
+  group.userData.crestBarriers = [SERVICE_GATE];
   const inside = (x, z, pad) => blocked(x / scale + 636, (z - 50) / scale + 2529, pad / scale);
   const library = addLibraryCourt(THREE, group, surfaces, group.userData.crestBarriers);
   if (library) {

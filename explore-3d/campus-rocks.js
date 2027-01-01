@@ -25,6 +25,16 @@ const faces = [
   // Residence Road and the narrow rock cutting on Campus Circuit East.
   ['C2', 8, [[-35,1480],[-22,1478],[-10,1481],[-2,1485]]],
   ['C284', 5, [[829,1573],[833,1596],[839,1611]]],
+  // Village Path. Separate the dark roadside exposure west of the blue
+  // pipes from the lighter breaks on the two higher benches. The road
+  // bends under trees before a second small outcrop near Panacea Lodge.
+  ['C147', 4.6, [[517.2,1693.9],[521,1692.3],[526,1691.1],[532,1689.2],[539.7,1686.3]]],
+  ['C147', 3.2, [[544.1,1683.4],[548.8,1681],[552.6,1679.4]]],
+  ['C147', 5, [[507,1683.6],[512,1683.1],[516.3,1681.4]]],
+  ['C147', 4.2, [[508,1672.4],[513,1670.2],[515.5,1669.6]]],
+  ['C147', 3.5, [[523.5,1681.8],[527.2,1680.9],[533,1677.4]]],
+  ['C147', 3.6, [[543,1675.8],[549.6,1672.6],[553.1,1670.2]]],
+  ['C147', 3.9, [[574.3,1655.5],[576.6,1652],[578.4,1648.3]]],
 ];
 
 export function onRockFace(e,s) {
@@ -187,7 +197,11 @@ export function addCampusRocks(root, clear, cover) {
     mask.fill();
   }
   for (const [key,w,line] of faces) {
-    const dark = key === 'C275' || key === 'C2';
+    const village = key === 'C147';
+    // Cracks on the steep Village Path cut run mostly down the face.
+    // Keep the relief shallow against its maintenance stairs and pipes.
+    const toe = village && (line[0][1]>=1690 || line[0][0]>543);
+    const dark = key === 'C275' || key === 'C2' || toe;
     const pale = new THREE.Color(dark ? 0x98948c : 0xb5afa4);
     const ring = areas.find(([id]) => id === '7NE-C/' + key)[2];
     for (let k=1; k<line.length; k++) {
@@ -195,7 +209,7 @@ export function addCampusRocks(root, clear, cover) {
       const length = Math.hypot(u-e,v-s);
       const dx = (u-e)/length, dz = (v-s)/length;
       // On wider cuts, step the surface in staggered, broken courses.
-      const courses = Math.max(1,Math.round(w/4.6));
+      const courses = village ? 3 : Math.max(1,Math.round(w/4.6));
       const span = w/courses;
       for (let j=0; j<courses; j++) {
         let run = [];
@@ -208,7 +222,8 @@ export function addCampusRocks(root, clear, cover) {
               }
               if (!i) continue;
               const last = run[i-1];
-              stone.setHex(dark ? 0x605d58 : 0x807467).lerp(pale, .15 + .7*random());
+              stone.setHex(toe ? 0x3e3532 : dark ? 0x605d58 : 0x807467)
+                .lerp(pale, village ? .06+.54*random() : .15+.7*random());
               for (let t=1; t<row.length; t++) {
                 const light = t === 2 ? 1 : .79;
                 facet(last[t-1],last[t],row[t-1],light);
@@ -218,7 +233,7 @@ export function addCampusRocks(root, clear, cover) {
           }
           run = [];
         }
-        const steps = Math.ceil(length/1.7);
+        const steps = Math.ceil(length/(village ? .79 : 1.7));
         for (let i=0; i<=steps; i++) {
           // Break up parallel seams while keeping the footprint inside
           // the clearance envelope checked for each cross-section.
@@ -230,7 +245,7 @@ export function addCampusRocks(root, clear, cover) {
             continue;
           }
           const tilt = height(...surveyToScene(a-dz,b+dx)) > height(...surveyToScene(a+dz,b-dx));
-          const rise = .18 + .9*random();
+          const rise = village ? .07+.26*random() : .18+.9*random();
           const skew = (random()-.5)*.18;
           const offsets = [-.5, -.34+.24*random()+skew, .1+.24*random()+skew, .5];
           run.push(offsets.map((offset,t) => {

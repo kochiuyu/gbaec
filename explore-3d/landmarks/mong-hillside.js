@@ -1,6 +1,7 @@
 // The south wall spans two CEDD sheets. Keep both sides of the join on
 // the same grid, including the foot of the stairs on Central Avenue.
 import heights from '../data/mong-hillside.json' with {type:'json'};
+import village from '../data/village-path.json' with {type:'json'};
 import { triangleHeight } from '../receiving-hill.js?terrace=1';
 
 const read = k => heights[Math.floor(k/37)][k%37] / 10;
@@ -32,8 +33,44 @@ export function mongStairPoint(x,z) {
   return [e-c*x-t*z, s+t*x-c*z];
 }
 
+// Village Path crosses the map-sheet boundary at the bend by Panacea
+// Lodge. The old blend back to a 20 m grid carried the road up the rock
+// face. CEDD 7-NE-22A and 17C place the lane on a shelf near 92 mPD.
+export const VILLAGE_LANE = [
+  [507.5,1711.9,91.94], [513.3,1705.4,91.77], [518,1702,91.76],
+  [524,1699,91.82], [533,1695.6,91.94], [543,1691.8,92.07],
+  [552,1687.5,92.22], [558,1683.9,92.32], [562.2,1679.9,92.44],
+  [566.6,1673.4,92.58], [572,1665.2,92.69], [578.7,1654.2,92.85],
+  [582.9,1646.8,92.93], [585.5,1641,92.88], [586.4,1636.5,92.78],
+];
+export const VILLAGE_CANOPY = village.canopy;
+const readCut = k => village.ground[Math.floor(k/61)][k%61] / 10;
+
+function villageBank(e,s,old) {
+  if (e<=492 || e>=612 || s<=1620 || s>=1734) return old;
+  const blend=Math.min(1,(e-492)/14,(612-e)/12,(s-1620)/10,(1734-s)/10);
+  let h=triangleHeight((e-492)/2,(s-1620)/2,61,58,readCut)-.22;
+  // Bench the lane across the full width, including the parallel bays.
+  // Leave the narrow drain and maintenance stair on the uphill verge.
+  let nearest=Infinity, level;
+  for (let i=1; i<VILLAGE_LANE.length; i++) {
+    const [a,b,y]=VILLAGE_LANE[i-1], [c,d,z]=VILLAGE_LANE[i];
+    const u=c-a, v=d-b, x=e-a, w=s-b;
+    const t=Math.max(0,Math.min(1,(x*u+w*v)/(u*u+v*v)));
+    const distance=(x-u*t)**2+(w-v*t)**2;
+    if (distance>=nearest) continue;
+    nearest=distance;
+    level=y+(z-y)*t;
+  }
+  const shoulder = s<1642 ? 6.6 : e>=521 && e<=560 && s>1676 ? 5.15 : 3.12;
+  const weight=Math.min(1,Math.max(0,(shoulder+1.05-Math.sqrt(nearest))/1.05));
+  h+=weight*(level-.20-h);
+  return old+blend*blend*(3-2*blend)*(h-old);
+}
+
 export function mongBank(e,s,original) {
-  if (e<=290 || e>=570 || s<=1610 || s>=1770) return original;
+  if (e>=570) return villageBank(e,s,original);
+  if (e<=290 || s<=1610 || s>=1770) return original;
   let grade = original;
   if (e>390) {
     const t=Math.min(1,(e-390)/36,(570-e)/43,(s-1610)/17,(1770-s)/29);
@@ -61,5 +98,5 @@ export function mongBank(e,s,original) {
   // The bare-earth raster interpolates across the hillside building.
   // Clear the G/F vestibule and lift under the upper corridor.
   if (e>=482 && e<=491 && s>=1705 && s<=1715) grade = Math.min(grade,94.08);
-  return grade;
+  return villageBank(e,s,grade);
 }

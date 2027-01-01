@@ -6,8 +6,10 @@
 import * as THREE from 'three';
 import { EL_FUTURO } from './red-bridge.js';
 import { nearChungChiWater } from './landmarks/chung-chi-stream.js';
+import { VILLAGE_CANOPY } from './landmarks/mong-hillside.js';
+import { addVillageCut } from './landmarks/village-cut.js';
 import { nearNewAsiaSteps } from './landmarks/na-steps.js';
-import { addCampusRocks, onRockFace } from './campus-rocks.js?banks=2';
+import { addCampusRocks, onRockFace } from './campus-rocks.js?banks=3';
 import slopeCover from './data/cuhk-slope-cover.json' with { type: 'json' };
 import { COURT_BANKS, PRACTICE_FIELDS, courtDistance, surveyToScene, sceneToSurvey, nearRingBounds, isParkingRoof, isDuplicateCampusShell } from './campus.js';
 import { LOWER_CAMPUS_EXCLUSIONS } from './landmarks/lower-campus.js';
@@ -2443,6 +2445,11 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
   const bin = (x,z) => Math.round(x/5)*1024 + Math.round(z/5);
   function plantCrown(east, south, n, sizeClass, bank = false, infill = false, site = null) {
     if (nearChungChiWater(east,south)) return;
+    // Replace the sparse generic planting on C147 only. Keep the hostel
+    // side of the road, the neighbouring New Asia lawn and C235 intact.
+    if (!site && east>=491 && east<=589 && south>=1625 && south<=1700
+      && (south>=1644 || east>=530) && (south-1699)*.42+east>=470
+      && south<Math.min(1699-(east-518)*.4,1679-(east-562)*1.58)) return;
     // Both the procedural canopy and the aerial infill used to obscure
     // the tower, stair landings and upper walk. Replace just this bank.
     if (!site && east >= 43 && east <= 151 && south >= 1581 && south <= 1674 &&
@@ -2535,6 +2542,14 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     return true;
   }
 
+  // Ground-relative heights from co-registered DSM and DTM samples.
+  // Filtering in the same batch avoids drawing a second distant forest.
+  for (const [e,s,r,h] of VILLAGE_CANOPY) {
+    const pad = r*.92;
+    if (!clearBank(e,s,pad)) continue;
+    const top = group.userData.getTerrainY(...surveyToScene(e,s))/SCALE+12+h;
+    if (plantCrown(e,s,hash2(e,s),0,true,false,[e,s,r,top])) cover.push([e,s,pad]);
+  }
   for (const site of UNITED_GROVES) {
     const [e,s,r] = site;
     const pad = site[4] ?? (r * 1.05 + .35);
@@ -2939,6 +2954,7 @@ export function applyCampusEnvironment(campusRoot, data, onRoad, inBuilding, woo
   const cover = addForestCanopy(campusRoot, data, sampler, flatten, onRoad, clearBank, woodland);
   addCampusRocks(campusRoot, (e,s,ring,pad) =>
     pointInRing(e,s,ring) && distToRing(e,s,ring) >= pad && clearBank(e,s,pad), cover);
+  addVillageCut(THREE,campusRoot);
   addCutSlopeWalls(campusRoot, data, sampler, flatten);
   // campus.js already builds articulated walls and roofs using the active
   // landmark exclusions. A second shell can briefly bring back excluded

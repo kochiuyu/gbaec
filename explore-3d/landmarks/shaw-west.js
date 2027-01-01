@@ -164,9 +164,11 @@ const RESIDENCES = [
   harbourSite('pgh-6', 'postgraduate-hall-no-6', [220, 297], [19, 1188]),
   harbourSite('ih-1', 'international-house-1', [30, 294], [-17, 1328]),
   harbourSite('ih-2', 'international-house-2', [38, 299], [-6, 1279]),
-  harbourSite('ih-3', 'international-house-3', [188, 285], [581, 1681]),
-  { ...harbourSite('ih-4', 'international-house-4', [170], [541, 1707]), edge: 4, door: 0.6, baseM: 99.49 },
-  { ...harbourSite('ih-5', 'international-house-5', [172], [522, 1716]), edge: 7, door: -0.47, baseM: 100.82 },
+  // CEDD 7-NE-22A puts the three hostel entrances on the Village Path
+  // shelf. Keep the podiums clear of the lower Clinic Road escarpment.
+  { ...harbourSite('ih-3', 'international-house-3', [188, 285], [581, 1681]), baseM: 92.86 },
+  { ...harbourSite('ih-4', 'international-house-4', [170], [541, 1707]), edge: 4, door: 0.6, baseM: 92.14 },
+  { ...harbourSite('ih-5', 'international-house-5', [172], [522, 1716]), edge: 7, door: -0.47, baseM: 91.96 },
 ];
 
 export const SHAW_WEST_EXCLUSIONS = [
@@ -2012,7 +2014,7 @@ function buildEstatesAnnex(THREE, mats, getGroundY) {
 // recessed ground floor. Keep the outer ring for the roof and columns.
 function buildPanacea(THREE, mats, getGroundY, site) {
   const lobby = 1.98;
-  const groundM = 101.61;
+  const groundM = 93.17;
   const platform = (groundM - 12) * SCALE;
   const upper = { ...site, baseM: groundM + lobby / SCALE, footingSurvey: insetSurveyRing(site.roofSurvey, 0.73) };
   const palette = { ...mats, stoneDark: mats.msConcrete };

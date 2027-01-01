@@ -346,9 +346,19 @@ def verify_ground_walk(page, press, mobile):
           countRises([mmwPoint(-9.47,4.7),mmwPoint(-9.47,.55)],0);
           countRises([mmwPoint(0,4.1),mmwPoint(0,1.2)],2);
           for (const [e,s] of [stair(0,-1),stair(0,-5),mmwPoint(-8.91,2.75),
-              mmwPoint(-10.03,2.75)]) {
+              mmwPoint(-10.03,2.75),[516.5,1697.7]]) {
             const [x,z]=surveyToScene(e,s), feet=surfaces.height(x,z);
             if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('Walk through railing '+[e,s]);
+          }
+          // The two map sheets meet just above the turn north of House 3.
+          // The old interpolation put the road on top of the lower crag.
+          const {VILLAGE_LANE}=await import('./landmarks/mong-hillside.js');
+          const villageLane=VILLAGE_LANE.slice(0,12).map(([e,s])=>[e,s]);
+          for (const d of [-.55,0,.55]) follow(project(offset(villageLane,d)),.105,true);
+          for (const [e,s,level] of [[518,1702,91.76],[533,1695.6,91.94],
+              [552,1687.5,92.22],[562.2,1679.9,92.44],[578.7,1654.2,92.85]]) {
+            const [x,z]=surveyToScene(e,s), h=surfaces.height(x,z)/.55+12;
+            if (Math.abs(h-level)>.23) throw Error('Village Path level '+[e,s,h]);
           }
           // Spot levels in metres above HKPD. Test the finished geometry,
           // including the two edges of the clinic loop and its riser faces.
