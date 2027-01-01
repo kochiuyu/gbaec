@@ -40,7 +40,7 @@ const entrances = {
   36: 'North entrance from the service lane',
   37: 'West side by the hillside lane. Check access',
   38: 'North canopy facing the car park',
-  39: 'Steps to the west porch',
+  39: 'Take the west approach from New Asia Circle to the 7/F lift',
   40: 'West entrance at the engineering footbridge',
   41: 'Southwest approach beside the bend in the drive. Check residential access',
   42: 'Foot of the north entrance steps facing the Science Centre',
@@ -354,7 +354,7 @@ doors(34, 'North · Engineering Bridge',
   ['34-east', 'East · Mong footbridge', 'East footbridge landing facing Mong Engineering']);
 doors(38, 'North · car park',
   ['38-south', 'South canopy', 'South canopy facing the lower drive']);
-doors(39, 'West porch',
+doors(39, 'West approach · 7/F',
   ['39-south', 'Central Avenue · G/F', 'G/F entrance on Central Avenue beside the twin yellow cylinders'],
   ['39-north', 'New Asia Circle · 7/F', '7/F north entrance facing New Asia Circle, under the curved canopy']);
 doors(40, 'West · Ho Sin-Hang bridge',

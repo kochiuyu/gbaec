@@ -5,6 +5,13 @@ import { triangleHeight } from '../receiving-hill.js?terrace=1';
 
 const read = k => heights[Math.floor(k/37)][k%37] / 10;
 
+// Local +Z faces New Asia Circle. The measured bottom handrail post
+// (E477.9 S1637.42) anchors the two flights and the porch behind them.
+export const MMW_NORTH = { e:473.77, s:1639.69, level:134.35 };
+export function mongNorthPoint(x,z) {
+  return [MMW_NORTH.e-(6*x+z)/Math.sqrt(37), MMW_NORTH.s+(x-6*z)/Math.sqrt(37)];
+}
+
 export function mongBank(e,s,original) {
   if (e<=290 || e>=570 || s<=1610 || s>=1770) return original;
   let grade = original;
@@ -14,7 +21,7 @@ export function mongBank(e,s,original) {
     // The LiDAR interpolates across the wall at the north door and over
     // the narrow kerb below the west stairs. Leave the walking faces clear.
     if (s>=1625 && s<=1640 && e>=455 && e<=490)
-      h=Math.min(h,133.85+.09*Math.max(0,e-481));
+      h=Math.min(h,133.76+.045*Math.max(0,e-481));
     if (e>=435 && e<=500 && s>=1712 && s<=1729) {
       const limit=97.34-.092*(e-445);
       h=Math.min(h,limit+Math.max(0,1716-s)*.42);
@@ -31,5 +38,8 @@ export function mongBank(e,s,original) {
     const rise = Math.max(0, Math.abs(s-edge) - (e<416 ? 7 : 10.5));
     grade = Math.min(grade, level + rise*1.25 + Math.max(0,397-e)*.155);
   }
+  // The bare-earth raster interpolates across the hillside building.
+  // Clear the G/F vestibule and lift under the upper corridor.
+  if (e>=482 && e<=491 && s>=1705 && s<=1715) grade = Math.min(grade,94.08);
   return grade;
 }

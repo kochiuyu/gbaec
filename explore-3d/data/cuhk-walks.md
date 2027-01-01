@@ -154,6 +154,8 @@ Trees and roofs obscure parts of these routes. The model uses estimated
 levels for landings and covered passages. It does not establish public
 access or step-free travel.
 
+At [Mong Man Wai Building](campus-detail.md#mong-man-wai-building), way 333976465 is a short approach from New Asia Circle. The model supplies its two risers. Way 1492178657 follows the covered passage. Node 3880 is the lift. The incoming edge selects the 7/F or G/F landing. Both street entrances remain connected to the walking graph. The separate Mong Engineering north bridge meets its stair at node 756.
+
 ## Satellite receiving station and hillside entrances
 
 The [Lands Department 5 m terrain grid](https://data.gov.hk/en-data/dataset/hk-landsd-openmap-5m-grid-dtm)

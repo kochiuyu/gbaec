@@ -8,7 +8,7 @@ import { campusAsphalt } from '../campus-asphalt.js';
 import { placeId } from '../building-planner.js';
 import { entranceChoices } from '../building-entrances.js';
 import { CHUNG_CHI_ACADEMIC_EXCLUSIONS, createChungChiAcademicLandmarks } from '../landmarks/chung-chi-academic.js';
-import { NEW_ASIA_STAIR_WALK, CHIH_HSING_RAMP_WALK, newAsiaStepsBlocked } from '../landmarks/na-steps.js';
+import { NEW_ASIA_STAIR_WALK, CHIH_HSING_RAMP_WALK, newAsiaStepsBlocked, nearNewAsiaSteps } from '../landmarks/na-steps.js';
 import { addClinicSteps } from '../landmarks/clinic-steps.js';
 import { CLINIC_PATH, sidePoint } from '../landmarks/clinic-site.js';
 import { addEngineeringWalk } from '../landmarks/engineering-walk.js';
@@ -68,7 +68,9 @@ for (const route of [
   [770,4436,4437,4438,4439,4440,4441,4442,4443,4444,4430,4431,4432,4433,4434],
   [4441,4447,4448,4449,4427,4435,4433,4434], [4442,4445,4446,4361,775],
   [4437,4450,4451,4452,4453,4454,4455,4456,4457,4458],
-  [1618,4459,4460,4461,1619,4273],
+  [1846,1845,4253,4254,4033,4326,3880,3881,4532,3826],
+  [1618,4533,4254], [121,4534,4532],
+  [1618,4459,4535,4536,4460,4537,4538,4461,1619,4273],
   [776,1438,1439,4390,4285], [1438,4387,4386,4365,4366], [1438,4388,4389,4390], [774,4368,4367,4365],
   [4367,4369,1437], [1437,4369,4370,4371,...NEW_ASIA_STAIR_WALK.map((_,i)=>i+4372)],
   [2804,graph.access['place-136']],
@@ -230,6 +232,12 @@ for (const key of [
   assert.equal(graph.edges.filter(([a,b]) => a === end || b === end).length, key === 'place-84' ? 2 : 1);
   stops.add(end);
 }
+// The porch opens into the 7/F passage. A solid sill would seal the door.
+const upper = paths.links.find(w => w.id === 'place-39');
+assert.deepEqual(upper.nodes, [1845,4253,4254]);
+assert.equal(upper.sill, undefined);
+assert.equal(graph.access['place-39'], upper.nodes.at(-1));
+stops.add(upper.nodes.at(-1));
 assert.equal(stops.size, 140);
 // Lo Kwee Seong Pavilion shares the East Wing approach on University Mall.
 assert.equal(graph.access['place-10'], graph.access['place-141']);
@@ -445,7 +453,35 @@ console.log('PASS college turn and threshold winding');
   climb([4441,4447,4448,4449,4427,4435,4433,4434],0,143.45);
   console.log('PASS Staff Student Centre steps, ramp and independent crossing levels');
   const east = graph.nodes.slice(4369,4386);
-  assert(Math.abs(checkRoute(east,.19) - 128.03) < .01);
+  assert(Math.abs(checkRoute(east,.19) - 128.8614) < .01);
+  assert(Math.abs(checkRoute(east.slice(-2),.02) - 128.8614) < .01);
+  assert(Math.abs(level([552.25,1554.04])-level([553.61,1554.04])) < .001);
+  // Count the fitted risers independently of the graph samples. The last
+  // three points are a gently inclined apron, with no additional flight.
+  climb(Array.from({length:13},(_,i)=>4384-i),68,level(graph.nodes[4372]));
+  const bridge = college.getObjectByName('harmony-grace-tien-steps');
+  bridge.updateMatrixWorld(true);
+  for (const e of [600,606,612]) {
+    const t=(e-599.63)/14.42, s=1526.8-.1*t, deck=128.68+.19*t;
+    for (const side of [-1,1]) {
+      const middle=1.145+(side>0 ? .215 : .244)/2;
+      for (const [z,h] of [[0,0],[1.15,.584],[middle,.854]]) {
+        const [x,y]=surveyToScene(e,s+side*z);
+        const ray = new THREE.Raycaster(new THREE.Vector3(x,100,y),new THREE.Vector3(0,-1,0));
+        const hit = ray.intersectObject(bridge,true)[0];
+        assert(Math.abs(hit?.point.y/.55+12-deck-h)<.003, 'Bridge section at '+[e,z,h]);
+      }
+    }
+  }
+  // Guard against foliage masking the rails. Check the planted trees
+  // in the scene as well as the clearance used for aerial infill.
+  for (const side of [-1,1]) {
+    assert(nearNewAsiaSteps(604,1526.75+side*4));
+    const [x,z]=surveyToScene(600,1526.80+side*1.03);
+    const dir = new THREE.Vector3(14.42,.19,-.10).normalize();
+    const ray = new THREE.Raycaster(new THREE.Vector3(x,(128.68+.82-12)*.55,z),dir,0,12*.55);
+    assert.equal(ray.intersectObject(college,true).length,0,'Obstruction inside Grace Tien rail');
+  }
   const landings = [139.95,137.06,137.08,137.13,134.65,133.82,133.75,130.95,129.12,128.84];
   landings.forEach((h,i) => assert(Math.abs(level(NEW_ASIA_STAIR_WALK[i+2])-h) < .19));
   climb([1438,1439,4390,4285],6,141.28);

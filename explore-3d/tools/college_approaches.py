@@ -98,7 +98,7 @@ APPROACHES = [
     (32, 'path', None, [(-68.6, 1731.8)]),
     (36, 'path', None, [(-131.9, 1730.4)]),
     (37, 'path', None, [(-180.6, 1684.8)]),
-    (39, 'steps', 58.3, [(465.6, 1688.35), (469.5, 1687.375)]),
+    (39, 'footway', 67.2925, [(468.62, 1637.74), (473.42, 1637.49)]),
     # Meet the existing steps on the east side of Lee Shau Kee and
     # the two canopies at John Fulton. Stay outside the portico columns.
     ('32-east', 'path', None, [(-41.1, 1731.5)]),
@@ -210,7 +210,7 @@ SILLS = {
     51: (.14, 1.30), 54: (.57, .58), 79: (1.10, .25),
     88: (.64, .61), 96: (.63, .61), 102: (.57, .58),
     110: (.66, .62), 180: (.58, .59),
-    37: (.60, .60), 39: (1.55, 1.55), 48: (1.76, 1.77), 49: (.63, .58),
+    37: (.60, .60), 48: (1.76, 1.77), 49: (.63, .58),
     55: (.64, .65), 85: (.50, .50), 89: (1, .33),
     13: (.55, .55), 141: (.5, .5), 153: (.66, 1.37),
     52: (.60, .60), 69: (.55, .69), 71: (.57, .59),
@@ -291,6 +291,11 @@ def approaches(graph):
         start = end - len(points) + 1
         assert graph['nodes'][start:end + 1] == [list(p) for p in points]
         origin, = [a for a, b, _ in graph['edges'] if b == start]
+        if place == 39:
+            # The 7/F landing continues into an open corridor.
+            yield dict(id=key, kind=kind, nodes=[origin, *range(start, end + 1)],
+                       approach=True, landing=level)
+            continue
         link = dict(id=key, kind=kind, nodes=[origin, *range(start, end + 1)],
                     approach=True, landing=level, sill=SILLS[place])
         if kind == 'gallery':

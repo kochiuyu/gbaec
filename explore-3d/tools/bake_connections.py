@@ -27,6 +27,8 @@ LIBRARY_RUNS = {
 }
 RUNS = {
     **LIBRARY_RUNS, **MUSEUM_RUNS,
+    1492178657: [4254, 4033, 4326, 3880, 3881, 4532, 3826],
+    333976465: [1845, 1846],
     # Keep both the bridge to the fitted roof door and the stair turning
     # north from the lower walkway at Lady Shaw Building.
     230238510: [1612, 1613],
