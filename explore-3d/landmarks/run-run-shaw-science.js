@@ -4,11 +4,11 @@
  * their own modules.
  *
  * Footprint follows Lands Department object 110401 and OSM way 107139044.
- * Facades follow CUHK directory photo 42, Wikimedia Commons views, and
- * RMJM's completed Centralised Science Laboratories photographs:
- *   dark charcoal end towers, five rows of vertical coloured glass fins
- *   on an undulating south curtain wall, white podium with a dark louvre
- *   band, north entrance steps facing the Science Centre.
+ * Facades follow Wikimedia Commons views, HF Chow's campus photographs,
+ * and RMJM's completed Centralised Science Laboratories photographs:
+ *   ribbed charcoal west tower, signed east tower, one concave fold of
+ *   irregular coloured glass panels, white podium with a dark louvre
+ *   band, and a glazed entrance looking onto trees.
  *
  * Surrounding slopes: Lands imagery, OSM cliff lines, CEDD C137 and the
  * ground photographs show tree cover, a paved road and a low masonry wall.
@@ -121,26 +121,29 @@ function southCurtainMaterial(THREE) {
   canvas.width = 2048;
   canvas.height = 640;
   const ctx = canvas.getContext('2d');
-  // South photographs, east tower on the right: blue/orange east bays,
-  // a green fold, then blue and orange west bays, with dark window slits.
-  const fields = [
-    [0.00, ['#2f6f9c', '#3d84b0', '#1f4f78', '#d4783a', '#c45438', '#8eb4c4']],
-    [0.28, ['#2f7f62', '#3f9a58', '#246848', '#7dcea0', '#1f5c78', '#d8e2c8']],
-    [0.52, ['#2a5f96', '#3d78b0', '#1c446e', '#cfd8de', '#4a90a8', '#e07a32']],
-    [0.76, ['#c45438', '#d4783a', '#2f6aa3', '#e0b24a', '#3d5f9a', '#dfe6ea']],
+  // Texture u=0 is the east tower. Photographs from the south show the
+  // reverse order: blue and orange west bays, a green fold, then blue
+  // east bays, with wider grey and clear panels rather than equal stripes.
+  const westToEast = [
+    [3, '#2a5f96'], [2, '#d4783a'], [2, '#c5d0d6'], [3, '#1e4a78'], [2, '#e6eef0'],
+    [2, '#3d7eb0'], [3, '#c45a32'], [2, '#8aa0aa'], [3, '#2a5f96'], [2, '#dfe6ea'],
+    [2, '#1e4a78'], [3, '#6aa0c4'], [2, '#d4783a'], [2, '#2f6f9c'],
+    [3, '#2f8a55'], [2, '#3aa86a'], [3, '#1f6a44'], [2, '#7dcea0'], [2, '#246848'],
+    [3, '#2f8a55'], [2, '#1f5c78'],
+    [3, '#2a5f96'], [2, '#c5d0d6'], [3, '#3d7eb0'], [2, '#1e4a78'], [2, '#e6eef0'],
+    [3, '#2f6f9c'], [2, '#d4783a'], [3, '#6aa0c4'], [2, '#8aa0aa'], [3, '#1e4a78'],
+    [2, '#3d7eb0'], [2, '#cfd8de'], [3, '#2a5f96'], [2, '#1c303c'], [3, '#3d78b0'],
   ];
-  const cols = 112;
-  const colW = canvas.width / cols;
-  for (let i = 0; i < cols; i++) {
-    const t = i / (cols - 1);
-    let field = fields[0][1];
-    for (const [start, colors] of fields) if (t >= start) field = colors;
-    const color = field[(i * 3 + (i % 5)) % field.length];
-    const windowSlit = i % 7 === 3;
-    ctx.fillStyle = windowSlit ? '#1a303c' : color;
-    ctx.fillRect(i * colW, 0, colW + 0.8, canvas.height);
-    ctx.fillStyle = 'rgba(18, 22, 26, 0.42)';
-    ctx.fillRect(i * colW, 0, 1.4, canvas.height);
+  const panels = westToEast.slice().reverse();
+  const total = panels.reduce((sum, [w]) => sum + w, 0);
+  let x = 0;
+  for (const [w, color] of panels) {
+    const pw = (w / total) * canvas.width;
+    ctx.fillStyle = color;
+    ctx.fillRect(x, 0, pw + 0.6, canvas.height);
+    ctx.fillStyle = 'rgba(18, 22, 26, 0.55)';
+    ctx.fillRect(x, 0, 2.2, canvas.height);
+    x += pw;
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -209,8 +212,12 @@ function signTexture(THREE, kind) {
     ctx.fillStyle = '#f4f1e6';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '400 92px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif';
-    [...'逸夫科學大樓'].forEach((ch, i) => ctx.fillText(ch, 128, 120 + i * 140));
+    ctx.font = '600 28px "WenQuanYi Micro Hei", sans-serif';
+    ctx.fillText('RUN RUN SHAW', 128, 48);
+    ctx.font = '600 22px "WenQuanYi Micro Hei", sans-serif';
+    ctx.fillText('SCIENCE BUILDING', 128, 82);
+    ctx.font = '400 78px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif';
+    [...'逸夫科學大樓'].forEach((ch, i) => ctx.fillText(ch, 128, 180 + i * 130));
   } else {
     canvas.width = 1024;
     canvas.height = 256;
@@ -353,11 +360,12 @@ export function buildRunRunShawScience(THREE, getGroundY) {
     return [...outer, ...inner.reverse()];
   }
 
-  // Folded south glass: two shallow waves along the crescent.
+  // One concave fold, deepest just west of centre. Negative because
+  // a positive offset is the south face.
   function southWave(u) {
-    const t = (u - 0.12) / 0.76;
+    const t = (u - 0.20) / 0.58;
     if (t <= 0 || t >= 1) return 0;
-    return 1.85 * Math.sin(t * Math.PI * 2.05) * Math.sin(t * Math.PI);
+    return -2.4 * Math.sin(t * Math.PI);
   }
 
   let minGroundY = Infinity;
@@ -386,9 +394,9 @@ export function buildRunRunShawScience(THREE, getGroundY) {
   extrude(THREE, g, skirtRing, skirtBotY, podiumFloorY - 0.18, white, { cast: true });
 
   // White podium slab and dark louvre band, matching the Central Avenue photos.
-  const podiumRing = stripRing(0, 1, SEGS, (c) => -c.hw - 0.34, (c) => c.hw + 0.38, 0.22);
+  const podiumRing = stripRing(0, 1, SEGS, (c) => -c.hw - 0.34, (c, u) => c.hw + 0.38 + southWave(u), 0.22);
   extrude(THREE, g, podiumRing, podiumFloorY - 0.18, podiumFloorY + 0.08, podium, { cast: true });
-  const podiumCore = stripRing(0, 1, SEGS, (c) => -c.hw - 0.08, (c) => c.hw + 0.08, 0.08);
+  const podiumCore = stripRing(0, 1, SEGS, (c) => -c.hw - 0.08, (c, u) => c.hw + 0.08 + southWave(u), 0.08);
   extrude(THREE, g, podiumCore, podiumFloorY + 0.08, upperBaseY, podium, { cast: true });
 
   const louvreSouth = [];
@@ -396,7 +404,7 @@ export function buildRunRunShawScience(THREE, getGroundY) {
   for (let i = 0; i <= 28; i++) {
     const u = 0.04 + 0.92 * (i / 28);
     const c = sampleCurve(u);
-    louvreSouth.push(offsetPt(c, c.hw + 0.12));
+    louvreSouth.push(offsetPt(c, c.hw + 0.12 + southWave(u)));
     louvreNorms.push([c.nx, c.nz]);
   }
   ribbon(THREE, g, louvreSouth, louvreNorms, podiumFloorY + 1.15, upperBaseY - 0.42, louvre, 1);
@@ -406,7 +414,7 @@ export function buildRunRunShawScience(THREE, getGroundY) {
   for (let i = 0; i <= 28; i++) {
     const u = 0.03 + 0.94 * (i / 28);
     const c = sampleCurve(u);
-    fasciaPts.push(offsetPt(c, c.hw + 0.16));
+    fasciaPts.push(offsetPt(c, c.hw + 0.16 + southWave(u)));
     fasciaNorms.push([c.nx, c.nz]);
   }
   ribbon(THREE, g, fasciaPts, fasciaNorms, upperBaseY - 0.42, upperBaseY + 0.08, podium, 1);
@@ -434,6 +442,12 @@ export function buildRunRunShawScience(THREE, getGroundY) {
     extrude(THREE, g, ring, upperBaseY - 0.05, towerRoofY, charcoal, { cast: true });
     const cap = stripRing(u0, u1, 8, (c) => -c.hw - 0.12, (c) => c.hw + 0.14, 0.08);
     extrude(THREE, g, cap, towerRoofY, towerRoofY + 0.16, charcoalLite, { cast: false });
+    // West tower photographs show an open dark frame above the ribbed shaft.
+    if (west) {
+      const frame = stripRing(u0 + 0.01, u1 - 0.01, 6, (c) => -c.hw + 0.15, (c) => c.hw - 0.15);
+      const hole = stripRing(u0 + 0.025, u1 - 0.025, 6, (c) => -c.hw + 0.55, (c) => c.hw - 0.55);
+      extrude(THREE, g, frame, towerRoofY + 0.16, towerRoofY + 1.35, charcoal, { cast: true, holes: [hole] });
+    }
     // Horizontal rib courses on the west tower cladding.
     if (west) {
       for (let r = 0; r < 18; r++) {
@@ -577,18 +591,26 @@ export function buildRunRunShawSurroundings(THREE, getGroundY) {
   // Vegetated south verge between the podium and Central Avenue.
   // Photographs show trees here, not bare rock. Keep the carriageway clear.
   const vergeTrees = [
-    [398.0, 1812.6, 0.92], [386.0, 1813.6, 0.96], [374.5, 1815.4, 0.9],
-    [348.0, 1826.8, 1.02], [338.0, 1832.4, 1.06],
-    [328.0, 1840.5, 1.1], [322.5, 1848.0, 1.04],
+    [404.0, 1813.2, 1.05], [398.0, 1812.6, 0.98], [392.0, 1813.0, 1.12],
+    [386.0, 1813.6, 1.02], [380.0, 1814.4, 1.08], [374.5, 1815.4, 0.96],
+    [368.0, 1817.2, 1.1], [360.0, 1820.4, 1.04], [354.0, 1823.6, 1.14],
+    [348.0, 1826.8, 1.08], [342.0, 1830.0, 1.02], [338.0, 1832.4, 1.12],
+    [332.0, 1836.6, 1.06], [328.0, 1840.5, 1.16], [322.5, 1848.0, 1.08],
+    [318.0, 1852.4, 1.02],
   ];
   for (const [e, s, sc] of vergeTrees) addTree(THREE, g, treeMats, getGroundY, e, s, sc);
 
   // Wooded CEDD slope C137 south of Central Avenue. Cover is trees, not rock.
   const slopeTrees = [
-    [338, 1862, 1.2], [348, 1868, 1.15], [360, 1864, 1.25], [372, 1866, 1.1],
-    [386, 1862, 1.18], [400, 1858, 1.12], [414, 1856, 1.05],
-    [330, 1876, 1.22], [346, 1882, 1.16], [362, 1880, 1.2], [378, 1878, 1.14],
-    [394, 1874, 1.1], [408, 1872, 1.08], [424, 1870, 1.02],
+    [338, 1862, 1.28], [348, 1868, 1.22], [360, 1864, 1.32], [372, 1866, 1.18],
+    [386, 1862, 1.26], [400, 1858, 1.2], [414, 1856, 1.12], [426, 1860, 1.08],
+    [330, 1876, 1.3], [346, 1882, 1.24], [362, 1880, 1.28], [378, 1878, 1.22],
+    [394, 1874, 1.18], [408, 1872, 1.16], [424, 1870, 1.1], [344, 1874, 1.14],
+    [356, 1872, 1.2], [368, 1874, 1.16], [382, 1870, 1.22], [396, 1868, 1.12],
+    [412, 1866, 1.08], [352, 1888, 1.18], [370, 1886, 1.14], [388, 1884, 1.1],
+    [334, 1868, 1.16], [342, 1870, 1.22], [350, 1876, 1.12], [364, 1868, 1.18],
+    [376, 1864, 1.14], [390, 1864, 1.2], [404, 1862, 1.1], [418, 1864, 1.06],
+    [336, 1884, 1.2], [358, 1890, 1.16], [380, 1890, 1.12], [400, 1882, 1.08],
   ];
   for (const [e, s, sc] of slopeTrees) addTree(THREE, g, treeMats, getGroundY, e, s, sc);
 
