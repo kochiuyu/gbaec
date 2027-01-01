@@ -1204,8 +1204,9 @@ function addPlatformPhotoDetail(group, centerline, mats) {
       const p = sampleAlong(centerline, stretch[0].s + length2 * frac);
       const nx = Math.cos(p.yaw);
       const nz = -Math.sin(p.yaw);
-      const totem = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.25, 1.48), mats.totem);
-      totem.position.set(p.x + nx * side * 5.42, p.y + 2.18, p.z + nz * side * 5.42);
+      // Keep the bilingual board below the canopy fascia (fascia underside is p.y + 2.72).
+      const totem = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.05, 1.48), mats.totem);
+      totem.position.set(p.x + nx * side * 5.42, p.y + 1.48, p.z + nz * side * 5.42);
       totem.rotation.y = p.yaw;
       totem.name = 'university-bilingual-totem';
       group.add(totem);

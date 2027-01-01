@@ -271,54 +271,172 @@ function surveyQuad(toScene, getGroundY, e0, s0, e1, s1, lift = 0.22) {
   return geo;
 }
 
+function sceneToSurvey(x, z) {
+  return [636 + x / 0.55, 2529 + (z - 50) / 0.55];
+}
+
+function distToPolyline(east, south, pts) {
+  let best = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1];
+    const [bx, bz] = pts[i];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len2 = dx * dx + dz * dz || 1e-9;
+    const t = Math.max(0, Math.min(1, ((east - ax) * dx + (south - az) * dz) / len2));
+    const d = Math.hypot(east - (ax + dx * t), south - (az + dz * t));
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+// Station Road, the sports-field roundabout, and the car-park access.
+// Clearances include the carriageway half-width plus the roadside sidewalk.
+const STATION_KEEP_CLEAR = [
+  {
+    clear: 11.4,
+    pts: [[573.0, 2305.0], [568.2, 2308.5], [565.0, 2312.7], [554.1, 2333.8], [550.3, 2339.3], [543.7, 2345.8], [506.6, 2364.6], [498.1, 2367.4]],
+  },
+  {
+    clear: 11.2,
+    pts: [[573.0, 2305.0], [567.5, 2304.4], [565.0, 2302.8], [562.0, 2297.7], [562.5, 2291.8], [566.5, 2287.4], [569.1, 2286.4], [574.7, 2286.7], [579.1, 2290.1], [580.5, 2293.0], [580.2, 2299.2], [578.5, 2301.9], [573.0, 2305.0]],
+  },
+  {
+    clear: 11.0,
+    pts: [[577.1, 2288.1], [615.4, 2215.0], [630.6, 2190.9], [667.8, 2149.7]],
+  },
+  {
+    clear: 9.6,
+    pts: [[600.9, 2241.7], [604.4, 2250.7], [604.3, 2257.9], [586.4, 2290.9], [580.2, 2299.2]],
+  },
+  {
+    clear: 9.2,
+    pts: [[498.1, 2367.4], [512.0, 2449.6]],
+  },
+];
+
+const PLATFORM_WEST = [
+  [650.1, 2231.3], [628.6, 2258.1], [613.1, 2282.0], [602.3, 2300.5],
+  [593.1, 2319.9], [587.2, 2333.5], [582.7, 2346.0], [575.6, 2369.6],
+  [573.4, 2378.8], [569.7, 2394.9], [567.1, 2409.6],
+];
+
+function platformWestEast(south) {
+  if (south <= PLATFORM_WEST[0][1]) return PLATFORM_WEST[0][0];
+  for (let i = 1; i < PLATFORM_WEST.length; i++) {
+    const [e0, s0] = PLATFORM_WEST[i - 1];
+    const [e1, s1] = PLATFORM_WEST[i];
+    if (south <= s1) {
+      const t = (south - s0) / ((s1 - s0) || 1e-9);
+      return e0 + (e1 - e0) * t;
+    }
+  }
+  return PLATFORM_WEST.at(-1)[0];
+}
+
+function clearOfStationRoads(east, south) {
+  if (Math.hypot(east - 571.2, south - 2295.7) < 19.5) return false;
+  return STATION_KEEP_CLEAR.every((road) => distToPolyline(east, south, road.pts) >= road.clear);
+}
+
+function plazaTileFits(east, south, half) {
+  if (south < 2208 || south > 2412) return false;
+  if (east > platformWestEast(south) - 0.6) return false;
+  if (distToPolyline(east, south, PLATFORM_WEST) > 26) return false;
+  const samples = [
+    [east, south],
+    [east - half, south - half],
+    [east + half, south - half],
+    [east - half, south + half],
+    [east + half, south + half],
+    [east - half, south],
+    [east + half, south],
+    [east, south - half],
+    [east, south + half],
+  ];
+  return samples.every(([e, s]) => clearOfStationRoads(e, s) && e <= platformWestEast(s) + 0.4);
+}
+
+function addClippedPlazaTiles(plaza, mats, toScene, getGroundY, south0, south1, east0, east1, step, lift, name) {
+  for (let south = south0; south < south1; south += step) {
+    for (let east = east0; east < east1; east += step) {
+      const e1 = Math.min(east1, east + step);
+      const s1 = Math.min(south1, south + step);
+      const cx = (east + e1) * 0.5;
+      const cz = (south + s1) * 0.5;
+      if (!plazaTileFits(cx, cz, step * 0.5)) continue;
+      const mesh = new THREE.Mesh(
+        surveyQuad(toScene, getGroundY, east, south, e1, s1, lift),
+        mats.plaza,
+      );
+      mesh.receiveShadow = true;
+      if (name) mesh.name = name;
+      plaza.add(mesh);
+    }
+  }
+}
+
+function campusApronGeometry(stretch, getGroundY) {
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  for (let i = 0; i < stretch.length; i++) {
+    const p = stretch[i];
+    const nx = Math.cos(p.yaw);
+    const nz = -Math.sin(p.yaw);
+    const inner = -5.55;
+    let outer = -5.55;
+    for (let lat = -5.7; lat >= -8.4; lat -= 0.25) {
+      const x = p.x + nx * lat;
+      const z = p.z + nz * lat;
+      const [east, south] = sceneToSurvey(x, z);
+      if (!clearOfStationRoads(east, south)) break;
+      if (east > platformWestEast(south) + 1.2) break;
+      outer = lat;
+    }
+    // Pull the outer lip back so the ribbon cannot bridge a curb between samples.
+    if (outer < inner - 0.4) outer += 0.55;
+    if (outer > inner) outer = inner;
+    {
+      const x = p.x + nx * outer;
+      const z = p.z + nz * outer;
+      const [east, south] = sceneToSurvey(x, z);
+      if (!clearOfStationRoads(east, south)) outer = inner;
+    }
+    const ix = p.x + nx * inner;
+    const iz = p.z + nz * inner;
+    const ox = p.x + nx * outer;
+    const oz = p.z + nz * outer;
+    positions.push(ox, paveY(getGroundY, ox, oz), oz);
+    positions.push(ix, paveY(getGroundY, ix, iz), iz);
+    uvs.push(0, i / Math.max(1, stretch.length - 1), 1, i / Math.max(1, stretch.length - 1));
+    if (i < stretch.length - 1) {
+      const j = i * 2;
+      indices.push(j, j + 1, j + 2, j + 1, j + 3, j + 2);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function addCampusPlaza(group, mats, stretch, getGroundY, toScene) {
   if (stretch.length < 2) return;
   const plaza = new THREE.Group();
   plaza.name = 'university-campus-plaza';
 
-  // Campus forecourt between Station Road and Platform 1. The road lawn
-  // currently covers this strip, including the bank under Exits A and C.
-  for (let south = 2232; south < 2476; south += 6) {
-    for (let east = 528; east < 586; east += 6) {
-      if (east < 548 && south < 2318) continue;
-      if (east < 536 && south > 2440) continue;
-      if (east >= 580) continue;
-      const mesh = new THREE.Mesh(
-        surveyQuad(toScene, getGroundY, east, south, Math.min(580, east + 6), Math.min(2476, south + 6)),
-        mats.plaza,
-      );
-      mesh.receiveShadow = true;
-      mesh.name = 'university-campus-plaza-tile';
-      plaza.add(mesh);
-    }
-  }
-  // Exit D forecourt and the paved link toward Yasumoto / Station Road.
-  for (let south = 2208; south < 2254; south += 6) {
-    for (let east = 616; east < 646; east += 6) {
-      if (east > 638 && south < 2216) continue;
-      const mesh = new THREE.Mesh(
-        surveyQuad(toScene, getGroundY, east, south, Math.min(646, east + 6), Math.min(2254, south + 6)),
-        mats.plaza,
-      );
-      mesh.receiveShadow = true;
-      plaza.add(mesh);
-    }
-  }
-  // Exit C sits on a bank where the road verge can show through the coarse tiles.
-  for (let south = 2296; south < 2372; south += 3) {
-    for (let east = 546; east < 580; east += 3) {
-      const mesh = new THREE.Mesh(
-        surveyQuad(toScene, getGroundY, east, south, east + 3, south + 3, 0.34),
-        mats.plaza,
-      );
-      mesh.receiveShadow = true;
-      mesh.name = 'university-exit-c-forecourt';
-      plaza.add(mesh);
-    }
-  }
+  // Pedestrian forecourt only: station wall / Exits A, C and D out to the
+  // Station Road curb. Tiles that would cover the carriageway, roundabout,
+  // sidewalk, or car-park access are left out.
+  addClippedPlazaTiles(plaza, mats, toScene, getGroundY, 2248, 2412, 552, 648, 1.25, 0.22, 'university-campus-plaza-tile');
+  addClippedPlazaTiles(plaza, mats, toScene, getGroundY, 2208, 2256, 618, 646, 3, 0.22, 'university-exit-d-forecourt');
+  addClippedPlazaTiles(plaza, mats, toScene, getGroundY, 2318, 2364, 556, 586, 2, 0.34, 'university-exit-c-forecourt');
   group.add(plaza);
 
-  const apron = new THREE.Mesh(groundRibbon(stretch, -18.5, -5.55, getGroundY), mats.plaza);
+  const apron = new THREE.Mesh(campusApronGeometry(stretch, getGroundY), mats.plaza);
   apron.name = 'university-campus-apron';
   apron.receiveShadow = true;
   group.add(apron);
@@ -469,7 +587,7 @@ function addExitC(group, mats, centerline, toScene, getGroundY, signs) {
   const lift = new THREE.Group();
   lift.name = 'university-elevator-C';
   addBox(lift, 1.45, rise + 1.15, 1.45, mats.elevatorGlass, 0, (rise + 1.15) * 0.5, 0);
-  addBox(lift, 1.6, 0.12, 1.6, mats.skyBlue, 0, rise + 1.2, 0);
+  addBox(lift, 1.5, 0.1, 1.5, mats.canopyWhite, 0, rise + 1.2, 0);
   lift.position.set(sx - Math.sin(p.yaw) * 3.2, y, sz - Math.cos(p.yaw) * 3.2);
   lift.rotation.y = p.yaw;
   group.add(lift);
