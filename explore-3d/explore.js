@@ -428,8 +428,8 @@ const CAMPUS_WAYPOINTS = [
     t: 0.7,
     campus: true,
     scenic: true,
-    orbit: surveyPose([582,2270],127,[517,2130],13,48),
-    walk: surveyPose([554.5,2169.09],14.11,[570.3,2163.4],13.7,69),
+    orbit: surveyPose([582,2270],118.5,[517,2130],4.5,48),
+    walk: surveyPose([554.5,2169.09],5.61,[570.3,2163.4],5.2,69),
   },
   {
     id: 'sports',
@@ -854,7 +854,7 @@ const [villageX,villageZ] = surveyToScene(548,1676);
 const walkEye = (x,z) => {
   const margin = Math.min(Math.max(Math.abs(x-driveX)-92, Math.abs(z-driveZ)-30),
     // The lake footways, bridge rails and pavilion share the survey scale.
-    Math.max(lakeX-x-58,x-lakeX-52,Math.abs(z-lakeZ)-62),
+    Math.max(lakeX-x-68,x-lakeX-56,Math.abs(z-lakeZ)-62),
     // Keep a 1.62 m eye through the trees all the way to Grace Tien Hall.
     Math.max(harmonyX-x-11, x-harmonyX-30, Math.abs(z-harmonyZ)-9),
     Math.max(Math.abs(x-mongX)-17, Math.abs(z-mongZ)-31),
@@ -2301,7 +2301,7 @@ function jumpTo(id, { instant = false } = {}) {
       pose.fitWidth = 10.5;
       pose.portrait = { pos: [-44.85,HARMONY_Y+16,-494.5], look: [-40.9,HARMONY_Y,-506.5], fov: 55 };
     } else if (wp.id === 'chungchi') {
-      pose.portrait = surveyPose([603,2325],162,[517,2131],13,65);
+      pose.portrait = surveyPose([603,2325],153.5,[517,2131],4.5,65);
     } else if (wp.id === 'village-path') {
       // Keep the tower and the eastern end of the cut together in portrait.
       pose.fitWidth = 71;

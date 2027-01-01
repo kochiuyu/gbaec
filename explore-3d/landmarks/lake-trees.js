@@ -4,8 +4,8 @@ import { surveyToScene, SCALE } from './survey-building.js';
 // Trunks are offset inland from the aerial crowns. Open sight lines
 // between the pavilion, bridge ends and Philosophy Path are intentional.
 const trees=[
-  [422,2120,9],[427,2128,11],[430,2122,8],[441,2118,8],[436,2115,10],[450,2113,8],[451,2106,9],
-  [448,2101,10],[463,2093,9],[461,2099,12],[468,2095,9],[434,2151,7],[441,2151,8],[445,2153,9],
+  [422,2116.8,9],[427,2128,11],[430,2123.6,8],[441,2118,8],[436,2115,10],[450,2113,8],[451,2106,9],
+  [448,2101,10],[463,2093,9],[461,2099,12],[468,2095,9],[434,2151,7],[441,2151,8],[445,2155.5,9],
   [452,2151,11],[460,2150,8],[464,2151,10],[470,2149,8],[474,2112,10],[466,2119,8],[464,2126,10],
   [473,2124,8],[480,2114,9],[482,2130,7],[489,2132,6],[503,2147,7],[515,2148,6],
   [525,2150.5,8],[534,2155,9],[542,2161,7],[554,2177,7],[559,2189,6],[559,2198,8],
@@ -96,6 +96,24 @@ export function lakePlanting(THREE,group,{face,beam},ground,random) {
       const high=z>2174 || x>580;
       leaf(x,z,ground(x,z)+.43,.74,(high?.78:.49)+.24*random(),.69,green[i%4]);
     }
+  }
+  // Retain the open strip along the lettering. The tree and low
+  // planting sit on the other side of the Pond Crescent switchback.
+  for(const t of [[414,2149.5,10],[409,2140.4,8],[510.7,2079.7,9.5],
+    [518.3,2076.4,10],[467.2,2086.2,9],[471,2089.3,7]]) plant(t,'tree');
+  for(const [x,s,dx,dz] of [[512.5,2080.7,.09,.4],[510.7,2077.65,.12,.38],
+    [468.5,2082.6,.16,.37],[475.85,2085.1,.12,.36],[516.41,2075.6,.12,.23]]) {
+    for(let j=0;j<10;j++) {
+      const u=x+j*dx,v=s+j*dz,r=.34+.23*random();
+      leaf(u,v,ground(u,v)+r*.56,r*1.2,r,r,green[j%4]);
+    }
+  }
+  // Looking uphill from the west path, the hedge steps up to the
+  // right of the flight. Keep the lower return of the rail exposed.
+  for(let i=0;i<=9;i++) {
+    const t=i/9, x=417.55+t*4.2, s=2146.61+t*.87;
+    const r=i<5 ? .75 : .46;
+    leaf(x,s,ground(x,s)+r*.76,.64,r,.53,i<5?green[i%3]:0x809336);
   }
   for(const [name,batch,geometry] of [['leaves',crowns,new THREE.IcosahedronGeometry(1,1)],['trunks',shafts,new THREE.CylinderGeometry(.68,1,1,7)]]) {
     const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshStandardMaterial({roughness:1}),batch.length);

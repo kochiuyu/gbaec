@@ -1301,7 +1301,7 @@ function fitCampusRoad(id, line) {
     // Match the southern pavement on LandsD 150007322. The old road
     // covered the first two flights of the stairs to Philosophy Path.
     return [
-      ...line.slice(0, 11), MOORE_TURN, [502, 2070.8], [518, 2070.1], [545, 2072.2], [566, 2075.3],
+      ...line.slice(0, 11), MOORE_TURN, [502, 2070.45], [518, 2069.65], [545, 2072.2], [566, 2075.3],
       [580, 2082.6], POND_JUNCTION, ...line.slice(15, 17), [630, 2119], line.at(-1),
     ];
   }
@@ -2197,7 +2197,9 @@ function roadDeckY(getGroundY, frame, half, extraLift = 0) {
   const hR = getGroundY(rx, rz);
   let deck = Math.max(hC, (hL + hR) * 0.5) + 0.08 + (Math.abs(hL - hR) > 0.28 ? 0.08 : 0) + extraLift;
   // Hero pad sits near y = -0.015; keep interchange roads above the plaza overlay.
-  if (hC < -0.04) deck = Math.max(deck, 0.11 + extraLift);
+  // Lake-side roads on surveyed terrain run below the station datum.
+  const lakeside = frame.e >= 390 && frame.e <= 650 && frame.s >= 1980 && frame.s <= 2380;
+  if (!lakeside && hC < -0.04) deck = Math.max(deck, 0.11 + extraLift);
   return {
     hL,
     hC,
@@ -3485,6 +3487,11 @@ function pavementEdge(frames, side, half, curb, walk, verge, inBuilding, opts) {
       || (opts.way === CHAPEL_ROAD && side > 0 && f.e > 294);
     if (stairs || crossing || customRoadEdge(f, side) || blocks(opts.inBranch, curb + walk + verge, .4)) open.add(f);
     let width = curb + walk + verge;
+    // Keep the last strip of pavement clear of the three stair heads.
+    if (opts.way === POND_NORTH && side > 0) {
+      const d=Math.min(hypot2(f.e,f.s,515,2069.7),hypot2(f.e,f.s,468,2076.6),hypot2(f.e,f.s,395,2135.6));
+      if(d<3.6) width=Math.min(width,.72+.3*Math.max(0,d-2));
+    }
     if (opts.way === UNITED_ROAD && side > 0 && f.e > 65 && f.e < 110) {
       // The waiting area sits behind the through pavement at UC Down.
       width += 2.5 * Math.min(1, (f.e-65)/13, (110-f.e)/13);
@@ -5982,7 +5989,7 @@ export function* createCampusRoadsSteps(THREE, options) {
     if (s>=2073 && s<=2168 && [
       '489,2127','551,2168','595,2133','516,2073','474,2151','498,2130',
       '491,2090','492,2094','541,2090','474,2133','433,2117','439,2155',
-      '412,2145','398,2136'
+      '412,2145','398,2136','654,2141','469,2079'
     ].includes(e+','+s)) continue;
     // The Engineering Bridge landing, both approaches and the Shaw
     // Science branch step independently of the hillside below them.

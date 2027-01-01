@@ -116,6 +116,8 @@ def verify_ground_walk(page, press, mobile):
           const {PAVILION_PATHS} = await import('./landmarks/lake-pavilion.js');
           const {EAST_PATHS} = await import('./landmarks/lake-east.js');
           for (const trail of [
+            [1997,1998,1999,1994],
+            [1987,2001,2002,2003,2004,2005,1988],
             [1990,2000,807,806,805,798,804,803,802],
             [1990,1991,1992,1993,1994,1995,1996,1989,1988,1987,1986,1985],
             [800,801,2937,2017],
@@ -123,9 +125,19 @@ def verify_ground_walk(page, press, mobile):
             [1977,1978,1979,1980,1981,820],
             [798,799,3187,1985,2026,2027,2028,2029,2030,808,809,810,811,812],
             [812,813,814,815,816,817,818,819,820,821,800,1470],
+            links.find(l=>l.id===230397274).nodes,
             links.find(l=>l.id===475648091).nodes,
             links.find(l=>l.id===923320398).nodes,
           ]) follow(project(trail.map(i=>nodes[i])),.135);
+          follow(project([[533.9,2068.1],[534.19,2065.30]]),.115);
+          follow(project([[614.66,2201.3],[612.23,2199.92]]),.115);
+          for (const [i,level] of [[1997,13.32],[1467,10.68],[1977,9.99],[820,4.57],[809,3.99]]) {
+            const [x,z]=surveyToScene(...nodes[i]);
+            if (Math.abs(surfaces.height(x,z)/.55+12-level)>.1 || Math.abs(walkEye(x,z)/.55-1.62)>.01)
+              throw Error('Wrong lake level or eye height at '+i);
+          }
+          follow(project([nodes[809],[571.05,2163.45]]),.06);
+          follow(project([nodes[810],[573.45,2140.3]]),.06);
           follow(project([nodes[820],[514.7,2093.3]]),.115);
           for(const line of [...PAVILION_PATHS,...EAST_PATHS]) follow(project(line),.115);
           for(const [e,s] of [[542,2138],[455,2140],[570,2224]]) {

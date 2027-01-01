@@ -1371,19 +1371,23 @@ function buildPommerenke(THREE, mats, getGroundY) {
 }
 
 function buildElmLibrary(THREE, mats, getGroundY) {
-  const site = { ...MOORE, baseM: 21.5 };
+  // The platform above the front steps is distinct from the west bank.
+  // CEDD 7NE22A gives 26.25 mPD over the main slab and 29.7 over plant.
+  const site = { ...MOORE, baseM: 13.4, h: 12.85 };
   const lib = buildHillsideHall(THREE, { ...mats, stoneDark: mats.stoneRubble }, getGroundY, site, mats.libraryGrey,
     (face, span, h, i) => {
-      // Cobble base and deep concrete screens on the three upper levels.
+      // CUHK photo 58 shows two tiers of deep concrete screens.
       const width = span - 0.2;
       box(THREE, face, width, 2.12, 0.19, mats.cobble, 0, 1.07, 0.1);
       box(THREE, face, width * 0.88, 1.18, 0.08, mats.glassDeep, 0, 1.24, 0.22);
       const count = Math.ceil(width / 1.08);
-      const pitch = (h - 2.48) / 3;
-      for (let j = 0; j < 3; j++) {
+      const pitch = (h - 2.48) / 2;
+      for (let j = 0; j < 2; j++) {
         const bottom = 2.25 + j * pitch;
         box(THREE, face, width, pitch * 0.83, 0.12, mats.glassDark, 0, bottom + pitch / 2, 0.07);
-        box(THREE, face, width, .065, .17, mats.cream, 0, bottom + pitch/2, .22);
+        for (let row = 1; row <= 3; row++) {
+          box(THREE, face, width, .065, .24, mats.cream, 0, bottom + pitch*row/4, .22);
+        }
         box(THREE, face, span, 0.36, 0.47, mats.ribGrey, 0, bottom, 0.34);
       }
       for (let j = 0; j <= count; j++) {
@@ -1401,10 +1405,9 @@ function buildElmLibrary(THREE, mats, getGroundY) {
       box(THREE, face, 5.38, .19, 1.83, mats.tileWhite, door, 2.04, .91);
       for (const x of [-2.33, 2.33]) cyl(THREE, face, .13, .15, 2.3, mats.concrete, door+x, .81, 1.49);
     });
-  const plant = roofFrame(THREE, lib, site, 440, 2063, site.front);
-  box(THREE, plant, 4.6, 1.1, 3.2, mats.tileWhite, 0, .55, 0);
-  box(THREE, plant, 2.8, 1.6, 2.4, mats.tileWhite, 5, .8, .4);
-  box(THREE, plant, 1.6, .51, 1.4, mats.metal, 5, 1.85, .4, false);
+  const plant = roofFrame(THREE, lib, site, 429.1, 2076.5, site.front);
+  box(THREE, plant, 7.65, 1.90, 4.18, mats.libraryGrey, -3.5, .95, 0);
+  box(THREE, plant, 6.7, 1.46, 1.24, mats.tileWhite, 6.53, .73, -1.35);
   return lib;
 }
 
