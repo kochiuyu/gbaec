@@ -561,19 +561,27 @@ export function buildRunRunShawScience(THREE, getGroundY) {
   const plant2 = stripRing(0.58, 0.72, 8, (c) => -c.hw * 0.36, (c) => c.hw * 0.3);
   extrude(THREE, g, plant2, roofY + 0.12, roofY + 1.22, podium, { cast: true });
 
-  // Signs: vertical name on the east tower, bilingual plate on the west tower.
+  // Signs sit proud of the tower face, cap and west-tower ribs.
   const eastTower = sampleCurve(0.04);
+  const eastYaw = Math.atan2(eastTower.nx, eastTower.nz);
+  const [ebx, ebz] = offsetPt(eastTower, eastTower.hw + 0.22);
+  const eastBack = box(THREE, g, 1.28, 5.55, 0.06, charcoal, ebx, roofY - 4.4, ebz, false);
+  eastBack.rotation.y = eastYaw;
   const eastSign = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 5.4), signTexture(THREE, 'east'));
-  const [esx, esz] = offsetPt(eastTower, eastTower.hw + 0.16);
+  const [esx, esz] = offsetPt(eastTower, eastTower.hw + 0.28);
   eastSign.position.set(esx, roofY - 4.4, esz);
-  eastSign.rotation.y = Math.atan2(eastTower.nx, eastTower.nz);
+  eastSign.rotation.y = eastYaw;
   addMesh(g, eastSign, false);
 
   const westTower = sampleCurve(0.96);
+  const westYaw = Math.atan2(westTower.nx, westTower.nz);
+  const [wbx, wbz] = offsetPt(westTower, westTower.hw + 0.24);
+  const westBack = box(THREE, g, 4.78, 1.28, 0.08, mat(THREE, 0xe7e4dc, { roughness: 0.55 }), wbx, towerRoofY - 0.85, wbz, false);
+  westBack.rotation.y = westYaw;
   const westSign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), signTexture(THREE, 'west'));
-  const [wsx, wsz] = offsetPt(westTower, westTower.hw + 0.16);
+  const [wsx, wsz] = offsetPt(westTower, westTower.hw + 0.32);
   westSign.position.set(wsx, towerRoofY - 0.85, wsz);
-  westSign.rotation.y = Math.atan2(westTower.nx, westTower.nz);
+  westSign.rotation.y = westYaw;
   addMesh(g, westSign, false);
 
   return g;
@@ -619,12 +627,15 @@ export function buildRunRunShawSurroundings(THREE, getGroundY) {
     addTree(THREE, g, treeMats, getGroundY, e, s, sc);
   }
 
-  // Low stone roadside wall seen from Central Avenue. Masonry, not a rock cutting.
-  const wallPts = [
-    [338, 1846.5], [350, 1840.5], [362, 1834.0], [374, 1828.4],
-    [388, 1825.2], [402, 1823.2], [416, 1821.6],
+  // Low stone wall on the building side of Central Avenue, outside the
+  // carriageway and sidewalk. Length is along local X, so yaw follows that axis.
+  // The bend tightens until the podium meets the sidewalk, so the wall
+  // stops there and resumes on the east verge instead of crossing the road.
+  const wallRuns = [
+    [[328.4, 1843.2], [336.2, 1843.6], [347.8, 1843.0], [353.6, 1842.8], [353.8, 1834.8], [353.9, 1827.6]],
+    [[365.6, 1813.4], [376.0, 1812.2], [386.0, 1811.1], [392.5, 1810.4]],
   ];
-  for (let i = 1; i < wallPts.length; i++) {
+  for (const wallPts of wallRuns) for (let i = 1; i < wallPts.length; i++) {
     const [e0, s0] = wallPts[i - 1];
     const [e1, s1] = wallPts[i];
     const [x0, z0] = surveyToScene(e0, s0);
@@ -634,7 +645,7 @@ export function buildRunRunShawSurroundings(THREE, getGroundY) {
     const len = Math.hypot(x1 - x0, z1 - z0);
     const y = getGroundY(mx, mz);
     const wall = box(THREE, g, len + 0.04, 0.72, 0.28, stoneWall, mx, y + 0.36, mz, true);
-    wall.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+    wall.rotation.y = Math.atan2(-(z1 - z0), x1 - x0);
   }
 
   return g;
