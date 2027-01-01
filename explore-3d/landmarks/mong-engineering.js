@@ -7,10 +7,13 @@ import {
   SCALE, surveyToScene, buildHillsideHall, box,
 } from './survey-building.js';
 
-// OSM 135311816, snapped west onto ERB's east wall so the Phase II wing reads attached.
+// OSM 135311816 sits northeast of ERB (centroid about 35 m east and 12 m
+// north of the tower). The west lip is snapped onto ERB's east wall so the
+// Phase II wing reads attached; the south edge stays at the surveyed 1890 m,
+// north of Leung Fung Yee.
 export const MONG_PODIUM_RING = [
-  [409.9, 1884.2], [380.3, 1890.3], [379.9, 1886.4],
-  [368.15, 1885.8], [368.15, 1879.7], [408.2, 1874.1],
+  [409.88, 1884.25], [380.33, 1890.29], [379.92, 1886.39],
+  [368.15, 1885.81], [368.15, 1879.70], [408.22, 1874.08],
 ];
 
 function mat(THREE, color, opts = {}) {
@@ -122,81 +125,70 @@ function paintGridFloor(THREE, face, erb, span, y, pitch, kind, pane, skipCenter
   }
 }
 
-function paintSouthSpecial(THREE, face, erb, span, y, pitch, floorspan) {
+function paintSouthRecess(THREE, face, erb, span, y0, y1) {
+  // Deep multi-storey opening in the middle/lower centre bay. The back wall
+  // stays dark and set in; floor plates sit inside the opening so the void
+  // reads as depth rather than a shallow white grille.
   const pierW = 0.72;
   const bay = (span - pierW * 4) / 3;
-  if (floorspan === 'glass') {
-    box(THREE, face, bay - 0.1, pitch * 1.94, 0.12, erb.tealLite, 0, y + pitch * 0.97, 0.16, false);
-    const cols = Math.max(3, Math.round((bay - 0.2) / 1.05));
-    for (let j = 0; j <= cols; j++) {
-      const mx = (bay - 0.2) * (j / cols - 0.5);
-      box(THREE, face, 0.06, pitch * 1.92, 0.08, erb.mullion, mx, y + pitch * 0.97, 0.24, false);
-    }
-    box(THREE, face, bay - 0.12, 0.06, 0.08, erb.mullion, 0, y + pitch, 0.25, false);
-    box(THREE, face, bay + 0.08, 0.16, 0.28, erb.spandrelLite, 0, y + pitch * 1.96, 0.18);
-    return;
+  const openH = y1 - y0;
+  const openY = (y0 + y1) / 2;
+  const depth = 1.7;
+  // Shell stays solid, so the dark back sits just proud of the wall and the
+  // cheeks, soffit and floor plates project forward to make the depth readable.
+  box(THREE, face, bay - 0.1, openH - 0.06, 0.08, erb.interior, 0, openY, 0.08, false);
+  box(THREE, face, bay - 0.62, openH - 0.42, 0.05, erb.recess, 0, openY + 0.04, 0.22, false);
+  box(THREE, face, 0.3, openH + 0.1, depth, erb.pierDeep, -(bay - 0.02) / 2, openY, depth / 2 + 0.02);
+  box(THREE, face, 0.3, openH + 0.1, depth, erb.pierDeep, (bay - 0.02) / 2, openY, depth / 2 + 0.02);
+  box(THREE, face, bay + 0.22, 0.2, depth + 0.1, erb.spandrelLite, 0, y1 + 0.02, depth / 2 + 0.02);
+  box(THREE, face, bay + 0.22, 0.16, depth + 0.1, erb.spandrelLite, 0, y0 - 0.02, depth / 2 + 0.02);
+  const floors = 3;
+  for (let i = 1; i < floors; i++) {
+    const fy = y0 + openH * i / floors;
+    box(THREE, face, bay - 0.78, 0.08, 0.9, erb.panel, 0, fy, 0.58);
+    box(THREE, face, bay - 0.95, 0.34, 0.05, erb.tealDeep, 0, fy + 0.28, 0.28, false);
   }
-  // The survey shell stays solid, so the recess is a shaded exterior
-  // shadow box: projecting cheeks, floor plates, glass rails and inner glazing.
-  const openH = pitch * 1.92;
-  const openY = y + pitch * 0.96;
-  box(THREE, face, bay - 0.18, openH, 0.08, erb.interior, 0, openY, 0.05, false);
-  for (const t of [0.34, 1.18]) {
-    const gy = y + pitch * t;
-    box(THREE, face, bay - 0.78, pitch * 0.46, 0.06, erb.tealDeep, 0, gy, 0.12, false);
-    const cols = 4;
-    for (let j = 0; j <= cols; j++) {
-      box(THREE, face, 0.045, pitch * 0.46, 0.05, erb.mullion, (bay - 0.86) * (j / cols - 0.5), gy, 0.16, false);
-    }
-  }
-  box(THREE, face, 0.24, openH, 1.18, erb.pierDeep, -(bay - 0.06) / 2, openY, 0.58);
-  box(THREE, face, 0.24, openH, 1.18, erb.pierDeep, (bay - 0.06) / 2, openY, 0.58);
-  box(THREE, face, bay + 0.12, 0.16, 1.22, erb.spandrelLite, 0, y + openH + 0.02, 0.6);
-  box(THREE, face, bay - 0.28, 0.1, 1.05, erb.spandrelLite, 0, y + 0.08, 0.52);
-  for (const t of [0.62, 1.28]) {
-    const fy = y + pitch * t;
-    box(THREE, face, bay - 0.42, 0.08, 0.92, erb.panel, 0, fy, 0.5);
-    box(THREE, face, bay - 0.5, 0.42, 0.04, erb.bridgeGlass, 0, fy + 0.28, 0.92, false);
-    box(THREE, face, bay - 0.5, 0.04, 0.05, erb.mullion, 0, fy + 0.5, 0.94, false);
-  }
+  box(THREE, face, bay - 0.95, 0.4, 0.05, erb.tealDeep, 0, y0 + 0.36, 0.24, false);
 }
 
 function paintMongSign(ctx, canvas, kind) {
-  ctx.fillStyle = kind === 'core' ? '#eef1f4' : '#f4f6f7';
+  ctx.fillStyle = '#f7f8f9';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#243036';
+  ctx.fillStyle = '#1a2428';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  const face = '"WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif';
   if (kind === 'core') {
-    ctx.font = '700 108px "WenQuanYi Micro Hei", "Noto Sans CJK TC", "Droid Sans Fallback", sans-serif';
-    [...'蒙民偉工程學大樓'].forEach((ch, i) => ctx.fillText(ch, 148, 78 + i * 112));
-    ctx.font = '700 54px "WenQuanYi Micro Hei", "Noto Sans CJK TC", "Droid Sans Fallback", sans-serif';
-    ctx.fillStyle = '#12191d';
+    ctx.fillStyle = '#10181c';
+    ctx.font = `700 150px ${face}`;
+    [...'蒙民偉工程學大樓'].forEach((ch, i) => ctx.fillText(ch, 156, 86 + i * 142));
+    ctx.font = `700 86px ${face}`;
     ['William', 'M.W. Mong', 'Engineering', 'Building'].forEach((line, i) => {
-      ctx.fillText(line, 428, 286 + i * 68);
+      ctx.fillText(line, 620, 300 + i * 150);
     });
   } else {
-    ctx.font = '700 64px "WenQuanYi Micro Hei", "Noto Sans CJK TC", "Droid Sans Fallback", sans-serif';
-    ctx.fillText('蒙民偉工程學大樓', canvas.width / 2, 72);
-    ctx.font = '600 34px "WenQuanYi Micro Hei", "Noto Sans CJK TC", sans-serif';
-    ctx.fillText('William M.W. Mong Engineering Building', canvas.width / 2, 148);
+    ctx.fillStyle = '#10181c';
+    ctx.font = `700 124px ${face}`;
+    ctx.fillText('蒙民偉工程學大樓', canvas.width / 2, 92);
+    ctx.font = `700 72px ${face}`;
+    ctx.fillText('William M.W. Mong Engineering Building', canvas.width / 2, 198);
   }
 }
 
 function mongSignMaterial(THREE, kind) {
   if (typeof document === 'undefined') {
-    return mat(THREE, 0xeef1f4, { roughness: 0.58 });
+    return mat(THREE, 0xf7f8f9, { roughness: 0.58 });
   }
   const canvas = document.createElement('canvas');
-  canvas.width = kind === 'core' ? 640 : 1024;
-  canvas.height = kind === 'core' ? 980 : 220;
+  canvas.width = kind === 'core' ? 980 : 1600;
+  canvas.height = kind === 'core' ? 1220 : 300;
   const ctx = canvas.getContext('2d');
   paintMongSign(ctx, canvas, kind);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
-  const material = new THREE.MeshStandardMaterial({
-    map: tex, roughness: 0.58, metalness: 0.03,
+  const material = new THREE.MeshBasicMaterial({
+    map: tex,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
   const redraw = () => {
@@ -205,52 +197,49 @@ function mongSignMaterial(THREE, kind) {
   };
   if (document.fonts?.load) {
     Promise.all([
-      document.fonts.load('700 108px "WenQuanYi Micro Hei"'),
-      document.fonts.load('700 54px "WenQuanYi Micro Hei"'),
-      document.fonts.load('700 64px "WenQuanYi Micro Hei"'),
+      document.fonts.load('700 132px "WenQuanYi Micro Hei"'),
+      document.fonts.load('700 62px "WenQuanYi Micro Hei"'),
+      document.fonts.load('700 92px "WenQuanYi Micro Hei"'),
+      document.fonts.load('700 118px "WenQuanYi Micro Hei"'),
+      document.fonts.load('700 58px "WenQuanYi Micro Hei"'),
     ]).then(redraw).catch(() => {});
   }
   return material;
 }
 
-function addWestCore(THREE, hall, erb, x, z, height, extra, signed) {
+function addWestCore(THREE, hall, erb, x, z, width, depth, height, extra, signed) {
   const core = new THREE.Group();
   core.position.set(x, 0, z);
   hall.add(core);
-  const w = 3.55;
-  const d = 3.85;
+  const w = width;
+  const d = depth;
   const top = height + extra;
   box(THREE, core, w, top, d, erb.core, 0, top / 2, 0);
-  for (let y = 1.1; y < top - 0.4; y += 1.35) {
-    box(THREE, core, w + 0.02, 0.035, d + 0.02, erb.coreJoint, 0, y, 0, false);
+  for (let y = 1.2; y < top - 0.5; y += 1.45) {
+    box(THREE, core, w + 0.03, 0.04, d + 0.03, erb.coreJoint, 0, y, 0, false);
   }
-  // Signature west face looks toward SHB. Keep the two charcoal window
-  // columns on the left/centre so the upper-right stays a solid sign wall.
-  for (const z of [-1.05, -0.38]) {
-    box(THREE, core, 0.08, top - 2.6, 0.28, erb.charcoal, -w / 2 - 0.03, top / 2 - 0.15, z, false);
-    for (let k = 0; k < 12; k++) {
-      box(THREE, core, 0.06, 0.38, 0.2, erb.tealDeep, -w / 2 - 0.08, 1.6 + k * 2.4, z, false);
+  // West face looks toward SHB. Window columns stay on the left half so the
+  // upper sign wall on the signed tower remains solid white.
+  const slotTop = signed ? top - 7.6 : top - 1.8;
+  // Signed tower keeps the window columns on the south half so the upper
+  // north wall stays solid for the bilingual sign.
+  const slotZs = signed ? [d * 0.22, d * 0.34] : [-d * 0.34, -d * 0.2];
+  for (const slotZ of slotZs) {
+    box(THREE, core, 0.1, slotTop - 1.4, 0.32, erb.charcoal, -w / 2 - 0.04, (slotTop + 1.4) / 2, slotZ, false);
+    for (let k = 0; k < 11; k++) {
+      const wy = 1.8 + k * 2.35;
+      if (wy > slotTop - 0.4) break;
+      box(THREE, core, 0.07, 0.42, 0.2, erb.tealDeep, -w / 2 - 0.09, wy, slotZ, false);
     }
   }
-  for (const x of [-0.92, -0.42]) {
-    box(THREE, core, 0.28, top - 2.6, 0.08, erb.charcoal, x, top / 2 - 0.15, d / 2 + 0.03, false);
-    for (let k = 0; k < 12; k++) {
-      box(THREE, core, 0.2, 0.38, 0.06, erb.tealDeep, x, 1.6 + k * 2.4, d / 2 + 0.08, false);
-    }
-  }
-  box(THREE, core, w + 0.22, 0.26, d + 0.22, erb.core, 0, top + 0.1, 0);
+  box(THREE, core, w + 0.28, 0.28, d + 0.28, erb.core, 0, top + 0.12, 0);
   if (signed) {
     const westMat = mongSignMaterial(THREE, 'core');
     westMat.side = THREE.DoubleSide;
-    const westSign = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 2.63), westMat);
-    westSign.position.set(-w / 2 - 0.045, top - 4.35, 0.82);
-    // Face west toward SHB. A +PI/2 turn shows the back of the canvas.
-    westSign.rotation.y = -Math.PI / 2;
-    westSign.castShadow = false;
-    westSign.userData.noBatch = true;
-    core.add(westSign);
-    const southSign = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 2.94), mongSignMaterial(THREE, 'core'));
-    southSign.position.set(0.62, top - 4.45, d / 2 + 0.045);
+    const southSign = new THREE.Mesh(new THREE.PlaneGeometry(4.15, 5.55), westMat);
+    // The southwest review camera looks at the south face of this tower.
+    // Keep the plaque centered on that solid white wall, clear of both returns.
+    southSign.position.set(0.02, top - 3.55, d / 2 + 0.07);
     southSign.castShadow = false;
     southSign.userData.noBatch = true;
     core.add(southSign);
@@ -282,14 +271,12 @@ function mongFacade(THREE, face, erb, mats, span, height, i, landing, site, alon
     const entry = entrance && k === 2;
     const open = bridge || entry;
 
-    if (south && (k === 3 || k === 4)) {
+    if (south && k >= 3 && k <= 5) {
       paintGridFloor(THREE, face, erb, span, y, pitch, 'south', pane, true);
-      if (k === 3) paintSouthSpecial(THREE, face, erb, span, y, pitch, 'recess');
-      continue;
-    }
-    if (south && (k === 5 || k === 6)) {
-      paintGridFloor(THREE, face, erb, span, y, pitch, 'south', pane, true);
-      if (k === 5) paintSouthSpecial(THREE, face, erb, span, y, pitch, 'glass');
+      if (k === 3) {
+        const y1 = mongFloorY(6, landing, height, below, floors, lower);
+        paintSouthRecess(THREE, face, erb, span, y, y1);
+      }
       continue;
     }
 
@@ -364,10 +351,11 @@ function addSouthAnnex(THREE, hall, erb, getGroundY, height) {
     const wy = Math.min(top - 0.52, Math.max(bottom + 0.72, ground + 0.7));
     box(THREE, annex, 1.35, 0.78, 0.08, erb.teal, wx - hall.position.x, wy, southZ, false);
   }
-  box(THREE, annex, 4.7, 1.02, 0.1, erb.annex, lx, top + 0.58, southZ, false);
-  const entrySign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.88), mongSignMaterial(THREE, 'entry'));
-  entrySign.position.set(lx, top + 0.58, southZ + 0.06);
+  box(THREE, annex, 12.6, 2.35, 0.12, erb.annex, lx, top + 1.28, southZ, false);
+  const entrySign = new THREE.Mesh(new THREE.PlaneGeometry(12.1, 2.12), mongSignMaterial(THREE, 'entry'));
+  entrySign.position.set(lx, top + 1.28, southZ + 0.08);
   entrySign.castShadow = false;
+  entrySign.userData.noBatch = true;
   annex.add(entrySign);
 }
 
@@ -390,8 +378,10 @@ export function buildMongEngineering(THREE, mats, getGroundY, site, deckY, ends,
   });
 
   const pitch = site.h * SCALE / site.floors;
-  addWestCore(THREE, hall, erb, -8.15, -5.35, site.h * SCALE, pitch * 1.45, false);
-  addWestCore(THREE, hall, erb, -8.15, 11.15, site.h * SCALE, pitch * 1.3, true);
+  // Projecting stair/lift towers west of the wall, clear of the skybridge
+  // landing on the long west face, and 1.2–1.45 storeys above the cornice.
+  addWestCore(THREE, hall, erb, -10.85, -7.55, 4.5, 4.7, site.h * SCALE, pitch * 1.45, false);
+  addWestCore(THREE, hall, erb, -10.95, 8.85, 4.7, 5.15, site.h * SCALE, pitch * 1.28, true);
   mongRoof(THREE, hall, site, erb);
   addSouthAnnex(THREE, hall, erb, getGroundY, site.h * SCALE);
   hall.userData.erbMats = erb;
