@@ -52,9 +52,8 @@ def fit_flange(pixels, segment):
     return [(x0, m*x0 + b), (x1, m*x1 + b)]
 
 
-def measure(vps, edges, focal=(1630, 1630), roll=(0, 0), feet=FEET, pairs=PAIRS):
-    origins, directions, grades = [], [], []
-    for i, sign in enumerate((1, -1)):
+def calibrated_views(vps, focal=(1630, 1630), roll=(0, 0), feet=FEET):
+    def view(i, sign):
         project = camera((2016, 1512), focal[i], vps[i], roll[i])
 
         # Inward rays with du = -1. The vanishing point lies on opposite
@@ -64,32 +63,97 @@ def measure(vps, edges, focal=(1630, 1630), roll=(0, 0), feet=FEET, pairs=PAIRS)
 
         a, b = map(ray, feet[i])
         depth = 16.24 / (a[1] - b[1])
-        origins.append(np.array([-2.20, 2.48, 0]) - depth*(a+b)/2)
-        directions.append([ray(p) for p in pairs[:, i]])
-        # Each flange lies in a constant-v plane. Its distance cancels
-        # when taking the ratio of the vertical and outward changes.
-        for segment in edges[i]:
-            a, b = map(ray, segment)
-            du, _, dh = b/b[1] - a/a[1]
-            grades.append(100*dh/du)
-        if i == 0:
-            south = np.array([ray(p) for p in SOUTH])
+        return np.array([-2.20, 2.48, 0]) - depth*(a+b)/2, ray
 
-    # Midpoints of the shortest segments between corresponding sight lines.
-    left, right = origins
+    return view(0, 1), view(1, -1)
+
+
+def triangulate(views, pairs):
+    """Midpoints and separations of corresponding sight lines."""
+    (left, ray_a), (right, ray_b) = views
     points, gaps = [], []
-    for a, b in zip(*directions):
+    for p, q in pairs:
+        a, b = ray_a(p), ray_b(q)
         s, t = np.linalg.lstsq(np.column_stack((a, -b)), right-left, rcond=None)[0]
         x, y = left + s*a, right + t*b
         points.append((x+y)/2)
         gaps.append(np.linalg.norm(x-y))
-    tube, pins = np.split(np.array(points), 2)
+    return np.array(points), np.array(gaps)
+
+
+def measure(vps, edges, focal=(1630, 1630), roll=(0, 0), feet=FEET, pairs=PAIRS):
+    views = calibrated_views(vps, focal, roll, feet)
+    points, gaps = triangulate(views, pairs)
+    grades = []
+    for (_, ray), segments in zip(views, edges):
+        # Each flange lies in a constant-v plane. Its distance cancels
+        # when taking the ratio of the vertical and outward changes.
+        for segment in segments:
+            a, b = map(ray, segment)
+            du, _, dh = b/b[1] - a/a[1]
+            grades.append(100*dh/du)
+    tube, pins = np.split(points, 2)
     u = tube[:, 0].mean()
     # Assume the front tube stays parallel to the frontage for the last two
     # trusses. These locations depend on the inferred depth of the first two.
-    extra = left + (left[0]-u)*south
+    left, ray = views[0]
+    extra = left + (left[0]-u)*np.array([ray(p) for p in SOUTH])
     result = np.r_[u, pins[:, 0].mean(), np.median(grades), tube[:, 1], extra[:, 1]]
     return result, points, gaps, grades
+
+
+# Hand-picked from the two Commons originals above, 2025 then 2021.
+# Glazing clips grouped by rail, street to wall. The tube partly hides
+# the front row and only two rear clips are clear enough to pair.
+CLIPS = [
+    [((2618, 879), (3525, 975)), ((2352, 922), (3436, 942)), ((2125, 961), (3335, 891)),
+     ((1923, 993), (3215, 838)), ((1749, 1025), (3064, 778)), ((1592, 1050), (2881, 700))],
+    [((3210, 885), (3440, 1095)), ((2912, 927), (3360, 1072)), ((2643, 965), (3280, 1046)),
+     ((2413, 1002), (3180, 1017)), ((2201, 1030), (3075, 982)), ((2019, 1059), (2950, 944)),
+     ((1852, 1082), (2790, 890))],
+    [((2905, 1005), (3153, 1121)), ((2668, 1035), (3065, 1100)), ((2454, 1063), (2973, 1080)),
+     ((2268, 1088), (2851, 1050)), ((2090, 1110), (2731, 1020)), ((1944, 1129), (2573, 982))],
+    [((2490, 1125), (2798, 1137)), ((2315, 1143), (2687, 1119))],
+]
+LAMPS = [((2905, 1145), (3160, 1211)), ((2454, 1185), (2973, 1178)),
+         ((2090, 1217), (2731, 1132)), ((1800, 1242), (2404, 1074))]
+# Remaining lamp bottoms and (rim, front clip) seam pairs in 2025 only.
+MORE_LAMPS = [(1557, 1264), (1352, 1281), (1058, 1272), (904, 1288), (772, 1300)]
+SEAMS = [((2610, 852), (2618, 879)), ((2110, 938), (2125, 961)), ((1731, 1007), (1749, 1025)),
+         ((1434, 1059), (1454, 1072)), ((1194, 1099), (1216, 1113))]
+
+
+def check_fittings(vps):
+    views = calibrated_views(vps)
+    origin, ray = views[0]
+    rails = []
+    print('\nPaired clips by rail, street to wall (m)')
+    print('Count   mean u   max ray gap   v positions')
+    for marks in CLIPS:
+        clips, gaps = triangulate(views, marks)
+        rails.append(clips[:, 0].mean())
+        print(f'{len(marks):5} {rails[-1]:8.3f} {max(gaps):13.3f}  ', clips[:, 1].round(2))
+
+    # Project each clip onto the measured front rail. Intersect the rim
+    # ray with the same v plane. Small marking errors matter most when
+    # the seam is nearly in line with the camera.
+    overhang = []
+    for edge, clip in SEAMS:
+        a, b = ray(edge), ray(clip)
+        overhang.append((origin[0]-rails[0]) * (1 - b[1]/a[1]))
+    print('Glass beyond front rail (m)', np.round(overhang, 3))
+    print(f'Mean overhang {np.mean(overhang):.3f} m, inferred rim u {rails[0]+np.mean(overhang):.3f} m')
+
+    lamps, gaps = triangulate(views, LAMPS)
+    print('Paired lamp bottoms, u, v, height above sill and ray gap (m)')
+    print(np.column_stack((lamps, gaps)).round(3))
+    # Check all nine against the rails visible above their hangers. The
+    # southern three hang one rail further out and have only one view.
+    marks = [p for p, _ in LAMPS] + MORE_LAMPS
+    positions = [origin + (origin[0]-u)*ray(p)
+                 for p, u in zip(marks, [rails[2]]*6 + [rails[1]]*3)]
+    print('Lamp bottoms from 2025 assuming rail alignment, u, v, height above sill (m)')
+    print(np.round(positions, 2))
 
 
 # Four views of the front rim. First the April 2025 close-up, then
@@ -220,6 +284,7 @@ def main():
     # does not include lens distortion or systematic landmark errors.
     bounds('One foot ±8 px', (measure(vps, edges, feet=p) for p in shifted(FEET)))
     bounds('One mark ±8 px', (measure(vps, edges, pairs=p) for p in shifted(PAIRS)))
+    check_fittings(vps)
     check_rim(result[0], result[3:])
     # Vary the original perspective calibration, including its effect on
     # the truss spacing used for the four-view scale.

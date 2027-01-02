@@ -459,27 +459,28 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
   box(-.016,main+rise/2+.042,(rampStart+rampEnd)/2,.29,.115,Math.hypot(run,rise),graphite)
     .rotation.x=grade;
   box(-.016,main+rise+.042,(rampEnd+landingEnd)/2,.29,.115,rampEnd-landingEnd,graphite);
-  // The front and wall grips rise together. Keep the street side
-  // closed and the turn at the bottom open from the passage.
-  for(const x of [-2.53,-.10]) {
-    for(const h of [.61,.89]) {
-      const rail=(z,offset=0)=>[x+offset,rampY(x,z)+h,z];
-      grip([rail(rampStart-.25,.12*Math.sign(x+1)),rail(rampStart-.25),
-        rail(rampEnd),rail(landingEnd+.18),rail(landingEnd+.18,.12*Math.sign(x+1))],
-        'exit-b-restaurant-grip');
-    }
-    for(const z of [-34.83,-36.14,-37.46,rampEnd,-40.38]) {
-      if (x===-.10 && z===-34.83) continue; // within the tiled pier
-      const y=rampY(x,z);
-      post(x,z,y+(x===-.10 ? .10 : 0),y+.89);
-    }
-    guard(x,rampStart,x,landingEnd);
+  // The front rail has three horizontal tubes. Only the outermost
+  // posts stand on the upstand. The freestanding inner grip returns
+  // downward just past the slope, leaving a turn across the landing.
+  const frontRail=0, rearRail=-1.56;
+  for (const h of [.28,.49,.71]) {
+    grip([[frontRail,rampY(frontRail,-35)+h,-35],[frontRail,main+rise+h,rampEnd],
+      [frontRail,main+rise+h,landingEnd+.06]],'exit-b-restaurant-outer',.019);
   }
-  for(const [a,b] of [[rampStart-.25,rampEnd],[rampEnd,landingEnd+.18]]) {
-    const y=rampY(0,a), top=rampY(0,b);
-    box(-.10,.32+(y+top)/2,(a+b)/2,.05,.04,Math.hypot(a-b,y-top),steel)
-      .rotation.x=Math.atan2(top-y,a-b);
+  for (const z of [-35.36,-36.94,-38.52,-40.22]) {
+    const y=rampY(frontRail,z);
+    post(frontRail,z,y+.10,y+.71);
   }
+  guard(frontRail,-35,frontRail,landingEnd);
+  const gripTop=main+rise+.73, tip=rampEnd-.22;
+  grip([[rearRail,main+.73,-33.76],[rearRail,main+.73,rampStart],
+    [rearRail,gripTop,rampEnd],[rearRail,gripTop,tip],[rearRail,gripTop-.20,tip]],
+    'exit-b-restaurant-inner');
+  for(const z of [-34.79,-36.74,-38.65]) {
+    const y=rampY(rearRail,z);
+    post(rearRail,z,y,y+.73);
+  }
+  guard(rearRail,-33.76,rearRail,tip);
   // White tiled jambs, with a broad return to the right of the opening.
   // Keep the northern pier shallow so pedestrians can turn behind it.
   for(const [a,b] of [[-35.04,-34.13],[-31.09,-30.77]]) {
@@ -494,13 +495,18 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
   box(.234,1.52,-34.62,.012,.94,.51,white);
   box(.234,2.03,-34.62,.012,.12,.54,slate);
   for(let j=0;j<6;j++) box(.244,1.20+j*.116,-34.62,.011,.02,.39,steel);
-  box(-2.56,1.60,-34.02,.38,2.66,.66,stone);
+  // Back-projecting the two feet of the inner pier places its front
+  // about 1.73 m inside the opening. Keep the mapped turn to its right.
+  const pier=mat(0x7a828b);
+  box(-1.77,main+1.03,-33.59,.42,2.08,.42,pier).name='exit-b-inner-pier';
+  box(-1.55,main+1.52,-33.59,.026,.17,.13,white);
+  box(-1.532,main+1.52,-33.59,.014,.075,.085,slate);
   box(-1.46,1.59,-30.93,2.48,2.58,.32,white);
   box(-1.13,1.71,-31.105,1.78,1.24,.04,slate);
   box(-1.13,1.71,-31.13,1.70,1.16,.02,glass);
   // Tile the slight skew between the tunnel axis and the threshold.
   panel(.05,.27,-34.13,-31.09,main+.004,stone,false);
-  panel(-.56,.33,-33.71,-33.20,main+.008,warning,false);
+  panel(-1.55,-.31,-33.82,-33.24,main+.008,warning,false);
   for(const h of [.40,.86]) {
     grip([[-2.62,main+h,-31.03],[-2.62,main+h,-31.39],
       [.09,main+h,-31.39],[.09,main+h,-31.03]],'exit-b-portal-grip');
@@ -508,24 +514,31 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
   for(const x of [-2.50,-1.32,-.12]) post(x,-31.39,main,main+.86);
   guard(-2.62,-31.39,.09,-31.39);
 
-  // Lower than the main aisle. All heights here refer to the same
-  // transfer floor, including the inset light and the Platform 1 panel.
-  // Opening 7 scales the photo to about 2.05–2.16 m at the mouth.
-  // Keep the 2.90 m return closed above the turn, up to the shop roof.
-  const lintel=main+2.11;
-  box(-1.28,(lintel+3.48)/2,portal,2.90,3.48-lintel,3.48,white).name='exit-b-portal-soffit';
+  // Opening 7 scales the white lip to about 2.05 m. The light track
+  // sits inside a recess, with a narrow box below it and a separate
+  // dome on the right. See the April 2025 aisle photo and portal fit.
+  const lintel=main+2.05, track=-32.42, mount=lintel+.09;
+  box(-1.28,(mount+3.48)/2,portal,2.90,3.48-mount,3.48,white).name='exit-b-portal-soffit';
+  for(const [a,b] of [[portal-1.74,track-.17],[track+.17,portal+1.74]]) {
+    box(-1.28,lintel+.045,(a+b)/2,2.90,.09,b-a,white).name='exit-b-portal-soffit';
+    box(-1.08,lintel-.015,(a+b)/2,.085,.031,b-a,slate);
+  }
   box(.11,3.68,portal,.23,.46,3.48,white);
-  box(.20,main+2.57,portal,.12,.48,2.25,slate);
-  const panelSign=part(new THREE.PlaneGeometry(2.21,.41),
-    new THREE.MeshBasicMaterial({map:passageSign()}),.264,main+2.57,portal);
+  const signZ=-32.48;
+  box(.20,main+2.50,signZ,.12,.45,2.16,slate);
+  const panelSign=part(new THREE.PlaneGeometry(2.11,.39),
+    new THREE.MeshBasicMaterial({map:passageSign()}),.264,main+2.50,signZ);
   panelSign.rotation.y=Math.PI/2;
-  box(.26,main+2.32,portal,.12,.035,2.25,steel);
-  // A dark channel with separate lights and a deeper rectangular fitting.
-  box(-1.28,lintel-.021,portal,2.89,.044,.18,slate);
+  for (const h of [2.27,2.73]) box(.26,main+h,signZ,.12,.035,2.16,steel);
+  box(-1.28,mount-.006,track,2.90,.014,.34,dark);
+  for (const z of [track-.16,track+.16]) box(-1.28,lintel+.036,z,2.89,.096,.023,slate);
   for (const x of [-.25,-1.57,-2.32])
-    box(x,lintel-.051,portal,.63,.018,.075,lit).name='exit-b-portal-light';
-  box(-.91,lintel-.056,portal,.48,.048,.20,graphite).name='exit-b-portal-fitting';
-  box(-.91,lintel-.054,portal-.108,.46,.046,.022,steel);
+    box(x,lintel+.025,track,.63,.105,.105,lit).name='exit-b-portal-light';
+  box(-.91,lintel+.025,track-.055,.48,.13,.12,graphite).name='exit-b-portal-fitting';
+  const collar=new THREE.CylinderGeometry(.105,.095,.03,16);
+  part(collar,slate,-.74,lintel-.015,-32.97);
+  const dome=new THREE.SphereGeometry(.08,16,6,0,2*Math.PI,Math.PI/2,Math.PI/2);
+  part(dome,dark,-.74,lintel-.03,-32.97).name='exit-b-portal-dome';
   // Continue the shop soffit to the recessed glazing over the ramp.
   box(-1.28,3.31,-38.51,2.90,.40,8.31,white);
   const downlight=new THREE.CylinderGeometry(.085,.085,.02,10);
@@ -618,8 +631,11 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
   const tube=rodBetween(V(beam,tubeY,first-.09),V(beam,tubeY,last+.09),.076,steel);
   tube.name='exit-b-awning-tube';
   hall.add(tube);
-  for (const x of [back,-.84,.51,1.86,lip-.04])
-    box(x,awning(x)-.085,centre,.081,.15,extent,steel);
+  // Matched clip centres in the two opposing photos. The glass extends
+  // past the outer purlin and stops well short of the round tube.
+  const purlins=[-1.64,-.33,1.01,2.33];
+  for (const x of purlins)
+    box(x,awning(x)-.085,centre,.081,.15,extent,steel).name='exit-b-purlin';
   box(lip,awning(lip)+.008,centre,.034,.081,extent,white).name='exit-b-glass-rim';
   for (const z of [centre-extent/2,centre+extent/2])
     box((back+lip)/2,awning((back+lip)/2),z,paneLength,.077,.035,white).rotation.z=pitch;
@@ -638,17 +654,27 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
     web.holes.push(hole);
   }
   const truss=new THREE.ExtrudeGeometry(web,{depth:.04,bevelEnabled:false,curveSegments:5});
+  const pendant=new THREE.CylinderGeometry(.095,.095,.36,12);
   for(let i=0;i<=18;i++) {
     const z=first+i*(last-first)/18;
-    if (i%6) {
-      box((back+lip)/2,awning((back+lip)/2)-.07,z,paneLength,.07,.04,white).rotation.z=pitch;
-      continue;
+    for(const x of purlins)
+      box(x,awning(x)-.025,z,.13,.045,i%2 ? .07 : .14,slate);
+    if (i%2) {
+      // Six lamps on the inner rail and three farther out at the south end.
+      const x=i<12 ? purlins[1] : purlins[2];
+      const bottom=sill(back)+(i<12 ? 4.46 : 4.59);
+      const hanger=awning(x)-.14-(bottom+.35);
+      box(x,bottom+.35+hanger/2,z,.046,hanger,.046,steel);
+      part(pendant,lit,x,bottom+.18,z).name='exit-b-pendant';
+    } else if (i>0 && i<18) {
+      box((back+lip)/2,awning((back+lip)/2),z,paneLength,.038,.014,graphite).rotation.z=pitch;
     }
+    if (i%6) continue;
     part(truss,white,back,webY(back),z-.02).rotation.z=pitch;
     const mid=(back+beam)/2;
     box(mid,webY(mid)-.11,z,span,.025,.13,white).rotation.z=pitch;
     box(mid,webY(mid)+.11,z,span,.025,.13,white).rotation.z=pitch;
-    for (const x of [back,-.84,.51,1.86,lip-.04])
+    for (const x of purlins)
       box(x,webY(x)+.16,z,.14,.11,.12,steel);
     box(-1.04,eave(-1.04)-.35,z,2.65,.34,.16,steel).rotation.z=roofSlope;
     hall.add(rodBetween(V(.09,eave(.09)-.42,z),V(2.97,tubeY+.22,z),.042,steel));
@@ -660,10 +686,5 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
   box(-.42,1.97,19.67,.28,4.3,3.24,coping);
   box(-3.4,3.97,19,6.18,.72,2.83,white);
   for(let z=-7;z<11;z+=.3) box(-5.63,4.075,z,6.72,.11,.18,cedar);
-  for(const z of [-4,-1,2,5,8,10.2]) {
-    box(-5.66,4.01,z,5.6,.06,.22,lit);
-    const hanger=awning(.51)-.11-3.94;
-    box(.51,3.94+hanger/2,z,.046,hanger,.046,steel);
-    part(new THREE.CylinderGeometry(.095,.095,.26,10),lit,.51,3.84,z);
-  }
+  for(const z of [-4,-1,2,5,8,10.2]) box(-5.66,4.01,z,5.6,.06,.22,lit);
 }
