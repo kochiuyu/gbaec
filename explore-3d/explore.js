@@ -1,4 +1,4 @@
-import { onExitBFloor } from './scene/university-exit-b.js';
+import { onExitBFloor, recessExitB } from './scene/university-exit-b.js';
 import { stationDrop, stationPoint } from './landmarks/station-datum.js';
 import { placeStationLayers } from './landmarks/station-placement.js';
 import { inLake, shore } from './landmarks/lake-site.js';
@@ -3458,7 +3458,9 @@ async function boot() {
   await yieldMap();
   // Use the raised forecourt and covered walk above the base station pad.
   const apron = campusRoot.getObjectByName('hero-pad');
-  apron.updateMatrix();
+  // The legacy pad at 5.30 mPD would hide the 5.12 mPD lower walk.
+  // Trim its render and collision triangles together before indexing.
+  recessExitB(apron,0,[-4,3.5,-10.86,16.2]);
   surfaces.add(apron.geometry.clone().applyMatrix4(apron.matrix), 'station');
   for (const geometry of runtime.route.userData.paving) surfaces.add(geometry, 'station');
   const buildingWall = makeBuildingClearance([
