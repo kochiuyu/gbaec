@@ -3747,6 +3747,7 @@ async function boot() {
     ...lakeWalls(chungChi), ...campusRoads.userData.crestBarriers, ...(campusRoads.userData.stopBarriers || []),
   ]);
   nearWall = (x,z,feet,eye) => walls(x,z,feet,eye) || art.blocks(x,z,feet)
+    || runtime.route.userData.blocksExitBRail(x,z,feet)
     || unitedBarriers(...sceneToSurvey(x,z),.12)
     || centreBlocked(...sceneToSurvey(x,z),feet) || humanitiesBlocked(...sceneToSurvey(x,z),feet);
 

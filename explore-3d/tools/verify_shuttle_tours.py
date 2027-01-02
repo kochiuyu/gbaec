@@ -48,6 +48,13 @@ def instrument_station_grade(script):
                   throw Error('Misaligned '+[name,i,edge,d(p)]);
                 if (j>start && (point.y>previousY+.00001 || previousY-point.y>.0013*(p.s-line[j-1].s)))
                   throw Error('Station grade '+[name,i,edge,d(p)]);
+                // Between the two end transitions each strip must fall
+                // through C. Check the mesh, including the former flat spot.
+                if (j>start && d(line[j-1])>=30 && d(p)<=300) {
+                  const fall=(previousY-point.y)/(p.s-line[j-1].s);
+                  if (!(fall>.00065 && fall<.00086))
+                    throw Error('Covered grade '+[name,i,edge,d(p),fall]);
+                }
                 previousY=point.y;
               }
             }
@@ -55,6 +62,30 @@ def instrument_station_grade(script):
         };
         check('east-rail-head',[-1.87,-1.03,1.03,1.87].map(x=>[centerline,[x-.022,x+.022]]),.262);
         check('university-platform-deck',[[full,[-5.63,-2.87]],[east,[2.87,5.63]]],.44);
+        // Model dimensions in the Exit B local metre frame. These are
+        // photo fits, not survey values. Check the actual rendered tubes.
+        const hall=runtime.route.getObjectByName('university-exit-b');
+        const grips=(name,count)=>{
+          const parts=hall.getObjectsByProperty('name','exit-b-'+name);
+          if (parts.length!==count) throw Error('Wrong number of '+name);
+          return parts.map(({geometry})=>{
+            const {path,radius}=geometry.parameters;
+            if (Math.abs(radius*2-.05)>.001) throw Error('Exit B tube diameter');
+            return path.getPoints(12);
+          });
+        };
+        for (const line of grips('stair-grip',5)) {
+          const y=Math.max(...line.map(p=>p.y));
+          const end=line.at(-1);
+          if (Math.abs(y-1.24)>.02 || Math.abs(y-end.y-.25)>.005)
+            throw Error('Exit B stair handrail height or return at '+end.z);
+        }
+        for (const line of grips('ramp-grip',2)) {
+          if (line[0].distanceTo(line.at(-1))>.001 ||
+              Math.abs(Math.max(...line.map(p=>p.y))-1.24)>.005)
+            throw Error('Open or misplaced ramp rail');
+        }
+        grips('shop-guard',1);
         // CEDD 2020 edge medians, mPD. The common fit follows P1. P2's
         // exposed strip is lower, without evidence for lowering its rails.
         for (const [distance,p1,p2] of [[12,11.18],[46,11.16,11.01],[77,11.14,10.97],
