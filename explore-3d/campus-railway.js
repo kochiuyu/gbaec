@@ -16,7 +16,7 @@ import { universityRailLevel } from './landmarks/university-grade.js';
 import { stoppingRun } from './campus-motion.js?station=1';
 import { instanceRuns } from './static-batch.js';
 import { CHANNEL, SOUTH_RAIL, SOUTH_PORTALS, southernBallast } from './southern-rail.js';
-import { addUniversityStationSurroundings } from './university-station.js?entrances=3';
+import { addUniversityStationSurroundings } from './university-station.js?entrances=4';
 import { westWallRuns } from './landmarks/university-junction.js?level=2';
 
 const SCALE = 0.55;
@@ -739,6 +739,7 @@ function addRails(group, samples, mats) {
         group,
         ribbonGeometry(samples, lat - 0.022, lat + 0.022, 0.262, 0.262),
         mats.railHead,
+        'east-rail-head',
       );
     }
   }

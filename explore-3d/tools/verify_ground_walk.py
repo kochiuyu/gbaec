@@ -1,6 +1,7 @@
 """Continuous movement checks for the instrumented Chromium map in verify_shuttle_tours."""
 
 def verify_ground_walk(page, press, mobile):
+    page.evaluate("__explore.jumpTo('station',{instant:true});frame()")
     press('[data-mode="walk"]')
     press('#walk-preset')
     if mobile:
@@ -32,11 +33,17 @@ def verify_ground_walk(page, press, mobile):
           const start = p.clone();
           stepWalk(.05);
           if (start.distanceTo(p) < .16) throw Error('Station input did not move camera');
-          // Approach Exit B from the interchange. The back wall lies at x = -20.4.
-          p.set(-15,1.74-stationDrop(-15,-8),-8);
+          // Keep holding forward from the actual preset. Snapping to the
+          // crossing outside B used to aim the camera along the kerb.
+          for (let i=1; i<40; i++) stepWalk(.05);
+          if (Math.hypot(p.x+21.46,p.z+12.67)>.08 ||
+              Math.abs(12+(p.y-walkEye(p.x,p.z))/.55-5.50)>.03)
+            throw Error('Missed Exit B entry gate '+p.toArray());
+          // Stop at the southern gate enclosure when approaching from the interchange.
+          p.set(-15,surfaces.height(-15,-7.3)+walkEye(-15,-7.3),-7.3);
           state.yaw = -Math.PI/2;
           for (let i=0; i<55; i++) stepWalk(.05);
-          if (!(p.x > -20.4 && p.x < -16)) throw Error('Station wall ' + p.x);
+          if (!(p.x > -22.1 && p.x < -21.6)) throw Error('Station wall ' + p.x);
 
           // Include the short links between the Exit B crossings and
           // boarding islands. A railing can cut one without blocking the
@@ -106,6 +113,44 @@ def verify_ground_walk(page, press, mobile):
                     throw Error('Unpaved approach at '+[x,z]);
                 }
               }
+            }
+          }
+          // Follow the measured B approaches on the actual walk meshes.
+          // The canopy, high-level station deck and glass fascia must not
+          // mask the gate floor when walking in either direction.
+          {
+            const b = (u,v) => surveyToScene(603.1324+.97133*u-.23773*v,
+                                            2416.5522+.23773*u+.97133*v);
+            const level = (x,z) => 12+surfaces.height(x,z,-2)/.55;
+            for (const [e,s,h] of [
+              [605.92,2406.05,5.50], [603.13,2416.55,5.30], [600.44,2427.09,5.30],
+              [601.74,2431.06,5.30], [602.59,2434.39,5.64], [606.68,2417.43,5.64],
+              [605.02,2417.03,5.30], [601.40,2416.22,5.50], [598.19,2415.47,5.50],
+            ]) {
+              const [x,z]=surveyToScene(e,s), y=level(x,z);
+              if (!(Math.abs(y-h)<.025) || Math.abs(walkEye(x,z)/.55-1.62)>.01)
+                throw Error('Exit B floor or eye at '+[e,s,h,y]);
+            }
+            for (const [v,count] of [[0,3],[9.9,4]]) {
+              let rises=0, y=level(...b(1.86,v));
+              for(let i=1;i<=40;i++) {
+                const next=level(...b(1.86+.05*i,v));
+                if (next-y>.05) rises++;
+                if (next<y-.01 || next-y>.13) throw Error('Uneven B flight '+[v,i,y,next]);
+                y=next;
+              }
+              if(rises!==count) throw Error('Exit B risers '+[v,rises]);
+            }
+            for (const v of [0,-2.65,3.24,6.22]) {
+              const approach=v===6.22 ? 7.8 : v;
+              follow([b(4.4,approach),b(1.9,approach),b(0,v),b(-1.76,v),b(-7,v)],.075);
+            }
+            follow([b(.92,-15.8),b(.21,-10.86),b(0,0),b(.54,10.4),b(.54,16),
+              b(.54,17.5),b(4.8,17.5)],.023);
+            follow([b(0,0),b(.45,10.8),b(1.72,11.05),b(2.1,14.42),b(3.71,17.46)],.065);
+            for (const [u,v] of [[-5.05,.55],[2.29,5.4],[-.3,13]]) {
+              const [x,z]=b(u,v), y=surfaces.height(x,z,-2);
+              if(!nearWall(x,z,y,y+walkEye(x,z))) throw Error('Exit B fixture '+[u,v]);
             }
           }
           // Driveways below the Lai Ping roundabout and both halves of
@@ -182,16 +227,16 @@ def verify_ground_walk(page, press, mobile):
             for (const z of [-1.35,.1,1.8]) {
               for (let i=0;i<=6;i++) {
                 const h=atD(-22.6+(i-.5)*.332,z);
-                if (Math.abs(h-(10.5+.15*Math.min(5,i)))>.01)
+                if (Math.abs(h-(10.5+.14*Math.min(5,i)))>.01)
                   throw Error('Exit D tread '+[i,z,h]);
               }
             }
             for (const x of [-18,-13,-10.6,-9]) {
-              if (Math.abs(atD(x,.1)-11.25)>.01) throw Error('Exit D to P1 '+x);
+              if (Math.abs(atD(x,.1)-11.20)>.01) throw Error('Exit D to P1 '+x);
             }
             const feet = z=>surfaces.height(...surveyToScene(...local(.91,z)));
             if (Math.abs(12+feet(-7.5)/.55-5.60)>.03) throw Error('Exit C plaza elevation');
-            if (Math.abs(12+feet(-28)/.55-11.05)>.03) throw Error('Exit C concourse elevation');
+            if (Math.abs(12+feet(-28)/.55-11.10)>.03) throw Error('Exit C concourse elevation');
             let rises=0;
             for (let i=0;i<75;i++) {
               const z=-10.6-.05*i;
@@ -1410,7 +1455,7 @@ def verify_ground_walk(page, press, mobile):
     # end of the trip must be clear of both the closed leaf and the call zone.
     # The lower arrival is partway down the short ramp. Both elevations
     # are in mPD, independently of the interchange's original coordinates.
-    for e, s, dest, height in [(566.46,2359.79,'Platform 1',11.05),
+    for e, s, dest, height in [(566.46,2359.79,'Platform 1',11.10),
                                (567.86,2355.51,'Station Piazza',5.80)]:
         page.evaluate("""([e,s])=>{
           const [x,z]=surveyToScene(e,s);

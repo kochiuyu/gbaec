@@ -122,7 +122,9 @@ export function addExitD(group, mats, centerline, toScene, signs) {
   // collision surface has the same two changes of slope as the paving.
   // Allow for the diagonal from node 1800 to 1805. A handrail on
   // the stair stringer line would pinch the inside of the lower bend.
-  const bend = -.62, inside = -21.24;
+  const inside = -21.24;
+  // Split the rise in proportion to each run, keeping the turn level.
+  const run = 10.55-3.3, bend = toe*run/(run+inside-foot);
   quad([-22.6,toe,10.55],[-22.6,toe,12.5],[inside,bend,12.5],[inside,bend,10.55],floor,'ramp','path');
   block((inside-19)/2,bend-.07,11.525,-19-inside,.14,1.95,floor,'turn','path');
   quad([inside,0,3.3],[inside,bend,10.55],[-19,bend,10.55],[-19,0,3.3],floor,'ramp','path');

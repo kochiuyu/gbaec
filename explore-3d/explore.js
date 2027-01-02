@@ -1,3 +1,4 @@
+import { onExitBFloor } from './scene/university-exit-b.js';
 import { stationDrop, stationPoint } from './landmarks/station-datum.js';
 import { placeStationLayers } from './landmarks/station-placement.js';
 import { inLake, shore } from './landmarks/lake-site.js';
@@ -21,7 +22,7 @@ import {
   prepareCorridor,
   cameraPose as authoredPose,
   renderExplore,
-} from './scene/walkthrough.js?station=12';
+} from './scene/walkthrough.js?station=13';
 import { addConnectionsSteps, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=3';
 import { belowChungChiBank } from './landmarks/chung-chi-stream.js';
@@ -46,9 +47,9 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=31';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=51';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=52';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
-import { createCampusRailway } from './campus-railway.js?station=7';
+import { createCampusRailway } from './campus-railway.js?station=8';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
   createHarbourCuhkExteriors,
@@ -258,11 +259,12 @@ const WAYPOINTS = [
     id: 'station',
     kicker: 'Step 1',
     title: 'University Station & Exit B',
-    help: 'MTR University Station and Exit B, facing the interchange.',
+    help: 'Ground view starts at the top of the Exit B steps, facing the fare gates. The ramp is to the left.',
     scene: 'route',
     t: 10.6,
-    orbit: { pos: [-36, 22, 18], look: [-8, 4, -10], fov: 50 },
-    walk: { pos: [-14.6, 1.76, -5], look: [-14.6, 1.62, -1.2], fov: 65 },
+    orbit: { pos: [-4.4, 5.3, -5.2], look: [-18.7, 1.3, -10.2], fov: 54 },
+    // Keep the entry lane heading. The nearest path runs across the steps.
+    walk: { pos: [-14.85, 1.06, -11.05], look: [-20.78, .77, -12.5], fov: 65, onDeck: true },
   },
   {
     id: 'interchange',
@@ -819,7 +821,7 @@ async function loadWaterfront() {
 const LABELS = {
   route: [
     // Anchors follow the Rev 91 structures in walkthrough.js.
-    { id: 'station', text: 'Exit B', pos: [-15.48, 5.6, -3.85], aerial: true, priority: 3 },
+    { id: 'station', text: 'Exit B', pos: [-18.1, 3.3, -10.5], aerial: true, priority: 3 },
     { id: 'interchange', text: 'Bus / minibus / taxi', pos: [1.2, 6.2, 23.4], aerial: true, priority: 4 },
     { id: 'walk', text: 'Covered walk', pos: [-18.4, 5.2, 22.2], aerial: true, priority: 5 },
     { id: 'lobby', text: 'Cheng Yu Tung Building entrance', pos: [1.85, 7.6, 47.65], aerial: true, priority: 6 },
@@ -934,7 +936,8 @@ const walkEye = (x,z) => {
     2*Math.max(teachingX-x-37, x-teachingX-32, Math.abs(z-teachingZ)-44),
     Math.max(Math.abs(x-courtX)-44, Math.abs(z-courtZ)-33),
     // The west entrances, the unpaid passage and the northern platform
-    // share the campus scale. Blend back before the full-scale Exit B.
+    // share the campus scale with the surveyed Exit B hall and steps.
+    Math.max(Math.abs(x+19)-7,Math.abs(z+11)-11),
     Math.max(piazzaX-x-15, x-piazzaX-49, piazzaZ-z-29, 2*(z-piazzaZ-12)),
     Math.max(Math.abs(x-1)-24, -140-z, z+66),
     Math.max(Math.abs(x+19)-17, -90-z, z+45),
@@ -2639,6 +2642,7 @@ function floorHeight(x, z, yHint) {
   const outdoor = state.sceneKey === 'route';
   const base = outdoor ? surfaces.walk(x, z, feet) : .04;
   if (outdoor && !stationFloor(x,z)) return base;
+  if (outdoor && onExitBFloor(x,z)) return base;
   const pad = outdoor ? Math.max(.02-stationDrop(x,z),base) : base;
   if (outdoor && (x < -11 || x > 16 || z < 43 || z > 78)) return pad;
   const root = outdoor ? runtime.route : runtime.corridor;
@@ -3723,6 +3727,7 @@ async function boot() {
   // Index the B turn after path fitting so the generic pavement builder
   // cannot stack another kerb over the level transfer.
   surfaces.add(runtime.route.userData.passageLanding, 'station');
+  for (const face of runtime.route.userData.exitB) surfaces.add(face,'station');
   const moving = new Set(runtime.route.userData.interchange.vehicles);
   placeStationLayers(THREE, [campusRoot, campusRoads, runtime.route, landmarkRoot, harbourRoot,
     highwayRoot, cycleTrackRoot, coastlineRoot], moving);

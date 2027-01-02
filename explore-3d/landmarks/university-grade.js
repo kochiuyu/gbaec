@@ -1,11 +1,13 @@
 import { stationDrop } from './station-datum.js';
 
 // Heights in mPD, distance in metres south along the rails from the D gates.
-// LandsD 150008050 ends at 10.50. Five ~150 mm rises reach P1, whose
+// LandsD 150008050 ends at 10.50. Five fitted 140 mm rises reach P1, whose
 // walking surface is 800 mm above the formation in campus-railway.js.
 export const D_COURT = 10.5;
-export const D_RISE = .75;
+export const D_RISE = .70;
 const north = D_COURT + D_RISE - .8;
+const atC = north - .10;
+const end = atC - .14;
 const clamp = x => Math.max(0, Math.min(1, x));
 
 // Short parabolic transitions into a constant gradient, level at both ends.
@@ -22,11 +24,11 @@ export function universityRailLevel(d, existing) {
     const y = north + (17.55-north)*grade(374,30,-d-7);
     return y + (existing-y)*clamp((-d-365)/30);
   }
-  // Exposed platform edges give ~11.0 mPD south of the roof. Keep
-  // the two gate sills level and interpolate the sheltered middle.
-  if (d <= 141) return north-.20*grade(117,18,d-4);
-  const end = north-.35;
-  if (d <= 330) return north-.20-.15*grade(189,18,d-141);
+  // The visible P1 edge in the 2020 CEDD grid falls from ~11.18 near
+  // D to ~11.10 near C, then ~11.01 at the south end. Keep both gate
+  // sills level. The two tracks share this fit beneath the canopies.
+  if (d <= 141) return north+(atC-north)*grade(117,18,d-4);
+  if (d <= 330) return atC+(end-atC)*grade(189,18,d-141);
   // Ease out of the platform across the cutting. Match the district
   // model at S2735 (11.46 mPD and 2.15%) with a cubic Hermite curve.
   // This is a model transition, independent of the ground under it.

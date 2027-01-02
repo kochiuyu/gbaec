@@ -1,3 +1,4 @@
+import { exitBEdge } from './scene/university-exit-b.js';
 /**
  * Terrain-conforming CUHK campus roads, sidewalks, junctions, markings,
  * shuttle shelters, East Rail tracks and Tolo Highway.
@@ -5502,7 +5503,8 @@ function addStationFrontage(buffers) {
   const east = [...rows, [2.73,0,0,-3.28,.68]];
   band(buffers.asphalt, west, r => r[1], r => r[2], grade);
   band(buffers.asphalt, east, r => r[3], r => r[4], grade);
-  band(buffers.walk, rows, () => -17.68, r => r[1]-.16, () => .16, lip);
+  // End the pavement on the surveyed upper nosing line, clear of the lower concourse.
+  band(buffers.walk, rows, r => exitBEdge(r[0]), r => r[1]-.16, () => .172, lip);
   band(buffers.curb, rows, r => r[1]-.16, r => r[1], lip, grade);
   band(buffers.curb, rows, r => r[4], r => r[4]+.16, grade, lip);
   // Fan the hospital-side landing down to the existing concrete floor.
