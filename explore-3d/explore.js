@@ -46,8 +46,8 @@ import { createShawWestLandmarks, gradeShawHallForecourt } from './landmarks/sha
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=31';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=52';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=32';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=53';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=9';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -458,6 +458,15 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route', t: .7, campus: true,
     orbit: surveyPose([509,2405],48,[544,2356],12.2,49),
     walk: surveyPose([538.5,2356.75],13.85,[551.5,2357.5],13.1,67),
+  },
+  {
+    id: 'innoport',
+    kicker: 'Chung Chi College',
+    title: 'InnoPort and Project E',
+    help: 'Ground view faces InnoPort reception. The Project E construction site is behind the building.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([614,2453],74,[514,2427],20,39),
+    walk: surveyPose([538.5,2444.7],13.68,[527.7,2447.8],14.65,73),
   },
   {
     id: 'ying-lin',
@@ -927,6 +936,7 @@ const [harmonyX,harmonyZ] = surveyToScene(562,1517);
 const [mongX,mongZ] = surveyToScene(482,1676);
 const [courtX,courtZ] = surveyToScene(469,2041);
 const [piazzaX,piazzaZ] = surveyToScene(532,2358);
+const [portX,portZ] = surveyToScene(523,2418);
 const [yingX,yingZ] = surveyToScene(641,2085);
 const [lakeX,lakeZ] = surveyToScene(514,2178);
 const [villageX,villageZ] = surveyToScene(548,1676);
@@ -941,6 +951,8 @@ const walkEye = (x,z) => {
     // The tunnel turns south through a low lintel between the shops.
     // Cover the gap between the A-side plaza and the lower B forecourt.
     Math.max(Math.abs(x+25)-18,Math.abs(z+27)-7),
+    // Keep the survey-scale eye all the way to both InnoPort doors.
+    Math.max(Math.abs(x-portX)-19,Math.abs(z-portZ)-30),
     Math.max(piazzaX-x-15, x-piazzaX-49, piazzaZ-z-29, 2*(z-piazzaZ-12)),
     Math.max(Math.abs(x-1)-24, -140-z, z+66),
     Math.max(Math.abs(x+19)-17, -90-z, z+45),
@@ -1623,6 +1635,7 @@ function campusJumpId(id) {
     'university-station': 'university-station',
     'exit-d': 'exit-d',
     'station-piazza': 'station-piazza',
+    innoport: 'innoport',
     'ying-lin': 'ying-lin',
     'hui-yeung-shing': 'hui-yeung-shing',
     'ho-sin-hang': 'science-eng',
@@ -2054,7 +2067,9 @@ function buildCampusLabels() {
   }
   for (const place of buildings) {
     const [x, z] = surveyToScene(...place.survey);
-    const y = place.roofY != null ? place.roofY + 0.75 : campusRoot.userData.getGroundY(x, z) + place.lift;
+    // InnoPort is already modelled at its surveyed elevation. Label
+    // projection applies the local station displacement to every pin.
+    const y = place.id === 77 ? place.roofY + stationDrop(x,z) + .75 : place.roofY != null ? place.roofY + 0.75 : campusRoot.userData.getGroundY(x, z) + place.lift;
     const existing = merged.find(label => label.place === place);
     if (existing) {
       // Art labels already point to the crown of the rendered work.
@@ -2413,6 +2428,9 @@ function jumpTo(id, { instant = false } = {}) {
       pose.portrait = surveyPose([605,2193],36,[636,2222],12,59);
     } else if (wp.id === 'station-piazza') {
       pose.portrait = surveyPose([494,2417],62,[541,2355],12.2,57);
+    } else if (wp.id === 'innoport') {
+      pose.fitWidth = 51;
+      pose.portrait = surveyPose([615,2462],85,[514,2427],20,59);
     } else if (wp.id === 'ying-lin') {
       pose.portrait = surveyPose([552,2215],107,[628,2082],21,60);
     } else if (wp.id === 'hui-yeung-shing') {
@@ -3563,6 +3581,7 @@ async function boot() {
     // Old absolute levels float over the lower wings and open courts.
     const boxes = NEW_ASIA_BUILDINGS.map(site => site.surveyBox);
     const rows = roofs[1].filter(([e,s]) => !boxes.some(([x,z,X,Z]) => e >= x && e <= X && s >= z && s <= Z)
+      && !(e >= 512 && e <= 531 && s >= 2429 && s <= 2464)
       && !(e >= 215 && e <= 286 && s >= 1770 && s <= 1835)
       && !(e >= 463 && e <= 504 && s >= 1638 && s <= 1717)
       && !(e >= 362 && e <= 390 && s >= 2268 && s <= 2320));

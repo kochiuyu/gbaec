@@ -316,12 +316,13 @@ def verify_parking(page, press):
     press('#drawer-toggle')
     press('#browse-parking')
     results = page.locator('#building-results [data-parking]')
-    assert results.count() == 89
+    assert results.count() == 88
     search = page.locator('#building-search')
     search.fill('public')
     assert results.count() == 73
     search.fill('private')
-    assert results.count() == 16
+    assert results.count() == 15
+    assert not page.locator('#building-results [data-parking="179"]').count()
     search.fill('Fong Yun')
     assert results.count() == 1
     press('#building-results [data-parking="148"]')
@@ -330,7 +331,7 @@ def verify_parking(page, press):
     assert page.locator('#place-to').is_hidden()
     assert 'Public use' in page.locator('#place-subtitle').inner_text()
     press('#parking-back')
-    assert results.count() == 89
+    assert results.count() == 88
     page.evaluate("""()=>{
       const labels=document.querySelectorAll('#building-results [data-parking]');
       const unique=new Set();
@@ -346,18 +347,18 @@ def verify_parking(page, press):
            throw Error('Missing parking pin '+button.dataset.parking);
         if(document.getElementById('place-card').hidden)throw Error('Missing parking details');
       }
-      if(unique.size!==89) throw Error('Duplicate parking IDs');
+      if(unique.size!==88) throw Error('Duplicate parking IDs');
     }""")
     press('#place-close')
     assert not page.locator('.map-label[data-parking]').count()
     press('#drawer-toggle')
     search.fill('car parks')
-    assert results.count() == 89
+    assert results.count() == 88
     search.fill('parking Indoor')
     assert results.count() >= 3
     press('#drawer-close')
     page.evaluate("__explore.jumpTo('overview',{instant:true}); frame()")
-    print('All 89 parking pins and mixed search passed')
+    print('All 88 parking pins and mixed search passed')
 
 
 def verify_hyatt_route(page, press):

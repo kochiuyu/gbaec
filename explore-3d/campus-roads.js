@@ -1,3 +1,5 @@
+import { addInnoPortParking } from './innoport-parking.js';
+import { innoPortY, stationBendY } from './landmarks/innoport-grade.js';
 import { exitBEdge } from './scene/university-exit-b.js';
 /**
  * Terrain-conforming CUHK campus roads, sidewalks, junctions, markings,
@@ -3703,9 +3705,6 @@ function buildStationParking(buffers, sections, deck) {
 // Only build bays where the aisle and the parked row can be distinguished.
 // [way, side, first and last survey points, apron depth, row offsets, covered] in m.
 const PARKING_ROWS = [
-  // University Station west
-  ['142226519', -1, [516, 2403], [535, 2400], 4.6],
-  ['142226520', 1, [512, 2421], [531, 2418], 5],
   // Kwok Sports Building
   ['43317746', -1, [639, 1866], [655, 1869], 4.8],
   // Cheng Ming Building and New Asia Circle
@@ -5541,7 +5540,6 @@ function addStationInterchange(group, buffers, getGroundY) {
     [724, 2688, 7.2, 4.2, -0.12],
     [776, 2608, 6.8, 4.0, 0.22],
     [792, 2368, 6.4, 3.8, 0.08],
-    [526, 2391, 3.4, 1.4, -0.16],
   ];
   for (const [east, south, hl, hw, yaw] of lawnBeds) {
     emitSurveyRect(buffers.verge, getGroundY, east, south, hl, hw, 0.03, yaw);
@@ -6328,6 +6326,14 @@ export function* createCampusRoadsSteps(THREE, options) {
         h.deck=lerp(h.deck,((line===lowerBend && s<2023 ? 15.57 : y)-12)*SCALE,weight);
     }
   }
+  // Keep the two junctions, the uphill service drive and both parking
+  // aisles on the same measured grade as the entrance paths.
+  for (const {way,samples} of sections) {
+    const drive=INNOPORT_LANES.has(way);
+    if (!drive && way!==POND_SOUTH && way!==STATION_WEST) continue;
+    for (const {frame:{e,s},h} of samples)
+      h.deck=drive ? innoPortY(e,s) : stationBendY(e,s,h.deck);
+  }
   // The short return from the medical centre roundabout dipped below
   // both junctions. Span the depression between the fitted landings so
   // a bus can cross with both axles on the deck. Keep the two mouths flat.
@@ -6362,8 +6368,10 @@ export function* createCampusRoadsSteps(THREE, options) {
   roundaboutPatterns(sections);
   yield;
   buildParkingRows(buffers, sections, options.getTerrainY || getGroundY);
+  addInnoPortParking(THREE,group,buffers,options.getTerrainY || getGroundY);
   for (const section of sections) {
     yield;
+    if (INNOPORT_LANES.has(section.way) && section.way!==INNOPORT_DRIVE) continue;
     // Use the existing grade. A path on the slope must not raise the
     // road deck or alter the fit of the adjoining bus and stair landings.
     section.oneWayEdge = ONE_WAY_EDGES.has(section.way);
@@ -6432,6 +6440,9 @@ export function* createCampusRoadsSteps(THREE, options) {
   for (const line of rawWalks) {
     yield;
     if (onDeck.has(line[0] + '/' + line.at(-1))) continue;
+    // The Exit A link is fitted to the drive and the concourse by the
+    // walking graph. Its old three-point copy cut through the paving.
+    if (line[0][0] === 501 && line[0][1] === 2384) continue;
     // The graph supplies the more detailed north approach to Little Bridge.
     if (line[0][0] === 252 && line[0][1] === 2063 && line[1][0] === 234) continue;
     // New Engineering Bridge is carried by the two buildings. Its older

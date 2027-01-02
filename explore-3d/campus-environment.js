@@ -2446,6 +2446,9 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
   const bin = (x,z) => Math.round(x/5)*1024 + Math.round(z/5);
   function plantCrown(east, south, n, sizeClass, bank = false, infill = false, site = null) {
     if (nearChungChiWater(east,south)) return;
+    // Keep the excavation, the reception and both parking aisles clear.
+    // The pre-demolition crowns include the roof of Staff Quarters E.
+    if (!site && east>456 && east<552 && south>2374 && south<2481) return;
     // Leave the station forecourt and the return ramp clear of infill.
     if (east>=621 && east<=640 && south>=2215 && south<=2233) return;
     // Surveyed grove, queue and stair clearances at Ying Lin Tang.
@@ -2556,9 +2559,29 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     return true;
   }
 
+  // CEDD 7NE22C DSM minus DTM shows a wooded bank up to 15 m high
+  // immediately behind the hoarding and a second band south of InnoPort.
+  // The tree positions within the canopy are approximate. The old roof
+  // and construction area are deliberately excluded from the samples.
+  const yardTrees = [
+    [480,2381,4.6,10], [487,2384,4,9], [494,2382,3.3,6],
+    [510,2409,3.3,9], [513,2413,3,10], [522,2426,3.6,8],
+    [512,2396,2.5,6], [524,2391,3.1,7], [539,2389,2.9,6],
+    [548,2417,2.5,5], [548,2425,2.6,6], [548,2432,2.2,5],
+    [489,2439,4.4,7], [496,2444,3.8,7], [502,2445,3.4,6],
+    [534,2466,2.5,6],
+  ];
+  for (let s=2378;s<2480;s+=7) {
+    const limit=s<2448 ? 475+.14*(s-2390) : s<2469 ? 503+(s-2448)*.46 : 530;
+    for (let e=459;e<limit;e+=7) {
+      const n=hash2(e,s);
+      const h=s<2410 ? 10+n*5 : 7+n*4;
+      yardTrees.push([e+5*n-1,s+6*hash2(s,e)-1,3.5+1.5*n,h]);
+    }
+  }
   // Ground-relative heights from co-registered DSM and DTM samples.
   // Filtering in the same batch avoids drawing a second distant forest.
-  for (const [e,s,r,h,pad=r*.92] of VILLAGE_CANOPY) {
+  for (const [e,s,r,h,pad=r*.92] of [...VILLAGE_CANOPY,...yardTrees]) {
     if (!clearBank(e,s,pad)) continue;
     const top = group.userData.getTerrainY(...surveyToScene(e,s))/SCALE+12+h;
     if (plantCrown(e,s,hash2(e,s),0,true,false,[e,s,r,top])) cover.push([e,s,r*.92]);

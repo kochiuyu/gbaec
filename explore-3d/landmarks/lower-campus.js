@@ -59,9 +59,9 @@ const STATION_SITES = [
   },
   {
     // C29 remains a directory destination during Project E construction.
-    // Campus 278 bounds the cleared pad, not the future twin buildings.
+    // The hoarding extends uphill and north of the former block 278.
     id: 'staff-quarters-e-site', name: 'Staff Quarters E redevelopment', buildingIds: [278],
-    roofSurvey: [[489, 2400], [500, 2398], [504, 2431], [494, 2433]],
+    roofSurvey: [[480, 2390], [497.82, 2387.45], [504.04, 2431.01], [486.22, 2433.56]],
   },
   {
     id: 'station-trackside-south', name: 'South trackside building', buildingIds: [701, 194], h: 4.2,
@@ -1928,40 +1928,141 @@ function buildGymRowHall(THREE, mats, getGroundY, site) {
 }
 
 
-// Project E is under construction. Two modelled benches follow the
-// cross-slope down to the station lane. Only the outside is fenced.
-function buildQuartersESite(THREE, mats, getGroundY, site) {
+// Chung Chi College's May 2025 Project E photograph shows a cut at the
+// station lane, blue mesh along the uphill bench and two crawler cranes.
+// Grades are estimated from the lane and CEDD 7NE22C uphill terrace.
+// Equipment positions depict that stage of work (CUHK place photo 76).
+function buildQuartersESite(THREE, mats, site) {
   const group = new THREE.Group();
   group.name = site.id;
-  const [a, b, c, d] = site.roofSurvey;
-  const mid = (p, q) => p.map((v, i) => (v + q[i]) / 2);
-  const north = mid(a, b), south = mid(d, c);
-  terrace([a, north, south, d], 1, mats.stone);
-  terrace([north, b, c, south], 3, mats.concrete);
+  // Like the stadium, the entire site uses mPD. Keep both benches level
+  // across the station datum blend. Local +X faces the drive, +Z uphill.
+  group.userData.surveyed = true;
+  const [a, b] = site.roofSurvey;
+  const [x, z] = surveyToScene(...a);
+  group.position.set(x, (5.95 - DATUM) * SCALE, z);
+  group.scale.setScalar(SCALE);
+  group.rotation.y = Math.atan2(a[1] - b[1], b[0] - a[0]);
+  const earth = mat(THREE, 0xc89869);
+  const safety = mat(THREE, 0xffb431);
+  const teal = mat(THREE, 0x209991);
+  const block = (...args) => panel(THREE, group, ...args);
+  const rise = 3.35;
+  block(18, 1.4, 44, earth, 9, -.7, 22);
+  const bench = [[0,0], [5,0], [5,24], [18,24], [18,44], [0,44]];
+  addMesh(group, extrudeLocalRing(THREE, bench, rise, 0, earth));
+
+  // Two shotcreted faces share the diagonal at the inside corner.
+  const cut = new THREE.BufferGeometry();
+  cut.setAttribute('position', new THREE.Float32BufferAttribute([
+    5,rise,0, 5,rise,24, 18,rise,24, 18,0,20.6, 8.4,0,20.6, 8.4,0,0,
+    5,0,0, 18,0,24,
+  ], 3));
+  cut.setIndex([0,1,4, 0,4,5, 1,2,3, 1,3,4, 6,0,5, 3,2,7]);
+  cut.computeVertexNormals();
+  addMesh(group, new THREE.Mesh(cut, mats.stonePale));
+
+  // Keep even the posts and gate within the Ground view exclusion.
+  function hoarding(x0, z0, x1, z1, y0, y1 = y0) {
+    const count = Math.ceil(Math.hypot(x1-x0, z1-z0) / 2.4);
+    const dx = (x1-x0)/count, dz = (z1-z0)/count;
+    const dy = (y1-y0)/count;
+    const w = Math.hypot(dx,dz);
+    for (let i = 0; i < count; i++) {
+      const part = new THREE.Group();
+      part.position.set(x0 + dx*(i+.5), y0 + dy*(i+.5), z0 + dz*(i+.5));
+      part.rotation.y = Math.atan2(-dz,dx);
+      group.add(part);
+      const depth = 2.45 + Math.abs(dy);
+      panel(THREE, part, w, depth, .08, mats.archConcreteLite, 0, 2.35-depth/2, 0);
+      panel(THREE, part, w, .18, .11, teal, 0, 2.18, 0);
+      panel(THREE, part, .1, depth, .15, mats.hutRoof, w/2-.05, 2.35-depth/2, 0);
+    }
+  }
+  hoarding(.1,.1,5,.1,rise);
+  hoarding(5,.1,8.4,.1,rise,0);
+  hoarding(8.4,.1,17.9,.1,0);
+  hoarding(17.9,.1,17.9,14,0);
+  hoarding(17.9,20,17.9,20.6,0);
+  hoarding(17.9,20.6,17.9,24,0,rise);
+  hoarding(17.9,24,17.9,43.9,rise);
+  hoarding(17.9,43.9,.1,43.9,rise);
+  hoarding(.1,43.9,.1,.1,rise);
+
+  // Recessed entry frame and paired sliding gates on the lane side.
+  for (const v of [14,20]) block(.3, 4.75, .24, mats.whiteSoft, 17.8, 2.375, v);
+  block(.34, .8, 6.4, teal, 17.8, 4.4, 17);
+  const sign = canvasTex(THREE, 512, 64, ctx => {
+    ctx.fillStyle = '#d5f1ee';
+    ctx.fillRect(0,0,512,64);
+    ctx.fillStyle = '#184761';
+    ctx.font = 'bold 35px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('崇基學院   PROJECT E', 256, 46);
+  });
+  addMesh(group, plane(THREE, 6.2, .76, mat(THREE, 0xffffff, {map: sign}),
+    17.98, 4.4, 17, 0, Math.PI/2), false);
+  for (const v of [15.5,18.5]) {
+    block(.1, 3.25, 2.95, mats.whiteSoft, 17.77, 1.625, v);
+    block(.16, .3, 2.96, mats.yiaRed, 17.77, .55, v);
+    block(.16, .12, 2.96, teal, 17.77, 3.19, v);
+    block(.16, .78, .97, mats.yiaGlass, 17.77, 2, v);
+  }
+  // Mesh shoring along the crest, with scaffold standards and guardrails.
+  block(.08, 2.25, 20, mats.blueRail, 4.82, rise+1.125, 10.3);
+  for (let i = 0; i <= 10; i++) {
+    block(.12, 3.1, .09, mats.metal, 4.84, rise+1.55, .3 + i*2);
+  }
+  for (const y of [2.24, 3.04]) block(.1,.08,20, safety,4.85,rise+y,10.3);
+  for (const u of [1.6,2.4,3.2]) {
+    addMesh(group, cyl(THREE,.38,.38,6, mats.bronzeLouver,u,rise+.38,15,10)).rotation.x = Math.PI/2;
+  }
+
+  // Two site cabins and the power unit at the high end.
+  for (const [u, finish] of [[10, mats.blueRail], [13.1, mats.whiteSoft]]) {
+    block(2.7, 2.5, 5.7, finish, u, rise+1.25, 40);
+    block(2.86, .18, 5.9, mats.hutRoof, u, rise+2.55, 40);
+    block(1.85, .85, .08, mats.yiaGlass, u, rise+1.55, 37.14);
+  }
+  block(2.1, 1.6, 3, safety, 15.65, rise+.8, 29);
+  block(2.13, .72, 1.6, mats.yiaCharcoal, 15.65, rise+1, 29.45);
+  block(.78, .05, 1.3, mats.yiaCharcoal, 15.65, rise+1.61, 29.45);
+  for (let j = 0; j < 7; j++) {
+    block(1.12,.88,.5,j%2 ? mats.yiaRed : mats.whiteSoft,8.9+j*1.15,rise+.44,24.4);
+  }
+  crane(13.7, 0, 14, .37);
+  crane(6.2, rise, 31, -.18);
   return group;
 
-  function terrace(ring, shared, surface) {
-    const pad = seatSurveyMass(THREE, getGroundY, ring, 1);
-    pad.name = site.id + (shared === 1 ? '-upper' : '-lower');
-    const { local, ground } = pad.userData;
-    addSurveySkirt(THREE, pad, mats, local, ground, 1);
-    pad.add(extrudeLocalRing(THREE, local, .08, .14, surface));
-    group.add(pad);
-    local.forEach(([x, z], i) => {
-      if (i === shared) return;
-      const [u, v] = local[(i + 1) % local.length];
-      const span = Math.hypot(u - x, v - z);
-      const fence = new THREE.Group();
-      fence.position.set((x + u) / 2, .22, (z + v) / 2);
-      fence.rotation.y = Math.atan2(z - v, u - x);
-      pad.add(fence);
-      panel(THREE, fence, span, 1.16, .07, mats.silverLite, 0, .58, 0);
-      panel(THREE, fence, span, .09, .1, mats.blueRail, 0, 1.12, 0);
-      const bays = Math.ceil(span / 1.4);
-      for (let k = 0; k <= bays; k++) {
-        panel(THREE, fence, .065, 1.17, .13, mats.stoneDark, span * (k / bays - .5), .585, 0, false);
-      }
-    });
+  function crane(u, y, v, yaw) {
+    const rig = new THREE.Group();
+    rig.position.set(u,y,v);
+    rig.rotation.y = yaw;
+    group.add(rig);
+    const part = (...args) => panel(THREE, rig, ...args);
+    for (const side of [-1,1]) {
+      part(.8,.76,5.1, mats.yiaFin, 1.38*side,.4,0);
+      part(.85,.34,4.4, mats.stoneDark, 1.38*side,.4,0);
+    }
+    part(3.4,.54,3.6, teal, 0,1,0);
+    part(3.5,1.25,1.6, teal, 0,1.85,1.55);
+    part(1.26,.06,.93, mats.yiaCharcoal, 0,2.48,1.55);
+    part(1.15,1.75,1.7, mats.yiaGlass, 1,2,-.9);
+    part(1.22,.44,1.73, teal, 1,1.44,-.9);
+    part(.065,1.28,.065, mats.whiteSoft, 1.56,2.22,-1.72);
+    part(1.3,.16,1.85, mats.whiteSoft, 1,2.9,-.9);
+    const length = 15, angle = .53;
+    const arm = new THREE.Group();
+    arm.position.set(-.32,1.65,-.15);
+    arm.rotation.x = -angle;
+    rig.add(arm);
+    panel(THREE,arm,.95,8,.98,teal,0,4,0);
+    panel(THREE,arm,.62,7,.63,mats.yiaLouver,0,11.5,0);
+    panel(THREE,arm,.77,.48,.8,safety,0,length,0);
+    const tipY = arm.position.y + length*Math.cos(angle);
+    const tipZ = arm.position.z - length*Math.sin(angle);
+    part(.055,7,.055, mats.core,-.32,tipY-3.5,tipZ);
+    part(.32,.54,.34, safety,-.32,tipY-7,tipZ);
   }
 }
 
@@ -1984,7 +2085,7 @@ function buildStationYard(THREE, mats, getGroundY, site) {
 }
 
 function buildServiceBuilding(THREE, mats, getGroundY, site) {
-  if (site.id === 'staff-quarters-e-site') return buildQuartersESite(THREE, mats, getGroundY, site);
+  if (site.id === 'staff-quarters-e-site') return buildQuartersESite(THREE, mats, site);
   if (site.yard) return buildStationYard(THREE, mats, getGroundY, site);
   if (site.levels) {
     return buildHillsideHall(THREE, mats, getGroundY, site, mats.stonePale, (face, span, h, edge) => {

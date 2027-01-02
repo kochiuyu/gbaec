@@ -1,12 +1,14 @@
 // Smaller Chung Chi blocks alongside the teaching buildings. Each record
 // supplies both the render footprint and the rings used to clear roads.
-import { SCALE, box, buildHillsideHall, harbourSite, extrudeLocalRing } from './survey-building.js';
+import { SCALE, box, surveyToScene, roofFrame, buildHillsideHall, harbourSite, extrudeLocalRing } from './survey-building.js';
+import { stationDrop } from './station-datum.js';
 
 // CEDD 7NE22A. The low rose fascia fronts the 13.7 mPD roof. The
 // white block behind it rises to 15 mPD at the north end of the hall.
 const FONG_YUN = { ...harbourSite('fong-yun-wah-hall', 'fong-yun-wah-hall', [182, 703]), baseM: 10.1, h: 3.6 };
 const FONG_SHU = { ...harbourSite('fong-shu-chuen-building', 'fong-shu-chuen-building', [161, 699]), baseM: 9.2 };
-const PORT = { ...harbourSite('innoport', 'innoport', [118, 733]), baseM: 25 };
+const PORT = { ...harbourSite('innoport', 'innoport', [118, 733]), baseM: 5.5 };
+const PORT_WEST = 9.3;
 const CLUB = { ...harbourSite('staff-club', 'staff-club', [183, 184, 284]), baseM: 27.7 };
 const YUNG = { ...harbourSite('president-chi-tung-yung-memorial-building', 'president-chi-tung-yung-memorial-building', [128, 674]), baseM: 53.7 };
 const QUARTERS = [
@@ -252,49 +254,204 @@ function buildQuarters(THREE, mats, getGroundY, site) {
   });
 }
 
+// CUHK photo 77 and the InnoPort booklet cover show six window rows
+// above the street reception. Only five levels are advertised for hire.
+// The six residential bays flank a blind central panel. Use one grid
+// along the nearly straight station elevation across survey edges 8,9,0.
+function innoPortFront(THREE, hall, mats, panels, pitch) {
+  const front = new THREE.Group();
+  const [a,b] = [hall.userData.local[8], hall.userData.local[1]];
+  const width = Math.hypot(b[0]-a[0], b[1]-a[1])/SCALE;
+  front.position.set((a[0]+b[0])/2, 0, (a[1]+b[1])/2);
+  front.rotation.y = Math.atan2(a[1]-b[1], b[0]-a[0]);
+  front.scale.setScalar(SCALE);
+  hall.add(front);
+  const panel = (...args) => box(THREE, front, ...args);
+  const bay = (width-2.0)/7;
+  const h = PORT.h;
+  const sill = PORT_WEST-PORT.baseM;
+  for (let i=-3; i<=3; i++) {
+    const x=i*bay, balcony=Math.abs(i)===1;
+    panel(.23,h,.32,mats.tileWhite,x-bay/2,h/2,.09);
+    if (i===3) panel(.23,h,.32,mats.tileWhite,x+bay/2,h/2,.09);
+    const entry = i===-1;
+    const w = entry ? 3.0 : 2.48;
+    panel(w,entry ? 2.73 : 1.94,.19,mats.glassDark,x,entry ? 1.4 : 1.72,.04,false);
+    panel(.08,entry ? 2.68 : 1.9,.07,mats.mullion,x,entry ? 1.4 : 1.72,.17,false);
+    panel(w,.09,.16,mats.mullion,x,2.32,.17,false);
+    if (balcony || i===0) panel(bay-.23,sill,.09,mats.stoneRubble,x,sill/2,.01);
+    for (let j=0; j<6; j++) {
+      const y=sill+j*pitch;
+      const w=balcony ? bay-.58 : 2.68;
+      panel(bay-.23,pitch-.29,.16,panels,x,y+pitch/2,.01,false);
+      if (i===0) {
+        panel(1.06,2.05,.13,mats.glassDeep,x+1.39,y+1.21,.16,false);
+        panel(bay-1.29,pitch-.88,.25,mats.warm,x-.48,y+pitch*.59,.18);
+        continue;
+      }
+      panel(w,balcony ? 2.3 : 1.45,.14,mats.glassDeep,x,y+(balcony?1.28:1.65),.17,false);
+      panel(.08,balcony ? 2.3 : 1.45,.06,mats.tileWhite,x,y+(balcony?1.28:1.65),.27,false);
+      panel(w,.07,.06,mats.tileWhite,x,y+2.02,.27,false);
+      const unit=x+(balcony ? -1.43 : 1.63);
+      panel(.74,.5,.56,mats.tileWhite,unit,y+2.04,.48);
+      panel(.56,.33,.05,mats.slate,unit,y+2.04,.78,false);
+      if (!balcony) continue;
+      // Projecting galleries have a pale soffit and glazed returns.
+      panel(w+.18,.18,1.68,mats.tileWhite,x,y,.82);
+      panel(w,.89,.055,mats.glassLite,x,y+.55,1.6,false);
+      panel(w+.1,.064,.072,mats.slate,x,y+1.05,1.6,false);
+      for (const dir of [-1,1]) {
+        const end=x+dir*w/2;
+        panel(.055,.89,1.39,mats.glassLite,end,y+.55,.89,false);
+        panel(.064,.064,1.42,mats.slate,end,y+1.05,.89,false);
+        panel(.065,1,.065,mats.slate,end,y+.57,1.6,false);
+      }
+    }
+  }
+  for (let i=0; i<=6; i++) {
+    panel(width,.25,.44,mats.tileWhite,0,sill+i*pitch-.11,.16);
+  }
+
+  // Keep the pedestrian approach to reception open between the planters.
+  const shrub = new THREE.DodecahedronGeometry(1);
+  for (const x of [-11.1, .4, 10.2]) {
+    panel(4.84,.63,1.02,mats.slate,x,.13,1.02);
+    for (let i=-3;i<=3;i++) {
+      const plant = new THREE.Mesh(shrub,i%2 ? mats.leaf : mats.leafDark);
+      plant.scale.set(.56,.34,.47);
+      plant.position.set(x+i*.64,.58,1.02);
+      front.add(plant);
+    }
+    if (x===.4) continue;
+    panel(.13,3.8,.13,mats.bark,x,2.28,1.1);
+    for (const dir of [-1,1]) {
+      const crown = new THREE.Mesh(shrub,dir===1 ? mats.leaf : mats.leafDark);
+      crown.position.set(x+dir*.46,4.05+dir*.55,1.18);
+      crown.scale.set(1.11,1.54,.93);
+      crown.castShadow=true;
+      front.add(crown);
+    }
+  }
+
+  panel(3.3,.55,.42,mats.slate,-bay,3.04,.21);
+  panel(1.48,1.28,.38,mats.maroon,4.62,.46,1.13);
+  panel(.07,2.61,.07,mats.slate,4.62,1.29,1.04);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(1.23,.38,8),mats.maroon);
+  shade.position.set(4.62,2.44,1.21);
+  shade.castShadow=true;
+  front.add(shade);
+  if (typeof document==='undefined') return;
+  const canvas = document.createElement('canvas');
+  canvas.width=384;
+  canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle='#782139';
+  ctx.fillRect(0,0,384,256);
+  ctx.textAlign='center';
+  ctx.fillStyle='#fff8f1';
+  ctx.font='bold 72px sans-serif';
+  ctx.fillText('INNOPORT',192,110,355);
+  ctx.font='bold 57px serif';
+  ctx.fillText('CUHK',192,198);
+  const map=new THREE.CanvasTexture(canvas);
+  map.colorSpace=THREE.SRGBColorSpace;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.48,.99),new THREE.MeshStandardMaterial({map}));
+  sign.position.set(4.62,.59,1.33);
+  front.add(sign);
+}
+
 function buildInnoPort(THREE, mats, getGroundY) {
-  // Five levels per innoport.cuhk.edu.hk/space/. The former hostel
-  // windows and pale yellow infill remain behind the white gallery frame.
-  // Use the west entrance grade, below the uphill corner of the campus DEM.
-  const buff = new THREE.MeshStandardMaterial({ color: 0xe8d6ac });
-  const lime = new THREE.MeshStandardMaterial({ color: 0x99b868 });
-  return buildHillsideHall(THREE, mats, getGroundY, PORT, buff, (face, span, h, i) => {
-    const pitch = h/5;
-    const entry = i === 2;
-    if (i === 7 || i === 1) {
-      box(THREE, face, span*.52, h, .09, mats.stoneRubble, -span*.23, h/2, .04);
-      for (let f = 0; f < 5; f++) {
-        box(THREE, face, 1.44, .91, .08, mats.glassDark, span*.22, (f+.58)*pitch, .05, false);
-      }
-      return;
+  // LandsD 3D-BIT 7NE22C B39633304230106010, 5.50 to 26.70 mPD.
+  // Like the lower-campus group, keep the level slabs in survey heights.
+  const panels = new THREE.MeshStandardMaterial({color:0xb9a9a6});
+  const sill = PORT_WEST-PORT.baseM, pitch=(PORT.h-sill)/6;
+  const hall=buildHillsideHall(THREE, mats, (x,z)=>getGroundY(x,z)-stationDrop(x,z), PORT, mats.warm, (face, span, h, i) => {
+    if (i===0 || i===8 || i===9) return;
+    const end=i===1 || i===7;
+    if (end) {
+      const sign=i===7 ? 1 : -1;
+      box(THREE,face,span*.36,h,.09,mats.stoneRubble,sign*span*.26,h/2,.045);
     }
-    const count = Math.max(2, Math.round(span/2.15));
-    const step = (span-.23)/count;
-    for (let j = 0; j <= count; j++) {
-      const x = step*(j-count/2);
-      const y0 = entry ? pitch : 0;
-      box(THREE, face, .15, h-y0, .27, mats.tileWhite, x, (h+y0)/2, .13);
-    }
-    for (let f = 0; f < 5; f++) {
-      const y = f*pitch;
-      box(THREE, face, span, .16, .32, mats.tileWhite, 0, y+pitch-.1, .15);
-      for (let j = 0; j < count; j++) {
-        const x = step*(j-(count-1)/2);
-        if (!f && entry && Math.abs(x-.87) < 1.7) continue;
-        const gallery = f && span > 6 && j === 1;
-        box(THREE, face, step-.31, gallery ? 1.62 : 1.04, .08, mats.glassDeep, x, y+pitch*.56, .05, false);
-        box(THREE, face, .064, 1.08, .08, mats.tileWhite, x, y+pitch*.56, .12, false);
-        if (gallery) {
-          box(THREE, face, step, .17, .72, lime, x, y, .36);
-          box(THREE, face, step, .44, .09, mats.mullion, x, y+.33, .68);
-          box(THREE, face, step, .065, .1, mats.metal, x, y+.63, .68);
-        } else if (f) {
-          box(THREE, face, .5, .32, .29, mats.metal, x+.38, y+pitch*.36, .14, false);
-        }
+    const bays=end || i===4 ? 1 : 4;
+    const w=span/bays;
+    for (let f=0;f<6;f++) {
+      const y=(sill+f*pitch)*SCALE;
+      if (!end) box(THREE,face,span,.13,.18,mats.tileWhite,0,y-.05,.08);
+      for (let j=0;j<bays;j++) {
+        const x=end ? (i===7 ? -.21 : .21)*span : (j-(bays-1)/2)*w;
+        if (i===2 && f===0 && Math.abs(x-.87)<1.62) continue;
+        const width=end ? 1.24 : w-.42;
+        box(THREE,face,width,.91,.07,mats.glassDeep,x,y+.88,.04,false);
+        box(THREE,face,.04,.91,.06,mats.tileWhite,x,y+.88,.09,false);
+        box(THREE,face,width,.32,.09,panels,x,y+.26,.05,false);
       }
     }
-    if (entry) door(THREE, face, mats, .87, -.12, 2.55, mats.maroon);
+    if (i===2) door(THREE,face,mats,.87,sill*SCALE,1.96,mats.maroon);
   });
+  hall.userData.surveyed=true;
+  innoPortFront(THREE,hall,mats,panels,pitch);
+  // The 7NE22C surface model shows a single transverse stair core.
+  const core=roofFrame(THREE,hall,PORT,520.9,2446.6,7);
+  core.scale.setScalar(SCALE);
+  box(THREE,core,7.6,4.3,3.4,mats.cream,0,2.15,0);
+  box(THREE,core,7.86,.2,3.66,mats.roof,0,4.4,0);
+  return hall;
+}
+
+// The walk index is populated before placeStationLayers lowers these
+// treads, so store them in the same local datum as the approach.
+function innoPortApproaches(THREE, group, mats) {
+  function slab(parent,e,s,h,angle,w,d,depth,kind) {
+    const [x,z]=surveyToScene(e,s);
+    const top=(h-12)*SCALE+stationDrop(x,z);
+    const piece=box(THREE,parent,w*SCALE,depth*SCALE,d*SCALE,mats.step,x,top-depth*SCALE/2,z);
+    piece.rotation.y=angle;
+    piece.userData.walkDeck=kind;
+  }
+
+  // The public map pin stops 60 cm short of the uphill door.
+  const [a,b]=PORT.roofSurvey.slice(2,4);
+  const west=Math.atan2(a[1]-b[1],b[0]-a[0]);
+  slab(group,514.19,2440.97,PORT_WEST,west,3.94,.78,.6,'path');
+
+  // Follow the east facade from the south stair to the reception and
+  // bridge the planting strip to the gap between the parked vehicles.
+  const [east,south]=PORT.roofSurvey[8], [northEast,northSouth]=PORT.roofSurvey[1];
+  const angle=Math.atan2(south-northSouth,northEast-east);
+  const c=Math.cos(angle), t=Math.sin(angle);
+  function pave(l,r,inner,outer) {
+    const x=(l+r)/2, z=(inner+outer)/2;
+    slab(group,east+x*c+z*t,south-x*t+z*c,PORT.baseM,angle,r-l,outer-inner,.52,'path');
+  }
+  const end=Math.hypot(south-northSouth,northEast-east);
+  // Short panels keep the transitions through the station datum level.
+  for (let i=0;i<16;i++) pave(end*i/16,end*(i+1)/16,-.09,3.38);
+  pave(-2.12,0,0,3.38);
+  pave(12.4,14.46,3.38,6.26);
+
+
+  // Photo 77 shows the stair tight to the south gable. Split the 3.8 m
+  // difference into two estimated flights. The gable hides the upper run.
+  const stairs=new THREE.Group();
+  stairs.name='innoport-south-steps';
+  group.add(stairs);
+  const [[e,s],[u,v]]=PORT.roofSurvey.slice(7,9);
+  const length=Math.hypot(u-e,v-s);
+  const dx=(e-u)/length, dz=(s-v)/length;
+  const landing=(length-6.6)/3;
+  const rise=(PORT_WEST-PORT.baseM)/22;
+  function deck(start,w,h) {
+    const d=start+w/2;
+    slab(stairs,u+dx*d+dz*1.11,v+dz*d-dx*1.11,h,Math.atan2(dz,-dx),
+      w,1.7,h-PORT.baseM+.52,'steps');
+  }
+  for (let f=0;f<=2;f++) {
+    const start=f*(landing+3.3);
+    const base=PORT.baseM+f*11*rise;
+    deck(start,landing,base);
+    if (f<2) for (let i=0;i<11;i++) deck(start+landing+i*.3,.3,base+(i+1)*rise);
+  }
 }
 
 function buildMemorial(THREE, mats, getGroundY) {
@@ -340,6 +497,7 @@ export function addChungChiNeighbours(THREE, group, mats, getGroundY) {
   group.add(...buildFongHalls(THREE, mats, getGroundY));
   group.add(buildStaffClub(THREE, mats, getGroundY));
   group.add(buildInnoPort(THREE, mats, getGroundY));
+  innoPortApproaches(THREE, group, mats);
   group.add(buildMemorial(THREE, mats, getGroundY));
   for (const site of QUARTERS) group.add(buildQuarters(THREE, mats, getGroundY, site));
 }

@@ -265,6 +265,31 @@ def verify_ground_walk(page, press, mobile):
             [2115,2116,2117,2118,2119,2120,2121,2122,2123,2124,1286]]) {
             follow(project(ids.map(i=>nodes[i])),.135);
           }
+          // Exit A to the works meeting point and the upper InnoPort
+          // entrance, then both aisles and the lower reception walk.
+          follow(project([2123,2124,1286,1285,1284,4318,4319,4320,4321,4322,4323]
+            .map(i=>nodes[i])),.067);
+          follow(project([[504.5,2405.2],[522,2402.3],[534.8,2400.2],[538.7,2401.1],
+            [541,2404.6],[542.8,2416.1],[533.6,2417.6],[507.3,2422]]),.055,true);
+          follow(project([[533.6,2417.6],[542.8,2450.5],[542.8,2416.1]]),.055,true);
+          follow(project([[521.52,2464.76],[530.52,2462.09],[533.33,2461.28],
+            [529.72,2448.67],[528.06,2449.14]]),.105);
+          follow(project([[529.33,2447.32],[532.89,2446.31],[538.5,2444.7]]),.085);
+          for (const [e,s,h] of [[498.1,2367.4,6.2],[504.5,2405.2,5.86],
+            [507.3,2422,6.98],[510,2441.8,9.21],[533.6,2417.6,5.60],
+            [542.8,2450.5,5.39],[528.06,2449.14,5.50]]) {
+            const [x,z]=surveyToScene(e,s);
+            const y=surfaces.height(x,z);
+            if (Math.abs(12+y/.55-h)>.09 || Math.abs(walkEye(x,z)/.55-1.62)>.01)
+              throw Error('InnoPort elevation or camera '+[e,s,y]);
+          }
+          // The middle parking bank and the triangular area at the south
+          // bend used to be gaps between independently raised road decks.
+          for (const [e,s] of [[520,2397],[521,2409],[531,2410],[540,2429],[548,2450]]) {
+            const [x,z]=surveyToScene(e,s);
+            const gap=surfaces.height(x,z,Infinity,'campus-roads')-surfaces.terrain(x,z);
+            if (!(gap>0 && gap<.15)) throw Error('Missing or raised parking '+[e,s,gap]);
+          }
           // Campus-side station, surveyed coordinates and local metres at A.
           // Use the actual curved deck to walk all the way between C and D.
           {
