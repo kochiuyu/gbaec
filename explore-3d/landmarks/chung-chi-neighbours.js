@@ -428,8 +428,7 @@ function innoPortApproaches(THREE, group, mats) {
   // Short panels keep the transitions through the station datum level.
   for (let i=0;i<16;i++) pave(end*i/16,end*(i+1)/16,-.09,3.38);
   pave(-2.12,0,0,3.38);
-  pave(12.4,14.46,3.38,6.26);
-
+  pave(12.4,14.46,3.38,11.85);
 
   // Photo 77 shows the stair tight to the south gable. Split the 3.8 m
   // difference into two estimated flights. The gable hides the upper run.

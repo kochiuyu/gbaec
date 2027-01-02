@@ -1,4 +1,4 @@
-import { innoPortBank } from './landmarks/innoport-grade.js';
+import { innoPortBank, innoPortY, INNOPORT_KERB } from './landmarks/innoport-grade.js';
 import { universityRailBank } from './landmarks/university-grade.js';
 import { lakeTerrain, shore as lakeBoundary, lakeHeight, WATER } from './landmarks/lake-site.js';
 /**
@@ -1816,6 +1816,17 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   );
   heroPad.rotateX(-Math.PI / 2);
   heroPad.position.set(10, -0.015, 16);
+  // The old rectangular station floor climbed through the rail-side
+  // bays. Move just its western edge to the kerb before indexing the
+  // same mesh for Ground view. Plane-local Z points up after rotation.
+  const paving = heroPad.geometry.attributes.position;
+  for (let i = 0; i < paving.count; i++) {
+    if (paving.getX(i) >= 0) continue;
+    const [,s] = sceneToSurvey(0, heroPad.position.z - paving.getY(i));
+    if (s < 2434 || s > 2468) continue;
+    paving.setX(i, surveyToScene(INNOPORT_KERB,s)[0] - heroPad.position.x);
+    paving.setZ(i, innoPortY(INNOPORT_KERB,s) - heroPad.position.y);
+  }
   heroPad.receiveShadow = true;
   heroPad.userData.noCast = true;
   heroPad.name = 'hero-pad';

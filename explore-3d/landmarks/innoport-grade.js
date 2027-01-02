@@ -36,6 +36,9 @@ function forecourt(e,s) {
   return mix(drive,low,(e-x-2.2)/mix(32,10,(s-2419)/12));
 }
 
+// Shared edge of the rail-side parking bays and the station paving.
+export const INNOPORT_KERB = 550.7;
+
 export function innoPortY(e,s) {
   return localY(e,s,forecourt(e,s));
 }

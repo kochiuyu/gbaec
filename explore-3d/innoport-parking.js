@@ -1,6 +1,6 @@
 import { surveyToScene } from './campus.js';
 import { batch } from './harbour-mesh.js';
-import { innoPortY } from './landmarks/innoport-grade.js';
+import { innoPortY, INNOPORT_KERB } from './landmarks/innoport-grade.js';
 
 // Surface the yard as a single apron, including the central double bank
 // and the splay in front of InnoPort. The five OSM centrelines still
@@ -13,12 +13,14 @@ function innoPortApron({asphalt,curb,skirt,walk,white}, terrain) {
     const y = buf===skirt && lift<0 ? terrain(x,z)-.09 : innoPortY(e,s)+lift;
     return buf.vert(x,y,z,x*.12,z*.12);
   }
-  function edge(a,b) {
+  function edge(a,b,entrance=false) {
     const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
     const n=Math.ceil(length/1.3);
     const off=p=>[p[0]-dz*.21/length,p[1]+dx*.21/length];
     for(let j=0;j<n;j++) {
       const p=at(a,b,j/n),q=at(a,b,(j+1)/n);
+      // Open the kerb where the paved reception path crosses the row.
+      if (entrance && (p[1]+q[1])/2>2445.1 && (p[1]+q[1])/2<2447.4) continue;
       const wall=(buf,h,base)=>buf.quad(point(buf,p,h),point(buf,q,h),point(buf,q,base),point(buf,p,base));
       wall(skirt,0,-1);
       wall(curb,.062,0);
@@ -27,7 +29,7 @@ function innoPortApron({asphalt,curb,skirt,walk,white}, terrain) {
   }
   // Sample long edges as well as the grade breaks, so wheel stops and
   // painted lines follow the surface on the turn onto the rising lane.
-  function strip(a,b,openWest=false) {
+  function strip(a,b,openWest=false,entrance=false) {
     const n=Math.ceil(Math.max(b[0][1]-a[0][1],b[1][1]-a[1][1])/1.1);
     const m=Math.ceil(Math.max(a[1][0]-a[0][0],b[1][0]-b[0][0])/1.1);
     let last;
@@ -38,7 +40,7 @@ function innoPortApron({asphalt,curb,skirt,walk,white}, terrain) {
       last=row;
     }
     edge(a[1],b[1]);
-    if (!openWest) edge(b[0],a[0]);
+    if (!openWest) edge(b[0],a[0],entrance);
   }
 
   // West and east ends of each section. Both aisle mouths reach the
@@ -61,10 +63,10 @@ function innoPortApron({asphalt,curb,skirt,walk,white}, terrain) {
 
   // The rail-side bays widen the apron only alongside the building.
   const rows=[turn,[[528.9,2431.78],[545.2,2431.78]],[[530,2435.7],[545.2,2435.7]]];
-  const wide=[[[530,2435.7],[550.7,2435.7]],[[534,2450.4],[550.7,2450.4]],
-    [[540.5,2454],[550.7,2454]],[[542.2,2459.4],[550.7,2459.4]]];
+  const wide=[[[530,2435.7],[INNOPORT_KERB,2435.7]],[[534,2450.4],[INNOPORT_KERB,2450.4]],
+    [[540.5,2454],[INNOPORT_KERB,2454]],[[542.2,2459.4],[INNOPORT_KERB,2459.4]]];
   for (const run of [rows,wide])
-    for (let i=1;i<run.length;i++) strip(run[i-1],run[i]);
+    for (let i=1;i<run.length;i++) strip(run[i-1],run[i],false,run[i-1]===wide[0]);
   edge(rows.at(-1)[1],wide[0][1]);
   const neck=[wide.at(-1)[0],[547.7,2459.4]];
   const end=[[543.15,2465],[548.15,2465]];
@@ -129,6 +131,9 @@ export function addInnoPortParking(THREE, group, buffers, terrain) {
       const u = pitch*i;
       stripe(rectangle(u,middle,.11,depth));
       if (i === cars.length) break;
+      // Reception footway in place of a parking bay. Leave it free
+      // of the back stripe and wheel stop, including at ground level.
+      if (cars[i] === -2) continue;
       const centre = u+pitch/2;
       // Only paint the shared centre stripe once.
       if (!back || back>aisle) stripe(rectangle(centre,back,pitch,.11));
@@ -211,6 +216,6 @@ export function addInnoPortParking(THREE, group, buffers, terrain) {
   row([516,2405.9],[537,2402.45],0,4.85,[-1,2,0,0,3,1,3,4]);
   row([516,2405.9],[537,2402.45],9.7,4.85,[-1,0,4,1,0,3,5,0]);
   row([545.4,2459],[545.4,2436],0,5,[0,1,3,0,4,0,2,1,0]);
-  row([534.5,2431],[539.35,2448.4],0,5,[4,1,0,2,3,0,6]);
+  row([534.5,2431],[539.35,2448.4],0,5,[4,1,0,2,3,-2,6]);
   mesh.finish();
 }

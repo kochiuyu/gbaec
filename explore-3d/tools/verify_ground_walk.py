@@ -290,6 +290,14 @@ def verify_ground_walk(page, press, mobile):
             const gap=surfaces.height(x,z,Infinity,'campus-roads')-surfaces.terrain(x,z);
             if (!(gap>0 && gap<.15)) throw Error('Missing or raised parking '+[e,s,gap]);
           }
+          // Keep station paving out of the last two parking spaces and
+          // the raised reception path clear across the whole bay depth.
+          for (const [e,s,h] of [[549,2458,5.39],[549,2455.5,5.39],[547.7,2464,5.39],
+            [534.3,2445.87,5.50],[537.6,2444.92,5.50]]) {
+            const [x,z]=surveyToScene(e,s);
+            if (Math.abs(12+surfaces.height(x,z)/.55-h)>.025)
+              throw Error('InnoPort parking edge or entrance path '+[e,s]);
+          }
           // Campus-side station, surveyed coordinates and local metres at A.
           // Use the actual curved deck to walk all the way between C and D.
           {
