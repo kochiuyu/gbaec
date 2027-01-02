@@ -67,7 +67,7 @@ export function buildLeung(THREE, mats, getGroundY, site, teachingSign) {
     const pitch = width/bays;
     const door = front ? -.5 : slope ? (1665.5-1654.2)*Math.hypot(37,14)/37 :
       west ? 1690.65-1687.5 : null;
-    const level = front ? 116.6 : slope ? 118.95 : 112;
+    const level = front ? 116.4 : slope ? 119.6 : 112.34;
     for (let b=0; b<bays; b++) {
       const x = (b+.5-bays/2)*pitch;
       const w = pitch-.53;

@@ -79,13 +79,36 @@ wing at S1654.2. The former map stop at S1665.83 was between the doors.
 Sheets 7-NE-21B-5 and 7-NE-16D-20 show the change of direction, the
 three crossings and the lower roof of the southern extension.
 
-The model rises from about 115.0 mPD at the bend to the pavement at 115.16,
-the terrace at 115.9 and the signed threshold at 116.6. Two flights of five
-rises fit those levels. The north entrance has three short rises to 118.95.
-The views do not resolve every tread, the breaks in the front guard or
-the tube dimensions. The split flights, 0.96 m rail centre height and
-48 mm tube diameter are estimates. The shaded west approach is shown
-at about 112 mPD. Confirm access locally.
+At the crossing, take the [opening at the north end of the guard](https://www.google.com/maps/@22.4199053,114.2029694,0a,73.7y,274h,86t/data=!3m4!1e1!3m2!1sij5gIBT2oIkW_Dc7NCBvQQ!2e0).
+Turn left along the raised walk, then right to the entrance. The front
+guard is continuous. The red pavement has its own fence by the kerb.
+The [closer view](https://www.google.com/maps/@22.4199721,114.2029629,0a,41.1y,243h,85t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cWTvAE!2e10)
+shows five tread edges immediately below the doors. The [north portico](https://www.google.com/maps/@22.4202296,114.2030088,0a,41.1y,324h,85t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cXT2wE!2e10)
+has a second five-step flight reached from the side.
+
+The levels below are medians of the 0.5 m CEDD 2020 surface grids
+[7-NE-21B](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE21B%28e838n830%2Ce839n831%29.zip)
+and [7-NE-16D](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE16D%28e838n831%2Ce839n831%29.zip).
+The grids resolve the landings. Stair counts come from the photos where
+visible, with estimates for the obscured flights. The door canopies
+obscure both thresholds, modelled at 116.40 and 119.60 mPD.
+
+| Leung Kau Kui approach | Surface levels (mPD) | Modelled rises |
+| --- | --- | --- |
+| North end of the walk to the signed entrance | 115.29 to 115.60 | 2, estimated |
+| [South stairs](https://www.google.com/maps/@22.4198363,114.2029525,0a,73.7y,253h,86t/data=!3m4!1e1!3m2!1sLW__c7QH-gWGzBhNiKa3mg!2e0) toward parking | 115.60, 114.25, 113.43, 112.70 | 9, 6 and 5, estimated |
+| Side steps at the [north wing](https://www.google.com/maps/@22.4202797,114.2030332,0a,41.1y,275h,85t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cXHbQ!2e10) | 118.25 to 118.80 | 3, partly obscured |
+
+The main walk is level for about 10 m at E−166, S1692.5–1702 (57 cells).
+The road-facing pavement at S1695–1696 is about 0.73 m lower.
+The [side view](https://www.google.com/maps/@22.4198363,114.2029525,0a,41.1y,286h,80t/data=!3m4!1e1!3m2!1sLW__c7QH-gWGzBhNiKa3mg!2e0)
+gives roughly 0.75 m from the concrete cap to the top bar and about
+1.2 m between posts along the upper guard. The model uses three bars
+above a 0.11 m curb, with the upper centre 0.89 m above the walk.
+Wall grips are set at 0.87 m by the doors and 0.84 m beside the
+southern flights. The 45–48 mm tube diameters, grip heights and
+returns are estimates. The west approach is level at about 112.36 mPD
+near the door. The lane position and access there remain approximate.
 
 [Lee Shau Kee Building](../?view=lee-shau-kee) opens on Library Boulevard
 at the ten steps to the lift lobby. Compare the [CUHK campus photograph](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/32.jpg)
@@ -182,7 +205,14 @@ are model estimates.
 The [east doors](https://www.google.com/maps/@22.4197348,114.2042135,0a,21.2y,263h,87t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cXqQw!2e10)
 on path 150007261 show ten steps. The repeated edges in the textured mesh
 are about 0.267 m apart. The walking surface falls from about 105.45 mPD
-at the door to 104.15 mPD on the pavement. The pavement descends continuously
+at the door to 104.15 mPD on the pavement. The [2020 surface grid](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22A%28e839n830%2Ce839n831%29.zip)
+gives medians of 105.44 and 104.12 mPD over 21 landing cells and 14
+pavement cells between S1708.5 and S1712. Follow the gap between the
+[two inner rails](https://www.google.com/maps/@22.4197245,114.2042137,0a,21.2y,263h,87t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cXqAw!2e10)
+to reach the lift. The [angle from the south](https://www.google.com/maps/@22.4196936,114.2042137,0a,21.2y,277h,87t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cX2Aw!2e10)
+shows a low planter returning along the glazing.
+
+The pavement descends continuously
 to the [southern approach](https://www.google.com/maps/@22.4191616,114.2041672,0a,41.1y,263h,83t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cWq-wE!2e10)
 on path 150007891. The bottom flight runs into sloping brick paving.
 Its level landing near 99 mPD exposes about five steps at the north end,
@@ -197,6 +227,21 @@ The model approximates this stair with two groups of twelve steps,
 a 1.31 m landing and an overall rise of 3.6 m. The exact count, covered
 dimensions, doors and rail details remain uncertain. Ground view goes
 as far as the upper doors and the back of the lower bay.
+
+The [closer southern view](https://www.google.com/maps/@22.4191804,114.2041732,0a,21.2y,250h,91t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cWqhwE!2e10)
+shows inner grips on the covered stairs. The model uses three short
+dividers on the sloping apron and two per covered flight. Grip centres
+are estimated at 0.80 m above the nosings here and 0.74 m on the east
+entrance steps. The paired outer rails are at 0.74 and 0.97 m. The
+42 mm inner and 45 mm outer tube diameters are illustrative.
+
+To reproduce the landing levels for both buildings, extract the three
+2020 CEDD DSM tiles linked above. Run the following from `explore-3d`
+with the paths to the extracted GeoTIFFs in tile order.
+
+```sh
+python tools/measure_central_landings.py DSM7NE21B.tif DSM7NE16D.tif DSM7NE22A.tif
+```
 
 #### Library garden and survey limits
 

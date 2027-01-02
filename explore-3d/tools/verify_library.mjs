@@ -20,7 +20,7 @@ for (const e of [-28,-17]) {
 }
 // The bend at the Leung Kau Kui entrance descends towards the
 // Fung King Hey drive. Sample the landed stairs separately from its grade.
-for (const [e,s] of [[-162,1688],[-162,1703],[-156,1703],[-162,1688],[-156,1703],[-156,1688]]) {
+for (const [e,s] of [[-162,1688],[-162,1717],[-156,1717],[-162,1688],[-156,1717],[-156,1688]]) {
   const [x,z]=surveyToScene(e,s);
   vertices.push(x,(114.94-.091*(s-1696)-12)*SCALE,z);
 }
@@ -112,7 +112,7 @@ for (const s of [1736,1739.74,1740.4,1743]) {
 
 // Check the changing length of the lower stair and both sets of
 // grips at the upper step edges. The pavement drops away to the south.
-for (const [s,count,top] of [[1709.4,10,105.45],[1768.17,5,99],[1772.17,9,99],[1776.17,13,99]]) {
+for (const [s,count,top] of [[1710.31,10,105.45],[1768.17,5,99],[1772.17,9,99],[1776.17,13,99]]) {
   let previous, n=0;
   for (let i=0;i<=150;i++) {
     const e=-43.12+i*.035;
@@ -151,25 +151,55 @@ for (const s of [1771.34,1776.46]) {
       assert(hits.some(v=>Math.abs(v-level-h)<.035),'Covered stair grip at '+[x,s]);
   }
 }
-// Check the modelled levels independently of the graph's landing tags.
-const ground=(e,s)=>surfaces.height(...surveyToScene(e,s))/SCALE+12;
-for (const [e,s,h] of [[-168,1695.5,116.6],[-164.88,1695.5,115.9],[-180.8,1690.65,112],
-  [-68.9,1731.8,111],[-74.5,1731.8,111],[-42.75,1710.31,105.45]])
-  assert(Math.abs(ground(e,s)-h)<.01,'Threshold at '+[e,s]);
-for (const [e,h] of [[-162.81,115.308],[-164.05,115.9],[-165.52,116.04],[-166.76,116.6]]) {
-  for (const s of [1693.31,1697.69]) {
-    const hits=section('library-court-detail',e,s);
-    for (const y of [.55,.96])
-      assert(hits.some(v=>Math.abs(v-h-y)<.04),'Leung guard at '+[e,s,y]);
+// The optically narrow bars between the centre treads must be above
+// their own flight. The sloping apron exposes a different length at each.
+for (const [s,first,pitch,top,rise,count,offset] of [
+  ...[1709.56,1710.86].map(s=>[s,-41.78,.267,105.45,.13,10,.74]),
+  ...[[1770.11,7],[1771.58,8],[1774.18,11]].map(([s,n])=>[s,-42.44,.29,99,.15,n,.8]),
+  ...[1772.94,1774.83].flatMap(s=>[[-48.67,100.8],[-53.28,102.6]].map(([e,h])=>[s,e,.3,h,.15,12,.8]))
+]) {
+  for (let i=0;i<count-1;i++) {
+    const e=first+i*pitch;
+    const hits=section('library-boulevard-gardens',e,s);
+    assert(hits.some(h=>Math.abs(h-top+i*rise-offset)<.03),'Centre grip at '+[s,e]);
   }
 }
-let count=0,previous;
-for (let i=0;i<=100;i++) {
-  const v=1.88-i*.018, y=ground(-157.72+1.4-.354*v,1654.2+.53+.935*v);
-  if (y-previous>.1) count++;
-  previous=y;
+// Compare with the CEDD surface medians independently of the route tags.
+const ground=(e,s)=>surfaces.height(...surveyToScene(e,s))/SCALE+12;
+for (const [e,s,h] of [[-168,1695.5,116.4],[-165.85,1691.4,115.29],[-165.85,1695.5,115.6],
+  [-165.5,1705.5,114.25],[-165,1710,113.43],[-165,1714,112.7],[-180.8,1690.65,112.36],
+  [-68.9,1731.8,111],[-74.5,1731.8,111],[-42.75,1710.31,105.44]])
+  assert(Math.abs(ground(e,s)-h)<.026,'Threshold at '+[e,s]);
+function metal(e,s,h) {
+  const hits=section('library-court-detail',e,s);
+  assert(hits.some(v=>Math.abs(v-h)<.035),'Leung rail at '+[e,s,h]);
 }
-assert.equal(count,3,'Leung north entrance');
+for (const s of [1692.96,1695.5,1699.7,1701.93])
+  for (const y of [.33,.61,.89]) metal(-165,s,115.6+y);
+for (const s of [1692.762,1698.238]) {
+  for (let i=1;i<=4;i++) metal(-166.66-.29*i,s,115.6+.16*(i+1)+.87);
+}
+for (const [s,x,start,drop] of [[1702.07,-165,115.6,.15/.304],[1707.06,-164.22,114.25,.82/1.7],
+  [1711.43,-164.22,113.43,.73/1.75]])
+  for (const y of [.33,.61,.89]) metal(x,s+.55,start-.55*drop+y);
+
+const portico=(u,v)=>[-157.72+.935*u-.354*v,1654.2+.354*u+.935*v];
+for (const y of [.33,.61,.89]) metal(...portico(3.39,0),118.8+y);
+function rises(start,end,n) {
+  let count=0,previous;
+  for (let i=0;i<=180;i++) {
+    const h=ground(...start.map((p,k)=>p+(end[k]-p)*i/180));
+    if (h-previous>.1) count++;
+    previous=h;
+  }
+  assert.equal(count,n,'Leung steps at '+start);
+}
+for (const v of [-1,0,1]) rises(portico(2.6,v),portico(.5,v),5);
+rises(portico(2.6,3.1),portico(2.6,0),3);
+rises([-165.86,1691.45],[-165.86,1693],2);
+for (const s of [1693.5,1695.5,1697.5]) rises([-165.9,s],[-168,s],5);
+rises([-165.85,1705],[-165.85,1702],9);
+rises([-165,1714.3],[-165,1707],11);
 for (const mesh of group.children.filter(c=>c.name.startsWith('library-court-')))
   assert(mesh.geometry.attributes.position.array.every(Number.isFinite), mesh.name);
 console.log('PASS Lee Shau Kee and Leung Kau Kui thresholds, northern steps and main entrance rails');

@@ -43,7 +43,7 @@ APPROACHES = [
     (23, 'steps', None, [(639.41, 1711.92)]),
     (26, 'steps', None, [(514.81, 1712.01)]),
     (27, 'steps', None, [(537.77, 1699.98)]),
-    ('37-east', 'steps', 57.53, [(-168.0, 1695.5)]),
+    ('37-east', 'steps', 57.42, [(-168.0, 1695.5)]),
     (42, 'steps', None, [(357.9, 1786.7)]),
     (47, 'steps', None, [(267.5, 2223.26)]),
     (61, 'path', None, [(614.66, 2201.3)]),
@@ -100,7 +100,7 @@ APPROACHES = [
     (17, 'path', None, [(429, 1754.6)]),
     (32, 'path', 54.45, [(-68.9, 1731.8)]),
     (36, 'path', None, [(-131.9, 1730.4)]),
-    (37, 'path', 55.0, [(-180.8, 1690.65)]),
+    (37, 'path', 55.187, [(-180.8, 1690.65)]),
     (39, 'footway', 67.2925, [(468.62, 1637.74), (473.42, 1637.49)]),
     # Meet the existing steps on the east side of Lee Shau Kee and
     # the two canopies at John Fulton. Stay outside the portico columns.
@@ -290,6 +290,27 @@ def architecture_doors(graph):
     access['place-155-uphill'] = door
 
 
+# The raised walk behind the front guard is reached at its north end.
+# Append these bends last, preserving the shared lobby and door indices.
+LEUNG_TURNS = [[-159.6, 1691.45], [-165.86, 1691.45], [-165.86, 1695.5]]
+
+
+def fit_central_entrances(graph):
+    nodes, edges = graph['nodes'], graph['edges']
+    # Centre both the through route and the stair approach between
+    # the two middle grips at the Lee Shau Kee lift.
+    nodes[1471] = [-44.2, 1710.42]
+    end = graph['access']['place-37-east']
+    door, = [edge for edge in edges if edge[:2] == [733, end]]
+    previous = 733
+    for i, point in enumerate(LEUNG_TURNS):
+        index = len(nodes)
+        nodes.append(point)
+        edges.append([previous, index, door[2] if i == 2 else graph['names'].index('')])
+        previous = index
+    door[0] = previous
+
+
 def approaches(graph):
     # Replace the provisional links after all shared indices are assigned.
     for suffix, (kind, run, details) in DOORS.items():
@@ -305,6 +326,12 @@ def approaches(graph):
         start = end - len(points) + 1
         assert graph['nodes'][start:end + 1] == [list(p) for p in points]
         origin, = [a for a, b, _ in graph['edges'] if b == start]
+        if place == '37-east':
+            turns = [graph['nodes'].index(p) for p in LEUNG_TURNS]
+            assert origin == turns[-1]
+            yield dict(id=key, kind=kind, nodes=[733, *turns, end],
+                       approach=True, landing=level, sill=SILLS[place])
+            continue
         if place == 39:
             # The 7/F landing continues into an open corridor.
             yield dict(id=key, kind=kind, nodes=[origin, *range(start, end + 1)],

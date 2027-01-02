@@ -499,7 +499,7 @@ options.set('place-' + lecture, [
   { key: 'place-' + lecture, label: 'Upper road · meeting point', manual: true },
 ]);
 shared(37, '37-east', 'East · entrance steps',
-  'Steps to the glazed east frontage on the curved drive. Check the LG/F entrance', 'West · hillside lane');
+  'Use the gap at the north end of the guardrail. Turn left along the raised walk, then right up the entrance steps', 'West · hillside lane');
 shared(165, 167, 'East Wing · both hostels',
   'East Wing approach for the shared UG/F hostel entrance. Check access', 'West Wing approach');
 for (const [id, wing] of [[169, 'Dorothy and Ti-Hua Koo'], [170, 'North Block']]) {
