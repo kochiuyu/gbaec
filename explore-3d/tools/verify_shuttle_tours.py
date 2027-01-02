@@ -24,6 +24,45 @@ def instrument_station_grade(script):
     assert marker in script
     return script.replace(marker, marker + """
       {
+        // Read the actual panel corners after datum placement. Compare
+        // both ends, since the lookout incline and the verge are graded.
+        function panels(name) {
+          const obj=lower.getObjectByName(name), pos=obj.geometry.attributes.position;
+          const vertex=i=>new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(obj.matrixWorld);
+          const spans=[];
+          for (let i=0;i<pos.count;i+=4) {
+            const a=vertex(i), b=vertex(i+1), c=vertex(i+2), d=vertex(i+3);
+            const [e,s]=sceneToSurvey(a.x,a.z);
+            const width=Math.hypot(a.x-b.x,a.z-b.z)/.55;
+            const h=(d.y-a.y)/.55;
+            if (Math.abs(c.y-b.y-d.y+a.y)>.001) throw Error('Skew mesh '+[name,e,s]);
+            spans.push({e,s,width,h});
+          }
+          return spans;
+        }
+        const rails=panels('outlook-infill');
+        const tip=rails.filter(p=>p.e>530.99 && p.e<542.99);
+        if (tip.length!==20 || tip.some(p=>Math.abs(p.width-1.2)>.10) ||
+            rails.some(p=>Math.abs(p.h-1.02)>.005)) throw Error('Lookout bay dimensions');
+        const posts=lower.getObjectByName('outlook-stone-and-metal');
+        // Sample the deck just inside the rail. At the exact rim the
+        // triangulated edge can round to the paving underneath.
+        for (const [e,s,de,ds] of [[508,2388.856,0,.1],[539,2387.399,0,.1],
+          [539,2390.728,0,-.1],[543,2389,-.1,0]]) {
+          const [x,z]=surveyToScene(e,s), y=surfaces.height(...surveyToScene(e+de,s+ds));
+          const ray=new THREE.Raycaster(new THREE.Vector3(x,y+1,z),new THREE.Vector3(0,-1,0));
+          const hit=ray.intersectObject(posts,false)[0];
+          if (!hit || Math.abs((hit.point.y-y)/.55-1.1)>.02) throw Error('Lookout rail height '+[e,s]);
+        }
+        const nets=panels('lingnan-chain-link');
+        for (const [e,s,height,width] of [[505.8,2343.06,3.25,6.9],[546.46,2331.18,2.80,2.48],
+          [548.66,2326.51,2.04,1.21],[549.19,2325.42,3.50,2.51]]) {
+          const panel=nets.find(p=>Math.hypot(p.e-e,p.s-s)<.02 && Math.abs(p.width-width)<.05);
+          const low=height===2.80 ? .13 : height===2.04 ? .08 : .045;
+          if (!panel || Math.abs(panel.h+low-height)>.01) throw Error('Stadium fence '+[e,s]);
+        }
+      }
+      {
         const {group, centerline} = campusRailway;
         const full = centerline.filter(p => p.z>=-116 && p.z<=64);
         const east = full.filter(p => 2529+(p.z-50)/.55>=2259);

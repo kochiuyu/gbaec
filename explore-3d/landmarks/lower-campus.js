@@ -1466,6 +1466,14 @@ function buildStadium(THREE, mats, toScene, getGroundY) {
   g.position.set(x, (5.26-DATUM)*SCALE-.10, z);
   buildLingnanFields(THREE, mats, g, toScene, x, z, pad.maxY - pad.minY + 0.7);
   addLingnanFences(THREE, g, toScene, getGroundY);
+  // Trees just outside the mesh flank the stone characters. Four palms
+  // stand on the Station Road side of the fence beyond the gate.
+  for (const [e,s,scale,palm] of [[505.3,2344.3,1.52],[513.4,2343.9,1.72],
+    [553.8,2319.1,1.52,true],[555,2315.8,1.47,true],[556.4,2312.5,1.62,true],
+    [557.1,2309.4,1.53,true]]) {
+    const [u,v]=toScene(e,s);
+    addCampusTree(THREE,mats,g,u-x,getGroundY(u,v)-g.position.y,v-z,scale,palm);
+  }
 
   // CUHK photo 54 and the Lands Department aerial show a single
   // cantilever canopy. The seating continues east beyond the roof.
