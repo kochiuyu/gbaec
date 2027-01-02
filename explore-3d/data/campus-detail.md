@@ -67,6 +67,40 @@ Campus transit and route planning retain their existing boundaries.
 
 ## Local survey files
 
+### Leung Kau Kui and Lee Shau Kee buildings
+
+[Leung Kau Kui Building](../?view=leung-kau-kui) opens on the bend in
+Central Avenue. The [CUHK entrance photograph](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/37.jpg)
+shows the name above recessed glazing, square openings in the sunshades
+and horizontal guards along the raised terrace. The corresponding bay on
+[Lands Department model B389483121201063A0](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)
+is on the straight wall at S1695.5. The second entrance is on the angled
+wing at S1654.2. The former map stop at S1665.83 was between the doors.
+Sheets 7-NE-21B-5 and 7-NE-16D-20 show the change of direction, the
+three crossings and the lower roof of the southern extension.
+
+The model rises from about 115.0 mPD at the bend to the pavement at 115.16,
+the terrace at 115.9 and the signed threshold at 116.6. Two flights of five
+rises fit those levels. The north entrance has three short rises to 118.95.
+The views do not resolve every tread, the breaks in the front guard or
+the tube dimensions. The split flights, 0.96 m rail centre height and
+48 mm tube diameter are estimates. The shaded west approach is shown
+at about 112 mPD. Confirm access locally.
+
+[Lee Shau Kee Building](../?view=lee-shau-kee) opens on Library Boulevard
+at the ten steps to the lift lobby. Compare the [CUHK campus photograph](https://www.cuhk.edu.hk/english/images/campus/photos/large/buildings/32.jpg)
+and the [AVSU photograph](https://www.avsu.cuhk.edu.hk/cache/img/534a02fadc5b151ef138c5bbb021bde4.jpg)
+with models B390523113501063A0 and B390203115602063A0 in the same Lands
+Department dataset. The screened lower floors and glazed corner face
+the boulevard. The main parapet reaches about 141.8 mPD and the lift
+housing reaches 150.35. The south return and western gallery step down
+to about 118.4 and 121.1 respectively. The east approach ends at the
+105.45 mPD landing near S1710, beneath the bridge to United College.
+The alternative west approach follows the covered path from Fung King Hey.
+The position of the west door and its 111 mPD landing are approximate.
+See the [west pavement notes](#lee-shau-kee-building-west-pavement)
+for the separate stairs beneath the south wing.
+
 ### Library Boulevard and the University Library steps
 
 The [Lands Department 3D Visualisation Map](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1671677054006_62261)

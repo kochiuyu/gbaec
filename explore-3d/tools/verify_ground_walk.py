@@ -569,11 +569,19 @@ def verify_ground_walk(page, press, mobile):
             }
           }
           // LandsD 150007472 returns behind the planted verge, with
-          // 150007506 on the street side. Test the doorway link too.
+          // 150007506 on the street side.
           follow(project([[-33.95,1709.47],[-33.93,1716.01],[-41.73,1716.01],
             [-41.21,1764.62],[-33.52,1764.94],[-32.56,1754.86],[-32.07,1716.02],
             [-33.93,1716.01]]),.1);
           follow(project([[-28,1731.6],[-41.1,1731.5]]),.12);
+          // Both sides of Lee Shau Kee and Leung Kau Kui. Include the
+          // parking lane and the join to the covered west gallery.
+          for (const id of ['place-32','place-32-east','place-37','place-37-east']) {
+            const link=links.find(l=>l.id===id);
+            follow(project(link.nodes.map(i=>nodes[i])),.112);
+          }
+          follow(project([[-86.7,1725.7],[-74.4,1725.7],[-74.5,1731.8],[-68.9,1731.8]]),.12);
+          follow(project([[-151.2,1696],[-159.2,1695.8],[-159,1683.7]]),.11);
           // The east walk lies behind the planters and turns inland
           // to Tin Ka Ping. The adjacent road is a distinct surface.
           follow(project([[-11.9,1709.62],[-12,1724.38],[-12.06,1739.74],[-12.12,1757.36],
@@ -602,6 +610,9 @@ def verify_ground_walk(page, press, mobile):
             if (rises!==expected) throw Error('Stair count '+[line,rises,expected]);
             follow(project(line),.105);
           }
+          // Check the modelled flights independently of the route data.
+          for (const s of [1694.15,1695.5,1696.85])
+            countRises([[-162.55,s],[-168,s]],10);
           for (const e of [-13,-12.05,-11.35])
             countRises([[e,1755],[e,1717]],23);
           for (const s of [1708.56,1709.4,1711.5])

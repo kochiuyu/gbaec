@@ -48,7 +48,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=33';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=53';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=54';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=9';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -628,6 +628,20 @@ const CAMPUS_WAYPOINTS = [
     walk: surveyPose(mongStairPoint(.55,1.15),135.97,mongStairPoint(.55,-2.52),136.69,68),
   },
   {
+    id: 'leung-kau-kui', kicker: 'Campus', title: 'Leung Kau Kui Building',
+    help: 'Ground view faces the main entrance steps at the bend in Central Avenue.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([-105,1647],161,[-170,1687],120,49),
+    walk: surveyPose([-157,1695.9],116.56,[-168,1695.5],118.6,66),
+  },
+  {
+    id: 'lee-shau-kee', kicker: 'Campus', title: 'Lee Shau Kee Building',
+    help: 'Climb the steps from Library Boulevard to the lift lobby for the United College bridge.',
+    scene: 'route', t: .7, campus: true,
+    orbit: surveyPose([17,1787],157,[-56,1735],119,49),
+    walk: surveyPose([-32.8,1710.31],105.74,[-43.52,1710.31],107.75,66),
+  },
+  {
     id: 'central-avenue',
     kicker: 'Campus',
     title: 'Central Avenue',
@@ -950,6 +964,7 @@ const [humanitiesX,humanitiesZ] = surveyToScene(375,1499);
 const [driveX,driveZ] = surveyToScene(381,2712);
 const [unitedX,unitedZ] = surveyToScene(99,1625);
 const [avenueX,avenueZ] = surveyToScene(60,1677);
+const [centralX,centralZ] = surveyToScene(-107,1706);
 const [libraryX,libraryZ] = surveyToScene(37,1745);
 const [alumniX,alumniZ] = surveyToScene(172,1872);
 const [valleyX,valleyZ] = surveyToScene(309,2093);
@@ -998,11 +1013,11 @@ const walkEye = (x,z) => {
     Math.max(Math.abs(x-engineeringX)-13, Math.abs(z-engineeringZ)-24),
     Math.max(Math.abs(x-clinicX)-31, Math.abs(z-clinicZ)-18),
     Math.max(Math.abs(x-unitedX)-39, Math.abs(z-unitedZ)-29),
-    // Use the real-scale eye down the full stair, tapering back before
-    // the bridge and the Lee Shau Kee lift on the opposite pavement.
+    // Use the real-scale eye down the full Central Avenue stair.
     2*Math.max(Math.abs(x-avenueX)-57.5, Math.abs(z-avenueZ)-12),
-    // Return to the indoor eye height before the east entrance
-    // of Lee Shau Kee, which shares its lift with the bridge.
+    // Keep a 1.62 m eye beneath the Leung canopies, Lee west
+    // gallery and both floors of the east lift and bridge.
+    Math.max(Math.abs(x-centralX)-48,Math.abs(z-centralZ)-39),
     Math.max(2*(libraryX-x-39), x-libraryX-45, Math.abs(z-libraryZ)-28),
     // The wooded stairs and their handrails use survey metres too.
     Math.max(Math.abs(x-alumniX)-16, Math.abs(z-alumniZ)-20),
@@ -1635,7 +1650,8 @@ function campusJumpId(id) {
     mall: 'mall',
     library: 'mall',
     science: 'science-eng',
-    lsk: 'mall',
+    lsk: 'lee-shau-kee',
+    'leung-kau-kui': 'leung-kau-kui',
     kao: 'science-eng',
     rrs: 'science-eng',
     'lady-shaw': 'science-eng',
@@ -1889,7 +1905,9 @@ function focusBuilding(place, query) {
   // Reuse the landmark camera and walking preset while keeping the
   // directory's photo, name and directions on the same selection.
   const landmarkView = place.landmark === 'harmony' || place.landmark === 'na-clock';
-  const destination = place.landmark === 'mmw' ? 'mong-man-wai' : landmarkView ? place.landmark : 'cuhk-overview';
+  const centralEntrance = place.landmark === 'lsk' || place.landmark === 'leung-kau-kui';
+  const destination = centralEntrance ? campusJumpId(place.landmark) :
+    place.landmark === 'mmw' ? 'mong-man-wai' : landmarkView ? place.landmark : 'cuhk-overview';
   jumpTo(destination, { instant: true });
   if (!state.labelsOn) els.labelsBtn.click();
   let btn = buildingButtons.get(place);
@@ -1917,7 +1935,12 @@ function focusBuilding(place, query) {
   const [x, y, z] = btn.dataset.pos.split(',').map(Number);
   const distance = place.parkingId ? 53 : runtime.camera.aspect < 1 ? 74 : 56;
   const look = [x, Math.min(y, 90), z];
-  if (place.landmark === 'mmw') {
+  if (centralEntrance) {
+    // Keep the dedicated street-side view when the photo card opens.
+    const view = waypointById(destination).orbit;
+    setCameraPose({ ...view, look:[view.look[0],view.look[1]+3,view.look[2]+7],
+      portrait:{...view,look:[view.look[0],view.look[1]-8,view.look[2]],fov:74} });
+  } else if (place.landmark === 'mmw') {
     const view = waypointById(destination).orbit;
     setCameraPose({ ...view, look: [view.look[0]-5, view.look[1], view.look[2]],
       portrait: { pos: [-61,78,-359], look: [-83,53,-414], fov: 62 } });
@@ -2449,6 +2472,10 @@ function jumpTo(id, { instant = false } = {}) {
     } else if (wp.id === 'harmony') {
       pose.fitWidth = 10.5;
       pose.portrait = { pos: [-44.85,HARMONY_Y+16,-494.5], look: [-40.9,HARMONY_Y,-506.5], fov: 55 };
+    } else if (wp.id === 'leung-kau-kui') {
+      pose.portrait = surveyPose([-108,1619],168,[-170,1685],118,60);
+    } else if (wp.id === 'lee-shau-kee') {
+      pose.portrait = surveyPose([22,1818],174,[-56,1736],117,60);
     } else if (wp.id === 'pommerenke') {
       pose.portrait = surveyPose([518,2140],102,[467,2038],15,60);
     } else if (wp.id === 'university-station') {
@@ -2584,6 +2611,13 @@ function selectedWalk() {
   // Keep the harbour vista and face each of the hillside entrances.
   // The default directory bearing faces out along the nearest road.
   if (state.waypointId === 'harmony') return null;
+  if (state.waypointId === 'leung-kau-kui' || state.waypointId === 'lee-shau-kee') {
+    // The presets face the signed east entrances. For a west selection
+    // face the sheltered door from the adjoining lane or gallery.
+    if (placeCard.entrance === 'place-37') return [[-186.7,1690.65],[-180.8,1690.65],0];
+    if (placeCard.entrance === 'place-32') return [[-74.5,1731.8],[-68.9,1731.8],0];
+    return null;
+  }
   if (selectedBuilding.dataset.placeId === 'place-39') {
     if (placeCard.entrance === 'place-39-south') return null; // Central Avenue preset
     if (placeCard.entrance === 'place-39-north') return [[473,1634],[473.42,1637.49],0];
@@ -3408,6 +3442,8 @@ async function boot() {
   await loading(2, 'Reading campus data');
   const requestedView = new URLSearchParams(location.search).get('view');
   const viewId = ['lake','lake-ad-excellentiam'].includes(requestedView) ? 'chungchi' :
+    ['kkb','leung-kau-kui-building'].includes(requestedView) ? 'leung-kau-kui' :
+    ['lsk','lee-shau-kee-building'].includes(requestedView) ? 'lee-shau-kee' :
     requestedView === 'mmw' ? 'mong-man-wai' :
     requestedView === 'pavilion-of-harmony' ? 'harmony' : requestedView;
   const harbourFirst = needsHarbourView(viewId);

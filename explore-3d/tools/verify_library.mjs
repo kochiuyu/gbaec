@@ -18,6 +18,12 @@ for (const e of [-28,-17]) {
     vertices.push(u,48,v);
   }
 }
+// The bend at the Leung Kau Kui entrance descends towards the
+// Fung King Hey drive. Sample the landed stairs separately from its grade.
+for (const [e,s] of [[-162,1688],[-162,1703],[-156,1703],[-162,1688],[-156,1703],[-156,1688]]) {
+  const [x,z]=surveyToScene(e,s);
+  vertices.push(x,(114.94-.091*(s-1696)-12)*SCALE,z);
+}
 lanes.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
 const asphalt=new THREE.Mesh(lanes);
 asphalt.name='campus-roads';
@@ -145,4 +151,26 @@ for (const s of [1771.34,1776.46]) {
       assert(hits.some(v=>Math.abs(v-level-h)<.035),'Covered stair grip at '+[x,s]);
   }
 }
+// Check the modelled levels independently of the graph's landing tags.
+const ground=(e,s)=>surfaces.height(...surveyToScene(e,s))/SCALE+12;
+for (const [e,s,h] of [[-168,1695.5,116.6],[-164.88,1695.5,115.9],[-180.8,1690.65,112],
+  [-68.9,1731.8,111],[-74.5,1731.8,111],[-42.75,1710.31,105.45]])
+  assert(Math.abs(ground(e,s)-h)<.01,'Threshold at '+[e,s]);
+for (const [e,h] of [[-162.81,115.308],[-164.05,115.9],[-165.52,116.04],[-166.76,116.6]]) {
+  for (const s of [1693.31,1697.69]) {
+    const hits=section('library-court-detail',e,s);
+    for (const y of [.55,.96])
+      assert(hits.some(v=>Math.abs(v-h-y)<.04),'Leung guard at '+[e,s,y]);
+  }
+}
+let count=0,previous;
+for (let i=0;i<=100;i++) {
+  const v=1.88-i*.018, y=ground(-157.72+1.4-.354*v,1654.2+.53+.935*v);
+  if (y-previous>.1) count++;
+  previous=y;
+}
+assert.equal(count,3,'Leung north entrance');
+for (const mesh of group.children.filter(c=>c.name.startsWith('library-court-')))
+  assert(mesh.geometry.attributes.position.array.every(Number.isFinite), mesh.name);
+console.log('PASS Lee Shau Kee and Leung Kau Kui thresholds, northern steps and main entrance rails');
 console.log('PASS library wall returns, 16 brackets, 12 beds, 23 east steps, west approaches, covered stair, rail heights and doorway');
