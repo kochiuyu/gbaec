@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare Lands Department stair links with the CEDD 2020 Exit B grid strips.
+"""Check Exit B paving, roofs, the public passage and stair links against CEDD grids.
 
 Requires NumPy and Pillow. Extract the DSM and DTM 7NE22C TIFFs into separate
 directories (both files have the same name). See data/university-station.md.
@@ -12,6 +12,15 @@ import numpy as np
 from PIL import Image
 
 
+# Include the passage beneath the railway and the shelter south of the steps.
+WEST, NORTH = 839650, 830500
+
+
+def station_crop(image, sheet_north):
+    left, top = 2 * (WEST - 839000), 2 * (sheet_north - NORTH)
+    return np.asarray(image.crop((left, top, left + 180, top + 180)), dtype=float)
+
+
 def heights(path):
     # The two HK1980 rasters must sample exactly the same half-metre cells.
     with Image.open(path) as image:
@@ -19,7 +28,7 @@ def heights(path):
                 or image.tag_v2.get(33550, ())[:2] != (.5, .5)
                 or image.tag_v2.get(33922, ())[:5] != (0, 0, 0, 839000, 830600)):
             raise ValueError(f'Expected a 2020 7NE22C GeoTIFF, got {path}')
-        return np.asarray(image.crop((1380, 250, 1480, 350)), dtype=float)
+        return station_crop(image, 830600)
 
 
 def median(values):
@@ -34,18 +43,18 @@ def terrain2010(path):
                 or not np.allclose(image.tag_v2.get(33922, (0,) * 5)[:5],
                                    (0, 0, 0, 839000, 831000), rtol=0, atol=1e-5)):
             raise ValueError(f'Expected a 2010 e839n830 GeoTIFF, got {path}')
-        return np.asarray(image.crop((1380, 1050, 1480, 1150)), dtype=float)
+        return station_crop(image, 831000)
 
 
 def compare(surface, terrain, dtm2010=None):
-    # Crop origin (839690, 830475). Exit B frame from node on link 150039765
+    # Exit B frame from node on link 150039765
     # and outward direction of link 150008809, as in scene/university-exit-b.js.
     grids = [grid for grid in (surface, terrain, dtm2010) if grid is not None]
     if not all(np.all(np.isfinite(grid) & (grid >= 0)) for grid in grids):
         raise ValueError('Missing cells in the station crop')
     rows, columns = np.indices(surface.shape)
-    east = 839690 + .5 * (columns + .5) - 839715.0281
-    south = 830450.8666 - (830475 - .5 * (rows + .5))
+    east = WEST + .5 * (columns + .5) - 839715.0281
+    south = 830450.8666 - (NORTH - .5 * (rows + .5))
     c, s = .97133047, .23773331
     u, v = east * c + south * s, south * c - east * s
     delta = np.abs(surface - terrain)
@@ -65,6 +74,36 @@ def compare(surface, terrain, dtm2010=None):
 
     def strip(a, b, lo, hi):
         return (a <= u) & (u < b) & (lo <= v) & (v < hi)
+
+    # Use every surface cell here. The ground filter below would discard roofs.
+    print('Surface only (mPD)     min  median    max  cells   <7   >8.5')
+    for name, a, b, lo, hi in [
+        ('Shop walk', 1, 6, -29, -9),
+        ('Exit B apron', 3, 6, -6, 15),
+        ('South shelter', 3.5, 5, 17.5, 30),
+        ('Passage west', -47, -23, -33, -31),
+        ('Passage east', -23, -1, -33, -31),
+        ('Behind lintel', -5, -.5, -34.13, -31.09),
+        ('Outside portal', .5, 1, -34.13, -31.09),
+    ]:
+        z = surface[strip(a, b, lo, hi)]
+        print(f'{name:18} {z.min():6.3f} {median(z):>7} {z.max():6.3f} '
+              f'{z.size:5} {(z < 7).sum():4} {(z > 8.5).sum():6}')
+
+    roof = strip(-8, -1, -5.5, 10)
+    design = np.column_stack((np.ones(roof.sum()), u[roof], v[roof]))
+    fit = np.linalg.lstsq(design, surface[roof], rcond=None)[0]
+    error = np.abs(design @ fit - surface[roof])
+    print(f'Roof ({error.size} cells) {fit[0]:.3f} {fit[1]:+.4f}u {fit[2]:+.4f}v mPD, '
+          f'median absolute residual {median(error)} m')
+    # The glass can transmit the laser. Sparse high cells may be its supports.
+    for name, band, threshold in [
+        ('Roof front', strip(-1, 1, -6, 15), 12.3),
+        ('Glass awning', strip(2.25, 3, -5, 15), 7.5),
+    ]:
+        outer = u[band & (surface > threshold)]
+        edge = f'{outer.max():.2f} m' if outer.size else 'unknown'
+        print(f'{name}: {outer.size}/{band.sum()} cells above {threshold} mPD, outermost u={edge}')
 
     print('Median mPD             DTM   DSM  kept DSM count linear')
     # One-metre neighbourhoods at the mapped landing endpoints, independent

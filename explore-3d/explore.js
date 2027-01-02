@@ -22,7 +22,7 @@ import {
   prepareCorridor,
   cameraPose as authoredPose,
   renderExplore,
-} from './scene/walkthrough.js?station=13';
+} from './scene/walkthrough.js?station=14';
 import { addConnectionsSteps, hillsideWalks, indexLandings, journeySurface } from './campus-links.js';
 import { createSurfaces } from './campus-surfaces.js?bridges=3';
 import { belowChungChiBank } from './landmarks/chung-chi-stream.js';
@@ -49,7 +49,7 @@ import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=31';
 import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=52';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
-import { createCampusRailway } from './campus-railway.js?station=8';
+import { createCampusRailway } from './campus-railway.js?station=9';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
 import {
   createHarbourCuhkExteriors,
@@ -75,7 +75,7 @@ import { batchStaticGroup, batchStaticRootsSteps } from './static-batch.js';
 import { addFleetDetail } from './campus-motion.js?station=6';
 import { createPlaceCard } from './place-card.js';
 import { pickPath, nearestPath } from './map-walk.js?walk=3';
-import { buildPassages } from './bridge-passages.js?indoor=11';
+import { buildPassages } from './bridge-passages.js?indoor=13';
 import { createWalkWalls } from './walk-walls.js?bridges=1';
 import { placeId, walkingStart } from './building-planner.js';
 import { buildings, buildingName, bindBuildingSearch } from './building-directory.js';
@@ -938,6 +938,9 @@ const walkEye = (x,z) => {
     // The west entrances, the unpaid passage and the northern platform
     // share the campus scale with the surveyed Exit B hall and steps.
     Math.max(Math.abs(x+19)-7,Math.abs(z+11)-11),
+    // The tunnel turns south through a low lintel between the shops.
+    // Cover the gap between the A-side plaza and the lower B forecourt.
+    Math.max(Math.abs(x+25)-18,Math.abs(z+27)-7),
     Math.max(piazzaX-x-15, x-piazzaX-49, piazzaZ-z-29, 2*(z-piazzaZ-12)),
     Math.max(Math.abs(x-1)-24, -140-z, z+66),
     Math.max(Math.abs(x+19)-17, -90-z, z+45),
@@ -3728,7 +3731,6 @@ async function boot() {
     runtime.route.getObjectByName('University Station'));
   // Index the B turn after path fitting so the generic pavement builder
   // cannot stack another kerb over the level transfer.
-  surfaces.add(runtime.route.userData.passageLanding, 'station');
   for (const face of runtime.route.userData.exitB) surfaces.add(face,'station');
   const moving = new Set(runtime.route.userData.interchange.vehicles);
   placeStationLayers(THREE, [campusRoot, campusRoads, runtime.route, landmarkRoot, harbourRoot,
