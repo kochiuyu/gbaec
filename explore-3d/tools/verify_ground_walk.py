@@ -298,6 +298,26 @@ def verify_ground_walk(page, press, mobile):
             if (Math.abs(12+surfaces.height(x,z)/.55-h)>.025)
               throw Error('InnoPort parking edge or entrance path '+[e,s]);
           }
+          // Station Piazza to the open end of the lookout, then along
+          // the ramp past both folds in the wall above the parked cars.
+          follow(project([[550.9,2382.8],[505,2383.9],[505,2390.4],
+            [511,2390.3],[526,2389.6],[540.8,2388.96],[542.45,2389]]),.105);
+          follow(project([[517,2373.3],[517.9,2378.9],[518.1,2383.6]]),.095);
+          // The stone characters stand outside the mesh. Walk around
+          // the plinth and through the small south gate to the red apron.
+          follow(project([[510.6,2355.4],[509.5,2350],[513,2349],
+            [534,2344],[534,2340],[523,2325],[516,2324],[516,2310]]),.08);
+          for (const [e,s,h] of [[506.5,2390,5.94],[519,2390,7],[531,2389,7.8],
+            [541,2389,7.86],[509.1,2347.92,5.12],[516,2310,5.26]]) {
+            const [x,z]=surveyToScene(e,s);
+            if (Math.abs(12+surfaces.height(x,z)/.55-h)>.055 || Math.abs(walkEye(x,z)/.55-1.62)>.015)
+              throw Error('Lookout or stadium elevation '+[e,s,12+surfaces.height(x,z)/.55]);
+          }
+          for (const [e,s] of [[543,2389],[531,2387.78],[520,2393.84],[509.1,2342.86],[533,2341.4]]) {
+            const [x,z]=surveyToScene(e,s), floor=surfaces.height(x,z);
+            if (!nearWall(x,z,floor,floor+walkEye(x,z))) throw Error('Missing fence '+[e,s]);
+          }
+          if (!solidWall(509.1,2347.92,.22)) throw Error('Missing sculpture plinth');
           // Campus-side station, surveyed coordinates and local metres at A.
           // Use the actual curved deck to walk all the way between C and D.
           {

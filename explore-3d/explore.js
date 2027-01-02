@@ -28,6 +28,7 @@ import { createSurfaces } from './campus-surfaces.js?bridges=3';
 import { belowChungChiBank } from './landmarks/chung-chi-stream.js';
 import { buildCampus, clearHaddonCaveSceneIntrusions, campusExtent, surveyToScene, sceneToSurvey } from './campus.js';
 import { addStopCanopies } from './landmarks/stop-canopies.js';
+import { LINGNAN_SIGNATURE } from './landmarks/lingnan-statue.js';
 import { createLowerCampusLandmarks } from './landmarks/lower-campus.js';
 import { createCentralUpperLandmarks } from './landmarks/central-upper.js';
 import { buildClinic } from './landmarks/clinic.js';
@@ -46,7 +47,7 @@ import { createShawWestLandmarks, gradeShawHallForecourt } from './landmarks/sha
 import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
-import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=32';
+import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=33';
 import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=53';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=9';
@@ -349,6 +350,12 @@ function surveyPose([east,south], height, [toEast,toSouth], lookHeight, fov) {
   const [x,z]=surveyToScene(east,south), [u,v]=surveyToScene(toEast,toSouth);
   return {pos:[x,(height-12)*.55,z],look:[u,(lookHeight-12)*.55,v],fov,onDeck:true};
 }
+// These survey controls straddle the edge of the station datum. Supply
+// local camera points so jumpTo can place them with the other route views.
+function stationSurveyPose(from,h,to,y,fov) {
+  const local=(p,level)=>level+stationDrop(...surveyToScene(...p))/.55;
+  return surveyPose(from,local(from,h),to,local(to,y),fov);
+}
 const CAMPUS_WAYPOINTS = [
   {
     id: 'cuhk-overview',
@@ -458,6 +465,24 @@ const CAMPUS_WAYPOINTS = [
     scene: 'route', t: .7, campus: true,
     orbit: surveyPose([509,2405],48,[544,2356],12.2,49),
     walk: surveyPose([538.5,2356.75],13.85,[551.5,2357.5],13.1,67),
+  },
+  {
+    id: 'station-outlook',
+    kicker: 'University Station',
+    title: 'Station Piazza lookout',
+    help: 'The lookout rises from the west end of Station Piazza. Follow the ramp down to the shuttle stops.',
+    scene: 'route', t: .7, campus: true,
+    orbit: stationSurveyPose([546,2410],29,[525,2386],7,47),
+    walk: stationSurveyPose([540.8,2388.96],9.47,[517.5,2390.36],7.97,72),
+  },
+  {
+    id: 'lingnan',
+    kicker: 'Chung Chi College',
+    title: 'Lingnan Stadium',
+    help: 'Ground view faces the stone characters 崇基. The entrance to the courts is to the right along Station Road.',
+    scene: 'route', t: .7, campus: true,
+    orbit: stationSurveyPose([519,2364],15.7,[508,2340],5.7,52),
+    walk: stationSurveyPose([510.6,2355.4],6.95,[509.1,2347.92],6.38,66),
   },
   {
     id: 'innoport',
@@ -938,6 +963,7 @@ const [courtX,courtZ] = surveyToScene(469,2041);
 const [piazzaX,piazzaZ] = surveyToScene(532,2358);
 const [portX,portZ] = surveyToScene(523,2418);
 const [yingX,yingZ] = surveyToScene(641,2085);
+const [lingnanX,lingnanZ] = surveyToScene(505,2250);
 const [lakeX,lakeZ] = surveyToScene(514,2178);
 const [villageX,villageZ] = surveyToScene(548,1676);
 const [teachingX,teachingZ] = surveyToScene(299,2223);
@@ -957,6 +983,7 @@ const walkEye = (x,z) => {
     Math.max(Math.abs(x-1)-24, -140-z, z+66),
     Math.max(Math.abs(x+19)-17, -90-z, z+45),
     Math.max(Math.abs(x-yingX)-31,Math.abs(z-yingZ)-31),
+    Math.max(Math.abs(x-lingnanX)-32,Math.abs(z-lingnanZ)-67),
     // The lake footways, bridge rails and pavilion share the survey scale.
     Math.max(lakeX-x-68,x-lakeX-56,Math.abs(z-lakeZ)-62),
     // Keep a 1.62 m eye through the trees all the way to Grace Tien Hall.
@@ -1602,7 +1629,8 @@ function campusJumpId(id) {
     arch: 'chungchi',
     crooked: 'chungchi',
     chapel: 'chapel',
-    stadium: 'sports',
+    stadium: 'lingnan',
+    lingnan: 'lingnan',
     'haddon-cave': 'sports',
     mall: 'mall',
     library: 'mall',
@@ -1635,6 +1663,7 @@ function campusJumpId(id) {
     'university-station': 'university-station',
     'exit-d': 'exit-d',
     'station-piazza': 'station-piazza',
+    'station-outlook': 'station-outlook',
     innoport: 'innoport',
     'ying-lin': 'ying-lin',
     'hui-yeung-shing': 'hui-yeung-shing',
@@ -2428,6 +2457,10 @@ function jumpTo(id, { instant = false } = {}) {
       pose.portrait = surveyPose([605,2193],36,[636,2222],12,59);
     } else if (wp.id === 'station-piazza') {
       pose.portrait = surveyPose([494,2417],62,[541,2355],12.2,57);
+    } else if (wp.id === 'station-outlook') {
+      pose.portrait = stationSurveyPose([557,2406],34,[524,2386],7,64);
+    } else if (wp.id === 'lingnan') {
+      pose.portrait = stationSurveyPose([515,2366],16,[509,2341],5.7,62);
     } else if (wp.id === 'innoport') {
       pose.fitWidth = 51;
       pose.portrait = surveyPose([615,2462],85,[514,2427],20,59);
@@ -3487,7 +3520,7 @@ async function boot() {
   const buildingWall = makeBuildingClearance([
     ...campusRoot.userData.solidFootprints,
     ...campusRoads.userData.parkingColumns,
-    UNITED_CASCADE, ...RED_BRIDGE_WALLS,
+    LINGNAN_SIGNATURE, UNITED_CASCADE, ...RED_BRIDGE_WALLS,
     ...pierFootprints,
     YIA_WEST_BASE, ARCHITECTURE_BASE, HYATT_BASE,
     ...extraClearance.filter(item => item.blocksWalks),
@@ -3755,6 +3788,14 @@ async function boot() {
   placeStationLayers(THREE, [campusRoot, campusRoads, runtime.route, landmarkRoot, harbourRoot,
     highwayRoot, cycleTrackRoot, coastlineRoot], moving);
   surfaces.setDatum(stationDrop);
+  // The surveyed stadium is exempt from the station warp. Index these
+  // surfaces in their final frame so a walker stands on the court paint.
+  const stadium=lower.getObjectByName('lingnan-stadium');
+  for (const mesh of stadium.children) {
+    if (mesh.name==='lingnan-track' || mesh.name.startsWith('lingnan-surface-')) {
+      surfaces.add(mesh.geometry.clone().applyMatrix4(mesh.matrixWorld),'terrace');
+    }
+  }
   indexLandings(campusRailway.footbridge, surfaces);
   indexLandings(campusRailway.stationAccess, surfaces);
   runtime.route.userData.interchange.setRoadHeight((x,z) => {

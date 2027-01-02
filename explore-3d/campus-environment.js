@@ -2449,6 +2449,8 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
     // Keep the excavation, the reception and both parking aisles clear.
     // The pre-demolition crowns include the roof of Staff Quarters E.
     if (!site && east>456 && east<552 && south>2374 && south<2481) return;
+    // The sculpture and the view from the verge are between two crowns.
+    if (!site && east>496 && east<522 && south>2338 && south<2357) return;
     // Leave the station forecourt and the return ramp clear of infill.
     if (east>=621 && east<=640 && south>=2215 && south<=2233) return;
     // Surveyed grove, queue and stair clearances at Ying Lin Tang.
@@ -2566,7 +2568,9 @@ function addForestCanopy(group, data, sampler, flatten, onRoad, clearBank, woodl
   const yardTrees = [
     [480,2381,4.6,10], [487,2384,4,9], [494,2382,3.3,6],
     [510,2409,3.3,9], [513,2413,3,10], [522,2426,3.6,8],
-    [512,2396,2.5,6], [524,2391,3.1,7], [539,2389,2.9,6],
+    [502,2344.5,3.95,10,.9], [516.7,2344,3.7,9.7,.9],
+    [507,2379.5,3.8,8,1], [531,2374,3.8,9,1], [539.5,2372.6,4.2,10,1],
+    [509.4,2396.95,3.2,7,1],
     [548,2417,2.5,5], [548,2425,2.6,6], [548,2432,2.2,5],
     [489,2439,4.4,7], [496,2444,3.8,7], [502,2445,3.4,6],
     [534,2466,2.5,6],
