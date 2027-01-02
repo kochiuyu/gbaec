@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Estimate Exit B awning supports and slope from two unscaled Commons JPEGs.
+"""Estimate Exit B awning supports and slope from two original Commons JPEGs.
 
 python tools/measure_exit_b_awning.py University_Station_Exit_B_2025_04_part1.jpg \
     University_Station_2021_04_part6.jpg
@@ -9,7 +9,8 @@ https://commons.wikimedia.org/wiki/File:University_Station_2021_04_part6.jpg
 
 Requires NumPy and Pillow. See data/university-station.md for the survey axes.
 Both phones report 14 mm equivalent. Intrinsics, roll and the partially hidden
-jamb feet are approximate. The brackets and tube obscure the exact pane edge.
+jamb feet are approximate. The rim check also uses stored pixel
+marks from three additional views, so no further downloads are needed.
 """
 import argparse
 from itertools import product
@@ -91,6 +92,84 @@ def measure(vps, edges, focal=(1630, 1630), roll=(0, 0), feet=FEET, pairs=PAIRS)
     return result, points, gaps, grades
 
 
+# Four views of the front rim. First the April 2025 close-up, then
+# https://commons.wikimedia.org/wiki/File:University_Station_2020_06_part6.jpg
+# https://commons.wikimedia.org/wiki/File:HK_MTR_University_Station_2010.jpg
+# https://commons.wikimedia.org/wiki/File:University_Station_exterior_2025_04_part1.jpg
+# Original-image centre x, y and estimated focal length (pixels). The Canon
+# photos use 15 mm on a 22.3 mm sensor and 6.1 mm on ~7.6 mm respectively.
+RIM_CAMERAS = np.array([(2016, 1512, 1630), (3000, 2000, 4036),
+                        (1136, 852, 1824), (2016, 1512, 1630)])
+# Four tube centres north to south, then the two green pane corners in
+# that same order. The north corner blends into the fascia in some views.
+RIM_MARKS = np.array([
+    [*PAIRS[:2, 0], *SOUTH, (3384, 718), (550, 1210)],
+    [(5267, 2593), (5100, 2577), (4890, 2551), (4604, 2519), (5226, 2564), (4531, 2477)],
+    [(1504, 810), (1311, 791), (1032, 762), (605, 721), (1485, 793), (565, 691)],
+    [(3665, 1394), (3352, 1387), (2981, 1376), (2533, 1364), (3628, 1376), (2489, 1344)],
+])
+
+
+def rim_offsets(stations, marks=RIM_MARKS, zoom=(1,)*4, roll=(0,)*4, omit=None):
+    """Triangulate each corner relative to its end tube centre in metres."""
+    v = stations - np.mean(stations)
+    systems = [[], []]
+    for i, (cx, cy, focal) in enumerate(RIM_CAMERAS):
+        if i == omit:
+            continue
+        xy = (marks[i] - [cx, cy]) / (focal * zoom[i])
+        # A pixel gives two equations X - xZ = Y - yZ = 0 in camera space.
+        rays = np.zeros((6, 2, 3))
+        rays[:, :, :2] = np.eye(2)
+        rays[:, :, 2] = -xy
+        # Project the straight tube O + vD. First fix O_z = 1 to remove
+        # scale ambiguity, then recover metres by enforcing |D| = 1.
+        fit = np.concatenate((rays[:4], v[:, None, None] * rays[:4]), axis=2).reshape(-1, 6)
+        params = np.linalg.lstsq(np.delete(fit, 2, axis=1), -fit[:, 2], rcond=None)[0]
+        origin, along = np.insert(params, 2, 1.).reshape(2, 3) / np.linalg.norm(params[2:])
+        up = np.array([roll[i], -1, (along[1] - roll[i]*along[0])/along[2]])
+        up /= np.linalg.norm(up)
+        basis = np.column_stack((np.cross(up, along), along, up))
+        # Keep the measured centre pixel at each end to avoid propagating
+        # a line-fit residual into the short tube-to-corner offset.
+        for end, j in enumerate((0, 3)):
+            tube = np.r_[xy[j], 1] * (origin[2] + v[j]*along[2])
+            ray = rays[4 + end]
+            systems[end].append((ray @ basis, -ray @ tube))
+
+    offsets = []
+    for equations in systems:
+        a, b = (np.concatenate(columns) for columns in zip(*equations))
+        offsets.append(np.linalg.lstsq(a, b, rcond=None)[0])
+    return np.array(offsets)
+
+
+def shifted(marks, amount=8):
+    for index in np.ndindex(marks.shape):
+        for offset in (-amount, amount):
+            moved = marks.copy()
+            moved[index] += offset
+            yield moved
+
+
+def check_rim(tube_u, stations):
+    print('\nRim corners relative to end tube centres (m). Negative du is inboard.')
+    print('                 du      dv      dh    rim u')
+    for name, (du, dv, dh) in zip(('North', 'South'), rim_offsets(stations)):
+        print(f'{name:12} {du:7.2f} {dv:7.2f} {dh:7.2f} {tube_u+du:7.2f}')
+    print('Rim du sensitivity (m) with tube stations fixed. Absolute u also inherits tube error.')
+    print('                     north min/max   south min/max')
+
+    def ranges(label, trials):
+        du = np.array([offsets[:, 0] for offsets in trials])
+        print(f'{label:20}', *(f'{x:7.2f}' for x in np.stack((du.min(0), du.max(0)), axis=1).flat))
+
+    ranges('Omit one camera', (rim_offsets(stations, omit=i) for i in range(4)))
+    ranges('f ±5%', (rim_offsets(stations, zoom=z) for z in product((.95, 1.05), repeat=4)))
+    ranges('Roll ±0.02 rad', (rim_offsets(stations, roll=r) for r in product((-.02, .02), repeat=4)))
+    ranges('One mark ±5 px', (rim_offsets(stations, marks=m) for m in shifted(RIM_MARKS, 5)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('april2025')
@@ -116,8 +195,8 @@ def main():
         print(f'{name:10}', *(f'{v:7.2f}' for v in xyz), f'{gap:12.2f}')
     print('Outward grades (%) in photo order', np.round(grades, 2))
 
-    print(f'Mean tube and pin offsets from u = 2.85 m: {result[0]-2.85:+.2f}, {result[1]-2.85:+.2f} m')
-    print('The pane edge itself is obscured. Positive offsets point outwards.')
+    print(f'Mean tube and pin offsets from u = 2.60 m: {result[0]-2.60:+.2f}, {result[1]-2.60:+.2f} m')
+    print('Positive offsets point outwards. The pane edge is checked separately below.')
     print('\nSensitivity, one factor at a time. Each column gives its own extrema.')
     print('                     tube u   pin u  grade %     v1      v2      v3      v4')
 
@@ -139,15 +218,18 @@ def main():
 
     # Move one hand-picked coordinate at a time. The numerical spread
     # does not include lens distortion or systematic landmark errors.
-    def shifted(marks):
-        for index in np.ndindex(marks.shape):
-            for offset in (-8, 8):
-                moved = marks.copy()
-                moved[index] += offset
-                yield moved
-
     bounds('One foot ±8 px', (measure(vps, edges, feet=p) for p in shifted(FEET)))
     bounds('One mark ±8 px', (measure(vps, edges, pairs=p) for p in shifted(PAIRS)))
+    check_rim(result[0], result[3:])
+    # Vary the original perspective calibration, including its effect on
+    # the truss spacing used for the four-view scale.
+    rim_u = []
+    for a, b in product((-150, 150), repeat=2):
+        trial = measure(vps + [[a, 0], [b, 0]], edges)[0]
+        rim_u.append(trial[0] + rim_offsets(trial[3:])[:, 0])
+    print('Rim u with VP x ±150 px and refitted tube stations (m)')
+    for name, values in zip(('North', 'South'), np.array(rim_u).T):
+        print(f'{name:12} {values.min():7.2f} {values.max():7.2f}')
 
 
 if __name__ == '__main__':
