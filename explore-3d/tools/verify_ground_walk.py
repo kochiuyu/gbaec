@@ -124,9 +124,9 @@ def verify_ground_walk(page, press, mobile):
             const level = (x,z) => 12+surfaces.height(x,z,-2)/.55;
             for (const [e,s,h] of [
               [608.18,2402.72,5.402], [607.28,2406.36,5.35],
-              [605.92,2406.05,5.50], [603.13,2416.55,5.30], [600.44,2427.09,5.30],
-              [601.74,2431.06,5.30], [602.59,2434.39,5.64], [606.68,2417.43,5.64],
-              [605.02,2417.03,5.30], [601.40,2416.22,5.50], [598.19,2415.47,5.50],
+              [605.92,2406.05,5.50], [603.13,2416.55,5.12], [600.44,2427.09,5.12],
+              [601.74,2431.06,5.12], [602.59,2434.39,5.66], [606.68,2417.43,5.62],
+              [605.02,2417.03,5.12], [601.40,2416.22,5.29], [598.19,2415.47,5.50],
             ]) {
               const [x,z]=surveyToScene(e,s), y=level(x,z);
               if (!(Math.abs(y-h)<.025) || Math.abs(walkEye(x,z)/.55-1.62)>.01)
@@ -135,32 +135,50 @@ def verify_ground_walk(page, press, mobile):
             // Both sides of each divider. Count on the actual foot surfaces.
             for (const [v,count] of [[-13.5,2],[-11,2],[-3.5,3],[0,3],[3.24,3],
                                      [7.8,4],[9.9,4],[12.8,4],[14.4,4]]) {
-              let rises=0, y=level(...b(1.86,v));
+              const foot=level(...b(1.86,v));
+              let rises=0, y=foot;
               for(let i=1;i<=40;i++) {
                 const next=level(...b(1.86+.05*i,v));
-                if (next-y>.05) rises++;
-                if (next<y-.01 || next-y>(count===2 ? .15 : .13))
+                if (next-y>.05) {
+                  rises++;
+                  const rise=count===4 ? .55/4 : count===3 ? .50/3 : .13;
+                  if (Math.abs(next-y-rise)>(count===2 ? .035 : .006))
+                    throw Error('Exit B step height '+[v,i,next-y,rise]);
+                }
+                if (next<y-.01 || next-y>.175)
                   throw Error('Uneven B flight '+[v,i,y,next]);
                 y=next;
               }
               if(rises!==count) throw Error('Exit B risers '+[v,rises]);
+              if (count>2 && Math.abs(y-foot-(count===4 ? .547 : .504))>.015)
+                throw Error('Exit B landing difference '+[v,foot,y]);
               // Approach the two southern lanes from beside the ramp,
               // passing the end of its handrail before heading south.
-              const start=v>11.4 ? [b(.54,10.9),b(1.74,11.05),b(1.74,v)] : [b(1,v)];
-              follow([...start,b(4.32,v)],count===2 ? .09 : .075);
+              const start=v>11.4 ? [b(.54,10.4),b(1.74,10.5),b(1.74,v)] : [b(1,v)];
+              follow([...start,b(4.32,v)],count===3 ? .097 : .085);
             }
             for (const v of [0,-2.65,3.24,6.22]) {
               const approach=v===6.22 ? 7.8 : v;
-              follow([b(4.4,approach),b(1.9,approach),b(0,v),b(-1.76,v),b(-7,v)],.075);
+              follow([b(4.4,approach),b(1.9,approach),b(0,v),b(-1.76,v),b(-7,v)],v===6.22 ? .085 : .097);
             }
-            follow([b(.92,-15.8),b(.21,-10.86),b(0,0),b(.54,10.4),b(.54,16),
-              b(.54,17.5),b(4.8,17.5)],.023);
-            follow([b(0,0),b(.45,10.8),b(1.74,11.05),b(1.74,14.32),
-              b(2.1,14.42),b(3.71,17.46)],.065);
+            follow([b(.92,-15.8),b(.21,-10.86),b(0,0),b(.54,10.4),b(.54,18.08),
+              b(.54,18.87),b(4.8,18.87)],.023);
+            // Follow the continuous slope beside the full booth, including
+            // the old upper landing that used to interrupt it at 16 m.
+            for (const u of [.12,.58,1.06]) {
+              for (let i=0;i<=36;i++) {
+                const h=level(...b(u,11.24+6.84*i/36));
+                if (!(Math.abs(h-5.12-.55*i/36)<.005))
+                  throw Error('B ramp profile '+[u,i,h]);
+              }
+            }
+            follow([b(1.78,14.32),b(1.78,17.46),b(3.71,17.46)],.085);
+            follow([b(0,0),b(.45,10.4),b(1.74,10.5),b(1.74,14.32),
+              b(2.1,14.42),b(3.71,17.46)],.085);
             // The gaps between posts are not shortcuts through a handrail.
             for (const [u,v] of [[-5.05,.55],[2.29,5.4],[-.3,13],[2.05,-15.1],
               [2.26,-12.65],[2.8,1.75],[2.8,8.9],[2.8,11.55],[2.8,14.04],
-              [-.21,13.5],[1.37,13.5]]) {
+              [-.20,13.5],[1.36,13.5],[1.36,17.95]]) {
               const [x,z]=b(u,v), y=surfaces.height(x,z,-2);
               if(!nearWall(x,z,y,y+walkEye(x,z))) throw Error('Exit B fixture '+[u,v]);
               if (mapRuntime.route.userData.blocksExitBRail(x,z,-.50))

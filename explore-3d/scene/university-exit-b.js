@@ -17,8 +17,7 @@ export function onExitBFloor(x,z) {
 
 // The old east-side railway apron and the station shell both cross the
 // lower hall. Cut before building the walk index or static batches.
-export function recessExitB(mesh,top) {
-  const lo=-9.2, hi=5.9, a=-16.8, b=19.35;
+export function recessExitB(mesh,top,[lo,hi,a,b]=[-9.2,5.9,-16.8,19.35]) {
   const planes = [p=>outward(p[0],p[2])-lo, p=>hi-outward(p[0],p[2]),
     p=>south(p[0],p[2])-a, p=>b-south(p[0],p[2]), p=>top-p[1]];
   mesh.updateWorldMatrix(true,true);
@@ -58,7 +57,7 @@ function pavingTexture(warning) {
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;
   texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
-  texture.repeat.setScalar(1/(warning ? .4 : .8));
+  texture.repeat.setScalar(1/(warning ? .3 : .8));
   texture.anisotropy=4;
   return texture;
 }
@@ -131,8 +130,8 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
   };
   // Round the bends on the photographed stainless returns. Dimensions
   // are fitted to post proportions, see data/university-station.md.
-  const gripRadius=.025, gripHeight=.90;
-  function grip(points,name) {
+  const gripRadius=.024, gripHeight=.85;
+  function grip(points,name,radius=gripRadius) {
     const path=new THREE.CurvePath();
     let prev=V(...points[0]);
     for (let i=1;i<points.length-1;i++) {
@@ -144,7 +143,7 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
       prev=b;
     }
     path.add(new THREE.LineCurve3(prev,V(...points.at(-1))));
-    const tube=new THREE.TubeGeometry(path,Math.ceil(path.getLength()/.035),gripRadius,8,false);
+    const tube=new THREE.TubeGeometry(path,Math.ceil(path.getLength()/.035),radius,8,false);
     part(tube,steel).name=name;
   }
   const footplate=new THREE.CylinderGeometry(.069,.069,.015,12);
@@ -156,43 +155,49 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
   function stairRail(z,first,last,bottom,top,n) {
     const short=n===2;
     const a=first-(short ? .13 : .17), b=last+(short ? .36 : .56);
-    const y=bottom+gripHeight, h=top+gripHeight;
+    // Follow the line through the nosings. The low post sits on the
+    // first tread and the high post sits on the upper landing.
+    const h=top+gripHeight;
+    const pitch=(top-bottom)*(n-1)/n/(last-first);
+    const y=h-pitch*(last-a);
     const hook=short ? .09 : .14;
-    grip([[a+hook,y-.25,z],[a,y-.25,z],[a,y,z],[last,h,z],
-      [b,h,z],[b,h-.25,z],[b-hook,h-.25,z]],'exit-b-stair-grip');
+    grip([[a+hook,y-.24,z],[a,y-.24,z],[a,y,z],[last,h,z],
+      [b,h,z],[b,h-.24,z],[b-hook,h-.24,z]],'exit-b-stair-grip');
     const lower=first+.10;
     post(lower,z,bottom+(top-bottom)/n,y+(h-y)*(lower-a)/(last-a));
     post(last+(short ? .08 : .275),z,top,h);
     guard(a,z,b,z);
   }
-  // 150039758 runs at 5.30 mPD. The indoor network gives a nominal
-  // 5.50 at the gates. Allow 5 mm above the original plaza foundation.
-  const low=.005, gate=.20, high=.34;
-  const sill=x=>low+(gate-low)*(-x/1.76);
-  // The shop threshold is higher than the strip by the steps. Keep the
-  // two independent controls at the door (150039999) and kerb (150008728).
-  const shop=z=>z< -10.86 ? gate+.055*Math.max(0,-14.64-z) : low+(gate-low)*(-z/10.86);
-  const kerb=z=>z< -10.86 ? .05+(-10.86-z)*.052/3.78 : low+(.05-low)*(-z/10.86);
+  // Local zero is 5.30 mPD on link 150039758. Its diagonal continuation
+  // gives 34 cm, but the exposed CEDD strips across the stair faces give
+  // 50 and 55 cm. Keep the gate and shop levels and grade the approaches.
+  const low=-.18, gate=.20, main=.32, high=.37, apron=.34;
+  const sill=x=>low+(gate-low)*(-x/4);
+  const blend=z=>Math.max(0,(-5.7-z)/5.16);
+  const shop=z=>z< -10.86 ? gate+.055*Math.max(0,-14.64-z) : low+(gate-low)*blend(z);
+  const kerb=z=>z< -10.86 ? .05+(-10.86-z)*.052/3.78
+    : low+(.05-low)*blend(z);
   const north=(x,z)=>shop(z)+(kerb(z)-shop(z))*Math.min(1,Math.max(0,(x-.62)/.99));
-  const upper=(_,z)=>.32+.02*(z+16.8)/11.1;
-  panel(-9.3,-1.76,-9.25,18.2,gate,floor);
-  panel(-1.76,0,0,10.78,sill,floor);
-  panel(0,2.25,0,10.78,low,brick);
-  panel(-1.76,0,-9.25,0,(x,z)=>Math.max(sill(x),north(x,z)),floor);
-  const shopRows=[-16.8,-14.64,-10.86,-9.1,-5.7,0];
-  const cross=[0,.62,1.2,1.61,2.0];
+  panel(-9.3,-4,-9.25,11.25,gate,floor);
+  const rampSide=1.42, foot=11.24, head=18.08, length=head-foot;
+  panel(-4,0,0,foot,sill,floor);
+  panel(0,2.25,0,foot,low,brick);
+  const shopRows=[-16.8,-14.64,-10.86,-9.25,-9.1,-5.7,0];
+  const cross=[0,.62,1.2,1.61,2];
   for(let i=1;i<shopRows.length;i++) {
     const z=shopRows[i-1], v=shopRows[i];
+    if (z>=-9.25) panel(-4,0,z,v,(x,b)=>shop(b)+(gate-shop(b))*(-x/4),floor);
+    else panel(-.3,0,z,v,(_,b)=>shop(b),floor);
     for(let j=1;j<cross.length;j++) panel(cross[j-1],cross[j],z,v,north,brick);
+    if(z>=-9.1) panel(2,2.25,z,v,north,brick);
   }
-  panel(2,2.25,-9.1,0,north,brick);
   // A double guard turns across the end of two steps by the shops.
   // Leave a clear upper transfer past both landings.
-  panel(2,edge,-16.8,-14.64,upper,stone);
-  panel(2.70,edge,-14.64,-9.1,upper,stone);
-  panel(2.25,edge,-9.1,-5.7,upper,stone);
-  const mid=(_,z)=>(upper(0,z)+kerb(z))/2;
-  for(const [x,level] of [[2,mid],[2.35,upper]]) {
+  panel(2,edge,-16.8,-14.64,main,stone);
+  panel(2.70,edge,-14.64,-9.1,main,stone);
+  panel(2.25,edge,-9.1,-5.7,main,stone);
+  const mid=(_,z)=>(main+kerb(z))/2;
+  for(const [x,level] of [[2,mid],[2.35,()=>main]]) {
     for (const [z,v] of [[-14.64,-10.86],[-10.86,-9.1]]) {
       const y=level(0,z), h=level(0,v);
       box(x+.175,(h+y)/4-.025,(z+v)/2,.35,(h+y)/2+.05,v-z,stone)
@@ -201,85 +206,115 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
       panel(x,x+.035,z,v,(_,s)=>level(0,s)+.006,yellow,false);
     }
   }
-  stairRail(-12.65,2,2.35,kerb(-12.65),upper(0,-12.65),2);
-  box(2.05,.2,-15.72,.10,.29,2.16,stone);
+  stairRail(-12.65,2,2.35,kerb(-12.65),main,2);
+  box(2.05,.2,-15.72,.10,.24,2.16,stone);
   for (const [x,z] of [[2.05,-16.73],[2.05,-15.69],[2.05,-14.69],[2.67,-14.69]])
-    post(x,z,.34,1.23);
-  grip([[2.05,1.23,-16.73],[2.05,1.23,-14.69],[2.67,1.23,-14.69],
+    post(x,z,main,main+gripHeight);
+  const shopRail=main+gripHeight;
+  grip([[2.05,shopRail,-16.73],[2.05,shopRail,-14.69],[2.67,shopRail,-14.69],
     [2.67,.79,-14.69],[2.05,.79,-14.69],[2.05,.79,-16.73]],'exit-b-shop-guard');
   guard(2.05,-16.73,2.05,-14.69);
   guard(2.05,-14.69,2.67,-14.69);
-  panel(2.80,2.98,-16.78,-9.1,(x,z)=>upper(x,z)+.004,graphite,false);
-  for(let z=-16.73;z< -9.1;z+=.11) box(2.89,upper(0,z)+.008,z,.18,.007,.018,steel);
-  panel(3.5,edge,-5.7,16,high,stone);
-  panel(-.26,edge,16,19.35,high,stone);
-  panel(-.26,5.88,19.35,21.5,high,stone);
-  panel(-.26,2.25,10.78,11.72,low,brick);
-  const rampSide=1.42;
-  panel(rampSide,2.25,11.72,14.6,low,brick);
-  const ramp=(_,z)=>low+(high-low)*(z-11.72)/4.28;
-  panel(-.26,rampSide,11.72,16,ramp,stone);
-  for (let z=11.8;z<16;z+=.18)
-    panel(-.18,rampSide-.08,z,z+.066,(x,b)=>ramp(x,b)+.005,white,false);
-  for (const x of [-.21,rampSide-.05]) {
-    const pitch=Math.atan2(high-low,4.28);
-    box(x,(low+high)/2+.028,13.86,.10,.10,4.29,graphite).rotation.x=-pitch;
-    for(let i=0;i<=6;i++) {
-      const z=11.72+4.28*i/6;
-      const y=ramp(x,z);
-      box(x,y+.45,z,.048,.9,.048,steel);
-    }
-    const h=gripHeight, k=h-.29;
-    grip([[x,low+k,11.72],[x,low+k,11.43],[x,low+h,11.43],[x,low+h,11.72],
-      [x,high+h,16],[x,high+h,16.3],[x,high+k,16.3],[x,high+k,16],
-      [x,low+k,11.72]],'exit-b-ramp-grip');
-    guard(x,11.43,x,16.30);
+  panel(2.80,2.98,-16.78,-9.1,main+.004,graphite,false);
+  for(let z=-16.73;z< -9.1;z+=.11) box(2.89,main+.008,z,.18,.007,.018,steel);
+  // Tie each upper landing to the existing apron at 5.64 mPD.
+  const outer=(x,z)=> {
+    const landing=main+(high-main)*Math.max(0,Math.min(1,(z-3.8)/3.2));
+    return landing+(apron-landing)*Math.max(0,Math.min(1,(x-3.5)/(edge-3.5)));
+  };
+  for (const [z,v] of [[-5.7,3.8],[3.8,7],[7,19.35]]) {
+    panel(3.5,edge,z,v,outer,stone);
+    panel(3.98,4.17,z,v,(x,t)=>outer(x,t)+.004,graphite,false);
   }
-  panel(-.24,rampSide,11.52,11.72,low+.004,graphite,false);
-  for(let x=-.21;x<rampSide;x+=.058) box(x,low+.008,11.62,.018,.006,.18,steel);
+  for(let z=-5.6;z<19.35;z+=.135)
+    box(4.075,outer(4.075,z)+.009,z,.18,.009,.021,steel);
+  panel(-.26,5.88,19.35,21.5,apron,stone);
+
+  // The sloping part runs alongside the 6.84 m service centre frontage.
+  // Move the turn beyond the rail returns. The stair's short return
+  // beside the ramp has its own upper landing.
+  const ramp=(_,z)=>low+(high-low)*(z-foot)/length;
+
+  panel(rampSide,2.25,foot,14.6,low,brick);
+  panel(rampSide,3.5,16,19.35,high,stone);
+  panel(-.26,rampSide,head,19.35,high,stone);
+  panel(-.26,rampSide,foot,head,ramp,stone);
+  // The exposed cheek faces the narrow walk beside the turning steps.
+  const cheek=new THREE.BufferGeometry();
+  cheek.setAttribute('position',new THREE.Float32BufferAttribute([
+    rampSide,low-.04,foot, rampSide,low,foot,
+    rampSide,high,head, rampSide,low-.04,head,
+  ],3));
+  cheek.setIndex([0,1,2,0,2,3]);
+  cheek.computeVertexNormals();
+  part(cheek,stone,0,0,0);
+  for (let z=foot+.05;z<head-.12;z+=.15)
+    panel(-.16,rampSide-.10,z,z+.024,(x,b)=>ramp(x,b)+.005,graphite,false);
+  for (const side of [-1,1]) {
+    const x=side<0 ? -.21 : rampSide-.05;
+    const pitch=Math.atan2(high-low,length);
+    box(x,(low+high)/2+.049,(foot+head)/2,.10,.10,Math.hypot(length,high-low),graphite)
+      .rotation.x=-pitch;
+    const h=gripHeight, k=.57, offset=x-.01*side, support=offset+.035*side;
+    for(let i=0;i<=7;i++) {
+      const z=foot+length*i/7, y=ramp(x,z);
+      box(support,y+.44,z,.048,.70,.048,steel);
+      for(const height of [h,k]) {
+        box((support+offset)/2,y+height-.06,z,.06,.024,.028,steel);
+        box(offset,y+height-.03,z,.018,.06,.018,steel);
+      }
+    }
+    // The rail loops turn back parallel to the slope on short level ends.
+    grip([[offset,low+k,foot],[offset,low+k,foot-.28],[offset,low+h,foot-.28],
+      [offset,low+h,foot],[offset,high+h,head],[offset,high+h,head+.28],
+      [offset,high+k,head+.28],[offset,high+k,head],[offset,low+k,foot]],
+      'exit-b-ramp-grip',.020);
+    guard(offset,foot-.28,offset,head+.28);
+  }
+  panel(-.24,rampSide,foot-.20,foot,low+.004,graphite,false);
+  for(let x=-.21;x<rampSide;x+=.058) box(x,low+.008,foot-.1,.018,.006,.18,steel);
   // The photographed flights face east. The last bank turns the corner
   // beside the striped ramp. The network provides endpoints, not risers.
-  function stairs(z,v,n,start,turn=false) {
-    const run=(3.5-2.25)/n;
+  function stairs(z,v,n,top,turn=false) {
+    const run=turn ? .315 : .35;
+    const support=low-.06;
     for(let i=0;i<n;i++) {
-      const x=2.25+i*run, y=start+(high-start)*(i+1)/n;
+      const x=2.25+i*run, y=low+(top-low)*(i+1)/n;
+      const next=i===n-1 ? 3.5 : x+run;
       const end=turn?v+i*.35:v;
-      box(x+run/2,y/2-.05,(z+end)/2,run,y+.1,end-z,stone);
-      panel(x,x+run,z,end,y+.002,stone);
+      box((x+next)/2,(y+support)/2,(z+end)/2,next-x,y-support,end-z,stone);
+      panel(x,next,z,end,y+.002,stone);
       box(x+.022,y+.008,(z+end)/2,.038,.008,end-z,yellow);
       for (const dx of [.061,.093]) box(x+dx,y+.007,(z+end)/2,.017,.005,end-z,slate);
       if(turn) {
-        const w=x+run-rampSide;
-        box(rampSide+w/2,y/2-.05,end+.175,w,y+.1,.35,stone);
-        panel(rampSide,x+run,end,end+.35,y+.002,stone);
+        const w=next-rampSide;
+        box(rampSide+w/2,(y+support)/2,end+.175,w,y-support,.35,stone);
+        panel(rampSide,next,end,end+.35,y+.002,stone);
         box(rampSide+w/2,y+.008,end+.02,w,.008,.038,yellow);
         for (const dz of [.061,.093]) box(rampSide+w/2,y+.007,end+dz,w,.005,.017,slate);
       }
     }
     const positions=turn ? [8.9,11.55,14.04] : [1.75];
-    for (const s of positions) stairRail(s,2.25,3.5-run,start,high,n);
+    for (const s of positions) stairRail(s,2.25,2.25+(n-1)*run,low,top,n);
   }
-  stairs(-5.7,3.8,3,low);
-  stairs(7,14.6,4,low,true);
+  stairs(-5.7,3.8,3,main);
+  stairs(7,14.6,4,high,true);
   const plants=[0x4b753d,0x6a913d,0x395e35].map(k=>mat(k));
   const leaves=new THREE.IcosahedronGeometry(.34,1);
   for (const [a,b] of [[-9.1,-5.7],[3.8,7]]) {
-    box(2.84,.49,(a+b)/2,1.18,1.02,b-a,coping);
+    box(2.84,.37,(a+b)/2,1.18,1.26,b-a,coping);
     box(2.84,1,(a+b)/2,1.22,.06,b-a+.03,coping);
     for(let i=0;i<11;i++) {
       part(leaves,plants[i%3],2.83+.17*Math.cos(3*i),1.24+.05*Math.sin(i),a+.23+i*(b-a-.46)/10).scale.y=1.28;
     }
   }
-  // Yellow warning tiles, charcoal guidance bands and the upper drain.
-  panel(1.2,1.6,0,10.52,low+.006,warning,false);
-  panel(1.2,1.6,-5.7,0,(x,z)=>north(x,z)+.006,warning,false);
+  // Two rows of tactile tiles and guidance lines following the sill.
+  panel(1,1.6,-5.7,10.52,low+.006,warning,false);
   for(const z of [0,6.22]) {
-    panel(-5.06,-1.76,z,z+.24,gate+.006,graphite,false);
-    panel(-1.76,0,z,z+.24,x=>sill(x)+.006,graphite,false);
-    panel(0,1.2,z,z+.24,low+.006,graphite,false);
+    panel(-5.06,-4,z,z+.24,gate+.006,graphite,false);
+    panel(-4,0,z,z+.24,x=>sill(x)+.006,graphite,false);
+    panel(0,1,z,z+.24,low+.006,graphite,false);
   }
-  panel(3.98,4.17,-5.7,15.9,high+.004,graphite,false);
-  for(let z=-5.6;z<15.9;z+=.135) box(4.075,high+.009,z,.18,.005,.021,steel);
 
   // LandsD indoor map. Opening 2 spans 16.24 m. The entry, two exit
   // banks and wide lane are centred on openings 36 and 69–71.
@@ -309,20 +344,25 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
     box(-5.05,3.73,z,.05,.76,.05,steel);
   }
   // The customer service booth sits beside the southern ramp.
-  box(-3.22,2.15,14.66,5.81,4.06,6.84,white);
+  box(-3.22,1.98,14.66,5.81,4.40,6.84,white);
   box(-3.52,1.81,11.16,4.76,1.63,.13,glass);
   for (const x of [-5.45,-4.51,-2.84,-1.93]) box(x,1.81,11.08,.035,1.61,.04,steel);
   box(-3.52,2.77,11.15,4.84,.32,.14,yellow);
   box(-3.52,1.04,11.07,4.84,.13,.41,steel);
   box(-3.52,.63,11.1,4.84,.32,.21,lit);
-  for (const z of [11.7,13.3,14.9,16.5])
-    box(-.31,1.64,z,.1,2.62,1.56,coping);
+  // Eight glazed bays beside the ramp in the April 2025 exterior.
+  const bay=length/8;
+  box(-.305,1.39,(foot+head)/2,.079,3.19,length,slate);
+  for(let i=0;i<8;i++) {
+    for(let j=0;j<3;j++)
+      box(-.262,.34+j*1.06,foot+(i+.5)*bay,.015,1.04,bay-.018,i===0 ? glass : coping);
+  }
   const sign=exitBPanel();
   sign.rotation.y=Math.PI;
   sign.position.set(-.89,1.97,11.04);
   hall.add(sign);
   // Recessed shops on the north approach.
-  box(-4.62,2,-13.05,8.85,4.35,7.61,stone);
+  box(-4.62,1.98,-13.05,8.85,4.39,7.61,stone);
   for(const z of [-10.8,-14.6]) {
     box(-.16,1.73,z,.1,2.9,2.75,glass);
     box(-.11,3.36,z,.13,.35,2.84,slate);

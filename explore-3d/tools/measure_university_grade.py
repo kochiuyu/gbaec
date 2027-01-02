@@ -57,6 +57,40 @@ def fit(pairs):
     return slope, np.median(y - slope * x)
 
 
+def check_matched_edges(distance, strips, surfaces):
+    """Hold cell locations fixed across surveys and intervals fixed across sides."""
+    both = (surfaces[0] > 10.70) & (surfaces[0] < 11.30)
+    both &= (surfaces[1] > 10.70) & (surfaces[1] < 11.30)
+    rows = [[], []]
+    starts = []
+    for start in range(0, 330, 10):
+        band = (distance >= start) & (distance < start + 10)
+        decks = [s & band for s in strips]
+        masks = [d & both for d in decks]
+        if any(k.sum() < max(5, .15 * d.sum()) for d, k in zip(decks, masks)):
+            continue
+        starts.append(start)
+        for row, keep in zip(rows, masks):
+            row.append((keep.sum(), np.median(distance[keep]),
+                        *(np.median(z[keep]) for z in surfaces)))
+    print('Matched 10 m platform intervals starting at', starts)
+    if len(starts) < 2:
+        return
+    for i, row in enumerate(rows, 1):
+        count, d, earlier, later = np.array(row).T
+        grades = [100 * fit(list(zip(d, z)))[0] for z in (earlier, later)]
+        print(f'P{i} {int(sum(count))} matched cells, 2010 {grades[0]:+.5f}%, '
+              f'2020 {grades[1]:+.5f}%')
+
+
+def check_sensitivity(medians):
+    """Omit one contiguous block at a time. These ranges are not error bars."""
+    for width in (1, 3):
+        slopes = [100 * fit(medians[:i] + medians[i + width:])[0]
+                  for i in range(len(medians) - width + 1)]
+        print(f'  Omit {10 * width} m: {min(slopes):+.5f}% to {max(slopes):+.5f}%')
+
+
 def measure(args):
     west, east, p1, p2 = station_units(args.units)
     axis = geo.line_merge(west.intersection(east))
@@ -73,12 +107,16 @@ def measure(args):
     points = geo.points(x, y)
     distance = geo.line_locate_point(axis, points)
     terrain = heights([args.dtm2010], x, y) if args.dtm2010 else None
+    strips, surfaces = [], []
     for year, paths in [(2010, [args.dsm2010]), (2020, args.dsm2020)]:
         z = heights(paths, x, y)
+        surfaces.append(z)
         for label, track, platform in [('P1', west, p1), ('P2', east, p2)]:
             edge = track.intersection(platform)
             offset = geo.distance(points, edge)
             deck = geo.contains(platform, points) & (offset < 1.5)
+            if year == 2010:
+                strips.append(deck)
             good = deck & (z > 10.70) & (z < 11.30)
             pairs = []
             for start in range(0, 330, 10):
@@ -113,10 +151,13 @@ def measure(args):
             if ground:
                 print(f'  DTM median {100*fit(ground)[0]:+.5f}% '
                       f'({ground[0][1]:.3f} to {ground[-1][1]:.3f} mPD)')
+            print(f'  Intervals with at least 30% low cells: {len(medians)}/15')
             if len(medians) == 15:
                 print(f'  15 supported bins, low median {100*fit(medians)[0]:+.5f}%, '
                       f'raw p10 {100*fit(percentiles)[0]:+.5f}% '
                       f'({percentiles[0][1]:.3f} to {percentiles[-1][1]:.3f} mPD)')
+                check_sensitivity(medians)
+    check_matched_edges(distance, strips, surfaces)
 
 
 if __name__ == '__main__':

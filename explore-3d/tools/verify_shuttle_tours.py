@@ -65,24 +65,31 @@ def instrument_station_grade(script):
         // Model dimensions in the Exit B local metre frame. These are
         // photo fits, not survey values. Check the actual rendered tubes.
         const hall=runtime.route.getObjectByName('university-exit-b');
-        const grips=(name,count)=>{
+        const grips=(name,count,diameter=.048)=>{
           const parts=hall.getObjectsByProperty('name','exit-b-'+name);
           if (parts.length!==count) throw Error('Wrong number of '+name);
           return parts.map(({geometry})=>{
             const {path,radius}=geometry.parameters;
-            if (Math.abs(radius*2-.05)>.001) throw Error('Exit B tube diameter');
+            if (Math.abs(radius*2-diameter)>.001) throw Error('Exit B tube diameter');
             return path.getPoints(12);
           });
         };
         for (const line of grips('stair-grip',5)) {
           const y=Math.max(...line.map(p=>p.y));
           const end=line.at(-1);
-          if (Math.abs(y-1.24)>.02 || Math.abs(y-end.y-.25)>.005)
+          const landing=end.z>7 ? .37 : .32;
+          if (Math.abs(y-landing-.85)>.005 || Math.abs(y-end.y-.24)>.005)
             throw Error('Exit B stair handrail height or return at '+end.z);
         }
-        for (const line of grips('ramp-grip',2)) {
+        const rampRails=grips('ramp-grip',2,.04);
+        if (Math.abs(Math.abs(rampRails[0][0].x-rampRails[1][0].x)-1.56)>.005)
+          throw Error('B ramp grip spacing');
+        for (const line of rampRails) {
           if (line[0].distanceTo(line.at(-1))>.001 ||
-              Math.abs(Math.max(...line.map(p=>p.y))-1.24)>.005)
+              Math.abs(Math.max(...line.map(p=>p.y))-.37-.85)>.005 ||
+              Math.abs(Math.min(...line.map(p=>p.y))+.18-.57)>.005 ||
+              Math.abs(Math.max(...line.map(p=>p.z))-18.36)>.005 ||
+              Math.abs(Math.min(...line.map(p=>p.z))-10.96)>.005)
             throw Error('Open or misplaced ramp rail');
         }
         grips('shop-guard',1);
