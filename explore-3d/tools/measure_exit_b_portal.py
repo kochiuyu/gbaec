@@ -2,7 +2,7 @@
 """Check Exit B and the adjacent turn against the LandsD University Station IMDF.
 
 Use the Indoor Map ZIP and the marks from University_Station_aisle_2025_04_part1.jpg
-listed below. Requires pyproj and NumPy. See data/university-station.md.
+listed below. Requires pyproj and NumPy. Optional --aisle needs Pillow. See data/university-station.md.
 """
 import argparse
 from itertools import product
@@ -54,33 +54,146 @@ def plan(archive):
     return length(mouth), np.ptp(ramp[:, :2] @ normal)
 
 
-def photo(width, run):
-    # Pixel coordinates on the 1453 x 1090 whole image, no cropping.
-    # Treat the lintel, sign and jambs as being on one frontal plane.
-    sizes = []
-    for left, right, floor, soffit in product((517, 520), (832, 837), (708, 714), (490, 496)):
-        scale = width/(right-left)
-        sizes.append(scale*np.array([floor-soffit, 230, 46, floor-444]))
-    print('Front clearance, sign width, height and centre above paving (m)')
-    print(np.percentile(sizes, [0, 50, 100], axis=0).round(3))
+def entrance_vp():
+    # Centre marks on the top and bottom grips, then the right jamb foot.
+    # Short lines and possible slope make this an indicative estimate only.
+    legs = [[(1570,1735),(1590,1721),(1620,1699),(1648,1680),(1656,1675)],
+            [(1560,1872),(1580,1853),(1590,1843),(1600,1831),(1640,1790)],
+            [(2322,1927),(2330,1939),(2338,1948),(2346,1957),(2354,1967)]]
+    slope, intercept = np.array([np.polyfit(*np.array(leg).T, 1) for leg in legs]).T
+    return np.linalg.lstsq(np.column_stack((-slope, np.ones(3))), intercept, rcond=None)[0]
 
-    # Three parallel rails at x = 960 and 1250. Rectify the roughly
-    # front-facing plane with a range of depth vanishing points and focal
-    # lengths around 14 mm equivalent. Assume the camera is level in roll.
-    grades = []
-    for f, vx, vy in product((560, 588, 620), (675, 690, 705), (541, 549, 558)):
-        yaw = (726.5-vx)/f
-        x = np.array([960, 1250])-726.5
-        depth = 1-x*yaw/f
-        along = x*np.hypot(1, yaw)/depth
-        for y in [(624, 596), (647, 619), (667, 637)]:
-            h = (vy-np.array(y))/depth
-            grades.append((h[1]-h[0])/(along[1]-along[0]))
-    estimates = np.percentile(grades, [0, 50, 100])
-    print('Ramp grade (%)', (100*estimates).round(2), 'rise (m)', (run*estimates).round(3))
+
+def clearance(width):
+    # Assume level paving from outside corner to first pier.
+    print('Depth vanishing point from short lines', entrance_vp().round(1))
+    # Camera facing along the passage, with vanishing point (vx,vy).
+    # x spans the shopfront, y points downward, z points into passage.
+    # Vary the mark at the right jamb. x=2354 is its outside corner.
+    # x=2308 is the inside return projected onto the same opening plane.
+    for right in (2354, 2308):
+        rows, signs = [], []
+        for f, vx, vy, floor, foot, soffit in product(
+            (1550, 1630, 1720), (1870, 1910, 1950), (1470, 1510, 1550),
+            (1968, 1982), (1860, 1870), (1404, 1418)
+        ):
+            z = np.array([vx-2016, vy-1512, f])
+            z = z/np.linalg.norm(z)
+            x = np.cross([0, 1, 0], z)
+            x /= np.linalg.norm(x)
+            y = np.cross(z, x)
+
+            def ray(a, b):
+                r = np.array([a-2016, b-1512, f])
+                return np.array([r@x, r@y])/(r@z)
+
+            # Z is the perpendicular distance to the opening plane.
+            Z = width/(ray(right, 1500)[0] - ray(1444, 1500)[0])
+            eye = Z*ray(1860, floor)[1]
+            rear = eye/ray(2130, foot)[1]
+            front_clear = eye-Z*ray(1860, 1363)[1]
+            rear_clear = eye-rear*ray(2130, soffit)[1]
+            # Lower end of the centre fitting at three possible depths.
+            fixture = eye-np.array([Z, (Z+rear)/2, rear])*ray(1860, 1400)[1]
+            # Independent depth for a level soffit, if its back seam at
+            # y=1404..1418 is the same height as its front edge at 1363.
+            depth = (eye-front_clear)/ray(1860, soffit)[1]-Z
+            rows.append([Z, eye, rear-Z, front_clear, rear_clear, *fixture, depth])
+            # The Platform 1 sign lies just in front of the entrance plane.
+            # Approximate it on that plane for comparison with the fascia.
+            sw = Z*(ray(2175, 1232)[0] - ray(1537, 1232)[0])
+            sh = Z*(ray(1856, 1296)[1] - ray(1856, 1168)[1])
+            signs.append([sw, sh, eye-Z*ray(1856, 1232)[1]])
+        print('Right edge', right, 'distance, eye, recess, lintel, rear, fitting front/mid/rear, level depth')
+        print(np.percentile(rows, [0, 50, 100], axis=0).round(3))
+        print('Median sign width, height and centre above floor (m)', np.median(signs, axis=0).round(3))
+
+
+def photo_lines(image):
+    # Full-size marks on University_Station_aisle_2025_04_part1.jpg.
+    # Level references first, then the ramp kerb and three rails.
+    if image is None:
+        return np.array([
+            [975,886.0,2294,895.3], [2620,1152.9,3461,1154.6],
+            [2620,1180.9,3461,1182.3], [2620,1265.1,3461,1265.0],
+            [2620,1348.9,3461,1345.8], [2620,1365.6,3461,1362.1],
+            [2357,1820.2,2585,1816.0], [2357,1967.6,2585,1963.7],
+            [2753,1900.8,3549,1822.5], [2650,1791.4,3494,1708.1],
+            [2650,1847.3,3494,1762.6], [2644,1662.7,3185,1612.4],
+        ])
+
+    from PIL import Image
+    with Image.open(image) as im:
+        if im.size != (4032, 3024):
+            raise ValueError('Expected the uncropped 4032 × 3024 aisle photograph')
+        pixels = np.asarray(im.convert('L'), dtype=float)
+
+    def fit(x0, y0, x1, y1, sign, span=1, threshold=5, margin=4):
+        # Seek the strongest edge near the marked line in each column.
+        # Reject occlusions such as the vertical posts before refitting.
+        x = np.arange(x0, x1)
+        base = np.rint(np.interp(x, [x0, x1], [y0, y1])).astype(int)
+        yy = base[:, None] + np.arange(-margin, margin+1)
+        gradient = sign*(pixels[yy+span, x[:, None]] - pixels[yy-span, x[:, None]])
+        y = yy[np.arange(len(x)), gradient.argmax(axis=1)]
+        keep = gradient.max(axis=1) > threshold
+        for _ in range(4):
+            if keep.sum() < len(x)/2:
+                raise ValueError(f'Too few usable columns near {x0}, {y0}')
+            line = np.polyfit(x[keep], y[keep], 1)
+            residual = y - np.polyval(line, x)
+            keep &= abs(residual) < max(2.2, 1.8*np.std(residual[keep]))
+        a, b = np.polyval(line, [x0, x1-1])
+        print(f'{x0},{a:.1f} to {x1-1},{b:.1f}: {keep.sum()}/{len(x)} columns')
+        return x0, a, x1-1, b
+
+    return np.array([
+        fit(975,886,2295,898,1),
+        fit(2620,1154,3462,1157,-1,1,9), fit(2620,1179,3462,1181,1,1,9),
+        fit(2620,1265,3462,1265,-1,1,9), fit(2620,1350,3462,1345,1,1,9),
+        fit(2620,1367,3462,1363,-1,1,9),
+        fit(2357,1821,2586,1817,-1), fit(2357,1968,2586,1964,-1),
+        fit(2753,1899,3550,1819,1), fit(2650,1795,3495,1714,1,2,5,8),
+        fit(2650,1854,3495,1768,1,2,5,8), fit(2644,1662,3186,1611,1,1,5,6),
+    ])
+
+
+def kerb_photo(run, lines):
+    # Parapet, two fascia courses, three transom edges and two joints
+    # on the pier left of the ramp. Leave out each reference in turn.
+    courses = lines[:8]
+    # In centred pixels a level course y = mx + b must satisfy m = r - kb,
+    # for a common vanishing direction [1,r,fk]. Keep well-separated pairs.
+    fits = []
+    for omit in range(len(courses)):
+        x, y, u, v = (np.delete(courses, omit, axis=0)-[2016,1512]*2).T
+        m = (v-y)/(u-x)
+        b = y-m*x
+        i,j = np.where(np.triu(np.abs(b[:,None]-b)>250, 1))
+        k = np.median((m[i]-m[j])/(b[j]-b[i]))
+        fits.append((np.median(m+k*b), k))
+    print('Apparent roll (degrees)', np.degrees(np.arctan(np.median(fits, axis=0)[0])).round(2))
+    # The utility box obscures the far end. Extrapolate the pitch over
+    # the IMDF ramp run. Perturb the endpoint heights by one pixel.
+    labels = ['Kerb', 'Middle rail', 'Lower rail', 'Rear handrail']
+    for label, (x, y, u, v) in zip(labels, lines[8:]):
+        rises = []
+        for (r,k), f, vy, a, b in product(fits, (1555,1630,1720), (1501,1524,1548), (-1,1), (-1,1)):
+            # Vary the roll fit, 14 mm equivalent focal length and horizon.
+            h = np.array([1,r,f*k])
+            t = (1512-vy)/f
+            down = np.array([-r-f*k*t,1,t])
+            # The ramp direction lies on the plane through both image rays.
+            n = np.cross([x-2016,y+a-1512,f], [u-2016,v+b-1512,f])
+            rises.append(run*(n @ h)*np.linalg.norm(down)/((n @ down)*np.linalg.norm(h)))
+        print(label, 'rise (m)', np.percentile(rises,[0,50,100]).round(3))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive')
-    photo(*plan(parser.parse_args().archive))
+    parser.add_argument('--aisle', help='refit the ramp lines using the original April 2025 photo')
+    args = parser.parse_args()
+    width, run = plan(args.archive)
+    clearance(width)
+    kerb_photo(run, photo_lines(args.aisle))

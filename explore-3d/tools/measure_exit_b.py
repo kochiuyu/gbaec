@@ -46,17 +46,54 @@ def terrain2010(path):
         return station_crop(image, 831000)
 
 
+def local_frame(east, north):
+    # LandsD 150039765 junction and outward direction of 150008809
+    # in HK1980 metres, as in scene/university-exit-b.js.
+    a, b = east - 839715.0281, 830450.8666 - north
+    c, s = .97133047, .23773331
+    return c*a + s*b, c*b - s*a
+
+
+def canopy_models(paths):
+    """Extract corresponding front and rear corners of the simplified canopy."""
+    def vertices():
+        for path in paths:
+            with path.open(encoding='utf-8-sig') as obj:
+                for line in obj:
+                    if line.startswith('v '):
+                        x, y, h = map(float, line.split()[1:4])
+                        u, v = local_frame(x + 800000, y + 800000)
+                        if -.2 < u < 4.5 and -6 < v < 19 and h > 8.5:
+                            yield u, v, h
+
+    # Joining the two tiles introduces duplicate positions and extra edges
+    # on the cut. Keep vertical edges near the outer envelope with a matching
+    # rear vertex at the same height and along-frontage station.
+    points = np.unique(np.round(list(vertices()), 3), axis=0)
+    if not points.size:
+        raise ValueError('No Exit B vertices. Check the two 7-NE-22C OBJ files.')
+    u, v, h = points.T
+    rows = []
+    for a, b, bottom in points[u > u.max() - .15]:
+        above = h[(abs(u-a) < .003) & (abs(v-b) < .003) & (h > bottom+.1)]
+        back = u[(abs(u) < .15) & (abs(v-b) < .02) & (abs(h-bottom) < .003)]
+        if above.size and back.size:
+            rows.append((a, b, a - np.median(back), bottom, above.max()))
+    if len(rows) < 2:
+        raise ValueError('Could not pair the canopy corners across the frontage')
+    edge = np.array(rows)
+    gradient, intercept = np.polyfit(edge[:, 1], edge[:, 0], 1)
+    print(f'LandsD canopy, {len(rows)} pairs, u = {intercept:.3f} + {gradient:.4f}v')
+    print('Min/median/max for u, v, projection, bottom and top (m)')
+    print(np.percentile(edge, [0, 50, 100], axis=0).round(3))
+
+
 def compare(surface, terrain, dtm2010=None):
-    # Exit B frame from node on link 150039765
-    # and outward direction of link 150008809, as in scene/university-exit-b.js.
     grids = [grid for grid in (surface, terrain, dtm2010) if grid is not None]
     if not all(np.all(np.isfinite(grid) & (grid >= 0)) for grid in grids):
         raise ValueError('Missing cells in the station crop')
     rows, columns = np.indices(surface.shape)
-    east = WEST + .5 * (columns + .5) - 839715.0281
-    south = 830450.8666 - (NORTH - .5 * (rows + .5))
-    c, s = .97133047, .23773331
-    u, v = east * c + south * s, south * c - east * s
+    u, v = local_frame(WEST + .5 * (columns + .5), NORTH - .5 * (rows + .5))
     delta = np.abs(surface - terrain)
 
     # Near-exact linear triples suggest interpolated areas. A level or
@@ -206,5 +243,9 @@ if __name__ == '__main__':
     parser.add_argument('dsm', type=Path)
     parser.add_argument('dtm', type=Path)
     parser.add_argument('--dtm2010', type=Path)
+    parser.add_argument('--models', type=Path, nargs=2, metavar=('TILE5', 'TILE10'),
+                        help='LandsD 3D Visualisation Map OBJ files covering Exit B')
     args = parser.parse_args()
+    if args.models:
+        canopy_models(args.models)
     compare(heights(args.dsm), heights(args.dtm), terrain2010(args.dtm2010) if args.dtm2010 else None)

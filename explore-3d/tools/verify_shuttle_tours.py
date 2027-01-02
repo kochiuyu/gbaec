@@ -92,8 +92,9 @@ def instrument_station_grade(script):
           }
         }
         for(const [u,v,name,h] of [[-8,0,'metal-roof',11.876],[-1,8,'metal-roof',12.492],
-            [2.50,0,'glass-awning',10.56],[2.82,19,'glass-awning',10.60],
-            [1.10,-4,'glass-awning',10.37],[-1,-32.61,'shop-roof',8.95],
+            [2.54,0,'glass-awning',10.78],[2.54,19,'glass-awning',10.78],
+            [1.10,-4,'glass-awning',10.58],[1,-6.29,'glass-awning',10.57],
+            [1,20.44,'glass-awning',10.57],[-1,-32.61,'shop-roof',8.95],
             [-8,-32.2,'shop-roof',8.95],[-15,-31.8,'shop-roof',8.95]]) {
           const hit=roofHit(u,v);
           if (hit?.object.name!=='exit-b-'+name || Math.abs(12+hit.point.y/.55-h)>.05)
@@ -101,22 +102,35 @@ def instrument_station_grade(script):
         }
         // The tube sits beyond the glass, on four ties. Don't widen
         // the pane to match the outermost metal or roof over the aisle.
-        const tube=roofHit(3.06,0);
-        if (tube?.object.name!=='exit-b-awning-tube' || roofHit(2.91,0) ||
-            Math.abs(12+tube.point.y/.55-10.54)>.035) throw Error('Exit B awning edge');
+        for (const v of [-4,0,7,14,19]) {
+          const tube=roofHit(3.06,v), lip=roofHit(2.60,v);
+          if (tube?.object.name!=='exit-b-awning-tube' || lip?.object.name!=='exit-b-glass-rim' ||
+              Math.abs(12+tube.point.y/.55-10.54)>.035 ||
+              Math.abs(12+lip.point.y/.55-10.82)>.02 ||
+              [2.66,2.91,3.20].some(u=>roofHit(u,v))) throw Error('Exit B awning edge at '+v);
+        }
         const joints=hall.getObjectsByProperty('name','exit-b-awning-clevis');
         if(joints.length!==4 || joints.some(({position:p},i)=>
             Math.abs(p.x-2.97)>.02 || Math.abs(p.z-(-6.05+i*8.75))>.02))
           throw Error('Exit B tie spacing');
-        const under=hall.localToWorld(new THREE.Vector3(-1,0,-32.1));
-        under.y=(5.62-12)*.55;
-        ray.set(under,new THREE.Vector3(0,1,0));
-        const soffit=ray.intersectObjects(frontage,true)[0];
-        if (soffit?.object.name!=='exit-b-portal-soffit' || Math.abs(soffit.distance/.55-2.18)>.01)
-          throw Error('Exit B passage headroom');
+        // Probe from the walking floor across the full low return.
+        // The centre fitting hangs below the two clear side lanes.
+        const aisle=landmarkRoot.getObjectByName('bridge-passages');
+        function headroom(u,v,name,height) {
+          const under=hall.localToWorld(new THREE.Vector3(u,0,v));
+          under.y=(5.62-12)*.55;
+          ray.set(under,new THREE.Vector3(0,1,0));
+          const hit=ray.intersectObjects([...frontage,aisle],true)[0];
+          if (hit?.object.name!=='exit-b-portal-'+name || Math.abs(hit.distance/.55-height)>.01)
+            throw Error('Exit B passage clearance '+[u,v,hit?.object.name,hit?.distance/.55]);
+        }
+        for (const u of [.09,-.91,-1.57,-2.60]) {
+          for (const v of [-33.45,-32.10]) headroom(u,v,'soffit',2.11);
+        }
+        for (const u of [-.25,-1.57,-2.32]) headroom(u,-32.61,'light',2.05);
+        headroom(-.91,-32.61,'fitting',2.03);
         // The ceiling light housing must end behind the fascia, even
         // where its axis meets the face of the lintel at a slight angle.
-        const aisle=landmarkRoot.getObjectByName('bridge-passages');
         const aboveSign=hall.localToWorld(new THREE.Vector3(1,0,-32.61));
         aboveSign.y=(5.62-12)*.55+2.30*.73;
         const inward=new THREE.Vector3(-1,0,0).transformDirection(hall.matrixWorld);
@@ -166,7 +180,7 @@ def instrument_station_grade(script):
         grips('shop-guard',1);
         grips('portal-grip',2);
         for (const rail of grips('restaurant-grip',4))
-          if(Math.abs(rail.at(-1).y-rail[0].y-.37*4.18/4.43)>.005)
+          if(Math.abs(rail.at(-1).y-rail[0].y-.37*(4.434-.25)/4.434)>.005)
             throw Error('Restaurant rail misses ramp');
         // CEDD 2020 edge medians, mPD. The common fit follows P1. P2's
         // exposed strip is lower, without evidence for lowering its rails.
