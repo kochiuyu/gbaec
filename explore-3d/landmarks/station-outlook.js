@@ -2,12 +2,13 @@
 // in mPD. See data/university-station.md for the mesh and DSM controls.
 import { batch } from '../harbour-mesh.js';
 import { SCALE, surveyToScene } from './survey-building.js';
+import { wireMesh } from './wire-mesh.js';
 import { PLAZA_DROP } from './station-datum.js';
 
 const at = ([x,z],[u,v],t) => [x+(u-x)*t,z+(v-z)*t];
 const front = e => 2388.95-.047*(e-506);
 const rear = e => 2394.91-.164*(e-513.5); // setback from the north parking kerb
-const levels = [[506,5.90],[511,6.30],[519,7],[527,7.50],[531,7.80],[543,7.87]];
+const levels = [[506,5.90],[511,6.30],[519,7],[527,7.50],[531,7.80],[536.7,7.83325],[543,7.87]];
 function deck([e]) {
   for (let i=1;i<levels.length;i++) {
     const [a,h]=levels[i-1], [b,k]=levels[i];
@@ -50,7 +51,10 @@ export function addStationOutlook(THREE, root, getGroundY) {
     const t=Math.min(1, Math.max(0,1-Math.abs(p[0]-506)/1.8));
     return h+(levels[0][1]-h)*t*Math.min(1,Math.max(0,(p[1]-2385)/3.9));
   }
-  const limestone=0xc7beb0, steel=0x384848;
+  const limestone=0xc7beb0, steel=0x959f9e;
+  const mesh=wireMesh(THREE,group,'outlook-infill');
+  const overhang=536.7;
+  const upper=batch(group,'outlook-span',finish);
   function strip(a,b,c,d,height,tint,target=paving) {
     const n=Math.ceil(Math.max(Math.hypot(a[0]-b[0],a[1]-b[1]),Math.hypot(c[0]-d[0],c[1]-d[1]))/1.3);
     const m=Math.ceil(Math.max(Math.hypot(a[0]-d[0],a[1]-d[1]),Math.hypot(c[0]-b[0],c[1]-b[1]))/1.3);
@@ -74,6 +78,11 @@ export function addStationOutlook(THREE, root, getGroundY) {
   strip([505.6,2385],[511,2385],[511,front(511)],[506,front(506)],paved,granite);
   strip([511,2385],[545,2384],[545,front(545)],[511,front(511)],paved,granite);
   strip([545,2384],[551,2384],[551,front(551)],[545,front(545)],paved,granite);
+  // Pave beneath the open span right up to the north parking kerb.
+  // The terrain alone sits 14 cm below the asphalt at that edge.
+  strip([overhang,front(overhang)],[539.4,front(539.4)],[539.4,2391.32],
+    [overhang,rear(overhang)+.66],paved,granite);
+  strip([539.4,front(539.4)],[543,front(543)],[543,rear(543)],[539.4,2391.32],paved,granite);
   strip([543,front(543)],[551,front(551)],[551,2391],[543,rear(543)],paved,granite);
   strip([503.4,2384],[505.44,2384],[505.6,2385],[503.55,2385],paved,granite);
   strip([503.55,2385],[505.6,2385],[506,front(506)],[504.2,front(506)],paved,granite);
@@ -103,15 +112,18 @@ export function addStationOutlook(THREE, root, getGroundY) {
   for (let i=1;i<levels.length;i++) {
     const a=levels[i-1][0], b=levels[i][0];
     strip([a,front(a)],[b,front(b)],[b,rear(b)],[a,rear(a)],deck,
-      [0x72676a,0x796f70,0x786b69,0x716869,0x756866]);
+      [0x72676a,0x796f70,0x786b69,0x716869,0x756866],a>=overhang ? upper : paving);
     strip([a,front(a)],[a+.12,front(a+.12)],[a+.12,rear(a+.12)],[a,rear(a)],
       p=>deck(p)+.01,0xa7978b,trim);
   }
   paving.finish();
   group.children.at(-1).userData.walkDeck='path';
 
-  // All walls and pickets have real vertical edges for Ground view.
-  // The western mouth stays open to the piazza and the uphill lane.
+  // Only the east span has room to pass underneath. The approach stays
+  // solid so a walk from the lower pavement cannot enter the retaining wall.
+  upper.finish();
+  group.children.at(-1).userData.walkDeck='bridge';
+
   function band(a,b,width,low,high,tint) {
     const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
     const u=(b[1]-a[1])*width/(2*len),v=(a[0]-b[0])*width/(2*len);
@@ -121,54 +133,99 @@ export function addStationOutlook(THREE, root, getGroundY) {
     trim.face(ring,high,tint);
     trim.face(ring,low,tint);
   }
-  function edge(a,b,screen=false) {
-    const n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/1.55);
+  // July 2023 Streetscape panoramas. Ten roughly 1.2 m bays between
+  // the last screen and the tip. Keep the guard continuous at the grade
+  // breaks, with shared corner posts and a completely open west end.
+  const rail=1.10;
+  function upright([e,s],w,h,tint=steel) {
+    band([e-w/2,s],[e+w/2,s],w,0,h,tint);
+  }
+  function guard(a,b,n) {
     for (let i=0;i<n;i++) {
       const p=at(a,b,i/n), q=at(a,b,(i+1)/n);
-      if (!screen) {
-        trim.panel(square(p,deck(p)),square(q,deck(q)),-3,0,0xa49a8b);
-        band(p,q,.25,-.18,.13,limestone);
-        band(p,q,.065,1.055,1.12,steel);
-        band(p,q,.045,.24,.283,steel);
-        for (let j=0;j<6;j++) {
-          const c=at(p,q,j/6), w=j===0 ? .082 : .045;
-          band([c[0]-w/2,c[1]],[c[0]+w/2,c[1]],w,0,1.09,steel);
-        }
-      } else {
-        band(p,q,.23,-.04,2.92,0xd6cfc0);
-        band(p,q,.27,2.92,2.99,0xede5d4);
-      }
+      upright(p,.06,rail);
+      upright(p,.115,.043,0x68736f);
+      band(p,q,.063,rail-.062,rail,0xbac3c1);
+      band(p,q,.035,.855,.89,steel);
+      band(p,q,.04,.046,.086,steel);
+      mesh.panel(square(p,deck(p)),square(q,deck(q)),.05,rail-.03,0x697675,
+        Math.hypot(q[0]-p[0],q[1]-p[1])/.075,(rail-.08)/.075);
     }
   }
-  for (const side of [front,rear]) for (let i=1;i<levels.length;i++) {
-    const a=levels[i-1][0], b=levels[i][0];
-    edge([a,side(a)],[b,side(b)]);
+  const concrete=0xa9a59e;
+  for (const side of [front,rear]) {
+    for (let i=1;i<levels.length;i++) {
+      const a=levels[i-1][0], b=levels[i][0];
+      const p=[a,side(a)], q=[b,side(b)];
+      trim.panel(square(p,deck(p)),square(q,deck(q)),a>=overhang ? -.46 : -3,0,concrete);
+      band(p,q,.14,-.06,.045,limestone);
+      guard(p,q,Math.round((b-a)/1.2));
+    }
   }
-  edge([543,front(543)],[543,rear(543)]);
-  // Folded white screens visible against the parking side of LandsD
-  // tile +264 +203. Preserve a clear strip past both inner points.
-  const folds=[[518.5,1.68],[520.3,.23],[523.1,1.87],[524.6,.23],
-    [525.7,1.8],[526.1,.23],[529.4,1.83],[530.7,.23]].map(([e,d])=>[e,rear(e)-d]);
-  for (let i=1;i<folds.length;i++) edge(folds[i-1],folds[i],true);
-  // Recessed panels and piers beneath the high end facing the parked cars.
-  for (let i=0;i<7;i++) {
-    const a=531+1.65*i, b=a+1.42;
-    band([a,rear(a)+.04],[b,rear(b)+.04],.06,-2.55,-.34,0x53605d);
-    for (let j=0;j<5;j++) band([a,rear(a)+.08],[b,rear(b)+.08],.048,-.74+j*.08,-.702+j*.08,0x87918b);
+  const north=[543,front(543)], south=[543,rear(543)];
+  guard(north,south,3);
+  upright(south,.06,rail);
+  upright(south,.115,.043,0x68736f);
+  mesh.finish();
+
+  // The high end is a cantilever on round columns. Keep the lower path
+  // and the north parking kerb clear of the two supports.
+  const end=[north,south,[overhang,rear(overhang)],[overhang,front(overhang)]]
+    .map(p=>square(p,deck(p)));
+  trim.panel(end[0],end[1],-.46,0,concrete);
+  trim.panel(end[2],end[3],-3,0,concrete);
+  trim.face(end,-.46,0x8d8b86);
+  for (const [e,s] of [[540.35,front(540.35)+.56],[541,rear(541)-.56]]) {
+    const ring=Array.from({length:16},(_,i)=>[e+.225*Math.cos(i*Math.PI/8),s+.225*Math.sin(i*Math.PI/8)]);
+    trim.sides(ring,ground([e,s])-.16,deck([e])-.44,concrete);
+  }
+
+  // The concrete screens have level crests despite the sloping deck.
+  // Return both ends into the folds seen from above. The two narrow
+  // openings retain the mesh barrier along the parking side.
+  const back=(e,d=.205)=>[e,rear(e)-d];
+  function screen(a,b,h) {
+    const dx=b[0]-a[0], dz=b[1]-a[1], k=.11/Math.hypot(dx,dz);
+    const offset=([e,s],sign)=>[e+sign*k*dz,s-sign*k*dx];
+    const ring=[offset(a,1),offset(b,1),offset(b,-1),offset(a,-1)];
+    trim.sides(ring,Math.min(deck(a),deck(b))-.26,h,concrete);
+    trim.face(ring,h,limestone);
+  }
+  for (const [a,b,h] of [[512.5,518.86,9.5],[520,521.2,9.5],[521.2,524.85,10.6],[525.85,531.31,10.6]]) {
+    screen(back(a),back(b),h);
+  }
+  for (const [a,b,h] of [[518.86,518.5,9.5],[520,522,9.5],[524.85,523.1,10.6],
+    [525.85,526.2,10.6],[531.31,529.4,10.6]]) screen(back(a),back(b,1.65),h);
+  band(back(531.31),back(536.2),.12,2.71,2.83,steel);
+  upright(back(536.2),.12,2.83);
+
+  // Square planters on the wall side of the brick incline.
+  const pots=[514.35,517.1].map(e=>back(e,1.11));
+  for (const [e,s] of pots) {
+    const box=[[e-.68,s-.68],[e+.68,s-.68],[e+.68,s+.68],[e-.68,s+.68]];
+    const h=deck([e])+.38;
+    trim.sides(box,h-.55,h,0x847979);
+    trim.face(box,h,limestone);
+    trim.face(box.map(p=>at(p,[e,s],.2)),h+.01,0x534339);
   }
   trim.finish();
 
   // Shrubs at the foot of the north wall, clear of the station path.
   const leaves=new THREE.IcosahedronGeometry(1,0);
-  const hedge=new THREE.InstancedMesh(leaves,new THREE.MeshLambertMaterial(),34);
+  const hedge=new THREE.InstancedMesh(leaves,new THREE.MeshLambertMaterial(),34+pots.length);
   hedge.name='outlook-hedge';
   const m=new THREE.Matrix4();
-  for (let i=0;i<hedge.count;i++) {
+  for (let i=0;i<34;i++) {
     const e=514+i*.53,s=front(e)-1.16+.13*Math.sin(2*i);
     const r=.96+.14*Math.sin(7*i), h=.5+.34*(deck([e])-ground([e,s]));
     m.makeRotationY(i).scale(new THREE.Vector3(r,h,r)).setPosition(e,ground([e,s])+h*.77,s);
     hedge.setMatrixAt(i,m);
     hedge.setColorAt(i,new THREE.Color([0x406330,0x536d32,0x325734,0x638044][i%4]));
   }
+  pots.forEach(([e,s],i)=>{
+    m.makeScale(.79,.75,.77).setPosition(e,deck([e])+1.02,s);
+    hedge.setMatrixAt(34+i,m);
+    hedge.setColorAt(34+i,new THREE.Color(0x637536));
+  });
   group.add(hedge);
 }

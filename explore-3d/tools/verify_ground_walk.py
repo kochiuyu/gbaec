@@ -303,17 +303,28 @@ def verify_ground_walk(page, press, mobile):
           follow(project([[550.9,2382.8],[505,2383.9],[505,2390.4],
             [511,2390.3],[526,2389.6],[540.8,2388.96],[542.45,2389]]),.105);
           follow(project([[517,2373.3],[517.9,2378.9],[518.1,2383.6]]),.095);
+          // Cross below the open eastern span between the wall and columns.
+          follow(project([[538.6,2386.55],[538.6,2388.95],[545,2388.95]]),.10,false,true);
+          follow(project([[538.6,2386.55],[538.6,2391.65]]),.10,false,true);
+          for (const [e,s] of [[540.35,2387.90],[541,2389.84]]) {
+            const [x,z]=surveyToScene(e,s);
+            const floor=surfaces.height(x,z,Infinity,null,'bridge');
+            if (!nearWall(x,z,floor,floor+walkEye(x,z))) throw Error('Missing lookout column '+[e,s]);
+          }
           // The stone characters stand outside the mesh. Walk around
           // the plinth and through the small south gate to the red apron.
           follow(project([[510.6,2355.4],[509.5,2350],[513,2349],
             [534,2344],[534,2340],[523,2325],[516,2324],[516,2310]]),.08);
+          // Cross the vehicle gate between the folded leaves.
+          follow(project([[550,2330],[547.6,2328.7],[545.3,2327.5]]),.1);
           for (const [e,s,h] of [[506.5,2390,5.94],[519,2390,7],[531,2389,7.8],
             [541,2389,7.86],[509.1,2347.92,5.12],[516,2310,5.26]]) {
             const [x,z]=surveyToScene(e,s);
             if (Math.abs(12+surfaces.height(x,z)/.55-h)>.055 || Math.abs(walkEye(x,z)/.55-1.62)>.015)
               throw Error('Lookout or stadium elevation '+[e,s,12+surfaces.height(x,z)/.55]);
           }
-          for (const [e,s] of [[543,2389],[531,2387.78],[520,2393.84],[509.1,2342.86],[533,2341.4]]) {
+          for (const [e,s] of [[543,2389],[531,2387.78],[520,2393.84],
+            [539.85,2387.41],[539.85,2390.54],[509.1,2342.86],[533,2341.4],[546.5,2331]]) {
             const [x,z]=surveyToScene(e,s), floor=surfaces.height(x,z);
             if (!nearWall(x,z,floor,floor+walkEye(x,z))) throw Error('Missing fence '+[e,s]);
           }
