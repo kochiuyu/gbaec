@@ -91,8 +91,8 @@ FOCALS = (1555, 1630, 1720)
 HORIZONS = (1501, 1524, 1548)
 
 
-def report(label, samples):
-    print(label, '(m, min/median/max)')
+def report(label, samples, units='m, '):
+    print(label, f'({units}min/median/max)')
     print(np.percentile(samples, [0, 50, 100], axis=0).round(3))
 
 
@@ -129,7 +129,7 @@ def clearance(width, fit):
                          (z+1.08)*(ray(1880, 1380)[0]-ray(1850, 1380)[0]),
                          z*(ray(1890, 1363)[0]-ray(1788, 1363)[0])])
         # Test the visible face against three possible mounting recesses,
-        # then sample the modelled footprint from front to back.
+        # then vary the assumed setback by 24 cm in either direction.
         row = []
         for recess in (0, .05, .10):
             d = (eye-lip-recess)/ray(1860, top)[1]
@@ -147,7 +147,7 @@ def clearance(width, fit):
                                 foot-dome*ray(1998, 1415+bottom)[1]])
     report('Jamb depth difference, return sideways/depth, projected bakery v', controls)
     report('Pier sideways/depth/width, white lip, dome depth/height, box/track widths', fittings)
-    report('Box setback/clearance at 0/50/100 mm recess, clearance at model front/centre/back', depths)
+    report('Box setback/clearance at 0/50/100 mm recess, clearance at .84/1.08/1.32 m', depths)
     report('Sign width, height, centre height', sign)
     report('±3 px sensitivity, lip, box at model centre, dome', sensitivity)
 
@@ -188,10 +188,20 @@ def ramp_posts(width, run, fit):
         report(f'Right jamb {right}, front u, three v, heights, rear u, two v, height', samples)
 
 
-def photo_lines(image):
+def read_aisle(image):
+    if image is None:
+        return None
+    from PIL import Image
+    with Image.open(image) as im:
+        if im.size != (4032, 3024):
+            raise ValueError('Expected the uncropped 4032 × 3024 aisle photograph')
+        return np.asarray(im.convert('L'), dtype=float)
+
+
+def photo_lines(pixels):
     # Full-size marks on University_Station_aisle_2025_04_part1.jpg.
     # Level references first, then the ramp kerb and three rails.
-    if image is None:
+    if pixels is None:
         return np.array([
             [975,886.0,2294,895.3], [2620,1152.9,3461,1154.6],
             [2620,1180.9,3461,1182.3], [2620,1265.1,3461,1265.0],
@@ -200,12 +210,6 @@ def photo_lines(image):
             [2753,1900.8,3549,1822.5], [2650,1791.4,3494,1708.1],
             [2650,1847.3,3494,1762.6], [2644,1662.7,3185,1612.4],
         ])
-
-    from PIL import Image
-    with Image.open(image) as im:
-        if im.size != (4032, 3024):
-            raise ValueError('Expected the uncropped 4032 × 3024 aisle photograph')
-        pixels = np.asarray(im.convert('L'), dtype=float)
 
     def fit(x0, y0, x1, y1, sign, span=1, threshold=5, margin=4):
         # Seek the strongest edge near the marked line in each column.
@@ -260,6 +264,122 @@ def kerb_photo(run, lines):
         print(label, 'rise (m)', np.percentile(rises, [0, 50, 100]).round(3))
 
 
+def fixture_profiles(width, fit, pixels):
+    # The lower left corner of the box is silhouetted against a light.
+    # The crossbar behind the dome cuts across its upper half. Only fit
+    # the arc below the bar, bracketing the dark-to-light boundary.
+    x, y, collar = 1850.5, 1400.5, 1384.5
+    arcs = [(2000., 1416.9, 20.)]
+    if pixels is not None:
+        edges = 1843.5+np.argmax(-np.diff(pixels[1394:1401, 1843:1861], axis=1), axis=1)
+        base = 1396.5+np.argmax(np.diff(pixels[1396:1406, 1851:1869], axis=0), axis=0)
+        x, y = np.median(edges), np.median(base)
+        collar = np.median(1384.5+np.argmax(-np.diff(pixels[1384:1389, 1989:2011], axis=0), axis=0))
+        print('Box corner and collar (px)', x, y, collar, 'left and bottom spans', np.ptp(edges), np.ptp(base))
+        arcs = []
+        for threshold in (28, 34, 40):
+            dark = pixels[1405:1419, 1980:2021] < threshold
+            crossing = dark[:-1] & ~dark[1:]
+            columns = np.flatnonzero(crossing.any(axis=0))
+            if len(columns) < 25:
+                raise ValueError('Too few samples on lower dome arc')
+            a, b = columns-20, 5.5 + crossing[:, columns].argmax(axis=0)
+            # Least squares circle in pixels relative to (2000, 1400).
+            m = np.column_stack((2*a, 2*b, np.ones_like(a)))
+            cx, cy, k = np.linalg.lstsq(m, a*a+b*b, rcond=None)[0]
+            radius = np.sqrt(k+cx*cx+cy*cy)
+            arcs.append((2000+cx, 1400+cy+radius, radius))
+            print('Dome threshold, samples, centre x, bottom y, radius (px)',
+                  threshold, len(a), np.round(arcs[-1], 2))
+
+    offsets, shape, tiles, returns = [], [], [], []
+    for f, horizon in product(FOCALS, HORIZONS):
+        ray = projection(f, horizon, fit)
+        right, left = ray(2354, 1968), ray(1444, 1983)
+        z = width/(right[0]-left[0]*right[1]/left[1])
+        eye = z*right[1]
+        tiles.append([eye-z*ray(2580, row)[1] for row in (1817, 1670, 1523, 1376, 1229)])
+        # The end of the inner grip is just past the last post.
+        # Its centre line is 1.73 m behind the opening in the model.
+        corner = ray(3252, 1615)
+        returns.append((z+1.73)*np.array([corner[0]-ray(3202, 1615)[0],
+                                          ray(3252, 1659)[1]-corner[1]]))
+        if f == 1630 and horizon == 1524:
+            print('Photo eye u, v, height', np.round([.17+z, -34.133+z*right[0], eye], 5))
+            for px, py in [(1866,1356), (1866,1383), (1853,1396), (1845,1396), (1863,1406), (1999,1410)]:
+                print('Sightline', px, py, 'dy,dv for du=-1', -ray(px, py)[::-1].round(6))
+        normal = axes(f, horizon, fit)[2]
+        vp = np.array([2016, 1512])+f*normal[:2]/normal[2]
+        # A straight, level lower edge parallel to the aisle projects
+        # toward vp. Compare the offsets for two visible thicknesses.
+        d = z+1.08
+        depth = d/(np.array([(x-2016)/f, (y-1512)/f, 1])@normal)/normal[2]
+        offsets.append([*(vp-[x, y])*.48/(depth+.48), *(vp-[x, y])*.06/(depth+.06),
+                        d*(ray(1880, y)[0]-ray(x, y)[0]), eye-d*ray(x, y)[1]])
+        # The collar's top edge nearest the camera is one radius closer
+        # than the centre. Assume it touches the white lip. The arc is
+        # small enough to use its centre depth for both tangents.
+        lip = eye-z*ray(1860, 1363)[1]
+        for cx, cy, radius in arcs:
+            centre = (eye-lip)/ray(cx, collar)[1]+.105
+            size = centre*(ray(cx+radius, cy)[0]-ray(cx-radius, cy)[0])/2
+            shape.append([centre-z, size, eye-centre*ray(cx, cy)[1]])
+    report('Rear grip extension and drop', returns)
+    report('Tile course heights on the right jamb', tiles)
+    report('Box edge motion dx/dy (px) at 48 and 6 cm, width and clearance (m)', offsets, units='')
+    report('Dome setback, radius and clearance from the lower arc', shape)
+
+
+def ramp_seams(width, run, fit):
+    # Cuts across the dark floor joints in the 2025 aisle image.
+    # Successive rows shift up by 5 pixels. Zero marks a hidden
+    # intersection. The two rightmost joints are much fainter.
+    marks = [
+        [2689,2761,2835,2904,2977,3048,3118,3190,3264,3336],
+        [2681,2752,2824,2894,2967,3036,3105,3178,3245,3320],
+        [2673,2744,2814,2884,2956,3024,3095,3165,3233,3307],
+        [0,2735,2804,2872,2943,3014,0,3149,3218,3288],
+        [0,2725,2795,2863,2930,2998,0,3135,3204,3274],
+        [0,2718,2786,2855,2922,2987,3053,3122,3192,3258],
+        [0,2709,2776,2841,2908,2974,3043,3108,3175,3241],
+    ]
+    samples = {8: [], 10: []}
+    rises = np.arange(601)/1000  # integer millimetres of rise
+    model = 370
+    for f, horizon in product(FOCALS, HORIZONS):
+        ray = projection(f, horizon, fit)
+        z = width/(ray(2354, 1500)[0]-ray(1444, 1500)[0])
+        x0 = z*ray(2354, 1500)[0]+.22
+        eye = z*ray(2354, 1967)[1]
+        # For transverse joints at station s the along/down ratio
+        # (x0+s)/(eye-s*rise/run) is independent of camera depth.
+        def ratios(dx):
+            return np.array([np.median([np.divide(*ray(x+dx, 1888-(x+dx-2688)/10-5*j))
+                                        for j, x in enumerate(xs) if x]) for xs in zip(*marks)])
+
+        def spacing(r):
+            s = (eye*r-x0)/(1+r*rises[:, None]/run)
+            j = np.arange(len(r))-(len(r)-1)/2
+            pitch = s@j/(j@j)
+            error = np.std(s-pitch[:, None]*j, axis=1)
+            return [rises[error.argmin()], pitch[model], error[model], error[0],
+                    s[model, 0], s[model, -1]]
+
+        r = ratios(0)
+        for count, rows in samples.items():
+            rows.append(spacing(r[:count]))
+        # Move each joint by one pixel, keeping all seven marks on it
+        # together. Enumerate the signs instead of assuming random noise.
+        if f == 1630 and horizon == 1524:
+            low, high = ratios(-1), ratios(1)
+            for count in samples:
+                trials = [spacing(np.where(signs, high[:count], low[:count]))[0]
+                          for signs in product((False, True), repeat=count)]
+                print(count, 'joints, ±1 px envelope (m)', min(trials), max(trials))
+    for count, rows in samples.items():
+        report(f'{count} floor joints, best rise, pitch at .37, RMS .37, RMS flat, first and last s', rows)
+
+
 def network(path):
     # LandsD Indoor Network FeatureServer query in HK1980 with returnZ=true.
     with open(path) as stream:
@@ -281,10 +401,13 @@ if __name__ == '__main__':
     parser.add_argument('--network', help='check the walk against the LandsD indoor route JSON')
     args = parser.parse_args()
     width, run = plan(args.archive)
-    lines = photo_lines(args.aisle)
+    pixels = read_aisle(args.aisle)
+    lines = photo_lines(pixels)
     fit = orientation(lines[:8])
     clearance(width, fit)
+    fixture_profiles(width, fit, pixels)
     kerb_photo(run, lines)
+    ramp_seams(width, run, fit)
     ramp_posts(width, run, fit)
     if args.network:
         network(args.network)

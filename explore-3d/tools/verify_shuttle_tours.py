@@ -92,9 +92,9 @@ def instrument_station_grade(script):
           }
         }
         for(const [u,v,name,h] of [[-8,0,'metal-roof',11.876],[-1,8,'metal-roof',12.492],
-            [2.54,0,'glass-awning',10.78],[2.54,19,'glass-awning',10.78],
-            [1.10,-4,'glass-awning',10.58],[1,-6.29,'glass-awning',10.57],
-            [1,20.44,'glass-awning',10.57],[-1,-32.61,'shop-roof',8.95],
+            [2.54,0,'glass-awning',10.85],[2.54,19,'glass-awning',10.85],
+            [1.10,-4,'glass-awning',10.65],[1,-6.29,'glass-awning',10.64],
+            [1,20.44,'glass-awning',10.64],[-1,-32.61,'shop-roof',8.95],
             [-8,-32.2,'shop-roof',8.95],[-15,-31.8,'shop-roof',8.95]]) {
           const hit=roofHit(u,v);
           if (hit?.object.name!=='exit-b-'+name || Math.abs(12+hit.point.y/.55-h)>.05)
@@ -106,13 +106,29 @@ def instrument_station_grade(script):
           const tube=roofHit(3.06,v), lip=roofHit(2.60,v);
           if (tube?.object.name!=='exit-b-awning-tube' || lip?.object.name!=='exit-b-glass-rim' ||
               Math.abs(12+tube.point.y/.55-10.54)>.035 ||
-              Math.abs(12+lip.point.y/.55-10.82)>.02 ||
+              Math.abs(12+lip.point.y/.55-10.89)>.02 ||
               [2.66,2.91,3.20].some(u=>roofHit(u,v))) throw Error('Exit B awning edge at '+v);
         }
         const joints=hall.getObjectsByProperty('name','exit-b-awning-clevis');
         if(joints.length!==4 || joints.some(({position:p},i)=>
             Math.abs(p.x-2.97)>.02 || Math.abs(p.z-(-6.05+i*8.75))>.02))
           throw Error('Exit B tie spacing');
+        // At the four ties the pane and trim stop short of the rod.
+        // Check their footprints and verify that the glass resumes on
+        // both sides. Test the strips directly, below the suspension.
+        const rim=hall.getObjectsByProperty('name','exit-b-glass-rim');
+        const glass=hall.getObjectsByProperty('name','exit-b-glass-awning');
+        for(const {position:{z}} of joints) {
+          for(const dz of [-.12,0,.12]) {
+            for(const [u,parts] of [[2.60,rim],[2.54,glass],[2.42,glass]]) {
+              const origin=hall.localToWorld(new THREE.Vector3(u,0,z+dz));
+              origin.y=4;
+              ray.set(origin,new THREE.Vector3(0,-1,0));
+              if (Boolean(ray.intersectObjects(parts).length)!==(dz!==0 || u===2.42))
+                throw Error('Exit B pane at suspension '+[u,z,dz]);
+            }
+          }
+        }
         const purlins=hall.getObjectsByProperty('name','exit-b-purlin');
         const lamps=hall.getObjectsByProperty('name','exit-b-pendant');
         if (purlins.length!==4 || purlins.some((o,i)=>
@@ -135,9 +151,31 @@ def instrument_station_grade(script):
         for (const u of [.09,-.91,-1.57,-2.60]) {
           for (const v of [-33.12,-32.10]) headroom(u,v,'soffit',2.05);
         }
-        for (const u of [-.25,-1.57,-2.32]) headroom(u,-32.42,'light',2.023);
-        headroom(-.91,-32.475,'fitting',2.01);
-        headroom(-.74,-32.97,'dome',1.94);
+        for (const u of [-1.12,-1.57,-2.32]) headroom(u,-32.345,'light',2.08);
+        headroom(-.91,-32.44,'fitting',2.01);
+        // A ray exactly on the sphere's shared pole can pass between
+        // triangles. Probe inside four faces and check the pole itself
+        // from the transformed vertices.
+        for(const du of [-.005,.005]) for(const dv of [-.003,.003])
+          headroom(-.80+du,-32.98+dv,'dome',1.94);
+        const dome=hall.getObjectByName('exit-b-portal-dome');
+        const bottom=new THREE.Box3().setFromObject(dome,true).min.y;
+        if (Math.abs(12+bottom/.55-5.62-1.94)>.001) throw Error('Exit B dome minimum');
+        // Sightlines from the April 2025 photo (f=1630, horizon=1524).
+        // From directly below, a light could pass a height check while
+        // hiding the rectangular fitting in the view from the street.
+        const camera=hall.localToWorld(new THREE.Vector3(5.64145,0,-32.79067));
+        camera.y=(5.62+1.5085-12)*.55;
+        for(const [dy,dv,name] of [
+          [.103520,.052713,'soffit'], [.086979,.052822,'fitting'],
+          [.079050,.060807,'fitting'], [.079071,.065687,'light'],
+          [.072900,.054746,'light'], [.070070,-.028505,'dome'],
+        ]) {
+          ray.set(camera,new THREE.Vector3(-1,dy,dv).transformDirection(hall.matrixWorld));
+          const first=ray.intersectObjects([...frontage,aisle],true)[0];
+          if (first?.object.name!=='exit-b-portal-'+name)
+            throw Error('Exit B fitting obscured '+[dy,dv,name,first?.object.name]);
+        }
         // The ceiling light housing must end behind the fascia, even
         // where its axis meets the face of the lintel at a slight angle.
         const aboveSign=hall.localToWorld(new THREE.Vector3(1,0,-32.61));
@@ -198,8 +236,26 @@ def instrument_station_grade(script):
         }
         const [rear]=grips('restaurant-inner',1);
         if (rear.some(p=>Math.abs(p.x+1.56)>.01) || Math.abs(rear[0].y-1.05)>.005 ||
-            Math.abs(rear.at(-1).z+39.007)>.01 || Math.abs(rear.at(-1).y-1.22)>.005)
+            Math.abs(rear.at(-1).z+39.017)>.01 || Math.abs(rear.at(-1).y-1.22)>.005)
           throw Error('Restaurant grip blocks landing or misses return');
+        const lastPost=hall.getObjectsByProperty('name','exit-b-rail-base')
+          .find(o=>Math.abs(o.position.x+1.56)<.01 && Math.abs(o.position.z+38.787)<.01);
+        if (!lastPost || Math.abs(lastPost.position.z-rear.at(-1).z-.23)>.005)
+          throw Error('Exit B post at grade break');
+        const slope=hall.getObjectByName('exit-b-restaurant-ramp');
+        const seams=hall.getObjectsByProperty('name','exit-b-ramp-joint');
+        if (seams.length!==10) throw Error('Missing inclined paving joints');
+        for (const [i,seam] of seams.entries()) {
+          const run=1.21+i*.28;
+          const above=hall.localToWorld(new THREE.Vector3(-.96,0,-34.353-run));
+          above.y=0;
+          ray.set(above,new THREE.Vector3(0,-1,0));
+          const [joint,slab]=ray.intersectObjects([seam,slope]);
+          if (joint?.object!==seam || slab?.object!==slope ||
+              Math.abs(12+slab.point.y/.55-5.62-.37*run/4.434)>.002 ||
+              Math.abs((joint.point.y-slab.point.y)/.55-.003)>.001)
+            throw Error('Floating or buried ramp joint '+i);
+        }
         // CEDD 2020 edge medians, mPD. The common fit follows P1. P2's
         // exposed strip is lower, without evidence for lowering its rails.
         for (const [distance,p1,p2] of [[12,11.18],[46,11.16,11.01],[77,11.14,10.97],

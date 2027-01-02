@@ -442,8 +442,16 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
   // A rectangular patch here overlapped its grey floor at the turn.
   const aisleEdge=x=>-34.1055-.05233*(x-.092);
   paving([[-2.74,rampStart],[-2.74,aisleEdge(-2.74)],[.08,aisleEdge(.08)],[.08,rampStart]],main,floor);
-  panel(-2.74,.08,rampEnd,rampStart,rampY,floor).name='exit-b-restaurant-ramp';
-  panel(-2.74,.08,landingEnd,rampEnd,main+rise,floor);
+  // The cross joints are visible on the incline. Give the ramp its
+  // own warm paving and stop the joints before the level turning area.
+  const rampTile=mat(0xafa297);
+  panel(-2.74,.08,rampEnd,rampStart,rampY,rampTile).name='exit-b-restaurant-ramp';
+  panel(-2.74,.08,landingEnd,rampEnd,main+rise,rampTile);
+  for(let i=0;i<10;i++) {
+    const v=rampStart-1.21-i*.28;
+    panel(-2.64,-.16,v-.006,v+.006,(x,z)=>rampY(x,z)+.003,graphite,false)
+      .name='exit-b-ramp-joint';
+  }
   box(-1.28,1.61,-41.66,2.9,3.78,1.98,white);
   box(-1.72,1.82,landingEnd,1.74,2.28,.12,glass);
   box(-1.72,1.82,landingEnd+.068,.045,2.28,.04,steel);
@@ -472,11 +480,11 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
     post(frontRail,z,y+.10,y+.71);
   }
   guard(frontRail,-35,frontRail,landingEnd);
-  const gripTop=main+rise+.73, tip=rampEnd-.22;
+  const gripTop=main+rise+.73, tip=rampEnd-.23;
   grip([[rearRail,main+.73,-33.76],[rearRail,main+.73,rampStart],
     [rearRail,gripTop,rampEnd],[rearRail,gripTop,tip],[rearRail,gripTop-.20,tip]],
     'exit-b-restaurant-inner');
-  for(const z of [-34.79,-36.74,-38.65]) {
+  for(const z of [-34.79,-36.74,rampEnd]) {
     const y=rampY(rearRail,z);
     post(rearRail,z,y,y+.73);
   }
@@ -486,8 +494,12 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
   for(const [a,b] of [[-35.04,-34.13],[-31.09,-30.77]]) {
     const z=(a+b)/2;
     box(-.055,1.74,z,.45,3.32,b-a,white);
-    for(let j=1;j<=5;j++) box(.173,main+j*.43,z,.012,.009,b-a,stone);
-    box(.174,1.45,z,.012,2.25,.012,stone);
+    // Five courses on the restaurant side. The last bakery course
+    // meets the low lip beside the light channel.
+    const restaurant=z<portal, pitch=restaurant ? .5 : .45;
+    const count=restaurant ? 5 : 4;
+    for(let j=1;j<=count;j++) box(.173,main+j*pitch,z,.012,.009,b-a,stone);
+    if (restaurant) box(.174,main+1.25,z,.012,2.50,.012,stone);
   }
   // Vent and small wayfinding case on the restaurant pier.
   for(let i=0;i<10;i++) box(.19,2.64+i*.058,-34.24,.045,.033,.18,steel);
@@ -506,7 +518,17 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
   box(-1.13,1.71,-31.13,1.70,1.16,.02,glass);
   // Tile the slight skew between the tunnel axis and the threshold.
   panel(.05,.27,-34.13,-31.09,main+.004,stone,false);
-  panel(-1.55,-.31,-33.82,-33.24,main+.008,warning,false);
+  panel(-1.55,-.25,-33.81,-33.21,main+.008,warning,false);
+  // Flush access covers below the left return and opposite the pier.
+  // Span the junction between the grey aisle and the apron.
+  const cover=mat(0x84837e);
+  for (const v of [-31.38,-31.59,-31.80,-32.01]) {
+    panel(-.49,.47,v-.103,v+.103,main+.008,graphite,false);
+    panel(-.47,.45,v-.092,v+.092,main+.011,cover,false);
+    for(const u of [-.28,.26]) panel(u,u+.07,v-.012,v+.012,main+.014,dark,false);
+  }
+  panel(-.44,.02,-32.60,-32.21,main+.008,graphite,false);
+  panel(-.42,0,-32.58,-32.23,main+.011,cover,false);
   for(const h of [.40,.86]) {
     grip([[-2.62,main+h,-31.03],[-2.62,main+h,-31.39],
       [.09,main+h,-31.39],[.09,main+h,-31.03]],'exit-b-portal-grip');
@@ -523,32 +545,48 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
     box(-1.28,lintel+.045,(a+b)/2,2.90,.09,b-a,white).name='exit-b-portal-soffit';
     box(-1.08,lintel-.015,(a+b)/2,.085,.031,b-a,slate);
   }
+  // Close the slot at the front of the fascia. The white panels and
+  // thin transverse joints continue up to either side of the channel.
+  box(.148,lintel+.045,track,.044,.09,.34,white).name='exit-b-portal-soffit';
+  for (const [v,end] of [[portal-1.74,track-.17],[track+.17,portal+1.74]]) {
+    for (const u of [-.17,-.56,-1.52,-1.95,-2.38])
+      box(u,lintel-.002,(v+end)/2,.012,.005,end-v,stone);
+  }
   box(.11,3.68,portal,.23,.46,3.48,white);
   const signZ=-32.48;
   box(.20,main+2.50,signZ,.12,.45,2.16,slate);
-  const panelSign=part(new THREE.PlaneGeometry(2.11,.39),
-    new THREE.MeshBasicMaterial({map:passageSign()}),.264,main+2.50,signZ);
+  const panelSign=part(new THREE.PlaneGeometry(2.02,.31),
+    new THREE.MeshBasicMaterial({map:passageSign()}),.264,main+2.46,signZ);
   panelSign.rotation.y=Math.PI/2;
-  for (const h of [2.27,2.73]) box(.26,main+h,signZ,.12,.035,2.16,steel);
-  box(-1.28,mount-.006,track,2.90,.014,.34,dark);
-  for (const z of [track-.16,track+.16]) box(-1.28,lintel+.036,z,2.89,.096,.023,slate);
-  for (const x of [-.25,-1.57,-2.32])
-    box(x,lintel+.025,track,.63,.105,.105,lit).name='exit-b-portal-light';
-  box(-.91,lintel+.025,track-.055,.48,.13,.12,graphite).name='exit-b-portal-fitting';
-  const collar=new THREE.CylinderGeometry(.105,.095,.03,16);
-  part(collar,slate,-.74,lintel-.015,-32.97);
-  const dome=new THREE.SphereGeometry(.08,16,6,0,2*Math.PI,Math.PI/2,Math.PI/2);
-  part(dome,dark,-.74,lintel-.03,-32.97).name='exit-b-portal-dome';
+  for (const h of [2.28,2.67]) box(.26,main+h,signZ,.12,h>2.5 ? .10 : .027,2.10,steel);
+  for (const v of [signZ-1.04,signZ+1.04]) box(.26,main+2.50,v,.12,.45,.06,slate);
+  box(-1.31,mount-.006,track,2.84,.014,.34,dark);
+  for (const z of [track-.16,track+.16]) box(-1.30,lintel+.036,z,2.84,.096,.023,slate);
+  // The box is silhouetted against the recessed lamps. Only the thin
+  // face descends below the white ceiling. Keep the foreground clear.
+  for (const [a,b] of [[-1.31,-1.01],[-2.44,-1.45]])
+    box((a+b)/2,lintel+.055,-32.345,b-a,.05,.11,lit).name='exit-b-portal-light';
+  box(-.91,lintel+.025,-32.44,.06,.13,.12,graphite).name='exit-b-portal-fitting';
+  const collar=new THREE.CylinderGeometry(.105,.09,.034,20);
+  part(collar,slate,-.80,lintel-.017,-32.98);
+  const dome=new THREE.SphereGeometry(.076,20,8,0,2*Math.PI,Math.PI/2,Math.PI/2);
+  const smoked=mat(0x1f2b33,{metalness:.34,roughness:.16});
+  part(dome,smoked,-.80,lintel-.034,-32.98).name='exit-b-portal-dome';
   // Continue the shop soffit to the recessed glazing over the ramp.
-  box(-1.28,3.31,-38.51,2.90,.40,8.31,white);
-  const downlight=new THREE.CylinderGeometry(.085,.085,.02,10);
+  // The high transoms behind the ramp stay level above its rising kerb.
+  box(-1.28,3.35,-38.51,2.90,.32,8.31,white);
+  box(-2.66,.63,-37.49,.14,.66,6.27,slate);
   for(let j=0;j<5;j++) {
-    part(downlight,lit,-1.28,3.10,-35.12-j*1.29);
-    const v=-35.10-j*1.12;
-    box(-2.70,2.85,v,.065,.38,1.04,slate);
-    box(-2.66,2.85,v,.035,.28,.96,glass);
-    box(-2.65,2.60,v,.05,.075,1.12,steel);
-    box(-2.65,1.58,v+.55,.05,2.08,.05,steel);
+    const v=-36.05-j*.86;
+    box(-1.28,3.18,v,.25,.025,.25,slate);
+    box(-1.28,3.166,v,.18,.016,.18,lit);
+  }
+  for(let j=0;j<6;j++) {
+    const v=-34.88-j*1.045;
+    box(-2.70,2.86,v,.065,.60,1.045,white);
+    box(-2.66,2.86,v,.035,.48,.93,glass);
+    box(-2.65,2.56,v,.05,.055,1.045,steel);
+    box(-2.65,1.74,v+.52,.05,1.64,.042,steel);
   }
   // Join the fascia and the security fence over the portal to the
   // neighbouring shop bays, leaving the pavement in front uncovered.
@@ -623,11 +661,27 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
   const slope=.136, pitch=Math.atan(slope), paneLength=(lip-back)/Math.cos(pitch);
   const tubeY=sill(back)+5.14;
   const webY=x=>tubeY+slope*(x-beam);
-  const awning=x=>tubeY+.30+slope*(x-lip);
+  // Four end views and the front profile place the top of the rim
+  // about .42 m above the tube. Keep its measured plan projection.
+  const awning=x=>tubeY+.37+slope*(x-lip);
   const glazing=mat(0x99d4d2,{transparent:true,opacity:.34,depthWrite:false,roughness:.23});
-  const pane=box((back+lip)/2,awning((back+lip)/2),centre,paneLength,.035,extent,glazing);
-  pane.rotation.z=pitch;
-  pane.name='exit-b-glass-awning';
+  function pane(a,b,start,end) {
+    const x=(a+b)/2;
+    const panel=box(x,awning(x),(start+end)/2,(b-a)/Math.cos(pitch),.035,end-start,glazing);
+    panel.rotation.z=pitch;
+    panel.name='exit-b-glass-awning';
+  }
+  // Leave a short relief in the leading edge at the four inclined
+  // rods. The photographs do not resolve the exact cut-out profile.
+  const northEnd=centre-extent/2, southEnd=centre+extent/2;
+  pane(back,lip-.12,northEnd,southEnd);
+  const bayLength=(last-first)/3;
+  for(let i=0;i<=4;i++) {
+    const a=i===0 ? northEnd : first+(i-1)*bayLength+.06;
+    const b=i===4 ? southEnd : first+i*bayLength-.06;
+    pane(lip-.12,lip,a,b);
+    box(lip,awning(lip)+.008,(a+b)/2,.034,.081,b-a,white).name='exit-b-glass-rim';
+  }
   const tube=rodBetween(V(beam,tubeY,first-.09),V(beam,tubeY,last+.09),.076,steel);
   tube.name='exit-b-awning-tube';
   hall.add(tube);
@@ -636,8 +690,7 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
   const purlins=[-1.64,-.33,1.01,2.33];
   for (const x of purlins)
     box(x,awning(x)-.085,centre,.081,.15,extent,steel).name='exit-b-purlin';
-  box(lip,awning(lip)+.008,centre,.034,.081,extent,white).name='exit-b-glass-rim';
-  for (const z of [centre-extent/2,centre+extent/2])
+  for (const z of [northEnd,southEnd])
     box((back+lip)/2,awning((back+lip)/2),z,paneLength,.077,.035,white).rotation.z=pitch;
 
   // Perforated steel webs and continuous lower flanges beneath the glass.
@@ -667,7 +720,9 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
       box(x,bottom+.35+hanger/2,z,.046,hanger,.046,steel);
       part(pendant,lit,x,bottom+.18,z).name='exit-b-pendant';
     } else if (i>0 && i<18) {
-      box((back+lip)/2,awning((back+lip)/2),z,paneLength,.038,.014,graphite).rotation.z=pitch;
+      const end=i%6 ? lip : lip-.12;
+      const x=(back+end)/2;
+      box(x,awning(x),z,(end-back)/Math.cos(pitch),.038,.014,graphite).rotation.z=pitch;
     }
     if (i%6) continue;
     part(truss,white,back,webY(back),z-.02).rotation.z=pitch;
@@ -675,7 +730,7 @@ export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand
     box(mid,webY(mid)-.11,z,span,.025,.13,white).rotation.z=pitch;
     box(mid,webY(mid)+.11,z,span,.025,.13,white).rotation.z=pitch;
     for (const x of purlins)
-      box(x,webY(x)+.16,z,.14,.11,.12,steel);
+      box(x,webY(x)+.195,z,.14,.17,.12,steel);
     box(-1.04,eave(-1.04)-.35,z,2.65,.34,.16,steel).rotation.z=roofSlope;
     hall.add(rodBetween(V(.09,eave(.09)-.42,z),V(2.97,tubeY+.22,z),.042,steel));
     box(.09,eave(.09)-.32,z,.18,.50,.15,steel);

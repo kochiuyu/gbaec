@@ -63,7 +63,9 @@ def canopy_models(paths):
                     if line.startswith('v '):
                         x, y, h = map(float, line.split()[1:4])
                         u, v = local_frame(x + 800000, y + 800000)
-                        if -.2 < u < 4.5 and -6 < v < 19 and h > 8.5:
+                        # Include a margin past both photographed end
+                        # trusses so the filter cannot truncate the rim.
+                        if -.2 < u < 4.5 and -8 < v < 22 and h > 8.5:
                             yield u, v, h
 
     # Joining the two tiles introduces duplicate positions and extra edges

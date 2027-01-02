@@ -174,8 +174,8 @@ RIM_MARKS = np.array([
 ])
 
 
-def rim_offsets(stations, marks=RIM_MARKS, zoom=(1,)*4, roll=(0,)*4, omit=None):
-    """Triangulate each corner relative to its end tube centre in metres."""
+def rim_systems(stations, marks=RIM_MARKS, zoom=(1,)*4, roll=(0,)*4, omit=None):
+    """Camera equations at each end, plus approximate pixels per metre."""
     v = stations - np.mean(stations)
     systems = [[], []]
     for i, (cx, cy, focal) in enumerate(RIM_CAMERAS):
@@ -199,13 +199,33 @@ def rim_offsets(stations, marks=RIM_MARKS, zoom=(1,)*4, roll=(0,)*4, omit=None):
         for end, j in enumerate((0, 3)):
             tube = np.r_[xy[j], 1] * (origin[2] + v[j]*along[2])
             ray = rays[4 + end]
-            systems[end].append((ray @ basis, -ray @ tube))
+            systems[end].append((ray @ basis, -ray @ tube, focal*zoom[i]/tube[2]))
+    return systems
 
+
+def rim_offsets(stations, **options):
+    """Triangulate each corner relative to its end tube centre in metres."""
     offsets = []
-    for equations in systems:
-        a, b = (np.concatenate(columns) for columns in zip(*equations))
-        offsets.append(np.linalg.lstsq(a, b, rcond=None)[0])
+    for equations in rim_systems(stations, **options):
+        a, b, _ = zip(*equations)
+        offsets.append(np.linalg.lstsq(np.vstack(a), np.concatenate(b), rcond=None)[0])
     return np.array(offsets)
+
+
+def symmetric_rim(systems, pixels=False, inset=None):
+    """Assume a straight level edge extending equally beyond both end trusses."""
+    rows = []
+    for sign, equations in zip((-1, 1), systems):
+        for a, b, scale in equations:
+            # Positive inset points inward. Extension runs north at the
+            # first end and south at the last. Pixel weights approximate
+            # the corner depth by the adjacent tube depth.
+            rows.append(np.column_stack((a * [-1, sign, 1], b)) * (scale if pixels else 1))
+    matrix = np.vstack(rows)
+    a, b = matrix[:, :3], matrix[:, 3]
+    if inset is None:
+        return np.linalg.lstsq(a, b, rcond=None)[0]
+    return np.r_[inset, np.linalg.lstsq(a[:, 1:], b-inset*a[:, 0], rcond=None)[0]]
 
 
 def shifted(marks, amount=8):
@@ -233,6 +253,51 @@ def check_rim(tube_u, stations):
     ranges('Roll ±0.02 rad', (rim_offsets(stations, roll=r) for r in product((-.02, .02), repeat=4)))
     ranges('One mark ±5 px', (rim_offsets(stations, marks=m) for m in shifted(RIM_MARKS, 5)))
 
+    # Compare the free fit with the model offsets u=3.06 and 2.60 m.
+    # Omitting one view checks sensitivity, excluding systematic marking errors.
+    print('\nSymmetric rim (m)   inset  extension    rise    rise omitting one camera')
+    systems = rim_systems(stations)
+    subsets = [rim_systems(stations, omit=i) for i in range(len(RIM_CAMERAS))]
+    for inset in (None, 3.06-2.60):
+        for pixels, label in [(False, 'Metric'), (True, 'Pixel')]:
+            fit = symmetric_rim(systems, pixels, inset)
+            heights = [symmetric_rim(s, pixels, inset)[2] for s in subsets]
+            label += ' fixed' if inset is not None else ' free'
+            print(f'{label:17} {fit[0]:6.3f} {fit[1]:10.3f} {fit[2]:8.3f}'
+                  f'    {min(heights):.3f} to {max(heights):.3f}')
+
+
+def check_profile(pixels, vps):
+    """Trace the bright rim and the upper tube silhouette in April 2025."""
+    origin, ray = calibrated_views(vps)[0]
+    x = np.arange(590, 3250)
+
+    def trace(y0, y1):
+        # Search near each hand-picked line. Reject weak or displaced
+        # edges from ties, reflections and the darker ends of the glass.
+        line = y0 + (x-590)*(y1-y0)/(3250-590)
+        y = np.rint(line).astype(int) + np.arange(-8, 8)[:, None]
+        strip = pixels[y, x]
+        contrast = strip[2:] - strip[:-2]
+        edge = y[contrast.argmax(axis=0)+1, np.arange(len(x))]
+        return edge, (contrast.max(axis=0) > 88) & (abs(edge-line) < 5)
+
+    rim, rim_ok = trace(1204, 741)
+    tube, tube_ok = trace(1222, 783)
+    rises = []
+    for j in np.flatnonzero(rim_ok & tube_ok):
+        a, b = ray((x[j], rim[j])), ray((x[j], tube[j]))
+        # Rays have du = -1. At the tube axis the upper tangent stands
+        # radius * sqrt(1 + slope²) above the centre in cross-section.
+        edge = (origin[0]-2.60)*a[2]
+        centre = (origin[0]-3.06)*b[2] - .076*np.hypot(1, b[2])
+        rises.append(edge-centre)
+    if not rises:
+        raise ValueError('Could not trace the rim and tube together')
+    # Adjacent columns share the same calibration and optical errors.
+    print(f'2025 rim rise at u=2.60 m above tube at u=3.06 m, radius 0.076 m ({len(rises)} columns)')
+    print('Profile 5th, 50th and 95th percentiles (m)', np.percentile(rises, [5, 50, 95]).round(3))
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -245,6 +310,8 @@ def main():
             if image.size != (4032, 3024):
                 parser.error('Expected original 4032 x 3024 photos')
             pixels = np.asarray(image.convert('L'), dtype=np.int16)
+        if not edges:
+            april2025 = pixels
         edges.append([fit_flange(pixels, line) for line in segments])
 
     # Refit the 2025 wall joints. The 2021 estimate comes from the fascia and
@@ -286,6 +353,7 @@ def main():
     bounds('One mark ±8 px', (measure(vps, edges, pairs=p) for p in shifted(PAIRS)))
     check_fittings(vps)
     check_rim(result[0], result[3:])
+    check_profile(april2025, vps)
     # Vary the original perspective calibration, including its effect on
     # the truss spacing used for the four-view scale.
     rim_u = []

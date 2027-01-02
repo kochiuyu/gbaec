@@ -159,6 +159,9 @@ def verify_ground_walk(page, press, mobile):
                 }
               }
             }
+            // Walk beneath each individual fitting and across the
+            // threshold on the same level in both directions.
+            for (const v of [-32.44,-32.98]) checkRamp([[2.2,v],[-.80,v],[-.91,v],[-2.4,v]]);
             for (const lane of [-1.26,-.96,-.59])
               checkRamp([[4,-32.61],[.17,-32.61],[lane,-32.6],[lane,-34.353],
                 [lane,-38.787],[lane,-40.11]]);
