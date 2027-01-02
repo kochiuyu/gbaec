@@ -103,7 +103,10 @@ export function lakeTerrain(base,track,distance,inside) {
       h=mix(2.84,Math.max(4.35,h),(d+.35)/1.48);
       if (s>2147 && s<2341 && e>=450 && e<=558) {
         const r=distance(e,s,track);
-        h=mix(h,4.96,inside(e,s,track)?1:(4-r)/3);
+        // Bring the south gate verge up to the edge of the red apron.
+        // The CEDD bare earth cells here are around 5.2–5.3 mPD.
+        const bed=mix(4.96,5.17,(s-2285)/22);
+        h=mix(h,bed,inside(e,s,track)?1:(4-r)/3);
       }
     }
     // Ease into the eastern approach without a terrain spike under the span.
@@ -130,6 +133,13 @@ export function lakeTerrain(base,track,distance,inside) {
     if(e>529 && e<539 && s>2061 && s<2071) {
       const rise=2067.3-s+.102*(e-534);
       level=Math.min(level,9.95+.42*Math.max(0,rise)+Math.max(0,Math.abs(e-534)-3,-rise-1));
+    }
+    // The lake tile fades out here. Hold the grass below the southern
+    // fence at the CEDD level instead of raising the stone plinth ~0.8 m
+    // on the transition to Station Road. Keep the pitch at its own level.
+    if (s>2335 && s<2362 && e>475 && e<543) {
+      const lawn=5.12+stationDrop((e-636)*SCALE,50+(s-2529)*SCALE)/SCALE;
+      level=mix(level,lawn,Math.min((e-475)/12,(543-e)/12,(s-2335)/8,(2362-s)/9));
     }
     if (s<2105 && e<565) level=cutLibrary(e,s,cutCourt(e,s,level));
     return lakeHeight(universityRailBank(e,s,cutLakeSteps(e,s,yingGround(e,s,level))));

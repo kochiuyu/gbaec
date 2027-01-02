@@ -8,6 +8,9 @@ import { stationDrop } from './station-datum.js';
 
 import { seatSurveyMass, addSurveySkirt, harbourSite, buildHillsideHall, surveyRingGround, roofFrame, box as panel, boxGeometry } from './survey-building.js';
 
+import { addLingnanFences } from './lingnan-fences.js';
+import { addLingnanStatue } from './lingnan-statue.js';
+import { addStationOutlook } from './station-outlook.js';
 import { buildYingLin } from './ying-lin.js';
 import { addYiaAtrium, addYiaWest } from './yia-front.js';
 import { HYATT_DECK } from './hyatt-drive.js';
@@ -1261,13 +1264,70 @@ function addCourt(THREE, mats, group, x, z, w, d) {
   addMesh(group, cyl(THREE, 0.06, 0.06, 2.4, mats.metal, x, 1.3, z + d / 2 - 0.35, 8), false);
 }
 
-function addHoop(THREE, mats, group, x, z, facing) {
-  addMesh(group, cyl(THREE, 0.07, 0.08, 2.7, mats.courtBlue, x, 1.4, z, 8), false);
-  addMesh(group, box(THREE, 1.15, 0.78, 0.06, mats.white, x, 2.55, z + facing * 0.18), false);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 6, 14), mats.courtBlue);
+// Origin at the baseline, +z towards midcourt, dimensions in metres.
+// The courtside photos show two padded uprights and two X-braced bays.
+function addHoops(THREE, mats, group, ends) {
+  const hoop = new THREE.Group();
+  const pad = mat(THREE, 0x223d82);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.2375,.0125,8,20), mats.vermilion);
   rim.rotation.x = Math.PI / 2;
-  rim.position.set(x, 2.28, z + facing * 0.38);
-  group.add(rim);
+  rim.position.set(0, 3.05 - .0125, 1.575);
+  rim.name = 'lingnan-rim';
+  addMesh(hoop, rim, false);
+
+  // Keep the uprights in the wall index. All the small crosspieces, board
+  // markings and net strands share one instance buffer across the stadium.
+  const pieces = [];
+  const blue = mats.courtBlue.color;
+  const block = (w,h,d,x,y,z,color=blue) => {
+    pieces.push([new THREE.Matrix4().makeScale(w,h,d).setPosition(x,y,z), color]);
+  };
+  const brace = (a,b,size,color=blue) => {
+    const p = new THREE.Vector3(...a), q = new THREE.Vector3(...b);
+    const matrix = new THREE.Matrix4().lookAt(q,p,hoop.up);
+    matrix.scale(new THREE.Vector3(size,size,p.distanceTo(q)));
+    pieces.push([matrix.setPosition(p.lerp(q,.5)), color]);
+  };
+  for (const x of [-.56,.56]) {
+    addMesh(hoop, cyl(THREE,.10,.10,1.94,pad,x,.97,-.24,10), false);
+    addMesh(hoop, cyl(THREE,.066,.066,2.04,mats.courtBlue,x,2.96,-.24,8), false);
+    for (const y of [3.14,3.9]) block(.06,.06,1.4,x,y,.46);
+    brace([x,2.15,-.24],[x,3.14,.74],.055);
+    for (const z of [-.24,.46]) {
+      brace([x,3.14,z],[x,3.9,z+.7],.035);
+      brace([x,3.9,z],[x,3.14,z+.7],.035);
+    }
+    block(.045,.8,.045,x,3.52,.46);
+    brace([x,3.9,-.24],[-x,3.14,-.24],.035);
+  }
+  for (const y of [3.14,3.9]) block(1.12,.06,.06,0,y,-.24);
+  block(1.8,1.05,.06,0,3.425,1.17,mats.white.color);
+  for (const [w,h,y] of [[1.75,1,3.425],[.54,.4,3.25]]) {
+    for (const side of [-1,1]) {
+      block(w,.05,.01,0,y+side*h/2,1.205,mats.glassDark.color);
+      block(.05,h+.05,.01,side*w/2,y,1.205,mats.glassDark.color);
+    }
+  }
+  block(.15,.07,.16,0,3.01,1.28,mats.vermilion.color);
+  const net = (i,r,y) => [r*Math.sin(i*Math.PI/4), y, 1.575+r*Math.cos(i*Math.PI/4)];
+  for (let i=0; i<8; i++) {
+    brace(net(i,.225,3.03),net(i,.13,2.64),.01,mats.white.color);
+    brace(net(i,.13,2.64),net(i+1,.13,2.64),.01,mats.white.color);
+  }
+  const frames = new THREE.InstancedMesh(new THREE.BoxGeometry(), mat(THREE,0xffffff),
+    ends.length * pieces.length);
+  frames.name = 'lingnan-hoop-frames';
+  let index = 0;
+  for (const end of ends) {
+    const basket = hoop.clone();
+    basket.applyMatrix4(end);
+    group.add(basket);
+    for (const [matrix,color] of pieces) {
+      frames.setMatrixAt(index, new THREE.Matrix4().multiplyMatrices(end,matrix));
+      frames.setColorAt(index++, color);
+    }
+  }
+  group.add(frames);
 }
 
 function buildLingnanFields(THREE, mats, group, toScene, x, z, drop) {
@@ -1279,23 +1339,61 @@ function buildLingnanFields(THREE, mats, group, toScene, x, z, drop) {
   const foundation = extrudeLocalRing(THREE, deck, drop, -drop, mats.concrete);
   foundation.name = 'lingnan-base';
   group.add(foundation);
-  group.add(extrudeLocalRing(THREE, deck, 0.05, 0, mats.paving));
+  // The red apron continues around the ends of the courts to the bend.
+  const track = extrudeLocalRing(THREE, deck, .07, 0, mats.courtRed);
+  track.name = 'lingnan-track';
+  group.add(track);
 
   // Follow the mapped perimeter without widening the bends into the lake path.
   deck.forEach(([ax, az], i) => {
     const [bx, bz] = deck[(i + 1) % deck.length];
     const strip = box(THREE, Math.hypot(bx - ax, bz - az) + 0.13, 0.03, 0.88,
-      mats.track, (ax + bx) / 2, 0.066, (az + bz) / 2);
+      mats.vermilion, (ax + bx) / 2, 0.074, (az + bz) / 2);
     strip.rotation.y = Math.atan2(az - bz, bx - ax);
     addMesh(group, strip, false);
   });
 
+  // Paint once in metres and map directly onto all six slightly irregular
+  // court tops. This keeps the curved lines flush at every viewing angle.
+  const court = mats.courtRed.clone();
+  court.color.set(0xffffff);
+  court.map = canvasTex(THREE, 512, 1024, (ctx,w,h) => {
+    ctx.fillStyle = '#' + mats.courtRed.color.getHexString();
+    ctx.fillRect(0,0,w,h);
+    ctx.translate(w/2,h/2);
+    ctx.scale(w/16.2,h/29);
+    ctx.lineWidth = .075;
+    ctx.strokeStyle = '#fffdf5';
+    ctx.fillStyle = '#72ac74';
+    ctx.strokeRect(-7.5,-14,15,28);
+    ctx.beginPath();
+    ctx.arc(0,0,1.8,0,2*Math.PI);
+    ctx.moveTo(-7.5,0);
+    ctx.lineTo(7.5,0);
+    ctx.stroke();
+    const angle = Math.acos(6.6/6.75);
+    for (const side of [-1,1]) {
+      ctx.save();
+      ctx.scale(1,side);
+      ctx.translate(0,-14);
+      ctx.fillRect(-2.45,0,4.9,5.8);
+      ctx.strokeRect(-2.45,0,4.9,5.8);
+      ctx.beginPath();
+      ctx.arc(0,5.8,1.8,0,Math.PI);
+      ctx.moveTo(6.6,0);
+      ctx.arc(0,1.575,6.75,angle,Math.PI-angle);
+      ctx.lineTo(-6.6,0);
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+  const ends = [];
   // Keep the small deviations from a rectangle in the playing surfaces.
   // Align the painted lines to the long axis of each individual pitch.
   for (const [i, ring] of LINGNAN_FIELDS.entries()) {
     const football = i < 2;
     const corners = local(ring);
-    const surface = extrudeLocalRing(THREE, corners, 0.05, 0.05, football ? mats.grass : mats.courtRed);
+    const surface = extrudeLocalRing(THREE, corners, 0.05, 0.05, football ? mats.grass : court);
     surface.name = 'lingnan-surface-' + i;
     group.add(surface);
     const markings = new THREE.Group();
@@ -1303,40 +1401,50 @@ function buildLingnanFields(THREE, mats, group, toScene, x, z, drop) {
       corners.reduce((sum, p) => sum + p[1], 0) / 4);
     const [[ax, az], [bx, bz]] = corners;
     markings.rotation.y = Math.atan2(az - bz, bx - ax);
+    if (!football) {
+      markings.position.y = .10;
+      markings.scale.setScalar(SCALE);
+      markings.updateMatrix();
+      const inverse = markings.matrix.clone().invert();
+      const { position, uv } = surface.geometry.attributes;
+      const point = new THREE.Vector3();
+      for (let j=0; j<position.count; j++) {
+        point.fromBufferAttribute(position,j).applyMatrix4(inverse);
+        uv.setXY(j,.5+point.x/16.2,.5-point.z/29);
+      }
+      for (const side of [-1,1]) {
+        const end = new THREE.Matrix4().makeRotationY(side < 0 ? 0 : Math.PI);
+        ends.push(end.setPosition(0,0,side*14).premultiply(markings.matrix));
+      }
+      continue;
+    }
     group.add(markings);
     const line = (w, d, cx, cz) => addMesh(markings,
       box(THREE, w, 0.015, d, mats.line, cx, 0.016, cz), false);
-    const halfX = (football ? 39 : 7.5) * SCALE;
-    const halfZ = (football ? 22 : 14) * SCALE;
-    const circle = (football ? 6 : 1.8) * SCALE;
+    const halfX = 39 * SCALE;
+    const halfZ = 22 * SCALE;
+    const circle = 6 * SCALE;
     const centre = new THREE.Mesh(new THREE.RingGeometry(circle - 0.06, circle, 40), mats.line);
     centre.rotateX(-Math.PI / 2);
     centre.position.y = 0.023;
     markings.add(centre);
-    line(football ? 0.06 : halfX * 2, football ? halfZ * 2 : 0.06, 0, 0);
+    line(0.06, halfZ * 2, 0, 0);
     for (const side of [-1, 1]) {
       line(halfX * 2, 0.06, 0, side * halfZ);
       line(0.06, halfZ * 2, side * halfX, 0);
-      if (football) {
-        const goalX = side * halfX;
-        panel(THREE, markings, .07, .07, 4.1, mats.line, goalX, 1.34, 0);
-        for (const end of [-1, 1]) {
-          panel(THREE, markings, .07, 1.34, .07, mats.line, goalX, .67, end * 2);
-          panel(THREE, markings, .9, .05, .05, mats.line, goalX + side * .45, .03, end * 2);
-        }
-        for (const [depth, width] of [[6, 13], [2.3, 6]]) {
-          line(0.06, width, side * (halfX - depth), 0);
-          for (const end of [-1, 1]) line(depth, 0.06, side * (halfX - depth / 2), end * width / 2);
-        }
-      } else {
-        addMesh(markings, box(THREE, 2.7, 0.012, 3.18, mats.courtGreen,
-          0, 0, side * (halfZ - 1.63)), false);
-        line(2.76, 0.06, 0, side * (halfZ - 3.26));
-        for (const end of [-1, 1]) line(0.06, 3.26, end * 1.35, side * (halfZ - 1.63));
-        addHoop(THREE, mats, markings, 0, side * (halfZ - 0.12), -side);
+      const goalX = side * halfX;
+      panel(THREE, markings, .07, .07, 4.1, mats.line, goalX, 1.34, 0);
+      for (const end of [-1, 1]) {
+        panel(THREE, markings, .07, 1.34, .07, mats.line, goalX, .67, end * 2);
+        panel(THREE, markings, .9, .05, .05, mats.line, goalX + side * .45, .03, end * 2);
+      }
+      for (const [depth, width] of [[6, 13], [2.3, 6]]) {
+        line(0.06, width, side * (halfX - depth), 0);
+        for (const end of [-1, 1]) line(depth, 0.06, side * (halfX - depth / 2), end * width / 2);
       }
     }
   }
+  addHoops(THREE, mats, group, ends);
 }
 
 export function stadiumPad(getGroundY) {
@@ -1353,8 +1461,11 @@ function buildStadium(THREE, mats, toScene, getGroundY) {
   getGroundY = (x,z) => localHeight(x,z)-stationDrop(x,z);
   const pad = stadiumPad(getGroundY);
   const [x, z] = toScene(pad.east, pad.south);
-  g.position.set(x, pad.maxY + 0.06, z);
+  // The playing surface is .10 scene units above the slab origin.
+  // Keep its datum independent of the verge and the uphill banks.
+  g.position.set(x, (5.26-DATUM)*SCALE-.10, z);
   buildLingnanFields(THREE, mats, g, toScene, x, z, pad.maxY - pad.minY + 0.7);
+  addLingnanFences(THREE, g, toScene, getGroundY);
 
   // CUHK photo 54 and the Lands Department aerial show a single
   // cantilever canopy. The seating continues east beyond the roof.
@@ -2662,6 +2773,8 @@ export function createLowerCampusLandmarks(THREE, helpers = {}) {
   root.add(buildArchitectureBuilding(THREE, mats, toScene, getGroundY));
   root.add(buildYiaNeighbours(THREE, mats, getGroundY));
   root.add(buildStadium(THREE, mats, toScene, getGroundY));
+  addLingnanStatue(THREE, root, getGroundY);
+  addStationOutlook(THREE, root, getGroundY);
   root.add(buildFieldAnnex(THREE, mats, getGroundY));
   root.add(buildHaddonCaveField(THREE, mats, toScene, getGroundY));
   addResearchBuildings(THREE, root, mats, getGroundY);
