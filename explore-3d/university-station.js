@@ -1,3 +1,4 @@
+import { recessExitB } from './scene/university-exit-b.js';
 /**
  * University Station campus-side architecture and plaza, matched to OSM
  * exit nodes, platform ways 138225491/493, Lands Department imagery, and
@@ -13,7 +14,7 @@
  */
 import * as THREE from 'three';
 import { PLAZA_DROP, stationDrop } from './landmarks/station-datum.js';
-import { addExitD } from './landmarks/university-exit-d.js?level=1';
+import { addExitD } from './landmarks/university-exit-d.js?level=2';
 import { addCampusJunction, westWallRuns, passageOffset } from './landmarks/university-junction.js?level=2';
 import { createEntranceSigns } from './landmarks/university-signs.js';
 
@@ -400,6 +401,7 @@ function addCampusPlaza(group, mats, stretch, getGroundY, toScene) {
   );
   eastApron.name = 'university-chak-cheung-apron';
   eastApron.receiveShadow = true;
+  recessExitB(eastApron,0);
   group.add(eastApron);
 
   addCoveredWalk(group, mats, stretch.filter((p) => p.z > -26 && p.z < -16), -10.2, getGroundY);

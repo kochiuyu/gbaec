@@ -1,3 +1,4 @@
+import { buildExitB } from './university-exit-b.js';
 import { stationDrop } from '../landmarks/station-datum.js';
 /**
  * GBAEC 2027 directions walkthrough, revision 91.
@@ -2702,26 +2703,28 @@ function buildRouteContents(g, foot, interactive) {
     station.add(fbox(0.08, 0.24, 5.6, darkSteel, 0.92, 5.55, -3.55, false));
   }
 
-  // --- Exit B hall interior (kept behind gateBand so oval & upper arms stay clear) ---
-  const hallFloor = mat(0xd8d6d0, { roughness: 0.72 });
-  const hallWall = mat(0xe8e6e0, { roughness: 0.62 });
-  const hallLight = mat(0xfff4dc, { emissive: 0xffefc4, emissiveIntensity: 0.9, roughness: 0.35 });
-  station.add(box(3.4, 0.06, 8.6, hallFloor, -0.15, 0.1, 3.6));
-  station.add(box(1.85, 0.05, 7.4, hallLight, -0.62, 3.42, 3.6));
-  station.add(box(0.16, 2.9, 8.4, hallWall, -1.55, 1.6, 3.6));
-  station.add(box(2.6, 2.4, 0.12, hallWall, -0.4, 1.7, -0.4));
-  station.add(box(2.6, 2.4, 0.12, hallWall, -0.4, 1.7, 7.6));
-  const gate = mat(0x3c4650, { roughness: 0.5, metalness: 0.25 });
-  for (const tz of [2.1, 3.5, 4.9]) {
-    station.add(box(0.55, 0.95, 0.07, gate, -0.85, 0.62, tz));
-    station.add(box(0.08, 0.7, 0.28, gate, -0.7, 0.5, tz));
-  }
-  station.add(box(2.2, 0.08, 4.6, hallFloor, 0.2, 0.16, doorZ));
-  const doorGlass = glassMat({ color: 0xc5d4dc, opacity: 0.28, extra: { roughness: 0.06 } });
-  station.add(box(0.06, 2.20, 1.55, doorGlass, 0.35, 1.28, doorZ - 0.85));
-  station.add(box(0.06, 2.20, 1.55, doorGlass, 0.35, 1.28, doorZ + 0.85));
-  for (const tz of [doorZ - 1.7, doorZ, doorZ + 1.7]) {
-    station.add(box(0.06, 2.30, 0.06, exitSteel, 0.38, 1.25, tz));
+  if (!interactive) {
+    // --- Exit B hall interior (kept behind gateBand so oval & upper arms stay clear) ---
+    const hallFloor = mat(0xd8d6d0, { roughness: 0.72 });
+    const hallWall = mat(0xe8e6e0, { roughness: 0.62 });
+    const hallLight = mat(0xfff4dc, { emissive: 0xffefc4, emissiveIntensity: 0.9, roughness: 0.35 });
+    station.add(box(3.4, 0.06, 8.6, hallFloor, -0.15, 0.1, 3.6));
+    station.add(box(1.85, 0.05, 7.4, hallLight, -0.62, 3.42, 3.6));
+    station.add(box(0.16, 2.9, 8.4, hallWall, -1.55, 1.6, 3.6));
+    station.add(box(2.6, 2.4, 0.12, hallWall, -0.4, 1.7, -0.4));
+    station.add(box(2.6, 2.4, 0.12, hallWall, -0.4, 1.7, 7.6));
+    const gate = mat(0x3c4650, { roughness: 0.5, metalness: 0.25 });
+    for (const tz of [2.1, 3.5, 4.9]) {
+      station.add(box(0.55, 0.95, 0.07, gate, -0.85, 0.62, tz));
+      station.add(box(0.08, 0.7, 0.28, gate, -0.7, 0.5, tz));
+    }
+    station.add(box(2.2, 0.08, 4.6, hallFloor, 0.2, 0.16, doorZ));
+    const doorGlass = glassMat({ color: 0xc5d4dc, opacity: 0.28, extra: { roughness: 0.06 } });
+    station.add(box(0.06, 2.20, 1.55, doorGlass, 0.35, 1.28, doorZ - 0.85));
+    station.add(box(0.06, 2.20, 1.55, doorGlass, 0.35, 1.28, doorZ + 0.85));
+    for (const tz of [doorZ - 1.7, doorZ, doorZ + 1.7]) {
+      station.add(box(0.06, 2.30, 0.06, exitSteel, 0.38, 1.25, tz));
+    }
   }
 
   // --- 3B. Far-left frontage (silver-grey metallic cladding + muted powder-blue wall) & white oval wall ---
@@ -3012,154 +3015,156 @@ function buildRouteContents(g, foot, interactive) {
     station.add(rodBetween(new THREE.Vector3(1.74, 3.88, wz), new THREE.Vector3(1.74, 4.55, wz), 0.018, railSilver, false));
   }
 
-  // --- 3E. Mid-facade glazed screen + deep 6 m recessed entrance concourse + 9 MTR ticket gates ---
-  // Mid-facade left of entrance (lz = -4.2..-7.2): bright glazed concourse screen wall.
-  const screenGlass = glassMat({ color: 0x8fbcc4, opacity: 0.62, roughness: 0.08, metalness: 0.22, extra: { depthWrite: true } });
-  station.add(fbox(0.28, 3.20, 3.0, mat(0x28363e, { roughness: 0.85 }), 1.28, 1.76, -5.7, false));
-  station.add(fbox(0.06, 2.75, 2.9, screenGlass, 1.55, 1.76, -5.7, false));
-  station.add(fbox(0.24, 0.24, 3.05, plinthMat, 1.52, 0.28, -5.7, false));
-  station.add(fbox(0.22, 0.24, 3.05, stWhite, 1.52, 3.25, -5.7, false));
-  for (const gz of [-4.25, -5.20, -6.15, -7.12]) {
-    station.add(fbox(0.10, 2.90, 0.07, darkSteel, 1.58, 1.76, gz, false));
-  }
-  // Mid-facade (lz = -0.4..-4.2): clad concrete piers flanking recessed side concourse doorway alcove.
-  station.add(fbox(0.50, 3.35, 0.80, stWhitePanel, 1.38, 1.835, -0.80));
-  station.add(fbox(0.50, 3.35, 0.72, stWhitePanel, 1.38, 1.835, -3.86));
-  station.add(fbox(1.10, 3.05, 2.40, mat(0x3a444c, { roughness: 0.85, emissive: 0x1e262c, emissiveIntensity: 0.25 }), 0.72, 1.68, -2.35, false));
-  station.add(fbox(0.08, 2.15, 1.72, mat(0x52606a, { roughness: 0.6, metalness: 0.28, emissive: 0x26323a, emissiveIntensity: 0.2 }), 1.28, 1.26, -2.35, false));
-  for (const dz of [-3.22, -2.35, -1.48]) {
-    station.add(fbox(0.10, 2.20, 0.06, railSilver, 1.32, 1.26, dz, false));
-  }
-  station.add(fbox(0.10, 0.06, 1.82, railSilver, 1.32, 2.34, -2.35, false));
-  station.add(fbox(0.45, 0.55, 2.45, stWhite, 1.40, 3.22, -2.35, false));
-  station.add(fbox(0.75, 0.06, 2.20, mat(0xfff4dc, { emissive: 0xffecc4, emissiveIntensity: 0.65 }), 1.15, 2.82, -2.35, false));
-
-  // Entrance fascia & side piers (entranceZ = -11.15).
-  const entranceZ = -11.15;
-  station.add(fbox(0.24, 0.72, 7.5, stWhite, 1.64, 2.96, entranceZ, true));
-  // Slate-blue recessed spandrel band directly above fascia.
-  station.add(fbox(0.22, 0.60, 7.5, mat(0x597082, { roughness: 0.72, emissive: 0x354858, emissiveIntensity: 0.14 }), 1.48, 3.62, entranceZ, false));
-  // Solid light-grey clad side piers.
-  station.add(fbox(0.52, 3.85, 0.42, stWhitePanel, 1.65, 2.085, -7.35));
-  station.add(fbox(0.52, 3.85, 0.42, stWhitePanel, 1.65, 2.085, -14.95));
-
-  // True 6 m deep 3D recessed concourse hall (lx = +1.5 back to -4.5, lz = -14.8..-7.5).
-  const concPaveTex = pavingSlabTex();
-  concPaveTex.repeat.set(3.0, 3.4);
-  const concFloorMat = new THREE.MeshStandardMaterial({
-    map: concPaveTex, color: 0xcfd4d8, roughness: 0.68, emissive: 0x4a5056, emissiveIntensity: 0.14,
-  });
-  const concCeilMat = new THREE.MeshStandardMaterial({
-    color: 0xb8c0c6, roughness: 0.74, emissive: 0x707880, emissiveIntensity: 0.22,
-  });
-  const concWallTex = whiteTileMat().map;
-  const concWallMat = new THREE.MeshStandardMaterial({
-    map: concWallTex, color: 0x9ea8b0, roughness: 0.72, emissive: 0x4a525a, emissiveIntensity: 0.25,
-  });
-  const concLedMat = mat(0xfff5de, { emissive: 0xfff3d8, emissiveIntensity: 1.0, roughness: 0.25 });
-  const tactileMat = mat(0xd8b434, { roughness: 0.75 });
-  // Concourse floor & yellow tactile guide bands extending from forecourt through gate line.
-  station.add(fbox(6.1, 0.08, 7.3, concFloorMat, -1.5, 0.12, entranceZ, false));
-  for (const tz of [-1.5, 0.0, 1.5]) {
-    station.add(fbox(7.7, 0.015, 0.22, tactileMat, -0.35, 0.165, entranceZ + tz, false));
-  }
-  // Concourse ceiling + 3 glowing LED linear troffers + interior white drop fascia beam.
-  station.add(fbox(6.1, 0.10, 7.3, concCeilMat, -1.5, 2.65, entranceZ, false));
-  for (const lx of [0.4, -1.3, -3.0]) {
-    station.add(fbox(0.24, 0.04, 6.2, concLedMat, lx, 2.59, entranceZ, false));
-  }
-  station.add(fbox(0.18, 0.42, 7.1, stWhite, -1.1, 2.40, entranceZ, false));
-  // Concourse side walls & back wall with believable interior architectural detail.
-  station.add(fbox(6.1, 2.56, 0.12, concWallMat, -1.5, 1.40, -14.75, false));
-  station.add(fbox(6.1, 2.56, 0.12, concWallMat, -1.5, 1.40, -7.55, false));
-  station.add(fbox(0.16, 2.56, 7.3, concWallMat, -4.35, 1.40, entranceZ, false));
-  // Recessed stainless hallway/lift openings + generic backlit navy interior wayfinding stripes (no forbidden text).
-  for (const oz of [-2.1, 2.0]) {
-    station.add(fbox(0.12, 2.05, 1.35, mat(0x283036, { roughness: 0.7 }), -4.24, 1.16, entranceZ + oz, false));
-    station.add(fbox(0.06, 2.00, 0.10, railSilver, -4.18, 1.16, entranceZ + oz - 0.68, false));
-    station.add(fbox(0.06, 2.00, 0.10, railSilver, -4.18, 1.16, entranceZ + oz + 0.68, false));
-  }
-  station.add(fbox(0.08, 0.24, 2.8, mat(0x162b44, { emissive: 0x0c1b2e, emissiveIntensity: 0.35 }), -4.22, 2.22, entranceZ, false));
-  station.add(fbox(0.09, 0.06, 2.1, mat(0x52a8d4, { emissive: 0x3b8bb6, emissiveIntensity: 0.35 }), -4.21, 2.22, entranceZ, false));
-  for (const pz of [-2.8, 0.0, 2.8]) {
-    station.add(fbox(0.26, 2.54, 0.26, railSilver, -2.55, 1.40, entranceZ + pz, false));
-  }
-  // Suspended overhead gate-lane indicator boxes hung on slim rods.
-  const indBoxMat = mat(0x222930, { roughness: 0.45, metalness: 0.35 });
-  const indGreen = mat(0x2ec46a, { emissive: 0x2ec46a, emissiveIntensity: 0.8 });
-  const indRed = mat(0xd83b3b, { emissive: 0xd83b3b, emissiveIntensity: 0.8 });
-  for (const iz of [-2.25, -0.75, 0.75, 2.25]) {
-    station.add(fbox(0.18, 0.20, 0.92, indBoxMat, 0.12, 2.22, entranceZ + iz, false));
-    station.add(rodBetween(new THREE.Vector3(0.12, 2.32, entranceZ + iz - 0.34), new THREE.Vector3(0.12, 2.62, entranceZ + iz - 0.34), 0.014, railSilver, false));
-    station.add(rodBetween(new THREE.Vector3(0.12, 2.32, entranceZ + iz + 0.34), new THREE.Vector3(0.12, 2.62, entranceZ + iz + 0.34), 0.014, railSilver, false));
-    station.add(fbox(0.04, 0.08, 0.12, iz < 0 ? indGreen : indRed, 0.22, 2.22, entranceZ + iz, false));
-  }
-
-  // 9 realistic waist-high MTR ticket-gate consoles (tz = -3.0..+3.0 step 0.75, lx = -0.45).
-  const gateBody = mat(0x222a30, { roughness: 0.40, metalness: 0.38 });
-  const gateTop = mat(0xd2dce2, { roughness: 0.24, metalness: 0.68 });
-  const gateFront = mat(0xc8d4da, { roughness: 0.26, metalness: 0.62 });
-  const gateTeal = mat(0x2d8a9c, { roughness: 0.42, metalness: 0.22 });
-  const readerPad = mat(0x1f629e, { roughness: 0.36 });
-  const readerYellow = mat(0xe6be32, { roughness: 0.42 });
-  const flapMat = glassMat({ color: 0xc84b4b, opacity: 0.55, roughness: 0.18, metalness: 0.15, extra: { depthWrite: false } });
-  for (let gi = 0; gi < 9; gi++) {
-    const tz = -3.0 + gi * 0.75;
-    const gz = entranceZ + tz;
-    // Main dark charcoal body.
-    station.add(fbox(1.30, 0.94, 0.22, gateBody, -0.45, 0.59, gz, true));
-    // Brushed stainless top deck + slanted Octopus reader pad.
-    station.add(fbox(1.32, 0.045, 0.24, gateTop, -0.45, 1.07, gz, false));
-    const pad = fbox(0.22, 0.04, 0.16, readerPad, 0.08, 1.09, gz, false);
-    pad.rotation.z = -0.32;
-    station.add(pad);
-    station.add(fbox(0.08, 0.025, 0.10, readerYellow, 0.09, 1.11, gz, false));
-    // Brushed stainless & teal-trimmed front console face + status dot.
-    station.add(fbox(0.05, 0.86, 0.21, gateFront, 0.21, 0.59, gz, false));
-    station.add(fbox(0.06, 0.74, 0.04, gateTeal, 0.22, 0.59, gz - 0.085, false));
-    station.add(fbox(0.06, 0.74, 0.04, gateTeal, 0.22, 0.59, gz + 0.085, false));
-    station.add(fbox(0.04, 0.16, 0.12, indBoxMat, 0.23, 0.80, gz, false));
-    station.add(fbox(0.03, 0.06, 0.06, gi % 2 === 0 ? indGreen : indRed, 0.245, 0.80, gz, false));
-    // Retractable gate flap wing between adjacent consoles.
-    if (gi < 8) {
-      station.add(fbox(0.06, 0.54, 0.24, flapMat, -0.45, 0.56, gz + 0.23, false));
-      station.add(fbox(0.06, 0.54, 0.24, flapMat, -0.45, 0.56, gz + 0.52, false));
+  if (!interactive) {
+    // --- 3E. Mid-facade glazed screen + deep 6 m recessed entrance concourse + 9 MTR ticket gates ---
+    // Mid-facade left of entrance (lz = -4.2..-7.2): bright glazed concourse screen wall.
+    const screenGlass = glassMat({ color: 0x8fbcc4, opacity: 0.62, roughness: 0.08, metalness: 0.22, extra: { depthWrite: true } });
+    station.add(fbox(0.28, 3.20, 3.0, mat(0x28363e, { roughness: 0.85 }), 1.28, 1.76, -5.7, false));
+    station.add(fbox(0.06, 2.75, 2.9, screenGlass, 1.55, 1.76, -5.7, false));
+    station.add(fbox(0.24, 0.24, 3.05, plinthMat, 1.52, 0.28, -5.7, false));
+    station.add(fbox(0.22, 0.24, 3.05, stWhite, 1.52, 3.25, -5.7, false));
+    for (const gz of [-4.25, -5.20, -6.15, -7.12]) {
+      station.add(fbox(0.10, 2.90, 0.07, darkSteel, 1.58, 1.76, gz, false));
     }
-  }
+    // Mid-facade (lz = -0.4..-4.2): clad concrete piers flanking recessed side concourse doorway alcove.
+    station.add(fbox(0.50, 3.35, 0.80, stWhitePanel, 1.38, 1.835, -0.80));
+    station.add(fbox(0.50, 3.35, 0.72, stWhitePanel, 1.38, 1.835, -3.86));
+    station.add(fbox(1.10, 3.05, 2.40, mat(0x3a444c, { roughness: 0.85, emissive: 0x1e262c, emissiveIntensity: 0.25 }), 0.72, 1.68, -2.35, false));
+    station.add(fbox(0.08, 2.15, 1.72, mat(0x52606a, { roughness: 0.6, metalness: 0.28, emissive: 0x26323a, emissiveIntensity: 0.2 }), 1.28, 1.26, -2.35, false));
+    for (const dz of [-3.22, -2.35, -1.48]) {
+      station.add(fbox(0.10, 2.20, 0.06, railSilver, 1.32, 1.26, dz, false));
+    }
+    station.add(fbox(0.10, 0.06, 1.82, railSilver, 1.32, 2.34, -2.35, false));
+    station.add(fbox(0.45, 0.55, 2.45, stWhite, 1.40, 3.22, -2.35, false));
+    station.add(fbox(0.75, 0.06, 2.20, mat(0xfff4dc, { emissive: 0xffecc4, emissiveIntensity: 0.65 }), 1.15, 2.82, -2.35, false));
 
-  // Entrance forecourt transition (lx = +1.6..+6.8): paving apron, drain grating, stainless handrail, pale-blue planter.
-  const apronTex = pavingSlabTex();
-  apronTex.repeat.set(2.4, 3.6);
-  const apronMat = new THREE.MeshStandardMaterial({ map: apronTex, color: 0xcad0d4, roughness: 0.80 });
-  station.add(fbox(5.2, 0.04, 8.2, apronMat, 4.2, 0.145, entranceZ, false));
-  station.add(fbox(0.18, 0.02, 8.0, darkSteel, 3.2, 0.166, entranceZ, false));
-  // Slim stainless-steel tubular approach handrail on left side (lz = -7.6..-9.2).
-  station.add(rodBetween(new THREE.Vector3(2.4, 0.95, -7.8), new THREE.Vector3(3.8, 0.95, -7.8), 0.028, railSilver, false));
-  station.add(rodBetween(new THREE.Vector3(2.4, 0.56, -7.8), new THREE.Vector3(3.8, 0.56, -7.8), 0.020, railSilver, false));
-  for (const hx of [2.4, 3.1, 3.8]) {
-    station.add(rodBetween(new THREE.Vector3(hx, 0.16, -7.8), new THREE.Vector3(hx, 0.95, -7.8), 0.024, railSilver, false));
-  }
-  // Signature low pale-blue concrete planter box with clipped dark-green shrubs.
-  station.add(fbox(1.0, 0.62, 1.8, mat(0x7eaac4, { roughness: 0.78 }), 3.5, 0.47, -14.1, true));
-  station.add(fbox(1.06, 0.08, 1.86, mat(0x98bdd4, { roughness: 0.74 }), 3.5, 0.76, -14.1, false));
-  const shrubCols = [0x2a562d, 0x366a35, 0x224826, 0x42783d];
-  for (let si = 0; si < 7; si++) {
-    const sm = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.28 + (si % 3) * 0.04, 1),
-      mat(shrubCols[si % shrubCols.length], { roughness: 0.88 })
-    );
-    sm.scale.set(1.15, 0.78, 1.05);
-    sm.position.set(3.4 + ((si % 2) - 0.5) * 0.24, 0.96 + (si % 3) * 0.05, -14.7 + si * 0.20);
-    sm.castShadow = true;
-    station.add(sm);
-  }
+    // Entrance fascia & side piers (entranceZ = -11.15).
+    const entranceZ = -11.15;
+    station.add(fbox(0.24, 0.72, 7.5, stWhite, 1.64, 2.96, entranceZ, true));
+    // Slate-blue recessed spandrel band directly above fascia.
+    station.add(fbox(0.22, 0.60, 7.5, mat(0x597082, { roughness: 0.72, emissive: 0x354858, emissiveIntensity: 0.14 }), 1.48, 3.62, entranceZ, false));
+    // Solid light-grey clad side piers.
+    station.add(fbox(0.52, 3.85, 0.42, stWhitePanel, 1.65, 2.085, -7.35));
+    station.add(fbox(0.52, 3.85, 0.42, stWhitePanel, 1.65, 2.085, -14.95));
 
-  // Entrance name band (exact preserved position & width).
-  const nameBand = stationNameBand(5.4);
-  nameBand.rotation.y = Math.PI / 2;
-  nameBand.position.set(1.80, 2.96, entranceZ);
-  nameBand.material.side = THREE.DoubleSide;
-  station.add(nameBand);
+    // True 6 m deep 3D recessed concourse hall (lx = +1.5 back to -4.5, lz = -14.8..-7.5).
+    const concPaveTex = pavingSlabTex();
+    concPaveTex.repeat.set(3.0, 3.4);
+    const concFloorMat = new THREE.MeshStandardMaterial({
+      map: concPaveTex, color: 0xcfd4d8, roughness: 0.68, emissive: 0x4a5056, emissiveIntensity: 0.14,
+    });
+    const concCeilMat = new THREE.MeshStandardMaterial({
+      color: 0xb8c0c6, roughness: 0.74, emissive: 0x707880, emissiveIntensity: 0.22,
+    });
+    const concWallTex = whiteTileMat().map;
+    const concWallMat = new THREE.MeshStandardMaterial({
+      map: concWallTex, color: 0x9ea8b0, roughness: 0.72, emissive: 0x4a525a, emissiveIntensity: 0.25,
+    });
+    const concLedMat = mat(0xfff5de, { emissive: 0xfff3d8, emissiveIntensity: 1.0, roughness: 0.25 });
+    const tactileMat = mat(0xd8b434, { roughness: 0.75 });
+    // Concourse floor & yellow tactile guide bands extending from forecourt through gate line.
+    station.add(fbox(6.1, 0.08, 7.3, concFloorMat, -1.5, 0.12, entranceZ, false));
+    for (const tz of [-1.5, 0.0, 1.5]) {
+      station.add(fbox(7.7, 0.015, 0.22, tactileMat, -0.35, 0.165, entranceZ + tz, false));
+    }
+    // Concourse ceiling + 3 glowing LED linear troffers + interior white drop fascia beam.
+    station.add(fbox(6.1, 0.10, 7.3, concCeilMat, -1.5, 2.65, entranceZ, false));
+    for (const lx of [0.4, -1.3, -3.0]) {
+      station.add(fbox(0.24, 0.04, 6.2, concLedMat, lx, 2.59, entranceZ, false));
+    }
+    station.add(fbox(0.18, 0.42, 7.1, stWhite, -1.1, 2.40, entranceZ, false));
+    // Concourse side walls & back wall with believable interior architectural detail.
+    station.add(fbox(6.1, 2.56, 0.12, concWallMat, -1.5, 1.40, -14.75, false));
+    station.add(fbox(6.1, 2.56, 0.12, concWallMat, -1.5, 1.40, -7.55, false));
+    station.add(fbox(0.16, 2.56, 7.3, concWallMat, -4.35, 1.40, entranceZ, false));
+    // Recessed stainless hallway/lift openings + generic backlit navy interior wayfinding stripes (no forbidden text).
+    for (const oz of [-2.1, 2.0]) {
+      station.add(fbox(0.12, 2.05, 1.35, mat(0x283036, { roughness: 0.7 }), -4.24, 1.16, entranceZ + oz, false));
+      station.add(fbox(0.06, 2.00, 0.10, railSilver, -4.18, 1.16, entranceZ + oz - 0.68, false));
+      station.add(fbox(0.06, 2.00, 0.10, railSilver, -4.18, 1.16, entranceZ + oz + 0.68, false));
+    }
+    station.add(fbox(0.08, 0.24, 2.8, mat(0x162b44, { emissive: 0x0c1b2e, emissiveIntensity: 0.35 }), -4.22, 2.22, entranceZ, false));
+    station.add(fbox(0.09, 0.06, 2.1, mat(0x52a8d4, { emissive: 0x3b8bb6, emissiveIntensity: 0.35 }), -4.21, 2.22, entranceZ, false));
+    for (const pz of [-2.8, 0.0, 2.8]) {
+      station.add(fbox(0.26, 2.54, 0.26, railSilver, -2.55, 1.40, entranceZ + pz, false));
+    }
+    // Suspended overhead gate-lane indicator boxes hung on slim rods.
+    const indBoxMat = mat(0x222930, { roughness: 0.45, metalness: 0.35 });
+    const indGreen = mat(0x2ec46a, { emissive: 0x2ec46a, emissiveIntensity: 0.8 });
+    const indRed = mat(0xd83b3b, { emissive: 0xd83b3b, emissiveIntensity: 0.8 });
+    for (const iz of [-2.25, -0.75, 0.75, 2.25]) {
+      station.add(fbox(0.18, 0.20, 0.92, indBoxMat, 0.12, 2.22, entranceZ + iz, false));
+      station.add(rodBetween(new THREE.Vector3(0.12, 2.32, entranceZ + iz - 0.34), new THREE.Vector3(0.12, 2.62, entranceZ + iz - 0.34), 0.014, railSilver, false));
+      station.add(rodBetween(new THREE.Vector3(0.12, 2.32, entranceZ + iz + 0.34), new THREE.Vector3(0.12, 2.62, entranceZ + iz + 0.34), 0.014, railSilver, false));
+      station.add(fbox(0.04, 0.08, 0.12, iz < 0 ? indGreen : indRed, 0.22, 2.22, entranceZ + iz, false));
+    }
+
+    // 9 realistic waist-high MTR ticket-gate consoles (tz = -3.0..+3.0 step 0.75, lx = -0.45).
+    const gateBody = mat(0x222a30, { roughness: 0.40, metalness: 0.38 });
+    const gateTop = mat(0xd2dce2, { roughness: 0.24, metalness: 0.68 });
+    const gateFront = mat(0xc8d4da, { roughness: 0.26, metalness: 0.62 });
+    const gateTeal = mat(0x2d8a9c, { roughness: 0.42, metalness: 0.22 });
+    const readerPad = mat(0x1f629e, { roughness: 0.36 });
+    const readerYellow = mat(0xe6be32, { roughness: 0.42 });
+    const flapMat = glassMat({ color: 0xc84b4b, opacity: 0.55, roughness: 0.18, metalness: 0.15, extra: { depthWrite: false } });
+    for (let gi = 0; gi < 9; gi++) {
+      const tz = -3.0 + gi * 0.75;
+      const gz = entranceZ + tz;
+      // Main dark charcoal body.
+      station.add(fbox(1.30, 0.94, 0.22, gateBody, -0.45, 0.59, gz, true));
+      // Brushed stainless top deck + slanted Octopus reader pad.
+      station.add(fbox(1.32, 0.045, 0.24, gateTop, -0.45, 1.07, gz, false));
+      const pad = fbox(0.22, 0.04, 0.16, readerPad, 0.08, 1.09, gz, false);
+      pad.rotation.z = -0.32;
+      station.add(pad);
+      station.add(fbox(0.08, 0.025, 0.10, readerYellow, 0.09, 1.11, gz, false));
+      // Brushed stainless & teal-trimmed front console face + status dot.
+      station.add(fbox(0.05, 0.86, 0.21, gateFront, 0.21, 0.59, gz, false));
+      station.add(fbox(0.06, 0.74, 0.04, gateTeal, 0.22, 0.59, gz - 0.085, false));
+      station.add(fbox(0.06, 0.74, 0.04, gateTeal, 0.22, 0.59, gz + 0.085, false));
+      station.add(fbox(0.04, 0.16, 0.12, indBoxMat, 0.23, 0.80, gz, false));
+      station.add(fbox(0.03, 0.06, 0.06, gi % 2 === 0 ? indGreen : indRed, 0.245, 0.80, gz, false));
+      // Retractable gate flap wing between adjacent consoles.
+      if (gi < 8) {
+        station.add(fbox(0.06, 0.54, 0.24, flapMat, -0.45, 0.56, gz + 0.23, false));
+        station.add(fbox(0.06, 0.54, 0.24, flapMat, -0.45, 0.56, gz + 0.52, false));
+      }
+    }
+
+    // Entrance forecourt transition (lx = +1.6..+6.8): paving apron, drain grating, stainless handrail, pale-blue planter.
+    const apronTex = pavingSlabTex();
+    apronTex.repeat.set(2.4, 3.6);
+    const apronMat = new THREE.MeshStandardMaterial({ map: apronTex, color: 0xcad0d4, roughness: 0.80 });
+    station.add(fbox(5.2, 0.04, 8.2, apronMat, 4.2, 0.145, entranceZ, false));
+    station.add(fbox(0.18, 0.02, 8.0, darkSteel, 3.2, 0.166, entranceZ, false));
+    // Slim stainless-steel tubular approach handrail on left side (lz = -7.6..-9.2).
+    station.add(rodBetween(new THREE.Vector3(2.4, 0.95, -7.8), new THREE.Vector3(3.8, 0.95, -7.8), 0.028, railSilver, false));
+    station.add(rodBetween(new THREE.Vector3(2.4, 0.56, -7.8), new THREE.Vector3(3.8, 0.56, -7.8), 0.020, railSilver, false));
+    for (const hx of [2.4, 3.1, 3.8]) {
+      station.add(rodBetween(new THREE.Vector3(hx, 0.16, -7.8), new THREE.Vector3(hx, 0.95, -7.8), 0.024, railSilver, false));
+    }
+    // Signature low pale-blue concrete planter box with clipped dark-green shrubs.
+    station.add(fbox(1.0, 0.62, 1.8, mat(0x7eaac4, { roughness: 0.78 }), 3.5, 0.47, -14.1, true));
+    station.add(fbox(1.06, 0.08, 1.86, mat(0x98bdd4, { roughness: 0.74 }), 3.5, 0.76, -14.1, false));
+    const shrubCols = [0x2a562d, 0x366a35, 0x224826, 0x42783d];
+    for (let si = 0; si < 7; si++) {
+      const sm = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.28 + (si % 3) * 0.04, 1),
+        mat(shrubCols[si % shrubCols.length], { roughness: 0.88 })
+      );
+      sm.scale.set(1.15, 0.78, 1.05);
+      sm.position.set(3.4 + ((si % 2) - 0.5) * 0.24, 0.96 + (si % 3) * 0.05, -14.7 + si * 0.20);
+      sm.castShadow = true;
+      station.add(sm);
+    }
+
+    // Entrance name band (exact preserved position & width).
+    const nameBand = stationNameBand(5.4);
+    nameBand.rotation.y = Math.PI / 2;
+    nameBand.position.set(1.80, 2.96, entranceZ);
+    nameBand.material.side = THREE.DoubleSide;
+    station.add(nameBand);
+  }
 
   // --- Slim galvanized Hong Kong roadside railings, crossing beacons & foreground-right traffic island ---
   {
@@ -3253,16 +3258,18 @@ function buildRouteContents(g, foot, interactive) {
     station.add(fbox(0.08, 0.14, 0.22, poleBlack, 11.81, 0.93, -9.2, false));
   }
 
-  // Ticket-gate name band (exact preserved position & width).
-  const gateBand = stationNameBand(4.2, true);
-  gateBand.rotation.y = Math.PI / 2;
-  gateBand.position.set(0.48, 3.08, 3.6);
-  station.add(gateBand);
+  if (!interactive) {
+    // Ticket-gate name band (exact preserved position & width).
+    const gateBand = stationNameBand(4.2, true);
+    gateBand.rotation.y = Math.PI / 2;
+    gateBand.position.set(0.48, 3.08, 3.6);
+    station.add(gateBand);
 
-  // Wall-mounted Exit B directory (exact preserved position).
-  const exitB = exitWall();
-  exitB.position.set(3.72, 0, doorZ);
-  station.add(exitB);
+    // Wall-mounted Exit B directory (exact preserved position).
+    const exitB = exitWall();
+    exitB.position.set(3.72, 0, doorZ);
+    station.add(exitB);
+  }
 
   // Smaller maroon oval toward upper-left of white wall (exact preserved position).
   const logo = mtrRoundel();
@@ -3299,8 +3306,9 @@ function buildRouteContents(g, foot, interactive) {
   ovalShadow.position.set(1.50, 5.96, 10.34);
   ovalShadow.userData.noCast = true;
   station.add(ovalShadow);
+  if (interactive) buildExitB(g,station,{mat,rodBetween,stationNameBand,exitBPanel,pavingSlabTex});
   geo.add(station);
-  geo.add(box(10, 0.05, 8, mat(0xc5c9c6, { roughness: 0.9 }), -12, 0.03, -4));
+  if (!interactive) geo.add(box(10, 0.05, 8, mat(0xc5c9c6, { roughness: 0.9 }), -12, 0.03, -4));
   const stationSlope = new THREE.Group();
   stationSlope.name = 'station-hillside-backdrop';
   stationSlope.userData.noBatch = true;

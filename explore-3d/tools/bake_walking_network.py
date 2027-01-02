@@ -477,6 +477,19 @@ def fit_interchange(positions, graph):
     graph.add_edge('6769203067', '11412760140', label='')
 
 
+def fit_exit_b(result):
+    # Route past the stair banks and planters on the upper B pavement.
+    # LandsD 150008629 is 4.7 metres out from the lower forecourt.
+    nodes = result['nodes']
+    for i, u, v in [
+        (1291, 3.55, -15.3), (1290, 3.05, -10.95), (1289, 4.12, .05),
+        (3395, 4.44, .32), (1288, 4.63, 4.31), (1287, 4.57, 7.37),
+        (2497, 4.36, 8.03), (1982, 4.68, 9.26),
+    ]:
+        nodes[i] = [round(603.1324 + .97133*u - .23773*v, 2),
+                    round(2416.5522 + .23773*u + .97133*v, 2)]
+
+
 def fit_hyatt(result):
     # Preserve the graph indices shared with the architectural landings.
     # Way 804319426 is a lower service tunnel. The two portals cannot
@@ -939,6 +952,7 @@ def bake(path):
     result['nodes'][4087] = [918.0, 1432.4]
     result['nodes'][625:628] = [[929.2, 1429.3], [933.0, 1428.4], [936.3, 1428.4]]
     architecture_doors(result)
+    fit_exit_b(result)
     fit_hyatt(result)
     fit_new_asia(result)
     fit_library(result)

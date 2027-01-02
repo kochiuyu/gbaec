@@ -18,9 +18,61 @@ from verify_navigation import verify_navigation
 from verify_shuttles import Handler, ROOT, SERVICES
 
 
+def instrument_station_grade(script):
+    # Inspect both edges of each strip before static batching loses its name.
+    marker = "const batchStats = [];"
+    assert marker in script
+    return script.replace(marker, marker + """
+      {
+        const {group, centerline} = campusRailway;
+        const full = centerline.filter(p => p.z>=-116 && p.z<=64);
+        const east = full.filter(p => 2529+(p.z-50)/.55>=2259);
+        const d = p => (p.s-full[2].s)/.55;
+        if (d(full.at(-1))<325 || d(east[0])>35) throw Error('Missing platform end');
+        const check = (name, strips, offset) => {
+          const meshes = group.getObjectsByProperty('name',name);
+          if (meshes.length!==strips.length) throw Error('Missing '+name);
+          for (const [i,mesh] of meshes.entries()) {
+            const [line, lateral] = strips[i], pos = mesh.geometry.attributes.position;
+            if (pos.count!==2*line.length) throw Error('Incomplete '+name);
+            const start = line===centerline ? line.indexOf(full[0]) : 0;
+            mesh.updateWorldMatrix(true,false);
+            for (let edge=0; edge<2; edge++) {
+              const point = new THREE.Vector3();
+              let previousY;
+              for (let j=start; j<line.length && line[j].z<=64; j++) {
+                const p=line[j];
+                point.fromBufferAttribute(pos,2*j+edge).applyMatrix4(mesh.matrixWorld);
+                const lat=(point.x-p.x)*Math.cos(p.yaw)-(point.z-p.z)*Math.sin(p.yaw);
+                if (!(Math.abs(point.y-p.y-offset)<.001 && Math.abs(lat-lateral[edge])<.001))
+                  throw Error('Misaligned '+[name,i,edge,d(p)]);
+                if (j>start && (point.y>previousY+.00001 || previousY-point.y>.0013*(p.s-line[j-1].s)))
+                  throw Error('Station grade '+[name,i,edge,d(p)]);
+                previousY=point.y;
+              }
+            }
+          }
+        };
+        check('east-rail-head',[-1.87,-1.03,1.03,1.87].map(x=>[centerline,[x-.022,x+.022]]),.262);
+        check('university-platform-deck',[[full,[-5.63,-2.87]],[east,[2.87,5.63]]],.44);
+        // CEDD 2020 edge medians, mPD. The common fit follows P1. P2's
+        // exposed strip is lower, without evidence for lowering its rails.
+        for (const [distance,p1,p2] of [[12,11.18],[46,11.16,11.01],[77,11.14,10.97],
+            [109,11.13,10.94],[137,11.09,10.93],[194,11.06,10.91],[254,11.01,10.88],
+            [279,11.01,10.87],[310,null,10.86]]) {
+          const nearest=full.reduce((a,b)=>Math.abs(d(a)-distance)<Math.abs(d(b)-distance)?a:b);
+          const h=12+(nearest.y+.44)/.55;
+          if ((p1 && Math.abs(h-p1)>.05) || (p2 && Math.abs(h-p2)>.20))
+            throw Error('Platform edge outside fit '+[distance,h,p1,p2]);
+        }
+      }
+    """)
+
+
 def instrument(route):
     # Drive the site's real animation clock deterministically between UI actions.
     script = (ROOT / "explore.js").read_text().replace("requestAnimationFrame(tick);", "")
+    script = instrument_station_grade(script)
     # An extrusion has four open edges at each end. Every edge between
     # those ends must be shared by two triangles, including the side
     # facing Exit B. Check before static batching discards the indices.
@@ -1274,14 +1326,12 @@ def verify_map_controls(page, press):
         // walking surface beside the running rail through the C gates.
         const deck = station.filter(p => p.z <= -44.2).slice(2);
         if (!deck.length || deck.at(-1).z < -48) throw Error('Incomplete D to C track');
-        for (const [i,p] of deck.entries()) {
+        for (const p of deck) {
             const x=p.x-3.61*Math.cos(p.yaw), z=p.z+3.61*Math.sin(p.yaw);
             const y=surfaces.height(x,z,Infinity,'bridge');
             const height=12+y/.55;
             if (!(Math.abs(y-p.y-.44)<.01) || height<11 || height>11.3)
                 throw Error('Platform 1 height at '+[x,z,height]);
-            if (i && Math.abs(p.y-deck[i-1].y)>.005*(p.s-deck[i-1].s))
-                throw Error('Steep track between D and C at '+[x,z]);
         }
     }""")
     distance = page.evaluate('controls.getDistance()')
