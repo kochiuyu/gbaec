@@ -114,6 +114,16 @@ def instrument_station_grade(script):
         const soffit=ray.intersectObjects(frontage,true)[0];
         if (soffit?.object.name!=='exit-b-portal-soffit' || Math.abs(soffit.distance/.55-2.18)>.01)
           throw Error('Exit B passage headroom');
+        // The ceiling light housing must end behind the fascia, even
+        // where its axis meets the face of the lintel at a slight angle.
+        const aisle=landmarkRoot.getObjectByName('bridge-passages');
+        const aboveSign=hall.localToWorld(new THREE.Vector3(1,0,-32.61));
+        aboveSign.y=(5.62-12)*.55+2.30*.73;
+        const inward=new THREE.Vector3(-1,0,0).transformDirection(hall.matrixWorld);
+        ray.set(aboveSign,inward);
+        const face=ray.intersectObjects([hall,aisle],true)[0];
+        if (face?.object.name!=='exit-b-portal-soffit')
+          throw Error('Exit B light housing in façade');
         const grips=(name,count,diameter=.048)=>{
           const parts=hall.getObjectsByProperty('name','exit-b-'+name);
           if (parts.length!==count) throw Error('Wrong number of '+name);

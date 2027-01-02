@@ -109,13 +109,14 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
     for (const {a,b,yaw,dx,dz,length} of sections) {
       const floor=strip(a,b,-half,half,0,0,floorTile);
       surfaces.add(floor,'passage');
+      const turn=stationAisle ? 2.90*.55 : 0;
+      const reveal=turn ? {...b,x:b.x-dx*turn,z:b.z-dz*turn} : b;
       strip(a,b,-half,half,2.33,2.33,ceiling);
       for (const s of [-1,1]) {
         const edge=s*half;
         // Leave the north wall open at Exit B for the 2.90 m turn
         // onto the restaurant ramp. The floor carries on to opening 7.
-        const turn=stationAisle && s===1 ? 2.90*.55 : 0;
-        const end=turn ? {...b,x:b.x-dx*turn,z:b.z-dz*turn} : b;
+        const end=s===1 ? reveal : b;
         strip(a,end,edge,edge,-.03,2.34,lining);
         strip(a,end,edge*.99,edge*.99,0,.14,frame);
         if (!stationAisle) {
@@ -125,13 +126,14 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
       }
       // The station has one narrow run of lights down the middle.
       // The low entrance has its own fitting below the main run.
+      const run=length-turn;
       if (stationAisle)
-        panel((a.x+b.x)/2,a.y+2.30*vertical,(a.z+b.z)/2,yaw,.15,.05,length,frame);
-      const count = Math.max(1,Math.round(length/2.3));
+        panel((a.x+reveal.x)/2,a.y+2.30*vertical,(a.z+reveal.z)/2,yaw,.15,.05,run,frame);
+      const count = Math.max(1,Math.round(run/2.3));
       for (let j=0; j<count; j++) {
         const t=(j+.5)/count;
-        const x=a.x+dx*t*length, z=a.z+dz*t*length, y=a.y+(b.y-a.y)*t+2.30*vertical;
-        if (stationAisle) panel(x,y-.03,z,yaw,.072,.023,length/count-.18,lamp);
+        const x=a.x+dx*t*run, z=a.z+dz*t*run, y=a.y+(b.y-a.y)*t+2.30*vertical;
+        if (stationAisle) panel(x,y-.03,z,yaw,.072,.023,run/count-.18,lamp);
         else panel(x,y,z,yaw,.74,.035,.32,lamp);
       }
     }
