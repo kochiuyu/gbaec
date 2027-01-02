@@ -7,6 +7,12 @@ const x0 = -18.0772, z0 = -11.8463, c = .97133047, s = .23773331, scale = .55;
 const outward = (x,z) => ((x-x0)*c + (z-z0)*s)/scale;
 const south = (x,z) => ((z-z0)*c - (x-x0)*s)/scale;
 const edge = 4.35;
+// The lower path continues alongside the ramp before the steps turn.
+// Keep the apron cut, walking panels and corner nosings on one datum.
+const turnStart = 16.70, turnPitch = .35, turnEnd = turnStart + 4*turnPitch;
+export function recessExitBPad(apron) {
+  recessExitB(apron,0,[-4,3.5,-10.86,turnEnd]);
+}
 export const exitBEdge = z => x0 + (edge*scale - (z-z0)*s)/c;
 
 export function onExitBFloor(x,z) {
@@ -149,23 +155,28 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
   const footplate=new THREE.CylinderGeometry(.069,.069,.015,12);
   function post(x,z,y,h) {
     hall.add(rodBetween(V(x,y,z),V(x,h,z),gripRadius,steel));
-    part(footplate,steel,x,y+.009,z);
+    part(footplate,steel,x,y+.009,z).name='exit-b-rail-base';
     for (const dx of [-.044,.044]) box(x+dx,y+.02,z,.016,.013,.016,slate);
   }
   function stairRail(z,first,last,bottom,top,n) {
-    const short=n===2;
-    const a=first-(short ? .13 : .17), b=last+(short ? .36 : .56);
+    const short=n===2, south=n===4;
+    // The nearer southern rail in the 2025 inside photo has a shorter
+    // hooked return than the main entrance rail. Resolve the pitch from
+    // its two mounting points, with the bend just past the last nosing.
+    const lower=first+(south ? .085 : .10);
+    const upper=last+(short ? .08 : south ? .265 : .275);
+    const bend=last+(south ? .05 : 0);
+    const a=first-(short ? .13 : .17), b=upper+(short ? .28 : south ? .30 : .285);
     // Follow the line through the nosings. The low post sits on the
     // first tread and the high post sits on the upper landing.
     const h=top+gripHeight;
-    const pitch=(top-bottom)*(n-1)/n/(last-first);
-    const y=h-pitch*(last-a);
-    const hook=short ? .09 : .14;
-    grip([[a+hook,y-.24,z],[a,y-.24,z],[a,y,z],[last,h,z],
-      [b,h,z],[b,h-.24,z],[b-hook,h-.24,z]],'exit-b-stair-grip');
-    const lower=first+.10;
-    post(lower,z,bottom+(top-bottom)/n,y+(h-y)*(lower-a)/(last-a));
-    post(last+(short ? .08 : .275),z,top,h);
+    const pitch=(top-bottom)*(n-1)/n/(bend-(south ? lower : first));
+    const y=h-pitch*(bend-a);
+    const hook=short ? .09 : south ? .15 : .14, drop=south ? .20 : .24;
+    grip([[a+hook,y-drop,z],[a,y-drop,z],[a,y,z],[bend,h,z],
+      [b,h,z],[b,h-drop,z],[b-hook,h-drop,z]],'exit-b-stair-grip');
+    post(lower,z,bottom+(top-bottom)/n,h-pitch*(bend-lower));
+    post(upper,z,top,h);
     guard(a,z,b,z);
   }
   // Local zero is 5.30 mPD on link 150039758. Its diagonal continuation
@@ -179,9 +190,13 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
     : low+(.05-low)*blend(z);
   const north=(x,z)=>shop(z)+(kerb(z)-shop(z))*Math.min(1,Math.max(0,(x-.62)/.99));
   panel(-9.3,-4,-9.25,11.25,gate,floor);
-  const rampSide=1.42, foot=11.24, head=18.08, length=head-foot;
+  // Start at the southern edge of opening 2. The booth continues
+  // alongside the level landing beyond the slope.
+  const rampSide=1.42, foot=10.60, head=17.04, length=head-foot;
+  const boothStart=11.24, boothEnd=18.08;
   panel(-4,0,0,foot,sill,floor);
   panel(0,2.25,0,foot,low,brick);
+  panel(-4,-.26,foot,boothStart,sill,floor);
   const shopRows=[-16.8,-14.64,-10.86,-9.25,-9.1,-5.7,0];
   const cross=[0,.62,1.2,1.61,2];
   for(let i=1;i<shopRows.length;i++) {
@@ -230,22 +245,24 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
     box(4.075,outer(4.075,z)+.009,z,.18,.009,.021,steel);
   panel(-.26,5.88,19.35,21.5,apron,stone);
 
-  // The sloping part runs alongside the 6.84 m service centre frontage.
+  // The 2025 mural and grip lines give about 8.5% over the inclined run.
   // Move the turn beyond the rail returns. The stair's short return
   // beside the ramp has its own upper landing.
   const ramp=(_,z)=>low+(high-low)*(z-foot)/length;
 
-  panel(rampSide,2.25,foot,14.6,low,brick);
-  panel(rampSide,3.5,16,19.35,high,stone);
+  panel(rampSide,2.25,foot,turnStart,low,brick);
+  panel(rampSide,3.5,turnEnd,19.35,high,stone);
   panel(-.26,rampSide,head,19.35,high,stone);
   panel(-.26,rampSide,foot,head,ramp,stone);
-  // The exposed cheek faces the narrow walk beside the turning steps.
+  // Close the exposed side along both the slope and its level landing
+  // until the last returning tread meets it. This face is below the feet.
   const cheek=new THREE.BufferGeometry();
   cheek.setAttribute('position',new THREE.Float32BufferAttribute([
     rampSide,low-.04,foot, rampSide,low,foot,
     rampSide,high,head, rampSide,low-.04,head,
+    rampSide,high,turnEnd, rampSide,low-.04,turnEnd,
   ],3));
-  cheek.setIndex([0,1,2,0,2,3]);
+  cheek.setIndex([0,1,2,0,2,3,3,2,4,3,4,5]);
   cheek.computeVertexNormals();
   part(cheek,stone,0,0,0);
   for (let z=foot+.05;z<head-.12;z+=.15)
@@ -255,12 +272,13 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
     const pitch=Math.atan2(high-low,length);
     box(x,(low+high)/2+.049,(foot+head)/2,.10,.10,Math.hypot(length,high-low),graphite)
       .rotation.x=-pitch;
-    const h=gripHeight, k=.57, offset=x-.01*side, support=offset+.035*side;
+    const h=gripHeight, k=.57, offset=x-.01*side, support=offset+.05*side;
     for(let i=0;i<=7;i++) {
       const z=foot+length*i/7, y=ramp(x,z);
-      box(support,y+.44,z,.048,.70,.048,steel);
+      box(support,y+.44,z,.038,.70,.064,steel);
+      box(support,y+.105,z,.06,.014,.09,steel);
       for(const height of [h,k]) {
-        box((support+offset)/2,y+height-.06,z,.06,.024,.028,steel);
+        box((support+offset)/2,y+height-.06,z,.068,.018,.02,steel);
         box(offset,y+height-.03,z,.018,.06,.018,steel);
       }
     }
@@ -281,24 +299,24 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
     for(let i=0;i<n;i++) {
       const x=2.25+i*run, y=low+(top-low)*(i+1)/n;
       const next=i===n-1 ? 3.5 : x+run;
-      const end=turn?v+i*.35:v;
+      const end=turn ? v+i*turnPitch : v;
       box((x+next)/2,(y+support)/2,(z+end)/2,next-x,y-support,end-z,stone);
       panel(x,next,z,end,y+.002,stone);
       box(x+.022,y+.008,(z+end)/2,.038,.008,end-z,yellow);
       for (const dx of [.061,.093]) box(x+dx,y+.007,(z+end)/2,.017,.005,end-z,slate);
       if(turn) {
         const w=next-rampSide;
-        box(rampSide+w/2,(y+support)/2,end+.175,w,y-support,.35,stone);
-        panel(rampSide,next,end,end+.35,y+.002,stone);
+        box(rampSide+w/2,(y+support)/2,end+turnPitch/2,w,y-support,turnPitch,stone);
+        panel(rampSide,next,end,end+turnPitch,y+.002,stone);
         box(rampSide+w/2,y+.008,end+.02,w,.008,.038,yellow);
         for (const dz of [.061,.093]) box(rampSide+w/2,y+.007,end+dz,w,.005,.017,slate);
       }
     }
-    const positions=turn ? [8.9,11.55,14.04] : [1.75];
+    const positions=turn ? [9.55,13.10,16.05] : [1.75];
     for (const s of positions) stairRail(s,2.25,2.25+(n-1)*run,low,top,n);
   }
   stairs(-5.7,3.8,3,main);
-  stairs(7,14.6,4,high,true);
+  stairs(7,turnStart,4,high,true);
   const plants=[0x4b753d,0x6a913d,0x395e35].map(k=>mat(k));
   const leaves=new THREE.IcosahedronGeometry(.34,1);
   for (const [a,b] of [[-9.1,-5.7],[3.8,7]]) {
@@ -309,7 +327,7 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
     }
   }
   // Two rows of tactile tiles and guidance lines following the sill.
-  panel(1,1.6,-5.7,10.52,low+.006,warning,false);
+  panel(1,1.6,-5.7,foot-.70,low+.006,warning,false);
   for(const z of [0,6.22]) {
     panel(-5.06,-4,z,z+.24,gate+.006,graphite,false);
     panel(-4,0,z,z+.24,x=>sill(x)+.006,graphite,false);
@@ -351,11 +369,11 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
   box(-3.52,1.04,11.07,4.84,.13,.41,steel);
   box(-3.52,.63,11.1,4.84,.32,.21,lit);
   // Eight glazed bays beside the ramp in the April 2025 exterior.
-  const bay=length/8;
-  box(-.305,1.39,(foot+head)/2,.079,3.19,length,slate);
+  const bay=(boothEnd-boothStart)/8;
+  box(-.305,1.39,(boothStart+boothEnd)/2,.079,3.19,boothEnd-boothStart,slate);
   for(let i=0;i<8;i++) {
     for(let j=0;j<3;j++)
-      box(-.262,.34+j*1.06,foot+(i+.5)*bay,.015,1.04,bay-.018,i===0 ? glass : coping);
+      box(-.262,.34+j*1.06,boothStart+(i+.5)*bay,.015,1.04,bay-.018,i===0 ? glass : coping);
   }
   const sign=exitBPanel();
   sign.rotation.y=Math.PI;

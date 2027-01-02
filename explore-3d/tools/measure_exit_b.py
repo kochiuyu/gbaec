@@ -26,10 +26,22 @@ def median(values):
     return f'{np.median(values):.3f}' if values.size else '    —'
 
 
-def compare(surface, terrain):
+def terrain2010(path):
+    # e839n830 has the same cells and extends 400 m farther north.
+    with Image.open(path) as image:
+        if (image.size != (2000, 2000) or image.mode != 'F'
+                or not np.allclose(image.tag_v2.get(33550, (0, 0))[:2], (.5, .5), rtol=0, atol=1e-8)
+                or not np.allclose(image.tag_v2.get(33922, (0,) * 5)[:5],
+                                   (0, 0, 0, 839000, 831000), rtol=0, atol=1e-5)):
+            raise ValueError(f'Expected a 2010 e839n830 GeoTIFF, got {path}')
+        return np.asarray(image.crop((1380, 1050, 1480, 1150)), dtype=float)
+
+
+def compare(surface, terrain, dtm2010=None):
     # Crop origin (839690, 830475). Exit B frame from node on link 150039765
     # and outward direction of link 150008809, as in scene/university-exit-b.js.
-    if not all(np.all(np.isfinite(grid) & (grid >= 0)) for grid in (surface, terrain)):
+    grids = [grid for grid in (surface, terrain, dtm2010) if grid is not None]
+    if not all(np.all(np.isfinite(grid) & (grid >= 0)) for grid in grids):
         raise ValueError('Missing cells in the station crop')
     rows, columns = np.indices(surface.shape)
     east = 839690 + .5 * (columns + .5) - 839715.0281
@@ -76,6 +88,7 @@ def compare(surface, terrain):
         ('Shop', -14.64, -9.1, (1, 2), (2.7, 4.2)),
         ('Main', -5, 3.8, (1.5, 2.25), (3.5, 5)),
         ('South', 7, 14.6, (1.5, 2.25), (3.5, 5)),
+        ('South including turn approach', 7, 16.7, (1.5, 2.25), (3.5, 5)),
         ('South before ramp', 7, 11.72, (1.5, 2.25), (3.5, 5)),
         ('South beside ramp', 11.72, 14.6, (1.5, 2.25), (3.5, 5)),
     ]:
@@ -92,10 +105,67 @@ def compare(surface, terrain):
             print(f'  {rise:.3f} ({lower.size}/{upper.size})', end='')
         print()
 
+        # Pair each foot cell with the nearest band directly opposite.
+        # Some upper samples contribute to more than one profile.
+        if bank in ('Main', 'South', 'South including turn approach'):
+            for window in (.25, .50):
+                rises = []
+                for along, height in zip(v[low & (delta < .10)], surface[low & (delta < .10)]):
+                    opposite = surface[high & (delta < .10) & (np.abs(v - along) < window)]
+                    if opposite.size:
+                        rises.append(np.median(opposite) - height)
+                if rises:
+                    print(f'  ±{window:.2f} m, {len(rises)} profiles, quartiles',
+                          np.round(np.percentile(rises, [25, 50, 75]), 3))
+
+    # Compare the ramp to the lane immediately beside it. These cells
+    # are separate from the east-facing landing strips above.
+    print('Ramp and adjacent lane (mPD), difference (m)')
+    for lo, hi in [(16, 17), (15.75, 17), (15.5, 17.5)]:
+        ramp = strip(-.26, 1.42, lo, hi)
+        lane = strip(1.42, 2.25, lo, hi)
+        upper, lower = [surface[m & (delta < .10)] for m in (ramp, lane)]
+        diff = np.median(upper) - np.median(lower) if upper.size and lower.size else np.nan
+        print(f'  v={lo:g}–{hi:g}: {median(upper)} ({upper.size}/{ramp.sum()}) '
+              f'{median(lower)} ({lower.size}/{lane.sum()}) {diff:.3f}')
+
+    print('Ramp grade from median of all pairwise slopes along the frontage')
+    for a, b in [(-.26, 1.42), (0, 1.2)]:
+        band = strip(a, b, 11.24, 18.08)
+        keep = band & (delta < .10)
+        x, y = v[keep], surface[keep]
+        i, j = np.triu_indices(x.size, 1)
+        grade = np.median((y[j] - y[i]) / (x[j] - x[i])) if i.size else np.nan
+        print(f'  u={a:g}–{b:g}: {grade:.2%} ({keep.sum()}/{band.sum()})')
+
+        # Use the same footprint to compare the two fitted ramp runs.
+        # The end of the revised run leaves level paving beside the booth.
+        for bottom, top in [(11.24, 18.08), (10.60, 17.04)]:
+            model = 5.12 + .55 * np.clip((x - bottom) / (top - bottom), 0, 1)
+            if x.size:
+                print(f'    v={bottom:.2f}–{top:.2f} MAE {np.mean(np.abs(model-y)):.3f} m')
+
+    # Fit the turn with the same four rises and treads as the scene.
+    # The DTM can interpolate across the covered end. Test sensitivity
+    # to the survey year, and treat the resulting location as approximate.
+    lane = strip(1.42, 2.25, 14.6, 19.35)
+    starts = np.arange(1460, 1780, 5) / 100
+    count = 1 + np.floor((v[lane] - starts[:, None]) / .35)
+    steps = 5.12 + .1375 * np.clip(count, 0, 4)
+    for year, grid in [(2020, terrain), (2010, dtm2010)]:
+        if grid is None:
+            continue
+        errors = np.mean(np.abs(grid[lane] - steps), axis=1)
+        first = errors.argmin()
+        print(f'{year} turn, mean absolute error on {lane.sum()} DTM cells '
+              f'at v=14.60 / 16.70: {errors[0]:.3f} / {errors[starts == 16.7].item():.3f} m, '
+              f'first minimum {errors[first]:.3f} at v={starts[first]:.2f}')
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('dsm', type=Path)
     parser.add_argument('dtm', type=Path)
+    parser.add_argument('--dtm2010', type=Path)
     args = parser.parse_args()
-    compare(heights(args.dsm), heights(args.dtm))
+    compare(heights(args.dsm), heights(args.dtm), terrain2010(args.dtm2010) if args.dtm2010 else None)

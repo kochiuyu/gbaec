@@ -134,7 +134,7 @@ def verify_ground_walk(page, press, mobile):
             }
             // Both sides of each divider. Count on the actual foot surfaces.
             for (const [v,count] of [[-13.5,2],[-11,2],[-3.5,3],[0,3],[3.24,3],
-                                     [7.8,4],[9.9,4],[12.8,4],[14.4,4]]) {
+                                     [7.8,4],[10.1,4],[12.6,4],[14.4,4],[16.46,4]]) {
               const foot=level(...b(1.86,v));
               let rises=0, y=foot;
               for(let i=1;i<=40;i++) {
@@ -154,31 +154,49 @@ def verify_ground_walk(page, press, mobile):
                 throw Error('Exit B landing difference '+[v,foot,y]);
               // Approach the two southern lanes from beside the ramp,
               // passing the end of its handrail before heading south.
-              const start=v>11.4 ? [b(.54,10.4),b(1.74,10.5),b(1.74,v)] : [b(1,v)];
+              const start=v>10 ? [b(.54,9.85),b(1.74,9.85),b(1.74,v)] : [b(1,v)];
               follow([...start,b(4.32,v)],count===3 ? .097 : .085);
             }
             for (const v of [0,-2.65,3.24,6.22]) {
               const approach=v===6.22 ? 7.8 : v;
               follow([b(4.4,approach),b(1.9,approach),b(0,v),b(-1.76,v),b(-7,v)],v===6.22 ? .085 : .097);
             }
-            follow([b(.92,-15.8),b(.21,-10.86),b(0,0),b(.54,10.4),b(.54,18.08),
+            follow([b(.92,-15.8),b(.21,-10.86),b(0,0),b(.54,10.6),b(.54,17.04),
               b(.54,18.87),b(4.8,18.87)],.023);
-            // Follow the continuous slope beside the full booth, including
-            // the old upper landing that used to interrupt it at 16 m.
+            // Follow the continuous slope and check the level exit beside
+            // the last part of the booth before turning across the ramp.
             for (const u of [.12,.58,1.06]) {
+              for (const v of [17.1,17.5,18.08,18.6])
+                if (!(Math.abs(level(...b(u,v))-5.67)<.005))
+                  throw Error('B ramp top landing '+[u,v]);
               for (let i=0;i<=36;i++) {
-                const h=level(...b(u,11.24+6.84*i/36));
+                const h=level(...b(u,10.60+6.44*i/36));
                 if (!(Math.abs(h-5.12-.55*i/36)<.005))
                   throw Error('B ramp profile '+[u,i,h]);
               }
             }
+            // The lower lane stays below the ramp all the way to its
+            // final turn. Cross each returning nosing and rejoin the apron.
+            for (const u of [1.67,1.78,1.84]) {
+              for (let i=0;i<=80;i++) {
+                const v=14.5+i*.05+.025;
+                const rises=Math.min(4,Math.max(0,1+Math.floor((v-16.70)/.35)));
+                const h=level(...b(u,v));
+                if (!(Math.abs(h-5.12-rises*.1375)<.006))
+                  throw Error('Exit B return flight '+[u,v,h,rises]);
+              }
+              follow([b(u,10.4),b(u,16.60),b(u,18.6),b(4.32,18.6)],.085);
+            }
             follow([b(1.78,14.32),b(1.78,17.46),b(3.71,17.46)],.085);
-            follow([b(0,0),b(.45,10.4),b(1.74,10.5),b(1.74,14.32),
-              b(2.1,14.42),b(3.71,17.46)],.085);
+            // Link 150008811 describes endpoints. Its straight chord
+            // intersects the final divider. Walk around either end of it.
+            const footLane=[b(0,0),b(.45,9.85),b(1.74,9.85),b(1.74,14.42),b(2.1,14.42)];
+            follow([...footLane,b(4.15,14.42),b(4.15,17.46),b(3.71,17.46)],.085);
+            follow([...footLane,b(1.75,14.85),b(1.75,16.47),b(3.71,17.46)],.085);
             // The gaps between posts are not shortcuts through a handrail.
             for (const [u,v] of [[-5.05,.55],[2.29,5.4],[-.3,13],[2.05,-15.1],
-              [2.26,-12.65],[2.8,1.75],[2.8,8.9],[2.8,11.55],[2.8,14.04],
-              [-.20,13.5],[1.36,13.5],[1.36,17.95]]) {
+              [2.26,-12.65],[2.8,1.75],[2.8,9.55],[2.8,13.10],[2.8,16.05],
+              [-.20,13.5],[1.36,13.5],[1.36,17.20],[2.95,16.05]]) {
               const [x,z]=b(u,v), y=surfaces.height(x,z,-2);
               if(!nearWall(x,z,y,y+walkEye(x,z))) throw Error('Exit B fixture '+[u,v]);
               if (mapRuntime.route.userData.blocksExitBRail(x,z,-.50))

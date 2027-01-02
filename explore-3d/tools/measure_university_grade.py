@@ -91,6 +91,34 @@ def check_sensitivity(medians):
         print(f'  Omit {10 * width} m: {min(slopes):+.5f}% to {max(slopes):+.5f}%')
 
 
+def check_track_strips(distance, lateral, core, z, length=25):
+    """Compare equal-width strips without favouring offsets with more low cells."""
+    mask = core & (lateral < 3)
+    low = mask & (z > 9.2) & (z < 10.3)
+    rows = []
+    for start in range(100, 250, length):
+        band = mask & (distance >= start) & (distance < start + length)
+        row = []
+        for left in np.arange(.5, 3, .5):
+            strip = band & (lateral >= left) & (lateral < left + .5)
+            keep = strip & low
+            row.append(np.median(z[keep]) if keep.sum() >= max(5, .3 * strip.sum())
+                       else np.nan)
+        rows.append(row)
+    levels = np.asarray(rows)
+    valid = np.isfinite(levels).sum()
+    print(f'  {length} m intervals, {low.sum()}/{mask.sum()} low cells, '
+          f'{valid}/{levels.size} strips supported')
+    if valid != levels.size:
+        return
+    centres = np.arange(100, 250, length) + length / 2
+    profile = levels.mean(axis=1)
+    grade = 100 * fit(list(zip(centres, profile)))[0]
+    slopes = [100 * fit(list(zip(centres, heights)))[0] for heights in levels.T]
+    print(f'  Equal weight {grade:+.5f}%, strips {min(slopes):+.5f}% to '
+          f'{max(slopes):+.5f}%, means', np.round(profile, 4))
+
+
 def measure(args):
     west, east, p1, p2 = station_units(args.units)
     axis = geo.line_merge(west.intersection(east))
@@ -107,6 +135,7 @@ def measure(args):
     points = geo.points(x, y)
     distance = geo.line_locate_point(axis, points)
     terrain = heights([args.dtm2010], x, y) if args.dtm2010 else None
+    lateral = geo.distance(axis, points)
     strips, surfaces = [], []
     for year, paths in [(2010, [args.dsm2010]), (2020, args.dsm2020)]:
         z = heights(paths, x, y)
@@ -135,10 +164,16 @@ def measure(args):
                           f'raw {np.median(z[band]):.3f}, retained {np.median(z[keep]):.3f} mPD')
 
             # Central 150 m. Low cells can be ballast or interpolated pixels.
-            core = geo.contains(track, points) & (offset > .5) & (geo.distance(axis, points) > .5)
+            core = geo.contains(track, points) & (offset > .5) & (lateral > .5)
             core &= (distance >= 100) & (distance < 250)
             low = core & (z > 9.2) & (z < 10.3)
             print(f'  Track 100–250 m, {low.sum()}/{core.sum()} low cells')
+            middle = core & (lateral >= 1.5) & (lateral < 2.5)
+            high = middle & (z >= 13) & (z < 14)
+            print(f'  Middle strip at 13–14 mPD: {high.sum()}/{middle.sum()}')
+            for length in (25, 30, 50):
+                check_track_strips(distance, lateral, core, z, length)
+
             medians, percentiles, ground = [], [], []
             for start in range(100, 250, 10):
                 band = core & (distance >= start) & (distance < start + 10)

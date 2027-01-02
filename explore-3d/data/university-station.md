@@ -54,6 +54,14 @@ To check the covered section directly, take the middle of each track polygon, mo
 
 Within the 100–250 m track strip, 15 P1 intervals and just one P2 interval meet the 30% threshold in 2010. Neither side has a qualifying interval in 2020. Dropping one 10 m interval at a time from the 2010 P1 fit gives −0.08572% to −0.06537%. Removing a consecutive 30 m gives −0.09090% to −0.04831%. This tests sensitivity to missing stretches. The [track view](https://commons.wikimedia.org/wiki/File:MTR_UNI_Track.JPG), [April 2025](https://commons.wikimedia.org/wiki/File:University_Station_platforms_2025_04_part15.jpg) and [May 2025](https://commons.wikimedia.org/wiki/File:University_Station_platforms_2025_05_part2.jpg) views help check continuity along the platform. The covered rail heads still lack direct level measurements.
 
+#### Cross-check with equal weighting across the track
+
+The distribution of low returns changes under the canopies. For a check that gives each part of the track the same weight, divide the 100–250 m section into six 25 m intervals. Within each interval take five 0.5 m strips from 0.5 to 3 m off the Lands Department centre boundary. Stay at least 0.5 m clear of the platform. Require at least five low cells (9.2–10.3 mPD) and 30% support in each strip. Average the five medians and fit a line through the six resulting heights using the median of all pairwise slopes.
+
+Only the 2010 P1 side qualifies in all 30 groups. Its 922 retained cells out of 1,509 give 9.796, 9.777, 9.746, 9.769, 9.730 and 9.703 mPD. The end-to-end fall is about **93 mm over 125 m**. The fit is −0.07448%. Using 30 or 50 m intervals gives −0.06763% and −0.06842%. Individual 25 m strip fits range from −0.10956% to −0.00483%. That spread and the small upward reversal in the middle make the data unsuitable for fitting individual dips or separate grades.
+
+In the central 1.5–2.5 m strip on the P1 side, 307 of 606 cells are 13–14 mPD in 2020, compared with 15 in 2010. None of the 30 groups on either track has sufficient low returns in 2020. The photos show open space between the platform roofs, so the source of all high returns is unclear. The two April 2022 views and the April and May 2025 photos linked above are 4032 × 3024 at 14 mm equivalent. Even on a straight track with a level camera, a 0.0747% grade would shift the vanishing point only about 1.2 pixels at that scale. Unknown camera pitch and track curvature preclude a direct reading.
+
 The model uses **−0.0747% through the canopy** with transitions at the ends. The flat section at C has been removed. The rendered P1 deck is approximately **11.20 mPD at D, 11.11 at C** (134.54 m along the model) **and 10.97 at the south end**. The extra digits in the fits describe the calculation and do not imply survey precision.
 
 To reproduce the comparison, install NumPy, Pillow, pyproj and Shapely 2 or later. Extract the station units and the GeoTIFFs from the sources above, substituting their local filenames below.
@@ -103,23 +111,38 @@ Compare half-metre cells of the CEDD [2020 surface grid](https://bulkdata.csdi.g
 
 Changing the threshold to 5 or 15 cm, or moving both strips half a metre away from the stairs, gives 0.532–0.547 m across the south and 0.503–0.506 m across the main steps. Within 1 m of the southern link endpoints only four of 13 lower cells survive (median 5.091) and none of 12 upper cells (raw median 9.000). At the gate line and opening, zero of 45 and zero of 66 cells survive. Many terrain cells there appear interpolated. Use the wider exposed strips to estimate the flight heights and keep the indoor network level at the gates.
 
+**Matched profiles.** To compare points directly across the stairs, take each retained lower cell and subtract its height from the median of the opposite upper cells within ±0.25 m along v. The 17 southern profiles give a median of **0.554 m** and middle half from 0.532 to 0.570 m. A ±0.50 m window gives 0.547 m. Extending the sample to the revised turn at 16.70 m gives 0.565 and 0.548 m respectively. Upper cells can contribute to multiple profiles. These ranges describe spatial variation. Survey accuracy remains unknown.
+
 **Photo cross-check.** Scaling the 2021 exterior to the mapped 16.24 m opening gives 0.58–0.61 m across the paired warning tiles. With 0.60 m as reference, the four stone faces in the April 2025 inside view give about 0.60 m in total (0.56–0.64 m when moving the base picks by five pixels). The rail feet span three rises from first tread to upper landing. Scaling that difference by 4/3 gives about 0.52 m, or 0.57 m using a 0.90 m grip instead. These estimates support the larger rise. Uncalibrated perspective and partial cover limit the precision.
+
+The four ends of the yellow nosings at the blue planter provide a second view in 2021. Assuming a vertical planter face square to the nosings, the opening scale alone gives 0.61–0.63 m over four rises and 333–341 mm between nosings. Keeping the inferred pitch and using the 315 mm spacing from inside gives 0.57–0.58 m. Varying the effective focal length from 1550 to 1750 pixels broadens the latter estimate to 0.53–0.61 m. The model keeps the 0.55 m supported by the local paving.
+
+#### Where the steps turn
+
+At v = 16–17 m, compare the ramp (u = −0.26 to 1.42 m) and the narrow lane beside it (1.42 to 2.25 m). The exposed surface medians are 5.666 mPD on the ramp (3/6 cells) and 5.131 in the lane (4/4). The lane is still low here. The earlier model placed it on the upper landing.
+
+Fit the start of four 137.5 mm rises at 350 mm pitch along this lane, trying 50 mm shifts. Moving the first return riser **2.10 m farther south**, from v = 14.60 to 16.70 m, reduces the mean absolute discrepancy across 16 terrain cells from 236 to 67 mm in 2020 and from 217 to 120 mm in 2010. The 2010 minimum occurs at 16.50 m. Terrain interpolation and the half-metre grid leave the exact turn uncertain. The short return and long flight share the same four levels.
 
 #### Handrails and ramp
 
-The same projection suggests a stair grip near 0.82 m above the nosings, tread pitch near 315 mm, ramp grip heights near 0.82 and 0.55 m and rail spacing near 1.56 m. The model uses **0.85 m upper and 0.57 m lower centrelines**, with the lower grip on the ramp. At 0.85 m per 645 pixel post, the 2022 exterior suggests a tube about 50 mm across, 132 mm footplate and 244 mm return drop (38, 100 and 185 pixels). The stair model uses 48 mm tubes, 138 mm bases, 240 mm drops and 140 mm inward tips shortened to 90 mm by the shops.
+Fixing the southern rise at 0.55 m, project the nearest stair rail in the April 2025 inside photo into the vertical plane through its two posts. This checks the dimensions conditional on the landing heights. The resulting upper and lower post heights are about 843 and 851 mm. The horizontal post spacing is 1.13 m. The upper hook extends 301 mm beyond the post, drops 198 mm and turns back 152 mm. The model uses **850 mm grips, 1.125 m between posts, 300 mm extensions, 200 mm drops and 150 mm tips** on the southern flight. Varying the vanishing point places the first rail 0.96–1.05 m before the ramp, with gaps of about 3.4–4.0 m and 2.7–3.4 m to the next two. The three modelled rail positions along v are 9.55, 13.10 and 16.05 m.
 
-The projected ramp run varies with the vanishing point and the far end is obscured. The model follows the 6.84 m service centre frontage (v = 11.24–18.08 m), giving about 8.0% grade. It uses eight posts per side, 1.56 m between rail centres, 40 mm tubes and 280 mm level returns. The post count, dimensions and exact endpoints remain estimates.
+At 0.85 m per 645 pixel post, the 2022 frontage suggests a tube about 50 mm across, 132 mm footplate and 244 mm return drop (38, 100 and 185 pixels). The model uses 48 mm stair tubes and 138 mm bases. The main flight has 240 mm drops and 140 mm inward tips, shortened to 90 mm by the shops.
 
-To repeat the checks with NumPy and Pillow, extract sheet 7NE22C into separate folders and use the original inside photo linked above. The photo script can also run without an image using the stored perspective checks.
+The inside projection suggests ramp grip heights near 0.82 and 0.55 m and spacing near 1.56 m. The 2021 exterior gives about 0.25–0.27 m vertically between the grips assuming a 100 mm kerb. The model keeps **0.85 and 0.57 m centrelines** above the slope, with 1.56 m between sides, 40 mm tubes and 280 mm returns. Eight supports per side are fitted to the run. The photos do not resolve every post.
+
+The upper and lower grips against the mural in the April 2025 exterior give grades of 8.57% and 8.54% using the horizontal façade joints for perspective. The CEDD surface cells suggest 8.43% in the central 1.20 m (7/33 retained) and 9.15% across the full ramp (10/46). The model starts at the south end of opening 2 and rises 0.55 m over **6.44 m (8.54%)** from v = 10.60 to 17.04 m. It leaves level paving beside the rest of the 6.84 m service centre wall. Compared on the same seven cells, mean absolute discrepancy falls from 99 mm for the former full-wall run to 46 mm. No central cells survive between v = 12.19 and 15.83 m. The exact endpoints and all handrail dimensions are estimates.
+
+To repeat the checks with NumPy and Pillow, extract sheet 7NE22C into separate folders and use the original April 2025 inside and exterior photos linked above. The 2010 terrain argument is optional. The photo script can also run without an image using the stored perspective checks.
 
 ```sh
-python tools/measure_exit_b.py 'DSM/7NE22C(e839n830,e839n830).tif' 'DTM/7NE22C(e839n830,e839n830).tif'
-python tools/measure_exit_b_photos.py --concourse MTR_University_Station_concourse_14-04-2025.jpg
+python tools/measure_exit_b.py 'DSM/7NE22C(e839n830,e839n830).tif' 'DTM/7NE22C(e839n830,e839n830).tif' --dtm2010 e839n830_DTM.tif
+python tools/measure_exit_b_photos.py --concourse MTR_University_Station_concourse_14-04-2025.jpg \
+  --frontage University_Station_Exit_B_2025_04_part1.jpg
 ```
 
 The seven outdoor Ground view samples from the B apron to CYT are within 0.12 m of the pedestrian levels. The bus bays share a continuous fitted slope. The East Rail trains are scenery and the escalators have walkable fixed treads.
 
 ## Regression checks
 
-`tools/verify_ground_walk.py` holds forward from the Exit B preset through the entry gate. It checks individual rises on both sides of the handrails on all three B flights, rail collisions, 37 heights in each of three ramp lanes, all four gate banks, the north walk, the public transfer and the interchange. It walks D–C both ways, checks D’s five rises and ramp, counts C’s first flight and takes the lift both ways. `tools/verify_shuttle_tours.py` checks the Exit B grip profiles and the vertices of the four rail heads and both platform decks before batching, tests the fit to the height bands above and samples boarding heights through a vehicle cycle.
+`tools/verify_ground_walk.py` holds forward from the Exit B preset through the entry gate. It checks individual rises on both sides of the handrails on all three B flights, rail collisions, 37 heights in each of three ramp lanes, all four gate banks, the north walk, the public transfer and the interchange. It crosses the return steps in three lanes and walks around both ends of the final divider. The straight line between the endpoints of link 150008811 intersects the rail. It walks D–C both ways, checks D’s five rises and ramp, counts C’s first flight and takes the lift both ways. `tools/verify_shuttle_tours.py` checks the Exit B grip profiles and the vertices of the four rail heads, both platform decks, tactile strips and canopy edges before batching, tests the fit to the height bands above and samples boarding heights through a vehicle cycle.

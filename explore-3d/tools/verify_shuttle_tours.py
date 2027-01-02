@@ -39,12 +39,13 @@ def instrument_station_grade(script):
             mesh.updateWorldMatrix(true,false);
             for (let edge=0; edge<2; edge++) {
               const point = new THREE.Vector3();
-              let previousY;
+              const height=Array.isArray(offset) ? offset[edge] : offset;
+              let previousY, firstLevel;
               for (let j=start; j<line.length && line[j].z<=64; j++) {
                 const p=line[j];
                 point.fromBufferAttribute(pos,2*j+edge).applyMatrix4(mesh.matrixWorld);
                 const lat=(point.x-p.x)*Math.cos(p.yaw)-(point.z-p.z)*Math.sin(p.yaw);
-                if (!(Math.abs(point.y-p.y-offset)<.001 && Math.abs(lat-lateral[edge])<.001))
+                if (!(Math.abs(point.y-p.y-height)<.001 && Math.abs(lat-lateral[edge])<.001))
                   throw Error('Misaligned '+[name,i,edge,d(p)]);
                 if (j>start && (point.y>previousY+.00001 || previousY-point.y>.0013*(p.s-line[j-1].s)))
                   throw Error('Station grade '+[name,i,edge,d(p)]);
@@ -54,6 +55,14 @@ def instrument_station_grade(script):
                   const fall=(previousY-point.y)/(p.s-line[j-1].s);
                   if (!(fall>.00065 && fall<.00086))
                     throw Error('Covered grade '+[name,i,edge,d(p),fall]);
+                  // Compare the first and last 25 m interval centres of
+                  // the 100–250 m track check, interpolating on the mesh.
+                  const from=d(line[j-1]), to=d(p);
+                  const at=s=>previousY+(point.y-previousY)*(s-from)/(to-from);
+                  if (from<112.5 && to>=112.5) firstLevel=at(112.5);
+                  if (from<237.5 && to>=237.5 &&
+                      !(Math.abs((firstLevel-at(237.5))/.55-.093)<.002))
+                    throw Error('Covered fall over 125 m '+[name,i,edge]);
                 }
                 previousY=point.y;
               }
@@ -62,6 +71,8 @@ def instrument_station_grade(script):
         };
         check('east-rail-head',[-1.87,-1.03,1.03,1.87].map(x=>[centerline,[x-.022,x+.022]]),.262);
         check('university-platform-deck',[[full,[-5.63,-2.87]],[east,[2.87,5.63]]],.44);
+        check('university-tactile-edge',[[full,[-3.12,-2.94]],[east,[2.94,3.12]]],.446);
+        check('university-canopy-curve',[[full,[-2.83,-4.25]],[east,[2.83,4.25]]],[3.18,3.48]);
         // Model dimensions in the Exit B local metre frame. These are
         // photo fits, not survey values. Check the actual rendered tubes.
         const hall=runtime.route.getObjectByName('university-exit-b');
@@ -78,8 +89,20 @@ def instrument_station_grade(script):
           const y=Math.max(...line.map(p=>p.y));
           const end=line.at(-1);
           const landing=end.z>7 ? .37 : .32;
-          if (Math.abs(y-landing-.85)>.005 || Math.abs(y-end.y-.24)>.005)
+          const drop=end.z>7 ? .20 : .24;
+          if (Math.abs(y-landing-.85)>.005 || Math.abs(y-end.y-drop)>.005)
             throw Error('Exit B stair handrail height or return at '+end.z);
+          if (end.z>7) {
+            const bases=hall.getObjectsByProperty('name','exit-b-rail-base')
+              .filter(p=>Math.abs(p.position.z-end.z)<.01)
+              .sort((a,b)=>a.position.x-b.position.x);
+            const [low,high]=bases.map(p=>p.position);
+            if (bases.length!==2 || Math.abs(high.x-low.x-1.125)>.001 ||
+                Math.abs(high.y-low.y-3*.1375)>.001 ||
+                Math.abs(end.x-high.x-.15)>.001 ||
+                bases.some(p=>Math.abs(p.geometry.parameters.radiusTop-.069)>.001))
+              throw Error('Exit B south rail supports or tip at '+end.z);
+          }
         }
         const rampRails=grips('ramp-grip',2,.04);
         if (Math.abs(Math.abs(rampRails[0][0].x-rampRails[1][0].x)-1.56)>.005)
@@ -88,8 +111,8 @@ def instrument_station_grade(script):
           if (line[0].distanceTo(line.at(-1))>.001 ||
               Math.abs(Math.max(...line.map(p=>p.y))-.37-.85)>.005 ||
               Math.abs(Math.min(...line.map(p=>p.y))+.18-.57)>.005 ||
-              Math.abs(Math.max(...line.map(p=>p.z))-18.36)>.005 ||
-              Math.abs(Math.min(...line.map(p=>p.z))-10.96)>.005)
+              Math.abs(Math.max(...line.map(p=>p.z))-17.32)>.005 ||
+              Math.abs(Math.min(...line.map(p=>p.z))-10.32)>.005)
             throw Error('Open or misplaced ramp rail');
         }
         grips('shop-guard',1);
