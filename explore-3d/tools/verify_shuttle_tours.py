@@ -92,12 +92,28 @@ def instrument_station_grade(script):
           }
         }
         for(const [u,v,name,h] of [[-8,0,'metal-roof',11.876],[-1,8,'metal-roof',12.492],
-            [2.5,0,'glass-awning',10.30],[-1,-32.61,'shop-roof',8.95],
+            [2.50,0,'glass-awning',10.56],[2.82,19,'glass-awning',10.60],
+            [1.10,-4,'glass-awning',10.37],[-1,-32.61,'shop-roof',8.95],
             [-8,-32.2,'shop-roof',8.95],[-15,-31.8,'shop-roof',8.95]]) {
           const hit=roofHit(u,v);
           if (hit?.object.name!=='exit-b-'+name || Math.abs(12+hit.point.y/.55-h)>.05)
             throw Error('Exit B roof '+[u,v,name,hit?.object.name,hit?.point.y]);
         }
+        // The tube sits beyond the glass, on four ties. Don't widen
+        // the pane to match the outermost metal or roof over the aisle.
+        const tube=roofHit(3.06,0);
+        if (tube?.object.name!=='exit-b-awning-tube' || roofHit(2.91,0) ||
+            Math.abs(12+tube.point.y/.55-10.54)>.035) throw Error('Exit B awning edge');
+        const joints=hall.getObjectsByProperty('name','exit-b-awning-clevis');
+        if(joints.length!==4 || joints.some(({position:p},i)=>
+            Math.abs(p.x-2.97)>.02 || Math.abs(p.z-(-6.05+i*8.75))>.02))
+          throw Error('Exit B tie spacing');
+        const under=hall.localToWorld(new THREE.Vector3(-1,0,-32.1));
+        under.y=(5.62-12)*.55;
+        ray.set(under,new THREE.Vector3(0,1,0));
+        const soffit=ray.intersectObjects(frontage,true)[0];
+        if (soffit?.object.name!=='exit-b-portal-soffit' || Math.abs(soffit.distance/.55-2.18)>.01)
+          throw Error('Exit B passage headroom');
         const grips=(name,count,diameter=.048)=>{
           const parts=hall.getObjectsByProperty('name','exit-b-'+name);
           if (parts.length!==count) throw Error('Wrong number of '+name);
@@ -138,6 +154,10 @@ def instrument_station_grade(script):
             throw Error('Open or misplaced ramp rail');
         }
         grips('shop-guard',1);
+        grips('portal-grip',2);
+        for (const rail of grips('restaurant-grip',4))
+          if(Math.abs(rail.at(-1).y-rail[0].y-.37*4.18/4.43)>.005)
+            throw Error('Restaurant rail misses ramp');
         // CEDD 2020 edge medians, mPD. The common fit follows P1. P2's
         // exposed strip is lower, without evidence for lowering its rails.
         for (const [distance,p1,p2] of [[12,11.18],[46,11.16,11.01],[77,11.14,10.97],

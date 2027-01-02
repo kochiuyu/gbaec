@@ -138,6 +138,25 @@ def verify_ground_walk(page, press, mobile):
             if (Math.hypot(mouth[0]-node[0],mouth[1]-node[1])>.02)
               throw Error('Transfer misses the shopfront entrance');
             follow([mouth,b(1.18,-32.61),b(1.18,-18),b(3.48,-17.2),b(3.48,-11)],.035);
+            // Walk from the pavement into the passage, turn behind
+            // the tiled pier and climb the UNIT 50 ramp both ways.
+            const branch=[b(4,-32.61),mouth,b(-1.43,-32.6),b(-1.43,-34.35),
+              b(-1.43,-38.78),b(-1.43,-40.11)];
+            for (const route of [branch,branch.slice().reverse()]) {
+              const [x,z]=route[0];
+              p.set(x,(level(x,z)-12)*.55+walkEye(x,z),z);
+              for(let i=1;i<route.length;i++) {
+                const [a,c]=route[i-1], [u,v]=route[i], n=Math.ceil(Math.hypot(u-a,v-c)/.045);
+                for(let j=1;j<=n;j++) {
+                  const old=p.y;
+                  advance(a+(u-a)*j/n,c+(v-c)*j/n);
+                  if (Math.abs(p.y-old)>.01 || Math.abs(walkEye(p.x,p.z)/.55-1.62)>.01)
+                    throw Error('Uneven passage ramp at '+[p.x,p.z,old,p.y]);
+                }
+              }
+            }
+            for (const [i,h] of [5.62,5.62,5.62,5.62,5.99,5.99].entries())
+              if (Math.abs(level(...branch[i])-h)>.01) throw Error('Exit B ramp level '+i);
             follow([b(1.6,-26.7),b(4.42,-15.03),b(4.42,-5.5)],.035);
             // Both sides of each divider. Count on the actual foot surfaces.
             for (const [v,count] of [[-13.5,2],[-11,2],[-3.5,3],[0,3],[3.24,3],

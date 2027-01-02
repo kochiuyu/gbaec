@@ -83,6 +83,8 @@ def compare(surface, terrain, dtm2010=None):
         ('South shelter', 3.5, 5, 17.5, 30),
         ('Passage west', -47, -23, -33, -31),
         ('Passage east', -23, -1, -33, -31),
+        ('Behind lintel', -5, -.5, -34.13, -31.09),
+        ('Outside portal', .5, 1, -34.13, -31.09),
     ]:
         z = surface[strip(a, b, lo, hi)]
         print(f'{name:18} {z.min():6.3f} {median(z):>7} {z.max():6.3f} '

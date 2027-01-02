@@ -40,8 +40,8 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
     // The station tunnel is enclosed even at the shop end. Use the
     // muted tile colours in the aisle photo, retaining the strip lights.
     const stationAisle = building === 'University Station';
-    const lining = stationAisle ? material(0x727472,0x151819) : wall;
-    const floorTile = stationAisle ? material(0x818382,0x15181a) : tile;
+    const lining = stationAisle ? material(0x978e81,0x181513) : wall;
+    const floorTile = stationAisle ? material(0x877f76,0x171513) : tile;
     const path = points.map((p,i) => {
       const [x,z] = typeof p === 'number' ? node(p) : p;
       return {x,z,y:Array.isArray(level) ? level[i] : level};
@@ -112,15 +112,27 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
       strip(a,b,-half,half,2.33,2.33,ceiling);
       for (const s of [-1,1]) {
         const edge=s*half;
-        strip(a,b,edge,edge,-.03,2.34,lining);
-        for (const [h,top,mat] of [[0,.14,frame],[.83,.94,stripe],[.96,.99,brass]]) {
-          strip(a,b,edge*.99,edge*.99,h,top,mat);
+        // Leave the north wall open at Exit B for the 2.90 m turn
+        // onto the restaurant ramp. The floor carries on to opening 7.
+        const turn=stationAisle && s===1 ? 2.90*.55 : 0;
+        const end=turn ? {...b,x:b.x-dx*turn,z:b.z-dz*turn} : b;
+        strip(a,end,edge,edge,-.03,2.34,lining);
+        strip(a,end,edge*.99,edge*.99,0,.14,frame);
+        if (!stationAisle) {
+          strip(a,end,edge*.99,edge*.99,.83,.94,stripe);
+          strip(a,end,edge*.99,edge*.99,.96,.99,brass);
         }
       }
+      // The station has one narrow run of lights down the middle.
+      // The low entrance has its own fitting below the main run.
+      if (stationAisle)
+        panel((a.x+b.x)/2,a.y+2.30*vertical,(a.z+b.z)/2,yaw,.15,.05,length,frame);
       const count = Math.max(1,Math.round(length/2.3));
       for (let j=0; j<count; j++) {
         const t=(j+.5)/count;
-        panel(a.x+dx*t*length,a.y+(b.y-a.y)*t+2.30*vertical,a.z+dz*t*length,yaw,.74,.035,.32,lamp);
+        const x=a.x+dx*t*length, z=a.z+dz*t*length, y=a.y+(b.y-a.y)*t+2.30*vertical;
+        if (stationAisle) panel(x,y-.03,z,yaw,.072,.023,length/count-.18,lamp);
+        else panel(x,y,z,yaw,.74,.035,.32,lamp);
       }
     }
     // The first end opens to a bridge or an approach. A through passage

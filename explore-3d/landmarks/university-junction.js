@@ -432,13 +432,25 @@ export function addCampusJunction(access, mats, stretch, toScene, signs) {
   // supplies its floor, walls, lights, headroom and Ground view bounds.
   const firstTrim=group.children.length;
   for(const side of [-1,1]) {
-    bar([.4,.91,side*1.29],[length-.5,.91,side*1.29],.029);
-    for(let j=1;j<length;j+=1.5) bar([j,.91,side*1.29],[j,.86,side*1.5],.023);
+    // The last three metres open onto the side ramp on the north and
+    // the double rail fixed to the bakery return on the south.
+    const x0=.4,x1=length-2.92,z=side*1.29;
+    bar([x0,.91,z],[x1,.91,z],.024);
+    for(const x of [x0,x1]) bar([x,.91,z],[x,.91,side*1.5],.024);
+    const n=Math.ceil((x1-x0)/1.5);
+    for(let j=1;j<n;j++) {
+      const x=x0+j*(x1-x0)/n;
+      bar([x,.91,z],[x,.86,side*1.5],.023);
+    }
   }
-  for(const x of [1,length-1]) {
-    sign(signs.interchange,x-.1,2.48,0,2.58,.48,west,'to-b');
-    sign(signs.campus,x+.11,2.48,0,2.58,.48,-west,'to-a');
-    box(x,2.892,0,.13,.34,3,dark);
+  // Incoming passengers at B already have the Platform 1 sign on
+  // the lintel. Face the inside board towards people leaving for B.
+  for(const x of [1,length-3.6]) {
+    const y=x===1 ? 2.48 : 2.64;
+    sign(signs.interchange,x-.1,y,0,2.58,.48,west,'to-b');
+    if(x===1) sign(signs.campus,x+.11,y,0,2.58,.48,-west,'to-a');
+    const base=y+.24;
+    box(x,(3.09+base)/2,0,.15,3.09-base,3,dark);
   }
   const passage=new THREE.Group();
   passage.add(...group.children.slice(firstTrim));

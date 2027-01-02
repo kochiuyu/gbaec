@@ -13,6 +13,8 @@ import { recessExitB } from './scene/university-exit-b.js';
  * north end of Platform 1. Exit B faces Chak Cheung Street and the PTI.
  */
 import * as THREE from 'three';
+import graph from './data/cuhk-walks.json' with { type: 'json' };
+import { cutOpenings } from './passage-openings.js';
 import { PLAZA_DROP, stationDrop } from './landmarks/station-datum.js';
 import { addExitD } from './landmarks/university-exit-d.js?level=2';
 import { addCampusJunction, westWallRuns, passageOffset } from './landmarks/university-junction.js?level=2';
@@ -374,7 +376,26 @@ function smoothPlazaGeometry(toScene, getGroundY) {
   return geo;
 }
 
-function addCampusPlaza(group, mats, stretch, getGroundY, toScene) {
+// At shallow viewing angles the paving's depth bias can pull it through
+// the tunnel floor. Leave the 3 m strip between the two thresholds to
+// bridge-passages.js, keeping the depth bias on the outdoor paving.
+const passageHalfWidth = .825;
+function passageFloorCut(toScene) {
+  const [x,z] = toScene(...graph.nodes[3361]);
+  const [u,v] = toScene(...graph.nodes[3362]);
+  const dx = u-x, dz = v-z;
+  const lengthSq = dx*dx + dz*dz;
+  const along = ([a,,b]) => (a-x)*dx + (b-z)*dz;
+  const bounds = new THREE.Box3().setFromPoints([
+    new THREE.Vector3(x,-Infinity,z), new THREE.Vector3(u,Infinity,v),
+  ]).expandByScalar(passageHalfWidth);
+  const planes = [along, p => lengthSq-along(p),
+    p => passageHalfWidth-passageOffset(p[0],p[2]),
+    p => passageHalfWidth+passageOffset(p[0],p[2])];
+  return mesh => cutOpenings(THREE, mesh, [{ bounds, planes }]);
+}
+
+function addCampusPlaza(group, mats, stretch, getGroundY, toScene, cutFloor) {
   if (stretch.length < 2) return;
   const plaza = new THREE.Group();
   plaza.name = 'university-campus-plaza';
@@ -386,6 +407,7 @@ function addCampusPlaza(group, mats, stretch, getGroundY, toScene) {
   const forecourt = new THREE.Mesh(smoothPlazaGeometry(toScene, getGroundY), mats.plaza);
   forecourt.name = 'university-campus-plaza-tile';
   forecourt.receiveShadow = true;
+  cutFloor(forecourt);
   plaza.add(forecourt);
   group.add(plaza);
 
@@ -393,6 +415,7 @@ function addCampusPlaza(group, mats, stretch, getGroundY, toScene) {
   const under = new THREE.Mesh(groundRibbon(concourse, -5.4, 5.4, getGroundY), mats.concrete);
   under.name = 'university-concourse-floor';
   under.receiveShadow = true;
+  cutFloor(under);
   group.add(under);
 
   const eastApron = new THREE.Mesh(
@@ -402,6 +425,7 @@ function addCampusPlaza(group, mats, stretch, getGroundY, toScene) {
   eastApron.name = 'university-chak-cheung-apron';
   eastApron.receiveShadow = true;
   recessExitB(eastApron,0);
+  cutFloor(eastApron);
   group.add(eastApron);
 
   addCoveredWalk(group, mats, stretch.filter((p) => p.z > -26 && p.z < -16), -10.2, getGroundY);
@@ -435,7 +459,7 @@ function passageWall(stretch, lat, bottom, top) {
     const a=edge[i-1], b=edge[i];
     const da = passageOffset(a.x,a.z), db = passageOffset(b.x,b.z);
     const side = d => THREE.MathUtils.clamp((d-da)/(db-da),0,1);
-    const start = side(-.825), end = side(.825);
+    const start = side(-passageHalfWidth), end = side(passageHalfWidth);
     for (const [u,v,lintel] of [[0,start,false],[start,end,true],[end,1,false]]) {
       if (u===v) continue;
       const j=positions.length/3;
@@ -453,7 +477,7 @@ function passageWall(stretch, lat, bottom, top) {
   return g;
 }
 
-function addWestFacade(group, mats, stretch, getGroundY) {
+function addWestFacade(group, mats, stretch, getGroundY, cutFloor) {
   if (stretch.length < 2) return;
   const facade = new THREE.Group();
   facade.name = 'university-west-concourse';
@@ -466,7 +490,7 @@ function addWestFacade(group, mats, stretch, getGroundY) {
   retaining.receiveShadow = true;
   facade.add(retaining);
   for (const run of westWallRuns(stretch)) addGallery(facade,mats,run);
-  addApron(facade,mats,stretch.filter(p => sceneToSurvey(p.x,p.z)[1] >= PLAZA_SOUTH0),getGroundY);
+  addApron(facade,mats,stretch.filter(p => sceneToSurvey(p.x,p.z)[1] >= PLAZA_SOUTH0),getGroundY,cutFloor);
   group.add(facade);
 }
 
@@ -513,7 +537,7 @@ function addGallery(facade,mats,stretch) {
 
 }
 
-function addApron(facade,mats,stretch,getGroundY) {
+function addApron(facade,mats,stretch,getGroundY,cutFloor) {
   const apron = [];
   const apronIdx = [];
   for (let i = 0; i < stretch.length; i++) {
@@ -537,6 +561,7 @@ function addApron(facade,mats,stretch,getGroundY) {
   const apronMesh = new THREE.Mesh(apronGeo, mats.plaza);
   apronMesh.name = 'university-west-wall-apron';
   apronMesh.receiveShadow = true;
+  cutFloor(apronMesh);
   facade.add(apronMesh);
 }
 
@@ -601,8 +626,9 @@ export function addUniversityStationSurroundings(group, { centerline, mats, toSc
     tealGlass,
     liftBlue,
   };
-  addCampusPlaza(group, localMats, stretch, getGroundY, toScene);
-  addWestFacade(group, localMats, stretch, getGroundY);
+  const cutFloor = passageFloorCut(toScene);
+  addCampusPlaza(group, localMats, stretch, getGroundY, toScene, cutFloor);
+  addWestFacade(group, localMats, stretch, getGroundY, cutFloor);
   addCampusJunction(access, localMats, stretch, toScene, signs);
   addExitD(access, localMats, centerline, toScene, signs);
   const east = new THREE.Mesh(passageWall(stretch.filter(p => p.z >= -48 && p.z <= 18),

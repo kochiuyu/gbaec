@@ -16,7 +16,7 @@ import { universityRailLevel } from './landmarks/university-grade.js';
 import { stoppingRun } from './campus-motion.js?station=1';
 import { instanceRuns } from './static-batch.js';
 import { CHANNEL, SOUTH_RAIL, SOUTH_PORTALS, southernBallast } from './southern-rail.js';
-import { addUniversityStationSurroundings } from './university-station.js?entrances=4';
+import { addUniversityStationSurroundings } from './university-station.js?entrances=5';
 import { westWallRuns } from './landmarks/university-junction.js?level=2';
 
 const SCALE = 0.55;
@@ -1173,6 +1173,15 @@ function addPlatformPhotoDetail(group, centerline, mats, access) {
       wallGeometry(stretch, back, (p) => p.y + 2.55, (p) => p.y + 3.08),
       mats.skyBlueDeep,
     );
+
+    if (side>0) {
+      // The P2 tiles face the track. Close the reverse of the same wall
+      // over the B shops so the train cannot show through from the street.
+      const shops=stretch.filter(p=>surveySouth(p.z)>=2370 && surveySouth(p.z)<=2448);
+      if (shops.length>1)
+        addMesh(group,wallGeometry(shops,back,p=>p.y+3.08,p=>p.y+.46),
+          mats.fence,'university-exit-b-platform-back');
+    }
 
     const psdLat = plat - side * 1.28;
     addMesh(
