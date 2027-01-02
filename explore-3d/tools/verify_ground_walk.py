@@ -611,11 +611,22 @@ def verify_ground_walk(page, press, mobile):
             follow(project(line),.105);
           }
           // Check the modelled flights independently of the route data.
-          for (const s of [1694.15,1695.5,1696.85])
-            countRises([[-162.55,s],[-168,s]],10);
+          // The Leung entrance path comes from the end of the guard.
+          // Test the turn as well as the separate flights on each arm.
+          for (const s of [1693.75,1695.5,1697.25])
+            countRises([[-165.72,s],[-168,s]],5);
+          countRises([[-165.86,1691.45],[-165.86,1693]],2);
+          const portico=(u,v)=>[-157.72+.935*u-.354*v,1654.2+.354*u+.935*v];
+          countRises([portico(2.62,3.1),portico(2.62,0)],3);
+          countRises([portico(2.62,0),portico(.56,0)],5);
+          follow(project([portico(4.9,3.15),portico(2.62,3.15),portico(2.62,0),portico(.56,0)]),.105);
+          countRises([[-165.83,1704.86],[-165.83,1701.5]],9);
+          countRises([[-165,1709.4],[-165,1706.98]],6);
+          countRises([[-165,1714.3],[-165,1710.5]],5);
+          follow(project([[-165.86,1695.5],[-165.86,1704.65],[-165,1706.98],[-165,1714.3],[-159.3,1714.3]]),.105);
           for (const e of [-13,-12.05,-11.35])
             countRises([[e,1755],[e,1717]],23);
-          for (const s of [1708.56,1709.4,1711.5])
+          for (const s of [1708.85,1710.31,1711.5])
             countRises([[-34.4,s],[-42.32,s]],10);
           // The lower edge of the wide flight intersects a sloping plaza.
           for (const [s,count] of [[1768.17,5],[1772.17,9],[1776.17,13]])

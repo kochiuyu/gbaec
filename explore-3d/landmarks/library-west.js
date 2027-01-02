@@ -11,8 +11,8 @@ export function addLibraryWest(THREE,{face,footway,kerb,hedge,barriers,westEdge,
     plane(n,s,w,e-.035,h,granite);
     plane(n,s,e-.035,e,h,0xbfc0b9,true);
   }
+  const rail=(line,r)=>railTube(THREE,face,line,r,silver);
   function guard(s,first,last,top,bottom) {
-    const rail=(line,r)=>railTube(THREE,face,line,r,silver);
     const x0=first-.24, x1=last+.21;
     const line=[[x0,top],[first,top],[last,bottom],[x1,bottom]];
     for (let i=1;i<line.length;i++) {
@@ -20,14 +20,43 @@ export function addLibraryWest(THREE,{face,footway,kerb,hedge,barriers,westEdge,
       hedge([a,s,h-2.2],[b,s,k-2.2],.17,2.36,0x727677);
       hedge([a,s,h+.16],[b,s,k+.16],.19,.04,0xadaeaa);
     }
-    for (const y of [.74,.97]) rail(line.map(([x,h])=>[x,s,h+y]),.0225);
-    const post=(x,h)=>rail([[x,s,h+.19],[x,s,h+.97]],.024);
+    // Return the paired handrails into one another over the cheeks.
+    rail([[x0,s,top+.74],[x0-.04,s,top+.78],[x0-.04,s,top+.93],
+      ...line.map(([x,h])=>[x,s,h+.97]),
+      [x1+.04,s,bottom+.93],[x1+.04,s,bottom+.78],
+      ...line.slice().reverse().map(([x,h])=>[x,s,h+.74])],.0225);
+    function post(x,h) {
+      rail([[x,s,h+.19],[x,s,h+.97]],.024);
+      rail([[x,s,h+.195],[x,s,h+.235]],.061);
+    }
     post(x0,top);
     post(x1,bottom);
     const count=Math.ceil((last-first)/1.45);
     for (let i=1;i<count;i++)
       post(first+(last-first)*i/count,top+(bottom-top)*i/count);
     barriers.push([[x0,s-.095],[x1,s-.095],[x1,s+.095],[x0,s+.095]]);
+  }
+
+  // The street views show two slender parallel grips above the centre
+  // treads. Fit their projected height to the nosings. Tube sizes and
+  // mount positions are estimates. Each flight ends before the landing.
+  function divider(s,first,going,top,rise,count,height) {
+    const last=first+(count-1)*going, bottom=top-(count-1)*rise;
+    const w=first-.13, e=last-.08;
+    const line=[[w,s,top+.03],[w,s,top+height-.05],[w+.05,s,top+height],
+      [first,s,top+height],[e-.04,s,bottom+height+.12*rise/going],
+      [e,s,bottom+height-.02],[e,s,bottom+.03]];
+    rail(line,.021);
+    const post=(x,h)=>rail([[x,s,h-.006],[x,s,h+.036]],.061);
+    post(w,top);
+    post(e,bottom);
+    const bays=Math.ceil((last-first)/1.35);
+    for (let i=1;i<bays;i++) {
+      const j=Math.round(i*(count-1)/bays), x=first+j*going-.09, h=top-j*rise;
+      post(x,h);
+      rail([[x,s,h+.025],[x,s,h+height+.09*rise/going]],.021);
+    }
+    barriers.push([[w-.025,s-.04],[e+.025,s-.04],[e+.025,s+.04],[w-.025,s+.04]]);
   }
 
   // East doors. Extend the upper landing into the opening cut by the
@@ -40,6 +69,17 @@ export function addLibraryWest(THREE,{face,footway,kerb,hedge,barriers,westEdge,
     tread(n,s,x-pitch,x,upper-i*(upper-lower)/10);
   }
   for (const t of [n+.055,s-.055]) guard(t,first,last,upper,lower+.13);
+  for (const t of [1709.56,1710.86]) divider(t,first,pitch,upper,.13,10,.74);
+  // A low planted return follows the south cheek and turns along
+  // the windows. Keep the path to the next crossing clear at S1716.
+  function bed(w,e,a,b,h) {
+    const t=(a+b)/2;
+    hedge([w,t,lower-.62],[e,t,lower-.62],b-a,h+.62,0x949592);
+    hedge([w+.05,t,lower+h],[e-.05,t,lower+h],b-a-.09,.43,0x9da835);
+    barriers.push([[w,a],[e,a],[e,b],[w,b]]);
+  }
+  bed(-43.1,-39.03,1712.22,1712.89,.22);
+  bed(-43.1,-41.86,1712.89,1714.35,.31);
   hedge([-42.3,1707.45,lower-.6],[-39.53,1707.45,lower-.6],1.28,1.04,0x727677);
   hedge([-42.25,1707.45,lower+.44],[-39.6,1707.45,lower+.44],1.14,.34,0x94a541);
   barriers.push([[-42.3,1706.81],[-39.53,1706.81],[-39.53,1708.09],[-42.3,1708.09]]);
@@ -69,6 +109,11 @@ export function addLibraryWest(THREE,{face,footway,kerb,hedge,barriers,westEdge,
   guard(north+.07,x0+.29,x0+5*.29,top,top-.60);
   guard(south-.07,x0+.29,x0+13*.29,top,top-1.80);
 
+  // The brick apron cuts across the flight diagonally. The three
+  // internal grips shorten as the number of exposed treads falls.
+  for (const [t,count] of [[1770.11,7],[1771.58,8],[1774.18,11]])
+    divider(t,x0+.29,.29,top,.15,count,.8);
+
   // The aerial surface here is the roof. The street photo shows a
   // broad stair left of the low bay, with a break near mid-height.
   // Approximate the shaded portion as two groups of twelve.
@@ -84,6 +129,8 @@ export function addLibraryWest(THREE,{face,footway,kerb,hedge,barriers,westEdge,
       }
       for (const t of [divide+.12,south-.12])
         guard(t,base-11*run,base,y+1.8,y+.15);
+      for (const t of [1772.94,1774.83])
+        divider(t,base-11*run,run,y+1.8,.15,12,.8);
     }
   });
   // Close the recess against the cut façade. Leave the entrance and

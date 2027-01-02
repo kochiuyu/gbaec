@@ -40,90 +40,162 @@ export function addCentralEntrances(THREE, {face, slab, block, wall, surfaces, b
 
   // Leung Kau Kui, lower lane. The slope runs away from this entrance
   // towards the southern return, so keep the apron on the road bench.
-  slab('path',stone,-185.2,1689.17,-181,1691.83,x=>112+.035*(x+181));
-  slab('path',stone,-181,1689.17,-180,1691.83,112);
+  slab('path',stone,-185.2,1689.17,-181,1691.83,x=>112.34+.116*(x+181));
+  slab('path',stone,-181,1689.17,-180,1691.83,112.34);
   for (const z of [1689.17,1691.83]) {
-    wall(granite,[-185.2,z,111.853],[-181,z,112],3.75);
-    wall(granite,[-181,z,112],[-180,z,112],3.75);
-    for (const x of [-184.1,-182.1,-180.4]) tube([[x,z,111.76],[x,z,112.97]]);
-    for (const h of [112.45,112.97]) tube([[-184.1,z,h],[-180.35,z,h]]);
+    wall(granite,[-185.2,z,111.853],[-181,z,112.34],3.75);
+    wall(granite,[-181,z,112.34],[-180,z,112.34],3.75);
+    const profile=[[-184.1,111.98],[-182.1,112.21],[-181,112.34],[-180.35,112.34]];
+    for (const [x,h] of profile) tube([[x,z,h],[x,z,h+.96]]);
+    for (const y of [.45,.96]) tube(profile.map(([x,h])=>[x,z,h+y]));
     barriers.push([[-184.1,z-.04],[-180.35,z-.04],[-180.35,z+.04],[-184.1,z+.04]]);
   }
 
-  // The short northern flight rises along the oblique wall. Its upper
-  // pad also meets the uphill pavement at the high end of the portico.
-  const point=(u,v,h)=>[-157.72+.935*u-.354*v,1654.2+.354*u+.935*v,h];
-  function pad(n,s,y,z,kind) {
-    const a=point(0,n,y), b=point(0,s,z), c=point(2.98,s,z), d=point(2.98,n,y);
-    face(kind,stone,a,b,c,d);
-    wall(granite,c,d,4.2);
+  // Leung Kau Kui. Both doors are approached from the end of a raised
+  // walk, turning through 90 degrees for the last flight. Use local
+  // coordinates (u out from the wall, v along it) at the angled portico.
+  const main=(u,v,h)=>[-169+u,1695.5+v,h];
+  const north=(u,v,h)=>[-157.72+.935*u-.354*v,1654.2+.354*u+.935*v,h];
+  const pale=0xd4d5d0;
+  function pad(point,u,v,r,s,h,k=h,kind='path',colour=stone) {
+    face(kind,colour,point(u,v,h),point(u,s,k),point(r,s,k),point(r,v,h));
   }
-  pad(-1.48,1,118.95,118.95,'path');
-  for (let i=0;i<3;i++) {
-    const s=1+i*.31,h=118.95-i*.125;
-    wall(granite,point(0,s,h),point(2.98,s,h),.125);
-    pad(s,s+.31,h-.125,h-.125,'steps');
+  function barrier(point,u,v,r,s) {
+    barriers.push([point(u,v),point(r,v),point(r,s),point(u,s)].map(p=>p.slice(0,2)));
   }
-  for (const [v,y] of [[-1.48,118.95],[1.93,118.575]])
-    wall(granite,point(0,v,y),point(2.98,v,y),4.2);
-
-  // CUHK 37 shows a raised forecourt with a silver guard below the
-  // recessed doors. Fit the two flights to the three facade/road levels.
-  const n=1693.44,s=1697.56;
-  const low=115.16,mid=115.9,top=116.6;
-  function flight(x,base,end) {
-    const rise=(end-base)/5;
+  // Five exposed tread edges at each door, with a grip mounted
+  // on the inside of the white cheek walls. Hold the top landing level.
+  function doorway(point,half,foot,landing,top) {
+    const pitch=.29, rise=(top-landing)/5;
     for (let i=0;i<5;i++) {
-      const a=x-.31*i, h=base+(i+1)*rise;
-      slab('steps',stone,a-.31,n,a,s,h);
-      slab('inlay',0xf2ebd8,a-.053,n,a,s,h+.005);
-      wall(0x827f76,[a,n,h],[a,s,h],rise+.005);
+      const u=foot-i*pitch, h=landing+(i+1)*rise;
+      pad(point,i===4 ? 0 : u-pitch,-half,u,half,h,h,'steps');
+      pad(point,u-.042,-half,u,half,h+.004,h+.004,'inlay',0xede6d8);
+      wall(granite,point(u,-half,h),point(u,half,h),rise+.005);
     }
-  }
-  flight(-162.81,low,mid);
-  slab('steps',stone,-165.52,n,-164.36,s,mid);
-  flight(-165.52,mid,top);
-  slab('steps',0xcfcabe,-169,n,-167.07,s,top);
-  for (const side of [-1,1]) {
-    const z=1695.5+side*2.06;
-    const edge=z+side*.13;
-    const rail=[[-162.53,low],[-162.81,low+.148],[-164.05,mid],[-165.21,mid],
-      [-165.52,mid+.14],[-166.76,top],[-168.46,top]];
-    for (const [x,h] of rail) tube([[x,edge,h+.05],[x,edge,h+.96]],.027);
-    for (const y of [.55,.96]) tube(rail.map(([x,h])=>[x,edge,h+y]));
-    for (let i=1;i<rail.length;i++) {
-      const [a,h]=rail[i-1],[b,k]=rail[i];
-      const at=(x)=>h+.13+(k-h)*(x-a)/(b-a);
-      slab('detail',stone,b,edge-.15,a,edge+.15,at);
-      for (const v of [edge-.15,edge+.15]) wall(granite,[a,v,at(a)],[b,v,at(b)],6.1);
+    for (const sign of [-1,1]) {
+      const a=sign*half,b=sign*(half+.16),z=sign*(half-.092);
+      const line=[[0,top],[foot-4*pitch,top],[foot,landing+rise]];
+      for (let i=1;i<line.length;i++) {
+        const [u,h]=line[i-1],[r,k]=line[i];
+        for (const v of [a,b]) wall(pale,point(u,v,h+1),point(r,v,k+1),5.8);
+        face('detail',pale,point(u,a,h+1),point(u,b,h+1),point(r,b,k+1),point(r,a,k+1));
+      }
+      wall(pale,point(foot,a,landing+rise+1),point(foot,b,landing+rise+1),5.8);
+      tube([[.34,top],[foot-4*pitch,top],[foot-.08,landing+rise+.08*rise/pitch]]
+        .map(([u,h])=>point(u,z,h+.87)),.0225);
+      for (const [u,h] of [[.42,top],[foot-4*pitch,top],[foot-.16,landing+rise+.16*rise/pitch]])
+        tube([point(u,a,h+.81),point(u,z,h+.81),point(u,z,h+.87)],.013);
+      barrier(point,0,z,foot,b);
     }
-    barriers.push([[-168.46,edge-.15],[-162.53,edge-.15],[-162.53,edge+.15],[-168.46,edge+.15]]);
-    const [a,b]=side<0 ? [1689.95,n] : [s,1701.05];
-    slab('path',stone,-169,a,-164.36,b,mid);
-    wall(granite,[-164.36,a,mid],[-164.36,b,mid],5);
-    for (const y of [.4,.68,.96]) tube([[-164.43,a,mid+y],[-164.43,b,mid+y]]);
-    for (let i=0;i<=3;i++) {
-      const t=a+(b-a)*i/3;
-      tube([[-164.43,t,mid],[-164.43,t,mid+.96]],.03);
-    }
-    barriers.push([[-164.5,a],[-164.34,a],[-164.34,b],[-164.5,b]]);
-    bed(-168.88,a+.13,-167.45,b-.13,mid+.34,0x637e34);
   }
 
-  // Join the west edge of the bend without spanning it with a generic
-  // path. Sample the actual asphalt as both arms share this junction.
-  const p=z=>[-161.04,z,street(-159,z)+.026];
-  // Follow the street on the outer edge only. A full crossfall at the
-  // first nosing would bury its north end beneath the sloping pavement.
-  for (const [start,end,w] of [[1689.95,n,-164.36],[n,s,-162.81],[s,1701.05,-164.36]]) {
-    const at=z=>low+.11*Math.max(0,n-z)-.1*Math.max(0,z-s);
-    for (let i=0;i<9;i++) {
-      const a=start+(end-start)*i/9,b=start+(end-start)*(i+1)/9;
-      face('path',brick,[w,a,at(a)],[w,b,at(b)],p(b),p(a));
+  // One continuous guard over the retaining wall. Keep each post on
+  // the same profile as the grip, including the two intermediate rests.
+  function guard(point,u,profile) {
+    for (const height of [.33,.61,.89])
+      tube(profile.map(([v,h])=>point(u,v,h+height)));
+    for (let i=1;i<profile.length;i++) {
+      const [v,h]=profile[i-1],[s,k]=profile[i];
+      const bays=Math.ceil((s-v)/1.28);
+      for (let j=i===1 ? 0 : 1;j<=bays;j++) {
+        const t=v+(s-v)*j/bays, y=h+(k-h)*j/bays;
+        tube([point(u,t,y+.08),point(u,t,y+.89)],.026);
+      }
+      for (const x of [u-.09,u+.09]) wall(pale,point(x,v,h+.11),point(x,s,k+.11),5.7);
+      pad(point,u-.09,v,u+.09,s,h+.11,k+.11,'detail',pale);
     }
-    for (const z of [start,end]) if (z!==n && z!==s) {
-      wall(granite,[-169,z,mid],[w,z,mid],5.7);
-      wall(granite,[w,z,at(z)],p(z),5.7);
+    barrier(point,u-.09,profile[0][0],u+.09,profile.at(-1)[0]);
+  }
+  // Longitudinal stairs run in either direction from the upper nosing.
+  function flight(point,left,right,start,top,base,count,pitch) {
+    const drop=(top-base)/count;
+    for (let i=0;i<count;i++) {
+      const v=start+i*pitch,h=top-i*drop;
+      wall(granite,point(left,v,h),point(right,v,h),drop+.006);
+      pad(point,left,v-.043*Math.sign(pitch),right,v,h+.004,h+.004,'inlay',0xece6d7);
+      if (i+1<count) pad(point,left,v,right,v+pitch,h-drop,h-drop,'steps');
     }
+  }
+
+  // 7-NE-16D-20. The three side steps and the transverse flight
+  // meet on the same 118.8 mPD landing behind the roadside guard.
+  doorway(north,1.46,1.81,118.8,119.6);
+  pad(north,1.81,-2.25,3.45,1.66,118.8);
+  flight(north,1.81,3.45,1.66,118.8,118.29,3,.36);
+  pad(north,1.81,2.38,3.45,3.5,118.29,118.23);
+  guard(north,3.39,[[-2.25,118.8],[1.66,118.8],[2.38,118.46],[2.74,118.29]]);
+  wall(granite,north(1.81,-2.25,118.8),north(1.81,3.5,118.23),5);
+  pad(north,1.81,-3.6,3.45,-2.25,118.84,118.8);
+
+  // Main terrace. The northern pair of steps is just off the crossing.
+  // There is no gap through the guard opposite the glazed doors.
+  doorway(main,2.83,2.34,115.60,116.40);
+  pad(main,2.34,-3.16,4,6.57,115.6);
+  flight(main,2.34,4,-3.16,115.6,115.3,2,-.32);
+  pad(main,2.34,-5.25,4,-3.48,115.3);
+  pad(main,2.34,-8.35,4,-5.25,115.68,115.3);
+  for (const [n,s] of [[-5.25,-2.99],[2.99,6.57]]) {
+    bed(-168.96,1695.5+n,-166.67,1695.5+s,115.93,0x536e35);
+  }
+
+  // The southern walk descends in three stages. Shift the last two
+  // flights out at the first rest to clear the surveyed annex corner.
+  const stairs=[[6.57,115.6,114.25,9,.304],[11.56,114.25,113.43,6,.34],[15.93,113.43,112.70,5,.35]];
+  const profile=[[-3.16,115.6]];
+  for (const [i,[start,h,k,count,pitch]] of stairs.entries()) {
+    const left=i===0 ? 2.34 : 3.21, right=i===0 ? 4 : 4.78;
+    const end=start+(count-1)*pitch, next=stairs[i+1]?.[0]??19.46;
+    flight(main,left,right,start,h,k,count,pitch);
+    // Shift across the landing between flights, leaving a full-width
+    // opening at either end of the diagonal.
+    const shift=i===0 ? .78 : 0;
+    face('path',stone,main(left,end,k),main(left+(i===0 ? .87 : 0),next,k),
+      main(right+shift,next,k),main(right,end,k));
+    profile.push([start,h],[end,k+(h-k)/count],[end+pitch,k]);
+
+    const u=left+.05;
+    const line=[[u,start,h],[u,end,k+(h-k)/count],[u,end+pitch,k],[u+(i===0 ? .87 : 0),next,k]];
+    for (let j=1;j<line.length;j++) {
+      const [x,v,a]=line[j-1],[y,s,b]=line[j];
+      wall(pale,main(x,v,a+1),main(y,s,b+1),5);
+      face('detail',pale,main(x-.13,v,a+1),main(x,v,a+1),main(y,s,b+1),main(y-.13,s,b+1));
+      barriers.push([[x-.13,v],[x+.09,v],[y+.09,s],[y-.13,s]].map(([x,v])=>main(x,v).slice(0,2)));
+    }
+    tube(line.map(([x,v,a])=>main(x+.09,v,a+.84)),.0225);
+  }
+  // The upper guard has three horizontal tubes above its concrete curb.
+  guard(main,4,profile.slice(0,4));
+  guard(main,4.78,profile.slice(4));
+  const turn=profile[3][0], next=profile[4][0];
+  for (const y of [.33,.61,.89]) tube([main(4,turn,114.25+y),main(4.78,next,114.25+y)]);
+  wall(pale,main(4,turn,114.36),main(4.78,next,114.36),5);
+  barriers.push([main(3.91,turn),main(4.09,turn),main(4.87,next),main(4.69,next)]
+    .map(p=>p.slice(0,2)));
+
+  // The brick pavement follows the road, separately from the level
+  // terrace. Leave a clear path from the zebra through the north gap.
+  // The rail beside the red pavers is separate from the raised guard.
+  const posts=Array.from({length:8},(_,i)=>[-162.05,1692.9+1.12*i]);
+  function fence(line) {
+    const points=line.map(([x,s])=>[x,s,street(-159.2,s)+.056]);
+    for (const h of [.28,.52,.76,1]) tube(points.map(([x,s,y])=>[x,s,y+h]));
+    for (const [x,s,y] of points) tube([[x,s,y],[x,s,y+1]],.027);
+    const [[x,s],[u,v]]=[line[0],line.at(-1)];
+    barriers.push([[x-.05,s-.05],[u+.05,s-.05],[u+.05,v+.05],[x-.05,v+.05]]);
+  }
+  fence(posts);
+  fence([[-164.7,1690.26],[-163.4,1690.26],[-162.05,1690.26]]);
+  // Meet the parking apron at the foot of the third flight.
+  slab('path',granite,-165.79,1714.96,-164.22,1716,112.70);
+  for (let s=1688;s<1716;s+=.5) {
+    const row=t=>{
+      const x=-165+.78*THREE.MathUtils.clamp((t-1695.5-turn)/(next-turn),0,1);
+      const y=street(-159.2,t)+.056;
+      return [[x,t,y],[-161.42,t,y]];
+    };
+    const [a,b]=row(s),[c,d]=row(s+.5);
+    face('path',brick,a,c,d,b);
+    wall(granite,a,c,5);
   }
 }

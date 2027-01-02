@@ -4294,11 +4294,15 @@ function buildRoad(buffers, frames, getGroundY, opts) {
   // pedestrian link. Sample before the sidewalk and wall are emitted so
   // the visual lip, collision triangles and path share a single level.
   function kerbHeight(frame, offset, full) {
+    // The bottom Leung Kau Kui landing meets the parking aisle flush.
+    if (opts.way === FUNG_KING_HEY_DRIVE && offset * frame.nx < 0
+      && frame.s > 1712 && frame.s < 1716.5) return .024;
     for (const {centre} of opts.crossings || []) {
       const gap = Math.abs(frame.dist-centre) - CROSSING_HALF;
       if (gap < .35) return .024;
       if (gap < 1) return (full+.024)/2;
     }
+    if (opts.way === CENTRAL_OUTER && offset*frame.nx<0 && Math.abs(frame.s-1656)<5) return .025;
     if (opts.way === LEUNG_KAU_KUI_LOOP && Math.abs(frame.s-1690.65)<2.5 && offset*frame.nx>0) return .022;
     // Lower the exposed ends of the pavements at the three mouths.
     if (opts.way === CENTRAL_AVENUE_WEST && offset < 0 && frame.e > -38 && frame.e < -9) return .03;
@@ -6292,6 +6296,22 @@ export function* createCampusRoadsSteps(THREE, options) {
   fitRoadMouths(sections, getGroundY);
   // Junction matching can pull the lower road up to the podium.
   for (const {way,samples} of sections) fitTeachingRoad(way,samples);
+  // The high shoulder also raises the pavements through both Leung
+  // Kau Kui entrances. Fit the road after matching the junctions.
+  for (const {way,samples} of sections) {
+    if (way !== CENTRAL_OUTER && way !== FUNG_KING_HEY_DRIVE) continue;
+    for (const {frame:{e,s},h} of samples) {
+      const v = -.354*(e+157.72)+.935*(s-1654.2);
+      if (way===CENTRAL_OUTER && Math.abs(v)<13) {
+        const weight=Math.min(1,(13-Math.abs(v))/9);
+        h.deck=lerp(h.deck,(118.37-.105*v-12)*SCALE,weight);
+      } else if (e < -148 && s > 1680 && s < 1725) {
+        const level=Math.max(112.57,114.78-.091*(s-1696)-.051*Math.max(0,s-1701))-.12*Math.max(0,e+152);
+        const weight=Math.min(1,(-148-e)/5,(s-1680)/8,(1725-s)/10);
+        h.deck=lerp(h.deck,(level-12)*SCALE,weight);
+      }
+    }
+  }
   // The grade solver propagates the high shoulder along the kerb.
   // Restore the surveyed cross-section after joining the roads and
   // blend the two ends back into the hostel approaches.

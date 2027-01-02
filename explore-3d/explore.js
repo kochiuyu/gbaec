@@ -48,7 +48,7 @@ import { WATER_LANDING } from './landmarks/east-campus.js';
 import { createShuttleTour } from './shuttle-tour.js';
 import { createCampusRoutesLayer } from './routes-layer.js?ground=2';
 import { applyCampusEnvironment, finishCampusEnvironment, updateCampusAtmosphere } from './campus-environment.js?rocks=33';
-import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=54';
+import { createCampusRoadsSteps, makeBuildingClearance, roadSurfaceClearance } from './campus-roads.js?roads=55';
 import { createRedBridge, RED_BRIDGE_WALLS, RED_BRIDGE_PATHS, redBridgeClearance } from './red-bridge.js';
 import { createCampusRailway } from './campus-railway.js?station=9';
 import { createCampusHighways, onTolo, pierFootprints } from './campus-highways.js';
@@ -632,7 +632,7 @@ const CAMPUS_WAYPOINTS = [
     help: 'Ground view faces the main entrance steps at the bend in Central Avenue.',
     scene: 'route', t: .7, campus: true,
     orbit: surveyPose([-105,1647],161,[-170,1687],120,49),
-    walk: surveyPose([-157,1695.9],116.56,[-168,1695.5],118.6,66),
+    walk: surveyPose([-165.5,1695.5],117.22,[-168.6,1695.5],116.94,94),
   },
   {
     id: 'lee-shau-kee', kicker: 'Campus', title: 'Lee Shau Kee Building',
