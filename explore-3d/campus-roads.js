@@ -84,6 +84,11 @@ const CROSSINGS = [
   ['86127486', 816.3, 1154.8, 'limits'], // 999598541
   // New Asia Circle opposite Friendship Lodge. The trees obscure the paint.
   ['157735086', 429.535, 1489.96, 'limits'], // LandsD 150001432
+  // Yellow bars on both sides of the Leung Kau Kui entrance, and
+  // across Central Avenue beside the planted island (7-NE-21B-5).
+  ['136991884', -159.2, 1691.72, 'yellow'],
+  ['136991884', -153.7, 1696, 'yellow'],
+  ['191774777', -159.3, 1701.6, 'yellow'],
   // Central campus and University Avenue
   ['516258172', 5.55, 1697.2, 'yellow'], // LandsD 150007767, 7-NE-22A-1
   ['33412230', 436.4, 1707.7, 'yellow'], // 2270174329
@@ -1526,7 +1531,7 @@ function fitCampusRoad(id, line) {
   if (id === '1560458333') return [[-114.4, 1623.2], [-111, 1622.3], [-109, 1622.6], [-107.4, 1623.7], [-105.8, 1625.8]];
   if (id === '1560458336') return [[-110.9, 1634.1], [-114.3, 1633.2], [-116.2, 1631.2], [-117, 1628.5], [-116.5, 1625.8], [-114.4, 1623.2]];
   if (id === CENTRAL_OUTER) {
-    return [line[0], [-130, 1696.4], [-150, 1696], [-156, 1694.6], [-158.7, 1690.5],
+    return [line[0], [-130, 1696.4], [-151, 1696], [-156.9, 1695.94], [-159.2, 1695.8], [-159.2, 1692.7],
       ...line.slice(2, -1), [-114.4, 1623.2]];
   }
   if (id === RESIDENCE_SOUTH) {
@@ -2828,6 +2833,21 @@ function roadProfile(frames, getGroundY, opts) {
       const t = Math.max(0, Math.min(1, (e-294.5)/9.5));
       h.deck = Math.max(h.deck, (lerp(140,139.86,t) - 12) * SCALE);
     }
+  }
+  // The east and west approaches to Leung Kau Kui are on separate
+  // shelves. Carry the upper shelf through the turning head, including
+  // the first metres of the service drive. LandsD 7-NE-21B-5.
+  if (opts.way === CENTRAL_OUTER || opts.way === FUNG_KING_HEY_DRIVE) {
+    for (const {frame:{e,s},h} of samples) {
+      if (e < -140 && s > 1660 && s < 1725) {
+        const level = 114.94 - .091*(s-1696) - .12*Math.max(0,e+152);
+        h.deck = Math.max(h.deck,(level-12)*SCALE);
+      }
+    }
+  }
+  if (opts.way === LEUNG_KAU_KUI_LOOP) {
+    for (const {frame:{e,s},h} of samples) if (e < -181)
+      h.deck = Math.max(h.deck,(111.83-12-.15*Math.max(0,s-1691))*SCALE);
   }
   // Grade all approaches against the same bench, including the spur.
   // Preserve the cross-section clearance already measured above.
@@ -4279,6 +4299,7 @@ function buildRoad(buffers, frames, getGroundY, opts) {
       if (gap < .35) return .024;
       if (gap < 1) return (full+.024)/2;
     }
+    if (opts.way === LEUNG_KAU_KUI_LOOP && Math.abs(frame.s-1690.65)<2.5 && offset*frame.nx>0) return .022;
     // Lower the exposed ends of the pavements at the three mouths.
     if (opts.way === CENTRAL_AVENUE_WEST && offset < 0 && frame.e > -38 && frame.e < -9) return .03;
     if ((opts.way === CENTRAL_AVENUE_WEST || opts.way === CENTRAL_AVENUE_NORTH)

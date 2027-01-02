@@ -1,3 +1,4 @@
+import { addCentralEntrances } from './central-entrances.js';
 // University Library service court and the west stair of the Mall.
 // Coordinates are HK survey east / south in local metres and height in mPD.
 import { paveSlab } from '../campus-asphalt.js';
@@ -10,7 +11,7 @@ import { addLibraryBoulevard } from './library-boulevard.js';
 // These graph links lie on the finished paving. A second strip fitted
 // to bare ground would protrude through the steps and garden terrace.
 export const libraryPaving = new Set([230240340,955764571,955764572,1072300295,1072300297,
-  'central-walk-158-534','central-walk-532-533','place-32-east','place-6']);
+  'central-walk-158-534','central-walk-532-533','place-32-east','place-32','place-37','place-37-east','place-6']);
 
 // Leading edges in the LandsD 7-NE-22A textured mesh. The long interval
 // is the intermediate landing. The photographs show clear centre space.
@@ -103,6 +104,7 @@ export function addLibraryCourt(THREE,group,surfaces,barriers) {
     slab('path',0xd7d1c6,54.93,n,61.5,s,(x)=>COURT_LEVEL+(x-54.93)/6.57*(MALL_LEVEL-COURT_LEVEL));
   }
   addCourtDetails();
+  addCentralEntrances(THREE,{face,slab,block,wall,surfaces,barriers});
   for (const [kind,{points,colors}] of batches) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));

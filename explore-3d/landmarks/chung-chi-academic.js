@@ -1976,29 +1976,10 @@ function buildHuiYeungShing(THREE, mats) {
   return buildHui(THREE,mats,HUI,teachingSign);
 }
 
+import { buildLeung } from './leung-kau-kui.js';
+
 function buildLeungKauKui(THREE, mats, getGroundY) {
-  const site = LEUNG_KAU_KUI;
-  const hall = buildHillsideHall(THREE, mats, getGroundY, site, mats.lkkPale, (face, span, h, i) => {
-    const pitch = h / site.floors;
-    const east = i === site.front || i === site.side;
-    const w = span - 0.24;
-    const bays = Math.max(2, Math.round(w / 1.46));
-    for (let j = 0; j < site.floors; j++) {
-      const y = pitch * (j + 0.5);
-      box(THREE, face, w, pitch * 0.64, 0.09, mats.glassDeep, 0, y, 0.06);
-      box(THREE, face, span, 0.17, east ? 0.24 : 0.4, mats.lkkGreen, 0, y + 0.71, 0.12);
-      for (let k = 1; k < bays; k++) {
-        box(THREE, face, 0.11, pitch * 0.72, 0.23, mats.lkkPale, w * (k / bays - 0.5), y, 0.14);
-      }
-    }
-    if (i === site.front) {
-      // Narrow roadside approach. Recess the glazing behind the jade band.
-      box(THREE, face, 5.4, 2.14, 0.1, mats.glassLite, 0, 1.17, 0.24);
-      box(THREE, face, 6, 0.31, 0.39, mats.lkkGreen, 0, 2.39, 0.19);
-      for (const x of [-2.55, 0, 2.55]) box(THREE, face, 0.14, 2.22, 0.13, mats.lkkPale, x, 1.14, 0.32);
-    }
-  });
-  return academicRoof(THREE, hall, mats, site);
+  return buildLeung(THREE, mats, getGroundY, LEUNG_KAU_KUI, teachingSign);
 }
 
 function ccaSignMaterial(THREE) {

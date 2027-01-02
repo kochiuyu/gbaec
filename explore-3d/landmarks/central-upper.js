@@ -222,18 +222,18 @@ const LIBRARY_ENTRY = {
 };
 
 const FUNG_KING_HEY = harbourSite('fung-king-hey-building', 'fung-king-hey-building', [4, 307], [-93, 1740]);
-const LEE_SHAU_KEE = harbourSite('lee-shau-kee-building', 'lee-shau-kee-building', [9, 355], [-56, 1726]);
+const LEE_SHAU_KEE = harbourSite('lee-shau-kee-building', 'lee-shau-kee-building', [9, 355]);
 const LI_DAK_SUM = harbourSite('li-dak-sum-building', 'li-dak-sum-building', [156, 354], [-88, 1756]);
 // Campus 355 spans both the north return and the return to the
 // south. Keep its lower roof where it extends beyond the surveyed tower.
 const LEE_NORTH = {
-  id: 'lee-shau-kee-north-wing', name: 'Lee Shau Kee north wing', h: 29, floors: 7, buildingIds: [9, 355],
+  id: 'lee-shau-kee-north-wing', name: 'Lee Shau Kee north wing', baseM: 108, roofM: 114.52, buildingIds: [9, 355],
   roofSurvey: [
     [-122, 1703], [-122, 1720], [-68, 1720], [-68, 1750], [-67, 1750], [-67, 1703 + 5 / 6],
   ],
 };
 const LEE_SOUTH = {
-  id: 'lee-shau-kee-south-wing', name: 'Lee Shau Kee south wing', h: 29, floors: 7, buildingIds: [9, 355],
+  id: 'lee-shau-kee-south-wing', name: 'Lee Shau Kee south wing', baseM: 97.2, roofM: 117.02, buildingIds: [9, 355],
   roofSurvey: [[-56, 1778], [-45, 1778], [-45 + 3 / 11, 1760], [-53, 1760], [-53, 1765], [-56, 1765]],
 };
 
@@ -1555,44 +1555,169 @@ function buildLibrary(THREE, mats, getGroundY) {
   return g;
 }
 
+// LandsD 7-NE-22A-1, B390523113501063A0. The five teaching floors sit
+// above a screened podium. Keep the street, bridge and covered entrances
+// in their original cutting groups (bridge-passages.js).
+function buildLeeShauKee(THREE, mats, getGroundY, site) {
+  const north = site === LEE_NORTH, south = site === LEE_SOUTH;
+  const { baseM = 99.3, roofM = 140.94 } = site;
+  const mass = { ...site, baseM, h: roofM - baseM };
+  if (site === LEE_SHAU_KEE) {
+    // The northern run is recessed above the lower entrance.
+    mass.setback = {
+      bottom: (120.3-baseM)*SCALE, top: (roofM-baseM)*SCALE-.16,
+      ring: [...site.roofSurvey.slice(0,2), [-44,1722],[-46.5,1722],[-46.5,1703],
+        ...site.roofSurvey.slice(3)],
+    };
+  }
+  const hall = buildHillsideHall(THREE, mats, getGroundY, mass, mats.whiteConcrete, () => {});
+  // Survey metres, absolute heights in mPD. Keep panes, reveals and
+  // horizontal shades independent of the slope at the building corners.
+  function panel(material, e, s, y, w, d, h, cast = false) {
+    const [x,z] = surveyToScene(e,s);
+    return box(THREE, hall, w*SCALE, h*SCALE, d*SCALE, material,
+      x-hall.position.x, (y-baseM)*SCALE, z-hall.position.z, cast);
+  }
+  const { whiteConcrete: white, silver, glassDeep: glass, slate, coping } = mats;
+  if (north) {
+    // B390203115602063A0 has two distinct roof levels. The west entrance
+    // position under the gallery follows the mapped pedestrian approach.
+    panel(white, -71.06,1726.5,117.8, 8.12,45.4,6.6,true);
+    panel(coping,-71.06,1726.5,121.32, 8.16,45.48,.44);
+    panel(slate,-75.14,1734.5,117.7, .1,29,3.5);
+    for (let i=0;i<12;i++) panel(silver,-75.24,1734.5,116.1+i*.29, .16,29,.09);
+    panel(glass,-68.05,1731.8,112.52, .13,6,3.04);
+    for (const s of [1728.82,1730.7,1731.8,1732.9,1734.78]) panel(silver,-68.16,s,112.52,.12,.09,3.04);
+    for (const sign of [-1,1]) panel(coping,-68.28,1731.8+sign*.16,112.18,.15,.05,.82);
+    panel(slate,-68.15,1731.8,113.9,.2,6,.38);
+    for (let i=0;i<6;i++) panel(mats.stone,-96-i*4.4,1712,114.8,2.1,5.2,.56);
+    return hall;
+  }
+  if (south) {
+    // Red return, white frame and full-height column of the open loggia.
+    // Keep the existing two separate stair recesses and their headroom.
+    panel(white,-50.5,1771.45,117.46,11.12,13.1,.9);
+    panel(mat(THREE,0x873626),-51.5,1778.04,110.1,8.1,.16,12.8);
+    panel(glass,-46.33,1778.08,110.1,2.6,.2,12.8);
+    for (const e of [-55.9,-47.55,-45.12]) panel(white,e,1778.24,107.93,.39,.55,19.98);
+    panel(coping,-50.45,1778.25,117.98,11.35,.64,.9);
+    panel(slate,-44.72,1771.62,112.58,.21,12.58,9.2);
+    for (let i=0;i<20;i++) panel(silver,-44.55,1771.62,108.18+i*.46,.36,12.58,.14);
+    return hall;
+  }
+
+  // Long east screen, deep shadow line and glazing around the south
+  // corner, as seen from Library Boulevard in CUHK's AVSU photograph.
+  // The screen continues beyond the teaching floors over a recess.
+  panel(white,-48.54,1762.52,111.66,9.08,5.08,11.68);
+  panel(glass,-43.95,1743.4,111.53,.14,42.8,10.8);
+  for (let i=0;i<24;i++) panel(mats.trim,-43.74,1743.4,106.34+i*.45,.42,42.82,.18);
+  panel(slate,-43.94,1739.4,118.75,.15,34.8,2.78);
+  panel(coping,-43.8,1743.5,117.42,.66,43,.58,true);
+  panel(white,-43.91,1740.95,121.06,.3,37.9,1.62);
+  for (let floor=0;floor<5;floor++) {
+    const y = 123.16+floor*3.95;
+    for (const [e,s,d] of [[-46.45,1712.46,18.9],[-43.95,1735.6,27.15],[-67.05,1726,46.8]]) {
+      const side = e<-60 ? -1 : 1;
+      panel(glass,e,s,y,.12,d,2.18);
+      panel(silver,e+.09*side,s,y+.12,.12,d,.1);
+      panel(coping,e+.33*side,s,y-1.18,.86,d,.22,true);
+    }
+    panel(white,-43.57,1752.92,y-1.18,.85,7.65,.22,true);
+    panel(glass,-57,1701.95,y,19.3,.12,2.16);
+    panel(coping,-57,1701.67,y-1.18,19.55,.84,.22);
+    panel(glass,-68,1763.05,y,15.7,.12,2.15);
+    panel(coping,-68,1763.33,y-1.18,15.8,.84,.22);
+  }
+  panel(glass,-45.2,1721.95,131,2.45,.15,19);
+  for (let i=0;i<16;i++) panel(silver,-43.84,1722.1+i*1.8,130.95,.1,.08,17.9);
+  for (let i=0;i<11;i++) panel(silver,-46.33,1703.3+i*1.82,130.95,.1,.09,17.9);
+  panel(glass,-43.94,1758.32,131,.15,3.43,19.16);
+  panel(glass,-48.55,1760.06,131,9.18,.16,19.16);
+  for (let i=0;i<=10;i++) {
+    panel(silver,-43.82,1758.32,121.42+i*1.913,.18,3.55,.1);
+    panel(silver,-48.52,1760.18,121.42+i*1.913,9.36,.18,.1);
+  }
+  for (let i=0;i<6;i++) panel(silver,-44.1-i*1.74,1760.16,131,.08,.12,19.16);
+
+  // Glass sidelights and dark red panels flank the actual ten-step
+  // entrance. No second flight halfway down the east wall.
+  const lobby = mat(THREE,0x683024);
+  for (const s of [1706,1716.3]) {
+    panel(lobby,-43.93,s,107.3,.16,4.1,3.68);
+    for (const offset of [-2,0,2]) panel(silver,-43.8,s+offset,107.3,.12,.1,3.68);
+  }
+  panel(slate,-43.9,1710.34,110.03,.26,5.16,.42);
+  panel(silver,-43.83,1710.34,110.33,.42,5.26,.15);
+  for (const s of [1707.9,1712.78]) panel(silver,-43.85,s,107.68,.19,.16,4.47);
+  for (const e of [-58.05,-53.95]) panel(silver,e,1701.75,127.55,.25,.6,4.5);
+  panel(slate,-56,1701.68,129.95,4.48,.74,.36);
+
+  // Main parapet, projecting lift shaft and two different service roofs.
+  panel(white,-43.88,1740.95,140.73,.68,38.14,2.22);
+  panel(coping,-48.64,1760,141.31,9.36,.38,1.06);
+  panel(white,-55.5,1743.9,145.65,6.8,44,9.42,true);
+  panel(white,-55.5,1764.1,137.52,6.8,3.65,8.88);
+  panel(slate,-55.5,1766,135.12,6,.14,2.74);
+  panel(mats.trim,-62.7,1739.3,143.28,7.5,20.7,4.68,true);
+  panel(coping,-62.7,1739.3,146.06,7.6,20.8,.9);
+  for (const s of [1730,1744]) {
+    panel(mats.greyShaft,-52.06,s,144.7,.13,7.4,2.58);
+    for (let i=0;i<6;i++) panel(silver,-51.94,s,143.66+i*.4,.16,7.46,.1);
+  }
+  const sign = makeCanvasTexture(THREE,(ctx,w,h) => {
+    ctx.fillStyle = '#e4e7ea';
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = '#28313a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 42px serif';
+    ctx.fillText('李 兆 基 樓',w*.16,h/2);
+    ctx.font = 'bold 36px sans-serif';
+    ctx.fillText('LEE   SHAU   KEE   BUILDING',w*.63,h/2);
+  },1024,96);
+  const plaque = addMesh(hall,new THREE.Mesh(new THREE.PlaneGeometry(18*SCALE,1.68*SCALE),
+    mat(THREE,0xffffff,{map:sign})),false);
+  const [x,z] = surveyToScene(-43.51,1750.26);
+  plaque.position.set(x-hall.position.x,(140.78-baseM)*SCALE,z-hall.position.z);
+  plaque.rotation.y = Math.PI/2;
+  return hall;
+}
+
 function buildWestMallWing(THREE, mats, getGroundY, site) {
   const fung = site === FUNG_KING_HEY;
-  const lee = site === LEE_SHAU_KEE;
   const li = site === LI_DAK_SUM;
-  const wall = fung || li ? mats.whiteConcrete : mats.cream;
+  const wall = mats.whiteConcrete;
   const hall = buildHillsideHall(THREE, mats, getGroundY, site, wall, (face, span, h, i) => {
-    if ((li && i === 0) || (lee && [0, 5, 7, 10].includes(i))) return;
-    if (site === LEE_NORTH && [3, 4].includes(i)) return;
-    if (site === LEE_SOUTH && i >= 2 && i <= 4) return;
+    if (li && i === 0) return;
     const width = span - 0.3;
-    const bays = Math.max(1, Math.round(width / (lee ? 1.44 : 1.8)));
+    const bays = Math.max(1, Math.round(width / 1.8));
     const pitch = h / site.floors;
-    const glazing = lee ? mats.glassBlue : mats.glassDeep;
-    const front = (fung || lee) && i === site.front;
+    const glazing = mats.glassDeep;
+    const front = fung && i === site.front;
     for (let j = 0; j < site.floors; j++) {
       const y = pitch * (j + 0.5);
-      box(THREE, face, width, pitch * (lee ? 0.86 : 0.58), 0.09, glazing, 0, y, 0.07, false);
-      box(THREE, face, span, 0.14, fung ? 0.43 : 0.28, lee ? mats.silver : wall, 0, y + pitch * 0.36, 0.13);
+      box(THREE, face, width, pitch * 0.58, 0.09, glazing, 0, y, 0.07, false);
+      box(THREE, face, span, 0.14, fung ? 0.43 : 0.28, wall, 0, y + pitch * 0.36, 0.13);
     }
     for (let k = 0; k <= bays; k++) {
       const x = (k / bays - 0.5) * (width - 0.22);
-      const start = front && fung && Math.abs(x) < 2.56 ? pitch : 0;
+      const start = front && Math.abs(x) < 2.56 ? pitch : 0;
       if (li) {
         for (const dir of [-1, 1]) {
           box(THREE, face, 0.09, h, 0.4, mats.librarySand, x + dir * 0.1, h / 2, 0.22);
         }
       } else {
-        box(THREE, face, lee ? 0.09 : 0.16, h - start, lee ? 0.18 : 0.28,
-          lee ? mats.silver : wall, x, (h + start) / 2, 0.16);
+        box(THREE, face, 0.16, h - start, 0.28,
+          wall, x, (h + start) / 2, 0.16);
       }
     }
     if (!front) return;
-    // The downhill entrance to Lee Shau Kee opens in the podium.
     const approach = hallPoint(face, 1.45);
     const ground = getGroundY(approach.x, approach.z) - face.parent.position.y;
-    const landing = lee ? ground + 0.6 : 0.48;
+    const landing = 0.48;
     const steps = Math.max(4, Math.ceil((landing - ground) / 0.15));
-    const tread = (lee ? 1.45 : 2.1) / steps;
+    const tread = 2.1 / steps;
     box(THREE, face, 5.08, 2.38, 0.16, mats.tealGlass, 0, landing + 1.19, 0.23);
     for (const x of [-1.48, 0, 1.48]) box(THREE, face, 0.09, 2.4, 0.14, mats.silver, x, landing + 1.2, 0.36);
     box(THREE, face, 6.22, 0.23, 1.53, mats.limestoneLite, 0, landing + 2.5, 0.75);
@@ -2714,7 +2839,8 @@ export function createCentralUpperLandmarks(THREE, helpers = {}) {
   root.add(buildEastCampus(THREE, mats, getGroundY));
   root.add(buildReceivingStation(THREE, mats, getGroundY));
   for (const site of [FUNG_KING_HEY, LEE_SHAU_KEE, LEE_NORTH, LEE_SOUTH, LI_DAK_SUM]) {
-    root.add(buildWestMallWing(THREE, mats, getGroundY, site));
+    const buildWing = site === FUNG_KING_HEY || site === LI_DAK_SUM ? buildWestMallWing : buildLeeShauKee;
+    root.add(buildWing(THREE, mats, getGroundY, site));
   }
   root.add(buildRunRunShawScience(THREE, getGroundY));
   root.add(buildRunRunShawSurroundings(THREE, getGroundY));

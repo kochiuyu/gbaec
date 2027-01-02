@@ -43,7 +43,7 @@ APPROACHES = [
     (23, 'steps', None, [(639.41, 1711.92)]),
     (26, 'steps', None, [(514.81, 1712.01)]),
     (27, 'steps', None, [(537.77, 1699.98)]),
-    ('37-east', 'steps', 57.54, [(-161.03, 1665.83)]),
+    ('37-east', 'steps', 57.53, [(-168.0, 1695.5)]),
     (42, 'steps', None, [(357.9, 1786.7)]),
     (47, 'steps', None, [(267.5, 2223.26)]),
     (61, 'path', None, [(614.66, 2201.3)]),
@@ -98,13 +98,13 @@ APPROACHES = [
     (15, 'path', None, [(324.7, 1774.6)]),
     (16, 'path', None, [(433.4, 1780)]),
     (17, 'path', None, [(429, 1754.6)]),
-    (32, 'path', None, [(-68.6, 1731.8)]),
+    (32, 'path', 54.45, [(-68.9, 1731.8)]),
     (36, 'path', None, [(-131.9, 1730.4)]),
-    (37, 'path', None, [(-180.6, 1684.8)]),
+    (37, 'path', 55.0, [(-180.8, 1690.65)]),
     (39, 'footway', 67.2925, [(468.62, 1637.74), (473.42, 1637.49)]),
     # Meet the existing steps on the east side of Lee Shau Kee and
     # the two canopies at John Fulton. Stay outside the portico columns.
-    ('32-east', 'path', None, [(-41.1, 1731.5)]),
+    ('32-east', 'steps', 51.3975, [(-42.75, 1710.31)]),
     (38, 'path', None, [(17.5, 1863.8)]),
     ('38-south', 'path', None, [(8.5, 1899.7)]),
     # Short frontage paths from the pedestrian network. The photographs
@@ -190,7 +190,7 @@ SILLS = {
     'Choi Kai Yau Residence': (0.6, 0.6), 'Mona Shaw Hall': (0.6, 0.6), 'mona-passage': (1.1, 1.1), 'huts-east': (0.6, 0.6),
     'Morningside College Dining Hall': (0.6, 0.53),
     6: (0.6, 0.61), 23: (0.17, 1.02),
-    26: (0.9, 0.3), 27: (0.97, 0.23), '37-east': (1.03, 1.03),
+    26: (0.9, 0.3), 27: (0.97, 0.23), '37-east': (1.0, 1.0),
     42: (0.62, 0.62), 47: (0.64, 0.55), 61: (0.72, 0.48),
     62: (0.58, 0.62), 97: (0.82, 0.37), 111: (0.82, 0.38),
     120: (0.94, 0.27), 121: (0.52, 0.68), 123: (0.56, 0.65),
@@ -207,13 +207,13 @@ SILLS = {
     129: (.70, .70), 152: (0.64, 0.64),
     156: (.15, 1.35), 173: (0.65, 0.65),
     7: (.65, .64), 12: (.69, .65), 14: (.69, .61), 15: (.60, .60),
-    16: (.60, .60), 17: (.60, .60), 32: (.60, .60), 36: (.60, .60),
-    '32-east': (.26, .26), 38: (1.2, 1.2), '38-south': (.31, 1.21),
+    16: (.60, .60), 17: (.60, .60), 32: (.9, .9), 36: (.60, .60),
+    '32-east': (.77, .77), 38: (1.2, 1.2), '38-south': (.31, 1.21),
     24: (1.47, .08), 25: (.12, 1.31), 30: (1.1, 1.1), 31: (0.83, 0.97),
     51: (.14, 1.30), 54: (.57, .58), 79: (1.10, .25),
     88: (.64, .61), 96: (.63, .61), 102: (.57, .58),
     110: (.66, .62), 180: (.58, .59),
-    37: (.60, .60), 48: (1.76, 1.77), 49: (.63, .58),
+    37: (.8, .8), 48: (1.76, 1.77), 49: (.63, .58),
     55: (.64, .65), 85: (.50, .50), 89: (1, .33),
     13: (.55, .55), 141: (.5, .5), 153: (.66, 1.37),
     52: (.60, .60), 69: (.55, .69), 71: (.57, .59),
@@ -238,6 +238,14 @@ def extend_graph(graph):
     for place, kind, _, points in APPROACHES + paved:
         key = 'place-' + str(place)
         node = graph['access'][key]
+        # Keep the original road splits in the through network. Branch
+        # at the signed Leung entrance and the Lee lift-lobby crossing.
+        if place == '37-east':
+            node = 733
+        elif place == '32-east':
+            node = 151
+        elif place == 37:
+            graph['nodes'][node] = [-186.7, 1690.65]
         if place == 52:
             # Keep the original west road split (4043) and all later indices.
             # The covered south entrance branches off at the bend instead.
