@@ -1,3 +1,4 @@
+import { innoPortBank } from './innoport-grade.js';
 import { stationDrop } from './station-datum.js';
 // Lake Ad Excellentiam. Coordinates in horizontal survey metres and mPD.
 // Use the same datum as the campus buildings and roads. See data/lake.md.
@@ -69,7 +70,8 @@ export function inLake(x,z,feet) {
 }
 
 export function lakeTerrain(base,track,distance,inside) {
-  return terrainPatch(390,1980,340,400,1.25,(e,s) => {
+  return terrainPatch(390,1980,340,400,1.25,(e,s) => innoPortBank(e,s,lakeBed(e,s)));
+  function lakeBed(e,s) {
     const original=base(e,s);
     // Return to the coarse grid beyond the approach roads, keeping the
     // whole stadium and the dining hall inside the surveyed area.
@@ -131,5 +133,5 @@ export function lakeTerrain(base,track,distance,inside) {
     }
     if (s<2105 && e<565) level=cutLibrary(e,s,cutCourt(e,s,level));
     return lakeHeight(universityRailBank(e,s,cutLakeSteps(e,s,yingGround(e,s,level))));
-  });
+  }
 }

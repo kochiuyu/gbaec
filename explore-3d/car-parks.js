@@ -74,7 +74,7 @@ export const carParks = [
   [176, 9, "Tennis Court - Residence No. 12", 229.5, 1135.7],
   [177, 9, "Pi Ch’iu Building · University Library", 161.1, 1699.1],
   [178, 9, "Estates and Maintenance Building", 575.1, 1894],
-  [179, 8, "Staff Quarters E", 491.3, 2422.6],
+  // 179 lay inside the Project E works site. The station lot is 107.
   [180, 8, "Ho Tim Building", 346.8, 2197.2],
   [181, 9, "Ho Tim Building · Pond Crescent", 396.5, 2118.1],
   [182, 8, "William M.W. Mong Engineering Building (Indoor)", 352.8, 1892.9],

@@ -1,3 +1,4 @@
+import { innoPortBank, innoPortY, INNOPORT_KERB } from './landmarks/innoport-grade.js';
 import { universityRailBank } from './landmarks/university-grade.js';
 import { lakeTerrain, shore as lakeBoundary, lakeHeight, WATER } from './landmarks/lake-site.js';
 /**
@@ -1691,6 +1692,9 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   // One bed for the lake, its paths and Lingnan Stadium.
   const stadium = lakeTerrain(terrainAt,TRACK_RING,distToRing,pointInRing);
   stadium.add(positions, colors, indices, surveyToScene, land);
+  const yard = terrainPatch(430,2380,140,120,1.25,(e,s) =>
+    s===2380 ? stadium.height(e,s) : innoPortBank(e,s,terrainAt(e,s)));
+  yard.add(positions, colors, indices, surveyToScene, land);
   // Continue the 1.25 m railway cutting across the lake tile's east edge.
   const railCut = terrainPatch(730,1920,220,280,1.25,(e,s) =>
     (universityRailBank(e,s,terrainAt(e,s)/SCALE+datum)-datum)*SCALE);
@@ -1768,13 +1772,13 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   // Keep the original survey interpolation for the Ho Tim and
   // administration entrances beyond the eastern edge of the cutting.
   const teachingHeight=(e,s)=>e<360 && s>=2160 && s<2310 ? teaching.height(e,s) : undefined;
-  sampler.sceneHeight = (e, s, flat) => clinic.height(e,s) ?? teachingHeight(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationHill.height(e, s) ?? stadium.height(e, s) ?? railCut.height(e,s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s) ?? coarseHeight(e, s, flat);
+  sampler.sceneHeight = (e, s, flat) => clinic.height(e,s) ?? teachingHeight(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationHill.height(e, s) ?? yard.height(e,s) ?? stadium.height(e, s) ?? railCut.height(e,s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s) ?? coarseHeight(e, s, flat);
   stationHill.add(positions, colors, indices, surveyToScene, hill);
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
       const e = t.east0 + (i - border + .5) * interval;
       const s = t.south0 + (j - border + .5) * interval;
-      if (clinic.height(e,s) !== undefined || valley.height(e,s) !== undefined || teaching.height(e,s) !== undefined || united.height(e,s) !== undefined || newAsia.height(e,s) !== undefined || stationCut.height(e,s) !== undefined || stationHill.height(e, s) !== undefined || stadium.height(e, s) !== undefined || railCut.height(e,s) !== undefined || field.height(e, s) !== undefined || tennis.height(e, s) !== undefined || courtHeight(e,s) !== undefined) continue;
+      if (clinic.height(e,s) !== undefined || valley.height(e,s) !== undefined || teaching.height(e,s) !== undefined || united.height(e,s) !== undefined || newAsia.height(e,s) !== undefined || stationCut.height(e,s) !== undefined || stationHill.height(e, s) !== undefined || yard.height(e,s) !== undefined || stadium.height(e, s) !== undefined || railCut.height(e,s) !== undefined || field.height(e, s) !== undefined || tennis.height(e, s) !== undefined || courtHeight(e,s) !== undefined) continue;
       const a = j * cols + i;
       indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
     }
@@ -1807,11 +1811,28 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   addLake(group, data.lake, waterY);
 
   const heroPad = new THREE.Mesh(
-    new THREE.PlaneGeometry(118, 132, 1, 66),
+    new THREE.PlaneGeometry(118, 132, 2, 66),
     new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: 0.92 })
   );
   heroPad.rotateX(-Math.PI / 2);
   heroPad.position.set(10, -0.015, 16);
+  // The old rectangular station floor climbed through the rail-side
+  // bays. Move just its western edge to the kerb before indexing the
+  // same mesh for Ground view. Plane-local Z points up after rotation.
+  const paving = heroPad.geometry.attributes.position;
+  for (let i = 0; i < paving.count; i++) {
+    // Hold the rest of the slab flat. A single triangle stretching to
+    // Exit B would otherwise lift its floor over the two lowest treads.
+    if (paving.getX(i) === 0) {
+      paving.setX(i, -45 - heroPad.position.x);
+      continue;
+    }
+    if (paving.getX(i) > 0) continue;
+    const [,s] = sceneToSurvey(0, heroPad.position.z - paving.getY(i));
+    if (s < 2434 || s > 2468) continue;
+    paving.setX(i, surveyToScene(INNOPORT_KERB,s)[0] - heroPad.position.x);
+    paving.setZ(i, innoPortY(INNOPORT_KERB,s) - heroPad.position.y);
+  }
   heroPad.receiveShadow = true;
   heroPad.userData.noCast = true;
   heroPad.name = 'hero-pad';
@@ -2045,7 +2066,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   const read = k => terrain.getY(k);
   group.userData.getTerrainY = (x, z) => {
     const [e, s] = sceneToSurvey(x, z);
-    const h = clinic.height(e,s) ?? valley.height(e,s) ?? teaching.height(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationCut.height(e,s) ?? stationHill.height(e, s) ?? stadium.height(e, s) ?? railCut.height(e,s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s);
+    const h = clinic.height(e,s) ?? valley.height(e,s) ?? teaching.height(e,s) ?? united.height(e,s) ?? newAsia.height(e,s) ?? stationCut.height(e,s) ?? stationHill.height(e, s) ?? yard.height(e,s) ?? stadium.height(e, s) ?? railCut.height(e,s) ?? field.height(e, s) ?? tennis.height(e, s) ?? courtHeight(e,s);
     if (h !== undefined) return h;
     const u = Math.max(0, Math.min(cols - 1, (x - terrain.getX(0)) / dx));
     const v = Math.max(0, Math.min(rows - 1, (z - terrain.getZ(0)) / dz));
