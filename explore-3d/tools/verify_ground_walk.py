@@ -123,6 +123,7 @@ def verify_ground_walk(page, press, mobile):
                                             2416.5522+.23773*u+.97133*v);
             const level = (x,z) => 12+surfaces.height(x,z,-2)/.55;
             for (const [e,s,h] of [
+              [608.18,2402.72,5.402], [607.28,2406.36,5.35],
               [605.92,2406.05,5.50], [603.13,2416.55,5.30], [600.44,2427.09,5.30],
               [601.74,2431.06,5.30], [602.59,2434.39,5.64], [606.68,2417.43,5.64],
               [605.02,2417.03,5.30], [601.40,2416.22,5.50], [598.19,2415.47,5.50],
@@ -131,15 +132,22 @@ def verify_ground_walk(page, press, mobile):
               if (!(Math.abs(y-h)<.025) || Math.abs(walkEye(x,z)/.55-1.62)>.01)
                 throw Error('Exit B floor or eye at '+[e,s,h,y]);
             }
-            for (const [v,count] of [[0,3],[9.9,4]]) {
+            // Both sides of each divider. Count on the actual foot surfaces.
+            for (const [v,count] of [[-13.5,2],[-11,2],[-3.5,3],[0,3],[3.24,3],
+                                     [7.8,4],[9.9,4],[12.8,4],[14.4,4]]) {
               let rises=0, y=level(...b(1.86,v));
               for(let i=1;i<=40;i++) {
                 const next=level(...b(1.86+.05*i,v));
                 if (next-y>.05) rises++;
-                if (next<y-.01 || next-y>.13) throw Error('Uneven B flight '+[v,i,y,next]);
+                if (next<y-.01 || next-y>(count===2 ? .15 : .13))
+                  throw Error('Uneven B flight '+[v,i,y,next]);
                 y=next;
               }
               if(rises!==count) throw Error('Exit B risers '+[v,rises]);
+              // Approach the two southern lanes from beside the ramp,
+              // passing the end of its handrail before heading south.
+              const start=v>11.4 ? [b(.54,10.9),b(1.74,11.05),b(1.74,v)] : [b(1,v)];
+              follow([...start,b(4.32,v)],count===2 ? .09 : .075);
             }
             for (const v of [0,-2.65,3.24,6.22]) {
               const approach=v===6.22 ? 7.8 : v;
@@ -147,10 +155,16 @@ def verify_ground_walk(page, press, mobile):
             }
             follow([b(.92,-15.8),b(.21,-10.86),b(0,0),b(.54,10.4),b(.54,16),
               b(.54,17.5),b(4.8,17.5)],.023);
-            follow([b(0,0),b(.45,10.8),b(1.72,11.05),b(2.1,14.42),b(3.71,17.46)],.065);
-            for (const [u,v] of [[-5.05,.55],[2.29,5.4],[-.3,13]]) {
+            follow([b(0,0),b(.45,10.8),b(1.74,11.05),b(1.74,14.32),
+              b(2.1,14.42),b(3.71,17.46)],.065);
+            // The gaps between posts are not shortcuts through a handrail.
+            for (const [u,v] of [[-5.05,.55],[2.29,5.4],[-.3,13],[2.05,-15.1],
+              [2.26,-12.65],[2.8,1.75],[2.8,8.9],[2.8,11.55],[2.8,14.04],
+              [-.21,13.5],[1.37,13.5]]) {
               const [x,z]=b(u,v), y=surfaces.height(x,z,-2);
               if(!nearWall(x,z,y,y+walkEye(x,z))) throw Error('Exit B fixture '+[u,v]);
+              if (mapRuntime.route.userData.blocksExitBRail(x,z,-.50))
+                throw Error('B fixture above concourse '+[u,v]);
             }
           }
           // Driveways below the Lai Ping roundabout and both halves of

@@ -35,7 +35,30 @@ For a check on the fall, compare the [CEDD 2020 surface grid](https://bulkdata.c
 | 2460–2490 | 11.01 | 170/244 | 10.88 | 145/240 |
 | 2490–2510 | 11.01 | 147/164 | 10.87 | 94/158 |
 
-The unfiltered 2020 P1 median near C is 13.53 mPD. Within the official P1 polygon alone, only 4 of 416 cells in that band survive the height filter. The more reliable exposed strips within the polygon give 11.18 near D and 11.00 toward the south in 2020, compared with 11.13 and 10.92 respectively in 2010. This supports a shallow fall along the station. We used **11.20 at D, 11.10 at C and 10.96 mPD at the south end**, with flat sills and short vertical curves. The maximum fitted D–C grade is about 0.10%.
+The unfiltered 2020 P1 median near C is 13.53 mPD. Within the official P1 polygon alone, only 4 of 416 cells in that band survive the height filter. The more reliable exposed strips within the polygon give 11.18 near D and 11.00 toward the south in 2020, compared with 11.13 and 10.92 respectively in 2010.
+
+#### Check along the mapped curve
+
+A second comparison measures distance along the **338.433 m shared boundary** of Lands Department track units ending in 149 and 150. It starts at the north end (839762.45, 830630.59 in HK1980). The table above uses southing, so the bands differ. For each 0.5 m grid cell centre within 1.5 m of the track on platforms 201 and 153, project onto the curve and group by 10 m intervals. Keep intervals with at least five cells and at least 15% of cells between 10.70 and 11.30 mPD. A Theil–Sen fit to the interval medians gives the following southbound slopes.
+
+| Surface grid | P1 edge | P2 edge |
+| --- | ---: | ---: |
+| 2010 | −0.08590% (15 intervals) | −0.07244% (20) |
+| 2020 | −0.06545% (15) | −0.04744% (30) |
+
+In 2020 the first 30 m of P1 retain 108 of 182 cells with a median of 11.175 mPD. At 250–290 m the median is 11.012 mPD (239 of 244). Under the roof at 120–150 m only six of 183 survive. The raw median there is 14.130 mPD.
+
+To check the covered section directly, take the middle of each track polygon, more than 0.5 m from either side, at 100–250 m. On the P1 side, 1,016 of 1,783 surface cells in 2010 were between 9.2 and 10.3 mPD, compared with 99 in 2020. Only the 2010 P1 strip retains at least 30% of cells in every 10 m interval. Its 15 medians give **−0.07486%**. The unfiltered tenth percentiles give −0.08498%. The [2010 terrain grid](https://bulkdata.csdi.gov.hk/cedd/lidar/2010dtm/e839n830_DTM.zip) from the same survey gives −0.07738% on P1 and a much flatter −0.00842% on P2. Low returns may include ballast and interpolated heights.
+
+The model uses **−0.0747% through the canopy** with transitions at the ends. The flat section at C has been removed. The rendered P1 deck is approximately **11.20 mPD at D, 11.11 at C** (134.54 m along the model) **and 10.97 at the south end**. The extra digits in the fits describe the calculation and do not imply survey precision.
+
+To reproduce the comparison, install NumPy, Pillow, pyproj and Shapely 2 or later. Extract the station units and the GeoTIFFs from the sources above, substituting their local filenames below.
+
+```sh
+python tools/measure_university_grade.py "University Station/unit.geojson" \
+  e839n830_DSM.tif DSM7NE22A.tif DSM7NE22B.tif DSM7NE22C.tif DSM7NE22D.tif \
+  --dtm2010 e839n830_DTM.tif
+```
 
 The opposite platform edge reads roughly 0.15 m lower. Near the exposed ends, the two running-line strips have similar low returns (about 9.93 on both sides in the north and 9.81–9.82 in the south). These can be ballast. Near C only two cells in one running-line strip and none in the other are in the 9.2–10.3 mPD range. The model therefore shares a longitudinal profile across both tracks, decks and trains. Its formation is a drawing reference 0.8 m below the deck. The rail-head levels and any crossfall remain unresolved. Farther south the model still meets higher district terrain beyond the station cutting.
 
@@ -51,10 +74,24 @@ The opposite platform edge reads roughly 0.15 m lower. Near the exposed ends, th
 | Entry gate | 5.50 mPD | The [3D Indoor Network](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1742809197336_78665/FeatureServer/0) link 1000518041 rises from 5.30 to 5.50 over 1.76 m, then continues to the gate line on 1000518043. The short transition is fitted. |
 | Interchange to CYT | About 5.62 to 6.6 mPD | Links 150008629 and 150008556 give 5.64 and 5.63. Links 150008480, 150008527, 150008590 and 150008554 rise from 5.80 to 6.33 toward 150008690 at 6.57. |
 
-The Indoor Map shows a 16.24 m opening across B and about 2.85 m from that opening to the fare gates. The model follows the four gate banks and the booth footprint. The photographs show what appear to be three step edges on the main flight and four beside the ramp. The model divides the recorded 34 cm rise across those counts. Individual riser heights, rail dimensions, the ramp run and the exact break in slope at the doors remain estimates. The paid area beyond the gates is simplified.
+The Indoor Map shows a 16.24 m opening across B and about 2.85 m from that opening to the fare gates. The model follows the four gate banks and the booth footprint. The paid area beyond the gates is simplified.
+
+#### Steps and rails from north to south
+
+| Location | Visible stair edges | Rail layout and references |
+| --- | ---: | --- |
+| Shops | 2 | One handrail and a separate double guard turning across the north end in the June 2025 approach above. |
+| Main entrance | 3 | One handrail between the planters in the [earlier view](https://commons.wikimedia.org/wiki/File:MTR_University_Enterence_B.jpg) and the 2022 frontage. |
+| South by the service centre | 4 | Three handrails on the turning flight and a separate ramp. Compare the [2021 angle](https://commons.wikimedia.org/wiki/File:University_Station_2021_04_part6.jpg) with the April 2025 exterior and inside views above. |
+
+The maps give landing heights and route lines. They do not record tread counts or rail sizes. Outside the shops, link 150008728 falls from 5.402 to 5.350 mPD beside the 5.50 mPD threshold on 1000517966 and 150039999. The upper walk is fitted at 5.62–5.64 mPD. The main stair link spans 1.706 m in plan. The 3.440 m southern link crosses the landing diagonally with only 1.625 m of outward travel.
+
+Assuming a **0.90 m** upper grip centreline, the 2022 front view gives approximate tube, base and return dimensions. Relative to the 645 pixel post, the tube spans about 38 pixels, the footplate 100 and the hook drop 185 (about 53, 140 and 260 mm). The model uses a 50 mm tube, 138 mm base, 250 mm drop and 140 mm inward tips, shortened to 90 mm by the shops. Southern posts are about 1.11 m apart. The ramp has seven posts on each side, grips at 0.61 and 0.90 m, 1.58 m between rail centrelines and a 4.28 m run. These dimensions are estimates.
+
+**Unresolved rise.** Scaling the visible southern posts in the inside view gives roughly 140 mm per rise, or 0.56 m for four. Perspective and the assumed post height affect that estimate. The map gives only 0.34 m overall. The model keeps the mapped landings connected and divides the available rise into about 112 mm per step at the main entrance and 84 mm at the south. A level survey or dimensioned section would be needed to resolve the difference.
 
 The seven outdoor Ground view samples from the B apron to CYT are within 0.12 m of the pedestrian levels. The bus bays share a continuous fitted slope. The East Rail trains are scenery and the escalators have walkable fixed treads.
 
 ## Regression checks
 
-`tools/verify_ground_walk.py` holds forward from the Exit B preset through the entry gate. It checks both B flights, the ramp, all four gate banks, the north walk, the public transfer and the interchange. It walks D–C both ways, checks D’s five rises and ramp, counts C’s first flight and takes the lift both ways. `tools/verify_shuttle_tours.py` checks the vertices of the four rail heads and both platform decks before batching, tests the fit to the height bands above and samples boarding heights through a vehicle cycle.
+`tools/verify_ground_walk.py` holds forward from the Exit B preset through the entry gate. It walks the lanes on both sides of the handrails on all three B flights, checks rail collisions and tests the ramp, all four gate banks, the north walk, the public transfer and the interchange. It walks D–C both ways, checks D’s five rises and ramp, counts C’s first flight and takes the lift both ways. `tools/verify_shuttle_tours.py` checks the Exit B grip profiles and the vertices of the four rail heads and both platform decks before batching, tests the fit to the height bands above and samples boarding heights through a vehicle cycle.
