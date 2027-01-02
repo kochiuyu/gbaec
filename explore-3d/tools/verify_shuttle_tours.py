@@ -113,8 +113,16 @@ def instrument_station_grade(script):
         if(joints.length!==4 || joints.some(({position:p},i)=>
             Math.abs(p.x-2.97)>.02 || Math.abs(p.z-(-6.05+i*8.75))>.02))
           throw Error('Exit B tie spacing');
-        // Probe from the walking floor across the full low return.
-        // The centre fitting hangs below the two clear side lanes.
+        const purlins=hall.getObjectsByProperty('name','exit-b-purlin');
+        const lamps=hall.getObjectsByProperty('name','exit-b-pendant');
+        if (purlins.length!==4 || purlins.some((o,i)=>
+            Math.abs(o.position.x-[-1.64,-.33,1.01,2.33][i])>.01) ||
+            lamps.length!==9 || lamps.some(({position:p},i)=>
+              Math.abs(p.x-(i<6 ? -.33 : 1.01))>.01 ||
+              Math.abs(p.z-(-6.05+(2*i+1)*26.25/18))>.01))
+          throw Error('Exit B canopy support or pendant positions');
+        // The channel and the hanging fittings are offset from the sign.
+        // Check the actual undersides on the walkable side of the pier.
         const aisle=landmarkRoot.getObjectByName('bridge-passages');
         function headroom(u,v,name,height) {
           const under=hall.localToWorld(new THREE.Vector3(u,0,v));
@@ -125,10 +133,11 @@ def instrument_station_grade(script):
             throw Error('Exit B passage clearance '+[u,v,hit?.object.name,hit?.distance/.55]);
         }
         for (const u of [.09,-.91,-1.57,-2.60]) {
-          for (const v of [-33.45,-32.10]) headroom(u,v,'soffit',2.11);
+          for (const v of [-33.12,-32.10]) headroom(u,v,'soffit',2.05);
         }
-        for (const u of [-.25,-1.57,-2.32]) headroom(u,-32.61,'light',2.05);
-        headroom(-.91,-32.61,'fitting',2.03);
+        for (const u of [-.25,-1.57,-2.32]) headroom(u,-32.42,'light',2.023);
+        headroom(-.91,-32.475,'fitting',2.01);
+        headroom(-.74,-32.97,'dome',1.94);
         // The ceiling light housing must end behind the fascia, even
         // where its axis meets the face of the lintel at a slight angle.
         const aboveSign=hall.localToWorld(new THREE.Vector3(1,0,-32.61));
@@ -179,9 +188,18 @@ def instrument_station_grade(script):
         }
         grips('shop-guard',1);
         grips('portal-grip',2);
-        for (const rail of grips('restaurant-grip',4))
-          if(Math.abs(rail.at(-1).y-rail[0].y-.37*(4.434-.25)/4.434)>.005)
-            throw Error('Restaurant rail misses ramp');
+        for (const [i,line] of grips('restaurant-outer',3,.038).entries()) {
+          const h=[.28,.49,.71][i];
+          for (const p of line) {
+            const grade=Math.min(1,(-34.353-p.z)/4.434);
+            if (Math.abs(p.x)>.01 || Math.abs(p.y-.32-.37*grade-h)>.005)
+              throw Error('Restaurant guard misses kerb');
+          }
+        }
+        const [rear]=grips('restaurant-inner',1);
+        if (rear.some(p=>Math.abs(p.x+1.56)>.01) || Math.abs(rear[0].y-1.05)>.005 ||
+            Math.abs(rear.at(-1).z+39.007)>.01 || Math.abs(rear.at(-1).y-1.22)>.005)
+          throw Error('Restaurant grip blocks landing or misses return');
         // CEDD 2020 edge medians, mPD. The common fit follows P1. P2's
         // exposed strip is lower, without evidence for lowering its rails.
         for (const [distance,p1,p2] of [[12,11.18],[46,11.16,11.01],[77,11.14,10.97],

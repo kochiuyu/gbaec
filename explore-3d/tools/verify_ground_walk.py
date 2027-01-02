@@ -138,33 +138,38 @@ def verify_ground_walk(page, press, mobile):
             if (Math.hypot(mouth[0]-node[0],mouth[1]-node[1])>.02)
               throw Error('Transfer misses the shopfront entrance');
             follow([mouth,b(1.18,-32.61),b(1.18,-18),b(3.48,-17.2),b(3.48,-11)],.035);
-            // Walk from the pavement into the passage, turn behind
-            // the tiled pier and climb the UNIT 50 ramp both ways.
-            for (const lane of [-2,-1.43,-.76]) {
-              const branch=[b(4,-32.61),mouth,b(lane,-32.6),b(lane,-34.353),
-                b(lane,-38.787),b(lane,-40.11)];
-              const levels=[5.62,5.62,5.62,5.62,5.99,5.99];
-              for (let pass=0;pass<2;pass++) {
-                const [x,z]=branch[0];
+            // Walk the low level beneath the platform. Compare each
+            // footfall with the ramp profile, including segments which
+            // cross the grade breaks between network vertices.
+            function checkRamp(points) {
+              for (const path of [points,points.slice().reverse()]) {
+                const [x,z]=b(...path[0]);
                 p.set(x,(level(x,z)-12)*.55+walkEye(x,z),z);
-                for(let i=1;i<branch.length;i++) {
-                  const [a,c]=branch[i-1], [u,v]=branch[i], n=Math.ceil(Math.hypot(u-a,v-c)/.045);
-                  for(let j=1;j<=n;j++) {
-                    const old=p.y;
-                    advance(a+(u-a)*j/n,c+(v-c)*j/n);
-                    const expected=levels[i-1]+(levels[i]-levels[i-1])*j/n;
+                for (let i=1;i<path.length;i++) {
+                  const [a,c]=path[i-1], [u,v]=path[i];
+                  const n=Math.ceil(Math.hypot(u-a,v-c)/.08);
+                  for (let j=1;j<=n;j++) {
+                    const old=p.y, south=c+(v-c)*j/n;
+                    advance(...b(a+(u-a)*j/n,south));
+                    const expected=5.62+.37*Math.max(0,Math.min(1,(-34.353-south)/4.434));
                     if (Math.abs(p.y-old)>.01 || Math.abs(walkEye(p.x,p.z)/.55-1.62)>.01 ||
                         Math.abs(12+p.y/.55-1.62-expected)>.01)
-                      throw Error('Uneven passage ramp at '+[lane,i,j,expected,12+p.y/.55-1.62]);
+                      throw Error('Uneven passage ramp at '+[u,south,expected,12+p.y/.55-1.62]);
                   }
                 }
-                branch.reverse();
-                levels.reverse();
               }
             }
-            // A walker must stay inside both rails, including between
-            // posts and where the sloping kerb becomes a level landing.
-            for (const u of [-2.53,-.10]) for (const v of [-35.48,-36.83,-38.12,-39.56]) {
+            for (const lane of [-1.26,-.96,-.59])
+              checkRamp([[4,-32.61],[.17,-32.61],[lane,-32.6],[lane,-34.353],
+                [lane,-38.787],[lane,-40.11]]);
+            // LandsD 1000518049 → 8060 → 7979 → 8052 → 7969.
+            // Pass the pier and round the inner grip to reach opening 37.
+            checkRamp([[1.849,-32.188],[.570,-32.616],[-.231,-32.609],[-1.285,-32.603],
+              [-1.289,-33.954],[-1.291,-34.751],[-1.298,-36.513],[-1.305,-38.388],
+              [-1.306,-39.185],[-1.504,-39.704],[-1.720,-40.269]]);
+            checkRamp([[-.65,-39.75],[-2.13,-39.75]]);
+            for (const [u,v] of [[-1.56,-33.59],[-1.56,-35.48],[-1.56,-37.55],
+                [-1.56,-38.95],[0,-36.2],[0,-37.75],[0,-39.56]]) {
               const [x,z]=b(u,v), feet=(level(x,z)-12)*.55;
               if (!nearWall(x,z,feet,feet+walkEye(x,z))) throw Error('Unprotected ramp '+[u,v]);
             }

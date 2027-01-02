@@ -34,6 +34,9 @@ def plan(archive):
     def length(xy):
         return np.linalg.norm(np.diff(xy[:, :2], axis=0), axis=1).sum()
 
+    bakery = points('6872ec00-a46a-4b26-9068-8b5c68d11b31')
+    unit = points('ea5c9b8b-fdaa-4a2b-b9e1-25dd95f9c90d')
+    print('Mapped bakery opening v and end wall', bakery[[0, -1], 1].round(3), unit[:, 1].min().round(3))
     gate = points('cf84f1c9-28df-4c65-b6c8-aea7de61bf71')
     mouth = points('a486dd82-98ae-4801-8265-940f5a896c22')
     side = points('806223b5-e06a-4146-85e5-63e644434aef')
@@ -54,59 +57,135 @@ def plan(archive):
     return length(mouth), np.ptp(ramp[:, :2] @ normal)
 
 
-def entrance_vp():
-    # Centre marks on the top and bottom grips, then the right jamb foot.
-    # Short lines and possible slope make this an indicative estimate only.
-    legs = [[(1570,1735),(1590,1721),(1620,1699),(1648,1680),(1656,1675)],
-            [(1560,1872),(1580,1853),(1590,1843),(1600,1831),(1640,1790)],
-            [(2322,1927),(2330,1939),(2338,1948),(2346,1957),(2354,1967)]]
-    slope, intercept = np.array([np.polyfit(*np.array(leg).T, 1) for leg in legs]).T
-    return np.linalg.lstsq(np.column_stack((-slope, np.ones(3))), intercept, rcond=None)[0]
+def orientation(courses):
+    # In centred pixels a level course y = mx + b must satisfy m = r - kb,
+    # for a common vanishing direction [1,r,fk]. Keep well-separated pairs.
+    x, y, u, v = (courses - [2016, 1512]*2).T
+    m = (v-y)/(u-x)
+    b = y-m*x
+    i, j = np.where(np.triu(np.abs(b[:, None]-b) > 250, 1))
+    k = np.median((m[i]-m[j])/(b[j]-b[i]))
+    return np.median(m+k*b), k
 
 
-def clearance(width):
-    # Assume level paving from outside corner to first pier.
-    print('Depth vanishing point from short lines', entrance_vp().round(1))
-    # Camera facing along the passage, with vanishing point (vx,vy).
-    # x spans the shopfront, y points downward, z points into passage.
-    # Vary the mark at the right jamb. x=2354 is its outside corner.
-    # x=2308 is the inside return projected onto the same opening plane.
+def axes(f, horizon, fit):
+    # Right along the facade, down and into the passage.
+    r, k = fit
+    t = (1512-horizon)/f
+    x, y = np.array([[1, r, f*k], [-r-f*k*t, 1, t]])
+    x /= np.linalg.norm(x)
+    y /= np.linalg.norm(y)
+    return x, y, np.cross(x, y)
+
+
+def projection(f, horizon, fit):
+    x, y, z = axes(f, horizon, fit)
+
+    def ray(a, b):
+        p = np.array([a-2016, b-1512, f])
+        return np.array([p@x, p@y])/(p@z)
+    return ray
+
+
+FOCALS = (1555, 1630, 1720)
+HORIZONS = (1501, 1524, 1548)
+
+
+def report(label, samples):
+    print(label, '(m, min/median/max)')
+    print(np.percentile(samples, [0, 50, 100], axis=0).round(3))
+
+
+def clearance(width, fit):
+    # Back-project the feet onto level paving first. This checks whether
+    # the jambs and the return can share one scale at the front plane.
+    controls, fittings, depths, sign, sensitivity = [], [], [], [], []
+    for f, horizon, top in product(FOCALS, HORIZONS, (1365, 1367, 1369)):
+        ray = projection(f, horizon, fit)
+        corner = ray(2354, 1968)
+
+        def floor(u, v):
+            p = ray(u, v)
+            q = corner[1]/p[1]
+            return np.array([q*p[0]-corner[0], q-1])
+
+        left = floor(1444, 1983)
+        z = width/-left[0]
+        eye = z*corner[1]
+        near, far = floor(2089, 1865)*z, floor(2184, 1863)*z
+        # Project the bakery frame and end wall onto the same front plane
+        # as opening 7. Compare to opening 0 and the edge of unit 32.
+        bakery = [-34.133-z*(ray(px, 1500)[0]-corner[0]) for px in (51, 1061, 1338)]
+        controls.append([z*left[1], *(floor(2312, 1914)*z), *bakery])
+        lip = eye-z*ray(1860, 1363)[1]
+        sign.append([z*(ray(2175, 1232)[0]-ray(1537, 1232)[0]),
+                     z*(ray(1856, 1296)[1]-ray(1856, 1168)[1]),
+                     eye-z*ray(1856, 1232)[1]])
+        # If the dome collar touches the white soffit, its projection
+        # sets its depth. The rectangular fitting is inside a dark track.
+        d = (eye-lip)/ray(1998, 1386)[1]
+        fittings.append([*(near+far)/2, far[0]-near[0], lip, d-z,
+                         eye-d*ray(1998, 1415)[1],
+                         (z+1.08)*(ray(1880, 1380)[0]-ray(1850, 1380)[0]),
+                         z*(ray(1890, 1363)[0]-ray(1788, 1363)[0])])
+        # Test the visible face against three possible mounting recesses,
+        # then sample the modelled footprint from front to back.
+        row = []
+        for recess in (0, .05, .10):
+            d = (eye-lip-recess)/ray(1860, top)[1]
+            row.extend([d-z, eye-d*ray(1860, 1400)[1]])
+        row.extend(eye-(z+offset)*ray(1864, 1400)[1] for offset in (.84, 1.08, 1.32))
+        depths.append(row)
+        # At the model centre a 2 cm change can be only a few pixels.
+        # Vary the floor line and overhead marks at fixed plan scale.
+        # The white lip also sets the collar's depth.
+        for step, edge, collar, bottom in product((-3, 3), repeat=4):
+            foot = z*ray(2354, 1968+step)[1]
+            ceiling = foot-z*ray(1860, 1363+edge)[1]
+            dome = (foot-ceiling)/ray(1998, 1386+collar)[1]
+            sensitivity.append([ceiling, foot-(z+1.08)*ray(1864, 1400+bottom)[1],
+                                foot-dome*ray(1998, 1415+bottom)[1]])
+    report('Jamb depth difference, return sideways/depth, projected bakery v', controls)
+    report('Pier sideways/depth/width, white lip, dome depth/height, box/track widths', fittings)
+    report('Box setback/clearance at 0/50/100 mm recess, clearance at model front/centre/back', depths)
+    report('Sign width, height, centre height', sign)
+    report('±3 px sensitivity, lip, box at model centre, dome', sensitivity)
+
+
+def ramp_posts(width, run, fit):
+    # Inverse-project post feet onto the estimated slope. Keep the two
+    # opening scales separate to show the effect of using the return.
+    # The hydrant hides the first post foot. Each tuple gives x, foot y,
+    # and the y coordinates where the horizontal bars cross the post.
+    front = [(2651, None, 1733, 1796, 1854), (3075, 1858, 1693, 1754, 1811),
+             (3488, 1817, 1652, 1713, 1769)]
+    rear = [(2808, 1814, 1657), (3202, 1776, 1616)]
     for right in (2354, 2308):
-        rows, signs = [], []
-        for f, vx, vy, floor, foot, soffit in product(
-            (1550, 1630, 1720), (1870, 1910, 1950), (1470, 1510, 1550),
-            (1968, 1982), (1860, 1870), (1404, 1418)
-        ):
-            z = np.array([vx-2016, vy-1512, f])
-            z = z/np.linalg.norm(z)
-            x = np.cross([0, 1, 0], z)
-            x /= np.linalg.norm(x)
-            y = np.cross(z, x)
+        samples = []
+        for f, horizon, kerb, delta in product(FOCALS, HORIZONS, (.08, .10, .12), (-2, 2)):
+            ray = projection(f, horizon, fit)
+            z = width/(ray(right, 1500)[0]-ray(1444, 1500)[0])
+            # The ramp begins 22 cm beyond opening 7.
+            x0 = z*ray(right, 1500)[0]+.22
+            eye = z*ray(2354, 1967)[1]
+            m = .37/run
 
-            def ray(a, b):
-                r = np.array([a-2016, b-1512, f])
-                return np.array([r@x, r@y])/(r@z)
+            def depth(x, y, offset):
+                a, b = ray(x, y+delta)
+                return (eye+m*x0-offset)/(b+m*a)
 
-            # Z is the perpendicular distance to the opening plane.
-            Z = width/(ray(right, 1500)[0] - ray(1444, 1500)[0])
-            eye = Z*ray(1860, floor)[1]
-            rear = eye/ray(2130, foot)[1]
-            front_clear = eye-Z*ray(1860, 1363)[1]
-            rear_clear = eye-rear*ray(2130, soffit)[1]
-            # Lower end of the centre fitting at three possible depths.
-            fixture = eye-np.array([Z, (Z+rear)/2, rear])*ray(1860, 1400)[1]
-            # Independent depth for a level soffit, if its back seam at
-            # y=1404..1418 is the same height as its front edge at 1363.
-            depth = (eye-front_clear)/ray(1860, soffit)[1]-Z
-            rows.append([Z, eye, rear-Z, front_clear, rear_clear, *fixture, depth])
-            # The Platform 1 sign lies just in front of the entrance plane.
-            # Approximate it on that plane for comparison with the fascia.
-            sw = Z*(ray(2175, 1232)[0] - ray(1537, 1232)[0])
-            sh = Z*(ray(1856, 1296)[1] - ray(1856, 1168)[1])
-            signs.append([sw, sh, eye-Z*ray(1856, 1232)[1]])
-        print('Right edge', right, 'distance, eye, recess, lintel, rear, fitting front/mid/rear, level depth')
-        print(np.percentile(rows, [0, 50, 100], axis=0).round(3))
-        print('Median sign width, height and centre above floor (m)', np.median(signs, axis=0).round(3))
+            row = []
+            for offset, posts in [(kerb, front), (0, rear)]:
+                d = np.mean([depth(x, y, offset) for x, y, *_ in posts if y])
+                row.append(.17+z-d)
+                heights = []
+                for x, _, *bars in posts:
+                    s = d*ray(x, bars[0])[0]-x0
+                    row.append(-34.353-s)
+                    heights.append([eye-d*ray(x, y)[1]-m*s for y in bars])
+                row.extend(np.mean(heights, axis=0))
+            samples.append(row)
+        report(f'Right jamb {right}, front u, three v, heights, rear u, two v, height', samples)
 
 
 def photo_lines(image):
@@ -162,38 +241,50 @@ def kerb_photo(run, lines):
     # Parapet, two fascia courses, three transom edges and two joints
     # on the pier left of the ramp. Leave out each reference in turn.
     courses = lines[:8]
-    # In centred pixels a level course y = mx + b must satisfy m = r - kb,
-    # for a common vanishing direction [1,r,fk]. Keep well-separated pairs.
-    fits = []
-    for omit in range(len(courses)):
-        x, y, u, v = (np.delete(courses, omit, axis=0)-[2016,1512]*2).T
-        m = (v-y)/(u-x)
-        b = y-m*x
-        i,j = np.where(np.triu(np.abs(b[:,None]-b)>250, 1))
-        k = np.median((m[i]-m[j])/(b[j]-b[i]))
-        fits.append((np.median(m+k*b), k))
+    fits = [orientation(np.delete(courses, omit, axis=0)) for omit in range(len(courses))]
     print('Apparent roll (degrees)', np.degrees(np.arctan(np.median(fits, axis=0)[0])).round(2))
-    # The utility box obscures the far end. Extrapolate the pitch over
-    # the IMDF ramp run. Perturb the endpoint heights by one pixel.
-    labels = ['Kerb', 'Middle rail', 'Lower rail', 'Rear handrail']
-    for label, (x, y, u, v) in zip(labels, lines[8:]):
+    # Also check two pairs of post feet. Their separation is shorter
+    # than the fitted rail edges, and these hand marks are less precise.
+    marks = [*lines[8:], (2651, 1733, 3486, 1652),
+             (2808, 1814, 3202, 1776), (3075, 1858, 3488, 1817)]
+    labels = ['Kerb', 'Middle rail', 'Lower rail', 'Rear handrail',
+              'Top bar', 'Rear feet', 'Front feet']
+    for label, (x, y, u, v) in zip(labels, marks):
         rises = []
-        for (r,k), f, vy, a, b in product(fits, (1555,1630,1720), (1501,1524,1548), (-1,1), (-1,1)):
-            # Vary the roll fit, 14 mm equivalent focal length and horizon.
-            h = np.array([1,r,f*k])
-            t = (1512-vy)/f
-            down = np.array([-r-f*k*t,1,t])
+        errors = (-2, 2) if label.endswith('feet') else (-1, 1)
+        for fit, f, vy, a, b in product(fits, FOCALS, HORIZONS, errors, errors):
+            h, down, _ = axes(f, vy, fit)
             # The ramp direction lies on the plane through both image rays.
-            n = np.cross([x-2016,y+a-1512,f], [u-2016,v+b-1512,f])
-            rises.append(run*(n @ h)*np.linalg.norm(down)/((n @ down)*np.linalg.norm(h)))
-        print(label, 'rise (m)', np.percentile(rises,[0,50,100]).round(3))
+            n = np.cross([x-2016, y+a-1512, f], [u-2016, v+b-1512, f])
+            rises.append(run*(n @ h)/(n @ down))
+        print(label, 'rise (m)', np.percentile(rises, [0, 50, 100]).round(3))
+
+
+def network(path):
+    # LandsD Indoor Network FeatureServer query in HK1980 with returnZ=true.
+    with open(path) as stream:
+        features = json.load(stream)['features']
+    links = {row['attributes']['PedestrianRouteID']: row for row in features}
+    c, s = .97133047, .23773331
+    for route in [1000518049, 1000518060, 1000517979, 1000518052, 1000517969]:
+        link = links[route]
+        x, y, z = np.asarray(link['geometry']['paths'][0]).T
+        a, b = x-839715.0281, 830450.8666-y
+        print(route, 'gradient', link['attributes']['Gradient'], 'u, v, storey (m)')
+        print(np.column_stack((c*a+s*b, c*b-s*a, z)).round(3))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive')
     parser.add_argument('--aisle', help='refit the ramp lines using the original April 2025 photo')
+    parser.add_argument('--network', help='check the walk against the LandsD indoor route JSON')
     args = parser.parse_args()
     width, run = plan(args.archive)
-    clearance(width)
-    kerb_photo(run, photo_lines(args.aisle))
+    lines = photo_lines(args.aisle)
+    fit = orientation(lines[:8])
+    clearance(width, fit)
+    kerb_photo(run, lines)
+    ramp_posts(width, run, fit)
+    if args.network:
+        network(args.network)
