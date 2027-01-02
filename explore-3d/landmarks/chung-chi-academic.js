@@ -124,6 +124,11 @@ const LADY_SHAW = {
   courts: [[[229, 1817], [229, 1795], [265, 1795], [265, 1817]]],
 };
 const LEUNG_KAU_KUI = harbourSite('leung-kau-kui-building', 'leung-kau-kui-building', [5, 308], [-174, 1711]);
+// The half-metre landing samples and the straight wall in 7-NE-21B-5
+// run past both rounded survey corners. Recess the annex behind the
+// stair cheek in the shared building, collision and verge outline.
+LEUNG_KAU_KUI.roofSurvey = LEUNG_KAU_KUI.roofSurvey.map(([e,s]) =>
+  s >= 1708 && s <= 1713 ? [Math.min(e,-167),s] : [e,s]);
 const SINO = harbourSite('sino-building', 'sino-building', [69, 229, 344], [271, 2174]);
 const CHEN = harbourSite('chen-kou-bun', 'chen-kou-bun-building', [228, 345], [291, 2209]);
 const WONG = harbourSite('wong-foo-yuan', 'wong-foo-yuan', [343], [307, 2240]);
@@ -211,7 +216,7 @@ export const CHUNG_CHI_ACADEMIC_EXCLUSIONS = [
   { ...surveyedExclusion(LI_KOON_CHUN), roadRing: LI_KOON_CHUN.base, blocksWalks: true },
   surveyedExclusion(LADY_SHAW),
   surveyedExclusion(ACADEMIC_ONE),
-  surveyedExclusion(LEUNG_KAU_KUI),
+  { ...surveyedExclusion(LEUNG_KAU_KUI), blocksWalks:true },
   surveyedExclusion(ADMIN),
   surveyedExclusion(WEN),
   ...SOUTH_HOUSES.map((site) => ({ ...surveyedExclusion(site), blocksWalks: true })),

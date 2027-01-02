@@ -13,6 +13,7 @@
  */
 import { MMW_NORTH, MMW_STAIR, MMW_RAMP, mongStairPoint } from './mong-hillside.js';
 import { EAST_CAMPUS_SITES, buildEastCampus } from './east-campus.js';
+import { addLeeRoof } from './lee-shau-kee-roof.js';
 import { MALL_LEVEL } from './library-grade.js';
 import { harbourSite, surveyWing, buildHillsideHall, roofFrame, seatSurveyMass, addSurveySkirt, extrudeLocalRing, box } from './survey-building.js';
 import { buildRunRunShawScience, buildRunRunShawSurroundings } from './run-run-shaw-science.js';
@@ -1563,11 +1564,14 @@ function buildLeeShauKee(THREE, mats, getGroundY, site) {
   const { baseM = 99.3, roofM = 140.94 } = site;
   const mass = { ...site, baseM, h: roofM - baseM };
   if (site === LEE_SHAU_KEE) {
+    // The surveyed footprint includes the low podium under the projecting
+    // balcony. End the teaching floors at the south glass instead.
+    mass.roofSurvey = [[-44,1760.81], ...site.roofSurvey.slice(2,8), [-76,1760.81]];
     // The northern run is recessed above the lower entrance.
     mass.setback = {
       bottom: (120.3-baseM)*SCALE, top: (roofM-baseM)*SCALE-.16,
-      ring: [...site.roofSurvey.slice(0,2), [-44,1722],[-46.5,1722],[-46.5,1703],
-        ...site.roofSurvey.slice(3)],
+      ring: [mass.roofSurvey[0], [-44,1722],[-46.5,1722],[-46.5,1703],
+        ...mass.roofSurvey.slice(2)],
     };
   }
   const hall = buildHillsideHall(THREE, mats, getGroundY, mass, mats.whiteConcrete, () => {});
@@ -1579,6 +1583,29 @@ function buildLeeShauKee(THREE, mats, getGroundY, site) {
       x-hall.position.x, (y-baseM)*SCALE, z-hall.position.z, cast);
   }
   const { whiteConcrete: white, silver, glassDeep: glass, slate, coping } = mats;
+  function drum(material,e,s,bottom,top,radius) {
+    const [x,z] = surveyToScene(e,s);
+    return cyl(THREE,hall,radius*SCALE,radius*SCALE,(top-bottom)*SCALE,material,
+      x-hall.position.x, ((bottom+top)/2-baseM)*SCALE, z-hall.position.z,24);
+  }
+  function nameBoard(e,s,y,width,height,stacked=false) {
+    const sign = makeCanvasTexture(THREE,(ctx,w,h) => {
+      ctx.fillStyle = '#e4e7ea';
+      ctx.fillRect(0,0,w,h);
+      ctx.fillStyle = '#28313a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = stacked ? 'bold 76px serif' : 'bold 42px serif';
+      ctx.fillText('李 兆 基 樓', w*(stacked ? .5 : .16),h*(stacked ? .36 : .5));
+      ctx.font = stacked ? 'bold 58px serif' : 'bold 36px sans-serif';
+      ctx.fillText('LEE   SHAU   KEE   BUILDING',w*(stacked ? .5 : .63),h*(stacked ? .68 : .5));
+    },1024,stacked ? 354 : 96);
+    const board = addMesh(hall,new THREE.Mesh(new THREE.PlaneGeometry(width*SCALE,height*SCALE),
+      mat(THREE,0xffffff,{map:sign})),false);
+    const [x,z] = surveyToScene(e,s);
+    board.position.set(x-hall.position.x,(y-baseM)*SCALE,z-hall.position.z);
+    board.rotation.y = Math.PI/2;
+  }
   if (north) {
     // B390203115602063A0 has two distinct roof levels. The west entrance
     // position under the gallery follows the mapped pedestrian approach.
@@ -1603,9 +1630,23 @@ function buildLeeShauKee(THREE, mats, getGroundY, site) {
     panel(coping,-50.45,1778.25,117.98,11.35,.64,.9);
     panel(slate,-44.72,1771.62,112.58,.21,12.58,9.2);
     for (let i=0;i<20;i++) panel(silver,-44.55,1771.62,108.18+i*.46,.36,12.58,.14);
+    // South stair, seen from the sloping pavement on Library Boulevard.
+    // Keep the threshold clear below the name panel and grille.
+    drum(white,-44.36,1777.22,97.06,117.86,.46);
+    // Keep the screen outside the opening cut through the stair bay.
+    for (const s of [1771.3,1774,1776.7])
+      panel(slate,-44.11,s,106.34,.16,.09,3.63);
+    for (let i=0;i<10;i++) panel(silver,-44.04,1774,104.68+i*.32,.18,5.54,.11);
+    panel(white,-43.89,1774.2,106.86,.19,5.1,1.76);
+    nameBoard(-43.78,1774.2,106.86,5.1,1.76,true);
     return hall;
   }
 
+  // The return below the glazed wall is only as high as the podium.
+  panel(white,-68,1761.905,109.8,16,2.19,21);
+  panel(coping,-68,1761.905,120.48,16,2.19,.36);
+  panel(white,-56.5,1762.905,109.8,7,4.19,21);
+  panel(coping,-56.5,1762.905,120.48,7,4.19,.36);
   // Long east screen, deep shadow line and glazing around the south
   // corner, as seen from Library Boulevard in CUHK's AVSU photograph.
   // The screen continues beyond the teaching floors over a recess.
@@ -1626,19 +1667,19 @@ function buildLeeShauKee(THREE, mats, getGroundY, site) {
     panel(white,-43.57,1752.92,y-1.18,.85,7.65,.22,true);
     panel(glass,-57,1701.95,y,19.3,.12,2.16);
     panel(coping,-57,1701.67,y-1.18,19.55,.84,.22);
-    panel(glass,-68,1763.05,y,15.7,.12,2.15);
-    panel(coping,-68,1763.33,y-1.18,15.8,.84,.22);
+    panel(glass,-68,1760.86,y,15.7,.12,2.15);
+    panel(coping,-68,1761.15,y-1.18,15.8,.84,.22);
   }
   panel(glass,-45.2,1721.95,131,2.45,.15,19);
   for (let i=0;i<16;i++) panel(silver,-43.84,1722.1+i*1.8,130.95,.1,.08,17.9);
   for (let i=0;i<11;i++) panel(silver,-46.33,1703.3+i*1.82,130.95,.1,.09,17.9);
-  panel(glass,-43.94,1758.32,131,.15,3.43,19.16);
-  panel(glass,-48.55,1760.06,131,9.18,.16,19.16);
+  panel(glass,-43.94,1758.71,131,.15,4.21,19.16);
+  panel(glass,-51.97,1760.87,131,16.06,.16,19.16);
   for (let i=0;i<=10;i++) {
-    panel(silver,-43.82,1758.32,121.42+i*1.913,.18,3.55,.1);
-    panel(silver,-48.52,1760.18,121.42+i*1.913,9.36,.18,.1);
+    panel(silver,-43.82,1758.71,121.42+i*1.913,.18,4.32,.1);
+    panel(silver,-51.98,1760.99,121.42+i*1.913,16.19,.18,.1);
   }
-  for (let i=0;i<6;i++) panel(silver,-44.1-i*1.74,1760.16,131,.08,.12,19.16);
+  for (let i=0;i<10;i++) panel(silver,-44.1-i*1.74,1760.97,131,.08,.12,19.16);
 
   // Glass sidelights and dark red panels flank the actual ten-step
   // entrance. No second flight halfway down the east wall.
@@ -1654,39 +1695,20 @@ function buildLeeShauKee(THREE, mats, getGroundY, site) {
   panel(slate,-56,1701.68,129.95,4.48,.74,.36);
 
   // Main parapet, projecting lift shaft and two different service roofs.
-  panel(white,-43.88,1740.95,140.73,.68,38.14,2.22);
-  panel(coping,-48.64,1760,141.31,9.36,.38,1.06);
-  panel(white,-55.5,1743.9,145.65,6.8,44,9.42,true);
-  panel(white,-55.5,1764.1,137.52,6.8,3.65,8.88);
-  panel(slate,-55.5,1766,135.12,6,.14,2.74);
-  panel(mats.trim,-62.7,1739.3,143.28,7.5,20.7,4.68,true);
-  panel(coping,-62.7,1739.3,146.06,7.6,20.8,.9);
-  for (const s of [1730,1744]) {
-    panel(mats.greyShaft,-52.06,s,144.7,.13,7.4,2.58);
-    for (let i=0;i<6;i++) panel(silver,-51.94,s,143.66+i*.4,.16,7.46,.1);
-  }
-  const sign = makeCanvasTexture(THREE,(ctx,w,h) => {
-    ctx.fillStyle = '#e4e7ea';
-    ctx.fillRect(0,0,w,h);
-    ctx.fillStyle = '#28313a';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = 'bold 42px serif';
-    ctx.fillText('李 兆 基 樓',w*.16,h/2);
-    ctx.font = 'bold 36px sans-serif';
-    ctx.fillText('LEE   SHAU   KEE   BUILDING',w*.63,h/2);
-  },1024,96);
-  const plaque = addMesh(hall,new THREE.Mesh(new THREE.PlaneGeometry(18*SCALE,1.68*SCALE),
-    mat(THREE,0xffffff,{map:sign})),false);
-  const [x,z] = surveyToScene(-43.51,1750.26);
-  plaque.position.set(x-hall.position.x,(140.78-baseM)*SCALE,z-hall.position.z);
-  plaque.rotation.y = Math.PI/2;
+  panel(white,-43.88,1741.35,140.73,.68,38.94,2.22);
+  panel(coping,-48.06,1760.76,141.31,8.49,.38,1.06);
+  addLeeRoof(mats, panel, drum);
+  nameBoard(-43.51,1750.26,140.78,18,1.68);
   return hall;
 }
 
 function buildWestMallWing(THREE, mats, getGroundY, site) {
   const fung = site === FUNG_KING_HEY;
   const li = site === LI_DAK_SUM;
+  // B390233111101063A0 shares Lee's south return. Its roof follows
+  // the 140.81 mPD plane, independent of the high corner of the road.
+  if (li) site = { ...site, baseM:111.85, h:140.81-111.85, floors:7,
+    roofSurvey:site.roofSurvey.map(([e,s])=>[e,Math.min(s,1760.81)]) };
   const wall = mats.whiteConcrete;
   const hall = buildHillsideHall(THREE, mats, getGroundY, site, wall, (face, span, h, i) => {
     if (li && i === 0) return;
@@ -1729,7 +1751,15 @@ function buildWestMallWing(THREE, mats, getGroundY, site) {
       box(THREE, face, 5.62, top - bottom, tread, mats.graniteLite, 0, (top + bottom) / 2, depth);
     }
   });
-  if (site.core) {
+  if (li) {
+    // The plant box here belonged to the old generic full-height mass.
+    // The aerial image shows a continuous gridded array to the roof joint.
+    const [x,z]=surveyToScene(-88.5,1754);
+    box(THREE,hall,23*SCALE,.17*SCALE,6*SCALE,mats.slate,
+      x-hall.position.x,(site.h+.085)*SCALE,z-hall.position.z,false);
+    for (let i=0;i<=13;i++) box(THREE,hall,.03,.02,6*SCALE,mats.silver,
+      x-hall.position.x+(i/13-.5)*23*SCALE,(site.h+.18)*SCALE,z-hall.position.z,false);
+  } else if (site.core) {
     const plant = roofFrame(THREE, hall, site, ...site.core, site.front);
     box(THREE, plant, 4.55, 1.21, 3.2, mats.whiteConcrete, 0, 0.61, 0);
     box(THREE, plant, 4.8, 0.14, 3.45, mats.slate, 0, 1.28, 0);

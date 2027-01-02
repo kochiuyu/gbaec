@@ -96,7 +96,7 @@ obscure both thresholds, modelled at 116.40 and 119.60 mPD.
 | Leung Kau Kui approach | Surface levels (mPD) | Modelled rises |
 | --- | --- | --- |
 | North end of the walk to the signed entrance | 115.29 to 115.60 | 2, estimated |
-| [South stairs](https://www.google.com/maps/@22.4198363,114.2029525,0a,73.7y,253h,86t/data=!3m4!1e1!3m2!1sLW__c7QH-gWGzBhNiKa3mg!2e0) toward parking | 115.60, 114.25, 113.43, 112.70 | 9, 6 and 5, estimated |
+| [South stairs](https://www.google.com/maps/@22.4198363,114.2029525,0a,73.7y,253h,86t/data=!3m4!1e1!3m2!1sLW__c7QH-gWGzBhNiKa3mg!2e0) toward parking | 115.60, 114.25, 113.43, 112.70 | 9 (estimated), 6 and 7 |
 | Side steps at the [north wing](https://www.google.com/maps/@22.4202797,114.2030332,0a,41.1y,275h,85t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cXHbQ!2e10) | 118.25 to 118.80 | 3, partly obscured |
 
 The main walk is level for about 10 m at E−166, S1692.5–1702 (57 cells).
@@ -105,9 +105,17 @@ The [side view](https://www.google.com/maps/@22.4198363,114.2029525,0a,41.1y,286
 gives roughly 0.75 m from the concrete cap to the top bar and about
 1.2 m between posts along the upper guard. The model uses three bars
 above a 0.11 m curb, with the upper centre 0.89 m above the walk.
-Wall grips are set at 0.87 m by the doors and 0.84 m beside the
-southern flights. The 45–48 mm tube diameters, grip heights and
-returns are estimates. The west approach is level at about 112.36 mPD
+Wall grips are set at 0.87 m by the doors.
+
+The [middle flight](https://www.google.com/maps/@22.4197138,114.2029515,0a,21.2y,307h,84t/data=!3m4!1e1!3m2!1sonz8uEmwR2OQh8XOGoUZhA!2e0)
+shows six nosings. The [parking-side view](https://www.google.com/maps/@22.4196677,114.2029648,0a,21.2y,310h,76t/data=!3m4!1e1!3m2!1saULV64Y28rpPKAKWV59NXQ!2e0)
+shows seven on the lowest flight. Follow the ends against the wall
+where the outer guard obscures the middle of the steps. The wall grips
+stop at each landing. Using the slope of the visible nosings and
+approximate camera distances of 7.6 and 8.8 m gives grip heights of
+about 0.85 and 0.80 m respectively. The model uses 0.84 m on the
+partly hidden upper flight. Grip heights, returns and tube diameters
+(45–48 mm) are estimates. The west approach is level at about 112.36 mPD
 near the door. The lane position and access there remain approximate.
 
 [Lee Shau Kee Building](../?view=lee-shau-kee) opens on Library Boulevard
@@ -123,6 +131,24 @@ The alternative west approach follows the covered path from Fung King Hey.
 The position of the west door and its 111 mPD landing are approximate.
 See the [west pavement notes](#lee-shau-kee-building-west-pavement)
 for the separate stairs beneath the south wing.
+
+#### Lee Shau Kee roof and balcony
+
+From the southeast, look for the recess with a glass rail in the end
+of the projecting shaft. Its soffit is at 135.52 mPD. The AVSU photo
+shows open space below it, above the screened podium. On Lands
+Department sheet 7-NE-22A-1 the upper wall turns at S1760.81. The
+adjoining roof on B390233111101063A0 is at 140.81 mPD with a parapet
+at 141.58. Farther south the podium drops to about 120.7 mPD.
+
+The [northern aerial tile](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856931/457252.png)
+and [southern tile](https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/20/856931/457253.png)
+show dark panel arrays and two circular fans. The model follows
+the Lands Department mesh for the tall enclosure (150.35 mPD)
+and the open plant floor (145.63 mPD). The CEDD surface grid gives
+150.37 and 145.06 mPD in the sampled areas, so the estimated recess
+depth differs by 0.59 m between sources. The panel layouts, fan
+guards, pipework and depth of the balcony are approximate.
 
 ### Library Boulevard and the University Library steps
 
@@ -217,25 +243,38 @@ to the [southern approach](https://www.google.com/maps/@22.4191616,114.2041672,0
 on path 150007891. The bottom flight runs into sloping brick paving.
 Its level landing near 99 mPD exposes about five steps at the north end,
 nine in the middle and thirteen at the south end. The model uses a
-0.15 m rise and 0.29 m going. This count ends at the first landing.
+0.15 m rise and 0.29 m going. Four columns of the CEDD surface
+grid between S1771.3 and S1776.6 give medians of 98.84, 98.59, 98.32
+and 98.05 mPD. Fitting the mid-height of the top riser to that slope
+places its leading edge at E−42.82. This count ends at the first landing.
 
 The [wider view](https://www.google.com/maps/@22.419147,114.2041621,0a,41.1y,269h,83t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cWquwE!2e10)
 shows the stair continuing beneath the south wing, beside a lower covered
 bay. The roof obscures the interior in both the mesh and surface grid.
-A break in the visible bands suggests a landing about halfway up.
-The model approximates this stair with two groups of twelve steps,
-a 1.31 m landing and an overall rise of 3.6 m. The exact count, covered
-dimensions, doors and rail details remain uncertain. Ground view goes
-as far as the upper doors and the back of the lower bay.
+In [daylight](https://www.google.com/maps/@22.4191484,114.2041793,0a,41.1y,269h,95t/data=!3m4!1e1!3m2!1sLt0giZrn1Iy0KvxZ62RAxg!2e0)
+the bilingual sign, round column, grille and intermediate landing
+are visible. The [closer angle](https://www.google.com/maps/@22.4191484,114.2041793,0a,21.2y,277h,94t/data=!3m4!1e1!3m2!1sLt0giZrn1Iy0KvxZ62RAxg!2e0)
+resolves 15 nosings below the landing and 12 above. Projecting
+the lower spacing past a 1.50 m landing suggests 13 upper rises,
+including one obscured at the turn of the slope. Assuming a landing
+of 1.30–1.90 m gives about 13–14 upper rises. The calculation below
+uses the last visible edge as the top and assumes equal spacing on
+both flights. The model uses 15 and 13 rises of 0.15 m
+for a total of 4.20 m to the upper doors. The covered floor levels
+and door positions are estimates.
 
 The [closer southern view](https://www.google.com/maps/@22.4191804,114.2041732,0a,21.2y,250h,91t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDm0cWqhwE!2e10)
 shows inner grips on the covered stairs. The model uses three short
 dividers on the sloping apron and two per covered flight. Grip centres
 are estimated at 0.80 m above the nosings here and 0.74 m on the east
 entrance steps. The paired outer rails are at 0.74 and 0.97 m. The
-42 mm inner and 45 mm outer tube diameters are illustrative.
+42 mm inner and 45 mm outer tube diameters are illustrative. Near
+S1776.67 the grid returns 99.92–100.00 mPD beside the 99 mPD
+landing. At E−42.15, S1774.17 a high return is about 0.81 m
+above the local stair profile. These agree with the model heights,
+but individual grid cells cannot reliably identify a particular tube.
 
-To reproduce the landing levels for both buildings, extract the three
+To reproduce the landing and roof samples for both buildings, extract the three
 2020 CEDD DSM tiles linked above. Run the following from `explore-3d`
 with the paths to the extracted GeoTIFFs in tile order.
 
@@ -945,7 +984,9 @@ orthophotos in that frame. The sampled placements use a 0.4 m grid and
 leave at least 1.2 m to the outline and openings. Colour and texture give
 a visual approximation of roof character. Exact equipment types, heights
 and counts cannot be read reliably from nadir imagery. The Medical Centre,
-Hyatt and Science Park have their own fitted models.
+Hyatt and Science Park have their own fitted models. Lee Shau Kee,
+its west return and Leung Kau Kui also carry their own roof equipment.
+The 28 older placements above these buildings have been removed.
 
 ### Cheung Shue Tan
 
