@@ -621,9 +621,9 @@ def verify_ground_walk(page, press, mobile):
           countRises([portico(2.62,0),portico(.56,0)],5);
           follow(project([portico(4.9,3.15),portico(2.62,3.15),portico(2.62,0),portico(.56,0)]),.105);
           countRises([[-165.83,1704.86],[-165.83,1701.5]],9);
-          countRises([[-165,1709.4],[-165,1706.98]],6);
-          countRises([[-165,1714.3],[-165,1710.5]],5);
-          follow(project([[-165.86,1695.5],[-165.86,1704.65],[-165,1706.98],[-165,1714.3],[-159.3,1714.3]]),.105);
+          countRises([[-165.83,1709.4],[-165.83,1706.98]],6);
+          countRises([[-165.83,1714.3],[-165.83,1710.5]],7);
+          follow(project([[-165.86,1695.5],[-165.86,1714.3],[-159.3,1714.3]]),.105);
           for (const e of [-13,-12.05,-11.35])
             countRises([[e,1755],[e,1717]],23);
           for (const s of [1708.85,1710.31,1711.5])
@@ -634,8 +634,10 @@ def verify_ground_walk(page, press, mobile):
           follow(project([[-33.53,1764.92],[-36.6,1773.3],[-39.7,1772.9],[-44.4,1772.9]]),.105);
           // The upper flights run under the south wing. Check both
           // sides of the stair, the middle landing and the lower bay.
-          for (const s of [1771.84,1773.7,1776])
-            countRises([[-44.3,s],[-54.26,s]],24);
+          for (const s of [1771.84,1773.7,1776]) {
+            countRises([[-44.3,s],[-49.43,s]],15);
+            countRises([[-49.43,s],[-54.26,s]],13);
+          }
           follow(project([[-43.8,1769.6],[-54.12,1769.6]]),.105);
           // The former Tin Ka Ping approach climbed over eight metres
           // between the carriageway and the west entrance.

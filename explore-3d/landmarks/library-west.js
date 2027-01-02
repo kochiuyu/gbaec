@@ -88,7 +88,9 @@ export function addLibraryWest(THREE,{face,footway,kerb,hedge,barriers,westEdge,
   // Southern apron. It slopes down along the road while the tread tops
   // stay level. Clip each slab at its meeting with the sloping pavers.
   const {north,south,divide,level,front,back,high,low}=LEE_PORCH;
-  const top=level-12, x0=-42.73;
+  // Half-metre CEDD profiles put the mid-height of the first
+  // exposed riser at E -42.82. x0 is the back edge of its tread.
+  const top=level-12, x0=-43.11;
   const apron=t=>Math.max(97.05,98.25-.15*(t-1768.17))-12;
   const verge=t=>-33.46-.29*(t-1766);
   const paving=(x,t)=>[x,t,apron(t)];
@@ -114,23 +116,26 @@ export function addLibraryWest(THREE,{face,footway,kerb,hedge,barriers,westEdge,
   for (const [t,count] of [[1770.11,7],[1771.58,8],[1774.18,11]])
     divider(t,x0+.29,.29,top,.15,count,.8);
 
-  // The aerial surface here is the roof. The street photo shows a
-  // broad stair left of the low bay, with a break near mid-height.
-  // Approximate the shaded portion as two groups of twelve.
-  const toe=-45.37, run=.30, mid=toe-11*run, upperToe=mid-1.31, crest=upperToe-11*run;
+  // The daylight street view shows 15 edges up to the first landing.
+  // Twelve more are clear above it. Allow one obscured by the landing.
+  // The roof hides these flights from the surface grid.
+  const toe=-44.72, run=.29, rise=.15, firstCount=15, secondCount=13;
+  const mid=toe-(firstCount-1)*run, upperToe=mid-1.50;
+  const crestHeight=(firstCount+secondCount)*rise;
   passage(()=>{
     plane(north,south,toe,front,top,0x929494);
     plane(north,divide,back,toe,top,0x656566);
-    for (const [base,y] of [[toe,top],[upperToe,top+1.8]]) {
-      for (let i=0;i<12;i++) {
+    for (const [base,y,count,landing] of [[toe,top,firstCount,upperToe],
+      [upperToe,top+firstCount*rise,secondCount,back]]) {
+      const last=base-(count-1)*run, height=y+count*rise;
+      for (let i=0;i<count;i++) {
         const edge=base-i*run;
-        const w=i<11 ? edge-run : base===toe ? upperToe : back;
-        tread(divide,south,w,edge,y+.15*(i+1));
+        tread(divide,south,i===count-1 ? landing : edge-run,edge,y+rise*(i+1));
       }
       for (const t of [divide+.12,south-.12])
-        guard(t,base-11*run,base,y+1.8,y+.15);
+        guard(t,last,base,height,y+rise);
       for (const t of [1772.94,1774.83])
-        divider(t,base-11*run,run,y+1.8,.15,12,.8);
+        divider(t,last,run,height,rise,count,.8);
     }
   });
   // Close the recess against the cut façade. Leave the entrance and
@@ -151,7 +156,7 @@ export function addLibraryWest(THREE,{face,footway,kerb,hedge,barriers,westEdge,
   wall(back,toe-.1,divide-.12,divide,high,0x828688);
   panel(toe-.1,front,divide-.12,divide,low,high-low,0x828688);
   // Metal screens, glazed upper doors and the shadowed lower entrance.
-  for (const [n,s,y] of [[north+.13,divide-.16,0],[divide+.33,south-.33,3.6]]) {
+  for (const [n,s,y] of [[north+.13,divide-.16,0],[divide+.33,south-.33,crestHeight]]) {
     panel(back+.08,back+.14,n,s,y,2.65,0x24383f);
     for (let i=0;i<=4;i++) {
       const z=n+(s-n)*i/4;

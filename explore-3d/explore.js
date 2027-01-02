@@ -151,6 +151,9 @@ function collectRoadClearanceRings() {
     if (newAsiaSites.has(b.id)) continue;
     // The custom gallery at Lee Woo Sing spans the entrance drive.
     if (b.id === 'cuhk-lee-woo-sing') continue;
+    // Use the fitted annex outline below. The rounded roof corners
+    // otherwise extend into the southern stair at S1708 and S1713.
+    if (b.id === 'cuhk-leung-kau-kui-building') continue;
     // Use the roofs and raised terraces for pedestrian clearance. A
     // selection box can include public walkways and open courtyards.
     // The medical teaching wing is already drawn from the survey. Its
@@ -638,7 +641,7 @@ const CAMPUS_WAYPOINTS = [
     id: 'lee-shau-kee', kicker: 'Campus', title: 'Lee Shau Kee Building',
     help: 'Climb the steps from Library Boulevard to the lift lobby for the United College bridge.',
     scene: 'route', t: .7, campus: true,
-    orbit: surveyPose([17,1787],157,[-56,1735],119,49),
+    orbit: surveyPose([0,1790],191,[-56,1739],124,49),
     walk: surveyPose([-32.8,1710.31],105.74,[-43.52,1710.31],107.75,66),
   },
   {
@@ -2475,7 +2478,7 @@ function jumpTo(id, { instant = false } = {}) {
     } else if (wp.id === 'leung-kau-kui') {
       pose.portrait = surveyPose([-108,1619],168,[-170,1685],118,60);
     } else if (wp.id === 'lee-shau-kee') {
-      pose.portrait = surveyPose([22,1818],174,[-56,1736],117,60);
+      pose.portrait = surveyPose([22,1818],197,[-56,1738],124,60);
     } else if (wp.id === 'pommerenke') {
       pose.portrait = surveyPose([518,2140],102,[467,2038],15,60);
     } else if (wp.id === 'university-station') {
@@ -3530,7 +3533,7 @@ async function boot() {
   });
   const woodlandTask = optional(readMap('./data/cuhk-woodland.json'));
   const roofTask = optional(Promise.all([
-    import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json?grade=4'),
+    import('./campus-rooftops.js?roofs=1'), readMap('./data/cuhk-roofs.json?grade=5'),
   ]));
   const courtTask = optional(import('./campus-courts.js?courts=3'));
   const westTask = optional(import('./campus-west.js?ridge=5'));
