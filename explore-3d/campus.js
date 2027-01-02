@@ -1811,7 +1811,7 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   addLake(group, data.lake, waterY);
 
   const heroPad = new THREE.Mesh(
-    new THREE.PlaneGeometry(118, 132, 1, 66),
+    new THREE.PlaneGeometry(118, 132, 2, 66),
     new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: 0.92 })
   );
   heroPad.rotateX(-Math.PI / 2);
@@ -1821,7 +1821,13 @@ export function buildCampus(data, { useEnvironmentTrees = false } = {}) {
   // same mesh for Ground view. Plane-local Z points up after rotation.
   const paving = heroPad.geometry.attributes.position;
   for (let i = 0; i < paving.count; i++) {
-    if (paving.getX(i) >= 0) continue;
+    // Hold the rest of the slab flat. A single triangle stretching to
+    // Exit B would otherwise lift its floor over the two lowest treads.
+    if (paving.getX(i) === 0) {
+      paving.setX(i, -45 - heroPad.position.x);
+      continue;
+    }
+    if (paving.getX(i) > 0) continue;
     const [,s] = sceneToSurvey(0, heroPad.position.z - paving.getY(i));
     if (s < 2434 || s > 2468) continue;
     paving.setX(i, surveyToScene(INNOPORT_KERB,s)[0] - heroPad.position.x);
