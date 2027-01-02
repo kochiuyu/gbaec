@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { passageSign } from '../landmarks/university-signs.js';
 import { cutOpenings } from '../passage-openings.js';
 
 // LandsD 150039765 junction, in metres along the outward axis of 150008809
@@ -68,13 +69,8 @@ function pavingTexture(warning) {
   return texture;
 }
 
-export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPanel,pavingSlabTex}) {
+export function buildExitB(route,station,service,{mat,rodBetween,stationNameBand,exitBPanel,pavingSlabTex}) {
   recessExitB(station,2.35);
-  // Recess the service return behind the ramp landing. The old blue
-  // facade projected across the turn to the covered walk.
-  const bounds=new THREE.Box3(new THREE.Vector3(-21,-1,-4),new THREE.Vector3(-14,2.36,2));
-  cutOpenings(THREE,station,[{bounds,planes:[p=>p[0]+19.72,p=>-14-p[0],
-    p=>p[2]+4,p=>2-p[2],p=>2.35-p[1]]}]);
   const hall = new THREE.Group();
   hall.name='university-exit-b';
   hall.position.set(x0,-.015,z0); // 5.30 mPD
@@ -82,6 +78,12 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
   hall.scale.setScalar(scale);
   route.add(hall);
   hall.updateMatrix();
+  // The photographed service tower follows the southern shop (UNI 6).
+  // Its model uses scene units. Put its front corner at the roof return
+  // instead of cutting off its lower floor above the ramp.
+  service.scale.setScalar(1/scale);
+  service.position.set(-.25-1.75/scale,0,33.7+.35/scale);
+  hall.add(service);
   const deck=route.userData.exitB=[];
   const tile=pavingSlabTex();
   tile.repeat.set(.22,.22);
@@ -379,25 +381,133 @@ export function buildExitB(route,station,{mat,rodBetween,stationNameBand,exitBPa
   sign.rotation.y=Math.PI;
   sign.position.set(-.89,1.97,11.04);
   hall.add(sign);
-  // Recessed shops on the north approach.
-  box(-4.62,1.98,-13.05,8.85,4.39,7.61,stone);
-  for(const z of [-10.8,-14.6]) {
-    box(-.16,1.73,z,.1,2.9,2.75,glass);
-    box(-.11,3.36,z,.13,.35,2.84,slate);
-    box(-.10,3.23,z,.13,.08,2.84,lit);
+  // LandsD corridor 49 emerges between UNI 4 and UNI 5 (opening 7).
+  // Keep the turning space level with the underpass, then grade the
+  // apron to meet the two shop steps. The floor joins the cut at u=.17.
+  const portal=-32.61;
+  panel(.08,edge,-42.8,-16.8,main,floor);
+  // The southbound transfer crosses u=4.35 before the street-side
+  // pavement starts. Carry the level walk past that join, then taper
+  // onto the base apron instead of leaving a 32 cm drop beside UNI 1.
+  panel(edge,5.25,-42.8,-4.35,main,floor);
+  panel(5.25,8.55,-42.8,-5.2,u=>main-(main-.02)*(u-5.25)/3.30,floor);
+  panel(2.80,2.98,-42.8,-16.8,main+.004,graphite,false);
+  // The flat roof continues over the public passage, under the east
+  // platform. A small recess in the shop line is all that is visible.
+  box(-11,3.56,-24.95,22.4,.18,35.7,white).name='exit-b-shop-roof';
+  box(-11,1.60,-42.72,22.4,3.84,.16,stone);
+  box(-12.30,1.60,-7.18,20.0,3.84,.16,stone);
+  box(-2.93,1.61,-8.19,5.55,3.78,2.14,white);
+  box(-2.18,1.96,-6.48,.30,4.41,1.38,white);
+  box(-2.93,3.88,-8.10,5.54,.47,2.00,white);
+  for (let i=0;i<12;i++) box(-.12,.69+i*.128,-8.11,.07,.05,1.74,steel);
+  // Glazed, individually framed units. The north one is set further
+  // back behind the short return of the passage.
+  const bays=[[-42.64,-34.35],[-30.77,-26.07],[-26.07,-21.59],
+    [-21.59,-17.03],[-17.03,-12.36],[-12.36,-9.23]];
+  for(const [i,[a,b]] of bays.entries()) {
+    // UNI 1 and 9 meet the narrow sloping walk. Recess both the
+    // piers and glazing to keep the descent beside the handrail clear.
+    const w=b-a, z=(a+b)/2, recess=a>=-17.03 ? .34 : 0;
+    const x=i===0 ? -.86 : -.13-recess;
+    box(x-2.58,1.62,z,5.03,3.78,w,stone);
+    box(x,1.56,z,.135,2.7,w-.18,dark);
+    const count=Math.round(w/1.2);
+    for(let j=0;j<count;j++) {
+      const v=a+.12+(w-.24)*(j+.5)/count;
+      box(x+.07,1.51,v,.024,2.30,(w-.24)/count-.04,glass);
+      box(x+.07,2.75,v,.024,.14,(w-.24)/count-.04,slate);
+    }
+    box(x+.096,2.37,z,.04,.065,w-.19,steel);
+    box(x+.096,.42,z,.04,.16,w-.19,slate);
+    if (i===0) {
+      panel(-.78,.08,a,b,main,floor);
+      // Return rail at the recessed northern window.
+      for(const h of [.59,.91,1.18]) box(-.40,h,z,.046,.046,w-.42,steel);
+      for(let j=0;j<=5;j++) box(-.40,.76,a+.21+(w-.42)*j/5,.05,.9,.05,steel);
+    }
+    for(const v of [a+.09,b-.09]) box(.01-recess,1.66,v,.32,3.33,.18,white);
+    box(.035-recess/2,2.99,z,.31+recess,.33,w-.35,stone);
+    box(.21,2.82,z,.15,.06,w-.36,lit);
+    box(.11,3.51,z,.23,.75,w-.015,white);
+    box(.19,3.90,z,.13,.06,w,steel);
+    for(let j=0;j<3;j++) box(.09,4.03+j*.16,z,.027,.024,w,steel);
+    for(let j=0;j<4;j++) box(.09,4.16,a+w*j/4,.034,.53,.034,steel);
   }
+  // Flush tiled cheeks and a low white lintel. The directional panel
+  // and handrails inside the aisle follow the same axis as the floor.
+  for(const side of [-1,1]) {
+    box(-.52,1.74,portal+side*1.68,1.34,3.32,.32,white);
+    box(.155,1.74,portal+side*1.68,.025,3.32,.024,steel);
+  }
+  box(-.30,3.32,portal,1.08,1.18,3.66,white);
+  box(.25,3.15,portal,.12,.58,2.58,slate);
+  const panelSign=part(new THREE.PlaneGeometry(2.54,.41),
+    new THREE.MeshBasicMaterial({map:passageSign()}),.314,3.15,portal);
+  panelSign.rotation.y=Math.PI/2;
+  box(.32,2.84,portal,.12,.042,2.61,steel);
+  box(-.22,2.72,portal,.16,.035,1.32,lit);
+  // The ramps and gate piers meet the low roof without a canopy
+  // continuing north over the shops.
   box(-2.2,3.61,2.46,.2,1.08,16.25,white);
   const name=stationNameBand(9);
   name.rotation.y=Math.PI/2;
   name.position.set(-2.04,3.6,2.46);
   hall.add(name);
-  box(-3.5,4.22,1,11.3,.2,35.65,white);
+  // The soffit ends at the name band. The sloping roof above follows
+  // the CEDD plane (12.58 + .088u mPD), with its lip at u=.2.
+  box(-5.68,4.22,2.47,6.94,.2,16.30,white);
+  box(-5.58,4.22,14.50,8.02,.2,7.76,white);
+  const eave=x=>7.28+.088*x;
+  const roofSlope=Math.atan(.088);
+  const rear=-13.3, front=.2, midRoof=(front+rear)/2;
+  const roof=box(midRoof,eave(midRoof)-.094,5.64,(front-rear)/Math.cos(roofSlope),.19,25.48,white);
+  roof.rotation.z=roofSlope;
+  roof.name='exit-b-metal-roof';
+  box(.17,eave(front)-.15,5.64,.10,.31,25.5,steel);
+  box(-7.77,5.01,5.64,11.06,2.20,25.42,slate);
+  // Behind the glass the louvres continue over UNI 6, as far as
+  // the tower. This narrow return stays inside the shop line.
+  const wing=box(-2.16,eave(-2.16)-.094,26.04,4.72/Math.cos(roofSlope),.19,15.32,white);
+  wing.rotation.z=roofSlope;
+  box(-2.33,5.13,26.04,4.28,3.32,15.32,slate);
+  box(-2.33,1.84,27.22,4.28,3.76,13.12,white);
+  box(-.17,1.74,25.36,.12,2.84,9.26,glass);
+  for(let i=0;i<=8;i++) box(-.08,1.74,20.74+i*1.15,.08,2.90,.08,steel);
+  for(let i=0;i<12;i++) box(-.16,4.38+i*.155,26.04,.10,.06,15.32,steel);
+  for (let i=0;i<10;i++) box(-2.20,4.45+i*.157,5.64,.10,.063,25.4,steel);
+  for (const x of [-12,-9,-6,-3,-1]) box(x,eave(x)-.23,5.64,.13,.16,25.36,steel);
+
+  // Three bays suspended over the gates and mural in the April 2025
+  // photographs. No footings, opaque panels or ribs on the open apron.
+  const back=-2.22, lip=2.85, first=-5.85, last=18.30;
+  const pitch=Math.atan(.15), paneLength=(lip-back)/Math.cos(pitch);
+  const awning=x=>4.28+.15*(x-back);
+  const glazing=mat(0x99d4d2,{transparent:true,opacity:.34,depthWrite:false,roughness:.23});
+  const pane=box((back+lip)/2,awning((back+lip)/2),(first+last)/2,paneLength,.035,last-first,glazing);
+  pane.rotation.z=pitch;
+  pane.name='exit-b-glass-awning';
+  for (const x of [back,-.84,.51,1.86,lip])
+    box(x,awning(x)-.06,(first+last)/2,.081,.10,last-first,steel);
+  for(let i=0;i<=18;i++) {
+    const z=first+i*(last-first)/18, truss=i%6===0;
+    box((back+lip)/2,awning((back+lip)/2)-.13,z,paneLength,truss ? .20 : .064,truss ? .13 : .048,white)
+      .rotation.z=pitch;
+    if(!truss) continue;
+    box(-1.04,eave(-1.04)-.35,z,2.65,.34,.16,steel).rotation.z=roofSlope;
+    hall.add(rodBetween(V(.09,eave(.09)-.42,z),V(lip-.14,awning(lip)-.09,z),.042,steel));
+    for(const x of [-.12,lip-.13]) box(x,awning(x)+.012,z,.19,.14,.16,slate);
+    for (let j=0;j<6;j++) {
+      const x=back+.38+j*.76;
+      box(x,awning(x)-.138,z,.09,.09,.135,dark);
+    }
+  }
   box(-.42,1.97,19.67,.28,4.3,3.24,coping);
   box(-3.4,3.97,19,6.18,.72,2.83,white);
-  for(let z=-8.9;z<11;z+=.3) box(-5.63,4.075,z,6.72,.11,.18,cedar);
-  for(const z of [-7,-4,-1,2,5,8,10.2]) {
+  for(let z=-7;z<11;z+=.3) box(-5.63,4.075,z,6.72,.11,.18,cedar);
+  for(const z of [-4,-1,2,5,8,10.2]) {
     box(-5.66,4.01,z,5.6,.06,.22,lit);
-    box(.32,4.02,z,.16,.18,.16,steel);
+    box(.32,4.21,z,.046,.68,.046,steel);
     part(new THREE.CylinderGeometry(.095,.095,.26,10),lit,.32,3.84,z);
   }
 }

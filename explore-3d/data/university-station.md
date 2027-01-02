@@ -5,7 +5,7 @@
 ## What the references establish
 
 - The [MTR station layout](https://www.mtr.com.hk/archive/ch/services/layouts/uni.pdf) separates the entrance gates at A from the transfer passage. It shows stairs, escalators and a lift at C, and the connection between D and Platform 1.
-- [Exit A](https://commons.wikimedia.org/wiki/File:University_Station_Exit_A_2025_04_part1.jpg) and [the public aisle](https://commons.wikimedia.org/wiki/File:University_Station_aisle_2025_04_part1.jpg) show the two openings, blue-grey panels, bilingual headers, green and grey paving bands and the T-shaped tactile strip. The passage follows [way 1228641962](https://www.openstreetmap.org/way/1228641962) between walking nodes 3361 and 3362. The exit directions inside the passage are illustrative.
+- [Exit A](https://commons.wikimedia.org/wiki/File:University_Station_Exit_A_2025_04_part1.jpg) shows the campus entrance, blue-grey panels, bilingual headers, green and grey paving bands and the T-shaped tactile strip. The passage uses the west end of [way 1228641962](https://www.openstreetmap.org/way/1228641962) at walking node 3361 and the Lands Department opening between the shops at the east end. The exit directions inside the passage are illustrative.
 - The April 2025 [front](https://commons.wikimedia.org/wiki/File:University_Station_Exit_C_2025_04_part1.jpg) and [wider view](https://commons.wikimedia.org/wiki/File:University_Station_Exit_C_2025_04_part2.jpg) show **10 risers** below the escalators. The model fits a 4.25 m clear flight with 155 mm rises, 300 mm treads and a 48 mm centre rail about 0.9 m above the pitch line. Four posts follow the visible spacing. Dimensions are estimates from tile and paving proportions. The [upper concourse](https://commons.wikimedia.org/wiki/File:University_Station_Exit_C_concourse_2025_04_part1.jpg) shows the brown slatted ceiling, ticket machines and gates opposite the glazed wall.
 - The covered side flight follows [1379119744](https://www.openstreetmap.org/way/1379119744) and [545777841](https://www.openstreetmap.org/way/545777841). Its 26 and 12 modelled rises fit the two runs. The canopy hides the exact counts. The separate [north flight](https://www.openstreetmap.org/way/545777843) is marked closed to public access.
 - At D the [older frontal photo](https://commons.wikimedia.org/wiki/File:University_Sta_Exit_D.JPG) and [2025 exterior](https://commons.wikimedia.org/wiki/File:University_Station_Exit_D_2025_04_part2.jpg) show **five risers**, central rails and a return ramp. The [gate hall](https://commons.wikimedia.org/wiki/File:University_Station_Exit_D_concourse_2025_04_part1.jpg) is at platform level. The model fits five 140 mm rises to the updated platform profile. The north roof folds and eight narrow rooflights follow the aerial view. The exact heights, slopes and rail sections remain estimates.
@@ -89,6 +89,24 @@ The opposite platform edge reads roughly 0.15 m lower. Near the exposed ends, th
 
 The Indoor Map shows a 16.24 m opening across B and about 2.85 m from that opening to the fare gates. The model follows the four gate banks and the booth footprint. The paid area beyond the gates is simplified.
 
+#### Where the canopy ends and the tunnel emerges
+
+The [April 2025 view of Exit B](https://commons.wikimedia.org/wiki/File:University_Station_Exit_B_2025_04_part1.jpg) shows a short glass awning suspended below the sloping metal roof. The [view across the interchange](https://commons.wikimedia.org/wiki/File:HK_MTR_University_Station_2010.jpg) shows open paving in front of the steps and shops, with a separate shelter to the south. The [April 2025 passage photo](https://commons.wikimedia.org/wiki/File:University_Station_aisle_2025_04_part1.jpg) shows a recessed opening between the bakery and restaurant, with a low white lintel and a Platform 1 sign. The [station frontage](https://commons.wikimedia.org/wiki/File:University_Station_exterior_2025_04_part1.jpg) shows the separate service tower beyond the ramp.
+
+The [CEDD 2020 surface grid](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22C%28e839n830%2Ce839n830%29.zip) checks these features from above. Use HK1980 (839715.0281, 830450.8666) on link 150039765 as origin, u outward along 150008809 and v south along the façade. Count every half-metre cell whose centre lies in the strip, including the lower limit and excluding the upper. These surface elevations cannot resolve the headroom inside the tunnel.
+
+| Area | u (m) | v (m) | Median (mPD) | Surface cells |
+| --- | ---: | ---: | ---: | --- |
+| Walk beside the shops | 1 to 6 | −29 to −9 | 5.37 | 398/398 below 7 mPD |
+| Apron outside B | 3 to 6 | −6 to 15 | 5.63 | 253/253 below 7 mPD |
+| Southern shelter | 3.5 to 5 | 17.5 to 30 | 9.03 | 73/79 above 8.5 mPD |
+| Over the passage near the railway | −47 to −23 | −33 to −31 | 13.22 | 177/193 above 8.5 mPD, minimum 8.02 |
+| Over the passage behind the shops | −23 to −1 | −33 to −31 | 8.90 | 176/176 above 8.5 mPD |
+
+A least-squares plane through all 433 cells at u = −8 to −1 and v = −5.5 to 10 gives **12.580 + 0.0880u − 0.0002v mPD**. The median absolute residual is 11 mm. At u = −1 to 1 and v = −6 to 15 the outermost cell above 12.3 mPD is at u = 0.19. The model ends the metal roof at **u = 0.20 m**. At u = 2.25 to 3 and v = −5 to 15, only 11 of 61 cells exceed 7.5 mPD, reaching u = 2.74. Glass can transmit the laser and the frame can give isolated high returns. The glass edge at **u ≈ 2.85 m** is an estimate.
+
+The [Lands Department Indoor Map](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1671437329821_60808/FeatureServer/0) places corridor 49 under the railway. At its east end, opening 7 spans v = −34.13 to −31.09 at u ≈ 0.17. The model keeps the west connection at node 3361 and shifts node 3362 about 2 m north to **(0.17, −32.61)**. The transfer keeps a 1.62 m eye height from the campus plaza through the low lintel and along the shopfront. The surface grid supports continuous cover along this crossing. The portal position comes from the indoor plan.
+
 #### Steps and rails from north to south
 
 | Location | Visible stair edges | Rail layout and references |
@@ -101,7 +119,7 @@ The Indoor Map shows a 16.24 m opening across B and about 2.85 m from that openi
 
 **The 34 cm is reproducible on the route line.** Lands Department stair link 150008811 starts at 5.3000 mPD and ends at 5.6396 mPD. It runs diagonally across the turn and landing, 1.625 m out and 3.033 m south (3.440 m in plan). Its lower node shares the 5.30 mPD level of pedestrian links 150039758 and 150039765. That level is higher than the exposed paving at the foot of the flight. There is no height for each nosing in the network.
 
-Compare half-metre cells of the CEDD [2020 surface grid](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dsm/7NE22C%28e839n830%2Ce839n830%29.zip) and [terrain grid](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22C%28e839n830%2Ce839n830%29.zip). Use HK1980 (839715.0281, 830450.8666) on 150039765 as origin, u outward along 150008809 and v south along the façade. Compare strips at u = 1.50–2.25 and 3.50–5.00 m. Retain surface heights within 10 cm of terrain to filter roofs and fixtures. Both grids come from one survey.
+Compare the same CEDD surface grid with the [2020 terrain grid](https://bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/7NE22C%28e839n830%2Ce839n830%29.zip) at u = 1.50–2.25 and 3.50–5.00 m. Retain surface heights within 10 cm of terrain to filter roofs and fixtures. Both grids come from one survey.
 
 | Strip | Lower median (mPD) | Upper median (mPD) | Rise before rounding |
 | --- | ---: | ---: | ---: |
@@ -145,4 +163,4 @@ The seven outdoor Ground view samples from the B apron to CYT are within 0.12 m 
 
 ## Regression checks
 
-`tools/verify_ground_walk.py` holds forward from the Exit B preset through the entry gate. It checks individual rises on both sides of the handrails on all three B flights, rail collisions, 37 heights in each of three ramp lanes, all four gate banks, the north walk, the public transfer and the interchange. It crosses the return steps in three lanes and walks around both ends of the final divider. The straight line between the endpoints of link 150008811 intersects the rail. It walks D–C both ways, checks D’s five rises and ramp, counts C’s first flight and takes the lift both ways. `tools/verify_shuttle_tours.py` checks the Exit B grip profiles and the vertices of the four rail heads, both platform decks, tactile strips and canopy edges before batching, tests the fit to the height bands above and samples boarding heights through a vehicle cycle.
+`tools/verify_ground_walk.py` holds forward from the Exit B preset through the entry gate. It checks individual rises on both sides of the handrails on all three B flights, rail collisions, 37 heights in each of three ramp lanes, all four gate banks, the north walk, the public transfer and the interchange. It crosses the return steps in three lanes and walks around both ends of the final divider. The straight line between the endpoints of link 150008811 intersects the rail. It walks D–C both ways, checks D’s five rises and ramp, counts C’s first flight and takes the lift both ways. `tools/verify_shuttle_tours.py` checks the Exit B grip profiles and the vertices of the four rail heads, both platform decks, tactile strips and canopy edges before batching, tests the fit to the height bands above and samples boarding heights through a vehicle cycle. Downward rays check the metal roof, glass awning and flat roof over the passage, and test for unwanted cover over the apron and shop approach.

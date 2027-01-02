@@ -37,6 +37,11 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
   // the walkable triangles use exactly the same vertices.
   function hall(building, title, points, level, stop, width = 1.8, vertical = 1) {
     const half = width/2;
+    // The station tunnel is enclosed even at the shop end. Use the
+    // muted tile colours in the aisle photo, retaining the strip lights.
+    const stationAisle = building === 'University Station';
+    const lining = stationAisle ? material(0x727472,0x151819) : wall;
+    const floorTile = stationAisle ? material(0x818382,0x15181a) : tile;
     const path = points.map((p,i) => {
       const [x,z] = typeof p === 'number' ? node(p) : p;
       return {x,z,y:Array.isArray(level) ? level[i] : level};
@@ -102,12 +107,12 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
       return geo;
     }
     for (const {a,b,yaw,dx,dz,length} of sections) {
-      const floor=strip(a,b,-half,half,0,0,tile);
+      const floor=strip(a,b,-half,half,0,0,floorTile);
       surfaces.add(floor,'passage');
       strip(a,b,-half,half,2.33,2.33,ceiling);
       for (const s of [-1,1]) {
         const edge=s*half;
-        strip(a,b,edge,edge,-.03,2.34,wall);
+        strip(a,b,edge,edge,-.03,2.34,lining);
         for (const [h,top,mat] of [[0,.14,frame],[.83,.94,stripe],[.96,.99,brass]]) {
           strip(a,b,edge*.99,edge*.99,h,top,mat);
         }
@@ -130,8 +135,10 @@ export function buildPassages(THREE, landmarks, surfaces, toScene, station) {
     }
     threshold(path[0],sections[0].yaw);
     const end=sections.at(-1);
-    if (!stop) threshold(end.b,end.yaw);
-    else {
+    if (!stop) {
+      // Exit B has its own recessed shopfront and flush portal.
+      if (!stationAisle) threshold(end.b,end.yaw);
+    } else {
       const {b,dx,dz,yaw} = end;
       const face=(s,h,w,height,depth,mat) => panel(b.x+s*dz-dx*depth,b.y+h*vertical,b.z-s*dx-dz*depth,
         yaw,w,height*vertical,.045,mat);

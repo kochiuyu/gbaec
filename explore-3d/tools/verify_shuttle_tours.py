@@ -76,6 +76,28 @@ def instrument_station_grade(script):
         // Model dimensions in the Exit B local metre frame. These are
         // photo fits, not survey values. Check the actual rendered tubes.
         const hall=runtime.route.getObjectByName('university-exit-b');
+        // Cast down through both sets of station geometry. A leftover
+        // film canopy would hide the landing or cover the shop approach.
+        const frontage=[hall,runtime.route.getObjectByName('University Station')];
+        const ray=new THREE.Raycaster();
+        function roofHit(u,v) {
+          const origin=hall.localToWorld(new THREE.Vector3(u,0,v));
+          origin.y=4;
+          ray.set(origin,new THREE.Vector3(0,-1,0));
+          return ray.intersectObjects(frontage,true).find(hit=>hit.point.y>(7.5-12)*.55);
+        }
+        for (const v of [-32.61,-28,-22,-13,-8,-3,2,9,15]) {
+          for (const u of v < -6 ? [1,2,3.5,5] : [3.3,4,5]) {
+            if (roofHit(u,v)) throw Error('Covered Exit B pavement '+[u,v]);
+          }
+        }
+        for(const [u,v,name,h] of [[-8,0,'metal-roof',11.876],[-1,8,'metal-roof',12.492],
+            [2.5,0,'glass-awning',10.30],[-1,-32.61,'shop-roof',8.95],
+            [-8,-32.2,'shop-roof',8.95],[-15,-31.8,'shop-roof',8.95]]) {
+          const hit=roofHit(u,v);
+          if (hit?.object.name!=='exit-b-'+name || Math.abs(12+hit.point.y/.55-h)>.05)
+            throw Error('Exit B roof '+[u,v,name,hit?.object.name,hit?.point.y]);
+        }
         const grips=(name,count,diameter=.048)=>{
           const parts=hall.getObjectsByProperty('name','exit-b-'+name);
           if (parts.length!==count) throw Error('Wrong number of '+name);

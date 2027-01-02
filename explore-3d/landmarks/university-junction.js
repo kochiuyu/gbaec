@@ -1,13 +1,14 @@
 // University Station, campus side. See data/university-station.md for
 // surveyed control points, photographic references and fitted dimensions.
 import * as THREE from 'three';
+import graph from '../data/cuhk-walks.json' with { type: 'json' };
 import { PLAZA_DROP } from './station-datum.js';
 
 const scale = .55, yaw = -.316;
 const A = [558,2372.8], grade = .15-PLAZA_DROP;
 // The public passage (OSM 1228641962) uses the same endpoints as
 // bridge-passages.js. The small blue ticket portal is beside it.
-const start = [564.1,2376], end = [610.6,2386.9];
+const start = graph.nodes[3361], end = graph.nodes[3362];
 const dx=end[0]-start[0], ds=end[1]-start[1], length=Math.hypot(dx,ds);
 const angle=-Math.atan2(ds,dx);
 const bend=(start[0]-A[0])*Math.cos(yaw)-(start[1]-A[1])*Math.sin(yaw);

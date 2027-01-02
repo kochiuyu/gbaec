@@ -61,6 +61,11 @@ function loWu(ctx) {
   ctx.fillStyle = '#8e979e';
   for (const x of [152, 732]) ctx.fillRect(x, 0, 3, HEIGHT);
   icon(ctx, '#f15a48', 'M760 45L772 33L808 69L844 33L856 45L820 81L856 117L844 129L808 93L772 129L760 117L796 81Z');
+  trainIcon(ctx);
+  platformOne(ctx);
+}
+
+function trainIcon(ctx) {
   // Train pictogram, including the East Rail red waist stripe.
   icon(ctx, WHITE, 'M173 49Q175 23 214 23T255 49L260 105Q260 121 249 121H179Q168 121 168 105ZM186 124H200L193 137H176ZM228 124H242L252 137H235Z');
   icon(ctx, INK, 'M183 45Q187 36 214 36T245 45L250 83H178Z');
@@ -69,6 +74,9 @@ function loWu(ctx) {
   ctx.fillRect(179, 86, 70, 18);
   ctx.fillStyle = WHITE;
   for (const x of [184, 229]) ctx.fillRect(x, 90, 15, 8);
+}
+
+function platformOne(ctx) {
   ctx.beginPath();
   ctx.arc(325, 80, 50, 0, 2 * Math.PI);
   ctx.fillStyle = '#59b6ed';
@@ -77,6 +85,33 @@ function loWu(ctx) {
   ctx.font = `600 72px ${SANS}`;
   ctx.fillText('1', 305, 83);
   legend(ctx, 390, 327, '羅湖 / 落馬洲', 'Lo Wu / Lok Ma Chau');
+}
+
+// April 2025, B-side portal between the shops. Platform 1 is reached
+// through this passage. Its sign includes the step-free transfer.
+export function passageSign() {
+  return sign(1016, ctx=>{
+    icon(ctx, WHITE, 'M78 131L42 95V72L69 99V29H87V99L114 72V95Z');
+    ctx.fillStyle='#edca56';
+    ctx.fillRect(268,24,108,112);
+    icon(ctx, INK, 'M279 79H365V127H279Z M289 67V48H280L294 31L308 48H299V67Z M343 31H353V51H362L348 68L334 51H343Z');
+    ctx.fillStyle='#edca56';
+    for (const x of [299,322,345]) ctx.fillRect(x-5,87,10,33);
+    ctx.fillStyle=WHITE;
+    ctx.beginPath();
+    ctx.arc(444,36,12,0,Math.PI*2);
+    ctx.fill();
+    icon(ctx,WHITE,'M440 54H455V81H480L499 118L488 124L472 92H440Z');
+    ctx.beginPath();
+    ctx.strokeStyle=WHITE;
+    ctx.lineWidth=9;
+    ctx.arc(437,99,29,.18,4.51);
+    ctx.stroke();
+    ctx.translate(-12,0);
+    trainIcon(ctx);
+    ctx.translate(262,0);
+    platformOne(ctx);
+  });
 }
 
 function customer(ctx) {

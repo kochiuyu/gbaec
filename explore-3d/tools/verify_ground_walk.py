@@ -132,6 +132,13 @@ def verify_ground_walk(page, press, mobile):
               if (!(Math.abs(y-h)<.025) || Math.abs(walkEye(x,z)/.55-1.62)>.01)
                 throw Error('Exit B floor or eye at '+[e,s,h,y]);
             }
+            // Opening 7 is next to the last bakery bay. Turn onto the
+            // pavement from the opening and walk past all four shops.
+            const mouth=b(.17,-32.61), node=surveyToScene(...nodes[3362]);
+            if (Math.hypot(mouth[0]-node[0],mouth[1]-node[1])>.02)
+              throw Error('Transfer misses the shopfront entrance');
+            follow([mouth,b(1.18,-32.61),b(1.18,-18),b(3.48,-17.2),b(3.48,-11)],.035);
+            follow([b(1.6,-26.7),b(4.42,-15.03),b(4.42,-5.5)],.035);
             // Both sides of each divider. Count on the actual foot surfaces.
             for (const [v,count] of [[-13.5,2],[-11,2],[-3.5,3],[0,3],[3.24,3],
                                      [7.8,4],[10.1,4],[12.6,4],[14.4,4],[16.46,4]]) {
@@ -253,7 +260,8 @@ def verify_ground_walk(page, press, mobile):
             for (const [e,s] of [nodes[3361],nodes[3362],[611,2391],[611,2403]]) {
               const [x,z]=surveyToScene(e,s);
               const level=12+surfaces.height(x,z,(6-12)*.55)/.55;
-              if (Math.abs(level-5.60)>.06) throw Error('Transfer level '+[e,s,level]);
+              if (Math.abs(level-5.60)>.06 || Math.abs(walkEye(x,z)/.55-1.62)>.01)
+                throw Error('Transfer floor or eye height '+[e,s,level,walkEye(x,z)/.55]);
             }
             // Independent LandsD controls on the B apron, between the
             // stands and at CYT. Sample the paving below any shelter.

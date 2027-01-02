@@ -482,6 +482,8 @@ def fit_exit_b(result):
     # LandsD 150008629 is 4.7 metres out from the lower forecourt.
     nodes = result['nodes']
     for i, u, v in [
+        # Centre of the 3.04 m opening between UNI 4 and UNI 5.
+        (3362, .17, -32.61),
         (1291, 3.55, -15.3), (1290, 3.05, -10.95), (1289, 4.12, .05),
         (3395, 4.44, .32), (1288, 4.63, 4.31), (1287, 4.57, 7.37),
         (2497, 4.36, 8.03), (1982, 4.68, 9.26),
